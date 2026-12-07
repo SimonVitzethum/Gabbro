@@ -64,4 +64,12 @@ theorem IRun.sound {M : Impl} : ∀ {s obs t}, IRun M s obs t →
       refine ⟨ls ++ ms, Path.append hp hq, ?_⟩
       rw [List.filter_append, ho, hos]
 
+/-- Moving invisible error steps keeps the visible steps. -/
+theorem Hoist.visible {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b) :
+    a.filter M.visible = b.filter M.visible := by
+  induction h with
+  | refl => rfl
+  | swap _ hv => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
+  | trans _ _ ih1 ih2 => exact ih1.trans ih2
+
 end Gabbro.Core.IdealRun

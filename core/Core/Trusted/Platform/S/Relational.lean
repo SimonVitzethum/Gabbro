@@ -395,12 +395,11 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
 
 /-- Refinement on S: every run of the code from its start along which the host keeps its contract and that
     ends where no thread is inside a unit shows the visible steps of an ideal run built from S, which takes
-    the same faults (one may strike inside a unit). -/
+    the same faults, each no later (one may strike inside a unit). -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
   ∀ tr s, SRun img os hw SState.start tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img →
     (∀ c, IdealRun.Done (implS img os hw) c s) →
     ∃ t' obs, IdealRun.IRun (implS img os hw) SState.start obs t' ∧
-      obs.filter (implS img os hw).visible = (tr.map fun p => some p.2).filter (implS img os hw).visible ∧
-      (obs.filter (implS img os hw).error).Perm ((tr.map fun p => some p.2).filter (implS img os hw).error)
+      IdealRun.Hoist (implS img os hw) obs ((tr.map fun p => some p.2).filter (implS img os hw).shown)
 
 end Gabbro.Core.S

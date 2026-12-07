@@ -119,7 +119,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, ¬ M.accepts p ∧ ¬ M.SRealises p) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p h)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ h.faults = true ∧ ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ h.faults = true ∧ h.cpuFaults = true ∧
+    ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ h.faults = true ∧
     ¬ IdealRun.RefinesIdeal (implB (M.execsB p h) (M.decl p).outside) []) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ state label,

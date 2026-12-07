@@ -36,10 +36,10 @@ theorem oneStep_run : IRun oneStep (0 : Nat) [some ()] (1 : Nat) := by
 theorem oneStep_refines : RefinesIdeal oneStep (0 : Nat) := by
   intro ls t hp _
   rcases Path.inv hp with ⟨rfl, rfl⟩ | ⟨l, u, ms, rfl, hs, _, rest⟩
-  · exact ⟨_, [], .nil _, rfl, .refl _⟩
+  · exact ⟨_, [], .nil _, .refl _⟩
   · obtain ⟨_, rfl, rfl⟩ := hs
     rcases Path.inv rest with ⟨rfl, rfl⟩ | ⟨l2, u2, ms2, rfl, hs2, _, _⟩
-    · exact ⟨_, _, oneStep_run, rfl, .refl _⟩
+    · exact ⟨_, _, oneStep_run, .refl _⟩
     · obtain ⟨h10, _, _⟩ := hs2
       cases h10
 
@@ -198,8 +198,8 @@ theorem race_not_refines : ¬ RefinesIdeal race ((0, 0, 0) : Nat × Nat × Nat) 
   have hdone : ∀ c, Done race c ((1, 2, 1) : Nat × Nat × Nat) := by
     intro c l u hs _
     rcases hs with ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩ <;> cases h1
-  obtain ⟨t, obs, ht, hv, _⟩ := h _ _ hp hdone
-  exact race_no_stale ht hv
+  obtain ⟨t, obs, ht, hh⟩ := h _ _ hp hdone
+  exact race_no_stale ht ((Hoist.visible hh).trans rfl)
 
 
 /-- The ideal run is not degenerate. -/

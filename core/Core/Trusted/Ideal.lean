@@ -75,13 +75,20 @@ inductive IRun (M : Impl) : M.State → List (Option M.Label) → M.State → Pr
   | cons {s u t : M.State} {o os : List (Option M.Label)} :
       IStep M s o u → IRun M u os t → IRun M s (o ++ os) t
 
+/-- `a` is `b` with invisible error steps moved earlier, one neighbour at a time: the ideal run may take a
+    fault before steps it struck after (with the unit it struck in), never after a step it came before. -/
+inductive Hoist (M : Impl) : List (Option M.Label) → List (Option M.Label) → Prop
+  | refl (l : List (Option M.Label)) : Hoist M l l
+  | swap {a b : List (Option M.Label)} {e x : Option M.Label} : M.error e = true → M.visible e = false →
+      Hoist M (a ++ e :: x :: b) (a ++ x :: e :: b)
+  | trans {a b c : List (Option M.Label)} : Hoist M a b → Hoist M b c → Hoist M a c
+
 /-- The implementation refines the ideal run from `s`: every run of the implementation that ends where no
     context is inside a unit shows the visible labels of some ideal run from `s`, which takes exactly the
-    error steps the run took (in an order that may move an error inside a unit with the unit). -/
+    error steps the run took, each no later than the run took it (`Hoist`). -/
 def RefinesIdeal (M : Impl) (s : M.State) : Prop :=
   ∀ ls t, Path M (fun _ _ => True) s ls t → (∀ c, Done M c t) →
-    ∃ t' obs, IRun M s obs t' ∧ obs.filter M.visible = ls.filter M.visible ∧
-      (obs.filter M.error).Perm (ls.filter M.error)
+    ∃ t' obs, IRun M s obs t' ∧ Hoist M obs (ls.filter M.shown)
 
 /-- The ideal run is not degenerate: some machine refines it with a visible step, and some machine does
     not refine it. -/

@@ -357,12 +357,12 @@ def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (la
   ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → (state n).ref.ended c = false →
     ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) state label m c ∨ label m = some (.env .crash))
 
-/-- A reference step without its duration and without the value a clock showed: the ideal run takes the
-    same steps in another order, so its timing may differ. -/
+/-- A reference step without its duration, the value a clock showed and the indices of other events it names:
+    the ideal run takes the same steps in another order, so its timing and its indices may differ. -/
 def Step.untimed : Step → Step
   | .alloc c base size label kind purpose _ layout exec => .alloc c base size label kind purpose 0 layout exec
   | .free c via _ => .free c via 0
-  | .access c via ev a _ => .access c via ev a 0
+  | .access c via ev a _ => .access c via { ev with rf := none } a 0
   | .crypto c key nonce purpose algo _ => .crypto c key nonce purpose algo 0
   | .ctEq c a b _ => .ctEq c a b 0
   | .clockRead c _ => .clockRead c 0
@@ -375,27 +375,37 @@ def CEv.untimed : CEv → CEv
   | .spec c pc n _ _ => .spec c pc n 0 0
   | e => e
 
+/-- A step of a context in `u` reads what steps of others write: a take or a pick (the messages and handles
+    that arrived), and an allocation or a release (which cells are free). -/
+def readsOthers (code : Code) (u : CSys) : CEv → Bool
+  | .act _ (some (.alloc ..)) .. | .act _ (some (.free ..)) .. => true
+  | .act c none .. => match code.instr (u.ctl c).pc with
+    | some (.take ..) | some (.pick ..) => true
+    | _ => false
+  | _ => false
+
 /-- The implementation machine of program `p` as the ideal construction reads it: a step of a program context
     is that context's step, the outside steps are the environment's, and a step is visible when another
-    context or the outside can see it (`visibleTo`), so a unit is a whole private stretch of one context; a
-    fault is an error step of the environment, which may strike inside a unit; the ideal run takes the same. -/
+    context or the outside can see it (`visibleTo`) or it reads what others write (`readsOthers`), so a unit
+    is a whole private stretch of one context; a fault is an error step of the environment, which may strike
+    inside a unit; the ideal run takes the same. -/
 def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   State := CSys
-  Label := CEv
-  step u e v := ∃ e', M.step p h u e' v ∧ e'.map CEv.untimed = e
+  Label := CEv × Bool
+  step u e v := ∃ e', M.step p h u e' v ∧ e = e'.map fun x => (CEv.untimed x, readsOthers (M.code p) u x)
   actor := fun _ e => match e with
-    | some (.act c ..) => some c
+    | some (.act c .., _) => some c
     | _ => none
   visible e := match e with
-    | some (.act _ _ v _ _ _) => v
-    | some (.env (.fault ..)) => false
-    | some (.env _) => true
-    | some (.spec ..) => false
-    | some (.noise _ _) => true
-    | some (.glitch ..) => false
+    | some (.act _ _ v _ _ _, b) => v || b
+    | some (.env (.fault ..), _) => false
+    | some (.env _, _) => true
+    | some (.spec .., _) => false
+    | some (.noise _ _, _) => true
+    | some (.glitch .., _) => false
     | none => false
   error e := match e with
-    | some (.env (.fault ..)) | some (.glitch ..) => true
+    | some (.env (.fault ..), _) | some (.glitch .., _) => true
     | _ => false
 
 end Gabbro.Core.Goal
