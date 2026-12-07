@@ -59,15 +59,18 @@ def WindowOpen (party a i : Nat) (w : Bool) : Prop :=
     ∀ j s' k' n' args' r' ps', g < j → j ≤ i → tr[j]? = some (s', SEv.call k' n' args' r' ps') →
       img.io.revokes n' args' ≠ some (party, base)
 
-/-- The writes of the outside on S are those the host contract allows: a party (an outside party or a device the
-    text declares, which is part of the host on S, never a thread of the image) writes only through a window the
-    program opened to it with the right to write and has not closed, and reads only through a window the program
-    opened to it and has not closed. -/
-def OutsideKeeps : Prop :=
+/-- The accesses of the outside on S are those of a party (an outside party or a device the text declares, which
+    is part of the host on S, never a thread of the image); a party the platform confines (`conf`, the row
+    `confined`, as A's `Hw.confined`) writes only through a window the program opened to it with the right to
+    write and has not closed, and reads only through a window the program opened to it and has not closed; every
+    other party reads and writes any byte. -/
+def OutsideKeeps (conf : Nat → Bool) : Prop :=
   (∀ i s party a v, tr[i]? = some (s, SEv.outside party a v) →
-    (img.decl.outside party = true ∨ img.decl.device party = true) ∧ WindowOpen tr img party a i true) ∧
+    (img.decl.outside party = true ∨ img.decl.device party = true) ∧
+    (conf party = true → WindowOpen tr img party a i true)) ∧
   ∀ i s party a, tr[i]? = some (s, SEv.outsideRead party a) →
-    (img.decl.outside party = true ∨ img.decl.device party = true) ∧ WindowOpen tr img party a i false
+    (img.decl.outside party = true ∨ img.decl.device party = true) ∧
+    (conf party = true → WindowOpen tr img party a i false)
 
 /-- The step at `g` gives thread `k` the region at `base`, with the right to write it when `w`: its allocation by
     `k` (which may write), a give to the context of `k` (with the right the give passes), or a protect of it by a

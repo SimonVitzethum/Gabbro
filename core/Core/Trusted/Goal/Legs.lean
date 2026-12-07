@@ -263,13 +263,15 @@ def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p
 /-- A hardware of S that the selected rows of program `p` admit: it computes the release function of a
     hardware choice the rows admit, loads the image below `2 ^ 32` (the generic contract maps above), crashes,
     faults in memory or faults in the processor only where that choice does, runs its arithmetic in time independent of the data exactly when the row `dataIndependent` is
-    selected, and stops transient execution at `lfence` exactly when the row `speculationBarrier` is. -/
+    selected, stops transient execution at `lfence` exactly when the row `speculationBarrier` is, and confines
+    exactly the parties the row `confined` names to the windows the program opens to them. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, M.rowsHold p h ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧ (hw.crashes = true → h.crashes = true) ∧
     (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧
     (∀ i, hw.retAddr i < 2 ^ 32) ∧ (hw.doit = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 5) ∧ (hw.specBarrier = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 10) ∧
     (hw.sampling = false ↔ ∃ i ∈ M.rowsOf p, i % 16 = 15) ∧
-    (hw.specFollowsCode = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 12)
+    (hw.specFollowsCode = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 12) ∧
+    ∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 0 ∧ i / 16 = c
 
 /-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps
     its host contract and on hardware its rows admit, exchanges with the outside, in one order and context by
@@ -288,7 +290,7 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     has only sequentially consistent atomics, no run on S executes a plain store marked atomic. -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw (S.SState.start os) tr s →
-    S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr → S.OutsideKeeps tr (M.simage p) →
+    S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr → S.OutsideKeeps tr (M.simage p) hw.confined →
     (∀ (i : Nat) st k rip t c, tr[i]? = some (st, S.SEv.exec k rip) → st.threads k = some t →
       (M.simage p).decl.ctxOf t.entry = some c → (M.sdeclOf p).device c = false) ∧
     ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.crashes = hw.crashes ∧ h.faults = hw.faults ∧
@@ -305,7 +307,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
     (∀ c d cap, (M.decl p).outside c = true → Step.share c d cap ∉ emitted CEv.emit es) →
     ∀ hw : S.SHw, hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
     ∃ keyOf os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os { hw with keyOf := keyOf } (S.SState.start os) tr s ∧
-      S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧ S.OutsideKeeps tr (M.simage p) ∧
+      S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧ S.OutsideKeeps tr (M.simage p) hw.confined ∧
       S.exchangesAll (M.simage p) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
       (∀ party, (M.decl p).outside party = true ∨ (M.sdeclOf p).device party = true →

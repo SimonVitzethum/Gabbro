@@ -13,15 +13,15 @@ public import Mathlib.Data.Nat.Basic
   (`Transient`): past a conditional jump the way the predictor says, to any address it predicts, past its own
   buffered stores, until a system call, an `lfence` where the hardware makes it a barrier, or any point; what
   its instructions touch and compute then stays measurable although the run is undone. A party outside the program may write any byte at any time (which
-  bytes it may write is the host contract's: the regions given to it, `OutsideKeeps`).
+  bytes a confined party may write is the host contract's: the regions given to it, `OutsideKeeps`).
 
   Two things are assumed and nothing else: that x86-64 hardware executes these instructions so (with the
   rows `hash` and `mac` as the target table gives them, `SHw.undef`), and that the
   operating system answers a system call within its contract (`Os`): it returns a value the contract allows,
   writes into the calling thread's memory only bytes the contract allows (through the thread's store
   buffer, as stores of the same core), starts a thread where the contract says, and ends a thread that
-  exits. A device the program text declares is part of the host on S: it writes only the windows the program
-  opens to it (`OutsideKeeps`).
+  exits. A device the program text declares is part of the host on S: confined, it reads and writes only the windows
+  the program opens to it (`OutsideKeeps`).
 -/
 
 @[expose] public section
@@ -259,6 +259,9 @@ structure SHw where
   /-- Whether speculation follows the code: a transient run is redirected only at a conditional branch (the row
       `speculationFollowsCode` selects it). -/
   specFollowsCode : Bool
+  /-- The parties outside the program that the platform confines to the windows the program opens to them (the
+      row `confined` selects it per party, as in A); every other party reads and writes any byte. -/
+  confined : Nat → Bool := fun _ => false
 
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
     memory as the thread reads it, the results it may return, the stores it may make into the thread's
