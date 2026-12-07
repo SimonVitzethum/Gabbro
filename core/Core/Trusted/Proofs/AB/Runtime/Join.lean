@@ -5,8 +5,8 @@ public import Core.Trusted.Proofs.AB.Read.Forward
 public import Core.Trusted.Proofs.AB.Runtime.Reads
 
 /-
-  In the reading of a run of A every join has an end of the joined context: A joins only an ended context,
-  and only the end of a context makes it ended.
+  In the reading of a run of A every join has an end or a forced exit of the joined context: A joins only an
+  ended context, and only the end of a context or its forced exit makes it ended.
 -/
 
 @[expose] public section
@@ -18,10 +18,12 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
-/-- A context that has ended after a prefix of a run ended in one of its steps, with no crash after it. -/
+/-- A context that has ended after a prefix of a run ended in one of its steps or was forced out, with no crash
+    after it. -/
 theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).ended c = true →
-      ∃ k, k < n ∧ run[k]? = some (.endCtx c) ∧ ∀ m, k < m → m < n → run[m]? ≠ some .crash := by
+      ∃ k, k < n ∧ (run[k]? = some (.endCtx c) ∨ ∃ c₀, run[k]? = some (.preempt c₀ c)) ∧
+        ∀ m, k < m → m < n → run[m]? ≠ some .crash := by
   intro n
   induction n with
   | zero =>
@@ -35,7 +37,21 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
     | endCtx c' =>
       by_cases hcc : c = c'
       · subst hcc
-        exact ⟨n, by omega, by rw [List.getElem?_eq_getElem hnl, hr], fun m h1 h2 => absurd h2 (by omega)⟩
+        exact ⟨n, by omega, Or.inl (by rw [List.getElem?_eq_getElem hnl, hr]), fun m h1 h2 => absurd h2 (by omega)⟩
+      · rw [hr] at h
+        have h' : (if c = c' then true else ((State.empty dom dR).after (run.take n)).ended c) = true := h
+        rw [if_neg hcc] at h'
+        obtain ⟨k, hk, hrk, hnc⟩ := ih (by omega) h'
+        refine ⟨k, by omega, hrk, fun m h1 h2 => ?_⟩
+        rcases Nat.lt_or_ge m n with hm | hm
+        · exact hnc m h1 hm
+        · rw [show m = n by omega, List.getElem?_eq_getElem hnl, hr]
+          intro he
+          cases he
+    | preempt c₀ c' =>
+      by_cases hcc : c = c'
+      · subst hcc
+        exact ⟨n, by omega, Or.inr ⟨c₀, by rw [List.getElem?_eq_getElem hnl, hr]⟩, fun m h1 h2 => absurd h2 (by omega)⟩
       · rw [hr] at h
         have h' : (if c = c' then true else ((State.empty dom dR).after (run.take n)).ended c) = true := h
         rw [if_neg hcc] at h'
@@ -59,11 +75,14 @@ theorem ended_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
         intro he
         cases he
 
-/-- Every join of the reading of a code run has an end of the joined context before it, in the same start. -/
+/-- Every join of the reading of a code run has an end or a forced exit of the joined context before it, in the
+    same start. -/
 theorem reading_joinEnded {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) :
     ∀ j c c', (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event j = some (.join c c') →
-      ∃ e, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event e = some (.endCtx c') ∧ e < j ∧
+      ∃ e, ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event e = some (.endCtx c') ∨
+          ∃ c₀ hs, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event e = some (.preempt c₀ c' hs)) ∧
+        e < j ∧
         ∀ k, e < k → k < j →
           (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event k ≠ some .crash := by
   intro j c c' hj
@@ -77,7 +96,10 @@ theorem reading_joinEnded {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     · exact (ho : False).elim
     · cases hTk
   obtain ⟨k, hkj, hrk, hnc⟩ := ended_origin dom run c' j (Nat.le_of_lt hjl) hend
-  refine ⟨k, reading_at_step (s₀ := State.empty dom dR) hrk, hkj, fun m h1 h2 hm => ?_⟩
+  refine ⟨k, ?_, hkj, fun m h1 h2 hm => ?_⟩
+  · rcases hrk with hrk | ⟨c₀, hrk⟩
+    · exact Or.inl (reading_at_step (s₀ := State.empty dom dR) hrk)
+    · exact Or.inr ⟨c₀, _, reading_at_step (s₀ := State.empty dom dR) hrk⟩
   obtain ⟨hml, hem⟩ := reading_at (hm : (readRun (State.empty dom dR) [] run)[m]? = _)
   exact hnc m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hem.symm])
 

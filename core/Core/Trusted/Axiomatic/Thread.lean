@@ -136,6 +136,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       Emits x hw dur c i t (.mac r key data purpose)
         (.crypto c (t.cap key) none purpose none (dur (.mac r key data purpose)) none)
         (t.putRel r (hw.mac (hw.keyOf (t.cap key).base (t.cap key).gen) (t.reg data)) (t.lab data)).next
+  /-- The handles that pass are those the context forced out holds there. -/
+  | preempt (r : Reg) : t.reg r ≠ c →
+      Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i)) t.next
 
 /-- The index of the next event of a list, or the size of the run when there is none. -/
 def nextIndex (x : Execution) : List (Nat × Ev) → Nat
@@ -334,10 +337,10 @@ structure Runtime (x : Execution) : Prop where
     (∀ i j, x.IsSc i → x.IsSc j → i ≠ j → S i j ∨ S j i) ∧ (∀ i j, x.IsSc i → x.IsSc j → Hb x i j → S i j) ∧
     ∀ j h e a d w v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = some w →
       x.LatestScWrite S e.loc j v → w = v ∨ ¬ Hb x w v
-  /-- A context is joined only once it has ended in the same start: every join has an end of the joined
-      context before it with no crash between (so the end synchronises with it, `Sw`). -/
-  joinEnded : ∀ j c c', x.event j = some (.join c c') → ∃ e, x.event e = some (.endCtx c') ∧ e < j ∧
-    ∀ k, e < k → k < j → x.event k ≠ some .crash
+  /-- A context is joined only once it has ended in the same start: every join has an end or a forced exit of
+      the joined context before it with no crash between (so it synchronises with the join, `Sw`). -/
+  joinEnded : ∀ j c c', x.event j = some (.join c c') → ∃ e, (x.event e = some (.endCtx c') ∨
+    ∃ c₀ hs, x.event e = some (.preempt c₀ c' hs)) ∧ e < j ∧ ∀ k, e < k → k < j → x.event k ≠ some .crash
   /-- A context acquires a lock only after waiting for it since its last acquisition and the last crash. -/
   waitBeforeAcquire : ∀ a c l r, x.event a = some (.lockAcquire c l r) →
     ∃ w, x.event w = some (.lockWait c l) ∧ Hb x w a ∧ ¬ x.CrashBetween w a ∧
@@ -349,7 +352,8 @@ structure Runtime (x : Execution) : Prop where
 
 /-- `x` is an execution of the code `code` in B on the hardware `hw`, with outside parties `outside` and
     starting domains `dom0`: every context of the program follows the code from its entry, again after every
-    crash (a context other than 0 acts only after a spawn of it since the last crash), outside parties write,
+    crash (a context other than 0 acts only after a spawn of it since the last crash, and a context forced out
+    does nothing until the next crash but receive answers, its timing events aside), outside parties write,
     a confined one only through writable handles it holds, on the pages the cell touches and inside the cell
     to a slot of its layout, an
     unconfined one any word, outside parties create cells outside the durable region and grant or share only
@@ -363,7 +367,10 @@ def ExecutionOf (code : Code) (hw : Hw) (outside : Ctx → Bool) (dom0 : Ctx →
   ∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code hw c (TCtl.init code c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
-        ¬ x.CrashBetween s p.1)) ∧
+        ¬ x.CrashBetween s p.1) ∧
+      ∀ j c₀ hs, x.event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, j < p.1 →
+        (∃ m, p.2 = .recv c m) ∨ (∃ d, p.2 = .tick c d) ∨ (∃ cl w, p.2 = .touch c cl w) ∨
+        (∃ pc n cl w, p.2 = .spec c pc n cl w) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧ x.event k = some .crash) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
         (∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∧

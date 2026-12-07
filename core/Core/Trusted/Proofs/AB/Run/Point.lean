@@ -135,5 +135,6 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       simp only [List.length_nil]
       omega
     exact takeFacts_of h (Nat.le_of_lt hτ) (evsFrom_mine hτs he hctx hhw)
+  held := fun c' => heldList_read dom dom run c' (Nat.le_of_lt hτ)
 
 end Gabbro.Core.AB

@@ -44,7 +44,8 @@ def StoresWithinLabel (x : Execution) : Prop :=
 
 /-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches
     one at all (a key leaves only by wrap), and every cell that reaches one fills its pages, as in A; and a
-    grant by a context of the program to a context of the program goes to one that runs: context `0` or one spawned before with no crash since, and not ended since its last crash. -/
+    grant by a context of the program to a context of the program goes to one that runs: context `0` or one
+    spawned before with no crash since, and neither ended nor forced out since its last crash. -/
 def OutsideCleared (x : Execution) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
   (∀ i c d h, ((∃ a, x.event i = some (.grant c d h a)) ∨ x.event i = some (.share c d h)) →
     outside d = true → (∀ lb, x.CellLabel h lb → Flows lb (clearance d)) ∧
@@ -53,7 +54,8 @@ def OutsideCleared (x : Execution) (outside : Ctx → Bool) (clearance : Ctx →
         h.base % pageWords = 0 ∧ size % pageWords = 0) ∧
   ∀ i c d h a, x.event i = some (.grant c d h a) → outside c = false → outside d = false →
     (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) ∧
-    ∀ e, e < i → x.event e = some (.endCtx d) → ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash
+    ∀ e, e < i → (x.event e = some (.endCtx d) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ d hs)) →
+      ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash
 
 /-- A share passes only a handle the sharing context holds, of a cell alive there. -/
 def SharesConfined (x : Execution) : Prop :=

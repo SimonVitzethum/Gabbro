@@ -87,19 +87,29 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             exact simInv_emit hR hτl hrun hrun1 hrun2 hu hst' hend hins hx (fun v hv => hclk v (by rw [hv]))
               htime rfl (upd_self _ _ _) hinv
           · have hrc : r.ctx = c' := (exec_ctx hx).1
-            refine simInv_other3 (fun e' he' => ?_) (fun e' he' => ?_) (fun e' he' => ?_)
-              (upd_other _ _ (fun h => hcc h.symm)) (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc) (exec_not_crash hx)) hinv
-            · rw [readX_at hτl0 hrun] at he'
+            have hm0 : ∀ e', (readX dom dR run).event τ = some e' → ¬ Mine c e' := fun e' he' => by
+              rw [readX_at hτl0 hrun] at he'
               have hf := allSteps_at hR.guar.faithful hτl0
               rw [hrun] at hf
               rw [← Option.some.inj he']
               exact not_mine (by rw [readStep_ctx hf, hrc]; exact hcc) (readStep_noCrash (exec_progStep hx))
-            · rw [tick_at hτl1 hrun1] at he'
+            have hm1 : ∀ e', (readX dom dR run).event (τ + 1) = some e' → ¬ Mine c e' := fun e' he' => by
+              rw [tick_at hτl1 hrun1] at he'
               rw [← Option.some.inj he']
               exact not_mine hcc rfl
-            · rw [touch_at hτl hrun2] at he'
+            have hm2 : ∀ e', (readX dom dR run).event (τ + 1 + 1) = some e' → ¬ Mine c e' := fun e' he' => by
+              rw [touch_at hτl hrun2] at he'
               rw [← Option.some.inj he']
               exact not_mine hcc rfl
+            by_cases hp : ∃ c₀, r = .preempt c₀ c
+            · obtain ⟨c₀, hp⟩ := hp
+              subst hp
+              refine simInv_preempted hm0 hm1 hm2 ?_ hinv
+              show (if c = c then true else _) = true
+              rw [if_pos rfl]
+            refine simInv_other3 hm0 hm1 hm2
+              (upd_other _ _ (fun h => hcc h.symm))
+              (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc) (exec_not_crash hx) (fun c₀ h => hp ⟨c₀, h⟩)) hinv
         · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _)]⟩) hτl hrun2 rfl rfl rfl rfl
             (timeInv_tick (u := u) hτl1 hrun1 rfl rfl (timeInv_untimed (u' := u) hτl0 hrun hnt rfl rfl htime))
     | @env r _ ho =>

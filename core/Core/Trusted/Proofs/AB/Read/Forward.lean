@@ -113,6 +113,11 @@ theorem apply_ended {s : State} {c : Ctx} (r : Step) (hc : r ≠ .crash) (h : s.
     split
     · rfl
     · exact h
+  | preempt c₀ c' =>
+    show (if c = c' then true else s.ended c) = true
+    split
+    · rfl
+    · exact h
   | crash => exact absurd rfl hc
   | _ => exact h
 
@@ -193,7 +198,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     ∀ i j, Sw (Execution.ofList (readRun s₀ [] run) dom dR) i j → i < j := by
   intro i j hsw
   rcases hsw with ⟨_, _, _, _, h2, e2, a2, d2, _, hj, _, _, _, hrf⟩ | hh | ⟨c, c', d, e, hi, hj, hctx, hnocr⟩ |
-    ⟨c, c', hi, hj, hnocrj⟩
+    ⟨c, c', hi, hj, hnocrj⟩ | ⟨hlt, _⟩
   · have hj' : (readRun s₀ [] run)[j]? = some (.access h2 e2 a2 d2) := hj
     obtain ⟨hk, he⟩ := reading_at hj'
     have hlt := readStep_rf_lt he.symm hrf
@@ -284,6 +289,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     · subst heq
       rw [hi'] at hj'
       cases hj'
+  · exact hlt
 
 /-- The reading of a code run that keeps confinement, outside clearance and faithfulness is a well-formed run
     of B. -/

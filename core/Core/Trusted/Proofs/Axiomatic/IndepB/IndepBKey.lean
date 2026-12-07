@@ -57,7 +57,8 @@ theorem xKey_mem_of {l : Nat} {e : Ev} (h : xKey.event l = some e) : e ∈ evsK 
 theorem xKey_noSw : ∀ i j, ¬ Sw xKey i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
-    ⟨c, c', hi, hj⟩
+    ⟨c, c', hi, hj⟩ |
+    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
@@ -72,6 +73,10 @@ theorem xKey_noSw : ∀ i j, ¬ Sw xKey i j := by
   · have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xKey_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xKey_cases _ _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xKey_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the key run goes forward. -/
@@ -93,7 +98,7 @@ theorem xKey_noEndsLoses : (∀ f base gen, ¬ xKey.Ends f base gen) ∧
       rcases xKey_mem_cases (xKey_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq | heq <;>
+    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq | heq | ⟨_, _, heq⟩ <;>
       rcases xKey_mem_cases (xKey_mem_of heq) with h | h <;> cases h
 
 /-- The key run is spatially safe. -/

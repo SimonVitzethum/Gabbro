@@ -120,6 +120,59 @@ theorem run_protect_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h
     exact ⟨via, rfl, h2.symm⟩
   | _ => cases hs
 
+/-- The cell of a handle a context holds when another context forces it out was created before the forced exit
+    in B's happens-before, when this holds for every use of a handle before `n`: the handle was given to the
+    context by an event that synchronises with the exit. -/
+theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    (n : Nat) (ihU : ∀ k, k < n → ∀ r cap, run[k]? = some r → r.capUsed = some cap →
+      ∃ a size o lb kd p, (readX dom dR run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR run) a k) :
+    ∀ s, s ≤ n → ∀ c₀ c'' cap, run[s]? = some (.preempt c₀ c'') →
+      cap ∈ ((State.empty dom dR).after (run.take s)).held c'' →
+      ∃ a size o lb kd p, (readX dom dR run).Created a cap.loc size cap.gen o lb kd p ∧ Hb (readX dom dR run) a s := by
+  intro s
+  induction s using Nat.strongRecOn with
+  | _ s ih =>
+  intro hsn c₀ c'' cap hrs hcap
+  have hsl : s < run.length := (List.getElem?_eq_some_iff.mp hrs).1
+  obtain ⟨g, hgs, hgive, hnone⟩ := held_inv' dom run dom s (Nat.le_of_lt hsl) c'' cap hcap
+  have hes := reading_at_step (s₀ := State.empty dom dR) hrs
+  have hnoc : ¬ ∃ k, (readX dom dR run).event k = some .crash ∧ (readX dom dR run).handoff g k ∧
+      (readX dom dR run).handoff k s := by
+    rintro ⟨k, hk, h1, h2⟩
+    exact hnone k h1.1 h2.1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hk)))))))
+  have hsw : ∀ e, (readX dom dR run).event g = some e →
+      ((e.ctx = c'' ∧ e.ofHw = false) ∨ (∃ d h a, e = .grant d c'' h a) ∨ (∃ d h, e = .share d c'' h)) →
+      Hb (readX dom dR run) g s := fun e he hc =>
+    Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hgs, Or.inl ⟨c₀, c'', _, e, hes, he, hc, hnoc⟩⟩))))
+  rcases hgive with ⟨size, o, lb, kd, p, du, ly, hge, _⟩ | ⟨d, a, hge⟩ | ⟨d, hge⟩ | ⟨h0, hge, hb0, hg0, _⟩ |
+    ⟨c3, hs3, hge, _, hm3⟩
+  · exact ⟨g, size, o, lb, kd, p, ⟨c'', du, ly, hge⟩, hsw _ hge (Or.inl ⟨rfl, rfl⟩)⟩
+  · obtain ⟨cap', a', hrg, hcap'⟩ := run_grant_of hge
+    have hc' := toHandle_inj hcap'
+    subst hc'
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ cap' hrg rfl
+    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hsw _ hge (Or.inr (Or.inl ⟨d, _, a, rfl⟩)))⟩
+  · obtain ⟨cap', hrg, hcap'⟩ := run_share_of hge
+    have hc' := toHandle_inj hcap'
+    subst hc'
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ cap' hrg rfl
+    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hsw _ hge (Or.inr (Or.inr ⟨d, _, rfl⟩)))⟩
+  · obtain ⟨via, hrg, hvia⟩ := run_protect_of hge
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ihU g (by omega) _ via hrg rfl
+    have hl : via.loc = cap.loc := (congrArg Handle.base hvia).trans hb0
+    have hg : via.gen = cap.gen := (congrArg Handle.gen hvia).trans hg0
+    rw [hl, hg] at hcr
+    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hsw _ hge (Or.inl ⟨rfl, rfl⟩))⟩
+  · obtain ⟨hgl, hst⟩ := reading_at (hge : (readRun (State.empty dom dR) [] run)[g]? = _)
+    obtain ⟨hrr, hhs⟩ := readStep_preempt_inv hst.symm
+    rw [hhs] at hm3
+    obtain ⟨cap0, hcap0, hch⟩ := List.mem_map.mp hm3
+    have hc0 := toHandle_inj hch
+    subst hc0
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih g hgs (by omega) c'' c3 cap0
+      (by rw [List.getElem?_eq_getElem hgl, hrr]) hcap0
+    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb (hsw _ hge (Or.inl ⟨rfl, rfl⟩))⟩
+
 /-- The cell of a handle a step of A uses was created before the step in B's happens-before. -/
 theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     ∀ n k, k < n → ∀ r cap, run[k]? = some r → r.capUsed = some cap →
@@ -131,7 +184,8 @@ theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     intro k hk r cap hr hu
     obtain ⟨s, hsk, hgives, _⟩ := holds_of_use hR hr hu
     have hsk' := hR.hb s k hsk
-    rcases hgives with ⟨size, o, lb, kd, p, du, ly, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩
+    rcases hgives with ⟨size, o, lb, kd, p, du, ly, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
+      ⟨c3, hs3, hes, _, hm3⟩
     · exact ⟨s, size, o, lb, kd, p, ⟨r.ctx, du, ly, hes⟩, hsk⟩
     · obtain ⟨cap', a', hrs, hcap⟩ := run_grant_of hes
       obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := ih s (by omega) _ cap' hrs rfl
@@ -150,6 +204,15 @@ theorem created_hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       have hl : via.loc = cap.loc := (congrArg Handle.base hvia).trans hb0
       have hg : via.gen = cap.gen := (congrArg Handle.gen hvia).trans hg0
       rw [hl, hg] at hcr
+      exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
+    · obtain ⟨hsl, hst⟩ := reading_at (hes : (readRun (State.empty dom dR) [] run)[s]? = _)
+      obtain ⟨hrr, hhs⟩ := readStep_preempt_inv hst.symm
+      rw [hhs] at hm3
+      obtain ⟨cap0, hcap0, hch⟩ := List.mem_map.mp hm3
+      have hc0 := toHandle_inj hch
+      subst hc0
+      obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_preempt hR n ih s (by omega) _ c3 cap0
+        (by rw [List.getElem?_eq_getElem hsl, hrr]) hcap0
       exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
 
 /-- No crash lies between the creation of a cell and a point at which A keeps it live: a crash ends every

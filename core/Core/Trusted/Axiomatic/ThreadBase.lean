@@ -129,7 +129,8 @@ def ReadsAt (x : Execution) (i l : Nat) : Option Nat → Nat → Prop
 
 /-- How the event `e` changes the handles context `c` holds, kept in the order machine A keeps them: the
     handle of a cell it creates and a handle granted or shared to it come first, a handle it loses is dropped,
-    a handle it shrinks changes in place, and its end or a crash drops every handle. -/
+    a handle it shrinks changes in place, its end or a crash drops every handle, and a context that forces another
+    out takes its handles after its own. -/
 def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .alloc c' base _ gen .. => if c' = c then ⟨base, gen, true, 0⟩ :: hs else hs
   | .free c' h _ => if c' = c then hs.filter fun h' => h' ≠ h else hs
@@ -141,6 +142,7 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .share _ d h => if d = c then h :: hs else hs
   | .endCtx c' => if c' = c then [] else hs
   | .crash => []
+  | .preempt c₀ c' hs' => if c' = c then [] else if c₀ = c then hs ++ hs' else hs
   | _ => hs
 
 /-- The handles context `c` holds before event `n`, in order: the events before `n` applied in the order of

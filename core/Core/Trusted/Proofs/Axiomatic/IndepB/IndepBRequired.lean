@@ -46,7 +46,8 @@ theorem xReq_mem_of {l : Nat} {e : Ev} (h : xReq.event l = some e) : e ∈ evsR 
 theorem xReq_noSw : ∀ i j, ¬ Sw xReq i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
-    ⟨c, c', hi, hj⟩
+    ⟨c, c', hi, hj⟩ |
+    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -62,6 +63,12 @@ theorem xReq_noSw : ∀ i j, ¬ Sw xReq i j := by
   · have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+  · have hc := xReq_cases _ _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · have hc := xReq_cases _ _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
 
 /-- The requirement run is well formed. -/
 theorem xReq_wf : xReq.WellFormed := ofList_wellFormed _ _ xReq_noSw
@@ -70,7 +77,7 @@ theorem xReq_wf : xReq.WellFormed := ofList_wellFormed _ _ xReq_noSw
 theorem xReq_noGives : ∀ c h s, ¬ xReq.Gives c h s := by
   intro c h s hg
   simp only [Execution.Gives] at hg
-  rcases hg with ⟨size, owner, label, kind, purpose, dur, _, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
+  rcases hg with ⟨size, owner, label, kind, purpose, dur, _, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ | ⟨_, _, heq, _⟩ <;>
     rcases xReq_mem_cases (xReq_mem_of heq) with h <;> cases h
 
 /-- No context holds a handle in the requirement run. -/

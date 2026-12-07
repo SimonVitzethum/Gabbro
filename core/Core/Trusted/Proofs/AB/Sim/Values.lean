@@ -35,6 +35,7 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   cov : CovInv pre
   here : (evs[τ]?).isSome = true
   take : TakeFacts evs domB dR c τ τ (newestReceived s c)
+  held : ∀ c', (Execution.ofList evs domB dR).heldList c' τ = (s.held c').map toHandle
 
 /-- The update a word shows is an update among the events read so far, and A's word holds its value. -/
 theorem shown_update {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}

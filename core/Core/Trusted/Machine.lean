@@ -152,6 +152,9 @@ inductive Step where
       the result of an instruction): its number to `v` and its handle to `cap`; the reference state does not
       change. -/
   | glitch (c : Ctx) (pc r v : Nat) (cap : Cap)
+  /-- Context `c` forces context `c'` out: `c'` ends between two of its instructions, and the handles it held
+      pass to `c` (a hypervisor takes back what its guest held). -/
+  | preempt (c c' : Ctx)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `keysUsed` the keys (base and generation: each
@@ -225,6 +228,8 @@ structure State where
   revoked : List (Loc × Nat) := []
   /-- The context that created the cell at each base and generation. -/
   creator : Loc → Nat → Ctx := fun _ _ => 0
+  /-- The context that spawned each context in this start. -/
+  spawner : Ctx → Option Ctx := fun _ => none
   /-- The durable region the text declares, if any: its word address and number of words. The cell created at
       its address with its extent is the durable cell; creating it again after a crash keeps its contents. -/
   durRegion : Option (Nat × Nat) := none
@@ -335,7 +340,12 @@ def Step.apply (s : State) : Step → State
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined })
         held := upd s.held c ((s.held c).filter fun x => x ≠ via) }
   | .endCtx c => { s with ended := upd s.ended c true, held := upd s.held c [] }
-  | .spawn _ c' d => { s with dom := upd s.dom c' d, started := upd s.started c' true, startDom := upd s.startDom c' d }
+  | .spawn c c' d =>
+      { s with
+        dom := upd s.dom c' d
+        started := upd s.started c' true
+        startDom := upd s.startDom c' d
+        spawner := upd s.spawner c' (some c) }
   | .join .. => s
   | .switchDomain c d => { s with dom := upd s.dom c d }
   | .clockRead .. => s
@@ -411,6 +421,7 @@ def Step.apply (s : State) : Step → State
         askedBy := []
         marked := []
         ended := fun _ => false
+        spawner := fun _ => none
         sinceStart := [] }
   | .clause .. => s
   | .share _ d cap => { s with held := upd s.held d (cap :: s.held d), sharedCells := cap.loc :: s.sharedCells }
@@ -428,6 +439,8 @@ def Step.apply (s : State) : Step → State
   | .writeBack l =>
       { s with durable := upd s.durable l (s.word l), dirty := s.dirty.filter fun p => !decide (p.1 = l) }
   | .glitch .. => s
+  | .preempt c c' =>
+      { s with ended := upd s.ended c' true, held := upd (upd s.held c (s.held c ++ s.held c')) c' [] }
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

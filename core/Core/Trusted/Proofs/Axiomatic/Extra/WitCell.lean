@@ -24,7 +24,7 @@ theorem extraMem : ∀ j, j < 16 → j + 20 ≠ 20 → (bExtraList (xCell 0 0 (f
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
@@ -56,7 +56,7 @@ theorem extraLabel : ∀ j, j < 16 → j + 20 ≠ 21 → (bExtraList (xCell 0 1 
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
@@ -76,7 +76,7 @@ theorem extraTyped : ∀ j, j < 16 → j + 20 ≠ 27 → (bExtraList (xCell 0 0 
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 

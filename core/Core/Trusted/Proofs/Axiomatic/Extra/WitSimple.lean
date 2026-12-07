@@ -28,7 +28,7 @@ theorem extraClause : ∀ j, j < 16 → j + 20 ≠ 22 → (bExtraList xClause PC
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
@@ -51,7 +51,7 @@ theorem extraRelease : ∀ j, j < 16 → j + 20 ≠ 26 → (bExtraList xRelease 
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
@@ -74,7 +74,7 @@ theorem extraProtocol : ∀ j, j < 16 → j + 20 ≠ 28 → (bExtraList xProtoco
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
@@ -103,7 +103,7 @@ theorem extraReach : ∀ j, j < 16 → j + 20 ≠ 29 → (bExtraList xReach PRea
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
@@ -127,7 +127,7 @@ theorem extraAsk : ∀ j, j < 16 → j + 20 ≠ 30 → (bExtraList xAsk PAsk).ge
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
@@ -151,14 +151,14 @@ theorem extraSpawn : ∀ j, j < 16 → j + 20 ≠ 31 → (bExtraList xSpawn PSpa
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepSpawn : (∀ j, j < bLegCount → j ≠ 31 → (bFullList xSpawn PSpawn).getD j True) ∧
     ¬ (bFullList xSpawn PSpawn).getD 31 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraSpawn, fun h => ?_⟩
-  have h' : SpawnOnce xSpawn := h
+  have h' : SpawnsConfined xSpawn := h
   exact h'.1 0 1 0 rfl
 
 /-- A spawn of context `1` into domain `5` from domain `0`, under declarations that allow no domain change. -/
@@ -174,7 +174,7 @@ theorem extraSwitch : ∀ j, j < 16 → j + 20 ≠ 35 → (bExtraList xSwitch PS
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact (hne rfl).elim
 

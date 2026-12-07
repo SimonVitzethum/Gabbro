@@ -41,12 +41,13 @@ theorem xEr_cases : ∀ i (e : Ev), xEr.event i = some e →
 
 theorem xEr_sw : ∀ i j, Sw xEr i j → i < j := by
   intro i j hs
-  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _, hw, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩
+  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _, hw, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ | ⟨hlt, _⟩
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     cases hw
   · exact hlt
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · exact hlt
 
 theorem xEr_hb : ∀ a b, Hb xEr a b → a < b := fun _ _ h => hb_forward_of (ofList_po_forward _ _) xEr_sw h
 
@@ -64,7 +65,7 @@ theorem xEr_noEnds : ∀ f base gen, ¬ xEr.Ends f base gen := by
 
 theorem xEr_noLoses : ∀ c h l, ¬ xEr.Loses c h l := by
   intro c h l hL
-  rcases hL with ⟨_, _, heq⟩ | ⟨_, heq⟩ | heq | heq | ⟨_, heq⟩ | heq | heq <;>
+  rcases hL with ⟨_, _, heq⟩ | ⟨_, heq⟩ | heq | heq | ⟨_, heq⟩ | heq | heq | ⟨_, _, heq⟩ <;>
     rcases xEr_cases l _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 theorem xEr_live (i : Nat) (hi : Hb xEr 0 i) : xEr.LiveAt i 0 0 :=
@@ -93,7 +94,8 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 2 → False := by
   | @sw i j h =>
     intro hi
     subst hi
-    rcases h with ⟨_, _, _, _, _, _, _, _, hx, _, hw, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, hx, _⟩ | ⟨_, _, hx, _⟩
+    rcases h with ⟨_, _, _, _, _, _, _, _, hx, _, hw, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, hx, _⟩ | ⟨_, _, hx, _⟩ |
+      ⟨_, ⟨_, _, _, _, hy, _⟩ | ⟨_, _, _, _, hx, _⟩⟩
     · rcases xEr_cases 2 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩
       · omega
       · omega
@@ -109,6 +111,8 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 2 → False := by
         | (rcases xEr_cases j _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
            done)
     · rcases xEr_cases 2 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
+    · rcases xEr_cases 2 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
+    · rcases xEr_cases _ _ hy with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xEr_cases 2 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩ <;> first | omega | cases heq
   | trans _ _ ih1 _ => exact ih1
 
@@ -213,7 +217,7 @@ theorem extraEr : ∀ j, j < 16 → j + 20 ≠ 33 → (bExtraList xEr PEr).getD 
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact xEr_sharesConfined | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
@@ -237,7 +241,7 @@ theorem extraCr : ∀ j, j < 16 → j + 20 ≠ 34 → (bExtraList xCr PCr).getD 
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 

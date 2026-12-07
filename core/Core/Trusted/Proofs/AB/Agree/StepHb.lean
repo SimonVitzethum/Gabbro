@@ -249,13 +249,14 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   obtain ⟨hij, h⟩ := h
   rcases h with ⟨c, c', l, r, hI, hJ, hno⟩ | ⟨c, c', d, s, hI, hJ, hs⟩ | ⟨c, c', hI, hJ, hnoc⟩ | ⟨⟨s, hI⟩, hJ⟩ |
     ⟨hI, s, hJ⟩ | ⟨c, q, m, hI, hJ, hq⟩ | ⟨c, cap, d, b, s, a, asz, hI, hJ, hai, ha, hno, h1, h2⟩ |
-    ⟨c, c', l, hI, hJ⟩ | ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩
+    ⟨c, c', l, hI, hJ⟩ | ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hI, hJ, hw, hrel, hacq, _, hk, hloc, hblk⟩ |
+    ⟨c, c', s, hJ, hI, hwho, hnoc⟩ | ⟨c, c', c'', hI, hJ, hnoc⟩
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
       fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
         fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
   · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, _, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs,
       fun ⟨k, _, k1, k2⟩ => by have := k1.1; have := k2.1; omega⟩)))
-  · refine Hb.sw (Or.inr (Or.inr (Or.inr ⟨c, c', ev_of_run hI, ev_of_run hJ, ?_⟩)))
+  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', ev_of_run hI, ev_of_run hJ, ?_⟩))))
     rintro ⟨k, hk, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩
     · exact hnoc k h1.1 h2.1 ((crash_reading (dR := dR) (dom := dom)).mpr hk)
     · have := h1.1
@@ -277,6 +278,16 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       rw [if_neg hk, ← hloc]
       exact hvis
     exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq, hrf⟩)
+  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inl ⟨c, c', _, _, ev_of_run hJ, ev_of_run hI, ?_, ?_⟩⟩))))
+    · rcases hwho with ⟨hctx, hofhw⟩ | ⟨d, h, a, rfl⟩ | ⟨d, h, rfl⟩
+      · exact Or.inl ⟨(ctx_of_run hR hI).trans hctx, by rw [readStep_ofHw]; exact hofhw⟩
+      · exact Or.inr (Or.inl ⟨d, _, _, rfl⟩)
+      · exact Or.inr (Or.inr ⟨d, _, rfl⟩)
+    rintro ⟨k, hk, h1, h2⟩
+    exact hnoc k h1.1 h2.1 ((crash_reading (dR := dR) (dom := dom)).mpr hk)
+  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inr ⟨c, c', _, c'', ev_of_run hI, ev_of_run hJ, ?_⟩⟩))))
+    rintro ⟨k, hk, h1, h2⟩
+    exact hnoc k h1.1 h2.1 ((crash_reading (dR := dR) (dom := dom)).mpr hk)
 
 /-- A's happens-before on the steps of a run is part of B's on its reading. -/
 theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)

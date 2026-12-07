@@ -50,7 +50,8 @@ theorem xEx_mem_of {l : Nat} {e : Ev} (h : xEx.event l = some e) : e ∈ evsX :=
 theorem xEx_noSw : ∀ i j, ¬ Sw xEx i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
-    ⟨c, c', hi, hj⟩
+    ⟨c, c', hi, hj⟩ |
+    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
@@ -62,6 +63,10 @@ theorem xEx_noSw : ∀ i j, ¬ Sw xEx i j := by
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xEx_cases _ _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xEx_cases _ _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The exclusion run is well formed. -/
 theorem xEx_wf : xEx.WellFormed := ofList_wellFormed _ _ xEx_noSw
@@ -70,7 +75,7 @@ theorem xEx_wf : xEx.WellFormed := ofList_wellFormed _ _ xEx_noSw
 theorem xEx_noGives : ∀ c h s, ¬ xEx.Gives c h s := by
   intro c h s hg
   simp only [Execution.Gives] at hg
-  rcases hg with ⟨size, owner, label, kind, purpose, dur, _, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
+  rcases hg with ⟨size, owner, label, kind, purpose, dur, _, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ | ⟨_, _, heq, _⟩ <;>
     rcases xEx_mem_cases (xEx_mem_of heq) with h | h <;> cases h
 
 /-- No context holds a handle in the exclusion run. -/

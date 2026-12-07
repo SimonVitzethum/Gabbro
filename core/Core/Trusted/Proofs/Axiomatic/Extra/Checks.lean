@@ -83,6 +83,7 @@ def spawnedCtx : Option Ev → Option Ctx
 
 def endedCtx : Option Ev → Option Ctx
   | some (.endCtx d) => some d
+  | some (.preempt _ d _) => some d
   | _ => none
 
 def isCrash : Option Ev → Bool
@@ -95,7 +96,7 @@ theorem spawnedCtx_some {o : Option Ev} {d : Ctx} (h : spawnedCtx o = some d) : 
   | some e => cases e <;> cases h <;> exact ⟨_, _, rfl⟩
 
 /-- The grant at `i` goes to a context that runs: `0` or one spawned before with no crash since, and in either
-    case not ended before. -/
+    case neither ended nor forced out before. -/
 def grantRunsAt (evs : List Ev) (i : Nat) (d : Ctx) : Bool :=
   (decide (d = 0) || (List.range i).any fun s => decide (spawnedCtx evs[s]? = some d) &&
       (List.range i).all fun k => decide (s < k → isCrash evs[k]? = false)) &&
@@ -127,10 +128,14 @@ theorem outsideCleared_of (h : grantsRun evs = true) (cl : Ctx → Nat) :
       have hc := hnc k h2 h1
       rw [show evs[k]? = some .crash from hk] at hc
       cases hc
-  · have hee' : evs[e]? = some (.endCtx d) := hee
-    have hc := hend e he
-    rw [hee'] at hc
-    exact absurd rfl hc
+  · have hc := hend e he
+    rcases hee with hee | ⟨c₀, hs, hee⟩
+    · have hee' : evs[e]? = some (.endCtx d) := hee
+      rw [hee'] at hc
+      exact absurd rfl hc
+    · have hee' : evs[e]? = some (.preempt c₀ d hs) := hee
+      rw [hee'] at hc
+      exact absurd rfl hc
 
 /-- No share. -/
 def noShare (evs : List Ev) : Bool := evs.all fun e => match e with
@@ -370,13 +375,28 @@ def noSpawnZero (evs : List Ev) : Bool := evs.all fun e => match e with
   | .spawn _ c _ => !decide (c = 0)
   | _ => true
 
-theorem spawnOnce_of (h0 : noSpawnZero evs = true) (h : noClash spawnClash evs = true) :
-    SpawnOnce (Execution.ofList evs dom) := by
+/-- No forced exit. -/
+def noPreemptEv (evs : List Ev) : Bool := evs.all fun e => match e with
+  | .preempt .. => false
+  | _ => true
+
+/-- The spawns of the list are spawned once per start, context `0` never. -/
+theorem spawnOnce_base (h0 : noSpawnZero evs = true) (h : noClash spawnClash evs = true) :
+    (∀ i c d, (Execution.ofList evs dom).event i ≠ some (.spawn c 0 d)) ∧
+    ∀ i j c₁ c₂ c' d₁ d₂, (Execution.ofList evs dom).event i = some (.spawn c₁ c' d₁) →
+      (Execution.ofList evs dom).event j = some (.spawn c₂ c' d₂) → i ≠ j →
+      (Execution.ofList evs dom).CrashBetween i j ∨ (Execution.ofList evs dom).CrashBetween j i := by
   refine ⟨fun i c d he => ?_, fun i j c₁ c₂ c' d₁ d₂ hi hj hne => ?_⟩
   · have := List.all_eq_true.mp h0 _ (mem_of_event he)
     simp only [decide_true, Bool.not_true, Bool.false_eq_true] at this
   · have := noClash_spec h hi hj hne
     simp only [spawnClash, decide_true, Bool.true_eq_false] at this
+
+theorem spawnOnce_of (h0 : noSpawnZero evs = true) (h : noClash spawnClash evs = true) (hp : noPreemptEv evs = true) :
+    SpawnsConfined (Execution.ofList evs dom) := by
+  refine ⟨(spawnOnce_base h0 h).1, (spawnOnce_base h0 h).2, fun j c c' hs he => ?_⟩
+  have := List.all_eq_true.mp hp _ (mem_of_event he)
+  cases this
 
 /-- Every spawn goes into the domain the start map gives the spawned context. -/
 def spawnsHome (dom : Ctx → Nat) (evs : List Ev) : Bool := evs.all fun e => match e with

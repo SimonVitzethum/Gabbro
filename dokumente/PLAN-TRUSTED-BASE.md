@@ -306,7 +306,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
 29. **Every leg on A and on B.** The goal states every leg twice, once over A and once over B, so that an
    error of either machine shows against the other; a leg on one side only is a finding. Done: the safety
    legs pair up (memory safety with spatial, temporal, disjoint and typed memory; TOCTOU with `Current`;
-   leak freedom with `NoLeak`; confinement with `Confined`, `SharesConfined` and `SpawnOnce`; no downward
+   leak freedom with `NoLeak`; confinement with `Confined`, `SharesConfined` and `SpawnsConfined`; no downward
    flow with `StoresWithinLabel`; answer provenance with `AskOnce`; lock discipline with `LockExclusive`;
    bounds with `MemoryWithin` and `HoldWithin`; faithful events with `ReadsFromReal`). Over B: noninterference
    in probability (`ProbNoninterferentB`, adversaries that pick the next execution and see of the program

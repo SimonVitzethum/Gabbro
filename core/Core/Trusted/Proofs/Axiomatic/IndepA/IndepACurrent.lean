@@ -104,7 +104,7 @@ theorem runCurrent_allocAt : ∀ a base size gen owner label kind purpose,
 /-- Synchronisation of the run goes forward. -/
 theorem runCurrent_sw : ∀ i j, Sw runCurrent i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h
+  rcases h with h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -122,6 +122,7 @@ theorem runCurrent_sw : ∀ i j, Sw runCurrent i j → i < j := by
   · obtain ⟨c, c', hi, hj⟩ := h
     rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · exact h.1
 theorem runCurrent_wf : runCurrent.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)),
@@ -205,11 +206,11 @@ theorem runCurrent_temporal : Temporal runCurrent := by
         have e2eq : runCurrent.event 2 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
         have e3eq : runCurrent.event 3 = some (Ev.recv 0 ⟨0, 9, 0⟩) := rfl
         rcases hl with rfl | rfl | rfl <;> intro hlos
-        · rcases hlos with ⟨d, a, hev1⟩ | ⟨d, hev1⟩ | hev1 | hev1 | ⟨r, hev1⟩ | hev1 | hev1 <;>
+        · rcases hlos with ⟨d, a, hev1⟩ | ⟨d, hev1⟩ | hev1 | hev1 | ⟨r, hev1⟩ | hev1 | hev1 | ⟨_, _, hev1⟩ <;>
             (rw [e1eq] at hev1; cases hev1)
-        · rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 | ⟨r, hev2⟩ | hev2 | hev2 <;>
+        · rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 | ⟨r, hev2⟩ | hev2 | hev2 | ⟨_, _, hev2⟩ <;>
             (rw [e2eq] at hev2; cases hev2)
-        · rcases hlos with ⟨d, a, hev3⟩ | ⟨d, hev3⟩ | hev3 | hev3 | ⟨r, hev3⟩ | hev3 | hev3 <;>
+        · rcases hlos with ⟨d, a, hev3⟩ | ⟨d, hev3⟩ | hev3 | hev3 | ⟨r, hev3⟩ | hev3 | hev3 | ⟨_, _, hev3⟩ <;>
             (rw [e3eq] at hev3; cases hev3)
       · have eAlloc : runCurrent.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) := rfl

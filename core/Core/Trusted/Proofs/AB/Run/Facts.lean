@@ -96,4 +96,48 @@ theorem started_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) (hc : c ≠ 
       obtain ⟨k, c1, d1, hk, hrk, hnk⟩ := ih (by omega) h
       exact ⟨k, c1, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h)⟩
 
+/-- The context A records as the spawner of `c'` spawned it, with no crash since. -/
+theorem spawner_origin (dom : Ctx → Domain) (run : Run) (c c' : Ctx) :
+    ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).spawner c' = some c →
+      ∃ k d, k < n ∧ run[k]? = some (.spawn c c' d) ∧ ∀ m, k < m → m < n → run[m]? ≠ some .crash := by
+  intro n
+  induction n with
+  | zero =>
+    intro _ h
+    have h0 : (none : Option Ctx) = some c := h
+    cases h0
+  | succ n ih =>
+    intro hn h
+    have hnl : n < run.length := by omega
+    rw [after_succ _ run hnl] at h
+    have hext : ∀ k, (∀ m, k < m → m < n → run[m]? ≠ some .crash) → run[n] ≠ .crash →
+        ∀ m, k < m → m < n + 1 → run[m]? ≠ some .crash := by
+      intro k hk hnc m h1 h2 hm
+      rcases Nat.lt_or_ge m n with hlt | hge
+      · exact hk m h1 hlt hm
+      · have hmn : m = n := by omega
+        subst hmn
+        rw [List.getElem?_eq_getElem hnl] at hm
+        exact hnc (Option.some.inj hm)
+    cases hr : run[n] with
+    | spawn c0 c'' d =>
+      rw [hr] at h
+      have h' : (if c' = c'' then some c0 else ((State.empty dom dR).after (run.take n)).spawner c') = some c := h
+      by_cases hcc : c' = c''
+      · subst hcc
+        rw [if_pos rfl] at h'
+        cases h'
+        exact ⟨n, d, by omega, by rw [List.getElem?_eq_getElem hnl, hr], fun m h1 h2 => absurd h2 (by omega)⟩
+      · rw [if_neg hcc] at h'
+        obtain ⟨k, d1, hk, hrk, hnk⟩ := ih (by omega) h'
+        exact ⟨k, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h)⟩
+    | crash =>
+      rw [hr] at h
+      have h0 : (none : Option Ctx) = some c := h
+      cases h0
+    | _ =>
+      rw [hr] at h
+      obtain ⟨k, d1, hk, hrk, hnk⟩ := ih (by omega) h
+      exact ⟨k, d1, by omega, hrk, hext k hnk (by rw [hr]; intro h; cases h)⟩
+
 end Gabbro.Core.AB

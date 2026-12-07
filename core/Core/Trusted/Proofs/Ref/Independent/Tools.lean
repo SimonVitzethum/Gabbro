@@ -62,16 +62,18 @@ theorem not_stepHb_next {run : Run} {i : Nat} {a b : Step} (ha : run[i]? = some 
     have := stepHb_lt h2
     omega
 
-/-- An access that does not release synchronises with no later step but a crash. -/
+/-- An access that does not release synchronises with no later step but a crash or a forced exit. -/
 theorem not_stepSync_access {run : Run} {i j : Nat} {c1 : Ctx} {v1 : Cap} {e1 : Event} {a1 : Option Msg} {d1 : Nat}
     (hi : run[i]? = some (Step.access c1 v1 e1 a1 d1)) (hrel : e1.order.releases = false)
-    (hjc : run[j]? ≠ some Step.crash) : ¬ stepSync run i j := by
+    (hjc : run[j]? ≠ some Step.crash) (hjp : ∀ c c', run[j]? ≠ some (Step.preempt c c')) : ¬ stepSync run i j := by
   rintro ⟨_, h⟩
   rcases h with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, h2⟩ | ⟨h1, _⟩ | ⟨_, _, _, h1, _⟩ |
-    ⟨_, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, e, _, _, _, _, _, _, _, h1, _, _, hr, _⟩
+    ⟨_, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, e, _, _, _, _, _, _, _, h1, _, _, hr, _⟩ |
+    ⟨c, c', _, hjp', _⟩ | ⟨_, _, _, h1, _⟩
   all_goals first
     | (rw [hi] at h1; cases h1; done)
     | exact hjc h2
+    | exact hjp c c' hjp'
     | (rw [hi] at h1; cases h1; rw [hrel] at hr; cases hr)
 
 /-- The step cannot race: an atomic access, or a step that uses no cell in a way a race could reach. -/

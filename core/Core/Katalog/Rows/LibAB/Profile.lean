@@ -20,12 +20,13 @@ open Gabbro.Core.Ref
 /-- The instruction neither creates, frees, grants, revokes nor widens authority, and starts or moves no
     context. -/
 def Instr.keepsAuthority : Instr → Bool
-  | .alloc .. | .free _ | .grant .. | .quarantine _ | .revoke _ | .protect .. | .spawn .. | .switchDomain _ => false
+  | .alloc .. | .free _ | .grant .. | .quarantine _ | .revoke _ | .protect .. | .spawn .. | .switchDomain _
+  | .preempt _ => false
   | _ => true
 
-/-- The instruction keeps authority except that it may start or wait for contexts. -/
+/-- The instruction keeps authority except that it may start, force out or wait for contexts. -/
 def Instr.keepsAuthorityButStarts : Instr → Bool
-  | .spawn .. | .join _ => true
+  | .spawn .. | .join _ | .preempt _ => true
   | i => Instr.keepsAuthority i
 
 /-- The instruction keeps authority except that it may change its domain. -/
