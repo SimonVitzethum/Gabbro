@@ -65,7 +65,7 @@ theorem secretAdv_view (v : Nat) (h : List Choice) (hr : Reached (secDecl) empty
   rw [if_neg (by decide)]
   rfl
 
-theorem secretAdv_valid (v : Nat) : (secretAdv v).Valid emptyCode (secDecl) plainHw emptyStart := by
+theorem secretAdv_valid (v : Nat) (hv : v < 2 ^ 64) : (secretAdv v).Valid emptyCode (secDecl) plainHw emptyStart := by
   intro h d _
   have hw : withDraw (secDecl) (lastState emptyStart h) (secretAdv v h) d = secretAdv v h := by
     unfold withDraw
@@ -74,7 +74,7 @@ theorem secretAdv_valid (v : Nat) : (secretAdv v).Valid emptyCode (secDecl) plai
   unfold secretAdv
   split
   · rename_i hc
-    refine Or.inl (CStep.env (Or.inl fun hf => ?_) ⟨hc.1, rfl⟩)
+    refine Or.inl (CStep.env (Or.inl fun hf => ?_) ⟨hc.1, rfl, hv⟩)
     have := hf 0 hc.1 rfl
     rw [hc.2] at this
     cases this
@@ -99,7 +99,9 @@ theorem probNoninterferent_refutable :
     rw [secretAdv_view v h hr, secretAdv_view v h' hr']
   have hs : (secretAdv 5).SameLow (secDecl) emptyStart 0 (firstAnswer 0) (secretAdv 0) := fun h h' hr hr' _ => by
     rw [secretAdv_view 5 h hr, secretAdv_view 0 h' hr']
-  have he := h _ _ (secretAdv_valid 5) (secretAdv_valid 0) (hb 5) (hb 0) hs 1 (fun o => o = some 5)
+  have he := h _ _ (secretAdv_valid 5
+    (Nat.lt_of_lt_of_le (by decide : (5 : Nat) < 2 ^ 3) (Nat.pow_le_pow_right (by decide) (by decide))))
+    (secretAdv_valid 0 (Nat.two_pow_pos 64)) (hb 5) (hb 0) hs 1 (fun o => o = some 5)
   have h5 : probOf (secDecl) emptyStart (secretAdv 5) (fun h => firstAnswer 0 h = some 5) 1 = 1 := by
     rw [secretAdv_prob, if_pos (secretAdv_first 5)]
   have h0 : probOf (secDecl) emptyStart (secretAdv 0) (fun h => firstAnswer 0 h = some 5) 1 = 0 := by

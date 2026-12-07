@@ -30,17 +30,25 @@ def aExchangesAll (run : Run) : List (Nat × Bool × Nat × Nat × Nat × List N
     | .crash => some crashExchange
     | _ => none
 
-/-- The words party `party` writes in a run of A into cells it did not create itself, in order: what an outside
-    party or a device writes into memory the program gave it (a window on S). -/
+/-- The words party `party` writes in a run of A into memory it did not keep to itself, in order: every write
+    and every erasure (the zero words of the whole cell) of a cell other than one it created and never passed
+    on. This is what an outside party or a device writes into memory the program gave it, a window on S. -/
 def aOutsideWrites (run : Run) (party : Ctx) : List Nat :=
+  let passed := run.filterMap fun st => match st with
+    | .grant c _ cap _ => if c = party then some cap.loc else none
+    | .share c _ cap => if c = party then some cap.loc else none
+    | _ => none
   let own := run.filterMap fun st => match st with
-    | .alloc c base size .. => if c = party then some (base, size) else none
+    | .alloc c base size .. => if c = party ∧ base ∉ passed then some (base, size) else none
     | _ => none
-  run.filterMap fun st => match st with
+  (run.foldl (fun (acc : (Loc → Nat) × List Nat) st => match st with
+    | .alloc _ base size .. => (upd acc.1 base size, acc.2)
     | .access c _ ev _ _ =>
-      if c = party ∧ ev.kind.writes = true ∧ ¬ ∃ p ∈ own, p.1 ≤ ev.loc ∧ ev.loc < p.1 + p.2 then some ev.value
-      else none
-    | _ => none
+      if c = party ∧ ev.kind.writes = true ∧ ¬ ∃ p ∈ own, p.1 ≤ ev.loc ∧ ev.loc < p.1 + p.2 then
+        (acc.1, acc.2 ++ [ev.value]) else acc
+    | .erase c via =>
+      if c = party ∧ ¬ ∃ p ∈ own, p.1 = via.loc then (acc.1, acc.2 ++ List.replicate (acc.1 via.loc) 0) else acc
+    | _ => acc) (fun _ => 0, [])).2
 
 /-- The eight bytes of a word, lowest first, as a write of the word reaches the bytes of S. -/
 def wordBytes (v : Nat) : List Nat := (List.range 8).map fun i => v / 256 ^ i % 256

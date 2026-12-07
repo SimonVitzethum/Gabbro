@@ -87,9 +87,9 @@ def TCtl.touchOf (t t' : TCtl) (ins : Instr) : Touch := ⟨t.pc, t'.pc, t.touchA
 /-- The next address. -/
 def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
 
-/-- Set a number register to a value of label `lb`. -/
+/-- Set a number register to a value of label `lb`, a word: it keeps the low 64 bits, as A's `Ctl.set`. -/
 def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
-  { t with reg := fun q => if q = r then v else t.reg q, lab := fun q => if q = r then lb else t.lab q,
+  { t with reg := fun q => if q = r then v % 2 ^ 64 else t.reg q, lab := fun q => if q = r then lb else t.lab q,
            rel := fun q => if q = r then false else t.rel q }
 
 /-- Put the result `v` of a release function into a number register. -/

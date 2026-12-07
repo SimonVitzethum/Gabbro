@@ -298,8 +298,8 @@ def cryptoHygienicAt (s : State) : Step → Prop
   | .crypto _ key nonce purpose algoFrom _ =>
       (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ cell.purpose = purpose) ∧ algoFrom = none ∧
       (∀ n, nonce = some n →
-        (∃ cell, s.cells n = some cell ∧ cell.kind = .nonce ∧ 0 < cell.size) ∧ (key.loc, s.word n) ∉ s.noncesSeen) ∧
-      key.loc ∉ s.keysOnce ∧ (nonce = none → key.loc ∉ s.keysUsed)
+        (∃ cell, s.cells n = some cell ∧ cell.kind = .nonce ∧ 0 < cell.size) ∧ ((key.loc, key.gen), s.word n) ∉ s.noncesSeen) ∧
+      (key.loc, key.gen) ∉ s.keysOnce ∧ (nonce = none → (key.loc, key.gen) ∉ s.keysUsed)
   | .wrap _ key _ => ∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key
   | _ => True
 

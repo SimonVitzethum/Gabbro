@@ -140,11 +140,12 @@ def CodeModel.start (M : CodeModel) (p : String) : State := State.empty (M.initD
 def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M.initDom p) (durableOfText p)
 
 /-- The executions of B of program `p` under hardware choice `h`: with the durable region its text declares, and
-    every answer with the label its text declares for the question (the outside chooses the payload, as in
-    A's `OutsideStep`). -/
+    every answer with the label its text declares for the question (the outside chooses the payload, a word, as
+    in A's `OutsideStep`), and every write of an outside party a word. -/
 def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop := fun x =>
   ExecutionOf (M.code p) h (M.decl p).outside (M.initDom p) x ∧ x.durRegion = durableOfText p ∧
-    ∀ i c m, x.event i = some (.recv c m) → m.label = labelOfText p m.qid
+    (∀ i c m, x.event i = some (.recv c m) → m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64) ∧
+    ∀ i h e a d, x.event i = some (.access h e a d) → (M.decl p).outside e.ctx = true → e.value < 2 ^ 64
 
 /-- The runs of A of program `p` under hardware choice `h`, each read event by event as an execution. -/
 def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop := fun x =>
@@ -259,9 +260,10 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     context, what some run of A of the program does, and each context of the program realises the same
     operations of the language, in order (so the marks of the code are the operations of the program, none left out and none
     made up); a declared device is part of the host on S: no thread of the image runs it, and the program's
-    exchanges with it are compared, never its own; every run of A whose outside answers only questions asked is done so by a run on S under such
+    exchanges with it are compared, never its own; every run of A whose outside answers only questions asked and
+    passes the program no memory unasked (the host of S maps memory only on a call) is done so by a run on S under such
     an operating system in which the outside parties and devices write through windows exactly what they write
-    in the run of A, byte by byte and in order (so the code on S never waits for a write the program's outside
+    and erase in the run of A in memory the program gave them, byte by byte and in order (so the code on S never waits for a write the program's outside
     does not make) (a run of A that explains a run of S crashes, faults and glitches only where the
     hardware of S may and the run of S does, crashes included in the exchanges), on every hardware of S with
     the same hash, keyed hash and kinds of crash and fault; and when the code of A
@@ -281,6 +283,8 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
       ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
         sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
   (∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.init p) es u → AnswersAsked (emitted CEv.emit es) →
+    (∀ c d cap a, (M.decl p).outside c = true → Step.grant c d cap a ∉ emitted CEv.emit es) →
+    (∀ c d cap, (M.decl p).outside c = true → Step.share c d cap ∉ emitted CEv.emit es) →
     ∀ hw : S.SHw, hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
     ∃ keyOf os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os { hw with keyOf := keyOf } S.SState.start tr s ∧
       S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧ S.OutsideKeeps tr (M.simage p) ∧

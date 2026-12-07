@@ -74,7 +74,7 @@ theorem CtlRel.set {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h 
     (r : Reg) (v lb : Nat) : CtlRel evs c τ (l.set r v lb) (t.put r v lb) := by
   refine ⟨h.pc, ?_, ?_, h.cap, h.msg, ?_⟩
   · funext q
-    show (if q = r then v else l.reg q) = (if q = r then v else t.reg q)
+    show (if q = r then v % 2 ^ 64 else l.reg q) = (if q = r then v % 2 ^ 64 else t.reg q)
     rw [h.reg]
   · funext q
     show (if q = r then lb else l.lab q) = (if q = r then lb else t.lab q)
