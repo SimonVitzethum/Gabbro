@@ -73,8 +73,14 @@ def eccScrubberProgram (size : Nat) : List Instr :=
     .arith .add 3 3 1,
     .jump 8 ]
 
-/-- The translation engine of the IOMMU and the MMU. -/
-def translationProgram : List Instr :=
+/-- The translation engine of the IOMMU and the MMU over a table of `tableSize` entries and pages of `pageSize`
+    words: a request names a page (word `1`), an offset (word `2`) and a kind (word `3`); a page outside the
+    table, an unmapped page or an offset outside the page takes the fault path (the page is logged and counted),
+    as a real walk reads only its fixed-width levels and a page bounds its offsets; the offset is read once and
+    checked before the page is touched. A table entry names a page by its position among the handles the engine
+    holds (`pick`), so mapping another page shifts what earlier entries name: a driver shares pages in the order
+    its entries count them and invalidates the cached entry (kind `2`) when it changes the table. -/
+def translationProgram (tableSize pageSize : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 3 3, .const 4 4,
     .pick 0 0, .pick 1 1, .pick 2 2, .pick 4 3,
     .load 6 0 0 .acq 0 1,
@@ -83,7 +89,7 @@ def translationProgram : List Instr :=
     .load 10 0 3 .na 0 1,
     .arith .eq 13 10 2,
     .branch 13 41,
-    .load 7 0 1 .na 0 1,
+    .jump 44,
     .arith .add 14 7 1,
     .load 15 4 0 .na 0 1,
     .arith .eq 13 15 14,
@@ -92,7 +98,7 @@ def translationProgram : List Instr :=
     .store 4 0 14 .na 0 1 none,
     .store 4 1 8 .na 0 1 none,
     .load 8 4 1 .na 0 1,
-    .branch 8 31,
+    .branch 8 49,
     .store 2 1 7 .na 0 1 none,
     .load 12 2 0 .na 0 1,
     .arith .add 12 12 1,
@@ -100,7 +106,7 @@ def translationProgram : List Instr :=
     .store 0 0 0 .rel 0 1 none,
     .jump 9,
     .pick 3 8,
-    .load 9 0 2 .na 0 1,
+    .jump 33,
     .branch 10 37,
     .load 11 3 9 .na 0 1,
     .store 0 4 11 .na 0 1 none,
@@ -111,9 +117,22 @@ def translationProgram : List Instr :=
     .jump 9,
     .store 4 0 0 .na 0 1 none,
     .store 0 0 0 .rel 0 1 none,
-    .jump 9 ]
+    .jump 9,
+    .load 7 0 1 .na 0 1,
+    .const 16 tableSize,
+    .arith .lt 17 7 16,
+    .branch 17 16,
+    .jump 25,
+    .load 9 0 2 .na 0 1,
+    .const 18 pageSize,
+    .arith .lt 19 9 18,
+    .branch 19 31,
+    .jump 25 ]
 
-/-- A flush unit for shared timing state (time protection). -/
+/-- A flush unit for shared timing state (time protection): on a request it erases the cell it was given and
+    marks its point. It resets no timing cell: the language has no instruction that sets the state of a timing
+    cell, so flushing the caches, predictors and buffers of a core (L1D flush, IBPB, `verw`) is not modelled
+    here, and time protection is shown by partitioning (row `partitioned`) only. -/
 def timingFlushProgram (point : Nat) : List Instr :=
   [ .const 0 0, .const 1 1,
     .pick 0 0, .pick 1 1,

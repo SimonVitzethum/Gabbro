@@ -111,39 +111,54 @@ def nicProgram (qbase stride size : Nat) : List Instr :=
     .store 0 1 0 .rel 0 1 none,
     .jump 11 ]
 
-/-- A block device with a submission queue (NVMe-like): a ring of `size` entries of two words (operation and
-    block) after the two counters (word `0` submitted, written by the driver, word `1` completed, written by the
-    device); entry `n` lies at slot `n mod size`, and the driver submits only while fewer than `size` entries are
-    outstanding. A read stores a block only once the medium has answered (register `13` tests that an answer is
-    present). -/
+/-- A block device with a submission queue (NVMe-like) that completes out of order: a ring of `size` entries of
+    three words (operation, block, done) after the submitted count (word `0`, written by the driver); entry `n`
+    lies at slot `n mod size`. The driver writes an entry's operation and block, clears its done word (release),
+    then raises the submitted count (release), and reuses a slot only once its done word is set. The device
+    completes submitted entries in any order the environment chooses (it asks question `qbase + 2k·stride`
+    which entry, as a real controller completes in any order), skips one that is done, transfers on the path its
+    operation selects (a read stores the block only once the medium has answered, register `13`), and sets the
+    done word (release) after the transfer. -/
 def blockProgram (qbase stride size : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 7 qbase, .const 8 stride, .const 15 size,
+    .const 16 3, .const 17 qbase,
     .pick 0 0, .pick 1 1,
+    .arith .add 7 7 8,
+    .arith .add 20 8 8,
+    .ask 17,
+    .take 0 17,
+    .msgPresent 13 0,
+    .branch 13 17,
+    .jump 13,
+    .msgPayload 4 0,
+    .arith .add 17 17 20,
     .load 3 0 0 .acq 0 1,
-    .load 4 0 1 .na 0 1,
     .arith .lt 5 4 3,
-    .branch 5 13,
-    .jump 8,
+    .branch 5 23,
+    .jump 12,
     .arith .mod 14 4 15,
-    .arith .mul 6 14 2,
+    .arith .mul 6 14 16,
     .arith .add 6 6 2,
+    .arith .add 10 6 2,
+    .load 18 0 10 .acq 0 1,
+    .branch 18 12,
     .load 9 0 6 .na 0 1,
     .arith .add 10 6 1,
     .load 11 0 10 .na 0 1,
-    .branch 9 28,
+    .branch 9 41,
     .ask 7,
     .take 0 7,
     .msgPresent 13 0,
-    .branch 13 25,
-    .jump 21,
+    .branch 13 38,
+    .jump 34,
     .msgPayload 12 0,
     .store 1 11 12 .na 0 1 none,
-    .jump 30,
+    .jump 43,
     .load 12 1 11 .na 0 1,
     .send 7 12 0 0 false none,
-    .arith .add 7 7 8,
-    .arith .add 4 4 1,
-    .store 0 1 4 .rel 0 1 none,
-    .jump 8 ]
+    .arith .add 7 7 20,
+    .arith .add 10 6 2,
+    .store 0 10 1 .rel 0 1 none,
+    .jump 12 ]
 
 end Gabbro.Core.LibAB

@@ -26,16 +26,16 @@ namespace Gabbro.Core.LibAB
 open Gabbro.Core.Ref
 
 /-- The translation engine of the IOMMU and the MMU as code; every context running it starts at its first instruction. -/
-def translationCode : Code := Code.ofList (translationProgram) fun _ => 0
+def translationCode (ts ps : Nat) : Code := Code.ofList (translationProgram ts ps) fun _ => 0
 
 /-- Every instruction of the program has the device's profile and uses only its first 5
     handle registers. -/
-theorem translationProgram_profile :
-    (translationProgram).all (fun i => Instr.keepsAuthority i && Instr.handlesWithin 5 i) = true := rfl
+theorem translationProgram_profile (ts ps : Nat) :
+    (translationProgram ts ps).all (fun i => Instr.keepsAuthority i && Instr.handlesWithin 5 i) = true := rfl
 
 /-- The profile holds of every instruction the code fetches. -/
-theorem translationCode_profile {a : Nat} {i : Instr} (h : (translationCode).instr a = some i) :
+theorem translationCode_profile {ts ps a : Nat} {i : Instr} (h : (translationCode ts ps).instr a = some i) :
     (Instr.keepsAuthority i && Instr.handlesWithin 5 i) = true :=
-  ofList_all (translationProgram_profile) h
+  ofList_all (translationProgram_profile ts ps) h
 
 end Gabbro.Core.LibAB
