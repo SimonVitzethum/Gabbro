@@ -41,8 +41,8 @@ def useMark : Option Msg → List (Nat × Nat)
     whether it passes the right to write), a lock
     taken (with its rank) or released, a domain entered, a clause checked, a point marked or required, a
     cryptographic operation (with its purpose), a comparison in constant time (its begin and its end), a join
-    (with the joined context), a wrap, an atomic access, a declared release, and before an effect the answer it
-    rests on (with its question). -/
+    (with the joined context), a wrap, an atomic access, a declared release, a revocation, a protect, and before
+    an effect the answer it rests on (with its question). -/
 def aMarkList : Step → List (Nat × Nat)
   | .alloc _ _ _ label kind .. => [(0, Nat.pair label (kindNum kind))]
   | .free .. => [(1, 0)]
@@ -61,6 +61,8 @@ def aMarkList : Step → List (Nat × Nat)
   | .access _ _ ev a _ => useMark a ++ if ev.order.atomic then [(13, 0)] else []
   | .send _ _ _ released a => useMark a ++ if released then [(17, 0)] else []
   | .wrap .. => [(16, 0)]
+  | .revoke .. => [(18, 0)]
+  | .protect .. => [(19, 0)]
   | _ => []
 
 /-- The same operation as S marks it. -/
@@ -82,6 +84,8 @@ def sMarkOf : S.SOpV → Option (Nat × Nat)
   | .ctEnd => some (15, 0)
   | .wrap _ _ => some (16, 0)
   | .released => some (17, 0)
+  | .revoke _ => some (18, 0)
+  | .protect _ => some (19, 0)
 
 /-- The marked operations of context `c` in a run of A, in order. -/
 def aMarksOf (run : Run) (c : Ctx) : List (Nat × Nat) :=

@@ -80,9 +80,10 @@ public import Core.Trusted.Runs.OnS
   authentically, and maps memory to outside parties only outside the durable region of the program: the
   host gives a device or itself no window onto the program's persistent memory), and the fairness of hardware
   and host in the progress legs; the outside is otherwise free in both machines. The legs
-  treat the hardware's release function as a function and nothing more: a declared release sends its value, and
-  that this value reveals nothing further of a secret operand is the one cryptographic assumption, the hardness
-  of the hash the hardware computes (`Hw.hash`, the same function on A, B and S).
+  treat the hardware's release functions as functions and nothing more: a declared release sends their value,
+  and that a keyed hash reveals nothing of its data to one who lacks its key, which stays in a key cell, is the
+  one cryptographic assumption, the hardness of the keyed hash the hardware computes (`Hw.mac`, the same
+  function on A, B and S). An unkeyed hash releases nothing (a dictionary would invert it).
 -/
 @[expose] public section
 
@@ -237,7 +238,7 @@ def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p
     hardware choice the rows admit, and crashes, faults in memory or faults in the processor only where that
     choice does. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
-  ∃ h, M.rowsHold p h ∧ hw.hash = h.hash ∧ (hw.crashes = true → h.crashes = true) ∧
+  ∃ h, M.rowsHold p h ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧ (hw.crashes = true → h.crashes = true) ∧
     (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true)
 
 /-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps
@@ -245,17 +246,17 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     context, what some run of A of the program does, and each context of the program realises the same
     operations of the language, in order (so the marks of the code are the operations of the program, none left out and none
     made up); every run of A whose outside answers only questions asked is done so by a run on S under such
-    an operating system, on every hardware of S with the same release function and the same kinds of crash and
+    an operating system, on every hardware of S with the same hash, keyed hash and kinds of crash and
     fault; and when the code of A
     has only sequentially consistent atomics, no run on S executes a plain store marked atomic. -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw S.SState.start tr s →
     S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr →
-    ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ ReachesBy (M.step p h) (M.init p) es u ∧
       S.exchangesAll (M.simage p) tr = aExchangesAll (emitted CEv.emit es) ∧
       ∀ c, (M.decl p).outside c = false → sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
   (∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.init p) es u → AnswersAsked (emitted CEv.emit es) →
-    ∀ hw : S.SHw, hw.hash = h.hash → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
+    ∀ hw : S.SHw, hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
     ∃ os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os hw S.SState.start tr s ∧
       S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧
       S.exchangesAll (M.simage p) tr = aExchangesAll (emitted CEv.emit es) ∧

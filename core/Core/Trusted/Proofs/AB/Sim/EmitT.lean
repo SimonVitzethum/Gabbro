@@ -167,6 +167,12 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
         ⟨by rw [hrel.reg], seenValue_of E _⟩
       rw [← hrel.cap key] at hE
       exact hE
+  | mac r key data purpose =>
+    refine ⟨_, ?_, (hrel.setRel r (hw.mac (s.word (l.cap key).loc) (l.reg data)) (l.lab data)).next.lab'⟩
+    have hE := Emits.mac (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ) (t := t) r key
+      data purpose (s.word (l.cap key).loc) (by rw [← hrel.cap key]; exact seenValue_of E _)
+    rw [← hrel.cap key, ← hrel.reg, ← hrel.lab] at hE
+    exact hE
   | wrap key dest =>
     refine ⟨t.next, ?_, hnext.lab'⟩
     have hE := Emits.wrap (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)

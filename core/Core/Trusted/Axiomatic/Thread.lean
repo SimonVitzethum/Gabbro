@@ -141,7 +141,8 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .grant c' d h _ => if d = c then h :: hs else if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .quarantine c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .revoke c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .protect c' h r => if c' = c then hs.map fun h' => if h' = h then { h' with rights := r } else h' else hs
+  | .protect c' h r => if c' = c then hs.map fun h' => if h' = h then { h' with rights := r, write := false } else h'
+      else hs
   | .share _ d h => if d = c then h :: hs else hs
   | .endCtx c' => if c' = c then [] else hs
   | .crash => []
@@ -169,7 +170,7 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
       (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → x.CrashBetween j n) →
       Silent x hashf c n t (.take m q) { t with msg := fun r => if r = m then none else t.msg r, pc := t.pc + 1 }
   | hash (r a b : Reg) :
-      Silent x hashf c n t (.hash r a b) (t.putRel r (hashf (t.reg a) (t.reg b)) (joinLabel (t.lab a) (t.lab b))).next
+      Silent x hashf c n t (.hash r a b) (t.put r (hashf (t.reg a) (t.reg b)) (joinLabel (t.lab a) (t.lab b))).next
   | msgPresent (r m : Reg) :
       Silent x hashf c n t (.msgPresent r m) (t.put r (if (t.msg m).isSome then 1 else 0) 0).next
   | msgPayload (r m : Reg) :
@@ -252,6 +253,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | require (p : Nat) : Emits x hw dur c i t (.require p) (.require c p) t.next
   | assert (r : Reg) : Emits x hw dur c i t (.assert r) (.clause c (decide (t.reg r ≠ 0))) t.next
   | share (k to : Reg) : Emits x hw dur c i t (.share k to) (.share c (t.reg to) (t.cap k)) t.next
+  | mac (r key data : Reg) (purpose : Nat) (kv : Nat) : SeenValue x i (t.cap key).base kv →
+      Emits x hw dur c i t (.mac r key data purpose) (.crypto c (t.cap key) none purpose none (dur (.mac r key data purpose)))
+        (t.putRel r (hw.mac kv (t.reg data)) (t.lab data)).next
 
 /-- The index of the next event of a list, or the size of the run when there is none. -/
 def nextIndex (x : Execution) : List (Nat × Ev) → Nat

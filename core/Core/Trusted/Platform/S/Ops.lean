@@ -1,0 +1,99 @@
+module
+
+public import Core.Trusted.Platform.S.Machine
+
+/-
+  The marks of an image of S: what an instruction realises of the language beyond what S shows itself, and
+  the operation a mark names with its register operands read.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.S
+
+/-- What an instruction realises of the language, beyond what S shows itself; operands in registers are
+    read when it runs. -/
+inductive SOp where
+  /-- The region `[base, base + size)` is handed to the thread, with a label, a kind and a purpose. -/
+  | alloc (base size : GReg) (label kind purpose : Nat)
+  /-- The region at `base` ends: freed (`reuse`) or quarantined. -/
+  | finishRegion (base : GReg) (reuse : Bool)
+  /-- The thread gives the region at `base` to context `to`, keeping it (`keep`, a share) or not (a grant),
+      with the right to write it or only to read it (`write`). -/
+  | give (to : Nat) (base : GReg) (keep write : Bool)
+  /-- The thread takes or releases a lock of the given rank. -/
+  | acquire (lock rank : Nat)
+  | release (lock : Nat)
+  /-- The thread enters the domain `d`. -/
+  | switchDomain (d : Nat)
+  /-- A declared clause is checked: it holds when `holds` is not zero. -/
+  | clause (holds : GReg)
+  /-- The thread marks or requires a point. -/
+  | mark (p : Nat)
+  | require (p : Nat)
+  /-- The thread waits for the end of the threads of context `c`. -/
+  | join (c : Nat)
+  /-- The memory access of this instruction is atomic. -/
+  | atomic
+  /-- The thread acts on the answer to `q` it holds in `val`. -/
+  | use (q : Nat) (val : GReg)
+  /-- A cryptographic operation with the key region at `key` and a nonce from the word at `nonce`, for a
+      purpose; a wrap of the key region into the word at `dest`. -/
+  | crypto (key nonce : GReg) (purpose : Nat)
+  | wrap (key dest : GReg)
+  /-- A comparison of constant duration begins or ends. -/
+  | ctBegin
+  | ctEnd
+  /-- The output system call is a declared release. -/
+  | released
+  /-- The thread keeps the region at `base` only to read it from now on (as A's `protect`). -/
+  | protect (base : GReg)
+  /-- The region at `base` ends for every thread that holds it (as A's `revoke`, which quarantines it). -/
+  | revoke (base : GReg)
+
+/-- The operation with its operands read: register operands become words. -/
+inductive SOpV where
+  | alloc (base size label kind purpose : Nat)
+  | finishRegion (base : Nat) (reuse : Bool)
+  | give (to base : Nat) (keep write : Bool)
+  | acquire (lock rank : Nat)
+  | release (lock : Nat)
+  | switchDomain (d : Nat)
+  | clause (holds : Bool)
+  | mark (p : Nat)
+  | require (p : Nat)
+  | join (c : Nat)
+  | atomic
+  | use (q val : Nat)
+  | crypto (key nonce purpose : Nat)
+  | wrap (key dest : Nat)
+  | ctBegin
+  | ctEnd
+  | released
+  | protect (base : Nat)
+  | revoke (base : Nat)
+  deriving DecidableEq
+
+/-- Read the operands of an operation in a thread. -/
+def SOp.read (t : Thread) : SOp → SOpV
+  | .alloc b s l k p => .alloc (t.reg b) (t.reg s) l k p
+  | .finishRegion b r => .finishRegion (t.reg b) r
+  | .give to b keep w => .give to (t.reg b) keep w
+  | .acquire l r => .acquire l r
+  | .release l => .release l
+  | .switchDomain d => .switchDomain d
+  | .clause h => .clause (t.reg h != 0)
+  | .mark p => .mark p
+  | .require p => .require p
+  | .join c => .join c
+  | .atomic => .atomic
+  | .use q v => .use q (t.reg v)
+  | .crypto k n p => .crypto (t.reg k) (t.reg n) p
+  | .wrap k d => .wrap (t.reg k) (t.reg d)
+  | .ctBegin => .ctBegin
+  | .ctEnd => .ctEnd
+  | .released => .released
+  | .protect b => .protect (t.reg b)
+  | .revoke b => .revoke (t.reg b)
+
+end Gabbro.Core.S

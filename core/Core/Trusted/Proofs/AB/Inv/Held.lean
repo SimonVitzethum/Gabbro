@@ -30,7 +30,7 @@ def NewHeld (s : State) (c : Ctx) (cap : Cap) : Step → Prop
       c' = c ∧ cap = { loc := base, gen := (s.cells base).elim 0 (fun cell => cell.gen + 1), write := true }
   | .grant _ d cap' _ => d = c ∧ cap = cap'
   | .share _ d cap' => d = c ∧ cap = cap'
-  | .protect c' via rights => c' = c ∧ cap = { via with rights := rights }
+  | .protect c' via rights => c' = c ∧ cap = { via with rights := rights, write := false }
   | _ => False
 
 theorem mem_filter_ne {cap via : Cap} {l : List Cap} (h : cap ∈ l.filter fun x => decide (x ≠ via)) :
@@ -100,7 +100,7 @@ theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step
       · exact Or.inl hm
     · exact Or.inl h
   | protect c0 via rights =>
-    change cap ∈ (if c = c0 then (s.held c0).map (fun x => if x = via then { x with rights := rights } else x)
+    change cap ∈ (if c = c0 then (s.held c0).map (fun x => if x = via then { x with rights := rights, write := false } else x)
       else s.held c) at h
     split at h
     · next hc =>
@@ -192,7 +192,7 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
   · obtain ⟨cap0, rfl, hh⟩ := readStep_protect_inv he
     have hc := toHandle_inj hh
     subst cap0
-    change cap ∈ (if c = c then (s.held c).map (fun x => if x = cap then { x with rights := rr } else x)
+    change cap ∈ (if c = c then (s.held c).map (fun x => if x = cap then { x with rights := rr, write := false } else x)
       else s.held c) at h
     rw [if_pos rfl] at h
     obtain ⟨a, _, hfa⟩ := List.mem_map.mp h

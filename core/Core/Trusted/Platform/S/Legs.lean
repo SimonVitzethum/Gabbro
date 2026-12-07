@@ -29,8 +29,8 @@ variable (tr : STrace) (img : SImage)
 /-- The step at `c` allocates the region at `base` of `size` with a label. -/
 def Allocates (c base size label : Nat) : Prop := ∃ k p, tr.op img c = some (.alloc base size label k p)
 
-/-- The step at `f` ends the region at `base`. -/
-def EndsRegion (f base : Nat) : Prop := ∃ r, tr.op img f = some (.finishRegion base r)
+/-- The step at `f` ends the region at `base`: it frees or quarantines it, or revokes it. -/
+def EndsRegion (f base : Nat) : Prop := (∃ r, tr.op img f = some (.finishRegion base r)) ∨ tr.op img f = some (.revoke base)
 
 /-- The region the allocation at `c` creates lies in memory a system call of the same start mapped into the
     program before it. -/
@@ -48,18 +48,22 @@ def LiveAt (c i : Nat) : Prop :=
       f = i ∨ SHb tr img i f
 
 /-- The step at `g` gives thread `k` the region at `base`, with the right to write it when `w`: its allocation by
-    `k` (which may write), or a give to the context of `k` (with the right the give passes). -/
+    `k` (which may write), a give to the context of `k` (with the right the give passes), or a protect of it by
+    `k` (read-only). -/
 def GivesWith (k base g : Nat) (w : Bool) : Prop :=
   (∃ s l, Allocates tr img g base s l ∧ tr.thread g = some k ∧ w = true) ∨
-  ∃ keep c, tr.op img g = some (.give c base keep w) ∧ tr.ctx img g k = some c
+  (∃ keep c, tr.op img g = some (.give c base keep w) ∧ tr.ctx img g k = some c) ∨
+  (tr.op img g = some (.protect base) ∧ tr.thread g = some k ∧ w = false)
 
 /-- The step at `g` gives thread `k` the region at `base`, with or without the right to write. -/
 def GivesTo (k base g : Nat) : Prop := ∃ w, GivesWith tr img k base g w
 
-/-- The step at `l` makes thread `k` lose the region at `base`: a grant away, an end of it, or its exit. -/
+/-- The step at `l` makes thread `k` lose the region at `base`: a grant away, an end of it, a protect of it (after
+    which it holds it read-only), its revocation by any thread, or its exit. -/
 def LosesAt (k base l : Nat) : Prop :=
-  (tr.thread l = some k ∧ ((∃ to w, tr.op img l = some (.give to base false w)) ∨ EndsRegion tr img l base)) ∨
-  tr.ends l k
+  (tr.thread l = some k ∧ ((∃ to w, tr.op img l = some (.give to base false w)) ∨ EndsRegion tr img l base ∨
+    tr.op img l = some (.protect base))) ∨
+  tr.op img l = some (.revoke base) ∨ tr.ends l k
 
 /-- Thread `k` holds the region at `base` at step `i`, with the right to write it when `w` (and possibly with
     it otherwise). -/

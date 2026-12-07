@@ -36,8 +36,8 @@ structure Ctl where
   cap : Reg → Cap
   msg : Reg → Option Msg
   lab : Reg → Nat
-  /-- The number register holds the direct result of a release function (a hash, a comparison in constant
-      time): only such a value may leave as a declared release. -/
+  /-- The number register holds the direct result of a release function (a keyed hash `mac`, a comparison
+      in constant time): only such a value may leave as a declared release. -/
   rel : Reg → Bool
 
 /-- The handle an empty handle register holds; it names no allocation. -/
@@ -152,7 +152,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | clock (r : Reg) (v : Nat) : (hw.isolated (s.dom c) = true → v = s.elapsed (s.dom c)) →
       Exec hw s c l d (.clock r) (some (.clockRead c v)) (l.set r v 0).next
   | hash (r : Reg) (a : Reg) (b : Reg) :
-      Exec hw s c l d (.hash r a b) none (l.setRel r (hw.hash (l.reg a) (l.reg b)) (joinLabel (l.lab a) (l.lab b))).next
+      Exec hw s c l d (.hash r a b) none (l.set r (hw.hash (l.reg a) (l.reg b)) (joinLabel (l.lab a) (l.lab b))).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) :
       Exec hw s c l d (.crypto key nonce purpose algo)
         (some (.crypto c (l.cap key) (nonce.map l.reg) purpose (algo.bind fun q => newestReceived s c (l.reg q)) d)) l.next
@@ -173,6 +173,9 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | share (k : Reg) (to : Reg) : Exec hw s c l d (.share k to) (some (.share c (l.reg to) (l.cap k))) l.next
   | msgPresent (r : Reg) (m : Reg) :
       Exec hw s c l d (.msgPresent r m) none (l.set r (if (l.msg m).isSome then 1 else 0) 0).next
+  | mac (r key data : Reg) (purpose : Nat) :
+      Exec hw s c l d (.mac r key data purpose) (some (.crypto c (l.cap key) none purpose none d))
+        (l.setRel r (hw.mac (s.word (l.cap key).loc) (l.reg data)) (l.lab data)).next
 
 /-- The outside steps in state `s`: a message to any running context, with any question and payload (asked
     or not) and the label the text declares for answers to its question (`Decl.qlabel`), a

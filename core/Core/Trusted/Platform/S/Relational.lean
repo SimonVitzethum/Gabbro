@@ -222,11 +222,11 @@ def SeqConsistent (os : Os) (hw : SHw) : Prop :=
     ∃ tr', Runs img os hw tr' ∧ SCRun img tr' ∧ ∀ c, behaviour img tr' c = behaviour img tr c
 
 /-- Portability on S: the code behaves alike on every x86-64 processor whatever its store-buffer depth:
-    every run on the hardware `hw` has a run on every hardware of other depth with the same release function,
+    every run on the hardware `hw` has a run on every hardware of other depth with the same hash and keyed hash,
     crashes, faults of memory and faults of the processor (so one the selected rows admit as well) in which
     every context behaves the same. -/
 def Portable (os : Os) (hw : SHw) : Prop :=
-  ∀ hw' tr, hw'.hash = hw.hash → hw'.crashes = hw.crashes → hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →
+  ∀ hw' tr, hw'.hash = hw.hash → hw'.mac = hw.mac → hw'.crashes = hw.crashes → hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →
     Runs img os hw tr → ∃ tr', Runs img os hw' tr' ∧ ∀ c, behaviour img tr' c = behaviour img tr c
 
 /-- An infinite run of the image from its start. -/
