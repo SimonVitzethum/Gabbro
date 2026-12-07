@@ -54,7 +54,7 @@ theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   | protect c v rr => cases hu; exact hs
   | crypto c key n p al d => cases hu; exact hs
   | wrap c key dest => cases hu; exact hs.1
-  | erase c v => cases hu; exact hs
+  | erase c v => cases hu; exact hs.1
   | persist c v => cases hu; exact hs
   | revoke c v => cases hu; exact hs
   | grant c d cap' a => cases hu; exact hc

@@ -74,12 +74,14 @@ inductive SysStep (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → H
       SysStep codes decls hws n w u (only k e) (upd u k v)
   | send {u : Nat → CSys} {k j : Nat} {e : Option CEv} {v v' : CSys} {c : Ctx} {m : Msg} :
       k < n → j < n → j ≠ k → CStep (codes k) (decls k) (hws k) (u k) e v → deliver (w.out k) e = some (j, c, m) →
-      CStep (codes j) (decls j) (hws j) (u j) (some (.env (.recv c m))) v' →
-      SysStep codes decls hws n w u (fun k' => if k' = k then e else if k' = j then some (.env (.recv c m)) else none)
+      CStep (codes j) (decls j) (hws j) (u j) (some (.env (.recv c { m with label := (decls j).qlabel m.qid }))) v' →
+      SysStep codes decls hws n w u (fun k' => if k' = k then e else if k' = j then
+          some (.env (.recv c { m with label := (decls j).qlabel m.qid })) else none)
         (upd (upd u k v) j v')
   | drop {u : Nat → CSys} {k j : Nat} {e : Option CEv} {v : CSys} {c : Ctx} {m : Msg} :
       k < n → CStep (codes k) (decls k) (hws k) (u k) e v → deliver (w.out k) e = some (j, c, m) →
-      (j = k ∨ ∀ v', ¬ CStep (codes j) (decls j) (hws j) (u j) (some (.env (.recv c m))) v') →
+      (j = k ∨ ∀ v', ¬ CStep (codes j) (decls j) (hws j) (u j)
+        (some (.env (.recv c { m with label := (decls j).qlabel m.qid }))) v') →
       SysStep codes decls hws n w u (only k e) (upd u k v)
   | wait {u : Nat → CSys} : SysStep codes decls hws n w u (fun _ => none) u
 

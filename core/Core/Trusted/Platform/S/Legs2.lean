@@ -165,13 +165,10 @@ def StoresWithinLabel : Prop :=
     base ≤ a.addr → a.addr + 8 ≤ base + size → LiveAt tr img c i → LFlows (tr.writeLabel img i) label
 
 /-- Domain changes on S are declared, as A's and B's `SwitchesDeclared`: a thread enters a domain only where the
-    text lets its current domain go, and a thread starts a thread only of a context whose starting domain the
-    text lets the starting thread's current domain go to (as a spawn into a domain in A and B). -/
+    text lets its current domain go; a started thread starts in the domain the text declares for its context. -/
 def SwitchesDeclared : Prop :=
-  (∀ i k d, tr.thread i = some k → tr.op img i = some (.switchDomain d) → ∀ d0, DomainAt tr img k i d0 →
-    img.decl.switches d0 d = true) ∧
-  ∀ i k t c d0, tr.thread i = some k → tr.starts i t → tr.ctx img (i + 1) t = some c → DomainAt tr img k i d0 →
-    img.decl.switches d0 (img.decl.domain0 c) = true
+  ∀ i k d, tr.thread i = some k → tr.op img i = some (.switchDomain d) → ∀ d0, DomainAt tr img k i d0 →
+    img.decl.switches d0 d = true
 
 /-- Every question is asked once per start, every context started once per start, and the context of the
     first thread never started by a system call. -/

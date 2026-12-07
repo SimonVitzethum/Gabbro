@@ -175,19 +175,51 @@ noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .glitch c pc r v h => .glitch c pc r v h
   | e => if decl.outside e.ctx = true then e else .mark e.ctx (e.ctorIdx + 1)
 
+/-- An event of the program: a context of the program acts (not the outside, the hardware or an answer). -/
+def programEv (decl : Decl) (e : Ev) : Bool := !decl.outside e.ctx && e.acts
+
+/-- The base of the allocation an event makes, and the write a read reads from. -/
+def allocBaseB : Ev → Option Nat
+  | .alloc _ base .. => some base
+  | _ => none
+
+/-- The write a read event reads from, if it is a read. -/
+def readFromB : Ev → Option (Option Nat)
+  | .access _ e _ _ => if e.kind = .write then none else some e.rf
+  | _ => none
+
+/-- The context an event of the program is of, if it is one. -/
+def progCtx (decl : Decl) (e : Ev) : Option Ctx := if programEv decl e then some e.ctx else none
+
+/-- A fault of a register without its address: context, register, contents and handle. -/
+def glitchOfB : Ev → Option (Ctx × Nat × Nat × Handle)
+  | .glitch c _ r v h => some (c, r, v, h)
+  | _ => none
+
+/-- Two events an adversary adds are the same at level `ℓ`, as A's `PickMatch`: an event of the program is the
+    choice of its context (of the base when both allocate, of the write read when both read), never of what
+    the program does there; a fault of a register the choice of the register and its contents, not of the
+    address it strikes at; every other event as `pickB` shows it. -/
+def PickMatchB (decl : Decl) (ℓ : Nat) (x x' : Execution) (a b : Option Ev) : Prop :=
+  a.bind (progCtx decl) = b.bind (progCtx decl) ∧
+    (∀ p q, a.bind allocBaseB = some p → b.bind allocBaseB = some q → p = q) ∧
+    (∀ p q, a.bind readFromB = some p → b.bind readFromB = some q → p = q) ∧
+    a.bind glitchOfB = b.bind glitchOfB ∧
+    (a.bind (progCtx decl) = none → a.bind glitchOfB = none → a.map (pickB decl ℓ x) = b.map (pickB decl ℓ x'))
+
 /-- The adversary decides at level `ℓ` from what the observer sees (`obs`): on chains it reaches with the
     same observation, the events it adds look the same at `ℓ`. -/
 def AdversaryB.BlindAt {Obs : Type} (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Nat) (obs : List Execution → Obs)
     (A : AdversaryB) : Prop :=
   ∀ h h', ReachedB decl dom0 A h → ReachedB decl dom0 A h' → obs h = obs h' →
-    (newEvent dom0 h (A h)).map (pickB decl ℓ (A h)) = (newEvent dom0 h' (A h')).map (pickB decl ℓ (A h'))
+    PickMatchB decl ℓ (A h) (A h') (newEvent dom0 h (A h)) (newEvent dom0 h' (A h'))
 
 /-- Two adversaries add events that look the same at `ℓ` on chains they reach with the same observation:
     they differ only in secret payloads. -/
 def AdversaryB.SameLow {Obs : Type} (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Nat) (obs : List Execution → Obs)
     (A A' : AdversaryB) : Prop :=
   ∀ h h', ReachedB decl dom0 A h → ReachedB decl dom0 A' h' → obs h = obs h' →
-    (newEvent dom0 h (A h)).map (pickB decl ℓ (A h)) = (newEvent dom0 h' (A' h')).map (pickB decl ℓ (A' h'))
+    PickMatchB decl ℓ (A h) (A' h') (newEvent dom0 h (A h)) (newEvent dom0 h' (A' h'))
 
 /-- Noninterference in probability over the executions `E` of B at level `ℓ` for the observation `obs` of a
     chain, as over machine A: any two valid adversaries that decide from what the observer sees and add the

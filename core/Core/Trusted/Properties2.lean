@@ -111,13 +111,13 @@ def releaseDeclaredAt (decl : Decl) (_ : State) : Step → Prop
 def ReleasesDeclared (decl : Decl) (init : State) (steps : Run) : Prop :=
   AllSteps init steps (releaseDeclaredAt decl)
 
-/-- Domain changes are declared: a context switches to a domain, or spawns a context into one, only where the
-    text lets its current domain go (`declare switch`), so a budget, share or limit of its domain is not escaped
-    by a change the text does not name; and a context is spawned only into the domain the text declares for it
-    (its start domain), as S starts every thread of a context in that domain. -/
+/-- Domain changes are declared: a context switches to a domain only where the text lets its current domain go
+    (`declare switch`), so a budget, share or limit of its domain is not escaped by a change the text does not
+    name; and a context is spawned only into the domain the text declares for it (its start domain), as S
+    starts every thread of a context in that domain, so a spawn changes no domain the text does not fix. -/
 def switchDeclaredAt (decl : Decl) (s : State) : Step → Prop
   | .switchDomain c d => decl.switches (s.dom c) d = true
-  | .spawn c c' d => decl.switches (s.dom c) d = true ∧ d = s.startDom c'
+  | .spawn _ c' d => d = s.startDom c'
   | _ => True
 
 /-- Declared domain changes in a run. -/

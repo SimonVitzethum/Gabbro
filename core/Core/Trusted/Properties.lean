@@ -79,7 +79,7 @@ def memorySafeAt (s : State) : Step → Prop
   | .crypto c key .. => Usable s c key
   | .wrap c key dest => Usable s c key ∧ ∃ cell, s.cells dest = some cell ∧ cell.state = .live ∧ 0 < cell.size ∧
       ∃ dcap, Usable s c dcap ∧ dcap.loc = dest
-  | .erase c via => Usable s c via
+  | .erase c via => Usable s c via ∧ via.write = true
   | .persist c via => Usable s c via
   | .revoke c via => Usable s c via
   | .protect c via _ => Usable s c via

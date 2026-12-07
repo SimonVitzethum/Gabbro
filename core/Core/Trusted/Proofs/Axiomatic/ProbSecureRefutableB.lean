@@ -92,6 +92,16 @@ theorem advB_pick (v : Nat) {h : List Execution} (hr : ReachedB (probDecl []) (f
   rw [if_neg (by decide)]
   rfl
 
+theorem advB_match (v w : Nat) {h h' : List Execution} (hr : ReachedB (probDecl []) (fun _ => 0) (advB v) h)
+    (hr' : ReachedB (probDecl []) (fun _ => 0) (advB w) h') :
+    PickMatchB (probDecl []) 0 (advB v h) (advB w h') (newEvent (fun _ => 0) h (advB v h))
+      (newEvent (fun _ => 0) h' (advB w h')) := by
+  refine ⟨?_, fun p q hp => ?_, fun p q hp => ?_, ?_, fun _ _ => by rw [advB_pick v hr, advB_pick w hr']⟩
+  · rw [advB_new v hr, advB_new w hr']; rfl
+  · rw [advB_new v hr] at hp; cases hp
+  · rw [advB_new v hr] at hp; cases hp
+  · rw [advB_new v hr, advB_new w hr']; rfl
+
 open Classical in
 theorem advB_prob (v : Nat) (P : List Execution → Prop) :
     probB (probDecl []) (fun _ => 0) (advB v) P 1 = if P ([] ++ [advB v []]) then 1 else 0 := by
@@ -105,9 +115,9 @@ theorem probNoninterferentB_refutable :
       (fun h => (lastExec (fun _ => 0) h).firstAnswer 0) := by
   intro h
   have hb : ∀ v, (advB v).BlindAt (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0) :=
-    fun v h h' hr hr' _ => by rw [advB_pick v hr, advB_pick v hr']
+    fun v _ _ hr hr' _ => advB_match v v hr hr'
   have hs : (advB 5).SameLow (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0)
-      (advB 0) := fun h h' hr hr' _ => by rw [advB_pick 5 hr, advB_pick 0 hr']
+      (advB 0) := fun _ _ hr hr' _ => advB_match 5 0 hr hr'
   have he := h _ _ (advB_valid 5) (advB_valid 0) (hb 5) (hb 0) hs 1 (fun o => o = some 5)
   rw [advB_prob, advB_prob] at he
   have h5 : (lastExec (fun _ => 0) ([] ++ [advB 5 []])).firstAnswer 0 = some 5 := rfl

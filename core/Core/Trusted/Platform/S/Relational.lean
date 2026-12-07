@@ -157,6 +157,11 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
           | some d => if img.decl.level d &&& ℓ = img.decl.level d then
               [.load k (t.addr o) (read64 (t.view s.mem) (t.addr o)) time] else []
           | none => []
+        | some t, some (.xchg o _) | some t, some (.cmpxchg o _) =>
+          match tr.domainAt img k i with
+          | some d => if img.decl.level d &&& ℓ = img.decl.level d then
+              [.load k (t.addr o) (read64 s.mem (t.addr o)) time] else []
+          | none => []
         | _, _ => []
       | _ => []
     let stored : List SObs := match tr.access img i with

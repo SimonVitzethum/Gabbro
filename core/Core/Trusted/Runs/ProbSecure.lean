@@ -33,17 +33,40 @@ def pickOf (ℓ : Nat) (ch : Choice) : Option CEv :=
     if Flows (cellLabel ch.2.ref via) ℓ then ch.1 else some (.env (.access c via { ev with value := 0 } a d))
   | e => e
 
+/-- The base of the allocation a step makes, if it makes one. -/
+def allocBase : Option CEv → Option Nat
+  | some (.act _ (some (.alloc _ base ..)) ..) => some base
+  | _ => none
+
+/-- The context an act of the program is of, if the choice is one. -/
+def actOf : Option CEv → Option Ctx
+  | some (.act c ..) => some c
+  | _ => none
+
+/-- A fault of a register without its address: context, register and contents. -/
+def glitchOf : Option CEv → Option (Ctx × Nat × Nat × Cap)
+  | some (.glitch c _ r v cap) => some (c, r, v, cap)
+  | _ => none
+
+/-- Two choices of an adversary are the same at level `ℓ`: an act of the program is the choice of its context
+    (and of the base, when both allocate), never of what the program does there (which step it is, whether
+    others see it); a fault of a register is the choice of the register and its contents, never of the address
+    the program is at when it strikes (a fault strikes at a time); every other choice as `pickOf` shows it. -/
+def PickMatch (ℓ : Nat) (a b : Choice) : Prop :=
+  actOf a.1 = actOf b.1 ∧ (∀ x y, allocBase a.1 = some x → allocBase b.1 = some y → x = y) ∧
+    glitchOf a.1 = glitchOf b.1 ∧ (actOf a.1 = none → glitchOf a.1 = none → pickOf ℓ a = pickOf ℓ b)
+
 /-- The adversary decides from what the observer sees (`obs`): on histories it reaches with the same
     observation it makes the same choice. -/
 def Adversary.BlindAt {Obs : Type} (decl : Decl) (u₀ : CSys) (ℓ : Nat) (obs : List Choice → Obs)
     (A : Adversary) : Prop :=
-  ∀ h h', Reached decl u₀ A h → Reached decl u₀ A h' → obs h = obs h' → pickOf ℓ (A h) = pickOf ℓ (A h')
+  ∀ h h', Reached decl u₀ A h → Reached decl u₀ A h' → obs h = obs h' → PickMatch ℓ (A h) (A h')
 
 /-- Two adversaries make the same choices on histories they reach with the same observation: they differ
     only in secret payloads. -/
 def Adversary.SameLow {Obs : Type} (decl : Decl) (u₀ : CSys) (ℓ : Nat) (obs : List Choice → Obs)
     (A A' : Adversary) : Prop :=
-  ∀ h h', Reached decl u₀ A h → Reached decl u₀ A' h' → obs h = obs h' → pickOf ℓ (A h) = pickOf ℓ (A' h')
+  ∀ h h', Reached decl u₀ A h → Reached decl u₀ A' h' → obs h = obs h' → PickMatch ℓ (A h) (A' h')
 
 /-- Noninterference in probability at level `ℓ` for the observation `obs` of a run: any two valid adversaries
     that decide from what the observer sees and make the same choices on what it sees give every set of

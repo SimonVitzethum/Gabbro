@@ -115,7 +115,9 @@ def DomainAt (k i d : Nat) : Prop :=
     thread of the same domain, and has a label the earlier label flows into (what the region keeps over a
     crash never becomes data of another kind, of another domain or of a lower label, as A and B keep the
     contents only then); and a mapping at an address the program chooses (`SysIO.fixed`) overlaps no earlier
-    mapping of the same start (the operating system keeps the mappings it chooses apart, `FreshMaps`). -/
+    mapping of the same start (the operating system keeps the mappings it chooses apart, `FreshMaps`); a region
+    ends only by a thread that holds it with the right to write, while it is live (as A's free, quarantine and
+    revoke). -/
 def MemSafe : Prop :=
   (∀ c base size label s e k t, Allocates tr img c base size label → tr[c]? = some (s, e) → tr.thread c = some k →
     s.threads k = some t → ∀ x, base ≤ x → x < base + size →
@@ -141,8 +143,10 @@ def MemSafe : Prop :=
     ∀ w, (img.io.reads n args = some (a, len) ∧ w = false ∨ img.io.fills n args = some (a, len) ∧ w = true) →
     0 < len → ∃ c base size label kind purpose ly, tr.op img c = some (.alloc base size label kind purpose ly) ∧ kind ≠ 1 ∧
       base ≤ a ∧ a + len ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧ HoldsWith tr img k base i w) ∧
-  ∀ i (s : SState) k a, tr[i]? = some (s, SEv.flush k a) → ∃ c base size label, Allocates tr img c base size label ∧
-    base ≤ a ∧ a < base + size ∧ LiveAt tr img c i ∧ HoldsAt tr img k base i
+  (∀ i (s : SState) k a, tr[i]? = some (s, SEv.flush k a) → ∃ c base size label, Allocates tr img c base size label ∧
+    base ≤ a ∧ a < base + size ∧ LiveAt tr img c i ∧ HoldsAt tr img k base i) ∧
+  ∀ f k b, tr.thread f = some k → EndsRegion tr img f b → HoldsWith tr img k b f true ∧
+    ∃ c s l, Allocates tr img c b s l ∧ LiveAt tr img c f
 
 /-- Disjoint regions on S: every region has a size of whole words above zero (so its base names it alone), and two
     regions live at one step that overlap are one allocation. -/

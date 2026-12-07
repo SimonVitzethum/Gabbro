@@ -95,7 +95,7 @@ theorem effect_of {s : State} {r : Step} (hm : memorySafeAt s r) (l : Loc) : Wor
       · show (if s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l) = s.durable l
         exact if_neg hc
   | erase c via =>
-    obtain ⟨_, x, hx, _⟩ := hm
+    obtain ⟨⟨_, x, hx, _⟩, _⟩ := hm
     have hsize : (s.cells via.loc).elim 1 (fun cell => cell.size) = x.size := by rw [hx]; rfl
     by_cases hc : via.loc ≤ l ∧ l < via.loc + x.size
     · have hc' : via.loc ≤ l ∧ l < via.loc + (s.cells via.loc).elim 1 (fun cell => cell.size) := by
