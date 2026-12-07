@@ -16,8 +16,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- No data flows down a channel explicitly: a send keeps the label of its data within its channel; a declared
-    release leaves its payload out of its label, as in A. As in A, labels follow data, not control; implicit flows are carried by
-    noninterference, and the leg on S also counts control. -/
+    release leaves its payload out of its label, as in A. Flow through control is followed by `FlowsKeptB`. -/
 def NoDownFlow (x : Execution) : Prop :=
   ∀ i c m ch r a, x.event i = some (.send c m ch r a) → Flows m.label ch
 

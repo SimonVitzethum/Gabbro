@@ -24,6 +24,7 @@ public import Core.Trusted.Axiomatic.ComposeB
 public import Core.Trusted.Axiomatic.IdealB
 public import Core.Trusted.Platform.S.Rules
 public import Core.Trusted.Runs.OnS
+public import Core.Trusted.Axiomatic.FlowB
 
 /-
   The goal over the trusted base. The model is the language: the code each program text elaborates to and
@@ -313,7 +314,7 @@ def sRunList (tr : S.STrace) (img : S.SImage) : List Prop :=
    S.ClausesKept tr img, S.Required tr img, S.AskProvenance tr img, S.Current tr img, S.CryptoHygiene tr img,
    S.ConstTime tr img, S.BudgetsMet tr img, S.HoldWithin tr img, S.CrashConsistent tr img,
    S.ProtocolsKept tr img, S.ReachKept tr img, S.ReleasesDeclared tr img, S.OncePerStart tr img,
-   S.CtxKnown tr img, S.SwitchesDeclared tr img, S.StoresWithinLabel tr img]
+   S.CtxKnown tr img, S.SwitchesDeclared tr img, S.StoresWithinLabel tr img, S.AnswersCurrent tr img]
 
 /-- The legs of the code of an image on S that compare runs or follow runs without end, one by one. -/
 def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=

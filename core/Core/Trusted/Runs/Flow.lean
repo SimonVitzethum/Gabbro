@@ -1,0 +1,200 @@
+module
+
+public import Core.Trusted.Runs.Forms
+
+/-
+  Flow through control and the provenance of answers, as legs over the code of A (and, with the same rules,
+  of B in `Axiomatic.FlowB`): the machines stay as they are, and the legs follow each context along a run with
+  a shadow of its registers. A branch puts the label and the answers of its register on the control of the
+  context until the branch joins, at the nearest address every way on from it comes to (`Code.joinAt`); a
+  branch without one stays on the control for the rest of the start. Every value written under a control
+  carries it, a handle chosen by an index carries the index, and a payload taken from an answer carries the
+  answer. A value a context keeps in memory carries the label of its cell (the flow legs bound what is
+  written there); its answers are followed through registers and control.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- The addresses the code may go on to after instruction `i` at address `pc`. -/
+def Instr.succs (pc : Nat) : Instr → List Nat
+  | .jump t => [t]
+  | .branch _ t => [t, pc + 1]
+  | .stop => []
+  | _ => [pc + 1]
+
+/-- Every way on from address `pc` comes to address `j` before it ends. -/
+inductive Code.AllReach (code : Code) (j : Nat) : Nat → Prop where
+  | here : code.AllReach j j
+  | step {pc : Nat} {i : Instr} : pc ≠ j → code.instr pc = some i → i.succs pc ≠ [] →
+      (∀ q ∈ i.succs pc, code.AllReach j q) → code.AllReach j pc
+
+/-- Address `j` joins the branch at `b`: every way on from it comes to `j`. -/
+def Code.Joins (code : Code) (b j : Nat) : Prop :=
+  j ≠ b ∧ ∃ i, code.instr b = some i ∧ ∀ q ∈ i.succs b, code.AllReach j q
+
+/-- Address `j` is the nearest join of the branch at `b`: every other join comes after it. -/
+def Code.IsJoin (code : Code) (b j : Nat) : Prop :=
+  code.Joins b j ∧ ∀ j', code.Joins b j' → code.AllReach j' j
+
+open Classical in
+/-- The nearest join of the branch at `b`, if it has one. -/
+noncomputable def Code.joinAt (code : Code) (b : Nat) : Option Nat :=
+  if h : ∃ j, code.IsJoin b j then some (Classical.choose h) else none
+
+/-- The registers an instruction writes and reads: number registers written, number registers read, handle
+    registers written, handle registers read. -/
+def Instr.flow : Instr → List Reg × List Reg × List Reg × List Reg
+  | .const r _ => ([r], [], [], [])
+  | .arith _ r a b => ([r], [a, b], [], [])
+  | .branch r _ => ([], [r], [], [])
+  | .alloc k size .. => ([], [size], [k], [])
+  | .free k => ([], [], [], [k])
+  | .load r k off .. => ([r], [off], [], [k])
+  | .store k off v _ _ _ auth => ([], [off, v] ++ auth.toList, [], [k])
+  | .swap r k off v .. => ([r], [off, v], [], [k])
+  | .send qid payload _ _ _ auth => ([], [qid, payload] ++ auth.toList, [], [])
+  | .ask qid => ([], [qid], [], [])
+  | .take _ q => ([], [q], [], [])
+  | .grant k to auth => ([], [to] ++ auth.toList, [], [k])
+  | .pick k i => ([], [i], [k], [])
+  | .quarantine k => ([], [], [], [k])
+  | .revoke k => ([], [], [], [k])
+  | .erase k => ([], [], [], [k])
+  | .persist k => ([], [], [], [k])
+  | .protect k rights => ([], [rights], [], [k])
+  | .spawn c _ => ([], [c], [], [])
+  | .join c => ([], [c], [], [])
+  | .clock r => ([r], [], [], [])
+  | .crypto key nonce _ algo => ([], nonce.toList ++ algo.toList, [], [key])
+  | .wrap key dest => ([], [dest], [], [key])
+  | .ctEq r a b => ([r], [], [], [a, b])
+  | .assert r => ([], [r], [], [])
+  | .msgPayload r _ => ([r], [], [], [])
+  | .msgPresent r _ => ([r], [], [], [])
+  | .share k to => ([], [to], [], [k])
+  | .hash r a b => ([r], [a, b], [], [])
+  | .mac r key data _ => ([r], [data], [], [key])
+  | _ => ([], [], [], [])
+
+/-- The instruction has an effect beyond its registers: it reaches memory, a handle, a lock, a context or the
+    outside. -/
+def Instr.effect : Instr → Bool
+  | .const .. | .arith .. | .jump _ | .branch .. | .take .. | .pick .. | .clock _ | .ctEq .. | .assert _
+  | .msgPayload .. | .msgPresent .. | .hash .. | .fence _ | .mark _ | .require _ | .load .. => false
+  | _ => true
+
+/-- What the legs follow of one context beyond the machine, with answers named by `α`: the label of each number
+    and handle register with the control it was written under, the answers each depends on, the open branches
+    (label, answers, join), and the answer taken last to each question. -/
+structure Shadow (α : Type) where
+  lab : Reg → Nat
+  capLab : Reg → Nat
+  ans : Reg → List α
+  capAns : Reg → List α
+  ctl : List (Nat × List α × Option Nat)
+  taken : Nat → Option α
+
+variable {α : Type}
+
+/-- No label, no answer, no open branch. -/
+def Shadow.empty : Shadow α := ⟨fun _ => 0, fun _ => 0, fun _ => [], fun _ => [], [], fun _ => none⟩
+
+/-- The open branches at address `pc`: those that join there are closed. -/
+def Shadow.at (sh : Shadow α) (pc : Nat) : Shadow α :=
+  { sh with ctl := sh.ctl.filter fun e => e.2.2 != some pc }
+
+/-- The label of the control. -/
+def Shadow.ctlLab (sh : Shadow α) : Nat := sh.ctl.foldl (fun l e => l ||| e.1) 0
+
+/-- The answers the control depends on. -/
+def Shadow.ctlAns (sh : Shadow α) : List α := sh.ctl.flatMap fun e => e.2.1
+
+/-- The label of what instruction `ins` reads, with the control. -/
+def Shadow.inLab (sh : Shadow α) (ins : Instr) : Nat :=
+  (ins.flow.2.1.map sh.lab ++ ins.flow.2.2.2.map sh.capLab).foldl (· ||| ·) sh.ctlLab
+
+/-- The answers what instruction `ins` reads depends on, with the control and, for a payload or presence of
+    a message, the answer in message register `m` (`msgAns`). -/
+def Shadow.inAns (sh : Shadow α) (ins : Instr) (msgAns : Reg → List α) : List α :=
+  ins.flow.2.1.flatMap sh.ans ++ ins.flow.2.2.2.flatMap sh.capAns ++ sh.ctlAns ++
+    match ins with
+    | .msgPayload _ m => msgAns m
+    | .msgPresent _ m => msgAns m
+    | _ => []
+
+/-- The shadow after a context executes instruction `ins` at address `pc`, with the branch's join `join`, the
+    labels the machine gives its registers after the instruction (`post`), the answers in its message
+    registers (`msgAns`) and, for a take, the question and the answer it took (`took`). -/
+def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (post : Reg → Nat)
+    (msgAns : Reg → List α) (took : Option (Nat × Option α)) : Shadow α :=
+  let sh := sh0.at pc
+  let lb := sh.inLab ins
+  let as := sh.inAns ins msgAns
+  match ins with
+  | .branch r _ => { sh with ctl := (sh.lab r, sh.ans r, join) :: sh.ctl }
+  | .switchDomain _ => { Shadow.empty with ctl := sh.ctl, taken := sh.taken }
+  | .take .. =>
+    match took with
+    | some (q, a) => { sh with taken := fun x => if x = q then a else sh.taken x }
+    | none => sh
+  | _ =>
+    { sh with
+      lab := fun q => if q ∈ ins.flow.1 then post q ||| lb else sh.lab q
+      ans := fun q => if q ∈ ins.flow.1 then as else sh.ans q
+      capLab := fun q => if q ∈ ins.flow.2.2.1 then lb else sh.capLab q
+      capAns := fun q => if q ∈ ins.flow.2.2.1 then as else sh.capAns q }
+
+/-- The label a send carries to its channel, with its control: its declared label, its question and its
+    payload, unless the payload is the result of a release function a declared release sends. -/
+def Shadow.sendLab (sh : Shadow α) (qid payload label : Nat) (released : Bool) (rel : Bool) : Nat :=
+  label ||| sh.lab qid ||| (if released && rel then 0 else sh.lab payload) ||| sh.ctlLab
+
+/-- The answers the instruction `ins` depends on when it has an effect. -/
+def Shadow.deps (sh : Shadow α) (ins : Instr) (msgAns : Reg → List α) : List α :=
+  if ins.effect then sh.inAns ins msgAns else []
+
+/-- The shadow of each context after the first `k` steps of a trace of A from `u₀`: a step of a context moves its
+    shadow, and a crash starts every shadow anew. -/
+noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv × CSys)) : Nat → Ctx → Shadow Msg
+  | 0, _ => Shadow.empty
+  | k + 1, c =>
+    match (tr[k]?).map Prod.fst with
+    | some (some (.act c' _ _ _ _ _)) =>
+      if c' = c then
+        let l := (preState u₀ tr k).ctl c
+        let l' := (preState u₀ tr (k + 1)).ctl c
+        match code.instr l.pc with
+        | some ins => (shadowOf code u₀ tr k c).step l.pc ins (code.joinAt l.pc) l'.lab (fun m => (l.msg m).toList)
+            (match ins with
+              | .take _ q => some (l.reg q, newestReceived (preState u₀ tr k).ref c (l.reg q))
+              | _ => none)
+        | none => shadowOf code u₀ tr k c
+      else shadowOf code u₀ tr k c
+    | some (some (.env .crash)) => Shadow.empty
+    | _ => shadowOf code u₀ tr k c
+
+/-- Flows through control in A: on every run, what a context sends carries no label above its channel, even
+    through its control, and what it writes no label above its cell. -/
+def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (u₀ : CSys) : Prop :=
+  ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) →
+    let u := preState u₀ tr k
+    let l := u.ctl c
+    let sh := (shadowOf code u₀ tr k c).at l.pc
+    match code.instr l.pc with
+    | some (.send qid payload label ch released _) => Flows (sh.sendLab qid payload label released (l.rel payload)) ch
+    | some (.store h off v o ty wd a) => Flows (sh.inLab (.store h off v o ty wd a)) (cellLabel u.ref (l.cap h))
+    | some (.swap r h off v o ty wd) => Flows (sh.inLab (.swap r h off v o ty wd)) (cellLabel u.ref (l.cap h))
+    | _ => True
+
+/-- Current answers in A: on every run, every answer an effect of a context depends on, through data or
+    control, is the answer the context took last for its question: no decision rests on a copy a newer take
+    replaced. -/
+def AnswersCurrent (step : CSys → Option CEv → CSys → Prop) (code : Code) (u₀ : CSys) : Prop :=
+  ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) →
+    code.instr ((preState u₀ tr k).ctl c).pc = some ins →
+    ∀ m ∈ ((shadowOf code u₀ tr k c).at ((preState u₀ tr k).ctl c).pc).deps ins
+      (fun r => (((preState u₀ tr k).ctl c).msg r).toList), (shadowOf code u₀ tr k c).taken m.qid = some m
+
+end Gabbro.Core.Ref

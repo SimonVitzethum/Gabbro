@@ -1,0 +1,93 @@
+module
+
+public import Core.Trusted.Axiomatic.Sites
+public import Core.Trusted.Runs.Flow
+
+/-
+  Flow through control and the provenance of answers over the code of B, by the rules of A (`Runs.Flow`): a
+  context of the program follows the code as `Visits` does, and its shadow follows with it; an answer is named
+  by the index of its arrival.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- The answer a take put into a message register: the question and the index of the arrival it took. -/
+def tookB (t t' : TCtl) : Instr → Option (Nat × Option Nat)
+  | .take m q => some (t.reg q, (t'.msg m).map Prod.fst)
+  | _ => none
+
+/-- `Visits` with the shadow of the context: an instruction moves the shadow as in A, a crash starts it anew. -/
+inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
+    TCtl → Shadow Nat → List (Nat × Ev) → TCtl → Shadow Nat → List (Nat × Ev) → Prop where
+  | here {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} :
+      Thread x code hw c t evs → ShadowVisits x code hw c t sh evs t sh evs
+  | silent {t t' u : TCtl} {sh sh' : Shadow Nat} {ins : Instr} {evs rest : List (Nat × Ev)} (dm w : Nat) :
+      t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) t ins t' →
+      x.DomainAt c (nextIndex x evs) dm →
+      ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
+        (sh.step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins))
+        evs u sh' rest →
+      ShadowVisits x code hw c t sh evs u sh' rest
+  | emit {t t' u : TCtl} {sh sh' : Shadow Nat} {ins : Instr} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)}
+      (dm w : Nat) :
+      t.owed = none → code.instr t.pc = some ins →
+      Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t' → x.DomainAt c i dm →
+      ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
+        (sh.step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins))
+        evs u sh' rest →
+      ShadowVisits x code hw c t sh ((i, e) :: evs) u sh' rest
+  | tick {t u : TCtl} {sh sh' : Shadow Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
+      t.owed = some p → p.ticked = false → x.uarchAt i p.cell = p.w →
+      ShadowVisits x code hw c { t with owed := some { p with ticked := true } } sh evs u sh' rest →
+      ShadowVisits x code hw c t sh ((i, .tick c (hw.dur p.ins p.w p.view)) :: evs) u sh' rest
+  | touch {t u : TCtl} {sh sh' : Shadow Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
+      t.owed = some p → p.ticked = true → ShadowVisits x code hw c { t with owed := none } sh evs u sh' rest →
+      ShadowVisits x code hw c t sh ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) u sh' rest
+  | spec {t u : TCtl} {sh sh' : Shadow Nat} {i pc n w : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
+      t.owed = none → x.DomainAt c i dm →
+      TransientB x code hw c i n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w →
+      ShadowVisits x code hw c t sh evs u sh' rest →
+      ShadowVisits x code hw c t sh ((i, .spec c pc n (hw.timingCell dm) w) :: evs) u sh' rest
+  | answer {t u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {m : Message} {evs rest : List (Nat × Ev)} :
+      ShadowVisits x code hw c t sh evs u sh' rest → ShadowVisits x code hw c t sh ((i, .recv c m) :: evs) u sh' rest
+  | fault {t u : TCtl} {sh sh' : Shadow Nat} {i l v : Nat} {evs rest : List (Nat × Ev)} :
+      ShadowVisits x code hw c t sh evs u sh' rest → ShadowVisits x code hw c t sh ((i, .fault l v) :: evs) u sh' rest
+  | noise {t u : TCtl} {sh sh' : Shadow Nat} {i cell w : Nat} {evs rest : List (Nat × Ev)} :
+      ShadowVisits x code hw c t sh evs u sh' rest →
+      ShadowVisits x code hw c t sh ((i, .noise cell w) :: evs) u sh' rest
+  | crash {t u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {evs rest : List (Nat × Ev)} :
+      ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh' rest →
+      ShadowVisits x code hw c t sh ((i, .crash) :: evs) u sh' rest
+  | glitch {t u : TCtl} {sh sh' : Shadow Nat} {r : Reg} {v : Nat} {h : Handle} {evs rest : List (Nat × Ev)} :
+      hw.cpuFaults = true →
+      ShadowVisits x code hw c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } sh evs u
+        sh' rest →
+      ShadowVisits x code hw c t sh evs u sh' rest
+
+/-- Flows through control in B, as in A: wherever a context of the program executes a send or a write in an
+    execution in `E`, the send carries no label above its channel and the write none above its cell, its
+    control included. -/
+def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) : Prop :=
+  ∀ x, E x → ∀ c evs u sh i e rest ins w t', outside c = false → x.EventsOf c evs →
+    ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, e) :: rest) → u.owed = none →
+    code.instr u.pc = some ins → Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
+    match ins with
+    | .send qid payload label ch released _ => Flows ((sh.at u.pc).sendLab qid payload label released (u.rel payload)) ch
+    | .store h .. => ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
+    | .swap _ h .. => ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
+    | _ => True
+
+/-- Current answers in B, as in A: every arrival an effect of a context of the program depends on, through data
+    or control, is the one the context took last for its question. -/
+def AnswersCurrentB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) : Prop :=
+  ∀ x, E x → ∀ c evs u sh i e rest ins w t', outside c = false → x.EventsOf c evs →
+    ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, e) :: rest) → u.owed = none →
+    code.instr u.pc = some ins → Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
+    ∀ j ∈ (sh.at u.pc).deps ins (fun m => ((u.msg m).map Prod.fst).toList),
+      ∀ c' msg, x.event j = some (.recv c' msg) → sh.taken msg.qid = some j
+
+end Gabbro.Core.Axiomatic

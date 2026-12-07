@@ -277,9 +277,9 @@ def LeakFree (init : State) (steps : Run) : Prop := AllSteps init steps leakFree
 
 /-- No data flows down explicitly: a send respects its channel label (the label of a declared release leaves
     out its payload, the result of a release function, and keeps its question and declared label), and a
-    write stores no data of a higher label than the label of its cell. The labels follow data, not control: what
-    a branch on a secret decides is carried by noninterference (`Secure`), which compares whole runs. The leg on
-    S (`S.NoDownFlow`) also counts the control of each thread, so it is stronger there. -/
+    write stores no data of a higher label than the label of its cell. The labels the machine keeps follow data;
+    what a branch decides up to its join is followed by `FlowsKept` over the code, and noninterference
+    (`Secure`) compares whole runs. -/
 def noDownFlowAt (s : State) : Step → Prop
   | .send _ m channel .. => Flows m.label channel
   | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label ((s.cells via.loc).elim 0 Cell.label)

@@ -96,4 +96,26 @@ def SOp.read (t : Thread) : SOp → SOpV
   | .protect b => .protect (t.reg b)
   | .revoke b => .revoke (t.reg b)
 
+/-- The addresses the code may go on to after instruction `i` at address `rip`. -/
+def SInstr.succs (rip : Nat) : SInstr → List Nat
+  | .jmp t => [t]
+  | .jcc _ t => [t, rip + 1]
+  | _ => [rip + 1]
+
+/-- Every way on from address `rip` in the code comes to address `j`. -/
+inductive SAllReach (code : Nat → Option SInstr) (j : Nat) : Nat → Prop where
+  | here : SAllReach code j j
+  | step {rip : Nat} {i : SInstr} : rip ≠ j → code rip = some i →
+      (∀ q ∈ i.succs rip, SAllReach code j q) → SAllReach code j rip
+
+/-- Address `j` joins the conditional jump at `b`: every way on from it comes to `j`. -/
+def SJoins (code : Nat → Option SInstr) (b j : Nat) : Prop :=
+  j ≠ b ∧ ∃ i, code b = some i ∧ ∀ q ∈ i.succs b, SAllReach code j q
+
+open Classical in
+/-- The nearest join of the conditional jump at `b`, as A's `Code.joinAt`, if it has one. -/
+noncomputable def sJoinAt (code : Nat → Option SInstr) (b : Nat) : Option Nat :=
+  if h : ∃ j, SJoins code b j ∧ ∀ j', SJoins code b j' → SAllReach code j' j then some (Classical.choose h)
+  else none
+
 end Gabbro.Core.S

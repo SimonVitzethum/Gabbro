@@ -46,10 +46,9 @@ def ArithOp.eval : ArithOp → Nat → Nat → Nat
     word at the handle's base plus the offset register. `auth` and `algo` name registers that hold a
     question: the instruction itself takes the newest answer to it as its authority, so an authority is used
     where it is read and never kept for a later decision. An answer taken into a message register (`take`) and
-    its payload read into a number register (`msgPayload`) are a checked copy: data of the program from then
-    on, as the outside may change its objects at any time and only a copy protects (the copy carries the
-    label of the answer, and noninterference and flow follow it). A decision that must rest on the current
-    answer cites it (`auth`). -/
+    its payload read into a number register (`msgPayload`) are a checked copy, carrying the answer's label;
+    every effect that depends on it, through data or control, must depend on the answer its context took last
+    for that question (`AnswersCurrent`), so no decision rests on a copy a newer take replaced. -/
 inductive Instr where
   | const (r : Reg) (n : Nat)
   | arith (o : ArithOp) (r a b : Reg)
