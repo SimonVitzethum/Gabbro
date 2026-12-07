@@ -48,11 +48,13 @@ def LiveAt (c i : Nat) : Prop :=
       f = i ∨ SHb tr img i f
 
 /-- A window of the host onto the byte `a` is open for `party` at step `i` (with the right to write when `w`):
-    a system call of the same start that the contract classifies as a grant to the party covers it, and no call
+    a system call of the same start that the contract classifies as a grant to the party covers its page (the
+    host maps whole pages of 4 KiB), and no call
     that closes that window came since (up to `i` itself). The host sees these calls, never the marks of the image. -/
 def WindowOpen (party a i : Nat) (w : Bool) : Prop :=
   ∃ g s k n args r ps base size w', g < i ∧ tr[g]? = some (s, SEv.call k n args r ps) ∧
-    img.io.grants n args = some (party, base, size, w') ∧ base ≤ a ∧ a < base + size ∧ (w = true → w' = true) ∧
+    img.io.grants n args = some (party, base, size, w') ∧ base / 4096 * 4096 ≤ a ∧
+    a < (base + size + 4095) / 4096 * 4096 ∧ (w = true → w' = true) ∧
     ¬ CrashBetween tr g i ∧
     ∀ j s' k' n' args' r' ps', g < j → j ≤ i → tr[j]? = some (s', SEv.call k' n' args' r' ps') →
       img.io.revokes n' args' ≠ some (party, base)

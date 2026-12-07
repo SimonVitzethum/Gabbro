@@ -209,7 +209,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         subst ha
         subst hdur
         refine ⟨_, _, hep, hkind, horder, hlab, fun hconfc => ?_⟩
-        obtain ⟨hheld, hwr, cellU, hcellU, hgenU, hlo, hhi, hlay⟩ := hconf hconfc
+        obtain ⟨hheld, hwr, cellU, hcellU, hgenU, hpg, hlay⟩ := hconf hconfc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) o cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         refine ⟨holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
@@ -217,7 +217,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         obtain ⟨a, c', du, _, he⟩ :=
           cells_created_kind dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cellU hcellU
         refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec, cellU.purpose, du,
-          cellU.layout, ?_, hlo, hhi, hlay⟩
+          cellU.layout, ?_, hpg, hlay⟩
         show (readRun (State.empty dom dR) [] (emitted CEv.emit es))[a]? =
           some (.alloc c' cap.loc cellU.size cap.gen cellU.owner cellU.label (toCellKind cellU.kind cellU.exec)
             cellU.purpose du cellU.layout)

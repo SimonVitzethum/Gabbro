@@ -107,6 +107,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | branchTaken (r : Reg) (t : Nat) : l.reg r ≠ 0 → Exec hw s c l d (.branch r t) none { l with pc := t }
   | branchNext (r : Reg) (t : Nat) : l.reg r = 0 → Exec hw s c l d (.branch r t) none l.next
   | alloc (k : Reg) (size : Reg) (label : Nat) (kind : Nat) (purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat) :
+      (0 < l.reg size → l.reg size % pageWords = 0 → base % pageWords = 0) →
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
       (∀ cell, s.cells base = some cell → cell.state = .freed) →
       Exec hw s c l d (.alloc k size label kind purpose layout exec)
@@ -181,9 +182,11 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
 /-- The outside steps in state `s`: a message to any running context, with any question and any payload that is
     a word (asked or not) and the label the text declares for answers to its question (`Decl.qlabel`), a
     relaxed write of an outside party, a crash when the hardware or the host may stop the machine, and a fault of the memory when the hardware has one. A confined party (`conf`: its hardware row confines
-    it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds, inside
-    the cell of the handle's generation, to a slot of its layout (into executable memory too, where it was given
-    a writable handle to it, which breaks memory safety); it keeps its
+    it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds, on the
+    pages the cell of the handle's generation touches (the protection maps whole pages: a write beside the cell
+    on such a page breaks memory safety, so a program gives an outside party only cells that fill their pages),
+    inside the cell to a slot of its layout (into executable memory too, where it was given a writable handle to
+    it, which breaks memory safety); it keeps its
     handle when the program frees or quarantines the cell (a device keeps its mapping), so its write may come
     after the end of the cell, which breaks memory safety: a program ends no cell an outside party may still
     write (as in B); an unconfined party (a bus master
@@ -198,7 +201,8 @@ def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s :
   | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64
   | .access c cap ev a dur => decl.outside c = true ∧
       (conf c = true → cap ∈ s.held c ∧ cap.write = true ∧ ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧
-        cap.loc ≤ ev.loc ∧ ev.loc < cap.loc + cell.size ∧ cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width)) ∧
+        OnPages cap.loc cell.size ev.loc ∧
+        (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size → cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∧
       ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0 ∧
       ev.value < 2 ^ 64
   | .crash => crashes = true
