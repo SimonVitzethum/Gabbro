@@ -1,0 +1,244 @@
+module
+
+public import Core.Trusted.Platform.S.Trace
+
+/-
+  The labels of data along a run of S (`Taint`): of every register, flag, buffered store and byte, as the
+  program's flow legs read them, step by step.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.S
+
+/-- The labels of data along a run: of each thread's registers, flags and control (what its branches so far
+    depended on), of each store waiting in a thread's buffer (in order), and of each byte of memory and of
+    durable memory. -/
+structure Taint where
+  reg : Nat → GReg → Nat
+  flag : Nat → Nat
+  /-- The open conditional jumps of each thread: label, answers, join address, address of the jump. -/
+  pcs : Nat → List (Nat × List (Nat × Nat) × Option Nat × Nat)
+  buf : Nat → List Nat
+  mem : Nat → Nat
+  dur : Nat → Nat
+  /-- Whether each register holds the result of a release function. -/
+  rel : Nat → GReg → Bool
+  /-- Whether each thread is inside a comparison in constant time (`ctBegin` up to `ctEnd`). -/
+  inCt : Nat → Bool
+  /-- Whether the flags of each thread were set by a `cmp` of two registers inside such a comparison. -/
+  ctCmp : Nat → Bool
+  /-- The answers (question, step of the input) each register and the flags of each thread depend on. -/
+  ans : Nat → GReg → List (Nat × Nat)
+  flagAns : Nat → List (Nat × Nat)
+  /-- The step of the last input of each thread to each question. -/
+  taken : Nat → Nat → Option Nat
+  /-- The number of steps so far. -/
+  now : Nat
+
+/-- No label anywhere. -/
+def Taint.zero : Taint :=
+  ⟨fun _ _ => 0, fun _ => 0, fun _ => [], fun _ => [], fun _ => 0, fun _ => 0, fun _ _ => false, fun _ => false,
+    fun _ => false, fun _ _ => [], fun _ => [], fun _ _ => none, 0⟩
+
+/-- The label of the control of thread `k`: of every conditional jump it has not joined since. -/
+def Taint.pc (τ : Taint) (k : Nat) : Nat := (τ.pcs k).foldl (fun l e => l ||| e.1) 0
+
+/-- The answers the control of thread `k` depends on. -/
+def Taint.pcAns (τ : Taint) (k : Nat) : List (Nat × Nat) := (τ.pcs k).flatMap fun e => e.2.1
+
+/-- The answers the arguments of a system call of thread `k` depend on, with its control. -/
+def Taint.argsAns (τ : Taint) (k : Nat) : List (Nat × Nat) :=
+  [GReg.rax, .rdi, .rsi, .rdx, .r10, .r8, .r9].flatMap (τ.ans k) ++ τ.pcAns k
+
+/-- The label of the byte at `x` as thread `t` (number `k`) reads it: of memory, and of every store in its
+    buffer that covers it. -/
+def Taint.byte (τ : Taint) (t : Thread) (k x : Nat) : Nat :=
+  ((t.buf.zip (τ.buf k)).filter fun q => decide (q.1.addr ≤ x ∧ x < q.1.addr + q.1.bytes.length)).foldl
+    (fun l q => l ||| q.2) (τ.mem x)
+
+/-- The label of the eight bytes at `a` as thread `t` (number `k`) reads them. -/
+def Taint.word (τ : Taint) (t : Thread) (k a : Nat) : Nat :=
+  (List.range 8).foldl (fun l i => l ||| τ.byte t k (a + i)) 0
+
+/-- The label of the range `[a, a + n)` as thread `t` (number `k`) reads it. -/
+def Taint.range (τ : Taint) (t : Thread) (k a n : Nat) : Nat :=
+  (List.range n).foldl (fun l i => l ||| τ.byte t k (a + i)) 0
+
+/-- The label of the arguments of a system call of thread `k`: its number (`rax`, which decides what the call
+    does), every argument register and its control. -/
+def Taint.args (τ : Taint) (k : Nat) : Nat :=
+  [GReg.rdi, .rsi, .rdx, .r10, .r8, .r9].foldl (fun l r => l ||| τ.reg k r) (τ.pc k ||| τ.reg k .rax)
+
+/-- The labels and the answers of the whole register file, the flags and the control of thread `k`: what a
+    thread a system call starts may begin with (the operating system copies or chooses from all of them). -/
+def Taint.whole (τ : Taint) (k : Nat) : Nat :=
+  [GReg.rax, .rcx, .rdx, .rbx, .rsp, .rbp, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15].foldl
+    (fun l r => l ||| τ.reg k r) (τ.pc k ||| τ.flag k)
+
+def Taint.wholeAns (τ : Taint) (k : Nat) : List (Nat × Nat) :=
+  [GReg.rax, .rcx, .rdx, .rbx, .rsp, .rbp, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15].flatMap
+    (τ.ans k) ++ τ.flagAns k ++ τ.pcAns k
+
+/-- The labels after one step. A value carries the labels of everything it was computed from and the
+    control of its thread, and a value loaded or stored at an address also the label of the address register
+    (where a secret index points tells the secret); a register holds the result of a release function when
+    the hardware's keyed hash wrote it in an instruction marked as a cryptographic operation with that key
+    register (so `CryptoHygiene` checks the key region), when the end of a comparison in constant time (`ctEnd`) sets it
+    from the flags without a branch (`setcc` on equality of a `cmp` of two registers inside the comparison:
+    one bit of equality, as A's `ctEq`), or when it copies such a register, and
+    never by a mark alone (an unkeyed hash is no release); a hash carries the labels of its operands, a keyed
+    hash that of its data (its key stays in its region); a comparison or arithmetic gives the flags
+    their label, `setcc` gives it to its register, and a conditional jump puts it on the control of the thread
+    until the thread comes to the jump's nearest join (`sJoinAt`, as A's `Code.joinAt`), or for the rest of
+    the start when it has none (a jump that runs again keeps its labels and its newest answers); the answers
+    each value depends on follow the same ways, an input adding its own (question, step); a store gives its label to the buffer and the bytes take it only when it reaches
+    memory; the result of a system call, and what the operating system stores with it, carries the arguments
+    and control of the call, the range of memory the call reads and, for an input, the label the text
+    declares for its question; a thread the call starts begins with the label of the call's arguments in its
+    registers and control; a flush or a write-back gives durable memory the labels of memory; a crash keeps
+    the labels of durable memory and clears all others. -/
+noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Taint
+  | (s, .exec k rip) =>
+    match s.threads k, img.code rip with
+    | some t, some i =>
+      let τ := { τ with pcs := fun k' => if k' = k then (τ.pcs k).filter (fun e => e.2.2.1 != some rip) else τ.pcs k' }
+      let c := τ.pc k
+      let ca := τ.pcAns k
+      let setA := fun (r : GReg) (as : List (Nat × Nat)) => fun k' q => if k' = k ∧ q = r then as else τ.ans k' q
+      let setFA := fun (as : List (Nat × Nat)) => fun k' => if k' = k then as else τ.flagAns k'
+      let setR := fun (r : GReg) (l : Nat) => fun k' q => if k' = k ∧ q = r then l else τ.reg k' q
+      let setF := fun (l : Nat) => fun k' => if k' = k then l else τ.flag k'
+      let wr := fun (a l : Nat) => fun x => if a ≤ x ∧ x < a + 8 then l else τ.mem x
+      let ct : Bool := match img.ann rip with
+        | some .ctBegin => true
+        | some .ctEnd => false
+        | _ => τ.inCt k
+      let rr : Bool := match img.ann rip, i with
+        | some .ctEnd, .setcc _ .e => τ.ctCmp k
+        | _, _ => false
+      let cc : Bool := match i with
+        | .cmp _ _ => ct
+        | .alu .. => false
+        | .div _ | .hash .. | .mac .. => false
+        | .cmpxchg .. => false
+        | _ => τ.ctCmp k
+      let inCt' : Nat → Bool := fun k' => if k' = k then ct else τ.inCt k'
+      let ctCmp' : Nat → Bool := fun k' => if k' = k then cc else τ.ctCmp k'
+      let τ := { τ with inCt := inCt', ctCmp := ctCmp' }
+      let setV := fun (r : GReg) (b : Bool) => fun k' q => if k' = k ∧ q = r then b else τ.rel k' q
+      match i with
+      | .movRI d _ => { τ with reg := setR d c, rel := setV d rr, ans := setA d ca }
+      | .movRR d r =>
+        { τ with reg := setR d (τ.reg k r ||| c), rel := setV d (τ.rel k r || rr), ans := setA d (τ.ans k r ++ ca) }
+      | .load d o =>
+        { τ with reg := setR d (τ.word t k (t.addr o) ||| τ.reg k o.base ||| c), rel := setV d rr,
+                 ans := setA d (τ.ans k o.base ++ ca) }
+      | .store o r =>
+        { τ with buf := fun k' => if k' = k then τ.buf k ++ [τ.reg k r ||| τ.reg k o.base ||| c] else τ.buf k' }
+      | .alu _ d r =>
+        let l := τ.reg k d ||| τ.reg k r ||| c
+        let as := τ.ans k d ++ τ.ans k r ++ ca
+        let lf := match i with | .alu .imul .. => l ||| τ.flag k | _ => l
+        let fa := match i with | .alu .imul .. => as ++ τ.flagAns k | _ => as
+        { τ with reg := setR d l, flag := setF lf, rel := setV d rr, ans := setA d as, flagAns := setFA fa }
+      | .div r =>
+        let l := τ.reg k r ||| τ.reg k .rax ||| τ.reg k .rdx ||| c ||| τ.flag k
+        let as := τ.ans k r ++ τ.ans k .rax ++ τ.ans k .rdx ++ ca ++ τ.flagAns k
+        { τ with reg := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then l else τ.reg k' q, flag := setF l,
+                 rel := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then rr else τ.rel k' q,
+                 ans := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then as else τ.ans k' q, flagAns := setFA as }
+      | .cmp a b => { τ with flag := setF (τ.reg k a ||| τ.reg k b ||| c), flagAns := setFA (τ.ans k a ++ τ.ans k b ++ ca) }
+      | .jcc _ _ =>
+        let old := (((τ.pcs k).find? fun e => e.2.2.2 == rip).map Prod.fst).getD 0
+        { τ with pcs := fun k' => if k' = k then
+            (τ.flag k ||| old, τ.flagAns k, sJoinAt img.code rip, rip) :: (τ.pcs k).filter (fun e => e.2.2.2 != rip)
+            else τ.pcs k' }
+      | .xchg o r =>
+        { τ with reg := setR r (τ.word t k (t.addr o) ||| τ.reg k o.base ||| c),
+                 mem := wr (t.addr o) (τ.reg k r ||| τ.reg k o.base ||| c), rel := setV r rr,
+                 ans := setA r (τ.ans k o.base ++ ca) }
+      | .cmpxchg o r =>
+        let l := τ.word t k (t.addr o) ||| τ.reg k r ||| τ.reg k .rax ||| τ.reg k o.base ||| c
+        let as := τ.ans k r ++ τ.ans k .rax ++ τ.ans k o.base ++ ca
+        { τ with reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l, rel := setV .rax rr, ans := setA .rax as,
+                 flagAns := setFA as }
+      | .hash d a b =>
+        let l := τ.reg k a ||| τ.reg k b ||| c ||| τ.flag k
+        let as := τ.ans k a ++ τ.ans k b ++ ca ++ τ.flagAns k
+        { τ with reg := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then l else τ.reg k' q, flag := setF l, flagAns := setFA as,
+                 rel := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then false else τ.rel k' q,
+                 ans := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then as else τ.ans k' q }
+      | .mac d kr a =>
+        let keyed : Bool := match img.ann rip with
+          | some (.crypto key _ _) => key == kr
+          | _ => false
+        let l := τ.reg k a ||| τ.reg k kr ||| c ||| τ.flag k
+        let as := τ.ans k a ++ τ.ans k kr ++ ca ++ τ.flagAns k
+        { τ with reg := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then l else τ.reg k' q, flag := setF l, flagAns := setFA as,
+                 rel := fun k' q => if k' = k ∧ q = d then keyed else if k' = k ∧ (q = .rcx ∨ q = .r11) then false
+                   else τ.rel k' q,
+                 ans := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then as else τ.ans k' q }
+      | .setcc d _ =>
+        let keep : Bool := decide (τ.reg k d = 0)
+        { τ with reg := setR d (τ.flag k ||| τ.reg k d ||| c), rel := setV d (rr && keep),
+                 ans := setA d (τ.flagAns k ++ τ.ans k d ++ ca) }
+      | _ => τ
+    | _, _ => τ
+  | (_, .drain k p) =>
+    { τ with mem := fun x => if p.addr ≤ x ∧ x < p.addr + p.bytes.length then (τ.buf k).headD 0 else τ.mem x,
+             buf := fun k' => if k' = k then (τ.buf k).tail else τ.buf k' }
+  | (s, .call k n args _ ps) =>
+    let lr := match s.threads k, img.io.reads n args with
+      | some t, some (a, len) => τ.range t k a len
+      | _, _ => 0
+    let l := ((img.io.input n args).map img.decl.qlabel).getD 0 ||| τ.args k ||| lr
+    let as := ((img.io.input n args).map fun q => (q, τ.now)).toList ++ τ.argsAns k
+    let stopped : Option (Nat × Thread) := if img.io.stops n = true ∧ args.getD 0 0 ≠ k then
+      (s.threads (args.getD 0 0)).map fun u => (args.getD 0 0, u) else none
+    { τ with reg := fun k' q => if k' = k ∧ q = .rax then l else if k' = k ∧ q = .rcx then τ.pc k
+               else if k' = k ∧ q = .r11 then τ.flag k ||| τ.pc k else if (s.threads k').isNone then τ.whole k
+               else τ.reg k' q,
+             flag := fun k' => if (s.threads k').isNone then τ.whole k else τ.flag k',
+             flagAns := fun k' => if (s.threads k').isNone then τ.wholeAns k else τ.flagAns k',
+             rel := fun k' q => if (k' = k ∧ (q = .rax ∨ q = .rcx ∨ q = .r11)) ∨ (s.threads k').isNone then false
+               else τ.rel k' q,
+             ans := fun k' q => if k' = k ∧ q = .rax then as else if k' = k ∧ q = .rcx then τ.pcAns k
+               else if k' = k ∧ q = .r11 then τ.flagAns k ++ τ.pcAns k else if (s.threads k').isNone then τ.wholeAns k
+               else τ.ans k' q,
+             taken := fun k' q => if k' = k ∧ img.io.input n args = some q then some τ.now
+               else if (s.threads k').isNone then τ.taken k q else τ.taken k' q,
+             pcs := fun k' => if (s.threads k').isNone then [(τ.whole k, τ.wholeAns k, none, 0)] else τ.pcs k',
+             mem := match stopped with
+               | some (j, u) => (u.buf.zip (τ.buf j)).foldl (fun m q => fun x =>
+                   if q.1.addr ≤ x ∧ x < q.1.addr + q.1.bytes.length then q.2 else m x) τ.mem
+               | none => τ.mem,
+             buf := fun k' => if k' = k then τ.buf k ++ ps.map (fun _ => l)
+               else if stopped.map Prod.fst = some k' then [] else τ.buf k' }
+  | (s, .flush k a) =>
+    { τ with dur := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 then τ.mem x else τ.dur x }
+  | (_, .evict w) => { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.mem x else τ.dur x }
+  | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur }
+  | (_, .outside party a _) => { τ with mem := fun x => if x = a then img.decl.partyLabel party else τ.mem x }
+  | (_, _) => τ
+
+/-- The labels after one step, which is counted. -/
+noncomputable def Taint.step (img : SImage) (τ : Taint) (p : SState × SEv) : Taint := { Taint.step0 img τ p with now := τ.now + 1 }
+
+/-- The labels before the step at `n`. -/
+noncomputable def STrace.taint (tr : STrace) (img : SImage) (n : Nat) : Taint := (tr.take n).foldl (Taint.step img) Taint.zero
+
+/-- The label of the value the step at `i` writes to memory: of the register a store or locked instruction
+    writes and of its address register, with the control of its thread. -/
+noncomputable def STrace.writeLabel (tr : STrace) (img : SImage) (i : Nat) : Nat :=
+  match tr[i]? with
+  | some (s, .exec k rip) => match s.threads k, img.code rip with
+    | some _, some (.store o r) => (tr.taint img i).reg k r ||| (tr.taint img i).reg k o.base ||| (tr.taint img i).pc k
+    | some _, some (.xchg o r) => (tr.taint img i).reg k r ||| (tr.taint img i).reg k o.base ||| (tr.taint img i).pc k
+    | some t, some (.cmpxchg o r) =>
+      (tr.taint img i).word t k (t.addr o) ||| (tr.taint img i).reg k r ||| (tr.taint img i).reg k .rax |||
+        (tr.taint img i).reg k o.base ||| (tr.taint img i).pc k
+    | _, _ => 0
+  | _ => 0
+
+end Gabbro.Core.S

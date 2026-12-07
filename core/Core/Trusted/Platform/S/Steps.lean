@@ -14,14 +14,15 @@ public import Core.Trusted.Platform.S.Core
 namespace Gabbro.Core.S
 
 /-- Where a transient load takes a word the core may still hold: the stale entry `i` (a value memory held
-    before an update), the buffered store `p` of thread `j`, the register `r` of thread `j`, the key of the
-    address `a` in start `st`, or zero. -/
+    before an update), the word `o` of the buffered store `p` of thread `j`, the register `r` of thread `j`, the key of the
+    address `a` in start `st`, zero, or a value a co-resident party planted (load value injection). -/
 inductive Src where
   | stale (i : Nat)
-  | buf (j p : Nat)
+  | buf (j p o : Nat)
   | reg (j : Nat) (r : GReg)
   | key (a st : Nat)
   | zero
+  | env (v : Nat)
 
 /-- One choice of a transient run, as the hardware (trained by the environment) makes it: execute the next
     instruction, redirect to an address, go straight on past a jump, take a conditional jump to a target,
@@ -49,8 +50,9 @@ inductive SpecStep where
     crashed, a fault set a byte, a fault of the processor set a register of a thread, a transient run with its
     script of choices and what it showed, a party
     outside the program wrote a byte, a party outside the program read a byte (a device reading by DMA, the
-    host reading a mapped page), or a party sharing the core sampled a word the core still holds from a source
-    (buffer sampling needs no victim at a load). -/
+    host reading a mapped page), a party sharing the core sampled a word the core still holds from a source
+    (buffer sampling needs no victim at a load), or a division of thread `k` faulted and the host ended the
+    program. -/
 inductive SEv where
   | exec (k rip : Nat)
   | drain (k : Nat) (p : Pending)
@@ -64,6 +66,7 @@ inductive SEv where
   | outside (party a v : Nat)
   | outsideRead (party a : Nat)
   | sampled (src : Src) (v : Nat)
+  | trap (k : Nat)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=
@@ -120,7 +123,7 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .cmp a b => [(2, t.reg a, t.reg b)]
   | .jcc cc _ => [(4, t.rip, if cc.holds t.flags then 1 else 0)]
   | .hash _ a b => [(2, t.reg a, t.reg b)]
-  | .mac _ _ a => [(2, 0, t.reg a)]
+  | .mac _ k a => [(0, t.reg k, 0), (2, 0, t.reg a)]
   | _ => []
 
 /-- A transient run of thread `t` over memory `m` along the script `sc` of the hardware's choices, showing the

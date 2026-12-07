@@ -125,6 +125,7 @@ public import Core.Trusted.Goal.Legs
 public import Core.Trusted.Goal.Statement
 public import Core.Trusted.Platform.S.Machine
 public import Core.Trusted.Platform.S.Trace
+public import Core.Trusted.Platform.S.Taint
 public import Core.Trusted.Platform.S.TraceOut
 public import Core.Trusted.Platform.S.Legs
 public import Core.Trusted.Platform.S.Legs2

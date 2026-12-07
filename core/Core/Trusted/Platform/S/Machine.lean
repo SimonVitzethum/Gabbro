@@ -28,10 +28,18 @@ def SState.stopped (os : Os) (s : SState) (k : Nat) (t : Thread) : Option (Nat �
   | some j => if j = k then none else (s.threads j).map fun u => (j, u)
   | none => none
 
+/-- The addresses of the words of eight bytes that the bytes `[a, a + len)` touch. -/
+def wordsOf (a len : Nat) : List Nat := (List.range ((a + len + 7) / 8 - a / 8)).map fun w => (a / 8 + w) * 8
+
+/-- The stale entries a store of thread `k` leaves when it reaches memory `m`: each word it touches, as memory
+    held it before. -/
+def staleOf (k : Nat) (p : Pending) (m : Bytes) : List (Option Nat × Nat × Nat × List Nat) :=
+  (wordsOf p.addr p.bytes.length).map fun w => (some k, w, read64 m w, [])
+
 /-- Memory and the stale entries after the stores `bs` of thread `j` reach memory in order. -/
 def drainAll (j : Nat) (bs : List Pending) (m : Bytes) (st : List (Option Nat × Nat × Nat × List Nat)) :
     Bytes × List (Option Nat × Nat × Nat × List Nat) :=
-  bs.foldl (fun acc p => (p.apply acc.1, (some j, p.addr, read64 acc.1 p.addr, []) :: acc.2)) (m, st)
+  bs.foldl (fun acc p => (p.apply acc.1, staleOf j p acc.1 ++ acc.2)) (m, st)
 
 /-- The state after thread `k` (as `t`) made a system call answered with `r` and the stores `ps`: the result in
     `rax`, the return address in `rcx` and the flags in `r11` (as `syscall` overwrites both on x86-64), the
@@ -58,19 +66,21 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
     a stale entry of the word the load reads (memory-ordering speculation, store bypass), unless the thread
     executed a fence since and the hardware makes `lfence` a barrier, and a store of the thread's own buffer to
     the word it reads, or to another word where the hardware forwards by prediction (no row `dataIndependent`);
-    and zero. -/
+    zero; and, where the core samples its buffers, any value a co-resident party planted. -/
 def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src → Option Nat
   | .stale i => (s.stale[i]?).bind fun e =>
       if hw.sampling = true ∨ (addr.map (· / 8) = some (e.2.1 / 8) ∧ ¬ (hw.specBarrier = true ∧ k ∈ e.2.2.2))
       then some e.2.2.1 else none
-  | .buf j p => if hw.sampling = true ∨ j = k then
+  | .buf j p o => if hw.sampling = true ∨ j = k then
       ((s.threads j).bind fun u => u.buf[p]?).bind fun q =>
-        if hw.sampling = true ∨ hw.doit = false ∨ addr.map (· / 8) = some (q.addr / 8) then
-          some (read64 (q.apply fun _ => 0) q.addr) else none
+        ((wordsOf q.addr q.bytes.length)[o]?).bind fun w =>
+          if hw.sampling = true ∨ hw.doit = false ∨ addr.map (· / 8) = some (w / 8) then
+            some (read64 (q.apply fun _ => 0) w) else none
     else none
   | .reg j r => if hw.sampling = true then (s.threads j).map fun u => u.reg r else none
   | .key a st => if hw.sampling = true then some (hw.keyOf a st) else none
   | .zero => some 0
+  | .env v => if hw.sampling = true then some v else none
 
 /-- One step of S with the code `code`, the operating system `os` and the hardware `hw`: a thread executes an
     instruction, the oldest buffered store of a thread reaches memory, a thread makes a system call, which the
@@ -94,7 +104,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       s.threads k = some t → t.buf = p :: rest →
       SStep code os hw s (.drain k p)
         ⟨fun j => if j = k then some { t with buf := rest } else s.threads j, p.apply s.mem, s.durable,
-          (some k, p.addr, read64 s.mem p.addr, []) :: s.stale, s.starts⟩
+          staleOf k p s.mem ++ s.stale, s.starts⟩
   | call {s : SState} {k r : Nat} {t : Thread} {ps : List Pending} :
       s.threads k = some t → t.done = false → code t.rip = some .syscall →
       ((os.spawn (t.reg .rax) t.args).isSome → t.buf = [] ∧
@@ -134,5 +144,13 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       no thread of the program at a load. -/
   | sampled {s : SState} {src : Src} {v : Nat} :
       hw.sampling = true → s.sampleOf hw 0 none src = some v → SStep code os hw s (.sampled src v) s
+
+  /-- A division that faults (by zero, or a quotient too wide) raises a fault the host answers by ending the
+      program: every thread ends. -/
+  | trap {s : SState} {k : Nat} {t : Thread} {r : GReg} :
+      s.threads k = some t → t.done = false → code t.rip = some (.div r) →
+      ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) →
+      SStep code os hw s (.trap k) ⟨fun j => (s.threads j).map fun u => { u with done := true }, s.mem, s.durable,
+        s.stale, s.starts⟩
 
 end Gabbro.Core.S

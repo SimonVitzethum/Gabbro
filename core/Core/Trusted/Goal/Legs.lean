@@ -85,7 +85,9 @@ public import Core.Trusted.Axiomatic.FlowB
   the selected host contract of the operating system (which also carries the links between linked programs
   authentically, and maps memory to outside parties only outside the durable region of the program: the
   host gives a device or itself no window onto the program's persistent memory; the host sees every system
-  call and keeps what the calls pass to it to itself, so it is no observer), that every party reaching the
+  call and keeps what the calls pass to it to itself, so it is no observer; its time and its footprint in the
+  caches on a call depend only on the call's number, the ranges it reads and fills and the addresses it stores
+  to, and the bytes it reads, which S shows a co-resident party; a stop call completes before it returns), that every party reaching the
   program's memory is one the text declares (an outside party or a device: the platform has no other bus
   master that reaches it), that a crash ends every window the host gave an outside party (the platform resets
   its memory protection and its devices with the program), that a fault of the processor hits data only (the
@@ -134,14 +136,23 @@ def CodeModel.decl (_ : CodeModel) (p : String) : Decl := Decl.ofText p
 /-- The domain every context of program `p` starts in, read from its text. -/
 def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOfText p
 
+/-- The instruction only computes in registers: it reaches no memory and calls no host. -/
+def _root_.Gabbro.Core.Ref.Instr.computesOnly : Instr → Bool
+  | .const .. | .arith .. | .jump .. | .branch .. | .stop | .mark .. | .require .. | .assert .. | .clock ..
+  | .hash .. | .flushTiming | .fence .. | .msgPayload .. | .msgPresent .. => true
+  | _ => false
+
 open Classical in
 /-- The rows of the catalogue program `p` selects, read from its text; a program whose code computes a keyed
     hash selects data-independent timing, the speculation barrier, speculation that follows the code and immunity
     to buffer sampling too (rows 5, 10, 12 and 15), since only there the operation shows nothing of its data, no
     transient run reaches a `mac` and shows its result, an oracle under the key, and no co-resident party samples
-    a key from the buffers of the core. -/
+    a key from the buffers of the core; and a program whose code reaches memory or the host selects reliable
+    registers (row 7): on S a fault of a register that holds an address or a system call's argument breaks memory
+    safety, and no code defends against it, since every access goes through a register. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
-  rowsOfText p ++ if ∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu) then [5, 10, 12, 15] else []
+  rowsOfText p ++ (if ∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu) then [5, 10, 12, 15] else []) ++
+    if ∃ pc i, (M.code p).instr pc = some i ∧ i.computesOnly = false then [7] else []
 
 /-- The selected rows of the one catalogue hold of the hardware choice `h`. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
