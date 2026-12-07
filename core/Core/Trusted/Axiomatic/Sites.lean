@@ -105,17 +105,14 @@ def Execution.Runs (x : Execution) (c : Ctx) : Prop :=
   c = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c d)
 
 /-- The effects of the executions `E` of the code follow the sites of the text, as over machine A: every site
-    is mapped to an address and reached by a context of the program in some execution in `E` (no site is dead
-    code), and wherever a started context of the program that runs no device comes, in an
+    is mapped to an address, and wherever a started context of the program that runs no device comes, in an
     execution in `E`, to an instruction, every event the instruction emits there that has an effect comes from
     an address mapped to a site naming that effect, and at a mapped address the instruction is neither silent
     nor the end of the context, and every event it emits there has an effect its site names. -/
 def EffectsFaithfulB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool)
     (sites : List (List Effect))
     (siteOf : Nat → Option Nat) (isDevice : Ctx → Bool) : Prop :=
-  (∀ s, s < sites.length → (∃ pc, siteOf pc = some s) ∧
-    ∃ x c evs u rest, E x ∧ outside c = false ∧ x.Runs c ∧ x.EventsOf c evs ∧
-      Visits x code hw c (TCtl.init code c) evs u rest ∧ siteOf u.pc = some s) ∧
+  (∀ s, s < sites.length → ∃ pc, siteOf pc = some s) ∧
   ∀ x, E x → ∀ c evs u rest ins, outside c = false → isDevice c = false → x.Runs c → x.EventsOf c evs →
     Visits x code hw c (TCtl.init code c) evs u rest → u.owed = none →
     code.instr u.pc = some ins →
@@ -125,5 +122,11 @@ def EffectsFaithfulB (E : Execution → Prop) (code : Code) (hw : Hw) (outside :
       ins ≠ .stop ∧ (∀ t', ¬ Silent x hw.hash c (nextIndex x rest) u ins t') ∧
       ∀ w i e t', Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
         ∃ ef, e.effect = some ef ∧ ef ∈ es)
+
+/-- Site `s` is reached in some execution in `E` by a context of the program that runs no device. -/
+def SiteReachedB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) (siteOf : Nat → Option Nat)
+    (isDevice : Ctx → Bool) (s : Nat) : Prop :=
+  ∃ x c evs u rest, E x ∧ outside c = false ∧ isDevice c = false ∧ x.Runs c ∧ x.EventsOf c evs ∧
+    Visits x code hw c (TCtl.init code c) evs u rest ∧ siteOf u.pc = some s
 
 end Gabbro.Core.Axiomatic

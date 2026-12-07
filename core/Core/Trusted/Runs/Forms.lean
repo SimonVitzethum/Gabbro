@@ -106,16 +106,19 @@ def preState (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) : CSys :=
   | 0 => u₀
   | k + 1 => ((tr[k]?).map Prod.snd).getD u₀
 
-/-- The effects of a run follow the sites of the text: every site is mapped to an address and acted on in
-    some run (no site is dead code), and on every run
+/-- Site `s` is acted on in some run from `u₀`, by a context that runs no device: it is no dead code. -/
+def SiteReached (step : CSys → Option CEv → CSys → Prop) (u₀ : CSys) (siteOf : Nat → Option Nat)
+    (isDevice : Ctx → Bool) (s : Nat) : Prop :=
+  ∃ tr k c r v d cell w, Trace step u₀ tr ∧ (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) ∧
+    isDevice c = false ∧ siteOf ((preState u₀ tr k).ctl c).pc = some s
+
+/-- The effects of a run follow the sites of the text: every site is mapped to an address, and on every run
     from `u₀`, every step of a context that runs no device (`isDevice`), wherever its code lies, that has an
     effect comes from an address mapped to a site naming that effect, and every step at a mapped address has
     an effect its site names. -/
 def EffectsFaithful (step : CSys → Option CEv → CSys → Prop) (u₀ : CSys) (sites : List (List Effect))
     (siteOf : Nat → Option Nat) (isDevice : Ctx → Bool) : Prop :=
-  (∀ s, s < sites.length → (∃ pc, siteOf pc = some s) ∧
-    ∃ tr k c r v d cell w, Trace step u₀ tr ∧ (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) ∧
-      siteOf ((preState u₀ tr k).ctl c).pc = some s) ∧
+  (∀ s, s < sites.length → ∃ pc, siteOf pc = some s) ∧
   ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) →
     isDevice c = false →
     (∀ ef, r.bind Step.effect = some ef → ∃ s es, siteOf ((preState u₀ tr k).ctl c).pc = some s ∧

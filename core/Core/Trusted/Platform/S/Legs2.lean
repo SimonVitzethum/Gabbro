@@ -29,14 +29,14 @@ def Current : Prop :=
 
 /-- The allocation at `c` created a region of kind `kind` covering the address `a`, live at `i`. -/
 def LiveKindAt (c i kind a : Nat) : Prop :=
-  ∃ base size label purpose, tr.op img c = some (.alloc base size label kind purpose) ∧ base ≤ a ∧
+  ∃ base size label purpose ly, tr.op img c = some (.alloc base size label kind purpose ly) ∧ base ≤ a ∧
     a < base + size ∧ LiveAt tr img c i
 
 /-- The cryptographic operation at `i` uses the nonce value `v`: the word at its nonce address as its thread
     reads it, whether the operation is an instruction or a system call. -/
 def NonceAt (i v : Nat) : Prop :=
   ∃ s k t key nonce p, (tr[i]?).map Prod.fst = some s ∧ tr.thread i = some k ∧ s.threads k = some t ∧
-    tr.op img i = some (.crypto key nonce p) ∧ read64 (t.view s.mem) nonce = v
+    tr.op img i = some (.crypto key (some nonce) p) ∧ read64 (t.view s.mem) nonce = v
 
 /-- The cryptographic operation at `i` uses the key region at `key`. -/
 def KeyOf (i key : Nat) : Prop := ∃ nonce p, tr.op img i = some (.crypto key nonce p)
@@ -44,7 +44,8 @@ def KeyOf (i key : Nat) : Prop := ∃ nonce p, tr.op img i = some (.crypto key n
 /-- Cryptographic hygiene on S (kind `1` is a key region, kind `2` a nonce region): no access reaches a live
     key region; a cryptographic operation uses a live key region of its own purpose and a nonce from a live
     nonce region, whose value no other operation with the same key region uses; a wrap takes a live key
-    region and writes into a live region. Nonces are unique per key region, across every start of the program.
+    region and writes into a live region; every keyed hash is such an operation on its key register (as A's
+    `mac` is a cryptographic step). Nonces are unique per key region, across every start of the program.
     A key leaves only by wrap, as in A and B: no live key region is given to an outside party, and no system
     call sends or reads a byte of one. -/
 def CryptoHygiene : Prop :=
@@ -54,11 +55,13 @@ def CryptoHygiene : Prop :=
   (∀ i (s : SState) k n args r ps a len, tr[i]? = some (s, SEv.call k n args r ps) → img.io.reads n args = some (a, len) →
     ∀ x c, a ≤ x → x < a + len → ¬ LiveKindAt tr img c i 1 x) ∧
   (∀ i key nonce p, tr.op img i = some (.crypto key nonce p) →
-    (∃ c size label, tr.op img c = some (.alloc key size label 1 p) ∧ LiveAt tr img c i) ∧
-    (∃ c, LiveKindAt tr img c i 2 nonce) ∧
+    (∃ c size label ly, tr.op img c = some (.alloc key size label 1 p ly) ∧ LiveAt tr img c i) ∧
+    (∀ nv, nonce = some nv → ∃ c, LiveKindAt tr img c i 2 nv) ∧
     ∀ j v, j ≠ i → KeyOf tr img j key → NonceAt tr img i v → ¬ NonceAt tr img j v) ∧
+  (∀ (i : Nat) (s : SState) k rip d kr a, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.mac d kr a) →
+    ∃ n p, img.ann rip = some (.crypto kr n p)) ∧
   (∀ i key dest, tr.op img i = some (.wrap key dest) →
-    (∃ c size label p, tr.op img c = some (.alloc key size label 1 p) ∧ LiveAt tr img c i) ∧
+    (∃ c size label p ly, tr.op img c = some (.alloc key size label 1 p ly) ∧ LiveAt tr img c i) ∧
     ∃ c kind, LiveKindAt tr img c i kind dest)
 
 /-- The instructions, system calls and flushes of thread `k` strictly between `i` and `j`. -/
@@ -169,16 +172,39 @@ def OncePerStart : Prop :=
     tr.ctx img (j + 1) t' = some c → CrashBetween tr i j) ∧
   ∀ i t, tr.starts i t → tr.ctx img (i + 1) t ≠ img.decl.ctxOf 0
 
-/-- Current answers on S, as in A and B: every input an output, a give or a store of a thread depends on, through
-    data or control, is the thread's last input to its question. -/
+/-- The base register an operation of the language acts on, if it has an effect beyond the thread. -/
+def SOp.effectReg : SOp → Option GReg
+  | .alloc b .. => some b
+  | .finishRegion b _ => some b
+  | .give _ b _ _ => some b
+  | .crypto k _ _ => some k
+  | .wrap k _ => some k
+  | .protect b => some b
+  | .revoke b => some b
+  | _ => none
+
+/-- Current answers on S, as in A and B: every input that an effect of a thread depends on, through data or
+    control, is the thread's last input to its question (a thread a call starts takes over its parent's): a
+    system call by its number and arguments, a write by its value and address, an operation of the language by
+    its register, a lock or a change of domain by its control. -/
 def AnswersCurrent : Prop :=
   ∀ i k, tr.thread i = some k →
     ∀ q j, (q, j) ∈ (match tr[i]? with
-      | some (_, SEv.call _ n args _ _) => if (img.io.output n args).isSome then (tr.taint img i).argsAns k else []
-      | some (_, SEv.exec _ rip) => match img.code rip, img.ann rip with
-        | some (.store o r), _ => (tr.taint img i).ans k r ++ (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k
-        | _, some (.give _ b _ _) => (tr.taint img i).ans k b ++ (tr.taint img i).pcAns k
-        | _, _ => []
+      | some (_, SEv.call _ _ _ _ _) => (tr.taint img i).argsAns k
+      | some (_, SEv.exec _ rip) =>
+        (match img.code rip with
+          | some (.store o r) => (tr.taint img i).ans k r ++ (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k
+          | some (.xchg o r) => (tr.taint img i).ans k r ++ (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k
+          | some (.cmpxchg o r) =>
+            (tr.taint img i).ans k r ++ (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k
+          | _ => []) ++
+        (match img.ann rip with
+          | some o => match o.effectReg with
+            | some b => (tr.taint img i).ans k b ++ (tr.taint img i).pcAns k
+            | none => match o with
+              | .acquire .. | .release _ | .switchDomain _ | .join _ => (tr.taint img i).pcAns k
+              | _ => []
+          | none => [])
       | _ => []) → (tr.taint img i).taken k q = some j
 
 /-- The further guarantees of a run of a compiled program on S. -/

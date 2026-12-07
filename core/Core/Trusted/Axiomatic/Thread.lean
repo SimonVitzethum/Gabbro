@@ -253,9 +253,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | require (p : Nat) : Emits x hw dur c i t (.require p) (.require c p) t.next
   | assert (r : Reg) : Emits x hw dur c i t (.assert r) (.clause c (decide (t.reg r ≠ 0))) t.next
   | share (k to : Reg) : Emits x hw dur c i t (.share k to) (.share c (t.reg to) (t.cap k)) t.next
-  | mac (r key data : Reg) (purpose : Nat) (kv : Nat) : SeenValue x i (t.cap key).base kv →
+  | mac (r key data : Reg) (purpose : Nat) :
       Emits x hw dur c i t (.mac r key data purpose) (.crypto c (t.cap key) none purpose none (dur (.mac r key data purpose)))
-        (t.putRel r (hw.mac kv (t.reg data)) (t.lab data)).next
+        (t.putRel r (hw.mac (hw.keyOf (t.cap key).base) (t.reg data)) (t.lab data)).next
 
 /-- The index of the next event of a list, or the size of the run when there is none. -/
 def nextIndex (x : Execution) : List (Nat × Ev) → Nat

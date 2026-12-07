@@ -67,7 +67,7 @@ def aMarkList : Step → List (Nat × Nat)
 
 /-- The same operation as S marks it. -/
 def sMarkOf : S.SOpV → Option (Nat × Nat)
-  | .alloc _ _ label kind _ => some (0, Nat.pair label kind)
+  | .alloc _ _ label kind _ _ => some (0, Nat.pair label kind)
   | .finishRegion .. => some (1, 0)
   | .give t _ keep w => some (if keep then 3 else 2, Nat.pair t (if w then 1 else 0))
   | .acquire l rank => some (4, Nat.pair l rank)
