@@ -96,7 +96,8 @@ def genericContract : OsContract where
       fixed := fun n => decide (n = 5)
       grants := fun n args => if n = 6 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0, args.getD 3 0 != 0)
         else none
-      revokes := fun n args => if n = 7 then some (args.getD 0 0, args.getD 1 0) else none }
+      revokes := fun n args => if n = 7 then some (args.getD 0 0, args.getD 1 0) else none
+      spawns := fun n => decide (n = 3) }
   spawnCall := 3
   exitCall := 4
 

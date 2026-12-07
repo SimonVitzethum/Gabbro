@@ -85,6 +85,8 @@ structure SysIO where
   grants : Nat → List Nat → Option (Nat × Nat × Nat × Bool) := fun _ _ => none
   /-- The calls that close such a window again: the party and the base. -/
   revokes : Nat → List Nat → Option (Nat × Nat) := fun _ _ => none
+  /-- The calls that start a thread (whether or not the start succeeds). -/
+  spawns : Nat → Bool := fun _ => false
 
 /-- Labels are sets of compartments, one per bit: data of label `a` may flow to a party of label `b` when every
     compartment of `a` is one of `b`; data computed from two values carries both their compartments (`|||`). -/
@@ -169,7 +171,7 @@ def isAtomicMark : Option SOp → Bool
   | some .atomic => true
   | _ => false
 
-/-- The memory access the step at `i` issues, if any. -/
+/-- The memory access the step at `i` issues, if any (a compare-exchange writes only when the compare holds). -/
 def STrace.access (tr : STrace) (img : SImage) (i : Nat) : Option SAccess :=
   match tr[i]? with
   | some (s, .exec k rip) => (s.threads k).bind fun t => match img.code rip with
@@ -178,7 +180,8 @@ def STrace.access (tr : STrace) (img : SImage) (i : Nat) : Option SAccess :=
     | some (.store o r) =>
       some ⟨k, t.addr o, true, t.reg r, false, isAtomicMark (img.ann rip) && t.addr o % 8 == 0⟩
     | some (.xchg o r) => some ⟨k, t.addr o, true, t.reg r, true, true⟩
-    | some (.cmpxchg o r) => some ⟨k, t.addr o, true, t.reg r, true, true⟩
+    | some (.cmpxchg o r) =>
+      some ⟨k, t.addr o, decide (word (read64 s.mem (t.addr o)) = word (t.reg .rax)), t.reg r, true, true⟩
     | _ => none
   | _ => none
 

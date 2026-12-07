@@ -107,6 +107,7 @@ def SObs.ofMicro (time : Nat) : Nat × Nat × Nat → SObs
   | (0, a, _) => .touch a time
   | (1, a, b) => .divOp a b time
   | (2, a, b) => .aluOp a b time
+  | (4, a, b) => .branch a (b == 1) time
   | (_, a, b) => .valOp a b time
 
 /-- Whether an observation is one of the microarchitecture (a timing channel), seen only with time. -/
@@ -129,7 +130,7 @@ def SObs.untimed : SObs → SObs
 
 /-- What the observer at `ℓ` sees, each with its time (the number of thread steps before it): the outputs on
     channels within `ℓ` (channel, question, payload and the memory sent with it; of a declared release the
-    payload zero, never the memory), every
+    payload as zero, the memory sent always as it is), every
     question asked (whether a question is asked is seen at every level, as in A and B), the words read by
     threads whose current domain is of a level within `ℓ` (thread, address and the word as the thread reads
     it), every window the host opens to a party within `ℓ` (party, base and size: the party sees the region,
@@ -170,9 +171,7 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
       | _ => []
     let micro : List SObs := match tr[i]? with
       | some (s, SEv.exec k rip) => match s.threads k, img.code rip with
-        | some t, some ins => (ins.micro t s.mem).map (SObs.ofMicro time) ++ match ins with
-          | .jcc cc _ => [.branch rip (cc.holds t.flags) time]
-          | _ => []
+        | some t, some ins => (ins.micro t s.mem).map (SObs.ofMicro time)
         | _, _ => []
       | some (_, SEv.flush _ a) => [.touch a time]
       | some (_, SEv.spec _ _ obs) => obs.map (SObs.ofMicro time)
@@ -299,9 +298,16 @@ def Portable (os : Os) (hw : SHw) : Prop :=
   ∀ hw' tr, hw'.hash = hw.hash → hw'.mac = hw.mac → hw'.keyOf = hw.keyOf → hw'.crashes = hw.crashes → hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →
     Runs img os hw tr → ∃ tr', Runs img os hw' tr' ∧ ∀ c, behaviour img tr' c = behaviour img tr c
 
-/-- An infinite run of the image from its start. -/
+/-- The finite trace of the first `n` steps of an infinite run. -/
+def prefixOf (st : Nat → SState) (lb : Nat → SEv) (n : Nat) : STrace := (List.range n).map fun m => (st m, lb m)
+
+/-- An infinite run of the image from its start, along which the host keeps its contract (fresh mappings,
+    outside writes only through open windows) and the hardware faults only finitely often (a fairness premise
+    of the hardware, which only the progress legs use). -/
 def InfRun (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) : Prop :=
-  st 0 = SState.start ∧ ∀ n, SStep img.code os hw (st n) (lb n) (st (n + 1))
+  st 0 = SState.start ∧ (∀ n, SStep img.code os hw (st n) (lb n) (st (n + 1))) ∧
+  (∀ n, FreshMaps img.io img.decl.durable (prefixOf st lb n) ∧ OutsideKeeps (prefixOf st lb n) img) ∧
+  ∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ ∀ k r v, lb m ≠ .glitch k r v
 
 /-- Thread `k` can take a step in the state. -/
 def Enabled (os : Os) (hw : SHw) (s : SState) (k : Nat) : Prop := ∃ e s', SStep img.code os hw s e s' ∧ e.thread = some k
@@ -330,8 +336,6 @@ def SOpV.synchronizes : SOpV → Bool
 def BoundedFair (img : SImage) (os : Os) (hw : SHw) (b : Nat) (st : Nat → SState) (lb : Nat → SEv) : Prop :=
   ∀ n k, (∀ m, n ≤ m → m < n + b → Enabled img os hw (st m) k) → ∃ m, n ≤ m ∧ m < n + b ∧ (lb m).thread = some k
 
-/-- The finite trace of the first `n` steps of an infinite run. -/
-def prefixOf (st : Nat → SState) (lb : Nat → SEv) (n : Nat) : STrace := (List.range n).map fun m => (st m, lb m)
 
 /-- Thread `k` advances at step `m`: a system call of it that reaches the outside or starts or ends a thread
     (an output, an input, a spawn, an exit: as A's sends, questions, spawns and ends), or an instruction of it
@@ -382,9 +386,15 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
       | _ => false
     | some _ => true
     | none => false
-  error _ := False
+  error l := match l with
+    | some (.fault ..) | some (.glitch ..) => True
+    | _ => False
 
-/-- Refinement on S: the code refines the ideal run built from S, from its start. -/
-def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop := IdealRun.RefinesIdeal (implS img os hw) SState.start
+/-- Refinement on S: every fault-free run of the code from its start along which the host keeps its contract
+    and that ends where no thread is inside a unit shows the visible steps of an ideal run built from S. -/
+def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
+  ∀ tr s, SRun img os hw SState.start tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img →
+    (∀ p ∈ tr, ¬ (implS img os hw).error (some p.2)) → (∀ c, IdealRun.Done (implS img os hw) c s) →
+    ∃ t', IdealRun.IRun (implS img os hw) SState.start ((tr.map fun p => some p.2).filter (implS img os hw).visible) t'
 
 end Gabbro.Core.S

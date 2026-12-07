@@ -164,8 +164,8 @@ def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys
     (durableOfText p)
 
 /-- Noninterference over machine A at observer level `ℓ`: every run of A is matched by a run of A whose
-    secrets at `ℓ` are zero, with the same timed inputs at `ℓ` and the same changes of the outside to the timing
-    cells it shares, that the observer cannot tell apart: the same timed observations, and the same states
+    secrets at `ℓ` are zero, with the same timed inputs at `ℓ`, the same changes of the outside to the timing
+    cells it shares, faults of registers and starts of transient runs, that the observer cannot tell apart: the same timed observations, and the same states
     of the shared timing cells as a co-resident party probes them. -/
 def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :=
   ∀ tr, Trace (M.step p h) (M.init p) tr → ∃ tr', Trace (M.step p h) (M.init p) tr' ∧
@@ -348,10 +348,12 @@ def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=
    S.Progresses img os hw, S.SharesKept img os hw, S.RefinesIdealS img os hw, S.EffectsFaithful img os hw,
    S.FaultsMasked img os hw]
 
-/-- On the infinite run `state`, `label` of program `p`, every started context of the program that has not
-    ended advances again, unless the hardware or the host crashes the machine first. -/
+/-- On the infinite run `state`, `label` of program `p` with finitely many faults (a fairness premise of the
+    hardware), every started context of the program that has not ended advances again, unless the hardware or
+    the host crashes the machine first. -/
 def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (label : Nat → Option CEv) :
     Prop :=
+  (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ ∀ c r v cap, label m ≠ some (.glitch c r v cap)) →
   ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → (state n).ref.ended c = false →
     ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) state label m c ∨ label m = some (.env .crash))
 
@@ -375,7 +377,8 @@ def CEv.untimed : CEv → CEv
 
 /-- The implementation machine of program `p` as the ideal construction reads it: a step of a program context
     is that context's step, the outside steps are the environment's, and a step is visible when another
-    context or the outside can see it (`visibleTo`), so a unit is a whole private stretch of one context. -/
+    context or the outside can see it (`visibleTo`), so a unit is a whole private stretch of one context; a
+    fault is an error step (`FaultsMasked` speaks of runs with faults). -/
 def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   State := CSys
   Label := CEv
@@ -390,6 +393,8 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
     | some (.noise _ _) => true
     | some (.glitch ..) => true
     | none => false
-  error _ := False
+  error e := match e with
+    | some (.env (.fault ..)) | some (.glitch ..) => True
+    | _ => False
 
 end Gabbro.Core.Goal

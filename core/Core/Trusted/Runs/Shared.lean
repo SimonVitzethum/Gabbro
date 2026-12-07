@@ -38,10 +38,13 @@ def sharedView (hw : Hw) (u : CSys) : Nat → Option Nat :=
 noncomputable def sharedSeen (hw : Hw) (tr : List (Option CEv × CSys)) : List ((Nat → Option Nat) × Nat) :=
   changesOf (tr.map fun p => (sharedView hw p.2, hw.wall p.2.timeline))
 
-/-- The outside's own changes to the timing cells it shares along a run, in order. -/
-def noiseOf (tr : List (Option CEv × CSys)) : List (Nat × Nat) :=
+/-- What the environment chooses along a run, in order: the outside's own changes to the timing cells it shares,
+    the faults of registers, and where transient runs start (the predictor is trained by the environment). -/
+def noiseOf (tr : List (Option CEv × CSys)) : List CEv :=
   tr.filterMap fun p => match p.1 with
-    | some (.noise cell w) => some (cell, w)
+    | some (.noise cell w) => some (.noise cell w)
+    | some (.glitch c r v cap) => some (.glitch c r v cap)
+    | some (.spec c pc n _ _) => some (.spec c pc n 0 0)
     | _ => none
 
 end Gabbro.Core.Ref
