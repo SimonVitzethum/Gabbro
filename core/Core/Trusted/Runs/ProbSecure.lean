@@ -27,7 +27,7 @@ def pickOf (ℓ : Nat) (ch : Choice) : Option CEv :=
   | some (.act c (some (.alloc _ base _ _ k _ _ _ _)) v _ _ _) =>
     some (.act c (some (.alloc c base 0 0 k 0 0 (fun _ => none) false)) v 0 0 0)
   | some (.act c _ v _ _ _) => some (.act c none v 0 0 0)
-  | some (.spec c _ n _ _ sc) => some (.spec c 0 n 0 0 sc)
+  | some (.spec c _ _ _ _ sc) => some (.spec c 0 0 0 0 sc)
   | some (.env (.recv c m)) => if Flows m.label ℓ then ch.1 else some (.env (.recv c { m with payload := 0 }))
   | some (.env (.access c via ev a d)) =>
     if Flows (cellLabel ch.2.ref via) ℓ then ch.1 else some (.env (.access c via { ev with value := 0 } a d))

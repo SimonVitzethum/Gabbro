@@ -155,6 +155,21 @@ def Execution.MayReach (x : Execution) (c : Ctx) (i : Nat) (h : Handle) (l : Nat
       l < h.base + size) ∧
     ∀ f, f < i → ¬ x.Ends f h.base h.gen
 
+/-- The choice `ch` of a transient run of context `c` at event `i` fits where the run stands, as A's
+    `TChoice.Fits`, with the bypass B reads off its events. -/
+def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) (fw : List (Nat × Nat)) (t : TCtl) :
+    TChoice → Prop
+  | .step => ∃ ins, code.instr t.pc = some ins ∧ ins.transient hw.specBarrier hw.specFollowsCode = true
+  | .stale idx => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
+      ∃ c' l' j f, (x.bypassAt i)[idx]? = some (c', l', j, f) ∧
+        ((c' = c ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling = true)
+  | .redirect pc' => hw.specFollowsCode = true →
+      (∃ r tg, code.instr t.pc = some (.branch r tg) ∧ (pc' = tg ∨ pc' = t.pc + 1)) ∨
+        ∃ tg, code.instr t.pc = some (.jump tg) ∧ pc' = t.pc + 1
+  | .forward idx => ∃ r k off order ty width a' v, code.instr t.pc = some (.load r k off order ty width) ∧
+      fw[idx]? = some (a', v) ∧ (a' = (t.cap k).base + t.reg off ∨ hw.storeBypass = true)
+  | .pass => ∃ ins, code.instr t.pc = some ins ∧ ins.passable = true
+
 /-- A transient run of context `c` at event `i` from control `t` along the script `sc` of the hardware's
     choices: `n` instructions of the code run with the context's registers and what the execution lets them read
     there, without any event, and change only the state `w` of the timing cell to `w'`, as in A (`Transient`);
@@ -208,11 +223,14 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       TransientB x code hw c i fw n (t.put r v lb).next
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' sc →
       TransientB x code hw c i fw (n + 1) t w w' (.forward idx :: sc)
-  /-- A lock or a join is passed as if it had succeeded, as in A. -/
+  /-- A lock, a join or an allocation is passed as if it had succeeded, as in A. -/
   | pass {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {ins : Instr} {sc : List TChoice} :
-      code.instr t.pc = some ins → ((∃ lk rank, ins = .lock lk rank) ∨ ∃ r, ins = .join r) →
+      code.instr t.pc = some ins → ins.passable = true →
       TransientB x code hw c i fw n t.next (hw.touch w ins (t.touchOf t.next ins)) w' sc →
       TransientB x code hw c i fw (n + 1) t w w' (.pass :: sc)
+  /-- A choice the run cannot take where it stands ends the run there, as in A. -/
+  | squash {fw : List (Nat × Nat)} {t : TCtl} {w : Nat} {ch : TChoice} {sc : List TChoice} :
+      ¬ ch.FitsB x code hw c i fw t → TransientB x code hw c i fw 0 t w w (ch :: sc)
 
 /-- What may follow the end of a context in domain `dm` from control `t` before a crash: the tick and the touch
     of its stop, once each, and answers that still arrive. -/
