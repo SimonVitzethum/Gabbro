@@ -60,6 +60,10 @@ structure SDecl where
   /-- The contexts the text declares as devices: on S part of the host, never run by a thread of the image. -/
   device : Nat → Bool := fun _ => false
 
+/-- The label of what a party outside the image writes and may read: the clearance of an outside party, the level
+    of the domain a device runs in. -/
+def SDecl.partyLabel (d : SDecl) (p : Nat) : Nat := if d.device p then d.level (d.domain0 p) else d.clearance p
+
 /-- How system calls carry the language's input and output, as the host contract lays it down: which calls
     send `(channel, question, payload)` to the outside and which range of memory they send with it, which ask
     the outside a question, which map memory into the program (the range, from the arguments and the result),
@@ -76,6 +80,11 @@ structure SysIO where
   /-- The mappings at an address the program passes (its first argument), as the durable region is mapped in
       every start; the operating system chooses the address of every other mapping. -/
   fixed : Nat → Bool
+  /-- The calls that open a window of memory to a party outside the image (an outside party or a device): the
+      party, the base, the size and whether it may write; the host and its memory protection see these calls. -/
+  grants : Nat → List Nat → Option (Nat × Nat × Nat × Bool) := fun _ _ => none
+  /-- The calls that close such a window again: the party and the base. -/
+  revokes : Nat → List Nat → Option (Nat × Nat) := fun _ _ => none
 
 /-- Labels are sets of compartments, one per bit: data of label `a` may flow to a party of label `b` when every
     compartment of `a` is one of `b`; data computed from two values carries both their compartments (`|||`). -/
@@ -393,7 +402,10 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
                  rel := fun k' q => if k' = k ∧ q = d then keyed else if k' = k ∧ (q = .rcx ∨ q = .r11) then false
                    else τ.rel k' q,
                  ans := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then as else τ.ans k' q }
-      | .setcc d _ => { τ with reg := setR d (τ.flag k ||| c), rel := setV d rr, ans := setA d (τ.flagAns k ++ ca) }
+      | .setcc d _ =>
+        let keep : Bool := decide (τ.reg k d = 0)
+        { τ with reg := setR d (τ.flag k ||| τ.reg k d ||| c), rel := setV d (rr && keep),
+                 ans := setA d (τ.flagAns k ++ τ.ans k d ++ ca) }
       | _ => τ
     | _, _ => τ
   | (_, .drain k p) =>
@@ -422,7 +434,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
   | (_, .evict line) =>
     { τ with dur := fun x => if line * 64 ≤ x ∧ x < line * 64 + 64 then τ.mem x else τ.dur x }
   | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur }
-  | (_, .outside party a _) => { τ with mem := fun x => if x = a then img.decl.clearance party else τ.mem x }
+  | (_, .outside party a _) => { τ with mem := fun x => if x = a then img.decl.partyLabel party else τ.mem x }
   | (_, _) => τ
 
 /-- The labels after one step, which is counted. -/

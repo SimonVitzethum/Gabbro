@@ -75,8 +75,9 @@ public import Core.Trusted.Axiomatic.FlowB
   over S that a program can break, and each of the other legs, is broken by some refused program; every kind
   of step and event occurs in a run of an accepted program; and the premise bundles of the conditional legs
   hold for accepted programs. The assumptions are the selected rows of the hardware catalogue (for S also
-  that every instruction other than a memory access, a conditional jump and a division takes time independent
-  of its data, while S observes the lines, directions and operands of those, transient runs included; a device
+  that the instructions S does not observe take time independent of their data: S observes the address of
+  every access and of every transient one, every jump direction, every division's operands and, unless the row
+  `dataIndependent` is selected, every arithmetic operand; a device
   the text declares acts as the program of its kind in the catalogue, `Platform.Devices`, which is part of its
   row, and on S is part of the host, writing only regions given to it),
   the selected host contract of the operating system (which also carries the links between linked programs
@@ -245,11 +246,13 @@ def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
 def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p (M.sdeclOf p) (M.scontract p).io
 
 /-- A hardware of S that the selected rows of program `p` admit: it computes the release function of a
-    hardware choice the rows admit, and crashes, faults in memory or faults in the processor only where that
-    choice does. -/
+    hardware choice the rows admit, crashes, faults in memory or faults in the processor only where that
+    choice does, runs its arithmetic in time independent of the data exactly when the row `dataIndependent` is
+    selected, and stops transient execution at `lfence` exactly when the row `speculationBarrier` is. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, M.rowsHold p h ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧ (hw.crashes = true → h.crashes = true) ∧
-    (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true)
+    (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧
+    (hw.doit = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 5) ∧ (hw.specBarrier = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 10)
 
 /-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps
     its host contract and on hardware its rows admit, exchanges with the outside, in one order and context by
@@ -257,7 +260,9 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     operations of the language, in order (so the marks of the code are the operations of the program, none left out and none
     made up); a declared device is part of the host on S: no thread of the image runs it, and the program's
     exchanges with it are compared, never its own; every run of A whose outside answers only questions asked is done so by a run on S under such
-    an operating system, on every hardware of S with the same hash, keyed hash and kinds of crash and fault
+    an operating system (a run of A that explains a run of S crashes, faults and glitches only where the
+    hardware of S may and the run of S does, crashes included in the exchanges), on every hardware of S with
+    the same hash, keyed hash and kinds of crash and fault
     (with a key store matching A's keys); and when the code of A
     has only sequentially consistent atomics, no run on S executes a plain store marked atomic. -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
@@ -265,7 +270,11 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
     S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr → S.OutsideKeeps tr (M.simage p) →
     (∀ (i : Nat) st k rip t c, tr[i]? = some (st, S.SEv.exec k rip) → st.threads k = some t →
       (M.simage p).decl.ctxOf t.entry = some c → (M.sdeclOf p).device c = false) ∧
-    ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+    ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.crashes = hw.crashes ∧ h.faults = hw.faults ∧
+      h.cpuFaults = hw.cpuFaults ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+      ((∃ l v, Step.fault l v ∈ emitted CEv.emit es) → ∃ (i : Nat) (st : S.SState) (a v : Nat), tr[i]? = some (st, S.SEv.fault a v)) ∧
+      ((∃ c r v cap, some (CEv.glitch c r v cap) ∈ es) → ∃ (i : Nat) (st : S.SState) (k : Nat) (r : S.GReg) (v : Nat),
+        tr[i]? = some (st, S.SEv.glitch k r v)) ∧
       S.exchangesAll (M.simage p) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
       ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →

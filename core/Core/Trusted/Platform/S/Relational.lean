@@ -11,10 +11,10 @@ public import Core.Trusted.Ideal
   contract classifies; the observer at level `ℓ` (a set of compartments) sees the outputs on channels within
   `ℓ` (of a declared release only that it happened), every question asked, and what the threads of
   domains within `ℓ` read; the time of a step is the number of thread steps before it, every instruction
-  counting alike, and what a co-resident party measures besides is observed at every level: the cache lines
-  every access, flush and transient run addresses, the direction of every conditional jump and the operands of
-  every division (the named timing assumption of S is only that the other instructions take time
-  independent of their data). A thread advances when it makes a system call or a
+  counting alike, and what a co-resident party measures besides is observed at every level: the address
+  every access, flush and transient run touches, the direction of every conditional jump, the operands of
+  every division and, unless the hardware runs them in time independent of their data (`SHw.doit`), the
+  operands of every arithmetic instruction and comparison. A thread advances when it makes a system call or a
   synchronising step of the language (a region given, a join; a lock is no progress, as in A).
 -/
 
@@ -46,6 +46,23 @@ def inputs (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × Nat) :=
       | none => none
     | _ => none
 
+/-- The steps of the environment of a run that the observer at `ℓ` may know (`low`) or not: the writes of the
+    parties outside the image within `ℓ` (`low`) or not, and, as known, every crash, fault and glitch; each
+    with its position. -/
+def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
+  (List.range tr.length).filterMap fun i => match tr[i]? with
+    | some (_, SEv.outside to a v) =>
+      if decide (img.decl.partyLabel to &&& ℓ = img.decl.partyLabel to) = low then some (i, .outside to a v) else none
+    | some (_, SEv.crash) => if low then some (i, .crash) else none
+    | some (_, SEv.fault a v) => if low then some (i, .fault a v) else none
+    | some (_, SEv.glitch k r v) => if low then some (i, .glitch k r v) else none
+    | _ => none
+
+/-- The value an environment step writes (zero for every other step). -/
+def SEv.written : SEv → Nat
+  | .outside _ _ v => v
+  | _ => 0
+
 /-- The domain of thread `k` at step `i`: the last domain it entered in the same start, or the starting domain
     of its context. -/
 def STrace.domainAt (tr : STrace) (k i : Nat) : Option Nat :=
@@ -55,19 +72,20 @@ def STrace.domainAt (tr : STrace) (k i : Nat) : Option Nat :=
         | some (.switchDomain d) => some d
         | _ => acc) else acc) none).orElse fun _ => (tr.ctx img i k).map img.decl.domain0
 
-/-- The regions an outside party within `ℓ` (one whose clearance flows into `ℓ`) was given and that have not
-    ended before the step `i`, in the same start: base and size of each. -/
+/-- Whether a party outside the image (an outside party or a device) is seen at `ℓ`: its label flows into `ℓ`. -/
+def partyWithin (ℓ to : Nat) : Bool :=
+  (img.decl.outside to || img.decl.device to) && img.decl.partyLabel to &&& ℓ == img.decl.partyLabel to
+
+/-- The windows the host has open before step `i`, in the same start, onto parties within `ℓ`: base and size of
+    each (the grants and revocations are system calls the host sees, `WindowOpen`). -/
 def sharedView (ℓ : Nat) (tr : STrace) (i : Nat) : List (Nat × Nat) :=
-  ((List.range i).foldl (fun (acc : List (Nat × Nat) × List (Nat × Nat)) j => match tr[j]? with
-    | some (_, SEv.crash) => ([], [])
-    | _ => match tr.op img j with
-      | some (.alloc b n ..) => ((b, n) :: acc.1, acc.2)
-      | some (.give to b _ _) =>
-        if img.decl.outside to = true ∧ img.decl.clearance to &&& ℓ = img.decl.clearance to then
-          (acc.1, (b, ((acc.1.find? fun p => p.1 == b).map Prod.snd).getD 0) :: acc.2)
-        else acc
-      | some (.finishRegion b _) => (acc.1, acc.2.filter fun p => p.1 != b)
-      | _ => acc) ([], [])).2
+  ((List.range i).foldl (fun (acc : List (Nat × Nat × Nat)) j => match tr[j]? with
+    | some (_, SEv.crash) => []
+    | some (_, SEv.call _ n args _ _) => match img.io.grants n args, img.io.revokes n args with
+      | some (to, b, sz, _), _ => if partyWithin img ℓ to then (to, b, sz) :: acc else acc
+      | none, some (to, b) => acc.filter fun p => !(p.1 == to && p.2.1 == b)
+      | none, none => acc
+    | _ => acc) []).map Prod.snd
 
 /-- One observation, with its time. -/
 inductive SObs where
@@ -76,14 +94,15 @@ inductive SObs where
   | ask (q time : Nat)
   | give (to base size time : Nat)
   | store (a v time : Nat)
-  | touch (line time : Nat)
+  | touch (addr time : Nat)
+  | aluOp (rip a b time : Nat)
   | branch (rip : Nat) (taken : Bool) (time : Nat)
   | divOp (a b time : Nat)
   deriving DecidableEq
 
 /-- Whether an observation is one of the microarchitecture (a timing channel), seen only with time. -/
 def SObs.micro : SObs → Bool
-  | .touch .. | .branch .. | .divOp .. => true
+  | .touch .. | .branch .. | .divOp .. | .aluOp .. => true
   | _ => false
 
 /-- An observation without its time. -/
@@ -94,6 +113,7 @@ def SObs.untimed : SObs → SObs
   | .give to b n _ => .give to b n 0
   | .store a v _ => .store a v 0
   | .touch l _ => .touch l 0
+  | .aluOp r a b _ => .aluOp r a b 0
   | .branch r b _ => .branch r b 0
   | .divOp a b _ => .divOp a b 0
 
@@ -102,12 +122,12 @@ def SObs.untimed : SObs → SObs
     payload zero, never the memory), every
     question asked (whether a question is asked is seen at every level, as in A and B), the words read by
     threads whose current domain is of a level within `ℓ` (thread, address and the word as the thread reads
-    it), every region given to an outside party within `ℓ` (party, base and size: the party sees the region,
-    as A and B show a handle handed to the observer), and every word stored into a region such a party was
-    given and still has (address and value: the party reads shared memory, as A and B show writes of cells
-    the observer can read); and of every thread, whatever its domain, the lines its instructions and its
-    transient runs address, the direction of its conditional jumps and the operands of its divisions (the
-    cache, the branch predictor and the divider are shared, as A's timing cells are unless partitioned). -/
+    it), every window the host opens to a party within `ℓ` (party, base and size: the party sees the region,
+    as A and B show a handle handed to the observer), and every word stored into such an open window (address and value: the party reads shared memory, as A and B show writes of cells
+    the observer can read); and of every thread, whatever its domain, the addresses its instructions and its
+    transient runs touch, the direction of its conditional jumps and the operands of its divisions, of its
+    arithmetic and of its comparisons (the cache, the branch predictor and the execution units are shared, as
+    A's timing cells are unless partitioned). -/
 def observations (ℓ : Nat) (tr : STrace) : List SObs :=
   (List.range tr.length).flatMap fun i =>
     let time := ((List.range i).filter fun m => (tr.thread m).isSome).length
@@ -133,34 +153,43 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
         if (a.writes && (sharedView img ℓ tr i).any fun p => decide (p.1 ≤ a.addr ∧ a.addr < p.1 + p.2)) = true then
           [.store a.addr a.value time] else []
       | none => []
-    let given : List SObs := match tr.op img i with
-      | some (.give to b _ _) =>
-        if img.decl.outside to = true ∧ img.decl.clearance to &&& ℓ = img.decl.clearance to then
-          [.give to b ((((sharedView img ℓ tr (i + 1)).find? fun p => p.1 == b).map Prod.snd).getD 0) time]
-        else []
+    let given : List SObs := match tr[i]? with
+      | some (_, SEv.call _ n args _ _) => match img.io.grants n args with
+        | some (to, b, sz, _) => if partyWithin img ℓ to then [.give to b sz time] else []
+        | none => []
       | _ => []
     let micro : List SObs := match tr[i]? with
       | some (s, SEv.exec k rip) => match s.threads k, img.code rip with
-        | some t, some ins => (ins.lines t).map (SObs.touch · time) ++ match ins with
+        | some t, some ins => (ins.addrs t).map (SObs.touch · time) ++ match ins with
           | .jcc cc _ => [.branch rip (cc.holds t.flags) time]
           | .div r => [.divOp (t.reg .rdx * wordMod + t.reg .rax) (t.reg r) time]
+          | .alu _ d r => [.aluOp rip (t.reg d) (t.reg r) time]
+          | .cmp a b => [.aluOp rip (t.reg a) (t.reg b) time]
           | _ => []
         | _, _ => []
-      | some (_, SEv.flush _ a) => [.touch (a / 64) time]
-      | some (_, SEv.spec _ lines) => lines.map (SObs.touch · time)
+      | some (_, SEv.flush _ a) => [.touch a time]
+      | some (_, SEv.spec _ addrs) => addrs.map (SObs.touch · time)
       | _ => []
     seen ++ stored ++ given ++ micro
 
+/-- What the observer at `ℓ` sees on the hardware `hw`: the operands of arithmetic and comparisons only where
+    the hardware's time depends on them (`SHw.doit` false). -/
+def observe (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
+  (observations img ℓ tr).filter fun o => !(hw.doit && match o with | .aluOp .. => true | _ => false)
+
 /-- Noninterference on S at `ℓ`: every run has a run with the same answers within `ℓ`, every other answer
-    zero, and the same observations; with `timed`, also at the same times and under the same schedule (the
-    same thread takes each step), so no other thread pads the time a secret path took, and the same cache
-    lines, jump directions and division operands; without, those are left out. So what the observer
+    zero, the same writes of parties within `ℓ`, crashes, faults and glitches (at the same steps with time),
+    every other party's write zero (as A's and B's inputs and `SecretsZero`), and the same observations; with `timed`, also at the same times and under the same schedule (the
+    same thread takes each step), so no other thread pads the time a secret path took, and the same touched
+    addresses, jump directions and operands the hardware's time depends on; without, those are left out. So what the observer
     sees of a run it sees of a run without secrets. -/
 def Secure (os : Os) (hw : SHw) (ℓ : Nat) (timed : Bool) : Prop :=
   ∀ tr, Runs img os hw tr → ∃ tr', Runs img os hw tr' ∧ (∀ p ∈ inputs img false ℓ tr', p.2 = 0) ∧
-    inputs img true ℓ tr' = inputs img true ℓ tr ∧
+    inputs img true ℓ tr' = inputs img true ℓ tr ∧ (∀ p ∈ envIn img false ℓ tr', p.2.written = 0) ∧
+    (if timed then envIn img true ℓ tr' = envIn img true ℓ tr
+     else (envIn img true ℓ tr').map Prod.snd = (envIn img true ℓ tr).map Prod.snd) ∧
     (timed = true → tr'.map (fun p => p.2.thread) = tr.map (fun p => p.2.thread)) ∧
-    (if timed then observations img ℓ tr' = observations img ℓ tr
+    (if timed then observe img hw ℓ tr' = observe img hw ℓ tr
      else ((observations img ℓ tr').filter (! ·.micro)).map SObs.untimed =
        ((observations img ℓ tr).filter (! ·.micro)).map SObs.untimed)
 
@@ -177,10 +206,11 @@ def STrace.startBegin (tr : STrace) (i : Nat) : Nat :=
     | _ => b) 0
 
 /-- The byte at `x`, as memory holds it before the step `i`, came into the start from outside it: it was left
-    by an earlier start and not written since, or a fault set it last. -/
+    by an earlier start and not written since, or a fault or a party outside the image set it last. -/
 def STrace.ByteFromOutside (tr : STrace) (i x : Nat) : Prop :=
   (0 < tr.startBegin i ∧ ∀ m, tr.startBegin i ≤ m → m < i → ¬ tr.WritesMem img m x) ∨
-  ∃ m s v, tr.startBegin i ≤ m ∧ m < i ∧ tr[m]? = some (s, SEv.fault x v) ∧
+  ∃ m s e, tr.startBegin i ≤ m ∧ m < i ∧ tr[m]? = some (s, e) ∧
+    ((∃ v, e = SEv.fault x v) ∨ ∃ p v, e = SEv.outside p x v) ∧
     ∀ m', m < m' → m' < i → ¬ tr.WritesMem img m' x
 
 /-- One step of a context as its behaviour records it: a system call with its number, arguments, answer and
@@ -211,7 +241,8 @@ def behaviourIn (tr : STrace) (c n : Nat) : List (Option SOpV × Nat × List Nat
 open Classical in
 /-- What context `c` is told in the start `n`, in order: every system call with its answer and the stores the
     operating system makes, and every word it loads with a byte that came into the start from outside it
-    (left by an earlier start, or set by a fault), with the word as it reads it. -/
+    (left by an earlier start, set by a fault or written by a party outside the image), with the word as it
+    reads it. -/
 noncomputable def toldIn (tr : STrace) (c n : Nat) : List (Nat × List Nat × Nat × List Pending) :=
   (List.range tr.length).filterMap fun i => if tr.startOf i = n then match tr[i]? with
     | some (s, SEv.call k m args r ps) =>
@@ -227,7 +258,8 @@ noncomputable def toldIn (tr : STrace) (c n : Nat) : List (Nat × List Nat × Na
 
 /-- Determinism on S: for a program declared deterministic, on a processor without faults, in two runs in
     which a context is told the same in one start (its system calls with their answers, and the words it
-    loads that came from outside the start: from an earlier start or a fault of memory), the context does the
+    loads that came from outside the start: from an earlier start, a fault of memory or a write of a party
+    outside the image), the context does the
     same in that start, one a prefix of the other: every marked operation, system call (an output with its
     payload and the memory it sends) and loaded word. So the
     checker refuses the declaration for a program whose course depends on the schedule (a contended lock, a
