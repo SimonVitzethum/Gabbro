@@ -81,21 +81,25 @@ theorem texture_protocol (width : Nat) :
 
 /-- The vCPU unit acts only on a run request it read with acquire order; it marks the vCPU running before it
     starts the guest, forces the guest out only on an exit request it read nonzero with acquire order and only
-    the guest it started, waits for the exit to complete, and only then marks it exited. -/
+    the guest it started, waits for the exit to complete, grants back to the driver only the handles it took,
+    one at a time while any remain, and only then marks it exited. -/
 theorem vcpu_protocol (dom : Nat) :
     (vcpuProgram dom)[5]? = some (.load 4 0 0 .acq 0 1) ∧ (vcpuProgram dom)[7]? = some (.branch 5 9) ∧
-    entersOnlyFrom (vcpuProgram dom) 6 7 [5] = true ∧ entersOnlyFrom (vcpuProgram dom) 9 19 [7] = true ∧
+    entersOnlyFrom (vcpuProgram dom) 6 7 [5] = true ∧ entersOnlyFrom (vcpuProgram dom) 9 28 [7] = true ∧
     (vcpuProgram dom)[10]? = some (.store 0 0 2 .rel 0 1 none) ∧ entersOnlyFrom (vcpuProgram dom) 10 10 [9] = true ∧
     (vcpuProgram dom)[11]? = some (.spawn 6 dom) ∧ entersOnlyFrom (vcpuProgram dom) 11 11 [10] = true ∧
     (vcpuProgram dom)[12]? = some (.load 7 0 3 .acq 0 1) ∧ (vcpuProgram dom)[13]? = some (.branch 7 15) ∧
-    entersOnlyFrom (vcpuProgram dom) 12 14 [11, 14] = true ∧ entersOnlyFrom (vcpuProgram dom) 15 15 [13] = true ∧
-    (vcpuProgram dom)[16]? = some (.preempt 6) ∧ entersOnlyFrom (vcpuProgram dom) 16 16 [15] = true ∧
-    (vcpuProgram dom)[17]? = some (.join 6) ∧ entersOnlyFrom (vcpuProgram dom) 17 17 [16] = true ∧
-    (vcpuProgram dom)[18]? = some (.store 0 0 3 .rel 0 1 none) ∧ entersOnlyFrom (vcpuProgram dom) 18 18 [17] = true ∧
+    entersOnlyFrom (vcpuProgram dom) 12 14 [11, 14] = true ∧ entersOnlyFrom (vcpuProgram dom) 15 19 [13] = true ∧
+    (vcpuProgram dom)[16]? = some (.arith .add 8 6 0) ∧ (vcpuProgram dom)[17]? = some (.preempt 6) ∧
+    (vcpuProgram dom)[18]? = some (.join 8) ∧
+    (vcpuProgram dom)[21]? = some (.branch 11 23) ∧ entersOnlyFrom (vcpuProgram dom) 23 26 [21] = true ∧
+    (vcpuProgram dom)[24]? = some (.grant 9 10 none) ∧
+    (vcpuProgram dom)[27]? = some (.store 0 0 3 .rel 0 1 none) ∧ entersOnlyFrom (vcpuProgram dom) 27 28 [22] = true ∧
     onlyAt (vcpuProgram dom) (sameKind (.spawn 0 0)) [11] = true ∧
-    onlyAt (vcpuProgram dom) (sameKind (.preempt 0)) [16] = true ∧
-    onlyAt (vcpuProgram dom) (sameKind (.store 0 0 0 .rel 0 1 none)) [10, 15, 18] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    onlyAt (vcpuProgram dom) (sameKind (.preempt 0)) [17] = true ∧
+    onlyAt (vcpuProgram dom) (sameKind (.grant 0 0 none)) [24] = true ∧
+    onlyAt (vcpuProgram dom) (sameKind (.store 0 0 0 .rel 0 1 none)) [10, 15, 27] = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The secure monitor enters the secure domain only on a call it read nonzero with acquire order, leaves it
     only after the secure world answered and only right after erasing its scratch, and reads and publishes the

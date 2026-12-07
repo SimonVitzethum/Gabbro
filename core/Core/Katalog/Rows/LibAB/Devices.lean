@@ -125,13 +125,20 @@ def Device.createsOwn : Device → Bool
   | .tpm => true
   | _ => false
 
+/-- The devices that grant on the handles they took by forcing a context out: the vCPU unit gives a guest's
+    handles back to its driver. -/
+def Device.handsBack : Device → Bool
+  | .vcpu => true
+  | _ => false
+
 /-- No device frees, grants, shares, revokes, widens or quarantines a handle: every device keeps authority,
-    except that the devices of `startsOrSwitches` start contexts or change their domain and the devices of
-    `createsOwn` create a cell of their own. -/
+    except that the devices of `startsOrSwitches` start contexts or change their domain, the devices of
+    `createsOwn` create a cell of their own, and the devices of `handsBack` grant on what they took. -/
 theorem Device.authority (p : DeviceParams) (d : Device) :
     (d.program p).all (fun i => Instr.keepsAuthority i || (d.startsOrSwitches &&
       (Instr.keepsAuthorityButStarts i || Instr.keepsAuthorityButSwitches i)) ||
-      (d.createsOwn && match i with | .alloc .. => true | _ => false)) = true := by
+      (d.createsOwn && match i with | .alloc .. => true | _ => false) ||
+      (d.handsBack && Instr.keepsAuthorityButHandsBack i)) = true := by
   cases d <;> rfl
 
 end Gabbro.Core.LibAB

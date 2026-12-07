@@ -109,13 +109,15 @@ def Neighbour (u₀ : CSys) (q : Nat) (A A' : Adversary) : Prop :=
         ⟨(Step.recv c m').apply (lastState u₀ h).ref, (lastState u₀ h).ctl, (lastState u₀ h).uarch,
           (lastState u₀ h).timeline⟩))
 
-/-- What the adversary sees of a step: which context acts and whether others can see it, without how long it
-    took, transient
-    execution, and every outside step, with the payload of an answer to a random or private question hidden;
-    never the data of the program. -/
+/-- What the adversary sees of a step: which context acts, the kind of its step (an access as kind `0`, as B
+    shows it) and whether others can see it, the start and length of a transient run, and every outside step,
+    with the payload of an answer to a random or private question hidden; never the data of the program. Its
+    durations it sees through the times of the sends and the shared timing cells (`advView`). -/
 def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
   match ch.1 with
-  | some (.act c _ v _ _ _) => some (.act c none v 0 0 0)
+  | some (.act c r v _ _ _) => some (.act c (r.map fun st => match st with
+      | .access .. => .mark c 0
+      | _ => .mark c (st.ctorIdx + 1)) v 0 0 0)
   | some (.spec c pc n _ _) => some (.spec c pc n 0 0)
   | some (.env (.recv c m)) =>
     if decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome then some (.env (.recv c { m with payload := 0 }))

@@ -119,7 +119,7 @@ inductive Instr where
   | flushTiming
   /-- Force the context named by register `r` out (a guest exit a preemption timer or an external interrupt
       forces on a virtual CPU): it ends at once, between two of its instructions, and the handles it held pass to
-      this context. Only the context that spawned it in this start may do so (`confinementAt`), and never a
+      this context, after its own; `r` then holds how many passed. Only the context that spawned it in this start may do so (`confinementAt`), and never a
       context of a declared device. The exit lands between two instructions of this language: an instruction
       that covers several words (an erasure, an allocation that zeroes, a keyed hash) is never left half done,
       which the generated exit path guarantees by completing or rolling back the instruction in flight. -/
