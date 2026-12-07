@@ -47,7 +47,8 @@ theorem xFlow_mem_of {l : Nat} {e : Ev} (h : xFlow.event l = some e) : e ∈ evs
 theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
-    ⟨c, c', hi, hj⟩
+    ⟨c, c', hi, hj⟩ |
+    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
@@ -63,6 +64,12 @@ theorem xFlow_noSw : ∀ i j, ¬ Sw xFlow i j := by
   · have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+  · have hc := xFlow_cases _ _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
+  · have hc := xFlow_cases _ _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
 
 /-- The flow run is well formed. -/
 theorem xFlow_wf : xFlow.WellFormed := ofList_wellFormed _ _ xFlow_noSw
@@ -71,7 +78,7 @@ theorem xFlow_wf : xFlow.WellFormed := ofList_wellFormed _ _ xFlow_noSw
 theorem xFlow_noGives : ∀ c h s, ¬ xFlow.Gives c h s := by
   intro c h s hg
   simp only [Execution.Gives] at hg
-  rcases hg with ⟨size, owner, label, kind, purpose, dur, _, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ <;>
+  rcases hg with ⟨size, owner, label, kind, purpose, dur, _, heq, _⟩ | ⟨d, a, heq⟩ | ⟨d, heq⟩ | ⟨h0, heq, _, _, _⟩ | ⟨_, _, heq, _⟩ <;>
     rcases xFlow_mem_cases (xFlow_mem_of heq) with h <;> cases h
 
 /-- The flow run ends no cell. -/

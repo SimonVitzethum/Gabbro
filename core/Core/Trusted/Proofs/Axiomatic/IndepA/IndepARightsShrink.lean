@@ -96,7 +96,7 @@ theorem runRightsShrink_allocAt : ∀ a base size gen owner label kind purpose,
 /-- Synchronisation of the run goes forward. -/
 theorem runRightsShrink_sw : ∀ i j, Sw runRightsShrink i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h
+  rcases h with h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     rcases runRightsShrink_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -122,6 +122,7 @@ theorem runRightsShrink_sw : ∀ i j, Sw runRightsShrink i j → i < j := by
   · obtain ⟨c, c', hi, hj⟩ := h
     rcases runRightsShrink_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · exact h.1
 theorem runRightsShrink_wf : runRightsShrink.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none),
@@ -245,7 +246,7 @@ theorem runRightsShrink_confined : Confined runRightsShrink := by
       subst hl
       intro hlos
       have e1eq : runRightsShrink.event 1 = some (Ev.spawn 0 1 0) := rfl
-      rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 | ⟨r, hev2⟩ | hev2 | hev2 <;>
+      rcases hlos with ⟨d, a, hev2⟩ | ⟨d, hev2⟩ | hev2 | hev2 | ⟨r, hev2⟩ | hev2 | hev2 | ⟨_, _, hev2⟩ <;>
         (rw [e1eq] at hev2; cases hev2)
     · have eAlloc : runRightsShrink.event 0 =
           some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
@@ -272,7 +273,9 @@ theorem runRightsShrink_not_rightsshrink : ¬ RightsShrink runRightsShrink := by
       some (Ev.grant 0 1 ⟨0, 0, true, 0⟩ none) := rfl
   rcases hs with rfl | rfl | rfl
   · rcases hgives with ⟨size, owner, label, kind, purpose, dur, _, hev, _⟩ |
-      ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0', hev, _, _, _⟩
+      ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0', hev, _, _, _⟩ | ⟨_, _, hev, _⟩
+    · rw [e0eq] at hev
+      cases hev
     · rw [e0eq] at hev
       cases hev
     · rw [e0eq] at hev
@@ -282,7 +285,9 @@ theorem runRightsShrink_not_rightsshrink : ¬ RightsShrink runRightsShrink := by
     · rw [e0eq] at hev
       cases hev
   · rcases hgives with ⟨size, owner, label, kind, purpose, dur, _, hev, _⟩ |
-      ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0', hev, _, _, _⟩
+      ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0', hev, _, _, _⟩ | ⟨_, _, hev, _⟩
+    · rw [e1eq] at hev
+      cases hev
     · rw [e1eq] at hev
       cases hev
     · rw [e1eq] at hev
@@ -292,7 +297,7 @@ theorem runRightsShrink_not_rightsshrink : ¬ RightsShrink runRightsShrink := by
     · rw [e1eq] at hev
       cases hev
   · rcases hgives with ⟨size, owner, label, kind, purpose, dur, _, hev, _⟩ |
-      ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0', hev, _, _, _⟩
+      ⟨d, a, hev⟩ | ⟨d, hev⟩ | ⟨h0', hev, _, _, _⟩ | ⟨_, _, hev, _⟩
     · rw [e2eq] at hev
       cases hev
     · rw [e2eq] at hev
@@ -300,6 +305,8 @@ theorem runRightsShrink_not_rightsshrink : ¬ RightsShrink runRightsShrink := by
       have h10 : Nat.land 1 0 = 1 := hland
       have h00 : Nat.land 1 0 = 0 := rfl
       omega
+    · rw [e2eq] at hev
+      cases hev
     · rw [e2eq] at hev
       cases hev
     · rw [e2eq] at hev

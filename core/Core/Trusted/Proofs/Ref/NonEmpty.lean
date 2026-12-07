@@ -144,7 +144,8 @@ theorem refRaceFreeViolated : ∃ init steps, ¬ RaceFree init steps := by
       obtain ⟨_, hd⟩ := hs
       rcases hd with ⟨_, _, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, h1⟩ | ⟨h1, _⟩ |
         ⟨_, _, _, _, h1, _⟩ |
-        ⟨_, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, h1, _, _, hrel, _⟩
+        ⟨_, _, _, _, _, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, h1, _, _, hrel, _⟩ |
+        ⟨_, _, _, h1, _⟩ | ⟨_, _, _, h1, _⟩
       all_goals first
         | (have h1' := Option.some.inj h1; cases h1'; done)
         | (have h1' := Option.some.inj h1; cases h1'; cases hrel)

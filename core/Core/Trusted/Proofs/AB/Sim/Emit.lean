@@ -145,6 +145,11 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     refine ⟨t.next, ?_, hnext⟩
     rw [hrel.reg]
     exact Emits.join r
+  | preempt r hne =>
+    refine ⟨t.next, ?_, hnext⟩
+    show Emits _ hw _ c τ t (.preempt r) (.preempt c (l.reg r) ((s.held (l.reg r)).map toHandle)) t.next
+    rw [← E.held, hrel.reg]
+    exact Emits.preempt r (by rw [← hrel.reg]; exact hne)
   | stop => exact absurd rfl hstop
   | switchDomain dom => exact ⟨_, Emits.switchDomain dom, hrel.cleared.mono (Nat.le_succ τ) hnc1⟩
   | clock r v hiv =>

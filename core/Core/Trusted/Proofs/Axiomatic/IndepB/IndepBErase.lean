@@ -60,7 +60,8 @@ theorem xErase_mem_of {l : Nat} {e : Ev} (h : xErase.event l = some e) : e ∈ e
 theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
-    ⟨c, c', hi, hj⟩
+    ⟨c, c', hi, hj⟩ |
+    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · obtain ⟨hr1, _, _⟩ := hw2
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩
@@ -72,6 +73,10 @@ theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
   · have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xErase_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xErase_cases _ _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xErase_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the erasure run goes forward. -/
@@ -98,7 +103,7 @@ theorem xErase_noEnds : ∀ f base gen, ¬ xErase.Ends f base gen := by
 theorem xErase_noLoses : ∀ c h l, ¬ xErase.Loses c h l := by
   intro c h l hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq | heq <;>
+  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq | heq | ⟨_, _, heq⟩ <;>
     rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
 
 /-- The erasure run is spatially safe. -/

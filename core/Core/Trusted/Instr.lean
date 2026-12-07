@@ -117,6 +117,10 @@ inductive Instr where
       (`Hw.touch`), and row `timingFlush` states that the state it leaves and the time it takes depend on
       nothing before it. -/
   | flushTiming
+  /-- Force the context named by register `r` out (a guest exit a preemption timer or an external interrupt
+      forces on a virtual CPU): it ends at once, between two of its instructions, and the handles it held pass to
+      this context. Only the context that spawned it in this start may do so (`confinementAt`). -/
+  | preempt (r : Reg)
 
 /-- Code: an instruction at each address, and the entry address of every context. -/
 structure Code where

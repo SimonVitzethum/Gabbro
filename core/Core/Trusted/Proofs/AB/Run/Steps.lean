@@ -90,7 +90,7 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
   have hτs1 : τ + 1 < (readX dom dR run).size := by rw [readX_size]; exact hτl
   have hev := evsFrom_mine (c := c) hτs he rfl rfl
   have hdm := domainAt_run hR hu he rfl rfl hst
-  rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone⟩ | ⟨he', _⟩
+  rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone | hpre⟩ | ⟨he', _⟩
   · have hx' := hx
     rw [hu] at hx'
     obtain ⟨t', hs, hrel'⟩ := sim_silent hx' hrel (takeFacts_of hR (Nat.le_of_lt hτl0) hev)
@@ -125,6 +125,8 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       cases hk
   · rw [hev] at hdone
     cases hdone
+  · rw [hend] at hpre
+    cases hpre
   · rw [hend] at he'
     cases he'
 
@@ -175,7 +177,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     exact hw1
   have hx' := hx
   rw [hu] at hx' hst hendu
-  rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone⟩ | ⟨he', _⟩
+  rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone | hpre⟩ | ⟨he', _⟩
   · by_cases hstop : i = .stop
     · subst hstop
       cases hx'
@@ -208,7 +210,8 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
           (hw.touch ((readX dom dR run).uarchAt (τ + 1 + 1) (hw.timingCell (u.ref.dom c))) i (t.touchOf t' i)))
         rw [hw2, touchOf_rel hrel hrel' i])
       refine Or.inl ⟨_, hup3, rfl, Or.inl ⟨?_, ?_⟩⟩
-      · rw [hendu, apply_ended_noend _ _ (exec_not_endCtx hx' hstop) (exec_not_crash hx'), ← hu]
+      · rw [hendu, apply_ended_noend _ _ c (exec_not_endCtx hx' hstop) (exec_not_crash hx')
+          (exec_not_preempt_self hx'), ← hu]
         exact hend
       · rw [hctl]
         refine CtlRel.owed_irrel (hrel'.mono (by omega) fun k h1 h2 hk => ?_) none
@@ -225,6 +228,8 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
           cases hk
   · rw [evsFrom_mine (c := c) hτs he hctx hhw] at hdone
     cases hdone
+  · rw [hend] at hpre
+    cases hpre
   · rw [hend] at he'
     cases he'
 
@@ -244,7 +249,7 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     rfl
   have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
   have hdm := domainAt_run hR hu he rfl rfl hst
-  rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone⟩ | ⟨he', _⟩
+  rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone | hpre⟩ | ⟨he', _⟩
   · have htrB : TransientB (readX dom dR run) code hw c τ [] n { t with pc := pc }
         ((readX dom dR run).uarchAt τ (hw.timingCell (u.ref.dom c))) w := by
       rw [htime.1]
@@ -266,6 +271,8 @@ theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
     cases hk
   · rw [evsFrom_mine (c := c) hτs he rfl rfl] at hdone
     cases hdone
+  · rw [hend] at hpre
+    cases hpre
   · rw [hend] at he'
     cases he'
 

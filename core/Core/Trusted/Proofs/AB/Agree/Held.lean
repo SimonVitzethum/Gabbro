@@ -20,7 +20,7 @@ variable {dR : Option (Nat × Nat)}
 /-- The step makes the context `c` lose the handle `cap` from its list. -/
 def LosesStep (r : Step) (c : Ctx) (cap : Cap) : Prop :=
   (∃ d, r = .free c cap d) ∨ (∃ d a, r = .grant c d cap a ∧ d ≠ c) ∨ r = .quarantine c cap ∨
-    (∃ rr, r = .protect c cap rr) ∨ r = .revoke c cap ∨ r = .endCtx c ∨ r = .crash
+    (∃ rr, r = .protect c cap rr) ∨ r = .revoke c cap ∨ r = .endCtx c ∨ r = .crash ∨ ∃ c₀, r = .preempt c₀ c
 
 /-- A step keeps a handle in a context's list unless it makes the context lose it. -/
 theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap ∈ s.held c) :
@@ -98,21 +98,33 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
     split
     · next h => subst h; exact List.mem_cons_of_mem _ hc
     · exact hc
-  | crash => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))))
+  | crash => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+  | preempt c₀ c' =>
+    show cap ∈ (if c = c' then [] else (if c = c₀ then s.held c₀ ++ s.held c' else s.held c)) ∨ _
+    split
+    · next h =>
+      subst h
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c₀, rfl⟩)))))))
+    · split
+      · next h =>
+        subst h
+        exact Or.inl (List.mem_append_left _ hc)
+      · exact Or.inl hc
   | _ => exact Or.inl hc
 
 /-- A step that makes a context lose a handle is read as an event by which B sees it lose it. -/
 theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap : Cap} (hk : k < run.length)
     (h : LosesStep run[k] c cap) : (readX dom dR run).Loses c (toHandle cap) k := by
   have hr : run[k]? = some run[k] := List.getElem?_eq_getElem hk
-  rcases h with ⟨d, he⟩ | ⟨d, a, he, _⟩ | he | ⟨rr, he⟩ | he | he | he <;> rw [he] at hr
+  rcases h with ⟨d, he⟩ | ⟨d, a, he, _⟩ | he | ⟨rr, he⟩ | he | he | he | ⟨c₀, he⟩ <;> rw [he] at hr
   · exact Or.inr (Or.inl ⟨d, ev_of_run hr⟩)
   · exact Or.inl ⟨d, _, ev_of_run hr⟩
   · exact Or.inr (Or.inr (Or.inl (ev_of_run hr)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rr, ev_of_run hr⟩))))
   · exact Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (ev_of_run hr))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr)))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c₀, _, ev_of_run hr⟩))))))
 
 /-- A handle in a context's list right after an event stays there to `i` while B sees the context not
     lose it in between. -/
@@ -134,7 +146,8 @@ theorem held_stays {dom : Ctx → Domain} {run : Run} {s i : Nat} {c : Ctx} {cap
 /-- A handle B finds held by `c` at an event of `c` is in A's list of `c`'s handles there. -/
 theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i : Nat} {c : Ctx} {h : Handle} {e : Ev} (he : (readX dom dR run).event i = some e) (hctx : e.ctx = c)
-    (hhw : e.ofHw = false) (hh : (readX dom dR run).Holds c h i) :
+    (hhw : e.ofHw = false) (hh : (readX dom dR run).Holds c h i)
+    (hnend : ((State.empty dom dR).after (run.take i)).ended c = false) :
     ∃ cap, cap ∈ ((State.empty dom dR).after (run.take i)).held c ∧ toHandle cap = h := by
   obtain ⟨s, hsi, hg, hnl⟩ := hh
   have hsi' := hR.hb _ _ hsi
@@ -143,25 +156,35 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   have hafter : ∀ k e', s < k → (readX dom dR run).event k = some e' → e'.ctx = c → e'.ofHw = false →
       Hb (readX dom dR run) s k := by
     intro k e' hsk hek hck hfk
-    rcases hg with ⟨_, _, _, _, _, _, _, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, _⟩
+    rcases hg with ⟨_, _, _, _, _, _, _, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, _⟩ | ⟨c3, hs3, hes, _⟩
     · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
     · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inl ⟨d, c, h, a, e', hes, hek, hck⟩))⟩))
     · exact Hb.sw (Or.inr (Or.inl ⟨hsk, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, c, h, e', hes, hek, hck⟩))))⟩))
     · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
+    · exact Hb.po ⟨hsk, _, _, hes, hek, hck.symm, rfl, hfk⟩
   have hnl' : ∀ cap, toHandle cap = h → ∀ k, s < k → k < i → ¬ (readX dom dR run).Loses c (toHandle cap) k := by
     intro cap hcap k h1 h2 hlos
     rw [hcap] at hlos
-    have hek : (∃ e', (readX dom dR run).event k = some e' ∧ e'.ctx = c ∧ e'.ofHw = false) ∨
-        (readX dom dR run).event k = some .crash := by
-      rcases hlos with ⟨d, a, hk⟩ | ⟨d, hk⟩ | hk | hk | ⟨r, hk⟩ | hk | hk <;>
-        first | exact Or.inl ⟨_, hk, rfl, rfl⟩ | exact Or.inr hk
-    rcases hek with ⟨e', hek, hck, hfk⟩ | hcr
+    have hsr : ((readRun (State.empty dom dR) [] run)[s]?).isSome = true :=
+      isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
+    have hir : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true :=
+      isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
+    rcases loses_ctx hlos with ⟨e', hek, hck, hfk⟩ | hcr | ⟨c₀, hs, hpk⟩
     · exact hnl k (hafter k e' h1 hek hck hfk) (Hb.po ⟨h2, _, _, hek, he, hck.trans hctx.symm, hfk, hhw⟩) hlos
-    · have hsr : ((readRun (State.empty dom dR) [] run)[s]?).isSome = true :=
-        isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
-      have hir : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true :=
-        isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
-      exact hnl k (hb_to_crash h1 hsr hcr) (hb_from_crash h2 hcr hir) hlos
+    · exact hnl k (hb_to_crash h1 hsr hcr) (hb_from_crash h2 hcr hir) hlos
+    · -- a forced exit at `k` ends the context, so a crash lies between it and `i`
+      obtain ⟨hkl, hst⟩ := reading_at (hpk : (readRun (State.empty dom dR) [] run)[k]? = _)
+      obtain ⟨hrr, _⟩ := readStep_preempt_inv hst.symm
+      have hin : ((State.empty dom dR).after (run.take (k + 1))).ended c = true := by
+        rw [after_succ _ run hkl, hrr]
+        show (upd _ c true) c = true
+        unfold upd
+        rw [if_pos rfl]
+      obtain ⟨m, hm1, hm2, hm3⟩ := crash_between_of_ended hin (i - (k + 1)) (by omega)
+        (by rw [show k + 1 + (i - (k + 1)) = i by omega]; exact hnend)
+      have hcr := (crash_reading (dR := dR) (dom := dom)).mp hm3
+      exact hnl m (hb_to_crash (by omega) hsr hcr) (hb_from_crash (by omega) hcr hir)
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hcr)))))))
   have hsl : s < run.length := by omega
   have finish : ∀ cap, toHandle cap = h → cap ∈ ((State.empty dom dR).after (run.take (s + 1))).held c →
       ∃ cap, cap ∈ ((State.empty dom dR).after (run.take i)).held c ∧ toHandle cap = h := by
@@ -170,7 +193,8 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rw [show s + 1 + (i - (s + 1)) = i by omega] at this
     exact ⟨cap, this, hcap⟩
   rw [after_succ _ run hsl] at finish
-  rcases hg with ⟨size, o, lb, kd, p, du, ly, hes, hw, hr⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, hw0⟩
+  rcases hg with ⟨size, o, lb, kd, p, du, ly, hes, hw, hr⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, hw0⟩ |
+    ⟨c3, hs3, hes, hne, hm3⟩
   · obtain ⟨kd', ex, hrs, hgen, _⟩ := run_alloc_of hes
     rw [List.getElem?_eq_getElem hsl] at hrs
     refine finish ⟨h.base, h.gen, true, 0⟩ ?_ ?_
@@ -206,5 +230,14 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       show _ ∈ (if c = c then _ else _)
       rw [if_pos rfl]
       exact List.mem_map.mpr ⟨via, hv, if_pos rfl⟩
+  · obtain ⟨_, hst⟩ := reading_at (hes : (readRun (State.empty dom dR) [] run)[s]? = _)
+    obtain ⟨hrr, hhs⟩ := readStep_preempt_inv hst.symm
+    rw [hhs] at hm3
+    obtain ⟨cap, hcap, hch⟩ := List.mem_map.mp hm3
+    refine finish cap hch ?_
+    rw [hrr]
+    show cap ∈ (if c = c3 then [] else (if c = c then _ ++ _ else _))
+    rw [if_neg (fun h => hne h.symm), if_pos rfl]
+    exact List.mem_append_right _ hcap
 
 end Gabbro.Core.AB

@@ -181,6 +181,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .spec c pc n cell w => .spec c pc n cell w
   | .noise cell w => .noise cell w
   | .glitch c pc r v cap => .glitch c pc r v (toHandle cap)
+  | .preempt c c' => .preempt c c' ((s.held c').map toHandle)
 
 /-- A run of A from state `s`, read after the events `evs`. -/
 def readRun : State → List Ev → Run → List Ev

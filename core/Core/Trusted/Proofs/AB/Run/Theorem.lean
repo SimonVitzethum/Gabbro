@@ -29,15 +29,28 @@ theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
   | true =>
     obtain ⟨k, hk, hrk, _⟩ := ended_origin dom run c n hn he
     have hkl : k < run.length := by omega
-    have ho := allSteps_at hR.origin hkl
-    rw [List.getElem?_eq_getElem hkl] at hrk
-    rw [Option.some.inj hrk] at ho
-    rcases ho with ⟨c', _, _, hout, hctx, _⟩ | ho | ⟨hTk, _⟩
-    · have hcc : c = c' := hctx
-      rw [← hcc, hc] at hout
-      cases hout
-    · exact (ho : False).elim
-    · cases hTk
+    rcases hrk with hrk | ⟨c₀, hrk⟩
+    · have ho := allSteps_at hR.origin hkl
+      rw [List.getElem?_eq_getElem hkl] at hrk
+      rw [Option.some.inj hrk] at ho
+      rcases ho with ⟨c', _, _, hout, hctx, _⟩ | ho | ⟨hTk, _⟩
+      · have hcc : c = c' := hctx
+        rw [← hcc, hc] at hout
+        cases hout
+      · exact (ho : False).elim
+      · cases hTk
+    · have hcf := allSteps_at hR.guar.confinement hkl
+      rw [List.getElem?_eq_getElem hkl] at hrk
+      rw [Option.some.inj hrk] at hcf
+      change ((State.empty dom dR).after (run.take k)).spawner c = some c₀ at hcf
+      obtain ⟨s, d, hsk, hrs, _⟩ := spawner_origin dom run c₀ c k (Nat.le_of_lt hkl) hcf
+      have hsl : s < run.length := by omega
+      have hoc := allSteps_at hR.guar.outsideCleared hsl
+      rw [List.getElem?_eq_getElem hsl] at hrs
+      rw [Option.some.inj hrs] at hoc
+      have hoc' : decl.outside c = false := hoc
+      rw [hc] at hoc'
+      cases hoc'
 
 /-- The step at an index of an event of the reading has the context of the event. -/
 theorem reading_step_ctx {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -155,6 +168,118 @@ theorem revoked_kept (s₀ : State) (run : Run) :
       rw [Option.some.inj hrr]
       exact List.mem_cons_self ..
 
+/-- After a forced exit of a context of the program, the reading has nothing of that context before the next
+    crash but answers and timing events: A forces it out by ending it, and an ended context does not act. -/
+theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {c : Ctx} (hc : decl.outside c = false) :
+    ∀ j c₀ hs, (readX dom dR run).event j = some (.preempt c₀ c hs) →
+      ∀ p ∈ evsFrom (readX dom dR run) c 0, j < p.1 →
+        (∃ m, p.2 = .recv c m) ∨ (∃ d, p.2 = .tick c d) ∨ (∃ cl w, p.2 = .touch c cl w) ∨
+        (∃ pc n cl w, p.2 = .spec c pc n cl w) ∨ p.2 = .crash ∨
+        ∃ k, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash := by
+  intro j c₀ hs hj p hp hjp
+  have hdom := hR.wf.domain
+  obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
+  rcases mine_iff.mp hpm with hpc | hpcr
+  rotate_left
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpcr))))
+  by_cases hcr : ∃ k, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hcr))))
+  obtain ⟨hjl, hjs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
+  have hrj : run[j] = .preempt c₀ c := by
+    revert hjs
+    generalize run[j] = r
+    intro hjs
+    cases r <;> cases hjs
+    rfl
+  have hin : ((State.empty dom dR).after (run.take (j + 1))).ended c = true := by
+    rw [after_succ _ run hjl, hrj]
+    show (upd _ c true) c = true
+    unfold upd
+    rw [if_pos rfl]
+  obtain ⟨hpl, hep⟩ := reading_at hpe
+  have hctx : run[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc.1
+  have hstay : ((State.empty dom dR).after (run.take p.1)).ended c = true := by
+    cases he : ((State.empty dom dR).after (run.take p.1)).ended c with
+    | true => rfl
+    | false =>
+      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hin (p.1 - (j + 1)) (by omega)
+        (by rw [show j + 1 + (p.1 - (j + 1)) = p.1 by omega]; exact he)
+      exact (hcr ⟨k, by omega, by omega, (crash_reading (dR := dR) (dom := dom)).mp h3⟩).elim
+  have ho := allSteps_at hR.origin hpl
+  rcases ho with ⟨c', _, hne, _, hc', _⟩ | ho | ⟨hTk, _⟩
+  · rw [hctx] at hc'
+    rw [← hc', hstay] at hne
+    cases hne
+  · cases hr : run[p.1] with
+    | recv c'' m =>
+      rw [hr] at hctx hep
+      have hcc : c'' = c := hctx
+      subst hcc
+      exact Or.inl ⟨toMessage m, hep⟩
+    | access o cap ev a dur =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | alloc o base size label kind purpose dur layout exec =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | grant o d cap a =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | share o d cap =>
+      rw [hr] at ho hctx
+      have h1 := ho.1
+      rw [show o = c from hctx, hc] at h1
+      cases h1
+    | crash =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | fault l v =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | writeBack l =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | _ =>
+      rw [hr] at ho
+      exact (ho : False).elim
+  · cases hr : run[p.1] with
+    | tick c' d =>
+      rw [hr] at hctx hep
+      have hcc : c' = c := hctx
+      subst hcc
+      exact Or.inr (Or.inl ⟨d, hep⟩)
+    | touch c' cl w =>
+      rw [hr] at hctx hep
+      have hcc : c' = c := hctx
+      subst hcc
+      exact Or.inr (Or.inr (Or.inl ⟨cl, w, hep⟩))
+    | spec c' pc n cl w =>
+      rw [hr] at hctx hep
+      have hcc : c' = c := hctx
+      subst hcc
+      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cl, w, hep⟩)))
+    | noise cl w =>
+      rw [hr] at hep
+      have h2 := hpc.2
+      rw [hep] at h2
+      cases h2
+    | _ =>
+      rw [hr] at hTk
+      cases hTk
+
 theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys} (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u)
     (hg : RunGuarantees decl (State.empty dom dR) (emitted CEv.emit es))
@@ -176,7 +301,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     exact hb_of_mine hR hab ha2 ha3 hb2 hb3
   · intro hc
     refine ⟨sim_run hR c hc _ es u hreach 0 (Nat.zero_le _) rfl rfl (simInv_init code hw dom _ c)
-      (timeInv_init code dom _), ?_⟩
+      (timeInv_init code dom _), ?_, reading_preempted hR hc⟩
     intro hc0 p hp hpnc
     obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
     have hpc : p.2.ctx = c := by

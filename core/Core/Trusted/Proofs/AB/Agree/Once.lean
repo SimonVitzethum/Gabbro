@@ -149,8 +149,8 @@ theorem spawn_crash {dom : Ctx → Domain} {run : Run} (h : Confinement (State.e
 
 /-- No context of the reading of a confined run is spawned twice in one start, and context `0` never. -/
 theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run) :
-    SpawnOnce (readX dom dR run) := by
-  refine ⟨fun i c d he => ?_, fun i j c₁ c₂ c' d₁ d₂ hi hj hne => ?_⟩
+    SpawnsConfined (readX dom dR run) := by
+  refine ⟨fun i c d he => ?_, fun i j c₁ c₂ c' d₁ d₂ hi hj hne => ?_, fun j c c' hs he => ?_⟩
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hr : run[i] = .spawn c 0 d := by
       revert hs
@@ -166,5 +166,19 @@ theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (Sta
   · rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
     · exact Or.inl (spawn_crash h hi hj hlt)
     · exact Or.inr (spawn_crash h hj hi hlt)
+  · obtain ⟨hk, hst⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[j]? = _)
+    have hr : run[j] = .preempt c c' := by
+      revert hst
+      generalize run[j] = r
+      intro hst
+      cases r <;> cases hst
+      rfl
+    have hcf := allSteps_at h hk
+    rw [hr] at hcf
+    change ((State.empty dom dR).after (run.take j)).spawner c' = some c at hcf
+    obtain ⟨k, d, hkj, hrk, hnk⟩ := spawner_origin dom run c c' j (Nat.le_of_lt hk) hcf
+    refine ⟨k, d, reading_at_step hrk, hkj, fun m h1 h2 hm => ?_⟩
+    obtain ⟨hml, hme⟩ := reading_at hm
+    exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
 
 end Gabbro.Core.AB

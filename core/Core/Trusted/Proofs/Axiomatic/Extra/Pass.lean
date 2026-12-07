@@ -54,7 +54,8 @@ theorem xShB_mem_of {l : Nat} {e : Ev} (h : xShB.event l = some e) : e ∈ evsSh
 theorem xShB_noSw : ∀ i j, ¬ Sw xShB i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
-    ⟨c, c', hi, hj⟩
+    ⟨c, c', hi, hj⟩ |
+    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · have hc := xShB_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases h with ⟨hlt, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
@@ -70,6 +71,10 @@ theorem xShB_noSw : ∀ i j, ¬ Sw xShB i j := by
   · have hc := xShB_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · have hc := xShB_cases i _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xShB_cases _ _ hi
+    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · have hc := xShB_cases _ _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the unheld share run goes forward. -/
@@ -88,7 +93,7 @@ theorem xShB_noEndsLoses : (∀ f base gen, ¬ xShB.Ends f base gen) ∧
       rcases xShB_mem_cases (xShB_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq | heq <;>
+    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq | heq | ⟨_, _, heq⟩ <;>
       rcases xShB_mem_cases (xShB_mem_of heq) with h | h <;> cases h
 
 /-- The unheld share run is spatially safe: it has no access. -/
@@ -250,7 +255,8 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
   intro i j h
   have hb : ∀ k e, xGr.event k = some e → k < 2 := fun k e hk => by
     rcases xGr_cases k e hk with ⟨h, _⟩ | ⟨h, _⟩ <;> omega
-  rcases h with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, hh⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩
+  rcases h with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, hh⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ |
+    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hh with ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, hi, hj⟩ | ⟨_, _, _, _, _, hi, hj, _⟩ | ⟨⟨_, hi⟩, hj⟩ |
       ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, hi, hj, _⟩ |
@@ -264,6 +270,8 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
          · omega)
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · rcases xGr_cases _ _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- Happens-before of the grant run goes forward. -/
 theorem xGr_hb : ∀ a b, Hb xGr a b → a < b := ofList_hb_lt xGr_noSw
@@ -418,7 +426,7 @@ theorem extraShareBad : ∀ j, j < 16 → j + 20 ≠ 24 → (bExtraList xShB PSh
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
@@ -427,7 +435,7 @@ theorem indepShareBad : (∀ j, j < bLegCount → j ≠ 24 → (bFullList xShB P
   refine ⟨bFull_of (fun j hj _ => xShB_guarantees j hj) extraShareBad, fun h => ?_⟩
   have h' : SharesConfined xShB := h
   obtain ⟨⟨s, _, hg, _⟩, _⟩ := h' 1 1 2 hShB rfl
-  rcases hg with ⟨_, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, hes⟩ | ⟨_, hes⟩ | ⟨_, hes, _⟩ <;>
+  rcases hg with ⟨_, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, hes⟩ | ⟨_, hes⟩ | ⟨_, hes, _⟩ | ⟨_, _, hes, _⟩ <;>
     rcases xShB_cases s _ hes with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- A grant of a cell of label one to an outside party of clearance zero. -/
@@ -439,7 +447,7 @@ theorem extraGrant : ∀ j, j < 16 → j + 20 ≠ 23 → (bExtraList xGr PGrant)
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 

@@ -5,9 +5,9 @@ public import Core.Trusted.Proofs.AB.Run.Point
 /-
   Every context of the program follows its code in B through its events of the reading of a crash-free code
   run of A that keeps A's guarantees. Along the run, B follows the context up to the current point with a
-  control that agrees with A's while it runs and has events ahead (`SimInv`); a silent step of it is a silent
-  step of B, a recorded step an emitting step, a stop a stop, an answer to it an answer, and every other step
-  leaves it alone.
+  control that agrees with A's while it runs and has events ahead, or that stays where it was forced out
+  (`SimInv`); a silent step of it is a silent step of B, a recorded step an emitting step, a stop a stop, an
+  answer to it an answer, and every other step leaves it alone.
 -/
 
 @[expose] public section
@@ -39,7 +39,7 @@ structure StopAt (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (τs : Nat) (
 def SimInv (code : Code) (hw : Hw) (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (c : Ctx) (τ : Nat) (u : CSys) : Prop :=
   (∃ t, Upto (readX dom dR run) code hw c (TCtl.init code c) τ t ∧ t.owed = none ∧
       ((u.ref.ended c = false ∧ CtlRel (readRun (State.empty dom dR) [] run) c τ (u.ctl c) t) ∨
-        evsFrom (readX dom dR run) c τ = [])) ∨
+        evsFrom (readX dom dR run) c τ = [] ∨ u.ref.ended c = true)) ∨
   (u.ref.ended c = true ∧ ∃ τs t dm, τs + 2 < τ ∧
       Upto (readX dom dR run) code hw c (TCtl.init code c) τs t ∧ StopAt (readX dom dR run) code hw c τs t dm τ)
 
@@ -58,14 +58,15 @@ theorem simInv_other {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     (hev : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c e) (hctl : u'.ctl c = u.ctl c)
     (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom dR run c τ u) :
     SimInv code hw dom dR run c (τ + 1) u' := by
-  rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
+  rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone | hpre⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
   · refine Or.inl ⟨t, Upto.other hup hev, hown, Or.inl ⟨by rw [hend]; exact he, ?_⟩⟩
     rw [hctl]
     refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
     have hkτ : k = τ := by omega
     subst hkτ
     exact hev _ hk (Or.inr rfl)
-  · exact Or.inl ⟨t, Upto.other hup hev, hown, Or.inr (by rw [← evsFrom_other hev]; exact hdone)⟩
+  · exact Or.inl ⟨t, Upto.other hup hev, hown, Or.inr (Or.inl (by rw [← evsFrom_other hev]; exact hdone))⟩
+  · exact Or.inl ⟨t, Upto.other hup hev, hown, Or.inr (Or.inr (by rw [hend]; exact hpre))⟩
   · exact Or.inr ⟨by rw [hend]; exact he, τs, t, dm, by omega, hup, { hS with rest := Stopped.other hS.rest hev }⟩
 
 /-- Two events of other contexts in a row: a silent instruction of another context, its tick and its touch. -/
@@ -93,7 +94,7 @@ theorem simInv_glitch {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hnend : u.ref.ended c = false) (hτ : τ < (readX dom dR run).size)
     (hev : (readX dom dR run).event τ = some (.glitch c (u.ctl c).pc r v (toHandle cap)))
     (h : SimInv code hw dom dR run c τ u) : SimInv code hw dom dR run c (τ + 1) u' := by
-  rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
+  rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone | hpre⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
   · rw [hrel.pc] at hev
     refine Or.inl ⟨_, Upto.glitch (r := r) (v := v) (h := toHandle cap) hup hcf hown hτ hev, hown,
       Or.inl ⟨by rw [href]; exact he, ?_⟩⟩
@@ -117,6 +118,8 @@ theorem simInv_glitch {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
          rw [hrel'.rel]⟩
   · rw [evsFrom_mine (c := c) hτ hev rfl rfl] at hdone
     cases hdone
+  · rw [hnend] at hpre
+    cases hpre
   · rw [hnend] at he
     cases he
 
@@ -125,7 +128,7 @@ theorem simInv_answer {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hev : (readX dom dR run).event τ = some (.recv c m)) (hctl : u'.ctl c = u.ctl c)
     (hend : u'.ref.ended c = u.ref.ended c) (h : SimInv code hw dom dR run c τ u) :
     SimInv code hw dom dR run c (τ + 1) u' := by
-  rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
+  rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone | hpre⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
   · refine Or.inl ⟨t, Upto.answer hup hτ hev, hown, Or.inl ⟨by rw [hend]; exact he, ?_⟩⟩
     rw [hctl]
     refine hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => ?_
@@ -136,6 +139,7 @@ theorem simInv_answer {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     cases hk
   · rw [evsFrom_mine (c := c) hτ hev rfl rfl] at hdone
     cases hdone
+  · exact Or.inl ⟨t, Upto.answer hup hτ hev, hown, Or.inr (Or.inr (by rw [hend]; exact hpre))⟩
   · exact Or.inr ⟨by rw [hend]; exact he, τs, t, dm, by omega, hup, { hS with rest := Stopped.answer hS.rest hev }⟩
 
 theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
@@ -143,10 +147,11 @@ theorem simInv_crash {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     (hτ : τ < (readX dom dR run).size) (hev : (readX dom dR run).event τ = some .crash)
     (hctl : u'.ctl c = Ctl.init code c) (hend : u'.ref.ended c = false) (h : SimInv code hw dom dR run c τ u) :
     SimInv code hw dom dR run c (τ + 1) u' := by
-  rcases h with ⟨t, hup, hown, ⟨he, _⟩ | hdone⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
+  rcases h with ⟨t, hup, hown, ⟨he, _⟩ | hdone | _⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
   · exact Or.inl ⟨_, Upto.crash hup hτ hev, rfl, Or.inl ⟨hend, by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
   · rw [evsFrom_crash hτ hev] at hdone
     cases hdone
+  · exact Or.inl ⟨_, Upto.crash hup hτ hev, rfl, Or.inl ⟨hend, by rw [hctl]; exact ctlRel_init _ code c _⟩⟩
   · obtain ⟨L, hL, hLp⟩ := stopped_split hdom hS.rest
     have htouch : (readX dom dR run).event (τs + 1 + 1) = _ := hS.touch
     exact Or.inl ⟨_, Upto.restart dm hup hS.own hS.ins hS.dom (by omega) hS.endc hS.tick htouch hL hLp hτ hev, rfl,
@@ -190,21 +195,49 @@ theorem exec_not_crash {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : 
   subst h
   cases hx
 
-theorem apply_ended_noend (s : State) (r : Step) (h : ∀ c', r ≠ .endCtx c') (hc : r ≠ .crash) :
-    (Step.apply s r).ended = s.ended := by
+theorem apply_ended_noend (s : State) (r : Step) (c : Ctx) (h : ∀ c', r ≠ .endCtx c') (hc : r ≠ .crash)
+    (hp : ∀ c₀, r ≠ .preempt c₀ c) : (Step.apply s r).ended c = s.ended c := by
   cases r with
   | endCtx c' => exact absurd rfl (h c')
   | crash => exact absurd rfl hc
+  | preempt c₀ c' =>
+    show (if c = c' then true else s.ended c) = s.ended c
+    rw [if_neg (fun he => hp c₀ (by subst he; rfl))]
   | _ => rfl
 
-theorem apply_ended_ne (s : State) (r : Step) (c : Ctx) (h : r.ctx ≠ c) (hc : r ≠ .crash) :
-    (Step.apply s r).ended c = s.ended c := by
+theorem exec_not_preempt_self {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
+    (hx : Exec hw s c l d i (some r) l') : ∀ c₀, r ≠ .preempt c₀ c := by
+  intro c₀ he
+  cases hx with
+  | preempt q hne =>
+    cases he
+    exact hne rfl
+  | _ => cases he
+
+theorem apply_ended_ne (s : State) (r : Step) (c : Ctx) (h : r.ctx ≠ c) (hc : r ≠ .crash)
+    (hp : ∀ c₀, r ≠ .preempt c₀ c) : (Step.apply s r).ended c = s.ended c := by
   cases r with
   | endCtx c' =>
     show (if c = c' then true else s.ended c) = s.ended c
     rw [if_neg (fun he => h he.symm)]
   | crash => exact absurd rfl hc
+  | preempt c₀ c' =>
+    show (if c = c' then true else s.ended c) = s.ended c
+    rw [if_neg (fun he => hp c₀ (by subst he; rfl))]
   | _ => rfl
+
+/-- Another context forces `c` out: the three events of its step are not `c`'s, and from then on `c` stays
+    where it was, ended. -/
+theorem simInv_preempted {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
+    {u u' : CSys} (hev : ∀ e, (readX dom dR run).event τ = some e → ¬ Mine c e)
+    (hev1 : ∀ e, (readX dom dR run).event (τ + 1) = some e → ¬ Mine c e)
+    (hev2 : ∀ e, (readX dom dR run).event (τ + 1 + 1) = some e → ¬ Mine c e)
+    (hend : u'.ref.ended c = true) (h : SimInv code hw dom dR run c τ u) :
+    SimInv code hw dom dR run c (τ + 1 + 1 + 1) u' := by
+  rcases h with ⟨t, hup, hown, _⟩ | ⟨_, τs, t, dm, hlt, hup, hS⟩
+  · exact Or.inl ⟨t, Upto.other (Upto.other (Upto.other hup hev) hev1) hev2, hown, Or.inr (Or.inr hend)⟩
+  · exact Or.inr ⟨hend, τs, t, dm, by omega, hup,
+      { hS with rest := Stopped.other (Stopped.other (Stopped.other hS.rest hev) hev1) hev2 }⟩
 
 theorem drop_cons {run : Run} {τ : Nat} {r : Step} {rest : Run} (h : run.drop τ = r :: rest) :
     ∃ hτ : τ < run.length, run[τ] = r ∧ run.drop (τ + 1) = rest := by

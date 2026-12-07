@@ -35,7 +35,9 @@ structure Execution where
     to its reuse, two waits for one lock, and, where the runtime orders them, a grant or share before events
     of the receiver and a marked point before a requirement of it); a spawn before every event of the new
     context in the same start (not before a crash that precedes the spawn); the end of a context before its
-    join in the same start. -/
+    join in the same start; every event of a context, and every grant or share to it, before its forced exit in
+    the same start (the exit waits for what the context did and takes the handles the runtime handed it), and the
+    forced exit before a join of the context. -/
 def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) ∧ x.event j = some (.access h2 e2 a2 d2) ∧
       e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i) ∨
@@ -43,7 +45,12 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ c c' d e, x.event i = some (.spawn c c' d) ∧ x.event j = some e ∧ e.ctx = c' ∧
       ¬ ∃ k, x.event k = some .crash ∧ x.handoff j k ∧ x.handoff k i) ∨
   (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c') ∧
-      ¬ ∃ k, x.event k = some .crash ∧ ((x.handoff i k ∧ x.handoff k j) ∨ (x.handoff j k ∧ x.handoff k i)))
+      ¬ ∃ k, x.event k = some .crash ∧ ((x.handoff i k ∧ x.handoff k j) ∨ (x.handoff j k ∧ x.handoff k i))) ∨
+  (i < j ∧ ((∃ c c' hs e, x.event j = some (.preempt c c' hs) ∧ x.event i = some e ∧
+      ((e.ctx = c' ∧ e.ofHw = false) ∨ (∃ d h a, e = .grant d c' h a) ∨ (∃ d h, e = .share d c' h)) ∧
+      ¬ ∃ k, x.event k = some .crash ∧ x.handoff i k ∧ x.handoff k j) ∨
+    (∃ c c' hs c'', x.event i = some (.preempt c c' hs) ∧ x.event j = some (.join c'' c') ∧
+      ¬ ∃ k, x.event k = some .crash ∧ x.handoff i k ∧ x.handoff k j)))
 
 /-- Happens-before: the transitive closure of program order and synchronises-with. -/
 inductive Hb (x : Execution) : Nat → Nat → Prop where
@@ -105,7 +112,8 @@ def Execution.LiveAt (x : Execution) (i base gen : Nat) : Prop :=
     ¬ x.CrashBetween a i ∧ ∀ f, x.Ends f base gen → f = i ∨ Hb x i f
 
 /-- The handle `h` is lost by the context `c` at event `l`: it is granted away, ended,
-    revoked, shrunk, the context ends, or the machine crashes (a crash loses every handle, as in A). -/
+    revoked, shrunk, the context ends or is forced out, or the machine crashes (a crash loses every handle, as
+    in A). -/
 def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   (∃ d a, x.event l = some (.grant c d h a)) ∨
   (∃ d, x.event l = some (.free c h d)) ∨
@@ -113,15 +121,18 @@ def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   x.event l = some (.revoke c h) ∨
   (∃ r, x.event l = some (.protect c h r)) ∨
   x.event l = some (.endCtx c) ∨
-  x.event l = some .crash
+  x.event l = some .crash ∨
+  (∃ c₀ hs, x.event l = some (.preempt c₀ c hs))
 
 /-- Event `s` gives the context `c` the handle `h`: the creation of the cell (a writable handle without further
-    rights, as A gives it), a grant or a share to `c`, or a shrinking of a handle `c` held. -/
+    rights, as A gives it), a grant or a share to `c`, a shrinking of a handle `c` held, or a forced exit by `c`
+    of another context that held it. -/
 def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
   (∃ size owner label kind purpose dur ly, x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly) ∧
       h.write = true ∧ h.rights = 0) ∨
   (∃ d a, x.event s = some (.grant d c h a)) ∨ (∃ d, x.event s = some (.share d c h)) ∨
-  (∃ h0, x.event s = some (.protect c h0 h.rights) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h.write = false)
+  (∃ h0, x.event s = some (.protect c h0 h.rights) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h.write = false) ∨
+  (∃ c' hs, x.event s = some (.preempt c c' hs) ∧ c' ≠ c ∧ h ∈ hs)
 
 /-- The context `c` holds the handle `h` at event `i`: some earlier event gave it, and no event between
     took it away. -/

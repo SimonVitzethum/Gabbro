@@ -536,6 +536,11 @@ copy from vm v (guest_addr, n) into buf else fault;                    // throug
   is refused by `vm.new`. `v.vcpu(i, …)` gives a vCPU whose
   register file is a value: the neutral part (pc, sp, flags, width, privilege) plus the target's registers by name
   (the register kind a platform may name, §1).
+- `exit vm v vcpu c` forces the guest out from another context of the hypervisor (a preemption timer, an
+  inter-processor interrupt): the guest stops between two of its instructions, whatever it runs, and the handles it
+  held pass to the hypervisor. In the trusted base it is the instruction `preempt`; only the context that started
+  the guest in this start may force it out, and a forced exit happens after everything the guest did and every
+  handle given to it, so the hypervisor reads its state without a race.
 - `enter vm v vcpu c` runs the guest until an exit and returns a neutral `vm_exit` value; the compiler generates
   entry and exit (VMLAUNCH/VMRESUME, VMRUN, `eret` to EL1 under HCR, `sret` with `hstatus.SPV`) with the saved host
   state, extended state and per-core base. On x86-64 both VMX (Intel) and SVM (AMD) are lowered; which one runs is
@@ -922,7 +927,9 @@ switch to domain guest_b with time protection;              // flush per row, fi
   between the two goes through `with time protection`, and that two domains sharing unpartitioned interconnect
   are never scheduled at the same time on different cores.
 - `switch to … with time protection` performs the flushes of the rows, pads the switch to the fixed time the row
-  states, and defers the interrupts of the other domain until its own slice. Its cost, and the cache share lost to
+  states, and defers the interrupts of the other domain until its own slice. In the trusted base the flush is the
+  instruction `flushTiming`; the hardware row `timingFlush` (kind 14) states that the timing state it leaves and
+  the time it takes depend on nothing before it. Its cost, and the cache share lost to
   colouring, are paid only by domains declared isolated in time.
 - Hardware without a flush or partitioning for a shared piece of state cannot host such a pair, and the checker
   refuses it there; the rows name what exists.

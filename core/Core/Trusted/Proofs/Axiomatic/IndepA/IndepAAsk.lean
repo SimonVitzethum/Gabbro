@@ -37,7 +37,7 @@ theorem runAskProvenance_event : ∀ i v, runAskProvenance.event i = some v →
 /-- Synchronisation of the run goes forward (there is none). -/
 theorem runAskProvenance_sw : ∀ i j, Sw runAskProvenance i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h
+  rcases h with h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨hlt, _⟩ := h
@@ -46,6 +46,7 @@ theorem runAskProvenance_sw : ∀ i j, Sw runAskProvenance i j → i < j := by
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨c, c', hi, hj⟩ := h
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · exact h.1
 theorem runAskProvenance_wf : runAskProvenance.WellFormed := by
   have w := ofList_wf [Ev.recv 0 ⟨0, 0, 0⟩, Ev.send 0 ⟨0, 0, 0⟩ 0 true (some 0)] (fun _ => 0) runAskProvenance_sw
   exact w

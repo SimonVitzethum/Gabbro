@@ -27,7 +27,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
       SharesConfined (readX dom dR run) ∧ HoldWithin (readX dom dR run) decl.holdLimit ∧
       (readX dom dR run).ReleasesDeclared decl.release ∧ Typed (readX dom dR run) ∧
       (readX dom dR run).ProtocolsKept decl.protocol ∧ (readX dom dR run).ReachKept decl.reach decl.outside ∧
-      AskOnce (readX dom dR run) ∧ SpawnOnce (readX dom dR run) ∧ LockRanked (readX dom dR run) ∧
+      AskOnce (readX dom dR run) ∧ SpawnsConfined (readX dom dR run) ∧ LockRanked (readX dom dR run) ∧
       ErasesOrdered (readX dom dR run) :=
   ⟨{ wellFormed := hR.wf
      spatial := agree_spatial hR.guar.memorySafe

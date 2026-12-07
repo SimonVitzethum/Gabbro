@@ -102,7 +102,8 @@ theorem agree_grantRuns {decl : Decl} {dom : Ctx → Domain} {run : Run}
       decl.outside d = false →
       (d = 0 ∨ ∃ s c₀ dm, (readX dom dR run).event s = some (.spawn c₀ d dm) ∧ s < i ∧
         ∀ k, s < k → k < i → (readX dom dR run).event k ≠ some .crash) ∧
-      ∀ e, e < i → (readX dom dR run).event e = some (.endCtx d) →
+      ∀ e, e < i → ((readX dom dR run).event e = some (.endCtx d) ∨
+          ∃ c₀ hs, (readX dom dR run).event e = some (.preempt c₀ d hs)) →
         ∃ k, e ≤ k ∧ k < i ∧ (readX dom dR run).event k = some .crash := by
   intro i c d h a hev houtc hout
   obtain ⟨hk, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -119,12 +120,18 @@ theorem agree_grantRuns {decl : Decl} {dom : Ctx → Domain} {run : Run}
       refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 hm => ?_⟩
       obtain ⟨hml, hme⟩ := reading_at hm
       exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
-  · obtain ⟨hel, hee'⟩ := reading_at (hee : (readRun (State.empty dom dR) [] run)[e]? = _)
-    have hre := readStep_endCtx hee'.symm
-    have hended : ((State.empty dom dR).after (run.take (e + 1))).ended d = true := by
-      rw [after_succ _ run hel, hre]
-      show (if d = d then true else _) = true
-      rw [if_pos rfl]
+  · have hended : ((State.empty dom dR).after (run.take (e + 1))).ended d = true := by
+      rcases hee with hee | ⟨c₀, hs, hee⟩
+      · obtain ⟨hel, hee'⟩ := reading_at (hee : (readRun (State.empty dom dR) [] run)[e]? = _)
+        have hre := readStep_endCtx hee'.symm
+        rw [after_succ _ run hel, hre]
+        show (if d = d then true else _) = true
+        rw [if_pos rfl]
+      · obtain ⟨hel, hee'⟩ := reading_at (hee : (readRun (State.empty dom dR) [] run)[e]? = _)
+        obtain ⟨hre, _⟩ := readStep_preempt_inv hee'.symm
+        rw [after_succ _ run hel, hre]
+        show (if d = d then true else _) = true
+        rw [if_pos rfl]
     obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hended (i - (e + 1)) (by omega)
       (by rw [show e + 1 + (i - (e + 1)) = i by omega]; exact hend)
     refine ⟨k, by omega, by omega, ?_⟩

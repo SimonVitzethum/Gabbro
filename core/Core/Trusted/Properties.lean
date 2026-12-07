@@ -55,6 +55,7 @@ def Step.ctx : Step → Ctx
   | .noise .. => 0
   | .writeBack .. => 0
   | .glitch c .. => c
+  | .preempt c .. => c
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
@@ -116,6 +117,15 @@ def Step.blocksRead (l : Loc) : Step → Bool
   | .crash => true
   | _ => false
 
+/-- The step is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Step.ctx`
+    files it under context `0`, but it is in no context's program order. -/
+def Step.ofHw : Step → Bool
+  | .crash => true
+  | .fault .. => true
+  | .noise .. => true
+  | .writeBack .. => true
+  | _ => false
+
 /-- The index in the event list of the access at step `i`: the accesses before it. -/
 def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isAccess).length
 
@@ -126,7 +136,9 @@ def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isAccess).l
     cell (the cell its last allocation at that base created), two waits for one lock (taking a ticket is an
     atomic read-modify-write of the lock's ticket counter, so the later wait reads the earlier one's ticket),
     a releasing write read by an acquiring read that sees it (nothing between them can change what the read
-    sees). These are edges of B's happens-before, read on the steps; there are no release sequences, so
+    sees), every step of a context, and every grant or share to it, and its forced exit after it (the exit waits
+    for what the context did and takes the handles the runtime handed it), and a forced exit and a join of the
+    context it forced out. These are edges of B's happens-before, read on the steps; there are no release sequences, so
     this order is narrower than C11's and race freedom over it stronger. A grant or share of a handle and a
     marked point do not synchronise: neither B nor S orders them, so a context that receives a handle or
     requires a point orders itself after the giver by a lock, a releasing write or a join. -/
@@ -148,16 +160,12 @@ def stepSync (run : Run) (i j : Nat) : Prop :=
     (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
       run[j]? = some (.access c2 v2 e2 a2 d2) ∧ e1.kind.writes = true ∧ e1.order.releases = true ∧
       e2.order.acquires = true ∧ e2.rf = some (evIndex run i) ∧ e2.kind ≠ .write ∧ e1.loc = e2.loc ∧
-      ∀ k, i < k → k < j → ∀ st, run[k]? = some st → st.blocksRead e2.loc = false))
-
-/-- The step is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Step.ctx`
-    files it under context `0`, but it is in no context's program order. -/
-def Step.ofHw : Step → Bool
-  | .crash => true
-  | .fault .. => true
-  | .noise .. => true
-  | .writeBack .. => true
-  | _ => false
+      ∀ k, i < k → k < j → ∀ st, run[k]? = some st → st.blocksRead e2.loc = false) ∨
+    (∃ c c' s, run[j]? = some (.preempt c c') ∧ run[i]? = some s ∧
+      ((s.ctx = c' ∧ s.ofHw = false) ∨ (∃ d h a, s = .grant d c' h a) ∨ (∃ d h, s = .share d c' h)) ∧
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash) ∨
+    (∃ c c' c'', run[i]? = some (.preempt c c') ∧ run[j]? = some (.join c'' c') ∧
+      ∀ k, i < k → k < j → run[k]? ≠ some .crash))
 
 /-- Happens-before on the steps of a run: program order (steps of one context in order, the hardware's steps
     in none) and synchronisation, closed under transitivity. -/
@@ -362,11 +370,12 @@ def Erasure (outside : Ctx → Bool) (init : State) (steps : Run) : Prop := AllS
 
 /-- Confinement: a grant or a share passes only a handle that the giving context can use, and a spawn starts
     only a context not started in this start (a crash leaves only context `0` started, so every other context
-    is spawned once per start). -/
+    is spawned once per start), and a context forces out only a context it spawned in this start. -/
 def confinementAt (s : State) : Step → Prop
   | .grant c _ cap _ => Usable s c cap
   | .share c _ cap => Usable s c cap
   | .spawn _ c' _ => s.started c' = false
+  | .preempt c c' => s.spawner c' = some c
   | _ => True
 
 /-- Confinement in a run: every step satisfies `confinementAt` in the state before it. -/

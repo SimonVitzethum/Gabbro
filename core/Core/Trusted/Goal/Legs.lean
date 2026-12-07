@@ -215,13 +215,13 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) 
 /-- The guarantees of the execution `x` in B of program `p`: every guarantee of B, the declared memory
     limits, the labels of stored data, the declared clauses, the clearance of outside parties, the
     confinement of shares, the hold limits, the declared releases, typed memory, the declared protocols of
-    channels and reach, every question asked and every context spawned once per start, one rank per lock,
+    channels and reach, every question asked and every context spawned once per start (and forced out only by its spawner), one rank per lock,
     erasures ordered with every access to their cell, and a crash ends the memory of its start. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside ∧ MemoryWithin x (M.decl p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
     SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release ∧ Typed x ∧
-    x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (fun c => (M.decl p).outside c || deviceCtx p c) ∧ AskOnce x ∧ SpawnOnce x ∧
+    x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (fun c => (M.decl p).outside c || deviceCtx p c) ∧ AskOnce x ∧ SpawnsConfined x ∧
     LockRanked x ∧ ErasesOrdered x ∧ CrashScoped x (M.decl p).outside (durableOfText p) ∧
     x.SwitchesDeclared (M.decl p).switches
 
@@ -347,7 +347,7 @@ def CodeModel.BList (M : CodeModel) (p : String) (x : Execution) : List Prop :=
    Gabbro.Core.Axiomatic.CrashConsistent x d.recover, LockExclusive x, ReadsFromReal x, MemoryWithin x d.memLimit,
    StoresWithinLabel x, ClausesKept x, Gabbro.Core.Axiomatic.OutsideCleared x d.outside d.clearance,
    SharesConfined x, HoldWithin x d.holdLimit, x.ReleasesDeclared d.release, Typed x, x.ProtocolsKept d.protocol,
-   x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnOnce x, LockRanked x, ErasesOrdered x,
+   x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnsConfined x, LockRanked x, ErasesOrdered x,
    Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches]
 
 /-- The legs of a run of an image on S, one by one. -/

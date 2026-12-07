@@ -44,7 +44,7 @@ structure BParams where
 def bExtraList (x : Execution) (P : BParams) : List Prop :=
   [MemoryWithin x P.limit, StoresWithinLabel x, ClausesKept x, OutsideCleared x P.outside P.clearance,
    SharesConfined x, HoldWithin x P.holdLimit, x.ReleasesDeclared P.release, Typed x, x.ProtocolsKept P.protocol,
-   x.ReachKept P.reach P.outside, AskOnce x, SpawnOnce x, LockRanked x, ErasesOrdered x,
+   x.ReachKept P.reach P.outside, AskOnce x, SpawnsConfined x, LockRanked x, ErasesOrdered x,
    CrashScoped x P.outside P.dur, x.SwitchesDeclared P.switches]
 
 /-- Every leg of B, as the goal lists them. -/
@@ -90,7 +90,7 @@ theorem reachKept_none (x : Execution) (outside : Ctx → Bool) : x.ReachKept (f
     facts about the execution. -/
 theorem extra_of_neutral {x : Execution} {d : Option Nat} {budget : Nat → Option Nat}
     {recover : (Nat → Nat) → Bool} (h1 : StoresWithinLabel x) (h2 : ClausesKept x) (h3 : SharesConfined x)
-    (h4 : Typed x) (h5 : AskOnce x) (h6 : SpawnOnce x) (h7 : LockRanked x) (h8 : ErasesOrdered x)
+    (h4 : Typed x) (h5 : AskOnce x) (h6 : SpawnsConfined x) (h7 : LockRanked x) (h8 : ErasesOrdered x)
     (h9 : CrashScoped x (fun _ => false) none) (h10 : x.SwitchesDeclared (fun _ _ => true))
     (h11 : ∀ cl, OutsideCleared x (fun _ => false) cl) :
     ∀ j, j < 16 → (bExtraList x (BParams.neutral d budget recover)).getD j True := by

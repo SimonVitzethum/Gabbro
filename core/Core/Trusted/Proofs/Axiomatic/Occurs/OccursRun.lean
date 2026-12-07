@@ -94,15 +94,16 @@ def occursEvs : List Ev :=
     .spec 0 0 0 0 0,
     .noise 0 0,
     .writeBack 1000,
-    .glitch 0 0 0 0 ⟨0, 0, false, 0⟩]
+    .glitch 0 0 0 0 ⟨0, 0, false, 0⟩,
+    .preempt 0 1 []]
 
 /-- The witness run: the event list read as an event graph. -/
 def occursX : Execution := Execution.ofList occursEvs (fun _ => 0)
 
-theorem occursLen : occursEvs.length = 48 := rfl
+theorem occursLen : occursEvs.length = 49 := rfl
 
 /-- Every event of the list lies below its length. -/
-theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 48 := by
+theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 49 := by
   intro i e h
   have hb : i < occursEvs.length := by
     by_contra hc
@@ -110,7 +111,7 @@ theorem occursEvLt : ∀ i e, occursEvs[i]? = some e → i < 48 := by
     have hn : occursEvs[i]? = none := List.getElem?_eq_none_iff.mpr hle
     rw [h] at hn
     cases hn
-  have hb2 : i < 48 := by rw [← occursLen]; exact hb
+  have hb2 : i < 49 := by rw [← occursLen]; exact hb
   exact hb2
 
 theorem allocCases : ∀ i c b s g o l k p d ly,
@@ -252,6 +253,12 @@ theorem uniqCrash : ∀ i, occursEvs[i]? = some .crash → i = 0 := by
   intro i h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> rfl
+
+theorem uniqPreempt : ∀ (i : Nat) (c c' : Ctx) (hs : List Handle), occursEvs[i]? = some (Ev.preempt c c' hs) →
+    i = 48 ∧ c = 0 ∧ c' = 1 ∧ hs = [] := by
+  intro i c c' hs h
+  have hb := occursEvLt i _ h
+  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl⟩
 
 theorem uniqPersist : ∀ i c h, occursEvs[i]? = some (.persist c h) → i = 12 ∧ c = 0 ∧ h = occursH0 := by
   intro i c h hh

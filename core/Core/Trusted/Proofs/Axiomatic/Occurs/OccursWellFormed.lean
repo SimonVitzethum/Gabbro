@@ -39,7 +39,7 @@ theorem ctx1Idx : ∀ j e, occursEvs[j]? = some e → e.ctx = 1 → j = 26 := by
 /-- Every synchronisation edge of the witness run goes forward in the list. -/
 theorem occursSwForward : ∀ i j, Sw occursX i j → i < j := by
   intro i j h
-  rcases h with h | h | h | h
+  rcases h with h | h | h | h | h
   · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr, ha, hrf⟩ := h
     have hrel := accessReleasesFalse i h1 e1 a1 d1 hi
     rw [hrel] at hr
@@ -55,6 +55,7 @@ theorem occursSwForward : ∀ i j, Sw occursX i j → i < j := by
       decide
     · obtain ⟨_, _, hc⟩ := uniqJoin j c 99 hj
       exact absurd hc (by decide)
+  · exact h.1
 
 /-- Every happens-before edge of the witness run goes forward in the list. -/
 theorem occursHbForward : ∀ i j, Hb occursX i j → i < j := by

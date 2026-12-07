@@ -77,6 +77,7 @@ def Instr.flow : Instr → List Reg × List Reg × List Reg × List Reg
   | .share k to => ([], [to], [], [k])
   | .hash r a b => ([r], [a, b], [], [])
   | .mac r key data _ => ([r], [data], [], [key])
+  | .preempt r => ([], [r], [], [])
   | _ => ([], [], [], [])
 
 /-- The instruction has an effect beyond its registers: it reaches memory, a handle, a lock, a context or the

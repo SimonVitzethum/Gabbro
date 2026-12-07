@@ -76,6 +76,8 @@ theorem occursAtWriteBack : occursX.event 46 = some (.writeBack 1000) := rfl
 
 theorem occursAtGlitch : occursX.event 47 = some (.glitch 0 0 0 0 ⟨0, 0, false, 0⟩) := rfl
 
+theorem occursAtPreempt : occursX.event 48 = some (.preempt 0 1 []) := rfl
+
 /-- Every kind of event occurs in a consistent run. -/
 theorem everyEventOccurs : EveryEventOccurs := by
   intro e
@@ -116,5 +118,6 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | share _ _ _ => exact ⟨xShare, 0, _, _, _, xShare_consistent, 1, _, rfl, rfl⟩
   | tick _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 38, _, occursAtTick, rfl⟩
   | glitch _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 47, _, occursAtGlitch, rfl⟩
+  | preempt _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 48, _, occursAtPreempt, rfl⟩
 
 end Gabbro.Core.Axiomatic

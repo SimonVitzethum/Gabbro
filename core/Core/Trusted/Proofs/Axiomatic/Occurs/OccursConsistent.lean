@@ -26,7 +26,7 @@ theorem occursNoShare (s c d : Nat) (h : Handle) : occursX.event s ≠ some (.sh
 /-- No handle is ever given to context 2. -/
 theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
   intro h s hg
-  rcases hg with hg | hg | hg | hg
+  rcases hg with hg | hg | hg | hg | hg
   · obtain ⟨size, owner, label, kind, purpose, dur, _, hev, _⟩ := hg
     have hA := allocCases s 2 h.base size h.gen owner label kind purpose dur _ hev
     obtain ⟨hc, _, _, _, _, _, _⟩ := hA
@@ -39,11 +39,13 @@ theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
   · obtain ⟨h0, hev, _, _, _⟩ := hg
     obtain ⟨_, hc, _, _⟩ := uniqProtect s 2 h0 h.rights hev
     exact absurd hc (by decide)
+  · obtain ⟨_, _, hev, _⟩ := hg
+    exact absurd (uniqPreempt _ _ _ _ hev).2.1 (by decide)
 
 /-- No handle is ever given to context 99. -/
 theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
   intro h s hg
-  rcases hg with hg | hg | hg | hg
+  rcases hg with hg | hg | hg | hg | hg
   · obtain ⟨size, owner, label, kind, purpose, dur, _, hev, _⟩ := hg
     have hA := allocCases s 99 h.base size h.gen owner label kind purpose dur _ hev
     obtain ⟨hc, _, _, _, _, _, _⟩ := hA
@@ -56,6 +58,8 @@ theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
   · obtain ⟨h0, hev, _, _, _⟩ := hg
     obtain ⟨_, hc, _, _⟩ := uniqProtect s 99 h0 h.rights hev
     exact absurd hc (by decide)
+  · obtain ⟨_, _, hev, _⟩ := hg
+    exact absurd (uniqPreempt _ _ _ _ hev).2.1 (by decide)
 
 theorem occursSpatial : Spatial occursX := by
   intro i h e a d hev
@@ -78,6 +82,7 @@ theorem occursTemporal : Temporal occursX := by
     | noise _ _ => cases huses
     | writeBack _ => cases huses
     | glitch _ _ _ _ _ => cases huses
+    | preempt _ _ _ => cases huses
     | free cf hf df =>
       obtain ⟨h1, h2⟩ := huses
       obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqFree i cf hf df hev

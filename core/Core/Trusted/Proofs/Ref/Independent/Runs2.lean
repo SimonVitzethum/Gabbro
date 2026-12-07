@@ -39,7 +39,7 @@ def runProtocol : Run := [.send 0 pubMsg 0 false none]
 
 theorem runRace_unordered : ¬ StepHb runRace 2 3 := by
   have hs : ¬ stepSync runRace 2 3 := not_stepSync_access (c1 := 0) (v1 := capAt 1) (e1 := w5) (a1 := none) (d1 := 0)
-    rfl rfl (fun e => by cases e)
+    rfl rfl (fun e => by cases e) (fun _ _ e => by cases e)
   have hc : (Step.access 0 (capAt 1) w5 none 0).ctx ≠ (Step.access 1 (capAt 1) w6 none 0).ctx := fun e => by cases e
   exact not_stepHb_next rfl rfl hc hs
 

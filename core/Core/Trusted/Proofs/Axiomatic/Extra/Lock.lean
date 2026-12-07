@@ -139,7 +139,7 @@ def noSpawn (evs : List Ev) : Bool := evs.all fun e => match e with
 theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
     ∀ i j, Sw (Execution.ofList evs dom) i j → i < j := by
   intro i j hs
-  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩
+  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ | ⟨hlt, _⟩
   · have := lockish_of (dom := dom) h hi
     cases this
   · exact hlt
@@ -147,6 +147,7 @@ theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
     cases this
   · have := lockish_of (dom := dom) h hi
     cases this
+  · exact hlt
 
 /-- Without a switch or a spawn, every context is in domain `0` at every event. -/
 theorem domainAt_zero (h : lockishOk evs = true) (hsp : noSpawn evs = true) (c i : Nat) :
@@ -210,7 +211,7 @@ theorem extraHold : ∀ j, j < 16 → j + 20 ≠ 25 → (bExtraList xHoldLong PH
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
@@ -299,7 +300,7 @@ theorem extraRank : ∀ j, j < 16 → j + 20 ≠ 32 → (bExtraList xRank PRank)
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
     | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
-    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 

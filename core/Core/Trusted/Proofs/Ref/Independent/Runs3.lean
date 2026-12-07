@@ -30,7 +30,7 @@ def crashImg5 : Loc → Nat := fun l => if l = 1 then 5 else 0
 
 theorem runCrashImg_unordered : ¬ StepHb runCrashImg 2 3 := by
   have hs : ¬ stepSync runCrashImg 2 3 := not_stepSync_access (c1 := 0) (v1 := capAt 1) (e1 := a5) (a1 := none)
-    (d1 := 0) rfl rfl (fun e => by cases e)
+    (d1 := 0) rfl rfl (fun e => by cases e) (fun _ _ e => by cases e)
   have hc : (Step.access 0 (capAt 1) a5 none 0).ctx ≠ (Step.access 1 (capAt 1) a6 none 0).ctx := fun e => by cases e
   exact not_stepHb_next rfl rfl hc hs
 

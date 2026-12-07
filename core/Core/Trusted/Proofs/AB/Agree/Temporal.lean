@@ -45,7 +45,8 @@ theorem created_hb_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     {k : Nat} {c : Ctx} {h : Handle} (hh : (readX dom dR run).Holds c h k) :
     ∃ a size o lb kd p, (readX dom dR run).Created a h.base size h.gen o lb kd p ∧ Hb (readX dom dR run) a k := by
   obtain ⟨s, hsk, hgives, _⟩ := hh
-  rcases hgives with ⟨size, o, lb, kd, p, du, ly, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩
+  rcases hgives with ⟨size, o, lb, kd, p, du, ly, hes, _⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, _⟩ |
+    ⟨c3, hs3, hes, _, hm3⟩
   · exact ⟨s, size, o, lb, kd, p, ⟨c, du, ly, hes⟩, hsk⟩
   · obtain ⟨cap', a', hrs, hcap⟩ := run_grant_of hes
     obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_hb hR (s + 1) s (Nat.lt_succ_self s) _ cap' hrs rfl
@@ -64,6 +65,15 @@ theorem created_hb_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hl : via.loc = h.base := (congrArg Handle.base hvia).trans hb0
     have hg : via.gen = h.gen := (congrArg Handle.gen hvia).trans hg0
     rw [hl, hg] at hcr
+    exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
+  · obtain ⟨hsl, hst⟩ := reading_at (hes : (readRun (State.empty dom dR) [] run)[s]? = _)
+    obtain ⟨hrr, hhs⟩ := readStep_preempt_inv hst.symm
+    rw [hhs] at hm3
+    obtain ⟨cap0, hcap0, hch⟩ := List.mem_map.mp hm3
+    obtain ⟨a0, size, o, lb, kd, p, hcr, hb⟩ := created_preempt hR s
+      (fun k _ r cap hr hu => created_hb hR (k + 1) k (Nat.lt_succ_self k) r cap hr hu) s (Nat.le_refl s) _ c3 cap0
+      (by rw [List.getElem?_eq_getElem hsl, hrr]) hcap0
+    rw [show cap0.loc = h.base from congrArg Handle.base hch, show cap0.gen = h.gen from congrArg Handle.gen hch] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsk⟩
 
 /-- A comparison of the reading uses held handles of live cells. -/
