@@ -220,6 +220,9 @@ structure State where
   bypass : List (Ctx × Loc × Nat × Bool) := []
   /-- The cells allocated since the machine last started: what the memory of this start holds. -/
   sinceStart : List Loc := []
+  /-- The cells (address and generation) the program revoked: an outside party loses its mapping of them (an
+      unmapping), whatever start they belonged to. -/
+  revoked : List (Loc × Nat) := []
   /-- The context that created the cell at each base and generation. -/
   creator : Loc → Nat → Ctx := fun _ _ => 0
   /-- The durable region the text declares, if any: its word address and number of words. The cell created at
@@ -367,6 +370,7 @@ def Step.apply (s : State) : Step → State
   | .fence c _ => { s with bypass := s.bypass.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p }
   | .revoke c via =>
       { s with
+        revoked := (via.loc, via.gen) :: s.revoked
         held := upd s.held c ((s.held c).filter fun x => x ≠ via)
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .quarantined }) }
   | .erase c via =>

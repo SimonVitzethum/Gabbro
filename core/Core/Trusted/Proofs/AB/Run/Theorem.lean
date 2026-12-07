@@ -130,6 +130,31 @@ theorem reading_writeBack {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
 
 /-- The reading of a run of A is an execution of B, given that B finds every grant and share of the reading on
     a held handle of a live cell (`Agree.Temporal` proves both). -/
+theorem revoked_apply (s : State) (r : Step) {p : Loc × Nat} (h : p ∈ s.revoked) :
+    p ∈ (Step.apply s r).revoked := by
+  cases r with
+  | revoke c via => exact List.mem_cons_of_mem _ h
+  | _ => exact h
+
+/-- A cell revoked before step `n` stays among the revoked cells. -/
+theorem revoked_kept (s₀ : State) (run : Run) :
+    ∀ n, n ≤ run.length → ∀ r c cap, r < n → run[r]? = some (.revoke c cap) →
+      (cap.loc, cap.gen) ∈ (s₀.after (run.take n)).revoked := by
+  intro n
+  induction n with
+  | zero => intro _ r c cap hr; omega
+  | succ n ih =>
+    intro hn r c cap hr hrr
+    have hnl : n < run.length := by omega
+    rw [after_succ _ run hnl]
+    rcases Nat.lt_or_ge r n with h | h
+    · exact revoked_apply _ run[n] (ih (by omega) r c cap h hrr)
+    · have hrn : r = n := by omega
+      subst hrn
+      rw [List.getElem?_eq_getElem hnl] at hrr
+      rw [Option.some.inj hrr]
+      exact List.mem_cons_self ..
+
 theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys} (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u)
     (hg : RunGuarantees decl (State.empty dom dR) (emitted CEv.emit es))
@@ -209,11 +234,21 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         subst ha
         subst hdur
         refine ⟨_, _, hep, hkind, horder, hlab, fun hconfc => ?_⟩
-        obtain ⟨hheld, hwr, cellU, hcellU, hgenU, hpg, hlay⟩ := hconf hconfc
+        obtain ⟨hheld, hwr, hrev, cellU, hcellU, hgenU, hpg, hlay⟩ := hconf hconfc
         obtain ⟨g, hg', hgive, hnone⟩ := held_inv dom _ dom p.1 (Nat.le_of_lt hpl) o cap hheld
           (outside_not_ended hR hc p.1 (Nat.le_of_lt hpl))
         refine ⟨holds_of_given hR.sw (Nat.le_refl _) hpe (Or.inl hpc) (fun l _ h1 h2 _ => absurd h2 (by omega))
-          hg' hgive hnone, hwr, ?_⟩
+          hg' hgive hnone, hwr, fun r c' h' hrp hev hbg => ?_, ?_⟩
+        · obtain ⟨_, hs⟩ := reading_at (hev : (readRun (State.empty dom dR) [] (emitted CEv.emit es))[r]? = _)
+          obtain ⟨cap0, hr0, hh⟩ := readStep_revoke_inv hs.symm
+          have hin := revoked_kept (State.empty dom dR) (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) r c' cap0 hrp
+            (by rw [List.getElem?_eq_getElem (by omega), hr0])
+          obtain ⟨hb, hg⟩ := hbg
+          rw [hh] at hb hg
+          have hl : cap0.loc = cap.loc := hb
+          have hgg : cap0.gen = cap.gen := hg
+          rw [hl, hgg] at hin
+          exact hrev hin
         obtain ⟨a, c', du, _, he⟩ :=
           cells_created_kind dom (emitted CEv.emit es) p.1 (Nat.le_of_lt hpl) cap.loc cellU hcellU
         refine ⟨a, c', cellU.size, cellU.owner, cellU.label, toCellKind cellU.kind cellU.exec, cellU.purpose, du,
