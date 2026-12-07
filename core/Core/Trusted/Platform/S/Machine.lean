@@ -10,16 +10,17 @@ public import Mathlib.Data.Nat.Basic
   at once; a thread reads its own buffered stores; `mfence` and the locked instructions wait until the
   thread's buffer is empty. Instruction addresses are positions in the code; encoding the instructions into
   bytes is the assembler's part. S knows no devices and no capabilities. A thread may run ahead transiently
-  (`Transient`): past any conditional jump in either direction, past its own buffered stores, until an
-  `lfence`, a system call or any point; the lines its memory instructions address then stay touched in the
-  shared cache although the run is undone. A party outside the program may write any byte at any time (which
+  (`Transient`): past any conditional jump in either direction, to any address, past its own buffered stores,
+  until a system call, an `lfence` where the hardware makes it a barrier, or any point; the addresses its memory
+  instructions touch then stay visible in the shared cache although the run is undone. A party outside the program may write any byte at any time (which
   bytes it may write is the host contract's: the regions given to it, `OutsideKeeps`).
 
   Two things are assumed and nothing else: that x86-64 hardware executes these instructions so, and that the
   operating system answers a system call within its contract (`Os`): it returns a value the contract allows,
   writes into the calling thread's memory only bytes the contract allows (through the thread's store
   buffer, as stores of the same core), starts a thread where the contract says, and ends a thread that
-  exits. Every device a program uses is assumed emulated on S behind such calls.
+  exits. A device the program text declares is part of the host on S: it writes only the windows the program
+  opens to it (`OutsideKeeps`).
 -/
 
 @[expose] public section
@@ -136,9 +137,6 @@ def aluFlags (undef : Nat → Nat → Flags) : AluOp → Nat → Nat → Flags
   | .xor, a, b => logicFlags (Nat.xor (word a) (word b))
   | .imul, a, b => undef a b
 
-/-- The bits of RFLAGS for the flags (carry bit 0, zero bit 6, sign bit 7), as `syscall` saves them in `r11`. -/
-def flagsWord (f : Flags) : Nat := (if f.cf then 1 else 0) + (if f.zf then 64 else 0) + (if f.lt then 128 else 0)
-
 /-- Whether a condition holds under the flags. -/
 def Cond.holds : Cond → Flags → Bool
   | .e, f => f.zf
@@ -222,6 +220,16 @@ structure SHw where
       a fixed function of the operands, which processors of different vendors may choose differently. -/
   imulFlags : Nat → Nat → Flags
   divFlags : Nat → Nat → Flags
+  /-- The address `syscall` leaves in `rcx` for the instruction at an index: its byte address in the image. -/
+  retAddr : Nat → Nat
+  /-- The word `syscall` leaves in `r11` for the flags of S: the whole flags register, with its fixed bits and
+      the bits S does not model as this processor and system set them. -/
+  rflags : Flags → Nat
+  /-- Whether the processor runs the instructions of S other than memory accesses, conditional jumps and
+      divisions in time independent of their operands (the row `dataIndependent` selects it). -/
+  doit : Bool
+  /-- Whether `lfence` stops transient execution (the row `speculationBarrier` selects it). -/
+  specBarrier : Bool
 
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
     memory as the thread reads it, the results it may return, the stores it may make into the thread's
@@ -255,7 +263,7 @@ inductive SEv where
   | crash
   | fault (addr v : Nat)
   | glitch (k : Nat) (r : GReg) (v : Nat)
-  | spec (k : Nat) (lines : List Nat)
+  | spec (k : Nat) (addrs : List Nat)
   | outside (party a v : Nat)
 
 /-- One instruction of thread `t` in memory `m`, giving the thread after it and the stores it buffers;
@@ -288,32 +296,37 @@ inductive Exec (hw : SHw) (m : Bytes) (t : Thread) : SInstr → Thread → Bytes
   | mfence : t.buf = [] → Exec hw m t .mfence t.next m
   | hash (d a b : GReg) (v w : Nat) :
       Exec hw m t (.hash d a b) (((t.set .rcx v).set .r11 w).set d (hw.hash (t.reg a) (t.reg b))).next m
-  | setcc (d : GReg) (cc : Cond) : Exec hw m t (.setcc d cc) (t.set d (if cc.holds t.flags then 1 else 0)).next m
+  | setcc (d : GReg) (cc : Cond) :
+      Exec hw m t (.setcc d cc) (t.set d (word (t.reg d / 256 * 256 + if cc.holds t.flags then 1 else 0))).next m
   | mac (d k a : GReg) (v w : Nat) :
       Exec hw m t (.mac d k a) (((t.set .rcx v).set .r11 w).set d (hw.mac (hw.keyOf (t.reg k)) (t.reg a))).next m
   | lfence : Exec hw m t .lfence t.next m
 
-/-- The 64-byte lines an instruction of thread `t` addresses in memory (an access of eight bytes may span two). -/
-def SInstr.lines (t : Thread) : SInstr → List Nat
-  | .load _ o | .store o _ | .xchg o _ | .cmpxchg o _ | .clflush o => [t.addr o / 64, (t.addr o + 7) / 64]
+/-- The byte address an instruction of thread `t` accesses memory at (cache banks and 4K aliasing resolve below
+    a line, so the whole address counts). -/
+def SInstr.addrs (t : Thread) : SInstr → List Nat
+  | .load _ o | .store o _ | .xchg o _ | .cmpxchg o _ | .clflush o => [t.addr o]
   | _ => []
 
-/-- A transient run of thread `t` over memory `m`, touching the lines `lines`: on a private copy of its
+/-- A transient run of thread `t` over memory `m`, touching the addresses listed: on a private copy of its
     registers, buffer and memory, the thread executes instructions it later undoes. A conditional jump may go
-    either way (a misprediction), a load may read memory past the thread's own buffered stores (a bypassed
-    store), `mfence` does not stop it, and it ends at any point, before an `lfence` or a system call, or at an
-    instruction that cannot run. -/
+    either way (a misprediction), any instruction may be taken for a jump to any address (straight-line
+    speculation, branch-type confusion), a load may read memory past the thread's own buffered stores (a
+    bypassed store), `mfence` does not stop it, `lfence` only where the hardware makes it a barrier, and it ends
+    at any point, before a system call, or at an instruction that cannot run. -/
 inductive Transient (code : Nat → Option SInstr) (hw : SHw) : Thread → Bytes → List Nat → Prop where
   | stop (t : Thread) (m : Bytes) : Transient code hw t m []
   | exec {t t' : Thread} {m m' : Bytes} {i : SInstr} {rest : List Nat} :
-      code t.rip = some i → i ≠ .lfence → i ≠ .syscall → Exec hw m t i t' m' → Transient code hw t' m' rest →
-      Transient code hw t m (i.lines t ++ rest)
+      code t.rip = some i → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall → Exec hw m t i t' m' →
+      Transient code hw t' m' rest → Transient code hw t m (i.addrs t ++ rest)
+  | redirect {t : Thread} {m : Bytes} {target : Nat} {rest : List Nat} :
+      Transient code hw { t with rip := target } m rest → Transient code hw t m rest
   | branch {t : Thread} {m : Bytes} {cc : Cond} {k target : Nat} {rest : List Nat} :
       code t.rip = some (.jcc cc k) → (target = k ∨ target = t.rip + 1) →
       Transient code hw { t with rip := target } m rest → Transient code hw t m rest
   | bypass {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {rest : List Nat} :
       code t.rip = some (.load d o) → Transient code hw (t.set d (read64 m (t.addr o))).next m rest →
-      Transient code hw t m ((SInstr.load d o).lines t ++ rest)
+      Transient code hw t m ((SInstr.load d o).addrs t ++ rest)
   | skip {t : Thread} {m : Bytes} {rest : List Nat} :
       code t.rip = some .mfence → Transient code hw t.next m rest → Transient code hw t m rest
 
@@ -330,8 +343,8 @@ def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 el
     `rax`, the return address in `rcx` and the flags in `r11` (as `syscall` overwrites both on x86-64), the
     stores buffered, the thread ended when the call exits, and a new thread started at the least free
     index where the call spawns one. -/
-def callState (os : Os) (s : SState) (k : Nat) (t : Thread) (r : Nat) (ps : List Pending) : SState :=
-  ⟨fun j => if j = k then some { (((t.set .rax r).set .rcx (t.rip + 1)).set .r11 (flagsWord t.flags)).next with
+def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat) (ps : List Pending) : SState :=
+  ⟨fun j => if j = k then some { (((t.set .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
       buf := t.buf ++ ps, done := os.exits (t.reg .rax) }
     else match os.spawn (t.reg .rax) t.args with
       | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
@@ -359,7 +372,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | call {s : SState} {k r : Nat} {t : Thread} {ps : List Pending} :
       s.threads k = some t → t.done = false → code t.rip = some .syscall →
       os.answer (t.reg .rax) t.args (t.view s.mem) r ps →
-      SStep code os hw s (.call k (t.reg .rax) t.args r ps) (callState os s k t r ps)
+      SStep code os hw s (.call k (t.reg .rax) t.args r ps) (callState os hw s k t r ps)
   | flush {s : SState} {k : Nat} {t : Thread} {o : Mem} :
       s.threads k = some t → t.done = false → code t.rip = some (.clflush o) → t.buf = [] →
       SStep code os hw s (.flush k (t.addr o))
@@ -380,8 +393,8 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | glitch {s : SState} {k : Nat} {t : Thread} {r : GReg} {v : Nat} :
       hw.cpuFaults = true → s.threads k = some t →
       SStep code os hw s (.glitch k r v) ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable⟩
-  | spec {s : SState} {k : Nat} {t : Thread} {lines : List Nat} :
-      s.threads k = some t → t.done = false → Transient code hw t s.mem lines → SStep code os hw s (.spec k lines) s
+  | spec {s : SState} {k : Nat} {t : Thread} {addrs : List Nat} :
+      s.threads k = some t → t.done = false → Transient code hw t s.mem addrs → SStep code os hw s (.spec k addrs) s
   | outside {s : SState} {party a v : Nat} :
       SStep code os hw s (.outside party a v) ⟨s.threads, setByte s.mem a v, s.durable⟩
 

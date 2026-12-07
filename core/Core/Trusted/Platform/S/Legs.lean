@@ -47,15 +47,22 @@ def LiveAt (c i : Nat) : Prop :=
     ∀ f, c < f → EndsRegion tr img f base → (∀ m s l, c < m → m < f → ¬ Allocates tr img m base s l) →
       f = i ∨ SHb tr img i f
 
-/-- The writes of the outside on S are those the host contract allows: a party writes only into a region the
-    program gave it with the right to write, while the region lives (a revoke ends it, `EndsRegion`); a
-    party is an outside party or a device the text declares (a device is part of the host on S, never a
-    thread of the image). -/
+/-- A window of the host onto the byte `a` is open for `party` at step `i` (with the right to write when `w`):
+    a system call of the same start that the contract classifies as a grant to the party covers it, and no call
+    that closes that window came since (up to `i` itself). The host sees these calls, never the marks of the image. -/
+def WindowOpen (party a i : Nat) (w : Bool) : Prop :=
+  ∃ g s k n args r ps base size w', g < i ∧ tr[g]? = some (s, SEv.call k n args r ps) ∧
+    img.io.grants n args = some (party, base, size, w') ∧ base ≤ a ∧ a < base + size ∧ (w = true → w' = true) ∧
+    ¬ CrashBetween tr g i ∧
+    ∀ j s' k' n' args' r' ps', g < j → j ≤ i → tr[j]? = some (s', SEv.call k' n' args' r' ps') →
+      img.io.revokes n' args' ≠ some (party, base)
+
+/-- The writes of the outside on S are those the host contract allows: a party (an outside party or a device the
+    text declares, which is part of the host on S, never a thread of the image) writes only through a window the
+    program opened to it with the right to write and has not closed. -/
 def OutsideKeeps : Prop :=
   ∀ i s party a v, tr[i]? = some (s, SEv.outside party a v) →
-    (img.decl.outside party = true ∨ img.decl.device party = true) ∧
-    ∃ c g base size label keep, Allocates tr img c base size label ∧ base ≤ a ∧ a < base + size ∧
-      LiveAt tr img c i ∧ c < g ∧ g < i ∧ tr.op img g = some (.give party base keep true) ∧ ¬ CrashBetween tr g i
+    (img.decl.outside party = true ∨ img.decl.device party = true) ∧ WindowOpen tr img party a i true
 
 /-- The step at `g` gives thread `k` the region at `base`, with the right to write it when `w`: its allocation by
     `k` (which may write), a give to the context of `k` (with the right the give passes), or a protect of it by a
@@ -69,11 +76,12 @@ def GivesWith (k base g : Nat) (w : Bool) : Prop :=
 /-- The step at `g` gives thread `k` the region at `base`, with or without the right to write. -/
 def GivesTo (k base g : Nat) : Prop := ∃ w, GivesWith tr img k base g w
 
-/-- The step at `l` makes thread `k` lose the region at `base`: a grant away, an end of it, a protect of it by a
-    thread of its context (after which the context holds it read-only, as A's handles belong to the context),
-    its revocation by any thread, or its exit. -/
+/-- The step at `l` makes thread `k` lose the region at `base`: a grant away, an end of it by any thread (so no
+    hold outlives its region into a later region at the same base), a protect of it by a thread of its context
+    (after which the context holds it read-only, as A's handles belong to the context), its revocation by any
+    thread, or its exit. -/
 def LosesAt (k base l : Nat) : Prop :=
-  (tr.thread l = some k ∧ ((∃ to w, tr.op img l = some (.give to base false w)) ∨ EndsRegion tr img l base)) ∨
+  (tr.thread l = some k ∧ ∃ to w, tr.op img l = some (.give to base false w)) ∨ EndsRegion tr img l base ∨
   (∃ k' c, tr.thread l = some k' ∧ tr.op img l = some (.protect base) ∧ tr.ctx img l k' = some c ∧
     tr.ctx img l k = some c) ∨
   tr.op img l = some (.revoke base) ∨ tr.ends l k
@@ -130,8 +138,10 @@ def MemSafe : Prop :=
   ∀ i (s : SState) k a, tr[i]? = some (s, SEv.flush k a) → ∃ c base size label, Allocates tr img c base size label ∧
     base ≤ a ∧ a < base + size ∧ LiveAt tr img c i ∧ HoldsAt tr img k base i
 
-/-- Disjoint regions on S: two regions live at one step that overlap are one allocation. -/
+/-- Disjoint regions on S: every region has a size of whole words above zero (so its base names it alone), and two
+    regions live at one step that overlap are one allocation. -/
 def Disjoint : Prop :=
+  (∀ c b s l, Allocates tr img c b s l → 0 < s ∧ s % 8 = 0 ∧ b % 8 = 0) ∧
   ∀ i c c' b s l b' s' l', LiveAt tr img c i → LiveAt tr img c' i → Allocates tr img c b s l →
     Allocates tr img c' b' s' l' → b < b' + s' → b' < b + s → c = c'
 
@@ -164,13 +174,20 @@ def LockExclusive : Prop :=
       CrashBetween tr i j
 
 /-- Confinement on S: a give passes a live region the giving thread holds, the right to write only when it holds
-    that right itself (rights only shrink, as A's `RightsOnlyShrink` and B's `RightsShrink`), and a region given
-    to an outside party carries a label within its clearance. -/
+    that right itself (rights only shrink, as A's `RightsOnlyShrink` and B's `RightsShrink`); a region given to
+    an outside party or a device carries a label within the party's (`SDecl.partyLabel`), and the give is the
+    host's grant of exactly that region with that right; every grant the host sees is such a give; and no region
+    ends while a window onto it is open. -/
 def Confined : Prop :=
-  ∀ i k to base keep w, tr.thread i = some k → tr.op img i = some (.give to base keep w) →
+  (∀ i k to base keep w, tr.thread i = some k → tr.op img i = some (.give to base keep w) →
     HoldsWith tr img k base i w ∧ (∃ c s l, Allocates tr img c base s l ∧ LiveAt tr img c i) ∧
-    (img.decl.outside to = true → ∀ c s l, Allocates tr img c base s l → LiveAt tr img c i →
-      LFlows l (img.decl.clearance to))
+    (img.decl.outside to = true ∨ img.decl.device to = true → (∀ c s l, Allocates tr img c base s l →
+      LiveAt tr img c i → LFlows l (img.decl.partyLabel to)) ∧
+      ∃ s n args r ps c size l, tr[i]? = some (s, SEv.call k n args r ps) ∧
+        img.io.grants n args = some (to, base, size, w) ∧ Allocates tr img c base size l ∧ LiveAt tr img c i)) ∧
+  (∀ i s k n args r ps to base size w, tr[i]? = some (s, SEv.call k n args r ps) →
+    img.io.grants n args = some (to, base, size, w) → ∃ keep, tr.op img i = some (.give to base keep w)) ∧
+  ∀ f base party, EndsRegion tr img f base → ¬ WindowOpen tr img party base f false
 
 /-- Leak freedom on S: when a thread exits, every region it holds has ended before, in happens-before, after
     its last allocation. -/
@@ -186,14 +203,14 @@ def StoresSecret (w k a : Nat) : Prop :=
   (∃ acc, tr.access img w = some acc ∧ acc.writes = true ∧ acc.thread = k ∧ acc.addr = a ∧
     0 < tr.writeLabel img w) ∨
   ∃ s n args r ps p q, tr[w]? = some (s, SEv.call k n args r ps) ∧ img.io.input n args = some q ∧
-    0 < img.decl.qlabel q ∧ p ∈ ps ∧ p.addr = a
+    0 < img.decl.qlabel q ∧ p ∈ ps ∧ p.addr ≤ a ∧ a < p.addr + p.bytes.length ∧ (a - p.addr) % 8 = 0
 
 /-- The byte `a` lies in the durable region the text declares (words of eight bytes). -/
 def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 * b ≤ a ∧ a < 8 * b + 8 * n
 
 /-- Erasure on S: when a thread leaves a domain, its store buffer is empty, and after the instruction that
-    leaves, its registers but the stack pointer and its flags hold zero (as A clears the whole control of the
-    context), and every word
+    leaves, its registers but the stack pointer and its flags hold zero and the stack pointer carries no data
+    above the new domain's level (as A clears the whole control of the context), and every word
     of secret data that a thread of the domain stored before, in this start, or in an earlier one when the
     word lies in the durable region (a secret made durable survives a crash; every other memory of an earlier
     start the operating system took back, and a fresh mapping reads zero, as A and B end every cell outside
@@ -207,6 +224,7 @@ def Erasure : Prop :=
   ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') →
     (∀ t, tr.threadAt i k = some t → t.buf = []) ∧
     (∀ t, tr.threadAt (i + 1) k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = ⟨false, false, false⟩) ∧
+    LFlows ((tr.taint img (i + 1)).reg k .rsp) (img.decl.level d') ∧
     ∀ d, DomainAt tr img k i d → ∀ w k' a, w < i → StoresSecret tr img w k' a →
       DomainAt tr img k' w d → (CrashBetween tr w i → ∃ x, a ≤ x ∧ x < a + 8 ∧ InDurable img x) →
       ∃ z b, tr.access img z = some b ∧ b.writes = true ∧ b.value = 0 ∧ b.addr = a ∧ SHb tr img w z ∧

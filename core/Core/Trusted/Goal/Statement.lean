@@ -111,7 +111,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ¬ (sRunList tr (M.simage p)).getD j True) ∧
   (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ => False, fun _ _ => none, fun _ => false, fun _ => false⟩
       ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ _ => ⟨false, false, false⟩,
-        fun _ _ => ⟨false, false, false⟩⟩).length →
+        fun _ _ => ⟨false, false, false⟩, fun _ => 0, fun _ => 0, false, false⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ M.SRealises p) ∧

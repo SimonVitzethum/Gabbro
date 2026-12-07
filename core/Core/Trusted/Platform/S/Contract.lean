@@ -75,8 +75,8 @@ def FreshMaps (io : SysIO) (dur : Option (Nat × Nat)) (tr : STrace) : Prop :=
 /-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends
     `rdx` on channel `rdi` as an answer to question `rsi`, with the memory `[r10, r10 + r8)`; call `2` maps
     `rdi` bytes at the address it returns; call `3` starts a thread at `rdi` with the stack `rsi`; call `4`
-    ends the calling thread; call `5` maps `rsi` bytes at the address `rdi`. Every other call is a device site
-    of the program or no call of the contract. -/
+    ends the calling thread; call `5` maps `rsi` bytes at the address `rdi`. Every other call is no call of the
+    contract (which `S.EffectsFaithful` refuses). -/
 def genericContract : OsContract where
   io :=
     { output := fun n args => if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none

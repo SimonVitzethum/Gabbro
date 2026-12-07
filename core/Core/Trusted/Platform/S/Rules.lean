@@ -75,8 +75,8 @@ def Rules.image (R : Rules) (p : String) (d : SDecl) (io : SysIO) : SImage where
     contract `c` and on the hardware `hw`: every run keeps every guarantee; the code is noninterferent at every
     level, without and with time and in probability, keeps its probabilistic guarantees, is deterministic
     where declared, sequentially consistent without plain atomic stores, portable across store-buffer depths,
-    makes progress and keeps its shares under a fair scheduler, refines the ideal run, realises its device
-    sites faithfully and masks its declared faults. -/
+    makes progress and keeps its shares under a fair scheduler, refines the ideal run, makes only
+    system calls the contract classifies and masks its declared faults. -/
 def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
   ∀ os, OsOk c os →
     (∀ tr s, SRun img os hw SState.start tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img →

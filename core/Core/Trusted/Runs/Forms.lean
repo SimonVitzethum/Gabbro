@@ -13,8 +13,7 @@ public import Core.Trusted.DeclText
   An allocator, a lock or a channel a program builds from plain words performs no effect step at all, so it
   is no site: what it does is the program's own logic, and its memory, races and locks are judged as plain
   accesses.
-  A site word inside a literal or a comment is a site too, so the syntax of the model keeps these words for
-  their forms.
+  A site word inside a literal or a comment is no site (`stripText` removes literals and comments first).
 -/
 
 @[expose] public section

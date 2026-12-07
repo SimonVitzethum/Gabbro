@@ -3,9 +3,10 @@ module
 public import Core.Trusted.Platform.S.Prob
 
 /-
-  The statements about S that concern devices, faults and systems of programs. Devices are emulated behind
-  system calls: every device site of a program is a marked system call, and every system call the code makes
-  is one its rules classify (an input, an output, a mapping of memory, a spawn or an exit) or a device site.
+  The statements about S that concern devices, faults and systems of programs. A device is part of the host on
+  S: it reads and writes the windows the program opens to it (`OutsideKeeps`), and every system call the code
+  makes is one the contract classifies (an input, an output, a mapping of memory, a window opened or closed,
+  a spawn or an exit).
   Faults the program declares masked are masked: a run with faults in at most the declared number of words
   (eight bytes, as A and B count a fault) has a fault-free run in which every context received and sent at
   least the same, up to the point at which it detected a fault after one came. Programs linked by sessions
@@ -28,6 +29,7 @@ namespace Gabbro.Core.S
 def EffectsFaithful (img : SImage) (os : Os) (hw : SHw) : Prop :=
   ∀ tr, Runs img os hw tr → ∀ (i : Nat) (s : SState) k n args r ps, tr[i]? = some (s, SEv.call k n args r ps) →
     (img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨ (img.io.maps n args r).isSome ∨
+    (img.io.grants n args).isSome ∨ (img.io.revokes n args).isSome ∨
     (os.spawn n args).isSome ∨ os.exits n = true
 
 /-- The words (eight bytes) the faults of a trace hit, each counted once, as A and B count them. -/
@@ -50,7 +52,8 @@ def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat 
     | _ => none
 
 /-- Everything the contexts sent and received, in order, each with its context: what the system calls of the
-    trace exchanged with the outside, the memory sent with an output included. -/
+    trace exchanged with the outside, the memory sent with an output included, and every crash (as
+    `Ref.crashExchange`: context `0`, an input on channel `1`, which no input uses). -/
 def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat × Nat × List Nat) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
     | some (s, SEv.call k n args r _) => match (s.threads k).bind (fun t => img.decl.ctxOf t.entry) with
@@ -59,6 +62,7 @@ def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat 
         | none, some q => some (c, false, 0, q, r, [])
         | none, none => none
       | none => none
+    | some (_, SEv.crash) => some (0, false, 1, 0, 0, [])
     | _ => none
 
 /-- The first step at which context `c` marks the point `p` after a fault came, if any. -/

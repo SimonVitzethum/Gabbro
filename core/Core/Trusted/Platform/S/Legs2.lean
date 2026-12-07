@@ -48,12 +48,12 @@ def KeyOf (i key : Nat) : Prop := ∃ nonce p, tr.op img i = some (.crypto key n
     inputs); a wrap takes a live key
     region and writes into a live region; every keyed hash is such an operation on its key register (as A's
     `mac` is a cryptographic step without a nonce). Nonces are unique per key region, across every start of the program.
-    A key leaves only by wrap, as in A and B: no live key region is given to an outside party, and no system
-    call sends or reads a byte of one. -/
+    A key leaves only by wrap, as in A and B: no window the host opens to a party outside the image covers a
+    byte of a live key region, and no system call sends or reads a byte of one. -/
 def CryptoHygiene : Prop :=
   (∀ i a c, tr.access img i = some a → ¬ LiveKindAt tr img c i 1 a.addr) ∧
-  (∀ i to base keep w, tr.op img i = some (.give to base keep w) → img.decl.outside to = true →
-    ∀ c, ¬ LiveKindAt tr img c i 1 base) ∧
+  (∀ i (s : SState) k n args r ps to base size w, tr[i]? = some (s, SEv.call k n args r ps) →
+    img.io.grants n args = some (to, base, size, w) → ∀ c x, base ≤ x → x < base + size → ¬ LiveKindAt tr img c i 1 x) ∧
   (∀ i (s : SState) k n args r ps a len, tr[i]? = some (s, SEv.call k n args r ps) → img.io.reads n args = some (a, len) →
     ∀ x c, a ≤ x → x < a + len → ¬ LiveKindAt tr img c i 1 x) ∧
   (∀ i key nonce p, tr.op img i = some (.crypto key nonce p) →
