@@ -122,12 +122,19 @@ def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
     else ch.1
   | e => e
 
-/-- The adversary's view of a history: its steps as `viewOf` shows them, every message sent, and the states of
+/-- The wall-clock time each message of a history was sent at, in order. -/
+def sendTimes (hw : Hw) (h : List Choice) : List Nat :=
+  h.flatMap fun ch => (CEv.emit ch.1).filterMap fun r => match r with
+    | .send .. => some (hw.wall ch.2.timeline)
+    | _ => none
+
+/-- The adversary's view of a history: its steps as `viewOf` shows them, every message sent, the states of
     the timing cells it shares with the wall-clock time at each change (`sharedSeen`), as a co-resident party
-    with a clock probes them: it may decide on timing too. -/
+    with a clock probes them, and the time each message was sent at, as a peer times a reply: it may decide on
+    timing too. -/
 noncomputable def advView (decl : Decl) (hw : Hw) (h : List Choice) :
-    List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) :=
-  (h.map (viewOf decl), sendsOf h, sharedSeen hw h)
+    List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat :=
+  (h.map (viewOf decl), sendsOf h, sharedSeen hw h, sendTimes hw h)
 
 /-- The adversary decides from its view only: on histories it reaches and cannot tell apart it takes steps it
     cannot tell apart. -/
@@ -172,7 +179,7 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) : Prop :=
         probOf decl u₀ A (fun h => T (sendsOf (beforeHw h))) k ≤
           (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf (beforeHw h))) k) ∧
     (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind decl hw u₀ →
-      ∀ (G : List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) → Nat) k,
+      ∀ (G : List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat → Nat) k,
         probOf decl u₀ A (fun h => answersAll (beforeHw h) ≤ b ∧
           firstAnswer q (beforeHw h) = some (G (advView decl hw (beforeHw h)))) k ≤ (p : ℚ) / r)
 

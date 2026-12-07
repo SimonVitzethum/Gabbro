@@ -211,7 +211,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
   have E := emitCtx_of hR hτl he hctx hhw hst
   induction htr with
   | stop => exact fun _ _ => TransientB.done
-  | @stale fw n l w w' r k off order ty width v lb f c' a' hins hsb hmem hf _ ih =>
+  | @stale fw n l w w' r k off order ty width v lb f c' a' hins hsb hmem _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
     obtain ⟨j, hj, hown, hval, hnc, hnf⟩ := bypass_since (dR := dR) dom run τ (Nat.le_of_lt hτl) _ hmem
@@ -221,15 +221,19 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     obtain ⟨hupd, hctxj⟩ := ownUpdate_read hR hjl hown'
     have hmh := mayHold_word hR hjl a'
     rw [← hval'] at hmh
-    refine TransientB.stale (lb := lb) (j := j) hins' hsb hj hupd hctxj hmh
-      (fun m h1 h2 hm => hnc m h1 h2 ((crash_reading (dR := dR) (dom := dom)).mpr hm))
-      (fun hsbT m o h1 h2 hm => ?_) ?_
-    · have hf' : f = false := by
-        cases f with
-        | false => rfl
-        | true => have := hf rfl; rw [hsbT] at this; cases this
-      obtain ⟨hml, hme⟩ := reading_at hm
-      exact hnf hf' m o h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_fence hme.symm])
+    have hsb' : (c' = c ∧ hw.storeBypass = true ∧ (hw.specBarrier = true → ∀ m o, j < m → m < τ →
+        (readX dom dR run).event m ≠ some (.fence c' o))) ∨ hw.bufferSampling = true := by
+      rcases hsb with ⟨hcc, hbp, hf⟩ | hs
+      · refine Or.inl ⟨hcc, hbp, fun hsbT m o h1 h2 hm => ?_⟩
+        have hf' : f = false := by
+          cases f with
+          | false => rfl
+          | true => have := hf rfl; rw [hsbT] at this; cases this
+        obtain ⟨hml, hme⟩ := reading_at hm
+        exact hnf hf' m o h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_fence hme.symm])
+      · exact Or.inr hs
+    refine TransientB.stale (lb := lb) (j := j) hins' hsb' hj hupd hctxj hmh
+      (fun m h1 h2 hm => hnc m h1 h2 ((crash_reading (dR := dR) (dom := dom)).mpr hm)) ?_
     · have hrel' := (hrel.set r v lb).next
       have h1 := ih _ hrel'
       rw [touchOf_rel hrel hrel' _] at h1

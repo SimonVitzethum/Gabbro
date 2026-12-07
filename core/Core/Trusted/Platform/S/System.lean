@@ -76,14 +76,16 @@ def detection (img : SImage) (tr : STrace) (c p : Nat) : Option Nat :=
         | _ => false
 
 /-- Faults are masked on S: with the declared bound `k` and detection point `p`, every run with at most `k`
-    faults has a fault-free run in which every context sent and received at least what it did, in order, up
+    faults has a fault-free run, with the other steps of the environment and the hardware of the run and in that
+    order, in which every context sent and received at least what it did, in order, up
     to the point at which it detected a fault after one came; and, as in A and B, no fault-free run marks the
     detection point, so it detects faults only. -/
 def FaultsMasked (img : SImage) (os : Os) (hw : SHw) : Prop :=
   (∀ k pt, img.decl.faults = some (k, some pt) → ∀ tr, Runs img os hw tr → faultsIn tr = 0 →
     ∀ i, tr.op img i ≠ some (.mark pt)) ∧
   ∀ k p, img.decl.faults = some (k, p) → ∀ tr, Runs img os hw tr → faultsIn tr ≤ k →
-    ∃ tr', Runs img os hw tr' ∧ faultsIn tr' = 0 ∧ ∀ c,
+    ∃ tr', Runs img os hw tr' ∧ faultsIn tr' = 0 ∧
+      envSeq tr' = (envSeq tr).filter (fun e => match e with | .fault .. => false | _ => true) ∧ ∀ c,
       (match p with
         | some p => match detection img tr c p with
           | some i => exchanges img (tr.take i) c

@@ -47,8 +47,9 @@ def KeyOf (i key : Nat) : Prop := ∃ nonce p, tr.op img i = some (.crypto key n
     uses, or no nonce and then a key region no other operation uses (a keyed hash is deterministic, so two
     results under one key compare their inputs); a wrap takes a live key region its thread holds and writes
     into a live region that is no key region, which its thread holds with the right to write; every keyed hash is such an operation on its key register (as A's
-    `mac` is a cryptographic step without a nonce). Nonces are unique per key region, across every start of the program.
-    A key region is created at most once at an address in a start, so each creation has its own key.
+    `mac` is a cryptographic step without a nonce). Nonces are unique per key region in a start, and a key region
+    used without a nonce serves one operation in a start: a key region is created at most once at an address in
+    a start, and the key store gives each start its own keys (`SHw.keyOf`), so each creation has its own key.
     A key leaves only by wrap, as in A and B: no window the host opens to a party outside the image covers a
     byte of a live key region, and no system call sends or reads a byte of one. -/
 def CryptoHygiene : Prop :=
@@ -62,8 +63,9 @@ def CryptoHygiene : Prop :=
     (∃ k, tr.thread i = some k ∧ HoldsAt tr img k key i) ∧
     (∀ nv, nonce = some nv → ∃ c base size label, LiveKindAt tr img c i 2 nv ∧ Allocates tr img c base size label ∧
       base ≤ nv ∧ nv < base + size ∧ ∃ k, tr.thread i = some k ∧ HoldsAt tr img k base i) ∧
-    (nonce = none → ∀ j, j ≠ i → ¬ KeyOf tr img j key) ∧
-    ∀ j v, j ≠ i → KeyOf tr img j key → NonceAt tr img i v → ¬ NonceAt tr img j v) ∧
+    (nonce = none → ∀ j, j ≠ i → KeyOf tr img j key → CrashBetween tr j i ∨ CrashBetween tr i j) ∧
+    ∀ j v, j ≠ i → KeyOf tr img j key → NonceAt tr img i v → NonceAt tr img j v →
+      CrashBetween tr j i ∨ CrashBetween tr i j) ∧
   (∀ (i : Nat) (s : SState) k rip d kr a, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.mac d kr a) →
     ∃ p, img.ann rip = some (.crypto kr none p)) ∧
   (∀ i j base size size' label label' p p' ly ly', j < i → tr.op img j = some (.alloc base size label 1 p ly) →

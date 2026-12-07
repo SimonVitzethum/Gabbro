@@ -122,7 +122,7 @@ theorem reading_noise {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rcases ho with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨_, _, hn⟩
     · exact hp.elim
     · exact ho.elim
-    · exact hn cell' w' rfl
+    · exact hn.2 cell' w' rfl
   | _ => rw [hr] at he; cases he
 
 /-- A write-back of the cache in the reading comes from hardware that may crash. -/
@@ -168,23 +168,44 @@ theorem revoked_kept (s₀ : State) (run : Run) :
       rw [Option.some.inj hrr]
       exact List.mem_cons_self ..
 
+/-- A context forced out stays forced out until a crash. -/
+theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
+    (h : c ∈ ((State.empty dom dR).after (run.take a)).forced) :
+    ∀ d, a + d ≤ run.length → (∀ m, a ≤ m → m < a + d → run[m]? ≠ some .crash) →
+      c ∈ ((State.empty dom dR).after (run.take (a + d))).forced := by
+  intro d
+  induction d with
+  | zero => exact fun _ _ => h
+  | succ d ih =>
+    intro hd hnc
+    have hk : a + d < run.length := by omega
+    have hp := ih (by omega) (fun m h1 h2 => hnc m h1 (by omega))
+    rw [show a + (d + 1) = a + d + 1 by omega, after_succ _ run hk]
+    have hnr : run[a + d] ≠ .crash := fun he => hnc (a + d) (by omega) (by omega)
+      (by rw [List.getElem?_eq_getElem hk, he])
+    generalize run[a + d] = r at hnr
+    cases r with
+    | preempt c₀ c' => exact List.mem_cons_of_mem _ hp
+    | crash => exact absurd rfl hnr
+    | _ => exact hp
+
 /-- After a forced exit of a context of the program, the reading has nothing of that context before the next
-    crash but answers and timing events: A forces it out by ending it, and an ended context does not act. -/
+    crash but answers: A forces it out by ending it, and an ended context does not act, and a context forced
+    out has no tick, touch or transient run either. -/
 theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {c : Ctx} (hc : decl.outside c = false) :
     ∀ j c₀ hs, (readX dom dR run).event j = some (.preempt c₀ c hs) →
       ∀ p ∈ evsFrom (readX dom dR run) c 0, j < p.1 →
-        (∃ m, p.2 = .recv c m) ∨ (∃ d, p.2 = .tick c d) ∨ (∃ cl w, p.2 = .touch c cl w) ∨
-        (∃ pc n cl w, p.2 = .spec c pc n cl w) ∨ p.2 = .crash ∨
+        (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨
         ∃ k, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash := by
   intro j c₀ hs hj p hp hjp
   have hdom := hR.wf.domain
   obtain ⟨_, hpe, hpm⟩ := (mem_evsFrom hdom _ 0 rfl p).mp hp
   rcases mine_iff.mp hpm with hpc | hpcr
   rotate_left
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpcr))))
+  · exact Or.inr (Or.inl hpcr)
   by_cases hcr : ∃ k, j < k ∧ k < p.1 ∧ (readX dom dR run).event k = some .crash
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hcr))))
+  · exact Or.inr (Or.inr hcr)
   obtain ⟨hjl, hjs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   have hrj : run[j] = .preempt c₀ c := by
     revert hjs
@@ -197,6 +218,9 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     show (upd _ c true) c = true
     unfold upd
     rw [if_pos rfl]
+  have hinF : c ∈ ((State.empty dom dR).after (run.take (j + 1))).forced := by
+    rw [after_succ _ run hjl, hrj]
+    exact List.mem_cons_self ..
   obtain ⟨hpl, hep⟩ := reading_at hpe
   have hctx : run[p.1].ctx = c := by rw [reading_step_ctx hR hpl hep]; exact hpc.1
   have hstay : ((State.empty dom dR).after (run.take p.1)).ended c = true := by
@@ -206,8 +230,13 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
       obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hin (p.1 - (j + 1)) (by omega)
         (by rw [show j + 1 + (p.1 - (j + 1)) = p.1 by omega]; exact he)
       exact (hcr ⟨k, by omega, by omega, (crash_reading (dR := dR) (dom := dom)).mp h3⟩).elim
+  have hstayF : c ∈ ((State.empty dom dR).after (run.take p.1)).forced := by
+    have := forced_stays dom run c hinF (p.1 - (j + 1)) (by omega) (fun m h1 h2 hm =>
+      hcr ⟨m, by omega, by omega, (crash_reading (dR := dR) (dom := dom)).mp hm⟩)
+    rw [show j + 1 + (p.1 - (j + 1)) = p.1 by omega] at this
+    exact this
   have ho := allSteps_at hR.origin hpl
-  rcases ho with ⟨c', _, hne, _, hc', _⟩ | ho | ⟨hTk, _⟩
+  rcases ho with ⟨c', _, hne, _, hc', _⟩ | ho | ⟨hTk, _, hTf, _⟩
   · rw [hctx] at hc'
     rw [← hc', hstay] at hne
     cases hne
@@ -255,22 +284,17 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     | _ =>
       rw [hr] at ho
       exact (ho : False).elim
-  · cases hr : run[p.1] with
+  · exfalso
+    cases hr : run[p.1] with
     | tick c' d =>
-      rw [hr] at hctx hep
-      have hcc : c' = c := hctx
-      subst hcc
-      exact Or.inr (Or.inl ⟨d, hep⟩)
+      rw [hr] at hctx hTf
+      exact hTf c' rfl (by rw [show c' = c from hctx]; exact hstayF)
     | touch c' cl w =>
-      rw [hr] at hctx hep
-      have hcc : c' = c := hctx
-      subst hcc
-      exact Or.inr (Or.inr (Or.inl ⟨cl, w, hep⟩))
+      rw [hr] at hctx hTf
+      exact hTf c' rfl (by rw [show c' = c from hctx]; exact hstayF)
     | spec c' pc n cl w =>
-      rw [hr] at hctx hep
-      have hcc : c' = c := hctx
-      subst hcc
-      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cl, w, hep⟩)))
+      rw [hr] at hctx hTf
+      exact hTf c' rfl (by rw [show c' = c from hctx]; exact hstayF)
     | noise cl w =>
       rw [hr] at hep
       have h2 := hpc.2
@@ -287,7 +311,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     (hsh : SharesConfined (readX dom dR (emitted CEv.emit es))) :
     ExecutionOf code hw decl.outside dom
       (Execution.ofList (readRun (State.empty dom dR) [] (emitted CEv.emit es)) dom dR) := by
-  have horig := (reaches_origin hreach).2
+  have horig := (reaches_origin hreach (fun _ h => absurd h List.not_mem_nil)).2
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) := ⟨horig, hg⟩
   have hdom := hR.wf.domain
   refine ⟨hR.wf, rfl, reading_runtime horig hg, reading_faults horig, reading_crashes horig,

@@ -116,12 +116,19 @@ def shapeOf (decl : Decl) : Ev → Ev
   | .fault l v => .fault l v
   | e => .mark e.ctx (e.ctorIdx + 1)
 
-/-- The adversary's view of an execution: the shapes of its events, the messages sent, and the states of the
-    timing cells it shares (`shared`) with the wall-clock time at each change, as over A: it may decide on
-    timing too. -/
+/-- The wall-clock time each message of an execution was sent at, in order. -/
+def Execution.sendTimes (x : Execution) (wall : List (Ctx × Nat) → Nat) : List Nat :=
+  (List.range x.size).filterMap fun i => match x.event i with
+    | some (.send ..) => some (wall (x.timelineBefore i))
+    | _ => none
+
+/-- The adversary's view of an execution: the shapes of its events, the messages sent, the states of the timing
+    cells it shares (`shared`) with the wall-clock time at each change, and the time each message was sent at,
+    as over A: it may decide on timing too. -/
 noncomputable def viewB (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (x : Execution) :
-    List (Option Ev) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) :=
-  ((List.range x.size).map fun i => (x.event i).map (shapeOf decl), x.sends, x.sharedSeen shared wall)
+    List (Option Ev) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat :=
+  ((List.range x.size).map fun i => (x.event i).map (shapeOf decl), x.sends, x.sharedSeen shared wall,
+    x.sendTimes wall)
 
 /-- The adversary decides from its view only. -/
 def AdversaryB.Blind (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (dom0 : Ctx → Nat)
@@ -153,7 +160,7 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
         probB decl dom0 A (fun h => T (lastExec dom0 (beforeHwB h)).sends) k ≤
           (p : ℚ) / r * probB decl dom0 A' (fun h => T (lastExec dom0 (beforeHwB h)).sends) k) ∧
     (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind decl shared wall dom0 →
-      ∀ (G : List (List (Option Ev) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat)) → Nat) k,
+      ∀ (G : List (List (Option Ev) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat) → Nat) k,
         probB decl dom0 A (fun h => (lastExec dom0 (beforeHwB h)).answersAll ≤ b ∧
           (lastExec dom0 (beforeHwB h)).firstAnswer q = some (G ((beforeHwB h).map (viewB decl shared wall)))) k ≤ (p : ℚ) / r)
 
