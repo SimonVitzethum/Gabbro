@@ -29,8 +29,12 @@ structure Impl where
   actor : State → Option Label → Option Nat
   /-- The step is visible to other contexts or to the outside. -/
   visible : Option Label → Bool
-  /-- The step is an error step. -/
-  error : Option Label → Prop
+  /-- The step is an error step (a fault of the hardware, made by the environment). -/
+  error : Option Label → Bool
+
+/-- What a step shows in an ideal run: a visible step, and an error step, which the ideal run must take as
+    the implementation took it. -/
+def Impl.shown (M : Impl) (l : Option M.Label) : Bool := M.visible l || M.error l
 
 /-- A path of steps of `M` from `s` to `t` with labels `ls`, every step satisfying `P` in the state before
     it. -/
@@ -45,11 +49,12 @@ inductive Path (M : Impl) (P : M.State → Option M.Label → Prop) : M.State �
 def Done (M : Impl) (c : Nat) (t : M.State) : Prop :=
   ∀ l u, M.step t l u → M.actor t l = some c → M.visible l = true
 
-/-- A unit of context `c`: one or more steps of `c`, none of them an error step, between which error steps of
-    the environment may strike, at most one of them visible, ending where the next step of `c` would be
-    visible. -/
+/-- A unit of context `c`: one or more steps, each a step of `c` that is no error step or an error step of the
+    environment striking inside the unit, at most one of them visible, ending where the next step of `c`
+    would be visible. -/
 def IsUnit (M : Impl) (c : Nat) (s : M.State) (ls : List (Option M.Label)) (t : M.State) : Prop :=
-  Path M (fun s l => M.actor s l = some c ∧ ¬ M.error l ∨ M.actor s l = none ∧ M.error l) s ls t ∧ ls ≠ [] ∧
+  Path M (fun s l => M.actor s l = some c ∧ M.error l = false ∨ M.actor s l = none ∧ M.error l = true) s ls t ∧
+    ls ≠ [] ∧
     (ls.filter M.visible).length ≤ 1 ∧ Done M c t
 
 /-- One step of the ideal run with the visible labels it shows: a whole unit of one context, or one step of
@@ -57,12 +62,12 @@ def IsUnit (M : Impl) (c : Nat) (s : M.State) (ls : List (Option M.Label)) (t : 
 inductive IStep (M : Impl) : M.State → List (Option M.Label) → M.State → Prop
   /-- A whole unit of one context, taken indivisibly. -/
   | unit {c : Nat} {s t : M.State} {ls : List (Option M.Label)} :
-      IsUnit M c s ls t → IStep M s (ls.filter M.visible) t
+      IsUnit M c s ls t → IStep M s (ls.filter M.shown) t
   /-- One step of the environment, unchanged. -/
   | env {s t : M.State} {l : Option M.Label} :
-      M.step s l t → M.actor s l = none → IStep M s ([l].filter M.visible) t
+      M.step s l t → M.actor s l = none → IStep M s ([l].filter M.shown) t
 
-/-- An ideal run from `s` to `t` showing the visible labels `obs`. -/
+/-- An ideal run from `s` to `t` showing the labels `obs` (visible and error steps). -/
 inductive IRun (M : Impl) : M.State → List (Option M.Label) → M.State → Prop
   /-- The empty run. -/
   | nil (s : M.State) : IRun M s [] s
@@ -71,10 +76,12 @@ inductive IRun (M : Impl) : M.State → List (Option M.Label) → M.State → Pr
       IStep M s o u → IRun M u os t → IRun M s (o ++ os) t
 
 /-- The implementation refines the ideal run from `s`: every run of the implementation that ends where no
-    context is inside a unit shows the visible labels of some ideal run from `s`. -/
+    context is inside a unit shows the visible labels of some ideal run from `s`, which takes exactly the
+    error steps the run took (in an order that may move an error inside a unit with the unit). -/
 def RefinesIdeal (M : Impl) (s : M.State) : Prop :=
   ∀ ls t, Path M (fun _ _ => True) s ls t → (∀ c, Done M c t) →
-    ∃ t', IRun M s (ls.filter M.visible) t'
+    ∃ t' obs, IRun M s obs t' ∧ obs.filter M.visible = ls.filter M.visible ∧
+      (obs.filter M.error).Perm (ls.filter M.error)
 
 /-- The ideal run is not degenerate: some machine refines it with a visible step, and some machine does
     not refine it. -/

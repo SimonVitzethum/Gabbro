@@ -378,7 +378,7 @@ def CEv.untimed : CEv → CEv
 /-- The implementation machine of program `p` as the ideal construction reads it: a step of a program context
     is that context's step, the outside steps are the environment's, and a step is visible when another
     context or the outside can see it (`visibleTo`), so a unit is a whole private stretch of one context; a
-    fault is an error step of the environment, which may strike inside a unit and shows nothing itself. -/
+    fault is an error step of the environment, which may strike inside a unit; the ideal run takes the same. -/
 def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   State := CSys
   Label := CEv
@@ -395,7 +395,7 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
     | some (.glitch ..) => false
     | none => false
   error e := match e with
-    | some (.env (.fault ..)) | some (.glitch ..) => True
-    | _ => False
+    | some (.env (.fault ..)) | some (.glitch ..) => true
+    | _ => false
 
 end Gabbro.Core.Goal

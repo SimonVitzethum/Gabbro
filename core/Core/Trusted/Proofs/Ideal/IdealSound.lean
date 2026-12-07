@@ -32,8 +32,8 @@ theorem Path.inv {M : Impl} {P : M.State → Option M.Label → Prop} {s ls t} (
 
 /-- Inversion of an ideal step. -/
 theorem IStep.inv {M : Impl} {s o t} (h : IStep M s o t) :
-    (∃ c ls, o = ls.filter M.visible ∧ IsUnit M c s ls t) ∨
-    ∃ l, o = [l].filter M.visible ∧ M.step s l t ∧ M.actor s l = none := by
+    (∃ c ls, o = ls.filter M.shown ∧ IsUnit M c s ls t) ∨
+    ∃ l, o = [l].filter M.shown ∧ M.step s l t ∧ M.actor s l = none := by
   cases h with
   | unit hu => exact Or.inl ⟨_, _, rfl, hu⟩
   | env hs ha => exact Or.inr ⟨_, rfl, hs, ha⟩
@@ -45,18 +45,18 @@ theorem IRun.inv {M : Impl} {s obs t} (h : IRun M s obs t) :
   | nil => exact Or.inl ⟨rfl, rfl⟩
   | cons hs rest => exact Or.inr ⟨_, _, _, rfl, hs, rest⟩
 
-/-- Every ideal step is a stretch of the implementation with the same visible labels. -/
+/-- Every ideal step is a stretch of the implementation with the same shown labels. -/
 theorem IStep.sound {M : Impl} {s o t} (h : IStep M s o t) :
-    ∃ ls, Path M (fun _ _ => True) s ls t ∧ ls.filter M.visible = o := by
+    ∃ ls, Path M (fun _ _ => True) s ls t ∧ ls.filter M.shown = o := by
   cases h with
   | unit hu =>
       obtain ⟨hp, _, _, _⟩ := hu
       exact ⟨_, Path.mono (fun _ _ _ => trivial) hp, rfl⟩
   | env hs _ => exact ⟨_, .cons hs trivial (.nil _), rfl⟩
 
-/-- Every ideal run is a run of the implementation with the same visible labels. -/
+/-- Every ideal run is a run of the implementation with the same shown labels. -/
 theorem IRun.sound {M : Impl} : ∀ {s obs t}, IRun M s obs t →
-    ∃ ls, Path M (fun _ _ => True) s ls t ∧ ls.filter M.visible = obs
+    ∃ ls, Path M (fun _ _ => True) s ls t ∧ ls.filter M.shown = obs
   | _, _, _, .nil s => ⟨[], .nil s, rfl⟩
   | _, _, _, .cons hs rest => by
       obtain ⟨ls, hp, ho⟩ := hs.sound

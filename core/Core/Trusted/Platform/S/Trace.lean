@@ -368,10 +368,11 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
         let l := τ.reg k d ||| τ.reg k r ||| c
         let as := τ.ans k d ++ τ.ans k r ++ ca
         let lf := match i with | .alu .imul .. => l ||| τ.flag k | _ => l
-        { τ with reg := setR d l, flag := setF lf, rel := setV d rr, ans := setA d as, flagAns := setFA as }
+        let fa := match i with | .alu .imul .. => as ++ τ.flagAns k | _ => as
+        { τ with reg := setR d l, flag := setF lf, rel := setV d rr, ans := setA d as, flagAns := setFA fa }
       | .div r =>
         let l := τ.reg k r ||| τ.reg k .rax ||| τ.reg k .rdx ||| c ||| τ.flag k
-        let as := τ.ans k r ++ τ.ans k .rax ++ τ.ans k .rdx ++ ca
+        let as := τ.ans k r ++ τ.ans k .rax ++ τ.ans k .rdx ++ ca ++ τ.flagAns k
         { τ with reg := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then l else τ.reg k' q, flag := setF l,
                  rel := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then rr else τ.rel k' q,
                  ans := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then as else τ.ans k' q, flagAns := setFA as }
@@ -392,8 +393,8 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
                  flagAns := setFA as }
       | .hash d a b =>
         let l := τ.reg k a ||| τ.reg k b ||| c ||| τ.flag k
-        let as := τ.ans k a ++ τ.ans k b ++ ca
-        { τ with reg := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then l else τ.reg k' q, flag := setF l,
+        let as := τ.ans k a ++ τ.ans k b ++ ca ++ τ.flagAns k
+        { τ with reg := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then l else τ.reg k' q, flag := setF l, flagAns := setFA as,
                  rel := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then false else τ.rel k' q,
                  ans := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then as else τ.ans k' q }
       | .mac d kr a =>
@@ -401,8 +402,8 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
           | some (.crypto key _ _) => key == kr
           | _ => false
         let l := τ.reg k a ||| τ.reg k kr ||| c ||| τ.flag k
-        let as := τ.ans k a ++ τ.ans k kr ++ ca
-        { τ with reg := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then l else τ.reg k' q, flag := setF l,
+        let as := τ.ans k a ++ τ.ans k kr ++ ca ++ τ.flagAns k
+        { τ with reg := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then l else τ.reg k' q, flag := setF l, flagAns := setFA as,
                  rel := fun k' q => if k' = k ∧ q = d then keyed else if k' = k ∧ (q = .rcx ∨ q = .r11) then false
                    else τ.rel k' q,
                  ans := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then as else τ.ans k' q }

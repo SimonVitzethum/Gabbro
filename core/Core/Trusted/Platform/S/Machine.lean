@@ -129,14 +129,15 @@ def logicFlags (r : Nat) : Flags := ⟨decide (word r = 0), false, decide (signe
 
 /-- The flags an arithmetic instruction sets, as x86-64 defines them: `add` its zero, carry and the sign of the
     exact signed sum (sign differs from overflow), `sub` those of a comparison, a logical operation those of its
-    result; the flags `imul` leaves undefined come from the processor (`undef`). -/
+    result; `imul` its carry (the signed product does not fit), the flags it leaves undefined come from the
+    processor (`undef`). -/
 def aluFlags (undef : Nat → Nat → Flags) : AluOp → Nat → Nat → Flags
   | .add, a, b => ⟨decide (word (a + b) = 0), decide (wordMod ≤ word a + word b), decide (signed a + signed b < 0)⟩
   | .sub, a, b => cmpFlags a b
   | .and, a, b => logicFlags (Nat.land (word a) (word b))
   | .or, a, b => logicFlags (Nat.lor (word a) (word b))
   | .xor, a, b => logicFlags (Nat.xor (word a) (word b))
-  | .imul, a, b => undef a b
+  | .imul, a, b => { undef a b with cf := decide (signed (a * b) ≠ signed a * signed b) }
 
 /-- Whether a condition holds under the flags. -/
 def Cond.holds : Cond → Flags → Bool
@@ -233,8 +234,8 @@ structure SHw where
   /-- Whether `lfence` stops transient execution (the row `speculationBarrier` selects it). -/
   specBarrier : Bool
   /-- What the rows `hash` and `mac` leave in `rcx`, `r11` and the flags, as functions of the instruction's
-      address, the flags before and their data words (a row behind a call leaves the return address and the old
-      flags; no row leaves key material there). -/
+      address, the flags before and their data words (a row reached by a system call leaves the return address
+      and the old flags; a row writes no memory and leaves no key material there). -/
   undef : Nat → Flags → Nat → Nat → Nat × Nat × Flags
 
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the

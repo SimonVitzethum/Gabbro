@@ -61,7 +61,7 @@ def Execution.StartsWith (x : Execution) (evs : List Ev) : Prop :=
 
 /-- The executions `E` with outside parties `outside` as an implementation machine of the ideal
     construction: a step adds the next event of an execution in `E` that starts with the events so far; a
-    fault is an error step of the environment, which may strike inside a unit and shows nothing itself. -/
+    fault is an error step of the environment, which may strike inside a unit; the ideal run takes the same. -/
 def implB (E : Execution → Prop) (outside : Ctx → Bool) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
@@ -75,7 +75,7 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) : IdealRun.Impl wher
     | some (_, v) => v
     | none => false
   error l := match l with
-    | some (.fault .., _) => True
-    | _ => False
+    | some (.fault .., _) => true
+    | _ => false
 
 end Gabbro.Core.Axiomatic

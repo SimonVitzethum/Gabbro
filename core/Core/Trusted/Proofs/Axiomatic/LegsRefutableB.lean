@@ -181,18 +181,18 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
           change i + 1 < 1 at hi
           omega⟩, rfl, rfl⟩ trivial
       (.cons ⟨sendV, _, Or.inl rfl, ⟨Nat.le_refl 2, fun i hi => rfl⟩, rfl, rfl⟩ trivial (.nil _))
-  obtain ⟨t', hr⟩ := h _ _ hp fun c l u hs _ => (two_step2 rfl hs).elim
+  obtain ⟨t', obs, hr, hv, _⟩ := h _ _ hp fun c l u hs _ => (two_step2 rfl hs).elim
   have hfilt : List.filter twoImpl.visible [twoLabel [] privA, twoLabel [privA] sendV] =
       [twoLabel [privA] sendV] := rfl
-  rw [hfilt] at hr
-  rcases IdealRun.IRun.inv hr with ⟨hc, _⟩ | ⟨u, o, os, ho, hs, hr'⟩
-  · cases hc
+  rw [hfilt] at hv
+  rcases IdealRun.IRun.inv hr with ⟨rfl, _⟩ | ⟨u, o, os, rfl, hs, hr'⟩
+  · cases hv
   · rcases IdealRun.IStep.inv hs with ⟨c, ls, rfl, hp, hne, _, hdone⟩ | ⟨l, rfl, hst, hact⟩
     · rcases IdealRun.Path.inv hp with ⟨rfl, _⟩ | ⟨l, u1, ms, rfl, hst, hP, hp'⟩
       · exact hne rfl
       · obtain ⟨rfl, rfl⟩ := two_step0 hst
         have hc : c = 0 := by
-          have := hP.elim (·.1) (fun h => h.2.elim)
+          have := hP.elim (·.1) (fun h => absurd h.2 (by decide))
           change some 0 = some c at this
           exact (Option.some.inj this).symm
         subst hc
@@ -202,15 +202,16 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
           change false = true at this
           cases this
         · rcases two_step1 hst' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-          · have h1 := hP'.elim (·.1) (fun h => h.2.elim)
+          · have h1 := hP'.elim (·.1) (fun h => absurd h.2 (by decide))
             change some 1 = some 0 at h1
             cases h1
           · rcases IdealRun.Path.inv hp'' with ⟨rfl, rfl⟩ | ⟨l3, u3, ms3, rfl, hst'', _, _⟩
             · have hos := two_irun2 rfl hr'
               subst hos
-              have hf : List.filter twoImpl.visible [twoLabel [] privA, twoLabel [privA] privB] ++ [] = [] := rfl
-              rw [hf] at ho
-              cases ho
+              have hf : List.filter twoImpl.visible
+                  (List.filter twoImpl.shown [twoLabel [] privA, twoLabel [privA] privB] ++ []) = [] := rfl
+              rw [hf] at hv
+              cases hv
             · exact two_step2 rfl hst''
     · obtain ⟨rfl, rfl⟩ := two_step0 hst
       change some 0 = none at hact
