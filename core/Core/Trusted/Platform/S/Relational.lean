@@ -302,12 +302,10 @@ def Portable (os : Os) (hw : SHw) : Prop :=
 def prefixOf (st : Nat → SState) (lb : Nat → SEv) (n : Nat) : STrace := (List.range n).map fun m => (st m, lb m)
 
 /-- An infinite run of the image from its start, along which the host keeps its contract (fresh mappings,
-    outside writes only through open windows) and the hardware faults only finitely often (a fairness premise
-    of the hardware, which only the progress legs use). -/
+    outside writes only through open windows). -/
 def InfRun (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) : Prop :=
   st 0 = SState.start ∧ (∀ n, SStep img.code os hw (st n) (lb n) (st (n + 1))) ∧
-  (∀ n, FreshMaps img.io img.decl.durable (prefixOf st lb n) ∧ OutsideKeeps (prefixOf st lb n) img) ∧
-  ∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ ∀ k r v, lb m ≠ .glitch k r v
+  ∀ n, FreshMaps img.io img.decl.durable (prefixOf st lb n) ∧ OutsideKeeps (prefixOf st lb n) img
 
 /-- Thread `k` can take a step in the state. -/
 def Enabled (os : Os) (hw : SHw) (s : SState) (k : Nat) : Prop := ∃ e s', SStep img.code os hw s e s' ∧ e.thread = some k
@@ -352,10 +350,12 @@ def Advances (img : SImage) (os : Os) (st : Nat → SState) (lb : Nat → SEv) (
 section
 variable (img : SImage)
 
-/-- Progress on S: on a fair infinite run, a thread that has not exited advances again, or waits for the
-    outside, unless the machine crashes first; threads that spin on each other never advance. -/
+/-- Progress on S: on a fair infinite run with finitely many faults (a fairness premise of the hardware), a
+    thread that has not exited advances again, or waits for the outside, unless the machine crashes first;
+    threads that spin on each other never advance. -/
 def Progresses (os : Os) (hw : SHw) : Prop :=
-  ∀ st lb, InfRun img os hw st lb → Fair img os hw st lb → ∀ n k t, (st n).threads k = some t → t.done = false →
+  ∀ st lb, InfRun img os hw st lb → Fair img os hw st lb →
+    (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ ∀ k r v, lb m ≠ .glitch k r v) → ∀ n k t, (st n).threads k = some t → t.done = false →
     ∃ m, n ≤ m ∧ (Advances img os st lb m k ∨ WaitsOutside img (st m) k ∨ lb m = .crash)
 
 /-- Availability on S: on an infinite run under a scheduler fair with bound `b`, a thread of a domain with a
@@ -371,7 +371,8 @@ end
 /-- The implementation machine S of an image for the ideal run: its steps are the steps of S, made by their
     thread or, for drains, evictions, crashes and faults, by the environment; a step is visible when another
     thread or the outside can see it: a system call, a flush, a store reaching memory, a locked instruction, an
-    access marked atomic (as A and B show atomic accesses), a write-back, a crash or a fault. -/
+    access marked atomic (as A and B show atomic accesses), a write-back or a crash; a fault is an error step of
+    the environment, which may strike inside a unit. -/
 def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   State := SState
   Label := SEv
@@ -384,17 +385,19 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
       | some (.load ..) => isAtomicMark (img.ann rip)
       | some (.store ..) => isAtomicMark (img.ann rip)
       | _ => false
+    | some (.fault ..) | some (.glitch ..) => false
     | some _ => true
     | none => false
   error l := match l with
     | some (.fault ..) | some (.glitch ..) => True
     | _ => False
 
-/-- Refinement on S: every fault-free run of the code from its start along which the host keeps its contract
-    and that ends where no thread is inside a unit shows the visible steps of an ideal run built from S. -/
+/-- Refinement on S: every run of the code from its start along which the host keeps its contract and that
+    ends where no thread is inside a unit shows the visible steps of an ideal run built from S (faults may
+    strike inside a unit). -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
   ∀ tr s, SRun img os hw SState.start tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img →
-    (∀ p ∈ tr, ¬ (implS img os hw).error (some p.2)) → (∀ c, IdealRun.Done (implS img os hw) c s) →
+    (∀ c, IdealRun.Done (implS img os hw) c s) →
     ∃ t', IdealRun.IRun (implS img os hw) SState.start ((tr.map fun p => some p.2).filter (implS img os hw).visible) t'
 
 end Gabbro.Core.S

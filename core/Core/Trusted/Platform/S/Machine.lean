@@ -15,7 +15,8 @@ public import Mathlib.Data.Nat.Basic
   its instructions touch and compute then stays measurable although the run is undone. A party outside the program may write any byte at any time (which
   bytes it may write is the host contract's: the regions given to it, `OutsideKeeps`).
 
-  Two things are assumed and nothing else: that x86-64 hardware executes these instructions so, and that the
+  Two things are assumed and nothing else: that x86-64 hardware executes these instructions so (with the
+  rows `hash` and `mac` as the target table gives them, `SHw.undef`), and that the
   operating system answers a system call within its contract (`Os`): it returns a value the contract allows,
   writes into the calling thread's memory only bytes the contract allows (through the thread's store
   buffer, as stores of the same core), starts a thread where the contract says, and ends a thread that
@@ -217,9 +218,10 @@ structure SHw where
   /-- The key store of the hardware: the key of the key region at each address, held outside memory. -/
   keyOf : Nat → Nat
   /-- The flags `imul` leaves undefined, and the flags of `div` (all undefined), as this processor sets them:
-      a fixed function of the operands, which processors of different vendors may choose differently. -/
-  imulFlags : Nat → Nat → Flags
-  divFlags : Nat → Nat → Flags
+      a fixed function of the flags before and the operands, which processors of different vendors may choose
+      differently. -/
+  imulFlags : Flags → Nat → Nat → Flags
+  divFlags : Flags → Nat → Nat → Flags
   /-- The address `syscall` leaves in `rcx` for the instruction at an index: its byte address in the image. -/
   retAddr : Nat → Nat
   /-- The word `syscall` leaves in `r11` for the flags of S: the whole flags register, with its fixed bits and
@@ -230,9 +232,10 @@ structure SHw where
   doit : Bool
   /-- Whether `lfence` stops transient execution (the row `speculationBarrier` selects it). -/
   specBarrier : Bool
-  /-- What the rows `hash` and `mac` leave in `rcx`, `r11` and the flags, as functions of their data words (the
-      row leaves no key material there). -/
-  undef : Nat → Nat → Nat × Nat × Flags
+  /-- What the rows `hash` and `mac` leave in `rcx`, `r11` and the flags, as functions of the instruction's
+      address, the flags before and their data words (a row behind a call leaves the return address and the old
+      flags; no row leaves key material there). -/
+  undef : Nat → Flags → Nat → Nat → Nat × Nat × Flags
 
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
     memory as the thread reads it, the results it may return, the stores it may make into the thread's
@@ -269,6 +272,10 @@ inductive SEv where
   | spec (k : Nat) (preds : List Nat) (obs : List (Nat × Nat × Nat))
   | outside (party a v : Nat)
 
+/-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
+def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=
+  { (((t.set .rcx u.1).set .r11 u.2.1).set d v).next with flags := u.2.2 }
+
 /-- One instruction of thread `t` in memory `m`, giving the thread after it and the stores it buffers;
     locked instructions and `mfence` run only with an empty buffer and write memory directly. -/
 inductive Exec (hw : SHw) (m : Bytes) (t : Thread) : SInstr → Thread → Bytes → Prop where
@@ -279,11 +286,11 @@ inductive Exec (hw : SHw) (m : Bytes) (t : Thread) : SInstr → Thread → Bytes
       Exec hw m t (.store o s) { t.next with buf := t.buf ++ [⟨t.addr o, bytesOf (t.reg s)⟩] } m
   | alu (o : AluOp) (d s : GReg) :
       Exec hw m t (.alu o d s)
-        { (t.set d (o.eval (t.reg d) (t.reg s))).next with flags := aluFlags hw.imulFlags o (t.reg d) (t.reg s) } m
+        { (t.set d (o.eval (t.reg d) (t.reg s))).next with flags := aluFlags (hw.imulFlags t.flags) o (t.reg d) (t.reg s) } m
   | div (s : GReg) : t.reg s ≠ 0 → (t.reg .rdx * wordMod + t.reg .rax) / t.reg s < wordMod →
       Exec hw m t (.div s)
         { ((t.set .rax ((t.reg .rdx * wordMod + t.reg .rax) / t.reg s)).set .rdx
-            ((t.reg .rdx * wordMod + t.reg .rax) % t.reg s)).next with flags := hw.divFlags (t.reg .rdx * wordMod + t.reg .rax) (t.reg s) } m
+            ((t.reg .rdx * wordMod + t.reg .rax) % t.reg s)).next with flags := hw.divFlags t.flags (t.reg .rdx * wordMod + t.reg .rax) (t.reg s) } m
   | cmp (a b : GReg) : Exec hw m t (.cmp a b) { t.next with flags := cmpFlags (t.reg a) (t.reg b) } m
   | jmp (k : Nat) : Exec hw m t (.jmp k) { t with rip := k } m
   | jccTaken (cc : Cond) (k : Nat) : cc.holds t.flags = true → Exec hw m t (.jcc cc k) { t with rip := k } m
@@ -298,13 +305,11 @@ inductive Exec (hw : SHw) (m : Bytes) (t : Thread) : SInstr → Thread → Bytes
         { (t.set .rax (read64 m (t.addr o))).next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) } m
   | mfence : t.buf = [] → Exec hw m t .mfence t.next m
   | hash (d a b : GReg) :
-      Exec hw m t (.hash d a b) { (((t.set .rcx (hw.undef (t.reg a) (t.reg b)).1).set .r11 (hw.undef (t.reg a)
-        (t.reg b)).2.1).set d (hw.hash (t.reg a) (t.reg b))).next with flags := (hw.undef (t.reg a) (t.reg b)).2.2 } m
+      Exec hw m t (.hash d a b) (t.afterRow (hw.undef t.rip t.flags (t.reg a) (t.reg b)) d (hw.hash (t.reg a) (t.reg b))) m
   | setcc (d : GReg) (cc : Cond) :
       Exec hw m t (.setcc d cc) (t.set d (word (t.reg d / 256 * 256 + if cc.holds t.flags then 1 else 0))).next m
   | mac (d k a : GReg) :
-      Exec hw m t (.mac d k a) { (((t.set .rcx (hw.undef 0 (t.reg a)).1).set .r11 (hw.undef 0 (t.reg a)).2.1).set d
-        (hw.mac (hw.keyOf (t.reg k)) (t.reg a))).next with flags := (hw.undef 0 (t.reg a)).2.2 } m
+      Exec hw m t (.mac d k a) (t.afterRow (hw.undef t.rip t.flags 0 (t.reg a)) d (hw.mac (hw.keyOf (t.reg k)) (t.reg a))) m
   | lfence : Exec hw m t .lfence t.next m
 
 /-- What an instruction of thread `t` over memory `m` shows a party sharing the core, as records `(kind, a, b)`:
