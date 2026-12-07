@@ -226,10 +226,13 @@ def RaceFree (init : State) (steps : Run) : Prop :=
 
 /-- No cell reaches an outside party above its clearance: a handle granted or shared to an outside party names
     a cell whose label the party may receive and that is no key (a key leaves only by `wrap`, whatever its
-    label); and no outside party is started as a context of the program. -/
+    label); no outside party is started as a context of the program; and a handle granted to a context of the
+    program goes to one that runs (started and not ended), so no grant parks a cell with a context that never
+    ends and thereby escapes leak freedom. -/
 def outsideClearAt (decl : Decl) (s : State) : Step → Prop
-  | .grant _ d cap _ => decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
-      ∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key
+  | .grant _ d cap _ => (decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
+      ∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
+      (decl.outside d = false → s.started d = true ∧ s.ended d = false)
   | .share _ d cap => decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
       ∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key
   | .spawn _ c' _ => decl.outside c' = false

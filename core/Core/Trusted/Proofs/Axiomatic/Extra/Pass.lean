@@ -416,7 +416,7 @@ theorem extraShareBad : ∀ j, j < 16 → j + 20 ≠ 24 → (bExtraList xShB PSh
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_none _ _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
@@ -437,7 +437,7 @@ theorem extraGrant : ∀ j, j < 16 → j + 20 ≠ 23 → (bExtraList xGr PGrant)
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_none _ _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl | exact crashScoped_noCrash rfl
@@ -447,7 +447,7 @@ theorem indepGrant : (∀ j, j < bLegCount → j ≠ 23 → (bFullList xGr PGran
     ¬ (bFullList xGr PGrant).getD 23 True := by
   refine ⟨bFull_of (fun j hj _ => xGr_guarantees j hj) extraGrant, fun h => ?_⟩
   have h' : OutsideCleared xGr (fun c => decide (c = 3)) (fun _ => 0) := h
-  have := (h' 1 0 3 hGr (Or.inl ⟨none, rfl⟩) rfl).1 1 (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, rfl⟩⟩)
+  have := (h'.1 1 0 3 hGr (Or.inl ⟨none, rfl⟩) rfl).1 1 (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, rfl⟩⟩)
   exact absurd this (by decide)
 
 end Gabbro.Core.Axiomatic

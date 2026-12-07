@@ -76,6 +76,62 @@ theorem storesWithinLabel_of (h : writesFit evs = true) : StoresWithinLabel (Exe
         exact hnone n size owner l kind purpose ⟨c, dur, ly, hn⟩
       | _ => cases hfa
 
+/-- The context a spawn starts, the context an end ends, whether an event is a crash. -/
+def spawnedCtx : Option Ev → Option Ctx
+  | some (.spawn _ d _) => some d
+  | _ => none
+
+def endedCtx : Option Ev → Option Ctx
+  | some (.endCtx d) => some d
+  | _ => none
+
+def isCrash : Option Ev → Bool
+  | some .crash => true
+  | _ => false
+
+theorem spawnedCtx_some {o : Option Ev} {d : Ctx} (h : spawnedCtx o = some d) : ∃ c₀ dm, o = some (.spawn c₀ d dm) := by
+  cases o with
+  | none => cases h
+  | some e => cases e <;> cases h <;> exact ⟨_, _, rfl⟩
+
+/-- The grant at `i` goes to a context that runs: `0` or one spawned before with no crash since, and in either
+    case not ended before. -/
+def grantRunsAt (evs : List Ev) (i : Nat) (d : Ctx) : Bool :=
+  (decide (d = 0) || (List.range i).any fun s => decide (spawnedCtx evs[s]? = some d) &&
+      (List.range i).all fun k => decide (s < k → isCrash evs[k]? = false)) &&
+    (List.range i).all fun e => decide (endedCtx evs[e]? ≠ some d)
+
+/-- Every grant goes to a context that runs. -/
+def grantsRun (evs : List Ev) : Bool :=
+  (List.range evs.length).all fun i => match evs[i]? with
+    | some (.grant _ d _ _) => grantRunsAt evs i d
+    | _ => true
+
+theorem outsideCleared_of (h : grantsRun evs = true) (cl : Ctx → Nat) :
+    OutsideCleared (Execution.ofList evs dom) (fun _ => false) cl := by
+  refine ⟨fun i c d hh _ ho => (by cases ho), fun i c d hh a he _ => ?_⟩
+  have he' : evs[i]? = some (.grant c d hh a) := he
+  have hi : i < evs.length := lt_of_event he
+  have hg : grantRunsAt evs i d = true := by
+    have hm := List.all_eq_true.mp h i (List.mem_range.mpr hi)
+    rw [he'] at hm
+    exact hm
+  simp only [grantRunsAt, Bool.and_eq_true, Bool.or_eq_true, List.any_eq_true, List.all_eq_true,
+    List.mem_range, decide_eq_true_eq] at hg
+  obtain ⟨h0, hend⟩ := hg
+  refine ⟨?_, fun e he hee => ?_⟩
+  · rcases h0 with h0 | ⟨s, hs, hsp, hnc⟩
+    · exact Or.inl h0
+    · obtain ⟨c₀, dm, hes⟩ := spawnedCtx_some hsp
+      refine Or.inr ⟨s, c₀, dm, hes, hs, fun k h1 h2 hk => ?_⟩
+      have hc := hnc k h2 h1
+      rw [show evs[k]? = some .crash from hk] at hc
+      cases hc
+  · have hee' : evs[e]? = some (.endCtx d) := hee
+    have hc := hend e he
+    rw [hee'] at hc
+    exact absurd rfl hc
+
 /-- No share. -/
 def noShare (evs : List Ev) : Bool := evs.all fun e => match e with
   | .share .. => false

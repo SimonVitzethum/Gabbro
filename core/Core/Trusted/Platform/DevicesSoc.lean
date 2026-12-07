@@ -154,8 +154,9 @@ def interruptControllerProgram (lines : Nat) : List Instr :=
     .jump 13 ]
 
 /-- A performance counter: while enabled (word `0`, read with acquire order) it publishes the count (word `1`,
-    release) and raises its line `bit` (a release store of one into word `bit` of the line cell) once the count
-    reaches the threshold (word `2`, read with acquire order), then disables itself. -/
+    release), and once the count reaches the threshold (word `2`, read with acquire order) it disables itself and
+    then raises its line `bit` (a release store of one into word `bit` of the line cell), as a real counter
+    freezes before its interrupt is delivered, so a re-enable the handler writes after the line is never lost. -/
 def perfCounterProgram (bit : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 7 bit,
     .pick 0 0, .pick 1 1,
@@ -167,8 +168,8 @@ def perfCounterProgram (bit : Nat) : List Instr :=
     .load 5 0 2 .acq 0 1,
     .arith .lt 6 4 5,
     .branch 6 6,
-    .store 1 7 1 .rel 0 1 none,
     .store 0 0 0 .rel 0 1 none,
+    .store 1 7 1 .rel 0 1 none,
     .jump 6 ]
 
 /-- A microcode update unit: on a request it computes the keyed hash of the image (word `0` of handle `1`)
@@ -222,11 +223,13 @@ def rngProgram (qbase stride : Nat) : List Instr :=
     .arith .add 7 7 8,
     .jump 5 ]
 
-/-- A timer: word `0` of its cell is a mailbox for a deadline, which the driver sets with an atomic store and the
-    timer takes atomically (`swap` with zero), so the timer never overwrites a deadline the driver set; the
-    newest deadline taken is the one in force (register `2`). Once the clock reached it, the timer disarms and
-    raises its line `bit` (a release store of one into word `bit` of the line cell), as a deadline comparator
-    fires once per deadline and keeps one set again. -/
+/-- A timer: word `0` of its cell is a mailbox for a deadline, which the driver sets with an atomic store of the
+    deadline plus one (a stored zero is an empty mailbox) and the timer takes atomically (`swap` with zero), so
+    the timer never overwrites a deadline the driver set; the newest value taken minus one is the deadline in
+    force (register `2`), and a stored one sets it to zero, which disarms the timer, as writing zero to a
+    deadline register does. Once the clock reached the deadline, the timer disarms and raises its line `bit` (a
+    release store of one into word `bit` of the line cell), as a deadline comparator fires once per deadline
+    and keeps one set again. -/
 def timerProgram (bit : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 7 bit,
     .pick 0 0, .pick 1 1,
@@ -234,7 +237,7 @@ def timerProgram (bit : Nat) : List Instr :=
     .swap 6 0 0 0 .acqRel 0 1,
     .branch 6 9,
     .jump 10,
-    .arith .add 2 6 0,
+    .arith .sub 2 6 1,
     .branch 2 12,
     .jump 6,
     .clock 3,

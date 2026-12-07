@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Agree.Once
 public import Core.Trusted.Axiomatic.Bounds
+public import Core.Trusted.Proofs.AB.Run.Facts
 
 /-
   A and B agree on the labels of cells: the label B finds for the handle of a usable cell is the label A
@@ -75,11 +76,49 @@ theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run
     exact ((toCellKind_eq_iff cell.kind .key cell.exec false).mp hk).1
   · exact (reading_freshGen _ run dom a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hna ha hn).elim
 
+/-- A grant of the reading to a context of the program goes to one that runs: context `0` or one spawned
+    before with no crash since, and not ended since its last crash, as A requires. -/
+theorem agree_grantRuns {decl : Decl} {dom : Ctx → Domain} {run : Run}
+    (hoc : Gabbro.Core.Ref.OutsideCleared decl (State.empty dom dR) run) :
+    ∀ i c d h a, (readX dom dR run).event i = some (.grant c d h a) → decl.outside d = false →
+      (d = 0 ∨ ∃ s c₀ dm, (readX dom dR run).event s = some (.spawn c₀ d dm) ∧ s < i ∧
+        ∀ k, s < k → k < i → (readX dom dR run).event k ≠ some .crash) ∧
+      ∀ e, e < i → (readX dom dR run).event e = some (.endCtx d) →
+        ∃ k, e ≤ k ∧ k < i ∧ (readX dom dR run).event k = some .crash := by
+  intro i c d h a hev hout
+  obtain ⟨hk, hstep⟩ := reading_at (hev : (readRun (State.empty dom dR) [] run)[i]? = _)
+  have ho := allSteps_at hoc hk
+  generalize run[i] = r at hstep ho
+  obtain ⟨cap, auth, hr, _⟩ := readStep_grant_inv hstep.symm
+  subst hr
+  obtain ⟨hst, hend⟩ := ho.2 hout
+  refine ⟨?_, fun e he hee => ?_⟩
+  · by_cases hd0 : d = 0
+    · exact Or.inl hd0
+    · right
+      obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 i (Nat.le_of_lt hk) hst
+      refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 hm => ?_⟩
+      obtain ⟨hml, hme⟩ := reading_at hm
+      exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+  · obtain ⟨hel, hee'⟩ := reading_at (hee : (readRun (State.empty dom dR) [] run)[e]? = _)
+    have hre := readStep_endCtx hee'.symm
+    have hended : ((State.empty dom dR).after (run.take (e + 1))).ended d = true := by
+      rw [after_succ _ run hel, hre]
+      show (if d = d then true else _) = true
+      rw [if_pos rfl]
+    obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hended (i - (e + 1)) (by omega)
+      (by rw [show e + 1 + (i - (e + 1)) = i by omega]; exact hend)
+    refine ⟨k, by omega, by omega, ?_⟩
+    show (readRun (State.empty dom dR) [] run)[k]? = some .crash
+    rw [reading_at_step h3]
+    rfl
+
 /-- No cell of the reading of a confined run that keeps outside clearance reaches an outside party above its
     clearance through a grant or a share. -/
 theorem agree_outsideCleared {decl : Decl} {dom : Ctx → Domain} {run : Run}
     (hcf : Confinement (State.empty dom dR) run) (hoc : Gabbro.Core.Ref.OutsideCleared decl (State.empty dom dR) run) :
     Gabbro.Core.Axiomatic.OutsideCleared (readX dom dR run) decl.outside decl.clearance := by
+  refine ⟨?_, agree_grantRuns hoc⟩
   intro i c d h hev hout
   have hev' : ∃ e, (readX dom dR run).event i = some e ∧
       ((∃ a, e = .grant c d h a) ∨ e = .share c d h) := by
@@ -97,7 +136,7 @@ theorem agree_outsideCleared {decl : Decl} {dom : Ctx → Domain} {run : Run}
     rcases hform with ⟨a, ha⟩ | ha
     · cases ha
       obtain ⟨_, cell, hcell, _, hgen⟩ := hc
-      obtain ⟨hf, hkey⟩ := ho hout
+      obtain ⟨hf, hkey⟩ := ho.1 hout
       refine ⟨fun lb hlb => ?_, fun a size owner l purpose hcr => hkey cell hcell (key_read (Nat.le_of_lt hk) hcell hgen hcr)⟩
       rw [hcell] at hf
       rw [cellLabel_read (Nat.le_of_lt hk) hcell hgen lb hlb]

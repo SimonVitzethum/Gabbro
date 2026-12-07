@@ -21,10 +21,11 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- A share among the events `evs` passed on the cell at `loc`. -/
+/-- A share or a grant among the events `evs` passed on the cell at `loc`, as A's `sharedCells`. -/
 def sharedIn (evs : List Ev) (loc : Nat) : Bool :=
   evs.any fun e => match e with
     | .share _ _ h => h.base == loc
+    | .grant _ _ h _ => h.base == loc
     | _ => false
 
 /-- Since the last tick of context `c` among the events `evs` an answer, a granted or a shared handle reached

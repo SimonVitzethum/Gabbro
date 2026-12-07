@@ -109,10 +109,14 @@ noncomputable def Execution.obsOf (x : Execution) (outside conf : Ctx → Bool) 
       some (.wrote e.ctx e.loc e.value)
     else none
   | some (.alloc c base size gen _ _ _ _ _ _) =>
-    if outside c = false ∧ x.ReadableCell outside conf clearance ℓ base gen then some (.created c base size gen)
+    if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ base gen ∨
+        ∃ l, base ≤ l ∧ l < base + size ∧ x.ReadableLocAt outside conf clearance ℓ i l) then
+      some (.created c base size gen)
     else none
   | some (.erase c h) =>
-    if outside c = false ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then some (.erased c h.base h.gen)
+    if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
+        ∃ l, x.Covers h l ∧ x.ReadableLocAt outside conf clearance ℓ i l) then
+      some (.erased c h.base h.gen)
     else none
   | some (.free c h _) =>
     if outside c = false ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then some (.ended c h.base h.gen)
