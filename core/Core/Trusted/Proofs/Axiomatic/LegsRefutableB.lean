@@ -104,16 +104,16 @@ theorem systemKeptB_refutable :
   rw [hf] at hw
   cases hw
 
-/-- A private allocation of context `0`. -/
-def privA : Ev := .alloc 0 0 1 0 0 0 (cellKindOf 0) 0 0 fun _ => none
+/-- A private check of a clause by context `0`. -/
+def privA : Ev := .clause 0 true
 
-/-- A second private allocation of context `0`. -/
-def privB : Ev := .alloc 0 1 1 0 0 0 (cellKindOf 0) 0 0 fun _ => none
+/-- A second private check of a clause by context `0`. -/
+def privB : Ev := .clause 0 false
 
 /-- A send of context `1`, which the outside sees. -/
 def sendV : Ev := .send 1 ⟨0, 0, 0⟩ 0 false none
 
-/-- Two executions: context `0` allocates, then context `1` sends, or context `0` allocates again. -/
+/-- Two executions: context `0` checks a clause, then context `1` sends, or context `0` checks another. -/
 def twoExecs (x : Execution) : Prop :=
   x = Execution.ofList [privA, sendV] (fun _ => 0) ∨ x = Execution.ofList [privA, privB] (fun _ => 0)
 
@@ -181,9 +181,10 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
           change i + 1 < 1 at hi
           omega⟩, rfl, rfl⟩ trivial
       (.cons ⟨sendV, _, Or.inl rfl, ⟨Nat.le_refl 2, fun i hi => rfl⟩, rfl, rfl⟩ trivial (.nil _))
-  obtain ⟨t', obs, hr, hv, _⟩ := h _ _ hp fun c l u hs _ => (two_step2 rfl hs).elim
-  have hfilt : List.filter twoImpl.visible [twoLabel [] privA, twoLabel [privA] sendV] =
-      [twoLabel [privA] sendV] := rfl
+  obtain ⟨t', obs, hr, hh⟩ := h _ _ hp fun c l u hs _ => (two_step2 rfl hs).elim
+  have hv := IdealRun.Hoist.visible hh
+  have hfilt : List.filter twoImpl.visible
+      (List.filter twoImpl.shown [twoLabel [] privA, twoLabel [privA] sendV]) = [twoLabel [privA] sendV] := rfl
   rw [hfilt] at hv
   rcases IdealRun.IRun.inv hr with ⟨rfl, _⟩ | ⟨u, o, os, rfl, hs, hr'⟩
   · cases hv
