@@ -197,7 +197,9 @@ def LockExclusive : Prop :=
     an outside party or a device carries a label within the party's (`SDecl.partyLabel`), and the give is the
     host's grant of exactly that region with that right, and the region fills whole pages of 4 KiB (the host maps
     whole pages, `WindowOpen`, so no other data shares a page the party reaches, as in A and B); every grant the
-    host sees is such a give; and no region ends while a window onto it is open. -/
+    host sees is such a give; no region ends while a window onto it is open; and a region given to a context of
+    the image goes to one that runs (a thread of it that has not exited), as in A and B, so no give parks a
+    region where no exit checks it. -/
 def Confined : Prop :=
   (∀ i k to base keep w, tr.thread i = some k → tr.op img i = some (.give to base keep w) →
     HoldsWith tr img k base i w ∧ (∃ c s l, Allocates tr img c base s l ∧ LiveAt tr img c i) ∧
@@ -208,7 +210,10 @@ def Confined : Prop :=
         base % 4096 = 0 ∧ size % 4096 = 0)) ∧
   (∀ i s k n args r ps to base size w, tr[i]? = some (s, SEv.call k n args r ps) →
     img.io.grants n args = some (to, base, size, w) → ∃ keep, tr.op img i = some (.give to base keep w)) ∧
-  ∀ f base party, EndsRegion tr img f base → ¬ WindowOpen tr img party base f false
+  (∀ f base party, EndsRegion tr img f base → ¬ WindowOpen tr img party base f false) ∧
+  ∀ i k to base keep w, tr.thread i = some k → tr.op img i = some (.give to base keep w) →
+    img.decl.outside to = false → img.decl.device to = false →
+    ∃ s e j t, tr[i]? = some (s, e) ∧ s.threads j = some t ∧ t.done = false ∧ img.decl.ctxOf t.entry = some to
 
 /-- Leak freedom on S: when a thread exits, every region it holds has ended before, in happens-before, after
     its last allocation. -/
