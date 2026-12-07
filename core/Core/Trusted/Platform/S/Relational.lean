@@ -32,7 +32,7 @@ def SEv.thread : SEv → Option Nat
 /-- The runs of an image from its start under `os` and `hw`, along which the operating system maps fresh
     memory (`FreshMaps`) and the outside writes only what it was given (`OutsideKeeps`). -/
 def Runs (img : SImage) (os : Os) (hw : SHw) (tr : STrace) : Prop :=
-  (∃ s, SRun img os hw (SState.start os) tr s) ∧ FreshMaps img.io img.decl.durable tr ∧ OutsideKeeps tr img
+  (∃ s, SRun img os hw (SState.start os) tr s) ∧ FreshMaps img.io img.decl.durable tr ∧ OutsideKeeps tr img hw.confined
 
 section
 variable (img : SImage)
@@ -367,7 +367,7 @@ def prefixOf (st : Nat → SState) (lb : Nat → SEv) (n : Nat) : STrace := (Lis
     outside writes only through open windows). -/
 def InfRun (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) : Prop :=
   st 0 = (SState.start os) ∧ (∀ n, SStep img.code os hw (st n) (lb n) (st (n + 1))) ∧
-  ∀ n, FreshMaps img.io img.decl.durable (prefixOf st lb n) ∧ OutsideKeeps (prefixOf st lb n) img
+  ∀ n, FreshMaps img.io img.decl.durable (prefixOf st lb n) ∧ OutsideKeeps (prefixOf st lb n) img hw.confined
 
 /-- Thread `k` can take a step in the state. -/
 def Enabled (os : Os) (hw : SHw) (s : SState) (k : Nat) : Prop := ∃ e s', SStep img.code os hw s e s' ∧ e.thread = some k
@@ -433,7 +433,7 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
       ¬ Advances img os (fun j => ((prefixOf st lb m ++ tr')[j]?).elim s' Prod.fst)
         (fun j => ((prefixOf st lb m ++ tr')[j]?).elim .crash Prod.snd) i k) ∧
   ∀ tr' s' i, SRun img os hw (st m) tr' s' → FreshMaps img.io img.decl.durable (prefixOf st lb m ++ tr') →
-    OutsideKeeps (prefixOf st lb m ++ tr') img →
+    OutsideKeeps (prefixOf st lb m ++ tr') img hw.confined →
     (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) → m ≤ i →
     i < m + tr'.length →
     Advances img os (fun j => ((prefixOf st lb m ++ tr')[j]?).elim s' Prod.fst)

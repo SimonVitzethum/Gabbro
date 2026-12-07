@@ -46,7 +46,7 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     ends where no thread is inside a unit shows the visible steps of an ideal run built from S, which takes
     the same faults, each no later (one may strike inside a unit). -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
-  ∀ tr s, SRun img os hw (SState.start os) tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img →
+  ∀ tr s, SRun img os hw (SState.start os) tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img hw.confined →
     (∀ c, IdealRun.Done (implS img os hw) c s) →
     ∃ t' obs, IdealRun.IRun (implS img os hw) (SState.start os) obs t' ∧
       IdealRun.Hoist (implS img os hw) obs ((tr.map fun p => some p.2).filter (implS img os hw).shown)
