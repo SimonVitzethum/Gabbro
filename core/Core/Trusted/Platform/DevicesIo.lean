@@ -35,14 +35,18 @@ def dmaProgram : List Instr :=
     .store 0 1 1 .rel 0 1 none,
     .stop ]
 
-/-- A serial device (16550- or PL011-like). -/
+/-- A serial device (16550- or PL011-like). A received byte is stored only once the line has answered: the
+    device waits for the answer to its question (register `13` tests that one is present). -/
 def uartProgram (qbase stride : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 3 3, .const 7 qbase, .const 8 stride,
     .pick 0 0,
     .load 4 0 1 .acq 0 1,
-    .branch 4 16,
+    .branch 4 19,
     .ask 7,
     .take 0 7,
+    .msgPresent 13 0,
+    .branch 13 14,
+    .jump 10,
     .msgPayload 5 0,
     .store 0 2 5 .na 0 1 none,
     .store 0 3 1 .rel 0 1 none,
@@ -53,21 +57,25 @@ def uartProgram (qbase stride : Nat) : List Instr :=
     .store 0 1 0 .rel 0 1 none,
     .jump 7 ]
 
-/-- A network card; a frame that finds its receive buffer of `size` words full is dropped, as a real card
-    drops it. -/
+/-- A network card. It takes a frame only once the line has delivered one (register `13` tests that an answer
+    is present); a frame that finds its receive buffer of `size` words full is dropped, as a real card drops
+    it, and the card goes on to the next frame. -/
 def nicProgram (qbase stride size : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 7 qbase, .const 8 stride,
     .pick 0 0, .pick 1 1, .pick 2 2,
     .load 3 0 1 .acq 0 1,
-    .branch 3 23,
+    .branch 3 26,
     .ask 7,
     .take 0 7,
+    .msgPresent 13 0,
+    .branch 13 15,
+    .jump 11,
     .msgPayload 5 0,
     .load 4 0 0 .na 0 1,
     .const 9 size,
     .arith .lt 10 4 9,
-    .branch 10 18,
-    .jump 8,
+    .branch 10 21,
+    .jump 24,
     .store 1 4 5 .na 0 1 none,
     .arith .add 4 4 1,
     .store 0 0 4 .rel 0 1 none,
@@ -79,7 +87,8 @@ def nicProgram (qbase stride size : Nat) : List Instr :=
     .store 0 1 0 .rel 0 1 none,
     .jump 8 ]
 
-/-- A block device with a submission queue (NVMe-like). -/
+/-- A block device with a submission queue (NVMe-like). A read stores a block only once the medium has
+    answered (register `13` tests that an answer is present). -/
 def blockProgram (qbase stride : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 7 qbase, .const 8 stride,
     .pick 0 0, .pick 1 1,
@@ -93,12 +102,15 @@ def blockProgram (qbase stride : Nat) : List Instr :=
     .load 9 0 6 .na 0 1,
     .arith .add 10 6 1,
     .load 11 0 10 .na 0 1,
-    .branch 9 23,
+    .branch 9 26,
     .ask 7,
     .take 0 7,
+    .msgPresent 13 0,
+    .branch 13 23,
+    .jump 19,
     .msgPayload 12 0,
     .store 1 11 12 .na 0 1 none,
-    .jump 25,
+    .jump 28,
     .load 12 1 11 .na 0 1,
     .send 7 12 0 0 false none,
     .arith .add 7 7 8,

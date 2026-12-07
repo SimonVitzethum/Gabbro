@@ -39,12 +39,12 @@ noncomputable def sharedSeen (hw : Hw) (tr : List (Option CEv × CSys)) : List (
   changesOf (tr.map fun p => (sharedView hw p.2, hw.wall p.2.timeline))
 
 /-- What the environment chooses along a run, in order: the outside's own changes to the timing cells it shares,
-    the faults of registers, and where transient runs start (the predictor is trained by the environment; how far
+    the faults of registers with the address they strike at, and where transient runs start (the predictor is trained by the environment; how far
     a run goes follows its path). -/
 def noiseOf (tr : List (Option CEv × CSys)) : List CEv :=
   tr.filterMap fun p => match p.1 with
     | some (.noise cell w) => some (.noise cell w)
-    | some (.glitch c r v cap) => some (.glitch c r v cap)
+    | some (.glitch c pc r v cap) => some (.glitch c pc r v cap)
     | some (.spec c pc _ _ _) => some (.spec c pc 0 0 0)
     | _ => none
 

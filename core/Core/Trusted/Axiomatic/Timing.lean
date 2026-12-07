@@ -30,10 +30,12 @@ def Ev.tickOf : Ev → Option (Ctx × Nat)
   | .tick c d => some (c, d)
   | _ => none
 
-/-- A choice of the environment: a touch of the outside (cell and state), or where a transient run starts. -/
+/-- A choice of the environment: a touch of the outside (cell and state), where a transient run starts, or a
+    fault of a register with the address it strikes at. -/
 def Ev.noiseOf : Ev → Option Ev
   | .noise cell w => some (.noise cell w)
   | .spec c pc _ _ _ => some (.spec c pc 0 0 0)
+  | .glitch c pc r v h => some (.glitch c pc r v h)
   | _ => none
 
 /-- The state of the timing cell `cell` before event `j`: what the last touch, transient run or touch of the
@@ -70,7 +72,8 @@ noncomputable def Execution.sharedSeen (x : Execution) (shared : Nat → Bool) (
     List ((Nat → Option Nat) × Nat) :=
   changesB ((List.range x.size).map fun j => (x.sharedViewAt shared (j + 1), wall (x.timelineBefore (j + 1))))
 
-/-- The outside's own touches of the timing cells it shares and the starts of transient runs, in order. -/
+/-- The outside's own touches of the timing cells it shares, the starts of transient runs and the faults of
+    registers, in order. -/
 def Execution.noiseList (x : Execution) : List Ev :=
   (List.range x.size).filterMap fun i => (x.event i).bind Ev.noiseOf
 

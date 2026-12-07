@@ -43,8 +43,10 @@ def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label 
 /-- Context `c` waits for the outside in `u`: its next instruction takes a message of a question it asked in
     this start and of which it has received none (the outside may send one at any time; a question never asked
     is no waiting); or it waits for a lock whose holder waits for the outside;
-    or it waits for the end of a context that waits for the outside. A cycle of waits is no waiting for the
-    outside: it is a deadlock. -/
+    or it waits for the end of a context that waits for the outside; or its next instruction loads from a cell
+    another context waiting for the outside holds a handle to (a context polling a device that waits for its
+    line: the leg `Continues` still asks every other point of such a loop to go on). A cycle of waits is no
+    waiting for the outside: it is a deadlock. -/
 inductive Waiting (code : Code) (u : CSys) : Ctx → Prop where
   | answer {c : Ctx} {m q : Reg} : code.instr (u.ctl c).pc = some (.take m q) →
       (c, (u.ctl c).reg q) ∈ u.ref.askedBy → (newestReceived u.ref c ((u.ctl c).reg q) = none ∨
@@ -53,6 +55,9 @@ inductive Waiting (code : Code) (u : CSys) : Ctx → Prop where
       u.ref.locks lk = some (d, rank') → Waiting code u d → Waiting code u c
   | join {c : Ctx} {r : Reg} : code.instr (u.ctl c).pc = some (.join r) → u.ref.ended ((u.ctl c).reg r) = false →
       Waiting code u ((u.ctl c).reg r) → Waiting code u c
+  | poll {c d : Ctx} {r k off : Reg} {order : Order} {ty width : Nat} {cap : Cap} :
+      code.instr (u.ctl c).pc = some (.load r k off order ty width) → d ≠ c → (u.ctl c).cap k ∈ u.ref.held c →
+      cap ∈ u.ref.held d → cap.loc = ((u.ctl c).cap k).loc → Waiting code u d → Waiting code u c
 
 /-- A step that completes a synchronisation with another context or reaches the outside: a context is joined,
     started or ends, a message is sent, a question is asked, a handle is passed on. Memory accesses, atomic or

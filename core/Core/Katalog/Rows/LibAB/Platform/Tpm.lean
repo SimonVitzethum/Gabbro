@@ -4,10 +4,11 @@ public import Core.Katalog.Rows.LibAB.Profile
 public import Core.Trusted.Platform.DevicesSoc
 
 /-
-  libAB: A measurement and attestation unit (TPM-like), as code. Handles: 0 the unit's cell (word 0 the request, `1` extend and `2` quote; word 1 the operand; word 2 the
-  measurement register; word 4 the quoted value), 1 the attestation key. Extending folds the operand into
-  the register with the hardware's hash (`register := hash register operand`); quoting uses the key for the purpose `purpose` with an
-  algorithm fixed by the unit, never chosen by an answer, and publishes the register as the quoted value.
+  libAB: A measurement and attestation unit (TPM-like), as code. Handles: 0 the unit's cell (word 0 the
+  request, `1` extend and `2` quote; word 1 the operand; word 2 the measurement register; word 3 the caller's
+  nonce; word 4 the quote), 1 the attestation key. Extending folds the operand into the register with the
+  hardware's hash (`register := hash register operand`); quoting publishes the keyed hash (`mac`, purpose
+  `purpose`) of `hash register nonce`, so the key never leaves the unit and a quote answers one nonce.
 -/
 
 @[expose] public section

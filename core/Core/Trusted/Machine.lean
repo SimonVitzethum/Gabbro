@@ -148,6 +148,10 @@ inductive Step where
   /-- The cache writes the word `l` back to durable memory by itself, at any time: its durable contents become
       its current contents. -/
   | writeBack (l : Loc)
+  /-- The hardware changes register `r` of context `c` by itself at address `pc` (a fault of a register or of
+      the result of an instruction): its number to `v` and its handle to `cap`; the reference state does not
+      change. -/
+  | glitch (c : Ctx) (pc r v : Nat) (cap : Cap)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `keysUsed` the keys any
@@ -400,6 +404,7 @@ def Step.apply (s : State) : Step → State
   | .noise .. => s
   | .writeBack l =>
       { s with durable := upd s.durable l (s.word l), dirty := s.dirty.filter fun p => !decide (p.1 = l) }
+  | .glitch .. => s
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

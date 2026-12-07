@@ -62,11 +62,12 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
   | crash {t u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {evs rest : List (Nat × Ev)} :
       ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, .crash) :: evs) u sh' rest
-  | glitch {t u : TCtl} {sh sh' : Shadow Nat} {r : Reg} {v : Nat} {h : Handle} {evs rest : List (Nat × Ev)} :
-      hw.cpuFaults = true →
+  | glitch {t u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {r : Reg} {v : Nat} {h : Handle}
+      {evs rest : List (Nat × Ev)} :
+      hw.cpuFaults = true → t.owed = none →
       ShadowVisits x code hw c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } sh evs u
         sh' rest →
-      ShadowVisits x code hw c t sh evs u sh' rest
+      ShadowVisits x code hw c t sh ((i, .glitch c t.pc r v h) :: evs) u sh' rest
 
 /-- Flows through control in B, as in A: wherever a context of the program executes an effect in an execution
     in `E`, the effect, with what it reads and its control, stays within the level of those who observe it. -/

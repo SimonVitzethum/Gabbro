@@ -188,11 +188,22 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         rw [he] at he'
         rw [← Option.some.inj he']
         exact not_mine_hw rfl rfl
-    | @glitch c' r v cap _ hcf _ _ _ =>
-      refine ih τ hτ hdrop hu ?_ htime
-      by_cases hcc : c' = c
-      · subst hcc
-        exact simInv_glitch (u := u) hcf rfl (upd_self u.ctl c' _) hinv
-      · exact simInv_same (u := u) rfl (upd_other _ _ (fun h => hcc h.symm)) hinv
+    | @glitch c' r v cap _ hcf _ _ hend' =>
+      obtain ⟨hτl, hrun, hdrop'⟩ :=
+        drop_cons (hdrop : run.drop τ = .glitch c' (u.ctl c').pc r v cap :: emitted CEv.emit es)
+      refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
+      · show u.ref = _
+        rw [after_succ _ run hτl, hrun, hu]
+        rfl
+      · have he : (readX dom dR run).event τ = some (.glitch c' (u.ctl c').pc r v (toHandle cap)) :=
+          readX_at hτl hrun
+        have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
+        by_cases hcc : c' = c
+        · subst hcc
+          exact simInv_glitch (u := u) hcf rfl (upd_self u.ctl c' _) hend' hτs he hinv
+        · refine simInv_other (fun e' he' => ?_) (upd_other _ _ (fun h => hcc h.symm)) rfl hinv
+          rw [he] at he'
+          rw [← Option.some.inj he']
+          exact not_mine hcc rfl
 
 end Gabbro.Core.AB

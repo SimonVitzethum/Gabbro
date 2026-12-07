@@ -351,13 +351,13 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
   /-- A crash: the context starts again from its entry. -/
   | crash {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
       Thread x code hw c (TCtl.init code c) evs → Thread x code hw c t ((i, .crash) :: evs)
-  /-- On hardware whose registers may fail, a register changes by itself, without an event: its number and
-      its handle. -/
-  | glitch {t : TCtl} {r : Reg} {v : Nat} {h : Handle} {evs : List (Nat × Ev)} :
-      hw.cpuFaults = true →
+  /-- On hardware whose registers may fail, a register changes by itself between two instructions, as an
+      event that names the address the context is at: its number and its handle. -/
+  | glitch {t : TCtl} {i : Nat} {r : Reg} {v : Nat} {h : Handle} {evs : List (Nat × Ev)} :
+      hw.cpuFaults = true → t.owed = none →
       Thread x code hw c
         { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } evs →
-      Thread x code hw c t evs
+      Thread x code hw c t ((i, .glitch c t.pc r v h) :: evs)
 
 /-- `evs` lists the events of context `c` and the crashes with their indices, in happens-before order. -/
 def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop :=

@@ -100,7 +100,9 @@ theorem cstep_faithful {code : Code} {decl : Decl} {hw : Hw} {u t : CSys}
   | noise _ _ =>
     rw [List.mem_singleton.mp he]
     exact True.intro
-  | glitch _ _ _ _ _ => cases he
+  | glitch _ _ _ _ _ =>
+    rw [List.mem_singleton.mp he]
+    exact True.intro
   | env _ ho =>
     have h2 := List.mem_singleton.mp he
     subst h2

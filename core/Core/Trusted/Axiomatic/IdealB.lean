@@ -10,7 +10,8 @@ public import Core.Trusted.Axiomatic.Behaviour
   environment's when its event is (an answer arriving, a fault, a crash, a transient run, a touch of the
   outside, a write-back of the cache, an event of an outside party), and visible when the environment makes
   it, a transient run and a fault excepted, or, as in A, another context or the outside can see it or it reads what others write: every event
-  but a plain access to a cell no share has passed on, the check of a clause, a tick and a touch.
+  but a plain access to a cell no share has passed on, the check of a clause, a touch, and a tick before which
+  nothing another party wrote reached its context.
 -/
 
 @[expose] public section
@@ -25,17 +26,33 @@ def sharedIn (evs : List Ev) (loc : Nat) : Bool :=
     | .share _ _ h => h.base == loc
     | _ => false
 
-/-- Another context or the outside can see the event after the events `evs`, as A's `visibleTo`. -/
+/-- Since the last tick of context `c` among the events `evs` an answer, a granted or a shared handle reached
+    `c`: what a `take` or a `pick` reads, which another party wrote. -/
+def arrivedSince (evs : List Ev) (c : Ctx) : Bool :=
+  (evs.reverse.takeWhile fun e => match e with
+    | .tick c' _ => c' != c
+    | _ => true).any fun e => match e with
+    | .recv c' _ => c' == c
+    | .grant _ d _ _ => d == c
+    | .share _ d _ => d == c
+    | _ => false
+
+/-- Another context or the outside can see the event after the events `evs`, as A's `visibleTo`; the tick of
+    an instruction of `c` is visible when something another party wrote reached `c` since its last tick, as
+    A shows a step that reads what others write (`readsOthers`): a `take` or a `pick` never reads, inside one
+    unit of the ideal run, an answer or a handle that arrived after the unit began. -/
 def visibleAfter (evs : List Ev) : Ev → Bool
   | .access h e _ _ => e.order.atomic || sharedIn evs h.base
   | .clause .. => false
-  | .tick .. => false
+  | .glitch .. => false
+  | .tick c _ => arrivedSince evs c
   | .touch .. => false
   | .spec .. => false
   | _ => true
 
-/-- The event is the environment's: an answer arriving, a fault, a crash, a transient run of the hardware, a
-    touch of the outside, a write-back of the cache or an event of an outside party. -/
+/-- The event is the environment's: an answer arriving, a fault of memory or of a register, a crash, a
+    transient run of the hardware, a touch of the outside, a write-back of the cache or an event of an outside
+    party. -/
 def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
   | .recv .. => true
   | .fault .. => true
@@ -43,6 +60,7 @@ def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
   | .spec .. => true
   | .noise .. => true
   | .writeBack .. => true
+  | .glitch .. => true
   | e => outside e.ctx
 
 /-- The step adding the event after the events `evs` is visible, as in A: a step of the environment but a
@@ -58,7 +76,7 @@ def Execution.StartsWith (x : Execution) (evs : List Ev) : Prop :=
 
 /-- The executions `E` with outside parties `outside` as an implementation machine of the ideal
     construction: a step adds the next event of an execution in `E` that starts with the events so far; a
-    fault is an error step of the environment, which may strike inside a unit; the ideal run takes the same. -/
+    fault of memory or of a register is an error step of the environment, which may strike inside a unit; the ideal run takes the same. -/
 def implB (E : Execution → Prop) (outside : Ctx → Bool) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
@@ -69,10 +87,12 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) : IdealRun.Impl wher
     | none => none
   visible l := match l with
     | some (.fault .., _) => false
+    | some (.glitch .., _) => false
     | some (_, v) => v
     | none => false
   error l := match l with
     | some (.fault .., _) => true
+    | some (.glitch .., _) => true
     | _ => false
 
 end Gabbro.Core.Axiomatic

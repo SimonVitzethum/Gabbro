@@ -172,6 +172,7 @@ noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .lockAcquire c l rank => .lockAcquire c l rank
   | .lockWait c l => .lockWait c l
   | .lockRelease c l => .lockRelease c l
+  | .glitch c pc r v h => .glitch c pc r v h
   | e => if decl.outside e.ctx = true then e else .mark e.ctx (e.ctorIdx + 1)
 
 /-- The adversary decides at level `ℓ` from what the observer sees (`obs`): on chains it reaches with the

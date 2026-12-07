@@ -85,27 +85,40 @@ theorem simInv_other3 {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     SimInv code hw dom dR run c (τ + 1 + 1 + 1) u' :=
   simInv_other hev2 rfl rfl (simInv_other2 (u' := u') hev hev1 hctl hend h)
 
-/-- A fault of a register of context `c`: the context in B changes the same register without an event. -/
+/-- A fault of a register of context `c` at its address: the context in B changes the same register at the
+    glitch event the reading records. -/
 theorem simInv_glitch {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat} {u u' : CSys}
     {r : Reg} {v : Nat} {cap : Cap} (hcf : hw.cpuFaults = true) (href : u'.ref = u.ref)
     (hctl : u'.ctl c = { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap })
-    (h : SimInv code hw dom dR run c τ u) : SimInv code hw dom dR run c τ u' := by
+    (hnend : u.ref.ended c = false) (hτ : τ < (readX dom dR run).size)
+    (hev : (readX dom dR run).event τ = some (.glitch c (u.ctl c).pc r v (toHandle cap)))
+    (h : SimInv code hw dom dR run c τ u) : SimInv code hw dom dR run c (τ + 1) u' := by
   rcases h with ⟨t, hup, hown, ⟨he, hrel⟩ | hdone⟩ | ⟨he, τs, t, dm, hlt, hup, hS⟩
-  · refine Or.inl ⟨_, Upto.glitch (r := r) (v := v) (h := toHandle cap) hup hcf, hown, Or.inl ⟨by rw [href]; exact he, ?_⟩⟩
+  · rw [hrel.pc] at hev
+    refine Or.inl ⟨_, Upto.glitch (r := r) (v := v) (h := toHandle cap) hup hcf hown hτ hev, hown,
+      Or.inl ⟨by rw [href]; exact he, ?_⟩⟩
+    have hrel' := hrel.mono (Nat.le_succ τ) fun k h1 h2 hk => by
+      have hkτ : k = τ := by omega
+      subst hkτ
+      have hev' : (readRun (State.empty dom dR) [] run)[k]? = some (.glitch c t.pc r v (toHandle cap)) := hev
+      rw [hev'] at hk
+      cases hk
     rw [hctl]
-    exact ⟨hrel.pc, by funext q; show (if q = r then v else (u.ctl c).reg q) = _; rw [hrel.reg]; rfl,
+    exact ⟨hrel'.pc, by funext q; show (if q = r then v else (u.ctl c).reg q) = _; rw [hrel'.reg]; rfl,
       by funext q; show (if q = r then (u.ctl c).lab r else (u.ctl c).lab q) = (if q = r then t.lab r else t.lab q)
-         rw [hrel.lab],
+         rw [hrel'.lab],
       fun k => by
         show toHandle (if k = r then cap else (u.ctl c).cap k) = (if k = r then toHandle cap else t.cap k)
         split
         · rfl
-        · exact hrel.cap k,
-      hrel.msg,
+        · exact hrel'.cap k,
+      hrel'.msg,
       by funext q; show (if q = r then false else (u.ctl c).rel q) = (if q = r then false else t.rel q)
-         rw [hrel.rel]⟩
-  · exact Or.inl ⟨t, hup, hown, Or.inr hdone⟩
-  · exact Or.inr ⟨by rw [href]; exact he, τs, t, dm, hlt, hup, hS⟩
+         rw [hrel'.rel]⟩
+  · rw [evsFrom_mine (c := c) hτ hev rfl rfl] at hdone
+    cases hdone
+  · rw [hnend] at he
+    cases he
 
 theorem simInv_answer {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run} {c : Ctx} {τ : Nat}
     {u u' : CSys} {m : Message} (hτ : τ < (readX dom dR run).size)

@@ -68,10 +68,10 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
   | crash {t u : TCtl} {i : Nat} {evs rest : List (Nat × Ev)} :
       Visits x code hw c (TCtl.init code c) evs u rest → Visits x code hw c t ((i, .crash) :: evs) u rest
   /-- A register changes by itself, then on. -/
-  | glitch {t u : TCtl} {r : Reg} {v : Nat} {h : Handle} {evs rest : List (Nat × Ev)} :
-      hw.cpuFaults = true →
+  | glitch {t u : TCtl} {i : Nat} {r : Reg} {v : Nat} {h : Handle} {evs rest : List (Nat × Ev)} :
+      hw.cpuFaults = true → t.owed = none →
       Visits x code hw c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } evs u rest →
-      Visits x code hw c t evs u rest
+      Visits x code hw c t ((i, .glitch c t.pc r v h) :: evs) u rest
 
 /-- The effect class of an event of B, if it has one, as `Step.effect` of the step it reads. -/
 def Ev.effect : Ev → Option Effect
