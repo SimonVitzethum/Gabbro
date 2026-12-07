@@ -81,14 +81,17 @@ theorem block_protocol (q st sz : Nat) :
     entersOnlyFrom (blockProgram q st sz) 31 32 [30] = true :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The DMA engine copies a word only while its index is below the length it read with acquire order, and
-    sets the completion word (release) only when the copy loop is left. -/
+/-- The DMA engine starts a transfer only after it read the completion flag clear with acquire order, copies a
+    word only while its index is below the length it read with acquire order, and sets the completion flag
+    (release) only when the copy loop is left. -/
 theorem dma_protocol :
-    dmaProgram[6]? = some (.load 3 0 0 .acq 0 1) ∧ dmaProgram[8]? = some (.arith .lt 4 2 3) ∧
-    dmaProgram[9]? = some (.branch 4 11) ∧ entersOnlyFrom dmaProgram 9 9 [8] = true ∧
-    entersOnlyFrom dmaProgram 11 14 [9] = true ∧ dmaProgram[12]? = some (.store 2 2 6 .na 0 1 none) ∧
-    entersOnlyFrom dmaProgram 10 10 [9] = true ∧ entersOnlyFrom dmaProgram 15 16 [10] = true ∧
-    dmaProgram[15]? = some (.store 0 1 1 .rel 0 1 none) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    dmaProgram[6]? = some (.load 7 0 1 .acq 0 1) ∧ dmaProgram[7]? = some (.branch 7 6) ∧
+    entersOnlyFrom dmaProgram 8 18 [7] = true ∧
+    dmaProgram[8]? = some (.load 3 0 0 .acq 0 1) ∧ dmaProgram[10]? = some (.arith .lt 4 2 3) ∧
+    dmaProgram[11]? = some (.branch 4 13) ∧ entersOnlyFrom dmaProgram 11 11 [10] = true ∧
+    entersOnlyFrom dmaProgram 13 16 [11] = true ∧ dmaProgram[14]? = some (.store 2 2 6 .na 0 1 none) ∧
+    entersOnlyFrom dmaProgram 12 12 [11] = true ∧ entersOnlyFrom dmaProgram 17 18 [12] = true ∧
+    dmaProgram[17]? = some (.store 0 1 1 .rel 0 1 none) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end Gabbro.Core.LibAB

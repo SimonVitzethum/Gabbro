@@ -15,7 +15,10 @@ namespace Gabbro.Core.LibAB
 open Gabbro.Core.Ref
 
 /-- The DMA copy engine. Registers: `0` zero, `1` one, `2` the word index, `3` the length, `4` a test,
-    `5` two, `6` the word in transit. Handle registers: `0` descriptor, `1` source, `2` destination. -/
+    `5` two, `6` the word in transit, `7` the completion flag. Handle registers: `0` descriptor (word `0` the
+    length, word `1` the completion flag), `1` source, `2` destination. It serves one transfer after another:
+    it waits until the driver clears the completion flag (read with acquire order), copies, and sets the flag
+    (release), as a real channel takes its next descriptor. -/
 def dmaProgram : List Instr :=
   [ .const 0 0,
     .const 1 1,
@@ -23,17 +26,19 @@ def dmaProgram : List Instr :=
     .pick 0 0,
     .pick 1 1,
     .pick 2 5,
+    .load 7 0 1 .acq 0 1,
+    .branch 7 6,
     .load 3 0 0 .acq 0 1,
     .const 2 0,
     .arith .lt 4 2 3,
-    .branch 4 11,
-    .jump 15,
+    .branch 4 13,
+    .jump 17,
     .load 6 1 2 .na 0 1,
     .store 2 2 6 .na 0 1 none,
     .arith .add 2 2 1,
-    .jump 8,
+    .jump 10,
     .store 0 1 1 .rel 0 1 none,
-    .stop ]
+    .jump 6 ]
 
 /-- A serial device (16550- or PL011-like), full duplex: words `0` the byte to send, `1` the send flag, `2` the
     received byte, `3` the receive flag. It sends whenever the send flag is set, also while it waits for the
