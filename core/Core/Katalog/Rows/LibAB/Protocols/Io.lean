@@ -38,16 +38,16 @@ theorem uart_protocol (q st : Nat) :
 /-- The network card sends only after it read the send request (word 1) nonzero with acquire order and
     clears the request only after the send; it publishes a new receive count (word 0, release) only after it
     stored the received word into the receive buffer at the old count. -/
-theorem nic_protocol (q st : Nat) :
-    (nicProgram q st)[8]? = some (.load 3 0 1 .acq 0 1) ∧ entersOnlyFrom (nicProgram q st) 9 9 [8] = true ∧
-    (nicProgram q st)[9]? = some (.branch 3 19) ∧ entersOnlyFrom (nicProgram q st) 19 23 [9] = true ∧
-    onlyAt (nicProgram q st) (sameKind (.send 0 0 0 0 false none)) [20] = true ∧
-    (nicProgram q st)[22]? = some (.store 0 1 0 .rel 0 1 none) ∧
-    entersOnlyFrom (nicProgram q st) 21 22 [20] = true ∧
-    onlyAt (nicProgram q st) (sameKind (.ask 0)) [10] = true ∧ entersOnlyFrom (nicProgram q st) 10 18 [9] = true ∧
-    (nicProgram q st)[14]? = some (.store 1 4 5 .na 0 1 none) ∧
-    (nicProgram q st)[16]? = some (.store 0 0 4 .rel 0 1 none) ∧
-    entersOnlyFrom (nicProgram q st) 15 16 [14] = true :=
+theorem nic_protocol (q st sz : Nat) :
+    (nicProgram q st sz)[8]? = some (.load 3 0 1 .acq 0 1) ∧ entersOnlyFrom (nicProgram q st sz) 9 9 [8] = true ∧
+    (nicProgram q st sz)[9]? = some (.branch 3 23) ∧ entersOnlyFrom (nicProgram q st sz) 23 27 [9] = true ∧
+    onlyAt (nicProgram q st sz) (sameKind (.send 0 0 0 0 false none)) [24] = true ∧
+    (nicProgram q st sz)[26]? = some (.store 0 1 0 .rel 0 1 none) ∧
+    entersOnlyFrom (nicProgram q st sz) 25 26 [24] = true ∧
+    onlyAt (nicProgram q st sz) (sameKind (.ask 0)) [10] = true ∧ entersOnlyFrom (nicProgram q st sz) 10 22 [9] = true ∧
+    (nicProgram q st sz)[18]? = some (.store 1 4 5 .na 0 1 none) ∧
+    (nicProgram q st sz)[20]? = some (.store 0 0 4 .rel 0 1 none) ∧
+    entersOnlyFrom (nicProgram q st sz) 19 20 [18] = true :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The block device works on an entry only while fewer entries are completed than submitted (the

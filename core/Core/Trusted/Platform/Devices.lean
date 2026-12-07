@@ -147,7 +147,7 @@ structure DeviceParams where
 def Device.program (p : DeviceParams) : Device → List Instr
   | .dma => dmaProgram
   | .uart => uartProgram p.qbase p.stride
-  | .nic => nicProgram p.qbase p.stride
+  | .nic => nicProgram p.qbase p.stride p.size
   | .block => blockProgram p.qbase p.stride
   | .iommu => translationProgram
   | .mmu => translationProgram
@@ -178,9 +178,9 @@ def Device.program (p : DeviceParams) : Device → List Instr
   | .sata => blockProgram p.qbase p.stride
   | .sdmmc => blockProgram p.qbase p.stride
   | .virtioBlock => blockProgram p.qbase p.stride
-  | .virtioNet => nicProgram p.qbase p.stride
-  | .can => nicProgram p.qbase p.stride
-  | .audio => nicProgram p.qbase p.stride
+  | .virtioNet => nicProgram p.qbase p.stride p.size
+  | .can => nicProgram p.qbase p.stride p.size
+  | .audio => nicProgram p.qbase p.stride p.size
   | .display => scanoutProgram p.size
   | .sensor => rngProgram p.qbase p.stride
   | .smmu => translationProgram

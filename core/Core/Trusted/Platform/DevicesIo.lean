@@ -53,16 +53,21 @@ def uartProgram (qbase stride : Nat) : List Instr :=
     .store 0 1 0 .rel 0 1 none,
     .jump 7 ]
 
-/-- A network card. -/
-def nicProgram (qbase stride : Nat) : List Instr :=
+/-- A network card; a frame that finds its receive buffer of `size` words full is dropped, as a real card
+    drops it. -/
+def nicProgram (qbase stride size : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 2, .const 7 qbase, .const 8 stride,
     .pick 0 0, .pick 1 1, .pick 2 2,
     .load 3 0 1 .acq 0 1,
-    .branch 3 19,
+    .branch 3 23,
     .ask 7,
     .take 0 7,
     .msgPayload 5 0,
     .load 4 0 0 .na 0 1,
+    .const 9 size,
+    .arith .lt 10 4 9,
+    .branch 10 18,
+    .jump 8,
     .store 1 4 5 .na 0 1 none,
     .arith .add 4 4 1,
     .store 0 0 4 .rel 0 1 none,

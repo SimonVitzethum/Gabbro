@@ -348,14 +348,26 @@ def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=
    S.Progresses img os hw, S.SharesKept img os hw, S.RefinesIdealS img os hw, S.EffectsFaithful img os hw,
    S.FaultsMasked img os hw]
 
+/-- The contexts program `p` declares as devices: their liveness is the device's named assumption. -/
+def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => dv.2.1 == c
+
 /-- On the infinite run `state`, `label` of program `p` with finitely many faults (a fairness premise of the
-    hardware), every started context of the program that has not ended advances again, unless the hardware or
-    the host crashes the machine first. -/
+    hardware), every started context of the program (no device) that has not ended advances again, unless the
+    hardware or the host crashes the machine first. -/
 def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (label : Nat → Option CEv) :
     Prop :=
   (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ ∀ c r v cap, label m ≠ some (.glitch c r v cap)) →
-  ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → (state n).ref.ended c = false →
-    ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) state label m c ∨ label m = some (.env .crash))
+  ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → deviceCtx p c = false →
+    (state n).ref.ended c = false → ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) state label m c ∨ label m = some (.env .crash))
+
+/-- Every context of program `p` (no device) that a run reached started and not ended waits for the outside or
+    can go on, without a crash, to a synchronising step, as B's first progress conjunct: a context that only
+    spins on what it has taken never continues. -/
+def CodeModel.Continues (M : CodeModel) (p : String) (h : Hw) : Prop :=
+  ∀ es u c, ReachesBy (M.step p h) (M.init p) es u → u.ref.started c = true → (M.decl p).outside c = false →
+    deviceCtx p c = false → u.ref.ended c = false → Waiting (M.code p) u c ∨ ∃ es' u' r v d cell w,
+      ReachesBy (M.step p h) u es' u' ∧ some (.env .crash) ∉ es' ∧ some (CEv.act c (some r) v d cell w) ∈ es' ∧
+      r.synchronizes = true
 
 /-- A reference step without its duration and the indices of other events it names: the ideal run takes the
     same steps in another order, so its timing and its indices may differ (a clock is the environment's input
