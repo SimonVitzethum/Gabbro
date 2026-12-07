@@ -89,11 +89,14 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       s.threads k = some t → t.done = false →
       Transient code hw (fun v => (∃ e ∈ s.stale, e.2.1 = v ∧
           ((e.1 = some k ∧ (e.2.2 = true → hw.specBarrier = false)) ∨ hw.sampling = true)) ∨
-        ∃ j u p, s.threads j = some u ∧ (j = k ∨ hw.sampling = true) ∧ p ∈ u.buf ∧
-          read64 (p.apply fun _ => 0) p.addr = v) s.starts t s.mem ps obs →
+        (∃ j u p, s.threads j = some u ∧ (j = k ∨ hw.sampling = true) ∧ p ∈ u.buf ∧
+          read64 (p.apply fun _ => 0) p.addr = v) ∨
+        (hw.sampling = true ∧ ((∃ j u r, s.threads j = some u ∧ u.reg r = v) ∨ ∃ a st, hw.keyOf a st = v)))
+        s.starts t s.mem ps obs →
       SStep code os hw s (.spec k ps obs) s
   | outside {s : SState} {party a v : Nat} :
       SStep code os hw s (.outside party a v) ⟨s.threads, setByte s.mem a v, s.durable,
         (none, read64 s.mem (a / 8 * 8), false) :: s.stale, s.starts⟩
+  | outsideRead {s : SState} {party a : Nat} : SStep code os hw s (.outsideRead party a) s
 
 end Gabbro.Core.S

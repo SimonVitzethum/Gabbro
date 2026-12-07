@@ -69,7 +69,8 @@ inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Pro
       newestReceived u.ref d q = none → Waiting code device u c
 
 /-- A step that completes a synchronisation with another context or reaches the outside: a context is joined,
-    started or ends, a message is sent, a question is asked, a handle is passed on. Memory accesses, atomic or
+    started or ends, a message is sent, a question is asked, a handle is passed on; a forced exit is not among
+    them (a context that only forces others out does not advance by it). Memory accesses, atomic or
     not, and locks taken and released are not among them, so spinning on a flag is no progress, with or
     without a lock taken and released in the loop (which the elaboration could add); a context waiting for a
     lock held by one that waits for the outside waits itself (`Waiting`). -/

@@ -290,8 +290,8 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
   /-- A load that runs past newer stores sees a value a word held before an update of it by any context since
       the start: its own older value (speculative store bypass), the value forwarded from a store to another
       address (predictive store forwarding) or a value left in the buffers of the core (buffer sampling, which
-      reaches other contexts on the same core), unless a fence of the updating context came after the update
-      and fences are speculation barriers that clear the buffers. -/
+      reaches other contexts on the same core); a fence of the context that is a speculation barrier ends only its
+      own bypass, never what others sample. -/
   | stale {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} {r k off : Reg} {order : Order}
       {ty width v lb : Nat} {f : Bool} {c' : Ctx} {a' : Loc} :
       code.instr l.pc = some (.load r k off order ty width) →
@@ -301,9 +301,11 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
         (hw.touch w (.load r k off order ty width) (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' →
       Transient code hw s c tl fw (n + 1) l w w'
   /-- The predictor sends the run to any address at any point (a mispredicted branch inside the window, a
-      non-branch taken for one), with the registers the run has. -/
+      non-branch taken for one), with the registers the run has; where speculation follows the code, only to
+      either way of a conditional branch, or straight on past a jump (straight-line speculation). -/
   | redirect {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} (pc' : Nat) :
-      (hw.specFollowsCode = true → ∃ r t, code.instr l.pc = some (.branch r t) ∧ (pc' = t ∨ pc' = l.pc + 1)) →
+      (hw.specFollowsCode = true → (∃ r t, code.instr l.pc = some (.branch r t) ∧ (pc' = t ∨ pc' = l.pc + 1)) ∨
+        ∃ t, code.instr l.pc = some (.jump t) ∧ pc' = l.pc + 1) →
       Transient code hw s c tl fw n { l with pc := pc' } w w' → Transient code hw s c tl fw n l w w'
   /-- A load is fed a value a store of the run wrote: to its own word (store forwarding), or to another word
       where the hardware forwards by prediction. -/

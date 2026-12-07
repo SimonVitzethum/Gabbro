@@ -54,7 +54,9 @@ structure Hw where
       delays them, so an observer sees their events at times that depend on their own durations only. -/
   isolated : Nat → Bool
   /-- The hash function the hardware computes (`hash` instruction). No row constrains it: that its value
-      reveals nothing further of its operands is the cryptographic hardness the goal assumes of it. -/
+      reveals nothing further of its operands, and that no one finds a second operand with the same value
+      (second-preimage resistance, on which the microcode unit relies), is the cryptographic hardness the goal
+      assumes of it. -/
   hash : Nat → Nat → Nat
   /-- The outside parties the hardware confines to the cells they hold. -/
   confined : Ctx → Bool
@@ -87,13 +89,14 @@ structure Hw where
       fence of the context; hardware with the bypass switched off (row `dataIndependent`) does not. -/
   storeBypass : Bool := true
   /-- A transient load may take a value the buffers of the core still hold from any context's update (buffer
-      sampling: MSBDS, MFBDS, MLPDS), until a crash or, where fences are speculation barriers that clear the
-      buffers, a fence of the updating context; hardware immune to it (row `bufferSamplingOff`) does not. -/
+      sampling: MSBDS, MFBDS, MLPDS, TAA, GDS, RFDS, stale MMIO data), until a crash; no fence ends it; hardware
+      immune to every such class (row `bufferSamplingOff`) does not. -/
   bufferSampling : Bool := true
   /-- Speculation follows the code: a transient run starts where its context stands and is sent elsewhere only
-      by mispredicting the direction of a conditional branch (hardware with indirect-branch and return
-      speculation restricted: eIBRS or IBPB, retpoline or IBT, RSB filling; row `speculationFollowsCode`).
-      Without it a run starts and goes anywhere. -/
+      by mispredicting the direction of a conditional branch, or straight on past a jump (straight-line
+      speculation stays): processors without phantom speculation, branch-type confusion or return-address
+      injection (SRSO), with indirect-branch and return speculation restricted (eIBRS or IBPB, retpoline or IBT,
+      RSB filling; row `speculationFollowsCode`). Without it a run starts and goes anywhere. -/
   specFollowsCode : Bool := false
   /-- The keyed hash the hardware computes (`mac` instruction) of a key word and a data word. No row
       constrains it: that its value reveals nothing of the data to one who lacks the key is the cryptographic
@@ -138,7 +141,8 @@ def OnPages (base size l : Nat) : Prop :=
     is a speculation barrier with every fence; kind 11 would confine transient accesses to the cells the
     context can use, which no x86-64 processor does, so it holds of no hardware choice, as kind 13;
     kind 12 is speculation that follows the code (transient runs start where their context stands and leave
-    it only by a mispredicted conditional branch); kind 14 is a timing flush (`flushTiming` leaves the timing
+    it only by a mispredicted conditional branch or straight on past a jump, on processors without phantom
+    speculation, branch-type confusion or SRSO); kind 14 is a timing flush (`flushTiming` leaves the timing
     cell in one state, whatever it held and whatever the instruction shows, and takes one duration: a flush of
     every cache, predictor and buffer of the core padded to its worst case); kind 15 is hardware whose core buffers cannot be sampled
     transiently (immune to MDS). -/

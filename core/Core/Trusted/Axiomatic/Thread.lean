@@ -174,8 +174,8 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       TransientB x code hw c i fw (n + 1) t w w'
   /-- A load that runs past newer stores sees the value a word held before an update of it by any context (a
       write, or a zeroing by an allocation or an erasure): store bypass, forwarding to another address and
-      buffer sampling, as in A; with no crash since and, where fences are speculation barriers that clear the
-      buffers, no fence of the updating context since. -/
+      buffer sampling, as in A; with no crash since and, for the context's own bypass where fences are
+      speculation barriers, no fence of it since. -/
   | stale {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order} {ty width v lb j : Nat} {c' : Ctx}
       {l' : Nat} :
       code.instr t.pc = some (.load r k off order ty width) →
@@ -191,7 +191,8 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       TransientB x code hw c i fw n t (hw.touch w .stop (t.touchOf t .stop)) w' → TransientB x code hw c i fw (n + 1) t w w'
   /-- The predictor sends the run to any address at any point, with the registers the run has, as in A. -/
   | redirect {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} (pc' : Nat) :
-      (hw.specFollowsCode = true → ∃ r tg, code.instr t.pc = some (.branch r tg) ∧ (pc' = tg ∨ pc' = t.pc + 1)) →
+      (hw.specFollowsCode = true → (∃ r tg, code.instr t.pc = some (.branch r tg) ∧ (pc' = tg ∨ pc' = t.pc + 1)) ∨
+        ∃ tg, code.instr t.pc = some (.jump tg) ∧ pc' = t.pc + 1) →
       TransientB x code hw c i fw n { t with pc := pc' } w w' → TransientB x code hw c i fw n t w w'
   /-- A load is fed a value a store of the run wrote: to its own word, or to another word where the hardware
       forwards by prediction, as in A. -/
