@@ -178,6 +178,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | mac (r key data : Reg) (purpose : Nat) :
       Exec hw s c l d (.mac r key data purpose) (some (.crypto c (l.cap key) none purpose none d))
         (l.setRel r (hw.mac (hw.keyOf (l.cap key).loc (l.cap key).gen) (l.reg data)) (l.lab data)).next
+  | flushTiming : Exec hw s c l d .flushTiming none l.next
 
 /-- The outside steps in state `s`: a message to any running context, with any question and any payload that is
     a word (asked or not) and the label the text declares for answers to its question (`Decl.qlabel`), a

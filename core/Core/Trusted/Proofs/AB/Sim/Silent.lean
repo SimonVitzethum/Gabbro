@@ -87,5 +87,6 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Inst
         rfl
     rw [hv]
     exact (hrel.set _ _ _).next
+  | flushTiming => exact ⟨_, Silent.flushTiming, hrel.next⟩
 
 end Gabbro.Core.AB

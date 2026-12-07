@@ -111,6 +111,12 @@ inductive Instr where
       handle register `key` (of purpose `purpose`, `Hw.keyOf`) of register `data`, into register `r`: a
       release function whose key never enters memory. -/
   | mac (r key data : Reg) (purpose : Nat)
+  /-- Reset the timing state of the core for the acting domain (time protection on a domain switch: flushing
+      the caches, predictors and buffers the core keeps, as L1D flush, IBPB and `verw` do, padded to a fixed
+      duration). It changes no register and no memory; what it does to the timing cell is the hardware's
+      (`Hw.touch`), and row `timingFlush` states that the state it leaves and the time it takes depend on
+      nothing before it. -/
+  | flushTiming
 
 /-- Code: an instruction at each address, and the entry address of every context. -/
 structure Code where

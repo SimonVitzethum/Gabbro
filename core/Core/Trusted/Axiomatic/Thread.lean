@@ -56,6 +56,7 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
   | pick (k i : Reg) :
       Silent x hashf c n t (.pick k i)
         { t with cap := fun r => if r = k then ((x.heldList c n)[t.reg i]?).getD noHandle else t.cap r, pc := t.pc + 1 }
+  | flushTiming : Silent x hashf c n t .flushTiming t.next
 
 /-- An instruction step of context `c` that produces the event `e` at index `i`. -/
 inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : TCtl) :

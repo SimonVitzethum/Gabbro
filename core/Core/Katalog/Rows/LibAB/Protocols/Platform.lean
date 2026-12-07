@@ -155,18 +155,21 @@ theorem eccScrubber_protocol (size : Nat) :
     (eccScrubberProgram size)[20]? = some (.store 2 0 8 .rel 0 1 none) ∧ (eccScrubberProgram size)[21]? = some (.store 2 2 1 .rel 0 1 none) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The flush unit acts only on a request it read nonzero with acquire order; it marks the point the domain
-    switch requires only right after erasing the shared timing state, and clears the request after both. -/
+/-- The flush unit acts only on a request it read nonzero with acquire order; it resets the timing state of the
+    core only right after erasing the shared cell, marks the point the domain switch requires only right after
+    that reset, and clears the request after all three. -/
 theorem timingFlush_protocol (point : Nat) :
     (timingFlushProgram point)[4]? = some (.load 2 0 0 .acq 0 1) ∧
     (timingFlushProgram point)[5]? = some (.branch 2 7) ∧
     entersOnlyFrom (timingFlushProgram point) 5 5 [4] = true ∧
-    entersOnlyFrom (timingFlushProgram point) 7 10 [5] = true ∧
+    entersOnlyFrom (timingFlushProgram point) 7 11 [5] = true ∧
     onlyAt (timingFlushProgram point) (sameKind (.erase 0)) [7] = true ∧
-    onlyAt (timingFlushProgram point) (sameKind (.mark 0)) [8] = true ∧
+    onlyAt (timingFlushProgram point) (sameKind .flushTiming) [8] = true ∧
+    onlyAt (timingFlushProgram point) (sameKind (.mark 0)) [9] = true ∧
     entersOnlyFrom (timingFlushProgram point) 8 8 [7] = true ∧
-    entersOnlyFrom (timingFlushProgram point) 9 9 [8] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    entersOnlyFrom (timingFlushProgram point) 9 9 [8] = true ∧
+    entersOnlyFrom (timingFlushProgram point) 10 10 [9] = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The microcode unit acts only on a request it read nonzero with acquire order, uses the vendor key only as a
     keyed hash of the image (no other use of a key), and installs the image only when that hash equals the

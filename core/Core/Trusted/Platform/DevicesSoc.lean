@@ -129,10 +129,10 @@ def translationProgram (tableSize pageSize : Nat) : List Instr :=
     .branch 19 31,
     .jump 25 ]
 
-/-- A flush unit for shared timing state (time protection): on a request it erases the cell it was given and
-    marks its point. It resets no timing cell: the language has no instruction that sets the state of a timing
-    cell, so flushing the caches, predictors and buffers of a core (L1D flush, IBPB, `verw`) is not modelled
-    here, and time protection is shown by partitioning (row `partitioned`) only. -/
+/-- A flush unit for shared timing state (time protection): on a request it erases the cell it was given,
+    resets the timing state of the core (`flushTiming`: the caches, predictors and buffers, as L1D flush, IBPB
+    and `verw` do; row `timingFlush` makes the state it leaves and its duration independent of the past), marks
+    its point and clears the request. -/
 def timingFlushProgram (point : Nat) : List Instr :=
   [ .const 0 0, .const 1 1,
     .pick 0 0, .pick 1 1,
@@ -140,6 +140,7 @@ def timingFlushProgram (point : Nat) : List Instr :=
     .branch 2 7,
     .jump 4,
     .erase 1,
+    .flushTiming,
     .mark point,
     .store 0 0 0 .rel 0 1 none,
     .jump 4 ]

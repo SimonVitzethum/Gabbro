@@ -83,7 +83,7 @@ def Instr.flow : Instr → List Reg × List Reg × List Reg × List Reg
     outside. -/
 def Instr.effect : Instr → Bool
   | .const .. | .arith .. | .jump _ | .branch .. | .take .. | .pick .. | .clock _ | .ctEq .. | .assert _
-  | .msgPayload .. | .msgPresent .. | .hash .. | .fence _ | .mark _ | .require _ | .load .. => false
+  | .msgPayload .. | .msgPresent .. | .hash .. | .fence _ | .flushTiming | .mark _ | .require _ | .load .. => false
   | _ => true
 
 /-- What the legs follow of one context beyond the machine, with answers named by `α`: the label of each number
