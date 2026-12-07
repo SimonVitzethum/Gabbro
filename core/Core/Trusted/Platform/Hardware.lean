@@ -109,7 +109,8 @@ def OnPages (base size l : Nat) : Prop :=
 
 /-- The one catalogue of rows. Row `i` is read as `i = 16 * arg + kind`: kind 0 confines the outside
     party `arg` to the pages of the cells it holds (an IOMMU or the host's memory protection, which map whole
-    pages, `OnPages`); kind 1 makes the clock of
+    pages, `OnPages`), until the program revokes the cell (the unmapping and the invalidation of the
+    translation complete before the revocation does); kind 1 makes the clock of
     domain `arg` show its own elapsed time; kind 2 gives domain `arg` a timing cell that no other domain
     and not the outside uses; kind 3 is reliable memory under a named defence (error correction, refresh
     against row hammering): memory holds what was written; kind 4 bounds the duration of every instruction by

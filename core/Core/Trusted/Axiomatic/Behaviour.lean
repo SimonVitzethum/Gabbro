@@ -88,22 +88,39 @@ open Classical in
 noncomputable def Execution.startOf (x : Execution) (i : Nat) : Nat :=
   ((List.range x.size).filter fun k => decide (x.event k = some .crash ∧ Hb x k i)).length
 
-/-- Event `i` brings data into its context from outside its own start: an answer, a read of a word an
-    outside party wrote or the memory changed by a fault, or a read of a word written before the last crash
-    (what an earlier start left in durable memory). A clock reading is no input, and its value stays in the
-    course (`Ev.untimed` keeps it): a program that declares itself deterministic takes the same course whatever
-    the clocks show, so it reads no clock whose value can differ between runs. -/
+/-- The event gives a handle to context `c`: a grant or a share to it. -/
+def Ev.GivesTo (c : Ctx) : Ev → Prop
+  | .grant _ d _ _ => d = c
+  | .share _ d _ => d = c
+  | _ => False
+
+/-- Event `i` brings data into its context from outside its own start: an answer, a cell whose place the
+    environment chose (an allocation: the address an allocator or a host picks, as address-space layout
+    randomisation does, differs between runs), a handle an outside party gives, a read of a word an outside
+    party wrote or the memory changed by a fault, or a read of a word written before the last crash (what an
+    earlier start left in durable memory). A clock reading is no input, and its value stays in the course
+    (`Ev.untimed` keeps it): a program that declares itself deterministic takes the same course whatever the
+    clocks show, so it reads no clock whose value can differ between runs. -/
 def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
   (∃ c m, x.event i = some (.recv c m)) ∨
+  (∃ c base size gen o l k p d ly, x.event i = some (.alloc c base size gen o l k p d ly)) ∨
+  (∃ e, x.event i = some e ∧ outside e.ctx = true ∧ ∃ c, e.GivesTo c) ∨
     ∃ h e a d j, x.event i = some (.access h e a d) ∧ e.rf = some j ∧
       ((∃ h' e' a' d', x.event j = some (.access h' e' a' d') ∧ outside e'.ctx = true) ∨
         (∃ l v, x.event j = some (.fault l v)) ∨ x.startOf j < x.startOf i)
 
-/-- `es` is the course of context `c` in start `n` of the machine: its events there other than crashes and
-    timing events, in program order, each without the indices of other events and without its duration. -/
-def Execution.CourseIn (x : Execution) (c n : Nat) (es : List Ev) : Prop :=
-  ∃ is : List Nat, is.Pairwise x.po ∧
-    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false ∧ x.startOf i = n) ∧
+/-- Event `i` belongs to the course of context `c` in start `n`: an event of `c`, or a handle an outside party
+    gives to `c` (where it arrives among the events of `c` changes what `c` picks), other than a crash or a timing
+    event. -/
+def Execution.InCourse (x : Execution) (outside : Ctx → Bool) (c n i : Nat) : Prop :=
+  ∃ e, x.event i = some e ∧ (e.ctx = c ∨ outside e.ctx = true ∧ e.GivesTo c) ∧ e.ofHw = false ∧
+    e.timing = false ∧ x.startOf i = n
+
+/-- `es` is the course of context `c` in start `n` of the machine: its events there and the handles outside
+    parties give it, in the order of the execution, each without the indices of other events and without its
+    duration. -/
+def Execution.CourseIn (x : Execution) (outside : Ctx → Bool) (c n : Nat) (es : List Ev) : Prop :=
+  ∃ is : List Nat, is.Pairwise (· < ·) ∧ (∀ i, i ∈ is ↔ x.InCourse outside c n i) ∧
     is.map (fun i => (x.event i).map Ev.untimed) = es.map some
 
 open Classical in
@@ -111,8 +128,7 @@ open Classical in
     what: an input at its place, every other event as a blank. -/
 noncomputable def Execution.InputViewIn (x : Execution) (outside : Ctx → Bool) (c n : Nat)
     (vs : List (Option Ev)) : Prop :=
-  ∃ is : List Nat, is.Pairwise x.po ∧
-    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false ∧ x.startOf i = n) ∧
+  ∃ is : List Nat, is.Pairwise (· < ·) ∧ (∀ i, i ∈ is ↔ x.InCourse outside c n i) ∧
     is.map (fun i => if x.InputAt outside i then (x.event i).map Ev.untimed else none) = vs
 
 /-- An answer arriving. -/
@@ -122,14 +138,14 @@ def Ev.isRecv : Ev → Bool
 
 /-- Determinism, across crashes and faults, as the same course: in two executions of `E` in which every
     context takes in the same data from outside each start at the same places of its course (as far as both
-    go), every context runs the same course in each start, event for event, until one of the two is cut
+    go; the places of its cells and the handles outside parties give it among them), every context runs the same course in each start, event for event, until one of the two is cut
     short by a crash (one course is a prefix of the other), and exactly the same when both executions end
     every context without a crash. How the contexts interleave, when the hardware crashes and where the
     memory fails change nothing else. -/
 def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
   ∀ x y, E x → E y →
     (∀ c n vs vs', x.InputViewIn outside c n vs → y.InputViewIn outside c n vs' → vs <+: vs' ∨ vs' <+: vs) →
-    ∀ c n es es', x.CourseIn c n es → y.CourseIn c n es' →
+    ∀ c n es es', x.CourseIn outside c n es → y.CourseIn outside c n es' →
       (es <+: es' ∨ es' <+: es) ∧
       (x.Complete outside → y.Complete outside → (∀ i, x.event i ≠ some .crash) → (∀ i, y.event i ≠ some .crash) →
         es = es')
