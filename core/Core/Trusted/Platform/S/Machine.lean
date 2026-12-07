@@ -350,7 +350,7 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
     the predictor speaks (the environment trains it, so `ps` is the environment's), a conditional jump goes the
     predicted way and any instruction may be taken for a jump to the predicted address (straight-line
     speculation, branch-type confusion); elsewhere a jump resolves with the real flags. A load may read memory
-    past the thread's own buffered stores (a bypassed store), `mfence` does not stop it, `lfence` only where
+    past the thread's own newer buffered stores (a bypassed store; older ones may still forward to it), `mfence` does not stop it, `lfence` only where
     the hardware makes it a barrier, and it ends at any point, before a system call, or at an instruction that
     cannot run. -/
 inductive Transient (code : Nat → Option SInstr) (hw : SHw) :
@@ -364,9 +364,11 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) :
   | branch {t : Thread} {m : Bytes} {cc : Cond} {k target : Nat} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some (.jcc cc k) → (target = k ∨ target = t.rip + 1) →
       Transient code hw { t with rip := target } m ps rest → Transient code hw t m (target :: ps) rest
-  | bypass {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
-      code t.rip = some (.load d o) → Transient code hw (t.set d (read64 m (t.addr o))).next m ps rest →
-      Transient code hw t m ps ((0, t.addr o, 0) :: (3, read64 m (t.addr o), 0) :: rest)
+  | bypass {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {ps : List Nat} {rest : List (Nat × Nat × Nat)} (nb : Nat) :
+      code t.rip = some (.load d o) →
+      Transient code hw (t.set d (read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o))).next m ps rest →
+      Transient code hw t m ps ((0, t.addr o, 0) ::
+        (3, read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o), 0) :: rest)
   | skip {t : Thread} {m : Bytes} {ps : List Nat} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some .mfence → Transient code hw t.next m ps rest → Transient code hw t m ps rest
 

@@ -79,9 +79,9 @@ structure Hw where
       a handle it holds (hardware that bounds speculative accesses by the handle). Without it a transient
       access reads any word. -/
   specConfined : Bool
-  /-- A load may run transiently past the context's own newer stores to the same word and see a value written
-      to it earlier in the start (speculative store bypass); hardware with the bypass switched off (row
-      `dataIndependent`) does not. -/
+  /-- A load may run transiently past the context's own newer stores to the same word and see the value one of
+      them overwrote (speculative store bypass), until a crash or, where fences are speculation barriers, a
+      fence of the context; hardware with the bypass switched off (row `dataIndependent`) does not. -/
   storeBypass : Bool := true
   /-- The keyed hash the hardware computes (`mac` instruction) of a key word and a data word. No row
       constrains it: that its value reveals nothing of the data to one who lacks the key is the cryptographic

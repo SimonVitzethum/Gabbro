@@ -288,12 +288,15 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       (hw.specConfined = true → ∀ h ev a d, e = .access h ev a d → x.MayReach c i h ev.loc) →
       TransientB x code hw c i n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' →
       TransientB x code hw c i (n + 1) t w w'
-  /-- A load that runs past the context's own newer store (speculative store bypass) sees a value an access
-      wrote to its word earlier, with no crash since. -/
+  /-- A load that runs past the context's own newer stores (speculative store bypass) sees the value its word
+      held before an update of it by the context (a write, or a zeroing by an allocation or an erasure), with no
+      crash since, and, where fences are speculation barriers, no fence of the context since. -/
   | stale {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order} {ty width v lb j : Nat} :
       code.instr t.pc = some (.load r k off order ty width) → hw.storeBypass = true → j < i →
-      (∃ h e a d, x.event j = some (.access h e a d) ∧ e.kind.writes = true ∧ e.loc = (t.cap k).base + t.reg off ∧
-        e.value = v) → (∀ m, j < m → m < i → x.event m ≠ some .crash) →
+      (x.WritesAt j ((t.cap k).base + t.reg off) ∨ x.Zeroes j ((t.cap k).base + t.reg off)) →
+      (∃ e, x.event j = some e ∧ e.ctx = c) → x.MayHoldBefore j ((t.cap k).base + t.reg off) v →
+      (∀ m, j < m → m < i → x.event m ≠ some .crash) →
+      (hw.specBarrier = true → ∀ m o, j < m → m < i → x.event m ≠ some (.fence c o)) →
       TransientB x code hw c i n (t.put r v lb).next
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' →
       TransientB x code hw c i (n + 1) t w w'
