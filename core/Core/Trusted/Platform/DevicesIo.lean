@@ -35,57 +35,74 @@ def dmaProgram : List Instr :=
     .store 0 1 1 .rel 0 1 none,
     .stop ]
 
-/-- A serial device (16550- or PL011-like). A received byte is stored only once the line has answered: the
-    device waits for the answer to its question (register `13` tests that one is present). -/
+/-- A serial device (16550- or PL011-like), full duplex: words `0` the byte to send, `1` the send flag, `2` the
+    received byte, `3` the receive flag. It sends whenever the send flag is set, also while it waits for the
+    line; it asks the line once at a time (register `14` marks a question outstanding) and stores a received
+    byte only once the line has answered and the driver has cleared the receive flag (read with acquire order),
+    else it drops the byte, as a real device overruns. -/
 def uartProgram (qbase stride : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2, .const 3 3, .const 7 qbase, .const 8 stride,
+  [ .const 0 0, .const 1 1, .const 2 2, .const 3 3, .const 7 qbase, .const 8 stride, .const 14 0,
     .pick 0 0,
     .load 4 0 1 .acq 0 1,
-    .branch 4 19,
+    .branch 4 25,
+    .branch 14 13,
     .ask 7,
+    .const 14 1,
     .take 0 7,
     .msgPresent 13 0,
-    .branch 13 14,
-    .jump 10,
+    .branch 13 17,
+    .jump 8,
+    .const 14 0,
+    .load 9 0 3 .acq 0 1,
+    .branch 9 23,
     .msgPayload 5 0,
     .store 0 2 5 .na 0 1 none,
     .store 0 3 1 .rel 0 1 none,
     .arith .add 7 7 8,
-    .jump 7,
+    .jump 8,
     .load 6 0 0 .na 0 1,
     .send 0 6 0 0 false none,
     .store 0 1 0 .rel 0 1 none,
-    .jump 7 ]
+    .jump 8 ]
 
-/-- A network card. It takes a frame only once the line has delivered one (register `13` tests that an answer
-    is present); a frame that finds its receive buffer of `size` words full is dropped, as a real card drops
-    it, and the card goes on to the next frame. -/
+/-- A network card, full duplex: word `0` of its cell the tail (frames received, written by the card), `1` the
+    send request, `3` the head (frames the driver consumed, written by the driver); the receive buffer of `size`
+    words is a ring. It sends whenever a request is set, also while it waits for the line; it asks the line once
+    at a time (register `14`) and stores a frame at `tail mod size` only once the line delivered it and the ring
+    is not full (the head read with acquire order); a frame that finds the ring full is dropped, as a real card
+    drops it, and the card goes on to the next frame. -/
 def nicProgram (qbase stride size : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2, .const 7 qbase, .const 8 stride,
+  [ .const 0 0, .const 1 1, .const 2 2, .const 15 3, .const 7 qbase, .const 8 stride, .const 14 0, .const 16 0,
     .pick 0 0, .pick 1 1, .pick 2 2,
     .load 3 0 1 .acq 0 1,
-    .branch 3 26,
+    .branch 3 35,
+    .branch 14 16,
     .ask 7,
+    .const 14 1,
     .take 0 7,
     .msgPresent 13 0,
-    .branch 13 15,
+    .branch 13 20,
     .jump 11,
+    .const 14 0,
     .msgPayload 5 0,
     .load 4 0 0 .na 0 1,
+    .load 11 0 15 .acq 0 1,
+    .arith .sub 12 4 11,
     .const 9 size,
-    .arith .lt 10 4 9,
-    .branch 10 21,
-    .jump 24,
-    .store 1 4 5 .na 0 1 none,
+    .arith .lt 10 12 9,
+    .branch 10 29,
+    .jump 33,
+    .arith .mod 12 4 9,
+    .store 1 12 5 .na 0 1 none,
     .arith .add 4 4 1,
     .store 0 0 4 .rel 0 1 none,
     .arith .add 7 7 8,
-    .jump 8,
+    .jump 11,
     .load 6 2 0 .na 0 1,
-    .send 7 6 0 0 false none,
-    .arith .add 7 7 8,
+    .send 16 6 0 0 false none,
+    .arith .add 16 16 8,
     .store 0 1 0 .rel 0 1 none,
-    .jump 8 ]
+    .jump 11 ]
 
 /-- A block device with a submission queue (NVMe-like). A read stores a block only once the medium has
     answered (register `13` tests that an answer is present). -/

@@ -10,7 +10,8 @@ public import Core.Trusted.Axiomatic.Behaviour
   environment's when its event is (an answer arriving, a fault, a crash, a transient run, a touch of the
   outside, a write-back of the cache, an event of an outside party), and visible when the environment makes
   it, a transient run and a fault excepted, or, as in A, another context or the outside can see it or it reads what others write: every event
-  but a plain access to a cell no share has passed on, the check of a clause, a touch, and a tick before which
+  but a plain access to a cell no share has passed on (a store to the durable region excepted), the check of a
+  clause, a touch, and a tick before which
   nothing another party wrote reached its context.
 -/
 
@@ -37,12 +38,19 @@ def arrivedSince (evs : List Ev) (c : Ctx) : Bool :=
     | .share _ d _ => d == c
     | _ => false
 
-/-- Another context or the outside can see the event after the events `evs`, as A's `visibleTo`; the tick of
+/-- The word `l` lies in the durable region `dur`, as A's `State.inDurable`. -/
+def inDurableB (dur : Option (Nat × Nat)) (l : Nat) : Bool :=
+  match dur with
+  | some (b, n) => decide (b ≤ l ∧ l < b + n)
+  | none => false
+
+/-- Another context or the outside can see the event after the events `evs`, as A's `visibleTo`, and a store
+    to the durable region `dur` is visible, as A shows it (`readsOthers`: the cache and a crash read it); the tick of
     an instruction of `c` is visible when something another party wrote reached `c` since its last tick, as
     A shows a step that reads what others write (`readsOthers`): a `take` or a `pick` never reads, inside one
     unit of the ideal run, an answer or a handle that arrived after the unit began. -/
-def visibleAfter (evs : List Ev) : Ev → Bool
-  | .access h e _ _ => e.order.atomic || sharedIn evs h.base
+def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
+  | .access h e _ _ => e.order.atomic || sharedIn evs h.base || (e.kind.writes && inDurableB dur e.loc)
   | .clause .. => false
   | .glitch .. => false
   | .tick c _ => arrivedSince evs c
@@ -66,22 +74,22 @@ def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
 /-- The step adding the event after the events `evs` is visible, as in A: a step of the environment but a
     transient run, which nobody sees, and a step of the program that another context or the outside can
     see (`implB` hides faults). -/
-def Ev.shown (outside : Ctx → Bool) (evs : List Ev) : Ev → Bool
+def Ev.shown (outside : Ctx → Bool) (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .spec .. => false
-  | e => e.ofEnv outside || visibleAfter evs e
+  | e => e.ofEnv outside || visibleAfter dur evs e
 
 /-- The first events of `x`, in the order of their indices, are `evs`. -/
 def Execution.StartsWith (x : Execution) (evs : List Ev) : Prop :=
   evs.length ≤ x.size ∧ ∀ i, i < evs.length → x.event i = evs[i]?
 
-/-- The executions `E` with outside parties `outside` as an implementation machine of the ideal
+/-- The executions `E` with outside parties `outside` and durable region `dur` as an implementation machine of the ideal
     construction: a step adds the next event of an execution in `E` that starts with the events so far; a
     fault of memory or of a register is an error step of the environment, which may strike inside a unit; the ideal run takes the same. -/
-def implB (E : Execution → Prop) (outside : Ctx → Bool) : IdealRun.Impl where
+def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
   step evs l evs' := ∃ e x, E x ∧ x.StartsWith (evs ++ [e]) ∧ evs' = evs ++ [e] ∧
-    l = some (e.untimed, e.shown outside evs)
+    l = some (e.untimed, e.shown outside dur evs)
   actor _ l := match l with
     | some (e, _) => if e.ofEnv outside then none else some e.ctx
     | none => none

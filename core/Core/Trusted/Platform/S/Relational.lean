@@ -320,7 +320,7 @@ def WaitsOutside (s : SState) (k : Nat) : Prop :=
 def PollsWindow (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
   ∃ t r o party, (st m).threads k = some t ∧ img.code t.rip = some (.load r o) ∧
     (img.decl.outside party = true ∨ img.decl.device party = true) ∧
-    WindowOpen (prefixOf st lb m) img party (t.addr o) m false
+    WindowOpen (prefixOf st lb m) img party (t.addr o) m true
 
 end
 
@@ -358,6 +358,17 @@ def Advances (img : SImage) (os : Os) (st : Nat → SState) (lb : Nat → SEv) (
 section
 variable (img : SImage)
 
+/-- At step `m` thread `k` waits through a thread `k'` that waits for the outside (at an input or polling a
+    window): in no run of the host from there does `k` advance before `k'` takes a step, as a thread that joins
+    one waiting for the outside, or waits for a lock such a thread holds (A's `Waiting.join`, `Waiting.lock`).
+    `Continues` still asks such a thread to be able to go on. -/
+def WaitsThrough (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
+  ∃ k', k' ≠ k ∧ (WaitsOutside img (st m) k' ∨ PollsWindow img st lb m k') ∧
+    ∀ tr' s' i, SRun img os hw (st m) tr' s' → m ≤ i → i < m + tr'.length →
+      Advances img os (fun j => ((prefixOf st lb m ++ tr')[j]?).elim s' Prod.fst)
+        (fun j => ((prefixOf st lb m ++ tr')[j]?).elim .crash Prod.snd) i k →
+      ∃ j, m ≤ j ∧ j < i ∧ ((tr'[j - m]?).bind fun p => p.2.thread) = some k'
+
 /-- Progress on S: on a fair infinite run with finitely many faults (a fairness premise of the hardware), a
     thread that has not exited advances again, or waits for the outside, unless the machine crashes first;
     threads that spin on each other never advance. -/
@@ -365,7 +376,7 @@ def Progresses (os : Os) (hw : SHw) : Prop :=
   ∀ st lb, InfRun img os hw st lb → Fair img os hw st lb →
     (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ ∀ k r v, lb m ≠ .glitch k r v) → ∀ n k t, (st n).threads k = some t → t.done = false →
     ∃ m, n ≤ m ∧ (Advances img os st lb m k ∨ WaitsOutside img (st m) k ∨ PollsWindow img st lb m k ∨
-      lb m = .crash)
+      WaitsThrough img os hw st lb m k ∨ lb m = .crash)
 
 /-- Availability on S: on an infinite run under a scheduler fair with bound `b`, a thread of a domain with a
     share of `sh` that has not exited advances, or waits for the outside, within `sh * b` steps, unless the
@@ -374,15 +385,16 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
   ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb → ∀ n k t d sh, (st n).threads k = some t →
     t.done = false → img.decl.share d = some sh → DomainAt (prefixOf st lb (n + 1)) img k n d →
     ∃ m, n ≤ m ∧ m < n + sh * b ∧ (Advances img os st lb m k ∨ WaitsOutside img (st m) k ∨
-      PollsWindow img st lb m k ∨ lb m = .crash)
+      PollsWindow img st lb m k ∨ WaitsThrough img os hw st lb m k ∨ lb m = .crash)
 
-/-- Every thread of a run that has not exited waits for the outside or can go on, without a crash and with the
-    host keeping its contract, to a step that advances it, as A's and B's `Continues`: a thread that only spins,
+/-- Every thread of a run that has not exited waits for the outside or can go on, without a crash or a fault and
+    with the host keeping its contract, to a step that advances it, as A's and B's `Continues`: a thread that only spins,
     on a window or anything else, never continues. -/
 def Continues (os : Os) (hw : SHw) : Prop :=
   ∀ tr s k t, SRun img os hw SState.start tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧
-      (∀ e ∈ tr', e.2 ≠ .crash) ∧ tr.length ≤ m ∧ m < tr.length + tr'.length ∧
+      (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
+      tr.length ≤ m ∧ m < tr.length + tr'.length ∧
       Advances img os (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
         m k
 
