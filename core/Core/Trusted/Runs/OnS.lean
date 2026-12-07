@@ -21,13 +21,15 @@ open Gabbro.Core.Ref
 def crashExchange : Nat × Bool × Nat × Nat × Nat × List Nat := (0, false, 1, 0, 0, [])
 
 /-- Everything the contexts sent and received in a run of A, in order, each with its context: sends (channel,
-    question, payload) and answers (question, payload), and every crash, in the form machine S reads them. A send of A carries
+    question, payload) and answers (question, payload), every forced exit (an input on channel `2` naming the
+    context forced out, which no input uses), and every crash, in the form machine S reads them. A send of A carries
     its payload only, so the matching output on S sends no memory with it. -/
 def aExchangesAll (run : Run) : List (Nat × Bool × Nat × Nat × Nat × List Nat) :=
   run.filterMap fun st => match st with
     | .send c m ch _ _ => some (c, true, ch, m.qid, m.payload, [])
     | .recv c m => some (c, false, 0, m.qid, m.payload, [])
     | .crash => some crashExchange
+    | .preempt c c' => some (c, false, 2, c', 0, [])
     | _ => none
 
 /-- The creations of cells in a run of A, in order, each as its base, generation, size and creator (the generation

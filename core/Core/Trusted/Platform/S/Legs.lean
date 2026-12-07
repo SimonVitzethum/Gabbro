@@ -84,7 +84,7 @@ def GivesTo (k base g : Nat) : Prop := ∃ w, GivesWith tr img k base g w
 /-- The step at `l` makes thread `k` lose the region at `base`: a grant away, an end of it by any thread (so no
     hold outlives its region into a later region at the same base), a protect of it by a thread of its context
     (after which the context holds it read-only, as A's handles belong to the context), its revocation by any
-    thread, or its exit. -/
+    thread, or its end (its exit, or a stop of it, after which the thread that stopped it holds it). -/
 def LosesAt (k base l : Nat) : Prop :=
   (tr.thread l = some k ∧ ∃ to w, tr.op img l = some (.give to base false w)) ∨ EndsRegion tr img l base ∨
   (∃ k' c, tr.thread l = some k' ∧ tr.op img l = some (.protect base) ∧ tr.ctx img l k' = some c ∧
@@ -92,10 +92,16 @@ def LosesAt (k base l : Nat) : Prop :=
   tr.op img l = some (.revoke base) ∨ tr.ends l k
 
 /-- Thread `k` holds the region at `base` at step `i`, with the right to write it when `w` (and possibly with
-    it otherwise). -/
-def HoldsWith (k base i : Nat) (w : Bool) : Prop :=
-  ∃ g w', SHb tr img g i ∧ ¬ CrashBetween tr g i ∧ GivesWith tr img k base g w' ∧ (w = true → w' = true) ∧
-    ∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l
+    it otherwise): a step before `i` in the same start gave it the region, or `k` stopped there a thread that
+    held it (the regions of a thread forced out pass to the thread that stopped it, as A's handles pass to the
+    context that forces another out), and `k` has not lost it since. -/
+inductive HoldsWith : Nat → Nat → Nat → Bool → Prop where
+  | given {k base i g : Nat} {w w' : Bool} : SHb tr img g i → ¬ CrashBetween tr g i → GivesWith tr img k base g w' →
+      (w = true → w' = true) → (∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l) →
+      HoldsWith k base i w
+  | stopped {k base i g j : Nat} {w : Bool} : SHb tr img g i → ¬ CrashBetween tr g i → tr.stops img g j →
+      tr.thread g = some k → HoldsWith j base g w →
+      (∀ l, SHb tr img g l → SHb tr img l i → ¬ LosesAt tr img k base l) → HoldsWith k base i w
 
 /-- Thread `k` holds the region at `base` at step `i`. -/
 def HoldsAt (k base i : Nat) : Prop := HoldsWith tr img k base i false
@@ -197,9 +203,10 @@ def LockExclusive : Prop :=
     an outside party or a device carries a label within the party's (`SDecl.partyLabel`), and the give is the
     host's grant of exactly that region with that right, and the region fills whole pages of 4 KiB (the host maps
     whole pages, `WindowOpen`, so no other data shares a page the party reaches, as in A and B); every grant the
-    host sees is such a give; no region ends while a window onto it is open; and a region given to a context of
+    host sees is such a give; no region ends while a window onto it is open; a region given to a context of
     the image goes to one that runs (a thread of it that has not exited), as in A and B, so no give parks a
-    region where no exit checks it. -/
+    region where no exit checks it; and a stop forces out only a thread that a thread of the stopping thread's
+    context started in the same start (as A forces out only a context the forcing one spawned). -/
 def Confined : Prop :=
   (∀ i k to base keep w, tr.thread i = some k → tr.op img i = some (.give to base keep w) →
     HoldsWith tr img k base i w ∧ (∃ c s l, Allocates tr img c base s l ∧ LiveAt tr img c i) ∧
@@ -211,14 +218,17 @@ def Confined : Prop :=
   (∀ i s k n args r ps to base size w, tr[i]? = some (s, SEv.call k n args r ps) →
     img.io.grants n args = some (to, base, size, w) → ∃ keep, tr.op img i = some (.give to base keep w)) ∧
   (∀ f base party, EndsRegion tr img f base → ¬ WindowOpen tr img party base f false) ∧
-  ∀ i k to base keep w, tr.thread i = some k → tr.op img i = some (.give to base keep w) →
+  (∀ i k to base keep w, tr.thread i = some k → tr.op img i = some (.give to base keep w) →
     img.decl.outside to = false → img.decl.device to = false →
-    ∃ s e j t, tr[i]? = some (s, e) ∧ s.threads j = some t ∧ t.done = false ∧ img.decl.ctxOf t.entry = some to
+    ∃ s e j t, tr[i]? = some (s, e) ∧ s.threads j = some t ∧ t.done = false ∧ img.decl.ctxOf t.entry = some to) ∧
+  ∀ i j, tr.stops img i j → ∃ g k k' c, g < i ∧ tr.starts g j ∧ tr.thread g = some k ∧ tr.thread i = some k' ∧
+    tr.ctx img g k = some c ∧ tr.ctx img i k' = some c ∧ ¬ CrashBetween tr g i
 
-/-- Leak freedom on S: when a thread exits, every region it holds has ended before, in happens-before, after
-    its last allocation. -/
+/-- Leak freedom on S: when a thread exits by its own call, every region it holds has ended before, in
+    happens-before, after its last allocation (the regions of a thread forced out pass to the thread that
+    stopped it, whose exit checks them). -/
 def NoLeak : Prop :=
-  ∀ i k base, tr.ends i k → HoldsAt tr img k base i →
+  ∀ i k base, tr.ends i k → tr.thread i = some k → HoldsAt tr img k base i →
     ∃ c s l f, Allocates tr img c base s l ∧ c < f ∧ (∀ m s' l', c < m → m < i → ¬ Allocates tr img m base s' l') ∧
       EndsRegion tr img f base ∧ SHb tr img f i
 

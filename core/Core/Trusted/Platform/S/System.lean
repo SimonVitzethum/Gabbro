@@ -21,7 +21,7 @@ public import Core.Trusted.Platform.S.Prob
 namespace Gabbro.Core.S
 
 /-- Effects on S reach the outside only through the host contract: every system call the code makes is one the
-    contract classifies (an input, an output, a mapping of memory, the start or the exit of a thread), so the
+    contract classifies (an input, an output, a mapping of memory, the start, the exit or the stop of a thread), so the
     code has no effect on a device or the host that the program text does not name through its channels,
     questions and mappings. That every effect of the program comes from a site of its text, and every site
     acts as it names, is stated over A (`EffectsFaithful`) and carried to S by `Goal.SRealises`, which makes
@@ -30,7 +30,7 @@ def EffectsFaithful (img : SImage) (os : Os) (hw : SHw) : Prop :=
   ∀ tr, Runs img os hw tr → ∀ (i : Nat) (s : SState) k n args r ps, tr[i]? = some (s, SEv.call k n args r ps) →
     (img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨ (∃ r', (img.io.maps n args r').isSome) ∨
     (img.io.grants n args).isSome ∨ (img.io.revokes n args).isSome ∨ img.io.spawns n = true ∨ os.exits n = true ∨
-    (os.stops n args).isSome
+    img.io.stops n = true
 
 /-- The words (eight bytes) the faults of a trace hit, each counted once, as A and B count them. -/
 def faultsIn (tr : STrace) : Nat :=
@@ -52,15 +52,22 @@ def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat 
     | _ => none
 
 /-- Everything the contexts sent and received, in order, each with its context: what the system calls of the
-    trace exchanged with the outside, the memory sent with an output included, and every crash (as
-    `Ref.crashExchange`: context `0`, an input on channel `1`, which no input uses). -/
+    trace exchanged with the outside, the memory sent with an output included, every forced exit of a running
+    thread of another context (as `Goal.aExchangesAll`: an input on channel `2` naming the context forced out),
+    and every crash (as `Ref.crashExchange`: context `0`, an input on channel `1`, which no input uses). -/
 def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat × Nat × List Nat) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
     | some (s, SEv.call k n args r _) => match (s.threads k).bind (fun t => img.decl.ctxOf t.entry) with
       | some c => match img.io.output n args, img.io.input n args with
         | some (ch, q, v), _ => some (c, true, ch, q, v, sentBytes img s k n args)
         | none, some q => some (c, false, 0, q, word r, [])
-        | none, none => none
+        | none, none =>
+          if img.io.stops n = true ∧ args.getD 0 0 ≠ k then
+            match s.threads (args.getD 0 0) with
+            | some u => if u.done = false then (img.decl.ctxOf u.entry).map fun c' => (c, false, 2, c', 0, [])
+              else none
+            | none => none
+          else none
       | none => none
     | some (_, SEv.crash) => some (0, false, 1, 0, 0, [])
     | _ => none

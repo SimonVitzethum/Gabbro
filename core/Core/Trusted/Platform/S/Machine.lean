@@ -24,8 +24,8 @@ def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 el
 
 /-- The state after thread `k` (as `t`) made a system call answered with `r` and the stores `ps`: the result in
     `rax`, the return address in `rcx` and the flags in `r11` (as `syscall` overwrites both on x86-64), the
-    stores buffered, the thread ended when the call exits, and a new thread started at the least free
-    index where the call spawns one. -/
+    stores buffered, the thread ended when the call exits, the thread it forces out ended, and a new thread
+    started at the least free index where the call spawns one (the call returns that index, `SStep.call`). -/
 def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat) (ps : List Pending) : SState :=
   ⟨fun j => if j = k then some { (((t.set .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
       buf := t.buf ++ ps, done := os.exits (t.reg .rax) }
@@ -62,7 +62,9 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
           (some k, read64 s.mem p.addr, false) :: s.stale, s.starts⟩
   | call {s : SState} {k r : Nat} {t : Thread} {ps : List Pending} :
       s.threads k = some t → t.done = false → code t.rip = some .syscall →
-      ((os.spawn (t.reg .rax) t.args).isSome → t.buf = []) →
+      ((os.spawn (t.reg .rax) t.args).isSome → t.buf = [] ∧
+        ∀ j, (s.threads j).isNone → (∀ j', j' < j → (s.threads j').isSome) → r = j) →
+      (∀ j u, os.stops (t.reg .rax) t.args = some j → j ≠ k → s.threads j = some u → u.buf = []) →
       os.answer (t.reg .rax) t.args (t.view s.mem) r ps →
       SStep code os hw s (.call k (t.reg .rax) t.args r ps) (callState os hw s k t r ps)
   | flush {s : SState} {k : Nat} {t : Thread} {o : Mem} :

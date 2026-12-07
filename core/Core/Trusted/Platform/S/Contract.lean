@@ -25,8 +25,6 @@ structure OsContract where
   io : SysIO
   spawnCall : Nat
   exitCall : Nat
-  /-- The call that forces out the thread its first argument names, if the contract has one. -/
-  stopCall : Option Nat := none
   /-- The addresses the operating system backs with persistent memory. -/
   persistent : Nat → Bool := fun _ => false
 
@@ -54,8 +52,10 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   spawns : ∀ n args e sp, os.spawn n args = some (e, sp) → n = c.spawnCall ∧ e = args.getD 0 0 ∧ sp = args.getD 1 0
   /-- Exactly the exit call ends the calling thread. -/
   exits : ∀ n, os.exits n = true ↔ n = c.exitCall
-  /-- Exactly the stop call forces out a thread, the one its first argument names. -/
-  stops : ∀ n args k, os.stops n args = some k ↔ c.stopCall = some n ∧ k = args.getD 0 0
+  /-- Exactly the stop calls force out a thread, the one their first argument names. -/
+  stops : ∀ n args k, os.stops n args = some k ↔ c.io.stops n = true ∧ k = args.getD 0 0
+  /-- The start call may return any number: the machine returns the index of the thread it starts. -/
+  spawnAnswers : ∀ n args view r, (os.spawn n args).isSome → ∃ ps, os.answer n args view r ps
   /-- A fixed mapping maps at the address the program passes, or fails. -/
   mapsFixed : ∀ n args view r ps, c.io.fixed n = true → os.answer n args view r ps →
     r = args.getD 0 0 ∨ c.io.maps n args r = none
@@ -101,10 +101,10 @@ def genericContract : OsContract where
       grants := fun n args => if n = 6 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0, args.getD 3 0 != 0)
         else none
       revokes := fun n args => if n = 7 then some (args.getD 0 0, args.getD 1 0) else none
-      spawns := fun n => decide (n = 3) }
+      spawns := fun n => decide (n = 3)
+      stops := fun n => decide (n = 8) }
   spawnCall := 3
   exitCall := 4
-  stopCall := some 8
 
 /-- The catalogue of host contracts a program text may select: number `0` is the generic contract, and no
     other number selects one, so a program that names another is refused (`Goal.GabbroGoal`). -/
