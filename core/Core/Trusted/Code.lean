@@ -280,10 +280,10 @@ inductive CEv where
   | spec (c : Ctx) (pc n cell w : Nat)
   /-- The outside sets the state of the timing cell `cell` it shares to `w`. -/
   | noise (cell w : Nat)
-  /-- The hardware changes register `r` of context `c` by itself (a fault of a register or of the result of
-      an instruction): its number to `v` and its handle to `cap`, which may be any handle, since a pointer
-      is a number in a register. -/
-  | glitch (c : Ctx) (r : Reg) (v : Nat) (cap : Cap)
+  /-- The hardware changes register `r` of context `c` by itself at its address `pc` (a fault of a register or
+      of the result of an instruction): its number to `v` and its handle to `cap`, which may be any handle,
+      since a pointer is a number in a register. -/
+  | glitch (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap)
 
 /-- Apply an optional reference step. -/
 def applyOpt (s : State) : Option Step → State
@@ -327,18 +327,19 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
   | glitch {u : CSys} {c : Ctx} {r : Reg} {v : Nat} {cap : Cap} :
       ¬ CodeFinal decl u → hw.cpuFaults = true → decl.outside c = false → u.ref.started c = true →
       u.ref.ended c = false →
-      CStep code decl hw u (some (.glitch c r v cap))
+      CStep code decl hw u (some (.glitch c (u.ctl c).pc r v cap))
         ⟨u.ref, upd u.ctl c { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap },
           u.uarch, u.timeline⟩
 
 /-- The reference steps an event emits: an instruction its step, if any, then its tick and then its touch of
-    the timing cell; an outside step itself; a transient run and a touch of the outside their timing step. -/
+    the timing cell; an outside step itself; a transient run and a touch of the outside their timing step; a
+    fault of a register its step, which B reads as an event of the context. -/
 def CEv.emit : Option CEv → List Step
   | some (.act c r _ d cell w) => r.toList ++ [.tick c d, .touch c cell w]
   | some (.env r) => [r]
   | some (.spec c pc n cell w) => [.spec c pc n cell w]
   | some (.noise cell w) => [.noise cell w]
-  | some (.glitch ..) => []
+  | some (.glitch c pc r v cap) => [.glitch c pc r v cap]
   | none => []
 
 /-- The start of a code run: the empty reference state and every context at its entry. -/

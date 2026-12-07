@@ -84,15 +84,18 @@ inductive SysStep (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → H
   | wait {u : Nat → CSys} : SysStep codes decls hws n w u (fun _ => none) u
 
 /-- Context `c` of program `k` waits for a linked message from program `k'`: its next instruction takes a
-    question fed by a link from `k'` that has no message. -/
+    question fed by a link from `k'` that has no message it has not taken yet (none at all, or only the one it
+    took last, as A's `Waiting`), in any round of the session. -/
 def WaitsOn (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c : Ctx) : Prop :=
-  ∃ m q, code.instr (u.ctl c).pc = some (.take m q) ∧ newestReceived u.ref c ((u.ctl c).reg q) = none ∧
-    w.Feeds k' k c ((u.ctl c).reg q)
+  ∃ m q, code.instr (u.ctl c).pc = some (.take m q) ∧ (newestReceived u.ref c ((u.ctl c).reg q) = none ∨
+    (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) ∧ w.Feeds k' k c ((u.ctl c).reg q)
 
-/-- From step `t₀` on, context `c` of program `k` waits for ever for a linked message from program `k'`: a
-    take never blocks, so a waiting context polls, and it comes again and again to a take of a question fed by
-    a link from `k'` while no message of it has arrived. -/
-def StuckOn (w : Wiring) (code : Code) (k k' : Nat) (state : Nat → Nat → CSys) (t₀ : Nat) (c : Ctx) : Prop :=
+/-- From step `t₀` on, context `c` of program `k` waits for ever for a linked message from program `k'`: no
+    message from `k'` reaches it any more, and, since a take never blocks and a waiting context polls, it comes
+    again and again to a take of a question fed by a link from `k'` with nothing new to take. -/
+def StuckOn (w : Wiring) (code : Code) (k k' : Nat) (state : Nat → Nat → CSys) (label : Nat → Nat → Option CEv)
+    (t₀ : Nat) (c : Ctx) : Prop :=
+  (∀ t m, t₀ ≤ t → label t k = some (.env (.recv c m)) → ¬ w.Feeds k' k c m.qid) ∧
   ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOn w code k k' (state t' k) c
 
 /-- Step `t` of a system run loses a linked message or crashes a program. -/
@@ -133,7 +136,7 @@ def Wiring.Ranked (w : Wiring) : Prop :=
     its session; and, when the links go up a ranking of the programs, on every such run on which hardware
     and host are fair to every program and nothing is lost or crashes, there is no group of contexts that
     from some step on all wait for ever (`StuckOn`), each for a linked message from the program of another
-    member of the group; and, as in B and S, wherever such a group waits after an unbroken stretch of the run,
+    member of the group that no longer comes, in whatever round of their sessions; and, as in B and S, wherever such a group waits after an unbroken stretch of the run,
     the run extends without a loss or crash to one in which a member takes a synchronising step. -/
 def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring)
     (u₀ : Nat → CSys) : Prop :=
@@ -144,7 +147,7 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
     (w.Ranked → (∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => state t k) (fun t => label t k)) →
       (∀ t, ¬ Broken w n label t) →
       ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ ∀ p ∈ g,
-        ∃ p' ∈ g, StuckOn w (codes p.1) p.1 p'.1 state t₀ p.2) ∧
+        ∃ p' ∈ g, StuckOn w (codes p.1) p.1 p'.1 state label t₀ p.2) ∧
     (w.Ranked → ∀ m, (∀ s, s < m → ¬ Broken w n label s) → ∀ g : List (Nat × Ctx), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOn w (codes p.1) p.1 p'.1 (state m p.1) p.2) →
       ∃ (state' : Nat → Nat → CSys) (label' : Nat → Nat → Option CEv) (m' : Nat), m ≤ m' ∧

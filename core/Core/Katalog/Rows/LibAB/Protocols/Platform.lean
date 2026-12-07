@@ -61,27 +61,36 @@ theorem power_protocol (dom : Nat) :
   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The random source asks for a value only when the consumer cleared the valid flag (read with acquire
-    order), and sets the flag (release) only after it wrote the value. -/
+    order), reads the value only after the source answered, and sets the flag (release) only after it wrote the
+    value. -/
 theorem rng_protocol (q st : Nat) :
     (rngProgram q st)[5]? = some (.load 2 0 1 .acq 0 1) ∧ (rngProgram q st)[6]? = some (.branch 2 5) ∧
-    entersOnlyFrom (rngProgram q st) 6 6 [5] = true ∧ entersOnlyFrom (rngProgram q st) 7 13 [6] = true ∧
+    entersOnlyFrom (rngProgram q st) 6 6 [5] = true ∧ entersOnlyFrom (rngProgram q st) 7 16 [6] = true ∧
     onlyAt (rngProgram q st) (sameKind (.ask 0)) [7] = true ∧
-    (rngProgram q st)[10]? = some (.store 0 0 3 .na 0 1 none) ∧
-    (rngProgram q st)[11]? = some (.store 0 1 1 .rel 0 1 none) ∧
-    entersOnlyFrom (rngProgram q st) 11 11 [10] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    (rngProgram q st)[9]? = some (.msgPresent 13 0) ∧ (rngProgram q st)[10]? = some (.branch 13 12) ∧
+    (rngProgram q st)[12]? = some (.msgPayload 3 0) ∧ entersOnlyFrom (rngProgram q st) 12 12 [10] = true ∧
+    (rngProgram q st)[13]? = some (.store 0 0 3 .na 0 1 none) ∧
+    (rngProgram q st)[14]? = some (.store 0 1 1 .rel 0 1 none) ∧
+    entersOnlyFrom (rngProgram q st) 14 14 [13] = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The measurement unit acts only on a request it read nonzero with acquire order; it uses the attestation
-    key only on the quote path and the hash only on the extend path, which the request selects. -/
+    key only on the quote path, only as a keyed hash of the register and the caller's nonce, and never
+    otherwise (no other use of a key), and publishes a quote only right after it computed it. -/
 theorem tpm_protocol (purpose : Nat) :
-    (tpmProgram purpose)[6]? = some (.load 6 0 0 .acq 0 1) ∧ (tpmProgram purpose)[7]? = some (.branch 6 9) ∧
-    entersOnlyFrom (tpmProgram purpose) 7 7 [6] = true ∧ entersOnlyFrom (tpmProgram purpose) 9 21 [7] = true ∧
-    (tpmProgram purpose)[9]? = some (.arith .eq 7 6 1) ∧ (tpmProgram purpose)[10]? = some (.branch 7 16) ∧
-    entersOnlyFrom (tpmProgram purpose) 10 10 [9] = true ∧
-    entersOnlyFrom (tpmProgram purpose) 11 15 [10] = true ∧ entersOnlyFrom (tpmProgram purpose) 16 21 [10] = true ∧
-    onlyAt (tpmProgram purpose) (sameKind (.crypto 0 none 0 none)) [11] = true ∧
-    onlyAt (tpmProgram purpose) (sameKind (.hash 0 0 0)) [18] = true :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    (tpmProgram purpose)[7]? = some (.load 6 0 0 .acq 0 1) ∧ (tpmProgram purpose)[8]? = some (.branch 6 10) ∧
+    entersOnlyFrom (tpmProgram purpose) 8 8 [7] = true ∧ entersOnlyFrom (tpmProgram purpose) 10 24 [8] = true ∧
+    (tpmProgram purpose)[10]? = some (.arith .eq 7 6 1) ∧ (tpmProgram purpose)[11]? = some (.branch 7 19) ∧
+    entersOnlyFrom (tpmProgram purpose) 11 11 [10] = true ∧
+    entersOnlyFrom (tpmProgram purpose) 12 18 [11] = true ∧ entersOnlyFrom (tpmProgram purpose) 19 24 [11] = true ∧
+    (tpmProgram purpose)[13]? = some (.load 9 0 3 .na 0 1) ∧ (tpmProgram purpose)[14]? = some (.hash 8 8 9) ∧
+    (tpmProgram purpose)[15]? = some (.mac 8 1 8 purpose) ∧
+    onlyAt (tpmProgram purpose) (sameKind (.mac 0 0 0 0)) [15] = true ∧
+    onlyAt (tpmProgram purpose) (sameKind (.crypto 0 none 0 none)) [] = true ∧
+    onlyAt (tpmProgram purpose) (sameKind (.hash 0 0 0)) [14, 21] = true ∧
+    (tpmProgram purpose)[16]? = some (.store 0 5 8 .na 0 1 none) ∧
+    entersOnlyFrom (tpmProgram purpose) 16 16 [15] = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The persistence unit makes the region durable only on a request it read nonzero with acquire order, and
     clears the request (release) only after the region is durable. -/

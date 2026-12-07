@@ -273,7 +273,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
     ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.crashes = hw.crashes ∧ h.faults = hw.faults ∧
       h.cpuFaults = hw.cpuFaults ∧ ReachesBy (M.step p h) (M.init p) es u ∧
       ((∃ l v, Step.fault l v ∈ emitted CEv.emit es) → ∃ (i : Nat) (st : S.SState) (a v : Nat), tr[i]? = some (st, S.SEv.fault a v)) ∧
-      ((∃ c r v cap, some (CEv.glitch c r v cap) ∈ es) → ∃ (i : Nat) (st : S.SState) (k : Nat) (r : S.GReg) (v : Nat),
+      ((∃ c pc r v cap, some (CEv.glitch c pc r v cap) ∈ es) → ∃ (i : Nat) (st : S.SState) (k : Nat) (r : S.GReg) (v : Nat),
         tr[i]? = some (st, S.SEv.glitch k r v)) ∧
       S.exchangesAll (M.simage p) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
@@ -345,7 +345,7 @@ def sRunList (tr : S.STrace) (img : S.SImage) : List Prop :=
 def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=
   [∀ ℓ, S.Secure img os hw ℓ false, ∀ ℓ, S.Secure img os hw ℓ true, ∀ ℓ, S.ProbSecure img os hw ℓ,
    S.ProbGuaranteesS img os hw, S.Deterministic img os hw, S.SeqConsistent img os hw, S.Portable img os hw,
-   S.Progresses img os hw, S.SharesKept img os hw, S.RefinesIdealS img os hw, S.EffectsFaithful img os hw,
+   S.Progresses img os hw, S.SharesKept img os hw, S.Continues img os hw, S.RefinesIdealS img os hw, S.EffectsFaithful img os hw,
    S.FaultsMasked img os hw]
 
 /-- The contexts program `p` declares as devices: their liveness is the device's named assumption. -/
@@ -356,7 +356,7 @@ def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => d
     hardware or the host crashes the machine first. -/
 def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (label : Nat → Option CEv) :
     Prop :=
-  (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ ∀ c r v cap, label m ≠ some (.glitch c r v cap)) →
+  (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ ∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) →
   ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → deviceCtx p c = false →
     (state n).ref.ended c = false → ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) state label m c ∨ label m = some (.env .crash))
 

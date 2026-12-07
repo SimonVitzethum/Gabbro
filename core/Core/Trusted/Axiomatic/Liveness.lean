@@ -26,12 +26,13 @@ def Execution.Extends (x y : Execution) : Prop :=
   x.size ≤ y.size ∧ y.domain0 = x.domain0 ∧ (∀ i, i < x.size → y.event i = x.event i) ∧
     ∀ i j, i < x.size → j < x.size → (y.po i j ↔ x.po i j) ∧ (y.handoff i j ↔ x.handoff i j)
 
-/-- The event is an action of its context: an instruction it executes. Answers arriving, faults, crashes and
-    the timing events of the hardware (touches, transient runs, noise, write-backs) are not, though `Ev.ctx`
-    files the hardware's events under context 0. -/
+/-- The event is an action of its context: an instruction it executes. Answers arriving, faults of memory and
+    of registers, crashes and the timing events of the hardware (touches, transient runs, noise, write-backs)
+    are not, though `Ev.ctx` files the hardware's events under context 0. -/
 def Ev.acts : Ev → Bool
   | .recv .. => false
   | .fault .. => false
+  | .glitch .. => false
   | .crash => false
   | e => !e.timing
 
@@ -124,8 +125,9 @@ def BoundedFairChainB (E : Execution → Prop) (b : Nat) (xs : Nat → Execution
 /-- Context `c` waits for the outside at the end of `x`, as A's `Waiting`: following the code through its
     events it has come to a take of a question it asked since the last crash, of which no answer has arrived
     since that it has not taken; or to a lock another context holds since the last crash and that context waits for the outside; or
-    to a join of a context that has not ended since the last crash and waits for the outside. A cycle of
-    waits is no waiting for the outside: it is a deadlock. -/
+    to a join of a context that has not ended since the last crash and waits for the outside; or to a load
+    from a cell another context waiting for the outside holds a handle to (polling a device that waits for its
+    line). A cycle of waits is no waiting for the outside: it is a deadlock. -/
 inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) : Ctx → Prop where
   | answer {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {m q : Reg} :
       x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
@@ -145,12 +147,16 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) : Ctx → P
       code.instr u.pc = some (.join r) →
       (∀ e, x.event e = some (.endCtx (u.reg r)) → ∃ k, e < k ∧ x.event k = some .crash) →
       x.WaitingB code hw (u.reg r) → x.WaitingB code hw c
+  | poll {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r k off : Reg} {order : Order} {ty width : Nat} {h : Handle} :
+      x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
+      code.instr u.pc = some (.load r k off order ty width) → d ≠ c → u.cap k ∈ x.heldList c x.size →
+      h ∈ x.heldList d x.size → h.base = (u.cap k).base → x.WaitingB code hw d → x.WaitingB code hw c
 
 /-- Progress over the set of executions `E` with outside parties `outside`. Once a context of the program
     is started since the last crash (as in A, whether or not it has acted yet), every execution in `E` it reaches without a crash and without having ended
     since, however the run went on, extends again, without a crash, to one in `E` in which the context advances
     with a synchronising event: no context is stuck for ever, so a deadlock is a violation. And on every infinite
-    fair chain of executions in `E` with finitely many faults, a context started since the last crash that has not ended advances
+    fair chain of executions in `E` with finitely many faults of memory and registers, a context started since the last crash that has not ended advances
     again, unless the machine crashes or the context can never act again; waiting for the outside counts as
     advancing (`WaitingB`, as A's `Waiting`). As in A, where a crash leaves only context `0` started, progress
     is owed per start. -/
@@ -158,7 +164,8 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx 
   (∀ x, E x → ∀ c, outside c = false → x.StartedThisStart c → ∀ y, E y → x.Extends y →
     (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.WaitingB code hw c ∨
     ∃ z, E z ∧ y.Extends z ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash) ∧ ∃ i, y.size ≤ i ∧ z.AdvancesIn c i) ∧
-  ∀ xs, ChainB E xs → FairChainB E xs → (∃ N, ∀ m, N ≤ m → ∀ l v, chainEvent xs m ≠ some (.fault l v)) → ∀ n c, outside c = false → (xs n).StartedThisStart c → (xs n).NotEnded c →
+  ∀ xs, ChainB E xs → FairChainB E xs → (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
+    ∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) → ∀ n c, outside c = false → (xs n).StartedThisStart c → (xs n).NotEnded c →
     ∃ m, n ≤ m ∧ ((∃ e, chainEvent xs m = some e ∧ e.ctx = c ∧ e.synchronizes = true) ∨ chainEvent xs m = some .crash ∨
       (xs m).WaitingB code hw c ∨ ∀ m', m ≤ m' → ¬ EnabledB E (xs m') c)
 

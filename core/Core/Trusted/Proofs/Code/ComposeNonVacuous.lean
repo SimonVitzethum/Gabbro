@@ -35,7 +35,7 @@ theorem systemKept_unlinked (codes : Nat → Code) (decls : Nat → Decl) (hws :
   · obtain ⟨t₀, g, hg, h⟩ := hex
     obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
     obtain ⟨_, _, hst⟩ := h p hp
-    obtain ⟨_, _, _, _, _, _, x, hx, _⟩ := hst t₀ (Nat.le_refl _)
+    obtain ⟨_, _, _, _, _, _, x, hx, _⟩ := hst.2 t₀ (Nat.le_refl _)
     cases hx
   · obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
     obtain ⟨_, _, _, _, _, _, _, x, hx, _⟩ := hwait p hp

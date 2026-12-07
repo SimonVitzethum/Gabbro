@@ -95,11 +95,13 @@ def endView (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Na
   ((List.range (xs k).size).takeWhile fun i => !endBreaks l xs dlv k i).filterMap (endStep l xs dlv k)
 
 /-- Context `c` of program `k` waits at the end of `x` for a linked message from program `k'`: it has come to
-    a take of a question that a link from `k'` feeds and that no answer since the last crash answers. -/
+    a take of a question that a link from `k'` feeds and of which every answer since the last crash is one it
+    has taken (as `WaitingB`), in any round of the session. -/
 def WaitsOnB (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (c : Ctx) : Prop :=
   ∃ evs u m q, x.EventsOf c evs ∧ Visits x code hw c (TCtl.init code c) evs u [] ∧
     u.owed = none ∧ code.instr u.pc = some (.take m q) ∧ w.Feeds k' k c (u.reg q) ∧
-    ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → ∃ i, x.event i = some .crash ∧ Hb x j i
+    ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ i, x.event i = some .crash ∧ Hb x j i) ∨
+      ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j')
 
 /-- Nothing of the system executions `xs` is broken: no program crashes and every linked send arrived. -/
 def SysIntactB (w : Wiring) (n : Nat) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) : Prop :=
@@ -134,7 +136,8 @@ def FairSysChainB (E : Nat → Execution → Prop) (n : Nat) (w : Wiring) (xs : 
     linked message from the program of another member, the executions extend, each program's own, with every
     earlier arrival kept, nothing crashing and every send arriving, until a member advances; and, as in A, on
     every fair infinite chain of system executions in which nothing crashes and every linked send arrives in
-    the end, no group of contexts waits for ever, each for a linked message from another member's program. -/
+    the end, no group of contexts waits for ever, each for a linked message from another member's program
+    that no longer comes. -/
 def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw)
     (n : Nat) (w : Wiring) : Prop :=
   (∀ xs dlv, SysExecB E n w xs dlv →
@@ -149,6 +152,8 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
     (∀ t k i, k < n → (xs t k).event i ≠ some .crash) →
     (∀ t k i, (sendWire w (xs t) k i).isSome → ∃ t', (dlvs t' k i).isSome) →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ ∀ p ∈ g, p.1 < n ∧
-      ∃ p' ∈ g, ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs t' p.1) p.2)
+      ∃ p' ∈ g, (∀ t i msg, t₀ ≤ t → (xs t₀ p.1).size ≤ i → (xs t p.1).event i = some (.recv p.2 msg) →
+          ¬ w.Feeds p'.1 p.1 p.2 msg.qid) ∧
+        ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs t' p.1) p.2)
 
 end Gabbro.Core.Axiomatic

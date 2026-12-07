@@ -126,6 +126,9 @@ inductive Ev where
   | noise (cell w : Nat)
   /-- The cache writes the word `l` back to durable memory by itself; it is in no program order. -/
   | writeBack (l : Nat)
+  /-- The hardware changes register `r` of context `c` by itself at address `pc`: its number to `v` and its
+      handle to `h`; it is in the program order of `c`, between two of its instructions. -/
+  | glitch (c : Ctx) (pc r v : Nat) (h : Handle)
 
 /-- The event is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Ev.ctx` files
     it under context `0`, but it is in no context's program order. -/
@@ -173,6 +176,7 @@ def Ev.ctx : Ev → Ctx
   | .spec c .. => c
   | .noise .. => 0
   | .writeBack .. => 0
+  | .glitch c .. => c
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/

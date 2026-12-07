@@ -171,8 +171,8 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
   | crash {τ : Nat} {t : TCtl} : Upto x code hw c t₀ τ t → τ < x.size → x.event τ = some .crash →
       Upto x code hw c t₀ (τ + 1) (TCtl.init code c)
   | glitch {τ : Nat} {t : TCtl} {r : Reg} {v : Nat} {h : Handle} : Upto x code hw c t₀ τ t →
-      hw.cpuFaults = true →
-      Upto x code hw c t₀ τ { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q }
+      hw.cpuFaults = true → t.owed = none → τ < x.size → x.event τ = some (.glitch c t.pc r v h) →
+      Upto x code hw c t₀ (τ + 1) { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q }
   /-- The context stopped at `τs`; after the tick and touch of its stop only answers follow (`L`) up to a
       crash at `τ`, after which it starts again. -/
   | restart {τs τ : Nat} {t : TCtl} {L : List (Nat × Ev)} (dm : Nat) : Upto x code hw c t₀ τs t →
@@ -284,7 +284,11 @@ theorem upto_thread {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀ t : 
     apply ih
     rw [evsFrom_crash hτ he]
     exact Thread.crash ht
-  | glitch _ hg ih => exact fun ht => ih (Thread.glitch hg ht)
+  | glitch _ hg hown hτ he ih =>
+    intro ht
+    apply ih
+    rw [evsFrom_mine (c := c) hτ he rfl rfl]
+    exact Thread.glitch hg hown ht
   | restart dm _ hown hins hdm hsz hend htick htouch hsplit hL hτ hev ih =>
     intro ht
     apply ih

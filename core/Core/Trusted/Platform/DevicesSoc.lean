@@ -14,26 +14,31 @@ namespace Gabbro.Core.LibAB
 
 open Gabbro.Core.Ref
 
-/-- A measurement and attestation unit (TPM-like). -/
+/-- A measurement and attestation unit (TPM-like). A quote is the keyed hash, under the attestation key, of
+    the hash of the measurement register and the caller's nonce (word `3`), as a TPM quote signs the register
+    together with the caller's qualifying data: a quote names the nonce it answers, so an old quote is never
+    fresh, and the key never leaves the unit. -/
 def tpmProgram (purpose : Nat) : List Instr :=
-  [ .const 0 0, .const 1 1, .const 2 2, .const 5 4,
+  [ .const 0 0, .const 1 1, .const 2 2, .const 3 3, .const 5 4,
     .pick 0 0, .pick 1 1,
     .load 6 0 0 .acq 0 1,
-    .branch 6 9,
-    .jump 6,
+    .branch 6 10,
+    .jump 7,
     .arith .eq 7 6 1,
-    .branch 7 16,
-    .crypto 1 none purpose none,
+    .branch 7 19,
     .load 8 0 2 .na 0 1,
+    .load 9 0 3 .na 0 1,
+    .hash 8 8 9,
+    .mac 8 1 8 purpose,
     .store 0 5 8 .na 0 1 none,
     .store 0 0 0 .rel 0 1 none,
-    .jump 6,
+    .jump 7,
     .load 8 0 2 .na 0 1,
     .load 9 0 1 .na 0 1,
     .hash 8 8 9,
     .store 0 2 8 .na 0 1 none,
     .store 0 0 0 .rel 0 1 none,
-    .jump 6 ]
+    .jump 7 ]
 
 /-- A memory scrubber (ECC). -/
 def eccScrubberProgram (size : Nat) : List Instr :=
@@ -164,7 +169,8 @@ def persistenceProgram : List Instr :=
     .store 0 0 0 .rel 0 1 none,
     .jump 4 ]
 
-/-- A random source. -/
+/-- A random source. It publishes a value only once the source has answered (register `13` tests that an
+    answer is present), never a value the line has not given. -/
 def rngProgram (qbase stride : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 7 qbase, .const 8 stride,
     .pick 0 0,
@@ -172,6 +178,9 @@ def rngProgram (qbase stride : Nat) : List Instr :=
     .branch 2 5,
     .ask 7,
     .take 0 7,
+    .msgPresent 13 0,
+    .branch 13 12,
+    .jump 8,
     .msgPayload 3 0,
     .store 0 0 3 .na 0 1 none,
     .store 0 1 1 .rel 0 1 none,

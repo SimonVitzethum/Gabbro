@@ -165,12 +165,14 @@ def PeerDone (imgs : Nat → SImage) (w : List SLink) (trs : Nat → STrace) (k 
       ∀ t' th', ((trs e.2.2.1).getLast?.map fun p => p.1.threads t') = some (some th') → th'.done = true
 
 /-- Thread `t` of program `k` waits at the end of the traces for a linked message from program `k'`: it is at a
-    system call that asks the question of a channel linked from `k'`, and no answer to it has come yet. -/
-def WaitsOnS (imgs : Nat → SImage) (w : List SLink) (trs : Nat → STrace) (k k' t : Nat) : Prop :=
+    system call that asks the question of a channel linked from `k'`, and every send of `k'` on that link has
+    arrived already (`dlv`), so nothing is there for it to receive, in any round of the session. -/
+def WaitsOnS (imgs : Nat → SImage) (w : List SLink) (trs : Nat → STrace) (dlv : Nat → Nat → Option Nat)
+    (k k' t : Nat) : Prop :=
   ∃ th q, ((trs k).getLast?.map fun p => p.1.threads t) = some (some th) ∧ th.done = false ∧
     (imgs k).code th.rip = some .syscall ∧ (imgs k).io.input (th.reg .rax) th.args = some q ∧
-    (∀ j l r, ¬ (trs k).input (imgs k) j t q l r) ∧
-    ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = k ∧ e.2.1 = q ∧ e.2.2.1 = k'
+    ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = k ∧ e.2.1 = q ∧ e.2.2.1 = k' ∧
+      ∀ i v, SendsOn (imgs k') (trs k') i e.2.2.2 v → (dlv k' i).isSome
 
 /-- An infinite chain of system runs: each is a system run, and from one to the next exactly one program's
     trace grows by one step while the others stay and every delivery stays. -/
@@ -198,7 +200,7 @@ def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n :
     (in the traces, its last step included) advances again in an extension of the system run without a crash that keeps every delivery, unless it
     waits on a link whose peer is done; and, as in A and B, when the links go up, on every fair infinite chain
     of system runs in which nothing crashes and every linked send arrives in the end, no group of threads waits
-    for ever, each for a linked message from another member's program. -/
+    for ever, each for a linked message from another member's program that no longer comes. -/
 def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink) : Prop :=
   ((∀ l ∈ w, DualLink imgs l) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
     (∀ k (i : Nat) (s : SState), k < n → (trs k)[i]? ≠ some (s, SEv.crash)) →
@@ -215,6 +217,8 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
     (∀ t k (i : Nat) (s : SState), k < n → (trs t k)[i]? ≠ some (s, SEv.crash)) →
     (∀ t, ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i v, SendsOn (imgs e.1) (trs t e.1) i e.2.1 v → ∃ t', (dlvs t' e.1 i).isSome) →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Nat)), g ≠ [] ∧ ∀ p ∈ g, p.1 < n ∧
-      ∃ p' ∈ g, ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnS imgs w (trs t') p.1 p'.1 p.2)
+      ∃ p' ∈ g, (∀ t j q l v, t₀ ≤ t → (trs t₀ p.1).length ≤ j → (trs t p.1).input (imgs p.1) j p.2 q l v →
+          ¬ ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = p.1 ∧ e.2.1 = q ∧ e.2.2.1 = p'.1) ∧
+        ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnS imgs w (trs t') (dlvs t') p.1 p'.1 p.2)
 
 end Gabbro.Core.S
