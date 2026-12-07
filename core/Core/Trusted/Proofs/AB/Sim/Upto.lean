@@ -162,7 +162,7 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       τ < x.size → x.event τ = some (.touch c p.cell (hw.touch (x.uarchAt τ p.cell) p.ins p.touch)) →
       Upto x code hw c t₀ (τ + 1) { t with owed := none }
   | spec {τ : Nat} {t : TCtl} {pc n w : Nat} {sc : List TChoice} (dm : Nat) : Upto x code hw c t₀ τ t → t.owed = none →
-      x.DomainAt c τ dm → (hw.specFollowsCode = true → pc = t.pc) → TransientB x code hw c τ [] n { t with pc := pc } (x.uarchAt τ (hw.timingCell dm)) w sc →
+      x.DomainAt c τ dm → pc = t.pc → TransientB x code hw c τ [] n { t with pc := pc } (x.uarchAt τ (hw.timingCell dm)) w sc →
       τ < x.size → x.event τ = some (.spec c pc n (hw.timingCell dm) w sc) → Upto x code hw c t₀ (τ + 1) t
   | answer {τ : Nat} {t : TCtl} {m : Message} : Upto x code hw c t₀ τ t → τ < x.size →
       x.event τ = some (.recv c m) → Upto x code hw c t₀ (τ + 1) t

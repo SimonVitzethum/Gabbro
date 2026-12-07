@@ -39,13 +39,15 @@ noncomputable def sharedSeen (hw : Hw) (tr : List (Option CEv × CSys)) : List (
   changesOf (tr.map fun p => (sharedView hw p.2, hw.wall p.2.timeline))
 
 /-- What the environment chooses along a run, in order: the outside's own changes to the timing cells it shares,
-    the faults of registers with the address they strike at, and where transient runs start with the script of
-    their choices (the predictor is trained by the environment; how far a run goes follows its script). -/
+    the faults of registers (which register of which context, and its new contents; never the address the context
+    stands at, which may depend on a secret), and the script of the choices of every transient run (the
+    predictor is trained by the environment; a run starts where its context stands and goes where its script
+    sends it). -/
 def noiseOf (tr : List (Option CEv × CSys)) : List CEv :=
   tr.filterMap fun p => match p.1 with
     | some (.noise cell w) => some (.noise cell w)
-    | some (.glitch c pc r v cap) => some (.glitch c pc r v cap)
-    | some (.spec c pc _ _ _ sc) => some (.spec c pc 0 0 0 sc)
+    | some (.glitch c _ r v cap) => some (.glitch c 0 r v cap)
+    | some (.spec c _ _ _ _ sc) => some (.spec c 0 0 0 0 sc)
     | _ => none
 
 end Gabbro.Core.Ref

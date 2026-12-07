@@ -30,12 +30,13 @@ def Ev.tickOf : Ev → Option (Ctx × Nat)
   | .tick c d => some (c, d)
   | _ => none
 
-/-- A choice of the environment: a touch of the outside (cell and state), where a transient run starts with
-    the script of its choices, or a fault of a register with the address it strikes at. -/
+/-- A choice of the environment: a touch of the outside (cell and state), the script of the choices of a
+    transient run, or a fault of a register (never the address its context stands at, which may depend on a
+    secret). -/
 def Ev.noiseOf : Ev → Option Ev
   | .noise cell w => some (.noise cell w)
-  | .spec c pc _ _ _ sc => some (.spec c pc 0 0 0 sc)
-  | .glitch c pc r v h => some (.glitch c pc r v h)
+  | .spec c _ _ _ _ sc => some (.spec c 0 0 0 0 sc)
+  | .glitch c _ r v h => some (.glitch c 0 r v h)
   | _ => none
 
 /-- The state of the timing cell `cell` before event `j`: what the last touch, transient run or touch of the

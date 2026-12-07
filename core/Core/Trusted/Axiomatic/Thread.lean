@@ -208,6 +208,11 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       TransientB x code hw c i fw n (t.put r v lb).next
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' sc →
       TransientB x code hw c i fw (n + 1) t w w' (.forward idx :: sc)
+  /-- A lock or a join is passed as if it had succeeded, as in A. -/
+  | pass {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {ins : Instr} {sc : List TChoice} :
+      code.instr t.pc = some ins → ((∃ lk rank, ins = .lock lk rank) ∨ ∃ r, ins = .join r) →
+      TransientB x code hw c i fw n t.next (hw.touch w ins (t.touchOf t.next ins)) w' sc →
+      TransientB x code hw c i fw (n + 1) t w w' (.pass :: sc)
 
 /-- What may follow the end of a context in domain `dm` from control `t` before a crash: the tick and the touch
     of its stop, once each, and answers that still arrive. -/
@@ -246,9 +251,10 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
   | touch {t : TCtl} {p : Pending} {i : Nat} {evs : List (Nat × Ev)} :
       t.owed = some p → p.ticked = true → Thread x code hw c { t with owed := none } evs →
       Thread x code hw c t ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs)
-  /-- A transient run from any address, between two instructions, of the timing cell of its domain. -/
+  /-- A transient run between two instructions, from where the context stands (the script sends it elsewhere),
+      of the timing cell of its domain. -/
   | spec {t : TCtl} {i pc n w : Nat} {sc : List TChoice} {evs : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → x.DomainAt c i dm → (hw.specFollowsCode = true → pc = t.pc) →
+      t.owed = none → x.DomainAt c i dm → pc = t.pc →
       TransientB x code hw c i [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w sc →
       Thread x code hw c t evs → Thread x code hw c t ((i, .spec c pc n (hw.timingCell dm) w sc) :: evs)
   /-- The context ends; nothing of it follows but the tick and the touch of its stop and answers that still
