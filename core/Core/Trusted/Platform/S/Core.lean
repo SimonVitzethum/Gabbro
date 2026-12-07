@@ -201,11 +201,12 @@ structure SState where
   threads : Nat → Option Thread
   mem : Bytes
   durable : Bytes
-  /-- The words memory held before an update since the start (a store reaching memory, a locked write, a write of
-      an outside party), with the thread that made it (none: an outside party) and whether a fence of that thread
-      came after it: what the buffers and caches of a core may still hand a transient load (store bypass,
+  /-- The words memory held before an update since the machine first started (a store reaching memory, a locked
+      write, a write of an outside party, a fault), with the thread that made it (none: an outside party or a
+      fault), the address of the word, its value then, and the threads that executed a fence after it: what the
+      buffers and caches of a core may still hand a transient load (store bypass, memory-ordering speculation,
       buffer sampling), as A's `State.bypass`. -/
-  stale : List (Option Nat × Nat × Bool) := []
+  stale : List (Option Nat × Nat × Nat × List Nat) := []
   /-- The crashes since the machine first started: the start the machine is in. -/
   starts : Nat := 0
 
@@ -291,8 +292,8 @@ structure Os where
   spawnRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat
   spawnFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags
   /-- The thread the call forces out, if any (a hypervisor's forced guest exit): it ends between two of its
-      instructions, and the call returns only once the exit has drained its store buffer (an exit serialises
-      the processor it runs on). -/
+      instructions, and the exit drains its store buffer into memory (an exit serialises the processor it runs
+      on). -/
   stops : Nat → List Nat → Option Nat := fun _ _ => none
   /-- The registers and flags the first thread of start `n` (after `n` crashes) begins with. -/
   restartRegs : Nat → GReg → Nat := fun _ _ => 0
@@ -412,15 +413,15 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
     later undoes. Where the predictor speaks (the environment trains it, so the script is the environment's), a
     conditional jump goes the predicted way and any instruction may be taken for a jump to the predicted address
     (straight-line speculation, branch-type confusion); elsewhere a jump resolves with the real flags. A load may
-    read memory past the thread's own newer buffered stores (a bypassed store; older ones may still forward to
-    it) or take a word the core still holds from a source the script names (`samp` gives its value, if the source
-    holds one the core may forward: a value memory held before an update, unless a barrier fence of its writer
-    came since, or a store in any thread's buffer), `mfence` does not stop it, `lfence` only where the hardware
+    read memory past the thread's own newer buffered stores (a bypassed store, where the hardware has no row
+    `dataIndependent`; older ones may still forward to it) or take a word the core still holds from a source the
+    script names (`samp`, given the address the load reads, gives its value if the core may forward it from
+    there: `SState.sampleOf`), `mfence` does not stop it, `lfence` only where the hardware
     makes it a barrier, a locked instruction, `clflush` and a faulting division do not stop it, and it ends at any
     point, before a system call, at a keyed hash where the hardware has a speculation barrier and speculation
     follows the code, or at an instruction that cannot run. A run uses the keys of the start it is in
     (`start`). The script holds every choice of the run and no value: the values follow from the state. -/
-inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Src → Option Nat) (start : Nat) :
+inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat → Src → Option Nat) (start : Nat) :
     Thread → Bytes → List SpecStep → List (Nat × Nat × Nat) → Prop where
   | stop (t : Thread) (m : Bytes) : Transient code hw samp start t m [] []
   | exec {t t' : Thread} {m m' : Bytes} {i : SInstr} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
@@ -440,7 +441,7 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Src → Op
       Transient code hw samp start { t with rip := target } m sc rest →
       Transient code hw samp start t m (.branch target :: sc) ((4, t.rip, if cc.holds t.flags then 1 else 0) :: rest)
   | bypass {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} (nb : Nat) :
-      code t.rip = some (.load d o) →
+      hw.doit = false → code t.rip = some (.load d o) →
       Transient code hw samp start (t.set d (read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o))).next m sc rest →
       Transient code hw samp start t m (.bypass nb :: sc) ((0, t.addr o, 0) ::
         (3, read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o), 0) :: rest)
@@ -452,7 +453,8 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Src → Op
       buffers of the core. -/
   | sample {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} (src : Src)
       (v : Nat) :
-      code t.rip = some (.load d o) → samp src = some v → Transient code hw samp start (t.set d (word v)).next m sc rest →
+      code t.rip = some (.load d o) → samp (some (t.addr o)) src = some v →
+      Transient code hw samp start (t.set d (word v)).next m sc rest →
       Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, 0) :: rest)
   /-- A locked instruction runs transiently on the thread's view of memory whatever its buffer holds: `lock` is
       no speculation barrier. -/
@@ -480,7 +482,8 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Src → Op
   | divFault {t : Thread} {m : Bytes} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} (qs vs : Src)
       (q v : Nat) :
       code t.rip = some (.div r) → ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) →
-      samp qs = some q → samp vs = some v → Transient code hw samp start ((t.set .rax q).set .rdx v).next m sc rest →
+      samp none qs = some q → samp none vs = some v →
+      Transient code hw samp start ((t.set .rax q).set .rdx v).next m sc rest →
       Transient code hw samp start t m (.divFault qs vs :: sc) ((SInstr.div r).micro t m ++ rest)
 
 end Gabbro.Core.S

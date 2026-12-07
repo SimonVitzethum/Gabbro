@@ -59,6 +59,11 @@ def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
     | some (_, SEv.spec k sc _) => if low then some (i, .spec k sc []) else none
     | _ => none
 
+/-- The step is a transient run. -/
+def SEv.isSpec : SEv → Bool
+  | .spec .. => true
+  | _ => false
+
 /-- The value an environment step writes (zero for every other step). -/
 def SEv.written : SEv → Nat
   | .outside _ _ v => v
@@ -240,14 +245,18 @@ def SameHostChoices (tr tr' : STrace) : Prop :=
     same thread takes each step), so no other thread pads the time a secret path took, and the same touched
     addresses, jump directions and operands the hardware's time depends on; without, those are left out. So what the observer
     sees of a run it sees of a run without secrets. The host answers every call that brings no input as it did
-    where the call is the same (`SameHostChoices`), so its free choices cannot absorb a secret. -/
+    where the call is the same (`SameHostChoices`), so its free choices cannot absorb a secret. Without time, the
+    transient runs are left out of the environment the runs share: a transient run changes no state and shows only
+    what the untimed observer does not see, and a secret path may stand where the run without secrets has no
+    such run. -/
 def Secure (os : Os) (hw : SHw) (ℓ : Nat) (timed : Bool) : Prop :=
   ∀ tr, Runs img os hw tr → ∃ tr', Runs img os hw tr' ∧ SameHostChoices img tr tr' ∧
     (∀ p ∈ inputs img false ℓ tr', p.2.1 = 0 ∧
     ∀ w ∈ p.2.2, ∀ b ∈ w.bytes, b = 0) ∧
     inputs img true ℓ tr' = inputs img true ℓ tr ∧ (∀ p ∈ envIn img false ℓ tr', p.2.written = 0) ∧
     (if timed then envIn img true ℓ tr' = envIn img true ℓ tr
-     else (envIn img true ℓ tr').map Prod.snd = (envIn img true ℓ tr).map Prod.snd) ∧
+     else ((envIn img true ℓ tr').filter (! ·.2.isSpec)).map Prod.snd =
+       ((envIn img true ℓ tr).filter (! ·.2.isSpec)).map Prod.snd) ∧
     (timed = true → tr'.map (fun p => p.2.thread) = tr.map (fun p => p.2.thread)) ∧
     (if timed then observe img hw ℓ tr' = observe img hw ℓ tr
      else ((observations img ℓ tr').filter (! ·.micro)).map SObs.untimed =
@@ -450,7 +459,7 @@ def Progresses (os : Os) (hw : SHw) : Prop :=
   ∀ st lb, InfRun img os hw st lb → Fair img os hw st lb →
     (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ ∀ k r v, lb m ≠ .glitch k r v) → ∀ n k t, (st n).threads k = some t → t.done = false →
     ∃ m, n ≤ m ∧ (Advances img os st lb m k ∨ WaitsOutside img (st m) k ∨ SpinsOnOutside img os hw st lb m k ∨
-      lb m = .crash)
+      lb m = .crash ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
 
 /-- Availability on S, as B's `SharesKeptB`: from every reached state a thread of a domain with a share of `sh`
     that has not exited waits at an input or can go on, within `sh` steps and without a crash or a fault, to an
@@ -468,7 +477,7 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
   ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb → ∀ n k t d sh, (st n).threads k = some t →
     t.done = false → img.decl.share d = some sh → DomainAt (prefixOf st lb (n + 1)) img k n d →
     ∃ m, n ≤ m ∧ m < n + sh * b ∧ (Advances img os st lb m k ∨ WaitsOutside img (st m) k ∨
-      SpinsOnOutside img os hw st lb m k ∨ lb m = .crash)
+      SpinsOnOutside img os hw st lb m k ∨ lb m = .crash ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
 
 /-- Every thread of a run that has not exited waits for the outside or can go on, without a crash or a fault and
     with the host keeping its contract, to a step that advances it, as A's and B's `Continues`: a thread that only spins,

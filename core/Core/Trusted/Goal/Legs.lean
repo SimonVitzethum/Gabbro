@@ -383,7 +383,8 @@ def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (la
     Prop :=
   (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ ∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) →
   ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → deviceCtx p c = false →
-    (state n).ref.ended c = false → ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) (deviceCtx p) state label m c ∨ label m = some (.env .crash))
+    (state n).ref.ended c = false → ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) (deviceCtx p) state label m c ∨ label m = some (.env .crash) ∨
+      (state m).ref.ended c = true)
 
 /-- Every context of program `p` (no device) that a run reached started and not ended waits for the outside or
     can go on, without a crash and without a fault of memory or of a register, to a synchronising step, as B's

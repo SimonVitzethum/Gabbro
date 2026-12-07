@@ -98,7 +98,7 @@ def BoundedFairRun (code : Code) (decl : Decl) (hw : Hw) (k : Nat) (state : Nat 
     program (no device) that has not ended and runs in a domain with share `n` waits for the outside or can go
     on, within `n` steps and without a crash or a fault, to a synchronising step; and on every infinite run on
     which hardware and host are fair with bound `k`, a started context of the program (no device) that has not ended and runs in a domain with share `n` advances
-    within `n * k` steps, unless the hardware or the host crashes the machine first. -/
+    within `n * k` steps, unless the hardware or the host crashes the machine first or it is forced out. -/
 def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx → Bool) : Prop :=
   (∀ es u c n, ReachesBy (CStep code decl hw) u₀ es u → u.ref.started c = true → decl.outside c = false →
     device c = false → u.ref.ended c = false → decl.share (u.ref.dom c) = some n →
@@ -110,6 +110,7 @@ def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx
     ∀ i c n, (state i).ref.started c = true → decl.outside c = false → device c = false →
       (state i).ref.ended c = false →
       decl.share ((state i).ref.dom c) = some n →
-      ∃ m, i ≤ m ∧ m < i + n * k ∧ (AdvancesAt code device state label m c ∨ label m = some (.env .crash))
+      ∃ m, i ≤ m ∧ m < i + n * k ∧ (AdvancesAt code device state label m c ∨ label m = some (.env .crash) ∨
+        (state m).ref.ended c = true)
 
 end Gabbro.Core.Ref

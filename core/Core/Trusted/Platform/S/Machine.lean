@@ -22,30 +22,52 @@ def SState.start (os : Os) : SState :=
 /-- The bytes `b` with the byte at `a` set to `v`. -/
 def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 else b x
 
+/-- The thread a call of thread `k` forces out, if it names a thread other than `k`, with that thread. -/
+def SState.stopped (os : Os) (s : SState) (k : Nat) (t : Thread) : Option (Nat × Thread) :=
+  match os.stops (t.reg .rax) t.args with
+  | some j => if j = k then none else (s.threads j).map fun u => (j, u)
+  | none => none
+
+/-- Memory and the stale entries after the stores `bs` of thread `j` reach memory in order. -/
+def drainAll (j : Nat) (bs : List Pending) (m : Bytes) (st : List (Option Nat × Nat × Nat × List Nat)) :
+    Bytes × List (Option Nat × Nat × Nat × List Nat) :=
+  bs.foldl (fun acc p => (p.apply acc.1, (some j, p.addr, read64 acc.1 p.addr, []) :: acc.2)) (m, st)
+
 /-- The state after thread `k` (as `t`) made a system call answered with `r` and the stores `ps`: the result in
     `rax`, the return address in `rcx` and the flags in `r11` (as `syscall` overwrites both on x86-64), the
-    stores buffered, the thread ended when the call exits, the thread it forces out ended, and a new thread
+    stores buffered, the thread ended when the call exits, the thread it forces out ended with every store of
+    its buffer in memory (the forced exit serialises its processor, which drains the buffer), and a new thread
     started at the least free index where the call spawns one (the call returns that index, `SStep.call`). -/
 def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat) (ps : List Pending) : SState :=
+  let dm := match s.stopped os k t with
+    | some (j, u) => drainAll j u.buf s.mem s.stale
+    | none => (s.mem, s.stale)
   ⟨fun j => if j = k then some { (((t.set .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
       buf := t.buf ++ ps, done := os.exits (t.reg .rax) }
-    else if os.stops (t.reg .rax) t.args = some j then (s.threads j).map fun u => { u with done := true }
+    else if (s.stopped os k t).map Prod.fst = some j then (s.threads j).map fun u => { u with done := true, buf := [] }
     else match os.spawn (t.reg .rax) t.args with
       | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
           some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
             os.spawnFlags (t.reg .rax) t.args t.reg t.flags, [], false, entry⟩
         else s.threads j
-      | none => s.threads j, s.mem, s.durable, s.stale, s.starts⟩
+      | none => s.threads j, dm.1, s.durable, dm.2, s.starts⟩
 
-/-- The word a transient load of thread `k` takes from a source, if the core may forward one from there: a
-    stale entry (unless it is the thread's own and a barrier fence of it came since, where the hardware makes
-    `lfence` a barrier), a store in the thread's own buffer or, where the core samples its buffers, in any
-    thread's, a register of any thread or a key where the core samples those, or zero. -/
-def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) : Src → Option Nat
+/-- The word a transient load of thread `k` that reads the address `addr` (none: no load, a faulting division)
+    takes from a source, if the core may forward one from there. Where the core samples its buffers (no row
+    `bufferSamplingOff`), any stale entry, any buffered store of any thread, any register and any key. Otherwise
+    a stale entry of the word the load reads (memory-ordering speculation, store bypass), unless the thread
+    executed a fence since and the hardware makes `lfence` a barrier, and a store of the thread's own buffer to
+    the word it reads, or to another word where the hardware forwards by prediction (no row `dataIndependent`);
+    and zero. -/
+def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src → Option Nat
   | .stale i => (s.stale[i]?).bind fun e =>
-      if e.1 = some k ∧ e.2.2 = true ∧ hw.specBarrier = true then none else some e.2.1
-  | .buf j p => if j = k ∨ hw.sampling = true then
-      ((s.threads j).bind fun u => u.buf[p]?).map fun q => read64 (q.apply fun _ => 0) q.addr else none
+      if hw.sampling = true ∨ (addr.map (· / 8) = some (e.2.1 / 8) ∧ ¬ (hw.specBarrier = true ∧ k ∈ e.2.2.2))
+      then some e.2.2.1 else none
+  | .buf j p => if hw.sampling = true ∨ j = k then
+      ((s.threads j).bind fun u => u.buf[p]?).bind fun q =>
+        if hw.sampling = true ∨ hw.doit = false ∨ addr.map (· / 8) = some (q.addr / 8) then
+          some (read64 (q.apply fun _ => 0) q.addr) else none
+    else none
   | .reg j r => if hw.sampling = true then (s.threads j).map fun u => u.reg r else none
   | .key a st => if hw.sampling = true then some (hw.keyOf a st) else none
   | .zero => some 0
@@ -65,19 +87,18 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       (∀ n, hw.bufLimit = some n → t'.buf.length ≤ n + 1) →
       SStep code os hw s (.exec k t.rip) ⟨fun j => if j = k then some t' else s.threads j, m', s.durable,
         (match i with
-        | .xchg o _ | .cmpxchg o _ => (some k, read64 s.mem (t.addr o), false) :: s.stale
-        | .lfence | .mfence => s.stale.map fun e => if e.1 = some k then (e.1, e.2.1, true) else e
+        | .xchg o _ | .cmpxchg o _ => (some k, t.addr o, read64 s.mem (t.addr o), []) :: s.stale
+        | .lfence | .mfence => s.stale.map fun e => (e.1, e.2.1, e.2.2.1, k :: e.2.2.2)
         | _ => s.stale), s.starts⟩
   | drain {s : SState} {k : Nat} {t : Thread} {p : Pending} {rest : List Pending} :
       s.threads k = some t → t.buf = p :: rest →
       SStep code os hw s (.drain k p)
         ⟨fun j => if j = k then some { t with buf := rest } else s.threads j, p.apply s.mem, s.durable,
-          (some k, read64 s.mem p.addr, false) :: s.stale, s.starts⟩
+          (some k, p.addr, read64 s.mem p.addr, []) :: s.stale, s.starts⟩
   | call {s : SState} {k r : Nat} {t : Thread} {ps : List Pending} :
       s.threads k = some t → t.done = false → code t.rip = some .syscall →
       ((os.spawn (t.reg .rax) t.args).isSome → t.buf = [] ∧
-        ∀ j, (s.threads j).isNone → (∀ j', j' < j → (s.threads j').isSome) → r = j) →
-      (∀ j u, os.stops (t.reg .rax) t.args = some j → j ≠ k → s.threads j = some u → u.buf = []) →
+        ∀ j, (s.threads j).isNone → (∀ j', j' < j → (s.threads j').isSome) → r = j ∧ j < 2 ^ 64 - 1) →
       os.answer (t.reg .rax) t.args (t.view s.mem) r ps →
       SStep code os hw s (.call k (t.reg .rax) t.args r ps) (callState os hw s k t r ps)
   | flush {s : SState} {k : Nat} {t : Thread} {o : Mem} :
@@ -98,7 +119,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | fault {s : SState} {a v : Nat} :
       hw.faults = true → SStep code os hw s (.fault a v)
         ⟨s.threads, setByte s.mem a v, if os.persistent a then setByte s.durable a v else s.durable,
-          (none, read64 s.mem (a / 8 * 8), false) :: s.stale, s.starts⟩
+          (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts⟩
   | glitch {s : SState} {k : Nat} {t : Thread} {r : GReg} {v : Nat} :
       hw.cpuFaults = true → s.threads k = some t →
       SStep code os hw s (.glitch k r v) ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable, s.stale, s.starts⟩
@@ -107,7 +128,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.spec k sc obs) s
   | outside {s : SState} {party a v : Nat} :
       SStep code os hw s (.outside party a v) ⟨s.threads, setByte s.mem a v, s.durable,
-        (none, read64 s.mem (a / 8 * 8), false) :: s.stale, s.starts⟩
+        (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts⟩
   | outsideRead {s : SState} {party a : Nat} : SStep code os hw s (.outsideRead party a) s
 
 end Gabbro.Core.S

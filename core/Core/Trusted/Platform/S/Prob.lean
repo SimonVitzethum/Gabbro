@@ -93,7 +93,8 @@ def beforeHwS (h : List SChoice) : List SChoice :=
     system call that is no input, the host's answer and stores (the host's choice); which question an input
     asks, and the answers to questions whose declared label is within `ℓ` and that are neither random nor
     private (as A and B hide them); every step of the hardware; and of a transient run its whole script (where
-    it goes, how far, which source each sampled word comes from), never the values it shows. Never an address
+    it goes, how far, which source each sampled word comes from), never the values it shows; the writes of the
+    parties outside the program, with the value only where the party's label is within `ℓ`. Never an address
     of code, the arguments of a call, any other answer, or the bytes of a store or of the memory. -/
 def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
   | some (.exec k _) => some (.exec k 0)
@@ -106,6 +107,9 @@ def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
   | some (.drain k _) => some (.drain k ⟨0, []⟩)
   | some (.flush k _) => some (.flush k 0)
   | some (.spec k sc _) => some (.spec k sc [])
+  | some (.outside party a v) =>
+    if img.decl.partyLabel party &&& ℓ = img.decl.partyLabel party then some (.outside party a v)
+    else some (.outside party a 0)
   | e => e
 
 /-- The observation is an output. -/
