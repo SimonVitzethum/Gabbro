@@ -56,6 +56,11 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   stops : ∀ n args k, os.stops n args = some k ↔ c.io.stops n = true ∧ k = args.getD 0 0
   /-- The start call may return any number: the machine returns the index of the thread it starts. -/
   spawnAnswers : ∀ n args view r, (os.spawn n args).isSome → ∃ ps, os.answer n args view r ps
+  /-- A start call that starts no thread returns `-1` (as a word), which no thread index reaches. -/
+  spawnFails : ∀ n args view r ps, c.io.spawns n = true → os.spawn n args = none → os.answer n args view r ps →
+    r = 2 ^ 64 - 1
+  /-- A stop call returns zero. -/
+  stopAnswer : ∀ n args view r ps, c.io.stops n = true → os.answer n args view r ps → r = 0
   /-- A fixed mapping maps at the address the program passes, or fails. -/
   mapsFixed : ∀ n args view r ps, c.io.fixed n = true → os.answer n args view r ps →
     r = args.getD 0 0 ∨ c.io.maps n args r = none
