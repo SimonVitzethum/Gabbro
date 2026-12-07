@@ -348,7 +348,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       let cc : Bool := match i with
         | .cmp _ _ => ct
         | .alu .. => false
-        | .div _ => false
+        | .div _ | .hash .. | .mac .. => false
         | .cmpxchg .. => false
         | _ => τ.ctCmp k
       let inCt' : Nat → Bool := fun k' => if k' = k then ct else τ.inCt k'
