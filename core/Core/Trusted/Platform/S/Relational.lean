@@ -325,9 +325,10 @@ def STrace.startBegin (tr : STrace) (i : Nat) : Nat :=
     | _ => b) 0
 
 /-- The byte at `x`, as memory holds it before the step `i`, came into the start from outside it: it was left
-    by an earlier start and not written since, or a fault or a party outside the image set it last. -/
+    by an earlier start in the durable region and not written since (every other byte of a new start reads
+    zero, which no schedule changes), or a fault or a party outside the image set it last. -/
 def STrace.ByteFromOutside (tr : STrace) (i x : Nat) : Prop :=
-  (0 < tr.startBegin i ∧ ∀ m, tr.startBegin i ≤ m → m < i → ¬ tr.WritesMem img m x) ∨
+  (0 < tr.startBegin i ∧ InDurable img x ∧ ∀ m, tr.startBegin i ≤ m → m < i → ¬ tr.WritesMem img m x) ∨
   ∃ m s e, tr.startBegin i ≤ m ∧ m < i ∧ tr[m]? = some (s, e) ∧
     ((∃ v, e = SEv.fault x v) ∨ ∃ p v, e = SEv.outside p x v) ∧
     ∀ m', m < m' → m' < i → ¬ tr.WritesMem img m' x
@@ -337,7 +338,8 @@ def STrace.ByteFromOutside (tr : STrace) (i x : Nat) : Prop :=
     its address and the word it reads; any other instruction with its marked operation only. -/
 def stepRecord (tr : STrace) (i : Nat) : Option (Option SOpV × Nat × List Nat × Nat × List Nat) :=
   match tr[i]? with
-  | some (s, SEv.call k n args r _) => some (tr.op img i, n, args, r, sentBytes img s k n args)
+  | some (s, SEv.call k n args r _) =>
+    some (tr.op img i, n, args, if img.io.spawns n = true then 0 else r, sentBytes img s k n args)
   | some (s, SEv.exec k' rip) => match s.threads k', img.code rip with
     | some t, some (.load _ o) => some (tr.op img i, t.addr o, [], read64 (t.view s.mem) (t.addr o), [])
     | some t, some (.xchg o _) | some t, some (.cmpxchg o _) =>
@@ -367,7 +369,8 @@ open Classical in
 noncomputable def toldIn (tr : STrace) (c n : Nat) : List (Nat × List Nat × Nat × List Pending) :=
   (List.range tr.length).filterMap fun i => if tr.startOf i = n then match tr[i]? with
     | some (s, SEv.call k m args r ps) =>
-      if (s.threads k).bind (fun t => img.decl.ctxOf t.entry) = some c then some (0, [], r, ps) else none
+      if (s.threads k).bind (fun t => img.decl.ctxOf t.entry) = some c then
+        some (0, [], if img.io.spawns m = true then 0 else r, ps) else none
     | some (s, SEv.exec k rip) => match s.threads k, img.code rip with
       | some t, some (.load _ o) =>
         if img.decl.ctxOf t.entry = some c ∧ ∃ x, t.addr o ≤ x ∧ x < t.addr o + 8 ∧
@@ -380,19 +383,27 @@ noncomputable def toldIn (tr : STrace) (c n : Nat) : List (Nat × List Nat × Na
     | _ => none
     else none
 
+/-- The run ends in the start `n` with every thread done: at its last step no thread runs. -/
+def STrace.DoneIn (tr : STrace) (n : Nat) : Prop :=
+  tr.startOf (tr.length - 1) = n ∧ ∀ s e, tr.getLast? = some (s, e) → ∀ k t, s.threads k = some t → t.done = true
+
 /-- Determinism on S: for a program declared deterministic, on a processor without faults, in two runs in
     which every context is told the same in one start, up to where one run stops (its system calls with their answers, and the words it
     loads that came from outside the start: from an earlier start, a fault of memory or a write of a party
     outside the image), as A and B ask of every context's inputs (a context may act on what another context
     was told and passed on), every context does the
-    same in that start, one a prefix of the other: every marked operation, system call (an output with its
-    payload and the memory it sends) and loaded word. So the
+    same in that start, one a prefix of the other, and the same where both runs end in that start with every
+    thread done (as B asks of complete runs): every marked operation, system call (an output with its
+    payload and the memory it sends) and loaded word. The index a start call returns is the machine's choice
+    by the schedule, so it is told as zero and a use of it shows. So the
     checker refuses the declaration for a program whose course depends on the schedule (a contended lock, a
     spin) or on a clock. -/
 def Deterministic (os : Os) (hw : SHw) : Prop :=
   img.decl.deterministic = true → hw.cpuFaults = false → ∀ tr₁ tr₂, Runs img os hw tr₁ → Runs img os hw tr₂ →
-    ∀ n, (∀ c', toldIn img tr₁ c' n <+: toldIn img tr₂ c' n ∨ toldIn img tr₂ c' n <+: toldIn img tr₁ c' n) → ∀ c,
-      behaviourIn img tr₁ c n <+: behaviourIn img tr₂ c n ∨ behaviourIn img tr₂ c n <+: behaviourIn img tr₁ c n
+    ∀ n, (∀ c', toldIn img tr₁ c' n <+: toldIn img tr₂ c' n ∨ toldIn img tr₂ c' n <+: toldIn img tr₁ c' n) →
+      (∀ c, behaviourIn img tr₁ c n <+: behaviourIn img tr₂ c n ∨ behaviourIn img tr₂ c n <+: behaviourIn img tr₁ c n) ∧
+      ((∀ c', toldIn img tr₁ c' n = toldIn img tr₂ c' n) → tr₁.DoneIn n → tr₂.DoneIn n →
+        ∀ c, behaviourIn img tr₁ c n = behaviourIn img tr₂ c n)
 
 /-- The steps of the environment and the hardware along a run, in order: writes of outside parties, crashes,
     faults of memory and faults of the processor. A run that stands for another takes the same ones, so it

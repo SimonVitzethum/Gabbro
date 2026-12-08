@@ -105,7 +105,8 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
 
 /-- One step of S with the code `code`, the operating system `os` and the hardware `hw`: a thread executes an
     instruction, the oldest buffered store of a thread reaches memory, a thread makes a system call, which the
-    operating system answers within its contract, a thread flushes a line to durable memory, or the cache writes
+    operating system answers within its contract, a thread issues the flush of a line, an issued flush
+    completes (the line as memory holds it reaches durable memory), or the cache writes
     a word back to durable memory by itself at any time (only eight aligned bytes reach durable memory at once,
     the power-fail atomicity every vendor guarantees, so a line may tear); and, where the hardware does so, the machine crashes
     (every thread, buffer and cached value is lost, the persistent memory falls back to its durable contents and all other memory to zero, and the program

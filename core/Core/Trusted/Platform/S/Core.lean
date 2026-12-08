@@ -77,7 +77,8 @@ inductive SInstr where
   | mfence
   /-- `syscall`: the number in `rax`, the arguments in `rdi rsi rdx r10 r8 r9`, the result into `rax`. -/
   | syscall
-  /-- `clflush [m]`: makes the 64-byte line of the address durable, as memory holds it. -/
+  /-- `clflush [m]`: issues the write-back of the 64-byte line of the address to durable memory, which completes
+      at a later step with the line as memory holds it then (`SStep.flushDone`). -/
   | clflush (m : Mem)
   /-- The hash of the hardware (as the hash of A's rows): `d` gets the hash of `a` and `b`, a word the hardware
       computes and the program cannot choose; no release function (a dictionary would invert it). No x86-64
