@@ -84,9 +84,10 @@ def touchesWord (addr : Option Nat) (w : Nat) : Bool :=
     the word it reads, or to another word where the hardware forwards by prediction (no row `dataIndependent`);
     zero; where the core samples its buffers, any value a co-resident party planted; and, for a faulting division,
     the quotient and remainder of the last division the core completed; where the core samples its buffers,
-    also any word memory holds now (L1TF reads a resident line through a mapping it does not hold), and so
-    where speculation does not follow the code: another process reads the program's pages through the host's
-    own speculation (a branch-target or return gadget in the host, Inception, Retbleed, BHI). -/
+    also any word memory holds now (L1TF reads a resident line through a mapping it does not hold); where
+    speculation does not follow the code, also any word memory holds now and any register: another process
+    reads the program's pages and the registers the host saved through the host's own speculation (a
+    branch-target or return gadget in the host, Inception, Retbleed, BHI). -/
 def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src → Option Nat
   | .stale i => (s.stale[i]?).bind fun e =>
       if hw.sampling = true ∨ (touchesWord addr (e.2.1 / 8) = true ∧ ¬ (hw.specBarrier = true ∧ k ∈ e.2.2.2))

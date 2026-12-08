@@ -51,16 +51,18 @@ noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=
 
 /-- A hardware of S that the selected rows of program `p` admit: it computes the release function of a
     hardware choice the rows of S (`rowsOfS`) admit, loads the image below `2 ^ 32` (the generic contract maps above), crashes,
-    faults in memory or faults in the processor only where that choice does, runs its arithmetic in time independent of the data exactly when the row `dataIndependent` is
-    selected, stops transient execution at `lfence` exactly when the row `speculationBarrier` is, and confines
-    exactly the parties the row `confined` names to the windows the program opens to them. -/
+    faults in memory or faults in the processor only where that choice does, runs its arithmetic in time independent of the data where the row `dataIndependent` is
+    selected, stops transient execution at `lfence` where the row `speculationBarrier` is, samples no buffer
+    where the row `bufferSamplingOff` is and speculates along the code where the row `speculationFollowsCode`
+    is (hardware may do each also where its row is not selected: an MDS-immune processor, DOIT or eIBRS on),
+    and confines exactly the parties the row `confined` names to the windows the program opens to them. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
     (hw.crashes = true → h.crashes = true) ∧
     (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧
-    (∀ i, hw.retAddr i < 2 ^ 32) ∧ (hw.doit = true ↔ ∃ i ∈ M.rowsOfS p, i % 16 = 5) ∧
-    (hw.specBarrier = true ↔ ∃ i ∈ M.rowsOfS p, i % 16 = 10) ∧ (hw.sampling = false ↔ ∃ i ∈ M.rowsOfS p, i % 16 = 15) ∧
-    (hw.specFollowsCode = true ↔ ∃ i ∈ M.rowsOfS p, i % 16 = 12) ∧ hw.cpuFaults = false ∧
+    (∀ i, hw.retAddr i < 2 ^ 32) ∧ ((∃ i ∈ M.rowsOfS p, i % 16 = 5) → hw.doit = true) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 16 = 10) → hw.specBarrier = true) ∧ ((∃ i ∈ M.rowsOfS p, i % 16 = 15) → hw.sampling = false) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 16 = 12) → hw.specFollowsCode = true) ∧ hw.cpuFaults = false ∧
     ∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 16 = 0 ∧ i / 16 = c
 
 /-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps
