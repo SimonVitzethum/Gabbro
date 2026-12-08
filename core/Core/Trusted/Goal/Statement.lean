@@ -39,7 +39,9 @@ open Gabbro.Core.Axiomatic
     guarantee of A (`AList`) and of B (`BList`) but those that hold by the construction of the machines
     (`aBuiltIn`, `bBuiltIn`), each guarantee of a run on S (`sRunList`, on a run along which the operating
     system maps fresh memory) and of the code on S (`sImageList`); noninterference over A and over B;
-    refinement of the ideal run over A and over B, on hardware that faults and on hardware that does not; progress on a fair run of A and in B; sequential
+    refinement of the ideal run over A and over B, on hardware that faults and on hardware that does not;
+    noninterference in probability over A and over B, whose premises two different adversaries of an accepted
+    program meet; well-formed declarations and a host contract of the catalogue; progress on a fair run of A and in B; sequential
     consistency; determinism over A and over B; the probabilistic guarantees, shares, effects and masked
     faults over A and B (portability holds by the construction of A and B: a run of code that reads no clock
     depends on no field of the hardware that the premise leaves free, so no program breaks it); an accepted program with a secret above a level that sends at that level
@@ -166,6 +168,20 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ M.SRealises p) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
+  (∃ p h ℓ, ¬ M.accepts p ∧ M.rowsHold p h ∧
+    ¬ ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ)) ∧
+  (∃ p h ℓ, ¬ M.accepts p ∧ M.rowsHold p h ∧
+    ¬ ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ)) ∧
+  (∃ p h ℓ, ∃ A A' : Adversary, M.accepts p ∧ M.rowsHold p h ∧ A ≠ A' ∧
+    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A'.Valid (M.code p) (M.decl p) h (M.init p) ∧
+    A.BlindAt (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) ∧ A'.BlindAt (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) ∧
+    A.SameLow (M.decl p) (M.init p) ℓ (M.lowObs p h ℓ) A') ∧
+  (∃ p h ℓ, ∃ A A' : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ A ≠ A' ∧
+    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧
+    A.BlindAt (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) ∧ A'.BlindAt (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) ∧
+    A.SameLow (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ) A') ∧
+  (∃ p, ¬ M.accepts p ∧ ¬ DeclsWellFormed p) ∧
+  (∃ p, ¬ M.accepts p ∧ (S.osCatalogue (osOfText p)).isNone) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p h)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ h.faults = true ∧ h.cpuFaults = true ∧
     ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
