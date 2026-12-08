@@ -13,8 +13,9 @@ public import Core.Trusted.Ideal
   domains within `ℓ` read; the time of a step is the number of thread steps before it, every instruction
   counting alike, and what a co-resident party measures besides is observed at every level: the address
   every access, flush and transient run touches, the direction of every conditional jump, the operands of
-  every division and, unless the hardware runs them in time independent of their data (`SHw.doit`), the
-  operands of every arithmetic instruction and comparison and the words memory accesses move. A thread advances when it makes a system call or a
+  every division and, unless the hardware runs them in time independent of their data (`SHw.doit`) and no
+  co-resident party samples the buffers of the core (`SHw.sampling`), the operands of every arithmetic
+  instruction and comparison and the words memory accesses move. A thread advances when it makes a system call or a
   synchronising step of the language (a region given, a join; a lock is no progress, as in A).
 -/
 
@@ -377,16 +378,17 @@ noncomputable def toldIn (tr : STrace) (c n : Nat) : List (Nat × List Nat × Na
     else none
 
 /-- Determinism on S: for a program declared deterministic, on a processor without faults, in two runs in
-    which a context is told the same in one start (its system calls with their answers, and the words it
+    which every context is told the same in one start (its system calls with their answers, and the words it
     loads that came from outside the start: from an earlier start, a fault of memory or a write of a party
-    outside the image), the context does the
+    outside the image), as A and B ask of every context's inputs (a context may act on what another context
+    was told and passed on), every context does the
     same in that start, one a prefix of the other: every marked operation, system call (an output with its
     payload and the memory it sends) and loaded word. So the
     checker refuses the declaration for a program whose course depends on the schedule (a contended lock, a
     spin) or on a clock. -/
 def Deterministic (os : Os) (hw : SHw) : Prop :=
   img.decl.deterministic = true → hw.cpuFaults = false → ∀ tr₁ tr₂, Runs img os hw tr₁ → Runs img os hw tr₂ →
-    ∀ c n, toldIn img tr₁ c n = toldIn img tr₂ c n →
+    ∀ n, (∀ c', toldIn img tr₁ c' n = toldIn img tr₂ c' n) → ∀ c,
       behaviourIn img tr₁ c n <+: behaviourIn img tr₂ c n ∨ behaviourIn img tr₂ c n <+: behaviourIn img tr₁ c n
 
 /-- The steps of the environment and the hardware along a run, in order: writes of outside parties, crashes,

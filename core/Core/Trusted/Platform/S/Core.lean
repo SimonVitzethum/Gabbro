@@ -253,7 +253,10 @@ structure SHw where
   /-- Whether `lfence` stops transient execution along the path it lies on (the row `speculationBarrier`
       selects it); a transient run redirected to another address (`Transient.redirect`) does not pass the
       fence, so the barrier stops only what reaches it, and a fence ends only the thread's own bypass of its
-      older stores: what other threads sample from the buffers of the core (`sampling`) no fence clears. -/
+      older stores where the bypass is tracked by entry (`SState.stale`); a transient load that bypasses
+      buffered stores (`Transient.bypass`) does so whatever fences came before, wherever the row
+      `dataIndependent` is not selected; what other threads sample from the buffers of the core (`sampling`)
+      no fence clears. -/
   specBarrier : Bool
   /-- What the rows `hash` and `mac` leave in `rcx`, `r11` and the flags, as functions of the instruction's
       address, the flags before and their data words (a row reached by a system call leaves the return address
