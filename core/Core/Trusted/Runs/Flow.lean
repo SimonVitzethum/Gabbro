@@ -189,9 +189,10 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
 /-- Flows through control in A: on every run, every effect of a context, with what it reads and its control,
     stays within the level of those who observe it: a send within its channel, a question asked within level
     zero (every level sees it), a write, an end, an erasure, a narrowing, a wrap or a passing on of a handle
-    within its cell, a creation within the cell's label, a start or a change of domain within the level of
-    that domain, and the end of a context within the level of its domain (`level`). Taking and releasing a lock
-    is no effect here: when they happen is timing, which the timed noninterference legs cover. -/
+    within its cell, a creation within the cell's label, a change of domain within the level of that domain,
+    and the end of a context within the level of its domain (`level`); a start, a join, and taking and
+    releasing a lock only at level zero: they decide which contexts can act, which every scheduler sees (it
+    never runs a context that cannot act). -/
 def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (level : Nat → Nat) (u₀ : CSys) : Prop :=
   ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) →
     code.instr ((preState u₀ tr k).ctl c).pc = some ins →
@@ -206,7 +207,8 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     | .store h .. | .swap _ h .. | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h _
     | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. => Flows lb (cellLabel u.ref (l.cap h))
     | .wrap h d => Flows lb (cellLabel u.ref (l.cap h)) ∧ Flows lb ((u.ref.cells (l.reg d)).elim 0 Cell.label)
-    | .spawn _ dm | .switchDomain dm => Flows lb (level dm)
+    | .switchDomain dm => Flows lb (level dm)
+    | .spawn .. | .join _ | .lock .. | .unlock _ => lb = 0
     | .stop => Flows lb (level (u.ref.dom c))
     | .preempt r => Flows lb (level (u.ref.dom (l.reg r)))
     | _ => True

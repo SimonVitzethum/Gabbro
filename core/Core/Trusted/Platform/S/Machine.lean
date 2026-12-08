@@ -128,7 +128,8 @@ def SInstr.encodable : SInstr → Bool
     (every thread, buffer and cached value is lost, the persistent memory falls back to its durable contents and all other memory to zero, and the program
     starts again; stale values survive in the core, but the fences the lost threads executed no longer cover
     them, since the threads of the new start, numbered afresh, executed none), a fault sets a byte, or a fault of the processor sets a register. A store buffer holds at most
-    the hardware's depth. -/
+    the hardware's depth. A locked instruction whose word crosses a cache line has no step: a host may refuse a
+    split lock (`split_lock_detect`, the processor's #AC), so S runs none. -/
 
 inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState → SEv → SState → Prop where
   | exec {s : SState} {k : Nat} {t t' : Thread} {i : SInstr} {m' : Bytes} :
@@ -136,6 +137,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       Exec hw s.starts s.mem t i t' m' →
       (∀ n, hw.bufLimit = some n → t'.buf.length ≤ n + 1) →
       (i = .mfence ∨ (∃ o r, i = .xchg o r) ∨ (∃ o r, i = .cmpxchg o r) → ∀ a, (k, a) ∉ s.flushing) →
+      (∀ o r, (i = .xchg o r ∨ i = .cmpxchg o r) → t.addr o % 64 ≤ 56) →
       SStep code os hw s (.exec k t.rip) ⟨fun j => if j = k then some t' else s.threads j, m', s.durable,
         (match i with
         | .xchg o _ | .cmpxchg o _ => (wordsOf (t.addr o) 8).map (fun w => (some k, w, read64 s.mem w, [])) ++ s.stale

@@ -109,7 +109,7 @@ def Execution.firstAnswer (x : Execution) (q : Nat) : Option Nat :=
 
 /-- What the adversary sees of an event: an event of the outside or the hardware as it is (as over A); an event
     of the program only as the context and the kind of event
-    (of a transient run its start and length, as over A);
+    (of a transient run its script, never its start or length, as over A);
     an answer to a random or private question without its payload; every other event of the outside as it
     is. -/
 def shapeOf (decl : Decl) : Ev → Ev
@@ -142,7 +142,7 @@ noncomputable def viewB (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx 
 open Classical in
 /-- What an adversary of B may decide from at level `ℓ` of the event it adds to `x`, as A's `pickOf`: of an
     event of the program its context and its kind, of a fresh allocation its address and kind, of a transient
-    run its start and length, of a read the write it reads from (the scheduler's choice under weak memory),
+    run its script, of a read the write it reads from (the scheduler's choice under weak memory),
     and of a lock event the lock; every event of the outside, with the payload of an answer and the value an
     outside party writes hidden unless its label (for a write, the label of its cell) flows to `ℓ`; never the
     program's data, a duration or what an event left in the timing cells. -/
@@ -244,15 +244,20 @@ def privPayloadB (decl : Decl) : Ev → Option Nat
   | .recv _ m => if decl.random m.qid = [] ∧ (decl.privacy m.qid).isSome then some m.payload else none
   | _ => none
 
+/-- The contexts that can act after each prefix of the chain (`EnabledB`), as A's `enabledSeen`. -/
+def enabledSeenB (E : Execution → Prop) (dom0 : Ctx → Nat) (h : List Execution) : List (Ctx → Prop) :=
+  (List.range (h.length + 1)).map fun j c => EnabledB E (lastExec dom0 (h.take j)) c
+
 /-- The adversary decides from its view only, as over A: on chains it reaches and cannot tell apart it makes
     the same decisions, as `PickMatchB` reads them (the context of an event of the program, never what the
     program does there; the base and generation of an allocation, the write a read reads, the operands a
     comparison and a nonce read from; the register a fault strikes with what; every other event as its shape
     shows it), and lets the same private answer arrive (it never sees a random draw nor the program's data). -/
-def AdversaryB.Blind (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (dom0 : Ctx → Nat)
-    (A : AdversaryB) : Prop :=
+def AdversaryB.Blind (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat)
+    (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
   ∀ h h', ReachedB decl dom0 A h → ReachedB decl dom0 A h' →
     h.map (viewB decl shared wall) = h'.map (viewB decl shared wall) →
+    enabledSeenB E dom0 h = enabledSeenB E dom0 h' →
     (newEvent dom0 h (A h)).bind (progCtx decl) = (newEvent dom0 h' (A h')).bind (progCtx decl) ∧
     (∀ p q, (newEvent dom0 h (A h)).bind allocBaseB = some p → (newEvent dom0 h' (A h')).bind allocBaseB = some q →
       p = q) ∧
@@ -298,12 +303,12 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
       probB decl dom0 A (fun h => StepsWithoutEndB dom0 c n (beforeHwB h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k,
       expB decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl shared wall dom0 → A'.Valid E decl dom0 → A'.OncePerAsk decl dom0 →
-      A'.Blind decl shared wall dom0 →
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind E decl shared wall dom0 → A'.Valid E decl dom0 → A'.OncePerAsk decl dom0 →
+      A'.Blind E decl shared wall dom0 →
       NeighbourB dom0 q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
         probB decl dom0 A (fun h => T (lastExec dom0 (beforeHwB h)).sends) k ≤
           (p : ℚ) / r * probB decl dom0 A' (fun h => T (lastExec dom0 (beforeHwB h)).sends) k) ∧
-    (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind decl shared wall dom0 →
+    (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind E decl shared wall dom0 →
       ∀ (G : List (List (Option (Ev × Bool)) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) ×
           List Nat) → Nat) k,
         probB decl dom0 A (fun h => (lastExec dom0 (beforeHwB h)).answersAll ≤ b ∧
