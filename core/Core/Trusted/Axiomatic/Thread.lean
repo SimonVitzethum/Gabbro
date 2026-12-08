@@ -161,6 +161,8 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
   | .forward idx => ∃ r k off order ty width a' v, code.instr t.pc = some (.load r k off order ty width) ∧
       fw[idx]? = some (a', v) ∧ (a' = (t.cap k).base + t.reg off ∨ hw.storeBypass = true)
   | .pass => ∃ ins, code.instr t.pc = some ins ∧ ins.passable = true
+  | .alloc _ => ∃ k size label kind purpose layout exec,
+      code.instr t.pc = some (.alloc k size label kind purpose layout exec)
 
 /-- A transient run of context `c` at event `i` from control `t` along the script `sc` of the hardware's
     choices: `n` instructions of the code run with the context's registers and what the execution lets them read
@@ -216,11 +218,20 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       TransientB x code hw c i fw n (t.put r v lb).next
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' sc →
       TransientB x code hw c i fw (n + 1) t w w' (.forward idx :: sc)
-  /-- A lock, a join or an allocation is passed as if it had succeeded, as in A. -/
+  /-- A lock or a join is passed as if it had succeeded, as in A. -/
   | pass {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {ins : Instr} {sc : List TChoice} :
       code.instr t.pc = some ins → ins.passable = true →
       TransientB x code hw c i fw n t.next (hw.touch w ins (t.touchOf t.next ins)) w' sc →
       TransientB x code hw c i fw (n + 1) t w w' (.pass :: sc)
+  /-- An allocation runs transiently and hands the handle register a cell at any base the script names, as in A. -/
+  | alloc {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {k size : Reg} {label kind purpose : Nat}
+      {layout : Nat → Option (Nat × Nat)} {exec : Bool} {sc : List TChoice} (base : Nat) :
+      code.instr t.pc = some (.alloc k size label kind purpose layout exec) →
+      TransientB x code hw c i fw n { t with cap := fun r => if r = k then ⟨base, 0, true, 0⟩ else t.cap r, pc := t.pc + 1 }
+        (hw.touch w (.alloc k size label kind purpose layout exec)
+          (t.touchOf { t with cap := fun r => if r = k then ⟨base, 0, true, 0⟩ else t.cap r, pc := t.pc + 1 }
+            (.alloc k size label kind purpose layout exec))) w' sc →
+      TransientB x code hw c i fw (n + 1) t w w' (.alloc base :: sc)
   /-- A choice the run cannot take where it stands ends the run there, as in A. -/
   | squash {fw : List (Nat × Nat)} {t : TCtl} {w : Nat} {ch : TChoice} {sc : List TChoice} :
       ¬ ch.FitsB x code hw c i fw t → TransientB x code hw c i fw 0 t w w (ch :: sc)
