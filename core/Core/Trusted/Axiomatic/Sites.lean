@@ -51,19 +51,13 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       Visits x code hw c t ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) u rest
   /-- A transient run, then on. -/
   | spec {t u : TCtl} {i pc n w : Nat} {sc : List TChoice} {evs rest : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → x.DomainAt c i dm →
+      t.owed = none → x.DomainAt c i dm → pc = t.pc →
       TransientB x code hw c i [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w sc →
       Visits x code hw c t evs u rest →
       Visits x code hw c t ((i, .spec c pc n (hw.timingCell dm) w sc) :: evs) u rest
   /-- An answer arrives, then on. -/
   | answer {t u : TCtl} {i : Nat} {m : Message} {evs rest : List (Nat × Ev)} :
       Visits x code hw c t evs u rest → Visits x code hw c t ((i, .recv c m) :: evs) u rest
-  /-- A fault of the memory, then on. -/
-  | fault {t u : TCtl} {i l v : Nat} {evs rest : List (Nat × Ev)} :
-      Visits x code hw c t evs u rest → Visits x code hw c t ((i, .fault l v) :: evs) u rest
-  /-- A touch of the outside, then on. -/
-  | noise {t u : TCtl} {i cell w : Nat} {evs rest : List (Nat × Ev)} :
-      Visits x code hw c t evs u rest → Visits x code hw c t ((i, .noise cell w) :: evs) u rest
   /-- A crash, then on from the entry. -/
   | crash {t u : TCtl} {i : Nat} {evs rest : List (Nat × Ev)} :
       Visits x code hw c (TCtl.init code c) evs u rest → Visits x code hw c t ((i, .crash) :: evs) u rest

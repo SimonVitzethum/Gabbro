@@ -85,11 +85,11 @@ inductive SysStep (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → H
       SysStep codes decls hws n w u (only k e) (upd u k v)
   | wait {u : Nat → CSys} : SysStep codes decls hws n w u (fun _ => none) u
 
-/-- Context `c` of program `k` waits for a linked message from program `k'`: its next instruction takes a
+/-- Context `c` of program `k` waits for a linked message from program `k'`: it has started and its next instruction takes a
     question fed by a link from `k'` that has no message it has not taken yet (none at all, or only the one it
     took last, as A's `Waiting`), in any round of the session. -/
 def WaitsOn (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c : Ctx) : Prop :=
-  ∃ m q, code.instr (u.ctl c).pc = some (.take m q) ∧ (newestReceived u.ref c ((u.ctl c).reg q) = none ∨
+  ∃ m q, u.ref.started c = true ∧ code.instr (u.ctl c).pc = some (.take m q) ∧ (newestReceived u.ref c ((u.ctl c).reg q) = none ∨
     (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) ∧ w.Feeds k' k c ((u.ctl c).reg q)
 
 /-- From step `t₀` on, context `c` of program `k` waits for ever for a linked message from program `k'`: no

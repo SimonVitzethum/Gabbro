@@ -192,7 +192,8 @@ def isAtomicMark : Option SOp → Bool
   | some .atomic => true
   | _ => false
 
-/-- The memory access the step at `i` issues, if any (a compare-exchange writes only when the compare holds). -/
+/-- The memory access the step at `i` issues, if any (a compare-exchange always writes: where the compare fails
+    it writes the old word back, as x86-64 does, which a read-only page refuses). -/
 def STrace.access (tr : STrace) (img : SImage) (i : Nat) : Option SAccess :=
   match tr[i]? with
   | some (s, .exec k rip) => (s.threads k).bind fun t => match img.code rip with
@@ -202,7 +203,8 @@ def STrace.access (tr : STrace) (img : SImage) (i : Nat) : Option SAccess :=
       some ⟨k, t.addr o, true, t.reg r, false, isAtomicMark (img.ann rip) && t.addr o % 8 == 0⟩
     | some (.xchg o r) => some ⟨k, t.addr o, true, t.reg r, true, true⟩
     | some (.cmpxchg o r) =>
-      some ⟨k, t.addr o, decide (word (read64 s.mem (t.addr o)) = word (t.reg .rax)), t.reg r, true, true⟩
+      some ⟨k, t.addr o, true, (if word (read64 s.mem (t.addr o)) = word (t.reg .rax) then t.reg r
+        else read64 s.mem (t.addr o)), true, true⟩
     | _ => none
   | _ => none
 

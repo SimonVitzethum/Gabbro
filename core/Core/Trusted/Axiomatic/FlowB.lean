@@ -49,17 +49,12 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       ShadowVisits x code hw c t sh ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) u sh' rest
   | spec {t u : TCtl} {sh sh' : Shadow Nat} {i pc n w : Nat} {sc : List TChoice} {evs rest : List (Nat × Ev)}
       (dm : Nat) :
-      t.owed = none → x.DomainAt c i dm →
+      t.owed = none → x.DomainAt c i dm → pc = t.pc →
       TransientB x code hw c i [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w sc →
       ShadowVisits x code hw c t sh evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, .spec c pc n (hw.timingCell dm) w sc) :: evs) u sh' rest
   | answer {t u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {m : Message} {evs rest : List (Nat × Ev)} :
       ShadowVisits x code hw c t sh evs u sh' rest → ShadowVisits x code hw c t sh ((i, .recv c m) :: evs) u sh' rest
-  | fault {t u : TCtl} {sh sh' : Shadow Nat} {i l v : Nat} {evs rest : List (Nat × Ev)} :
-      ShadowVisits x code hw c t sh evs u sh' rest → ShadowVisits x code hw c t sh ((i, .fault l v) :: evs) u sh' rest
-  | noise {t u : TCtl} {sh sh' : Shadow Nat} {i cell w : Nat} {evs rest : List (Nat × Ev)} :
-      ShadowVisits x code hw c t sh evs u sh' rest →
-      ShadowVisits x code hw c t sh ((i, .noise cell w) :: evs) u sh' rest
   | crash {t u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {evs rest : List (Nat × Ev)} :
       ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, .crash) :: evs) u sh' rest
@@ -76,7 +71,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
 
 /-- Flows through control in B, as in A (a stop checked where its end event stands, as A checks the step that
     ends the context): wherever a context of the program executes an effect in an execution
-    in `E`, the effect, with what it reads and its control, stays within the level of those who observe it
+    in `E`, the effect, with what it reads and its open control, stays within the level of those who see it
     (a start, a join, taking and releasing a lock, the end of a context and forcing one out only at level zero
     with a course at level zero, as in A: they decide which contexts can act, and when, which every scheduler
     sees). -/

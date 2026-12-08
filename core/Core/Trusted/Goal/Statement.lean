@@ -370,7 +370,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       S.answersAllS (M.simage p) (S.beforeHwS h) ≤ b) ∧
     ∃ h h' a a', S.ReachedS (M.simage p) os hw A h ∧ S.ReachedS (M.simage p) os hw A h' ∧ h.length = h'.length ∧
       S.firstAnswerS (M.simage p) q (S.beforeHwS h) = some a ∧ S.firstAnswerS (M.simage p) q (S.beforeHwS h') = some a' ∧
-      a ≠ a' ∧ S.observe (M.simage p) hw 0 (S.traceOf os (S.beforeHwS h)) ≠
+      a ≠ a' ∧ S.answersButS (M.simage p) os q (S.beforeHwS h) = S.answersButS (M.simage p) os q (S.beforeHwS h') ∧
+      S.observe (M.simage p) hw 0 (S.traceOf os (S.beforeHwS h)) ≠
         S.observe (M.simage p) hw 0 (S.traceOf os (S.beforeHwS h'))) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ IdealRun.RunWithUnit (impl M p h) (M.init p)) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧
