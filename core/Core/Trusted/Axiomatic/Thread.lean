@@ -19,9 +19,12 @@ public import Core.Trusted.Axiomatic.ThreadBase
   time-partitioned domain the time of the ticks charged to that domain, each tick to the domain its context
   is in there.
   The runtime of the language is part of what an execution is:
-  allocations take fresh ranges and generations, a read returns the latest update of its word that holds
-  there (one kept by every crash since, zero when there is none) and sees no update that certainly holds
-  after it, a lock is held by one context at a time, and an answer answers a question that was asked. Nothing else is assumed; every guarantee of `Consistent` is then a claim about
+  allocations take fresh ranges and generations, a read returns an update of its word that every crash
+  since may have kept (zero when there is none) and none that a later update, which certainly holds at the
+  read, replaced along happens-before (writes to a word have no order beyond happens-before and the one order
+  of sequentially consistent accesses; the rest is in `Runtime`), a lock is held by one
+  context at a time, and an answer answers a question that was asked; `Runtime` lists every such assumption,
+  and nothing else is assumed: every guarantee of `Consistent` is then a claim about
   the program.
 -/
 

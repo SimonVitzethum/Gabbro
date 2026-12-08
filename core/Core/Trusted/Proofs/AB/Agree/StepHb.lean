@@ -254,7 +254,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
       fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
         fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
-  · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, _, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs,
+  · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, _, hij, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs,
       fun ⟨k, _, k1, k2⟩ => by have := k1.1; have := k2.1; omega⟩)))
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', ev_of_run hI, ev_of_run hJ, ?_⟩))))
     rintro ⟨k, hk, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩

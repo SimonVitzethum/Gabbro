@@ -76,7 +76,7 @@ theorem runDisjoint_sw : ∀ i j, Sw runDisjoint i j → i < j := by
     rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨hlt, _⟩ := h
     exact hlt
-  · obtain ⟨c, c', d, e, hi, hj, _⟩ := h
+  · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
     rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨c, c', hi, hj⟩ := h
     rcases runDisjoint_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq

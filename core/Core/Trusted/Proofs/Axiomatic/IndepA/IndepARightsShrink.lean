@@ -102,7 +102,7 @@ theorem runRightsShrink_sw : ∀ i j, Sw runRightsShrink i j → i < j := by
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨hlt, _⟩ := h
     exact hlt
-  · obtain ⟨c, c', d, e, hi, hj, hctx, _⟩ := h
+  · obtain ⟨c, c', d, e, _, hi, hj, hctx, _⟩ := h
     rcases runRightsShrink_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq

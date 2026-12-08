@@ -194,7 +194,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).StartDomainAt c τ d := by
     intro s c0 d hs hsp hlastsp
     have hes := reading_at_step (s₀ := State.empty dom dR) hsp
-    refine Or.inl ⟨s, c0, hes, Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0, c, _, e, hes, he, hctx,
+    refine Or.inl ⟨s, c0, hes, Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0, c, _, e, hs, hes, he, hctx,
       fun ⟨k, _, h1, h2⟩ => by have := h1.1; have := h2.1; omega⟩))),
       fun t c1 d' hev hb1 hb2 => ?_⟩
     have hlt := hfwd _ _ hb1

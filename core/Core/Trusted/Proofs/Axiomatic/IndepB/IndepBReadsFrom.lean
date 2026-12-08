@@ -56,7 +56,7 @@ theorem xRf_mem_of {l : Nat} {e : Ev} (h : xRf.event l = some e) : e ∈ evsRf :
 /-- The reads-from run has no synchronisation. -/
 theorem xRf_noSw : ∀ i j, ¬ Sw xRf i j := by
   intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
+  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
     ⟨c, c', hi, hj⟩ |
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · obtain ⟨hr1, _, _⟩ := hw2

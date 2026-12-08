@@ -59,11 +59,11 @@ theorem created_of {x : Execution} {a base size gen owner label : Nat} {kind : C
     x.Created a base size gen owner label kind purpose :=
   Exists.intro c (Exists.intro dur (Exists.intro ly hev))
 
-/-- A spawn synchronises with every event of the spawned context in its start. -/
-theorem sw_spawn_of {x : Execution} {i j c c' d : Nat} {e : Ev}
+/-- A spawn synchronises with every later event of the spawned context in its start. -/
+theorem sw_spawn_of {x : Execution} {i j c c' d : Nat} {e : Ev} (hij : i < j)
     (hi : x.event i = some (.spawn c c' d)) (hj : x.event j = some e)
     (hctx : e.ctx = c') (hno : ¬ ∃ k, x.event k = some .crash ∧ x.handoff j k ∧ x.handoff k i) : Sw x i j :=
-  Or.inr (Or.inr (Or.inl ⟨c, c', d, e, hi, hj, hctx, hno⟩))
+  Or.inr (Or.inr (Or.inl ⟨c, c', d, e, hij, hi, hj, hctx, hno⟩))
 
 /-- An event that occurs in an event-list run lies below the length of the list. -/
 theorem ofList_some_bound {evs : List Ev} {dom0 : Ctx → Nat}

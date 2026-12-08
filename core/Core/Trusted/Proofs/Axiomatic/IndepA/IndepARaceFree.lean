@@ -121,7 +121,7 @@ theorem runRaceFree_sw : ∀ i j, Sw runRaceFree i j → i < j := by
       cases hr1
   · obtain ⟨hlt, _⟩ := h
     exact hlt
-  · obtain ⟨c, c', d, e, hi, hj, hctx, _⟩ := h
+  · obtain ⟨c, c', d, e, _, hi, hj, hctx, _⟩ := h
     rcases runRaceFree_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
@@ -172,7 +172,7 @@ theorem runRaceFree_hb23 : Hb runRaceFree 2 3 := by
   have e2eq : runRaceFree.event 2 = some (Ev.spawn 0 1 0) := rfl
   have e3eq : runRaceFree.event 3 =
       some (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
-  have hsw : Sw runRaceFree 2 3 := sw_spawn_of e2eq e3eq rfl
+  have hsw : Sw runRaceFree 2 3 := sw_spawn_of (by decide) e2eq e3eq rfl
     (fun ⟨_, _, h1, h2⟩ => by have := h1.1; have := h2.1; omega)
   exact Hb.sw hsw
 
@@ -254,7 +254,7 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
         · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.lockWait cw lw := Option.some.inj hi
           exact Ev.noConfusion e3eq
-      · obtain ⟨c, c', d, e, hi, hj, _⟩ := h
+      · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
         have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.spawn c c' d := Option.some.inj hi
         exact Ev.noConfusion e3eq
