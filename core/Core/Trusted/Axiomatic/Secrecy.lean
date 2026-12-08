@@ -11,7 +11,8 @@ public import Core.Trusted.Platform.Hardware
   for a context and a channel; a send merely marked as a release is still seen), every question the program
   asks the outside, every change the program makes to a cell the observer can read (a write, a creation, an
   erasure, the end of its life, a narrowing of rights, a wrap into it, which in A and B leaves the cell's words
-  as they are, the wrapped key standing for a value that reveals nothing of the key), and every handle the
+  as they are, the wrapped key standing for a value that reveals nothing of the key), every word of such a
+  cell the program reads (the observer shares its lines and sees which it touched), and every handle the
   program passes to one of its parties. The contexts of the program in a domain of level at most `ℓ` belong
   to the observer too: it sees every value they read and every clock they read. The observer can read a cell when one of its parties holds a handle
   to it at some event, and every cell when one of its parties is unconfined. The time of an event is the
@@ -45,6 +46,9 @@ inductive Obs where
   | gained (d : Ctx) (h : Handle)
   | read (c : Ctx) (loc value : Nat)
   | clock (c : Ctx) (value : Nat)
+  /-- A context read the word `loc` of memory an outside party at the level can read too: the party sees
+      which of its lines the context touched (Flush+Reload, a coherence probe, the trap of an emulated window). -/
+  | touched (c : Ctx) (loc : Nat)
   deriving DecidableEq
 
 /-- What enters a run from outside the program: an answer, a write of an outside party, a crash or a fault
@@ -109,6 +113,9 @@ noncomputable def Execution.obsOf (x : Execution) (outside conf : Ctx → Bool) 
     if outside e.ctx = false ∧ e.kind.writes = true ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
         x.ReadableLocAt outside conf clearance ℓ i e.loc) then
       some (.wrote e.ctx e.loc e.value)
+    else if outside e.ctx = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
+        x.ReadableLocAt outside conf clearance ℓ i e.loc) then
+      some (.touched e.ctx e.loc)
     else none
   | some (.alloc c base size gen _ _ _ _ _ _) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ base gen ∨

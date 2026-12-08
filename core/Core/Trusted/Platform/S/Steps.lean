@@ -114,15 +114,22 @@ inductive Exec (hw : SHw) (start : Nat) (m : Bytes) (t : Thread) : SInstr → Th
       Exec hw start m t (.mac d k a) (t.afterRow (hw.undef t.rip t.flags 0 (t.reg a)) d (hw.mac (hw.keyOf (t.reg k) start) (t.reg a))) m
   | lfence : Exec hw start m t .lfence t.next m
 
+/-- The words of the 64-byte line of the address `a`, as records of kind `3`: a prefetcher that follows values
+    reads the other words of a line it touches. -/
+def lineWords (m : Bytes) (a : Nat) : List (Nat × Nat × Nat) :=
+  (List.range 8).map fun w => (3, read64 m (a / 64 * 64 + 8 * w), 0)
+
 /-- What an instruction of thread `t` over memory `m` shows a party sharing the core, as records `(kind, a, b)`:
     `0` the byte address it accesses (cache banks and 4K aliasing resolve below a line), `1` the operands of a
-    division, `2` the operands of arithmetic or a comparison, `3` the words a memory access loads or stores
+    division, `2` the operands of arithmetic or a comparison, `3` the words a memory access loads or stores,
+    the word a store overwrites and the words of the line it touches
     (prefetchers follow values; kinds `2` and `3` count where the hardware's time depends on data), `4` the
     direction of a conditional jump (the predictor and the caches of code keep it), `5` the operands of an
     unkeyed hash (seen always). -/
 def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
-  | .load _ o => [(0, t.addr o, 0), (3, read64 (t.view m) (t.addr o), 0)]
-  | .store o r => [(0, t.addr o, 0), (3, t.reg r, 0)]
+  | .load _ o => [(0, t.addr o, 0), (3, read64 (t.view m) (t.addr o), 0)] ++ lineWords (t.view m) (t.addr o)
+  | .store o r => [(0, t.addr o, 0), (3, t.reg r, 0), (3, read64 (t.view m) (t.addr o), 0)] ++
+      lineWords (t.view m) (t.addr o)
   | .xchg o r => [(0, t.addr o, 0), (3, read64 m (t.addr o), t.reg r)]
   | .cmpxchg o r => [(0, t.addr o, 0), (3, read64 m (t.addr o), t.reg r), (2, t.reg .rax, read64 m (t.addr o))]
   | .clflush o => [(0, t.addr o, 0)]

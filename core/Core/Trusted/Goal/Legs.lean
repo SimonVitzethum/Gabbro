@@ -56,7 +56,8 @@ public import Core.Trusted.Axiomatic.FlowB
   synchronises, waits for the outside or ends; a program whose
   atomics are sequentially consistent and that reads no clock behaves in B as in A when the outside writes no
   memory or the hardware is multi-copy atomic (sequential consistency); a program that reads no clock behaves the same on every hardware choice
-  of the same confinement, hash and kinds of faults (only durations differ), in A and in B (in B unless only the
+  of the same confinement, hash, keyed hash, key store, crashes and kinds of faults (only durations and
+  transient behaviour differ), in A and in B (in B unless only the
   new choice is multi-copy atomic, which every run of A is anyway); and a program that declares itself deterministic
   takes the same course for the same answers on hardware whose registers do not fault, in A and in B (a
   fault of a register is no answer; so the checker refuses the declaration where
@@ -96,7 +97,10 @@ public import Core.Trusted.Axiomatic.FlowB
   the selected host contract of the operating system (which also carries the links between linked programs
   authentically, and maps memory to outside parties only outside the durable region of the program: the
   host gives a device or itself no window onto the program's persistent memory; the host sees every system
-  call and keeps what the calls pass to it to itself, so it is no observer; its time and its footprint in the
+  call and keeps what the calls pass to it to itself, so it is no observer; it keeps the program's memory
+  resident and to itself outside calls too (no compression, merging of equal pages, swapping or dumping of it,
+  no access to it by another process), and its handling of a page takes time and leaves a footprint that
+  depend on the page's address only; its time and its footprint in the
   caches on a call depend only on the call's number, the ranges it reads and fills and the addresses it stores
   to, its arguments, the bytes it reads and, of an input, the answer and the bytes it stores, which S shows
   a co-resident party, but not on the payload of an output nor on the answer of an input under a contract that states a blind path (`S.SysIO.blind`, contract

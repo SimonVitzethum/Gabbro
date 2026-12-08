@@ -84,7 +84,9 @@ def touchesWord (addr : Option Nat) (w : Nat) : Bool :=
     the word it reads, or to another word where the hardware forwards by prediction (no row `dataIndependent`);
     zero; where the core samples its buffers, any value a co-resident party planted; and, for a faulting division,
     the quotient and remainder of the last division the core completed; where the core samples its buffers,
-    also any word memory holds now (L1TF reads a resident line through a mapping it does not hold). -/
+    also any word memory holds now (L1TF reads a resident line through a mapping it does not hold), and so
+    where speculation does not follow the code: another process reads the program's pages through the host's
+    own speculation (a branch-target or return gadget in the host, Inception, Retbleed, BHI). -/
 def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src → Option Nat
   | .stale i => (s.stale[i]?).bind fun e =>
       if hw.sampling = true ∨ (touchesWord addr (e.2.1 / 8) = true ∧ ¬ (hw.specBarrier = true ∧ k ∈ e.2.2.2))
@@ -101,7 +103,7 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
   | .env v => if hw.sampling = true then some v else none
   | .quot => if addr = none then some s.quot.1 else none
   | .rem => if addr = none then some s.quot.2 else none
-  | .mem a => if hw.sampling = true then some (read64 s.mem a) else none
+  | .mem a => if hw.sampling = true ∨ hw.specFollowsCode = false then some (read64 s.mem a) else none
 
 /-- One step of S with the code `code`, the operating system `os` and the hardware `hw`: a thread executes an
     instruction, the oldest buffered store of a thread reaches memory, a thread makes a system call, which the
@@ -169,7 +171,8 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   /-- Where the core samples its buffers, a party sharing it samples a word from any source at any time, with
       no thread of the program at a load. -/
   | sampled {s : SState} {src : Src} {v : Nat} :
-      hw.sampling = true → s.sampleOf hw 0 none src = some v → SStep code os hw s (.sampled src v) s
+      (hw.sampling = true ∨ hw.specFollowsCode = false) → s.sampleOf hw 0 none src = some v →
+      SStep code os hw s (.sampled src v) s
 
   /-- A division that faults (by zero, or a quotient too wide) raises a fault the host answers by ending the
       program: every thread ends. -/
