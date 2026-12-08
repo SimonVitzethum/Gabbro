@@ -81,7 +81,8 @@ def OutsideAct : Option (SState × SEv) → Prop
 /-- At step `m` thread `k` waits for the outside: it spins (a nonempty run of its own instructions and the
     drains of its own stores alone, without advancing, brings it and memory back to where they are), and in every run of the host from there that keeps the
     contract and has no crash and no fault, every advance of `k` comes after an action of the outside (an input
-    call, or a write through a window to a byte a thread of the image then reads before `k` advances): a
+    call, or a write through a window to a byte a thread of the image then reads, by a plain load or a call
+    that reads it, never a locked instruction, before `k` advances): a
     driver polling a device, or a thread joining a worker that polls its input or a window; and some such run,
     in which the outside writes only through the windows open to it, lets `k` advance after such an action (a
     thread that no action of the outside can release, as two threads spinning on each other, waits for

@@ -11,7 +11,7 @@ public import Core.Trusted.Runs.Forms
   carries it, a handle chosen by an index carries the index, and a payload taken from an answer carries the
   answer. A branch that runs again (a loop) keeps the labels it gathered and depends on its newest answers
   only. A value a context keeps in memory carries the label of its cell (the flow legs bound what is written
-  there); its answers are followed through registers and control.
+  there); its answers are followed through registers, control and the words it stores and loads again.
 -/
 
 @[expose] public section
@@ -102,11 +102,20 @@ structure Shadow (α : Type) where
   /-- The label of the context's course since its start: of every branch it passed, which a join does not
       drop (how many steps it took, and so when it reaches a later step, depends on them). -/
   course : Nat
+  /-- The answers each word of memory the context stored depends on (a store hands its value's answers to the
+      word, a load hands the word's answers to its register), so an answer kept in memory is followed too. -/
+  memAns : Nat → List α
 
 variable {α : Type}
 
 /-- No label, no answer, no open branch. -/
-def Shadow.empty : Shadow α := ⟨fun _ => 0, fun _ => 0, fun _ => [], fun _ => [], [], fun _ => none, fun _ => 0, 0⟩
+def Shadow.empty : Shadow α :=
+  ⟨fun _ => 0, fun _ => 0, fun _ => [], fun _ => [], [], fun _ => none, fun _ => 0, 0, fun _ => []⟩
+
+/-- The registers of the address a load, a store or a swap accesses: handle and offset. -/
+def Instr.memAddr : Instr → Option (Reg × Reg)
+  | .load _ k off .. | .store k off .. | .swap _ k off .. => some (k, off)
+  | _ => none
 
 /-- The open branches at address `pc`: those that join there are closed. -/
 def Shadow.at (sh : Shadow α) (pc : Nat) : Shadow α :=
@@ -137,23 +146,35 @@ def Shadow.inAns (sh : Shadow α) (ins : Instr) (msgAns : Reg → List α) : Lis
 
 /-- The shadow after a context executes instruction `ins` at address `pc`, with the branch's join `join`, the
     labels the machine gives its registers after the instruction (`post`), the answers in its message
-    registers (`msgAns`) and, for a take, the question and the answer it took (`took`). -/
+    registers (`msgAns`), for a take the question and the answer it took (`took`), and for a load, a store or
+    a swap the word it accesses (`addr`). -/
 def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (post : Reg → Nat)
-    (msgAns : Reg → List α) (took : Option (Nat × Option α)) : Shadow α :=
-  let sh := sh0.at pc
+    (msgAns : Reg → List α) (took : Option (Nat × Option α)) (addr : Option Nat) : Shadow α :=
+  let sh0 := sh0.at pc
+  let as0 := sh0.inAns ins msgAns
+  let sh := match ins, addr with
+    | .store .., some a => { sh0 with memAns := fun x => if x = a then as0 else sh0.memAns x }
+    | .swap .., some a => { sh0 with memAns := fun x => if x = a then as0 else sh0.memAns x }
+    | _, _ => sh0
   let lb := sh.inLab ins
-  let as := sh.inAns ins msgAns
+  let as := match ins, addr with
+    | .load .., some a => as0 ++ sh0.memAns a
+    | .swap .., some a => as0 ++ sh0.memAns a
+    | _, _ => as0
   match ins with
   | .branch r _ =>
     let old := ((sh.ctl.find? fun e => e.2.2.2 == pc).map Prod.fst).getD 0
     { sh with ctl := (sh.lab r ||| old, sh.ans r, join, pc) :: sh.ctl.filter fun e => e.2.2.2 != pc
               course := sh.course ||| lb }
-  | .switchDomain _ => { Shadow.empty with ctl := sh.ctl, taken := sh.taken, course := sh.course }
+  | .switchDomain _ =>
+    { Shadow.empty with ctl := sh.ctl, taken := sh.taken, course := sh.course, memAns := sh.memAns }
   | .take m _ =>
-    let sh := { sh with msgLab := fun x => if x = m then lb else sh.msgLab x }
+    let sh := { sh with msgLab := fun x => if x = m then lb ||| sh.course else sh.msgLab x }
     match took with
     | some (q, a) => { sh with taken := fun x => if x = q then a else sh.taken x }
     | none => sh
+  | .clock r => { sh with lab := fun q => if q = r then post q ||| lb ||| sh.course else sh.lab q
+                          ans := fun q => if q = r then as else sh.ans q }
   | _ =>
     { sh with
       lab := fun q => if q ∈ ins.flow.1 then post q ||| lb else sh.lab q
@@ -162,7 +183,8 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
       capAns := fun q => if q ∈ ins.flow.2.2.1 then as else sh.capAns q }
 
 /-- The label a send carries to its channel, with its control: its declared label, its question and its
-    payload, unless the payload is the result of a release function a declared release sends. -/
+    payload, unless the payload is the result of a release function a declared release sends (its authority
+    register is no part of what it sends: no observer sees the authorising answer in a send). -/
 def Shadow.sendLab (sh : Shadow α) (qid payload label : Nat) (released : Bool) (rel : Bool) : Nat :=
   label ||| sh.lab qid ||| (if released && rel then 0 else sh.lab payload) ||| sh.ctlLab
 
@@ -185,6 +207,7 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
             (match ins with
               | .take _ q => some (l.reg q, newestReceived (preState u₀ tr k).ref c (l.reg q))
               | _ => none)
+            (ins.memAddr.map fun p => l.addr p.1 p.2)
         | none => shadowOf code u₀ tr k c
       else shadowOf code u₀ tr k c
     | some (some (.env .crash)) => Shadow.empty
@@ -207,7 +230,7 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     let lb := sh.inLab ins
     match ins with
     | .send qid payload label ch released _ => Flows (sh.sendLab qid payload label released (l.rel payload)) ch
-    | .ask _ => lb = 0
+    | .ask _ => (sh.course ||| lb) = 0
     | .alloc _ _ label .. => Flows lb label
     | .store h .. | .swap _ h .. | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h _
     | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. => Flows lb (cellLabel u.ref (l.cap h))
