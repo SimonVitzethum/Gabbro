@@ -48,7 +48,8 @@ open Gabbro.Core.Axiomatic
     with its time, over A and over B, so noninterference speaks of programs that hold secrets; the systems of linked programs, among them one whose links respect labels and
     deliver a message, over A and over B; and running on S as meant. Every kind of
     reference step is taken, and every kind of event of a code run of A occurs, in some run of an accepted
-    program on A, and every kind of event occurs in some execution of an accepted program in B; on S a fault of a
+    program on A, and every kind of event occurs in some execution of an accepted program in B; every kind of
+    transient choice begins a transient run that executes an instruction, over A and in B; on S a fault of a
     register and a fault of a division aside: S assumes reliable registers, and a division of an accepted program
     never faults (S could not realise it on A). -/
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
@@ -245,8 +246,13 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     M.step p h s (some e') t ∧ e'.ctorIdx = e.ctorIdx) ∧
   (∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧
     M.step p h s e t ∧ r' ∈ CEv.emit e ∧ r'.ctorIdx = r.ctorIdx) ∧
-  ∀ e : Ev, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧
-    e'.ctorIdx = e.ctorIdx
+  (∀ e : Ev, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧
+    e'.ctorIdx = e.ctorIdx) ∧
+  (∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t c pc n cell w ch' sc,
+    Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w (ch' :: sc))) t ∧ 0 < n ∧
+    ch'.ctorIdx = ch.ctorIdx) ∧
+  ∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i c pc n cell w ch' sc, M.execsB p h x ∧
+    x.event i = some (.spec c pc n cell w (ch' :: sc)) ∧ 0 < n ∧ ch'.ctorIdx = ch.ctorIdx
 
 /-- The goal over the trusted base for the model `M`, under the one catalogue of rows. -/
 def GabbroGoal (M : CodeModel) : Prop :=

@@ -128,6 +128,9 @@ inductive SObs where
   /-- A party outside the image within the observer's level read the byte `a` holding `v` (a device by DMA, the
       host from a mapped page): told apart from a load of a thread. -/
   | partyLoad (party a v time : Nat)
+  /-- A party sharing the core sampled the word `v` (from the buffers of the core, or from memory or registers
+      through the host's speculation): seen whatever the timing rows, since the party reads the value itself. -/
+  | sampledVal (v time : Nat)
   deriving DecidableEq
 
 /-- The observation of a record of `SInstr.micro`. -/
@@ -141,7 +144,8 @@ def SObs.ofMicro (time : Nat) : Nat × Nat × Nat → SObs
 
 /-- Whether an observation is one of the microarchitecture (a timing channel), seen only with time. -/
 def SObs.micro : SObs → Bool
-  | .touch .. | .branch .. | .divOp .. | .aluOp .. | .valOp .. | .call .. | .hostRead .. | .hashOp .. => true
+  | .touch .. | .branch .. | .divOp .. | .aluOp .. | .valOp .. | .call .. | .hostRead .. | .hashOp ..
+  | .sampledVal .. => true
   | _ => false
 
 /-- An observation without its time. -/
@@ -158,6 +162,7 @@ def SObs.untimed : SObs → SObs
   | .divOp a b _ => .divOp a b 0
   | .call n a _ => .call n a 0
   | .hostRead a v _ => .hostRead a v 0
+  | .sampledVal v _ => .sampledVal v 0
   | .trap _ => .trap 0
   | .hashOp a b _ => .hashOp a b 0
   | .partyLoad p a v _ => .partyLoad p a v 0
@@ -233,7 +238,7 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
         | _, _ => []
       | some (_, SEv.flush _ a) => [.touch a time]
       | some (_, SEv.spec _ _ obs) => obs.map (SObs.ofMicro time)
-      | some (_, SEv.sampled _ v) => [.valOp 0 v time]
+      | some (_, SEv.sampled _ v) => [.sampledVal v time]
       | some (s, SEv.call k n args r ps) =>
         .call n (((List.range args.length).filterMap fun j =>
             if img.io.blind = true ∧ img.io.payloadArg n = some j then some 0

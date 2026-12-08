@@ -35,6 +35,7 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
       | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
       | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
       | _ => false
+    | some (.sampled (.mem _) _) | some (.sampled (.reg ..) _) => true
     | some (.fault ..) | some (.glitch ..) | some (.spec ..) | some (.sampled ..) => false
     | some _ => true
     | none => false

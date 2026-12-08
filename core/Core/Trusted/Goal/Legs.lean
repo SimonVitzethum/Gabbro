@@ -93,7 +93,10 @@ public import Core.Trusted.Axiomatic.FlowB
   the text declares acts as the program of its kind in the catalogue, `Platform.Devices`, which is part of its
   row, and on S is part of the host, confined to the windows given to it where the row `confined` names it;
   on S the rows `isolated`, `partitioned` and `timingFlush` count for nothing, since S shows every
-  observation live to a party sharing the core),
+  observation live to a party sharing the core; without the rows `speculationFollowsCode` and
+  `bufferSamplingOff` a party sharing the core reads memory and registers itself, so a program that holds a
+  secret selects both; and the host mitigates its own branch-target and return speculation on every entry,
+  as the row `speculationFollowsCode` states),
   the selected host contract of the operating system (which also carries the links between linked programs
   authentically, and maps memory to outside parties only outside the durable region of the program: the
   host gives a device or itself no window onto the program's persistent memory; the host sees every system

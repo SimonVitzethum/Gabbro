@@ -165,7 +165,7 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
   | .alloc _ => ∃ k size label kind purpose layout exec,
       code.instr t.pc = some (.alloc k size label kind purpose layout exec)
   | .current _ => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
-      hw.bufferSampling = true
+      (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
 
 /-- A transient run of context `c` at event `i` from control `t` along the script `sc` of the hardware's
     choices: `n` instructions of the code run with the context's registers and what the execution lets them read
@@ -241,7 +241,7 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
   /-- A load takes the word memory holds now at any address, as in A. -/
   | current {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order}
       {ty width v lb : Nat} {sc : List TChoice} (a : Nat) :
-      code.instr t.pc = some (.load r k off order ty width) → hw.bufferSampling = true →
+      code.instr t.pc = some (.load r k off order ty width) → (hw.bufferSampling = true ∨ hw.specFollowsCode = false) →
       ReadValue x (visibleUpdate x.durRegion (x.upTo i) a) v →
       TransientB x code hw c i fw n (t.put r v lb).next
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' sc →
