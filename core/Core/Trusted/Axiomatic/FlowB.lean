@@ -30,7 +30,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       x.DomainAt c (nextIndex x evs) dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
         (sh.step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-          (ins.memAddr.map fun p => t.addr p.1 p.2))
+          (ins.memWords (fun r => (t.cap r).base) t.addr))
         evs u sh' rest →
       ShadowVisits x code hw c t sh evs u sh' rest
   | emit {t t' u : TCtl} {sh sh' : Shadow Nat} {ins : Instr} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)}
@@ -39,7 +39,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t' → x.DomainAt c i dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
         (sh.step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-          (ins.memAddr.map fun p => t.addr p.1 p.2))
+          (ins.memWords (fun r => (t.cap r).base) t.addr))
         evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, e) :: evs) u sh' rest
   | tick {t u : TCtl} {sh sh' : Shadow Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
@@ -58,7 +58,9 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
   | answer {t u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {m : Message} {evs rest : List (Nat × Ev)} :
       ShadowVisits x code hw c t sh evs u sh' rest → ShadowVisits x code hw c t sh ((i, .recv c m) :: evs) u sh' rest
   | crash {t u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {evs rest : List (Nat × Ev)} :
-      ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh' rest →
+      ShadowVisits x code hw c (TCtl.init code c) (sh.keepDur fun l => match x.durRegion with
+        | some (b, n) => decide (b ≤ l ∧ l < b + n)
+        | none => false) evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, .crash) :: evs) u sh' rest
   | glitch {t u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {r : Reg} {v : Nat} {h : Handle}
       {evs rest : List (Nat × Ev)} :
@@ -68,7 +70,9 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       ShadowVisits x code hw c t sh ((i, .glitch c t.pc r v h) :: evs) u sh' rest
   | stopCrash {t u : TCtl} {sh sh' : Shadow Nat} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
-      ShadowVisits x code hw c (TCtl.init code c) Shadow.empty rest u sh' rest' →
+      ShadowVisits x code hw c (TCtl.init code c) (sh.keepDur fun l => match x.durRegion with
+        | some (b, n) => decide (b ≤ l ∧ l < b + n)
+        | none => false) rest u sh' rest' →
       ShadowVisits x code hw c t sh ((i, .endCtx c) :: (evs ++ (k, .crash) :: rest)) u sh' rest'
 
 /-- Flows through control in B, as in A (a stop checked where its end event stands, as A checks the step that
@@ -85,7 +89,11 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
     | .send qid payload label ch released _ => Flows ((sh.at u.pc).sendLab qid payload label released (u.rel payload)) ch
     | .ask _ => ((sh.at u.pc).course ||| (sh.at u.pc).inLab ins) = 0
     | .alloc _ _ label .. => Flows ((sh.at u.pc).inLab ins) label
-    | .store h .. | .swap _ h .. | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h _
+    | .store h .. | .swap _ h .. =>
+      (∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
+      ((sh.at u.pc).ctlLab = 0 ∨ ∀ a size o lb kind purpose d, x.Created a (u.cap h).base size (u.cap h).gen o lb kind purpose →
+        x.DomainAt c i d → o = d)
+    | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h _
     | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. =>
       ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
     | .wrap h d => (∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧

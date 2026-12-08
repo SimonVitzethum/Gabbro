@@ -162,7 +162,8 @@ public import Core.Trusted.Axiomatic.FlowB
   volatile, so every key, the attestation key of a measurement unit included, is fresh at every start; that a
   verifier learns the attestation key of each start (as a TPM certifies a fresh attestation key under its
   persistent endorsement key, which no program reaches and which certifies only keys) is assumed of the
-  platform that declares such a unit. The source that answers a declared random question (an entropy device
+  platform that declares such a unit. A microcode update a unit installs during a run changes no row: the
+  selected rows hold of the hardware before and after every update. The source that answers a declared random question (an entropy device
   of the catalogue or the host's random service, under the host contract) draws each answer anew, independent
   of every earlier draw and of everything the outside chooses, with the weights the text declares for the
   question, answers each ask at most once (no second answer to an ask arrives), and shows the draw to no
