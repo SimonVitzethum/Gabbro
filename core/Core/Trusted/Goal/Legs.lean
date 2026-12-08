@@ -64,7 +64,9 @@ public import Core.Trusted.Axiomatic.FlowB
   the course depends on the schedule or on the value a clock shows); and under every adversary, with the
   answers to declared random questions drawn by their declared weights, every declared bound on ending, on
   almost-sure ending and on the expected number of steps holds, and every declared private source is
-  differentially private with its declared factor, over A (`Prob`) and over B (`ProbB`); and every context of a
+  differentially private with its declared factor, and no adversary that decides from its view guesses the
+  answer to a declared random question with more than its declared probability, over A (`Prob`) and over B
+  (`ProbB`); and every context of a
   domain with a declared share advances within its share of rounds of a scheduler that is fair with a bound;
   and accepted programs linked by sessions they declare dually, running together, keep every session and
   never wait for each other in a cycle for ever, over A (`Compose`) and over B (`ComposeB`); every effect of
@@ -427,8 +429,11 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   error e := match e with
     | some (.env (.fault ..), _) | some (.glitch .., _) => true
     | _ => false
-  forces := fun _ e => match e with
+  forces := fun e => match e with
     | some (.act _ (some (.preempt _ c')) .., _) => some c'
     | _ => none
+  endsAll e := match e with
+    | some (.env .crash, _) => true
+    | _ => false
 
 end Gabbro.Core.Goal

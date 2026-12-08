@@ -28,7 +28,8 @@ def isSharedMark : Option SOp → Bool
     thread, shown where it was taken,
     inside a unit of the thread where the thread stood inside one; a fault is an error step of the
     environment, which may strike inside a unit (the ideal run takes the same); a system call that stops
-    another thread forces it out, inside a unit (as `preempt` on A and B); a transient run is invisible, as
+    another thread forces it out, inside a unit (as `preempt` on A and B), and a crash or a trap ends every
+    thread, inside a unit too: the ideal run suspends such a thread where it stood; a transient run is invisible, as
     on A and B. A sample of the quotient the core keeps is not shown. -/
 def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   State := SState
@@ -54,11 +55,14 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     | some (.sampled (.buf j _ _) _) => some j
     | some (.sampled (.flags j) _) => some j
     | _ => none
-  forces _ l := match l with
+  forces l := match l with
     | some (.call k n args ..) => match os.stops n args with
       | some j => if j = k then none else some j
       | none => none
     | _ => none
+  endsAll l := match l with
+    | some .crash | some (.trap _) => true
+    | _ => false
   peek l := match l with
     | some (.sampled (.mem _) _) | some (.sampled (.stale _) _) => true
     | _ => false
@@ -71,7 +75,7 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
   ∀ tr s, SRun img os hw (SState.start os) tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img hw.confined →
     (∀ c, IdealRun.Done (implS img os hw) c s) →
-    ∃ t' obs, IdealRun.IRun (implS img os hw) (SState.start os) obs t' ∧
+    ∃ t' obs, IdealRun.IRun (implS img os hw) [] (SState.start os) obs t' ∧
       IdealRun.Hoist (implS img os hw) obs ((tr.map fun p => some p.2).filter (implS img os hw).shown)
 
 end Gabbro.Core.S

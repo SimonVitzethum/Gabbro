@@ -52,7 +52,8 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   spawns : ∀ n args e sp, os.spawn n args = some (e, sp) → n = c.spawnCall ∧ e = args.getD 0 0 ∧ sp = args.getD 1 0
   /-- Exactly the exit call ends the calling thread. -/
   exits : ∀ n, os.exits n = true ↔ n = c.exitCall
-  /-- Exactly the stop calls force out a thread, the one their first argument names. -/
+  /-- Exactly the stop calls force out a thread, the one their first argument names (a stop that names the
+      calling thread has no step: the thread waits for ever, as on A). -/
   stops : ∀ n args k, os.stops n args = some k ↔ c.io.stops n = true ∧ k = args.getD 0 0
   /-- The start call may return any number: the machine returns the index of the thread it starts. -/
   spawnAnswers : ∀ n args view r, (os.spawn n args).isSome → ∃ ps, os.answer n args view r ps

@@ -31,41 +31,85 @@ theorem Path.inv {M : Impl} {P : M.State → Option M.Label → Prop} {s ls t} (
   | cons hs hp rest => exact Or.inr ⟨_, _, _, rfl, hs, hp, rest⟩
 
 /-- Inversion of an ideal step. -/
-theorem IStep.inv {M : Impl} {s o t} (h : IStep M s o t) :
-    (∃ c ls, o = ls.filter M.shown ∧ IsUnit M c s ls t) ∨
-    (∃ l, o = [l].filter M.shown ∧ M.step s l t ∧ M.actor s l = none) ∨
-    ∃ c ls u l, o = (ls ++ [l]).filter M.shown ∧ M.step u l t ∧ M.forces u l = some c := by
+theorem IStep.inv {M : Impl} {k s o t} (h : IStep M k s o t) :
+    (∃ (c : Nat) (ls : List (Option M.Label)), k = some c ∧ o = ls.filter M.shown ∧ IsUnit M c s ls t) ∨
+    (∃ l, k = none ∧ o = [l].filter M.shown ∧ M.step s l t ∧ M.actor s l = none) := by
   cases h with
-  | unit hu => exact Or.inl ⟨_, _, rfl, hu⟩
-  | env hs ha => exact Or.inr (Or.inl ⟨_, rfl, hs, ha⟩)
-  | cut _ _ hs _ hf => exact Or.inr (Or.inr ⟨_, _, _, _, rfl, hs, hf⟩)
+  | unit hu => exact Or.inl ⟨_, _, rfl, rfl, hu⟩
+  | env hs ha => exact Or.inr ⟨_, rfl, rfl, hs, ha⟩
 
 /-- Inversion of an ideal run. -/
-theorem IRun.inv {M : Impl} {s obs t} (h : IRun M s obs t) :
-    (obs = [] ∧ s = t) ∨ ∃ u o os, obs = o ++ os ∧ IStep M s o u ∧ IRun M u os t := by
+theorem IRun.inv {M : Impl} {susp s obs t} (h : IRun M susp s obs t) :
+    (susp = [] ∧ obs = [] ∧ s = t) ∨
+    (∃ (k : Option Nat) (u : M.State) (o os : List (Option M.Label)), obs = o ++ os ∧ IStep M k s o u ∧
+      (∀ c, k = some c → c ∉ susp) ∧ IRun M (susp.filter fun d => !Releases M d o) u os t) ∨
+    ∃ (c : Nat) (ls : List (Option M.Label)) (u : M.State) (os : List (Option M.Label)),
+      obs = ls.filter M.shown ++ os ∧ c ∉ susp ∧
+      IRun M (c :: susp.filter fun d => !Releases M d (ls.filter M.shown)) u os t := by
   cases h with
-  | nil => exact Or.inl ⟨rfl, rfl⟩
-  | cons hs rest => exact Or.inr ⟨_, _, _, rfl, hs, rest⟩
+  | nil => exact Or.inl ⟨rfl, rfl, rfl⟩
+  | cons hs hk rest => exact Or.inr (Or.inl ⟨_, _, _, _, rfl, hs, hk, rest⟩)
+  | part _ _ hc rest => exact Or.inr (Or.inr ⟨_, _, _, _, rfl, hc, rest⟩)
 
 /-- Every ideal step is a stretch of the implementation with the same shown labels. -/
-theorem IStep.sound {M : Impl} {s o t} (h : IStep M s o t) :
+theorem IStep.sound {M : Impl} {k s o t} (h : IStep M k s o t) :
     ∃ ls, Path M (fun _ _ => True) s ls t ∧ ls.filter M.shown = o := by
   cases h with
   | unit hu =>
       obtain ⟨hp, _, _, _⟩ := hu
       exact ⟨_, Path.mono (fun _ _ _ => trivial) hp, rfl⟩
   | env hs _ => exact ⟨_, .cons hs trivial (.nil _), rfl⟩
-  | cut hp _ hs _ _ => exact ⟨_, Path.append (Path.mono (fun _ _ _ => trivial) hp) (.cons hs trivial (.nil _)), rfl⟩
 
 /-- Every ideal run is a run of the implementation with the same shown labels. -/
-theorem IRun.sound {M : Impl} : ∀ {s obs t}, IRun M s obs t →
+theorem IRun.sound {M : Impl} : ∀ {susp s obs t}, IRun M susp s obs t →
     ∃ ls, Path M (fun _ _ => True) s ls t ∧ ls.filter M.shown = obs
-  | _, _, _, .nil s => ⟨[], .nil s, rfl⟩
-  | _, _, _, .cons hs rest => by
+  | _, _, _, _, .nil s => ⟨[], .nil s, rfl⟩
+  | _, _, _, _, .cons hs _ rest => by
       obtain ⟨ls, hp, ho⟩ := hs.sound
       obtain ⟨ms, hq, hos⟩ := IRun.sound rest
       refine ⟨ls ++ ms, Path.append hp hq, ?_⟩
       rw [List.filter_append, ho, hos]
+  | _, _, _, _, .part hp _ _ rest => by
+      obtain ⟨ms, hq, hos⟩ := IRun.sound rest
+      refine ⟨_ ++ ms, Path.append (Path.mono (fun _ _ _ => trivial) hp) hq, ?_⟩
+      rw [List.filter_append, hos]
+
+/-- Every label of a path is the label of a step. -/
+theorem Path.step_of_mem {M : Impl} {P : M.State → Option M.Label → Prop} :
+    ∀ {s ls t l}, Path M P s ls t → l ∈ ls → ∃ a b, M.step a l b
+  | _, _, _, _, .nil _, hm => absurd hm List.not_mem_nil
+  | _, _, _, _, .cons hs _ rest, hm => by
+      rcases List.mem_cons.mp hm with rfl | hm
+      · exact ⟨_, _, hs⟩
+      · exact Path.step_of_mem rest hm
+
+/-- Where no step forces a context out or ends every context, no ideal run ends with a context suspended, so
+    none suspends one: every ideal run from no suspended context takes whole units. -/
+theorem IRun.susp_nil {M : Impl} (hr : ∀ a l b, M.step a l b → M.forces l = none ∧ M.endsAll l = false) :
+    ∀ {susp s obs t}, IRun M susp s obs t → susp = []
+  | _, _, _, _, .nil _ => rfl
+  | susp, _, _, _, .cons (o := o) hs _ rest => by
+      have ih := IRun.susp_nil hr rest
+      have hkeep : susp.filter (fun d => !Releases M d o) = susp := by
+        apply List.filter_eq_self.mpr
+        intro d _
+        have hno : Releases M d o = false := by
+          apply List.any_eq_false.mpr
+          intro l hl
+          obtain ⟨ls, hp, ho⟩ := hs.sound
+          rw [← ho] at hl
+          obtain ⟨a, b, hst⟩ := Path.step_of_mem hp (List.mem_filter.mp hl).1
+          obtain ⟨hf, he⟩ := hr a l b hst
+          intro h
+          rw [hf, he] at h
+          cases h
+        rw [hno]
+        rfl
+      rw [hkeep] at ih
+      exact ih
+  | _, _, _, _, .part _ _ _ rest => by
+      have ih := IRun.susp_nil hr rest
+      exact absurd ih (List.cons_ne_nil _ _)
 
 /-- Moving invisible error steps keeps the visible steps. -/
 theorem Hoist.visible {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b) :
@@ -73,8 +117,8 @@ theorem Hoist.visible {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b)
   induction h with
   | refl => rfl
   | swap _ hv => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
-  | probe _ hv _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
-  | probe' _ hv _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
+  | probe _ hv _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
+  | probe' _ hv _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
   | trans _ _ ih1 ih2 => exact ih1.trans ih2
 
 end Gabbro.Core.IdealRun

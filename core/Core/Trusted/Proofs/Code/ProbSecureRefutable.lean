@@ -46,7 +46,7 @@ theorem secretAdv_reached (v : Nat) (h : List Choice) (hr : Reached (secDecl) em
       (lastState emptyStart h).timeline = [] := by
   induction hr with
   | nil => exact ⟨rfl, rfl, rfl⟩
-  | @step h d _ ih =>
+  | @step h d _ _ ih =>
     have hd : (Option.map (fun r => r.2.2) (randomDraw (secDecl) (secretAdv v h).1)) = none := by
       rw [secretAdv_draw]
       rfl
@@ -79,7 +79,7 @@ theorem secretAdv_match (v w : Nat) {h h' : List Choice} (hr : Reached (secDecl)
   · rw [secretAdv_fst v h hr, secretAdv_fst w h' hr']; rfl
 
 theorem secretAdv_valid (v : Nat) (hv : v < 2 ^ 64) : (secretAdv v).Valid emptyCode (secDecl) plainHw emptyStart := by
-  intro h d _
+  intro h d _ _
   have hw : withDraw (secDecl) (lastState emptyStart h) (secretAdv v h) d = secretAdv v h := by
     unfold withDraw
     rw [secretAdv_draw]

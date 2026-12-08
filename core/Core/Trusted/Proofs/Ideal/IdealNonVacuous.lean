@@ -28,8 +28,8 @@ theorem oneStep_unit : IsUnit oneStep 0 (0 : Nat) [some ()] (1 : Nat) := by
   obtain ⟨h10, _, _⟩ := hs
   cases h10
 
-theorem oneStep_run : IRun oneStep (0 : Nat) [some ()] (1 : Nat) := by
-  have hr := IRun.cons (.unit oneStep_unit) (.nil (M := oneStep) (1 : Nat))
+theorem oneStep_run : IRun oneStep [] (0 : Nat) [some ()] (1 : Nat) := by
+  have hr := IRun.cons (.unit oneStep_unit) (fun _ _ => List.not_mem_nil) (.nil (M := oneStep) (1 : Nat))
   rw [List.append_nil] at hr
   exact hr
 
@@ -141,20 +141,19 @@ theorem race_no_env {s l} (ha : race.actor s l = none) : False := by
 
 /-- An ideal step of the race machine from a state where context 0 is at its first pc shows `a` and sets
     `x`, or shows `x`. -/
-theorem race_istep {s : Nat × Nat × Nat} {o u} (hs : s.2.1 = 0) (h : IStep race s o u) :
+theorem race_istep {s : Nat × Nat × Nat} {k o u} (hs : s.2.1 = 0) (h : IStep race k s o u) :
     (o = [some .a] ∧ u = (1, 2, s.2.2)) ∨ (o = [some (.b s.1)] ∧ u = (s.1, s.2.1, 1)) := by
-  rcases IStep.inv h with ⟨c, ls, rfl, hu⟩ | ⟨l, _, _, ha⟩ | ⟨_, _, _, _, _, _, hf⟩
+  rcases IStep.inv h with ⟨c, ls, _, rfl, hu⟩ | ⟨l, _, _, _, ha⟩
   · rcases race_unit_ctx hu with rfl | rfl
     · obtain ⟨rfl, rfl⟩ := race_unit0 hs hu
       exact Or.inl ⟨rfl, rfl⟩
     · obtain ⟨rfl, rfl⟩ := race_unit1 hu
       exact Or.inr ⟨rfl, rfl⟩
   · exact (race_no_env ha).elim
-  · cases hf
 
 /-- An ideal step of the race machine once context 0 is done shows `x`, now 1. -/
-theorem race_istep_done {o u} (h : IStep race ((1, 2, 0) : Nat × Nat × Nat) o u) : o = [some (.b 1)] := by
-  rcases IStep.inv h with ⟨c, ls, rfl, hu⟩ | ⟨l, _, _, ha⟩ | ⟨_, _, _, _, _, _, hf⟩
+theorem race_istep_done {k o u} (h : IStep race k ((1, 2, 0) : Nat × Nat × Nat) o u) : o = [some (.b 1)] := by
+  rcases IStep.inv h with ⟨c, ls, _, rfl, hu⟩ | ⟨l, _, _, _, ha⟩
   · rcases race_unit_ctx hu with rfl | rfl
     · obtain ⟨hp, hne, _, _⟩ := hu
       rcases Path.inv hp with ⟨rfl, _⟩ | ⟨l1, u1, ms1, rfl, h1, hp1, _⟩
@@ -166,18 +165,21 @@ theorem race_istep_done {o u} (h : IStep race ((1, 2, 0) : Nat × Nat × Nat) o 
     · obtain ⟨rfl, _⟩ := race_unit1 hu
       rfl
   · exact (race_no_env ha).elim
-  · cases hf
+
+/-- No step of the race machine forces a context out or ends every context. -/
+theorem race_noRelease : ∀ a l b, race.step a l b → race.forces l = none ∧ race.endsAll l = false :=
+  fun _ _ _ _ => ⟨rfl, rfl⟩
 
 /-- No ideal run of the race machine shows `a` followed by the old value of `x`. -/
-theorem race_no_stale {t obs} (h : IRun race ((0, 0, 0) : Nat × Nat × Nat) obs t)
+theorem race_no_stale {t obs} (h : IRun race [] ((0, 0, 0) : Nat × Nat × Nat) obs t)
     (hv : obs.filter race.visible = [some .a, some (.b 0)]) : False := by
-  rcases IRun.inv h with ⟨rfl, _⟩ | ⟨u, o, os, rfl, hs, rest⟩
+  rcases IRun.inv h with ⟨_, rfl, _⟩ | ⟨k, u, o, os, rfl, hs, _, rest⟩ | ⟨c, ls, u, os, _, _, rest⟩
   · cases hv
   · rcases race_istep rfl hs with ⟨rfl, rfl⟩ | ⟨rfl, _⟩
     · rw [List.filter_append] at hv
       change some .a :: os.filter race.visible = [some .a, some (.b 0)] at hv
       injection hv with _ hv2
-      rcases IRun.inv rest with ⟨rfl, _⟩ | ⟨u2, o2, os2, rfl, hs2, _⟩
+      rcases IRun.inv rest with ⟨_, rfl, _⟩ | ⟨k2, u2, o2, os2, rfl, hs2, _, _⟩ | ⟨c2, ls2, u2, os2, _, _, rest2⟩
       · cases hv2
       · have ho := race_istep_done hs2
         subst ho
@@ -187,11 +189,13 @@ theorem race_no_stale {t obs} (h : IRun race ((0, 0, 0) : Nat × Nat × Nat) obs
         injection h5 with h6
         injection h6 with h7
         cases h7
+      · exact absurd (IRun.susp_nil race_noRelease rest2) (List.cons_ne_nil _ _)
     · rw [List.filter_append] at hv
       change some (.b 0) :: os.filter race.visible = [some .a, some (.b 0)] at hv
       injection hv with h1
       injection h1 with h2
       cases h2
+  · exact absurd (IRun.susp_nil race_noRelease rest) (List.cons_ne_nil _ _)
 
 theorem race_not_refines : ¬ RefinesIdeal race ((0, 0, 0) : Nat × Nat × Nat) := by
   intro h

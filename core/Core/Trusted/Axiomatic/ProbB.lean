@@ -53,10 +53,10 @@ abbrev AdversaryB := List Execution → Execution
 def ReachedB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : List Execution → Prop :=
   ReachedG (rndB decl dom0) (fillB dom0) A
 
-/-- The adversary only extends executions of `E` by one event, on every chain it reaches, whatever the draw;
+/-- The adversary only extends executions of `E` by one event, on every chain it reaches, whatever draw the weights can give;
     it also plays the hardware and the host, so the event may be a crash or a fault when `E` has them. -/
 def AdversaryB.Valid (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
-  ∀ h d, ReachedB decl dom0 A h → let x := fillB dom0 h (A h) d
+  ∀ h d, ReachedB decl dom0 A h → Drawable (rndB decl dom0 h (A h)) d → let x := fillB dom0 h (A h) d
     (lastExec dom0 h).Extends x ∧ x.size = (lastExec dom0 h).size + 1 ∧ E x
 
 open Classical in

@@ -52,7 +52,7 @@ theorem advB_reached (v : Nat) {h : List Execution} (hr : ReachedB (probDecl [])
     RecvShape v (lastExec (fun _ => 0) h) h.length := by
   induction hr with
   | nil => exact empty_shape v
-  | @step h d _ _ =>
+  | @step h d _ _ _ =>
     rw [rndB_none, lastExec_snoc, List.length_append, List.length_singleton]
     exact recvExec_shape (h.length + 1) v
 
@@ -64,7 +64,7 @@ theorem advB_new (v : Nat) {h : List Execution} (hr : ReachedB (probDecl []) (fu
   exact if_pos (by omega)
 
 theorem advB_valid (v : Nat) : (advB v).Valid (fun _ => True) (probDecl []) (fun _ => 0) := by
-  intro h d hr
+  intro h d hr _
   have hp := advB_reached v hr
   unfold fillB
   rw [advB_new v hr]
