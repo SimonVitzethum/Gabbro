@@ -51,13 +51,13 @@ inductive SpecStep where
 
 /-- What a step of S shows: thread `k` executed the instruction at `rip`, a buffered store of thread `k`
     reached memory, thread `k` made a system call with its number, arguments, result and stores, thread `k`
-    flushed the line of an address, a cache line was written back to durable memory by itself, the machine
+    issued a flush of the line of an address, a cache line was written back to durable memory by itself, the machine
     crashed, a fault set a byte, a fault of the processor set a register of a thread, a transient run with its
     script of choices and what it showed, a party
     outside the program wrote a byte, a party outside the program read a byte (a device reading by DMA, the
     host reading a mapped page), a party sharing the core sampled a word the core still holds from a source
-    (buffer sampling needs no victim at a load), or a division of thread `k` faulted and the host ended the
-    program. -/
+    (buffer sampling needs no victim at a load), a division of thread `k` faulted and the host ended the
+    program, or an issued flush of thread `k` completed (its line written back to durable memory). -/
 inductive SEv where
   | exec (k rip : Nat)
   | drain (k : Nat) (p : Pending)
@@ -72,6 +72,7 @@ inductive SEv where
   | outsideRead (party a : Nat)
   | sampled (src : Src) (v : Nat)
   | trap (k : Nat)
+  | flushDone (k addr : Nat)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=
@@ -117,7 +118,8 @@ inductive Exec (hw : SHw) (start : Nat) (m : Bytes) (t : Thread) : SInstr → Th
     `0` the byte address it accesses (cache banks and 4K aliasing resolve below a line), `1` the operands of a
     division, `2` the operands of arithmetic or a comparison, `3` the words a memory access loads or stores
     (prefetchers follow values; kinds `2` and `3` count where the hardware's time depends on data), `4` the
-    direction of a conditional jump (the predictor and the caches of code keep it). -/
+    direction of a conditional jump (the predictor and the caches of code keep it), `5` the operands of an
+    unkeyed hash (seen always). -/
 def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .load _ o => [(0, t.addr o, 0), (3, read64 (t.view m) (t.addr o), 0)]
   | .store o r => [(0, t.addr o, 0), (3, t.reg r, 0)]

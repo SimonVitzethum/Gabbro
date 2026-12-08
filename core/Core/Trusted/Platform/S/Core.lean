@@ -131,7 +131,7 @@ def cmpFlags (a b : Nat) : Flags :=
   ⟨decide (word a = word b), decide (word a < word b), decide (signed a < signed b), word a * wordMod + word b⟩
 
 /-- The flags of a logical result: zero as the result is, no carry, and less as its sign (no overflow). -/
-def logicFlags (r : Nat) : Flags := ⟨decide (word r = 0), false, decide (signed r < 0), word r⟩
+def logicFlags (a b r : Nat) : Flags := ⟨decide (word r = 0), false, decide (signed r < 0), word a * wordMod + word b⟩
 
 /-- The flags an arithmetic instruction sets, as x86-64 defines them: `add` its zero, carry and the sign of the
     exact signed sum (sign differs from overflow), `sub` those of a comparison, a logical operation those of its
@@ -141,9 +141,9 @@ def aluFlags (undef : Nat → Nat → Flags) : AluOp → Nat → Nat → Flags
   | .add, a, b => ⟨decide (word (a + b) = 0), decide (wordMod ≤ word a + word b), decide (signed a + signed b < 0),
       word a * wordMod + word b⟩
   | .sub, a, b => cmpFlags a b
-  | .and, a, b => logicFlags (Nat.land (word a) (word b))
-  | .or, a, b => logicFlags (Nat.lor (word a) (word b))
-  | .xor, a, b => logicFlags (Nat.xor (word a) (word b))
+  | .and, a, b => logicFlags a b (Nat.land (word a) (word b))
+  | .or, a, b => logicFlags a b (Nat.lor (word a) (word b))
+  | .xor, a, b => logicFlags a b (Nat.xor (word a) (word b))
   | .imul, a, b => { undef a b with cf := decide (signed (a * b) ≠ signed a * signed b) }
 
 /-- Whether a condition holds under the flags. -/
@@ -219,6 +219,11 @@ structure SState where
   /-- The quotient and remainder of the last division the core completed: what a faulting division may still
       be handed transiently (as on processors that forward a stale quotient on a division fault). -/
   quot : Nat × Nat := (0, 0)
+  /-- The flushes issued and not yet written back, with the thread that issued them and the address: `clflush`
+      is weakly ordered (on AMD processors younger stores may reach memory, and be evicted to durable memory,
+      before the flushed line is written back), so it completes at a later step (`SStep.flushDone`), at the
+      latest at an `mfence` or a locked instruction of its thread. -/
+  flushing : List (Nat × Nat) := []
 
 /-- What the hardware may do beyond executing the program (crash, change a byte of memory, or change a register
     of a thread), how deep its store buffers are, and the functions it computes (`hash`, and the keyed hash

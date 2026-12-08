@@ -33,11 +33,14 @@ def WaitsOutside (s : SState) (k : Nat) : Prop :=
 
 end
 
-/-- A strongly fair scheduler: a thread that can step again and again does step again and again, and every
-    buffered store reaches memory, unless the machine crashes first. -/
+/-- A strongly fair scheduler: a thread that can step again and again does step again and again, every
+    buffered store reaches memory or the buffer empties otherwise (a stop drains it), and every issued flush
+    completes, unless the machine crashes first. -/
 def Fair (img : SImage) (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) : Prop :=
   (∀ k, (∀ n, ∃ m, n ≤ m ∧ Enabled img os hw (st m) k) → ∀ n, ∃ m, n ≤ m ∧ ((lb m).thread = some k ∨ lb m = .crash)) ∧
-  ∀ n k t, (st n).threads k = some t → t.buf ≠ [] → ∃ m p, n ≤ m ∧ (lb m = .drain k p ∨ lb m = .crash)
+  (∀ n k t, (st n).threads k = some t → t.buf ≠ [] → ∃ m p, n ≤ m ∧ (lb m = .drain k p ∨ lb m = .crash ∨
+    ∀ t', (st (m + 1)).threads k = some t' → t'.buf = [])) ∧
+  ∀ n k a, (k, a) ∈ (st n).flushing → ∃ m, n ≤ m ∧ (lb m = .flushDone k a ∨ lb m = .crash)
 
 /-- The language operations that synchronise: a region given to a party outside the image (`reach`; a region
     handed to a context of the image is no progress, as in A; a join and a lock taken and released are none

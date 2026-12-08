@@ -225,7 +225,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
                | none => τ.mem,
              buf := fun k' => if k' = k then τ.buf k ++ ps.map (fun _ => l)
                else if stopped.map Prod.fst = some k' then [] else τ.buf k' }
-  | (s, .flush k a) =>
+  | (_, .flushDone k a) =>
     { τ with dur := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 then τ.mem x else τ.dur x }
   | (_, .evict w) => { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.mem x else τ.dur x }
   | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot }
