@@ -289,6 +289,8 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
   | .forward idx => ∃ r k off order ty width a' v, code.instr l.pc = some (.load r k off order ty width) ∧
       fw[idx]? = some (a', v) ∧ (a' = l.addr k off ∨ hw.storeBypass = true)
   | .pass => ∃ i, code.instr l.pc = some i ∧ i.passable = true
+  | .alloc _ => ∃ k size label kind purpose layout exec,
+      code.instr l.pc = some (.alloc k size label kind purpose layout exec)
 
 /-- A transient execution of context `c` from the control `l` along the script `sc` of the hardware's
     choices: instructions of the code run with the context's registers and the current memory, without any
@@ -338,13 +340,21 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
       Transient code hw s c tl fw n (l.set r v lb).next
         (hw.touch w (.load r k off order ty width) (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' sc →
       Transient code hw s c tl fw (n + 1) l w w' (.forward i :: sc)
-  /-- A lock, a join or an allocation is passed as if it had succeeded, whatever its holder, the joined context
-      or the allocator does (speculative concurrent use: a critical section runs transiently while another
+  /-- A lock or a join is passed as if it had succeeded, whatever its holder or the joined context does (speculative concurrent use: a critical section runs transiently while another
       context holds the lock). -/
   | pass {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} {i : Instr} {sc : List TChoice} :
       code.instr l.pc = some i → i.passable = true →
       Transient code hw s c tl fw n l.next (hw.touch w i (touchOf l l.next i)) w' sc →
       Transient code hw s c tl fw (n + 1) l w w' (.pass :: sc)
+  /-- An allocation runs transiently: the allocator hands the handle register a cell at any base the script
+      names (the head of its free list, a cell another domain freed), without creating it. -/
+  | alloc {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} {k size : Reg} {label kind purpose : Nat}
+      {layout : Nat → Option (Nat × Nat)} {exec : Bool} {sc : List TChoice} (base : Nat) :
+      code.instr l.pc = some (.alloc k size label kind purpose layout exec) →
+      Transient code hw s c tl fw n (l.withCap k ⟨base, 0, true, 0⟩)
+        (hw.touch w (.alloc k size label kind purpose layout exec)
+          (touchOf l (l.withCap k ⟨base, 0, true, 0⟩) (.alloc k size label kind purpose layout exec))) w' sc →
+      Transient code hw s c tl fw (n + 1) l w w' (.alloc base :: sc)
   /-- A choice the run cannot take where it stands ends the run there, as the hardware squashes it: every script
       runs as far as it fits. -/
   | squash {fw : List (Loc × Nat)} {l : Ctl} {w : Nat} {ch : TChoice} {sc : List TChoice} :

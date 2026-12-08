@@ -261,6 +261,18 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     | pass =>
       obtain ⟨ins, hins, hp⟩ := hB
       exact ⟨ins, by rw [hrel.pc]; exact hins, hp⟩
+    | alloc base =>
+      obtain ⟨k, size, label, kind, purpose, layout, exec, hins⟩ := hB
+      exact ⟨k, size, label, kind, purpose, layout, exec, by rw [hrel.pc]; exact hins⟩
+  | @alloc fw n l w w' k size label kind purpose layout exec sc base hins _ ih =>
+    intro t hrel
+    have hins' : code.instr t.pc = some (.alloc k size label kind purpose layout exec) := by
+      rw [← hrel.pc]; exact hins
+    refine TransientB.alloc base hins' ?_
+    have hrel' := hrel.withCap k ⟨base, 0, true, 0⟩
+    have h1 := ih _ hrel'
+    rw [touchOf_rel hrel hrel' _] at h1
+    exact h1
   | @step fw n l l' w w' d i r sc hins htrans hpass hx hclk _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some i := by rw [← hrel.pc]; exact hins

@@ -146,9 +146,9 @@ def Instr.transient (barrier followsCode : Bool) : Instr → Bool
   | _ => true
 
 /-- A transient run may pass the instruction as if it had succeeded, whatever its preconditions: a lock another
-    context holds, a join of a context that has not ended, an allocation (the allocator runs transiently too). -/
+    context holds, a join of a context that has not ended. -/
 def Instr.passable : Instr → Bool
-  | .lock .. | .join .. | .alloc .. => true
+  | .lock .. | .join .. => true
   | _ => false
 
 end Gabbro.Core.Ref
