@@ -99,11 +99,14 @@ structure Shadow (α : Type) where
   taken : Nat → Option α
   /-- The label of the take that filled each message register: its question and its control. -/
   msgLab : Reg → Nat
+  /-- The label of the context's course since its start: of every branch it passed, which a join does not
+      drop (how many steps it took, and so when it reaches a later step, depends on them). -/
+  course : Nat
 
 variable {α : Type}
 
 /-- No label, no answer, no open branch. -/
-def Shadow.empty : Shadow α := ⟨fun _ => 0, fun _ => 0, fun _ => [], fun _ => [], [], fun _ => none, fun _ => 0⟩
+def Shadow.empty : Shadow α := ⟨fun _ => 0, fun _ => 0, fun _ => [], fun _ => [], [], fun _ => none, fun _ => 0, 0⟩
 
 /-- The open branches at address `pc`: those that join there are closed. -/
 def Shadow.at (sh : Shadow α) (pc : Nat) : Shadow α :=
@@ -143,8 +146,9 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
   match ins with
   | .branch r _ =>
     let old := ((sh.ctl.find? fun e => e.2.2.2 == pc).map Prod.fst).getD 0
-    { sh with ctl := (sh.lab r ||| old, sh.ans r, join, pc) :: sh.ctl.filter fun e => e.2.2.2 != pc }
-  | .switchDomain _ => { Shadow.empty with ctl := sh.ctl, taken := sh.taken }
+    { sh with ctl := (sh.lab r ||| old, sh.ans r, join, pc) :: sh.ctl.filter fun e => e.2.2.2 != pc
+              course := sh.course ||| lb }
+  | .switchDomain _ => { Shadow.empty with ctl := sh.ctl, taken := sh.taken, course := sh.course }
   | .take m _ =>
     let sh := { sh with msgLab := fun x => if x = m then lb else sh.msgLab x }
     match took with
@@ -190,9 +194,10 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
     stays within the level of those who observe it: a send within its channel, a question asked within level
     zero (every level sees it), a write, an end, an erasure, a narrowing, a wrap or a passing on of a handle
     within its cell, a creation within the cell's label, a change of domain within the level of that domain,
-    and the end of a context within the level of its domain (`level`); a start, a join, and taking and
-    releasing a lock only at level zero: they decide which contexts can act, which every scheduler sees (it
-    never runs a context that cannot act). -/
+    and a start, a join, taking and releasing a lock, the end of a context and forcing one out only at
+    level zero, with a course at level zero (no branch on data above it since the context started): they
+    decide which contexts can act, and when, which every scheduler sees (it never runs a context that cannot
+    act). -/
 def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (level : Nat → Nat) (u₀ : CSys) : Prop :=
   ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) →
     code.instr ((preState u₀ tr k).ctl c).pc = some ins →
@@ -208,9 +213,7 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. => Flows lb (cellLabel u.ref (l.cap h))
     | .wrap h d => Flows lb (cellLabel u.ref (l.cap h)) ∧ Flows lb ((u.ref.cells (l.reg d)).elim 0 Cell.label)
     | .switchDomain dm => Flows lb (level dm)
-    | .spawn .. | .join _ | .lock .. | .unlock _ => lb = 0
-    | .stop => Flows lb (level (u.ref.dom c))
-    | .preempt r => Flows lb (level (u.ref.dom (l.reg r)))
+    | .spawn .. | .join _ | .lock .. | .unlock _ | .stop | .preempt _ => (sh.course ||| lb) = 0
     | _ => True
 
 /-- Current answers in A: on every run, every answer an effect of a context depends on, through data or

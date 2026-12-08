@@ -244,9 +244,10 @@ def privPayloadB (decl : Decl) : Ev → Option Nat
   | .recv _ m => if decl.random m.qid = [] ∧ (decl.privacy m.qid).isSome then some m.payload else none
   | _ => none
 
-/-- The contexts that can act after each prefix of the chain (`EnabledB`), as A's `enabledSeen`. -/
-def enabledSeenB (E : Execution → Prop) (dom0 : Ctx → Nat) (h : List Execution) : List (Ctx → Prop) :=
-  (List.range (h.length + 1)).map fun j c => EnabledB E (lastExec dom0 (h.take j)) c
+/-- The contexts of the program that can act after each prefix of the chain (`EnabledB`), as A's
+    `enabledSeen`. -/
+def enabledSeenB (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) (h : List Execution) : List (Ctx → Prop) :=
+  (List.range (h.length + 1)).map fun j c => decl.outside c = false ∧ EnabledB E (lastExec dom0 (h.take j)) c
 
 /-- The adversary decides from its view only, as over A: on chains it reaches and cannot tell apart it makes
     the same decisions, as `PickMatchB` reads them (the context of an event of the program, never what the
@@ -257,7 +258,7 @@ def AdversaryB.Blind (E : Execution → Prop) (decl : Decl) (shared : Nat → Bo
     (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
   ∀ h h', ReachedB decl dom0 A h → ReachedB decl dom0 A h' →
     h.map (viewB decl shared wall) = h'.map (viewB decl shared wall) →
-    enabledSeenB E dom0 h = enabledSeenB E dom0 h' →
+    enabledSeenB E decl dom0 h = enabledSeenB E decl dom0 h' →
     (newEvent dom0 h (A h)).bind (progCtx decl) = (newEvent dom0 h' (A h')).bind (progCtx decl) ∧
     (∀ p q, (newEvent dom0 h (A h)).bind allocBaseB = some p → (newEvent dom0 h' (A h')).bind allocBaseB = some q →
       p = q) ∧
@@ -310,8 +311,9 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
           (p : ℚ) / r * probB decl dom0 A' (fun h => T (lastExec dom0 (beforeHwB h)).sends) k) ∧
     (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind E decl shared wall dom0 →
       ∀ (G : List (List (Option (Ev × Bool)) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) ×
-          List Nat) → Nat) k,
+          List Nat) × List (Ctx → Prop) → Nat) k,
         probB decl dom0 A (fun h => (lastExec dom0 (beforeHwB h)).answersAll ≤ b ∧
-          (lastExec dom0 (beforeHwB h)).firstAnswer q = some (G ((beforeHwB h).map (viewB decl shared wall)))) k ≤ (p : ℚ) / r)
+          (lastExec dom0 (beforeHwB h)).firstAnswer q =
+            some (G ((beforeHwB h).map (viewB decl shared wall), enabledSeenB E decl dom0 (beforeHwB h)))) k ≤ (p : ℚ) / r)
 
 end Gabbro.Core.Axiomatic

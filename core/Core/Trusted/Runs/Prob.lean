@@ -238,8 +238,10 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) : Prop :=
         probOf decl u₀ A (fun h => T (sendsOf (beforeHw h))) k ≤
           (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf (beforeHw h))) k) ∧
     (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind code decl hw u₀ →
-      ∀ (G : List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat → Nat) k,
+      ∀ (G : (List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat) ×
+          List (Ctx → Prop) → Nat) k,
         probOf decl u₀ A (fun h => answersAll (beforeHw h) ≤ b ∧
-          firstAnswer q (beforeHw h) = some (G (advView decl hw (beforeHw h)))) k ≤ (p : ℚ) / r)
+          firstAnswer q (beforeHw h) =
+            some (G (advView decl hw (beforeHw h), enabledSeen code decl hw u₀ (beforeHw h)))) k ≤ (p : ℚ) / r)
 
 end Gabbro.Core.Ref

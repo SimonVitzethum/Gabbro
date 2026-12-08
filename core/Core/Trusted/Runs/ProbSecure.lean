@@ -5,10 +5,11 @@ public import Core.Trusted.Runs.Prob
 /-
   Noninterference in probability. Possibilistic noninterference compares sets of runs, so a leak through
   how likely a run is (a scheduler or an outside whose choices depend on timing, random answers that mix
-  with secrets) passes it. Here a run is driven by an adversary that sees only what the observer at level
-  `ℓ` may see: which context acts and whether others see it, the timeline of the program (so a scheduler
-  may react to time), every outside step with the payload of an answer or the value of an outside write
-  hidden when its label does not flow to `ℓ`. Two such adversaries that pick the same at every view,
+  with secrets) passes it. Here a run is driven by an adversary that decides from what the observer at level
+  `ℓ` sees (`obs`, for the goal `lowObs`: the timed observations, the shared timing cells and which contexts
+  can act after each step, so a scheduler may react to time and to blocking): which context acts, every
+  outside step with the payload of an answer or the value of an outside write hidden when its label does
+  not flow to `ℓ`. Two such adversaries that pick the same at every view,
   differing only in the hidden secret payloads they let arrive, give every set of observations at `ℓ` the
   same probability.
 -/

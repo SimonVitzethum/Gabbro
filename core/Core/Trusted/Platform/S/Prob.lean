@@ -96,7 +96,8 @@ def beforeHwS (h : List SChoice) : List SChoice :=
     it goes, how far, which source each sampled word comes from) and the source of every sample of a party
     sharing the core, never the values they show; the writes of the
     parties outside the program, with the value only where the party's label is within `ℓ`. Never an address
-    of code, the arguments of a call, any other answer, or the bytes of a store or of the memory. -/
+    of code, the arguments of a call, any other answer, or the bytes of a store or of the memory. A trap
+    shows as a step of its thread: the scheduler picks the thread, the hardware decides whether it traps. -/
 def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
   | some (.exec k _) => some (.exec k 0)
   | some (.call k n args r ps) =>
@@ -104,6 +105,7 @@ def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
     some (.call k 0 ((img.io.input n args).toList) (if (match img.io.input n args with
       | some q => decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q)
       | none => true) then r else 0) [])
+  | some (.trap k) => some (.exec k 0)
   | some (.drain k _) => some (.drain k ⟨0, []⟩)
   | some (.flush k _) => some (.flush k 0)
   | some (.flushDone k _) => some (.flushDone k 0)
@@ -122,10 +124,16 @@ def SObs.isOut : SObs → Bool
 section
 variable (img : SImage) (os : Os) (hw : SHw)
 
-/-- The adversaries pick alike where the observer at `ℓ` sees alike. -/
+/-- The threads that can step after each prefix of the history: what every scheduler sees. -/
+def enabledSeenS (h : List SChoice) : List (Nat → Prop) :=
+  (List.range (h.length + 1)).map fun j k => Enabled img os hw (lastS os (h.take j)) k
+
+/-- The adversaries pick alike where the observer at `ℓ` sees alike, and which threads can step after each
+    step (as over A and B). -/
 def BlindS (ℓ : Nat) (A A' : SAdversary) : Prop :=
   ∀ h h', ReachedS img os hw A h → ReachedS img os hw A' h' →
     (h.map fun ch => viewS img ℓ ch.1) = (h'.map fun ch => viewS img ℓ ch.1) →
+    enabledSeenS img os hw h = enabledSeenS img os hw h' →
     observe img hw ℓ (traceOf os h) = observe img hw ℓ (traceOf os h') → viewS img ℓ (A h).1 = viewS img ℓ (A' h').1
 
 /-- The answer to a private question the step gives, which the adversary chooses. -/

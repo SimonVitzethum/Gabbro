@@ -128,8 +128,9 @@ def SInstr.encodable : SInstr → Bool
     (every thread, buffer and cached value is lost, the persistent memory falls back to its durable contents and all other memory to zero, and the program
     starts again; stale values survive in the core, but the fences the lost threads executed no longer cover
     them, since the threads of the new start, numbered afresh, executed none), a fault sets a byte, or a fault of the processor sets a register. A store buffer holds at most
-    the hardware's depth. A locked instruction whose word crosses a cache line has no step: a host may refuse a
-    split lock (`split_lock_detect`, the processor's #AC), so S runs none. -/
+    the hardware's depth. A locked instruction whose word crosses a cache line has no step, so a program that
+    can reach one is refused (it does not continue): an accepted program locks only aligned words, which
+    never cross a line, whether the host runs a split lock as a bus lock or refuses it (`split_lock_detect`). -/
 
 inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState → SEv → SState → Prop where
   | exec {s : SState} {k : Nat} {t t' : Thread} {i : SInstr} {m' : Bytes} :

@@ -300,8 +300,9 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
     A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.code p) (M.decl p) h (M.init p) ∧
     (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ (firstAnswer q (beforeHw hs)).isSome ∧ answersAll (beforeHw hs) ≤ b) ∧
-    ∃ hs hs', Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A hs' ∧
-      firstAnswer q (beforeHw hs) ≠ firstAnswer q (beforeHw hs') ∧
+    ∃ hs hs' a a', Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A hs' ∧
+      hs.length = hs'.length ∧ firstAnswer q (beforeHw hs) = some a ∧ firstAnswer q (beforeHw hs') = some a' ∧
+      a ≠ a' ∧
       advView (M.decl p) h (beforeHw hs) ≠ advView (M.decl p) h (beforeHw hs')) ∧
   (∃ p h c n pr r, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
@@ -330,8 +331,9 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧
       ((lastExec (M.initDom p) (beforeHwB hs)).firstAnswer q).isSome ∧
       (lastExec (M.initDom p) (beforeHwB hs)).answersAll ≤ b) ∧
-    ∃ hs hs', ReachedB (M.decl p) (M.initDom p) A hs ∧ ReachedB (M.decl p) (M.initDom p) A hs' ∧
-      (lastExec (M.initDom p) (beforeHwB hs)).firstAnswer q ≠ (lastExec (M.initDom p) (beforeHwB hs')).firstAnswer q ∧
+    ∃ hs hs' a a', ReachedB (M.decl p) (M.initDom p) A hs ∧ ReachedB (M.decl p) (M.initDom p) A hs' ∧
+      hs.length = hs'.length ∧ (lastExec (M.initDom p) (beforeHwB hs)).firstAnswer q = some a ∧
+      (lastExec (M.initDom p) (beforeHwB hs')).firstAnswer q = some a' ∧ a ≠ a' ∧
       (beforeHwB hs).map (viewB (M.decl p) h.outsideTouches h.wall) ≠
         (beforeHwB hs').map (viewB (M.decl p) h.outsideTouches h.wall)) ∧
   (∃ p os hw ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
