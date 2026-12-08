@@ -17,14 +17,15 @@ def isSharedMark : Option SOp → Bool
   | _ => false
 
 /-- The implementation machine S of an image for the ideal run: its steps are the steps of S, made by their
-    thread or, for drains, evictions, flush completions, crashes and faults, by the environment; a step is visible when another
+    thread or, for drains, evictions, flush completions, crashes, faults, transient runs, outside writes and
+    reads and samples, by the environment; a step is visible when another
     thread or the outside can see it: a system call, a flush, a store reaching memory, a locked instruction, an
     access marked atomic (as A and B show atomic accesses) or shared (as A shows an access to a shared cell;
     `SharedMarked` asks every access others also make to carry the mark), a write-back, a crash or a sample a
     co-resident party takes of a key, of zero or of a value it planted (these do not change); a sample of
     memory or of a stale entry is a peek, shown where it was taken and taken inside a unit where it fell
-    inside one (memory and the stale entries change only through visible steps and faults, which strike
-    inside units); a sample of a thread's register, flags or a store still in its buffer is a probe of that
+    inside one (the words memory and the stale entries hold change only through visible steps and faults,
+    which strike inside units; a fence changes only which entries a fence covers); a sample of a thread's register, flags or a store still in its buffer is a probe of that
     thread, shown where it was taken,
     inside a unit of the thread where the thread stood inside one; a fault is an error step of the
     environment, which may strike inside a unit (the ideal run takes the same); a system call that stops
@@ -67,15 +68,16 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     | some (.sampled (.mem _) _) | some (.sampled (.stale _) _) => true
     | _ => false
 
-/-- Refinement on S: every run of the code from its start along which the host keeps its contract and that
-    ends where no thread is inside a unit shows the visible steps of an ideal run built from S, which takes
+/-- Refinement on S: every run of the code from its start along which the host keeps its contract shows the
+    visible steps of an ideal run built from S that leaves suspended only threads the run leaves inside a
+    unit, which takes
     the same faults, each no later (one may strike inside a unit), the same samples of registers, flags and
     buffers, each inside a unit of the thread it read where that thread stood inside one, and the same
     samples of memory and stale entries. -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
   ∀ tr s, SRun img os hw (SState.start os) tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img hw.confined →
-    (∀ c, IdealRun.Done (implS img os hw) c s) →
-    ∃ t' obs, IdealRun.IRun (implS img os hw) [] (SState.start os) obs t' ∧
+    ∃ t' obs, IdealRun.IRun (implS img os hw) (fun c => ¬ IdealRun.Done (implS img os hw) c s) []
+        (SState.start os) obs t' ∧
       IdealRun.Hoist (implS img os hw) obs ((tr.map fun p => some p.2).filter (implS img os hw).shown)
 
 end Gabbro.Core.S

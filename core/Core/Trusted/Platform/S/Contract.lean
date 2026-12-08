@@ -11,9 +11,11 @@ public import Core.Trusted.Platform.S.TraceOut
   an input with any value the outside chooses, whatever memory holds (the outside is free, as in A and B);
   answers every other call from its arguments and the memory the call reads, nothing else; stores only into the
   memory the call names; starts a thread exactly for the start call, at the address and with the stack the
-  program passes; ends the calling thread exactly for the exit call; maps at the address the program passes
-  for the fixed mapping; and, along a run, maps fresh memory: zero, and apart from every other mapping of the
-  same start.
+  program passes; ends the calling thread exactly for the exit call; forces out the thread a stop call names,
+  completely before the call returns (a host whose stop only signals the thread, as `tgkill`, keeps no
+  contract with a stop call), and has no step for a stop that names the calling thread itself; opens and
+  closes windows exactly for the window calls; maps at the address the program passes for the fixed mapping;
+  and, along a run, maps fresh memory: zero, and apart from every other mapping of the same start.
 -/
 
 @[expose] public section
@@ -100,7 +102,9 @@ def FreshMaps (io : SysIO) (dur : Option (Nat × Nat)) (tr : STrace) : Prop :=
     `rdi` bytes at the address it returns; call `3` starts a thread at `rdi` with the stack `rsi`; call `4`
     ends the calling thread; call `5` maps `rsi` bytes at the address `rdi`; call `6` opens to party `rdi` a
     window onto `rdx` bytes at `rsi`, writable when `r10` is not zero, and call `7` closes the window of party
-    `rdi` at `rsi`; call `8` forces out the thread `rdi`. Every call keeps every register but `rax`, `rcx` and
+    `rdi` at `rsi`; call `8` forces out the thread `rdi` before it returns (a stop of the calling thread has
+    no step; S blocks per thread, A per context, so a program whose threads share a context and stop each
+    other does not run on S as on A, `SRealises`). Every call keeps every register but `rax`, `rcx` and
     `r11`, and the flags (as Linux keeps them on x86-64). A mapping succeeds only with a page-aligned result inside the user range
     `[2 ^ 32, 2 ^ 47)` (the image lies below it); any other result is a failure, which maps nothing. Every
     other call is no call of the contract (which `S.EffectsFaithful` refuses). -/
