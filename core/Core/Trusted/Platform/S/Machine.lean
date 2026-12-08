@@ -41,7 +41,8 @@ def drainAll (j : Nat) (bs : List Pending) (m : Bytes) (st : List (Option Nat ×
     Bytes × List (Option Nat × Nat × Nat × List Nat) :=
   bs.foldl (fun acc p => (p.apply acc.1, staleOf j p acc.1 ++ acc.2)) (m, st)
 
-/-- The state after thread `k` (as `t`) made a system call answered with `r` and the stores `ps`: the result in
+/-- The state after thread `k` (as `t`) made a system call answered with `r` and the stores `ps`: the
+    registers and flags the host leaves (`Os.callRegs`, `Os.callFlags`), the result in
     `rax`, the return address in `rcx` and the flags in `r11` (as `syscall` overwrites both on x86-64), the
     stores buffered, the thread ended when the call exits, the thread it forces out ended with every store of
     its buffer in memory (the forced exit serialises its processor, which drains the buffer), and a new thread
@@ -50,7 +51,10 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
   let dm := match s.stopped os k t with
     | some (j, u) => drainAll j u.buf s.mem s.stale
     | none => (s.mem, s.stale)
-  ⟨fun j => if j = k then some { (((t.set .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
+  let tc : Thread := { t with
+    reg := fun q => word (os.callRegs (t.reg .rax) t.args t.reg t.flags q),
+    flags := os.callFlags (t.reg .rax) t.args t.reg t.flags }
+  ⟨fun j => if j = k then some { (((tc.set .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
       buf := t.buf ++ ps, done := os.exits (t.reg .rax) }
     else if (s.stopped os k t).map Prod.fst = some j then (s.threads j).map fun u => { u with done := true, buf := [] }
     else match os.spawn (t.reg .rax) t.args with
@@ -91,7 +95,8 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
     a word back to durable memory by itself at any time (only eight aligned bytes reach durable memory at once,
     the power-fail atomicity every vendor guarantees, so a line may tear); and, where the hardware does so, the machine crashes
     (every thread, buffer and cached value is lost, the persistent memory falls back to its durable contents and all other memory to zero, and the program
-    starts again), a fault sets a byte, or a fault of the processor sets a register. A store buffer holds at most
+    starts again; stale values survive in the core, but the fences the lost threads executed no longer cover
+    them, since the threads of the new start, numbered afresh, executed none), a fault sets a byte, or a fault of the processor sets a register. A store buffer holds at most
     the hardware's depth. -/
 
 inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState → SEv → SState → Prop where
@@ -131,7 +136,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       hw.crashes = true → SStep code os hw s .crash
         ⟨fun j => if j = 0 then some (Thread.start (os.restartRegs (s.starts + 1)) (os.restartFlags (s.starts + 1)))
           else none, fun x => if os.persistent x then s.durable x else 0,
-          s.durable, s.stale, s.starts + 1, s.quot⟩
+          s.durable, s.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), s.starts + 1, s.quot⟩
   | fault {s : SState} {a v : Nat} :
       hw.faults = true → SStep code os hw s (.fault a v)
         ⟨s.threads, setByte s.mem a v, if os.persistent a then setByte s.durable a v else s.durable,

@@ -107,6 +107,7 @@ theorem xCell_noEndsLoses : (∀ f base gen, ¬ (xCell lbl wl ly).Ends f base ge
 
 /-- The cell run is spatially safe. -/
 theorem xCell_spatial : Spatial (xCell lbl wl ly) := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
   have hc := xCell_cases i _ hi
   rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩

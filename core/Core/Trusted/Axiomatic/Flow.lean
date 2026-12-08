@@ -25,25 +25,25 @@ def NoDownFlow (x : Execution) : Prop :=
     kind nonce whose value no other operation with the same key (base and generation: each creation of a key
     cell is its own key) uses, and without a nonce only as the one operation with that key (a keyed hash is
     deterministic), with a handle the context holds on its nonce cell; a wrap takes a key cell and writes
-    into a live cell that is not code, through a writable handle the context holds; the key leaves only by
-    wrap. -/
+    at the base of a live cell that is not code, through a writable handle the context holds; the key leaves
+    only by wrap; key and nonce cells, and the cell a wrap writes, have positive size. -/
 def CryptoHygiene (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∀ n size owner label purpose, x.Created n h.base size h.gen owner label .key purpose → False) ∧
   (∀ i c key nonce purpose algo d nf, x.event i = some (.crypto c key nonce purpose algo d nf) →
-    (∃ n size owner label, x.Created n key.base size key.gen owner label .key purpose) ∧ algo = none ∧
+    (∃ n size owner label, x.Created n key.base size key.gen owner label .key purpose ∧ 0 < size) ∧ algo = none ∧
     (nonce = none → ∀ j c' key' nonce' purpose' algo' d' nf', j ≠ i →
       x.event j = some (.crypto c' key' nonce' purpose' algo' d' nf') → key'.base ≠ key.base ∨ key'.gen ≠ key.gen) ∧
     ∀ nl v, nonce = some (nl, v) →
       (∃ hn, x.Holds c hn i ∧ hn.base = nl ∧ x.LiveAt i hn.base hn.gen ∧
-        ∃ n size owner label p, x.Created n nl size hn.gen owner label .nonce p) ∧
+        ∃ n size owner label p, x.Created n nl size hn.gen owner label .nonce p ∧ 0 < size) ∧
       ∀ j c' key' nonce' purpose' algo' d' nf', j ≠ i →
         x.event j = some (.crypto c' key' nonce' purpose' algo' d' nf') → key'.base = key.base → key'.gen = key.gen →
         ∀ nl', nonce' ≠ some (nl', v)) ∧
   (∀ i c key dest, x.event i = some (.wrap c key dest) →
-    (∃ n size owner label purpose, x.Created n key.base size key.gen owner label .key purpose) ∧
+    (∃ n size owner label purpose, x.Created n key.base size key.gen owner label .key purpose ∧ 0 < size) ∧
     ∃ b size gen owner label kind purpose n, x.Created n b size gen owner label kind purpose ∧
-      b ≤ dest ∧ dest < b + size ∧ x.LiveAt i b gen ∧ kind ≠ .code ∧
+      b = dest ∧ 0 < size ∧ x.LiveAt i b gen ∧ kind ≠ .code ∧
       ∃ hd, x.Holds c hd i ∧ hd.base = b ∧ hd.gen = gen ∧ hd.write = true)
 
 /-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any

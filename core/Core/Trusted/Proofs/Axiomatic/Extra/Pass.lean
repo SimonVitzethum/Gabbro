@@ -98,6 +98,7 @@ theorem xShB_noEndsLoses : (∀ f base gen, ¬ xShB.Ends f base gen) ∧
 
 /-- The unheld share run is spatially safe: it has no access. -/
 theorem xShB_spatial : Spatial xShB := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
   rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
@@ -291,6 +292,7 @@ theorem xGr_noEnds : ∀ f base gen, ¬ xGr.Ends f base gen := by
 
 /-- The grant run is spatially safe: it has no access. -/
 theorem xGr_spatial : Spatial xGr := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
   rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 

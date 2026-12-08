@@ -52,6 +52,7 @@ theorem runAskProvenance_wf : runAskProvenance.WellFormed := by
   exact w
 
 theorem runAskProvenance_spatial : Spatial runAskProvenance := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   rcases runAskProvenance_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 

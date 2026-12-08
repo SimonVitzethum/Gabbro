@@ -74,7 +74,10 @@ public import Core.Trusted.Platform.Devices
   domain of label `N` sees exactly the channels and data whose compartments are among those of `N`. A
   channel is named by its label, so two endpoints are told apart by a compartment each (a network channel
   `2`, a log channel `4`), and parties with disjoint compartments see nothing of each other.
-  A later declaration of the same item replaces an earlier one (of devices the first counts). Undeclared:
+  An item is declared at most once: a second declaration of the same item (the same bound, party, domain,
+  question, channel, context or global setting) makes the declarations ill formed, so no declaration is
+  silently replaced. Rows, releases, switches, recovery conditions, ending bounds and the flags
+  `deterministic` and `terminates` may repeat; they add up. Undeclared:
   no budget, no limit, no outside party, domain zero, no row, recovery always admitted, no release, level
   zero, not deterministic, no durable region (recovery atoms read zeros), answers of label zero, contract 0.
   Declarations stand in the header: the first lines of the text, up to the first line that is neither
@@ -369,22 +372,6 @@ def declsOf (text : String) : List (Option DeclLine) :=
     | w :: rest => if w == "declare".toList then some (declOfWords rest) else none
     | [] => none
 
-/-- The declarations of the text are well formed: every `declare` line of the header has a listed form, no
-    device is declared for context `0` (which it would replace), every bound `p / r` has `r` above zero, the
-    weights of every random question add up to more than zero, no entry names an outside party (whose code
-    runs outside the program), and no line after the header looks like a declaration (`declareLine`). -/
-def DeclsWellFormed (text : String) : Prop :=
-  (∀ d ∈ declsOf text, d.isSome = true) ∧
-    (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (∀ k, some (DeclLine.outside c k) ∉ declsOf text) ∧
-      ∀ l, some (DeclLine.entry c l) ∉ declsOf text) ∧
-    (∀ k, some (DeclLine.outside 0 k) ∉ declsOf text) ∧
-    (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < r) ∧
-    (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → 0 < r) ∧
-    (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → 0 < r) ∧
-    (∀ q ws, some (DeclLine.random q ws) ∈ declsOf text → 0 < ws.sum) ∧
-    (∀ c l k, some (DeclLine.entry c l) ∈ declsOf text → some (DeclLine.outside c k) ∉ declsOf text) ∧
-    ∀ line ∈ (splitChars (· == '\n') text.toList).dropWhile headerLine, declareLine line = false
-
 /-- The declarations of a text. -/
 def declLines (text : String) : List DeclLine := (declsOf text).filterMap id
 
@@ -475,7 +462,7 @@ def paramsOf (ns : List Nat) : Gabbro.Core.LibAB.DeviceParams :=
 
 /-- The devices a program text declares, each with the context that runs it and its constants, with every
     misconfiguration corrected: the constants of each device are normalised (`DeviceParams.normalize`), and
-    of two devices declared for one context only the first is placed. -/
+    of two devices declared for one context (which `DeclsWellFormed` refuses) only the first is placed. -/
 def devicesOfText (text : String) : List (Gabbro.Core.LibAB.Device × Ctx × Gabbro.Core.LibAB.DeviceParams) :=
   ((declLines text).filterMap fun d => match d with
     | .device dv c ps => some (dv, c, (paramsOf ps).normalize)

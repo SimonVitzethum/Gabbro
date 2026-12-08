@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Runs.Shared
-public import Core.Trusted.DeclText
+public import Core.Trusted.Decl.Text
 
 /-
   The form skeleton of a program text, read by the trusted base. Every concept with a lifetime, an

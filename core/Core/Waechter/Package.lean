@@ -51,7 +51,7 @@ public meta def readCoreSources (root : FilePath) : IO (Array Source × Array St
   return (sources, errors)
 
 /-- Tier 1 of the trusted base (PERFECT-MODEL §7): the reference machine `Ref`, its properties, the textbook
-    formulations, the simulation statements that say what it means to implement `Ref`, and the declaration reader `DeclText`.
+    formulations, the simulation statements that say what it means to implement `Ref`, and the declaration reader `Decl.Text`.
     Every guarantee is trusted only through these files; they must stay below `trustedBaseLimit` lines in
     total, sit directly in `Core/Trusted`, and import nothing but each other and the libraries (the base is
     standalone). A module that belongs to tier 1 is listed here, so that growing the trusted text is a
@@ -62,12 +62,12 @@ public meta def trustedBaseModules : List Name :=
    `Core.Trusted.Axiomatic.Consistent, `Core.Trusted.Axiomatic.OfEvents,
    `Core.Trusted.Axiomatic,
    `Core.Trusted.Machine, `Core.Trusted.Decl, `Core.Trusted.Properties, `Core.Trusted.Properties2,
-   `Core.Trusted.Textbook, `Core.Trusted.Reach, `Core.Trusted.RunGuarantees, `Core.Trusted.DeclText, `Core.Trusted.Reading,
+   `Core.Trusted.Textbook, `Core.Trusted.Reach, `Core.Trusted.RunGuarantees, `Core.Trusted.Decl.Text, `Core.Trusted.Decl.WellFormed, `Core.Trusted.Reading,
    `Core.Trusted.Token, `Core.Trusted.Ideal,
    `Core.Trusted.Instr, `Core.Trusted.Platform.Hardware, `Core.Trusted.Platform.DevicesIo,
    `Core.Trusted.Platform.DevicesSoc, `Core.Trusted.Platform.DevicesAccel, `Core.Trusted.Platform.DevicesStd, `Core.Trusted.Platform.Devices, `Core.Trusted.Platform.S.Core, `Core.Trusted.Platform.S.Steps, `Core.Trusted.Platform.S.Machine, `Core.Trusted.Platform.S.Ops, `Core.Trusted.Platform.S.Trace, `Core.Trusted.Platform.S.Taint, `Core.Trusted.Platform.S.TraceOut, `Core.Trusted.Platform.S.Legs, `Core.Trusted.Platform.S.Legs2, `Core.Trusted.Platform.S.Relational, `Core.Trusted.Platform.S.Live, `Core.Trusted.Platform.S.IdealS, `Core.Trusted.Platform.S.Prob, `Core.Trusted.Platform.S.System, `Core.Trusted.Platform.S.Contract, `Core.Trusted.Platform.S.Rules, `Core.Trusted.Code, `Core.Trusted.Axiomatic.ThreadBase, `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Axiomatic.Bounds, `Core.Trusted.Axiomatic.Secrecy, `Core.Trusted.Axiomatic.Liveness,
    `Core.Trusted.Axiomatic.Behaviour,
-   `Core.Trusted.Runs.Fair, `Core.Trusted.Runs.Draws, `Core.Trusted.Runs.Prob, `Core.Trusted.Runs.Compose, `Core.Trusted.Runs.Shared, `Core.Trusted.Runs.Forms, `Core.Trusted.Runs.ProbSecure, `Core.Trusted.Runs.OnS, `Core.Trusted.Runs.Flow, `Core.Trusted.Axiomatic.FlowB, `Core.Trusted.Axiomatic.Reach, `Core.Trusted.Axiomatic.ProbB, `Core.Trusted.Axiomatic.Timing, `Core.Trusted.Axiomatic.Sites, `Core.Trusted.Axiomatic.ComposeB, `Core.Trusted.Axiomatic.IdealB, `Core.Trusted.Goal.Legs, `Core.Trusted.Goal.Statement]
+   `Core.Trusted.Runs.Fair, `Core.Trusted.Runs.Draws, `Core.Trusted.Runs.Prob, `Core.Trusted.Runs.Compose, `Core.Trusted.Runs.Shared, `Core.Trusted.Runs.Forms, `Core.Trusted.Runs.ProbSecure, `Core.Trusted.Runs.OnS, `Core.Trusted.Runs.Flow, `Core.Trusted.Axiomatic.FlowB, `Core.Trusted.Axiomatic.Reach, `Core.Trusted.Axiomatic.ProbB, `Core.Trusted.Axiomatic.Timing, `Core.Trusted.Axiomatic.Sites, `Core.Trusted.Axiomatic.ComposeB, `Core.Trusted.Axiomatic.IdealB, `Core.Trusted.Goal.Legs, `Core.Trusted.Goal.LegsS, `Core.Trusted.Goal.Statement]
 
 /-- All of tier 1 is self-contained: its definitions and statements depend only on tier 1 itself (theorems
     are leaves, a proof may live anywhere). The guard rejects a trusted definition hidden in a module

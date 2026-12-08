@@ -65,8 +65,8 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
     generation (with a write right for a write); a new allocation overlaps only freed cells (a live or quarantined cell is never reused). Persist and protect
     also need a usable handle, a free and an erase one with the write right, a cryptographic operation a usable
     handle of its key and of its nonce cell, a wrap a writable handle of a live cell that is not
-    executable to wrap into, and a comparison needs two live cells. Handles come only from `alloc` and
-    `grant`, so no address is made from a number. Executable memory holds code only (it is of kind data) and is
+    executable to wrap into, and a comparison needs two live cells of positive size. Handles come only from
+    `alloc` and `grant`, so no address is made from a number. Executable memory holds code only (it is of kind data) and is
     never written; A runs only the instructions of its code, never memory, so no written data is executed. -/
 def memorySafeAt (s : State) : Step → Prop
   | .alloc _ base size _ kind _ _ layout exec =>
@@ -87,7 +87,8 @@ def memorySafeAt (s : State) : Step → Prop
   | .persist c via => Usable s c via
   | .revoke c via => Usable s c via
   | .protect c via _ => Usable s c via
-  | .ctEq c a b _ => Usable s c a ∧ Usable s c b
+  | .ctEq c a b _ => Usable s c a ∧ Usable s c b ∧ (∃ cell, s.cells a.loc = some cell ∧ 0 < cell.size) ∧
+      ∃ cell, s.cells b.loc = some cell ∧ 0 < cell.size
   | _ => True
 
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside
@@ -341,15 +342,16 @@ def NoDownFlow (init : State) (steps : Run) : Prop := AllSteps init steps noDown
 /-- Cryptographic hygiene: a key cell is not read or written as data; a key serves only its purpose; the
     algorithm is not chosen by an outside answer; a nonce value is never used twice with the same key; a key
     used without a nonce (a keyed hash is deterministic) serves no other step, so no released result is
-    compared against another under that key; a key leaves only by `wrap`. -/
+    compared against another under that key; a key leaves only by `wrap`; key and nonce cells have positive size. -/
 def cryptoHygienicAt (s : State) : Step → Prop
   | .access _ via .. => ∀ cell, s.cells via.loc = some cell → cell.kind ≠ .key
   | .crypto _ key nonce purpose algoFrom _ =>
-      (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ cell.purpose = purpose) ∧ algoFrom = none ∧
+      (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ cell.purpose = purpose ∧ 0 < cell.size) ∧
+        algoFrom = none ∧
       (∀ n, nonce = some n →
         (∃ cell, s.cells n = some cell ∧ cell.kind = .nonce ∧ 0 < cell.size) ∧ ((key.loc, key.gen), s.word n) ∉ s.noncesSeen) ∧
       (key.loc, key.gen) ∉ s.keysOnce ∧ (nonce = none → (key.loc, key.gen) ∉ s.keysUsed)
-  | .wrap _ key _ => ∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key
+  | .wrap _ key _ => ∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ 0 < cell.size
   | _ => True
 
 /-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it. -/

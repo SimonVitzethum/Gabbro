@@ -85,9 +85,9 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
   · show (Execution.ofList evs dom).WellFormed
     exact ofList_wellFormed _ _ (simple_noSw h)
   · show Spatial (Execution.ofList evs dom)
-    intro i hh e a du hi
-    have := hs hi
-    cases this
+    refine ⟨fun i hh e a du hi => ?_, fun i c a b d fa fb hi => ?_⟩ <;>
+    · have := hs hi
+      cases this
   · show Temporal (Execution.ofList evs dom)
     refine ⟨fun i ev c hh hi hu => ?_, fun f g base gen hf _ => ?_, fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2
       ha _ => ?_⟩

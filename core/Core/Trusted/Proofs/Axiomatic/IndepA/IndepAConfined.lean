@@ -61,6 +61,7 @@ theorem runConfined_fwd : ∀ i j, Hb runConfined i j → i < j := by
   exact hb_forward_of (fun a b (hh : runConfined.po a b) => hh.1) runConfined_sw h
 
 theorem runConfined_spatial : Spatial runConfined := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   obtain ⟨rfl, heq⟩ := runConfined_event i _ hacc
   cases heq

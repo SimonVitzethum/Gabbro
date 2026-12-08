@@ -144,6 +144,7 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
   interval_cases j
   · exact ofList_wf _ _ xEr_sw
   · show Spatial xEr
+    refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
     intro i h e a d hi
     rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     exact ⟨fun hw => (by cases hw), 0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega)⟩

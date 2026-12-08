@@ -223,7 +223,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
   | lockWait lk rank _ => exact ⟨_, Emits.lockWait lk rank, hrel.mono (Nat.le_succ τ) hnc1⟩
   | unlock lk => exact ⟨_, Emits.unlock lk, hnext⟩
   | ctEq r a b =>
-    obtain ⟨⟨_, ca, hca, _, hga⟩, ⟨_, cb, hcb, _, hgb⟩⟩ := hms
+    obtain ⟨⟨_, ca, hca, _, hga⟩, ⟨_, cb, hcb, _, hgb⟩, _⟩ := hms
     have hla := hrel.cap a ▸ E.cl (l.cap a) ca hca hga
     have hlb := hrel.cap b ▸ E.cl (l.cap b) cb hcb hgb
     refine ⟨(t.putRel r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)

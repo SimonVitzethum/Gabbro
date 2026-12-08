@@ -35,11 +35,14 @@ structure Taint where
   taken : Nat → Nat → Option Nat
   /-- The number of steps so far. -/
   now : Nat
+  /-- The label of the quotient and remainder the core keeps of the last division (`SState.quot`), which a
+      faulting division of any thread may read transiently; a crash keeps it, as the core does. -/
+  quot : Nat
 
 /-- No label anywhere. -/
 def Taint.zero : Taint :=
   ⟨fun _ _ => 0, fun _ => 0, fun _ => [], fun _ => [], fun _ => 0, fun _ => 0, fun _ _ => false, fun _ => false,
-    fun _ => false, fun _ _ => [], fun _ => [], fun _ _ => none, 0⟩
+    fun _ => false, fun _ _ => [], fun _ => [], fun _ _ => none, 0, 0⟩
 
 /-- The label of the control of thread `k`: of every conditional jump it has not joined since. -/
 def Taint.pc (τ : Taint) (k : Nat) : Nat := (τ.pcs k).foldl (fun l e => l ||| e.1) 0
@@ -147,7 +150,8 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
         let as := τ.ans k r ++ τ.ans k .rax ++ τ.ans k .rdx ++ ca ++ τ.flagAns k
         { τ with reg := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then l else τ.reg k' q, flag := setF l,
                  rel := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then rr else τ.rel k' q,
-                 ans := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then as else τ.ans k' q, flagAns := setFA as }
+                 ans := fun k' q => if k' = k ∧ (q = .rax ∨ q = .rdx) then as else τ.ans k' q, flagAns := setFA as,
+                 quot := l }
       | .cmp a b => { τ with flag := setF (τ.reg k a ||| τ.reg k b ||| c), flagAns := setFA (τ.ans k a ++ τ.ans k b ++ ca) }
       | .jcc _ _ =>
         let old := (((τ.pcs k).find? fun e => e.2.2.2 == rip).map Prod.fst).getD 0
@@ -197,14 +201,19 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
     let stopped : Option (Nat × Thread) := if img.io.stops n = true ∧ args.getD 0 0 ≠ k then
       (s.threads (args.getD 0 0)).map fun u => (args.getD 0 0, u) else none
     { τ with reg := fun k' q => if k' = k ∧ q = .rax then l else if k' = k ∧ q = .rcx then τ.pc k
-               else if k' = k ∧ q = .r11 then τ.flag k ||| τ.pc k else if (s.threads k').isNone then τ.whole k
+               else if k' = k ∧ q = .r11 then τ.flag k ||| τ.pc k
+               else if (k' = k ∧ img.io.keeps q = false) ∨ (s.threads k').isNone then τ.whole k
                else τ.reg k' q,
-             flag := fun k' => if (s.threads k').isNone then τ.whole k else τ.flag k',
-             flagAns := fun k' => if (s.threads k').isNone then τ.wholeAns k else τ.flagAns k',
-             rel := fun k' q => if (k' = k ∧ (q = .rax ∨ q = .rcx ∨ q = .r11)) ∨ (s.threads k').isNone then false
+             flag := fun k' => if (k' = k ∧ img.io.keepsFlags = false) ∨ (s.threads k').isNone then τ.whole k
+               else τ.flag k',
+             flagAns := fun k' => if (k' = k ∧ img.io.keepsFlags = false) ∨ (s.threads k').isNone then τ.wholeAns k
+               else τ.flagAns k',
+             rel := fun k' q => if (k' = k ∧ (q = .rax ∨ q = .rcx ∨ q = .r11 ∨ img.io.keeps q = false)) ∨
+                 (s.threads k').isNone then false
                else τ.rel k' q,
              ans := fun k' q => if k' = k ∧ q = .rax then as else if k' = k ∧ q = .rcx then τ.pcAns k
-               else if k' = k ∧ q = .r11 then τ.flagAns k ++ τ.pcAns k else if (s.threads k').isNone then τ.wholeAns k
+               else if k' = k ∧ q = .r11 then τ.flagAns k ++ τ.pcAns k
+               else if (k' = k ∧ img.io.keeps q = false) ∨ (s.threads k').isNone then τ.wholeAns k
                else τ.ans k' q,
              taken := fun k' q => if k' = k ∧ img.io.input n args = some q then some τ.now
                else if (s.threads k').isNone then τ.taken k q else τ.taken k' q,
@@ -218,7 +227,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
   | (s, .flush k a) =>
     { τ with dur := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 then τ.mem x else τ.dur x }
   | (_, .evict w) => { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.mem x else τ.dur x }
-  | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur }
+  | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot }
   | (_, .outside party a _) => { τ with mem := fun x => if x = a then img.decl.partyLabel party else τ.mem x }
   | (_, _) => τ
 

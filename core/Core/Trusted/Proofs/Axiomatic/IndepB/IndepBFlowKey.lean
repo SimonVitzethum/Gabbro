@@ -107,7 +107,8 @@ theorem xFlow_temporal : Temporal xFlow := by
 theorem xFlow_memory :
     Spatial xFlow ∧ Disjoint xFlow ∧ RaceFree xFlow ∧ NoLeak xFlow ∧ Confined xFlow ∧ RightsShrink xFlow ∧ LockDiscipline xFlow ∧ AskProvenance xFlow ∧ ConstTime xFlow (some 0) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i h e a d hi
+  · refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+    intro i h e a d hi
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq

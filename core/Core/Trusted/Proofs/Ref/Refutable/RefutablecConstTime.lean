@@ -43,7 +43,8 @@ theorem constTime_independent (d : Nat) :
     exact absurd (h d rfl) (by omega)
   · exact allSteps_singleton_of init step
       ⟨⟨List.mem_cons.mpr (Or.inl rfl), cell1, rfl, rfl, rfl⟩,
-        ⟨List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl))), cell2, rfl, rfl, rfl⟩⟩
+        ⟨List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl))), cell2, rfl, rfl, rfl⟩,
+        ⟨cell1, rfl, Nat.lt_succ_self 0⟩, cell2, rfl, Nat.lt_succ_self 0⟩
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)

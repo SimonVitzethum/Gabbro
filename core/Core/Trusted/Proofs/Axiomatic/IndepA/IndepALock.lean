@@ -61,6 +61,7 @@ theorem runLockDiscipline_fwd : ∀ i j, Hb runLockDiscipline i j → i < j := b
   exact hb_forward_of (fun a b (hh : runLockDiscipline.po a b) => hh.1) runLockDiscipline_sw h
 
 theorem runLockDiscipline_spatial : Spatial runLockDiscipline := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hacc
   cases heq

@@ -42,8 +42,9 @@ def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label 
   ∀ c, (∀ n, ∃ m, n ≤ m ∧ Enabled code decl hw (state m) c) → ∀ n, ∃ m, n ≤ m ∧ ActsAt label m c
 
 /-- Context `c` waits for the outside in `u`: its next instruction takes a message of a question it asked in
-    this start and of which it has received none (the outside may send one at any time; a question never asked
-    is no waiting); or it waits for a lock whose holder waits for the outside;
+    this start and of which it has received none since it last took into that register (by position of
+    receipt, not by value: a new answer equal to the old one is a new answer; the outside may send one at any
+    time; a question never asked is no waiting); or it waits for a lock whose holder waits for the outside;
     or it waits for the end of a context that waits for the outside; or its next instruction loads from a cell
     a declared device (`device`) holds a handle to and may write, while the device waits for the outside or has
     a question out that nothing answered yet (wherever in its loop it is) (a context polling a device that waits for its
@@ -51,8 +52,9 @@ def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label 
     (has not ended). A cycle of waits is no waiting for the outside: it is a deadlock. -/
 inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Prop where
   | answer {c : Ctx} {m q : Reg} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.take m q) →
-      (c, (u.ctl c).reg q) ∈ u.ref.askedBy → (newestReceived u.ref c ((u.ctl c).reg q) = none ∨
-        (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) → Waiting code device u c
+      (c, (u.ctl c).reg q) ∈ u.ref.askedBy →
+      (∀ k msg, u.ref.received[k]? = some (c, msg) → msg.qid = (u.ctl c).reg q → k < (u.ctl c).taken m) →
+      Waiting code device u c
   | lock {c d : Ctx} {lk rank rank' : Nat} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.lock lk rank) →
       u.ref.locks lk = some (d, rank') → Waiting code device u d → Waiting code device u c
   | join {c : Ctx} {r : Reg} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.join r) →

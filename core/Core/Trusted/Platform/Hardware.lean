@@ -90,9 +90,10 @@ structure Hw where
       them overwrote (speculative store bypass), across a crash, until, where fences are speculation barriers, a
       fence of the context; hardware with the bypass switched off (row `dataIndependent`) does not. -/
   storeBypass : Bool := true
-  /-- A transient load may take a value the buffers of the core still hold from any context's update (buffer
-      sampling: MSBDS, MFBDS, MLPDS, TAA, GDS, RFDS, Zenbleed, LVI, stale MMIO data), across a crash; no fence ends it; hardware
-      immune to every such class (row `bufferSamplingOff`) does not. -/
+  /-- A transient load may take a value the buffers of the core still hold from any context's update (every
+      class, including MSBDS, MFBDS, MLPDS, TAA, GDS, CacheOut/L1DES, SRBDS/CrossTalk, L1TF/Foreshadow, TSA-SQ,
+      TSA-L1, RFDS, Zenbleed, LVI, stale MMIO data and stale data of another context), across a crash; no fence
+      ends it; hardware immune to every such class (row `bufferSamplingOff`) does not. -/
   bufferSampling : Bool := true
   /-- Speculation follows the code: a transient run starts where its context stands and is sent elsewhere only
       by mispredicting the direction of a conditional branch, or straight on past a jump (straight-line
@@ -155,8 +156,11 @@ def OnPages (base size l : Nat) : Prop :=
     buffers, frequency scaling) is partitioned between the domains or held still (row `partitioned`, cache
     colouring, fixed frequency), since no flush of a core resets it; RISC-V, without a standard flush, has no
     such row; kind 15 is hardware on which no context reads another's data transiently from the core: immune to
-    every buffer-sampling class (MSBDS, MFBDS, MLPDS, TAA, GDS, stale MMIO data), to register-file leaks (RFDS,
-    Zenbleed), to load value injection (LVI) and to forwarding stale data of another context. -/
+    every class of such reading, including every buffer-sampling class (MSBDS, MFBDS, MLPDS, TAA, GDS, stale
+    MMIO data, CacheOut/L1DES, SRBDS/CrossTalk where a key store or a random source uses the shared staging
+    buffer), cache-tag based forwarding (L1TF/Foreshadow), the transient scheduler attacks of AMD (TSA-SQ,
+    TSA-L1), register-file leaks (RFDS, Zenbleed), load value injection (LVI) and forwarding stale data of
+    another context. -/
 def catalogue (i : Nat) : Row :=
   match i % 16 with
   | 0 => ⟨"confined", fun h => h.confined (i / 16) = true⟩

@@ -103,6 +103,7 @@ theorem xKey_noEndsLoses : (∀ f base gen, ¬ xKey.Ends f base gen) ∧
 
 /-- The key run is spatially safe. -/
 theorem xKey_spatial : Spatial xKey := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
   have hc := xKey_cases i _ hi
   rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩

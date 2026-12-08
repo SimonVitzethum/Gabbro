@@ -89,6 +89,7 @@ theorem runDisjoint_wf : runDisjoint.WellFormed := by
   exact w
 
 theorem runDisjoint_spatial : Spatial runDisjoint := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   rcases runDisjoint_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 

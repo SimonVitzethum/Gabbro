@@ -159,6 +159,7 @@ theorem runCurrent_hb04 : Hb runCurrent 0 4 := by
   exact Hb.po hpo
 
 theorem runCurrent_spatial : Spatial runCurrent := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   rcases runCurrent_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩

@@ -100,6 +100,7 @@ theorem runNoLeak_hb01 : Hb runNoLeak 0 1 := by
   exact Hb.po hpo
 
 theorem runNoLeak_spatial : Spatial runNoLeak := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   rcases runNoLeak_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 

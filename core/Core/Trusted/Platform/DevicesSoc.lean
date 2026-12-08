@@ -16,8 +16,10 @@ open Gabbro.Core.Ref
 
 /-- A measurement and attestation unit (TPM-like). Its attestation key (handle `1`) and its measurement
     register (handle `2`) live in cells the unit creates itself and never passes on: no program can use the key
-    or change the register, which only an extend changes, as a real register is extend-only; that a verifier
-    knows the unit's key is the row's named assumption.
+    or change the register, which only an extend changes, as a real register is extend-only. The key store is
+    volatile (`Hw.keyOf`), so the key is fresh at every start; that a verifier learns each start's key (a TPM
+    certifies a fresh attestation key under its persistent endorsement key) is a named assumption
+    (`Goal.Legs`).
     A quote is the keyed hash, under the attestation key, of the hash of the register and the caller's nonce
     (word `3`), as a TPM quote signs the register together with the caller's qualifying data: the quote names
     the nonce it answers and the key never leaves the unit; that an old quote cannot pass for a new one is the
