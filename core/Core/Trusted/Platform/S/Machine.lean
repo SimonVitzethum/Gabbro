@@ -93,7 +93,7 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
       if hw.sampling = true ∨ (touchesWord addr (e.2.1 / 8) = true ∧ ¬ (hw.specBarrier = true ∧ k ∈ e.2.2.2))
       then some e.2.2.1 else none
   | .buf j p o => if hw.sampling = true ∨ j = k then
-      ((s.threads j).bind fun u => u.buf[p]?).bind fun q =>
+      ((s.threads j).bind fun u => u.buf.reverse[p]?).bind fun q =>
         ((wordsOf q.addr q.bytes.length)[o]?).bind fun w =>
           if hw.sampling = true ∨ hw.doit = false ∨ touchesWord addr (w / 8) = true then
             some (read64 (q.apply fun _ => 0) w) else none
@@ -174,9 +174,11 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | outsideRead {s : SState} {party a : Nat} : SStep code os hw s (.outsideRead party a) s
   /-- Where the core samples its buffers, a party sharing it samples a word from any source at any time, with
       no thread of the program at a load; where speculation does not follow the code, another process reads
-      memory and the registers the host saved (its own speculation over the host's memory), nothing else. -/
+      memory and the registers and flags the host saved (its own speculation over the host's memory), nothing
+      else. -/
   | sampled {s : SState} {src : Src} {v : Nat} :
-      (hw.sampling = true ∨ (hw.specFollowsCode = false ∧ ((∃ a, src = .mem a) ∨ ∃ j r, src = .reg j r))) →
+      (hw.sampling = true ∨ (hw.specFollowsCode = false ∧
+        ((∃ a, src = .mem a) ∨ (∃ j r, src = .reg j r) ∨ ∃ j, src = .flags j))) →
       s.sampleOf hw 0 none src = some v →
       SStep code os hw s (.sampled src v) s
 

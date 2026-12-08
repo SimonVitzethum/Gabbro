@@ -88,8 +88,9 @@ public import Core.Trusted.Axiomatic.FlowB
   every access and of every transient one, every jump direction, every division's operands, the operands of
   every unkeyed hash, the arguments of every system call (the payload of every output under a blind contract
   aside, a declared release included only there) with the bytes the host reads for it, and, unless the rows
-  `dataIndependent` and `bufferSamplingOff` are both selected, every arithmetic and comparison operand and
-  every word a load or a store moves; a device
+  `dataIndependent` and `bufferSamplingOff` are both selected, every arithmetic and comparison operand, every
+  value a register move or `setcc` writes and every word a load, a store or a locked instruction moves, with
+  the words of its line; a device
   the text declares acts as the program of its kind in the catalogue, `Platform.Devices`, which is part of its
   row, and on S is part of the host, confined to the windows given to it where the row `confined` names it;
   on S the rows `isolated`, `partitioned` and `timingFlush` count for nothing, since S shows every

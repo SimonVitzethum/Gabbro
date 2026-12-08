@@ -14,7 +14,7 @@ public import Core.Trusted.Platform.S.Core
 namespace Gabbro.Core.S
 
 /-- Where a transient load takes a word the core may still hold: the stale entry `i` (a value memory held
-    before an update), the word `o` of the buffered store `p` of thread `j`, the register `r` of thread `j`, the key of the
+    before an update), the word `o` of the buffered store `p` of thread `j` (counted from the newest), the register `r` of thread `j`, the key of the
     address `a` in start `st`, zero, a value a co-resident party planted (load value injection), or the quotient
     or remainder of the last division the core completed, or the word at the address `a` as memory holds it now
     (a line resident in the cache, read through a mapping the reader does not hold: L1TF), or the flags of
@@ -124,7 +124,8 @@ def lineWords (m : Bytes) (a : Nat) : List (Nat × Nat × Nat) :=
 /-- What an instruction of thread `t` over memory `m` shows a party sharing the core, as records `(kind, a, b)`:
     `0` the byte address it accesses (cache banks and 4K aliasing resolve below a line), `1` the operands of a
     division, `2` the operands of arithmetic or a comparison, `3` the words a memory access loads or stores,
-    the word a store overwrites and the words of the line it touches
+    the word a store overwrites and the words of the line it touches (of a locked instruction and of a
+    transient load too)
     (prefetchers follow values; kinds `2` and `3` count where the hardware's time depends on data), `4` the
     direction of a conditional jump (the predictor and the caches of code keep it), `5` the operands of an
     unkeyed hash (seen always); a register move and `setcc` show the value they write as kind `2` (the
@@ -133,8 +134,9 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .load _ o => [(0, t.addr o, 0), (3, read64 (t.view m) (t.addr o), 0)] ++ lineWords (t.view m) (t.addr o)
   | .store o r => [(0, t.addr o, 0), (3, t.reg r, 0), (3, read64 (t.view m) (t.addr o), 0)] ++
       lineWords (t.view m) (t.addr o)
-  | .xchg o r => [(0, t.addr o, 0), (3, read64 m (t.addr o), t.reg r)]
-  | .cmpxchg o r => [(0, t.addr o, 0), (3, read64 m (t.addr o), t.reg r), (2, t.reg .rax, read64 m (t.addr o))]
+  | .xchg o r => [(0, t.addr o, 0), (3, read64 m (t.addr o), t.reg r)] ++ lineWords m (t.addr o)
+  | .cmpxchg o r => [(0, t.addr o, 0), (3, read64 m (t.addr o), t.reg r), (2, t.reg .rax, read64 m (t.addr o))] ++
+      lineWords m (t.addr o)
   | .clflush o => [(0, t.addr o, 0)]
   | .div r => [(1, t.reg .rdx * wordMod + t.reg .rax, t.reg r)]
   | .alu _ d r => [(2, t.reg d, t.reg r)]
@@ -143,7 +145,7 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .hash _ a b => [(5, t.reg a, t.reg b)]
   | .mac _ k a => [(0, t.reg k, 0), (2, 0, t.reg a)]
   | .movRR _ s => [(2, t.reg s, 0)]
-  | .setcc _ cc => [(2, if cc.holds t.flags then 1 else 0, 0)]
+  | .setcc d cc => [(2, word (t.reg d / 256 * 256 + if cc.holds t.flags then 1 else 0), 0)]
   | _ => []
 
 /-- The choice `ch` of a transient run of thread `t` over memory `m` fits where the run stands: the next
@@ -205,7 +207,8 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       hw.doit = false → code t.rip = some (.load d o) →
       Transient code hw samp start (t.set d (read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o))).next m sc rest →
       Transient code hw samp start t m (.bypass nb :: sc) ((0, t.addr o, 0) ::
-        (3, read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o), 0) :: rest)
+        (3, read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o), 0) ::
+        (lineWords ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o) ++ rest))
   | skip {t : Thread} {m : Bytes} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some .mfence → Transient code hw samp start t.next m sc rest →
       Transient code hw samp start t m (.skip :: sc) rest
@@ -216,7 +219,8 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       (v : Nat) :
       code t.rip = some (.load d o) → samp (some (t.addr o)) src = some v →
       Transient code hw samp start (t.set d (word v)).next m sc rest →
-      Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, 0) :: rest)
+      Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, 0) ::
+        (lineWords (t.view m) (t.addr o) ++ rest))
   /-- A locked instruction runs transiently on the thread's view of memory whatever its buffer holds, which it
       takes in with its own write: `lock` is no speculation barrier. -/
   | xchgBuf {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
@@ -263,7 +267,8 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       code t.rip = some (.xchg o r) → samp (some (t.addr o)) src = some v →
       Transient code hw samp start { (t.set r (word v)).next with buf := [] }
         (write64 (t.view m) (t.addr o) (t.reg r)) sc rest →
-      Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, t.reg r) :: rest)
+      Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, t.reg r) ::
+        (lineWords (t.view m) (t.addr o) ++ rest))
   | cmpxchgSample {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)}
       (src : Src) (v : Nat) :
       code t.rip = some (.cmpxchg o r) → samp (some (t.addr o)) src = some v →
@@ -272,6 +277,6 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
           else { (t.set .rax v).next with flags := cmpFlags (t.reg .rax) v, buf := [] })
         (if word v = word (t.reg .rax) then write64 (t.view m) (t.addr o) (t.reg r) else t.view m) sc rest →
       Transient code hw samp start t m (.sample src :: sc)
-        ((0, t.addr o, 0) :: (3, v, t.reg r) :: (2, t.reg .rax, v) :: rest)
+        ((0, t.addr o, 0) :: (3, v, t.reg r) :: (2, t.reg .rax, v) :: (lineWords (t.view m) (t.addr o) ++ rest))
 
 end Gabbro.Core.S
