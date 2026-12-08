@@ -86,6 +86,7 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
       ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
     | .spawn _ dm | .switchDomain dm => Flows ((sh.at u.pc).inLab ins) (level dm)
     | .stop => ∀ dm, x.DomainAt c i dm → Flows ((sh.at u.pc).inLab ins) (level dm)
+    | .preempt r => ∀ dm, x.DomainAt (u.reg r) i dm → Flows ((sh.at u.pc).inLab ins) (level dm)
     | _ => True
 
 /-- Current answers in B, as in A: every arrival an effect of a context of the program depends on, through data

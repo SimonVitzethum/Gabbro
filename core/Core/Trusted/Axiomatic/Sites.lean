@@ -98,6 +98,7 @@ def Ev.effect : Ev → Option Effect
   | .clause .. => some .clause
   | .mark .. => some .mark
   | .require .. => some .require
+  | .preempt .. => some .preempt
   | _ => none
 
 /-- Context `c` runs in `x`: it is context `0`, or it was spawned. -/

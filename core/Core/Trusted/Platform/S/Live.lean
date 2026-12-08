@@ -82,7 +82,9 @@ def OutsideAct : Option (SState × SEv) → Prop
     drains of its own stores alone, without advancing, brings it and memory back to where they are), and in every run of the host from there that keeps the
     contract and has no crash and no fault, every advance of `k` comes after an action of the outside (an input
     call, or a write through a window to a byte `k` then reads before it advances): a driver polling a device,
-    or a thread joining a worker that polls its input. A write of the outside elsewhere does not count. Work that does not repeat is no spinning, and a spin that sees the outside's action and spins
+    or a thread joining a worker that polls its input; and some such run lets `k` advance after an action of
+    the outside (a thread that no action of the outside can release, as two threads spinning on each other,
+    waits for nothing outside). A write of the outside elsewhere does not count. Work that does not repeat is no spinning, and a spin that sees the outside's action and spins
     on is caught by `Continues`. -/
 def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
   (∃ tr' s', SRun img os hw (st m) tr' s' ∧ tr' ≠ [] ∧ (∀ e ∈ tr', (∃ rip, e.2 = .exec k rip) ∨ ∃ p, e.2 = .drain k p) ∧
@@ -90,7 +92,7 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
     ∀ i, m ≤ i → i < m + tr'.length →
       ¬ Advances img os (fun j => ((prefixOf st lb m ++ tr')[j]?).elim s' Prod.fst)
         (fun j => ((prefixOf st lb m ++ tr')[j]?).elim .crash Prod.snd) i k) ∧
-  ∀ tr' s' i, SRun img os hw (st m) tr' s' → FreshMaps img.io img.decl.durable (prefixOf st lb m ++ tr') →
+  (∀ tr' s' i, SRun img os hw (st m) tr' s' → FreshMaps img.io img.decl.durable (prefixOf st lb m ++ tr') →
     OutsideKeeps (prefixOf st lb m ++ tr') img hw.confined →
     (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) → m ≤ i →
     i < m + tr'.length →
@@ -99,7 +101,10 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
     ∃ j, m ≤ j ∧ j < i ∧ OutsideAct img tr'[j - m]? ∧
       ∀ s₀ party a v, tr'[j - m]? = some (s₀, .outside party a v) →
         ∃ l x, j < l ∧ l < i ∧ x ∈ (prefixOf st lb m ++ tr').touches img l ∧ x.who = k ∧ x.outside = false ∧
-          x.writes = false ∧ x.addr ≤ a ∧ a < x.addr + x.len
+          x.writes = false ∧ x.addr ≤ a ∧ a < x.addr + x.len) ∧
+  ∃ tr' s' i j, SRun img os hw (st m) tr' s' ∧ m ≤ j ∧ j < i ∧ i < m + tr'.length ∧ OutsideAct img tr'[j - m]? ∧
+    Advances img os (fun j' => ((prefixOf st lb m ++ tr')[j']?).elim s' Prod.fst)
+      (fun j' => ((prefixOf st lb m ++ tr')[j']?).elim .crash Prod.snd) i k
 
 /-- Progress on S: on a fair infinite run with finitely many faults (a fairness premise of the hardware), a
     thread that has not exited advances again, or waits for the outside, unless the machine crashes first;
