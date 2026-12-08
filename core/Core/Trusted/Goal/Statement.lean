@@ -16,8 +16,8 @@ open Gabbro.Core.Axiomatic
 
 /-- The model is not degenerate. Accepted programs exist, their selected rows can hold (on S together with a
     host that keeps the selected contract), and the premise
-    bundles of the conditional legs hold for accepted programs: a deterministic program on hardware without
-    faults; a program that masks faults on hardware that faults, over A and on S; an infinite fair run of A with a context
+    bundles of the conditional legs hold for accepted programs: a deterministic program on hardware whose
+    registers do not fault; a program that masks faults on hardware that faults, over A and on S; an infinite fair run of A with a context
     that has started and not ended; an infinite run of A fair with a bound and a started context of a domain
     with a declared share; fair chains of executions in B, strongly and with a bound, with a context of the
     program that acted and has not ended (of a domain with a share); fair infinite runs on S, strongly and with

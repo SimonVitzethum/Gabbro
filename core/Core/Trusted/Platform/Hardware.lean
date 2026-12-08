@@ -192,13 +192,14 @@ def catalogue (i : Nat) : Row :=
   | 5 => ⟨"dataIndependent", fun h =>
       ((∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
         (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ r a b, ins ≠ .hash r a b) →
-        (∀ q pl lb ch rel au, ins = .send q pl lb ch rel au → h.blindHost = true) →
-        (∀ m q, ins = .take m q → h.blindHost = true) → v.pc = v'.pc → v.addr = v'.addr →
+        (∀ q pl lb ch rel au, ins = .send q pl lb ch rel au → h.blindHost = true ∧ ∀ r, r ≠ pl → v.reg r = v'.reg r) →
+        (∀ m q, ins = .take m q → h.blindHost = true ∧ v.reg q = v'.reg q) → v.pc = v'.pc → v.addr = v'.addr →
         v.bases = v'.bases → h.dur ins w v = h.dur ins w v')) ∧
       (h.bufferSampling = false → ∀ ins w t t', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
         (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ r a b, ins ≠ .hash r a b) →
-        (∀ q pl lb ch rel au, ins = .send q pl lb ch rel au → h.blindHost = true) →
-        (∀ m q, ins = .take m q → h.blindHost = true) →
+        (∀ q pl lb ch rel au, ins = .send q pl lb ch rel au →
+          h.blindHost = true ∧ ∀ r, r ≠ pl → t.before r = t'.before r) →
+        (∀ m q, ins = .take m q → h.blindHost = true ∧ t.before q = t'.before q) →
         t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → t.bases = t'.bases → h.touch w ins t = h.touch w ins t') ∧
       h.storeBypass = false⟩
   | 6 => ⟨"compare", fun h => 0 < i / 16 ∧ ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 16⟩
