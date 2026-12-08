@@ -249,7 +249,7 @@ def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 
 
 /-- Erasure on S: when a thread leaves a domain, its store buffer is empty, and after the instruction that
     leaves, its registers but the stack pointer hold zero, its flags are those of comparing zero with zero (what
-    `xor r, r` on a cleared register leaves, a value that carries no data), and the stack pointer carries no data
+    `cmp r, r` on a cleared register leaves, a value that carries no data), and the stack pointer carries no data
     above the new domain's level (as A clears the whole control of the context), the quotient the core keeps
     of the last division carries none either (a faulting division of any thread reads it transiently; the
     program clears it with a division of its own), and every word

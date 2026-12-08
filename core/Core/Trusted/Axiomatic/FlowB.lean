@@ -29,7 +29,8 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) t ins t' →
       x.DomainAt c (nextIndex x evs) dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
-        (sh.step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins))
+        (sh.step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
+          (ins.memAddr.map fun p => t.addr p.1 p.2))
         evs u sh' rest →
       ShadowVisits x code hw c t sh evs u sh' rest
   | emit {t t' u : TCtl} {sh sh' : Shadow Nat} {ins : Instr} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)}
@@ -37,7 +38,8 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       t.owed = none → code.instr t.pc = some ins →
       Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t' → x.DomainAt c i dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
-        (sh.step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins))
+        (sh.step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
+          (ins.memAddr.map fun p => t.addr p.1 p.2))
         evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, e) :: evs) u sh' rest
   | tick {t u : TCtl} {sh sh' : Shadow Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
@@ -81,7 +83,7 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
     code.instr u.pc = some ins → Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
     match ins with
     | .send qid payload label ch released _ => Flows ((sh.at u.pc).sendLab qid payload label released (u.rel payload)) ch
-    | .ask _ => (sh.at u.pc).inLab ins = 0
+    | .ask _ => ((sh.at u.pc).course ||| (sh.at u.pc).inLab ins) = 0
     | .alloc _ _ label .. => Flows ((sh.at u.pc).inLab ins) label
     | .store h .. | .swap _ h .. | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h _
     | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. =>

@@ -132,9 +132,12 @@ structure Flags where
 def cmpFlags (a b : Nat) : Flags :=
   ⟨decide (word a = word b), decide (word a < word b), decide (signed a < signed b), word a * wordMod + word b⟩
 
-/-- The flags of a logical result: zero as the result is, no carry, and less as its sign (no overflow). -/
-def logicFlags (tag a b r : Nat) : Flags :=
-  ⟨decide (word r = 0), false, decide (signed r < 0), (tag * wordMod + word a) * wordMod + word b⟩
+/-- The flags of a logical result: zero as the result is, no carry, and less as its sign (no overflow); the
+    flags x86-64 leaves undefined after a logical operation (auxiliary carry) come from the processor (`undef`,
+    which may keep them from before), the others follow the operation and its operands. -/
+def logicFlags (undef : Nat → Nat → Flags) (tag a b r : Nat) : Flags :=
+  ⟨decide (word r = 0), false, decide (signed r < 0),
+    ((undef a b).src * 8 + tag) * wordMod * wordMod + word a * wordMod + word b⟩
 
 /-- The flags an arithmetic instruction sets, as x86-64 defines them: `add` its zero, carry and the sign of the
     exact signed sum (sign differs from overflow), `sub` those of a comparison, a logical operation those of its
@@ -144,9 +147,9 @@ def aluFlags (undef : Nat → Nat → Flags) : AluOp → Nat → Nat → Flags
   | .add, a, b => ⟨decide (word (a + b) = 0), decide (wordMod ≤ word a + word b), decide (signed a + signed b < 0),
       (wordMod + word a) * wordMod + word b⟩
   | .sub, a, b => cmpFlags a b
-  | .and, a, b => logicFlags 2 a b (Nat.land (word a) (word b))
-  | .or, a, b => logicFlags 3 a b (Nat.lor (word a) (word b))
-  | .xor, a, b => logicFlags 4 a b (Nat.xor (word a) (word b))
+  | .and, a, b => logicFlags undef 2 a b (Nat.land (word a) (word b))
+  | .or, a, b => logicFlags undef 3 a b (Nat.lor (word a) (word b))
+  | .xor, a, b => logicFlags undef 4 a b (Nat.xor (word a) (word b))
   | .imul, a, b => { undef a b with cf := decide (signed (a * b) ≠ signed a * signed b) }
 
 /-- Whether a condition holds under the flags. -/

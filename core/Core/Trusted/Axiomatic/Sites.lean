@@ -125,10 +125,12 @@ def EffectsFaithfulB (E : Execution → Prop) (code : Code) (hw : Hw) (outside :
       ∀ w i e t', Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
         ∃ ef, e.effect = some ef ∧ ef ∈ es)
 
-/-- Site `s` is reached in some execution in `E` by a context of the program that runs no device. -/
+/-- Site `s` is reached in some execution in `E` by a context of the program that runs no device: the context
+    executes the instruction there (as A's `SiteReached` takes an act there), not only comes to it. -/
 def SiteReachedB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) (siteOf : Nat → Option Nat)
     (isDevice : Ctx → Bool) (s : Nat) : Prop :=
-  ∃ x c evs u rest, E x ∧ outside c = false ∧ isDevice c = false ∧ x.Runs c ∧ x.EventsOf c evs ∧
-    Visits x code hw c (TCtl.init code c) evs u rest ∧ siteOf u.pc = some s
+  ∃ x c evs u i e rest ins w t', E x ∧ outside c = false ∧ isDevice c = false ∧ x.Runs c ∧ x.EventsOf c evs ∧
+    Visits x code hw c (TCtl.init code c) evs u ((i, e) :: rest) ∧ siteOf u.pc = some s ∧ u.owed = none ∧
+    code.instr u.pc = some ins ∧ Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t'
 
 end Gabbro.Core.Axiomatic

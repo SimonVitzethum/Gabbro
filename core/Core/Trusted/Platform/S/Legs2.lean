@@ -80,10 +80,10 @@ def CryptoHygiene : Prop :=
 def stepsOf (k i j : Nat) : Nat := ((List.range (j - (i + 1))).filter fun m => tr.thread (i + 1 + m) == some k).length
 
 /-- Constant time on S: with a declared duration, every comparison takes exactly that many instructions of
-    its thread from its beginning to its end. -/
+    its thread from its beginning to its end, in one start. -/
 def ConstTime : Prop :=
   ∀ n, img.decl.ctDuration = some n → ∀ i j k, tr.thread i = some k → tr.op img i = some .ctBegin → i < j →
-    tr.thread j = some k → tr.op img j = some .ctEnd →
+    tr.thread j = some k → tr.op img j = some .ctEnd → ¬ CrashBetween tr i j →
     (∀ m, i < m → m < j → tr.thread m = some k → tr.op img m ≠ some .ctEnd) → stepsOf tr k i j = n
 
 /-- Budgets on S: the instructions that threads of a domain with a budget take in one start are at most the
@@ -94,14 +94,18 @@ def BudgetsMet : Prop :=
     (∀ i ∈ is, ∃ k, tr.thread i = some k ∧ DomainAt tr img k i d) → is.length ≤ b
 
 /-- Hold limits on S: while a thread holds a lock it acquired at `i`, the instructions threads of its domain at
-    `i` take before the lock is released, in the same start, are at most the lock's limit. -/
+    `i` take before the lock is released, in the same start, are at most the lock's limit; and a holder does
+    not change its domain before it releases the lock (as B's `HoldWithin`). -/
 def HoldWithin : Prop :=
-  ∀ i k l rank lim, tr.thread i = some k → tr.op img i = some (.acquire l rank) → img.decl.holdLimit l = some lim →
+  (∀ i k l rank lim, tr.thread i = some k → tr.op img i = some (.acquire l rank) → img.decl.holdLimit l = some lim →
     ∀ ks : List Nat, ks.Nodup →
       (∀ m ∈ ks, i < m ∧ ¬ CrashBetween tr i (m + 1) ∧
         (∃ d k', DomainAt tr img k i d ∧ tr.thread m = some k' ∧ DomainAt tr img k' m d) ∧
         ∀ j, i < j → j < m → tr.thread j = some k → tr.op img j ≠ some (.release l)) →
-      ks.length ≤ lim
+      ks.length ≤ lim) ∧
+  ∀ i k l rank lim j d, tr.thread i = some k → tr.op img i = some (.acquire l rank) →
+    img.decl.holdLimit l = some lim → i < j → tr.thread j = some k → tr.op img j = some (.switchDomain d) →
+    ¬ CrashBetween tr i j → (∀ t, i < t → t < j → tr.thread t = some k → tr.op img t ≠ some (.release l)) → False
 
 /-- Crash consistency on S: wherever a crash comes, the durable memory it falls back to satisfies the declared
     recovery invariant (lines a completed flush or the cache by itself wrote back are durable). -/

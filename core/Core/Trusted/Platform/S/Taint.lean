@@ -142,8 +142,10 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       | .alu _ d r =>
         let l := τ.reg k d ||| τ.reg k r ||| c
         let as := τ.ans k d ++ τ.ans k r ++ ca
-        let lf := match i with | .alu .imul .. => l ||| τ.flag k | _ => l
-        let fa := match i with | .alu .imul .. => as ++ τ.flagAns k | _ => as
+        let lf := match i with | .alu .imul .. | .alu .and .. | .alu .or .. | .alu .xor .. => l ||| τ.flag k | _ => l
+        let fa := match i with
+          | .alu .imul .. | .alu .and .. | .alu .or .. | .alu .xor .. => as ++ τ.flagAns k
+          | _ => as
         { τ with reg := setR d l, flag := setF lf, rel := setV d rr, ans := setA d as, flagAns := setFA fa }
       | .div r =>
         let l := τ.reg k r ||| τ.reg k .rax ||| τ.reg k .rdx ||| c ||| τ.flag k
