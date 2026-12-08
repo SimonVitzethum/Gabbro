@@ -291,7 +291,8 @@ def MemoryWithin : Prop :=
 def DeclaredRelease (i k ch : Nat) : Prop :=
   tr.op img i = some .released ∧ ∃ c, tr.ctx img i k = some c ∧ img.decl.release c ch = true
 
-/-- No downward flow on S: every output that is not a declared release sends data, from its arguments, its
+/-- No downward flow on S (labels per run, which a join does not raise for the arm not taken: noninterference,
+    `Secure`, carries what an implicit flow shows): every output that is not a declared release sends data, from its arguments, its
     control and the memory it sends, whose label flows to its channel; a declared release too, but for its
     payload (the memory it sends and its other arguments are no release). Every other system call (an input, a
     mapping, the start or the exit of a thread) shows the operating system, the outside, its number, its

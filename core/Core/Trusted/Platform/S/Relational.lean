@@ -246,7 +246,10 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
         .call n (((List.range args.length).filterMap fun j =>
             if img.io.blind = true ∧ img.io.payloadArg n = some j then some 0
             else args[j]?) ++
-          (if (img.io.input n args).isSome = true ∧ img.io.blind = false then r :: ps.flatMap (·.bytes) else []))
+          (if (img.io.input n args).isSome = true ∧ img.io.blind = false then r :: ps.flatMap (·.bytes) else []) ++
+          ((s.threads k).elim [] fun t => [t.reg .rcx, t.reg .rbx, t.reg .rsp, t.reg .rbp, t.reg .r11, t.reg .r12,
+            t.reg .r13, t.reg .r14, t.reg .r15, t.flags.src, if t.flags.zf then 1 else 0,
+            if t.flags.cf then 1 else 0, if t.flags.lt then 1 else 0]))
           time ::
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o => .touch (r.1 + o) time) ++
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o =>

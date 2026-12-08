@@ -91,8 +91,10 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
     | .alloc _ _ label .. => Flows ((sh.at u.pc).inLab ins) label
     | .store h .. | .swap _ h .. =>
       (∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
-      ((sh.at u.pc).ctlLab = 0 ∨ ∀ a size o lb kind purpose d, x.Created a (u.cap h).base size (u.cap h).gen o lb kind purpose →
-        x.DomainAt c i d → o = d)
+      ((sh.at u.pc).ctlLab = 0 ∨
+        (∃ a size o lb kind purpose, x.Created a (u.cap h).base size (u.cap h).gen o lb kind purpose) ∧
+        ∀ a size o lb kind purpose d, x.Created a (u.cap h).base size (u.cap h).gen o lb kind purpose →
+          x.DomainAt c i d → o = d)
     | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h _
     | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. =>
       ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
