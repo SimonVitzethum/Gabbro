@@ -95,14 +95,18 @@ public import Core.Trusted.Axiomatic.FlowB
   on S the rows `isolated`, `partitioned` and `timingFlush` count for nothing, since S shows every
   observation live to a party sharing the core; without the rows `speculationFollowsCode` and
   `bufferSamplingOff` a party sharing the core reads memory and registers itself, so a program that holds a
-  secret selects both; and the host mitigates its own branch-target and return speculation on every entry,
+  secret (an answer above the lowest label, a random or private question, a guessing bound or a key) selects
+  both: a key adds them itself, and for every other secret noninterference with time and the privacy and
+  guessing bounds hold on S only with them; and the host mitigates its own branch-target and return speculation on every entry,
   as the row `speculationFollowsCode` states),
   the selected host contract of the operating system (which also carries the links between linked programs
   authentically, and maps memory to outside parties only outside the durable region of the program: the
   host gives a device or itself no window onto the program's persistent memory; the host sees every system
   call and keeps what the calls pass to it to itself, so it is no observer; it keeps the program's memory
   resident and to itself outside calls too (no compression, merging of equal pages, swapping or dumping of it,
-  no access to it by another process), and its handling of a page takes time and leaves a footprint that
+  no access to it by another process, speculative too: no path of the host, a conditional branch, a
+  speculative race or code another process loads into it included, reaches the program's pages or saved
+  registers transiently, for example since they are absent from its direct map), and its handling of a page takes time and leaves a footprint that
   depend on the page's address only; its time and its footprint in the
   caches on a call depend only on the call's number, the ranges it reads and fills and the addresses it stores
   to, its arguments, the bytes it reads and, of an input, the answer and the bytes it stores, which S shows

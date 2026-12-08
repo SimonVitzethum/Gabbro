@@ -97,7 +97,8 @@ inductive TChoice where
   | pass
   | alloc (base : Nat)
   /-- A load takes the word memory holds now at the address `a`, where the core predicts load addresses or
-      values (as Apple's load-address and load-value predictors) or samples its buffers. -/
+      values (as Apple's load-address and load-value predictors), samples its buffers, or where speculation
+      does not follow the code (another process reading through the host's speculation). -/
   | current (a : Nat)
 
 /-- The list without repeated elements (the last of equal ones kept). -/

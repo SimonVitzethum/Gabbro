@@ -35,10 +35,15 @@ structure Impl where
   /-- The context a step forces out, if it forces one out (a forced guest exit): that context stops between two
       of its steps, inside a unit. -/
   forces : State → Option Label → Option Nat := fun _ _ => none
+  /-- The context whose state a step of the environment reads without changing anything, if it is such a probe
+      (a co-resident party sampling a register of a thread): the probe shows what it read, so the ideal run
+      takes it where the implementation did, inside a unit of that context where the context stood inside
+      one. -/
+  probe : Option Label → Option Nat := fun _ => none
 
-/-- What a step shows in an ideal run: a visible step, and an error step, which the ideal run must take as
-    the implementation took it. -/
-def Impl.shown (M : Impl) (l : Option M.Label) : Bool := M.visible l || M.error l
+/-- What a step shows in an ideal run: a visible step, an error step, which the ideal run must take as the
+    implementation took it, and a probe, which shows what it read. -/
+def Impl.shown (M : Impl) (l : Option M.Label) : Bool := M.visible l || M.error l || (M.probe l).isSome
 
 /-- A path of steps of `M` from `s` to `t` with labels `ls`, every step satisfying `P` in the state before
     it. -/
@@ -53,11 +58,11 @@ inductive Path (M : Impl) (P : M.State → Option M.Label → Prop) : M.State �
 def Done (M : Impl) (c : Nat) (t : M.State) : Prop :=
   ∀ l u, M.step t l u → M.actor t l = some c → M.visible l = true
 
-/-- A unit of context `c`: one or more steps, each a step of `c` that is no error step or an error step of the
-    environment striking inside the unit, at most one of them visible, ending where the next step of `c`
-    would be visible. -/
+/-- A unit of context `c`: one or more steps, each a step of `c` that is no error step, an error step of the
+    environment striking inside the unit or a probe of `c` taken inside it, at most one of them visible,
+    ending where the next step of `c` would be visible. -/
 def IsUnit (M : Impl) (c : Nat) (s : M.State) (ls : List (Option M.Label)) (t : M.State) : Prop :=
-  Path M (fun s l => M.actor s l = some c ∧ M.error l = false ∨ M.actor s l = none ∧ M.error l = true) s ls t ∧
+  Path M (fun s l => M.actor s l = some c ∧ M.error l = false ∨ M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c)) s ls t ∧
     ls ≠ [] ∧
     (ls.filter M.visible).length ≤ 1 ∧ Done M c t
 
@@ -74,7 +79,7 @@ inductive IStep (M : Impl) : M.State → List (Option M.Label) → M.State → P
       that step: a forced exit lands between two steps of `c`, so the ideal run takes exactly the cut the
       implementation makes, and nothing of `c` after it. -/
   | cut {c : Nat} {s u t : M.State} {ls : List (Option M.Label)} {l : Option M.Label} :
-      Path M (fun s l => M.actor s l = some c ∧ M.error l = false ∨ M.actor s l = none ∧ M.error l = true) s ls u →
+      Path M (fun s l => M.actor s l = some c ∧ M.error l = false ∨ M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c)) s ls u →
       (ls.filter M.visible).length ≤ 1 → M.step u l t → M.actor u l ≠ some c → M.forces u l = some c →
       IStep M s ((ls ++ [l]).filter M.shown) t
 
@@ -87,16 +92,24 @@ inductive IRun (M : Impl) : M.State → List (Option M.Label) → M.State → Pr
       IStep M s o u → IRun M u os t → IRun M s (o ++ os) t
 
 /-- `a` is `b` with invisible error steps moved earlier, one neighbour at a time: the ideal run may take a
-    fault before steps it struck after (with the unit it struck in), never after a step it came before. -/
+    fault before steps it struck after (with the unit it struck in), never after a step it came before; and
+    with invisible probes moved past steps of other contexts, either way (the ideal run takes a probe in the
+    unit of the context it reads, which it orders by that unit's visible step), never past a step of the
+    context they read. -/
 inductive Hoist (M : Impl) : List (Option M.Label) → List (Option M.Label) → Prop
   | refl (l : List (Option M.Label)) : Hoist M l l
   | swap {a b : List (Option M.Label)} {e x : Option M.Label} : M.error e = true → M.visible e = false →
       Hoist M (a ++ e :: x :: b) (a ++ x :: e :: b)
+  | probe {a b : List (Option M.Label)} {e x : Option M.Label} {c : Nat} : M.probe e = some c →
+      M.visible e = false → (∀ s, M.actor s x ≠ some c) → Hoist M (a ++ e :: x :: b) (a ++ x :: e :: b)
+  | probe' {a b : List (Option M.Label)} {e x : Option M.Label} {c : Nat} : M.probe e = some c →
+      M.visible e = false → (∀ s, M.actor s x ≠ some c) → Hoist M (a ++ x :: e :: b) (a ++ e :: x :: b)
   | trans {a b c : List (Option M.Label)} : Hoist M a b → Hoist M b c → Hoist M a c
 
 /-- The implementation refines the ideal run from `s`: every run of the implementation that ends where no
     context is inside a unit shows the visible labels of some ideal run from `s`, which takes exactly the
-    error steps the run took, each no later than the run took it (`Hoist`). -/
+    error steps the run took, each no later than the run took it, and exactly the probes it took, each in a
+    unit of the context it read where that context stood inside one (`Hoist`). -/
 def RefinesIdeal (M : Impl) (s : M.State) : Prop :=
   ∀ ls t, Path M (fun _ _ => True) s ls t → (∀ c, Done M c t) →
     ∃ t' obs, IRun M s obs t' ∧ Hoist M obs (ls.filter M.shown)

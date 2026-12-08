@@ -20,8 +20,11 @@ def isSharedMark : Option SOp → Bool
     thread or, for drains, evictions, flush completions, crashes and faults, by the environment; a step is visible when another
     thread or the outside can see it: a system call, a flush, a store reaching memory, a locked instruction, an
     access marked atomic (as A and B show atomic accesses) or shared (as A shows an access to a shared cell;
-    `SharedMarked` asks every access others also make to carry the mark), a write-back or a crash; a fault is an error step of
-    the environment, which may strike inside a unit (the ideal run takes the same); a transient run is
+    `SharedMarked` asks every access others also make to carry the mark), a write-back, a crash or a sample of
+    memory a co-resident party takes (memory changes only through visible steps, so the ideal run shows the
+    same word there); a sample of a thread's register is a probe of that thread, shown where it was taken,
+    inside a unit of the thread where the thread stood inside one; a fault is an error step of the
+    environment, which may strike inside a unit (the ideal run takes the same); a transient run is
     invisible, as on A and B. -/
 def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   State := SState
@@ -35,13 +38,16 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
       | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
       | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
       | _ => false
-    | some (.sampled (.mem _) _) | some (.sampled (.reg ..) _) => true
+    | some (.sampled (.mem _) _) => true
     | some (.fault ..) | some (.glitch ..) | some (.spec ..) | some (.sampled ..) => false
     | some _ => true
     | none => false
   error l := match l with
     | some (.fault ..) | some (.glitch ..) => true
     | _ => false
+  probe l := match l with
+    | some (.sampled (.reg j _) _) => some j
+    | _ => none
 
 /-- Refinement on S: every run of the code from its start along which the host keeps its contract and that
     ends where no thread is inside a unit shows the visible steps of an ideal run built from S, which takes

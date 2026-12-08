@@ -14,6 +14,16 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
+/-- A choice of a transient script that runs an instruction (a redirect runs none). -/
+def choiceRuns : TChoice → Bool
+  | .redirect _ => false
+  | _ => true
+
+/-- A transient run of `n` instructions took its whole script `sc`: every choice that runs an instruction ran
+    one, and the script ends with such a choice, so no choice of it was squashed. -/
+def TakenWhole (n : Nat) (sc : List TChoice) : Prop :=
+  n = (sc.filter choiceRuns).length ∧ 0 < n ∧ sc.getLast?.any choiceRuns = true
+
 /-- The model is not degenerate. Accepted programs exist, their selected rows can hold (on S together with a
     host that keeps the selected contract), and the premise
     bundles of the conditional legs hold for accepted programs: a deterministic program on hardware whose
@@ -46,10 +56,12 @@ open Gabbro.Core.Axiomatic
     faults over A and B (portability holds by the construction of A and B: a run of code that reads no clock
     depends on no field of the hardware that the premise leaves free, so no program breaks it); an accepted program with a secret above a level that sends at that level
     with its time, over A and over B, so noninterference speaks of programs that hold secrets; the systems of linked programs, among them one whose links respect labels and
-    deliver a message, over A and over B; and running on S as meant. Every kind of
+    deliver a message, over A and over B; and running on S as meant. The refinement of the ideal run has
+    satisfiable premises: an accepted program has a run that shows a step and ends where no context is inside
+    a unit, over A, in B and on S (there on hardware that samples, with a sample of a register). Every kind of
     reference step is taken, and every kind of event of a code run of A occurs, in some run of an accepted
     program on A, and every kind of event occurs in some execution of an accepted program in B; every kind of
-    transient choice begins a transient run that executes an instruction, over A and in B; on S a fault of a
+    transient choice occurs in a transient run that takes its whole script, over A and in B; on S a fault of a
     register and a fault of a division aside: S assumes reliable registers, and a division of an accepted program
     never faults (S could not realise it on A). -/
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
@@ -242,6 +254,20 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       (deviceCtx p) s) ∧
   (∀ p, M.accepts p → ∃ h, M.rowsHold p h) ∧
   (∀ p, M.accepts p → ∃ hw os, M.hwOkS p hw ∧ S.OsOk (M.scontract p) os) ∧
+  (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ ls t, IdealRun.Path (impl M p h) (fun _ _ => True) (M.init p) ls t ∧
+    (∀ c, IdealRun.Done (impl M p h) c t) ∧ ls.filter (impl M p h).shown ≠ []) ∧
+  (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ ls t,
+    IdealRun.Path (implB (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
+      (M.decl p).outside (durableOfText p)) (fun _ _ => True) [] ls t ∧
+    (∀ c, IdealRun.Done (implB (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
+      (M.decl p).outside (durableOfText p)) c t) ∧
+    ls.filter (implB (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
+      (M.decl p).outside (durableOfText p)).shown ≠ []) ∧
+  (∃ p os hw, ∃ tr : S.STrace, ∃ s, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ hw.sampling = true ∧
+    S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧ S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧
+    S.OutsideKeeps tr (M.simage p) hw.confined ∧ (∀ c, IdealRun.Done (S.implS (M.simage p) os hw) c s) ∧
+    (∃ q ∈ tr, ∃ j r v, q.2 = .sampled (.reg j r) v) ∧
+    ((tr.map fun q => some q.2).filter (S.implS (M.simage p) os hw).shown).length ≥ 2) ∧
   (∀ e : CEv, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches (M.step p h) (M.init p) s ∧
     M.step p h s (some e') t ∧ e'.ctorIdx = e.ctorIdx) ∧
   (∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧
@@ -249,10 +275,10 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∀ e : Ev, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧
     e'.ctorIdx = e.ctorIdx) ∧
   (∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t c pc n cell w ch' sc,
-    Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w (ch' :: sc))) t ∧ 0 < n ∧
-    ch'.ctorIdx = ch.ctorIdx) ∧
+    Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w sc)) t ∧ ch' ∈ sc ∧
+    ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc) ∧
   ∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i c pc n cell w ch' sc, M.execsB p h x ∧
-    x.event i = some (.spec c pc n cell w (ch' :: sc)) ∧ 0 < n ∧ ch'.ctorIdx = ch.ctorIdx
+    x.event i = some (.spec c pc n cell w sc) ∧ ch' ∈ sc ∧ ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc
 
 /-- The goal over the trusted base for the model `M`, under the one catalogue of rows. -/
 def GabbroGoal (M : CodeModel) : Prop :=

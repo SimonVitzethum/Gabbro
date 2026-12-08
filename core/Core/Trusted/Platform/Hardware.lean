@@ -106,7 +106,9 @@ structure Hw where
       class, including MSBDS, MFBDS, MLPDS, TAA, GDS, CacheOut/L1DES, SRBDS/CrossTalk, L1TF/Foreshadow, TSA-SQ,
       TSA-L1, RFDS, Zenbleed, LVI, stale MMIO data and stale data of another context), across a crash, and may
       take the word memory holds at any address (load-address and load-value prediction, as SLAP and FLOP on
-      Apple cores); no fence ends it; hardware immune to every such class (row `bufferSamplingOff`) does not. -/
+      Apple cores); no fence ends it; hardware immune to every such class (row `bufferSamplingOff`) does not.
+      Where speculation does not follow the code (`specFollowsCode`), a load may take the current word at any
+      address also without it: another process reads through the host's speculation. -/
   bufferSampling : Bool := true
   /-- Speculation follows the code: a transient run starts where its context stands and is sent elsewhere only
       by mispredicting the direction of a conditional branch, or straight on past a jump (straight-line
@@ -114,7 +116,8 @@ structure Hw where
       injection (SRSO), with indirect-branch and return speculation restricted (eIBRS or IBPB, retpoline or IBT,
       RSB filling) and branch-history injection mitigated (BHI_DIS_S or a clearing sequence), for code with no
       indirect branch and no return, as the code of the language has none (row `speculationFollowsCode`; it does
-      not hold of a processor with phantom speculation). Without it a run starts and goes anywhere. -/
+      not hold of a processor with phantom speculation). Without it a run starts and goes anywhere, and a load
+      may take the current word at any address (another process reads through the host's speculation). -/
   specFollowsCode : Bool := false
   /-- The keyed hash the hardware computes (`mac` instruction) of a key word and a data word. No row
       constrains it: that its value reveals nothing of the data to one who lacks the key is the cryptographic
