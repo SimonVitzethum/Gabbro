@@ -17,7 +17,8 @@ namespace Gabbro.Core.S
     before an update), the word `o` of the buffered store `p` of thread `j`, the register `r` of thread `j`, the key of the
     address `a` in start `st`, zero, a value a co-resident party planted (load value injection), or the quotient
     or remainder of the last division the core completed, or the word at the address `a` as memory holds it now
-    (a line resident in the cache, read through a mapping the reader does not hold: L1TF). -/
+    (a line resident in the cache, read through a mapping the reader does not hold: L1TF), or the flags of
+    thread `j` (a renamed register as any other, as `SHw.rflags` encodes them). -/
 inductive Src where
   | stale (i : Nat)
   | buf (j p o : Nat)
@@ -28,6 +29,7 @@ inductive Src where
   | quot
   | rem
   | mem (a : Nat)
+  | flags (j : Nat)
 
 /-- One choice of a transient run, as the hardware (trained by the environment) makes it: execute the next
     instruction, redirect to an address, go straight on past a jump, take a conditional jump to a target,
@@ -125,7 +127,8 @@ def lineWords (m : Bytes) (a : Nat) : List (Nat × Nat × Nat) :=
     the word a store overwrites and the words of the line it touches
     (prefetchers follow values; kinds `2` and `3` count where the hardware's time depends on data), `4` the
     direction of a conditional jump (the predictor and the caches of code keep it), `5` the operands of an
-    unkeyed hash (seen always). -/
+    unkeyed hash (seen always); a register move and `setcc` show the value they write as kind `2` (the
+    power, and so the frequency, follows every value written: Hertzbleed). -/
 def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .load _ o => [(0, t.addr o, 0), (3, read64 (t.view m) (t.addr o), 0)] ++ lineWords (t.view m) (t.addr o)
   | .store o r => [(0, t.addr o, 0), (3, t.reg r, 0), (3, read64 (t.view m) (t.addr o), 0)] ++
@@ -139,6 +142,8 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .jcc cc _ => [(4, t.rip, if cc.holds t.flags then 1 else 0)]
   | .hash _ a b => [(5, t.reg a, t.reg b)]
   | .mac _ k a => [(0, t.reg k, 0), (2, 0, t.reg a)]
+  | .movRR _ s => [(2, t.reg s, 0)]
+  | .setcc _ cc => [(2, if cc.holds t.flags then 1 else 0, 0)]
   | _ => []
 
 /-- The choice `ch` of a transient run of thread `t` over memory `m` fits where the run stands: the next

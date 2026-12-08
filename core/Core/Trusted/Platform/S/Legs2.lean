@@ -230,8 +230,8 @@ def AnswersCurrent : Prop :=
 def SharedMarked : Prop :=
   ∀ (i : Nat) (acc : SAccess) (s : SState) (k rip : Nat), tr.access img i = some acc →
     tr[i]? = some (s, SEv.exec k rip) → acc.locked = false →
-    ((∃ (j : Nat) (acc' : SAccess), tr.access img j = some acc' ∧ acc'.thread ≠ acc.thread ∧
-        overlap8 acc.addr acc'.addr) ∨
+    ((∃ (j : Nat) (y : STouch), y ∈ tr.touches img j ∧ y.outside = false ∧ y.who ≠ acc.thread ∧
+        acc.addr < y.addr + y.len ∧ y.addr < acc.addr + 8) ∨
       (∃ (j : Nat) (s' : SState) (party a v : Nat), tr[j]? = some (s', SEv.outside party a v) ∧ acc.addr ≤ a ∧
         a < acc.addr + 8) ∨
       (∃ (j : Nat) (s' : SState) (party a : Nat), tr[j]? = some (s', SEv.outsideRead party a) ∧ acc.addr ≤ a ∧

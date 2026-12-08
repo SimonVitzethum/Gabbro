@@ -104,9 +104,11 @@ public import Core.Trusted.Axiomatic.FlowB
   host gives a device or itself no window onto the program's persistent memory; the host sees every system
   call and keeps what the calls pass to it to itself, so it is no observer; it keeps the program's memory
   resident and to itself outside calls too (no compression, merging of equal pages, swapping or dumping of it,
-  no access to it by another process, speculative too: no path of the host, a conditional branch, a
-  speculative race or code another process loads into it included, reaches the program's pages or saved
-  registers transiently, for example since they are absent from its direct map), and its handling of a page takes time and leaves a footprint that
+  no access to it by another process, speculative too: no path of the host through a conditional branch, a
+  speculative race or code another process loads into it reaches the program's pages or saved registers
+  transiently, for example since they are absent from its direct map; the host's branch-target and return
+  speculation is the hardware half, which the row `speculationFollowsCode` covers, and without that row S
+  lets another process read them through it), and its handling of a page takes time and leaves a footprint that
   depend on the page's address only; its time and its footprint in the
   caches on a call depend only on the call's number, the ranges it reads and fills and the addresses it stores
   to, its arguments, the bytes it reads and, of an input, the answer and the bytes it stores, which S shows

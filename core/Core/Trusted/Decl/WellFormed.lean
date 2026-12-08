@@ -41,8 +41,10 @@ def DeclLine.key : DeclLine → Option (Nat × Nat)
     device is declared for context `0` (which it would replace), every bound `p / r` has `r` above zero, the
     weights of every random question add up to more than zero, no entry names an outside party (whose code
     runs outside the program), no item is declared twice (`DeclLine.key`), the answers of a question with a
-    declared privacy or guessing bound carry a label no outside party may read (so noninterference keeps them
-    out of the memory such a party reads, which those bounds do not measure), and no line after the header looks
+    declared privacy or guessing bound carry a label above the lowest and one no outside party may read (so
+    noninterference at the lowest level keeps them out of the time of every step and the shared cells a
+    co-resident party probes, and at each party's clearance out of the memory that party reads: neither of
+    which the privacy bound measures), and no line after the header looks
     like a declaration (`declareLine`). -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
@@ -57,6 +59,8 @@ def DeclsWellFormed (text : String) : Prop :=
     ((declLines text).filterMap DeclLine.key).Nodup ∧
     (∀ q p r c k, (some (DeclLine.privacy q p r) ∈ declsOf text ∨ ∃ g, some (DeclLine.guess q p r g) ∈ declsOf text) →
       some (DeclLine.outside c k) ∈ declsOf text → ¬ Flows (labelOfText text q) k) ∧
+    (∀ q p r, (some (DeclLine.privacy q p r) ∈ declsOf text ∨ ∃ g, some (DeclLine.guess q p r g) ∈ declsOf text) →
+      ¬ Flows (labelOfText text q) 0) ∧
     ∀ line ∈ (splitChars (· == '\n') text.toList).dropWhile headerLine, declareLine line = false
 
 
