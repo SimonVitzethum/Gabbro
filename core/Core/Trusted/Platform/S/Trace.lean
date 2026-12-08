@@ -117,6 +117,7 @@ def STrace.thread (tr : STrace) (i : Nat) : Option Nat :=
     | .exec k _ => some k
     | .call k .. => some k
     | .flush k _ => some k
+    | .trap k => some k
     | _ => none
 
 /-- The thread `k` as it was before the step at `i`. -/
@@ -255,13 +256,13 @@ def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
     (∃ a b, tr.access img i = some a ∧ a.locked = true ∧ tr.access img j = some b ∧ b.atomic = true ∧
       b.addr = a.addr ∧ (b.locked = true ∨ (tr.ReadsMemory j b.thread b.addr ∧
         ∀ m, i < m → m < j → ¬ tr.WritesMem img m b.addr))) ∨
-    (∃ k t th, tr.thread i = some k ∧ tr.threadAt i k = some th ∧ th.buf = [] ∧ tr.starts i t ∧
+    (∃ k t th, tr.thread i = some k ∧ tr.threadAt (i + 1) k = some th ∧ th.buf = [] ∧ tr.starts i t ∧
       tr.thread j = some t ∧ ¬ CrashBetween tr i j) ∨
     (∃ t th c, tr.ends i t ∧ tr.threadAt i t = some th ∧ (th.buf = [] ∨ tr.stops img i t) ∧
       img.decl.ctxOf th.entry = some c ∧
       tr.op img j = some (.join c) ∧ ¬ CrashBetween tr i j) ∨
     (∃ t, tr.stops img j t ∧ (tr.thread i = some t ∨
-      ∃ k th c base keep w, tr.thread i = some k ∧ tr.threadAt i k = some th ∧ th.buf = [] ∧
+      ∃ k th c base keep w, tr.thread i = some k ∧ tr.threadAt (i + 1) k = some th ∧ th.buf = [] ∧
         tr.op img i = some (.give c base keep w) ∧ tr.ctx img j t = some c) ∧ ¬ CrashBetween tr i j) ∨
     (∃ s, tr[j]? = some (s, SEv.crash)) ∨ (∃ s, tr[i]? = some (s, SEv.crash)))
 

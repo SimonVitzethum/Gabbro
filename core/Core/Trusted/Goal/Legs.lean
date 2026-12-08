@@ -95,7 +95,10 @@ public import Core.Trusted.Axiomatic.FlowB
   program's memory is one the text declares (an outside party or a device: the platform has no other bus
   master that reaches it), that a crash ends every window the host gave an outside party (the platform resets
   its memory protection and its devices with the program), that a fault of the processor hits data only (the
-  instruction pointer, the flags and the fetched code keep their values, `Hw.cpuFaults`) and a fault of memory
+  instruction pointer, the flags and the fetched code keep their values, `Hw.cpuFaults`), and on S that the
+  processor's registers do not fault at all (`hwOkS`: on S every access and every call goes through a
+  register, so a fault there breaks memory safety against which no code defends; lockstep cores or hardened
+  logic) and a fault of memory
   never changes the code (the platform keeps the image intact, `Hw.faults`), that a device the text declares
   reaches memory coherently with the processors (a platform without coherent DMA is no platform of these rows),
   and the fairness of hardware and host in the
@@ -145,12 +148,9 @@ open Classical in
     hash selects data-independent timing, the speculation barrier, speculation that follows the code and immunity
     to buffer sampling too (rows 5, 10, 12 and 15), since only there the operation shows nothing of its data, no
     transient run reaches a `mac` and shows its result, an oracle under the key, and no co-resident party samples
-    a key from the buffers of the core; and every program selects reliable registers (row 7): on S every program
-    reaches the host at least by its exit call, and a fault of a register that holds an address, a call's number
-    or an argument, or a divisor breaks the legs over S, against which no code defends, since every access and
-    every call goes through a register. -/
+    a key from the buffers of the core. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
-  rowsOfText p ++ (if ∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu) then [5, 10, 12, 15] else []) ++ [7]
+  rowsOfText p ++ (if ∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu) then [5, 10, 12, 15] else [])
 
 /-- The selected rows of the one catalogue hold of the hardware choice `h`. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
@@ -290,7 +290,7 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧
     (∀ i, hw.retAddr i < 2 ^ 32) ∧ (hw.doit = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 5) ∧ (hw.specBarrier = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 10) ∧
     (hw.sampling = false ↔ ∃ i ∈ M.rowsOf p, i % 16 = 15) ∧
-    (hw.specFollowsCode = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 12) ∧
+    (hw.specFollowsCode = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 12) ∧ hw.cpuFaults = false ∧
     ∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 0 ∧ i / 16 = c
 
 /-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps

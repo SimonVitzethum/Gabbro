@@ -101,7 +101,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.exec k t.rip) ⟨fun j => if j = k then some t' else s.threads j, m', s.durable,
         (match i with
         | .xchg o _ | .cmpxchg o _ => (wordsOf (t.addr o) 8).map (fun w => (some k, w, read64 s.mem w, [])) ++ s.stale
-        | .lfence | .mfence => s.stale.map fun e => (e.1, e.2.1, e.2.2.1, k :: e.2.2.2)
+        | .lfence => s.stale.map fun e => (e.1, e.2.1, e.2.2.1, k :: e.2.2.2)
         | _ => s.stale), s.starts,
         (match i with
         | .div r => ((t.reg .rdx * wordMod + t.reg .rax) / t.reg r, (t.reg .rdx * wordMod + t.reg .rax) % t.reg r)

@@ -37,9 +37,9 @@ open Gabbro.Core.Axiomatic
     with its time, over A and over B, so noninterference speaks of programs that hold secrets; the systems of linked programs, among them one whose links respect labels and
     deliver a message, over A and over B; and running on S as meant. Every kind of
     reference step is taken, and every kind of event of a code run of A occurs, in some run of an accepted
-    program on A, and every kind of event occurs in some execution of an accepted program in B, a fault of a
-    register and, on S, a fault of a division aside: every accepted program selects reliable registers, and a
-    division of an accepted program never faults (S could not realise it on A); refused programs show both. -/
+    program on A, and every kind of event occurs in some execution of an accepted program in B; on S a fault of a
+    register and a fault of a division aside: S assumes reliable registers, and a division of an accepted program
+    never faults (S could not realise it on A). -/
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false) ∧
@@ -104,7 +104,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h xs n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ ChainB (M.execsB p h) xs ∧ FairChainB (M.execsB p h) xs ∧
     (M.decl p).outside c = false ∧ (xs n).ActedThisStart c ∧ (xs n).NotEnded c) ∧
   (∃ p h b xs k c d n, M.accepts p ∧ M.rowsHold p h ∧ ChainB (M.execsB p h) xs ∧
-    BoundedFairChainB (M.execsB p h) b xs ∧ (M.decl p).outside c = false ∧ (M.decl p).share d = some n ∧
+    BoundedFairChainB (M.execsB p h) (M.decl p).outside b xs ∧ (M.decl p).outside c = false ∧ (M.decl p).share d = some n ∧
     (xs k).LastDomain c d ∧ (xs k).NotEnded c) ∧
   (∃ p os hw st lb n k t, M.accepts p ∧ M.hwOkS p hw ∧ hw.faults = false ∧ hw.cpuFaults = false ∧ S.OsOk (M.scontract p) os ∧
     S.InfRun (M.simage p) os hw st lb ∧ S.Fair (M.simage p) os hw st lb ∧ (st n).threads k = some t ∧
@@ -187,11 +187,11 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ¬ SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
       (deviceCtx p) s) ∧
   (∀ p, M.accepts p → ∃ h, M.rowsHold p h) ∧
-  (∀ e : CEv, (∀ c pc r v cap, e ≠ .glitch c pc r v cap) → ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches (M.step p h) (M.init p) s ∧
+  (∀ e : CEv, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches (M.step p h) (M.init p) s ∧
     M.step p h s (some e') t ∧ e'.ctorIdx = e.ctorIdx) ∧
-  (∀ r : Step, (∀ c pc r' v cap, r ≠ .glitch c pc r' v cap) → ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧
+  (∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧
     M.step p h s e t ∧ r' ∈ CEv.emit e ∧ r'.ctorIdx = r.ctorIdx) ∧
-  ∀ e : Ev, (∀ c pc r v h, e ≠ .glitch c pc r v h) → ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧
+  ∀ e : Ev, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧
     e'.ctorIdx = e.ctorIdx
 
 /-- The goal over the trusted base for the model `M`, under the one catalogue of rows. -/

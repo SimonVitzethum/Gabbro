@@ -16,6 +16,38 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
+/-- Removing repeated elements commutes with an injective map. -/
+theorem distinct_map_inj {α β : Type} [DecidableEq α] [DecidableEq β] (f : α → β) (hf : ∀ a b, f a = f b → a = b) :
+    ∀ l : List α, distinct (l.map f) = (distinct l).map f := by
+  intro l
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    have hm : (f a ∈ l.map f) ↔ a ∈ l := by
+      constructor
+      · intro h
+        obtain ⟨b, hb, hab⟩ := List.mem_map.mp h
+        rw [← hf b a hab]
+        exact hb
+      · intro h
+        exact List.mem_map.mpr ⟨a, h, rfl⟩
+    show (if f a ∈ l.map f then _ else _) = List.map f (if a ∈ l then _ else _)
+    by_cases ha : a ∈ l
+    · rw [if_pos (hm.mpr ha), if_pos ha, ih]
+    · rw [if_neg (fun h => ha (hm.mp h)), if_neg ha, ih]
+      rfl
+
+/-- Removing repeated handles commutes with reading caps as handles. -/
+theorem distinct_map_toHandle (l : List Cap) : distinct (l.map toHandle) = (distinct l).map toHandle :=
+  distinct_map_inj toHandle (fun a b h => by
+    cases a
+    cases b
+    simp only [toHandle, Handle.mk.injEq] at h
+    obtain ⟨h1, h2, h3, h4⟩ := h
+    subst h1 h2 h3 h4
+    rfl) l
+
+
 theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
     {evs pre : List Ev} {domB : Ctx → Nat} {τ w : Nat} {t : TCtl}
     (hx : Exec hw s c l d i (some r) l') (hd : d = hw.dur i w (ctlView l i)) (hstop : i ≠ .stop)
@@ -146,10 +178,10 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     rw [hrel.reg]
     exact Emits.join r
   | preempt r hne =>
-    refine ⟨_, ?_, (hrel.set r (s.held (l.reg r)).length 0).next.mono (Nat.le_succ τ) hnc1⟩
+    refine ⟨_, ?_, (hrel.set r (distinct (s.held (l.reg r))).length 0).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.preempt (x := Execution.ofList evs domB dR) (hw := hw)
       (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ) (t := t) r (by rw [← hrel.reg]; exact hne)
-    rw [← hrel.reg, E.held, List.length_map] at hE
+    rw [← hrel.reg, E.held, distinct_map_toHandle, List.length_map] at hE
     exact hE
   | stop => exact absurd rfl hstop
   | switchDomain dom => exact ⟨_, Emits.switchDomain dom, hrel.cleared.mono (Nat.le_succ τ) hnc1⟩

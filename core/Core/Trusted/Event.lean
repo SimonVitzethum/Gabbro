@@ -87,4 +87,9 @@ inductive TChoice where
   | forward (i : Nat)
   | pass
 
+/-- The list without repeated elements (the last of equal ones kept). -/
+def distinct {α : Type} [DecidableEq α] : List α → List α
+  | [] => []
+  | a :: l => if a ∈ l then distinct l else a :: distinct l
+
 end Gabbro.Core.Ref

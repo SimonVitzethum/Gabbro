@@ -125,7 +125,7 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .alu _ d r => [(2, t.reg d, t.reg r)]
   | .cmp a b => [(2, t.reg a, t.reg b)]
   | .jcc cc _ => [(4, t.rip, if cc.holds t.flags then 1 else 0)]
-  | .hash _ a b => [(2, t.reg a, t.reg b)]
+  | .hash _ a b => [(5, t.reg a, t.reg b)]
   | .mac _ k a => [(0, t.reg k, 0), (2, 0, t.reg a)]
   | _ => []
 
@@ -205,7 +205,7 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       code t.rip = some (.xchg o r) →
       Transient code hw samp start { (t.set r (read64 (t.view m) (t.addr o))).next with buf := [] }
         (write64 (t.view m) (t.addr o) (t.reg r)) sc rest →
-      Transient code hw samp start t m (.xchg :: sc) ((SInstr.xchg o r).micro t m ++ rest)
+      Transient code hw samp start t m (.xchg :: sc) ((SInstr.xchg o r).micro t (t.view m) ++ rest)
   | cmpxchgBuf {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some (.cmpxchg o r) →
       Transient code hw samp start
@@ -215,7 +215,7 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
           flags := cmpFlags (t.reg .rax) (read64 (t.view m) (t.addr o)), buf := [] })
         (if word (read64 (t.view m) (t.addr o)) = word (t.reg .rax) then write64 (t.view m) (t.addr o) (t.reg r)
           else t.view m) sc rest →
-      Transient code hw samp start t m (.cmpxchg :: sc) ((SInstr.cmpxchg o r).micro t m ++ rest)
+      Transient code hw samp start t m (.cmpxchg :: sc) ((SInstr.cmpxchg o r).micro t (t.view m) ++ rest)
   /-- `clflush` is no speculation barrier: it touches its line and the run goes on. -/
   | clflush {t : Thread} {m : Bytes} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
       code t.rip = some (.clflush o) → Transient code hw samp start t.next m sc rest →
