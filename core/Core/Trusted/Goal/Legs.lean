@@ -312,14 +312,16 @@ def CodeModel.AList (M : CodeModel) (p : String) (es : List (Option CEv)) : List
     constant time is the selected row `compare` (index 9), events are faithful and reads name real writes
     because the code reads what memory holds and the outside only writes (indices 18 and 27), and the cells
     that are not freed lie apart because the allocator and the outside create a cell only apart from them
-    (index 20, as B's index 3). They stay
+    (index 20, as B's index 3), and the answer an effect rests on is the newest one the context received
+    because the code takes it as `newestReceived` at the effect (index 1, as B's index 5). They stay
     legs of the goal; the predicates themselves are broken by step lists in `Proofs.Ref`. -/
-def aBuiltIn : List Nat := [9, 18, 20, 27]
+def aBuiltIn : List Nat := [1, 9, 18, 20, 27]
 
 /-- The legs of B that hold on every execution of B by its construction (`ExecutionOf`): well-formedness,
-    disjoint cells, exclusive locks and real reads-from are part of the runtime (indices 0, 3, 18, 19), and
-    constant time is the selected row `compare` (index 11). -/
-def bBuiltIn : List Nat := [0, 3, 11, 18, 19]
+    disjoint cells, exclusive locks and real reads-from are part of the runtime (indices 0, 3, 18, 19),
+    constant time is the selected row `compare` (index 11), and the answer an effect rests on is the newest
+    the context received, as `AuthIdx` picks it (index 5). -/
+def bBuiltIn : List Nat := [0, 3, 5, 11, 18, 19]
 
 /-- The legs of B for program `p` on the execution `x`, one by one. -/
 def CodeModel.BList (M : CodeModel) (p : String) (x : Execution) : List Prop :=
