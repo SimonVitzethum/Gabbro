@@ -130,7 +130,8 @@ theorem extra_xWfBad : ∀ j, j < 16 →
   have hn : ∀ i e, xWfBad.event i = some e → False := fun i e h => by cases h
   exact extra_of_neutral (fun i _ _ _ _ he => (hn i _ he).elim) (fun i _ _ he => (hn i _ he).elim)
     (fun i _ _ _ he => (hn i _ he).elim)
-    ⟨fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ he => (hn i _ he).elim, fun i _ _ he => (hn i _ he).elim⟩
+    ⟨fun i _ _ _ _ he => (hn i _ he).elim, fun i _ _ _ he => (hn i _ he).elim, fun i _ _ he => (hn i _ he).elim,
+      fun i _ _ _ _ _ _ _ _ _ _ he => (hn i _ he).elim⟩
     (fun i _ _ _ _ he => (hn i _ he).elim)
     ⟨fun i _ _ he => hn i _ he, fun i _ _ _ _ _ _ he => (hn i _ he).elim, fun j _ _ _ he => (hn j _ he).elim⟩
     (fun i _ _ _ _ _ _ he => (hn i _ he).elim)

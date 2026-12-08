@@ -10,7 +10,8 @@ public import Core.Trusted.Platform.Hardware
   every send of the program on a channel up to `ℓ` that is not a declared release (a release is declared
   for a context and a channel; a send merely marked as a release is still seen), every question the program
   asks the outside, every change the program makes to a cell the observer can read (a write, a creation, an
-  erasure, the end of its life, a narrowing of rights, a wrapped key stored in it), and every handle the
+  erasure, the end of its life, a narrowing of rights, a wrap into it, which in A and B leaves the cell's words
+  as they are, the wrapped key standing for a value that reveals nothing of the key), and every handle the
   program passes to one of its parties. The contexts of the program in a domain of level at most `ℓ` belong
   to the observer too: it sees every value they read and every clock they read. The observer can read a cell when one of its parties holds a handle
   to it at some event, and every cell when one of its parties is unconfined. The time of an event is the

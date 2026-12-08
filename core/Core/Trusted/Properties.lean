@@ -62,7 +62,9 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
   cap ∈ s.held c ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen
 
 /-- Memory safety: every access is inside the extent of a live allocation, through a held handle of its
-    generation (with a write right for a write); a new allocation overlaps only freed cells (a live or quarantined cell is never reused). Persist and protect
+    generation (with a write right for a write); a new allocation overlaps only freed cells (a live or quarantined cell is never reused), and
+    lies apart from the durable region or is exactly it (so the cell created again at a crash holds the contents
+    of that one cell only). Persist and protect
     also need a usable handle, a free and an erase one with the write right, a cryptographic operation a usable
     handle of its key and of its nonce cell, a wrap a writable handle of a live cell that is not
     executable to wrap into, and a comparison needs two live cells of positive size. Handles come only from
@@ -72,7 +74,8 @@ def memorySafeAt (s : State) : Step → Prop
   | .alloc _ base size _ kind _ _ layout exec =>
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
         (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
-        (∀ off ty w, layout off = some (ty, w) → off + w ≤ size) ∧ (exec = true → kind = .data)
+        (∀ off ty w, layout off = some (ty, w) → off + w ≤ size) ∧ (exec = true → kind = .data) ∧
+        ∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)
   | .access c via ev .. =>
       Usable s c via ∧ ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧
         (ev.kind.writes = true → via.write = true) ∧

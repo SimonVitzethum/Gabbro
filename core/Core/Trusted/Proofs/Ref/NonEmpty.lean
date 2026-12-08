@@ -390,7 +390,7 @@ theorem refSatisfyingRunNonTrivial :
     change [allocStep, accessStep] = [] at h
     cases h
   · apply allSteps_double_of
-    · refine ⟨?_, ?_, ?_, fun h => by cases h⟩
+    · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
       · intro b cell hmem hlive
         change none = some cell at hmem
         cases hmem

@@ -87,7 +87,8 @@ def ClausesKept (x : Execution) : Prop :=
     exactly the type and width of the access, which ends inside the cell, as A's layouts fit their cells, and
     no write goes to a cell of code (writable memory is never
     executable, as A's memory safety says); and a free or an erasure, which overwrite the whole cell, goes
-    through a handle with the right to write, as in A. -/
+    through a handle with the right to write, as in A; and an allocation lies apart from the durable region or
+    is exactly it, as in A. -/
 def Typed (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∃ n c size owner label kind purpose dur ly,
@@ -95,6 +96,9 @@ def Typed (x : Execution) : Prop :=
         ly (e.loc - h.base) = some (e.ty, e.width) ∧ e.loc - h.base + e.width ≤ size ∧
         (e.kind.writes = true → kind ≠ .code)) ∧
   (∀ i c h d, x.event i = some (.free c h d) → h.write = true) ∧
-  ∀ i c h, x.event i = some (.erase c h) → h.write = true
+  (∀ i c h, x.event i = some (.erase c h) → h.write = true) ∧
+  ∀ i c base size gen owner label kind purpose dur ly,
+    x.event i = some (.alloc c base size gen owner label kind purpose dur ly) → ∀ b n, x.durRegion = some (b, n) →
+      base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)
 
 end Gabbro.Core.Axiomatic

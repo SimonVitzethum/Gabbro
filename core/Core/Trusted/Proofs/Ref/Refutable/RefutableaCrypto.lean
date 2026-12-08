@@ -37,7 +37,7 @@ theorem CryptoHygienic_independent :
     have hc := h1 keyCell rfl
     exact hc rfl
   · apply allSteps_double_of
-    · refine ⟨?_, ?_, ?_, fun h => by cases h⟩
+    · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
       · intro b x hm hl
         change none = some x at hm
         cases hm

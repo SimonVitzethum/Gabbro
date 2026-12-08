@@ -161,7 +161,7 @@ def typedOk (evs : List Ev) : Bool := evs.all fun e => match e with
 
 theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
   refine ⟨?_, fun i c hh d he => List.all_eq_true.mp h _ (mem_of_event he),
-    fun i c hh he => List.all_eq_true.mp h _ (mem_of_event he)⟩
+    fun i c hh he => List.all_eq_true.mp h _ (mem_of_event he), fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
   intro i hh e a d he
   have hc : evs.any (allocFits hh e) = true := List.all_eq_true.mp h _ (mem_of_event he)
   obtain ⟨f, hf, hfit⟩ := List.any_eq_true.mp hc

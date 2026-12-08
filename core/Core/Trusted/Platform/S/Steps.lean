@@ -16,7 +16,8 @@ namespace Gabbro.Core.S
 /-- Where a transient load takes a word the core may still hold: the stale entry `i` (a value memory held
     before an update), the word `o` of the buffered store `p` of thread `j`, the register `r` of thread `j`, the key of the
     address `a` in start `st`, zero, a value a co-resident party planted (load value injection), or the quotient
-    or remainder of the last division the core completed. -/
+    or remainder of the last division the core completed, or the word at the address `a` as memory holds it now
+    (a line resident in the cache, read through a mapping the reader does not hold: L1TF). -/
 inductive Src where
   | stale (i : Nat)
   | buf (j p o : Nat)
@@ -26,6 +27,7 @@ inductive Src where
   | env (v : Nat)
   | quot
   | rem
+  | mem (a : Nat)
 
 /-- One choice of a transient run, as the hardware (trained by the environment) makes it: execute the next
     instruction, redirect to an address, go straight on past a jump, take a conditional jump to a target,

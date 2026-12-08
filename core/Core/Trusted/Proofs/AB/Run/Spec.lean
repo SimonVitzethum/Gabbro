@@ -29,7 +29,7 @@ theorem touchAddr_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} 
 
 theorem cellBases_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (hrel : CtlRel evs c τ l t)
     (i : Instr) : cellBases l i = t.cellBases i := by
-  cases i <;> simp only [cellBases, TCtl.cellBases, ← hrel.cap] <;> rfl
+  cases i <;> simp only [cellBases, TCtl.cellBases, ← hrel.cap, hrel.reg] <;> rfl
 
 /-- What an instruction shows the timing state is the same seen from A's controls and B's agreeing ones. -/
 theorem touchOf_rel {evs evs' : List Ev} {c : Ctx} {τ τ' : Nat} {l l' : Ctl} {t t' : TCtl}
