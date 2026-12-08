@@ -38,7 +38,7 @@ theorem Faithful_independent :
     have hc : (1 : Nat) = 0 := h2.1
     cases hc
   · apply allSteps_double_of
-    · refine ⟨?_, ?_, ?_, fun h => by cases h⟩
+    · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
       · intro b cell hmem hlive
         change none = some cell at hmem
         cases hmem

@@ -79,8 +79,8 @@ public import Core.Trusted.Axiomatic.FlowB
   hold for accepted programs. The assumptions are the selected rows of the hardware catalogue (for S also
   that the instructions S does not observe take time independent of their data: S observes the address of
   every access and of every transient one, every jump direction, every division's operands, the operands of
-  every unkeyed hash, the arguments of every system call (the payload of a declared release, and of every
-  output under a blind contract, aside) with the bytes the host reads for it, and, unless the rows
+  every unkeyed hash, the arguments of every system call (the payload of every output under a blind contract
+  aside, a declared release included only there) with the bytes the host reads for it, and, unless the rows
   `dataIndependent` and `bufferSamplingOff` are both selected, every arithmetic and comparison operand and
   every word a load or a store moves; a device
   the text declares acts as the program of its kind in the catalogue, `Platform.Devices`, which is part of its
@@ -95,6 +95,8 @@ public import Core.Trusted.Axiomatic.FlowB
   to, its arguments, the bytes it reads and, of an input, the answer and the bytes it stores, which S shows
   a co-resident party, but not on the payload of an output nor on the answer of an input under a contract that states a blind path (`S.SysIO.blind`, contract
   `1` of the catalogue), where it also answers an output alike whatever its payload;
+  the host backs the durable region with storage that reads zero at the program's first start and that
+  nothing but the program changes between starts (a store edited offline is no store of this contract);
   a call keeps the registers and the flags the contract says it keeps (`S.SysIO.keeps`; the generic contract
   keeps all but `rax`, `rcx` and `r11`, as Linux does on x86-64); a stop call completes before it
   returns, and a revoke call closes its window before it returns zero; a fault of a division ends the program; a grant or share of an outside party is ordered after
@@ -106,7 +108,7 @@ public import Core.Trusted.Axiomatic.FlowB
   processor's registers do not fault at all (`hwOkS` selects row 7, `reliableCompute`, for every program,
   `rowsOfS`: on S every access and every call goes through a register, so a fault there breaks memory safety
   against which no code defends; lockstep cores or hardened logic), that a fault of memory never changes the
-  code (the platform keeps the image intact, `Hw.faults`), and that it never changes the runtime's own
+  code (the platform keeps the image intact, `Hw.faults`, and no party outside, confined or not, reaches it), and that it never changes the runtime's own
   bookkeeping either: which cells exist with which extent, generation, kind and label, which handles a context
   holds, which locks are held, and the return addresses of calls (the model keeps these outside of memory, so
   a memory fault hits only the data words of cells; the platform keeps them in memory a fault does not reach,
@@ -119,7 +121,10 @@ public import Core.Trusted.Axiomatic.FlowB
   and S, where it is a row of the target table: the processor's key store or the host's key service) reveals nothing of its data to the outside, whose keys the hardware generates and holds in its key
   store (`Hw.keyOf`) out of reach of every program, access and system call, and each of which hashes one data
   only (`CryptoHygiene`: an operation without a nonce is the one use of its key, so no released result is
-  compared against another). An unkeyed hash releases nothing (a dictionary would invert it); that no one
+  compared against another); a wrap (`wrap`, a row of the target table as well) puts the key under another
+  key into its destination, and that the wrapped key reveals nothing of either key is part of the same
+  assumption: A and B leave the destination's words as they are, as if the wrapped key were a value
+  independent of the key. An unkeyed hash releases nothing (a dictionary would invert it); that no one
   finds a second word with the hash of a given one (`Hw.hash`, second-preimage resistance) is assumed as well:
   a unit that installs only what hashes to a fused digest (the microcode unit) relies on it. The key store is
   volatile, so every key, the attestation key of a measurement unit included, is fresh at every start; that a

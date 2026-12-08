@@ -99,7 +99,7 @@ theorem allocAt_safe {B : Nat} (d : Ctx → Domain) (l : Run) (hl : l.all (Step.
     {c : Ctx} {label : Label} {kind : Kind} {purpose dur : Nat} :
     memorySafeAt ((State.empty d).after l) (.alloc c B 1 label kind purpose dur secretLayout false) := by
   have hinv := cells_below_after (s := State.empty d) hl (fun _ _ h => by cases h)
-  refine ⟨fun b cell h _ => Or.inl ?_, fun cell h => ?_, secretLayout_fits, fun h => by cases h⟩
+  refine ⟨fun b cell h _ => Or.inl ?_, fun cell h => ?_, secretLayout_fits, fun h => (by cases h), fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
   · have h1 := hinv b cell h
     exact Nat.le_trans (Nat.add_le_add_left h1.2 b) h1.1
   · exact absurd (hinv B cell h).1 (Nat.lt_irrefl B)

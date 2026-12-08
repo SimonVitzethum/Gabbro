@@ -267,15 +267,22 @@ def touchAddr (l : Ctl) : Instr → Nat
   | .swap _ k off .. => l.addr k off
   | _ => 0
 
-/-- The bases of the cells an instruction names by handle register. -/
+/-- What an instruction reaches besides its memory access: the bases of the cells it names by handle register,
+    the addresses it reads or writes from a number register (a nonce, the destination of a wrap) and the entries
+    of the runtime's bookkeeping it reaches by number (an index into the held handles, a question, a context):
+    their lines are what it touches. -/
 def cellBases (l : Ctl) : Instr → List Nat
   | .free k | .quarantine k | .revoke k | .erase k | .persist k => [(l.cap k).loc]
-  | .protect k _ | .grant k _ _ | .share k _ | .pick k _ => [(l.cap k).loc]
+  | .protect k _ => [(l.cap k).loc]
+  | .grant k to _ | .share k to => [(l.cap k).loc, l.reg to]
+  | .pick _ i => [l.reg i]
   | .load _ k .. | .store k .. | .swap _ k .. => [(l.cap k).loc]
   | .ctEq _ a b => [(l.cap a).loc, (l.cap b).loc]
-  | .crypto key nonce _ _ => (l.cap key).loc :: nonce.toList.map fun n => (l.cap n).loc
-  | .wrap key dest => [(l.cap key).loc, (l.cap dest).loc]
+  | .crypto key nonce _ _ => (l.cap key).loc :: nonce.toList.map l.reg
+  | .wrap key dest => [(l.cap key).loc, l.reg dest]
   | .mac _ key _ _ => [(l.cap key).loc]
+  | .ask q | .take _ q => [l.reg q]
+  | .spawn c _ | .join c | .preempt c => [l.reg c]
   | _ => []
 
 /-- What an instruction shows the hardware before it executes. -/

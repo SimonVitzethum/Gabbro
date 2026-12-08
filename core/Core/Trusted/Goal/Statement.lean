@@ -39,7 +39,7 @@ open Gabbro.Core.Axiomatic
     guarantee of A (`AList`) and of B (`BList`) but those that hold by the construction of the machines
     (`aBuiltIn`, `bBuiltIn`), each guarantee of a run on S (`sRunList`, on a run along which the operating
     system maps fresh memory) and of the code on S (`sImageList`); noninterference over A and over B;
-    refinement of the ideal run over A and over B; progress on a fair run of A and in B; sequential
+    refinement of the ideal run over A and over B, on hardware that faults and on hardware that does not; progress on a fair run of A and in B; sequential
     consistency; determinism over A and over B; the probabilistic guarantees, shares, effects and masked
     faults over A and B (portability holds by the construction of A and B: a run of code that reads no clock
     depends on no field of the hardware that the premise leaves free, so no program breaks it); an accepted program with a secret above a level that sends at that level
@@ -170,6 +170,11 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ h.faults = true ∧ h.cpuFaults = true ∧
     ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ h.faults = true ∧
+    ¬ IdealRun.RefinesIdeal (implB (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
+      (M.decl p).outside (durableOfText p)) []) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
+    ¬ IdealRun.RefinesIdeal (impl M p h) (M.init p)) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     ¬ IdealRun.RefinesIdeal (implB (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
       (M.decl p).outside (durableOfText p)) []) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ state label,

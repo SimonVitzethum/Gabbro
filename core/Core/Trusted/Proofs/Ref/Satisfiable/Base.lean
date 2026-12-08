@@ -280,6 +280,15 @@ theorem budgetsMet_of_total {budget : Domain → Option Nat} {init : State} {run
   rw [h0 d] at h1
   omega
 
+/-- No step changes the durable region a state records. -/
+theorem durRegion_after (s : State) (run : Run) : (s.after run).durRegion = s.durRegion := by
+  induction run generalizing s with
+  | nil => rfl
+  | cons r rest ih =>
+    show ((Step.apply s r).after rest).durRegion = s.durRegion
+    rw [ih]
+    cases r <;> rfl
+
 /-- A memory-safe run is typed. -/
 theorem typedRun_of_memorySafe {init : State} {run : Run} (h : MemorySafe init run) : TypedRun init run := by
   intro k st hk

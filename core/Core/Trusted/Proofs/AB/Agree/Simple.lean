@@ -60,7 +60,8 @@ theorem agree_reach {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : ReachK
     width. -/
 theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom dR) run) :
     Typed (readX dom dR run) := by
-  refine ⟨?_, fun i c hd d he => ?_, fun i c hd he => ?_⟩
+  refine ⟨?_, fun i c hd d he => ?_, fun i c hd he => ?_,
+    fun i c base size gen owner label kind purpose du ly he b n hdr => ?_⟩
   rotate_left
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk
@@ -77,6 +78,16 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     | erase c' via =>
       cases hstep
       exact hms.2
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 =>
+      injection hstep with _ hb0 hs0
+      subst hb0
+      subst hs0
+      exact hms.2.2.2.2 b n (by rw [empty_after_durRegion]; exact hdr)
     | _ => cases hstep
   intro i hd e a d he
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)

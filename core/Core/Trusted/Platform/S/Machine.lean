@@ -83,7 +83,8 @@ def touchesWord (addr : Option Nat) (w : Nat) : Bool :=
     executed a fence since and the hardware makes `lfence` a barrier, and a store of the thread's own buffer to
     the word it reads, or to another word where the hardware forwards by prediction (no row `dataIndependent`);
     zero; where the core samples its buffers, any value a co-resident party planted; and, for a faulting division,
-    the quotient and remainder of the last division the core completed. -/
+    the quotient and remainder of the last division the core completed; where the core samples its buffers,
+    also any word memory holds now (L1TF reads a resident line through a mapping it does not hold). -/
 def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src → Option Nat
   | .stale i => (s.stale[i]?).bind fun e =>
       if hw.sampling = true ∨ (touchesWord addr (e.2.1 / 8) = true ∧ ¬ (hw.specBarrier = true ∧ k ∈ e.2.2.2))
@@ -100,6 +101,7 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
   | .env v => if hw.sampling = true then some v else none
   | .quot => if addr = none then some s.quot.1 else none
   | .rem => if addr = none then some s.quot.2 else none
+  | .mem a => if hw.sampling = true then some (read64 s.mem a) else none
 
 /-- One step of S with the code `code`, the operating system `os` and the hardware `hw`: a thread executes an
     instruction, the oldest buffered store of a thread reaches memory, a thread makes a system call, which the

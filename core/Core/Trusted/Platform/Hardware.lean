@@ -132,6 +132,11 @@ def pageWords : Nat := 512
 def OnPages (base size l : Nat) : Prop :=
   base / pageWords * pageWords ≤ l ∧ l < (base + size + pageWords - 1) / pageWords * pageWords
 
+/-- The words an allocation clears, read from the view (zero for every other instruction). -/
+def allocWords (ins : Instr) (v : View) : Nat := match ins with
+  | .alloc _ sz .. => v.reg sz
+  | _ => 0
+
 /-- The one catalogue of rows. Row `i` is read as `i = 16 * arg + kind`: kind 0 confines the outside
     party `arg` to the pages of the cells it holds (an IOMMU or the host's memory protection, which map whole
     pages, `OnPages`), until the program revokes the cell (the unmapping and the invalidation of the
@@ -139,14 +144,16 @@ def OnPages (base size l : Nat) : Prop :=
     domain `arg` show its own elapsed time; kind 2 gives domain `arg` a timing cell that no other domain
     and not the outside uses; kind 3 is reliable memory under a named defence (error correction, refresh
     against row hammering): memory holds what was written; kind 4 bounds the duration of every instruction by
-    `arg` (a worst-case execution time; a bound of zero would describe only hardware whose instructions take no
+    `arg`, that of an allocation by `arg` per word it clears (a worst-case execution time; a bound of zero would describe only hardware whose instructions take no
     time, which no processor is, so it holds of no hardware); kind 5 is timing independent of values (data-independent timing
     with store bypass, predictive store forwarding and value-following prefetch switched off, at a frequency
     that does not follow the data: a fixed clock, so no power-dependent frequency scaling shows a Hamming
     weight): durations and the timing
     state depend on instruction and memory addresses, the cells an instruction names and branch outcomes
     only, never on the values of registers, except for division and remainder, which no processor's mode makes
-    data-independent, and allocation, whose clearing takes time by its size; where the
+    data-independent, and allocation, whose clearing takes time by its size (the row leaves its time free to
+    follow every register: a program under the row holds no secret in a register at an allocation it must
+    keep from the timing); where the
     core samples its buffers the timing state may still show values; kind 6 makes
     every constant-time comparison take exactly `arg`, never zero; kind 7 is reliable registers and execution units under
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
@@ -173,7 +180,7 @@ def catalogue (i : Nat) : Row :=
   | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 16 → h.timingCell d ≠ h.timingCell (i / 16)) ∧
       h.outsideTouches (h.timingCell (i / 16)) = false⟩
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
-  | 4 => ⟨"bounded", fun h => 0 < i / 16 ∧ ∀ ins w v, h.dur ins w v ≤ i / 16⟩
+  | 4 => ⟨"bounded", fun h => 0 < i / 16 ∧ ∀ ins w v, h.dur ins w v ≤ i / 16 * (1 + allocWords ins v)⟩
   | 5 => ⟨"dataIndependent", fun h =>
       ((∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
         (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → v.pc = v'.pc → v.addr = v'.addr →
