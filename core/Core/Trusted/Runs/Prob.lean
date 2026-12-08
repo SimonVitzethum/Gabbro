@@ -199,6 +199,12 @@ def Adversary.Blind (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adv
     (actOf (A h).1 = none → glitchOf (A h).1 = none → viewOf decl (A h) = viewOf decl (A h')) ∧
     privPayload decl (A h).1 = privPayload decl (A h').1
 
+/-- The answers to questions other than `q` that arrived in the history, in order. -/
+def answersBut (q : Nat) (h : List Choice) : List (Ctx × Msg) :=
+  h.filterMap fun ch => match ch.1 with
+    | some (.env (.recv c m)) => if m.qid = q then none else some (c, m)
+    | _ => none
+
 /-- The answers that arrived in the history. -/
 def answersAll (h : List Choice) : Nat :=
   (h.filter fun ch => match ch.1 with

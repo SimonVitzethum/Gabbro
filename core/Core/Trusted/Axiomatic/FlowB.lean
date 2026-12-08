@@ -69,14 +69,19 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       ShadowVisits x code hw c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } sh evs u
         sh' rest →
       ShadowVisits x code hw c t sh ((i, .glitch c t.pc r v h) :: evs) u sh' rest
+  | stopCrash {t u : TCtl} {sh sh' : Shadow Nat} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      ShadowVisits x code hw c (TCtl.init code c) Shadow.empty rest u sh' rest' →
+      ShadowVisits x code hw c t sh ((i, .endCtx c) :: (evs ++ (k, .crash) :: rest)) u sh' rest'
 
-/-- Flows through control in B, as in A: wherever a context of the program executes an effect in an execution
+/-- Flows through control in B, as in A (a stop checked where its end event stands, as A checks the step that
+    ends the context): wherever a context of the program executes an effect in an execution
     in `E`, the effect, with what it reads and its control, stays within the level of those who observe it
     (a start, a join, taking and releasing a lock, the end of a context and forcing one out only at level zero
     with a course at level zero, as in A: they decide which contexts can act, and when, which every scheduler
     sees). -/
 def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) (level : Nat → Nat) : Prop :=
-  ∀ x, E x → ∀ c evs u sh i e rest ins w t', outside c = false → x.EventsOf c evs →
+  (∀ x, E x → ∀ c evs u sh i e rest ins w t', outside c = false → x.EventsOf c evs →
     ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, e) :: rest) → u.owed = none →
     code.instr u.pc = some ins → Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
     match ins with
@@ -87,20 +92,30 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
     | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. =>
       ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
     | .wrap h d => (∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
-      ∀ a size g owner lb kind purpose, x.Created a (u.reg d) size g owner lb kind purpose →
-        Flows ((sh.at u.pc).inLab ins) lb
+      (∀ a size g owner lb kind purpose, x.Created a (u.reg d) size g owner lb kind purpose →
+        Flows ((sh.at u.pc).inLab ins) lb) ∧
+      ((∀ a size g owner lb kind purpose, ¬ x.Created a (u.reg d) size g owner lb kind purpose) →
+        Flows ((sh.at u.pc).inLab ins) 0)
     | .switchDomain dm => Flows ((sh.at u.pc).inLab ins) (level dm)
     | .spawn .. | .join _ | .lock .. | .unlock _ | .stop | .preempt _ =>
       ((sh.at u.pc).course ||| (sh.at u.pc).inLab ins) = 0
-    | _ => True
+    | _ => True) ∧
+  ∀ x, E x → ∀ c evs u sh i rest, outside c = false → x.EventsOf c evs →
+    ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, .endCtx c) :: rest) → u.owed = none →
+    code.instr u.pc = some .stop → ((sh.at u.pc).course ||| (sh.at u.pc).inLab .stop) = 0
 
 /-- Current answers in B, as in A: every arrival an effect of a context of the program depends on, through data
     or control, is the one the context took last for its question. -/
 def AnswersCurrentB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) : Prop :=
-  ∀ x, E x → ∀ c evs u sh i e rest ins w t', outside c = false → x.EventsOf c evs →
+  (∀ x, E x → ∀ c evs u sh i e rest ins w t', outside c = false → x.EventsOf c evs →
     ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, e) :: rest) → u.owed = none →
     code.instr u.pc = some ins → Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
     ∀ j ∈ (sh.at u.pc).deps ins (fun m => ((u.msg m).map Prod.fst).toList),
+      ∀ c' msg, x.event j = some (.recv c' msg) → sh.taken msg.qid = some j) ∧
+  ∀ x, E x → ∀ c evs u sh i rest, outside c = false → x.EventsOf c evs →
+    ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, .endCtx c) :: rest) → u.owed = none →
+    code.instr u.pc = some .stop →
+    ∀ j ∈ (sh.at u.pc).deps .stop (fun m => ((u.msg m).map Prod.fst).toList),
       ∀ c' msg, x.event j = some (.recv c' msg) → sh.taken msg.qid = some j
 
 end Gabbro.Core.Axiomatic

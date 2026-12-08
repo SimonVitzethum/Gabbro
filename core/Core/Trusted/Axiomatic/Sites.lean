@@ -72,6 +72,12 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       hw.cpuFaults = true → t.owed = none →
       Visits x code hw c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q } evs u rest →
       Visits x code hw c t ((i, .glitch c t.pc r v h) :: evs) u rest
+  /-- The context stops, the tick and touch of its stop and answers follow, then a crash, then on from the
+      entry (as `Thread.stopCrash`). -/
+  | stopCrash {t u : TCtl} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
+      Visits x code hw c (TCtl.init code c) rest u rest' →
+      Visits x code hw c t ((i, .endCtx c) :: (evs ++ (k, .crash) :: rest)) u rest'
 
 /-- The effect class of an event of B, if it has one, as `Step.effect` of the step it reads. -/
 def Ev.effect : Ev → Option Effect

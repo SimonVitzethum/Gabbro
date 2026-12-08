@@ -103,7 +103,8 @@ public import Core.Trusted.Axiomatic.FlowB
   both: a key adds them itself, and for every other secret noninterference with time and the privacy and
   guessing bounds hold on S only with them; the privacy bound on S speaks of everything an observer at every
   level sees, the words threads load included, so a private answer reaches no word a thread loads before its
-  noise is added (a sum of private records in registers only), and its question needs a blind contract;
+  noise is added (a sum of private records in registers only); every question above the lowest label (a
+  secret, random or private answer) needs a blind contract on S, since otherwise the host's answer is seen;
   and the host mitigates its own branch-target and return speculation on every entry,
   as the row `speculationFollowsCode` states),
   the selected host contract of the operating system (which also carries the links between linked programs
