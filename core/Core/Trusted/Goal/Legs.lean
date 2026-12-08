@@ -78,6 +78,11 @@ public import Core.Trusted.Axiomatic.FlowB
   over S that a program can break, and each of the other legs, is broken by some refused program; every kind
   of step and event occurs in a run of an accepted program; and the premise bundles of the conditional legs
   hold for accepted programs. The assumptions are the selected rows of the hardware catalogue (for S also
+  that an x86-64 processor runs the instructions of S as S defines them, with x86-TSO and no transient
+  behaviour beyond `S.Transient` and `S.SState.sampleOf`; that the rows `hash` and `mac` of the target table
+  do what `S.SHw` says of them: a `mac` begins with `lfence`, writes no memory, leaves no key material and
+  clears every register outside S it uses; that the image is loaded below `2 ^ 32`, where no mapping of the
+  host lies;
   that the instructions S does not observe take time independent of their data: S observes the address of
   every access and of every transient one, every jump direction, every division's operands, the operands of
   every unkeyed hash, the arguments of every system call (the payload of every output under a blind contract

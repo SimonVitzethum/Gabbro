@@ -92,7 +92,8 @@ structure Hw where
   specBarrier : Bool
   /-- A load may run transiently past the context's own newer stores to the same word and see the value one of
       them overwrote (speculative store bypass), across a crash, until, where fences are speculation barriers, a
-      fence of the context; hardware with the bypass switched off (row `dataIndependent`) does not. -/
+      fence of the context (on A and B; S lets a load bypass buffered stores whatever fences came before);
+      hardware with the bypass switched off (row `dataIndependent`) does not. -/
   storeBypass : Bool := true
   /-- A transient load may take a value the buffers of the core still hold from any context's update (every
       class, including MSBDS, MFBDS, MLPDS, TAA, GDS, CacheOut/L1DES, SRBDS/CrossTalk, L1TF/Foreshadow, TSA-SQ,
