@@ -17,7 +17,7 @@ def Thread.start (r : GReg → Nat) (f : Flags) : Thread := ⟨0, fun q => word 
 /-- The state a program starts in under `os`: thread `0` at address `0` with the registers the operating system
     chose, memory and durable memory zero. -/
 def SState.start (os : Os) : SState :=
-  ⟨fun j => if j = 0 then some (Thread.start os.startRegs os.startFlags) else none, fun _ => 0, fun _ => 0, [], 0, (0, 0)⟩
+  ⟨fun j => if j = 0 then some (Thread.start os.startRegs os.startFlags) else none, fun _ => 0, fun _ => 0, [], 0, (0, 0), []⟩
 
 /-- The bytes `b` with the byte at `a` set to `v`. -/
 def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 else b x
@@ -62,7 +62,7 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
           some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
             os.spawnFlags (t.reg .rax) t.args t.reg t.flags, [], false, entry⟩
         else s.threads j
-      | none => s.threads j, dm.1, s.durable, dm.2, s.starts, s.quot⟩
+      | none => s.threads j, dm.1, s.durable, dm.2, s.starts, s.quot, s.flushing⟩
 
 /-- The quotient and remainder of the last division a transient run completed (a division whose quotient
     fits), from what the run shows of it: the divider keeps it after the run is undone. -/
@@ -117,6 +117,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | exec {s : SState} {k : Nat} {t t' : Thread} {i : SInstr} {m' : Bytes} :
       s.threads k = some t → t.done = false → code t.rip = some i → Exec hw s.starts s.mem t i t' m' →
       (∀ n, hw.bufLimit = some n → t'.buf.length ≤ n + 1) →
+      (i = .mfence ∨ (∃ o r, i = .xchg o r) ∨ (∃ o r, i = .cmpxchg o r) → ∀ a, (k, a) ∉ s.flushing) →
       SStep code os hw s (.exec k t.rip) ⟨fun j => if j = k then some t' else s.threads j, m', s.durable,
         (match i with
         | .xchg o _ | .cmpxchg o _ => (wordsOf (t.addr o) 8).map (fun w => (some k, w, read64 s.mem w, [])) ++ s.stale
@@ -124,12 +125,12 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
         | _ => s.stale), s.starts,
         (match i with
         | .div r => ((t.reg .rdx * wordMod + t.reg .rax) / t.reg r, (t.reg .rdx * wordMod + t.reg .rax) % t.reg r)
-        | _ => s.quot)⟩
+        | _ => s.quot), s.flushing⟩
   | drain {s : SState} {k : Nat} {t : Thread} {p : Pending} {rest : List Pending} :
       s.threads k = some t → t.buf = p :: rest →
       SStep code os hw s (.drain k p)
         ⟨fun j => if j = k then some { t with buf := rest } else s.threads j, p.apply s.mem, s.durable,
-          staleOf k p s.mem ++ s.stale, s.starts, s.quot⟩
+          staleOf k p s.mem ++ s.stale, s.starts, s.quot, s.flushing⟩
   | call {s : SState} {k r : Nat} {t : Thread} {ps : List Pending} :
       s.threads k = some t → t.done = false → code t.rip = some .syscall →
       ((os.spawn (t.reg .rax) t.args).isSome → t.buf = [] ∧
@@ -139,31 +140,30 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | flush {s : SState} {k : Nat} {t : Thread} {o : Mem} :
       s.threads k = some t → t.done = false → code t.rip = some (.clflush o) → t.buf = [] →
       SStep code os hw s (.flush k (t.addr o))
-        ⟨fun j => if j = k then some t.next else s.threads j, s.mem,
-          fun x => if t.addr o / 64 * 64 ≤ x ∧ x < t.addr o / 64 * 64 + 64 ∧ os.persistent x = true then s.mem x
-            else s.durable x, s.stale, s.starts, s.quot⟩
+        ⟨fun j => if j = k then some t.next else s.threads j, s.mem, s.durable, s.stale, s.starts, s.quot,
+          s.flushing ++ [(k, t.addr o)]⟩
   | evict {s : SState} {w : Nat} :
       SStep code os hw s (.evict w)
         ⟨s.threads, s.mem, fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ os.persistent x = true then s.mem x
-          else s.durable x, s.stale, s.starts, s.quot⟩
+          else s.durable x, s.stale, s.starts, s.quot, s.flushing⟩
   | crash {s : SState} :
       hw.crashes = true → SStep code os hw s .crash
         ⟨fun j => if j = 0 then some (Thread.start (os.restartRegs (s.starts + 1)) (os.restartFlags (s.starts + 1)))
           else none, fun x => if os.persistent x then s.durable x else 0,
-          s.durable, s.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), s.starts + 1, s.quot⟩
+          s.durable, s.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), s.starts + 1, s.quot, []⟩
   | fault {s : SState} {a v : Nat} :
       hw.faults = true → SStep code os hw s (.fault a v)
         ⟨s.threads, setByte s.mem a v, if os.persistent a then setByte s.durable a v else s.durable,
-          (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot⟩
+          (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot, s.flushing⟩
   | glitch {s : SState} {k : Nat} {t : Thread} {r : GReg} {v : Nat} :
       hw.cpuFaults = true → s.threads k = some t →
-      SStep code os hw s (.glitch k r v) ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable, s.stale, s.starts, s.quot⟩
+      SStep code os hw s (.glitch k r v) ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable, s.stale, s.starts, s.quot, s.flushing⟩
   | spec {s : SState} {k : Nat} {t : Thread} {sc : List SpecStep} {obs : List (Nat × Nat × Nat)} :
       s.threads k = some t → t.done = false → Transient code hw (s.sampleOf hw k) s.starts t s.mem sc obs →
       SStep code os hw s (.spec k sc obs) { s with quot := (lastQuot obs).getD s.quot }
   | outside {s : SState} {party a v : Nat} :
       SStep code os hw s (.outside party a v) ⟨s.threads, setByte s.mem a v, s.durable,
-        (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot⟩
+        (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot, s.flushing⟩
   | outsideRead {s : SState} {party a : Nat} : SStep code os hw s (.outsideRead party a) s
   /-- Where the core samples its buffers, a party sharing it samples a word from any source at any time, with
       no thread of the program at a load. -/
@@ -176,6 +176,12 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       s.threads k = some t → t.done = false → code t.rip = some (.div r) →
       ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) →
       SStep code os hw s (.trap k) ⟨fun j => (s.threads j).map fun u => { u with done := true }, s.mem, s.durable,
-        s.stale, s.starts, s.quot⟩
+        s.stale, s.starts, s.quot, s.flushing⟩
+  /-- An issued flush completes: the line, as memory holds it now, is written back to durable memory. -/
+  | flushDone {s : SState} {k a : Nat} :
+      (k, a) ∈ s.flushing →
+      SStep code os hw s (.flushDone k a)
+        ⟨s.threads, s.mem, fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 ∧ os.persistent x = true then s.mem x
+          else s.durable x, s.stale, s.starts, s.quot, s.flushing.erase (k, a)⟩
 
 end Gabbro.Core.S

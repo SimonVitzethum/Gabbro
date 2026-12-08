@@ -248,7 +248,8 @@ def StoresSecret (w k a : Nat) : Prop :=
 def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 * b ≤ a ∧ a < 8 * b + 8 * n
 
 /-- Erasure on S: when a thread leaves a domain, its store buffer is empty, and after the instruction that
-    leaves, its registers but the stack pointer and its flags hold zero and the stack pointer carries no data
+    leaves, its registers but the stack pointer hold zero, its flags are those of comparing zero with zero (what
+    `xor r, r` on a cleared register leaves, a value that carries no data), and the stack pointer carries no data
     above the new domain's level (as A clears the whole control of the context), the quotient the core keeps
     of the last division carries none either (a faulting division of any thread reads it transiently; the
     program clears it with a division of its own), and every word
@@ -259,12 +260,12 @@ def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 
     with zero after the store and before the leaving, in happens-before, and the zero has left the store buffer
     of its thread by the leaving (no store of that thread to the word is still pending); in the durable region
     the zero has
-    also reached durable memory before the leaving (a flush of its line while memory holds it), as A's `erase`
+    also reached durable memory before the leaving (a completed flush of its line while memory holds it), as A's `erase`
     clears durable contents. -/
 def Erasure : Prop :=
   ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') →
     (∀ t, tr.threadAt i k = some t → t.buf = []) ∧
-    (∀ t, tr.threadAt (i + 1) k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = ⟨false, false, false, 0⟩) ∧
+    (∀ t, tr.threadAt (i + 1) k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0) ∧
     LFlows ((tr.taint img (i + 1)).reg k .rsp) (img.decl.level d') ∧
     LFlows (tr.taint img (i + 1)).quot (img.decl.level d') ∧
     ∀ d, DomainAt tr img k i d → ∀ w k' a, w < i → StoresSecret tr img w k' a →
@@ -273,7 +274,7 @@ def Erasure : Prop :=
         SHb tr img z i ∧
         (∀ th, tr.threadAt i b.thread = some th → ∀ p ∈ th.buf, ¬ (p.addr < a + 8 ∧ a < p.addr + p.bytes.length)) ∧
         ∀ x, a ≤ x → x < a + 8 → InDurable img x →
-          ∃ f s' k'' a', z < f ∧ f < i ∧ tr[f]? = some (s', SEv.flush k'' a') ∧ a' / 64 = x / 64 ∧ s'.mem x = 0
+          ∃ f s' k'' a', z < f ∧ f < i ∧ tr[f]? = some (s', SEv.flushDone k'' a') ∧ a' / 64 = x / 64 ∧ s'.mem x = 0
 
 /-- Memory limits on S: at every step, the distinct live regions allocated by threads of a domain with a
     limit add up to at most the limit. -/

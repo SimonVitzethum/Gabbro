@@ -107,6 +107,7 @@ def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
       | none => true) then r else 0) [])
   | some (.drain k _) => some (.drain k ⟨0, []⟩)
   | some (.flush k _) => some (.flush k 0)
+  | some (.flushDone k _) => some (.flushDone k 0)
   | some (.spec k sc _) => some (.spec k sc [])
   | some (.sampled src _) => some (.sampled src 0)
   | some (.outside party a v) =>

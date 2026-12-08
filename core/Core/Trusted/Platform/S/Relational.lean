@@ -13,7 +13,8 @@ public import Core.Trusted.Ideal
   domains within `ℓ` read; the time of a step is the number of thread steps before it, every instruction
   counting alike, and what a co-resident party measures besides is observed at every level: the address
   every access, flush and transient run touches, the direction of every conditional jump, the operands of
-  every division and, unless the hardware runs them in time independent of their data (`SHw.doit`) and no
+  every division and of every unkeyed hash, the arguments of every system call with the bytes the host reads
+  for it (an output's payload under a blind contract aside) and, unless the hardware runs them in time independent of their data (`SHw.doit`) and no
   co-resident party samples the buffers of the core (`SHw.sampling`), the operands of every arithmetic
   instruction and comparison and the words memory accesses move. A thread advances when it makes a system call
   that reaches the outside or starts or ends a thread, or a synchronising step of the language (a region
@@ -64,6 +65,7 @@ def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
     | some (_, SEv.spec k sc _) => if low then some (i, .spec k sc []) else none
     | some (_, SEv.sampled src _) => if low then some (i, .sampled src 0) else none
     | some (_, SEv.evict w) => if low then some (i, .evict w) else none
+    | some (_, SEv.flushDone k a) => if low then some (i, .flushDone k a) else none
     | _ => none
 
 /-- The step shows only observations of the microarchitecture: a transient run or a sample of a party sharing the
@@ -358,14 +360,14 @@ def behaviourIn (tr : STrace) (c n : Nat) : List (Option SOpV × Nat × List Nat
     else none
 
 open Classical in
-/-- What context `c` is told in the start `n`, in order: every system call with its answer and the stores the
-    operating system makes, and every word it loads with a byte that came into the start from outside it
+/-- What context `c` is told in the start `n`, in order: of every system call its answer and the stores the
+    operating system makes (not the call itself, which the context chose), and every word it loads with a byte that came into the start from outside it
     (left by an earlier start, set by a fault or written by a party outside the image), with the word as it
     reads it. -/
 noncomputable def toldIn (tr : STrace) (c n : Nat) : List (Nat × List Nat × Nat × List Pending) :=
   (List.range tr.length).filterMap fun i => if tr.startOf i = n then match tr[i]? with
     | some (s, SEv.call k m args r ps) =>
-      if (s.threads k).bind (fun t => img.decl.ctxOf t.entry) = some c then some (m, args, r, ps) else none
+      if (s.threads k).bind (fun t => img.decl.ctxOf t.entry) = some c then some (0, [], r, ps) else none
     | some (s, SEv.exec k rip) => match s.threads k, img.code rip with
       | some t, some (.load _ o) =>
         if img.decl.ctxOf t.entry = some c ∧ ∃ x, t.addr o ≤ x ∧ x < t.addr o + 8 ∧
@@ -379,7 +381,7 @@ noncomputable def toldIn (tr : STrace) (c n : Nat) : List (Nat × List Nat × Na
     else none
 
 /-- Determinism on S: for a program declared deterministic, on a processor without faults, in two runs in
-    which every context is told the same in one start (its system calls with their answers, and the words it
+    which every context is told the same in one start, up to where one run stops (its system calls with their answers, and the words it
     loads that came from outside the start: from an earlier start, a fault of memory or a write of a party
     outside the image), as A and B ask of every context's inputs (a context may act on what another context
     was told and passed on), every context does the
@@ -389,7 +391,7 @@ noncomputable def toldIn (tr : STrace) (c n : Nat) : List (Nat × List Nat × Na
     spin) or on a clock. -/
 def Deterministic (os : Os) (hw : SHw) : Prop :=
   img.decl.deterministic = true → hw.cpuFaults = false → ∀ tr₁ tr₂, Runs img os hw tr₁ → Runs img os hw tr₂ →
-    ∀ n, (∀ c', toldIn img tr₁ c' n = toldIn img tr₂ c' n) → ∀ c,
+    ∀ n, (∀ c', toldIn img tr₁ c' n <+: toldIn img tr₂ c' n ∨ toldIn img tr₂ c' n <+: toldIn img tr₁ c' n) → ∀ c,
       behaviourIn img tr₁ c n <+: behaviourIn img tr₂ c n ∨ behaviourIn img tr₂ c n <+: behaviourIn img tr₁ c n
 
 /-- The steps of the environment and the hardware along a run, in order: writes of outside parties, crashes,
