@@ -43,7 +43,7 @@ def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p
 
 open Classical in
 /-- The rows selected for program `p` on machine S: its rows of A, row 7 (`reliableCompute`), which S always
-    assumes, since a processor fault on S is not modelled (`SHw.cpuFaults` is false), and the rows a keyed hash
+    assumes, since `hwOkS` excludes a processor fault on S (`SHw.cpuFaults` is false), and the rows a keyed hash
     needs (5, 10, 12 and 15, as `rowsOf`) where the image on S computes one, whatever instruction of A it
     realises. -/
 noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=

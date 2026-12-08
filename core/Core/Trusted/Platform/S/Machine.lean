@@ -106,6 +106,8 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
   | .quot => if addr = none then some s.quot.1 else none
   | .rem => if addr = none then some s.quot.2 else none
   | .mem a => if hw.sampling = true ∨ hw.specFollowsCode = false then some (read64 s.mem a) else none
+  | .flags j => if hw.sampling = true ∨ hw.specFollowsCode = false then
+      (s.threads j).map fun u => hw.rflags u.flags else none
 
 /-- One step of S with the code `code`, the operating system `os` and the hardware `hw`: a thread executes an
     instruction, the oldest buffered store of a thread reaches memory, a thread makes a system call, which the

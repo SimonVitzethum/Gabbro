@@ -73,8 +73,8 @@ theorem Hoist.visible {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b)
   induction h with
   | refl => rfl
   | swap _ hv => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
-  | probe _ hv _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
-  | probe' _ hv _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
+  | probe _ hv _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
+  | probe' _ hv _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
   | trans _ _ ih1 ih2 => exact ih1.trans ih2
 
 end Gabbro.Core.IdealRun
