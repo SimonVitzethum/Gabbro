@@ -425,10 +425,13 @@ def envSeq (tr : STrace) : List SEv :=
     | .outside .. | .crash | .fault .. | .glitch .. => some p.2
     | _ => none
 
-/-- A sequentially consistent run: every store reaches memory in the step right after it. -/
+/-- A sequentially consistent run: every store reaches memory in the step right after it, as the only store its
+    thread buffers, and the stores the host makes for a call reach memory in the steps right after the call. -/
 def SCRun (tr : STrace) : Prop :=
-  ∀ i (s : SState) k rip o r, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.store o r) →
-    i + 1 < tr.length → ∃ s' p, tr[i + 1]? = some (s', SEv.drain k p)
+  (∀ i (s : SState) k rip o r, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.store o r) →
+    i + 1 < tr.length → ∃ s' p t, tr[i + 1]? = some (s', SEv.drain k p) ∧ s'.threads k = some t ∧ t.buf = [p]) ∧
+  ∀ i (s : SState) k n args r ps m, tr[i]? = some (s, SEv.call k n args r ps) → m < ps.length →
+    i + 1 + m < tr.length → ∃ s' p, tr[i + 1 + m]? = some (s', SEv.drain k p)
 
 /-- Sequential consistency on S: every run of the code in which no plain store marked atomic executes (atomic
     stores are locked) has a sequentially consistent run in which every context behaves the same. Which

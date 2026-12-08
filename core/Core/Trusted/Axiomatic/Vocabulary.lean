@@ -105,7 +105,7 @@ inductive Ev where
   | mark (c : Ctx) (p : Nat)
   /-- The context requires the point `p`. -/
   | require (c : Ctx) (p : Nat)
-  /-- The current contents of the handle's cell become durable for the writes of the context. -/
+  /-- The current contents of the handle's cell become durable, whoever wrote them (as A's `persist`). -/
   | persist (c : Ctx) (h : Handle)
   /-- A crash: volatile contents are lost. -/
   | crash
