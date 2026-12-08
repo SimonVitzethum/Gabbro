@@ -58,7 +58,8 @@ public import Core.Trusted.Axiomatic.FlowB
   memory or the hardware is multi-copy atomic (sequential consistency); a program that reads no clock behaves the same on every hardware choice
   of the same confinement, hash and kinds of faults (only durations differ), in A and in B (in B unless only the
   new choice is multi-copy atomic, which every run of A is anyway); and a program that declares itself deterministic
-  takes the same course for the same answers, in A and in B (so the checker refuses the declaration where
+  takes the same course for the same answers on hardware whose registers do not fault, in A and in B (a
+  fault of a register is no answer; so the checker refuses the declaration where
   the course depends on the schedule or on the value a clock shows); and under every adversary, with the
   answers to declared random questions drawn by their declared weights, every declared bound on ending, on
   almost-sure ending and on the expected number of steps holds, and every declared private source is
@@ -126,7 +127,9 @@ public import Core.Trusted.Axiomatic.FlowB
   assumption: A and B leave the destination's words as they are, as if the wrapped key were a value
   independent of the key. An unkeyed hash releases nothing (a dictionary would invert it); that no one
   finds a second word with the hash of a given one (`Hw.hash`, second-preimage resistance) is assumed as well:
-  a unit that installs only what hashes to a fused digest (the microcode unit) relies on it. The key store is
+  a unit that installs only what hashes to a fused digest (the microcode unit) relies on it. A keyed operation
+  (`mac`, `crypto`, `wrap`) takes time and leaves a footprint independent of the value of its key (the
+  hardware's durations see no key). The key store is
   volatile, so every key, the attestation key of a measurement unit included, is fresh at every start; that a
   verifier learns the attestation key of each start (as a TPM certifies a fresh attestation key under its
   persistent endorsement key, which no program reaches and which certifies only keys) is assumed of the
@@ -165,17 +168,21 @@ def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOf
 
 open Classical in
 /-- The rows of the catalogue program `p` selects, read from its text; a program whose code computes a keyed
-    hash or another keyed operation (`mac`, `crypto`) selects data-independent timing, the speculation barrier, speculation that follows the code and immunity
+    hash or another keyed operation (`mac`, `crypto`, `wrap`) or creates a key cell selects data-independent timing, the speculation barrier, speculation that follows the code and immunity
     to buffer sampling too (rows 5, 10, 12 and 15), since only there the operation shows nothing of its data, no
     transient run reaches a `mac` and shows its result, an oracle under the key, and no co-resident party samples
     a key from the buffers of the core. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p ++ (if (∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
-      ∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al) then [5, 10, 12, 15] else [])
+      (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+      ∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex) then [5, 10, 12, 15] else [])
 
-/-- The selected rows of the one catalogue hold of the hardware choice `h`. -/
+/-- The selected rows of the one catalogue hold of the hardware choice `h`, and the host it stands for takes a
+    send blindly exactly when the host contract the text selects states a blind path. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
-  ∀ i ∈ M.rowsOf p, (catalogue i).holds h
+  (∀ i ∈ M.rowsOf p, (catalogue i).holds h) ∧
+    h.blindHost = ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false
 
 /-- A step of machine A running program `p` under hardware choice `h`. -/
 def CodeModel.step (M : CodeModel) (p : String) (h : Hw) : CSys → Option CEv → CSys → Prop :=
