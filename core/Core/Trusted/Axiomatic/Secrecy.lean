@@ -111,7 +111,8 @@ noncomputable def Execution.obsOf (x : Execution) (outside conf : Ctx → Bool) 
   | some (.ask c q) => if outside c = false then some (.asked c q) else none
   | some (.access h e _ _) =>
     if outside e.ctx = false ∧ e.kind.writes = true ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
-        x.ReadableLocAt outside conf clearance ℓ i e.loc) then
+        x.ReadableLocAt outside conf clearance ℓ i e.loc ∨
+        ∃ j, i < j ∧ x.ReadableLocAt outside conf clearance ℓ j e.loc ∧ ∀ k, i < k → k < j → ¬ x.Updates k e.loc) then
       some (.wrote e.ctx e.loc e.value)
     else if outside e.ctx = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
         x.ReadableLocAt outside conf clearance ℓ i e.loc) then
@@ -176,8 +177,8 @@ noncomputable def Execution.viewOf (x : Execution) (outside : Ctx → Bool) (lev
 /-- The observations at level `ℓ` with their times, in the order of the events. -/
 noncomputable def Execution.lowOutputs (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
     (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated : Nat → Bool) (ℓ : Nat) : List (Obs × Nat) :=
-  (List.range x.size).filterMap fun i =>
-    ((x.obsOf outside conf clearance release ℓ i (x.event i)).orElse fun _ => x.viewOf outside level ℓ i).map
+  (List.range x.size).flatMap fun i =>
+    ((x.obsOf outside conf clearance release ℓ i (x.event i)).toList ++ (x.viewOf outside level ℓ i).toList).map
       fun o => (o, x.timeAt isolated i)
 
 /-- The inputs at level `ℓ` with their times, in the order of the events: a matching run must let them

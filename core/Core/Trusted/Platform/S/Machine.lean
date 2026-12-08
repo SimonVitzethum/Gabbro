@@ -97,7 +97,8 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
           if hw.sampling = true ∨ hw.doit = false ∨ touchesWord addr (w / 8) = true then
             some (read64 (q.apply fun _ => 0) w) else none
     else none
-  | .reg j r => if hw.sampling = true then (s.threads j).map fun u => u.reg r else none
+  | .reg j r => if hw.sampling = true ∨ hw.specFollowsCode = false then (s.threads j).map fun u => u.reg r
+      else none
   | .key a st => if hw.sampling = true then some (hw.keyOf a st) else none
   | .zero => some 0
   | .env v => if hw.sampling = true then some v else none
@@ -169,9 +170,11 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
         (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot, s.flushing⟩
   | outsideRead {s : SState} {party a : Nat} : SStep code os hw s (.outsideRead party a) s
   /-- Where the core samples its buffers, a party sharing it samples a word from any source at any time, with
-      no thread of the program at a load. -/
+      no thread of the program at a load; where speculation does not follow the code, another process reads
+      memory and the registers the host saved (its own speculation over the host's memory), nothing else. -/
   | sampled {s : SState} {src : Src} {v : Nat} :
-      (hw.sampling = true ∨ hw.specFollowsCode = false) → s.sampleOf hw 0 none src = some v →
+      (hw.sampling = true ∨ (hw.specFollowsCode = false ∧ ((∃ a, src = .mem a) ∨ ∃ j r, src = .reg j r))) →
+      s.sampleOf hw 0 none src = some v →
       SStep code os hw s (.sampled src v) s
 
   /-- A division that faults (by zero, or a quotient too wide) raises a fault the host answers by ending the
