@@ -25,7 +25,7 @@ variable {dR : Option (Nat × Nat)}
 
 theorem touchAddr_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (hrel : CtlRel evs c τ l t)
     (i : Instr) : touchAddr l i = t.touchAddr i := by
-  cases i <;> simp only [touchAddr, TCtl.touchAddr, Ctl.addr] <;> rw [← hrel.cap, ← hrel.reg] <;> rfl
+  cases i <;> simp only [touchAddr, TCtl.touchAddr, Ctl.addr, TCtl.addr] <;> rw [← hrel.cap, ← hrel.reg] <;> rfl
 
 /-- What an instruction shows the timing state is the same seen from A's controls and B's agreeing ones. -/
 theorem touchOf_rel {evs evs' : List Ev} {c : Ctx} {τ τ' : Nat} {l l' : Ctl} {t t' : TCtl}
@@ -216,8 +216,8 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
   | @forward fw n l w w' r k off order ty width v lb a' sc i hins hfw haddr _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
-    have hloc : l.addr k off = (t.cap k).base + t.reg off := by
-      show (l.cap k).loc + l.reg off = (t.cap k).base + t.reg off
+    have hloc : l.addr k off = t.addr k off := by
+      show wrapLoc ((l.cap k).loc + l.reg off) = wrapLoc ((t.cap k).base + t.reg off)
       rw [hrel.reg, ← hrel.cap k]
       rfl
     refine TransientB.forward (lb := lb) i hins' hfw (by rw [← hloc]; exact haddr) ?_
@@ -253,8 +253,8 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       · exact Or.inr ⟨tg, by rw [hrel.pc]; exact hins, by rw [hrel.pc]; exact htg⟩
     | forward idx =>
       obtain ⟨r, k, off, order, ty, width, a', v, hins, hfw, haddr⟩ := hB
-      have hloc : l.addr k off = (t.cap k).base + t.reg off := by
-        show (l.cap k).loc + l.reg off = (t.cap k).base + t.reg off
+      have hloc : l.addr k off = t.addr k off := by
+        show wrapLoc ((l.cap k).loc + l.reg off) = wrapLoc ((t.cap k).base + t.reg off)
         rw [hrel.reg, ← hrel.cap k]
         rfl
       exact ⟨r, k, off, order, ty, width, a', v, by rw [hrel.pc]; exact hins, hfw, by rw [hloc]; exact haddr⟩

@@ -21,6 +21,10 @@ def joinLabel (a b : Nat) : Nat := a ||| b
 /-- An address. -/
 abbrev Loc := Nat
 
+/-- An address computed from a base and an offset: it wraps around at `2 ^ 64`, as the processor's address
+    arithmetic does, so an offset can reach every word, below the base too. -/
+def wrapLoc (a : Nat) : Loc := a % 2 ^ 64
+
 /-- A context identifier. -/
 abbrev Ctx := Nat
 

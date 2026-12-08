@@ -54,11 +54,15 @@ def TCtl.cleared (t : TCtl) : TCtl :=
 def TCtl.init (code : Code) (c : Ctx) : TCtl :=
   ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => false, none⟩
 
+/-- The address an access through handle register `k` and offset register `off` names, modulo `2 ^ 64`, as
+    in A. -/
+def TCtl.addr (t : TCtl) (k off : Reg) : Nat := wrapLoc ((t.cap k).base + t.reg off)
+
 /-- The memory address an instruction accesses from the control `t`, or zero. -/
 def TCtl.touchAddr (t : TCtl) : Instr → Nat
-  | .load _ k off .. => (t.cap k).base + t.reg off
-  | .store k off .. => (t.cap k).base + t.reg off
-  | .swap _ k off .. => (t.cap k).base + t.reg off
+  | .load _ k off .. => t.addr k off
+  | .store k off .. => t.addr k off
+  | .swap _ k off .. => t.addr k off
   | _ => 0
 
 /-- What an instruction shows the hardware before it executes from the control `t`. -/

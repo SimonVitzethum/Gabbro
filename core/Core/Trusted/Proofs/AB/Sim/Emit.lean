@@ -71,11 +71,11 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     exact (exec_progStep hx : False)
   have hnext := hrel.next.mono (Nat.le_succ τ) hnc1
   cases hx with
-  | alloc k size label kind purpose layout exec base halign _ _ =>
+  | alloc k size label kind purpose layout exec base halign _ _ hbnd =>
     refine ⟨_, ?_, (hrel.withCap k _).mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.alloc (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t) k size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
-      E.dom (by rw [← hrel.reg]; exact halign)
+      E.dom (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd)
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg]
     exact hE
@@ -86,7 +86,8 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     rw [← hrel.cap k] at hE
     exact hE
   | load r k off order ty width =>
-    have hloc : (t.cap k).base + t.reg off = l.addr k off := by
+    have hloc : t.addr k off = l.addr k off := by
+      show wrapLoc ((t.cap k).base + t.reg off) = wrapLoc ((l.cap k).loc + l.reg off)
       rw [← hrel.cap k, ← hrel.reg]
       rfl
     obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
@@ -99,7 +100,8 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     rw [hloc, ← hrel.cap k, ← hrel.lab] at hE
     exact hE
   | store k off v order ty width auth =>
-    have hloc : (t.cap k).base + t.reg off = l.addr k off := by
+    have hloc : t.addr k off = l.addr k off := by
+      show wrapLoc ((t.cap k).base + t.reg off) = wrapLoc ((l.cap k).loc + l.reg off)
       rw [← hrel.cap k, ← hrel.reg]
       rfl
     refine ⟨t.next, ?_, hnext⟩
@@ -109,7 +111,8 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab] at hE
     exact hE
   | swap r k off v order ty width =>
-    have hloc : (t.cap k).base + t.reg off = l.addr k off := by
+    have hloc : t.addr k off = l.addr k off := by
+      show wrapLoc ((t.cap k).base + t.reg off) = wrapLoc ((l.cap k).loc + l.reg off)
       rw [← hrel.cap k, ← hrel.reg]
       rfl
     obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms

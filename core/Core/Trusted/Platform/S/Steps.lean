@@ -142,7 +142,8 @@ def SpecStep.Fits (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat �
   | .branch target => ∃ cc k, code t.rip = some (.jcc cc k) ∧ (target = k ∨ target = t.rip + 1)
   | .bypass _ => hw.doit = false ∧ ∃ d o, code t.rip = some (.load d o)
   | .skip => code t.rip = some .mfence
-  | .sample src => ∃ d o v, code t.rip = some (.load d o) ∧ samp (some (t.addr o)) src = some v
+  | .sample src => (∃ d o v, code t.rip = some (.load d o) ∧ samp (some (t.addr o)) src = some v) ∨
+      ∃ o r v, (code t.rip = some (.xchg o r) ∨ code t.rip = some (.cmpxchg o r)) ∧ samp (some (t.addr o)) src = some v
   | .xchg => ∃ o r, code t.rip = some (.xchg o r)
   | .cmpxchg => ∃ o r, code t.rip = some (.cmpxchg o r)
   | .clflush => ∃ o, code t.rip = some (.clflush o)
@@ -238,5 +239,21 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       runs as far as it fits. -/
   | squash {t : Thread} {m : Bytes} {ch : SpecStep} {sc : List SpecStep} :
       ¬ ch.Fits code hw samp start t m → Transient code hw samp start t m (ch :: sc) []
+  /-- A locked instruction may take the old word from a source as a load does: load value injection and buffer
+      sampling reach locked reads too. -/
+  | xchgSample {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)}
+      (src : Src) (v : Nat) :
+      code t.rip = some (.xchg o r) → samp (some (t.addr o)) src = some v →
+      Transient code hw samp start { (t.set r (word v)).next with buf := [] }
+        (write64 (t.view m) (t.addr o) (t.reg r)) sc rest →
+      Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, 0) :: rest)
+  | cmpxchgSample {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)}
+      (src : Src) (v : Nat) :
+      code t.rip = some (.cmpxchg o r) → samp (some (t.addr o)) src = some v →
+      Transient code hw samp start
+        (if word v = word (t.reg .rax) then { t.next with flags := cmpFlags (t.reg .rax) v, buf := [] }
+          else { (t.set .rax v).next with flags := cmpFlags (t.reg .rax) v, buf := [] })
+        (if word v = word (t.reg .rax) then write64 (t.view m) (t.addr o) (t.reg r) else t.view m) sc rest →
+      Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, 0) :: rest)
 
 end Gabbro.Core.S

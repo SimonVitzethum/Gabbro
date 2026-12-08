@@ -96,7 +96,7 @@ theorem crashRun_erfuellbar : ABundle crashDecl (State.empty fun _ => 0) crashRu
   have hctx : ∀ r ∈ crashRun, r.ctx = 0 := oneCtx_of_all rfl
   refine ⟨⟨crashRun_memorySafe, ?_, ?_, ?_, crashRun_crypto, ?_, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx,
       budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, crashRun_consistent, crashRun_images, ?_,
-      boundsMet_of_total (fun _ => rfl) (fun _ => rfl) (fun _ _ h => by cases h), crashRun_faithful, ?_⟩,
+      boundsMet_of_total (fun _ => rfl) (fun _ => rfl) (fun _ _ h => by cases h) rfl, crashRun_faithful, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       crashRun_typed, ?_, ?_, ?_, ?_, crashRun_reads⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))

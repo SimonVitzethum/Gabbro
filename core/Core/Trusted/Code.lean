@@ -97,8 +97,8 @@ def readsFrom (s : State) (l : Loc) : Option Nat :=
 def newestReceived (s : State) (c : Ctx) (q : Nat) : Option Msg :=
   ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = q)).getLast?).map Prod.snd
 
-/-- The address an access through handle register `k` and offset register `off` names. -/
-def Ctl.addr (l : Ctl) (k off : Reg) : Loc := (l.cap k).loc + l.reg off
+/-- The address an access through handle register `k` and offset register `off` names, modulo `2 ^ 64`. -/
+def Ctl.addr (l : Ctl) (k off : Reg) : Loc := wrapLoc ((l.cap k).loc + l.reg off)
 
 /-- The meaning of one instruction of context `c` with control `l` in reference state `s`: the reference
     step it performs (`none`: no step) and the control after it. `d` is the hardware's duration of the
@@ -112,7 +112,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | alloc (k : Reg) (size : Reg) (label : Nat) (kind : Nat) (purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat) :
       (0 < l.reg size → l.reg size % pageWords = 0 → base % pageWords = 0) →
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
-      (∀ cell, s.cells base = some cell → cell.state = .freed) →
+      (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
       Exec hw s c l d (.alloc k size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
         (l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true, 0⟩)
@@ -225,7 +225,7 @@ def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s :
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
       (∀ off ty w, layout off = some (ty, w) → off + w ≤ size) ∧
-      base % pageWords = 0 ∧ size % pageWords = 0
+      base % pageWords = 0 ∧ size % pageWords = 0 ∧ base + size ≤ 2 ^ 64
   | .grant c d cap a => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ a = none ∧
       decl.device d = false
   | .share c d cap => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ decl.device d = false

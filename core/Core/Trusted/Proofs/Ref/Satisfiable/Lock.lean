@@ -48,7 +48,7 @@ theorem lockRun_erfuellbar : ABundle lockDecl (State.empty fun _ => 0) lockRun :
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, lockRun_discipline, ?_, ?_, ?_, raceFree_of_oneCtx hctx,
       budgetsMet_of_total (fun _ => rfl) (fun _ _ h => by cases h; exact Nat.le_refl _), ⟨?_, requiredOrdered_of_all rfl⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_,
-      boundsMet_of_total (fun _ => rfl) (fun _ => rfl) (fun _ _ h => by cases h; exact Nat.le_refl _), ?_, ?_⟩,
+      boundsMet_of_total (fun _ => rfl) (fun _ => rfl) (fun _ _ h => by cases h; exact Nat.le_refl _) rfl, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockRun_exclusive, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_,
     protocolsKept_none, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
