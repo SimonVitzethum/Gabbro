@@ -101,7 +101,10 @@ public import Core.Trusted.Axiomatic.FlowB
   `bufferSamplingOff` a party sharing the core reads memory and registers itself, so a program that holds a
   secret (an answer above the lowest label, a random or private question, a guessing bound or a key) selects
   both: a key adds them itself, and for every other secret noninterference with time and the privacy and
-  guessing bounds hold on S only with them; and the host mitigates its own branch-target and return speculation on every entry,
+  guessing bounds hold on S only with them; the privacy bound on S speaks of everything an observer at every
+  level sees, the words threads load included, so a private answer reaches no word a thread loads before its
+  noise is added (a sum of private records in registers only), and its question needs a blind contract;
+  and the host mitigates its own branch-target and return speculation on every entry,
   as the row `speculationFollowsCode` states),
   the selected host contract of the operating system (which also carries the links between linked programs
   authentically, and maps memory to outside parties only outside the durable region of the program: the
@@ -289,7 +292,7 @@ noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ :
     List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List (Ctx → Prop) :=
   ((lastExec (M.initDom p) hs).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
     (M.decl p).level h.isolated ℓ, (lastExec (M.initDom p) hs).sharedSeen h.outsideTouches h.wall,
-    enabledSeenB (M.execsB p h) (M.initDom p) hs)
+    enabledSeenB (M.execsB p h) (M.decl p) (M.initDom p) hs)
 
 /-- The contexts program `p` declares as devices: their liveness is the device's named assumption. -/
 def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => dv.2.1 == c
