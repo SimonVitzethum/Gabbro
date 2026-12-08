@@ -6,8 +6,9 @@ public import Core.Trusted.Axiomatic.Execution
 /-
   Further guarantees of machine B stated over the event graph alone: memory limits (at every event, the
   cells a domain owns that are alive there take together at most the domain's declared limit), labels of
-  stored data (no write stores data above the label of its cell) and outside clearance (no handle granted to
-  an outside party names a cell above the party's clearance).
+  stored data (no write stores data above the label of its cell), outside clearance (no handle granted to
+  an outside party names a cell above the party's clearance), shares kept to their parties, hold limits of
+  locks, declared clauses kept, and typed access.
 -/
 
 @[expose] public section

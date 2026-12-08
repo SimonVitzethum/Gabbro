@@ -277,13 +277,13 @@ def Erasure : Prop :=
           ∃ f s' k'' a', z < f ∧ f < i ∧ tr[f]? = some (s', SEv.flushDone k'' a') ∧ a' / 64 = x / 64 ∧ s'.mem x = 0
 
 /-- Memory limits on S: at every step, the distinct live regions allocated by threads of a domain with a
-    limit add up to at most the limit. -/
+    limit add up to at most the limit, counted in words of eight bytes as the declaration (and A and B) count. -/
 def MemoryWithin : Prop :=
   ∀ i d lim, img.decl.memLimit d = some lim → ∀ cs : List Nat, cs.Nodup →
     (∀ c ∈ cs, ∃ base size label k, Allocates tr img c base size label ∧ tr.thread c = some k ∧
       DomainAt tr img k c d ∧ LiveAt tr img c i) →
     (cs.map fun c => match tr.op img c with
-      | some (.alloc _ size ..) => size
+      | some (.alloc _ size ..) => (size + 7) / 8
       | _ => 0).sum ≤ lim
 
 /-- The output at `i` of thread `k` on channel `ch` is a declared release: marked as one, and its context may

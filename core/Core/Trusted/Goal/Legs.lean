@@ -145,7 +145,9 @@ public import Core.Trusted.Axiomatic.FlowB
   bookkeeping either: which cells exist with which extent, generation, kind and label, which handles a context
   holds, which locks are held, and the return addresses of calls (the model keeps these outside of memory, so
   a memory fault hits only the data words of cells; the platform keeps them in memory a fault does not reach,
-  such as memory with error correction), that a device the text declares
+  such as memory with error correction), that no party observes the platform physically beyond what the machines show (power
+  draw, electromagnetic emanation, probing of buses or memory, remanence of memory after power-off), that a
+  device the text declares
   reaches memory coherently with the processors (a platform without coherent DMA is no platform of these rows),
   and the fairness of hardware and host in the
   progress legs; the outside is otherwise free in all three machines. The legs

@@ -97,15 +97,18 @@ def beforeHwS (h : List SChoice) : List SChoice :=
     it goes, how far, which source each sampled word comes from) and the source of every sample of a party
     sharing the core, never the values they show; the writes of the
     parties outside the program, with the value only where the party's label is within `ℓ`. Never an address
-    of code, the arguments of a call, any other answer, or the bytes of a store or of the memory. A trap
+    of code, the arguments of a call, any other answer, or the bytes of a store or of the memory (an input's host
+    stores show with its answer, where its label is within `ℓ`, else only where they go: the host's time follows the
+    addresses it stores to, and the whole range it fills is touched whatever it stores). A trap
     shows as a step of its thread: the scheduler picks the thread, the hardware decides whether it traps. -/
 def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
   | some (.exec k _) => some (.exec k 0)
   | some (.call k n args r ps) =>
     if (img.io.input n args).isNone then some (.call k 0 [] r ps) else
-    some (.call k 0 ((img.io.input n args).toList) (if (match img.io.input n args with
+    if (match img.io.input n args with
       | some q => decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q)
-      | none => true) then r else 0) [])
+      | none => true) then some (.call k 0 ((img.io.input n args).toList) r ps)
+    else some (.call k 0 ((img.io.input n args).toList) 0 (ps.map fun p => ⟨p.addr, []⟩))
   | some (.trap k) => some (.exec k 0)
   | some (.drain k _) => some (.drain k ⟨0, []⟩)
   | some (.flush k _) => some (.flush k 0)
@@ -138,10 +141,10 @@ def BlindS (ℓ : Nat) (A A' : SAdversary) : Prop :=
     observe img hw ℓ (traceOf os h) = observe img hw ℓ (traceOf os h') → viewS img ℓ (A h).1 = viewS img ℓ (A' h').1
 
 /-- The answer to a private question the step gives, which the adversary chooses. -/
-def privAnswerS (ch : SChoice) : Option Nat :=
+def privAnswerS (ch : SChoice) : Option (Nat × List (List Nat)) :=
   match ch.1 with
-  | some (.call _ n args r _) => match img.io.input n args with
-    | some q => if img.decl.random q = [] ∧ (img.decl.privacy q).isSome then some r else none
+  | some (.call _ n args r ps) => match img.io.input n args with
+    | some q => if img.decl.random q = [] ∧ (img.decl.privacy q).isSome then some (r, ps.map (·.bytes)) else none
     | none => none
   | _ => none
 
@@ -187,6 +190,18 @@ def stepsOfS (c : Nat) (h : List SChoice) : Nat :=
 def RunningS (c : Nat) (h : List SChoice) : Prop :=
   ∃ k t, (lastS os h).threads k = some t ∧ t.done = false ∧ img.decl.ctxOf t.entry = some c
 
+/-- A thread of context `c` was forced out in the history while it ran: another thread stopped it, or a trap
+    (of any thread) ended every thread. -/
+def StoppedS (c : Nat) (h : List SChoice) : Prop :=
+  ∃ j t, (lastS os h).threads j = some t ∧ img.decl.ctxOf t.entry = some c ∧ ∃ i ch, h[i]? = some ch ∧
+    ((∃ k n args r ps, ch.1 = some (.call k n args r ps) ∧ os.stops n args = some j) ∨ ∃ k, ch.1 = some (.trap k)) ∧
+    ∃ u, (lastS os (h.take i)).threads j = some u ∧ u.done = false
+
+/-- Context `c` has taken `n` steps and not ended by itself, as A's `StepsWithoutEnd`: a context forced out
+    counts as one that did not end in time (forcing it out never meets a bound it declares). -/
+def WithoutEndS (c n : Nat) (h : List SChoice) : Prop :=
+  (n ≤ stepsOfS img os c h ∨ StoppedS img os c h) ∧ (RunningS img os c h ∨ StoppedS img os c h)
+
 /-- The answers to question `q` in a history. -/
 def answersOfS (q : Nat) (h : List SChoice) : Nat :=
   (h.filter fun ch => match ch.1 with
@@ -205,11 +220,13 @@ def firstAnswerS (q : Nat) (h : List SChoice) : Option Nat :=
     | some (.call _ n args r _) => if img.io.input n args = some q then some r else none
     | _ => none
 
-/-- The adversaries differ in at most one answer to the private question `q`. -/
+/-- The adversaries differ in at most one answer to the private question `q` (with its stores, at the same
+    addresses). -/
 def NeighbourS (q : Nat) (A A' : SAdversary) : Prop :=
   ∃ j, ∀ h, A' h = A h ∨
-    (answersOfS img q h = j ∧ ∃ k n args r r' ps, (A h).1 = some (.call k n args r ps) ∧
-      img.io.input n args = some q ∧ (A' h).1 = some (.call k n args r' ps))
+    (answersOfS img q h = j ∧ ∃ k n args r r' ps ps', (A h).1 = some (.call k n args r ps) ∧
+      img.io.input n args = some q ∧ (A' h).1 = some (.call k n args r' ps') ∧
+      ps'.map (fun p => p.addr) = ps.map (fun p => p.addr))
 
 /-- The probabilistic guarantees on S, up to the first crash or fault of memory: every declared bound on ending holds,
     every context declared to end ends almost surely, every declared bound on the expected steps holds, every
@@ -221,9 +238,9 @@ def NeighbourS (q : Nat) (A A' : SAdversary) : Prop :=
 def ProbGuaranteesS : Prop :=
   ∀ A, ValidS img os hw A →
     (∀ c n p r, (c, n, p, r) ∈ img.decl.ends → ∀ m,
-      probS img os hw A (fun h => n ≤ stepsOfS img os c (beforeHwS h) ∧ RunningS img os c (beforeHwS h)) m ≤ 1 - (p : ℚ) / r) ∧
+      probS img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, img.decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ m,
-      probS img os hw A (fun h => n ≤ stepsOfS img os c (beforeHwS h) ∧ RunningS img os c (beforeHwS h)) m ≤ ε) ∧
+      probS img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ ε) ∧
     (∀ c b, img.decl.expected c = some b → ∀ m, expS img os hw A (fun h => (stepsOfS img os c (beforeHwS h) : ℚ)) m ≤ b) ∧
     (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidS img os hw A' → NeighbourS img q A A' →
       BlindS img os hw ℓ A A → BlindS img os hw ℓ A' A' → PayloadBlindS img os hw ℓ A → PayloadBlindS img os hw ℓ A' →

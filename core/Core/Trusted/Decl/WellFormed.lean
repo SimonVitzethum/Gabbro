@@ -38,7 +38,8 @@ def DeclLine.key : DeclLine → Option (Nat × Nat)
   | .row _ | .recover _ | .release _ _ | .deterministic | .ends .. | .terminates _ | .switch _ _ => none
 
 /-- The declarations of the text are well formed: every `declare` line of the header has a listed form, no
-    device is declared for context `0` (which it would replace), every bound `p / r` has `r` above zero, the
+    device is declared for context `0` (which it would replace), every bound `p / r` has `r` above zero, a bound on the time
+    to end counts at least one step (none is no bound, and A, B and S read it alike), the
     weights of every random question add up to more than zero and number at most `2 ^ 64` (every draw a word),
     a guessing bound is declared only of a random question and a privacy bound only of one that is not
     random (whose answer the outside gives), no entry names an outside party (whose code
@@ -47,13 +48,13 @@ def DeclLine.key : DeclLine → Option (Nat × Nat)
     noninterference at the lowest level keeps them out of the time of every step and the shared cells a
     co-resident party probes, and at each party's clearance out of the memory that party reads: neither of
     which the privacy bound measures), and no line after the header looks
-    like a declaration (`declareLine`). -/
+    like a declaration (`declareLine`, look-alike letters included). -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (∀ k, some (DeclLine.outside c k) ∉ declsOf text) ∧
       ∀ l, some (DeclLine.entry c l) ∉ declsOf text) ∧
     (∀ k, some (DeclLine.outside 0 k) ∉ declsOf text) ∧
-    (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < r) ∧
+    (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < n ∧ 0 < r) ∧
     (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → 0 < r) ∧
     (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → 0 < r) ∧
     (∀ q ws, some (DeclLine.random q ws) ∈ declsOf text → 0 < ws.sum ∧ ws.length ≤ 2 ^ 64) ∧

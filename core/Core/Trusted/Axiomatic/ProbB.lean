@@ -60,7 +60,8 @@ def AdversaryB.Valid (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat)
     (lastExec dom0 h).Extends x ∧ x.size = (lastExec dom0 h).size + 1 ∧ E x
 
 open Classical in
-/-- The chain up to the first execution with a crash or a fault, which no program logic controls. -/
+/-- The chain up to the first execution with a crash or a fault of memory, which no program logic controls (a
+    fault of a register is not cut, as over A). -/
 noncomputable def beforeHwB (h : List Execution) : List Execution :=
   h.takeWhile fun x => decide (∀ i, x.event i ≠ some .crash ∧ ∀ l v, x.event i ≠ some (.fault l v))
 

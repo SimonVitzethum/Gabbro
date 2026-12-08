@@ -365,9 +365,12 @@ def headerLine (line : List Char) : Bool :=
 
 /-- The letters of the first word of the line begin with `declare` in any case, whatever else it holds (a
     mistyped declaration, or one whose words a character other than a space or a tab joins, as a non-breaking
-    space). -/
+    space), or its first seven characters each are a character outside ASCII or the letter of `declare` there
+    in any case (a look-alike letter, as a Cyrillic `е`). -/
 def declareLine (line : List Char) : Bool := match wordsOf line with
-  | w :: _ => "declare".toList.isPrefixOf ((w.filter Char.isAlpha).map Char.toLower) | [] => false
+  | w :: _ => "declare".toList.isPrefixOf ((w.filter Char.isAlpha).map Char.toLower) ||
+      (decide (7 ≤ w.length) && ((w.take 7).zip "declare".toList).all fun (a, b) => decide (127 < a.toNat) || a.toLower == b)
+  | [] => false
 
 /-- The header of a text: its first lines up to the first line that is neither empty nor a `declare` line. -/
 def headerOf (text : String) : List (List Char) := (splitChars (· == '\n') text.toList).takeWhile headerLine
