@@ -186,16 +186,17 @@ theorem run_wrap_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key 
 /-- The cell of a key A finds of kind key was created in B with kind key and A's purpose. -/
 theorem key_created {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i : Nat} {r : Step} {key : Cap} (hr : run[i]? = some r) (hu : r.capUsed = some key) {cell : Cell}
-    (hcell : ((State.empty dom dR).after (run.take i)).cells key.loc = some cell) (hkind : cell.kind = .key) :
+    (hcell : ((State.empty dom dR).after (run.take i)).cells key.loc = some cell) (hkind : cell.kind = .key)
+    (hpos : 0 < cell.size) :
     ∃ n size owner label, (readX dom dR run).Created n (toHandle key).base size (toHandle key).gen owner label .key
-      cell.purpose := by
+      cell.purpose ∧ 0 < size := by
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hr).1
   obtain ⟨_, cell', hcell', _, hgen⟩ := usable_of_use hR hr hu
   rw [hcell] at hcell'
   cases hcell'
   obtain ⟨n', c', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) key.loc cell hcell
   rw [hkind] at he'
-  refine ⟨n', cell.size, cell.owner, cell.label, c', du', cell.layout, ?_⟩
+  refine ⟨n', cell.size, cell.owner, cell.label, ⟨c', du', cell.layout, ?_⟩, hpos⟩
   show (readRun (State.empty dom dR) [] run)[n']? = _
   rw [he']
   show some (Ev.alloc c' key.loc cell.size cell.gen cell.owner cell.label .key cell.purpose du' cell.layout) =
@@ -230,10 +231,10 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     rw [List.getElem?_eq_getElem hil] at hr
     rw [Option.some.inj hr] at hcy
     rw [← List.getElem?_eq_getElem hil] at hr
-    obtain ⟨⟨cell, hcell, hkind, hpurp⟩, halgo, hnon, _, hused⟩ := hcy
+    obtain ⟨⟨cell, hcell, hkind, hpurp, hkpos⟩, halgo, hnon, _, hused⟩ := hcy
     refine ⟨?_, by rw [ha, halgo]; rfl, ?_, fun nl v hnv => ?_⟩
     · rw [← hkey, ← hpurp]
-      exact key_created hR hr rfl hcell hkind
+      exact key_created hR hr rfl hcell hkind hkpos
     · intro hnone j c' key'' nonce'' purpose' algo'' d' nf'' hne hej
       rcases Classical.em (key''.base = key.base) with hkb | hkb
       · rcases Classical.em (key''.gen = key.gen) with hkg | hkg
@@ -276,7 +277,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         obtain ⟨⟨ncell, hnc, hnk, hpos⟩, hnotseen⟩ := hnon nl0 rfl
         have hHolds : ∃ hn, (readX dom dR run).Holds c hn i ∧ hn.base = nl0 ∧
             (readX dom dR run).LiveAt i hn.base hn.gen ∧
-            ∃ n size owner label p, (readX dom dR run).Created n nl0 size hn.gen owner label .nonce p := by
+            ∃ n size owner label p, (readX dom dR run).Created n nl0 size hn.gen owner label .nonce p ∧ 0 < size := by
           have hms := allSteps_at hR.guar.memorySafe hil
           rw [List.getElem?_eq_getElem hil] at hr
           rw [Option.some.inj hr] at hms
@@ -287,14 +288,14 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
           have hholds := holds_of_given hR.sw (Nat.le_refl i) (ev_of_run hr) (Or.inl ⟨rfl, rfl⟩)
             (fun l _ h1 h2 _ => absurd h2 (by omega)) hg hgive hnone
           have hcrN : ∃ n size owner label p,
-              (readX dom dR run).Created n nl0 size (toHandle ncap).gen owner label .nonce p := by
+              (readX dom dR run).Created n nl0 size (toHandle ncap).gen owner label .nonce p ∧ 0 < size := by
             obtain ⟨_, cell, hcell, _, hgen⟩ := hncU
             rw [hncl, hnc] at hcell
             cases hcell
             obtain ⟨n', c'', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) nl0 ncell hnc
             rw [hnk] at he'
             exact ⟨n', ncell.size, ncell.owner, ncell.label, ncell.purpose,
-              ⟨c'', du', ncell.layout, by rw [show (toHandle ncap).gen = ncell.gen from hgen]; exact he'⟩⟩
+              ⟨c'', du', ncell.layout, by rw [show (toHandle ncap).gen = ncell.gen from hgen]; exact he'⟩, hpos⟩
           refine ⟨toHandle ncap, hholds, hncl, ?_, hcrN⟩
           obtain ⟨a0, size, o, lb, kd, p0, hcr, hb0⟩ := created_hb_holds hR hholds
           obtain ⟨_, cell, hcell, hlive, hgen⟩ := hncU
@@ -352,12 +353,12 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     rw [List.getElem?_eq_getElem hil] at hr
     rw [Option.some.inj hr] at hcy hms
     rw [← List.getElem?_eq_getElem hil] at hr
-    obtain ⟨cell, hcell, hkind⟩ := hcy
+    obtain ⟨cell, hcell, hkind, hkpos⟩ := hcy
     obtain ⟨_, dcell, hdc, hdl, hpos, hdex, dcap, hdU, hdloc, hdw⟩ := hms
     refine ⟨?_, ?_⟩
-    · obtain ⟨n, size, owner, label, hc⟩ := key_created hR hr rfl hcell hkind
+    · obtain ⟨n, size, owner, label, hc, hsz⟩ := key_created hR hr rfl hcell hkind hkpos
       rw [← hkey]
-      exact ⟨n, size, owner, label, cell.purpose, hc⟩
+      exact ⟨n, size, owner, label, cell.purpose, hc, hsz⟩
     · obtain ⟨n', c'', du', _, he'⟩ := cells_created_kind dom run i (Nat.le_of_lt hil) dest dcell hdc
       -- the wrapping context holds a handle of the cell
       obtain ⟨g, hg, hgive, hnone⟩ := held_inv dom run dom i (Nat.le_of_lt hil) c dcap hdU.1
@@ -368,7 +369,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       rw [hdloc, hdc] at hc''
       cases hc''
       refine ⟨dest, dcell.size, dcell.gen, dcell.owner, dcell.label, toCellKind dcell.kind dcell.exec, dcell.purpose, n',
-        ⟨c'', du', dcell.layout, he'⟩, Nat.le_refl _, Nat.lt_add_of_pos_right hpos, ?_, ?_,
+        ⟨c'', du', dcell.layout, he'⟩, rfl, hpos, ?_, ?_,
         toHandle dcap, hholds, hdloc, hg'', hdw⟩
       rotate_left
       · rw [hdex]

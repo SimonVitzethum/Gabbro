@@ -89,6 +89,17 @@ structure SysIO where
   spawns : Nat → Bool := fun _ => false
   /-- The calls that force out the thread their first argument names. -/
   stops : Nat → Bool := fun _ => false
+  /-- The host hands the payload of an output on to the party of its channel only, and handles it in time and
+      footprint independent of its value (a dedicated output path that copies in constant time): a named
+      assumption of the contracts that state it, which the generic contract does not. Under it a co-resident
+      observer does not see the payload argument of an output call; under every other contract it does. -/
+  blind : Bool := false
+  /-- The registers a call keeps, besides `rax`, `rcx` and `r11`, which every call sets: every other register
+      the host may set to any value it computes from the call, its arguments and the caller's registers and
+      flags (a convention with volatile registers). -/
+  keeps : GReg → Bool := fun _ => true
+  /-- Whether a call keeps the flags; otherwise the host may set them as it sets a register it does not keep. -/
+  keepsFlags : Bool := true
 
 /-- Labels are sets of compartments, one per bit: data of label `a` may flow to a party of label `b` when every
     compartment of `a` is one of `b`; data computed from two values carries both their compartments (`|||`). -/
@@ -228,21 +239,25 @@ def STrace.DrainOf (tr : STrace) (img : SImage) (s d : Nat) : Prop :=
     ((∃ sd p, tr[d]? = some (sd, SEv.drain k p) ∧ tr.storesIn img k a s = tr.drainsIn k a d) ∨
       (∃ u, tr.stopDrains img d k u) ∧ tr.drainsIn k a d ≤ tr.storesIn img k a s)
 
-/-- The step at `m` puts bytes covering the address `a` into memory: a drained store, a locked write, or a stop
-    whose exit drains a store of the stopped thread. -/
+/-- The step at `m` puts a byte at the address `a` into memory: a drained store, a locked write, a stop whose
+    exit drains a store of the stopped thread, a write of an outside party or a fault of memory. -/
 def STrace.WritesMem (tr : STrace) (img : SImage) (m a : Nat) : Prop :=
   (∃ s k p, tr[m]? = some (s, SEv.drain k p) ∧ p.addr ≤ a ∧ a < p.addr + p.bytes.length) ∨
   (∃ acc, tr.access img m = some acc ∧ acc.locked = true ∧ acc.addr ≤ a ∧ a < acc.addr + 8) ∨
-  ∃ j u p, tr.stopDrains img m j u ∧ p ∈ u.buf ∧ p.addr ≤ a ∧ a < p.addr + p.bytes.length
+  (∃ j u p, tr.stopDrains img m j u ∧ p ∈ u.buf ∧ p.addr ≤ a ∧ a < p.addr + p.bytes.length) ∨
+  (∃ s party v, tr[m]? = some (s, SEv.outside party a v)) ∨
+  ∃ s v, tr[m]? = some (s, SEv.fault a v)
 
 /-- Thread `k` reads the word at `a` from memory at step `j`, not from its own store buffer. -/
 def STrace.ReadsMemory (tr : STrace) (j k a : Nat) : Prop :=
   ∃ t, tr.threadAt j k = some t ∧ ∀ p ∈ t.buf, ¬ (p.addr < a + 8 ∧ a < p.addr + p.bytes.length)
 
 /-- Synchronisation on S: a store before its arrival in memory; an atomic store that arrived in memory before
-    an atomic read of the same word that reads it from memory with no write of the word between; locked
+    an atomic read of the same word that reads it from memory with no write of any byte of the word between
+    (by a thread, the host, an outside party or a fault); locked
     instructions on one word, and a locked write before an atomic read of the word from memory; a spawn made
-    with an empty buffer before the new thread; an exit made with an empty buffer, or a stop, before a join of
+    with an empty buffer before the new thread; an exit or a stop that leaves the ending thread's buffer empty
+    (no store the host makes with the exit call is still buffered; a stop drains the buffer) before a join of
     the context of the thread that ends; every step of a thread, and every give to its context made with an
     empty buffer, before a stop of
     it (the forced exit drains the thread's buffer into memory and passes on what the thread holds); and every
@@ -252,13 +267,13 @@ def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
   (tr.DrainOf img i j ∨
     (∃ s a b, tr.DrainOf img s i ∧ tr.access img s = some a ∧ a.atomic = true ∧ tr.access img j = some b ∧
       b.atomic = true ∧ b.addr = a.addr ∧ tr.ReadsMemory j b.thread b.addr ∧
-      ∀ m, i < m → m < j → ¬ tr.WritesMem img m b.addr) ∨
+      ∀ m o, i < m → m < j → o < 8 → ¬ tr.WritesMem img m (b.addr + o)) ∨
     (∃ a b, tr.access img i = some a ∧ a.locked = true ∧ tr.access img j = some b ∧ b.atomic = true ∧
       b.addr = a.addr ∧ (b.locked = true ∨ (tr.ReadsMemory j b.thread b.addr ∧
-        ∀ m, i < m → m < j → ¬ tr.WritesMem img m b.addr))) ∨
+        ∀ m o, i < m → m < j → o < 8 → ¬ tr.WritesMem img m (b.addr + o)))) ∨
     (∃ k t th, tr.thread i = some k ∧ tr.threadAt (i + 1) k = some th ∧ th.buf = [] ∧ tr.starts i t ∧
       tr.thread j = some t ∧ ¬ CrashBetween tr i j) ∨
-    (∃ t th c, tr.ends i t ∧ tr.threadAt i t = some th ∧ (th.buf = [] ∨ tr.stops img i t) ∧
+    (∃ t th th' c, tr.ends i t ∧ tr.threadAt i t = some th ∧ tr.threadAt (i + 1) t = some th' ∧ th'.buf = [] ∧
       img.decl.ctxOf th.entry = some c ∧
       tr.op img j = some (.join c) ∧ ¬ CrashBetween tr i j) ∨
     (∃ t, tr.stops img j t ∧ (tr.thread i = some t ∨

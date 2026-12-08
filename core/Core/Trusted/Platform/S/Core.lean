@@ -245,8 +245,10 @@ structure SHw where
   /-- The word `syscall` leaves in `r11` for the flags of S: the whole flags register, with its fixed bits and
       the bits S does not model as this processor and system set them. -/
   rflags : Flags → Nat
-  /-- Whether the processor runs the instructions of S other than memory accesses, conditional jumps and
-      divisions in time independent of their operands (the row `dataIndependent` selects it). -/
+  /-- Whether the processor runs arithmetic and comparisons in time independent of their operands, and memory
+      accesses in time independent of the words they move (the row `dataIndependent` selects it); the
+      addresses of accesses, the directions of conditional jumps, the operands of divisions and of unkeyed
+      hashes stay observed regardless. -/
   doit : Bool
   /-- Whether `lfence` stops transient execution along the path it lies on (the row `speculationBarrier`
       selects it); a transient run redirected to another address (`Transient.redirect`) does not pass the
@@ -260,8 +262,9 @@ structure SHw where
   undef : Nat → Flags → Nat → Nat → Nat × Nat × Flags
   /-- Whether a transient load may sample the buffers of the core: values memory held before any update (a
       store, a locked write, a write of the outside, a fault) and stores in any thread's buffer, kept across a
-      crash (the row `bufferSamplingOff` clears it, asserting immunity to every class of such sampling: MDS,
-      TAA, GDS, RFDS, LVI, stale MMIO data). -/
+      crash (the row `bufferSamplingOff` clears it, asserting immunity to every class of such sampling,
+      including MDS, TAA, GDS, CacheOut/L1DES, SRBDS/CrossTalk, L1TF/Foreshadow, TSA-SQ, TSA-L1, RFDS, Zenbleed,
+      LVI, stale MMIO data and stale data of another context). -/
   sampling : Bool
   /-- Whether speculation follows the code: a transient run is redirected only at a conditional branch (the row
       `speculationFollowsCode` selects it). -/
@@ -303,6 +306,11 @@ structure Os where
   /-- The registers and flags the first thread of start `n` (after `n` crashes) begins with. -/
   restartRegs : Nat → GReg → Nat := fun _ _ => 0
   restartFlags : Nat → Flags := fun _ => ⟨false, false, false⟩
+  /-- The registers and flags of the calling thread after a call (before `rax`, `rcx` and `r11` are set),
+      chosen from the call, its arguments and the caller's registers and flags: the host contract names which it
+      keeps (`SysIO.keeps`, `OsOk.keepsRegs`); on the others a program may rely on nothing. -/
+  callRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat := fun _ _ regs _ => regs
+  callFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags := fun _ _ _ f => f
 
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]

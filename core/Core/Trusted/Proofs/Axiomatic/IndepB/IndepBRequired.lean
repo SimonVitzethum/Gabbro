@@ -112,7 +112,8 @@ theorem xReq_temporal : Temporal xReq := by
 theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
     Current xReq ∧ NoLeak xReq ∧ Confined xReq ∧ RightsShrink xReq := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i h e a d hi
+  · refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
+    intro i h e a d hi
     have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq

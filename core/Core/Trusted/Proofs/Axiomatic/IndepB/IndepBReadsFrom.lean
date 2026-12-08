@@ -103,6 +103,7 @@ theorem xRf_noEndsLoses : (∀ f base gen, ¬ xRf.Ends f base gen) ∧
 
 /-- The reads-from run is spatially safe. -/
 theorem xRf_spatial : Spatial xRf := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
   have hc := xRf_cases i _ hi
   rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩

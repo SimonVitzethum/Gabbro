@@ -249,7 +249,9 @@ def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 
 
 /-- Erasure on S: when a thread leaves a domain, its store buffer is empty, and after the instruction that
     leaves, its registers but the stack pointer and its flags hold zero and the stack pointer carries no data
-    above the new domain's level (as A clears the whole control of the context), and every word
+    above the new domain's level (as A clears the whole control of the context), the quotient the core keeps
+    of the last division carries none either (a faulting division of any thread reads it transiently; the
+    program clears it with a division of its own), and every word
     of secret data that a thread of the domain stored before, in this start, or in an earlier one when the
     word lies in the durable region (a secret made durable survives a crash; every other memory of an earlier
     start the operating system took back, and a fresh mapping reads zero, as A and B end every cell outside
@@ -264,6 +266,7 @@ def Erasure : Prop :=
     (∀ t, tr.threadAt i k = some t → t.buf = []) ∧
     (∀ t, tr.threadAt (i + 1) k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = ⟨false, false, false⟩) ∧
     LFlows ((tr.taint img (i + 1)).reg k .rsp) (img.decl.level d') ∧
+    LFlows (tr.taint img (i + 1)).quot (img.decl.level d') ∧
     ∀ d, DomainAt tr img k i d → ∀ w k' a, w < i → StoresSecret tr img w k' a →
       DomainAt tr img k' w d → (CrashBetween tr w i → ∃ x, a ≤ x ∧ x < a + 8 ∧ InDurable img x) →
       ∃ z b, tr.access img z = some b ∧ b.writes = true ∧ b.value = 0 ∧ b.addr = a ∧ SHb tr img w z ∧

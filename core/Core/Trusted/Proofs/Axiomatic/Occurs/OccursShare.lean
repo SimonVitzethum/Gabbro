@@ -101,6 +101,7 @@ theorem xShare_noEndsLoses : (∀ f base gen, ¬ xShare.Ends f base gen) ∧
 
 /-- The share run is spatially safe: it has no access. -/
 theorem xShare_spatial : Spatial xShare := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
   rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 

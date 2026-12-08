@@ -106,24 +106,51 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     writes only through a writable handle. -/
 theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom dR) run) :
     Spatial (readX dom dR run) := by
-  intro i hd e a d he
-  obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
-  have hms := allSteps_at h hk
-  generalize run[i] = r at hstep hms
-  cases r with
-  | access c via ev a' d' =>
-    cases hstep
-    obtain ⟨⟨_, cell, hcell, _, hgen⟩, cell', hcell', hlo, hhi, hw, _⟩ := hms
-    rw [hcell] at hcell'
-    cases hcell'
-    obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) via.loc cell hcell
-    refine ⟨hw, n, cell.size, o, cell.label, k, p, ⟨c', du, cell.layout, ?_⟩, hlo, hhi⟩
-    show (readRun (State.empty dom dR) [] run)[n]? = _
-    rw [hev]
-    show some (Ev.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout) =
-      some (Ev.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout)
-    rw [hgen]
-  | _ => cases hstep
+  refine ⟨fun i hd e a d he => ?_, fun i c a b dur fa fb he hx hhx => ?_⟩
+  · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    have hms := allSteps_at h hk
+    generalize run[i] = r at hstep hms
+    cases r with
+    | access c via ev a' d' =>
+      cases hstep
+      obtain ⟨⟨_, cell, hcell, _, hgen⟩, cell', hcell', hlo, hhi, hw, _⟩ := hms
+      rw [hcell] at hcell'
+      cases hcell'
+      obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) via.loc cell hcell
+      refine ⟨hw, n, cell.size, o, cell.label, k, p, ⟨c', du, cell.layout, ?_⟩, hlo, hhi⟩
+      show (readRun (State.empty dom dR) [] run)[n]? = _
+      rw [hev]
+      show some (Ev.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout) =
+        some (Ev.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout)
+      rw [hgen]
+    | _ => cases hstep
+  · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    have hms := allSteps_at h hk
+    have sized : ∀ x : Cap, Usable ((State.empty dom dR).after (run.take i)) c x →
+        (∃ cell, ((State.empty dom dR).after (run.take i)).cells x.loc = some cell ∧ 0 < cell.size) →
+        ∃ n size owner label kind purpose, (readX dom dR run).Created n (toHandle x).base size (toHandle x).gen
+          owner label kind purpose ∧ 0 < size := by
+      intro x hu hpos
+      obtain ⟨_, cell, hcell, _, hgen⟩ := hu
+      obtain ⟨cell', hcell', hpos'⟩ := hpos
+      rw [hcell] at hcell'
+      cases hcell'
+      obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) x.loc cell hcell
+      refine ⟨n, cell.size, o, cell.label, k, p, ⟨c', du, cell.layout, ?_⟩, hpos'⟩
+      show (readRun (State.empty dom dR) [] run)[n]? = _
+      rw [hev]
+      show some (Ev.alloc c' x.loc cell.size cell.gen o cell.label k p du cell.layout) =
+        some (Ev.alloc c' x.loc cell.size x.gen o cell.label k p du cell.layout)
+      rw [hgen]
+    generalize run[i] = r at hstep hms
+    cases r with
+    | ctEq c' a' b' d' =>
+      cases hstep
+      obtain ⟨hua, hub, hpa, hpb⟩ := hms
+      rcases hhx with rfl | rfl
+      · exact sized a' hua hpa
+      · exact sized b' hub hpb
+    | _ => cases hstep
 
 /-- Every comparison of the reading of a run whose comparisons take the declared duration takes it. -/
 theorem agree_constTime {d : Option Nat} {dom : Ctx → Domain} {run : Run}

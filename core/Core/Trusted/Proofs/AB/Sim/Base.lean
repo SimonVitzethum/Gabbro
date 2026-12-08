@@ -104,9 +104,9 @@ theorem CtlRel.withCap {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl}
   · rfl
   · exact h.cap r
 
-theorem CtlRel.take {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+theorem CtlRel.take {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} {n : Nat} (h : CtlRel evs c τ l t)
     (m : Reg) (am : Option Msg) (bm : Option (Nat × Message)) (hm : MsgRel evs c τ am bm) :
-    CtlRel evs c τ { l with msg := upd l.msg m am, pc := l.pc + 1 }
+    CtlRel evs c τ { l with msg := upd l.msg m am, taken := upd l.taken m n, pc := l.pc + 1 }
       { t with msg := fun r => if r = m then bm else t.msg r, pc := t.pc + 1 } := by
   refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.cap, fun r => ?_, h.rel⟩
   show MsgRel evs c τ (if r = m then am else l.msg r) (if r = m then bm else t.msg r)

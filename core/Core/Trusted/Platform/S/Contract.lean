@@ -66,6 +66,9 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
     r = args.getD 0 0 ∨ c.io.maps n args r = none
   /-- The operating system backs exactly the addresses the contract names with persistent memory. -/
   persists : ∀ x, os.persistent x = c.persistent x
+  /-- A call keeps the registers and the flags the contract says it keeps. -/
+  keepsRegs : ∀ n args regs f r, c.io.keeps r = true → os.callRegs n args regs f r = regs r
+  keepsFlags : ∀ n args regs f, c.io.keepsFlags = true → os.callFlags n args regs f = f
 
 /-- The range `[a, a + len)` is the durable region `dur` declares (in words of eight bytes). -/
 def IsDurable (dur : Option (Nat × Nat)) (a len : Nat) : Prop := ∃ b n, dur = some (b, n) ∧ a = 8 * b ∧ len = 8 * n
@@ -89,7 +92,8 @@ def FreshMaps (io : SysIO) (dur : Option (Nat × Nat)) (tr : STrace) : Prop :=
     `rdi` bytes at the address it returns; call `3` starts a thread at `rdi` with the stack `rsi`; call `4`
     ends the calling thread; call `5` maps `rsi` bytes at the address `rdi`; call `6` opens to party `rdi` a
     window onto `rdx` bytes at `rsi`, writable when `r10` is not zero, and call `7` closes the window of party
-    `rdi` at `rsi`; call `8` forces out the thread `rdi`. A mapping succeeds only with a page-aligned result inside the user range
+    `rdi` at `rsi`; call `8` forces out the thread `rdi`. Every call keeps every register but `rax`, `rcx` and
+    `r11`, and the flags (as Linux keeps them on x86-64). A mapping succeeds only with a page-aligned result inside the user range
     `[2 ^ 32, 2 ^ 47)` (the image lies below it); any other result is a failure, which maps nothing. Every
     other call is no call of the contract (which `S.EffectsFaithful` refuses). -/
 def genericContract : OsContract where
@@ -111,10 +115,16 @@ def genericContract : OsContract where
   spawnCall := 3
   exitCall := 4
 
-/-- The catalogue of host contracts a program text may select: number `0` is the generic contract, and no
-    other number selects one, so a program that names another is refused (`Goal.GabbroGoal`). -/
+/-- The generic contract with a blind output path (`SysIO.blind`): the host hands an output's payload to the
+    channel's party only and handles it in time and footprint independent of its value. -/
+def blindContract : OsContract := { genericContract with io := { genericContract.io with blind := true } }
+
+/-- The catalogue of host contracts a program text may select: number `0` is the generic contract, number `1`
+    the generic contract with a blind output path, and no other number selects one, so a program that names
+    another is refused (`Goal.GabbroGoal`). -/
 def osCatalogue : Nat → Option OsContract
   | 0 => some genericContract
+  | 1 => some blindContract
   | _ => none
 
 end Gabbro.Core.S

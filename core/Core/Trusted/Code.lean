@@ -39,6 +39,9 @@ structure Ctl where
   /-- The number register holds the direct result of a release function (a keyed hash `mac`, a comparison
       in constant time): only such a value may leave as a declared release. -/
   rel : Reg → Bool
+  /-- The number of answers the reference state had received in this start when the context last took into
+      message register `m`: an answer received at a later position is one the context has not taken. -/
+  taken : Reg → Nat := fun _ => 0
 
 /-- The handle an empty handle register holds; it names no allocation. -/
 def noCap : Cap := { loc := 0, gen := 0, write := false }
@@ -138,7 +141,10 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
           (auth.bind fun q => newestReceived s c (l.reg q)))) l.next
   | ask (qid : Reg) : Exec hw s c l d (.ask qid) (some (.ask c (l.reg qid))) l.next
   | take (m : Reg) (qid : Reg) :
-      Exec hw s c l d (.take m qid) none { l with msg := upd l.msg m (newestReceived s c (l.reg qid)), pc := l.pc + 1 }
+      Exec hw s c l d (.take m qid) none { l with
+        msg := upd l.msg m (newestReceived s c (l.reg qid)),
+        taken := upd l.taken m s.received.length,
+        pc := l.pc + 1 }
   | grant (k : Reg) (to : Reg) (auth : Option Reg) : Exec hw s c l d (.grant k to auth) (some (.grant c (l.reg to) (l.cap k) (auth.bind fun q => newestReceived s c (l.reg q)))) l.next
   | pick (k : Reg) (i : Reg) :
       Exec hw s c l d (.pick k i) none (l.withCap k (((s.held c)[l.reg i]?).getD noCap))

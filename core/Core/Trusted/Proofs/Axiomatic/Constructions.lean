@@ -114,7 +114,7 @@ theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ S
     · intro i j h; exact (oneAccess_noHb i j h).elim
   · intro h
     obtain ⟨_, n, size, owner, label, kind, purpose, hc, _⟩ :=
-      h 0 ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 oneAccess_event_zero
+      h.1 0 ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 oneAccess_event_zero
     obtain ⟨c, dur, ly, hn⟩ := hc
     have hev := oneAccess_event_some hn
     cases hev

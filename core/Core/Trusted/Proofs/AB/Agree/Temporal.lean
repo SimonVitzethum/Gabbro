@@ -90,7 +90,7 @@ theorem ctEq_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
   obtain ⟨cap, hcapU, rfl⟩ : ∃ cap, Usable ((State.empty dom dR).after (run.take i)) c cap ∧ toHandle cap = h := by
     rcases hh with rfl | rfl
     · exact ⟨a', hms.1, ha⟩
-    · exact ⟨b', hms.2, hb⟩
+    · exact ⟨b', hms.2.1, hb⟩
   have hcap : cap = a' ∨ cap = b' := by
     rcases hh with hh | hh
     · left

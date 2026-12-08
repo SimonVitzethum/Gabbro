@@ -1,0 +1,59 @@
+module
+
+public import Core.Trusted.Decl.Text
+
+/-! Well-formedness of the declarations of a program text: what the goal requires of every accepted text. -/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- The item a declaration sets, for the declarations that set one value per item: a tag for the form and the
+    bound, party, domain, question, channel or context it is about (zero for a global setting). Declarations
+    that add up (rows, releases, switches, recovery conditions, ending bounds, the flags) have none. -/
+def DeclLine.key : DeclLine → Option (Nat × Nat)
+  | .constTime _ => some (0, 0)
+  | .budget d _ => some (1, d)
+  | .memLimit d _ => some (2, d)
+  | .holdLimit l _ => some (3, l)
+  | .outside c _ => some (4, c)
+  | .domain c _ => some (5, c)
+  | .level d _ => some (6, d)
+  | .random q _ => some (7, q)
+  | .expected c _ => some (8, c)
+  | .privacy q _ _ => some (9, q)
+  | .guess q _ _ _ => some (10, q)
+  | .protocol ch _ => some (11, ch)
+  | .share d _ => some (12, d)
+  | .device _ c _ => some (13, c)
+  | .deviceBase _ => some (14, 0)
+  | .session ch _ _ _ => some (15, ch)
+  | .sends c _ => some (16, c)
+  | .asks c _ => some (17, c)
+  | .faults _ _ => some (18, 0)
+  | .os _ => some (19, 0)
+  | .label q _ => some (20, q)
+  | .durable _ _ => some (21, 0)
+  | .entry c _ => some (22, c)
+  | .row _ | .recover _ | .release _ _ | .deterministic | .ends .. | .terminates _ | .switch _ _ => none
+
+/-- The declarations of the text are well formed: every `declare` line of the header has a listed form, no
+    device is declared for context `0` (which it would replace), every bound `p / r` has `r` above zero, the
+    weights of every random question add up to more than zero, no entry names an outside party (whose code
+    runs outside the program), no item is declared twice (`DeclLine.key`), and no line after the header looks
+    like a declaration (`declareLine`). -/
+def DeclsWellFormed (text : String) : Prop :=
+  (∀ d ∈ declsOf text, d.isSome = true) ∧
+    (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (∀ k, some (DeclLine.outside c k) ∉ declsOf text) ∧
+      ∀ l, some (DeclLine.entry c l) ∉ declsOf text) ∧
+    (∀ k, some (DeclLine.outside 0 k) ∉ declsOf text) ∧
+    (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < r) ∧
+    (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → 0 < r) ∧
+    (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → 0 < r) ∧
+    (∀ q ws, some (DeclLine.random q ws) ∈ declsOf text → 0 < ws.sum) ∧
+    (∀ c l k, some (DeclLine.entry c l) ∈ declsOf text → some (DeclLine.outside c k) ∉ declsOf text) ∧
+    ((declLines text).filterMap DeclLine.key).Nodup ∧
+    ∀ line ∈ (splitChars (· == '\n') text.toList).dropWhile headerLine, declareLine line = false
+
+
+end Gabbro.Core.Ref

@@ -122,6 +122,7 @@ public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryWX
 public import Core.Trusted.Proofs.Ideal.IdealNonVacuous
 public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Goal.Legs
+public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Goal.Statement
 public import Core.Trusted.Platform.S.Machine
 public import Core.Trusted.Platform.S.Trace
@@ -152,7 +153,8 @@ public import Core.Waechter.Table.RootImports3
 
 
 
-public import Core.Trusted.DeclText
+public import Core.Trusted.Decl.Text
+public import Core.Trusted.Decl.WellFormed
 
 
 public import Core.Trusted.Reach

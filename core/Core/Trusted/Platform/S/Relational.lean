@@ -49,8 +49,9 @@ def inputs (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × Nat × List Pen
 
 /-- The steps of the environment of a run that the observer at `ℓ` may know (`low`) or not: the writes of the
     parties outside the image within `ℓ` (`low`) or not, and, as known, every crash, fault, glitch, the script of
-    every transient run (the environment trains the predictor) and the source of every sample of a party sharing
-    the core; each with its position. -/
+    every transient run (the environment trains the predictor), the source of every sample of a party sharing
+    the core and every write-back of a word the cache evicts by itself (the attacker forces evictions by cache
+    pressure); each with its position. -/
 def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
     | some (_, SEv.outside to a v) =>
@@ -60,6 +61,7 @@ def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
     | some (_, SEv.glitch k r v) => if low then some (i, .glitch k r v) else none
     | some (_, SEv.spec k sc _) => if low then some (i, .spec k sc []) else none
     | some (_, SEv.sampled src _) => if low then some (i, .sampled src 0) else none
+    | some (_, SEv.evict w) => if low then some (i, .evict w) else none
     | _ => none
 
 /-- The step shows only observations of the microarchitecture: a transient run or a sample of a party sharing the
@@ -164,9 +166,10 @@ def SObs.untimed : SObs → SObs
     writes of cells the observer can read); and of every thread, whatever its domain, the addresses its instructions and its
     transient runs touch, the direction of its conditional jumps and the operands of its divisions, of its
     arithmetic and of its comparisons (the cache, the branch predictor and the execution units are shared, as
-    A's timing cells are unless partitioned), every system call it makes with the bytes the call reads, fills
-    and stores (entering the kernel and its copies are measurable), and every byte a party within `ℓ` reads
-    from memory. -/
+    A's timing cells are unless partitioned), every system call it makes with its arguments and the bytes the
+    call reads, fills and stores (entering the kernel and its copies are measurable; the payload of a declared
+    release, and of every output under a contract whose output path is blind, `SysIO.blind`, as zero), and
+    every byte a party within `ℓ` reads from memory. -/
 def observations (ℓ : Nat) (tr : STrace) : List SObs :=
   (List.range tr.length).flatMap fun i =>
     let time := ((List.range i).filter fun m => (tr.thread m).isSome).length
@@ -222,9 +225,10 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
       | some (_, SEv.sampled _ v) => [.valOp 0 v time]
       | some (s, SEv.call k n args _ ps) =>
         .call n ((List.range args.length).filterMap fun j =>
-            if (match img.io.output n args, tr.ctx img i k with
+            if ((match img.io.output n args, tr.ctx img i k with
                 | some (ch, _, _), some c => decide (tr.op img i = some .released) && img.decl.release c ch
-                | _, _ => false) = true ∧ img.io.payloadArg n = some j then some 0 else args[j]?) time ::
+                | _, _ => false) = true ∨ img.io.blind = true) ∧ img.io.payloadArg n = some j then some 0
+            else args[j]?) time ::
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o => .touch (r.1 + o) time) ++
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o =>
             .hostRead (r.1 + o) ((s.threads k).elim 0 fun t => t.view s.mem (r.1 + o)) time) ++

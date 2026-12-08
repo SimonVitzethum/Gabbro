@@ -153,6 +153,7 @@ theorem runRightsShrink_hb03 : Hb runRightsShrink 0 3 :=
   Hb.trans runRightsShrink_hb01 (Hb.trans runRightsShrink_hb12 runRightsShrink_hb23)
 
 theorem runRightsShrink_spatial : Spatial runRightsShrink := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   rcases runRightsShrink_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq

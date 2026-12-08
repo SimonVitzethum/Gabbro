@@ -284,6 +284,7 @@ theorem runRaceFree_noHb43 : ¬ Hb runRaceFree 4 3 := by
   omega
 
 theorem runRaceFree_spatial : Spatial runRaceFree := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   rcases runRaceFree_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩

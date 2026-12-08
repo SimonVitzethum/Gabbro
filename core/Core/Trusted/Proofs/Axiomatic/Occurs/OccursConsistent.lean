@@ -62,6 +62,10 @@ theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
     exact absurd (uniqPreempt _ _ _ _ hev).2.1 (by decide)
 
 theorem occursSpatial : Spatial occursX := by
+  refine ⟨?_, fun i cc aa bb dd fa fb hev h hh => ?_⟩
+  swap
+  · obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd fa fb hev
+    rcases hh with rfl | rfl <;> exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, by decide⟩
   intro i h e a d hev
   obtain ⟨rfl, rfl, rfl, _, _⟩ := uniqAccess i h e a d hev
   refine ⟨?_, ?_⟩
@@ -279,7 +283,7 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCrypto i c key nonce purpose algo d nf hev
     have hC9 : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, _, rfl⟩
     refine ⟨?_, ?_, ?_, ?_⟩
-    · exact ⟨9, 1, 0, 0, hC9⟩
+    · exact ⟨9, 1, 0, 0, hC9, by decide⟩
     · rfl
     · intro _ j c' key' nonce' purpose' algo' d' nf' hne hej
       exact Or.inl fun _ => hne (uniqCrypto j c' key' nonce' purpose' algo' d' nf' hej).1
@@ -290,7 +294,7 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     have hC9w : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, _, rfl⟩
     have hD1 : occursX.Created 1 100 1 0 0 0 .data 0 := ⟨0, 0, _, rfl⟩
     refine ⟨?_, ?_⟩
-    · exact ⟨9, 1, 0, 0, 5, hC9w⟩
+    · exact ⟨9, 1, 0, 0, 5, hC9w, by decide⟩
     · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by decide, by decide, liveH0at15, by decide, occursH0, holdsH0wrap,
         rfl, rfl, rfl⟩
 

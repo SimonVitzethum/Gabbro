@@ -1,10 +1,10 @@
 module
 
-public import Core.Trusted.Goal.Legs
+public import Core.Trusted.Goal.LegsS
 
 /-
   The goal statement: the model is not degenerate (`CodeModel.NonVacuous`), and every accepted program keeps
-  every leg over A, B and S (`GabbroGoal`). The model and the legs are in `Goal.Legs`.
+  every leg over A, B and S (`GabbroGoal`). The model and the legs are in `Goal.Legs` and `Goal.LegsS`.
 -/
 
 @[expose] public section
@@ -14,7 +14,8 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
-/-- The model is not degenerate. Accepted programs exist, their selected rows can hold, and the premise
+/-- The model is not degenerate. Accepted programs exist, their selected rows can hold (on S together with a
+    host that keeps the selected contract), and the premise
     bundles of the conditional legs hold for accepted programs: a deterministic program on hardware without
     faults; a program that masks faults on hardware that faults; an infinite fair run of A with a context
     that has started and not ended; an infinite run of A fair with a bound and a started context of a domain
@@ -26,8 +27,12 @@ open Gabbro.Core.Axiomatic
     ranked wiring, with a fair system run of A that no link breaks, an intact system execution of B, and a
     system run on S over links that go up. Every kind of event of S and every marked operation occurs in a run
     of an accepted program's code on S along which the operating system maps fresh memory and the outside
-    writes only what it was given (`S.Runs`), and so
-    does an output. Every single leg that a program can break is broken by some refused program: each
+    writes only what it was given (`S.Runs`), every kind of transient step runs there (it fits where the
+    thread stands, it is not squashed), every kind of source gives a sampled or transiently loaded word, and
+    every kind of observation is seen but a host read (an accepted program's call makes the host read no
+    memory: A sends none with an output) and a trap; and so does an output, and an output that is no declared
+    release and sends data above the lowest label (under a contract whose output path is blind,
+    `S.SysIO.blind`), so the clearances of channels are not vacuous on S. Every single leg that a program can break is broken by some refused program: each
     guarantee of A (`AList`) and of B (`BList`) but those that hold by the construction of the machines
     (`aBuiltIn`, `bBuiltIn`), each guarantee of a run on S (`sRunList`, on a run along which the operating
     system maps fresh memory) and of the code on S (`sImageList`); noninterference over A and over B;
@@ -115,10 +120,25 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∀ e : S.SEv, (∀ k r v, e ≠ .glitch k r v) → (∀ k, e ≠ .trap k) → ∃ p os hw, ∃ tr : S.STrace, ∃ (i : Nat) (st : S.SState) (e' : S.SEv), M.accepts p ∧
     M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, e') ∧ e'.ctorIdx = e.ctorIdx) ∧
+  (∀ ch : S.SpecStep, ∃ p os hw, ∃ tr : S.STrace, ∃ (i k : Nat) (st : S.SState) (t : S.Thread) (ch' : S.SpecStep)
+      (sc : List S.SpecStep) (obs : List (Nat × Nat × Nat)), M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, .spec k (ch' :: sc) obs) ∧ st.threads k = some t ∧
+    ch'.Fits (M.simage p).code hw (st.sampleOf hw k) st.starts t st.mem ∧ ch'.ctorIdx = ch.ctorIdx) ∧
+  (∀ src : S.Src, ∃ p os hw, ∃ tr : S.STrace, ∃ (i : Nat) (st : S.SState) (src' : S.Src), M.accepts p ∧
+    M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧ src'.ctorIdx = src.ctorIdx ∧
+    ((∃ v, tr[i]? = some (st, .sampled src' v)) ∨
+      ∃ k t sc obs, tr[i]? = some (st, .spec k (.sample src' :: sc) obs) ∧ st.threads k = some t ∧
+        (S.SpecStep.sample src').Fits (M.simage p).code hw (st.sampleOf hw k) st.starts t st.mem)) ∧
+  (∀ o : S.SObs, (∀ a v t, o ≠ .hostRead a v t) → (∀ t, o ≠ .trap t) → ∃ p os hw ℓ, ∃ tr : S.STrace,
+    ∃ o' : S.SObs, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
+    o' ∈ S.observe (M.simage p) hw ℓ tr ∧ o'.ctorIdx = o.ctorIdx) ∧
   (∀ o : S.SOpV, ∃ p os hw, ∃ tr : S.STrace, ∃ i, ∃ o' : S.SOpV, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     S.Runs (M.simage p) os hw tr ∧ tr.op (M.simage p) i = some o' ∧ o'.ctorIdx = o.ctorIdx) ∧
   (∃ p os hw, ∃ tr : S.STrace, ∃ i k ch q v, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     S.Runs (M.simage p) os hw tr ∧ tr.output (M.simage p) i k ch q v) ∧
+  (∃ p os hw, ∃ tr : S.STrace, ∃ i k ch q v, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    S.Runs (M.simage p) os hw tr ∧ tr.output (M.simage p) i k ch q v ∧
+    ¬ S.DeclaredRelease tr (M.simage p) i k ch ∧ ¬ S.LFlows (tr.outLabel (M.simage p) i k) 0) ∧
   (∀ j, j < (M.AList "" []).length → j ∉ aBuiltIn → ∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ es u,
     ReachesBy (M.step p h) (M.init p) es u ∧ ¬ (M.AList p es).getD j True) ∧
   (∀ j, j < (M.BList "" (Execution.ofList [] fun _ => 0)).length → j ∉ bBuiltIn → ∃ p h, ¬ M.accepts p ∧
@@ -128,7 +148,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ¬ (sRunList tr (M.simage p)).getD j True) ∧
   (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ => False, fun _ _ => none, fun _ => false, fun _ => false, fun _ => 0,
       ⟨false, false, false⟩, fun _ _ _ _ _ => 0, fun _ _ _ _ => ⟨false, false, false⟩, fun _ _ => none,
-      fun _ _ => 0, fun _ => ⟨false, false, false⟩⟩
+      fun _ _ => 0, fun _ => ⟨false, false, false⟩, fun _ _ regs _ => regs, fun _ _ _ f => f⟩
       ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ _ _ => ⟨false, false, false⟩,
         fun _ _ _ => ⟨false, false, false⟩, fun _ => 0, fun _ => 0, false, false,
         fun _ _ _ _ => (0, 0, ⟨false, false, false⟩), false, false, fun _ => false⟩).length →
@@ -187,6 +207,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ¬ SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
       (deviceCtx p) s) ∧
   (∀ p, M.accepts p → ∃ h, M.rowsHold p h) ∧
+  (∀ p, M.accepts p → ∃ hw os, M.hwOkS p hw ∧ S.OsOk (M.scontract p) os) ∧
   (∀ e : CEv, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches (M.step p h) (M.init p) s ∧
     M.step p h s (some e') t ∧ e'.ctorIdx = e.ctorIdx) ∧
   (∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧

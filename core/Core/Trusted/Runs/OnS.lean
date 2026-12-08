@@ -84,17 +84,18 @@ def useMark : Option Msg → List (Nat × Nat)
 def slotCode (slots : List Bool) : Nat := slots.foldr (fun b acc => 2 * acc + if b then 1 else 0) 0
 
 /-- The operations of the language a step of A realises, in order, as S marks them, without addresses: the
-    creation of a cell (with its label, kind, size in words and the words its layout begins a slot at), the end of one, a grant or share (with the receiver and
+    creation of a cell (with its label, kind, size in words, purpose and the words its layout begins a slot at),
+    the end of one (freed for reuse or quarantined), a grant or share (with the receiver and
     whether it passes the right to write), a lock
     taken (with its rank) or released, a domain entered, a clause checked, a point marked or required, a
     cryptographic operation (with its purpose), a comparison in constant time (its begin and its end), a join
     (with the joined context), a wrap, an atomic access, a declared release, a revocation, a protect, and before
     an effect the answer it rests on (with its question). -/
 def aMarkList : Step → List (Nat × Nat)
-  | .alloc _ _ size label kind _ _ layout _ =>
-    [(0, Nat.pair label (Nat.pair (kindNum kind) (Nat.pair size (slotCode ((List.range size).map fun w =>
-      (layout w).isSome)))))]
-  | .free .. => [(1, 0)]
+  | .alloc _ _ size label kind purpose _ layout _ =>
+    [(0, Nat.pair label (Nat.pair (kindNum kind) (Nat.pair size (Nat.pair purpose (slotCode ((List.range size).map
+      fun w => (layout w).isSome))))))]
+  | .free .. => [(1, 1)]
   | .quarantine .. => [(1, 0)]
   | .grant _ d cap a => useMark a ++ [(2, Nat.pair d (if cap.write then 1 else 0))]
   | .share _ d cap => [(3, Nat.pair d (if cap.write then 1 else 0))]
@@ -116,9 +117,9 @@ def aMarkList : Step → List (Nat × Nat)
 
 /-- The same operation as S marks it. -/
 def sMarkOf : S.SOpV → Option (Nat × Nat)
-  | .alloc _ size label kind _ ly => some (0, Nat.pair label (Nat.pair kind (Nat.pair (size / 8)
-      (slotCode ((List.range (size / 8)).map fun w => decide ((8 * w, 8) ∈ ly))))))
-  | .finishRegion .. => some (1, 0)
+  | .alloc _ size label kind purpose ly => some (0, Nat.pair label (Nat.pair kind (Nat.pair (size / 8)
+      (Nat.pair purpose (slotCode ((List.range (size / 8)).map fun w => decide ((8 * w, 8) ∈ ly)))))))
+  | .finishRegion _ reuse => some (1, if reuse then 1 else 0)
   | .give t _ keep w => some (if keep then 3 else 2, Nat.pair t (if w then 1 else 0))
   | .acquire l rank => some (4, Nat.pair l rank)
   | .release l => some (5, l)

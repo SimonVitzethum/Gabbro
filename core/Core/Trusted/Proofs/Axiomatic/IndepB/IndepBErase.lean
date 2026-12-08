@@ -108,6 +108,7 @@ theorem xErase_noLoses : ∀ c h l, ¬ xErase.Loses c h l := by
 
 /-- The erasure run is spatially safe. -/
 theorem xErase_spatial : Spatial xErase := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hi
   have hc := xErase_cases i _ hi
   rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩

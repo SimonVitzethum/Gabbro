@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Code
-public import Core.Trusted.DeclText
+public import Core.Trusted.Decl.WellFormed
 public import Core.Trusted.Reading
 public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Axiomatic.Thread
@@ -30,7 +30,7 @@ public import Core.Trusted.Axiomatic.FlowB
   The goal over the trusted base. The model is the language: the code each program text elaborates to and
   the checker, both computable functions of the text (the guard refuses a goal theorem over a model that is
   not computed). The declarations, starting domains, releases and selected rows of the catalogue are read
-  from the program text by the trusted base (`DeclText`), and every accepted program declares only in the
+  from the program text by the trusted base (`Decl.Text`), and every accepted program declares only in the
   listed forms. The text also fixes what the outside cannot choose: the label of every answer, the durable region
   (a crash ends every cell and handle in A, B and S; the durable cell created again by the same domain, of the
   same kind and with a label the old one flows into, keeps its contents), the code each context begins with
@@ -78,8 +78,11 @@ public import Core.Trusted.Axiomatic.FlowB
   of step and event occurs in a run of an accepted program; and the premise bundles of the conditional legs
   hold for accepted programs. The assumptions are the selected rows of the hardware catalogue (for S also
   that the instructions S does not observe take time independent of their data: S observes the address of
-  every access and of every transient one, every jump direction, every division's operands and, unless the row
-  `dataIndependent` is selected, every arithmetic operand; a device
+  every access and of every transient one, every jump direction, every division's operands, the operands of
+  every unkeyed hash, the arguments of every system call (the payload of a declared release, and of every
+  output under a blind contract, aside) with the bytes the host reads for it, and, unless the rows
+  `dataIndependent` and `bufferSamplingOff` are both selected, every arithmetic and comparison operand and
+  every word a load or a store moves; a device
   the text declares acts as the program of its kind in the catalogue, `Platform.Devices`, which is part of its
   row, and on S is part of the host, confined to the windows given to it where the row `confined` names it;
   on S the rows `isolated`, `partitioned` and `timingFlush` count for nothing, since S shows every
@@ -89,17 +92,24 @@ public import Core.Trusted.Axiomatic.FlowB
   host gives a device or itself no window onto the program's persistent memory; the host sees every system
   call and keeps what the calls pass to it to itself, so it is no observer; its time and its footprint in the
   caches on a call depend only on the call's number, the ranges it reads and fills and the addresses it stores
-  to, its arguments and the bytes it reads, which S shows a co-resident party; a stop call completes before it
+  to, its arguments and the bytes it reads, which S shows a co-resident party, but not on the payload of an
+  output under a contract that states a blind output path (`S.SysIO.blind`, contract `1` of the catalogue);
+  a call keeps the registers and the flags the contract says it keeps (`S.SysIO.keeps`; the generic contract
+  keeps all but `rax`, `rcx` and `r11`, as Linux does on x86-64); a stop call completes before it
   returns; a fault of a division ends the program; a grant or share of an outside party is ordered after
   everything that party did before, as a host's mapping with its shootdown is), that every party reaching the
   program's memory is one the text declares (an outside party or a device: the platform has no other bus
   master that reaches it), that a crash ends every window the host gave an outside party (the platform resets
   its memory protection and its devices with the program), that a fault of the processor hits data only (the
   instruction pointer, the flags and the fetched code keep their values, `Hw.cpuFaults`), and on S that the
-  processor's registers do not fault at all (`hwOkS`: on S every access and every call goes through a
-  register, so a fault there breaks memory safety against which no code defends; lockstep cores or hardened
-  logic) and a fault of memory
-  never changes the code (the platform keeps the image intact, `Hw.faults`), that a device the text declares
+  processor's registers do not fault at all (`hwOkS` selects row 7, `reliableCompute`, for every program,
+  `rowsOfS`: on S every access and every call goes through a register, so a fault there breaks memory safety
+  against which no code defends; lockstep cores or hardened logic), that a fault of memory never changes the
+  code (the platform keeps the image intact, `Hw.faults`), and that it never changes the runtime's own
+  bookkeeping either: which cells exist with which extent, generation, kind and label, which handles a context
+  holds, which locks are held, and the return addresses of calls (the model keeps these outside of memory, so
+  a memory fault hits only the data words of cells; the platform keeps them in memory a fault does not reach,
+  such as memory with error correction), that a device the text declares
   reaches memory coherently with the processors (a platform without coherent DMA is no platform of these rows),
   and the fairness of hardware and host in the
   progress legs; the outside is otherwise free in all three machines. The legs
@@ -110,7 +120,11 @@ public import Core.Trusted.Axiomatic.FlowB
   only (`CryptoHygiene`: an operation without a nonce is the one use of its key, so no released result is
   compared against another). An unkeyed hash releases nothing (a dictionary would invert it); that no one
   finds a second word with the hash of a given one (`Hw.hash`, second-preimage resistance) is assumed as well:
-  a unit that installs only what hashes to a fused digest (the microcode unit) relies on it.
+  a unit that installs only what hashes to a fused digest (the microcode unit) relies on it. The key store is
+  volatile, so every key, the attestation key of a measurement unit included, is fresh at every start; that a
+  verifier learns the attestation key of each start (as a TPM certifies a fresh attestation key under its
+  persistent endorsement key, which no program reaches and which certifies only keys) is assumed of the
+  platform that declares such a unit.
 -/
 @[expose] public section
 
@@ -121,7 +135,7 @@ open Gabbro.Core.Axiomatic
 
 /-- What the model of the language supplies: for every program text, the code it elaborates to, and the
     checker, both functions computed from the text. The declarations, the starting domains and the selected
-    rows are not supplied by the model: the trusted base reads them from the text itself (`DeclText`). -/
+    rows are not supplied by the model: the trusted base reads them from the text itself (`Decl.Text`). -/
 structure CodeModel where
   /-- The code a program text elaborates to, before the declared devices are placed. -/
   elaborate : String → Code
@@ -145,12 +159,13 @@ def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOf
 
 open Classical in
 /-- The rows of the catalogue program `p` selects, read from its text; a program whose code computes a keyed
-    hash selects data-independent timing, the speculation barrier, speculation that follows the code and immunity
+    hash or another keyed operation (`mac`, `crypto`) selects data-independent timing, the speculation barrier, speculation that follows the code and immunity
     to buffer sampling too (rows 5, 10, 12 and 15), since only there the operation shows nothing of its data, no
     transient run reaches a `mac` and shows its result, an oracle under the key, and no co-resident party samples
     a key from the buffers of the core. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
-  rowsOfText p ++ (if ∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu) then [5, 10, 12, 15] else [])
+  rowsOfText p ++ (if (∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+      ∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al) then [5, 10, 12, 15] else [])
 
 /-- The selected rows of the one catalogue hold of the hardware choice `h`. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
@@ -252,97 +267,6 @@ def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
     LockRanked x ∧ ErasesOrdered x ∧ CrashScoped x (M.decl p).outside (durableOfText p) ∧
     x.SwitchesDeclared (M.decl p).switches
 
-/-- The declarations of program `p` in machine S's terms, as the trusted base reads them from its text: by
-    context, the context of each start address read from the entries the text declares (`declare entry C L`,
-    the code the rules produce for line `L`); the recovery invariant reads durable memory in words of eight
-    bytes. -/
-def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
-  let d := Decl.ofText p
-  { ctxOf := M.srules.ctxOf p (entriesOfText p), outside := d.outside, domain0 := domainsOfText p, level := d.level,
-    clearance := d.clearance, memLimit := d.memLimit, budget := d.budget, share := d.share,
-    holdLimit := d.holdLimit, reach := d.reach, release := d.release, protocol := d.protocol,
-    session := d.session, ctDuration := d.constDuration, recover := fun b => d.recover (fun l => S.read64 b (8 * l)),
-    deterministic := d.deterministic, faults := d.faults, random := d.random, ends := d.ends,
-    terminates := d.terminates, expected := d.expected, privacy := d.privacy, guess := d.guess,
-    qlabel := labelOfText p, durable := durableOfText p, switches := d.switches,
-    device := fun c => (devicesOfText p).any fun dv => dv.2.1 == c }
-
-/-- The host contract program `p` selects, with the durable region the text declares as the memory the host
-    backs persistently (every other byte is lost at a crash); a program that names no contract of the catalogue
-    is refused (`GabbroGoal`), so the default never applies to an accepted program. -/
-def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
-  { (S.osCatalogue (osOfText p)).getD S.genericContract with
-    persistent := fun x => match durableOfText p with
-      | some (b, n) => decide (8 * b ≤ x ∧ x < 8 * b + 8 * n)
-      | none => false }
-
-/-- The image of program `p` on machine S: the code its rules produce, with its declarations and the
-    classification of system calls of its host contract. -/
-def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p (M.sdeclOf p) (M.scontract p).io
-
-/-- A hardware of S that the selected rows of program `p` admit: it computes the release function of a
-    hardware choice the rows admit, loads the image below `2 ^ 32` (the generic contract maps above), crashes,
-    faults in memory or faults in the processor only where that choice does, runs its arithmetic in time independent of the data exactly when the row `dataIndependent` is
-    selected, stops transient execution at `lfence` exactly when the row `speculationBarrier` is, and confines
-    exactly the parties the row `confined` names to the windows the program opens to them. -/
-def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
-  ∃ h, M.rowsHold p h ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧ (hw.crashes = true → h.crashes = true) ∧
-    (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧
-    (∀ i, hw.retAddr i < 2 ^ 32) ∧ (hw.doit = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 5) ∧ (hw.specBarrier = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 10) ∧
-    (hw.sampling = false ↔ ∃ i ∈ M.rowsOf p, i % 16 = 15) ∧
-    (hw.specFollowsCode = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 12) ∧ hw.cpuFaults = false ∧
-    ∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOf p, i % 16 = 0 ∧ i / 16 = c
-
-/-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps
-    its host contract and on hardware its rows admit, exchanges with the outside, in one order and context by
-    context, what some run of A of the program does, and each context of the program realises the same
-    operations of the language, in order (so the marked operations of the code are those of the program, none
-    left out and none made up; spawns, ends, erasures, persists, questions and fences carry no mark: S's own
-    legs and the exchanges cover them); a declared device is part of the host on S: no thread of the image runs it, and the program's
-    exchanges with it are compared, never its own; every run of A whose outside answers only questions asked and
-    passes the program no memory at all (the host of S maps memory only on a call, which A's outside does not
-    model) is done so by a run on S under such
-    an operating system in which the outside parties and devices write through windows exactly what they write
-    and erase in the run of A outside the cells they created and kept, byte by byte and in order (so the code on S never waits for a write the program's outside
-    does not make) (a run of A that explains a run of S crashes only where the run of S does, crashes included
-    in the exchanges, takes no more faults of memory than it, and a fault of a register of the same context for
-    each fault of a register of S, in order), on every hardware of S with
-    the same hash, keyed hash and kinds of crash and fault; and when the code of A
-    has only sequentially consistent atomics, no run on S executes a plain store marked atomic. -/
-def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
-  (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw (S.SState.start os) tr s →
-    S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr → S.OutsideKeeps tr (M.simage p) hw.confined →
-    (∀ (i : Nat) st k rip t c, tr[i]? = some (st, S.SEv.exec k rip) → st.threads k = some t →
-      (M.simage p).decl.ctxOf t.entry = some c → (M.sdeclOf p).device c = false) ∧
-    ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.crashes = hw.crashes ∧ h.faults = hw.faults ∧
-      h.cpuFaults = hw.cpuFaults ∧ ReachesBy (M.step p h) (M.init p) es u ∧
-      ((emitted CEv.emit es).filter (fun r => match r with | .fault .. => true | _ => false)).length ≤
-        (tr.filter fun q => match q.2 with | .fault .. => true | _ => false).length ∧
-      (es.filterMap fun e => match e with | some (.glitch c ..) => some c | _ => none) =
-        (tr.filterMap fun q => match q.2 with
-          | .glitch k _ _ => (q.1.threads k).bind fun t => (M.simage p).decl.ctxOf t.entry
-          | _ => none) ∧
-      S.exchangesAll (M.simage p) tr =
-        (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
-      ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
-        sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
-  (∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.init p) es u → AnswersAsked (emitted CEv.emit es) →
-    (∀ c d cap a, (M.decl p).outside c = true → Step.grant c d cap a ∉ emitted CEv.emit es) →
-    (∀ c d cap, (M.decl p).outside c = true → Step.share c d cap ∉ emitted CEv.emit es) →
-    ∀ hw : S.SHw, hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
-    ∃ keyOf os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os { hw with keyOf := keyOf } (S.SState.start os) tr s ∧
-      S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧ S.OutsideKeeps tr (M.simage p) hw.confined ∧
-      S.exchangesAll (M.simage p) tr =
-        (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
-      (∀ party, (M.decl p).outside party = true ∨ (M.sdeclOf p).device party = true →
-        sOutsideBytes tr party = (aOutsideWrites (emitted CEv.emit es) party).flatMap wordBytes) ∧
-      ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
-        sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
-  (Code.ScOnly (M.code p) → ∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw →
-    S.SRun (M.simage p) os hw (S.SState.start os) tr s → ∀ (i : Nat) (st : S.SState) k rip o r,
-      tr[i]? = some (st, S.SEv.exec k rip) →
-      (M.simage p).code rip = some (.store o r) → (M.simage p).ann rip ≠ some .atomic)
-
 /-- The legs of A for program `p` along the events `es`, one by one. -/
 def CodeModel.AList (M : CodeModel) (p : String) (es : List (Option CEv)) : List Prop :=
   let i := M.start p
@@ -382,23 +306,6 @@ def CodeModel.BList (M : CodeModel) (p : String) (x : Execution) : List Prop :=
    SharesConfined x, HoldWithin x d.holdLimit, x.ReleasesDeclared d.release, Typed x, x.ProtocolsKept d.protocol,
    x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnsConfined x d.device, LockRanked x, ErasesOrdered x,
    Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches]
-
-/-- The legs of a run of an image on S, one by one. -/
-def sRunList (tr : S.STrace) (img : S.SImage) : List Prop :=
-  [S.MemSafe tr img, S.Disjoint tr img, S.RaceFree tr img, S.LockDiscipline tr img, S.LockExclusive tr img,
-   S.Confined tr img, S.NoLeak tr img, S.Erasure tr img, S.MemoryWithin tr img, S.NoDownFlow tr img,
-   S.ClausesKept tr img, S.Required tr img, S.AskProvenance tr img, S.Current tr img, S.CryptoHygiene tr img,
-   S.ConstTime tr img, S.BudgetsMet tr img, S.HoldWithin tr img, S.CrashConsistent tr img,
-   S.ProtocolsKept tr img, S.ReachKept tr img, S.ReleasesDeclared tr img, S.OncePerStart tr img,
-   S.CtxKnown tr img, S.SwitchesDeclared tr img, S.StoresWithinLabel tr img, S.AnswersCurrent tr img, S.Typed tr img,
-   S.SharedMarked tr img]
-
-/-- The legs of the code of an image on S that compare runs or follow runs without end, one by one. -/
-def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=
-  [∀ ℓ, S.Secure img os hw ℓ false, ∀ ℓ, S.Secure img os hw ℓ true, ∀ ℓ, S.ProbSecure img os hw ℓ,
-   S.ProbGuaranteesS img os hw, S.Deterministic img os hw, S.SeqConsistent img os hw, S.Portable img os hw,
-   S.Progresses img os hw, S.SharesKept img os hw, S.Continues img os hw, S.RefinesIdealS img os hw, S.EffectsFaithful img os hw,
-   S.FaultsMasked img os hw]
 
 /-- On the infinite run `state`, `label` of program `p` with finitely many faults (a fairness premise of the
     hardware), every started context of the program (no device) that has not ended advances again, unless the

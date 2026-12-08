@@ -56,6 +56,7 @@ theorem runTemporal_wf : runTemporal.WellFormed := by
   exact w
 
 theorem runTemporal_spatial : Spatial runTemporal := by
+  refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
   intro i h e a d hacc
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hacc
   cases heq
