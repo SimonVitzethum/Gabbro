@@ -50,9 +50,14 @@ def SOpV.synchronizes (reach : Nat → Bool) : SOpV → Bool
   | _ => false
 
 /-- A strongly fair scheduler with bound `b`: a thread that can step at every step of a stretch of `b` steps
-    steps within it. -/
+    steps within it, a buffered store reaches memory (or the buffer empties) within `b` steps, and an issued
+    flush completes within `b` steps, unless the machine crashes first (as real hardware drains its buffers and
+    completes its flushes in bounded time). -/
 def BoundedFair (img : SImage) (os : Os) (hw : SHw) (b : Nat) (st : Nat → SState) (lb : Nat → SEv) : Prop :=
-  ∀ n k, (∀ m, n ≤ m → m < n + b → Enabled img os hw (st m) k) → ∃ m, n ≤ m ∧ m < n + b ∧ (lb m).thread = some k
+  (∀ n k, (∀ m, n ≤ m → m < n + b → Enabled img os hw (st m) k) → ∃ m, n ≤ m ∧ m < n + b ∧ (lb m).thread = some k) ∧
+  (∀ n k t, (st n).threads k = some t → t.buf ≠ [] → ∃ m p, n ≤ m ∧ m < n + b ∧ (lb m = .drain k p ∨ lb m = .crash ∨
+    ∀ t', (st (m + 1)).threads k = some t' → t'.buf = [])) ∧
+  ∀ n k a, (k, a) ∈ (st n).flushing → ∃ m, n ≤ m ∧ m < n + b ∧ (lb m = .flushDone k a ∨ lb m = .crash)
 
 
 /-- Thread `k` advances at step `m`: a system call of it that reaches the outside or starts or ends a thread

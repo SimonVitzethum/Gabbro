@@ -203,11 +203,17 @@ def EnabledSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (
   ∃ trs' dlv' p, SysRun imgs oss hws n w trs' dlv' ∧ (∀ k i j, dlv k i = some j → dlv' k i = some j) ∧
     trs' k = trs k ++ [p] ∧ (∀ k', k' ≠ k → trs' k' = trs k') ∧ p.2.thread = some th
 
-/-- A strongly fair chain of system runs: a thread that can step again and again does step again and again. -/
+/-- A strongly fair chain of system runs: a thread that can step again and again does step again and again,
+    and a program whose trace ends with a buffered store or an issued flush takes a drain or a flush completion
+    (or a crash) later, as `Fair` asks of one run. -/
 def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink)
     (trs : Nat → Nat → STrace) (dlvs : Nat → Nat → Nat → Option Nat) : Prop :=
-  ∀ k th, k < n → (∀ t, ∃ t', t ≤ t' ∧ EnabledSysS imgs oss hws n w (trs t') (dlvs t') k th) →
-    ∀ t, ∃ t' p, t ≤ t' ∧ trs (t' + 1) k = trs t' k ++ [p] ∧ p.2.thread = some th
+  (∀ k th, k < n → (∀ t, ∃ t', t ≤ t' ∧ EnabledSysS imgs oss hws n w (trs t') (dlvs t') k th) →
+    ∀ t, ∃ t' p, t ≤ t' ∧ trs (t' + 1) k = trs t' k ++ [p] ∧ p.2.thread = some th) ∧
+  ∀ k t, k < n → (∀ s, SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs t k) s →
+      (∃ th u, s.threads th = some u ∧ u.buf ≠ []) ∨ s.flushing ≠ []) →
+    ∃ t' p, t ≤ t' ∧ trs (t' + 1) k = trs t' k ++ [p] ∧
+      (∃ th q, p.2 = .drain th q) ∨ (∃ th a, p.2 = .flushDone th a) ∨ p.2 = .crash
 
 /-- The system kept on S: when every link is declared dually, in every system run without a crash, the messages
     over every link walk its session as each end sees them (as in A and B, whatever the order of the links);
@@ -229,12 +235,16 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
         (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
         (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
+        (∀ k' (i : Nat) (s : SState) a v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.fault a v)) ∧
+        (∀ k' (i : Nat) (s : SState) q r v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.glitch q r v)) ∧
         ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (oss k) (trs' k) i t) ∧
     ((∀ l ∈ w, l.a < l.b) → ∀ g : List (Nat × Nat), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnS imgs oss hws w trs dlv p.1 p'.1 p.2) →
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
         (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
         (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
+        (∀ k' (i : Nat) (s : SState) a v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.fault a v)) ∧
+        (∀ k' (i : Nat) (s : SState) q r v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.glitch q r v)) ∧
         ∃ p ∈ g, ∃ i, (trs p.1).length ≤ i ∧ AdvancesAt (imgs p.1) (oss p.1) (trs' p.1) i p.2)) ∧
   ((∀ l ∈ w, l.a < l.b) → ∀ trs dlvs, SysChainS imgs oss hws n w trs dlvs → FairSysS imgs oss hws n w trs dlvs →
     (∀ t k (i : Nat) (s : SState), k < n → (trs t k)[i]? ≠ some (s, SEv.crash)) →

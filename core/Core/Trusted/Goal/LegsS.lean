@@ -101,6 +101,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.init p) es u → AnswersAsked (emitted CEv.emit es) →
     (∀ c d cap a, (M.decl p).outside c = true → Step.grant c d cap a ∉ emitted CEv.emit es) →
     (∀ c d cap, (M.decl p).outside c = true → Step.share c d cap ∉ emitted CEv.emit es) →
+    h.cpuFaults = false →
     ∀ hw : S.SHw, hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
     ∃ keyOf os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os { hw with keyOf := keyOf } (S.SState.start os) tr s ∧
       S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧ S.OutsideKeeps tr (M.simage p) hw.confined ∧

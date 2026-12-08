@@ -32,7 +32,8 @@ inductive ArithOp where
 
 /-- The value of an arithmetic operation on two words, as the hardware computes it: a register holds a word
     (`Ctl.set` keeps the low 64 bits), so addition and multiplication wrap and subtraction is in two's
-    complement. -/
+    complement; the value of a division or remainder by zero is a convention of the model (the hardware traps
+    or gives another value), and an accepted program never divides by zero. -/
 def ArithOp.eval : ArithOp → Nat → Nat → Nat
   | .add, a, b => a + b
   | .sub, a, b => a + 2 ^ 64 - b % 2 ^ 64
