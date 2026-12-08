@@ -321,6 +321,8 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
   | .pass => ∃ i, code.instr l.pc = some i ∧ i.passable = true
   | .alloc _ => ∃ k size label kind purpose layout exec,
       code.instr l.pc = some (.alloc k size label kind purpose layout exec)
+  | .current _ => (∃ r k off order ty width, code.instr l.pc = some (.load r k off order ty width)) ∧
+      hw.bufferSampling = true
 
 /-- A transient execution of context `c` from the control `l` along the script `sc` of the hardware's
     choices: instructions of the code run with the context's registers and the current memory, without any
@@ -389,6 +391,17 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
       runs as far as it fits. -/
   | squash {fw : List (Loc × Nat)} {l : Ctl} {w : Nat} {ch : TChoice} {sc : List TChoice} :
       ¬ ch.Fits code hw s c fw l → Transient code hw s c tl fw 0 l w w (ch :: sc)
+  /-- A load takes the word memory holds now at any address, where the core predicts load addresses or
+      values (load-address and load-value prediction learn them from other loads at the same address of the
+      code, another context's included) or samples its buffers: the row `bufferSamplingOff` names the hardware
+      that does neither. -/
+  | current {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} {r k off : Reg} {order : Order}
+      {ty width lb : Nat} {sc : List TChoice} (a : Nat) :
+      code.instr l.pc = some (.load r k off order ty width) → hw.bufferSampling = true →
+      Transient code hw s c tl fw n (l.set r (s.word a) lb).next
+        (hw.touch w (.load r k off order ty width)
+          (touchOf l (l.set r (s.word a) lb).next (.load r k off order ty width))) w' sc →
+      Transient code hw s c tl fw (n + 1) l w w' (.current a :: sc)
 
 /-- The events of a code run: a step of context `c` with its reference step and whether it is visible,
     or a step of the outside. -/

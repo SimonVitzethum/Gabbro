@@ -81,10 +81,11 @@ def OutsideAct : Option (SState × SEv) → Prop
 /-- At step `m` thread `k` waits for the outside: it spins (a nonempty run of its own instructions and the
     drains of its own stores alone, without advancing, brings it and memory back to where they are), and in every run of the host from there that keeps the
     contract and has no crash and no fault, every advance of `k` comes after an action of the outside (an input
-    call, or a write through a window to a byte `k` then reads before it advances): a driver polling a device,
-    or a thread joining a worker that polls its input; and some such run lets `k` advance after an action of
-    the outside (a thread that no action of the outside can release, as two threads spinning on each other,
-    waits for nothing outside). A write of the outside elsewhere does not count. Work that does not repeat is no spinning, and a spin that sees the outside's action and spins
+    call, or a write through a window to a byte a thread of the image then reads before `k` advances): a
+    driver polling a device, or a thread joining a worker that polls its input or a window; and some such run,
+    in which the outside writes only through the windows open to it, lets `k` advance after such an action (a
+    thread that no action of the outside can release, as two threads spinning on each other, waits for
+    nothing outside). A write of the outside elsewhere does not count. Work that does not repeat is no spinning, and a spin that sees the outside's action and spins
     on is caught by `Continues`. -/
 def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
   (∃ tr' s', SRun img os hw (st m) tr' s' ∧ tr' ≠ [] ∧ (∀ e ∈ tr', (∃ rip, e.2 = .exec k rip) ∨ ∃ p, e.2 = .drain k p) ∧
@@ -100,9 +101,17 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
       (fun j => ((prefixOf st lb m ++ tr')[j]?).elim .crash Prod.snd) i k →
     ∃ j, m ≤ j ∧ j < i ∧ OutsideAct img tr'[j - m]? ∧
       ∀ s₀ party a v, tr'[j - m]? = some (s₀, .outside party a v) →
-        ∃ l x, j < l ∧ l < i ∧ x ∈ (prefixOf st lb m ++ tr').touches img l ∧ x.who = k ∧ x.outside = false ∧
+        ∃ l x, j < l ∧ l < i ∧ x ∈ (prefixOf st lb m ++ tr').touches img l ∧ x.outside = false ∧
           x.writes = false ∧ x.addr ≤ a ∧ a < x.addr + x.len) ∧
-  ∃ tr' s' i j, SRun img os hw (st m) tr' s' ∧ m ≤ j ∧ j < i ∧ i < m + tr'.length ∧ OutsideAct img tr'[j - m]? ∧
+  ∃ tr' s' i j, SRun img os hw (st m) tr' s' ∧ FreshMaps img.io img.decl.durable (prefixOf st lb m ++ tr') ∧
+    OutsideKeeps (prefixOf st lb m ++ tr') img hw.confined ∧
+    (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
+    (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
+      WindowOpen (prefixOf st lb m ++ tr') img party a (m + jj) true) ∧
+    m ≤ j ∧ j < i ∧ i < m + tr'.length ∧ OutsideAct img tr'[j - m]? ∧
+    (∀ s₀ party a v, tr'[j - m]? = some (s₀, .outside party a v) →
+      ∃ l x, j < l ∧ l < i ∧ x ∈ (prefixOf st lb m ++ tr').touches img l ∧ x.outside = false ∧
+        x.writes = false ∧ x.addr ≤ a ∧ a < x.addr + x.len) ∧
     Advances img os (fun j' => ((prefixOf st lb m ++ tr')[j']?).elim s' Prod.fst)
       (fun j' => ((prefixOf st lb m ++ tr')[j']?).elim .crash Prod.snd) i k
 
@@ -125,6 +134,8 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
     img.decl.share d = some sh → DomainAt tr img k tr.length d →
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧ tr'.length ≤ sh ∧
       (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
+      (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
+        WindowOpen (tr ++ tr') img party a (tr.length + jj) true) ∧
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
       Advances img os (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
         m k) ∧
@@ -134,12 +145,15 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
       SpinsOnOutside img os hw st lb m k ∨ lb m = .crash ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
 
 /-- Every thread of a run that has not exited waits for the outside or can go on, without a crash or a fault and
-    with the host keeping its contract, to a step that advances it, as A's and B's `Continues`: a thread that only spins,
+    with the host keeping its contract and the outside writing only through the windows open to it, to a
+    step that advances it, as A's and B's `Continues`: a thread that only spins,
     on a window or anything else, never continues. -/
 def Continues (os : Os) (hw : SHw) : Prop :=
   ∀ tr s k t, SRun img os hw (SState.start os) tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧
       (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
+      (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
+        WindowOpen (tr ++ tr') img party a (tr.length + jj) true) ∧
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
       Advances img os (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
         m k

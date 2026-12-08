@@ -3,12 +3,15 @@ module
 public import Core.Trusted.Instr
 
 /-
-  What the hardware and the host contribute, and the only assumptions of the goal. A hardware choice `Hw`
+  What the hardware and the host contribute. The rows here are the hardware assumptions a program selects; the
+  further named assumptions of the platform and the host (coherent DMA, no undeclared bus master, an intact
+  image, faults that miss the runtime's bookkeeping, the persistence domain, the host contract) are listed in
+  the header of `Goal.Legs`, the one list of named assumptions. A hardware choice `Hw`
   fixes the durations of the instructions, which outside parties the hardware confines to the cells they hold
   (an IOMMU or the host's memory protection) and the hash function. Fairness of hardware and host is not a
   field: it is a property of a run (`FairRun`), and the progress leg ranges over fair runs only. A row of the
-  catalogue is a named property of hardware choices; a program selects rows, and the goal assumes exactly
-  the selected rows of the one fixed catalogue `catalogue` defined here. The model of the language selects
+  catalogue is a named property of hardware choices; a program selects rows, and the goal assumes the
+  selected rows of the one fixed catalogue `catalogue` defined here, with the named assumptions of `Goal.Legs`. The model of the language selects
   rows; it never writes one, and no goal theorem chooses its own catalogue.
 -/
 
@@ -88,8 +91,9 @@ structure Hw where
       state at any time. -/
   outsideTouches : Nat → Bool
   /-- A fence stops transient execution along the path it lies on and ends the context's own bypass of its
-      older stores: the target table emits a speculation barrier with every fence (`lfence` on x86, `sb` on Arm,
-      ...). Without it a fence orders memory, and speculation runs past it. What other contexts sample from the
+      older stores: the target table emits a speculation barrier with every fence (`lfence` on x86, `sb` on Arm
+      with FEAT_SB, `dsb sy; isb` on older Arm cores; RISC-V has no architectural barrier, so on an out-of-order
+      RISC-V core the row `speculationBarrier` holds of no hardware). Without it a fence orders memory, and speculation runs past it. What other contexts sample from the
       buffers of the core no fence clears (`bufferSampling`): a buffer clear such as `verw` clears one core's
       buffers only, never the copies a sibling or another context holds. -/
   specBarrier : Bool
@@ -100,8 +104,9 @@ structure Hw where
   storeBypass : Bool := true
   /-- A transient load may take a value the buffers of the core still hold from any context's update (every
       class, including MSBDS, MFBDS, MLPDS, TAA, GDS, CacheOut/L1DES, SRBDS/CrossTalk, L1TF/Foreshadow, TSA-SQ,
-      TSA-L1, RFDS, Zenbleed, LVI, stale MMIO data and stale data of another context), across a crash; no fence
-      ends it; hardware immune to every such class (row `bufferSamplingOff`) does not. -/
+      TSA-L1, RFDS, Zenbleed, LVI, stale MMIO data and stale data of another context), across a crash, and may
+      take the word memory holds at any address (load-address and load-value prediction, as SLAP and FLOP on
+      Apple cores); no fence ends it; hardware immune to every such class (row `bufferSamplingOff`) does not. -/
   bufferSampling : Bool := true
   /-- Speculation follows the code: a transient run starts where its context stands and is sent elsewhere only
       by mispredicting the direction of a conditional branch, or straight on past a jump (straight-line
@@ -169,7 +174,9 @@ def allocWords (ins : Instr) (v : View) : Nat := match ins with
     is a speculation barrier with every fence; kinds 11 and 13 are no rows (they hold of no hardware choice);
     kind 12 is speculation that follows the code (transient runs start where their context stands and leave
     it only by a mispredicted conditional branch or straight on past a jump, on processors without phantom
-    speculation, branch-type confusion or SRSO); kind 14 is a timing flush (`flushTiming` leaves the timing
+    speculation, branch-type confusion or SRSO, and with a host that mitigates its own branch-target and return
+    speculation on every entry, IBPB or a safe return, BHI_DIS_S, eIBRS: otherwise another process reads the
+    program's pages through the host's speculation); kind 14 is a timing flush (`flushTiming` leaves the timing
     cell in one state, whatever it held and whatever the instruction shows, and takes one duration: a flush of
     every cache, predictor, TLB and buffer of the core padded to its worst case). It holds only of hardware whose
     timing cells are state of one core: every state shared between cores (the last-level cache, DRAM row
@@ -179,8 +186,8 @@ def allocWords (ins : Instr) (v : View) : Nat := match ins with
     every class of such reading, including every buffer-sampling class (MSBDS, MFBDS, MLPDS, TAA, GDS, stale
     MMIO data, CacheOut/L1DES, SRBDS/CrossTalk where a key store or a random source uses the shared staging
     buffer), cache-tag based forwarding (L1TF/Foreshadow), the transient scheduler attacks of AMD (TSA-SQ,
-    TSA-L1), register-file leaks (RFDS, Zenbleed), load value injection (LVI) and forwarding stale data of
-    another context. -/
+    TSA-L1), register-file leaks (RFDS, Zenbleed), load value injection (LVI), load-address and load-value
+    prediction (SLAP, FLOP) and forwarding stale data of another context. -/
 def catalogue (i : Nat) : Row :=
   match i % 16 with
   | 0 => ⟨"confined", fun h => h.confined (i / 16) = true⟩

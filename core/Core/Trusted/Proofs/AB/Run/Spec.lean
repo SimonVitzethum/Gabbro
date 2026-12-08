@@ -281,6 +281,22 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     | alloc base =>
       obtain ⟨k, size, label, kind, purpose, layout, exec, hins⟩ := hB
       exact ⟨k, size, label, kind, purpose, layout, exec, by rw [hrel.pc]; exact hins⟩
+    | current a =>
+      obtain ⟨⟨r, k, off, order, ty, width, hins⟩, hs⟩ := hB
+      exact ⟨⟨r, k, off, order, ty, width, by rw [hrel.pc]; exact hins⟩, hs⟩
+  | @current fw n l w w' r k off order ty width lb sc a hins hsamp _ ih =>
+    intro t hrel
+    have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
+    have hτl' : τ ≤ run.length := Nat.le_of_lt hτl
+    obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe τ hτl'
+    have hrv := readValue_vis (dR := dR) (domB := dom) (evs := readRun (State.empty dom dR) [] run) hvis
+      (fun kk hk => (reading_get_prefix _ run hk hτl').symm) (readRun_take_length _ run hτl') a
+    rw [empty_after_durRegion, ← upTo_readX (dR := dR) dom run hτl'] at hrv
+    refine TransientB.current (lb := lb) a hins' hsamp hrv ?_
+    have hrel' := (hrel.set r (((State.empty dom dR).after (run.take τ)).word a) lb).next
+    have h1 := ih _ hrel'
+    rw [touchOf_rel hrel hrel' _] at h1
+    exact h1
   | @alloc fw n l w w' k size label kind purpose layout exec sc base hins _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.alloc k size label kind purpose layout exec) := by
