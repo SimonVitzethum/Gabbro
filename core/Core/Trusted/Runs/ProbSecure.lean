@@ -33,21 +33,6 @@ def pickOf (ℓ : Nat) (ch : Choice) : Option CEv :=
     if Flows (cellLabel ch.2.ref via) ℓ then ch.1 else some (.env (.access c via { ev with value := 0 } a d))
   | e => e
 
-/-- The base of the allocation a step makes, if it makes one. -/
-def allocBase : Option CEv → Option Nat
-  | some (.act _ (some (.alloc _ base ..)) ..) => some base
-  | _ => none
-
-/-- The context an act of the program is of, if the choice is one. -/
-def actOf : Option CEv → Option Ctx
-  | some (.act c ..) => some c
-  | _ => none
-
-/-- A fault of a register without its address: context, register and contents. -/
-def glitchOf : Option CEv → Option (Ctx × Nat × Nat × Cap)
-  | some (.glitch c _ r v cap) => some (c, r, v, cap)
-  | _ => none
-
 /-- Two choices of an adversary are the same at level `ℓ`: an act of the program is the choice of its context
     (and of the base, when both allocate), never of what the program does there (which step it is, whether
     others see it); a fault of a register is the choice of the register and its contents, never of the address

@@ -121,12 +121,13 @@ def SendsOn (img : SImage) (tr : STrace) (i ch v : Nat) : Prop := ∃ k q, tr.ou
 /-- The step at `j` of a trace receives the value `v` as an answer to the question `ch` (a linked channel). -/
 def RecvsOn (img : SImage) (tr : STrace) (j ch v : Nat) : Prop := ∃ k l, tr.input img j k ch l v
 
-/-- A system run: a run of each program, and an in-order delivery of linked sends: every delivered send
+/-- A system run: a run of each program (a link to an index outside the system has no program behind it: its
+    trace is empty and it delivers nothing), and an in-order delivery of linked sends: every delivered send
     arrives as a receipt of the same value on the peer channel, later sends arrive later, and every receipt
     on a linked channel is a delivered send. -/
 def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink)
     (trs : Nat → STrace) (dlv : Nat → Nat → Option Nat) : Prop :=
-  (∀ k, k < n → Runs (imgs k) (oss k) (hws k) (trs k)) ∧
+  (∀ k, k < n → Runs (imgs k) (oss k) (hws k) (trs k)) ∧ (∀ k, n ≤ k → trs k = [] ∧ ∀ i, dlv k i = none) ∧
   ∀ l ∈ w, ∀ e ∈ l.ends,
     (∀ i j v, dlv e.1 i = some j → SendsOn (imgs e.1) (trs e.1) i e.2.1 v →
       RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v) ∧
@@ -175,15 +176,6 @@ def AtEndS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (trs :
     (th : Thread) : Prop :=
   ∃ s, SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s ∧ s.threads t = some th
 
-/-- At the end of the traces, thread `t` of program `k` waits at an input on a linked channel whose peer program
-    has no thread left that has not exited: its peer is done, so there is nothing to wait for and no cycle. -/
-def PeerDone (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (w : List SLink) (trs : Nat → STrace)
-    (k t : Nat) : Prop :=
-  ∃ th q, AtEndS imgs oss hws trs k t th ∧
-    (imgs k).code th.rip = some .syscall ∧ (imgs k).io.input (th.reg .rax) th.args = some q ∧
-    ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = k ∧ e.2.1 = q ∧
-      ∀ t' th', AtEndS imgs oss hws trs e.2.2.1 t' th' → th'.done = true
-
 /-- Thread `t` of program `k` waits at the end of the traces for a linked message from program `k'`: it is at a
     system call that asks the question of a channel linked from `k'`, and every send of `k'` on that link has
     arrived already (`dlv`), so nothing is there for it to receive, in any round of the session. -/
@@ -218,7 +210,7 @@ def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n :
     over every link walk its session as each end sees them (as in A and B, whatever the order of the links);
     and when moreover the links go up from lower to higher programs, a thread of a program that has not exited
     (in the state after the last step of its trace) advances again in an extension of the system run without a crash
-    that keeps every delivery, unless it waits on a link (`WaitsOnS`) or its peer is done; and every group of
+    that keeps every delivery, unless it waits on a link whose every send has arrived (`WaitsOnS`); and every group of
     threads that each wait on a link from another member's program (as A's and B's groups) has a member that
     advances in such an extension; and, as in A and B, when the links go up, on every fair infinite chain
     of system runs in which nothing crashes and every linked send arrives in the end, no group of threads waits
@@ -230,7 +222,7 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
       sessionWalk ts 0 (endViewS imgs trs dlv e side) = true) ∧
     ((∀ l ∈ w, l.a < l.b) → ∀ k t th s, k < n → SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s →
       s.threads t = some th → th.done = false →
-      PeerDone imgs oss hws w trs k t ∨ (∃ k', WaitsOnS imgs oss hws w trs dlv k k' t) ∨
+      (∃ k', WaitsOnS imgs oss hws w trs dlv k k' t) ∨
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
         (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
         (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧

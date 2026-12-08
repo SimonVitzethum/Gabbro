@@ -113,7 +113,8 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
 def Mem.encodable (o : Mem) : Bool := decide (o.disp < 2 ^ 31 ∨ (2 ^ 64 - 2 ^ 31 ≤ o.disp ∧ o.disp < 2 ^ 64))
 
 /-- Every memory operand of the instruction has an encoding on x86-64; an instruction without one is no
-    instruction of the hardware, and S runs it nowhere. -/
+    instruction of the hardware, and no architectural step of S runs it (a transient run may, as a redirect
+    may decode anything). -/
 def SInstr.encodable : SInstr → Bool
   | .load _ o | .store o _ | .xchg o _ | .cmpxchg o _ | .clflush o => o.encodable
   | _ => true

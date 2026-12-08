@@ -158,17 +158,38 @@ noncomputable def advView (decl : Decl) (hw : Hw) (h : List Choice) :
     List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat :=
   (h.map (viewOf decl), sendsOf h, sharedSeen hw h, sendTimes hw h)
 
+/-- The base of the allocation a step makes, if it makes one. -/
+def allocBase : Option CEv → Option Nat
+  | some (.act _ (some (.alloc _ base ..)) ..) => some base
+  | _ => none
+
+/-- The context an act of the program is of, if the choice is one. -/
+def actOf : Option CEv → Option Ctx
+  | some (.act c ..) => some c
+  | _ => none
+
+/-- A fault of a register without its address: context, register and contents. -/
+def glitchOf : Option CEv → Option (Ctx × Nat × Nat × Cap)
+  | some (.glitch c _ r v cap) => some (c, r, v, cap)
+  | _ => none
+
 /-- The payload of an answer to a private question the step lets arrive, which the adversary chooses. -/
 def privPayload (decl : Decl) : Option CEv → Option Nat
   | some (.env (.recv _ m)) => if decl.random m.qid = [] ∧ (decl.privacy m.qid).isSome then some m.payload else none
   | _ => none
 
-/-- The adversary decides from its view only: on histories it reaches and cannot tell apart it takes steps it
-    cannot tell apart, and lets the same private answer arrive (it never sees a random draw nor the program's
-    data, so it cannot choose a private answer from them). -/
+/-- The adversary decides from its view only: on histories it reaches and cannot tell apart it makes the same
+    decisions, as `PickMatch` reads them: which context acts (never what the program does there: which step
+    it is, whether others see it), the base of an allocation, which register a fault strikes with what, every
+    other step as the view shows it, and which private answer arrives (it never sees a random draw nor the
+    program's data, so it cannot choose a private answer from them). -/
 def Adversary.Blind (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
   ∀ h h', Reached decl u₀ A h → Reached decl u₀ A h' → advView decl hw h = advView decl hw h' →
-    viewOf decl (A h) = viewOf decl (A h') ∧ privPayload decl (A h).1 = privPayload decl (A h').1
+    actOf (A h).1 = actOf (A h').1 ∧
+    (∀ x y, allocBase (A h).1 = some x → allocBase (A h').1 = some y → x = y) ∧
+    glitchOf (A h).1 = glitchOf (A h').1 ∧
+    (actOf (A h).1 = none → glitchOf (A h).1 = none → viewOf decl (A h) = viewOf decl (A h')) ∧
+    privPayload decl (A h).1 = privPayload decl (A h').1
 
 /-- The answers that arrived in the history. -/
 def answersAll (h : List Choice) : Nat :=
