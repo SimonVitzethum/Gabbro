@@ -116,7 +116,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     BoundedFairRun (M.code p) (M.decl p) h k state label ∧ (state i).ref.started c = true ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (state i).ref.ended c = false ∧ (M.decl p).share ((state i).ref.dom c) = some n) ∧
-  (∃ p h xs n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ ChainB (M.execsB p h) xs ∧ FairChainB (M.execsB p h) xs ∧
+  (∃ p h xs n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ ChainB (M.execsB p h) xs ∧
+    FairChainB (M.execsB p h) xs ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (xs n).ActedThisStart c ∧ (xs n).NotEnded c) ∧
   (∃ p h b xs k c d n, M.accepts p ∧ M.rowsHold p h ∧ ChainB (M.execsB p h) xs ∧
     BoundedFairChainB (M.execsB p h) (M.decl p).outside b xs ∧ (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (M.decl p).share d = some n ∧
