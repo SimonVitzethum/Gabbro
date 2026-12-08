@@ -8,8 +8,9 @@ public import Core.Trusted.Platform.S.Prob
   makes is one the contract classifies (an input, an output, a mapping of memory, a window opened or closed,
   a spawn or an exit).
   Faults the program declares masked are masked: a run with faults in at most the declared number of words
-  (eight bytes, as A and B count a fault) has a fault-free run in which every context received and sent at
-  least the same, up to the point at which it detected a fault after one came. Programs linked by sessions
+  (eight bytes, as A and B count a fault) has a fault-free run in which every context received and sent the
+  same: exactly that when it detected no fault, at least that up to the point at which it detected a fault
+  after one came when it detected one. Programs linked by sessions
   they declare dually, each on its own S under the operating system that carries the links in order, keep
   their sessions (the messages over a link walk it, as each end sees them) and progress: when the links go
   up from lower to higher programs, a thread that has not exited advances again in an extension of the
@@ -39,14 +40,14 @@ def faultsIn (tr : STrace) : Nat :=
     | _ => none).eraseDups.length
 
 /-- What context `c` sent and received, in order: outputs (channel, question, payload, and the memory sent with
-    it) and inputs (question, answer). -/
+    it) and inputs (question, answer, and the stores the host made with it: address, length and bytes of each). -/
 def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat × Nat × List Nat) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
-    | some (s, SEv.call k n args r _) =>
+    | some (s, SEv.call k n args r ps) =>
       if (s.threads k).bind (fun t => img.decl.ctxOf t.entry) = some c then
         match img.io.output n args, img.io.input n args with
         | some (ch, q, v), _ => some (true, ch, q, v, sentBytes img s k n args)
-        | none, some q => some (false, 0, q, word r, [])
+        | none, some q => some (false, 0, q, word r, ps.flatMap fun p => p.addr :: p.bytes.length :: p.bytes)
         | none, none => none
       else none
     | _ => none
@@ -83,22 +84,46 @@ def detection (img : SImage) (tr : STrace) (c p : Nat) : Option Nat :=
         | some (_, SEv.fault ..) => true
         | _ => false
 
+/-- The steps of the environment and the hardware a fault-free run that stands for a run with faults must take
+    alike, in order: those of `envSeq` but its faults of memory, and the write-backs of the cache (as A's and
+    B's `envUpTo`). Not fixed: where these steps fall between the steps of the program, and the places of the
+    program's own cells, but where a write of a confined party or a store of the host lands. A step of the environment after the last detection (of any context) is not compared:
+    the contexts that detected follow their fault logic and the environment answers it; so a confined party's
+    write before the last detection into a window only fault logic opened has no fault-free counterpart, and
+    such a program fails this leg. -/
+def envMasked (tr : STrace) : List SEv :=
+  tr.filterMap fun p => match p.2 with
+    | .outside .. | .crash | .glitch .. | .evict _ => some p.2
+    | _ => none
+
+/-- The last step at which some context detects a fault at the point `p`, if any. -/
+def lastDetection (img : SImage) (tr : STrace) (p : Nat) : Option Nat :=
+  ((List.range tr.length).filter fun i => decide (tr.op img i = some (.mark p)) &&
+    (List.range i).any fun m => match tr[m]? with
+      | some (_, SEv.fault ..) => true
+      | _ => false).getLast?
+
 /-- Faults are masked on S: with the declared bound `k` and detection point `p`, every run with at most `k`
-    faults has a fault-free run, with the other steps of the environment and the hardware of the run and in that
-    order, in which every context sent and received at least what it did, in order, up
-    to the point at which it detected a fault after one came; and, as in A and B, no fault-free run marks the
-    detection point, so it detects faults only. -/
+    faults has a fault-free run in which every context sent and received what it did, in order: exactly that
+    when it detected no fault, and at least what it did up to the point at which it detected a fault after one
+    came when it detected one. The fault-free run takes the steps `envMasked` lists of the run, in that order
+    (not where they fall between the steps of the program), up to the last detection (all of them when none
+    came): after it the contexts that
+    detected follow their fault logic and the environment answers what they do. As in A and B, no fault-free
+    run marks the detection point, so it detects faults only. -/
 def FaultsMasked (img : SImage) (os : Os) (hw : SHw) : Prop :=
   (∀ k pt, img.decl.faults = some (k, some pt) → ∀ tr, Runs img os hw tr → faultsIn tr = 0 →
     ∀ i, tr.op img i ≠ some (.mark pt)) ∧
   ∀ k p, img.decl.faults = some (k, p) → ∀ tr, Runs img os hw tr → faultsIn tr ≤ k →
     ∃ tr', Runs img os hw tr' ∧ faultsIn tr' = 0 ∧
-      envSeq tr' = (envSeq tr).filter (fun e => match e with | .fault .. => false | _ => true) ∧ ∀ c,
+      (match p.bind (lastDetection img tr) with
+        | some n => envMasked (tr.take (n + 1)) <+: envMasked tr'
+        | none => envMasked tr' = envMasked tr) ∧ ∀ c,
       (match p with
         | some p => match detection img tr c p with
-          | some i => exchanges img (tr.take i) c
-          | none => exchanges img tr c
-        | none => exchanges img tr c) <+: exchanges img tr' c
+          | some i => exchanges img (tr.take i) c <+: exchanges img tr' c
+          | none => exchanges img tr c = exchanges img tr' c
+        | none => exchanges img tr c = exchanges img tr' c)
 
 /-- A link: channel `ch₁` of program `a` joined to channel `ch₂` of program `b`. -/
 structure SLink where
@@ -170,7 +195,7 @@ def AdvancesAt (img : SImage) (os : Os) (tr : STrace) (i t : Nat) : Prop :=
   (∃ s n args r ps, tr[i]? = some (s, SEv.call t n args r ps) ∧ ((img.io.output n args).isSome ∨
     (img.io.input n args).isSome ∨ (os.spawn n args).isSome ∨ os.exits n = true)) ∨
   ∃ o, tr.thread i = some t ∧ tr.op img i = some o ∧
-    o.synchronizes (fun p => img.decl.outside p || img.decl.device p) = true ∧
+    o.synchronizes img.decl.outside = true ∧
     ∀ pt base keep w, o = .give pt base keep w → ¬ WindowOpen tr img pt base i false
 
 /-- Thread `t` of program `k` stands as `th` at the end of its trace: in the state after the trace's last step
@@ -204,21 +229,27 @@ def EnabledSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (
     trs' k = trs k ++ [p] ∧ (∀ k', k' ≠ k → trs' k' = trs k') ∧ p.2.thread = some th
 
 /-- A strongly fair chain of system runs: a thread that can step again and again does step again and again,
-    and a program whose trace ends with a buffered store or an issued flush takes a drain or a flush completion
-    (or a crash) later, as `Fair` asks of one run. -/
+    a thread whose buffer holds a store at the end of its program's trace has it drain later (or the program
+    crashes, or the buffer empties otherwise: a stop drains it), and an issued flush completes later (or the
+    program crashes), thread by thread, as `Fair` asks of one run. -/
 def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink)
     (trs : Nat → Nat → STrace) (dlvs : Nat → Nat → Nat → Option Nat) : Prop :=
   (∀ k th, k < n → (∀ t, ∃ t', t ≤ t' ∧ EnabledSysS imgs oss hws n w (trs t') (dlvs t') k th) →
     ∀ t, ∃ t' p, t ≤ t' ∧ trs (t' + 1) k = trs t' k ++ [p] ∧ p.2.thread = some th) ∧
-  ∀ k t, k < n → (∀ s, SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs t k) s →
-      (∃ th u, s.threads th = some u ∧ u.buf ≠ []) ∨ s.flushing ≠ []) →
+  (∀ k t th, k < n → (∀ s, SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs t k) s →
+      ∃ u, s.threads th = some u ∧ u.buf ≠ []) →
     ∃ t' p, t ≤ t' ∧ trs (t' + 1) k = trs t' k ++ [p] ∧
-      (∃ th q, p.2 = .drain th q) ∨ (∃ th a, p.2 = .flushDone th a) ∨ p.2 = .crash
+      ((∃ q, p.2 = .drain th q) ∨ p.2 = .crash ∨
+        ∀ s, SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs (t' + 1) k) s →
+          ∀ u, s.threads th = some u → u.buf = [])) ∧
+  ∀ k t th a, k < n → (∀ s, SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs t k) s →
+      (th, a) ∈ s.flushing) →
+    ∃ t' p, t ≤ t' ∧ trs (t' + 1) k = trs t' k ++ [p] ∧ (p.2 = .flushDone th a ∨ p.2 = .crash)
 
 /-- The system kept on S: when every link is declared dually, in every system run without a crash, the messages
     over every link walk its session as each end sees them (as in A and B, whatever the order of the links);
     and when moreover the links go up from lower to higher programs, a thread of a program that has not exited
-    (in the state after the last step of its trace) advances again in an extension of the system run without a crash
+    (in the state after the last step of its trace) advances again in an extension of the system run without a crash, a fault or a glitch
     that keeps every delivery, unless it waits on a link whose every send has arrived (`WaitsOnS`); and every group of
     threads that each wait on a link from another member's program (as A's and B's groups) has a member that
     advances in such an extension; and, as in A and B, when the links go up, on every fair infinite chain

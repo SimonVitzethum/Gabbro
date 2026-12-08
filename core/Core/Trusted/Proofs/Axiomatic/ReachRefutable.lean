@@ -41,7 +41,7 @@ theorem execution_reachKept_refutable :
 def faultOnly : Execution := Execution.ofList [.fault 0 1] fun _ => 0
 
 /-- Masking can fail: in the set whose only execution has a fault, no fault-free execution exists. -/
-theorem faultsMasked_refutable : ¬ FaultsMasked (fun x => x = faultOnly) 1 none := by
+theorem faultsMasked_refutable : ¬ FaultsMasked (fun x => x = faultOnly) (fun _ => false) 1 none := by
   intro h
   have hk : faultOnly.FaultsAtMost 1 := by
     refine ⟨[0], Nat.le_refl _, fun i l v hi => ?_⟩

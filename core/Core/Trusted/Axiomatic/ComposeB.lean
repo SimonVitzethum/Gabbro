@@ -135,7 +135,7 @@ def FairSysChainB (E : Nat → Execution → Prop) (n : Nat) (w : Wiring) (xs : 
     end of every link sees the link walk its session; and, when the links go up a ranking of the programs, for
     every system execution in which nothing is broken and every member of a group of contexts waits for a
     linked message from the program of another member, the executions extend, each program's own, with every
-    earlier arrival kept, nothing crashing and every send arriving, until a member advances; when the links
+    earlier arrival kept, nothing crashing, no fault or glitch and every send arriving, until a member advances; when the links
     respect labels, the label of every delivered message flows into the label it arrives with; and, as in A, on
     every fair infinite chain of system executions in which nothing crashes and every linked send arrives in
     the end, no group of contexts waits for ever, each for a linked message from another member's program
@@ -149,6 +149,8 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs p.1) p.2) →
       ∃ ys dlv', SysExecB E n w ys dlv' ∧ SysIntactB w n ys dlv' ∧ (∀ k, k < n → (xs k).Extends (ys k)) ∧
         (∀ k i j, dlv k i = some j → dlv' k i = some j) ∧
+        (∀ k i, k < n → (xs k).size ≤ i → (∀ l v, (ys k).event i ≠ some (.fault l v)) ∧
+          ∀ c pc r v h, (ys k).event i ≠ some (.glitch c pc r v h)) ∧
         ∃ p ∈ g, ∃ i, (xs p.1).size ≤ i ∧ (ys p.1).AdvancesIn (decls p.1).outside p.2 i)) ∧
   (LinksFlow decls w → ∀ xs dlv, SysExecB E n w xs dlv → ∀ k i j c m ch r a x, dlv k i = some j →
     (xs k).event i = some (.send c m ch r a) → wireOf w k ch = some x → Flows m.label ((decls x.prog).qlabel x.qid)) ∧

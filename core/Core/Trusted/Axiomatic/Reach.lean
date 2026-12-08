@@ -70,16 +70,45 @@ def Execution.BeforeDetection (x : Execution) (f : Ev → Ev) (c : Ctx) (p : Opt
     (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) ∧
     (is.takeWhile fun i => !x.detects p i).map (fun i => (x.event i).map f) = es.map some
 
+/-- The last step at which some context detects a fault at the point `p`, if any. -/
+def Execution.lastDetection (x : Execution) (p : Option Nat) : Option Nat :=
+  ((List.range x.size).filter fun i => x.detects p i).getLast?
+
+/-- The steps the environment and the hardware choose in an execution up to step `n` (with `n` none, all of
+    them), but its faults of memory, untimed, in order: crashes, faults of a register (without the address the
+    program stands at, which the program decides), touches of the outside, write-backs and the writes of outside
+    parties (what an outside party reads follows the program, so it is no choice of the environment). The
+    answers are compared context by context (`FaultsMasked`). Not fixed: where these steps fall between the
+    steps of the program, the durations of steps (which a clock read shows), and the places of the program's own cells (its
+    allocations), but where a write of an outside party lands. -/
+def Execution.envUpTo (x : Execution) (outside : Ctx → Bool) (n : Option Nat) : List Ev :=
+  ((List.range x.size).filter fun i => match n with
+    | some n => decide (i ≤ n)
+    | none => true).filterMap fun i => (x.event i).bind fun e => match e with
+    | .crash | .noise .. | .writeBack _ => some e.untimed
+    | .glitch c _ r v h => some (.glitch c 0 r v h)
+    | .access _ ev _ _ => if outside ev.ctx = true ∧ ev.kind.writes = true then some e.untimed else none
+    | _ => none
+
 /-- Faults are masked: every execution in `E` with at most `k` faults of the memory has a fault-free
-    execution in `E` in which every context received at least the answers and sent at least the messages it
-    did, in the same interleaved order (as on S), up to the point `p` at which it detected a fault after one came (with `p` none,
-    faults are corrected and never detected). After the detection a context follows its own fault logic, under
-    every other guarantee. The point `p` is a detection of faults only: no fault-free execution in `E` ever
-    marks it, so a program cannot mask nothing by marking it where no fault came. -/
-def FaultsMasked (E : Execution → Prop) (k : Nat) (p : Option Nat) : Prop :=
+    execution in `E` in which every context received the answers and sent the messages it did, in the same
+    order (as on S): exactly these when it detected no fault, and at least those before its detection at the
+    point `p` (after a fault came) when it detected one; with `p` none faults are corrected and never detected.
+    After its detection a context follows its own fault logic, under every other guarantee. The point `p` is a
+    detection of faults only: no fault-free execution in `E` ever marks it, so a program cannot mask nothing by
+    marking it where no fault came. The fault-free execution has exactly the other choices of the environment and
+    the hardware the execution made that `envUpTo` lists (as on S), up to the last detection when a context detected a
+    fault (after it the contexts that detected follow their fault logic, and the environment answers what they
+    do): it invents none of them to stand in for a fault. -/
+def FaultsMasked (E : Execution → Prop) (outside : Ctx → Bool) (k : Nat) (p : Option Nat) : Prop :=
   (∀ pt, p = some pt → ∀ y, E y → (∀ i l v, y.event i ≠ some (.fault l v)) → ∀ i c, y.event i ≠ some (.mark c pt)) ∧
   ∀ x, E x → x.FaultsAtMost k → ∃ y, E y ∧ (∀ i l v, y.event i ≠ some (.fault l v)) ∧
+    (match x.lastDetection p with
+      | some n => x.envUpTo outside (some n) <+: y.envUpTo outside none
+      | none => y.envUpTo outside none = x.envUpTo outside none) ∧
     ∀ c es es', x.BeforeDetection Ev.untimed c p es → y.ThreadIs Ev.untimed c es' →
-      es.filter (fun e => e.isSend || e.isRecv) <+: es'.filter (fun e => e.isSend || e.isRecv)
+      es.filter (fun e => e.isSend || e.isRecv) <+: es'.filter (fun e => e.isSend || e.isRecv) ∧
+      ((∀ i e, x.detects p i = true → x.event i = some e → e.ctx ≠ c) →
+        es.filter (fun e => e.isSend || e.isRecv) = es'.filter (fun e => e.isSend || e.isRecv))
 
 end Gabbro.Core.Axiomatic

@@ -145,7 +145,8 @@ def Wiring.Ranked (w : Wiring) : Prop :=
     and host are fair to every program and nothing is lost or crashes, there is no group of contexts that
     from some step on all wait for ever (`StuckOn`), each for a linked message from the program of another
     member of the group that no longer comes, in whatever round of their sessions; and, as in B and S, wherever such a group waits after an unbroken stretch of the run,
-    the run extends without a loss or crash to one in which a member takes a synchronising step. -/
+    the run extends without a loss, a crash, a fault or a glitch to one in which a member takes a synchronising
+    step. -/
 def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring)
     (u₀ : Nat → CSys) : Prop :=
   ∀ (state : Nat → Nat → CSys) (label : Nat → Nat → Option CEv),
@@ -164,6 +165,8 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
         (∀ t, t ≤ m → state' t = state t) ∧ (∀ t, t < m → label' t = label t) ∧
         (∀ t, t < m' → SysStep codes decls hws n w (state' t) (label' t) (state' (t + 1))) ∧
         (∀ s, s < m' → ¬ Broken w n label' s) ∧
+        (∀ t k, m ≤ t → t < m' → (∀ l v, label' t k ≠ some (.env (.fault l v))) ∧
+          ∀ c pc r v cap, label' t k ≠ some (.glitch c pc r v cap)) ∧
         ∃ p ∈ g, ∃ t st v d cell w', m ≤ t ∧ t < m' ∧ label' t p.1 = some (.act p.2 (some st) v d cell w') ∧
           st.synchronizes (decls p.1).outside = true ∧ st.givesFresh (state' t p.1).ref)
 

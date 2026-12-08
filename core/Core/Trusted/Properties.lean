@@ -145,8 +145,9 @@ def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isAccess).l
     exit (the exit reads the handles the context holds, which the grant or share wrote; the giver may be an
     outside party, which nothing else orders with the exit). These are edges of B's happens-before, read on the steps; there are no release sequences, so
     this order is narrower than C11's and race freedom over it stronger. A grant or share of a handle and a
-    marked point do not synchronise: neither B nor S orders them, so a context that receives a handle or
-    requires a point orders itself after the giver by a lock, a releasing write or a join. -/
+    marked point do not synchronise here: B's executions may order them (`handoff`), but its legs hold for
+    executions without these edges too, so a context that receives a handle or requires a point orders itself
+    after the giver by a lock, a releasing write or a join. -/
 def stepSync (run : Run) (i j : Nat) : Prop :=
   i < j ∧
   ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧

@@ -1,10 +1,12 @@
 module
 
 /-
-  The root of machine B, the axiomatic base machine. It imports the modules of B in dependency order, each
-  module only earlier ones, so that the base can be read once from top to bottom: the events, the run and
-  happens-before, the memory guarantees, the control guarantees, the information, secret and time
-  guarantees, the relational guarantees, and the consistency of a run.
+  The root of the core of machine B, the axiomatic base machine: the events, the run and happens-before, the
+  memory guarantees, the control guarantees, the flows, the consistency of an execution and executions read off
+  events, in dependency order. The further modules of B (secrets,
+  time, bounds, threads, behaviour, liveness, probabilities, sites, reach and masking, composition, flows over
+  the code, the ideal run) are imported where the
+  goal uses them.
 -/
 
 public import Core.Trusted.Event

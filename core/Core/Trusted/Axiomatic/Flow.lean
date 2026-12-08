@@ -6,7 +6,7 @@ public import Core.Trusted.Axiomatic.Control
   The information, secret and time guarantees of machine B: no flow down a channel, cryptographic
   hygiene, erasure of secrets, the order of taking a handle back, and budgets. Each is a statement over
   the event graph. The relational guarantees (noninterference, time isolation) compare two runs and
-  are stated in `Relational`.
+  are stated in `Axiomatic.Secrecy` and `Axiomatic.Timing`.
 -/
 
 @[expose] public section

@@ -260,8 +260,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ AnswersCurrent (M.step p h) (M.code p) (M.init p)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside) ∧
-  (∃ p h k pt, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked (M.execsA p h) k pt) ∧
-  (∃ p h k pt, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked (M.execsB p h) k pt) ∧
+  (∃ p h k pt, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked (M.execsA p h) (M.decl p).outside k pt) ∧
+  (∃ p h k pt, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked (M.execsB p h) (M.decl p).outside k pt) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring), (∃ p ∈ ps, ¬ M.accepts p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
@@ -343,10 +343,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ∃ h, S.ReachedS (M.simage p) os hw A h ∧ S.ReachedS (M.simage p) os hw A' h ∧ A h ≠ A' h) ∧
   (∃ p os hw c n pr r, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (c, n, pr, r) ∈ (M.simage p).decl.ends ∧ 0 < pr ∧ S.ValidS (M.simage p) os hw A ∧
-    ∃ m, 0 < S.probS (M.simage p) os hw A (fun h => n ≤ S.stepsOfS (M.simage p) os c (S.beforeHwS h) ∧
-        S.RunningS (M.simage p) os c (S.beforeHwS h)) m ∧
-      S.probS (M.simage p) os hw A (fun h => n ≤ S.stepsOfS (M.simage p) os c (S.beforeHwS h) ∧
-        S.RunningS (M.simage p) os c (S.beforeHwS h)) m < 1) ∧
+    ∃ m, 0 < S.probS (M.simage p) os hw A (fun h => S.WithoutEndS (M.simage p) os c n (S.beforeHwS h)) m ∧
+      S.probS (M.simage p) os hw A (fun h => S.WithoutEndS (M.simage p) os c n (S.beforeHwS h)) m < 1) ∧
   (∃ p os hw c, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (M.simage p).decl.terminates c = true ∧ S.ValidS (M.simage p) os hw A ∧
     ∃ h, S.ReachedS (M.simage p) os hw A h ∧ 0 < S.stepsOfS (M.simage p) os c (S.beforeHwS h)) ∧
@@ -452,7 +450,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
     SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
       (deviceCtx p) s) ∧
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
-    FaultsMasked (M.execsA p h) k pt ∧ FaultsMasked (M.execsB p h) k pt) ∧
+    FaultsMasked (M.execsA p h) (M.decl p).outside k pt ∧ FaultsMasked (M.execsB p h) (M.decl p).outside k pt) ∧
   S.SGoal M.srules M.sdeclOf M.scontract (fun p => M.accepts p = true) M.hwOkS ∧
   ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ M.SRealises p ∧
     ∀ a, deviceBaseOfText p ≤ a → (M.elaborate p).instr a = none

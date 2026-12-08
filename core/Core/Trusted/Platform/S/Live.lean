@@ -70,7 +70,7 @@ def Advances (img : SImage) (os : Os) (st : Nat → SState) (lb : Nat → SEv) (
     (os.spawn n args).isSome ∨ os.exits n = true)) ∨
   ∃ t o, ((∃ rip, lb m = .exec k rip) ∨ ∃ n args r ps, lb m = .call k n args r ps) ∧
     (st m).threads k = some t ∧ img.ann t.rip = some o ∧
-    (o.read t).synchronizes (fun p => img.decl.outside p || img.decl.device p) = true ∧
+    (o.read t).synchronizes img.decl.outside = true ∧
     ∀ to base keep w, o.read t = .give to base keep w → ¬ WindowOpen (prefixOf st lb m) img to base m false
 
 section
