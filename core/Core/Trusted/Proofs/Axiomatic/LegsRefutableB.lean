@@ -156,33 +156,32 @@ theorem two_step2 {evs : List Ev} {l : Option twoImpl.Label} {u : twoImpl.State}
     change 3 ≤ 2 at h1
     omega
 
-/-- No step of the two executions forces a context out. -/
+/-- No step of the two executions forces a context out or ends every context. -/
 theorem two_forces {evs : List Ev} {l : Option twoImpl.Label} {u : twoImpl.State} (h : twoImpl.step evs l u) :
-    twoImpl.forces evs l = none := by
+    twoImpl.forces l = none ∧ twoImpl.endsAll l = false := by
   obtain ⟨e, x, hx, hs, _, rfl⟩ := h
   have hi := hs.2 evs.length (by simp only [List.length_append, List.length_singleton]; omega)
   rw [List.getElem?_concat_length] at hi
   rcases hx with rfl | rfl
   · have hm : e ∈ [privA, sendV] := List.mem_of_getElem? hi
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-    rcases hm with rfl | rfl <;> rfl
+    rcases hm with rfl | rfl <;> exact ⟨rfl, rfl⟩
   · have hm : e ∈ [privA, privB] := List.mem_of_getElem? hi
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-    rcases hm with rfl | rfl <;> rfl
+    rcases hm with rfl | rfl <;> exact ⟨rfl, rfl⟩
 
 /-- No ideal run starts from `[privA, privB]`'s end with a visible label. -/
-theorem two_irun2 {evs : List Ev} {os : List (Option twoImpl.Label)} {t : twoImpl.State} (hl : evs.length = 2)
-    (h : IdealRun.IRun twoImpl evs os t) : os = [] := by
-  rcases IdealRun.IRun.inv h with ⟨rfl, _⟩ | ⟨u, o, os', _, hs, _⟩
+theorem two_irun2 {susp : List Nat} {evs : List Ev} {os : List (Option twoImpl.Label)} {t : twoImpl.State}
+    (hl : evs.length = 2) (h : IdealRun.IRun twoImpl susp evs os t) : os = [] := by
+  rcases IdealRun.IRun.inv h with ⟨_, rfl, _⟩ | ⟨k, u, o, os', _, hs, _, _⟩ | ⟨c, ls, u, os', _, _, rest⟩
   · rfl
   · exfalso
-    rcases IdealRun.IStep.inv hs with ⟨c, ls, _, hp, hne, _, _⟩ | ⟨l, _, hst, _⟩ | ⟨c, ls, u1, l, _, hst, hf⟩
+    rcases IdealRun.IStep.inv hs with ⟨c, ls, _, _, hp, hne, _, _⟩ | ⟨l, _, _, hst, _⟩
     · rcases IdealRun.Path.inv hp with ⟨rfl, _⟩ | ⟨l, u', ms, _, hst, _, _⟩
       · exact hne rfl
       · exact two_step2 hl hst
     · exact two_step2 hl hst
-    · rw [two_forces hst] at hf
-      cases hf
+  · exact absurd (IdealRun.IRun.susp_nil (fun _ _ _ hst => two_forces hst) rest) (List.cons_ne_nil _ _)
 
 /-- The ideal run of B is not degenerate: context `0` takes a private step after which it may step
     privately again, so its unit cannot stop for the visible step of context `1` that the run takes there. -/
@@ -202,10 +201,9 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
   have hfilt : List.filter twoImpl.visible
       (List.filter twoImpl.shown [twoLabel [] privA, twoLabel [privA] sendV]) = [twoLabel [privA] sendV] := rfl
   rw [hfilt] at hv
-  rcases IdealRun.IRun.inv hr with ⟨rfl, _⟩ | ⟨u, o, os, rfl, hs, hr'⟩
+  rcases IdealRun.IRun.inv hr with ⟨_, rfl, _⟩ | ⟨k, u, o, os, rfl, hs, _, hr'⟩ | ⟨c, ls, u, os, _, _, rest⟩
   · cases hv
-  · rcases IdealRun.IStep.inv hs with ⟨c, ls, rfl, hp, hne, _, hdone⟩ | ⟨l, rfl, hst, hact⟩ |
-        ⟨c, ls, u1, l, _, hst, hf⟩
+  · rcases IdealRun.IStep.inv hs with ⟨c, ls, _, rfl, hp, hne, _, hdone⟩ | ⟨l, _, rfl, hst, hact⟩
     · rcases IdealRun.Path.inv hp with ⟨rfl, _⟩ | ⟨l, u1, ms, rfl, hst, hP, hp'⟩
       · exact hne rfl
       · obtain ⟨rfl, rfl⟩ := two_step0 hst
@@ -234,7 +232,6 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
     · obtain ⟨rfl, rfl⟩ := two_step0 hst
       change some 0 = none at hact
       cases hact
-    · rw [two_forces hst] at hf
-      cases hf
+  · exact absurd (IdealRun.IRun.susp_nil (fun _ _ _ hst => two_forces hst) rest) (List.cons_ne_nil _ _)
 
 end Gabbro.Core.Axiomatic

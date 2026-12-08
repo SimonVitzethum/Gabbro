@@ -20,8 +20,8 @@ public import Mathlib.Data.Nat.Basic
   operating system answers a system call within its contract (`Os`): it returns a value the contract allows,
   writes into the calling thread's memory only bytes the contract allows (through the thread's store
   buffer, as stores of the same core), starts a thread where the contract says, and ends a thread that
-  exits. A device the program text declares is part of the host on S: confined, it reads and writes only the windows
-  the program opens to it (`OutsideKeeps`).
+  exits. A device the program text declares is part of the host on S; where the row `confined` names it, it
+  reads and writes only the windows the program opens to it (`OutsideKeeps`).
 -/
 
 @[expose] public section
@@ -314,7 +314,8 @@ structure Os where
       registers, as `clone` does, or set any others), so a program may rely on none of them. -/
   spawnRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat
   spawnFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags
-  /-- The thread the call forces out, if any (a hypervisor's forced guest exit): it ends between two of its
+  /-- The thread the call forces out, if any (a hypervisor's forced guest exit; a call that names its own
+      thread has no step, as a context that preempts itself has none on A): it ends between two of its
       instructions, and the exit drains its store buffer into memory (an exit serialises the processor it runs
       on), before the call returns: the host contract makes the stop synchronous (a host whose stop only signals
       the thread keeps no contract with a stop call). -/

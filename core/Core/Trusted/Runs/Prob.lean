@@ -53,10 +53,10 @@ def Reached (decl : Decl) (u₀ : CSys) (A : Adversary) : List Choice → Prop :
   ReachedG (fun _ ch => (randomDraw decl ch.1).map fun r => r.2.2) (fun h ch d => withDraw decl (lastState u₀ h) ch d) A
 
 /-- The adversary makes only steps of A from the code `code`: on every history it reaches, whatever the
-    draw, the step it leads to is a step of A, or waiting. It also plays the hardware and the host, so it may
+    draw the weights can give, the step it leads to is a step of A, or waiting. It also plays the hardware and the host, so it may
     crash the machine or fault memory or a register exactly when the hardware choice has them. -/
 def Adversary.Valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
-  ∀ h d, Reached decl u₀ A h → CStepOrWait code decl hw (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
+  ∀ h d, Reached decl u₀ A h → Drawable ((randomDraw decl (A h).1).map fun r => r.2.2) d → CStepOrWait code decl hw (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
     (withDraw decl (lastState u₀ h) (A h) d).2
 
 /-- A step after which no program logic controls the run, as in B (`beforeHwB`): a crash or a fault of memory.

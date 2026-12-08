@@ -39,7 +39,9 @@ def DeclLine.key : DeclLine → Option (Nat × Nat)
 
 /-- The declarations of the text are well formed: every `declare` line of the header has a listed form, no
     device is declared for context `0` (which it would replace), every bound `p / r` has `r` above zero, the
-    weights of every random question add up to more than zero, no entry names an outside party (whose code
+    weights of every random question add up to more than zero and number at most `2 ^ 64` (every draw a word),
+    a guessing bound is declared only of a random question and a privacy bound only of one that is not
+    random (whose answer the outside gives), no entry names an outside party (whose code
     runs outside the program), no item is declared twice (`DeclLine.key`), the answers of a question with a
     declared privacy or guessing bound carry a label above the lowest and one no outside party may read (so
     noninterference at the lowest level keeps them out of the time of every step and the shared cells a
@@ -54,7 +56,9 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < r) ∧
     (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → 0 < r) ∧
     (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → 0 < r) ∧
-    (∀ q ws, some (DeclLine.random q ws) ∈ declsOf text → 0 < ws.sum) ∧
+    (∀ q ws, some (DeclLine.random q ws) ∈ declsOf text → 0 < ws.sum ∧ ws.length ≤ 2 ^ 64) ∧
+    (∀ q p r g, some (DeclLine.guess q p r g) ∈ declsOf text → ∃ ws, some (DeclLine.random q ws) ∈ declsOf text) ∧
+    (∀ q p r ws, some (DeclLine.privacy q p r) ∈ declsOf text → some (DeclLine.random q ws) ∉ declsOf text) ∧
     (∀ c l k, some (DeclLine.entry c l) ∈ declsOf text → some (DeclLine.outside c k) ∉ declsOf text) ∧
     ((declLines text).filterMap DeclLine.key).Nodup ∧
     (∀ q p r c k, (some (DeclLine.privacy q p r) ∈ declsOf text ∨ ∃ g, some (DeclLine.guess q p r g) ∈ declsOf text) →

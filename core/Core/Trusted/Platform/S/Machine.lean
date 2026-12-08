@@ -139,7 +139,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
         ⟨fun j => if j = k then some { t with buf := rest } else s.threads j, p.apply s.mem, s.durable,
           staleOf k p s.mem ++ s.stale, s.starts, s.quot, s.flushing⟩
   | call {s : SState} {k r : Nat} {t : Thread} {ps : List Pending} :
-      s.threads k = some t → t.done = false → code t.rip = some .syscall →
+      s.threads k = some t → t.done = false → code t.rip = some .syscall → os.stops (t.reg .rax) t.args ≠ some k →
       ((os.spawn (t.reg .rax) t.args).isSome → t.buf = [] ∧
         ∀ j, (s.threads j).isNone → (∀ j', j' < j → (s.threads j').isSome) → r = j ∧ j < 2 ^ 64 - 1) →
       os.answer (t.reg .rax) t.args (t.view s.mem) r ps →

@@ -25,12 +25,17 @@ def expOfG {X : Type} (rnd : List X → X → Option (List Nat)) (fill : List X 
         ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) * expOfG rnd fill A f n (h ++ [fill h (A h) d])).sum
     | none => expOfG rnd fill A f n (h ++ [A h])
 
+/-- `d` is a draw the weights `w` can give: any value where nothing is drawn, else an index of the weights
+    whose weight is positive (a draw of weight zero never happens). -/
+def Drawable (w : Option (List Nat)) (d : Nat) : Prop :=
+  ∀ ws, w = some ws → d < ws.length ∧ 0 < ws.getD d 0
+
 /-- The histories the adversary `A` reaches from the empty one: each step is its pick, or, where the pick is
-    drawn, its pick with some draw. -/
+    drawn, its pick with some draw the weights can give. -/
 inductive ReachedG {X : Type} (rnd : List X → X → Option (List Nat)) (fill : List X → X → Nat → X)
     (A : List X → X) : List X → Prop where
   | nil : ReachedG rnd fill A []
-  | step {h : List X} (d : Nat) : ReachedG rnd fill A h →
+  | step {h : List X} (d : Nat) : Drawable (rnd h (A h)) d → ReachedG rnd fill A h →
       ReachedG rnd fill A (h ++ [match rnd h (A h) with
         | some _ => fill h (A h) d
         | none => A h])
