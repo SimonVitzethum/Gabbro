@@ -81,11 +81,17 @@ def TCtl.cellBases (t : TCtl) : Instr → List Nat
   | .spawn c _ | .join c | .preempt c => [t.reg c]
   | _ => []
 
+/-- The payload of the answer an instruction took, seen from the control after it, as in A. -/
+def TCtl.takenPayload (t' : TCtl) : Instr → Nat
+  | .take m _ => ((t'.msg m).map (·.2.payload)).getD 0
+  | _ => 0
+
 /-- What an instruction shows the hardware before it executes from the control `t`. -/
 def TCtl.view (t : TCtl) (ins : Instr) : View := ⟨t.pc, t.reg, t.touchAddr ins, t.cellBases ins⟩
 
 /-- What an instruction executed from `t` to `t'` shows the timing state. -/
-def TCtl.touchOf (t t' : TCtl) (ins : Instr) : Touch := ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg, t.cellBases ins⟩
+def TCtl.touchOf (t t' : TCtl) (ins : Instr) : Touch :=
+  ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg, t.cellBases ins, t'.takenPayload ins⟩
 
 /-- The next address. -/
 def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }
