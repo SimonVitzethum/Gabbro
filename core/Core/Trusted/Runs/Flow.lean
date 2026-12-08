@@ -208,6 +208,7 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     | .wrap h d => Flows lb (cellLabel u.ref (l.cap h)) ∧ Flows lb ((u.ref.cells (l.reg d)).elim 0 Cell.label)
     | .spawn _ dm | .switchDomain dm => Flows lb (level dm)
     | .stop => Flows lb (level (u.ref.dom c))
+    | .preempt r => Flows lb (level (u.ref.dom (l.reg r)))
     | _ => True
 
 /-- Current answers in A: on every run, every answer an effect of a context depends on, through data or

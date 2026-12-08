@@ -181,8 +181,9 @@ open Classical in
     transient run reaches a `mac` and shows its result, an oracle under the key, and no co-resident party samples
     a key from the buffers of the core. A program under a host contract with a blind path selects data-independent timing
     (row 5) too: only there does the processor move a payload the host leaves unseen without showing it. A program that compares in constant time (`ctEq`) selects row 5 as well: the words a comparison
-    reads reach no view of the hardware, so only on hardware whose time and footprint follow no value
-    (no value-following prefetcher, a fixed clock) does the comparison show nothing of them. -/
+    reads reach no view of the hardware, so only on hardware whose time follows no value (no
+    value-following prefetcher, a fixed clock) does the comparison's time show nothing of them; its
+    footprint may still follow its result where the core samples its buffers, which the result shows anyway. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p ++ (if (∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨

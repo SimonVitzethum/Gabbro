@@ -98,8 +98,8 @@ def Taint.wholeAns (τ : Taint) (k : Nat) : List (Nat × Nat) :=
     each value depends on follow the same ways, an input adding its own (question, step); a store gives its label to the buffer and the bytes take it only when it reaches
     memory; the result of a system call, and what the operating system stores with it, carries the arguments
     and control of the call, the range of memory the call reads and, for an input, the label the text
-    declares for its question; a thread the call starts begins with the label of the call's arguments in its
-    registers and control; a flush or a write-back gives durable memory the labels of memory; a crash keeps
+    declares for its question; a thread the call starts begins with the labels of the whole register file,
+    the flags and the control of the starting thread (`Taint.whole`: the host may copy any register); a flush or a write-back gives durable memory the labels of memory; a crash keeps
     the labels of durable memory and clears all others. -/
 noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Taint
   | (s, .exec k rip) =>

@@ -208,7 +208,7 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
       | _ => []
     let stored : List SObs := match tr.access img i with
       | some a =>
-        if (a.writes && (sharedView img ℓ tr i).any fun p => decide (p.1 ≤ a.addr ∧ a.addr < p.1 + p.2)) = true then
+        if (a.writes && (sharedView img ℓ tr i).any fun p => decide (p.1 < a.addr + 8 ∧ a.addr < p.1 + p.2)) = true then
           [.store a.addr a.value time] else []
       | none => []
     let osStored : List SObs := match tr[i]? with

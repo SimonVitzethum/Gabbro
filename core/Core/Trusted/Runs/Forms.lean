@@ -28,6 +28,8 @@ inductive Effect where
   | clause
   /-- A point of an order obligation is marked, or required. -/
   | mark | require
+  /-- A context is forced out. -/
+  | preempt
   deriving DecidableEq
 
 /-- The effect class of a reference step, if it has one. -/
@@ -55,6 +57,7 @@ def Step.effect : Step → Option Effect
   | .clause .. => some .clause
   | .mark .. => some .mark
   | .require .. => some .require
+  | .preempt .. => some .preempt
   | _ => none
 
 /-- The effects a word of the text names: a form of one effect, or a scoped form that allocates and frees
@@ -71,7 +74,7 @@ def effectsOfWord (w : List Char) : List Effect :=
     ("unlock", [.unlock]), ("send", [.send]), ("ask", [.ask]), ("enter", [.switchDomain]),
     ("clock", [.clock]), ("requires", [.clause]), ("ensures", [.clause]), ("maintains", [.clause]),
     ("invariant", [.clause]), ("check", [.clause]), ("order", [.mark, .require]), ("advances", [.mark]),
-    ("retires", [.require])] : List (String × List Effect)).foldl
+    ("retires", [.require]), ("preempt", [.preempt])] : List (String × List Effect)).foldl
     (fun acc p => if p.1.toList == w then p.2 else acc) []
 
 /-- The text without its comments, its character literals and the contents of its string literals, read in
