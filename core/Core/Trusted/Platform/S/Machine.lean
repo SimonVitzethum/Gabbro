@@ -109,6 +109,15 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
   | .flags j => if hw.sampling = true ∨ hw.specFollowsCode = false then
       (s.threads j).map fun u => hw.rflags u.flags else none
 
+/-- The displacement of a memory operand has an encoding on x86-64: a sign-extended 32-bit number. -/
+def Mem.encodable (o : Mem) : Bool := decide (o.disp < 2 ^ 31 ∨ (2 ^ 64 - 2 ^ 31 ≤ o.disp ∧ o.disp < 2 ^ 64))
+
+/-- Every memory operand of the instruction has an encoding on x86-64; an instruction without one is no
+    instruction of the hardware, and S runs it nowhere. -/
+def SInstr.encodable : SInstr → Bool
+  | .load _ o | .store o _ | .xchg o _ | .cmpxchg o _ | .clflush o => o.encodable
+  | _ => true
+
 /-- One step of S with the code `code`, the operating system `os` and the hardware `hw`: a thread executes an
     instruction, the oldest buffered store of a thread reaches memory, a thread makes a system call, which the
     operating system answers within its contract, a thread issues the flush of a line, an issued flush
@@ -122,7 +131,8 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
 
 inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState → SEv → SState → Prop where
   | exec {s : SState} {k : Nat} {t t' : Thread} {i : SInstr} {m' : Bytes} :
-      s.threads k = some t → t.done = false → code t.rip = some i → Exec hw s.starts s.mem t i t' m' →
+      s.threads k = some t → t.done = false → code t.rip = some i → i.encodable = true →
+      Exec hw s.starts s.mem t i t' m' →
       (∀ n, hw.bufLimit = some n → t'.buf.length ≤ n + 1) →
       (i = .mfence ∨ (∃ o r, i = .xchg o r) ∨ (∃ o r, i = .cmpxchg o r) → ∀ a, (k, a) ∉ s.flushing) →
       SStep code os hw s (.exec k t.rip) ⟨fun j => if j = k then some t' else s.threads j, m', s.durable,
@@ -145,7 +155,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       os.answer (t.reg .rax) t.args (t.view s.mem) r ps →
       SStep code os hw s (.call k (t.reg .rax) t.args r ps) (callState os hw s k t r ps)
   | flush {s : SState} {k : Nat} {t : Thread} {o : Mem} :
-      s.threads k = some t → t.done = false → code t.rip = some (.clflush o) → t.buf = [] →
+      s.threads k = some t → t.done = false → code t.rip = some (.clflush o) → o.encodable = true → t.buf = [] →
       SStep code os hw s (.flush k (t.addr o))
         ⟨fun j => if j = k then some t.next else s.threads j, s.mem, s.durable, s.stale, s.starts, s.quot,
           s.flushing ++ [(k, t.addr o)]⟩

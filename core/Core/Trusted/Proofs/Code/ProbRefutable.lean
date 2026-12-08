@@ -36,13 +36,16 @@ theorem waitAdversary_valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) 
     (waitAdversary u₀).Valid code decl hw u₀ :=
   fun _ _ _ _ => Or.inr ⟨rfl, rfl⟩
 
+theorem waitAdversary_once (decl : Decl) (u₀ : CSys) : (waitAdversary u₀).OncePerAsk decl u₀ :=
+  fun _ _ _ _ _ hd => by cases hd
+
 open Classical in
 /-- The probabilistic guarantees can fail: context `0` has not ended after no step with probability one,
     above the declared bound zero. -/
 theorem probGuarantees_refutable :
     ¬ ProbGuarantees emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) := by
   intro h
-  obtain ⟨h1, -⟩ := h (waitAdversary _) (waitAdversary_valid _ _ _ _)
+  obtain ⟨h1, -⟩ := h (waitAdversary _) (waitAdversary_valid _ _ _ _) (waitAdversary_once _ _)
   have hb := h1 0 0 1 1 (List.mem_singleton_self _) 0
   have hp : probOf (probDecl [(0, 0, 1, 1)]) (codeInit emptyCode fun _ => 0) (waitAdversary (codeInit emptyCode fun _ => 0))
       (fun h => StepsWithoutEnd (codeInit emptyCode fun _ => 0) 0 0 (beforeHw h)) 0 = 1 := by
@@ -54,7 +57,7 @@ theorem probGuarantees_refutable :
 /-- The probabilistic guarantees hold of a program that declares no probabilistic bound. -/
 theorem probGuarantees_satisfiable (code : Code) (hw : Hw) (u₀ : CSys) :
     ProbGuarantees code (probDecl []) hw u₀ := by
-  intro A _
+  intro A _ _
   refine ⟨fun c n p r hm => ?_, fun c hc => ?_, fun c b hb => ?_, fun q p r A' hq => ?_, fun q p r b hq => ?_⟩
   · cases hm
   · cases hc

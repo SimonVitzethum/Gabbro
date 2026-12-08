@@ -139,12 +139,30 @@ noncomputable def viewB (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx 
       (shapeOf decl e, visibleAfter x.durRegion ((List.range i).filterMap x.event) e),
     x.sends, x.sharedSeen shared wall, x.sendTimes wall)
 
-/-- The adversary decides from its view only. -/
+/-- The payload of an answer to a private question the event lets arrive, which the adversary chooses. -/
+def privPayloadB (decl : Decl) : Ev → Option Nat
+  | .recv _ m => if decl.random m.qid = [] ∧ (decl.privacy m.qid).isSome then some m.payload else none
+  | _ => none
+
+/-- The adversary decides from its view only, and lets the same private answer arrive where its view is the
+    same (it never sees a random draw nor the program's data), as over A. -/
 def AdversaryB.Blind (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (dom0 : Ctx → Nat)
     (A : AdversaryB) : Prop :=
   ∀ h h', ReachedB decl dom0 A h → ReachedB decl dom0 A h' →
     h.map (viewB decl shared wall) = h'.map (viewB decl shared wall) →
-    (newEvent dom0 h (A h)).map (shapeOf decl) = (newEvent dom0 h' (A h')).map (shapeOf decl)
+    (newEvent dom0 h (A h)).map (shapeOf decl) = (newEvent dom0 h' (A h')).map (shapeOf decl) ∧
+    (newEvent dom0 h (A h)).bind (privPayloadB decl) = (newEvent dom0 h' (A h')).bind (privPayloadB decl)
+
+/-- The events of the execution that satisfy `p`. -/
+def Execution.countEv (x : Execution) (p : Ev → Bool) : Nat :=
+  ((List.range x.size).filter fun i => (x.event i).any p).length
+
+/-- The adversary lets an answer to a random question reach a context only for a question the context asked
+    and not yet had answered, as over A (`Adversary.OncePerAsk`). -/
+def AdversaryB.OncePerAsk (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
+  ∀ h c m, ReachedB decl dom0 A h → newEvent dom0 h (A h) = some (.recv c m) → decl.random m.qid ≠ [] →
+    (lastExec dom0 h).countEv (fun e => match e with | .recv c' m' => c' == c && m'.qid == m.qid | _ => false) <
+      (lastExec dom0 h).countEv (fun e => match e with | .ask c' q => c' == c && q == m.qid | _ => false)
 
 /-- `A` and `A'` differ in at most one answer to the private question `q`. -/
 def NeighbourB (dom0 : Ctx → Nat) (q : Nat) (A A' : AdversaryB) : Prop :=
@@ -157,14 +175,15 @@ def NeighbourB (dom0 : Ctx → Nat) (q : Nat) (A A' : AdversaryB) : Prop :=
     or fault. -/
 def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat)
     (dom0 : Ctx → Nat) : Prop :=
-  ∀ A : AdversaryB, A.Valid E decl dom0 →
+  ∀ A : AdversaryB, A.Valid E decl dom0 → A.OncePerAsk decl dom0 →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
       probB decl dom0 A (fun h => StepsWithoutEndB dom0 c n (beforeHwB h)) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
       probB decl dom0 A (fun h => StepsWithoutEndB dom0 c n (beforeHwB h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k,
       expB decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl shared wall dom0 → A'.Valid E decl dom0 → A'.Blind decl shared wall dom0 →
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl shared wall dom0 → A'.Valid E decl dom0 → A'.OncePerAsk decl dom0 →
+      A'.Blind decl shared wall dom0 →
       NeighbourB dom0 q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
         probB decl dom0 A (fun h => T (lastExec dom0 (beforeHwB h)).sends) k ≤
           (p : ℚ) / r * probB decl dom0 A' (fun h => T (lastExec dom0 (beforeHwB h)).sends) k) ∧

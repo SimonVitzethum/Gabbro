@@ -169,20 +169,27 @@ def AdvancesAt (img : SImage) (os : Os) (tr : STrace) (i t : Nat) : Prop :=
     o.synchronizes (fun p => img.decl.outside p || img.decl.device p) = true ∧
     ∀ pt base keep w, o = .give pt base keep w → ¬ WindowOpen tr img pt base i false
 
+/-- Thread `t` of program `k` stands as `th` at the end of its trace: in the state after the trace's last step
+    (the start where the trace is empty). -/
+def AtEndS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (trs : Nat → STrace) (k t : Nat)
+    (th : Thread) : Prop :=
+  ∃ s, SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s ∧ s.threads t = some th
+
 /-- At the end of the traces, thread `t` of program `k` waits at an input on a linked channel whose peer program
     has no thread left that has not exited: its peer is done, so there is nothing to wait for and no cycle. -/
-def PeerDone (imgs : Nat → SImage) (w : List SLink) (trs : Nat → STrace) (k t : Nat) : Prop :=
-  ∃ th q, ((trs k).getLast?.map fun p => p.1.threads t) = some (some th) ∧
+def PeerDone (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (w : List SLink) (trs : Nat → STrace)
+    (k t : Nat) : Prop :=
+  ∃ th q, AtEndS imgs oss hws trs k t th ∧
     (imgs k).code th.rip = some .syscall ∧ (imgs k).io.input (th.reg .rax) th.args = some q ∧
     ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = k ∧ e.2.1 = q ∧
-      ∀ t' th', ((trs e.2.2.1).getLast?.map fun p => p.1.threads t') = some (some th') → th'.done = true
+      ∀ t' th', AtEndS imgs oss hws trs e.2.2.1 t' th' → th'.done = true
 
 /-- Thread `t` of program `k` waits at the end of the traces for a linked message from program `k'`: it is at a
     system call that asks the question of a channel linked from `k'`, and every send of `k'` on that link has
     arrived already (`dlv`), so nothing is there for it to receive, in any round of the session. -/
-def WaitsOnS (imgs : Nat → SImage) (w : List SLink) (trs : Nat → STrace) (dlv : Nat → Nat → Option Nat)
-    (k k' t : Nat) : Prop :=
-  ∃ th q, ((trs k).getLast?.map fun p => p.1.threads t) = some (some th) ∧ th.done = false ∧
+def WaitsOnS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (w : List SLink) (trs : Nat → STrace)
+    (dlv : Nat → Nat → Option Nat) (k k' t : Nat) : Prop :=
+  ∃ th q, AtEndS imgs oss hws trs k t th ∧ th.done = false ∧
     (imgs k).code th.rip = some .syscall ∧ (imgs k).io.input (th.reg .rax) th.args = some q ∧
     ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = k ∧ e.2.1 = q ∧ e.2.2.1 = k' ∧
       ∀ i v, SendsOn (imgs k') (trs k') i e.2.2.2 v → (dlv k' i).isSome
@@ -210,7 +217,7 @@ def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n :
 /-- The system kept on S: when every link is declared dually, in every system run without a crash, the messages
     over every link walk its session as each end sees them (as in A and B, whatever the order of the links);
     and when moreover the links go up from lower to higher programs, a thread of a program that has not exited
-    (in the traces, its last step included) advances again in an extension of the system run without a crash
+    (in the state after the last step of its trace) advances again in an extension of the system run without a crash
     that keeps every delivery, unless it waits on a link (`WaitsOnS`) or its peer is done; and every group of
     threads that each wait on a link from another member's program (as A's and B's groups) has a member that
     advances in such an extension; and, as in A and B, when the links go up, on every fair infinite chain
@@ -221,15 +228,15 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
     (∀ k (i : Nat) (s : SState), k < n → (trs k)[i]? ≠ some (s, SEv.crash)) →
     (∀ l ∈ w, ∀ e ∈ l.ends, ∀ q side ts, (imgs e.1).decl.session e.2.1 = some (q, side, ts) →
       sessionWalk ts 0 (endViewS imgs trs dlv e side) = true) ∧
-    ((∀ l ∈ w, l.a < l.b) → ∀ k t th, k < n → ((trs k).getLast?.map fun p => p.1.threads t) = some (some th) → th.done = false →
-      (∀ (s : SState) n args r ps, (trs k).getLast? = some (s, SEv.call t n args r ps) → (oss k).exits n = false) →
-      PeerDone imgs w trs k t ∨ (∃ k', WaitsOnS imgs w trs dlv k k' t) ∨
+    ((∀ l ∈ w, l.a < l.b) → ∀ k t th s, k < n → SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s →
+      s.threads t = some th → th.done = false →
+      PeerDone imgs oss hws w trs k t ∨ (∃ k', WaitsOnS imgs oss hws w trs dlv k k' t) ∨
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
         (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
         (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
         ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (oss k) (trs' k) i t) ∧
     ((∀ l ∈ w, l.a < l.b) → ∀ g : List (Nat × Nat), g ≠ [] →
-      (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnS imgs w trs dlv p.1 p'.1 p.2) →
+      (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnS imgs oss hws w trs dlv p.1 p'.1 p.2) →
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
         (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
         (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
@@ -240,6 +247,6 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Nat)), g ≠ [] ∧ ∀ p ∈ g, p.1 < n ∧
       ∃ p' ∈ g, (∀ t j q l v, t₀ ≤ t → (trs t₀ p.1).length ≤ j → (trs t p.1).input (imgs p.1) j p.2 q l v →
           ¬ ∃ lk ∈ w, ∃ e ∈ lk.ends, e.1 = p.1 ∧ e.2.1 = q ∧ e.2.2.1 = p'.1) ∧
-        ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnS imgs w (trs t') (dlvs t') p.1 p'.1 p.2)
+        ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnS imgs oss hws w (trs t') (dlvs t') p.1 p'.1 p.2)
 
 end Gabbro.Core.S

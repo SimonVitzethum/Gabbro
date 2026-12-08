@@ -59,6 +59,25 @@ def Adversary.Valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adv
   ∀ h d, Reached decl u₀ A h → Drawable ((randomDraw decl (A h).1).map fun r => r.2.2) d → CStepOrWait code decl hw (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
     (withDraw decl (lastState u₀ h) (A h) d).2
 
+/-- The questions `q` context `c` asked in the history. -/
+def asksBy (c : Ctx) (q : Nat) (h : List Choice) : Nat :=
+  (h.flatMap fun ch => CEv.emit ch.1).countP fun st => match st with
+    | .ask c' q' => c' == c && q' == q
+    | _ => false
+
+/-- The answers to question `q` that reached context `c` in the history. -/
+def recvsBy (c : Ctx) (q : Nat) (h : List Choice) : Nat :=
+  (h.flatMap fun ch => CEv.emit ch.1).countP fun st => match st with
+    | .recv c' m => c' == c && m.qid == q
+    | _ => false
+
+/-- The adversary lets an answer to a random question reach a context only for a question the context asked
+    and not yet had answered: the source answers each ask once (the named assumption of the random source),
+    so no one draws again until a draw pleases. -/
+def Adversary.OncePerAsk (decl : Decl) (u₀ : CSys) (A : Adversary) : Prop :=
+  ∀ h c m ws, Reached decl u₀ A h → randomDraw decl (A h).1 = some (c, m, ws) →
+    recvsBy c m.qid h < asksBy c m.qid h
+
 /-- A step after which no program logic controls the run, as in B (`beforeHwB`): a crash or a fault of memory.
     A fault of a register is not among them: the probabilistic legs hold past it, so a program that declares
     bounds and runs on hardware whose processor faults masks the fault or selects `reliableCompute`. -/
@@ -139,11 +158,17 @@ noncomputable def advView (decl : Decl) (hw : Hw) (h : List Choice) :
     List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat :=
   (h.map (viewOf decl), sendsOf h, sharedSeen hw h, sendTimes hw h)
 
+/-- The payload of an answer to a private question the step lets arrive, which the adversary chooses. -/
+def privPayload (decl : Decl) : Option CEv → Option Nat
+  | some (.env (.recv _ m)) => if decl.random m.qid = [] ∧ (decl.privacy m.qid).isSome then some m.payload else none
+  | _ => none
+
 /-- The adversary decides from its view only: on histories it reaches and cannot tell apart it takes steps it
-    cannot tell apart. -/
+    cannot tell apart, and lets the same private answer arrive (it never sees a random draw nor the program's
+    data, so it cannot choose a private answer from them). -/
 def Adversary.Blind (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
   ∀ h h', Reached decl u₀ A h → Reached decl u₀ A h' → advView decl hw h = advView decl hw h' →
-    viewOf decl (A h) = viewOf decl (A h')
+    viewOf decl (A h) = viewOf decl (A h') ∧ privPayload decl (A h).1 = privPayload decl (A h').1
 
 /-- The answers that arrived in the history. -/
 def answersAll (h : List Choice) : Nat :=
@@ -167,18 +192,19 @@ def StepsWithoutEnd (_ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
 
 /-- The probabilistic guarantees of the code `code` from `u₀`, each over the run up to the first crash or fault of memory
     the hardware or the host takes by itself (a valid adversary takes them exactly when the hardware has
-    them): for every valid adversary, every declared bound on ending holds, every context declared to end ends almost surely, every declared bound on the expected
+    them): for every valid adversary that lets each random answer arrive once per ask, every declared bound on ending holds, every context declared to end ends almost surely, every declared bound on the expected
     number of steps holds, every private source is differentially private with its declared factor against
     every adversary that decides from its view, and no such adversary guesses a declared random secret with
     more than its declared probability. -/
 def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) : Prop :=
-  ∀ A, A.Valid code decl hw u₀ →
+  ∀ A, A.Valid code decl hw u₀ → A.OncePerAsk decl u₀ →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
       probOf decl u₀ A (fun h => StepsWithoutEnd u₀ c n (beforeHw h)) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
       probOf decl u₀ A (fun h => StepsWithoutEnd u₀ c n (beforeHw h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ)) k [] ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl hw u₀ → A'.Valid code decl hw u₀ → A'.Blind decl hw u₀ →
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl hw u₀ → A'.Valid code decl hw u₀ → A'.OncePerAsk decl u₀ →
+      A'.Blind decl hw u₀ →
       Neighbour u₀ q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
         probOf decl u₀ A (fun h => T (sendsOf (beforeHw h))) k ≤
           (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf (beforeHw h))) k) ∧
