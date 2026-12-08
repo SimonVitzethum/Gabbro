@@ -130,7 +130,8 @@ public import Core.Trusted.Axiomatic.FlowB
   compared against another); a wrap (`wrap`, a row of the target table as well) puts the key under another
   key into its destination, and that the wrapped key reveals nothing of either key is part of the same
   assumption: A and B leave the destination's words as they are, as if the wrapped key were a value
-  independent of the key. An unkeyed hash releases nothing (a dictionary would invert it); that no one
+  independent of the key (a modelling choice, not part of the assumption: a program that reads the
+  destination back sees its old words in A and B, the wrapped key on the hardware). An unkeyed hash releases nothing (a dictionary would invert it); that no one
   finds a second word with the hash of a given one (`Hw.hash`, second-preimage resistance) is assumed as well:
   a unit that installs only what hashes to a fused digest (the microcode unit) relies on it. A keyed operation
   (`mac`, `crypto`, `wrap`) takes time and leaves a footprint independent of the value of its key (the

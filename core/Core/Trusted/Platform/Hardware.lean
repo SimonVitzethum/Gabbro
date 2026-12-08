@@ -38,6 +38,9 @@ structure Touch where
   after : Reg → Nat
   /-- The bases of the cells the instruction names by handle. -/
   bases : List Nat
+  /-- The payload of the answer the instruction takes (zero for every other instruction): the host's work on
+      an input may follow its value. -/
+  taken : Nat
 
 /-- A choice of the hardware and the host for a whole run. The microarchitectural state (caches, predictors,
     buffers) is a number per timing cell; every domain uses the timing cell `timingCell d`, so domains with the
@@ -155,11 +158,10 @@ def allocWords (ins : Instr) (v : View) : Nat := match ins with
     weight): durations and the timing
     state depend on instruction and memory addresses, the cells an instruction names and branch outcomes
     only, never on the values of registers, except for division and remainder, which no processor's mode makes
-    data-independent, an unkeyed hash, whose operands every processor may let its time follow, a send to a
-    host whose path is not blind (`Hw.blindHost`), and allocation, whose clearing takes time by its size (the
-    row leaves its time free to
-    follow every register: a program under the row holds no secret in a register at an allocation it must
-    keep from the timing); where the
+    data-independent, an unkeyed hash, whose operands every processor may let its time follow, a send to and a
+    take from a host whose path is not blind (`Hw.blindHost`), and allocation, whose clearing takes time by its
+    size (the row leaves the time of each of these free to follow every register: a program under the row holds
+    no secret in a register at such an instruction that it must keep from the timing); where the
     core samples its buffers the timing state may still show values; kind 6 makes
     every constant-time comparison take exactly `arg`, never zero; kind 7 is reliable registers and execution units under
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
@@ -190,11 +192,13 @@ def catalogue (i : Nat) : Row :=
   | 5 => ⟨"dataIndependent", fun h =>
       ((∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
         (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ r a b, ins ≠ .hash r a b) →
-        (∀ q pl lb ch rel au, ins = .send q pl lb ch rel au → h.blindHost = true) → v.pc = v'.pc → v.addr = v'.addr →
+        (∀ q pl lb ch rel au, ins = .send q pl lb ch rel au → h.blindHost = true) →
+        (∀ m q, ins = .take m q → h.blindHost = true) → v.pc = v'.pc → v.addr = v'.addr →
         v.bases = v'.bases → h.dur ins w v = h.dur ins w v')) ∧
       (h.bufferSampling = false → ∀ ins w t t', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
         (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ r a b, ins ≠ .hash r a b) →
         (∀ q pl lb ch rel au, ins = .send q pl lb ch rel au → h.blindHost = true) →
+        (∀ m q, ins = .take m q → h.blindHost = true) →
         t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → t.bases = t'.bases → h.touch w ins t = h.touch w ins t') ∧
       h.storeBypass = false⟩
   | 6 => ⟨"compare", fun h => 0 < i / 16 ∧ ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 16⟩

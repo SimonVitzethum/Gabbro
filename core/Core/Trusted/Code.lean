@@ -285,11 +285,17 @@ def cellBases (l : Ctl) : Instr → List Nat
   | .spawn c _ | .join c | .preempt c => [l.reg c]
   | _ => []
 
+/-- The payload of the answer an instruction took into its message register, seen from the control after it. -/
+def takenPayload (l' : Ctl) : Instr → Nat
+  | .take m _ => ((l'.msg m).map (·.payload)).getD 0
+  | _ => 0
+
 /-- What an instruction shows the hardware before it executes. -/
 def ctlView (l : Ctl) (i : Instr) : View := ⟨l.pc, l.reg, touchAddr l i, cellBases l i⟩
 
 /-- What an instruction executed from `l` to `l'` shows the timing state. -/
-def touchOf (l l' : Ctl) (i : Instr) : Touch := ⟨l.pc, l'.pc, touchAddr l i, l.reg, l'.reg, cellBases l i⟩
+def touchOf (l l' : Ctl) (i : Instr) : Touch :=
+  ⟨l.pc, l'.pc, touchAddr l i, l.reg, l'.reg, cellBases l i, takenPayload l' i⟩
 
 /-- The word a reference step writes, with its value: what a later load of a transient run may be forwarded from
     the store buffer. -/
