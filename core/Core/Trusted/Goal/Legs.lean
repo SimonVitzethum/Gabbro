@@ -102,7 +102,9 @@ public import Core.Trusted.Axiomatic.FlowB
   a co-resident party, but not on the payload of an output nor on the answer of an input under a contract that states a blind path (`S.SysIO.blind`, contract
   `1` of the catalogue), where it also answers an output alike whatever its payload;
   the host backs the durable region with storage that reads zero at the program's first start and that
-  nothing but the program changes between starts (a store edited offline is no store of this contract);
+  nothing but the program changes between starts, and the platform makes a line written back (a completed
+  flush, an eviction) durable at once, eight aligned bytes atomically on power failure (its persistence
+  domain, as ADR or eADR provide) (a store edited offline is no store of this contract);
   a call keeps the registers and the flags the contract says it keeps (`S.SysIO.keeps`; the generic contract
   keeps all but `rax`, `rcx` and `r11`, as Linux does on x86-64); a stop call completes before it
   returns, and a revoke call closes its window before it returns zero; a fault of a division ends the program; a grant or share of an outside party is ordered after

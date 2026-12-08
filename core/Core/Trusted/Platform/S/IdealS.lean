@@ -17,7 +17,7 @@ def isSharedMark : Option SOp → Bool
   | _ => false
 
 /-- The implementation machine S of an image for the ideal run: its steps are the steps of S, made by their
-    thread or, for drains, evictions, crashes and faults, by the environment; a step is visible when another
+    thread or, for drains, evictions, flush completions, crashes and faults, by the environment; a step is visible when another
     thread or the outside can see it: a system call, a flush, a store reaching memory, a locked instruction, an
     access marked atomic (as A and B show atomic accesses) or shared (as A shows an access to a shared cell;
     `SharedMarked` asks every access others also make to carry the mark), a write-back or a crash; a fault is an error step of

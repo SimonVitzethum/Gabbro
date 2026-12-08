@@ -104,7 +104,7 @@ def HoldWithin : Prop :=
       ks.length ≤ lim
 
 /-- Crash consistency on S: wherever a crash comes, the durable memory it falls back to satisfies the declared
-    recovery invariant (lines the cache wrote back by itself are durable). -/
+    recovery invariant (lines a completed flush or the cache by itself wrote back are durable). -/
 def CrashConsistent : Prop :=
   ∀ (i : Nat) (s : SState), tr[i]? = some (s, SEv.crash) → img.decl.recover s.durable = true
 
