@@ -75,7 +75,8 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     random, with two valid blind neighbouring adversaries that choose differently on a history both reach
     before any crash or fault and under which what the program sends differs in probability (so the bound
     speaks of a program whose output depends on the private answer); and a guessing bound below one, of a random question, with a valid blind
-    adversary under which its answer arrives within the bound on answers; and so on S, with noninterference
+    adversary under which its answer arrives within the bound on answers and the view differs where the
+    answer does (so the bound speaks of a program that reveals something of the answer); and so on S, with noninterference
     in probability of two valid adversaries that pick alike where the observer sees alike and differ on a
     history both reach. Each kind of probabilistic bound is
     broken by a refused program that declares bounds of that kind only, over A and over B. Every kind of
@@ -289,16 +290,19 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs)) ∧
   (∃ p h q pr r, ∃ A A' : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
     (M.decl p).random q = [] ∧
-    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.decl p) h (M.init p) ∧
-    A'.Valid (M.code p) (M.decl p) h (M.init p) ∧ A'.OncePerAsk (M.decl p) (M.init p) ∧ A'.Blind (M.decl p) h (M.init p) ∧ Neighbour (M.init p) q A A' ∧
+    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.code p) (M.decl p) h (M.init p) ∧
+    A'.Valid (M.code p) (M.decl p) h (M.init p) ∧ A'.OncePerAsk (M.decl p) (M.init p) ∧ A'.Blind (M.code p) (M.decl p) h (M.init p) ∧ Neighbour (M.init p) q A A' ∧
     (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A' hs ∧ A hs ≠ A' hs ∧
       beforeHw hs = hs) ∧
     ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) → Prop, probOf (M.decl p) (M.init p) A (fun h => T (sendsOf (beforeHw h))) k ≠
       probOf (M.decl p) (M.init p) A' (fun h => T (sendsOf (beforeHw h))) k) ∧
   (∃ p h q pr r b, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
     (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
-    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.decl p) h (M.init p) ∧
-    ∃ hs, Reached (M.decl p) (M.init p) A hs ∧ (firstAnswer q (beforeHw hs)).isSome ∧ answersAll (beforeHw hs) ≤ b) ∧
+    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.code p) (M.decl p) h (M.init p) ∧
+    (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ (firstAnswer q (beforeHw hs)).isSome ∧ answersAll (beforeHw hs) ≤ b) ∧
+    ∃ hs hs', Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A hs' ∧
+      firstAnswer q (beforeHw hs) ≠ firstAnswer q (beforeHw hs') ∧
+      advView (M.decl p) h (beforeHw hs) ≠ advView (M.decl p) h (beforeHw hs')) ∧
   (∃ p h c n pr r, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
     (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c) ∧
@@ -312,8 +316,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c) ∧
   (∃ p h q pr r, ∃ A A' : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
     (M.decl p).random q = [] ∧
-    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧ A.Blind (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧
-    A'.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.OncePerAsk (M.decl p) (M.initDom p) ∧ A'.Blind (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧
+    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧ A.Blind (M.execsB p h) (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧
+    A'.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.OncePerAsk (M.decl p) (M.initDom p) ∧ A'.Blind (M.execsB p h) (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧
     NeighbourB (M.initDom p) q A A' ∧
     (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ ReachedB (M.decl p) (M.initDom p) A' hs ∧ A hs ≠ A' hs ∧
       beforeHwB hs = hs) ∧
@@ -322,10 +326,14 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
         probB (M.decl p) (M.initDom p) A' (fun h => T (lastExec (M.initDom p) (beforeHwB h)).sends) k) ∧
   (∃ p h q pr r b, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
     (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
-    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧ A.Blind (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧
-    ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧
+    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧ A.Blind (M.execsB p h) (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧
+    (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧
       ((lastExec (M.initDom p) (beforeHwB hs)).firstAnswer q).isSome ∧
       (lastExec (M.initDom p) (beforeHwB hs)).answersAll ≤ b) ∧
+    ∃ hs hs', ReachedB (M.decl p) (M.initDom p) A hs ∧ ReachedB (M.decl p) (M.initDom p) A hs' ∧
+      (lastExec (M.initDom p) (beforeHwB hs)).firstAnswer q ≠ (lastExec (M.initDom p) (beforeHwB hs')).firstAnswer q ∧
+      (beforeHwB hs).map (viewB (M.decl p) h.outsideTouches h.wall) ≠
+        (beforeHwB hs').map (viewB (M.decl p) h.outsideTouches h.wall)) ∧
   (∃ p os hw ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     S.ValidS (M.simage p) os hw A ∧ S.ValidS (M.simage p) os hw A' ∧ S.BlindS (M.simage p) os hw ℓ A A' ∧
     ∃ h, S.ReachedS (M.simage p) os hw A h ∧ S.ReachedS (M.simage p) os hw A' h ∧ A h ≠ A' h) ∧
@@ -344,7 +352,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p os hw q pr r ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (M.simage p).decl.privacy q = some (pr, r) ∧ (M.simage p).decl.random q = [] ∧
     S.ValidS (M.simage p) os hw A ∧ S.ValidS (M.simage p) os hw A' ∧ S.NeighbourS (M.simage p) q A A' ∧
-    S.BlindS (M.simage p) os hw ℓ A A' ∧ S.PayloadBlindS (M.simage p) os hw ℓ A ∧
+    S.BlindS (M.simage p) os hw ℓ A A ∧ S.BlindS (M.simage p) os hw ℓ A' A' ∧ S.PayloadBlindS (M.simage p) os hw ℓ A ∧
     S.PayloadBlindS (M.simage p) os hw ℓ A' ∧
     (∃ h, S.ReachedS (M.simage p) os hw A h ∧ S.ReachedS (M.simage p) os hw A' h ∧ A h ≠ A' h ∧
       S.beforeHwS h = h) ∧

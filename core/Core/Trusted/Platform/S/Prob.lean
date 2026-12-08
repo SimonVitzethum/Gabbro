@@ -91,8 +91,8 @@ def beforeHwS (h : List SChoice) : List SChoice :=
 
 /-- What the adversary at `ℓ` sees of a step: every choice it makes and no secret. Which thread acts; of a
     system call that is no input, the host's answer and stores (the host's choice); which question an input
-    asks, and the answers to questions whose declared label is within `ℓ` and that are neither random nor
-    private (as A and B hide them); every step of the hardware; and of a transient run its whole script (where
+    asks, and the answers to questions whose declared label is within `ℓ` (as A's `pickOf` shows them; a
+    random or private question has a label above the lowest and above every outside party's clearance); every step of the hardware; and of a transient run its whole script (where
     it goes, how far, which source each sampled word comes from) and the source of every sample of a party
     sharing the core, never the values they show; the writes of the
     parties outside the program, with the value only where the party's label is within `ℓ`. Never an address
@@ -102,8 +102,7 @@ def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
   | some (.call k n args r ps) =>
     if (img.io.input n args).isNone then some (.call k 0 [] r ps) else
     some (.call k 0 ((img.io.input n args).toList) (if (match img.io.input n args with
-      | some q => decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q) && img.decl.random q == [] &&
-          (img.decl.privacy q).isNone
+      | some q => decide (img.decl.qlabel q &&& ℓ = img.decl.qlabel q)
       | none => true) then r else 0) [])
   | some (.drain k _) => some (.drain k ⟨0, []⟩)
   | some (.flush k _) => some (.flush k 0)
@@ -207,7 +206,7 @@ def ProbGuaranteesS : Prop :=
       probS img os hw A (fun h => n ≤ stepsOfS img os c (beforeHwS h) ∧ RunningS img os c (beforeHwS h)) m ≤ ε) ∧
     (∀ c b, img.decl.expected c = some b → ∀ m, expS img os hw A (fun h => (stepsOfS img os c (beforeHwS h) : ℚ)) m ≤ b) ∧
     (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidS img os hw A' → NeighbourS img q A A' →
-      BlindS img os hw ℓ A A' → PayloadBlindS img os hw ℓ A → PayloadBlindS img os hw ℓ A' → ∀ m (T : List SObs → Prop),
+      BlindS img os hw ℓ A A → BlindS img os hw ℓ A' A' → PayloadBlindS img os hw ℓ A → PayloadBlindS img os hw ℓ A' → ∀ m (T : List SObs → Prop),
         probS img os hw A (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)))) m ≤
           (p : ℚ) / r * probS img os hw A' (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)))) m) ∧
     (∀ q p r b, img.decl.guess q = some (p, r, b) → BlindS img os hw 0 A A → PayloadBlindS img os hw 0 A →

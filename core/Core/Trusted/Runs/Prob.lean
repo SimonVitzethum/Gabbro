@@ -16,7 +16,8 @@ public import Core.Trusted.Runs.Shared
   the first `n` steps, as finite sums over the rationals. The legs over them: every declared bound on ending,
   almost-sure ending, every declared bound on the expected number of steps (for every adversary), and, for
   every adversary that decides from its view only (which context acts and the outside's own steps, never
-  the program's data or a private or random answer, and every message sent): differential privacy of the
+  the program's data or a private or random answer; every message sent with its time, the shared timing
+  cells, and which contexts can act after each step): differential privacy of the
   declared private sources (changing one private answer changes the probability of any set of sent messages
   by at most the declared factor) and the declared bounds on guessing a random secret with a bounded number
   of answers (the information-theoretic security form of cryptography).
@@ -129,7 +130,7 @@ def Neighbour (u₀ : CSys) (q : Nat) (A A' : Adversary) : Prop :=
           (lastState u₀ h).timeline⟩))
 
 /-- What the adversary sees of a step: which context acts, the kind of its step (an access as kind `0`, as B
-    shows it) and whether others can see it, the start and length of a transient run, and every outside step,
+    shows it) and whether others can see it, the script of a transient run (never its start or length), and every outside step,
     with the payload of an answer to a random or private question hidden; never the data of the program. Its
     durations it sees through the times of the sends and the shared timing cells (`advView`). -/
 def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
@@ -178,13 +179,20 @@ def privPayload (decl : Decl) : Option CEv → Option Nat
   | some (.env (.recv _ m)) => if decl.random m.qid = [] ∧ (decl.privacy m.qid).isSome then some m.payload else none
   | _ => none
 
+/-- The contexts that can act after each prefix of the history: what every scheduler sees, since it never runs
+    a context that cannot act. -/
+def enabledSeen (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (h : List Choice) : List (Ctx → Prop) :=
+  (List.range (h.length + 1)).map fun j c => Enabled code decl hw (lastState u₀ (h.take j)) c
+
 /-- The adversary decides from its view only: on histories it reaches and cannot tell apart it makes the same
     decisions, as `PickMatch` reads them: which context acts (never what the program does there: which step
     it is, whether others see it), the base of an allocation, which register a fault strikes with what, every
     other step as the view shows it, and which private answer arrives (it never sees a random draw nor the
-    program's data, so it cannot choose a private answer from them). -/
-def Adversary.Blind (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
+    program's data, so it cannot choose a private answer from them). Its view includes which contexts can act
+    after each step (`enabledSeen`), as every scheduler sees. -/
+def Adversary.Blind (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
   ∀ h h', Reached decl u₀ A h → Reached decl u₀ A h' → advView decl hw h = advView decl hw h' →
+    enabledSeen code decl hw u₀ h = enabledSeen code decl hw u₀ h' →
     actOf (A h).1 = actOf (A h').1 ∧
     (∀ x y, allocBase (A h).1 = some x → allocBase (A h').1 = some y → x = y) ∧
     glitchOf (A h).1 = glitchOf (A h').1 ∧
@@ -224,12 +232,12 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) : Prop :=
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
       probOf decl u₀ A (fun h => StepsWithoutEnd u₀ c n (beforeHw h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ)) k [] ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind decl hw u₀ → A'.Valid code decl hw u₀ → A'.OncePerAsk decl u₀ →
-      A'.Blind decl hw u₀ →
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ → A'.Valid code decl hw u₀ → A'.OncePerAsk decl u₀ →
+      A'.Blind code decl hw u₀ →
       Neighbour u₀ q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
         probOf decl u₀ A (fun h => T (sendsOf (beforeHw h))) k ≤
           (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf (beforeHw h))) k) ∧
-    (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind decl hw u₀ →
+    (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind code decl hw u₀ →
       ∀ (G : List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat → Nat) k,
         probOf decl u₀ A (fun h => answersAll (beforeHw h) ≤ b ∧
           firstAnswer q (beforeHw h) = some (G (advView decl hw (beforeHw h)))) k ≤ (p : ℚ) / r)

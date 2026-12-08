@@ -274,19 +274,22 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
         (M.decl p).level h.isolated ℓ ∧
     sharedSeen h tr' = sharedSeen h tr
 
-/-- What the observer at level `ℓ` sees of a run of A of program `p`: its timed observations and the states
-    of the shared timing cells as co-resident software probes them. -/
+/-- What the observer at level `ℓ` sees of a run of A of program `p`: its timed observations, the states of
+    the shared timing cells as co-resident software probes them, and which contexts can act after each step
+    (the scheduler, which never runs a context that cannot act, sees it). -/
 noncomputable def CodeModel.lowObs (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (tr : List Choice) :
-    List (Obs × Nat) × List ((Nat → Option Nat) × Nat) :=
+    List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List (Ctx → Prop) :=
   ((M.readOf p tr).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
-      (M.decl p).level h.isolated ℓ, sharedSeen h tr)
+      (M.decl p).level h.isolated ℓ, sharedSeen h tr, enabledSeen (M.code p) (M.decl p) h (M.init p) tr)
 
 /-- What the observer at level `ℓ` sees of a chain of executions of B of program `p`: the timed observations
-    of the execution it has reached and, as over A, the timing cells it shares. -/
+    of the execution it has reached and, as over A, the timing cells it shares and which contexts can add an
+    event after each step. -/
 noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (hs : List Execution) :
-    List (Obs × Nat) × List ((Nat → Option Nat) × Nat) :=
+    List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List (Ctx → Prop) :=
   ((lastExec (M.initDom p) hs).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
-    (M.decl p).level h.isolated ℓ, (lastExec (M.initDom p) hs).sharedSeen h.outsideTouches h.wall)
+    (M.decl p).level h.isolated ℓ, (lastExec (M.initDom p) hs).sharedSeen h.outsideTouches h.wall,
+    enabledSeenB (M.execsB p h) (M.initDom p) hs)
 
 /-- The contexts program `p` declares as devices: their liveness is the device's named assumption. -/
 def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => dv.2.1 == c

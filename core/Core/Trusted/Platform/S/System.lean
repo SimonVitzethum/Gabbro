@@ -123,7 +123,8 @@ def RecvsOn (img : SImage) (tr : STrace) (j ch v : Nat) : Prop := ∃ k l, tr.in
 
 /-- A system run: a run of each program (a link to an index outside the system has no program behind it: its
     trace is empty and it delivers nothing), and an in-order delivery of linked sends: every delivered send
-    arrives as a receipt of the same value on the peer channel, later sends arrive later, and every receipt
+    arrives as a receipt of the same value on the peer channel, sends on one channel arrive in order and with
+    no gap (a send on the channel arrives only after every earlier send on it, and later), and every receipt
     on a linked channel is a delivered send. -/
 def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink)
     (trs : Nat → STrace) (dlv : Nat → Nat → Option Nat) : Prop :=
@@ -131,7 +132,8 @@ def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : N
   ∀ l ∈ w, ∀ e ∈ l.ends,
     (∀ i j v, dlv e.1 i = some j → SendsOn (imgs e.1) (trs e.1) i e.2.1 v →
       RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v) ∧
-    (∀ i i' j j', i < i' → dlv e.1 i = some j → dlv e.1 i' = some j' → j < j') ∧
+    (∀ i i' j' v v', i < i' → SendsOn (imgs e.1) (trs e.1) i e.2.1 v → SendsOn (imgs e.1) (trs e.1) i' e.2.1 v' →
+      dlv e.1 i' = some j' → ∃ j, dlv e.1 i = some j ∧ j < j') ∧
     ∀ j v, RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v → ∃ i, dlv e.1 i = some j ∧ SendsOn (imgs e.1) (trs e.1) i e.2.1 v
 
 /-- The session steps `ss` (direction, question) walk the transitions `ts` (state, direction, question, next
@@ -153,7 +155,8 @@ noncomputable def endViewS (imgs : Nat → SImage) (trs : Nat → STrace) (dlv :
     | some (_, SEv.call _ n args _ _) => match (imgs e.1).io.output n args with
       | some (ch, q, _) => if ch = e.2.1 then some (side, q) else none
       | none =>
-        if h : (imgs e.1).io.input n args = some e.2.1 ∧ ∃ i', dlv e.2.2.1 i' = some i then
+        if h : (imgs e.1).io.input n args = some e.2.1 ∧
+            ∃ i', dlv e.2.2.1 i' = some i ∧ ∃ v, SendsOn (imgs e.2.2.1) (trs e.2.2.1) i' e.2.2.2 v then
           match (trs e.2.2.1)[Classical.choose h.2]? with
           | some (_, SEv.call _ n' args' _ _) => ((imgs e.2.2.1).io.output n' args').map fun o => (!side, o.2.1)
           | _ => none

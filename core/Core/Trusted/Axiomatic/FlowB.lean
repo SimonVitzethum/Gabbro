@@ -72,7 +72,8 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
 
 /-- Flows through control in B, as in A: wherever a context of the program executes an effect in an execution
     in `E`, the effect, with what it reads and its control, stays within the level of those who observe it
-    (locks taken and released are timing, which the timed noninterference legs cover). -/
+    (a start, a join, and taking and releasing a lock only at level zero, as in A: they decide which contexts
+    can act, which every scheduler sees). -/
 def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) (level : Nat → Nat) : Prop :=
   ∀ x, E x → ∀ c evs u sh i e rest ins w t', outside c = false → x.EventsOf c evs →
     ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, e) :: rest) → u.owed = none →
@@ -84,7 +85,8 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
     | .store h .. | .swap _ h .. | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h _
     | .wrap h _ | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. =>
       ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
-    | .spawn _ dm | .switchDomain dm => Flows ((sh.at u.pc).inLab ins) (level dm)
+    | .switchDomain dm => Flows ((sh.at u.pc).inLab ins) (level dm)
+    | .spawn .. | .join _ | .lock .. | .unlock _ => (sh.at u.pc).inLab ins = 0
     | .stop => ∀ dm, x.DomainAt c i dm → Flows ((sh.at u.pc).inLab ins) (level dm)
     | .preempt r => ∀ dm, x.DomainAt (u.reg r) i dm → Flows ((sh.at u.pc).inLab ins) (level dm)
     | _ => True
