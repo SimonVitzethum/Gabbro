@@ -177,12 +177,14 @@ open Classical in
     hash or another keyed operation (`mac`, `crypto`, `wrap`) or creates a key cell selects data-independent timing, the speculation barrier, speculation that follows the code and immunity
     to buffer sampling too (rows 5, 10, 12 and 15), since only there the operation shows nothing of its data, no
     transient run reaches a `mac` and shows its result, an oracle under the key, and no co-resident party samples
-    a key from the buffers of the core. -/
+    a key from the buffers of the core. A program under a host contract with a blind path selects data-independent timing
+    (row 5) too: only there does the processor move a payload the host leaves unseen without showing it. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p ++ (if (∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
-      ∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex) then [5, 10, 12, 15] else [])
+      ∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex) then [5, 10, 12, 15] else []) ++
+    (if ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false = true then [5] else [])
 
 /-- The selected rows of the one catalogue hold of the hardware choice `h`, and the host it stands for takes a
     send blindly exactly when the host contract the text selects states a blind path. -/
