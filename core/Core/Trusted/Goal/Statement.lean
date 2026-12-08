@@ -99,9 +99,10 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p os hw ℓ tr, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
     (∃ y ∈ S.inputs (M.simage p) false ℓ tr, y.2.1 ≠ 0) ∧
     ∃ ch q v b t, S.SObs.out ch q v b t ∈ S.observe (M.simage p) hw ℓ tr) ∧
-  (∃ p h k pt, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ h.faults = true) ∧
+  (∃ p h k pt, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ h.faults = true ∧ 0 < k ∧
+    ∃ x, M.execsB p h x ∧ x.FaultsAtMost k ∧ ∃ i l v, x.event i = some (.fault l v)) ∧
   (∃ p os hw k pt, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ (M.decl p).faults = some (k, pt) ∧
-    hw.faults = true) ∧
+    hw.faults = true ∧ 0 < k ∧ ∃ tr, S.Runs (M.simage p) os hw tr ∧ 0 < S.faultsIn tr ∧ S.faultsIn tr ≤ k) ∧
   (∃ p h state label n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     FairRun (M.code p) (M.decl p) h state label ∧ (state n).ref.started c = true ∧ (M.decl p).outside c = false ∧ deviceCtx p c = false ∧
@@ -129,8 +130,9 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (dlv : Nat → Nat → Option Nat), w ≠ [] ∧
     (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧
       S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
-    (∀ l ∈ w, l.a < l.b ∧ S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
-    S.SysRun (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlv) ∧
+    S.CallersBelow (fun k => M.simage (ps.getD k "")) w ∧ (∀ l ∈ w, S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
+    S.SysRun (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlv ∧
+    ∃ l ∈ w, ∃ e ∈ l.ends, ∃ i j v, dlv e.1 i = some j ∧ S.SendsOn (M.simage (ps.getD e.1 "")) (trs e.1) i e.2.1 v) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → Nat → Nat → Option Nat),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
@@ -142,7 +144,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (dlvs : Nat → Nat → Nat → Option Nat), w ≠ [] ∧
     (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧
       S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
-    (∀ l ∈ w, l.a < l.b ∧ S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
+    S.CallersBelow (fun k => M.simage (ps.getD k "")) w ∧ (∀ l ∈ w, S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
     S.SysChainS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
     S.FairSysS (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlvs ∧
     (∀ t k (i : Nat) (s : S.SState), k < ps.length → (trs t k)[i]? ≠ some (s, S.SEv.crash)) ∧

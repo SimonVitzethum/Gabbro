@@ -210,7 +210,9 @@ def perfCounterProgram (bit : Nat) : List Instr :=
     fixes (`digest`, a public value fused into the processor, as a vendor's key hash is); it clears the request
     either way. No key of the program takes part, so nothing the program or an outside party holds can make
     another image pass: an image passes only if its hash is the fused digest, which the hardness of the hash the
-    goal assumes ties to the one image the vendor released. -/
+    goal assumes ties to the one image the vendor released. The version word lies in the request cell, which
+    the driver may write too: the unit's own write of the version names an image that passed; what the word
+    holds otherwise is what the program wrote. -/
 def microcodeProgram (digest : Nat) : List Instr :=
   [ .const 0 0, .const 1 1, .const 2 digest,
     .pick 0 0, .pick 1 1,

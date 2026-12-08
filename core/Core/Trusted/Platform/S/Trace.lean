@@ -170,10 +170,10 @@ def STrace.starts (tr : STrace) (i t : Nat) : Prop :=
 def STrace.output (tr : STrace) (img : SImage) (i k ch q v : Nat) : Prop :=
   ∃ s n args r ps, tr[i]? = some (s, SEv.call k n args r ps) ∧ img.io.output n args = some (ch, q, v)
 
-/-- The step at `i` is an input of thread `k`: the answer `r` to question `q`, of the label `l` the text
-    declares for `q`. -/
+/-- The step at `i` is an input of thread `k`: the answer `r` to question `q` as the thread receives it (the
+    word the host's answer leaves in its register), of the label `l` the text declares for `q`. -/
 def STrace.input (tr : STrace) (img : SImage) (i k q l r : Nat) : Prop :=
-  ∃ s n args ps, tr[i]? = some (s, SEv.call k n args r ps) ∧ img.io.input n args = some q ∧
+  ∃ s n args r' ps, tr[i]? = some (s, SEv.call k n args r' ps) ∧ r = word r' ∧ img.io.input n args = some q ∧
     l = img.decl.qlabel q
 
 /-- A memory access of an instruction: its thread, the address of its eight bytes, whether it writes, the

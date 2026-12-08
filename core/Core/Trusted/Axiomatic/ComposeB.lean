@@ -37,7 +37,9 @@ def sendWire (w : Wiring) (xs : Nat → Execution) (k i : Nat) : Option Wire :=
     program `k` arriving at event `dlv k i` of the program its wire leads to: each is an execution of its
     program (`E k`); a send arrives as an answer of its wire's question at its wire's context with its payload
     and the label the receiver declares (as any answer); two sends of one program over one wire arrive in the order sent; an arrival is the arrival
-    of one send; and every answer on a question that a link feeds is an arrival. -/
+    of one send; every answer on a question that a link feeds is an arrival; and the system ran in one causal
+    order (`rank`): each program's events in the order of their indices, and every send before its arrival
+    (as the global runs of A are), so no arrival answers a send its own program makes only later. -/
 def SysExecB (E : Nat → Execution → Prop) (n : Nat) (w : Wiring) (xs : Nat → Execution)
     (dlv : Nat → Nat → Option Nat) : Prop :=
   (∀ k, k < n → E k (xs k)) ∧
@@ -47,8 +49,10 @@ def SysExecB (E : Nat → Execution → Prop) (n : Nat) (w : Wiring) (xs : Nat �
     j < j') ∧
   (∀ k k' i i' j, dlv k i = some j → dlv k' i' = some j →
     (sendWire w xs k i).map Wire.prog = (sendWire w xs k' i').map Wire.prog → k = k' ∧ i = i') ∧
-  ∀ j idx c m, j < n → (xs j).event idx = some (.recv c m) → (∃ k', w.Feeds k' j c m.qid) →
-    ∃ k i, dlv k i = some idx ∧ (sendWire w xs k i).map Wire.prog = some j
+  (∀ j idx c m, j < n → (xs j).event idx = some (.recv c m) → (∃ k', w.Feeds k' j c m.qid) →
+    ∃ k i, dlv k i = some idx ∧ (sendWire w xs k i).map Wire.prog = some j) ∧
+  ∃ rank : Nat → Nat → Nat, (∀ k i j, k < n → i < j → j < (xs k).size → rank k i < rank k j) ∧
+    ∀ k i j x, dlv k i = some j → sendWire w xs k i = some x → rank k i < rank x.prog j
 
 /-- The question of the send at event `i` of `x`, if it sends on channel `ch`. -/
 def sentQid (x : Execution) (ch i : Nat) : Option Nat :=

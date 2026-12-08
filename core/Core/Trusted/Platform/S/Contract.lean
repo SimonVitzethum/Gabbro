@@ -38,9 +38,11 @@ def SameReads (c : OsContract) (n : Nat) (args : List Nat) (v v' : Bytes) : Prop
 structure OsOk (c : OsContract) (os : Os) : Prop where
   /-- Every call is answered. -/
   total : ∀ n args view, ∃ r ps, os.answer n args view r ps
-  /-- An input may be answered with every value and every content of stores it may make, whatever memory
+  /-- Every answer is a word: the operating system returns it in a 64-bit register. -/
+  answerWord : ∀ n args view r ps, os.answer n args view r ps → r < 2 ^ 64
+  /-- An input may be answered with every word and every content of stores it may make, whatever memory
       holds: the outside chooses the answer, and the operating system passes it on. -/
-  inputsFree : ∀ n args view view' r r' ps ps', (c.io.input n args).isSome → os.answer n args view r ps →
+  inputsFree : ∀ n args view view' r r' ps ps', (c.io.input n args).isSome → os.answer n args view r ps → r' < 2 ^ 64 →
     (ps'.map (fun p => (p.addr, p.bytes.length)) = ps.map (fun p => (p.addr, p.bytes.length)) ∨ ps' = []) →
     os.answer n args view' r' ps'
   /-- Every other answer depends on memory only where the call reads it. -/
@@ -57,8 +59,8 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   /-- Exactly the stop calls force out a thread, the one their first argument names (a stop that names the
       calling thread has no step: the thread waits for ever, as on A). -/
   stops : ∀ n args k, os.stops n args = some k ↔ c.io.stops n = true ∧ k = args.getD 0 0
-  /-- The start call may return any number: the machine returns the index of the thread it starts. -/
-  spawnAnswers : ∀ n args view r, (os.spawn n args).isSome → ∃ ps, os.answer n args view r ps
+  /-- The start call may return any word: the machine returns the index of the thread it starts. -/
+  spawnAnswers : ∀ n args view r, (os.spawn n args).isSome → r < 2 ^ 64 → ∃ ps, os.answer n args view r ps
   /-- A start call that starts no thread returns `-1` (as a word), which no thread index reaches. -/
   spawnFails : ∀ n args view r ps, c.io.spawns n = true → os.spawn n args = none → os.answer n args view r ps →
     r = 2 ^ 64 - 1

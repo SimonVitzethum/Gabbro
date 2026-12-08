@@ -146,20 +146,31 @@ def SendsOn (img : SImage) (tr : STrace) (i ch v : Nat) : Prop := ∃ k q, tr.ou
 /-- The step at `j` of a trace receives the value `v` as an answer to the question `ch` (a linked channel). -/
 def RecvsOn (img : SImage) (tr : STrace) (j ch v : Nat) : Prop := ∃ k l, tr.input img j k ch l v
 
+/-- The links go up from lower to higher programs with the caller below, each end declaring the session
+    dually (side `false` at the lower program, side `true` at the higher, the same transitions), as A's and
+    B's ranked wirings with dual sessions: no cycle of callers waits on itself. -/
+def CallersBelow (imgs : Nat → SImage) (w : List SLink) : Prop :=
+  ∀ l ∈ w, l.a < l.b ∧ ∃ q q' ts, (imgs l.a).decl.session l.ch₁ = some (q, false, ts) ∧
+    (imgs l.b).decl.session l.ch₂ = some (q', true, ts)
+
 /-- A system run: a run of each program (a link to an index outside the system has no program behind it: its
     trace is empty and it delivers nothing), and an in-order delivery of linked sends: every delivered send
     arrives as a receipt of the same value on the peer channel, sends on one channel arrive in order and with
-    no gap (a send on the channel arrives only after every earlier send on it, and later), and every receipt
-    on a linked channel is a delivered send. -/
+    no gap (a send on the channel arrives only after every earlier send on it, and later), every receipt
+    on a linked channel is a delivered send, and the system ran in one causal order (`rank`): each program's
+    steps in trace order and every delivered send before its receipt (as in A and B). -/
 def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink)
     (trs : Nat → STrace) (dlv : Nat → Nat → Option Nat) : Prop :=
   (∀ k, k < n → Runs (imgs k) (oss k) (hws k) (trs k)) ∧ (∀ k, n ≤ k → trs k = [] ∧ ∀ i, dlv k i = none) ∧
-  ∀ l ∈ w, ∀ e ∈ l.ends,
+  (∀ l ∈ w, ∀ e ∈ l.ends,
     (∀ i j v, dlv e.1 i = some j → SendsOn (imgs e.1) (trs e.1) i e.2.1 v →
       RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v) ∧
     (∀ i i' j' v v', i < i' → SendsOn (imgs e.1) (trs e.1) i e.2.1 v → SendsOn (imgs e.1) (trs e.1) i' e.2.1 v' →
       dlv e.1 i' = some j' → ∃ j, dlv e.1 i = some j ∧ j < j') ∧
-    ∀ j v, RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v → ∃ i, dlv e.1 i = some j ∧ SendsOn (imgs e.1) (trs e.1) i e.2.1 v
+    ∀ j v, RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v → ∃ i, dlv e.1 i = some j ∧ SendsOn (imgs e.1) (trs e.1) i e.2.1 v) ∧
+  ∃ rank : Nat → Nat → Nat, (∀ k i j, k < n → i < j → j < (trs k).length → rank k i < rank k j) ∧
+    ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i j v, dlv e.1 i = some j → SendsOn (imgs e.1) (trs e.1) i e.2.1 v →
+      rank e.1 i < rank e.2.2.1 j
 
 /-- The session steps `ss` (direction, question) walk the transitions `ts` (state, direction, question, next
     state) from state `s`. -/
@@ -260,7 +271,7 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
     (∀ k (i : Nat) (s : SState), k < n → (trs k)[i]? ≠ some (s, SEv.crash)) →
     (∀ l ∈ w, ∀ e ∈ l.ends, ∀ q side ts, (imgs e.1).decl.session e.2.1 = some (q, side, ts) →
       sessionWalk ts 0 (endViewS imgs trs dlv e side) = true) ∧
-    ((∀ l ∈ w, l.a < l.b) → ∀ k t th s, k < n → SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s →
+    (CallersBelow imgs w → ∀ k t th s, k < n → SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s →
       s.threads t = some th → th.done = false →
       (∃ k', WaitsOnS imgs oss hws w trs dlv k k' t) ∨
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
@@ -269,7 +280,7 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
         (∀ k' (i : Nat) (s : SState) a v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.fault a v)) ∧
         (∀ k' (i : Nat) (s : SState) q r v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.glitch q r v)) ∧
         ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (oss k) (trs' k) i t) ∧
-    ((∀ l ∈ w, l.a < l.b) → ∀ g : List (Nat × Nat), g ≠ [] →
+    (CallersBelow imgs w → ∀ g : List (Nat × Nat), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnS imgs oss hws w trs dlv p.1 p'.1 p.2) →
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
         (∀ k' i j, dlv k' i = some j → dlv' k' i = some j) ∧
@@ -277,7 +288,7 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
         (∀ k' (i : Nat) (s : SState) a v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.fault a v)) ∧
         (∀ k' (i : Nat) (s : SState) q r v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.glitch q r v)) ∧
         ∃ p ∈ g, ∃ i, (trs p.1).length ≤ i ∧ AdvancesAt (imgs p.1) (oss p.1) (trs' p.1) i p.2)) ∧
-  ((∀ l ∈ w, l.a < l.b) → ∀ trs dlvs, SysChainS imgs oss hws n w trs dlvs → FairSysS imgs oss hws n w trs dlvs →
+  (CallersBelow imgs w → ∀ trs dlvs, SysChainS imgs oss hws n w trs dlvs → FairSysS imgs oss hws n w trs dlvs →
     (∀ t k (i : Nat) (s : SState), k < n → (trs t k)[i]? ≠ some (s, SEv.crash)) →
     (∀ t, ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i v, SendsOn (imgs e.1) (trs t e.1) i e.2.1 v → ∃ t', (dlvs t' e.1 i).isSome) →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Nat)), g ≠ [] ∧ ∀ p ∈ g, p.1 < n ∧

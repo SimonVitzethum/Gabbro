@@ -101,16 +101,21 @@ def SOp.read (t : Thread) : SOp → SOpV
   | .revoke b => .revoke (t.reg b)
   | .shared => .shared
 
-/-- The addresses the code may go on to after instruction `i` at address `rip`. -/
+/-- The addresses the code goes on to after instruction `i` at address `rip` on every way that does not end
+    there: a system call may end the thread (an exit, or a stop of the thread by itself, whose number the code
+    may compute), so S counts every way through it as one that ends, as A's `.stop` (a branch with a system
+    call in an arm has no join, and its label stays on the control for the rest of the start: stricter than A
+    for calls that do not end, as S is meant to be). -/
 def SInstr.succs (rip : Nat) : SInstr → List Nat
   | .jmp t => [t]
   | .jcc _ t => [t, rip + 1]
+  | .syscall => []
   | _ => [rip + 1]
 
-/-- Every way on from address `rip` in the code comes to address `j`. -/
+/-- Every way on from address `rip` in the code comes to address `j` before it ends (as A's `AllReach`). -/
 inductive SAllReach (code : Nat → Option SInstr) (j : Nat) : Nat → Prop where
   | here : SAllReach code j j
-  | step {rip : Nat} {i : SInstr} : rip ≠ j → code rip = some i →
+  | step {rip : Nat} {i : SInstr} : rip ≠ j → code rip = some i → i.succs rip ≠ [] →
       (∀ q ∈ i.succs rip, SAllReach code j q) → SAllReach code j rip
 
 /-- Address `j` joins the conditional jump at `b`: every way on from it comes to `j`. -/
