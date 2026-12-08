@@ -137,12 +137,20 @@ def privAnswerS (ch : SChoice) : Option Nat :=
     | none => none
   | _ => none
 
-/-- The adversary chooses the answer to a private question from what the lowest observer sees only: it never
-    sees a random draw nor the program's data (the named assumption of the random source and of the host). -/
-def PayloadBlindS (A : SAdversary) : Prop :=
+/-- The outputs of a history with the bytes the host reads for each. -/
+def outsS (h : List SChoice) : List ((Nat × Nat × Nat) × List Nat) :=
+  (traceOf os h).filterMap fun p => match p.2 with
+    | .call k n args _ _ => (img.io.output n args).map fun o => (o, sentBytes img p.1 k n args)
+    | _ => none
+
+/-- The adversary chooses the answer to a private question from what it sees only: what the observer at `ℓ`
+    sees, and every output; it never sees a random draw nor the program's data (the named assumption of the
+    random source and of the host), as over A. -/
+def PayloadBlindS (ℓ : Nat) (A : SAdversary) : Prop :=
   ∀ h h', ReachedS img os hw A h → ReachedS img os hw A h' →
-    (h.map fun ch => viewS img 0 ch.1) = (h'.map fun ch => viewS img 0 ch.1) →
-    observe img hw 0 (traceOf os h) = observe img hw 0 (traceOf os h') → privAnswerS img (A h) = privAnswerS img (A h')
+    (h.map fun ch => viewS img ℓ ch.1) = (h'.map fun ch => viewS img ℓ ch.1) →
+    observe img hw ℓ (traceOf os h) = observe img hw ℓ (traceOf os h') → outsS img os h = outsS img os h' →
+    privAnswerS img (A h) = privAnswerS img (A h')
 
 /-- Noninterference in probability on S at `ℓ`: any two valid adversaries that pick alike where the observer
     sees alike give every set of observations the same probability after every number of steps. -/
@@ -188,7 +196,7 @@ def NeighbourS (q : Nat) (A A' : SAdversary) : Prop :=
 
 /-- The probabilistic guarantees on S, up to the first crash or fault of memory: every declared bound on ending holds,
     every context declared to end ends almost surely, every declared bound on the expected steps holds, every
-    private question is differentially private with its factor in everything an observer at its level sees
+    private question is differentially private with its factor in everything an observer at every level sees
     (outputs, the timing a co-resident party measures, transient observations), and no adversary that sees its
     view, every output and everything the lowest observer sees guesses a random answer better than declared. -/
 def ProbGuaranteesS : Prop :=
@@ -199,10 +207,10 @@ def ProbGuaranteesS : Prop :=
       probS img os hw A (fun h => n ≤ stepsOfS img os c (beforeHwS h) ∧ RunningS img os c (beforeHwS h)) m ≤ ε) ∧
     (∀ c b, img.decl.expected c = some b → ∀ m, expS img os hw A (fun h => (stepsOfS img os c (beforeHwS h) : ℚ)) m ≤ b) ∧
     (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidS img os hw A' → NeighbourS img q A A' →
-      BlindS img os hw ℓ A A' → PayloadBlindS img os hw A → PayloadBlindS img os hw A' → ∀ m (T : List SObs → Prop),
+      BlindS img os hw ℓ A A' → PayloadBlindS img os hw ℓ A → PayloadBlindS img os hw ℓ A' → ∀ m (T : List SObs → Prop),
         probS img os hw A (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)))) m ≤
           (p : ℚ) / r * probS img os hw A' (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)))) m) ∧
-    (∀ q p r b, img.decl.guess q = some (p, r, b) → BlindS img os hw 0 A A → PayloadBlindS img os hw A →
+    (∀ q p r b, img.decl.guess q = some (p, r, b) → BlindS img os hw 0 A A → PayloadBlindS img os hw 0 A →
       ∀ (G : List (Option SEv) → List ((Nat × Nat × Nat) × List Nat) → List SObs → Nat) m,
         probS img os hw A (fun h => answersAllS img (beforeHwS h) ≤ b ∧
           firstAnswerS img q (beforeHwS h) = some (G ((beforeHwS h).map fun ch => viewS img 0 ch.1)

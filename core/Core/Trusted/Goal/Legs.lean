@@ -61,10 +61,11 @@ public import Core.Trusted.Axiomatic.FlowB
   new choice is multi-copy atomic, which every run of A is anyway); and a program that declares itself deterministic
   takes the same course for the same answers on hardware whose registers do not fault, in A and in B (a
   fault of a register is no answer; so the checker refuses the declaration where
-  the course depends on the schedule or on the value a clock shows); and under every adversary, with the
-  answers to declared random questions drawn by their declared weights, every declared bound on ending, on
-  almost-sure ending and on the expected number of steps holds, and every declared private source is
-  differentially private with its declared factor, and no adversary that decides from its view guesses the
+  the course depends on the schedule or on the value a clock shows); and under every valid adversary that lets
+  each answer to a declared random question arrive once per ask, drawn by its declared weights, every
+  declared bound on ending, on almost-sure ending and on the expected number of steps holds, and every
+  declared private source is differentially private with its declared factor against every adversary that
+  decides from its view, and no adversary that decides from its view guesses the
   answer to a declared random question with more than its declared probability, over A (`Prob`) and over B
   (`ProbB`); and every context of a
   domain with a declared share advances within its share of rounds of a scheduler that is fair with a bound;
@@ -160,7 +161,8 @@ public import Core.Trusted.Axiomatic.FlowB
   platform that declares such a unit. The source that answers a declared random question (an entropy device
   of the catalogue or the host's random service, under the host contract) draws each answer anew, independent
   of every earlier draw and of everything the outside chooses, with the weights the text declares for the
-  question, and shows the draw to no party but the program: the probabilistic legs (bounds on ending, on
+  question, answers each ask at most once (no second answer to an ask arrives), and shows the draw to no
+  party but the program: the probabilistic legs (bounds on ending, on
   expected steps and on guessing, over A, B and S) rest on it, as noninterference rests on the host keeping
   answers to itself.
 -/

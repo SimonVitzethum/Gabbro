@@ -75,7 +75,9 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     random, with two valid blind neighbouring adversaries that choose differently on a history both reach
     before any crash or fault and under which what the program sends differs in probability (so the bound
     speaks of a program whose output depends on the private answer); and a guessing bound below one, of a random question, with a valid blind
-    adversary under which its answer arrives within the bound on answers. Each kind of probabilistic bound is
+    adversary under which its answer arrives within the bound on answers; and so on S, with noninterference
+    in probability of two valid adversaries that pick alike where the observer sees alike and differ on a
+    history both reach. Each kind of probabilistic bound is
     broken by a refused program that declares bounds of that kind only, over A and over B. Every kind of
     reference step is taken, and every kind of event of a code run of A occurs, in some run of an accepted
     program on A, and every kind of event occurs in some execution of an accepted program in B; every kind of
@@ -324,6 +326,36 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧
       ((lastExec (M.initDom p) (beforeHwB hs)).firstAnswer q).isSome ∧
       (lastExec (M.initDom p) (beforeHwB hs)).answersAll ≤ b) ∧
+  (∃ p os hw ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    S.ValidS (M.simage p) os hw A ∧ S.ValidS (M.simage p) os hw A' ∧ S.BlindS (M.simage p) os hw ℓ A A' ∧
+    ∃ h, S.ReachedS (M.simage p) os hw A h ∧ S.ReachedS (M.simage p) os hw A' h ∧ A h ≠ A' h) ∧
+  (∃ p os hw c n pr r, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    (c, n, pr, r) ∈ (M.simage p).decl.ends ∧ 0 < pr ∧ S.ValidS (M.simage p) os hw A ∧
+    ∃ m, 0 < S.probS (M.simage p) os hw A (fun h => n ≤ S.stepsOfS (M.simage p) os c (S.beforeHwS h) ∧
+        S.RunningS (M.simage p) os c (S.beforeHwS h)) m ∧
+      S.probS (M.simage p) os hw A (fun h => n ≤ S.stepsOfS (M.simage p) os c (S.beforeHwS h) ∧
+        S.RunningS (M.simage p) os c (S.beforeHwS h)) m < 1) ∧
+  (∃ p os hw c, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    (M.simage p).decl.terminates c = true ∧ S.ValidS (M.simage p) os hw A ∧
+    ∃ h, S.ReachedS (M.simage p) os hw A h ∧ 0 < S.stepsOfS (M.simage p) os c (S.beforeHwS h)) ∧
+  (∃ p os hw c b, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    (M.simage p).decl.expected c = some b ∧ S.ValidS (M.simage p) os hw A ∧
+    ∃ h, S.ReachedS (M.simage p) os hw A h ∧ 0 < S.stepsOfS (M.simage p) os c (S.beforeHwS h)) ∧
+  (∃ p os hw q pr r ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    (M.simage p).decl.privacy q = some (pr, r) ∧ (M.simage p).decl.random q = [] ∧
+    S.ValidS (M.simage p) os hw A ∧ S.ValidS (M.simage p) os hw A' ∧ S.NeighbourS (M.simage p) q A A' ∧
+    S.BlindS (M.simage p) os hw ℓ A A' ∧ S.PayloadBlindS (M.simage p) os hw ℓ A ∧
+    S.PayloadBlindS (M.simage p) os hw ℓ A' ∧
+    (∃ h, S.ReachedS (M.simage p) os hw A h ∧ S.ReachedS (M.simage p) os hw A' h ∧ A h ≠ A' h ∧
+      S.beforeHwS h = h) ∧
+    ∃ m, ∃ T : List S.SObs → Prop,
+      S.probS (M.simage p) os hw A (fun h => T (S.observe (M.simage p) hw ℓ (S.traceOf os (S.beforeHwS h)))) m ≠
+        S.probS (M.simage p) os hw A' (fun h => T (S.observe (M.simage p) hw ℓ (S.traceOf os (S.beforeHwS h)))) m) ∧
+  (∃ p os hw q pr r b, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    (M.simage p).decl.guess q = some (pr, r, b) ∧ (M.simage p).decl.random q ≠ [] ∧ 0 < b ∧ pr < r ∧
+    S.ValidS (M.simage p) os hw A ∧ S.BlindS (M.simage p) os hw 0 A A ∧ S.PayloadBlindS (M.simage p) os hw 0 A ∧
+    ∃ h, S.ReachedS (M.simage p) os hw A h ∧ (S.firstAnswerS (M.simage p) q (S.beforeHwS h)).isSome ∧
+      S.answersAllS (M.simage p) (S.beforeHwS h) ≤ b) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ IdealRun.RunWithUnit (impl M p h) (M.init p)) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧
     IdealRun.RunWithUnit (implB (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
