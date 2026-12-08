@@ -68,7 +68,8 @@ structure Hw where
       the result of an instruction). A fault of the processor hits data only: the goal assumes of hardware
       whose processor faults that the instruction pointer, the flags and the fetched code keep their values (a
       skipped or redirected instruction is no fault it models, on A, B or S alike); a program that needs more
-      selects the row `reliableCompute`, under which the processor does not fault at all. -/
+      selects the row `reliableCompute`, under which the processor does not fault at all, and S assumes that of
+      every hardware (`Goal.CodeModel.hwOkS`). -/
   cpuFaults : Bool
   /-- The hardware or the host may stop the machine (a power loss, a reset, the host ending the program);
       the scheduler and the outside never can. -/
@@ -90,7 +91,7 @@ structure Hw where
       fence of the context; hardware with the bypass switched off (row `dataIndependent`) does not. -/
   storeBypass : Bool := true
   /-- A transient load may take a value the buffers of the core still hold from any context's update (buffer
-      sampling: MSBDS, MFBDS, MLPDS, TAA, GDS, RFDS, stale MMIO data), across a crash; no fence ends it; hardware
+      sampling: MSBDS, MFBDS, MLPDS, TAA, GDS, RFDS, Zenbleed, LVI, stale MMIO data), across a crash; no fence ends it; hardware
       immune to every such class (row `bufferSamplingOff`) does not. -/
   bufferSampling : Bool := true
   /-- Speculation follows the code: a transient run starts where its context stands and is sent elsewhere only
@@ -144,8 +145,7 @@ def OnPages (base size l : Nat) : Prop :=
     every constant-time comparison take exactly `arg`, never zero; kind 7 is reliable registers and execution units under
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
     (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
-    is a speculation barrier with every fence; kind 11 would confine transient accesses to the cells the
-    context can use, which no x86-64 processor does, so it holds of no hardware choice, as kind 13;
+    is a speculation barrier with every fence; kinds 11 and 13 are no rows (they hold of no hardware choice);
     kind 12 is speculation that follows the code (transient runs start where their context stands and leave
     it only by a mispredicted conditional branch or straight on past a jump, on processors without phantom
     speculation, branch-type confusion or SRSO); kind 14 is a timing flush (`flushTiming` leaves the timing
@@ -154,8 +154,9 @@ def OnPages (base size l : Nat) : Prop :=
     timing cells are state of one core: every state shared between cores (the last-level cache, DRAM row
     buffers, frequency scaling) is partitioned between the domains or held still (row `partitioned`, cache
     colouring, fixed frequency), since no flush of a core resets it; RISC-V, without a standard flush, has no
-    such row; kind 15 is hardware whose core buffers cannot be sampled
-    transiently (immune to MDS). -/
+    such row; kind 15 is hardware on which no context reads another's data transiently from the core: immune to
+    every buffer-sampling class (MSBDS, MFBDS, MLPDS, TAA, GDS, stale MMIO data), to register-file leaks (RFDS,
+    Zenbleed), to load value injection (LVI) and to forwarding stale data of another context. -/
 def catalogue (i : Nat) : Row :=
   match i % 16 with
   | 0 => ⟨"confined", fun h => h.confined (i / 16) = true⟩
@@ -175,7 +176,6 @@ def catalogue (i : Nat) : Row :=
   | 8 => ⟨"noCrash", fun h => h.crashes = false⟩
   | 9 => ⟨"multiCopyAtomic", fun h => h.mca = true⟩
   | 10 => ⟨"speculationBarrier", fun h => h.specBarrier = true⟩
-  | 11 => ⟨"speculationConfined", fun _ => False⟩
   | 12 => ⟨"speculationFollowsCode", fun h => h.specFollowsCode = true⟩
   | 14 => ⟨"timingFlush", fun h => (∀ w w' t t', h.touch w .flushTiming t = h.touch w' .flushTiming t') ∧
       ∀ w w' v v', h.dur .flushTiming w v = h.dur .flushTiming w' v'⟩

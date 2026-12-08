@@ -117,6 +117,8 @@ inductive SObs where
   | hostRead (a v time : Nat)
   /-- The host ended the program on a fault of a division. -/
   | trap (time : Nat)
+  /-- The operands of a hash, whose time the host or the hardware may let follow its data on any processor. -/
+  | hashOp (a b time : Nat)
   deriving DecidableEq
 
 /-- The observation of a record of `SInstr.micro`. -/
@@ -125,11 +127,12 @@ def SObs.ofMicro (time : Nat) : Nat × Nat × Nat → SObs
   | (1, a, b) => .divOp a b time
   | (2, a, b) => .aluOp a b time
   | (4, a, b) => .branch a (b == 1) time
+  | (5, a, b) => .hashOp a b time
   | (_, a, b) => .valOp a b time
 
 /-- Whether an observation is one of the microarchitecture (a timing channel), seen only with time. -/
 def SObs.micro : SObs → Bool
-  | .touch .. | .branch .. | .divOp .. | .aluOp .. | .valOp .. | .call .. | .hostRead .. => true
+  | .touch .. | .branch .. | .divOp .. | .aluOp .. | .valOp .. | .call .. | .hostRead .. | .hashOp .. => true
   | _ => false
 
 /-- An observation without its time. -/
@@ -147,6 +150,7 @@ def SObs.untimed : SObs → SObs
   | .call n a _ => .call n a 0
   | .hostRead a v _ => .hostRead a v 0
   | .trap _ => .trap 0
+  | .hashOp a b _ => .hashOp a b 0
 
 /-- What the observer at `ℓ` sees, each with its time (the number of thread steps before it): the outputs on
     channels within `ℓ` (channel, question, payload and the memory sent with it; of a declared release the
@@ -218,7 +222,9 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
       | some (_, SEv.sampled _ v) => [.valOp 0 v time]
       | some (s, SEv.call k n args _ ps) =>
         .call n ((List.range args.length).filterMap fun j =>
-            if img.io.payloadArg n = some j then none else args[j]?) time ::
+            if (match img.io.output n args, tr.ctx img i k with
+                | some (ch, _, _), some c => decide (tr.op img i = some .released) && img.decl.release c ch
+                | _, _ => false) = true ∧ img.io.payloadArg n = some j then some 0 else args[j]?) time ::
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o => .touch (r.1 + o) time) ++
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o =>
             .hostRead (r.1 + o) ((s.threads k).elim 0 fun t => t.view s.mem (r.1 + o)) time) ++

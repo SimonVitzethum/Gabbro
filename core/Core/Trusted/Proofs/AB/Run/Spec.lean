@@ -9,7 +9,7 @@ public import Core.Trusted.Proofs.AB.Run.BypassRead
 /-
   A transient run of A is a transient run of B at the event of its transient step: every instruction it runs
   is an instruction B runs there, silent or emitting the same step, with agreeing controls but for labels,
-  and the same touches of the timing cell. When the hardware confines speculation, an access of A reaches a
+  and the same touches of the timing cell. An access of A reaches a
   usable cell, which B finds held, created before and not ended since: a cell that ended in a generation is
   never live in it again.
 -/
@@ -146,28 +146,6 @@ theorem noEnds (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empty
   obtain ⟨cell', hc', _, hnl⟩ := hd
   cases hc'
   exact hnl hg hl
-
-/-- An access A makes through a usable handle inside its cell reaches, in B, a cell the context may reach. -/
-theorem mayReach_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {τ : Nat} (hτ : τ ≤ run.length) {c : Ctx} {via : Cap} {loc : Nat}
-    (hu : Usable ((State.empty dom dR).after (run.take τ)) c via)
-    (hb : ∃ cell, ((State.empty dom dR).after (run.take τ)).cells via.loc = some cell ∧ via.loc ≤ loc ∧
-      loc < via.loc + cell.size) :
-    (readX dom dR run).MayReach c τ (toHandle via) loc := by
-  obtain ⟨hheld, cell, hcell, hlive, hgen⟩ := hu
-  obtain ⟨cell', hcell', hlo, hhi⟩ := hb
-  rw [hcell] at hcell'
-  cases hcell'
-  obtain ⟨a, c', o, k, p, du, ha, hev⟩ := cells_created dom run τ hτ via.loc cell hcell
-  refine ⟨?_, ⟨a, c', cell.size, o, cell.label, k, p, du, cell.layout, ha, ?_, hlo, hhi⟩,
-    noEnds dom run hR.guar.memorySafe hτ hcell hgen.symm hlive⟩
-  · rw [heldList_read dom dom run c hτ]
-    exact List.mem_map_of_mem hheld
-  · show (readRun (State.empty dom dR) [] run)[a]? = _
-    rw [hev]
-    show some (Ev.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout) =
-      some (Ev.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout)
-    rw [hgen]
 
 /-- A step's reading writes what the step writes. -/
 theorem stores_read {s : State} {pre : List Ev} {st : Step} : (readStep s pre st).stores = Step.stores (some st) := by

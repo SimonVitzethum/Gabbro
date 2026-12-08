@@ -139,21 +139,12 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   /-- The handles that pass are those the context forced out holds there. -/
   | preempt (r : Reg) : t.reg r ≠ c →
       Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
-        (t.put r (x.heldList (t.reg r) i).length 0).next
+        (t.put r (distinct (x.heldList (t.reg r) i)).length 0).next
 
 /-- The index of the next event of a list, or the size of the run when there is none. -/
 def nextIndex (x : Execution) : List (Nat × Ev) → Nat
   | [] => x.size
   | (i, _) :: _ => i
-
-/-- Context `c` may reach word `l` through handle `h` at event `i`: it holds the handle there, and the cell of
-    the handle was created before `i`, covers `l` and has not ended before `i`. -/
-def Execution.MayReach (x : Execution) (c : Ctx) (i : Nat) (h : Handle) (l : Nat) : Prop :=
-  h ∈ x.heldList c i ∧
-    (∃ a c0 size owner label kind purpose dur ly, a < i ∧
-      x.event a = some (.alloc c0 h.base size h.gen owner label kind purpose dur ly) ∧ h.base ≤ l ∧
-      l < h.base + size) ∧
-    ∀ f, f < i → ¬ x.Ends f h.base h.gen
 
 /-- The choice `ch` of a transient run of context `c` at event `i` fits where the run stands, as A's
     `TChoice.Fits`, with the bypass B reads off its events. -/
@@ -175,7 +166,7 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
     choices: `n` instructions of the code run with the context's registers and what the execution lets them read
     there, without any event, and change only the state `w` of the timing cell to `w'`, as in A (`Transient`);
     labels play no part in it. It passes a fence unless the hardware has a speculation barrier, and its accesses
-    reach any word unless the hardware confines them to the cells the context may reach. A read of it sees the
+    reach any word. A read of it sees the
     newest update that still holds (`Ev.RfVisible`), as A's reads see memory, unless the script lets it take an
     entry of the bypass; the script names every choice and no value. -/
 inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) :

@@ -113,19 +113,23 @@ def ChainB (E : Execution → Prop) (xs : Nat → Execution) : Prop :=
 /-- The event the chain adds at step `n`. -/
 def chainEvent (xs : Nat → Execution) (n : Nat) : Option Ev := (xs (n + 1)).event (xs n).size
 
-/-- Context `c` can act after `x` in `E`: some execution of `E` extends `x` by one action of `c`. -/
+/-- Context `c` can act after `x` in `E`: some execution of `E` extends `x` by one action of `c`, or by the touch
+    of its timing cell that its last instruction still owes (an instruction is done only with its touch). -/
 def EnabledB (E : Execution → Prop) (x : Execution) (c : Ctx) : Prop :=
-  ∃ y e, E y ∧ x.Extends y ∧ y.size = x.size + 1 ∧ y.event x.size = some e ∧ e.ctx = c ∧ e.acts = true
+  ∃ y e, E y ∧ x.Extends y ∧ y.size = x.size + 1 ∧ y.event x.size = some e ∧ e.ctx = c ∧
+    (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
 
 /-- A strongly fair chain: a context that can act again and again does act again and again. -/
 def FairChainB (E : Execution → Prop) (xs : Nat → Execution) : Prop :=
   ∀ c, (∀ n, ∃ m, n ≤ m ∧ EnabledB E (xs m) c) → ∀ n, ∃ m e, n ≤ m ∧ chainEvent xs m = some e ∧ e.ctx = c ∧
-    e.acts = true
+    (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
 
-/-- A chain fair with bound `b`: a context that can act at every step of a stretch of `b` steps acts in it. -/
-def BoundedFairChainB (E : Execution → Prop) (b : Nat) (xs : Nat → Execution) : Prop :=
-  ∀ n c, (∀ m, n ≤ m → m < n + b → EnabledB E (xs m) c) →
-    ∃ m e, n ≤ m ∧ m < n + b ∧ chainEvent xs m = some e ∧ e.ctx = c ∧ e.acts = true
+/-- A chain fair with bound `b`, counted in steps as A counts them (`chainSteps`, the outside parties
+    `outside`): a context that can act throughout a stretch of fewer than `b` steps acts in it. -/
+def BoundedFairChainB (E : Execution → Prop) (outside : Ctx → Bool) (b : Nat) (xs : Nat → Execution) : Prop :=
+  ∀ n c, (∀ m, n ≤ m → chainSteps xs outside n m < b → EnabledB E (xs m) c) →
+    ∃ m e, n ≤ m ∧ chainSteps xs outside n m < b ∧ chainEvent xs m = some e ∧ e.ctx = c ∧
+      (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
 
 /-- Context `c` waits for the outside at the end of `x`, as A's `Waiting`: following the code through its
     events it has come to a take of a question it asked since the last crash, of which no answer has arrived
@@ -204,7 +208,7 @@ def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
     ∃ z, E z ∧ y.Extends z ∧ z.stepsIn (fun d => outside d && !device d) y.size z.size < n ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧
       (∀ l v, z.event i ≠ some (.fault l v)) ∧ ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧
       ∃ i, y.size ≤ i ∧ z.AdvancesIn (fun d => outside d && !device d) c i) ∧
-  ∀ b xs, ChainB E xs → BoundedFairChainB E b xs → ∀ k c d n, outside c = false → share d = some n →
+  ∀ b xs, ChainB E xs → BoundedFairChainB E (fun d => outside d && !device d) b xs → ∀ k c d n, outside c = false → share d = some n →
     (xs k).CurrentDomain c d → (xs k).NotEnded c →
     ∃ m, k ≤ m ∧ chainSteps xs (fun d => outside d && !device d) k m < n * b ∧
       ((xs (m + 1)).AdvancesIn (fun d => outside d && !device d) c (xs m).size ∨

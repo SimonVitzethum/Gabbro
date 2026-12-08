@@ -30,7 +30,6 @@ public import Core.Trusted.Platform.Devices
     declare nocrash                the program selects the row for a machine that never stops by itself
     declare multicopy              the program selects the row for multi-copy-atomic hardware
     declare specbarrier            the program selects the row for a speculation barrier with every fence
-    declare specconfined           the program selects the row confining transient accesses to usable cells
     declare release C CH           context C may release on channel CH the result of a release function
                                    (a keyed hash `mac`, a comparison in constant time); only that value,
                                    hiding as much as the keyed hash is hard, may depend on secrets
@@ -341,7 +340,6 @@ def declOfWords : List (List Char) → Option DeclLine
       else if k == "nocrash".toList then some (.row 8)
       else if k == "multicopy".toList then some (.row 9)
       else if k == "specbarrier".toList then some (.row 10)
-      else if k == "specconfined".toList then some (.row 11)
       else declList k []
   | k :: rest => declList k rest
   | [] => none
@@ -377,7 +375,9 @@ def declsOf (text : String) : List (Option DeclLine) :=
     runs outside the program), and no line after the header looks like a declaration (`declareLine`). -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
-    (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ ∀ k, some (DeclLine.outside c k) ∉ declsOf text) ∧
+    (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (∀ k, some (DeclLine.outside c k) ∉ declsOf text) ∧
+      ∀ l, some (DeclLine.entry c l) ∉ declsOf text) ∧
+    (∀ k, some (DeclLine.outside 0 k) ∉ declsOf text) ∧
     (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < r) ∧
     (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → 0 < r) ∧
     (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → 0 < r) ∧

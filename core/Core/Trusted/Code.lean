@@ -20,7 +20,7 @@ public import Core.Trusted.Platform.Hardware
   which every instruction changes by what it is and the address it accesses. The hardware speculates: at any
   point it may execute code of a context transiently, from any address, with the context's registers and the
   current memory; that changes nothing but the timing cell; a fence stops it only on hardware with a
-  speculation barrier, and its accesses stay inside usable cells only on hardware that confines them. The outside may set the
+  speculation barrier, and its accesses reach any word. The outside may set the
   state of every timing cell it shares at any time (other software on the same core or cache).
 -/
 
@@ -180,7 +180,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
         (l.setRel r (hw.mac (hw.keyOf (l.cap key).loc (l.cap key).gen) (l.reg data)) (l.lab data)).next
   | flushTiming : Exec hw s c l d .flushTiming none l.next
   | preempt (r : Reg) : l.reg r ≠ c →
-      Exec hw s c l d (.preempt r) (some (.preempt c (l.reg r))) (l.set r (s.held (l.reg r)).length 0).next
+      Exec hw s c l d (.preempt r) (some (.preempt c (l.reg r))) (l.set r (distinct (s.held (l.reg r))).length 0).next
 
 /-- The outside steps in state `s`: a message to any running context, with any question and any payload that is
     a word (asked or not) and the label the text declares for answers to its question (`Decl.qlabel`), a
@@ -293,8 +293,7 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
 /-- A transient execution of context `c` from the control `l` along the script `sc` of the hardware's
     choices: instructions of the code run with the context's registers and the current memory, without any
     architectural effect, and change only the state `w` of the timing cell, in `n` instructions; it passes a
-    fence unless the hardware has a speculation barrier, and its accesses read any word unless the hardware
-    confines them to the cells the context can use. The hardware may start it at any address and send it
+    fence unless the hardware has a speculation barrier, and its accesses read any word. The hardware may start it at any address and send it
     anywhere, so it over-approximates every predictor. A load of it may be fed by a store the run made before
     (`fw`, the words it stored and their values), as the store buffer forwards it. A clock read in it shows what
     the clock shows (`tl` is the program's timeline), so the start and the length fix it. The script holds

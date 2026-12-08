@@ -146,10 +146,10 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
     rw [hrel.reg]
     exact Emits.join r
   | preempt r hne =>
-    refine ⟨_, ?_, (hrel.set r (s.held (l.reg r)).length 0).next.lab'⟩
+    refine ⟨_, ?_, (hrel.set r (distinct (s.held (l.reg r))).length 0).next.lab'⟩
     have hE := Emits.preempt (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ) (t := t) r
       (by rw [← hrel.reg]; exact hne)
-    rw [← hrel.reg, E.held, List.length_map] at hE
+    rw [← hrel.reg, E.held, distinct_map_toHandle, List.length_map] at hE
     exact hE
   | stop => exact absurd rfl hstop
   | switchDomain dom => exact ⟨_, Emits.switchDomain dom, hrel.cleared.lab'⟩
