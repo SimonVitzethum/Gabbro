@@ -73,7 +73,7 @@ def CryptoHygiene : Prop :=
   (∀ i key dest, tr.op img i = some (.wrap key dest) →
     (∃ c size label p ly, tr.op img c = some (.alloc key size label 1 p ly) ∧ LiveAt tr img c i) ∧
     (∃ k, tr.thread i = some k ∧ HoldsAt tr img k key i) ∧
-    ∃ c kind base size label, LiveKindAt tr img c i kind dest ∧ kind ≠ 1 ∧ Allocates tr img c base size label ∧
+    ∃ c kind base size label, LiveKindAt tr img c i kind dest ∧ kind = 0 ∧ Allocates tr img c base size label ∧
       base ≤ dest ∧ dest < base + size ∧ ∃ k, tr.thread i = some k ∧ HoldsWith tr img k base i true)
 
 /-- The instructions, system calls and flushes of thread `k` strictly between `i` and `j`. -/
@@ -202,7 +202,8 @@ def SOp.effectReg : SOp → Option GReg
   | _ => none
 
 /-- Current answers on S, as in A and B: every input that an effect of a thread depends on, through registers,
-    flags or control (an answer stored to memory and loaded back is not followed, as in A and B), is the
+    flags or control (an answer stored to memory and loaded back is not followed on S; A and B follow it, and
+    the image realises A's run, `SRealises`), is the
     thread's last input to its question (a thread a call starts takes over its parent's): a
     system call by its number and arguments, a write by its value and address, an operation of the language by
     its register, a lock or a change of domain by its control. -/

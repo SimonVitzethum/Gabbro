@@ -119,7 +119,8 @@ public import Core.Trusted.Axiomatic.FlowB
   lets another process read them through it), and its handling of a page takes time and leaves a footprint that
   depend on the page's address only; its time and its footprint in the
   caches on a call depend only on the call's number, the ranges it reads and fills and the addresses it stores
-  to, its arguments, the bytes it reads and, of an input, the answer and the bytes it stores, which S shows
+  to, its arguments and every register of the caller (the host saves them on entry), the bytes it reads and,
+  of an input, the answer and the bytes it stores, which S shows
   a co-resident party, but not on the payload of an output nor on the answer of an input under a contract that states a blind path (`S.SysIO.blind`, contract
   `1` of the catalogue), where it also answers an output alike whatever its payload;
   the host backs the durable region with storage that reads zero at the program's first start and that
@@ -162,7 +163,8 @@ public import Core.Trusted.Axiomatic.FlowB
   volatile, so every key, the attestation key of a measurement unit included, is fresh at every start; that a
   verifier learns the attestation key of each start (as a TPM certifies a fresh attestation key under its
   persistent endorsement key, which no program reaches and which certifies only keys) is assumed of the
-  platform that declares such a unit. A microcode update a unit installs during a run changes no row: the
+  platform that declares such a unit. A crash closes every channel to the outside, so a peer begins a new
+  session with the restarted program (the protocol legs walk each start anew). A microcode update a unit installs during a run changes no row: the
   selected rows hold of the hardware before and after every update. The source that answers a declared random question (an entropy device
   of the catalogue or the host's random service, under the host contract) draws each answer anew, independent
   of every earlier draw and of everything the outside chooses, with the weights the text declares for the

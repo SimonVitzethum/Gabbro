@@ -133,7 +133,7 @@ theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := 
     (allSteps_step ⟨⟨_, rfl, rfl, rfl, Nat.lt_succ_self 0⟩, rfl, (fun n hn => by
         cases hn
         exact ⟨⟨_, rfl, rfl, Nat.lt_succ_self 0⟩, fun h => by cases h⟩), (fun h => by cases h), (fun h => by cases h)⟩
-    (allSteps_step True.intro (allSteps_step ⟨_, rfl, rfl, Nat.lt_succ_self 0⟩ (allSteps_step True.intro
+    (allSteps_step True.intro (allSteps_step ⟨⟨_, rfl, rfl, Nat.lt_succ_self 0⟩, _, rfl, rfl⟩ (allSteps_step True.intro
       (allSteps_done _))))))
 
 theorem cryptoRun_constTime : ConstTime trivialDecl.constDuration (State.empty fun _ => 0) cryptoRun := by

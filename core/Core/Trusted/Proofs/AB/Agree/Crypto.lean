@@ -353,7 +353,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     rw [List.getElem?_eq_getElem hil] at hr
     rw [Option.some.inj hr] at hcy hms
     rw [← List.getElem?_eq_getElem hil] at hr
-    obtain ⟨cell, hcell, hkind, hkpos⟩ := hcy
+    obtain ⟨⟨cell, hcell, hkind, hkpos⟩, dcell2, hdc2, hdk⟩ := hcy
     obtain ⟨_, dcell, hdc, hdl, hpos, hdex, dcap, hdU, hdloc, hdw⟩ := hms
     refine ⟨?_, ?_⟩
     · obtain ⟨n, size, owner, label, hc, hsz⟩ := key_created hR hr rfl hcell hkind hkpos
@@ -372,8 +372,12 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         ⟨c'', du', dcell.layout, he'⟩, rfl, hpos, ?_, ?_,
         toHandle dcap, hholds, hdloc, hg'', hdw⟩
       rotate_left
-      · rw [hdex]
-        cases dcell.kind <;> exact fun h => by cases h
+      · have hk : dcell.kind = .data := by
+          rw [hdc] at hdc2
+          cases hdc2
+          exact hdk
+        rw [hdex, hk]
+        rfl
       obtain ⟨a, size, o, lb, kd, p, hcr, hb⟩ := created_hb_of_holds hR hholds
       have hcr' : (readX dom dR run).Created a dest size dcell.gen o lb kd p := by
         rw [← hdloc, ← hg'']; exact hcr

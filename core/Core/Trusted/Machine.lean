@@ -113,7 +113,7 @@ inductive Step where
   | mark (c : Ctx) (p : Nat)
   /-- The context requires that the point `p` was reached before. -/
   | require (c : Ctx) (p : Nat)
-  /-- Make the current contents of the cell of `via` durable for the writes of the context. -/
+  /-- Make the current contents of the cell of `via` durable, whoever wrote them. -/
   | persist (c : Ctx) (via : Cap)
   /-- A crash: every cell falls back to its durable contents (the contents persisted, or written back by the
       cache with `writeBack`) and ends, every handle is lost (the durable cell is created again to be used),
@@ -159,8 +159,7 @@ inductive Step where
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `keysUsed` the keys (base and generation: each
     creation of a key cell is its own key) any
-    cryptographic step used and `keysOnce` those a step without a nonce used, `marked` the points reached so far, `durable` the contents a crash falls back to `unpersisted` the
-    addresses each context wrote since it last persisted their cell, `received` which context received
+    cryptographic step used and `keysOnce` those a step without a nonce used, `marked` the points reached so far, `durable` the contents a crash falls back to, `received` which context received
     which answer, and `written` the addresses written since their cell was last zeroed, each with its writer. -/
 structure State where
   cells : Loc → Option Cell
@@ -178,7 +177,6 @@ structure State where
   asked : List Nat
   marked : List Nat
   durable : Loc → Nat
-  unpersisted : List (Ctx × Loc)
   /-- The values written to each word since its cell was last made durable or zeroed: a cache may write any of
       them back to durable memory at any time, so a crash may fall back to any of them. -/
   dirty : List (Loc × Nat) := []
@@ -255,7 +253,6 @@ def State.empty (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : Sta
   asked := []
   marked := []
   durable := fun _ => 0
-  unpersisted := []
   received := []
   written := []
   startDom := dom
@@ -328,7 +325,6 @@ def Step.apply (s : State) : Step → State
         secretWrites := if ev.kind.writes && decide (0 < ev.label) then
             (s.dom c, ev.loc, via.loc, via.gen) :: s.secretWrites else s.secretWrites
         word := if ev.kind.writes then upd s.word ev.loc ev.value else s.word
-        unpersisted := if ev.kind.writes then (c, ev.loc) :: s.unpersisted else s.unpersisted
         dirty := if ev.kind.writes then (ev.loc, ev.value) :: s.dirty else s.dirty
         written := if ev.kind.writes then (c, ev.loc) :: s.written else s.written })
   | .send .. => s
@@ -401,8 +397,7 @@ def Step.apply (s : State) : Step → State
       let size : Nat := (s.cells via.loc).elim 1 fun cell => cell.size
       { s with
         durable := fun l => if via.loc ≤ l ∧ l < via.loc + size then s.word l else s.durable l
-        dirty := s.dirty.filter fun p => !decide (via.loc ≤ p.1 ∧ p.1 < via.loc + size)
-        unpersisted := s.unpersisted.filter fun w => !decide (w.1 = c ∧ via.loc ≤ w.2 ∧ w.2 < via.loc + size) }
+        dirty := s.dirty.filter fun p => !decide (via.loc ≤ p.1 ∧ p.1 < via.loc + size) }
   | .crash =>
       { s with
         cells := fun l => (s.cells l).map fun cell => { cell with state := .freed }
@@ -433,8 +428,7 @@ def Step.apply (s : State) : Step → State
         word := upd s.word l v
         durable := upd s.durable l v
         dirty := s.dirty.filter fun p => !decide (p.1 = l)
-        written := s.written.filter fun p => !decide (p.2 = l)
-        unpersisted := s.unpersisted.filter fun w => !decide (w.2 = l) }
+        written := s.written.filter fun p => !decide (p.2 = l) }
   | .tick c dur => s.charge c dur
   | .touch .. => s
   | .spec .. => s
