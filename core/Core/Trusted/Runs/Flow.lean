@@ -112,10 +112,23 @@ variable {α : Type}
 def Shadow.empty : Shadow α :=
   ⟨fun _ => 0, fun _ => 0, fun _ => [], fun _ => [], [], fun _ => none, fun _ => 0, 0, fun _ => []⟩
 
+/-- The shadow a crash leaves: nothing but the answers of the words of durable memory (`inDur`), which keep
+    their contents across it. -/
+def Shadow.keepDur (sh : Shadow α) (inDur : Nat → Bool) : Shadow α :=
+  { Shadow.empty with memAns := fun x => if inDur x then sh.memAns x else [] }
+
 /-- The registers of the address a load, a store or a swap accesses: handle and offset. -/
 def Instr.memAddr : Instr → Option (Reg × Reg)
   | .load _ k off .. | .store k off .. | .swap _ k off .. => some (k, off)
   | _ => none
+
+/-- The words of memory an instruction reads or writes, given where each handle register points (`capLoc`) and
+    the address of a handle and an offset register (`addrOf`): the word a load, a store or a swap accesses,
+    and the words a comparison in constant time compares. -/
+def Instr.memWords (ins : Instr) (capLoc : Reg → Nat) (addrOf : Reg → Reg → Nat) : List Nat :=
+  match ins with
+  | .ctEq _ a b => [capLoc a, capLoc b]
+  | _ => (ins.memAddr.map fun p => addrOf p.1 p.2).toList
 
 /-- The open branches at address `pc`: those that join there are closed. -/
 def Shadow.at (sh : Shadow α) (pc : Nat) : Shadow α :=
@@ -146,21 +159,20 @@ def Shadow.inAns (sh : Shadow α) (ins : Instr) (msgAns : Reg → List α) : Lis
 
 /-- The shadow after a context executes instruction `ins` at address `pc`, with the branch's join `join`, the
     labels the machine gives its registers after the instruction (`post`), the answers in its message
-    registers (`msgAns`), for a take the question and the answer it took (`took`), and for a load, a store or
-    a swap the word it accesses (`addr`). -/
+    registers (`msgAns`), for a take the question and the answer it took (`took`), and the words of memory it
+    reads or writes (`words`, `Instr.memWords`). -/
 def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (post : Reg → Nat)
-    (msgAns : Reg → List α) (took : Option (Nat × Option α)) (addr : Option Nat) : Shadow α :=
+    (msgAns : Reg → List α) (took : Option (Nat × Option α)) (words : List Nat) : Shadow α :=
   let sh0 := sh0.at pc
   let as0 := sh0.inAns ins msgAns
-  let sh := match ins, addr with
-    | .store .., some a => { sh0 with memAns := fun x => if x = a then as0 else sh0.memAns x }
-    | .swap .., some a => { sh0 with memAns := fun x => if x = a then as0 else sh0.memAns x }
+  let sh := match ins, words with
+    | .store .., a :: _ => { sh0 with memAns := fun x => if x = a then as0 else sh0.memAns x }
+    | .swap .., a :: _ => { sh0 with memAns := fun x => if x = a then as0 else sh0.memAns x }
     | _, _ => sh0
   let lb := sh.inLab ins
-  let as := match ins, addr with
-    | .load .., some a => as0 ++ sh0.memAns a
-    | .swap .., some a => as0 ++ sh0.memAns a
-    | _, _ => as0
+  let as := match ins with
+    | .load .. | .swap .. | .ctEq .. => as0 ++ words.flatMap sh0.memAns
+    | _ => as0
   match ins with
   | .branch r _ =>
     let old := ((sh.ctl.find? fun e => e.2.2.2 == pc).map Prod.fst).getD 0
@@ -207,16 +219,19 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
             (match ins with
               | .take _ q => some (l.reg q, newestReceived (preState u₀ tr k).ref c (l.reg q))
               | _ => none)
-            (ins.memAddr.map fun p => l.addr p.1 p.2)
+            (ins.memWords (fun r => (l.cap r).loc) l.addr)
         | none => shadowOf code u₀ tr k c
       else shadowOf code u₀ tr k c
-    | some (some (.env .crash)) => Shadow.empty
+    | some (some (.env .crash)) =>
+      (shadowOf code u₀ tr k c).keepDur (preState u₀ tr k).ref.inDurable
     | _ => shadowOf code u₀ tr k c
 
 /-- Flows through control in A: on every run, every effect of a context, with what it reads and its open control,
     stays within the level of those who observe it: a send within its channel, a question asked within level
     zero (every level sees it), a write, an end, an erasure, a narrowing, a wrap or a passing on of a handle
-    within its cell, a creation within the cell's label, a change of domain within the level of that domain,
+    within its cell (a write under a control above level zero only into a cell of the context's own domain,
+    whose secrets erasure clears when the domain is left), a creation within the cell's label, a change of
+    domain within the level of that domain,
     and a start, a join, taking and releasing a lock, the end of a context and forcing one out only at
     level zero, with a course at level zero (no branch on data above it since the context started): they
     decide which contexts can act, and when, which every scheduler sees (it never runs a context that cannot
@@ -232,7 +247,9 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     | .send qid payload label ch released _ => Flows (sh.sendLab qid payload label released (l.rel payload)) ch
     | .ask _ => (sh.course ||| lb) = 0
     | .alloc _ _ label .. => Flows lb label
-    | .store h .. | .swap _ h .. | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h _
+    | .store h .. | .swap _ h .. => Flows lb (cellLabel u.ref (l.cap h)) ∧
+      (sh.ctlLab = 0 ∨ (u.ref.cells (l.cap h).loc).elim False fun cell => cell.owner = u.ref.dom c)
+    | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h _
     | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. => Flows lb (cellLabel u.ref (l.cap h))
     | .wrap h d => Flows lb (cellLabel u.ref (l.cap h)) ∧ Flows lb ((u.ref.cells (l.reg d)).elim 0 Cell.label)
     | .switchDomain dm => Flows lb (level dm)

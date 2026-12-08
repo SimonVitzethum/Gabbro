@@ -12,7 +12,8 @@ public import Core.Trusted.Platform.Devices
     declare consttime N            every constant-time comparison takes N (selects the row for it)
     declare budget D N             domain D has the time budget N
     declare memlimit D N           the live cells of domain D take at most N words
-    declare holdlimit L N          lock L is held at most N
+    declare holdlimit L N          lock L is held at most N of its holder domain's time (a holder that
+                                   waits, for a lock or a join, or is not scheduled, takes none)
     declare outside C N            context C is an outside party with clearance N (the memory it provides
                                    counts against its domain: give it a domain of its own)
     declare domain C D             context C starts in domain D
