@@ -230,7 +230,9 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
   | (_, .evict w) => { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.mem x else τ.dur x }
   | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot }
   | (_, .outside party a _) => { τ with mem := fun x => if x = a then img.decl.partyLabel party else τ.mem x }
-  | (_, .spec k _ obs) => if obs.any (fun o => o.1 == 1) then { τ with quot := τ.quot ||| τ.whole k } else τ
+  | (s, .spec k _ obs) => if obs.any (fun o => o.1 == 1) then
+      { τ with quot := τ.quot ||| obs.foldl (fun l o => if o.1 == 0 then
+          l ||| (s.threads k).elim 0 (fun t => τ.word t k o.2.1) else l) (τ.whole k) } else τ
   | (_, _) => τ
 
 /-- The labels after one step, which is counted. -/

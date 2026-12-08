@@ -30,7 +30,8 @@ open Gabbro.Core.Axiomatic
     of an accepted program's code on S along which the operating system maps fresh memory and the outside
     writes only what it was given (`S.Runs`), every kind of transient step runs there (it fits where the
     thread stands, it is not squashed) but a faulting division (where it would fit, the division faults for
-    real, which no run of an accepted program on S does: S could not realise the trap on A), every kind of source gives a sampled or transiently loaded word, and
+    real, which no run of an accepted program on S does: S could not realise the trap on A; deeper in a run,
+    behind a mispredicted check, a division by zero does run transiently), every kind of source gives a sampled or transiently loaded word, and
     every kind of observation is seen but a host read (an accepted program's call makes the host read no
     memory: A sends none with an output) and a trap; and so does an output, and an output that is no declared
     release and sends data above the lowest label (under a contract whose output path is blind,
@@ -129,6 +130,9 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       (sc : List S.SpecStep) (obs : List (Nat × Nat × Nat)), M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, .spec k (ch' :: sc) obs) ∧ st.threads k = some t ∧
     ch'.Fits (M.simage p).code hw (st.sampleOf hw k) st.starts t st.mem ∧ ch'.ctorIdx = ch.ctorIdx) ∧
+  (∃ p os hw, ∃ tr : S.STrace, ∃ (i k a : Nat) (st : S.SState) (sc : List S.SpecStep) (obs : List (Nat × Nat × Nat)),
+    M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
+    tr[i]? = some (st, .spec k sc obs) ∧ (1, a, 0) ∈ obs) ∧
   (∀ src : S.Src, ∃ p os hw, ∃ tr : S.STrace, ∃ (i : Nat) (st : S.SState) (src' : S.Src), M.accepts p ∧
     M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧ src'.ctorIdx = src.ctorIdx ∧
     ((∃ v, tr[i]? = some (st, .sampled src' v)) ∨

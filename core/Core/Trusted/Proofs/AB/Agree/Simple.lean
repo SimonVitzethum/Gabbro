@@ -85,7 +85,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
   cases r with
   | access c via ev a' d' =>
     cases hstep
-    obtain ⟨⟨_, cell, hcell, _, hgen⟩, cell', hcell', _, _, _, hly, hexec⟩ := hms
+    obtain ⟨⟨_, cell, hcell, _, hgen⟩, cell', hcell', hlo, _, _, hly, hexec⟩ := hms
     rw [hcell] at hcell'
     cases hcell'
     obtain ⟨n, c', du, _, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
@@ -101,8 +101,8 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
         rw [hs0, hly0]
         exact hmsn.2.2.1
       | _ => cases hsn
-    refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, ?_, hly,
-      hfit _ _ _ hly, fun hw => ?_⟩
+    refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, ?_, hlo,
+      hly, hfit _ _ _ hly, fun hw => ?_⟩
     · show (readRun (State.empty dom dR) [] run)[n]? = _
       rw [hev]
       show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du

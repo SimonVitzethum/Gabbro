@@ -119,7 +119,8 @@ inductive Exec (hw : SHw) (start : Nat) (m : Bytes) (t : Thread) : SInstr → Th
 def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .load _ o => [(0, t.addr o, 0), (3, read64 (t.view m) (t.addr o), 0)]
   | .store o r => [(0, t.addr o, 0), (3, t.reg r, 0)]
-  | .xchg o r | .cmpxchg o r => [(0, t.addr o, 0), (3, read64 m (t.addr o), t.reg r)]
+  | .xchg o r => [(0, t.addr o, 0), (3, read64 m (t.addr o), t.reg r)]
+  | .cmpxchg o r => [(0, t.addr o, 0), (3, read64 m (t.addr o), t.reg r), (2, t.reg .rax, read64 m (t.addr o))]
   | .clflush o => [(0, t.addr o, 0)]
   | .div r => [(1, t.reg .rdx * wordMod + t.reg .rax, t.reg r)]
   | .alu _ d r => [(2, t.reg d, t.reg r)]
@@ -246,7 +247,7 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       code t.rip = some (.xchg o r) → samp (some (t.addr o)) src = some v →
       Transient code hw samp start { (t.set r (word v)).next with buf := [] }
         (write64 (t.view m) (t.addr o) (t.reg r)) sc rest →
-      Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, 0) :: rest)
+      Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, t.reg r) :: rest)
   | cmpxchgSample {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)}
       (src : Src) (v : Nat) :
       code t.rip = some (.cmpxchg o r) → samp (some (t.addr o)) src = some v →
@@ -254,6 +255,7 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
         (if word v = word (t.reg .rax) then { t.next with flags := cmpFlags (t.reg .rax) v, buf := [] }
           else { (t.set .rax v).next with flags := cmpFlags (t.reg .rax) v, buf := [] })
         (if word v = word (t.reg .rax) then write64 (t.view m) (t.addr o) (t.reg r) else t.view m) sc rest →
-      Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, 0) :: rest)
+      Transient code hw samp start t m (.sample src :: sc)
+        ((0, t.addr o, 0) :: (3, v, t.reg r) :: (2, t.reg .rax, v) :: rest)
 
 end Gabbro.Core.S

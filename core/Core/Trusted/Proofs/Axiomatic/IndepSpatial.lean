@@ -17,24 +17,24 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- The handle used by the spatial run, of the cell at word `1`. -/
-def hS : Handle := ⟨1, 0, true, 0⟩
+/-- The handle used by the spatial run, of the cell at word `0`. -/
+def hS : Handle := ⟨0, 0, true, 0⟩
 
-/-- The write through that handle below the cell, at word `0`: the layout slot at the offset the clipped
-    subtraction gives exists and fits, so the access is typed, but it is not inside the cell. -/
-def eOut : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩
+/-- The write through that handle of width zero just past the cell, at word `1`: its layout slot exists and it
+    ends inside the cell, so the access is typed, but it does not start inside the cell. -/
+def eOut : Event := ⟨0, .write, 1, .na, 0, none, 0, 0, 0⟩
 
-/-- The event list for spatial independence: allocation, write below the cell. -/
-def evsS : List Ev := [.alloc 0 1 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .access hS eOut none 0]
+/-- The event list for spatial independence: allocation, write just past the cell. -/
+def evsS : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 0)), .access hS eOut none 0]
 
 /-- The run for spatial independence. -/
 def xSpatial : Execution := Execution.ofList evsS (fun _ => 0)
 
 /-- Every event of the spatial run is one of its two list entries. -/
 theorem xSpatial_cases : ∀ i (e : Ev), xSpatial.event i = some e →
-    (i = 0 ∧ e = .alloc 0 1 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) ∨ (i = 1 ∧ e = .access hS eOut none 0) := by
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 0))) ∨ (i = 1 ∧ e = .access hS eOut none 0) := by
   intro i e h
-  have h' : ([.alloc 0 1 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .access hS eOut none 0] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 0)), .access hS eOut none 0] : List Ev)[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -44,7 +44,7 @@ theorem xSpatial_cases : ∀ i (e : Ev), xSpatial.event i = some e →
 
 /-- Membership in the spatial list is one of the two entries. -/
 theorem xSpatial_mem_cases : ∀ {e : Ev}, e ∈ evsS →
-    e = .alloc 0 1 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) ∨ e = .access hS eOut none 0 := by
+    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 0)) ∨ e = .access hS eOut none 0 := by
   intro e he
   simp only [evsS, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -111,9 +111,9 @@ theorem xSpatial_holds : xSpatial.Holds 0 hS 1 :=
   ⟨0, Hb.po xSpatial_po01, xSpatial_gives, fun l _ _ => xSpatial_noLoses _ _ _⟩
 
 /-- The spatial run keeps the cell live at the write. -/
-theorem xSpatial_live : xSpatial.LiveAt 1 1 0 :=
+theorem xSpatial_live : xSpatial.LiveAt 1 0 0 :=
   ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xSpatial_po01, noCrashBetween_ofList rfl,
-    fun f hf => (xSpatial_noEnds f 1 0 hf).elim⟩
+    fun f hf => (xSpatial_noEnds f 0 0 hf).elim⟩
 
 /-- The spatial run is temporally safe. -/
 theorem xSpatial_temporal : Temporal xSpatial := by
@@ -257,8 +257,20 @@ theorem xSpatial_rest :
 /-- The spatial run violates spatial safety: the write lies outside its cell. -/
 theorem xSpatial_viol : ¬ Spatial xSpatial := by
   intro h
-  obtain ⟨_, n, size, owner, label, kind, purpose, hc, hle, _⟩ := h.1 1 hS eOut none 0 rfl
-  have hle' : (1 : Nat) ≤ 0 := hle
+  obtain ⟨_, n, size, owner, label, kind, purpose, hc, _, hlt⟩ :=
+    h.1 1 hS eOut none 0 rfl
+  obtain ⟨c, dur, ly, heq⟩ := hc
+  have hn : n = 0 := by
+    have hcases := xSpatial_cases n _ heq
+    rcases hcases with ⟨h0, _⟩ | ⟨_, heq2⟩
+    · exact h0
+    · cases heq2
+  subst hn
+  have heq2 : (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 0)) : Ev) =
+      .alloc c 0 size 0 owner label kind purpose dur ly :=
+    Option.some_inj.mp heq
+  simp only [Ev.alloc.injEq] at heq2
+  have hlt' : (1 : Nat) < 0 + size := hlt
   omega
 
 /-- Spatial safety is independent: the spatial run satisfies every other guarantee. -/

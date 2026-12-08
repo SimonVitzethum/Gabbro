@@ -89,10 +89,11 @@ structure SysIO where
   spawns : Nat → Bool := fun _ => false
   /-- The calls that force out the thread their first argument names. -/
   stops : Nat → Bool := fun _ => false
-  /-- The host hands the payload of an output on to the party of its channel only, and handles it in time and
-      footprint independent of its value (a dedicated output path that copies in constant time): a named
-      assumption of the contracts that state it, which the generic contract does not. Under it a co-resident
-      observer does not see the payload argument of an output call; under every other contract it does. -/
+  /-- The host hands the payload of an output on to the party of its channel only, and delivers an input to the
+      program, and handles both in time and footprint independent of their values (a dedicated path that
+      copies in constant time): a named assumption of the contracts that state it, which the generic contract
+      does not. Under it a co-resident observer sees neither the payload of an output nor the answer of an
+      input and the bytes stored with it; under every other contract it sees both. -/
   blind : Bool := false
   /-- The registers a call keeps, besides `rax`, `rcx` and `r11`, which every call sets: every other register
       the host may set to any value it computes from the call, its arguments and the caller's registers and
@@ -255,7 +256,8 @@ def STrace.ReadsMemory (tr : STrace) (j k a : Nat) : Prop :=
 /-- Synchronisation on S: a store before its arrival in memory; an atomic store that arrived in memory before
     an atomic read of the same word that reads it from memory with no write of any byte of the word between
     (by a thread, the host, an outside party or a fault); locked
-    instructions on one word, and a locked write before an atomic read of the word from memory; a spawn made
+    instructions on one word, and a locked instruction (a failed `lock cmpxchg` writes the old word back and is
+    in the global order) before an atomic read of the word from memory; a spawn made
     with an empty buffer before the new thread; an exit or a stop that leaves the ending thread's buffer empty
     (no store the host makes with the exit call is still buffered; a stop drains the buffer) before a join of
     the context of the thread that ends; every step of a thread, and every give to its context made with an

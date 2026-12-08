@@ -65,11 +65,22 @@ def TCtl.touchAddr (t : TCtl) : Instr → Nat
   | .swap _ k off .. => t.addr k off
   | _ => 0
 
+/-- The bases of the cells an instruction names by handle register, as in A. -/
+def TCtl.cellBases (t : TCtl) : Instr → List Nat
+  | .free k | .quarantine k | .revoke k | .erase k | .persist k => [(t.cap k).base]
+  | .protect k _ | .grant k _ _ | .share k _ | .pick k _ => [(t.cap k).base]
+  | .load _ k .. | .store k .. | .swap _ k .. => [(t.cap k).base]
+  | .ctEq _ a b => [(t.cap a).base, (t.cap b).base]
+  | .crypto key nonce _ _ => (t.cap key).base :: nonce.toList.map fun n => (t.cap n).base
+  | .wrap key dest => [(t.cap key).base, (t.cap dest).base]
+  | .mac _ key _ _ => [(t.cap key).base]
+  | _ => []
+
 /-- What an instruction shows the hardware before it executes from the control `t`. -/
-def TCtl.view (t : TCtl) (ins : Instr) : View := ⟨t.pc, t.reg, t.touchAddr ins⟩
+def TCtl.view (t : TCtl) (ins : Instr) : View := ⟨t.pc, t.reg, t.touchAddr ins, t.cellBases ins⟩
 
 /-- What an instruction executed from `t` to `t'` shows the timing state. -/
-def TCtl.touchOf (t t' : TCtl) (ins : Instr) : Touch := ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg⟩
+def TCtl.touchOf (t t' : TCtl) (ins : Instr) : Touch := ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg, t.cellBases ins⟩
 
 /-- The next address. -/
 def TCtl.next (t : TCtl) : TCtl := { t with pc := t.pc + 1 }

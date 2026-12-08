@@ -280,6 +280,18 @@ theorem budgetsMet_of_total {budget : Domain → Option Nat} {init : State} {run
   rw [h0 d] at h1
   omega
 
+/-- A memory-safe run is typed. -/
+theorem typedRun_of_memorySafe {init : State} {run : Run} (h : MemorySafe init run) : TypedRun init run := by
+  intro k st hk
+  have hm := h k st hk
+  cases st with
+  | access c via ev a d =>
+    obtain ⟨_, cell, h1, hlo, _, _, h5, h6⟩ := hm
+    exact ⟨cell, h1, hlo, h5, h6⟩
+  | free c via d => exact hm.2
+  | erase c via => exact hm.2
+  | _ => exact True.intro
+
 /-- The step switches domain. -/
 def Step.isSwitch : Step → Bool
   | .switchDomain .. => true

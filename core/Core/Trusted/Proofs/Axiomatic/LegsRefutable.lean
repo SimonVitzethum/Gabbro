@@ -122,7 +122,7 @@ def untypedAccess : Execution :=
 /-- Typed memory can fail: the access goes to a cell whose layout declares no slot. -/
 theorem typed_refutable : ¬ Typed untypedAccess := by
   intro h
-  obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, hly, _⟩ :=
+  obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, _, hly, _⟩ :=
     h.1 1 ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 rfl
   cases n with
   | zero =>

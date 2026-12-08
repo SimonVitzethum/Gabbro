@@ -202,7 +202,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
     without an IOMMU) writes any word of any cell, which breaks memory safety (`MemorySafe`), so only programs
     whose rows confine every outside party can be accepted. An outside party (the host, a device) may also provide
     memory: it allocates a fresh data cell of whole pages (a host maps and a device window covers whole pages; no
-    key, never executable, of the label the party may receive) outside the durable region the text declares (the durable contents belong
+    key, never executable, of the label the party may receive, laid out as plain words, `rawLayout`: the host
+    maps words and chooses no types) outside the durable region the text declares (the durable contents belong
     to the program alone) and grants it to a context of the program or shares it with one (a
     region the host maps, a window of device registers), never to a context that runs a declared device: no
     party outside can add a cell to what a device unit holds (a DMA device cannot add an IOMMU mapping). Memory once provided stays: a host or device that
@@ -224,8 +225,7 @@ def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s :
       (∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
-      (∀ off ty w, layout off = some (ty, w) → off + w ≤ size) ∧
-      base % pageWords = 0 ∧ size % pageWords = 0 ∧ base + size ≤ 2 ^ 64
+      layout = rawLayout size ∧ base % pageWords = 0 ∧ size % pageWords = 0 ∧ base + size ≤ 2 ^ 64
   | .grant c d cap a => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ a = none ∧
       decl.device d = false
   | .share c d cap => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ decl.device d = false
@@ -267,11 +267,22 @@ def touchAddr (l : Ctl) : Instr → Nat
   | .swap _ k off .. => l.addr k off
   | _ => 0
 
+/-- The bases of the cells an instruction names by handle register. -/
+def cellBases (l : Ctl) : Instr → List Nat
+  | .free k | .quarantine k | .revoke k | .erase k | .persist k => [(l.cap k).loc]
+  | .protect k _ | .grant k _ _ | .share k _ | .pick k _ => [(l.cap k).loc]
+  | .load _ k .. | .store k .. | .swap _ k .. => [(l.cap k).loc]
+  | .ctEq _ a b => [(l.cap a).loc, (l.cap b).loc]
+  | .crypto key nonce _ _ => (l.cap key).loc :: nonce.toList.map fun n => (l.cap n).loc
+  | .wrap key dest => [(l.cap key).loc, (l.cap dest).loc]
+  | .mac _ key _ _ => [(l.cap key).loc]
+  | _ => []
+
 /-- What an instruction shows the hardware before it executes. -/
-def ctlView (l : Ctl) (i : Instr) : View := ⟨l.pc, l.reg, touchAddr l i⟩
+def ctlView (l : Ctl) (i : Instr) : View := ⟨l.pc, l.reg, touchAddr l i, cellBases l i⟩
 
 /-- What an instruction executed from `l` to `l'` shows the timing state. -/
-def touchOf (l l' : Ctl) (i : Instr) : Touch := ⟨l.pc, l'.pc, touchAddr l i, l.reg, l'.reg⟩
+def touchOf (l l' : Ctl) (i : Instr) : Touch := ⟨l.pc, l'.pc, touchAddr l i, l.reg, l'.reg, cellBases l i⟩
 
 /-- The word a reference step writes, with its value: what a later load of a transient run may be forwarded from
     the store buffer. -/

@@ -172,7 +172,9 @@ def SObs.untimed : SObs → SObs
     arithmetic and of its comparisons (the cache, the branch predictor and the execution units are shared, as
     A's timing cells are unless partitioned), every system call it makes with its arguments and the bytes the
     call reads, fills and stores (entering the kernel and its copies are measurable; the payload of a declared
-    release, and of every output under a contract whose output path is blind, `SysIO.blind`, as zero), and
+    release, and of every output under a contract whose path is blind, `SysIO.blind`, as zero; of an input
+    under any other contract also the answer and the bytes the host stores with it, as the host's work on an
+    input may follow its value), and
     every byte a party within `ℓ` reads from memory. -/
 def observations (ℓ : Nat) (tr : STrace) : List SObs :=
   (List.range tr.length).flatMap fun i =>
@@ -227,12 +229,14 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
       | some (_, SEv.flush _ a) => [.touch a time]
       | some (_, SEv.spec _ _ obs) => obs.map (SObs.ofMicro time)
       | some (_, SEv.sampled _ v) => [.valOp 0 v time]
-      | some (s, SEv.call k n args _ ps) =>
-        .call n ((List.range args.length).filterMap fun j =>
+      | some (s, SEv.call k n args r ps) =>
+        .call n (((List.range args.length).filterMap fun j =>
             if ((match img.io.output n args, tr.ctx img i k with
                 | some (ch, _, _), some c => decide (tr.op img i = some .released) && img.decl.release c ch
                 | _, _ => false) = true ∨ img.io.blind = true) ∧ img.io.payloadArg n = some j then some 0
-            else args[j]?) time ::
+            else args[j]?) ++
+          (if (img.io.input n args).isSome = true ∧ img.io.blind = false then r :: ps.flatMap (·.bytes) else []))
+          time ::
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o => .touch (r.1 + o) time) ++
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o =>
             .hostRead (r.1 + o) ((s.threads k).elim 0 fun t => t.view s.mem (r.1 + o)) time) ++
@@ -411,7 +415,8 @@ def SeqConsistent (os : Os) (hw : SHw) : Prop :=
 
 /-- Portability on S: the code behaves alike on every x86-64 processor whatever its store-buffer depth:
     every run on the hardware `hw` has a run on every hardware of other depth with the same hash and keyed hash,
-    crashes, faults of memory and faults of the processor (so one the selected rows admit as well), taking the
+    crashes, faults of memory and faults of the processor (whether or not the selected rows admit it: the
+    statement covers every such hardware), taking the
     same steps of the environment and the hardware (`envSeq`), in which every context behaves the same. -/
 def Portable (os : Os) (hw : SHw) : Prop :=
   ∀ hw' tr, hw'.hash = hw.hash → hw'.mac = hw.mac → hw'.keyOf = hw.keyOf → hw'.crashes = hw.crashes → hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →
