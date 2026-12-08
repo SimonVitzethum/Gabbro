@@ -42,7 +42,7 @@ theorem runAskProvenance_sw : ∀ i j, Sw runAskProvenance i j → i < j := by
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨hlt, _⟩ := h
     exact hlt
-  · obtain ⟨c, c', d, e, hi, hj, _⟩ := h
+  · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨c, c', hi, hj⟩ := h
     rcases runAskProvenance_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq

@@ -59,7 +59,7 @@ theorem xErase_mem_of {l : Nat} {e : Ev} (h : xErase.event l = some e) : e ∈ e
 /-- The synchronisation of the erasure run goes forward: it has none. -/
 theorem xErase_sw : ∀ i j, Sw xErase i j → i < j := by
   intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
+  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
     ⟨c, c', hi, hj⟩ |
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · obtain ⟨hr1, _, _⟩ := hw2

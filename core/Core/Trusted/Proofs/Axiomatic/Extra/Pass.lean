@@ -53,7 +53,7 @@ theorem xShB_mem_of {l : Nat} {e : Ev} (h : xShB.event l = some e) : e ∈ evsSh
 /-- The unheld share run has no synchronisation. -/
 theorem xShB_noSw : ∀ i j, ¬ Sw xShB i j := by
   intro i j h
-  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, hi, hj⟩ |
+  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
     ⟨c, c', hi, hj⟩ |
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · have hc := xShB_cases i _ hi
@@ -256,7 +256,7 @@ theorem xGr_noSw : ∀ i j, ¬ Sw xGr i j := by
   intro i j h
   have hb : ∀ k e, xGr.event k = some e → k < 2 := fun k e hk => by
     rcases xGr_cases k e hk with ⟨h, _⟩ | ⟨h, _⟩ <;> omega
-  rcases h with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, hh⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ |
+  rcases h with ⟨_, _, _, _, _, _, _, _, hi, _⟩ | ⟨hlt, hh⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ |
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
   · rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · rcases hh with ⟨_, _, _, _, hi, hj, _⟩ | ⟨_, _, _, hi, hj⟩ | ⟨_, _, _, _, _, hi, hj, _⟩ | ⟨⟨_, hi⟩, hj⟩ |

@@ -41,7 +41,7 @@ theorem xEr_cases : ∀ i (e : Ev), xEr.event i = some e →
 
 theorem xEr_sw : ∀ i j, Sw xEr i j → i < j := by
   intro i j hs
-  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _, hw, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ | ⟨hlt, _⟩
+  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _, hw, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ | ⟨hlt, _⟩
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     cases hw
   · exact hlt
@@ -94,7 +94,7 @@ theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 2 → False := by
   | @sw i j h =>
     intro hi
     subst hi
-    rcases h with ⟨_, _, _, _, _, _, _, _, hx, _, hw, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, hx, _⟩ | ⟨_, _, hx, _⟩ |
+    rcases h with ⟨_, _, _, _, _, _, _, _, hx, _, hw, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, _, hx, _⟩ | ⟨_, _, hx, _⟩ |
       ⟨_, ⟨_, _, _, _, hy, _⟩ | ⟨_, _, _, _, hx, _⟩⟩
     · rcases xEr_cases 2 _ hx with ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, heq⟩ | ⟨h, _⟩
       · omega

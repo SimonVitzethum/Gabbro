@@ -116,7 +116,7 @@ theorem runCurrent_sw : ∀ i j, Sw runCurrent i j → i < j := by
       cases hw
   · obtain ⟨hlt, _⟩ := h
     exact hlt
-  · obtain ⟨c, c', d, e, hi, hj, _⟩ := h
+  · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
     rcases runCurrent_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · obtain ⟨c, c', hi, hj⟩ := h

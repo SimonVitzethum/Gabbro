@@ -57,7 +57,7 @@ def SpatialCompare (x : Execution) : Prop :=
 /-- Spatial safety: accesses and comparisons stay inside the cells of their handles. -/
 def Spatial (x : Execution) : Prop := SpatialAccess x ∧ SpatialCompare x
 
-/-- Temporal safety: every event that uses a handle (other than a grant, see `Confined`) uses a held handle of
+/-- Temporal safety: every event that uses a handle (other than a grant or a share, see `Confined` and `SharesConfined`) uses a held handle of
     a cell that is alive at that event; a cell is ended at most once, and a cell is created once. -/
 def Temporal (x : Execution) : Prop :=
   (∀ i ev c h, x.event i = some ev → ev.Uses c h → x.Holds c h i ∧ x.LiveAt i h.base h.gen) ∧

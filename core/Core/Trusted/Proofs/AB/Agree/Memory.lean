@@ -27,7 +27,7 @@ theorem hb_target {dom : Ctx → Domain} {run : Run} {i j : Nat} (h : Hb (readX 
     obtain ⟨_, _, b, _, hb, _⟩ := hp
     exact Option.isSome_iff_exists.mpr ⟨_, hb⟩
   | sw hs =>
-    rcases hs with ⟨_, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, _, hj, _⟩ | ⟨_, _, _, hj, _⟩ |
+    rcases hs with ⟨_, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, hh⟩ | ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, hj, _⟩ |
       ⟨_, ⟨_, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, hj, _⟩⟩
     · exact Option.isSome_iff_exists.mpr ⟨_, hj⟩
     · rcases hh with ⟨_, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, hj⟩ | ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, hj⟩ |

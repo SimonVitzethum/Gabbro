@@ -44,7 +44,7 @@ theorem runLockDiscipline_sw : ∀ i j, Sw runLockDiscipline i j → i < j := by
     cases heq
   · obtain ⟨hlt, _⟩ := h
     exact hlt
-  · obtain ⟨c, c', d, e, hi, hj, _⟩ := h
+  · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hi
     cases heq
   · obtain ⟨c, c', hi, hj⟩ := h

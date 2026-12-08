@@ -197,7 +197,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     (hconf : Confinement s₀ run) (hout : OutsideCleared decl s₀ run) (hf : Faithful s₀ run) :
     ∀ i j, Sw (Execution.ofList (readRun s₀ [] run) dom dR) i j → i < j := by
   intro i j hsw
-  rcases hsw with ⟨_, _, _, _, h2, e2, a2, d2, _, hj, _, _, _, hrf⟩ | hh | ⟨c, c', d, e, hi, hj, hctx, hnocr⟩ |
+  rcases hsw with ⟨_, _, _, _, h2, e2, a2, d2, _, hj, _, _, _, hrf⟩ | hh | ⟨c, c', d, e, hij, hi, hj, hctx, hnocr⟩ |
     ⟨c, c', hi, hj, hnocrj⟩ | ⟨hlt, _⟩
   · have hj' : (readRun s₀ [] run)[j]? = some (.access h2 e2 a2 d2) := hj
     obtain ⟨hk, he⟩ := reading_at hj'
@@ -205,47 +205,7 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     rw [readRun_take_length s₀ run (Nat.le_of_lt hk)] at hlt
     exact hlt
   · exact hh.1
-  · have hi' : (readRun s₀ [] run)[i]? = some (.spawn c c' d) := hi
-    have hj' : (readRun s₀ [] run)[j]? = some e := hj
-    obtain ⟨hki, hei⟩ := reading_at hi'
-    obtain ⟨hkj, hej⟩ := reading_at hj'
-    have hri := readStep_spawn hei.symm
-    have hconfi := allSteps_at hconf hki
-    have houti := allSteps_at hout hki
-    rw [hri] at hconfi houti
-    have hnot : (s₀.after (run.take i)).started c' = false := hconfi
-    have hnout : decl.outside c' = false := houti
-    have hctxj : run[j].ctx = c' := by
-      rw [← hctx, hej, readStep_ctx (allSteps_at hf hkj)]
-    have h0i : (s₀.after (run.take i)).started 0 = true :=
-      after_take_mono (Q := fun s => s.started 0 = true) (fun s r h => apply_started_zero s r h) s₀ run (Nat.zero_le i) h0
-    have hc'0 : c' ≠ 0 := fun h => by rw [h, h0i] at hnot; cases hnot
-    have hncr : run[j] ≠ .crash := fun h => hc'0 (by rw [← hctxj, h]; rfl)
-    have hcj := origin_ctx (allSteps_at horig hkj) hncr (fun h => hc'0 (by rw [← hctxj]; exact h))
-    rw [hctxj] at hcj
-    apply Nat.lt_of_not_le
-    intro hji
-    rcases hcj with hs | ho
-    · rcases Nat.eq_or_lt_of_le hji with heq | hlt
-      · subst heq
-        rw [hnot] at hs
-        cases hs
-      · rcases started_until hs i (Nat.le_of_lt hlt) (Nat.le_of_lt hki) with hs' | ⟨k, hk1, hk2, hk3⟩
-        · rw [hnot] at hs'
-          cases hs'
-        · have hkl : k < run.length := by omega
-          have hjk : j ≠ k := fun h => by
-            subst h
-            rw [List.getElem?_eq_getElem hkl] at hk3
-            exact hncr (Option.some.inj hk3)
-          have hrk : run[k] = .crash := Option.some.inj ((List.getElem?_eq_getElem hkl).symm.trans hk3)
-          have hkR : (readRun s₀ [] run)[k]? = some .crash := by
-            rw [readRun_get s₀ run k hkl, hrk]
-            rfl
-          exact hnocr ⟨k, hkR, ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, hj'⟩, hkR⟩)))⟩,
-            ⟨hk2, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hkR, _, hi'⟩)))))))⟩⟩
-    · rw [hnout] at ho
-      cases ho
+  · exact hij
   · have hi' : (readRun s₀ [] run)[i]? = some (.endCtx c') := hi
     have hj' : (readRun s₀ [] run)[j]? = some (.join c c') := hj
     obtain ⟨hki, hei⟩ := reading_at hi'

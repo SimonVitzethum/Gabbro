@@ -90,8 +90,8 @@ public import Core.Trusted.Axiomatic.FlowB
   that the instructions S does not observe take time independent of their data: S observes the address of
   every access and of every transient one, every jump direction, every division's operands, the operands of
   every unkeyed hash, the arguments of every system call (the payload of every output under a blind contract
-  aside, a declared release included only there) and, under a contract that is not blind, every other
-  register and the flags of the caller, with the bytes the host reads for it, and, unless the rows
+  aside, a declared release included only there) with the bytes the host reads for it and, under a contract
+  that is not blind, every other register and the flags of the caller, and, unless the rows
   `dataIndependent` and `bufferSamplingOff` are both selected, every arithmetic and comparison operand, every
   value a register move or `setcc` writes and every word a load, a store or a locked instruction moves, with
   the words of its line; a device
@@ -117,7 +117,14 @@ public import Core.Trusted.Axiomatic.FlowB
   speculative race or code another process loads into it reaches the program's pages or saved registers
   transiently, for example since they are absent from its direct map; the host's branch-target and return
   speculation is the hardware half, which the row `speculationFollowsCode` covers, and without that row S
-  lets another process read them through it), and its handling of a page takes time and leaves a footprint that
+  lets another process read them through it); it keeps the registers, the flags and the instruction pointer
+  it saves outside calls (on a preemption or an interrupt) to itself as it keeps memory (no tracing,
+  profiling or other architectural read of them by another party, such as `ptrace`, perf sampling or
+  `/proc`; transient reads stay with the row `speculationFollowsCode`) and exposes no energy, power or
+  current reading of the processor, its package or its memory to another party; no other party changes a
+  thread's registers, flags or instruction pointer, runs a handler in it, or ends one thread while the others
+  run (a signal ends the whole program, which is a crash, `Hw.crashes`, that row 8 excludes, or is ignored;
+  threads end by the exit and stop calls, a trap or a crash); and its handling of a page takes time and leaves a footprint that
   depend on the page's address only; its time and its footprint in the
   caches on a call depend only on the call's number, the ranges it reads and fills and the addresses it stores
   to, its arguments and, under a contract that is not blind, every register of the caller (the host saves them

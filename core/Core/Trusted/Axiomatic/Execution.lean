@@ -33,15 +33,16 @@ structure Execution where
 /-- Synchronises-with: a releasing write read by an acquiring read; a hand-over (`handoff`: a lock handed on,
     a question handed to its answer, every event before a crash and every event after it, freed memory handed
     to its reuse, two waits for one lock, and, where the runtime orders them, a grant or share before events
-    of the receiver and a marked point before a requirement of it); a spawn before every event of the new
-    context in the same start (not before a crash that precedes the spawn); the end of a context before its
+    of the receiver and a marked point before a requirement of it); a spawn before every later event of the new
+    context (as A's spawn edge: an earlier event of the context is no effect of this spawn, so a second spawn
+    of a context that already acted stays an execution, which the legs then refuse) (not before a crash that precedes the spawn); the end of a context before its
     join in the same start; every event of a context before its forced exit in the same start (the exit waits
     for what the context did), and the forced exit before a join of the context. -/
 def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) ∧ x.event j = some (.access h2 e2 a2 d2) ∧
       e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i) ∨
   x.handoff i j ∨
-  (∃ c c' d e, x.event i = some (.spawn c c' d) ∧ x.event j = some e ∧ e.ctx = c' ∧
+  (∃ c c' d e, i < j ∧ x.event i = some (.spawn c c' d) ∧ x.event j = some e ∧ e.ctx = c' ∧
       ¬ ∃ k, x.event k = some .crash ∧ x.handoff j k ∧ x.handoff k i) ∨
   (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c') ∧
       ¬ ∃ k, x.event k = some .crash ∧ ((x.handoff i k ∧ x.handoff k j) ∨ (x.handoff j k ∧ x.handoff k i))) ∨

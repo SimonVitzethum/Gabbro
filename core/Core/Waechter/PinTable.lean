@@ -21,12 +21,12 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ref.raceFree_c11Aussage, 15936322114203384522),
   (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 6917422125344074145),
   (`Gabbro.Core.Ref.atomicConflictNotRaceAussage, 3432843849650193514),
-  (`Gabbro.Core.Goal.GabbroGoal, 14876799194380928627),
+  (`Gabbro.Core.Goal.GabbroGoal, 9817859179926408682),
   (`Gabbro.Core.IdealRun.IdealNonVacuous, 8283408733220425903),
-  (`Gabbro.Core.Axiomatic.NonVacuousB, 16927191816799854301),
+  (`Gabbro.Core.Axiomatic.NonVacuousB, 495265498183384128),
   (`Gabbro.Core.Ref.RefNonEmptyStatement, 11789790350156244668),
   (`Gabbro.Core.Ref.RefNonEmptyStatement2, 8948991676539150560),
-  (`Gabbro.Core.AB.ARunsAreBExecutionsAussage, 14265721962527401009),
+  (`Gabbro.Core.AB.ARunsAreBExecutionsAussage, 3509533317470596560),
 ]
 
 end Gabbro.Core.Waechter
