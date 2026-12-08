@@ -121,19 +121,25 @@ structure Flags where
   zf : Bool
   cf : Bool
   lt : Bool
+  /-- The operands of the instruction that set the flags last (as one number): the flags x86-64 holds besides
+      these three (parity, auxiliary carry, sign and overflow apart) follow them, and `syscall` copies the
+      whole register into `r11` (`SHw.rflags`). -/
+  src : Nat
 
 /-- The flags of `cmp a, b`. -/
-def cmpFlags (a b : Nat) : Flags := ⟨decide (word a = word b), decide (word a < word b), decide (signed a < signed b)⟩
+def cmpFlags (a b : Nat) : Flags :=
+  ⟨decide (word a = word b), decide (word a < word b), decide (signed a < signed b), word a * wordMod + word b⟩
 
 /-- The flags of a logical result: zero as the result is, no carry, and less as its sign (no overflow). -/
-def logicFlags (r : Nat) : Flags := ⟨decide (word r = 0), false, decide (signed r < 0)⟩
+def logicFlags (r : Nat) : Flags := ⟨decide (word r = 0), false, decide (signed r < 0), word r⟩
 
 /-- The flags an arithmetic instruction sets, as x86-64 defines them: `add` its zero, carry and the sign of the
     exact signed sum (sign differs from overflow), `sub` those of a comparison, a logical operation those of its
     result; `imul` its carry (the signed product does not fit), the flags it leaves undefined come from the
     processor (`undef`). -/
 def aluFlags (undef : Nat → Nat → Flags) : AluOp → Nat → Nat → Flags
-  | .add, a, b => ⟨decide (word (a + b) = 0), decide (wordMod ≤ word a + word b), decide (signed a + signed b < 0)⟩
+  | .add, a, b => ⟨decide (word (a + b) = 0), decide (wordMod ≤ word a + word b), decide (signed a + signed b < 0),
+      word a * wordMod + word b⟩
   | .sub, a, b => cmpFlags a b
   | .and, a, b => logicFlags (Nat.land (word a) (word b))
   | .or, a, b => logicFlags (Nat.lor (word a) (word b))
@@ -243,7 +249,8 @@ structure SHw where
   /-- The address `syscall` leaves in `rcx` for the instruction at an index: its byte address in the image. -/
   retAddr : Nat → Nat
   /-- The word `syscall` leaves in `r11` for the flags of S: the whole flags register, with its fixed bits and
-      the bits S does not model as this processor and system set them. -/
+      the bits S does not model (parity, auxiliary carry, sign, overflow) as this processor sets them from the
+      operands of the instruction that set the flags last (`Flags.src`). -/
   rflags : Flags → Nat
   /-- Whether the processor runs arithmetic and comparisons in time independent of their operands, and memory
       accesses in time independent of the words they move (the row `dataIndependent` selects it); the
@@ -308,7 +315,7 @@ structure Os where
   stops : Nat → List Nat → Option Nat := fun _ _ => none
   /-- The registers and flags the first thread of start `n` (after `n` crashes) begins with. -/
   restartRegs : Nat → GReg → Nat := fun _ _ => 0
-  restartFlags : Nat → Flags := fun _ => ⟨false, false, false⟩
+  restartFlags : Nat → Flags := fun _ => ⟨false, false, false, 0⟩
   /-- The registers and flags of the calling thread after a call (before `rax`, `rcx` and `r11` are set),
       chosen from the call, its arguments and the caller's registers and flags: the host contract names which it
       keeps (`SysIO.keeps`, `OsOk.keepsRegs`); on the others a program may rely on nothing. -/

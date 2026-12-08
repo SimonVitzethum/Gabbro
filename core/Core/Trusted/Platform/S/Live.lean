@@ -53,14 +53,15 @@ def BoundedFair (img : SImage) (os : Os) (hw : SHw) (b : Nat) (st : Nat → SSta
 
 
 /-- Thread `k` advances at step `m`: a system call of it that reaches the outside or starts or ends a thread
-    (an output, an input, a spawn, an exit: as A's sends, questions, spawns and ends), or an instruction of it
-    that realises a synchronising operation of the language, a give only of a region the party has no window onto
-    yet. Spinning advances nothing, and neither does a
-    loop of other system calls (mapping memory again and again). -/
+    (an output, an input, a spawn, an exit: as A's sends, questions, spawns and ends), or an instruction or a
+    system call of it that realises a synchronising operation of the language (a give to a party outside the
+    image is a system call), a give only of a region the party has no window onto yet. Spinning advances
+    nothing, and neither does a loop of other system calls (mapping memory again and again). -/
 def Advances (img : SImage) (os : Os) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
   (∃ n args r ps, lb m = .call k n args r ps ∧ ((img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨
     (os.spawn n args).isSome ∨ os.exits n = true)) ∨
-  ∃ rip t o, lb m = .exec k rip ∧ (st m).threads k = some t ∧ img.ann rip = some o ∧
+  ∃ t o, ((∃ rip, lb m = .exec k rip) ∨ ∃ n args r ps, lb m = .call k n args r ps) ∧
+    (st m).threads k = some t ∧ img.ann t.rip = some o ∧
     (o.read t).synchronizes (fun p => img.decl.outside p || img.decl.device p) = true ∧
     ∀ to base keep w, o.read t = .give to base keep w → ¬ WindowOpen (prefixOf st lb m) img to base m false
 

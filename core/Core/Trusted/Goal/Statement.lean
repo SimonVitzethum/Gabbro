@@ -17,7 +17,7 @@ open Gabbro.Core.Axiomatic
 /-- The model is not degenerate. Accepted programs exist, their selected rows can hold (on S together with a
     host that keeps the selected contract), and the premise
     bundles of the conditional legs hold for accepted programs: a deterministic program on hardware without
-    faults; a program that masks faults on hardware that faults; an infinite fair run of A with a context
+    faults; a program that masks faults on hardware that faults, over A and on S; an infinite fair run of A with a context
     that has started and not ended; an infinite run of A fair with a bound and a started context of a domain
     with a declared share; fair chains of executions in B, strongly and with a bound, with a context of the
     program that acted and has not ended (of a domain with a share); fair infinite runs on S, strongly and with
@@ -65,6 +65,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (∃ y ∈ S.inputs (M.simage p) false ℓ tr, y.2.1 ≠ 0) ∧
     ∃ ch q v b t, S.SObs.out ch q v b t ∈ S.observe (M.simage p) hw ℓ tr) ∧
   (∃ p h k pt, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ h.faults = true) ∧
+  (∃ p os hw k pt, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ (M.decl p).faults = some (k, pt) ∧
+    hw.faults = true) ∧
   (∃ p h state label n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     FairRun (M.code p) (M.decl p) h state label ∧ (state n).ref.started c = true ∧ (M.decl p).outside c = false ∧ deviceCtx p c = false ∧
@@ -159,11 +161,11 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
     ¬ (sRunList tr (M.simage p)).getD j True) ∧
   (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ => False, fun _ _ => none, fun _ => false, fun _ => false, fun _ => 0,
-      ⟨false, false, false⟩, fun _ _ _ _ _ => 0, fun _ _ _ _ => ⟨false, false, false⟩, fun _ _ => none,
-      fun _ _ => 0, fun _ => ⟨false, false, false⟩, fun _ _ regs _ => regs, fun _ _ _ f => f⟩
-      ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ _ _ => ⟨false, false, false⟩,
-        fun _ _ _ => ⟨false, false, false⟩, fun _ => 0, fun _ => 0, false, false,
-        fun _ _ _ _ => (0, 0, ⟨false, false, false⟩), false, false, fun _ => false⟩).length →
+      ⟨false, false, false, 0⟩, fun _ _ _ _ _ => 0, fun _ _ _ _ => ⟨false, false, false, 0⟩, fun _ _ => none,
+      fun _ _ => 0, fun _ => ⟨false, false, false, 0⟩, fun _ _ regs _ => regs, fun _ _ _ f => f⟩
+      ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ _ _ => ⟨false, false, false, 0⟩,
+        fun _ _ _ => ⟨false, false, false, 0⟩, fun _ => 0, fun _ => 0, false, false,
+        fun _ _ _ _ => (0, 0, ⟨false, false, false, 0⟩), false, false, fun _ => false⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ M.SRealises p) ∧

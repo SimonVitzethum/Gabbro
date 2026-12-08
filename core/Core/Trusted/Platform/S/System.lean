@@ -160,11 +160,14 @@ noncomputable def endViewS (imgs : Nat → SImage) (trs : Nat → STrace) (dlv :
     | _ => none
 
 /-- Thread `t` advances at step `i` of a trace: a system call of it that reaches the outside or starts or ends a
-    thread (as `Advances`), or an instruction of it that realises a synchronising operation of the language. -/
+    thread (as `Advances`), or an instruction or system call of it that realises a synchronising operation of
+    the language, a give only of a region the party has no window onto yet. -/
 def AdvancesAt (img : SImage) (os : Os) (tr : STrace) (i t : Nat) : Prop :=
   (∃ s n args r ps, tr[i]? = some (s, SEv.call t n args r ps) ∧ ((img.io.output n args).isSome ∨
     (img.io.input n args).isSome ∨ (os.spawn n args).isSome ∨ os.exits n = true)) ∨
-  ∃ o, tr.thread i = some t ∧ tr.op img i = some o ∧ o.synchronizes (fun p => img.decl.outside p || img.decl.device p) = true
+  ∃ o, tr.thread i = some t ∧ tr.op img i = some o ∧
+    o.synchronizes (fun p => img.decl.outside p || img.decl.device p) = true ∧
+    ∀ pt base keep w, o = .give pt base keep w → ¬ WindowOpen tr img pt base i false
 
 /-- At the end of the traces, thread `t` of program `k` waits at an input on a linked channel whose peer program
     has no thread left that has not exited: its peer is done, so there is nothing to wait for and no cycle. -/

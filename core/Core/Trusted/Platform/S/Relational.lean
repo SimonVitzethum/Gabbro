@@ -15,8 +15,9 @@ public import Core.Trusted.Ideal
   every access, flush and transient run touches, the direction of every conditional jump, the operands of
   every division and, unless the hardware runs them in time independent of their data (`SHw.doit`) and no
   co-resident party samples the buffers of the core (`SHw.sampling`), the operands of every arithmetic
-  instruction and comparison and the words memory accesses move. A thread advances when it makes a system call or a
-  synchronising step of the language (a region given, a join; a lock is no progress, as in A).
+  instruction and comparison and the words memory accesses move. A thread advances when it makes a system call
+  that reaches the outside or starts or ends a thread, or a synchronising step of the language (a region
+  given to a party without a window onto it yet; a join and a lock are no progress, as in A).
 -/
 
 @[expose] public section
