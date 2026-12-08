@@ -15,9 +15,9 @@ module
   which receives its handles and sees its cells as the cut-short unit left them; besides, only a probe
   of the environment does (a co-resident party sampling a context's private state), and the ideal run shows
   it inside the unit it read, and a peek of state all contexts share, which the ideal run takes inside a unit
-  where it fell inside one; that the implementation refines it at every cut where no
-  context is inside a unit is a theorem the model proves, stated here as `RefinesIdeal`. Nothing here is
-  specific to a machine.
+  where it fell inside one; that the implementation refines it at every finite run, leaving suspended only
+  contexts the run leaves inside a unit, is a theorem the model proves, stated here as `RefinesIdeal`.
+  Nothing here is specific to a machine.
 -/
 
 @[expose] public section
@@ -41,6 +41,8 @@ structure Impl where
   /-- The context a step forces out, if it forces one out (a forced guest exit): that context stops between two
       of its steps, inside a unit. -/
   forces : Option Label → Option Nat := fun _ => none
+  /-- The context an error step strikes, if it strikes one (a fault of its register), rather than shared state. -/
+  strikes : Option Label → Option Nat := fun _ => none
   /-- The step ends every context (a crash): each stops wherever it stood, inside a unit too, and starts anew. -/
   endsAll : Option Label → Bool := fun _ => false
   /-- The context whose state a step of the environment reads without changing anything, if it is such a probe
@@ -116,16 +118,21 @@ inductive IRun (M : Impl) (E : Nat → Prop) : List Nat → M.State → List (Op
       IRun M E (c :: susp.filter fun d => !Releases M d (ls.filter M.shown)) u os t →
       IRun M E susp s (ls.filter M.shown ++ os) t
 
-/-- `a` is `b` with invisible error steps moved earlier, one neighbour at a time: the ideal run may take a
-    fault before steps it struck after (with the unit it struck in), never after a step it came before nor
-    before a step that ends every context (a fault after a crash belongs to the new start); and
+/-- `a` is `b` with invisible error steps moved, one neighbour at a time, either way: the ideal run takes a
+    fault inside the unit it struck in, which it orders by that unit's visible step, so a fault may move past
+    steps of other contexts, never past a step of the context it strikes, one that forces that context out or
+    one that ends every context (a fault after a crash belongs to the new start); and
     with invisible probes moved past steps of other contexts, either way (the ideal run takes a probe in the
     unit of the context it reads, which it orders by that unit's visible step), never past a step of the
     context they read, one that forces it out or one that ends every context. -/
 inductive Hoist (M : Impl) : List (Option M.Label) → List (Option M.Label) → Prop
   | refl (l : List (Option M.Label)) : Hoist M l l
   | swap {a b : List (Option M.Label)} {e x : Option M.Label} : M.error e = true → M.visible e = false →
-      M.endsAll x = false → Hoist M (a ++ e :: x :: b) (a ++ x :: e :: b)
+      M.endsAll x = false → (∀ c, M.strikes e = some c → (∀ s, M.actor s x ≠ some c) ∧ M.forces x ≠ some c) →
+      Hoist M (a ++ e :: x :: b) (a ++ x :: e :: b)
+  | late {a b : List (Option M.Label)} {e x : Option M.Label} : M.error e = true → M.visible e = false →
+      M.endsAll x = false → (∀ c, M.strikes e = some c → (∀ s, M.actor s x ≠ some c) ∧ M.forces x ≠ some c) →
+      Hoist M (a ++ x :: e :: b) (a ++ e :: x :: b)
   | probe {a b : List (Option M.Label)} {e x : Option M.Label} {c : Nat} : M.probe e = some c →
       M.visible e = false → (∀ s, M.actor s x ≠ some c) → M.forces x ≠ some c → M.endsAll x = false →
       Hoist M (a ++ e :: x :: b) (a ++ x :: e :: b)
@@ -146,8 +153,9 @@ def RunWithUnit (M : Impl) (s : M.State) : Prop :=
     labels of some ideal run from `s` that leaves suspended only contexts the run leaves inside a unit (where
     the run ends with no context inside a unit, the ideal run takes every unit whole but those a step cut
     short), which takes exactly the
-    error steps the run took, each no later than the run took it, and exactly the probes it took, each in a
-    unit of the context it read where that context stood inside one (`Hoist`). -/
+    error steps the run took, each in the unit it struck in, never across a step of the context it strikes
+    nor across a crash, and exactly the probes it took, each in a unit of the context it read where that
+    context stood inside one (`Hoist`). -/
 def RefinesIdeal (M : Impl) (s : M.State) : Prop :=
   ∀ ls t, Path M (fun _ _ => True) s ls t →
     ∃ t' obs, IRun M (fun c => ¬ Done M c t) [] s obs t' ∧ Hoist M obs (ls.filter M.shown)

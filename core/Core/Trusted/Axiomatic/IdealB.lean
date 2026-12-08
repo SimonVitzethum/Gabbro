@@ -107,6 +107,9 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
     | some (.fault .., _) => true
     | some (.glitch .., _) => true
     | _ => false
+  strikes l := match l with
+    | some (.glitch c .., _) => some c
+    | _ => none
   forces l := match l with
     | some (.preempt _ c' _, _) => some c'
     | _ => none

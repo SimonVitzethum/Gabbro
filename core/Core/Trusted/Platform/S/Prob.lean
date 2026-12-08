@@ -129,6 +129,21 @@ def BlindS (ℓ : Nat) (A A' : SAdversary) : Prop :=
     (h.map fun ch => viewS img ℓ ch.1) = (h'.map fun ch => viewS img ℓ ch.1) →
     observe img hw ℓ (traceOf os h) = observe img hw ℓ (traceOf os h') → viewS img ℓ (A h).1 = viewS img ℓ (A' h').1
 
+/-- The answer to a private question the step gives, which the adversary chooses. -/
+def privAnswerS (ch : SChoice) : Option Nat :=
+  match ch.1 with
+  | some (.call _ n args r _) => match img.io.input n args with
+    | some q => if img.decl.random q = [] ∧ (img.decl.privacy q).isSome then some r else none
+    | none => none
+  | _ => none
+
+/-- The adversary chooses the answer to a private question from what the lowest observer sees only: it never
+    sees a random draw nor the program's data (the named assumption of the random source and of the host). -/
+def PayloadBlindS (A : SAdversary) : Prop :=
+  ∀ h h', ReachedS img os hw A h → ReachedS img os hw A h' →
+    (h.map fun ch => viewS img 0 ch.1) = (h'.map fun ch => viewS img 0 ch.1) →
+    observe img hw 0 (traceOf os h) = observe img hw 0 (traceOf os h') → privAnswerS img (A h) = privAnswerS img (A h')
+
 /-- Noninterference in probability on S at `ℓ`: any two valid adversaries that pick alike where the observer
     sees alike give every set of observations the same probability after every number of steps. -/
 def ProbSecure (ℓ : Nat) : Prop :=
@@ -184,10 +199,10 @@ def ProbGuaranteesS : Prop :=
       probS img os hw A (fun h => n ≤ stepsOfS img os c (beforeHwS h) ∧ RunningS img os c (beforeHwS h)) m ≤ ε) ∧
     (∀ c b, img.decl.expected c = some b → ∀ m, expS img os hw A (fun h => (stepsOfS img os c (beforeHwS h) : ℚ)) m ≤ b) ∧
     (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidS img os hw A' → NeighbourS img q A A' →
-      BlindS img os hw ℓ A A' → ∀ m (T : List SObs → Prop),
+      BlindS img os hw ℓ A A' → PayloadBlindS img os hw A → PayloadBlindS img os hw A' → ∀ m (T : List SObs → Prop),
         probS img os hw A (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)))) m ≤
           (p : ℚ) / r * probS img os hw A' (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)))) m) ∧
-    (∀ q p r b, img.decl.guess q = some (p, r, b) → BlindS img os hw 0 A A →
+    (∀ q p r b, img.decl.guess q = some (p, r, b) → BlindS img os hw 0 A A → PayloadBlindS img os hw A →
       ∀ (G : List (Option SEv) → List ((Nat × Nat × Nat) × List Nat) → List SObs → Nat) m,
         probS img os hw A (fun h => answersAllS img (beforeHwS h) ≤ b ∧
           firstAnswerS img q (beforeHwS h) = some (G ((beforeHwS h).map fun ch => viewS img 0 ch.1)

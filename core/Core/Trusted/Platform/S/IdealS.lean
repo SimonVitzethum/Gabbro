@@ -56,6 +56,9 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     | some (.sampled (.buf j _ _) _) => some j
     | some (.sampled (.flags j) _) => some j
     | _ => none
+  strikes l := match l with
+    | some (.glitch k ..) => some k
+    | _ => none
   forces l := match l with
     | some (.call k n args ..) => match os.stops n args with
       | some j => if j = k then none else some j
@@ -71,7 +74,8 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
 /-- Refinement on S: every run of the code from its start along which the host keeps its contract shows the
     visible steps of an ideal run built from S that leaves suspended only threads the run leaves inside a
     unit, which takes
-    the same faults, each no later (one may strike inside a unit), the same samples of registers, flags and
+    the same faults, each in the unit it struck in (never across a step of the thread it strikes nor across a
+    crash), the same samples of registers, flags and
     buffers, each inside a unit of the thread it read where that thread stood inside one, and the same
     samples of memory and stale entries. -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
