@@ -96,6 +96,12 @@ def Execution.answersTo (x : Execution) (q : Nat) : Nat :=
     | _ => false).length
 
 /-- All answers in an execution. -/
+def Execution.answersBut (x : Execution) (q : Nat) : List (Ctx × Message) :=
+  (List.range x.size).filterMap fun i => match x.event i with
+    | some (.recv c m) => if m.qid = q then none else some (c, m)
+    | _ => none
+
+/-- The answers that arrived in an execution. -/
 def Execution.answersAll (x : Execution) : Nat :=
   ((List.range x.size).filter fun i => match x.event i with
     | some (.recv _ _) => true

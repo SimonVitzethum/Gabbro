@@ -75,8 +75,9 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     random, with two valid blind neighbouring adversaries that choose differently on a history both reach
     before any crash or fault and under which what the program sends differs in probability (so the bound
     speaks of a program whose output depends on the private answer); and a guessing bound below one, of a random question, with a valid blind
-    adversary under which its answer arrives within the bound on answers and the view differs where the
-    answer does (so the bound speaks of a program that reveals something of the answer); and so on S, with noninterference
+    adversary under which its answer arrives within the bound on answers and the view differs where only
+    the answer does (every other answer the same; so the bound speaks of a program that reveals something of
+    the answer); and so on S, with noninterference
     in probability of two valid adversaries that pick alike where the observer sees alike and differ on a
     history both reach. Each kind of probabilistic bound is
     broken by a refused program that declares bounds of that kind only, over A and over B. Every kind of
@@ -302,7 +303,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ (firstAnswer q (beforeHw hs)).isSome ∧ answersAll (beforeHw hs) ≤ b) ∧
     ∃ hs hs' a a', Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A hs' ∧
       hs.length = hs'.length ∧ firstAnswer q (beforeHw hs) = some a ∧ firstAnswer q (beforeHw hs') = some a' ∧
-      a ≠ a' ∧
+      a ≠ a' ∧ answersBut q (beforeHw hs) = answersBut q (beforeHw hs') ∧
       advView (M.decl p) h (beforeHw hs) ≠ advView (M.decl p) h (beforeHw hs')) ∧
   (∃ p h c n pr r, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
@@ -334,6 +335,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ∃ hs hs' a a', ReachedB (M.decl p) (M.initDom p) A hs ∧ ReachedB (M.decl p) (M.initDom p) A hs' ∧
       hs.length = hs'.length ∧ (lastExec (M.initDom p) (beforeHwB hs)).firstAnswer q = some a ∧
       (lastExec (M.initDom p) (beforeHwB hs')).firstAnswer q = some a' ∧ a ≠ a' ∧
+      (lastExec (M.initDom p) (beforeHwB hs)).answersBut q = (lastExec (M.initDom p) (beforeHwB hs')).answersBut q ∧
       (beforeHwB hs).map (viewB (M.decl p) h.outsideTouches h.wall) ≠
         (beforeHwB hs').map (viewB (M.decl p) h.outsideTouches h.wall)) ∧
   (∃ p os hw ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
@@ -364,8 +366,12 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p os hw q pr r b, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (M.simage p).decl.guess q = some (pr, r, b) ∧ (M.simage p).decl.random q ≠ [] ∧ 0 < b ∧ pr < r ∧
     S.ValidS (M.simage p) os hw A ∧ S.BlindS (M.simage p) os hw 0 A A ∧ S.PayloadBlindS (M.simage p) os hw 0 A ∧
-    ∃ h, S.ReachedS (M.simage p) os hw A h ∧ (S.firstAnswerS (M.simage p) q (S.beforeHwS h)).isSome ∧
+    (∃ h, S.ReachedS (M.simage p) os hw A h ∧ (S.firstAnswerS (M.simage p) q (S.beforeHwS h)).isSome ∧
       S.answersAllS (M.simage p) (S.beforeHwS h) ≤ b) ∧
+    ∃ h h' a a', S.ReachedS (M.simage p) os hw A h ∧ S.ReachedS (M.simage p) os hw A h' ∧ h.length = h'.length ∧
+      S.firstAnswerS (M.simage p) q (S.beforeHwS h) = some a ∧ S.firstAnswerS (M.simage p) q (S.beforeHwS h') = some a' ∧
+      a ≠ a' ∧ S.observe (M.simage p) hw 0 (S.traceOf os (S.beforeHwS h)) ≠
+        S.observe (M.simage p) hw 0 (S.traceOf os (S.beforeHwS h'))) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ IdealRun.RunWithUnit (impl M p h) (M.init p)) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧
     IdealRun.RunWithUnit (implB (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
