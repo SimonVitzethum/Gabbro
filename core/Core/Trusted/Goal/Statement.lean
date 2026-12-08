@@ -57,9 +57,14 @@ def TakenWhole (n : Nat) (sc : List TChoice) : Prop :=
     depends on no field of the hardware that the premise leaves free, so no program breaks it); an accepted program with a secret above a level that sends at that level
     with its time, over A and over B, so noninterference speaks of programs that hold secrets; the systems of linked programs, among them one whose links respect labels and
     deliver a message, over A and over B; and running on S as meant. The refinement of the ideal run has
-    satisfiable premises: an accepted program has a run that takes a unit of two steps and ends where no
+    satisfiable premises: an accepted program has a run that takes a unit of two steps (its context inside the
+    unit between them) and ends where no
     context is inside a unit, over A and in B, and on S one on hardware that samples, with a sample of a
-    register taken inside a unit of its thread, between an invisible step of it and the next. Every kind of
+    register taken inside a unit of its thread, between an invisible step of it and the next. Each declared
+    probabilistic bound has satisfiable premises, over A and in B: an accepted program declares a bound on
+    ending, a context that ends almost surely, a bound on the expected steps, a privacy bound (with two valid
+    blind neighbouring adversaries that choose differently on a history both reach) and a guessing bound (with
+    a valid blind adversary). Every kind of
     reference step is taken, and every kind of event of a code run of A occurs, in some run of an accepted
     program on A, and every kind of event occurs in some execution of an accepted program in B; every kind of
     transient choice occurs in a transient run that takes its whole script, over A and in B; on S a fault of a
@@ -255,6 +260,31 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       (deviceCtx p) s) ∧
   (∀ p, M.accepts p → ∃ h, M.rowsHold p h) ∧
   (∀ p, M.accepts p → ∃ hw os, M.hwOkS p hw ∧ S.OsOk (M.scontract p) os) ∧
+  (∃ p h c n pr r, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧
+    A.Valid (M.code p) (M.decl p) h (M.init p)) ∧
+  (∃ p h c, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).terminates c = true ∧
+    A.Valid (M.code p) (M.decl p) h (M.init p)) ∧
+  (∃ p h c b, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).expected c = some b ∧
+    A.Valid (M.code p) (M.decl p) h (M.init p)) ∧
+  (∃ p h q pr r, ∃ A A' : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
+    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.Blind (M.decl p) h (M.init p) ∧
+    A'.Valid (M.code p) (M.decl p) h (M.init p) ∧ A'.Blind (M.decl p) h (M.init p) ∧ Neighbour (M.init p) q A A' ∧
+    ∃ hs, Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A' hs ∧ A hs ≠ A' hs) ∧
+  (∃ p h q pr r b, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
+    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.Blind (M.decl p) h (M.init p)) ∧
+  (∃ p h c n pr r, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧
+    A.Valid (M.execsB p h) (M.decl p) (M.initDom p)) ∧
+  (∃ p h c, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).terminates c = true ∧
+    A.Valid (M.execsB p h) (M.decl p) (M.initDom p)) ∧
+  (∃ p h c b, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).expected c = some b ∧
+    A.Valid (M.execsB p h) (M.decl p) (M.initDom p)) ∧
+  (∃ p h q pr r, ∃ A A' : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
+    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.Blind (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧
+    A'.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.Blind (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧
+    NeighbourB (M.initDom p) q A A' ∧
+    ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ ReachedB (M.decl p) (M.initDom p) A' hs ∧ A hs ≠ A' hs) ∧
+  (∃ p h q pr r b, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
+    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.Blind (M.decl p) h.outsideTouches h.wall (M.initDom p)) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ IdealRun.RunWithUnit (impl M p h) (M.init p)) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧
     IdealRun.RunWithUnit (implB (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)

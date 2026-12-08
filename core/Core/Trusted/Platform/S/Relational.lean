@@ -16,7 +16,8 @@ public import Core.Trusted.Ideal
   every division and of every unkeyed hash, the arguments of every system call with the bytes the host reads
   for it (an output's payload under a blind contract aside) and, unless the hardware runs them in time independent of their data (`SHw.doit`) and no
   co-resident party samples the buffers of the core (`SHw.sampling`), the operands of every arithmetic
-  instruction and comparison and the words memory accesses move; and every value a co-resident party samples
+  instruction and comparison, the values register moves and `setcc` write and the words memory accesses
+  move; and every value a co-resident party samples
   (a buffer, a register, memory), whatever the rows, since rows 12 and 15 leave no such sample. A thread advances when it makes a system call
   that reaches the outside or starts or ends a thread, or a synchronising step of the language (a region
   given to a party without a window onto it yet; a join and a lock are no progress, as in A).
@@ -130,7 +131,8 @@ inductive SObs where
       host from a mapped page): told apart from a load of a thread. -/
   | partyLoad (party a v time : Nat)
   /-- A party sharing the core sampled the word `v` (from the buffers of the core, or from memory or registers
-      through the host's speculation): seen whatever the timing rows, since the party reads the value itself. -/
+      or registers and flags through the host's speculation): seen whatever the timing rows, since the party
+      reads the value itself. -/
   | sampledVal (v time : Nat)
   deriving DecidableEq
 

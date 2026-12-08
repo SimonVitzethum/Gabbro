@@ -21,10 +21,11 @@ def isSharedMark : Option SOp → Bool
     thread or the outside can see it: a system call, a flush, a store reaching memory, a locked instruction, an
     access marked atomic (as A and B show atomic accesses) or shared (as A shows an access to a shared cell;
     `SharedMarked` asks every access others also make to carry the mark), a write-back, a crash or a sample a
-    co-resident party takes of memory, of a stale entry, of a key, of zero or of a value it planted (these
-    change only through visible steps or not at all, so the ideal run shows the same word there); a sample of
-    a thread's register, flags or a store still in its buffer is a probe of that thread, shown where it was
-    taken,
+    co-resident party takes of a key, of zero or of a value it planted (these do not change); a sample of
+    memory or of a stale entry is a peek, shown where it was taken and taken inside a unit where it fell
+    inside one (memory and the stale entries change only through visible steps and faults, which strike
+    inside units); a sample of a thread's register, flags or a store still in its buffer is a probe of that
+    thread, shown where it was taken,
     inside a unit of the thread where the thread stood inside one; a fault is an error step of the
     environment, which may strike inside a unit (the ideal run takes the same); a system call that stops
     another thread forces it out, inside a unit (as `preempt` on A and B); a transient run is invisible, as
@@ -41,8 +42,7 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
       | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
       | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
       | _ => false
-    | some (.sampled (.mem _) _) | some (.sampled (.stale _) _) | some (.sampled (.key ..) _)
-    | some (.sampled (.env _) _) | some (.sampled .zero _) => true
+    | some (.sampled (.key ..) _) | some (.sampled (.env _) _) | some (.sampled .zero _) => true
     | some (.fault ..) | some (.glitch ..) | some (.spec ..) | some (.sampled ..) => false
     | some _ => true
     | none => false
@@ -54,14 +54,20 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     | some (.sampled (.buf j _ _) _) => some j
     | some (.sampled (.flags j) _) => some j
     | _ => none
-  forces u l := match l with
-    | some (.call k ..) => (u.threads k).bind fun t => (SState.stopped os u k t).map Prod.fst
+  forces _ l := match l with
+    | some (.call k n args ..) => match os.stops n args with
+      | some j => if j = k then none else some j
+      | none => none
     | _ => none
+  peek l := match l with
+    | some (.sampled (.mem _) _) | some (.sampled (.stale _) _) => true
+    | _ => false
 
 /-- Refinement on S: every run of the code from its start along which the host keeps its contract and that
     ends where no thread is inside a unit shows the visible steps of an ideal run built from S, which takes
-    the same faults, each no later (one may strike inside a unit), and the same samples of registers and
-    buffers, each inside a unit of the thread it read where that thread stood inside one. -/
+    the same faults, each no later (one may strike inside a unit), the same samples of registers, flags and
+    buffers, each inside a unit of the thread it read where that thread stood inside one, and the same
+    samples of memory and stale entries. -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
   ∀ tr s, SRun img os hw (SState.start os) tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img hw.confined →
     (∀ c, IdealRun.Done (implS img os hw) c s) →
