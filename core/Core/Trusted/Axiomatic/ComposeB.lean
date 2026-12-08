@@ -94,11 +94,12 @@ def endBreaks (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option 
 def endView (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (k : Nat) : List (Bool × Nat) :=
   ((List.range (xs k).size).takeWhile fun i => !endBreaks l xs dlv k i).filterMap (endStep l xs dlv k)
 
-/-- Context `c` of program `k` waits at the end of `x` for a linked message from program `k'`: it has come to
+/-- Context `c` of program `k` waits at the end of `x` for a linked message from program `k'`: it has started in
+    this start and come to
     a take of a question that a link from `k'` feeds and of which every answer since the last crash is one it
     has taken (as `WaitingB`), in any round of the session. -/
 def WaitsOnB (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (c : Ctx) : Prop :=
-  ∃ evs u m q, x.EventsOf c evs ∧ Visits x code hw c (TCtl.init code c) evs u [] ∧
+  ∃ evs u m q, x.StartedThisStart c ∧ x.EventsOf c evs ∧ Visits x code hw c (TCtl.init code c) evs u [] ∧
     u.owed = none ∧ code.instr u.pc = some (.take m q) ∧ w.Feeds k' k c (u.reg q) ∧
     ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ i, x.event i = some .crash ∧ Hb x j i) ∨
       ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j')

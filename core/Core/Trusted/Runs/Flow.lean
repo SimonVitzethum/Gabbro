@@ -190,7 +190,7 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
     | some (some (.env .crash)) => Shadow.empty
     | _ => shadowOf code u₀ tr k c
 
-/-- Flows through control in A: on every run, every effect of a context, with what it reads and its control,
+/-- Flows through control in A: on every run, every effect of a context, with what it reads and its open control,
     stays within the level of those who observe it: a send within its channel, a question asked within level
     zero (every level sees it), a write, an end, an erasure, a narrowing, a wrap or a passing on of a handle
     within its cell, a creation within the cell's label, a change of domain within the level of that domain,

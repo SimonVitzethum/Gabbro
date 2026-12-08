@@ -95,7 +95,7 @@ def Execution.answersTo (x : Execution) (q : Nat) : Nat :=
     | some (.recv _ m) => decide (m.qid = q)
     | _ => false).length
 
-/-- All answers in an execution. -/
+/-- The answers to questions other than `q` that arrived in the execution, in order. -/
 def Execution.answersBut (x : Execution) (q : Nat) : List (Ctx × Message) :=
   (List.range x.size).filterMap fun i => match x.event i with
     | some (.recv c m) => if m.qid = q then none else some (c, m)
