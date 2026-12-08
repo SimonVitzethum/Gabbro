@@ -71,7 +71,8 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     program declares a bound on ending above zero, a context that ends almost surely and a bound on the expected
     steps, each of a context that acts under a valid adversary; a privacy bound of a question that is not
     random, with two valid blind neighbouring adversaries that choose differently on a history both reach
-    before any crash or fault; and a guessing bound below one, of a random question, with a valid blind
+    before any crash or fault and under which what the program sends differs in probability (so the bound
+    speaks of a program whose output depends on the private answer); and a guessing bound below one, of a random question, with a valid blind
     adversary under which its answer arrives within the bound on answers. Each kind of probabilistic bound is
     broken by a refused program that declares bounds of that kind only, over A and over B. Every kind of
     reference step is taken, and every kind of event of a code run of A occurs, in some run of an accepted
@@ -284,8 +285,10 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (M.decl p).random q = [] ∧
     A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.Blind (M.decl p) h (M.init p) ∧
     A'.Valid (M.code p) (M.decl p) h (M.init p) ∧ A'.Blind (M.decl p) h (M.init p) ∧ Neighbour (M.init p) q A A' ∧
-    ∃ hs, Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A' hs ∧ A hs ≠ A' hs ∧
+    (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A' hs ∧ A hs ≠ A' hs ∧
       beforeHw hs = hs) ∧
+    ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) → Prop, probOf (M.decl p) (M.init p) A (fun h => T (sendsOf (beforeHw h))) k ≠
+      probOf (M.decl p) (M.init p) A' (fun h => T (sendsOf (beforeHw h))) k) ∧
   (∃ p h q pr r b, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
     (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
     A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.Blind (M.decl p) h (M.init p) ∧
@@ -304,8 +307,11 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.Blind (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧
     A'.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.Blind (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧
     NeighbourB (M.initDom p) q A A' ∧
-    ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ ReachedB (M.decl p) (M.initDom p) A' hs ∧ A hs ≠ A' hs ∧
+    (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ ReachedB (M.decl p) (M.initDom p) A' hs ∧ A hs ≠ A' hs ∧
       beforeHwB hs = hs) ∧
+    ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) → Prop,
+      probB (M.decl p) (M.initDom p) A (fun h => T (lastExec (M.initDom p) (beforeHwB h)).sends) k ≠
+        probB (M.decl p) (M.initDom p) A' (fun h => T (lastExec (M.initDom p) (beforeHwB h)).sends) k) ∧
   (∃ p h q pr r b, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
     (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.Blind (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧

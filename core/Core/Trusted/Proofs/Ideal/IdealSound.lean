@@ -39,15 +39,15 @@ theorem IStep.inv {M : Impl} {k s o t} (h : IStep M k s o t) :
   | env hs ha => exact Or.inr ⟨_, rfl, rfl, hs, ha⟩
 
 /-- Inversion of an ideal run. -/
-theorem IRun.inv {M : Impl} {susp s obs t} (h : IRun M susp s obs t) :
-    (susp = [] ∧ obs = [] ∧ s = t) ∨
+theorem IRun.inv {M : Impl} {E susp s obs t} (h : IRun M E susp s obs t) :
+    ((∀ c ∈ susp, E c) ∧ obs = [] ∧ s = t) ∨
     (∃ (k : Option Nat) (u : M.State) (o os : List (Option M.Label)), obs = o ++ os ∧ IStep M k s o u ∧
-      (∀ c, k = some c → c ∉ susp) ∧ IRun M (susp.filter fun d => !Releases M d o) u os t) ∨
+      (∀ c, k = some c → c ∉ susp) ∧ IRun M E (susp.filter fun d => !Releases M d o) u os t) ∨
     ∃ (c : Nat) (ls : List (Option M.Label)) (u : M.State) (os : List (Option M.Label)),
       obs = ls.filter M.shown ++ os ∧ c ∉ susp ∧
-      IRun M (c :: susp.filter fun d => !Releases M d (ls.filter M.shown)) u os t := by
+      IRun M E (c :: susp.filter fun d => !Releases M d (ls.filter M.shown)) u os t := by
   cases h with
-  | nil => exact Or.inl ⟨rfl, rfl, rfl⟩
+  | nil _ hn => exact Or.inl ⟨hn, rfl, rfl⟩
   | cons hs hk rest => exact Or.inr (Or.inl ⟨_, _, _, _, rfl, hs, hk, rest⟩)
   | part _ _ hc rest => exact Or.inr (Or.inr ⟨_, _, _, _, rfl, hc, rest⟩)
 
@@ -61,9 +61,9 @@ theorem IStep.sound {M : Impl} {k s o t} (h : IStep M k s o t) :
   | env hs _ => exact ⟨_, .cons hs trivial (.nil _), rfl⟩
 
 /-- Every ideal run is a run of the implementation with the same shown labels. -/
-theorem IRun.sound {M : Impl} : ∀ {susp s obs t}, IRun M susp s obs t →
+theorem IRun.sound {M : Impl} {E : Nat → Prop} : ∀ {susp s obs t}, IRun M E susp s obs t →
     ∃ ls, Path M (fun _ _ => True) s ls t ∧ ls.filter M.shown = obs
-  | _, _, _, _, .nil s => ⟨[], .nil s, rfl⟩
+  | _, _, _, _, .nil s _ => ⟨[], .nil s, rfl⟩
   | _, _, _, _, .cons hs _ rest => by
       obtain ⟨ls, hp, ho⟩ := hs.sound
       obtain ⟨ms, hq, hos⟩ := IRun.sound rest
@@ -83,13 +83,14 @@ theorem Path.step_of_mem {M : Impl} {P : M.State → Option M.Label → Prop} :
       · exact ⟨_, _, hs⟩
       · exact Path.step_of_mem rest hm
 
-/-- Where no step forces a context out or ends every context, no ideal run ends with a context suspended, so
-    none suspends one: every ideal run from no suspended context takes whole units. -/
-theorem IRun.susp_nil {M : Impl} (hr : ∀ a l b, M.step a l b → M.forces l = none ∧ M.endsAll l = false) :
-    ∀ {susp s obs t}, IRun M susp s obs t → susp = []
-  | _, _, _, _, .nil _ => rfl
+/-- Where no step forces a context out or ends every context and the run may leave none suspended, no ideal
+    run suspends one: every ideal run from no suspended context takes whole units. -/
+theorem IRun.susp_nil {M : Impl} {E : Nat → Prop} (hE : ∀ c, ¬ E c)
+    (hr : ∀ a l b, M.step a l b → M.forces l = none ∧ M.endsAll l = false) :
+    ∀ {susp s obs t}, IRun M E susp s obs t → susp = []
+  | _, _, _, _, .nil _ hn => List.eq_nil_iff_forall_not_mem.mpr fun c hc => hE c (hn c hc)
   | susp, _, _, _, .cons (o := o) hs _ rest => by
-      have ih := IRun.susp_nil hr rest
+      have ih := IRun.susp_nil hE hr rest
       have hkeep : susp.filter (fun d => !Releases M d o) = susp := by
         apply List.filter_eq_self.mpr
         intro d _
@@ -108,7 +109,7 @@ theorem IRun.susp_nil {M : Impl} (hr : ∀ a l b, M.step a l b → M.forces l = 
       rw [hkeep] at ih
       exact ih
   | _, _, _, _, .part _ _ _ rest => by
-      have ih := IRun.susp_nil hr rest
+      have ih := IRun.susp_nil hE hr rest
       exact absurd ih (List.cons_ne_nil _ _)
 
 /-- Moving invisible error steps keeps the visible steps. -/
@@ -116,7 +117,7 @@ theorem Hoist.visible {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b)
     a.filter M.visible = b.filter M.visible := by
   induction h with
   | refl => rfl
-  | swap _ hv => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
+  | swap _ hv _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
   | probe _ hv _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
   | probe' _ hv _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
   | trans _ _ ih1 ih2 => exact ih1.trans ih2

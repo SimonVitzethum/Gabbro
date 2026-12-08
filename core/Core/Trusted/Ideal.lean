@@ -10,7 +10,9 @@ module
   inside a unit. An ideal step is either one whole unit, taken indivisibly, or one step of the environment,
   unchanged; besides, the ideal run may take the beginning of a unit of a context and suspend the context
   there: it takes no further step until a later step forces it out or ends every context (a crash), which the
-  run must reach before it ends. The ideal run therefore never lets another context see the inside of a unit; only a probe
+  run must reach before it ends, unless the implementation's run itself ends inside that unit. The ideal run
+  therefore never lets another context see the inside of a unit, but for the context that forces one out,
+  which receives its handles and sees its cells as the cut-short unit left them; besides, only a probe
   of the environment does (a co-resident party sampling a context's private state), and the ideal run shows
   it inside the unit it read, and a peek of state all contexts share, which the ideal run takes inside a unit
   where it fell inside one; that the implementation refines it at every cut where no
@@ -95,33 +97,35 @@ def Releases (M : Impl) (c : Nat) (o : List (Option M.Label)) : Bool :=
 
 /-- An ideal run from `s` to `t` showing the labels `obs` (visible steps, error steps, probes and peeks), with
     the contexts `susp` suspended inside a unit: a suspended context takes no step until a step forces it
-    out or ends every context, and the run ends with none suspended. -/
-inductive IRun (M : Impl) : List Nat → M.State → List (Option M.Label) → M.State → Prop
-  /-- The empty run, with no context suspended. -/
-  | nil (s : M.State) : IRun M [] s [] s
+    out or ends every context, and the run ends with only contexts suspended that `E` admits (those the
+    implementation left inside a unit). -/
+inductive IRun (M : Impl) (E : Nat → Prop) : List Nat → M.State → List (Option M.Label) → M.State → Prop
+  /-- The empty run, with only contexts suspended that `E` admits. -/
+  | nil (s : M.State) {susp : List Nat} : (∀ c ∈ susp, E c) → IRun M E susp s [] s
   /-- One ideal step of a context not suspended, or of the environment, then an ideal run; the contexts the
       step forces out, or all where it ends every context, are no longer suspended. -/
   | cons {k : Option Nat} {susp : List Nat} {s u t : M.State} {o os : List (Option M.Label)} :
       IStep M k s o u → (∀ c, k = some c → c ∉ susp) →
-      IRun M (susp.filter fun d => !Releases M d o) u os t → IRun M susp s (o ++ os) t
+      IRun M E (susp.filter fun d => !Releases M d o) u os t → IRun M E susp s (o ++ os) t
   /-- The beginning of a unit of a context not suspended, with at most one visible step, after which the
       context is suspended, then an ideal run. -/
   | part {c : Nat} {susp : List Nat} {s u t : M.State} {ls os : List (Option M.Label)} :
       Path M (fun s l => M.actor s l = some c ∧ M.error l = false ∨
         M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c ∨ M.peek l = true)) s ls u →
       (ls.filter M.visible).length ≤ 1 → c ∉ susp →
-      IRun M (c :: susp.filter fun d => !Releases M d (ls.filter M.shown)) u os t →
-      IRun M susp s (ls.filter M.shown ++ os) t
+      IRun M E (c :: susp.filter fun d => !Releases M d (ls.filter M.shown)) u os t →
+      IRun M E susp s (ls.filter M.shown ++ os) t
 
 /-- `a` is `b` with invisible error steps moved earlier, one neighbour at a time: the ideal run may take a
-    fault before steps it struck after (with the unit it struck in), never after a step it came before; and
+    fault before steps it struck after (with the unit it struck in), never after a step it came before nor
+    before a step that ends every context (a fault after a crash belongs to the new start); and
     with invisible probes moved past steps of other contexts, either way (the ideal run takes a probe in the
     unit of the context it reads, which it orders by that unit's visible step), never past a step of the
     context they read, one that forces it out or one that ends every context. -/
 inductive Hoist (M : Impl) : List (Option M.Label) → List (Option M.Label) → Prop
   | refl (l : List (Option M.Label)) : Hoist M l l
   | swap {a b : List (Option M.Label)} {e x : Option M.Label} : M.error e = true → M.visible e = false →
-      Hoist M (a ++ e :: x :: b) (a ++ x :: e :: b)
+      M.endsAll x = false → Hoist M (a ++ e :: x :: b) (a ++ x :: e :: b)
   | probe {a b : List (Option M.Label)} {e x : Option M.Label} {c : Nat} : M.probe e = some c →
       M.visible e = false → (∀ s, M.actor s x ≠ some c) → M.forces x ≠ some c → M.endsAll x = false →
       Hoist M (a ++ e :: x :: b) (a ++ x :: e :: b)
@@ -138,18 +142,20 @@ def RunWithUnit (M : Impl) (s : M.State) : Prop :=
     M.visible l₁ = false ∧ M.error l₁ = false ∧ ¬ Done M c s₂ ∧ M.step s₂ l₂ s₃ ∧ M.actor s₂ l₂ = some c ∧ M.visible l₂ = true ∧
     Path M (fun _ _ => True) s₃ ls₂ t ∧ ∀ c, Done M c t
 
-/-- The implementation refines the ideal run from `s`: every run of the implementation that ends where no
-    context is inside a unit shows the visible labels of some ideal run from `s`, which takes exactly the
+/-- The implementation refines the ideal run from `s`: every run of the implementation shows the visible
+    labels of some ideal run from `s` that leaves suspended only contexts the run leaves inside a unit (where
+    the run ends with no context inside a unit, the ideal run takes every unit whole but those a step cut
+    short), which takes exactly the
     error steps the run took, each no later than the run took it, and exactly the probes it took, each in a
     unit of the context it read where that context stood inside one (`Hoist`). -/
 def RefinesIdeal (M : Impl) (s : M.State) : Prop :=
-  ∀ ls t, Path M (fun _ _ => True) s ls t → (∀ c, Done M c t) →
-    ∃ t' obs, IRun M [] s obs t' ∧ Hoist M obs (ls.filter M.shown)
+  ∀ ls t, Path M (fun _ _ => True) s ls t →
+    ∃ t' obs, IRun M (fun c => ¬ Done M c t) [] s obs t' ∧ Hoist M obs (ls.filter M.shown)
 
 /-- The ideal run is not degenerate: some machine refines it with a visible step, and some machine does
     not refine it. -/
 def IdealNonVacuous : Prop :=
-  (∃ (M : Impl) (s t : M.State) (obs : List (Option M.Label)), RefinesIdeal M s ∧ IRun M [] s obs t ∧ obs ≠ []) ∧
+  (∃ (M : Impl) (s t : M.State) (obs : List (Option M.Label)), RefinesIdeal M s ∧ IRun M (fun _ => False) [] s obs t ∧ obs ≠ []) ∧
   ∃ (M : Impl) (s : M.State), ¬ RefinesIdeal M s
 
 end Gabbro.Core.IdealRun

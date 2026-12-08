@@ -28,18 +28,19 @@ theorem oneStep_unit : IsUnit oneStep 0 (0 : Nat) [some ()] (1 : Nat) := by
   obtain ⟨h10, _, _⟩ := hs
   cases h10
 
-theorem oneStep_run : IRun oneStep [] (0 : Nat) [some ()] (1 : Nat) := by
-  have hr := IRun.cons (.unit oneStep_unit) (fun _ _ => List.not_mem_nil) (.nil (M := oneStep) (1 : Nat))
+theorem oneStep_run (E : Nat → Prop) : IRun oneStep E [] (0 : Nat) [some ()] (1 : Nat) := by
+  have hr := IRun.cons (.unit oneStep_unit) (fun _ _ => List.not_mem_nil)
+    (.nil (M := oneStep) (E := E) (1 : Nat) (fun _ h => absurd h List.not_mem_nil))
   rw [List.append_nil] at hr
   exact hr
 
 theorem oneStep_refines : RefinesIdeal oneStep (0 : Nat) := by
-  intro ls t hp _
+  intro ls t hp
   rcases Path.inv hp with ⟨rfl, rfl⟩ | ⟨l, u, ms, rfl, hs, _, rest⟩
-  · exact ⟨_, [], .nil _, .refl _⟩
+  · exact ⟨_, [], .nil _ (fun _ h => absurd h List.not_mem_nil), .refl _⟩
   · obtain ⟨_, rfl, rfl⟩ := hs
     rcases Path.inv rest with ⟨rfl, rfl⟩ | ⟨l2, u2, ms2, rfl, hs2, _, _⟩
-    · exact ⟨_, _, oneStep_run, .refl _⟩
+    · exact ⟨_, _, oneStep_run _, .refl _⟩
     · obtain ⟨h10, _, _⟩ := hs2
       cases h10
 
@@ -171,7 +172,7 @@ theorem race_noRelease : ∀ a l b, race.step a l b → race.forces l = none ∧
   fun _ _ _ _ => ⟨rfl, rfl⟩
 
 /-- No ideal run of the race machine shows `a` followed by the old value of `x`. -/
-theorem race_no_stale {t obs} (h : IRun race [] ((0, 0, 0) : Nat × Nat × Nat) obs t)
+theorem race_no_stale {E : Nat → Prop} (hE : ∀ c, ¬ E c) {t obs} (h : IRun race E [] ((0, 0, 0) : Nat × Nat × Nat) obs t)
     (hv : obs.filter race.visible = [some .a, some (.b 0)]) : False := by
   rcases IRun.inv h with ⟨_, rfl, _⟩ | ⟨k, u, o, os, rfl, hs, _, rest⟩ | ⟨c, ls, u, os, _, _, rest⟩
   · cases hv
@@ -189,13 +190,13 @@ theorem race_no_stale {t obs} (h : IRun race [] ((0, 0, 0) : Nat × Nat × Nat) 
         injection h5 with h6
         injection h6 with h7
         cases h7
-      · exact absurd (IRun.susp_nil race_noRelease rest2) (List.cons_ne_nil _ _)
+      · exact absurd (IRun.susp_nil hE race_noRelease rest2) (List.cons_ne_nil _ _)
     · rw [List.filter_append] at hv
       change some (.b 0) :: os.filter race.visible = [some .a, some (.b 0)] at hv
       injection hv with h1
       injection h1 with h2
       cases h2
-  · exact absurd (IRun.susp_nil race_noRelease rest) (List.cons_ne_nil _ _)
+  · exact absurd (IRun.susp_nil hE race_noRelease rest) (List.cons_ne_nil _ _)
 
 theorem race_not_refines : ¬ RefinesIdeal race ((0, 0, 0) : Nat × Nat × Nat) := by
   intro h
@@ -206,13 +207,13 @@ theorem race_not_refines : ¬ RefinesIdeal race ((0, 0, 0) : Nat × Nat × Nat) 
   have hdone : ∀ c, Done race c ((1, 2, 1) : Nat × Nat × Nat) := by
     intro c l u hs _
     rcases hs with ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩ <;> cases h1
-  obtain ⟨t, obs, ht, hh⟩ := h _ _ hp hdone
-  exact race_no_stale ht ((Hoist.visible hh).trans rfl)
+  obtain ⟨t, obs, ht, hh⟩ := h _ _ hp
+  exact race_no_stale (fun c hc => hc (hdone c)) ht ((Hoist.visible hh).trans rfl)
 
 
 /-- The ideal run is not degenerate. -/
 theorem idealNonVacuous : IdealNonVacuous :=
-  ⟨⟨oneStep, (0 : Nat), (1 : Nat), [some ()], oneStep_refines, oneStep_run, List.cons_ne_nil _ _⟩,
+  ⟨⟨oneStep, (0 : Nat), (1 : Nat), [some ()], oneStep_refines, oneStep_run _, List.cons_ne_nil _ _⟩,
     race, ((0, 0, 0) : Nat × Nat × Nat), race_not_refines⟩
 
 end Gabbro.Core.IdealRun
