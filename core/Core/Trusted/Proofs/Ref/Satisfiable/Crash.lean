@@ -42,10 +42,8 @@ theorem crashRun_faithful : Faithful (State.empty fun _ => 0) crashRun := by
   exact allSteps_step True.intro (allSteps_step ⟨rfl, fun _ h => (by cases h), fun _ h => by cases h⟩
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
 
-theorem crashRun_typed : TypedRun (State.empty fun _ => 0) crashRun := by
-  unfold TypedRun crashRun
-  exact allSteps_step True.intro (allSteps_step (Exists.intro _ (And.intro rfl rfl))
-    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
+theorem crashRun_typed : TypedRun (State.empty fun _ => 0) crashRun :=
+  typedRun_of_memorySafe crashRun_memorySafe
 
 theorem crashRun_reads : ReadsFromRealRun (State.empty fun _ => 0) crashRun := by
   unfold ReadsFromRealRun crashRun

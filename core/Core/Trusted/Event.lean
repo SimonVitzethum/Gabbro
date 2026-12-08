@@ -25,6 +25,10 @@ abbrev Loc := Nat
     arithmetic does, so an offset can reach every word, below the base too. -/
 def wrapLoc (a : Nat) : Loc := a % 2 ^ 64
 
+/-- The layout of memory the outside provides: a slot of type zero and width one at every word of the cell.
+    The host maps words; it chooses no types, so a program reads and writes such memory as plain words. -/
+def rawLayout (size : Nat) : Nat → Option (Nat × Nat) := fun off => if off < size then some (0, 1) else none
+
 /-- A context identifier. -/
 abbrev Ctx := Nat
 

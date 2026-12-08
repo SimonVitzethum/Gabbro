@@ -14,15 +14,6 @@ public import Core.Trusted.Proofs.Ref.Independent.Tools
 
 namespace Gabbro.Core.Ref
 
-theorem typed_of_memorySafe {init : State} {run : Run} (h : MemorySafe init run) : TypedRun init run := by
-  intro k st hk
-  have hm := h k st hk
-  cases st with
-  | access c via ev a d =>
-    obtain ⟨_, cell, h1, _, _, _, h5, _⟩ := hm
-    exact ⟨cell, h1, h5⟩
-  | _ => exact True.intro
-
 theorem askOnce_of_provenance {init : State} {run : Run} (h : AskProvenance init run) : AskOnceRun init run := by
   intro k st hk
   have hm := h k st hk
@@ -223,7 +214,7 @@ theorem lockExclusive_of_discipline {init : State} {run : Run} (h : LockDiscipli
 theorem extra_of_guarantees {decl : Decl} {dom : Ctx → Domain} {run : Run}
     (h : RunGuarantees decl (State.empty dom) run) : RunGuaranteesExtra (State.empty dom) run :=
   ⟨disjointRun_of_memorySafe h.memorySafe, lockExclusive_of_discipline h.lockDiscipline,
-    typed_of_memorySafe h.memorySafe, askOnce_of_provenance h.askProvenance,
+    typedRun_of_memorySafe h.memorySafe, askOnce_of_provenance h.askProvenance,
     spawnOnce_of_confinement h.confinement, stores_of_noDownFlow h.noDownFlow,
     shares_of_confinement h.confinement, reads_of_faithful h.faithful⟩
 

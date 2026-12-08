@@ -92,9 +92,9 @@ public import Core.Trusted.Axiomatic.FlowB
   host gives a device or itself no window onto the program's persistent memory; the host sees every system
   call and keeps what the calls pass to it to itself, so it is no observer; its time and its footprint in the
   caches on a call depend only on the call's number, the ranges it reads and fills and the addresses it stores
-  to, its arguments and the bytes it reads, which S shows a co-resident party, but not on the payload of an
-  output under a contract that states a blind output path (`S.SysIO.blind`, contract `1` of the catalogue),
-  where it also answers an output alike whatever its payload;
+  to, its arguments, the bytes it reads and, of an input, the answer and the bytes it stores, which S shows
+  a co-resident party, but not on the payload of an output nor on the answer of an input under a contract that states a blind path (`S.SysIO.blind`, contract
+  `1` of the catalogue), where it also answers an output alike whatever its payload;
   a call keeps the registers and the flags the contract says it keeps (`S.SysIO.keeps`; the generic contract
   keeps all but `rax`, `rcx` and `r11`, as Linux does on x86-64); a stop call completes before it
   returns, and a revoke call closes its window before it returns zero; a fault of a division ends the program; a grant or share of an outside party is ordered after

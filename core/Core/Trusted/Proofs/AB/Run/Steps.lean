@@ -20,8 +20,8 @@ variable {dR : Option (Nat × Nat)}
 /-- The duration of an instruction is the same seen from A's control and from B's agreeing control. -/
 theorem dur_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (hrel : CtlRel evs c τ l t) (hw : Hw)
     (w : Nat) (ins : Instr) : hw.dur ins w (t.view ins) = hw.dur ins w (ctlView l ins) := by
-  show _ = hw.dur ins w ⟨l.pc, l.reg, touchAddr l ins⟩
-  rw [touchAddr_rel hrel ins, hrel.pc, hrel.reg]
+  show _ = hw.dur ins w ⟨l.pc, l.reg, touchAddr l ins, cellBases l ins⟩
+  rw [touchAddr_rel hrel ins, cellBases_rel hrel ins, hrel.pc, hrel.reg]
   rfl
 
 /-- The tick of context `c` at `τ` in the reading. -/

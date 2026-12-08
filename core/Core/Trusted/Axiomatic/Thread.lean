@@ -420,7 +420,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
           OnPages h.base size e.loc ∧
           (h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
         p.2 = .crash ∨
-      (∃ base size gen owner label purpose ly, p.2 = .alloc c base size gen owner label .data purpose 0 ly ∧
+      (∃ base size gen owner label purpose, p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
         base % pageWords = 0 ∧ size % pageWords = 0 ∧ base + size ≤ 2 ^ 64) ∨
       (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧

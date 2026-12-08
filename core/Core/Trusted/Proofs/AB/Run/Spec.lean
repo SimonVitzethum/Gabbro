@@ -27,11 +27,16 @@ theorem touchAddr_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} 
     (i : Instr) : touchAddr l i = t.touchAddr i := by
   cases i <;> simp only [touchAddr, TCtl.touchAddr, Ctl.addr, TCtl.addr] <;> rw [← hrel.cap, ← hrel.reg] <;> rfl
 
+theorem cellBases_rel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (hrel : CtlRel evs c τ l t)
+    (i : Instr) : cellBases l i = t.cellBases i := by
+  cases i <;> simp only [cellBases, TCtl.cellBases, ← hrel.cap] <;> rfl
+
 /-- What an instruction shows the timing state is the same seen from A's controls and B's agreeing ones. -/
 theorem touchOf_rel {evs evs' : List Ev} {c : Ctx} {τ τ' : Nat} {l l' : Ctl} {t t' : TCtl}
     (h : CtlRel evs c τ l t) (h' : CtlRel evs' c τ' l' t') (ins : Instr) : touchOf l l' ins = t.touchOf t' ins := by
-  show (⟨l.pc, l'.pc, touchAddr l ins, l.reg, l'.reg⟩ : Touch) = ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg⟩
-  rw [touchAddr_rel h ins, h.pc, h'.pc, h.reg, h'.reg]
+  show (⟨l.pc, l'.pc, touchAddr l ins, l.reg, l'.reg, cellBases l ins⟩ : Touch) =
+    ⟨t.pc, t'.pc, t.touchAddr ins, t.reg, t'.reg, t.cellBases ins⟩
+  rw [touchAddr_rel h ins, cellBases_rel h ins, h.pc, h'.pc, h.reg, h'.reg]
 
 /-- The cell at `base` is past generation `g`, or in generation `g` and not live. -/
 def Dead (base g : Nat) (s : State) : Prop :=

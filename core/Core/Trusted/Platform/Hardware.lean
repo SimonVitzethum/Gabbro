@@ -16,13 +16,15 @@ public import Core.Trusted.Instr
 
 namespace Gabbro.Core.Ref
 
-/-- What an instruction shows the hardware before it executes: its address, the values of the registers and
-    the memory address it accesses (zero when none). The duration may depend on all of it (a divider whose
-    time depends on its operands, a predictor indexed by the address, a cache hit or miss of the access). -/
+/-- What an instruction shows the hardware before it executes: its address, the values of the registers,
+    the memory address it accesses (zero when none) and the bases of the cells it names by handle (an erase,
+    a comparison, a key, a nonce: their lines are what it touches). The duration may depend on all of it (a
+    divider whose time depends on its operands, a predictor indexed by the address, a cache hit or miss). -/
 structure View where
   pc : Nat
   reg : Reg → Nat
   addr : Nat
+  bases : List Nat
 
 /-- What an executed instruction shows the timing state: its address, the address it continues at (the
     outcome of a branch), the memory address it accesses (zero when none) and the registers before and
@@ -34,6 +36,8 @@ structure Touch where
   addr : Nat
   before : Reg → Nat
   after : Reg → Nat
+  /-- The bases of the cells the instruction names by handle. -/
+  bases : List Nat
 
 /-- A choice of the hardware and the host for a whole run. The microarchitectural state (caches, predictors,
     buffers) is a number per timing cell; every domain uses the timing cell `timingCell d`, so domains with the
@@ -140,8 +144,9 @@ def OnPages (base size l : Nat) : Prop :=
     with store bypass, predictive store forwarding and value-following prefetch switched off, at a frequency
     that does not follow the data: a fixed clock, so no power-dependent frequency scaling shows a Hamming
     weight): durations and the timing
-    state depend on instruction and memory addresses and branch outcomes only, never on the values of
-    registers, except for division and remainder, which no processor's mode makes data-independent; where the
+    state depend on instruction and memory addresses, the cells an instruction names and branch outcomes
+    only, never on the values of registers, except for division and remainder, which no processor's mode makes
+    data-independent, and allocation, whose clearing takes time by its size; where the
     core samples its buffers the timing state may still show values; kind 6 makes
     every constant-time comparison take exactly `arg`, never zero; kind 7 is reliable registers and execution units under
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
@@ -170,10 +175,12 @@ def catalogue (i : Nat) : Row :=
   | 3 => ⟨"reliable", fun h => h.faults = false⟩
   | 4 => ⟨"bounded", fun h => 0 < i / 16 ∧ ∀ ins w v, h.dur ins w v ≤ i / 16⟩
   | 5 => ⟨"dataIndependent", fun h =>
-      ((∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) → v.pc = v'.pc → v.addr = v'.addr →
-        h.dur ins w v = h.dur ins w v')) ∧
+      ((∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
+        (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → v.pc = v'.pc → v.addr = v'.addr →
+        v.bases = v'.bases → h.dur ins w v = h.dur ins w v')) ∧
       (h.bufferSampling = false → ∀ ins w t t', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
-        t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → h.touch w ins t = h.touch w ins t') ∧
+        (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) →
+        t.pc = t'.pc → t.next = t'.next → t.addr = t'.addr → t.bases = t'.bases → h.touch w ins t = h.touch w ins t') ∧
       h.storeBypass = false⟩
   | 6 => ⟨"compare", fun h => 0 < i / 16 ∧ ∀ r a b w v, h.dur (.ctEq r a b) w v = i / 16⟩
   | 7 => ⟨"reliableCompute", fun h => h.cpuFaults = false⟩

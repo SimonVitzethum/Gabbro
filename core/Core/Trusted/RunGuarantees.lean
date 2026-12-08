@@ -121,9 +121,13 @@ def LockExclusiveRun (run : Run) : Prop :=
   ∀ (i j : Nat) c c' l r r', i < j → run[i]? = some (Step.lockAcquire c l r) → run[j]? = some (Step.lockAcquire c' l r') →
     (∃ t : Nat, i < t ∧ t < j ∧ run[t]? = some (Step.lockRelease c l)) ∨ ∃ k : Nat, i < k ∧ k < j ∧ run[k]? = some Step.crash
 
-/-- Every access goes to a slot of its cell's layout with its type and width. -/
+/-- Every access goes, at or above the base of its cell, to a slot of its cell's layout with its type and width,
+    and no write goes to executable memory; a free and an erasure go through a handle with the right to write. -/
 def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
-  | .access _ via ev _ _ => ∃ cell, s.cells via.loc = some cell ∧ cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width)
+  | .access _ via ev _ _ => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
+      cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ (ev.kind.writes = true → cell.exec = false)
+  | .free _ via _ => via.write = true
+  | .erase _ via => via.write = true
   | _ => True
 
 /-- Every question is asked when it is not yet asked in this start. -/

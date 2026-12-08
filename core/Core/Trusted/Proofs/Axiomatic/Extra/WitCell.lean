@@ -84,7 +84,7 @@ theorem indepTyped : (∀ j, j < bLegCount → j ≠ 27 → (bFullList (xCell 0 
     ¬ (bFullList (xCell 0 0 (fun _ => none)) PTyped).getD 27 True := by
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraTyped, fun h => ?_⟩
   have h' : Typed (xCell 0 0 (fun _ => none)) := h
-  obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, hly, _⟩ := h'.1 1 hC (eW 0) none 0 rfl
+  obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, _, hly, _⟩ := h'.1 1 hC (eW 0) none 0 rfl
   rcases xCell_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩
   · cases heq
     cases hly
