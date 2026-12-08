@@ -89,8 +89,20 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     rw [hcell] at hcell'
     cases hcell'
     obtain ⟨n, c', du, _, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+    have hfit : ∀ off ty w, cell.layout off = some (ty, w) → off + w ≤ cell.size := by
+      obtain ⟨hnl, hsn⟩ := reading_at hev
+      have hmsn := allSteps_at h hnl
+      revert hsn hmsn
+      generalize run[n] = rn
+      intro hsn hmsn
+      cases rn with
+      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 =>
+        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0
+        rw [hs0, hly0]
+        exact hmsn.2.2.1
+      | _ => cases hsn
     refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, ?_, hly,
-      fun hw => ?_⟩
+      hfit _ _ _ hly, fun hw => ?_⟩
     · show (readRun (State.empty dom dR) [] run)[n]? = _
       rw [hev]
       show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du

@@ -280,12 +280,22 @@ theorem budgetsMet_of_total {budget : Domain → Option Nat} {init : State} {run
   rw [h0 d] at h1
   omega
 
+/-- The step switches domain. -/
+def Step.isSwitch : Step → Bool
+  | .switchDomain .. => true
+  | _ => false
+
 /-- Without memory limits, a run whose ticks add up to at most every declared hold limit meets its bounds. -/
 theorem boundsMet_of_total {decl : Decl} {init : State} {run : Run} (hm : ∀ d, decl.memLimit d = none)
-    (h0 : ∀ d, init.elapsed d = 0) (hh : ∀ l lim, decl.holdLimit l = some lim → (run.map Step.dur).sum ≤ lim) :
+    (h0 : ∀ d, init.elapsed d = 0) (hh : ∀ l lim, decl.holdLimit l = some lim → (run.map Step.dur).sum ≤ lim)
+    (hsw : (run.all fun r => !r.isSwitch) = true) :
     BoundsMet decl init run := by
   intro k st hk
-  refine ⟨fun d lim hd => ?_, fun l lim c rank hl _ => ?_⟩
+  refine ⟨fun d lim hd => ?_, fun l lim c rank hl _ => ?_, fun c d hr => ?_⟩
+  rotate_right
+  · subst hr
+    have := List.all_eq_true.mp hsw _ (List.mem_of_getElem? hk)
+    cases this
   · rw [hm d] at hd
     cases hd
   · rw [after_take_succ hk]

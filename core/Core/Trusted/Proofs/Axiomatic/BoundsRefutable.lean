@@ -90,7 +90,7 @@ def xHold : Execution :=
 /-- B's hold-time limit can be violated. -/
 theorem holdWithin_refutable : ∃ x holdLimit, ¬ HoldWithin x holdLimit := by
   refine ⟨xHold, fun _ => some 0, fun h => ?_⟩
-  have hw := h 0 0 7 0 0 rfl rfl [1] (List.pairwise_singleton _ 1) (by
+  have hw := (h 0 0 7 0 0 rfl rfl).1 [1] (List.pairwise_singleton _ 1) (by
     intro k hk
     rw [List.mem_singleton] at hk
     subst hk

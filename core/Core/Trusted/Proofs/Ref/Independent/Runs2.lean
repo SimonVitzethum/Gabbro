@@ -192,7 +192,7 @@ theorem indep_clause : IndependentLeg 16 := by
 theorem indep_hold : IndependentLeg 17 := by
   refine ⟨holdDecl, fun _ => 0, runHold, ?_, fun i hi hne => ?_⟩
   · intro h
-    exact Nat.not_succ_le_zero 0 ((h 1 _ rfl).2 1 0 0 1 rfl rfl).1
+    exact Nat.not_succ_le_zero 0 ((h 1 _ rfl).2.1 1 0 0 1 rfl rfl).1
   · have hctx : ∀ r ∈ runHold, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip

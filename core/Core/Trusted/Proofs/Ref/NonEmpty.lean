@@ -307,7 +307,8 @@ def trivialDecl : Decl :=
 
 theorem boundsMet_trivial {init : State} {run : Run} : BoundsMet trivialDecl init run := by
   intro k st _
-  refine ⟨fun d lim hlim => ?_, fun l lim c rank hlim => ?_⟩
+  refine ⟨fun d lim hlim => ?_, fun l lim c rank hlim => ?_, fun c d _ l lim rank hlim => ?_⟩
+  · cases hlim
   · cases hlim
   · cases hlim
 

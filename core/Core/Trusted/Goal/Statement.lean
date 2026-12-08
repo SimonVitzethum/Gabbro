@@ -22,13 +22,15 @@ open Gabbro.Core.Axiomatic
     with a declared share; fair chains of executions in B, strongly and with a bound, with a context of the
     program that acted and has not ended (of a domain with a share); fair infinite runs on S, strongly and with
     a bound, with a thread that has not exited (of a domain with a share); a program with sequentially
-    consistent atomics and no clock with an execution in B in which the outside writes no memory; two
+    consistent atomics and no clock with an execution in B in which the outside writes no memory, and one on
+    multi-copy atomic hardware in which the outside writes; two
     different admitted hardware choices of the same kinds; accepted programs linked by dual sessions over a
     ranked wiring, with a fair system run of A that no link breaks, an intact system execution of B, and a
     system run on S over links that go up. Every kind of event of S and every marked operation occurs in a run
     of an accepted program's code on S along which the operating system maps fresh memory and the outside
     writes only what it was given (`S.Runs`), every kind of transient step runs there (it fits where the
-    thread stands, it is not squashed), every kind of source gives a sampled or transiently loaded word, and
+    thread stands, it is not squashed) but a faulting division (where it would fit, the division faults for
+    real, which no run of an accepted program on S does: S could not realise the trap on A), every kind of source gives a sampled or transiently loaded word, and
     every kind of observation is seen but a host read (an accepted program's call makes the host read no
     memory: A sends none with an output) and a trap; and so does an output, and an output that is no declared
     release and sends data above the lowest label (under a contract whose output path is blind,
@@ -37,8 +39,9 @@ open Gabbro.Core.Axiomatic
     (`aBuiltIn`, `bBuiltIn`), each guarantee of a run on S (`sRunList`, on a run along which the operating
     system maps fresh memory) and of the code on S (`sImageList`); noninterference over A and over B;
     refinement of the ideal run over A and over B; progress on a fair run of A and in B; sequential
-    consistency; determinism over A and over B; the probabilistic guarantees, shares, effects, masked faults
-    and portability over A and B; an accepted program with a secret above a level that sends at that level
+    consistency; determinism over A and over B; the probabilistic guarantees, shares, effects and masked
+    faults over A and B (portability holds by the construction of A and B: a run of code that reads no clock
+    depends on no field of the hardware that the premise leaves free, so no program breaks it); an accepted program with a secret above a level that sends at that level
     with its time, over A and over B, so noninterference speaks of programs that hold secrets; the systems of linked programs, among them one whose links respect labels and
     deliver a message, over A and over B; and running on S as meant. Every kind of
     reference step is taken, and every kind of event of a code run of A occurs, in some run of an accepted
@@ -61,10 +64,12 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h k pt, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ h.faults = true) ∧
   (∃ p h state label n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
-    FairRun (M.code p) (M.decl p) h state label ∧ (state n).ref.started c = true ∧ (M.decl p).outside c = false ∧
+    FairRun (M.code p) (M.decl p) h state label ∧ (state n).ref.started c = true ∧ (M.decl p).outside c = false ∧ deviceCtx p c = false ∧
     (state n).ref.ended c = false) ∧
   (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
     x.NoOutsideWrites (M.decl p).outside) ∧
+  (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
+    h.mca = true ∧ ¬ x.NoOutsideWrites (M.decl p).outside) ∧
   (∃ p h h', M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧ h.mac = h'.mac ∧ h.keyOf = h'.keyOf ∧
     h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ Code.ClockFree (M.code p)) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (state : Nat → Nat → CSys) (label : Nat → Nat → Option CEv),
@@ -105,11 +110,11 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       ∃ t', (dlvs t' e.1 i).isSome)) ∧
   (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     BoundedFairRun (M.code p) (M.decl p) h k state label ∧ (state i).ref.started c = true ∧
-    (M.decl p).outside c = false ∧ (state i).ref.ended c = false ∧ (M.decl p).share ((state i).ref.dom c) = some n) ∧
+    (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (state i).ref.ended c = false ∧ (M.decl p).share ((state i).ref.dom c) = some n) ∧
   (∃ p h xs n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ ChainB (M.execsB p h) xs ∧ FairChainB (M.execsB p h) xs ∧
-    (M.decl p).outside c = false ∧ (xs n).ActedThisStart c ∧ (xs n).NotEnded c) ∧
+    (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (xs n).ActedThisStart c ∧ (xs n).NotEnded c) ∧
   (∃ p h b xs k c d n, M.accepts p ∧ M.rowsHold p h ∧ ChainB (M.execsB p h) xs ∧
-    BoundedFairChainB (M.execsB p h) (M.decl p).outside b xs ∧ (M.decl p).outside c = false ∧ (M.decl p).share d = some n ∧
+    BoundedFairChainB (M.execsB p h) (M.decl p).outside b xs ∧ (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (M.decl p).share d = some n ∧
     (xs k).LastDomain c d ∧ (xs k).NotEnded c) ∧
   (∃ p os hw st lb n k t, M.accepts p ∧ M.hwOkS p hw ∧ hw.faults = false ∧ hw.cpuFaults = false ∧ S.OsOk (M.scontract p) os ∧
     S.InfRun (M.simage p) os hw st lb ∧ S.Fair (M.simage p) os hw st lb ∧ (st n).threads k = some t ∧
@@ -120,7 +125,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∀ e : S.SEv, (∀ k r v, e ≠ .glitch k r v) → (∀ k, e ≠ .trap k) → ∃ p os hw, ∃ tr : S.STrace, ∃ (i : Nat) (st : S.SState) (e' : S.SEv), M.accepts p ∧
     M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, e') ∧ e'.ctorIdx = e.ctorIdx) ∧
-  (∀ ch : S.SpecStep, ∃ p os hw, ∃ tr : S.STrace, ∃ (i k : Nat) (st : S.SState) (t : S.Thread) (ch' : S.SpecStep)
+  (∀ ch : S.SpecStep, (∀ q v, ch ≠ .divFault q v) → ∃ p os hw, ∃ tr : S.STrace, ∃ (i k : Nat) (st : S.SState) (t : S.Thread) (ch' : S.SpecStep)
       (sc : List S.SpecStep) (obs : List (Nat × Nat × Nat)), M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     S.Runs (M.simage p) os hw tr ∧ tr[i]? = some (st, .spec k (ch' :: sc) obs) ∧ st.threads k = some t ∧
     ch'.Fits (M.simage p).code hw (st.sampleOf hw k) st.starts t st.mem ∧ ch'.ctorIdx = ch.ctorIdx) ∧
@@ -138,7 +143,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     S.Runs (M.simage p) os hw tr ∧ tr.output (M.simage p) i k ch q v) ∧
   (∃ p os hw, ∃ tr : S.STrace, ∃ i k ch q v, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     S.Runs (M.simage p) os hw tr ∧ tr.output (M.simage p) i k ch q v ∧
-    ¬ S.DeclaredRelease tr (M.simage p) i k ch ∧ ¬ S.LFlows (tr.outLabel (M.simage p) i k) 0) ∧
+    (M.simage p).io.blind = true ∧ ¬ S.DeclaredRelease tr (M.simage p) i k ch ∧
+    ¬ S.LFlows (tr.outLabel (M.simage p) i k) 0) ∧
   (∀ j, j < (M.AList "" []).length → j ∉ aBuiltIn → ∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ es u,
     ReachesBy (M.step p h) (M.init p) es u ∧ ¬ (M.AList p es).getD j True) ∧
   (∀ j, j < (M.BList "" (Execution.ofList [] fun _ => 0)).length → j ∉ bBuiltIn → ∃ p h, ¬ M.accepts p ∧
@@ -189,9 +195,6 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside) ∧
   (∃ p h k pt, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked (M.execsA p h) k pt) ∧
   (∃ p h k pt, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked (M.execsB p h) k pt) ∧
-  (∃ p h h', ¬ M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧ h.mac = h'.mac ∧ h.keyOf = h'.keyOf ∧
-    h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ Code.ClockFree (M.code p) ∧
-    ∃ x, M.execsA p h x ∧ ∀ y, M.execsA p h' y → ¬ SameThreads Ev.untimed x y) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring), (∃ p ∈ ps, ¬ M.accepts p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧

@@ -66,6 +66,13 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
     r = args.getD 0 0 ∨ c.io.maps n args r = none
   /-- The operating system backs exactly the addresses the contract names with persistent memory. -/
   persists : ∀ x, os.persistent x = c.persistent x
+  /-- Where the output path is blind, the host answers an output alike whatever its payload. -/
+  blindAnswers : ∀ n args args' view r ps, c.io.blind = true → (c.io.output n args).isSome = true →
+    args.length = args'.length → (∀ j, c.io.payloadArg n ≠ some j → args[j]? = args'[j]?) →
+    os.answer n args view r ps → os.answer n args' view r ps
+  /-- A call that closes a window returns zero and closes it before it returns: a host whose unmapping may
+      fail, or completes later, keeps no contract with a revoke call. -/
+  revokeAnswer : ∀ n args view r ps, (c.io.revokes n args).isSome = true → os.answer n args view r ps → r = 0
   /-- A call keeps the registers and the flags the contract says it keeps. -/
   keepsRegs : ∀ n args regs f r, c.io.keeps r = true → os.callRegs n args regs f r = regs r
   keepsFlags : ∀ n args regs f, c.io.keepsFlags = true → os.callFlags n args regs f = f

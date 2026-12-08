@@ -58,124 +58,147 @@ theorem map_eq_on {f g : Nat → Nat} : ∀ l : List Nat, (∀ i ∈ l, f i = g 
 /-- The reading of a run of A keeps every hold-time limit A keeps. -/
 theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     HoldWithin (readX dom dR run) decl.holdLimit := by
-  intro i c l rank lim he hlim ks hnd hks
-  have hld := hR.guar.lockDiscipline
-  have hso := agree_spawnOnce (dR := dR) (dom := dom) hR.guar.confinement
-  have hri := run_acquire_of he
-  have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
-  have hst : ((State.empty dom dR).after (run.take i)).started c = true := by
-    have ho := allSteps_at hR.origin hil
-    rw [List.getElem?_eq_getElem hil] at hri
-    rw [Option.some.inj hri] at ho
-    rcases ho with ⟨c0, hs, _, _, hc, _⟩ | ho | ⟨hT, _⟩
-    · have : c = c0 := hc
-      rw [this]
-      exact hs
-    · exact ho.elim
-    · cases hT
-  have hri : run[i]? = some (.lockAcquire c l rank) := run_acquire_of he
-  have hdi := domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful
-    (he : (readRun (State.empty dom dR) [] run)[i]? = _) rfl rfl hst
-  let dm0 := ((State.empty dom dR).after (run.take i)).dom c
-  let g := chargeOf (readX dom dR run) (tickDom dom dR run) dm0
-  have hmap : ∀ k ∈ ks, (readX dom dR run).durAt k = g k := by
-    intro k hk
-    obtain ⟨⟨e, dm, hek, hdc, hdk⟩, _, _, _⟩ := hks k hk
-    have hdm : dm0 = dm := domainAt_unique hR.wf hso hdi hdc
-    show ((readX dom dR run).event k).elim 0 Ev.duration = chargeOf (readX dom dR run) (tickDom dom dR run) dm0 k
-    unfold chargeOf
-    rw [hek]
-    cases e with
-    | tick c' dd =>
-      have htd := domainAt_unique hR.wf hso (tickDom_domainAt hR k c' dd hek) hdk
-      show dd = if tickDom dom dR run k = dm0 then dd else 0
-      rw [if_pos (htd.trans hdm.symm)]
-    | _ => rfl
-  rw [map_eq_on ks hmap]
-  let p : Nat → Bool := fun i => (((readX dom dR run).event i).bind Ev.tickOf).isSome
-  rw [sum_filter_zero (p := p) ks (fun k _ hp => by
-    show chargeOf (readX dom dR run) (tickDom dom dR run) dm0 k = 0
-    unfold chargeOf
-    revert hp
-    show (((readX dom dR run).event k).bind Ev.tickOf).isSome = false → _
-    cases (((readX dom dR run).event k).bind Ev.tickOf) with
-    | none => intro _; rfl
-    | some q => intro h; cases h)]
-  by_cases hT0 : ks.filter p = []
-  · rw [hT0]
-    exact Nat.zero_le _
-  obtain ⟨_, K, _, hKT, _, hbound, _⟩ := stretch_of (fun _ => True) (ks.filter p) hT0 (fun _ _ => trivial)
-    (fun _ _ _ _ _ _ _ => trivial)
-  have hKks := (List.mem_filter.mp hKT).1
-  have hpK := (List.mem_filter.mp hKT).2
-  obtain ⟨⟨eK, _, heK, _, _⟩, hiK, hncK, hnrK⟩ := hks K hKks
-  have hKl : K < run.length := (reading_at (heK : (readRun (State.empty dom dR) [] run)[K]? = _)).1
-  -- the event at `K` is a tick, so neither a crash nor a release
-  have hKnot : ∀ e', (readX dom dR run).event K = some e' → e'.tickOf.isSome = true := by
-    intro e' h'
-    have : p K = (e'.tickOf).isSome := by
-      show (((readX dom dR run).event K).bind Ev.tickOf).isSome = _
-      rw [h']
-      rfl
-    rw [← this]
-    exact hpK
-  have hnc' : ∀ t, i < t → t < K + 1 → run[t]? ≠ some .crash := by
-    intro t h1 h2 hc
-    rcases Nat.lt_or_ge t K with htK | htK
-    · have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true := by
+  intro i c l rank lim he hlim
+  refine ⟨fun ks hnd hks => ?_, fun j d hij hej hncj hnrj => ?_⟩
+  rotate_left
+  · have hld := hR.guar.lockDiscipline
+    have hri : run[i]? = some (.lockAcquire c l rank) := run_acquire_of he
+    obtain ⟨hjl, hsj⟩ := reading_at (hej : (readRun (State.empty dom dR) [] run)[j]? = _)
+    have hrj : run[j] = .switchDomain c d := by
+      revert hsj
+      generalize run[j] = st
+      intro hsj
+      cases st with
+      | switchDomain c' d' => cases hsj; rfl
+      | _ => cases hsj
+    have hnc' : ∀ t, i < t → t < j → run[t]? ≠ some .crash := by
+      intro t h1 h2 hc
+      have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true := by
         rw [show (readRun (State.empty dom dR) [] run)[i]? = _ from he]; rfl
-      have hKS : ((readRun (State.empty dom dR) [] run)[K]?).isSome = true := by
-        rw [show (readRun (State.empty dom dR) [] run)[K]? = _ from heK]; rfl
-      exact hncK (crash_between_of hiK hiS hKS ⟨t, h1, htK, hc⟩)
-    · have htK' : t = K := by omega
-      subst htK'
-      have := hKnot .crash (crash_reading.mp hc)
-      cases this
-  have hnr' : ∀ t, i < t → t < K + 1 → run[t]? ≠ some (.lockRelease c l) := by
-    intro t h1 h2 hr
-    have het := reading_at_step (s₀ := State.empty dom dR) hr
-    rcases Nat.lt_or_ge t K with htK | htK
-    · exact hnrK t h1 htK het
-    · have htK' : t = K := by omega
-      subst htK'
-      have := hKnot _ het
-      cases this
-  have hheld := held_forward hld hri (by omega : i < K + 1) (by omega) hnc' hnr'
-  -- no acquisition of the lock between `i` and `K`
-  have hnoacq : ∀ a, i + 1 ≤ a → a < i + 1 + (K - i) → ∀ c' r', run[a]? ≠ some (.lockAcquire c' l r') := by
-    intro a h1 h2 c' r' ha
-    have hal : a < run.length := (List.getElem?_eq_some_iff.mp ha).1
-    have hfa := held_forward hld hri (by omega : i < a) (Nat.le_of_lt hal)
-      (fun t t1 t2 => hnc' t t1 (by omega)) (fun t t1 t2 => hnr' t t1 (by omega))
-    have hd := allSteps_at hld hal
-    rw [List.getElem?_eq_getElem hal] at ha
-    rw [Option.some.inj ha] at hd
-    rw [hd.2.1] at hfa
-    cases hfa
-  have hstab := acquired_stable (State.empty dom dR) run l (i + 1) (K - i) (by omega) hnoacq
-  rw [show i + 1 + (K - i) = K + 1 by omega] at hstab
-  have hacq : ((State.empty dom dR).after (run.take (i + 1))).acquiredAt l =
-        ((State.empty dom dR).after (run.take i)).elapsed dm0 ∧
-      ((State.empty dom dR).after (run.take (i + 1))).acquiredDom l = dm0 := by
-    rw [after_succ _ run hil]
-    rw [List.getElem?_eq_getElem hil] at hri
-    rw [Option.some.inj hri]
-    constructor
-    · show (if l = l then _ else _) = _
-      rw [if_pos rfl]
-    · show (if l = l then _ else _) = _
-      rw [if_pos rfl]
-  have hB := (allSteps_at hR.guar.boundsMet hKl).2 l lim c rank hlim
-  rw [← after_succ _ run hKl] at hB
-  have hA := (hB hheld).2
-  rw [hstab.1, hstab.2, hacq.1, hacq.2, ← elapsed_read dom run (K + 1) (by omega) dm0,
-    ← elapsed_read dom run i (by omega) dm0] at hA
-  have hs := sum_le_range g i (K + 1) (by omega) (ks.filter p) (hnd.filter p)
-    (fun x hx => ⟨by have := (hks x (List.mem_filter.mp hx).1).2.1; omega,
-      by have := (hbound x hx).2; omega⟩)
-  have e1 : (readX dom dR run).elapsedWith (tickDom dom dR run) dm0 (K + 1) = ((List.range (K + 1)).map g).sum := rfl
-  have e2 : (readX dom dR run).elapsedWith (tickDom dom dR run) dm0 i = ((List.range i).map g).sum := rfl
-  rw [e1, e2] at hA
-  omega
+      have hjS : ((readRun (State.empty dom dR) [] run)[j]?).isSome = true := by
+        rw [show (readRun (State.empty dom dR) [] run)[j]? = _ from hej]; rfl
+      exact hncj (crash_between_of hij hiS hjS ⟨t, h1, h2, hc⟩)
+    have hnr' : ∀ t, i < t → t < j → run[t]? ≠ some (.lockRelease c l) :=
+      fun t h1 h2 hr => hnrj t h1 h2 (reading_at_step (s₀ := State.empty dom dR) hr)
+    have hheld := held_forward hld hri hij (Nat.le_of_lt hjl) hnc' hnr'
+    exact (allSteps_at hR.guar.boundsMet hjl).2.2 c d hrj l lim rank hlim hheld
+  · have hld := hR.guar.lockDiscipline
+    have hso := agree_spawnOnce (dR := dR) (dom := dom) hR.guar.confinement
+    have hri := run_acquire_of he
+    have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
+    have hst : ((State.empty dom dR).after (run.take i)).started c = true := by
+      have ho := allSteps_at hR.origin hil
+      rw [List.getElem?_eq_getElem hil] at hri
+      rw [Option.some.inj hri] at ho
+      rcases ho with ⟨c0, hs, _, _, hc, _⟩ | ho | ⟨hT, _⟩
+      · have : c = c0 := hc
+        rw [this]
+        exact hs
+      · exact ho.elim
+      · cases hT
+    have hri : run[i]? = some (.lockAcquire c l rank) := run_acquire_of he
+    have hdi := domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared hR.guar.faithful
+      (he : (readRun (State.empty dom dR) [] run)[i]? = _) rfl rfl hst
+    let dm0 := ((State.empty dom dR).after (run.take i)).dom c
+    let g := chargeOf (readX dom dR run) (tickDom dom dR run) dm0
+    have hmap : ∀ k ∈ ks, (readX dom dR run).durAt k = g k := by
+      intro k hk
+      obtain ⟨⟨e, dm, hek, hdc, hdk⟩, _, _, _⟩ := hks k hk
+      have hdm : dm0 = dm := domainAt_unique hR.wf hso hdi hdc
+      show ((readX dom dR run).event k).elim 0 Ev.duration = chargeOf (readX dom dR run) (tickDom dom dR run) dm0 k
+      unfold chargeOf
+      rw [hek]
+      cases e with
+      | tick c' dd =>
+        have htd := domainAt_unique hR.wf hso (tickDom_domainAt hR k c' dd hek) hdk
+        show dd = if tickDom dom dR run k = dm0 then dd else 0
+        rw [if_pos (htd.trans hdm.symm)]
+      | _ => rfl
+    rw [map_eq_on ks hmap]
+    let p : Nat → Bool := fun i => (((readX dom dR run).event i).bind Ev.tickOf).isSome
+    rw [sum_filter_zero (p := p) ks (fun k _ hp => by
+      show chargeOf (readX dom dR run) (tickDom dom dR run) dm0 k = 0
+      unfold chargeOf
+      revert hp
+      show (((readX dom dR run).event k).bind Ev.tickOf).isSome = false → _
+      cases (((readX dom dR run).event k).bind Ev.tickOf) with
+      | none => intro _; rfl
+      | some q => intro h; cases h)]
+    by_cases hT0 : ks.filter p = []
+    · rw [hT0]
+      exact Nat.zero_le _
+    obtain ⟨_, K, _, hKT, _, hbound, _⟩ := stretch_of (fun _ => True) (ks.filter p) hT0 (fun _ _ => trivial)
+      (fun _ _ _ _ _ _ _ => trivial)
+    have hKks := (List.mem_filter.mp hKT).1
+    have hpK := (List.mem_filter.mp hKT).2
+    obtain ⟨⟨eK, _, heK, _, _⟩, hiK, hncK, hnrK⟩ := hks K hKks
+    have hKl : K < run.length := (reading_at (heK : (readRun (State.empty dom dR) [] run)[K]? = _)).1
+    -- the event at `K` is a tick, so neither a crash nor a release
+    have hKnot : ∀ e', (readX dom dR run).event K = some e' → e'.tickOf.isSome = true := by
+      intro e' h'
+      have : p K = (e'.tickOf).isSome := by
+        show (((readX dom dR run).event K).bind Ev.tickOf).isSome = _
+        rw [h']
+        rfl
+      rw [← this]
+      exact hpK
+    have hnc' : ∀ t, i < t → t < K + 1 → run[t]? ≠ some .crash := by
+      intro t h1 h2 hc
+      rcases Nat.lt_or_ge t K with htK | htK
+      · have hiS : ((readRun (State.empty dom dR) [] run)[i]?).isSome = true := by
+          rw [show (readRun (State.empty dom dR) [] run)[i]? = _ from he]; rfl
+        have hKS : ((readRun (State.empty dom dR) [] run)[K]?).isSome = true := by
+          rw [show (readRun (State.empty dom dR) [] run)[K]? = _ from heK]; rfl
+        exact hncK (crash_between_of hiK hiS hKS ⟨t, h1, htK, hc⟩)
+      · have htK' : t = K := by omega
+        subst htK'
+        have := hKnot .crash (crash_reading.mp hc)
+        cases this
+    have hnr' : ∀ t, i < t → t < K + 1 → run[t]? ≠ some (.lockRelease c l) := by
+      intro t h1 h2 hr
+      have het := reading_at_step (s₀ := State.empty dom dR) hr
+      rcases Nat.lt_or_ge t K with htK | htK
+      · exact hnrK t h1 htK het
+      · have htK' : t = K := by omega
+        subst htK'
+        have := hKnot _ het
+        cases this
+    have hheld := held_forward hld hri (by omega : i < K + 1) (by omega) hnc' hnr'
+    -- no acquisition of the lock between `i` and `K`
+    have hnoacq : ∀ a, i + 1 ≤ a → a < i + 1 + (K - i) → ∀ c' r', run[a]? ≠ some (.lockAcquire c' l r') := by
+      intro a h1 h2 c' r' ha
+      have hal : a < run.length := (List.getElem?_eq_some_iff.mp ha).1
+      have hfa := held_forward hld hri (by omega : i < a) (Nat.le_of_lt hal)
+        (fun t t1 t2 => hnc' t t1 (by omega)) (fun t t1 t2 => hnr' t t1 (by omega))
+      have hd := allSteps_at hld hal
+      rw [List.getElem?_eq_getElem hal] at ha
+      rw [Option.some.inj ha] at hd
+      rw [hd.2.1] at hfa
+      cases hfa
+    have hstab := acquired_stable (State.empty dom dR) run l (i + 1) (K - i) (by omega) hnoacq
+    rw [show i + 1 + (K - i) = K + 1 by omega] at hstab
+    have hacq : ((State.empty dom dR).after (run.take (i + 1))).acquiredAt l =
+          ((State.empty dom dR).after (run.take i)).elapsed dm0 ∧
+        ((State.empty dom dR).after (run.take (i + 1))).acquiredDom l = dm0 := by
+      rw [after_succ _ run hil]
+      rw [List.getElem?_eq_getElem hil] at hri
+      rw [Option.some.inj hri]
+      constructor
+      · show (if l = l then _ else _) = _
+        rw [if_pos rfl]
+      · show (if l = l then _ else _) = _
+        rw [if_pos rfl]
+    have hB := (allSteps_at hR.guar.boundsMet hKl).2.1 l lim c rank hlim
+    rw [← after_succ _ run hKl] at hB
+    have hA := (hB hheld).2
+    rw [hstab.1, hstab.2, hacq.1, hacq.2, ← elapsed_read dom run (K + 1) (by omega) dm0,
+      ← elapsed_read dom run i (by omega) dm0] at hA
+    have hs := sum_le_range g i (K + 1) (by omega) (ks.filter p) (hnd.filter p)
+      (fun x hx => ⟨by have := (hks x (List.mem_filter.mp hx).1).2.1; omega,
+        by have := (hbound x hx).2; omega⟩)
+    have e1 : (readX dom dR run).elapsedWith (tickDom dom dR run) dm0 (K + 1) = ((List.range (K + 1)).map g).sum := rfl
+    have e2 : (readX dom dR run).elapsedWith (tickDom dom dR run) dm0 i = ((List.range i).map g).sum := rfl
+    rw [e1, e2] at hA
+    omega
 
 end Gabbro.Core.AB

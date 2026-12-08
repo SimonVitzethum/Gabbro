@@ -121,6 +121,9 @@ inductive SObs where
   | trap (time : Nat)
   /-- The operands of a hash, whose time the host or the hardware may let follow its data on any processor. -/
   | hashOp (a b time : Nat)
+  /-- A party outside the image within the observer's level read the byte `a` holding `v` (a device by DMA, the
+      host from a mapped page): told apart from a load of a thread. -/
+  | partyLoad (party a v time : Nat)
   deriving DecidableEq
 
 /-- The observation of a record of `SInstr.micro`. -/
@@ -153,6 +156,7 @@ def SObs.untimed : SObs → SObs
   | .hostRead a v _ => .hostRead a v 0
   | .trap _ => .trap 0
   | .hashOp a b _ => .hashOp a b 0
+  | .partyLoad p a v _ => .partyLoad p a v 0
 
 /-- What the observer at `ℓ` sees, each with its time (the number of thread steps before it): the outputs on
     channels within `ℓ` (channel, question, payload and the memory sent with it; of a declared release the
@@ -237,7 +241,7 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
       | _ => []
     let outRead : List SObs := match tr[i]? with
       | some (s, SEv.outsideRead party a) =>
-        .touch a time :: if partyWithin img ℓ party then [.load party a (s.mem a) time] else []
+        .touch a time :: if partyWithin img ℓ party then [.partyLoad party a (s.mem a) time] else []
       | some (_, SEv.outside _ a _) => [.touch a time]
       | some (_, SEv.trap _) => [.trap time]
       | _ => []
@@ -251,12 +255,20 @@ def observe (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
   (observations img ℓ tr).filter fun o =>
     !(hw.doit && !hw.sampling && match o with | .aluOp .. | .valOp .. => true | _ => false)
 
+/-- The arguments of call `n` as a host with a blind output path answers from them: the payload of an output
+    as zero. -/
+def hostArgs (n : Nat) (args : List Nat) : List Nat :=
+  if img.io.blind = true ∧ (img.io.output n args).isSome = true then
+    args.mapIdx fun j a => if img.io.payloadArg n = some j then 0 else a
+  else args
+
 /-- The answers the host gives to calls that bring no input, in order, each with what the host may answer
-    from: the call, its arguments and the bytes it reads. -/
+    from: the call, its arguments (an output's payload aside, where the output path is blind) and the bytes it
+    reads. -/
 def hostAnswers (tr : STrace) : List ((Nat × List Nat × List Nat) × Nat × List Pending) :=
   tr.filterMap fun p => match p.2 with
     | .call k n args r ps => if (img.io.input n args).isNone then
-        some ((n, args, match img.io.reads n args, p.1.threads k with
+        some ((n, hostArgs img n args, match img.io.reads n args, p.1.threads k with
           | some (a, len), some t => (List.range len).map fun o => t.view p.1.mem (a + o)
           | _, _ => []), r, ps) else none
     | _ => none
@@ -276,8 +288,9 @@ def SameHostChoices (tr tr' : STrace) : Prop :=
     addresses, jump directions and operands the hardware's time depends on; without, those are left out. So what the observer
     sees of a run it sees of a run without secrets. The host answers every call that brings no input as it did
     where the call is the same (`SameHostChoices`), so its free choices cannot absorb a secret. Without time, the
-    transient runs and samples are left out of the environment the runs share: they change no state and show only
-    what the untimed observer does not see, and a secret path may stand where the run without secrets has no
+    transient runs and samples are left out of the environment the runs share: they change no state but the
+    quotient the divider keeps, which only a transient run reads, and show only what the untimed observer does
+    not see, and a secret path may stand where the run without secrets has no
     such run. -/
 def Secure (os : Os) (hw : SHw) (ℓ : Nat) (timed : Bool) : Prop :=
   ∀ tr, Runs img os hw tr → ∃ tr', Runs img os hw tr' ∧ SameHostChoices img tr tr' ∧
@@ -320,6 +333,8 @@ def stepRecord (tr : STrace) (i : Nat) : Option (Option SOpV × Nat × List Nat 
   | some (s, SEv.call k n args r _) => some (tr.op img i, n, args, r, sentBytes img s k n args)
   | some (s, SEv.exec k' rip) => match s.threads k', img.code rip with
     | some t, some (.load _ o) => some (tr.op img i, t.addr o, [], read64 (t.view s.mem) (t.addr o), [])
+    | some t, some (.xchg o _) | some t, some (.cmpxchg o _) =>
+      some (tr.op img i, t.addr o, [], read64 s.mem (t.addr o), [])
     | _, _ => some (tr.op img i, 0, [], 0, [])
   | _ => none
 
@@ -351,6 +366,9 @@ noncomputable def toldIn (tr : STrace) (c n : Nat) : List (Nat × List Nat × Na
         if img.decl.ctxOf t.entry = some c ∧ ∃ x, t.addr o ≤ x ∧ x < t.addr o + 8 ∧
             (∀ p ∈ t.buf, ¬ (p.addr ≤ x ∧ x < p.addr + p.bytes.length)) ∧ tr.ByteFromOutside img i x
         then some (t.addr o, [], read64 (t.view s.mem) (t.addr o), []) else none
+      | some t, some (.xchg o _) | some t, some (.cmpxchg o _) =>
+        if img.decl.ctxOf t.entry = some c ∧ ∃ x, t.addr o ≤ x ∧ x < t.addr o + 8 ∧ tr.ByteFromOutside img i x
+        then some (t.addr o, [], read64 s.mem (t.addr o), []) else none
       | _, _ => none
     | _ => none
     else none

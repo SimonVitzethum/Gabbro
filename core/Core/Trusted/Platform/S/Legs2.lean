@@ -154,7 +154,7 @@ def ReachKept : Prop :=
 def argRegs : List GReg := [.rdi, .rsi, .rdx, .r10, .r8, .r9]
 
 /-- Releases on S: an output marked as a release is made by a thread of a context that may release on its
-    channel, and its payload is the result of a release function (a hash or a comparison in constant time), as
+    channel, and its payload is the result of a release function (a keyed hash or a comparison in constant time), as
     A's `Ctl.rel` requires. -/
 def ReleasesDeclared : Prop :=
   (∀ i k ch q v, tr.output img i k ch q v → tr.op img i = some .released →

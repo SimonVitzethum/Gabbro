@@ -39,9 +39,11 @@ theorem not_allSteps {P : State → Step → Prop} {init : State} {run : Run} {k
 theorem boundsMet_of_none {decl : Decl} {init : State} {run : Run} (hm : ∀ d, decl.memLimit d = none)
     (hh : ∀ l, decl.holdLimit l = none) : BoundsMet decl init run := by
   intro k st _
-  refine ⟨fun d lim hd => ?_, fun l lim c rank hl _ => ?_⟩
+  refine ⟨fun d lim hd => ?_, fun l lim c rank hl _ => ?_, fun c d _ l lim rank hl => ?_⟩
   · rw [hm d] at hd
     cases hd
+  · rw [hh l] at hl
+    cases hl
   · rw [hh l] at hl
     cases hl
 

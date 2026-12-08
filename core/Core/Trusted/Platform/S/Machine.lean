@@ -64,22 +64,34 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
         else s.threads j
       | none => s.threads j, dm.1, s.durable, dm.2, s.starts, s.quot⟩
 
+/-- The quotient and remainder of the last division a transient run completed (a division whose quotient
+    fits), from what the run shows of it: the divider keeps it after the run is undone. -/
+def lastQuot (obs : List (Nat × Nat × Nat)) : Option (Nat × Nat) :=
+  ((obs.filter fun o => o.1 == 1 && o.2.2 != 0 && decide (o.2.1 / o.2.2 < wordMod)).getLast?).map
+    fun o => (o.2.1 / o.2.2, o.2.1 % o.2.2)
+
+/-- A load of eight bytes at `addr` touches the aligned word `w`: its first or its last byte lies in it (an
+    unaligned load reads two words). -/
+def touchesWord (addr : Option Nat) (w : Nat) : Bool :=
+  addr.any fun a => decide (a / 8 = w) || decide ((a + 7) / 8 = w)
+
 /-- The word a transient load of thread `k` that reads the address `addr` (none: no load, a faulting division)
     takes from a source, if the core may forward one from there. Where the core samples its buffers (no row
     `bufferSamplingOff`), any stale entry, any buffered store of any thread, any register and any key. Otherwise
-    a stale entry of the word the load reads (memory-ordering speculation, store bypass), unless the thread
+    a stale entry of a word the load reads (memory-ordering speculation, store bypass; of either word an
+    unaligned load reads), unless the thread
     executed a fence since and the hardware makes `lfence` a barrier, and a store of the thread's own buffer to
     the word it reads, or to another word where the hardware forwards by prediction (no row `dataIndependent`);
     zero; where the core samples its buffers, any value a co-resident party planted; and, for a faulting division,
     the quotient and remainder of the last division the core completed. -/
 def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src → Option Nat
   | .stale i => (s.stale[i]?).bind fun e =>
-      if hw.sampling = true ∨ (addr.map (· / 8) = some (e.2.1 / 8) ∧ ¬ (hw.specBarrier = true ∧ k ∈ e.2.2.2))
+      if hw.sampling = true ∨ (touchesWord addr (e.2.1 / 8) = true ∧ ¬ (hw.specBarrier = true ∧ k ∈ e.2.2.2))
       then some e.2.2.1 else none
   | .buf j p o => if hw.sampling = true ∨ j = k then
       ((s.threads j).bind fun u => u.buf[p]?).bind fun q =>
         ((wordsOf q.addr q.bytes.length)[o]?).bind fun w =>
-          if hw.sampling = true ∨ hw.doit = false ∨ addr.map (· / 8) = some (w / 8) then
+          if hw.sampling = true ∨ hw.doit = false ∨ touchesWord addr (w / 8) = true then
             some (read64 (q.apply fun _ => 0) w) else none
     else none
   | .reg j r => if hw.sampling = true then (s.threads j).map fun u => u.reg r else none
@@ -146,7 +158,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.glitch k r v) ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable, s.stale, s.starts, s.quot⟩
   | spec {s : SState} {k : Nat} {t : Thread} {sc : List SpecStep} {obs : List (Nat × Nat × Nat)} :
       s.threads k = some t → t.done = false → Transient code hw (s.sampleOf hw k) s.starts t s.mem sc obs →
-      SStep code os hw s (.spec k sc obs) s
+      SStep code os hw s (.spec k sc obs) { s with quot := (lastQuot obs).getD s.quot }
   | outside {s : SState} {party a v : Nat} :
       SStep code os hw s (.outside party a v) ⟨s.threads, setByte s.mem a v, s.durable,
         (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot⟩

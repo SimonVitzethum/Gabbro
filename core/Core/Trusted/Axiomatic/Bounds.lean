@@ -68,27 +68,32 @@ def Execution.durAt (x : Execution) (k : Nat) : Nat := (x.event k).elim 0 Ev.dur
 
 /-- Hold-time limits, measured as in A in the domain of the holder: while a context holds a lock it
     acquired at `i`, the events that contexts of its domain perform after `i` and before the lock is
-    released take together at most the lock's declared limit. -/
+    released take together at most the lock's declared limit; and the holder does not switch domain while
+    it holds the lock (else the time it holds it in another domain would count nowhere). -/
 def HoldWithin (x : Execution) (holdLimit : Nat → Option Nat) : Prop :=
   ∀ i c l rank lim, x.event i = some (.lockAcquire c l rank) → holdLimit l = some lim →
-    ∀ ks : List Nat, ks.Nodup →
+    (∀ ks : List Nat, ks.Nodup →
       (∀ k ∈ ks, (∃ e dm, x.event k = some e ∧ x.DomainAt c i dm ∧ x.DomainAt e.ctx k dm) ∧ i < k ∧
         ¬ x.CrashBetween i k ∧ ∀ j, i < j → j < k → x.event j ≠ some (.lockRelease c l)) →
-      (ks.map x.durAt).sum ≤ lim
+      (ks.map x.durAt).sum ≤ lim) ∧
+    ∀ j d, i < j → x.event j = some (.switchDomain c d) → ¬ x.CrashBetween i j →
+      (∀ t, i < t → t < j → x.event t ≠ some (.lockRelease c l)) → False
 
 /-- Every declared clause holds where it is reached. -/
 def ClausesKept (x : Execution) : Prop :=
   ∀ i c holds, x.event i = some (.clause c holds) → holds = true
 
 /-- Typed memory: every access goes, at its offset in its cell, to a slot the layout of the cell declares with
-    exactly the type and width of the access, and no write goes to a cell of code (writable memory is never
+    exactly the type and width of the access, which ends inside the cell, as A's layouts fit their cells, and
+    no write goes to a cell of code (writable memory is never
     executable, as A's memory safety says); and a free or an erasure, which overwrite the whole cell, goes
     through a handle with the right to write, as in A. -/
 def Typed (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∃ n c size owner label kind purpose dur ly,
       x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly) ∧
-        ly (e.loc - h.base) = some (e.ty, e.width) ∧ (e.kind.writes = true → kind ≠ .code)) ∧
+        ly (e.loc - h.base) = some (e.ty, e.width) ∧ e.loc - h.base + e.width ≤ size ∧
+        (e.kind.writes = true → kind ≠ .code)) ∧
   (∀ i c h d, x.event i = some (.free c h d) → h.write = true) ∧
   ∀ i c h, x.event i = some (.erase c h) → h.write = true
 

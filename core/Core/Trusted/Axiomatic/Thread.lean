@@ -64,6 +64,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | alloc (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
       (base gen owner : Nat) :
       x.DomainAt c i owner → (0 < t.reg size → t.reg size % pageWords = 0 → base % pageWords = 0) →
+      base + t.reg size ≤ 2 ^ 64 →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout)
@@ -72,19 +73,19 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | load (r k off : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (v lb : Nat) :
       ReadValue x rf v → x.CellLabel (t.cap k) lb →
       Emits x hw dur c i t (.load r k off order ty width)
-        (.access (t.cap k) ⟨c, .read, (t.cap k).base + t.reg off, order, v, rf, width, ty, 0⟩ none
+        (.access (t.cap k) ⟨c, .read, t.addr k off, order, v, rf, width, ty, 0⟩ none
           (dur (.load r k off order ty width)))
         (t.put r v (joinLabel lb (t.lab off))).next
   | store (k off v : Reg) (order : Order) (ty width : Nat) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
       Emits x hw dur c i t (.store k off v order ty width auth)
-        (.access (t.cap k) ⟨c, .write, (t.cap k).base + t.reg off, order, t.reg v, none, width, ty, joinLabel (t.lab v) (t.lab off)⟩
+        (.access (t.cap k) ⟨c, .write, t.addr k off, order, t.reg v, none, width, ty, joinLabel (t.lab v) (t.lab off)⟩
           ai (dur (.store k off v order ty width auth)))
         t.next
   | swap (r k off v : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (old lb : Nat) :
       ReadValue x rf old → x.CellLabel (t.cap k) lb →
       Emits x hw dur c i t (.swap r k off v order ty width)
-        (.access (t.cap k) ⟨c, .rmw, (t.cap k).base + t.reg off, order, t.reg v, rf, width, ty, joinLabel (t.lab v) (t.lab off)⟩ none
+        (.access (t.cap k) ⟨c, .rmw, t.addr k off, order, t.reg v, rf, width, ty, joinLabel (t.lab v) (t.lab off)⟩ none
           (dur (.swap r k off v order ty width)))
         (t.put r old (joinLabel lb (t.lab off))).next
   | fence (order : Order) : Emits x hw dur c i t (.fence order) (.fence c order) t.next
@@ -159,7 +160,7 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
       (∃ r tg, code.instr t.pc = some (.branch r tg) ∧ (pc' = tg ∨ pc' = t.pc + 1)) ∨
         ∃ tg, code.instr t.pc = some (.jump tg) ∧ pc' = t.pc + 1
   | .forward idx => ∃ r k off order ty width a' v, code.instr t.pc = some (.load r k off order ty width) ∧
-      fw[idx]? = some (a', v) ∧ (a' = (t.cap k).base + t.reg off ∨ hw.storeBypass = true)
+      fw[idx]? = some (a', v) ∧ (a' = t.addr k off ∨ hw.storeBypass = true)
   | .pass => ∃ ins, code.instr t.pc = some ins ∧ ins.passable = true
   | .alloc _ => ∃ k size label kind purpose layout exec,
       code.instr t.pc = some (.alloc k size label kind purpose layout exec)
@@ -214,7 +215,7 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
   | forward {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order}
       {ty width v lb a' : Nat} {sc : List TChoice} (idx : Nat) :
       code.instr t.pc = some (.load r k off order ty width) → fw[idx]? = some (a', v) →
-      (a' = (t.cap k).base + t.reg off ∨ hw.storeBypass = true) →
+      (a' = t.addr k off ∨ hw.storeBypass = true) →
       TransientB x code hw c i fw n (t.put r v lb).next
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' sc →
       TransientB x code hw c i fw (n + 1) t w w' (.forward idx :: sc)
@@ -421,7 +422,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
         p.2 = .crash ∨
       (∃ base size gen owner label purpose ly, p.2 = .alloc c base size gen owner label .data purpose 0 ly ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
-        base % pageWords = 0 ∧ size % pageWords = 0) ∨
+        base % pageWords = 0 ∧ size % pageWords = 0 ∧ base + size ≤ 2 ^ 64) ∨
       (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
         x.LiveAt p.1 h.base h.gen) ∨
       (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧

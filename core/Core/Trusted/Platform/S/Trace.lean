@@ -266,10 +266,10 @@ def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
   i < j ∧
   (tr.DrainOf img i j ∨
     (∃ s a b, tr.DrainOf img s i ∧ tr.access img s = some a ∧ a.atomic = true ∧ tr.access img j = some b ∧
-      b.atomic = true ∧ b.addr = a.addr ∧ tr.ReadsMemory j b.thread b.addr ∧
+      b.atomic = true ∧ (b.writes = false ∨ b.locked = true) ∧ b.addr = a.addr ∧ tr.ReadsMemory j b.thread b.addr ∧
       ∀ m o, i < m → m < j → o < 8 → ¬ tr.WritesMem img m (b.addr + o)) ∨
     (∃ a b, tr.access img i = some a ∧ a.locked = true ∧ tr.access img j = some b ∧ b.atomic = true ∧
-      b.addr = a.addr ∧ (b.locked = true ∨ (tr.ReadsMemory j b.thread b.addr ∧
+      b.addr = a.addr ∧ (b.locked = true ∨ (b.writes = false ∧ tr.ReadsMemory j b.thread b.addr ∧
         ∀ m o, i < m → m < j → o < 8 → ¬ tr.WritesMem img m (b.addr + o)))) ∨
     (∃ k t th, tr.thread i = some k ∧ tr.threadAt (i + 1) k = some th ∧ th.buf = [] ∧ tr.starts i t ∧
       tr.thread j = some t ∧ ¬ CrashBetween tr i j) ∨

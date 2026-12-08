@@ -218,6 +218,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
              taken := fun k' q => if k' = k ∧ img.io.input n args = some q then some τ.now
                else if (s.threads k').isNone then τ.taken k q else τ.taken k' q,
              pcs := fun k' => if (s.threads k').isNone then [(τ.whole k, τ.wholeAns k, none, 0)] else τ.pcs k',
+             ctCmp := fun k' => if k' = k then false else τ.ctCmp k',
              mem := match stopped with
                | some (j, u) => (u.buf.zip (τ.buf j)).foldl (fun m q => fun x =>
                    if q.1.addr ≤ x ∧ x < q.1.addr + q.1.bytes.length then q.2 else m x) τ.mem
@@ -229,6 +230,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
   | (_, .evict w) => { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.mem x else τ.dur x }
   | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot }
   | (_, .outside party a _) => { τ with mem := fun x => if x = a then img.decl.partyLabel party else τ.mem x }
+  | (_, .spec k _ obs) => if obs.any (fun o => o.1 == 1) then { τ with quot := τ.quot ||| τ.whole k } else τ
   | (_, _) => τ
 
 /-- The labels after one step, which is counted. -/

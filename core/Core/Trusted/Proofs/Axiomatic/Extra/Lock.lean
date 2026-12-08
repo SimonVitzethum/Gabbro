@@ -221,7 +221,7 @@ theorem indepHold : (∀ j, j < bLegCount → j ≠ 25 → (bFullList xHoldLong 
   refine ⟨bFull_of (fun j hj _ => lockish_guarantees rfl _ _ rfl (ofList_wf _ _ hsw) xHoldLong_lockDiscipline
     xHoldLong_lockExclusive j hj) extraHold, fun h => ?_⟩
   have h' : HoldWithin xHoldLong (fun _ => some 0) := h
-  have := h' 0 0 7 1 0 rfl rfl [1] (List.pairwise_singleton _ 1) (fun k hk => by
+  have := (h' 0 0 7 1 0 rfl rfl).1 [1] (List.pairwise_singleton _ 1) (fun k hk => by
     rw [List.mem_singleton] at hk
     subst hk
     exact ⟨⟨_, 0, rfl, domainAt_zero rfl rfl 0 0, domainAt_zero rfl rfl 0 1⟩, by omega, xHoldLong_noCrash 0 1,
