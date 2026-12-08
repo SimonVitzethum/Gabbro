@@ -43,7 +43,8 @@ structure Ctl where
       message register `m`: an answer received at a later position is one the context has not taken. -/
   taken : Reg → Nat := fun _ => 0
 
-/-- The handle an empty handle register holds; it names no allocation. -/
+/-- The handle an empty handle register holds: read-only and with no rights; it grants nothing a context does
+    not hold already (an allocation at address zero, generation zero, shares its address and generation). -/
 def noCap : Cap := { loc := 0, gen := 0, write := false }
 
 /-- The control of context `c` at its entry. -/

@@ -90,7 +90,8 @@ public import Core.Trusted.Axiomatic.FlowB
   that the instructions S does not observe take time independent of their data: S observes the address of
   every access and of every transient one, every jump direction, every division's operands, the operands of
   every unkeyed hash, the arguments of every system call (the payload of every output under a blind contract
-  aside, a declared release included only there) with the bytes the host reads for it, and, unless the rows
+  aside, a declared release included only there) and, under a contract that is not blind, every other
+  register and the flags of the caller, with the bytes the host reads for it, and, unless the rows
   `dataIndependent` and `bufferSamplingOff` are both selected, every arithmetic and comparison operand, every
   value a register move or `setcc` writes and every word a load, a store or a locked instruction moves, with
   the words of its line; a device
@@ -119,7 +120,9 @@ public import Core.Trusted.Axiomatic.FlowB
   lets another process read them through it), and its handling of a page takes time and leaves a footprint that
   depend on the page's address only; its time and its footprint in the
   caches on a call depend only on the call's number, the ranges it reads and fills and the addresses it stores
-  to, its arguments and every register of the caller (the host saves them on entry), the bytes it reads and,
+  to, its arguments and, under a contract that is not blind, every register of the caller (the host saves them
+  on entry; a blind host saves and handles them in time and footprint independent of their values), the
+  bytes it reads and,
   of an input, the answer and the bytes it stores, which S shows
   a co-resident party, but not on the payload of an output nor on the answer of an input under a contract that states a blind path (`S.SysIO.blind`, contract
   `1` of the catalogue), where it also answers an output alike whatever its payload;

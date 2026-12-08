@@ -397,7 +397,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   ∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i c pc n cell w ch' sc, M.execsB p h x ∧
     x.event i = some (.spec c pc n cell w sc) ∧ ch' ∈ sc ∧ ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc
 
-/-- The goal over the trusted base for the model `M`, under the one catalogue of rows. -/
+/-- The goal over the trusted base for the model `M`, under the one catalogue of rows (and the program's own code
+    ends below its declared device base, so no device program replaces any of it). -/
 def GabbroGoal (M : CodeModel) : Prop :=
   M.NonVacuous ∧
   (∀ p, M.accepts p → DeclsWellFormed p) ∧
@@ -453,6 +454,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
     FaultsMasked (M.execsA p h) k pt ∧ FaultsMasked (M.execsB p h) k pt) ∧
   S.SGoal M.srules M.sdeclOf M.scontract (fun p => M.accepts p = true) M.hwOkS ∧
-  ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ M.SRealises p
+  ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ M.SRealises p ∧
+    ∀ a, deviceBaseOfText p ≤ a → (M.elaborate p).instr a = none
 
 end Gabbro.Core.Goal

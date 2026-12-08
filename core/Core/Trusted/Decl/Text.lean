@@ -244,6 +244,11 @@ def triplesOf : List Nat → List (Nat × Nat × Nat)
   | a :: b :: c :: rest => (a, b, c) :: triplesOf rest
   | _ => []
 
+/-- Every direction among the words read four at a time is `0` or `1`. -/
+def dirsOk : List Nat → Bool
+  | _ :: d :: _ :: _ :: rest => decide (d ≤ 1) && dirsOk rest
+  | _ => true
+
 /-- The words read four at a time as transitions with a direction (`1` is `true`). -/
 def quadsOf : List Nat → List (Nat × Bool × Nat × Nat)
   | a :: d :: b :: c :: rest => (a, d == 1, b, c) :: quadsOf rest
@@ -289,7 +294,7 @@ def declList (k : List Char) (rest : List (List Char)) : Option DeclLine :=
   else if k == "session".toList then
     match rest.map natOfChars with
     | some ch :: some q :: some side :: ts =>
-      if side ≤ 1 && ts.all Option.isSome && ts.length % 4 = 0 then
+      if side ≤ 1 && ts.all Option.isSome && ts.length % 4 = 0 && dirsOk (ts.filterMap id) then
         some (.session ch q (side == 1) (quadsOf (ts.filterMap id)))
       else none
     | _ => none
@@ -358,9 +363,11 @@ def headerLine (line : List Char) : Bool :=
   | w :: _ => w == "declare".toList
   | [] => true
 
-/-- The first word of the line is `declare` in any case, whatever else it holds (a mistyped declaration). -/
+/-- The letters of the first word of the line begin with `declare` in any case, whatever else it holds (a
+    mistyped declaration, or one whose words a character other than a space or a tab joins, as a non-breaking
+    space). -/
 def declareLine (line : List Char) : Bool := match wordsOf line with
-  | w :: _ => (w.filter Char.isAlpha).map Char.toLower == "declare".toList | [] => false
+  | w :: _ => "declare".toList.isPrefixOf ((w.filter Char.isAlpha).map Char.toLower) | [] => false
 
 /-- The header of a text: its first lines up to the first line that is neither empty nor a `declare` line. -/
 def headerOf (text : String) : List (List Char) := (splitChars (· == '\n') text.toList).takeWhile headerLine
