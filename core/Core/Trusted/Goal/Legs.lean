@@ -178,12 +178,15 @@ open Classical in
     to buffer sampling too (rows 5, 10, 12 and 15), since only there the operation shows nothing of its data, no
     transient run reaches a `mac` and shows its result, an oracle under the key, and no co-resident party samples
     a key from the buffers of the core. A program under a host contract with a blind path selects data-independent timing
-    (row 5) too: only there does the processor move a payload the host leaves unseen without showing it. -/
+    (row 5) too: only there does the processor move a payload the host leaves unseen without showing it. A program that compares in constant time (`ctEq`) selects row 5 as well: the words a comparison
+    reads reach no view of the hardware, so only on hardware whose time and footprint follow no value
+    (no value-following prefetcher, a fixed clock) does the comparison show nothing of them. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p ++ (if (∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
       ∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex) then [5, 10, 12, 15] else []) ++
+    (if ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b) then [5] else []) ++
     (if ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false = true then [5] else [])
 
 /-- The selected rows of the one catalogue hold of the hardware choice `h`, and the host it stands for takes a
@@ -305,9 +308,11 @@ def CodeModel.AList (M : CodeModel) (p : String) (es : List (Option CEv)) : List
 
 /-- The legs of A that hold on every run of A by the construction of the machine, so no program breaks them:
     constant time is the selected row `compare` (index 9), events are faithful and reads name real writes
-    because the code reads what memory holds and the outside only writes (indices 18 and 27). They stay
+    because the code reads what memory holds and the outside only writes (indices 18 and 27), and the cells
+    that are not freed lie apart because the allocator and the outside create a cell only apart from them
+    (index 20, as B's index 3). They stay
     legs of the goal; the predicates themselves are broken by step lists in `Proofs.Ref`. -/
-def aBuiltIn : List Nat := [9, 18, 27]
+def aBuiltIn : List Nat := [9, 18, 20, 27]
 
 /-- The legs of B that hold on every execution of B by its construction (`ExecutionOf`): well-formedness,
     disjoint cells, exclusive locks and real reads-from are part of the runtime (indices 0, 3, 18, 19), and
