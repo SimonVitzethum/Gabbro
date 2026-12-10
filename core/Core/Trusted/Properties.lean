@@ -274,20 +274,20 @@ def RaceFree (init : State) (steps : Run) : Prop :=
     the program grants to a context of the program goes to one that runs (started and not ended), so no grant parks a cell with a context that never
     ends and thereby escapes leak freedom; and no context forces out a context that runs a declared device
     (a program cannot stop its TPM or its IOMMU and take their keys and tables). -/
-def outsideClearAt (decl : Decl) (s : State) : Step → Prop
+def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
   | .grant c d cap _ => (decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
-      ∀ cell, s.cells cap.loc = some cell → cap.loc % pageWords = 0 ∧ cell.size % pageWords = 0) ∧
+      ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
       (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)
   | .share _ d cap => decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
-      ∀ cell, s.cells cap.loc = some cell → cap.loc % pageWords = 0 ∧ cell.size % pageWords = 0
+      ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0
   | .spawn _ c' _ => decl.outside c' = false
   | .preempt _ c' => decl.device c' = false
   | _ => True
 
 /-- Outside clearance in a run: every step satisfies `outsideClearAt` in the state before it. -/
-def OutsideCleared (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (outsideClearAt decl)
+def OutsideCleared (decl : Decl) (hw : Hw) (init : State) (steps : Run) : Prop := AllSteps init steps (outsideClearAt decl hw)
 
 /-- Faithful events: an access event belongs to the context that performs the step, and a read reports
     what it really reads. A read that names a write (`rf`) names an earlier write event to the same

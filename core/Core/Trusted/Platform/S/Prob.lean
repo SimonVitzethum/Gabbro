@@ -66,7 +66,7 @@ def pickS (A : SAdversary) (h : List SChoice) (d : Nat) : SChoice :=
 /-- The adversary makes only steps of S, or waits, and keeps the host contract: fresh mappings and outside
     writes only through open windows. -/
 def ValidS (A : SAdversary) : Prop :=
-  (∀ h, ReachedS img os hw A h → FreshMaps img.io img.decl.durable (traceOf os h) ∧ OutsideKeeps (traceOf os h) img hw.confined) ∧
+  (∀ h, ReachedS img os hw A h → FreshMaps img.io img.decl.durable (traceOf os h) ∧ OutsideKeeps (traceOf os h) img hw hw.confined) ∧
   ∀ h d, ReachedS img os hw A h → Ref.Drawable (drawS img (A h)) d →
     ((pickS img os hw A h d).1 = none ∧ (pickS img os hw A h d).2 = lastS os h) ∨
     ∃ e, (pickS img os hw A h d).1 = some e ∧ SStep img.code os hw (lastS os h) e (pickS img os hw A h d).2

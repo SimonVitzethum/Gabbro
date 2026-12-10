@@ -38,7 +38,7 @@ def SEv.thread : SEv → Option Nat
 /-- The runs of an image from its start under `os` and `hw`, along which the operating system maps fresh
     memory (`FreshMaps`) and the outside writes only what it was given (`OutsideKeeps`). -/
 def Runs (img : SImage) (os : Os) (hw : SHw) (tr : STrace) : Prop :=
-  (∃ s, SRun img os hw (SState.start os) tr s) ∧ FreshMaps img.io img.decl.durable tr ∧ OutsideKeeps tr img hw.confined
+  (∃ s, SRun img os hw (SState.start os) tr s) ∧ FreshMaps img.io img.decl.durable tr ∧ OutsideKeeps tr img hw hw.confined
 
 section
 variable (img : SImage)

@@ -48,12 +48,12 @@ def StoresWithinLabel (x : Execution) : Prop :=
     grant by a context of the program to a context of the program goes to one that runs: context `0` or one
     spawned before with no crash since, and neither ended nor forced out since its last crash; and no context
     spawns an outside party (so none forces one out), as in A: forcing out a guest never stops a bus master. -/
-def OutsideCleared (x : Execution) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
+def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
   (∀ i c d h, ((∃ a, x.event i = some (.grant c d h a)) ∨ x.event i = some (.share c d h)) →
     outside d = true → (∀ lb, x.CellLabel h lb → Flows lb (clearance d)) ∧
       (∀ a size owner l purpose, ¬ x.Created a h.base size h.gen owner l .key purpose) ∧
       ∀ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose →
-        h.base % pageWords = 0 ∧ size % pageWords = 0) ∧
+        h.base % hw.pageWords = 0 ∧ size % hw.pageWords = 0) ∧
   (∀ i c d h a, x.event i = some (.grant c d h a) → outside c = false → outside d = false →
     (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) ∧
     ∀ e, e < i → (x.event e = some (.endCtx d) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ d hs)) →

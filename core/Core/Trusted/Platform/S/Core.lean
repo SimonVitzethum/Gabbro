@@ -293,6 +293,10 @@ structure SHw where
   /-- The parties outside the program that the platform confines to the windows the program opens to them (the
       row `confined` selects it per party, as in A); every other party reads and writes any byte. -/
   confined : Nat → Bool := fun _ => false
+  /-- The bytes of a page: the host maps whole pages, so a party confined to a region reaches every byte
+      of the pages its extent touches (`WindowOpen`). 4096 today; other machines map larger pages, and
+      `hwOkS` ties this to the word page size of the hardware choice. -/
+  pageBytes : Nat := 4096
 
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
     memory as the thread reads it, the results it may return, the stores it may make into the thread's

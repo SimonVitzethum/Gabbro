@@ -191,19 +191,30 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     S.Runs (M.simage p) os hw tr ∧ tr.output (M.simage p) i k ch q v ∧
     (M.simage p).io.blind = true ∧ ¬ S.DeclaredRelease tr (M.simage p) i k ch ∧
     ¬ S.LFlows (tr.outLabel (M.simage p) i k) 0) ∧
-  (∀ j, j < (M.AList "" []).length → j ∉ aBuiltIn → ∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ es u,
-    ReachesBy (M.step p h) (M.init p) es u ∧ ¬ (M.AList p es).getD j True) ∧
-  (∀ j, j < (M.BList "" (Execution.ofList [] fun _ => 0)).length → j ∉ bBuiltIn → ∃ p h, ¬ M.accepts p ∧
-    M.rowsHold p h ∧ ∃ x, M.execsB p h x ∧ ¬ (M.BList p x).getD j True) ∧
-  (∀ j, j < (sRunList [] (M.simage "")).length → ∃ p os hw tr, ¬ M.accepts p ∧ M.hwOkS p hw ∧
+  (∀ j, j < (M.AList "" { dur := fun _ _ _ => 0, timingCell := fun _ => 0, touch := fun _ _ _ => 0,
+      wall := fun _ => 0, isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false,
+      faults := false, cpuFaults := false, crashes := false, mca := false,
+      outsideTouches := fun _ => true, specBarrier := false } []).length → j ∉ aBuiltIn → ∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ es u,
+    ReachesBy (M.step p h) (M.init p) es u ∧ ¬ (M.AList p h es).getD j True) ∧
+  (∀ j, j < (M.BList "" { dur := fun _ _ _ => 0, timingCell := fun _ => 0, touch := fun _ _ _ => 0,
+      wall := fun _ => 0, isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false,
+      faults := false, cpuFaults := false, crashes := false, mca := false,
+      outsideTouches := fun _ => true, specBarrier := false } (Execution.ofList [] fun _ => 0)).length → j ∉ bBuiltIn → ∃ p h, ¬ M.accepts p ∧
+    M.rowsHold p h ∧ ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD j True) ∧
+  (∀ j, j < (sRunList [] (M.simage "") { crashes := false, faults := false, bufLimit := none, cpuFaults := false,
+      hash := fun _ _ => 0, mac := fun _ _ => 0, keyOf := fun _ _ => 0,
+      imulFlags := fun _ _ _ => ⟨false, false, false, 0⟩, divFlags := fun _ _ _ => ⟨false, false, false, 0⟩,
+      retAddr := fun _ => 0, rflags := fun _ => 0, doit := false, specBarrier := false,
+      undef := fun _ _ _ _ => (0, 0, ⟨false, false, false, 0⟩), sampling := false, specFollowsCode := false,
+      confined := fun _ => false, pageBytes := 4096 }).length → ∃ p os hw tr, ¬ M.accepts p ∧ M.hwOkS p hw ∧
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
-    ¬ (sRunList tr (M.simage p)).getD j True) ∧
+    ¬ (sRunList tr (M.simage p) hw).getD j True) ∧
   (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ => False, fun _ _ => none, fun _ => false, fun _ => false, fun _ => 0,
       ⟨false, false, false, 0⟩, fun _ _ _ _ _ => 0, fun _ _ _ _ => ⟨false, false, false, 0⟩, fun _ _ => none,
       fun _ _ => 0, fun _ => ⟨false, false, false, 0⟩, fun _ _ regs _ => regs, fun _ _ _ f => f⟩
       ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ _ _ => ⟨false, false, false, 0⟩,
         fun _ _ _ => ⟨false, false, false, 0⟩, fun _ => 0, fun _ => 0, false, false,
-        fun _ _ _ _ => (0, 0, ⟨false, false, false, 0⟩), false, false, fun _ => false⟩).length →
+        fun _ _ _ _ => (0, 0, ⟨false, false, false, 0⟩), false, false, fun _ => false, 4096⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ M.SRealises p) ∧
@@ -380,7 +391,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       (M.decl p).outside (durableOfText p)) []) ∧
   (∃ p os hw, ∃ tr : S.STrace, ∃ s, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ hw.sampling = true ∧
     S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧ S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧
-    S.OutsideKeeps tr (M.simage p) hw.confined ∧ (∀ c, IdealRun.Done (S.implS (M.simage p) os hw) c s) ∧
+    S.OutsideKeeps tr (M.simage p) hw hw.confined ∧ (∀ c, IdealRun.Done (S.implS (M.simage p) os hw) c s) ∧
     (∃ pre post j a₁ a₂ r v, ∃ s₁ s₂ s₃ : S.SState,
       tr = pre ++ (s₁, .exec j a₁) :: (s₂, .sampled (.reg j r) v) :: (s₃, .exec j a₂) :: post ∧
       (S.implS (M.simage p) os hw).visible (some (.exec j a₁)) = false ∧
@@ -404,8 +415,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
   M.NonVacuous ∧
   (∀ p, M.accepts p → DeclsWellFormed p) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
-    M.AGuarantees p es) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsB p h x → M.BGuarantees p x) ∧
+    M.AGuarantees p h es) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsB p h x → M.BGuarantees p h x) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ (M.execsB p h) ∧
     ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ) ∧

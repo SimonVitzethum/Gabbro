@@ -111,7 +111,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | branchTaken (r : Reg) (t : Nat) : l.reg r ≠ 0 → Exec hw s c l d (.branch r t) none { l with pc := t }
   | branchNext (r : Reg) (t : Nat) : l.reg r = 0 → Exec hw s c l d (.branch r t) none l.next
   | alloc (k : Reg) (size : Reg) (label : Nat) (kind : Nat) (purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat) :
-      (0 < l.reg size → l.reg size % pageWords = 0 → base % pageWords = 0) →
+      (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
       Exec hw s c l d (.alloc k size label kind purpose layout exec)
@@ -210,11 +210,11 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
     party outside can add a cell to what a device unit holds (a DMA device cannot add an IOMMU mapping). Memory once provided stays: a host or device that
     takes it back (unmapping it, unplugging it) stops the machine, which is a crash of the host
     (`Hw.crashes`), never a step the program sees. -/
-def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
+def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
   | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64
   | .access c cap ev a dur => decl.outside c = true ∧
       (conf c = true → cap ∈ s.held c ∧ cap.write = true ∧ (cap.loc, cap.gen) ∉ s.revoked ∧
-        ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages cap.loc cell.size ev.loc ∧
+        ∃ cell, s.cells cap.loc = some cell ∧ cap.gen = cell.gen ∧ OnPages hw cap.loc cell.size ev.loc ∧
         (cap.loc ≤ ev.loc → ev.loc < cap.loc + cell.size → cell.layout (ev.loc - cap.loc) = some (ev.ty, ev.width))) ∧
       ev.ctx = c ∧ ev.kind = .write ∧ ev.order = .rlx ∧ ev.rf = none ∧ ev.label = 0 ∧ a = none ∧ dur = 0 ∧
       ev.value < 2 ^ 64
@@ -226,7 +226,7 @@ def OutsideStep (decl : Decl) (conf : Ctx → Bool) (faults crashes : Bool) (s :
       (∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
-      layout = rawLayout size ∧ base % pageWords = 0 ∧ size % pageWords = 0 ∧ base + size ≤ 2 ^ 64
+      layout = rawLayout size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64
   | .grant c d cap a => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ a = none ∧
       decl.device d = false
   | .share c d cap => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ decl.device d = false
@@ -452,7 +452,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)),
           u.timeline ++ [(c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))]⟩
   | env {u : CSys} {r : Step} :
-      (¬ CodeFinal decl u ∨ r = .crash) → OutsideStep decl hw.confined hw.faults hw.crashes u.ref r →
+      (¬ CodeFinal decl u ∨ r = .crash) → OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref r →
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch, u.timeline⟩
   | spec {u : CSys} {c : Ctx} {pc n w : Nat} {sc : List TChoice} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →

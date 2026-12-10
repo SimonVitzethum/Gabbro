@@ -58,7 +58,7 @@ noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=
     and confines exactly the parties the row `confined` names to the windows the program opens to them. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.CryptoOk ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
-    hw.keyOf = h.keyOf ∧
+    hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧
     (hw.crashes = true → h.crashes = true) ∧
     (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧
     (∀ i, hw.retAddr i < 2 ^ 32) ∧ ((∃ i ∈ M.rowsOfS p, i % 16 = 5) → hw.doit = true) ∧
@@ -84,7 +84,7 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     has only sequentially consistent atomics, no run on S executes a plain store marked atomic. -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw (S.SState.start os) tr s →
-    S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr → S.OutsideKeeps tr (M.simage p) hw.confined →
+    S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr → S.OutsideKeeps tr (M.simage p) hw hw.confined →
     (∀ (i : Nat) st k rip t c, tr[i]? = some (st, S.SEv.exec k rip) → st.threads k = some t →
       (M.simage p).decl.ctxOf t.entry = some c → (M.sdeclOf p).device c = false) ∧
     ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.crashes = hw.crashes ∧ h.faults = hw.faults ∧
@@ -105,7 +105,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
     h.cpuFaults = false →
     ∀ hw : S.SHw, hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
     ∃ keyOf os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os { hw with keyOf := keyOf } (S.SState.start os) tr s ∧
-      S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧ S.OutsideKeeps tr (M.simage p) hw.confined ∧
+      S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧ S.OutsideKeeps tr (M.simage p) hw hw.confined ∧
       S.exchangesAll (M.simage p) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
       (∀ party, (M.decl p).outside party = true ∨ (M.sdeclOf p).device party = true →
@@ -118,9 +118,9 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
       (M.simage p).code rip = some (.store o r) → (M.simage p).ann rip ≠ some .atomic)
 
 /-- The legs of a run of an image on S, one by one. -/
-def sRunList (tr : S.STrace) (img : S.SImage) : List Prop :=
+def sRunList (tr : S.STrace) (img : S.SImage) (hw : S.SHw) : List Prop :=
   [S.MemSafe tr img, S.Disjoint tr img, S.RaceFree tr img, S.LockDiscipline tr img, S.LockExclusive tr img,
-   S.Confined tr img, S.NoLeak tr img, S.Erasure tr img, S.MemoryWithin tr img, S.NoDownFlow tr img,
+   S.Confined tr img hw, S.NoLeak tr img, S.Erasure tr img, S.MemoryWithin tr img, S.NoDownFlow tr img,
    S.ClausesKept tr img, S.Required tr img, S.AskProvenance tr img, S.Current tr img, S.CryptoHygiene tr img,
    S.ConstTime tr img, S.BudgetsMet tr img, S.HoldWithin tr img, S.CrashConsistent tr img,
    S.ProtocolsKept tr img, S.ReachKept tr img, S.ReleasesDeclared tr img, S.OncePerStart tr img,

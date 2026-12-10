@@ -74,20 +74,20 @@ def Execution.ReadableCell (x : Execution) (outside conf : Ctx → Bool) (cleara
 
 /-- The observer at level `ℓ` can read the location `l`: one of its parties is unconfined, or holds a
     handle at some event to a cell whose pages contain `l` (the protection maps whole pages). -/
-def Execution.ReadableLoc (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat) (ℓ : Nat)
+def Execution.ReadableLoc (x : Execution) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat) (ℓ : Nat)
     (l : Nat) : Prop :=
   ∃ d, Observer outside clearance ℓ d ∧
     (conf d = false ∨ ∃ h' j a size owner label kind purpose, x.Holds d h' j ∧
-      x.Created a h'.base size h'.gen owner label kind purpose ∧ OnPages h'.base size l)
+      x.Created a h'.base size h'.gen owner label kind purpose ∧ OnPages hw h'.base size l)
 
 /-- The observer at level `ℓ` can read the location `l` at event `i`: one of its parties is unconfined, or holds at
     `i` a handle to a cell whose pages contain `l` (a mapping not taken back: a party keeps reading memory it
     was given after another context freed the cell and the address was used again). -/
-def Execution.ReadableLocAt (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat) (ℓ : Nat)
+def Execution.ReadableLocAt (x : Execution) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat) (ℓ : Nat)
     (i l : Nat) : Prop :=
   ∃ d, Observer outside clearance ℓ d ∧
     (conf d = false ∨ ∃ h' a size owner label kind purpose, x.Holds d h' i ∧
-      x.Created a h'.base size h'.gen owner label kind purpose ∧ OnPages h'.base size l)
+      x.Created a h'.base size h'.gen owner label kind purpose ∧ OnPages hw h'.base size l)
 
 /-- The cell of the handle `h` has a label above `ℓ`. -/
 def Execution.CellAbove (x : Execution) (h : Handle) (ℓ : Nat) : Prop :=
@@ -107,7 +107,7 @@ open Classical in
 /-- What the observer at level `ℓ` sees of an event, under the declared releases `release`: a write is seen
     where the observer can read its cell or its location then, or its location at a later event before any
     update of that location in between. -/
-noncomputable def Execution.obsOf (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
+noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
     (release : Ctx → Nat → Bool) (ℓ i : Nat) : Option Ev → Option Obs
   | some (.send c m ch rel _) =>
     if outside c = false ∧ Flows ch ℓ then
@@ -116,21 +116,21 @@ noncomputable def Execution.obsOf (x : Execution) (outside conf : Ctx → Bool) 
   | some (.ask c q) => if outside c = false then some (.asked c q) else none
   | some (.access h e _ _) =>
     if outside e.ctx = false ∧ e.kind.writes = true ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
-        x.ReadableLocAt outside conf clearance ℓ i e.loc ∨
-        ∃ j, i < j ∧ x.ReadableLocAt outside conf clearance ℓ j e.loc ∧ ∀ k, i < k → k < j → ¬ x.Updates k e.loc) then
+        x.ReadableLocAt hw outside conf clearance ℓ i e.loc ∨
+        ∃ j, i < j ∧ x.ReadableLocAt hw outside conf clearance ℓ j e.loc ∧ ∀ k, i < k → k < j → ¬ x.Updates k e.loc) then
       some (.wrote e.ctx e.loc e.value)
     else if outside e.ctx = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
-        x.ReadableLocAt outside conf clearance ℓ i e.loc) then
+        x.ReadableLocAt hw outside conf clearance ℓ i e.loc) then
       some (.touched e.ctx e.loc)
     else none
   | some (.alloc c base size gen _ _ _ _ _ _) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ base gen ∨
-        ∃ l, base ≤ l ∧ l < base + size ∧ x.ReadableLocAt outside conf clearance ℓ i l) then
+        ∃ l, base ≤ l ∧ l < base + size ∧ x.ReadableLocAt hw outside conf clearance ℓ i l) then
       some (.created c base size gen)
     else none
   | some (.erase c h) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
-        ∃ l, x.Covers h l ∧ x.ReadableLocAt outside conf clearance ℓ i l) then
+        ∃ l, x.Covers h l ∧ x.ReadableLocAt hw outside conf clearance ℓ i l) then
       some (.erased c h.base h.gen)
     else none
   | some (.free c h _) =>
@@ -147,7 +147,7 @@ noncomputable def Execution.obsOf (x : Execution) (outside conf : Ctx → Bool) 
       some (.narrowed c h.base h.gen r)
     else none
   | some (.wrap c _ dest) =>
-    if outside c = false ∧ x.ReadableLoc outside conf clearance ℓ dest then some (.wrapped c dest) else none
+    if outside c = false ∧ x.ReadableLoc hw outside conf clearance ℓ dest then some (.wrapped c dest) else none
   | some (.grant c d h _) =>
     if outside c = false ∧ Observer outside clearance ℓ d then some (.gained d h) else none
   | some (.share c d h) =>
@@ -180,10 +180,10 @@ noncomputable def Execution.viewOf (x : Execution) (outside : Ctx → Bool) (lev
   | _ => none
 
 /-- The observations at level `ℓ` with their times, in the order of the events. -/
-noncomputable def Execution.lowOutputs (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
+noncomputable def Execution.lowOutputs (x : Execution) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
     (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated : Nat → Bool) (ℓ : Nat) : List (Obs × Nat) :=
   (List.range x.size).flatMap fun i =>
-    ((x.obsOf outside conf clearance release ℓ i (x.event i)).toList ++ (x.viewOf outside level ℓ i).toList).map
+    ((x.obsOf hw outside conf clearance release ℓ i (x.event i)).toList ++ (x.viewOf outside level ℓ i).toList).map
       fun o => (o, x.timeAt isolated i)
 
 /-- The inputs at level `ℓ` with their times, in the order of the events: a matching run must let them
@@ -203,13 +203,13 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) :
     whose secrets at `ℓ` are zero, with the same timed inputs, the same touches of the outside to the timing
     cells it shares (`shared`) and the same starts of transient runs, the same timed observations at `ℓ`, and the same states of the shared timing
     cells as a co-resident party with the wall clock `wall` probes them. -/
-def NoninterferentAt (E : Execution → Prop) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
+def NoninterferentAt (E : Execution → Prop) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
     (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated shared : Nat → Bool)
     (wall : List (Ctx × Nat) → Nat) (ℓ : Nat) : Prop :=
   ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside ℓ ∧ x'.lowInputs outside isolated ℓ = x.lowInputs outside isolated ℓ ∧
     x'.noiseList = x.noiseList ∧
-    x'.lowOutputs outside conf clearance release level isolated ℓ =
-      x.lowOutputs outside conf clearance release level isolated ℓ ∧
+    x'.lowOutputs hw outside conf clearance release level isolated ℓ =
+      x.lowOutputs hw outside conf clearance release level isolated ℓ ∧
     x'.sharedSeen shared wall = x.sharedSeen shared wall
 
 /-- Releases are declared: every send marked as a release goes on a channel on which its context may
