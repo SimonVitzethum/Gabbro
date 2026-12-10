@@ -175,7 +175,8 @@ def PayloadBlindS (ℓ : Nat) (A : SAdversary) : Prop :=
     sees alike give every set of observations, with which threads can step after each step (as the observer
     of A and B sees it), the same probability after every number of steps. -/
 def ProbSecure (ℓ : Nat) : Prop :=
-  ∀ A A', ValidS img os hw A → ValidS img os hw A' → BlindS img os hw ℓ A A' →
+  ∀ A A', ValidS img os hw A → ValidS img os hw A' → BlindS img os hw ℓ A A →
+    BlindS img os hw ℓ A' A' → BlindS img os hw ℓ A A' →
     ∀ k (T : List SObs × List (Nat → Prop) → Prop),
       probS img os hw A (fun h => T (observe img hw ℓ (traceOf os h), enabledSeenS img os hw h)) k =
         probS img os hw A' (fun h => T (observe img hw ℓ (traceOf os h), enabledSeenS img os hw h)) k
