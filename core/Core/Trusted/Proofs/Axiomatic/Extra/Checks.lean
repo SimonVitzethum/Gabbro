@@ -299,7 +299,7 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
                 | .alloc _ b sz g _ _ _ _ _ _ => decide (b = h'.base ∧ g = h'.gen) &&
                     (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
                 | _ => false)) = true
-            rw [decide_eq_false hcx, Bool.not_false_eq_true, Bool.true_and]
+            rw [decide_eq_false hcx, not_false_eq_true, Bool.true_and]
             exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
           rw [hc] at hcl
           cases hcl
