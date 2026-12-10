@@ -29,7 +29,7 @@ namespace Gabbro.Core.S
     each context of S realise the operations of A in order. -/
 def EffectsFaithful (img : SImage) (os : Os) (hw : SHw) : Prop :=
   ∀ tr, Runs img os hw tr → ∀ (i : Nat) (s : SState) k n args r ps, tr[i]? = some (s, SEv.call k n args r ps) →
-    (img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨ (∃ r', (img.io.maps n args r').isSome) ∨
+    (img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨ img.io.mapsKind n args ∨
     (img.io.grants n args).isSome ∨ (img.io.revokes n args).isSome ∨ img.io.spawns n = true ∨ os.exits n = true ∨
     img.io.stops n = true
 
