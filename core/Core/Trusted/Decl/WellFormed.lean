@@ -101,6 +101,8 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ q p r g, some (DeclLine.guess q p r g) ∈ declsOf text → ∃ ws, some (DeclLine.random q ws) ∈ declsOf text) ∧
     (∀ q p r ws, some (DeclLine.privacy q p r) ∈ declsOf text → some (DeclLine.random q ws) ∉ declsOf text) ∧
     (∀ c l k, some (DeclLine.entry c l) ∈ declsOf text → some (DeclLine.outside c k) ∉ declsOf text) ∧
+    (∀ c l, some (DeclLine.entry c l) ∈ declsOf text →
+      l < ((splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine).length) ∧
     ((declLines text).filterMap DeclLine.key).Nodup ∧
     (∀ q p r c k, (some (DeclLine.privacy q p r) ∈ declsOf text ∨ ∃ g, some (DeclLine.guess q p r g) ∈ declsOf text) →
       some (DeclLine.outside c k) ∈ declsOf text → ¬ Flows (labelOfText text q) k) ∧

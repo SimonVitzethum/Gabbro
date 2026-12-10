@@ -252,6 +252,16 @@ def CodeModel.start (M : CodeModel) (p : String) : State := State.empty (M.initD
 /-- The start of program `p` on machine A. -/
 def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M.initDom p) (durableOfText p)
 
+/-- Every entry `p` declares names an instruction below the device base, no two contexts share an entry,
+    and context `0` without a declared entry starts at `0`: a context never starts in device code, at
+    another context's entry or in nothing. (That a declared entry is the first address of its form is
+    the elaboration's layout, which the trusted base does not read yet.) -/
+def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
+  (∀ c l, (c, l) ∈ entriesOfText p → (M.decl p).device c = false →
+    (M.code p).entry c = l ∧ l < deviceBaseOfText p ∧ (M.code p).instr l ≠ none) ∧
+  (∀ c₁ l₁ c₂ l₂, (c₁, l₁) ∈ entriesOfText p → (c₂, l₂) ∈ entriesOfText p → c₁ ≠ c₂ → l₁ ≠ l₂) ∧
+  ((∀ l, (0, l) ∉ entriesOfText p) → (M.code p).entry 0 = 0)
+
 /-- The executions of B of program `p` under hardware choice `h`: with the durable region its text declares, and
     every answer with the label its text declares for the question (the outside chooses the payload, a word, as
     in A's `OutsideStep`), and every write of an outside party a word. -/
