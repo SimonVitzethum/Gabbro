@@ -56,13 +56,15 @@ def formStarts (template : String → List (SInstr × Option SOp)) : Nat → Nat
 
 /-- The context whose threads start at the address `a` of the code of `p`, under the entries `entries` the
     text declares (context, line): a declared context at the address of the code of the first form that
-    begins at its line, and context `0` at address `0` where no entry begins, where the first thread of
-    every start begins. The rules choose the code, never which context it belongs to. -/
+    begins at its line, and context `0` at address `0` only where the text declares no entry for context
+    `0` at all (then the first thread of every start begins there); a text that places context `0`
+    elsewhere leaves address `0` unattributed rather than misattributed. The rules choose the code, never
+    which context it belongs to. -/
 def Rules.ctxOf (R : Rules) (p : String) (entries : List (Nat × Nat)) (a : Nat) : Option Nat :=
   match (entries.find? fun e => ((formStarts R.template 0 0 (R.forms p)).find? fun f => f.1 == e.2).map Prod.snd ==
       some a).map Prod.fst with
   | some c => some c
-  | none => if a = 0 then some 0 else none
+  | none => if a = 0 ∧ !(entries.any fun e => e.1 == 0) then some 0 else none
 
 /-- The image of a program text under the rules, with the declarations `d` and the classification of system
     calls `io` the trusted base read from it. -/
