@@ -21,23 +21,30 @@ def tookB (t t' : TCtl) : Instr → Option (Nat × Option Nat)
   | _ => none
 
 open Classical in
-/-- The size of the cell an erasure of handle `h` zeroes: its creation's size, or one word when no
-    creation in `x` names that base and generation. -/
+/-- The size of the cell an erasure of handle `h` zeroes: its creation's size, or zero when no creation
+    in `x` names that base and generation (then B zeroes nothing there). -/
 noncomputable def Execution.eraseSize (x : Execution) (h : Handle) : Nat :=
   if hs : ∃ a size owner label kind purpose, x.Created a h.base size h.gen owner label kind purpose then
     (Classical.choose hs).2.1
-  else 1
+  else 0
 
-/-- Forget the answers of the words an instruction zeroes on B: an allocation's range, unless it recreates
-    the durable region (whose contents a crash kept), and an erasure's range. -/
-def ShadowVisits.clearFor (x : Execution) (sh : Shadow Nat) (ins : Instr) (t t' : TCtl) : Shadow Nat :=
+/-- Forget the answers of the words an instruction zeroes on B: an allocation's range, unless it keeps
+    its contents (`KeepsAt`: it recreates the durable region exactly and the last cell there flows into
+    it), and an erasure's range. -/
+def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Shadow Nat) (ins : Instr) (t t' : TCtl) :
+    Shadow Nat :=
   match ins with
-  | .alloc k size _ _ _ _ _ =>
+  | .alloc k size label kind _ _ _ =>
     let base := (t'.cap k).base
     let sz := t.reg size
-    match x.durRegion with
-    | some (b, n) => if b ≤ base ∧ base + sz ≤ b + n then sh else sh.clearMem base sz
-    | none => sh.clearMem base sz
+    let prev := (List.range idx).filterMap (fun a => match x.event a with
+      | some (.alloc _ b _ _ o l kk _ _ _) => if b == base then some (o, l, kk) else none
+      | _ => none).getLast?
+    match x.durRegion, prev with
+    | some (b, n), some (o', l', k') =>
+      if b = base ∧ sz = n ∧ Flows l' label ∧ o' = dm ∧ k' = kindOf kind then sh
+      else sh.clearMem base sz
+    | _, _ => sh.clearMem base sz
   | .erase k => sh.clearMem (t.cap k).base (x.eraseSize (t.cap k))
   | _ => sh
 
@@ -51,7 +58,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       x.DomainAt c (nextIndex x evs) dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
         ((sh.step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-          (ins.memWords (fun r => (t.cap r).base) t.addr)).clearFor x ins t t')
+          (ins.memWords (fun r => (t.cap r).base) t.addr)).clearFor x (nextIndex x evs) dm ins t t')
         evs u sh' rest →
       ShadowVisits x code hw c t sh evs u sh' rest
   | emit {t t' u : TCtl} {sh sh' : Shadow Nat} {ins : Instr} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)}
@@ -60,7 +67,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t' → x.DomainAt c i dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
         ((sh.step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-          (ins.memWords (fun r => (t.cap r).base) t.addr)).clearFor x ins t t')
+          (ins.memWords (fun r => (t.cap r).base) t.addr)).clearFor x i dm ins t t')
         evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, e) :: evs) u sh' rest
   | tick {t u : TCtl} {sh sh' : Shadow Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
