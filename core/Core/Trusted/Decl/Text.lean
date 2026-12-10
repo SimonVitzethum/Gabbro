@@ -79,7 +79,10 @@ public import Core.Trusted.Platform.Devices
   question, channel, context or global setting) makes the declarations ill formed, so no accepted
   declaration is silently replaced. (The readers alone are last-wins for the scalar fields and first-wins
   between two devices of one context; only under `DeclsWellFormed`, which refuses the duplicates, do they
-  read the text as written.) Rows, releases, switches, recovery conditions, ending bounds and the flags
+  read the text as written — up to device normalisation: `DeviceParams.normalize` reads a zero stride,
+  size, width or period as one and a secure domain equal to the normal domain as the next one, and
+  well-formedness refuses the equal domains only for a monitor-class device.) Rows, releases, switches,
+  recovery conditions, ending bounds and the flags
   `deterministic` and `terminates` may repeat; they add up. Undeclared:
   no budget, no limit, no outside party, domain zero, no row, recovery always admitted, no release, level
   zero, not deterministic, no durable region (recovery atoms read zeros), answers of label zero, contract 0.

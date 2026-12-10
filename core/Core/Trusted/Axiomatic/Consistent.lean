@@ -52,20 +52,22 @@ def guaranteeCount : Nat := 20
 /-- Independence of the guarantee predicates: for each guarantee some execution breaks it and satisfies all
     others, with the parameters (`d`, budget, recover, outside) chosen freely per witness. This is
     predicate independence over abstract executions, not independence over executions of a code; the goal's
-    `NonVacuous` in `Goal.Statement` is the stronger, code-realised form. -/
+    `NonVacuous` in `Goal.Statement` is the code-realised form: for each non-built-in leg of `BList`, some
+    accepted program's execution breaks that leg, without the satisfies-all-others condition. -/
 def GuaranteesIndependent : Prop :=
   ∀ k, k < guaranteeCount → ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
     (outside : Gabbro.Core.Ref.Ctx → Bool),
     (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d budget recover outside)[j]!) ∧
       ¬ (GuaranteeList x d budget recover outside)[k]!
 
-/-- Every kind of event occurs in some consistent run. -/
+/-- Every kind of event occurs in some consistent run, with the parameters (`d`, budget, recover, outside)
+    chosen freely per event kind. -/
 def EveryEventOccurs : Prop :=
   ∀ e : Ev, ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
     (outside : Gabbro.Core.Ref.Ctx → Bool), Consistent x d budget recover outside ∧ ∃ i f, x.event i = some f ∧ f.ctorIdx = e.ctorIdx
 
 /-- B's guarantee predicates are not degenerate: they are independent over abstract executions, and every
-    kind of event occurs in a consistent run. -/
+    kind of event occurs in a consistent run, the parameters chosen freely per witness in both. -/
 def NonVacuousB : Prop :=
   GuaranteesIndependent ∧ EveryEventOccurs
 
