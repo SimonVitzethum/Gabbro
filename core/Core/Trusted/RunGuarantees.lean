@@ -80,7 +80,8 @@ def DurableImageStep (k : Nat) (img : Loc → Nat) : Prop :=
           MayPersistStep init run u l k ∧
           ∀ u', UpdatesStep init run u' l → StepHb run u u' → u' < k → MustPersistStep init run u' l k → False) ∨
        (img l = init.durable l ∧ ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False) ∨
-       (∃ p r, run[p]? = some r ∧ r.persistsWord (init.after (run.take p)) l ∧ p < k ∧
+       (∃ p, PersistsStep init run p l ∧ p < k ∧
+          (∀ c, c < p → run[c]? ≠ some .crash) ∧
           img l = init.word l ∧
           (∀ u, u < p → UpdatesStep init run u l → False) ∧
           ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False)
