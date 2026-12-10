@@ -45,8 +45,8 @@ def RecoverAtom.inRegion (b n : Nat) : RecoverAtom → Prop
   | .le l l' => b ≤ l ∧ l < b + n ∧ b ≤ l' ∧ l' < b + n
 
 /-- The declarations of the text are well formed: every `declare` line of the header has a listed form, no
-    device is declared for context `0` (which it would replace), every bound `p / r` is non-degenerate (an ending bound has `p ≤ r`, a privacy factor has `r ≤ p`, a
-guessing bound has `p < r`, a declared share is above zero), a bound on the time
+    device is declared for context `0` (which it would replace), every bound `p / r` is non-degenerate (an ending bound has `0 < p ≤ r`, a privacy factor has `r ≤ p`, a
+guessing bound has `p < r` with `0 < k`, a declared share is above zero), a bound on the time
     to end counts at least one step (none is no bound, and A, B and S read it alike), the
     weights of every random question add up to more than zero and number at most `2 ^ 64` (every draw a word),
     a guessing bound is declared only of a random question and a privacy bound only of one that is not
@@ -71,9 +71,9 @@ def DeclsWellFormed (text : String) : Prop :=
       some (DeclLine.device dv₂ c₂ ps₂) ∈ declsOf text → (dv₁ ≠ dv₂ ∨ c₁ ≠ c₂) →
       deviceQuestionsDisjoint ps₁ ps₂) ∧
     (∀ k, some (DeclLine.outside 0 k) ∉ declsOf text) ∧
-    (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < n ∧ 0 < r ∧ p ≤ r) ∧
+    (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < n ∧ 0 < r ∧ 0 < p ∧ p ≤ r) ∧
     (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → 0 < r ∧ r ≤ p) ∧
-    (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → 0 < r ∧ p < r) ∧
+    (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → 0 < r ∧ p < r ∧ 0 < k) ∧
     (∀ d n, some (DeclLine.share d n) ∈ declsOf text → 0 < n) ∧
     (∀ as, some (DeclLine.recover as) ∈ declsOf text →
       ∃ b n, some (DeclLine.durable b n) ∈ declsOf text ∧ 0 < n ∧ ∀ a ∈ as, a.inRegion b n) ∧
