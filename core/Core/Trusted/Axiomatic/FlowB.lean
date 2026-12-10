@@ -25,7 +25,7 @@ open Classical in
     in `x` names that base and generation (then B zeroes nothing there). -/
 noncomputable def Execution.eraseSize (x : Execution) (h : Handle) : Nat :=
   if hs : ∃ a size owner label kind purpose, x.Created a h.base size h.gen owner label kind purpose then
-    (Classical.choose hs).2.1
+    Classical.choose (Classical.choose_spec hs)
   else 0
 
 /-- Forget the answers of the words an instruction zeroes on B: an allocation's range, unless it keeps
