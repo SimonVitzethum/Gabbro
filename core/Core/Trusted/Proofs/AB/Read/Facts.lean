@@ -121,7 +121,7 @@ def _root_.Gabbro.Core.Ref.Step.timedBy : Step → Option Ctx
 def Origin (decl : Decl) (hw : Hw) (s : State) (r : Step) : Prop :=
   (∃ c, s.started c = true ∧ s.ended c = false ∧ decl.outside c = false ∧ r.ctx = c ∧ ProgStep s r ∧
     ∀ l v, r ≠ .fault l v) ∨
-  OutsideStep decl hw.confined hw.faults hw.crashes s r ∨
+  OutsideStep decl hw hw.confined hw.faults hw.crashes s r ∨
   (r.isTime = true ∧ (∀ c, r.timedBy = some c → s.started c = true ∧ decl.outside c = false) ∧
     (∀ c, r.timedBy = some c → c ∉ s.forced) ∧ ∀ cell w, r = .noise cell w → hw.outsideTouches cell = true)
 

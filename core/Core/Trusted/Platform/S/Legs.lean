@@ -24,7 +24,7 @@ public import Core.Trusted.Platform.S.Contract
 namespace Gabbro.Core.S
 
 section
-variable (tr : STrace) (img : SImage)
+variable (tr : STrace) (img : SImage) (hw : SHw)
 
 /-- The step at `c` allocates the region at `base` of `size` with a label. -/
 def Allocates (c base size label : Nat) : Prop := ∃ k p ly, tr.op img c = some (.alloc base size label k p ly)
@@ -53,8 +53,8 @@ def LiveAt (c i : Nat) : Prop :=
     that closes that window came since (up to `i` itself). The host sees these calls, never the marks of the image. -/
 def WindowOpen (party a i : Nat) (w : Bool) : Prop :=
   ∃ g s k n args r ps base size w', g < i ∧ tr[g]? = some (s, SEv.call k n args r ps) ∧
-    img.io.grants n args = some (party, base, size, w') ∧ base / 4096 * 4096 ≤ a ∧
-    a < (base + size + 4095) / 4096 * 4096 ∧ (w = true → w' = true) ∧
+    img.io.grants n args = some (party, base, size, w') ∧ base / hw.pageBytes * hw.pageBytes ≤ a ∧
+    a < (base + size + hw.pageBytes - 1) / hw.pageBytes * hw.pageBytes ∧ (w = true → w' = true) ∧
     ¬ CrashBetween tr g i ∧
     ∀ j s' k' n' args' r' ps', g < j → j ≤ i → tr[j]? = some (s', SEv.call k' n' args' r' ps') →
       img.io.revokes n' args' ≠ some (party, base)
@@ -217,10 +217,10 @@ def Confined : Prop :=
       LiveAt tr img c i → LFlows l (img.decl.partyLabel to)) ∧
       ∃ s n args r ps c size l, tr[i]? = some (s, SEv.call k n args r ps) ∧
         img.io.grants n args = some (to, base, size, w) ∧ Allocates tr img c base size l ∧ LiveAt tr img c i ∧
-        base % 4096 = 0 ∧ size % 4096 = 0)) ∧
+        base % hw.pageBytes = 0 ∧ size % hw.pageBytes = 0)) ∧
   (∀ i s k n args r ps to base size w, tr[i]? = some (s, SEv.call k n args r ps) →
     img.io.grants n args = some (to, base, size, w) → ∃ keep, tr.op img i = some (.give to base keep w)) ∧
-  (∀ f base party, EndsRegion tr img f base → ¬ WindowOpen tr img party base f false) ∧
+  (∀ f base party, EndsRegion tr img f base → ¬ WindowOpen tr img hw party base f false) ∧
   (∀ i k to base keep w, tr.thread i = some k → tr.op img i = some (.give to base keep w) →
     img.decl.outside to = false → img.decl.device to = false →
     ∃ s e j t, tr[i]? = some (s, e) ∧ s.threads j = some t ∧ t.done = false ∧ img.decl.ctxOf t.entry = some to) ∧
@@ -336,7 +336,7 @@ structure Guarantees : Prop where
   raceFree : RaceFree tr img
   lockDiscipline : LockDiscipline tr img
   lockExclusive : LockExclusive tr img
-  confined : Confined tr img
+  confined : Confined tr img hw
   noLeak : NoLeak tr img
   erasure : Erasure tr img
   memoryWithin : MemoryWithin tr img

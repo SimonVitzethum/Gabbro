@@ -15,7 +15,7 @@ public import Core.Trusted.Platform.S.Legs
 namespace Gabbro.Core.S
 
 section
-variable (tr : STrace) (img : SImage)
+variable (tr : STrace) (img : SImage) (hw : SHw)
 
 /-- The step at `i` is an instruction, a system call or a flush of a thread: it takes time of that thread. -/
 def Timed (i : Nat) : Prop := (tr.thread i).isSome
@@ -242,7 +242,7 @@ def SharedMarked : Prop :=
         a < acc.addr + 8) ∨
       (∃ (j : Nat) (s' : SState) (party a : Nat), tr[j]? = some (s', SEv.outsideRead party a) ∧ acc.addr ≤ a ∧
         a < acc.addr + 8) ∨
-      ∃ party a, acc.addr ≤ a ∧ a < acc.addr + 8 ∧ WindowOpen tr img party a i false) →
+      ∃ party a, acc.addr ≤ a ∧ a < acc.addr + 8 ∧ WindowOpen tr img hw party a i false) →
     img.ann rip = some .shared ∨ isAtomicMark (img.ann rip) = true
 
 /-- The further guarantees of a run of a compiled program on S. -/
@@ -260,7 +260,7 @@ structure Guarantees2 : Prop where
   switchesDeclared : SwitchesDeclared tr img
   storesWithinLabel : StoresWithinLabel tr img
   answersCurrent : AnswersCurrent tr img
-  sharedMarked : SharedMarked tr img
+  sharedMarked : SharedMarked tr img hw
 
 end
 

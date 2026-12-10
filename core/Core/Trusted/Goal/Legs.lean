@@ -318,8 +318,8 @@ def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => d
 /-- The guarantees of the run of A of program `p` that takes the events `es`: every guarantee of A, its
     explicit forms of the guarantees B states separately, and every release is declared, the messages sent on
     every channel follow its declared protocol and reach, and a crash ends the memory of its start. -/
-def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) : Prop :=
-  RunGuarantees (M.decl p) (M.start p) (emitted CEv.emit es) ∧
+def CodeModel.AGuarantees (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CEv)) : Prop :=
+  RunGuarantees (M.decl p) (M.start p) (emitted CEv.emit es) hw ∧
     RunGuaranteesExtra (M.start p) (emitted CEv.emit es) ∧
     ReleasesDeclared (M.decl p) (M.start p) (emitted CEv.emit es) ∧
     ProtocolsKept (M.decl p).protocol (emitted CEv.emit es) ∧
@@ -333,16 +333,16 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (es : List (Option CEv)) 
     confinement of shares, the hold limits, the declared releases, typed memory, the declared protocols of
     channels and reach, every question asked and every context spawned once per start (and forced out only by its spawner), one rank per lock,
     erasures ordered with every access to their cell, and a crash ends the memory of its start. -/
-def CodeModel.BGuarantees (M : CodeModel) (p : String) (x : Execution) : Prop :=
+def CodeModel.BGuarantees (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside ∧ MemoryWithin x (M.decl p).memLimit ∧
-    StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x (M.decl p).outside (M.decl p).clearance ∧
+    StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x hw (M.decl p).outside (M.decl p).clearance ∧
     SharesConfined x ∧ HoldWithin x (M.decl p).holdLimit ∧ x.ReleasesDeclared (M.decl p).release ∧ Typed x ∧
     x.ProtocolsKept (M.decl p).protocol ∧ x.ReachKept (M.decl p).reach (fun c => (M.decl p).outside c || deviceCtx p c) ∧ AskOnce x ∧ SpawnsConfined x (M.decl p).device ∧
     LockRanked x ∧ ErasesOrdered x ∧ CrashScoped x (M.decl p).outside (durableOfText p) ∧
     x.SwitchesDeclared (M.decl p).switches
 
 /-- The legs of A for program `p` along the events `es`, one by one. -/
-def CodeModel.AList (M : CodeModel) (p : String) (es : List (Option CEv)) : List Prop :=
+def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CEv)) : List Prop :=
   let i := M.start p
   let r := emitted CEv.emit es
   let d := M.decl p
@@ -351,7 +351,7 @@ def CodeModel.AList (M : CodeModel) (p : String) (es : List (Option CEv)) : List
    Gabbro.Core.Ref.AskProvenance i r, Gabbro.Core.Ref.ConstTime d.constDuration i r, RightsOnlyShrink i r,
    Gabbro.Core.Ref.RaceFree i r, Gabbro.Core.Ref.BudgetsMet d.budget i r, Gabbro.Core.Ref.Required i r,
    Gabbro.Core.Ref.CrashConsistent d i r, CrashImages d i r, ClausesHold i r, BoundsMet d i r, Faithful i r,
-   Gabbro.Core.Ref.OutsideCleared d i r, DisjointRun i r, LockExclusiveRun r, TypedRun i r, AskOnceRun i r,
+   Gabbro.Core.Ref.OutsideCleared d hw i r, DisjointRun i r, LockExclusiveRun r, TypedRun i r, AskOnceRun i r,
    SpawnOnceRun i r, StoresWithinLabelRun i r, SharesConfinedRun i r, ReadsFromRealRun i r,
    ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept { d with outside := fun c => d.outside c || deviceCtx p c } i r,
    Gabbro.Core.Ref.CrashScoped (durableOfText p) d.outside i r, Gabbro.Core.Ref.SwitchesDeclared d i r]
@@ -372,7 +372,7 @@ def aBuiltIn : List Nat := [1, 9, 18, 20, 27]
 def bBuiltIn : List Nat := [0, 3, 5, 11, 18, 19]
 
 /-- The legs of B for program `p` on the execution `x`, one by one. -/
-def CodeModel.BList (M : CodeModel) (p : String) (x : Execution) : List Prop :=
+def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : List Prop :=
   let d := M.decl p
   [x.WellFormed, Spatial x, Temporal x, Gabbro.Core.Axiomatic.Disjoint x, Gabbro.Core.Axiomatic.RaceFree x,
    Gabbro.Core.Axiomatic.Current x, NoLeak x, Confined x, RightsShrink x, Gabbro.Core.Axiomatic.LockDiscipline x,
@@ -380,7 +380,7 @@ def CodeModel.BList (M : CodeModel) (p : String) (x : Execution) : List Prop :=
    Gabbro.Core.Axiomatic.NoDownFlow x, CryptoHygiene x, Gabbro.Core.Axiomatic.Erasure x d.outside,
    Gabbro.Core.Axiomatic.BudgetsMet x d.budget, Gabbro.Core.Axiomatic.Required x,
    Gabbro.Core.Axiomatic.CrashConsistent x d.recover, LockExclusive x, ReadsFromReal x, MemoryWithin x d.memLimit,
-   StoresWithinLabel x, ClausesKept x, Gabbro.Core.Axiomatic.OutsideCleared x d.outside d.clearance,
+   StoresWithinLabel x, ClausesKept x, Gabbro.Core.Axiomatic.OutsideCleared x hw d.outside d.clearance,
    SharesConfined x, HoldWithin x d.holdLimit, x.ReleasesDeclared d.release, Typed x, x.ProtocolsKept d.protocol,
    x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnsConfined x d.device, LockRanked x, ErasesOrdered x,
    Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches]

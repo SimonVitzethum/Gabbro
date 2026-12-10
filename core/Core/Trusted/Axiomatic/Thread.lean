@@ -66,7 +66,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
     Instr → Ev → TCtl → Prop where
   | alloc (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
       (base gen owner : Nat) :
-      x.DomainAt c i owner → (0 < t.reg size → t.reg size % pageWords = 0 → base % pageWords = 0) →
+      x.DomainAt c i owner → (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       base + t.reg size ≤ 2 ^ 64 →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
@@ -430,12 +430,12 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
       e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
         (∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∧
         ∃ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) ∧
-          OnPages h.base size e.loc ∧
+          OnPages hw h.base size e.loc ∧
           (h.base ≤ e.loc → e.loc < h.base + size → ly (e.loc - h.base) = some (e.ty, e.width)))) ∨
         p.2 = .crash ∨
       (∃ base size gen owner label purpose, p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
-        base % pageWords = 0 ∧ size % pageWords = 0 ∧ base + size ≤ 2 ^ 64) ∨
+        base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64) ∨
       (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
         x.LiveAt p.1 h.base h.gen) ∨
       (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧

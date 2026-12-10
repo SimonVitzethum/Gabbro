@@ -101,7 +101,7 @@ def ARunsAreBExecutionsAussage : Prop :=
   ∀ (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (dur : Option (Nat × Nat))
     (es : List (Option CEv)) (u : CSys),
     ReachesBy (CStep code decl hw) (codeInit code dom dur) es u →
-    RunGuarantees decl (State.empty dom dur) (emitted CEv.emit es) →
+    RunGuarantees decl (State.empty dom dur) (emitted CEv.emit es) hw →
     ExecutionOf code hw decl.outside decl.device dom
       (Execution.ofList (readRun (State.empty dom dur) [] (emitted CEv.emit es)) dom dur)
 

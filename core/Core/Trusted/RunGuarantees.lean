@@ -95,7 +95,7 @@ def CrashImages (decl : Decl) (init : State) (run : Run) : Prop :=
 
 
 /-- The guarantees of a run, as the named properties of `Properties` and `Properties2`. -/
-structure RunGuarantees (decl : Decl) (init : State) (run : Run) : Prop where
+structure RunGuarantees (decl : Decl) (init : State) (run : Run) (hw : Hw) : Prop where
   memorySafe : MemorySafe init run
   toctouFree : ToctouFree init run
   leakFree : LeakFree init run
@@ -115,7 +115,7 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) : Prop where
   clausesHold : ClausesHold init run
   boundsMet : BoundsMet decl init run
   faithful : Faithful init run
-  outsideCleared : OutsideCleared decl init run
+  outsideCleared : OutsideCleared decl hw init run
 
 /-- Every word of a cell not freed lies in no other such cell, in every state of the run. -/
 def DisjointRun (init : State) (run : Run) : Prop :=

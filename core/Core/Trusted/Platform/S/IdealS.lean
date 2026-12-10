@@ -79,7 +79,7 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     buffers, each inside a unit of the thread it read where that thread stood inside one, and the same
     samples of memory and stale entries. -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
-  ∀ tr s, SRun img os hw (SState.start os) tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img hw.confined →
+  ∀ tr s, SRun img os hw (SState.start os) tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img hw hw.confined →
     ∃ t' obs, IdealRun.IRun (implS img os hw) (fun c => ¬ IdealRun.Done (implS img os hw) c s) []
         (SState.start os) obs t' ∧
       IdealRun.Hoist (implS img os hw) obs ((tr.map fun p => some p.2).filter (implS img os hw).shown)
