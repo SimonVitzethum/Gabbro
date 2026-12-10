@@ -42,11 +42,6 @@ theorem runCurrent_confined : Confined runCurrent := by
   rcases runCurrent_event i _ hgr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runCurrent_rightsshrink : RightsShrink runCurrent := by
-  intro i c h r hpr
-  rcases runCurrent_event i _ hpr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
 theorem runCurrent_lockdiscipline : LockDiscipline runCurrent := by
   refine ⟨?_, ?_⟩
   · intro i c l rank hacq
@@ -154,8 +149,6 @@ theorem current_independent_core :
       exact runCurrent_noleak
     · show Confined runCurrent
       exact runCurrent_confined
-    · show RightsShrink runCurrent
-      exact runCurrent_rightsshrink
     · show LockDiscipline runCurrent
       exact runCurrent_lockdiscipline
     · show AskProvenance runCurrent

@@ -19,7 +19,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle used by the reads-from run. -/
-def hRf : Handle := ⟨0, 0, true, 0⟩
+def hRf : Handle := ⟨0, 0, true⟩
 
 /-- The read event used by the reads-from run. -/
 def eRf : Event := ⟨0, .read, 0, .na, 1, some 0, 1, 0, 0⟩
@@ -185,8 +185,8 @@ theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
     exact (hctx rfl).elim
 
 /-- The reads-from run has no pending effects, leaks, grants or shrunk rights. -/
-theorem xRf_noEffectLeak : Current xRf ∧ NoLeak xRf ∧ Confined xRf ∧ RightsShrink xRf := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+theorem xRf_noEffectLeak : Current xRf ∧ NoLeak xRf ∧ Confined xRf := by
+  refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       have hc := xRf_cases i _ hi
@@ -206,14 +206,10 @@ theorem xRf_noEffectLeak : Current xRf ∧ NoLeak xRf ∧ Confined xRf ∧ Right
   · intro i c d h a hi
     have hc := xRf_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c h r hi
-    have hc := xRf_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-
 /-- The reads-from run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
 theorem xRf_controlFlow :
     LockDiscipline xRf ∧ AskProvenance xRf ∧ ConstTime xRf (some 0) ∧ NoDownFlow xRf := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
       have hc := xRf_cases i _ hi
@@ -246,7 +242,7 @@ theorem xRf_rest :
 
 /-- The reads-from run keeps cryptographic hygiene: it touches no key cell. -/
 theorem xRf_crypto : CryptoHygiene xRf := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, hn⟩ := hc
     rcases xRf_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;>
@@ -291,23 +287,3 @@ theorem readsFrom_independent_core :
     · show Current xRf; exact xRf_noEffectLeak.1
     · show NoLeak xRf; exact xRf_noEffectLeak.2.1
     · show Confined xRf; exact xRf_noEffectLeak.2.2.1
-    · show RightsShrink xRf; exact xRf_noEffectLeak.2.2.2
-    · show LockDiscipline xRf; exact xRf_controlFlow.1
-    · show AskProvenance xRf; exact xRf_controlFlow.2.1
-    · show ConstTime xRf (some 0); exact xRf_controlFlow.2.2.1
-    · show NoDownFlow xRf; exact xRf_controlFlow.2.2.2
-    · show CryptoHygiene xRf; exact xRf_crypto
-    · show Erasure xRf (fun _ => false); exact xRf_rest.1
-    · show BudgetsMet xRf (fun _ => some 0); exact xRf_rest.2
-    · show Required xRf; exact required_ofList _ _ rfl
-    · show CrashConsistent xRf (fun _ => true); exact crash_ofList _ _ rfl
-    · show LockExclusive xRf; exact exclusive_ofList _ _ rfl
-    · exact (hne rfl).elim
-  · show ¬ ReadsFromReal xRf; exact xRf_viol
-
-theorem readsFrom_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 19 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[19]! :=
-  ⟨xRf, some 0, fun _ => some 0, fun _ => true, fun _ => false, readsFrom_independent_core⟩
-
-end Gabbro.Core.Axiomatic

@@ -223,23 +223,3 @@ theorem noDownFlow_independent_core :
     · show Current xFlow; exact xFlow_rest.1
     · show NoLeak xFlow; exact xFlow_memory.2.2.2.1
     · show Confined xFlow; exact xFlow_memory.2.2.2.2.1
-    · show RightsShrink xFlow; exact xFlow_memory.2.2.2.2.2.1
-    · show LockDiscipline xFlow; exact xFlow_memory.2.2.2.2.2.2.1
-    · show AskProvenance xFlow; exact xFlow_memory.2.2.2.2.2.2.2.1
-    · show ConstTime xFlow (some 0); exact xFlow_memory.2.2.2.2.2.2.2.2
-    · exact (hne rfl).elim
-    · show CryptoHygiene xFlow; exact xFlow_rest.2.1
-    · show Erasure xFlow (fun _ => false); exact xFlow_rest.2.2.1
-    · show BudgetsMet xFlow (fun _ => some 0); exact xFlow_rest.2.2.2
-    · show Required xFlow; exact required_ofList _ _ rfl
-    · show CrashConsistent xFlow (fun _ => true); exact crash_ofList _ _ rfl
-    · show LockExclusive xFlow; exact exclusive_ofList _ _ rfl
-    · show ReadsFromReal xFlow; exact readsFromReal_ofList _ _ rfl
-  · show ¬ NoDownFlow xFlow; exact xFlow_viol
-
-theorem noDownFlow_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[12]! :=
-  ⟨xFlow, some 0, fun _ => some 0, fun _ => true, fun _ => false, noDownFlow_independent_core⟩
-
-end Gabbro.Core.Axiomatic

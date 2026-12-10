@@ -74,7 +74,7 @@ theorem occursAtNoise : occursX.event 45 = some (.noise 0 0) := rfl
 
 theorem occursAtWriteBack : occursX.event 46 = some (.writeBack 1000) := rfl
 
-theorem occursAtGlitch : occursX.event 47 = some (.glitch 0 0 0 0 ⟨0, 0, false, 0⟩) := rfl
+theorem occursAtGlitch : occursX.event 47 = some (.glitch 0 0 0 0 ⟨0, 0, false⟩) := rfl
 
 theorem occursAtPreempt : occursX.event 48 = some (.preempt 0 1 []) := rfl
 

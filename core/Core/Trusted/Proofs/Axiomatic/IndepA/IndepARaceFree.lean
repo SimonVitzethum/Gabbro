@@ -21,25 +21,25 @@ open Gabbro.Core.Ref
 def runRaceFree : Execution :=
   Execution.ofList
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)),
-     Ev.share 0 1 ⟨0, 0, true, 0⟩,
+     Ev.share 0 1 ⟨0, 0, true⟩,
      Ev.spawn 0 1 0,
-     Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
-     Ev.access ⟨0, 0, true, 0⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0]
+     Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
+     Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0]
     (fun _ => 0)
 
 /-- Every event of the run is one of the five listed events. -/
 theorem runRaceFree_event : ∀ i v, runRaceFree.event i = some v →
     (i = 0 ∧ v = Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) ∨
-    (i = 1 ∧ v = Ev.share 0 1 ⟨0, 0, true, 0⟩) ∨
+    (i = 1 ∧ v = Ev.share 0 1 ⟨0, 0, true⟩) ∨
     (i = 2 ∧ v = Ev.spawn 0 1 0) ∨
-    (i = 3 ∧ v = Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) ∨
-    (i = 4 ∧ v = Ev.access ⟨0, 0, true, 0⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) := by
+    (i = 3 ∧ v = Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) ∨
+    (i = 4 ∧ v = Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) := by
   intro i v h
   have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)),
-    Ev.share 0 1 ⟨0, 0, true, 0⟩,
+    Ev.share 0 1 ⟨0, 0, true⟩,
     Ev.spawn 0 1 0,
-    Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
-    Ev.access ⟨0, 0, true, 0⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0] : List Ev)[i]? =
+    Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
+    Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0] : List Ev)[i]? =
     some v) := h
   have hlen : i < 5 := (List.getElem_of_getElem? he).1
   by_cases h0 : i = 0
@@ -52,7 +52,7 @@ theorem runRaceFree_event : ∀ i v, runRaceFree.event i = some v →
   · by_cases h1 : i = 1
     · subst h1
       have e1 : runRaceFree.event 1 =
-          some (Ev.share 0 1 ⟨0, 0, true, 0⟩) := rfl
+          some (Ev.share 0 1 ⟨0, 0, true⟩) := rfl
       rw [e1] at h
       cases h
       exact Or.inr (Or.inl (And.intro rfl rfl))
@@ -65,14 +65,14 @@ theorem runRaceFree_event : ∀ i v, runRaceFree.event i = some v →
       · by_cases h3 : i = 3
         · subst h3
           have e3 : runRaceFree.event 3 =
-              some (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
+              some (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
           rw [e3] at h
           cases h
           exact Or.inr (Or.inr (Or.inr (Or.inl (And.intro rfl rfl))))
         · by_cases h4 : i = 4
           · subst h4
             have e4 : runRaceFree.event 4 =
-                some (Ev.access ⟨0, 0, true, 0⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
+                some (Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
             rw [e4] at h
             cases h
             exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro rfl rfl))))
@@ -148,10 +148,10 @@ theorem runRaceFree_sw : ∀ i j, Sw runRaceFree i j → i < j := by
 theorem runRaceFree_wf : runRaceFree.WellFormed := by
   have w := ofList_wf
     [Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)),
-     Ev.share 0 1 ⟨0, 0, true, 0⟩,
+     Ev.share 0 1 ⟨0, 0, true⟩,
      Ev.spawn 0 1 0,
-     Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
-     Ev.access ⟨0, 0, true, 0⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0]
+     Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0,
+     Ev.access ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0]
     (fun _ => 0) runRaceFree_sw
   exact w
 
@@ -171,7 +171,7 @@ theorem runRaceFree_hb12 : Hb runRaceFree 1 2 := by
 theorem runRaceFree_hb23 : Hb runRaceFree 2 3 := by
   have e2eq : runRaceFree.event 2 = some (Ev.spawn 0 1 0) := rfl
   have e3eq : runRaceFree.event 3 =
-      some (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
+      some (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
   have hsw : Sw runRaceFree 2 3 := sw_spawn_of (by decide) e2eq e3eq rfl
     (fun ⟨_, _, h1, h2⟩ => by have := h1.1; have := h2.1; omega)
   exact Hb.sw hsw
@@ -196,7 +196,7 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
       intro hm
       subst hm
       obtain ⟨hlt, a, b, ha, hb', hctx, _, _⟩ := h
-      have ea : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) = a :=
+      have ea : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) = a :=
         Option.some.inj ha
       subst ea
       have hb2 : runRaceFree.event j = some b := hb'
@@ -221,51 +221,51 @@ theorem runRaceFree_noHb3 (k : Nat) (hb : Hb runRaceFree 3 k) : False := by
       subst hm
       rcases h with h | h | h | h | h
       · obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw, hr1, ha1, hrf⟩ := h
-        have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.access h1 e1 a1 d1 := Option.some.inj hi
         cases e3eq
         cases hw
       · rcases h with ⟨hlt, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, _⟩ |
           ⟨_, hj⟩ | ⟨c, d, h, e, hi, hj, _⟩ | ⟨c, h, d, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ |
           ⟨c, q, _, hi, _⟩ | ⟨hi, _⟩ | ⟨cw, _, lw, hi, _⟩⟩
-        · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.lockRelease c l := Option.some.inj hi
           exact Ev.noConfusion e3eq
-        · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.mark c p := Option.some.inj hi
           exact Ev.noConfusion e3eq
-        · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.grant c d h a := Option.some.inj hi
           exact Ev.noConfusion e3eq
         · rcases runRaceFree_event j _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
             cases heq
-        · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.share c d h := Option.some.inj hi
           exact Ev.noConfusion e3eq
-        · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.free c h d := Option.some.inj hi
           exact Ev.noConfusion e3eq
-        · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.ask c q := Option.some.inj hi
           exact Ev.noConfusion e3eq
-        · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.crash := Option.some.inj hi
           exact Ev.noConfusion e3eq
-        · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.lockWait cw lw := Option.some.inj hi
           exact Ev.noConfusion e3eq
       · obtain ⟨c, c', d, e, _, hi, hj, _⟩ := h
-        have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.spawn c c' d := Option.some.inj hi
         exact Ev.noConfusion e3eq
       · obtain ⟨c, c', hi, hj⟩ := h
-        have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
             Ev.endCtx c' := Option.some.inj hi
         exact Ev.noConfusion e3eq
       · rcases h with ⟨_, ⟨_, _, _, _, hj, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
         · rcases runRaceFree_event _ _ hj with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
             cases heq
-        · have e3eq : (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
+        · have e3eq : (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) =
               Ev.preempt _ _ _ := Option.some.inj hi
           exact Ev.noConfusion e3eq
     | trans h1 h2 ih1 ih2 =>
@@ -326,8 +326,8 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
       subst hctx
       refine ⟨?_, ?_⟩
       · have eGrant : runRaceFree.event 1 =
-            some (Ev.share 0 1 ⟨0, 0, true, 0⟩) := rfl
-        have hg : Execution.Gives runRaceFree 1 ⟨0, 0, true, 0⟩ 1 := Or.inr (Or.inr (Or.inl ⟨0, eGrant⟩))
+            some (Ev.share 0 1 ⟨0, 0, true⟩) := rfl
+        have hg : Execution.Gives runRaceFree 1 ⟨0, 0, true⟩ 1 := Or.inr (Or.inr (Or.inl ⟨0, eGrant⟩))
         refine ⟨1, runRaceFree_hb13, hg, ?_⟩
         intro l h1l h2l
         have l1 := runRaceFree_fwd _ _ h1l
@@ -351,7 +351,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
       refine ⟨?_, ?_⟩
       · have eAlloc : runRaceFree.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) := rfl
-        have hg : Execution.Gives runRaceFree 0 ⟨0, 0, true, 0⟩ 0 :=
+        have hg : Execution.Gives runRaceFree 0 ⟨0, 0, true⟩ 0 :=
           gives_alloc_of eAlloc rfl rfl
         refine ⟨0, runRaceFree_hb04, hg, ?_⟩
         intro l h1l h2l
@@ -359,10 +359,10 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
         have l2 := runRaceFree_fwd _ _ h2l
         have hl : l = 1 ∨ l = 2 ∨ l = 3 := by omega
         have e1eq : runRaceFree.event 1 =
-            some (Ev.share 0 1 ⟨0, 0, true, 0⟩) := rfl
+            some (Ev.share 0 1 ⟨0, 0, true⟩) := rfl
         have e2eq : runRaceFree.event 2 = some (Ev.spawn 0 1 0) := rfl
         have e3eq : runRaceFree.event 3 =
-            some (Ev.access ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
+            some (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
         rcases hl with rfl | rfl | rfl <;> intro hlos
         · rcases hlos with ⟨d, a, hev1⟩ | ⟨d, hev1⟩ | hev1 | hev1 | ⟨r, hev1⟩ | hev1 | hev1 | ⟨_, _, hev1⟩ <;>
             (rw [e1eq] at hev1; cases hev1)

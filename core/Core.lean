@@ -41,7 +41,6 @@ public import Core.Trusted.Proofs.Ref.Refutable.RefutablebConfinement
 public import Core.Trusted.Proofs.Ref.Refutable.RefutablebLockDiscipline
 public import Core.Trusted.Proofs.Ref.Refutable.RefutablebAskProvenance
 public import Core.Trusted.Proofs.Ref.Refutable.RefutablecConstTime
-public import Core.Trusted.Proofs.Ref.Refutable.RefutablecRights
 public import Core.Trusted.Proofs.Ref.Refutable.RefutablecRequired
 public import Core.Trusted.Proofs.Ref.Refutable.RefutablecCrash
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledClausesHold
@@ -172,7 +171,6 @@ public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACurrent
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACurrentB
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepANoLeak
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepAConfined
-public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepARightsShrink
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepALock
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepAAsk
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase

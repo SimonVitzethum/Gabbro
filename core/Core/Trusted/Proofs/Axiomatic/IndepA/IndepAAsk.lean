@@ -103,10 +103,6 @@ theorem runAskProvenance_confined : Confined runAskProvenance := by
   intro i c d h a hgr
   rcases runAskProvenance_event i _ hgr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runAskProvenance_rightsshrink : RightsShrink runAskProvenance := by
-  intro i c h r hpr
-  rcases runAskProvenance_event i _ hpr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
 theorem runAskProvenance_lockdiscipline : LockDiscipline runAskProvenance := by
   refine ⟨?_, ?_⟩
   · intro i c l rank hacq
@@ -179,8 +175,6 @@ theorem askprovenance_independent_core :
       exact runAskProvenance_noleak
     · show Confined runAskProvenance
       exact runAskProvenance_confined
-    · show RightsShrink runAskProvenance
-      exact runAskProvenance_rightsshrink
     · show LockDiscipline runAskProvenance
       exact runAskProvenance_lockdiscipline
     · show ConstTime runAskProvenance (some 0)

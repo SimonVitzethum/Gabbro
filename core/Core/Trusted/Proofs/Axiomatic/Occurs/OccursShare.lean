@@ -18,7 +18,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle used by the share run. -/
-def hSh : Handle := ⟨0, 0, true, 0⟩
+def hSh : Handle := ⟨0, 0, true⟩
 
 
 /-- The event list for hygiene independence: a key allocation, then a read of it. -/

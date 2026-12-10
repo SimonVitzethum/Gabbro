@@ -24,7 +24,6 @@ structure Consistent (x : Execution) (d : Option Nat) (budget : Nat → Option N
   current : Current x
   noLeak : NoLeak x
   confined : Confined x
-  rightsShrink : RightsShrink x
   lockDiscipline : LockDiscipline x
   askProvenance : AskProvenance x
   constTime : ConstTime x d

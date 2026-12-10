@@ -222,23 +222,3 @@ theorem lockExclusive_independent_core :
     · show Current xEx; exact xEx_memory.2.2.2.1
     · show NoLeak xEx; exact xEx_memory.2.2.2.2.1
     · show Confined xEx; exact xEx_memory.2.2.2.2.2.1
-    · show RightsShrink xEx; exact xEx_memory.2.2.2.2.2.2
-    · show LockDiscipline xEx; exact xEx_rest.1
-    · show AskProvenance xEx; exact xEx_rest.2.1
-    · show ConstTime xEx (some 0); exact xEx_const
-    · show NoDownFlow xEx; exact xEx_rest.2.2.1
-    · show CryptoHygiene xEx; exact xEx_crypto
-    · show Erasure xEx (fun _ => false); exact xEx_rest.2.2.2.1
-    · show BudgetsMet xEx (fun _ => some 8); exact xEx_rest.2.2.2.2
-    · show Required xEx; exact required_ofList _ _ rfl
-    · show CrashConsistent xEx (fun _ => true); exact crash_ofList _ _ rfl
-    · exact (hne rfl).elim
-    · show ReadsFromReal xEx; exact readsFromReal_ofList _ _ rfl
-  · show ¬ LockExclusive xEx; exact xEx_viol
-
-theorem lockExclusive_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[18]! :=
-  ⟨xEx, some 0, fun _ => some 8, fun _ => true, fun _ => false, lockExclusive_independent_core⟩
-
-end Gabbro.Core.Axiomatic

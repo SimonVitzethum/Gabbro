@@ -44,7 +44,7 @@ structure TCtl where
   owed : Option Pending
 
 /-- The handle an empty handle register holds. -/
-def noHandle : Handle := ⟨0, 0, false, 0⟩
+def noHandle : Handle := ⟨0, 0, false⟩
 
 /-- The control after a domain switch, as A's `Ctl.cleared`: the next instruction, with every register empty. -/
 def TCtl.cleared (t : TCtl) : TCtl :=
@@ -158,7 +158,7 @@ def ReadsAt (x : Execution) (i l : Nat) : Option Nat → Nat → Prop
     a handle it shrinks changes in place, its end or a crash drops every handle, and a context that forces another
     out takes its handles after its own. -/
 def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
-  | .alloc c' base _ gen .. => if c' = c then ⟨base, gen, true, 0⟩ :: hs else hs
+  | .alloc c' base _ gen .. => if c' = c then ⟨base, gen, true⟩ :: hs else hs
   | .free c' h _ => if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .grant c' d h _ => if d = c then h :: hs else if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .quarantine c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs

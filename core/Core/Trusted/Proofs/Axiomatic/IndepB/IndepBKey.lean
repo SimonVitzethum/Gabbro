@@ -19,7 +19,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle used by the key run. -/
-def hK : Handle := ⟨0, 0, true, 0⟩
+def hK : Handle := ⟨0, 0, true⟩
 
 /-- The read event used by the key run. -/
 def eK : Event := ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩
@@ -185,8 +185,8 @@ theorem xKey_disjointRace : Disjoint xKey ∧ RaceFree xKey := by
     exact (hctx rfl).elim
 
 /-- The key run has no pending effects, leaks, grants or shrunk rights. -/
-theorem xKey_noEffectLeak : Current xKey ∧ NoLeak xKey ∧ Confined xKey ∧ RightsShrink xKey := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+theorem xKey_noEffectLeak : Current xKey ∧ NoLeak xKey ∧ Confined xKey := by
+  refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       have hc := xKey_cases i _ hi
@@ -206,14 +206,10 @@ theorem xKey_noEffectLeak : Current xKey ∧ NoLeak xKey ∧ Confined xKey ∧ R
   · intro i c d h a hi
     have hc := xKey_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c h r hi
-    have hc := xKey_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-
 /-- The key run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
 theorem xKey_controlFlow :
     LockDiscipline xKey ∧ AskProvenance xKey ∧ ConstTime xKey (some 0) ∧ NoDownFlow xKey := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
       have hc := xKey_cases i _ hi
@@ -265,23 +261,3 @@ theorem cryptoHygiene_independent_core :
     · show Current xKey; exact xKey_noEffectLeak.1
     · show NoLeak xKey; exact xKey_noEffectLeak.2.1
     · show Confined xKey; exact xKey_noEffectLeak.2.2.1
-    · show RightsShrink xKey; exact xKey_noEffectLeak.2.2.2
-    · show LockDiscipline xKey; exact xKey_controlFlow.1
-    · show AskProvenance xKey; exact xKey_controlFlow.2.1
-    · show ConstTime xKey (some 0); exact xKey_controlFlow.2.2.1
-    · show NoDownFlow xKey; exact xKey_controlFlow.2.2.2
-    · exact (hne rfl).elim
-    · show Erasure xKey (fun _ => false); exact xKey_rest.1
-    · show BudgetsMet xKey (fun _ => some 0); exact xKey_rest.2
-    · show Required xKey; exact required_ofList _ _ rfl
-    · show CrashConsistent xKey (fun _ => true); exact crash_ofList _ _ rfl
-    · show LockExclusive xKey; exact exclusive_ofList _ _ rfl
-    · show ReadsFromReal xKey; exact readsFromReal_ofList _ _ rfl
-  · show ¬ CryptoHygiene xKey; exact xKey_viol
-
-theorem cryptoHygiene_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[13]! :=
-  ⟨xKey, some 0, fun _ => some 0, fun _ => true, fun _ => false, cryptoHygiene_independent_core⟩
-
-end Gabbro.Core.Axiomatic

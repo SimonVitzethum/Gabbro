@@ -11,7 +11,6 @@ public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepALock
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepANoLeak
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepARaceFreeB
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepARaceFree
-public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepARightsShrink
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepATemporal
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBudgetWF
@@ -43,7 +42,7 @@ namespace Gabbro.Core.Axiomatic
 
 theorem guaranteesIndependent : GuaranteesIndependent := by
   intro k hk
-  have hk' : k < 20 := hk
+  have hk' : k < 19 := hk
   interval_cases k
   · exact wellFormed_independent
   · exact spatial_independent
@@ -53,7 +52,6 @@ theorem guaranteesIndependent : GuaranteesIndependent := by
   · exact current_independent
   · exact noleak_independent
   · exact confined_independent
-  · exact rightsshrink_independent
   · exact lockdiscipline_independent
   · exact askprovenance_independent
   · exact constTime_independent

@@ -27,24 +27,13 @@ theorem refAskProvenanceViolated : ∃ init steps, ¬ AskProvenance init steps :
   exact h (List.mem_singleton_self 3)
 
 theorem refConstTimeViolated : ∃ d init steps, ¬ ConstTime d init steps := by
-  let step : Step := .ctEq 0 ⟨1, 0, false, 0⟩ ⟨2, 0, false, 0⟩ 9
+  let step : Step := .ctEq 0 ⟨1, 0, false⟩ ⟨2, 0, false⟩ 9
   let init : State := State.empty (fun _ => 0)
   refine ⟨some 5, init, [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
   simp only [ctEqDurAt] at h
   cases h 5 rfl
-
-theorem refRightsOnlyShrinkViolated : ∃ init steps, ¬ RightsOnlyShrink init steps := by
-  let cap : Cap := { loc := 1, gen := 0, write := true, rights := 0 }
-  let step : Step := .protect 0 cap 5
-  let init : State := { State.empty (fun _ => 0) with held := fun c => if c = 0 then [cap] else [] }
-  refine ⟨init, [step], ?_⟩
-  apply notAllSteps_of_notAt
-  intro h
-  simp only [rightsOnlyShrinkAt] at h
-  change Nat.land 5 0 = 5 at h
-  cases h
 
 theorem refRequiredViolated : ∃ init steps, ¬ Required init steps := by
   refine ⟨State.empty (fun _ => 0), [.require 0 5], ?_⟩
@@ -66,7 +55,7 @@ theorem refSatisfyingRunAll :
       CryptoHygienic (State.empty dom dur) steps ∧ Erasure (fun _ => false) (State.empty dom dur) steps ∧
       Confinement (State.empty dom dur) steps ∧ LockDiscipline (State.empty dom dur) steps ∧
       AskProvenance (State.empty dom dur) steps ∧ ConstTime (some 7) (State.empty dom dur) steps ∧
-      RightsOnlyShrink (State.empty dom dur) steps ∧ Required (State.empty dom dur) steps ∧
+      Required (State.empty dom dur) steps ∧
       CrashConsistent decl (State.empty dom dur) steps ∧
       ClausesHold (State.empty dom dur) steps ∧ BoundsMet decl (State.empty dom dur) steps ∧
       Faithful (State.empty dom dur) steps := by
@@ -129,7 +118,6 @@ theorem refSatisfyingRunAll :
   · apply allSteps_double_of <;> change True <;> trivial
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · apply allSteps_double_of <;> change True <;> trivial
   · refine ⟨?_, requiredOrdered_of_all rfl⟩
     apply allSteps_double_of <;> change True <;> trivial
   · apply allSteps_double_of <;> change True <;> trivial
@@ -143,7 +131,6 @@ theorem refSatisfyingRunAll :
 
 theorem refNonEmpty2 : RefNonEmptyStatement2 := by
   refine ⟨refLockDisciplineViolated, refAskProvenanceViolated, refConstTimeViolated,
-    refRightsOnlyShrinkViolated, refRequiredViolated, refCrashConsistentViolated,
     refClausesHoldViolated, refBoundsMetViolated, ?_⟩
   exact refSatisfyingRunAll
 

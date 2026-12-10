@@ -143,10 +143,6 @@ theorem runDisjoint_confined : Confined runDisjoint := by
   intro i c d h a hgr
   rcases runDisjoint_event i _ hgr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
-theorem runDisjoint_rightsshrink : RightsShrink runDisjoint := by
-  intro i c h r hpr
-  rcases runDisjoint_event i _ hpr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
 theorem runDisjoint_lockdiscipline : LockDiscipline runDisjoint := by
   refine ⟨?_, ?_⟩
   · intro i c l rank hacq
@@ -213,8 +209,6 @@ theorem disjoint_independent_core :
       exact runDisjoint_noleak
     · show Confined runDisjoint
       exact runDisjoint_confined
-    · show RightsShrink runDisjoint
-      exact runDisjoint_rightsshrink
     · show LockDiscipline runDisjoint
       exact runDisjoint_lockdiscipline
     · show AskProvenance runDisjoint

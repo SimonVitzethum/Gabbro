@@ -241,23 +241,3 @@ theorem required_independent_core :
     · show Current xReq; exact xReq_memory.2.2.2.1
     · show NoLeak xReq; exact xReq_memory.2.2.2.2.1
     · show Confined xReq; exact xReq_memory.2.2.2.2.2.1
-    · show RightsShrink xReq; exact xReq_memory.2.2.2.2.2.2
-    · show LockDiscipline xReq; exact xReq_rest.1
-    · show AskProvenance xReq; exact xReq_rest.2.1
-    · show ConstTime xReq (some 0); exact xReq_const
-    · show NoDownFlow xReq; exact xReq_rest.2.2.1
-    · show CryptoHygiene xReq; exact xReq_crypto
-    · show Erasure xReq (fun _ => false); exact xReq_rest.2.2.2.1
-    · show BudgetsMet xReq (fun _ => some 8); exact xReq_rest.2.2.2.2
-    · exact (hne rfl).elim
-    · show CrashConsistent xReq (fun _ => true); exact crash_ofList _ _ rfl
-    · show LockExclusive xReq; exact exclusive_ofList _ _ rfl
-    · show ReadsFromReal xReq; exact readsFromReal_ofList _ _ rfl
-  · show ¬ Required xReq; exact xReq_viol
-
-theorem required_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[16]! :=
-  ⟨xReq, some 0, fun _ => some 8, fun _ => true, fun _ => false, required_independent_core⟩
-
-end Gabbro.Core.Axiomatic

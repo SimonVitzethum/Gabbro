@@ -302,7 +302,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     have hins' : code.instr t.pc = some (.alloc k size label kind purpose layout exec) := by
       rw [← hrel.pc]; exact hins
     refine TransientB.alloc base hins' ?_
-    have hrel' := hrel.withCap k ⟨base, 0, true, 0⟩
+    have hrel' := hrel.withCap k ⟨base, 0, true⟩
     have h1 := ih _ hrel'
     rw [touchOf_rel hrel hrel' _] at h1
     exact h1

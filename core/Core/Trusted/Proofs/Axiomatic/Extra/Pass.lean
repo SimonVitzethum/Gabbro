@@ -18,7 +18,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle used by the unheld share run. -/
-def hShB : Handle := ⟨0, 0, true, 0⟩
+def hShB : Handle := ⟨0, 0, true⟩
 
 
 /-- The event list for hygiene independence: a key allocation, then a read of it. -/
@@ -143,8 +143,8 @@ theorem xShB_disjointRace : Disjoint xShB ∧ RaceFree xShB := by
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The unheld share run has no pending effects, leaks, grants or shrunk rights. -/
-theorem xShB_noEffectLeak : Current xShB ∧ NoLeak xShB ∧ Confined xShB ∧ RightsShrink xShB := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+theorem xShB_noEffectLeak : Current xShB ∧ NoLeak xShB ∧ Confined xShB := by
+  refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -156,13 +156,10 @@ theorem xShB_noEffectLeak : Current xShB ∧ NoLeak xShB ∧ Confined xShB ∧ R
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c d h a hi
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c h r hi
-    rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-
 /-- The unheld share run keeps locks, provenance, time and flows. -/
 theorem xShB_controlFlow :
     LockDiscipline xShB ∧ AskProvenance xShB ∧ ConstTime xShB (some 0) ∧ NoDownFlow xShB := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
       rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -223,7 +220,7 @@ theorem xShB_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarante
   · exact readsFromReal_ofList _ _ rfl
 
 /-- The handle used by the grant run. -/
-def hGr : Handle := ⟨0, 0, true, 0⟩
+def hGr : Handle := ⟨0, 0, true⟩
 
 
 /-- The event list for hygiene independence: a key allocation, then a read of it. -/
@@ -341,8 +338,8 @@ theorem xGr_disjointRace : Disjoint xGr ∧ RaceFree xGr := by
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The grant run has no pending effects, leaks, grants or shrunk rights. -/
-theorem xGr_noEffectLeak : Current xGr ∧ NoLeak xGr ∧ Confined xGr ∧ RightsShrink xGr := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+theorem xGr_noEffectLeak : Current xGr ∧ NoLeak xGr ∧ Confined xGr := by
+  refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -361,13 +358,10 @@ theorem xGr_noEffectLeak : Current xGr ∧ NoLeak xGr ∧ Confined xGr ∧ Right
       have := xGr_hb _ _ h1
       have := xGr_hb _ _ h2
       omega
-  · intro i c h r hi
-    rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-
 /-- The grant run keeps locks, provenance, time and flows. -/
 theorem xGr_controlFlow :
     LockDiscipline xGr ∧ AskProvenance xGr ∧ ConstTime xGr (some 0) ∧ NoDownFlow xGr := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
       rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

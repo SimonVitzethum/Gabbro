@@ -118,11 +118,6 @@ theorem runLockDiscipline_confined : Confined runLockDiscipline := by
   obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hgr
   cases heq
 
-theorem runLockDiscipline_rightsshrink : RightsShrink runLockDiscipline := by
-  intro i c h r hpr
-  obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hpr
-  cases heq
-
 theorem runLockDiscipline_not_lockdiscipline : ¬ LockDiscipline runLockDiscipline := by
   intro h
   obtain ⟨_, hrel⟩ := h
@@ -201,8 +196,6 @@ theorem lockdiscipline_independent_core :
       exact runLockDiscipline_noleak
     · show Confined runLockDiscipline
       exact runLockDiscipline_confined
-    · show RightsShrink runLockDiscipline
-      exact runLockDiscipline_rightsshrink
     · show AskProvenance runLockDiscipline
       exact runLockDiscipline_askprovenance
     · show ConstTime runLockDiscipline (some 0)

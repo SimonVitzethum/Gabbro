@@ -16,8 +16,8 @@ open Gabbro.Core.Ref
 theorem runRaceFree_not_racefree : ¬ RaceFree runRaceFree := by
   intro h
   have hne : (1 : Nat) ≠ 0 := by omega
-  have hrace := h 3 4 ⟨0, 0, true, 0⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0
-    ⟨0, 0, true, 0⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0 rfl rfl hne rfl
+  have hrace := h 3 4 ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0
+    ⟨0, 0, true⟩ ⟨0, .write, 5, .na, 0, none, 1, 0, 0⟩ none 0 rfl rfl hne rfl
     (Or.inr rfl) (Or.inl rfl)
   rcases hrace with hb | hb
   · exact runRaceFree_noHb34 hb
@@ -53,11 +53,6 @@ theorem runRaceFree_noleak : NoLeak runRaceFree := by
 theorem runRaceFree_confined : Confined runRaceFree := by
   intro i c d h a hgr
   rcases runRaceFree_event i _ hgr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
-theorem runRaceFree_rightsshrink : RightsShrink runRaceFree := by
-  intro i c h r hpr
-  rcases runRaceFree_event i _ hpr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRaceFree_lockdiscipline : LockDiscipline runRaceFree := by
@@ -156,8 +151,6 @@ theorem racefree_independent_core :
       exact runRaceFree_noleak
     · show Confined runRaceFree
       exact runRaceFree_confined
-    · show RightsShrink runRaceFree
-      exact runRaceFree_rightsshrink
     · show LockDiscipline runRaceFree
       exact runRaceFree_lockdiscipline
     · show AskProvenance runRaceFree

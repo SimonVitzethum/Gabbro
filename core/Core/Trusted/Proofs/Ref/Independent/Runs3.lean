@@ -68,7 +68,7 @@ theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashIm
         first | exact hs | exact hl (Nat.le_antisymm (Nat.le_of_lt_succ hs.2.2) hs.2.1)
 
 /-- A crash image that a write unordered with the persist leaves behind breaks only crash images. -/
-theorem indep_crashImages : IndependentLeg 15 := by
+theorem indep_crashImages : IndependentLeg 14 := by
   refine ⟨crash6Decl, unitPageHw, fun _ => 0, runCrashImg, ?_, fun i hi hne => ?_⟩
   · intro h
     have hc := h 5 rfl crashImg5 runCrashImg_image
@@ -119,7 +119,6 @@ theorem aCore_independent : ∀ j, j < 23 → j ≠ 14 → IndependentLeg j := b
   · exact indep_lock
   · exact indep_ask
   · exact indep_constTime
-  · exact indep_rights
   · exact indep_race
   · exact indep_budget
   · exact indep_required
