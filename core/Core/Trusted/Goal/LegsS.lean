@@ -55,15 +55,18 @@ noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=
     selected, stops transient execution at `lfence` where the row `speculationBarrier` is, samples no buffer
     where the row `bufferSamplingOff` is and speculates along the code where the row `speculationFollowsCode`
     is (hardware may do each also where its row is not selected: an MDS-immune processor, DOIT or eIBRS on),
-    and confines exactly the parties the row `confined` names to the windows the program opens to them. -/
+    confines exactly the parties the row `confined` names to the windows the program opens to them, holds
+    at least one store in its buffer, exposes no counter of the execution, refuses supervisor access to
+    the program's pages, and persists eight aligned bytes atomically. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
-  ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.CryptoOk ∧ h.pageWords ≠ 0 ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
+  ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.PlatformOk ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
     hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧
     (hw.crashes = true → h.crashes = true) ∧
     (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧
     (∀ i, hw.retAddr i < 2 ^ 32) ∧ ((∃ i ∈ M.rowsOfS p, i % 16 = 5) → hw.doit = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 16 = 10) → hw.specBarrier = true) ∧ ((∃ i ∈ M.rowsOfS p, i % 16 = 15) → hw.sampling = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 16 = 12) → hw.specFollowsCode = true) ∧ hw.cpuFaults = false ∧
+    (∃ n, hw.bufLimit = some n) ∧ hw.perfExposed = false ∧ hw.smap = true ∧ hw.persistAtomic8 = true ∧
     ∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 16 = 0 ∧ i / 16 = c
 
 /-- The ends of an S run and the A run that explains it agree on which contexts started, which ended and
