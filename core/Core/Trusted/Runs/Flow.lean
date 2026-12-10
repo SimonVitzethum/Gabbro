@@ -51,6 +51,7 @@ def Instr.flow : Instr → List Reg × List Reg × List Reg × List Reg
   | .arith _ r a b => ([r], [a, b], [], [])
   | .branch r _ => ([], [r], [], [])
   | .alloc k size .. => ([], [size], [k], [])
+  | .allocS k st size .. => ([st], [size], [k], [])
   | .free k => ([], [], [], [k])
   | .load r k off .. => ([r], [off], [], [k])
   | .store k off v _ _ _ auth => ([], [off, v] ++ auth.toList, [], [k])
@@ -246,6 +247,15 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
             (ins.memWords (fun r => (l.cap r).loc) l.addr)
           match ins with
           | .alloc k size label kind _ _ exec =>
+            match r with
+            | some (.allocFail ..) => sh
+            | _ =>
+              let base := (l'.cap k).loc
+              let sz := l.reg size
+              if (preState u₀ tr k).ref.keeps c base sz label (kindOf kind) exec = false then
+                sh.clearMem base sz
+              else sh
+          | .allocS k st size label kind _ _ exec =>
             match r with
             | some (.allocFail ..) => sh
             | _ =>

@@ -197,6 +197,22 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
       Exec hw s c l d (.alloc k size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         (l.withCap k noCap)
+  /-- An allocation that a base admits, reporting success in register `st`. -/
+  | allocS (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat) :
+      (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
+      (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
+      (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
+      Exec hw s c l d (.allocS k st size label kind purpose layout exec)
+        (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
+        ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).set st 1 0)
+  /-- An allocation no base admits, reporting failure in register `st`. -/
+  | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
+      (¬ ∃ base, (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
+        (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) ∧
+        (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ base + l.reg size ≤ 2 ^ 64) →
+      Exec hw s c l d (.allocS k st size label kind purpose layout exec)
+        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
+        ((l.withCap k noCap).set st 0 0)
 
 /-- The failure form is inhabited: one cell covering the whole address word admits no further allocation. -/
 theorem Exec.allocFail_erfuellbar :
@@ -213,6 +229,51 @@ theorem Exec.allocFail_erfuellbar :
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
     0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Exec.allocFail 0 0 0 0 0 (fun _ => none) false ?_
+  rintro ⟨base, -, hdisj, -, hle⟩
+  have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
+  dsimp only at h1 hle
+  omega
+
+/-- The success form is inhabited: in an empty address space the first word admits an allocation. -/
+theorem Exec.allocS_erfuellbar :
+    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (k st size : Reg) (label kind purpose : Nat)
+      (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat),
+      Exec hw s c l d (.allocS k st size label kind purpose layout exec)
+        (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
+        ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).set st 1 0) := by
+  refine ⟨{ dur := fun _ _ _ => 0, timingCell := fun _ _ _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
+      isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
+      cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
+      specBarrier := false },
+    State.empty (fun _ => 0) none,
+    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
+    0, 0, 0, 0, 0, 0, fun _ => none, false, 0, ?_⟩
+  refine Exec.allocS 0 0 0 0 0 0 (fun _ => none) false 0 ?_ ?_ ?_ ?_
+  · intro _ h2
+    exact absurd h2 (by decide)
+  · intro b cell hcell _
+    cases hcell
+  · intro cell hcell
+    cases hcell
+  · decide
+
+/-- The failure form of the reporting allocation is inhabited: one cell covering the whole address word
+    admits no further allocation. -/
+theorem Exec.allocSFail_erfuellbar :
+    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (k st size : Reg) (label kind purpose : Nat)
+      (layout : Nat → Option (Nat × Nat)) (exec : Bool),
+      Exec hw s c l d (.allocS k st size label kind purpose layout exec)
+        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
+        ((l.withCap k noCap).set st 0 0) := by
+  refine ⟨{ dur := fun _ _ _ => 0, timingCell := fun _ _ _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
+      isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
+      cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
+      specBarrier := false },
+    { State.empty (fun _ => 0) none with cells := fun b => if b = 0 then
+        some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
+    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
+    0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
+  refine Exec.allocSFail 0 0 0 0 0 0 (fun _ => none) false ?_
   rintro ⟨base, -, hdisj, -, hle⟩
   have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
   dsimp only at h1 hle
