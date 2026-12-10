@@ -88,11 +88,14 @@ theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRu
     · exfalso
       rcases p with _ | _ | _ | _ | p
       · obtain ⟨r, hr, hpw⟩ := hp
+        cases hr
         cases hpw
       · obtain ⟨r, hr, hpw⟩ := hp
+        cases hr
         cases hpw
       · exact hnoup 1 (by omega) ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩
       · obtain ⟨r, hr, hpw⟩ := hp
+        cases hr
         cases hpw
       · omega
   show (img 1 == 5) = true
