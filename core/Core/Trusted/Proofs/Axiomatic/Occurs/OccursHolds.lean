@@ -163,7 +163,7 @@ theorem noLosesHp : ∀ l, Hb occursX 8 l → Hb occursX l 18 → ¬ occursX.Los
     cases hh
   · obtain ⟨_, _, hh⟩ := uniqRevoke l 0 occursHp hr
     cases hh
-  · obtain ⟨rfl, _, _, _⟩ := uniqProtect l 0 occursHp hp
+  · obtain ⟨rfl, _, _⟩ := uniqProtect l 0 occursHp hp
     exact (Nat.lt_irrefl 18) (occursHbForward 18 18 hli)
   · rcases uniqEndCtx l 0 he with ⟨_, hc⟩ | ⟨_, hc⟩ <;> cases hc
   · have := uniqCrash l hcr
