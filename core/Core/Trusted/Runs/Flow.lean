@@ -118,6 +118,11 @@ def Shadow.empty : Shadow α :=
 def Shadow.taintReg (sh : Shadow α) (r : Reg) : Shadow α :=
   { sh with lab := fun q => if q = r then sh.lab q ||| (1 <<< 64) else sh.lab q }
 
+/-- Forget the answers of the words `[b, b + sz)`: a word a creation or erasure zeroed carries no answer
+    dependence from before (a later load of it reads zero or the durable contents, not the stored answer). -/
+def Shadow.clearMem (sh : Shadow α) (b sz : Nat) : Shadow α :=
+  { sh with memAns := fun x => if b ≤ x ∧ x < b + sz then [] else sh.memAns x }
+
 /-- The shadow a crash leaves: nothing but the answers of the words of durable memory (`inDur`), which keep
     their contents across it. -/
 def Shadow.keepDur (sh : Shadow α) (inDur : Nat → Bool) : Shadow α :=
@@ -221,11 +226,24 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
         let l := (preState u₀ tr k).ctl c
         let l' := (preState u₀ tr (k + 1)).ctl c
         match code.instr l.pc with
-        | some ins => (shadowOf code u₀ tr k c).step l.pc ins (code.joinAt l.pc) l'.lab (fun m => (l.msg m).toList)
+        | some ins =>
+          let sh := (shadowOf code u₀ tr k c).step l.pc ins (code.joinAt l.pc) l'.lab (fun m => (l.msg m).toList)
             (match ins with
               | .take _ q => some (l.reg q, newestReceived (preState u₀ tr k).ref c (l.reg q))
               | _ => none)
             (ins.memWords (fun r => (l.cap r).loc) l.addr)
+          match ins with
+          | .alloc k size label kind _ exec =>
+            let base := (l'.cap k).loc
+            let sz := l.reg size
+            if (preState u₀ tr k).ref.keeps c base sz label (kindOf kind) exec = false then
+              sh.clearMem base sz
+            else sh
+          | .erase k =>
+            let b := (l.cap k).loc
+            let sz := ((preState u₀ tr k).ref.cells b).elim 1 Cell.size
+            sh.clearMem b sz
+          | _ => sh
         | none => shadowOf code u₀ tr k c
       else shadowOf code u₀ tr k c
     | some (some (.env .crash)) =>
