@@ -414,6 +414,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
 def GabbroGoal (M : CodeModel) : Prop :=
   M.NonVacuous ∧
   (∀ p, M.accepts p → DeclsWellFormed p) ∧
+  (∀ p, M.accepts p → (stripText? 0 p.toList).isSome) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
     M.AGuarantees p h es) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsB p h x → M.BGuarantees p h x) ∧
