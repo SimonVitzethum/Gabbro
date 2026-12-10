@@ -77,27 +77,6 @@ def effectsOfWord (w : List Char) : List Effect :=
     ("retires", [.require]), ("preempt", [.preempt])] : List (String × List Effect)).foldl
     (fun acc p => if p.1.toList == w then p.2 else acc) []
 
-/-- The text without its comments, its character literals and the contents of its string literals, read in
-    mode `m` (`0` code, `1` a line comment `//` up to its newline, `2` a string literal with its `\"` escapes, `k + 3` a block comment
-    `/* … */` nested `k + 1` deep): each becomes a space, so no word in a comment or a string is a site. -/
-def stripText : Nat → List Char → List Char
-  | _, [] => []
-  | 0, '/' :: '/' :: r => ' ' :: stripText 1 r
-  | 0, '/' :: '*' :: r => ' ' :: stripText 3 r
-  | 0, '\'' :: '\\' :: _ :: '\'' :: r => ' ' :: stripText 0 r
-  | 0, '\'' :: _ :: '\'' :: r => ' ' :: stripText 0 r
-  | 0, '"' :: r => ' ' :: stripText 2 r
-  | 0, c :: r => c :: stripText 0 r
-  | 1, '\n' :: r => '\n' :: stripText 0 r
-  | 1, _ :: r => stripText 1 r
-  | 2, '\\' :: _ :: r => stripText 2 r
-  | 2, '"' :: r => ' ' :: stripText 0 r
-  | 2, _ :: r => stripText 2 r
-  | n + 3, '*' :: '/' :: r => ' ' :: stripText (if n = 0 then 0 else n + 2) r
-  | n + 3, '/' :: '*' :: r => stripText (n + 4) r
-  | n + 3, '\n' :: r => '\n' :: stripText (n + 3) r
-  | n + 3, _ :: r => stripText (n + 3) r
-
 /-- The sites of a program text: one per effect each word after the header names, outside comments and string
     literals, in order (a scoped form such as `lock` names two effects, each one site at its own address). -/
 def sitesOf (text : String) : List (List Effect) :=
