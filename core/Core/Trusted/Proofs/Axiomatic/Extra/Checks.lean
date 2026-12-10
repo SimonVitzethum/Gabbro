@@ -250,13 +250,18 @@ def wrapClash : Ev → Ev → Bool
   | .wrap c _ d, b => !decide (c = b.ctx) && (readsB b d || writesB b d)
   | _, _ => false
 
-/-- An event of another context that touches a word at the base of a cell an erasure erases. -/
-def eraseTouchClash : Ev → Ev → Bool
-  | a, .erase c h => !decide (a.ctx = c) && (readsB a h.base || writesB a h.base)
+/-- An event of another context that touches a word of a cell an erasure erases (the cell's extent read
+    from the allocations among `evs`). -/
+def eraseTouchClash (evs : List Ev) : Ev → Ev → Bool
+  | a, .erase c h => !decide (a.ctx = c) &&
+      evs.any (fun e => match e with
+        | .alloc _ b sz g _ _ _ _ _ _ => decide (b = h.base ∧ g = h.gen) &&
+            (List.range sz).any (fun off => readsB a (h.base + off) || writesB a (h.base + off))
+        | _ => false)
   | _, _ => false
 
 theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touchClash evs = true)
-    (h3 : noClash wrapClash evs = true) (h4 : noClash eraseTouchClash evs = true) :
+    (h3 : noClash wrapClash evs = true) (h4 : noClash (eraseTouchClash evs) evs = true) :
     ErasesOrdered (Execution.ofList evs dom) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   rotate_left 3
@@ -271,16 +276,31 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
         by_cases hcx : e.ctx = c
         · exact hcx
         · exfalso
-          have ht : (readsB e h'.base || writesB e h'.base) = true := by
+          obtain ⟨a, size, o, lb, kd, pu, hcr, h1, h2⟩ := hl
+          obtain ⟨c0, du, ly, haev⟩ := hcr
+          have ht : (readsB e l || writesB e l) = true := by
             rcases htouch with ht | ht
-            · rw [← hl] at ht
-              rw [readsB_of ht, Bool.true_or]
-            · rw [← hl] at ht
-              rw [writesB_of ht, Bool.or_true]
-          have hcl : eraseTouchClash e (.erase c h') = true := by
-            show (!decide (e.ctx = c) && (readsB e h'.base || writesB e h'.base)) = true
-            rw [decide_eq_false hcx, ht]
-            rfl
+            · rw [readsB_of ht, Bool.true_or]
+            · rw [writesB_of ht, Bool.or_true]
+          have hmem : Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly ∈ evs :=
+            List.mem_of_getElem? haev
+          have hmatch : (match Ev.alloc c0 h'.base size h'.gen o lb kd pu du ly with
+              | .alloc _ b sz g _ _ _ _ _ _ => decide (b = h'.base ∧ g = h'.gen) &&
+                  (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
+              | _ => false) = true := by
+            show (decide (h'.base = h'.base ∧ h'.gen = h'.gen) &&
+              (List.range size).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))) = true
+            rw [decide_eq_true ⟨rfl, rfl⟩, Bool.true_and]
+            exact List.any_eq_true.mpr ⟨l - h'.base, List.mem_range.mpr (by omega),
+              by rw [Nat.add_sub_cancel' h1]; exact ht⟩
+          have hcl : eraseTouchClash evs e (.erase c h') = true := by
+            show (!decide (e.ctx = c) &&
+              evs.any (fun e => match e with
+                | .alloc _ b sz g _ _ _ _ _ _ => decide (b = h'.base ∧ g = h'.gen) &&
+                    (List.range sz).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))
+                | _ => false)) = true
+            rw [decide_eq_false hcx, Bool.not_false_eq_true, Bool.true_and]
+            exact List.any_eq_true.mpr ⟨_, hmem, hmatch⟩
           rw [hc] at hcl
           cases hcl
       have hofe : e.ofHw = false := ofHw_of_touch htouch
