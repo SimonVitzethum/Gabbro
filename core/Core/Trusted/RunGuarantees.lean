@@ -72,12 +72,18 @@ def MustPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
   (∃ r, run[u]? = some r ∧ r.setsWord (init.after (run.take u)) l) ∨
   ∃ p, PersistsStep init run p l ∧ StepHb run u p ∧ p < k ∧ NoCrashStep run u p
 
-/-- `img` may be the durable contents at the crash `k`. -/
+/-- `img` may be the durable contents at the crash `k`: the value of an update that may persist and that no
+    certainly durable update replaced, the initial durable word where no update certainly persists, or the
+    initial word itself where a persist or write-back before any update made it durable. -/
 def DurableImageStep (k : Nat) (img : Loc → Nat) : Prop :=
   ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧ r.updateValue (img l) ∧ u < k ∧
           MayPersistStep init run u l k ∧
           ∀ u', UpdatesStep init run u' l → StepHb run u u' → u' < k → MustPersistStep init run u' l k → False) ∨
-       (img l = init.durable l ∧ ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False)
+       (img l = init.durable l ∧ ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False) ∨
+       (∃ p r, run[p]? = some r ∧ r.persistsWord (init.after (run.take p)) l ∧ p < k ∧
+          img l = init.word l ∧
+          (∀ u, u < p → UpdatesStep init run u l → False) ∧
+          ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False)
 
 end
 
