@@ -117,6 +117,17 @@ def DomainAt (k i d : Nat) : Prop :=
   ((∀ s d', s < i → tr.thread s = some k → tr.op img s = some (.switchDomain d') → CrashBetween tr s i) ∧
     ∃ c, tr.ctx img i k = some c ∧ img.decl.domain0 c = d)
 
+/-- The domain of thread `k` at the end of the trace `tr`, in its final thread state `t`: the last domain
+    it entered in the same start, or the starting domain of its context. (At the trace's end index there
+    is no step to ask, so the final thread's entry names the context.) -/
+def DomainAtEnd (k : Nat) (t : Thread) (d : Nat) : Prop :=
+  (∃ w, w < tr.length ∧ tr.thread w = some k ∧ tr.op img w = some (.switchDomain d) ∧
+    ¬ CrashBetween tr w tr.length ∧
+    ∀ w' d', w < w' → w' < tr.length → tr.thread w' = some k → tr.op img w' ≠ some (.switchDomain d')) ∨
+  ((∀ w d', w < tr.length → tr.thread w = some k → tr.op img w = some (.switchDomain d') →
+      CrashBetween tr w tr.length) ∧
+    ∃ c, img.decl.ctxOf t.entry = some c ∧ img.decl.domain0 c = d)
+
 /-- Memory safety on S: every access lies inside a live, mapped region its thread holds, a write one it holds
     with the right to write (as A's and B's write right); the memory a system call reads (what an output sends)
     lies inside a live, mapped region the calling thread holds, and the memory the operating system stores
