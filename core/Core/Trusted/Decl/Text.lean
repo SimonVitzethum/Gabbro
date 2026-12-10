@@ -48,8 +48,8 @@ public import Core.Trusted.Platform.Devices
     declare share D N              a context of domain D advances within N rounds of a bounded-fair scheduler
     declare device KIND C P ...    context C runs the device KIND (a name of `LibAB.Device`) with the
                                    constants P (queue base, stride, bit, domain, purpose, point, size, width,
-                                   normal domain, secure domain, period, in this order; missing ones take
-                                   defaults, more than eleven are ill formed)
+                                   normal domain, secure domain, period, digest, in this order; missing ones take
+                                   defaults, more than twelve are ill formed)
     declare devicebase B           the code of the declared devices starts at address B
     declare sends C CH ...         context C sends only on these channels (its reach)
     declare asks C Q ...           context C asks only these questions (its reach)
