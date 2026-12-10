@@ -67,7 +67,7 @@ inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Pro
       (u.ctl c).cap k ∈ u.ref.held c →
       cap ∈ u.ref.held d → cap.write = true → cap.loc = ((u.ctl c).cap k).loc →
       cap.gen = ((u.ctl c).cap k).gen →
-      (∃ cell, u.ref.cells cap.loc = some cell ∧ cell.gen = cap.gen ∧
+      (∃ cell, u.ref.cells cap.loc = some cell ∧ cell.gen = cap.gen ∧ cell.state = .live ∧
         (u.ctl c).cap k |>.loc + (u.ctl c).reg off < cap.loc + cell.size) →
       Waiting code device u d →
       Waiting code device u c
@@ -76,7 +76,7 @@ inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Pro
       (u.ctl c).cap k ∈ u.ref.held c →
       cap ∈ u.ref.held d → cap.write = true → cap.loc = ((u.ctl c).cap k).loc →
       cap.gen = ((u.ctl c).cap k).gen →
-      (∃ cell, u.ref.cells cap.loc = some cell ∧ cell.gen = cap.gen ∧
+      (∃ cell, u.ref.cells cap.loc = some cell ∧ cell.gen = cap.gen ∧ cell.state = .live ∧
         (u.ctl c).cap k |>.loc + (u.ctl c).reg off < cap.loc + cell.size) →
       (d, q) ∈ u.ref.askedBy →
       newestReceived u.ref d q = none → Waiting code device u c

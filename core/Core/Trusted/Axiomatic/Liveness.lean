@@ -166,7 +166,8 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       code.instr u.pc = some (.load r k off order ty width) → d ≠ c → device d = true →
       u.cap k ∈ x.heldList c x.size →
       h ∈ x.heldList d x.size → h.write = true → h.base = (u.cap k).base → h.gen = (u.cap k).gen →
-      (∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧ u.reg off < size) →
+      (∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧ u.reg off < size ∧
+        (∀ f, x.Ends f h.base h.gen → f < n) ∧ (∀ k, x.event k = some .crash → k < n)) →
       x.WaitingB code hw device d →
       x.WaitingB code hw device c
   | pollAsked {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r k off : Reg} {order : Order} {ty width i q : Nat}
@@ -175,7 +176,8 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       code.instr u.pc = some (.load r k off order ty width) → d ≠ c → device d = true →
       u.cap k ∈ x.heldList c x.size →
       h ∈ x.heldList d x.size → h.write = true → h.base = (u.cap k).base → h.gen = (u.cap k).gen →
-      (∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧ u.reg off < size) →
+      (∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧ u.reg off < size ∧
+        (∀ f, x.Ends f h.base h.gen → f < n) ∧ (∀ k, x.event k = some .crash → k < n)) →
       x.event i = some (.ask d q) →
       (∀ k, i < k → x.event k ≠ some .crash) →
       (∀ j msg, x.event j = some (.recv d msg) → msg.qid = q → ∃ k, j < k ∧ x.event k = some .crash) →
