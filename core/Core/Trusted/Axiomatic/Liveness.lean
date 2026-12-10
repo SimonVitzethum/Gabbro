@@ -145,7 +145,7 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       code.instr u.pc = some (.take m q) →
       (∃ i, x.event i = some (.ask c (u.reg q)) ∧ ∀ k, i < k → x.event k ≠ some .crash) →
       (∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ k, j < k ∧ x.event k = some .crash) ∨
-        ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j')) →
+        ∃ j' msg', u.msg m = some (j', msg') ∧ msg'.qid = u.reg q ∧ (j' = j ∨ Hb x j j')) →
       (∀ j' msg', u.msg m = some (j', msg') → msg'.qid = u.reg q →
         ∃ i, j' < i ∧ x.event i = some (.ask c (u.reg q))) →
       x.WaitingB code hw device c
