@@ -4,7 +4,7 @@ public import Core.Trusted.Properties
 
 /-
   Further guarantees of the reference machine: lock discipline, answer provenance, constant-time comparison,
-  rights that only shrink, order obligations and crash consistency. Each is a predicate on a single step in the state before it (`…At`) lifted to a
+  order obligations and crash consistency. Each is a predicate on a single step in the state before it (`…At`) lifted to a
   run with `AllSteps`, exactly like the guarantees in `Properties`.
 -/
 
@@ -92,7 +92,7 @@ def RefNonEmptyStatement2 : Prop :=
     CryptoHygienic (State.empty dom dur) steps ∧ Erasure (fun _ => false) (State.empty dom dur) steps ∧
     Confinement (State.empty dom dur) steps ∧ LockDiscipline (State.empty dom dur) steps ∧
     AskProvenance (State.empty dom dur) steps ∧
-    ConstTime (some 7) (State.empty dom dur) steps ∧ RightsOnlyShrink (State.empty dom dur) steps ∧
+    ConstTime (some 7) (State.empty dom dur) steps ∧
     Required (State.empty dom dur) steps ∧
     CrashConsistent decl (State.empty dom dur) steps ∧ ClausesHold (State.empty dom dur) steps ∧
     BoundsMet decl (State.empty dom dur) steps ∧

@@ -22,8 +22,8 @@ theorem occurs_durableImage : occursX.DurableImage 0 (fun _ => 0) :=
 /-- Crash consistency is independent: the witness run under a recovery invariant that admits nothing
     satisfies every other guarantee and breaks crash consistency. -/
 theorem crashConsistent_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 17 → (GuaranteeList occursX (some 0) (fun _ => none) (fun _ => false) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList occursX (some 0) (fun _ => none) (fun _ => false) (fun _ => false))[17]! := by
+    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList occursX (some 0) (fun _ => none) (fun _ => false) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList occursX (some 0) (fun _ => none) (fun _ => false) (fun _ => false))[16]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have h := occursConsistent
@@ -53,8 +53,8 @@ theorem crashConsistent_independent_core :
     exact Bool.false_ne_true (hc 0 occursAtCrash _ occurs_durableImage)
 
 theorem crashConsistent_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 17 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[17]! :=
+    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList x d budget recover outside)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside)[16]! :=
   ⟨occursX, some 0, fun _ => none, fun _ => false, fun _ => false, crashConsistent_independent_core⟩
 
 end Gabbro.Core.Axiomatic

@@ -4,7 +4,7 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.Assemble
 import Mathlib.Tactic.IntervalCases
 
 /-
-  Six legs of B beyond the twenty guarantees, each broken by an execution of simple events that keeps every
+  Six legs of B beyond the nineteen guarantees, each broken by an execution of simple events that keeps every
   other leg: a clause that fails, a release not declared, a send off its protocol, a send beyond the reach of
   its context, a question asked twice in one start, and a spawn of context `0`.
 -/
@@ -22,7 +22,7 @@ def xClause : Execution := Execution.ofList evsClause (fun _ => 0)
 
 def PClause : BParams := BParams.neutral (some 0) (fun _ => none) (fun _ => true)
 
-theorem extraClause : ∀ j, j < 16 → j + 20 ≠ 22 → (bExtraList xClause PClause).getD j True := by
+theorem extraClause : ∀ j, j < 16 → j + 19 ≠ 21 → (bExtraList xClause PClause).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -32,7 +32,7 @@ theorem extraClause : ∀ j, j < 16 → j + 20 ≠ 22 → (bExtraList xClause PC
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
-theorem indepClause : (∀ j, j < bLegCount → j ≠ 22 → (bFullList xClause PClause).getD j True) ∧
+theorem indepClause : (∀ j, j < bLegCount → j ≠ 21 → (bFullList xClause PClause).getD j True) ∧
     ¬ (bFullList xClause PClause).getD 22 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraClause, fun h => ?_⟩
   have h' : ClausesKept xClause := h
@@ -45,7 +45,7 @@ def xRelease : Execution := Execution.ofList evsRelease (fun _ => 0)
 
 def PRelease : BParams := { BParams.neutral (some 0) (fun _ => none) (fun _ => true) with release := fun _ _ => false }
 
-theorem extraRelease : ∀ j, j < 16 → j + 20 ≠ 26 → (bExtraList xRelease PRelease).getD j True := by
+theorem extraRelease : ∀ j, j < 16 → j + 19 ≠ 25 → (bExtraList xRelease PRelease).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -55,7 +55,7 @@ theorem extraRelease : ∀ j, j < 16 → j + 20 ≠ 26 → (bExtraList xRelease 
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
-theorem indepRelease : (∀ j, j < bLegCount → j ≠ 26 → (bFullList xRelease PRelease).getD j True) ∧
+theorem indepRelease : (∀ j, j < bLegCount → j ≠ 25 → (bFullList xRelease PRelease).getD j True) ∧
     ¬ (bFullList xRelease PRelease).getD 26 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraRelease, fun h => ?_⟩
   have h' : xRelease.ReleasesDeclared (fun _ _ => false) := h
@@ -68,7 +68,7 @@ def xProtocol : Execution := Execution.ofList evsProtocol (fun _ => 0)
 
 def PProtocol : BParams := { BParams.neutral (some 0) (fun _ => none) (fun _ => true) with protocol := fun _ => some [] }
 
-theorem extraProtocol : ∀ j, j < 16 → j + 20 ≠ 28 → (bExtraList xProtocol PProtocol).getD j True := by
+theorem extraProtocol : ∀ j, j < 16 → j + 19 ≠ 27 → (bExtraList xProtocol PProtocol).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -78,7 +78,7 @@ theorem extraProtocol : ∀ j, j < 16 → j + 20 ≠ 28 → (bExtraList xProtoco
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
-theorem indepProtocol : (∀ j, j < bLegCount → j ≠ 28 → (bFullList xProtocol PProtocol).getD j True) ∧
+theorem indepProtocol : (∀ j, j < bLegCount → j ≠ 27 → (bFullList xProtocol PProtocol).getD j True) ∧
     ¬ (bFullList xProtocol PProtocol).getD 28 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraProtocol, fun h => ?_⟩
   have h' : xProtocol.ProtocolsKept (fun _ => some []) := h
@@ -97,7 +97,7 @@ def xReach : Execution := Execution.ofList evsReach (fun _ => 0)
 
 def PReach : BParams := { BParams.neutral (some 0) (fun _ => none) (fun _ => true) with reach := fun _ => some ([], []) }
 
-theorem extraReach : ∀ j, j < 16 → j + 20 ≠ 29 → (bExtraList xReach PReach).getD j True := by
+theorem extraReach : ∀ j, j < 16 → j + 19 ≠ 28 → (bExtraList xReach PReach).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -107,7 +107,7 @@ theorem extraReach : ∀ j, j < 16 → j + 20 ≠ 29 → (bExtraList xReach PRea
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
-theorem indepReach : (∀ j, j < bLegCount → j ≠ 29 → (bFullList xReach PReach).getD j True) ∧
+theorem indepReach : (∀ j, j < bLegCount → j ≠ 28 → (bFullList xReach PReach).getD j True) ∧
     ¬ (bFullList xReach PReach).getD 29 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraReach, fun h => ?_⟩
   have h' : xReach.ReachKept (fun _ => some ([], [])) (fun _ => false) := h
@@ -121,7 +121,7 @@ def xAsk : Execution := Execution.ofList evsAsk (fun _ => 0)
 
 def PAsk : BParams := BParams.neutral (some 0) (fun _ => none) (fun _ => true)
 
-theorem extraAsk : ∀ j, j < 16 → j + 20 ≠ 30 → (bExtraList xAsk PAsk).getD j True := by
+theorem extraAsk : ∀ j, j < 16 → j + 19 ≠ 29 → (bExtraList xAsk PAsk).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -131,7 +131,7 @@ theorem extraAsk : ∀ j, j < 16 → j + 20 ≠ 30 → (bExtraList xAsk PAsk).ge
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
-theorem indepAsk : (∀ j, j < bLegCount → j ≠ 30 → (bFullList xAsk PAsk).getD j True) ∧
+theorem indepAsk : (∀ j, j < bLegCount → j ≠ 29 → (bFullList xAsk PAsk).getD j True) ∧
     ¬ (bFullList xAsk PAsk).getD 30 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraAsk, fun h => ?_⟩
   have h' : AskOnce xAsk := h
@@ -145,7 +145,7 @@ def xSpawn : Execution := Execution.ofList evsSpawn (fun _ => 0)
 
 def PSpawn : BParams := BParams.neutral (some 0) (fun _ => none) (fun _ => true)
 
-theorem extraSpawn : ∀ j, j < 16 → j + 20 ≠ 31 → (bExtraList xSpawn PSpawn).getD j True := by
+theorem extraSpawn : ∀ j, j < 16 → j + 19 ≠ 30 → (bExtraList xSpawn PSpawn).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -155,7 +155,7 @@ theorem extraSpawn : ∀ j, j < 16 → j + 20 ≠ 31 → (bExtraList xSpawn PSpa
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
-theorem indepSpawn : (∀ j, j < bLegCount → j ≠ 31 → (bFullList xSpawn PSpawn).getD j True) ∧
+theorem indepSpawn : (∀ j, j < bLegCount → j ≠ 30 → (bFullList xSpawn PSpawn).getD j True) ∧
     ¬ (bFullList xSpawn PSpawn).getD 31 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraSpawn, fun h => ?_⟩
   have h' : SpawnsConfined xSpawn PSpawn.device := h
@@ -168,7 +168,7 @@ def xSwitch : Execution := Execution.ofList evsSwitch (fun _ => 0)
 
 def PSwitch : BParams := { BParams.neutral (some 0) (fun _ => none) (fun _ => true) with switches := fun _ _ => false }
 
-theorem extraSwitch : ∀ j, j < 16 → j + 20 ≠ 35 → (bExtraList xSwitch PSwitch).getD j True := by
+theorem extraSwitch : ∀ j, j < 16 → j + 19 ≠ 34 → (bExtraList xSwitch PSwitch).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -178,7 +178,7 @@ theorem extraSwitch : ∀ j, j < 16 → j + 20 ≠ 35 → (bExtraList xSwitch PS
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact (hne rfl).elim
 
-theorem indepSwitch : (∀ j, j < bLegCount → j ≠ 35 → (bFullList xSwitch PSwitch).getD j True) ∧
+theorem indepSwitch : (∀ j, j < bLegCount → j ≠ 34 → (bFullList xSwitch PSwitch).getD j True) ∧
     ¬ (bFullList xSwitch PSwitch).getD 35 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraSwitch, fun h => ?_⟩
   have h' : xSwitch.SwitchesDeclared (fun _ _ => false) := h

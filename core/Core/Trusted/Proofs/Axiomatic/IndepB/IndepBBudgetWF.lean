@@ -235,9 +235,9 @@ theorem budgetsMet_independent_core :
     · show Confined xBudget; exact xBudget_rest.2.2.2.2.2.1
     · show LockDiscipline xBudget; exact xBudget_rest.2.2.2.2.2.2.1
     · show AskProvenance xBudget; exact xBudget_rest.2.2.2.2.2.2.2.1
-    · show ConstTime xBudget (some 0); exact xBudget_rest.2.2.2.2.2.2.2.1
-    · show NoDownFlow xBudget; exact xBudget_rest.2.2.2.2.2.2.2.1
-    · show CryptoHygiene xBudget; exact xBudget_rest.2.2.2.2.2.2.2.1
+    · show ConstTime xBudget (some 0); exact xBudget_rest.2.2.2.2.2.2.2.2.1
+    · show NoDownFlow xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.1
+    · show CryptoHygiene xBudget; exact xBudget_rest.2.2.2.2.2.2.2.2.2.1
     · show Erasure xBudget (fun _ => false); exact xBudget_rest.2.2.2.2.2.2.2.2.2.2.2
     · exact (hne rfl).elim
     · show Required xBudget; exact required_ofList _ _ rfl
@@ -374,11 +374,11 @@ theorem wellFormed_independent_core :
     · show NoLeak xWfBad; exact xWfBad_rest.2.2.2.2.2.1
     · show Confined xWfBad; exact xWfBad_rest.2.2.2.2.2.2.1
     · show LockDiscipline xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.1
-    · show AskProvenance xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.1
-    · show ConstTime xWfBad (some 0); exact xWfBad_rest.2.2.2.2.2.2.2.1
-    · show NoDownFlow xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.1
-    · show CryptoHygiene xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.1
-    · show Erasure xWfBad (fun _ => false); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.1
+    · show AskProvenance xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.1
+    · show ConstTime xWfBad (some 0); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.1
+    · show NoDownFlow xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.1
+    · show CryptoHygiene xWfBad; exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.1
+    · show Erasure xWfBad (fun _ => false); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.1
     · show BudgetsMet xWfBad (fun _ => some 0); exact xWfBad_rest.2.2.2.2.2.2.2.2.2.2.2.2
     · show Required xWfBad
       intro i c p hi

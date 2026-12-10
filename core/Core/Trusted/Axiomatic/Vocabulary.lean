@@ -91,7 +91,7 @@ inductive Ev where
   /-- A comparison of two cells at a fixed, value-independent duration, with the updates its two words were
       read from (none: no update, the word was zero). -/
   | ctEq (c : Ctx) (a b : Handle) (dur : Nat) (aFrom bFrom : Option Nat)
-  /-- The rights of a handle shrink to `rights`. -/
+  /-- The handle is made read-only. -/
   | protect (c : Ctx) (h : Handle)
   /-- A memory fence. -/
   | fence (c : Ctx) (order : Order)

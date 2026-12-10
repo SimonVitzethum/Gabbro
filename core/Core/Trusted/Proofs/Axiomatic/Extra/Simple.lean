@@ -7,7 +7,7 @@ public import Core.Trusted.Proofs.Axiomatic.NoRf
 import Mathlib.Tactic.IntervalCases
 
 /-
-  Executions of simple events keep the twenty guarantees of B: clauses, questions, spawns, sends that rest on
+  Executions of simple events keep the nineteen guarantees of B: clauses, questions, spawns, sends that rest on
   no answer and keep their label within the channel (or are releases), and fences. No such event uses a
   handle, creates or ends a cell, takes a lock or crashes, so every guarantee holds of them but well-formedness,
   which holds once no spawn starts a context that has events of its own in the list.
@@ -73,7 +73,7 @@ theorem simple_noSw (h : simpleOk evs = true) : ∀ i j, ¬ Sw (Execution.ofList
   · have := simple_of h hi
     cases this
 
-/-- An execution of simple events keeps every one of the twenty guarantees of B. -/
+/-- An execution of simple events keeps every one of the nineteen guarantees of B. -/
 theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs = true) (d : Option Nat) (recover : (Nat → Nat) → Bool)
     (hcr : (evs.all fun e => !e.isCrash) = true) :
     ∀ j, j < guaranteeCount → (GuaranteeList (Execution.ofList evs dom) d (fun _ => none) recover o)[j]! := by

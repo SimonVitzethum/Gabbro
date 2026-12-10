@@ -19,7 +19,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle used by the erasure run. -/
-def hE : Handle := ⟨0, 0, true, 0⟩
+def hE : Handle := ⟨0, 0, true⟩
 
 /-- The write event used by the erasure run. -/
 def eWrE : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 1⟩
@@ -197,7 +197,7 @@ theorem xErase_disjointRace : Disjoint xErase ∧ RaceFree xErase := by
     rw [he12] at hctx
     exact (hctx rfl).elim
 
-/-- The erasure run has no pending effects, leaks, grants or shrunk rights. -/
+/-- The erasure run has no pending effects, leaks or grants. -/
 theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xErase := by
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩

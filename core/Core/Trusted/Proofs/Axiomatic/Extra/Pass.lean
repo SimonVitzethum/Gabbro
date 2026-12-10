@@ -6,7 +6,7 @@ import Init.Omega
 import Mathlib.Tactic.IntervalCases
 
 /-
-  Two legs of B beyond the twenty guarantees, each broken by a run that creates one cell and passes it on,
+  Two legs of B beyond the nineteen guarantees, each broken by a run that creates one cell and passes it on,
   keeping every other leg: a share by a context that does not hold the handle, and a grant of a cell of
   label one to an outside party of clearance zero.
 -/
@@ -142,7 +142,7 @@ theorem xShB_disjointRace : Disjoint xShB ∧ RaceFree xShB := by
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
     rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-/-- The unheld share run has no pending effects, leaks, grants or shrunk rights. -/
+/-- The unheld share run has no pending effects, leaks or grants. -/
 theorem xShB_noEffectLeak : Current xShB ∧ NoLeak xShB ∧ Confined xShB := by
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
@@ -336,7 +336,7 @@ theorem xGr_disjointRace : Disjoint xGr ∧ RaceFree xGr := by
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-/-- The grant run has no pending effects, leaks, grants or shrunk rights. -/
+/-- The grant run has no pending effects, leaks or grants. -/
 theorem xGr_noEffectLeak : Current xGr ∧ NoLeak xGr ∧ Confined xGr := by
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
@@ -422,7 +422,7 @@ theorem xGr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
 /-- A share by a context that does not hold the handle. -/
 def PShareBad : BParams := BParams.neutral (some 0) (fun _ => some 0) (fun _ => true)
 
-theorem extraShareBad : ∀ j, j < 16 → j + 20 ≠ 24 → (bExtraList xShB PShareBad).getD j True := by
+theorem extraShareBad : ∀ j, j < 16 → j + 19 ≠ 23 → (bExtraList xShB PShareBad).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -432,7 +432,7 @@ theorem extraShareBad : ∀ j, j < 16 → j + 20 ≠ 24 → (bExtraList xShB PSh
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
-theorem indepShareBad : (∀ j, j < bLegCount → j ≠ 24 → (bFullList xShB PShareBad).getD j True) ∧
+theorem indepShareBad : (∀ j, j < bLegCount → j ≠ 23 → (bFullList xShB PShareBad).getD j True) ∧
     ¬ (bFullList xShB PShareBad).getD 24 True := by
   refine ⟨bFull_of (fun j hj _ => xShB_guarantees j hj) extraShareBad, fun h => ?_⟩
   have h' : SharesConfined xShB := h
@@ -443,7 +443,7 @@ theorem indepShareBad : (∀ j, j < bLegCount → j ≠ 24 → (bFullList xShB P
 /-- A grant of a cell of label one to an outside party of clearance zero. -/
 def PGrant : BParams := { BParams.neutral (some 0) (fun _ => some 0) (fun _ => true) with outside := fun c => decide (c = 3), clearance := fun _ => 0 }
 
-theorem extraGrant : ∀ j, j < 16 → j + 20 ≠ 23 → (bExtraList xGr PGrant).getD j True := by
+theorem extraGrant : ∀ j, j < 16 → j + 19 ≠ 22 → (bExtraList xGr PGrant).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -453,7 +453,7 @@ theorem extraGrant : ∀ j, j < 16 → j + 20 ≠ 23 → (bExtraList xGr PGrant)
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
-theorem indepGrant : (∀ j, j < bLegCount → j ≠ 23 → (bFullList xGr PGrant).getD j True) ∧
+theorem indepGrant : (∀ j, j < bLegCount → j ≠ 22 → (bFullList xGr PGrant).getD j True) ∧
     ¬ (bFullList xGr PGrant).getD 23 True := by
   refine ⟨bFull_of (fun j hj _ => xGr_guarantees j hj) extraGrant, fun h => ?_⟩
   have h' : OutsideCleared xGr PGrant.hw (fun c => decide (c = 3)) (fun _ => 0) := h

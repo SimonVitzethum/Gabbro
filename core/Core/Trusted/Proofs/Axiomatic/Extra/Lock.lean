@@ -5,7 +5,7 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.Assemble
 import Mathlib.Tactic.IntervalCases
 
 /-
-  Executions of simple events, lock acquisitions and releases, and ticks keep the twenty guarantees of B once
+  Executions of simple events, lock acquisitions and releases, and ticks keep the nineteen guarantees of B once
   they are well formed and keep the lock discipline and mutual exclusion; two such executions break, one
   each, the hold limit and the one rank per lock while keeping every other leg.
 -/
@@ -202,7 +202,7 @@ theorem xHoldLong_lockExclusive : LockExclusive xHoldLong := by
 
 def PHold : BParams := { BParams.neutral (some 0) (fun _ => none) (fun _ => true) with holdLimit := fun _ => some 0 }
 
-theorem extraHold : ∀ j, j < 16 → j + 20 ≠ 25 → (bExtraList xHoldLong PHold).getD j True := by
+theorem extraHold : ∀ j, j < 16 → j + 19 ≠ 24 → (bExtraList xHoldLong PHold).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -212,7 +212,7 @@ theorem extraHold : ∀ j, j < 16 → j + 20 ≠ 25 → (bExtraList xHoldLong PH
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
-theorem indepHold : (∀ j, j < bLegCount → j ≠ 25 → (bFullList xHoldLong PHold).getD j True) ∧
+theorem indepHold : (∀ j, j < bLegCount → j ≠ 24 → (bFullList xHoldLong PHold).getD j True) ∧
     ¬ (bFullList xHoldLong PHold).getD 25 True := by
   have hsw := lockish_sw_lt (evs := evsHoldLong) (dom := fun _ => 0) rfl rfl
   refine ⟨bFull_of (fun j hj _ => lockish_guarantees rfl _ _ rfl (ofList_wf _ _ hsw) xHoldLong_lockDiscipline
@@ -291,7 +291,7 @@ theorem xRank_lockExclusive : LockExclusive xRank := by
 
 def PRank : BParams := BParams.neutral (some 0) (fun _ => none) (fun _ => true)
 
-theorem extraRank : ∀ j, j < 16 → j + 20 ≠ 32 → (bExtraList xRank PRank).getD j True := by
+theorem extraRank : ∀ j, j < 16 → j + 19 ≠ 31 → (bExtraList xRank PRank).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -301,7 +301,7 @@ theorem extraRank : ∀ j, j < 16 → j + 20 ≠ 32 → (bExtraList xRank PRank)
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
-theorem indepRank : (∀ j, j < bLegCount → j ≠ 32 → (bFullList xRank PRank).getD j True) ∧
+theorem indepRank : (∀ j, j < bLegCount → j ≠ 31 → (bFullList xRank PRank).getD j True) ∧
     ¬ (bFullList xRank PRank).getD 32 True := by
   have hsw := lockish_sw_lt (evs := evsRank) (dom := fun _ => 0) rfl rfl
   refine ⟨bFull_of (fun j hj _ => lockish_guarantees rfl _ _ rfl (ofList_wf _ _ hsw) xRank_lockDiscipline

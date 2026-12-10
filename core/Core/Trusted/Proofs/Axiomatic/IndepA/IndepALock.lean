@@ -173,12 +173,12 @@ theorem runLockDiscipline_budgetsmet : BudgetsMet runLockDiscipline (fun _ => no
 
 /-- Lock discipline is independent: some run breaks it and satisfies all other guarantees. -/
 theorem lockdiscipline_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList runLockDiscipline (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList runLockDiscipline (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[9]! := by
+    (∀ j, j < guaranteeCount → j ≠ 8 → (GuaranteeList runLockDiscipline (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList runLockDiscipline (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[8]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj22 : j < 19 := hj
-    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
+    have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 := by omega
     rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runLockDiscipline.WellFormed
       exact runLockDiscipline_wf
@@ -221,8 +221,8 @@ theorem lockdiscipline_independent_core :
 theorem lockdiscipline_independent :
     ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
       (outside : Gabbro.Core.Ref.Ctx → Bool),
-      (∀ j, j < guaranteeCount → j ≠ 9 → (GuaranteeList x d budget recover outside)[j]!) ∧
-      ¬ (GuaranteeList x d budget recover outside)[9]! :=
+      (∀ j, j < guaranteeCount → j ≠ 8 → (GuaranteeList x d budget recover outside)[j]!) ∧
+      ¬ (GuaranteeList x d budget recover outside)[8]! :=
   ⟨runLockDiscipline, some 0, fun _ => none, fun _ => true, fun _ => false, lockdiscipline_independent_core⟩
 
 end Gabbro.Core.Axiomatic

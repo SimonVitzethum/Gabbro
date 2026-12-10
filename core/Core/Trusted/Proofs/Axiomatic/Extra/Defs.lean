@@ -10,7 +10,7 @@ public import Core.Trusted.Axiomatic.Control
 public import Core.Trusted.Proofs.Axiomatic.IndepA.IndepACommon
 
 /-
-  The legs of B beyond the twenty guarantees of `GuaranteeList`, in the order the goal lists them (`BList`):
+  The legs of B beyond the nineteen guarantees of `GuaranteeList`, in the order the goal lists them (`BList`):
   memory limits, stores within the label of their cell, clauses, outside parties cleared, shares confined,
   hold limits, declared releases, typed memory, protocols, reach, one ask and one spawn per start, one rank
   per lock, erasures ordered and the memory of a start ended by a crash. Their parameters are bundled in
