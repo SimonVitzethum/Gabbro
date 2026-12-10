@@ -76,7 +76,7 @@ structure Decl where
   /-- The label of the answers to each question: the outside chooses an answer's payload, never its label. -/
   qlabel : Nat → Nat := fun _ => 0
   /-- The domain changes the program may make: from a domain to another, by a switch or a spawn. -/
-  switches : Domain → Domain → Bool := fun _ _ => true
+  switches : Domain → Domain → Bool := fun d e => d = e
   /-- The contexts that run a device the text declares: its row, not the program, starts and governs it. -/
   device : Ctx → Bool := fun _ => false
 
