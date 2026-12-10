@@ -51,7 +51,20 @@ def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Shadow Nat) (ins 
   | .erase k => sh.clearMem (t.cap k).base (x.eraseSize (t.cap k))
   | _ => sh
 
-/-- `Visits` with the shadow of the context: an instruction moves the shadow as in A, a crash starts it anew. -/
+/-- Plant the memory faults at event indices below `upto` that no earlier step has planted: a faulted word
+    carries the phantom answer `x.size` (past the last event, so no take produced it and no taken index
+    equals it), until a store, an allocation or an erasure writes the word again. -/
+def Shadow.applyFaults (x : Execution) (upto : Nat) (sh : Shadow Nat) : Shadow Nat :=
+  ((List.range upto).foldl (fun sh j =>
+    if sh.faultsTo ≤ j then
+      (match x.event j with
+       | some (.fault l _) => { sh with memAns := fun w => if w = l then [x.size] else sh.memAns w,
+                                  faultsTo := j + 1 }
+       | _ => { sh with faultsTo := j + 1 })
+    else sh) sh)
+
+/-- `Visits` with the shadow of the context: an instruction moves the shadow as in A (with the memory faults
+    before it planted first), a crash starts it anew. -/
 inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
     TCtl → Shadow Nat → List (Nat × Ev) → TCtl → Shadow Nat → List (Nat × Ev) → Prop where
   | here {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} :
@@ -60,7 +73,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) t ins t' →
       x.DomainAt c (nextIndex x evs) dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
-        ((sh.step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
+        (((sh.applyFaults x (nextIndex x evs)).step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
           (ins.memWords (fun r => (t.cap r).base) t.addr)).clearFor x (nextIndex x evs) dm ins t t')
         evs u sh' rest →
       ShadowVisits x code hw c t sh evs u sh' rest
@@ -69,7 +82,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       t.owed = none → code.instr t.pc = some ins →
       Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t' → x.DomainAt c i dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
-        ((sh.step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
+        (((sh.applyFaults x i).step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
           (ins.memWords (fun r => (t.cap r).base) t.addr)).clearFor x i dm ins t t')
         evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, e) :: evs) u sh' rest
@@ -99,10 +112,6 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       ShadowVisits x code hw c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q }
         (sh.taintReg x.size r) evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, .glitch c t.pc r v h) :: evs) u sh' rest
-  | fault {t u : TCtl} {sh sh' : Shadow Nat} {i l v : Nat} {evs rest : List (Nat × Ev)} :
-      ShadowVisits x code hw c t
-        { sh with memAns := fun w => if w = l then [x.size] else sh.memAns w } evs u sh' rest →
-      ShadowVisits x code hw c t sh evs u sh' ((i, .fault l v) :: rest)
   | stopCrash {t u : TCtl} {sh sh' : Shadow Nat} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
       ShadowVisits x code hw c (TCtl.init code c) (sh.keepDur fun l => match x.durRegion with
@@ -153,11 +162,11 @@ def AnswersCurrentB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : 
     ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, e) :: rest) → u.owed = none →
     code.instr u.pc = some ins → Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
     ∀ j ∈ (sh.at u.pc).deps ins (fun m => ((u.msg m).map Prod.fst).toList),
-      ∀ c' msg, x.event j = some (.recv c' msg) → sh.taken msg.qid = some j) ∧
+      ∃ c' msg, x.event j = some (.recv c' msg) ∧ sh.taken msg.qid = some j) ∧
   ∀ x, E x → ∀ c evs u sh i rest, outside c = false → x.EventsOf c evs →
     ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, .endCtx c) :: rest) → u.owed = none →
     code.instr u.pc = some .stop →
     ∀ j ∈ (sh.at u.pc).deps .stop (fun m => ((u.msg m).map Prod.fst).toList),
-      ∀ c' msg, x.event j = some (.recv c' msg) → sh.taken msg.qid = some j
+      ∃ c' msg, x.event j = some (.recv c' msg) ∧ sh.taken msg.qid = some j
 
 end Gabbro.Core.Axiomatic
