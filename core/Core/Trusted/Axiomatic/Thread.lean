@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.ThreadBase
+public import Core.Trusted.Axiomatic.OfEvents
 
 /-
   Machine B executes code too, without machine A. An execution of a program is an event graph whose every
@@ -417,7 +418,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
   (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
   (∀ i cell w, x.event i = some (.noise cell w) → hw.outsideTouches cell = true) ∧
   (∀ i l, x.event i = some (.writeBack l) → hw.crashes = true) ∧
-  ∀ c, ∃ evs, x.EventsOf c evs ∧
+  (∀ c, ∃ evs, x.EventsOf c evs ∧
     (outside c = false → Thread x code hw c (TCtl.init code c) evs ∧
       (c ≠ 0 → ∀ p ∈ evs, p.2 ≠ .crash → ∃ s c₀ d, x.event s = some (.spawn c₀ c d) ∧ Hb x s p.1 ∧
         ¬ x.CrashBetween s p.1) ∧
@@ -440,7 +441,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
       (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
         x.LiveAt p.1 h.base h.gen) ∨
       (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
-        x.LiveAt p.1 h.base h.gen)) ∧
+        x.LiveAt p.1 h.base h.gen))) ∧
   x.handoff = canonicalHandoff x.event
 
 end Gabbro.Core.Axiomatic
