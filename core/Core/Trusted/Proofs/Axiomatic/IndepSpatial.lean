@@ -18,7 +18,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle used by the spatial run, of the cell at word `0`. -/
-def hS : Handle := ⟨0, 0, true⟩
+def hS : Handle := ⟨0, 0, true, 0⟩
 
 /-- The write through that handle of width zero just past the cell, at word `1`: its layout slot exists and it
     ends inside the cell, so the access is typed, but it does not start inside the cell. -/
@@ -182,8 +182,8 @@ theorem xSpatial_disjointRace : Disjoint xSpatial ∧ RaceFree xSpatial := by
     exact (hctx rfl).elim
 
 /-- The spatial run has no pending effects, leaks, grants or shrunk rights. -/
-theorem xSpatial_noEffectLeak : Current xSpatial ∧ NoLeak xSpatial ∧ Confined xSpatial ∧ RightsShrink xSpatial := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+theorem xSpatial_noEffectLeak : Current xSpatial ∧ NoLeak xSpatial ∧ Confined xSpatial := by
+  refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       have hc := xSpatial_cases i _ hi
@@ -203,10 +203,6 @@ theorem xSpatial_noEffectLeak : Current xSpatial ∧ NoLeak xSpatial ∧ Confine
   · intro i c d h a hi
     have hc := xSpatial_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c h r hi
-    have hc := xSpatial_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-
 /-- The spatial run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
 theorem xSpatial_controlFlow :
     LockDiscipline xSpatial ∧ AskProvenance xSpatial ∧ ConstTime xSpatial (some 0) ∧ NoDownFlow xSpatial := by
@@ -295,3 +291,22 @@ theorem spatial_independent_core :
     · show Current xSpatial; exact xSpatial_noEffectLeak.1
     · show NoLeak xSpatial; exact xSpatial_noEffectLeak.2.1
     · show Confined xSpatial; exact xSpatial_noEffectLeak.2.2.1
+    · show LockDiscipline xSpatial; exact xSpatial_controlFlow.1
+    · show AskProvenance xSpatial; exact xSpatial_controlFlow.2.1
+    · show ConstTime xSpatial (some 0); exact xSpatial_controlFlow.2.2.1
+    · show NoDownFlow xSpatial; exact xSpatial_controlFlow.2.2.2
+    · show CryptoHygiene xSpatial; exact xSpatial_rest.1
+    · show Erasure xSpatial (fun _ => false); exact xSpatial_rest.2.1
+    · show BudgetsMet xSpatial (fun _ => some 8); exact xSpatial_rest.2.2
+    · show Required xSpatial; exact required_ofList _ _ rfl
+    · show CrashConsistent xSpatial (fun _ => true); exact crash_ofList _ _ rfl
+    · show LockExclusive xSpatial; exact exclusive_ofList _ _ rfl
+    · show ReadsFromReal xSpatial; exact readsFromReal_ofList _ _ rfl
+  · show ¬ Spatial xSpatial; exact xSpatial_viol
+
+theorem spatial_independent : ∃ x d budget recover outside,
+    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList x d budget recover outside)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside)[1]! :=
+  ⟨xSpatial, some 0, fun _ => some 8, fun _ => true, fun _ => false, spatial_independent_core⟩
+
+end Gabbro.Core.Axiomatic

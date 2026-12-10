@@ -118,3 +118,46 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
     intro i c d hh a hi
     have := hs hi
     cases this
+  · show LockDiscipline (Execution.ofList evs dom)
+    refine ⟨fun i c l rank hi => ?_, fun i c l hi => ?_⟩ <;> (have := hs hi; cases this)
+  · show AskProvenance (Execution.ofList evs dom)
+    intro i e a c m he hcite _
+    rw [cites_of_simple (hs he)] at hcite
+    cases hcite
+  · show ConstTime (Execution.ofList evs dom) d
+    intro i c a b dur fa fb n hi
+    have := hs hi
+    cases this
+  · show NoDownFlow (Execution.ofList evs dom)
+    intro i c m ch r a hi
+    have := hs hi
+    cases a with
+    | some _ => cases this
+    | none =>
+      change decide (m.label &&& ch = m.label) = true at this
+      exact decide_eq_true_eq.mp this
+  · show CryptoHygiene (Execution.ofList evs dom)
+    refine ⟨fun i hh e a du hi => ?_, fun i c key nonce purpose algo du _ hi => ?_, fun i c key dest hi => ?_,
+      fun i c a b dur fa fb hi => ?_⟩ <;>
+      (have := hs hi; cases this)
+  · show Erasure (Execution.ofList evs dom) o
+    refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;> (have := hs hi; cases this)
+  · show BudgetsMet (Execution.ofList evs dom) (fun _ => none)
+    intro d b hb
+    cases hb
+  · show Required (Execution.ofList evs dom)
+    exact required_ofList _ _ (List.all_eq_true.mpr fun e he => by
+      have := List.all_eq_true.mp (Bool.and_eq_true _ _ ▸ h).1 e he
+      cases e <;> first | rfl | cases this)
+  · show CrashConsistent (Execution.ofList evs dom) recover
+    exact crash_ofList _ _ hcr
+  · show LockExclusive (Execution.ofList evs dom)
+    exact exclusive_ofList _ _ (List.all_eq_true.mpr fun e he => by
+      have := List.all_eq_true.mp (Bool.and_eq_true _ _ ▸ h).1 e he
+      cases e <;> first | rfl | cases this)
+  · show ReadsFromReal (Execution.ofList evs dom)
+    exact readsFromReal_ofList _ _ (List.all_eq_true.mpr fun e he => by
+      have := List.all_eq_true.mp (Bool.and_eq_true _ _ ▸ h).1 e he
+      cases e <;> first | rfl | cases this)
+
+end Gabbro.Core.Axiomatic

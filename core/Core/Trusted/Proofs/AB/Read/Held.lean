@@ -35,7 +35,7 @@ theorem map_filter_ne (l : List Cap) (via : Cap) :
   congr 1
   exact decide_eq_decide.mpr ⟨fun h => h ▸ rfl, toHandle_inj⟩
 
-theorem map_protect (l : List Cap) (via : Cap) (r : Nat) :
+theorem map_protect (l : List Cap) (via : Cap) :
     (l.map fun cap => if cap = via then { cap with write := false } else cap).map toHandle =
       (l.map toHandle).map fun h => if h = toHandle via then { h with write := false } else h := by
   rw [List.map_map, List.map_map]
@@ -82,7 +82,7 @@ theorem heldStep_read (c : Ctx) (s : State) (evs : List Ev) (r : Step) :
     · subst h
       simp only [readStep, heldStep, Step.apply, upd, eq_self_iff_true, ↓reduceIte, map_filter_ne]
     · simp only [readStep, heldStep, Step.apply, upd, h, Ne.symm h, ↓reduceIte]
-  | protect c' via rights =>
+  | protect c' via =>
     by_cases h : c' = c
     · subst h
       simp only [readStep, heldStep, Step.apply, upd, eq_self_iff_true, ↓reduceIte, map_protect]

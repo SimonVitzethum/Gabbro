@@ -65,7 +65,7 @@ def occursEvs : List Ev :=
     .wrap 0 occursHkey 100,
     .crypto 0 occursHkey none 5 none 0 none,
     .fence 0 .na,
-    .protect 0 occursHp 0,
+    .protect 0 occursHp,
     .quarantine 0 occursHq,
     .free 0 occursHf 0,
     .revoke 0 occursHr,

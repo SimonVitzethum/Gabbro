@@ -27,7 +27,7 @@ theorem occursAtWrap : occursX.event 15 = some (.wrap 0 occursHkey 100) := rfl
 
 theorem occursAtCrypto : occursX.event 16 = some (.crypto 0 occursHkey none 5 none 0 none) := rfl
 
-theorem occursAtProtect : occursX.event 18 = some (.protect 0 occursHp 0) := rfl
+theorem occursAtProtect : occursX.event 18 = some (.protect 0 occursHp) := rfl
 
 theorem occursAtQuarantine : occursX.event 19 = some (.quarantine 0 occursHq) := rfl
 

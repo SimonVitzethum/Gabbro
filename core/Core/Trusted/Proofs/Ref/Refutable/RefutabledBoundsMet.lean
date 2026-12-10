@@ -23,11 +23,11 @@ theorem BoundsMet_independent :
     ∃ init run, ¬ BoundsMet zeroMemDecl init run ∧ MemorySafe init run ∧ ToctouFree init run ∧
       LeakFree init run ∧ NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧
       Confinement init run ∧ LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime (some 7) init run ∧
-      RightsOnlyShrink init run ∧ RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
+      RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
       CrashConsistent zeroMemDecl init run ∧ ClausesHold init run ∧ Faithful init run := by
   let step : Step := .alloc 0 1 1 0 .data 0 0 (fun _ => none) false
   let init : State := State.empty (fun _ => 0)
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     have hw := h.1 0 0 rfl [1] (List.pairwise_singleton _ 1) (by
@@ -45,7 +45,6 @@ theorem BoundsMet_independent :
       cases hb
     · intro off ty w hl
       cases hl
-  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)

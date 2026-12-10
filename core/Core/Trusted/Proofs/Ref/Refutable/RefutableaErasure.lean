@@ -19,7 +19,7 @@ theorem Erasure_refutable : ∃ init run, ¬ Erasure (fun _ => false) init run :
 theorem Erasure_independent :
     ∃ init run, ¬ Erasure (fun _ => false) init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Confinement init run ∧ LockDiscipline init run ∧
-      AskProvenance init run ∧ ConstTime (some 7) init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
+      AskProvenance init run ∧ ConstTime (some 7) init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let secretCell : Cell :=
@@ -30,12 +30,11 @@ theorem Erasure_independent :
       cells := fun l => if l = 7 then some secretCell else none,
       written := [(0, 7)] }
   let step : Step := .switchDomain 0 1
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [erasureAt, SecretsErased] at h
     exact Bool.false_ne_true (h.1 7 secretCell rfl rfl (by decide) 0 7 (List.mem_singleton_self _) (Nat.le_refl 7) (by decide))
-  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)

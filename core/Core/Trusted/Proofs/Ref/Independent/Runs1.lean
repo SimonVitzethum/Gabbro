@@ -32,7 +32,6 @@ def runConfinement : Run := [.spawn 0 0 0]
 def runLock : Run := [.lockRelease 0 1]
 def runAsk : Run := [.ask 0 1, .ask 0 1]
 def runConstTime : Run := [.alloc 0 1 1 0 .data 0 0 secretLayout false, .ctEq 0 (capAt 1) (capAt 1) 3]
-def runRights : Run := [.alloc 0 1 1 0 .data 0 0 secretLayout false, .protect 0 (capAt 1) 1]
 
 /-- An access through a handle never held breaks only memory safety. -/
 theorem indep_memorySafe : IndependentLeg 0 := by

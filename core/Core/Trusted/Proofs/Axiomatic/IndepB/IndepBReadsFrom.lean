@@ -19,7 +19,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle used by the reads-from run. -/
-def hRf : Handle := ⟨0, 0, true⟩
+def hRf : Handle := ⟨0, 0, true, 0⟩
 
 /-- The read event used by the reads-from run. -/
 def eRf : Event := ⟨0, .read, 0, .na, 1, some 0, 1, 0, 0⟩
@@ -209,7 +209,7 @@ theorem xRf_noEffectLeak : Current xRf ∧ NoLeak xRf ∧ Confined xRf := by
 /-- The reads-from run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
 theorem xRf_controlFlow :
     LockDiscipline xRf ∧ AskProvenance xRf ∧ ConstTime xRf (some 0) ∧ NoDownFlow xRf := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
       have hc := xRf_cases i _ hi
@@ -242,7 +242,7 @@ theorem xRf_rest :
 
 /-- The reads-from run keeps cryptographic hygiene: it touches no key cell. -/
 theorem xRf_crypto : CryptoHygiene xRf := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, hn⟩ := hc
     rcases xRf_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;>
@@ -273,8 +273,8 @@ theorem xRf_viol : ¬ ReadsFromReal xRf := by
 
 /-- Real reads-from is independent: the reads-from run satisfies every other guarantee. -/
 theorem readsFrom_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 19 → (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[19]! := by
+    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[18]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -287,3 +287,22 @@ theorem readsFrom_independent_core :
     · show Current xRf; exact xRf_noEffectLeak.1
     · show NoLeak xRf; exact xRf_noEffectLeak.2.1
     · show Confined xRf; exact xRf_noEffectLeak.2.2.1
+    · show LockDiscipline xRf; exact xRf_controlFlow.1
+    · show AskProvenance xRf; exact xRf_controlFlow.2.1
+    · show ConstTime xRf (some 0); exact xRf_controlFlow.2.2.1
+    · show NoDownFlow xRf; exact xRf_controlFlow.2.2.2
+    · show CryptoHygiene xRf; exact xRf_crypto
+    · show Erasure xRf (fun _ => false); exact xRf_rest.1
+    · show BudgetsMet xRf (fun _ => some 0); exact xRf_rest.2
+    · show Required xRf; exact required_ofList _ _ rfl
+    · show CrashConsistent xRf (fun _ => true); exact crash_ofList _ _ rfl
+    · show LockExclusive xRf; exact exclusive_ofList _ _ rfl
+    · exact (hne rfl).elim
+  · show ¬ ReadsFromReal xRf; exact xRf_viol
+
+theorem readsFrom_independent : ∃ x d budget recover outside,
+    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList x d budget recover outside)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside)[18]! :=
+  ⟨xRf, some 0, fun _ => some 0, fun _ => true, fun _ => false, readsFrom_independent_core⟩
+
+end Gabbro.Core.Axiomatic

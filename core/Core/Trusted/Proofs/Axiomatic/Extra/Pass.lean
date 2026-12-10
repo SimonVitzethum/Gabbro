@@ -206,7 +206,6 @@ theorem xShB_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarante
   · exact xShB_noEffectLeak.1
   · exact xShB_noEffectLeak.2.1
   · exact xShB_noEffectLeak.2.2.1
-  · exact xShB_noEffectLeak.2.2.2
   · exact xShB_controlFlow.1
   · exact xShB_controlFlow.2.1
   · exact xShB_controlFlow.2.2.1
@@ -408,7 +407,6 @@ theorem xGr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
   · exact xGr_noEffectLeak.1
   · exact xGr_noEffectLeak.2.1
   · exact xGr_noEffectLeak.2.2.1
-  · exact xGr_noEffectLeak.2.2.2
   · exact xGr_controlFlow.1
   · exact xGr_controlFlow.2.1
   · exact xGr_controlFlow.2.2.1

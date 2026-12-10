@@ -100,7 +100,7 @@ theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step
       · exact Or.inr ⟨rfl, he⟩
       · exact Or.inl hm
     · exact Or.inl h
-  | protect c0 via rights =>
+  | protect c0 via =>
     change cap ∈ (if c = c0 then (s.held c0).map (fun x => if x = via then { x with write := false } else x)
       else s.held c) at h
     split at h
@@ -167,10 +167,10 @@ theorem readStep_revoke_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h 
   | revoke c' cap => cases hr; exact ⟨cap, rfl, rfl⟩
   | _ => cases hr
 
-theorem readStep_protect_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle} {rr : Nat}
-    (hr : readStep s evs r = .protect c h rr) : ∃ cap, r = .protect c cap rr ∧ h = toHandle cap := by
+theorem readStep_protect_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle}
+    (hr : readStep s evs r = .protect c h) : ∃ cap, r = .protect c cap ∧ h = toHandle cap := by
   cases r with
-  | protect c' cap rr' => cases hr; exact ⟨cap, rfl, rfl⟩
+  | protect c' cap => cases hr; exact ⟨cap, rfl, rfl⟩
   | _ => cases hr
 
 /-- A handle a step takes from its context and that the context still holds after it was given again by
@@ -248,7 +248,7 @@ theorem new_gives {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
   | share c0 d cap0 =>
     obtain ⟨rfl, rfl⟩ := hnew
     exact Or.inr (Or.inr (Or.inl ⟨c0, hev⟩))
-  | protect c0 via rights =>
+  | protect c0 via =>
     obtain ⟨rfl, rfl⟩ := hnew
     exact Or.inr (Or.inr (Or.inr (Or.inl ⟨toHandle via, hev, rfl, rfl, rfl⟩)))
   | preempt c0 c' =>

@@ -17,14 +17,13 @@ theorem required_refutable : ∃ init run, ¬ Required init run := by
 theorem required_independent (d : Nat) :
     ∃ init run, ¬ Required init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧
-      LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime d init run ∧ RightsOnlyShrink init run ∧
+      LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime d init run ∧
       RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ CrashConsistent trivialDecl init run ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let step : Step := .require 0 5
   let init : State := State.empty (fun _ => 0)
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact fun h => notAllSteps_of_notAt _ _ (fun h' => by cases h') h.1
-  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)

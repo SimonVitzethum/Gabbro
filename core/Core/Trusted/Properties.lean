@@ -90,7 +90,7 @@ def memorySafeAt (s : State) : Step → Prop
   | .erase c via => Usable s c via ∧ via.write = true
   | .persist c via => Usable s c via
   | .revoke c via => Usable s c via
-  | .protect c via _ => Usable s c via
+  | .protect c via => Usable s c via
   | .ctEq c a b _ => Usable s c a ∧ Usable s c b ∧ (∃ cell, s.cells a.loc = some cell ∧ 0 < cell.size) ∧
       ∃ cell, s.cells b.loc = some cell ∧ 0 < cell.size
   | _ => True
@@ -188,7 +188,7 @@ def Step.capUsed : Step → Option Cap
   | .access _ via .. => some via
   | .free _ via _ => some via
   | .quarantine _ via => some via
-  | .protect _ via _ => some via
+  | .protect _ via => some via
   | .crypto _ key .. => some key
   | .wrap _ key _ => some key
   | .erase _ via => some via

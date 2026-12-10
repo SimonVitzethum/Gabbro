@@ -273,7 +273,6 @@ theorem xCell_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
   · exact xCell_noEffectLeak.1
   · exact xCell_noEffectLeak.2.1
   · exact xCell_noEffectLeak.2.2.1
-  · exact xCell_noEffectLeak.2.2.2
   · exact xCell_controlFlow.1
   · exact xCell_controlFlow.2.1
   · exact xCell_controlFlow.2.2.1

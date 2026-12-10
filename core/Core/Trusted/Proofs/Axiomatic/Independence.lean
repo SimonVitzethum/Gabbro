@@ -31,7 +31,7 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursWellFormed
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBReadsFrom
 
 /-
-  The non-degeneracy of machine B: its 20 guarantees are independent, and every kind of event occurs
+  The non-degeneracy of machine B: its 19 guarantees are independent, and every kind of event occurs
   in a consistent run. Each guarantee has its own small run that violates exactly it; the list index
   is the position in `GuaranteeList`.
 -/

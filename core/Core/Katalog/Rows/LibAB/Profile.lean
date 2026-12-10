@@ -63,7 +63,7 @@ def Instr.handles : Instr → List Reg
   | .revoke k => [k]
   | .erase k => [k]
   | .persist k => [k]
-  | .protect k _ => [k]
+  | .protect k => [k]
   | .crypto k .. => [k]
   | .wrap k _ => [k]
   | .ctEq _ a b => [a, b]

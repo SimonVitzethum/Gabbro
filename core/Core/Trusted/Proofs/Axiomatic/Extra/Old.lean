@@ -59,11 +59,6 @@ theorem extra_runConfined : ∀ j, j < 16 → (bExtraList runConfined (BParams.n
     (askOnce_of rfl) (spawnOnce_of rfl rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl rfl rfl rfl) (crashScoped_noCrash rfl) (switchesDeclared_of rfl)
     (fun _ => outsideCleared_of rfl _)
 
-theorem extra_runRightsShrink : ∀ j, j < 16 → (bExtraList runRightsShrink (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
-  extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
-    (askOnce_of rfl) (spawnOnce_of rfl rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl rfl rfl rfl) (crashScoped_noCrash rfl) (switchesDeclared_of rfl)
-    (fun _ => outsideCleared_of rfl _)
-
 theorem extra_runLockDiscipline : ∀ j, j < 16 → (bExtraList runLockDiscipline (BParams.neutral (some 0) (fun _ => none) (fun _ => true))).getD j True :=
   extra_of_neutral (storesWithinLabel_of rfl) (clausesKept_of rfl) (sharesConfined_of rfl) (typed_of rfl)
     (askOnce_of rfl) (spawnOnce_of rfl rfl rfl) (lockRanked_of rfl) (erasesOrdered_of rfl rfl rfl rfl) (crashScoped_noCrash rfl) (switchesDeclared_of rfl)

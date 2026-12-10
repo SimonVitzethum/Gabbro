@@ -19,7 +19,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle used by the erasure run. -/
-def hE : Handle := ⟨0, 0, true⟩
+def hE : Handle := ⟨0, 0, true, 0⟩
 
 /-- The write event used by the erasure run. -/
 def eWrE : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, 1⟩
@@ -223,7 +223,7 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
 /-- The erasure run keeps locks, provenance, time and flows. -/
 theorem xErase_controlFlow : LockDiscipline xErase ∧ AskProvenance xErase ∧ ConstTime xErase (some 0) ∧
     NoDownFlow xErase := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
       have hc := xErase_cases i _ hi
@@ -244,7 +244,7 @@ theorem xErase_controlFlow : LockDiscipline xErase ∧ AskProvenance xErase ∧ 
 /-- The erasure run keeps hygiene and budgets. -/
 theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 8) := by
   refine ⟨?_, ?_⟩
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_⟩
     · intro i h e a d hi n size owner label purpose hc
       obtain ⟨c, dur, _, heq⟩ := hc
       have hcases := xErase_cases n _ heq
@@ -301,8 +301,8 @@ theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
 
 /-- Erasure is independent: the erasure run satisfies every other guarantee. -/
 theorem erasure_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 14 → (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[14]! := by
+    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[13]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -315,3 +315,22 @@ theorem erasure_independent_core :
     · show Current xErase; exact xErase_noEffectLeak.1
     · show NoLeak xErase; exact xErase_noEffectLeak.2.1
     · show Confined xErase; exact xErase_noEffectLeak.2.2.1
+    · show LockDiscipline xErase; exact xErase_controlFlow.1
+    · show AskProvenance xErase; exact xErase_controlFlow.2.1
+    · show ConstTime xErase (some 0); exact xErase_controlFlow.2.2.1
+    · show NoDownFlow xErase; exact xErase_controlFlow.2.2.2
+    · show CryptoHygiene xErase; exact xErase_rest.1
+    · exact (hne rfl).elim
+    · show BudgetsMet xErase (fun _ => some 8); exact xErase_rest.2
+    · show Required xErase; exact required_ofList _ _ rfl
+    · show CrashConsistent xErase (fun _ => true); exact crash_ofList _ _ rfl
+    · show LockExclusive xErase; exact exclusive_ofList _ _ rfl
+    · show ReadsFromReal xErase; exact readsFromReal_ofList _ _ rfl
+  · show ¬ Erasure xErase (fun _ => false); exact xErase_viol
+
+theorem erasure_independent : ∃ x d budget recover outside,
+    (∀ j, j < guaranteeCount → j ≠ 13 → (GuaranteeList x d budget recover outside)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside)[13]! :=
+  ⟨xErase, some 0, fun _ => some 8, fun _ => true, fun _ => false, erasure_independent_core⟩
+
+end Gabbro.Core.Axiomatic

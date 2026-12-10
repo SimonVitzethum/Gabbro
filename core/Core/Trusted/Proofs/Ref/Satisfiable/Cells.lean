@@ -173,7 +173,7 @@ theorem cryptoRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) cryp
 /-- A cell whose rights are kept and which is then quarantined, a cell revoked, a cell shared with context `1`
     and a cell granted to context `0`, which runs. -/
 def cellRun : Run :=
-  [.alloc 0 1 1 0 .data 0 0 secretLayout false, .protect 0 (capAt 1) 0, .quarantine 0 { capAt 1 with write := false },
+  [.alloc 0 1 1 0 .data 0 0 secretLayout false, .protect 0 (capAt 1), .quarantine 0 { capAt 1 with write := false },
    .alloc 0 2 1 0 .data 0 0 secretLayout false, .revoke 0 (capAt 2),
    .alloc 0 3 1 0 .data 0 0 secretLayout false, .share 0 1 (capAt 3),
    .alloc 0 4 1 0 .data 0 0 secretLayout false, .grant 0 0 (capAt 4) none]

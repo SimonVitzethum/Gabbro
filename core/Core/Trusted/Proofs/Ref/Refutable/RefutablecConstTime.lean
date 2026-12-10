@@ -22,7 +22,7 @@ theorem constTime_refutable (d : Nat) : ∃ init run, ¬ ConstTime (some d) init
 theorem constTime_independent (d : Nat) :
     ∃ init run, ¬ ConstTime (some d) init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧
-      LockDiscipline init run ∧ AskProvenance init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
+      LockDiscipline init run ∧ AskProvenance init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let cell1 : Cell :=
@@ -36,7 +36,7 @@ theorem constTime_independent (d : Nat) :
     { State.empty (fun _ => 0) with
       cells := fun l => if l = 1 then some cell1 else if l = 2 then some cell2 else none
       held := fun c => if c = 0 then [⟨1, 0, false⟩, ⟨2, 0, false⟩] else [] }
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [ctEqDurAt] at h
@@ -45,19 +45,6 @@ theorem constTime_independent (d : Nat) :
       ⟨⟨List.mem_cons.mpr (Or.inl rfl), cell1, rfl, rfl, rfl⟩,
         ⟨List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl))), cell2, rfl, rfl, rfl⟩,
         ⟨cell1, rfl, Nat.lt_succ_self 0⟩, cell2, rfl, Nat.lt_succ_self 0⟩
-  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact ⟨fun cell h => by
-      change init.cells 1 = some cell at h
-      have h1 : init.cells 1 = some cell1 := rfl
-      rw [h1] at h
-      injection h with h'
-      subst h'
-      decide, fun cell h => by
-      change init.cells 2 = some cell at h
-      have h2 : init.cells 2 = some cell2 := rfl
-      rw [h2] at h
-      injection h with h'
-      subst h'
-      decide⟩ | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact ⟨fun cell h => by
       change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl

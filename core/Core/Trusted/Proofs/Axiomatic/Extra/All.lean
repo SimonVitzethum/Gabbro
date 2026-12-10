@@ -9,7 +9,7 @@ import Mathlib.Tactic.IntervalCases
 
 /-
   The legs of B are independent: for each of the thirty-five legs the goal lists over B, an execution breaks it
-  and keeps every other. The twenty guarantees are broken by the executions of `guaranteesIndependent`, which
+  and keeps every other. The nineteen guarantees are broken by the executions of `guaranteesIndependent`, which
   keep every leg beyond them under the neutral declarations; the fifteen further legs by their own executions.
 -/
 
@@ -19,10 +19,10 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- An execution that breaks one of the twenty guarantees and keeps the others, and keeps every further leg
+/-- An execution that breaks one of the nineteen guarantees and keeps the others, and keeps every further leg
     under the neutral declarations, breaks that leg among all and keeps every other. -/
 theorem indep_of_core {x : Execution} {d : Option Nat} {b : Nat → Option Nat} {r : (Nat → Nat) → Bool} {k : Nat}
-    (hk : k < 20)
+    (hk : k < 19)
     (hc : (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d b r (fun _ => false))[j]!) ∧
       ¬ (GuaranteeList x d b r (fun _ => false))[k]!)
     (he : ∀ j, j < 16 → (bExtraList x (BParams.neutral d b r)).getD j True) :
@@ -31,7 +31,7 @@ theorem indep_of_core {x : Execution} {d : Option Nat} {b : Nat → Option Nat} 
   refine ⟨bFull_of hc.1 (fun j hj _ => he j hj), fun h => ?_⟩
   interval_cases k <;> exact hc.2 h
 
-/-- The thirty-six legs of B are independent. -/
+/-- The thirty-five legs of B are independent. -/
 theorem bLegsIndependent : BLegsIndependent := by
   intro k hk
   have hk' : k < 35 := hk

@@ -131,7 +131,7 @@ theorem refSatisfyingRunAll :
 
 theorem refNonEmpty2 : RefNonEmptyStatement2 := by
   refine ⟨refLockDisciplineViolated, refAskProvenanceViolated, refConstTimeViolated,
-    refClausesHoldViolated, refBoundsMetViolated, ?_⟩
+    refRequiredViolated, refCrashConsistentViolated, refClausesHoldViolated, refBoundsMetViolated, ?_⟩
   exact refSatisfyingRunAll
 
 end Gabbro.Core.Ref
