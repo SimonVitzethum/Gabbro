@@ -16,6 +16,8 @@ public import Core.Trusted.Platform.S.TraceOut
   contract with a stop call), and has no step for a stop that names the calling thread itself; opens and
   closes windows exactly for the window calls; maps at the address the program passes for the fixed mapping;
   and, along a run, maps fresh memory: zero, and apart from every other mapping of the same start.
+  FreshMaps (below) is a premise on traces, not a field of `OsOk`: an operating system that maps stale
+  content breaks no `OsOk` field, only that premise, which every S leg that needs it carries.
 -/
 
 @[expose] public section
