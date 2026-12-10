@@ -19,7 +19,7 @@ theorem LeakFree_refutable : ∃ init run, ¬ LeakFree init run :=
 theorem LeakFree_independent :
     ∃ init run, ¬ LeakFree init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ NoDownFlow init run ∧
       CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧ LockDiscipline init run ∧
-      AskProvenance init run ∧ ConstTime (some 7) init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
+      AskProvenance init run ∧ ConstTime (some 7) init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let allocStep : Step := .alloc 0 7 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false
@@ -29,7 +29,7 @@ theorem LeakFree_independent :
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
   let init : State := State.empty (fun _ => 0)
-  refine ⟨init, [allocStep, endStep], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [allocStep, endStep], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
     have h1 := h 1 endStep rfl
     simp only [leakFreeAt] at h1
@@ -58,7 +58,6 @@ theorem LeakFree_independent :
         · simp only [hoff, ite_false] at hl
           cases hl
     · trivial
-  · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial

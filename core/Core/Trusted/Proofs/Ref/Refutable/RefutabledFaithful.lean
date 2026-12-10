@@ -20,7 +20,7 @@ theorem Faithful_refutable : ∃ init run, ¬ Faithful init run :=
 theorem Faithful_independent :
     ∃ init run, ¬ Faithful init run ∧ MemorySafe init run ∧ ToctouFree init run ∧ LeakFree init run ∧
       NoDownFlow init run ∧ CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧
-      LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime (some 7) init run ∧ RightsOnlyShrink init run ∧
+      LockDiscipline init run ∧ AskProvenance init run ∧ ConstTime (some 7) init run ∧
       RaceFree init run ∧ BudgetsMet (fun _ => none) init run ∧ Required init run ∧
       CrashConsistent trivialDecl init run ∧ ClausesHold init run ∧ BoundsMet trivialDecl init run := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
@@ -31,7 +31,7 @@ theorem Faithful_independent :
   let dataCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
-  refine ⟨init, [allocStep, accessStep], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+  refine ⟨init, [allocStep, accessStep], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_⟩
   · intro h
     have h2 := h 1 accessStep rfl
@@ -79,7 +79,6 @@ theorem Faithful_independent :
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · apply allSteps_double_of <;> change True <;> trivial
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)

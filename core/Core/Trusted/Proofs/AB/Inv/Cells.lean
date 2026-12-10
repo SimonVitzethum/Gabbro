@@ -154,32 +154,32 @@ theorem cellsAt_after (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) :
         by_cases hb : b = b0
         · subst hb
           simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep]
-        · simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, hb, ihb]
+        · simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, hb, ihb]
       | free c via dur =>
         rw [hr, apply_free_cells]
         by_cases hb : b = via.loc
         · subst hb
           cases hc : ((State.empty dom dR).after (run.take n)).cells via.loc <;>
-            simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, ihb, hc]
-        · simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, hb, ihb]
+            simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc]
+        · simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, hb, ihb]
       | quarantine c via =>
         rw [hr, apply_quarantine_cells]
         by_cases hb : b = via.loc
         · subst hb
           cases hc : ((State.empty dom dR).after (run.take n)).cells via.loc <;>
-            simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, ihb, hc]
-        · simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, hb, ihb]
+            simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc]
+        · simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, hb, ihb]
       | revoke c via =>
         rw [hr, apply_revoke_cells]
         by_cases hb : b = via.loc
         · subst hb
           cases hc : ((State.empty dom dR).after (run.take n)).cells via.loc <;>
-            simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, ihb, hc]
-        · simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, hb, ihb]
+            simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc]
+        · simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, hb, ihb]
       | crash =>
         rw [hr, apply_crash_cells]
         cases hc : ((State.empty dom dR).after (run.take n)).cells b <;>
-          simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, ihb, hc]
+          simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc]
       | _ => rw [hr] at ht; cases ht
     · have htf : touchesCells run[n] = false := by
         cases htc : touchesCells run[n] with

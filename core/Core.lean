@@ -88,7 +88,6 @@ public import Core.Trusted.Proofs.AB.Run.Theorem
 public import Core.Trusted.Proofs.AB.Agree.Simple
 public import Core.Trusted.Proofs.AB.Agree.Once
 public import Core.Trusted.Proofs.AB.Agree.Labels
-public import Core.Trusted.Proofs.AB.Agree.Points
 public import Core.Trusted.Proofs.AB.Agree.Ask
 public import Core.Trusted.Proofs.AB.Agree.Current
 public import Core.Trusted.Proofs.AB.Agree.Lock

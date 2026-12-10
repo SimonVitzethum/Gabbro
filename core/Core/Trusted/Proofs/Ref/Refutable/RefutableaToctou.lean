@@ -19,7 +19,7 @@ theorem ToctouFree_refutable : ∃ init run, ¬ ToctouFree init run :=
 theorem ToctouFree_independent :
     ∃ init run, ¬ ToctouFree init run ∧ MemorySafe init run ∧ LeakFree init run ∧ NoDownFlow init run ∧
       CryptoHygienic init run ∧ Erasure (fun _ => false) init run ∧ Confinement init run ∧ LockDiscipline init run ∧
-      AskProvenance init run ∧ ConstTime (some 7) init run ∧ RightsOnlyShrink init run ∧ RaceFree init run ∧
+      AskProvenance init run ∧ ConstTime (some 7) init run ∧ RaceFree init run ∧
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   let msgOld : Msg := { qid := 3, label := 0, payload := 10 }
@@ -38,7 +38,7 @@ theorem ToctouFree_independent :
       asked := [3],
       received := [(0, msgOld), (0, msgNew)],
       prompted := [(0, msgOld)] }
-  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
     simp only [toctouFreeAt, NewestAnswer] at h
@@ -72,7 +72,6 @@ theorem ToctouFree_independent :
     change some cell = some x at hx
     cases hx
     decide
-  · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)

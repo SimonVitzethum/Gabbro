@@ -133,9 +133,9 @@ theorem occursTemporal : Temporal occursX := by
       obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i cc aa bb dd fa fb hev
       subst h1
       rcases h2 with rfl | rfl <;> exact ⟨holdsH0ctEq, liveH0at34⟩
-    | protect cpr hpr rpr =>
+    | protect cpr hpr =>
       obtain ⟨h1, h2⟩ := huses
-      obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqProtect i cpr hpr rpr hev
+      obtain ⟨rfl, rfl, rfl⟩ := uniqProtect i cpr hpr hev
       subst h1
       subst h2
       exact ⟨holdsHpProtect, liveHpAt18⟩
@@ -412,7 +412,7 @@ theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option N
     · exact h.lockExclusive
     · exact h.readsFrom
   · intro h
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact h 0 (by decide)
     · exact h 1 (by decide)
     · exact h 2 (by decide)
@@ -432,6 +432,5 @@ theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option N
     · exact h 16 (by decide)
     · exact h 17 (by decide)
     · exact h 18 (by decide)
-    · exact h 19 (by decide)
 
 end Gabbro.Core.Axiomatic

@@ -1,6 +1,5 @@
 module
 
-public import Core.Trusted.Proofs.AB.Agree.Points
 public import Core.Trusted.Proofs.AB.Inv.Recv
 public import Core.Trusted.Proofs.AB.Runtime.Reads
 

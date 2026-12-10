@@ -172,3 +172,82 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
   · show Confined xEr
     intro i c d h a hi
     rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · show LockDiscipline xEr
+    refine ⟨fun i c l rank hi => ?_, fun i c l hi => ?_⟩ <;>
+      rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · show AskProvenance xEr
+    intro i e a c m he hcite _
+    rcases xEr_cases i _ he with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> cases hcite
+  · show ConstTime xEr (some 0)
+    intro i c a b dur fa fb n hi
+    rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · show NoDownFlow xEr
+    intro i c m ch r a hi
+    rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · show CryptoHygiene xEr
+    refine ⟨fun i h e a d hi n size owner label purpose hc => ?_, fun i c key nonce purpose algo d _ hi => ?_,
+      fun i c key dest hi => ?_, fun i c a b dur fa fb hi => ?_⟩
+    · obtain ⟨_, _, _, hn⟩ := hc
+      rcases xEr_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
+        first | (simp only [Ev.alloc.injEq, reduceCtorEq, and_false, false_and] at heq) | cases heq
+    all_goals rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · show Erasure xEr o
+    refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;>
+      rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · show BudgetsMet xEr (fun _ => none)
+    intro d b hb
+    cases hb
+  · exact required_ofList _ _ rfl
+  · exact crash_ofList _ _ rfl
+  · exact exclusive_ofList _ _ rfl
+  · exact readsFromReal_ofList _ _ rfl
+
+theorem xEr_sharesConfined : SharesConfined xEr := by
+  intro i c d h hi
+  rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  exact ⟨xEr_holds0 1 xEr_hb01, xEr_live 1 xEr_hb01⟩
+
+def PEr : BParams := BParams.neutral (some 0) (fun _ => none) (fun _ => true)
+
+theorem extraEr : ∀ j, j < 16 → j + 20 ≠ 33 → (bExtraList xEr PEr).getD j True := by
+  intro j hj hne
+  interval_cases j <;> first
+    | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
+    | exact outsideCleared_of rfl _ | exact xEr_sharesConfined | exact holdWithin_none _
+    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
+    | exact lockRanked_of rfl | exact crashScoped_noCrash rfl
+    | exact switchesDeclared_of rfl | exact (hne rfl).elim
+
+theorem indepEr : (∀ j, j < bLegCount → j ≠ 33 → (bFullList xEr PEr).getD j True) ∧
+    ¬ (bFullList xEr PEr).getD 33 True := by
+  refine ⟨bFull_of (fun j hj _ => xEr_guarantees j hj) extraEr, fun h => ?_⟩
+  have h' : ErasesOrdered xEr := h
+  rcases h'.1 2 3 hC eR1 none 0 0 hC rfl rfl rfl rfl with hb | hb
+  · exact xEr_noHb2 2 3 hb rfl
+  · exact absurd (xEr_hb _ _ hb) (by omega)
+
+/-- The crash-scope run: the cell run, under a declared durable region of two words that its cell of one word
+    overlaps without being it. -/
+def xCr : Execution := xCell 0 0 (fun _ => some (0, 1))
+
+def PCr : BParams := { BParams.neutral (some 0) (fun _ => some 0) (fun _ => true) with dur := some (0, 2) }
+
+theorem extraCr : ∀ j, j < 16 → j + 20 ≠ 34 → (bExtraList xCr PCr).getD j True := by
+  intro j hj hne
+  interval_cases j <;> first
+    | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
+    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
+    | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
+    | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl
+    | exact switchesDeclared_of rfl | exact (hne rfl).elim
+
+theorem indepCr : (∀ j, j < bLegCount → j ≠ 34 → (bFullList xCr PCr).getD j True) ∧
+    ¬ (bFullList xCr PCr).getD 34 True := by
+  refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraCr, fun h => ?_⟩
+  have h' : CrashScoped xCr (fun _ => false) (some (0, 2)) := h
+  have := (h'.2 0 0 1 0 0 0 .data 0 0 2 ⟨0, 0, _, rfl⟩ rfl (by omega) (by omega)).2
+  omega
+
+end Gabbro.Core.Axiomatic

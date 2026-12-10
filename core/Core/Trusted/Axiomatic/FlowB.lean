@@ -148,7 +148,7 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
         (∃ a size o lb kind purpose, x.Created a (u.cap h).base size (u.cap h).gen o lb kind purpose) ∧
         ∀ a size o lb kind purpose d, x.Created a (u.cap h).base size (u.cap h).gen o lb kind purpose →
           x.DomainAt c i d → o = d)
-    | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h _
+    | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h
     | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. =>
       ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
     | .wrap h d => (∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧

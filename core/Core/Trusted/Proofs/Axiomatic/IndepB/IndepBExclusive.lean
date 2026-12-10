@@ -113,8 +113,8 @@ theorem xEx_noPo : ∀ s i, ¬ xEx.po s i := by
 
 /-- The exclusion run satisfies every guarantee that needs a memory event. -/
 theorem xEx_memory : Spatial xEx ∧ Disjoint xEx ∧ RaceFree xEx ∧
-    Current xEx ∧ NoLeak xEx ∧ Confined xEx ∧ RightsShrink xEx := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    Current xEx ∧ NoLeak xEx ∧ Confined xEx := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
     intro i h e a d hi
     have hc := xEx_cases i _ hi
@@ -142,10 +142,6 @@ theorem xEx_memory : Spatial xEx ∧ Disjoint xEx ∧ RaceFree xEx ∧
   · intro i c d h a hi
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c h r hi
-    have hc := xEx_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-
 /-- The exclusion run keeps cryptographic hygiene. -/
 theorem xEx_crypto : CryptoHygiene xEx := by
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -208,8 +204,8 @@ theorem xEx_viol : ¬ LockExclusive xEx := by
 
 /-- Mutual exclusion is independent: the exclusion run satisfies every other guarantee. -/
 theorem lockExclusive_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 18 → (GuaranteeList xEx (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xEx (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[18]! := by
+    (∀ j, j < guaranteeCount → j ≠ 17 → (GuaranteeList xEx (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xEx (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[17]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -222,3 +218,22 @@ theorem lockExclusive_independent_core :
     · show Current xEx; exact xEx_memory.2.2.2.1
     · show NoLeak xEx; exact xEx_memory.2.2.2.2.1
     · show Confined xEx; exact xEx_memory.2.2.2.2.2.1
+    · show LockDiscipline xEx; exact xEx_rest.1
+    · show AskProvenance xEx; exact xEx_rest.2.1
+    · show ConstTime xEx (some 0); exact xEx_const
+    · show NoDownFlow xEx; exact xEx_rest.2.2.1
+    · show CryptoHygiene xEx; exact xEx_crypto
+    · show Erasure xEx (fun _ => false); exact xEx_rest.2.2.2.1
+    · show BudgetsMet xEx (fun _ => some 8); exact xEx_rest.2.2.2.2
+    · show Required xEx; exact required_ofList _ _ rfl
+    · show CrashConsistent xEx (fun _ => true); exact crash_ofList _ _ rfl
+    · exact (hne rfl).elim
+    · show ReadsFromReal xEx; exact readsFromReal_ofList _ _ rfl
+  · show ¬ LockExclusive xEx; exact xEx_viol
+
+theorem lockExclusive_independent : ∃ x d budget recover outside,
+    (∀ j, j < guaranteeCount → j ≠ 17 → (GuaranteeList x d budget recover outside)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside)[17]! :=
+  ⟨xEx, some 0, fun _ => some 8, fun _ => true, fun _ => false, lockExclusive_independent_core⟩
+
+end Gabbro.Core.Axiomatic

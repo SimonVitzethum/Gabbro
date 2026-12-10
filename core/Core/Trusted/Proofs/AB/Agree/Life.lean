@@ -51,7 +51,7 @@ theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   | access c v ev a d => cases hu; exact hs.1
   | free c v d => cases hu; exact hs.1
   | quarantine c v => cases hu; exact hs
-  | protect c v rr => cases hu; exact hs
+  | protect c v => cases hu; exact hs
   | crypto c key n p al d => cases hu; exact hs.1
   | wrap c key dest => cases hu; exact hs.1
   | erase c v => cases hu; exact hs.1
@@ -105,19 +105,19 @@ theorem run_share_of {dom : Ctx → Domain} {run : Run} {k : Nat} {d c : Ctx} {h
     exact ⟨cap', rfl, h3.symm⟩
   | _ => cases hs
 
-theorem run_protect_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle} {r : Nat}
-    (he : (readX dom dR run).event k = some (.protect c h r)) :
-    ∃ via, run[k]? = some (.protect c via r) ∧ toHandle via = h := by
+theorem run_protect_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h : Handle}
+    (he : (readX dom dR run).event k = some (.protect c h)) :
+    ∃ via, run[k]? = some (.protect c via) ∧ toHandle via = h := by
   obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
   rw [List.getElem?_eq_getElem hk]
   revert hs
   generalize run[k] = st
   intro hs
   cases st with
-  | protect c' via r' =>
-    injection hs with h1 h2 h3
-    subst h1 h3
-    exact ⟨via, rfl, h2.symm⟩
+  | protect c' via =>
+    injection hs with h1 h2
+    subst h1
+    exact ⟨via, rfl, h2⟩
   | _ => cases hs
 
 /-- The cell of a handle a context holds when another context forces it out was created before the forced exit

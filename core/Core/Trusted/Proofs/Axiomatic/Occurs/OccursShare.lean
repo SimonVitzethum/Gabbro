@@ -145,9 +145,9 @@ theorem xShare_disjointRace : Disjoint xShare ∧ RaceFree xShare := by
   · intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-/-- The share run has no pending effects, leaks, grants or shrunk rights. -/
-theorem xShare_noEffectLeak : Current xShare ∧ NoLeak xShare ∧ Confined xShare ∧ RightsShrink xShare := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+/-- The share run has no pending effects, leaks or grants. -/
+theorem xShare_noEffectLeak : Current xShare ∧ NoLeak xShare ∧ Confined xShare := by
+  refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -159,9 +159,6 @@ theorem xShare_noEffectLeak : Current xShare ∧ NoLeak xShare ∧ Confined xSha
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c d h a hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c h r hi
-    rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-
 /-- The share run keeps locks, provenance, time and flows. -/
 theorem xShare_controlFlow :
     LockDiscipline xShare ∧ AskProvenance xShare ∧ ConstTime xShare (some 0) ∧ NoDownFlow xShare := by
@@ -202,7 +199,7 @@ theorem xShare_rest : CryptoHygiene xShare ∧ Erasure xShare (fun _ => false) �
 /-- The share run is consistent. -/
 theorem xShare_consistent : Consistent xShare (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) :=
   ⟨xShare_wf, xShare_spatial, xShare_temporal, xShare_disjointRace.1, xShare_disjointRace.2,
-    xShare_noEffectLeak.1, xShare_noEffectLeak.2.1, xShare_noEffectLeak.2.2.1, xShare_noEffectLeak.2.2.2,
+    xShare_noEffectLeak.1, xShare_noEffectLeak.2.1, xShare_noEffectLeak.2.2.1,
     xShare_controlFlow.1, xShare_controlFlow.2.1, xShare_controlFlow.2.2.1, xShare_controlFlow.2.2.2,
     xShare_rest.1, xShare_rest.2.1, xShare_rest.2.2, required_ofList _ _ rfl, crash_ofList _ _ rfl,
     exclusive_ofList _ _ rfl, readsFromReal_ofList _ _ rfl⟩

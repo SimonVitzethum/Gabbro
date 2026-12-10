@@ -155,11 +155,11 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
       (i := τ) (t := t) k
     rw [← hrel.cap k] at hE
     exact hE
-  | protect k rights =>
+  | protect k =>
     refine ⟨t.next, ?_, hnext.lab'⟩
     have hE := Emits.protect (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c)
-      (i := τ) (t := t) k rights
-    rw [← hrel.cap k, ← hrel.reg] at hE
+      (i := τ) (t := t) k
+    rw [← hrel.cap k] at hE
     exact hE
   | spawn r dom =>
     refine ⟨t.next, ?_, hnext.lab'⟩

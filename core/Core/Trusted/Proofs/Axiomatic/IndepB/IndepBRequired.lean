@@ -110,8 +110,8 @@ theorem xReq_temporal : Temporal xReq := by
 
 /-- The requirement run satisfies every guarantee that needs a memory event. -/
 theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
-    Current xReq ∧ NoLeak xReq ∧ Confined xReq ∧ RightsShrink xReq := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    Current xReq ∧ NoLeak xReq ∧ Confined xReq := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
     intro i h e a d hi
     have hc := xReq_cases i _ hi
@@ -147,11 +147,6 @@ theorem xReq_memory : Spatial xReq ∧ Disjoint xReq ∧ RaceFree xReq ∧
     have hc := xReq_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro i c h r hi
-    have hc := xReq_cases i _ hi
-    rcases hc with ⟨_, heq⟩
-    cases heq
-
 /-- The requirement run keeps cryptographic hygiene. -/
 theorem xReq_crypto : CryptoHygiene xReq := by
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -227,8 +222,8 @@ theorem xReq_viol : ¬ Required xReq := by
 
 /-- Order obligations are independent: the requirement run satisfies every other guarantee. -/
 theorem required_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 16 → (GuaranteeList xReq (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xReq (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[16]! := by
+    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList xReq (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xReq (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[15]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -241,3 +236,22 @@ theorem required_independent_core :
     · show Current xReq; exact xReq_memory.2.2.2.1
     · show NoLeak xReq; exact xReq_memory.2.2.2.2.1
     · show Confined xReq; exact xReq_memory.2.2.2.2.2.1
+    · show LockDiscipline xReq; exact xReq_rest.1
+    · show AskProvenance xReq; exact xReq_rest.2.1
+    · show ConstTime xReq (some 0); exact xReq_const
+    · show NoDownFlow xReq; exact xReq_rest.2.2.1
+    · show CryptoHygiene xReq; exact xReq_crypto
+    · show Erasure xReq (fun _ => false); exact xReq_rest.2.2.2.1
+    · show BudgetsMet xReq (fun _ => some 8); exact xReq_rest.2.2.2.2
+    · exact (hne rfl).elim
+    · show CrashConsistent xReq (fun _ => true); exact crash_ofList _ _ rfl
+    · show LockExclusive xReq; exact exclusive_ofList _ _ rfl
+    · show ReadsFromReal xReq; exact readsFromReal_ofList _ _ rfl
+  · show ¬ Required xReq; exact xReq_viol
+
+theorem required_independent : ∃ x d budget recover outside,
+    (∀ j, j < guaranteeCount → j ≠ 15 → (GuaranteeList x d budget recover outside)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside)[15]! :=
+  ⟨xReq, some 0, fun _ => some 8, fun _ => true, fun _ => false, required_independent_core⟩
+
+end Gabbro.Core.Axiomatic
