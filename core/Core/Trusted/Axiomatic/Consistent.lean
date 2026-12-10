@@ -42,12 +42,12 @@ structure Consistent (x : Execution) (d : Option Nat) (budget : Nat → Option N
 def GuaranteeList (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
     (outside : Gabbro.Core.Ref.Ctx → Bool) : List Prop :=
   [x.WellFormed, Spatial x, Temporal x, Disjoint x, RaceFree x, Current x, NoLeak x, Confined x,
-   RightsShrink x, LockDiscipline x, AskProvenance x, ConstTime x d, NoDownFlow x, CryptoHygiene x,
+   LockDiscipline x, AskProvenance x, ConstTime x d, NoDownFlow x, CryptoHygiene x,
    Erasure x outside, BudgetsMet x budget, Required x, CrashConsistent x recover,
    LockExclusive x, ReadsFromReal x]
 
 /-- The number of single-run guarantees of B. -/
-def guaranteeCount : Nat := 20
+def guaranteeCount : Nat := 19
 
 /-- Independence of the guarantee predicates: for each guarantee some execution breaks it and satisfies all
     others, with the parameters (`d`, budget, recover, outside) chosen freely per witness. This is

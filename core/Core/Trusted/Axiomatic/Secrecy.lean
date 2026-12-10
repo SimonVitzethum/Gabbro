@@ -42,7 +42,7 @@ inductive Obs where
   | created (c : Ctx) (base size gen : Nat)
   | erased (c : Ctx) (base gen : Nat)
   | ended (c : Ctx) (base gen : Nat)
-  | narrowed (c : Ctx) (base gen rights : Nat)
+  | narrowed (c : Ctx) (base gen : Nat)
   | wrapped (c : Ctx) (dest : Nat)
   | gained (d : Ctx) (h : Handle)
   | read (c : Ctx) (loc value : Nat)
@@ -142,9 +142,9 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
   | some (.revoke c h) =>
     if outside c = false ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then some (.ended c h.base h.gen)
     else none
-  | some (.protect c h r) =>
+  | some (.protect c h) =>
     if outside c = false ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then
-      some (.narrowed c h.base h.gen r)
+      some (.narrowed c h.base h.gen)
     else none
   | some (.wrap c _ dest) =>
     if outside c = false ∧ x.ReadableLoc hw outside conf clearance ℓ dest then some (.wrapped c dest) else none

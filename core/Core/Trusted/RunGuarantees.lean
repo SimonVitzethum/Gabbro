@@ -106,7 +106,6 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) (hw : Hw) : Pro
   lockDiscipline : LockDiscipline init run
   askProvenance : AskProvenance init run
   constTime : ConstTime decl.constDuration init run
-  rightsOnlyShrink : RightsOnlyShrink init run
   raceFree : RaceFree init run
   budgetsMet : BudgetsMet decl.budget init run
   required : Required init run

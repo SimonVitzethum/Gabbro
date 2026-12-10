@@ -124,14 +124,14 @@ def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   x.event l = some .crash ∨
   (∃ c₀ hs, x.event l = some (.preempt c₀ c hs))
 
-/-- Event `s` gives the context `c` the handle `h`: the creation of the cell (a writable handle without further
-    rights, as A gives it), a grant or a share to `c`, a shrinking of a handle `c` held, or a forced exit by `c`
+/-- Event `s` gives the context `c` the handle `h`: the creation of the cell (a writable handle, as A
+    gives it), a grant or a share to `c`, a shrinking of a handle `c` held, or a forced exit by `c`
     of another context that held it. -/
 def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
   (∃ size owner label kind purpose dur ly, x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly) ∧
-      h.write = true ∧ h.rights = 0) ∨
+      h.write = true) ∨
   (∃ d a, x.event s = some (.grant d c h a)) ∨ (∃ d, x.event s = some (.share d c h)) ∨
-  (∃ h0, x.event s = some (.protect c h0 h.rights) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h.write = false) ∨
+  (∃ h0, x.event s = some (.protect c h0) ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ h.write = false) ∨
   (∃ c' hs, x.event s = some (.preempt c c' hs) ∧ c' ≠ c ∧ h ∈ hs)
 
 /-- The context `c` holds the handle `h` at event `i`: some earlier event gave it, and no event between

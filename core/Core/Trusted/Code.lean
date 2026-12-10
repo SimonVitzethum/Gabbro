@@ -153,7 +153,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | revoke (k : Reg) : Exec hw s c l d (.revoke k) (some (.revoke c (l.cap k))) l.next
   | erase (k : Reg) : Exec hw s c l d (.erase k) (some (.erase c (l.cap k))) l.next
   | persist (k : Reg) : Exec hw s c l d (.persist k) (some (.persist c (l.cap k))) l.next
-  | protect (k : Reg) (rights : Reg) : Exec hw s c l d (.protect k rights) (some (.protect c (l.cap k) (l.reg rights))) l.next
+  | protect (k : Reg) : Exec hw s c l d (.protect k) (some (.protect c (l.cap k))) l.next
   | spawn (r : Reg) (dom : Nat) : Exec hw s c l d (.spawn r dom) (some (.spawn c (l.reg r) dom)) l.next
   | join (r : Reg) : s.ended (l.reg r) = true → Exec hw s c l d (.join r) (some (.join c (l.reg r))) l.next
   | stop : Exec hw s c l d .stop (some (.endCtx c)) l
@@ -284,7 +284,7 @@ def touchAddr (l : Ctl) : Instr → Nat
     their lines are what it touches. -/
 def cellBases (l : Ctl) : Instr → List Nat
   | .free k | .quarantine k | .revoke k | .erase k | .persist k => [(l.cap k).loc]
-  | .protect k _ => [(l.cap k).loc]
+  | .protect k => [(l.cap k).loc]
   | .grant k to _ | .share k to => [(l.cap k).loc, l.reg to]
   | .pick _ i => [l.reg i]
   | .load _ k .. | .store k .. | .swap _ k .. => [(l.cap k).loc]

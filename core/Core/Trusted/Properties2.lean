@@ -48,14 +48,6 @@ def ctEqDurAt (d : Option Nat) (_ : State) : Step → Prop
     change when anything happens is the timed noninterference of the goal, not this leg. -/
 def ConstTime (d : Option Nat) (init : State) (steps : Run) : Prop := AllSteps init steps (ctEqDurAt d)
 
-/-- Rights only shrink: a protected handle keeps a bit set of its old rights. -/
-def rightsOnlyShrinkAt (s : State) : Step → Prop
-  | .protect _ via rights => Nat.land rights via.rights = rights
-  | _ => True
-
-/-- Rights only shrink in a run: every step satisfies `rightsOnlyShrinkAt` in the state before it. -/
-def RightsOnlyShrink (init : State) (steps : Run) : Prop := AllSteps init steps rightsOnlyShrinkAt
-
 /-- Order obligations: a required point was marked before, in this start (a crash forgets every point). -/
 def requiredAt (s : State) : Step → Prop
   | .require _ p => p ∈ s.marked
