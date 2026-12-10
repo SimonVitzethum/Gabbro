@@ -127,7 +127,7 @@ def walksSession (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Bool ×
     | none => false
 
 /-- The session steps `ss` walk the session `ts` from state `s`, starting again from state `0` at every
-    break (`none`): every stretch between breaks walks the session from its start. -/
+    crash marker (`none`): every stretch between crashes walks the session from its start. -/
 def walksSessionStarts (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Option (Bool × Nat)) → Bool
   | _, [] => true
   | _, none :: rest => walksSessionStarts ts 0 rest
@@ -150,8 +150,9 @@ def Wiring.Ranked (w : Wiring) : Prop :=
 
 /-- A system of `n` programs running together over links whose sessions they declare dually: on every
     run from `u₀`, when the links respect labels, every message a link delivers has a label that flows into
-    the label it arrives with (a link launders no secret); over every unbroken stretch of the run, the messages over every link walk
-    its session from the start state at the stretch's beginning; and, when the links go up a ranking of the programs, on every such run on which hardware
+    the label it arrives with (a link launders no secret); over every stretch of the run between successive crashes of one of
+    its ends (a lost message ends a stretch), the messages over every link walk its session from the
+    start state at the stretch's beginning; and, when the links go up a ranking of the programs, on every such run on which hardware
     and host are fair to every program and nothing is lost or crashes, there is no group of contexts that
     from some step on all wait for ever (`StuckOn`), each for a linked message from the program of another
     member of the group that no longer comes, in whatever round of their sessions; and, as in B and S, wherever such a group waits after an unbroken stretch of the run,
@@ -164,7 +165,10 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
     (LinksFlow decls w → ∀ t k j c m, k < n → deliver (w.out k) (label t k) = some (j, c, m) →
       Flows m.label ((decls j).qlabel m.qid)) ∧
     (∀ l ∈ w, ∀ q ts t0 t, (decls l.a).session l.ch₁ = some (q, false, ts) → t0 ≤ t →
-      (∀ s, t0 ≤ s → s < t → ¬ Broken w n label s) →
+      (t0 = 0 ∨ label (t0 - 1) l.a = some (.env .crash) ∨ label (t0 - 1) l.b = some (.env .crash)) →
+      (∀ s, t0 ≤ s → s < t → label s l.a ≠ some (.env .crash) ∧ label s l.b ≠ some (.env .crash) ∧
+        ¬ (∃ j c m, deliver (w.out l.a) (label s l.a) = some (j, c, m) ∧ j = l.b ∧ label s l.b = none) ∧
+        ¬ (∃ j c m, deliver (w.out l.b) (label s l.b) = some (j, c, m) ∧ j = l.a ∧ label s l.a = none)) →
       walksSession ts 0 ((linkTrace l label t).drop (linkTrace l label t0).length) = true) ∧
     (w.Ranked → (∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => state t k) (fun t => label t k)) →
       (∀ t, ¬ Broken w n label t) →

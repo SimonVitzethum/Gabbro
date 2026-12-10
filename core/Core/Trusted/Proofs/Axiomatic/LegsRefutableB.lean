@@ -109,7 +109,7 @@ theorem systemKeptB_refutable :
   intro h
   have hw := ((h.1 linkedExecs linkedDlv linked_sysExec).1 oneLink (List.mem_singleton_self _) 3 [(0, false, 0, 1)]
     rfl).1
-  have hf : walksSession [(0, false, 0, 1)] 0 (endView oneLink linkedExecs linkedDlv oneLink.a) = false := rfl
+  have hf : walksSessionStarts [(0, false, 0, 1)] 0 (endViewSeg oneLink linkedExecs linkedDlv oneLink.a) = false := rfl
   rw [hf] at hw
   cases hw
 
