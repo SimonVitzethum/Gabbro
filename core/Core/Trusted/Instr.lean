@@ -131,6 +131,32 @@ structure Code where
   instr : Nat → Option Instr
   entry : Ctx → Nat
 
+/-- Every immediate of the instruction fits the machine word it will run on: constants, labels, kinds
+    (only the three kinds), purposes, channels, domains, locks, marks and type/width tags below `2 ^ 64`,
+    and allocation layouts outputting only such tags. Jump and branch targets are bounded separately
+    (by the device base, in the goal). -/
+def Instr.Bounded : Instr → Prop := fun ins => match ins with
+  | .const _ n => n < 2 ^ 64
+  | .alloc _ _ label kind purpose layout _ =>
+      label < 2 ^ 64 ∧ kind ≤ 2 ∧ purpose < 2 ^ 64 ∧
+      ∀ off ty width, layout off = some (ty, width) → ty < 2 ^ 64 ∧ width < 2 ^ 64
+  | .load _ _ _ _ ty width => ty < 2 ^ 64 ∧ width < 2 ^ 64
+  | .store _ _ _ _ ty width _ => ty < 2 ^ 64 ∧ width < 2 ^ 64
+  | .swap _ _ _ _ _ ty width => ty < 2 ^ 64 ∧ width < 2 ^ 64
+  | .send _ _ label channel _ _ => label < 2 ^ 64 ∧ channel < 2 ^ 64
+  | .spawn _ d => d < 2 ^ 64
+  | .switchDomain d => d < 2 ^ 64
+  | .crypto _ _ purpose _ => purpose < 2 ^ 64
+  | .lock l rank => l < 2 ^ 64 ∧ rank < 2 ^ 64
+  | .unlock l => l < 2 ^ 64
+  | .mark p => p < 2 ^ 64
+  | .require p => p < 2 ^ 64
+  | .mac _ _ _ purpose => purpose < 2 ^ 64
+  | _ => True
+
+/-- Every instruction of the code is bounded. -/
+def Code.Bounded (code : Code) : Prop := ∀ pc i, code.instr pc = some i → i.Bounded
+
 /-- An instruction the hardware may execute transiently as a generic step: not an allocation (a transient
     allocation has its own rule, `Transient.alloc`, which hands the handle register a cell at any base the
     script chooses, since the runtime's choice of a fresh address is not yet known), not a keyed hash where the target table puts a speculation barrier before it and

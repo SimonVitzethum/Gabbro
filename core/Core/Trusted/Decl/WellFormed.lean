@@ -74,7 +74,8 @@ guessing bound has `p < r` with `0 < k`, a declared share is above zero), a boun
     positive size holding every atom's words, an asking device declares its queue base explicitly and two
     asking devices ask disjoint question progressions, a monitor device's secure domain differs from its
     normal domain, no device parameter the trusted base would correct (stride, size, width, period) is
-    written zero, the device base is above zero, and no line after the header looks
+    written zero, the device base is above zero, every declared word fits below `2 ^ 64` (a durable
+    region fits the address word), and no line after the header looks
     like a declaration (`declareLine`, look-alike letters included). -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
@@ -103,6 +104,35 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ c l k, some (DeclLine.entry c l) ∈ declsOf text → some (DeclLine.outside c k) ∉ declsOf text) ∧
     (∀ c l, some (DeclLine.entry c l) ∈ declsOf text →
       l < ((splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine).length) ∧
+    (∀ n, some (DeclLine.constTime n) ∈ declsOf text → n < 2 ^ 64) ∧
+    (∀ i, some (DeclLine.row i) ∈ declsOf text → i < 2 ^ 64) ∧
+    (∀ c n, some (DeclLine.budget c n) ∈ declsOf text → n < 2 ^ 64) ∧
+    (∀ d n, some (DeclLine.memLimit d n) ∈ declsOf text → n < 2 ^ 64) ∧
+    (∀ l n, some (DeclLine.holdLimit l n) ∈ declsOf text → l < 2 ^ 64 ∧ n < 2 ^ 64) ∧
+    (∀ c n, some (DeclLine.outside c n) ∈ declsOf text → c < 2 ^ 64 ∧ n < 2 ^ 64) ∧
+    (∀ c d, some (DeclLine.domain c d) ∈ declsOf text → c < 2 ^ 64 ∧ d < 2 ^ 64) ∧
+    (∀ c ch, some (DeclLine.release c ch) ∈ declsOf text → c < 2 ^ 64 ∧ ch < 2 ^ 64) ∧
+    (∀ d n, some (DeclLine.level d n) ∈ declsOf text → d < 2 ^ 64 ∧ n < 2 ^ 64) ∧
+    (∀ q ws, some (DeclLine.random q ws) ∈ declsOf text → q < 2 ^ 64 ∧ ∀ w ∈ ws, w < 2 ^ 64) ∧
+    (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → c < 2 ^ 64 ∧ n < 2 ^ 64 ∧ r < 2 ^ 64) ∧
+    (∀ c, some (DeclLine.terminates c) ∈ declsOf text → c < 2 ^ 64) ∧
+    (∀ c b, some (DeclLine.expected c b) ∈ declsOf text → c < 2 ^ 64 ∧ b < 2 ^ 64) ∧
+    (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → q < 2 ^ 64 ∧ r < 2 ^ 64) ∧
+    (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → q < 2 ^ 64 ∧ r < 2 ^ 64 ∧ k < 2 ^ 64) ∧
+    (∀ ch ts, some (DeclLine.protocol ch ts) ∈ declsOf text → ch < 2 ^ 64 ∧
+      ∀ t ∈ ts, t.1 < 2 ^ 64 ∧ t.2.1 < 2 ^ 64 ∧ t.2.2.1 < 2 ^ 64 ∧ t.2.2.2 < 2 ^ 64) ∧
+    (∀ d n, some (DeclLine.share d n) ∈ declsOf text → d < 2 ^ 64 ∧ n < 2 ^ 64) ∧
+    (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c < 2 ^ 64 ∧ ∀ x ∈ ps, x < 2 ^ 64) ∧
+    (∀ b, some (DeclLine.devicebase b) ∈ declsOf text → b < 2 ^ 64) ∧
+    (∀ ch q _ ts, some (DeclLine.session ch q _ ts) ∈ declsOf text → ch < 2 ^ 64 ∧ q < 2 ^ 64 ∧
+      ∀ t ∈ ts, t.1 < 2 ^ 64 ∧ t.2.2.1 < 2 ^ 64 ∧ t.2.2.2 < 2 ^ 64) ∧
+    (∀ c cs, some (DeclLine.sends c cs) ∈ declsOf text → c < 2 ^ 64 ∧ ∀ ch ∈ cs, ch < 2 ^ 64) ∧
+    (∀ c qs, some (DeclLine.asks c qs) ∈ declsOf text → c < 2 ^ 64 ∧ ∀ q ∈ qs, q < 2 ^ 64) ∧
+    (∀ k pt, some (DeclLine.faults k pt) ∈ declsOf text → k < 2 ^ 64 ∧ ∀ o, pt = some o → o < 2 ^ 64) ∧
+    (∀ n, some (DeclLine.os n) ∈ declsOf text → n < 2 ^ 64) ∧
+    (∀ q n, some (DeclLine.label q n) ∈ declsOf text → q < 2 ^ 64 ∧ n < 2 ^ 64) ∧
+    (∀ b n, some (DeclLine.durable b n) ∈ declsOf text → b + n ≤ 2 ^ 64) ∧
+    (∀ d e, some (DeclLine.switch d e) ∈ declsOf text → d < 2 ^ 64 ∧ e < 2 ^ 64) ∧
     ((declLines text).filterMap DeclLine.key).Nodup ∧
     (∀ q p r c k, (some (DeclLine.privacy q p r) ∈ declsOf text ∨ ∃ g, some (DeclLine.guess q p r g) ∈ declsOf text) →
       some (DeclLine.outside c k) ∈ declsOf text → ¬ Flows (labelOfText text q) k) ∧
