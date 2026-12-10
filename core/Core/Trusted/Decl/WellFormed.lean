@@ -72,7 +72,8 @@ guessing bound has `p < r` with `0 < k`, a declared share is above zero), a boun
     co-resident party probes, and at each party's clearance out of the memory that party reads: neither of
     which the privacy bound measures), a recovery condition stands only with a declared durable region of
     positive size holding every atom's words, an asking device declares its queue base explicitly and two
-    asking devices ask disjoint question progressions, and no line after the header looks
+    asking devices ask disjoint question progressions, a monitor device's secure domain differs from its
+    normal domain, and no line after the header looks
     like a declaration (`declareLine`, look-alike letters included). -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
@@ -81,6 +82,9 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ dv₁ c₁ ps₁ dv₂ c₂ ps₂, some (DeclLine.device dv₁ c₁ ps₁) ∈ declsOf text →
       some (DeclLine.device dv₂ c₂ ps₂) ∈ declsOf text → (dv₁ ≠ dv₂ ∨ c₁ ≠ c₂) →
       deviceAsks dv₁ = true → deviceAsks dv₂ = true → deviceQuestionsDisjoint ps₁ ps₂) ∧
+    (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text →
+      (dv = .monitor ∨ dv = .rme ∨ dv = .worldGuard ∨ dv = .tdx) →
+      (paramsOf ps).secureDom ≠ (paramsOf ps).normalDom) ∧
     (∀ k, some (DeclLine.outside 0 k) ∉ declsOf text) ∧
     (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < n ∧ 0 < r ∧ 0 < p ∧ p ≤ r) ∧
     (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → 0 < r ∧ r ≤ p) ∧
