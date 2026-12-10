@@ -140,7 +140,7 @@ theorem xEr_temporal : Temporal xEr := by
 theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
     (GuaranteeList xEr (some 0) (fun _ => none) (fun _ => true) o)[j]! := by
   intro j hj
-  have hj' : j < 20 := hj
+  have hj' : j < 19 := hj
   interval_cases j
   · exact ofList_wf _ _ xEr_sw
   · show Spatial xEr

@@ -134,7 +134,7 @@ theorem racefree_independent_core :
     ¬ (GuaranteeList runRaceFree (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[4]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 20 := hj
+    have hj22 : j < 19 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
     rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runRaceFree.WellFormed

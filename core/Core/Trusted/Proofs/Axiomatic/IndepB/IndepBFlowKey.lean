@@ -213,7 +213,7 @@ theorem noDownFlow_independent_core :
     ¬ (GuaranteeList xFlow (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[12]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 20 := hj
+    have hj' : j < 19 := hj
     interval_cases j
     · show xFlow.WellFormed; exact xFlow_wf
     · show Spatial xFlow; exact xFlow_memory.1

@@ -263,7 +263,7 @@ theorem xCell_crypto : CryptoHygiene (xCell lbl wl ly) := by
 theorem xCell_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
     (GuaranteeList (xCell lbl wl ly) (some 0) (fun _ => some 0) (fun _ => true) o)[j]! := by
   intro j hj
-  have hj' : j < 20 := hj
+  have hj' : j < 19 := hj
   interval_cases j
   · exact xCell_wf
   · exact xCell_spatial

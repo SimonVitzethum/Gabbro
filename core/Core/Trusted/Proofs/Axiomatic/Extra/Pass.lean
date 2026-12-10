@@ -196,7 +196,7 @@ theorem xShB_rest : CryptoHygiene xShB ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool
 theorem xShB_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
     (GuaranteeList xShB (some 0) (fun _ => some 0) (fun _ => true) o)[j]! := by
   intro j hj
-  have hj' : j < 20 := hj
+  have hj' : j < 19 := hj
   interval_cases j
   · exact xShB_wf
   · exact xShB_spatial
@@ -398,7 +398,7 @@ theorem xGr_rest : CryptoHygiene xGr ∧ (∀ o : Gabbro.Core.Ref.Ctx → Bool, 
 theorem xGr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
     (GuaranteeList xGr (some 0) (fun _ => some 0) (fun _ => true) o)[j]! := by
   intro j hj
-  have hj' : j < 20 := hj
+  have hj' : j < 19 := hj
   interval_cases j
   · exact xGr_wf
   · exact xGr_spatial

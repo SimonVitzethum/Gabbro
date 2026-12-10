@@ -212,7 +212,7 @@ theorem lockExclusive_independent_core :
     ¬ (GuaranteeList xEx (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[18]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 20 := hj
+    have hj' : j < 19 := hj
     interval_cases j
     · show xEx.WellFormed; exact xEx_wf
     · show Spatial xEx; exact xEx_memory.1

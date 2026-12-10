@@ -224,7 +224,7 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     refine finish { via with write := false } ?_ ?_
     · have hl : via.loc = h.base := (congrArg Handle.base hvia).trans hb0
       have hgg : via.gen = h.gen := (congrArg Handle.gen hvia).trans hg0
-      show (⟨via.loc, via.gen, false, h.rights⟩ : Handle) = h
+      show (⟨via.loc, via.gen, false⟩ : Handle) = h
       rw [hl, hgg, ← hw0]
     · rw [Option.some.inj hrs]
       show _ ∈ (if c = c then _ else _)

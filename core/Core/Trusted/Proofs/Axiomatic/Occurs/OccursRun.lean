@@ -166,11 +166,11 @@ theorem uniqCrypto : ∀ i c key nonce purpose algo d nf,
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-theorem uniqProtect : ∀ i c h r, occursEvs[i]? = some (.protect c h r) →
-    i = 18 ∧ c = 0 ∧ h = occursHp ∧ r = 0 := by
-  intro i c h r h
+theorem uniqProtect : ∀ i c h, occursEvs[i]? = some (.protect c h) →
+    i = 18 ∧ c = 0 ∧ h = occursHp := by
+  intro i c h h
   have hb := occursEvLt i _ h
-  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl, rfl⟩
+  interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
 theorem uniqQuarantine : ∀ i c h, occursEvs[i]? = some (.quarantine c h) →
     i = 19 ∧ c = 0 ∧ h = occursHq := by

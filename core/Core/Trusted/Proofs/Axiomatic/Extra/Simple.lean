@@ -80,7 +80,7 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
   have hs : ∀ {i : Nat} {e : Ev}, (Execution.ofList evs dom).event i = some e → simpleEv e = true :=
     fun he => simple_of h he
   intro j hj
-  have hj' : j < 20 := hj
+  have hj' : j < 19 := hj
   interval_cases j
   · show (Execution.ofList evs dom).WellFormed
     exact ofList_wellFormed _ _ (simple_noSw h)

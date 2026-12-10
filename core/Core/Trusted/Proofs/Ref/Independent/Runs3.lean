@@ -106,9 +106,9 @@ theorem indep_crashImages : IndependentLeg 14 := by
 
 /-- Every core leg of A but crash consistency is independent of the others. Crash consistency is not: in a
     memory-safe run from the start it follows from crash images (`crashConsistent_of_images`). -/
-theorem aCore_independent : ∀ j, j < 23 → j ≠ 14 → IndependentLeg j := by
+theorem aCore_independent : ∀ j, j < 22 → j ≠ 13 → IndependentLeg j := by
   intro j hj hne
-  rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j
+  rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j
   · exact indep_memorySafe
   · exact indep_toctou
   · exact indep_leak

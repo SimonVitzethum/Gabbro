@@ -277,7 +277,7 @@ theorem readsFrom_independent_core :
     ¬ (GuaranteeList xRf (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[19]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 20 := hj
+    have hj' : j < 19 := hj
     interval_cases j
     · show xRf.WellFormed; exact xRf_wf
     · show Spatial xRf; exact xRf_spatial
