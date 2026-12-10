@@ -19,7 +19,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle used by the reads-from run. -/
-def hRf : Handle := ⟨0, 0, true, 0⟩
+def hRf : Handle := ⟨0, 0, true⟩
 
 /-- The read event used by the reads-from run. -/
 def eRf : Event := ⟨0, .read, 0, .na, 1, some 0, 1, 0, 0⟩
@@ -184,7 +184,7 @@ theorem xRf_disjointRace : Disjoint xRf ∧ RaceFree xRf := by
     rw [he12] at hctx
     exact (hctx rfl).elim
 
-/-- The reads-from run has no pending effects, leaks, grants or shrunk rights. -/
+/-- The reads-from run has no pending effects, leaks or grants. -/
 theorem xRf_noEffectLeak : Current xRf ∧ NoLeak xRf ∧ Confined xRf := by
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩

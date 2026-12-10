@@ -6,7 +6,7 @@ import Init.Omega
 import Mathlib.Tactic.IntervalCases
 
 /-
-  Independence of guarantee 18 of machine B (`NonVacuous.GuaranteeList`): cryptographic
+  Independence of guarantee 12 of machine B (`NonVacuous.GuaranteeList`): cryptographic
   hygiene. The witness reads a key cell, which is spatially and temporally safe but
   breaks the ban on touching key cells.
 -/
@@ -19,7 +19,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle used by the key run. -/
-def hK : Handle := ⟨0, 0, true, 0⟩
+def hK : Handle := ⟨0, 0, true⟩
 
 /-- The read event used by the key run. -/
 def eK : Event := ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩
@@ -184,7 +184,7 @@ theorem xKey_disjointRace : Disjoint xKey ∧ RaceFree xKey := by
     rw [he12] at hctx
     exact (hctx rfl).elim
 
-/-- The key run has no pending effects, leaks, grants or shrunk rights. -/
+/-- The key run has no pending effects, leaks or grants. -/
 theorem xKey_noEffectLeak : Current xKey ∧ NoLeak xKey ∧ Confined xKey := by
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩

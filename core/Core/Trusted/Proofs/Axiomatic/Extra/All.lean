@@ -10,7 +10,7 @@ import Mathlib.Tactic.IntervalCases
 /-
   The legs of B are independent: for each of the thirty-five legs the goal lists over B, an execution breaks it
   and keeps every other. The nineteen guarantees are broken by the executions of `guaranteesIndependent`, which
-  keep every leg beyond them under the neutral declarations; the fifteen further legs by their own executions.
+  keep every leg beyond them under the neutral declarations; the sixteen further legs by their own executions.
 -/
 
 @[expose] public section

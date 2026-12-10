@@ -205,8 +205,8 @@ theorem xFlow_viol : ¬ NoDownFlow xFlow := by
 
 /-- No downward flow is independent: the flow run satisfies every other guarantee. -/
 theorem noDownFlow_independent_core :
-    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList xFlow (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
-    ¬ (GuaranteeList xFlow (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[12]! := by
+    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList xFlow (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[j]!) ∧
+    ¬ (GuaranteeList xFlow (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[11]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have hj' : j < 19 := hj
@@ -220,7 +220,7 @@ theorem noDownFlow_independent_core :
     · show NoLeak xFlow; exact xFlow_memory.2.2.2.1
     · show Confined xFlow; exact xFlow_memory.2.2.2.2.1
     · show LockDiscipline xFlow; exact xFlow_memory.2.2.2.2.2.1
-    · show AskProvenance xFlow; exact xFlow_memory.2.2.2.2.2.1
+    · show AskProvenance xFlow; exact xFlow_memory.2.2.2.2.2.2.1
     · show ConstTime xFlow (some 0); exact xFlow_memory.2.2.2.2.2.2.2
     · exact (hne rfl).elim
     · show CryptoHygiene xFlow; exact xFlow_rest.2.1
@@ -233,8 +233,8 @@ theorem noDownFlow_independent_core :
   · show ¬ NoDownFlow xFlow; exact xFlow_viol
 
 theorem noDownFlow_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 12 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[12]! :=
+    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList x d budget recover outside)[j]!) ∧
+    ¬ (GuaranteeList x d budget recover outside)[11]! :=
   ⟨xFlow, some 0, fun _ => some 0, fun _ => true, fun _ => false, noDownFlow_independent_core⟩
 
 end Gabbro.Core.Axiomatic

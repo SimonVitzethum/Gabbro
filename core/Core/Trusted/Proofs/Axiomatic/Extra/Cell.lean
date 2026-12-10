@@ -9,7 +9,7 @@ import Mathlib.Tactic.IntervalCases
 /-
   A run of one cell: context `0` creates a data cell of one word with the label `lbl` and the layout `ly`, and
   writes data of label `wl` into it through the handle the creation gave it. Whatever the labels and the layout,
-  the run keeps the twenty guarantees of B; with a mismatched label it stores data above its cell, with a layout
+  the run keeps the nineteen guarantees of B; with a mismatched label it stores data above its cell, with a layout
   that declares no slot it is untyped, and under a memory limit of zero it is over its limit.
 -/
 
@@ -188,7 +188,7 @@ theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl 
     rw [he12] at hctx
     exact (hctx rfl).elim
 
-/-- The cell run has no pending effects, leaks, grants or shrunk rights. -/
+/-- The cell run has no pending effects, leaks or grants. -/
 theorem xCell_noEffectLeak : Current (xCell lbl wl ly) ∧ NoLeak (xCell lbl wl ly) ∧ Confined (xCell lbl wl ly) := by
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
@@ -259,7 +259,7 @@ theorem xCell_crypto : CryptoHygiene (xCell lbl wl ly) := by
     · rcases xCell_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xCell_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
-/-- The cell run keeps every one of the twenty guarantees of B. -/
+/-- The cell run keeps every one of the nineteen guarantees of B. -/
 theorem xCell_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →
     (GuaranteeList (xCell lbl wl ly) (some 0) (fun _ => some 0) (fun _ => true) o)[j]! := by
   intro j hj

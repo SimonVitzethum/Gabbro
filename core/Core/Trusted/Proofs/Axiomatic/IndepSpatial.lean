@@ -18,7 +18,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle used by the spatial run, of the cell at word `0`. -/
-def hS : Handle := ⟨0, 0, true, 0⟩
+def hS : Handle := ⟨0, 0, true⟩
 
 /-- The write through that handle of width zero just past the cell, at word `1`: its layout slot exists and it
     ends inside the cell, so the access is typed, but it does not start inside the cell. -/
@@ -181,7 +181,7 @@ theorem xSpatial_disjointRace : Disjoint xSpatial ∧ RaceFree xSpatial := by
     rw [he12] at hctx
     exact (hctx rfl).elim
 
-/-- The spatial run has no pending effects, leaks, grants or shrunk rights. -/
+/-- The spatial run has no pending effects, leaks or grants. -/
 theorem xSpatial_noEffectLeak : Current xSpatial ∧ NoLeak xSpatial ∧ Confined xSpatial := by
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩

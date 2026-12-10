@@ -6,7 +6,7 @@ import Init.Omega
 import Mathlib.Tactic.IntervalCases
 
 /-
-  The last two legs of B beyond the twenty guarantees, each broken by a run that keeps every other leg:
+  The last two legs of B beyond the nineteen guarantees, each broken by a run that keeps every other leg:
   context `0` creates a cell and shares it with context `1`, which reads it while context `0` erases it with
   nothing ordering the two; and context `0` creates a cell, the machine crashes, and the context writes the
   cell of the earlier start.
@@ -209,7 +209,7 @@ theorem xEr_sharesConfined : SharesConfined xEr := by
 
 def PEr : BParams := BParams.neutral (some 0) (fun _ => none) (fun _ => true)
 
-theorem extraEr : ∀ j, j < 16 → j + 20 ≠ 33 → (bExtraList xEr PEr).getD j True := by
+theorem extraEr : ∀ j, j < 16 → j + 19 ≠ 32 → (bExtraList xEr PEr).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -219,7 +219,7 @@ theorem extraEr : ∀ j, j < 16 → j + 20 ≠ 33 → (bExtraList xEr PEr).getD 
     | exact lockRanked_of rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
-theorem indepEr : (∀ j, j < bLegCount → j ≠ 33 → (bFullList xEr PEr).getD j True) ∧
+theorem indepEr : (∀ j, j < bLegCount → j ≠ 32 → (bFullList xEr PEr).getD j True) ∧
     ¬ (bFullList xEr PEr).getD 33 True := by
   refine ⟨bFull_of (fun j hj _ => xEr_guarantees j hj) extraEr, fun h => ?_⟩
   have h' : ErasesOrdered xEr := h
@@ -233,7 +233,7 @@ def xCr : Execution := xCell 0 0 (fun _ => some (0, 1))
 
 def PCr : BParams := { BParams.neutral (some 0) (fun _ => some 0) (fun _ => true) with dur := some (0, 2) }
 
-theorem extraCr : ∀ j, j < 16 → j + 20 ≠ 34 → (bExtraList xCr PCr).getD j True := by
+theorem extraCr : ∀ j, j < 16 → j + 19 ≠ 33 → (bExtraList xCr PCr).getD j True := by
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
@@ -243,7 +243,7 @@ theorem extraCr : ∀ j, j < 16 → j + 20 ≠ 34 → (bExtraList xCr PCr).getD 
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
-theorem indepCr : (∀ j, j < bLegCount → j ≠ 34 → (bFullList xCr PCr).getD j True) ∧
+theorem indepCr : (∀ j, j < bLegCount → j ≠ 33 → (bFullList xCr PCr).getD j True) ∧
     ¬ (bFullList xCr PCr).getD 34 True := by
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraCr, fun h => ?_⟩
   have h' : CrashScoped xCr (fun _ => false) (some (0, 2)) := h

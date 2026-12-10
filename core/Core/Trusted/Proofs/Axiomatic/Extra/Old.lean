@@ -4,7 +4,7 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.Checks
 public import Core.Trusted.Proofs.Axiomatic.Independence
 
 /-
-  The executions that show the twenty guarantees of B independent keep the legs of B beyond them, under the
+  The executions that show the nineteen guarantees of B independent keep the legs of B beyond them, under the
   neutral parameters: every one of them is checked by evaluation.
 -/
 
