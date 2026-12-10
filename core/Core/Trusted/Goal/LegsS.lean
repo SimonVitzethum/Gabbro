@@ -70,9 +70,10 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     in which domain each running thread stands: every S thread attributed to a context of the program
     matches that context's started and ended state and domain at the end, and every started context
     besides context `0` (whose S thread the start attributes only when no entry line says otherwise)
-    has its thread. Registers, program counters, memory and buffers are not tied: the two machines'
-    layouts have no trusted correspondence yet, and the exchanges and marks carry what leaves the
-    program. -/
+    has its thread. Registers, program counters and memory are not tied by this relation (the crash
+    counter already shows in the exchanges); the two machines' layouts have no trusted correspondence
+    yet. A context spawned twice in one start would have two S threads against one A `ended` flag; the
+    once-per-start legs exclude that for accepted programs. -/
 def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState) (u : CSys) : Prop :=
   ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
     (∀ k t, s.threads k = some t → (M.simage p).decl.ctxOf t.entry = some c →
@@ -113,7 +114,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
           | _ => none) ∧
       S.exchangesAll (M.simage p) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
-      ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
+      (∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
         sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p tr s u) ∧
   (∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.init p) es u → AnswersAsked (emitted CEv.emit es) →
     (∀ c d cap a, (M.decl p).outside c = true → Step.grant c d cap a ∉ emitted CEv.emit es) →
@@ -128,7 +129,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
       (∀ party, (M.decl p).outside party = true ∨ (M.sdeclOf p).device party = true →
         sOutsideBytes tr party = (aOutsideWrites (emitted CEv.emit es) party).flatMap wordBytes) ∧
-      ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
+      (∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
         sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p tr s u) ∧
   (Code.ScOnly (M.code p) → ∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw →
     S.SRun (M.simage p) os hw (S.SState.start os) tr s → ∀ (i : Nat) (st : S.SState) k rip o r,
