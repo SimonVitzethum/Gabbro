@@ -301,6 +301,7 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     | .send qid payload label ch released _ => Flows (sh.sendLab qid payload label released (l.rel payload)) ch
     | .ask _ => (sh.course ||| lb) = 0
     | .alloc _ _ label .. => Flows lb label
+    | .allocS _ _ _ label .. => Flows lb label
     | .store h .. | .swap _ h .. => Flows lb (cellLabel u.ref (l.cap h)) ∧
       (sh.ctlLab = 0 ∨ (u.ref.cells (l.cap h).loc).elim False fun cell =>
         cell.owner = u.ref.dom c ∧ cell.gen = (l.cap h).gen)

@@ -48,7 +48,7 @@ def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Shadow Nat) (ins 
       if b = base ∧ sz = n ∧ Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec then sh
       else sh.clearMem base sz
     | _, _ => sh.clearMem base sz
-  | .allocS k size label kind _ _ exec =>
+  | .allocS k st size label kind _ _ exec =>
     let base := (t'.cap k).base
     let sz := t.reg size
     let owner := match x.event idx with
@@ -156,6 +156,7 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
     | .send qid payload label ch released _ => Flows ((sh.at u.pc).sendLab qid payload label released (u.rel payload)) ch
     | .ask _ => ((sh.at u.pc).course ||| (sh.at u.pc).inLab ins) = 0
     | .alloc _ _ label .. => Flows ((sh.at u.pc).inLab ins) label
+    | .allocS _ _ _ label .. => Flows ((sh.at u.pc).inLab ins) label
     | .store h .. | .swap _ h .. =>
       (∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
       ((sh.at u.pc).ctlLab = 0 ∨
