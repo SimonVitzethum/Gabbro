@@ -145,7 +145,7 @@ def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
 
 /-- A decimal number: a nonempty run of digits. -/
 def natOfChars (cs : List Char) : Option Nat :=
-  if !cs.isEmpty && cs.all Char.isDigit then
+  if !cs.isEmpty && cs.all (fun ch => decide ('0'.toNat ≤ ch.toNat ∧ ch.toNat ≤ '9'.toNat)) then
     some (cs.foldl (fun n ch => 10 * n + (ch.toNat - '0'.toNat)) 0)
   else none
 
