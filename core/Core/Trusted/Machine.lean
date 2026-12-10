@@ -99,7 +99,7 @@ inductive Step where
   | ask (c : Ctx) (qid : Nat)
     /-- Compare two cell values at a fixed, value-independent duration. -/
   | ctEq (c : Ctx) (a b : Cap) (dur : Nat)
-  /-- Shrink the rights of the handle `via` and make it read-only: a handle to pass on that its receiver (a
+  /-- Make the handle `via` read-only: a handle to pass on that its receiver (a
       device, another context) can read and not write (it may still end the cell's life by a quarantine or a
       revocation, as every holder may). -/
   | protect (c : Ctx) (via : Cap)

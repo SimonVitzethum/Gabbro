@@ -33,7 +33,7 @@ theorem extraClause : ∀ j, j < 16 → j + 19 ≠ 21 → (bExtraList xClause PC
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepClause : (∀ j, j < bLegCount → j ≠ 21 → (bFullList xClause PClause).getD j True) ∧
-    ¬ (bFullList xClause PClause).getD 22 True := by
+    ¬ (bFullList xClause PClause).getD 21 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraClause, fun h => ?_⟩
   have h' : ClausesKept xClause := h
   exact Bool.false_ne_true (h' 0 0 false rfl)
@@ -56,7 +56,7 @@ theorem extraRelease : ∀ j, j < 16 → j + 19 ≠ 25 → (bExtraList xRelease 
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepRelease : (∀ j, j < bLegCount → j ≠ 25 → (bFullList xRelease PRelease).getD j True) ∧
-    ¬ (bFullList xRelease PRelease).getD 26 True := by
+    ¬ (bFullList xRelease PRelease).getD 25 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraRelease, fun h => ?_⟩
   have h' : xRelease.ReleasesDeclared (fun _ _ => false) := h
   exact Bool.false_ne_true (h' 0 0 _ 0 none rfl)
@@ -79,7 +79,7 @@ theorem extraProtocol : ∀ j, j < 16 → j + 19 ≠ 27 → (bExtraList xProtoco
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepProtocol : (∀ j, j < bLegCount → j ≠ 27 → (bFullList xProtocol PProtocol).getD j True) ∧
-    ¬ (bFullList xProtocol PProtocol).getD 28 True := by
+    ¬ (bFullList xProtocol PProtocol).getD 27 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraProtocol, fun h => ?_⟩
   have h' : xProtocol.ProtocolsKept (fun _ => some []) := h
   have hw := (h' 0 [] rfl).2 [.send 0 ⟨0, 0, 0⟩ 0 false none] ⟨[0], List.pairwise_singleton _ _, fun i => ⟨fun hi => by
@@ -108,7 +108,7 @@ theorem extraReach : ∀ j, j < 16 → j + 19 ≠ 28 → (bExtraList xReach PRea
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepReach : (∀ j, j < bLegCount → j ≠ 28 → (bFullList xReach PReach).getD j True) ∧
-    ¬ (bFullList xReach PReach).getD 29 True := by
+    ¬ (bFullList xReach PReach).getD 28 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraReach, fun h => ?_⟩
   have h' : xReach.ReachKept (fun _ => some ([], [])) (fun _ => false) := h
   have := h' 0 _ rfl ([], []) rfl
@@ -132,7 +132,7 @@ theorem extraAsk : ∀ j, j < 16 → j + 19 ≠ 29 → (bExtraList xAsk PAsk).ge
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepAsk : (∀ j, j < bLegCount → j ≠ 29 → (bFullList xAsk PAsk).getD j True) ∧
-    ¬ (bFullList xAsk PAsk).getD 30 True := by
+    ¬ (bFullList xAsk PAsk).getD 29 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraAsk, fun h => ?_⟩
   have h' : AskOnce xAsk := h
   rcases h' 0 1 0 0 5 rfl rfl (by decide) with ⟨k, hk, _⟩ | ⟨k, hk, _⟩ <;>
@@ -156,7 +156,7 @@ theorem extraSpawn : ∀ j, j < 16 → j + 19 ≠ 30 → (bExtraList xSpawn PSpa
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepSpawn : (∀ j, j < bLegCount → j ≠ 30 → (bFullList xSpawn PSpawn).getD j True) ∧
-    ¬ (bFullList xSpawn PSpawn).getD 31 True := by
+    ¬ (bFullList xSpawn PSpawn).getD 30 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraSpawn, fun h => ?_⟩
   have h' : SpawnsConfined xSpawn PSpawn.device := h
   exact h'.1 0 1 0 rfl
@@ -179,7 +179,7 @@ theorem extraSwitch : ∀ j, j < 16 → j + 19 ≠ 34 → (bExtraList xSwitch PS
     | exact (hne rfl).elim
 
 theorem indepSwitch : (∀ j, j < bLegCount → j ≠ 34 → (bFullList xSwitch PSwitch).getD j True) ∧
-    ¬ (bFullList xSwitch PSwitch).getD 35 True := by
+    ¬ (bFullList xSwitch PSwitch).getD 34 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraSwitch, fun h => ?_⟩
   have h' : xSwitch.SwitchesDeclared (fun _ _ => false) := h
   exact absurd (h'.2 0 0 1 5 rfl : (5 : Nat) = 0) (by decide)

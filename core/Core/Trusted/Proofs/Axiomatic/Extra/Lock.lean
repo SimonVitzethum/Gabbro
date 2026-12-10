@@ -213,7 +213,7 @@ theorem extraHold : ∀ j, j < 16 → j + 19 ≠ 24 → (bExtraList xHoldLong PH
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepHold : (∀ j, j < bLegCount → j ≠ 24 → (bFullList xHoldLong PHold).getD j True) ∧
-    ¬ (bFullList xHoldLong PHold).getD 25 True := by
+    ¬ (bFullList xHoldLong PHold).getD 24 True := by
   have hsw := lockish_sw_lt (evs := evsHoldLong) (dom := fun _ => 0) rfl rfl
   refine ⟨bFull_of (fun j hj _ => lockish_guarantees rfl _ _ rfl (ofList_wf _ _ hsw) xHoldLong_lockDiscipline
     xHoldLong_lockExclusive j hj) extraHold, fun h => ?_⟩
@@ -302,7 +302,7 @@ theorem extraRank : ∀ j, j < 16 → j + 19 ≠ 31 → (bExtraList xRank PRank)
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepRank : (∀ j, j < bLegCount → j ≠ 31 → (bFullList xRank PRank).getD j True) ∧
-    ¬ (bFullList xRank PRank).getD 32 True := by
+    ¬ (bFullList xRank PRank).getD 31 True := by
   have hsw := lockish_sw_lt (evs := evsRank) (dom := fun _ => 0) rfl rfl
   refine ⟨bFull_of (fun j hj _ => lockish_guarantees rfl _ _ rfl (ofList_wf _ _ hsw) xRank_lockDiscipline
     xRank_lockExclusive j hj) extraRank, fun h => ?_⟩

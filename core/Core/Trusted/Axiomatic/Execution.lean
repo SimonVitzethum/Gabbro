@@ -152,7 +152,7 @@ def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   (∃ c₀ hs, x.event l = some (.preempt c₀ c hs))
 
 /-- Event `s` gives the context `c` the handle `h`: the creation of the cell (a writable handle, as A
-    gives it), a grant or a share to `c`, a shrinking of a handle `c` held, or a forced exit by `c`
+    gives it), a grant or a share to `c`, a protect of a handle `c` held, or a forced exit by `c`
     of another context that held it. -/
 def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
   (∃ size owner label kind purpose dur ly, x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly) ∧

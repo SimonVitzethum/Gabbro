@@ -7,7 +7,7 @@ public import Core.Trusted.Proofs.AB.Run.Theorem
 /-
   A and B agree on the life of cells. A step that uses a handle uses one its context holds, of a live cell:
   B finds the handle held, the cell created before the step in happens-before (the handle reached the
-  context from the creation through grants, shares and shrinkings, each of which the giver could make
+  context from the creation through grants, shares and protections, each of which the giver could make
   only holding the handle), and every end of the cell after the step in happens-before (A's race freedom
   orders every end of a cell after every earlier use of it, and a memory-safe run ends no cell before a
   use of it).

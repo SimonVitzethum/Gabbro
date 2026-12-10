@@ -11,7 +11,7 @@ public import Core.Trusted.Platform.Hardware
   for a context and a channel; a send merely marked as a release is still seen), every question the program
   asks the outside, every change the program makes to a cell the observer can read, or to memory the observer
   can read later before anything overwrites it (a write, a creation, an
-  erasure, the end of its life, a narrowing of rights, a wrap into it, which in A and B leaves the cell's words
+  erasure, the end of its life, a making read-only, a wrap into it, which in A and B leaves the cell's words
   as they are, the wrapped key standing for a value that reveals nothing of the key), every word of such a
   cell the program reads (the observer shares its lines and sees which it touched), and every handle the
   program passes to one of its parties. The contexts of the program in a domain of level at most `ℓ` belong

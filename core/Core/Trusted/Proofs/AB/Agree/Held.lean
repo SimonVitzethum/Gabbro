@@ -65,14 +65,14 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
         exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
       · exact Or.inl (List.mem_filter.mpr ⟨hc, decide_eq_true hv⟩)
     · exact Or.inl hc
-  | protect c' via rr =>
+  | protect c' via =>
     show cap ∈ (if c = c' then _ else s.held c) ∨ _
     split
     · next h =>
       subst h
       by_cases hv : cap = via
       · subst hv
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rr, rfl⟩))))
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
       · exact Or.inl (List.mem_map.mpr ⟨cap, hc, if_neg hv⟩)
     · exact Or.inl hc
   | revoke c' via =>

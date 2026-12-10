@@ -19,7 +19,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle of the compared cell. -/
-def hT : Handle := ⟨5, 0, true, 0⟩
+def hT : Handle := ⟨5, 0, true⟩
 
 /-- The event list for constant-time independence: a cell and one mistimed comparison of it. -/
 def evsT : List Ev := [.alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .ctEq 0 hT hT 1 none none]
