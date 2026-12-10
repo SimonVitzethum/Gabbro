@@ -219,7 +219,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
           have h3 := (Nat.pair_eq_pair.mp hEq).2
           have h4 := (Nat.pair_eq_pair.mp h3).2
           rw [hc0] at h4
-          exact Nat.one_ne_zero h4.symm
+          exact Nat.one_ne_zero h4
         exact hne
       · have hgoal : Nat.pair (((Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).1
             (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).2)).1) ^^^ d)
@@ -296,7 +296,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
           apply hd
           have h0 : d ^^^ d' = 0 := by
             have htmp := congrArg (fun t => b0 ^^^ t) hsnd
-            simp [Nat.xor_assoc] at htmp
+            simp [← Nat.xor_assoc] at htmp
             exact htmp
           calc d = (d ^^^ d') ^^^ d' := by simp [Nat.xor_assoc]
             _ = d' := by rw [h0]; simp
@@ -331,9 +331,9 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
           apply hd
           have hmul : c0 * d = c0 * d' := by
             have htmp := congrArg (fun t => b0 ^^^ t) hsnd
-            simp [Nat.xor_assoc] at htmp
+            simp [← Nat.xor_assoc] at htmp
             exact htmp
-          exact mul_left_cancel₀ (Nat.pos_of_ne_zero hc0) hmul
+          exact mul_left_cancel₀ hc0 hmul
         exact hne
 
 /-- A row of the catalogue: a named property of hardware choices. -/
