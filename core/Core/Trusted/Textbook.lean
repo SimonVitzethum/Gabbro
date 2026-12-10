@@ -29,8 +29,9 @@ def SpatiallySafe (init : State) (steps : Run) : Prop := AllSteps init steps spa
 def memorySafe_spatialAussage : Prop :=
   ∀ (init : State) (steps : Run), MemorySafe init steps → SpatiallySafe init steps
 
-/-! Temporal safety: no access or free of a freed/quarantined cell, no double free, no stale
-    generation; the state before the step still names the cell with its current state and generation. -/
+/-! Temporal safety (textbook core): no access or free of a freed/quarantined cell, no double free, no stale
+    generation; the state before the step still names the cell with its current state and generation. This
+    states the access and free cases; the other uses of a handle are stated in B's `Temporal` over all uses. -/
 
 def temporalSafeAt (s : State) : Step → Prop
   | .access _ via _ _ _ =>
@@ -42,7 +43,7 @@ def temporalSafeAt (s : State) : Step → Prop
 /-- Textbook temporal safety of a run: every step satisfies `temporalSafeAt` in the state before it. -/
 def TemporallySafe (init : State) (steps : Run) : Prop := AllSteps init steps temporalSafeAt
 
-/-- Memory safety gives temporal safety: no use of a freed or stale cell. -/
+/-- Memory safety gives temporal safety: no access or free of a freed or stale cell. -/
 def memorySafe_temporalAussage : Prop :=
   ∀ (init : State) (steps : Run), MemorySafe init steps → TemporallySafe init steps
 

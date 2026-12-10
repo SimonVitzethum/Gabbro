@@ -112,7 +112,8 @@ def Step.allocExtent : Step → Option (Loc × Nat)
   | _ => none
 
 /-- The step may change what a read of the word `l` sees: a write of `l`, a fault of `l`, an allocation
-    covering `l`, an erasure of a cell at or below `l`, or a crash. -/
+    covering `l`, an erasure of a cell starting at or below `l` (the cell's end is not consulted, so an
+    erasure may block reads past its extent), or a crash. -/
 def Step.blocksRead (l : Loc) : Step → Bool
   | .access _ _ ev _ _ => ev.kind.writes && decide (ev.loc = l)
   | .alloc _ base size .. => decide (base ≤ l) && decide (l < base + size)
