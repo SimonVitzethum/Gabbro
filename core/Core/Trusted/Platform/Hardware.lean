@@ -170,30 +170,35 @@ def Hw.CryptoOk (h : Hw) : Prop :=
       h.mac (h.keyOf b'' g'') d' ≠ h.mac (h.keyOf b g) d')
 
 /-- The platform assumptions the goal makes of the hardware choice beyond `CryptoOk`: a page is a power
-    of two words, every instruction takes positive time, the unshared clock starts at zero and never runs
-    back, devices write coherently with the revocation of their translations flushing every cache, and
-    eight aligned bytes persist atomically. Two assumptions stay outside any predicate on `Hw`: rows that
-    partition timing hold only where the shared memory controller and interconnect are partitioned in
-    time as well, and the random source the probabilistic legs draw from is fresh and independent — both
-    are instantiation duties of the platform, named here rather than modelled. `CryptoOk`'s injectivities
-    are an idealisation over unbounded words; a realising hash must be collision-resistant at the two
-    uses (the microcode digest, the mac's datum binding). -/
+    of two words, every instruction takes positive time, the unshared clock starts at zero and advances by
+    every appended duration, devices write coherently with the revocation of their translations flushing
+    every cache, and eight aligned bytes persist atomically. Beyond any predicate on `Hw` the platform
+    also owes what the legs' header lists (the host's behaviour, no undeclared bus master, no physical
+    observation): among these, the rows that partition timing hold only where the shared memory
+    controller, its DRAM banks and the interconnect are partitioned in time as well (and a timing flush
+    only where shared timing state is partitioned or held still), and the random source the probabilistic
+    legs draw from is fresh and independent — instantiation duties of the platform, named here rather than
+    modelled. `CryptoOk` is an idealisation over unbounded words (its injectivities, its perfect-secrecy
+    reachability and its key uniqueness alike); a realising hash and mac must be collision-resistant and
+    unforgeable at their uses (the microcode digest, the TPM measurement chain, the mac's datum binding). -/
 def Hw.PlatformOk (h : Hw) : Prop :=
   h.CryptoOk ∧ (∃ k, h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v) ∧
-    h.wall [] = 0 ∧ (∀ tl x, h.wall tl ≤ h.wall (tl ++ [x])) ∧
+    h.wall [] = 0 ∧ (∀ tl x, h.wall tl + x.2 ≤ h.wall (tl ++ [x])) ∧
     h.dmaCoherent = true ∧ h.iommuFlushOnRevoke = true ∧ h.persistAtomic8 = true
 
 /-- The platform premise bundle holds jointly: the `CryptoOk` witness at a 512-word page, unit durations
     and the summed timeline as its clock. -/
 theorem Hw.PlatformOk_erfuellbar : ∃ h, h.PlatformOk := by
   obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
-  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => (tl.map Prod.snd).sum },
+  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => (tl.map Prod.snd).sum,
+      dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true },
     hh, ⟨9, by decide⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
   intro tl x
   have hsum : ((tl ++ [x]).map Prod.snd).sum = (tl.map Prod.snd).sum + x.2 := by
     simp [List.map_append, List.sum_append]
+  show (tl.map Prod.snd).sum + x.2 ≤ ((tl ++ [x]).map Prod.snd).sum
   rw [hsum]
-  exact Nat.le_add_right _ _
+  exact Nat.le_refl _
 
 /-- The cryptographic premise bundle holds jointly: pairing as hash and key store (a key's number read as
     the triple of its two unpaired parts), with the keyed hash `pair (a ^^^ d) (b ^^^ (c * d))` of the
@@ -416,7 +421,9 @@ def allocWords (ins : Instr) (v : View) : Nat := match ins with
     (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
     is a speculation barrier with every fence (on AMD only where `lfence` is made dispatch-serialising, MSR
     `C001_1029` bit 1, as Linux sets it; no out-of-order RISC-V core has one, so a program that needs the row,
-    every program with a key among them, cannot be deployed there); kinds 11 and 13 are no rows (they hold of no hardware choice);
+    every program with a key among them, cannot be deployed there); kind 11 persists eight aligned bytes
+    atomically on power failure (ADR/eADR); kind 13 writes coherently from devices with every revocation
+    flushing the device translation caches;
     kind 12 is speculation that follows the code (transient runs start where their context stands and leave
     it only by a mispredicted conditional branch or straight on past a jump, on processors without phantom
     speculation, branch-type confusion or SRSO, and with a host that mitigates its own branch-target and return
