@@ -75,6 +75,10 @@ structure SysIO where
   payloadArg : Nat → Option Nat
   input : Nat → List Nat → Option Nat
   maps : Nat → List Nat → Nat → Option (Nat × Nat)
+  /-- The calls that are mappings, by number and arguments, whatever their result: a mapping call that
+      fails is still a mapping call, and a call that is no mapping call does not become one by succeeding
+      under some other result. -/
+  mapsKind : Nat → List Nat → Prop := fun n args => ∃ r, (maps n args r).isSome
   reads : Nat → List Nat → Option (Nat × Nat)
   fills : Nat → List Nat → Option (Nat × Nat)
   /-- The mappings at an address the program passes (its first argument), as the durable region is mapped in

@@ -120,6 +120,7 @@ def genericContract : OsContract where
         else none
       reads := fun n args => if n = 1 then some (args.getD 3 0, args.getD 4 0) else none
       fills := fun _ _ => none
+      mapsKind := fun n _ => n = 2 ∨ n = 5
       fixed := fun n => decide (n = 5)
       grants := fun n args => if n = 6 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0, args.getD 3 0 != 0)
         else none
