@@ -182,8 +182,8 @@ theorem agree_spawnOnce {dom : Ctx → Domain} {run : Run} (h : Confinement (Sta
     exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
 
 /-- The reading of a confined run that keeps outside clearance forces out no context of a declared device. -/
-theorem agree_spawnsConfined {decl : Decl} {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run)
-    (hoc : Gabbro.Core.Ref.OutsideCleared decl (State.empty dom dR) run) :
+theorem agree_spawnsConfined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : Confinement (State.empty dom dR) run)
+    (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run) :
     SpawnsConfined (readX dom dR run) decl.device := by
   obtain ⟨h1, h2, h3⟩ := agree_spawnOnce h
   refine ⟨h1, h2, fun j c c' hs he => ⟨?_, (h3 j c c' hs he).2⟩⟩

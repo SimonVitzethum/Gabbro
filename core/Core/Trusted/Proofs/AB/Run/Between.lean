@@ -24,7 +24,7 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
     ∀ i r, (emitted CEv.emit es)[i]? = some r →
       (∃ c d, r = .tick c d ∧ ∃ cl w, (emitted CEv.emit es)[i + 1]? = some (.touch c cl w)) ∨
       (∃ c cl w, r = .touch c cl w) ∨ (∃ c pc n cl w sc, r = .spec c pc n cl w sc) ∨ (∃ cl w, r = .noise cl w) ∨
-      (∃ c pc rg v cap, r = .glitch c pc rg v cap) ∨ (∃ s, OutsideStep decl hw.confined hw.faults hw.crashes s r) ∨
+      (∃ c pc rg v cap, r = .glitch c pc rg v cap) ∨ (∃ s, OutsideStep decl hw hw.confined hw.faults hw.crashes s r) ∨
       ∃ d, (emitted CEv.emit es)[i + 1]? = some (.tick r.ctx d) := by
   intro u es v h
   induction h with

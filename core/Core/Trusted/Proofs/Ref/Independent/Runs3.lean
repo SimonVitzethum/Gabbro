@@ -69,7 +69,7 @@ theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashIm
 
 /-- A crash image that a write unordered with the persist leaves behind breaks only crash images. -/
 theorem indep_crashImages : IndependentLeg 15 := by
-  refine ⟨crash6Decl, fun _ => 0, runCrashImg, ?_, fun i hi hne => ?_⟩
+  refine ⟨crash6Decl, unitPageHw, fun _ => 0, runCrashImg, ?_, fun i hi hne => ?_⟩
   · intro h
     have hc := h 5 rfl crashImg5 runCrashImg_image
     cases hc

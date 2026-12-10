@@ -96,8 +96,8 @@ theorem key_read {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run
 
 /-- A grant of the reading to a context of the program goes to one that runs: context `0` or one spawned
     before with no crash since, and not ended since its last crash, as A requires. -/
-theorem agree_grantRuns {decl : Decl} {dom : Ctx → Domain} {run : Run}
-    (hoc : Gabbro.Core.Ref.OutsideCleared decl (State.empty dom dR) run) :
+theorem agree_grantRuns {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run) :
     ∀ i c d h a, (readX dom dR run).event i = some (.grant c d h a) → decl.outside c = false →
       decl.outside d = false →
       (d = 0 ∨ ∃ s c₀ dm, (readX dom dR run).event s = some (.spawn c₀ d dm) ∧ s < i ∧
@@ -141,8 +141,8 @@ theorem agree_grantRuns {decl : Decl} {dom : Ctx → Domain} {run : Run}
 
 /-- No cell of the reading of a confined run that keeps outside clearance reaches an outside party above its
     clearance through a grant or a share. -/
-theorem agree_outsideCleared {decl : Decl} {dom : Ctx → Domain} {run : Run}
-    (hcf : Confinement (State.empty dom dR) run) (hoc : Gabbro.Core.Ref.OutsideCleared decl (State.empty dom dR) run) :
+theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (hcf : Confinement (State.empty dom dR) run) (hoc : Gabbro.Core.Ref.OutsideCleared decl hw (State.empty dom dR) run) :
     Gabbro.Core.Axiomatic.OutsideCleared (readX dom dR run) decl.outside decl.clearance := by
   refine ⟨?_, agree_grantRuns hoc, fun i c c' d he => ?_⟩
   rotate_left

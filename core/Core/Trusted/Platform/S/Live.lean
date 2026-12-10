@@ -113,7 +113,7 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
     OutsideKeeps (prefixOf st lb m ++ tr') img hw hw.confined ∧
     (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
     (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
-      WindowOpen (prefixOf st lb m ++ tr') img party a (m + jj) true) ∧
+      WindowOpen (prefixOf st lb m ++ tr') img hw party a (m + jj) true) ∧
     m ≤ j ∧ j < i ∧ i < m + tr'.length ∧ OutsideAct img tr'[j - m]? ∧
     (∀ s₀ party a v, tr'[j - m]? = some (s₀, .outside party a v) →
       ∃ l x, j < l ∧ l < i ∧ x ∈ (prefixOf st lb m ++ tr').touches img l ∧ x.outside = false ∧
@@ -141,7 +141,7 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧ tr'.length ≤ sh ∧
       (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
       (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
-        WindowOpen (tr ++ tr') img party a (tr.length + jj) true) ∧
+        WindowOpen (tr ++ tr') img hw party a (tr.length + jj) true) ∧
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
       Advances img os hw (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
         m k) ∧
@@ -159,7 +159,7 @@ def Continues (os : Os) (hw : SHw) : Prop :=
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧
       (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
       (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
-        WindowOpen (tr ++ tr') img party a (tr.length + jj) true) ∧
+        WindowOpen (tr ++ tr') img hw party a (tr.length + jj) true) ∧
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
       Advances img os hw (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
         m k

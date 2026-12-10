@@ -45,10 +45,10 @@ theorem execution_releasesDeclared_refutable :
   exact Bool.false_ne_true (h 0 0 ⟨0, 0, 0⟩ 0 none List.getElem?_cons_zero)
 
 /-- A send marked as a release on a channel without a declared release is an observation. -/
-theorem obsOf_undeclared_release (x : Execution) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
+theorem obsOf_undeclared_release (x : Execution) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
     (release : Ctx → Nat → Bool) (ℓ i c : Nat) (m : Message) (ch : Nat) (a : Option Nat)
     (ho : outside c = false) (hch : Flows ch ℓ) (hr : release c ch = false) :
-    x.obsOf outside conf clearance release ℓ i (some (.send c m ch true a)) = some (.sent c ch m.qid m.payload) := by
+    x.obsOf hw outside conf clearance release ℓ i (some (.send c m ch true a)) = some (.sent c ch m.qid m.payload) := by
   show ite _ _ _ = _
   rw [if_pos ⟨ho, hch⟩, if_neg (fun h => Bool.false_ne_true (hr ▸ h.2))]
 
