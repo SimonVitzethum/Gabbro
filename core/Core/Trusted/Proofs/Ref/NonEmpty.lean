@@ -371,11 +371,14 @@ theorem refFaithfulViolated : ∃ init steps, ¬ Faithful init steps := by
   cases h1
 
 theorem refSatisfyingRunNonTrivial :
-    ∃ decl init steps, steps ≠ [] ∧
-      MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
-      LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧
-      Erasure (fun _ => false) init steps ∧ Confinement init steps ∧ ClausesHold init steps ∧ BoundsMet decl init steps ∧
-      Faithful init steps := by
+    ∃ decl dom dur steps, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
+      MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
+      ToctouFree (State.empty dom dur) steps ∧
+      LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
+      CryptoHygienic (State.empty dom dur) steps ∧
+      Erasure (fun _ => false) (State.empty dom dur) steps ∧ Confinement (State.empty dom dur) steps ∧
+      ClausesHold (State.empty dom dur) steps ∧ BoundsMet decl (State.empty dom dur) steps ∧
+      Faithful (State.empty dom dur) steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none, width := 1, ty := 0 }
   let allocStep : Step := .alloc 0 1 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false
@@ -385,10 +388,11 @@ theorem refSatisfyingRunNonTrivial :
   let dataCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
-  refine ⟨trivialDecl, init, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨trivialDecl, fun _ => 0, none, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
     change [allocStep, accessStep] = [] at h
     cases h
+  · exact ⟨allocStep, List.mem_cons_self _ _, by decide⟩
   · apply allSteps_double_of
     · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
       · intro b cell hmem hlive

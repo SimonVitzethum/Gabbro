@@ -94,12 +94,18 @@ def RefNonEmptyStatement2 : Prop :=
   (∃ decl init steps, ¬ CrashConsistent decl init steps) ∧
   (∃ init steps, ¬ ClausesHold init steps) ∧
   (∃ decl init steps, ¬ BoundsMet decl init steps) ∧
-  (∃ decl init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
-    LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure (fun _ => false) init steps ∧
-    Confinement init steps ∧ LockDiscipline init steps ∧ AskProvenance init steps ∧
-    ConstTime (some 7) init steps ∧ RightsOnlyShrink init steps ∧ Required init steps ∧
-    CrashConsistent decl init steps ∧ ClausesHold init steps ∧ BoundsMet decl init steps ∧
-    Faithful init steps)
+  (∃ decl dom dur steps, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
+    MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
+    ToctouFree (State.empty dom dur) steps ∧
+    LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
+    CryptoHygienic (State.empty dom dur) steps ∧ Erasure (fun _ => false) (State.empty dom dur) steps ∧
+    Confinement (State.empty dom dur) steps ∧ LockDiscipline (State.empty dom dur) steps ∧
+    AskProvenance (State.empty dom dur) steps ∧
+    ConstTime (some 7) (State.empty dom dur) steps ∧ RightsOnlyShrink (State.empty dom dur) steps ∧
+    Required (State.empty dom dur) steps ∧
+    CrashConsistent decl (State.empty dom dur) steps ∧ ClausesHold (State.empty dom dur) steps ∧
+    BoundsMet decl (State.empty dom dur) steps ∧
+    Faithful (State.empty dom dur) steps)
 
 /-- Releases are declared: a send marked as a release goes on a channel on which the program declares that
     its context may release. -/
