@@ -34,7 +34,7 @@ theorem indep_of_core {x : Execution} {d : Option Nat} {b : Nat → Option Nat} 
 /-- The thirty-six legs of B are independent. -/
 theorem bLegsIndependent : BLegsIndependent := by
   intro k hk
-  have hk' : k < 36 := hk
+  have hk' : k < 35 := hk
   interval_cases k
   · exact ⟨xWfBad, BParams.neutral (some 0) (fun _ => some 0) (fun _ => true), indep_of_core (by omega) wellFormed_independent_core extra_xWfBad⟩
   · exact ⟨xSpatial, BParams.neutral (some 0) (fun _ => some 8) (fun _ => true), indep_of_core (by omega) spatial_independent_core extra_xSpatial⟩
@@ -44,7 +44,6 @@ theorem bLegsIndependent : BLegsIndependent := by
   · exact ⟨runCurrent, BParams.neutral (some 0) (fun _ => none) (fun _ => true), indep_of_core (by omega) current_independent_core extra_runCurrent⟩
   · exact ⟨runNoLeak, BParams.neutral (some 0) (fun _ => none) (fun _ => true), indep_of_core (by omega) noleak_independent_core extra_runNoLeak⟩
   · exact ⟨runConfined, BParams.neutral (some 0) (fun _ => none) (fun _ => true), indep_of_core (by omega) confined_independent_core extra_runConfined⟩
-  · exact ⟨runRightsShrink, BParams.neutral (some 0) (fun _ => none) (fun _ => true), indep_of_core (by omega) rightsshrink_independent_core extra_runRightsShrink⟩
   · exact ⟨runLockDiscipline, BParams.neutral (some 0) (fun _ => none) (fun _ => true), indep_of_core (by omega) lockdiscipline_independent_core extra_runLockDiscipline⟩
   · exact ⟨runAskProvenance, BParams.neutral (some 0) (fun _ => none) (fun _ => true), indep_of_core (by omega) askprovenance_independent_core extra_runAskProvenance⟩
   · exact ⟨xTime, BParams.neutral (some 0) (fun _ => some 8) (fun _ => true), indep_of_core (by omega) constTime_independent_core extra_xTime⟩

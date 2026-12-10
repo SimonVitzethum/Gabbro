@@ -22,7 +22,7 @@ def runCurrent : Execution :=
      Ev.ask 0 0,
      Ev.recv 0 ⟨0, 0, 0⟩,
      Ev.recv 0 ⟨0, 9, 0⟩,
-     Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0]
+     Ev.access ⟨0, 0, true⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0]
     (fun _ => 0)
 
 /-- Every event of the run is one of the five listed events. -/
@@ -31,13 +31,13 @@ theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
     (i = 1 ∧ v = Ev.ask 0 0) ∨
     (i = 2 ∧ v = Ev.recv 0 ⟨0, 0, 0⟩) ∨
     (i = 3 ∧ v = Ev.recv 0 ⟨0, 9, 0⟩) ∨
-    (i = 4 ∧ v = Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0) := by
+    (i = 4 ∧ v = Ev.access ⟨0, 0, true⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0) := by
   intro i v h
   have he : (([Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1)),
     Ev.ask 0 0,
     Ev.recv 0 ⟨0, 0, 0⟩,
     Ev.recv 0 ⟨0, 9, 0⟩,
-    Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0] : List Ev)[i]? =
+    Ev.access ⟨0, 0, true⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0] : List Ev)[i]? =
     some v) := h
   have hlen : i < 5 := (List.getElem_of_getElem? he).1
   by_cases h0 : i = 0
@@ -68,7 +68,7 @@ theorem runCurrent_event : ∀ i v, runCurrent.event i = some v →
         · by_cases h4 : i = 4
           · subst h4
             have e4 : runCurrent.event 4 =
-                some (Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0) := rfl
+                some (Ev.access ⟨0, 0, true⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0) := rfl
             rw [e4] at h
             cases h
             exact Or.inr (Or.inr (Or.inr (Or.inr (And.intro rfl rfl))))
@@ -129,7 +129,7 @@ theorem runCurrent_wf : runCurrent.WellFormed := by
      Ev.ask 0 0,
      Ev.recv 0 ⟨0, 0, 0⟩,
      Ev.recv 0 ⟨0, 9, 0⟩,
-     Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0]
+     Ev.access ⟨0, 0, true⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0]
     (fun _ => 0) runCurrent_sw
   exact w
 
@@ -196,7 +196,7 @@ theorem runCurrent_temporal : Temporal runCurrent := by
       refine ⟨?_, ?_⟩
       · have eAlloc : runCurrent.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) := rfl
-        have hg : Execution.Gives runCurrent 0 ⟨0, 0, true, 0⟩ 0 :=
+        have hg : Execution.Gives runCurrent 0 ⟨0, 0, true⟩ 0 :=
           gives_alloc_of eAlloc rfl rfl
         refine ⟨0, runCurrent_hb04, hg, ?_⟩
         intro l h1l h2l
@@ -236,8 +236,8 @@ theorem runCurrent_not_current : ¬ Current runCurrent := by
   intro h
   obtain ⟨hc1, _, _⟩ := h
   have hacc : runCurrent.event 4 =
-      some (Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0) := rfl
-  have hcur := hc1 4 ⟨0, 0, true, 0⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ 2 0 hacc
+      some (Ev.access ⟨0, 0, true⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ (some 2) 0) := rfl
+  have hcur := hc1 4 ⟨0, 0, true⟩ ⟨0, .read, 5, .na, 0, none, 1, 0, 0⟩ 2 0 hacc
   obtain ⟨c, m, hrecv, hba, _, hnone⟩ := hcur
   have e2eq : runCurrent.event 2 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
   rw [e2eq] at hrecv

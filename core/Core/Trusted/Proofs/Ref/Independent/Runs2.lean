@@ -44,7 +44,7 @@ theorem runRace_unordered : ¬ StepHb runRace 2 3 := by
   exact not_stepHb_next rfl rfl hc hs
 
 /-- Two plain writes of different contexts after a share, unordered, break only race freedom. -/
-theorem indep_race : IndependentLeg 11 := by
+theorem indep_race : IndependentLeg 10 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runRace, ?_, fun i hi hne => ?_⟩
   · intro h
     exact h.1 2 3 (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, rfl, rfl, ⟨rfl, fun e => (by cases e), Or.inl rfl⟩,
@@ -80,7 +80,7 @@ theorem indep_race : IndependentLeg 11 := by
       | exact List.Mem.head _
 
 /-- Time beyond a budget of zero breaks only budgets. -/
-theorem indep_budget : IndependentLeg 12 := by
+theorem indep_budget : IndependentLeg 11 := by
   refine ⟨budgetDecl, unitPageHw, fun _ => 0, runBudget, ?_, fun i hi hne => ?_⟩
   · intro h
     refine Nat.not_succ_le_zero 0 (h 0 0 rfl 0 1 (Nat.zero_le _) fun m _ hm => ?_)
@@ -117,7 +117,7 @@ theorem indep_budget : IndependentLeg 12 := by
       | exact List.Mem.head _
 
 /-- Requiring a point never marked breaks only order obligations. -/
-theorem indep_required : IndependentLeg 13 := by
+theorem indep_required : IndependentLeg 12 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runRequired, ?_, fun i hi hne => ?_⟩
   · intro h
     have h1 := (show Required _ _ from h).1 0 _ rfl
@@ -153,7 +153,7 @@ theorem indep_required : IndependentLeg 13 := by
       | exact List.Mem.head _
 
 /-- A clause that does not hold breaks only the clauses. -/
-theorem indep_clause : IndependentLeg 16 := by
+theorem indep_clause : IndependentLeg 15 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runClause, ?_, fun i hi hne => ?_⟩
   · intro h
     have h1 := h 0 _ rfl
@@ -189,7 +189,7 @@ theorem indep_clause : IndependentLeg 16 := by
       | exact List.Mem.head _
 
 /-- Time while holding a lock with a hold limit of zero breaks only the bounds. -/
-theorem indep_hold : IndependentLeg 17 := by
+theorem indep_hold : IndependentLeg 16 := by
   refine ⟨holdDecl, unitPageHw, fun _ => 0, runHold, ?_, fun i hi hne => ?_⟩
   · intro h
     exact Nat.not_succ_le_zero 0 ((h 1 _ rfl).2.1 1 0 0 1 rfl rfl).1
@@ -224,7 +224,7 @@ theorem indep_hold : IndependentLeg 17 := by
       | exact List.Mem.head _
 
 /-- A read reporting a value it does not read breaks only faithful events. -/
-theorem indep_faithful : IndependentLeg 18 := by
+theorem indep_faithful : IndependentLeg 17 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runFaithful, ?_, fun i hi hne => ?_⟩
   · intro h
     have h1 := (h 1 _ rfl).2.2 rfl rfl
@@ -260,7 +260,7 @@ theorem indep_faithful : IndependentLeg 18 := by
       | exact List.Mem.head _
 
 /-- Starting an outside party as a context breaks only outside clearance. -/
-theorem indep_outside : IndependentLeg 19 := by
+theorem indep_outside : IndependentLeg 18 := by
   refine ⟨outsideDecl, unitPageHw, fun _ => 0, runOutside, ?_, fun i hi hne => ?_⟩
   · intro h
     have h1 := h 0 _ rfl
@@ -296,7 +296,7 @@ theorem indep_outside : IndependentLeg 19 := by
       | exact List.Mem.head _
 
 /-- A release on a channel without a declared release breaks only declared releases. -/
-theorem indep_release : IndependentLeg 20 := by
+theorem indep_release : IndependentLeg 19 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runRelease, ?_, fun i hi hne => ?_⟩
   · intro h
     have h1 := h 0 _ rfl rfl
@@ -332,7 +332,7 @@ theorem indep_release : IndependentLeg 20 := by
       | exact List.Mem.head _
 
 /-- A send on a channel whose protocol allows none breaks only the protocols. -/
-theorem indep_protocol : IndependentLeg 21 := by
+theorem indep_protocol : IndependentLeg 20 := by
   refine ⟨protoDecl, unitPageHw, fun _ => 0, runProtocol, ?_, fun i hi hne => ?_⟩
   · intro h
     have h1 := (h 0 [] rfl).1
@@ -368,7 +368,7 @@ theorem indep_protocol : IndependentLeg 21 := by
       | exact List.Mem.head _
 
 /-- A send outside an empty reach breaks only reach. -/
-theorem indep_reach : IndependentLeg 22 := by
+theorem indep_reach : IndependentLeg 21 := by
   refine ⟨reachDecl, unitPageHw, fun _ => 0, runProtocol, ?_, fun i hi hne => ?_⟩
   · intro h
     have h1 := h 0 _ rfl _ rfl

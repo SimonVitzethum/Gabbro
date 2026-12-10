@@ -36,8 +36,8 @@ theorem map_filter_ne (l : List Cap) (via : Cap) :
   exact decide_eq_decide.mpr ⟨fun h => h ▸ rfl, toHandle_inj⟩
 
 theorem map_protect (l : List Cap) (via : Cap) (r : Nat) :
-    (l.map fun cap => if cap = via then { cap with rights := r, write := false } else cap).map toHandle =
-      (l.map toHandle).map fun h => if h = toHandle via then { h with rights := r, write := false } else h := by
+    (l.map fun cap => if cap = via then { cap with write := false } else cap).map toHandle =
+      (l.map toHandle).map fun h => if h = toHandle via then { h with write := false } else h := by
   rw [List.map_map, List.map_map]
   apply List.map_congr_left
   intro x _

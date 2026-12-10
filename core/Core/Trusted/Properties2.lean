@@ -81,7 +81,6 @@ def RefNonEmptyStatement2 : Prop :=
   (∃ init steps, ¬ LockDiscipline init steps) ∧
   (∃ init steps, ¬ AskProvenance init steps) ∧
   (∃ d init steps, ¬ ConstTime d init steps) ∧
-  (∃ init steps, ¬ RightsOnlyShrink init steps) ∧
   (∃ init steps, ¬ Required init steps) ∧
   (∃ decl init steps, ¬ CrashConsistent decl init steps) ∧
   (∃ init steps, ¬ ClausesHold init steps) ∧

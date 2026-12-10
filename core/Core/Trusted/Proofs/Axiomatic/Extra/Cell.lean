@@ -20,7 +20,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle of the cell run. -/
-def hC : Handle := ⟨0, 0, true, 0⟩
+def hC : Handle := ⟨0, 0, true⟩
 
 /-- The write of the cell run, of data of label `wl`. -/
 def eW (wl : Nat) : Event := ⟨0, .write, 0, .na, 0, none, 1, 0, wl⟩
@@ -189,8 +189,8 @@ theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl 
     exact (hctx rfl).elim
 
 /-- The cell run has no pending effects, leaks, grants or shrunk rights. -/
-theorem xCell_noEffectLeak : Current (xCell lbl wl ly) ∧ NoLeak (xCell lbl wl ly) ∧ Confined (xCell lbl wl ly) ∧ RightsShrink (xCell lbl wl ly) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+theorem xCell_noEffectLeak : Current (xCell lbl wl ly) ∧ NoLeak (xCell lbl wl ly) ∧ Confined (xCell lbl wl ly) := by
+  refine ⟨?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       have hc := xCell_cases i _ hi
@@ -210,14 +210,10 @@ theorem xCell_noEffectLeak : Current (xCell lbl wl ly) ∧ NoLeak (xCell lbl wl 
   · intro i c d h a hi
     have hc := xCell_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c h r hi
-    have hc := xCell_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-
 /-- The cell run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
 theorem xCell_controlFlow :
     LockDiscipline (xCell lbl wl ly) ∧ AskProvenance (xCell lbl wl ly) ∧ ConstTime (xCell lbl wl ly) (some 0) ∧ NoDownFlow (xCell lbl wl ly) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
       have hc := xCell_cases i _ hi
@@ -249,7 +245,7 @@ theorem xCell_rest :
 
 /-- The cell run keeps cryptographic hygiene: it touches no key cell. -/
 theorem xCell_crypto : CryptoHygiene (xCell lbl wl ly) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, hn⟩ := hc
     rcases xCell_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;>

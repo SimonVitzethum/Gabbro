@@ -197,11 +197,6 @@ theorem occursConfined : Confined occursX := by
   obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := uniqGrant i c d h a hev
   exact ⟨holdsH1grant, liveH1at14⟩
 
-theorem occursRightsShrink : RightsShrink occursX := by
-  intro i c h r hev
-  obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqProtect i c h r hev
-  exact ⟨occursHp, holdsHpProtect, rfl, rfl, by decide⟩
-
 theorem occursLockDiscipline : LockDiscipline occursX := by
   refine ⟨?_, ?_⟩
   · intro i c l rank hev
@@ -385,7 +380,7 @@ theorem occursBudgetsMet : BudgetsMet occursX (fun _ => none) := by
 /-- The witness run is consistent. -/
 theorem occursConsistent : Consistent occursX (some 0) (fun _ => none) (fun _ => true) (fun _ => false) :=
   ⟨occursWf, occursSpatial, occursTemporal, occursDisjoint, occursRaceFree, occursCurrent,
-    occursNoLeak, occursConfined, occursRightsShrink, occursLockDiscipline, occursAskProvenance,
+    occursNoLeak, occursConfined, occursLockDiscipline, occursAskProvenance,
     occursConstTime, occursNoDownFlow, occursCryptoHygiene, occursErasure, occursBudgetsMet,
     occursRequired, occursCrashConsistent, occursLockExclusive, readsFromReal_ofList _ _ rfl⟩
 

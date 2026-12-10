@@ -18,7 +18,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle used by the spatial run, of the cell at word `0`. -/
-def hS : Handle := ⟨0, 0, true, 0⟩
+def hS : Handle := ⟨0, 0, true⟩
 
 /-- The write through that handle of width zero just past the cell, at word `1`: its layout slot exists and it
     ends inside the cell, so the access is typed, but it does not start inside the cell. -/
@@ -295,23 +295,3 @@ theorem spatial_independent_core :
     · show Current xSpatial; exact xSpatial_noEffectLeak.1
     · show NoLeak xSpatial; exact xSpatial_noEffectLeak.2.1
     · show Confined xSpatial; exact xSpatial_noEffectLeak.2.2.1
-    · show RightsShrink xSpatial; exact xSpatial_noEffectLeak.2.2.2
-    · show LockDiscipline xSpatial; exact xSpatial_controlFlow.1
-    · show AskProvenance xSpatial; exact xSpatial_controlFlow.2.1
-    · show ConstTime xSpatial (some 0); exact xSpatial_controlFlow.2.2.1
-    · show NoDownFlow xSpatial; exact xSpatial_controlFlow.2.2.2
-    · show CryptoHygiene xSpatial; exact xSpatial_rest.1
-    · show Erasure xSpatial (fun _ => false); exact xSpatial_rest.2.1
-    · show BudgetsMet xSpatial (fun _ => some 8); exact xSpatial_rest.2.2
-    · show Required xSpatial; exact required_ofList _ _ rfl
-    · show CrashConsistent xSpatial (fun _ => true); exact crash_ofList _ _ rfl
-    · show LockExclusive xSpatial; exact exclusive_ofList _ _ rfl
-    · show ReadsFromReal xSpatial; exact readsFromReal_ofList _ _ rfl
-  · show ¬ Spatial xSpatial; exact xSpatial_viol
-
-theorem spatial_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 1 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[1]! :=
-  ⟨xSpatial, some 0, fun _ => some 8, fun _ => true, fun _ => false, spatial_independent_core⟩
-
-end Gabbro.Core.Axiomatic

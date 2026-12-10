@@ -160,7 +160,7 @@ noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .access h e a d =>
     if decl.outside e.ctx = true then
       (if ∃ lb, x.CellLabel h lb ∧ Flows lb ℓ then .access h e a d else .access h { e with value := 0 } a d)
-    else .access ⟨0, 0, false, 0⟩ ⟨e.ctx, e.kind, 0, e.order, 0, e.rf, 0, 0, 0⟩ none 0
+    else .access ⟨0, 0, false⟩ ⟨e.ctx, e.kind, 0, e.order, 0, e.rf, 0, 0, 0⟩ none 0
   | .alloc c base size gen owner label kind purpose dur ly =>
     if decl.outside c = true then .alloc c base size gen owner label kind purpose dur ly
     else .alloc c base 0 0 0 0 kind 0 0 (fun _ => none)

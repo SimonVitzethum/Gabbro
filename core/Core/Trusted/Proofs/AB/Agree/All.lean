@@ -37,7 +37,6 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
      current := agree_current hR
      noLeak := agree_noLeak hR
      confined := agree_confined hR
-     rightsShrink := agree_rightsShrink hR
      lockDiscipline := agree_lockDiscipline hR
      askProvenance := agree_askProvenance hR
      constTime := agree_constTime hR.guar.constTime

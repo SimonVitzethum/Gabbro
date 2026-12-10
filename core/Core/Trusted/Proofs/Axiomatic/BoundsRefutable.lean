@@ -51,24 +51,24 @@ theorem memoryWithin_refutable : ∃ x limit, ¬ MemoryWithin x limit := by
 
 /-- A run that writes data of label one into a cell of label zero. -/
 def xStoreUp : Execution :=
-  Execution.ofList [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none), .access ⟨0, 0, true, 0⟩ ⟨0, .write, 0, .na, 5, none, 1, 0, 1⟩ none 0]
+  Execution.ofList [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none), .access ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 5, none, 1, 0, 1⟩ none 0]
     (fun _ => 0)
 
 /-- B's label of stored data can be violated. -/
 theorem storesWithinLabel_refutable : ∃ x, ¬ StoresWithinLabel x := by
   refine ⟨xStoreUp, fun h => ?_⟩
-  have hl := h 1 ⟨0, 0, true, 0⟩ ⟨0, .write, 0, .na, 5, none, 1, 0, 1⟩ none 0 rfl rfl 0
+  have hl := h 1 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 5, none, 1, 0, 1⟩ none 0 rfl rfl 0
     (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, rfl⟩⟩)
   exact absurd hl (by decide)
 
 /-- A run that grants a cell of label one to context 1. -/
 def xGrantUp : Execution :=
-  Execution.ofList [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => none), .grant 0 1 ⟨0, 0, true, 0⟩ none] (fun _ => 0)
+  Execution.ofList [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => none), .grant 0 1 ⟨0, 0, true⟩ none] (fun _ => 0)
 
 /-- B's outside clearance can be violated. -/
 theorem outsideCleared_refutable (hw : Hw) : ∃ x outside clearance, ¬ OutsideCleared x hw outside clearance := by
   refine ⟨xGrantUp, fun _ => true, fun _ => 0, fun h => ?_⟩
-  have hl := (h.1 1 0 1 ⟨0, 0, true, 0⟩ (Or.inl ⟨none, rfl⟩) rfl).1 1 (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, rfl⟩⟩)
+  have hl := (h.1 1 0 1 ⟨0, 0, true⟩ (Or.inl ⟨none, rfl⟩) rfl).1 1 (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, rfl⟩⟩)
   exact absurd hl (by decide)
 
 /-- B's declared clauses can be violated: a run reaching a clause that does not hold. -/

@@ -19,7 +19,7 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle of the compared cell. -/
-def hT : Handle := ⟨5, 0, true, 0⟩
+def hT : Handle := ⟨5, 0, true⟩
 
 /-- The event list for constant-time independence: a cell and one mistimed comparison of it. -/
 def evsT : List Ev := [.alloc 0 5 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .ctEq 0 hT hT 1 none none]
@@ -219,23 +219,3 @@ theorem constTime_independent_core :
     · show Current xTime; exact xTime_memory.2.2.2.1
     · show NoLeak xTime; exact xTime_memory.2.2.2.2.1
     · show Confined xTime; exact xTime_memory.2.2.2.2.2.1
-    · show RightsShrink xTime; exact xTime_memory.2.2.2.2.2.2
-    · show LockDiscipline xTime; exact xTime_rest.1
-    · show AskProvenance xTime; exact xTime_rest.2.1
-    · exact (hne rfl).elim
-    · show NoDownFlow xTime; exact xTime_rest.2.2.1
-    · show CryptoHygiene xTime; exact xTime_crypto
-    · show Erasure xTime (fun _ => false); exact xTime_rest.2.2.2.1
-    · show BudgetsMet xTime (fun _ => some 8); exact xTime_rest.2.2.2.2
-    · show Required xTime; exact required_ofList _ _ rfl
-    · show CrashConsistent xTime (fun _ => true); exact crash_ofList _ _ rfl
-    · show LockExclusive xTime; exact exclusive_ofList _ _ rfl
-    · show ReadsFromReal xTime; exact readsFromReal_ofList _ _ rfl
-  · show ¬ ConstTime xTime (some 0); exact xTime_viol
-
-theorem constTime_independent : ∃ x d budget recover outside,
-    (∀ j, j < guaranteeCount → j ≠ 11 → (GuaranteeList x d budget recover outside)[j]!) ∧
-    ¬ (GuaranteeList x d budget recover outside)[11]! :=
-  ⟨xTime, some 0, fun _ => some 8, fun _ => true, fun _ => false, constTime_independent_core⟩
-
-end Gabbro.Core.Axiomatic

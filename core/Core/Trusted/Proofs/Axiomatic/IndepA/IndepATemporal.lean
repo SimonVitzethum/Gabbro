@@ -18,17 +18,17 @@ open Gabbro.Core.Ref
 
 /-- The run that breaks temporal safety alone: one erased handle, nothing else. -/
 def runTemporal : Execution :=
-  Execution.ofList [Ev.erase 0 ⟨7, 3, true, 0⟩] (fun _ => 0)
+  Execution.ofList [Ev.erase 0 ⟨7, 3, true⟩] (fun _ => 0)
 
 /-- Every event of the run is the single erase. -/
 theorem runTemporal_event : ∀ i v, runTemporal.event i = some v →
-    i = 0 ∧ v = Ev.erase 0 ⟨7, 3, true, 0⟩ := by
+    i = 0 ∧ v = Ev.erase 0 ⟨7, 3, true⟩ := by
   intro i v h
-  have he : (([Ev.erase 0 ⟨7, 3, true, 0⟩] : List Ev)[i]? = some v) := h
+  have he : (([Ev.erase 0 ⟨7, 3, true⟩] : List Ev)[i]? = some v) := h
   have hlen : i < 1 := (List.getElem_of_getElem? he).1
   by_cases h0 : i = 0
   · subst h0
-    have e0 : runTemporal.event 0 = some (Ev.erase 0 ⟨7, 3, true, 0⟩) := rfl
+    have e0 : runTemporal.event 0 = some (Ev.erase 0 ⟨7, 3, true⟩) := rfl
     rw [e0] at h
     cases h
     exact (And.intro rfl rfl)
@@ -52,7 +52,7 @@ theorem runTemporal_sw : ∀ i j, Sw runTemporal i j → i < j := by
     cases heq
   · exact h.1
 theorem runTemporal_wf : runTemporal.WellFormed := by
-  have w := ofList_wf [Ev.erase 0 ⟨7, 3, true, 0⟩] (fun _ => 0) runTemporal_sw
+  have w := ofList_wf [Ev.erase 0 ⟨7, 3, true⟩] (fun _ => 0) runTemporal_sw
   exact w
 
 theorem runTemporal_spatial : Spatial runTemporal := by
@@ -64,7 +64,7 @@ theorem runTemporal_spatial : Spatial runTemporal := by
 theorem runTemporal_not_temporal : ¬ Temporal runTemporal := by
   intro h
   obtain ⟨ht, _, _⟩ := h
-  have huse := ht 0 (Ev.erase 0 ⟨7, 3, true, 0⟩) 0 ⟨7, 3, true, 0⟩ rfl (And.intro rfl rfl)
+  have huse := ht 0 (Ev.erase 0 ⟨7, 3, true⟩) 0 ⟨7, 3, true⟩ rfl (And.intro rfl rfl)
   obtain ⟨hholds, _⟩ := huse
   obtain ⟨s, hbs, _, _⟩ := hholds
   have hlt := hb_forward_of (fun a b (hh : runTemporal.po a b) => hh.1) runTemporal_sw hbs
@@ -101,11 +101,6 @@ theorem runTemporal_noleak : NoLeak runTemporal := by
 theorem runTemporal_confined : Confined runTemporal := by
   intro i c d h a hgr
   obtain ⟨rfl, heq⟩ := runTemporal_event i _ hgr
-  cases heq
-
-theorem runTemporal_rightsshrink : RightsShrink runTemporal := by
-  intro i c h r hpr
-  obtain ⟨rfl, heq⟩ := runTemporal_event i _ hpr
   cases heq
 
 theorem runTemporal_lockdiscipline : LockDiscipline runTemporal := by
@@ -185,8 +180,6 @@ theorem temporal_independent_core :
       exact runTemporal_noleak
     · show Confined runTemporal
       exact runTemporal_confined
-    · show RightsShrink runTemporal
-      exact runTemporal_rightsshrink
     · show LockDiscipline runTemporal
       exact runTemporal_lockdiscipline
     · show AskProvenance runTemporal

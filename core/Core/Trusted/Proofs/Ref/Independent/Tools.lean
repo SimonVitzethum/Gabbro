@@ -24,7 +24,7 @@ def unitPageHw : Hw := { plainHw with pageWords := 1 }
 def aCoreList (decl : Decl) (hw : Hw) (init : State) (run : Run) : List Prop :=
   [MemorySafe init run, ToctouFree init run, LeakFree init run, NoDownFlow init run, CryptoHygienic init run,
    Erasure decl.outside init run, Confinement init run, LockDiscipline init run, AskProvenance init run,
-   ConstTime decl.constDuration init run, RightsOnlyShrink init run, RaceFree init run,
+   ConstTime decl.constDuration init run, RaceFree init run,
    BudgetsMet decl.budget init run, Required init run, CrashConsistent decl init run, CrashImages decl init run,
    ClausesHold init run, BoundsMet decl init run, Faithful init run, OutsideCleared decl hw init run,
    ReleasesDeclared decl init run, Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol run, ReachKept decl init run]
@@ -34,7 +34,7 @@ def aCoreList (decl : Decl) (hw : Hw) (init : State) (run : Run) : List Prop :=
     question about the machine (`Goal.aBuiltIn`). -/
 def IndependentLeg (j : Nat) : Prop :=
   ∃ decl hw dom run, ¬ (aCoreList decl hw (State.empty dom) run).getD j True ∧
-    ∀ i, i < 23 → i ≠ j → (aCoreList decl hw (State.empty dom) run).getD i True
+    ∀ i, i < 22 → i ≠ j → (aCoreList decl hw (State.empty dom) run).getD i True
 
 theorem not_allSteps {P : State → Step → Prop} {init : State} {run : Run} {k : Nat} {st : Step}
     (hk : run[k]? = some st) (h : ¬ P (init.after (run.take k)) st) : ¬ AllSteps init run P :=

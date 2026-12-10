@@ -63,7 +63,7 @@ def bFullList (x : Execution) (P : BParams) : List Prop :=
   GuaranteeList x P.d P.budget P.recover P.outside ++ bExtraList x P
 
 /-- The number of legs of B. -/
-def bLegCount : Nat := 36
+def bLegCount : Nat := 35
 
 /-- The legs of B are independent: each is broken by some execution that keeps every other. -/
 def BLegsIndependent : Prop :=

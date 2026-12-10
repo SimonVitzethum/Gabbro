@@ -18,28 +18,28 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The handle used for the plain read and the persist. -/
-def occursH0 : Handle := ⟨100, 0, true, 0⟩
+def occursH0 : Handle := ⟨100, 0, true⟩
 
 /-- The handle that is granted away. -/
-def occursH1 : Handle := ⟨116, 0, true, 0⟩
+def occursH1 : Handle := ⟨116, 0, true⟩
 
 /-- The handle that is quarantined. -/
-def occursHq : Handle := ⟨132, 0, true, 0⟩
+def occursHq : Handle := ⟨132, 0, true⟩
 
 /-- The handle that is freed. -/
-def occursHf : Handle := ⟨148, 0, true, 0⟩
+def occursHf : Handle := ⟨148, 0, true⟩
 
 /-- The handle that is revoked. -/
-def occursHr : Handle := ⟨164, 0, true, 0⟩
+def occursHr : Handle := ⟨164, 0, true⟩
 
 /-- The handle that is erased. -/
-def occursHe : Handle := ⟨180, 0, true, 0⟩
+def occursHe : Handle := ⟨180, 0, true⟩
 
 /-- The handle whose rights shrink. -/
-def occursHp : Handle := ⟨212, 0, true, 0⟩
+def occursHp : Handle := ⟨212, 0, true⟩
 
 /-- The key handle for the cryptographic operation and the wrap. -/
-def occursHkey : Handle := ⟨300, 0, true, 0⟩
+def occursHkey : Handle := ⟨300, 0, true⟩
 
 /-- The single read of the witness run. -/
 def occursRead : Event := ⟨0, .read, 100, .na, 0, none, 1, 0, 0⟩
@@ -94,7 +94,7 @@ def occursEvs : List Ev :=
     .spec 0 0 0 0 0 [],
     .noise 0 0,
     .writeBack 1000,
-    .glitch 0 0 0 0 ⟨0, 0, false, 0⟩,
+    .glitch 0 0 0 0 ⟨0, 0, false⟩,
     .preempt 0 1 []]
 
 /-- The witness run: the event list read as an event graph. -/

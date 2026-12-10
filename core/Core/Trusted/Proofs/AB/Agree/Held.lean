@@ -197,8 +197,8 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     ⟨c3, hs3, hes, hne, hm3⟩
   · obtain ⟨kd', ex, hrs, hgen, _⟩ := run_alloc_of hes
     rw [List.getElem?_eq_getElem hsl] at hrs
-    refine finish ⟨h.base, h.gen, true, 0⟩ ?_ ?_
-    · show (⟨h.base, h.gen, true, 0⟩ : Handle) = h
+    refine finish ⟨h.base, h.gen, true⟩ ?_ ?_
+    · show (⟨h.base, h.gen, true⟩ : Handle) = h
       rw [← hw, ← hr]
     · rw [Option.some.inj hrs]
       show _ ∈ (if c = c then _ else _)
@@ -221,7 +221,7 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   · obtain ⟨via, hrs, hvia⟩ := run_protect_of hes
     have hv : via ∈ ((State.empty dom dR).after (run.take s)).held c := (usable_of_use hR hrs rfl).1
     rw [List.getElem?_eq_getElem hsl] at hrs
-    refine finish { via with rights := h.rights, write := false } ?_ ?_
+    refine finish { via with write := false } ?_ ?_
     · have hl : via.loc = h.base := (congrArg Handle.base hvia).trans hb0
       have hgg : via.gen = h.gen := (congrArg Handle.gen hvia).trans hg0
       show (⟨via.loc, via.gen, false, h.rights⟩ : Handle) = h

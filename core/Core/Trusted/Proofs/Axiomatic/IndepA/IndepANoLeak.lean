@@ -141,15 +141,15 @@ theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
   intro h
   have eAlloc : runNoLeak.event 0 =
       some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
-  have hg : Execution.Gives runNoLeak 0 ⟨0, 0, true, 0⟩ 0 := gives_alloc_of eAlloc rfl rfl
-  have hholds : runNoLeak.Holds 0 ⟨0, 0, true, 0⟩ 1 :=
+  have hg : Execution.Gives runNoLeak 0 ⟨0, 0, true⟩ 0 := gives_alloc_of eAlloc rfl rfl
+  have hholds : runNoLeak.Holds 0 ⟨0, 0, true⟩ 1 :=
     ⟨0, runNoLeak_hb01, hg, by
       intro l h1l h2l
       have l1 := runNoLeak_fwd _ _ h1l
       have l2 := runNoLeak_fwd _ _ h2l
       omega⟩
   have hend : runNoLeak.event 1 = some (Ev.endCtx 0) := rfl
-  have hleak := h 1 0 ⟨0, 0, true, 0⟩ hend hholds fun n c' _ _ _ _ _ _ _ hn => by
+  have hleak := h 1 0 ⟨0, 0, true⟩ hend hholds fun n c' _ _ _ _ _ _ _ hn => by
     rcases runNoLeak_event n _ hn with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> exact Or.inl rfl
   obtain ⟨f, hends, _⟩ := hleak
   exact runNoLeak_noEnds f 0 0 hends
@@ -157,10 +157,6 @@ theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
 theorem runNoLeak_confined : Confined runNoLeak := by
   intro i c d h a hgr
   rcases runNoLeak_event i _ hgr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
-
-theorem runNoLeak_rightsshrink : RightsShrink runNoLeak := by
-  intro i c h r hpr
-  rcases runNoLeak_event i _ hpr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_lockdiscipline : LockDiscipline runNoLeak := by
   refine ⟨?_, ?_⟩
@@ -228,8 +224,6 @@ theorem noleak_independent_core :
       exact runNoLeak_current
     · show Confined runNoLeak
       exact runNoLeak_confined
-    · show RightsShrink runNoLeak
-      exact runNoLeak_rightsshrink
     · show LockDiscipline runNoLeak
       exact runNoLeak_lockdiscipline
     · show AskProvenance runNoLeak

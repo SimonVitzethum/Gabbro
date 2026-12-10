@@ -55,18 +55,18 @@ theorem emptyEx_wf : emptyEx.WellFormed := by
 
 
 def oneAccess : Execution :=
-  { size := 1, event := fun i => if i = 0 then some (Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0) else none,
+  { size := 1, event := fun i => if i = 0 then some (Ev.access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0) else none,
     po := fun _ _ => False, handoff := fun _ _ => False, domain0 := fun _ => 0 }
 
 theorem oneAccess_event_zero :
-    oneAccess.event 0 = some (Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
+    oneAccess.event 0 = some (Ev.access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
 
 theorem oneAccess_event_succ {i : Nat} (h : i ≠ 0) : oneAccess.event i = none := by
   show (if i = 0 then _ else none) = none
   simp only [h, ↓reduceIte]
 
 theorem oneAccess_event_some {i : Nat} {ev : Ev} (h : oneAccess.event i = some ev) :
-    ev = Ev.access ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 := by
+    ev = Ev.access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 := by
   by_cases hi : i = 0
   · subst hi
     rw [oneAccess_event_zero] at h
@@ -114,7 +114,7 @@ theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ S
     · intro i j h; exact (oneAccess_noHb i j h).elim
   · intro h
     obtain ⟨_, n, size, owner, label, kind, purpose, hc, _⟩ :=
-      h.1 0 ⟨0, 0, true, 0⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 oneAccess_event_zero
+      h.1 0 ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0 oneAccess_event_zero
     obtain ⟨c, dur, ly, hn⟩ := hc
     have hev := oneAccess_event_some hn
     cases hev
