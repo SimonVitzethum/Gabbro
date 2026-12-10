@@ -77,7 +77,7 @@ def DurableImageStep (k : Nat) (img : Loc → Nat) : Prop :=
   ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧ r.updateValue (img l) ∧ u < k ∧
           MayPersistStep init run u l k ∧
           ∀ u', UpdatesStep init run u' l → StepHb run u u' → u' < k → MustPersistStep init run u' l k → False) ∨
-       (img l = 0 ∧ ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False)
+       (img l = init.durable l ∧ ∀ u, UpdatesStep init run u l → u < k → MustPersistStep init run u l k → False)
 
 end
 
