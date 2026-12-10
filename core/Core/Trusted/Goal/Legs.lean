@@ -225,13 +225,15 @@ open Classical in
     (row 5) too: only there does the processor move a payload the host leaves unseen without showing it. A program that compares in constant time (`ctEq`) selects row 5 as well: the words a comparison
     reads reach no view of the hardware, so only on hardware whose time follows no value (no
     value-following prefetcher, a fixed clock) does the comparison's time show nothing of them; its
-    footprint may still follow its result where the core samples its buffers, which the result shows anyway. -/
+    footprint may still follow its result where the core samples its buffers, which the result shows anyway; and
+it selects row 15 (no buffer sampling) as well, since the touch clause of row 5 binds only where sampling
+is off. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p ++ (if (∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
       (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
       ∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex) then [5, 10, 12, 15] else []) ++
-    (if ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b) then [5] else []) ++
+    (if ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b) then [5, 15] else []) ++
     (if ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false = true then [5] else [])
 
 /-- The selected rows of the one catalogue hold of the hardware choice `h`, and the host it stands for takes a
