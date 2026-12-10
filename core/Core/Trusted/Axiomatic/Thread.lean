@@ -107,7 +107,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | revoke (k : Reg) : Emits x hw dur c i t (.revoke k) (.revoke c (t.cap k)) t.next
   | erase (k : Reg) : Emits x hw dur c i t (.erase k) (.erase c (t.cap k)) t.next
   | persist (k : Reg) : Emits x hw dur c i t (.persist k) (.persist c (t.cap k)) t.next
-  | protect (k rights : Reg) : Emits x hw dur c i t (.protect k rights) (.protect c (t.cap k) (t.reg rights)) t.next
+  | protect (k : Reg) : Emits x hw dur c i t (.protect k) (.protect c (t.cap k)) t.next
   | spawn (r : Reg) (d : Nat) : Emits x hw dur c i t (.spawn r d) (.spawn c (t.reg r) d) t.next
   | join (r : Reg) : Emits x hw dur c i t (.join r) (.join c (t.reg r)) t.next
   | switchDomain (d : Nat) : Emits x hw dur c i t (.switchDomain d) (.switchDomain c d) t.cleared

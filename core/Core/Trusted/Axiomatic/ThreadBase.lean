@@ -69,7 +69,7 @@ def TCtl.touchAddr (t : TCtl) : Instr → Nat
     registers, entries of the bookkeeping by number. -/
 def TCtl.cellBases (t : TCtl) : Instr → List Nat
   | .free k | .quarantine k | .revoke k | .erase k | .persist k => [(t.cap k).base]
-  | .protect k _ => [(t.cap k).base]
+  | .protect k => [(t.cap k).base]
   | .grant k to _ | .share k to => [(t.cap k).base, t.reg to]
   | .pick _ i => [t.reg i]
   | .load _ k .. | .store k .. | .swap _ k .. => [(t.cap k).base]
@@ -163,7 +163,7 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .grant c' d h _ => if d = c then h :: hs else if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .quarantine c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
   | .revoke c' h => if c' = c then hs.filter fun h' => h' ≠ h else hs
-  | .protect c' h r => if c' = c then hs.map fun h' => if h' = h then { h' with rights := r, write := false } else h'
+  | .protect c' h => if c' = c then hs.map fun h' => if h' = h then { h' with write := false } else h'
       else hs
   | .share _ d h => if d = c then h :: hs else hs
   | .endCtx c' => if c' = c then [] else hs

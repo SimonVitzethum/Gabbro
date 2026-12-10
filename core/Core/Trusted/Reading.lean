@@ -21,7 +21,7 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 /-- A handle of A as a handle of B. -/
-def toHandle (cap : Cap) : Handle := ⟨cap.loc, cap.gen, cap.write, cap.rights⟩
+def toHandle (cap : Cap) : Handle := ⟨cap.loc, cap.gen, cap.write⟩
 
 /-- A message of A as a message of B. -/
 def toMessage (m : Msg) : Message := ⟨m.qid, m.label, m.payload⟩
@@ -75,7 +75,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .ask c q => .ask c q
   | .ctEq c a b dur => .ctEq c (toHandle a) (toHandle b) dur (visibleUpdate s.durRegion evs a.loc)
       (visibleUpdate s.durRegion evs b.loc)
-  | .protect c via rights => .protect c (toHandle via) rights
+  | .protect c via => .protect c (toHandle via)
   | .fence c o => .fence c o
   | .revoke c via => .revoke c (toHandle via)
   | .erase c via => .erase c (toHandle via)

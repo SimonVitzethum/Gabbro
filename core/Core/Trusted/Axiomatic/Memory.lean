@@ -128,11 +128,6 @@ def NoLeak (x : Execution) : Prop :=
 def Confined (x : Execution) : Prop :=
   ∀ i c d h a, x.event i = some (.grant c d h a) → x.Holds c h i ∧ x.LiveAt i h.base h.gen
 
-/-- Rights only shrink: a shrunken handle keeps a subset of the rights of a handle the context held. -/
-def RightsShrink (x : Execution) : Prop :=
-  ∀ i c h r, x.event i = some (.protect c h r) →
-    ∃ h0, x.Holds c h0 i ∧ h0.base = h.base ∧ h0.gen = h.gen ∧ Nat.land r h0.rights = r
-
 /-- Reads-from is real: an access that names the event it reads from names a write access to the same
     address, or an allocation or erasure that set it to zero, that does not happen after it, and a plain
     read returns the value written there (zero after an allocation or erasure). A run that

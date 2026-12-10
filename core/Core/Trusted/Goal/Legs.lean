@@ -360,7 +360,7 @@ def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CE
   let d := M.decl p
   [MemorySafe i r, ToctouFree i r, LeakFree i r, Gabbro.Core.Ref.NoDownFlow i r, CryptoHygienic i r,
    Gabbro.Core.Ref.Erasure d.outside i r, Confinement i r, Gabbro.Core.Ref.LockDiscipline i r,
-   Gabbro.Core.Ref.AskProvenance i r, Gabbro.Core.Ref.ConstTime d.constDuration i r, RightsOnlyShrink i r,
+   Gabbro.Core.Ref.AskProvenance i r, Gabbro.Core.Ref.ConstTime d.constDuration i r,
    Gabbro.Core.Ref.RaceFree i r, Gabbro.Core.Ref.BudgetsMet d.budget i r, Gabbro.Core.Ref.Required i r,
    Gabbro.Core.Ref.CrashConsistent d i r, CrashImages d i r, ClausesHold i r, BoundsMet d i r, Faithful i r,
    Gabbro.Core.Ref.OutsideCleared d hw i r, DisjointRun i r, LockExclusiveRun r, TypedRun i r, AskOnceRun i r,
@@ -370,24 +370,24 @@ def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CE
 
 /-- The legs of A that hold on every run of A by the construction of the machine, so no program breaks them:
     constant time is the selected row `compare` (index 9), events are faithful and reads name real writes
-    because the code reads what memory holds and the outside only writes (indices 18 and 27), and the cells
+    because the code reads what memory holds and the outside only writes (indices 17 and 26), and the cells
     that are not freed lie apart because the allocator and the outside create a cell only apart from them
-    (index 20, as B's index 3), and the answer an effect rests on is the newest one the context received
+    (index 19, as B's index 3), and the answer an effect rests on is the newest one the context received
     because the code takes it as `newestReceived` at the effect (index 1, as B's index 5). They stay
     legs of the goal; the predicates themselves are broken by step lists in `Proofs.Ref`. -/
-def aBuiltIn : List Nat := [1, 9, 18, 20, 27]
+def aBuiltIn : List Nat := [1, 9, 17, 19, 26]
 
 /-- The legs of B that hold on every execution of B by its construction (`ExecutionOf`): well-formedness,
-    disjoint cells, exclusive locks and real reads-from are part of the runtime (indices 0, 3, 18, 19),
-    constant time is the selected row `compare` (index 11), and the answer an effect rests on is the newest
+    disjoint cells, exclusive locks and real reads-from are part of the runtime (indices 0, 3, 17, 18),
+    constant time is the selected row `compare` (index 10), and the answer an effect rests on is the newest
     the context received, as `AuthIdx` picks it (index 5). -/
-def bBuiltIn : List Nat := [0, 3, 5, 11, 18, 19]
+def bBuiltIn : List Nat := [0, 3, 5, 10, 17, 18]
 
 /-- The legs of B for program `p` on the execution `x`, one by one. -/
 def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : List Prop :=
   let d := M.decl p
   [x.WellFormed, Spatial x, Temporal x, Gabbro.Core.Axiomatic.Disjoint x, Gabbro.Core.Axiomatic.RaceFree x,
-   Gabbro.Core.Axiomatic.Current x, NoLeak x, Confined x, RightsShrink x, Gabbro.Core.Axiomatic.LockDiscipline x,
+   Gabbro.Core.Axiomatic.Current x, NoLeak x, Confined x, Gabbro.Core.Axiomatic.LockDiscipline x,
    Gabbro.Core.Axiomatic.AskProvenance x, Gabbro.Core.Axiomatic.ConstTime x d.constDuration,
    Gabbro.Core.Axiomatic.NoDownFlow x, CryptoHygiene x, Gabbro.Core.Axiomatic.Erasure x d.outside,
    Gabbro.Core.Axiomatic.BudgetsMet x d.budget, Gabbro.Core.Axiomatic.Required x,

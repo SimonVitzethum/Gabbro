@@ -53,15 +53,12 @@ structure Cell where
   layout : Nat → Option (Nat × Nat)
   exec : Bool
 
-/-- A handle: the authority to the allocation at `loc` in one generation. `rights` is reserved: no leg
-    binds a bit of it to an operation. The only guarantees on the field are that `protect` only shrinks
-    it (`RightsOnlyShrink`) and that an allocation gives `rights = 0`; no bit selects an allowed
-    operation. -/
+/-- A handle: the authority to the allocation at `loc` in one generation. `protect` makes it read-only
+    (clears `write`); no further rights are carried. -/
 structure Cap where
   loc : Loc
   gen : Nat
   write : Bool
-  rights : Nat := 0
   deriving DecidableEq
 
 /-- A message to or from the outside, with the label of its data. -/
@@ -105,7 +102,7 @@ inductive Step where
   /-- Shrink the rights of the handle `via` and make it read-only: a handle to pass on that its receiver (a
       device, another context) can read and not write (it may still end the cell's life by a quarantine or a
       revocation, as every holder may). -/
-  | protect (c : Ctx) (via : Cap) (rights : Nat)
+  | protect (c : Ctx) (via : Cap)
   /-- A memory-ordering fence; an event without a location. -/
   | fence (c : Ctx) (order : Order)
   /-- Revoke a lent handle. -/
@@ -382,9 +379,9 @@ def Step.apply (s : State) : Step → State
   | .lockRelease c l => { s with locks := upd s.locks l none }
   | .ask c qid => { s with asked := s.asked ++ [qid], askedBy := s.askedBy ++ [(c, qid)] }
   | .ctEq .. => s
-  | .protect c via rights =>
+  | .protect c via =>
       { s with held := upd s.held c ((s.held c).map fun cap =>
-          if cap = via then { cap with rights := rights, write := false } else cap) }
+          if cap = via then { cap with write := false } else cap) }
   | .fence c _ => { s with bypass := s.bypass.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p }
   | .revoke c via =>
       { s with

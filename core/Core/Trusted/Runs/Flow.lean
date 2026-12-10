@@ -64,7 +64,7 @@ def Instr.flow : Instr → List Reg × List Reg × List Reg × List Reg
   | .revoke k => ([], [], [], [k])
   | .erase k => ([], [], [], [k])
   | .persist k => ([], [], [], [k])
-  | .protect k rights => ([], [rights], [], [k])
+  | .protect k => ([], [], [], [k])
   | .spawn c _ => ([], [c], [], [])
   | .join c => ([], [c], [], [])
   | .clock r => ([r], [], [], [])
@@ -291,7 +291,7 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     | .store h .. | .swap _ h .. => Flows lb (cellLabel u.ref (l.cap h)) ∧
       (sh.ctlLab = 0 ∨ (u.ref.cells (l.cap h).loc).elim False fun cell =>
         cell.owner = u.ref.dom c ∧ cell.gen = (l.cap h).gen)
-    | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h _
+    | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h
     | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. => Flows lb (cellLabel u.ref (l.cap h))
     | .wrap h d => Flows lb (cellLabel u.ref (l.cap h)) ∧ Flows lb ((u.ref.cells (l.reg d)).elim 0 Cell.label)
     | .switchDomain dm => Flows lb (level dm)

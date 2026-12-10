@@ -78,7 +78,7 @@ inductive Instr where
   | revoke (k : Reg)
   | erase (k : Reg)
   | persist (k : Reg)
-  | protect (k rights : Reg)
+  | protect (k : Reg)
   /-- Start the context named by register `c` in domain `d`; it runs from its entry point. -/
   | spawn (c : Reg) (d : Nat)
   /-- Wait for the end of the context named by register `c`. -/
