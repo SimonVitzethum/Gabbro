@@ -410,7 +410,8 @@ structure Runtime (x : Execution) : Prop where
     unconfined one any word, outside parties create cells outside the durable region and grant or share, never
     to a context of a declared device (`device`), only
     handles they hold of cells in use (as A's `Usable`), the memory has faults, the machine crashes and the
-    outside touches a timing cell only when the hardware lets it, and the runtime holds. -/
+    outside touches a timing cell only when the hardware lets it, the runtime holds, and its handoff edges
+    are exactly the canonical ones its events justify (`canonicalHandoff`). -/
 def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : Ctx → Nat) (x : Execution) : Prop :=
   x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
   (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧
@@ -439,6 +440,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
       (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
         x.LiveAt p.1 h.base h.gen) ∨
       (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
-        x.LiveAt p.1 h.base h.gen))
+        x.LiveAt p.1 h.base h.gen)) ∧
+  x.handoff = canonicalHandoff x.event
 
 end Gabbro.Core.Axiomatic
