@@ -99,7 +99,7 @@ theorem xSpatial_noEnds : ∀ f base gen, ¬ xSpatial.Ends f base gen := by
 theorem xSpatial_noLoses : ∀ c h l, ¬ xSpatial.Loses c h l := by
   intro c h l hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq | heq | ⟨_, _, heq⟩ <;>
+  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ <;>
     rcases xSpatial_mem_cases (xSpatial_mem_of heq) with h | h <;> cases h
 
 /-- The spatial run gives the handle by allocation. -/

@@ -151,7 +151,7 @@ theorem noLosesHr : ∀ l, Hb occursX 5 l → Hb occursX l 21 → ¬ occursX.Los
     omega
   · exact absurd (uniqPreempt _ _ _ _ hpe).2.2.1 (by decide)
 
-/-- The shrunk handle is lost only by its protect. -/
+/-- The handle is lost only by its protect. -/
 theorem noLosesHp : ∀ l, Hb occursX 8 l → Hb occursX l 18 → ¬ occursX.Loses 0 occursHp l := by
   intro l hsl hli hlos
   rcases hlos with ⟨d, a, hg⟩ | ⟨d, hf⟩ | hq | hr | ⟨r, hp⟩ | he | hcr | ⟨_, _, hpe⟩
