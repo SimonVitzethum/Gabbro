@@ -367,8 +367,10 @@ def cryptoHygienicAt (s : State) : Step → Prop
 /-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it. -/
 def CryptoHygienic (init : State) (steps : Run) : Prop := AllSteps init steps cryptoHygienicAt
 
-/-- No word of a secret allocation of the domain was written by a context of the program since the allocation
-    was last zeroed (by its creation, an erase or a fault writing zero). What an outside party writes (a device by DMA, the host) is
+/-- No word of a secret allocation of the domain was written by a context of the program since that word was
+    last zeroed (by a creation covering it that does not keep its contents, by an erasure covering it, or by a
+    fault writing zero to that word), and no crash has since dropped its record for lying outside the durable
+    region. What an outside party writes (a device by DMA, the host) is
     not a secret of the domain: the outside knows it. -/
 def SecretsErased (outside : Ctx → Bool) (s : State) (d : Domain) : Prop :=
   ∀ b cell, s.cells b = some cell → cell.owner = d → 0 < cell.label →
