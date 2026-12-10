@@ -54,7 +54,7 @@ def CryptoHygiene (x : Execution) : Prop :=
     and every cell created there again starts zero). And, as in A (`SecretsErased`), every word a context of
     the program wrote into a secret cell of that domain (a label above zero) that is still the newest cell at
     its base when the switch comes has been overwritten since (by an erasure or a creation covering it, or a
-    fault of memory setting it, as A forgets such a word), or a crash
+    fault of memory zeroing it, as A forgets such a word), or a crash
     came since and the word lies outside the durable region; this second part follows the order of the
     execution, as A follows its trace. Data an outside party writes carries no secret of the domain (its label
     is zero, and the outside knows it). -/
@@ -69,7 +69,7 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
       (∃ n size label kind purpose, x.Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly', w < u → u < i →
         x.event u ≠ some (.alloc c' h.base size' gen' o' l' k' p' d'' ly')) →
-      (∃ z, (x.Zeroes z e.loc ∨ ∃ v, x.Faults z e.loc v) ∧ w < z ∧ z < i) ∨
+      (∃ z, (x.Zeroes z e.loc ∨ ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, x.event k = some .crash ∧ w < k ∧ k < i) ∧
         ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))
 
