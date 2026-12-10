@@ -132,13 +132,17 @@ theorem runAskProvenance_nodownflow : NoDownFlow runAskProvenance := by
     exact Nat.zero_and _
 
 theorem runAskProvenance_cryptohygiene : CryptoHygiene runAskProvenance := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     rcases runAskProvenance_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key nonce purpose algo d nf hcr
     rcases runAskProvenance_event i _ hcr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key dest hwr
     rcases runAskProvenance_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c a b dur fa fb hct
+    constructor <;> intro n size owner label purpose hc
+    · rcases runAskProvenance_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    · rcases runAskProvenance_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runAskProvenance_erasure : Erasure runAskProvenance (fun _ => false) := by
   refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩

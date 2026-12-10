@@ -252,7 +252,7 @@ theorem occursNoDownFlow : NoDownFlow occursX := by
   exact (by decide)
 
 theorem occursCryptoHygiene : CryptoHygiene occursX := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro i h e a d hev n size owner label purpose hc
     obtain ⟨rfl, rfl, rfl, _, _⟩ := uniqAccess i h e a d hev
     obtain ⟨c, dur, _, ha⟩ := hc
@@ -297,6 +297,57 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     · exact ⟨9, 1, 0, 0, 5, hC9w, by decide⟩
     · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by decide, by decide, liveH0at15, by decide, occursH0, holdsH0wrap,
         rfl, rfl, rfl⟩
+  · intro i c a b dur fa fb hev
+    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i c a b dur fa fb hev
+    constructor <;> intro n size owner label purpose hc
+    · obtain ⟨c, dur, _, ha⟩ := hc
+      have hA := allocCases n c 100 size 0 owner label .key purpose dur _ ha
+      obtain ⟨_, _, _, _, _, _, hOr⟩ := hA
+      rcases hOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h'
+      · obtain ⟨_, _, hkk, _⟩ := h'
+        cases hkk
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+    · obtain ⟨c, dur, _, ha⟩ := hc
+      have hA := allocCases n c 100 size 0 owner label .key purpose dur _ ha
+      obtain ⟨_, _, _, _, _, _, hOr⟩ := hA
+      rcases hOr with h' | h' | h' | h' | h' | h' | h' | h' | h' | h'
+      · obtain ⟨_, _, hkk, _⟩ := h'
+        cases hkk
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
+      · obtain ⟨_, hbb, _, _⟩ := h'
+        cases hbb
 
 theorem occursErasure : Erasure occursX (fun _ => false) := by
   refine ⟨fun i c d' _ d _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ d _ w h e a dur hw hwr _ _ _ _ => ?_⟩

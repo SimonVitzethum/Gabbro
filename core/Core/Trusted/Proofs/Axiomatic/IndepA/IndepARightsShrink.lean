@@ -339,7 +339,7 @@ theorem runRightsShrink_nodownflow : NoDownFlow runRightsShrink := by
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRightsShrink_cryptohygiene : CryptoHygiene runRightsShrink := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     rcases runRightsShrink_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
@@ -349,6 +349,12 @@ theorem runRightsShrink_cryptohygiene : CryptoHygiene runRightsShrink := by
   · intro i c key dest hwr
     rcases runRightsShrink_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c a b dur fa fb hct
+    constructor <;> intro n size owner label purpose hc
+    · rcases runRightsShrink_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+        ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    · rcases runRightsShrink_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+        ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runRightsShrink_erasure : Erasure runRightsShrink (fun _ => false) := by
   refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩

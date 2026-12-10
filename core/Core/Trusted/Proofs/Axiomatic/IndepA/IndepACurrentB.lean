@@ -91,7 +91,7 @@ theorem runCurrent_nodownflow : NoDownFlow runCurrent := by
     ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_cryptohygiene : CryptoHygiene runCurrent := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     rcases runCurrent_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -113,6 +113,12 @@ theorem runCurrent_cryptohygiene : CryptoHygiene runCurrent := by
   · intro i c key dest hwr
     rcases runCurrent_event i _ hwr with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c a b dur fa fb hct
+    constructor <;> intro n size owner label purpose hc
+    · rcases runCurrent_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+        ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+    · rcases runCurrent_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+        ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runCurrent_erasure : Erasure runCurrent (fun _ => false) := by
   refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩

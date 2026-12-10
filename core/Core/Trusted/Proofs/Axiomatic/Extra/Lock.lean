@@ -109,7 +109,8 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
       change decide (m.label &&& ch = m.label) = true at this
       exact decide_eq_true_eq.mp this
   · show CryptoHygiene (Execution.ofList evs dom)
-    refine ⟨fun i hh e a du hi => ?_, fun i c key nonce purpose algo du _ hi => ?_, fun i c key dest hi => ?_⟩ <;>
+    refine ⟨fun i hh e a du hi => ?_, fun i c key nonce purpose algo du _ hi => ?_, fun i c key dest hi => ?_,
+      fun i c a b dur fa fb hi => ?_⟩ <;>
       (have := hs hi; cases this)
   · show Erasure (Execution.ofList evs dom) o
     refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;> (have := hs hi; cases this)

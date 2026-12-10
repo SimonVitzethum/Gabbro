@@ -66,6 +66,21 @@ theorem indep_memorySafe : IndependentLeg 0 := by
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
       | exact fun _ => rfl
       | exact Or.inr rfl
@@ -104,6 +119,21 @@ theorem indep_toctou : IndependentLeg 1 := by
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
       | exact fun _ => rfl
       | exact Or.inr rfl
@@ -141,6 +171,21 @@ theorem indep_leak : IndependentLeg 2 := by
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
       | exact fun _ => rfl
       | exact Or.inr rfl
@@ -178,6 +223,21 @@ theorem indep_downFlow : IndependentLeg 3 := by
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
       | exact fun _ => rfl
       | exact Or.inr rfl
@@ -215,6 +275,21 @@ theorem indep_crypto : IndependentLeg 4 := by
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
       | exact fun _ => rfl
       | exact Or.inr rfl
@@ -252,6 +327,21 @@ theorem indep_erasure : IndependentLeg 5 := by
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
       | exact fun _ => rfl
       | exact Or.inr rfl
@@ -290,6 +380,21 @@ theorem indep_confinement : IndependentLeg 6 := by
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
       | exact fun _ => rfl
       | exact Or.inr rfl
@@ -328,6 +433,21 @@ theorem indep_lock : IndependentLeg 7 := by
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
       | exact fun _ => rfl
       | exact Or.inr rfl
@@ -365,6 +485,21 @@ theorem indep_ask : IndependentLeg 8 := by
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
       | exact fun _ => rfl
       | exact Or.inr rfl
@@ -403,6 +538,21 @@ theorem indep_constTime : IndependentLeg 9 := by
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
       | exact fun _ => rfl
       | exact Or.inr rfl
@@ -441,6 +591,21 @@ theorem indep_rights : IndependentLeg 10 := by
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
+                state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
       | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
       | exact fun _ => rfl
       | exact Or.inr rfl

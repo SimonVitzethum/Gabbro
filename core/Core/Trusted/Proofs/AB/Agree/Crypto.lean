@@ -207,7 +207,7 @@ theorem key_created {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
 theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     CryptoHygiene (readX dom dR run) := by
   refine ⟨fun i h e a d he n size owner label purpose hcr => ?_, fun i c key nonce purpose algo d nf he => ?_,
-    fun i c key dest he => ?_⟩
+    fun i c key dest he => ?_, fun i c a b dur fa fb he => ?_⟩
   · -- no access touches a key cell
     obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hget : run[i]? = some run[i] := List.getElem?_eq_getElem hk
@@ -394,5 +394,38 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         by_cases hif : StepHb run i f
         · exact stepHb_read hR hif
         · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inl ⟨c, key', dest, via, hr, hend, hvb, hgt, hif⟩)))).elim
+  · constructor <;> intro n size owner label purpose hcr
+    · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+      have hget : run[i]? = some run[i] := List.getElem?_eq_getElem hk
+      have hcy := allSteps_at hR.guar.cryptoHygienic hk
+      have hms := allSteps_at hR.guar.memorySafe hk
+      revert hs hcy hms hget
+      generalize run[i] = st
+      intro hs hget hcy hms
+      cases st with
+      | ctEq c' A B du =>
+        injection hs with _ ha _ _ _ _
+        obtain ⟨⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
+        rw [ha] at hcr
+        have hcr' : (readX dom dR run).Created n A.loc size cell.gen owner label .key purpose := by
+          rw [← hgen]; exact hcr
+        exact hcy.1 cell hcell (toCellKind_key (created_kind (Nat.le_of_lt hk) hcell hcr').symm)
+      | _ => cases hs
+    · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+      have hget : run[i]? = some run[i] := List.getElem?_eq_getElem hk
+      have hcy := allSteps_at hR.guar.cryptoHygienic hk
+      have hms := allSteps_at hR.guar.memorySafe hk
+      revert hs hcy hms hget
+      generalize run[i] = st
+      intro hs hget hcy hms
+      cases st with
+      | ctEq c' A B du =>
+        injection hs with _ _ hb _ _ _
+        obtain ⟨_, ⟨_, cell, hcell, _, hgen⟩, _⟩ := hms
+        rw [hb] at hcr
+        have hcr' : (readX dom dR run).Created n B.loc size cell.gen owner label .key purpose := by
+          rw [← hgen]; exact hcr
+        exact hcy.2 cell hcell (toCellKind_key (created_kind (Nat.le_of_lt hk) hcell hcr').symm)
+      | _ => cases hs
 
 end Gabbro.Core.AB
