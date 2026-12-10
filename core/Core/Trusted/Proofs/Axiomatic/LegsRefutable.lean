@@ -59,11 +59,11 @@ def markOnly : Execution := Execution.ofList [.mark 0 0] fun _ => 0
 theorem waitingB_noCode {x : Execution} {hw : Hw} {dev : Ctx → Bool} {c : Ctx} :
     ¬ x.WaitingB { instr := fun _ => none, entry := fun _ => 0 } hw dev c := fun h =>
   match h with
-  | .answer _ _ _ _ hi _ _ => by cases hi
+  | .answer _ _ _ _ hi _ _ _ => by cases hi
   | .lock _ _ _ _ hi _ _ => by cases hi
   | .join _ _ _ _ hi _ _ => by cases hi
-  | .poll _ _ _ _ hi _ _ _ _ _ _ _ => by cases hi
-  | .pollAsked _ _ _ _ hi _ _ _ _ _ _ _ _ _ => by cases hi
+  | .poll _ _ _ _ hi _ _ _ _ _ _ _ _ _ => by cases hi
+  | .pollAsked _ _ _ _ hi _ _ _ _ _ _ _ _ _ _ => by cases hi
 
 /-- Progress in B can fail: in the set whose only execution is `markOnly`, context `0` acted, has not ended
     and cannot act again. -/
