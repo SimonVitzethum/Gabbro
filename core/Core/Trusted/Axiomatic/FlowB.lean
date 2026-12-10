@@ -87,8 +87,12 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       {evs rest : List (Nat × Ev)} :
       hw.cpuFaults = true → t.owed = none →
       ShadowVisits x code hw c { t.put r v (t.lab r) with cap := fun q => if q = r then h else t.cap q }
-        (sh.taintReg r) evs u sh' rest →
+        (sh.taintReg x.size r) evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, .glitch c t.pc r v h) :: evs) u sh' rest
+  | fault {t u : TCtl} {sh sh' : Shadow Nat} {i l v : Nat} {evs rest : List (Nat × Ev)} :
+      ShadowVisits x code hw c t
+        { sh with memAns := fun w => if w = l then [x.size] else sh.memAns w } evs u sh' rest →
+      ShadowVisits x code hw c t sh evs u sh' ((i, .fault l v) :: rest)
   | stopCrash {t u : TCtl} {sh sh' : Shadow Nat} {i k : Nat} {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
       ShadowVisits x code hw c (TCtl.init code c) (sh.keepDur fun l => match x.durRegion with
