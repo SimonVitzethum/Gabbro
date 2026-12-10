@@ -139,7 +139,7 @@ def Execution.BlockedAt (x : Execution) (base gen i : Nat) : Prop :=
   ∃ sz st, x.cellsAt i base = some (sz, gen, st) ∧ st ≠ .freed
 
 /-- The handle `h` is lost by the context `c` at event `l`: it is granted away, ended,
-    revoked, shrunk, the context ends or is forced out, or the machine crashes (a crash loses every handle, as
+    revoked, protected, the context ends or is forced out, or the machine crashes (a crash loses every handle, as
     in A). -/
 def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   (∃ d a, x.event l = some (.grant c d h a)) ∨

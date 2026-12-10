@@ -116,11 +116,11 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
 theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap : Cap} (hk : k < run.length)
     (h : LosesStep run[k] c cap) : (readX dom dR run).Loses c (toHandle cap) k := by
   have hr : run[k]? = some run[k] := List.getElem?_eq_getElem hk
-  rcases h with ⟨d, he⟩ | ⟨d, a, he, _⟩ | he | ⟨rr, he⟩ | he | he | he | ⟨c₀, he⟩ <;> rw [he] at hr
+  rcases h with ⟨d, he⟩ | ⟨d, a, he, _⟩ | he | he | he | he | he | ⟨c₀, he⟩ <;> rw [he] at hr
   · exact Or.inr (Or.inl ⟨d, ev_of_run hr⟩)
   · exact Or.inl ⟨d, _, ev_of_run hr⟩
   · exact Or.inr (Or.inr (Or.inl (ev_of_run hr)))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rr, ev_of_run hr⟩))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr)))))
   · exact Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr)))))))

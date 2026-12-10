@@ -98,7 +98,7 @@ theorem xKey_noEndsLoses : (∀ f base gen, ¬ xKey.Ends f base gen) ∧
       rcases xKey_mem_cases (xKey_mem_of heq) with h | h <;> cases h
   · intro c h l hL
     simp only [Execution.Loses] at hL
-    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | ⟨r, heq⟩ | heq | heq | ⟨_, _, heq⟩ <;>
+    rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ <;>
       rcases xKey_mem_cases (xKey_mem_of heq) with h | h <;> cases h
 
 /-- The key run is spatially safe. -/
