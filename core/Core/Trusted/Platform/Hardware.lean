@@ -64,8 +64,8 @@ structure Hw where
       delays them, so an observer sees their events at times that depend on their own durations only. -/
   isolated : Nat → Bool
   /-- The hash function the hardware computes (`hash` instruction). No row constrains it, but `CryptoOk`
-      (required by `rowsHold`) assumes second-preimage resistance of it, on which the microcode unit relies:
-      no second operand with the same value. -/
+      (required by `rowsHold`) assumes second-preimage resistance of it in both operands, on which the
+      microcode unit and the TPM measurement chain rely. -/
   hash : Nat → Nat → Nat
   /-- The outside parties the hardware confines to the cells they hold. -/
   confined : Ctx → Bool
@@ -139,6 +139,16 @@ structure Hw where
       are 4 KiB; other machines map 16 KiB or 64 KiB pages (or finer protection), and the granule is a
       property of the platform, not a constant of the model. -/
   pageWords : Nat := 512
+  /-- A device's write is visible to the processors at once, as a store is (coherent DMA); on a platform
+      without it, a device's writes reach memory when the interconnect decides, and the program's outside
+      writes through handles need not be the writes it reads back. -/
+  dmaCoherent : Bool := true
+  /-- Revoking a confined party's window (unmapping it) completes the invalidation of every device
+      translation cache before any later access, so no stale translation reaches the cell again. -/
+  iommuFlushOnRevoke : Bool := true
+  /-- Eight aligned bytes persist atomically on power failure (ADR/eADR): a crash never tears a word
+      between its old and new durable contents. -/
+  persistAtomic8 : Bool := true
 
 /-- The cryptographic hardness the goal assumes of the hardware's hash functions and key store, as a
     predicate on the hardware choice: the keyed hash reveals nothing of its data to one who lacks the key
@@ -158,6 +168,32 @@ def Hw.CryptoOk (h : Hw) : Prop :=
     (∀ b g d d', d ≠ d' → ∃ b'' g'',
       h.mac (h.keyOf b'' g'') d = h.mac (h.keyOf b g) d ∧
       h.mac (h.keyOf b'' g'') d' ≠ h.mac (h.keyOf b g) d')
+
+/-- The platform assumptions the goal makes of the hardware choice beyond `CryptoOk`: a page is a power
+    of two words, every instruction takes positive time, the unshared clock starts at zero and never runs
+    back, devices write coherently with the revocation of their translations flushing every cache, and
+    eight aligned bytes persist atomically. Two assumptions stay outside any predicate on `Hw`: rows that
+    partition timing hold only where the shared memory controller and interconnect are partitioned in
+    time as well, and the random source the probabilistic legs draw from is fresh and independent — both
+    are instantiation duties of the platform, named here rather than modelled. `CryptoOk`'s injectivities
+    are an idealisation over unbounded words; a realising hash must be collision-resistant at the two
+    uses (the microcode digest, the mac's datum binding). -/
+def Hw.PlatformOk (h : Hw) : Prop :=
+  h.CryptoOk ∧ (∃ k, h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v) ∧
+    h.wall [] = 0 ∧ (∀ tl x, h.wall tl ≤ h.wall (tl ++ [x])) ∧
+    h.dmaCoherent = true ∧ h.iommuFlushOnRevoke = true ∧ h.persistAtomic8 = true
+
+/-- The platform premise bundle holds jointly: the `CryptoOk` witness at a 512-word page, unit durations
+    and the summed timeline as its clock. -/
+theorem Hw.PlatformOk_erfuellbar : ∃ h, h.PlatformOk := by
+  obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
+  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => (tl.map Prod.snd).sum },
+    hh, ⟨9, by decide⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
+  intro tl x
+  have hsum : ((tl ++ [x]).map Prod.snd).sum = (tl.map Prod.snd).sum + x.2 := by
+    simp [List.map_append, List.sum_append]
+  rw [hsum]
+  exact Nat.le_add_right _ _
 
 /-- The cryptographic premise bundle holds jointly: pairing as hash and key store (a key's number read as
     the triple of its two unpaired parts), with the keyed hash `pair (a ^^^ d) (b ^^^ (c * d))` of the
@@ -423,7 +459,9 @@ def catalogue (i : Nat) : Row :=
   | 8 => ⟨"noCrash", fun h => h.crashes = false⟩
   | 9 => ⟨"multiCopyAtomic", fun h => h.mca = true⟩
   | 10 => ⟨"speculationBarrier", fun h => h.specBarrier = true⟩
+  | 11 => ⟨"persistAtomic", fun h => h.persistAtomic8 = true⟩
   | 12 => ⟨"speculationFollowsCode", fun h => h.specFollowsCode = true⟩
+  | 13 => ⟨"dmaCoherent", fun h => h.dmaCoherent = true ∧ h.iommuFlushOnRevoke = true⟩
   | 14 => ⟨"timingFlush", fun h => (∀ w w' t t', h.touch w .flushTiming t = h.touch w' .flushTiming t') ∧
       ∀ w w' v v', h.dur .flushTiming w v = h.dur .flushTiming w' v'⟩
   | 15 => ⟨"bufferSamplingOff", fun h => h.bufferSampling = false⟩

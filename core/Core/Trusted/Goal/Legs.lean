@@ -239,7 +239,7 @@ noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
 /-- The selected rows of the one catalogue hold of the hardware choice `h`, and the host it stands for takes a
     send blindly exactly when the host contract the text selects states a blind path. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
-  (∀ i ∈ M.rowsOf p, (catalogue i).holds h) ∧ h.CryptoOk ∧ h.pageWords ≠ 0 ∧
+  (∀ i ∈ M.rowsOf p, (catalogue i).holds h) ∧ h.PlatformOk ∧
     h.blindHost = ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false
 
 /-- A step of machine A running program `p` under hardware choice `h`. -/

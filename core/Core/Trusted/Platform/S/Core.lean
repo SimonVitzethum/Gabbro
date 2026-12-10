@@ -297,6 +297,15 @@ structure SHw where
       of the pages its extent touches (`WindowOpen`). 4096 today; other machines map larger pages, and
       `hwOkS` ties this to the word page size of the hardware choice. -/
   pageBytes : Nat := 4096
+  /-- The host exposes no performance counter of the program's execution to any other software (no
+      `perf_event_open` over its counters, no trace of its sampling). -/
+  perfExposed : Bool := false
+  /-- Supervisor-mode accesses to user pages are refused (SMAP) and supervisor execution in user pages is
+      refused (SMEP): the host's own code never touches the program's pages except through the windows
+      the program opens. -/
+  smap : Bool := true
+  /-- Eight aligned bytes persist atomically on power failure, as on A (the `persistAtomic` row). -/
+  persistAtomic8 : Bool := true
 
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
     memory as the thread reads it, the results it may return, the stores it may make into the thread's
