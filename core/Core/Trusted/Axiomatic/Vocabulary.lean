@@ -16,8 +16,8 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- A handle: the authority over the allocation at `base` of one generation. `rights` is a bit set of
-    further rights beyond `write`. -/
+/-- A handle: the authority over the allocation at `base` of one generation. `rights` is reserved as in A:
+    no leg binds a bit of it to an operation today (only `RightsShrink` states the monotonicity). -/
 structure Handle where
   base : Loc
   gen : Nat
