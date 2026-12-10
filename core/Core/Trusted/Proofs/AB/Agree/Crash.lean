@@ -396,9 +396,9 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     have hgen : via.gen = h.gen := congrArg Handle.gen hvia
     have hcov : (readX dom dR run).Covers (toHandle via) l := by
       refine ⟨a, size, o, lb, kd, pu, ?_, ?_, ?_⟩
-      · rw [hbase, hgen]; exact hcr
-      · rw [hbase]; exact h1
-      · rw [hbase]; exact h2
+      · rw [show (toHandle via).base = h.base from hbase, show (toHandle via).gen = h.gen from hgen]; exact hcr
+      · rw [show (toHandle via).base = h.base from hbase]; exact h1
+      · rw [show (toHandle via).base = h.base from hbase]; exact h2
     obtain ⟨cell, hcell, hr1, hr2⟩ := (cover_iff hR hrj rfl l).mpr hcov
     exact Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr ⟨run[i], l, c, via, List.getElem?_eq_getElem hki, htouch', hrj, hr1,
