@@ -134,6 +134,15 @@ structure Hw where
       blind path, `S.SysIO.blind`); a program's rows tie it to its contract (`Goal.CodeModel.rowsHold`). -/
   blindHost : Bool := false
 
+/-- The cryptographic hardness the goal assumes of the hardware's hash functions and key store, as a
+    predicate on the hardware choice: the keyed hash reveals nothing of its data to one who lacks the key
+    (perfect secrecy form: every output is reachable for every datum under some key), the unkeyed hash has
+    no second preimage (injective in its second argument), and distinct key cells hold distinct keys. -/
+def Hw.CryptoOk (h : Hw) : Prop :=
+  (∀ d₁ d₂ k, ∃ k', h.mac k' d₁ = h.mac k d₂) ∧
+    (∀ a b b', h.hash a b = h.hash a b' → b = b') ∧
+    (∀ b g b' g', h.keyOf b g = h.keyOf b' g' → b = b' ∧ g = g')
+
 /-- A row of the catalogue: a named property of hardware choices. -/
 structure Row where
   name : String
