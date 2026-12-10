@@ -125,6 +125,9 @@ inductive Instr where
       that covers several words (an erasure, an allocation that zeroes, a keyed hash) is never left half done,
       which the generated exit path guarantees by completing or rolling back the instruction in flight. -/
   | preempt (r : Reg)
+  /-- Allocate a cell of `size` words; on success register `st` holds `1` and the handle register `k` the
+      handle, on failure (no base admits the allocation) `st` holds `0` and `k` the empty handle. -/
+  | allocS (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
 
 /-- Code: an instruction at each address, and the entry address of every context. -/
 structure Code where
@@ -138,6 +141,9 @@ structure Code where
 def Instr.Bounded : Instr → Prop := fun ins => match ins with
   | .const _ n => n < 2 ^ 64
   | .alloc _ _ label kind purpose layout _ =>
+      label < 2 ^ 64 ∧ kind ≤ 2 ∧ purpose < 2 ^ 64 ∧
+      ∀ off ty width, layout off = some (ty, width) → ty < 2 ^ 64 ∧ width < 2 ^ 64
+  | .allocS _ _ _ label kind purpose layout _ =>
       label < 2 ^ 64 ∧ kind ≤ 2 ∧ purpose < 2 ^ 64 ∧
       ∀ off ty width, layout off = some (ty, width) → ty < 2 ^ 64 ∧ width < 2 ^ 64
   | .load _ _ _ _ ty width => ty < 2 ^ 64 ∧ width < 2 ^ 64
@@ -168,6 +174,7 @@ def Code.Bounded (code : Code) : Prop := ∀ pc i, code.instr pc = some i → i.
 def Instr.transient (barrier followsCode : Bool) : Instr → Bool
   | .fence .. => !barrier
   | .alloc .. => false
+  | .allocS .. => false
   | .mac .. => !(barrier && followsCode)
   | .flushTiming => false
   | .preempt _ => false

@@ -156,6 +156,25 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout exec)
         { t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }
+  /-- An allocation a base admits, reporting success in register `st`. -/
+  | allocS (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
+      (base gen owner : Nat) :
+      x.DomainAt c i owner → (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
+      base + t.reg size ≤ 2 ^ 64 →
+      Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
+        (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
+          (dur (.allocS k st size label kind purpose layout exec)) layout)
+        ({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, pc := t.pc + 1 }).put st 1 0
+  /-- An allocation no base admits, reporting failure in register `st`. -/
+  | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
+      (¬ ∃ base, (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
+        base + t.reg size ≤ 2 ^ 64 ∧
+        (∀ b sz gen, x.BlockedAt b gen i → b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
+        (∀ gen, ¬ x.BlockedAt base gen i)) →
+      Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
+        (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
+          (dur (.allocS k st size label kind purpose layout exec)) layout exec)
+        ({ t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }).put st 0 0
 
 /-- The failure form is inhabited on B too: one allocation covering the whole address word blocks every
     later allocation. -/
@@ -175,6 +194,53 @@ theorem Emits.allocFail_erfuellbar :
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Emits.allocFail 0 0 0 0 0 (fun _ => none) false ?_
+  rintro ⟨base, -, hle, hdisj, -⟩
+  have hb : (Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0)).BlockedAt 0 0 1 :=
+    ⟨2 ^ 64, .live, rfl, by decide⟩
+  have h1 := hdisj 0 (2 ^ 64) 0 hb
+  dsimp only at h1 hle
+  omega
+
+/-- The success form is inhabited on B too: in the empty execution the first word admits an allocation. -/
+theorem Emits.allocS_erfuellbar :
+    ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k st size : Reg)
+      (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base gen owner : Nat),
+      Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
+        (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
+          (dur (.allocS k st size label kind purpose layout exec)) layout)
+        ({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, pc := t.pc + 1 }).put st 1 0 := by
+  refine ⟨Execution.ofList [] (fun _ => 0),
+    { dur := fun _ _ _ => 0, timingCell := fun _ _ _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
+      isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
+      cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
+      specBarrier := false },
+    fun _ => 0, 0, 0,
+    { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
+    0, 0, 0, 0, 0, 0, fun _ => none, false, 0, 0, 0, ?_⟩
+  refine Emits.allocS 0 0 0 0 0 0 (fun _ => none) false 0 0 0 ?_ ?_ ?_
+  · exact Or.inr ⟨fun _ _ _ he => by cases he, Or.inr ⟨fun _ _ _ he => by cases he, rfl⟩⟩
+  · intro _ h2
+    exact absurd h2 (by decide)
+  · decide
+
+/-- The failure form of the reporting allocation is inhabited on B too: one allocation covering the whole
+    address word blocks every later one. -/
+theorem Emits.allocSFail_erfuellbar :
+    ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k st size : Reg)
+      (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool),
+      Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
+        (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
+          (dur (.allocS k st size label kind purpose layout exec)) layout exec)
+        ({ t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }).put st 0 0 := by
+  refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0),
+    { dur := fun _ _ _ => 0, timingCell := fun _ _ _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
+      isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
+      cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
+      specBarrier := false },
+    fun _ => 0, 0, 1,
+    { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
+    0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
+  refine Emits.allocSFail 0 0 0 0 0 0 (fun _ => none) false ?_
   rintro ⟨base, -, hle, hdisj, -⟩
   have hb : (Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0)).BlockedAt 0 0 1 :=
     ⟨2 ^ 64, .live, rfl, by decide⟩
