@@ -42,7 +42,7 @@ def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label 
   ∀ c, (∀ n, ∃ m, n ≤ m ∧ Enabled code decl hw (state m) c) → ∀ n, ∃ m, n ≤ m ∧ ActsAt label m c
 
 /-- Context `c` waits for the outside in `u`: its next instruction takes a message of a question it asked in
-    this start, asked again since it last took into that register, and of which it has received none since it last took into that register (by position of
+    this start more often than answers to it have arrived, and of which it has received none since it last took into that register (by position of
     receipt, not by value: a new answer equal to the old one is a new answer; the outside may send one at any
     time; a question never asked is no waiting); or it waits for a lock whose holder waits for the outside;
     or it waits for the end of a context that waits for the outside; or its next instruction loads from a cell
