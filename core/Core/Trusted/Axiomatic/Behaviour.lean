@@ -51,6 +51,10 @@ def Execution.ThreadIs (x : Execution) (f : Ev → Ev) (c : Ctx) (es : List Ev) 
 def SameThreads (f : Ev → Ev) (x y : Execution) : Prop :=
   ∀ c es, x.ThreadIs f c es ↔ y.ThreadIs f c es
 
+/-- Every context satisfying `keep` does the same in `x` and in `y`, read through `f`. -/
+def SameThreadsOn (f : Ev → Ev) (keep : Ctx → Bool) (x y : Execution) : Prop :=
+  ∀ c es, keep c = true → (x.ThreadIs f c es ↔ y.ThreadIs f c es)
+
 /-- An instruction accesses memory plainly or sequentially consistently, and is no fence. -/
 def Instr.scOnly : Instr → Bool
   | .load _ _ _ o _ _ => o == .na || o == .sc
@@ -70,10 +74,11 @@ def Code.ScOnly (code : Code) (base : Nat) : Prop :=
 def Execution.NoOutsideWrites (x : Execution) (outside : Ctx → Bool) : Prop :=
   ∀ i h e a d, x.event i = some (.access h e a d) → outside e.ctx = false
 
-/-- The program code (below the device base `base`) reads no clock, so its behaviour does not depend on
-    durations. -/
-def Code.ClockFree (code : Code) (base : Nat) : Prop :=
-  ∀ pc r, pc < base → code.instr pc ≠ some (.clock r)
+/-- The code reads no clock, so its behaviour does not depend on durations. (Unbounded, unlike `ScOnly`:
+    a device program that reads the clock and hands the value on makes the whole behaviour clock-dependent,
+    so portability is claimed only for wholly clock-free code.) -/
+def Code.ClockFree (code : Code) : Prop :=
+  ∀ pc r, code.instr pc ≠ some (.clock r)
 
 /-- Every context of the program that acted has ended, by itself or forced out. -/
 def Execution.Complete (x : Execution) (outside : Ctx → Bool) : Prop :=
