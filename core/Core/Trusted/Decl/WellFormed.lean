@@ -101,7 +101,7 @@ def DeclsWellFormed (text : String) : Prop :=
       some (DeclLine.outside c k) ∈ declsOf text → ¬ Flows (labelOfText text q) k) ∧
     (∀ q p r, (some (DeclLine.privacy q p r) ∈ declsOf text ∨ ∃ g, some (DeclLine.guess q p r g) ∈ declsOf text) →
       ¬ Flows (labelOfText text q) 0) ∧
-    ∀ line ∈ (splitChars (· == '\n') text.toList).dropWhile headerLine, declareLine line = false
+    ∀ line ∈ (splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine, declareLine line = false
 
 
 end Gabbro.Core.Ref
