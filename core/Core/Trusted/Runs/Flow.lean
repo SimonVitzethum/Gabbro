@@ -114,9 +114,13 @@ def Shadow.empty : Shadow α :=
 
 /-- A register a fault of the processor set carries a value of the fault's choosing, not the program's:
     taint it with a bit no ordinary label carries, so no flow from it reaches a cell or channel below that
-    bit (`FlowsKept`), and its answer dependence is the fault's, not a taken answer's. -/
-def Shadow.taintReg (sh : Shadow α) (r : Reg) : Shadow α :=
-  { sh with lab := fun q => if q = r then sh.lab q ||| (1 <<< 64) else sh.lab q }
+    bit (`FlowsKept`), and record the phantom answer `ph` (one no take produced) in its answer dependence
+    and its handle's, for data and for authority alike. -/
+def Shadow.taintReg (sh : Shadow α) (ph : α) (r : Reg) : Shadow α :=
+  { sh with lab := fun q => if q = r then sh.lab q ||| (1 <<< 64) else sh.lab q
+            capLab := fun q => if q = r then sh.capLab q ||| (1 <<< 64) else sh.capLab q
+            ans := fun q => if q = r then ph :: sh.ans q else sh.ans q
+            capAns := fun q => if q = r then ph :: sh.capAns q else sh.capAns q }
 
 /-- Forget the answers of the words `[b, b + sz)`: a word a creation or erasure zeroed carries no answer
     dependence from before (a later load of it reads zero or the durable contents, not the stored answer). -/
@@ -249,10 +253,10 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
     | some (some (.env .crash)) =>
       (shadowOf code u₀ tr k c).keepDur (preState u₀ tr k).ref.inDurable
     | some (some (.glitch c' _ r _ _)) =>
-      if c' = c then (shadowOf code u₀ tr k c).taintReg r else shadowOf code u₀ tr k c
+      if c' = c then (shadowOf code u₀ tr k c).taintReg ⟨0, 0, 2 ^ 64⟩ r else shadowOf code u₀ tr k c
     | some (some (.env (.fault l _))) =>
       { shadowOf code u₀ tr k c with
-        memAns := fun x => if x = l then [⟨0, 0, 0⟩] else (shadowOf code u₀ tr k c).memAns x }
+        memAns := fun x => if x = l then [⟨0, 0, 2 ^ 64⟩] else (shadowOf code u₀ tr k c).memAns x }
     | _ => shadowOf code u₀ tr k c
 
 /-- Flows through control in A: on every run, every effect of a context, with what it reads and its open control,
