@@ -10,9 +10,9 @@ public import Core.Trusted.Runs.Compose
   question at the wire's context, with the message's label and payload, the sends of one program over one
   wire in the order sent, each at most once; and every answer on a question a link feeds is such an arrival,
   so a link is authentic while every other message of the outside stays free. Each end of a link sees the
-  link as its sends on it and the arrivals over it, in the order of its own events, up to its first crash,
-  its first send that has not arrived, and the first arrival of a message its peer sent after a crash of the
-  peer. Each end's view walks the session of the link; and, when the links go up a ranking of the programs,
+  link as its sends on it and the arrivals over it, in the order of its own events, in stretches between
+  its crashes: a send that has not arrived ends its stretch, and the first arrival of a message its peer
+  sent after a crash of the peer begins a new stretch. Each end's view walks the session of the link; and, when the links go up a ranking of the programs,
   no group of contexts, each waiting for a linked message from the program of another member, is stuck: the
   executions extend, every send arriving and nothing crashing, until a member advances.
 -/
@@ -79,31 +79,33 @@ def endStep (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Na
     | some q => some (dir, q)
     | none => ((arrivalFrom xs dlv peer peerCh i).bind (sentQid (xs peer) peerCh)).map fun q => (!dir, q)
 
-/-- Event `i` of program `k` ends what `k` sees of link `l` intact: a crash of `k`, a send of `k` on the link
-    that has not arrived, or the arrival of a message the peer sent after a crash of the peer. -/
-def endBreaks (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (k i : Nat) : Bool :=
-  match linkSide l k with
-  | (_, mine, peer, peerCh) =>
-    (match (xs k).event i with
-      | some .crash => true
-      | _ => false) ||
-    ((sentQid (xs k) mine i).isSome && (dlv k i).isNone) ||
-    match arrivalFrom xs dlv peer peerCh i with
-    | some i' => (List.range i').any fun j => match (xs peer).event j with
-      | some .crash => true
-      | _ => false
-    | none => false
-
-/-- The session steps program `k` sees on link `l`, in the order of its events, while the link is intact. -/
-def endView (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (k : Nat) : List (Bool × Nat) :=
-  ((List.range (xs k).size).takeWhile fun i => !endBreaks l xs dlv k i).filterMap (endStep l xs dlv k)
-
-/-- The session steps program `k` sees on link `l`, segmented at every break (`none`): each stretch
-    between breaks is walked from the session's start state again. -/
+/-- The session steps program `k` sees on link `l`, in the order of its events, segmented at the crashes
+    that restart a session: `k`'s own crash is a marker (`none`); the first arrival of a message the peer
+    sent after a crash of the peer is preceded by a marker and kept as the new stretch's first step; and
+    `k`'s first send that has not arrived ends its stretch (the step is kept, the rest dropped), since a
+    loss restarts neither end — only a crash does. -/
 def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (k : Nat) :
     List (Option (Bool × Nat)) :=
-  ((List.range (xs k).size).filterMap fun i =>
-    if endBreaks l xs dlv k i then some none else (endStep l xs dlv k i).map some)
+  let (_, mine, peer, peerCh) := linkSide l k
+  (((List.range (xs k).size).foldl (fun acc i =>
+    let (out, stopped, lastReset) := acc
+    if stopped then acc
+    else match (xs k).event i with
+    | some .crash => (out ++ [none], false, lastReset)
+    | _ => match endStep l xs dlv k i with
+      | none => acc
+      | some step =>
+        if (sentQid (xs k) mine i).isSome && (dlv k i).isNone then
+          (out ++ [some step], true, lastReset)
+        else match arrivalFrom xs dlv peer peerCh i with
+          | some i' =>
+            let bc := ((List.range i').filter fun c => (xs peer).event c = some .crash).getLast?
+            match bc with
+            | some cMax =>
+              if lastReset < cMax then (out ++ [none, some step], false, cMax)
+              else (out ++ [some step], false, lastReset)
+            | none => (out ++ [some step], false, lastReset)
+          | none => (out ++ [some step], false, lastReset)) ([], false, 0)).1
 
 /-- Context `c` of program `k` waits at the end of `x` for a linked message from program `k'`: it has started in
     this start and come to

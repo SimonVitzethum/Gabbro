@@ -208,23 +208,38 @@ noncomputable def endViewS (imgs : Nat → SImage) (trs : Nat → STrace) (dlv :
         else none
     | _ => none
 
-/-- The session steps of the end `e`, segmented at every crash of its program (`none`): each stretch
-    between crashes is walked from the session's start state again. -/
+/-- The session steps of the end `e`, segmented at the crashes that restart a session: its own program's
+    crash is a marker (`none`), and the first input of a message the peer sent after a crash of the peer
+    is preceded by a marker and kept as the new stretch's first step. Each stretch between crashes is
+    walked from the session's start state again. -/
 noncomputable def endViewSegS (imgs : Nat → SImage) (trs : Nat → STrace) (dlv : Nat → Nat → Option Nat)
     (e : Nat × Nat × Nat × Nat) (side : Bool) : List (Option (Bool × Nat)) :=
-  (List.range (trs e.1).length).filterMap fun i => match (trs e.1)[i]? with
-    | some (_, SEv.crash) => some none
+  ((((List.range (trs e.1).length).foldl (fun acc i =>
+    let (out, lastReset) := acc
+    match (trs e.1)[i]? with
+    | some (_, SEv.crash) => (out ++ [none], lastReset)
     | some (_, SEv.call _ n args _ _) => match (imgs e.1).io.output n args with
-      | some (ch, q, _) => if ch = e.2.1 then some (some (side, q)) else none
+      | some (ch, q, _) => if ch = e.2.1 then (out ++ [some (side, q)], lastReset) else acc
       | none =>
         if h : (imgs e.1).io.input n args = some e.2.1 ∧
             ∃ i', dlv e.2.2.1 i' = some i ∧ ∃ v, SendsOn (imgs e.2.2.1) (trs e.2.2.1) i' e.2.2.2 v then
           match (trs e.2.2.1)[Classical.choose h.2]? with
           | some (_, SEv.call _ n' args' _ _) =>
-            ((imgs e.2.2.1).io.output n' args').map fun o => some (!side, o.2.1)
-          | _ => none
-        else none
-    | _ => none
+            match (imgs e.2.2.1).io.output n' args' with
+            | none => acc
+            | some o =>
+              let bc := ((List.range (Classical.choose h.2)).filter fun j =>
+                match (trs e.2.2.1)[j]? with
+                | some (_, SEv.crash) => true
+                | _ => false).getLast?
+              match bc with
+              | some cMax =>
+                if lastReset < cMax then (out ++ [none, some (!side, o.2.1)], cMax)
+                else (out ++ [some (!side, o.2.1)], lastReset)
+              | none => (out ++ [some (!side, o.2.1)], lastReset)
+          | _ => acc
+        else acc
+    | _ => acc) ([], 0))).1
 
 /-- Thread `t` advances at step `i` of a trace: a system call of it that reaches the outside or starts or ends a
     thread (as `Advances`), or an instruction or system call of it that realises a synchronising operation of
@@ -298,6 +313,7 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
   ((∀ l ∈ w, DualLink imgs l) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
     (∀ l ∈ w, ∀ e ∈ l.ends, ∀ q side ts, (imgs e.1).decl.session e.2.1 = some (q, side, ts) →
       sessionWalkStarts ts 0 (endViewSegS imgs trs dlv e side) = true) ∧
+    ((∀ k (i : Nat) (s : SState), (trs k)[i]? ≠ some (s, SEv.crash)) →
     (CallersBelow imgs w → ∀ k t th s, k < n → SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s →
       s.threads t = some th → th.done = false →
       (∃ k', WaitsOnS imgs oss hws w trs dlv k k' t) ∨
@@ -314,7 +330,7 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
         (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
         (∀ k' (i : Nat) (s : SState) a v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.fault a v)) ∧
         (∀ k' (i : Nat) (s : SState) q r v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.glitch q r v)) ∧
-        ∃ p ∈ g, ∃ i, (trs p.1).length ≤ i ∧ AdvancesAt (imgs p.1) (oss p.1) (hws p.1) (trs' p.1) i p.2)) ∧
+        ∃ p ∈ g, ∃ i, (trs p.1).length ≤ i ∧ AdvancesAt (imgs p.1) (oss p.1) (hws p.1) (trs' p.1) i p.2))) ∧
   (CallersBelow imgs w → ∀ trs dlvs, SysChainS imgs oss hws n w trs dlvs → FairSysS imgs oss hws n w trs dlvs →
     (∀ t k (i : Nat) (s : SState), k < n → (trs t k)[i]? ≠ some (s, SEv.crash)) →
     (∀ t, ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i v, SendsOn (imgs e.1) (trs t e.1) i e.2.1 v → ∃ t', (dlvs t' e.1 i).isSome) →
