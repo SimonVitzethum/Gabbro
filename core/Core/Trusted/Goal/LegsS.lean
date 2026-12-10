@@ -104,6 +104,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
     (∀ c d cap, (M.decl p).outside c = true → Step.share c d cap ∉ emitted CEv.emit es) →
     h.cpuFaults = false →
     ∀ hw : S.SHw, hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
+    hw.pageBytes = 8 * h.pageWords →
     ∃ keyOf os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os { hw with keyOf := keyOf } (S.SState.start os) tr s ∧
       S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧ S.OutsideKeeps tr (M.simage p) hw hw.confined ∧
       S.exchangesAll (M.simage p) tr =
@@ -125,7 +126,7 @@ def sRunList (tr : S.STrace) (img : S.SImage) (hw : S.SHw) : List Prop :=
    S.ConstTime tr img, S.BudgetsMet tr img, S.HoldWithin tr img, S.CrashConsistent tr img,
    S.ProtocolsKept tr img, S.ReachKept tr img, S.ReleasesDeclared tr img, S.OncePerStart tr img,
    S.CtxKnown tr img, S.SwitchesDeclared tr img, S.StoresWithinLabel tr img, S.AnswersCurrent tr img, S.Typed tr img,
-   S.SharedMarked tr img]
+   S.SharedMarked tr img hw]
 
 /-- The legs of the code of an image on S that compare runs or follow runs without end, one by one. -/
 def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=

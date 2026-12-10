@@ -239,7 +239,7 @@ noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
 /-- The selected rows of the one catalogue hold of the hardware choice `h`, and the host it stands for takes a
     send blindly exactly when the host contract the text selects states a blind path. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
-  (∀ i ∈ M.rowsOf p, (catalogue i).holds h) ∧ h.CryptoOk ∧
+  (∀ i ∈ M.rowsOf p, (catalogue i).holds h) ∧ h.CryptoOk ∧ h.pageWords ≠ 0 ∧
     h.blindHost = ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false
 
 /-- A step of machine A running program `p` under hardware choice `h`. -/
@@ -272,7 +272,7 @@ def CodeModel.execsA (M : CodeModel) (p : String) (h : Hw) : Execution → Prop 
 /-- The set of executions `E` of program `p` is noninterferent at observer level `ℓ` under the declared
     outside parties, clearances, releases and domain levels and the confinement of the hardware choice `h`. -/
 def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Execution → Prop) : Prop :=
-  NoninterferentAt E (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level
+  NoninterferentAt E h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level
     h.isolated h.outsideTouches h.wall ℓ
 
 /-- The run of A of program `p` along the trace `tr`, read event by event as an execution. -/
@@ -289,9 +289,9 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
     (M.readOf p tr').SecretsZero (M.decl p).outside ℓ ∧
     (M.readOf p tr').lowInputs (M.decl p).outside h.isolated ℓ = (M.readOf p tr).lowInputs (M.decl p).outside h.isolated ℓ ∧
     noiseOf tr' = noiseOf tr ∧
-    (M.readOf p tr').lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
+    (M.readOf p tr').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
         (M.decl p).level h.isolated ℓ =
-      (M.readOf p tr).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
+      (M.readOf p tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
         (M.decl p).level h.isolated ℓ ∧
     sharedSeen h tr' = sharedSeen h tr
 
@@ -300,7 +300,7 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
     (the scheduler, which never runs a context that cannot act, sees it). -/
 noncomputable def CodeModel.lowObs (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (tr : List Choice) :
     List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List (Ctx → Prop) :=
-  ((M.readOf p tr).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
+  ((M.readOf p tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
       (M.decl p).level h.isolated ℓ, sharedSeen h tr, enabledSeen (M.code p) (M.decl p) h (M.init p) tr)
 
 /-- What the observer at level `ℓ` sees of a chain of executions of B of program `p`: the timed observations
@@ -308,7 +308,7 @@ noncomputable def CodeModel.lowObs (M : CodeModel) (p : String) (h : Hw) (ℓ : 
     event after each step. -/
 noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (hs : List Execution) :
     List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List (Ctx → Prop) :=
-  ((lastExec (M.initDom p) hs).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
+  ((lastExec (M.initDom p) hs).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
     (M.decl p).level h.isolated ℓ, (lastExec (M.initDom p) hs).sharedSeen h.outsideTouches h.wall,
     enabledSeenB (M.execsB p h) (M.decl p) (M.initDom p) hs)
 

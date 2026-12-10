@@ -452,7 +452,7 @@ def SeqConsistent (os : Os) (hw : SHw) : Prop :=
     same steps of the environment and the hardware (`envSeq`), in which every context behaves the same. -/
 def Portable (os : Os) (hw : SHw) : Prop :=
   ∀ hw' tr, hw'.hash = hw.hash → hw'.mac = hw.mac → hw'.keyOf = hw.keyOf → hw'.crashes = hw.crashes → hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →
-    hw'.confined = hw.confined →
+    hw'.confined = hw.confined → hw'.pageBytes = hw.pageBytes →
     Runs img os hw tr → ∃ tr', Runs img os hw' tr' ∧ envSeq tr' = envSeq tr ∧ ∀ c, behaviour img tr' c = behaviour img tr c
 
 end
