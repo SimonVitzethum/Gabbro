@@ -98,6 +98,13 @@ def endBreaks (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option 
 def endView (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (k : Nat) : List (Bool × Nat) :=
   ((List.range (xs k).size).takeWhile fun i => !endBreaks l xs dlv k i).filterMap (endStep l xs dlv k)
 
+/-- The session steps program `k` sees on link `l`, segmented at every break (`none`): each stretch
+    between breaks is walked from the session's start state again. -/
+def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (k : Nat) :
+    List (Option (Bool × Nat)) :=
+  ((List.range (xs k).size).filterMap fun i =>
+    if endBreaks l xs dlv k i then some none else (endStep l xs dlv k i).map some)
+
 /-- Context `c` of program `k` waits at the end of `x` for a linked message from program `k'`: it has started in
     this start and come to
     a take of a question that a link from `k'` feeds and of which every answer since the last crash is one it
@@ -148,7 +155,7 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
     (n : Nat) (w : Wiring) : Prop :=
   (∀ xs dlv, SysExecB E n w xs dlv →
     (∀ l ∈ w, ∀ q ts, (decls l.a).session l.ch₁ = some (q, false, ts) →
-      walksSession ts 0 (endView l xs dlv l.a) = true ∧ walksSession ts 0 (endView l xs dlv l.b) = true) ∧
+      walksSessionStarts ts 0 (endViewSeg l xs dlv l.a) = true ∧ walksSessionStarts ts 0 (endViewSeg l xs dlv l.b) = true) ∧
     (w.Ranked → SysIntactB w n xs dlv → ∀ g : List (Nat × Ctx), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs p.1) p.2) →
       ∃ ys dlv', SysExecB E n w ys dlv' ∧ SysIntactB w n ys dlv' ∧ (∀ k, k < n → (xs k).Extends (ys k)) ∧

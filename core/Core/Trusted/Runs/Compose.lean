@@ -126,6 +126,16 @@ def walksSession (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Bool ×
     | some t => walksSession ts t.2.2.2 rest
     | none => false
 
+/-- The session steps `ss` walk the session `ts` from state `s`, starting again from state `0` at every
+    break (`none`): every stretch between breaks walks the session from its start. -/
+def walksSessionStarts (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Option (Bool × Nat)) → Bool
+  | _, [] => true
+  | _, none :: rest => walksSessionStarts ts 0 rest
+  | s, some (d, q) :: rest =>
+    match ts.find? fun t => t.1 == s && t.2.1 == d && t.2.2.1 == q with
+    | some t => walksSessionStarts ts t.2.2.2 rest
+    | none => false
+
 /-- The links respect labels: the label of each sending channel flows into the label the receiving program
     declares for the question its messages arrive as, so a link never makes a message less secret. -/
 def LinksFlow (decls : Nat → Decl) (w : Wiring) : Prop :=
@@ -140,8 +150,8 @@ def Wiring.Ranked (w : Wiring) : Prop :=
 
 /-- A system of `n` programs running together over links whose sessions they declare dually: on every
     run from `u₀`, when the links respect labels, every message a link delivers has a label that flows into
-    the label it arrives with (a link launders no secret); until a linked message is lost or a program crashes, the messages over every link walk
-    its session; and, when the links go up a ranking of the programs, on every such run on which hardware
+    the label it arrives with (a link launders no secret); over every unbroken stretch of the run, the messages over every link walk
+    its session from the start state at the stretch's beginning; and, when the links go up a ranking of the programs, on every such run on which hardware
     and host are fair to every program and nothing is lost or crashes, there is no group of contexts that
     from some step on all wait for ever (`StuckOn`), each for a linked message from the program of another
     member of the group that no longer comes, in whatever round of their sessions; and, as in B and S, wherever such a group waits after an unbroken stretch of the run,
@@ -153,8 +163,9 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
     state 0 = u₀ → (∀ t, SysStep codes decls hws n w (state t) (label t) (state (t + 1))) →
     (LinksFlow decls w → ∀ t k j c m, k < n → deliver (w.out k) (label t k) = some (j, c, m) →
       Flows m.label ((decls j).qlabel m.qid)) ∧
-    (∀ l ∈ w, ∀ q ts t, (decls l.a).session l.ch₁ = some (q, false, ts) → (∀ s, s < t → ¬ Broken w n label s) →
-      walksSession ts 0 (linkTrace l label t) = true) ∧
+    (∀ l ∈ w, ∀ q ts t0 t, (decls l.a).session l.ch₁ = some (q, false, ts) → t0 ≤ t →
+      (∀ s, t0 ≤ s → s < t → ¬ Broken w n label s) →
+      walksSession ts 0 ((linkTrace l label t).drop (linkTrace l label t0).length) = true) ∧
     (w.Ranked → (∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => state t k) (fun t => label t k)) →
       (∀ t, ¬ Broken w n label t) →
       ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ ∀ p ∈ g,
