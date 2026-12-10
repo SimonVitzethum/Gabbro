@@ -76,6 +76,7 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
 /-- The effect class of an event of B, if it has one, as `Step.effect` of the step it reads. -/
 def Ev.effect : Ev → Option Effect
   | .alloc .. => some .alloc
+  | .allocFail .. => some .alloc
   | .free .. => some .free
   | .grant .. => some .grant
   | .share .. => some .share

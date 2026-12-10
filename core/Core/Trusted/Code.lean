@@ -188,6 +188,15 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | flushTiming : Exec hw s c l d .flushTiming none l.next
   | preempt (r : Reg) : l.reg r ≠ c →
       Exec hw s c l d (.preempt r) (some (.preempt c (l.reg r))) (l.set r (distinct (s.held (l.reg r))).length 0).next
+  /-- An allocation no base admits (every aligned base overlaps a live cell, holds one, or runs past the
+      address word): the instruction still runs, creates nothing, and the handle register gets `noCap`. -/
+  | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
+      (¬ ∃ base, (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
+        (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) ∧
+        (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ base + l.reg size ≤ 2 ^ 64) →
+      Exec hw s c l d (.alloc k size label kind purpose layout exec)
+        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
+        (l.withCap k noCap)
 
 /-- The outside steps in state `s`: a message to any running context, with any question and any payload that is
     a word (asked or not) and the label the text declares for answers to its question (`Decl.qlabel`), a
@@ -254,6 +263,7 @@ def visibleTo (s : State) : Option Step → Bool
   | none => false
   | some (.access _ cap ev _ _) => ev.order.atomic || s.sharedCells.contains cap.loc
   | some (.alloc ..) => false
+  | some (.allocFail ..) => false
   | some (.free _ via _) => s.sharedCells.contains via.loc
   | some (.clause ..) => false
   | some (.tick ..) => false

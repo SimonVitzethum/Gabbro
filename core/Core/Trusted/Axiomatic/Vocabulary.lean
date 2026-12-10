@@ -137,6 +137,10 @@ inductive Ev where
   /-- Context `c` forces context `c'` out: `c'` ends between two of its instructions, and the handles `hs` it
       held pass to `c`. -/
   | preempt (c c' : Ctx) (hs : List Handle)
+  /-- An allocation of `c` that no base admits: nothing is created, and the acting context receives the
+      empty handle. In the program order of `c`, like an allocation. -/
+  | allocFail (c : Ctx) (size : Nat) (label : Nat) (kind : CellKind) (purpose dur : Nat)
+      (layout : Nat → Option (Nat × Nat)) (exec : Bool)
 
 /-- The event is the hardware's: a crash, a fault of memory, noise or a write-back of the cache. `Ev.ctx` files
     it under context `0`, but it is in no context's program order. -/
@@ -186,6 +190,7 @@ def Ev.ctx : Ev → Ctx
   | .writeBack .. => 0
   | .glitch c .. => c
   | .preempt c .. => c
+  | .allocFail c .. => c
 
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/

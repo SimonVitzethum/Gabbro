@@ -63,6 +63,15 @@ def Shadow.applyFaults (x : Execution) (upto : Nat) (sh : Shadow Nat) : Shadow N
        | _ => { sh with faultsTo := j + 1 })
     else sh) sh)
 
+/-- `clearFor` at an emitting step: an allocation that failed zeroes nothing, so only an event that
+    allocates or erases clears. -/
+def ShadowVisits.clearForEv (x : Execution) (idx dm : Nat) (sh : Shadow Nat) (e : Ev) (ins : Instr) (t t' : TCtl) :
+    Shadow Nat :=
+  match e with
+  | .alloc .. => sh.clearFor x idx dm ins t t'
+  | .erase .. => sh.clearFor x idx dm ins t t'
+  | _ => sh
+
 /-- `Visits` with the shadow of the context: an instruction moves the shadow as in A (with the memory faults
     before it planted first), a crash starts it anew. -/
 inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
@@ -83,7 +92,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t' → x.DomainAt c i dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
         (((sh.applyFaults x i).step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-          (ins.memWords (fun r => (t.cap r).base) t.addr)).clearFor x i dm ins t t')
+          (ins.memWords (fun r => (t.cap r).base) t.addr)).clearForEv x i dm e ins t t')
         evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, e) :: evs) u sh' rest
   | tick {t u : TCtl} {sh sh' : Shadow Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
