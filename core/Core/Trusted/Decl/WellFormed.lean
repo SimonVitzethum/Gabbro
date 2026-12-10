@@ -106,8 +106,8 @@ def DeclsWellFormed (text : String) : Prop :=
       l < ((splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine).length) ∧
     (∀ n, some (DeclLine.constTime n) ∈ declsOf text → n < 2 ^ 64) ∧
     (∀ i, some (DeclLine.row i) ∈ declsOf text → i < 2 ^ 64) ∧
-    (∀ c n, some (DeclLine.budget c n) ∈ declsOf text → n < 2 ^ 64) ∧
-    (∀ d n, some (DeclLine.memLimit d n) ∈ declsOf text → n < 2 ^ 64) ∧
+    (∀ c n, some (DeclLine.budget c n) ∈ declsOf text → c < 2 ^ 64 ∧ n < 2 ^ 64) ∧
+    (∀ d n, some (DeclLine.memLimit d n) ∈ declsOf text → d < 2 ^ 64 ∧ n < 2 ^ 64) ∧
     (∀ l n, some (DeclLine.holdLimit l n) ∈ declsOf text → l < 2 ^ 64 ∧ n < 2 ^ 64) ∧
     (∀ c n, some (DeclLine.outside c n) ∈ declsOf text → c < 2 ^ 64 ∧ n < 2 ^ 64) ∧
     (∀ c d, some (DeclLine.domain c d) ∈ declsOf text → c < 2 ^ 64 ∧ d < 2 ^ 64) ∧
@@ -117,10 +117,10 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → c < 2 ^ 64 ∧ n < 2 ^ 64 ∧ r < 2 ^ 64) ∧
     (∀ c, some (DeclLine.terminates c) ∈ declsOf text → c < 2 ^ 64) ∧
     (∀ c b, some (DeclLine.expected c b) ∈ declsOf text → c < 2 ^ 64 ∧ b < 2 ^ 64) ∧
-    (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → q < 2 ^ 64 ∧ r < 2 ^ 64) ∧
+    (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → q < 2 ^ 64 ∧ p < 2 ^ 64 ∧ r < 2 ^ 64) ∧
     (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → q < 2 ^ 64 ∧ r < 2 ^ 64 ∧ k < 2 ^ 64) ∧
     (∀ ch ts, some (DeclLine.protocol ch ts) ∈ declsOf text → ch < 2 ^ 64 ∧
-      ∀ t ∈ ts, t.1 < 2 ^ 64 ∧ t.2.1 < 2 ^ 64 ∧ t.2.2.1 < 2 ^ 64 ∧ t.2.2.2 < 2 ^ 64) ∧
+      ∀ t ∈ ts, t.1 < 2 ^ 64 ∧ t.2.1 < 2 ^ 64 ∧ t.2.2 < 2 ^ 64) ∧
     (∀ d n, some (DeclLine.share d n) ∈ declsOf text → d < 2 ^ 64 ∧ n < 2 ^ 64) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c < 2 ^ 64 ∧ ∀ x ∈ ps, x < 2 ^ 64) ∧
     (∀ b, some (DeclLine.devicebase b) ∈ declsOf text → b < 2 ^ 64) ∧
@@ -131,7 +131,12 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ k pt, some (DeclLine.faults k pt) ∈ declsOf text → k < 2 ^ 64 ∧ ∀ o, pt = some o → o < 2 ^ 64) ∧
     (∀ n, some (DeclLine.os n) ∈ declsOf text → n < 2 ^ 64) ∧
     (∀ q n, some (DeclLine.label q n) ∈ declsOf text → q < 2 ^ 64 ∧ n < 2 ^ 64) ∧
-    (∀ b n, some (DeclLine.durable b n) ∈ declsOf text → b + n ≤ 2 ^ 64) ∧
+    (∀ b n, some (DeclLine.durable b n) ∈ declsOf text → b < 2 ^ 64 ∧ n < 2 ^ 64 ∧ b + n ≤ 2 ^ 64) ∧
+    (∀ as, some (DeclLine.recover as) ∈ declsOf text → ∀ a ∈ as, match a with
+      | .eq l n => l < 2 ^ 64 ∧ n < 2 ^ 64
+      | .ne l n => l < 2 ^ 64 ∧ n < 2 ^ 64
+      | .le l l' => l < 2 ^ 64 ∧ l' < 2 ^ 64) ∧
+    (∀ c l, some (DeclLine.entry c l) ∈ declsOf text → c < 2 ^ 64 ∧ l < 2 ^ 64) ∧
     (∀ d e, some (DeclLine.switch d e) ∈ declsOf text → d < 2 ^ 64 ∧ e < 2 ^ 64) ∧
     ((declLines text).filterMap DeclLine.key).Nodup ∧
     (∀ q p r c k, (some (DeclLine.privacy q p r) ∈ declsOf text ∨ ∃ g, some (DeclLine.guess q p r g) ∈ declsOf text) →
