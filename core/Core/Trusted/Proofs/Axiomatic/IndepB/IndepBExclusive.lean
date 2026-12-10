@@ -148,7 +148,7 @@ theorem xEx_memory : Spatial xEx ∧ Disjoint xEx ∧ RaceFree xEx ∧
 
 /-- The exclusion run keeps cryptographic hygiene. -/
 theorem xEx_crypto : CryptoHygiene xEx := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, heq⟩ := hc
     have hcases := xEx_cases n _ heq
@@ -159,6 +159,12 @@ theorem xEx_crypto : CryptoHygiene xEx := by
   · intro i c key dest hi
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c a b dur fa fb hct
+    constructor <;> intro n size owner label purpose hc
+    · have hc := xEx_cases i _ hct
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · have hc := xEx_cases i _ hct
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The exclusion run satisfies every control, flow and secret guarantee but time. -/
 theorem xEx_rest :

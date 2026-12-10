@@ -134,7 +134,7 @@ theorem runTemporal_nodownflow : NoDownFlow runTemporal := by
   cases heq
 
 theorem runTemporal_cryptohygiene : CryptoHygiene runTemporal := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hacc
     cases heq
@@ -144,6 +144,12 @@ theorem runTemporal_cryptohygiene : CryptoHygiene runTemporal := by
   · intro i c key dest hwr
     obtain ⟨rfl, heq⟩ := runTemporal_event i _ hwr
     cases heq
+  · intro i c a b dur fa fb hct
+    constructor <;> intro n size owner label purpose hc
+    · obtain ⟨rfl, heq⟩ := runTemporal_event i _ hct
+      cases heq
+    · obtain ⟨rfl, heq⟩ := runTemporal_event i _ hct
+      cases heq
 
 theorem runTemporal_erasure : Erasure runTemporal (fun _ => false) := by
   refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩

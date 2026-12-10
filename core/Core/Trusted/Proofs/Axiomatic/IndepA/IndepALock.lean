@@ -148,7 +148,7 @@ theorem runLockDiscipline_nodownflow : NoDownFlow runLockDiscipline := by
   cases heq
 
 theorem runLockDiscipline_cryptohygiene : CryptoHygiene runLockDiscipline := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hacc
     cases heq
@@ -158,6 +158,12 @@ theorem runLockDiscipline_cryptohygiene : CryptoHygiene runLockDiscipline := by
   · intro i c key dest hwr
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hwr
     cases heq
+  · intro i c a b dur fa fb hct
+    constructor <;> intro n size owner label purpose hc
+    · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hct
+      cases heq
+    · obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hct
+      cases heq
 
 theorem runLockDiscipline_erasure : Erasure runLockDiscipline (fun _ => false) := by
   refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩

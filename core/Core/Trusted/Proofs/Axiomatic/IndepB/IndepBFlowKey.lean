@@ -154,7 +154,7 @@ theorem xFlow_memory :
 /-- The flow run is current, keeps hygiene and secrets, and meets its budgets. -/
 theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow (fun _ => false) ∧
     BudgetsMet xFlow (fun _ => some 0) := by
-  refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨?_, ⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_⟩
     · intro i h e a d hi
       have hc := xFlow_cases i _ hi
@@ -182,6 +182,14 @@ theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow (fu
     have hc := xFlow_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
+  · intro i c a b dur fa fb hct
+    constructor <;> intro n size owner label purpose hc
+    · have hc := xFlow_cases i _ hct
+      rcases hc with ⟨_, heq⟩
+      cases heq
+    · have hc := xFlow_cases i _ hct
+      rcases hc with ⟨_, heq⟩
+      cases heq
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals
       have hc := xFlow_cases i _ hi

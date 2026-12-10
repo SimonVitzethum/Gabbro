@@ -189,7 +189,7 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
     rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · show CryptoHygiene xEr
     refine ⟨fun i h e a d hi n size owner label purpose hc => ?_, fun i c key nonce purpose algo d _ hi => ?_,
-      fun i c key dest hi => ?_⟩
+      fun i c key dest hi => ?_, fun i c a b dur fa fb hi => ?_⟩
     · obtain ⟨_, _, _, hn⟩ := hc
       rcases xEr_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
         first | (simp only [Ev.alloc.injEq, reduceCtorEq, and_false, false_and] at heq) | cases heq

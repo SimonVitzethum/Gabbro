@@ -232,7 +232,7 @@ theorem xSpatial_controlFlow :
 theorem xSpatial_rest :
     CryptoHygiene xSpatial ∧ Erasure xSpatial (fun _ => false) ∧ BudgetsMet xSpatial (fun _ => some 8) := by
   refine ⟨?_, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_⟩
     · intro i h e a d hi n size owner label purpose hc
       obtain ⟨c, dur, ly, heq⟩ := hc
       have hcases := xSpatial_cases n _ heq
@@ -245,6 +245,12 @@ theorem xSpatial_rest :
     · intro i c key dest hi
       have hc := xSpatial_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c a b dur fa fb hct
+      constructor <;> intro n size owner label purpose hc
+      · have hc := xSpatial_cases i _ hct
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · have hc := xSpatial_cases i _ hct
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals
       have hc := xSpatial_cases i _ hi

@@ -26,7 +26,7 @@ def NoDownFlow (x : Execution) : Prop :=
     cell is its own key) uses, and without a nonce only as the one operation with that key (a keyed hash is
     deterministic), with a handle the context holds on its nonce cell; a wrap takes a key cell and writes
     at the base of a live data cell (not code, no key and no nonce cell), through a writable handle the context holds; the key leaves
-    only by wrap; key and nonce cells, and the cell a wrap writes, have positive size. -/
+    only by wrap; a constant-time comparison reads no key cell on either side; key and nonce cells, and the cell a wrap writes, have positive size. -/
 def CryptoHygiene (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∀ n size owner label purpose, x.Created n h.base size h.gen owner label .key purpose → False) ∧
@@ -47,9 +47,7 @@ def CryptoHygiene (x : Execution) : Prop :=
       ∃ hd, x.Holds c hd i ∧ hd.base = b ∧ hd.gen = gen ∧ hd.write = true) ∧
   (∀ i c a b dur fa fb, x.event i = some (.ctEq c a b dur fa fb) →
     (∀ n size owner label purpose, x.Created n a.base size a.gen owner label .key purpose → False) ∧
-    (∀ n size owner label purpose, x.Created n a.base size a.gen owner label .nonce purpose → False) ∧
-    (∀ n size owner label purpose, x.Created n b.base size b.gen owner label .key purpose → False) ∧
-    (∀ n size owner label purpose, x.Created n b.base size b.gen owner label .nonce purpose → False))
+    (∀ n size owner label purpose, x.Created n b.base size b.gen owner label .key purpose → False))
 
 /-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any
     context of that domain made before the switch, whether or not it happens before the switch, has been

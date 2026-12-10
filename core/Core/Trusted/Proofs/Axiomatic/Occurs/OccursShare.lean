@@ -180,13 +180,17 @@ theorem xShare_controlFlow :
 
 /-- The share run keeps cryptographic hygiene, secrets and budgets. -/
 theorem xShare_rest : CryptoHygiene xShare ∧ Erasure xShare (fun _ => false) ∧ BudgetsMet xShare (fun _ => some 0) := by
-  refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · intro i h e a d hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key nonce purpose algo d nf hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c key dest hi
     rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c a b dur fa fb hct
+    constructor <;> intro n size owner label purpose hc
+    · rcases xShare_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases xShare_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals
       rcases xShare_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
