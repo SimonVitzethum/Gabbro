@@ -57,10 +57,19 @@ guessing bound has `p < r`, a declared share is above zero), a bound on the time
     co-resident party probes, and at each party's clearance out of the memory that party reads: neither of
     which the privacy bound measures), and no line after the header looks
     like a declaration (`declareLine`, look-alike letters included). -/
+/-- The question progressions two declared devices ask (`qbase + stride · n`) are disjoint: they meet
+    exactly when the bases agree modulo the gcd of the strides. -/
+def deviceQuestionsDisjoint (ps₁ ps₂ : List Nat) : Prop :=
+  (paramsOf ps₁).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride) ≠
+    (paramsOf ps₂).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride)
+
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
-    (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (∀ k, some (DeclLine.outside c k) ∉ declsOf text) ∧
+    (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ ps ≠ [] ∧ (∀ k, some (DeclLine.outside c k) ∉ declsOf text) ∧
       ∀ l, some (DeclLine.entry c l) ∉ declsOf text) ∧
+    (∀ dv₁ c₁ ps₁ dv₂ c₂ ps₂, some (DeclLine.device dv₁ c₁ ps₁) ∈ declsOf text →
+      some (DeclLine.device dv₂ c₂ ps₂) ∈ declsOf text → (dv₁ ≠ dv₂ ∨ c₁ ≠ c₂) →
+      deviceQuestionsDisjoint ps₁ ps₂) ∧
     (∀ k, some (DeclLine.outside 0 k) ∉ declsOf text) ∧
     (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < n ∧ 0 < r ∧ p ≤ r) ∧
     (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → 0 < r ∧ r ≤ p) ∧

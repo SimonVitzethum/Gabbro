@@ -265,7 +265,7 @@ def declList (k : List Char) (rest : List (List Char)) : Option DeclLine :=
     match rest with
     | name :: c :: ps =>
       match deviceOfName name, natOfChars c with
-      | some d, some cn => if ps.length ≤ 11 && ps.all fun w => (natOfChars w).isSome then
+      | some d, some cn => if ps.length ≤ 12 && ps.all fun w => (natOfChars w).isSome then
           some (.device d cn (ps.filterMap natOfChars)) else none
       | _, _ => none
     | _ => none
