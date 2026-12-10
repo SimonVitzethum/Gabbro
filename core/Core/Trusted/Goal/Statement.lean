@@ -341,7 +341,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       (beforeHwB hs).map (viewB (M.decl p) h.outsideTouches h.wall) ≠
         (beforeHwB hs').map (viewB (M.decl p) h.outsideTouches h.wall)) ∧
   (∃ p os hw ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    S.ValidS (M.simage p) os hw A ∧ S.ValidS (M.simage p) os hw A' ∧ S.BlindS (M.simage p) os hw ℓ A A' ∧
+    S.ValidS (M.simage p) os hw A ∧ S.ValidS (M.simage p) os hw A' ∧ S.BlindS (M.simage p) os hw ℓ A A ∧
+    S.BlindS (M.simage p) os hw ℓ A' A' ∧ S.BlindS (M.simage p) os hw ℓ A A' ∧
     ∃ h, S.ReachedS (M.simage p) os hw A h ∧ S.ReachedS (M.simage p) os hw A' h ∧ A h ≠ A' h) ∧
   (∃ p os hw c n pr r, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (c, n, pr, r) ∈ (M.simage p).decl.ends ∧ 0 < pr ∧ S.ValidS (M.simage p) os hw A ∧
