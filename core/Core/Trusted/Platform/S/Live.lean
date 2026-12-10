@@ -137,7 +137,7 @@ def Progresses (os : Os) (hw : SHw) : Prop :=
     machine crashes first. -/
 def SharesKept (os : Os) (hw : SHw) : Prop :=
   (∀ tr s k t d sh, SRun img os hw (SState.start os) tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
-    img.decl.share d = some sh → DomainAt tr img k tr.length d →
+    img.decl.share d = some sh → DomainAtEnd tr img k t d →
     WaitsOutside img s k ∨ ∃ tr' s' m, SRun img os hw s tr' s' ∧ Runs img os hw (tr ++ tr') ∧ tr'.length ≤ sh ∧
       (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
       (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
