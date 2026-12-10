@@ -67,10 +67,10 @@ def WindowOpen (party a i : Nat) (w : Bool) : Prop :=
 def OutsideKeeps (conf : Nat → Bool) : Prop :=
   (∀ i s party a v, tr[i]? = some (s, SEv.outside party a v) →
     (img.decl.outside party = true ∨ img.decl.device party = true) ∧
-    (conf party = true → WindowOpen tr img party a i true)) ∧
+    (conf party = true → WindowOpen tr img hw party a i true)) ∧
   ∀ i s party a, tr[i]? = some (s, SEv.outsideRead party a) →
     (img.decl.outside party = true ∨ img.decl.device party = true) ∧
-    (conf party = true → WindowOpen tr img party a i false)
+    (conf party = true → WindowOpen tr img hw party a i false)
 
 /-- The step at `g` gives thread `k` the region at `base`, with the right to write it when `w`: its allocation by
     `k` (which may write), a give to the context of `k` (with the right the give passes), or a protect of it by a

@@ -65,13 +65,13 @@ def BoundedFair (img : SImage) (os : Os) (hw : SHw) (b : Nat) (st : Nat → SSta
     system call of it that realises a synchronising operation of the language (a give to a party outside the
     image is a system call), a give only of a region the party has no window onto yet. Spinning advances
     nothing, and neither does a loop of other system calls (mapping memory again and again). -/
-def Advances (img : SImage) (os : Os) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
+def Advances (img : SImage) (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
   (∃ n args r ps, lb m = .call k n args r ps ∧ ((img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨
     (os.spawn n args).isSome ∨ os.exits n = true)) ∨
   ∃ t o, ((∃ rip, lb m = .exec k rip) ∨ ∃ n args r ps, lb m = .call k n args r ps) ∧
     (st m).threads k = some t ∧ img.ann t.rip = some o ∧
     (o.read t).synchronizes img.decl.outside = true ∧
-    ∀ to base keep w, o.read t = .give to base keep w → ¬ WindowOpen (prefixOf st lb m) img to base m false
+    ∀ to base keep w, o.read t = .give to base keep w → ¬ WindowOpen (prefixOf st lb m) img hw to base m false
 
 section
 variable (img : SImage)
@@ -97,13 +97,13 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
   (∃ tr' s', SRun img os hw (st m) tr' s' ∧ tr' ≠ [] ∧ (∀ e ∈ tr', (∃ rip, e.2 = .exec k rip) ∨ ∃ p, e.2 = .drain k p) ∧
     s'.threads k = (st m).threads k ∧ s'.mem = (st m).mem ∧ s'.durable = (st m).durable ∧
     ∀ i, m ≤ i → i < m + tr'.length →
-      ¬ Advances img os (fun j => ((prefixOf st lb m ++ tr')[j]?).elim s' Prod.fst)
+      ¬ Advances img os hw (fun j => ((prefixOf st lb m ++ tr')[j]?).elim s' Prod.fst)
         (fun j => ((prefixOf st lb m ++ tr')[j]?).elim .crash Prod.snd) i k) ∧
   (∀ tr' s' i, SRun img os hw (st m) tr' s' → FreshMaps img.io img.decl.durable (prefixOf st lb m ++ tr') →
     OutsideKeeps (prefixOf st lb m ++ tr') img hw hw.confined →
     (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) → m ≤ i →
     i < m + tr'.length →
-    Advances img os (fun j => ((prefixOf st lb m ++ tr')[j]?).elim s' Prod.fst)
+    Advances img os hw (fun j => ((prefixOf st lb m ++ tr')[j]?).elim s' Prod.fst)
       (fun j => ((prefixOf st lb m ++ tr')[j]?).elim .crash Prod.snd) i k →
     ∃ j, m ≤ j ∧ j < i ∧ OutsideAct img tr'[j - m]? ∧
       ∀ s₀ party a v, tr'[j - m]? = some (s₀, .outside party a v) →
@@ -118,7 +118,7 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
     (∀ s₀ party a v, tr'[j - m]? = some (s₀, .outside party a v) →
       ∃ l x, j < l ∧ l < i ∧ x ∈ (prefixOf st lb m ++ tr').touches img l ∧ x.outside = false ∧
         x.writes = false ∧ x.addr ≤ a ∧ a < x.addr + x.len) ∧
-    Advances img os (fun j' => ((prefixOf st lb m ++ tr')[j']?).elim s' Prod.fst)
+    Advances img os hw (fun j' => ((prefixOf st lb m ++ tr')[j']?).elim s' Prod.fst)
       (fun j' => ((prefixOf st lb m ++ tr')[j']?).elim .crash Prod.snd) i k
 
 /-- Progress on S: on a fair infinite run with finitely many faults (a fairness premise of the hardware), a
@@ -127,7 +127,7 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
 def Progresses (os : Os) (hw : SHw) : Prop :=
   ∀ st lb, InfRun img os hw st lb → Fair img os hw st lb →
     (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ ∀ k r v, lb m ≠ .glitch k r v) → ∀ n k t, (st n).threads k = some t → t.done = false →
-    ∃ m, n ≤ m ∧ (Advances img os st lb m k ∨ WaitsOutside img (st m) k ∨ SpinsOnOutside img os hw st lb m k ∨
+    ∃ m, n ≤ m ∧ (Advances img os hw st lb m k ∨ WaitsOutside img (st m) k ∨ SpinsOnOutside img os hw st lb m k ∨
       lb m = .crash ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
 
 /-- Availability on S, as B's `SharesKeptB`: from every reached state a thread of a domain with a share of `sh`
@@ -143,11 +143,11 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
       (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
         WindowOpen (tr ++ tr') img party a (tr.length + jj) true) ∧
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
-      Advances img os (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
+      Advances img os hw (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
         m k) ∧
   ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb → ∀ n k t d sh, (st n).threads k = some t →
     t.done = false → img.decl.share d = some sh → DomainAt (prefixOf st lb (n + 1)) img k n d →
-    ∃ m, n ≤ m ∧ m < n + sh * b ∧ (Advances img os st lb m k ∨ WaitsOutside img (st m) k ∨
+    ∃ m, n ≤ m ∧ m < n + sh * b ∧ (Advances img os hw st lb m k ∨ WaitsOutside img (st m) k ∨
       SpinsOnOutside img os hw st lb m k ∨ lb m = .crash ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
 
 /-- Every thread of a run that has not exited waits for the outside or can go on, without a crash or a fault and
@@ -161,7 +161,7 @@ def Continues (os : Os) (hw : SHw) : Prop :=
       (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →
         WindowOpen (tr ++ tr') img party a (tr.length + jj) true) ∧
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
-      Advances img os (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
+      Advances img os hw (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
         m k
 
 end
