@@ -201,9 +201,10 @@ def SOp.effectReg : SOp → Option GReg
   | .revoke b => some b
   | _ => none
 
-/-- Current answers on S, as in A and B: every input that an effect of a thread depends on, through registers,
-    flags or control (an answer stored to memory and loaded back is not followed on S; A and B follow it, and
-    the image realises A's run, `SRealises`), is the
+/-- Current answers on S, net of the answers A and B follow through memory (an answer stored to memory and
+    loaded back is not followed on S; A and B follow it, and the image realises A's run, `SRealises`): every
+    input that an effect of a thread depends on, through registers,
+    flags or control, is the
     thread's last input to its question (a thread a call starts takes over its parent's): a
     system call by its number and arguments, a write by its value and address, an operation of the language by
     its register, a lock or a change of domain by its control. -/
