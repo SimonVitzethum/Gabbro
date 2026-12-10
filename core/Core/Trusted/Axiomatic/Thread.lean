@@ -145,6 +145,18 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | preempt (r : Reg) : t.reg r ≠ c →
       Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
         (t.put r (distinct (x.heldList (t.reg r) i)).length 0).next
+  /-- An allocation no base admits at `i`: every aligned base within the address word overlaps a cell live
+      there or holds one. Nothing is created; the handle register receives the empty handle. -/
+  | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
+      (¬ ∃ base, (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
+        base + t.reg size ≤ 2 ^ 64 ∧
+        (∀ a b sz gen own lb kd pu, x.Created a b sz gen own lb kd pu → x.LiveAt i b gen →
+          b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
+        (∀ gen, ¬ x.LiveAt i base gen)) →
+      Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
+        (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
+          (dur (.alloc k size label kind purpose layout exec)) layout exec)
+        { t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }
 
 /-- The index of the next event of a list, or the size of the run when there is none. -/
 def nextIndex (x : Execution) : List (Nat × Ev) → Nat

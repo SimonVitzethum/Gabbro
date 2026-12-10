@@ -159,6 +159,11 @@ inductive Step where
   /-- Context `c` forces context `c'` out: `c'` ends between two of its instructions, and the handles it held
       pass to `c` (a hypervisor takes back what its guest held). -/
   | preempt (c c' : Ctx)
+  /-- An allocation of `context c` that no base admits: the instruction runs, nothing is created, and the
+      handle register receives `noCap` (read-only, generation zero). A step of the acting context, no fault
+      of the environment. -/
+  | allocFail (c : Ctx) (size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)
+      (layout : Nat → Option (Nat × Nat)) (exec : Bool)
 
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `keysUsed` the keys (base and generation: each
@@ -443,6 +448,7 @@ def Step.apply (s : State) : Step → State
   | .preempt c c' =>
       { s with ended := upd s.ended c' true, held := upd (upd s.held c (s.held c ++ s.held c')) c' [],
                sharedCells := (s.held c').map Cap.loc ++ s.sharedCells, forced := c' :: s.forced }
+  | .allocFail .. => s
 
 /-- A run is a list of steps. -/
 abbrev Run := List Step

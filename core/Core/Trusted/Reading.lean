@@ -50,6 +50,8 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .alloc c base size label kind purpose dur layout exec =>
       .alloc c base size ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c) label (toCellKind kind exec) purpose dur
         layout
+  | .allocFail c size label kind purpose dur layout exec =>
+      .allocFail c size label (toCellKind kind exec) purpose dur layout exec
   | .free c via dur => .free c (toHandle via) dur
   | .access c via ev authBy dur =>
       .access (toHandle via) { ev with rf := if ev.kind = .write then none else visibleUpdate s.durRegion evs ev.loc }
