@@ -59,9 +59,10 @@ def Instr.scOnly : Instr → Bool
   | .fence .. => false
   | _ => true
 
-/-- The code's atomics are all sequentially consistent, and it has no fence. -/
-def Code.ScOnly (code : Code) : Prop :=
-  ∀ pc i, code.instr pc = some i → Instr.scOnly i = true
+/-- The program code's atomics (below the device base `base`, where the placed device programs live) are
+    all sequentially consistent, and it has no fence. -/
+def Code.ScOnly (code : Code) (base : Nat) : Prop :=
+  ∀ pc i, pc < base → code.instr pc = some i → Instr.scOnly i = true
 
 /-- No outside party writes memory in the execution. Relaxed writes of an outside party (a device writing
     by DMA) may be seen in different orders by different contexts on hardware that is not multi-copy
@@ -69,9 +70,10 @@ def Code.ScOnly (code : Code) : Prop :=
 def Execution.NoOutsideWrites (x : Execution) (outside : Ctx → Bool) : Prop :=
   ∀ i h e a d, x.event i = some (.access h e a d) → outside e.ctx = false
 
-/-- The code reads no clock, so its behaviour does not depend on durations. -/
-def Code.ClockFree (code : Code) : Prop :=
-  ∀ pc r, code.instr pc ≠ some (.clock r)
+/-- The program code (below the device base `base`) reads no clock, so its behaviour does not depend on
+    durations. -/
+def Code.ClockFree (code : Code) (base : Nat) : Prop :=
+  ∀ pc r, pc < base → code.instr pc ≠ some (.clock r)
 
 /-- Every context of the program that acted has ended, by itself or forced out. -/
 def Execution.Complete (x : Execution) (outside : Ctx → Bool) : Prop :=

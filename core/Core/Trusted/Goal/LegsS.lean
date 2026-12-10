@@ -111,7 +111,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
         sOutsideBytes tr party = (aOutsideWrites (emitted CEv.emit es) party).flatMap wordBytes) ∧
       ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
         sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
-  (Code.ScOnly (M.code p) → ∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw →
+  (Code.ScOnly (M.code p) (deviceBaseOfText p) → ∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw →
     S.SRun (M.simage p) os hw (S.SState.start os) tr s → ∀ (i : Nat) (st : S.SState) k rip o r,
       tr[i]? = some (st, S.SEv.exec k rip) →
       (M.simage p).code rip = some (.store o r) → (M.simage p).ann rip ≠ some .atomic)
