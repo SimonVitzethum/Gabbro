@@ -34,15 +34,18 @@ noncomputable def Execution.eraseSize (x : Execution) (h : Handle) : Nat :=
 def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Shadow Nat) (ins : Instr) (t t' : TCtl) :
     Shadow Nat :=
   match ins with
-  | .alloc k size label kind _ _ _ =>
+  | .alloc k size label kind _ _ exec =>
     let base := (t'.cap k).base
     let sz := t.reg size
+    let owner := match x.event idx with
+      | some (.alloc _ _ _ _ o _ _ _ _ _) => o
+      | _ => dm
     let prev := (List.range idx).filterMap (fun a => match x.event a with
       | some (.alloc _ b _ _ o l kk _ _ _) => if b == base then some (o, l, kk) else none
       | _ => none).getLast?
     match x.durRegion, prev with
     | some (b, n), some (o', l', k') =>
-      if b = base ∧ sz = n ∧ Flows l' label ∧ o' = dm ∧ k' = kindOf kind then sh
+      if b = base ∧ sz = n ∧ Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec then sh
       else sh.clearMem base sz
     | _, _ => sh.clearMem base sz
   | .erase k => sh.clearMem (t.cap k).base (x.eraseSize (t.cap k))
