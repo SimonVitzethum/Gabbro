@@ -107,9 +107,9 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     FairRun (M.code p) (M.decl p) h state label ∧ (state n).ref.started c = true ∧ (M.decl p).outside c = false ∧ deviceCtx p c = false ∧
     (state n).ref.ended c = false) ∧
-  (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) (deviceBaseOfText p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
+  (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
     x.NoOutsideWrites (M.decl p).outside) ∧
-  (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) (deviceBaseOfText p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
+  (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
     h.mca = true ∧ ¬ x.NoOutsideWrites (M.decl p).outside) ∧
   (∃ p h h', M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧ h.mac = h'.mac ∧ h.keyOf = h'.keyOf ∧
     h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ Code.ClockFree (M.code p)) ∧
@@ -241,7 +241,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ M.Continues p h) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ ProgressesB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
     (deviceCtx p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) (deviceBaseOfText p) ∧ Code.ClockFree (M.code p) ∧
+  (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧
     ∃ x, M.execsB p h x ∧ x.NoOutsideWrites (M.decl p).outside ∧ ∀ y, M.execsA p h y → ¬ SameThreads Ev.untimed x y) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
     ¬ DeterministicRuns (M.execsA p h) (M.decl p).outside) ∧
@@ -418,9 +418,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → M.Continues p h) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ProgressesB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
     (deviceCtx p)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) (deviceBaseOfText p) → Code.ClockFree (M.code p) →
+  (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
     ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
-      ∃ y, M.execsA p h y ∧ SameThreadsOn Ev.untimed (fun c => !(deviceCtx p c)) x y) ∧
+      ∃ y, M.execsA p h y ∧ SameThreads Ev.untimed x y) ∧
   (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash → h.mac = h'.mac → h.keyOf = h'.keyOf →
     h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → h.crashes = h'.crashes → Code.ClockFree (M.code p) →
     (∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
