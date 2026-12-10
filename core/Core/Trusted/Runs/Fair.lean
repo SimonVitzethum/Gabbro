@@ -42,7 +42,7 @@ def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label 
   ∀ c, (∀ n, ∃ m, n ≤ m ∧ Enabled code decl hw (state m) c) → ∀ n, ∃ m, n ≤ m ∧ ActsAt label m c
 
 /-- Context `c` waits for the outside in `u`: its next instruction takes a message of a question it asked in
-    this start and of which it has received none since it last took into that register (by position of
+    this start, asked again since it last took into that register, and of which it has received none since it last took into that register (by position of
     receipt, not by value: a new answer equal to the old one is a new answer; the outside may send one at any
     time; a question never asked is no waiting); or it waits for a lock whose holder waits for the outside;
     or it waits for the end of a context that waits for the outside; or its next instruction loads from a cell
@@ -53,6 +53,8 @@ def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label 
 inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Prop where
   | answer {c : Ctx} {m q : Reg} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.take m q) →
       (c, (u.ctl c).reg q) ∈ u.ref.askedBy →
+      (u.ref.askedBy.count (c, (u.ctl c).reg q) >
+        (u.ref.received.countP fun cm => cm.1 == c && cm.2.qid == (u.ctl c).reg q)) →
       (∀ k msg, u.ref.received[k]? = some (c, msg) → msg.qid = (u.ctl c).reg q → k < (u.ctl c).taken m) →
       Waiting code device u c
   | lock {c d : Ctx} {lk rank rank' : Nat} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.lock lk rank) →
