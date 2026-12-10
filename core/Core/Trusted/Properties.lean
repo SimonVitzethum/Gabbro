@@ -368,7 +368,7 @@ def cryptoHygienicAt (s : State) : Step → Prop
 def CryptoHygienic (init : State) (steps : Run) : Prop := AllSteps init steps cryptoHygienicAt
 
 /-- No word of a secret allocation of the domain was written by a context of the program since the allocation
-    was last zeroed (by its creation or an erase). What an outside party writes (a device by DMA, the host) is
+    was last zeroed (by its creation, an erase or a fault writing zero). What an outside party writes (a device by DMA, the host) is
     not a secret of the domain: the outside knows it. -/
 def SecretsErased (outside : Ctx → Bool) (s : State) (d : Domain) : Prop :=
   ∀ b cell, s.cells b = some cell → cell.owner = d → 0 < cell.label →

@@ -38,7 +38,8 @@ def DeclLine.key : DeclLine → Option (Nat × Nat)
   | .row _ | .recover _ | .release _ _ | .deterministic | .ends .. | .terminates _ | .switch _ _ => none
 
 /-- A recovery atom speaks only of words inside the durable region `[b, b + n)`: outside it every word reads
-    as zero whatever the durable contents are, so an atom there constrains a word the region does not hold. -/
+    as zero whatever the durable contents are, so an atom mentioning such a word does not speak only of held
+    words (a mixed `le` compares a held word with zero, or zero with a held word). -/
 def RecoverAtom.inRegion (b n : Nat) : RecoverAtom → Prop
   | .eq l _ => b ≤ l ∧ l < b + n
   | .ne l _ => b ≤ l ∧ l < b + n
@@ -58,7 +59,8 @@ def deviceQuestionsDisjoint (ps₁ ps₂ : List Nat) : Prop :=
     (paramsOf ps₂).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride)
 
 /-- The declarations of the text are well formed: every `declare` line of the header has a listed form, no
-    device is declared for context `0` (which it would replace), every bound `p / r` is non-degenerate (an ending bound has `0 < p ≤ r`, a privacy factor has `r ≤ p`, a
+    device is declared for context `0` (which it would replace), no device context is an outside party or an
+    entry, context `0` is no outside party, every bound `p / r` is non-degenerate (an ending bound has `0 < p ≤ r`, a privacy factor has `0 < r ≤ p`, a
 guessing bound has `p < r` with `0 < k`, a declared share is above zero), a bound on the time
     to end counts at least one step (none is no bound, and A, B and S read it alike), the
     weights of every random question add up to more than zero and number at most `2 ^ 64` (every draw a word),
@@ -69,8 +71,8 @@ guessing bound has `p < r` with `0 < k`, a declared share is above zero), a boun
     noninterference at the lowest level keeps them out of the time of every step and the shared cells a
     co-resident party probes, and at each party's clearance out of the memory that party reads: neither of
     which the privacy bound measures), a recovery condition stands only with a declared durable region of
-    positive size holding every atom's words, two asking devices ask disjoint question progressions with
-    explicit queue bases, and no line after the header looks
+    positive size holding every atom's words, an asking device declares its queue base explicitly and two
+    asking devices ask disjoint question progressions, and no line after the header looks
     like a declaration (`declareLine`, look-alike letters included). -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
