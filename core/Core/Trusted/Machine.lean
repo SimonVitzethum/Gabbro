@@ -430,7 +430,7 @@ def Step.apply (s : State) : Step → State
         word := upd s.word l v
         durable := upd s.durable l v
         dirty := s.dirty.filter fun p => !decide (p.1 = l)
-        written := s.written.filter fun p => !decide (p.2 = l) }
+        written := if v = 0 then s.written.filter fun p => !decide (p.2 = l) else s.written }
   | .tick c dur => s.charge c dur
   | .touch .. => s
   | .spec .. => s
