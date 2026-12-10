@@ -37,6 +37,13 @@ def DeclLine.key : DeclLine → Option (Nat × Nat)
   | .entry c _ => some (22, c)
   | .row _ | .recover _ | .release _ _ | .deterministic | .ends .. | .terminates _ | .switch _ _ => none
 
+/-- A recovery atom speaks only of words inside the durable region `[b, b + n)`: outside it every word reads
+    as zero, so an atom there is either constant true or unsatisfiable. -/
+def RecoverAtom.inRegion (b n : Nat) : RecoverAtom → Prop
+  | .eq l _ => b ≤ l ∧ l < b + n
+  | .ne l _ => b ≤ l ∧ l < b + n
+  | .le l l' => b ≤ l ∧ l < b + n ∧ b ≤ l' ∧ l' < b + n
+
 /-- The declarations of the text are well formed: every `declare` line of the header has a listed form, no
     device is declared for context `0` (which it would replace), every bound `p / r` is non-degenerate (an ending bound has `p ≤ r`, a privacy factor has `r ≤ p`, a
 guessing bound has `p < r`, a declared share is above zero), a bound on the time
@@ -59,6 +66,8 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → 0 < r ∧ r ≤ p) ∧
     (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → 0 < r ∧ p < r) ∧
     (∀ d n, some (DeclLine.share d n) ∈ declsOf text → 0 < n) ∧
+    (∀ as, some (DeclLine.recover as) ∈ declsOf text →
+      ∃ b n, some (DeclLine.durable b n) ∈ declsOf text ∧ 0 < n ∧ ∀ a ∈ as, a.inRegion b n) ∧
     (∀ q ws, some (DeclLine.random q ws) ∈ declsOf text → 0 < ws.sum ∧ ws.length ≤ 2 ^ 64) ∧
     (∀ q p r g, some (DeclLine.guess q p r g) ∈ declsOf text → ∃ ws, some (DeclLine.random q ws) ∈ declsOf text) ∧
     (∀ q p r ws, some (DeclLine.privacy q p r) ∈ declsOf text → some (DeclLine.random q ws) ∉ declsOf text) ∧
