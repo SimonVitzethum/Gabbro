@@ -105,17 +105,24 @@ structure Shadow (α : Type) where
   /-- The answers each word of memory the context stored depends on (a store hands its value's answers to the
       word, a load hands the word's answers to its register), so an answer kept in memory is followed too. -/
   memAns : Nat → List α
+  /-- Memory faults at event indices below this bound have been planted in `memAns` (on B, where faults are
+      not steps of a context; on A they are steps and plant themselves). -/
+  faultsTo : Nat
 
 variable {α : Type}
 
 /-- No label, no answer, no open branch. -/
 def Shadow.empty : Shadow α :=
-  ⟨fun _ => 0, fun _ => 0, fun _ => [], fun _ => [], [], fun _ => none, fun _ => 0, 0, fun _ => []⟩
+  ⟨fun _ => 0, fun _ => 0, fun _ => [], fun _ => [], [], fun _ => none, fun _ => 0, 0, fun _ => [], 0⟩
 
 /-- A register a fault of the processor set carries a value of the fault's choosing, not the program's:
-    taint it with a bit no ordinary label carries, so no flow from it reaches a cell or channel below that
-    bit (`FlowsKept`), and record the phantom answer `ph` (one no take produced) in its answer dependence
-    and its handle's, for data and for authority alike. -/
+    taint it with bit 64, so no flow from it reaches a cell or channel below that bit (`FlowsKept`), and
+    record the phantom answer `ph` (one no take produced: on A a payload of `2 ^ 64`, which no receive
+    carries; on B an event index past the end of the execution) in its answer dependence and its handle's,
+    for data and for authority alike — so a glitched value reaching an effect breaks the answers legs
+    whatever its label. On hardware selected without the `reliablecompute` row such a run is not carried
+    by the goal: the checker must refuse the program or the row must be selected, as for the memory-safety
+    leg. -/
 def Shadow.taintReg (sh : Shadow α) (ph : α) (r : Reg) : Shadow α :=
   { sh with lab := fun q => if q = r then sh.lab q ||| (1 <<< 64) else sh.lab q
             capLab := fun q => if q = r then sh.capLab q ||| (1 <<< 64) else sh.capLab q
@@ -130,7 +137,7 @@ def Shadow.clearMem (sh : Shadow α) (b sz : Nat) : Shadow α :=
 /-- The shadow a crash leaves: nothing but the answers of the words of durable memory (`inDur`), which keep
     their contents across it. -/
 def Shadow.keepDur (sh : Shadow α) (inDur : Nat → Bool) : Shadow α :=
-  { Shadow.empty with memAns := fun x => if inDur x then sh.memAns x else [] }
+  { Shadow.empty with memAns := fun x => if inDur x then sh.memAns x else [], faultsTo := sh.faultsTo }
 
 /-- The registers of the address a load, a store or a swap accesses: handle and offset. -/
 def Instr.memAddr : Instr → Option (Reg × Reg)
@@ -194,7 +201,8 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
     { sh with ctl := (sh.lab r ||| old, sh.ans r, join, pc) :: sh.ctl.filter fun e => e.2.2.2 != pc
               course := sh.course ||| lb }
   | .switchDomain _ =>
-    { Shadow.empty with ctl := sh.ctl, taken := sh.taken, course := sh.course, memAns := sh.memAns }
+    { Shadow.empty with ctl := sh.ctl, taken := sh.taken, course := sh.course, memAns := sh.memAns,
+        faultsTo := sh.faultsTo }
   | .take m _ =>
     let sh := { sh with msgLab := fun x => if x = m then lb ||| sh.course else sh.msgLab x }
     match took with
