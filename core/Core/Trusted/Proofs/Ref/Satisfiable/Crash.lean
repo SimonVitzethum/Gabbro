@@ -71,7 +71,7 @@ theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRu
     all_goals first | (cases hk; done) | rfl
   subst hk3
   have h5 : img 1 = 5 := by
-    rcases himg 1 with ⟨u, r, hu, _, hv, hlt, _, hno⟩ | ⟨_, hno⟩
+    rcases himg 1 with ⟨u, r, hu, _, hv, hlt, _, hno⟩ | ⟨_, hno⟩ | ⟨p, hp, hpk, hcrash, -, hnoup, -⟩
     · rcases u with _ | _ | _ | u
       · exfalso
         exact hno 1 ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩ (stepHb_of_oneCtx hctx (by omega) rfl rfl rfl rfl) (by omega)
@@ -85,6 +85,16 @@ theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRu
     · exfalso
       exact hno 0 ⟨_, rfl, Or.inr ⟨rfl, Nat.le_refl _, Nat.lt_succ_self _⟩⟩ (by omega)
         (Or.inl ⟨_, rfl, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩)
+    · exfalso
+      rcases p with _ | _ | _ | _ | p
+      · obtain ⟨r, hr, hpw⟩ := hp
+        cases hpw
+      · obtain ⟨r, hr, hpw⟩ := hp
+        cases hpw
+      · exact hnoup 1 (by omega) ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩
+      · obtain ⟨r, hr, hpw⟩ := hp
+        cases hpw
+      · omega
   show (img 1 == 5) = true
   rw [h5]
   rfl
