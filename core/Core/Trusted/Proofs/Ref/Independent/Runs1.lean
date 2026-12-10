@@ -36,7 +36,7 @@ def runRights : Run := [.alloc 0 1 1 0 .data 0 0 secretLayout false, .protect 0 
 
 /-- An access through a handle never held breaks only memory safety. -/
 theorem indep_memorySafe : IndependentLeg 0 := by
-  refine ⟨trivialDecl, fun _ => 0, runMemorySafe, ?_, fun i hi hne => ?_⟩
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runMemorySafe, ?_, fun i hi hne => ?_⟩
   · intro h
     obtain ⟨⟨hm, _⟩, _⟩ := h 0 _ rfl
     cases hm
@@ -91,7 +91,7 @@ theorem indep_memorySafe : IndependentLeg 0 := by
 
 /-- A send resting on an answer that a newer one replaced breaks only TOCTOU freedom. -/
 theorem indep_toctou : IndependentLeg 1 := by
-  refine ⟨trivialDecl, fun _ => 0, runToctou, ?_, fun i hi hne => ?_⟩
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runToctou, ?_, fun i hi hne => ?_⟩
   · intro h
     obtain ⟨h1, _⟩ := h 3 _ rfl
     cases h1
@@ -146,7 +146,7 @@ theorem indep_toctou : IndependentLeg 1 := by
 
 /-- A context that ends holding a live cell breaks only leak freedom. -/
 theorem indep_leak : IndependentLeg 2 := by
-  refine ⟨trivialDecl, fun _ => 0, runLeak, ?_, fun i hi hne => ?_⟩
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runLeak, ?_, fun i hi hne => ?_⟩
   · intro h
     exact h 1 _ rfl (capAt 1) (List.Mem.head _) _ rfl rfl rfl rfl
   · have hctx : ∀ r ∈ runLeak, r.ctx = 0 := oneCtx_of_all rfl
@@ -200,7 +200,7 @@ theorem indep_leak : IndependentLeg 2 := by
 
 /-- A secret sent on a public channel breaks only the flow leg. -/
 theorem indep_downFlow : IndependentLeg 3 := by
-  refine ⟨trivialDecl, fun _ => 0, runDownFlow, ?_, fun i hi hne => ?_⟩
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runDownFlow, ?_, fun i hi hne => ?_⟩
   · intro h
     rcases h 0 _ rfl with h1 | h1 <;> cases h1
   · have hctx : ∀ r ∈ runDownFlow, r.ctx = 0 := oneCtx_of_all rfl
@@ -254,7 +254,7 @@ theorem indep_downFlow : IndependentLeg 3 := by
 
 /-- A read of a key cell as data breaks only cryptographic hygiene. -/
 theorem indep_crypto : IndependentLeg 4 := by
-  refine ⟨trivialDecl, fun _ => 0, runCrypto, ?_, fun i hi hne => ?_⟩
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runCrypto, ?_, fun i hi hne => ?_⟩
   · intro h
     exact h 1 _ rfl _ rfl rfl
   · have hctx : ∀ r ∈ runCrypto, r.ctx = 0 := oneCtx_of_all rfl
@@ -308,7 +308,7 @@ theorem indep_crypto : IndependentLeg 4 := by
 
 /-- Leaving a domain with a secret not erased breaks only erasure. -/
 theorem indep_erasure : IndependentLeg 5 := by
-  refine ⟨trivialDecl, fun _ => 0, runErasure, ?_, fun i hi hne => ?_⟩
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runErasure, ?_, fun i hi hne => ?_⟩
   · intro h
     exact (h 2 _ rfl).2 _ (List.Mem.head _) rfl
   · have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
@@ -362,7 +362,7 @@ theorem indep_erasure : IndependentLeg 5 := by
 
 /-- Spawning a running context again breaks only confinement. -/
 theorem indep_confinement : IndependentLeg 6 := by
-  refine ⟨trivialDecl, fun _ => 0, runConfinement, ?_, fun i hi hne => ?_⟩
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runConfinement, ?_, fun i hi hne => ?_⟩
   · intro h
     have h1 := h 0 _ rfl
     cases h1
@@ -417,7 +417,7 @@ theorem indep_confinement : IndependentLeg 6 := by
 
 /-- Releasing a lock not held breaks only lock discipline. -/
 theorem indep_lock : IndependentLeg 7 := by
-  refine ⟨trivialDecl, fun _ => 0, runLock, ?_, fun i hi hne => ?_⟩
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runLock, ?_, fun i hi hne => ?_⟩
   · intro h
     obtain ⟨r, hr⟩ := h 0 _ rfl
     cases hr
@@ -472,7 +472,7 @@ theorem indep_lock : IndependentLeg 7 := by
 
 /-- Asking a question twice breaks only answer provenance. -/
 theorem indep_ask : IndependentLeg 8 := by
-  refine ⟨trivialDecl, fun _ => 0, runAsk, ?_, fun i hi hne => ?_⟩
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runAsk, ?_, fun i hi hne => ?_⟩
   · intro h
     exact h 1 _ rfl (List.Mem.head _)
   · have hctx : ∀ r ∈ runAsk, r.ctx = 0 := oneCtx_of_all rfl
@@ -526,7 +526,7 @@ theorem indep_ask : IndependentLeg 8 := by
 
 /-- A comparison off the declared duration breaks only constant time. -/
 theorem indep_constTime : IndependentLeg 9 := by
-  refine ⟨trivialDecl, fun _ => 0, runConstTime, ?_, fun i hi hne => ?_⟩
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runConstTime, ?_, fun i hi hne => ?_⟩
   · intro h
     have h1 := h 1 _ rfl 7 rfl
     cases h1
@@ -581,7 +581,7 @@ theorem indep_constTime : IndependentLeg 9 := by
 
 /-- Protecting a handle with a right it lacks breaks only the shrinking of rights. -/
 theorem indep_rights : IndependentLeg 10 := by
-  refine ⟨trivialDecl, fun _ => 0, runRights, ?_, fun i hi hne => ?_⟩
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runRights, ?_, fun i hi hne => ?_⟩
   · intro h
     have h1 := h 1 _ rfl
     cases h1

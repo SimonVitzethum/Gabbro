@@ -57,7 +57,7 @@ noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=
     is (hardware may do each also where its row is not selected: an MDS-immune processor, DOIT or eIBRS on),
     and confines exactly the parties the row `confined` names to the windows the program opens to them. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
-  ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.CryptoOk ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
+  ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.CryptoOk ∧ h.pageWords ≠ 0 ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
     hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧
     (hw.crashes = true → h.crashes = true) ∧
     (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧

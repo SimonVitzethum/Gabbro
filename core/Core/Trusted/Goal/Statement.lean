@@ -91,10 +91,10 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false) ∧
   (∃ p h ℓ tr, M.accepts p ∧ M.rowsHold p h ∧ Trace (M.step p h) (M.init p) tr ∧
     ¬ (M.readOf p tr).SecretsZero (M.decl p).outside ℓ ∧ ∃ c ch q v t,
-      (Obs.sent c ch q v, t) ∈ (M.readOf p tr).lowOutputs (M.decl p).outside h.confined (M.decl p).clearance
+      (Obs.sent c ch q v, t) ∈ (M.readOf p tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance
         (M.decl p).release (M.decl p).level h.isolated ℓ) ∧
   (∃ p h ℓ x, M.accepts p ∧ M.rowsHold p h ∧ M.execsB p h x ∧ ¬ x.SecretsZero (M.decl p).outside ℓ ∧
-    ∃ c ch q v t, (Obs.sent c ch q v, t) ∈ x.lowOutputs (M.decl p).outside h.confined (M.decl p).clearance
+    ∃ c ch q v t, (Obs.sent c ch q v, t) ∈ x.lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance
       (M.decl p).release (M.decl p).level h.isolated ℓ) ∧
   (∃ p os hw ℓ tr, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
     (∃ y ∈ S.inputs (M.simage p) false ℓ tr, y.2.1 ≠ 0) ∧

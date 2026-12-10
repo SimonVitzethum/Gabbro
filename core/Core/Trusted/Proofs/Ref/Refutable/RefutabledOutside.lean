@@ -16,7 +16,7 @@ def secretCellState : State :=
   { State.empty (fun _ => 0) with
     cells := fun l => if l = 5 then some ⟨1, 0, 0, 1, .data, 0, .live, fun _ => none, false⟩ else none }
 
-theorem OutsideCleared_refutable : ∃ decl init run, ¬ OutsideCleared decl init run := by
+theorem OutsideCleared_refutable (hw : Hw) : ∃ decl init run, ¬ OutsideCleared decl hw init run := by
   refine ⟨{ trivialDecl with outside := fun _ => true }, secretCellState,
     [.grant 0 1 { loc := 5, gen := 0, write := true } none], ?_⟩
   apply notAllSteps_of_notAt

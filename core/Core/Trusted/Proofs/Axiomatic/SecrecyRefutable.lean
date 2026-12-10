@@ -18,8 +18,8 @@ open Gabbro.Core.Ref
 def secretAnswer (v : Nat) : Execution := Execution.ofList [.recv 0 ⟨0, 1, v⟩] (fun _ => 0)
 
 /-- Noninterference at level `0` can fail: the only execution has a secret answer `5`. -/
-theorem noninterferent_refutable :
-    ¬ NoninterferentAt (fun x => x = secretAnswer 5) (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 := by
+theorem noninterferent_refutable (hw : Hw) :
+    ¬ NoninterferentAt (fun x => x = secretAnswer 5) hw (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 := by
   intro h
   obtain ⟨x', hx', hz, _⟩ := h (secretAnswer 5) rfl
   subst hx'
@@ -27,9 +27,9 @@ theorem noninterferent_refutable :
   exact absurd h5 (by decide)
 
 /-- Noninterference at level `0` can hold of a set with an execution: its secret answer is zero. -/
-theorem noninterferent_satisfiable :
+theorem noninterferent_satisfiable (hw : Hw) :
     (∃ x, x = secretAnswer 0) ∧
-      NoninterferentAt (fun x => x = secretAnswer 0) (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 := by
+      NoninterferentAt (fun x => x = secretAnswer 0) hw (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 := by
   refine ⟨⟨_, rfl⟩, fun x hx => ⟨x, hx, ⟨?_, ?_⟩, rfl, rfl, rfl, rfl⟩⟩
   · intro i c m hi _
     subst hx
