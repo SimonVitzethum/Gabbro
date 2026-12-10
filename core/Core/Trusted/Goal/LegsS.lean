@@ -88,7 +88,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
     (∀ (i : Nat) st k rip t c, tr[i]? = some (st, S.SEv.exec k rip) → st.threads k = some t →
       (M.simage p).decl.ctxOf t.entry = some c → (M.sdeclOf p).device c = false) ∧
     ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.keyOf = hw.keyOf ∧ h.crashes = hw.crashes ∧ h.faults = hw.faults ∧
-      h.cpuFaults = hw.cpuFaults ∧ ReachesBy (M.step p h) (M.init p) es u ∧
+      h.cpuFaults = hw.cpuFaults ∧ hw.pageBytes = 8 * h.pageWords ∧ ReachesBy (M.step p h) (M.init p) es u ∧
       ((emitted CEv.emit es).filter (fun r => match r with | .fault .. => true | _ => false)).length ≤
         (tr.filter fun q => match q.2 with | .fault .. => true | _ => false).length ∧
       (es.filterMap fun e => match e with | some (.glitch c ..) => some c | _ => none) =
@@ -103,9 +103,10 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
     (∀ c d cap a, (M.decl p).outside c = true → Step.grant c d cap a ∉ emitted CEv.emit es) →
     (∀ c d cap, (M.decl p).outside c = true → Step.share c d cap ∉ emitted CEv.emit es) →
     h.cpuFaults = false →
-    ∀ hw : S.SHw, hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
+    ∀ hw : S.SHw, M.hwOkS p hw → hw.keyOf = h.keyOf →
+    hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
     hw.pageBytes = 8 * h.pageWords →
-    ∃ keyOf os tr s, keyOf = h.keyOf ∧ S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os { hw with keyOf := keyOf } (S.SState.start os) tr s ∧
+    ∃ os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧
       S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧ S.OutsideKeeps tr (M.simage p) hw hw.confined ∧
       S.exchangesAll (M.simage p) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
