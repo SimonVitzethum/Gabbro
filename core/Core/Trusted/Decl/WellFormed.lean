@@ -89,7 +89,7 @@ def DeclsWellFormed (text : String) : Prop :=
       (paramsOf ps).secureDom ≠ (paramsOf ps).normalDom) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text →
       ps[1]? ≠ some 0 ∧ ps[6]? ≠ some 0 ∧ ps[7]? ≠ some 0 ∧ ps[10]? ≠ some 0) ∧
-    (∀ b, some (DeclLine.devicebase b) ∈ declsOf text → b ≠ 0) ∧
+    (∀ b, some (DeclLine.deviceBase b) ∈ declsOf text → b ≠ 0) ∧
     (∀ c₁ l c₂, some (DeclLine.entry c₁ l) ∈ declsOf text → some (DeclLine.entry c₂ l) ∈ declsOf text → c₁ = c₂) ∧
     (∀ k, some (DeclLine.outside 0 k) ∉ declsOf text) ∧
     (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < n ∧ 0 < r ∧ 0 < p ∧ p ≤ r) ∧
@@ -123,7 +123,7 @@ def DeclsWellFormed (text : String) : Prop :=
       ∀ t ∈ ts, t.1 < 2 ^ 64 ∧ t.2.1 < 2 ^ 64 ∧ t.2.2 < 2 ^ 64) ∧
     (∀ d n, some (DeclLine.share d n) ∈ declsOf text → d < 2 ^ 64 ∧ n < 2 ^ 64) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c < 2 ^ 64 ∧ ∀ x ∈ ps, x < 2 ^ 64) ∧
-    (∀ b, some (DeclLine.devicebase b) ∈ declsOf text → b < 2 ^ 64) ∧
+    (∀ b, some (DeclLine.deviceBase b) ∈ declsOf text → b < 2 ^ 64) ∧
     (∀ ch q _ ts, some (DeclLine.session ch q _ ts) ∈ declsOf text → ch < 2 ^ 64 ∧ q < 2 ^ 64 ∧
       ∀ t ∈ ts, t.1 < 2 ^ 64 ∧ t.2.2.1 < 2 ^ 64 ∧ t.2.2.2 < 2 ^ 64) ∧
     (∀ c cs, some (DeclLine.sends c cs) ∈ declsOf text → c < 2 ^ 64 ∧ ∀ ch ∈ cs, ch < 2 ^ 64) ∧
