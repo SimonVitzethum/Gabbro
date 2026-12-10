@@ -51,10 +51,6 @@ def Execution.ThreadIs (x : Execution) (f : Ev → Ev) (c : Ctx) (es : List Ev) 
 def SameThreads (f : Ev → Ev) (x y : Execution) : Prop :=
   ∀ c es, x.ThreadIs f c es ↔ y.ThreadIs f c es
 
-/-- Every context satisfying `keep` does the same in `x` and in `y`, read through `f`. -/
-def SameThreadsOn (f : Ev → Ev) (keep : Ctx → Bool) (x y : Execution) : Prop :=
-  ∀ c es, keep c = true → (x.ThreadIs f c es ↔ y.ThreadIs f c es)
-
 /-- An instruction accesses memory plainly or sequentially consistently, and is no fence. -/
 def Instr.scOnly : Instr → Bool
   | .load _ _ _ o _ _ => o == .na || o == .sc
@@ -63,10 +59,12 @@ def Instr.scOnly : Instr → Bool
   | .fence .. => false
   | _ => true
 
-/-- The program code's atomics (below the device base `base`, where the placed device programs live) are
-    all sequentially consistent, and it has no fence. -/
-def Code.ScOnly (code : Code) (base : Nat) : Prop :=
-  ∀ pc i, pc < base → code.instr pc = some i → Instr.scOnly i = true
+/-- The code's atomics are all sequentially consistent, and it has no fence. (Unbounded, over program and
+    placed device code alike: a device program's relaxed store can be read stale by a program context, so
+    bounding the premise to program code would claim the correspondence also for unconstrained device
+    code.) -/
+def Code.ScOnly (code : Code) : Prop :=
+  ∀ pc i, code.instr pc = some i → Instr.scOnly i = true
 
 /-- No outside party writes memory in the execution. Relaxed writes of an outside party (a device writing
     by DMA) may be seen in different orders by different contexts on hardware that is not multi-copy
