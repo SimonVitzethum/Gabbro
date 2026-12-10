@@ -36,6 +36,8 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   here : (evs[τ]?).isSome = true
   take : TakeFacts evs domB dR c τ τ (newestReceived s c)
   held : ∀ c', (Execution.ofList evs domB dR).heldList c' τ = (s.held c').map toHandle
+  cells : ∀ b, (Execution.ofList evs domB dR).cellsAt τ b =
+    (s.cells b).map fun c => (c.size, c.gen, c.state)
 
 /-- The update a word shows after the events `pre` (the first `τ` of `evs`) is an update among them, and A's word
     holds its value. -/

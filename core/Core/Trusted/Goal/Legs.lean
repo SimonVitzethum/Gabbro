@@ -440,7 +440,7 @@ def CEv.untimed : CEv → CEv
     pick (the messages and handles that arrived), an allocation or a release (which cells are free), and a
     store to durable memory (which the cache and a crash read). -/
 def readsOthers (code : Code) (u : CSys) : CEv → Bool
-  | .act _ (some (.alloc ..)) .. | .act _ (some (.free ..)) .. => true
+  | .act _ (some (.alloc ..)) .. | .act _ (some (.allocFail ..)) .. | .act _ (some (.free ..)) .. => true
   | .act _ (some (.access _ _ ev _ _)) .. => ev.kind.writes && u.ref.inDurable ev.loc
   | .act c none .. => match code.instr (u.ctl c).pc with
     | some (.take ..) | some (.pick ..) => true

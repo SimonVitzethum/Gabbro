@@ -72,7 +72,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout)
-        { t with cap := fun r => if r = k then ⟨base, gen, true, 0⟩ else t.cap r, pc := t.pc + 1 }
+        { t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, pc := t.pc + 1 }
   | free (k : Reg) : Emits x hw dur c i t (.free k) (.free c (t.cap k) (dur (.free k))) t.next
   | load (r k off : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (v lb : Nat) :
       ReadValue x rf v → x.CellLabel (t.cap k) lb →
@@ -145,18 +145,42 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | preempt (r : Reg) : t.reg r ≠ c →
       Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
         (t.put r (distinct (x.heldList (t.reg r) i)).length 0).next
-  /-- An allocation no base admits at `i`: every aligned base within the address word overlaps a cell live
-      there or holds one. Nothing is created; the handle register receives the empty handle. -/
+  /-- An allocation no base admits at `i`: every aligned base within the address word overlaps a blocked
+      cell there or holds one. Nothing is created; the handle register receives the empty handle. -/
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       (¬ ∃ base, (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
         base + t.reg size ≤ 2 ^ 64 ∧
-        (∀ a b sz gen own lb kd pu, x.Created a b sz gen own lb kd pu → x.LiveAt i b gen →
-          b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
-        (∀ gen, ¬ x.LiveAt i base gen)) →
+        (∀ b sz gen, x.BlockedAt b gen i → b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
+        (∀ gen, ¬ x.BlockedAt base gen i)) →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout exec)
         { t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }
+
+/-- The failure form is inhabited on B too: one allocation covering the whole address word blocks every
+    later allocation. -/
+theorem Emits.allocFail_erfuellbar :
+    ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k size : Reg)
+      (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool),
+      Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
+        (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
+          (dur (.alloc k size label kind purpose layout exec)) layout exec)
+        { t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 } := by
+  refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0),
+    { dur := fun _ _ _ => 0, timingCell := fun _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
+      isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
+      cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
+      specBarrier := false },
+    fun _ => 0, 0, 1,
+    { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
+    0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
+  refine Emits.allocFail 0 0 0 0 0 (fun _ => none) false ?_
+  rintro ⟨base, -, hle, hdisj, -⟩
+  have hb : (Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0)).BlockedAt 0 0 1 :=
+    ⟨2 ^ 64, .live, rfl, by decide⟩
+  have h1 := hdisj 0 (2 ^ 64) 0 hb
+  dsimp only at h1 hle
+  omega
 
 /-- The index of the next event of a list, or the size of the run when there is none. -/
 def nextIndex (x : Execution) : List (Nat × Ev) → Nat
@@ -246,9 +270,9 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
   | alloc {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {k size : Reg} {label kind purpose : Nat}
       {layout : Nat → Option (Nat × Nat)} {exec : Bool} {sc : List TChoice} (base : Nat) :
       code.instr t.pc = some (.alloc k size label kind purpose layout exec) →
-      TransientB x code hw c i fw n { t with cap := fun r => if r = k then ⟨base, 0, true, 0⟩ else t.cap r, pc := t.pc + 1 }
+      TransientB x code hw c i fw n { t with cap := fun r => if r = k then ⟨base, 0, true⟩ else t.cap r, pc := t.pc + 1 }
         (hw.touch w (.alloc k size label kind purpose layout exec)
-          (t.touchOf { t with cap := fun r => if r = k then ⟨base, 0, true, 0⟩ else t.cap r, pc := t.pc + 1 }
+          (t.touchOf { t with cap := fun r => if r = k then ⟨base, 0, true⟩ else t.cap r, pc := t.pc + 1 }
             (.alloc k size label kind purpose layout exec))) w' sc →
       TransientB x code hw c i fw (n + 1) t w w' (.alloc base :: sc)
   /-- A choice the run cannot take where it stands ends the run there, as in A. -/

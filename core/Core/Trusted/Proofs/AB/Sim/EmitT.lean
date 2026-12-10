@@ -47,6 +47,27 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg]
     exact hE
+  | allocFail k size label kind purpose layout exec hfail =>
+    refine ⟨{ t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }, ?_,
+      (hrel.withCap k noCap).lab'⟩
+    have hE := Emits.allocFail (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
+      (t := t) k size label kind purpose layout exec ?_
+    · rw [← toCellKind_kindOf] at hE
+      rw [hrel.reg]
+      exact hE
+    · rintro ⟨base, halign, hle, hdisj, hfree⟩
+      apply hfail
+      refine ⟨base, ?_, ?_, ?_, ?_⟩
+      · intro h1 h2
+        rw [hrel.reg] at h1 h2
+        exact halign h1 h2
+      · intro b cell hcell hne
+        exact hdisj b cell.size cell.gen ⟨cell.size, cell.state, by rw [E.cells b, hcell], hne⟩
+      · intro cell hcell
+        by_contra hne
+        exact hfree cell.gen ⟨cell.size, cell.state, by rw [E.cells base, hcell], hne⟩
+      · rw [hrel.reg]
+        exact hle
   | free k =>
     refine ⟨t.next, ?_, hnext.lab'⟩
     have hE := Emits.free (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)

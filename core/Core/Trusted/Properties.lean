@@ -56,6 +56,7 @@ def Step.ctx : Step → Ctx
   | .writeBack .. => 0
   | .glitch c .. => c
   | .preempt c .. => c
+  | .allocFail c .. => c
 
 /-- Context `c` holds the handle `cap`, and it names the live allocation of its generation. -/
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=

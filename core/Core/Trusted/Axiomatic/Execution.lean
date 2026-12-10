@@ -111,6 +111,33 @@ def Execution.LiveAt (x : Execution) (i base gen : Nat) : Prop :=
   ∃ a size owner label kind purpose, x.Created a base size gen owner label kind purpose ∧ Hb x a i ∧
     ¬ x.CrashBetween a i ∧ ∀ f, x.Ends f base gen → f = i ∨ Hb x i f
 
+/-- One event's effect on the recorded cells, as A records it in its cell table. -/
+def Execution.cellsStep (e : Option Ev) (cells : Nat → Option (Nat × Nat × CellState)) (b : Nat) :
+    Option (Nat × Nat × CellState) :=
+  match e with
+  | some (.alloc _ base size gen _ _ _ _ _ _) =>
+      if b = base then some (size, gen, .live) else cells b
+  | some (.free _ h _) =>
+      if b = h.base then (cells b).map fun c => (c.1, c.2.1, .freed) else cells b
+  | some (.quarantine _ h) =>
+      if b = h.base then (cells b).map fun c => (c.1, c.2.1, .quarantined) else cells b
+  | some (.revoke _ h) =>
+      if b = h.base then (cells b).map fun c => (c.1, c.2.1, .quarantined) else cells b
+  | some .crash => (cells b).map fun c => (c.1, c.2.1, .freed)
+  | _ => cells b
+
+/-- The cells an execution has recorded before event `i`, folded over its events in index order as A
+    records them: an allocation records its cell live, a free frees the cell at its base, a quarantine or
+    revoke quarantines it, a crash frees every cell. -/
+def Execution.cellsAt (x : Execution) : Nat → Nat → Option (Nat × Nat × CellState)
+  | 0 => fun _ => none
+  | i + 1 => fun b => x.cellsStep (x.event i) (x.cellsAt i) b
+
+/-- The cell `(base, gen)` blocks a new allocation at event `i`: it is recorded there and not freed
+    (quarantined and revoked cells block, as in A, where only a free or a crash releases a base). -/
+def Execution.BlockedAt (x : Execution) (base gen i : Nat) : Prop :=
+  ∃ sz st, x.cellsAt i base = some (sz, gen, st) ∧ st ≠ .freed
+
 /-- The handle `h` is lost by the context `c` at event `l`: it is granted away, ended,
     revoked, shrunk, the context ends or is forced out, or the machine crashes (a crash loses every handle, as
     in A). -/

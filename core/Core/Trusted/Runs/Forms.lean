@@ -35,6 +35,7 @@ inductive Effect where
 /-- The effect class of a reference step, if it has one. -/
 def Step.effect : Step → Option Effect
   | .alloc .. => some .alloc
+  | .allocFail .. => some .alloc
   | .free .. => some .free
   | .grant .. => some .grant
   | .share .. => some .share
