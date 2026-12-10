@@ -112,6 +112,12 @@ variable {α : Type}
 def Shadow.empty : Shadow α :=
   ⟨fun _ => 0, fun _ => 0, fun _ => [], fun _ => [], [], fun _ => none, fun _ => 0, 0, fun _ => []⟩
 
+/-- A register a fault of the processor set carries a value of the fault's choosing, not the program's:
+    taint it with a bit no ordinary label carries, so no flow from it reaches a cell or channel below that
+    bit (`FlowsKept`), and its answer dependence is the fault's, not a taken answer's. -/
+def Shadow.taintReg (sh : Shadow α) (r : Reg) : Shadow α :=
+  { sh with lab := fun q => if q = r then sh.lab q ||| (1 <<< 64) else sh.lab q }
+
 /-- The shadow a crash leaves: nothing but the answers of the words of durable memory (`inDur`), which keep
     their contents across it. -/
 def Shadow.keepDur (sh : Shadow α) (inDur : Nat → Bool) : Shadow α :=
@@ -224,6 +230,11 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
       else shadowOf code u₀ tr k c
     | some (some (.env .crash)) =>
       (shadowOf code u₀ tr k c).keepDur (preState u₀ tr k).ref.inDurable
+    | some (some (.glitch c' _ r _ _)) =>
+      if c' = c then (shadowOf code u₀ tr k c).taintReg r else shadowOf code u₀ tr k c
+    | some (some (.env (.fault l _))) =>
+      { shadowOf code u₀ tr k c with
+        memAns := fun x => if x = l then [⟨0, 0, 0⟩] else (shadowOf code u₀ tr k c).memAns x }
     | _ => shadowOf code u₀ tr k c
 
 /-- Flows through control in A: on every run, every effect of a context, with what it reads and its open control,
