@@ -220,7 +220,7 @@ theorem extraEr : ∀ j, j < 16 → j + 19 ≠ 32 → (bExtraList xEr PEr).getD 
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepEr : (∀ j, j < bLegCount → j ≠ 32 → (bFullList xEr PEr).getD j True) ∧
-    ¬ (bFullList xEr PEr).getD 33 True := by
+    ¬ (bFullList xEr PEr).getD 32 True := by
   refine ⟨bFull_of (fun j hj _ => xEr_guarantees j hj) extraEr, fun h => ?_⟩
   have h' : ErasesOrdered xEr := h
   rcases h'.1 2 3 hC eR1 none 0 0 hC rfl rfl rfl rfl with hb | hb
@@ -244,7 +244,7 @@ theorem extraCr : ∀ j, j < 16 → j + 19 ≠ 33 → (bExtraList xCr PCr).getD 
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepCr : (∀ j, j < bLegCount → j ≠ 33 → (bFullList xCr PCr).getD j True) ∧
-    ¬ (bFullList xCr PCr).getD 34 True := by
+    ¬ (bFullList xCr PCr).getD 33 True := by
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraCr, fun h => ?_⟩
   have h' : CrashScoped xCr (fun _ => false) (some (0, 2)) := h
   have := (h'.2 0 0 1 0 0 0 .data 0 0 2 ⟨0, 0, _, rfl⟩ rfl (by omega) (by omega)).2

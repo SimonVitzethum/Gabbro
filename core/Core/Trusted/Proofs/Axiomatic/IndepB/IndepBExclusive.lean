@@ -7,7 +7,7 @@ import Init.Omega
 import Mathlib.Tactic.IntervalCases
 
 /-
-  Independence of guarantee 18 of machine B (`NonVacuous.GuaranteeList`): mutual exclusion. The
+  Independence of guarantee 17 of machine B (`NonVacuous.GuaranteeList`): mutual exclusion. The
   witness lets two contexts acquire one lock without a release; each acquisition keeps the lock discipline
   of its own context, and with no memory event present every other guarantee holds vacuously.
 -/

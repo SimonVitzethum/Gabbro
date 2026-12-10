@@ -29,7 +29,7 @@ theorem extraMem : ∀ j, j < 16 → j + 19 ≠ 19 → (bExtraList (xCell 0 0 (f
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepMem : (∀ j, j < bLegCount → j ≠ 19 → (bFullList (xCell 0 0 (fun _ => some (0, 1))) PMem).getD j True) ∧
-    ¬ (bFullList (xCell 0 0 (fun _ => some (0, 1))) PMem).getD 20 True := by
+    ¬ (bFullList (xCell 0 0 (fun _ => some (0, 1))) PMem).getD 19 True := by
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraMem, fun h => ?_⟩
   have h' : MemoryWithin (xCell 0 0 (fun _ => some (0, 1))) (fun _ => some 0) := h
   have hd : (xCell 0 0 (fun _ => some (0, 1))).DomainAt 0 0 0 :=
@@ -61,7 +61,7 @@ theorem extraLabel : ∀ j, j < 16 → j + 19 ≠ 20 → (bExtraList (xCell 0 1 
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepLabel : (∀ j, j < bLegCount → j ≠ 20 → (bFullList (xCell 0 1 (fun _ => some (0, 1))) PLabel).getD j True) ∧
-    ¬ (bFullList (xCell 0 1 (fun _ => some (0, 1))) PLabel).getD 21 True := by
+    ¬ (bFullList (xCell 0 1 (fun _ => some (0, 1))) PLabel).getD 20 True := by
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraLabel, fun h => ?_⟩
   have h' : StoresWithinLabel (xCell 0 1 (fun _ => some (0, 1))) := h
   have := h' 1 hC (eW 1) none 0 rfl rfl 0 (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, rfl⟩⟩)
@@ -81,7 +81,7 @@ theorem extraTyped : ∀ j, j < 16 → j + 19 ≠ 26 → (bExtraList (xCell 0 0 
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepTyped : (∀ j, j < bLegCount → j ≠ 26 → (bFullList (xCell 0 0 (fun _ => none)) PTyped).getD j True) ∧
-    ¬ (bFullList (xCell 0 0 (fun _ => none)) PTyped).getD 27 True := by
+    ¬ (bFullList (xCell 0 0 (fun _ => none)) PTyped).getD 26 True := by
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraTyped, fun h => ?_⟩
   have h' : Typed (xCell 0 0 (fun _ => none)) := h
   obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, _, hly, _⟩ := h'.1 1 hC (eW 0) none 0 rfl

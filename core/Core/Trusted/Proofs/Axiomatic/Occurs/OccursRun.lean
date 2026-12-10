@@ -35,7 +35,7 @@ def occursHr : Handle := ⟨164, 0, true⟩
 /-- The handle that is erased. -/
 def occursHe : Handle := ⟨180, 0, true⟩
 
-/-- The handle whose rights shrink. -/
+/-- The handle that is protected. -/
 def occursHp : Handle := ⟨212, 0, true⟩
 
 /-- The key handle for the cryptographic operation and the wrap. -/

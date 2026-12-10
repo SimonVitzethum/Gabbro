@@ -433,7 +433,7 @@ theorem extraShareBad : ∀ j, j < 16 → j + 19 ≠ 23 → (bExtraList xShB PSh
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepShareBad : (∀ j, j < bLegCount → j ≠ 23 → (bFullList xShB PShareBad).getD j True) ∧
-    ¬ (bFullList xShB PShareBad).getD 24 True := by
+    ¬ (bFullList xShB PShareBad).getD 23 True := by
   refine ⟨bFull_of (fun j hj _ => xShB_guarantees j hj) extraShareBad, fun h => ?_⟩
   have h' : SharesConfined xShB := h
   obtain ⟨⟨s, _, hg, _⟩, _⟩ := h' 1 1 2 hShB rfl
@@ -454,7 +454,7 @@ theorem extraGrant : ∀ j, j < 16 → j + 19 ≠ 22 → (bExtraList xGr PGrant)
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
 theorem indepGrant : (∀ j, j < bLegCount → j ≠ 22 → (bFullList xGr PGrant).getD j True) ∧
-    ¬ (bFullList xGr PGrant).getD 23 True := by
+    ¬ (bFullList xGr PGrant).getD 22 True := by
   refine ⟨bFull_of (fun j hj _ => xGr_guarantees j hj) extraGrant, fun h => ?_⟩
   have h' : OutsideCleared xGr PGrant.hw (fun c => decide (c = 3)) (fun _ => 0) := h
   have := (h'.1 1 0 3 hGr (Or.inl ⟨none, rfl⟩) rfl).1 1 (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, rfl⟩⟩)

@@ -14,7 +14,7 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- Event `i` uses the handle `h` of the context `c`: an access, a free, a quarantine, a shrinking, a cryptographic operation, a wrap, an erase, a persist, a revoke or a comparison. -/
+/-- Event `i` uses the handle `h` of the context `c`: an access, a free, a quarantine, a protect, a cryptographic operation, a wrap, an erase, a persist, a revoke or a comparison. -/
 def Ev.Uses : Ev → Ctx → Handle → Prop
   | .access h e .., c, h' => h' = h ∧ e.ctx = c
   | .free c h .., c', h' => c' = c ∧ h' = h
