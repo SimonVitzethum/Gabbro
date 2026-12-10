@@ -181,6 +181,15 @@ def sessionWalk (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Bool × 
     | some t => sessionWalk ts t.2.2.2 rest
     | none => false
 
+/-- The session steps walk `ts` from state `s`, starting again from state `0` at every crash (`none`). -/
+def sessionWalkStarts (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Option (Bool × Nat)) → Bool
+  | _, [] => true
+  | _, none :: rest => sessionWalkStarts ts 0 rest
+  | s, some (d, q) :: rest =>
+    match ts.find? fun t => t.1 == s && t.2.1 == d && t.2.2.1 == q with
+    | some t => sessionWalkStarts ts t.2.2.2 rest
+    | none => false
+
 open Classical in
 /-- The session steps of the end `e` (program, channel, peer program, peer channel) of a link, as that end sees
     them in its own trace: its outputs on the channel, with its side as direction, and its inputs on the
@@ -199,15 +208,33 @@ noncomputable def endViewS (imgs : Nat → SImage) (trs : Nat → STrace) (dlv :
         else none
     | _ => none
 
+/-- The session steps of the end `e`, segmented at every crash of its program (`none`): each stretch
+    between crashes is walked from the session's start state again. -/
+noncomputable def endViewSegS (imgs : Nat → SImage) (trs : Nat → STrace) (dlv : Nat → Nat → Option Nat)
+    (e : Nat × Nat × Nat × Nat) (side : Bool) : List (Option (Bool × Nat)) :=
+  (List.range (trs e.1).length).filterMap fun i => match (trs e.1)[i]? with
+    | some (_, SEv.crash) => some none
+    | some (_, SEv.call _ n args _ _) => match (imgs e.1).io.output n args with
+      | some (ch, q, _) => if ch = e.2.1 then some (some (side, q)) else none
+      | none =>
+        if h : (imgs e.1).io.input n args = some e.2.1 ∧
+            ∃ i', dlv e.2.2.1 i' = some i ∧ ∃ v, SendsOn (imgs e.2.2.1) (trs e.2.2.1) i' e.2.2.2 v then
+          match (trs e.2.2.1)[Classical.choose h.2]? with
+          | some (_, SEv.call _ n' args' _ _) =>
+            ((imgs e.2.2.1).io.output n' args').map fun o => some (!side, o.2.1)
+          | _ => none
+        else none
+    | _ => none
+
 /-- Thread `t` advances at step `i` of a trace: a system call of it that reaches the outside or starts or ends a
     thread (as `Advances`), or an instruction or system call of it that realises a synchronising operation of
     the language, a give only of a region the party has no window onto yet. -/
-def AdvancesAt (img : SImage) (os : Os) (tr : STrace) (i t : Nat) : Prop :=
+def AdvancesAt (img : SImage) (os : Os) (hw : SHw) (tr : STrace) (i t : Nat) : Prop :=
   (∃ s n args r ps, tr[i]? = some (s, SEv.call t n args r ps) ∧ ((img.io.output n args).isSome ∨
     (img.io.input n args).isSome ∨ (os.spawn n args).isSome ∨ os.exits n = true)) ∨
   ∃ o, tr.thread i = some t ∧ tr.op img i = some o ∧
     o.synchronizes img.decl.outside = true ∧
-    ∀ pt base keep w, o = .give pt base keep w → ¬ WindowOpen tr img pt base i false
+    ∀ pt base keep w, o = .give pt base keep w → ¬ WindowOpen tr img hw pt base i false
 
 /-- Thread `t` of program `k` stands as `th` at the end of its trace: in the state after the trace's last step
     (the start where the trace is empty). -/
@@ -257,8 +284,9 @@ def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n :
       (th, a) ∈ s.flushing) →
     ∃ t' p, t ≤ t' ∧ trs (t' + 1) k = trs t' k ++ [p] ∧ (p.2 = .flushDone th a ∨ p.2 = .crash)
 
-/-- The system kept on S: when every link is declared dually, in every system run without a crash, the messages
-    over every link walk its session as each end sees them (as in A and B, whatever the order of the links);
+/-- The system kept on S: when every link is declared dually, in every system run, over every stretch
+    between crashes of an end's program the messages over its link walk its session from the start state
+    again, as each end sees them (as in A and B, whatever the order of the links);
     and when moreover the links go up from lower to higher programs, a thread of a program that has not exited
     (in the state after the last step of its trace) advances again in an extension of the system run without a crash, a fault or a glitch
     that keeps every delivery, unless it waits on a link whose every send has arrived (`WaitsOnS`); and every group of
@@ -268,9 +296,8 @@ def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n :
     for ever, each for a linked message from another member's program that no longer comes. -/
 def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink) : Prop :=
   ((∀ l ∈ w, DualLink imgs l) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
-    (∀ k (i : Nat) (s : SState), k < n → (trs k)[i]? ≠ some (s, SEv.crash)) →
     (∀ l ∈ w, ∀ e ∈ l.ends, ∀ q side ts, (imgs e.1).decl.session e.2.1 = some (q, side, ts) →
-      sessionWalk ts 0 (endViewS imgs trs dlv e side) = true) ∧
+      sessionWalkStarts ts 0 (endViewSegS imgs trs dlv e side) = true) ∧
     (CallersBelow imgs w → ∀ k t th s, k < n → SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s →
       s.threads t = some th → th.done = false →
       (∃ k', WaitsOnS imgs oss hws w trs dlv k k' t) ∨
@@ -279,7 +306,7 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
         (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
         (∀ k' (i : Nat) (s : SState) a v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.fault a v)) ∧
         (∀ k' (i : Nat) (s : SState) q r v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.glitch q r v)) ∧
-        ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (oss k) (trs' k) i t) ∧
+        ∃ i, (trs k).length ≤ i ∧ AdvancesAt (imgs k) (oss k) (hws k) (trs' k) i t) ∧
     (CallersBelow imgs w → ∀ g : List (Nat × Nat), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnS imgs oss hws w trs dlv p.1 p'.1 p.2) →
       ∃ trs' dlv', SysRun imgs oss hws n w trs' dlv' ∧ (∀ k', k' < n → trs k' <+: trs' k') ∧
@@ -287,7 +314,7 @@ def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n
         (∀ k' (i : Nat) (s : SState), k' < n → (trs' k')[i]? ≠ some (s, SEv.crash)) ∧
         (∀ k' (i : Nat) (s : SState) a v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.fault a v)) ∧
         (∀ k' (i : Nat) (s : SState) q r v, k' < n → (trs k').length ≤ i → (trs' k')[i]? ≠ some (s, SEv.glitch q r v)) ∧
-        ∃ p ∈ g, ∃ i, (trs p.1).length ≤ i ∧ AdvancesAt (imgs p.1) (oss p.1) (trs' p.1) i p.2)) ∧
+        ∃ p ∈ g, ∃ i, (trs p.1).length ≤ i ∧ AdvancesAt (imgs p.1) (oss p.1) (hws p.1) (trs' p.1) i p.2)) ∧
   (CallersBelow imgs w → ∀ trs dlvs, SysChainS imgs oss hws n w trs dlvs → FairSysS imgs oss hws n w trs dlvs →
     (∀ t k (i : Nat) (s : SState), k < n → (trs t k)[i]? ≠ some (s, SEv.crash)) →
     (∀ t, ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i v, SendsOn (imgs e.1) (trs t e.1) i e.2.1 v → ∃ t', (dlvs t' e.1 i).isSome) →
