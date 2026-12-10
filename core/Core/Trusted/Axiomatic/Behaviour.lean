@@ -72,7 +72,7 @@ def Code.ScOnly (code : Code) : Prop :=
 def Execution.NoOutsideWrites (x : Execution) (outside : Ctx → Bool) : Prop :=
   ∀ i h e a d, x.event i = some (.access h e a d) → outside e.ctx = false
 
-/-- The code reads no clock, so its behaviour does not depend on durations. (Unbounded, unlike `ScOnly`:
+/-- The code reads no clock, so its behaviour does not depend on durations. (Unbounded, like `ScOnly`:
     a device program that reads the clock and hands the value on makes the whole behaviour clock-dependent,
     so portability is claimed only for wholly clock-free code.) -/
 def Code.ClockFree (code : Code) : Prop :=
