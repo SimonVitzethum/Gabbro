@@ -76,13 +76,15 @@ public import Core.Trusted.Platform.Devices
   channel is named by its label, so two endpoints are told apart by a compartment each (a network channel
   `2`, a log channel `4`), and parties with disjoint compartments see nothing of each other.
   An item is declared at most once: a second declaration of the same item (the same bound, party, domain,
-  question, channel, context or global setting) makes the declarations ill formed, so no declaration is
-  silently replaced. Rows, releases, switches, recovery conditions, ending bounds and the flags
+  question, channel, context or global setting) makes the declarations ill formed, so no accepted
+  declaration is silently replaced. (The readers alone are last-wins for the scalar fields and first-wins
+  between two devices of one context; only under `DeclsWellFormed`, which refuses the duplicates, do they
+  read the text as written.) Rows, releases, switches, recovery conditions, ending bounds and the flags
   `deterministic` and `terminates` may repeat; they add up. Undeclared:
   no budget, no limit, no outside party, domain zero, no row, recovery always admitted, no release, level
   zero, not deterministic, no durable region (recovery atoms read zeros), answers of label zero, contract 0.
-  Declarations stand in the header: the first lines of the text, up to the first line that is neither
-  empty nor a `declare` line. A later line whose first word is `declare` in any case and with any other
+  Declarations stand in the header: the first lines of the text, read without comments, up to the first
+  line that is neither empty nor a `declare` line. A later line whose first word is `declare` in any case and with any other
   characters in it (a mistyped or misencoded declaration), and a `declare` line of no listed form, make the declarations ill formed
   (`DeclsWellFormed`); the goal requires well-formed declarations, so no declaration is silently ignored.
 -/

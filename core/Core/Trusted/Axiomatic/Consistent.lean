@@ -49,7 +49,10 @@ def GuaranteeList (x : Execution) (d : Option Nat) (budget : Nat → Option Nat)
 /-- The number of single-run guarantees of B. -/
 def guaranteeCount : Nat := 20
 
-/-- Independence of the guarantees: for each guarantee some run breaks it and satisfies all others. -/
+/-- Independence of the guarantee predicates: for each guarantee some execution breaks it and satisfies all
+    others, with the parameters (`d`, budget, recover, outside) chosen freely per witness. This is
+    predicate independence over abstract executions, not independence over executions of a code; the goal's
+    `NonVacuous` in `Goal.Statement` is the stronger, code-realised form. -/
 def GuaranteesIndependent : Prop :=
   ∀ k, k < guaranteeCount → ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
     (outside : Gabbro.Core.Ref.Ctx → Bool),
@@ -61,7 +64,8 @@ def EveryEventOccurs : Prop :=
   ∀ e : Ev, ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
     (outside : Gabbro.Core.Ref.Ctx → Bool), Consistent x d budget recover outside ∧ ∃ i f, x.event i = some f ∧ f.ctorIdx = e.ctorIdx
 
-/-- B is not degenerate: its guarantees are independent and every kind of event occurs in a consistent run. -/
+/-- B's guarantee predicates are not degenerate: they are independent over abstract executions, and every
+    kind of event occurs in a consistent run. -/
 def NonVacuousB : Prop :=
   GuaranteesIndependent ∧ EveryEventOccurs
 
