@@ -146,6 +146,8 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       (∃ i, x.event i = some (.ask c (u.reg q)) ∧ ∀ k, i < k → x.event k ≠ some .crash) →
       (∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ k, j < k ∧ x.event k = some .crash) ∨
         ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j')) →
+      (∀ j' msg', u.msg m = some (j', msg') →
+        ∃ i, j' < i ∧ x.event i = some (.ask c (u.reg q))) →
       x.WaitingB code hw device c
   | lock {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {lk rank : Nat} :
       x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
