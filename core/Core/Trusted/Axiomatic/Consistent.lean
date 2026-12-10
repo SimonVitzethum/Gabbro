@@ -53,7 +53,8 @@ def guaranteeCount : Nat := 20
     others, with the parameters (`d`, budget, recover, outside) chosen freely per witness. This is
     predicate independence over abstract executions, not independence over executions of a code; the goal's
     `NonVacuous` in `Goal.Statement` is the code-realised form: for each non-built-in leg of `BList`, some
-    accepted program's execution breaks that leg, without the satisfies-all-others condition. -/
+    refused program (`¬ M.accepts p`, with `M.rowsHold p h`) has an `execsB` execution that breaks that
+    leg, without the satisfies-all-others condition. -/
 def GuaranteesIndependent : Prop :=
   ∀ k, k < guaranteeCount → ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
     (outside : Gabbro.Core.Ref.Ctx → Bool),
