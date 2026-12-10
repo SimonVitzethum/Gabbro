@@ -66,6 +66,21 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     ((∃ i ∈ M.rowsOfS p, i % 16 = 12) → hw.specFollowsCode = true) ∧ hw.cpuFaults = false ∧
     ∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 16 = 0 ∧ i / 16 = c
 
+/-- The ends of an S run and the A run that explains it agree on which contexts started, which ended and
+    in which domain each running thread stands: every S thread attributed to a context of the program
+    matches that context's started and ended state and domain at the end, and every started context
+    besides context `0` (whose S thread the start attributes only when no entry line says otherwise)
+    has its thread. Registers, program counters, memory and buffers are not tied: the two machines'
+    layouts have no trusted correspondence yet, and the exchanges and marks carry what leaves the
+    program. -/
+def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState) (u : CSys) : Prop :=
+  ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
+    (∀ k t, s.threads k = some t → (M.simage p).decl.ctxOf t.entry = some c →
+       u.ref.started c = true ∧ t.done = u.ref.ended c ∧ S.DomainAtEnd tr (M.simage p) k t (u.ref.dom c)) ∧
+    (c ≠ 0 → u.ref.started c = true → ∃ k t, s.threads k = some t ∧
+       (M.simage p).decl.ctxOf t.entry = some c ∧ t.done = u.ref.ended c ∧
+       S.DomainAtEnd tr (M.simage p) k t (u.ref.dom c))
+
 /-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps
     its host contract and on hardware its rows admit, exchanges with the outside, in one order and context by
     context, what some run of A of the program does, and each context of the program realises the same
@@ -99,7 +114,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
       S.exchangesAll (M.simage p) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
       ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
-        sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
+        sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p tr s u) ∧
   (∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.init p) es u → AnswersAsked (emitted CEv.emit es) →
     (∀ c d cap a, (M.decl p).outside c = true → Step.grant c d cap a ∉ emitted CEv.emit es) →
     (∀ c d cap, (M.decl p).outside c = true → Step.share c d cap ∉ emitted CEv.emit es) →
@@ -114,7 +129,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
       (∀ party, (M.decl p).outside party = true ∨ (M.sdeclOf p).device party = true →
         sOutsideBytes tr party = (aOutsideWrites (emitted CEv.emit es) party).flatMap wordBytes) ∧
       ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
-        sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
+        sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p tr s u) ∧
   (Code.ScOnly (M.code p) → ∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw →
     S.SRun (M.simage p) os hw (S.SState.start os) tr s → ∀ (i : Nat) (st : S.SState) k rip o r,
       tr[i]? = some (st, S.SEv.exec k rip) →
