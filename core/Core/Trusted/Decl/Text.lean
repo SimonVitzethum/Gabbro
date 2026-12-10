@@ -382,8 +382,8 @@ def stripText : Nat → List Char → List Char
 /-- `stripText` with refusal: `none` where the text is lexically ill-formed (an unterminated string or
     block comment, a raw newline in a string, an invalid escape or character literal), and otherwise
     `some` of exactly the text `stripText` strips it to. A character literal is one printable ASCII
-    character other than `'` and `\`, or an escape (`\"`, `\'`, `\\`, `\n`, `\t`, `\r`, `\0`); a string
-    escape is one of those. -/
+    character other than `'` and `\`, or an escape (`\'`, `\\`, `\n`, `\t`, `\r`, `\0`); a string escape
+    is `\"`, `\\`, `\n`, `\t`, `\r` or `\0`. -/
 def stripText? : Nat → List Char → Option (List Char)
   | 0, [] => some []
   | 1, [] => some []
@@ -392,7 +392,7 @@ def stripText? : Nat → List Char → Option (List Char)
   | 0, '/' :: '/' :: r => do let r' ← stripText? 1 r; return ' ' :: r'
   | 0, '/' :: '*' :: r => do let r' ← stripText? 3 r; return ' ' :: r'
   | 0, '\'' :: '\\' :: c :: '\'' :: r =>
-      if c == '"' || c == '\'' || c == '\\' || c == 'n' || c == 't' || c == 'r' || c == '0' then
+      if c == '\'' || c == '\\' || c == 'n' || c == 't' || c == 'r' || c == '0' then
         do let r' ← stripText? 0 r; return ' ' :: r'
       else none
   | 0, '\'' :: '\\' :: _ :: _ :: _ => none
@@ -408,7 +408,7 @@ def stripText? : Nat → List Char → Option (List Char)
   | 1, '\n' :: r => do let r' ← stripText? 0 r; return '\n' :: r'
   | 1, _ :: r => stripText? 1 r
   | 2, '\\' :: c :: r =>
-      if c == '"' || c == '\'' || c == '\\' || c == 'n' || c == 't' || c == 'r' || c == '0' then stripText? 2 r
+      if c == '"' || c == '\\' || c == 'n' || c == 't' || c == 'r' || c == '0' then stripText? 2 r
       else none
   | 2, '\\' :: _ => none
   | 2, '"' :: r => do let r' ← stripText? 0 r; return ' ' :: r'
