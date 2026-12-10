@@ -174,7 +174,7 @@ theorem xBudget_rest :
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_⟩
     · intro i h e a d hi n size owner label purpose hc
       obtain ⟨c, dur, _, heq⟩ := hc
       have hcases := xBudget_cases n _ heq
@@ -188,6 +188,14 @@ theorem xBudget_rest :
       have hc := xBudget_cases i _ hi
       rcases hc with ⟨_, heq⟩
       cases heq
+    · intro i c a b dur fa fb hct
+      constructor <;> intro n size owner label purpose hc
+      · have hc := xBudget_cases i _ hct
+        rcases hc with ⟨_, heq⟩
+        cases heq
+      · have hc := xBudget_cases i _ hct
+        rcases hc with ⟨_, heq⟩
+        cases heq
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals
       have hc := xBudget_cases i _ hi
@@ -320,7 +328,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
   · intro i c m ch r a hi
     rw [xWfBad_event] at hi
     cases hi
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_⟩
     · intro i h e a d hi n size owner label purpose hc
       obtain ⟨c, dur, _, heq⟩ := hc
       rw [xWfBad_event] at heq
@@ -331,6 +339,12 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     · intro i c key dest hi
       rw [xWfBad_event] at hi
       cases hi
+    · intro i c a b dur fa fb hct
+      constructor <;> intro n size owner label purpose hc
+      · rw [xWfBad_event] at hct
+        cases hct
+      · rw [xWfBad_event] at hct
+        cases hct
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals
       rw [xWfBad_event] at hi

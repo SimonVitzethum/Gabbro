@@ -138,6 +138,7 @@ theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := 
         have h3 : ((State.empty fun _ => 0).after (cryptoRun.take 5)).cells (capAt 3).loc =
             some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
               state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+        change ((State.empty fun _ => 0).after (cryptoRun.take 5)).cells (capAt 3).loc = some cell at h
         rw [h3] at h
         injection h with h'
         subst h'
@@ -145,6 +146,7 @@ theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := 
         have h3 : ((State.empty fun _ => 0).after (cryptoRun.take 5)).cells (capAt 3).loc =
             some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
               state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+        change ((State.empty fun _ => 0).after (cryptoRun.take 5)).cells (capAt 3).loc = some cell at h
         rw [h3] at h
         injection h with h'
         subst h'
