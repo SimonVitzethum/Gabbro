@@ -161,8 +161,20 @@ theorem xTime_crypto : CryptoHygiene xTime := by
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c a b dur fa fb hct
     constructor <;> intro n size owner label purpose hc
-    · rcases xTime_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    · rcases xTime_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · rcases xTime_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩
+      · cases heq
+      · cases heq
+        obtain ⟨c, dur, _, ha⟩ := hc
+        rcases xTime_cases n _ ha with ⟨_, heq2⟩ | ⟨_, heq2⟩
+        · cases heq2
+        · cases heq2
+    · rcases xTime_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩
+      · cases heq
+      · cases heq
+        obtain ⟨c, dur, _, ha⟩ := hc
+        rcases xTime_cases n _ ha with ⟨_, heq2⟩ | ⟨_, heq2⟩
+        · cases heq2
+        · cases heq2
 
 /-- The time run satisfies every control, flow and secret guarantee but time. -/
 theorem xTime_rest :

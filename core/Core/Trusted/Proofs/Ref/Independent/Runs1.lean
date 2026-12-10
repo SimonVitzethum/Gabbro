@@ -70,6 +70,7 @@ theorem indep_memorySafe : IndependentLeg 0 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -77,6 +78,7 @@ theorem indep_memorySafe : IndependentLeg 0 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -123,6 +125,7 @@ theorem indep_toctou : IndependentLeg 1 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -130,6 +133,7 @@ theorem indep_toctou : IndependentLeg 1 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -175,6 +179,7 @@ theorem indep_leak : IndependentLeg 2 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -182,6 +187,7 @@ theorem indep_leak : IndependentLeg 2 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -227,6 +233,7 @@ theorem indep_downFlow : IndependentLeg 3 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -234,6 +241,7 @@ theorem indep_downFlow : IndependentLeg 3 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -279,6 +287,7 @@ theorem indep_crypto : IndependentLeg 4 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -286,6 +295,7 @@ theorem indep_crypto : IndependentLeg 4 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -331,6 +341,7 @@ theorem indep_erasure : IndependentLeg 5 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -338,6 +349,7 @@ theorem indep_erasure : IndependentLeg 5 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -384,6 +396,7 @@ theorem indep_confinement : IndependentLeg 6 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -391,6 +404,7 @@ theorem indep_confinement : IndependentLeg 6 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -437,6 +451,7 @@ theorem indep_lock : IndependentLeg 7 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -444,6 +459,7 @@ theorem indep_lock : IndependentLeg 7 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -489,6 +505,7 @@ theorem indep_ask : IndependentLeg 8 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -496,6 +513,7 @@ theorem indep_ask : IndependentLeg 8 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -542,6 +560,7 @@ theorem indep_constTime : IndependentLeg 9 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -549,6 +568,7 @@ theorem indep_constTime : IndependentLeg 9 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -595,6 +615,7 @@ theorem indep_rights : IndependentLeg 10 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
@@ -602,6 +623,7 @@ theorem indep_rights : IndependentLeg 10 := by
           have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
               some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0,
                 state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
           rw [h3] at h
           injection h with h'
           subst h'
