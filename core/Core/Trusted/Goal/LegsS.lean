@@ -80,14 +80,14 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     does not make) (a run of A that explains a run of S crashes only where the run of S does, crashes included
     in the exchanges, takes no more faults of memory than it, and a fault of a register of the same context for
     each fault of a register of S, in order), on every hardware of S with
-    the same hash, keyed hash and kinds of crash and fault; and when the code of A
+    the same hash, keyed hash, key store and kinds of crash and fault; and when the code of A
     has only sequentially consistent atomics, no run on S executes a plain store marked atomic. -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw (S.SState.start os) tr s →
     S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr → S.OutsideKeeps tr (M.simage p) hw hw.confined →
     (∀ (i : Nat) st k rip t c, tr[i]? = some (st, S.SEv.exec k rip) → st.threads k = some t →
       (M.simage p).decl.ctxOf t.entry = some c → (M.sdeclOf p).device c = false) ∧
-    ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.crashes = hw.crashes ∧ h.faults = hw.faults ∧
+    ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.keyOf = hw.keyOf ∧ h.crashes = hw.crashes ∧ h.faults = hw.faults ∧
       h.cpuFaults = hw.cpuFaults ∧ ReachesBy (M.step p h) (M.init p) es u ∧
       ((emitted CEv.emit es).filter (fun r => match r with | .fault .. => true | _ => false)).length ≤
         (tr.filter fun q => match q.2 with | .fault .. => true | _ => false).length ∧
@@ -105,7 +105,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
     h.cpuFaults = false →
     ∀ hw : S.SHw, hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
     hw.pageBytes = 8 * h.pageWords →
-    ∃ keyOf os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os { hw with keyOf := keyOf } (S.SState.start os) tr s ∧
+    ∃ keyOf os tr s, keyOf = h.keyOf ∧ S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os { hw with keyOf := keyOf } (S.SState.start os) tr s ∧
       S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧ S.OutsideKeeps tr (M.simage p) hw hw.confined ∧
       S.exchangesAll (M.simage p) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
