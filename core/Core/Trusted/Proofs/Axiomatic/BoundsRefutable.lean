@@ -66,7 +66,7 @@ def xGrantUp : Execution :=
   Execution.ofList [.alloc 0 0 1 0 0 1 .data 0 0 (fun _ => none), .grant 0 1 ⟨0, 0, true, 0⟩ none] (fun _ => 0)
 
 /-- B's outside clearance can be violated. -/
-theorem outsideCleared_refutable : ∃ x outside clearance, ¬ OutsideCleared x outside clearance := by
+theorem outsideCleared_refutable (hw : Hw) : ∃ x outside clearance, ¬ OutsideCleared x hw outside clearance := by
   refine ⟨xGrantUp, fun _ => true, fun _ => 0, fun h => ?_⟩
   have hl := (h.1 1 0 1 ⟨0, 0, true, 0⟩ (Or.inl ⟨none, rfl⟩) rfl).1 1 (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, rfl⟩⟩)
   exact absurd hl (by decide)

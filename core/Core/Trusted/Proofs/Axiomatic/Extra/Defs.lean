@@ -25,7 +25,16 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- The declarations the legs of B read. -/
+/-- A plain hardware choice for the parameter bundle: unit durations, one timing cell, nothing confined,
+    no faults (the value of `plainHw` on the A side). -/
+def BParams.hwPlain : Hw :=
+  { dur := fun _ _ => 1, timingCell := fun _ => 0, touch := fun w _ _ => w, isolated := fun _ => false,
+    hash := fun a b => a + b, confined := fun _ => false, faults := false,
+    outsideTouches := fun _ => false, wall := fun _ => 0, cpuFaults := false, crashes := false,
+    specBarrier := false, mca := false }
+
+/-- The declarations the legs of B read, and the hardware choice outside clearance is read at (its page
+    granule decides which cells reach an outside party). -/
 structure BParams where
   d : Option Nat
   budget : Nat → Option Nat
@@ -40,10 +49,11 @@ structure BParams where
   dur : Option (Nat × Nat)
   switches : Nat → Nat → Bool
   device : Ctx → Bool := fun _ => false
+  hw : Hw
 
 /-- The legs of B beyond `GuaranteeList`, in the order of the goal. -/
 def bExtraList (x : Execution) (P : BParams) : List Prop :=
-  [MemoryWithin x P.limit, StoresWithinLabel x, ClausesKept x, OutsideCleared x P.outside P.clearance,
+  [MemoryWithin x P.limit, StoresWithinLabel x, ClausesKept x, OutsideCleared x P.hw P.outside P.clearance,
    SharesConfined x, HoldWithin x P.holdLimit, x.ReleasesDeclared P.release, Typed x, x.ProtocolsKept P.protocol,
    x.ReachKept P.reach P.outside, AskOnce x, SpawnsConfined x P.device, LockRanked x, ErasesOrdered x,
    CrashScoped x P.outside P.dur, x.SwitchesDeclared P.switches]
@@ -64,7 +74,7 @@ def BLegsIndependent : Prop :=
     change declared. -/
 def BParams.neutral (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool) : BParams :=
   ⟨d, budget, recover, fun _ => none, fun _ => false, fun _ => 0, fun _ => none, fun _ _ => true, fun _ => none,
-   fun _ => none, none, fun _ _ => true, fun _ => false⟩
+   fun _ => none, none, fun _ _ => true, fun _ => false, BParams.hwPlain⟩
 
 theorem memoryWithin_none (x : Execution) : MemoryWithin x (fun _ => none) := by
   intro i d lim h
@@ -93,7 +103,7 @@ theorem extra_of_neutral {x : Execution} {d : Option Nat} {budget : Nat → Opti
     {recover : (Nat → Nat) → Bool} (h1 : StoresWithinLabel x) (h2 : ClausesKept x) (h3 : SharesConfined x)
     (h4 : Typed x) (h5 : AskOnce x) (h6 : SpawnsConfined x (fun _ => false)) (h7 : LockRanked x) (h8 : ErasesOrdered x)
     (h9 : CrashScoped x (fun _ => false) none) (h10 : x.SwitchesDeclared (fun _ _ => true))
-    (h11 : ∀ cl, OutsideCleared x (fun _ => false) cl) :
+    (h11 : ∀ cl, OutsideCleared x (BParams.neutral d budget recover).hw (fun _ => false) cl) :
     ∀ j, j < 16 → (bExtraList x (BParams.neutral d budget recover)).getD j True := by
   intro j hj
   rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j

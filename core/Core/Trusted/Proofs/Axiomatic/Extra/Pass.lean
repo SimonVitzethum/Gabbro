@@ -464,7 +464,7 @@ theorem extraGrant : ∀ j, j < 16 → j + 20 ≠ 23 → (bExtraList xGr PGrant)
 theorem indepGrant : (∀ j, j < bLegCount → j ≠ 23 → (bFullList xGr PGrant).getD j True) ∧
     ¬ (bFullList xGr PGrant).getD 23 True := by
   refine ⟨bFull_of (fun j hj _ => xGr_guarantees j hj) extraGrant, fun h => ?_⟩
-  have h' : OutsideCleared xGr (fun c => decide (c = 3)) (fun _ => 0) := h
+  have h' : OutsideCleared xGr PGrant.hw (fun c => decide (c = 3)) (fun _ => 0) := h
   have := (h'.1 1 0 3 hGr (Or.inl ⟨none, rfl⟩) rfl).1 1 (Or.inl ⟨0, 1, 0, .data, 0, ⟨0, 0, _, rfl⟩⟩)
   exact absurd this (by decide)
 
