@@ -38,7 +38,7 @@ def DeclLine.key : DeclLine → Option (Nat × Nat)
   | .row _ | .recover _ | .release _ _ | .deterministic | .ends .. | .terminates _ | .switch _ _ => none
 
 /-- A recovery atom speaks only of words inside the durable region `[b, b + n)`: outside it every word reads
-    as zero, so an atom there is either constant true or unsatisfiable. -/
+    as zero whatever the durable contents are, so an atom there constrains a word the region does not hold. -/
 def RecoverAtom.inRegion (b n : Nat) : RecoverAtom → Prop
   | .eq l _ => b ≤ l ∧ l < b + n
   | .ne l _ => b ≤ l ∧ l < b + n
@@ -68,7 +68,9 @@ guessing bound has `p < r` with `0 < k`, a declared share is above zero), a boun
     declared privacy or guessing bound carry a label above the lowest and one no outside party may read (so
     noninterference at the lowest level keeps them out of the time of every step and the shared cells a
     co-resident party probes, and at each party's clearance out of the memory that party reads: neither of
-    which the privacy bound measures), and no line after the header looks
+    which the privacy bound measures), a recovery condition stands only with a declared durable region of
+    positive size holding every atom's words, two asking devices ask disjoint question progressions with
+    explicit queue bases, and no line after the header looks
     like a declaration (`declareLine`, look-alike letters included). -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
