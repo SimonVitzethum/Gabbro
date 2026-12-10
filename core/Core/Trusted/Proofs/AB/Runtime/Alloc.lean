@@ -313,14 +313,14 @@ theorem reading_disjoint {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : M
     · exact Or.inr (Or.inr (Or.inr h))
 
 /-- A step keeps the record of a word a context wrote unless it creates a cell covering the word without keeping
-    its contents, erases a cell covering it, is a fault setting it, or is a crash and the word lies outside the
+    its contents, erases a cell covering it, is a fault zeroing it, or is a crash and the word lies outside the
     durable region. -/
 theorem apply_written_keep (s : State) (r : Step) {x : Ctx × Loc} (h : x ∈ s.written) :
     x ∈ (Step.apply s r).written ∨
       (∃ c b size lb kd p du ly ex, r = .alloc c b size lb kd p du ly ex ∧ s.keeps c b size lb kd ex = false ∧
         b ≤ x.2 ∧ x.2 < b + size) ∨
       (∃ cz e, r = .erase cz e ∧ e.loc ≤ x.2 ∧ x.2 < e.loc + (s.cells e.loc).elim 1 Cell.size) ∨
-      (∃ v, r = .fault x.2 v) ∨
+      (r = .fault x.2 0) ∨
       (r = .crash ∧ s.inDurable x.2 = false) := by
   cases r with
   | alloc c b size lb kd p du ly ex =>
@@ -354,14 +354,20 @@ theorem apply_written_keep (s : State) (r : Step) {x : Ctx × Loc} (h : x ∈ s.
       rw [decide_eq_false hm]
       rfl
   | fault l v =>
-    by_cases hm : x.2 = l
-    · rw [← hm]
-      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨v, rfl⟩)))
+    by_cases hv : v = 0
+    · subst hv
+      by_cases hm : x.2 = l
+      · rw [← hm]
+        exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · left
+        refine List.mem_filter.mpr ⟨h, ?_⟩
+        show (!decide (x.2 = l)) = true
+        rw [decide_eq_false hm]
+        rfl
     · left
-      refine List.mem_filter.mpr ⟨h, ?_⟩
-      show (!decide (x.2 = l)) = true
-      rw [decide_eq_false hm]
-      rfl
+      show x ∈ (if v = 0 then s.written.filter fun p => !decide (p.2 = l) else s.written)
+      rw [if_neg hv]
+      exact h
   | crash =>
     cases hd : s.inDurable x.2 with
     | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)

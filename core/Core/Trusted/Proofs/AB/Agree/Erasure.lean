@@ -9,7 +9,7 @@ public import Core.Trusted.Proofs.Ref.RaceSteps
   between the write and the switch an erasure comes that zeroes the written word; A orders it after the write
   (an erasure does not overtake an earlier write of a word it covers in the same start; across a crash every
   step is ordered) and before the switch. A word a context of the program wrote into a secret cell of the
-  domain is recorded until a creation or an erasure covering it, a fault setting it or a crash outside the
+  domain is recorded until a creation or an erasure covering it, a fault zeroing it or a crash outside the
   durable region; A lets no context leave the domain while the cell is still the newest at its base and such a
   record remains.
 -/
@@ -271,7 +271,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       (∃ n size label kind purpose, (readX dom dR run).Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly', w < u → u < i →
         (readX dom dR run).event u ≠ some (.alloc c' h.base size' gen' o' l' k' p' d'' ly')) →
-      (∃ z, ((readX dom dR run).Zeroes z e.loc ∨ ∃ v, (readX dom dR run).Faults z e.loc v) ∧ w < z ∧ z < i) ∨
+      (∃ z, ((readX dom dR run).Zeroes z e.loc ∨ ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, (readX dom dR run).event k = some .crash ∧ w < k ∧ k < i) ∧
         ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
   intro i c d' he d hdi w h e a dur hew hwr hout hwi ⟨n, size, label, kind, purpose, ⟨cn, dn, lyn, hn⟩, hlab⟩ hnoalloc
@@ -346,7 +346,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     generalize run[k] = st
     intro hkout hgk
     rcases apply_written_keep _ st hkin with h' | ⟨c0, b, size0, lb, kd, p, du, ly, ex, hst, hkeep, hb1, hb2⟩ |
-        ⟨cz, e', hst, hz1, hz2⟩ | ⟨v0, hst⟩ | ⟨hst, hnd⟩
+        ⟨cz, e', hst, hz1, hz2⟩ | hst | ⟨hst, hnd⟩
     · exact absurd h' hkout
     · subst hst
       have hnk : ¬ (readX dom dR run).KeepsAt k := by
@@ -359,7 +359,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       exact Or.inl ⟨k, Or.inl (Or.inr ⟨cz, toHandle e', ev_of_run (dom := dom) (dR := dR) hgk,
         covers_of_erase hR hgk hz1 hz2⟩), by omega, by omega⟩
     · subst hst
-      exact Or.inl ⟨k, Or.inr ⟨v0, ev_of_run (dom := dom) (dR := dR) hgk⟩, by omega, by omega⟩
+      exact Or.inl ⟨k, Or.inr ⟨0, ev_of_run (dom := dom) (dR := dR) hgk, rfl⟩, by omega, by omega⟩
     · subst hst
       refine Or.inr ⟨⟨k, (crash_reading (dR := dR) (dom := dom)).mp hgk, by omega, by omega⟩, fun b n hd hin => ?_⟩
       have hdr : ((State.empty dom dR).after (run.take k)).durRegion = some (b, n) :=
