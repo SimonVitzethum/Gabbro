@@ -9,8 +9,9 @@ public import Core.Trusted.Runs.Fair
   message and write of the outside, and every crash of the hardware or the host, stays free. A send on a linked channel is delivered at once, or
   lost when the receiver cannot receive (it has not started or has ended). Each link carries one session
   that both ends declare, `a` as side `false` and `b` as side `true`: transitions
-  `(state, direction, question, next state)` from state `0`. Until a message is lost or a program crashes,
-  the messages over every link walk its session; and, when the links go up a ranking of the programs (no
+  `(state, direction, question, next state)` from state `0`. Over every stretch between successive crashes
+  of one of its ends (a lost message ends a stretch), the messages over every link walk its session from
+  the start state; and, when the links go up a ranking of the programs (no
   cycle of callers, `Wiring.Ranked`), on fair runs no group of contexts waits for ever, each for a linked
   message from another member of the group (no cycle of waits across programs).
 -/

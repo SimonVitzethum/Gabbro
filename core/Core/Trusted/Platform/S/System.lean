@@ -214,7 +214,7 @@ noncomputable def endViewS (imgs : Nat → SImage) (trs : Nat → STrace) (dlv :
     walked from the session's start state again. -/
 noncomputable def endViewSegS (imgs : Nat → SImage) (trs : Nat → STrace) (dlv : Nat → Nat → Option Nat)
     (e : Nat × Nat × Nat × Nat) (side : Bool) : List (Option (Bool × Nat)) :=
-  ((((List.range (trs e.1).length).foldl (fun acc i =>
+  ((List.range (trs e.1).length).foldl (fun acc i =>
     let (out, lastReset) := acc
     match (trs e.1)[i]? with
     | some (_, SEv.crash) => (out ++ [none], lastReset)
@@ -234,12 +234,12 @@ noncomputable def endViewSegS (imgs : Nat → SImage) (trs : Nat → STrace) (dl
                 | _ => false).getLast?
               match bc with
               | some cMax =>
-                if lastReset < cMax then (out ++ [none, some (!side, o.2.1)], cMax)
+                if lastReset.all (· < cMax) then (out ++ [none, some (!side, o.2.1)], some cMax)
                 else (out ++ [some (!side, o.2.1)], lastReset)
               | none => (out ++ [some (!side, o.2.1)], lastReset)
           | _ => acc
         else acc
-    | _ => acc) ([], 0))).1
+    | _ => acc) ([], none)).1
 
 /-- Thread `t` advances at step `i` of a trace: a system call of it that reaches the outside or starts or ends a
     thread (as `Advances`), or an instruction or system call of it that realises a synchronising operation of

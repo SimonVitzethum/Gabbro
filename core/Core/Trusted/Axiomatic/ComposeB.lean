@@ -82,30 +82,40 @@ def endStep (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Na
 /-- The session steps program `k` sees on link `l`, in the order of its events, segmented at the crashes
     that restart a session: `k`'s own crash is a marker (`none`); the first arrival of a message the peer
     sent after a crash of the peer is preceded by a marker and kept as the new stretch's first step; and
-    `k`'s first send that has not arrived ends its stretch (the step is kept, the rest dropped), since a
-    loss restarts neither end — only a crash does. -/
+    `k`'s first send that has not arrived ends its stretch (the step is kept, the rest dropped until a
+    crash — its own, or the peer's, shown by such a first post-crash arrival — begins a new one), since a
+    loss restarts neither end. -/
 def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (k : Nat) :
     List (Option (Bool × Nat)) :=
   let (_, mine, peer, peerCh) := linkSide l k
-  (((List.range (xs k).size).foldl (fun acc i =>
+  ((List.range (xs k).size).foldl (fun acc i =>
     let (out, stopped, lastReset) := acc
-    if stopped then acc
-    else match (xs k).event i with
+    match (xs k).event i with
     | some .crash => (out ++ [none], false, lastReset)
     | _ => match endStep l xs dlv k i with
       | none => acc
       | some step =>
-        if (sentQid (xs k) mine i).isSome && (dlv k i).isNone then
+        if stopped then
+          match arrivalFrom xs dlv peer peerCh i with
+          | some i' =>
+            let bc := ((List.range i').filter fun c => (xs peer).event c = some .crash).getLast?
+            match bc with
+            | some cMax =>
+              if lastReset.all (· < cMax) then (out ++ [none, some step], false, some cMax)
+              else acc
+            | none => acc
+          | none => acc
+        else if (sentQid (xs k) mine i).isSome && (dlv k i).isNone then
           (out ++ [some step], true, lastReset)
         else match arrivalFrom xs dlv peer peerCh i with
           | some i' =>
             let bc := ((List.range i').filter fun c => (xs peer).event c = some .crash).getLast?
             match bc with
             | some cMax =>
-              if lastReset < cMax then (out ++ [none, some step], false, cMax)
+              if lastReset.all (· < cMax) then (out ++ [none, some step], false, some cMax)
               else (out ++ [some step], false, lastReset)
             | none => (out ++ [some step], false, lastReset)
-          | none => (out ++ [some step], false, lastReset)) ([], false, 0)).1
+          | none => (out ++ [some step], false, lastReset)) ([], false, none)).1
 
 /-- Context `c` of program `k` waits at the end of `x` for a linked message from program `k'`: it has started in
     this start and come to
