@@ -391,9 +391,18 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       rcases htouch with ht | ht
       · exact Or.inl (readsMem_read.mp ht)
       · exact Or.inr (writesMem_read.mp ht)
-    have hvl : via.loc = l := by rw [← hl, ← hvia]; rfl
+    obtain ⟨a, size, o, lb, kd, pu, hcr, h1, h2⟩ := hl
+    have hbase : via.loc = h.base := congrArg Handle.base hvia
+    have hgen : via.gen = h.gen := congrArg Handle.gen hvia
+    have hcov : (readX dom dR run).Covers (toHandle via) l := by
+      refine ⟨a, size, o, lb, kd, pu, ?_, ?_, ?_⟩
+      · rw [hbase, hgen]; exact hcr
+      · rw [hbase]; exact h1
+      · rw [hbase]; exact h2
+    obtain ⟨cell, hcell, hr1, hr2⟩ := (cover_iff hR hrj rfl l).mpr hcov
     exact Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-      (Or.inr (Or.inr (Or.inr ⟨run[i], l, c, via, List.getElem?_eq_getElem hki, htouch', hrj, hvl,
+      (Or.inr (Or.inr (Or.inr ⟨run[i], l, c, via, List.getElem?_eq_getElem hki, htouch', hrj, hr1,
+        by rw [hcell]; exact hr2,
         fun hs => hno (Or.inl (stepHb_read hR hs)), fun hs => hno (Or.inr (stepHb_read hR hs))⟩))))))))
 
 end Gabbro.Core.AB
