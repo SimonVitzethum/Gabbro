@@ -103,8 +103,8 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ q p r ws, some (DeclLine.privacy q p r) ∈ declsOf text → some (DeclLine.random q ws) ∉ declsOf text) ∧
     (∀ c l k, some (DeclLine.entry c l) ∈ declsOf text → some (DeclLine.outside c k) ∉ declsOf text) ∧
     (∀ c l, some (DeclLine.entry c l) ∈ declsOf text →
-      (headerOf text).length ≤ l ∧
-      l < (splitChars (· == '\n') (stripText 0 text.toList)).length) ∧
+      ((splitCharsAll (· == '\n') (stripText 0 text.toList)).takeWhile headerLine).length ≤ l ∧
+      l < (splitCharsAll (· == '\n') (stripText 0 text.toList)).length) ∧
     (∀ n, some (DeclLine.constTime n) ∈ declsOf text → n < 2 ^ 64) ∧
     (∀ i, some (DeclLine.row i) ∈ declsOf text → i < 2 ^ 64) ∧
     (∀ c n, some (DeclLine.budget c n) ∈ declsOf text → c < 2 ^ 64 ∧ n < 2 ^ 64) ∧

@@ -148,6 +148,14 @@ def splitChars (sep : Char → Bool) (cs : List Char) : List (List Char) :=
     | [] => [[ch]]
     | w :: ws => (ch :: w) :: ws) [[]]).filter fun w => !w.isEmpty
 
+/-- The pieces of `cs` between separators, empty pieces included: the raw lines of a text, whose count
+    entry lines (`declare entry C L`, counted from 0) are measured against. -/
+def splitCharsAll (sep : Char → Bool) (cs : List Char) : List (List Char) :=
+  cs.foldr (fun ch acc => if sep ch then [] :: acc else
+    match acc with
+    | [] => [[ch]]
+    | w :: ws => (ch :: w) :: ws) [[]]
+
 /-- A decimal number: a nonempty run of digits. -/
 def natOfChars (cs : List Char) : Option Nat :=
   if !cs.isEmpty && cs.all (fun ch => decide ('0'.toNat ≤ ch.toNat ∧ ch.toNat ≤ '9'.toNat)) then
