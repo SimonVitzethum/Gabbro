@@ -67,7 +67,7 @@ public import Core.Trusted.Platform.Devices
                                    one domain); a spawned context starts in the domain declared for it
     declare entry C L              the code of context C begins with the text from line L (counted from 0);
                                    on S its threads are the ones started at the code the rules produce
-                                   for that line (context 0 begins at the start of the code)
+                                   for that line (undeclared, context 0 begins at the start of the code)
     declare os N                   the program runs under host contract N of the catalogue (`S.osCatalogue`);
                                    a number the catalogue does not hold is refused
 

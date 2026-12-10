@@ -66,7 +66,7 @@ guessing bound has `p < r` with `0 < k`, a declared share is above zero), a boun
     weights of every random question add up to more than zero and number at most `2 ^ 64` (every draw a word),
     a guessing bound is declared only of a random question and a privacy bound only of one that is not
     random (whose answer the outside gives), no entry names an outside party (whose code
-    runs outside the program), no item is declared twice (`DeclLine.key`), the answers of a question with a
+    runs outside the program), two contexts share no entry line, no item is declared twice (`DeclLine.key`), the answers of a question with a
     declared privacy or guessing bound carry a label above the lowest and one no outside party may read (so
     noninterference at the lowest level keeps them out of the time of every step and the shared cells a
     co-resident party probes, and at each party's clearance out of the memory that party reads: neither of
