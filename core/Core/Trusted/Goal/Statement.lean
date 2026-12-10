@@ -417,8 +417,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → (stripText? 0 p.toList).isSome) ∧
   -- The elaboration reads only the declarations and the sites of the text, and names only its sites:
   -- a model whose elaboration decoded witnesses from the text itself would elaborate two texts with the
-  -- same declarations and sites apart. (How expressions elaborate to the instructions between the sites
-  -- is the elaborator's, outside the trusted base yet.)
+  -- same declarations and sites apart. PROVISIONAL: this also forbids a faithful elaboration of the
+  -- effect-free instructions between sites (their immediates are text too); it must be replaced by the
+  -- trusted elaborateText reading the whole text, before any real elaborator exists.
   (∀ p pc s, M.accepts p → M.siteOf p pc = some s → s < (sitesOf p).length) ∧
   (∀ p p', M.accepts p → M.accepts p' → declsOf p = declsOf p' → sitesOf p = sitesOf p' →
     M.elaborate p = M.elaborate p') ∧
