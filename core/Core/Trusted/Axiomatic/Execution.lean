@@ -160,7 +160,7 @@ open Classical in
     which is then happens-before maximal), else the starting domain. Where `DomainAt` admits several
     domains (incomparable spawns), this picks the index-last one: a candidate observer time, never an
     intersection or union of candidates. -/
-def Execution.domainAtDet (x : Execution) (c : Ctx) (i : Nat) : Nat :=
+noncomputable def Execution.domainAtDet (x : Execution) (c : Ctx) (i : Nat) : Nat :=
   let sws := (List.range i).filterMap fun s => match x.event s with
     | some (.switchDomain c' d) =>
         if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
