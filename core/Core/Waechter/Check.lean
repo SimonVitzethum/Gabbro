@@ -58,8 +58,11 @@ private meta def sourceBatches (items : Array Source) : Array (Array Source) := 
     batches := batches.push (items.extract start (start + batchSize))
   return batches
 
-/-- The Core definitions a term uses, transitively through the values of definitions. -/
-private meta def coreDefinitionsOf (env : Environment) (e : Expr) : Array Name := Id.run do
+/-- The Core definitions a term uses, transitively through the values of definitions (opaque definitions
+    included: an opaque helper hides its body from the kernel checker of the build, not from this audit).
+    The second component reports that the audit budget ran out with work left: silently auditing part of a
+    model is not auditing it. -/
+private meta def coreDefinitionsOf (env : Environment) (e : Expr) : Array Name × Bool := Id.run do
   let mut seen : NameSet := {}
   let mut out := #[]
   let mut todo := e.getUsedConstants.toList
@@ -78,10 +81,13 @@ private meta def coreDefinitionsOf (env : Environment) (e : Expr) : Array Name :
       | some (.defnInfo dv) =>
         out := out.push n
         todo := dv.value.getUsedConstants.toList ++ todo
+      | some (.opaqueInfo ov) =>
+        out := out.push n
+        todo := ov.value.getUsedConstants.toList ++ todo
       | _ => pure ()
-  return out
+  return (out, !todo.isEmpty)
 
-/-- A goal theorem has exactly the shape `GabbroGoal M`: the catalogue of rows is the one of the trusted base
+/-- A goal theorem has exactly the shape `GabbroGoal M` (found by type shape, whatever its name): the catalogue of rows is the one of the trusted base
     (`catalogue`), not chosen by the theorem, and its only premises are the hardware rows and the
     fairness of hardware and host that `GabbroGoal` names (PERFECT-MODEL §8.6 item 6). Its model is
     computed: no Core definition the model uses is noncomputable or replaced by other code
@@ -89,19 +95,23 @@ private meta def coreDefinitionsOf (env : Environment) (e : Expr) : Array Name :
     checker cannot be a proposition about the runs of the program. -/
 private meta def goalShapeErrors (env : Environment) (decls : Array Name) : Array String :=
   decls.flatMap fun name =>
-    match name with
-    | .str _ "gabbro_goal" =>
-      match env.find? name with
-      | some ci =>
-        if ci.type.getAppFn.constName? == some `Gabbro.Core.Goal.GabbroGoal then
+    match env.find? name with
+    | some ci =>
+      if ci.type.getForallBody.getAppFn.constName? == some `Gabbro.Core.Goal.GabbroGoal then
+        if (match ci.type with | .forallE .. => true | _ => false) then
+          #[s!"{name} does not have the shape GabbroGoal M: a goal theorem has no premise beyond the hardware rows and the fairness of hardware and host"]
+        else
           let model := ci.type.getAppArgs.back?.getD (.sort .zero)
-          (coreDefinitionsOf env model).filterMap fun d =>
+          let (defs, overflow) := coreDefinitionsOf env model
+          (if overflow then #[s!"{name}: the model's definition closure exceeds the audit budget; raise the budget deliberately, never audit part of a model"] else #[]) ++
+          defs.filterMap fun d =>
             if isNoncomputable env d || (Compiler.getImplementedBy? env d).isSome || isExtern env d then
               some s!"{name}: the model uses {d}, which is not computed; the checker and the elaboration are computed functions"
             else none
-        else #[s!"{name} does not have the shape GabbroGoal M: a goal theorem has no premise beyond the hardware rows and the fairness of hardware and host"]
-      | none => #[]
-    | _ => #[]
+      else if (match name with | .str _ s => s == "gabbro_goal" | _ => false) then
+        #[s!"{name} does not have the shape GabbroGoal M: a goal theorem has no premise beyond the hardware rows and the fairness of hardware and host"]
+      else #[]
+    | none => #[]
 
 /-- The explicit binder types of a type, outermost first. -/
 private meta def explicitBinderTypes : Expr → List Expr
