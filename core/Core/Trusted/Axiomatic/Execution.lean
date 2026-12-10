@@ -154,6 +154,27 @@ def Execution.DomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
       ∀ t d', x.po s t → x.po t i → x.event t ≠ some (.switchDomain c d')) ∨
   ((∀ s d', x.po s i → x.event s = some (.switchDomain c d') → x.CrashBetween s i) ∧ x.StartDomainAt c i d)
 
+open Classical in
+/-- A fixed domain of context `c` at event `i`: the domain of the last switch of `c` in program order
+    before `i` since the last crash, else of the last spawn of `c` before `i` in happens-before (by index,
+    which is then happens-before maximal), else the starting domain. Where `DomainAt` admits several
+    domains (incomparable spawns), this picks the index-last one: a candidate observer time, never an
+    intersection or union of candidates. -/
+def Execution.domainAtDet (x : Execution) (c : Ctx) (i : Nat) : Nat :=
+  let sws := (List.range i).filterMap fun s => match x.event s with
+    | some (.switchDomain c' d) =>
+        if c' == c && decide (x.po s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+    | _ => none
+  match sws.getLast? with
+  | some (_, d) => d
+  | none =>
+    let sps := (List.range i).filterMap fun s => match x.event s with
+      | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
+      | _ => none
+    match sps.getLast? with
+    | some (_, d) => d
+    | none => x.domain0 c
+
 /-- The cell of the handle `h` covers the word `l`. -/
 def Execution.Covers (x : Execution) (h : Handle) (l : Nat) : Prop :=
   ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧

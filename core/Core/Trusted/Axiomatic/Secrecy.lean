@@ -96,10 +96,12 @@ def Execution.CellAbove (x : Execution) (h : Handle) (ℓ : Nat) : Prop :=
 open Classical in
 /-- The time of event `i` as an observer sees it: the durations of all earlier events (by index), since
     every domain may delay every other on shared hardware; for a domain that is time-partitioned
-    (`isolated`, a selected row), only the durations of the earlier events in that domain. -/
+    (`isolated`, a selected row), only the durations of the earlier events in that domain, where the domain
+    of an event is the deterministic one of `domainAtDet` (its context's last switch or spawn by index). -/
 noncomputable def Execution.timeAt (x : Execution) (isolated : Nat → Bool) (i : Nat) : Nat :=
-  (((List.range i).filter fun j => decide (∃ e, x.event i = some e ∧ ∀ dm, x.DomainAt e.ctx i dm →
-    (isolated dm = false ∨ ∃ f, x.event j = some f ∧ x.DomainAt f.ctx j dm)))).map x.durAt).sum
+  (((List.range i).filter fun j => decide (∃ e, x.event i = some e ∧
+    (isolated (x.domainAtDet e.ctx i) = false ∨
+      ∃ f, x.event j = some f ∧ x.DomainAt f.ctx j (x.domainAtDet e.ctx i))))).map x.durAt).sum
 
 open Classical in
 /-- What the observer at level `ℓ` sees of an event, under the declared releases `release`: a write is seen
