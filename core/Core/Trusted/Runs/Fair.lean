@@ -65,12 +65,20 @@ inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Pro
   | poll {c d : Ctx} {r k off : Reg} {order : Order} {ty width : Nat} {cap : Cap} :
       u.ref.ended c = false → code.instr (u.ctl c).pc = some (.load r k off order ty width) → d ≠ c → device d = true →
       (u.ctl c).cap k ∈ u.ref.held c →
-      cap ∈ u.ref.held d → cap.write = true → cap.loc = ((u.ctl c).cap k).loc → Waiting code device u d →
+      cap ∈ u.ref.held d → cap.write = true → cap.loc = ((u.ctl c).cap k).loc →
+      cap.gen = ((u.ctl c).cap k).gen →
+      (∃ cell, u.ref.cells cap.loc = some cell ∧
+        (u.ctl c).cap k |>.loc + (u.ctl c).reg off < cap.loc + cell.size) →
+      Waiting code device u d →
       Waiting code device u c
   | pollAsked {c d : Ctx} {r k off : Reg} {order : Order} {ty width q : Nat} {cap : Cap} :
       u.ref.ended c = false → code.instr (u.ctl c).pc = some (.load r k off order ty width) → d ≠ c → device d = true →
       (u.ctl c).cap k ∈ u.ref.held c →
-      cap ∈ u.ref.held d → cap.write = true → cap.loc = ((u.ctl c).cap k).loc → (d, q) ∈ u.ref.askedBy →
+      cap ∈ u.ref.held d → cap.write = true → cap.loc = ((u.ctl c).cap k).loc →
+      cap.gen = ((u.ctl c).cap k).gen →
+      (∃ cell, u.ref.cells cap.loc = some cell ∧
+        (u.ctl c).cap k |>.loc + (u.ctl c).reg off < cap.loc + cell.size) →
+      (d, q) ∈ u.ref.askedBy →
       newestReceived u.ref d q = none → Waiting code device u c
 
 /-- A step that completes a synchronisation with another context or reaches the outside: a context is started
