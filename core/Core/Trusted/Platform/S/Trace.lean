@@ -160,6 +160,15 @@ def STrace.ends (tr : STrace) (i k : Nat) : Prop :=
   ∃ s k' n args r ps, tr[i]? = some (s, SEv.call k' n args r ps) ∧ (s.threads k).map Thread.done = some false ∧
     ((tr[i + 1]?).bind fun p => p.1.threads k).map Thread.done = some true
 
+/-- An ending step lies in the trace: `ends` at `i` already bounds `i`, so a `Fin`-indexed form would
+    add nothing; thread indices stay `Nat`, threads being an unbounded slot map. -/
+theorem STrace.ends_lt {tr : STrace} {i k : Nat} (h : tr.ends i k) : i < tr.length := by
+  obtain ⟨s, k', n, args, r, ps, hi, -, -⟩ := h
+  by_contra hc
+  push_neg at hc
+  rw [List.getElem?_eq_none_iff.mpr hc] at hi
+  cases hi
+
 /-- The step at `i` forces out thread `j`: a stop call of another thread that names it while it runs. -/
 def STrace.stops (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
   ∃ s k n args r ps t, tr[i]? = some (s, SEv.call k n args r ps) ∧ img.io.stops n = true ∧ args.getD 0 0 = j ∧

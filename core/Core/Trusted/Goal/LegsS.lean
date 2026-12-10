@@ -70,8 +70,9 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     its host contract and on hardware its rows admit, exchanges with the outside, in one order and context by
     context, what some run of A of the program does, and each context of the program realises the same
     operations of the language, in order (so the marked operations of the code are those of the program, none
-    left out and none made up; spawns, ends, erasures, persists, questions and fences carry no mark: S's own
-    legs and the exchanges cover them); a declared device is part of the host on S: no thread of the image runs it, and the program's
+    left out and none made up; spawns, ends, erasures, persists, questions and fences carry no mark: the
+    exchanges cover what leaves the program, S's own legs cover the ends and spawns, and an ordinary end is
+    a step of its own on A (`endCtx`) and a done flag on S, never an exchange); a declared device is part of the host on S: no thread of the image runs it, and the program's
     exchanges with it are compared, never its own; every run of A whose outside answers only questions asked and
     passes the program no memory at all (the host of S maps memory only on a call, which A's outside does not
     model) is done so by a run on S under such
