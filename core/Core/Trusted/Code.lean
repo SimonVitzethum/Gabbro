@@ -411,8 +411,10 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
   | .forward idx => ∃ r k off order ty width a' v, code.instr l.pc = some (.load r k off order ty width) ∧
       fw[idx]? = some (a', v) ∧ (a' = l.addr k off ∨ hw.storeBypass = true)
   | .pass => ∃ i, code.instr l.pc = some i ∧ i.passable = true
-  | .alloc _ => ∃ k size label kind purpose layout exec,
-      code.instr l.pc = some (.alloc k size label kind purpose layout exec)
+  | .alloc _ => (∃ k size label kind purpose layout exec,
+      code.instr l.pc = some (.alloc k size label kind purpose layout exec)) ∨
+      ∃ k st size label kind purpose layout exec,
+      code.instr l.pc = some (.allocS k st size label kind purpose layout exec)
   | .current _ => (∃ r k off order ty width, code.instr l.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
 
@@ -478,6 +480,14 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
       Transient code hw s c tl fw n (l.withCap k ⟨base, 0, true⟩)
         (hw.touch w (.alloc k size label kind purpose layout exec)
           (touchOf l (l.withCap k ⟨base, 0, true⟩) (.alloc k size label kind purpose layout exec))) w' sc →
+      Transient code hw s c tl fw (n + 1) l w w' (.alloc base :: sc)
+  /-- A reporting allocation runs transiently as an allocation, reporting success in its status register. -/
+  | allocS {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} {k st size : Reg} {label kind purpose : Nat}
+      {layout : Nat → Option (Nat × Nat)} {exec : Bool} {sc : List TChoice} (base : Nat) :
+      code.instr l.pc = some (.allocS k st size label kind purpose layout exec) →
+      Transient code hw s c tl fw n ((l.withCap k ⟨base, 0, true⟩).set st 1 0)
+        (hw.touch w (.allocS k st size label kind purpose layout exec)
+          (touchOf l ((l.withCap k ⟨base, 0, true⟩).set st 1 0) (.allocS k st size label kind purpose layout exec))) w' sc →
       Transient code hw s c tl fw (n + 1) l w w' (.alloc base :: sc)
   /-- A choice the run cannot take where it stands ends the run there, as the hardware squashes it: every script
       runs as far as it fits. -/

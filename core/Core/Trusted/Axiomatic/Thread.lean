@@ -268,8 +268,10 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
   | .forward idx => ∃ r k off order ty width a' v, code.instr t.pc = some (.load r k off order ty width) ∧
       fw[idx]? = some (a', v) ∧ (a' = t.addr k off ∨ hw.storeBypass = true)
   | .pass => ∃ ins, code.instr t.pc = some ins ∧ ins.passable = true
-  | .alloc _ => ∃ k size label kind purpose layout exec,
-      code.instr t.pc = some (.alloc k size label kind purpose layout exec)
+  | .alloc _ => (∃ k size label kind purpose layout exec,
+      code.instr t.pc = some (.alloc k size label kind purpose layout exec)) ∨
+      ∃ k st size label kind purpose layout exec,
+      code.instr t.pc = some (.allocS k st size label kind purpose layout exec)
   | .current _ => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
 
@@ -340,6 +342,15 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
         (hw.touch w (.alloc k size label kind purpose layout exec)
           (t.touchOf { t with cap := fun r => if r = k then ⟨base, 0, true⟩ else t.cap r, pc := t.pc + 1 }
             (.alloc k size label kind purpose layout exec))) w' sc →
+      TransientB x code hw c i fw (n + 1) t w w' (.alloc base :: sc)
+  /-- A reporting allocation runs transiently as an allocation, reporting success in its status register. -/
+  | allocS {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {k st size : Reg} {label kind purpose : Nat}
+      {layout : Nat → Option (Nat × Nat)} {exec : Bool} {sc : List TChoice} (base : Nat) :
+      code.instr t.pc = some (.allocS k st size label kind purpose layout exec) →
+      TransientB x code hw c i fw n ({ t with cap := fun r => if r = k then ⟨base, 0, true⟩ else t.cap r, pc := t.pc + 1 }).put st 1 0
+        (hw.touch w (.allocS k st size label kind purpose layout exec)
+          (t.touchOf ({ t with cap := fun r => if r = k then ⟨base, 0, true⟩ else t.cap r, pc := t.pc + 1 }).put st 1 0
+            (.allocS k st size label kind purpose layout exec))) w' sc →
       TransientB x code hw c i fw (n + 1) t w w' (.alloc base :: sc)
   /-- A choice the run cannot take where it stands ends the run there, as in A. -/
   | squash {fw : List (Nat × Nat)} {t : TCtl} {w : Nat} {ch : TChoice} {sc : List TChoice} :
