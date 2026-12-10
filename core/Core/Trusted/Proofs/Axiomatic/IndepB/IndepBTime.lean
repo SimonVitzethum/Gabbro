@@ -166,14 +166,14 @@ theorem xTime_crypto : CryptoHygiene xTime := by
       · cases heq
         obtain ⟨c, dur, _, ha⟩ := hc
         rcases xTime_cases n _ ha with ⟨_, heq2⟩ | ⟨_, heq2⟩
-        · cases heq2
+        · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
         · cases heq2
     · rcases xTime_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
       · cases heq
         obtain ⟨c, dur, _, ha⟩ := hc
         rcases xTime_cases n _ ha with ⟨_, heq2⟩ | ⟨_, heq2⟩
-        · cases heq2
+        · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
         · cases heq2
 
 /-- The time run satisfies every control, flow and secret guarantee but time. -/
