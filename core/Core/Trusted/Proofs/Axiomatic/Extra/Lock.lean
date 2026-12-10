@@ -48,7 +48,7 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
   have hs : ∀ {i : Nat} {e : Ev}, (Execution.ofList evs dom).event i = some e → lockishEv e = true :=
     fun he => lockish_of h he
   intro j hj
-  have hj' : j < 20 := hj
+  have hj' : j < 19 := hj
   interval_cases j
   · show (Execution.ofList evs dom).WellFormed
     exact hwf

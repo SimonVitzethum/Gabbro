@@ -305,7 +305,7 @@ theorem erasure_independent_core :
     ¬ (GuaranteeList xErase (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[14]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 20 := hj
+    have hj' : j < 19 := hj
     interval_cases j
     · show xErase.WellFormed; exact xErase_wf
     · show Spatial xErase; exact xErase_spatial

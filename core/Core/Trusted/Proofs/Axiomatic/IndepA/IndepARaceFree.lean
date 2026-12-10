@@ -352,7 +352,7 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
       · have eAlloc : runRaceFree.event 0 =
             some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => some (0, 1))) := rfl
         have hg : Execution.Gives runRaceFree 0 ⟨0, 0, true⟩ 0 :=
-          gives_alloc_of eAlloc rfl rfl
+          gives_alloc_of eAlloc rfl
         refine ⟨0, runRaceFree_hb04, hg, ?_⟩
         intro l h1l h2l
         have l1 := runRaceFree_fwd _ _ h1l

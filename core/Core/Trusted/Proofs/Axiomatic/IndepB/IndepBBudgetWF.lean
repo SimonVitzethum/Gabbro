@@ -227,7 +227,7 @@ theorem budgetsMet_independent_core :
     ¬ (GuaranteeList xBudget (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[15]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 20 := hj
+    have hj' : j < 19 := hj
     interval_cases j
     · show xBudget.WellFormed; exact xBudget_wf
     · show Spatial xBudget; exact xBudget_rest.1

@@ -141,7 +141,7 @@ theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
   intro h
   have eAlloc : runNoLeak.event 0 =
       some (Ev.alloc 0 0 10 0 0 0 CellKind.data 0 0 (fun _ => none)) := rfl
-  have hg : Execution.Gives runNoLeak 0 ⟨0, 0, true⟩ 0 := gives_alloc_of eAlloc rfl rfl
+  have hg : Execution.Gives runNoLeak 0 ⟨0, 0, true⟩ 0 := gives_alloc_of eAlloc rfl
   have hholds : runNoLeak.Holds 0 ⟨0, 0, true⟩ 1 :=
     ⟨0, runNoLeak_hb01, hg, by
       intro l h1l h2l
@@ -207,7 +207,7 @@ theorem noleak_independent_core :
     ¬ (GuaranteeList runNoLeak (some 0) (fun _ => none) (fun _ => true) (fun _ => false))[6]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
-    have hj22 : j < 20 := hj
+    have hj22 : j < 19 := hj
     have hdisj : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 := by omega
     rcases hdisj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · show runNoLeak.WellFormed

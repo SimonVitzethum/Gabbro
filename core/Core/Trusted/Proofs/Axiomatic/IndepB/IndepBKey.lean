@@ -251,7 +251,7 @@ theorem cryptoHygiene_independent_core :
     ¬ (GuaranteeList xKey (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false))[13]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 20 := hj
+    have hj' : j < 19 := hj
     interval_cases j
     · show xKey.WellFormed; exact xKey_wf
     · show Spatial xKey; exact xKey_spatial

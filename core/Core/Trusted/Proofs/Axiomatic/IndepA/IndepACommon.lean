@@ -48,9 +48,9 @@ theorem gives_grant_of {x : Execution} {c : Ctx} {h : Handle} {s d : Nat} {a : O
 theorem gives_alloc_of {x : Execution} {c : Ctx} {h : Handle} {s : Nat}
     {size owner label : Nat} {kind : CellKind} {purpose dur : Nat} {ly : Nat → Option (Nat × Nat)}
     (hev : x.event s = some (.alloc c h.base size h.gen owner label kind purpose dur ly))
-    (hw : h.write = true) (hr : h.rights = 0) : x.Gives c h s :=
+    (hw : h.write = true) : x.Gives c h s :=
   Or.inl (Exists.intro size (Exists.intro owner (Exists.intro label (Exists.intro kind
-    (Exists.intro purpose (Exists.intro dur (Exists.intro ly (And.intro hev (And.intro hw hr)))))))))
+    (Exists.intro purpose (Exists.intro dur (Exists.intro ly (And.intro hev hw))))))))
 
 /-- An allocation event creates its cell. -/
 theorem created_of {x : Execution} {a base size gen owner label : Nat} {kind : CellKind}

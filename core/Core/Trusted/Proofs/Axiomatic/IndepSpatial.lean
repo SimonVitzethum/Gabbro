@@ -285,7 +285,7 @@ theorem spatial_independent_core :
     ¬ (GuaranteeList xSpatial (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[1]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 20 := hj
+    have hj' : j < 19 := hj
     interval_cases j
     · show xSpatial.WellFormed; exact xSpatial_wf
     · exact (hne rfl).elim

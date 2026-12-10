@@ -37,7 +37,7 @@ theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
   · obtain ⟨d, hev⟩ := hg
     exact absurd hev (occursNoShare s d 2 h)
   · obtain ⟨h0, hev, _, _, _⟩ := hg
-    obtain ⟨_, hc, _, _⟩ := uniqProtect s 2 h0 h.rights hev
+    obtain ⟨_, hc, _, _⟩ := uniqProtect s 2 h0 hev
     exact absurd hc (by decide)
   · obtain ⟨_, _, hev, _⟩ := hg
     exact absurd (uniqPreempt _ _ _ _ hev).2.1 (by decide)
@@ -56,7 +56,7 @@ theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
   · obtain ⟨d, hev⟩ := hg
     exact absurd hev (occursNoShare s d 99 h)
   · obtain ⟨h0, hev, _, _, _⟩ := hg
-    obtain ⟨_, hc, _, _⟩ := uniqProtect s 99 h0 h.rights hev
+    obtain ⟨_, hc, _, _⟩ := uniqProtect s 99 h0 hev
     exact absurd hc (by decide)
   · obtain ⟨_, _, hev, _⟩ := hg
     exact absurd (uniqPreempt _ _ _ _ hev).2.1 (by decide)
@@ -390,7 +390,7 @@ theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option N
     Consistent x d budget recover outside ↔ ∀ j, j < guaranteeCount → (GuaranteeList x d budget recover outside)[j]! := by
   constructor
   · intro h j hj
-    have hj22 : j < 20 := hj
+    have hj' : j < 19 := hj
     interval_cases j
     · exact h.wellFormed
     · exact h.spatial
@@ -400,7 +400,6 @@ theorem consistent_iff_list (x : Execution) (d : Nat) (budget : Nat → Option N
     · exact h.current
     · exact h.noLeak
     · exact h.confined
-    · exact h.rightsShrink
     · exact h.lockDiscipline
     · exact h.askProvenance
     · exact h.constTime

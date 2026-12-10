@@ -231,7 +231,7 @@ theorem required_independent_core :
     ¬ (GuaranteeList xReq (some 0) (fun _ => some 8) (fun _ => true) (fun _ => false))[16]! := by
   refine ⟨?_, ?_⟩
   · intro j hj hne
-    have hj' : j < 20 := hj
+    have hj' : j < 19 := hj
     interval_cases j
     · show xReq.WellFormed; exact xReq_wf
     · show Spatial xReq; exact xReq_memory.1

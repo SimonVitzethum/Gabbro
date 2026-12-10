@@ -213,7 +213,7 @@ def LockExclusive : Prop :=
       CrashBetween tr i j
 
 /-- Confinement on S: a give passes a live region the giving thread holds, the right to write only when it holds
-    that right itself (rights only shrink, as A's `RightsOnlyShrink` and B's `RightsShrink`); a region given to
+    that right itself (as in A and B, where a protect only ever clears the write right); a region given to
     an outside party or a device carries a label within the party's (`SDecl.partyLabel`), and the give is the
     host's grant of exactly that region with that right, and the region fills whole pages of 4 KiB (the host maps
     whole pages, `WindowOpen`, so no other data shares a page the party reaches, as in A and B); every grant the

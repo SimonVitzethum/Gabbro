@@ -27,7 +27,7 @@ theorem crashConsistent_independent_core :
   refine ⟨?_, ?_⟩
   · intro j hj hne
     have h := occursConsistent
-    have hj' : j < 20 := hj
+    have hj' : j < 19 := hj
     interval_cases j
     · exact h.wellFormed
     · exact h.spatial
@@ -37,7 +37,6 @@ theorem crashConsistent_independent_core :
     · exact h.current
     · exact h.noLeak
     · exact h.confined
-    · exact h.rightsShrink
     · exact h.lockDiscipline
     · exact h.askProvenance
     · exact h.constTime
