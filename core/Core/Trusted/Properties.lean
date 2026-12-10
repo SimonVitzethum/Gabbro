@@ -485,8 +485,12 @@ def RefNonEmptyStatement : Prop :=
   (∃ init steps, ¬ ClausesHold init steps) ∧
   (∃ decl init steps, ¬ BoundsMet decl init steps) ∧
   (∃ init steps, ¬ Faithful init steps) ∧
-  (∃ decl init steps, steps ≠ [] ∧ MemorySafe init steps ∧ RaceFree init steps ∧ ToctouFree init steps ∧
-    LeakFree init steps ∧ NoDownFlow init steps ∧ CryptoHygienic init steps ∧ Erasure (fun _ => false) init steps ∧
-    Confinement init steps ∧ ClausesHold init steps ∧ BoundsMet decl init steps ∧ Faithful init steps)
+  (∃ decl dom dur steps, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
+    MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
+    ToctouFree (State.empty dom dur) steps ∧
+    LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
+    CryptoHygienic (State.empty dom dur) steps ∧ Erasure (fun _ => false) (State.empty dom dur) steps ∧
+    Confinement (State.empty dom dur) steps ∧ ClausesHold (State.empty dom dur) steps ∧
+    BoundsMet decl (State.empty dom dur) steps ∧ Faithful (State.empty dom dur) steps)
 
 end Gabbro.Core.Ref
