@@ -237,7 +237,7 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
               | _ => none)
             (ins.memWords (fun r => (l.cap r).loc) l.addr)
           match ins with
-          | .alloc k size label kind _ exec =>
+          | .alloc k size label kind _ _ exec =>
             let base := (l'.cap k).loc
             let sz := l.reg size
             if (preState u₀ tr k).ref.keeps c base sz label (kindOf kind) exec = false then
