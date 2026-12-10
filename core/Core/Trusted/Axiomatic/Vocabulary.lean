@@ -17,7 +17,9 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- A handle: the authority over the allocation at `base` of one generation. `rights` is reserved as in A:
-    no leg binds a bit of it to an operation today (only `RightsShrink` states the monotonicity). -/
+    no leg binds a bit of it to an operation. The only guarantees on the field are the monotonicity
+    (`RightsShrink`: a `protect` value is a sub-mask of the held handle's) and that an allocation gives
+    `rights = 0` (`Gives`); no bit selects an allowed operation. -/
 structure Handle where
   base : Loc
   gen : Nat
