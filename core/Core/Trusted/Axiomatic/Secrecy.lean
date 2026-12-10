@@ -98,8 +98,8 @@ open Classical in
     every domain may delay every other on shared hardware; for a domain that is time-partitioned
     (`isolated`, a selected row), only the durations of the earlier events in that domain. -/
 noncomputable def Execution.timeAt (x : Execution) (isolated : Nat → Bool) (i : Nat) : Nat :=
-  (((List.range i).filter fun j => decide (∃ e dm, x.event i = some e ∧ x.DomainAt e.ctx i dm ∧
-    (isolated dm = false ∨ ∃ f, x.event j = some f ∧ x.DomainAt f.ctx j dm))).map x.durAt).sum
+  (((List.range i).filter fun j => decide (∃ e, x.event i = some e ∧ ∀ dm, x.DomainAt e.ctx i dm →
+    (isolated dm = false ∨ ∃ f, x.event j = some f ∧ x.DomainAt f.ctx j dm)))).map x.durAt).sum
 
 open Classical in
 /-- What the observer at level `ℓ` sees of an event, under the declared releases `release`: a write is seen
