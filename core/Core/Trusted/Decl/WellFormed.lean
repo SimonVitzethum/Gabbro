@@ -87,7 +87,7 @@ def DeclsWellFormed (text : String) : Prop :=
       (dv = .monitor ∨ dv = .rme ∨ dv = .worldGuard ∨ dv = .tdx) →
       (paramsOf ps).secureDom ≠ (paramsOf ps).normalDom) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text →
-      (paramsOf ps).stride ≠ 0 ∧ (paramsOf ps).size ≠ 0 ∧ (paramsOf ps).width ≠ 0 ∧ (paramsOf ps).period ≠ 0) ∧
+      ps[1]? ≠ some 0 ∧ ps[6]? ≠ some 0 ∧ ps[7]? ≠ some 0 ∧ ps[10]? ≠ some 0) ∧
     (∀ c₁ l c₂, some (DeclLine.entry c₁ l) ∈ declsOf text → some (DeclLine.entry c₂ l) ∈ declsOf text → c₁ = c₂) ∧
     (∀ k, some (DeclLine.outside 0 k) ∉ declsOf text) ∧
     (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → 0 < n ∧ 0 < r ∧ 0 < p ∧ p ≤ r) ∧
