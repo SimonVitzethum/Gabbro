@@ -69,7 +69,7 @@ Every leg is one guarantee of A and one of B. A leg missing on one side is open 
 | erasure | `erasure` | `erasure` |
 | budgets | `budgetsMet` | `budgetsMet` |
 | order obligations | `required` | `required` |
-| crash consistency | `crashConsistent`: the declared recovery invariant holds of the durable contents at every crash; a crash may come at any point | `crashConsistent` (still the older form: every write before a crash persisted) |
+| crash consistency | `crashConsistent`: the declared recovery invariant holds of the durable contents at every crash; a crash may come at any point | `crashConsistent`: every durable contents a crash may fall back to (the may-/must-persist images of the execution) satisfies the declared recovery invariant |
 | faithful events | `faithful`: an access event belongs to the acting context; a read returns what its named write wrote, or the current word | `rfShape` in `WellFormed`: reads-from names a write to the same address that does not happen after the read |
 | declared releases | `ReleasesDeclared`: a send marked as a release goes on a channel the program declares for its context | `Execution.ReleasesDeclared` |
 | noninterference at every observer level, timed | `NoninterferentAt` over the runs of A read as executions: the observer sees sends, questions, every change of a cell it can read and every handle passed to it, each with its domain's time; only declared releases are not seen | `NoninterferentAt` over the executions of B |
