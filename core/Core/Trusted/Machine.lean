@@ -54,8 +54,9 @@ structure Cell where
   exec : Bool
 
 /-- A handle: the authority to the allocation at `loc` in one generation. `rights` is reserved: no leg
-    binds a bit of it to an operation today (only `protect` shrinking it is stated, in `RightsOnlyShrink`);
-    until a bit is given a leg, the field carries no guarantee. -/
+    binds a bit of it to an operation. The only guarantees on the field are that `protect` only shrinks
+    it (`RightsOnlyShrink`) and that an allocation gives `rights = 0`; no bit selects an allowed
+    operation. -/
 structure Cap where
   loc : Loc
   gen : Nat
