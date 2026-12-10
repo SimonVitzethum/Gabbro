@@ -11,7 +11,8 @@ draft elsewhere is not a decision.
 > For every text `a` that denotes a program `E` which the checker accepts, and for every hardware, host OS and
 > environment described by the catalogue rows `E` selects: **every run of the implementation is a run of the ideal
 > meaning `I` of `E` with the same environment answers and the same effects in the same order, under the hardware
-> and OS fairness of the selected rows no thread hangs whose next `I` step is enabled, and no secret leaks.**
+> and OS fairness of the selected rows no thread hangs whose next `I` step is enabled, and no secret leaks within
+> the modelled effects (§7 names what they exclude).**
 
 Everything `I` allows is the program's logic. Everything `Impl` marks as an error step, and every violation of the
 properties of §2.2 and of the legs of `GoalLegs`, is an error and is excluded; the properties of §2.2 are defined

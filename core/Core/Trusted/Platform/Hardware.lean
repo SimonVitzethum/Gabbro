@@ -83,8 +83,8 @@ structure Hw where
   /-- The hardware or the host may stop the machine (a power loss, a reset, the host ending the program);
       the scheduler and the outside never can. -/
   crashes : Bool
-  /-- A write becomes visible to every other context at once (multi-copy atomicity; Arm v8, RISC-V and x86
-      are). -/
+  /-- A write becomes visible to every other context at once (multi-copy atomicity; x86 and Arm v8 for
+      normal memory are; RISC-V's base model is not multi-copy atomic, its TSO is an optional extension). -/
   mca : Bool
   /-- The timing cells the outside shares (other software on the same core or cache): it may change their
       state at any time. -/
