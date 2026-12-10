@@ -116,7 +116,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
       Exec hw s c l d (.alloc k size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
-        (l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true, 0⟩)
+        (l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩)
   | free (k : Reg) : Exec hw s c l d (.free k) (some (.free c (l.cap k) d)) l.next
   | load (r : Reg) (k : Reg) (off : Reg) (order : Order) (ty : Nat) (width : Nat) :
       Exec hw s c l d (.load r k off order ty width)
@@ -197,6 +197,26 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
       Exec hw s c l d (.alloc k size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         (l.withCap k noCap)
+
+/-- The failure form is inhabited: one cell covering the whole address word admits no further allocation. -/
+theorem Exec.allocFail_erfuellbar :
+    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (k size : Reg) (label kind purpose : Nat)
+      (layout : Nat → Option (Nat × Nat)) (exec : Bool),
+      Exec hw s c l d (.alloc k size label kind purpose layout exec)
+        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec)) (l.withCap k noCap) := by
+  refine ⟨{ dur := fun _ _ _ => 0, timingCell := fun _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
+      isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
+      cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
+      specBarrier := false },
+    { State.empty (fun _ => 0) none with cells := fun b => if b = 0 then
+        some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
+    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
+    0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
+  refine Exec.allocFail 0 0 0 0 0 (fun _ => none) false ?_
+  rintro ⟨base, -, hdisj, -, hle⟩
+  have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
+  dsimp only at h1 hle
+  omega
 
 /-- The outside steps in state `s`: a message to any running context, with any question and any payload that is
     a word (asked or not) and the label the text declares for answers to its question (`Decl.qlabel`), a
@@ -394,9 +414,9 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
   | alloc {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' : Nat} {k size : Reg} {label kind purpose : Nat}
       {layout : Nat → Option (Nat × Nat)} {exec : Bool} {sc : List TChoice} (base : Nat) :
       code.instr l.pc = some (.alloc k size label kind purpose layout exec) →
-      Transient code hw s c tl fw n (l.withCap k ⟨base, 0, true, 0⟩)
+      Transient code hw s c tl fw n (l.withCap k ⟨base, 0, true⟩)
         (hw.touch w (.alloc k size label kind purpose layout exec)
-          (touchOf l (l.withCap k ⟨base, 0, true, 0⟩) (.alloc k size label kind purpose layout exec))) w' sc →
+          (touchOf l (l.withCap k ⟨base, 0, true⟩) (.alloc k size label kind purpose layout exec))) w' sc →
       Transient code hw s c tl fw (n + 1) l w w' (.alloc base :: sc)
   /-- A choice the run cannot take where it stands ends the run there, as the hardware squashes it: every script
       runs as far as it fits. -/

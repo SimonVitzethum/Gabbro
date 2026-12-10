@@ -120,6 +120,76 @@ theorem cells_created (dom : Ctx → Domain) (run : Run) :
   obtain ⟨a, c', du, ha, he⟩ := cells_created_kind dom run n hn base cell h
   exact ⟨a, c', cell.owner, _, _, du, ha, he⟩
 
+/-- A step that touches no cell table reads to an event that records no cell change. -/
+theorem cellsStep_readStep_other {s : State} {pre : List Ev} {r : Step} (hr : touchesCells r = false)
+    (cells : Nat → Option (Nat × Nat × CellState)) (b : Nat) :
+    Execution.cellsStep (some (readStep s pre r)) cells b = cells b := by
+  cases r <;> first | rfl | cases hr
+
+/-- The recorded cells of the reading before event `n` are exactly the cell table A holds there,
+    projected to size, generation and life state. -/
+theorem cellsAt_after (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) :
+    ∀ n, n ≤ run.length → ∀ b,
+      (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n b =
+        (((State.empty dom dR).after (run.take n)).cells b).map fun c => (c.size, c.gen, c.state) := by
+  intro n
+  induction n with
+  | zero => intro _ b; rfl
+  | succ n ih =>
+    intro hn b
+    have hnl : n < run.length := by omega
+    have ihb : ∀ b', (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).cellsAt n b' =
+        (((State.empty dom dR).after (run.take n)).cells b').map fun c => (c.size, c.gen, c.state) :=
+      fun b' => ih (by omega) b'
+    have hev : (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).event n =
+        some (readStep ((State.empty dom dR).after (run.take n))
+          (readRun (State.empty dom dR) [] (run.take n)) run[n]) := by
+      show (readRun (State.empty dom dR) [] run)[n]? = _
+      rw [readRun_get _ run n hnl]
+    rw [after_succ _ run hnl]
+    by_cases ht : touchesCells run[n] = true
+    · cases hr : run[n] with
+      | alloc c b0 size label kind purpose dur layout exec =>
+        rw [hr, apply_alloc_cells]
+        by_cases hb : b = b0
+        · subst hb
+          simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep]
+        · simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, hb, ihb]
+      | free c via dur =>
+        rw [hr, apply_free_cells]
+        by_cases hb : b = via.loc
+        · subst hb
+          cases hc : ((State.empty dom dR).after (run.take n)).cells via.loc <;>
+            simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, ihb, hc]
+        · simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, hb, ihb]
+      | quarantine c via =>
+        rw [hr, apply_quarantine_cells]
+        by_cases hb : b = via.loc
+        · subst hb
+          cases hc : ((State.empty dom dR).after (run.take n)).cells via.loc <;>
+            simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, ihb, hc]
+        · simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, hb, ihb]
+      | revoke c via =>
+        rw [hr, apply_revoke_cells]
+        by_cases hb : b = via.loc
+        · subst hb
+          cases hc : ((State.empty dom dR).after (run.take n)).cells via.loc <;>
+            simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, ihb, hc]
+        · simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, hb, ihb]
+      | crash =>
+        rw [hr, apply_crash_cells]
+        cases hc : ((State.empty dom dR).after (run.take n)).cells b <;>
+          simp [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, ihb, hc]
+      | _ => rw [hr] at ht; cases ht
+    · have htf : touchesCells run[n] = false := by
+        cases htc : touchesCells run[n] with
+        | false => rfl
+        | true => exact absurd htc ht
+      rw [apply_cells_other _ _ htf]
+      show Execution.cellsStep _ _ b = _
+      rw [hev, cellsStep_readStep_other htf]
+      exact ihb b
+
 /-- The label A reads through a handle of a recorded cell's generation is the label B gives the handle. -/
 theorem cellLabel_agrees {dom : Ctx → Domain} {run : Run} {n : Nat} (hn : n ≤ run.length) (domB : Ctx → Nat)
     {cap : Cap} {cell : Cell} (hc : ((State.empty dom dR).after (run.take n)).cells cap.loc = some cell)

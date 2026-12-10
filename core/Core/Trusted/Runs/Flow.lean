@@ -233,7 +233,7 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
   | 0, _ => Shadow.empty
   | k + 1, c =>
     match (tr[k]?).map Prod.fst with
-    | some (some (.act c' _ _ _ _ _)) =>
+    | some (some (.act c' r _ _ _ _)) =>
       if c' = c then
         let l := (preState u₀ tr k).ctl c
         let l' := (preState u₀ tr (k + 1)).ctl c
@@ -246,11 +246,14 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
             (ins.memWords (fun r => (l.cap r).loc) l.addr)
           match ins with
           | .alloc k size label kind _ _ exec =>
-            let base := (l'.cap k).loc
-            let sz := l.reg size
-            if (preState u₀ tr k).ref.keeps c base sz label (kindOf kind) exec = false then
-              sh.clearMem base sz
-            else sh
+            match r with
+            | some (.allocFail ..) => sh
+            | _ =>
+              let base := (l'.cap k).loc
+              let sz := l.reg size
+              if (preState u₀ tr k).ref.keeps c base sz label (kindOf kind) exec = false then
+                sh.clearMem base sz
+              else sh
           | .erase k =>
             let b := (l.cap k).loc
             let sz := ((preState u₀ tr k).ref.cells b).elim 1 Cell.size
