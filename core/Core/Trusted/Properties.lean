@@ -8,10 +8,9 @@ public import Core.Trusted.Decl
   single step may do in the state before it; `NI` and `TimeIsolation` compare runs. Nothing here mentions
   `Impl`, `Base` or `Den`.
 
-  Not yet modelled (listed so that nobody reads more into the names): constant-time comparison of MAC
-  values (needs a compare step), interrupt events, and the value labels of writes (the label of data in
-  memory is the label of its cell; `NI` carries the end-to-end claim).
--/
+  Modelled among the steps and events: constant-time comparison (`ctEq`), forced exits (`preempt`), and
+  the value labels of writes (`Event.label`; the label of data in memory is the label of its cell, and
+  `NI` carries the end-to-end claim). -/
 
 @[expose] public section
 
@@ -226,7 +225,7 @@ def Step.WritesMem : Step → Loc → Prop
     ordered by no happens-before; or a comparison of a cell, or the nonce of a cryptographic operation, and a
     later end of that cell that does not happen after it; or such a step and an erasure of the cell it touches,
     ordered by no happens-before. -/
-def StepRace (run : Run) (i j : Nat) : Prop :=
+def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
   (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
     (e1.order.atomic = false ∨ e2.order.atomic = false) ∧ ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
@@ -245,7 +244,8 @@ def StepRace (run : Run) (i j : Nat) : Prop :=
     ((e.loc = a.loc ∧ e.gen = a.gen) ∨ (e.loc = b.loc ∧ e.gen = b.gen)) ∧ i < j ∧ ¬ StepHb run i j) ∨
   (∃ c key n p al d e, run[i]? = some (.crypto c key (some n) p al d) ∧ (run[j]?).bind Step.capEnded = some e ∧
     e.loc = n ∧ i < j ∧ ¬ StepHb run i j) ∨
-  (∃ ri l c' e, run[i]? = some ri ∧ (ri.ReadsMem l ∨ ri.WritesMem l) ∧ run[j]? = some (.erase c' e) ∧ e.loc = l ∧
+  (∃ ri l c' e, run[i]? = some ri ∧ (ri.ReadsMem l ∨ ri.WritesMem l) ∧ run[j]? = some (.erase c' e) ∧
+    e.loc ≤ l ∧ l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i)
 
 /-- Race freedom over the steps of the run, with the synchronisations of `stepSync` only (no release
@@ -256,7 +256,7 @@ def StepRace (run : Run) (i j : Nat) : Prop :=
     of a cell happens after every earlier write of a word it covers in the same start (through whichever cell
     the write went), so the erasure does not overtake the write it is to clear. -/
 def RaceFree (init : State) (steps : Run) : Prop :=
-  (∀ i j, ¬ StepRace steps i j) ∧
+  (∀ i j, ¬ StepRace init steps i j) ∧
   (∀ i f c cap e, steps[i]? = some (.endCtx c) → cap ∈ (init.after (steps.take i)).held c →
     (steps[f]?).bind Step.capEnded = some e → e.loc = cap.loc → e.gen = cap.gen → f < i → StepHb steps f i) ∧
   (∀ i c d' z cz e, steps[i]? = some (.switchDomain c d') → steps[z]? = some (.erase cz e) → z < i →
