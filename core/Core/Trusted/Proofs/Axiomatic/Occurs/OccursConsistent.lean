@@ -37,7 +37,7 @@ theorem occursNoGives2 : ∀ h s, ¬ occursX.Gives 2 h s := by
   · obtain ⟨d, hev⟩ := hg
     exact absurd hev (occursNoShare s d 2 h)
   · obtain ⟨h0, hev, _, _, _⟩ := hg
-    obtain ⟨_, hc, _, _⟩ := uniqProtect s 2 h0 hev
+    obtain ⟨_, hc, _⟩ := uniqProtect s 2 h0 hev
     exact absurd hc (by decide)
   · obtain ⟨_, _, hev, _⟩ := hg
     exact absurd (uniqPreempt _ _ _ _ hev).2.1 (by decide)
@@ -56,7 +56,7 @@ theorem occursNoGives99 : ∀ h s, ¬ occursX.Gives 99 h s := by
   · obtain ⟨d, hev⟩ := hg
     exact absurd hev (occursNoShare s d 99 h)
   · obtain ⟨h0, hev, _, _, _⟩ := hg
-    obtain ⟨_, hc, _, _⟩ := uniqProtect s 99 h0 hev
+    obtain ⟨_, hc, _⟩ := uniqProtect s 99 h0 hev
     exact absurd hc (by decide)
   · obtain ⟨_, _, hev, _⟩ := hg
     exact absurd (uniqPreempt _ _ _ _ hev).2.1 (by decide)
