@@ -245,7 +245,7 @@ theorem Exec.allocS_erfuellbar :
     0, 0, 0, 0, 0, 0, fun _ => none, false, 0, ?_⟩
   refine Exec.allocS 0 0 0 0 0 0 (fun _ => none) false 0 ?_ ?_ ?_ ?_
   · intro _ h2
-    exact absurd h2 (fun _ hmod => by change (1 : Nat) % 512 = 0 at hmod; omega)
+    exact absurd h2 (fun hmod => by change (1 : Nat) % 512 = 0 at hmod; omega)
   · intro b cell hcell _
     cases hcell
   · intro cell hcell
