@@ -279,8 +279,10 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       obtain ⟨ins, hins, hp⟩ := hB
       exact ⟨ins, by rw [hrel.pc]; exact hins, hp⟩
     | alloc base =>
-      obtain ⟨k, size, label, kind, purpose, layout, exec, hins⟩ := hB
-      exact Or.inl ⟨k, size, label, kind, purpose, layout, exec, by rw [hrel.pc]; exact hins⟩
+      rcases hB with ⟨k, size, label, kind, purpose, layout, exec, hins⟩ |
+        ⟨k, st, size, label, kind, purpose, layout, exec, hins⟩
+      · exact Or.inl ⟨k, size, label, kind, purpose, layout, exec, by rw [hrel.pc]; exact hins⟩
+      · exact Or.inr ⟨k, st, size, label, kind, purpose, layout, exec, by rw [hrel.pc]; exact hins⟩
     | current a =>
       obtain ⟨⟨r, k, off, order, ty, width, hins⟩, hs⟩ := hB
       exact ⟨⟨r, k, off, order, ty, width, by rw [hrel.pc]; exact hins⟩, hs⟩
