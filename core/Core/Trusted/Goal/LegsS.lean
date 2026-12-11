@@ -88,10 +88,13 @@ def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState)
 /-- Program `p` runs on S as it is meant to: every run of its code on S, under an operating system that keeps
     its host contract and on hardware its rows admit, exchanges with the outside, in one order and context by
     context, what some run of A of the program does, and each context of the program realises the same
-    operations of the language, in order (so the marked operations of the code are those of the program, none
-    left out and none made up; spawns, ends, erasures, persists, questions and fences carry no mark: the
-    exchanges cover what leaves the program, S's own legs cover the ends and spawns, and an ordinary end is
-    a step of its own on A (`endCtx`) and a done flag on S, never an exchange); a declared device is part of the host on S: no thread of the image runs it, and the program's
+    marked operations of the language, in order, with the ends and domains tied by `EndRel` (so the marked
+    operations of the code are those of the program, none left out and none made up; spawns, ends, erasures,
+    persists, questions and fences carry no mark: the exchanges cover what leaves the program, S's own legs
+    cover the ends and spawns, and an ordinary end is a step of its own on A (`endCtx`) and a done flag on S,
+    never an exchange). Plain memory behaviour between the marks is not tied by this relation: registers, PCs
+    and memory have no trusted layout correspondence yet, so a wrong private store that no exchange or mark
+    observes is not excluded here; a declared device is part of the host on S: no thread of the image runs it, and the program's
     exchanges with it are compared, never its own; every run of A whose outside answers only questions asked and
     passes the program no memory at all (the host of S maps memory only on a call, which A's outside does not
     model) is done so by a run on S under such
@@ -155,5 +158,13 @@ def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=
    S.ProbGuaranteesS img os hw, S.Deterministic img os hw, S.SeqConsistent img os hw, S.Portable img os hw,
    S.Progresses img os hw, S.SharesKept img os hw, S.Continues img os hw, S.RefinesIdealS img os hw, S.EffectsFaithful img os hw,
    S.FaultsMasked img os hw]
+
+/-- The S run legs are 29 literal entries, as `Statement`'s nonvacuity lengths measure. -/
+theorem sRunList_length (tr : S.STrace) (img : S.SImage) (hw : S.SHw) :
+    (sRunList tr img hw).length = 29 := rfl
+
+/-- The S image legs are 13 literal entries, as `Statement`'s nonvacuity lengths measure. -/
+theorem sImageList_length (img : S.SImage) (os : S.Os) (hw : S.SHw) :
+    (sImageList img os hw).length = 13 := rfl
 
 end Gabbro.Core.Goal
