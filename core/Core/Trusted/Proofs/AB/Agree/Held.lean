@@ -200,7 +200,7 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     refine finish ⟨h.base, h.gen, true⟩ ?_ ?_
     · show (⟨h.base, h.gen, true⟩ : Handle) = h
       cases h with
-      | mk b g w => simp only [hw]
+      | mk b g w => rw [show w = true from hw]
     · rw [Option.some.inj hrs]
       show _ ∈ (if c = c then _ else _)
       rw [if_pos rfl, hgen]
