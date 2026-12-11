@@ -121,7 +121,8 @@ def Taint.memAnsCrash (img : SImage) (memAns : Nat → List (Nat × Nat)) : Nat 
     the hardware's keyed hash wrote it in an instruction marked as a cryptographic operation with that key
     register (so `CryptoHygiene` checks the key region), when the end of a comparison in constant time (`ctEnd`) sets it
     from the flags without a branch (`setcc` on equality of a `cmp` of two registers inside the comparison:
-    one bit of equality, as A's `ctEq`), or when it copies such a register, and
+    one bit of equality, as A's `ctEq` — the register then holds exactly that bit only when its value before
+    the `setcc` was below 256, the higher bytes being preserved), or when it copies such a register, and
     never by a mark alone (an unkeyed hash is no release); a hash carries the labels of its operands, a keyed
     hash that of its data (its key stays in its region); a comparison or arithmetic gives the flags
     their label, `setcc` gives it to its register, and a conditional jump puts it on the control of the thread
@@ -231,7 +232,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
                    else τ.rel k' q,
                  ans := fun k' q => if k' = k ∧ (q = d ∨ q = .rcx ∨ q = .r11) then as else τ.ans k' q }
       | .setcc d _ =>
-        let keep : Bool := decide (τ.reg k d = 0)
+        let keep : Bool := decide (t.reg d < 256)
         { τ with reg := setR d (τ.flag k ||| τ.reg k d ||| c), rel := setV d (rr && keep),
                  ans := setA d (τ.flagAns k ++ τ.ans k d ++ ca) }
       | _ => τ
