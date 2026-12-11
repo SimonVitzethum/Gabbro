@@ -23,8 +23,9 @@ structure RunOk (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (dR : Option (Nat
   origin : AllSteps (State.empty dom dR) run (Origin decl hw)
   guar : RunGuarantees decl (State.empty dom dR) run hw
 
-theorem runOk_erfuellbar : ∃ decl hw dom dR, RunOk decl hw dom dR [] :=
-  ⟨trivialDecl, hwZero, fun _ => 0, none, fun k st hk => by cases hk, emptyRun_guarantees (fun _ => rfl)⟩
+theorem runOk_erfuellbar : ∃ decl hw dom dR, RunOk decl hw dom dR [] := by
+  refine ⟨trivialDecl, hwZero, fun _ => 0, none, ?_, emptyRun_guarantees (fun _ => rfl)⟩
+  intro k st hk; cases hk
 
 theorem RunOk.sw {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run) :
     ∀ i j, Sw (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j :=
