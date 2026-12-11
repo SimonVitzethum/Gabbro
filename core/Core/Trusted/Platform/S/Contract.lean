@@ -34,7 +34,7 @@ structure OsContract where
 
 /-- The memory `v` and `v'` agree wherever the call `n` with `args` reads under the contract `c`. -/
 def SameReads (c : OsContract) (n : Nat) (args : List Nat) (v v' : Bytes) : Prop :=
-  ∀ a, v a ≠ v' a → ∃ b len, c.io.reads n args = some (b, len) ∧ b ≤ a ∧ a < b + len
+  ∀ a b len, c.io.reads n args = some (b, len) → b ≤ a → a < b + len → v a = v' a
 
 /-- The operating system `os` keeps the contract `c`. -/
 structure OsOk (c : OsContract) (os : Os) : Prop where
