@@ -73,7 +73,7 @@ theorem CryptoHygiene.wrapClauses_of_noWrap {x : Execution}
   constructor
   · intro i c key dest j _ _ _ _ hi
     exact absurd hi (h i c key dest)
-  · intro i c key dest j _ _ _ _ _ _ _ hi
+  · intro i c key dest j _ _ _ _ _ _ hi
     exact absurd hi (h i c key dest)
 
 /-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any
