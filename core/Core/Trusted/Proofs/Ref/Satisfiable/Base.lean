@@ -30,9 +30,10 @@ theorem aGuarantees_erfuellbar :
       SwitchesDeclared decl init [] := by
   refine ⟨trivialDecl, hwZero, State.empty (fun _ => 0) none, none, emptyRun_guarantees (fun _ => rfl),
     ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro n _ b b' cell cell' hcell; cases hcell
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro n _ b b' cell cell' hcell; cases n <;> cases hcell
     · intro i j _ _ _ _ _ _ hi; cases hi
+    · intro k st hk; cases hk
     · intro k st hk; cases hk
     · intro k st hk; cases hk
     · intro k st hk; cases hk
