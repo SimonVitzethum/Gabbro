@@ -89,7 +89,7 @@ theorem secretRun_reads : ReadsFromRealRun (State.empty fun _ => 0) secretRun :=
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
 
 /-- The secret run keeps every guarantee of A. -/
-theorem secretRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) secretRun := by
+theorem secretRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) secretRun := by
   have hctx : ∀ r ∈ secretRun, r.ctx = 0 := oneCtx_of_all rfl
   refine ⟨⟨secretRun_memorySafe, ?_, secretRun_leakFree, secretRun_noDownFlow, secretRun_crypto, secretRun_erasure,
       ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl),

@@ -16,8 +16,8 @@ namespace Gabbro.Core.Ref
 
 /-- The whole bundle of guarantees the goal states of a run of A: every guarantee, its explicit forms of the
     guarantees B states separately, declared releases, protocols and reach. -/
-def ABundle (decl : Decl) (init : State) (run : Run) : Prop :=
-  RunGuarantees decl init run ∧ RunGuaranteesExtra init run ∧ ReleasesDeclared decl init run ∧
+def ABundle (decl : Decl) (hw : Hw) (init : State) (run : Run) : Prop :=
+  RunGuarantees decl init run hw ∧ RunGuaranteesExtra init run ∧ ReleasesDeclared decl init run ∧
     Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol run ∧ ReachKept decl init run
 
 theorem allSteps_done {P : State → Step → Prop} (s : State) : AllSteps s [] P := by
@@ -76,7 +76,7 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
       ⟨ri, rj, l, hri, hrj, hw6, ht6, hne6, hn1, hn2⟩ |
       ⟨c', a, b, d, e, hi7, he, _, hij, hn⟩ |
       ⟨c', key, n, p, al, d, e, hi8, he, _, hij, hn⟩ |
-      ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, hn1, hn2⟩
+      ⟨ri9, l9, c9, e9, hri9, ht9, hj9, _, _, hn1, hn2⟩
     · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
       · exact hn1 (stepHb_of_oneCtx h hlt hi hj rfl rfl)
       · subst heq

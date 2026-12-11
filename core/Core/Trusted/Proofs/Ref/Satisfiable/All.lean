@@ -43,7 +43,7 @@ theorem miscRun_requiredOrdered : RequiredOrdered miscRun := by
     cases this
 
 /-- The run of the other kinds of step keeps every guarantee of A. -/
-theorem miscRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) miscRun := by
+theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) miscRun := by
   have hctx : ∀ r ∈ miscRun, r.ctx = 0 := oneCtx_of_all rfl
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, miscRun_requiredOrdered⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
@@ -59,16 +59,16 @@ theorem miscRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) miscRu
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)
 
-theorem covers {decl : Decl} {dom : Ctx → Domain} {run : Run} {i : Nat} {r r' : Step}
-    (h : ABundle decl (State.empty dom) run) (hi : run[i]? = some r') (hc : r'.ctorIdx = r.ctorIdx) :
-    ∃ decl dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl (State.empty dom) run :=
-  ⟨decl, dom, run, ⟨r', List.mem_of_getElem? hi, hc⟩, h⟩
+theorem covers {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} {i : Nat} {r r' : Step}
+    (h : ABundle decl hw (State.empty dom) run) (hi : run[i]? = some r') (hc : r'.ctorIdx = r.ctorIdx) :
+    ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl hw (State.empty dom) run :=
+  ⟨decl, hw, dom, run, ⟨r', List.mem_of_getElem? hi, hc⟩, h⟩
 
 /-- Every kind of step of A is taken in a list of steps that keeps every guarantee of A: the guarantees, as
     predicates on step lists, are consistent with each other and leave room for every kind of step. That the
     runs of A of accepted programs keep them is the goal, not this lemma. -/
 theorem aBundle_erfuellbar (r : Step) :
-    ∃ decl dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl (State.empty dom) run := by
+    ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl hw (State.empty dom) run := by
   cases r
   · exact covers secretRun_erfuellbar (i := 0) rfl rfl
   · exact covers secretRun_erfuellbar (i := 4) rfl rfl

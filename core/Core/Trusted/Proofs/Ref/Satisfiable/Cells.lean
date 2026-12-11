@@ -160,7 +160,7 @@ theorem cryptoRun_constTime : ConstTime trivialDecl.constDuration (State.empty f
     (allSteps_step (fun n h => by cases h; rfl) (allSteps_done _))))))
 
 /-- The cryptographic run keeps every guarantee of A. -/
-theorem cryptoRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) cryptoRun := by
+theorem cryptoRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) cryptoRun := by
   have hctx : ∀ r ∈ cryptoRun, r.ctx = 0 := oneCtx_of_all rfl
   refine ⟨⟨cryptoRun_memorySafe, ?_, ?_, ?_, cryptoRun_crypto, ?_, ?_, ?_, ?_, cryptoRun_constTime, ?_,
       raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
@@ -205,7 +205,7 @@ theorem cellRun_shares : SharesConfinedRun (State.empty fun _ => 0) cellRun := b
     (allSteps_step True.intro (allSteps_done _)))))))))
 
 /-- The cell run keeps every guarantee of A. -/
-theorem cellRun_erfuellbar : ABundle trivialDecl (State.empty fun _ => 0) cellRun := by
+theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) cellRun := by
   have hctx : ∀ r ∈ cellRun, r.ctx = 0 := oneCtx_of_all rfl
   refine ⟨⟨cellRun_memorySafe, ?_, ?_, ?_, ?_, ?_, cellRun_confinement, ?_, ?_, ?_, ?_,
       raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
