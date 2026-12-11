@@ -194,7 +194,7 @@ theorem xAF_noDownFlow : NoDownFlow xAF := by
 /-- Cryptographic hygiene of the allocation-failure run: it accesses, encrypts, wraps and compares
     nothing. -/
 theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c key nonce purpose algo d nf hi
@@ -203,6 +203,8 @@ theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
     rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c a b dur fa fb hct
     rcases xAF_cases i _ hct with ⟨_, heq⟩; cases heq
+  · intro i c key dest hi
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Erasure of the allocation-failure run: it switches no domain. -/
 theorem xAF_erasure : Erasure xAF (fun _ => false) := by

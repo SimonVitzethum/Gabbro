@@ -387,6 +387,18 @@ def CryptoHygienic (init : State) (steps : Run) : Prop :=
       i < k ∧ k < j ∧ steps[k]? = some (Step.access c₃ via₂ w' authBy₂ dur₂) ∧
         w'.kind.writes = true ∧ w'.loc = dest)
 
+/-- A run with no wrap step at all is cryptographically hygienic when every step satisfies
+    `cryptoHygienicAt`: the two wrap-read conjuncts hold vacuously. -/
+theorem CryptoHygienic.mk_of_allSteps {init : State} {steps : Run}
+    (ha : AllSteps init steps cryptoHygienicAt)
+    (h : ∀ (i : Nat) (c : Ctx) (key : Cap) (dest : Loc), steps[i]? ≠ some (Step.wrap c key dest)) :
+    CryptoHygienic init steps := by
+  refine ⟨ha, ?_, ?_⟩
+  · intro i j _ _ _ _ _ ev _ _ hi
+    exact absurd hi (h i _ _ _)
+  · intro i j _ _ _ _ a b _ hi
+    exact absurd hi (h i _ _ _)
+
 /-- Every entry of `written` for a word of a secret allocation of the domain comes from an outside party.
     Entries leave the list when the word is zeroed (by a creation covering it that does not keep its contents,
     by an erasure covering it, or by a fault writing zero to that word) or when a crash drops the entries
