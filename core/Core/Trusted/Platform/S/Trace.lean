@@ -165,8 +165,8 @@ def STrace.ends (tr : STrace) (i k : Nat) : Prop :=
 theorem STrace.ends_lt {tr : STrace} {i k : Nat} (h : tr.ends i k) : i < tr.length := by
   obtain ⟨s, k', n, args, r, ps, hi, -, -⟩ := h
   by_contra hc
-  push_neg at hc
-  rw [List.getElem?_eq_none_iff.mpr hc] at hi
+  have hge : tr.length ≤ i := by omega
+  rw [List.getElem?_eq_none_iff.mpr hge] at hi
   cases hi
 
 /-- The step at `i` forces out thread `j`: a stop call of another thread that names it while it runs. -/

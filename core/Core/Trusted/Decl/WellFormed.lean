@@ -125,7 +125,7 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ d n, some (DeclLine.share d n) ∈ declsOf text → d < 2 ^ 64 ∧ n < 2 ^ 64) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c < 2 ^ 64 ∧ ∀ x ∈ ps, x < 2 ^ 64) ∧
     (∀ b, some (DeclLine.deviceBase b) ∈ declsOf text → b < 2 ^ 64) ∧
-    (∀ ch q _ ts, some (DeclLine.session ch q _ ts) ∈ declsOf text → ch < 2 ^ 64 ∧ q < 2 ^ 64 ∧
+    (∀ ch q side ts, some (DeclLine.session ch q side ts) ∈ declsOf text → ch < 2 ^ 64 ∧ q < 2 ^ 64 ∧
       ∀ t ∈ ts, t.1 < 2 ^ 64 ∧ t.2.2.1 < 2 ^ 64 ∧ t.2.2.2 < 2 ^ 64) ∧
     (∀ c cs, some (DeclLine.sends c cs) ∈ declsOf text → c < 2 ^ 64 ∧ ∀ ch ∈ cs, ch < 2 ^ 64) ∧
     (∀ c qs, some (DeclLine.asks c qs) ∈ declsOf text → c < 2 ^ 64 ∧ ∀ q ∈ qs, q < 2 ^ 64) ∧
