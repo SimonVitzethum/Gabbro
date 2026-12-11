@@ -75,7 +75,7 @@ def Instr.flow : Instr → List Reg × List Reg × List Reg × List Reg
   | .assert r => ([], [r], [], [])
   | .msgPayload r _ => ([r], [], [], [])
   | .msgPresent r _ => ([r], [], [], [])
-  | .share k to => ([], [to], [], [k])
+  | .share k dst => ([], [dst], [], [k])
   | .hash r a b => ([r], [a, b], [], [])
   | .mac r key data _ => ([r], [data], [], [key])
   | .preempt r => ([r], [r], [], [])

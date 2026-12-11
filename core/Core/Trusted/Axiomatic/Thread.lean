@@ -100,9 +100,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           channel (released && t.rel p) ai)
           t.next
   | ask (q : Reg) : Emits x hw dur c i t (.ask q) (.ask c (t.reg q)) t.next
-  | grant (k to : Reg) (auth : Option Reg) (ai : Option Nat) :
+  | grant (k dst : Reg) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
-      Emits x hw dur c i t (.grant k to auth) (.grant c (t.reg to) (t.cap k) ai) t.next
+      Emits x hw dur c i t (.grant k dst auth) (.grant c (t.reg dst) (t.cap k) ai) t.next
   | quarantine (k : Reg) : Emits x hw dur c i t (.quarantine k) (.quarantine c (t.cap k)) t.next
   | revoke (k : Reg) : Emits x hw dur c i t (.revoke k) (.revoke c (t.cap k)) t.next
   | erase (k : Reg) : Emits x hw dur c i t (.erase k) (.erase c (t.cap k)) t.next
@@ -136,7 +136,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | mark (p : Nat) : Emits x hw dur c i t (.mark p) (.mark c p) t.next
   | require (p : Nat) : Emits x hw dur c i t (.require p) (.require c p) t.next
   | assert (r : Reg) : Emits x hw dur c i t (.assert r) (.clause c (decide (t.reg r ≠ 0))) t.next
-  | share (k to : Reg) : Emits x hw dur c i t (.share k to) (.share c (t.reg to) (t.cap k)) t.next
+  | share (k dst : Reg) : Emits x hw dur c i t (.share k dst) (.share c (t.reg dst) (t.cap k)) t.next
   | mac (r key data : Reg) (purpose : Nat) :
       Emits x hw dur c i t (.mac r key data purpose)
         (.crypto c (t.cap key) none purpose none (dur (.mac r key data purpose)) none)

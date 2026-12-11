@@ -78,11 +78,158 @@ theorem occursAtGlitch : occursX.event 47 = some (.glitch 0 0 0 0 ⟨0, 0, false
 
 theorem occursAtPreempt : occursX.event 48 = some (.preempt 0 1 []) := rfl
 
+/-- The events of the allocation-failure witness run: one failed allocation. -/
+def evsAF : List Ev := [.allocFail 0 1 0 .data 0 0 (fun _ => none) false]
+
+/-- The allocation-failure witness run: a single event, the failed allocation. -/
+def xAF : Execution := Execution.ofList evsAF (fun _ => 0)
+
+/-- The only event of the allocation-failure run is its failed allocation at index `0`. -/
+theorem xAF_cases : ∀ i e, xAF.event i = some e →
+    i = 0 ∧ e = .allocFail 0 1 0 .data 0 0 (fun _ => none) false := by
+  intro i e h
+  have h' : evsAF[i]? = some e := h
+  have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
+  have hi : i = 0 := by omega
+  subst hi
+  simp [evsAF] at h
+  exact ⟨rfl, h.symm⟩
+
+/-- The failed allocation synchronises with nothing. -/
+theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
+  intro i j h
+  rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
+    ⟨c, c', hi, hj⟩ |
+    ⟨_, ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩⟩
+  all_goals rcases xAF_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
+
+/-- The allocation-failure run is well formed. -/
+theorem xAF_wf : xAF.WellFormed := ofList_wellFormed _ _ xAF_noSw
+
+/-- Spatial safety of the allocation-failure run: it has no access and no comparison. -/
+theorem xAF_spatial : Spatial xAF := by
+  refine ⟨?_, fun i _ _ _ _ _ _ hi => by
+    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq⟩
+  intro i h e a d hi
+  rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+
+/-- Temporality of the allocation-failure run: the failed allocation uses no handle, ends no cell and
+    creates none. -/
+theorem xAF_temporal : Temporal xAF := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i ev c h hev huses
+    rcases xAF_cases i ev hev with ⟨_, rfl⟩
+    cases huses
+  · intro f g base gen hf hg
+    simp only [Execution.Ends] at hf
+    rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>
+      rcases xAF_cases _ _ heq with ⟨_, h2⟩ <;> cases h2
+  · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
+    obtain ⟨c, dur, _, heq⟩ := hca
+    rcases xAF_cases _ _ heq with ⟨_, heq⟩; cases heq
+
+/-- Disjointness of the allocation-failure run: it creates no cell. -/
+theorem xAF_disjoint : Disjoint xAF := by
+  intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
+  obtain ⟨c, dur, _, heq⟩ := ha
+  rcases xAF_cases _ _ heq with ⟨_, heq⟩; cases heq
+
+/-- Race freedom of the allocation-failure run: it has no access. -/
+theorem xAF_raceFree : RaceFree xAF := by
+  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
+  rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+
+/-- Currency of the allocation-failure run: it has no access, send or grant. -/
+theorem xAF_current : Current xAF := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i h e a d hi
+    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  · intro i c m ch r a hi
+    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  · intro i c d h a hi
+    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+
+/-- The allocation-failure run leaks nothing: it ends no context. -/
+theorem xAF_noLeak : NoLeak xAF := by
+  intro i c h hi _
+  rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+
+/-- Confinement of the allocation-failure run: it grants nothing. -/
+theorem xAF_confined : Confined xAF := by
+  intro i c d h a hi
+  rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+
+/-- Lock discipline of the allocation-failure run: it acquires and releases no lock. -/
+theorem xAF_lockDiscipline : LockDiscipline xAF := by
+  constructor
+  · intro i c l rank hi
+    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  · intro i c l hi
+    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+
+/-- Answer provenance of the allocation-failure run: the failed allocation cites no answer. -/
+theorem xAF_askProvenance : AskProvenance xAF := by
+  intro i e a c m hi hc _
+  rcases xAF_cases i e hi with ⟨_, rfl⟩
+  simp [Ev.cites] at hc
+
+/-- Constant time of the allocation-failure run: it compares nothing. -/
+theorem xAF_constTime : ConstTime xAF (some 0) := by
+  intro i c a b dur fa fb hi
+  rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+
+/-- No downward flow in the allocation-failure run: it sends nothing. -/
+theorem xAF_noDownFlow : NoDownFlow xAF := by
+  intro i c m ch r a hi
+  rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+
+/-- Cryptographic hygiene of the allocation-failure run: it accesses, encrypts, wraps and compares
+    nothing. -/
+theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro i h e a d hi n size owner label purpose hc
+    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  · intro i c key nonce purpose algo d nf hi
+    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  · intro i c key dest hi
+    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  · intro i c a b dur fa fb hct
+    rcases xAF_cases i _ hct with ⟨_, heq⟩; cases heq
+
+/-- Erasure of the allocation-failure run: it switches no domain. -/
+theorem xAF_erasure : Erasure xAF (fun _ => false) := by
+  refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
+  all_goals rcases xAF_cases i _ hi with ⟨_, heq⟩ <;> cases heq
+
+/-- Budgets of the allocation-failure run: its only event takes no time. -/
+theorem xAF_budgetsMet : BudgetsMet xAF (fun _ => some 0) := by
+  intro d b hb is hnodup _ hall
+  have hzero : (is.filterMap fun i => (xAF.event i).map Ev.duration).sum = 0 := by
+    rw [List.sum_eq_zero_iff_forall_eq_nat]
+    intro x hx
+    obtain ⟨i, hi, hxi⟩ := List.mem_filterMap.mp hx
+    rcases (Option.map_eq_some_iff.mp hxi) with ⟨e, hev, rfl⟩
+    rcases xAF_cases i e hev with ⟨_, rfl⟩
+    rfl
+  rw [hzero]
+  exact Nat.zero_le b
+
+/-- The allocation-failure run is consistent. -/
+theorem xAF_consistent : Consistent xAF (some 0) (fun _ => some 0) (fun _ => true) (fun _ => false) :=
+  ⟨xAF_wf, xAF_spatial, xAF_temporal, xAF_disjoint, xAF_raceFree, xAF_current, xAF_noLeak,
+    xAF_confined, xAF_lockDiscipline, xAF_askProvenance, xAF_constTime, xAF_noDownFlow,
+    xAF_cryptoHygiene, xAF_erasure, xAF_budgetsMet, required_ofList _ _ rfl, crash_ofList _ _ rfl,
+    exclusive_ofList _ _ rfl, readsFromReal_ofList _ _ rfl⟩
+
+/-- The failed allocation occurs in the allocation-failure run at index `0`. -/
+theorem occursAtAllocFail : xAF.event 0 = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false) := rfl
+
 /-- Every kind of event occurs in a consistent run. -/
 theorem everyEventOccurs : EveryEventOccurs := by
   intro e
   cases e with
   | alloc _ _ _ _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 1, _, occursAtAlloc, rfl⟩
+  | allocFail _ _ _ _ _ _ _ _ => exact ⟨xAF, 0, fun _ => some 0, fun _ => true, fun _ => false, xAF_consistent, 0, _, occursAtAllocFail, rfl⟩
   | free _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 20, _, occursAtFree, rfl⟩
   | access _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 11, _, occursAtAccess, rfl⟩
   | send _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 23, _, occursAtSend, rfl⟩

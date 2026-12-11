@@ -101,7 +101,7 @@ open Classical in
 noncomputable def Execution.timeAt (x : Execution) (isolated : Nat → Bool) (i : Nat) : Nat :=
   (((List.range i).filter fun j => decide (∃ e, x.event i = some e ∧
     (isolated (x.domainAtDet e.ctx i) = false ∨
-      ∃ f, x.event j = some f ∧ x.domainAtDet f.ctx j = x.domainAtDet e.ctx i)))).map x.durAt.sum
+      ∃ f, x.event j = some f ∧ x.domainAtDet f.ctx j = x.domainAtDet e.ctx i))).map x.durAt).sum
 
 open Classical in
 /-- What the observer at level `ℓ` sees of an event, under the declared releases `release`: a write is seen
