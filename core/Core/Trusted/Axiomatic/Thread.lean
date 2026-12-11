@@ -35,34 +35,6 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- An instruction step of context `c` that produces no event but its tick; `n` is the index of the
-    context's next event, which is that tick in a run of A (or the size of the run). -/
-inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Nat) (t : TCtl) : Instr → TCtl → Prop where
-  | const (r : Reg) (v : Nat) : Silent x hashf c n t (.const r v) (t.put r v 0).next
-  | arith (o : ArithOp) (r a b : Reg) : Silent x hashf c n t (.arith o r a b) (t.put r (o.eval (t.reg a) (t.reg b)) (joinLabel (t.lab a) (t.lab b))).next
-  | jump (k : Nat) : Silent x hashf c n t (.jump k) { t with pc := k }
-  | branchTaken (r : Reg) (k : Nat) : t.reg r ≠ 0 → Silent x hashf c n t (.branch r k) { t with pc := k }
-  | branchNext (r : Reg) (k : Nat) : t.reg r = 0 → Silent x hashf c n t (.branch r k) t.next
-  | take (m q : Reg) (j : Nat) (msg : Message) :
-      x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → ¬ x.CrashBetween j n →
-      (∀ j' msg', x.event j' = some (.recv c msg') → msg'.qid = t.reg q → Hb x j' n → ¬ x.CrashBetween j' n →
-        j' = j ∨ Hb x j' j) →
-      Silent x hashf c n t (.take m q) { t with msg := fun r => if r = m then some (j, msg) else t.msg r, pc := t.pc + 1 }
-  | takeNone (m q : Reg) :
-      (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → x.CrashBetween j n) →
-      Silent x hashf c n t (.take m q) { t with msg := fun r => if r = m then none else t.msg r, pc := t.pc + 1 }
-  | hash (r a b : Reg) :
-      Silent x hashf c n t (.hash r a b) (t.put r (hashf (t.reg a) (t.reg b)) (joinLabel (t.lab a) (t.lab b))).next
-  | msgPresent (r m : Reg) :
-      Silent x hashf c n t (.msgPresent r m) (t.put r (if (t.msg m).isSome then 1 else 0) 0).next
-  | msgPayload (r m : Reg) :
-      Silent x hashf c n t (.msgPayload r m) (t.put r ((t.msg m).elim 0 fun p => p.2.payload) ((t.msg m).elim 0 fun p => p.2.label)).next
-  | pick (k i : Reg) :
-      Silent x hashf c n t (.pick k i)
-        { t with cap := fun r => if r = k then ((x.heldList c n)[t.reg i]?).getD noHandle else t.cap r, pc := t.pc + 1 }
-  | flushTiming : Silent x hashf c n t .flushTiming t.next
-
-/-- An instruction step of context `c` that produces the event `e` at index `i`. -/
 inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : Nat) (t : TCtl) :
     Instr → Ev → TCtl → Prop where
   | alloc (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
@@ -243,40 +215,6 @@ theorem Emits.allocSFail_erfuellbar :
   dsimp only at h1 hle
   omega
 
-/-- The index of the next event of a list, or the size of the run when there is none. -/
-def nextIndex (x : Execution) : List (Nat × Ev) → Nat
-  | [] => x.size
-  | (i, _) :: _ => i
-
-/-- The choice `ch` of a transient run of context `c` at event `i` fits where the run stands, as A's
-    `TChoice.Fits`, with the bypass B reads off its events. -/
-def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) (fw : List (Nat × Nat)) (t : TCtl) :
-    TChoice → Prop
-  | .step => ∃ ins, code.instr t.pc = some ins ∧ ins.transient hw.specBarrier hw.specFollowsCode = true ∧
-      ins.passable = false
-  | .stale idx => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
-      ∃ c' l' j f, (x.bypassAt i)[idx]? = some (c', l', j, f) ∧
-        ((c' = c ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling = true)
-  | .redirect pc' => hw.specFollowsCode = true →
-      (∃ r tg, code.instr t.pc = some (.branch r tg) ∧ (pc' = tg ∨ pc' = t.pc + 1)) ∨
-        ∃ tg, code.instr t.pc = some (.jump tg) ∧ pc' = t.pc + 1
-  | .forward idx => ∃ r k off order ty width a' v, code.instr t.pc = some (.load r k off order ty width) ∧
-      fw[idx]? = some (a', v) ∧ (a' = t.addr k off ∨ hw.storeBypass = true)
-  | .pass => ∃ ins, code.instr t.pc = some ins ∧ ins.passable = true
-  | .alloc _ => (∃ k size label kind purpose layout exec,
-      code.instr t.pc = some (.alloc k size label kind purpose layout exec)) ∨
-      ∃ k st size label kind purpose layout exec,
-      code.instr t.pc = some (.allocS k st size label kind purpose layout exec)
-  | .current _ => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
-      (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
-
-/-- A transient run of context `c` at event `i` from control `t` along the script `sc` of the hardware's
-    choices: `n` instructions of the code run with the context's registers and what the execution lets them read
-    there, without any event, and change only the state `w` of the timing cell to `w'`, as in A (`Transient`);
-    labels play no part in it. It passes a fence unless the hardware has a speculation barrier, and its accesses
-    reach any word. A read of it sees the
-    newest update that still holds (`Ev.RfVisible`), as A's reads see memory, unless the script lets it take an
-    entry of the bypass; the script names every choice and no value. -/
 inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) :
     List (Nat × Nat) → Nat → TCtl → Nat → Nat → List TChoice → Prop where
   | done {fw : List (Nat × Nat)} {t : TCtl} {w : Nat} : TransientB x code hw c i fw 0 t w w []
@@ -359,16 +297,6 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' sc →
       TransientB x code hw c i fw (n + 1) t w w' (.current a :: sc)
 
-/-- What may follow the end of a context in domain `dm` from control `t` before a crash: the tick and the touch
-    of its stop, once each, and answers that still arrive. -/
-def StopTail (x : Execution) (hw : Hw) (c : Ctx) (dm : Nat) (t : TCtl) (evs : List (Nat × Ev)) : Prop :=
-  (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨
-    p.2 = .tick c (hw.dur .stop (x.uarchAt p.1 (hw.timingCell dm)) (t.view .stop)) ∨
-    p.2 = .touch c (hw.timingCell dm) (hw.touch (x.uarchAt p.1 (hw.timingCell dm)) .stop (t.touchOf t .stop))) ∧
-  (∀ p ∈ evs, ∀ q ∈ evs, (∃ d, p.2 = .tick c d) → (∃ d, q.2 = .tick c d) → p.1 = q.1) ∧
-  (∀ p ∈ evs, ∀ q ∈ evs, (∃ a b, p.2 = .touch c a b) → (∃ a b, q.2 = .touch c a b) → p.1 = q.1)
-
-/-- Context `c` with control `t` follows the code through the indexed events `evs` on the hardware `hw`. -/
 inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → List (Nat × Ev) → Prop where
   /-- A context may stop producing events at any point. -/
   | done (t : TCtl) : Thread x code hw c t []

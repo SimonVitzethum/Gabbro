@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Decl.Text
+public import Core.Trusted.Decl.TextWords
 
 /-! Well-formedness of the declarations of a program text: what the goal requires of every accepted text. -/
 

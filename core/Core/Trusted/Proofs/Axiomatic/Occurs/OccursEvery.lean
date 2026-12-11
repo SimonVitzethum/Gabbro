@@ -179,7 +179,7 @@ theorem xAF_lockDiscipline : LockDiscipline xAF := by
 theorem xAF_askProvenance : AskProvenance xAF := by
   intro i e a c m hi hc _
   rcases xAF_cases i e hi with ⟨_, rfl⟩
-  simp [Ev.cites] at hc
+  exact absurd hc (by decide)
 
 /-- Constant time of the allocation-failure run: it compares nothing. -/
 theorem xAF_constTime : ConstTime xAF (some 0) := by

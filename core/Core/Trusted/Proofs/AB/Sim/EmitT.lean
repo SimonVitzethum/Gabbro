@@ -63,10 +63,10 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
         exact halign h1 h2
       · intro b cell hcell hne
         rw [hrel.reg]
-        exact hdisj b cell.size cell.gen ⟨cell.size, cell.state, by simp [E.cells b, hcell], hne⟩
+        exact hdisj b cell.size cell.gen ⟨cell.size, cell.state, by simp only [E.cells b, hcell, Option.map_some], hne⟩
       · intro cell hcell
         by_contra hne
-        exact hfree cell.gen ⟨cell.size, cell.state, by simp [E.cells base, hcell], hne⟩
+        exact hfree cell.gen ⟨cell.size, cell.state, by simp only [E.cells base, hcell, Option.map_some], hne⟩
       · rw [hrel.reg]
         exact hle
   | allocS k st size label kind purpose layout exec base halign _ _ hbnd =>
@@ -92,10 +92,10 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
         exact halign h1 h2
       · intro b cell hcell hne
         rw [hrel.reg]
-        exact hdisj b cell.size cell.gen ⟨cell.size, cell.state, by simp [E.cells b, hcell], hne⟩
+        exact hdisj b cell.size cell.gen ⟨cell.size, cell.state, by simp only [E.cells b, hcell, Option.map_some], hne⟩
       · intro cell hcell
         by_contra hne
-        exact hfree cell.gen ⟨cell.size, cell.state, by simp [E.cells base, hcell], hne⟩
+        exact hfree cell.gen ⟨cell.size, cell.state, by simp only [E.cells base, hcell, Option.map_some], hne⟩
       · rw [hrel.reg]
         exact hle
   | free k =>
