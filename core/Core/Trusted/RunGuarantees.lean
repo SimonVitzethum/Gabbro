@@ -127,7 +127,8 @@ theorem emptyRun_guarantees {decl : Decl} {hw : Hw} {init : State}
   · intro k st hk; cases hk
   · intro k st hk; cases hk
   · unfold CryptoHygienic
-    refine ⟨fun k st hk => by cases hk, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_⟩
+    · intro k st hk; cases hk
     · intro i j _ _ _ _ _ _ _ _ hi; cases hi
     · intro i j _ _ _ _ _ _ _ hi; cases hi
   · intro k st hk; cases hk
@@ -145,8 +146,9 @@ theorem emptyRun_guarantees {decl : Decl} {hw : Hw} {init : State}
     · intro w z c v ev a d cz e hi; cases hi
   · intro d b hb'; rw [hb d] at hb'; cases hb'
   · unfold Required
-    refine ⟨fun k st hk => by cases hk, ?_⟩
-    intro i c p hi; cases hi
+    refine ⟨?_, ?_⟩
+    · intro k st hk; cases hk
+    · intro i c p hi; cases hi
   · intro k st hk; cases hk
   · intro k hk; cases hk
   · intro k st hk; cases hk
