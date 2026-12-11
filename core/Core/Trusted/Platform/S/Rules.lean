@@ -93,7 +93,9 @@ def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
     contract `contractOf` the trusted base reads from its text, under every operating system that keeps the
     contract and every hardware its selected rows admit (`hwOk`), the code the rules produce keeps every
     statement; and accepted programs linked into a system keep progress. It is a statement about that code
-    alone and names neither machine A nor machine B. -/
+    alone and names neither machine A nor machine B. Its `AnswersCurrent` is weaker than A/B's in one
+    respect: an answer stored to memory and loaded back is not followed on S (`AnswersCurrent` in
+    `Legs2`); the image realisation (`SRealises`) is what ties S's answers to A's chosen ones. -/
 def SGoal (R : Rules) (declOf : String → SDecl) (contractOf : String → OsContract)
     (accepts : String → Prop) (hwOk : String → SHw → Prop) : Prop :=
   (∀ p, accepts p → R.Splits p ∧ ∀ hw, hwOk p hw → ImageKept (R.image p (declOf p) (contractOf p).io) (contractOf p) hw) ∧
