@@ -4,7 +4,9 @@ public import Core.Trusted.Decl.TextWords
 public import Core.Trusted.Instr
 
 /-
-  The trusted elaboration of a program text: the skeleton reading the goal states, in the model's own
+  The trusted elaboration of a program text: the skeleton reading the goal states. This is a definition
+  of the language model, not a compiler: nothing here executes, it fixes what the words of a text mean
+  as instructions, in the model's own
   general terms (the machines A, B and S are free of any particular language). Each program line after
   the header decodes to the one instruction its head word names, at the address of the line
   (`EntryBound` already reads entry addresses as line numbers). Operands are the line's words: a
