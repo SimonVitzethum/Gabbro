@@ -32,7 +32,7 @@ theorem CryptoHygienic_independent :
       layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
   refine ⟨init, [allocStep, accessStep], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
-    have h1 := h 1 accessStep rfl
+    have h1 := h.1 1 accessStep rfl
     simp only [cryptoHygienicAt] at h1
     have hc := h1 keyCell rfl
     exact hc rfl
