@@ -245,12 +245,13 @@ theorem Exec.allocS_erfuellbar :
     0, 0, 0, 0, 0, 0, fun _ => none, false, 0, ?_⟩
   refine Exec.allocS 0 0 0 0 0 0 (fun _ => none) false 0 ?_ ?_ ?_ ?_
   · intro _ h2
-    exact absurd h2 (by decide)
+    exact absurd h2 (fun _ hmod => absurd hmod (show ¬ ((1 : Nat) % 512 = 0) from by decide))
   · intro b cell hcell _
     cases hcell
   · intro cell hcell
     cases hcell
-  · decide
+  · show (0 : Nat) + 1 ≤ 2 ^ 64
+    omega
 
 /-- The failure form of the reporting allocation is inhabited: one cell covering the whole address word
     admits no further allocation. -/
