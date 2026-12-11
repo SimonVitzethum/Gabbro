@@ -61,7 +61,9 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     meet that choose differently on a history both reach; well-formed declarations and a host contract of the catalogue; progress on a fair run of A and in B and continuing on A; sequential
     consistency; determinism over A and over B; the probabilistic guarantees, shares, effects, flows and current answers and masked
     faults over A and B (portability holds by the construction of A and B: a run of code that reads no clock
-    depends on no field of the hardware that the premise leaves free, so no program breaks it); site reaching over A and over B; the remaining legs carry no refuter here — the text leg (`stripText?`), the site bound, elaboration extensionality, `Splits`, the entry and boundedness legs, the device tail and the `WaitsOn`/`StuckOn` extension conjuncts: several speak only under accepts premises, and the text leg is provisional pending the elaborator; an accepted program with a secret above a level that sends at that level
+    depends on no field of the hardware that the premise leaves free, so no program breaks it); site reaching over A and over B; the remaining legs carry no refuter here — the text leg (`stripText?`), the site bound, elaboration extensionality, `Splits`, the entry and boundedness legs and the device tail: several speak only under
+    accepts premises, and the text leg is provisional pending the elaborator; the `WaitsOn`/`StuckOn`
+    extension conjuncts are sub-conjuncts of the system legs and are refuted with them; an accepted program with a secret above a level that sends at that level
     with its time, over A and over B, so noninterference speaks of programs that hold secrets; the systems of linked programs, among them one whose links respect labels and
     deliver a message, over A and over B; and running on S as meant. The refinement of the ideal run has
     satisfiable premises: an accepted program has a run that takes a unit of two steps (its context inside the
