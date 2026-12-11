@@ -368,7 +368,8 @@ def cryptoHygienicAt (s : State) : Step → Prop
   | _ => True
 
 /-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it, and no
-    step reads back the destination word of an earlier wrap before a write to that word intervenes (the
+    step reads back (by a read or a read-modify-write) the destination word of an earlier wrap before a
+     write to that word intervenes (the
     machines leave the destination's words as they are, where the hardware writes the wrapped key, so a
     read back would observe the divergence). -/
 def CryptoHygienic (init : State) (steps : Run) : Prop :=
@@ -376,7 +377,7 @@ def CryptoHygienic (init : State) (steps : Run) : Prop :=
   (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₁ : Ctx) (via₀ : Cap) (ev : Event)
       (authBy₀ : Option Msg) (dur₀ : Nat),
     steps[i]? = some (Step.wrap c₀ key₀ dest) → steps[j]? = some (Step.access c₁ via₀ ev authBy₀ dur₀) →
-    i < j → ev.loc = dest → ev.kind.writes = false →
+    i < j → ev.loc = dest → ev.kind ≠ .write →
     ∃ (k : Nat) (c₂ : Ctx) (via₂ : Cap) (w' : Event) (authBy₂ : Option Msg) (dur₂ : Nat),
       i < k ∧ k < j ∧ steps[k]? = some (Step.access c₂ via₂ w' authBy₂ dur₂) ∧
         w'.kind.writes = true ∧ w'.loc = dest) ∧
