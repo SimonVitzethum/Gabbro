@@ -217,10 +217,8 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
     have h2 : Nat.pair a b = Nat.pair a' b' := h
     exact Nat.pair_eq_pair.mp h2
   · intro b g d d' h
-    have hpair : Nat.pair (((Nat.unpair (Nat.pair b g)).1) ^^^ d)
-        ((((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d))
-        = Nat.pair (((Nat.unpair (Nat.pair b g)).1) ^^^ d')
-        ((((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d'))) := h
+    have hpair : Nat.pair ((Nat.unpair (Nat.pair b g)).1 ^^^ d) (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d))
+        = Nat.pair ((Nat.unpair (Nat.pair b g)).1 ^^^ d') (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d')) := h
     have h1 : ((Nat.unpair (Nat.pair b g)).1) ^^^ d = ((Nat.unpair (Nat.pair b g)).1) ^^^ d' :=
       (Nat.pair_eq_pair.mp hpair).1
     have key : ∀ x : Nat, ((Nat.unpair (Nat.pair b g)).1) ^^^ (((Nat.unpair (Nat.pair b g)).1) ^^^ x) = x := by
@@ -311,7 +309,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
     and the summed timeline as its clock. -/
 theorem Hw.PlatformOk_erfuellbar : ∃ h : Hw, h.PlatformOk := by
   obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
-  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true }, hh, ⟨9, by decide⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
+  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true }, hh, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
   intro tl x
   show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
   rw [List.foldl_append]
