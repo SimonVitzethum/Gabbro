@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Platform.S.Contract
+public import Core.Trusted.Properties2
 
 /-
   The guarantees of a run on S, stated on S's trace alone: memory safety and disjoint regions, race freedom,

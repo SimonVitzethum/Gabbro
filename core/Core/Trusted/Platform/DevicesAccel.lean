@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Instr
+public import Core.Trusted.Properties2
 
 /-
   Device programs of the trusted base (DevicesAccel). A device is a program of the shared instruction set that runs as
