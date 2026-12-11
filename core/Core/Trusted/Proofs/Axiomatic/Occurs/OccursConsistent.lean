@@ -248,7 +248,7 @@ theorem occursNoDownFlow : NoDownFlow occursX := by
   exact (by decide)
 
 theorem occursCryptoHygiene : CryptoHygiene occursX := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i h e a d hev n size owner label purpose hc
     obtain ⟨rfl, rfl, rfl, _, _⟩ := uniqAccess i h e a d hev
     obtain ⟨c, dur, _, ha⟩ := hc
@@ -344,6 +344,14 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
         cases hbb
       · obtain ⟨_, hbb, _, _⟩ := h'
         cases hbb
+  · intro i c key dest j h e a d hi hj hb _ _
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
+    obtain ⟨rfl, rfl, rfl, _, _⟩ := uniqAccess j h e a d hj
+    exact absurd (stepHb_lt hb) (by omega)
+  · intro i c key dest j c' a b dur fa fb hi hj _ hor
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
+    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq j c' a b dur fa fb hj
+    rcases hor with ⟨_, hne⟩ | ⟨_, hne⟩ <;> exact hne rfl
 
 theorem occursErasure : Erasure occursX (fun _ => false) := by
   refine ⟨fun i c d' _ d _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ d _ w h e a dur hw hwr _ _ _ _ => ?_⟩

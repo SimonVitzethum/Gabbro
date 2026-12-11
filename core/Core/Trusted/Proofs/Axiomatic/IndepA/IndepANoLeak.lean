@@ -179,7 +179,7 @@ theorem runNoLeak_nodownflow : NoDownFlow runNoLeak := by
   rcases runNoLeak_event i _ hs with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_cryptohygiene : CryptoHygiene runNoLeak := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     rcases runNoLeak_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro i c key nonce purpose algo d nf hcr
@@ -190,6 +190,8 @@ theorem runNoLeak_cryptohygiene : CryptoHygiene runNoLeak := by
     constructor <;> intro n size owner label purpose hc
     · rcases runNoLeak_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
     · rcases runNoLeak_event i _ hct with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c key dest hi
+    rcases runNoLeak_event i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runNoLeak_erasure : Erasure runNoLeak (fun _ => false) := by
   refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩

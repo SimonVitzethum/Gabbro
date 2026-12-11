@@ -148,7 +148,7 @@ theorem xTime_memory : Spatial xTime ∧ Disjoint xTime ∧ RaceFree xTime ∧
     rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 /-- The time run keeps cryptographic hygiene. -/
 theorem xTime_crypto : CryptoHygiene xTime := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, heq⟩ := hc
     rcases xTime_cases i _ hi with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
@@ -172,6 +172,8 @@ theorem xTime_crypto : CryptoHygiene xTime := by
         rcases xTime_cases n _ ha with ⟨_, heq2⟩ | ⟨_, heq2⟩
         · simp only [Ev.alloc.injEq, reduceCtorEq, false_and, and_false] at heq2
         · cases heq2
+  · intro i c key dest hi
+    rcases xTime_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The time run satisfies every control, flow and secret guarantee but time. -/
 theorem xTime_rest :

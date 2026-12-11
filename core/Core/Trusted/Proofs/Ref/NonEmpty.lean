@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.RaceSteps
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -427,13 +428,17 @@ theorem refSatisfyingRunNonTrivial :
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · apply allSteps_double_of
-    · trivial
-    · intro cell hc
-      change some dataCell = some cell at hc
-      cases hc
-      intro h
-      cases h
+  · refine ⟨?_, CryptoHygienic.wrapClauses_of_noWrap ?_⟩
+    · apply allSteps_double_of
+      · trivial
+      · intro cell hc
+        change some dataCell = some cell at hc
+        cases hc
+        intro h
+        cases h
+    · intro i c key dest hi
+      have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> cases hi
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial trivial

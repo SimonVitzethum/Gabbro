@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ref.Satisfiable.Secret
+import Mathlib.Tactic.IntervalCases
 
 /-
   Allocations that grow upwards keep apart: when every earlier allocation lies below a base and has at most
@@ -129,7 +130,8 @@ theorem cryptoRun_memorySafe : MemorySafe (State.empty fun _ => 0) cryptoRun := 
 
 theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := by
   unfold CryptoHygienic cryptoRun
-  exact allSteps_step True.intro (allSteps_step True.intro
+  refine ⟨?_, ?_, ?_⟩
+  · exact allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step ⟨⟨_, rfl, rfl, rfl, Nat.lt_succ_self 0⟩, rfl, (fun n hn => by
         cases hn
         exact ⟨⟨_, rfl, rfl, Nat.lt_succ_self 0⟩, fun h => by cases h⟩), (fun h => by cases h), (fun h => by cases h)⟩
@@ -150,6 +152,15 @@ theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := 
         subst h'
         decide⟩
       (allSteps_done _))))))
+  · intro i j dest ev hi hj hij _ _
+    have h1 : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
+    have h2 : j < 6 := (List.getElem?_eq_some_iff.mp hj).1
+    interval_cases i <;> cases hi <;> interval_cases j <;> cases hj
+  · intro i j dest a b hi hj _ hor
+    have h1 : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
+    have h2 : j < 6 := (List.getElem?_eq_some_iff.mp hj).1
+    interval_cases i <;> cases hi <;> interval_cases j <;> cases hj <;>
+      rcases hor with ⟨_, hne⟩ | ⟨_, hne⟩ <;> exact absurd rfl hne
 
 theorem cryptoRun_constTime : ConstTime trivialDecl.constDuration (State.empty fun _ => 0) cryptoRun := by
   unfold ConstTime cryptoRun

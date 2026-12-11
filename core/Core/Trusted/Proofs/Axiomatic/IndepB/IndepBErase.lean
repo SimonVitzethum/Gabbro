@@ -244,7 +244,7 @@ theorem xErase_controlFlow : LockDiscipline xErase ∧ AskProvenance xErase ∧ 
 /-- The erasure run keeps hygiene and budgets. -/
 theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 8) := by
   refine ⟨?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
     · intro i h e a d hi n size owner label purpose hc
       obtain ⟨c, dur, _, heq⟩ := hc
       have hcases := xErase_cases n _ heq
@@ -264,6 +264,9 @@ theorem xErase_rest : CryptoHygiene xErase ∧ BudgetsMet xErase (fun _ => some 
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
       · have hc := xErase_cases i _ hct
         rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c key dest hi
+      have hc := xErase_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact ofList_budgetsMet _ 0 8
       (by intro e he
           rcases xErase_mem_cases he with rfl | rfl | rfl <;> exact le_rfl)

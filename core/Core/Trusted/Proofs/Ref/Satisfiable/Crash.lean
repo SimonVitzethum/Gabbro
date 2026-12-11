@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ref.Satisfiable.Secret
+import Mathlib.Tactic.IntervalCases
 
 /-
   Crash images can be kept with a recovery invariant that is not trivial: a context allocates a cell,
@@ -34,8 +35,12 @@ theorem crashRun_memorySafe : MemorySafe (State.empty fun _ => 0) crashRun := by
 
 theorem crashRun_crypto : CryptoHygienic (State.empty fun _ => 0) crashRun := by
   unfold CryptoHygienic crashRun
-  exact allSteps_step True.intro (allSteps_step (fun _ h => by cases h; exact fun hk => by cases hk)
-    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
+  refine ⟨?_, CryptoHygienic.wrapClauses_of_noWrap ?_⟩
+  · exact allSteps_step True.intro (allSteps_step (fun _ h => by cases h; exact fun hk => by cases hk)
+      (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
+  · intro i c key dest hi
+    have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
+    interval_cases i <;> cases hi
 
 theorem crashRun_faithful : Faithful (State.empty fun _ => 0) crashRun := by
   unfold Faithful crashRun

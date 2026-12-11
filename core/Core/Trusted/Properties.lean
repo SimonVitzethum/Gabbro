@@ -373,12 +373,30 @@ def cryptoHygienicAt (s : State) : Step → Prop
     read back would observe the divergence). -/
 def CryptoHygienic (init : State) (steps : Run) : Prop :=
   AllSteps init steps cryptoHygienicAt ∧
-  (∀ i j dest ev, steps[i]? = some (Step.wrap _ _ dest) → steps[j]? = some (Step.access _ _ ev _ _) →
+  (∀ (i j : Nat) (dest : Loc) (ev : Event), steps[i]? = some (Step.wrap _ _ dest) → steps[j]? = some (Step.access _ _ ev _ _) →
     i < j → ev.loc = dest → ev.kind.writes = false →
     ∃ k w', i < k ∧ k < j ∧ steps[k]? = some (Step.access _ _ w' _ _) ∧ w'.kind.writes = true ∧ w'.loc = dest) ∧
-  (∀ i j dest a b, steps[i]? = some (Step.wrap _ _ dest) → steps[j]? = some (Step.ctEq _ a b _) →
-    i < j → (a.loc = dest ∨ b.loc = dest) →
+  (∀ (i j : Nat) (dest : Loc) (a b : Cap), steps[i]? = some (Step.wrap _ _ dest) → steps[j]? = some (Step.ctEq _ a b _) →
+    i < j → ((a.loc = dest ∧ b.loc ≠ dest) ∨ (b.loc = dest ∧ a.loc ≠ dest)) →
     ∃ k w', i < k ∧ k < j ∧ steps[k]? = some (Step.access _ _ w' _ _) ∧ w'.kind.writes = true ∧ w'.loc = dest)
+
+/-- A run with no wrap step at all satisfies the two wrap-read conjuncts of `CryptoHygienic`. -/
+theorem CryptoHygienic.wrapClauses_of_noWrap {init : State} {steps : Run}
+    (h : ∀ i c key dest, steps[i]? ≠ some (Step.wrap c key dest)) :
+    (∀ (i j : Nat) (dest : Loc) (ev : Event), steps[i]? = some (Step.wrap _ _ dest) →
+      steps[j]? = some (Step.access _ _ ev _ _) → i < j → ev.loc = dest → ev.kind.writes = false →
+      ∃ k w', i < k ∧ k < j ∧ steps[k]? = some (Step.access _ _ w' _ _) ∧ w'.kind.writes = true ∧
+        w'.loc = dest) ∧
+    (∀ (i j : Nat) (dest : Loc) (a b : Cap), steps[i]? = some (Step.wrap _ _ dest) →
+      steps[j]? = some (Step.ctEq _ a b _) → i < j →
+      ((a.loc = dest ∧ b.loc ≠ dest) ∨ (b.loc = dest ∧ a.loc ≠ dest)) →
+      ∃ k w', i < k ∧ k < j ∧ steps[k]? = some (Step.access _ _ w' _ _) ∧ w'.kind.writes = true ∧
+        w'.loc = dest) := by
+  constructor
+  · intro i j dest ev hi
+    exact absurd hi (h i _ _ dest)
+  · intro i j dest a b hi
+    exact absurd hi (h i _ _ dest)
 
 /-- Every entry of `written` for a word of a secret allocation of the domain comes from an outside party.
     Entries leave the list when the word is zeroed (by a creation covering it that does not keep its contents,
