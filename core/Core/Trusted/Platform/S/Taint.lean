@@ -285,9 +285,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
   | (_, .evict w) =>
     { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.mem x else τ.dur x,
              durAns := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.memAns x else τ.durAns x }
-  | (_, .crash) =>
-    { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot,
-        memAns := Taint.memAnsCrash img τ.durAns, durAns := Taint.memAnsCrash img τ.durAns }
+  | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot, memAns := Taint.memAnsCrash img τ.durAns, durAns := Taint.memAnsCrash img τ.durAns }
   | (_, .fault a _) =>
     { τ with memAns := fun x => if x = a then [(0, τ.now)] else τ.memAns x,
              durAns := fun x => if x = a ∧ Taint.inDurable img x then [(0, τ.now)] else τ.durAns x }
