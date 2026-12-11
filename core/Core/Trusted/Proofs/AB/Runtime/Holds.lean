@@ -20,7 +20,7 @@ variable {dR : Option (Nat × Nat)}
 
 /-- The happens-before order of the reading of a code run that keeps A's guarantees goes forward. -/
 theorem reading_hb_forward {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) (hg : RunGuarantees decl (State.empty dom dR) run) :
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) (hg : RunGuarantees decl (State.empty dom dR) run hw) :
     ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j :=
   fun _ _ hb => hb_forward_of (ofList_po_forward _ dom)
     (reading_sw_forward (dR := dR) dom horig rfl hg.confinement hg.outsideCleared hg.faithful) hb
@@ -199,7 +199,7 @@ theorem reading_scOrder {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
 /-- The reading of a code run that keeps A's guarantees satisfies every runtime axiom of B. -/
 theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
-    (hg : RunGuarantees decl (State.empty dom dR) run) :
+    (hg : RunGuarantees decl (State.empty dom dR) run hw) :
     Runtime (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) :=
   ⟨reading_disjoint dom hg.memorySafe, reading_freshGen _ run dom,
     reading_readsFrom horig hg.memorySafe (reading_hb_forward horig hg),

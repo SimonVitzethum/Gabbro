@@ -31,7 +31,7 @@ noncomputable def Execution.eraseSize (x : Execution) (h : Handle) : Nat :=
 /-- Forget the answers of the words an instruction zeroes on B: an allocation's range, unless it keeps
     its contents (`KeepsAt`: it recreates the durable region exactly and the last cell there flows into
     it), and an erasure's range. -/
-def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Shadow Nat) (ins : Instr) (t t' : TCtl) :
+noncomputable def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Shadow Nat) (ins : Instr) (t t' : TCtl) :
     Shadow Nat :=
   match ins with
   | .alloc k size label kind _ _ exec =>
@@ -78,11 +78,11 @@ def Shadow.applyFaults (x : Execution) (upto : Nat) (sh : Shadow Nat) : Shadow N
 
 /-- `clearFor` at an emitting step: an allocation that failed zeroes nothing, so only an event that
     allocates or erases clears. -/
-def ShadowVisits.clearForEv (x : Execution) (idx dm : Nat) (sh : Shadow Nat) (e : Ev) (ins : Instr) (t t' : TCtl) :
+noncomputable def ShadowVisits.clearForEv (x : Execution) (idx dm : Nat) (sh : Shadow Nat) (e : Ev) (ins : Instr) (t t' : TCtl) :
     Shadow Nat :=
   match e with
-  | .alloc .. => sh.clearFor x idx dm ins t t'
-  | .erase .. => sh.clearFor x idx dm ins t t'
+  | .alloc .. => ShadowVisits.clearFor x idx dm sh ins t t'
+  | .erase .. => ShadowVisits.clearFor x idx dm sh ins t t'
   | _ => sh
 
 /-- `Visits` with the shadow of the context: an instruction moves the shadow as in A (with the memory faults
@@ -95,8 +95,8 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) t ins t' →
       x.DomainAt c (nextIndex x evs) dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
-        (((sh.applyFaults x (nextIndex x evs)).step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-          (ins.memWords (fun r => (t.cap r).base) t.addr)).clearFor x (nextIndex x evs) dm ins t t')
+        (ShadowVisits.clearFor x (nextIndex x evs) dm (((Shadow.applyFaults x (nextIndex x evs) sh).step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
+          (ins.memWords (fun r => (t.cap r).base) t.addr)) ins t t')
         evs u sh' rest →
       ShadowVisits x code hw c t sh evs u sh' rest
   | emit {t t' u : TCtl} {sh sh' : Shadow Nat} {ins : Instr} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)}
@@ -104,8 +104,8 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       t.owed = none → code.instr t.pc = some ins →
       Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t' → x.DomainAt c i dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
-        (((sh.applyFaults x i).step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-          (ins.memWords (fun r => (t.cap r).base) t.addr)).clearForEv x i dm e ins t t')
+        (ShadowVisits.clearForEv x i dm (((Shadow.applyFaults x i sh).step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
+          (ins.memWords (fun r => (t.cap r).base) t.addr)) e ins t t')
         evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, e) :: evs) u sh' rest
   | tick {t u : TCtl} {sh sh' : Shadow Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
