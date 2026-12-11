@@ -106,8 +106,9 @@ def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState)
     are likewise not tied to the explaining A run (only the backward direction demands byte equality of
     outside steps); a trap on S has no A image, so the exchange equality forbids traps in forward runs.
     The catalogue has no clock call, and join and give targets are immediates in the marks: a program that
-    reads the clock or joins or gives to a dynamic target has no image the checker can produce on S, so the
-    checker refuses it (the A/B clock legs then do not arise).
+    reads the clock or joins or gives to a dynamic target has no image on S, so the concrete checker must
+    refuse it (no conjunct of the goal states the refusal; it is the elaborator's duty, as with the rowsHold
+    combinations, and the A/B clock legs then do not arise for accepted programs).
     A declared device is part of the host on S: no thread of the image runs it, and the program's
     exchanges with it are compared, never its own; every run of A whose outside answers only questions asked and
     passes the program no memory at all (the host of S maps memory only on a call, which A's outside does not
