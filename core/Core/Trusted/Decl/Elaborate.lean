@@ -11,7 +11,7 @@ public import Core.Trusted.Instr
   the header decodes to the one instruction its head word names, at the address of the line
   (`EntryBound` already reads entry addresses as line numbers). Operands are the line's words: a
   decimal word is the number itself, any other word in a register position is the register the text
-  names there, allocated its index by first appearance in the program text (`regNames`), `-` is an
+  names there, allocated its index by first appearance in the program text (`regNames`), `none` is an
   absent optional register, and a trailing `x` marks an executable allocation. What a word means in
   the full surface syntax — named registers bound and scoped, expressions, the forms of `SYNTAX.md` —
   elaborates to this skeleton by the text step that comes with the language (M1 in `PERFECT-MODEL`
@@ -49,9 +49,9 @@ def regWord (names : List (List Char)) (w : List Char) : Option Reg :=
   | some n => some n
   | none => some (names.findIdx (· == w))
 
-/-- An optional register word: `-` for none, a decimal index for some. -/
+/-- An optional register word: `none` for none, a register word for some. -/
 def optRegWord (names : List (List Char)) (w : List Char) : Option (Option Reg) :=
-  if w == "-".toList then some none else (regWord names w).map some
+  if w == "none".toList then some none else (regWord names w).map some
 
 /-- The memory order a word names. -/
 def orderOfWord (w : List Char) : Option Order :=
