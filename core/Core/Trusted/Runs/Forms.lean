@@ -108,6 +108,7 @@ theorem siteOfText_lt {text : String} {pc s : Nat} (h : siteOfText text pc = som
       rw [hget] at h; cases h
     | some line =>
       rw [hget] at h
+      dsimp only at h
       by_cases he : (lineSites line).isEmpty
       · rw [if_pos he] at h; cases h
       · rw [if_neg he] at h
