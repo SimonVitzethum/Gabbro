@@ -62,6 +62,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
         rw [hrel.reg] at h1 h2
         exact halign h1 h2
       · intro b cell hcell hne
+        rw [hrel.reg]
         exact hdisj b cell.size cell.gen ⟨cell.size, cell.state, by simp [E.cells b, hcell], hne⟩
       · intro cell hcell
         by_contra hne
@@ -90,6 +91,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
         rw [hrel.reg] at h1 h2
         exact halign h1 h2
       · intro b cell hcell hne
+        rw [hrel.reg]
         exact hdisj b cell.size cell.gen ⟨cell.size, cell.state, by simp [E.cells b, hcell], hne⟩
       · intro cell hcell
         by_contra hne
