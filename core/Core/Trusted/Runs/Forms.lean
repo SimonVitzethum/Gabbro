@@ -73,7 +73,7 @@ def siteOfText (text : String) (pc : Nat) : Option Nat :=
 theorem siteOfText_lt {text : String} {pc s : Nat} (h : siteOfText text pc = some s) :
     s < (sitesOf text).length := by
   have aux : ∀ (l : List (List Char)) (r : Nat) (hr : r < l.length),
-      0 < (lineSites l[r]'hr).length →
+      0 < (lineSites (l[r]'hr)).length →
       ((l.take r).map (fun x => (lineSites x).length)).sum < (l.map (fun x => (lineSites x).length)).sum := by
     intro l
     induction l with
@@ -86,7 +86,7 @@ theorem siteOfText_lt {text : String} {pc s : Nat} (h : siteOfText text pc = som
         exact Nat.lt_of_lt_of_le hpos (Nat.le_add_right _ _)
       | succ r =>
         have hr' : r < xs.length := Nat.lt_of_succ_lt_succ hr
-        have hpos' : 0 < (lineSites xs[r]'hr').length := hpos
+        have hpos' : 0 < (lineSites (xs[r]'hr')).length := hpos
         have hlt := ih r hr' hpos'
         simp only [List.take_succ, List.map_cons, List.sum_cons]
         exact Nat.add_lt_add_left hlt _
@@ -113,9 +113,9 @@ theorem siteOfText_lt {text : String} {pc s : Nat} (h : siteOfText text pc = som
           (Option.some.inj h).symm
         have hrel : pc - (raw.length - lines.length) < lines.length :=
           (List.getElem?_eq_some_iff.mp hget).1
-        have hgl : lines[pc - (raw.length - lines.length)]'hrel = line :=
+        have hgl : (lines[pc - (raw.length - lines.length)]'hrel) = line :=
           Option.some.inj ((List.getElem?_eq_getElem hrel).symm.trans hget)
-        have hpos : 0 < (lineSites lines[pc - (raw.length - lines.length)]'hrel).length := by
+        have hpos : 0 < (lineSites (lines[pc - (raw.length - lines.length)]'hrel)).length := by
           rw [hgl]
           by_contra hz
           push_neg at hz
