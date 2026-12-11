@@ -434,24 +434,33 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     obtain ⟨k, c₂, via₂, w', authBy₂, dur₂, hik, hkj, hrk, hw', hloc'⟩ :=
       hR.guar.cryptoHygienic.2.1 i j c key' dest c₁ via₁ E a₁ d₁ hrw hra (hR.hb i j hb)
         (by rw [← hlocE]; exact hloc) (by rw [← hkindE]; exact hw)
-    refine ⟨k, toHandle via₂, ?_,
+    have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hrk).1
+    have hrunk : run[k] = Step.access c₂ via₂ w' authBy₂ dur₂ :=
+      Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
+    have hek := readX_at (dR := dR) (dom := dom) hklt hrunk
+    exact ⟨k, toHandle via₂,
+      readStep ((State.empty dom dR).after (run.take k))
+        (readRun (State.empty dom dR) [] (run.take k)) (Step.access c₂ via₂ w' authBy₂ dur₂),
       authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₂), dur₂,
-      reading_at_step (s₀ := State.empty dom dR) hrk, hw', hloc', hik, hkj⟩
+      hek, hw', hloc', hik, hkj⟩
   · obtain ⟨key', hrw, _⟩ := run_wrap_of he
     obtain ⟨hk, hs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
-    have hgetj : run[j]? = some run[j] := List.getElem?_eq_getElem hk
-    revert hs hgetj
-    generalize run[j] = st
-    intro hs hgetj
-    cases st with
-    | ctEq c₂ a₂ b₂ dur₂ =>
-      injection hs with hc2 ha hb2 _ _ _
-      subst hc2
-      subst ha
-      subst hb2
-      obtain ⟨k, c₃, via₂, w', authBy₂, dur₂', hik, hkj, hrk, hw', hloc'⟩ :=
-        hR.guar.cryptoHygienic.2.2 i j c key' dest c a₂ b₂ dur₂ hrw hgetj (hR.hb i j hb) hor
-      refine ⟨k, toHandle via₂, ?_,
-        authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃), dur₂',
-        reading_at_step (s₀ := State.empty dom dR) hrk, hw', hloc', hik, hkj⟩
+    obtain ⟨a', b', hrj, ha, hb'⟩ := readStep_ctEq_inv hs.symm
+    have hgetj : run[j]? = some (Step.ctEq c' a' b' dur) := by
+      rw [List.getElem?_eq_getElem hk, hrj]
+    have hor2 : ((a'.loc = dest ∧ b'.loc ≠ dest) ∨ (b'.loc = dest ∧ a'.loc ≠ dest)) := by
+      have h1 : a'.loc = a.base := by rw [← ha]
+      have h2 : b'.loc = b.base := by rw [← hb']
+      rw [h1, h2]; exact hor
+    obtain ⟨k, c₃, via₂, w', authBy₂, dur₂', hik, hkj, hrk, hw', hloc'⟩ :=
+      hR.guar.cryptoHygienic.2.2 i j c key' dest c' a' b' dur hrw hgetj (hR.hb i j hb) hor2
+    have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hrk).1
+    have hrunk : run[k] = Step.access c₃ via₂ w' authBy₂ dur₂' :=
+      Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
+    have hek := readX_at (dR := dR) (dom := dom) hklt hrunk
+    exact ⟨k, toHandle via₂,
+      readStep ((State.empty dom dR).after (run.take k))
+        (readRun (State.empty dom dR) [] (run.take k)) (Step.access c₃ via₂ w' authBy₂ dur₂'),
+      authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃), dur₂',
+      hek, hw', hloc', hik, hkj⟩
 end Gabbro.Core.AB
