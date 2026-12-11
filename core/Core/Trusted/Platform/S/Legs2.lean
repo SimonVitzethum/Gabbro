@@ -230,27 +230,35 @@ def OncePerStart : Prop :=
     tr.ctx img (j + 1) t' = some c → CrashBetween tr i j) ∧
   ∀ i t, tr.starts i t → tr.ctx img (i + 1) t ≠ img.decl.ctxOf 0
 
-/-- The base register an operation of the language acts on, if it has an effect beyond the thread. -/
-def SOp.effectReg : SOp → Option GReg
-  | .alloc b .. => some b
-  | .finishRegion b _ => some b
-  | .give _ b _ _ => some b
-  | .crypto k _ _ => some k
-  | .wrap k _ => some k
-  | .protect b => some b
-  | .revoke b => some b
-  | _ => none
+/-- The registers an operation of the language acts on: every register operand its marks read, as A's
+    instructions name in their flow (an allocation's base and size, a wrap's key and destination, a
+    cryptographic operation's key and nonce). -/
+def SOp.effectRegs : SOp → List GReg
+  | .alloc b s .. => [b, s]
+  | .finishRegion b _ => [b]
+  | .give _ b _ _ => [b]
+  | .clause h => [h]
+  | .use _ v => [v]
+  | .crypto k n _ => k :: n.toList
+  | .wrap k d => [k, d]
+  | .protect b => [b]
+  | .revoke b => [b]
+  | _ => []
 
 /-- Current answers on S, as on A and B: an answer stored to memory and loaded back is followed through
     memory (`Taint.memAns`, buffered stores included). Every input that an effect of a thread depends on,
     through registers, flags, control or memory, is the thread's last input to its question (a thread a
     call starts takes over its parent's): a system call by its number and arguments, a write by its value
     and address, a load by the answers of the bytes it reads, an operation of the language by its register,
-    a lock or a change of domain by its control. -/
+    a lock or a change of domain by its control; an operation of the language by every register it reads. -/
 def AnswersCurrent : Prop :=
   ∀ i k, tr.thread i = some k →
     ∀ q j, (q, j) ∈ (match tr[i]? with
-      | some (_, SEv.call _ _ _ _ _) => (tr.taint img i).argsAns k
+      | some (s, SEv.call k n args r ps) =>
+        (tr.taint img i).argsAns k ++
+          (match (s.threads k).bind (fun t => img.ann t.rip) with
+           | some o => o.effectRegs.flatMap ((tr.taint img i).ans k)
+           | none => [])
       | some (_, SEv.exec _ rip) =>
         (match img.code rip with
           | some (.store o r) => (tr.taint img i).ans k r ++ (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k
@@ -269,11 +277,12 @@ def AnswersCurrent : Prop :=
              | none => [])
           | _ => []) ++
         (match img.ann rip with
-          | some o => match o.effectReg with
-            | some b => (tr.taint img i).ans k b ++ (tr.taint img i).pcAns k
-            | none => match o with
-              | .acquire .. | .release _ | .switchDomain _ | .join _ => (tr.taint img i).pcAns k
-              | _ => []
+          | some o => o.effectRegs.flatMap ((tr.taint img i).ans k) ++
+            (if o.effectRegs = [] then
+              (match o with
+               | .acquire .. | .release _ | .switchDomain _ | .join _ => (tr.taint img i).pcAns k
+               | _ => [])
+             else (tr.taint img i).pcAns k)
           | none => [])
       | _ => []) → (tr.taint img i).taken k q = some j
 
