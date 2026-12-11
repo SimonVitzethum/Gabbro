@@ -153,33 +153,33 @@ theorem cellsAt_after (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) :
         rw [apply_alloc_cells]
         by_cases hb : b = b0
         · subst hb
-          simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, ite_true, ite_false, Option.map_some]
-        · simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, hb, ihb, ite_true, ite_false, Option.map_some]
+          simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
+        · simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, hb, ihb, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
       | free c via dur =>
         rw [apply_free_cells]
         by_cases hb : b = via.loc
         · subst hb
           cases hc : ((State.empty dom dR).after (run.take n)).cells via.loc <;>
-            simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc, ite_true, ite_false, Option.map_some]
-        · simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, hb, ihb, ite_true, ite_false, Option.map_some]
+            simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
+        · simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, hb, ihb, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
       | quarantine c via =>
         rw [apply_quarantine_cells]
         by_cases hb : b = via.loc
         · subst hb
           cases hc : ((State.empty dom dR).after (run.take n)).cells via.loc <;>
-            simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc, ite_true, ite_false, Option.map_some]
-        · simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, hb, ihb, ite_true, ite_false, Option.map_some]
+            simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
+        · simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, hb, ihb, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
       | revoke c via =>
         rw [apply_revoke_cells]
         by_cases hb : b = via.loc
         · subst hb
           cases hc : ((State.empty dom dR).after (run.take n)).cells via.loc <;>
-            simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc, ite_true, ite_false, Option.map_some]
-        · simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, hb, ihb, ite_true, ite_false, Option.map_some]
+            simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
+        · simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, hb, ihb, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
       | crash =>
         rw [apply_crash_cells]
         cases hc : ((State.empty dom dR).after (run.take n)).cells b <;>
-          simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc, ite_true, ite_false, Option.map_some]
+          simp only [Execution.cellsAt, Execution.cellsStep, hev, hr, readStep, toHandle, ihb, hc, ite_true, ite_false, Option.map_some, Option.map_none, Option.map_map]
       | _ => rw [hr] at ht; cases ht
     · have htf : touchesCells run[n] = false := by
         cases htc : touchesCells run[n] with
