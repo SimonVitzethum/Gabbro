@@ -293,6 +293,11 @@ def AnswersCurrent : Prop :=
         (match (s.threads k).bind (fun t => img.code t.rip) with
          | some (.clflush o) => (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k
          | _ => [])
+      | some (s, SEv.trap k) =>
+        (match (s.threads k).bind (fun t => img.code t.rip) with
+         | some (.div r) => (tr.taint img i).ans k r ++ (tr.taint img i).ans k .rax ++
+           (tr.taint img i).ans k .rdx ++ (tr.taint img i).pcAns k
+         | _ => [])
       | _ => []) → (tr.taint img i).taken k q = some j
 
 /-- Accesses others can see are marked: a plain load or store of a word that another thread also accesses in the
