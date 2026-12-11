@@ -14,11 +14,26 @@ public import Core.Trusted.Proofs.Ref.NonEmpty
 
 namespace Gabbro.Core.Ref
 
-/-- The whole bundle of guarantees the goal states of a run of A: every guarantee, its explicit forms of the
-    guarantees B states separately, declared releases, protocols and reach. -/
+/-- The bundle of guarantees the satisfiability witnesses below establish for a run of A: the nineteen
+    guarantees of `RunGuarantees`, its explicit forms of the guarantees B states separately
+    (`RunGuaranteesExtra`), declared releases, protocols and reach. The goal states two further conjuncts
+    for a run of A (`CrashScoped` and `SwitchesDeclared`, in `CodeModel.AGuarantees`), which this bundle
+    does not claim; `aGuarantees_erfuellbar` below witnesses the whole bundle jointly satisfiable. -/
 def ABundle (decl : Decl) (hw : Hw) (init : State) (run : Run) : Prop :=
   RunGuarantees decl init run hw ∧ RunGuaranteesExtra init run ∧ ReleasesDeclared decl init run ∧
     Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol run ∧ ReachKept decl init run
+
+theorem aGuarantees_erfuellbar :
+    ∃ decl hw init dur, RunGuarantees decl init [] hw ∧ RunGuaranteesExtra init [] ∧
+      ReleasesDeclared decl init [] ∧ Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol [] ∧
+      ReachKept decl init [] ∧ CrashScoped dur decl.outside init [] ∧
+      SwitchesDeclared decl init [] :=
+  ⟨trivialDecl, hwZero, State.empty (fun _ => 0) none, none, emptyRun_guarantees (fun _ => rfl),
+    ⟨fun n _ b b' cell cell' hcell => by cases hcell, fun i j _ _ _ _ _ _ hi => by cases hi,
+      fun k st hk => by cases hk, fun k st hk => by cases hk, fun k st hk => by cases hk,
+      fun k st hk => by cases hk, fun k st hk => by cases hk⟩,
+    fun k st hk => by cases hk, fun ch ts hproto => by cases hproto,
+    fun k st hk => by cases hk, fun k st hk => by cases hk, fun k st hk => by cases hk⟩
 
 theorem allSteps_done {P : State → Step → Prop} (s : State) : AllSteps s [] P := by
   intro k st hk
