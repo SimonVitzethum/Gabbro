@@ -258,7 +258,10 @@ def AnswersCurrent : Prop :=
         (tr.taint img i).argsAns k ++
           (match (s.threads k).bind (fun t => img.ann t.rip) with
            | some o => o.effectRegs.flatMap ((tr.taint img i).ans k)
-           | none => [])
+           | none => []) ++
+          (match s.threads k, img.io.reads n args with
+           | some t, some (a, len) => (tr.taint img i).rangeAns t k a len
+           | _, _ => [])
       | some (_, SEv.exec _ rip) =>
         (match img.code rip with
           | some (.store o r) => (tr.taint img i).ans k r ++ (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k
@@ -271,10 +274,12 @@ def AnswersCurrent : Prop :=
              | some t => (tr.taint img i).wordAns t k (t.addr o)
              | none => [])
           | some (.cmpxchg o r) =>
-            (tr.taint img i).ans k r ++ (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k ++
+            (tr.taint img i).ans k r ++ (tr.taint img i).ans k .rax ++ (tr.taint img i).ans k o.base ++
+            (tr.taint img i).pcAns k ++
             (match (tr[i]?).bind (fun p => p.1.threads k) with
              | some t => (tr.taint img i).wordAns t k (t.addr o)
              | none => [])
+          | some (.mac _ _ a) => (tr.taint img i).ans k a
           | _ => []) ++
         (match img.ann rip with
           | some o => o.effectRegs.flatMap ((tr.taint img i).ans k) ++
@@ -284,6 +289,10 @@ def AnswersCurrent : Prop :=
                | _ => [])
              else (tr.taint img i).pcAns k)
           | none => [])
+      | some (s, SEv.flush k _) =>
+        (match (s.threads k).bind (fun t => img.code t.rip) with
+         | some (.clflush o) => (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k
+         | _ => [])
       | _ => []) → (tr.taint img i).taken k q = some j
 
 /-- Accesses others can see are marked: a plain load or store of a word that another thread also accesses in the

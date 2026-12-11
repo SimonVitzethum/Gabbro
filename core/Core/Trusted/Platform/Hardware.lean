@@ -185,8 +185,10 @@ def Hw.CryptoOk (h : Hw) : Prop :=
     controller, its DRAM banks and the interconnect are partitioned in time as well (and a timing flush
     only where shared timing state is partitioned or held still), and the random source the probabilistic
     legs draw from is fresh and independent, and a wrap operation whose wrapped key reveals neither key
-    (no field and no clause of `CryptoOk` carries it; the legs' wrap prose names the duty) — instantiation
-    duties of the platform, named here rather than modelled. `CryptoOk` is an idealisation over unbounded words (its injectivities, its perfect-secrecy
+    (no field and no clause of `CryptoOk` carries it; the legs' wrap prose names the duty), and its cache
+    lines are 64 bytes (the model's flush and line words are 64-byte lines; only hardware with 64-byte lines,
+    or a target binding that compensates, instantiates it) — instantiation duties of the platform, named here
+    rather than modelled. `CryptoOk` is an idealisation over unbounded words (its injectivities, its perfect-secrecy
     reachability and its key uniqueness alike); a realising hash and mac must be collision-resistant and
     unforgeable at their uses (the microcode digest, the TPM measurement chain, the mac's datum binding). -/
 def Hw.PlatformOk (h : Hw) : Prop :=
