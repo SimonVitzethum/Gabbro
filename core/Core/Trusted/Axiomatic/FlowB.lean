@@ -40,9 +40,9 @@ def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Shadow Nat) (ins 
     let owner := match x.event idx with
       | some (.alloc _ _ _ _ o _ _ _ _ _) => o
       | _ => dm
-    let prev := (List.range idx).filterMap (fun a => match x.event a with
+    let prev := ((List.range idx).filterMap (fun a => match x.event a with
       | some (.alloc _ b _ _ o l kk _ _ _) => if b == base then some (o, l, kk) else none
-      | _ => none).getLast?
+      | _ => none)).getLast?
     match x.durRegion, prev with
     | some (b, n), some (o', l', k') =>
       if b = base ∧ sz = n ∧ Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec then sh
@@ -54,9 +54,9 @@ def ShadowVisits.clearFor (x : Execution) (idx dm : Nat) (sh : Shadow Nat) (ins 
     let owner := match x.event idx with
       | some (.alloc _ _ _ _ o _ _ _ _ _) => o
       | _ => dm
-    let prev := (List.range idx).filterMap (fun a => match x.event a with
+    let prev := ((List.range idx).filterMap (fun a => match x.event a with
       | some (.alloc _ b _ _ o l kk _ _ _) => if b == base then some (o, l, kk) else none
-      | _ => none).getLast?
+      | _ => none)).getLast?
     match x.durRegion, prev with
     | some (b, n), some (o', l', k') =>
       if b = base ∧ sz = n ∧ Flows l' label ∧ o' = owner ∧ k' = (cellKindOf kind).withExec exec then sh
@@ -72,8 +72,7 @@ def Shadow.applyFaults (x : Execution) (upto : Nat) (sh : Shadow Nat) : Shadow N
   ((List.range upto).foldl (fun sh j =>
     if sh.faultsTo ≤ j then
       (match x.event j with
-       | some (.fault l _) => { sh with memAns := fun w => if w = l then [x.size] else sh.memAns w,
-                                  faultsTo := j + 1 }
+       | some (.fault l _) => { sh with memAns := fun w => if w = l then [x.size] else sh.memAns w, faultsTo := j + 1 }
        | _ => { sh with faultsTo := j + 1 })
     else sh) sh)
 

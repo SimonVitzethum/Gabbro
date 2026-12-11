@@ -45,161 +45,145 @@ theorem constTime_independent (d : Nat) :
       ⟨⟨List.mem_cons.mpr (Or.inl rfl), cell1, rfl, rfl, rfl⟩,
         ⟨List.mem_cons.mpr (Or.inr (List.mem_cons.mpr (Or.inl rfl))), cell2, rfl, rfl, rfl⟩,
         ⟨cell1, rfl, Nat.lt_succ_self 0⟩, cell2, rfl, Nat.lt_succ_self 0⟩
-  · refine allSteps_singleton_of init step (by
-      first
-      | exact True.intro
-      | exact noDownFlowAt_access rfl
-      | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
-      | trivial)
-    case refine_1 =>
-      change init.cells 1 = some cell at h
+  · refine allSteps_singleton_of init step ?_
+    first
+    | exact True.intro
+    | exact noDownFlowAt_access rfl
+    | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
+    | trivial
+    · change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    case refine_2 =>
-      change init.cells 2 = some cell at h
+    · change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
       subst h'
       decide
-  · refine allSteps_singleton_of init step (by
-      first
-      | exact True.intro
-      | exact noDownFlowAt_access rfl
-      | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
-      | trivial)
-    case refine_1 =>
-      change init.cells 1 = some cell at h
+  · refine allSteps_singleton_of init step ?_
+    first
+    | exact True.intro
+    | exact noDownFlowAt_access rfl
+    | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
+    | trivial
+    · change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    case refine_2 =>
-      change init.cells 2 = some cell at h
+    · change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
       subst h'
       decide
-  · refine allSteps_singleton_of init step (by
-      first
-      | exact True.intro
-      | exact noDownFlowAt_access rfl
-      | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
-      | trivial)
-    case refine_1 =>
-      change init.cells 1 = some cell at h
+  · refine allSteps_singleton_of init step ?_
+    first
+    | exact True.intro
+    | exact noDownFlowAt_access rfl
+    | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
+    | trivial
+    · change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    case refine_2 =>
-      change init.cells 2 = some cell at h
+    · change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
       subst h'
       decide
-  · refine allSteps_singleton_of init step (by
-      first
-      | exact True.intro
-      | exact noDownFlowAt_access rfl
-      | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
-      | trivial)
-    case refine_1 =>
-      change init.cells 1 = some cell at h
+  · refine allSteps_singleton_of init step ?_
+    first
+    | exact True.intro
+    | exact noDownFlowAt_access rfl
+    | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
+    | trivial
+    · change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    case refine_2 =>
-      change init.cells 2 = some cell at h
+    · change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
       subst h'
       decide
-  · refine allSteps_singleton_of init step (by
-      first
-      | exact True.intro
-      | exact noDownFlowAt_access rfl
-      | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
-      | trivial)
-    case refine_1 =>
-      change init.cells 1 = some cell at h
+  · refine allSteps_singleton_of init step ?_
+    first
+    | exact True.intro
+    | exact noDownFlowAt_access rfl
+    | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
+    | trivial
+    · change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    case refine_2 =>
-      change init.cells 2 = some cell at h
+    · change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
       subst h'
       decide
-  · refine allSteps_singleton_of init step (by
-      first
-      | exact True.intro
-      | exact noDownFlowAt_access rfl
-      | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
-      | trivial)
-    case refine_1 =>
-      change init.cells 1 = some cell at h
+  · refine allSteps_singleton_of init step ?_
+    first
+    | exact True.intro
+    | exact noDownFlowAt_access rfl
+    | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
+    | trivial
+    · change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    case refine_2 =>
-      change init.cells 2 = some cell at h
+    · change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
       subst h'
       decide
-  · refine allSteps_singleton_of init step (by
-      first
-      | exact True.intro
-      | exact noDownFlowAt_access rfl
-      | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
-      | trivial)
-    case refine_1 =>
-      change init.cells 1 = some cell at h
+  · refine allSteps_singleton_of init step ?_
+    first
+    | exact True.intro
+    | exact noDownFlowAt_access rfl
+    | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
+    | trivial
+    · change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    case refine_2 =>
-      change init.cells 2 = some cell at h
+    · change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
       subst h'
       decide
-  · refine allSteps_singleton_of init step (by
-      first
-      | exact True.intro
-      | exact noDownFlowAt_access rfl
-      | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
-      | trivial)
-    case refine_1 =>
-      change init.cells 1 = some cell at h
+  · refine allSteps_singleton_of init step ?_
+    first
+    | exact True.intro
+    | exact noDownFlowAt_access rfl
+    | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
+    | trivial
+    · change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    case refine_2 =>
-      change init.cells 2 = some cell at h
+    · change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
@@ -208,61 +192,55 @@ theorem constTime_independent (d : Nat) :
   · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
   · exact budgetsMet_none
   · refine ⟨?_, requiredOrdered_of_all rfl⟩
-    refine allSteps_singleton_of init step (by
-      first
-      | exact True.intro
-      | exact noDownFlowAt_access rfl
-      | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
-      | trivial)
-    case refine_1 =>
-      change init.cells 1 = some cell at h
+    refine allSteps_singleton_of init step ?_
+    first
+    | exact True.intro
+    | exact noDownFlowAt_access rfl
+    | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
+    | trivial
+    · change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    case refine_2 =>
-      change init.cells 2 = some cell at h
+    · change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
       subst h'
       decide
-  · refine allSteps_singleton_of init step (by
-      first
-      | exact True.intro
-      | exact noDownFlowAt_access rfl
-      | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
-      | trivial)
-    case refine_1 =>
-      change init.cells 1 = some cell at h
+  · refine allSteps_singleton_of init step ?_
+    first
+    | exact True.intro
+    | exact noDownFlowAt_access rfl
+    | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
+    | trivial
+    · change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    case refine_2 =>
-      change init.cells 2 = some cell at h
+    · change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
       subst h'
       decide
-  · refine allSteps_singleton_of init step (by
-      first
-      | exact True.intro
-      | exact noDownFlowAt_access rfl
-      | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
-      | trivial)
-    case refine_1 =>
-      change init.cells 1 = some cell at h
+  · refine allSteps_singleton_of init step ?_
+    first
+    | exact True.intro
+    | exact noDownFlowAt_access rfl
+    | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
+    | trivial
+    · change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    case refine_2 =>
-      change init.cells 2 = some cell at h
+    · change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'

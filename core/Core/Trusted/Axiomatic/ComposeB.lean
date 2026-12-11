@@ -44,7 +44,7 @@ def SysExecB (E : Nat → Execution → Prop) (n : Nat) (w : Wiring) (xs : Nat �
     (dlv : Nat → Nat → Option Nat) : Prop :=
   (∀ k, k < n → E k (xs k)) ∧
   (∀ k i j, dlv k i = some j → k < n ∧ ∃ c m ch r a x, (xs k).event i = some (.send c m ch r a) ∧
-    wireOf w k ch = some x ∧ ∃ lb, (xs x.prog).event j = some (.recv x.to { m with qid := x.qid, label := lb })) ∧
+    wireOf w k ch = some x ∧ ∃ lb, (xs x.prog).event j = some (.recv x.dst { m with qid := x.qid, label := lb })) ∧
   (∀ k i i' j j', dlv k i = some j → dlv k i' = some j' → sendWire w xs k i = sendWire w xs k i' → i < i' →
     j < j') ∧
   (∀ k k' i i' j, dlv k i = some j → dlv k' i' = some j →
@@ -98,7 +98,7 @@ def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option
         if stopped then
           match arrivalFrom xs dlv peer peerCh i with
           | some i' =>
-            let bc := ((List.range i').filter fun c => (xs peer).event c = some .crash).getLast?
+            let bc := ((List.range i').filter fun c => decide ((xs peer).event c = some .crash)).getLast?
             match bc with
             | some cMax =>
               if lastReset.all (· < cMax) then (out ++ [none, some step], false, some cMax)
@@ -109,7 +109,7 @@ def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option
           (out ++ [some step], true, lastReset)
         else match arrivalFrom xs dlv peer peerCh i with
           | some i' =>
-            let bc := ((List.range i').filter fun c => (xs peer).event c = some .crash).getLast?
+            let bc := ((List.range i').filter fun c => decide ((xs peer).event c = some .crash)).getLast?
             match bc with
             | some cMax =>
               if lastReset.all (· < cMax) then (out ++ [none, some step], false, some cMax)
