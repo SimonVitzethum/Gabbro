@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.Data.Nat.Basic
-public import Core.Trusted.Properties2
 
 /-
   Machine S: the part of x86-64 the language compiles to, and nothing else. Threads, each with the sixteen
