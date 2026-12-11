@@ -413,7 +413,6 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
               rw [ih]
               cases r <;> rfl
           exact hgen _ _
-        rw [hdR] at hreg
         have key : (match ((State.empty dom dR).after (run.take i)).durRegion with
           | some (b, n) => decide (b ≤ dest ∧ dest < b + n)
           | none => false) = false := hdnd
