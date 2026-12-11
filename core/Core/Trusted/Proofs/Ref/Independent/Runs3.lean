@@ -105,35 +105,6 @@ theorem indep_crashImages : IndependentLeg 14 := by
       | exact Or.inl rfl
       | exact List.Mem.head _
 
-/-- Every core leg of A but crash consistency is independent of the others. Crash consistency is not: in a
-    memory-safe run from the start it follows from crash images (`crashConsistent_of_images`). -/
-theorem aCore_independent : ∀ j, j < 22 → j ≠ 13 → IndependentLeg j := by
-  intro j hj hne
-  rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j
-  · exact indep_memorySafe
-  · exact indep_toctou
-  · exact indep_leak
-  · exact indep_downFlow
-  · exact indep_crypto
-  · exact indep_erasure
-  · exact indep_confinement
-  · exact indep_lock
-  · exact indep_ask
-  · exact indep_constTime
-  · exact indep_race
-  · exact indep_budget
-  · exact indep_required
-  · exact absurd rfl hne
-  · exact indep_crashImages
-  · exact indep_clause
-  · exact indep_hold
-  · exact indep_faithful
-  · exact indep_outside
-  · exact indep_release
-  · exact indep_protocol
-  · exact indep_reach
-  · omega
-
 /-- Leaving a domain with a secret not erased breaks only erasure. -/
 theorem indep_erasure : IndependentLeg 5 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runErasure, ?_, fun i hi hne => ?_⟩
@@ -396,5 +367,34 @@ theorem indep_constTime : IndependentLeg 9 := by
       | exact Or.inr rfl
       | exact Or.inl rfl
       | exact List.Mem.head _
+
+/-- Every core leg of A but crash consistency is independent of the others. Crash consistency is not: in a
+    memory-safe run from the start it follows from crash images (`crashConsistent_of_images`). -/
+theorem aCore_independent : ∀ j, j < 22 → j ≠ 13 → IndependentLeg j := by
+  intro j hj hne
+  rcases j with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | j
+  · exact indep_memorySafe
+  · exact indep_toctou
+  · exact indep_leak
+  · exact indep_downFlow
+  · exact indep_crypto
+  · exact indep_erasure
+  · exact indep_confinement
+  · exact indep_lock
+  · exact indep_ask
+  · exact indep_constTime
+  · exact indep_race
+  · exact indep_budget
+  · exact indep_required
+  · exact absurd rfl hne
+  · exact indep_crashImages
+  · exact indep_clause
+  · exact indep_hold
+  · exact indep_faithful
+  · exact indep_outside
+  · exact indep_release
+  · exact indep_protocol
+  · exact indep_reach
+  · omega
 
 end Gabbro.Core.Ref
