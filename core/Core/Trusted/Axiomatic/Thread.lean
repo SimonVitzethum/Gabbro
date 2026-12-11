@@ -187,9 +187,9 @@ theorem Emits.allocFail_erfuellbar :
         { t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 } := by
   refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0),
     { dur := fun _ _ _ => 0, timingCell := fun _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
-      isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
-      cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
-      specBarrier := false },
+            isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
+            cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
+            specBarrier := false },
     fun _ => 0, 0, 1,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
@@ -211,9 +211,9 @@ theorem Emits.allocS_erfuellbar :
         ({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, pc := t.pc + 1 }).put st 1 0 := by
   refine ⟨Execution.ofList [] (fun _ => 0),
     { dur := fun _ _ _ => 0, timingCell := fun _ _ _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
-      isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
-      cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
-      specBarrier := false },
+            isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
+            cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
+            specBarrier := false },
     fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, 0, fun _ => none, false, 0, 0, 0, ?_⟩
@@ -234,9 +234,9 @@ theorem Emits.allocSFail_erfuellbar :
         ({ t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }).put st 0 0 := by
   refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0),
     { dur := fun _ _ _ => 0, timingCell := fun _ _ _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
-      isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
-      cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
-      specBarrier := false },
+            isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
+            cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
+            specBarrier := false },
     fun _ => 0, 0, 1,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
