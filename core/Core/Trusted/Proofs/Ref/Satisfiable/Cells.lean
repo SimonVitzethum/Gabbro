@@ -219,7 +219,7 @@ theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     refine ⟨?_, ?_, ?_⟩
     · exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
         (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
-        (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))))
+        (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _)))))))))
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 8 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [cellRun] at hi <;> cases hi
