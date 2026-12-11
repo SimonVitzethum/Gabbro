@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Runs.Shared
 public import Core.Trusted.StepEffect
 public import Core.Trusted.Decl.Text
+public import Core.Trusted.Decl.TextWords
 
 /-
   The form skeleton of a program text, read by the trusted base. Every concept with a lifetime, an

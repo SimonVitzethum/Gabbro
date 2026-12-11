@@ -360,13 +360,6 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
   | .current _ => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
 
-/-- A transient run of context `c` at event `i` from control `t` along the script `sc` of the hardware's
-    choices: `n` instructions of the code run with the context's registers and what the execution lets them read
-    there, without any event, and change only the state `w` of the timing cell to `w'`, as in A (`Transient`);
-    labels play no part in it. It passes a fence unless the hardware has a speculation barrier, and its accesses
-    reach any word. A read of it sees the
-    newest update that still holds (`Ev.RfVisible`), as A's reads see memory, unless the script lets it take an
-    entry of the bypass; the script names every choice and no value. -/
 
 /-- What may follow the end of a context in domain `dm` from control `t` before a crash: the tick and the touch
     of its stop, once each, and answers that still arrive. -/
