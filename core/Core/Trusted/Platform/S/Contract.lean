@@ -157,7 +157,7 @@ def genericOs : Os where
   answer := fun n args view r ps => ps = [] ∧
     if n = 0 then r < 2 ^ 64
     else if n = 1 then r = (args.getD 0 0 + args.getD 1 0 +
-        (List.range (args.getD 4 0)).foldl (fun acc i => acc + view (args.getD 3 0 + i)) 0) % 2 ^ 64
+        ((List.range (args.getD 4 0)).map (fun i => view (args.getD 3 0 + i))).sum) % 2 ^ 64
     else if n = 3 then r < 2 ^ 64
     else if n = 5 then r = args.getD 0 0 % 2 ^ 64
     else r = 0
@@ -171,7 +171,7 @@ def genericOs : Os where
   stops := fun n args => if n = 8 then some (args.getD 0 0) else none
 
 theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract genericOs := by
-  have hpos : 0 < 2 ^ 64 := pow_pos (by decide) 64
+  have hpos : 0 < 2 ^ 64 := by positivity
   have hg : OsOk genericContract genericOs := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro n args view
@@ -219,21 +219,21 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       by_cases h1 : n = 1
       · subst h1
         rw [if_neg hn0, if_pos rfl] at hcond ⊢
-        have hfold : ∀ (l : List Nat) (acc : Nat),
-            l.foldl (fun acc i => acc + v (args.getD 3 0 + i)) acc =
-              l.foldl (fun acc i => acc + v' (args.getD 3 0 + i)) acc := by
-          intro l
-          induction l with
-          | nil => intro acc; rfl
-          | cons x xs ih =>
-            intro acc
-            have hx : v (args.getD 3 0 + x) = v' (args.getD 3 0 + x) := by
-              have hlen : x < args.getD 4 0 := by
-                have := List.mem_range.mp (by assumption : x ∈ List.range (args.getD 4 0))
-                exact this
-              exact hsame _ _ _ (by rfl) (Nat.le_add_right _ _) (by omega)
-            simp only [List.foldl_cons, hx, ih]
-        rw [hcond, hfold]
+        have hsum : (List.range (args.getD 4 0)).map (fun i => v (args.getD 3 0 + i)) =
+            (List.range (args.getD 4 0)).map (fun i => v' (args.getD 3 0 + i)) := by
+          have key : ∀ len, len ≤ args.getD 4 0 →
+              (List.range len).map (fun i => v (args.getD 3 0 + i)) =
+                (List.range len).map (fun i => v' (args.getD 3 0 + i)) := by
+            intro len
+            induction len with
+            | zero => intro _; rfl
+            | succ len ih =>
+              intro hlen
+              rw [List.range_succ, List.map_append, ih (Nat.le_of_succ_le hlen), List.map_singleton,
+                List.map_singleton,
+                hsame _ _ _ rfl (Nat.le_add_right _ _) (by omega)]
+          exact key _ le_rfl
+        rw [hcond, hsum]
       · by_cases h3 : n = 3
         · subst h3; rwa [if_neg hn0, if_neg h1, if_pos rfl] at hcond
         · by_cases h5 : n = 5
@@ -241,7 +241,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
           · rw [if_neg hn0, if_neg h1, if_neg h3, if_neg h5] at hcond ⊢; exact hcond
     · intro n args view r ps hanswer p hp
       obtain ⟨rfl, -⟩ := hanswer
-      exact absurd hp (List.not_mem_nil p)
+      exact absurd hp List.not_mem_nil
     · intro n args e sp h
       by_cases h3 : n = 3
       · subst h3
@@ -259,7 +259,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
           decide (8 = 8) = true ∧ k = args.getD 0 0
         rw [if_pos rfl]
         constructor
-        · intro h; injection h with hk; exact ⟨rfl, hk⟩
+        · intro h; injection h with hk; exact ⟨rfl, hk.symm⟩
         · rintro ⟨-, hk⟩; rw [hk]
       · show (if n = 8 then some (args.getD 0 0) else none) = some k ↔
           decide (n = 8) = true ∧ k = args.getD 0 0
@@ -304,7 +304,10 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
             r + args.getD (if 5 = 2 then 0 else 1) 0 ≤ 2 ^ 47
           then some (r, args.getD (if 5 = 2 then 0 else 1) 0) else none) = none
         rw [if_neg]
-        intro hc; exact hne hc.1.2
+        intro hc
+        rcases hc.1 with h | ⟨-, hr⟩
+        · exact absurd h (by decide)
+        · exact hne hr
     · intro x; rfl
     · intro n args args' view r ps hblind _ hlen hagree hanswer
       cases hblind
@@ -347,49 +350,60 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
     rw [h]
   rw [heq 0 (by decide), heq 1 (by decide), heq 3 (by decide), heq 4 (by decide)]
 
-theorem osOk_erfuellbar (c : OsContract) (hc : c.io = genericContract.io ∨ c.io = blindContract.io) :
-    ∃ os, OsOk c os := by
-  refine ⟨{ genericOs with persistent := c.persistent }, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact osOk_genericOs.1.total
-  · exact osOk_genericOs.1.answerWord
-  · intro n args view view' r r' ps ps' hinput hanswer hr' hps'
-    rw [hc] at hinput
-    exact osOk_genericOs.1.inputsFree n args view view' r r' ps ps' hinput hanswer hr' hps'
-  · intro n args v v' r ps hinput hsame hanswer
-    rw [hc] at hinput hsame
-    exact osOk_genericOs.1.readsOnly n args v v' r ps hinput hsame hanswer
-  · exact osOk_genericOs.1.stores
-  · intro n args e sp h
-    have h' := osOk_genericOs.1.spawns n args e sp h
-    rw [hc] at h'
-    exact h'
-  · intro n
-    have h := osOk_genericOs.1.exits n
-    rw [hc] at h
-    exact h
-  · intro n args k
-    have h := osOk_genericOs.1.stops n args k
-    rw [hc] at h
-    exact h
-  · exact osOk_genericOs.1.spawnAnswers
-  · intro n args view r ps h1 h2 hanswer
-    rw [hc] at h1
-    exact osOk_genericOs.1.spawnFails n args view r ps h1 h2 hanswer
-  · intro n args view r ps h1 hanswer
-    rw [hc] at h1
-    exact osOk_genericOs.1.stopAnswer n args view r ps h1 hanswer
-  · intro n args view r ps h1 hanswer
-    rw [hc] at h1
-    exact osOk_genericOs.1.mapsFixed n args view r ps h1 hanswer
-  · intro x; rfl
-  · intro n args args' view r ps hblind houtput hlen hagree hanswer
-    rcases hc with hc | hc
-    · rw [hc] at hblind; cases hblind
-    · exact osOk_genericOs.2.blindAnswers n args args' view r ps hblind houtput hlen hagree hanswer
-  · intro n args view r ps h1 hanswer
-    rw [hc] at h1
-    exact osOk_genericOs.1.revokeAnswer n args view r ps h1 hanswer
-  · exact osOk_genericOs.1.keepsRegs
-  · exact osOk_genericOs.1.keepsFlags
+/-- A contract over either catalogue `io` (whose start and exit calls are the catalogue's `3` and `4`) is
+    kept by the generic host with the contract's own persistent range: every field transfers from the
+    catalogue proof, only `persists` reads the range. -/
+theorem osOk_erfuellbar (c : OsContract)
+    (hc : c.io = genericContract.io ∨ c.io = blindContract.io)
+    (h3 : c.spawnCall = 3) (h4 : c.exitCall = 4) : ∃ os, OsOk c os := by
+  have transfer : ∀ {c₀ : OsContract}, OsOk c₀ genericOs → c.io = c₀.io →
+      OsOk c { genericOs with persistent := c.persistent } := by
+    intro c₀ hg hio
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · exact hg.total
+    · exact hg.answerWord
+    · intro n args view view' r r' ps ps' hinput hanswer hr' hps'
+      rw [hio] at hinput
+      exact hg.inputsFree n args view view' r r' ps ps' hinput hanswer hr' hps'
+    · intro n args v v' r ps hinput hsame hanswer
+      rw [hio] at hinput
+      have hsame' : SameReads c₀ n args v v' := by
+        intro a b len hr hab hlt
+        exact hsame a b len (by rw [hio] at hr; exact hr) hab hlt
+      exact hg.readsOnly n args v v' r ps hinput hsame' hanswer
+    · exact hg.stores
+    · intro n args e sp h
+      have h' := hg.spawns n args e sp h
+      rw [h3]
+      exact h'
+    · intro n
+      rw [h4]
+      exact hg.exits n
+    · intro n args k
+      have h := hg.stops n args k
+      rw [hio] at h
+      exact h
+    · exact hg.spawnAnswers
+    · intro n args view r ps h1 h2 hanswer
+      rw [hio] at h1
+      exact hg.spawnFails n args view r ps h1 h2 hanswer
+    · intro n args view r ps h1 hanswer
+      rw [hio] at h1
+      exact hg.stopAnswer n args view r ps h1 hanswer
+    · intro n args view r ps h1 hanswer
+      rw [hio] at h1
+      exact hg.mapsFixed n args view r ps h1 hanswer
+    · intro x; rfl
+    · intro n args args' view r ps hblind houtput hlen hagree hanswer
+      rw [hio] at hblind houtput hagree
+      exact hg.blindAnswers n args args' view r ps hblind houtput hlen hagree hanswer
+    · intro n args view r ps h1 hanswer
+      rw [hio] at h1
+      exact hg.revokeAnswer n args view r ps h1 hanswer
+    · exact hg.keepsRegs
+    · exact hg.keepsFlags
+  rcases hc with hc | hc
+  · exact ⟨_, transfer osOk_genericOs.1 hc⟩
+  · exact ⟨_, transfer osOk_genericOs.2 hc⟩
 
 end Gabbro.Core.S
