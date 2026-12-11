@@ -306,7 +306,7 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
 
 theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
     {es : List (Option CEv)} {u : CSys} (hreach : ReachesBy (CStep code decl hw) (codeInit code dom dR) es u)
-    (hg : RunGuarantees decl (State.empty dom dR) (emitted CEv.emit es))
+    (hg : RunGuarantees decl (State.empty dom dR) (emitted CEv.emit es) hw)
     (hconf : Gabbro.Core.Axiomatic.Confined (readX dom dR (emitted CEv.emit es)))
     (hsh : SharesConfined (readX dom dR (emitted CEv.emit es))) :
     ExecutionOf code hw decl.outside decl.device dom
