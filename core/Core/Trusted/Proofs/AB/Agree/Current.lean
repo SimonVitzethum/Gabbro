@@ -110,7 +110,7 @@ theorem agree_askProvenance {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   intro i e a c m he hcite hrecv
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   have h' := allSteps_at hR.guar.askProvenance hk
-  have hc' := allSteps_at hR.guar.cryptoHygienic hk
+  have hc' := allSteps_at hR.guar.cryptoHygienic.1 hk
   have hf := allSteps_at hR.guar.faithful hk
   have hce : e.ctx = run[i].ctx := by rw [hstep]; exact readStep_ctx hf
   generalize run[i] = r at hstep h' hc' hf hce

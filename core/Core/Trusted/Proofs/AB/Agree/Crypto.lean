@@ -211,7 +211,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   · -- no access touches a key cell
     obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hget : run[i]? = some run[i] := List.getElem?_eq_getElem hk
-    have hcy := allSteps_at hR.guar.cryptoHygienic hk
+    have hcy := allSteps_at hR.guar.cryptoHygienic.1 hk
     have hms := allSteps_at hR.guar.memorySafe hk
     revert hs hcy hms hget
     generalize run[i] = st
@@ -227,7 +227,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     | _ => cases hs
   · obtain ⟨key', nonce', algo', hr, hkey, hn, ha⟩ := run_crypto_of he
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hr).1
-    have hcy := allSteps_at hR.guar.cryptoHygienic hil
+    have hcy := allSteps_at hR.guar.cryptoHygienic.1 hil
     rw [List.getElem?_eq_getElem hil] at hr
     rw [Option.some.inj hr] at hcy
     rw [← List.getElem?_eq_getElem hil] at hr
@@ -258,7 +258,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
           · have hs := key_used (dR := dR) (dom := dom) hrj (i - (j + 1)) (by omega)
             rw [show j + 1 + (i - (j + 1)) = i by omega, hKl, hKg] at hs
             exact hused rfl hs
-          · have hcyj := allSteps_at hR.guar.cryptoHygienic hjl
+          · have hcyj := allSteps_at hR.guar.cryptoHygienic.1 hjl
             rw [List.getElem?_eq_getElem hjl] at hrj
             rw [Option.some.inj hrj] at hcyj
             obtain ⟨_, _, _, honcej, _⟩ := hcyj
@@ -337,7 +337,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             · have hs := nonce_seen (dR := dR) (dom := dom) hrj (i - (j + 1)) (by omega)
               rw [show j + 1 + (i - (j + 1)) = i by omega, hKl, hKg, hw] at hs
               exact hnotseen hs
-            · have hcyj := allSteps_at hR.guar.cryptoHygienic hjl
+            · have hcyj := allSteps_at hR.guar.cryptoHygienic.1 hjl
               rw [List.getElem?_eq_getElem hjl] at hrj
               rw [Option.some.inj hrj] at hcyj
               obtain ⟨_, _, hnj, _⟩ := hcyj
@@ -348,7 +348,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
               exact hnotj hs
   · obtain ⟨key', hr, hkey⟩ := run_wrap_of he
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hr).1
-    have hcy := allSteps_at hR.guar.cryptoHygienic hil
+    have hcy := allSteps_at hR.guar.cryptoHygienic.1 hil
     have hms := allSteps_at hR.guar.memorySafe hil
     rw [List.getElem?_eq_getElem hil] at hr
     rw [Option.some.inj hr] at hcy hms
@@ -397,7 +397,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   · constructor <;> intro n size owner label purpose hcr
     · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
       have hget : run[i]? = some run[i] := List.getElem?_eq_getElem hk
-      have hcy := allSteps_at hR.guar.cryptoHygienic hk
+      have hcy := allSteps_at hR.guar.cryptoHygienic.1 hk
       have hms := allSteps_at hR.guar.memorySafe hk
       revert hs hcy hms hget
       generalize run[i] = st
@@ -413,7 +413,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       | _ => cases hs
     · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
       have hget : run[i]? = some run[i] := List.getElem?_eq_getElem hk
-      have hcy := allSteps_at hR.guar.cryptoHygienic hk
+      have hcy := allSteps_at hR.guar.cryptoHygienic.1 hk
       have hms := allSteps_at hR.guar.memorySafe hk
       revert hs hcy hms hget
       generalize run[i] = st
