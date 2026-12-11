@@ -258,9 +258,9 @@ def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M
 
 /-- Every entry `p` declares names an instruction below the device base, no two declared contexts share
     an entry, and context `0` without a declared entry starts at `0`: a declared context never starts in
-    device code, at another declared context's entry or in nothing. A declared entry line is also a line at
-    which a form of the rules' partition of the text begins (`Rules.Splits` in `SGoal` makes the partition
-    cover the text), so `Rules.ctxOf` attributes the form beginning there to the declared context.
+    device code, at another declared context's entry or in nothing. A declared entry line is also a form-start
+    line of the rules' partition, so `Rules.ctxOf` finds the form beginning there for its context — the first
+    declared at that address where empty templates collide, a collision `ImageKept`/`SRealises` refuse.
     Undeclared contexts' entries (and whether `0` itself holds an instruction) are the elaboration's defaults, bound only through the goal's device-base tail and `SRealises`. -/
 def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
   (∀ c l, (c, l) ∈ entriesOfText p → (M.decl p).device c = false →
