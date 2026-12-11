@@ -373,12 +373,12 @@ def cryptoHygienicAt (s : State) : Step → Prop
     read back would observe the divergence). -/
 def CryptoHygienic (init : State) (steps : Run) : Prop :=
   AllSteps init steps cryptoHygienicAt ∧
-  (∀ i j dest ev, steps[i]? = some (.wrap _ _ dest) → steps[j]? = some (.access _ _ ev _ _) →
+  (∀ i j dest ev, steps[i]? = some (Step.wrap _ _ dest) → steps[j]? = some (Step.access _ _ ev _ _) →
     i < j → ev.loc = dest → ev.kind.writes = false →
-    ∃ k w', i < k ∧ k < j ∧ steps[k]? = some (.access _ _ w' _ _) ∧ w'.kind.writes = true ∧ w'.loc = dest) ∧
-  (∀ i j dest a b, steps[i]? = some (.wrap _ _ dest) → steps[j]? = some (.ctEq _ a b _) →
+    ∃ k w', i < k ∧ k < j ∧ steps[k]? = some (Step.access _ _ w' _ _) ∧ w'.kind.writes = true ∧ w'.loc = dest) ∧
+  (∀ i j dest a b, steps[i]? = some (Step.wrap _ _ dest) → steps[j]? = some (Step.ctEq _ a b _) →
     i < j → (a.loc = dest ∨ b.loc = dest) →
-    ∃ k w', i < k ∧ k < j ∧ steps[k]? = some (.access _ _ w' _ _) ∧ w'.kind.writes = true ∧ w'.loc = dest)
+    ∃ k w', i < k ∧ k < j ∧ steps[k]? = some (Step.access _ _ w' _ _) ∧ w'.kind.writes = true ∧ w'.loc = dest)
 
 /-- Every entry of `written` for a word of a secret allocation of the domain comes from an outside party.
     Entries leave the list when the word is zeroed (by a creation covering it that does not keep its contents,
