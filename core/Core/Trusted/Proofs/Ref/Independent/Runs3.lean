@@ -61,7 +61,7 @@ theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashIm
       all_goals first | omega | skip
       · exact runCrashImg_unordered hb
       · obtain ⟨r, hr, hw | hs⟩ := hu <;> cases hr <;> first | exact hw | exact hs
-  · refine Or.inr ⟨if_neg hl, fun u hu _ _ => ?_⟩
+  · refine Or.inr (Or.inl ⟨if_neg hl, fun u hu _ _ => ?_⟩)
     obtain ⟨r, hr, hw | hs⟩ := hu
     · rcases u with _ | _ | _ | _ | _ | _ | u <;> cases hr <;> first | exact hw | exact hl hw.2.symm
     · rcases u with _ | _ | _ | _ | _ | _ | u <;> cases hr <;>
