@@ -101,15 +101,15 @@ theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
     ⟨c, c', hi, hj⟩ |
     ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
-  · rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
       ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
     all_goals
       rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
-  · rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
-  · rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
-  · rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
-  · rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- The allocation-failure run is well formed. -/
 theorem xAF_wf : xAF.WellFormed := ofList_wellFormed _ _ xAF_noSw
@@ -117,9 +117,9 @@ theorem xAF_wf : xAF.WellFormed := ofList_wellFormed _ _ xAF_noSw
 /-- Spatial safety of the allocation-failure run: it has no access and no comparison. -/
 theorem xAF_spatial : Spatial xAF := by
   refine ⟨?_, fun i _ _ _ _ _ _ hi => by
-    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq⟩
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq⟩
   intro i h e a d hi
-  rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Temporality of the allocation-failure run: the failed allocation uses no handle, ends no cell and
     creates none. -/
@@ -145,35 +145,35 @@ theorem xAF_disjoint : Disjoint xAF := by
 /-- Race freedom of the allocation-failure run: it has no access. -/
 theorem xAF_raceFree : RaceFree xAF := by
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hctx hlo hwr hat
-  rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Currency of the allocation-failure run: it has no access, send or grant. -/
 theorem xAF_current : Current xAF := by
   refine ⟨?_, ?_, ?_⟩
   · intro i h e a d hi
-    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c m ch r a hi
-    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c d h a hi
-    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- The allocation-failure run leaks nothing: it ends no context. -/
 theorem xAF_noLeak : NoLeak xAF := by
   intro i c h hi _
-  rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Confinement of the allocation-failure run: it grants nothing. -/
 theorem xAF_confined : Confined xAF := by
   intro i c d h a hi
-  rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Lock discipline of the allocation-failure run: it acquires and releases no lock. -/
 theorem xAF_lockDiscipline : LockDiscipline xAF := by
   constructor
   · intro i c l rank hi
-    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c l hi
-    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Answer provenance of the allocation-failure run: the failed allocation cites no answer. -/
 theorem xAF_askProvenance : AskProvenance xAF := by
@@ -184,30 +184,30 @@ theorem xAF_askProvenance : AskProvenance xAF := by
 /-- Constant time of the allocation-failure run: it compares nothing. -/
 theorem xAF_constTime : ConstTime xAF (some 0) := by
   intro i c a b dur fa fb n hi _
-  rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- No downward flow in the allocation-failure run: it sends nothing. -/
 theorem xAF_noDownFlow : NoDownFlow xAF := by
   intro i c m ch r a hi
-  rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Cryptographic hygiene of the allocation-failure run: it accesses, encrypts, wraps and compares
     nothing. -/
 theorem xAF_cryptoHygiene : CryptoHygiene xAF := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro i h e a d hi n size owner label purpose hc
-    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c key nonce purpose algo d nf hi
-    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c key dest hi
-    rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
   · intro i c a b dur fa fb hct
     rcases xAF_cases i _ hct with ⟨_, heq⟩; cases heq
 
 /-- Erasure of the allocation-failure run: it switches no domain. -/
 theorem xAF_erasure : Erasure xAF (fun _ => false) := by
   refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
-  all_goals rcases xAF_cases i _ hi with ⟨_, heq⟩ <;> cases heq
+  all_goals rcases xAF_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
 
 /-- Budgets of the allocation-failure run: its only event takes no time. -/
 theorem xAF_budgetsMet : BudgetsMet xAF (fun _ => some 0) := by
