@@ -51,9 +51,10 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     every kind of observation is seen but a host read (an accepted program's call makes the host read no
     memory: A sends none with an output) and a trap; and so does an output, and an output that is no declared
     release and sends data above the lowest label (under a contract whose output path is blind,
-    `S.SysIO.blind`), so the clearances of channels are not vacuous on S. Every single leg that a program can break is broken by some refused program: each
+    `S.SysIO.blind`), so the clearances of channels are not vacuous on S. The legs listed here that a program can break are each broken by some refused program: each
     guarantee of A (`AList`) and of B (`BList`) but those that hold by the construction of the machines
-    (`aBuiltIn`, `bBuiltIn`), each guarantee of a run on S (`sRunList`, on a run along which the operating
+    (`aBuiltIn`, `bBuiltIn`; `execsA` to `execsB` and portability hold by the construction of the machines
+    and are named with them below), each guarantee of a run on S (`sRunList`, on a run along which the operating
     system maps fresh memory) and of the code on S (`sImageList`); noninterference over A and over B;
     refinement of the ideal run over A and over B, on hardware that faults and on hardware that does not;
     noninterference in probability over A and over B, whose premises two adversaries of an accepted program
@@ -112,7 +113,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
     h.mca = true ∧ ¬ x.NoOutsideWrites (M.decl p).outside) ∧
   (∃ p h h', M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧ h.mac = h'.mac ∧ h.keyOf = h'.keyOf ∧
-    h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ Code.ClockFree (M.code p)) ∧
+    h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ h.pageWords = h'.pageWords ∧
+    (h'.mca = true → h.mca = true) ∧ Code.ClockFree (M.code p)) ∧
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (state : Nat → Nat → CSys) (label : Nat → Nat → Option CEv),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧ state 0 = (fun k => M.init (ps.getD k "")) ∧
@@ -155,10 +157,10 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (state i).ref.ended c = false ∧ (M.decl p).share ((state i).ref.dom c) = some n) ∧
   (∃ p h xs n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ ChainB (M.execsB p h) xs ∧
     FairChainB (M.execsB p h) xs ∧
-    (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (xs n).ActedThisStart c ∧ (xs n).NotEnded c) ∧
+    (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (xs n).StartedThisStart c ∧ (xs n).NotEnded c) ∧
   (∃ p h b xs k c d n, M.accepts p ∧ M.rowsHold p h ∧ ChainB (M.execsB p h) xs ∧
     BoundedFairChainB (M.execsB p h) (M.decl p).outside b xs ∧ (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (M.decl p).share d = some n ∧
-    (xs k).LastDomain c d ∧ (xs k).NotEnded c) ∧
+    (xs k).StartedThisStart c ∧ (xs k).LastDomain c d ∧ (xs k).NotEnded c) ∧
   (∃ p os hw st lb n k t, M.accepts p ∧ M.hwOkS p hw ∧ hw.faults = false ∧ hw.cpuFaults = false ∧ S.OsOk (M.scontract p) os ∧
     S.InfRun (M.simage p) os hw st lb ∧ S.Fair (M.simage p) os hw st lb ∧ (st n).threads k = some t ∧
     t.done = false) ∧

@@ -165,8 +165,8 @@ public import Core.Trusted.Axiomatic.FlowB
   store (`Hw.keyOf`) out of reach of every program, access and system call, and each of which hashes one data
   only (`CryptoHygiene`: an operation without a nonce is the one use of its key, so no released result is
   compared against another); a wrap (`wrap`, a row of the target table as well) puts the key under another
-  key into its destination, and that the wrapped key reveals nothing of either key is part of the same
-  assumption: A and B leave the destination's words as they are, as if the wrapped key were a value
+  key into its destination, and that the wrapped key reveals nothing of either key is an instantiation
+  duty of the platform (named with `PlatformOk`), not a predicate on `Hw`: A and B leave the destination's words as they are, as if the wrapped key were a value
   independent of the key (a modelling choice, not part of the assumption: a program that reads the
   destination back sees its old words in A and B, the wrapped key on the hardware). An unkeyed hash releases nothing (a dictionary would invert it); that no one
   finds a second word with the hash of a given one (`Hw.hash`, second-preimage resistance) is assumed as well:

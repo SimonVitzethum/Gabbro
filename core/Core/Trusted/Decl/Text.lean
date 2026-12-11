@@ -87,9 +87,15 @@ public import Core.Trusted.Platform.Devices
   no budget, no limit, no outside party, domain zero, no row, recovery always admitted, no release, level
   zero, not deterministic, no durable region (recovery atoms read zeros), answers of label zero, contract 0.
   Declarations stand in the header: the first lines of the text, read without comments, up to the first
-  line that is neither empty nor a `declare` line. A later line whose first word is `declare` in any case and with any other
-  characters in it (a mistyped or misencoded declaration), and a `declare` line of no listed form, make the declarations ill formed
+  line that is neither empty nor a `declare` line. A later line whose first word's letters, read without
+  non-letters, begin with `declare` in any case, or whose first seven characters are look-alikes of those
+  letters (letters outside ASCII in those positions) — a mistyped declaration in letters, caught by
+  `declareLine` — and a `declare` line of no listed form, make the declarations ill formed
   (`DeclsWellFormed`); the goal requires well-formed declarations, so no declaration is silently ignored.
+  A digit inside the first word, or a comment cutting the word in two, is not caught that way: such a line
+  ends the header and is read as code, and whatever it was meant to declare is absent. A protocol, sends,
+  asks or session line with no entries declares the empty list (no transitions, channels, questions or
+  steps); it counts as declared, not as missing.
 -/
 
 @[expose] public section

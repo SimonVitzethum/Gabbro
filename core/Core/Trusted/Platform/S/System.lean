@@ -55,7 +55,9 @@ def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat 
 /-- Everything the contexts sent and received, in order, each with its context: what the system calls of the
     trace exchanged with the outside, the memory sent with an output included, every forced exit of a started
     thread of another context (of one that ended by itself as well: forcing it out changes nothing) (as `Goal.aExchangesAll`: an input on channel `2` naming the context forced out),
-    and every crash (as `Ref.crashExchange`: context `0`, an input on channel `1`, which no input uses). -/
+    and every crash (as `Ref.crashExchange`: context `0`, an input on channel `1`, which no input uses); a
+    trap is coded on channel `3`, which no input uses either, and A has no trap image, so the exchange
+    equality forbids traps in forward runs. -/
 def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat × Nat × List Nat) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
     | some (s, SEv.call k n args r _) => match (s.threads k).bind (fun t => img.decl.ctxOf t.entry) with

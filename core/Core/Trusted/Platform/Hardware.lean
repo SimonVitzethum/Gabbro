@@ -158,7 +158,11 @@ structure Hw where
     what was hashed), and a known datum with its value determines neither the key nor the value at any
     other datum under that key (some other issued key agrees on the datum and differs on the other); the
     unkeyed hash has no second preimage (injective in both arguments); and distinct key cells hold
-    distinct keys. -/
+    distinct keys. The quantifiers range over all (base, generation) pairs, not only over pairs a key cell
+    is created at: an idealisation over the key store's issued keys. The hash clauses are used by the
+    microcode digest and the TPM measurement chain, the key-uniqueness clause by the hygiene counting per
+    (base, generation); the mac secrecy clauses state the assumption for the mac's nonce-free use, whose
+    single use per key hygiene enforces. -/
 def Hw.CryptoOk (h : Hw) : Prop :=
   (∀ d₁ d₂ b g, ∃ b' g', h.mac (h.keyOf b' g') d₁ = h.mac (h.keyOf b g) d₂) ∧
     (∀ a b a' b', h.hash a b = h.hash a' b' → a = a' ∧ b = b') ∧
@@ -178,8 +182,9 @@ def Hw.CryptoOk (h : Hw) : Prop :=
     observation): among these, the rows that partition timing hold only where the shared memory
     controller, its DRAM banks and the interconnect are partitioned in time as well (and a timing flush
     only where shared timing state is partitioned or held still), and the random source the probabilistic
-    legs draw from is fresh and independent — instantiation duties of the platform, named here rather than
-    modelled. `CryptoOk` is an idealisation over unbounded words (its injectivities, its perfect-secrecy
+    legs draw from is fresh and independent, and a wrap operation whose wrapped key reveals neither key
+    (no field and no clause of `CryptoOk` carries it; the legs' wrap prose names the duty) — instantiation
+    duties of the platform, named here rather than modelled. `CryptoOk` is an idealisation over unbounded words (its injectivities, its perfect-secrecy
     reachability and its key uniqueness alike); a realising hash and mac must be collision-resistant and
     unforgeable at their uses (the microcode digest, the TPM measurement chain, the mac's datum binding). -/
 def Hw.PlatformOk (h : Hw) : Prop :=
@@ -374,16 +379,19 @@ def allocWords (ins : Instr) (v : View) : Nat := match ins with
     (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
     is a speculation barrier with every fence (on AMD only where `lfence` is made dispatch-serialising, MSR
     `C001_1029` bit 1, as Linux sets it; no out-of-order RISC-V core has one, so a program that needs the row,
-    every program with a key among them, cannot be deployed there); kind 11 persists eight aligned bytes
-    atomically on power failure (ADR/eADR); kind 13 writes coherently from devices with every revocation
-    flushing the device translation caches;
+    every program with a key among them, cannot be deployed there); kinds 11 and 13 name facts
+    `PlatformOk` already requires of every hardware choice (eight-byte atomic persistence, coherent DMA
+    with flush on revoke), so they hold whether or not a program selects them; kind 11 is eight aligned
+    bytes persisting atomically on power failure (ADR/eADR); kind 13 is coherent device writes with every
+    revocation flushing the device translation caches;
     kind 12 is speculation that follows the code (transient runs start where their context stands and leave
     it only by a mispredicted conditional branch or straight on past a jump, on processors without phantom
     speculation, branch-type confusion or SRSO, and with a host that mitigates its own branch-target and return
     speculation on every entry, IBPB or a safe return, BHI_DIS_S, eIBRS: otherwise another process reads the
     program's pages through the host's speculation); kind 14 is a timing flush (`flushTiming` leaves the timing
-    cell in one state, whatever it held and whatever the instruction shows, and takes one duration: a flush of
-    every cache, predictor, TLB and buffer of the core padded to its worst case). It holds only of hardware whose
+    cell in one state, whatever it held and whatever the instruction shows, and takes one duration; what the
+    flush does to caches, predictors, TLBs and buffers beyond the timing cell is not part of this row — a
+    program that relies on buffered copies being gone needs the speculation rows as well). It holds only of hardware whose
     timing cells are state of one core: every state shared between cores (the last-level cache, DRAM row
     buffers, frequency scaling) is partitioned between the domains or held still (row `partitioned`, cache
     colouring, fixed frequency), since no flush of a core resets it; RISC-V, without a standard flush, has no
@@ -395,7 +403,7 @@ def allocWords (ins : Instr) (v : View) : Nat := match ins with
     prediction (SLAP, FLOP) and forwarding stale data of another context. -/
 def catalogue (i : Nat) : Row :=
   match i % 16 with
-  | 0 => ⟨"confined", fun h => h.confined (i / 16) = true ∧ h.pageWords ≠ 0⟩
+  | 0 => ⟨"confined", fun h => h.confined (i / 16) = true ∧ h.pageWords ≠ 0 ∧ h.iommuFlushOnRevoke = true⟩
   | 1 => ⟨"isolated", fun h => h.isolated (i / 16) = true⟩
   | 2 => ⟨"partitioned", fun h => (∀ d, d ≠ i / 16 → h.timingCell d ≠ h.timingCell (i / 16)) ∧
       h.outsideTouches (h.timingCell (i / 16)) = false⟩

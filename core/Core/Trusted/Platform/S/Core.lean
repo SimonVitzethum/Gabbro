@@ -250,7 +250,9 @@ structure SHw where
   /-- The key store of the hardware: the key of the key region at each address in each start, held outside
       memory and lost at a crash (a volatile key store, as A's and B's, whose keys belong to one creation of a key
       cell); a key region is created at most once at an address in a start (`CryptoHygiene`), so each creation
-      has its own key. -/
+      has its own key. That distinct creations hold distinct keys is not a clause on `SHw` itself: on S it
+      is borrowed through `hwOkS`'s equalities `hw.keyOf = h.keyOf` and `hw.pageBytes = 8 * h.pageWords`
+      from `h.PlatformOk`. -/
   keyOf : Nat → Nat → Nat
   /-- The flags `imul` leaves undefined, and the flags of `div` (all undefined), as this processor sets them:
       a fixed function of the flags before and the operands, which processors of different vendors may choose
