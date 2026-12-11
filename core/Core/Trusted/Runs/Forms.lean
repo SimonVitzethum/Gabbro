@@ -30,22 +30,27 @@ namespace Gabbro.Core.Ref
     is checked where the text names it and nowhere else. -/
 def effectsOfWord (w : List Char) : List Effect :=
   ([("alloc", [Effect.alloc]), ("new", [.alloc]), ("insert", [.alloc]), ("free", [.free]),
-    ("remove", [.free]), ("drop", [.free]), ("delete", [.free]), ("reset", [.free]), ("region", [.alloc, .free]), ("table", [.alloc, .free]),
-    ("arena", [.alloc, .free]), ("grant", [.grant]), ("share", [.share]), ("quarantine", [.quarantine]),
+    ("remove", [.free]), ("drop", [.free]), ("delete", [.free]), ("reset", [.free]), ("region", [.alloc]), ("table", [.alloc]),
+    ("arena", [.alloc]), ("grant", [.grant]), ("share", [.share]), ("quarantine", [.quarantine]),
     ("revoke", [.revoke]), ("protect", [.protect]), ("erase", [.erase]), ("persist", [.persist]),
     ("wrap", [.wrap]), ("encrypt", [.crypto]), ("decrypt", [.crypto]), ("sign", [.crypto]),
-    ("verify", [.crypto]), ("spawn", [.spawn]), ("join", [.join]), ("lock", [.lock, .unlock]),
+    ("verify", [.crypto]), ("spawn", [.spawn]), ("join", [.join]), ("lock", [.lock]),
     ("unlock", [.unlock]), ("send", [.send]), ("ask", [.ask]), ("enter", [.switchDomain]),
     ("clock", [.clock]), ("requires", [.clause]), ("ensures", [.clause]), ("maintains", [.clause]),
-    ("invariant", [.clause]), ("check", [.clause]), ("order", [.mark, .require]), ("advances", [.mark]),
-    ("retires", [.require]), ("preempt", [.preempt])] : List (String × List Effect)).foldl
+    ("invariant", [.clause]), ("check", [.clause]), ("order", [.mark]), ("advances", [.mark]),
+    ("retires", [.require]), ("preempt", [.preempt]), ("allocS", [.alloc]), ("mac", [.crypto]),
+    ("crypto", [.crypto]), ("switchDomain", [.switchDomain]), ("mark", [.mark]), ("require", [.require]),
+    ("assert", [.clause])] : List (String × List Effect)).foldl
     (fun acc p => if p.1.toList == w then p.2 else acc) []
 
-/-- The sites of a program text: one per effect each word after the header names, outside comments and string
-    literals, in order (a scoped form such as `lock` names two effects, each one site at its own address). -/
+/-- The sites of a program text: one per effect the head word of each program line names, outside comments
+    and string literals, in order. Scoped words name their first effect only; the closing effect is sited
+    at its own closing word (`unlock`, `free`, `require`). -/
 def sitesOf (text : String) : List (List Effect) :=
   ((splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine).flatMap fun line =>
-    (splitChars (fun ch => !(ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160))) line).flatMap fun w => (effectsOfWord w).map fun e => [e]
+    match (splitChars (fun ch => !(ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160))) line) with
+    | w :: _ => (effectsOfWord w).map fun e => [e]
+    | [] => []
 
 /-- The state before step `k` of a trace from `u₀`. -/
 def preState (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) : CSys :=
