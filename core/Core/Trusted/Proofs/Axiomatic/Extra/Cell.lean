@@ -245,7 +245,7 @@ theorem xCell_rest :
 
 /-- The cell run keeps cryptographic hygiene: it touches no key cell. -/
 theorem xCell_crypto : CryptoHygiene (xCell lbl wl ly) := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, hn⟩ := hc
     rcases xCell_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;>

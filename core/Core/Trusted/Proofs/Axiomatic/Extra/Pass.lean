@@ -159,7 +159,7 @@ theorem xShB_noEffectLeak : Current xShB ∧ NoLeak xShB ∧ Confined xShB := by
 /-- The unheld share run keeps locks, provenance, time and flows. -/
 theorem xShB_controlFlow :
     LockDiscipline xShB ∧ AskProvenance xShB ∧ ConstTime xShB (some 0) ∧ NoDownFlow xShB := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
       rcases xShB_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

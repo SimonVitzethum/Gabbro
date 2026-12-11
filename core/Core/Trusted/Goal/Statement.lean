@@ -203,7 +203,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       fun _ _ => 0, fun _ => ⟨false, false, false, 0⟩, fun _ _ regs _ => regs, fun _ _ _ f => f⟩
       ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ _ _ => ⟨false, false, false, 0⟩,
         fun _ _ _ => ⟨false, false, false, 0⟩, fun _ => 0, fun _ => 0, false, false,
-        fun _ _ _ _ => (0, 0, ⟨false, false, false, 0⟩), false, false, fun _ => false, 4096⟩).length →
+        fun _ _ _ _ => (0, 0, ⟨false, false, false, 0⟩), false, false, fun _ => false, 4096, false, true, true⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ M.SRealises p) ∧
