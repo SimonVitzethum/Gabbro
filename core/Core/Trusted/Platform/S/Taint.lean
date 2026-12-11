@@ -84,6 +84,11 @@ def Taint.byteAns (τ : Taint) (t : Thread) (k x : Nat) : List (Nat × Nat) :=
 def Taint.wordAns (τ : Taint) (t : Thread) (k a : Nat) : List (Nat × Nat) :=
   (List.range 8).flatMap fun i => τ.byteAns t k (a + i)
 
+/-- The answers of the bytes of the range `[a, a + len)` as thread `t` (number `k`) reads them: the
+    counterpart of `Taint.range` in the answer column, for what a system call reads from memory. -/
+def Taint.rangeAns (τ : Taint) (t : Thread) (k a len : Nat) : List (Nat × Nat) :=
+  (List.range len).flatMap fun i => τ.byteAns t k (a + i)
+
 /-- The label of the range `[a, a + n)` as thread `t` (number `k`) reads it. -/
 def Taint.range (τ : Taint) (t : Thread) (k a n : Nat) : Nat :=
   (List.range n).foldl (fun l i => l ||| τ.byte t k (a + i)) 0
@@ -272,7 +277,10 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       | some t, some (a, len) => τ.range t k a len
       | _, _ => 0
     let l := ((img.io.input n args).map img.decl.qlabel).getD 0 ||| τ.args k ||| lr
-    let as := ((img.io.input n args).map fun q => (q, τ.now)).toList ++ τ.argsAns k
+    let ra := match s.threads k, img.io.reads n args with
+      | some t, some (a, len) => τ.rangeAns t k a len
+      | _, _ => []
+    let as := ((img.io.input n args).map fun q => (q, τ.now)).toList ++ τ.argsAns k ++ ra
     let stopped : Option (Nat × Thread) := if img.io.stops n = true ∧ args.getD 0 0 ≠ k then
       (s.threads (args.getD 0 0)).map fun u => (args.getD 0 0, u) else none
     { τ with reg := fun k' q => if k' = k ∧ q = .rax then l else if k' = k ∧ q = .rcx then τ.pc k
