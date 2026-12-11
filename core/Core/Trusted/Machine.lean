@@ -34,13 +34,6 @@ inductive Kind where
   | nonce
   deriving DecidableEq
 
-/-- The life state of an allocation: live, freed, or quarantined (never usable again). -/
-inductive CellState where
-  | live
-  | freed
-  | quarantined
-  deriving DecidableEq
-
 /-- An allocation `[base, base + size)` with owner, generation, label, kind and (for keys) purpose. -/
 structure Cell where
   size : Nat
