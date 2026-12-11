@@ -185,10 +185,10 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     refine ⟨t.next, ?_, hnext⟩
     rw [hrel.reg]
     exact Emits.ask qid
-  | grant k to auth =>
+  | grant k dst auth =>
     refine ⟨t.next, ?_, hnext⟩
     have hE := Emits.grant (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
-      (t := t) k to auth ((auth.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) (authIdx_take hrel E hτ rfl rfl auth)
+      (t := t) k dst auth ((auth.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) (authIdx_take hrel E hτ rfl rfl auth)
     rw [← hrel.reg, ← hrel.cap k] at hE
     exact hE
   | quarantine k =>
@@ -294,10 +294,10 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
       (t := t) r
     rw [← hrel.reg] at hE
     exact hE
-  | share k to =>
+  | share k dst =>
     refine ⟨t.next, ?_, hnext⟩
     have hE := Emits.share (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
-      (t := t) k to
+      (t := t) k dst
     rw [← hrel.cap k, ← hrel.reg] at hE
     exact hE
 

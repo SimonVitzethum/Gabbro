@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Inv.Recv
 public import Core.Trusted.Proofs.AB.Runtime.Reads
+public import Core.Trusted.Proofs.AB.Run.Sim
 
 /-
   A and B agree on the provenance of answers: an answer an effect of A cites was received by its context to a
