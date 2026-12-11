@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Platform.S.Legs
+public import Core.Trusted.Properties2
 
 /-
   The further guarantees of a run on S, again on S's trace alone: answers acted on are the newest, the

@@ -2,6 +2,7 @@ module
 
 public import Core.Katalog.Rows.LibAB.Profile
 public import Core.Trusted.Platform.DevicesAccel
+public import Core.Trusted.Properties2
 
 /-
   libAB: The secure monitor that switches worlds, as code. Handles: 0 the normal world's call cell (word 0 the call flag, word 1 the argument, word 2 the result),

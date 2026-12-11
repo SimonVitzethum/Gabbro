@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Textbook
+public import Core.Trusted.Properties2
 
 /-
   Proofs of the textbook implications of `Textbook`. Every theorem here is a leaf checked by the

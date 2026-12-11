@@ -1,7 +1,6 @@
 module
 
 public import Core.Trusted.Proofs.Ref.Independent.Tools
-import Mathlib.Tactic.IntervalCases
 
 /-
   Each of the first eleven core legs of A is independent of the others: a small run breaks it and keeps
@@ -53,7 +52,7 @@ theorem indep_memorySafe : IndependentLeg 0 := by
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-    all_goals (try (intro i c key dest hi; have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide); interval_cases i <;> cases hi))
+    all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
       | exact True.intro
       | rfl
@@ -108,7 +107,7 @@ theorem indep_toctou : IndependentLeg 1 := by
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-    all_goals (try (intro i c key dest hi; have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide); interval_cases i <;> cases hi))
+    all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
       | exact True.intro
       | rfl
@@ -162,7 +161,7 @@ theorem indep_leak : IndependentLeg 2 := by
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-    all_goals (try (intro i c key dest hi; have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide); interval_cases i <;> cases hi))
+    all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
       | exact True.intro
       | rfl
@@ -216,7 +215,7 @@ theorem indep_downFlow : IndependentLeg 3 := by
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-    all_goals (try (intro i c key dest hi; have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide); interval_cases i <;> cases hi))
+    all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
       | exact True.intro
       | rfl
@@ -270,7 +269,7 @@ theorem indep_crypto : IndependentLeg 4 := by
       | skip
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-    all_goals (try (intro i c key dest hi; have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide); interval_cases i <;> cases hi))
+    all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
       | exact True.intro
       | rfl
