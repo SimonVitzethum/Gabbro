@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.Crash
+public import Core.Trusted.Proofs.AB.Agree.Labels
 
 /-
   A and B agree leg by leg: the reading of every run of A that keeps A's guarantees, its declared releases,
