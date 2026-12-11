@@ -117,7 +117,7 @@ theorem run_protect_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {h
   | protect c' via =>
     injection hs with h1 h2
     subst h1
-    exact ⟨via, rfl, h2⟩
+    exact ⟨via, rfl, h2.symm⟩
   | _ => cases hs
 
 /-- The cell of a handle a context holds when another context forces it out was created before the forced exit
