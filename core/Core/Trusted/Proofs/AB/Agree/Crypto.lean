@@ -414,8 +414,11 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
               cases r <;> rfl
           exact hgen _ _
         rw [hdR] at hreg
-        simp only [State.inDurable, hreg] at hdnd
-        simp [hcon] at hdnd
+        have key : (match ((State.empty dom dR).after (run.take i)).durRegion with
+          | some (b, n) => decide (b ≤ dest ∧ dest < b + n)
+          | none => false) = false := hdnd
+        rw [hreg, hdR] at key
+        simp [hcon] at key
   · constructor <;> intro n size owner label purpose hcr
     · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
       have hget : run[i]? = some run[i] := List.getElem?_eq_getElem hk
