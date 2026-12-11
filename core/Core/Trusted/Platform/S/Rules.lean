@@ -54,6 +54,10 @@ def formStarts (template : String → List (SInstr × Option SOp)) : Nat → Nat
   | line, off, f :: rest => (line, off) ::
       formStarts template (line + (f.toList.filter (· == '\n')).length) (off + (template f).length) rest
 
+/-- The lines of `p` at which its forms begin, under the rules' partition of the text. -/
+def Rules.formStartLines (R : Rules) (p : String) : List Nat :=
+  (formStarts R.template 0 0 (R.forms p)).map Prod.fst
+
 /-- The context whose threads start at the address `a` of the code of `p`, under the entries `entries` the
     text declares (context, line): a declared context at the address of the code of the first form that
     begins at its line, and context `0` at address `0` where no declared entry matches address `0` (the
