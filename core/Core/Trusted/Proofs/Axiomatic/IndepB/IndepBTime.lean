@@ -82,7 +82,7 @@ theorem xTime_noEnds : ∀ f base gen, ¬ xTime.Ends f base gen := by
 
 /-- The comparison uses a held handle of a live cell. -/
 theorem xTime_holds : xTime.Holds 0 hT 1 := by
-  have hg : Execution.Gives xTime 0 hT 0 := gives_alloc_of (rfl : xTime.event 0 = _) rfl rfl
+  have hg : Execution.Gives xTime 0 hT 0 := gives_alloc_of (rfl : xTime.event 0 = _) rfl
   refine ⟨0, xTime_hb01, hg, ?_⟩
   intro l h1l h2l
   have l1 := xTime_fwd _ _ h1l
@@ -215,7 +215,7 @@ theorem constTime_independent_core :
     · show RaceFree xTime; exact xTime_memory.2.2.1
     · show Current xTime; exact xTime_memory.2.2.2.1
     · show NoLeak xTime; exact xTime_memory.2.2.2.2.1
-    · show Confined xTime; exact xTime_memory.2.2.2.2.2.1
+    · show Confined xTime; exact xTime_memory.2.2.2.2.2
     · show LockDiscipline xTime; exact xTime_rest.1
     · show AskProvenance xTime; exact xTime_rest.2.1
     · exact (hne rfl).elim
