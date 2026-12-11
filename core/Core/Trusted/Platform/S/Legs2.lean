@@ -41,6 +41,19 @@ def NonceAt (i v : Nat) : Prop :=
 /-- The cryptographic operation at `i` uses the key region at `key`. -/
 def KeyOf (i key : Nat) : Prop := ∃ nonce p, tr.op img i = some (.crypto key nonce p)
 
+/-- Step `m` overwrites the whole word at `dest` in memory as the reading thread `own` (when it has one)
+    sees it: by a store of that thread (which its own loads read through its buffer), by a drain, or by a
+    locked exchange or successful compare-exchange writing memory directly. -/
+def WrapHealed (m dest : Nat) (own : Option Nat) : Prop :=
+  (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ own = some k₂ ∧ s₂.threads k₂ = some t₂ ∧
+    (∃ r, img.code rip₂ = some (.store o₂ r)) ∧ t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8) ∨
+  (∃ s₂ k₂ p, tr[m]? = some (s₂, SEv.drain k₂ p) ∧ p.addr ≤ dest ∧ dest + 8 ≤ p.addr + p.bytes.length) ∨
+  (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ s₂.threads k₂ = some t₂ ∧
+    ((∃ r, img.code rip₂ = some (.xchg o₂ r)) ∨
+      (∃ r, img.code rip₂ = some (.cmpxchg o₂ r) ∧
+        read64 s₂.mem (t₂.addr o₂) % wordMod = t₂.reg .rax % wordMod)) ∧
+    t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8)
+
 /-- Cryptographic hygiene on S (kind `1` is a key region, kind `2` a nonce region): no access reaches a live
     key region; a cryptographic operation uses a live key region of its own purpose that its thread holds and a
     nonce from a live nonce region its thread holds, whose value no other operation with the same key region
@@ -81,23 +94,20 @@ def CryptoHygiene : Prop :=
     (∃ k, tr.thread i = some k ∧ HoldsAt tr img k key i) ∧
     ∃ c kind base size label, LiveKindAt tr img c i kind dest ∧ kind = 0 ∧ Allocates tr img c base size label ∧
       base ≤ dest ∧ dest < base + size ∧ ∃ k, tr.thread i = some k ∧ HoldsWith tr img k base i true) ∧
-  (∀ i key dest j s ev, tr.op img i = some (.wrap key dest) → tr[j]? = some (s, ev) →
-    i < j →
-    ((∃ k rip t o, tr[j]? = some (s, SEv.exec k rip) ∧ s.threads k = some t ∧
-      ((∃ d, img.code rip = some (.load d o)) ∨ (∃ r, img.code rip = some (.xchg o r)) ∨
-        (∃ r, img.code rip = some (.cmpxchg o r))) ∧ t.addr o < dest + 8 ∧ dest < t.addr o + 8) ∨
-     (∃ k n args r ps a len, tr[j]? = some (s, SEv.call k n args r ps) ∧
-        img.io.reads n args = some (a, len) ∧ a < dest + 8 ∧ dest < a + len) ∨
-     (∃ party ad, tr[j]? = some (s, SEv.outsideRead party ad) ∧ dest ≤ ad ∧ ad < dest + 8)) →
-    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧
-      ((∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ k₂ = k ∧ s₂.threads k₂ = some t₂ ∧
-        (∃ r, img.code rip₂ = some (.store o₂ r)) ∧ t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8) ∨
-       (∃ s₂ k₂ p, tr[m]? = some (s₂, SEv.drain k₂ p) ∧ p.addr ≤ dest ∧ dest + 8 ≤ p.addr + p.bytes.length) ∨
-       (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ s₂.threads k₂ = some t₂ ∧
-        ((∃ r, img.code rip₂ = some (.xchg o₂ r)) ∨
-          (∃ r, img.code rip₂ = some (.cmpxchg o₂ r) ∧
-            read64 s₂.mem (t₂.addr o₂) % wordMod = t₂.reg .rax % wordMod)) ∧
-        t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8)))
+  (∀ i key dest j s k rip t o, tr.op img i = some (.wrap key dest) → tr[j]? = some (s, SEv.exec k rip) →
+    s.threads k = some t → i < j →
+    ((∃ d, img.code rip = some (.load d o)) ∨ (∃ r, img.code rip = some (.xchg o r)) ∨
+      (∃ r, img.code rip = some (.cmpxchg o r))) →
+    t.addr o < dest + 8 → dest < t.addr o + 8 →
+    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img m dest (some k)) ∧
+  (∀ i key dest j s k n args r ps a len, tr.op img i = some (.wrap key dest) →
+    tr[j]? = some (s, SEv.call k n args r ps) → img.io.reads n args = some (a, len) →
+    i < j → a < dest + 8 → dest < a + len →
+    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img m dest (some k)) ∧
+  (∀ i key dest j s party ad, tr.op img i = some (.wrap key dest) →
+    tr[j]? = some (s, SEv.outsideRead party ad) → i < j →
+    dest ≤ ad → ad < dest + 8 →
+    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img m dest none)
 
 /-- The instructions, system calls and flushes of thread `k` strictly between `i` and `j`. -/
 def stepsOf (k i j : Nat) : Nat := ((List.range (j - (i + 1))).filter fun m => tr.thread (i + 1 + m) == some k).length
