@@ -59,7 +59,7 @@ def Instr.flow : Instr → List Reg × List Reg × List Reg × List Reg
   | .send qid payload _ _ _ auth => ([], [qid, payload] ++ auth.toList, [], [])
   | .ask qid => ([], [qid], [], [])
   | .take _ q => ([], [q], [], [])
-  | .grant k to auth => ([], [to] ++ auth.toList, [], [k])
+  | .grant k dst auth => ([], [dst] ++ auth.toList, [], [k])
   | .pick k i => ([], [i], [k], [])
   | .quarantine k => ([], [], [], [k])
   | .revoke k => ([], [], [], [k])
@@ -202,8 +202,7 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
     { sh with ctl := (sh.lab r ||| old, sh.ans r, join, pc) :: sh.ctl.filter fun e => e.2.2.2 != pc
               course := sh.course ||| lb }
   | .switchDomain _ =>
-    { Shadow.empty with ctl := sh.ctl, taken := sh.taken, course := sh.course, memAns := sh.memAns,
-        faultsTo := sh.faultsTo }
+    { Shadow.empty with ctl := sh.ctl, taken := sh.taken, course := sh.course, memAns := sh.memAns, faultsTo := sh.faultsTo }
   | .take m _ =>
     let sh := { sh with msgLab := fun x => if x = m then lb ||| sh.course else sh.msgLab x }
     match took with

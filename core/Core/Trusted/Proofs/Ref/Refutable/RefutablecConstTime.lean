@@ -51,13 +51,15 @@ theorem constTime_independent (d : Nat) :
       | exact noDownFlowAt_access rfl
       | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
       | trivial)
-    · change init.cells 1 = some cell at h
+    case refine_1 =>
+      change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    · change init.cells 2 = some cell at h
+    case refine_2 =>
+      change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
@@ -69,13 +71,15 @@ theorem constTime_independent (d : Nat) :
       | exact noDownFlowAt_access rfl
       | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
       | trivial)
-    · change init.cells 1 = some cell at h
+    case refine_1 =>
+      change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    · change init.cells 2 = some cell at h
+    case refine_2 =>
+      change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
@@ -87,13 +91,15 @@ theorem constTime_independent (d : Nat) :
       | exact noDownFlowAt_access rfl
       | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
       | trivial)
-    · change init.cells 1 = some cell at h
+    case refine_1 =>
+      change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    · change init.cells 2 = some cell at h
+    case refine_2 =>
+      change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
@@ -105,13 +111,15 @@ theorem constTime_independent (d : Nat) :
       | exact noDownFlowAt_access rfl
       | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
       | trivial)
-    · change init.cells 1 = some cell at h
+    case refine_1 =>
+      change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    · change init.cells 2 = some cell at h
+    case refine_2 =>
+      change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
@@ -123,13 +131,15 @@ theorem constTime_independent (d : Nat) :
       | exact noDownFlowAt_access rfl
       | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
       | trivial)
-    · change init.cells 1 = some cell at h
+    case refine_1 =>
+      change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    · change init.cells 2 = some cell at h
+    case refine_2 =>
+      change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
@@ -141,13 +151,15 @@ theorem constTime_independent (d : Nat) :
       | exact noDownFlowAt_access rfl
       | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
       | trivial)
-    · change init.cells 1 = some cell at h
+    case refine_1 =>
+      change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    · change init.cells 2 = some cell at h
+    case refine_2 =>
+      change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
@@ -159,13 +171,15 @@ theorem constTime_independent (d : Nat) :
       | exact noDownFlowAt_access rfl
       | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
       | trivial)
-    · change init.cells 1 = some cell at h
+    case refine_1 =>
+      change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    · change init.cells 2 = some cell at h
+    case refine_2 =>
+      change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
@@ -177,13 +191,15 @@ theorem constTime_independent (d : Nat) :
       | exact noDownFlowAt_access rfl
       | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
       | trivial)
-    · change init.cells 1 = some cell at h
+    case refine_1 =>
+      change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    · change init.cells 2 = some cell at h
+    case refine_2 =>
+      change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
@@ -192,32 +208,41 @@ theorem constTime_independent (d : Nat) :
   · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
   · exact budgetsMet_none
   · refine ⟨?_, requiredOrdered_of_all rfl⟩
-    exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact ⟨fun cell h => by
+    refine allSteps_singleton_of init step (by
+      first
+      | exact True.intro
+      | exact noDownFlowAt_access rfl
+      | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
+      | trivial)
+    case refine_1 =>
       change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
-      decide, fun cell h => by
+      decide
+    case refine_2 =>
       change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
       subst h'
-      decide⟩ | trivial)
+      decide
   · refine allSteps_singleton_of init step (by
       first
       | exact True.intro
       | exact noDownFlowAt_access rfl
       | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
       | trivial)
-    · change init.cells 1 = some cell at h
+    case refine_1 =>
+      change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    · change init.cells 2 = some cell at h
+    case refine_2 =>
+      change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
@@ -229,13 +254,15 @@ theorem constTime_independent (d : Nat) :
       | exact noDownFlowAt_access rfl
       | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
       | trivial)
-    · change init.cells 1 = some cell at h
+    case refine_1 =>
+      change init.cells 1 = some cell at h
       have h1 : init.cells 1 = some cell1 := rfl
       rw [h1] at h
       injection h with h'
       subst h'
       decide
-    · change init.cells 2 = some cell at h
+    case refine_2 =>
+      change init.cells 2 = some cell at h
       have h2 : init.cells 2 = some cell2 := rfl
       rw [h2] at h
       injection h with h'
