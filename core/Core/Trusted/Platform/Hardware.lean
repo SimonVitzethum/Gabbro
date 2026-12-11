@@ -276,13 +276,14 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
         intro hEq
         have hsnd := (Nat.pair_eq_pair.mp hEq).2
         rw [hc0] at hsnd
+        simp only [Nat.unpair_pair] at hsnd
         have h0 : d ^^^ d' = 0 := by
           have htmp := congrArg (fun t => b0 ^^^ t) hsnd
           simp only [← Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.zero_xor, Nat.one_mul, Nat.zero_mul] at htmp
           exact htmp
         apply hd
         calc d = (d ^^^ d') ^^^ d' := by simp only [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.one_mul, Nat.zero_mul]
-          _ = d' := by rw [h0]; simp only [Nat.xor_zero]
+          _ = d' := by rw [h0]; simp only [Nat.zero_xor]
     · refine ⟨(Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1,
         (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2, ?_, ?_⟩
       · dsimp only
@@ -295,6 +296,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
         rw [Nat.pair_unpair, hK0]
         intro hEq
         have hsnd := (Nat.pair_eq_pair.mp hEq).2
+        simp only [Nat.unpair_pair] at hsnd
         apply hd
         have htmp := congrArg (fun t => b0 ^^^ t) hsnd
         simp only [← Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.zero_xor, Nat.one_mul, Nat.zero_mul] at htmp
