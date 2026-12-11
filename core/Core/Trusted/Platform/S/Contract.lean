@@ -11,7 +11,8 @@ public import Core.Trusted.Platform.S.TraceOut
   an input with any value the outside chooses, whatever memory holds (the outside is free, as in A and B);
   answers every other call from its arguments and the memory the call reads, nothing else; stores only into the
   memory the call names; starts a thread exactly for the start call, at the address and with the stack the
-  program passes; ends the calling thread exactly for the exit call; forces out the thread a stop call names,
+  program passes, whether a start succeeds being a function of the call and its arguments in this model;
+  ends the calling thread exactly for the exit call; forces out the thread a stop call names,
   completely before the call returns (a host whose stop only signals the thread, as `tgkill`, keeps no
   contract with a stop call), and has no step for a stop that names the calling thread itself; opens and
   closes windows exactly for the window calls; maps at the address the program passes for the fixed mapping;
