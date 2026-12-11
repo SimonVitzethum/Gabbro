@@ -433,10 +433,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     obtain ⟨k, c₂, via₂, w', authBy₂, dur₂, hik, hkj, hrk, hw', hloc'⟩ :=
       hR.guar.cryptoHygienic.2.1 i j c key' dest c₁ via₁ E a₁ d₁ hrw hra (hR.hb i j hb)
         (by rw [← hlocE]; exact hloc) (by rw [← hkindE]; exact hw)
-    exact ⟨k, toHandle via₂,
-      { w' with rf := if w'.kind = .write then none else
-          visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion
-            (readRun (State.empty dom dR) [] (run.take k)) w'.loc },
+    refine ⟨k, toHandle via₂, ?_,
       authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₂), dur₂,
       reading_at_step hrk, hw', hloc', hik, hkj⟩
   · obtain ⟨key', hrw, _⟩ := run_wrap_of he
@@ -453,10 +450,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       subst hb2
       obtain ⟨k, c₃, via₂, w', authBy₂, dur₂', hik, hkj, hrk, hw', hloc'⟩ :=
         hR.guar.cryptoHygienic.2.2 i j c key' dest c₂ a₂ b₂ dur₂ hrw hgetj (hR.hb i j hb) hor
-      exact ⟨k, toHandle via₂,
-        { w' with rf := if w'.kind = .write then none else
-            visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion
-              (readRun (State.empty dom dR) [] (run.take k)) w'.loc },
+      refine ⟨k, toHandle via₂, ?_,
         authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃), dur₂',
         reading_at_step hrk, hw', hloc', hik, hkj⟩
 end Gabbro.Core.AB
