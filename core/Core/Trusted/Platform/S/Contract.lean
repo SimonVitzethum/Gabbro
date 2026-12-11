@@ -230,7 +230,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
             | succ len ih =>
               intro hlen
               have hx : v (args.getD 3 0 + len) = v' (args.getD 3 0 + len) :=
-                hsame _ _ _ rfl (Nat.le_add_right _ _) (by omega)
+                hsame _ _ _ rfl (Nat.le_add_right _ _) (Nat.add_lt_add_left hlen _)
               simp only [List.range_succ, List.map_append, List.map_singleton,
                 ih (Nat.le_of_succ_le hlen), hx]
           exact key _ le_rfl
