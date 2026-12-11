@@ -155,6 +155,47 @@ inductive Step where
   | allocFail (c : Ctx) (size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool)
 
+/-- The classes of effects that the text names. -/
+inductive Effect where
+  | alloc | free | grant | share | quarantine | revoke | protect | erase | persist | wrap | crypto
+  | spawn | join | lock | unlock | send | ask | switchDomain | clock
+  /-- A declared clause is checked. -/
+  | clause
+  /-- A point of an order obligation is marked, or required. -/
+  | mark | require
+  /-- A context is forced out. -/
+  | preempt
+  deriving DecidableEq
+
+/-- The effect class of a reference step, if it has one. -/
+def Step.effect : Step → Option Effect
+  | .alloc .. => some .alloc
+  | .allocFail .. => some .alloc
+  | .free .. => some .free
+  | .grant .. => some .grant
+  | .share .. => some .share
+  | .quarantine .. => some .quarantine
+  | .revoke .. => some .revoke
+  | .protect .. => some .protect
+  | .erase .. => some .erase
+  | .persist .. => some .persist
+  | .wrap .. => some .wrap
+  | .crypto .. => some .crypto
+  | .spawn .. => some .spawn
+  | .join .. => some .join
+  | .lockAcquire .. => some .lock
+  | .lockWait .. => some .lock
+  | .lockRelease .. => some .unlock
+  | .send .. => some .send
+  | .ask .. => some .ask
+  | .switchDomain .. => some .switchDomain
+  | .clockRead .. => some .clock
+  | .clause .. => some .clause
+  | .mark .. => some .mark
+  | .require .. => some .require
+  | .preempt .. => some .preempt
+  | _ => none
+
 /-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
     per domain, `noncesSeen` the (key, nonce value) pairs used, `keysUsed` the keys (base and generation: each
     creation of a key cell is its own key) any
