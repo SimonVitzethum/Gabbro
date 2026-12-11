@@ -94,7 +94,8 @@ def CryptoHygiene : Prop :=
     (∃ c size label p ly, tr.op img c = some (.alloc key size label 1 p ly) ∧ LiveAt tr img c i) ∧
     (∃ k, tr.thread i = some k ∧ HoldsAt tr img k key i) ∧
     ∃ c kind base size label, LiveKindAt tr img c i kind dest ∧ kind = 0 ∧ Allocates tr img c base size label ∧
-      base ≤ dest ∧ dest < base + size ∧ ¬ Taint.inDurable img dest ∧
+      base ≤ dest ∧ dest + 8 ≤ base + size ∧
+      (∀ x, dest ≤ x → x < dest + 8 → ¬ Taint.inDurable img x) ∧
         ∃ k, tr.thread i = some k ∧ HoldsWith tr img k base i true) ∧
   (∀ i key dest j s k rip t o, tr.op img i = some (.wrap key dest) → tr[j]? = some (s, SEv.exec k rip) →
     s.threads k = some t → i < j →
