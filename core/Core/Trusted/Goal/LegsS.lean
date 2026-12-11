@@ -100,9 +100,9 @@ def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState)
     `CtxKnown` and `OncePerStart` (a spawn at address `0` has context `ctxOf 0` by construction and is
     barred by clause 3 of `OncePerStart`; unattributed threads are excluded by `CtxKnown`), with
     `EntryBound` and the entry uniqueness of well-formed declarations securing the entry lines on the A
-    side — not by this relation. Whether a declared line is a form-start line at all the trusted base does
-    not read yet, and distinct declared lines can share address `0` on empty templates, so address
-    uniqueness is not claimed. In the forward direction the values of outside steps and the stores of host calls
+    side — not by this relation. A declared entry line is a form-start line of the rules' partition
+    (`EntryBound`), so `ctxOf` attributes the form beginning there to its context; distinct declared lines
+    can still share an address on empty templates, so address uniqueness is not claimed. In the forward direction the values of outside steps and the stores of host calls
     are likewise not tied to the explaining A run (only the backward direction demands byte equality of
     outside steps); a trap on S has no A image, so the exchange equality forbids traps in forward runs.
     The catalogue has no clock call, and join and give targets are immediates in the marks: a program that

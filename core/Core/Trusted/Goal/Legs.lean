@@ -258,15 +258,17 @@ def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M
 
 /-- Every entry `p` declares names an instruction below the device base, no two declared contexts share
     an entry, and context `0` without a declared entry starts at `0`: a declared context never starts in
-    device code, at another declared context's entry or in nothing. Undeclared contexts' entries (and
-    whether `0` itself holds an instruction) are the elaboration's defaults, bound only through the goal's
-    device-base tail and `SRealises`; that a declared entry is the first address of its form is the
-    elaboration's layout, which the trusted base does not read yet. -/
+    device code, at another declared context's entry or in nothing. A declared entry line is also a line at
+    which a form of the rules' partition of the text begins (`Rules.Splits` in `SGoal` makes the partition
+    cover the text), so `Rules.ctxOf` attributes the form beginning there to the declared context.
+    Undeclared contexts' entries (and whether `0` itself holds an instruction) are the elaboration's
+    defaults, bound only through the goal's device-base tail and `SRealises`. -/
 def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
   (∀ c l, (c, l) ∈ entriesOfText p → (M.decl p).device c = false →
     (M.code p).entry c = l ∧ l < deviceBaseOfText p ∧ (M.code p).instr l ≠ none) ∧
   (∀ c₁ l₁ c₂ l₂, (c₁, l₁) ∈ entriesOfText p → (c₂, l₂) ∈ entriesOfText p → c₁ ≠ c₂ → l₁ ≠ l₂) ∧
-  ((∀ l, (0, l) ∉ entriesOfText p) → (M.code p).entry 0 = 0)
+  ((∀ l, (0, l) ∉ entriesOfText p) → (M.code p).entry 0 = 0) ∧
+  (∀ c l, (c, l) ∈ entriesOfText p → l ∈ M.srules.formStartLines p)
 
 /-- The executions of B of program `p` under hardware choice `h`: with the durable region its text declares, and
     every answer with the label its text declares for the question (the outside chooses the payload, a word, as
