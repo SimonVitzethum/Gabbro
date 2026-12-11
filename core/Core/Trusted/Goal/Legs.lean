@@ -241,9 +241,8 @@ noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
     (if ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false = true then [5, 15] else [])
 
 /-- The selected rows of the one catalogue hold of the hardware choice `h`, and the host it stands for takes a
-    send blindly exactly when the host contract the text selects states a blind path. A text whose selected
-    rows no duration function satisfies together is refused by the checker, so `rowsHold` is satisfiable for
-    accepted texts; well-formedness alone does not exclude such a combination. -/
+    send blindly exactly when the host contract the text selects states a blind path. A text whose selected rows
+    no duration function satisfies together is refused by the checker; well-formedness alone does not exclude it. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
   (∀ i ∈ M.rowsOf p, (catalogue i).holds h) ∧ h.PlatformOk ∧
     h.blindHost = ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false
