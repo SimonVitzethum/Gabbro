@@ -201,13 +201,12 @@ def SOp.effectReg : SOp → Option GReg
   | .revoke b => some b
   | _ => none
 
-/-- Current answers on S, net of the answers A and B follow through memory (an answer stored to memory and
-    loaded back is not followed on S; A and B follow it, and the image realises A's run, `SRealises`): every
-    input that an effect of a thread depends on, through registers,
-    flags or control, is the
-    thread's last input to its question (a thread a call starts takes over its parent's): a
-    system call by its number and arguments, a write by its value and address, an operation of the language by
-    its register, a lock or a change of domain by its control. -/
+/-- Current answers on S, as on A and B: an answer stored to memory and loaded back is followed through
+    memory (`Taint.memAns`, buffered stores included). Every input that an effect of a thread depends on,
+    through registers, flags, control or memory, is the thread's last input to its question (a thread a
+    call starts takes over its parent's): a system call by its number and arguments, a write by its value
+    and address, a load by the answers of the bytes it reads, an operation of the language by its register,
+    a lock or a change of domain by its control. -/
 def AnswersCurrent : Prop :=
   ∀ i k, tr.thread i = some k →
     ∀ q j, (q, j) ∈ (match tr[i]? with
@@ -215,9 +214,19 @@ def AnswersCurrent : Prop :=
       | some (_, SEv.exec _ rip) =>
         (match img.code rip with
           | some (.store o r) => (tr.taint img i).ans k r ++ (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k
-          | some (.xchg o r) => (tr.taint img i).ans k r ++ (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k
+          | some (.load _ o) => (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k ++
+            (match (tr[i]?).bind (fun p => p.1.threads k) with
+             | some t => (tr.taint img i).wordAns t k (t.addr o)
+             | none => [])
+          | some (.xchg o r) => (tr.taint img i).ans k r ++ (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k ++
+            (match (tr[i]?).bind (fun p => p.1.threads k) with
+             | some t => (tr.taint img i).wordAns t k (t.addr o)
+             | none => [])
           | some (.cmpxchg o r) =>
-            (tr.taint img i).ans k r ++ (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k
+            (tr.taint img i).ans k r ++ (tr.taint img i).ans k o.base ++ (tr.taint img i).pcAns k ++
+            (match (tr[i]?).bind (fun p => p.1.threads k) with
+             | some t => (tr.taint img i).wordAns t k (t.addr o)
+             | none => [])
           | _ => []) ++
         (match img.ann rip with
           | some o => match o.effectReg with

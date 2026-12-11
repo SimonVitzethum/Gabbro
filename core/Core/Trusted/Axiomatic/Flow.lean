@@ -47,7 +47,15 @@ def CryptoHygiene (x : Execution) : Prop :=
       ∃ hd, x.Holds c hd i ∧ hd.base = b ∧ hd.gen = gen ∧ hd.write = true) ∧
   (∀ i c a b dur fa fb, x.event i = some (.ctEq c a b dur fa fb) →
     (∀ n size owner label purpose, x.Created n a.base size a.gen owner label .key purpose → False) ∧
-    (∀ n size owner label purpose, x.Created n b.base size b.gen owner label .key purpose → False))
+    (∀ n size owner label purpose, x.Created n b.base size b.gen owner label .key purpose → False)) ∧
+  (∀ i c key dest j h e a d, x.event i = some (.wrap c key dest) → x.event j = some (.access h e a d) →
+    Hb x i j → e.loc = dest → e.kind.writes = false →
+    ∃ k h' e' a' d', x.event k = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = dest ∧
+      Hb x i k ∧ Hb x k j) ∧
+  (∀ i c key dest j c' a b dur fa fb, x.event i = some (.wrap c key dest) →
+    x.event j = some (.ctEq c' a b dur fa fb) → Hb x i j → (a.base = dest ∨ b.base = dest) →
+    ∃ k h' e' a' d', x.event k = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = dest ∧
+      Hb x i k ∧ Hb x k j)
 
 /-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any
     context of that domain made before the switch, whether or not it happens before the switch, has been

@@ -31,6 +31,11 @@ structure Taint where
   /-- The answers (question, step of the input) each register and the flags of each thread depend on. -/
   ans : Nat → GReg → List (Nat × Nat)
   flagAns : Nat → List (Nat × Nat)
+  /-- The answers each buffered store of a thread was written with, in buffer order. -/
+  bufAns : Nat → List (List (Nat × Nat))
+  /-- The answers each byte of memory was last written with (by a store drained to memory, a locked
+      instruction, a host call's stores or an outside write clearing them). -/
+  memAns : Nat → List (Nat × Nat)
   /-- The step of the last input of each thread to each question. -/
   taken : Nat → Nat → Option Nat
   /-- The number of steps so far. -/
@@ -42,7 +47,7 @@ structure Taint where
 /-- No label anywhere. -/
 def Taint.zero : Taint :=
   ⟨fun _ _ => 0, fun _ => 0, fun _ => [], fun _ => [], fun _ => 0, fun _ => 0, fun _ _ => false, fun _ => false,
-    fun _ => false, fun _ _ => [], fun _ => [], fun _ _ => none, 0, 0⟩
+    fun _ => false, fun _ _ => [], fun _ => [], fun _ => [], fun _ => [], fun _ _ => none, 0, 0⟩
 
 /-- The label of the control of thread `k`: of every conditional jump it has not joined since. -/
 def Taint.pc (τ : Taint) (k : Nat) : Nat := (τ.pcs k).foldl (fun l e => l ||| e.1) 0
@@ -63,6 +68,14 @@ def Taint.byte (τ : Taint) (t : Thread) (k x : Nat) : Nat :=
 /-- The label of the eight bytes at `a` as thread `t` (number `k`) reads them. -/
 def Taint.word (τ : Taint) (t : Thread) (k a : Nat) : Nat :=
   (List.range 8).foldl (fun l i => l ||| τ.byte t k (a + i)) 0
+
+/-- The answers of the eight bytes at `a` as thread `t` (number `k`) reads them: of memory and of every
+    buffered store covering them. -/
+def Taint.wordAns (τ : Taint) (t : Thread) (k a : Nat) : List (Nat × Nat) :=
+  (List.range 8).flatMap fun i =>
+    τ.memAns (a + i) ++
+      ((t.buf.zip (τ.bufAns k)).filter fun q =>
+        decide (q.1.addr ≤ a + i ∧ a + i < q.1.addr + q.1.bytes.length)).flatMap Prod.snd
 
 /-- The label of the range `[a, a + n)` as thread `t` (number `k`) reads it. -/
 def Taint.range (τ : Taint) (t : Thread) (k a n : Nat) : Nat :=
@@ -136,9 +149,10 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
         { τ with reg := setR d (τ.reg k r ||| c), rel := setV d (τ.rel k r || rr), ans := setA d (τ.ans k r ++ ca) }
       | .load d o =>
         { τ with reg := setR d (τ.word t k (t.addr o) ||| τ.reg k o.base ||| c), rel := setV d rr,
-                 ans := setA d (τ.ans k o.base ++ ca) }
+                 ans := setA d (τ.ans k o.base ++ τ.wordAns t k (t.addr o) ++ ca) }
       | .store o r =>
-        { τ with buf := fun k' => if k' = k then τ.buf k ++ [τ.reg k r ||| τ.reg k o.base ||| c] else τ.buf k' }
+        { τ with buf := fun k' => if k' = k then τ.buf k ++ [τ.reg k r ||| τ.reg k o.base ||| c] else τ.buf k',
+                 bufAns := fun k' => if k' = k then τ.bufAns k ++ [τ.ans k r ++ τ.ans k o.base ++ ca] else τ.bufAns k' }
       | .alu _ d r =>
         let l := τ.reg k d ||| τ.reg k r ||| c
         let as := τ.ans k d ++ τ.ans k r ++ ca
@@ -163,12 +177,15 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       | .xchg o r =>
         { τ with reg := setR r (τ.word t k (t.addr o) ||| τ.reg k o.base ||| c),
                  mem := wr (t.addr o) (τ.reg k r ||| τ.reg k o.base ||| c), rel := setV r rr,
-                 ans := setA r (τ.ans k o.base ++ ca) }
+                 ans := setA r (τ.ans k o.base ++ τ.wordAns t k (t.addr o) ++ ca),
+                 memAns := fun x => if t.addr o ≤ x ∧ x < t.addr o + 8 then
+                   τ.ans k r ++ τ.ans k o.base ++ ca else τ.memAns x }
       | .cmpxchg o r =>
         let l := τ.word t k (t.addr o) ||| τ.reg k r ||| τ.reg k .rax ||| τ.reg k o.base ||| c
-        let as := τ.ans k r ++ τ.ans k .rax ++ τ.ans k o.base ++ ca
+        let as := τ.ans k r ++ τ.ans k .rax ++ τ.ans k o.base ++ τ.wordAns t k (t.addr o) ++ ca
         { τ with reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l, rel := setV .rax rr, ans := setA .rax as,
-                 flagAns := setFA as }
+                 flagAns := setFA as,
+                 memAns := fun x => if t.addr o ≤ x ∧ x < t.addr o + 8 then as else τ.memAns x }
       | .hash d a b =>
         let l := τ.reg k a ||| τ.reg k b ||| c ||| τ.flag k
         let as := τ.ans k a ++ τ.ans k b ++ ca ++ τ.flagAns k
@@ -193,7 +210,9 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
     | _, _ => τ
   | (_, .drain k p) =>
     { τ with mem := fun x => if p.addr ≤ x ∧ x < p.addr + p.bytes.length then (τ.buf k).headD 0 else τ.mem x,
-             buf := fun k' => if k' = k then (τ.buf k).tail else τ.buf k' }
+             memAns := fun x => if p.addr ≤ x ∧ x < p.addr + p.bytes.length then (τ.bufAns k).headD [] else τ.memAns x,
+             buf := fun k' => if k' = k then (τ.buf k).tail else τ.buf k',
+             bufAns := fun k' => if k' = k then (τ.bufAns k).tail else τ.bufAns k' }
   | (s, .call k n args _ ps) =>
     let lr := match s.threads k, img.io.reads n args with
       | some t, some (a, len) => τ.range t k a len
@@ -225,13 +244,23 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
                | some (j, u) => (u.buf.zip (τ.buf j)).foldl (fun m q => fun x =>
                    if q.1.addr ≤ x ∧ x < q.1.addr + q.1.bytes.length then q.2 else m x) τ.mem
                | none => τ.mem,
+             memAns := match stopped with
+               | some (j, u) => (u.buf.zip (τ.bufAns j)).foldl (fun m q => fun x =>
+                   if q.1.addr ≤ x ∧ x < q.1.addr + q.1.bytes.length then q.2 else m x) τ.memAns
+               | none => τ.memAns,
              buf := fun k' => if k' = k then τ.buf k ++ ps.map (fun _ => l)
-               else if stopped.map Prod.fst = some k' then [] else τ.buf k' }
+               else if stopped.map Prod.fst = some k' then [] else τ.buf k',
+             bufAns := fun k' => if k' = k then τ.bufAns k ++ ps.map (fun _ => as)
+               else if stopped.map Prod.fst = some k' then [] else τ.bufAns k' }
   | (_, .flushDone k a) =>
     { τ with dur := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 then τ.mem x else τ.dur x }
   | (_, .evict w) => { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.mem x else τ.dur x }
-  | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot }
-  | (_, .outside party a _) => { τ with mem := fun x => if x = a then img.decl.partyLabel party else τ.mem x }
+  | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot,
+      memAns := fun x => match img.decl.durable with
+        | some (b, n) => if 8 * b ≤ x ∧ x < 8 * (b + n) then τ.memAns x else []
+        | none => [] }
+  | (_, .outside party a _) => { τ with mem := fun x => if x = a then img.decl.partyLabel party else τ.mem x,
+      memAns := fun x => if x = a then [] else τ.memAns x }
   | (s, .spec k _ obs) => if obs.any (fun o => o.1 == 1) then
       { τ with quot := τ.quot ||| obs.foldl (fun l o => if o.1 == 0 then
           l ||| (s.threads k).elim 0 (fun t => τ.word t k o.2.1) else l) (τ.whole k) } else τ
