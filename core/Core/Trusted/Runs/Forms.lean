@@ -121,7 +121,7 @@ theorem siteOfText_lt {text : String} {pc s : Nat} (h : siteOfText text pc = som
         have hpos : 0 < (lineSites (lines[pc - (raw.length - lines.length)]'hrel)).length := by
           rw [hgl]
           cases hls : lineSites line with
-          | nil => rw [hls] at he; exact he rfl
+          | nil => rw [hls] at he; exact False.elim (he rfl)
           | cons y ys => exact Nat.succ_pos _
         rw [hs]
         have hgoal : ((lines.take (pc - (raw.length - lines.length))).flatMap lineSites).length =
