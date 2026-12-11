@@ -145,7 +145,9 @@ structure Hw where
       writes through handles need not be the writes it reads back. -/
   dmaCoherent : Bool := true
   /-- Revoking a confined party's window (unmapping it) completes the invalidation of every device
-      translation cache before any later access, so no stale translation reaches the cell again. -/
+      translation cache (as PCIe ATS keeps one) and drains the writes translated before, before any
+      later access, so no stale translation reaches the cell again and no pre-revocation write lands
+      after it. -/
   iommuFlushOnRevoke : Bool := true
   /-- Eight aligned bytes persist atomically on power failure (ADR/eADR): a crash never tears a word
       between its old and new durable contents. -/
