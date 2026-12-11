@@ -147,7 +147,7 @@ theorem runConfined_nodownflow : NoDownFlow runConfined := by
   cases heq
 
 theorem runConfined_cryptohygiene : CryptoHygiene runConfined := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
   · intro i h e a d hacc n size owner label purpose hcr
     obtain ⟨rfl, heq⟩ := runConfined_event i _ hacc
     cases heq
@@ -163,6 +163,9 @@ theorem runConfined_cryptohygiene : CryptoHygiene runConfined := by
       cases heq
     · obtain ⟨rfl, heq⟩ := runConfined_event i _ hct
       cases heq
+  · intro i c key dest hi
+    obtain ⟨rfl, heq⟩ := runConfined_event i _ hi
+    cases heq
 
 theorem runConfined_erasure : Erasure runConfined (fun _ => false) := by
   refine ⟨fun i c d' hsw => ?_, fun i c d' hsw => ?_⟩

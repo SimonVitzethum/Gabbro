@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ref.Satisfiable.Base
+import Mathlib.Tactic.IntervalCases
 
 /-
   Secrets, erasure and the end of a context can be kept together: a context allocates a secret cell, writes
@@ -58,9 +59,13 @@ theorem secretRun_stores : StoresWithinLabelRun (State.empty fun _ => 0) secretR
 
 theorem secretRun_crypto : CryptoHygienic (State.empty fun _ => 0) secretRun := by
   unfold CryptoHygienic secretRun
-  exact allSteps_step True.intro (allSteps_step (fun _ h => by cases h; exact fun hk => by cases hk)
-    (allSteps_step True.intro (allSteps_step True.intro
-    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
+  refine ⟨?_, CryptoHygienic.wrapClauses_of_noWrap ?_⟩
+  · exact allSteps_step True.intro (allSteps_step (fun _ h => by cases h; exact fun hk => by cases hk)
+      (allSteps_step True.intro (allSteps_step True.intro
+      (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
+  · intro i c key dest hi
+    have hlt : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
+    interval_cases i <;> cases hi
 
 theorem secretRun_erasure : Erasure trivialDecl.outside (State.empty fun _ => 0) secretRun := by
   unfold Erasure secretRun
