@@ -213,7 +213,7 @@ theorem xCell_noEffectLeak : Current (xCell lbl wl ly) ∧ NoLeak (xCell lbl wl 
 /-- The cell run keeps locks, provenance, phases, time, barriers, jumps and flows. -/
 theorem xCell_controlFlow :
     LockDiscipline (xCell lbl wl ly) ∧ AskProvenance (xCell lbl wl ly) ∧ ConstTime (xCell lbl wl ly) (some 0) ∧ NoDownFlow (xCell lbl wl ly) := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
       have hc := xCell_cases i _ hi
