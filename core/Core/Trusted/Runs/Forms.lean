@@ -120,19 +120,18 @@ theorem siteOfText_lt {text : String} {pc s : Nat} (h : siteOfText text pc = som
           Option.some.inj ((List.getElem?_eq_getElem hrel).symm.trans hget)
         have hpos : 0 < (lineSites (lines[pc - (raw.length - lines.length)]'hrel)).length := by
           rw [hgl]
-          by_contra hz
-          push_neg at hz
-          have hlen0 : (lineSites line) = [] := List.length_eq_zero.mp (Nat.eq_zero_of_le_zero hz)
-          simp [hlen0] at he
+          cases hls : lineSites line with
+          | nil => simp [hls] at he
+          | cons y ys => exact Nat.succ_pos _
         rw [hs]
         have hgoal : ((lines.take (pc - (raw.length - lines.length))).flatMap lineSites).length =
             ((lines.take (pc - (raw.length - lines.length))).map (fun x => (lineSites x).length)).sum :=
-          List.length_flatMap _ _
+          List.length_flatMap
         rw [hgoal]
         have hgoal2 : (sitesOf text).length = (lines.map (fun x => (lineSites x).length)).sum := by
           unfold sitesOf
           rw [hlines]
-          exact List.length_flatMap _ _
+          exact List.length_flatMap
         rw [hgoal2]
         exact aux lines _ hrel hpos
 
