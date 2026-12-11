@@ -382,7 +382,7 @@ def CryptoHygienic (init : State) (steps : Run) : Prop :=
 
 /-- A run with no wrap step at all satisfies the two wrap-read conjuncts of `CryptoHygienic`. -/
 theorem CryptoHygienic.wrapClauses_of_noWrap {init : State} {steps : Run}
-    (h : ∀ i c key dest, steps[i]? ≠ some (Step.wrap c key dest)) :
+    (h : ∀ (i : Nat) (c : Ctx) (key : Cap) (dest : Loc), steps[i]? ≠ some (Step.wrap c key dest)) :
     (∀ (i j : Nat) (dest : Loc) (ev : Event), steps[i]? = some (Step.wrap _ _ dest) →
       steps[j]? = some (Step.access _ _ ev _ _) → i < j → ev.loc = dest → ev.kind.writes = false →
       ∃ k w', i < k ∧ k < j ∧ steps[k]? = some (Step.access _ _ w' _ _) ∧ w'.kind.writes = true ∧

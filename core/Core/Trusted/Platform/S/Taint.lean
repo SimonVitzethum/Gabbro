@@ -96,6 +96,12 @@ def Taint.wholeAns (τ : Taint) (k : Nat) : List (Nat × Nat) :=
   [GReg.rax, .rcx, .rdx, .rbx, .rsp, .rbp, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15].flatMap
     (τ.ans k) ++ τ.flagAns k ++ τ.pcAns k
 
+/-- The answers of memory after a crash: those of the durable bytes survive, all others are forgotten. -/
+def Taint.memAnsCrash (img : SImage) (memAns : Nat → List (Nat × Nat)) : Nat → List (Nat × Nat) :=
+  fun x => match img.decl.durable with
+    | some (b, n) => if 8 * b ≤ x ∧ x < 8 * (b + n) then memAns x else []
+    | none => []
+
 /-- The labels after one step. A value carries the labels of everything it was computed from and the
     control of its thread, and a value loaded or stored at an address also the label of the address register
     (where a secret index points tells the secret); a register holds the result of a release function when
@@ -255,7 +261,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
   | (_, .flushDone k a) =>
     { τ with dur := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 then τ.mem x else τ.dur x }
   | (_, .evict w) => { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.mem x else τ.dur x }
-  | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot, memAns := fun x => if (img.decl.durable).elim false (fun bn => 8 * bn.1 ≤ x ∧ x < 8 * (bn.1 + bn.2)) then τ.memAns x else [] }
+  | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot, memAns := τ.memAnsCrash img }
   | (_, .outside party a _) => { τ with mem := fun x => if x = a then img.decl.partyLabel party else τ.mem x,
       memAns := fun x => if x = a then [] else τ.memAns x }
   | (s, .spec k _ obs) => if obs.any (fun o => o.1 == 1) then
