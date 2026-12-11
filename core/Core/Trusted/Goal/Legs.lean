@@ -261,8 +261,7 @@ def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M
     device code, at another declared context's entry or in nothing. A declared entry line is also a line at
     which a form of the rules' partition of the text begins (`Rules.Splits` in `SGoal` makes the partition
     cover the text), so `Rules.ctxOf` attributes the form beginning there to the declared context.
-    Undeclared contexts' entries (and whether `0` itself holds an instruction) are the elaboration's
-    defaults, bound only through the goal's device-base tail and `SRealises`. -/
+    Undeclared contexts' entries (and whether `0` itself holds an instruction) are the elaboration's defaults, bound only through the goal's device-base tail and `SRealises`. -/
 def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
   (∀ c l, (c, l) ∈ entriesOfText p → (M.decl p).device c = false →
     (M.code p).entry c = l ∧ l < deviceBaseOfText p ∧ (M.code p).instr l ≠ none) ∧
