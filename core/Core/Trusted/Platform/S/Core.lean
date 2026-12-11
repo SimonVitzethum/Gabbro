@@ -307,6 +307,27 @@ structure SHw where
   /-- Eight aligned bytes persist atomically on power failure, as on A (the `persistAtomic` row). -/
   persistAtomic8 : Bool := true
 
+/-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
+def shwZero : SHw where
+  crashes := false
+  faults := false
+  bufLimit := none
+  cpuFaults := false
+  hash := fun _ _ => 0
+  mac := fun _ _ => 0
+  keyOf := fun _ _ => 0
+  imulFlags := fun _ _ _ => ⟨false, false, false, 0⟩
+  divFlags := fun _ _ _ => ⟨false, false, false, 0⟩
+  retAddr := fun _ => 0
+  rflags := fun _ => 0
+  doit := false
+  specBarrier := false
+  undef := fun _ _ _ _ => (0, 0, ⟨false, false, false, 0⟩)
+  sampling := false
+  specFollowsCode := false
+  confined := fun _ => false
+  pageBytes := 4096
+
 /-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
     memory as the thread reads it, the results it may return, the stores it may make into the thread's
     memory, whether the call starts a thread (at the instruction and with the stack the contract names), and
