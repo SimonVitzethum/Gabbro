@@ -72,7 +72,7 @@ theorem refSatisfyingRunAll :
   · intro h
     change [allocStep, accessStep] = [] at h
     cases h
-  · exact ⟨allocStep, List.mem_cons_self, by decide⟩
+  · exact ⟨allocStep, List.mem_cons_self, Option.some_ne_none _⟩
   · apply allSteps_double_of
     · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
       · intro b cell hmem hlive
@@ -97,7 +97,7 @@ theorem refSatisfyingRunAll :
           left
           trivial
         · exact ⟨dataCell, rfl, rfl, rfl⟩
-      · refine ⟨dataCell, rfl, by decide, by decide, ?_, ?_, ?_⟩
+      · refine ⟨dataCell, rfl, Nat.le_refl 1, Nat.lt_succ_self 1, ?_, ?_, ?_⟩
         · intro hwrite
           rfl
         · rfl
@@ -112,7 +112,7 @@ theorem refSatisfyingRunAll :
     · intro cell hc
       change some dataCell = some cell at hc
       cases hc
-      decide
+      rfl
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · apply allSteps_double_of <;> change True <;> trivial
