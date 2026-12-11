@@ -191,9 +191,7 @@ def Hw.PlatformOk (h : Hw) : Prop :=
     and the summed timeline as its clock. -/
 theorem Hw.PlatformOk_erfuellbar : ∃ h : Hw, h.PlatformOk := by
   obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
-  refine ⟨{ h with pageWords := 512, dur := (fun _ _ _ => 1), wall := (fun tl => tl.foldl (fun acc p => acc + p.2) 0),
-            dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true },
-    hh, ⟨9, by decide⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
+  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true }, hh, ⟨9, by decide⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
   intro tl x
   show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
   rw [List.foldl_append]
@@ -210,36 +208,29 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
             mac := fun k d => Nat.pair ((Nat.unpair k).1 ^^^ d)
               (((Nat.unpair (Nat.unpair k).2).1) ^^^ (((Nat.unpair (Nat.unpair k).2).2) * d)),
             keyOf := Nat.pair }, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · -- perfect secrecy: reach the target output at `d₁` under a key with third component `0`
+  have hunpair2 : ∀ b g : Nat, ∃ a0 b0 c0, Nat.pair b g = Nat.pair a0 (Nat.pair b0 c0) := by
+    intro b g
+    exact ⟨(Nat.unpair (Nat.pair b g)).1, (Nat.unpair (Nat.unpair (Nat.pair b g)).2).1,
+      (Nat.unpair (Nat.unpair (Nat.pair b g)).2).2, by simp [Nat.pair_unpair]⟩
+  · -- perfect secrecy: reach the target output at `d₁` under a key whose third component is `0`
     intro d₁ d₂ b g
-    obtain ⟨a0, b0, c0, hK0⟩ : ∃ a0 b0 c0, Nat.pair b g = Nat.pair a0 (Nat.pair b0 c0) :=
-      ⟨(Nat.unpair (Nat.pair b g)).1, (Nat.unpair (Nat.unpair (Nat.pair b g)).2).1,
-       (Nat.unpair (Nat.unpair (Nat.pair b g)).2).2, by simp [Nat.pair_unpair]⟩
+    obtain ⟨a0, b0, c0, hK0⟩ := hunpair2 b g
     refine ⟨(Nat.unpair (Nat.pair (a0 ^^^ d₂ ^^^ d₁) (Nat.pair (b0 ^^^ (c0 * d₂)) 0))).1,
       (Nat.unpair (Nat.pair (a0 ^^^ d₂ ^^^ d₁) (Nat.pair (b0 ^^^ (c0 * d₂)) 0))).2, ?_⟩
-    have hgoal : Nat.pair (((Nat.unpair (Nat.pair (Nat.unpair (Nat.pair (a0 ^^^ d₂ ^^^ d₁)
-          (Nat.pair (b0 ^^^ (c0 * d₂)) 0))).1 (Nat.unpair (Nat.pair (a0 ^^^ d₂ ^^^ d₁)
-          (Nat.pair (b0 ^^^ (c0 * d₂)) 0))).2)).1 ^^^ d₁)
-        ((((Nat.unpair (Nat.unpair (Nat.pair (Nat.unpair (Nat.pair (a0 ^^^ d₂ ^^^ d₁)
-          (Nat.pair (b0 ^^^ (c0 * d₂)) 0))).1 (Nat.unpair (Nat.pair (a0 ^^^ d₂ ^^^ d₁)
-          (Nat.pair (b0 ^^^ (c0 * d₂)) 0))).2)).2).1) ^^^
-          ((((Nat.unpair (Nat.unpair (Nat.pair (Nat.unpair (Nat.pair (a0 ^^^ d₂ ^^^ d₁)
-          (Nat.pair (b0 ^^^ (c0 * d₂)) 0))).1 (Nat.unpair (Nat.pair (a0 ^^^ d₂ ^^^ d₁)
-          (Nat.pair (b0 ^^^ (c0 * d₂)) 0))).2)).2).2) * d₁))
-        = Nat.pair (((Nat.unpair (Nat.pair b g)).1) ^^^ d₂)
-          ((((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d₂))) := by
-      rw [Nat.pair_unpair, Nat.unpair_pair, Nat.unpair_pair, hK0]
-      simp only [Nat.unpair_pair]
-      simp [Nat.xor_assoc]
-    exact hgoal
+    dsimp only
+    rw [Nat.pair_unpair, hK0]
+    simp only [Nat.unpair_pair, Nat.pair_eq_pair]
+    constructor
+    · simp [← Nat.xor_assoc]
+    · simp
   · intro a b a' b' h
     have h2 : Nat.pair a b = Nat.pair a' b' := h
     exact Nat.pair_eq_pair.mp h2
   · intro b g d d' h
     have hpair : Nat.pair (((Nat.unpair (Nat.pair b g)).1) ^^^ d)
-        ((((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d))
+        ((((Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.pair b g)).2).2 * d))
         = Nat.pair (((Nat.unpair (Nat.pair b g)).1) ^^^ d')
-        ((((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d')) := h
+        ((((Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.pair b g)).2).2 * d')) := h
     have h1 : ((Nat.unpair (Nat.pair b g)).1) ^^^ d = ((Nat.unpair (Nat.pair b g)).1) ^^^ d' :=
       (Nat.pair_eq_pair.mp hpair).1
     have key : ∀ x : Nat, ((Nat.unpair (Nat.pair b g)).1) ^^^ (((Nat.unpair (Nat.pair b g)).1) ^^^ x) = x := by
@@ -249,135 +240,82 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
       _ = ((Nat.unpair (Nat.pair b g)).1) ^^^ (((Nat.unpair (Nat.pair b g)).1) ^^^ d') := by rw [h1]
       _ = d' := key d'
   · intro b g d
-    obtain ⟨a0, b0, c0, hK0⟩ : ∃ a0 b0 c0, Nat.pair b g = Nat.pair a0 (Nat.pair b0 c0) :=
-      ⟨(Nat.unpair (Nat.pair b g)).1, (Nat.unpair (Nat.unpair (Nat.pair b g)).2).1,
-       (Nat.unpair (Nat.unpair (Nat.pair b g)).2).2, by simp [Nat.pair_unpair]⟩
+    obtain ⟨a0, b0, c0, hK0⟩ := hunpair2 b g
     by_cases hc0 : c0 = 0
     · refine ⟨(Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).1,
         (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).2, ?_, ?_⟩
-      · have hne : Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).2 ≠ Nat.pair b g := by
-          rw [Nat.pair_unpair, hK0]
-          intro hEq
-          have h3 := (Nat.pair_eq_pair.mp hEq).2
-          have h4 := (Nat.pair_eq_pair.mp h3).2
-          rw [hc0] at h4
-          exact Nat.one_ne_zero h4
-        exact hne
-      · have hgoal : Nat.pair (((Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).2)).1) ^^^ d)
-          ((((Nat.unpair (Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).2)).2).1) ^^^
-            ((((Nat.unpair (Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).2)).2).2) * d))
-          = Nat.pair (((Nat.unpair (Nat.pair b g)).1) ^^^ d)
-            ((((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d))) := by
-          rw [Nat.pair_unpair, Nat.unpair_pair, Nat.unpair_pair, hK0]
-          simp only [Nat.unpair_pair]
-          rw [hc0]
-          simp [Nat.xor_assoc]
-        exact hgoal
+      · dsimp only
+        rw [Nat.pair_unpair, hK0]
+        simp only [Nat.unpair_pair, Nat.pair_eq_pair]
+        constructor
+        · rfl
+        · rw [hc0]; simp [← Nat.xor_assoc]
+      · dsimp only
+        rw [Nat.pair_unpair, hK0]
+        intro hEq
+        have h4 := (Nat.pair_eq_pair.mp (Nat.pair_eq_pair.mp hEq).2).2
+        rw [hc0] at h4
+        exact absurd h4 (by decide)
     · refine ⟨(Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1,
         (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2, ?_, ?_⟩
-      · have hne : Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2 ≠ Nat.pair b g := by
-          rw [Nat.pair_unpair, hK0]
-          intro hEq
-          have h3 := (Nat.pair_eq_pair.mp hEq).2
-          have h4 := (Nat.pair_eq_pair.mp h3).2
-          exact hc0 h4.symm
-        exact hne
-      · have hgoal : Nat.pair (((Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2)).1) ^^^ d)
-          ((((Nat.unpair (Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2)).2).1) ^^^
-            ((((Nat.unpair (Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2)).2).2) * d))
-          = Nat.pair (((Nat.unpair (Nat.pair b g)).1) ^^^ d)
-            ((((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d))) := by
-          rw [Nat.pair_unpair, Nat.unpair_pair, Nat.unpair_pair, hK0]
-          simp only [Nat.unpair_pair]
-          simp
-        exact hgoal
+      · dsimp only
+        rw [Nat.pair_unpair, hK0]
+        simp only [Nat.unpair_pair, Nat.pair_eq_pair]
+        constructor
+        · rfl
+        · simp
+      · dsimp only
+        rw [Nat.pair_unpair, hK0]
+        intro hEq
+        have h4 := (Nat.pair_eq_pair.mp (Nat.pair_eq_pair.mp hEq).2).2
+        exact hc0 h4.symm
   · intro b g b' g' h
     have h2 : Nat.pair b g = Nat.pair b' g' := h
     exact Nat.pair_eq_pair.mp h2
   · intro b g d d' hd
-    obtain ⟨a0, b0, c0, hK0⟩ : ∃ a0 b0 c0, Nat.pair b g = Nat.pair a0 (Nat.pair b0 c0) :=
-      ⟨(Nat.unpair (Nat.pair b g)).1, (Nat.unpair (Nat.unpair (Nat.pair b g)).2).1,
-       (Nat.unpair (Nat.unpair (Nat.pair b g)).2).2, by simp [Nat.pair_unpair]⟩
+    obtain ⟨a0, b0, c0, hK0⟩ := hunpair2 b g
     by_cases hc0 : c0 = 0
     · refine ⟨(Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).1,
         (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).2, ?_, ?_⟩
-      · have hgoal : Nat.pair (((Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).2)).1) ^^^ d)
-          ((((Nat.unpair (Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).2)).2).1) ^^^
-            ((((Nat.unpair (Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).2)).2).2) * d))
-          = Nat.pair (((Nat.unpair (Nat.pair b g)).1) ^^^ d)
-            ((((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d))) := by
-          rw [Nat.pair_unpair, Nat.unpair_pair, Nat.unpair_pair, hK0]
-          simp only [Nat.unpair_pair]
-          rw [hc0]
-          simp [Nat.xor_assoc]
-        exact hgoal
-      · have hne : Nat.pair (((Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).2)).1) ^^^ d')
-          ((((Nat.unpair (Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).2)).2).1) ^^^
-            ((((Nat.unpair (Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ d) 1))).2)).2).2) * d'))
-          ≠ Nat.pair (((Nat.unpair (Nat.pair b g)).1) ^^^ d')
-            ((((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d'))) := by
-          rw [Nat.pair_unpair, Nat.unpair_pair, Nat.unpair_pair, hK0]
-          simp only [Nat.unpair_pair]
-          rw [hc0]
-          intro hEq
-          have hsnd := (Nat.pair_eq_pair.mp hEq).2
-          simp only [Nat.zero_mul, Nat.xor_zero] at hsnd
-          apply hd
-          have h0 : d ^^^ d' = 0 := by
-            have htmp := congrArg (fun t => b0 ^^^ t) hsnd
-            simp [← Nat.xor_assoc] at htmp
-            exact htmp
-          calc d = (d ^^^ d') ^^^ d' := by simp [Nat.xor_assoc]
-            _ = d' := by rw [h0]; simp
-        exact hne
+      · dsimp only
+        rw [Nat.pair_unpair, hK0]
+        simp only [Nat.unpair_pair, Nat.pair_eq_pair]
+        constructor
+        · rfl
+        · rw [hc0]; simp [← Nat.xor_assoc]
+      · dsimp only
+        rw [Nat.pair_unpair, hK0]
+        simp only [Nat.unpair_pair, Nat.pair_eq_pair]
+        rw [hc0]
+        intro hEq
+        have h0 : d ^^^ d' = 0 := by
+          have hsnd := hEq.2
+          simp only [Nat.one_mul, Nat.zero_mul, Nat.xor_zero] at hsnd
+          have htmp := congrArg (fun t => b0 ^^^ t) hsnd
+          simp [← Nat.xor_assoc] at htmp
+          exact htmp
+        apply hd
+        calc d = (d ^^^ d') ^^^ d' := by simp [← Nat.xor_assoc]
+          _ = d' := by rw [h0]; simp
     · refine ⟨(Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1,
         (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2, ?_, ?_⟩
-      · have hgoal : Nat.pair (((Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2)).1) ^^^ d)
-          ((((Nat.unpair (Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2)).2).1) ^^^
-            ((((Nat.unpair (Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2)).2).2) * d))
-          = Nat.pair (((Nat.unpair (Nat.pair b g)).1) ^^^ d)
-            ((((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d))) := by
-          rw [Nat.pair_unpair, Nat.unpair_pair, Nat.unpair_pair, hK0]
-          simp only [Nat.unpair_pair]
-          simp
-        exact hgoal
-      · have hne : Nat.pair (((Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2)).1) ^^^ d')
-          ((((Nat.unpair (Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2)).2).1) ^^^
-            ((((Nat.unpair (Nat.unpair (Nat.pair (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1
-            (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2)).2).2) * d'))
-          ≠ Nat.pair (((Nat.unpair (Nat.pair b g)).1) ^^^ d')
-            ((((Nat.unpair (Nat.unpair (Nat.pair b g)).2).1) ^^^ (((Nat.unpair (Nat.unpair (Nat.pair b g)).2).2) * d'))) := by
-          rw [Nat.pair_unpair, Nat.unpair_pair, Nat.unpair_pair, hK0]
-          simp only [Nat.unpair_pair]
-          intro hEq
-          have hsnd := (Nat.pair_eq_pair.mp hEq).2
+      · dsimp only
+        rw [Nat.pair_unpair, hK0]
+        simp only [Nat.unpair_pair, Nat.pair_eq_pair]
+        constructor
+        · rfl
+        · simp
+      · dsimp only
+        rw [Nat.pair_unpair, hK0]
+        simp only [Nat.unpair_pair, Nat.pair_eq_pair]
+        intro hEq
+        have hmul : c0 * d = c0 * d' := by
+          have hsnd := hEq.2
           simp only [Nat.zero_mul, Nat.xor_zero] at hsnd
-          apply hd
-          have hmul : c0 * d = c0 * d' := by
-            have htmp := congrArg (fun t => b0 ^^^ t) hsnd
-            simp [← Nat.xor_assoc] at htmp
-            exact htmp
-          exact mul_left_cancel₀ hc0 hmul
-        exact hne
+          have htmp := congrArg (fun t => b0 ^^^ t) hsnd
+          simp [← Nat.xor_assoc] at htmp
+          exact htmp
+        exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hc0) hmul
 
 /-- A row of the catalogue: a named property of hardware choices. -/
 structure Row where
