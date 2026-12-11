@@ -21,8 +21,8 @@ theorem toHandle_inj {a b : Cap} (h : toHandle a = toHandle b) : a = b := by
   cases a
   cases b
   simp only [toHandle, Handle.mk.injEq] at h
-  obtain ⟨h1, h2, -⟩ := h
-  subst h1 h2
+  obtain ⟨h1, h2, h3⟩ := h
+  subst h1 h2 h3
   rfl
 
 theorem map_filter_ne (l : List Cap) (via : Cap) :
