@@ -373,12 +373,19 @@ def cryptoHygienicAt (s : State) : Step → Prop
     read back would observe the divergence). -/
 def CryptoHygienic (init : State) (steps : Run) : Prop :=
   AllSteps init steps cryptoHygienicAt ∧
-  (∀ (i j : Nat) (dest : Loc) (ev : Event), steps[i]? = some (Step.wrap _ _ dest) → steps[j]? = some (Step.access _ _ ev _ _) →
+  (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₁ : Ctx) (via₀ : Cap) (ev : Event)
+      (authBy₀ : Option Msg) (dur₀ : Nat),
+    steps[i]? = some (Step.wrap c₀ key₀ dest) → steps[j]? = some (Step.access c₁ via₀ ev authBy₀ dur₀) →
     i < j → ev.loc = dest → ev.kind.writes = false →
-    ∃ k w', i < k ∧ k < j ∧ steps[k]? = some (Step.access _ _ w' _ _) ∧ w'.kind.writes = true ∧ w'.loc = dest) ∧
-  (∀ (i j : Nat) (dest : Loc) (a b : Cap), steps[i]? = some (Step.wrap _ _ dest) → steps[j]? = some (Step.ctEq _ a b _) →
+    ∃ (k : Nat) (c₂ : Ctx) (via₂ : Cap) (w' : Event) (authBy₂ : Option Msg) (dur₂ : Nat),
+      i < k ∧ k < j ∧ steps[k]? = some (Step.access c₂ via₂ w' authBy₂ dur₂) ∧
+        w'.kind.writes = true ∧ w'.loc = dest) ∧
+  (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₂ : Ctx) (a b : Cap) (dur₁ : Nat),
+    steps[i]? = some (Step.wrap c₀ key₀ dest) → steps[j]? = some (Step.ctEq c₂ a b dur₁) →
     i < j → ((a.loc = dest ∧ b.loc ≠ dest) ∨ (b.loc = dest ∧ a.loc ≠ dest)) →
-    ∃ k w', i < k ∧ k < j ∧ steps[k]? = some (Step.access _ _ w' _ _) ∧ w'.kind.writes = true ∧ w'.loc = dest)
+    ∃ (k : Nat) (c₃ : Ctx) (via₂ : Cap) (w' : Event) (authBy₂ : Option Msg) (dur₂ : Nat),
+      i < k ∧ k < j ∧ steps[k]? = some (Step.access c₃ via₂ w' authBy₂ dur₂) ∧
+        w'.kind.writes = true ∧ w'.loc = dest)
 
 /-- Every entry of `written` for a word of a secret allocation of the domain comes from an outside party.
     Entries leave the list when the word is zeroed (by a creation covering it that does not keep its contents,

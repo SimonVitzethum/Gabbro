@@ -38,10 +38,10 @@ theorem crashRun_crypto : CryptoHygienic (State.empty fun _ => 0) crashRun := by
   refine ⟨?_, ?_, ?_⟩
   · exact allSteps_step True.intro (allSteps_step (fun _ h => by cases h; exact fun hk => by cases hk)
       (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
-  · intro i j dest ev hi
+  · intro i j _ _ dest _ _ ev _ _ hi
     have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> cases hi
-  · intro i j dest a b hi
+  · intro i j _ _ dest _ a b _ hi
     have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> cases hi
 

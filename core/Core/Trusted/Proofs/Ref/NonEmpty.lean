@@ -436,10 +436,10 @@ theorem refSatisfyingRunNonTrivial :
         cases hc
         intro h
         cases h
-    · intro i j dest ev hi
+    · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
-    · intro i j dest a b hi
+    · intro i j _ _ dest _ a b _ hi
       have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
