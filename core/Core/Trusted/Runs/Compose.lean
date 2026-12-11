@@ -41,7 +41,7 @@ abbrev Wiring := List Link
 structure Wire where
   channel : Nat
   prog : Nat
-  to : Ctx
+  dst : Ctx
   qid : Nat
 
 /-- The wires out of program `k`. -/
@@ -51,12 +51,12 @@ def Wiring.out (w : Wiring) (k : Nat) : List Wire :=
 
 /-- The question `q` of context `c` of program `k` is fed by a link from program `k'`. -/
 def Wiring.Feeds (w : Wiring) (k' k : Nat) (c : Ctx) (q : Nat) : Prop :=
-  ∃ x ∈ w.out k', x.prog = k ∧ x.to = c ∧ x.qid = q
+  ∃ x ∈ w.out k', x.prog = k ∧ x.dst = c ∧ x.qid = q
 
 /-- The message a step of a program delivers over its wires `ws`: a send on a linked channel, readdressed. -/
 def deliver (ws : List Wire) : Option CEv → Option (Nat × Ctx × Msg)
   | some (.act _ (some (.send _ m ch _ _)) _ _ _ _) =>
-    (ws.find? fun x => x.channel == ch).map fun x => (x.prog, x.to, { m with qid := x.qid })
+    (ws.find? fun x => x.channel == ch).map fun x => (x.prog, x.dst, { m with qid := x.qid })
   | _ => none
 
 /-- The step of program `k` is no outside message on a linked question. -/

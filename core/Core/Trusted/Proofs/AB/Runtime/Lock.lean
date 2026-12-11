@@ -255,6 +255,8 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
         have hek := reading_at_step (s₀ := State.empty dom dR) (List.getElem?_eq_getElem hkl)
         obtain ⟨hrel, hacq⟩ := readStep_lock_inv
           (s := (State.empty dom dR).after (run.take k)) (evs := readRun (State.empty dom dR) [] (run.take k)) hnot
+        show (readRun (State.empty dom dR) [] run)[k]? ≠ some (Ev.lockRelease c'' l) ∧
+          (readRun (State.empty dom dR) [] run)[k]? ≠ some (Ev.lockAcquire c'' l r'')
         rw [hek]
         exact ⟨fun he => hrel c'' (Option.some.inj he), fun he => hacq c'' r'' (Option.some.inj he)⟩
       rcases Nat.eq_or_lt_of_le htt' with heq | hlt
