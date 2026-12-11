@@ -276,7 +276,6 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
         intro hEq
         have hsnd := (Nat.pair_eq_pair.mp hEq).2
         rw [hc0] at hsnd
-        simp only [Nat.one_mul, Nat.zero_mul, Nat.xor_zero] at hsnd
         have h0 : d ^^^ d' = 0 := by
           have htmp := congrArg (fun t => b0 ^^^ t) hsnd
           simp [← Nat.xor_assoc, Nat.xor_self] at htmp
@@ -296,7 +295,6 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
         rw [Nat.pair_unpair, hK0]
         intro hEq
         have hsnd := (Nat.pair_eq_pair.mp hEq).2
-        simp only [Nat.zero_mul, Nat.xor_zero] at hsnd
         apply hd
         have htmp := congrArg (fun t => b0 ^^^ t) hsnd
         simp [← Nat.xor_assoc, Nat.xor_self] at htmp
