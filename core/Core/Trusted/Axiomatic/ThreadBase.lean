@@ -70,7 +70,7 @@ def TCtl.touchAddr (t : TCtl) : Instr → Nat
 def TCtl.cellBases (t : TCtl) : Instr → List Nat
   | .free k | .quarantine k | .revoke k | .erase k | .persist k => [(t.cap k).base]
   | .protect k => [(t.cap k).base]
-  | .grant k to _ | .share k to => [(t.cap k).base, t.reg to]
+  | .grant k dst _ | .share k dst => [(t.cap k).base, t.reg dst]
   | .pick _ i => [t.reg i]
   | .load _ k .. | .store k .. | .swap _ k .. => [(t.cap k).base]
   | .ctEq _ a b => [(t.cap a).base, (t.cap b).base]

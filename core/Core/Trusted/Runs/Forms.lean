@@ -20,46 +20,7 @@ public import Core.Trusted.Decl.Text
 
 namespace Gabbro.Core.Ref
 
-/-- The classes of effects that the text names. -/
-inductive Effect where
-  | alloc | free | grant | share | quarantine | revoke | protect | erase | persist | wrap | crypto
-  | spawn | join | lock | unlock | send | ask | switchDomain | clock
-  /-- A declared clause is checked. -/
-  | clause
-  /-- A point of an order obligation is marked, or required. -/
-  | mark | require
-  /-- A context is forced out. -/
-  | preempt
-  deriving DecidableEq
 
-/-- The effect class of a reference step, if it has one. -/
-def Step.effect : Step → Option Effect
-  | .alloc .. => some .alloc
-  | .allocFail .. => some .alloc
-  | .free .. => some .free
-  | .grant .. => some .grant
-  | .share .. => some .share
-  | .quarantine .. => some .quarantine
-  | .revoke .. => some .revoke
-  | .protect .. => some .protect
-  | .erase .. => some .erase
-  | .persist .. => some .persist
-  | .wrap .. => some .wrap
-  | .crypto .. => some .crypto
-  | .spawn .. => some .spawn
-  | .join .. => some .join
-  | .lockAcquire .. => some .lock
-  | .lockWait .. => some .lock
-  | .lockRelease .. => some .unlock
-  | .send .. => some .send
-  | .ask .. => some .ask
-  | .switchDomain .. => some .switchDomain
-  | .clockRead .. => some .clock
-  | .clause .. => some .clause
-  | .mark .. => some .mark
-  | .require .. => some .require
-  | .preempt .. => some .preempt
-  | _ => none
 
 /-- The effects a word of the text names: a form of one effect, or a scoped form that allocates and frees
     (a region, a table, an arena) or takes and releases (a lock); a contract word names the check of its clause,
