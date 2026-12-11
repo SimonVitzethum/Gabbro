@@ -59,13 +59,13 @@ theorem constTime_independent (d : Nat) :
          rw [h1] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
       | (change init.cells 2 = some cell at h
          have h2 : init.cells 2 = some cell2 := rfl
          rw [h2] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
   · refine allSteps_singleton_of init step ?_
     first
     | exact True.intro
@@ -79,13 +79,13 @@ theorem constTime_independent (d : Nat) :
          rw [h1] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
       | (change init.cells 2 = some cell at h
          have h2 : init.cells 2 = some cell2 := rfl
          rw [h2] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
   · refine allSteps_singleton_of init step ?_
     first
     | exact True.intro
@@ -99,13 +99,13 @@ theorem constTime_independent (d : Nat) :
          rw [h1] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
       | (change init.cells 2 = some cell at h
          have h2 : init.cells 2 = some cell2 := rfl
          rw [h2] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
   · exact CryptoHygienic.mk_of_allSteps (allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)) (fun i c key dest hi => by have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1; interval_cases i; simp only [step] at hi; cases hi)
   · refine allSteps_singleton_of init step ?_
     first
@@ -120,13 +120,13 @@ theorem constTime_independent (d : Nat) :
          rw [h1] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
       | (change init.cells 2 = some cell at h
          have h2 : init.cells 2 = some cell2 := rfl
          rw [h2] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
   · refine allSteps_singleton_of init step ?_
     first
     | exact True.intro
@@ -140,13 +140,13 @@ theorem constTime_independent (d : Nat) :
          rw [h1] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
       | (change init.cells 2 = some cell at h
          have h2 : init.cells 2 = some cell2 := rfl
          rw [h2] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
   · refine allSteps_singleton_of init step ?_
     first
     | exact True.intro
@@ -160,13 +160,13 @@ theorem constTime_independent (d : Nat) :
          rw [h1] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
       | (change init.cells 2 = some cell at h
          have h2 : init.cells 2 = some cell2 := rfl
          rw [h2] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
   · refine allSteps_singleton_of init step ?_
     first
     | exact True.intro
@@ -180,13 +180,13 @@ theorem constTime_independent (d : Nat) :
          rw [h1] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
       | (change init.cells 2 = some cell at h
          have h2 : init.cells 2 = some cell2 := rfl
          rw [h2] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
   · exact raceFree_of_length (Nat.le_of_ble_eq_true rfl)
   · exact budgetsMet_none
   · refine ⟨?_, requiredOrdered_of_all rfl⟩
@@ -203,13 +203,13 @@ theorem constTime_independent (d : Nat) :
          rw [h1] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
       | (change init.cells 2 = some cell at h
          have h2 : init.cells 2 = some cell2 := rfl
          rw [h2] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
   · refine allSteps_singleton_of init step ?_
     first
     | exact True.intro
@@ -223,13 +223,13 @@ theorem constTime_independent (d : Nat) :
          rw [h1] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
       | (change init.cells 2 = some cell at h
          have h2 : init.cells 2 = some cell2 := rfl
          rw [h2] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
   · refine allSteps_singleton_of init step ?_
     first
     | exact True.intro
@@ -243,13 +243,13 @@ theorem constTime_independent (d : Nat) :
          rw [h1] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
       | (change init.cells 2 = some cell at h
          have h2 : init.cells 2 = some cell2 := rfl
          rw [h2] at h
          injection h with h'
          subst h'
-         decide)
+         intro hk; cases hk)
   · exact boundsMet_trivial
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact faithfulAt_access_read rfl rfl rfl | exact faithfulAt_access_write rfl rfl rfl)
 
