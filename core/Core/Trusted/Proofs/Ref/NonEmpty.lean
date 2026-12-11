@@ -428,7 +428,7 @@ theorem refSatisfyingRunNonTrivial :
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · refine ⟨?_, CryptoHygienic.wrapClauses_of_noWrap ?_⟩
+  · refine ⟨?_, ?_, ?_⟩
     · apply allSteps_double_of
       · trivial
       · intro cell hc
@@ -436,7 +436,10 @@ theorem refSatisfyingRunNonTrivial :
         cases hc
         intro h
         cases h
-    · intro i c key dest hi
+    · intro i j dest ev hi
+      have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> cases hi
+    · intro i j dest a b hi
       have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
