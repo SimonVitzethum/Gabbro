@@ -120,23 +120,37 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) (hw : Hw) : Pro
     run, and there are none. Witness that the bundle `RunOk` and `CodeModel.AGuarantees` state is jointly
     satisfiable. -/
 theorem emptyRun_guarantees {decl : Decl} {hw : Hw} {init : State}
-    (hb : ∀ d, decl.budget d = none) : RunGuarantees decl init [] hw :=
-  ⟨fun k st hk => by cases hk, fun k st hk => by cases hk, fun k st hk => by cases hk,
-    fun k st hk => by cases hk, ⟨fun k st hk => by cases hk, fun i j _ _ _ _ _ _ _ _ hi => by cases hi,
-      fun i j _ _ _ _ _ _ _ hi => by cases hi⟩,
-    fun k st hk => by cases hk, fun k st hk => by cases hk, fun k st hk => by cases hk,
-    fun k st hk => by cases hk, fun k st hk => by cases hk,
-    ⟨fun i j h => by
+    (hb : ∀ d, decl.budget d = none) : RunGuarantees decl init [] hw := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro k st hk; cases hk
+  · intro k st hk; cases hk
+  · intro k st hk; cases hk
+  · intro k st hk; cases hk
+  · refine ⟨fun k st hk => by cases hk, ?_, ?_⟩
+    · intro i j _ _ _ _ _ _ _ _ hi; cases hi
+    · intro i j _ _ _ _ _ _ _ hi; cases hi
+  · intro k st hk; cases hk
+  · intro k st hk; cases hk
+  · intro k st hk; cases hk
+  · intro k st hk; cases hk
+  · intro k st hk; cases hk
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · intro i j h
       rcases h with ⟨_,_,_,_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,hi,_⟩ | ⟨_,_,_,_,hi,_⟩ |
         ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,hi,_⟩ | ⟨_,_,_,_,_,hi,_⟩ |
-        ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,_,hi,_⟩ <;> cases hi,
-     fun i f c cap e hi => by cases hi, fun i c d' z cz e hi => by cases hi,
-     fun w z c v ev a d cz e hi => by cases hi⟩,
-    fun d b hb' => by rw [hb d] at hb'; cases hb',
-    ⟨fun k st hk => by cases hk, fun i c p hi => by cases hi⟩,
-    fun k st hk => by cases hk, fun k hk => by cases hk,
-    fun k st hk => by cases hk, fun k st hk => by cases hk,
-    fun k st hk => by cases hk, fun k st hk => by cases hk⟩
+        ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,_,hi,_⟩ <;> cases hi
+    · intro i f c cap e hi; cases hi
+    · intro i c d' z cz e hi; cases hi
+    · intro w z c v ev a d cz e hi; cases hi
+  · intro d b hb'; rw [hb d] at hb'; cases hb'
+  · refine ⟨fun k st hk => by cases hk, ?_⟩
+    intro i c p hi; cases hi
+  · intro k st hk; cases hk
+  · intro k hk; cases hk
+  · intro k st hk; cases hk
+  · intro k st hk; cases hk
+  · intro k st hk; cases hk
+  · intro k st hk; cases hk
 
 /-- Every word of a cell not freed lies in no other such cell, in every state of the run. -/
 def DisjointRun (init : State) (run : Run) : Prop :=

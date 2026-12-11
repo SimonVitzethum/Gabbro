@@ -27,13 +27,22 @@ theorem aGuarantees_erfuellbar :
     ∃ decl hw init dur, RunGuarantees decl init [] hw ∧ RunGuaranteesExtra init [] ∧
       ReleasesDeclared decl init [] ∧ Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol [] ∧
       ReachKept decl init [] ∧ CrashScoped dur decl.outside init [] ∧
-      SwitchesDeclared decl init [] :=
-  ⟨trivialDecl, hwZero, State.empty (fun _ => 0) none, none, emptyRun_guarantees (fun _ => rfl),
-    ⟨fun n _ b b' cell cell' hcell => by cases hcell, fun i j _ _ _ _ _ _ hi => by cases hi,
-      fun k st hk => by cases hk, fun k st hk => by cases hk, fun k st hk => by cases hk,
-      fun k st hk => by cases hk, fun k st hk => by cases hk⟩,
-    fun k st hk => by cases hk, fun ch ts hproto => by cases hproto,
-    fun k st hk => by cases hk, fun k st hk => by cases hk, fun k st hk => by cases hk⟩
+      SwitchesDeclared decl init [] := by
+  refine ⟨trivialDecl, hwZero, State.empty (fun _ => 0) none, none, emptyRun_guarantees (fun _ => rfl),
+    ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro n _ b b' cell cell' hcell; cases hcell
+    · intro i j _ _ _ _ _ _ hi; cases hi
+    · intro k st hk; cases hk
+    · intro k st hk; cases hk
+    · intro k st hk; cases hk
+    · intro k st hk; cases hk
+    · intro k st hk; cases hk
+  · intro k st hk; cases hk
+  · intro ch ts hproto; cases hproto
+  · intro k st hk; cases hk
+  · intro k st hk; cases hk
+  · intro k st hk; cases hk
 
 theorem allSteps_done {P : State → Step → Prop} (s : State) : AllSteps s [] P := by
   intro k st hk
