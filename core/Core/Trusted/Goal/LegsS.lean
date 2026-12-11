@@ -94,7 +94,13 @@ def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState)
     cover the ends and spawns, and an ordinary end is a step of its own on A (`endCtx`) and a done flag on S,
     never an exchange). Plain memory behaviour between the marks is not tied by this relation: registers, PCs
     and memory have no trusted layout correspondence yet, so a wrong private store that no exchange or mark
-    observes is not excluded here; a declared device is part of the host on S: no thread of the image runs it, and the program's
+    observes is not excluded here. Threads whose entry no declared entry matches are attributed to no
+    context and their steps drop out of the exchange and mark lists; that no such thread carries program
+    behaviour is closed by `CtxKnown`, `EntryBound` and the entry uniqueness of well-formed declarations,
+    not by this relation. In the forward direction the values of outside steps and the stores of host calls
+    are likewise not tied to the explaining A run (only the backward direction demands byte equality of
+    outside steps); a trap on S has no A image, so the exchange equality forbids traps in forward runs.
+    A declared device is part of the host on S: no thread of the image runs it, and the program's
     exchanges with it are compared, never its own; every run of A whose outside answers only questions asked and
     passes the program no memory at all (the host of S maps memory only on a call, which A's outside does not
     model) is done so by a run on S under such
