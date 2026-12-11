@@ -279,7 +279,7 @@ def AnswersCurrent : Prop :=
             (match (tr[i]?).bind (fun p => p.1.threads k) with
              | some t => (tr.taint img i).wordAns t k (t.addr o)
              | none => [])
-          | some (.mac _ _ a) => (tr.taint img i).ans k a
+          | some (.mac _ kk a) => (tr.taint img i).ans k a ++ (tr.taint img i).ans k kk ++ (tr.taint img i).pcAns k
           | _ => []) ++
         (match img.ann rip with
           | some o => o.effectRegs.flatMap ((tr.taint img i).ans k) ++
