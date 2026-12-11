@@ -303,7 +303,10 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       · left; rwa [Nat.mod_eq_of_lt hlt] at hcond
       · right
         have hrlt : r < 2 ^ 64 := by rw [hcond]; exact Nat.mod_lt _ hpos
-        have hne : r ≠ args.getD 0 0 := by omega
+        have hne : r ≠ args.getD 0 0 := by
+          intro h
+          rw [hcond] at h
+          exact hlt (h ▸ Nat.mod_lt _ hpos)
         show (if (5 = 2 ∨ 5 = 5 ∧ r = args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧
             r + args.getD (if 5 = 2 then 0 else 1) 0 ≤ 2 ^ 47
           then some (r, args.getD (if 5 = 2 then 0 else 1) 0) else none) = none
