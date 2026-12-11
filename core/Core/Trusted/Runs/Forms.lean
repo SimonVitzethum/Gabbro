@@ -88,15 +88,17 @@ theorem siteOfText_lt {text : String} {pc s : Nat} (h : siteOfText text pc = som
         have hr' : r < xs.length := Nat.lt_of_succ_lt_succ hr
         have hpos' : 0 < (lineSites (xs[r]'hr')).length := hpos
         have hlt := ih r hr' hpos'
-        simp only [List.take_succ, List.map_cons, List.sum_cons]
+        have htake : (x :: xs).take (r + 1) = x :: xs.take r := rfl
+        rw [htake]
+        simp only [List.map_cons, List.sum_cons]
         exact Nat.add_lt_add_left hlt _
-  set raw := splitCharsAll (· == '\n') (stripText 0 text.toList) with hraw
-  set lines := progLinesOf text with hlines
+  generalize hraw : splitCharsAll (· == '\n') (stripText 0 text.toList) = raw
+  generalize hlines : progLinesOf text = lines
   have hdef : siteOfText text pc = (if pc < raw.length - lines.length then none
       else match lines[pc - (raw.length - lines.length)]? with
         | some line => if (lineSites line).isEmpty then none
           else some (((lines.take (pc - (raw.length - lines.length))).flatMap lineSites).length)
-        | none => none) := rfl
+        | none => none) := by unfold siteOfText; rw [hraw, hlines]
   rw [hdef] at h
   by_cases hpc : pc < raw.length - lines.length
   · rw [if_pos hpc] at h; cases h
@@ -128,7 +130,7 @@ theorem siteOfText_lt {text : String} {pc s : Nat} (h : siteOfText text pc = som
         rw [hgoal]
         have hgoal2 : (sitesOf text).length = (lines.map (fun x => (lineSites x).length)).sum := by
           unfold sitesOf
-          rw [← hlines]
+          rw [hlines]
           exact List.length_flatMap _ _
         rw [hgoal2]
         exact aux lines _ hrel hpos
