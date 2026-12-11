@@ -205,7 +205,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       | .cmpxchg o r =>
         let l := τ.word t k (t.addr o) ||| τ.reg k r ||| τ.reg k .rax ||| τ.reg k o.base ||| c
         let as := τ.ans k r ++ τ.ans k .rax ++ τ.ans k o.base ++ τ.wordAns t k (t.addr o) ++ ca
-        if word (read64 s.mem (t.addr o)) = word (t.reg .rax) then
+        if read64 s.mem (t.addr o) % wordMod = t.reg .rax % wordMod then
           { τ with reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l, rel := setV .rax rr, ans := setA .rax as,
                    flagAns := setFA as,
                    memAns := fun x => if t.addr o ≤ x ∧ x < t.addr o + 8 then
@@ -289,7 +289,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
   | (_, .fault a _) =>
     { τ with memAns := fun x => if x = a then [(0, τ.now)] else τ.memAns x,
              durAns := fun x => if x = a ∧ Taint.inDurable img x then [(0, τ.now)] else τ.durAns x }
-  | (_, .glitch k _ r _) =>
+  | (_, .glitch k r _) =>
     { τ with ans := fun k' q => if k' = k ∧ q = r then (0, τ.now) :: τ.ans k' q else τ.ans k' q }
   | (_, .outside party a _) => { τ with mem := fun x => if x = a then img.decl.partyLabel party else τ.mem x, memAns := fun x => if x = a then [] else τ.memAns x }
   | (s, .spec k _ obs) => if obs.any (fun o => o.1 == 1) then
