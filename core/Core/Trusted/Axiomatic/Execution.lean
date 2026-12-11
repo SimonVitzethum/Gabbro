@@ -116,14 +116,14 @@ def Execution.cellsStep (e : Option Ev) (cells : Nat → Option (Nat × Nat × C
     Option (Nat × Nat × CellState) :=
   match e with
   | some (.alloc _ base size gen _ _ _ _ _ _) =>
-      if b = base then some (size, gen, .live) else cells b
+      if b = base then some (size, gen, CellState.live) else cells b
   | some (.free _ h _) =>
-      if b = h.base then (cells b).map fun c => (c.1, c.2.1, .freed) else cells b
+      if b = h.base then (cells b).map fun c => (c.1, c.2.1, CellState.freed) else cells b
   | some (.quarantine _ h) =>
-      if b = h.base then (cells b).map fun c => (c.1, c.2.1, .quarantined) else cells b
+      if b = h.base then (cells b).map fun c => (c.1, c.2.1, CellState.quarantined) else cells b
   | some (.revoke _ h) =>
-      if b = h.base then (cells b).map fun c => (c.1, c.2.1, .quarantined) else cells b
-  | some .crash => (cells b).map fun c => (c.1, c.2.1, .freed)
+      if b = h.base then (cells b).map fun c => (c.1, c.2.1, CellState.quarantined) else cells b
+  | some .crash => (cells b).map fun c => (c.1, c.2.1, CellState.freed)
   | _ => cells b
 
 /-- The cells an execution has recorded before event `i`, folded over its events in index order as A
@@ -131,12 +131,12 @@ def Execution.cellsStep (e : Option Ev) (cells : Nat → Option (Nat × Nat × C
     revoke quarantines it, a crash frees every cell. -/
 def Execution.cellsAt (x : Execution) : Nat → Nat → Option (Nat × Nat × CellState)
   | 0 => fun _ => none
-  | i + 1 => fun b => x.cellsStep (x.event i) (x.cellsAt i) b
+  | i + 1 => fun b => Execution.cellsStep (x.event i) (x.cellsAt i) b
 
 /-- The cell `(base, gen)` blocks a new allocation at event `i`: it is recorded there and not freed
     (quarantined and revoked cells block, as in A, where only a free or a crash releases a base). -/
 def Execution.BlockedAt (x : Execution) (base gen i : Nat) : Prop :=
-  ∃ sz st, x.cellsAt i base = some (sz, gen, st) ∧ st ≠ .freed
+  ∃ sz st, x.cellsAt i base = some (sz, gen, st) ∧ st ≠ CellState.freed
 
 /-- The handle `h` is lost by the context `c` at event `l`: it is granted away, ended,
     revoked, protected, the context ends or is forced out, or the machine crashes (a crash loses every handle, as

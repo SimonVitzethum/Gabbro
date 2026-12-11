@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Instr
+public import Mathlib.Data.Nat.Pairing
 
 /-
   What the hardware and the host contribute. The rows here are the hardware assumptions a program selects; the
@@ -190,14 +191,12 @@ def Hw.PlatformOk (h : Hw) : Prop :=
     and the summed timeline as its clock. -/
 theorem Hw.PlatformOk_erfuellbar : ∃ h, h.PlatformOk := by
   obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
-  refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => (tl.map Prod.snd).sum,
+  refine ⟨{ h with pageWords := 512, dur := (fun _ _ _ => 1), wall := (fun tl => tl.foldl (fun acc p => acc + p.2) 0),
       dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true },
     hh, ⟨9, by decide⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
   intro tl x
-  have hsum : ((tl ++ [x]).map Prod.snd).sum = (tl.map Prod.snd).sum + x.2 := by
-    simp [List.map_append, List.sum_append]
-  show (tl.map Prod.snd).sum + x.2 ≤ ((tl ++ [x]).map Prod.snd).sum
-  rw [hsum]
+  show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
+  rw [List.foldl_append]
   exact Nat.le_refl _
 
 /-- The cryptographic premise bundle holds jointly: pairing as hash and key store (a key's number read as
