@@ -2,7 +2,7 @@ module
 
 public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Decl
-public import Core.Trusted.StepEffect
+public import Core.Trusted.Decl.StepEffect
 
 /-
   The guarantees over `Ref` runs (PERFECT-MODEL §2.7). Each is a predicate on a run, defined by what a
