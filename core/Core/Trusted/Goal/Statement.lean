@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Goal.LegsS
+public import Core.Trusted.Decl.Elaborate
 
 /-
   The goal statement: the model is not degenerate (`CodeModel.NonVacuous`), and every accepted program keeps
