@@ -438,15 +438,11 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     have hrunk : run[k] = Step.access c₂ via₂ w' authBy₂ dur₂ :=
       Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
     have hek : (readX dom dR run).event k = some (.access (toHandle via₂)
-        { w' with rf := if w'.kind = .write then none else
-          visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion
-            (readRun (State.empty dom dR) [] (run.take k)) w'.loc }
+        { w' with rf := (if w'.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion (readRun (State.empty dom dR) [] (run.take k)) w'.loc) }
         (authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₂)) dur₂) :=
       readX_at (dR := dR) (dom := dom) hklt hrunk
     exact ⟨k, toHandle via₂,
-      { w' with rf := if w'.kind = .write then none else
-          visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion
-            (readRun (State.empty dom dR) [] (run.take k)) w'.loc },
+      { w' with rf := (if w'.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion (readRun (State.empty dom dR) [] (run.take k)) w'.loc) },
       authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₂), dur₂,
       hek, hw', hloc', hik, hkj⟩
   · obtain ⟨key', hrw, _⟩ := run_wrap_of he
@@ -464,15 +460,11 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     have hrunk : run[k] = Step.access c₃ via₂ w' authBy₂ dur₂' :=
       Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
     have hek : (readX dom dR run).event k = some (.access (toHandle via₂)
-        { w' with rf := if w'.kind = .write then none else
-          visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion
-            (readRun (State.empty dom dR) [] (run.take k)) w'.loc }
+        { w' with rf := (if w'.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion (readRun (State.empty dom dR) [] (run.take k)) w'.loc) }
         (authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃)) dur₂') :=
       readX_at (dR := dR) (dom := dom) hklt hrunk
     exact ⟨k, toHandle via₂,
-      { w' with rf := if w'.kind = .write then none else
-          visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion
-            (readRun (State.empty dom dR) [] (run.take k)) w'.loc },
+      { w' with rf := (if w'.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion (readRun (State.empty dom dR) [] (run.take k)) w'.loc) },
       authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃), dur₂',
       hek, hw', hloc', hik, hkj⟩
 end Gabbro.Core.AB
