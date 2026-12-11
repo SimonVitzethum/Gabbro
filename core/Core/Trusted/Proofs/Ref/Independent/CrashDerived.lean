@@ -251,7 +251,7 @@ theorem crashConsistent_of_images {decl : Decl} {dom : Ctx → Domain} {run : Ru
         · rcases hs with hs | ⟨_, p, hp, h1, h2, h3⟩
           · exact Or.inl ⟨r0, hu, hs⟩
           · exact Or.inr (Or.inl ⟨p, hp, fun hb => absurd (stepHb_lt hb) (by omega), h2, h3⟩)
-      · exact Or.inr ⟨by rw [e]; exact h0, fun u hu hlt hmp => hsup u hlt hu hmp⟩
+      · exact Or.inr (Or.inl ⟨by rw [e]; exact h0, fun u hu hlt hmp => hsup u hlt hu hmp⟩)
     · obtain ⟨w, r0, hw0, hwk, hww, hval, hnc, hno⟩ := hy (img l) e
       refine Or.inl ⟨w, r0, hw0, ⟨r0, hw0, Or.inl hww⟩, hval, hwk, Or.inr (Or.inr ⟨r0, hw0, hww, fun k' hk' h1 h2 => hnc k' hk' h1 h2⟩),
         fun u' _ hb hlt hmp => ?_⟩

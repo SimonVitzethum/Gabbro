@@ -291,7 +291,7 @@ theorem erasesOrdered_of (h : noClash eraseClash evs = true) (h2 : noClash touch
             show (decide (h'.base = h'.base ∧ h'.gen = h'.gen) &&
               (List.range size).any (fun off => readsB e (h'.base + off) || writesB e (h'.base + off))) = true
             rw [decide_eq_true ⟨rfl, rfl⟩, Bool.true_and]
-            exact List.any_eq_true.mpr ⟨l - h'.base, List.mem_range.mpr ((Nat.sub_lt_iff_lt_add h1).mpr (by rw [add_comm]; exact h2)),
+            exact List.any_eq_true.mpr ⟨l - h'.base, List.mem_range.mpr ((Nat.sub_lt_iff_lt_add h1).mpr (by rw [Nat.add_comm]; exact h2)),
               by rw [Nat.add_sub_cancel' h1]; exact ht⟩
           have hcl : eraseTouchClash evs e (.erase c h') = true := by
             show (!decide (e.ctx = c) &&
