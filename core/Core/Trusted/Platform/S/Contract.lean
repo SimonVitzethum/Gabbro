@@ -171,7 +171,7 @@ def genericOs : Os where
   stops := fun n args => if n = 8 then some (args.getD 0 0) else none
 
 theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract genericOs := by
-  have hpos : 0 < 2 ^ 64 := Nat.lt_of_lt_of_le (by decide) (Nat.le_self_pow (fun h => Nat.noConfusion h) 2)
+  have hpos : 0 < 2 ^ 64 := Nat.lt_of_lt_of_le (by decide) (Nat.le_self_pow (Nat.ne_of_gt (by decide : 64 > 0)) 2)
   have hg : OsOk genericContract genericOs := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro n args view
@@ -278,7 +278,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
         change (if n = 3 then some (args.getD 0 0, args.getD 1 0) else none).isSome = true at hspawn
         rw [if_neg hn] at hspawn; cases hspawn
       subst hn3
-      exact ⟨[], rfl, by rw [if_neg ((fun h => Nat.noConfusion h) : ¬ (3 = 0)), if_neg ((fun h => Nat.noConfusion h) : ¬ (3 = 1)), if_pos rfl]; exact hr⟩
+      exact ⟨[], rfl, by rw [if_neg (Nat.ne_of_gt (by decide : 3 > 0)), if_neg (Nat.ne_of_gt (by decide : 3 > 1)), if_pos rfl]; exact hr⟩
     · intro n args view r ps hspawns hspawn hanswer
       change decide (n = 3) = true at hspawns
       rw [decide_eq_true_eq] at hspawns
@@ -290,15 +290,15 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       rw [decide_eq_true_eq] at hstops
       subst hstops
       obtain ⟨-, hcond⟩ := hanswer
-      rwa [if_neg ((fun h => Nat.noConfusion h) : ¬ (8 = 0)), if_neg ((fun h => Nat.noConfusion h) : ¬ (8 = 1)),
-        if_neg ((fun h => Nat.noConfusion h) : ¬ (8 = 3)), if_neg ((fun h => Nat.noConfusion h) : ¬ (8 = 5))] at hcond
+      rwa [if_neg (Nat.ne_of_gt (by decide : 8 > 0)), if_neg (Nat.ne_of_gt (by decide : 8 > 1)),
+        if_neg (Nat.ne_of_gt (by decide : 8 > 3)), if_neg (Nat.ne_of_gt (by decide : 8 > 5))] at hcond
     · intro n args view r ps hfixed hanswer
       change decide (n = 5) = true at hfixed
       rw [decide_eq_true_eq] at hfixed
       subst hfixed
       obtain ⟨-, hcond⟩ := hanswer
-      rw [if_neg ((fun h => Nat.noConfusion h) : ¬ (5 = 0)), if_neg ((fun h => Nat.noConfusion h) : ¬ (5 = 1)),
-        if_neg ((fun h => Nat.noConfusion h) : ¬ (5 = 3)), if_pos rfl] at hcond
+      rw [if_neg (Nat.ne_of_gt (by decide : 5 > 0)), if_neg (Nat.ne_of_gt (by decide : 5 > 1)),
+        if_neg (Nat.ne_of_gt (by decide : 5 > 3)), if_pos rfl] at hcond
       by_cases hlt : args.getD 0 0 < 2 ^ 64
       · left; rwa [Nat.mod_eq_of_lt hlt] at hcond
       · right
@@ -310,7 +310,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
         rw [if_neg]
         intro hc
         rcases hc.1 with h | ⟨-, hr⟩
-        · exact absurd h (fun hh => Nat.noConfusion hh)
+        · exact absurd h (Nat.ne_of_gt (by decide : 5 > 2))
         · exact hne hr
     · intro x; rfl
     · intro n args args' view r ps hblind _ hlen hagree hanswer
@@ -322,8 +322,8 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
         rw [if_neg hn] at hrevoke; cases hrevoke
       subst hn7
       obtain ⟨-, hcond⟩ := hanswer
-      rwa [if_neg ((fun h => Nat.noConfusion h) : ¬ (7 = 0)), if_neg ((fun h => Nat.noConfusion h) : ¬ (7 = 1)),
-        if_neg ((fun h => Nat.noConfusion h) : ¬ (7 = 3)), if_neg ((fun h => Nat.noConfusion h) : ¬ (7 = 5))] at hcond
+      rwa [if_neg (Nat.ne_of_gt (by decide : 7 > 0)), if_neg (Nat.ne_of_gt (by decide : 7 > 1)),
+        if_neg (Nat.ne_of_gt (by decide : 7 > 3)), if_neg (Nat.ne_of_gt (by decide : 7 > 5))] at hcond
     · intro n args regs f r _
       rfl
     · intro n args regs f _
@@ -339,7 +339,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
   subst hn1
   obtain ⟨hps, hcond⟩ := hanswer
   subst hps
-  have hn0 : (1 : Nat) ≠ 0 := fun h => Nat.noConfusion h
+  have hn0 : (1 : Nat) ≠ 0 := Nat.ne_of_gt (by decide : 1 > 0)
   rw [if_neg hn0, if_pos rfl] at hcond
   refine ⟨rfl, ?_⟩
   rw [if_neg hn0, if_pos rfl, hcond]
@@ -352,7 +352,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       exact hj hc2.symm)
     show (args[j]?).getD 0 = (args'[j]?).getD 0
     rw [h]
-  rw [heq 0 (fun h => Nat.noConfusion h), heq 1 (fun h => Nat.noConfusion h), heq 3 (fun h => Nat.noConfusion h), heq 4 (fun h => Nat.noConfusion h)]
+  rw [heq 0 (Nat.ne_of_lt (by decide : 0 < 2)), heq 1 (Nat.ne_of_lt (by decide : 1 < 2)), heq 3 (Nat.ne_of_gt (by decide : 3 > 2)), heq 4 (Nat.ne_of_gt (by decide : 4 > 2))]
 
 /-- A contract over either catalogue `io` (whose start and exit calls are the catalogue's `3` and `4`) is
     kept by the generic host with the contract's own persistent range: every field transfers from the
