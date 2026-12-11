@@ -40,10 +40,16 @@ theorem MemorySafe_independent :
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact CryptoHygienic.mk_of_allSteps (allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)) (fun i c key dest hi => by have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1; interval_cases i; simp only [step] at hi; cases hi)
-    intro cell hc
-    change none = some cell at hc
-    cases hc
+  · refine ⟨?_, CryptoHygienic.wrapClauses_of_noWrap ?_⟩
+    · apply allSteps_singleton_of
+      intro cell hc
+      change none = some cell at hc
+      cases hc
+    · intro i c key dest hi
+      have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i
+      simp only [step] at hi
+      cases hi
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
