@@ -71,9 +71,9 @@ theorem CryptoHygiene.wrapClauses_of_noWrap {x : Execution}
       ∃ k h' e' a' d', x.event k = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = dest ∧
         Hb x i k ∧ Hb x k j) := by
   constructor
-  · intro i c key dest _ hi
+  · intro i c key dest j _ _ _ _ hi
     exact absurd hi (h i c key dest)
-  · intro i c key dest _ hi
+  · intro i c key dest j _ _ _ _ _ _ _ hi
     exact absurd hi (h i c key dest)
 
 /-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any
