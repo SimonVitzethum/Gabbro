@@ -22,6 +22,7 @@ open Gabbro.Core.Ref
 /-- An event without the indices of other events it names and without its duration. -/
 def Ev.untimed : Ev → Ev
   | .alloc c b s g o l k p _ ly => .alloc c b s g o l k p 0 ly
+  | .allocFail c s l k p _ ly ex => .allocFail c s l k p 0 ly ex
   | .free c h _ => .free c h 0
   | .access h e _ _ => .access h { e with rf := none } none 0
   | .send c m ch r _ => .send c m ch r none

@@ -106,8 +106,14 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ c l, some (DeclLine.entry c l) ∈ declsOf text →
       ((splitCharsAll (· == '\n') (stripText 0 text.toList)).takeWhile headerLine).length ≤ l ∧
       l < (splitCharsAll (· == '\n') (stripText 0 text.toList)).length) ∧
-    (∀ n, some (DeclLine.constTime n) ∈ declsOf text → n < 2 ^ 64) ∧
-    (∀ i, some (DeclLine.row i) ∈ declsOf text → i < 2 ^ 64) ∧
+    (∀ n, some (DeclLine.constTime n) ∈ declsOf text → 0 < n ∧ n < 2 ^ 64) ∧
+    (∀ i, some (DeclLine.row i) ∈ declsOf text → i < 2 ^ 64 ∧
+      ((i % 16 = 4 ∨ i % 16 = 6) → 0 < i / 16)) ∧
+    (∀ n i, some (DeclLine.constTime n) ∈ declsOf text → some (DeclLine.row i) ∈ declsOf text →
+      (i % 16 = 6 → i / 16 = n) ∧ (i % 16 = 4 → n ≤ i / 16)) ∧
+    (∀ i j, some (DeclLine.row i) ∈ declsOf text → some (DeclLine.row j) ∈ declsOf text →
+      (i % 16 = 6 → j % 16 = 6 → i / 16 = j / 16) ∧
+      (i % 16 = 6 → j % 16 = 4 → i / 16 ≤ j / 16)) ∧
     (∀ c n, some (DeclLine.budget c n) ∈ declsOf text → c < 2 ^ 64 ∧ n < 2 ^ 64) ∧
     (∀ d n, some (DeclLine.memLimit d n) ∈ declsOf text → d < 2 ^ 64 ∧ n < 2 ^ 64) ∧
     (∀ l n, some (DeclLine.holdLimit l n) ∈ declsOf text → l < 2 ^ 64 ∧ n < 2 ^ 64) ∧

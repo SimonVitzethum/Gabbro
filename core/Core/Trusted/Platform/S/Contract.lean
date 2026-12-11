@@ -73,7 +73,9 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
     r = args.getD 0 0 ∨ c.io.maps n args r = none
   /-- The operating system backs exactly the addresses the contract names with persistent memory. -/
   persists : ∀ x, os.persistent x = c.persistent x
-  /-- Where the output path is blind, the host answers an output alike whatever its payload. -/
+  /-- Where the output path is blind, the host answers an output alike whatever its payload in the
+      arguments, at the same view; a payload the host reads from memory is part of the view and may
+      still shape the answer. -/
   blindAnswers : ∀ n args args' view r ps, c.io.blind = true → (c.io.output n args).isSome = true →
     args.length = args'.length → (∀ j, c.io.payloadArg n ≠ some j → args[j]? = args'[j]?) →
     os.answer n args view r ps → os.answer n args' view r ps

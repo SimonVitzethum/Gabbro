@@ -132,7 +132,8 @@ public import Core.Trusted.Axiomatic.FlowB
   bytes it reads and,
   of an input, the answer and the bytes it stores, which S shows
   a co-resident party, but not on the payload of an output nor on the answer of an input under a contract that states a blind path (`S.SysIO.blind`, contract
-  `1` of the catalogue), where it also answers an output alike whatever its payload;
+  `1` of the catalogue), where it also answers an output alike whatever its payload in the arguments, at
+  the same view;
   the host backs the durable region with storage that reads zero at the program's first start and that
   nothing but the program changes between starts, and the platform makes a line written back (a completed
   flush, an eviction) durable at once, eight aligned bytes atomically on power failure (its persistence
@@ -398,6 +399,14 @@ def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Lis
    x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnsConfined x d.device, LockRanked x, ErasesOrdered x,
    Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches]
 
+/-- The A legs are 32 literal entries, as `Statement`'s nonvacuity lengths measure. -/
+theorem CodeModel.AList_length (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CEv)) :
+    (M.AList p hw es).length = 32 := rfl
+
+/-- The B legs are 35 literal entries, as `Statement`'s nonvacuity lengths measure. -/
+theorem CodeModel.BList_length (M : CodeModel) (p : String) (hw : Hw) (x : Execution) :
+    (M.BList p hw x).length = 35 := rfl
+
 /-- On the infinite run `state`, `label` of program `p` with finitely many faults (a fairness premise of the
     hardware), every started context of the program (no device) that has not ended advances again, unless the
     hardware or the host crashes the machine first. -/
@@ -424,6 +433,7 @@ def CodeModel.Continues (M : CodeModel) (p : String) (h : Hw) : Prop :=
     there, `impl`). -/
 def Step.untimed : Step → Step
   | .alloc c base size label kind purpose _ layout exec => .alloc c base size label kind purpose 0 layout exec
+  | .allocFail c size label kind purpose _ layout exec => .allocFail c size label kind purpose 0 layout exec
   | .free c via _ => .free c via 0
   | .access c via ev a _ => .access c via { ev with rf := none } a 0
   | .crypto c key nonce purpose algo _ => .crypto c key nonce purpose algo 0

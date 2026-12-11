@@ -129,10 +129,12 @@ def NoLeak (x : Execution) : Prop :=
 def Confined (x : Execution) : Prop :=
   ∀ i c d h a, x.event i = some (.grant c d h a) → x.Holds c h i ∧ x.LiveAt i h.base h.gen
 
-/-- Reads-from is real: an access that names the event it reads from names a write access to the same
-    address, or an allocation or erasure that set it to zero, that does not happen after it, and a plain
-    read returns the value written there (zero after an allocation or erasure). A run that
-    breaks this is still a run of B; it violates this guarantee. -/
+/-- Reads-from is real for the reads that name their source: an access that names the event it reads from
+    names a write access to the same address, or an allocation or erasure that set it to zero, or a fault
+    that set the word, none of them happening after it, and the value it returns is the one written there.
+    A plain read (`rf = none`) is not bound by this leg over abstract executions; on code runs its value is
+    tied by `Runtime` and the reading of the code (`ReadValue`). A run that breaks this is still a run of
+    B; it violates this guarantee. -/
 def ReadsFromReal (x : Execution) : Prop :=
   ∀ j h e a d i, x.event j = some (.access h e a d) → e.rf = some i →
     (∃ h' e' a' d', x.event i = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = e.loc ∧
