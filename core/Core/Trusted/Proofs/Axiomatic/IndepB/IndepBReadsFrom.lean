@@ -127,7 +127,7 @@ theorem xRf_temporal : Temporal xRf := by
       subst hHh
       subst hctx
       refine ⟨?_, ?_⟩
-      · exact ⟨0, Hb.po xRf_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩,
+      · exact ⟨0, Hb.po xRf_po01, Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩,
           fun l _ _ => xRf_noEndsLoses.2 _ _ _⟩
       · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xRf_po01, noCrashBetween_ofList rfl,
           fun f hf => (xRf_noEndsLoses.1 f 0 0 hf).elim⟩
@@ -286,7 +286,7 @@ theorem readsFrom_independent_core :
     · show RaceFree xRf; exact xRf_disjointRace.2
     · show Current xRf; exact xRf_noEffectLeak.1
     · show NoLeak xRf; exact xRf_noEffectLeak.2.1
-    · show Confined xRf; exact xRf_noEffectLeak.2.2.1
+    · show Confined xRf; exact xRf_noEffectLeak.2.2
     · show LockDiscipline xRf; exact xRf_controlFlow.1
     · show AskProvenance xRf; exact xRf_controlFlow.2.1
     · show ConstTime xRf (some 0); exact xRf_controlFlow.2.2.1

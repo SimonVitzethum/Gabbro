@@ -217,7 +217,7 @@ theorem lockExclusive_independent_core :
     · show RaceFree xEx; exact xEx_memory.2.2.1
     · show Current xEx; exact xEx_memory.2.2.2.1
     · show NoLeak xEx; exact xEx_memory.2.2.2.2.1
-    · show Confined xEx; exact xEx_memory.2.2.2.2.2.1
+    · show Confined xEx; exact xEx_memory.2.2.2.2.2
     · show LockDiscipline xEx; exact xEx_rest.1
     · show AskProvenance xEx; exact xEx_rest.2.1
     · show ConstTime xEx (some 0); exact xEx_const

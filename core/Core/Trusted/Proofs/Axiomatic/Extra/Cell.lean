@@ -131,7 +131,7 @@ theorem xCell_temporal : Temporal (xCell lbl wl ly) := by
       subst hHh
       subst hctx
       refine ⟨?_, ?_⟩
-      · exact ⟨0, Hb.po xCell_po01, Or.inl ⟨1, 0, lbl, .data, 0, 0, _, rfl, rfl, rfl⟩,
+      · exact ⟨0, Hb.po xCell_po01, Or.inl ⟨1, 0, lbl, .data, 0, 0, _, rfl, rfl⟩,
           fun l _ _ => xCell_noEndsLoses.2 _ _ _⟩
       · exact ⟨0, 1, 0, lbl, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xCell_po01, noCrashBetween_ofList rfl,
           fun f hf => (xCell_noEndsLoses.1 f 0 0 hf).elim⟩
@@ -272,7 +272,7 @@ theorem xCell_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarant
   · exact xCell_disjointRace.2
   · exact xCell_noEffectLeak.1
   · exact xCell_noEffectLeak.2.1
-  · exact xCell_noEffectLeak.2.2.1
+  · exact xCell_noEffectLeak.2.2
   · exact xCell_controlFlow.1
   · exact xCell_controlFlow.2.1
   · exact xCell_controlFlow.2.2.1

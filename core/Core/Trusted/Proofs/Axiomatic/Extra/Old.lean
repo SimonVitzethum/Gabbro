@@ -33,7 +33,7 @@ theorem runRaceFree_sharesConfined : SharesConfined runRaceFree := by
   intro i c d h he
   rcases runRaceFree_event i _ he with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;>
     cases heq
-  refine ⟨⟨0, runRaceFree_hb01, Or.inl ⟨10, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩, fun l h1 h2 _ => ?_⟩,
+  refine ⟨⟨0, runRaceFree_hb01, Or.inl ⟨10, 0, 0, .data, 0, 0, _, rfl, rfl⟩, fun l h1 h2 _ => ?_⟩,
     ⟨0, 10, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, runRaceFree_hb01, noCrashBetween_ofList rfl, fun f hf => absurd hf (runRaceFree_noEnds f 0 0)⟩⟩
   have := runRaceFree_fwd _ _ h1
   have := runRaceFree_fwd _ _ h2

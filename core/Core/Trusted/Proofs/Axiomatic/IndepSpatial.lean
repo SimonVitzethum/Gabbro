@@ -104,7 +104,7 @@ theorem xSpatial_noLoses : ∀ c h l, ¬ xSpatial.Loses c h l := by
 
 /-- The spatial run gives the handle by allocation. -/
 theorem xSpatial_gives : xSpatial.Gives 0 hS 0 :=
-  Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩
+  Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩
 
 /-- The spatial run holds the handle at the write. -/
 theorem xSpatial_holds : xSpatial.Holds 0 hS 1 :=
@@ -290,7 +290,7 @@ theorem spatial_independent_core :
     · show RaceFree xSpatial; exact xSpatial_disjointRace.2
     · show Current xSpatial; exact xSpatial_noEffectLeak.1
     · show NoLeak xSpatial; exact xSpatial_noEffectLeak.2.1
-    · show Confined xSpatial; exact xSpatial_noEffectLeak.2.2.1
+    · show Confined xSpatial; exact xSpatial_noEffectLeak.2.2
     · show LockDiscipline xSpatial; exact xSpatial_controlFlow.1
     · show AskProvenance xSpatial; exact xSpatial_controlFlow.2.1
     · show ConstTime xSpatial (some 0); exact xSpatial_controlFlow.2.2.1

@@ -205,7 +205,7 @@ theorem xShB_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarante
   · exact xShB_disjointRace.2
   · exact xShB_noEffectLeak.1
   · exact xShB_noEffectLeak.2.1
-  · exact xShB_noEffectLeak.2.2.1
+  · exact xShB_noEffectLeak.2.2
   · exact xShB_controlFlow.1
   · exact xShB_controlFlow.2.1
   · exact xShB_controlFlow.2.2.1
@@ -352,7 +352,7 @@ theorem xGr_noEffectLeak : Current xGr ∧ NoLeak xGr ∧ Confined xGr := by
     rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨rfl, heq⟩
     · cases heq
     · cases heq
-      refine ⟨⟨0, Hb.po xGr_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, rfl, rfl, rfl⟩, fun l h1 h2 _ => ?_⟩,
+      refine ⟨⟨0, Hb.po xGr_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, rfl, rfl⟩, fun l h1 h2 _ => ?_⟩,
         ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xGr_po01, noCrashBetween_ofList rfl, fun f hf => (xGr_noEnds f 0 0 hf).elim⟩⟩
       have := xGr_hb _ _ h1
       have := xGr_hb _ _ h2
@@ -406,7 +406,7 @@ theorem xGr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
   · exact xGr_disjointRace.2
   · exact xGr_noEffectLeak.1
   · exact xGr_noEffectLeak.2.1
-  · exact xGr_noEffectLeak.2.2.1
+  · exact xGr_noEffectLeak.2.2
   · exact xGr_controlFlow.1
   · exact xGr_controlFlow.2.1
   · exact xGr_controlFlow.2.2.1
