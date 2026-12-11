@@ -282,17 +282,18 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
              bufAns := fun k' => if k' = k then τ.bufAns k ++ ps.map (fun _ => as)
                else if stopped.map Prod.fst = some k' then [] else τ.bufAns k' }
   | (_, .flushDone k a) =>
-    { τ with dur := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 then τ.mem x else τ.dur x,
-             durAns := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 then τ.memAns x else τ.durAns x }
+    { τ with dur := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 ∧ Taint.inDurable img x then τ.mem x else τ.dur x,
+             durAns := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 ∧ Taint.inDurable img x then τ.memAns x else τ.durAns x }
   | (_, .evict w) =>
-    { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.mem x else τ.dur x,
-             durAns := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.memAns x else τ.durAns x }
-  | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot, now := τ.now, memAns := Taint.memAnsCrash img τ.durAns, durAns := Taint.memAnsCrash img τ.durAns }
+    { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ Taint.inDurable img x then τ.mem x else τ.dur x,
+             durAns := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ Taint.inDurable img x then τ.memAns x else τ.durAns x }
+  | (_, .crash) => { Taint.zero with mem := fun x => if Taint.inDurable img x then τ.dur x else 0, dur := τ.dur, quot := τ.quot, now := τ.now, memAns := Taint.memAnsCrash img τ.durAns, durAns := Taint.memAnsCrash img τ.durAns }
   | (_, .fault a _) =>
     { τ with memAns := fun x => if x = a then [(0, τ.now)] else τ.memAns x,
              durAns := fun x => if x = a ∧ Taint.inDurable img x then [(0, τ.now)] else τ.durAns x }
   | (_, .glitch k r _) =>
-    { τ with ans := fun k' q => if k' = k ∧ q = r then (0, τ.now) :: τ.ans k' q else τ.ans k' q }
+    { τ with ans := fun k' q => if k' = k ∧ q = r then (0, τ.now) :: τ.ans k' q else τ.ans k' q,
+             rel := fun k' q => if k' = k ∧ q = r then false else τ.rel k' q }
   | (_, .outside party a _) => { τ with mem := fun x => if x = a then img.decl.partyLabel party else τ.mem x, memAns := fun x => if x = a then [] else τ.memAns x }
   | (s, .spec k _ obs) => if obs.any (fun o => o.1 == 1) then
       { τ with quot := τ.quot ||| obs.foldl (fun l o => if o.1 == 0 then
