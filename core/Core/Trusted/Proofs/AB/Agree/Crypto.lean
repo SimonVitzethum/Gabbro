@@ -437,10 +437,16 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hrk).1
     have hrunk : run[k] = Step.access c₂ via₂ w' authBy₂ dur₂ :=
       Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
-    have hek := readX_at (dR := dR) (dom := dom) hklt hrunk
+    have hek : (readX dom dR run).event k = some (.access (toHandle via₂)
+        { w' with rf := if w'.kind = .write then none else
+          visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion
+            (readRun (State.empty dom dR) [] (run.take k)) w'.loc }
+        (authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₂)) dur₂) :=
+      readX_at (dR := dR) (dom := dom) hklt hrunk
     exact ⟨k, toHandle via₂,
-      readStep ((State.empty dom dR).after (run.take k))
-        (readRun (State.empty dom dR) [] (run.take k)) (Step.access c₂ via₂ w' authBy₂ dur₂),
+      { w' with rf := if w'.kind = .write then none else
+          visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion
+            (readRun (State.empty dom dR) [] (run.take k)) w'.loc },
       authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₂), dur₂,
       hek, hw', hloc', hik, hkj⟩
   · obtain ⟨key', hrw, _⟩ := run_wrap_of he
@@ -449,18 +455,24 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     have hgetj : run[j]? = some (Step.ctEq c' a' b' dur) := by
       rw [List.getElem?_eq_getElem hk, hrj]
     have hor2 : ((a'.loc = dest ∧ b'.loc ≠ dest) ∨ (b'.loc = dest ∧ a'.loc ≠ dest)) := by
-      have h1 : a'.loc = a.base := by rw [← ha]
-      have h2 : b'.loc = b.base := by rw [← hb']
+      have h1 : a'.loc = a.base := by rw [← ha]; rfl
+      have h2 : b'.loc = b.base := by rw [← hb']; rfl
       rw [h1, h2]; exact hor
     obtain ⟨k, c₃, via₂, w', authBy₂, dur₂', hik, hkj, hrk, hw', hloc'⟩ :=
       hR.guar.cryptoHygienic.2.2 i j c key' dest c' a' b' dur hrw hgetj (hR.hb i j hb) hor2
     have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hrk).1
     have hrunk : run[k] = Step.access c₃ via₂ w' authBy₂ dur₂' :=
       Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
-    have hek := readX_at (dR := dR) (dom := dom) hklt hrunk
+    have hek : (readX dom dR run).event k = some (.access (toHandle via₂)
+        { w' with rf := if w'.kind = .write then none else
+          visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion
+            (readRun (State.empty dom dR) [] (run.take k)) w'.loc }
+        (authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃)) dur₂') :=
+      readX_at (dR := dR) (dom := dom) hklt hrunk
     exact ⟨k, toHandle via₂,
-      readStep ((State.empty dom dR).after (run.take k))
-        (readRun (State.empty dom dR) [] (run.take k)) (Step.access c₃ via₂ w' authBy₂ dur₂'),
+      { w' with rf := if w'.kind = .write then none else
+          visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion
+            (readRun (State.empty dom dR) [] (run.take k)) w'.loc },
       authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃), dur₂',
       hek, hw', hloc', hik, hkj⟩
 end Gabbro.Core.AB

@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ref.Independent.Tools
+import Mathlib.Tactic.IntervalCases
 
 /-
   The remaining core legs of A but crash images and crash consistency are independent of the others:
@@ -60,7 +61,11 @@ theorem indep_race : IndependentLeg 10 := by
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
       | exact protocolsKept_none
       | skip
+    all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals (try (intro i c key dest hi
+      have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide)
+      interval_cases i <;> exact absurd hi (by decide)))
     all_goals first
       | exact True.intro
       | rfl
@@ -97,7 +102,11 @@ theorem indep_budget : IndependentLeg 11 := by
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
       | exact protocolsKept_none
       | skip
+    all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals (try (intro i c key dest hi
+      have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide)
+      interval_cases i <;> exact absurd hi (by decide)))
     all_goals first
       | exact True.intro
       | rfl
@@ -133,7 +142,11 @@ theorem indep_required : IndependentLeg 12 := by
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
       | exact protocolsKept_none
       | skip
+    all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals (try (intro i c key dest hi
+      have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide)
+      interval_cases i <;> exact absurd hi (by decide)))
     all_goals first
       | exact True.intro
       | rfl
@@ -169,7 +182,11 @@ theorem indep_clause : IndependentLeg 15 := by
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
       | exact protocolsKept_none
       | skip
+    all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals (try (intro i c key dest hi
+      have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide)
+      interval_cases i <;> exact absurd hi (by decide)))
     all_goals first
       | exact True.intro
       | rfl
@@ -204,7 +221,11 @@ theorem indep_hold : IndependentLeg 16 := by
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
       | exact protocolsKept_none
       | skip
+    all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals (try (intro i c key dest hi
+      have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide)
+      interval_cases i <;> exact absurd hi (by decide)))
     all_goals first
       | exact True.intro
       | rfl
@@ -240,7 +261,11 @@ theorem indep_faithful : IndependentLeg 17 := by
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
       | exact protocolsKept_none
       | skip
+    all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals (try (intro i c key dest hi
+      have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide)
+      interval_cases i <;> exact absurd hi (by decide)))
     all_goals first
       | exact True.intro
       | rfl
@@ -276,7 +301,11 @@ theorem indep_outside : IndependentLeg 18 := by
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
       | exact protocolsKept_none
       | skip
+    all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals (try (intro i c key dest hi
+      have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide)
+      interval_cases i <;> exact absurd hi (by decide)))
     all_goals first
       | exact True.intro
       | rfl
@@ -312,7 +341,11 @@ theorem indep_release : IndependentLeg 19 := by
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
       | exact protocolsKept_none
       | skip
+    all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals (try (intro i c key dest hi
+      have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide)
+      interval_cases i <;> exact absurd hi (by decide)))
     all_goals first
       | exact True.intro
       | rfl
@@ -348,7 +381,11 @@ theorem indep_protocol : IndependentLeg 20 := by
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
       | exact protocolsKept_none
       | skip
+    all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals (try (intro i c key dest hi
+      have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide)
+      interval_cases i <;> exact absurd hi (by decide)))
     all_goals first
       | exact True.intro
       | rfl
@@ -384,7 +421,11 @@ theorem indep_reach : IndependentLeg 21 := by
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
       | exact protocolsKept_none
       | skip
+    all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals (try (intro i c key dest hi
+      have hlt12 : i < 12 := Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp hi).1 (by decide)
+      interval_cases i <;> exact absurd hi (by decide)))
     all_goals first
       | exact True.intro
       | rfl
