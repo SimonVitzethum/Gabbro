@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Runs.Shared
+public import Core.Trusted.StepEffect
 public import Core.Trusted.Decl.Text
 
 /-

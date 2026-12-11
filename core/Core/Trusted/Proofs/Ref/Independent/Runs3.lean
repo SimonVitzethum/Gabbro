@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Ref.Independent.Runs1
 public import Core.Trusted.Proofs.Ref.Independent.Runs2
+public import Core.Trusted.Proofs.Ref.Independent.Runs1
 
 /-
   Crash images are independent of the other core legs: two contexts write `6` and `5` to one word with
@@ -132,5 +133,268 @@ theorem aCore_independent : ∀ j, j < 22 → j ≠ 13 → IndependentLeg j := b
   · exact indep_protocol
   · exact indep_reach
   · omega
+
+/-- Leaving a domain with a secret not erased breaks only erasure. -/
+theorem indep_erasure : IndependentLeg 5 := by
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runErasure, ?_, fun i hi hne => ?_⟩
+  · intro h
+    exact (h 2 _ rfl).2 _ (List.Mem.head _) rfl
+  · have hctx : ∀ r ∈ runErasure, r.ctx = 0 := oneCtx_of_all rfl
+    rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
+    all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
+    all_goals first
+      | exact raceFree_of_oneCtx hctx
+      | exact budgetsMet_none
+      | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
+      | exact crashImages_of_noCrash (noCrash_of_all rfl)
+      | exact protocolsKept_none
+      | skip
+    all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals first
+      | exact True.intro
+      | rfl
+      | (intro _ h; cases h; done)
+      | (intro h; cases h; done)
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
+          ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+          fun _ => rfl⟩
+      | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
+      | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
+      | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
+      | exact fun _ => rfl
+      | exact Or.inr rfl
+      | exact Or.inl rfl
+      | exact List.Mem.head _
+
+/-- Spawning a running context again breaks only confinement. -/
+theorem indep_confinement : IndependentLeg 6 := by
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runConfinement, ?_, fun i hi hne => ?_⟩
+  · intro h
+    have h1 := h 0 _ rfl
+    cases h1
+  · have hctx : ∀ r ∈ runConfinement, r.ctx = 0 := oneCtx_of_all rfl
+    rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
+    all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
+    all_goals first
+      | exact raceFree_of_oneCtx hctx
+      | exact budgetsMet_none
+      | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
+      | exact crashImages_of_noCrash (noCrash_of_all rfl)
+      | exact protocolsKept_none
+      | skip
+    all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals first
+      | exact True.intro
+      | rfl
+      | (intro _ h; cases h; done)
+      | (intro h; cases h; done)
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
+          ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+          fun _ => rfl⟩
+      | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
+      | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
+      | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
+      | exact fun _ => rfl
+      | exact Or.inr rfl
+      | exact Or.inl rfl
+      | exact List.Mem.head _
+
+/-- Releasing a lock not held breaks only lock discipline. -/
+theorem indep_lock : IndependentLeg 7 := by
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runLock, ?_, fun i hi hne => ?_⟩
+  · intro h
+    obtain ⟨r, hr⟩ := h 0 _ rfl
+    cases hr
+  · have hctx : ∀ r ∈ runLock, r.ctx = 0 := oneCtx_of_all rfl
+    rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
+    all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
+    all_goals first
+      | exact raceFree_of_oneCtx hctx
+      | exact budgetsMet_none
+      | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
+      | exact crashImages_of_noCrash (noCrash_of_all rfl)
+      | exact protocolsKept_none
+      | skip
+    all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals first
+      | exact True.intro
+      | rfl
+      | (intro _ h; cases h; done)
+      | (intro h; cases h; done)
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
+          ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+          fun _ => rfl⟩
+      | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
+      | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
+      | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
+      | exact fun _ => rfl
+      | exact Or.inr rfl
+      | exact Or.inl rfl
+      | exact List.Mem.head _
+
+/-- Asking a question twice breaks only answer provenance. -/
+theorem indep_ask : IndependentLeg 8 := by
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runAsk, ?_, fun i hi hne => ?_⟩
+  · intro h
+    exact h 1 _ rfl (List.Mem.head _)
+  · have hctx : ∀ r ∈ runAsk, r.ctx = 0 := oneCtx_of_all rfl
+    rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
+    all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
+    all_goals first
+      | exact raceFree_of_oneCtx hctx
+      | exact budgetsMet_none
+      | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
+      | exact crashImages_of_noCrash (noCrash_of_all rfl)
+      | exact protocolsKept_none
+      | skip
+    all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals first
+      | exact True.intro
+      | rfl
+      | (intro _ h; cases h; done)
+      | (intro h; cases h; done)
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
+          ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+          fun _ => rfl⟩
+      | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
+      | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
+      | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
+      | exact fun _ => rfl
+      | exact Or.inr rfl
+      | exact Or.inl rfl
+      | exact List.Mem.head _
+
+/-- A comparison off the declared duration breaks only constant time. -/
+theorem indep_constTime : IndependentLeg 9 := by
+  refine ⟨trivialDecl, unitPageHw, fun _ => 0, runConstTime, ?_, fun i hi hne => ?_⟩
+  · intro h
+    have h1 := h 1 _ rfl 7 rfl
+    cases h1
+  · have hctx : ∀ r ∈ runConstTime, r.ctx = 0 := oneCtx_of_all rfl
+    rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
+    all_goals first | exact absurd rfl hne | omega | skip
+    all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
+    all_goals first
+      | exact raceFree_of_oneCtx hctx
+      | exact budgetsMet_none
+      | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
+      | exact crashImages_of_noCrash (noCrash_of_all rfl)
+      | exact protocolsKept_none
+      | skip
+    all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+    all_goals first
+      | exact True.intro
+      | rfl
+      | (intro _ h; cases h; done)
+      | (intro h; cases h; done)
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
+          ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+          fun _ => rfl⟩
+      | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
+      | (intro cell h; cases h; intro hk; cases hk; done)
+      | exact ⟨fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide, fun cell h => by
+          have h3 : ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc =
+              some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+          change ((State.empty fun _ => 0).after (runConstTime.take 1)).cells (capAt 1).loc = some cell at h
+          rw [h3] at h
+          injection h with h'
+          subst h'
+          decide⟩
+      | (refine ⟨fun _ _ h => ?_, rfl, fun _ h => ?_⟩ <;> cases h <;> done)
+      | exact fun _ => rfl
+      | exact Or.inr rfl
+      | exact Or.inl rfl
+      | exact List.Mem.head _
 
 end Gabbro.Core.Ref

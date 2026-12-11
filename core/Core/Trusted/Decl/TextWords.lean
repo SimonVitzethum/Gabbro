@@ -1,0 +1,220 @@
+module
+
+public import Core.Trusted.Decl.Text
+
+/-
+  The words and lines of a declaration text after comments and literals are stripped, split out of
+  `Text` so that file stays within the size guard; the names are unchanged.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- The text without its comments, its character literals and the contents of its string literals, read in
+    mode `m` (`0` code, `1` a line comment `//` up to its newline, `2` a string literal with its `\"` escapes, `k + 3` a block comment
+    `/* … */` nested `k + 1` deep): each becomes a space, so no word in a comment or a string is read. -/
+def stripText : Nat → List Char → List Char
+  | _, [] => []
+  | 0, '/' :: '/' :: r => ' ' :: stripText 1 r
+  | 0, '/' :: '*' :: r => ' ' :: stripText 3 r
+  | 0, '\'' :: '\\' :: _ :: '\'' :: r => ' ' :: stripText 0 r
+  | 0, '\'' :: _ :: '\'' :: r => ' ' :: stripText 0 r
+  | 0, '"' :: r => ' ' :: stripText 2 r
+  | 0, c :: r => c :: stripText 0 r
+  | 1, '\n' :: r => '\n' :: stripText 0 r
+  | 1, _ :: r => stripText 1 r
+  | 2, '\\' :: _ :: r => stripText 2 r
+  | 2, '"' :: r => ' ' :: stripText 0 r
+  | 2, _ :: r => stripText 2 r
+  | n + 3, '*' :: '/' :: r => ' ' :: stripText (if n = 0 then 0 else n + 2) r
+  | n + 3, '/' :: '*' :: r => stripText (n + 4) r
+  | n + 3, '\n' :: r => '\n' :: stripText (n + 3) r
+  | n + 3, _ :: r => stripText (n + 3) r
+
+/-- `stripText` with refusal: `none` where the text is lexically ill-formed (an unterminated string or
+    block comment, a raw newline in a string, an invalid escape or character literal), and otherwise
+    `some` of exactly the text `stripText` strips it to. A character literal is one printable ASCII
+    character other than `'` and `\`, or an escape (`\'`, `\\`, `\n`, `\t`, `\r`, `\0`); a string escape
+    is `\"`, `\\`, `\n`, `\t`, `\r` or `\0`. -/
+def stripText? : Nat → List Char → Option (List Char)
+  | 0, [] => some []
+  | 1, [] => some []
+  | 2, [] => none
+  | _ + 3, [] => none
+  | 0, '/' :: '/' :: r => do let r' ← stripText? 1 r; return ' ' :: r'
+  | 0, '/' :: '*' :: r => do let r' ← stripText? 3 r; return ' ' :: r'
+  | 0, '\'' :: '\\' :: c :: '\'' :: r =>
+      if c == '\'' || c == '\\' || c == 'n' || c == 't' || c == 'r' || c == '0' then
+        do let r' ← stripText? 0 r; return ' ' :: r'
+      else none
+  | 0, '\'' :: '\\' :: _ :: _ :: _ => none
+  | 0, '\'' :: '\\' :: _ => none
+  | 0, '\'' :: c :: '\'' :: r =>
+      if 32 ≤ c.toNat ∧ c.toNat ≤ 126 ∧ c ≠ '\'' ∧ c ≠ '\\' then
+        do let r' ← stripText? 0 r; return ' ' :: r'
+      else none
+  | 0, '\'' :: _ :: _ => none
+  | 0, '\'' :: _ => none
+  | 0, '"' :: r => do let r' ← stripText? 2 r; return ' ' :: r'
+  | 0, c :: r => do let r' ← stripText? 0 r; return c :: r'
+  | 1, '\n' :: r => do let r' ← stripText? 0 r; return '\n' :: r'
+  | 1, _ :: r => stripText? 1 r
+  | 2, '\\' :: c :: r =>
+      if c == '"' || c == '\\' || c == 'n' || c == 't' || c == 'r' || c == '0' then stripText? 2 r
+      else none
+  | 2, '\\' :: _ => none
+  | 2, '"' :: r => do let r' ← stripText? 0 r; return ' ' :: r'
+  | 2, '\n' :: _ => none
+  | 2, _ :: r => stripText? 2 r
+  | n + 3, '*' :: '/' :: r =>
+      do let r' ← stripText? (if n = 0 then 0 else n + 2) r; return ' ' :: r'
+  | n + 3, '/' :: '*' :: r => stripText? (n + 4) r
+  | n + 3, '\n' :: r => do let r' ← stripText? (n + 3) r; return '\n' :: r'
+  | n + 3, _ :: r => stripText? (n + 3) r
+
+/-- The words of a line. -/
+def wordsOf (line : List Char) : List (List Char) :=
+  splitChars (fun ch => ch == ' ' || ch == '\t' || ch == '\r') line
+
+/-- The line is empty or a `declare` line: it belongs to the header. -/
+def headerLine (line : List Char) : Bool :=
+  match wordsOf line with
+  | w :: _ => w == "declare".toList
+  | [] => true
+
+/-- The letters of the first word of the line begin with `declare` in any case, whatever else it holds (a
+    mistyped declaration, or one whose words a character other than a space or a tab joins, as a non-breaking
+    space), or its first seven characters each are a character outside ASCII or the letter of `declare` there
+    in any case (a look-alike letter, as a Cyrillic `е`). -/
+def declareLine (line : List Char) : Bool := match wordsOf line with
+  | w :: _ => "declare".toList.isPrefixOf ((w.filter Char.isAlpha).map Char.toLower) ||
+      (decide (7 ≤ w.length) && ((w.take 7).zip "declare".toList).all fun (a, b) => decide (127 < a.toNat) || a.toLower == b)
+  | [] => false
+
+/-- The header of a text: its first lines up to the first line that is neither empty nor a `declare` line,
+    read without comments or literals (a comment before or between the declarations ends nothing, and a
+    declaration inside a comment is none). -/
+def headerOf (text : String) : List (List Char) :=
+  (splitChars (· == '\n') (stripText 0 text.toList)).takeWhile headerLine
+
+/-- The `declare` lines of the header of a text, each read as a declaration (`none`: a line of no listed
+    form). Declarations are read from the header only. -/
+def declsOf (text : String) : List (Option DeclLine) :=
+  (headerOf text).filterMap fun line =>
+    match wordsOf line with
+    | w :: rest => if w == "declare".toList then some (declOfWords rest) else none
+    | [] => none
+
+/-- The declarations of a text. -/
+def declLines (text : String) : List DeclLine := (declsOf text).filterMap id
+
+/-- The durable region a program text declares (`declare durable B N`): the `N` words from word address `B`. -/
+def durableOfText (text : String) : Option (Nat × Nat) :=
+  (declLines text).foldl (fun o d => match d with | .durable b n => some (b, n) | _ => o) none
+
+/-- The durable contents `w` as a recovery condition reads them: the words of the durable region, every other
+    word zero, so a condition speaks only of memory whose address the text fixes. -/
+def durableView (r : Option (Nat × Nat)) (w : Nat → Nat) (l : Nat) : Nat :=
+  match r with
+  | some (b, n) => if b ≤ l ∧ l < b + n then w l else 0
+  | none => 0
+
+/-- The entries a program text declares (`declare entry C L`): each context with the line its code begins at. -/
+def entriesOfText (text : String) : List (Nat × Nat) :=
+  (declLines text).filterMap fun d => match d with | .entry c l => some (c, l) | _ => none
+
+/-- The label a program text declares for the answers to question `q` (`declare label Q N`), or zero. -/
+def labelOfText (text : String) (q : Nat) : Nat :=
+  (declLines text).foldl (fun n d => match d with | .label q' m => if q' = q then m else n | _ => n) 0
+
+/-- The declarations a program text makes, as the guarantees read them. -/
+def Decl.ofText (text : String) : Decl where
+  constDuration := (declLines text).foldl (fun n d => match d with | .constTime m => some m | _ => n) none
+  budget := fun dom => (declLines text).foldl
+    (fun o d => match d with | .budget d' m => if d' = dom then some m else o | _ => o) none
+  memLimit := fun dom => (declLines text).foldl
+    (fun o d => match d with | .memLimit d' m => if d' = dom then some m else o | _ => o) none
+  holdLimit := fun l => (declLines text).foldl
+    (fun o d => match d with | .holdLimit l' m => if l' = l then some m else o | _ => o) none
+  recover := fun w => (declLines text).all fun d => match d with
+    | .recover as => as.any (·.eval (durableView (durableOfText text) w))
+    | _ => true
+  outside := fun c => (declLines text).any fun d => match d with | .outside c' _ => c' == c | _ => false
+  clearance := fun c => (declLines text).foldl
+    (fun n d => match d with | .outside c' m => if c' = c then m else n | _ => n) 0
+  release := fun c ch => (declLines text).any fun d => match d with
+    | .release c' ch' => c' == c && ch' == ch
+    | _ => false
+  level := fun dom => (declLines text).foldl
+    (fun n d => match d with | .level d' m => if d' = dom then m else n | _ => n) 0
+  deterministic := (declLines text).any fun d => match d with
+    | .deterministic => true
+    | _ => false
+  random := fun q => (declLines text).foldl
+    (fun o d => match d with | .random q' ws => if q' = q then ws else o | _ => o) []
+  ends := (declLines text).filterMap fun d => match d with
+    | .ends c n p r => some (c, n, p, r)
+    | _ => none
+  terminates := fun c => (declLines text).any fun d => match d with
+    | .terminates c' => c' == c
+    | _ => false
+  expected := fun c => (declLines text).foldl
+    (fun o d => match d with | .expected c' b => if c' = c then some b else o | _ => o) none
+  privacy := fun q => (declLines text).foldl
+    (fun o d => match d with | .privacy q' p r => if q' = q then some (p, r) else o | _ => o) none
+  guess := fun q => (declLines text).foldl
+    (fun o d => match d with | .guess q' p r k => if q' = q then some (p, r, k) else o | _ => o) none
+  protocol := fun ch => (declLines text).foldl
+    (fun o d => match d with | .protocol ch' ts => if ch' = ch then some ts else o | _ => o) none
+  share := fun dom => (declLines text).foldl
+    (fun o d => match d with | .share d' n => if d' = dom then some n else o | _ => o) none
+  reach := fun c =>
+    let ls := declLines text
+    if ls.any (fun d => match d with | .sends c' _ => c' == c | .asks c' _ => c' == c | _ => false) then
+      some (ls.foldl (fun o d => match d with | .sends c' chs => if c' = c then chs else o | _ => o) [],
+        ls.foldl (fun o d => match d with | .asks c' qs => if c' = c then qs else o | _ => o) [])
+    else none
+  faults := (declLines text).foldl (fun o d => match d with | .faults n p => some (n, p) | _ => o) none
+  qlabel := labelOfText text
+  switches := fun d e => decide (d = e) || (declLines text).any fun l => match l with
+    | .switch d' e' => d' == d && e' == e
+    | _ => false
+  session := fun ch => (declLines text).foldl
+    (fun o d => match d with | .session ch' q side ts => if ch' = ch then some (q, side, ts) else o | _ => o) none
+  device := fun c => (declLines text).any fun l => match l with | .device _ c' _ => c' == c | _ => false
+
+/-- The domain every context of a program text starts in. -/
+def domainsOfText (text : String) (c : Ctx) : Domain :=
+  (declLines text).foldl (fun n d => match d with | .domain c' m => if c' = c then m else n | _ => n) 0
+
+/-- The constants of a declared device, in the order of the declaration. -/
+def paramsOf (ns : List Nat) : Gabbro.Core.LibAB.DeviceParams :=
+  { qbase := ns.getD 0 0, stride := ns.getD 1 1, bit := ns.getD 2 0, dom := ns.getD 3 0, purpose := ns.getD 4 0,
+    point := ns.getD 5 0, size := ns.getD 6 0, width := ns.getD 7 0, normalDom := ns.getD 8 0,
+    secureDom := ns.getD 9 1, period := ns.getD 10 1, digest := ns.getD 11 0 }
+
+/-- The devices a program text declares, each with the context that runs it and its constants, with every
+    misconfiguration corrected: the constants of each device are normalised (`DeviceParams.normalize`), and
+    of two devices declared for one context (which `DeclsWellFormed` refuses) only the first is placed. -/
+def devicesOfText (text : String) : List (Gabbro.Core.LibAB.Device × Ctx × Gabbro.Core.LibAB.DeviceParams) :=
+  ((declLines text).filterMap fun d => match d with
+    | .device dv c ps => some (dv, c, (paramsOf ps).normalize)
+    | _ => none).foldl (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) []
+
+/-- The address the code of the declared devices starts at (by default far above any program). -/
+def deviceBaseOfText (text : String) : Nat :=
+  (declLines text).foldl (fun b d => match d with | .deviceBase n => n | _ => b) (2 ^ 40)
+
+/-- The host contract of the catalogue a program text selects (`declare os N`; by default the first). -/
+def osOfText (text : String) : Nat :=
+  (declLines text).foldl (fun b d => match d with | .os n => n | _ => b) 0
+
+/-- The rows of the catalogue a program text selects. -/
+def rowsOfText (text : String) : List Nat :=
+  (declLines text).filterMap fun d => match d with
+    | .row i => some i
+    | .constTime n => some (16 * n + 6)
+    | _ => none
+
+end Gabbro.Core.Ref
