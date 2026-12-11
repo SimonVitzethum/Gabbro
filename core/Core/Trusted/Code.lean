@@ -220,10 +220,10 @@ theorem Exec.allocFail_erfuellbar :
       (layout : Nat → Option (Nat × Nat)) (exec : Bool),
       Exec hw s c l d (.alloc k size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec)) (l.withCap k noCap) := by
-  refine ⟨{ dur := fun _ _ _ => 0, timingCell := fun _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
+  refine ⟨({ dur := fun _ _ _ => 0, timingCell := fun _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
             isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
             cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
-            specBarrier := false },
+            specBarrier := false } : Hw),
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
@@ -241,10 +241,10 @@ theorem Exec.allocS_erfuellbar :
       Exec hw s c l d (.allocS k st size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
         ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).set st 1 0) := by
-  refine ⟨{ dur := fun _ _ _ => 0, timingCell := fun _ _ _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
+  refine ⟨({ dur := fun _ _ _ => 0, timingCell := fun _ _ _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
             isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
             cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
-            specBarrier := false },
+            specBarrier := false } : Hw),
     State.empty (fun _ => 0) none,
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
     0, 0, 0, 0, 0, 0, fun _ => none, false, 0, ?_⟩
@@ -265,10 +265,10 @@ theorem Exec.allocSFail_erfuellbar :
       Exec hw s c l d (.allocS k st size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         ((l.withCap k noCap).set st 0 0) := by
-  refine ⟨{ dur := fun _ _ _ => 0, timingCell := fun _ _ _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
+  refine ⟨({ dur := fun _ _ _ => 0, timingCell := fun _ _ _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
             isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
             cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
-            specBarrier := false },
+            specBarrier := false } : Hw),
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
