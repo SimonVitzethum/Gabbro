@@ -106,4 +106,12 @@ def distinct {α : Type} [DecidableEq α] : List α → List α
   | [] => []
   | a :: l => if a ∈ l then distinct l else a :: distinct l
 
+/-- The life state of an allocation: live, freed, or quarantined (never usable again). Shared by both
+    base machines (A's cell table, B's recorded cells), so it lives with the shared vocabulary. -/
+inductive CellState where
+  | live
+  | freed
+  | quarantined
+  deriving DecidableEq
+
 end Gabbro.Core.Ref

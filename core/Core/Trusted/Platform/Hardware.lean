@@ -189,10 +189,10 @@ def Hw.PlatformOk (h : Hw) : Prop :=
 
 /-- The platform premise bundle holds jointly: the `CryptoOk` witness at a 512-word page, unit durations
     and the summed timeline as its clock. -/
-theorem Hw.PlatformOk_erfuellbar : ∃ h, h.PlatformOk := by
+theorem Hw.PlatformOk_erfuellbar : ∃ h : Hw, h.PlatformOk := by
   obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
   refine ⟨{ h with pageWords := 512, dur := (fun _ _ _ => 1), wall := (fun tl => tl.foldl (fun acc p => acc + p.2) 0),
-      dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true },
+            dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true },
     hh, ⟨9, by decide⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
   intro tl x
   show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
@@ -203,10 +203,13 @@ theorem Hw.PlatformOk_erfuellbar : ∃ h, h.PlatformOk := by
     the triple of its two unpaired parts), with the keyed hash `pair (a ^^^ d) (b ^^^ (c * d))` of the
     triple `(a, b, c)` the key number decodes to, satisfies every clause of `CryptoOk`. -/
 theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
-  refine ⟨{ hash := Nat.pair,
-    mac := fun k d => Nat.pair ((Nat.unpair k).1 ^^^ d)
-      (((Nat.unpair (Nat.unpair k).2).1) ^^^ (((Nat.unpair (Nat.unpair k).2).2) * d)),
-    keyOf := Nat.pair }, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨{ dur := fun _ _ _ => 0, timingCell := fun _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
+            isolated := fun _ => false, hash := Nat.pair, confined := fun _ => false, faults := false,
+            cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
+            specBarrier := false,
+            mac := fun k d => Nat.pair ((Nat.unpair k).1 ^^^ d)
+              (((Nat.unpair (Nat.unpair k).2).1) ^^^ (((Nat.unpair (Nat.unpair k).2).2) * d)),
+            keyOf := Nat.pair }, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · -- perfect secrecy: reach the target output at `d₁` under a key with third component `0`
     intro d₁ d₂ b g
     obtain ⟨a0, b0, c0, hK0⟩ : ∃ a0 b0 c0, Nat.pair b g = Nat.pair a0 (Nat.pair b0 c0) :=

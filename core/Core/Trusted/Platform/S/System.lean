@@ -208,6 +208,7 @@ noncomputable def endViewS (imgs : Nat → SImage) (trs : Nat → STrace) (dlv :
         else none
     | _ => none
 
+open Classical in
 /-- The session steps of the end `e`, segmented at the crashes that restart a session: its own program's
     crash is a marker (`none`), and the first input of a message the peer sent after a crash of the peer
     is preceded by a marker and kept as the new stretch's first step. Each stretch between crashes is
