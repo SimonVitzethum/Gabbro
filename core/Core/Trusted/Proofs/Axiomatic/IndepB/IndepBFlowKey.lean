@@ -186,10 +186,10 @@ theorem xFlow_rest : Current xFlow ∧ CryptoHygiene xFlow ∧ Erasure xFlow (fu
     · have hc := xFlow_cases i _ hct
       rcases hc with ⟨_, heq⟩
       cases heq
-    · intro i c key dest hi
-      have hc := xFlow_cases i _ hi
-      rcases hc with ⟨_, heq⟩
-      cases heq
+  · intro i c key dest hi
+    have hc := xFlow_cases i _ hi
+    rcases hc with ⟨_, heq⟩
+    cases heq
   · refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩
     all_goals
       have hc := xFlow_cases i _ hi
