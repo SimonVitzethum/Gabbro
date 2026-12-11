@@ -360,7 +360,7 @@ theorem xGr_noEffectLeak : Current xGr ∧ NoLeak xGr ∧ Confined xGr := by
 /-- The grant run keeps locks, provenance, time and flows. -/
 theorem xGr_controlFlow :
     LockDiscipline xGr ∧ AskProvenance xGr ∧ ConstTime xGr (some 0) ∧ NoDownFlow xGr := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · constructor
     · intro i c l rank hi
       rcases xGr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
