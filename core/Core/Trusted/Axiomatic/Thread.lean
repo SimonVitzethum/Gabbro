@@ -186,10 +186,7 @@ theorem Emits.allocFail_erfuellbar :
           (dur (.alloc k size label kind purpose layout exec)) layout exec)
         { t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 } := by
   refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0),
-    { dur := fun _ _ _ => 0, timingCell := fun _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
-            isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
-            cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
-            specBarrier := false },
+    hwZero,
     fun _ => 0, 0, 1,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
@@ -210,15 +207,13 @@ theorem Emits.allocS_erfuellbar :
           (dur (.allocS k st size label kind purpose layout exec)) layout)
         (({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, pc := t.pc + 1 }).put st 1 0) := by
   refine ⟨Execution.ofList [] (fun _ => 0),
-    { dur := fun _ _ _ => 0, timingCell := fun _ _ _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
-            isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
-            cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
-            specBarrier := false },
+    hwZero,
     fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, 0, fun _ => none, false, 0, 0, 0, ?_⟩
   refine Emits.allocS 0 0 0 0 0 0 (fun _ => none) false 0 0 0 ?_ ?_ ?_
-  · exact Or.inr ⟨fun _ _ _ he => by cases he, Or.inr ⟨fun _ _ _ he => by cases he, rfl⟩⟩
+  · refine Or.inr ⟨fun s c0 d' he => ?_, rfl⟩
+    cases he
   · intro _ h2
     exact absurd h2 (by decide)
   · decide
@@ -233,10 +228,7 @@ theorem Emits.allocSFail_erfuellbar :
           (dur (.allocS k st size label kind purpose layout exec)) layout exec)
         (({ t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }).put st 0 0) := by
   refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0),
-    { dur := fun _ _ _ => 0, timingCell := fun _ _ _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
-            isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
-            cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
-            specBarrier := false },
+    hwZero,
     fun _ => 0, 0, 1,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
