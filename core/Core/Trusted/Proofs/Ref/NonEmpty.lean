@@ -392,7 +392,7 @@ theorem refSatisfyingRunNonTrivial :
   · intro h
     change [allocStep, accessStep] = [] at h
     cases h
-  · exact ⟨allocStep, List.mem_cons_self _ _, by decide⟩
+  · exact ⟨allocStep, List.mem_cons_self, by decide⟩
   · apply allSteps_double_of
     · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
       · intro b cell hmem hlive

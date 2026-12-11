@@ -228,7 +228,8 @@ theorem Exec.allocFail_erfuellbar :
   refine Exec.allocFail 0 0 0 0 0 (fun _ => none) false ?_
   rintro ⟨base, -, hdisj, -, hle⟩
   have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
-  dsimp only at h1 hle
+  have h1' : 2 ^ 64 ≤ base ∨ base + 1 ≤ 0 := h1
+  have hle' : base + 1 ≤ 2 ^ 64 := hle
   omega
 
 /-- The success form is inhabited: in an empty address space the first word admits an allocation. -/
@@ -267,7 +268,8 @@ theorem Exec.allocSFail_erfuellbar :
   refine Exec.allocSFail 0 0 0 0 0 0 (fun _ => none) false ?_
   rintro ⟨base, -, hdisj, -, hle⟩
   have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
-  dsimp only at h1 hle
+  have h1' : 2 ^ 64 ≤ base ∨ base + 1 ≤ 0 := h1
+  have hle' : base + 1 ≤ 2 ^ 64 := hle
   omega
 
 /-- The outside steps in state `s`: a message to any running context, with any question and any payload that is
