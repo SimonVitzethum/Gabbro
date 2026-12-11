@@ -25,7 +25,8 @@ def NoDownFlow (x : Execution) : Prop :=
     kind nonce whose value no other operation with the same key (base and generation: each creation of a key
     cell is its own key) uses, and without a nonce only as the one operation with that key (a keyed hash is
     deterministic), with a handle the context holds on its nonce cell; a wrap takes a key cell and writes
-    at the base of a live data cell (not code, no key and no nonce cell), through a writable handle the context holds; the key leaves
+    at the base of a live data cell outside the durable region (not code, no key and no nonce cell), through a
+    writable handle the context holds; the key leaves
     only by wrap; a constant-time comparison reads no key cell on either side; key and nonce cells, and the cell a wrap writes, have positive size. -/
 def CryptoHygiene (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
