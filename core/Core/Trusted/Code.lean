@@ -179,7 +179,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | assert (r : Reg) : Exec hw s c l d (.assert r) (some (.clause c (decide (l.reg r ≠ 0)))) l.next
   | msgPayload (r : Reg) (m : Reg) :
       Exec hw s c l d (.msgPayload r m) none (l.set r ((l.msg m).elim 0 Msg.payload) ((l.msg m).elim 0 Msg.label)).next
-  | share (k : Reg) (to : Reg) : Exec hw s c l d (.share k to) (some (.share c (l.reg to) (l.cap k))) l.next
+  | share (k : Reg) (dst : Reg) : Exec hw s c l d (.share k dst) (some (.share c (l.reg dst) (l.cap k))) l.next
   | msgPresent (r : Reg) (m : Reg) :
       Exec hw s c l d (.msgPresent r m) none (l.set r (if (l.msg m).isSome then 1 else 0) 0).next
   | mac (r key data : Reg) (purpose : Nat) :
@@ -224,8 +224,8 @@ theorem Exec.allocFail_erfuellbar :
             isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
             cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
             specBarrier := false },
-    { State.empty (fun _ => 0) none with cells := fun b => if b = 0 then
-        some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
+    { State.empty (fun _ => 0) none with
+        cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
     0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Exec.allocFail 0 0 0 0 0 (fun _ => none) false ?_
@@ -269,8 +269,8 @@ theorem Exec.allocSFail_erfuellbar :
             isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false, faults := false,
             cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
             specBarrier := false },
-    { State.empty (fun _ => 0) none with cells := fun b => if b = 0 then
-        some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
+    { State.empty (fun _ => 0) none with
+        cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
     0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Exec.allocSFail 0 0 0 0 0 0 (fun _ => none) false ?_
