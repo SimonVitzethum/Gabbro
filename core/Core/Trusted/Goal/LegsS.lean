@@ -94,10 +94,15 @@ def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState)
     cover the ends and spawns, and an ordinary end is a step of its own on A (`endCtx`) and a done flag on S,
     never an exchange). Plain memory behaviour between the marks is not tied by this relation: registers, PCs
     and memory have no trusted layout correspondence yet, so a wrong private store that no exchange or mark
-    observes is not excluded here. Threads whose entry no declared entry matches are attributed to no
-    context and their steps drop out of the exchange and mark lists; that no such thread carries program
-    behaviour is closed by `CtxKnown`, `EntryBound` and the entry uniqueness of well-formed declarations,
-    not by this relation. In the forward direction the values of outside steps and the stores of host calls
+    observes is not excluded here. Threads whose entry neither matches a declared entry nor is address
+    `0` are attributed to no context and their steps (trap steps excepted: those are coded unconditionally)
+    drop out of the exchange and mark lists; that no such thread carries program behaviour is closed by
+    `CtxKnown` and `OncePerStart` (a spawn at address `0` has context `ctxOf 0` by construction and is
+    barred by clause 3 of `OncePerStart`; unattributed threads are excluded by `CtxKnown`), with
+    `EntryBound` and the entry uniqueness of well-formed declarations securing the entry lines on the A
+    side — not by this relation. Whether a declared line is a form-start line at all the trusted base does
+    not read yet, and distinct declared lines can share address `0` on empty templates, so address
+    uniqueness is not claimed. In the forward direction the values of outside steps and the stores of host calls
     are likewise not tied to the explaining A run (only the backward direction demands byte equality of
     outside steps); a trap on S has no A image, so the exchange equality forbids traps in forward runs.
     A declared device is part of the host on S: no thread of the image runs it, and the program's

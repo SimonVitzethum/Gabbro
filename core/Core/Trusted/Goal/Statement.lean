@@ -58,10 +58,10 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     system maps fresh memory) and of the code on S (`sImageList`); noninterference over A and over B;
     refinement of the ideal run over A and over B, on hardware that faults and on hardware that does not;
     noninterference in probability over A and over B, whose premises two adversaries of an accepted program
-    meet that choose differently on a history both reach; well-formed declarations and a host contract of the catalogue; progress on a fair run of A and in B; sequential
-    consistency; determinism over A and over B; the probabilistic guarantees, shares, effects and masked
+    meet that choose differently on a history both reach; well-formed declarations and a host contract of the catalogue; progress on a fair run of A and in B and continuing on A; sequential
+    consistency; determinism over A and over B; the probabilistic guarantees, shares, effects, flows and current answers and masked
     faults over A and B (portability holds by the construction of A and B: a run of code that reads no clock
-    depends on no field of the hardware that the premise leaves free, so no program breaks it); an accepted program with a secret above a level that sends at that level
+    depends on no field of the hardware that the premise leaves free, so no program breaks it); site reaching over A and over B; the remaining legs carry no refuter here — the text leg (`stripText?`), the site bound, elaboration extensionality, `Splits`, the entry and boundedness legs, the device tail and the `WaitsOn`/`StuckOn` extension conjuncts: several speak only under accepts premises, and the text leg is provisional pending the elaborator; an accepted program with a secret above a level that sends at that level
     with its time, over A and over B, so noninterference speaks of programs that hold secrets; the systems of linked programs, among them one whose links respect labels and
     deliver a message, over A and over B; and running on S as meant. The refinement of the ideal run has
     satisfiable premises: an accepted program has a run that takes a unit of two steps (its context inside the
@@ -159,7 +159,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     FairChainB (M.execsB p h) xs ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (xs n).StartedThisStart c ∧ (xs n).NotEnded c) ∧
   (∃ p h b xs k c d n, M.accepts p ∧ M.rowsHold p h ∧ ChainB (M.execsB p h) xs ∧
-    BoundedFairChainB (M.execsB p h) (M.decl p).outside b xs ∧ (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (M.decl p).share d = some n ∧
+    BoundedFairChainB (M.execsB p h) (fun d => ((M.decl p).outside d || deviceCtx p d) && !(deviceCtx p d)) b xs ∧ (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (M.decl p).share d = some n ∧
     (xs k).StartedThisStart c ∧ (xs k).LastDomain c d ∧ (xs k).NotEnded c) ∧
   (∃ p os hw st lb n k t, M.accepts p ∧ M.hwOkS p hw ∧ hw.faults = false ∧ hw.cpuFaults = false ∧ S.OsOk (M.scontract p) os ∧
     S.InfRun (M.simage p) os hw st lb ∧ S.Fair (M.simage p) os hw st lb ∧ (st n).threads k = some t ∧
