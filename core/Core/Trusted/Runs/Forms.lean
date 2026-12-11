@@ -46,11 +46,92 @@ def effectsOfWord (w : List Char) : List Effect :=
 /-- The sites of a program text: one per effect the head word of each program line names, outside comments
     and string literals, in order. Scoped words name their first effect only; the closing effect is sited
     at its own closing word (`unlock`, `free`, `require`). -/
+def progLinesOf (text : String) : List (List Char) :=
+  (splitCharsAll (· == '\n') (stripText 0 text.toList)).dropWhile headerLine
+
+/-- The sites one program line contributes: the effects of its head word, one site per effect. -/
+def lineSites (line : List Char) : List (List Effect) :=
+  match (splitChars (fun ch => !(ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160))) line) with
+  | w :: _ => (effectsOfWord w).map fun e => [e]
+  | [] => []
+
 def sitesOf (text : String) : List (List Effect) :=
-  ((splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine).flatMap fun line =>
-    match (splitChars (fun ch => !(ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160))) line) with
-    | w :: _ => (effectsOfWord w).map fun e => [e]
-    | [] => []
+  (progLinesOf text).flatMap lineSites
+
+/-- The site of a program line: the index of its first site in `sitesOf`, where the line has one —
+    the site map the trusted elaboration reads (raw line `pc`, header lines counted, header lines and
+    effect-free lines map to no site). -/
+def siteOfText (text : String) (pc : Nat) : Option Nat :=
+  let lines := progLinesOf text
+  let headerLen := (splitCharsAll (· == '\n') (stripText 0 text.toList)).length - lines.length
+  if pc < headerLen then none
+  else match lines[pc - headerLen]? with
+    | some line => if (lineSites line).isEmpty then none
+      else some (((lines.take (pc - headerLen)).flatMap lineSites).length)
+    | none => none
+
+theorem siteOfText_lt {text : String} {pc s : Nat} (h : siteOfText text pc = some s) :
+    s < (sitesOf text).length := by
+  have aux : ∀ (l : List (List Char)) (r : Nat) (hr : r < l.length),
+      0 < (lineSites l[r]'hr).length →
+      ((l.take r).map (fun x => (lineSites x).length)).sum < (l.map (fun x => (lineSites x).length)).sum := by
+    intro l
+    induction l with
+    | nil => intro r hr; exact absurd hr (Nat.not_lt_zero _)
+    | cons x xs ih =>
+      intro r hr hpos
+      cases r with
+      | zero =>
+        simp only [List.take_zero, List.map_nil, List.sum_nil, List.map_cons, List.sum_cons]
+        exact Nat.lt_of_lt_of_le hpos (Nat.le_add_right _ _)
+      | succ r =>
+        have hr' : r < xs.length := Nat.lt_of_succ_lt_succ hr
+        have hpos' : 0 < (lineSites xs[r]'hr').length := hpos
+        have hlt := ih r hr' hpos'
+        simp only [List.take_succ, List.map_cons, List.sum_cons]
+        exact Nat.add_lt_add_left hlt _
+  set raw := splitCharsAll (· == '\n') (stripText 0 text.toList) with hraw
+  set lines := progLinesOf text with hlines
+  have hdef : siteOfText text pc = (if pc < raw.length - lines.length then none
+      else match lines[pc - (raw.length - lines.length)]? with
+        | some line => if (lineSites line).isEmpty then none
+          else some (((lines.take (pc - (raw.length - lines.length))).flatMap lineSites).length)
+        | none => none) := rfl
+  rw [hdef] at h
+  by_cases hpc : pc < raw.length - lines.length
+  · rw [if_pos hpc] at h; cases h
+  · rw [if_neg hpc] at h
+    cases hget : lines[pc - (raw.length - lines.length)]? with
+    | none =>
+      rw [hget] at h; cases h
+    | some line =>
+      rw [hget] at h
+      by_cases he : (lineSites line).isEmpty
+      · rw [if_pos he] at h; cases h
+      · rw [if_neg he] at h
+        have hs : s = ((lines.take (pc - (raw.length - lines.length))).flatMap lineSites).length :=
+          (Option.some.inj h).symm
+        have hrel : pc - (raw.length - lines.length) < lines.length :=
+          (List.getElem?_eq_some_iff.mp hget).1
+        have hgl : lines[pc - (raw.length - lines.length)]'hrel = line :=
+          Option.some.inj ((List.getElem?_eq_getElem hrel).symm.trans hget)
+        have hpos : 0 < (lineSites lines[pc - (raw.length - lines.length)]'hrel).length := by
+          rw [hgl]
+          by_contra hz
+          push_neg at hz
+          have hlen0 : (lineSites line) = [] := List.length_eq_zero.mp (Nat.eq_zero_of_le_zero hz)
+          simp [hlen0] at he
+        rw [hs]
+        have hgoal : ((lines.take (pc - (raw.length - lines.length))).flatMap lineSites).length =
+            ((lines.take (pc - (raw.length - lines.length))).map (fun x => (lineSites x).length)).sum :=
+          List.length_flatMap _ _
+        rw [hgoal]
+        have hgoal2 : (sitesOf text).length = (lines.map (fun x => (lineSites x).length)).sum := by
+          unfold sitesOf
+          rw [← hlines]
+          exact List.length_flatMap _ _
+        rw [hgoal2]
+        exact aux lines _ hrel hpos
 
 /-- The state before step `k` of a trace from `u₀`. -/
 def preState (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) : CSys :=
