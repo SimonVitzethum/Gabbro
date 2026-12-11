@@ -72,7 +72,7 @@ theorem xEr_live (i : Nat) (hi : Hb xEr 0 i) : xEr.LiveAt i 0 0 :=
   ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, hi, noCrashBetween_ofList rfl, fun f hf => (xEr_noEnds f 0 0 hf).elim⟩
 
 theorem xEr_holds0 (i : Nat) (hi : Hb xEr 0 i) : xEr.Holds 0 hC i :=
-  ⟨0, hi, Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl, rfl⟩, fun l _ _ hl => xEr_noLoses _ _ _ hl⟩
+  ⟨0, hi, Or.inl ⟨1, 0, 0, .data, 0, 0, _, rfl, rfl⟩, fun l _ _ hl => xEr_noLoses _ _ _ hl⟩
 
 /-- Nothing happens after the read of context `1`. -/
 theorem xEr_noHb2 : ∀ a b, Hb xEr a b → a = 2 → False := by

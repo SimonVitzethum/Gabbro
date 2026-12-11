@@ -265,7 +265,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     LockDiscipline xWfBad ∧ AskProvenance xWfBad ∧ ConstTime xWfBad (some 0) ∧
     NoDownFlow xWfBad ∧ CryptoHygiene xWfBad ∧ Erasure xWfBad (fun _ => false) ∧
     BudgetsMet xWfBad (fun _ => some 0) := by
-  refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, fun i _ _ _ _ _ _ hi => by rw [xWfBad_event] at hi; cases hi⟩
     intro i h e a d hi
     rw [xWfBad_event] at hi

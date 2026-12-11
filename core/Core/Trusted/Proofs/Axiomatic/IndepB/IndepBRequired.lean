@@ -235,7 +235,7 @@ theorem required_independent_core :
     · show RaceFree xReq; exact xReq_memory.2.2.1
     · show Current xReq; exact xReq_memory.2.2.2.1
     · show NoLeak xReq; exact xReq_memory.2.2.2.2.1
-    · show Confined xReq; exact xReq_memory.2.2.2.2.2.1
+    · show Confined xReq; exact xReq_memory.2.2.2.2.2
     · show LockDiscipline xReq; exact xReq_rest.1
     · show AskProvenance xReq; exact xReq_rest.2.1
     · show ConstTime xReq (some 0); exact xReq_const

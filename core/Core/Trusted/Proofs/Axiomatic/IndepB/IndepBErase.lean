@@ -133,7 +133,7 @@ theorem xErase_temporal : Temporal xErase := by
       subst hHh
       subst hctx
       refine ⟨?_, ?_⟩
-      · exact ⟨0, Hb.po xErase_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, rfl, rfl, rfl⟩,
+      · exact ⟨0, Hb.po xErase_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, rfl, rfl⟩,
           fun l _ _ => xErase_noLoses _ _ _⟩
       · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xErase_po01, noCrashBetween_ofList rfl,
           fun f hf => (xErase_noEnds f 0 0 hf).elim⟩
@@ -314,7 +314,7 @@ theorem erasure_independent_core :
     · show RaceFree xErase; exact xErase_disjointRace.2
     · show Current xErase; exact xErase_noEffectLeak.1
     · show NoLeak xErase; exact xErase_noEffectLeak.2.1
-    · show Confined xErase; exact xErase_noEffectLeak.2.2.1
+    · show Confined xErase; exact xErase_noEffectLeak.2.2
     · show LockDiscipline xErase; exact xErase_controlFlow.1
     · show AskProvenance xErase; exact xErase_controlFlow.2.1
     · show ConstTime xErase (some 0); exact xErase_controlFlow.2.2.1
