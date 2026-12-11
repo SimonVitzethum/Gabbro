@@ -116,6 +116,28 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) (hw : Hw) : Pro
   faithful : Faithful init run
   outsideCleared : OutsideCleared decl hw init run
 
+/-- The empty run keeps every guarantee whose budget is none: every conjunct quantifies over steps of the
+    run, and there are none. Witness that the bundle `RunOk` and `CodeModel.AGuarantees` state is jointly
+    satisfiable. -/
+theorem emptyRun_guarantees {decl : Decl} {hw : Hw} {init : State}
+    (hb : ∀ d, decl.budget d = none) : RunGuarantees decl init [] hw :=
+  ⟨fun k st hk => by cases hk, fun k st hk => by cases hk, fun k st hk => by cases hk,
+    fun k st hk => by cases hk, ⟨fun k st hk => by cases hk, fun i j _ _ _ _ _ _ _ _ hi => by cases hi,
+      fun i j _ _ _ _ _ _ _ hi => by cases hi⟩,
+    fun k st hk => by cases hk, fun k st hk => by cases hk, fun k st hk => by cases hk,
+    fun k st hk => by cases hk, fun k st hk => by cases hk,
+    ⟨fun i j h => by
+      rcases h with ⟨_,_,_,_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,hi,_⟩ | ⟨_,_,_,_,hi,_⟩ |
+        ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,hi,_⟩ | ⟨_,_,_,_,_,hi,_⟩ |
+        ⟨_,_,_,_,_,_,_,hi,_⟩ | ⟨_,_,_,_,hi,_⟩ <;> cases hi,
+     fun i f c cap e hi => by cases hi, fun i c d' z cz e hi => by cases hi,
+     fun w z c v ev a d cz e hi => by cases hi⟩,
+    fun d b hb' => by rw [hb d] at hb'; cases hb',
+    ⟨fun k st hk => by cases hk, fun i c p hi => by cases hi⟩,
+    fun k st hk => by cases hk, fun k hk => by cases hk,
+    fun k st hk => by cases hk, fun k st hk => by cases hk,
+    fun k st hk => by cases hk, fun k st hk => by cases hk⟩
+
 /-- Every word of a cell not freed lies in no other such cell, in every state of the run. -/
 def DisjointRun (init : State) (run : Run) : Prop :=
   ∀ n, n ≤ run.length → ∀ b b' cell cell', (init.after (run.take n)).cells b = some cell →
