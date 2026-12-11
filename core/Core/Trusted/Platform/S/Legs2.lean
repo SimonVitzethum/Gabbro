@@ -51,7 +51,11 @@ def KeyOf (i key : Nat) : Prop := ∃ nonce p, tr.op img i = some (.crypto key n
     used without a nonce serves one operation in a start: a key region is created at most once at an address in
     a start, and the key store gives each start its own keys (`SHw.keyOf`), so each creation has its own key.
     A key leaves only by wrap, as in A and B: no window the host opens to a party outside the image covers a
-    byte of a live key region, and no system call sends or reads a byte of one. -/
+    byte of a live key region, and no system call sends or reads a byte of one. And as in A and B, no step
+    reads a wrap's destination word back — by a load, a locked exchange or a locked compare-exchange on it —
+    before a store of the reading thread, a drain, or a locked exchange or successful compare-exchange has
+    overwritten it; a comparison reads registers, so the load covers a comparison's read-back too, and
+    transient reads are not steps of the run and are not covered here, as in A and B. -/
 def CryptoHygiene : Prop :=
   (∀ i a c, tr.access img i = some a → ¬ LiveKindAt tr img c i 1 a.addr) ∧
   (∀ i (s : SState) k n args r ps to base size w, tr[i]? = some (s, SEv.call k n args r ps) →
@@ -74,7 +78,21 @@ def CryptoHygiene : Prop :=
     (∃ c size label p ly, tr.op img c = some (.alloc key size label 1 p ly) ∧ LiveAt tr img c i) ∧
     (∃ k, tr.thread i = some k ∧ HoldsAt tr img k key i) ∧
     ∃ c kind base size label, LiveKindAt tr img c i kind dest ∧ kind = 0 ∧ Allocates tr img c base size label ∧
-      base ≤ dest ∧ dest < base + size ∧ ∃ k, tr.thread i = some k ∧ HoldsWith tr img k base i true)
+      base ≤ dest ∧ dest < base + size ∧ ∃ k, tr.thread i = some k ∧ HoldsWith tr img k base i true) ∧
+  (∀ i key dest j s k rip, tr.op img i = some (.wrap key dest) → tr[j]? = some (s, SEv.exec k rip) →
+    i < j →
+    (∃ t o, s.threads k = some t ∧
+      ((∃ d, img.code rip = some (.load d o)) ∨ (∃ r, img.code rip = some (.xchg o r)) ∨
+        (∃ r, img.code rip = some (.cmpxchg o r))) ∧ t.addr o ≤ dest ∧ dest < t.addr o + 8) →
+    ∃ m, i < m ∧ m < j ∧
+      ((∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ k₂ = k ∧ s₂.threads k₂ = some t₂ ∧
+        (∃ r, img.code rip₂ = some (.store o₂ r)) ∧ t₂.addr o₂ ≤ dest ∧ dest < t₂.addr o₂ + 8) ∨
+       (∃ s₂ k₂ p, tr[m]? = some (s₂, SEv.drain k₂ p) ∧ p.addr ≤ dest ∧ dest < p.addr + p.bytes.length) ∨
+       (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ s₂.threads k₂ = some t₂ ∧
+        ((∃ r, img.code rip₂ = some (.xchg o₂ r)) ∨
+          (∃ r, img.code rip₂ = some (.cmpxchg o₂ r) ∧
+            read64 s₂.mem (t₂.addr o₂) % wordMod = t₂.reg .rax % wordMod)) ∧
+        t₂.addr o₂ ≤ dest ∧ dest < t₂.addr o₂ + 8)))
 
 /-- The instructions, system calls and flushes of thread `k` strictly between `i` and `j`. -/
 def stepsOf (k i j : Nat) : Nat := ((List.range (j - (i + 1))).filter fun m => tr.thread (i + 1 + m) == some k).length
