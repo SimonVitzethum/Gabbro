@@ -229,9 +229,10 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
             | zero => intro _; rfl
             | succ len ih =>
               intro hlen
+              have hx : v (args.getD 3 0 + len) = v' (args.getD 3 0 + len) :=
+                hsame _ _ _ rfl (Nat.le_add_right _ _) (by omega)
               simp only [List.range_succ, List.map_append, List.map_singleton,
-                ih (Nat.le_of_succ_le hlen),
-                hsame _ _ _ rfl (Nat.le_add_right _ _) (by omega)]
+                ih (Nat.le_of_succ_le hlen), hx]
           exact key _ le_rfl
         rw [hcond, hsum]
       · by_cases h3 : n = 3
@@ -247,9 +248,11 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       · subst h3
         change (if 3 = 3 then some (args.getD 0 0, args.getD 1 0) else none) = some (e, sp) at h
         rw [if_pos rfl] at h
-        injection h with h1 h2
-        exact ⟨rfl, by rw [← h1], by rw [← h2]⟩
-      · rw [if_neg h3] at h; cases h
+        injection h with h'
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj h'
+        exact ⟨rfl, rfl, rfl⟩
+      · change (if n = 3 then some (args.getD 0 0, args.getD 1 0) else none) = some (e, sp) at h
+        rw [if_neg h3] at h; cases h
     · intro n
       show decide (n = 4) = true ↔ n = 4
       simp only [decide_eq_true_eq]
