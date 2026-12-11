@@ -92,16 +92,24 @@ theorem xAF_cases : ∀ i e, xAF.event i = some e →
   have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
   have hi : i = 0 := by omega
   subst hi
-  simp [evsAF] at h
-  exact ⟨rfl, h.symm⟩
+  rw [show evsAF[0]? = some (.allocFail 0 1 0 .data 0 0 (fun _ => none) false) from rfl] at h'
+  exact ⟨rfl, (Option.some.inj h').symm⟩
 
 /-- The failed allocation synchronises with nothing. -/
 theorem xAF_noSw : ∀ i j, ¬ Sw xAF i j := by
   intro i j h
   rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi, hj, hw1, hw2⟩ | h | ⟨c, c', d, e, _, hi, hj⟩ |
     ⟨c, c', hi, hj⟩ |
-    ⟨_, ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩ | ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩⟩
-  all_goals rcases xAF_cases _ _ hi with ⟨_, heq⟩ <;> cases heq
+    ⟨_, ⟨_, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩⟩
+  · rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  · rcases h with ⟨_, ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, hi, _⟩ | ⟨_, _, _, _, _, hi, _, _⟩ | ⟨_, hi⟩ |
+      ⟨_, _, _, _, hi, _, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, hi, _⟩ | ⟨hi, _⟩ | ⟨_, _, _, hi, _⟩⟩
+    all_goals
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  · rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  · rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
+  · rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
 
 /-- The allocation-failure run is well formed. -/
 theorem xAF_wf : xAF.WellFormed := ofList_wellFormed _ _ xAF_noSw
@@ -175,7 +183,7 @@ theorem xAF_askProvenance : AskProvenance xAF := by
 
 /-- Constant time of the allocation-failure run: it compares nothing. -/
 theorem xAF_constTime : ConstTime xAF (some 0) := by
-  intro i c a b dur fa fb hi
+  intro i c a b dur fa fb n hi _
   rcases xAF_cases i _ hi with ⟨_, heq⟩; cases heq
 
 /-- No downward flow in the allocation-failure run: it sends nothing. -/
@@ -229,7 +237,7 @@ theorem everyEventOccurs : EveryEventOccurs := by
   intro e
   cases e with
   | alloc _ _ _ _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 1, _, occursAtAlloc, rfl⟩
-  | allocFail _ _ _ _ _ _ _ _ => exact ⟨xAF, 0, fun _ => some 0, fun _ => true, fun _ => false, xAF_consistent, 0, _, occursAtAllocFail, rfl⟩
+  | allocFail _ _ _ _ _ _ _ _ => exact ⟨xAF, 0, (fun _ => some 0), (fun _ => true), (fun _ => false), xAF_consistent, 0, _, occursAtAllocFail, rfl⟩
   | free _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 20, _, occursAtFree, rfl⟩
   | access _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 11, _, occursAtAccess, rfl⟩
   | send _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 23, _, occursAtSend, rfl⟩
