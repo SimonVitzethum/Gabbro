@@ -221,10 +221,10 @@ theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
         (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
         (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _)))))))))
     · intro i j _ _ dest _ _ ev _ _ hi
-      have hlt : i < 8 := (List.getElem?_eq_some_iff.mp hi).1
+      have hlt : i < 8 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa [cellRun] using hh
       interval_cases i <;> simp only [cellRun] at hi <;> cases hi
     · intro i j _ _ dest _ a b _ hi
-      have hlt : i < 8 := (List.getElem?_eq_some_iff.mp hi).1
+      have hlt : i < 8 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa [cellRun] using hh
       interval_cases i <;> simp only [cellRun] at hi <;> cases hi
   refine ⟨⟨cellRun_memorySafe, ?_, ?_, ?_, hcrypto, ?_, cellRun_confinement, ?_, ?_, ?_,
       raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
