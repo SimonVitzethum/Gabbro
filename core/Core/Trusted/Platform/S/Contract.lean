@@ -146,4 +146,250 @@ def osCatalogue : Nat → Option OsContract
   | 1 => some blindContract
   | _ => none
 
+/-- The host the generic contract describes, concretely: it answers input calls freely, output calls from
+    their arguments (payload argument excluded) and the bytes of the range it reads, spawn calls with any
+    word, fixed-mapping calls with the requested address modulo `2^64`, and every other call with zero;
+    it never stores, starts a thread exactly for the start call at the passed entry and stack, exits exactly
+    for the exit call, stops exactly for the stop call naming its first argument, and backs no persistent
+    memory. It keeps the generic contract, blind output path included: its output answer never reads the
+    payload argument. -/
+def genericOs : Os where
+  answer := fun n args view r ps => ps = [] ∧
+    if n = 0 then r < 2 ^ 64
+    else if n = 1 then r = (args.getD 0 0 + args.getD 1 0 +
+        (List.range (args.getD 4 0)).foldl (fun acc i => acc + view (args.getD 3 0 + i)) 0) % 2 ^ 64
+    else if n = 3 then r < 2 ^ 64
+    else if n = 5 then r = args.getD 0 0 % 2 ^ 64
+    else r = 0
+  spawn := fun n args => if n = 3 then some (args.getD 0 0, args.getD 1 0) else none
+  exits := fun n => decide (n = 4)
+  persistent := fun _ => false
+  startRegs := fun _ => 0
+  startFlags := ⟨false, false, false, 0⟩
+  spawnRegs := fun _ _ _ _ _ => 0
+  spawnFlags := fun _ _ _ _ => ⟨false, false, false, 0⟩
+  stops := fun n args => if n = 8 then some (args.getD 0 0) else none
+
+theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract genericOs := by
+  have hpos : 0 < 2 ^ 64 := pow_pos (by decide) 64
+  have hg : OsOk genericContract genericOs := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro n args view
+      by_cases h0 : n = 0
+      · exact ⟨0, [], rfl, by rw [if_pos h0]; exact hpos⟩
+      · by_cases h1 : n = 1
+        · exact ⟨_, [], rfl, by rw [if_neg h0, if_pos h1]⟩
+        · by_cases h3 : n = 3
+          · exact ⟨0, [], rfl, by rw [if_neg h0, if_neg h1, if_pos h3]; exact hpos⟩
+          · by_cases h5 : n = 5
+            · exact ⟨_, [], rfl, by rw [if_neg h0, if_neg h1, if_neg h3, if_pos h5]⟩
+            · exact ⟨0, [], rfl, by rw [if_neg h0, if_neg h1, if_neg h3, if_neg h5]⟩
+    · intro n args view r ps h
+      obtain ⟨-, hcond⟩ := h
+      by_cases h0 : n = 0
+      · rwa [if_pos h0] at hcond
+      · by_cases h1 : n = 1
+        · rw [if_neg h0, if_pos h1] at hcond; rw [hcond]; exact Nat.mod_lt _ hpos
+        · by_cases h3 : n = 3
+          · rwa [if_neg h0, if_neg h1, if_pos h3] at hcond
+          · by_cases h5 : n = 5
+            · rw [if_neg h0, if_neg h1, if_neg h3, if_pos h5] at hcond; rw [hcond]; exact Nat.mod_lt _ hpos
+            · rw [if_neg h0, if_neg h1, if_neg h3, if_neg h5] at hcond; rw [hcond]; exact hpos
+    · intro n args view view' r r' ps ps' hinput hanswer hr' hps'
+      have hn0 : n = 0 := by
+        by_contra hn
+        change (if n = 0 then some (args.getD 0 0) else none).isSome = true at hinput
+        rw [if_neg hn] at hinput; cases hinput
+      subst hn0
+      obtain ⟨hps, -⟩ := hanswer
+      subst hps
+      have hps' : ps' = [] := by
+        rcases hps' with h | h
+        · exact List.map_eq_nil_iff.mp h
+        · exact h
+      subst hps'
+      exact ⟨rfl, by rw [if_pos rfl]; exact hr'⟩
+    · intro n args v v' r ps hinput hsame hanswer
+      have hn0 : n ≠ 0 := by
+        intro hn; subst hn
+        change (if 0 = 0 then some (args.getD 0 0) else none) = none at hinput
+        cases hinput
+      obtain ⟨rfl, hcond⟩ := hanswer
+      refine ⟨rfl, ?_⟩
+      by_cases h1 : n = 1
+      · subst h1
+        rw [if_neg hn0, if_pos rfl] at hcond ⊢
+        have hfold : ∀ (l : List Nat) (acc : Nat),
+            l.foldl (fun acc i => acc + v (args.getD 3 0 + i)) acc =
+              l.foldl (fun acc i => acc + v' (args.getD 3 0 + i)) acc := by
+          intro l
+          induction l with
+          | nil => intro acc; rfl
+          | cons x xs ih =>
+            intro acc
+            have hx : v (args.getD 3 0 + x) = v' (args.getD 3 0 + x) := by
+              have hlen : x < args.getD 4 0 := by
+                have := List.mem_range.mp (by assumption : x ∈ List.range (args.getD 4 0))
+                exact this
+              exact hsame _ _ _ (by rfl) (Nat.le_add_right _ _) (by omega)
+            simp only [List.foldl_cons, hx, ih]
+        rw [hcond, hfold]
+      · by_cases h3 : n = 3
+        · subst h3; rwa [if_neg hn0, if_neg h1, if_pos rfl] at hcond
+        · by_cases h5 : n = 5
+          · subst h5; rwa [if_neg hn0, if_neg h1, if_neg h3, if_pos rfl] at hcond
+          · rw [if_neg hn0, if_neg h1, if_neg h3, if_neg h5] at hcond ⊢; exact hcond
+    · intro n args view r ps hanswer p hp
+      obtain ⟨rfl, -⟩ := hanswer
+      exact absurd hp (List.not_mem_nil p)
+    · intro n args e sp h
+      by_cases h3 : n = 3
+      · subst h3
+        rw [if_pos rfl] at h
+        injection h with h1 h2
+        exact ⟨rfl, by rw [← h1], by rw [← h2]⟩
+      · rw [if_neg h3] at h; cases h
+    · intro n
+      show decide (n = 4) = true ↔ n = 4
+      simp only [decide_eq_true_eq]
+    · intro n args k
+      by_cases h8 : n = 8
+      · subst h8
+        show (if 8 = 8 then some (args.getD 0 0) else none) = some k ↔
+          decide (8 = 8) = true ∧ k = args.getD 0 0
+        rw [if_pos rfl]
+        constructor
+        · intro h; injection h with hk; exact ⟨rfl, hk⟩
+        · rintro ⟨-, hk⟩; rw [hk]
+      · show (if n = 8 then some (args.getD 0 0) else none) = some k ↔
+          decide (n = 8) = true ∧ k = args.getD 0 0
+        rw [if_neg h8]
+        constructor
+        · intro h; cases h
+        · rintro ⟨h1, -⟩
+          rw [decide_eq_false_iff_not.mpr h8] at h1; cases h1
+    · intro n args view r hspawn hr
+      have hn3 : n = 3 := by
+        by_contra hn
+        change (if n = 3 then some (args.getD 0 0, args.getD 1 0) else none).isSome = true at hspawn
+        rw [if_neg hn] at hspawn; cases hspawn
+      subst hn3
+      exact ⟨[], rfl, by rw [if_neg (by decide : ¬ (3 = 0)), if_neg (by decide : ¬ (3 = 1)), if_pos rfl]; exact hr⟩
+    · intro n args view r ps hspawns hspawn hanswer
+      change decide (n = 3) = true at hspawns
+      rw [decide_eq_true_eq] at hspawns
+      subst hspawns
+      change (if 3 = 3 then some (args.getD 0 0, args.getD 1 0) else none) = none at hspawn
+      rw [if_pos rfl] at hspawn; cases hspawn
+    · intro n args view r ps hstops hanswer
+      change decide (n = 8) = true at hstops
+      rw [decide_eq_true_eq] at hstops
+      subst hstops
+      obtain ⟨-, hcond⟩ := hanswer
+      rwa [if_neg (by decide : ¬ (8 = 0)), if_neg (by decide : ¬ (8 = 1)),
+        if_neg (by decide : ¬ (8 = 3)), if_neg (by decide : ¬ (8 = 5))] at hcond
+    · intro n args view r ps hfixed hanswer
+      change decide (n = 5) = true at hfixed
+      rw [decide_eq_true_eq] at hfixed
+      subst hfixed
+      obtain ⟨-, hcond⟩ := hanswer
+      rw [if_neg (by decide : ¬ (5 = 0)), if_neg (by decide : ¬ (5 = 1)),
+        if_neg (by decide : ¬ (5 = 3)), if_pos rfl] at hcond
+      by_cases hlt : args.getD 0 0 < 2 ^ 64
+      · left; rwa [Nat.mod_eq_of_lt hlt] at hcond
+      · right
+        have hrlt : r < 2 ^ 64 := by rw [hcond]; exact Nat.mod_lt _ hpos
+        have hne : r ≠ args.getD 0 0 := by omega
+        show (if (5 = 2 ∨ 5 = 5 ∧ r = args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧
+            r + args.getD (if 5 = 2 then 0 else 1) 0 ≤ 2 ^ 47
+          then some (r, args.getD (if 5 = 2 then 0 else 1) 0) else none) = none
+        rw [if_neg]
+        intro hc; exact hne hc.1.2
+    · intro x; rfl
+    · intro n args args' view r ps hblind _ hlen hagree hanswer
+      cases hblind
+    · intro n args view r ps hrevoke hanswer
+      have hn7 : n = 7 := by
+        by_contra hn
+        change (if n = 7 then some (args.getD 0 0, args.getD 1 0) else none).isSome = true at hrevoke
+        rw [if_neg hn] at hrevoke; cases hrevoke
+      subst hn7
+      obtain ⟨-, hcond⟩ := hanswer
+      rwa [if_neg (by decide : ¬ (7 = 0)), if_neg (by decide : ¬ (7 = 1)),
+        if_neg (by decide : ¬ (7 = 3)), if_neg (by decide : ¬ (7 = 5))] at hcond
+    · intro n args regs f r _
+      rfl
+    · intro n args regs f _
+      rfl
+  refine ⟨hg, ⟨hg.total, hg.answerWord, hg.inputsFree, hg.readsOnly, hg.stores, hg.spawns, hg.exits,
+    hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed, hg.persists, ?_,
+    hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags⟩⟩
+  intro n args args' view r ps hblind houtput hlen hagree hanswer
+  have hn1 : n = 1 := by
+    by_contra hn
+    change (if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none).isSome = true at houtput
+    rw [if_neg hn] at houtput; cases houtput
+  subst hn1
+  obtain ⟨hps, hcond⟩ := hanswer
+  subst hps
+  have hn0 : (1 : Nat) ≠ 0 := by decide
+  rw [if_neg hn0, if_pos rfl] at hcond
+  refine ⟨rfl, ?_⟩
+  rw [if_neg hn0, if_pos rfl, hcond]
+  have heq : ∀ j, j ≠ 2 → args.getD j 0 = args'.getD j 0 := by
+    intro j hj
+    have h := hagree j (by
+      intro hc
+      change (some 2) = some j at hc
+      injection hc with hc2
+      exact hj hc2.symm)
+    show (args[j]?).getD 0 = (args'[j]?).getD 0
+    rw [h]
+  rw [heq 0 (by decide), heq 1 (by decide), heq 3 (by decide), heq 4 (by decide)]
+
+theorem osOk_erfuellbar (c : OsContract) (hc : c.io = genericContract.io ∨ c.io = blindContract.io) :
+    ∃ os, OsOk c os := by
+  refine ⟨{ genericOs with persistent := c.persistent }, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact osOk_genericOs.1.total
+  · exact osOk_genericOs.1.answerWord
+  · intro n args view view' r r' ps ps' hinput hanswer hr' hps'
+    rw [hc] at hinput
+    exact osOk_genericOs.1.inputsFree n args view view' r r' ps ps' hinput hanswer hr' hps'
+  · intro n args v v' r ps hinput hsame hanswer
+    rw [hc] at hinput hsame
+    exact osOk_genericOs.1.readsOnly n args v v' r ps hinput hsame hanswer
+  · exact osOk_genericOs.1.stores
+  · intro n args e sp h
+    have h' := osOk_genericOs.1.spawns n args e sp h
+    rw [hc] at h'
+    exact h'
+  · intro n
+    have h := osOk_genericOs.1.exits n
+    rw [hc] at h
+    exact h
+  · intro n args k
+    have h := osOk_genericOs.1.stops n args k
+    rw [hc] at h
+    exact h
+  · exact osOk_genericOs.1.spawnAnswers
+  · intro n args view r ps h1 h2 hanswer
+    rw [hc] at h1
+    exact osOk_genericOs.1.spawnFails n args view r ps h1 h2 hanswer
+  · intro n args view r ps h1 hanswer
+    rw [hc] at h1
+    exact osOk_genericOs.1.stopAnswer n args view r ps h1 hanswer
+  · intro n args view r ps h1 hanswer
+    rw [hc] at h1
+    exact osOk_genericOs.1.mapsFixed n args view r ps h1 hanswer
+  · intro x; rfl
+  · intro n args args' view r ps hblind houtput hlen hagree hanswer
+    rcases hc with hc | hc
+    · rw [hc] at hblind; cases hblind
+    · exact osOk_genericOs.2.blindAnswers n args args' view r ps hblind houtput hlen hagree hanswer
+  · intro n args view r ps h1 hanswer
+    rw [hc] at h1
+    exact osOk_genericOs.1.revokeAnswer n args view r ps h1 hanswer
+  · exact osOk_genericOs.1.keepsRegs
+  · exact osOk_genericOs.1.keepsFlags
+
 end Gabbro.Core.S
