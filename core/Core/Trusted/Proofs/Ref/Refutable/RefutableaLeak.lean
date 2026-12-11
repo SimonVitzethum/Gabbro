@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ref.NonEmpty2
+import Mathlib.Tactic.IntervalCases
 
 /-!
   Leak freedom is refutable and independent: there is a run that violates exactly it while every
