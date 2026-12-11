@@ -215,7 +215,18 @@ theorem cellRun_shares : SharesConfinedRun (State.empty fun _ => 0) cellRun := b
 /-- The cell run keeps every guarantee of A. -/
 theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) cellRun := by
   have hctx : ∀ r ∈ cellRun, r.ctx = 0 := oneCtx_of_all rfl
-  refine ⟨⟨cellRun_memorySafe, ?_, ?_, ?_, ?_, ?_, cellRun_confinement, ?_, ?_, ?_,
+  have hcrypto : CryptoHygienic (State.empty fun _ => 0) cellRun := by
+    refine ⟨?_, ?_, ?_⟩
+    · exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
+        (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
+        (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))))
+    · intro i j _ _ dest _ _ ev _ _ hi
+      have hlt : i < 8 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> simp only [cellRun] at hi <;> cases hi
+    · intro i j _ _ dest _ a b _ hi
+      have hlt : i < 8 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> simp only [cellRun] at hi <;> cases hi
+  refine ⟨⟨cellRun_memorySafe, ?_, ?_, ?_, hcrypto, ?_, cellRun_confinement, ?_, ?_, ?_,
       raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
       boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
