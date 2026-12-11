@@ -229,8 +229,8 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
             | zero => intro _; rfl
             | succ len ih =>
               intro hlen
-              rw [List.range_succ, List.map_append, ih (Nat.le_of_succ_le hlen), List.map_singleton,
-                List.map_singleton,
+              simp only [List.range_succ, List.map_append, List.map_singleton,
+                ih (Nat.le_of_succ_le hlen),
                 hsame _ _ _ rfl (Nat.le_add_right _ _) (by omega)]
           exact key _ le_rfl
         rw [hcond, hsum]
@@ -245,6 +245,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
     · intro n args e sp h
       by_cases h3 : n = 3
       · subst h3
+        change (if 3 = 3 then some (args.getD 0 0, args.getD 1 0) else none) = some (e, sp) at h
         rw [if_pos rfl] at h
         injection h with h1 h2
         exact ⟨rfl, by rw [← h1], by rw [← h2]⟩
@@ -398,6 +399,7 @@ theorem osOk_erfuellbar (c : OsContract)
       exact hg.stopAnswer n args view r ps h1 hanswer
     · intro n args view r ps h1 hanswer
       rw [hio] at h1
+      rw [hio]
       exact hg.mapsFixed n args view r ps h1 hanswer
     · intro x; rfl
     · intro n args args' view r ps hblind houtput hlen hagree hanswer
