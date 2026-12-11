@@ -79,13 +79,13 @@ def endStep (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Na
     | some q => some (dir, q)
     | none => ((arrivalFrom xs dlv peer peerCh i).bind (sentQid (xs peer) peerCh)).map fun q => (!dir, q)
 
+open Classical in
 /-- The session steps program `k` sees on link `l`, in the order of its events, segmented at the crashes
     that restart a session: `k`'s own crash is a marker (`none`); the first arrival of a message the peer
     sent after a crash of the peer is preceded by a marker and kept as the new stretch's first step; and
     `k`'s first send that has not arrived ends its stretch (the step is kept, the rest dropped until a
     crash — its own, or the peer's, shown by such a first post-crash arrival — begins a new one), since a
     loss restarts neither end. -/
-open Classical in
 noncomputable def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (k : Nat) :
     List (Option (Bool × Nat)) :=
   let (_, mine, peer, peerCh) := linkSide l k
