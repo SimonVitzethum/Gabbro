@@ -136,8 +136,9 @@ def Taint.memAnsCrash (img : SImage) (memAns : Nat → List (Nat × Nat)) : Nat 
     byte carries the phantom answer `(0, now)`, which no take of any thread produces (`now` counts
     every step of the trace and a crash keeps it, so takes of later rounds take larger steps), in memory
     and, when the byte lies in the durable range, in durable memory too; a glitched register
-    likewise); a crash keeps
-    the labels of durable memory and clears all others. -/
+    likewise); a crash restores
+    the memory labels of the durable bytes and clears all other memory labels (the `dur` snapshot itself is
+    kept; its out-of-range entries are never read again). -/
 noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Taint
   | (s, .exec k rip) =>
     match s.threads k, img.code rip with

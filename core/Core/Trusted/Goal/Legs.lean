@@ -168,7 +168,7 @@ public import Core.Trusted.Axiomatic.FlowB
   key into its destination, and that the wrapped key reveals nothing of either key is an instantiation
   duty of the platform (named with `PlatformOk`), not a predicate on `Hw`: A and B leave the destination's words as they are, as if the wrapped key were a value
   independent of the key (a modelling choice, not part of the assumption: A and B leave the destination's
-  words as they are, so the A and B hygiene legs forbid reading or read-modify-writing the destination's words back
+  words as they are, so the hygiene legs forbid reading or read-modify-writing the destination's words back
   before a write to them intervenes, and the divergence stays unobservable). An unkeyed hash releases nothing (a dictionary would invert it); that no one
   finds a second word with the hash of a given one (`Hw.hash`, second-preimage resistance) is assumed as well:
   a unit that installs only what hashes to a fused digest (the microcode unit) relies on it. A keyed operation
