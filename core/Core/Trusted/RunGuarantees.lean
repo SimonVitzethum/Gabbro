@@ -117,8 +117,7 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) (hw : Hw) : Pro
   outsideCleared : OutsideCleared decl hw init run
 
 /-- The empty run keeps every guarantee whose budget is none: every conjunct quantifies over steps of the
-    run, and there are none. Witness that the bundle `RunOk` and `CodeModel.AGuarantees` state is jointly
-    satisfiable. -/
+    run, and there are none. Witness that the `RunGuarantees` bundle is jointly satisfiable, on the empty run. -/
 theorem emptyRun_guarantees {decl : Decl} {hw : Hw} {init : State}
     (hb : ∀ d, decl.budget d = none) : RunGuarantees decl init [] hw := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
