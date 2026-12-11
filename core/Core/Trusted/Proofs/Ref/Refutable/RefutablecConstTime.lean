@@ -105,7 +105,7 @@ theorem constTime_independent (d : Nat) :
          injection h with h'
          subst h'
          intro hk; cases hk)
-  · exact CryptoHygienic.mk_of_allSteps (allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)) (fun i c key dest hi => by rcases i with _|i <;> cases hi)
+  · exact CryptoHygienic.mk_of_allSteps (allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)) (fun i c key dest hi => by rcases i with _|i <;> simp only [step] at hi <;> cases hi)
   · refine allSteps_singleton_of init step ?_
     first
     | exact True.intro
