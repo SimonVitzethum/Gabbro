@@ -219,7 +219,7 @@ theorem refCryptoHygienicViolated : ∃ init steps, ¬ CryptoHygienic init steps
       layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
   refine ⟨init, [allocStep, accessStep], ?_⟩
   intro h
-  have h1 := h 1 accessStep rfl
+  have h1 := h.1 1 accessStep rfl
   simp only [cryptoHygienicAt] at h1
   have hc := h1 cellVal rfl
   exact hc rfl
@@ -438,7 +438,7 @@ theorem refSatisfyingRunNonTrivial :
         cases h
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
-      interval_cases i <;> cases hi
+      interval_cases i <;> simp only [allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
     · intro i j _ _ dest _ a b _ hi
       have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> cases hi
