@@ -18,7 +18,11 @@ public import Core.Trusted.Instr
   §8: tokens, the parse framework and the inventory); the trusted base states here only that the
   model's elaboration is this decoding of the whole text, so no model decodes witnesses apart from
   it. A line whose head word names no instruction, or whose operands do not parse, decodes to no
-  instruction at its address.
+  instruction at its address. An allocation's size operand is a decimal register index and also the
+  layout extent (`rawLayout`); a skeleton program loads that extent into the register first, and the
+  checker refuses those that do not, as with the rowsHold combinations. Declared entries count lines
+  of the whole text from `0` (`entriesOfText`), and `elaborateText` addresses instructions by that
+  same raw line, header lines included (they decode to no instruction).
 -/
 
 @[expose] public section
@@ -31,8 +35,9 @@ def natWord (w : List Char) : Option Nat :=
   else w.foldl (fun o ch => o.bind fun n => if ch.isDigit then some (n * 10 + (ch.toNat - '0'.toNat)) else none) (some 0)
 
 /-- The register names of a program text in order of first appearance: the allocation a register word
-    draws its index from. Every word of every program line is a candidate name, so distinct names get
-    distinct indices and the same name the same index, which is all the skeleton reading needs. -/
+    draws its index from. Every word of every program line is a candidate name, so distinct non-decimal
+    names get distinct indices and the same name the same index, which is all the skeleton reading needs
+    (a decimal word in a register position is that index itself, by convention). -/
 def regNames (text : String) : List (List Char) :=
   (((splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine).flatMap fun line =>
     splitChars (fun ch => !(ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160))) line).foldl
@@ -45,8 +50,8 @@ def regWord (names : List (List Char)) (w : List Char) : Option Reg :=
   | none => some (names.findIdx (· == w))
 
 /-- An optional register word: `-` for none, a decimal index for some. -/
-def optRegWord (w : List Char) : Option (Option Reg) :=
-  if w == "-".toList then some none else (natWord w).map some
+def optRegWord (names : List (List Char)) (w : List Char) : Option (Option Reg) :=
+  if w == "-".toList then some none else (regWord names w).map some
 
 /-- The memory order a word names. -/
 def orderOfWord (w : List Char) : Option Order :=
@@ -136,7 +141,7 @@ def decodeLine (names : List (List Char)) (line : List Char) : Option Instr :=
           (← natWord ty) (← natWord width) none
       | [k, off, v, ord, ty, width, auth] => do
         return .store (← regWord names k) (← regWord names off) (← regWord names v) (← orderOfWord ord)
-          (← natWord ty) (← natWord width) (← optRegWord auth)
+          (← natWord ty) (← natWord width) (← optRegWord names auth)
       | _ => none
     else if w == "swap".toList then
       match rest with
@@ -155,7 +160,7 @@ def decodeLine (names : List (List Char)) (line : List Char) : Option Instr :=
           ((← natWord released) != 0) none
       | [qid, payload, label, channel, released, auth] => do
         return .send (← regWord names qid) (← regWord names payload) (← natWord label) (← natWord channel)
-          ((← natWord released) != 0) (← optRegWord auth)
+          ((← natWord released) != 0) (← optRegWord names auth)
       | _ => none
     else if w == "ask".toList then
       match rest with
@@ -168,7 +173,7 @@ def decodeLine (names : List (List Char)) (line : List Char) : Option Instr :=
     else if w == "grant".toList then
       match rest with
       | [k, to] => do return .grant (← regWord names k) (← regWord names to) none
-      | [k, to, auth] => do return .grant (← regWord names k) (← regWord names to) (← optRegWord auth)
+      | [k, to, auth] => do return .grant (← regWord names k) (← regWord names to) (← optRegWord names auth)
       | _ => none
     else if w == "pick".toList then
       match rest with
@@ -218,7 +223,7 @@ def decodeLine (names : List (List Char)) (line : List Char) : Option Instr :=
         w == "sign".toList || w == "verify".toList then
       match rest with
       | [key, nonce, purpose, algo] => do
-        return .crypto (← regWord names key) (← optRegWord nonce) (← natWord purpose) (← optRegWord algo)
+        return .crypto (← regWord names key) (← optRegWord names nonce) (← natWord purpose) (← optRegWord names algo)
       | _ => none
     else if w == "wrap".toList then
       match rest with
@@ -289,8 +294,7 @@ def decodeLine (names : List (List Char)) (line : List Char) : Option Instr :=
     declared. -/
 def elaborateText (text : String) : Code where
   instr := fun pc =>
-    ((splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine)[pc]?.bind
-      (decodeLine (regNames text))
+    (splitCharsAll (· == '\n') (stripText 0 text.toList))[pc]?.bind (decodeLine (regNames text))
   entry := fun c => ((entriesOfText text).find? (fun e => e.1 == c)).map Prod.snd |>.getD 0
 
 end Gabbro.Core.Ref
