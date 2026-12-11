@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ref.NonEmpty2
+import Mathlib.Tactic.IntervalCases
 
 /-!
   TOCTOU freedom is refutable and independent: there is a run that violates exactly it while every
@@ -67,7 +68,7 @@ theorem ToctouFree_independent :
         rfl
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
-  · apply allSteps_singleton_of
+  · exact CryptoHygienic.mk_of_allSteps (allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)) (fun i c key dest hi => by have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1; interval_cases i; simp only [step] at hi; cases hi)
     intro x hx
     change some cell = some x at hx
     cases hx

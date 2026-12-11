@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ref.NonEmpty2
+import Mathlib.Tactic.IntervalCases
 
 /-!
   Memory safety is refutable and independent: there is a run that violates exactly it while every
@@ -39,7 +40,7 @@ theorem MemorySafe_independent :
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · apply allSteps_singleton_of
+  · exact CryptoHygienic.mk_of_allSteps (allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)) (fun i c key dest hi => by have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1; interval_cases i; simp only [step] at hi; cases hi)
     intro cell hc
     change none = some cell at hc
     cases hc

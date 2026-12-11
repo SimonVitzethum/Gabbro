@@ -245,7 +245,7 @@ theorem xCell_rest :
 
 /-- The cell run keeps cryptographic hygiene: it touches no key cell. -/
 theorem xCell_crypto : CryptoHygiene (xCell lbl wl ly) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, CryptoHygiene.wrapClauses_of_noWrap ?_⟩
   · intro i h e a d hi n size owner label purpose hc
     obtain ⟨c, dur, _, hn⟩ := hc
     rcases xCell_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ <;>
@@ -258,6 +258,8 @@ theorem xCell_crypto : CryptoHygiene (xCell lbl wl ly) := by
     constructor <;> intro n size owner label purpose hc
     · rcases xCell_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     · rcases xCell_cases i _ hct with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · intro i c key dest hi
+    rcases xCell_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
 /-- The cell run keeps every one of the nineteen guarantees of B. -/
 theorem xCell_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guaranteeCount →

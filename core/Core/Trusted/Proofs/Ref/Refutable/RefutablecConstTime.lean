@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.NonEmpty
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -105,26 +106,7 @@ theorem constTime_independent (d : Nat) :
          injection h with h'
          subst h'
          decide)
-  · refine allSteps_singleton_of init step ?_
-    first
-    | exact True.intro
-    | exact noDownFlowAt_access rfl
-    | refine ⟨fun cell h => ?_, fun cell h => ?_⟩
-    | trivial
-    all_goals
-      first
-      | (change init.cells 1 = some cell at h
-         have h1 : init.cells 1 = some cell1 := rfl
-         rw [h1] at h
-         injection h with h'
-         subst h'
-         decide)
-      | (change init.cells 2 = some cell at h
-         have h2 : init.cells 2 = some cell2 := rfl
-         rw [h2] at h
-         injection h with h'
-         subst h'
-         decide)
+  · exact CryptoHygienic.mk_of_allSteps (allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)) (fun i c key dest hi => by have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1; interval_cases i; simp only [step] at hi; cases hi)
   · refine allSteps_singleton_of init step ?_
     first
     | exact True.intro

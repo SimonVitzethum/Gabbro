@@ -60,7 +60,7 @@ theorem LeakFree_independent :
     · trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
-  · exact allSteps_double_of init allocStep endStep trivial trivial
+  · exact CryptoHygienic.mk_of_allSteps (allSteps_double_of init allocStep endStep trivial trivial) (fun i c key dest hi => by have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1; interval_cases i <;> simp only [allocStep, endStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi)
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
   · exact allSteps_double_of init allocStep endStep trivial trivial
