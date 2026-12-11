@@ -51,7 +51,12 @@ theorem lockRun_erfuellbar : ABundle lockDecl hwZero (State.empty fun _ => 0) lo
       boundsMet_of_total (fun _ => rfl) (fun _ => rfl) (fun _ _ h => by cases h; exact Nat.le_refl _) rfl, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockRun_exclusive, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_,
     protocolsKept_none, ?_⟩
-  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
-  all_goals exact True.intro
+  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_ |
+    refine ⟨?_, CryptoHygienic.wrapClauses_of_noWrap ?_⟩))
+  all_goals first
+    | exact True.intro
+    | (intro i c key dest hi
+       have hlt : i < 7 := (List.getElem?_eq_some_iff.mp hi).1
+       interval_cases i <;> simp only [lockRun] at hi <;> cases hi)
 
 end Gabbro.Core.Ref
