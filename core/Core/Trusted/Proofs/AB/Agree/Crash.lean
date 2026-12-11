@@ -305,7 +305,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
       exact hneg u' (updates_AB hR hu'') (stepHb_read hR hs) (hb_to_crash hu'k (isSome_of_run hr') hkr)
         (must u' l hu'' hu'k hm)
   · right
-    refine ⟨h0, fun u hu huk hm => ?_⟩
+    refine Or.inl ⟨h0, fun u hu huk hm => ?_⟩
     obtain ⟨r, hr, _⟩ := id hu
     exact hneg u (updates_AB hR hu) (hb_to_crash huk (isSome_of_run hr) hkr) (must u l hu huk hm)
 
