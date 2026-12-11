@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Code
+public import Core.Trusted.CodeTransient
 
 /-
   What other software on the same hardware sees. A timing cell the outside shares (`Hw.outsideTouches`) is

@@ -332,7 +332,6 @@ inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Na
         { t with cap := fun r => if r = k then ((x.heldList c n)[t.reg i]?).getD noHandle else t.cap r, pc := t.pc + 1 }
   | flushTiming : Silent x hashf c n t .flushTiming t.next
 
-/-- An instruction step of context `c` that produces the event `e` at index `i`. -/
 
 /-- The index of the next event of a list, or the size of the run when there is none. -/
 def nextIndex (x : Execution) : List (Nat × Ev) → Nat
@@ -378,6 +377,5 @@ def StopTail (x : Execution) (hw : Hw) (c : Ctx) (dm : Nat) (t : TCtl) (evs : Li
   (∀ p ∈ evs, ∀ q ∈ evs, (∃ d, p.2 = .tick c d) → (∃ d, q.2 = .tick c d) → p.1 = q.1) ∧
   (∀ p ∈ evs, ∀ q ∈ evs, (∃ a b, p.2 = .touch c a b) → (∃ a b, q.2 = .touch c a b) → p.1 = q.1)
 
-/-- Context `c` with control `t` follows the code through the indexed events `evs` on the hardware `hw`. -/
 
 end Gabbro.Core.Axiomatic
