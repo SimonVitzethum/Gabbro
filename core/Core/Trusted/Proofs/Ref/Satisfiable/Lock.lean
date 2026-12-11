@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ref.Satisfiable.Base
+import Mathlib.Tactic.IntervalCases
 
 /-
   Locks with ranks, hold limits and budgets can be kept together: a context takes two locks in rank order,
@@ -45,18 +46,23 @@ theorem lockRun_discipline : LockDiscipline (State.empty fun _ => 0) lockRun := 
 /-- The lock run keeps every guarantee of A. -/
 theorem lockRun_erfuellbar : ABundle lockDecl hwZero (State.empty fun _ => 0) lockRun := by
   have hctx : ∀ r ∈ lockRun, r.ctx = 0 := oneCtx_of_all rfl
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, lockRun_discipline, ?_, ?_, raceFree_of_oneCtx hctx,
+  have hcrypto : CryptoHygienic (State.empty fun _ => 0) lockRun := by
+    refine ⟨?_, ?_, ?_⟩
+    · exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
+        (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
+    · intro i j _ _ dest _ _ ev _ _ hi
+      have hlt : i < 7 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> simp only [lockRun] at hi <;> cases hi
+    · intro i j _ _ dest _ a b _ hi
+      have hlt : i < 7 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> simp only [lockRun] at hi <;> cases hi
+  refine ⟨⟨?_, ?_, ?_, ?_, hcrypto, ?_, ?_, lockRun_discipline, ?_, ?_, raceFree_of_oneCtx hctx,
       budgetsMet_of_total (fun _ => rfl) (fun _ _ h => by cases h; exact Nat.le_refl _), ⟨?_, requiredOrdered_of_all rfl⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_,
       boundsMet_of_total (fun _ => rfl) (fun _ => rfl) (fun _ _ h => by cases h; exact Nat.le_refl _) rfl, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockRun_exclusive, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_,
     protocolsKept_none, ?_⟩
-  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_ |
-    refine ⟨?_, CryptoHygienic.wrapClauses_of_noWrap ?_⟩))
-  all_goals first
-    | exact True.intro
-    | (intro i c key dest hi
-       have hlt : i < 7 := (List.getElem?_eq_some_iff.mp hi).1
-       interval_cases i <;> simp only [lockRun] at hi <;> cases hi)
+  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+  all_goals exact True.intro
 
 end Gabbro.Core.Ref
