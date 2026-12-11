@@ -155,6 +155,7 @@ public import Core.Waechter.Table.RootImports3
 
 public import Core.Trusted.Decl.Text
 public import Core.Trusted.Decl.TextWords
+public import Core.Trusted.Decl.Elaborate
 public import Core.Trusted.Decl.WellFormed
 
 
