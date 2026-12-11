@@ -21,7 +21,7 @@ variable {dR : Option (Nat × Nat)}
 /-- A run of A from the empty state whose steps have their origin and keep A's guarantees. -/
 structure RunOk (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) : Prop where
   origin : AllSteps (State.empty dom dR) run (Origin decl hw)
-  guar : RunGuarantees decl (State.empty dom dR) run
+  guar : RunGuarantees decl (State.empty dom dR) run hw
 
 theorem RunOk.sw {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run) :
     ∀ i j, Sw (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i j → i < j :=
