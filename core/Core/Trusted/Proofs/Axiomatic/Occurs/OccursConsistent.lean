@@ -289,10 +289,11 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hev
     have hC9w : occursX.Created 9 300 1 0 0 0 .key 5 := ⟨0, 0, _, rfl⟩
     have hD1 : occursX.Created 1 100 1 0 0 0 .data 0 := ⟨0, 0, _, rfl⟩
-    refine ⟨?_, ?_⟩
+    refine ⟨?_, ?_, ?_⟩
     · exact ⟨9, 1, 0, 0, 5, hC9w, by decide⟩
     · exact ⟨100, 1, 0, 0, 0, .data, 0, 1, hD1, by decide, by decide, liveH0at15, by decide, occursH0, holdsH0wrap,
         rfl, rfl, rfl⟩
+    · trivial
   · intro i c a b dur fa fb hev
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq i c a b dur fa fb hev
     constructor <;> intro n size owner label purpose hc
