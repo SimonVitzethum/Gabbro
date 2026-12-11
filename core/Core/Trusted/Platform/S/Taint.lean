@@ -36,6 +36,9 @@ structure Taint where
   /-- The answers each byte of memory was last written with (by a store drained to memory, a locked
       instruction, a host call's stores or an outside write clearing them). -/
   memAns : Nat → List (Nat × Nat)
+  /-- The answers the durable copy of each byte was last flushed or evicted with (a fault writing a
+      durable byte replaces them), so a crash restores the answers of the durable contents. -/
+  durAns : Nat → List (Nat × Nat)
   /-- The step of the last input of each thread to each question. -/
   taken : Nat → Nat → Option Nat
   /-- The number of steps so far. -/
@@ -47,7 +50,7 @@ structure Taint where
 /-- No label anywhere. -/
 def Taint.zero : Taint :=
   ⟨fun _ _ => 0, fun _ => 0, fun _ => [], fun _ => [], fun _ => 0, fun _ => 0, fun _ _ => false, fun _ => false,
-    fun _ => false, fun _ _ => [], fun _ => [], fun _ => [], fun _ => [], fun _ _ => none, 0, 0⟩
+    fun _ => false, fun _ _ => [], fun _ => [], fun _ => [], fun _ => [], fun _ => [], fun _ _ => none, 0, 0⟩
 
 /-- The label of the control of thread `k`: of every conditional jump it has not joined since. -/
 def Taint.pc (τ : Taint) (k : Nat) : Nat := (τ.pcs k).foldl (fun l e => l ||| e.1) 0
@@ -69,13 +72,17 @@ def Taint.byte (τ : Taint) (t : Thread) (k x : Nat) : Nat :=
 def Taint.word (τ : Taint) (t : Thread) (k a : Nat) : Nat :=
   (List.range 8).foldl (fun l i => l ||| τ.byte t k (a + i)) 0
 
-/-- The answers of the eight bytes at `a` as thread `t` (number `k`) reads them: of memory and of every
-    buffered store covering them. -/
+/-- The answers of the byte at `x` as thread `t` (number `k`) reads it: of the last store in its buffer
+    covering it, as `Thread.view` reads it, or of memory when no buffered store covers it. -/
+def Taint.byteAns (τ : Taint) (t : Thread) (k x : Nat) : List (Nat × Nat) :=
+  ((t.buf.zip (τ.bufAns k)).filter fun q =>
+    decide (q.1.addr ≤ x ∧ x < q.1.addr + q.1.bytes.length)).foldl
+      (fun _ q => q.2) (τ.memAns x)
+
+/-- The answers of the eight bytes at `a` as thread `t` (number `k`) reads them: of the last store in its
+    buffer covering each byte, or of memory. -/
 def Taint.wordAns (τ : Taint) (t : Thread) (k a : Nat) : List (Nat × Nat) :=
-  (List.range 8).flatMap fun i =>
-    τ.memAns (a + i) ++
-      ((t.buf.zip (τ.bufAns k)).filter fun q =>
-        decide (q.1.addr ≤ a + i ∧ a + i < q.1.addr + q.1.bytes.length)).flatMap Prod.snd
+  (List.range 8).flatMap fun i => τ.byteAns t k (a + i)
 
 /-- The label of the range `[a, a + n)` as thread `t` (number `k`) reads it. -/
 def Taint.range (τ : Taint) (t : Thread) (k a n : Nat) : Nat :=
@@ -95,6 +102,12 @@ def Taint.whole (τ : Taint) (k : Nat) : Nat :=
 def Taint.wholeAns (τ : Taint) (k : Nat) : List (Nat × Nat) :=
   [GReg.rax, .rcx, .rdx, .rbx, .rsp, .rbp, .rsi, .rdi, .r8, .r9, .r10, .r11, .r12, .r13, .r14, .r15].flatMap
     (τ.ans k) ++ τ.flagAns k ++ τ.pcAns k
+
+/-- Whether the byte at `x` lies in the durable range the declaration names. -/
+def Taint.inDurable (img : SImage) (x : Nat) : Bool :=
+  match img.decl.durable with
+  | some (b, n) => 8 * b ≤ x && x < 8 * (b + n)
+  | none => false
 
 /-- The answers of memory after a crash: those of the durable bytes survive, all others are forgotten. -/
 def Taint.memAnsCrash (img : SImage) (memAns : Nat → List (Nat × Nat)) : Nat → List (Nat × Nat) :=
@@ -118,7 +131,10 @@ def Taint.memAnsCrash (img : SImage) (memAns : Nat → List (Nat × Nat)) : Nat 
     memory; the result of a system call, and what the operating system stores with it, carries the arguments
     and control of the call, the range of memory the call reads and, for an input, the label the text
     declares for its question; a thread the call starts begins with the labels of the whole register file,
-    the flags and the control of the starting thread (`Taint.whole`: the host may copy any register); a flush or a write-back gives durable memory the labels of memory; a crash keeps
+    the flags and the control of the starting thread (`Taint.whole`: the host may copy any register); a flush or a write-back gives durable memory the labels and answers of memory (a fault
+    byte carries the phantom answer `(0, now)`, which no take of any thread produces, in memory
+    and, when the byte lies in the durable range, in durable memory too; a glitched register
+    likewise); a crash keeps
     the labels of durable memory and clears all others. -/
 noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Taint
   | (s, .exec k rip) =>
@@ -189,9 +205,14 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       | .cmpxchg o r =>
         let l := τ.word t k (t.addr o) ||| τ.reg k r ||| τ.reg k .rax ||| τ.reg k o.base ||| c
         let as := τ.ans k r ++ τ.ans k .rax ++ τ.ans k o.base ++ τ.wordAns t k (t.addr o) ++ ca
-        { τ with reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l, rel := setV .rax rr, ans := setA .rax as,
-                 flagAns := setFA as,
-                 memAns := fun x => if t.addr o ≤ x ∧ x < t.addr o + 8 then as else τ.memAns x }
+        if word (read64 s.mem (t.addr o)) = word (t.reg .rax) then
+          { τ with reg := setR .rax l, flag := setF l, mem := wr (t.addr o) l, rel := setV .rax rr, ans := setA .rax as,
+                   flagAns := setFA as,
+                   memAns := fun x => if t.addr o ≤ x ∧ x < t.addr o + 8 then
+                     τ.ans k r ++ τ.ans k o.base ++ ca else τ.memAns x }
+        else
+          { τ with reg := setR .rax l, flag := setF l, rel := setV .rax rr, ans := setA .rax as,
+                   flagAns := setFA as }
       | .hash d a b =>
         let l := τ.reg k a ||| τ.reg k b ||| c ||| τ.flag k
         let as := τ.ans k a ++ τ.ans k b ++ ca ++ τ.flagAns k
@@ -259,9 +280,19 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
              bufAns := fun k' => if k' = k then τ.bufAns k ++ ps.map (fun _ => as)
                else if stopped.map Prod.fst = some k' then [] else τ.bufAns k' }
   | (_, .flushDone k a) =>
-    { τ with dur := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 then τ.mem x else τ.dur x }
-  | (_, .evict w) => { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.mem x else τ.dur x }
-  | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot, memAns := Taint.memAnsCrash img τ.memAns }
+    { τ with dur := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 then τ.mem x else τ.dur x,
+             durAns := fun x => if a / 64 * 64 ≤ x ∧ x < a / 64 * 64 + 64 then τ.memAns x else τ.durAns x }
+  | (_, .evict w) =>
+    { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.mem x else τ.dur x,
+             durAns := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.memAns x else τ.durAns x }
+  | (_, .crash) =>
+    { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot,
+        memAns := Taint.memAnsCrash img τ.durAns, durAns := Taint.memAnsCrash img τ.durAns }
+  | (_, .fault a _) =>
+    { τ with memAns := fun x => if x = a then [(0, τ.now)] else τ.memAns x,
+             durAns := fun x => if x = a ∧ Taint.inDurable img x then [(0, τ.now)] else τ.durAns x }
+  | (_, .glitch k _ r _) =>
+    { τ with ans := fun k' q => if k' = k ∧ q = r then (0, τ.now) :: τ.ans k' q else τ.ans k' q }
   | (_, .outside party a _) => { τ with mem := fun x => if x = a then img.decl.partyLabel party else τ.mem x, memAns := fun x => if x = a then [] else τ.memAns x }
   | (s, .spec k _ obs) => if obs.any (fun o => o.1 == 1) then
       { τ with quot := τ.quot ||| obs.foldl (fun l o => if o.1 == 0 then
