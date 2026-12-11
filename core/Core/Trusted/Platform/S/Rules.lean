@@ -10,9 +10,11 @@ public import Core.Trusted.Platform.S.Contract
   its offset. Every statement about S is a statement about the code these rules produce from a program, with
   the declarations and the host contract the trusted base reads from the program text, never about an image
   given otherwise, under every operating system that keeps that contract. The forms and their templates are
-  the rules of M0. The split into forms is M0's choice and may be coarse (a whole program can be one form),
-  so it constrains nothing by itself: the image is tied to the program by `SRealises` (the exchanges and the
-  marked operations of every run) and by the legs over S, never by the shape of the forms.
+  the rules of M0. The split into forms is M0's choice and may be coarse (a whole program can be one form)
+  only where no entry begins inside it: a declared entry line must be a form-start line (`EntryBound`), so
+  the partition cuts at every entry line. Apart from that the image is tied to the program by `SRealises`
+  (the exchanges and the marked operations of every run) and by the legs over S, never by the shape of the
+  forms.
 -/
 
 @[expose] public section
