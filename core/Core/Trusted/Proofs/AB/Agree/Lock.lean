@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.Current
+public import Core.Trusted.Proofs.AB.Agree.Once
 public import Core.Trusted.Proofs.AB.Runtime.Lock
 
 /-
