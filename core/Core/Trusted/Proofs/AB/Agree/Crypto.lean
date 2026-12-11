@@ -428,4 +428,35 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         exact hcy.2 cell hcell (toCellKind_key (created_kind (Nat.le_of_lt hk) hcell hcr').symm)
       | _ => cases hs
 
+  · obtain ⟨key', hrw, _⟩ := run_wrap_of he
+    obtain ⟨c₁, via₁, E, a₁, d₁, hra, hlocE, _, hkindE, _⟩ := run_access_of hj
+    obtain ⟨k, c₂, via₂, w', authBy₂, dur₂, hik, hkj, hrk, hw', hloc'⟩ :=
+      hR.guar.cryptoHygienic.2.1 i j c key' dest c₁ via₁ E a₁ d₁ hrw hra (hR.hb i j hb)
+        (by rw [← hlocE]; exact hloc) (by rw [← hkindE]; exact hw)
+    exact ⟨k, toHandle via₂,
+      { w' with rf := if w'.kind = .write then none else
+          visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion
+            (readRun (State.empty dom dR) [] (run.take k)) w'.loc },
+      authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₂), dur₂,
+      reading_at_step hrk, hw', hloc', hik, hkj⟩
+  · obtain ⟨key', hrw, _⟩ := run_wrap_of he
+    obtain ⟨hk, hs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
+    have hgetj : run[j]? = some run[j] := List.getElem?_eq_getElem hk
+    revert hs hgetj
+    generalize run[j] = st
+    intro hs hgetj
+    cases st with
+    | ctEq c₂ a₂ b₂ dur₂ =>
+      injection hs with hc2 ha hb2 _ _ _
+      subst hc2
+      subst ha
+      subst hb2
+      obtain ⟨k, c₃, via₂, w', authBy₂, dur₂', hik, hkj, hrk, hw', hloc'⟩ :=
+        hR.guar.cryptoHygienic.2.2 i j c key' dest c₂ a₂ b₂ dur₂ hrw hgetj (hR.hb i j hb) hor
+      exact ⟨k, toHandle via₂,
+        { w' with rf := if w'.kind = .write then none else
+            visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion
+              (readRun (State.empty dom dR) [] (run.take k)) w'.loc },
+        authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃), dur₂',
+        reading_at_step hrk, hw', hloc', hik, hkj⟩
 end Gabbro.Core.AB
