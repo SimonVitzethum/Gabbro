@@ -412,7 +412,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- a model whose elaboration decoded witnesses from the text itself apart from that decoding would
   -- elaborate two texts with the same declarations and sites apart.
   (∀ p pc s, M.accepts p → M.siteOf p pc = some s → s < (sitesOf p).length) ∧
-  (∀ p, M.accepts p → M.elaborate p = elaborateText p) ∧
+  (∀ p, M.accepts p → M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
     M.AGuarantees p h es) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsB p h x → M.BGuarantees p h x) ∧
