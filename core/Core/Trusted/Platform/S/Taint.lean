@@ -115,6 +115,30 @@ def Taint.memAnsCrash (img : SImage) (memAns : Nat → List (Nat × Nat)) : Nat 
     | some (b, n) => if 8 * b ≤ x ∧ x < 8 * (b + n) then memAns x else []
     | none => []
 
+/-- The label of a word a transient run sampled from `src`: of the register, flags, buffer store or
+    memory word it names in the label state, and the top bit (as on A, a fault's register) for a stale
+    entry, a key, or a value the environment planted, whose label no present state records. -/
+def Taint.srcLabel (τ : Taint) (src : Src) : Nat :=
+  match src with
+  | .stale _ => 1 <<< 64
+  | .buf j p _ => ((τ.buf j).reverse[p]?).getD (1 <<< 64)
+  | .reg j r => τ.reg j r
+  | .key _ _ => 1 <<< 64
+  | .zero => 0
+  | .env _ => 1 <<< 64
+  | .quot => τ.quot
+  | .rem => τ.quot
+  | .mem a => (List.range 8).foldl (fun l i => l ||| τ.mem (a + i)) 0
+  | .flags j => τ.flag j
+
+/-- The labels the sampled sources of one transient choice contribute to the quotient the core keeps:
+    those of a sampled load's source and of a faulting division's quotient and remainder sources. -/
+def Taint.stepLabel (τ : Taint) (ch : SpecStep) : Nat :=
+  match ch with
+  | .sample src => τ.srcLabel src
+  | .divFault qs vs => τ.srcLabel qs ||| τ.srcLabel vs
+  | _ => 0
+
 /-- The labels after one step. A value carries the labels of everything it was computed from and the
     control of its thread, and a value loaded or stored at an address also the label of the address register
     (where a secret index points tells the secret); a register holds the result of a release function when
@@ -296,9 +320,10 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
     { τ with ans := fun k' q => if k' = k ∧ q = r then (0, τ.now) :: τ.ans k' q else τ.ans k' q,
              rel := fun k' q => if k' = k ∧ q = r then false else τ.rel k' q }
   | (_, .outside party a _) => { τ with mem := fun x => if x = a then img.decl.partyLabel party else τ.mem x, memAns := fun x => if x = a then [] else τ.memAns x }
-  | (s, .spec k _ obs) => if obs.any (fun o => o.1 == 1) then
+  | (s, .spec k sc obs) => if obs.any (fun o => o.1 == 1) then
       { τ with quot := τ.quot ||| obs.foldl (fun l o => if o.1 == 0 then
-          l ||| (s.threads k).elim 0 (fun t => τ.word t k o.2.1) else l) (τ.whole k) } else τ
+          l ||| (s.threads k).elim 0 (fun t => τ.word t k o.2.1) else l) (τ.whole k)
+          ||| sc.foldl (fun l ch => l ||| τ.stepLabel ch) 0 } else τ
   | (_, _) => τ
 
 /-- The labels after one step, which is counted. -/
