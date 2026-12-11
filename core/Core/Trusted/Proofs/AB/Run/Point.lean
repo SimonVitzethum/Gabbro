@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Run.Facts
 public import Core.Trusted.Proofs.AB.Read.Held
+public import Core.Trusted.Proofs.Ref.NonEmpty
 
 /-
   At every point of a code run of A that keeps A's guarantees, the facts the simulation of a
