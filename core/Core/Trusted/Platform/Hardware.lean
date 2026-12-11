@@ -194,7 +194,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
   have hunpair2 : ∀ b g : Nat, ∃ a0 b0 c0, Nat.pair b g = Nat.pair a0 (Nat.pair b0 c0) := by
     intro b g
     exact ⟨(Nat.unpair (Nat.pair b g)).1, (Nat.unpair (Nat.unpair (Nat.pair b g)).2).1,
-      (Nat.unpair (Nat.unpair (Nat.pair b g)).2).2, by simp [Nat.pair_unpair]⟩
+      (Nat.unpair (Nat.unpair (Nat.pair b g)).2).2, by simp only [Nat.pair_unpair]⟩
   refine ⟨{ dur := fun _ _ _ => 0, timingCell := fun _ => 0, touch := fun _ _ _ => 0, wall := fun _ => 0,
             isolated := fun _ => false, hash := Nat.pair, confined := fun _ => false, faults := false,
             cpuFaults := false, crashes := false, mca := false, outsideTouches := fun _ => true,
@@ -211,8 +211,8 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
     rw [Nat.pair_unpair, hK0]
     simp only [Nat.unpair_pair, Nat.pair_eq_pair]
     constructor
-    · simp [Nat.xor_assoc, Nat.xor_self]
-    · simp
+    · simp only [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.one_mul, Nat.zero_mul]
+    · simp only [Nat.zero_mul, Nat.xor_zero]
   · intro a b a' b' h
     have h2 : Nat.pair a b = Nat.pair a' b' := h
     exact Nat.pair_eq_pair.mp h2
@@ -223,7 +223,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
       (Nat.pair_eq_pair.mp hpair).1
     have key : ∀ x : Nat, ((Nat.unpair (Nat.pair b g)).1) ^^^ (((Nat.unpair (Nat.pair b g)).1) ^^^ x) = x := by
       intro x
-      simp [← Nat.xor_assoc, Nat.xor_self]
+      simp only [← Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.zero_xor, Nat.one_mul, Nat.zero_mul]
     calc d = ((Nat.unpair (Nat.pair b g)).1) ^^^ (((Nat.unpair (Nat.pair b g)).1) ^^^ d) := (key d).symm
       _ = ((Nat.unpair (Nat.pair b g)).1) ^^^ (((Nat.unpair (Nat.pair b g)).1) ^^^ d') := by rw [h1]
       _ = d' := key d'
@@ -243,7 +243,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
         simp only [Nat.unpair_pair, Nat.pair_eq_pair]
         constructor
         · trivial
-        · rw [hc0]; simp [Nat.xor_assoc, Nat.xor_self]
+        · rw [hc0]; simp only [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.one_mul, Nat.zero_mul]
     · refine ⟨(Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1,
         (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2, ?_, ?_⟩
       · dsimp only
@@ -256,7 +256,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
         simp only [Nat.unpair_pair, Nat.pair_eq_pair]
         constructor
         · trivial
-        · simp
+        · simp only [Nat.zero_mul, Nat.xor_zero]
   · intro b g b' g' h
     have h2 : Nat.pair b g = Nat.pair b' g' := h
     exact Nat.pair_eq_pair.mp h2
@@ -270,7 +270,7 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
         simp only [Nat.unpair_pair, Nat.pair_eq_pair]
         constructor
         · trivial
-        · rw [hc0]; simp [Nat.xor_assoc, Nat.xor_self]
+        · rw [hc0]; simp only [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.one_mul, Nat.zero_mul]
       · dsimp only
         rw [Nat.pair_unpair, hK0]
         intro hEq
@@ -278,11 +278,11 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
         rw [hc0] at hsnd
         have h0 : d ^^^ d' = 0 := by
           have htmp := congrArg (fun t => b0 ^^^ t) hsnd
-          simp [← Nat.xor_assoc, Nat.xor_self] at htmp
+          simp only [← Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.zero_xor, Nat.one_mul, Nat.zero_mul] at htmp
           exact htmp
         apply hd
-        calc d = (d ^^^ d') ^^^ d' := by simp [Nat.xor_assoc, Nat.xor_self]
-          _ = d' := by rw [h0]; simp
+        calc d = (d ^^^ d') ^^^ d' := by simp only [Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.one_mul, Nat.zero_mul]
+          _ = d' := by rw [h0]; simp only [Nat.xor_zero]
     · refine ⟨(Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).1,
         (Nat.unpair (Nat.pair a0 (Nat.pair (b0 ^^^ (c0 * d)) 0))).2, ?_, ?_⟩
       · dsimp only
@@ -290,14 +290,14 @@ theorem Hw.CryptoOk_erfuellbar : ∃ h : Hw, h.CryptoOk := by
         simp only [Nat.unpair_pair, Nat.pair_eq_pair]
         constructor
         · trivial
-        · simp
+        · simp only [Nat.zero_mul, Nat.xor_zero]
       · dsimp only
         rw [Nat.pair_unpair, hK0]
         intro hEq
         have hsnd := (Nat.pair_eq_pair.mp hEq).2
         apply hd
         have htmp := congrArg (fun t => b0 ^^^ t) hsnd
-        simp [← Nat.xor_assoc, Nat.xor_self] at htmp
+        simp only [← Nat.xor_assoc, Nat.xor_self, Nat.xor_zero, Nat.zero_xor, Nat.one_mul, Nat.zero_mul] at htmp
         exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hc0) htmp
 
 /-- The platform premise bundle holds jointly: the `CryptoOk` witness at a 512-word page, unit durations
