@@ -80,7 +80,7 @@ theorem Faithful_independent :
         decide
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
-      interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
+      interval_cases i <;> simp only [allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
     · intro i j _ _ dest _ a b _ hi
       have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi

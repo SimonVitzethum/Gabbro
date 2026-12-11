@@ -72,11 +72,6 @@ theorem memorySafeWX_independent :
       change some cell = some x at hx
       cases hx
       decide
-    · intro i c key dest hi
-      have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
-      interval_cases i
-      simp only [step] at hi
-      cases hi
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i
