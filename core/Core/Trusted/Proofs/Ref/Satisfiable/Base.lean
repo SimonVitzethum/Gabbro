@@ -18,12 +18,13 @@ namespace Gabbro.Core.Ref
     guarantees of `RunGuarantees`, its explicit forms of the guarantees B states separately
     (`RunGuaranteesExtra`), declared releases, protocols and reach. The goal states two further conjuncts
     for a run of A (`CrashScoped` and `SwitchesDeclared`, in `CodeModel.AGuarantees`), which this bundle
-    does not claim; `aGuarantees_erfuellbar` below witnesses the whole bundle jointly satisfiable. -/
+    does not claim; `aGuaranteesForm_erfuellbar` below witnesses the abstract conjunct form of that bundle
+    jointly satisfiable (on the empty run, with a plain instead of the device-extended decl for reach). -/
 def ABundle (decl : Decl) (hw : Hw) (init : State) (run : Run) : Prop :=
   RunGuarantees decl init run hw ∧ RunGuaranteesExtra init run ∧ ReleasesDeclared decl init run ∧
     Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol run ∧ ReachKept decl init run
 
-theorem aGuarantees_erfuellbar :
+theorem aGuaranteesForm_erfuellbar :
     ∃ decl hw init dur, RunGuarantees decl init [] hw ∧ RunGuaranteesExtra init [] ∧
       ReleasesDeclared decl init [] ∧ Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol [] ∧
       ReachKept decl init [] ∧ CrashScoped dur decl.outside init [] ∧
