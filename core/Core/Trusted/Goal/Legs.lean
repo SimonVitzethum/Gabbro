@@ -143,9 +143,9 @@ public import Core.Trusted.Axiomatic.FlowB
   returns, and a revoke call closes its window before it returns zero; a fault of a division ends the program; a grant or share of an outside party is ordered after
   everything that party did before, as a host's mapping with its shootdown is), that every party reaching the
   program's memory is one the text declares (an outside party or a device: the platform has no other bus
-  master that reaches it), that a crash ends every window the host gave an outside party (the platform resets its memory protection
-  and its devices with the program, and non-durable memory reads zero at every start, as a loader zeroes
-  recycled pages), that a fault of the processor hits data only (the
+  master that reaches it), that a crash ends every window the host gave an outside party (the platform resets its memory protection and
+  its devices with the program, and non-durable memory reads zero at every start, as a loader zeroes recycled
+  pages), that a fault of the processor hits data only (the
   instruction pointer, the flags and the fetched code keep their values, `Hw.cpuFaults`), and on S that the
   processor's registers do not fault at all (`hwOkS` selects row 7, `reliableCompute`, for every program,
   `rowsOfS`: on S every access and every call goes through a register, so a fault there breaks memory safety
