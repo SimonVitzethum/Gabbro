@@ -417,7 +417,8 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
           | some (b, n) => decide (b ≤ dest ∧ dest < b + n)
           | none => false) = false := hdnd
         rw [hreg, hdR] at key
-        simp [hcon] at key
+        simp only [decide_eq_false_iff_not] at key
+        exact key hcon
   · constructor <;> intro n size owner label purpose hcr
     · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
       have hget : run[i]? = some run[i] := List.getElem?_eq_getElem hk
