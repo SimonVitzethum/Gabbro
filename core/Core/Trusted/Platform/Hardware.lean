@@ -310,6 +310,23 @@ theorem Hw.PlatformOk_erfuellbar : ∃ h : Hw, h.PlatformOk := by
   rw [List.foldl_append]
   exact Nat.le_refl _
 
+/-- The trivial hardware choice: no duration, no timing state, nothing isolated or confined, no faults
+    or crashes, the outside touching every timing cell. -/
+def hwZero : Hw where
+  dur := fun _ _ _ => 0
+  timingCell := fun _ => 0
+  touch := fun _ _ _ => 0
+  wall := fun _ => 0
+  isolated := fun _ => false
+  hash := fun _ b => b
+  confined := fun _ => false
+  faults := false
+  cpuFaults := false
+  crashes := false
+  mca := false
+  outsideTouches := fun _ => true
+  specBarrier := false
+
 /-- A row of the catalogue: a named property of hardware choices. -/
 structure Row where
   name : String
