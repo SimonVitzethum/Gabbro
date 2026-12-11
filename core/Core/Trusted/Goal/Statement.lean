@@ -191,22 +191,11 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     S.Runs (M.simage p) os hw tr ∧ tr.output (M.simage p) i k ch q v ∧
     (M.simage p).io.blind = true ∧ ¬ S.DeclaredRelease tr (M.simage p) i k ch ∧
     ¬ S.LFlows (tr.outLabel (M.simage p) i k) 0) ∧
-  (∀ j, j < (M.AList "" { dur := fun _ _ _ => 0, timingCell := fun _ => 0, touch := fun _ _ _ => 0,
-      wall := fun _ => 0, isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false,
-      faults := false, cpuFaults := false, crashes := false, mca := false,
-      outsideTouches := fun _ => true, specBarrier := false } []).length → j ∉ aBuiltIn → ∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ es u,
+  (∀ j, j < (M.AList "" hwZero []).length → j ∉ aBuiltIn → ∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ∃ es u,
     ReachesBy (M.step p h) (M.init p) es u ∧ ¬ (M.AList p h es).getD j True) ∧
-  (∀ j, j < (M.BList "" { dur := fun _ _ _ => 0, timingCell := fun _ => 0, touch := fun _ _ _ => 0,
-      wall := fun _ => 0, isolated := fun _ => false, hash := fun _ b => b, confined := fun _ => false,
-      faults := false, cpuFaults := false, crashes := false, mca := false,
-      outsideTouches := fun _ => true, specBarrier := false } (Execution.ofList [] fun _ => 0)).length → j ∉ bBuiltIn → ∃ p h, ¬ M.accepts p ∧
+  (∀ j, j < (M.BList "" hwZero (Execution.ofList [] fun _ => 0)).length → j ∉ bBuiltIn → ∃ p h, ¬ M.accepts p ∧
     M.rowsHold p h ∧ ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD j True) ∧
-  (∀ j, j < (sRunList [] (M.simage "") { crashes := false, faults := false, bufLimit := none, cpuFaults := false,
-      hash := fun _ _ => 0, mac := fun _ _ => 0, keyOf := fun _ _ => 0,
-      imulFlags := fun _ _ _ => ⟨false, false, false, 0⟩, divFlags := fun _ _ _ => ⟨false, false, false, 0⟩,
-      retAddr := fun _ => 0, rflags := fun _ => 0, doit := false, specBarrier := false,
-      undef := fun _ _ _ _ => (0, 0, ⟨false, false, false, 0⟩), sampling := false, specFollowsCode := false,
-      confined := fun _ => false, pageBytes := 4096 }).length → ∃ p os hw tr, ¬ M.accepts p ∧ M.hwOkS p hw ∧
+  (∀ j, j < (sRunList [] (M.simage "") S.shwZero).length → ∃ p os hw tr, ¬ M.accepts p ∧ M.hwOkS p hw ∧
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
     ¬ (sRunList tr (M.simage p) hw).getD j True) ∧
   (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ => False, fun _ _ => none, fun _ => false, fun _ => false, fun _ => 0,
