@@ -60,9 +60,10 @@ inductive Hb (x : Execution) : Nat → Nat → Prop where
 
 /-- The run is well formed: events exist exactly below `size`; program order is a strict total order
     on the events of each context and relates only events of one context; a hand-over goes from a
-    release to an acquire of the same lock, from a question to an answer to it, from a mark to a requirement of the same point, from a grant to an event of
-    the receiving context, from any event to a crash and from a crash to any event, or from a free to a later
-    allocation that reuses its memory; and the indices follow happens-before (an event happens only before
+    release to an acquire of the same lock, from a question to an answer to it, from a mark to a requirement
+    of the same point, from a grant or a share to an event of the receiving context, from any event to a
+    crash and from a crash to any event, from a free to a later allocation, or from a lock wait to a lock
+    wait on the same lock; and the indices follow happens-before (an event happens only before
     events of higher index, so no event happens before itself, and every order the guarantees read from
     indices, "before" and "the last before", agrees with happens-before). -/
 structure Execution.WellFormed (x : Execution) : Prop where
