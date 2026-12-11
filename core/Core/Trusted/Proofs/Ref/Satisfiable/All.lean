@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.Ref.Satisfiable.Lock
 public import Core.Trusted.Proofs.Ref.Satisfiable.Crash
 public import Core.Trusted.Proofs.Ref.Satisfiable.Cells
+import Mathlib.Tactic.IntervalCases
 
 /-
   The guarantees of A leave room for every kind of step: questions, answers and effects resting on them,
@@ -46,7 +47,17 @@ theorem miscRun_requiredOrdered : RequiredOrdered miscRun := by
 /-- The run of the other kinds of step keeps every guarantee of A. -/
 theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) miscRun := by
   have hctx : ∀ r ∈ miscRun, r.ctx = 0 := oneCtx_of_all rfl
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, miscRun_requiredOrdered⟩, ?_,
+  have hcrypto : CryptoHygienic (State.empty fun _ => 0) miscRun := by
+    refine ⟨?_, ?_, ?_⟩
+    · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
+      all_goals exact True.intro
+    · intro i j _ _ dest _ _ ev _ _ hi
+      have hlt : i < 19 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> simp only [miscRun] at hi <;> cases hi
+    · intro i j _ _ dest _ a b _ hi
+      have hlt : i < 19 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> simp only [miscRun] at hi <;> cases hi
+  refine ⟨⟨?_, ?_, ?_, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, miscRun_requiredOrdered⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
