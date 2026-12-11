@@ -152,11 +152,11 @@ theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := 
         subst h'
         decide⟩
       (allSteps_done _))))))
-  · intro i j dest ev hi hj hij _ _
+  · intro i j _ _ dest _ _ ev _ _ hi hj hij _ _
     have h1 : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
     have h2 : j < 6 := (List.getElem?_eq_some_iff.mp hj).1
     interval_cases i <;> cases hi <;> interval_cases j <;> cases hj
-  · intro i j dest a b hi hj _ hor
+  · intro i j _ _ dest _ a b _ hi hj _ hor
     have h1 : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
     have h2 : j < 6 := (List.getElem?_eq_some_iff.mp hj).1
     interval_cases i <;> cases hi <;> interval_cases j <;> cases hj <;>
