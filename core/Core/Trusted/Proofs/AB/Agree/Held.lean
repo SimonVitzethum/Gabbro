@@ -193,13 +193,14 @@ theorem holds_to_held {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     rw [show s + 1 + (i - (s + 1)) = i by omega] at this
     exact ⟨cap, this, hcap⟩
   rw [after_succ _ run hsl] at finish
-  rcases hg with ⟨size, o, lb, kd, p, du, ly, hes, hw, hr⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, hw0⟩ |
+  rcases hg with ⟨size, o, lb, kd, p, du, ly, hes, hw⟩ | ⟨d, a, hes⟩ | ⟨d, hes⟩ | ⟨h0, hes, hb0, hg0, hw0⟩ |
     ⟨c3, hs3, hes, hne, hm3⟩
   · obtain ⟨kd', ex, hrs, hgen, _⟩ := run_alloc_of hes
     rw [List.getElem?_eq_getElem hsl] at hrs
     refine finish ⟨h.base, h.gen, true⟩ ?_ ?_
     · show (⟨h.base, h.gen, true⟩ : Handle) = h
-      rw [← hw, ← hr]
+      cases h with
+      | mk b g w => rw [hw]
     · rw [Option.some.inj hrs]
       show _ ∈ (if c = c then _ else _)
       rw [if_pos rfl, hgen]
