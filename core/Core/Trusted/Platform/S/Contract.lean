@@ -171,7 +171,7 @@ def genericOs : Os where
   stops := fun n args => if n = 8 then some (args.getD 0 0) else none
 
 theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract genericOs := by
-  have hpos : 0 < 2 ^ 64 := by positivity
+  have hpos : 0 < 2 ^ 64 := Nat.lt_of_lt_of_le (by decide) (Nat.le_self_pow (by decide) 2)
   have hg : OsOk genericContract genericOs := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro n args view
@@ -357,8 +357,9 @@ theorem osOk_erfuellbar (c : OsContract)
     (hc : c.io = genericContract.io ∨ c.io = blindContract.io)
     (h3 : c.spawnCall = 3) (h4 : c.exitCall = 4) : ∃ os, OsOk c os := by
   have transfer : ∀ {c₀ : OsContract}, OsOk c₀ genericOs → c.io = c₀.io →
+      c₀.spawnCall = 3 → c₀.exitCall = 4 →
       OsOk c { genericOs with persistent := c.persistent } := by
-    intro c₀ hg hio
+    intro c₀ hg hio h3₀ h4₀
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact hg.total
     · exact hg.answerWord
@@ -369,19 +370,24 @@ theorem osOk_erfuellbar (c : OsContract)
       rw [hio] at hinput
       have hsame' : SameReads c₀ n args v v' := by
         intro a b len hr hab hlt
-        exact hsame a b len (by rw [hio] at hr; exact hr) hab hlt
+        exact hsame a b len (by rwa [← hio] at hr) hab hlt
       exact hg.readsOnly n args v v' r ps hinput hsame' hanswer
-    · exact hg.stores
+    · intro n args view r ps hanswer p hp
+      rw [hio]
+      exact hg.stores n args view r ps hanswer p hp
     · intro n args e sp h
       have h' := hg.spawns n args e sp h
+      rw [h3₀] at h'
       rw [h3]
       exact h'
     · intro n
+      have h := hg.exits n
+      rw [h4₀] at h
       rw [h4]
-      exact hg.exits n
+      exact h
     · intro n args k
       have h := hg.stops n args k
-      rw [hio] at h
+      rw [← hio] at h
       exact h
     · exact hg.spawnAnswers
     · intro n args view r ps h1 h2 hanswer
@@ -400,10 +406,12 @@ theorem osOk_erfuellbar (c : OsContract)
     · intro n args view r ps h1 hanswer
       rw [hio] at h1
       exact hg.revokeAnswer n args view r ps h1 hanswer
-    · exact hg.keepsRegs
-    · exact hg.keepsFlags
+    · intro n args regs f r _
+      rfl
+    · intro n args regs f _
+      rfl
   rcases hc with hc | hc
-  · exact ⟨_, transfer osOk_genericOs.1 hc⟩
-  · exact ⟨_, transfer osOk_genericOs.2 hc⟩
+  · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl⟩
+  · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl⟩
 
 end Gabbro.Core.S
