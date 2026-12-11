@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Code
-public import Core.Trusted.CodeTransient
+public import Core.Trusted.Runs.CodeTransient
 
 /-
   On machine A every step of code is faithful by construction: an access event belongs to the context

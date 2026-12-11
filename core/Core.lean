@@ -8,13 +8,13 @@ public import Core.Waechter.RootImports
 public import Core.Waechter.RootImports2
 public import Core.Trusted.Event
 public import Core.Trusted.Machine
-public import Core.Trusted.StepEffect
+public import Core.Trusted.Decl.StepEffect
 public import Core.Trusted.Decl
 public import Core.Trusted.Instr
 public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Platform.Devices
 public import Core.Trusted.Code
-public import Core.Trusted.CodeTransient
+public import Core.Trusted.Runs.CodeTransient
 public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Properties
 public import Core.Trusted.Properties2

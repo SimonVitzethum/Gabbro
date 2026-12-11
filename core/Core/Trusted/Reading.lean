@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Code
-public import Core.Trusted.CodeTransient
+public import Core.Trusted.Runs.CodeTransient
 public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Axiomatic.OfEvents
 

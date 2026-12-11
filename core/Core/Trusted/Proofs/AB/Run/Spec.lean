@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Run.Time
-public import Core.Trusted.CodeTransient
+public import Core.Trusted.Runs.CodeTransient
 public import Core.Trusted.Proofs.AB.Sim.EmitT
 public import Core.Trusted.Proofs.AB.Sim.Silent
 public import Core.Trusted.Proofs.AB.Read.Held
