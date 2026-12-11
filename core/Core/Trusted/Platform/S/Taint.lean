@@ -106,7 +106,7 @@ def Taint.wholeAns (τ : Taint) (k : Nat) : List (Nat × Nat) :=
 /-- Whether the byte at `x` lies in the durable range the declaration names. -/
 def Taint.inDurable (img : SImage) (x : Nat) : Bool :=
   match img.decl.durable with
-  | some (b, n) => 8 * b ≤ x && x < 8 * (b + n)
+  | some (b, n) => decide (8 * b ≤ x ∧ x < 8 * b + 8 * n)
   | none => false
 
 /-- The answers of memory after a crash: those of the durable bytes survive, all others are forgotten. -/
@@ -132,7 +132,8 @@ def Taint.memAnsCrash (img : SImage) (memAns : Nat → List (Nat × Nat)) : Nat 
     and control of the call, the range of memory the call reads and, for an input, the label the text
     declares for its question; a thread the call starts begins with the labels of the whole register file,
     the flags and the control of the starting thread (`Taint.whole`: the host may copy any register); a flush or a write-back gives durable memory the labels and answers of memory (a fault
-    byte carries the phantom answer `(0, now)`, which no take of any thread produces, in memory
+    byte carries the phantom answer `(0, now)`, which no take of any thread produces (`now` counts
+    every step of the trace and a crash keeps it, so takes of later rounds take larger steps), in memory
     and, when the byte lies in the durable range, in durable memory too; a glitched register
     likewise); a crash keeps
     the labels of durable memory and clears all others. -/
@@ -285,7 +286,7 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
   | (_, .evict w) =>
     { τ with dur := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.mem x else τ.dur x,
              durAns := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 then τ.memAns x else τ.durAns x }
-  | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot, memAns := Taint.memAnsCrash img τ.durAns, durAns := Taint.memAnsCrash img τ.durAns }
+  | (_, .crash) => { Taint.zero with mem := τ.dur, dur := τ.dur, quot := τ.quot, now := τ.now, memAns := Taint.memAnsCrash img τ.durAns, durAns := Taint.memAnsCrash img τ.durAns }
   | (_, .fault a _) =>
     { τ with memAns := fun x => if x = a then [(0, τ.now)] else τ.memAns x,
              durAns := fun x => if x = a ∧ Taint.inDurable img x then [(0, τ.now)] else τ.durAns x }

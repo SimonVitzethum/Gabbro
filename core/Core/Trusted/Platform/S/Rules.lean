@@ -78,8 +78,11 @@ def Rules.image (R : Rules) (p : String) (d : SDecl) (io : SysIO) : SImage where
     level, without and with time and in probability, keeps its probabilistic guarantees, is deterministic
     where declared, sequentially consistent without plain atomic stores, portable across store-buffer depths,
     makes progress and keeps its shares under a fair scheduler, can always go on, refines the ideal run, makes only
-    system calls the contract classifies and masks its declared faults. -/
+    system calls the contract classifies and masks its declared faults. The contract backs persistently
+    exactly the durable range the image declares, so the answers a crash keeps are those of the durable
+    contents. -/
 def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
+  (∀ x, c.persistent x = Taint.inDurable img x) ∧
   ∀ os, OsOk c os →
     (∀ tr s, SRun img os hw (SState.start os) tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img hw hw.confined →
       Guarantees tr img hw ∧ Guarantees2 tr img hw) ∧
