@@ -190,7 +190,7 @@ theorem Emits.allocS_erfuellbar :
     · intro s c0 d' he
       cases he
   · intro _ h2
-    exact absurd h2 (fun _ hmod => absurd hmod (show ¬ ((1 : Nat) % 512 = 0) from by decide))
+    exact absurd h2 (fun _ hmod => by simp only [hwZero] at hmod; omega)
   · show (0 : Nat) + 1 ≤ 2 ^ 64
     omega
 

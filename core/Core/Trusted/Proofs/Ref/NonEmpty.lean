@@ -432,7 +432,8 @@ theorem refSatisfyingRunNonTrivial :
     · intro cell hc
       change some dataCell = some cell at hc
       cases hc
-      rfl
+      intro h
+      cases h
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial trivial
