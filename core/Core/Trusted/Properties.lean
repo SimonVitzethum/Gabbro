@@ -350,8 +350,10 @@ def NoDownFlow (init : State) (steps : Run) : Prop := AllSteps init steps noDown
     no key cell (its bit would be an equality oracle on the key word); a key serves only its purpose; the
     algorithm is not chosen by an outside answer; a nonce value is never used twice with the same key; a key
     used without a nonce (a keyed hash is deterministic) serves no other step, so no released result is
-    compared against another under that key; a key leaves only by `wrap`, and only into a data cell (a wrap into
-    a nonce cell would make a nonce repeat on the hardware, which writes the wrapped key there); key and nonce
+    compared against another under that key; a key leaves only by `wrap`, and only into a data cell outside the durable region (a wrap into
+    a nonce cell would make a nonce repeat on the hardware, which writes the wrapped key there, and a wrap
+    into the durable region would let a persistence step carry the wrapped key into durable memory, where a
+    crash restores it); key and nonce
     cells have positive size. -/
 def cryptoHygienicAt (s : State) : Step → Prop
   | .access _ via .. => ∀ cell, s.cells via.loc = some cell → cell.kind ≠ .key
@@ -362,7 +364,7 @@ def cryptoHygienicAt (s : State) : Step → Prop
         (∃ cell, s.cells n = some cell ∧ cell.kind = .nonce ∧ 0 < cell.size) ∧ ((key.loc, key.gen), s.word n) ∉ s.noncesSeen) ∧
       (key.loc, key.gen) ∉ s.keysOnce ∧ (nonce = none → (key.loc, key.gen) ∉ s.keysUsed)
   | .wrap _ key dest => (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ 0 < cell.size) ∧
-      ∃ dcell, s.cells dest = some dcell ∧ dcell.kind = .data
+      ∃ dcell, s.cells dest = some dcell ∧ dcell.kind = .data ∧ s.inDurable dest = false
   | .ctEq _ a b _ => (∀ cell, s.cells a.loc = some cell → cell.kind ≠ .key) ∧
       (∀ cell, s.cells b.loc = some cell → cell.kind ≠ .key)
   | _ => True

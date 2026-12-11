@@ -354,9 +354,9 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     rw [List.getElem?_eq_getElem hil] at hr
     rw [Option.some.inj hr] at hcy hms
     rw [← List.getElem?_eq_getElem hil] at hr
-    obtain ⟨⟨cell, hcell, hkind, hkpos⟩, dcell2, hdc2, hdk⟩ := hcy
+    obtain ⟨⟨cell, hcell, hkind, hkpos⟩, dcell2, hdc2, hdk, hdnd⟩ := hcy
     obtain ⟨_, dcell, hdc, hdl, hpos, hdex, dcap, hdU, hdloc, hdw⟩ := hms
-    refine ⟨?_, ?_⟩
+    refine ⟨?_, ?_, ?_⟩
     · obtain ⟨n, size, owner, label, hc, hsz⟩ := key_created hR hr rfl hcell hkind hkpos
       rw [← hkey]
       exact ⟨n, size, owner, label, cell.purpose, hc, hsz⟩
@@ -395,6 +395,19 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         by_cases hif : StepHb run i f
         · exact stepHb_read hR hif
         · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inl ⟨c, key', dest, via, hr, hend, hvb, hgt, hif⟩)))).elim
+    · show (match (readX dom dR run).durRegion with
+        | some (b, n) => ¬ (b ≤ dest ∧ dest < b + n)
+        | none => True)
+      cases hdR : dR with
+      | none => trivial
+      | some bn =>
+        obtain ⟨b, n⟩ := bn
+        intro hcon
+        have hreg : ((State.empty dom dR).after (run.take i)).durRegion = dR :=
+          durRegion_after _ _
+        rw [hdR] at hreg
+        simp only [State.inDurable, hreg] at hdnd
+        simp [hcon] at hdnd
   · constructor <;> intro n size owner label purpose hcr
     · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
       have hget : run[i]? = some run[i] := List.getElem?_eq_getElem hk

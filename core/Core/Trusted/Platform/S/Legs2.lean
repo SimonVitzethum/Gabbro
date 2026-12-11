@@ -59,7 +59,8 @@ def WrapHealed (m dest : Nat) (own : Option Nat) : Prop :=
     nonce from a live nonce region its thread holds, whose value no other operation with the same key region
     uses, or no nonce and then a key region no other operation uses (a keyed hash is deterministic, so two
     results under one key compare their inputs); a wrap takes a live key region its thread holds and writes
-    into a live region that is no key region, which its thread holds with the right to write; every keyed hash is such an operation on its key register (as A's
+    into a live region outside the durable range that is no key region, which its thread holds with the right
+    to write; every keyed hash is such an operation on its key register (as A's
     `mac` is a cryptographic step without a nonce). Nonces are unique per key region in a start, and a key region
     used without a nonce serves one operation in a start: a key region is created at most once at an address in
     a start, and the key store gives each start its own keys (`SHw.keyOf`), so each creation has its own key.
@@ -93,7 +94,8 @@ def CryptoHygiene : Prop :=
     (∃ c size label p ly, tr.op img c = some (.alloc key size label 1 p ly) ∧ LiveAt tr img c i) ∧
     (∃ k, tr.thread i = some k ∧ HoldsAt tr img k key i) ∧
     ∃ c kind base size label, LiveKindAt tr img c i kind dest ∧ kind = 0 ∧ Allocates tr img c base size label ∧
-      base ≤ dest ∧ dest < base + size ∧ ∃ k, tr.thread i = some k ∧ HoldsWith tr img k base i true) ∧
+      base ≤ dest ∧ dest < base + size ∧ ¬ Taint.inDurable img dest ∧
+        ∃ k, tr.thread i = some k ∧ HoldsWith tr img k base i true) ∧
   (∀ i key dest j s k rip t o, tr.op img i = some (.wrap key dest) → tr[j]? = some (s, SEv.exec k rip) →
     s.threads k = some t → i < j →
     ((∃ d, img.code rip = some (.load d o)) ∨ (∃ r, img.code rip = some (.xchg o r)) ∨
@@ -107,6 +109,10 @@ def CryptoHygiene : Prop :=
   (∀ i key dest j s party ad, tr.op img i = some (.wrap key dest) →
     tr[j]? = some (s, SEv.outsideRead party ad) → i < j →
     dest ≤ ad → ad < dest + 8 →
+    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img m dest none) ∧
+  (∀ i key dest j s k n args r ps to base size w, tr.op img i = some (.wrap key dest) →
+    tr[j]? = some (s, SEv.call k n args r ps) → img.io.grants n args = some (to, base, size, w) →
+    i < j → base < dest + 8 → dest < base + size →
     ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img m dest none)
 
 /-- The instructions, system calls and flushes of thread `k` strictly between `i` and `j`. -/
