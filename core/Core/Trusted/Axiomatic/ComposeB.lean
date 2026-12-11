@@ -85,7 +85,8 @@ def endStep (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Na
     `k`'s first send that has not arrived ends its stretch (the step is kept, the rest dropped until a
     crash — its own, or the peer's, shown by such a first post-crash arrival — begins a new one), since a
     loss restarts neither end. -/
-def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (k : Nat) :
+open Classical in
+noncomputable def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (k : Nat) :
     List (Option (Bool × Nat)) :=
   let (_, mine, peer, peerCh) := linkSide l k
   ((List.range (xs k).size).foldl (fun acc i =>

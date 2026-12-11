@@ -45,7 +45,7 @@ theorem miscRun_requiredOrdered : RequiredOrdered miscRun := by
 /-- The run of the other kinds of step keeps every guarantee of A. -/
 theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) miscRun := by
   have hctx : ∀ r ∈ miscRun, r.ctx = 0 := oneCtx_of_all rfl
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, miscRun_requiredOrdered⟩, ?_,
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, miscRun_requiredOrdered⟩, ?_,
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, ?_, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
