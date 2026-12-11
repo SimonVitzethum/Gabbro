@@ -403,8 +403,16 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       | some bn =>
         obtain ⟨b, n⟩ := bn
         intro hcon
-        have hreg : ((State.empty dom dR).after (run.take i)).durRegion = dR :=
-          durRegion_after _ _
+        have hreg : ((State.empty dom dR).after (run.take i)).durRegion = dR := by
+          have hgen : ∀ (s : State) (steps : Run), (s.after steps).durRegion = s.durRegion := by
+            intro s steps
+            induction steps generalizing s with
+            | nil => rfl
+            | cons r rest ih =>
+              show ((Step.apply s r).after rest).durRegion = s.durRegion
+              rw [ih]
+              cases r <;> rfl
+          exact hgen _ _
         rw [hdR] at hreg
         simp only [State.inDurable, hreg] at hdnd
         simp [hcon] at hdnd
