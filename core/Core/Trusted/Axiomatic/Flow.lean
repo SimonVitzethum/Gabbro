@@ -42,9 +42,12 @@ def CryptoHygiene (x : Execution) : Prop :=
         ∀ nl', nonce' ≠ some (nl', v)) ∧
   (∀ i c key dest, x.event i = some (.wrap c key dest) →
     (∃ n size owner label purpose, x.Created n key.base size key.gen owner label .key purpose ∧ 0 < size) ∧
-    ∃ b size gen owner label kind purpose n, x.Created n b size gen owner label kind purpose ∧
+    (∃ b size gen owner label kind purpose n, x.Created n b size gen owner label kind purpose ∧
       b = dest ∧ 0 < size ∧ x.LiveAt i b gen ∧ kind = .data ∧
       ∃ hd, x.Holds c hd i ∧ hd.base = b ∧ hd.gen = gen ∧ hd.write = true) ∧
+    (match x.durRegion with
+    | some (b, n) => ¬ (b ≤ dest ∧ dest < b + n)
+    | none => True)) ∧
   (∀ i c a b dur fa fb, x.event i = some (.ctEq c a b dur fa fb) →
     (∀ n size owner label purpose, x.Created n a.base size a.gen owner label .key purpose → False) ∧
     (∀ n size owner label purpose, x.Created n b.base size b.gen owner label .key purpose → False)) ∧
