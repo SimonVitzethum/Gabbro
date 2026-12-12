@@ -17,8 +17,10 @@ public import Core.Trusted.Goal.Legs2
   `RefinesIdealA` states the refinement for every start state; its proof is the Sim
   reduction for A, the next M4 step (the generic construction does not refine for arbitrary
   machines, `race_not_refines`). The statement quantifies over the code's start states
-  (`codeInit`) only: from an arbitrary state the `sharedCells` invariant that makes the
-  classification private-or-visible sound need not hold, and refinement can fail there.
+  (`codeInit`) and over runs that keep the held-cap discipline (every memory access through
+  a handle register goes through a handle the acting context holds): from an arbitrary
+  state, or through an unheld handle (the initial `noCap` registers included), the
+  private-or-visible classification is unsound and refinement can fail.
 -/
 
 @[expose] public section
@@ -91,13 +93,28 @@ theorem implA_forces_preempt {code : Code} {decl : Decl} {hw : Hw} {c c' : Ctx}
       some c' :=
   rfl
 
-/-- Refinement on A (statement): from every start state of the code, every run shows the
-    visible steps of an ideal run of `implA` that leaves suspended only contexts the run
-    leaves inside a unit, takes the same faults in the units they struck in, forces out the
-    preempted, and ends every context at a crash. The proof is the Sim reduction for A, the
-    next M4 step. -/
+def HeldCapStep (u : CSys) (l : Option (CEv × Bool)) : Prop :=
+  ∀ (c : Ctx) (r : Option Step) (vis : Bool) (d cell w : Nat) (b : Bool),
+    l = some (.act c r vis d cell w, b) →
+    (∀ (cap : Cap) (ev : Event) (a : Option Msg) (du : Nat),
+      r = some (.access c cap ev a du) → cap ∈ u.ref.held c) ∧
+    (∀ (ca cb : Cap) (du : Nat), r = some (.ctEq c ca cb du) →
+      ca ∈ u.ref.held c ∧ cb ∈ u.ref.held c)
+
+"/-- Refinement on A (statement): from every start state of the code, every run that keeps
+    the held-cap discipline shows the visible steps of an ideal run of `implA` that leaves
+    suspended only contexts the run leaves inside a unit, takes the same faults in the units
+    they struck in, forces out the preempted, and ends every context at a crash. The proof
+    is the Sim reduction for A, the next M4 step. -/
 def RefinesIdealA (code : Code) (decl : Decl) (hw : Hw) : Prop :=
-  ∀ (dom : Ctx → Domain) (dur : Option (Nat × Nat)),
+  ∀ (dom : Ctx → Domain) (dur : Option (Nat × Nat))
+    (ls : List (Option (CEv × Bool))) (t : CSys),
+    IdealRun.Path (implA code decl hw)
+        (fun s l => HeldCapStep s l) (codeInit code dom dur) ls t →
+    ∃ t' obs, IdealRun.IRun (implA code decl hw)
+        (fun c => ¬ IdealRun.Done (implA code decl hw) c t) []
+        (codeInit code dom dur) obs t' ∧
+      IdealRun.Hoist (implA code decl hw) obs (ls.filter (implA code decl hw).shown)
     IdealRun.RefinesIdeal (implA code decl hw) (codeInit code dom dur)
 
 end Gabbro.Core.Ref
