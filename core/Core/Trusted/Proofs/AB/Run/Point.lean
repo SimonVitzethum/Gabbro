@@ -147,17 +147,17 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     word (zero, with no certainly surviving update, when it names none). -/
 theorem cryptoNonce_reads {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run)
-    {i : Nat} {c : Ctx} {key : Handle} {purpose algo d nf : Nat} {nl : Nat}
-    (he : (readX dom dR run).event i = some (.crypto c key
+    {i : Nat} {c : Ctx} {key : Handle} {purpose algo d : Nat} {nf : Option Nat} {nl : Nat}
+    (he : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event i = some (.crypto c key
       (some (nl, ((State.empty dom dR).after (run.take i)).word nl)) purpose algo d nf)) :
-    (∃ w, nf = some w ∧ (readX dom dR run).Updates w nl ∧
-      (readX dom dR run).UpdateValue w (((State.empty dom dR).after (run.take i)).word nl) ∧ w < i ∧
-      ¬ Hb (readX dom dR run) i w ∧ (readX dom dR run).Survives w nl i ∧
-      ∀ u, (readX dom dR run).Updates u nl → Hb (readX dom dR run) w u →
-        Hb (readX dom dR run) u i → ¬ (readX dom dR run).SurelySurvives u nl i) ∨
+    (∃ w, nf = some w ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Updates w nl ∧
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).UpdateValue w (((State.empty dom dR).after (run.take i)).word nl) ∧ w < i ∧
+      ¬ Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) i w ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Survives w nl i ∧
+      ∀ u, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Updates u nl → Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) w u →
+        Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) u i → ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).SurelySurvives u nl i) ∨
     (nf = none ∧ ((State.empty dom dR).after (run.take i)).word nl = 0 ∧
-      ∀ u, (readX dom dR run).Updates u nl → Hb (readX dom dR run) u i →
-        ¬ (readX dom dR run).SurelySurvives u nl i) := by
+      ∀ u, (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Updates u nl → Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) u i →
+        ¬ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).SurelySurvives u nl i) := by
   have hil : i < run.length := (reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)).1
   have hstep : ∃ key' algo', run[i] = .crypto c key' (some nl) purpose algo' d ∧
       nf = visibleUpdate ((State.empty dom dR).after (run.take i)).durRegion
