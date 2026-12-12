@@ -498,7 +498,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     have hgetj : run[j]? = some (Step.persist c' via') := by
       rw [List.getElem?_eq_getElem hk, hrj]
     have hvia : via'.loc = dest := by
-      rw [← hv]
+      subst hv
       exact hloc
     obtain ⟨k, c₃, via₂, w', authBy₂, dur₂', hik, hkj, hrk, hw', hloc'⟩ :=
       hR.guar.cryptoHygienic.2.2.2 i j c key' dest c' via' hrw hgetj (hR.hb i j hb) hvia
