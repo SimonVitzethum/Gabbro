@@ -17,11 +17,11 @@ public meta def pinTableMid2 : Array (Name × UInt64) :=
   (`Gabbro.Core.Katalog.Rows.RowsSeparatedAussage, 824415944629355870),
   (`Gabbro.Core.Katalog.Rows.GuardRowsBetweenAussage, 3957575223615858452),
   (`Gabbro.Core.Katalog.Rows.NoCrossDomainHammerAussage, 5521555312361055092),
-  (`Gabbro.Core.Assumption.Clause.ClauseSyntaxStatement, 14794693926213197431),
-  (`Gabbro.Core.Assumption.Clause.ClauseSoundStatement, 17281338360961677042),
-  (`Gabbro.Core.Assumption.Clause.ClauseCompleteStatement, 10204605092351330131),
-  (`Gabbro.Core.Assumption.Clause.ClauseDecisionStatement, 15072486704886167263),
-  (`Gabbro.Core.Assumption.Clause.ClauseSatisfiableStatement, 18446598907712259983),
+  (`Gabbro.Core.Assumption.Clause.ClauseSyntaxStatement, 18043043129872399146),
+  (`Gabbro.Core.Assumption.Clause.ClauseSoundStatement, 405058540222407360),
+  (`Gabbro.Core.Assumption.Clause.ClauseCompleteStatement, 10820005004490474002),
+  (`Gabbro.Core.Assumption.Clause.ClauseDecisionStatement, 12344330447384036124),
+  (`Gabbro.Core.Assumption.Clause.ClauseSatisfiableStatement, 2336714859792689380),
 ]
 
 end Gabbro.Core.Waechter
