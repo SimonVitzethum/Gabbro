@@ -3,9 +3,7 @@ module
 public import Core.Trusted.Platform.S.Live
 
 /-
-  Machine S read as an implementation of the ideal run. A label is the event with the words the step touched
-  from the state before it (`SInstr.micro` records; address and word of drained/called stores; for a call
-  stopping a thread also its drained stores).
+  Machine S read as an implementation of the ideal run; a label is the event with the words it touched.
 -/
 
 @[expose] public section
@@ -23,17 +21,11 @@ def Pending.word (p : Pending) : Nat := read64 (fun i => p.bytes.getD i 0) 0
 /-- The words step `e` from `u` touches, as `(kind, address, value)` records. -/
 def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × Nat × Nat) :=
   match e with
-  | .exec k rip => match u.threads k with
-      | some t => match img.code rip with
-        | some i => i.micro t u.mem
-        | none => []
-      | none => []
+  | .exec k rip => ((u.threads k).bind fun t => (img.code rip).map fun i => i.micro t u.mem).getD []
   | .drain _ p => [(0, p.addr, p.word)]
   | .call k n args _ ps => ps.map (fun p => (0, p.addr, p.word)) ++
       match os.stops n args with
-      | some j => if j = k then [] else match u.threads j with
-          | some t => t.buf.map (fun p => (0, p.addr, p.word))
-          | none => []
+      | some j => if j = k then [] else ((u.threads j).map fun t => t.buf.map (fun p => (0, p.addr, p.word))).getD []
       | none => []
   | _ => []
 
