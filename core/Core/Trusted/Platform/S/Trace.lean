@@ -134,6 +134,7 @@ def STrace.thread (tr : STrace) (i : Nat) : Option Nat :=
     | .call k .. => some k
     | .flush k _ => some k
     | .trap k => some k
+    | .wait k => some k
     | _ => none
 
 /-- The thread `k` as it was before the step at `i`. -/
@@ -159,6 +160,13 @@ def CrashBetween (tr : STrace) (a b : Nat) : Prop :=
 def STrace.ends (tr : STrace) (i k : Nat) : Prop :=
   ∃ s k' n args r ps, tr[i]? = some (s, SEv.call k' n args r ps) ∧ (s.threads k).map Thread.done = some false ∧
     ((tr[i + 1]?).bind fun p => p.1.threads k).map Thread.done = some true
+
+/-- The end of thread `k` at the last step of the trace, read from the final state `s` of the run: a call at
+    `i` with `i + 1 = tr.length` after which the thread has exited. -/
+def STrace.endsEnd (tr : STrace) (s : SState) (i k : Nat) : Prop :=
+  ∃ k' n args r ps st, tr[i]? = some (st, SEv.call k' n args r ps) ∧
+    (st.threads k).map Thread.done = some false ∧ i + 1 = tr.length ∧
+    (s.threads k).map Thread.done = some true
 
 /-- The step at `i` forces out thread `j`: a stop call of another thread that names it while it runs. -/
 def STrace.stops (tr : STrace) (img : SImage) (i j : Nat) : Prop :=

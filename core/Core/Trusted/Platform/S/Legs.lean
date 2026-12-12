@@ -139,8 +139,8 @@ def DomainAtEnd (k : Nat) (t : Thread) (d : Nat) : Prop :=
     `CrashScoped`); every allocation of the durable region has the kind of every earlier one, is made by a
     thread of the same domain, and has a label the earlier label flows into (what the region keeps over a
     crash never becomes data of another kind, of another domain or of a lower label, as A and B keep the
-    contents only then); and a mapping at an address the program chooses (`SysIO.fixed`) overlaps no earlier
-    mapping of the same start (the operating system keeps the mappings it chooses apart, `FreshMaps`); a region
+    contents only then); and a     mapping at an address the program chooses (`SysIO.fixed`) overlaps no earlier
+    mapping of the same start (the machine keeps the mappings the host chooses apart); a region
     ends only by a thread that holds it, while it is live, and a free (which lets the memory be reused) needs the
     right to write, as A's free, quarantine and revoke. -/
 def MemSafe : Prop :=
@@ -178,6 +178,7 @@ def MemSafe : Prop :=
     regions live at one step that overlap are one allocation. -/
 def Disjoint : Prop :=
   (∀ c b s l, Allocates tr img c b s l → 0 < s ∧ s % 8 = 0 ∧ b % 8 = 0) ∧
+  (∀ c b s l k p ly, tr.op img c = some (.alloc b s l k p ly) → ∀ o ∈ ly, o.2 = 8) ∧
   ∀ i c c' b s l b' s' l', LiveAt tr img c i → LiveAt tr img c' i → Allocates tr img c b s l →
     Allocates tr img c' b' s' l' → b < b' + s' → b' < b + s → c = c'
 
@@ -241,8 +242,8 @@ def Confined : Prop :=
 /-- Leak freedom on S: when a thread exits by its own call, every region it holds has ended before, in
     happens-before, after its last allocation (the regions of a thread forced out pass to the thread that
     stopped it, whose exit checks them). -/
-def NoLeak : Prop :=
-  ∀ i k base, tr.ends i k → tr.thread i = some k → HoldsAt tr img k base i →
+def NoLeak (s : SState) : Prop :=
+  ∀ i k base, (tr.ends i k ∨ tr.endsEnd s i k) → tr.thread i = some k → HoldsAt tr img k base i →
     ∃ c s l f, Allocates tr img c base s l ∧ c < f ∧ (∀ m s' l', c < m → m < i → ¬ Allocates tr img m base s' l') ∧
       EndsRegion tr img f base ∧ SHb tr img f i
 
@@ -258,25 +259,17 @@ def StoresSecret (w k a : Nat) : Prop :=
 /-- The byte `a` lies in the durable region the text declares (words of eight bytes). -/
 def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 * b ≤ a ∧ a < 8 * b + 8 * n
 
-/-- Erasure on S: when a thread leaves a domain, its store buffer is empty, and after the instruction that
-    leaves, its registers but the stack pointer hold zero, its flags are those of comparing zero with zero (what
-    `cmp r, r` on a cleared register leaves, a value that carries no data), and the stack pointer carries no data
-    above the new domain's level (as A clears the whole control of the context), the quotient the core keeps
-    of the last division carries none either (a faulting division of any thread reads it transiently; the
-    program clears it with a division of its own), and every word
-    of secret data that a thread of the domain stored before, in this start, or in an earlier one when the
-    word lies in the durable region (a secret made durable survives a crash; every other memory of an earlier
-    start the operating system took back, and a fresh mapping reads zero, as A and B end every cell outside
-    the durable region at a crash), by an instruction or through the operating system, has been overwritten
-    with zero after the store and before the leaving, in happens-before, and the zero has left the store buffer
-    of its thread by the leaving (no store of that thread to the word is still pending); in the durable region
-    the zero has
-    also reached durable memory before the leaving (a completed flush of its line while memory holds it), as A's `erase`
-    clears durable contents. -/
-def Erasure : Prop :=
+/-- Erasure on S: when a thread leaves a domain, its store buffer is empty; after the leaving instruction
+    (or in the final state `s`, when it is the trace's last step) its registers but the stack pointer hold zero,
+    its flags carry no data, and the stack pointer and the core's last quotient carry none above the new
+    domain's level; and every secret word stored before (in this start, or an earlier one in the durable
+    region) has been overwritten with zero, in happens-before, the zero out of its thread's buffer and, in the
+    durable region, reached durable memory before the leaving. -/
+def Erasure (s : SState) : Prop :=
   ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') →
     (∀ t, tr.threadAt i k = some t → t.buf = []) ∧
     (∀ t, tr.threadAt (i + 1) k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0) ∧
+    (∀ t, i + 1 = tr.length → s.threads k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0) ∧
     LFlows ((tr.taint img (i + 1)).reg k .rsp) (img.decl.level d') ∧
     LFlows (tr.taint img (i + 1)).quot (img.decl.level d') ∧
     ∀ d, DomainAt tr img k i d → ∀ w k' a, w < i → StoresSecret tr img w k' a →
@@ -340,16 +333,16 @@ def Typed : Prop :=
     tr.op img c = some (.alloc base size label kind purpose ly) ∧ base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧
     LiveAt tr img c i ∧ (a.addr - base, 8) ∈ ly ∧ a.addr % 8 = 0
 
-/-- The guarantees of a run of a compiled program on S. -/
-structure Guarantees : Prop where
+/-- The guarantees of a run of a compiled program on S, ending in state `s`. -/
+structure Guarantees (s : SState) : Prop where
   memSafe : MemSafe tr img
   disjoint : Disjoint tr img
   raceFree : RaceFree tr img
   lockDiscipline : LockDiscipline tr img
   lockExclusive : LockExclusive tr img
   confined : Confined tr img hw
-  noLeak : NoLeak tr img
-  erasure : Erasure tr img
+  noLeak : NoLeak tr img s
+  erasure : Erasure tr img s
   memoryWithin : MemoryWithin tr img
   noDownFlow : NoDownFlow tr img
   clausesKept : ClausesKept tr img

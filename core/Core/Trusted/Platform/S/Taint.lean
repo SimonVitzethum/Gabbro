@@ -161,8 +161,8 @@ def Taint.stepLabel (τ : Taint) (ch : SpecStep) : Nat :=
     memory; the result of a system call, and what the operating system stores with it, carries the arguments
     and control of the call, the range of memory the call reads and, for an input, the label the text
     declares for its question; a thread the call starts begins with the labels of the whole register file,
-    the flags and the control of the starting thread (`Taint.whole`: the host may copy any register); a flush or a write-back gives durable memory the labels and answers of memory (a fault
-    byte carries the phantom answer `(0, now)`, which no take of any thread produces (`now` counts
+    the flags and the control of the starting thread (`Taint.whole`: the host may copy any register); a flush or a write-back gives durable memory the labels and answers of memory     (a fault
+    byte carries the phantom label `1 <<< 64` and the phantom answer `(0, now)`, which no take of any thread produces (`now` counts
     every step of the trace and a crash keeps it, so takes of later rounds take larger steps), in memory
     and, when the byte lies in the durable range, in durable memory too; a glitched register
     likewise); a crash restores
@@ -322,7 +322,9 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
              durAns := fun x => if w * 8 ≤ x ∧ x < w * 8 + 8 ∧ Taint.inDurable img x then τ.memAns x else τ.durAns x }
   | (_, .crash) => { Taint.zero with mem := fun x => if Taint.inDurable img x then τ.dur x else 0, dur := τ.dur, quot := τ.quot, now := τ.now, memAns := Taint.memAnsCrash img τ.durAns, durAns := Taint.memAnsCrash img τ.durAns }
   | (_, .fault a _) =>
-    { τ with memAns := fun x => if x = a then [(0, τ.now)] else τ.memAns x,
+    { τ with mem := fun x => if x = a then τ.mem x ||| (1 <<< 64) else τ.mem x,
+             dur := fun x => if x = a ∧ Taint.inDurable img x then τ.dur x ||| (1 <<< 64) else τ.dur x,
+             memAns := fun x => if x = a then [(0, τ.now)] else τ.memAns x,
              durAns := fun x => if x = a ∧ Taint.inDurable img x then [(0, τ.now)] else τ.durAns x }
   | (_, .glitch k r _) =>
     { τ with reg := fun k' q => if k' = k ∧ q = r then τ.reg k' q ||| (1 <<< 64) else τ.reg k' q,

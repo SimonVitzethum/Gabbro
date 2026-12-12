@@ -5,22 +5,14 @@ public import Core.Trusted.Ideal
 
 /-
   The statements about S that compare runs or follow a run without end, on S's trace alone: noninterference
-  (without and with time), determinism, sequential consistency of race-free code without plain atomic stores,
-  portability across x86-64 processors of every store-buffer depth, progress and availability under a fair
-  scheduler, and refinement of the ideal run built from S. Inputs and outputs are the system calls the host
-  contract classifies; the observer at level `ℓ` (a set of compartments) sees the outputs on channels within
-  `ℓ` (of a declared release only that it happened), every question asked, and what the threads of
-  domains within `ℓ` read; the time of a step is the number of thread steps before it, every instruction
-  counting alike, and what a co-resident party measures besides is observed at every level: the address
-  every access, flush and transient run touches, the direction of every conditional jump, the operands of
-  every division and of every unkeyed hash, the arguments of every system call with the bytes the host reads
-  for it (an output's payload under a blind contract aside) and, unless the hardware runs them in time independent of their data (`SHw.doit`) and no
-  co-resident party samples the buffers of the core (`SHw.sampling`), the operands of every arithmetic
-  instruction and comparison, the values register moves and `setcc` write and the words memory accesses
-  move; and every value a co-resident party samples
-  (a buffer, a register, memory), whatever the rows, since rows 12 and 15 leave no such sample. A thread advances when it makes a system call
-  that reaches the outside or starts or ends a thread, or a synchronising step of the language (a region
-  given to a party without a window onto it yet; a join and a lock are no progress, as in A).
+  (without and with time), determinism, sequential consistency, portability across store-buffer depths,
+  progress under a fair scheduler, and refinement of the ideal run. The observer at level `ℓ` sees the
+  outputs on channels within `ℓ`, every question asked, and what threads of domains within `ℓ` read; a
+  step's time is the number of thread steps before it. Besides, every level observes what a co-resident
+  party measures: access addresses, jump directions, division and hash operands, system-call arguments
+  with the bytes read for them, sampled values, and (unless `SHw.doit` and no sampling) arithmetic
+  operands and the words accesses move. A thread advances on a call reaching outside, starting or ending
+  a thread, or a synchronising step (a give to a party without a window yet; a join or lock is none).
 -/
 
 @[expose] public section
@@ -33,12 +25,13 @@ def SEv.thread : SEv → Option Nat
   | .call k .. => some k
   | .flush k _ => some k
   | .trap k => some k
+  | .wait k => some k
   | _ => none
 
-/-- The runs of an image from its start under `os` and `hw`, along which the operating system maps fresh
-    memory (`FreshMaps`) and the outside writes only what it was given (`OutsideKeeps`). -/
+/-- The runs of an image from its start under `os` and `hw`, along which the outside writes only through
+    the windows it was given (`OutsideKeeps`); fresh mappings are the machine's (`SStep.call`). -/
 def Runs (img : SImage) (os : Os) (hw : SHw) (tr : STrace) : Prop :=
-  (∃ s, SRun img os hw (SState.start os) tr s) ∧ FreshMaps img.io img.decl.durable tr ∧ OutsideKeeps tr img hw hw.confined
+  (∃ s, SRun img os hw (SState.start os) tr s) ∧ OutsideKeeps tr img hw hw.confined
 
 section
 variable (img : SImage)

@@ -75,6 +75,7 @@ inductive SEv where
   | sampled (src : Src) (v : Nat)
   | trap (k : Nat)
   | flushDone (k addr : Nat)
+  | wait (k : Nat)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=
@@ -148,13 +149,25 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .setcc d cc => [(2, word (t.reg d / 256 * 256 + if cc.holds t.flags then 1 else 0), 0)]
   | _ => []
 
+/-- The displacement of a memory operand has an encoding on x86-64: a sign-extended 32-bit number. -/
+def Mem.encodable (o : Mem) : Bool := decide (o.disp < 2 ^ 31 ∨ (2 ^ 64 - 2 ^ 31 ≤ o.disp ∧ o.disp < 2 ^ 64))
+
+/-- Every operand of the instruction has an encoding on x86-64 (a sign-extended 32-bit displacement, a
+    64-bit immediate); an instruction without one is no instruction of the hardware, and no step of S,
+    architectural or transient, runs it. Jump targets are instruction indices, whose byte offsets the
+    assembler owes. -/
+def SInstr.encodable : SInstr → Bool
+  | .load _ o | .store o _ | .xchg o _ | .cmpxchg o _ | .clflush o => o.encodable
+  | .movRI _ imm => decide (imm < 2 ^ 64)
+  | _ => true
+
 /-- The choice `ch` of a transient run of thread `t` over memory `m` fits where the run stands: the next
     instruction runs transiently; the run is sent where the hardware may send it; a jump, a conditional jump, a
     load, `mfence`, a locked instruction, `clflush`, a faulting division or a system call stands where the
     choice names one, with a source that holds a word the core forwards. -/
 def SpecStep.Fits (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat → Src → Option Nat) (start : Nat)
     (t : Thread) (m : Bytes) : SpecStep → Prop
-  | .exec => ∃ i t' m', code t.rip = some i ∧ (i = .lfence → hw.specBarrier = false) ∧ i ≠ .syscall ∧
+  | .exec => ∃ i t' m', code t.rip = some i ∧ i.encodable = true ∧ (i = .lfence → hw.specBarrier = false) ∧ i ≠ .syscall ∧
       (∀ d k a, i = .mac d k a → hw.specBarrier = false ∨ hw.specFollowsCode = false) ∧ Exec hw start m t i t' m'
   | .redirect _ => hw.specFollowsCode = false
   | .sls => ∃ k, code t.rip = some (.jmp k)
@@ -171,24 +184,16 @@ def SpecStep.Fits (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat �
       samp none vs = some v
   | .pastCall => code t.rip = some .syscall
 
-/-- A transient run of thread `t` over memory `m` along the script `sc` of the hardware's choices, showing the
-    records `obs`: on a private copy of its registers, buffer and memory, the thread executes instructions it
-    later undoes. Where the predictor speaks (the environment trains it, so the script is the environment's), a
-    conditional jump goes the predicted way and any instruction may be taken for a jump to the predicted address
-    (straight-line speculation, branch-type confusion); elsewhere a jump resolves with the real flags. A load may
-    read memory past the thread's own newer buffered stores (a bypassed store, where the hardware has no row
-    `dataIndependent`; older ones may still forward to it) or take a word the core still holds from a source the
-    script names (`samp`, given the address the load reads, gives its value if the core may forward it from
-    there: `SState.sampleOf`), `mfence` does not stop it, `lfence` only where the hardware
-    makes it a barrier, a locked instruction, `clflush`, a faulting division and a system call (`syscall` is no
-    speculation barrier) do not stop it, and it ends at any point, at a keyed hash where the hardware has a
-    speculation barrier and speculation follows the code, or at an instruction that cannot run. A run uses the keys of the start it is in
-    (`start`). The script holds every choice of the run and no value: the values follow from the state. -/
+/-- A transient run of thread `t` over memory `m` along the script `sc`, showing `obs`: on a private copy, the
+    thread executes instructions it later undoes. A conditional jump goes the predicted way, a load may bypass
+    buffered stores or take a word from a named source (`samp`, `SState.sampleOf`), `mfence`, `lfence` (where a
+    barrier), locked instructions, `clflush`, a faulting division and a system call do not stop it; it ends at
+    any point or where a choice does not fit. The script holds every choice and no value. -/
 inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat → Src → Option Nat) (start : Nat) :
     Thread → Bytes → List SpecStep → List (Nat × Nat × Nat) → Prop where
   | stop (t : Thread) (m : Bytes) : Transient code hw samp start t m [] []
   | exec {t t' : Thread} {m m' : Bytes} {i : SInstr} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
-      code t.rip = some i → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall → (∀ d k a, i = .mac d k a → hw.specBarrier = false ∨ hw.specFollowsCode = false) →
+      code t.rip = some i → i.encodable = true → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall → (∀ d k a, i = .mac d k a → hw.specBarrier = false ∨ hw.specFollowsCode = false) →
       Exec hw start m t i t' m' →
       Transient code hw samp start t' m' sc rest → Transient code hw samp start t m (.exec :: sc) (i.micro t m ++ rest)
   | redirect {t : Thread} {m : Bytes} {target : Nat} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :

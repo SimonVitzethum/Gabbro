@@ -200,15 +200,16 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ReachesBy (M.step p h) (M.init p) es u ∧ ¬ (M.AList p h es).getD j True) ∧
   (∀ j, j < (M.BList "" hwZero (Execution.ofList [] fun _ => 0)).length → j ∉ bBuiltIn → ∃ p h, ¬ M.accepts p ∧
     M.rowsHold p h ∧ ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD j True) ∧
-  (∀ j, j < (sRunList [] (M.simage "") S.shwZero).length → ∃ p os hw tr, ¬ M.accepts p ∧ M.hwOkS p hw ∧
+  (∀ j, j < (sRunList [] (M.simage "") S.shwZero (S.SState.start S.genericOs)).length → ∃ p os hw tr s, ¬ M.accepts p ∧ M.hwOkS p hw ∧
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
-    ¬ (sRunList tr (M.simage p) hw).getD j True) ∧
+    ¬ (sRunList tr (M.simage p) hw s).getD j True) ∧
   (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ => False, fun _ _ => none, fun _ => false, fun _ => false, fun _ => 0,
       ⟨false, false, false, 0⟩, fun _ _ _ _ _ => 0, fun _ _ _ _ => ⟨false, false, false, 0⟩, fun _ _ => none,
-      fun _ _ => 0, fun _ => ⟨false, false, false, 0⟩, fun _ _ regs _ => regs, fun _ _ _ f => f⟩
+      fun _ _ => 0, fun _ => ⟨false, false, false, 0⟩, fun _ _ regs _ => regs, fun _ _ _ f => f,
+      fun _ _ => false, fun _ _ _ => none, fun _ => false⟩
       ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ _ _ => ⟨false, false, false, 0⟩,
         fun _ _ _ => ⟨false, false, false, 0⟩, fun _ => 0, fun _ => 0, false, false,
-        fun _ _ _ _ => (0, 0, ⟨false, false, false, 0⟩), false, false, fun _ => false, 4096, false, true, true⟩).length →
+        fun _ _ _ _ => (0, 0, ⟨false, false, false, 0⟩), false, false, fun _ => false, 4096⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ M.SRealises p) ∧
@@ -384,7 +385,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     IdealRun.RunWithUnit (implB (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
       (M.decl p).outside (durableOfText p)) []) ∧
   (∃ p os hw, ∃ tr : S.STrace, ∃ s, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ hw.sampling = true ∧
-    S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧ S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧
+    S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧
     S.OutsideKeeps tr (M.simage p) hw hw.confined ∧ (∀ c, IdealRun.Done (S.implS (M.simage p) os hw) c s) ∧
     (∃ pre post j a₁ a₂ r v, ∃ s₁ s₂ s₃ : S.SState,
       tr = pre ++ (s₁, .exec j a₁) :: (s₂, .sampled (.reg j r) v) :: (s₃, .exec j a₂) :: post ∧

@@ -16,9 +16,8 @@ public import Core.Trusted.Platform.S.TraceOut
   completely before the call returns (a host whose stop only signals the thread, as `tgkill`, keeps no
   contract with a stop call), and has no step for a stop that names the calling thread itself; opens and
   closes windows exactly for the window calls; maps at the address the program passes for the fixed mapping;
-  and, along a run, maps fresh memory: zero, and apart from every other mapping of the same start.
-  FreshMaps (below) is a premise on traces, not a field of `OsOk`: an operating system that maps stale
-  content breaks no `OsOk` field, only that premise, which every S leg that needs it carries.
+  and maps fresh memory: the machine zeroes a fresh range itself (`SStep.call` with `Os.maps`, which `OsOk`
+  ties to this contract), persistent bytes keeping their contents, and keeps the host's own ranges apart.
 -/
 
 @[expose] public section
@@ -51,9 +50,10 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   /-- Every other answer depends on memory only where the call reads it. -/
   readsOnly : ∀ n args v v' r ps, c.io.input n args = none → SameReads c n args v v' → os.answer n args v r ps →
     os.answer n args v' r ps
-  /-- The operating system stores only into the range of memory the call names. -/
-  stores : ∀ n args view r ps, os.answer n args view r ps → ∀ p ∈ ps, ∃ a len,
-    c.io.fills n args = some (a, len) ∧ a ≤ p.addr ∧ p.addr + p.bytes.length ≤ a + len
+  /-- The operating system stores only bytes into the range of memory the call names. -/
+  stores : ∀ n args view r ps, os.answer n args view r ps → ∀ p ∈ ps, (∀ b ∈ p.bytes, b < 256) ∧
+    p.addr + p.bytes.length ≤ 2 ^ 64 ∧ ∃ a len, c.io.fills n args = some (a, len) ∧ a ≤ p.addr ∧
+      p.addr + p.bytes.length ≤ a + len
   /-- Only the start call starts a thread, at the address and with the stack pointer the program passes as
       its first two arguments; it may fail and start none. -/
   spawns : ∀ n args e sp, os.spawn n args = some (e, sp) → n = c.spawnCall ∧ e = args.getD 0 0 ∧ sp = args.getD 1 0
@@ -69,9 +69,9 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
     r = 2 ^ 64 - 1
   /-- A stop call returns zero. -/
   stopAnswer : ∀ n args view r ps, c.io.stops n = true → os.answer n args view r ps → r = 0
-  /-- A fixed mapping maps at the address the program passes, or fails. -/
+  /-- A fixed mapping maps at the address the program passes, or fails with an answer that is no success. -/
   mapsFixed : ∀ n args view r ps, c.io.fixed n = true → os.answer n args view r ps →
-    r = args.getD 0 0 ∨ c.io.maps n args r = none
+    r = args.getD 0 0 → c.io.maps n args r ≠ none
   /-- The operating system backs exactly the addresses the contract names with persistent memory. -/
   persists : ∀ x, os.persistent x = c.persistent x
   /-- Where the output path is blind, the host answers an output alike whatever its payload in the
@@ -86,23 +86,10 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   /-- A call keeps the registers and the flags the contract says it keeps. -/
   keepsRegs : ∀ n args regs f r, c.io.keeps r = true → os.callRegs n args regs f r = regs r
   keepsFlags : ∀ n args regs f, c.io.keepsFlags = true → os.callFlags n args regs f = f
-
-/-- The range `[a, a + len)` is the durable region `dur` declares (in words of eight bytes). -/
-def IsDurable (dur : Option (Nat × Nat)) (a len : Nat) : Prop := ∃ b n, dur = some (b, n) ∧ a = 8 * b ∧ len = 8 * n
-
-/-- Along the trace, the operating system keeps the part of the contract that spans calls: every mapping maps
-    memory that reads zero right after the call, but a mapping of the durable region `dur`, which keeps what
-    memory holds there (what durable memory kept over a crash); and a mapping whose address it chooses overlaps
-    no earlier mapping of the same start. That a mapping at an address the program chooses overlaps none is
-    the program's duty, a leg (`MemSafe`), not part of this premise. -/
-def FreshMaps (io : SysIO) (dur : Option (Nat × Nat)) (tr : STrace) : Prop :=
-  (∀ i s k n args r ps a len, tr[i]? = some (s, SEv.call k n args r ps) → io.maps n args r = some (a, len) →
-    ∀ s' e, tr[i + 1]? = some (s', e) → ∀ x, a ≤ x → x < a + len →
-      (¬ IsDurable dur a len → s'.mem x = 0) ∧ (IsDurable dur a len → s'.mem x = s.mem x)) ∧
-  ∀ i j s s' k k' n n' args args' r r' ps ps' a len a' len', i < j → ¬ CrashBetween tr i j →
-    tr[i]? = some (s, SEv.call k n args r ps) → tr[j]? = some (s', SEv.call k' n' args' r' ps') →
-    io.maps n args r = some (a, len) → io.maps n' args' r' = some (a', len') → io.fixed n' = false →
-    a + len ≤ a' ∨ a' + len' ≤ a
+  /-- The host maps where the contract says it maps, so the machine zeroes exactly those ranges. -/
+  mapsAgree : ∀ n args r, os.maps n args r = c.io.maps n args r
+  /-- The host's fixed mappings are the contract's. -/
+  fixedAgree : ∀ n, os.fixed n = c.io.fixed n
 
 /-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends
     `rdx` on channel `rdi` as an answer to question `rsi`, with the memory `[r10, r10 + r8)`; call `2` maps
@@ -112,8 +99,8 @@ def FreshMaps (io : SysIO) (dur : Option (Nat × Nat)) (tr : STrace) : Prop :=
     `rdi` at `rsi`; call `8` forces out the thread `rdi` before it returns (a stop of the calling thread has
     no step; S blocks per thread, A per context, so a program whose threads share a context and stop each
     other does not run on S as on A, `SRealises`). Every call keeps every register but `rax`, `rcx` and
-    `r11`, and the flags (as Linux keeps them on x86-64). A mapping succeeds only with a page-aligned result inside the user range
-    `[2 ^ 32, 2 ^ 47)` (the image lies below it); any other result is a failure, which maps nothing. Every
+    `r11`, and the flags (as Linux keeps them on x86-64). A mapping succeeds only with a 4 KiB-aligned result inside the user range
+    `[2 ^ 32, 2 ^ 47)` (the image lies below it) — 4 KiB ranges by definition of this contract, a host with larger pages keeping another contract — and a fixed mapping never replaces an earlier one (overlap is refused, `MemSafe`); any other result is a failure, which maps nothing. Every
     other call is no call of the contract (which `S.EffectsFaithful` refuses). -/
 def genericContract : OsContract where
   io :=
@@ -147,9 +134,11 @@ def osCatalogue : Nat → Option OsContract
   | 1 => some blindContract
   | _ => none
 
-/-- The host the generic contract describes, concretely: it answers input calls freely, output calls from
-    their arguments (payload argument excluded) and the bytes of the range it reads, spawn calls with any
-    word, fixed-mapping calls with the requested address modulo `2^64`, and every other call with zero;
+/-- The host the generic contract describes, concretely: it answers input calls freely (call `0` blocks until
+    an outside act), output calls from their arguments (payload argument excluded) and the bytes of the range
+    it reads, spawn calls with any word, fixed-mapping calls with the requested address when it maps and with
+    the error `-22` (or `-12` at that address, so no failure reads as success) when it does not, and every
+    other call with zero;
     it never stores, starts a thread exactly for the start call at the passed entry and stack, exits exactly
     for the exit call, stops exactly for the stop call naming its first argument, and backs no persistent
     memory. It keeps the generic contract, blind output path included: its output answer never reads the
@@ -160,7 +149,9 @@ def genericOs : Os where
     else if n = 1 then r = (args.getD 0 0 + args.getD 1 0 +
         ((List.range (args.getD 4 0)).map (fun i => view (args.getD 3 0 + i))).sum) % 2 ^ 64
     else if n = 3 then r < 2 ^ 64
-    else if n = 5 then r = args.getD 0 0 % 2 ^ 64
+    else if n = 5 then r = if (args.getD 0 0 % 4096 = 0 ∧ 2 ^ 32 ≤ args.getD 0 0 ∧
+        args.getD 0 0 + args.getD 1 0 ≤ 2 ^ 47) then args.getD 0 0 % 2 ^ 64
+      else if args.getD 0 0 = 2 ^ 64 - 22 then 2 ^ 64 - 12 else 2 ^ 64 - 22
     else r = 0
   spawn := fun n args => if n = 3 then some (args.getD 0 0, args.getD 1 0) else none
   exits := fun n => decide (n = 4)
@@ -170,5 +161,10 @@ def genericOs : Os where
   spawnRegs := fun _ _ _ _ _ => 0
   spawnFlags := fun _ _ _ _ => ⟨false, false, false, 0⟩
   stops := fun n args => if n = 8 then some (args.getD 0 0) else none
+  blocks := fun n _ => n == 0
+  maps := fun n args r => if (n = 2 ∨ n = 5 ∧ r = args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧
+      r + args.getD (if n = 2 then 0 else 1) 0 ≤ 2 ^ 47 then some (r, args.getD (if n = 2 then 0 else 1) 0)
+    else none
+  fixed := fun n => decide (n = 5)
 
 end Gabbro.Core.S
