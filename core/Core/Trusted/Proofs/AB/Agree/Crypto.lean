@@ -316,13 +316,10 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             · exact stepHb_read hR hkf
             · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                 ⟨_, _, _, _, _, _, via, hr, hend, hb'.trans hncl, hgt, hkf⟩))))))))).elim
-        have he2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event i =
-            some (.crypto c key (some (nl0, ((State.empty dom dR).after (run.take i)).word nl0))
-              purpose algo d nf) := by
-          have hnv2 : nonce = some (nl0, ((State.empty dom dR).after (run.take i)).word nl0) := hn
-          rw [← hnv2]
-          exact he
-        have hReads := cryptoNonce_reads hR he2
+        have hReads := cryptoNonce_reads hR (show (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event i =
+            some (.crypto c key (some (nl0, ((State.empty dom dR).after (run.take i)).word nl0)) purpose algo d nf) from by
+          rw [← hn.trans hnv]
+          exact he)
         refine ⟨hHolds, hReads, fun j c' key'' nonce'' purpose' algo'' d' nf'' hne hej hkb hkg nl' hn'' => ?_⟩
         · obtain ⟨K, NJ, AJ, hrj, hK, hNJ, _⟩ := run_crypto_of hej
           have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hrj).1
