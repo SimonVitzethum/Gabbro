@@ -175,7 +175,10 @@ theorem LexedAt.tokensOf_unique {start : Nat} {text : RawText} {pieces₁ pieces
       · rfl
       · cases sp2 with
         | nil => exact absurd rfl hne2
-        | cons a rest => cases heq2
+        | cons a rest =>
+          have hlen2 := congrArg List.length heq2
+          simp only [List.length_append, List.length_cons, List.length_nil] at hlen2
+          exact absurd (Nat.add_eq_zero_iff.mp hlen2.symm).1 (Nat.succ_ne_zero _)
     · obtain (⟨htext, -⟩ | ⟨sp2, k2, r2, p2, heq2, hne2, hlex2, hmax2, hbnd2, htail2, rfl⟩) :=
         LexedAt.inversion h₂
       · have hlen0 : text.length = sp1.length + r1.length := by
@@ -185,7 +188,7 @@ theorem LexedAt.tokensOf_unique {start : Nat} {text : RawText} {pieces₁ pieces
         | nil => exact absurd rfl hne1
         | cons a rest =>
           simp only [List.length_cons] at hlen0
-          cases hlen0
+          exact absurd (Nat.add_eq_zero_iff.mp hlen0.symm).1 (Nat.succ_ne_zero _)
       · have hlenEq : sp1.length = sp2.length :=
           Nat.le_antisymm (hmax2 sp1 r1 k1 (heq2.symm.trans heq1) hlex1)
             (hmax1 sp2 r2 k2 (heq1.symm.trans heq2) hlex2)
@@ -203,7 +206,7 @@ theorem LexedAt.tokensOf_unique {start : Nat} {text : RawText} {pieces₁ pieces
         have hlt : r1.length < n := by
           rw [← hlen, heq1, List.length_append]
           exact Nat.lt_add_of_pos_left (List.length_pos_iff.mpr hne1)
-        have ih := ihlen r1.length hlt rfl htail1 htail2
+        have ih := ihlen r1.length hlt htail1 htail2 rfl
         cases k1 <;> cases k2
         · have ht : _ = _ := lexeme_semantic_unique hlex1 hlex2
           subst ht
