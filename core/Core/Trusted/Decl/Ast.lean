@@ -470,6 +470,7 @@ theorem numWord_digitsValue (n : Nat) :
       · intro c hc
         simp only [List.mem_singleton] at hc
         rw [hc]
+        rfl
     | succ n =>
       have hlt : (n + 1) / 10 < n + 1 := Nat.div_lt_self (Nat.succ_pos _) (by decide)
       have hdig : (n + 1) % 10 < 10 := Nat.mod_lt _ (by decide)
