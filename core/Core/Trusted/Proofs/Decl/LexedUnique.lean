@@ -326,7 +326,7 @@ theorem not_isNameStart_of_toNat_outside {c : Char}
   rcases h with h1 | ⟨h1, h2, hne⟩ | ⟨h1, h2⟩
   · rcases hc with ⟨lo, -⟩ | ⟨lo, -⟩ | h3 | h3 | h3 | h3 | h3 | h3 | h3 | h3
     · exact Nat.lt_irrefl _ (Nat.lt_of_le_of_lt lo h1)
-    · exact Nat.lt_irrefl _ (Nat.lt_of_le_of_lt lo h1)
+    · exact absurd (Nat.le_trans lo (Nat.le_of_lt h1)) (by decide)
     · rw [h3] at h1; exact absurd h1 (by decide)
     · rw [h3] at h1; exact absurd h1 (by decide)
     · rw [h3] at h1; exact absurd h1 (by decide)
@@ -337,7 +337,7 @@ theorem not_isNameStart_of_toNat_outside {c : Char}
     · rw [h3] at h1; exact absurd h1 (by decide)
   · rcases hc with ⟨-, hi⟩ | ⟨lo, -⟩ | h3 | h3 | h3 | h3 | h3 | h3 | h3 | h3
     · exact Nat.lt_irrefl _ (Nat.lt_of_le_of_lt hi h1)
-    · exact absurd (Nat.le_trans lo (Nat.le_of_lt h2)) (by decide)
+    · exact Nat.lt_irrefl _ (Nat.lt_of_le_of_lt lo h2)
     · rw [h3] at hne; exact absurd rfl hne
     · rw [h3] at h2; exact absurd h2 (by decide)
     · rw [h3] at h2; exact absurd h2 (by decide)
@@ -369,6 +369,6 @@ theorem punct_char_toNat_outside {w : String} (hw : w ∈ punctuation) {c : Char
   simp only [punctuation, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc <;>
-    repeat (rcases hc with rfl | hc) <;> (try subst hc) <;> decide
+    first | (rcases hc with rfl | rfl | rfl) | (rcases hc with rfl | rfl) | (rcases hc with rfl) <;> (try subst hc) <;> decide
 
 end Gabbro.Core.Text
