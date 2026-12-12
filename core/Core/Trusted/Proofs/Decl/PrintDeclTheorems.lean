@@ -2,6 +2,11 @@ module
 
 public import Core.Trusted.Decl.PrintDecl
 public import Core.Trusted.Proofs.Decl.PrintTheorems
+public import Core.Trusted.Proofs.Decl.PrintTextTheorems
+public import Core.Trusted.Decl.LiteralWords
+public import Core.Trusted.Decl.DeclWords
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Ring
 
 @[expose] public section
 
