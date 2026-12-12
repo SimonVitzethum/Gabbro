@@ -322,23 +322,45 @@ theorem not_isNameStart_of_toNat_outside {c : Char}
       (122 < c.toNat ∧ c.toNat < 196)) :
     ¬ isNameStart c := by
   intro hns
-  rcases h with h1 | ⟨h1, h2, hne⟩ | ⟨h1, h2⟩ <;>
-    rcases isNameStart_toNat_cases hns with ⟨lo, hi⟩ | ⟨lo, hi⟩ | h3 | h3 | h3 | h3 | h3 | h3 |
-      h3 | h3 <;>
-    first
-      | exact absurd (Nat.le_trans lo hi) (by decide)
-      | exact absurd (Nat.le_trans lo h1) (by decide)
-      | exact absurd (Nat.le_trans h1 hi) (by decide)
-      | exact Nat.lt_irrefl _ (Nat.lt_of_le_of_lt hi h1)
-      | exact Nat.lt_irrefl _ (Nat.lt_of_le_of_lt h2 lo)
-      | (rw [h3] at h1; exact absurd h1 (by decide))
-      | (rw [h3] at h2; exact absurd h2 (by decide))
-      | exact absurd h3 hne
-      | (rw [h3] at h2; exact absurd h2 (by decide))
+  have hc := isNameStart_toNat_cases hns
+  rcases h with h1 | ⟨h1, h2, hne⟩ | ⟨h1, h2⟩
+  · rcases hc with ⟨lo, -⟩ | ⟨lo, -⟩ | h3 | h3 | h3 | h3 | h3 | h3 | h3 | h3
+    · exact Nat.lt_irrefl _ (Nat.lt_of_le_of_lt lo h1)
+    · exact Nat.lt_irrefl _ (Nat.lt_of_le_of_lt lo h1)
+    · rw [h3] at h1; exact absurd h1 (by decide)
+    · rw [h3] at h1; exact absurd h1 (by decide)
+    · rw [h3] at h1; exact absurd h1 (by decide)
+    · rw [h3] at h1; exact absurd h1 (by decide)
+    · rw [h3] at h1; exact absurd h1 (by decide)
+    · rw [h3] at h1; exact absurd h1 (by decide)
+    · rw [h3] at h1; exact absurd h1 (by decide)
+    · rw [h3] at h1; exact absurd h1 (by decide)
+  · rcases hc with ⟨-, hi⟩ | ⟨lo, -⟩ | h3 | h3 | h3 | h3 | h3 | h3 | h3 | h3
+    · exact Nat.lt_irrefl _ (Nat.lt_of_le_of_lt hi h1)
+    · exact absurd (Nat.le_trans lo (Nat.le_of_lt h2)) (by decide)
+    · rw [h3] at hne; exact absurd rfl hne
+    · rw [h3] at h2; exact absurd h2 (by decide)
+    · rw [h3] at h2; exact absurd h2 (by decide)
+    · rw [h3] at h2; exact absurd h2 (by decide)
+    · rw [h3] at h2; exact absurd h2 (by decide)
+    · rw [h3] at h2; exact absurd h2 (by decide)
+    · rw [h3] at h2; exact absurd h2 (by decide)
+    · rw [h3] at h2; exact absurd h2 (by decide)
+  · rcases hc with ⟨-, hi⟩ | ⟨-, hi⟩ | h3 | h3 | h3 | h3 | h3 | h3 | h3 | h3
+    · exact absurd (Nat.le_trans (Nat.le_of_lt h1) hi) (by decide)
+    · exact Nat.lt_irrefl _ (Nat.lt_of_le_of_lt hi h1)
+    · rw [h3] at h1; exact absurd h1 (by decide)
+    · rw [h3] at h2; exact absurd h2 (by decide)
+    · rw [h3] at h2; exact absurd h2 (by decide)
+    · rw [h3] at h2; exact absurd h2 (by decide)
+    · rw [h3] at h2; exact absurd h2 (by decide)
+    · rw [h3] at h2; exact absurd h2 (by decide)
+    · rw [h3] at h2; exact absurd h2 (by decide)
+    · rw [h3] at h2; exact absurd h2 (by decide)
 
 theorem digitValue_false_of_toNat_lt {c : Char} (h : c.toNat < 48) {d : Nat} :
     digitValue c d → False :=
-  fun hd => absurd (Nat.le_trans (digitValue_toNat_ge hd) (Nat.le_of_lt h)) (by decide)
+  fun hd => Nat.lt_irrefl _ (Nat.lt_of_le_of_lt (digitValue_toNat_ge hd) h)
 
 theorem punct_char_toNat_outside {w : String} (hw : w ∈ punctuation) {c : Char}
     (hc : c ∈ w.toList) :
@@ -347,6 +369,6 @@ theorem punct_char_toNat_outside {w : String} (hw : w ∈ punctuation) {c : Char
   simp only [punctuation, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc <;>
-    repeat (rcases hc with rfl | hc) <;> try subst hc <;> decide
+    repeat (rcases hc with rfl | hc) <;> (try subst hc) <;> decide
 
 end Gabbro.Core.Text
