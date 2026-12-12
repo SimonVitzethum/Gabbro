@@ -206,7 +206,7 @@ theorem hbR_sc_psc {x : Execution} {co : Nat → Nat → Prop}
           rw [← hcb]
           exact hac
   | inr hcb =>
-      have hp := po_psc hc hb hcb
+      have hp : Psc x co c b := po_psc hc hb hcb
       cases hac with
       | inl hac =>
           rw [← hac]
