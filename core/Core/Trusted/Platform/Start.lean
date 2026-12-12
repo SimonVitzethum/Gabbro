@@ -25,16 +25,16 @@ namespace Gabbro.Core.Ref
 
 /-- A catalogue-conformant start: the empty start at its declared domains and durable region. -/
 def AdmissibleStart (s : State) : Prop :=
-  s.cells = fun _ => none ∧ s.word = fun _ => 0 ∧ s.held = fun _ => [] ∧
-  s.ended = fun _ => false ∧ s.events = [] ∧ s.answered = [] ∧ s.elapsed = fun _ => 0 ∧
-  s.noncesSeen = [] ∧ s.keysUsed = [] ∧ s.keysOnce = [] ∧ s.locks = fun _ => none ∧
-  s.asked = [] ∧ s.marked = [] ∧ s.durable = fun _ => 0 ∧ s.dirty = [] ∧ s.received = [] ∧
-  s.prompted = [] ∧ s.askedBy = [] ∧ s.lockRank = fun _ => none ∧ s.secretWrites = [] ∧
-  s.written = [] ∧ s.started = fun c => decide (c = 0) ∧ s.acquiredAt = fun _ => 0 ∧
-  s.acquiredDom = fun _ => 0 ∧ s.sharedCells = [] ∧ s.startDom = s.dom ∧
-  s.nextTicket = fun _ => 0 ∧ s.serving = fun _ => 0 ∧ s.ticket = fun _ _ => none ∧
-  s.bypass = [] ∧ s.sinceStart = [] ∧ s.revoked = [] ∧ s.creator = fun _ _ => 0 ∧
-  s.spawner = fun _ => none ∧ s.forced = []
+  s.cells = (fun _ => none) ∧ s.word = (fun _ => 0) ∧ s.held = (fun _ => []) ∧
+  s.ended = (fun _ => false) ∧ s.events = [] ∧ s.answered = [] ∧ s.elapsed = (fun _ => 0) ∧
+  s.noncesSeen = [] ∧ s.keysUsed = [] ∧ s.keysOnce = [] ∧ s.locks = (fun _ => none) ∧
+  s.asked = [] ∧ s.marked = [] ∧ s.durable = (fun _ => 0) ∧ s.dirty = [] ∧ s.received = [] ∧
+  s.prompted = [] ∧ s.askedBy = [] ∧ s.lockRank = (fun _ => none) ∧ s.secretWrites = [] ∧
+  s.written = [] ∧ s.started = (fun c => decide (c = 0)) ∧ s.acquiredAt = (fun _ => 0) ∧
+  s.acquiredDom = (fun _ => 0) ∧ s.sharedCells = [] ∧ s.startDom = s.dom ∧
+  s.nextTicket = (fun _ => 0) ∧ s.serving = (fun _ => 0) ∧ s.ticket = (fun _ _ => none) ∧
+  s.bypass = [] ∧ s.sinceStart = [] ∧ s.revoked = [] ∧ s.creator = (fun _ _ => 0) ∧
+  s.spawner = (fun _ => none) ∧ s.forced = []
 
 /-- A start is catalogue-conformant exactly when it is the empty start at its declared domains
     and durable region. -/
