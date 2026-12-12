@@ -1,6 +1,6 @@
 module
 
-public import Core.Text.Lexeme
+public import Core.Trusted.Decl.Lexeme
 public import Init.Data.List.Lemmas
 public import Init.Data.List.TakeDrop
 

@@ -1,6 +1,6 @@
 module
 
-public import Core.Text.Lexed
+public import Core.Trusted.Decl.Lexed
 
 @[expose] public section
 

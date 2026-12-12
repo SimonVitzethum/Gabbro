@@ -1,10 +1,10 @@
 module
 
-public import Core.Text.Lexed
+public import Core.Trusted.Decl.Lexed
 
 /-
   The raw text of a program, read through the lexical layer (PERFECT-MODEL §8, M1): the lexical
-  judgment `Lexed` partitions a text into pieces (tokens and trivia, `Core.Text.Lexed`), each piece
+  judgment `Lexed` partitions a text into pieces (tokens and trivia, `Core.Trusted.Decl.Lexed`), each piece
   carrying the scalar offset it starts at. This file adds the two readings the parse framework builds
   on: the (line, column) a scalar offset sits at, and the canonicalisation relation of the round
   trip — two texts are the same modulo trivia when they lex to the same semantic tokens.
