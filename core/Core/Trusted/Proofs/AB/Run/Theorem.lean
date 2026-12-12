@@ -353,11 +353,11 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
     refine ⟨k, c0, d, hek, Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0, c, d, p.2, hkp, hek, hpe, hpc,
       fun ⟨m, hm, h1, h2⟩ => by
         have hml : m < (emitted CEv.emit es).length := by
-          have h1' := hR.hb _ _ h1
-          have h2' := hR.hb _ _ h2
+          have h1' := h1.1
+          have h2' := h2.1
           omega
         obtain ⟨_, hme⟩ := reading_at hm
-        exact hnk m (hR.hb _ _ h1) (hR.hb _ _ h2)
+        exact hnk m h1.1 h2.1
           (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm]), hof⟩))), ?_⟩
     rintro ⟨m, hm, h1, h2⟩
     have hkm := hR.hb _ _ h1
