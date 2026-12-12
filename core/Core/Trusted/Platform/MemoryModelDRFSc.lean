@@ -285,7 +285,7 @@ theorem psc_glue {x : Execution} {co : Nat → Nat → Prop}
       exact Reach.trans h1
         (Reach.trans (hbR_sc_psc hk hn (psc_reach_sc h1).2 (psc_reach_sc h2).1 hm) h2)
 
-theorem FoldedFoldedChainB_trans {x : Execution} {co : Nat → Nat → Prop}
+theorem FoldedChainB_trans {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hn : NurScB x) {a b e : Nat}
     (h1 : FoldedChainB x co a b) (h2 : FoldedChainB x co b e) : FoldedChainB x co a e := by
   cases h1 with
@@ -310,7 +310,7 @@ theorem FoldedFoldedChainB_trans {x : Execution} {co : Nat → Nat → Prop}
           obtain ⟨c', d', hc', hcd', hd'⟩ := h2'
           exact Or.inr ⟨c, d', hc, psc_glue hk hn hcd (chain_link hd hc') hcd', hd'⟩
 
-theorem FoldedFoldedChainB_irrefl {x : Execution} {co : Nat → Nat → Prop}
+theorem FoldedChainB_irrefl {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hn : NurScB x) (a : Nat) : ¬ FoldedChainB x co a a := by
   rintro (h | ⟨c, d, hc, hcd, hd⟩)
   · exact hb_irrefl_of_wellFormed hk.wellFormed a (HbR_hb h)
@@ -341,8 +341,8 @@ theorem drf_sc {x : Execution} {co : Nat → Nat → Prop}
     intro u v huv
     induction huv with
     | step hstep => exact hstep
-    | trans _ _ ih1 ih2 => exact FoldedFoldedChainB_trans hk hn ih1 ih2
-  exact FoldedFoldedChainB_irrefl hk hn a (key2 (key ha))
+    | trans _ _ ih1 ih2 => exact FoldedChainB_trans hk hn ih1 ih2
+  exact FoldedChainB_irrefl hk hn a (key2 (key ha))
 
 /-- The reflexive-transitive closure of a relation on event indices. -/
 def ReflReach (r : Nat → Nat → Prop) (a b : Nat) : Prop := a = b ∨ Reach r a b
