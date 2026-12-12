@@ -630,7 +630,7 @@ theorem wrcEx_not_tso : ¬ TsoConsistentB wrcEx (fun _ _ => False) := by
               cases h1c <;> cases h2 <;> cases hkind with
             | inl h => cases h
             | inr h => cases h⟩)
-        · refine Reach.step (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_, ?_, ?_⟩))))
+        · refine Reach.step (Or.inr (Or.inr (Or.inr (Or.inr ⟨?_, ?_, ?_, ?_⟩))))
           · exact ⟨_, _, _, _, rfl, Or.inl rfl, rfl⟩
           · exact ⟨_, _, _, _, rfl, Or.inl rfl⟩
           · exact ⟨0, ⟨_, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, rfl, rfl⟩⟩
