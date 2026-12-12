@@ -374,4 +374,107 @@ theorem punct_char_toNat_outside {w : String} (hw : w ∈ punctuation) {c : Char
     try subst hc
     decide
 
+
+theorem isNameStart_toNat_ge65_or {c : Char} (h : isNameStart c) :
+    65 ≤ c.toNat ∨ c.toNat = 95 ∨ 196 ≤ c.toNat := by
+  rcases isNameStart_toNat_cases h with ⟨lo, -⟩ | ⟨lo, -⟩ | h3 | h3 | h3 | h3 | h3 | h3 | h3 | h3
+  · exact Or.inl lo
+  · exact Or.inl (Nat.le_trans (by decide) lo)
+  · exact Or.inr (Or.inl h3)
+  · exact Or.inr (Or.inr (by rw [h3]; decide))
+  · exact Or.inr (Or.inr (by rw [h3]; decide))
+  · exact Or.inr (Or.inr (by rw [h3]; decide))
+  · exact Or.inr (Or.inr (by rw [h3]; decide))
+  · exact Or.inr (Or.inr (by rw [h3]; decide))
+  · exact Or.inr (Or.inr (by rw [h3]; decide))
+  · exact Or.inr (Or.inr (by rw [h3]; decide))
+
+theorem nameStart_digitValue10_false {c : Char} {d : Nat}
+    (hns : isNameStart c) (hd : digitValue c d) (hlt : d < 10) : False := by
+  have hge := isNameStart_toNat_ge65_or hns
+  rcases hd with ⟨lo1, hi1, rfl⟩ | ⟨lo1, hi1, rfl⟩ | ⟨lo1, hi1, rfl⟩
+  · rcases hge with h | h95 | h
+    · exact absurd (Nat.le_trans h hi1) (by decide)
+    · rw [h95] at hi1; exact absurd hi1 (by decide)
+    · exact absurd (Nat.le_trans h hi1) (by decide)
+  · exact absurd hlt (Nat.not_lt.mpr (Nat.le_add_right 10 _))
+  · exact absurd hlt (Nat.not_lt.mpr (Nat.le_add_right 10 _))
+
+theorem punct_char_not_nameStart {w : String} (hw : w ∈ punctuation) {c : Char}
+    (hc : c ∈ w.toList) : ¬ isNameStart c :=
+  not_isNameStart_of_toNat_outside (punct_char_toNat_outside hw hc)
+
+theorem punct_char_not_digitValue10 {w : String} (hw : w ∈ punctuation) {c : Char}
+    (hc : c ∈ w.toList) {d : Nat} (hd : digitValue c d) (hlt : d < 10) : False := by
+  simp only [punctuation, List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl <;>
+    simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc <;>
+    first | (rcases hc with rfl | rfl | rfl) | (rcases hc with rfl | rfl) | (rcases hc with rfl) <;>
+    rcases hd with ⟨lo, hi, rfl⟩ | ⟨lo, hi, rfl⟩ | ⟨lo, hi, rfl⟩ <;>
+    first
+      | exact absurd lo (by decide)
+      | exact absurd hi (by decide)
+      | exact absurd hlt (by decide)
+
+theorem punct_char_ne_quote_apos {w : String} (hw : w ∈ punctuation) {c : Char}
+    (hc : c ∈ w.toList) : c ≠ '"' ∧ c ≠ '\'' := by
+  simp only [punctuation, List.mem_cons, List.not_mem_nil, or_false] at hw
+  rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl <;>
+    simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc <;>
+    first | (rcases hc with rfl | rfl | rfl) | (rcases hc with rfl | rfl) | (rcases hc with rfl) <;>
+    refine ⟨?_, ?_⟩ <;> intro heq <;> exact absurd (congrArg Char.toNat heq) (by decide)
+
+theorem digitValue_ne_x {d : Nat} (h : digitValue 'x' d) : False := by
+  rcases h with ⟨-, hi, -⟩ | ⟨-, hi, -⟩ | ⟨-, hi, -⟩ <;> exact absurd hi (by decide)
+
+theorem digitValue_ne_b_of_lt {d : Nat} (h : digitValue 'b' d) (hlt : d < 10) : False := by
+  rcases h with ⟨-, hi, -⟩ | ⟨-, -, rfl⟩ | ⟨-, hi, -⟩
+  · exact absurd hi (by decide)
+  · exact absurd hlt (by decide)
+  · exact absurd hi (by decide)
+
+theorem lexeme_word_token {sp : List Char} {t : List Char}
+    (h : Lexeme sp (.semantic (.word t))) :
+    t = sp ∧ ∃ c rest, sp = c :: rest ∧ isNameStart c ∧ ∀ a ∈ rest, isNamePart a := by
+  cases h with
+  | word hc hr => exact ⟨rfl, _, _, rfl, hc, hr⟩
+
+theorem lexeme_punctuation_token {sp : List Char} {t : List Char}
+    (h : Lexeme sp (.semantic (.punctuation t))) :
+    t = sp ∧ ∃ w ∈ punctuation, sp = w.toList := by
+  cases h with
+  | punctuation hw => exact ⟨rfl, _, hw, rfl⟩
+
+theorem lexeme_natural_token {sp : List Char} {n : Nat}
+    (h : Lexeme sp (.semantic (.natural n))) :
+    (∃ v p, Numeral 10 sp v p ∧ n = v) ∨
+    (∃ raw v p, sp = '0' :: 'x' :: raw ∧ Numeral 16 raw v p ∧ n = v) ∨
+    (∃ raw v p, sp = '0' :: 'b' :: raw ∧ Numeral 2 raw v p ∧ n = v) ∨
+    (∃ raw ch, CharacterContent raw ch ∧ sp = '\'' :: raw ++ ['\''] ∧ n = ch.toNat) := by
+  cases h with
+  | decimalInteger hnum => exact Or.inl ⟨_, _, hnum, rfl⟩
+  | hexInteger hnum => exact Or.inr (Or.inl ⟨_, _, _, rfl, hnum, rfl⟩)
+  | binaryInteger hnum => exact Or.inr (Or.inr (Or.inl ⟨_, _, _, rfl, hnum, rfl⟩))
+  | character hc => exact Or.inr (Or.inr (Or.inr ⟨_, _, hc, rfl, rfl⟩))
+
+theorem lexeme_decimal_token {sp : List Char} {d : Decimal}
+    (h : Lexeme sp (.semantic (.decimal d))) :
+    ∃ wl wr x pl, Numeral 10 wl d.whole pl ∧ Numeral 10 wr d.fraction d.places ∧
+      Exponent x d.exponent ∧ sp = wl ++ ['.'] ++ wr ++ x := by
+  cases h with
+  | decimal hl hr hx => exact ⟨_, _, _, _, hl, hr, hx, rfl⟩
+
+theorem lexeme_string_token {sp : List Char} {t : List Char}
+    (h : Lexeme sp (.semantic (.string t))) :
+    ∃ raw, StringContent raw t ∧ sp = '"' :: raw ++ ['"'] := by
+  cases h with
+  | string hc => exact ⟨_, hc, rfl⟩
+
+
 end Gabbro.Core.Text
