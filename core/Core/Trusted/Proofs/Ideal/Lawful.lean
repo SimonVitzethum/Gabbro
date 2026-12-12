@@ -43,7 +43,7 @@ theorem implOf_lawful {code : Code} {decl : Decl} {hw : Hw} :
       intro x; cases x <;> simp only [Gabbro.Core.Goal.readsOthers, h.1, h.2.1]
     obtain ⟨e', w, hst, rfl⟩ := hs
     obtain ⟨v, ⟨w2, hst2⟩, hr, hc, hu, hp⟩ := h.2.2.2.2.1 _ u ⟨w, hst⟩
-    refine ⟨v, ⟨e', w2, hst2, by cases e' <;> simp only [Option.map_none, Option.map_some, hro]⟩, ?_, rfl⟩
+    refine ⟨_, v, rfl, ⟨e', w2, hst2, by cases e' <;> simp only [Option.map_none, Option.map_some, hro]⟩, ?_, rfl⟩
     exact implOf_equiv_of_core hr hc hu hp
   · intro l c h; cases l with
     | none => cases h
@@ -108,9 +108,10 @@ theorem implB_lawful {E : Gabbro.Core.Axiomatic.Execution → Prop}
   · show ∀ {a b : List Gabbro.Core.Axiomatic.Ev} (l : Option (Gabbro.Core.Axiomatic.implB E outside dur).Label),
       (Gabbro.Core.Axiomatic.implB E outside dur).equiv a b →
       ∀ u, (Gabbro.Core.Axiomatic.implB E outside dur).step a l u →
-      ∃ v, (Gabbro.Core.Axiomatic.implB E outside dur).step b l v ∧
+      ∃ l' v, (Gabbro.Core.Axiomatic.implB E outside dur).labelEq a b l l' ∧
+        (Gabbro.Core.Axiomatic.implB E outside dur).step b l' v ∧
         (Gabbro.Core.Axiomatic.implB E outside dur).equiv v u ∧
-        (Gabbro.Core.Axiomatic.implB E outside dur).actor b l =
+        (Gabbro.Core.Axiomatic.implB E outside dur).actor b l' =
           (Gabbro.Core.Axiomatic.implB E outside dur).actor a l
     intro a b l h u hs
     obtain ⟨e, x, hx, hst, rfl, rfl⟩ := hs
@@ -120,7 +121,7 @@ theorem implB_lawful {E : Gabbro.Core.Axiomatic.Execution → Prop}
     have hs2' : e.shown outside dur a = e.shown outside dur b := by
       simpa only [List.append_nil] using hs2
     have hst3' : x2.StartsWith (b ++ [e]) := by simpa only [List.append_nil] using hst3
-    refine ⟨b ++ [e], ⟨e, x2, hx3, hst3', rfl, by rw [hs2']⟩, ?_, rfl⟩
+    refine ⟨_, b ++ [e], rfl, ⟨e, x2, hx3, hst3', rfl, by rw [hs2']⟩, ?_, rfl⟩
     refine ⟨List.Perm.append h.1.symm (List.Perm.refl _), ?_, ?_⟩
     · intro es e2 he
       obtain ⟨hx2, hs2⟩ := h.2.2 ([e] ++ es) e2 (by simpa only [List.append_assoc] using he)
@@ -143,7 +144,7 @@ theorem implS_lawful {img : Gabbro.Core.S.SImage} {os : Gabbro.Core.S.Os} {hw : 
     (Gabbro.Core.S.implS img os hw).Lawful := by
   refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_⟩
   · intro a b c h hd l u hs ha; cases h; exact hd l u hs ha
-  · intro a b l h u hs; cases h; exact ⟨u, hs, rfl, rfl⟩
+  · intro a b l h u hs; cases h; exact ⟨l, u, rfl, hs, rfl, rfl⟩
   · intro l c h; cases l with
     | none => cases h
     | some p => obtain ⟨e, ws⟩ := p; cases e <;> first | rfl | cases h
