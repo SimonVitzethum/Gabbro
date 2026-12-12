@@ -128,4 +128,29 @@ theorem wrcEx_not_tso : ¬ TsoConsistentB wrcEx (fun _ _ => False) := by
           · exact ⟨0, ⟨_, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, rfl, rfl⟩⟩
           · decide
 
+/-- The relaxed store-buffering execution is AArch64-consistent in this fragment. -/
+theorem sbEx_arm : ArmConsistentB sbEx (fun _ _ => False) :=
+  sbEx_consistent
+
+/-- The relaxed store-buffering execution is RISC-V-consistent in this fragment. -/
+theorem sbEx_riscv : RiscVConsistentB sbEx (fun _ _ => False) :=
+  sbEx_consistent
+
+/-- The relaxed message-passing execution is AArch64-consistent in this fragment. -/
+theorem mpEx_arm : ArmConsistentB mpEx (fun _ _ => False) :=
+  mpEx_consistent
+
+/-- The relaxed message-passing execution is RISC-V-consistent in this fragment. -/
+theorem mpEx_riscv : RiscVConsistentB mpEx (fun _ _ => False) :=
+  mpEx_consistent
+
+/-- The WRC execution is AArch64-consistent in this fragment (non-multi-copy-atomic, as
+    Armv8 allows) — and, not TSO-consistent (`wrcEx_not_tso`). -/
+theorem wrcEx_arm : ArmConsistentB wrcEx (fun _ _ => False) :=
+  wrcEx_consistent
+
+/-- The WRC execution is RISC-V-consistent in this fragment. -/
+theorem wrcEx_riscv : RiscVConsistentB wrcEx (fun _ _ => False) :=
+  wrcEx_consistent
+
 end Gabbro.Core.Ref
