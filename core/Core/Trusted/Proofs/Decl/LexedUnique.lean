@@ -322,7 +322,7 @@ theorem not_isNameStart_of_toNat_outside {c : Char}
       (122 < c.toNat ∧ c.toNat < 196)) :
     ¬ isNameStart c := by
   intro hns
-  rcases h with h1 | ⟨h1, h2, hne⟩ | ⟨h1, h196⟩ <;>
+  rcases h with h1 | ⟨h1, h2, hne⟩ | ⟨h1, h2⟩ <;>
     rcases isNameStart_toNat_cases hns with ⟨lo, hi⟩ | ⟨lo, hi⟩ | h3 | h3 | h3 | h3 | h3 | h3 |
       h3 | h3 <;>
     first
@@ -334,7 +334,7 @@ theorem not_isNameStart_of_toNat_outside {c : Char}
       | (rw [h3] at h1; exact absurd h1 (by decide))
       | (rw [h3] at h2; exact absurd h2 (by decide))
       | exact absurd h3 hne
-      | (rw [h3] at h196; exact absurd h196 (by decide))
+      | (rw [h3] at h2; exact absurd h2 (by decide))
 
 theorem digitValue_false_of_toNat_lt {c : Char} (h : c.toNat < 48) {d : Nat} :
     digitValue c d → False :=
@@ -345,11 +345,8 @@ theorem punct_char_toNat_outside {w : String} (hw : w ∈ punctuation) {c : Char
     c.toNat < 65 ∨ (90 < c.toNat ∧ c.toNat < 97 ∧ c.toNat ≠ 95) ∨
       (122 < c.toNat ∧ c.toNat < 196) := by
   simp only [punctuation, List.mem_cons, List.not_mem_nil, or_false] at hw
-  rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc <;>
     repeat (rcases hc with rfl | hc) <;> try subst hc <;> decide
-
 
 end Gabbro.Core.Text
