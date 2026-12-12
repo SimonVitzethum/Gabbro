@@ -75,10 +75,11 @@ public meta def trustedBaseModules : List Name :=
     outside the counted text. -/
 public meta def trustedPureModules : List Name := trustedBaseModules
 
-/-- The size limit of tier 1, in lines of Lean: the measured size after the memory model and the platform
-    rows left tier 1 (17 953), rounded up. It only falls: the proofs and the modules of `trustedOutsideGoal`
-    leave tier 1 next, and machine S with the hardware and device rows is counted as tier 3 (PERFECT-MODEL §7). -/
-public meta def trustedBaseLimit : Nat := 18200
+/-- The size limit of tier 1, in lines of Lean: the measured size once every proof left tier 1 and the
+    compositional elaboration entered it (17 377), rounded up. It only falls: the modules of
+    `trustedOutsideGoal` leave tier 1 next, and machine S with the hardware and device rows is counted as
+    tier 3 (PERFECT-MODEL §7). -/
+public meta def trustedBaseLimit : Nat := 17400
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement
@@ -106,6 +107,17 @@ public meta def trustedOutsideGoal : List (Name × String) :=
 /-- The number of lines of a source text. -/
 private meta def lineCount (input : String) : Nat :=
   (input.splitOn "\n").length - (if input.endsWith "\n" then 1 else 0)
+
+/-- The line declares a theorem, a lemma or an example at the top level: its first word after attributes
+    and modifiers is `theorem`, `lemma` or `example`. -/
+private meta def declaresProof (line : String) : Bool :=
+  if line.startsWith " " || line.startsWith "\t" then false else
+  let words := (line.splitOn " ").filter (· ≠ "")
+  let rest := words.dropWhile fun w => w.startsWith "@[" || w.endsWith "]" || w == "private" ||
+    w == "protected" || w == "noncomputable" || w == "nonrec"
+  match rest with
+  | w :: _ => w == "theorem" || w == "lemma" || w == "example"
+  | [] => false
 
 /-- The words that name a state or a step of a machine. -/
 private meta def stateWords : List String :=
@@ -194,6 +206,10 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
   for (name, _) in trustedOutsideGoal do
     unless trustedBaseModules.contains name do
       errors := errors.push s!"trustedOutsideGoal names {name}, which is not a tier-1 module"
+  for source in sources do
+    if trustedBaseModules.contains source.moduleName then
+      if (source.input.splitOn "\n").any declaresProof then
+        errors := errors.push s!"trusted module {source.moduleName} proves a theorem: tier 1 holds definitions and statements only, its proofs live in Core/Trusted/Proofs/"
   return (errors, reached)
 
 /-- At the exported level Lean can read just the interface of a known foreign module. Supplying

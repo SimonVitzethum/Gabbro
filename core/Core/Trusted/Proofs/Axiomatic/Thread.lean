@@ -1,0 +1,79 @@
+module
+
+public import Core.Trusted.Axiomatic.Thread
+
+@[expose] public section
+
+namespace Gabbro.Core.Axiomatic
+
+open Gabbro.Core.Ref
+
+/-- The failure form is inhabited on B too: one allocation covering the whole address word blocks every
+    later allocation. -/
+theorem Emits.allocFail_erfuellbar :
+    ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k size : Reg)
+      (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool),
+      Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
+        (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
+          (dur (.alloc k size label kind purpose layout exec)) layout exec)
+        { t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 } := by
+  refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0),
+    hwZero,
+    fun _ => 0, 0, 1,
+    { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
+    0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
+  refine Emits.allocFail 0 0 0 0 0 (fun _ => none) false ?_
+  rintro ⟨base, -, hle, hdisj, -⟩
+  have hb : (Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0)).BlockedAt 0 0 1 :=
+    ⟨2 ^ 64, .live, rfl, by decide⟩
+  have h1 := hdisj 0 (2 ^ 64) 0 hb
+  dsimp only at h1 hle
+  omega
+
+/-- The success form is inhabited on B too: in the empty execution the first word admits an allocation. -/
+theorem Emits.allocS_erfuellbar :
+    ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k st size : Reg)
+      (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base gen owner : Nat),
+      Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
+        (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
+          (dur (.allocS k st size label kind purpose layout exec)) layout)
+        (({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, pc := t.pc + 1 }).put st 1 0) := by
+  refine ⟨Execution.ofList [] (fun _ => 0),
+    hwZero,
+    fun _ => 0, 0, 0,
+    { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
+    0, 0, 0, 0, 0, 0, fun _ => none, false, 0, 0, 0, ?_⟩
+  refine Emits.allocS 0 0 0 0 0 0 (fun _ => none) false 0 0 0 ?_ ?_ ?_
+  · refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
+    · intro s c0 d' he
+      cases he
+    · intro s c0 d' he
+      cases he
+  · intro _ h2
+    exact absurd h2 (fun hmod => by change (1 : Nat) % 512 = 0 at hmod; omega)
+  · show (0 : Nat) + 1 ≤ 2 ^ 64
+    omega
+
+/-- The failure form of the reporting allocation is inhabited on B too: one allocation covering the whole
+    address word blocks every later one. -/
+theorem Emits.allocSFail_erfuellbar :
+    ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k st size : Reg)
+      (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool),
+      Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
+        (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
+          (dur (.allocS k st size label kind purpose layout exec)) layout exec)
+        (({ t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }).put st 0 0) := by
+  refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0),
+    hwZero,
+    fun _ => 0, 0, 1,
+    { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
+    0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
+  refine Emits.allocSFail 0 0 0 0 0 0 (fun _ => none) false ?_
+  rintro ⟨base, -, hle, hdisj, -⟩
+  have hb : (Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0)).BlockedAt 0 0 1 :=
+    ⟨2 ^ 64, .live, rfl, by decide⟩
+  have h1 := hdisj 0 (2 ^ 64) 0 hb
+  dsimp only at h1 hle
+  omega
+
+end Gabbro.Core.Axiomatic
