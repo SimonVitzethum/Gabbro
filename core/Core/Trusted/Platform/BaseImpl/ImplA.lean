@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.Base
+public import Core.Trusted.Platform.BaseImpl.Base
 public import Core.Trusted.Runs.CodeTransient
 
 /-
