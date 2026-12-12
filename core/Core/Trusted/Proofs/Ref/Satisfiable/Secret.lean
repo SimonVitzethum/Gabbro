@@ -85,7 +85,9 @@ theorem secretRun_leakFree : LeakFree (State.empty fun _ => 0) secretRun := by
   refine allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step True.intro (allSteps_step ?_ (allSteps_done _))))))
   simp only [leakFreeAt]
-  refine ⟨fun _ hc => by cases hc, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
+  · intro cap hc
+    simp only [Step.apply, State.empty, upd, decide_true, ↓reduceIte, List.not_mem_nil] at hc
   · intro l r hl
     cases hl
   · intro l
