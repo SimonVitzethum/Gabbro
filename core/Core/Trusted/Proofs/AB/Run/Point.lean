@@ -143,4 +143,64 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   held := fun c' => heldList_read dom dom run c' (Nat.le_of_lt hτ)
   cells := fun b => cellsAt_after dom dom run τ (Nat.le_of_lt hτ) b
 
+/-- The nonce value a crypto step of a reading uses is the value of the update the reading names for its
+    word (zero, with no certainly surviving update, when it names none). -/
+theorem cryptoNonce_reads {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (hR : RunOk decl hw dom dR run)
+    {i : Nat} {c : Ctx} {key : Handle} {purpose algo d nf : Nat} {nl : Nat}
+    (he : (readX dom dR run).event i = some (.crypto c key
+      (some (nl, ((State.empty dom dR).after (run.take i)).word nl)) purpose algo d nf)) :
+    (∃ w, nf = some w ∧ (readX dom dR run).Updates w nl ∧
+      (readX dom dR run).UpdateValue w (((State.empty dom dR).after (run.take i)).word nl) ∧ w < i ∧
+      ¬ Hb (readX dom dR run) i w ∧ (readX dom dR run).Survives w nl i ∧
+      ∀ u, (readX dom dR run).Updates u nl → Hb (readX dom dR run) w u →
+        Hb (readX dom dR run) u i → ¬ (readX dom dR run).SurelySurvives u nl i) ∨
+    (nf = none ∧ ((State.empty dom dR).after (run.take i)).word nl = 0 ∧
+      ∀ u, (readX dom dR run).Updates u nl → Hb (readX dom dR run) u i →
+        ¬ (readX dom dR run).SurelySurvives u nl i) := by
+  have hil : i < run.length := (reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)).1
+  have hstep : ∃ key' algo', run[i] = .crypto c key' (some nl) purpose algo' d ∧
+      nf = visibleUpdate ((State.empty dom dR).after (run.take i)).durRegion
+        (readRun (State.empty dom dR) [] (run.take i)) nl := by
+    obtain ⟨_, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+    cases hri : run[i] with
+    | crypto c' key' nonce' purpose' algo' d' =>
+      rw [hri] at hs
+      injection hs with hc _ hnonce hp _ hd hnf'
+      cases nonce' with
+      | none => cases hnonce
+      | some nl' =>
+        injection hnonce with h2
+        injection h2 with h3 _
+        subst hc
+        subst h3
+        subst hp
+        subst hd
+        rw [hri]
+        exact ⟨key', algo', rfl, hnf'⟩
+    | _ =>
+      rw [hri] at hs
+      cases hs
+  obtain ⟨key', algo', hstep_eq, hnf⟩ := hstep
+  have hstarted : ((State.empty dom dR).after (run.take i)).started c = true := by
+    have ho := allSteps_at hR.origin hil
+    rw [hstep_eq] at ho
+    rcases ho with ⟨c0, hst, _, _, hc, _⟩ | ho | ⟨ht, _, _, _⟩
+    · have hc' : c = c0 := hc
+      rw [hc']
+      exact hst
+    · exact (ho : False).elim
+    · cases ht
+  have hE := emitCtx_of hR hil (he : (readRun (State.empty dom dR) [] run)[i]? = _) rfl rfl hstarted
+  have hra := readsAt_of hE nl
+  rw [hnf]
+  cases hv : visibleUpdate ((State.empty dom dR).after (run.take i)).durRegion
+      (readRun (State.empty dom dR) [] (run.take i)) nl with
+  | none =>
+    rw [hv] at hra
+    exact Or.inr ⟨rfl, hra.1, hra.2⟩
+  | some w =>
+    rw [hv] at hra
+    exact Or.inl ⟨w, rfl, hra.1, hra.2.1, hra.2.2.1, hra.2.2.2.1, hra.2.2.2.2.1, hra.2.2.2.2.2⟩
+
 end Gabbro.Core.AB
