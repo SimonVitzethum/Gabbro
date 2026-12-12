@@ -3,19 +3,12 @@ module
 public import Core.Trusted.Platform.S.Ops
 
 /-
-  What a compiled program means on S, in S's own terms. A compiled program is an image: its code, at each
-  instruction address the mark of what that instruction realises of the language (`SOp`), what the program
-  declares (`SDecl`), and which system calls are its inputs, outputs and mappings of memory (`SysIO`). A run
-  of the image is read as a trace of S events. Wherever S itself shows an effect, the statements read it
-  from the trace and not from a mark: the bytes accessed and their values, the inputs and outputs (system
-  calls the image's `SysIO` classifies), the end of a thread, the labels of data (computed from the declared
-  labels of inputs through the instructions), and the context a thread runs (named by the address it started
-  at). Marks name only what S cannot see: the logical regions, locks, domains and clauses of the language.
-  Happens-before on S is the order x86-TSO gives: program order of the instructions and system calls of a
-  thread; a store before its arrival in memory; an atomic store that arrived in memory before an atomic read
-  of the same word that reads it from memory; locked instructions on one word in the order they ran; a
-  spawning or exiting system call made with an empty store buffer before the steps of the new thread, or a
-  join of the ended one; and every step around a crash. Nothing here refers to machine A or machine B.
+  What a compiled program means on S, in S's own terms: an image (code, the mark `SOp` of each instruction,
+  declarations `SDecl`, call classification `SysIO`) read as a trace of S events. Effects S shows (bytes
+  accessed and values, inputs/outputs, thread ends, data labels, the context each thread runs) are read
+  from the trace; marks name only logical regions, locks, domains and clauses. Happens-before is x86-TSO's
+  order (program order, store before arrival, atomic and locked orderings, spawn/exit synchronisation,
+  steps around a crash), defined below; nothing here refers to A or B.
 -/
 
 @[expose] public section
@@ -156,17 +149,21 @@ def CrashBetween (tr : STrace) (a b : Nat) : Prop :=
   ∃ k s, a < k ∧ k < b ∧ tr[k]? = some (s, SEv.crash)
 
 /-- The step at `i` ends thread `k`: a system call after which the thread, running before, has exited (its own
-    exit, or a stop of it by another thread). -/
+    exit, or a stop of it by another thread), or a trap, which ends every thread of the program. -/
 def STrace.ends (tr : STrace) (i k : Nat) : Prop :=
-  ∃ s k' n args r ps, tr[i]? = some (s, SEv.call k' n args r ps) ∧ (s.threads k).map Thread.done = some false ∧
-    ((tr[i + 1]?).bind fun p => p.1.threads k).map Thread.done = some true
+  (∃ s k' n args r ps, tr[i]? = some (s, SEv.call k' n args r ps) ∧ (s.threads k).map Thread.done = some false ∧
+    ((tr[i + 1]?).bind fun p => p.1.threads k).map Thread.done = some true) ∨
+  (∃ s k', tr[i]? = some (s, SEv.trap k') ∧ (s.threads k).map Thread.done = some false ∧
+    ((tr[i + 1]?).bind fun p => p.1.threads k).map Thread.done = some true)
 
 /-- The end of thread `k` at the last step of the trace, read from the final state `s` of the run: a call at
-    `i` with `i + 1 = tr.length` after which the thread has exited. -/
+    `i` with `i + 1 = tr.length` after which the thread has exited, or a trap there, ending every thread. -/
 def STrace.endsEnd (tr : STrace) (s : SState) (i k : Nat) : Prop :=
-  ∃ k' n args r ps st, tr[i]? = some (st, SEv.call k' n args r ps) ∧
+  (∃ k' n args r ps st, tr[i]? = some (st, SEv.call k' n args r ps) ∧
     (st.threads k).map Thread.done = some false ∧ i + 1 = tr.length ∧
-    (s.threads k).map Thread.done = some true
+    (s.threads k).map Thread.done = some true) ∨
+  (∃ k' st, tr[i]? = some (st, SEv.trap k') ∧ (st.threads k).map Thread.done = some false ∧
+    i + 1 = tr.length ∧ (s.threads k).map Thread.done = some true)
 
 /-- The step at `i` forces out thread `j`: a stop call of another thread that names it while it runs. -/
 def STrace.stops (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
@@ -267,17 +264,11 @@ def STrace.WritesMem (tr : STrace) (img : SImage) (m a : Nat) : Prop :=
 def STrace.ReadsMemory (tr : STrace) (j k a : Nat) : Prop :=
   ∃ t, tr.threadAt j k = some t ∧ ∀ p ∈ t.buf, ¬ (p.addr < a + 8 ∧ a < p.addr + p.bytes.length)
 
-/-- Synchronisation on S: a store before its arrival in memory; an atomic store that arrived in memory before
-    an atomic read of the same word that reads it from memory with no write of any byte of the word between
-    (by a thread, the host, an outside party or a fault); locked
-    instructions on one word, and a locked instruction (a failed `lock cmpxchg` writes the old word back and is
-    in the global order) before an atomic read of the word from memory; a spawn made
-    with an empty buffer before the new thread; an exit or a stop that leaves the ending thread's buffer empty
-    (no store the host makes with the exit call is still buffered; a stop drains the buffer) before a join of
-    the context of the thread that ends; every step of a thread, and every give to its context made with an
-    empty buffer, before a stop of
-    it (the forced exit drains the thread's buffer into memory and passes on what the thread holds); and every
-    step around a crash. -/
+/-- Synchronisation on S: a store before its arrival; an arrived atomic store before an atomic read of
+    its word from memory with no intervening write of the word; locked instructions on one word in order,
+    and a locked instruction before such a read; a spawn with empty buffer before the new thread; an exit
+    or stop leaving the ending thread's buffer empty before a join of its context; every step of a thread
+    and every give to its context with empty buffer before a stop of it; every step around a crash. -/
 def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
   i < j ∧
   (tr.DrainOf img i j ∨

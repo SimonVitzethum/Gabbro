@@ -129,20 +129,14 @@ def DomainAtEnd (k : Nat) (t : Thread) (d : Nat) : Prop :=
     ∃ c, img.decl.ctxOf t.entry = some c ∧ img.decl.domain0 c = d)
 
 /-- Memory safety on S: every access lies inside a live, mapped region its thread holds, a write one it holds
-    with the right to write (as A's and B's write right); the memory a system call reads (what an output sends)
-    lies inside a live, mapped region the calling thread holds, and the memory the operating system stores
-    into one it holds with the right to write, neither a key region (kind `1`); a flush flushes a line of a
-    live region its thread holds; a new region outside the durable region reads zero, as its thread sees memory,
-    where no fault of memory hit it in this start (as A's fresh cells, so no region shows what an earlier one
-    held); and every region and every
-    mapping that overlaps the durable region the text declares is that region (as A's and B's
-    `CrashScoped`); every allocation of the durable region has the kind of every earlier one, is made by a
-    thread of the same domain, and has a label the earlier label flows into (what the region keeps over a
-    crash never becomes data of another kind, of another domain or of a lower label, as A and B keep the
-    contents only then); and a     mapping at an address the program chooses (`SysIO.fixed`) overlaps no earlier
-    mapping of the same start (the machine keeps the mappings the host chooses apart); a region
-    ends only by a thread that holds it, while it is live, and a free (which lets the memory be reused) needs the
-    right to write, as A's free, quarantine and revoke. -/
+    with the right to write (as A's and B's write right); the memory a call reads or the operating system
+    stores into likewise (neither a key region, kind `1`); a flush flushes a line of a held live region; a
+    new region outside the durable region reads zero as its thread sees memory, where no fault hit it in
+    this start (as A's fresh cells); every region and mapping overlapping the durable region is that
+    region, and its allocations keep kind, domain and a flowing label (`CrashScoped` as in A and B); a
+    fixed mapping overlaps no earlier mapping of the same start; a region ends only by a holding thread
+    while live, a free needs the write right; and no step is a trap (a faulting division or split lock
+    ends the program, unreachable for accepted programs: the checker decides divisor and alignment). -/
 def MemSafe : Prop :=
   (∀ c base size label s e k t, Allocates tr img c base size label → tr[c]? = some (s, e) → tr.thread c = some k →
     s.threads k = some t → ∀ x, base ≤ x → x < base + size →
@@ -170,9 +164,10 @@ def MemSafe : Prop :=
       base ≤ a ∧ a + len ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧ HoldsWith tr img k base i w) ∧
   (∀ i (s : SState) k a, tr[i]? = some (s, SEv.flush k a) → ∃ c base size label, Allocates tr img c base size label ∧
     base ≤ a ∧ a < base + size ∧ LiveAt tr img c i ∧ HoldsAt tr img k base i) ∧
-  ∀ f k b, tr.thread f = some k → EndsRegion tr img f b → HoldsAt tr img k b f ∧
+  (∀ f k b, tr.thread f = some k → EndsRegion tr img f b → HoldsAt tr img k b f ∧
     (tr.op img f = some (.finishRegion b true) → HoldsWith tr img k b f true) ∧
-    ∃ c s l, Allocates tr img c b s l ∧ LiveAt tr img c f
+    ∃ c s l, Allocates tr img c b s l ∧ LiveAt tr img c f) ∧
+  ∀ (i : Nat) (s : SState) k, tr[i]? ≠ some (s, SEv.trap k)
 
 /-- Disjoint regions on S: every region has a size of whole words above zero (so its base names it alone), and two
     regions live at one step that overlap are one allocation. -/
@@ -239,9 +234,9 @@ def Confined : Prop :=
   ∀ i j, tr.stops img i j → ∃ g k k' c, g < i ∧ tr.starts g j ∧ tr.thread g = some k ∧ tr.thread i = some k' ∧
     tr.ctx img g k = some c ∧ tr.ctx img i k' = some c ∧ ¬ CrashBetween tr g i
 
-/-- Leak freedom on S: when a thread exits by its own call, every region it holds has ended before, in
-    happens-before, after its last allocation (the regions of a thread forced out pass to the thread that
-    stopped it, whose exit checks them). -/
+/-- Leak freedom on S: when a thread exits by its own call, or the program traps (ending every thread),
+    every region it holds has ended before, in happens-before, after its last allocation (the regions of a
+    thread forced out pass to the thread that stopped it, whose exit checks them). -/
 def NoLeak (s : SState) : Prop :=
   ∀ i k base, (tr.ends i k ∨ tr.endsEnd s i k) → tr.thread i = some k → HoldsAt tr img k base i →
     ∃ c s l f, Allocates tr img c base s l ∧ c < f ∧ (∀ m s' l', c < m → m < i → ¬ Allocates tr img m base s' l') ∧
@@ -259,13 +254,14 @@ def StoresSecret (w k a : Nat) : Prop :=
 /-- The byte `a` lies in the durable region the text declares (words of eight bytes). -/
 def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 * b ≤ a ∧ a < 8 * b + 8 * n
 
-/-- Erasure on S: when a thread leaves a domain, its store buffer is empty; after the leaving instruction
-    (or in the final state `s`, when it is the trace's last step) its registers but the stack pointer hold zero,
-    its flags carry no data, and the stack pointer and the core's last quotient carry none above the new
-    domain's level; and every secret word stored before (in this start, or an earlier one in the durable
-    region) has been overwritten with zero, in happens-before, the zero out of its thread's buffer and, in the
-    durable region, reached durable memory before the leaving. -/
+/-- Erasure on S: at a domain leaving (buffer empty; after it, or in final state `s` at the trace's end,
+    registers but `rsp` zero, flags dataless, `rsp`/quotient taints within the new level; secret words
+    stored before overwritten with zero in happens-before, durably where applicable) and at a trap ending
+    every thread (likewise registers, flags and buffer, in `s` at the trace's end). -/
 def Erasure (s : SState) : Prop :=
+  (∀ i k kt st, tr[i]? = some (st, SEv.trap kt) →
+    (∀ t, tr.threadAt (i + 1) k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 ∧ t.buf = []) ∧
+    (∀ t, i + 1 = tr.length → s.threads k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 ∧ t.buf = [])) ∧
   ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') →
     (∀ t, tr.threadAt i k = some t → t.buf = []) ∧
     (∀ t, tr.threadAt (i + 1) k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0) ∧

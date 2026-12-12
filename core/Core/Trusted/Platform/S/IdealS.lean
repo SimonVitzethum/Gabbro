@@ -35,7 +35,7 @@ def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × 
     access (`SharedMarked`), a write-back, a crash, and a sample of a key, of zero, of a planted value, or
     of the last quotient or remainder. Peeks: samples of memory and stale entries (shared state changes only
     through visible steps and faults). Probes of a thread: samples of its registers, flags and buffer, and
-    its transient runs. A call stopping another thread forces it out; a crash ends every thread. -/
+    its transient runs. A call stopping another thread forces it out; a crash or a trap ends every thread. -/
 def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   State := SState
   Label := SEv × List (Nat × Nat × Nat)
@@ -78,7 +78,7 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
       | none => none
     | _ => none
   endsAll l := match l with
-    | some (.crash, _) => true
+    | some (.crash, _) | some (.trap .., _) => true
     | _ => false
   forces_visible := by
     intro l c h; cases l with
