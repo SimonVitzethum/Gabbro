@@ -38,9 +38,9 @@ order in which it is built. `PERFECT-MODEL.md` §7 states the honest limits, §8
 
 - Location `core/Core/Trusted/` (definitions, statements, doc comments); proofs only in `core/Core/Trusted/Proofs/`.
   It imports nothing but itself and Mathlib/Init; the guard's `trustedBaseModules` lists every counted module.
-- Size: small enough to read by hand: at most 8 000 lines without proofs, doc comments included (today about
-  3 700), a doc comment for every
-  declaration, no tactics, `decide`, meta definitions or computed tables in base files.
+- Size and content: the limit of PERFECT-MODEL §7 (guard `trustedBaseLimit`), doc comments included; a doc
+  comment for every declaration; no tactics, `decide`, meta definitions or computed tables in base files;
+  every module in the import closure of `Goal.Statement` or named in `trustedOutsideGoal` with its reason.
 - **Axioms are ZFC only:** no `axiom` declaration; `#print axioms` shows `propext`, `Classical.choice`,
   `Quot.sound`. The guarantees of B are definitions over natural numbers, finite lists and relations.
 - **Not vacuous:** every guarantee of A and B is refutable by a run that violates exactly it, one non-trivial run
@@ -329,7 +329,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
 30. **Machine S and the compilation theorem.** S is the part of x86-64 the language compiles to
    (`Platform/S`): threads with the sixteen registers, a byte memory under x86-TSO, the instructions `mov`,
    `add`/`sub`/`and`/`or`/`xor`/`imul`, `div`, `cmp`, `jmp`/`jcc`, the locked `xchg`/`cmpxchg`, `mfence` and
-   `syscall`; no devices (assumed emulated behind system calls). S assumes only the hardware and the
+   `syscall`; no devices (assumed emulated behind system calls). S covers x86-64 only; the other targets are step G7 of PERFECT-MODEL §8 (S per ISA table). S assumes only the hardware and the
    operating system's contract for system calls (`Os`). S is independent of A and B. It depends only on the
    instruction rules `M₀` defines with its syntax: for every syntax form, a minimal sequence of S
    instructions and the rule under which it runs without a check at run time (only data from outside is
@@ -379,7 +379,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
      `Runs/Forms`, `EffectsFaithful`, `CodeModel.siteOf`, and over B `Axiomatic/Sites`, `EffectsFaithfulB`). The
      elaboration stays the untrusted meaning of every other form; a form that hides an effect then breaks
      a leg instead of the programmer's expectation.
-   Work order: the core fragment that reaches every step kind first (it is needed for non-degeneracy), then
+   The order of this work, with the goal's satisfiability (K3) before it and the open rows of the promise after it, is the table of PERFECT-MODEL §8. Work order inside: the core fragment that reaches every step kind first (it is needed for non-degeneracy), then
    the remaining forms one by one, each with its fragment, its checker rule and its case of M₀.4 and M₀.5;
    then the base and the goal are pinned by hash. Estimate: several months; the critical path is M₀.4.
 
