@@ -6,6 +6,8 @@ public import Core.Trusted.Proofs.Decl.LexedAtUnique
 
 namespace Gabbro.Core.Text
 
+open Gabbro.Core.Ref
+
 /-
   No spelling is both semantic and trivia, and a text lexes to one sequence of semantic
   tokens; hence `SameTokens` is transitive.
@@ -61,7 +63,8 @@ theorem semantic_whitespace_false {sp : List Char} {t : Token}
     exact isSpace_not_nameStart (hall c (by rw [hsp]; exact List.mem_cons_self)) hns
   | punctuation wt =>
     obtain ⟨-, w, hw, hsp⟩ := lexeme_punctuation_token h1
-    obtain ⟨c, rest, hspc⟩ := List.exists_cons_of_ne_nil (by rw [hsp]; exact punct_toList_ne_nil hw)
+    have hspne : sp ≠ [] := by rw [hsp]; exact punct_toList_ne_nil hw
+    obtain ⟨c, rest, hspc⟩ := List.exists_cons_of_ne_nil hspne
     exact punct_char_not_isSpace hw (by rw [← hsp, hspc]; exact List.mem_cons_self)
       (hall c (by rw [hspc]; exact List.mem_cons_self))
   | natural n =>
@@ -101,7 +104,7 @@ theorem semantic_slash_false {sp : List Char} {t : Token}
     obtain ⟨-, w, hw, hsp⟩ := lexeme_punctuation_token h1
     have hw2 : w = "/" := punct_eq_slash_of_head hw (by rw [← hsp]; exact hhead)
     subst hw2
-    simp only [String.reduceToList, List.length_cons, List.length_nil] at hlen
+    simp only [hsp, String.reduceToList, List.length_cons, List.length_nil] at hlen
     exact absurd hlen (by decide)
   | natural n =>
     rcases lexeme_natural_token h1 with ⟨v, p, hn, -⟩ | ⟨raw, v, p, hsp, hn, -⟩ |
@@ -180,6 +183,8 @@ theorem LexedAt.tokensOf_unique {start : Nat} {text : RawText} {pieces₁ pieces
 end Gabbro.Core.Text
 
 namespace Gabbro.Core.Ref
+
+open Gabbro.Core.Text
 
 /-- `SameTokens` is transitive: two texts tokenising to the same semantic tokens as an
     intermediate text tokenise alike (the semantic reading of a text is unique). -/
