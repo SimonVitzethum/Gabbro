@@ -31,7 +31,6 @@ def Ev.Uses : Ev → Ctx → Handle → Prop
 def Ev.ReadsMem : Ev → Nat → Prop
   | .ctEq _ a b _ _ _, l => l = a.base ∨ l = b.base
   | .crypto _ _ (some (n, _)) .., l => l = n
-  | .persist _ h, l => l = h.base
   | _, _ => False
 
 /-- A word an event writes to memory besides an access: the destination of a wrap, as A's `Step.WritesMem`. -/
