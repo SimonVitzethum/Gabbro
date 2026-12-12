@@ -23,13 +23,9 @@ namespace Gabbro.Core.Ref
 def implA (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl :=
   Gabbro.Core.Goal.implOf code decl hw
 
-/-- A step keeps the usable-cap discipline at `u` when every memory access and comparison
-    it makes through a handle register goes through a usable handle of the acting context:
-    held, generation-live (the cell at its base is live with the handle's generation) and,
-    for an access, inside the cell's extent. `Exec` itself is unguarded, so held,
-    generation and extent are the path condition, not conclusions: without them an access
-    can stay invisible while writing another context's cell (offset escape, stale
-    generation after free and reallocation). -/
+/-- A step keeps the usable-cap discipline at `u`: every access/comparison through a handle goes through
+    a held, generation-live handle of the acting context, inside the cell's extent for an access (`Exec`
+    is unguarded, so this is the path condition). -/
 def UsableCapStep (u : CSys) (l : Option (CEv × Bool)) : Prop :=
   ∀ (c : Ctx) (r : Option Step) (vis : Bool) (d cell w : Nat) (b : Bool),
     l = some (.act c r vis d cell w, b) →
@@ -43,13 +39,9 @@ def UsableCapStep (u : CSys) (l : Option (CEv × Bool)) : Prop :=
       (cb ∈ u.ref.held c ∧ ∃ cell, u.ref.cells cb.loc = some cell ∧ cell.gen = cb.gen ∧
         cell.state = .live ∧ 0 < cell.size))
 
-/-- Refinement on A (statement): from every start state of the code, every run that keeps
-    the usable-cap discipline — which every run keeping the memory-safety leg keeps
-    (`usableCapStep_of_memorySafeAt`), so the goal's leg supplies it — shows the visible steps
-    of an ideal run of `implA` that leaves
-    suspended only contexts the run leaves inside a unit, takes the same faults in the units
-    they struck in, forces out the preempted, and ends every context at a crash. The proof
-    is the Sim reduction for A, the next M4 step. -/
+/-- Refinement on A (statement): from every start state, every run keeping the usable-cap discipline
+    (supplied by the memory-safety leg, `usableCapStep_of_memorySafeAt`) shows the visible steps of an
+    ideal run ending in an equivalent state, leaving suspended only contexts the run leaves inside a unit. -/
 def RefinesIdealA (code : Code) (decl : Decl) (hw : Hw) : Prop :=
   ∀ (dom : Ctx → Domain) (dur : Option (Nat × Nat))
     (ls : List (Option (CEv × Bool))) (t : CSys),
