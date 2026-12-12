@@ -407,9 +407,8 @@ theorem mpEx_atom : ∀ (w u w' : Nat), Rf mpEx w u → IsRmw mpEx u →
   obtain ⟨-, hrj⟩ := mpEx_rf_cases hrf
   obtain ⟨h1, e1, a1, d1, hev, hkind⟩ := hrmw
   subst hrj
-  rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;>
-    cases h2 <;>
-    cases hkind
+  rcases mpEx_event_cases hev with ⟨h1c, h2⟩ | ⟨h1c, h2⟩ | ⟨h1c, h2⟩ | ⟨h1c, h2⟩ <;>
+    cases h1c <;> cases h2 <;> cases hkind
 
 /-- The message-passing execution at relaxed orders satisfies the RC11-shaped consistency of
     machine B at the empty write order: the allowed outcome dual to `mp_verboten` (and to
