@@ -19,8 +19,8 @@ public import Core.Ast.Inventory.All
   * `draft`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 595 distinct inventory keys: 205 productions, 192 open
-  (32 immediate, 9 substrate, 1 level, 150 draft). Several surface entries remain
+  Counts over the 595 distinct inventory keys: 205 productions, 189 open
+  (29 immediate, 9 substrate, 1 level, 150 draft). Several surface entries remain
   open although they also appear among the implemented forms.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.

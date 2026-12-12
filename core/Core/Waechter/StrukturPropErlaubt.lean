@@ -181,17 +181,6 @@ public meta def strukturPropErlaubt : Array (Name × Name) := #[
   -- Umgebung: Umgebung.referenz (Katalog/Erfuellbar.lean:21) belegt beide Felder mit der Katalogzeile.
   (`Gabbro.Core.Katalog.Umgebung, `medium),
   (`Gabbro.Core.Katalog.Umgebung, `pages),
-  -- GuardVerwendung: kanonischeVerwendung (Annahme/Waechter.lean:55) ist die einzige Instanz im Modell.
-  (`Gabbro.Core.Annahme.GuardVerwendung, `bedarf),
-  -- KlauselTabelle: kanonischeKlauseln (Annahme/Klauseln.lean:34) belegt alle Felder aus der Elaboration.
-  (`Gabbro.Core.Annahme.KlauselTabelle, `invariant),
-  (`Gabbro.Core.Annahme.KlauselTabelle, `sicher),
-  (`Gabbro.Core.Annahme.KlauselTabelle, `voraus),
-  -- SchrankenLokal: schrankenLokal_leer (Annahme/Schranken.lean:177) belegt alle Felder mit Leer-Bounds.
-  (`Gabbro.Core.Annahme.SchrankenLokal, `bezug),
-  (`Gabbro.Core.Annahme.SchrankenLokal, `protokoll),
-  (`Gabbro.Core.Annahme.SchrankenLokal, `regel),
-  (`Gabbro.Core.Annahme.SchrankenLokal, `start),
   -- ZulassungsRegel: zulassung_m2 (Aussen/Zulassung.lean:69) belegt alle Felder mit den Zulassungslemmas.
   (`Gabbro.Core.Aussen.ZulassungsRegel, `fehlerkanal),
   (`Gabbro.Core.Aussen.ZulassungsRegel, `griffbindung),

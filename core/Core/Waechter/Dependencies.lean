@@ -103,22 +103,35 @@ private meta def generatedNamePart (part : String) : Bool :=
     definitional unfolding machinery: their proofs are machine-generated from the definition's
     patterns, and any decision terms inside them come from the equation compiler's pattern
     discrimination, not from a standalone `decide` proof. The decision-probe audit below
-    therefore skips them, provided a suffix of the name before the first generated component (the
-    parent declaration, allowing for the `_private.<module>` prefix generated names carry)
-    exists in the environment — a bare `foo.eq_1` with no parent `foo` stays checked.
+    therefore skips them, provided every component from the first generated one on is generated
+    and the parent declaration (the name before the first generated component, with the
+    `_private.<module>.<index>` prefix that generated names carry stripped) exists in the
+    environment — a bare `foo.eq_1` with no parent `foo` stays checked.
     The components are reserved by convention: a user theorem is expected never to carry one, and
     a name that does is visible in review; user theorems remain checked in full. Other generated
     names (e.g. `._unfold`, `.brecOn`) are not covered and stay checked. -/
-private meta def suffixParentExists (env : Environment) : List String → Bool
-  | [] => (env.find? Name.anonymous).isSome
-  | part :: rest => (env.find? (((part :: rest).foldl Name.mkStr Name.anonymous))).isSome ||
-      suffixParentExists env rest
+private meta def dropPrivateIndex : List String → List String
+  | [] => []
+  | part :: rest =>
+      if !part.isEmpty && part.toList.all Char.isDigit then rest else dropPrivateIndex rest
+
+private meta def parentCandidates : List String → List (List String)
+  | "_private" :: rest => [("_private" :: rest), dropPrivateIndex rest]
+  | prefix => [prefix]
+
+private meta def generatedEquationNameAux (env : Environment) (prefix : List String) :
+    List String → Bool
+  | [] => false
+  | part :: rest =>
+      if generatedNamePart part then
+        rest.all generatedNamePart &&
+          (parentCandidates prefix).any fun cand =>
+            (env.find? (cand.foldl Name.mkStr Name.anonymous)).isSome
+      else
+        generatedEquationNameAux env (prefix ++ [part]) rest
 
 private meta def generatedEquationName (env : Environment) (name : Name) : Bool :=
-  ((name.toString.splitOn ".").takeWhile (fun part => !generatedNamePart part)).length <
-      (name.toString.splitOn ".").length &&
-    (suffixParentExists env
-      ((name.toString.splitOn ".").takeWhile (fun part => !generatedNamePart part)))
+  generatedEquationNameAux env [] (name.toString.splitOn ".")
 
 /-- Audits public and private Core declarations for unsafe and partial definitions,
     forbidden names, direct native reduction references and all transitive axioms. Lean records transitive
