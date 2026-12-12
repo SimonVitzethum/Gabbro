@@ -288,11 +288,15 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       rfl
     refine Or.inl ⟨f, ⟨c, toHandle via, d, hevf, hloc, hgen⟩, Hb.sw (Or.inr (Or.inl ⟨hf2, ?_⟩))⟩
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-      ⟨c, toHandle via, d, s1, a, cb, b2, s2, g2, o2, l2, k2, p2, db, yb, hevf, ⟨ca, o1, l1, k1, p1, da, ya, ?_⟩, heb',
-        ?_, ?_⟩)))))
+      ⟨c, toHandle via, d, s1, a, cb, b2, s2, g2, o2, l2, k2, p2, db, yb, hevf, hf1,
+        ⟨ca, o1, l1, k1, p1, da, ya, ?_, ?_⟩, heb', ?_, ?_⟩)))))
     · show (readRun s₀ [] run)[a]? = some (.alloc ca via.loc s1 via.gen o1 l1 k1 p1 da ya)
       rw [hloc, hgen]
       exact hea'
+    · intro a' c'' sz'' o'' l'' k'' p'' d'' ly'' haa' _ heq'
+      have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR).event a' =
+          some (.alloc c'' b1 sz'' g1 o'' l'' k'' p'' d'' ly'') := heq'
+      exact reading_freshGen s₀ run dom a a' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea' heq''
     · show b2 < via.loc + s1
       rw [hloc]
       exact h2
