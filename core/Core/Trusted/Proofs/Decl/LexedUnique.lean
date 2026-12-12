@@ -89,13 +89,13 @@ theorem exponent_unique {spelling : List Char} {e₁ e₂ : Int}
       rw [hv]
     | positive hd2 =>
       obtain ⟨hn, -⟩ := hd
-      obtain ⟨c, rest, -, hsp, hd3, -, -⟩ := hn
+      obtain ⟨c, rest, d, hsp, hd3, -, -⟩ := hn
       have hc : c = '+' := by cases hsp; rfl
       rw [hc] at hd3
       exact absurd (digitValue_toNat_ge hd3) (by decide)
     | negative hd2 =>
       obtain ⟨hn, -⟩ := hd
-      obtain ⟨c, rest, -, hsp, hd3, -, -⟩ := hn
+      obtain ⟨c, rest, d, hsp, hd3, -, -⟩ := hn
       have hc : c = '-' := by cases hsp; rfl
       rw [hc] at hd3
       exact absurd (digitValue_toNat_ge hd3) (by decide)
@@ -103,7 +103,7 @@ theorem exponent_unique {spelling : List Char} {e₁ e₂ : Int}
     cases h₂ with
     | unsigned hd2 =>
       obtain ⟨hn, -⟩ := hd2
-      obtain ⟨c, rest, -, hsp, hd3, -, -⟩ := hn
+      obtain ⟨c, rest, d, hsp, hd3, -, -⟩ := hn
       have hc : c = '+' := by cases hsp; rfl
       rw [hc] at hd3
       exact absurd (digitValue_toNat_ge hd3) (by decide)
@@ -114,7 +114,7 @@ theorem exponent_unique {spelling : List Char} {e₁ e₂ : Int}
     cases h₂ with
     | unsigned hd2 =>
       obtain ⟨hn, -⟩ := hd2
-      obtain ⟨c, rest, -, hsp, hd3, -, -⟩ := hn
+      obtain ⟨c, rest, d, hsp, hd3, -, -⟩ := hn
       have hc : c = '-' := by cases hsp; rfl
       rw [hc] at hd3
       exact absurd (digitValue_toNat_ge hd3) (by decide)
