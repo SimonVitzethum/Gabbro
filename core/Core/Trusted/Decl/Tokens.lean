@@ -14,6 +14,8 @@ public import Core.Text.Lexed
 
 namespace Gabbro.Core.Ref
 
+open Gabbro.Core.Text
+
 /-- The line and column of the scalar offset `offset` in `text`: how many newlines precede it, and
     the characters since the last one. -/
 def lineColAt (text : RawText) (offset : Nat) : Nat × Nat :=
