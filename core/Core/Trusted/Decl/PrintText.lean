@@ -14,7 +14,8 @@ namespace Gabbro.Core.Ref
   `elaborateText` reads a printed text back to its forms additionally needs `stripText` to fix
   printed texts, which is open: unfolding `stripText` in a proof generates its equation lemmas
   in the proving module, and the generated `stripText.match_1.eq_5` carries a decision proof
-  outside the guard's fragment, so the guard refuses every proof that unfolds `stripText`.
+  outside the guard's fragment, so a proof that unfolds `stripText` through its equation
+  lemmas is refused.
   Widening the fragment for generated equation lemmas is a guard decision, not taken here.
 -/
 
