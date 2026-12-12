@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Decl.PrintDecl
-public import Core.Trusted.Decl.DeclRoundTrip
+public import Core.Trusted.Proofs.Decl.DeclRoundTrip
 public import Core.Trusted.Proofs.Decl.PrintDeclTheorems
 public import Core.Trusted.Proofs.Decl.DeviceNamesTheorems
 

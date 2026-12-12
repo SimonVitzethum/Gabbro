@@ -35,7 +35,7 @@ def joinWords : List (List Char) → List Char
 def StmtTextOk (s : Stmt) : Prop :=
   StmtPrintable s ∧ ∀ w ∈ printStmt s, WordOk w
 
-/-- One step of the fold behind `splitChars`, named so the lemmas below rewrite at one shape. -/
+/-- One step of the fold behind `splitChars`, named so the lemmas in `Proofs/Decl/PrintTextTheorems` rewrite at one shape. -/
 def splitStep (sep : Char → Bool) (ch : Char) (acc : List (List Char)) : List (List Char) :=
   if sep ch then [] :: acc else
     match acc with

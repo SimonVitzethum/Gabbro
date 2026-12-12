@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Decl.LiteralWords
+public import Core.Trusted.Proofs.Decl.LiteralWords
 
 @[expose] public section
 
