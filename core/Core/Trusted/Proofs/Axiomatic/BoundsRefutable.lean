@@ -40,7 +40,7 @@ theorem memoryWithin_refutable : ∃ x limit, ¬ MemoryWithin x limit := by
     rw [List.mem_singleton] at ha
     subst ha
     have hdom0 : xMem.DomainAt 0 0 0 :=
-      Or.inr ⟨fun s d' hpo _ => absurd hpo.1 (Nat.not_lt_zero s), Or.inr ⟨fun s c0 d' hs _ => (by
+      Or.inr ⟨fun s d' hpo _ => absurd hpo.1 (Nat.not_lt_zero s), Or.inr ⟨fun s c0 d' hs => (by
         have hm := List.mem_of_getElem? hs
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
         rcases hm with h1 | h1 <;> cases h1), rfl⟩⟩
