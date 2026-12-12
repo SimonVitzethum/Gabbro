@@ -109,4 +109,197 @@ theorem natWord_numWord (n : Nat) : natWord (numWord n) = some n := by
   rw [natWord_of_ne_nil hne, natWord_digitsValue hdig, hval, Nat.zero_mul, Nat.zero_add]
 
 
+/-- The word of a memory order, as `orderOfWord` reads it. -/
+def wordOfOrder : Order → List Char
+  | .na => "na".toList
+  | .rlx => "rlx".toList
+  | .acq => "acq".toList
+  | .rel => "rel".toList
+  | .acqRel => "acqRel".toList
+  | .sc => "sc".toList
+
+theorem orderOfWord_wordOfOrder (o : Order) : orderOfWord (wordOfOrder o) = some o := by
+  cases o <;> rfl
+
+/-- The word of an arithmetic operation, as `arithOfWord` reads it. -/
+def wordOfArith : ArithOp → List Char
+  | .add => "add".toList
+  | .sub => "sub".toList
+  | .mul => "mul".toList
+  | .div => "div".toList
+  | .mod => "mod".toList
+  | .eq => "eq".toList
+  | .lt => "lt".toList
+  | .land => "land".toList
+  | .lor => "lor".toList
+
+theorem arithOfWord_wordOfArith (o : ArithOp) : arithOfWord (wordOfArith o) = some o := by
+  cases o <;> rfl
+
+/-- The word of an operand: a numeral is its decimal word, a name is itself. -/
+def printOperand : Operand → List Char
+  | .num n => numWord n
+  | .name w => w
+
+/-- The word of an optional operand: absent is the word `none`, present is the operand's word. -/
+def printOptOperand : Option Operand → List Char
+  | none => "none".toList
+  | some op => printOperand op
+
+/-- The trailing words of an optional operand in a form whose short shape omits it: nothing when
+    absent, the operand's word when present. -/
+def optSuffix : Option Operand → List (List Char)
+  | none => []
+  | some op => [printOperand op]
+
+/-- The trailing executable mark of an allocation form. -/
+def execSuffix : Bool → List (List Char)
+  | true => ["x".toList]
+  | false => []
+
+/-- The word of a released flag: `1` when released, `0` otherwise, as the parse reads it back
+    through `(· != 0)`. -/
+def boolWord (b : Bool) : List Char :=
+  numWord (if b then 1 else 0)
+
+/-- The canonical word list of a form: its head word and its operands as written, in the order the
+    parse dispatch reads them. -/
+def printStmt : Stmt → List (List Char)
+  | .const r n => ["const".toList, printOperand r, numWord n]
+  | .arith o r a b => ["arith".toList, wordOfArith o, printOperand r, printOperand a, printOperand b]
+  | .jump t => ["jump".toList, numWord t]
+  | .branch r t => ["branch".toList, printOperand r, numWord t]
+  | .alloc k size label kind purpose exec =>
+    "alloc".toList :: printOperand k :: printOperand size :: numWord label :: numWord kind ::
+      numWord purpose :: execSuffix exec
+  | .allocS k st size label kind purpose exec =>
+    "allocS".toList :: printOperand k :: printOperand st :: printOperand size :: numWord label ::
+      numWord kind :: numWord purpose :: execSuffix exec
+  | .free k => ["free".toList, printOperand k]
+  | .load r k off order ty width =>
+    ["load".toList, printOperand r, printOperand k, printOperand off, wordOfOrder order, numWord ty,
+      numWord width]
+  | .store k off v order ty width auth =>
+    "store".toList :: printOperand k :: printOperand off :: printOperand v :: wordOfOrder order ::
+      numWord ty :: numWord width :: optSuffix auth
+  | .swap r k off v order ty width =>
+    ["swap".toList, printOperand r, printOperand k, printOperand off, printOperand v, wordOfOrder order,
+      numWord ty, numWord width]
+  | .fence order => ["fence".toList, wordOfOrder order]
+  | .send qid payload label channel released auth =>
+    "send".toList :: printOperand qid :: printOperand payload :: numWord label :: numWord channel ::
+      boolWord released :: optSuffix auth
+  | .ask qid => ["ask".toList, printOperand qid]
+  | .take m qid => ["take".toList, printOperand m, printOperand qid]
+  | .grant k dst auth => "grant".toList :: printOperand k :: printOperand dst :: optSuffix auth
+  | .pick k i => ["pick".toList, printOperand k, printOperand i]
+  | .quarantine k => ["quarantine".toList, printOperand k]
+  | .revoke k => ["revoke".toList, printOperand k]
+  | .erase k => ["erase".toList, printOperand k]
+  | .persist k => ["persist".toList, printOperand k]
+  | .protect k => ["protect".toList, printOperand k]
+  | .spawn c d => ["spawn".toList, printOperand c, numWord d]
+  | .join c => ["join".toList, printOperand c]
+  | .stop => ["stop".toList]
+  | .switchDomain d => ["switchDomain".toList, numWord d]
+  | .clock r => ["clock".toList, printOperand r]
+  | .crypto key nonce purpose algo =>
+    ["crypto".toList, printOperand key, printOptOperand nonce, numWord purpose, printOptOperand algo]
+  | .wrap key dest => ["wrap".toList, printOperand key, printOperand dest]
+  | .lock l rank => ["lock".toList, numWord l, numWord rank]
+  | .unlock l => ["unlock".toList, numWord l]
+  | .ctEq r a b => ["ctEq".toList, printOperand r, printOperand a, printOperand b]
+  | .mark p => ["mark".toList, numWord p]
+  | .require p => ["require".toList, numWord p]
+  | .assert r => ["assert".toList, printOperand r]
+  | .msgPayload r m => ["msgPayload".toList, printOperand r, printOperand m]
+  | .msgPresent r m => ["msgPresent".toList, printOperand r, printOperand m]
+  | .share k dst => ["share".toList, printOperand k, printOperand dst]
+  | .hash r a b => ["hash".toList, printOperand r, printOperand a, printOperand b]
+  | .mac r key data purpose =>
+    ["mac".toList, printOperand r, printOperand key, printOperand data, numWord purpose]
+  | .flushTiming => ["flushTiming".toList]
+  | .preempt r => ["preempt".toList, printOperand r]
+
+/-- An operand printing and re-parsing preserve: a numeral always; a name exactly when it is not
+    itself a decimal word (a decimal name would re-parse as the numeral). -/
+def OperandOk : Operand → Prop
+  | .num _ => True
+  | .name w => natWord w = none
+
+/-- An optional operand printing and re-parsing preserve: present, it must in addition not print to
+    the word `none`, which re-parses as absent. -/
+def OptPrintable : Option Operand → Prop
+  | none => True
+  | some op => OperandOk op ∧ printOperand op ≠ "none".toList
+
+/-- A form printing and re-parsing preserve: every operand of it is printable. -/
+def StmtPrintable : Stmt → Prop
+  | .const r _ => OperandOk r
+  | .arith _ r a b => OperandOk r ∧ OperandOk a ∧ OperandOk b
+  | .jump _ => True
+  | .branch r _ => OperandOk r
+  | .alloc k size _ _ _ _ => OperandOk k ∧ OperandOk size
+  | .allocS k st size _ _ _ _ => OperandOk k ∧ OperandOk st ∧ OperandOk size
+  | .free k => OperandOk k
+  | .load r k off _ _ _ => OperandOk r ∧ OperandOk k ∧ OperandOk off
+  | .store k off v _ _ _ auth => OperandOk k ∧ OperandOk off ∧ OperandOk v ∧ OptPrintable auth
+  | .swap r k off v _ _ _ => OperandOk r ∧ OperandOk k ∧ OperandOk off ∧ OperandOk v
+  | .fence _ => True
+  | .send qid payload _ _ _ auth => OperandOk qid ∧ OperandOk payload ∧ OptPrintable auth
+  | .ask qid => OperandOk qid
+  | .take m qid => OperandOk m ∧ OperandOk qid
+  | .grant k dst auth => OperandOk k ∧ OperandOk dst ∧ OptPrintable auth
+  | .pick k i => OperandOk k ∧ OperandOk i
+  | .quarantine k => OperandOk k
+  | .revoke k => OperandOk k
+  | .erase k => OperandOk k
+  | .persist k => OperandOk k
+  | .protect k => OperandOk k
+  | .spawn c _ => OperandOk c
+  | .join c => OperandOk c
+  | .stop => True
+  | .switchDomain _ => True
+  | .clock r => OperandOk r
+  | .crypto key nonce _ algo => OperandOk key ∧ OptPrintable nonce ∧ OptPrintable algo
+  | .wrap key dest => OperandOk key ∧ OperandOk dest
+  | .lock _ _ => True
+  | .unlock _ => True
+  | .ctEq r a b => OperandOk r ∧ OperandOk a ∧ OperandOk b
+  | .mark _ => True
+  | .require _ => True
+  | .assert r => OperandOk r
+  | .msgPayload r m => OperandOk r ∧ OperandOk m
+  | .msgPresent r m => OperandOk r ∧ OperandOk m
+  | .share k dst => OperandOk k ∧ OperandOk dst
+  | .hash r a b => OperandOk r ∧ OperandOk a ∧ OperandOk b
+  | .mac r key data _ => OperandOk r ∧ OperandOk key ∧ OperandOk data
+  | .flushTiming => True
+  | .preempt r => OperandOk r
+
+theorem parseOperand_printOperand {op : Operand} (h : OperandOk op) :
+    parseOperand (printOperand op) = op := by
+  cases op with
+  | num n =>
+    simp only [printOperand, parseOperand, natWord_numWord]
+  | name w =>
+    have hw : natWord w = none := h
+    simp only [printOperand, parseOperand, hw]
+
+theorem parseOptOperand_printOptOperand {o : Option Operand} (h : OptPrintable o) :
+    parseOptOperand (printOptOperand o) = o := by
+  cases o with
+  | none => rfl
+  | some op =>
+    obtain ⟨hok, hne⟩ := h
+    simp only [printOptOperand, parseOptOperand, beq_iff_eq, hne, ite_false,
+      parseOperand_printOperand hok]
+
+theorem numWord_ne_of_mem_nondigit {n : Nat} {w : List Char} {c : Char}
+    (hc : c ∈ w) (hd : ¬ c.isDigit) : numWord n ≠ w := by
+  intro h
+  rw [← h] at hc
+  exact hd ((numWord_digitsValue n).2 c hc)
+
+
 end Gabbro.Core.Ref

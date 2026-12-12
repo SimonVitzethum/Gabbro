@@ -157,6 +157,7 @@ public import Core.Trusted.Decl.Text
 public import Core.Trusted.Decl.TextWords
 public import Core.Trusted.Decl.Ast
 public import Core.Trusted.Decl.Print
+public import Core.Trusted.Decl.RoundTrip
 public import Core.Trusted.Decl.Elaborate
 public import Core.Trusted.Decl.Tokens
 public import Core.Trusted.Decl.Inventory
