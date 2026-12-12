@@ -120,7 +120,7 @@ theorem swR_psc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consistent
   have hsc1 : e1.order = .sc := sc_of_releases hn ⟨h1, a1, d1, ha⟩ hrel
   have hsc2 : e2.order = .sc := sc_of_acquires hn ⟨h2, a2, d2, hb⟩ hacq
   have hloc : SameLoc x a b := by
-    cases hk.readsFromReal b h2 e2 a2 d2 hb hrf with
+    cases hk.readsFromReal b h2 e2 a2 d2 a hb hrf with
     | inl hsrc =>
         obtain ⟨h3, e3, a3, d3, ha3, _hw3, hloc3, _hnhb3, _hval3⟩ := hsrc
         exact ⟨e3.loc, ⟨h3, e3, a3, d3, ha3, rfl⟩, ⟨h2, e2, a2, d2, hb, hloc3.symm⟩⟩
@@ -142,7 +142,7 @@ theorem swR_psc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consistent
                 rw [ha] at hz
                 cases hz
   exact ⟨⟨h1, e1, a1, d1, ha, hsc1⟩, ⟨h2, e2, a2, d2, hb, hsc2⟩,
-    Or.inr (Or.inr (Or.inl ⟨Hb.sw (Or.inl h), hloc⟩))⟩
+    Or.inr (Or.inr (Or.inl ⟨Hb.sw (Or.inl ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha, hb, hw1, hrel, hacq, hrf⟩), hloc⟩))⟩
 
 /-- A program-order edge between two `seq_cst` accesses is a `psc` step. -/
 theorem po_psc {x : Execution} {co : Nat → Nat → Prop} {a b : Nat}
@@ -169,7 +169,7 @@ theorem hbR_zerlegung {x : Execution} {co : Nat → Nat → Prop}
           refine ⟨c, hc, hac, Or.inr ?_⟩
           cases hce with
           | inl rfl => exact hpo
-          | inr hce => exact hk.wellFormed.poTrans c _ e hce hpo
+          | inr hce => exact hk.wellFormed.poTrans c _ _ hce hpo
       | inr hsw =>
           have hp := swR_psc hk hn hsw
           have hce' : c = _ ∨ Psc x co c _ := by
