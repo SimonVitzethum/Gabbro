@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Decl.Print
+public import Core.Trusted.Proofs.Decl.PrintTheorems
 
 @[expose] public section
 
