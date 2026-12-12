@@ -165,31 +165,30 @@ theorem LexedAt.inversion {start : Nat} {text : RawText} {pieces : List Piece}
 theorem LexedAt.tokensOf_unique {start : Nat} {text : RawText} {pieces₁ pieces₂ : List Piece}
     (h₁ : LexedAt start text pieces₁) (h₂ : LexedAt start text pieces₂) :
     tokensOf pieces₁ = tokensOf pieces₂ := by
-  induction h₁ generalizing pieces₂ with
-  | endOfText start =>
+  induction h₁ generalizing pieces₂
+  case endOfText start =>
     obtain (⟨-, rfl⟩ | ⟨sp2, k2, r2, p2, heq, hne2, -, -, -, -, -⟩) := LexedAt.inversion h₂
     · rfl
     · cases sp2 with
       | nil => exact absurd rfl hne2
       | cons a rest => cases heq
-  | next hne hlex hmax hbnd htail ih =>
-    rename_i sp1 k1 r1 p1
-    obtain ⟨sp2', k2', r2', p2', heq2, hne2, hlex2, hmax2, hbnd2, htail2, rfl⟩ :=
+  case next sp1 k1 r1 p1 hne hlex hmax hbnd htail ih =>
+    obtain ⟨sp2, k2, r2, p2, heq, hne2, hlex2, hmax2, hbnd2, htail2, rfl⟩ :=
       LexedAt.inversion h₂
-    have hlen : sp1.length = sp2'.length :=
-      Nat.le_antisymm (hmax2 sp1 r1 k1 heq2.symm hlex) (hmax sp2' r2' k2' heq2 hlex2)
-    have hsp : sp1 = sp2' := by
-      have htake := congrArg (List.take sp1.length) heq2
+    have hlen : sp1.length = sp2.length :=
+      Nat.le_antisymm (hmax2 sp1 r1 k1 heq.symm hlex) (hmax sp2 r2 k2 heq hlex2)
+    have hsp : sp1 = sp2 := by
+      have htake := congrArg (List.take sp1.length) heq
       rw [List.take_left] at htake
-      have h2take : (sp2' ++ r2').take sp1.length = sp2' := by
+      have h2take : (sp2 ++ r2).take sp1.length = sp2 := by
         rw [hlen]
         exact List.take_left
       rw [h2take] at htake
       exact htake
     subst hsp
-    have hrest : r1 = r2' := List.append_cancel_left heq2
+    have hrest : r1 = r2 := List.append_cancel_left heq
     subst hrest
-    cases k1 <;> cases k2'
+    cases k1 <;> cases k2
     · have ht : _ = _ := lexeme_semantic_unique hlex hlex2
       subst ht
       simp only [tokensOf, semanticTokens, List.map_cons, ih htail2]
