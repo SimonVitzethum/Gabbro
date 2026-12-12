@@ -66,6 +66,7 @@ theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
+    | (simp only [leakFreeAt]; exact ⟨fun l r hl => by cases hl, fun l => rfl⟩)
     | exact True.intro
     | rfl
     | exact ⟨rfl, List.Mem.head _⟩
@@ -86,7 +87,7 @@ theorem aBundle_erfuellbar (r : Step) :
     ∃ decl hw dom run, (∃ r' ∈ run, r'.ctorIdx = r.ctorIdx) ∧ ABundle decl hw (State.empty dom) run := by
   cases r
   · exact covers secretRun_erfuellbar (i := 0) rfl rfl
-  · exact covers secretRun_erfuellbar (i := 4) rfl rfl
+  · exact covers secretRun_erfuellbar (i := 3) rfl rfl
   · exact covers secretRun_erfuellbar (i := 1) rfl rfl
   · exact covers miscRun_erfuellbar (i := 2) rfl rfl
   · exact covers miscRun_erfuellbar (i := 1) rfl rfl
@@ -95,7 +96,7 @@ theorem aBundle_erfuellbar (r : Step) :
   · exact covers secretRun_erfuellbar (i := 5) rfl rfl
   · exact covers miscRun_erfuellbar (i := 12) rfl rfl
   · exact covers miscRun_erfuellbar (i := 13) rfl rfl
-  · exact covers secretRun_erfuellbar (i := 3) rfl rfl
+  · exact covers secretRun_erfuellbar (i := 4) rfl rfl
   · exact covers miscRun_erfuellbar (i := 7) rfl rfl
   · exact covers cryptoRun_erfuellbar (i := 2) rfl rfl
   · exact covers cryptoRun_erfuellbar (i := 4) rfl rfl
