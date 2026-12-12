@@ -130,7 +130,7 @@ theorem cryptoRun_memorySafe : MemorySafe (State.empty fun _ => 0) cryptoRun := 
 
 theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := by
   unfold CryptoHygienic cryptoRun
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · exact allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step ⟨⟨_, rfl, rfl, rfl, Nat.lt_succ_self 0⟩, rfl, (fun n hn => by
         cases hn
@@ -161,6 +161,10 @@ theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := 
     have h2 : j < 6 := (List.getElem?_eq_some_iff.mp hj).1
     interval_cases i <;> cases hi <;> interval_cases j <;> cases hj <;>
       rcases hor with ⟨_, hne⟩ | ⟨_, hne⟩ <;> exact absurd rfl hne
+  · intro i j _ _ dest _ via hi hj _ _
+    have h1 : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
+    have h2 : j < 6 := (List.getElem?_eq_some_iff.mp hj).1
+    interval_cases i <;> cases hi <;> interval_cases j <;> cases hj
 
 theorem cryptoRun_constTime : ConstTime trivialDecl.constDuration (State.empty fun _ => 0) cryptoRun := by
   unfold ConstTime cryptoRun
@@ -216,7 +220,7 @@ theorem cellRun_shares : SharesConfinedRun (State.empty fun _ => 0) cellRun := b
 theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) cellRun := by
   have hctx : ∀ r ∈ cellRun, r.ctx = 0 := oneCtx_of_all rfl
   have hcrypto : CryptoHygienic (State.empty fun _ => 0) cellRun := by
-    refine ⟨?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_⟩
     · exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
         (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
         (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _)))))))))
@@ -224,6 +228,9 @@ theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
       have hlt : i < 9 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa [cellRun] using hh
       interval_cases i <;> simp only [cellRun] at hi <;> cases hi
     · intro i j _ _ dest _ a b _ hi
+      have hlt : i < 9 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa [cellRun] using hh
+      interval_cases i <;> simp only [cellRun] at hi <;> cases hi
+    · intro i j _ _ dest _ via hi
       have hlt : i < 9 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa [cellRun] using hh
       interval_cases i <;> simp only [cellRun] at hi <;> cases hi
   refine ⟨⟨cellRun_memorySafe, ?_, ?_, ?_, hcrypto, ?_, cellRun_confinement, ?_, ?_, ?_,
