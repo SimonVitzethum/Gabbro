@@ -285,7 +285,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       have hlk := allSteps_at hR.guar.leakFree hil
       rw [List.getElem?_eq_getElem hil] at hri
       rw [Option.some.inj hri] at hlk
-      refine hlk cap hcap cell (by rw [hloc]; exact hcell) (by rw [hgn, hcg, hgen]) ?_ hlive
+      refine hlk.1 cap hcap cell (by rw [hloc]; exact hcell) (by rw [hgn, hcg, hgen]) ?_ hlive
       have hcr : ((State.empty dom dR).after (run.take i)).creator cap.loc cap.gen = c' := by
         rw [hloc, hgn, hgen]
         rcases creator_until (s₀ := State.empty dom dR) hra (i - (a + 1)) (by omega) with hc' |
@@ -352,7 +352,8 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       rfl
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
     have hleak := allSteps_at hR.guar.leakFree hil
-    rw [List.getElem?_eq_getElem hil, Option.some.inj hri] at hleak
+    rw [List.getElem?_eq_getElem hil] at hri
+    rw [Option.some.inj hri] at hleak
     simp only [leakFreeAt] at hleak
     refine ⟨fun a ha hai => ?_, fun w hw hwi => ?_⟩
     · by_cases hcr : (readX dom dR run).CrashBetween a i
@@ -407,7 +408,8 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       | _ => cases hst
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
     have hleak := allSteps_at hR.guar.leakFree hil
-    rw [List.getElem?_eq_getElem hil, Option.some.inj hri] at hleak
+    rw [List.getElem?_eq_getElem hil] at hri
+    rw [Option.some.inj hri] at hleak
     simp only [leakFreeAt] at hleak
     have hb_preempt : ∀ {t : Nat} {st : Step}, t < i → run[t]? = some st → st.ctx = c → st.ofHw = false →
         (∀ k, t < k → k < i → run[k]? ≠ some .crash) → Hb (readX dom dR run) t i := by
