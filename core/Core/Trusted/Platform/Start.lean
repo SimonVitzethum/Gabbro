@@ -49,11 +49,11 @@ theorem admissibleStart_iff (s : State) :
       hforced⟩ := h
     cases s
     simp only [State.empty, State.mk.injEq]
-    exact ⟨hcells, hword, hheld, rfl, hended, hevents, hanswered, helapsed, hnonces, hkeysUsed,
+    exact ⟨hcells, hword, hheld, trivial, hended, hevents, hanswered, helapsed, hnonces, hkeysUsed,
       hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner, hforced,
-      rfl⟩
+      trivial⟩
   · intro h
     rw [h]
     exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
