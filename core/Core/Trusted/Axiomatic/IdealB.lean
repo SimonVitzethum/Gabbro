@@ -3,12 +3,7 @@ module
 public import Core.Trusted.Ideal
 public import Core.Trusted.Axiomatic.Behaviour
 
-/-
-  Machine B as the ideal construction reads it, without machine A. A state is the events that have happened,
-  in index order; a step adds the next event of an execution starting with them, labelled untimed with its
-  visibility. Environment steps are answers, faults, crashes, transient runs, outside touches, write-backs
-  and outside parties' events; visibility follows A (`visibleAfter`).
--/
+/- Machine B as the ideal construction reads it. -/
 
 @[expose] public section
 
@@ -41,9 +36,7 @@ def inDurableB (dur : Option (Nat × Nat)) (l : Nat) : Bool :=
   | some (b, n) => decide (b ≤ l ∧ l < b + n)
   | none => false
 
-/-- Another context or the outside can see the event after `evs`, as A's `visibleTo` (a durable store
-    counts, as A's `readsOthers`); the tick of `c` is visible when something another party wrote reached
-    `c` since its last tick, so a `take`/`pick` never reads inside one unit what arrived after it began. -/
+/-- Another context or the outside can see the event after `evs`, as A's `visibleTo` (a durable store counts, as A's `readsOthers`); the tick of `c` is visible when. -/
 def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .access h e _ _ => e.order.atomic || sharedIn evs h.base || (e.kind.writes && inDurableB dur e.loc)
   | .clause .. => false
@@ -75,19 +68,37 @@ def Ev.shown (outside : Ctx → Bool) (dur : Option (Nat × Nat)) (evs : List Ev
 def Execution.StartsWith (x : Execution) (evs : List Ev) : Prop :=
   evs.length ≤ x.size ∧ ∀ i, i < evs.length → x.event i = evs[i]?
 
-/-- An event creates, ends or accesses the cell or word at `a`. -/
-def Ev.touchesAt : Ev → Nat → Bool
-  | .alloc _ base size .., a => decide (base ≤ a ∧ a < base + size)
-  | .free _ h _, a => h.base == a
-  | .access h e _ _, a => e.loc == a
-  | .erase _ h, a => h.base == a
-  | .endCtx _, _ => true
-  | .fault l _, a => l == a
-  | .writeBack l, a => l == a
-  | _, _ => false
+/-- An event creates, ends or accesses the cell or word at `a`. A whole-cell event names only its base
+    (`Handle` carries no extent): it touches every `a` from its base up. -/
+def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
+  match e with
+  | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
+  | .free _ h _ | .erase _ h | .persist _ h | .quarantine _ h | .revoke _ h | .protect _ h
+    | .grant _ _ h _ | .share _ _ h => h.base ≤ a
+  | .access _ ev _ _ => ev.loc == a
+  | .crypto _ key nonce .. => key.base ≤ a ||
+      (match nonce with | some (l, _) => l == a | none => false)
+  | .wrap _ key dest => key.base ≤ a || dest == a
+  | .ctEq _ x y .. => x.base == a || y.base == a
+  | .fault l _ => l == a
+  | .writeBack l => l == a
+  | .endCtx _ | .preempt .. | .spec .. => true
+  | _ => false
 
-/-- Executions `E` as an implementation machine: a step adds the next event of an execution starting with
-    the events so far; faults are error steps, transient runs probes; states equivalent as event multisets. -/
+/-- An event `x` changes the state machine B's transient run `e` reads. -/
+def Ev.probeTouchesEv (p x : Ev) : Bool :=
+  match p with
+  | .spec c .. => match x with
+    | .recv d _ | .glitch d .. | .protect d _ | .switchDomain d _ | .endCtx d => d == c
+    | .grant _ d _ _ | .share _ d _ | .spawn _ d _ => d == c
+    | .access _ e .. => e.kind.writes
+    | .alloc .. | .free .. | .erase .. | .persist .. | .quarantine .. | .revoke .. | .crypto ..
+      | .wrap .. | .fault .. | .writeBack .. | .preempt .. | .tick .. | .touch .. | .noise ..
+      | .spec .. | .crash => true
+    | _ => false
+  | _ => false
+
+/-- Executions `E` as an implementation machine: a step adds the next event of an execution starting with the events so far; faults are error steps, transient runs probes;. -/
 def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
@@ -110,14 +121,41 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
   probe l := match l with
     | some (.spec c .., _) => some c
     | _ => none
-  equiv a b := a.Perm b
-  equiv_refl _ := List.Perm.refl _
+  equiv a b := a.Perm b ∧
+    (∀ e, (∃ x, E x ∧ x.StartsWith (a ++ [e])) →
+      (∃ x, E x ∧ x.StartsWith (b ++ [e])) ∧ e.shown outside dur a = e.shown outside dur b) ∧
+    (∀ e, (∃ x, E x ∧ x.StartsWith (b ++ [e])) →
+      (∃ x, E x ∧ x.StartsWith (a ++ [e])) ∧ e.shown outside dur b = e.shown outside dur a)
+  equiv_refl _ := ⟨List.Perm.refl _, fun _ h => ⟨h, rfl⟩, fun _ h => ⟨h, rfl⟩⟩
+  equiv_symm {a b} h := ⟨h.1.symm, h.2.2, h.2.1⟩
+  equiv_trans {a b c} h₁ h₂ := ⟨h₁.1.trans h₂.1,
+    fun e he => by
+      obtain ⟨hb, hs1⟩ := h₁.2.1 e he
+      obtain ⟨hc, hs2⟩ := h₂.2.1 e hb
+      exact ⟨hc, hs1.trans hs2⟩,
+    fun e he => by
+      obtain ⟨hb, hs1⟩ := h₂.2.2 e he
+      obtain ⟨ha, hs2⟩ := h₁.2.2 e hb
+      exact ⟨ha, hs1.trans hs2⟩⟩
+  equiv_done {a b} c h hd l u hs ha := by
+    obtain ⟨e, _x, _hx, hst, rfl, rfl⟩ := hs
+    obtain ⟨hx2, hs2⟩ := h.2.2 e ⟨_x, _hx, hst⟩
+    obtain ⟨x2, hx3, hst3⟩ := hx2
+    exact hd _ _ ⟨e, x2, hx3, hst3, rfl, by rw [hs2]⟩ ha
+  equiv_next {a b} l h hs := by
+    obtain ⟨u, e, _x, _hx, hst, rfl, rfl⟩ := hs
+    obtain ⟨hx2, hs2⟩ := h.2.1 e ⟨_x, _hx, hst⟩
+    obtain ⟨x2, hx3, hst3⟩ := hx2
+    exact ⟨b ++ [e], ⟨e, x2, hx3, hst3, rfl, by rw [hs2]⟩, rfl⟩
   faultLoc l := match l with
     | some (.fault a _, _) => some a
     | _ => none
   touches l a := match l with
     | some (e, _) => e.touchesAt a
     | none => false
+  probeTouches e x := match e, x with
+    | some (pe, _), some (xe, _) => pe.probeTouchesEv xe
+    | _, _ => true
   strikes l := match l with
     | some (.glitch c .., _) => some c
     | _ => none
