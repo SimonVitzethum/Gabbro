@@ -337,7 +337,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       rw [Option.some.inj hri] at her
       have hpos : 0 < cell'.label := by
         by_contra hz
-        have hz0 : cell'.label = 0 := eq_zero_of_not_pos hz
+        have hz0 : cell'.label = 0 := Nat.eq_zero_of_not_pos hz
         rw [hz0] at hl'
         unfold Flows at hl'
         simp only [Nat.and_zero] at hl'
