@@ -1,113 +1,99 @@
 module
 
-public import Core.Trusted.Runs.CodeTransient
-public import Core.Trusted.Ideal
+public import Core.Trusted.Goal.Legs2
 
 /-
-  Machine A read as an implementation of the ideal run (PERFECT-MODEL §8 step M4): which steps
-  another context or the outside can see, and the refinement statement for A. The classification
-  follows `implS` for S, adapted to A's events: an `act` step is made by its context and shown
-  exactly when `visibleTo` marked its reference step visible at the state before it; an outside
-  step is made by the environment and shown (an answer arriving, an outside write, a host
-  allocation, a grant or share, a write-back, a crash), except a fault of memory, which is an
-  error step, shown as an error; a transient run is the hardware's, made by the environment,
-  invisible, and not a probe (it changes the timing cell); the outside touching a shared timing
-  cell is shown (other contexts' clocks read it); a glitch is an error step of the environment
-  striking the context whose register it changes. A `preempt` reference step inside an `act`
-  forces the preempted context out. A crash ends every context. There are no probes and no
-  peeks on A: no environment step reads a context's or the shared state without changing it
-  (outside reads are not steps of A, and a clock read is the reading context's own step).
-  The refinement statement `RefinesIdealA` is stated here as the target of the Sim
-  reduction for A (the next M4 step); the generic construction does not refine for arbitrary
-  machines (`race_not_refines`), so its proof is a proof about A's steps, not a corollary.
+  Machine A read as an implementation of the ideal run (PERFECT-MODEL §8 step M4): the
+  classification of `Goal.Legs2`'s `impl` at the parameters `(code, decl, hw)` instead of a
+  program text's elaboration, so later M4 steps (the base calculus above A) can use the same
+  instance. Labels are untimed (`CEv.untimed`, with the `readsOthers` bit): the ideal run
+  reorders steps, so durations and clock values in labels would make refinement false (a
+  clock shows what the environment chooses, `Goal.Legs2`), and the wall function is chosen
+  per step in `step`, as there. A step is visible when `visibleTo` marked it or it reads what
+  others write (`readsOthers`), so a unit is a whole private stretch of one context; a fault
+  of memory and a glitch are error steps of the environment; a `preempt` reference step
+  forces its target out; a crash ends every context. There are no probes and no peeks on A
+  (no environment step reads without changing state), as in `Goal.Legs2`'s `impl`.
+  `RefinesIdealA` states the refinement for every start state; its proof is the Sim
+  reduction for A, the next M4 step (the generic construction does not refine for arbitrary
+  machines, `race_not_refines`).
 -/
 
 @[expose] public section
 
 namespace Gabbro.Core.Ref
 
-/-- The implementation machine A of a code, its declarations and a hardware choice, read as an
-    `IdealRun.Impl` for the ideal construction. -/
+/-- The implementation machine A of a code, its declarations and a hardware choice, read as
+    an `IdealRun.Impl` for the ideal construction (the classification of `Goal.impl` at
+    `(code, decl, hw)`). -/
 def implA (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
   State := CSys
-  Label := CEv
-  step u l v := CStep code decl hw u l v
-  actor _ l := match l with
-    | some (.act c ..) => some c
+  Label := CEv × Bool
+  step u e v := ∃ e' w, CStep code decl { hw with isolated := fun _ => false, wall := w } u e' v ∧
+    e = e'.map fun x => (CEv.untimed x, readsOthers code u x)
+  actor := fun _ e => match e with
+    | some (.act c .., _) => some c
     | _ => none
-  visible l := match l with
-    | some (.act _ _ vis ..) => vis
-    | some (.env (.fault ..)) => false
-    | some (.env _) => true
-    | some (.noise ..) => true
+  visible e := match e with
+    | some (.act _ _ v _ _ _, b) => v || b
+    | some (.env (.fault ..), _) => false
+    | some (.env _, _) => true
+    | some (.spec .., _) => false
+    | some (.noise _ _, _) => true
+    | some (.glitch .., _) => false
+    | none => false
+  error e := match e with
+    | some (.env (.fault ..), _) | some (.glitch .., _) => true
     | _ => false
-  error l := match l with
-    | some (.glitch ..) => true
-    | some (.env (.fault ..)) => true
-    | _ => false
-  probe := fun _ => none
-  strikes l := match l with
-    | some (.glitch c ..) => some c
+  strikes e := match e with
+    | some (.glitch c .., _) => some c
     | _ => none
-  forces l := match l with
-    | some (.act c (some (.preempt _ c')) ..) => if c' = c then none else some c'
+  forces := fun e => match e with
+    | some (.act _ (some (.preempt _ c')) .., _) => some c'
     | _ => none
-  endsAll l := match l with
-    | some (.env .crash) => true
+  endsAll e := match e with
+    | some (.env .crash, _) => true
     | _ => false
-  peek := fun _ => false
 
-theorem implA_step {code : Code} {decl : Decl} {hw : Hw} {u v : CSys} {l : Option CEv} :
-    (implA code decl hw).step u l v ↔ CStep code decl hw u l v :=
-  Iff.rfl
+/-- At a program's code and declarations, `implA` is the goal's `impl`. -/
+theorem implA_eq_impl (M : Gabbro.Core.Goal.CodeModel) (p : String) (hw : Hw) :
+    implA (M.code p) (M.decl p) hw = Gabbro.Core.Goal.impl M p hw :=
+  rfl
 
 theorem implA_actor_act {code : Code} {decl : Decl} {hw : Hw} {u : CSys} {c : Ctx}
-    {r : Option Step} {vis : Bool} {d cell w : Nat} :
-    (implA code decl hw).actor u (some (.act c r vis d cell w)) = some c :=
+    {r : Option Step} {vis : Bool} {d cell w : Nat} {b : Bool} :
+    (implA code decl hw).actor u (some (.act c r vis d cell w, b)) = some c :=
   rfl
 
-theorem implA_actor_env {code : Code} {decl : Decl} {hw : Hw} {u : CSys} {r : Step} :
-    (implA code decl hw).actor u (some (.env r)) = none :=
-  rfl
-
-theorem implA_visible_act {code : Code} {decl : Decl} {hw : Hw} {u : CSys} {c : Ctx}
-    {r : Option Step} {vis : Bool} {d cell w : Nat} :
-    (implA code decl hw).visible (some (.act c r vis d cell w)) = vis :=
-  rfl
-
-theorem implA_visible_spec {code : Code} {decl : Decl} {hw : Hw} {c : Ctx}
-    {pc n cell w : Nat} {sc : List TChoice} :
-    (implA code decl hw).visible (some (.spec c pc n cell w sc)) = false :=
+theorem implA_visible_act {code : Code} {decl : Decl} {hw : Hw} {c : Ctx}
+    {r : Option Step} {vis : Bool} {d cell w : Nat} {b : Bool} :
+    (implA code decl hw).visible (some (.act c r vis d cell w, b)) = (vis || b) :=
   rfl
 
 theorem implA_error_glitch {code : Code} {decl : Decl} {hw : Hw} {c : Ctx}
-    {pc : Nat} {r : Reg} {v : Nat} {cap : Cap} :
-    (implA code decl hw).error (some (.glitch c pc r v cap)) = true :=
+    {pc : Nat} {r : Reg} {v : Nat} {cap : Cap} {b : Bool} :
+    (implA code decl hw).error (some (.glitch c pc r v cap, b)) = true :=
   rfl
 
-theorem implA_error_fault {code : Code} {decl : Decl} {hw : Hw} {l : Loc} {v : Nat} :
-    (implA code decl hw).error (some (.env (.fault l v))) = true :=
+theorem implA_error_fault {code : Code} {decl : Decl} {hw : Hw} {l : Loc} {v : Nat} {b : Bool} :
+    (implA code decl hw).error (some (.env (.fault l v), b)) = true :=
   rfl
 
-theorem implA_strikes_glitch {code : Code} {decl : Decl} {hw : Hw} {c : Ctx}
-    {pc : Nat} {r : Reg} {v : Nat} {cap : Cap} :
-    (implA code decl hw).strikes (some (.glitch c pc r v cap)) = some c :=
+theorem implA_endsAll_crash {code : Code} {decl : Decl} {hw : Hw} {b : Bool} :
+    (implA code decl hw).endsAll (some (.env .crash, b)) = true :=
   rfl
 
-theorem implA_endsAll_crash {code : Code} {decl : Decl} {hw : Hw} :
-    (implA code decl hw).endsAll (some (.env .crash)) = true :=
-  rfl
-
-theorem implA_forces_preempt {code : Code} {decl : Decl} {hw : Hw} {u : CSys} {c c' : Ctx}
-    {vis : Bool} {d cell w : Nat} :
-    (implA code decl hw).forces (some (.act c (some (.preempt c c')) vis d cell w)) =
-      (if c' = c then none else some c') :=
+theorem implA_forces_preempt {code : Code} {decl : Decl} {hw : Hw} {c c' : Ctx}
+    {vis : Bool} {d cell w : Nat} {b : Bool} :
+    (implA code decl hw).forces (some (.act c (some (.preempt c c')) vis d cell w, b)) =
+      some c' :=
   rfl
 
 /-- Refinement on A (statement): from every starting state, every run of the code shows the
-    visible steps of an ideal run of `implA` that leaves suspended only contexts the run leaves
-    inside a unit, takes the same glitch and memory faults in the units they struck in, and
-    ends every context at a crash. The proof is the Sim reduction for A, the next M4 step. -/
+    visible steps of an ideal run of `implA` that leaves suspended only contexts the run
+    leaves inside a unit, takes the same faults in the units they struck in, forces out the
+    preempted, and ends every context at a crash. The proof is the Sim reduction for A, the
+    next M4 step. -/
 def RefinesIdealA (code : Code) (decl : Decl) (hw : Hw) : Prop :=
   ∀ s, IdealRun.RefinesIdeal (implA code decl hw) s
 
