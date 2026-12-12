@@ -12,14 +12,17 @@ public import Core.Trusted.Code
   questions and answers, and stopping. Not yet in this tranche (later tranches, each with
   its `Impl` rule): swap, fence, switchDomain, clock, crypto, wrap, ctEq, mark, require,
   assert, grant, pick, quarantine, revoke, erase, persist, protect, share, hash, mac,
-  flushTiming, preempt, allocS. It is syntax and evaluation only — no machine: the `Impl`
+  flushTiming, preempt, allocS; `jump` is not a later tranche but structured away into
+  `branch`/`loop`, never a base constructor. It is syntax and evaluation only — no machine: the `Impl`
   rules over this syntax are stated per machine (A here, B as the axiomatic reading, and S
   as the image machine, whose refinement is the security-critical one), and `Den` over the
   same syntax comes with them. A loop carries its fuel as a constant bound in this skeleton
   (the measure expression enters with the next tranche); `alloc` carries its layout as the
   instruction does. There is no handle-assignment construct: the instruction machine has no
-  silent cap-register copy (`pick` can fail on revoked or protected handles), so handle
-  renaming is a compiler register-allocation matter, not a base construct.
+  silent cap-register copy (`pick` is total via a default, but yields `noCap` or a different
+  held entry once the handle was granted away, revoked, quarantined, freed, ended with its
+  context, or protected under a different write flag), so handle renaming is a compiler
+  register-allocation matter, not a base construct.
 -/
 
 @[expose] public section
