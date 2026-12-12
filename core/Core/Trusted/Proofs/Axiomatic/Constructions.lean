@@ -108,7 +108,11 @@ theorem oneAccess_independent_spatial : ∃ x : Execution, x.WellFormed ∧ ¬ S
     · intro i h; exact h
     · intro i j k h; exact h.elim
     · intro i j e1 e2 hne h1 h2 h3
-      by_cases hi : i = 0 <;> by_cases hj : j = 0 <;> simp_all only [oneAccess]
+      by_cases hi : i = 0 <;> by_cases hj : j = 0
+      · exact absurd (hi.trans hj.symm) hne
+      · rw [oneAccess_event_succ hj] at h2; cases h2
+      · rw [oneAccess_event_succ hi] at h1; cases h1
+      · rw [oneAccess_event_succ hi] at h1; cases h1
     · intro i j e1 e2 h; exact h.elim
     · intro i j h; exact h.elim
     · intro i j h; exact (oneAccess_noHb i j h).elim

@@ -66,7 +66,9 @@ theorem memorySafeLayout_independent :
     injection hcell with hce
     subst hce
     have hlayout' : some (0, 1) = some (0, 2) := by
-      simpa only [ev, cap, cell, show (7 - 7) = 0 by rfl] using hlayout
+      simpa only [ev, cap, cell, show (7 - 7) = 0 by rfl,
+        show ((0 : Nat) < 1) = True from propext ⟨fun _ => trivial, fun _ => Nat.zero_lt_one⟩,
+        ite_true] using hlayout
     injection hlayout' with hpair
     injection hpair with h01 hw
     cases hw
