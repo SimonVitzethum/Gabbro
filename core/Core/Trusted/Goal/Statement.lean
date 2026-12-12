@@ -388,9 +388,10 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     S.OutsideKeeps tr (M.simage p) hw hw.confined ∧ (∀ c, IdealRun.Done (S.implS (M.simage p) os hw) c s) ∧
     (∃ pre post j a₁ a₂ r v, ∃ s₁ s₂ s₃ : S.SState,
       tr = pre ++ (s₁, .exec j a₁) :: (s₂, .sampled (.reg j r) v) :: (s₃, .exec j a₂) :: post ∧
-      (S.implS (M.simage p) os hw).visible (some (.exec j a₁)) = false ∧
+      (S.implS (M.simage p) os hw).visible (some (.exec j a₁, S.touchedWords (M.simage p) os s₁ (.exec j a₁))) = false ∧
       ¬ IdealRun.Done (S.implS (M.simage p) os hw) j s₂) ∧
-    ((tr.map fun q => some q.2).filter (S.implS (M.simage p) os hw).shown).length ≥ 2) ∧
+    ((tr.map fun q => some (q.2, S.touchedWords (M.simage p) os q.1 q.2)).filter
+      (S.implS (M.simage p) os hw).shown).length ≥ 2) ∧
   (∀ e : CEv, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches (M.step p h) (M.init p) s ∧
     M.step p h s (some e') t ∧ e'.ctorIdx = e.ctorIdx) ∧
   (∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧
