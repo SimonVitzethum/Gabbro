@@ -53,7 +53,7 @@ def BaseExpr.eval {ty : BaseTy} (l : Ctl) : BaseExpr ty → BaseTy.Value ty
   | .var r => l.reg r
   | .binop o a b => ArithOp.eval o (BaseExpr.eval l a) (BaseExpr.eval l b)
   | .msgPayload r => (l.msg r).map Msg.payload |>.getD 0
-  | .msgPresent r => if (l.msg r).isSome then 1 else 0
+  | .msgPresent r => if (l.msg r).isSome then (1 : Nat) else (0 : Nat)
 
 theorem BaseExpr.eval_const {l : Ctl} {n : Nat} :
     BaseExpr.eval l (.const n) = n :=
@@ -70,10 +70,10 @@ theorem BaseExpr.eval_binop {l : Ctl} {o : ArithOp} {a b : BaseExpr .word} :
 
 theorem BaseExpr.eval_msgPayload {l : Ctl} {r : Reg} :
     BaseExpr.eval l (.msgPayload r) = (l.msg r).elim 0 Msg.payload := by
-  cases h : l.msg r <;> simp only [BaseExpr.eval, h]
+  cases h : l.msg r <;> rfl
 
 theorem BaseExpr.eval_msgPresent {l : Ctl} {r : Reg} :
-    BaseExpr.eval l (.msgPresent r) = (if (l.msg r).isSome then 1 else 0) :=
+    BaseExpr.eval l (.msgPresent r) = (if (l.msg r).isSome then (1 : Nat) else (0 : Nat)) :=
   rfl
 
 /-- A statement of the base calculus (first tranche): structured control over the constructs
