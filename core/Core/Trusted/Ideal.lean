@@ -29,7 +29,8 @@ structure Impl where
   endsAll : Option Label → Bool := fun _ => false
   /-- The context a probe reads; it shows what it read and is taken inside a unit of that context. -/
   probe : Option Label → Option Nat := fun _ => none
-  /-- A peek reads shared state (memory) without changing anything and shows what it read; shared state changes only through visible steps and error steps, so the value at the. -/
+  /-- A peek reads shared state (memory) without changing anything and shows what it read; shared state
+      changes inside a unit only through its visible step and error steps, so a peek shows nothing private. -/
   peek : Option Label → Bool := fun _ => false
   /-- States an ideal run may end in instead of the run's end: equal up to components no later shown step
       depends on (timeline order on A, event order on B). -/
@@ -112,7 +113,10 @@ inductive IRun (M : Impl) (E : Nat → Prop) : List Nat → M.State → List (Op
       IRun M E (c :: susp.filter fun d => !Releases M d (ls.filter M.shown)) u os t →
       IRun M E susp s (ls.filter M.shown ++ os) t
 
-/-- `a` is `b` with invisible error steps or probes moved past one neighbour: a fault never past a step of the context it strikes, one forcing it out, touching the word it. -/
+/-- `a` is `b` with invisible error steps or probes moved past one neighbour: a fault never past a step of
+    the context it strikes, one forcing it out or ending every context, or touching the word it faults; a
+    probe never past a step of the context it reads, one forcing it out or ending every context, or one
+    changing the state it reads. -/
 inductive Hoist (M : Impl) : List (Option M.Label) → List (Option M.Label) → Prop
   | refl (l : List (Option M.Label)) : Hoist M l l
   | swap {a b : List (Option M.Label)} {e x : Option M.Label} : M.error e = true → M.visible e = false →

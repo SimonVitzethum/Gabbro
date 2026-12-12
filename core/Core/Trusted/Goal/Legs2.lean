@@ -53,7 +53,9 @@ def CodeModel.start (M : CodeModel) (p : String) : State := State.empty (M.initD
 /-- The start of program `p` on machine A. -/
 def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M.initDom p) (durableOfText p)
 
-/-- Every declared entry names an instruction below the device base, no two contexts share an entry, every context starts at an instruction (a context without a declared. -/
+/-- Every declared entry names an instruction below the device base, no two contexts share an entry, every
+    context starts at an instruction, a context without a declared entry starts at the first program line,
+    and every declared entry line is a form-start line. -/
 def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
   (∀ c l, (c, l) ∈ entriesOfText p → (M.decl p).device c = false →
     (M.code p).entry c = addrOfText p l ∧ addrOfText p l < deviceBaseOfText p ∧
@@ -135,7 +137,9 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (hw : Hw) (es : List (Opt
     CrashScoped (durableOfText p) (M.decl p).outside (M.start p) (emitted CEv.emit es) ∧
     SwitchesDeclared (M.decl p) (M.start p) (emitted CEv.emit es)
 
-/-- The guarantees of the B execution `x` of program `p`: every guarantee of B and the declared limits, labels, clauses, clearances, confinements, holds, releases, typing,. -/
+/-- The guarantees of the B execution `x` of program `p`: every guarantee of B and the declared limits,
+    labels, clauses, clearances, confinements, holds, releases, typing, channel protocols and reach,
+    asked-once and spawned-once contexts, lock ranks, ordered erasures, crash scoping and declared switches. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside ∧ MemoryWithin x (M.decl p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x hw (M.decl p).outside (M.decl p).clearance ∧
@@ -159,7 +163,8 @@ def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CE
    ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept { d with outside := fun c => d.outside c || deviceCtx p c } i r,
    Gabbro.Core.Ref.CrashScoped (durableOfText p) d.outside i r, Gabbro.Core.Ref.SwitchesDeclared d i r]
 
-/-- The legs of A that hold by the construction of the machine: newest-answer (1, as B's 5), constant time (9, the `compare` row), faithful events and real reads-from (17,. -/
+/-- The legs of A that hold by the construction of the machine: newest-answer (1, as B's 5), constant time
+    (9, the `compare` row), faithful events and real reads-from (17, 26), and disjointness (19, as B's 3). -/
 def aBuiltIn : List Nat := [1, 9, 17, 19, 26]
 
 /-- The legs of B that hold by `ExecutionOf`: well-formedness, disjoint cells, exclusive locks and real
@@ -263,7 +268,9 @@ def probeTouchesA : CEv → CEv → Bool
   | .spec _ _ _ cell _ _, .noise cell' _ => cell == cell'
   | _, _ => true
 
-/-- The implementation machine of `(code, decl, hw)`: context steps are their context's, outside steps the environment's; visible is `visibleTo`-or-`readsOthers`; transient. -/
+/-- The implementation machine of `(code, decl, hw)`: context steps are their context's, outside steps the
+    environment's; visible is `visibleTo` or `readsOthers` (a preempt always); faults and glitches are error
+    steps and transient runs are probes, taken inside a unit. -/
 def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
   State := CSys
   Label := CEv × Bool
