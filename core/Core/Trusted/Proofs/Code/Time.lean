@@ -19,7 +19,7 @@ public import Core.Trusted.Proofs.Code.Faithful
 namespace Gabbro.Core.Ref
 
 /-- Charging another domain leaves the elapsed time of `d` unchanged. -/
-theorem charge_other (s : State) (c : Ctx) (dur d : Nat) (h : s.dom c ≠ d) :
+theorem charge_other (s : State) (c : Ctx) (dur d : Nat) (h : s.prevDom c ≠ d) :
     (s.charge c dur).elapsed d = s.elapsed d := by
   simp only [State.charge, upd]
   rw [if_neg (fun e => h e.symm)]
@@ -39,10 +39,11 @@ theorem exec_ctx {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
   cases h <;> exact ⟨rfl, fun e => by cases e⟩
 
 /-- A step of a context of another domain leaves the elapsed time of `d` unchanged. -/
-theorem apply_elapsed_other (s : State) (r : Step) (d : Nat) (hc : r ≠ .crash) (h : s.dom r.ctx ≠ d) :
+theorem apply_elapsed_other (s : State) (r : Step) (d : Nat) (hc : r ≠ .crash) (h : s.dom r.ctx ≠ d)
+    (hp : s.prevDom r.ctx ≠ d) :
     (r.apply s).elapsed d = s.elapsed d := by
   cases r with
-  | tick c dur => exact charge_other _ c dur d h
+  | tick c dur => exact charge_other _ c dur d hp
   | crash => exact absurd rfl hc
   | _ => rfl
 
@@ -54,26 +55,28 @@ theorem clock_isolated {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {r : 
   | clock _ _ hv => exact hv hiso
 
 /-- Time isolation: when the timing cell of domain `d` belongs to `d` alone and the outside does not share it,
-    a step of a context of another domain that stays outside `d` (a context that switches into `d` charges
-    the switch to `d`), a transient execution of such a context and every step of the
-    outside leave both the elapsed time of `d` and the state of its timing cell unchanged. -/
+    a step of a context of another domain that stays outside `d` (a switch is charged to the domain it ran
+    in, and at every instruction boundary the charging domain is the context's), a transient execution of
+    such a context and every step of the outside leave both the elapsed time of `d` and the state of its
+    timing cell unchanged. -/
 theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv} {d : Nat}
     (h : CStep code decl hw u e t) (hpart : ∀ d', hw.timingCell d' = hw.timingCell d → d' = d)
-    (hother : ∀ c r v dur cell w, e = some (.act c r v dur cell w) → u.ref.dom c ≠ d ∧ t.ref.dom c ≠ d)
+    (hother : ∀ c r v dur cell w, e = some (.act c r v dur cell w) → u.ref.dom c ≠ d ∧ t.ref.dom c ≠ d ∧
+      u.ref.prevDom c = u.ref.dom c ∧ (applyOpt u.ref r).prevDom c ≠ d)
     (hspec : ∀ c pc n cell w sc, e = some (.spec c pc n cell w sc) → u.ref.dom c ≠ d)
     (hout : hw.outsideTouches (hw.timingCell d) = false) :
     t.ref.elapsed d = u.ref.elapsed d ∧ t.uarch (hw.timingCell d) = u.uarch (hw.timingCell d) := by
   cases h with
   | @act c i r l _ _ _ _ _ hx =>
-    obtain ⟨hd, hd'⟩ := hother c r _ _ _ _ rfl
+    obtain ⟨hd, hd', hpeq, hp'⟩ := hother c r _ _ _ _ rfl
     refine ⟨?_, ?_⟩
     · show ((applyOpt u.ref r).charge c _).elapsed d = _
-      rw [charge_other (applyOpt u.ref r) c _ d hd']
+      rw [charge_other (applyOpt u.ref r) c _ d hp']
       cases r with
       | none => rfl
       | some r' =>
         obtain ⟨hctx, hcr⟩ := exec_ctx hx
-        exact apply_elapsed_other _ r' d hcr (by rw [hctx]; exact hd)
+        exact apply_elapsed_other _ r' d hcr (by rw [hctx]; exact hd) (by rw [hctx, hpeq]; exact hd)
     · have hne : hw.timingCell d ≠ hw.timingCell (u.ref.dom c) := fun e => hd (hpart _ e.symm)
       simp only [upd]
       rw [if_neg hne]
