@@ -43,7 +43,7 @@ def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × 
     access (`SharedMarked`), a write-back, a crash, and a sample of a key, of zero, of a planted value, or
     of the last quotient or remainder. Peeks: samples of memory and stale entries (shared state changes only
     through visible steps and faults). Probes of a thread: samples of its registers, flags and buffer, and
-    its transient runs. A call stopping another thread forces it out; a crash or trap ends every thread. -/
+    its transient runs. A call stopping another thread forces it out; a crash ends every thread. -/
 def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   State := SState
   Label := SEv × List (Nat × Nat × Nat)
@@ -86,7 +86,7 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
       | none => none
     | _ => none
   endsAll l := match l with
-    | some (.crash, _) | some (.trap _, _) => true
+    | some (.crash, _) => true
     | _ => false
   forces_visible := by
     intro l c h; cases l with
@@ -100,11 +100,11 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     | some (.sampled (.mem _) _, _) | some (.sampled (.stale _) _, _) => true
     | _ => false
 
-/-- Refinement on S: every run from the start along which the host keeps its contract (`FreshMaps`,
-    `OutsideKeeps`) shows the visible steps of an ideal run that ends in the run's end state and leaves
+/-- Refinement on S: every run from the start along which the outside keeps what it was given
+    (`OutsideKeeps`) shows the visible steps of an ideal run that ends in the run's end state and leaves
     suspended only threads the run leaves inside a unit, taking the same faults, probes and peeks. -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
-  ∀ tr s, SRun img os hw (SState.start os) tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img hw hw.confined →
+  ∀ tr s, SRun img os hw (SState.start os) tr s → OutsideKeeps tr img hw hw.confined →
     ∃ t' obs, IdealRun.IRun (implS img os hw) (fun c => ¬ IdealRun.Done (implS img os hw) c t') []
         (SState.start os) obs t' ∧ (implS img os hw).equiv t' s ∧
       IdealRun.Hoist (implS img os hw) obs

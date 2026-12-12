@@ -17,11 +17,11 @@ variable (img : SImage)
 /-- The finite trace of the first `n` steps of an infinite run. -/
 def prefixOf (st : Nat → SState) (lb : Nat → SEv) (n : Nat) : STrace := (List.range n).map fun m => (st m, lb m)
 
-/-- An infinite run of the image from its start, along which the host keeps its contract (fresh mappings,
-    outside writes only through open windows). -/
+/-- An infinite run of the image from its start, along which the outside writes only through open windows
+    (fresh mappings are the machine's, `SStep.call`). -/
 def InfRun (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) : Prop :=
   st 0 = (SState.start os) ∧ (∀ n, SStep img.code os hw (st n) (lb n) (st (n + 1))) ∧
-  ∀ n, FreshMaps img.io img.decl.durable (prefixOf st lb n) ∧ OutsideKeeps (prefixOf st lb n) img hw hw.confined
+  ∀ n, OutsideKeeps (prefixOf st lb n) img hw hw.confined
 
 /-- Thread `k` can take a step in the state. -/
 def Enabled (os : Os) (hw : SHw) (s : SState) (k : Nat) : Prop := ∃ e s', SStep img.code os hw s e s' ∧ e.thread = some k
@@ -83,23 +83,17 @@ def OutsideAct : Option (SState × SEv) → Prop
   | some (_, .call _ n args _ _) => (img.io.input n args).isSome
   | _ => False
 
-/-- At step `m` thread `k` waits for the outside: it spins (a nonempty run of its own instructions and the
-    drains of its own stores alone, without advancing, brings it and memory back to where they are), and in every run of the host from there that keeps the
-    contract and has no crash and no fault, every advance of `k` comes after an action of the outside (an input
-    call, or a write through a window to a byte a thread of the image then reads, by a plain load or a call
-    that reads it, never a locked instruction, before `k` advances): a
-    driver polling a device, or a thread joining a worker that polls its input or a window; and some such run,
-    in which the outside writes only through the windows open to it, lets `k` advance after such an action (a
-    thread that no action of the outside can release, as two threads spinning on each other, waits for
-    nothing outside). A write of the outside elsewhere does not count. Work that does not repeat is no spinning, and a spin that sees the outside's action and spins
-    on is caught by `Continues`. -/
+/-- At step `m` thread `k` waits for the outside: it spins in place (its own steps alone bring it and memory
+    back), and in every contract-keeping, crash- and fault-free run from there its next advance comes after an
+    outside act (an input call, or a window write to a byte it then plain-reads); some such run, writing only
+    through open windows, lets it advance after such an act. Work that does not repeat is no spinning. -/
 def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) (m k : Nat) : Prop :=
   (∃ tr' s', SRun img os hw (st m) tr' s' ∧ tr' ≠ [] ∧ (∀ e ∈ tr', (∃ rip, e.2 = .exec k rip) ∨ ∃ p, e.2 = .drain k p) ∧
     s'.threads k = (st m).threads k ∧ s'.mem = (st m).mem ∧ s'.durable = (st m).durable ∧
     ∀ i, m ≤ i → i < m + tr'.length →
       ¬ Advances img os hw (fun j => ((prefixOf st lb m ++ tr')[j]?).elim s' Prod.fst)
         (fun j => ((prefixOf st lb m ++ tr')[j]?).elim .crash Prod.snd) i k) ∧
-  (∀ tr' s' i, SRun img os hw (st m) tr' s' → FreshMaps img.io img.decl.durable (prefixOf st lb m ++ tr') →
+  (∀ tr' s' i, SRun img os hw (st m) tr' s' →
     OutsideKeeps (prefixOf st lb m ++ tr') img hw hw.confined →
     (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) → m ≤ i →
     i < m + tr'.length →
@@ -109,7 +103,7 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
       ∀ s₀ party a v, tr'[j - m]? = some (s₀, .outside party a v) →
         ∃ l x, j < l ∧ l < i ∧ x ∈ (prefixOf st lb m ++ tr').touches img l ∧ x.outside = false ∧
           x.writes = false ∧ x.addr ≤ a ∧ a < x.addr + x.len) ∧
-  ∃ tr' s' i j, SRun img os hw (st m) tr' s' ∧ FreshMaps img.io img.decl.durable (prefixOf st lb m ++ tr') ∧
+  ∃ tr' s' i j, SRun img os hw (st m) tr' s' ∧
     OutsideKeeps (prefixOf st lb m ++ tr') img hw hw.confined ∧
     (∀ e ∈ tr', e.2 ≠ .crash ∧ (∀ a v, e.2 ≠ .fault a v) ∧ ∀ k' r v, e.2 ≠ .glitch k' r v) ∧
     (∀ jj s₀ party a v, tr'[jj]? = some (s₀, .outside party a v) →

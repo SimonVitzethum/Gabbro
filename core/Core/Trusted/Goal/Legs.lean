@@ -81,7 +81,10 @@ public import Core.Trusted.Axiomatic.FlowB
   A is done so by some run on S. The model is not degenerate (`NonVacuous`): every leg over A, over B and
   over S that a program can break, and each of the other legs, is broken by some refused program; every kind
   of step and event occurs in a run of an accepted program; and the premise bundles of the conditional legs
-  hold for accepted programs. The assumptions are the selected rows of the hardware catalogue (for S also
+  hold for   accepted programs. The assumptions are the selected rows of the hardware catalogue — the host duties
+  named below (resident memory, no tracing, signals or handlers in a thread, no third party changing a
+  thread's registers, flags or instruction pointer, no counter exposed) are tier-3 named assumptions of the
+  platform outside the Lean statement, as PERFECT-MODEL §7 lists them, not conjuncts of `GabbroGoal` (for S also
   that an x86-64 processor runs the instructions of S as S defines them, with x86-TSO and no transient
   behaviour beyond `S.Transient` and `S.SState.sampleOf`; that the rows `hash` and `mac` of the target table
   do what `S.SHw` says of them: a `mac` begins with `lfence`, writes no memory, leaves no key material and
