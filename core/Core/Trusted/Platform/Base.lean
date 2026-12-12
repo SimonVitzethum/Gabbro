@@ -91,17 +91,17 @@ def BaseExpr.labelEval (l : Ctl) : BaseExpr .word → Nat
   | .msgPresent _ => 0
 
 theorem BaseExpr.labelEval_const {l : Ctl} {n : Nat} :
-    BaseExpr.labelEval l (.const n) = 0 :=
-  rfl
+    BaseExpr.labelEval l (.const n) = 0 := by
+  simp only [BaseExpr.labelEval]
 
 theorem BaseExpr.labelEval_var {l : Ctl} {r : Reg} :
-    BaseExpr.labelEval l (.var r) = l.lab r :=
-  rfl
+    BaseExpr.labelEval l (.var r) = l.lab r := by
+  simp only [BaseExpr.labelEval]
 
 theorem BaseExpr.labelEval_binop {l : Ctl} {o : ArithOp} {a b : BaseExpr .word} :
     BaseExpr.labelEval l (.binop o a b) =
-      joinLabel (BaseExpr.labelEval l a) (BaseExpr.labelEval l b) :=
-  rfl
+      joinLabel (BaseExpr.labelEval l a) (BaseExpr.labelEval l b) := by
+  simp only [BaseExpr.labelEval]
 
 /-- A statement of the base calculus (first tranche): structured control over the constructs
     the instruction machine executes. -/
