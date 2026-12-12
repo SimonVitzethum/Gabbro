@@ -178,9 +178,9 @@ def Execution.heldList (x : Execution) (c : Ctx) (n : Nat) : List Handle :=
 /-- How an event changes the locks held, the tickets outstanding and the next ticket of each lock, as A records them. -/
 def lockTicketStep (st : (Lock → Option (Ctx × Nat)) × (Ctx → Lock → Option Nat) × (Lock → Nat)) : Ev →
     (Lock → Option (Ctx × Nat)) × (Ctx → Lock → Option Nat) × (Lock → Nat)
-  | .lockAcquire c l rank => (upd st.1 l (some (c, rank)), upd st.2.1 c (upd (st.2.1 c) l none), st.2.2)
-  | .lockRelease _ l => (upd st.1 l none, st.2.1, st.2.2)
-  | .lockWait c l => (st.1, upd st.2.1 c (upd (st.2.1 c) l (some (st.2.2 l))), upd st.2.2 l (st.2.2 l + 1))
+  | .lockAcquire c l rank => (Gabbro.Core.Ref.upd st.1 l (some (c, rank)), Gabbro.Core.Ref.upd st.2.1 c (Gabbro.Core.Ref.upd (st.2.1 c) l none), st.2.2)
+  | .lockRelease _ l => (Gabbro.Core.Ref.upd st.1 l none, st.2.1, st.2.2)
+  | .lockWait c l => (st.1, Gabbro.Core.Ref.upd st.2.1 c (Gabbro.Core.Ref.upd (st.2.1 c) l (some (st.2.2 l))), Gabbro.Core.Ref.upd st.2.2 l (st.2.2 l + 1))
   | .crash => (fun _ => none, fun _ _ => none, st.2.2)
   | _ => st
 
