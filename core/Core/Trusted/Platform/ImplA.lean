@@ -39,12 +39,12 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
   | branchT {u : CSys} {st : Ctx → List Base} {c : Ctx} {cond : BaseExpr .word}
       {t e : Base} {rest : List Base}
       (hst : st c = .branch cond t e :: rest)
-      (hc : BaseExpr.eval (u.ctl c) cond ≠ 0) :
+      (hc : BaseExpr.eval (u.ctl c) cond ≠ (0 : Nat)) :
       ImplStepA decl hw ⟨u, st⟩ none ⟨u, upd st c (t :: rest)⟩
   | branchF {u : CSys} {st : Ctx → List Base} {c : Ctx} {cond : BaseExpr .word}
       {t e : Base} {rest : List Base}
       (hst : st c = .branch cond t e :: rest)
-      (hc : BaseExpr.eval (u.ctl c) cond = 0) :
+      (hc : BaseExpr.eval (u.ctl c) cond = (0 : Nat)) :
       ImplStepA decl hw ⟨u, st⟩ none ⟨u, upd st c (e :: rest)⟩
   | loop0 {u : CSys} {st : Ctx → List Base} {c : Ctx} {body : Base} {rest : List Base}
       (hst : st c = .loop 0 body :: rest) :
