@@ -49,7 +49,7 @@ theorem occursAtJoin : occursX.event 28 = some (.join 0 2) := rfl
 
 theorem occursAtEndCtx99 : occursX.event 29 = some (.endCtx 99) := rfl
 
-theorem occursAtSwitchDomain : occursX.event 30 = some (.switchDomain 0 1) := rfl
+theorem occursAtSwitchDomain : occursX.event 42 = some (.switchDomain 0 1) := rfl
 
 theorem occursAtClockRead : occursX.event 31 = some (.clockRead 0 0) := rfl
 
@@ -268,7 +268,7 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | writeBack _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 46, _, occursAtWriteBack, rfl⟩
   | spawn _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 25, _, occursAtSpawn, rfl⟩
   | join _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 28, _, occursAtJoin, rfl⟩
-  | switchDomain _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 30, _, occursAtSwitchDomain, rfl⟩
+  | switchDomain _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 42, _, occursAtSwitchDomain, rfl⟩
   | clockRead _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 31, _, occursAtClockRead, rfl⟩
   | crypto _ _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 16, _, occursAtCrypto, rfl⟩
   | wrap _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 15, _, occursAtWrap, rfl⟩

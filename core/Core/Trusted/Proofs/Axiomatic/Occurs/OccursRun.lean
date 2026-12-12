@@ -77,7 +77,7 @@ def occursEvs : List Ev :=
     .endCtx 2,
     .join 0 2,
     .endCtx 99,
-    .switchDomain 0 1,
+    .lockWait 0 7,
     .clockRead 0 0,
     .lockAcquire 0 0 5,
     .lockRelease 0 0,
@@ -89,7 +89,7 @@ def occursEvs : List Ev :=
     .mark 0 9,
     .require 0 9,
     .fault 1000 0,
-    .lockWait 0 7,
+    .switchDomain 0 1,
     .touch 0 0 0,
     .spec 0 0 0 0 0 [],
     .noise 0 0,
@@ -222,7 +222,7 @@ theorem uniqJoin : ∀ i c c', occursEvs[i]? = some (.join c c') → i = 28 ∧ 
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
 
 theorem uniqSwitchDomain : ∀ i c d, occursEvs[i]? = some (.switchDomain c d) →
-    i = 30 ∧ c = 0 ∧ d = 1 := by
+    i = 42 ∧ c = 0 ∧ d = 1 := by
   intro i c d h
   have hb := occursEvLt i _ h
   interval_cases i <;> cases h <;> exact ⟨rfl, rfl, rfl⟩
