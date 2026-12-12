@@ -169,7 +169,7 @@ theorem LexedAt.tokensOf_unique {start : Nat} {text : RawText} {pieces₁ pieces
   induction hlen : text.length using Nat.strong_induction_on
       generalizing start text pieces₁ pieces₂ with
   | _ n ihlen =>
-    obtain (⟨-, rfl⟩ | ⟨sp1, k1, r1, p1, heq1, hne1, hlex1, hmax1, hbnd1, htail1, rfl⟩) :=
+    obtain (⟨htext1, rfl⟩ | ⟨sp1, k1, r1, p1, heq1, hne1, hlex1, hmax1, hbnd1, htail1, rfl⟩) :=
       LexedAt.inversion h₁
     · obtain (⟨htext, rfl⟩ | ⟨sp2, k2, r2, p2, heq2, hne2, -, -, -, -, -⟩) := LexedAt.inversion h₂
       · rfl
@@ -177,7 +177,7 @@ theorem LexedAt.tokensOf_unique {start : Nat} {text : RawText} {pieces₁ pieces
         | nil => exact absurd rfl hne2
         | cons a rest =>
           have hlen2 := congrArg List.length heq2
-          simp only [htext, List.length_append, List.length_cons, List.length_nil] at hlen2
+          simp only [htext1, List.length_append, List.length_cons, List.length_nil] at hlen2
           exact absurd (Nat.add_eq_zero_iff.mp hlen2.symm).1 (Nat.succ_ne_zero _)
     · obtain (⟨htext, -⟩ | ⟨sp2, k2, r2, p2, heq2, hne2, hlex2, hmax2, hbnd2, htail2, rfl⟩) :=
         LexedAt.inversion h₂
