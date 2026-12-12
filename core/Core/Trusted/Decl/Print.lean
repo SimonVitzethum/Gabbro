@@ -91,23 +91,27 @@ theorem numWord_digitsValue (n : Nat) :
           rw [h2]
           interval_cases h : (n + 1) % 10 <;> rfl
 
+theorem numWord_ne_nil (n : Nat) : numWord n ≠ [] := by
+  cases n with
+  | zero =>
+    have h0 : numWord 0 = ['0'] := by simp only [numWord]
+    rw [h0]
+    exact List.cons_ne_nil _ _
+  | succ n =>
+    intro hcon
+    have h1 : numWord (n + 1) = numWord ((n + 1) / 10) ++
+        [['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'][(n + 1) % 10]'(Nat.mod_lt _ (by decide))] := by
+      simp only [numWord]
+    have hlen := congrArg List.length hcon
+    rw [h1] at hlen
+    simp only [List.length_append, List.length_singleton, List.length_nil] at hlen
+    exact absurd hlen (Nat.succ_ne_zero _)
+
 theorem natWord_numWord (n : Nat) : natWord (numWord n) = some n := by
   obtain ⟨hval, hdig⟩ := numWord_digitsValue n
-  have hne : numWord n ≠ [] := by
-    cases n with
-    | zero =>
-      have h0 : numWord 0 = ['0'] := by simp only [numWord]
-      rw [h0]
-      exact List.cons_ne_nil _ _
-    | succ n =>
-      intro hcon
-      have h1 : numWord (n + 1) = numWord ((n + 1) / 10) ++
-          [['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'][(n + 1) % 10]'(Nat.mod_lt _ (by decide))] := by simp only [numWord]
-      have hlen := congrArg List.length hcon
-      rw [h1] at hlen
-      simp only [List.length_append, List.length_singleton, List.length_nil] at hlen
-      exact absurd hlen (Nat.succ_ne_zero _)
-  rw [natWord_of_ne_nil hne, natWord_digitsValue hdig, hval, Nat.zero_mul, Nat.zero_add]
+  rw [natWord_of_ne_nil (numWord_ne_nil n), natWord_digitsValue hdig, hval, Nat.zero_mul,
+    Nat.zero_add]
+
 
 
 /-- The word of a memory order, as `orderOfWord` reads it. -/
