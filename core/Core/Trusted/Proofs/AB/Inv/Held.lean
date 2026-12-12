@@ -135,6 +135,11 @@ theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step
         · exact Or.inl h1
         · exact Or.inr ⟨rfl, fun he => hcc he.symm, h2⟩
       · exact Or.inl h
+  | switchDomain c0 d =>
+    change cap ∈ (if c = c0 then [] else s.held c) at h
+    split at h
+    · exact absurd h List.not_mem_nil
+    · exact Or.inl h
   | _ => exact Or.inl h
 
 theorem readStep_preempt_inv {s : State} {evs : List Ev} {r : Step} {c c' : Ctx} {hs : List Handle}
