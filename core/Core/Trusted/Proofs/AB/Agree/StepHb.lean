@@ -277,8 +277,10 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         (hb_from_crash hkj hkB (hsome j (by omega)))
     ·
       have hconf := allSteps_at hR.guar.confinement hil
-      rw [List.getElem?_eq_getElem hil] at hconf
-      rw [Option.some.inj hI] at hconf
+      have hI' : run[i] = .spawn c c' d :=
+        Option.some.inj ((List.getElem?_eq_getElem hil).symm.trans hI)
+      rw [hI'] at hconf
+      change ((State.empty dom dR).after (run.take i)).started c' = false at hconf
       have hc0 : c' ≠ 0 := fun hc' => by
         rw [hc', started_zero dom run i (Nat.le_of_lt hil)] at hconf
         cases hconf
@@ -315,7 +317,9 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         obtain ⟨hkL, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
         rw [hs]
         apply blocksRead_read
-        exact hblk k hik hkj run[k] (List.getElem?_eq_getElem hkL)⟩)
+        have hb := hblk k hik hkj run[k] (List.getElem?_eq_getElem hkL)
+        rw [hloc] at hb
+        exact hb⟩)
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inl ⟨c, c', _, _, ev_of_run hJ, ev_of_run hI, ?_, ?_⟩⟩))))
     · rcases hgive with ⟨hctx, hofhw⟩ | ⟨c₁, h, a, rfl⟩ | ⟨c₁, h, rfl⟩
       · exact Or.inl ⟨(ctx_of_run hR hI).trans hctx, by rw [readStep_ofHw]; exact hofhw⟩
