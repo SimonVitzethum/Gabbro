@@ -8,8 +8,11 @@ public import Core.Trusted.Runs.CodeTransient
   first tranche: structured control and assignment; second tranche: free, load, store,
   lock, unlock, spawn, join, send, ask and take, delegated to `Exec` on their mirror
   instructions under `CStep.act`'s premises, with usable-cap premises on the accesses
-  (`UsableCap`/`LiveCap`); a stack headed by `alloc` is stuck here (its `Exec` rule chooses
-  the base, so it enters with the translation tranche). The state is A's `CSys` plus one
+  (`UsableCap`/`LiveCap`); a stack headed by `alloc`, or by an effect whose usable-cap or
+  `Exec` premise fails (unusable handle, lock ticket not served, join target not ended), is
+  stuck here — explicit error steps for discipline violations (PERFECT-MODEL §3.5) are owed
+  with the `Den` tranche and are not modelled yet. `alloc` enters with the translation
+  tranche (its `Exec` rule chooses the base). The state is A's `CSys` plus one
   control stack of base statements per context — no new machine: control steps are silent,
   assignment updates the acting context's control with the evaluated value and its label
   (as `Exec` sets a register), and `stop` is the `CStep.act` transition of the `stop`
@@ -140,16 +143,30 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.store k off v order ty width auth) (touchOf (u.ctl c) l' (.store k off v order ty width auth))),
           u.timeline ++ [(c, (hw.dur (.store k off v order ty width auth) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.store k off v order ty width auth))))]⟩,
         upd st c rest⟩
-  | lock {u : CSys} {st : Ctx → List Base} {c : Ctx} {l rank : Nat} {rest : List Base}
-      {r' : Option Step} {l' : Ctl}
+  | lockWait {u : CSys} {st : Ctx → List Base} {c : Ctx} {l rank : Nat} {rest : List Base}
       (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
       (hst : st c = .lock l rank :: rest)
-      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank))) (.lock l rank) r' l') :
+      (hticket : u.ref.ticket c l = none)
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank))) (.lock l rank) (some (.lockWait c l)) (u.ctl c)) :
       ImplStepA decl hw ⟨u, st⟩
-        (some (.act c r' (visibleTo u.ref r') (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank)))
+        (some (.act c (some (.lockWait c l)) (visibleTo u.ref (some (.lockWait c l))) (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank)))
+          (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.lock l rank) (touchOf (u.ctl c) (u.ctl c) (.lock l rank)))))
+        ⟨⟨Step.apply (applyOpt u.ref (some (.lockWait c l))) (.tick c (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank)))),
+          upd u.ctl c (u.ctl c),
+          upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.lock l rank) (touchOf (u.ctl c) (u.ctl c) (.lock l rank))),
+          u.timeline ++ [(c, (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank))))]⟩,
+        upd st c (.lock l rank :: rest)⟩
+  | lockAcq {u : CSys} {st : Ctx → List Base} {c : Ctx} {l rank : Nat} {rest : List Base}
+      {l' : Ctl}
+      (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
+      (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
+      (hst : st c = .lock l rank :: rest)
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank))) (.lock l rank) (some (.lockAcquire c l rank)) l') :
+      ImplStepA decl hw ⟨u, st⟩
+        (some (.act c (some (.lockAcquire c l rank)) (visibleTo u.ref (some (.lockAcquire c l rank))) (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.lock l rank) (touchOf (u.ctl c) l' (.lock l rank)))))
-        ⟨⟨Step.apply (applyOpt u.ref r') (.tick c (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank)))),
+        ⟨⟨Step.apply (applyOpt u.ref (some (.lockAcquire c l rank))) (.tick c (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank)))),
           upd u.ctl c l',
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.lock l rank) (touchOf (u.ctl c) l' (.lock l rank))),
           u.timeline ++ [(c, (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank))))]⟩,
