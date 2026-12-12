@@ -2,6 +2,8 @@ module
 
 public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.RaceSteps
+public import Core.Trusted.Proofs.Properties
+public import Core.Trusted.Proofs.RunGuarantees
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
