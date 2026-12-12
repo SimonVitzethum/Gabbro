@@ -16,10 +16,55 @@ open Lean Elab Command
 
 namespace Gabbro.Core.Waechter
 
-/- The registries of the language's forms are empty: the forms of the language are elaborated into the
-   shared instruction set of the trusted base and enter these tables again with the model `M₀`. -/
+/- The `Stmt` family is registered with skeleton entries (parse, elaboration, occurrence,
+   acceptance and satisfiability from the proved round trips; the middle fields read as the
+   corresponding statements about the `Instr` elaboration until the base calculus exists).
+   Pinned packets and `closing` enter with the base translations (M6) and the M12 frame. -/
 
-public meta def registry : Array RegistryFamily := #[]
+public meta def registry : Array RegistryFamily :=
+  #[⟨`Gabbro.Core.Ref.Stmt, `Gabbro.Core.Ref.stmtSchema,
+    #[
+    (`Gabbro.Core.Ref.Stmt.const, `Gabbro.Core.Ref.registryEntry_const),
+    (`Gabbro.Core.Ref.Stmt.arith, `Gabbro.Core.Ref.registryEntry_arith),
+    (`Gabbro.Core.Ref.Stmt.jump, `Gabbro.Core.Ref.registryEntry_jump),
+    (`Gabbro.Core.Ref.Stmt.branch, `Gabbro.Core.Ref.registryEntry_branch),
+    (`Gabbro.Core.Ref.Stmt.alloc, `Gabbro.Core.Ref.registryEntry_alloc),
+    (`Gabbro.Core.Ref.Stmt.allocS, `Gabbro.Core.Ref.registryEntry_allocS),
+    (`Gabbro.Core.Ref.Stmt.free, `Gabbro.Core.Ref.registryEntry_free),
+    (`Gabbro.Core.Ref.Stmt.load, `Gabbro.Core.Ref.registryEntry_load),
+    (`Gabbro.Core.Ref.Stmt.store, `Gabbro.Core.Ref.registryEntry_store),
+    (`Gabbro.Core.Ref.Stmt.swap, `Gabbro.Core.Ref.registryEntry_swap),
+    (`Gabbro.Core.Ref.Stmt.fence, `Gabbro.Core.Ref.registryEntry_fence),
+    (`Gabbro.Core.Ref.Stmt.send, `Gabbro.Core.Ref.registryEntry_send),
+    (`Gabbro.Core.Ref.Stmt.ask, `Gabbro.Core.Ref.registryEntry_ask),
+    (`Gabbro.Core.Ref.Stmt.take, `Gabbro.Core.Ref.registryEntry_take),
+    (`Gabbro.Core.Ref.Stmt.grant, `Gabbro.Core.Ref.registryEntry_grant),
+    (`Gabbro.Core.Ref.Stmt.pick, `Gabbro.Core.Ref.registryEntry_pick),
+    (`Gabbro.Core.Ref.Stmt.quarantine, `Gabbro.Core.Ref.registryEntry_quarantine),
+    (`Gabbro.Core.Ref.Stmt.revoke, `Gabbro.Core.Ref.registryEntry_revoke),
+    (`Gabbro.Core.Ref.Stmt.erase, `Gabbro.Core.Ref.registryEntry_erase),
+    (`Gabbro.Core.Ref.Stmt.persist, `Gabbro.Core.Ref.registryEntry_persist),
+    (`Gabbro.Core.Ref.Stmt.protect, `Gabbro.Core.Ref.registryEntry_protect),
+    (`Gabbro.Core.Ref.Stmt.spawn, `Gabbro.Core.Ref.registryEntry_spawn),
+    (`Gabbro.Core.Ref.Stmt.join, `Gabbro.Core.Ref.registryEntry_join),
+    (`Gabbro.Core.Ref.Stmt.stop, `Gabbro.Core.Ref.registryEntry_stop),
+    (`Gabbro.Core.Ref.Stmt.switchDomain, `Gabbro.Core.Ref.registryEntry_switchDomain),
+    (`Gabbro.Core.Ref.Stmt.clock, `Gabbro.Core.Ref.registryEntry_clock),
+    (`Gabbro.Core.Ref.Stmt.crypto, `Gabbro.Core.Ref.registryEntry_crypto),
+    (`Gabbro.Core.Ref.Stmt.wrap, `Gabbro.Core.Ref.registryEntry_wrap),
+    (`Gabbro.Core.Ref.Stmt.lock, `Gabbro.Core.Ref.registryEntry_lock),
+    (`Gabbro.Core.Ref.Stmt.unlock, `Gabbro.Core.Ref.registryEntry_unlock),
+    (`Gabbro.Core.Ref.Stmt.ctEq, `Gabbro.Core.Ref.registryEntry_ctEq),
+    (`Gabbro.Core.Ref.Stmt.mark, `Gabbro.Core.Ref.registryEntry_mark),
+    (`Gabbro.Core.Ref.Stmt.require, `Gabbro.Core.Ref.registryEntry_require),
+    (`Gabbro.Core.Ref.Stmt.assert, `Gabbro.Core.Ref.registryEntry_assert),
+    (`Gabbro.Core.Ref.Stmt.msgPayload, `Gabbro.Core.Ref.registryEntry_msgPayload),
+    (`Gabbro.Core.Ref.Stmt.msgPresent, `Gabbro.Core.Ref.registryEntry_msgPresent),
+    (`Gabbro.Core.Ref.Stmt.share, `Gabbro.Core.Ref.registryEntry_share),
+    (`Gabbro.Core.Ref.Stmt.hash, `Gabbro.Core.Ref.registryEntry_hash),
+    (`Gabbro.Core.Ref.Stmt.mac, `Gabbro.Core.Ref.registryEntry_mac),
+    (`Gabbro.Core.Ref.Stmt.flushTiming, `Gabbro.Core.Ref.registryEntry_flushTiming),
+    (`Gabbro.Core.Ref.Stmt.preempt, `Gabbro.Core.Ref.registryEntry_preempt)], #[]⟩]
 
 public meta def constructorSchemas : Array (Name × Name) := #[]
 
