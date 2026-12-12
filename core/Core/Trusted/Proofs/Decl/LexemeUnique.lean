@@ -27,9 +27,9 @@ theorem numeral10_b_not_mem {spelling : List Char} {v p : Nat}
   · exact absurd (congrArg Char.toNat h1) (by decide)
   · exact digitValue_ne_b_of_lt hd hlt
 
-theorem char_eq_of_head {l₁ l₂ : List Char} {a b : Char}
-    (hl : l₁.head? = some a) (hr : l₂.head? = some b) (h : l₁ = l₂) : a = b :=
-  Option.some.inj (hl.symm.trans ((congrArg List.head? h).trans hr))
+theorem char_eq_of_head (l : List Char) {a b : Char}
+    (hl : l.head? = some a) (hr : l.head? = some b) : a = b :=
+  Option.some.inj (hl.symm.trans hr)
 
 
 end Gabbro.Core.Text
