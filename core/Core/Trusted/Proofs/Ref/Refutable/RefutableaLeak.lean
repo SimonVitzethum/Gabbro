@@ -39,7 +39,7 @@ theorem LeakFree_independent :
       simp only [List.mem_cons]
       left
       trivial
-    have hne := h1 cap hcap cell rfl (by rfl) rfl
+    have hne := h1.1 cap hcap cell rfl (by rfl) rfl
     exact hne rfl
   · apply allSteps_double_of
     · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩

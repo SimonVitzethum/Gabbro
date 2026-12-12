@@ -47,7 +47,7 @@ theorem lockRun_discipline : LockDiscipline (State.empty fun _ => 0) lockRun := 
 theorem lockRun_erfuellbar : ABundle lockDecl hwZero (State.empty fun _ => 0) lockRun := by
   have hctx : ∀ r ∈ lockRun, r.ctx = 0 := oneCtx_of_all rfl
   have hcrypto : CryptoHygienic (State.empty fun _ => 0) lockRun := by
-    refine ⟨?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_⟩
     · exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
         (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
         (allSteps_step True.intro (allSteps_done _)))))))
@@ -55,6 +55,9 @@ theorem lockRun_erfuellbar : ABundle lockDecl hwZero (State.empty fun _ => 0) lo
       have hlt : i < 7 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [lockRun] at hi <;> cases hi
     · intro i j _ _ dest _ a b _ hi
+      have hlt : i < 7 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> simp only [lockRun] at hi <;> cases hi
+    · intro i j _ _ dest _ via hi
       have hlt : i < 7 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [lockRun] at hi <;> cases hi
   refine ⟨⟨?_, ?_, ?_, ?_, hcrypto, ?_, ?_, lockRun_discipline, ?_, ?_, raceFree_of_oneCtx hctx,
