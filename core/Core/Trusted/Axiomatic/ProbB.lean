@@ -12,8 +12,7 @@ public import Core.Trusted.Axiomatic.IdealB
 /-
   Probabilities over machine B. A run of B is a chain of executions of the program, each one event longer
   than the one before and extending it. An adversary, an arbitrary function of the chain so far, picks the
-  next execution, so it resolves the scheduling, every weak read and every answer of the outside; only when
-  the new event is an answer to a declared random question is its payload drawn with the declared weights.
+  next execution, so it resolves the scheduling, every weak read and every answer of the outside; only when the new event is an answer to a declared random question is its payload drawn with the declared weights.
   The legs are those of machine A, read on events: declared bounds on ending, almost-sure ending, declared
   bounds on the expected number of events, differential privacy of private sources and bounds on guessing a
   random secret, the last two against adversaries that decide from their view only.
@@ -115,20 +114,21 @@ def Execution.firstAnswer (x : Execution) (q : Nat) : Option Nat :=
     | _ => none
 
 /-- What the adversary sees of an event: an event of the outside or the hardware as it is (as over A); an event
-    of the program only as the context and the kind of event
-    (of a transient run its script, never its start or length, as over A);
+    of the program only as the context and the kind of event (an access with its access kind, a question
+    with its identifier; of a transient run its script, never its start or length, as over A);
     an answer to a random or private question without its payload; every other event of the outside as it
     is. -/
 def shapeOf (decl : Decl) : Ev → Ev
   | .recv c m =>
     if decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome then .recv c { m with payload := 0 } else .recv c m
-  | .access h e a d => if decl.outside e.ctx = true then .access h e a d else .mark e.ctx 0
+  | .access h e a d => if decl.outside e.ctx = true then .access h e a d else .mark e.ctx (1000 + (match e.kind with | .read => 1 | .write => 2 | .rmw => 3))
   | .crash => .crash
   | .fault l v => .fault l v
   | .noise cell w => .noise cell w
   | .writeBack l => .writeBack l
   | .glitch c _ r v h => .glitch c 0 r v h
   | .spec c _ _ _ _ sc => .spec c 0 0 0 0 sc
+  | .ask c q => if decl.outside c = true then .ask c q else .mark c (2000 + q)
   | e => if decl.outside e.ctx = true then e else .mark e.ctx (e.ctorIdx + 1)
 
 /-- The wall-clock time each message of an execution was sent at, in order. -/
@@ -251,10 +251,10 @@ def privPayloadB (decl : Decl) : Ev → Option Nat
   | .recv _ m => if decl.random m.qid = [] ∧ (decl.privacy m.qid).isSome then some m.payload else none
   | _ => none
 
-/-- The contexts of the program that can act after each prefix of the chain (`EnabledB`), as A's
-    `enabledSeen`. -/
-def enabledSeenB (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) (h : List Execution) : List (Ctx → Prop) :=
-  (List.range (h.length + 1)).map fun j c => decl.outside c = false ∧ EnabledB E (lastExec dom0 (h.take j)) c
+/-- The contexts that can act after each prefix of the chain (`EnabledB`), with the wall-clock time of
+    that prefix, as A's `enabledSeen`. -/
+def enabledSeenB (E : Execution → Prop) (decl : Decl) (wall : List (Ctx × Nat) → Nat) (dom0 : Ctx → Nat) (h : List Execution) : List ((Ctx → Prop) × Nat) :=
+  (List.range (h.length + 1)).map fun j => ((fun c => EnabledB E (lastExec dom0 (h.take j)) c), wall ((lastExec dom0 (h.take j)).timelineBefore (lastExec dom0 (h.take j)).size))
 
 /-- The adversary decides from its view only, as over A: on chains it reaches and cannot tell apart it makes
     the same decisions, as `PickMatchB` reads them (the context of an event of the program, never what the
@@ -265,7 +265,7 @@ def AdversaryB.Blind (E : Execution → Prop) (decl : Decl) (shared : Nat → Bo
     (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
   ∀ h h', ReachedB decl dom0 A h → ReachedB decl dom0 A h' →
     h.map (viewB decl shared wall) = h'.map (viewB decl shared wall) →
-    enabledSeenB E decl dom0 h = enabledSeenB E decl dom0 h' →
+    enabledSeenB E decl wall dom0 h = enabledSeenB E decl wall dom0 h' →
     (newEvent dom0 h (A h)).bind (progCtx decl) = (newEvent dom0 h' (A h')).bind (progCtx decl) ∧
     (∀ p q, (newEvent dom0 h (A h)).bind allocBaseB = some p → (newEvent dom0 h' (A h')).bind allocBaseB = some q →
       p = q) ∧
@@ -304,7 +304,7 @@ def NeighbourB (dom0 : Ctx → Nat) (q : Nat) (A A' : AdversaryB) : Prop :=
     or fault. -/
 def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat)
     (dom0 : Ctx → Nat) : Prop :=
-  ∀ A : AdversaryB, A.Valid E decl dom0 → A.OncePerAsk decl dom0 →
+  (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) → ∀ A : AdversaryB, A.Valid E decl dom0 → A.OncePerAsk decl dom0 →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
       probB decl dom0 A (fun h => StepsWithoutEndB dom0 c n (beforeHwB h)) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
@@ -313,14 +313,14 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
       expB decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind E decl shared wall dom0 → A'.Valid E decl dom0 → A'.OncePerAsk decl dom0 →
       A'.Blind E decl shared wall dom0 →
-      NeighbourB dom0 q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) → Prop),
-        probB decl dom0 A (fun h => T (lastExec dom0 (beforeHwB h)).sends) k ≤
-          (p : ℚ) / r * probB decl dom0 A' (fun h => T (lastExec dom0 (beforeHwB h)).sends) k) ∧
+      NeighbourB dom0 q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop),
+        probB decl dom0 A (fun h => T ((lastExec dom0 (beforeHwB h)).sends, (lastExec dom0 (beforeHwB h)).sendTimes wall)) k ≤
+          (p : ℚ) / r * probB decl dom0 A' (fun h => T ((lastExec dom0 (beforeHwB h)).sends, (lastExec dom0 (beforeHwB h)).sendTimes wall)) k) ∧
     (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind E decl shared wall dom0 →
       ∀ (G : List (List (Option (Ev × Bool)) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) ×
-          List Nat) × List (Ctx → Prop) → Nat) k,
+          List Nat) × List ((Ctx → Prop) × Nat) → Nat) k,
         probB decl dom0 A (fun h => (lastExec dom0 (beforeHwB h)).answersAll ≤ b ∧
           (lastExec dom0 (beforeHwB h)).firstAnswer q =
-            some (G ((beforeHwB h).map (viewB decl shared wall), enabledSeenB E decl dom0 (beforeHwB h)))) k ≤ (p : ℚ) / r)
+            some (G ((beforeHwB h).map (viewB decl shared wall), enabledSeenB E decl wall dom0 (beforeHwB h)))) k ≤ (p : ℚ) / r)
 
 end Gabbro.Core.Axiomatic

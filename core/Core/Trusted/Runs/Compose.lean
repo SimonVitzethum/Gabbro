@@ -6,13 +6,11 @@ public import Core.Trusted.Runs.Fair
   Programs running together, each on its own machine A, connected by links. A link between programs `a`
   and `b` carries what `a` sends on a channel to a context of `b` as messages of a fixed question, and back;
   a link is authentic (a named property of it): no one else sends on its questions, while every other
-  message and write of the outside, and every crash of the hardware or the host, stays free. A send on a linked channel is delivered at once, or
-  lost when the receiver cannot receive (it has not started or has ended). Each link carries one session
+  message and write of the outside, and every crash of the hardware or the host, stays free. A send on a linked channel is delivered at once, or lost when the receiver cannot receive (it has not started or has ended). Each link carries one session
   that both ends declare, `a` as side `false` and `b` as side `true`: transitions
   `(state, direction, question, next state)` from state `0`. Over every stretch between successive crashes
   of one of its ends (a lost message ends a stretch), the messages over every link walk its session from
-  the start state; and, when the links go up a ranking of the programs (no
-  cycle of callers, `Wiring.Ranked`), on fair runs no group of contexts waits for ever, each for a linked
+  the   start state; and, when the links go up a ranking of the programs (no cycle of callers, `Wiring.Ranked`), on fair runs no group of contexts waits for ever, each for a linked
   message from another member of the group (no cycle of waits across programs).
 -/
 
@@ -59,9 +57,9 @@ def deliver (ws : List Wire) : Option CEv → Option (Nat × Ctx × Msg)
     (ws.find? fun x => x.channel == ch).map fun x => (x.prog, x.dst, { m with qid := x.qid })
   | _ => none
 
-/-- The step of program `k` is no outside message on a linked question. -/
+/-- The step of program `k` is no outside message on any question a link feeds program `k` (at any of its contexts). -/
 def NotLinkedRecv (w : Wiring) (k : Nat) (e : Option CEv) : Prop :=
-  ∀ c m, e = some (.env (.recv c m)) → ∀ k', ¬ w.Feeds k' k c m.qid
+  ∀ c m, e = some (.env (.recv c m)) → ∀ k' x, x ∈ w.out k' → x.prog = k → x.qid ≠ m.qid
 
 /-- Only program `k` steps, with label `e`. -/
 def only (k : Nat) (e : Option CEv) : Nat → Option CEv := fun k' => if k' = k then e else none
@@ -186,9 +184,11 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
         ∃ p ∈ g, ∃ t st v d cell w', m ≤ t ∧ t < m' ∧ label' t p.1 = some (.act p.2 (some st) v d cell w') ∧
           st.synchronizes (decls p.1).outside = true ∧ st.givesFresh (state' t p.1).ref)
 
-/-- The links connect dual session declarations of distinct programs among the `n`. -/
+/-- The links connect dual session declarations of distinct programs among the `n`, with at most one wire out of each program on each channel and a deterministic session (one next state per state, direction and question). -/
 def DualSessions (decls : Nat → Decl) (n : Nat) (w : Wiring) : Prop :=
-  ∀ l ∈ w, l.a < n ∧ l.b < n ∧ l.a ≠ l.b ∧
-    ∃ ts, (decls l.a).session l.ch₁ = some (l.q₁, false, ts) ∧ (decls l.b).session l.ch₂ = some (l.q₂, true, ts)
+  (∀ l ∈ w, l.a < n ∧ l.b < n ∧ l.a ≠ l.b ∧
+    ∃ ts, (decls l.a).session l.ch₁ = some (l.q₁, false, ts) ∧ (decls l.b).session l.ch₂ = some (l.q₂, true, ts)) ∧
+  (∀ k x y, x ∈ w.out k → y ∈ w.out k → x.channel = y.channel → x = y) ∧
+  ∀ l ∈ w, ∀ ts, (decls l.a).session l.ch₁ = some (l.q₁, false, ts) → ∀ t ∈ ts, ∀ t' ∈ ts, t.1 = t'.1 → t.2.1 = t'.2.1 → t.2.2.1 = t'.2.2.1 → t.2.2.2 = t'.2.2.2
 
 end Gabbro.Core.Ref
