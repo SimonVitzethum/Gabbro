@@ -122,8 +122,8 @@ private meta def generatedEquationName (env : Environment) (name : Name) : Bool 
 
 /-- Lean's auxiliary-declaration naming (`CoreM.mkAuxDeclName`): `<infix>_<n>[_<m>]`, the
     numeric components appended by `Name.appendIndexAfter`. -/
-private meta def auxNumbered (prefix p : String) : Bool :=
-  p.startsWith prefix && ((p.drop prefix.length).splitOn "_").all String.isNat
+private meta def auxNumbered (pfx p : String) : Bool :=
+  p.startsWith pfx && ((p.drop pfx.length).toString.splitOn "_").all String.isNat
 
 /-- The last components Lean itself generates: the auxiliary declarations of `mkAuxDeclName`
     (`_proof_<n>`, `_aux_<n>`), the unfold helpers (`_unfold`, the smart-unfolding `_sunfold`,
