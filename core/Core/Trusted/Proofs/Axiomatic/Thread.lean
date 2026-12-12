@@ -24,9 +24,7 @@ theorem Emits.allocFail_erfuellbar :
     0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Emits.allocFail 0 0 0 0 0 (fun _ => none) false ?_
   rintro ⟨base, -, hle, hdisj, -⟩
-  have hb : (Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0)).BlockedAt 0 0 1 :=
-    ⟨2 ^ 64, .live, rfl, by decide⟩
-  have h1 := hdisj 0 (2 ^ 64) 0 hb
+  have h1 := hdisj 0 (2 ^ 64) 0 .live rfl (by decide)
   dsimp only at h1 hle
   omega
 
@@ -70,9 +68,7 @@ theorem Emits.allocSFail_erfuellbar :
     0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Emits.allocSFail 0 0 0 0 0 0 (fun _ => none) false ?_
   rintro ⟨base, -, hle, hdisj, -⟩
-  have hb : (Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0)).BlockedAt 0 0 1 :=
-    ⟨2 ^ 64, .live, rfl, by decide⟩
-  have h1 := hdisj 0 (2 ^ 64) 0 hb
+  have h1 := hdisj 0 (2 ^ 64) 0 .live rfl (by decide)
   dsimp only at h1 hle
   omega
 

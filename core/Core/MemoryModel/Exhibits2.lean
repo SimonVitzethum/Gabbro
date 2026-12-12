@@ -239,7 +239,7 @@ theorem mpEx_readsFromReal : ReadsFromReal mpEx := by
     cases h1 <;> cases h2
   refine Or.inl ⟨⟨1, 0, true⟩,
     { ctx := 0, kind := .write, loc := 1, order := .rlx, value := 1, rf := none, width := 1,
-      ty := 0 }, none, 0, rfl, rfl, rfl, ?_, fun _ => rfl⟩
+      ty := 0 }, none, 0, rfl, rfl, rfl, by decide, ?_, fun _ => rfl⟩
   intro hhb
   cases mpEx_hb_cases hhb with
   | inl hh => cases hh.1

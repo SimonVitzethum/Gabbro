@@ -95,7 +95,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
         exact halign h1 h2
       · intro b cell hcell hne
         rw [hrel.reg]
-        exact hdisj b cell.size cell.gen ⟨cell.size, cell.state, by simp only [E.cells b, hcell, Option.map_some], hne⟩
+        exact hdisj b cell.size cell.gen cell.state (by simp only [E.cells b, hcell, Option.map_some]) hne
       · intro cell hcell
         by_contra hne
         exact hfree cell.gen ⟨cell.size, cell.state, by simp only [E.cells base, hcell, Option.map_some], hne⟩
@@ -124,7 +124,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
         exact halign h1 h2
       · intro b cell hcell hne
         rw [hrel.reg]
-        exact hdisj b cell.size cell.gen ⟨cell.size, cell.state, by simp only [E.cells b, hcell, Option.map_some], hne⟩
+        exact hdisj b cell.size cell.gen cell.state (by simp only [E.cells b, hcell, Option.map_some]) hne
       · intro cell hcell
         by_contra hne
         exact hfree cell.gen ⟨cell.size, cell.state, by simp only [E.cells base, hcell, Option.map_some], hne⟩
@@ -147,7 +147,8 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
       (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.load (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t) r k off order ty width (visibleUpdate s.durRegion pre (l.addr k off)) (s.word (l.addr k off))
-      (cellLabel s (l.cap k)) (readValue_of E _) hcl
+      (cellLabel s (l.cap k)) (readValue_of E _)
+      (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
     rw [hloc, ← hrel.cap k, ← hrel.lab] at hE
     exact hE
   | store k off v order ty width auth =>
@@ -172,7 +173,8 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
       (hrel.set _ _ _).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.swap (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t) r k off v order ty width (visibleUpdate s.durRegion pre (l.addr k off))
-      (s.word (l.addr k off)) (cellLabel s (l.cap k)) (readValue_of E _) hcl
+      (s.word (l.addr k off)) (cellLabel s (l.cap k)) (readValue_of E _)
+      (fun w hw => by have h := readsAt_of E (l.addr k off); rw [hw] at h; exact h.2.2.1) hcl
     rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab] at hE
     exact hE
   | fence order => exact ⟨_, Emits.fence order, hnext⟩
