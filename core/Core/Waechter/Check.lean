@@ -36,7 +36,7 @@ private meta def safety : Array Name := #[]
     executions of the base machines. It enters with the model `M₀`; until then it has no names. -/
 private meta def acceptance : AcceptanceSpec := {
   acceptance := #[]
-  syntaxModules := #[`Core.Ast, `Core.Trusted.Token, `Core.Text.Lexeme]
+  syntaxModules := #[`Core.Ast, `Core.Trusted.Token, `Core.Trusted.Decl.Lexeme]
   idealModules := #[`Core.Trusted.Ideal]
   catalogueModules := #[`Core.Katalog]
   forbiddenModules := #[`Core.Trusted.Code, `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Proofs] }

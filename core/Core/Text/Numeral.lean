@@ -1,6 +1,6 @@
 module
 
-public import Core.Text.Lexeme
+public import Core.Trusted.Decl.Lexeme
 import Init.Data.Nat.ToString
 import Init.Data.Char.Lemmas
 import Init.Omega
