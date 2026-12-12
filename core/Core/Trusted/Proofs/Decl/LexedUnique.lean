@@ -219,7 +219,10 @@ theorem numeral10_e_not_mem {spelling : List Char} {v p : Nat}
 theorem takeWhile_ne_append {m : Char} {l : List Char} (hl : m ∉ l) {r : List Char} :
     (l ++ m :: r).takeWhile (fun c => !(c == m)) = l := by
   induction l with
-  | nil => rfl
+  | nil =>
+    have hm : (m == m) = true := beq_self_eq_true m
+    simp only [List.nil_append, List.takeWhile_cons, hm, show (!true) = false from rfl,
+      Bool.false_eq_true, ite_false]
   | cons a l ih =>
     have ha : a ≠ m := by
       intro h
@@ -227,8 +230,12 @@ theorem takeWhile_ne_append {m : Char} {l : List Char} (hl : m ∉ l) {r : List 
       rw [h]
       exact List.mem_cons_self
     have hl' : m ∉ l := fun h => hl (List.mem_cons_of_mem a h)
-    simp only [List.cons_append, List.takeWhile_cons, beq_iff_eq, ha, Bool.not_false, ite_true,
-      ih hl']
+    have hcond : (a == m) = false := by
+      cases hbeq : a == m with
+      | true => exact absurd (beq_iff_eq.mp hbeq) ha
+      | false => rfl
+    simp only [List.cons_append, List.takeWhile_cons, hcond, show (!false) = true from rfl,
+      eq_self_iff_true, ite_true, ih hl']
 
 theorem takeWhile_eq_self_of_ne {m : Char} {l : List Char} (hl : m ∉ l) :
     l.takeWhile (fun c => !(c == m)) = l := by
@@ -241,7 +248,12 @@ theorem takeWhile_eq_self_of_ne {m : Char} {l : List Char} (hl : m ∉ l) :
       rw [h]
       exact List.mem_cons_self
     have hl' : m ∉ l := fun h => hl (List.mem_cons_of_mem a h)
-    simp only [List.takeWhile_cons, beq_iff_eq, ha, Bool.not_false, ite_true, ih hl']
+    have hcond : (a == m) = false := by
+      cases hbeq : a == m with
+      | true => exact absurd (beq_iff_eq.mp hbeq) ha
+      | false => rfl
+    simp only [List.takeWhile_cons, hcond, show (!false) = true from rfl, eq_self_iff_true,
+      ite_true, ih hl']
 
 theorem decimal_unique {l₁ r₁ x₁ l₂ r₂ x₂ : List Char}
     {w₁ f₁ p₁ w₂ f₂ p₂ : Nat} {e₁ e₂ : Int} {pl₁ pl₂ : Nat}
