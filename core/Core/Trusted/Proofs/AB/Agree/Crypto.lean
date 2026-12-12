@@ -319,7 +319,8 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         have he2 : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event i =
             some (.crypto c key (some (nl0, ((State.empty dom dR).after (run.take i)).word nl0))
               purpose algo d nf) := by
-          rw [← hnv]
+          have hnv2 : nonce = some (nl0, ((State.empty dom dR).after (run.take i)).word nl0) := hn
+          rw [← hnv2]
           exact he
         have hReads := cryptoNonce_reads hR he2
         refine ⟨hHolds, hReads, fun j c' key'' nonce'' purpose' algo'' d' nf'' hne hej hkb hkg nl' hn'' => ?_⟩
