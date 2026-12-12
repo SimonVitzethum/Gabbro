@@ -68,7 +68,7 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
     flags := os.callFlags (t.reg .rax) t.args t.reg t.flags }
   ⟨fun j => if j = k then some { (((tc.set .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
       buf := (match rng with | some _ => [] | none => t.buf ++ ps), done := os.exits (t.reg .rax), blocked := false }
-    else if (s.stopped os k t).map Prod.fst = some j then (s.threads j).map fun u => { u with done := true, buf := [] }
+    else if (s.stopped os k t).map Prod.fst = some j then (s.threads j).map fun u => { u with done := true, buf := [], reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }
     else match os.spawn (t.reg .rax) t.args with
       | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
           some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
@@ -122,7 +122,7 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
     a locked instruction whose word crosses a cache line, `SStep.splitTrap`: hardware runs it as a bus lock
     or refuses it, `split_lock_detect`) ends the whole program under the default host disposition (SIGFPE/
     SIGBUS without a handler kill the process; handlers are no part of S's host contract): every thread
-    ends, the trapping thread's older buffered stores drained, the other buffers lost as at a crash. -/
+    ends, the trapping thread's older buffered stores drained, the other buffers lost as at a crash, and every register but `rsp` and the flags cleared. -/
 
 inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState → SEv → SState → Prop where
   | exec {s : SState} {k : Nat} {t t' : Thread} {i : SInstr} {m' : Bytes} :
@@ -186,23 +186,23 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | outsideRead {s : SState} {party a : Nat} : SStep code os hw s (.outsideRead party a) s
   /-- Where the core samples its buffers, a party sharing it samples a word from any source at any time, with
       no thread of the program at a load; where speculation does not follow the code, another process reads
-      memory and the registers and flags the host saved (its own speculation over the host's memory), nothing
-      else. -/
+      the memory and the registers and flags the host saved for a thread that runs, never for a dead one. -/
   | sampled {s : SState} {src : Src} {v : Nat} :
       (hw.sampling = true ∨ (hw.specFollowsCode = false ∧
         ((∃ a, src = .mem a) ∨ (∃ j r, src = .reg j r) ∨ ∃ j, src = .flags j))) →
+      ((∀ j r, src = .reg j r → ∃ t, s.threads j = some t ∧ t.done = false) ∧ ∀ j, src = .flags j → ∃ t, s.threads j = some t ∧ t.done = false) →
       s.sampleOf hw 0 none src = some v →
       SStep code os hw s (.sampled src v) s
 
   /-- A division that faults (by zero, or a quotient too wide, `#DE`: SIGFPE) ends the whole program under
-      the default host disposition: every thread ends, the trapping thread's older stores drained, the
-      other threads' buffers lost (`SStep.splitTrap` ends it likewise, as SIGBUS does). -/
+      the default host disposition: every thread ends with its buffer lost (the trapping thread's older
+      stores drained), its registers but `rsp` and its flags cleared, as the host discards the dead task. -/
   | trap {s : SState} {k : Nat} {t : Thread} {r : GReg} :
       s.threads k = some t → t.done = false → t.blocked = false → code t.rip = some (.div r) →
       ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) →
       SStep code os hw s (.trap k)
         (let dm := drainAll k t.buf s.mem s.stale
-         ⟨fun j => (s.threads j).map fun u => { u with done := true, buf := [] }, dm.1, s.durable,
+         ⟨fun j => (s.threads j).map fun u => { u with done := true, buf := [], reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
            dm.2, s.starts, s.quot, s.flushing, s.mapped⟩)
   /-- An issued flush completes: the line, as memory holds it now, is written back to durable memory. -/
   | flushDone {s : SState} {k a : Nat} :
@@ -219,13 +219,14 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
         ⟨fun j => if j = k then some { t with blocked := true } else s.threads j, s.mem, s.durable,
           s.stale, s.starts, s.quot, s.flushing, s.mapped⟩
   /-- A locked instruction whose word crosses a cache line traps as a faulting division does (the whole
-      program ends, SIGBUS under the default disposition): the checker refuses programs that reach one. -/
+      program ends, SIGBUS under the default disposition, likewise clearing every thread's registers but
+      `rsp` and its flags): the checker refuses programs that reach one. -/
   | splitTrap {s : SState} {k : Nat} {t : Thread} {o : Mem} {r : GReg} :
       s.threads k = some t → t.done = false → t.blocked = false →
       (code t.rip = some (.xchg o r) ∨ code t.rip = some (.cmpxchg o r)) → 56 < t.addr o % 64 →
       SStep code os hw s (.trap k)
         (let dm := drainAll k t.buf s.mem s.stale
-         ⟨fun j => (s.threads j).map fun u => { u with done := true, buf := [] }, dm.1, s.durable,
+         ⟨fun j => (s.threads j).map fun u => { u with done := true, buf := [], reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
            dm.2, s.starts, s.quot, s.flushing, s.mapped⟩)
 
 end Gabbro.Core.S

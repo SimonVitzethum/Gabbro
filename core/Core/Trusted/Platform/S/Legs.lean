@@ -86,13 +86,13 @@ def GivesTo (k base g : Nat) : Prop := ∃ w, GivesWith tr img k base g w
 
 /-- The step at `l` makes thread `k` lose the region at `base`: a grant away, an end of it by any thread (so no
     hold outlives its region into a later region at the same base), a protect of it by a thread of its context
-    (after which the context holds it read-only, as A's handles belong to the context), its revocation by any
-    thread, or its end (its exit, or a stop of it, after which the thread that stopped it holds it). -/
+    (after which the context holds it read-only), its revocation by any thread, its end, or its domain switch
+    (at which A and B drop the handles, as does this thread, whose exit otherwise passes them to its stopper). -/
 def LosesAt (k base l : Nat) : Prop :=
   (tr.thread l = some k ∧ ∃ to w, tr.op img l = some (.give to base false w)) ∨ EndsRegion tr img l base ∨
   (∃ k' c, tr.thread l = some k' ∧ tr.op img l = some (.protect base) ∧ tr.ctx img l k' = some c ∧
     tr.ctx img l k = some c) ∨
-  tr.op img l = some (.revoke base) ∨ tr.ends l k
+  tr.op img l = some (.revoke base) ∨ tr.ends l k ∨ ∃ d, tr.thread l = some k ∧ tr.op img l = some (.switchDomain d)
 
 /-- Thread `k` holds the region at `base` at step `i`, with the right to write it when `w` (and possibly with
     it otherwise): a step before `i` in the same start gave it the region, or `k` stopped there a thread that
@@ -131,8 +131,9 @@ def DomainAtEnd (k : Nat) (t : Thread) (d : Nat) : Prop :=
 /-- Memory safety on S: every access lies inside a live, mapped region its thread holds, a write one it holds
     with the right to write (as A's and B's write right); the memory a call reads or the operating system
     stores into likewise (neither a key region, kind `1`); a flush flushes a line of a held live region; a
-    new region outside the durable region reads zero as its thread sees memory, where no fault hit it in
-    this start (as A's fresh cells); every region and mapping overlapping the durable region is that
+    new region outside the durable region reads zero as every thread of the state sees memory, where no
+    fault hit it in this start (as A's fresh cells, and no buffered store of another thread into the fresh
+    range stands past its mapping); every region and mapping overlapping the durable region is that
     region, and its allocations keep kind, domain and a flowing label (`CrashScoped` as in A and B); a
     fixed mapping overlaps no earlier mapping of the same start; a region ends only by a holding thread
     while live, a free needs the write right; and no step is a trap (a faulting division or split lock
@@ -141,7 +142,8 @@ def MemSafe : Prop :=
   (∀ c base size label s e k t, Allocates tr img c base size label → tr[c]? = some (s, e) → tr.thread c = some k →
     s.threads k = some t → ∀ x, base ≤ x → x < base + size →
     (∀ b n, img.decl.durable = some (b, n) → x < 8 * b ∨ 8 * b + 8 * n ≤ x) →
-    (∀ m s' v, m < c → ¬ CrashBetween tr m c → tr[m]? ≠ some (s', SEv.fault x v)) → t.view s.mem x = 0) ∧
+    (∀ m s' v, m < c → ¬ CrashBetween tr m c → tr[m]? ≠ some (s', SEv.fault x v)) →
+      t.view s.mem x = 0 ∧ ∀ j t', s.threads j = some t' → t'.view s.mem x = 0) ∧
   (∀ c base size label b n, Allocates tr img c base size label → img.decl.durable = some (b, n) →
     base < 8 * b + 8 * n → 8 * b < base + size → base = 8 * b ∧ size = 8 * n) ∧
   (∀ c c' b n size l k p ly size' l' k' p' ly', img.decl.durable = some (b, n) → c < c' →
@@ -234,11 +236,12 @@ def Confined : Prop :=
   ∀ i j, tr.stops img i j → ∃ g k k' c, g < i ∧ tr.starts g j ∧ tr.thread g = some k ∧ tr.thread i = some k' ∧
     tr.ctx img g k = some c ∧ tr.ctx img i k' = some c ∧ ¬ CrashBetween tr g i
 
-/-- Leak freedom on S: when a thread exits by its own call, or the program traps (ending every thread),
-    every region it holds has ended before, in happens-before, after its last allocation (the regions of a
-    thread forced out pass to the thread that stopped it, whose exit checks them). -/
+/-- Leak freedom on S: when a thread exits by its own call, or the program traps (ending every thread, so
+    the obligation binds every thread the trap ends and not only the trapping one), every region it holds has
+    ended before, in happens-before, after its last allocation (the regions of a thread forced out pass to
+    the thread that stopped it, whose exit checks them). -/
 def NoLeak (s : SState) : Prop :=
-  ∀ i k base, (tr.ends i k ∨ tr.endsEnd s i k) → tr.thread i = some k → HoldsAt tr img k base i →
+  ∀ i k base, (tr.ends i k ∨ tr.endsEnd s i k) → (tr.thread i = some k ∨ ∃ s kt, tr[i]? = some (s, SEv.trap kt)) → HoldsAt tr img k base i →
     ∃ c s l f, Allocates tr img c base s l ∧ c < f ∧ (∀ m s' l', c < m → m < i → ¬ Allocates tr img m base s' l') ∧
       EndsRegion tr img f base ∧ SHb tr img f i
 
