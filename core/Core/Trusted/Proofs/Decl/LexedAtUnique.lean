@@ -150,11 +150,11 @@ theorem lexeme_semantic_unique {spelling : List Char} {t₁ t₂ : Token}
     · have hx : 'x' ∈ spelling := by
         rw [hsp2]
         exact List.mem_cons_of_mem _ List.mem_cons_self
-      exact (numeral10_x_not_mem hn2 hx).elim
+      exact (numeral10_x_not_mem hn1 hx).elim
     · have hb : 'b' ∈ spelling := by
         rw [hsp2]
         exact List.mem_cons_of_mem _ List.mem_cons_self
-      exact (numeral10_b_not_mem hn2 hb).elim
+      exact (numeral10_b_not_mem hn1 hb).elim
     · obtain ⟨c, rest, d, hspn, hd, -, -⟩ := hn1
       have hce : c = '\'' := char_eq_of_head spelling (by simp only [List.head?_cons, List.cons_append, hspn])
         (by simp only [List.head?_cons, List.cons_append, hsp2])
@@ -163,27 +163,33 @@ theorem lexeme_semantic_unique {spelling : List Char} {t₁ t₂ : Token}
     · have hx : 'x' ∈ spelling := by
         rw [hsp1]
         exact List.mem_cons_of_mem _ List.mem_cons_self
-      exact (numeral10_x_not_mem hn1 hx).elim
-    · obtain ⟨hv, -⟩ := numeral_unique hn1 hn2
-      rw [hv]
-    · have h2eq : 'x' :: raw1 = 'b' :: raw2 := by
+      exact (numeral10_x_not_mem hn2 hx).elim
+    · have hraw : raw1 = raw2 := by
         have h := hsp1.symm.trans hsp2
         simp only [List.cons.injEq] at h
-        exact h.2
-      exact absurd (congrArg Char.toNat (Option.some.inj (congrArg List.head? h2eq))) (by decide)
+        exact h.2.2
+      subst hraw
+      obtain ⟨hv, -⟩ := numeral_unique hn1 hn2
+      rw [hv]
+    · have h := hsp1.symm.trans hsp2
+      simp only [List.cons.injEq] at h
+      exact absurd (congrArg Char.toNat h.2.1) (by decide)
     · have hc0 : '0' = '\'' := char_eq_of_head spelling (by simp only [List.head?_cons, List.cons_append, hsp1])
         (by simp only [List.head?_cons, List.cons_append, hsp2])
       exact absurd (congrArg Char.toNat hc0) (by decide)
     · have hb : 'b' ∈ spelling := by
         rw [hsp1]
         exact List.mem_cons_of_mem _ List.mem_cons_self
-      exact (numeral10_b_not_mem hn1 hb).elim
-    · have h2eq : 'b' :: raw1 = 'x' :: raw2 := by
+      exact (numeral10_b_not_mem hn2 hb).elim
+    · have h := hsp1.symm.trans hsp2
+      simp only [List.cons.injEq] at h
+      exact absurd (congrArg Char.toNat h.2.1) (by decide)
+    · have hraw : raw1 = raw2 := by
         have h := hsp1.symm.trans hsp2
         simp only [List.cons.injEq] at h
-        exact h.2
-      exact absurd (congrArg Char.toNat (Option.some.inj (congrArg List.head? h2eq))) (by decide)
-    · obtain ⟨hv, -⟩ := numeral_unique hn1 hn2
+        exact h.2.2
+      subst hraw
+      obtain ⟨hv, -⟩ := numeral_unique hn1 hn2
       rw [hv]
     · have hc0 : '0' = '\'' := char_eq_of_head spelling (by simp only [List.head?_cons, List.cons_append, hsp1])
         (by simp only [List.head?_cons, List.cons_append, hsp2])
@@ -199,7 +205,12 @@ theorem lexeme_semantic_unique {spelling : List Char} {t₁ t₂ : Token}
     · have hc0 : '\'' = '0' := char_eq_of_head spelling (by simp only [List.head?_cons, List.cons_append, hsp1])
         (by simp only [List.head?_cons, List.cons_append, hsp2])
       exact absurd (congrArg Char.toNat hc0) (by decide)
-    · rw [characterContent_unique hc1 hc2]
+    · have hraw : raw1 = raw2 := by
+        have h := hsp1.symm.trans hsp2
+        simp only [List.cons_append, List.nil_append, List.cons.injEq] at h
+        exact List.append_cancel_right h.2
+      subst hraw
+      rw [characterContent_unique hc1 hc2]
   · obtain ⟨wl, wr, x, pl, hl, hr, hx, hsp⟩ := lexeme_decimal_token h₁
     obtain ⟨-, c, rest, hsp2, hns, -⟩ := lexeme_word_token h₂
     obtain ⟨cw, restw, d, hspw, hd, hdlt, -⟩ := hl
