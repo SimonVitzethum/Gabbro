@@ -497,14 +497,12 @@ theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {c
             have hflows : decide (Flows c1.label lb) = true := hkf1.1.1
             have howner : decide (c1.owner =
                 (((State.empty dom dR).after (run.take (m + d)))).dom c) = true := hkf1.1.2
-            have howner' : c1.owner =
-                (((State.empty dom dR).after (run.take (m + d)))).dom c := of_decide_eq_true howner
-            have hflows' : Flows c1.label lb := of_decide_eq_true hflows
+            rw [decide_eq_true_eq] at hflows howner
             rw [if_pos rfl]
-            refine ⟨_, rfl, howner'.symm.trans ho, ?_, hcover⟩
+            refine ⟨_, rfl, howner.symm.trans ho, ?_, hcover⟩
             show Flows cell.label lb
-            unfold Flows at hl hflows' ⊢
-            rw [← hl, Nat.and_assoc, hflows']
+            unfold Flows at hl hflows ⊢
+            rw [← hl, Nat.and_assoc, hflows]
         · rw [if_neg hb, h1]
           exact ⟨c1, rfl, ho, hl, hcov⟩
       | free c via dur =>
