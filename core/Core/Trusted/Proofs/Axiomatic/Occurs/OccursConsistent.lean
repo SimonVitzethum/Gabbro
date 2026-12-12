@@ -270,7 +270,7 @@ theorem occursNoDownFlow : NoDownFlow occursX := by
   exact (by decide)
 
 theorem occursCryptoHygiene : CryptoHygiene occursX := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i h e a d hev n size owner label purpose hc
     obtain ⟨rfl, rfl, rfl, _, _⟩ := uniqAccess i h e a d hev
     obtain ⟨c, dur, _, ha⟩ := hc
