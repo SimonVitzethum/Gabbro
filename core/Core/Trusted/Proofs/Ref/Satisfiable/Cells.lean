@@ -182,12 +182,12 @@ theorem cryptoRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals exact True.intro
 
-/-- A cell whose rights are kept and which is then quarantined, a cell revoked, a cell shared with context `1`
-    and a cell granted to context `0`, which runs. -/
+/-- A cell whose rights are kept and which is then quarantined, a cell revoked, a context spawned and a cell
+    shared with it, and a cell granted to context `0`, which runs. -/
 def cellRun : Run :=
   [.alloc 0 1 1 0 .data 0 0 secretLayout false, .protect 0 (capAt 1), .quarantine 0 { capAt 1 with write := false },
    .alloc 0 2 1 0 .data 0 0 secretLayout false, .revoke 0 (capAt 2),
-   .alloc 0 3 1 0 .data 0 0 secretLayout false, .share 0 1 (capAt 3),
+   .alloc 0 3 1 0 .data 0 0 secretLayout false, .spawn 0 1 0, .share 0 1 (capAt 3),
    .alloc 0 4 1 0 .data 0 0 secretLayout false, .grant 0 0 (capAt 4) none]
 
 theorem cellRun_memorySafe : MemorySafe (State.empty fun _ => 0) cellRun := by
@@ -198,23 +198,24 @@ theorem cellRun_memorySafe : MemorySafe (State.empty fun _ => 0) cellRun := by
     (allSteps_step (allocAt_safe (B := 2) (fun _ => 0) (cellRun.take 3) rfl)
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
     (allSteps_step (allocAt_safe (B := 3) (fun _ => 0) (cellRun.take 5) rfl)
+    (allSteps_step True.intro
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
-    (allSteps_step (allocAt_safe (B := 4) (fun _ => 0) (cellRun.take 7) rfl)
-    (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩ (allSteps_done _)))))))))
+    (allSteps_step (allocAt_safe (B := 4) (fun _ => 0) (cellRun.take 8) rfl)
+    (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩ (allSteps_done _))))))))))
 
 theorem cellRun_confinement : Confinement (State.empty fun _ => 0) cellRun := by
   unfold Confinement cellRun
   exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
-    (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩ (allSteps_step True.intro
-    (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩ (allSteps_done _)))))))))
+    (allSteps_step rfl (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩ (allSteps_step True.intro
+    (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩ (allSteps_done _))))))))))
 
 theorem cellRun_shares : SharesConfinedRun (State.empty fun _ => 0) cellRun := by
   unfold SharesConfinedRun cellRun
   exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
-    (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩ (allSteps_step True.intro
-    (allSteps_step True.intro (allSteps_done _)))))))))
+    (allSteps_step True.intro (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩ (allSteps_step True.intro
+    (allSteps_step True.intro (allSteps_done _))))))))))
 
 /-- The cell run keeps every guarantee of A. -/
 theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) cellRun := by
@@ -223,15 +224,16 @@ theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     refine ⟨?_, ?_, ?_, ?_⟩
     · exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
         (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
-        (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _)))))))))
+        (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
+        (allSteps_step True.intro (allSteps_done _))))))))))
     · intro i j _ _ dest _ _ ev _ _ hi
-      have hlt : i < 9 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa only [cellRun, List.length_cons, List.length_nil] using hh
+      have hlt : i < 10 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa only [cellRun, List.length_cons, List.length_nil] using hh
       interval_cases i <;> simp only [cellRun] at hi <;> cases hi
     · intro i j _ _ dest _ a b _ hi
-      have hlt : i < 9 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa only [cellRun, List.length_cons, List.length_nil] using hh
+      have hlt : i < 10 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa only [cellRun, List.length_cons, List.length_nil] using hh
       interval_cases i <;> simp only [cellRun] at hi <;> cases hi
     · intro i j _ _ dest _ via hi
-      have hlt : i < 9 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa only [cellRun, List.length_cons, List.length_nil] using hh
+      have hlt : i < 10 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa only [cellRun, List.length_cons, List.length_nil] using hh
       interval_cases i <;> simp only [cellRun] at hi <;> cases hi
   refine ⟨⟨cellRun_memorySafe, ?_, ?_, ?_, hcrypto, ?_, cellRun_confinement, ?_, ?_, ?_,
       raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
