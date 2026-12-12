@@ -53,7 +53,9 @@ def isWordChar (ch : Char) : Bool :=
 def lexStringBody : List Char → List Char
   | [] => []
   | '"' :: _ => []
+  | '\n' :: _ => []
   | '\\' :: c :: rest => '\\' :: c :: lexStringBody rest
+  | '\\' :: [] => ['\\']
   | c :: rest => c :: lexStringBody rest
 
 /-- The body of a block comment after its opening `/*`: characters up to and including the first
@@ -63,36 +65,53 @@ def lexBlockBody : List Char → List Char
   | '*' :: '/' :: _ => ['*', '/']
   | c :: rest => c :: lexBlockBody rest
 
-def lexPieces : Nat → Nat → List Char → List Piece
-  | _, _, [] => []
-  | line, col, cs@(ch :: rest) =>
+/-- The line and column after a piece of text: each newline starts a new line at column zero,
+    every other character advances the column by one. -/
+def advancePos (line col : Nat) (cs : List Char) : Nat × Nat :=
+  cs.foldl (fun a ch => if ch == '\n' then (a.1 + 1, 0) else (a.1, a.2 + 1)) (line, col)
+
+def lexPiecesF : Nat → Nat → Nat → List Char → List Piece
+  | 0, _, _, _ => []
+  | _, _, _, [] => []
+  | fuel + 1, line, col, cs@(ch :: rest) =>
     if ch == '\n' then
-      .trivia ['\n'] ⟨line, col, 1⟩ :: lexPieces (line + 1) 0 rest
+      .trivia ['\n'] ⟨line, col, 1⟩ :: lexPiecesF fuel (line + 1) 0 rest
     else if ch == '/' && rest.head? == some '/' then
       let run := cs.takeWhile (· != '\n')
-      .trivia run ⟨line, col, run.length⟩ :: lexPieces line (col + run.length) (cs.drop run.length)
+      .trivia run ⟨line, col, run.length⟩ ::
+        lexPiecesF fuel (advancePos line col run).1 (advancePos line col run).2 (cs.drop run.length)
     else if ch == '/' && rest.head? == some '*' then
       let body := lexBlockBody (cs.drop 2)
       let all := ['/', '*'] ++ body
-      .trivia all ⟨line, col, all.length⟩ :: lexPieces line (col + all.length) (cs.drop all.length)
+      .trivia all ⟨line, col, all.length⟩ ::
+        lexPiecesF fuel (advancePos line col all).1 (advancePos line col all).2 (cs.drop all.length)
     else if ch.isWhitespace then
       let run := (ch :: rest).takeWhile (fun c => c.isWhitespace && c != '\n')
-      .trivia run ⟨line, col, run.length⟩ :: lexPieces line (col + run.length) ((ch :: rest).drop run.length)
+      .trivia run ⟨line, col, run.length⟩ ::
+        lexPiecesF fuel (advancePos line col run).1 (advancePos line col run).2 ((ch :: rest).drop run.length)
     else if ch == '"' then
       let body := lexStringBody rest
-      .tok ⟨.string, '"' :: body ++ ['"'], ⟨line, col, body.length + 2⟩⟩ ::
-        lexPieces line (col + body.length + 2) (rest.drop body.length).drop 1
+      let after := rest.drop body.length
+      let quoted := after.head? == some '"'
+      let txt := '"' :: body ++ (if quoted then ['"'] else [])
+      .tok ⟨.string, txt, ⟨line, col, txt.length⟩⟩ ::
+        lexPiecesF fuel (advancePos line col txt).1 (advancePos line col txt).2
+          (after.drop (if quoted then 1 else 0))
     else if ch.isDigit then
       let run := (ch :: rest).takeWhile (·.isDigit)
       .tok ⟨.number, run, ⟨line, col, run.length⟩⟩ ::
-        lexPieces line (col + run.length) ((ch :: rest).drop run.length)
+        lexPiecesF fuel (advancePos line col run).1 (advancePos line col run).2 ((ch :: rest).drop run.length)
     else if isWordChar ch then
       let run := (ch :: rest).takeWhile isWordChar
       .tok ⟨.word, run, ⟨line, col, run.length⟩⟩ ::
-        lexPieces line (col + run.length) ((ch :: rest).drop run.length)
+        lexPiecesF fuel (advancePos line col run).1 (advancePos line col run).2 ((ch :: rest).drop run.length)
     else
-      .tok ⟨.punct, [ch], ⟨line, col, 1⟩⟩ :: lexPieces line (col + 1) rest
-termination_by _ _ cs => cs.length
+      .tok ⟨.punct, [ch], ⟨line, col, 1⟩⟩ :: lexPiecesF fuel (advancePos line col [ch]).1
+        (advancePos line col [ch]).2 rest
+
+/-- The pieces of a raw text, from line and column `0`. The fuel is the text length, ample for one
+    piece per character at worst. -/
+def lexPieces (line col : Nat) (cs : List Char) : List Piece := lexPiecesF cs.length line col cs
 
 /-- The pieces of a raw text, from line and column `0`. -/
 def tokenize (cs : List Char) : List Piece := lexPieces 0 0 cs
