@@ -330,7 +330,8 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
               Option.some.inj ((List.getElem?_eq_getElem hil).symm.trans hr)
             rw [hr'] at ho
             rcases ho with ⟨c0, hst, _, _, hc, _⟩ | ho | ⟨ht, _, _, _⟩
-            · rw [hc]
+            · have hc' : c = c0 := hc
+              rw [hc']
               exact hst
             · exact (ho : False).elim
             · cases ht
