@@ -9,9 +9,10 @@ namespace Gabbro.Core.Ref
 /-
   The canonicalisation round trip at skeleton depth: a printable form's printed word list parses
   back to the form. Each case unfolds the print function and the parse dispatch; the dispatch's
-  head-word comparisons between literal words are reduced structurally (`String.reduceToList`,
-  `List.cons.injEq`, `Char.reduceEq`); the operand, order, arithmetic and numeral rewrites are the
-  round-trip lemmas of `Decl/Print`.
+  head-word comparisons between literal words are reduced structurally (`beq_iff_eq`,
+  `String.reduceToList`, `List.cons.injEq`, `Char.reduceEq`, `Bool.or_eq_true`, `ite_true` and
+  `ite_false`); the operand, order, arithmetic and numeral rewrites are the lemmas of
+  `Decl/Print`, the `execFlag` equations are local to this module.
 -/
 
 theorem natWord_boolWord (b : Bool) :
