@@ -36,7 +36,9 @@ def inDurableB (dur : Option (Nat × Nat)) (l : Nat) : Bool :=
   | some (b, n) => decide (b ≤ l ∧ l < b + n)
   | none => false
 
-/-- Another context or the outside can see the event after `evs`, as A's `visibleTo` (a durable store counts, as A's `readsOthers`); the tick of `c` is visible when. -/
+/-- Another context or the outside can see the event after `evs`, as A's `visibleTo` (a durable store counts,
+    as A's `readsOthers`); the tick of `c` is visible when an answer, grant, share or forced-out handles
+    reached `c` since its last tick. -/
 def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .access h e _ _ => e.order.atomic || sharedIn evs h.base || (e.kind.writes && inDurableB dur e.loc)
   | .clause .. => false
@@ -98,7 +100,9 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
     | _ => false
   | _ => false
 
-/-- Executions `E` as an implementation machine: a step adds the next event of an execution starting with the events so far; faults are error steps, transient runs probes;. -/
+/-- Executions `E` as an implementation machine: a step adds the next event of an execution starting with
+    the events so far; faults are error steps, transient runs are probes, a preempt forces its context out
+    and a crash ends every context. -/
 def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool

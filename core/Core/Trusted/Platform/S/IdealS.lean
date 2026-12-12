@@ -20,7 +20,9 @@ def Pending.word (p : Pending) : Nat := read64 (fun i => p.bytes.getD i 0) 0
 def Pending.toWords (p : Pending) : List (Nat × Nat × Nat) :=
   (List.range p.bytes.length).map fun i => (0, p.addr + i, p.bytes.getD i 0)
 
-/-- The words step `e` from `u` touches, as `(kind, address, value)` records: per byte for the stores a `drain`, a `call` (the caller's and the stopped thread's drained. -/
+/-- The words step `e` from `u` touches, as `(kind, address, value)` records: per byte for a `drain`'s store,
+    a `call`'s drained stores (the caller's and the stopped thread's), a `trap`'s buffer and a sampled buffer
+    or stale entry; an `exec` gives the micro words of its instruction. -/
 def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × Nat × Nat) :=
   match e with
   | .exec k rip => ((u.threads k).bind fun t => (img.code rip).map fun i => i.micro t u.mem).getD []

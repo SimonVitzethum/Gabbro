@@ -90,7 +90,8 @@ inductive SInstr where
   /-- `setcc r`: the low byte of `r` gets `1` when the condition holds on the flags and `0` otherwise, the
       upper bytes preserved (byte `SETcc` as x86-64 defines it), without a branch. -/
   | setcc (d : GReg) (cc : Cond)
-  /-- `mac r, k, a`: `r` gets the hardware's keyed hash of `a` under the key the hardware's key store holds for the key region at the address in `k`; the key never enters. -/
+  /-- `mac r, k, a`: `r` gets the hardware's keyed hash of `a` under the key the hardware's key store holds for
+      the key region at the address in `k`; the key never enters memory or a register of the program. -/
   | mac (d k a : GReg)
   /-- `lfence`: no later instruction of the thread runs, even transiently, before every earlier one is done. -/
   | lfence
@@ -213,7 +214,9 @@ structure SState where
   threads : Nat → Option Thread
   mem : Bytes
   durable : Bytes
-  /-- The words memory held before an update since the machine first started (a store reaching memory, a locked write, a write of an outside party, a fault), with the thread. -/
+  /-- The words memory held before an update since the machine first started (a store reaching memory, a locked
+      write, a write of an outside party, a fault), with the thread that made it (none: an outside party or a
+      fault), the address, its value then, and the threads that executed a fence after it. -/
   stale : List (Option Nat × Nat × Nat × List Nat) := []
   /-- The crashes since the machine first started: the start the machine is in. -/
   starts : Nat := 0
@@ -225,7 +228,8 @@ structure SState where
       before the flushed line is written back), so it completes at a later step (`SStep.flushDone`), at the
       latest at an `mfence` or a locked instruction of its thread. -/
   flushing : List (Nat × Nat) := []
-  /-- The ranges the host chose at mappings of this start (`Os.maps`, not fixed): the machine keeps them apart. -/
+  /-- The ranges mapped in this start, fixed and host-chosen alike (`Os.maps`): the machine records each one
+      so a later host-chosen range stays apart from it. -/
   mapped : List (Nat × Nat) := []
 
 /-- What the hardware may do beyond executing the program (crash, change a byte of memory, or change a register
@@ -244,7 +248,9 @@ structure SHw where
   hash : Nat → Nat → Nat
   /-- The keyed hash the `mac` instruction computes, of a key word and a data word. -/
   mac : Nat → Nat → Nat
-  /-- The key store of the hardware: the key of the key region at each address in each start, held outside memory and lost at a crash (a volatile key store, as A's and B's,. -/
+  /-- The key store of the hardware: the key of the key region at each address in each start, held outside
+      memory and lost at a crash (a volatile key store, as A's and B's, whose keys belong to one creation of
+      a key cell), so each creation has its own key. -/
   keyOf : Nat → Nat → Nat
   /-- The flags `imul` leaves undefined, and the flags of `div` (all undefined), as this processor sets them:
       a fixed function of the flags before and the operands, which processors of different vendors may choose
