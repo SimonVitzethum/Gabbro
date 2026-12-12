@@ -137,8 +137,10 @@ theorem xEr_temporal : Temporal xEr := by
       exact ⟨xEr_holds0 4 xEr_hb14, xEr_live 4 xEr_hb14⟩
   · obtain ⟨_, _, _, ha⟩ := ha
     obtain ⟨_, _, _, hb⟩ := hb
-    rcases xEr_cases a _ ha with ⟨h1, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
-    · rcases xEr_cases b _ hb with ⟨h2, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
+    rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨h1, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
+    · cases heq
+    · rcases xEr_cases b _ hb with ⟨_, heq⟩ | ⟨h2, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
+      · cases heq
       · omega
       all_goals cases heq
     all_goals cases heq
@@ -159,8 +161,10 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne
     obtain ⟨_, _, _, ha⟩ := ha
     obtain ⟨_, _, _, hb⟩ := hb
-    rcases xEr_cases a _ ha with ⟨h1, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
-    · rcases xEr_cases b _ hb with ⟨h2, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
+    rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨h1, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
+    · cases heq
+    · rcases xEr_cases b _ hb with ⟨_, heq⟩ | ⟨h2, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
+      · cases heq
       · exact absurd (h1.trans h2.symm) hne
       all_goals cases heq
     all_goals cases heq

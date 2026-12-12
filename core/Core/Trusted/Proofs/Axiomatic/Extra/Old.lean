@@ -33,8 +33,8 @@ theorem runRaceFree_sharesConfined : SharesConfined runRaceFree := by
   intro i c d h he
   rcases runRaceFree_event i _ he with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;>
     cases heq
-  refine ⟨⟨0, runRaceFree_hb01, Or.inl ⟨10, 0, 0, .data, 0, 0, _, rfl, rfl⟩, fun l h1 h2 _ => ?_⟩,
-    ⟨0, 10, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, runRaceFree_hb01, noCrashBetween_ofList rfl, fun f hf => absurd hf (runRaceFree_noEnds f 0 0)⟩⟩
+  refine ⟨⟨0, Hb.trans runRaceFree_hb01 runRaceFree_hb12, Or.inl ⟨10, 0, 0, .data, 0, 0, _, rfl, rfl⟩, fun l h1 h2 _ => ?_⟩,
+    ⟨0, 10, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.trans runRaceFree_hb01 runRaceFree_hb12, noCrashBetween_ofList rfl, fun f hf => absurd hf (runRaceFree_noEnds f 0 0)⟩⟩
   have := runRaceFree_fwd _ _ h1
   have := runRaceFree_fwd _ _ h2
   omega
@@ -135,6 +135,6 @@ theorem extra_xWfBad : ∀ j, j < 16 →
     ⟨fun i _ _ _ he => (hn i _ he).elim, fun _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
     ⟨fun i _ _ he => (hn i _ he).elim, fun i _ _ _ he => (hn i _ he).elim⟩
     (fun _ => ⟨fun i _ _ _ _ ho => (by cases ho), fun i _ _ _ _ he => (hn i _ he).elim,
-      fun i _ _ _ he _ _ _ _ _ => (hn i _ he).elim, fun _ _ _ _ _ => rfl⟩)
+      fun i _ _ _ he _ _ => (hn i _ he).elim, fun _ _ _ _ _ => rfl⟩)
 
 end Gabbro.Core.Axiomatic
