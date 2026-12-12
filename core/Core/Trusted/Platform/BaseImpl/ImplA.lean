@@ -9,8 +9,10 @@ public import Core.Trusted.Runs.CodeTransient
   lock, unlock, spawn, join, send, ask and take, delegated to `Exec` on their mirror
   instructions under `CStep.act`'s premises, with usable-cap premises on the accesses
   (`UsableCap`/`LiveCap`); a stack headed by an effect whose usable-cap or `Exec` premise
-  fails (unusable handle, lock ticket not served, join target not ended, no admissible
-  allocation base) is stuck here — explicit error steps for discipline violations
+  fails (unusable handle, lock ticket not served, join target not ended) is stuck here —
+  `alloc` never waits for a base choice: where no base admits, `Exec.allocFail` gives the
+  step (the handle register receives `noCap`), so the rule fires in both cases. Explicit
+  error steps for discipline violations
   (PERFECT-MODEL §3.5) are owed with the `Den` tranche and are not modelled yet. The state is A's `CSys` plus one
   control stack of base statements per context — no new machine: control steps are silent,
   assignment updates the acting context's control with the evaluated value and its label
@@ -45,7 +47,7 @@ def LiveCap (s : State) (c : Ctx) (cap : Cap) : Prop :=
     cell.state = .live
 
 /-- One step of the base implementation on A (control, assignment, stop, and the effect
-    constructs free/load/store/lock/unlock/spawn/join/send/ask/take). -/
+    constructs alloc/free/load/store/lock/unlock/spawn/join/send/ask/take). -/
 inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → ImplStateA → Prop where
   | skip {u : CSys} {st : Ctx → List Base} {c : Ctx} {rest : List Base}
       (hst : st c = .skip :: rest) :
