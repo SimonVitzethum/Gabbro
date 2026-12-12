@@ -357,8 +357,8 @@ structure Os where
       keeps (`SysIO.keeps`, `OsOk.keepsRegs`); on the others a program may rely on nothing. -/
   callRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat := fun _ _ regs _ => regs
   callFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags := fun _ _ _ f => f
-  /-- The calls that block until an act of the outside releases them (a blocking input): the thread waits
-      (`SStep.wait`) and answers only after an outside write. -/
+  /-- The calls that block (a blocking input): the thread waits (`SStep.wait`, `blocked`) and answers only
+      with the answer to exactly this call (`SStep.call`); no other step releases it. -/
   blocks : Nat → List Nat → Bool := fun _ _ => false
   /-- The ranges a call maps memory into, as the contract classifies them: the machine zeroes a fresh range
       (bytes the host backs persistently keep their contents) and keeps host-chosen ranges apart. -/

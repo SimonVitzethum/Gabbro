@@ -296,10 +296,12 @@ theorem wait_erfuellbar : ∃ s e s', SStep (fun a => if a = 0 then some SInstr.
 theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s ∧ Erasure [] img s := by
   constructor
   · intro i k base hends
-    rcases hends with ⟨st, k', n, args, r, ps, htr, -, -⟩ | ⟨k', n, args, r, ps, st, htr, -, -, -⟩
-    · cases htr
-    · cases htr
-  · intro i k d' hthread
-    cases hthread
+    rcases hends with (⟨_, _, _, _, _, _, htr, -, -⟩ | ⟨_, _, htr, -, -⟩) |
+      (⟨_, _, _, _, _, _, htr, -, -, -⟩ | ⟨_, _, htr, -, -, -⟩) <;> rw [List.getElem?_nil] at htr <;> cases htr
+  · constructor
+    · intro i k kt st htr
+      rw [List.getElem?_nil] at htr; cases htr
+    · intro i k d' hthread
+      cases hthread
 
 end Gabbro.Core.S
