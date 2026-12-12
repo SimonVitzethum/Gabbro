@@ -2,9 +2,8 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 
-/-
-  Checks of an event list that give the legs of B beyond the nineteen guarantees for the execution read from
-  it: each check is a computation over the list, so a small execution keeps the leg by evaluation.
+/- Checks of an event list that give the legs of B beyond the nineteen guarantees for the execution read from it: each check is a computation over the list, so a small execution keeps the leg
+  by evaluation.
 -/
 
 @[expose] public section
