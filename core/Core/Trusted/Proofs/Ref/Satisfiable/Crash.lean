@@ -35,13 +35,16 @@ theorem crashRun_memorySafe : MemorySafe (State.empty fun _ => 0) crashRun := by
 
 theorem crashRun_crypto : CryptoHygienic (State.empty fun _ => 0) crashRun := by
   unfold CryptoHygienic crashRun
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · exact allSteps_step True.intro (allSteps_step (fun _ h => by cases h; exact fun hk => by cases hk)
       (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
   · intro i j _ _ dest _ _ ev _ _ hi
     have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> cases hi
   · intro i j _ _ dest _ a b _ hi
+    have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
+    interval_cases i <;> cases hi
+  · intro i j _ _ dest _ via hi
     have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> cases hi
 

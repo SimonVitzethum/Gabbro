@@ -48,13 +48,16 @@ theorem miscRun_requiredOrdered : RequiredOrdered miscRun := by
 theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) miscRun := by
   have hctx : ∀ r ∈ miscRun, r.ctx = 0 := oneCtx_of_all rfl
   have hcrypto : CryptoHygienic (State.empty fun _ => 0) miscRun := by
-    refine ⟨?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_⟩
     · repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_)
       all_goals exact True.intro
     · intro i j _ _ dest _ _ ev _ _ hi
       have hlt : i < 19 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [miscRun] at hi <;> cases hi
     · intro i j _ _ dest _ a b _ hi
+      have hlt : i < 19 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i <;> simp only [miscRun] at hi <;> cases hi
+    · intro i j _ _ dest _ via hi
       have hlt : i < 19 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [miscRun] at hi <;> cases hi
   refine ⟨⟨?_, ?_, ?_, ?_, hcrypto, ?_, ?_, ?_, ?_, ?_, raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, miscRun_requiredOrdered⟩, ?_,
