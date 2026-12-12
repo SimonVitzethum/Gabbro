@@ -217,13 +217,13 @@ theorem lexeme_semantic_unique {spelling : List Char} {t₁ t₂ : Token}
       have hdot : '.' ∈ spelling := by
         rw [hsp2]
         simp only [List.mem_append, List.mem_cons]
-        exact Or.inr (Or.inl (Or.inl (Or.inl rfl)))
+        exact Or.inl (Or.inl (Or.inr (Or.inl rfl)))
       exact (numeral10_dot_not_mem hn hdot).elim
     · obtain ⟨wl, wr, x, pl, hl, hr, hx, hsp2⟩ := lexeme_decimal_token h₂
       have hdot : '.' ∈ spelling := by
         rw [hsp2]
         simp only [List.mem_append, List.mem_cons]
-        exact Or.inr (Or.inl (Or.inl (Or.inl rfl)))
+        exact Or.inl (Or.inl (Or.inr (Or.inl rfl)))
       rw [hsp] at hdot
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hdot
       rcases hdot with h1 | h1 | h1
@@ -236,7 +236,7 @@ theorem lexeme_semantic_unique {spelling : List Char} {t₁ t₂ : Token}
       have hdot : '.' ∈ spelling := by
         rw [hsp2]
         simp only [List.mem_append, List.mem_cons]
-        exact Or.inr (Or.inl (Or.inl (Or.inl rfl)))
+        exact Or.inl (Or.inl (Or.inr (Or.inl rfl)))
       rw [hsp] at hdot
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hdot
       rcases hdot with h1 | h1 | h1
@@ -293,12 +293,12 @@ theorem lexeme_semantic_unique {spelling : List Char} {t₁ t₂ : Token}
     · have hdot : '.' ∈ spelling := by
         rw [hsp1]
         simp only [List.mem_append, List.mem_cons]
-        exact Or.inr (Or.inl (Or.inl (Or.inl rfl)))
+        exact Or.inl (Or.inl (Or.inr (Or.inl rfl)))
       exact (numeral10_dot_not_mem hn2 hdot).elim
     · have hdot : '.' ∈ spelling := by
         rw [hsp1]
         simp only [List.mem_append, List.mem_cons]
-        exact Or.inr (Or.inl (Or.inl (Or.inl rfl)))
+        exact Or.inl (Or.inl (Or.inr (Or.inl rfl)))
       rw [hsp2] at hdot
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hdot
       rcases hdot with h1 | h1 | h1
@@ -310,7 +310,7 @@ theorem lexeme_semantic_unique {spelling : List Char} {t₁ t₂ : Token}
     · have hdot : '.' ∈ spelling := by
         rw [hsp1]
         simp only [List.mem_append, List.mem_cons]
-        exact Or.inr (Or.inl (Or.inl (Or.inl rfl)))
+        exact Or.inl (Or.inl (Or.inr (Or.inl rfl)))
       rw [hsp2] at hdot
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hdot
       rcases hdot with h1 | h1 | h1
@@ -320,7 +320,7 @@ theorem lexeme_semantic_unique {spelling : List Char} {t₁ t₂ : Token}
         · exact absurd (congrArg Char.toNat h2) (by decide)
         · exact absurd (digitValue_toNat_ge hd) (by decide)
     · obtain ⟨cw, restw, d, hspw, hd, -, -⟩ := hl1
-      have hce : cw = '\'' := char_eq_of_head spelling (by simp only [List.head?_cons, List.cons_append, hspw])
+      have hce : cw = '\'' := char_eq_of_head spelling (by simp only [List.head?_cons, List.cons_append, hsp2, hspw])
         (by simp only [List.head?_cons, List.cons_append, hsp2])
       subst hce
       exact (digitValue_false_of_toNat_lt (by decide) hd).elim
@@ -330,7 +330,8 @@ theorem lexeme_semantic_unique {spelling : List Char} {t₁ t₂ : Token}
     obtain ⟨wl, wr, x, pl, hl, hr, hx, hsp⟩ := lexeme_decimal_token h₁
     obtain ⟨wl2, wr2, x2, pl2, hl2, hr2, hx2, hsp2⟩ := lexeme_decimal_token h₂
     obtain ⟨hw, hf, hp, he⟩ :=
-      decimal_unique hl hr1 hx1 hl2 hr2 hx2 (hsp.symm.trans hsp2)
+      decimal_unique hl hr hx hl2 hr2 hx2 (hsp.symm.trans hsp2)
+    dsimp only at hw hf hp he
     rw [hw, hf, hp, he]
   · obtain ⟨wl, wr, x, pl, hl, hr, hx, hsp⟩ := lexeme_decimal_token h₁
     obtain ⟨raw, -, hsp2⟩ := lexeme_string_token h₂
