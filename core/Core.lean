@@ -18,6 +18,7 @@ public import Core.Trusted.Platform.MemoryModel
 public import Core.Trusted.Platform.MemoryModelDRF
 public import Core.Trusted.Platform.MemoryModelDRFSc
 public import Core.Trusted.Platform.MemoryModelArch
+public import Core.Trusted.Platform.IdealA
 public import Core.Trusted.Platform.MemoryModelExhibits
 public import Core.Trusted.Platform.MemoryModelExhibits2
 public import Core.Trusted.Platform.MemoryModelExhibits3
