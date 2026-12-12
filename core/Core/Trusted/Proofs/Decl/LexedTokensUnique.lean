@@ -40,7 +40,7 @@ theorem punct_char_not_isSpace {w : String} (hw : w ∈ punctuation) {c : Char}
     (first | (rcases hc with rfl | rfl | rfl) | (rcases hc with rfl | rfl) |
       (rcases hc with rfl)) <;>
     simp only [isSpace, List.mem_cons, List.not_mem_nil, or_false] <;>
-    rintro (rfl | rfl | rfl | rfl)
+    rintro (h1 | h1 | h1 | h1) <;> exact absurd (congrArg Char.toNat h1) (by decide)
 
 theorem isSpace_not_nameStart {c : Char} (hm : isSpace c) (hns : isNameStart c) : False := by
   simp only [isSpace, List.mem_cons, List.not_mem_nil, or_false] at hm
