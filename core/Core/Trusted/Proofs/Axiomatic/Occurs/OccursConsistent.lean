@@ -208,11 +208,12 @@ theorem occursNoLeak : NoLeak occursX := by
     · intro a ha hai
       obtain ⟨-, hac, -, -⟩ := uniqLockAcquire a c l r ha
       obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx hev
-      omega
+      rw [hac] at hpc
+      cases hpc
     · intro w hw hwi
       obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx hev
       have hwlt := occursEvLt w _ hw
-      interval_cases w <;> cases hw <;> omega
+      interval_cases w <;> cases hw <;> cases hpc
 
 theorem occursConfined : Confined occursX := by
   intro i c d h a hev
