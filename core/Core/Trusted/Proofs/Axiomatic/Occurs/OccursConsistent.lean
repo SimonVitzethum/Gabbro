@@ -186,12 +186,33 @@ theorem occursCurrent : Current occursX := by
     cases ha
 
 theorem occursNoLeak : NoLeak occursX := by
-  intro i c h hev hh
-  rcases uniqEndCtx i c hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · obtain ⟨s, _, hg, _⟩ := hh
-    exact absurd hg (occursNoGives2 h s)
-  · obtain ⟨s, _, hg, _⟩ := hh
-    exact absurd hg (occursNoGives99 h s)
+  refine ⟨?_, ?_, ?_⟩
+  · intro i c h hev hh
+    rcases uniqEndCtx i c hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · obtain ⟨s, _, hg, _⟩ := hh
+      exact absurd hg (occursNoGives2 h s)
+    · obtain ⟨s, _, hg, _⟩ := hh
+      exact absurd hg (occursNoGives99 h s)
+  · intro i c l r hev
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      obtain ⟨ha32, -, -, -⟩ := uniqLockAcquire a c l r ha
+      have hf := occursHbForward _ _ hai
+      rcases uniqEndCtx i c hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> omega
+    · intro w hw hwi
+      have hf := occursHbForward _ _ hwi
+      have hwlt := occursEvLt w _ hw
+      rcases uniqEndCtx i c hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> interval_cases w <;> cases hw <;> omega
+  · intro i c₀ c hsx l r hev
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      obtain ⟨-, hac, -, -⟩ := uniqLockAcquire a c l r ha
+      obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx hev
+      omega
+    · intro w hw hwi
+      obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx hev
+      have hwlt := occursEvLt w _ hw
+      interval_cases w <;> cases hw <;> omega
 
 theorem occursConfined : Confined occursX := by
   intro i c d h a hev
