@@ -5,14 +5,9 @@ public import Core.Trusted.Axiomatic.Behaviour
 
 /-
   Machine B as the ideal construction reads it, without machine A. A state is the events that have happened,
-  in the order of their indices; a step adds the next event of an execution of the program that starts with
-  them, labelled without its duration and with whether it is visible. A step is the
-  environment's when its event is (an answer arriving, a fault, a crash, a transient run, a touch of the
-  outside, a write-back of the cache, an event of an outside party), and visible when the environment makes
-  it, a transient run and a fault excepted, or, as in A, another context or the outside can see it or it reads what others write: every event
-  but a plain access to a cell no share has passed on (a store to the durable region excepted), the check of a
-  clause, a touch, and a tick before which
-  nothing another party wrote reached its context.
+  in index order; a step adds the next event of an execution starting with them, labelled untimed with its
+  visibility. Environment steps are answers, faults, crashes, transient runs, outside touches, write-backs
+  and outside parties' events; visibility follows A (`visibleAfter`).
 -/
 
 @[expose] public section
@@ -21,9 +16,7 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- A share, a grant or a forced exit among the events `evs` passed on the cell at `loc`, as A's
-    `sharedCells`: by address, through later cells there and through a crash, since a party keeps a mapping it was
-    given. -/
+/-- A share, grant or forced exit among `evs` passed on the cell at `loc`, as A's `sharedCells`. -/
 def sharedIn (evs : List Ev) (loc : Nat) : Bool :=
   evs.any fun e => match e with
     | .share _ _ h => h.base == loc
@@ -31,8 +24,7 @@ def sharedIn (evs : List Ev) (loc : Nat) : Bool :=
     | .preempt _ _ hs => hs.any fun h => h.base == loc
     | _ => false
 
-/-- Since the last tick of context `c` among the events `evs` an answer, a granted or a shared handle, or the
-    handles of a context it forced out reached `c`: what a `take` or a `pick` reads, which another party wrote. -/
+/-- Since `c`'s last tick an answer, grant, share or forced-out handles reached `c` (what take/pick reads). -/
 def arrivedSince (evs : List Ev) (c : Ctx) : Bool :=
   (evs.reverse.takeWhile fun e => match e with
     | .tick c' _ => c' != c
@@ -49,11 +41,9 @@ def inDurableB (dur : Option (Nat × Nat)) (l : Nat) : Bool :=
   | some (b, n) => decide (b ≤ l ∧ l < b + n)
   | none => false
 
-/-- Another context or the outside can see the event after the events `evs`, as A's `visibleTo`, and a store
-    to the durable region `dur` is visible, as A shows it (`readsOthers`: the cache and a crash read it); the tick of
-    an instruction of `c` is visible when something another party wrote reached `c` since its last tick, as
-    A shows a step that reads what others write (`readsOthers`): a `take` or a `pick` never reads, inside one
-    unit of the ideal run, an answer or a handle that arrived after the unit began. -/
+/-- Another context or the outside can see the event after `evs`, as A's `visibleTo` (a durable store
+    counts, as A's `readsOthers`); the tick of `c` is visible when something another party wrote reached
+    `c` since its last tick, so a `take`/`pick` never reads inside one unit what arrived after it began. -/
 def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .access h e _ _ => e.order.atomic || sharedIn evs h.base || (e.kind.writes && inDurableB dur e.loc)
   | .clause .. => false
@@ -63,9 +53,8 @@ def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .spec .. => false
   | _ => true
 
-/-- The event is the environment's: an answer arriving, a fault of memory or of a register, a crash, a
-    transient run of the hardware, a touch of the outside, a write-back of the cache or an event of an outside
-    party. -/
+/-- The event is the environment's: answer, fault, crash, transient run, outside touch, write-back, or an
+    outside party's event. -/
 def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
   | .recv .. => true
   | .fault .. => true
@@ -76,9 +65,8 @@ def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
   | .glitch .. => true
   | e => outside e.ctx
 
-/-- The step adding the event after the events `evs` is visible, as in A: a step of the environment but a
-    transient run, which nobody sees, and a step of the program that another context or the outside can
-    see (`implB` hides faults). -/
+/-- The step adding the event after `evs` is shown, as in A (transient runs and faults hidden here;
+    `implB` shows transient runs as probes). -/
 def Ev.shown (outside : Ctx → Bool) (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .spec .. => false
   | e => e.ofEnv outside || visibleAfter dur evs e
@@ -98,11 +86,8 @@ def Ev.touchesAt : Ev → Nat → Bool
   | .writeBack l, a => l == a
   | _, _ => false
 
-/-- The executions `E` with outside parties `outside` and durable region `dur` as an implementation machine of the ideal
-    construction: a step adds the next event of an execution in `E` that starts with the events so far; a
-    fault of memory or of a register is an error step of the environment, which may strike inside a unit; a
-    transient run is a probe of its context; a forced exit and a crash are visible; two states are equivalent
-    when they hold the same events as multisets (the ideal run reorders whole units). -/
+/-- Executions `E` as an implementation machine: a step adds the next event of an execution starting with
+    the events so far; faults are error steps, transient runs probes; states equivalent as event multisets. -/
 def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
@@ -143,18 +128,12 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
     | some (.crash, _) => true
     | _ => false
   forces_visible := by
-    intro l c h
-    cases l with
+    intro l c h; cases l with
     | none => cases h
-    | some p =>
-        obtain ⟨e, v⟩ := p
-        cases e <;> first | rfl | cases h
+    | some p => obtain ⟨e, v⟩ := p; cases e <;> first | rfl | cases h
   endsAll_visible := by
-    intro l h
-    cases l with
+    intro l h; cases l with
     | none => cases h
-    | some p =>
-        obtain ⟨e, v⟩ := p
-        cases e <;> first | rfl | cases h
+    | some p => obtain ⟨e, v⟩ := p; cases e <;> first | rfl | cases h
 
 end Gabbro.Core.Axiomatic

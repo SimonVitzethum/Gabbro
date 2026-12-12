@@ -3,11 +3,9 @@ module
 public import Core.Trusted.Platform.S.Live
 
 /-
-  Machine S read as an implementation of the ideal run: which steps another thread or the outside can see,
-  and the refinement of the ideal run on S. A label is the event with the words the step touched (from the
-  state before it): for an executed instruction the records `SInstr.micro` shows a party sharing the core
-  (addresses and values), for a drained or called store its address and word, for a call that stops another
-  thread also the stores of that thread the call drains into memory.
+  Machine S read as an implementation of the ideal run. A label is the event with the words the step touched
+  from the state before it (`SInstr.micro` records; address and word of drained/called stores; for a call
+  stopping a thread also its drained stores).
 -/
 
 @[expose] public section
@@ -22,10 +20,7 @@ def isSharedMark : Option SOp → Bool
 /-- The word a buffered store `p` writes, as `read64` reads it. -/
 def Pending.word (p : Pending) : Nat := read64 (fun i => p.bytes.getD i 0) 0
 
-/-- The words the step `e` from state `u` touches, as records `(kind, address, value)`: what an executed
-    instruction shows a party sharing the core (`SInstr.micro`), the address and word of a store reaching
-    memory (drained, or made by a system call), and, for a call that stops another thread, also the stores
-    of that thread the call drains into memory. -/
+/-- The words step `e` from `u` touches, as `(kind, address, value)` records. -/
 def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × Nat × Nat) :=
   match e with
   | .exec k rip => match u.threads k with
@@ -42,21 +37,13 @@ def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × 
       | none => []
   | _ => []
 
-/-- The implementation machine S of an image for the ideal run: its steps are the steps of S, made by their
-    thread or, for drains, evictions, flush completions, crashes, faults, transient runs, outside writes and
-    reads and samples, by the environment; a step is visible when another
-    thread or the outside can see it: a system call, a flush, a store reaching memory, a locked instruction, an
-    access marked atomic (as A and B show atomic accesses) or shared (as A shows an access to a shared cell;
-    `SharedMarked` asks every access others also make to carry the mark), a write-back, a crash, a sample a
-    co-resident party takes of a key, of zero, of a value it planted, or of the quotient or remainder of the
-    last division (these do not change); a sample of memory or of a stale entry is a peek, shown where it was
-    taken (the words memory and the stale entries hold change only through visible steps and faults, which
-    strike inside units; a fence changes only which entries a fence covers); a sample of a thread's register,
-    flags or a store still in its buffer, and a transient run of a thread, are probes of that thread, shown
-    where they were taken, inside a unit of the thread where the thread stood inside one; a fault is an error
-    step of the environment, which may strike inside a unit (the ideal run takes the same); a system call
-    that stops another thread forces it out, inside a unit (as `preempt` on A and B), and a crash or a trap
-    ends every thread, inside a unit too: the ideal run suspends such a thread where it stood. -/
+/-- The implementation machine S for the ideal run: steps are S steps with their touched words; drains,
+    evictions, crashes, faults, transient runs, outside writes and reads and samples are the environment's.
+    Visible: a system call, a flush, a store reaching memory, a locked instruction, an atomic or shared
+    access (`SharedMarked`), a write-back, a crash, and a sample of a key, of zero, of a planted value, or
+    of the last quotient or remainder. Peeks: samples of memory and stale entries (shared state changes only
+    through visible steps and faults). Probes of a thread: samples of its registers, flags and buffer, and
+    its transient runs. A call stopping another thread forces it out; a crash or trap ends every thread. -/
 def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   State := SState
   Label := SEv × List (Nat × Nat × Nat)
@@ -102,30 +89,20 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     | some (.crash, _) | some (.trap _, _) => true
     | _ => false
   forces_visible := by
-    intro l c h
-    cases l with
+    intro l c h; cases l with
     | none => cases h
-    | some p =>
-        obtain ⟨e, ws⟩ := p
-        cases e <;> first | rfl | cases h
+    | some p => obtain ⟨e, ws⟩ := p; cases e <;> first | rfl | cases h
   endsAll_visible := by
-    intro l h
-    cases l with
+    intro l h; cases l with
     | none => cases h
-    | some p =>
-        obtain ⟨e, ws⟩ := p
-        cases e <;> first | rfl | cases h
+    | some p => obtain ⟨e, ws⟩ := p; cases e <;> first | rfl | cases h
   peek l := match l with
     | some (.sampled (.mem _) _, _) | some (.sampled (.stale _) _, _) => true
     | _ => false
 
-/-- Refinement on S: every run of the code from its start along which the host keeps its contract shows the
-    visible steps of an ideal run built from S that leaves suspended only threads the run leaves inside a
-    unit, which takes
-    the same faults, each in the unit it struck in (never across a step of the thread it strikes nor across a
-    crash), the same samples of registers, flags and
-    buffers, each inside a unit of the thread it read where that thread stood inside one, and the same
-    samples of memory and stale entries. -/
+/-- Refinement on S: every run from the start along which the host keeps its contract (`FreshMaps`,
+    `OutsideKeeps`) shows the visible steps of an ideal run that ends in the run's end state and leaves
+    suspended only threads the run leaves inside a unit, taking the same faults, probes and peeks. -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
   ∀ tr s, SRun img os hw (SState.start os) tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img hw hw.confined →
     ∃ t' obs, IdealRun.IRun (implS img os hw) (fun c => ¬ IdealRun.Done (implS img os hw) c t') []

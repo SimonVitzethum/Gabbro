@@ -5,12 +5,10 @@ public import Core.Trusted.Machine
 public import Core.Trusted.Properties
 
 /-
-  The behaviour of an execution as each context sees it, and the legs that compare behaviours: sequential
-  consistency of programs whose atomics are sequentially consistent (every execution of B without memory
-  writes of the outside is one of A), the same behaviour on every
-  target (the hardware choice changes durations only), and determinism of a program that declares it.
-  A behaviour is the sequence of events of each context in program order, read without the indices of
-  other events (which differ between executions) and without durations (which differ between targets).
+  The behaviour of an execution as each context sees it (its events in program order, without other events'
+  indices and without durations), and the legs comparing behaviours: sequential consistency of programs
+  whose atomics are sequentially consistent, sameness on every target, determinism of a program that
+  declares it.
 -/
 
 @[expose] public section
