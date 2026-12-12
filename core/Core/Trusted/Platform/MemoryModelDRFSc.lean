@@ -6,7 +6,7 @@ public import Mathlib.Order.Extension.Linear
 /-
   DRF-SC over executions of B (PERFECT-MODEL §8 step M3), completing the decomposition of
   `MemoryModelDRF`: every step of `po ∪ rf ∪ co ∪ rb` lies in RC11 happens-before or in `psc`
-  reachability, the folded order `ChainB` is transitive and irreflexive, and so a consistent
+  reachability, the folded order `FoldedChainB` is transitive and irreflexive, and so a consistent
   execution with only `seq_cst` atomics and no race over `hbR` is sequentially consistent
   (`drf_sc`). Race freedom here is over `hbR`; `RaceFreeR.raceFree` records that it implies
   B's own `RaceFree` leg, not conversely.
@@ -251,7 +251,7 @@ theorem scStep_embed {x : Execution} {co : Nat → Nat → Prop}
                             Or.inr (Or.inr (Or.inr (Or.inr hrb0)))⟩)
 
 /-- The folded order: `hbR`, or `hbR?` then `psc` reachability then `hbR?`. -/
-def ChainB (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
+def FoldedChainB (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
   HbR x a b ∨ ∃ c d, (c = a ∨ HbR x a c) ∧ Reach (Psc x co) c d ∧ (d = b ∨ HbR x d b)
 
 theorem chain_link {x : Execution} {a b y : Nat} (hx : a = b ∨ HbR x a b)
@@ -285,9 +285,9 @@ theorem psc_glue {x : Execution} {co : Nat → Nat → Prop}
       exact Reach.trans h1
         (Reach.trans (hbR_sc_psc hk hn (psc_reach_sc h1).2 (psc_reach_sc h2).1 hm) h2)
 
-theorem ChainB_trans {x : Execution} {co : Nat → Nat → Prop}
+theorem FoldedFoldedChainB_trans {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hn : NurScB x) {a b e : Nat}
-    (h1 : ChainB x co a b) (h2 : ChainB x co b e) : ChainB x co a e := by
+    (h1 : FoldedChainB x co a b) (h2 : FoldedChainB x co b e) : FoldedChainB x co a e := by
   cases h1 with
   | inl h1 =>
       cases h2 with
@@ -310,8 +310,8 @@ theorem ChainB_trans {x : Execution} {co : Nat → Nat → Prop}
           obtain ⟨c', d', hc', hcd', hd'⟩ := h2'
           exact Or.inr ⟨c, d', hc, psc_glue hk hn hcd (chain_link hd hc') hcd', hd'⟩
 
-theorem ChainB_irrefl {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) (hn : NurScB x) (a : Nat) : ¬ ChainB x co a a := by
+theorem FoldedFoldedChainB_irrefl {x : Execution} {co : Nat → Nat → Prop}
+    (hk : Rc11ConsistentB x co) (hn : NurScB x) (a : Nat) : ¬ FoldedChainB x co a a := by
   rintro (h | ⟨c, d, hc, hcd, hd⟩)
   · exact hb_irrefl_of_wellFormed hk.wellFormed a (HbR_hb h)
   · cases chain_link hd hc with
@@ -329,7 +329,7 @@ theorem drf_sc {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hn : NurScB x) (hr : RaceFreeR x) :
     ScConsistentB x co := by
   intro a ha
-  have key : ∀ {u v : Nat}, Reach (ScStep x co) u v → Reach (ChainB x co) u v := by
+  have key : ∀ {u v : Nat}, Reach (ScStep x co) u v → Reach (FoldedChainB x co) u v := by
     intro u v huv
     induction huv with
     | step hstep =>
@@ -337,12 +337,12 @@ theorem drf_sc {x : Execution} {co : Nat → Nat → Prop}
         | inl h => exact Reach.step (Or.inl h)
         | inr h => exact Reach.step (Or.inr ⟨_, _, Or.inl rfl, h, Or.inl rfl⟩)
     | trans _ _ ih1 ih2 => exact Reach.trans ih1 ih2
-  have key2 : ∀ {u v : Nat}, Reach (ChainB x co) u v → ChainB x co u v := by
+  have key2 : ∀ {u v : Nat}, Reach (FoldedChainB x co) u v → FoldedChainB x co u v := by
     intro u v huv
     induction huv with
     | step hstep => exact hstep
-    | trans _ _ ih1 ih2 => exact ChainB_trans hk hn ih1 ih2
-  exact ChainB_irrefl hk hn a (key2 (key ha))
+    | trans _ _ ih1 ih2 => exact FoldedFoldedChainB_trans hk hn ih1 ih2
+  exact FoldedFoldedChainB_irrefl hk hn a (key2 (key ha))
 
 /-- The reflexive-transitive closure of a relation on event indices. -/
 def ReflReach (r : Nat → Nat → Prop) (a b : Nat) : Prop := a = b ∨ Reach r a b
