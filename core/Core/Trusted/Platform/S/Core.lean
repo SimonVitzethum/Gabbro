@@ -14,6 +14,8 @@ public import Mathlib.Data.Nat.Basic
   buffered stores and past a system call, until an `lfence` where the hardware makes it a barrier, or any point; what
   its instructions touch and compute then stays measurable although the run is undone. A party outside the program may write any byte at any time (which
   bytes a confined party may write is the host contract's: the regions given to it, `OutsideKeeps`).
+  S has no page faults, unmapping or protection change: memory is total, the generic contract offers no such
+  call, and an access outside every mapped region is refused by the legs (`MemSafe`).
 
   Two things are assumed and nothing else: that x86-64 hardware executes these instructions so (with the
   rows `hash` and `mac` as the target table gives them, `SHw.undef`), and that the
@@ -85,8 +87,8 @@ inductive SInstr where
       instruction: a row of the target table, either an instruction sequence of the processor or a call to
       the host's service, so it leaves `rcx`, `r11` and the flags undefined, as `syscall` does. -/
   | hash (d a b : GReg)
-  /-- `setcc r`: `r` gets `1` when the condition holds on the flags and `0` otherwise, without a branch (the
-      end of a comparison in constant time). -/
+  /-- `setcc r`: the low byte of `r` gets `1` when the condition holds on the flags and `0` otherwise, the
+      upper bytes preserved (byte `SETcc` as x86-64 defines it), without a branch. -/
   | setcc (d : GReg) (cc : Cond)
   /-- `mac r, k, a`: `r` gets the hardware's keyed hash of `a` under the key the hardware's key store holds for
       the key region at the address in `k`; the key never enters memory or a register of the program. No x86-64
@@ -179,7 +181,7 @@ structure Pending where
 
 /-- The memory with a buffered store applied. -/
 def Pending.apply (p : Pending) (m : Bytes) : Bytes :=
-  fun x => if p.addr ≤ x ∧ x < p.addr + p.bytes.length then (p.bytes.getD (x - p.addr) 0) else m x
+  fun x => if p.addr ≤ x ∧ x < p.addr + p.bytes.length then (p.bytes.getD (x - p.addr) 0) % 256 else m x
 
 /-- The eight bytes of the word `v`, little-endian. -/
 def bytesOf (v : Nat) : List Nat := (List.range 8).map fun k => v / 256 ^ k % 256
@@ -195,6 +197,8 @@ structure Thread where
   done : Bool
   /-- The address the thread started at: it names the context of the program the thread runs. -/
   entry : Nat
+  /-- The thread waits at a blocking call (`Os.blocks`) for an act of the outside (`SStep.wait`). -/
+  blocked : Bool := false
 
 /-- The memory as thread `t` reads it: memory with its own buffered stores applied, oldest first. -/
 def Thread.view (t : Thread) (m : Bytes) : Bytes := t.buf.foldl (fun m p => p.apply m) m
@@ -230,6 +234,8 @@ structure SState where
       before the flushed line is written back), so it completes at a later step (`SStep.flushDone`), at the
       latest at an `mfence` or a locked instruction of its thread. -/
   flushing : List (Nat × Nat) := []
+  /-- The ranges the host chose at mappings of this start (`Os.maps`, not fixed): the machine keeps them apart. -/
+  mapped : List (Nat × Nat) := []
 
 /-- What the hardware may do beyond executing the program (crash, change a byte of memory, or change a register
     of a thread), how deep its store buffers are, and the functions it computes (`hash`, and the keyed hash
@@ -270,24 +276,15 @@ structure SHw where
       addresses of accesses, the directions of conditional jumps, the operands of divisions and of unkeyed
       hashes stay observed regardless. -/
   doit : Bool
-  /-- Whether `lfence` stops transient execution along the path it lies on (the row `speculationBarrier`
-      selects it); a transient run redirected to another address (`Transient.redirect`) does not pass the
-      fence, so the barrier stops only what reaches it, and a fence ends only the thread's own bypass of its
-      older stores where the bypass is tracked by entry (`SState.stale`); a transient load that bypasses
-      buffered stores (`Transient.bypass`) does so whatever fences came before, wherever the row
-      `dataIndependent` is not selected; what other threads sample from the buffers of the core (`sampling`)
-      no fence clears. -/
+  /-- Whether `lfence` stops transient execution along the path it lies on (the row `speculationBarrier`);
+      a redirected run does not pass it, a fence ends only the thread's own tracked bypass (`SState.stale`), and
+      no fence clears what the core samples (`sampling`). -/
   specBarrier : Bool
-  /-- What the rows `hash` and `mac` leave in `rcx`, `r11` and the flags, as functions of the instruction's
-      address, the flags before and their data words (a row reached by a system call leaves the return address
-      and the old flags; a row writes no memory and leaves no key material there, and leaves every register
-      outside S, such as the vector registers AES-NI or SHA-NI use, cleared: part of the row's named assumption). -/
+  /-- What the rows `hash` and `mac` leave in `rcx`, `r11` and the flags, of the instruction's address, the
+      flags before and their data words; a row writes no memory and clears every register outside S it uses. -/
   undef : Nat → Flags → Nat → Nat → Nat × Nat × Flags
-  /-- Whether a transient load may sample the buffers of the core: values memory held before any update (a
-      store, a locked write, a write of the outside, a fault) and stores in any thread's buffer, kept across a
-      crash (the row `bufferSamplingOff` clears it, asserting immunity to every class of such sampling,
-      including MDS, TAA, GDS, CacheOut/L1DES, SRBDS/CrossTalk, L1TF/Foreshadow, TSA-SQ, TSA-L1, RFDS, Zenbleed,
-      LVI, stale MMIO data and stale data of another context). -/
+  /-- Whether a transient load may sample the buffers of the core: stale values and buffered stores, kept
+      across a crash (the row `bufferSamplingOff` clears it: immunity to every buffer-sampling class). -/
   sampling : Bool
   /-- Whether speculation follows the code: a transient run is redirected only at a conditional branch (the row
       `speculationFollowsCode` selects it). -/
@@ -299,15 +296,6 @@ structure SHw where
       of the pages its extent touches (`WindowOpen`). 4096 today; other machines map larger pages, and
       `hwOkS` ties this to the word page size of the hardware choice. -/
   pageBytes : Nat := 4096
-  /-- The host exposes no performance counter of the program's execution to any other software (no
-      `perf_event_open` over its counters, no trace of its sampling). -/
-  perfExposed : Bool := false
-  /-- Supervisor-mode accesses to user pages are refused (SMAP) and supervisor execution in user pages is
-      refused (SMEP): the host's own code never touches the program's pages except through the windows
-      the program opens. -/
-  smap : Bool := true
-  /-- Eight aligned bytes persist atomically on power failure, as on A (the `persistAtomic` row). -/
-  persistAtomic8 : Bool := true
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
 def shwZero : SHw where
@@ -369,6 +357,14 @@ structure Os where
       keeps (`SysIO.keeps`, `OsOk.keepsRegs`); on the others a program may rely on nothing. -/
   callRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat := fun _ _ regs _ => regs
   callFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags := fun _ _ _ f => f
+  /-- The calls that block until an act of the outside releases them (a blocking input): the thread waits
+      (`SStep.wait`) and answers only after an outside write. -/
+  blocks : Nat → List Nat → Bool := fun _ _ => false
+  /-- The ranges a call maps memory into, as the contract classifies them: the machine zeroes a fresh range
+      (bytes the host backs persistently keep their contents) and keeps host-chosen ranges apart. -/
+  maps : Nat → List Nat → Nat → Option (Nat × Nat) := fun _ _ _ => none
+  /-- The mappings at an address the program passes. -/
+  fixed : Nat → Bool := fun _ => false
 
 /-- The arguments of a system call. -/
 def Thread.args (t : Thread) : List Nat := [t.reg .rdi, t.reg .rsi, t.reg .rdx, t.reg .r10, t.reg .r8, t.reg .r9]
