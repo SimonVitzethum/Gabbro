@@ -197,58 +197,13 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     (hconf : Confinement s₀ run) (hout : OutsideCleared decl hw s₀ run) (hf : Faithful s₀ run) :
     ∀ i j, Sw (Execution.ofList (readRun s₀ [] run) dom dR) i j → i < j := by
   intro i j hsw
-  rcases hsw with ⟨_, _, _, _, h2, e2, a2, d2, _, hj, _, _, _, hrf⟩ | hh | ⟨c, c', d, e, hij, hi, hj, hctx, hnocr⟩ |
-    ⟨c, c', hi, hj, hnocrj⟩ | ⟨hlt, _⟩
-  · have hj' : (readRun s₀ [] run)[j]? = some (.access h2 e2 a2 d2) := hj
-    obtain ⟨hk, he⟩ := reading_at hj'
-    have hlt := readStep_rf_lt he.symm hrf
-    rw [readRun_take_length s₀ run (Nat.le_of_lt hk)] at hlt
-    exact hlt
+  rcases hsw with ⟨_, _, _, _, h2, e2, a2, d2, _, hj, _, _, _, hrf, _, _, hij, _⟩ | hh |
+    ⟨c, c', d, e, hij, hi, hj, hctx, hnocr, _⟩ |
+    ⟨c, c', hi, hj, _, hij⟩ | ⟨hlt, _⟩
+  · exact hij
   · exact hh.1
   · exact hij
-  · have hi' : (readRun s₀ [] run)[i]? = some (.endCtx c') := hi
-    have hj' : (readRun s₀ [] run)[j]? = some (.join c c') := hj
-    obtain ⟨hki, hei⟩ := reading_at hi'
-    obtain ⟨hkj, hej⟩ := reading_at hj'
-    have hri := readStep_endCtx hei.symm
-    have hrj := readStep_join hej.symm
-    have hoi := allSteps_at horig hki
-    have hoj := allSteps_at horig hkj
-    rw [hri] at hoi
-    rw [hrj] at hoj
-    have hendi : (s₀.after (run.take i)).ended c' = false := by
-      rcases hoi with ⟨c0, _, hend, _, hc, _⟩ | ho | ⟨ht, _⟩
-      · have hc' : c' = c0 := hc
-        rw [hc']
-        exact hend
-      · exact (ho : False).elim
-      · cases ht
-    have hendj : (s₀.after (run.take j)).ended c' = true := by
-      rcases hoj with ⟨_, _, _, _, _, hp, _⟩ | ho | ⟨ht, _⟩
-      · exact hp
-      · exact (ho : False).elim
-      · cases ht
-    apply Nat.lt_of_not_le
-    intro hji
-    rcases Nat.lt_or_eq_of_le hji with hlt | heq
-    · obtain ⟨k, hjk, hki, hk⟩ := crash_between_of_ended hendj (i - j) (by omega)
-        (by rw [show j + (i - j) = i by omega]; exact hendi)
-      have hkl : k < run.length := by omega
-      have hrk : run[k] = .crash := Option.some.inj ((List.getElem?_eq_getElem hkl).symm.trans hk)
-      have hkR : (readRun s₀ [] run)[k]? = some .crash := by
-        rw [readRun_get s₀ run k hkl, hrk]
-        rfl
-      have hjk' : j < k := by
-        rcases Nat.lt_or_eq_of_le hjk with h' | h'
-        · exact h'
-        · subst h'
-          rw [hkR] at hj'
-          cases hj'
-      exact hnocrj ⟨k, hkR, Or.inr ⟨⟨hjk', Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, hj'⟩, hkR⟩)))⟩,
-        ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hkR, _, hi'⟩)))))))⟩⟩⟩
-    · subst heq
-      rw [hi'] at hj'
-      cases hj'
+  · exact hij
   · exact hlt
 
 /-- The reading of a code run that keeps confinement, outside clearance and faithfulness is a well-formed run

@@ -445,4 +445,86 @@ theorem cell_fields_stay {dom : Ctx → Domain} {run : Run} {base m : Nat} {cell
         exact ⟨_, rfl, ho, hl, hs⟩
       | _ => cases ht
 
+/-- With only creations at the base that keep their contents and cover `l` (and `l` in the cell at `m`), the
+    cell recorded at the base keeps its owner, its label flows into the new label, and it still covers `l`. -/
+theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {cell : Cell}
+    (hl0 : base ≤ l) (hl1 : l < base + cell.size) :
+    ∀ d, m + d ≤ run.length → ((State.empty dom dR).after (run.take m)).cells base = some cell →
+      (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex, run[k]? = some (.alloc c base size lb kd p du ly ex) →
+        ((State.empty dom dR).after (run.take k)).keeps c base size lb kd ex = true ∧ l < base + size) →
+      ∃ cell', ((State.empty dom dR).after (run.take (m + d))).cells base = some cell' ∧
+        cell'.owner = cell.owner ∧ Flows cell.label cell'.label ∧ l < base + cell'.size := by
+  intro d
+  induction d with
+  | zero =>
+    intro _ h _
+    exact ⟨cell, h, rfl, rfl, hl1⟩
+  | succ d ih =>
+    intro hd h hno
+    have hk : m + d < run.length := by omega
+    obtain ⟨c1, h1, ho, hl, hcov⟩ := ih (by omega) h (fun k h1 h2 => hno k h1 (by omega))
+    have hget : run[m + d]? = some run[m + d] := List.getElem?_eq_getElem hk
+    rw [show m + (d + 1) = m + d + 1 from rfl, after_succ _ run hk]
+    revert hget
+    generalize run[m + d] = st
+    intro hget
+    cases ht : touchesCells st with
+    | false =>
+      rw [apply_cells_other _ _ ht, h1]
+      exact ⟨c1, rfl, ho, hl, hcov⟩
+    | true =>
+      cases st with
+      | alloc c b size lb kd p du ly ex =>
+        obtain ⟨hkeep, hcover⟩ := hno (m + d) (by omega) (by omega) c size lb kd p du ly ex hget
+        rw [apply_alloc_cells]
+        by_cases hb : base = b
+        · subst hb
+          unfold State.keeps at hkeep
+          cases hdR : (((State.empty dom dR).after (run.take (m + d)))).durRegion with
+          | none =>
+            rw [hdR] at hkeep
+            cases hkeep
+          | some bn =>
+            obtain ⟨bd, nd⟩ := bn
+            rw [hdR, h1] at hkeep
+            rw [Bool.and_eq_true, Bool.and_eq_true] at hkeep
+            obtain ⟨⟨_, _⟩, hkf⟩ := hkeep
+            rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true] at hkf
+            obtain ⟨hflows, howner, _, _⟩ := hkf
+            have howner' : c1.owner =
+                (((State.empty dom dR).after (run.take (m + d)))).dom c := of_decide_eq_true howner
+            have hflows' : Flows c1.label lb := of_decide_eq_true hflows
+            rw [if_pos rfl]
+            refine ⟨_, rfl, howner'.symm.trans ho, ?_, hcover⟩
+            show Flows cell.label lb
+            unfold Flows at hl hflows' ⊢
+            rw [← hl, Nat.and_assoc, hflows']
+        · rw [if_neg hb, h1]
+          exact ⟨c1, rfl, ho, hl, hcov⟩
+      | free c via dur =>
+        rw [apply_free_cells]
+        split
+        · next hb =>
+          rw [← hb, h1]
+          exact ⟨_, rfl, ho, hl, hcov⟩
+        · exact ⟨c1, h1, ho, hl, hcov⟩
+      | quarantine c via =>
+        rw [apply_quarantine_cells]
+        split
+        · next hb =>
+          rw [← hb, h1]
+          exact ⟨_, rfl, ho, hl, hcov⟩
+        · exact ⟨c1, h1, ho, hl, hcov⟩
+      | revoke c via =>
+        rw [apply_revoke_cells]
+        split
+        · next hb =>
+          rw [← hb, h1]
+          exact ⟨_, rfl, ho, hl, hcov⟩
+        · exact ⟨c1, h1, ho, hl, hcov⟩
+      | crash =>
+        rw [apply_crash_cells, h1]
+        exact ⟨_, rfl, ho, hl, hcov⟩
+      | _ => cases ht
+
 end Gabbro.Core.AB

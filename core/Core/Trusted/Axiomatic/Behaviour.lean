@@ -105,8 +105,8 @@ def Ev.GivesTo (c : Ctx) : Ev → Prop
     randomisation does, differs between runs), a handle an outside party gives, a read of a word an outside
     party wrote or the memory changed by a fault, or a read of a word written before the last crash (what an
     earlier start left in durable memory). A clock reading is no input, and its value stays in the course
-    (`Ev.untimed` keeps it): a program that declares itself deterministic takes the same course whatever the
-    clocks show, so it reads no clock whose value can differ between runs. -/
+    (`Ev.untimed` keeps it): so the goal's determinism leg premises `Code.ClockFree` — a deterministic program
+    reads no clock whose value can differ between runs. -/
 def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
   (∃ c m, x.event i = some (.recv c m)) ∨
   (∃ c base size gen o l k p d ly, x.event i = some (.alloc c base size gen o l k p d ly)) ∨
@@ -140,6 +140,11 @@ noncomputable def Execution.InputViewIn (x : Execution) (outside : Ctx → Bool)
 /-- An answer arriving. -/
 def Ev.isRecv : Ev → Bool
   | .recv .. => true
+  | _ => false
+
+/-- A write of memory. -/
+def Ev.isAccessWrite : Ev → Bool
+  | .access _ ev _ _ => ev.kind.writes
   | _ => false
 
 /-- Determinism, across crashes and faults, as the same course: in two executions of `E` in which every
