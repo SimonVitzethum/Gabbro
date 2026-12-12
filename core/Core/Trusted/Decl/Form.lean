@@ -235,7 +235,7 @@ def LineForm.size (names : List (List Char)) (tb : Reg) : LineForm → Nat
   | .assign r e => (compileExpr names e (elaborateOperand names r) tb).length
   | .ifL _ => 2
   | .whileL _ => 2
-  | .empty => 1
+  | .empty => 0
   | .bad => 1
   | .atom _ => 1
   | .elseL => 1
@@ -254,7 +254,7 @@ def Stmt.relocate (addr : Nat → Nat) : Stmt → Stmt
     (a block line or an assignment performs no effect, so it carries no line). -/
 def lineFragment (text : String) (fs : List LineForm) (addr : Nat → Nat) (i : Nat) :
     LineForm → List (Option Instr × Option Nat)
-  | .empty => [(none, none)]
+  | .empty => []
   | .bad => [(none, none)]
   | .atom s => [(some (elaborateStmt (regNames text) (s.relocate addr)), some i)]
   | .assign r e =>

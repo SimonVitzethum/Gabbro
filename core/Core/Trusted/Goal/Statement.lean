@@ -413,7 +413,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
   -- a model whose elaboration decoded witnesses from the text itself apart from that decoding would
   -- elaborate two texts with the same declarations and sites apart.
   (∀ p pc s, M.accepts p → M.siteOf p pc = some s → s < (sitesOf p).length) ∧
-  (∀ p, M.accepts p → M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
+  (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
     M.AGuarantees p h es) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsB p h x → M.BGuarantees p h x) ∧
@@ -467,12 +467,14 @@ def GabbroGoal (M : CodeModel) : Prop :=
     FaultsMasked (M.execsA p h) (M.decl p).outside k pt ∧ FaultsMasked (M.execsB p h) (M.decl p).outside k pt) ∧
   S.SGoal M.srules M.sdeclOf M.scontract (fun p => M.accepts p = true) M.hwOkS ∧
   ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ M.SRealises p ∧ M.EntryBound p ∧ Code.Bounded (M.code p) ∧
+    Code.Closed (M.elaborate p) ∧
+    Code.NoDeadCode (M.elaborate p) (fun a => ∃ c, (M.decl p).device c = false ∧ (M.elaborate p).entry c = a) ∧
     (∀ a, deviceBaseOfText p ≤ a → (M.elaborate p).instr a = none) ∧
     (∀ c, (M.decl p).device c = false → (M.code p).entry c < deviceBaseOfText p) ∧
     (∀ pc t, pc < deviceBaseOfText p → (M.code p).instr pc = some (.jump t) → t < deviceBaseOfText p) ∧
     (∀ pc r t, pc < deviceBaseOfText p → (M.code p).instr pc = some (.branch r t) → t < deviceBaseOfText p) ∧
     (∀ pc i, pc + 1 = deviceBaseOfText p → (M.code p).instr pc = some i →
       (∃ t, i = .jump t) ∨ i = .stop) ∧
-  (∀ p pc, M.accepts p → M.siteOf p pc = siteOfAddr p pc)
+  (∀ p pc, M.siteOf p pc = siteOfAddr p pc)
 
 end Gabbro.Core.Goal

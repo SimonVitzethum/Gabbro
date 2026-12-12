@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Axiomatic.Timing
+public import Core.Trusted.Axiomatic.Liveness
 public import Core.Trusted.Platform.Hardware
 
 /-
@@ -202,7 +203,8 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) :
 /-- The set of executions `E` is noninterferent at level `ℓ`: every execution in it is matched by one in it
     whose secrets at `ℓ` are zero, with the same timed inputs, the same touches of the outside to the timing
     cells it shares (`shared`) and the same starts of transient runs, the same timed observations at `ℓ`, and the same states of the shared timing
-    cells as a co-resident party with the wall clock `wall` probes them. -/
+    cells as a co-resident party with the wall clock `wall` probes them, and the same contexts of the program
+    able to add an event after it (a scheduler sees them). -/
 def NoninterferentAt (E : Execution → Prop) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
     (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated shared : Nat → Bool)
     (wall : List (Ctx × Nat) → Nat) (ℓ : Nat) : Prop :=
@@ -210,7 +212,8 @@ def NoninterferentAt (E : Execution → Prop) (hw : Hw) (outside conf : Ctx → 
     x'.noiseList = x.noiseList ∧
     x'.lowOutputs hw outside conf clearance release level isolated ℓ =
       x.lowOutputs hw outside conf clearance release level isolated ℓ ∧
-    x'.sharedSeen shared wall = x.sharedSeen shared wall
+    x'.sharedSeen shared wall = x.sharedSeen shared wall ∧
+    (fun c => outside c = false ∧ EnabledB E x' c) = (fun c => outside c = false ∧ EnabledB E x c)
 
 /-- Releases are declared: every send marked as a release goes on a channel on which its context may
     release. -/

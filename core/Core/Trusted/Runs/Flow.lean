@@ -25,6 +25,22 @@ def Instr.succs (pc : Nat) : Instr → List Nat
   | .stop => []
   | _ => [pc + 1]
 
+/-- The code is closed: every address an instruction can pass control to holds an instruction, so no run
+    falls off the end, into a header or blank line, or behind a jump into nothing. -/
+def Code.Closed (code : Code) : Prop := ∀ pc i, code.instr pc = some i → ∀ t ∈ i.succs pc, code.instr t ≠ none
+
+/-- Address `pc` lies on some way through the code from a start (an address `starts` names), following the
+    addresses each instruction can pass control to, whatever the values. -/
+inductive Code.StaticReach (code : Code) (starts : Nat → Prop) : Nat → Prop where
+  | start {pc : Nat} : starts pc → code.StaticReach starts pc
+  | step {pc t : Nat} {i : Instr} : code.StaticReach starts pc → code.instr pc = some i → t ∈ i.succs pc →
+      code.StaticReach starts t
+
+/-- The code has no dead instruction: every instruction lies on some way from a start, so an instruction that
+    occurs in the code is one a run can reach as far as the control flow goes. -/
+def Code.NoDeadCode (code : Code) (starts : Nat → Prop) : Prop :=
+  ∀ pc i, code.instr pc = some i → code.StaticReach starts pc
+
 /-- Every way on from address `pc` comes to address `j` before it ends. -/
 inductive Code.AllReach (code : Code) (j : Nat) : Nat → Prop where
   | here : code.AllReach j j

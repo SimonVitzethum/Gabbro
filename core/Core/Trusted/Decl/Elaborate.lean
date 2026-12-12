@@ -28,6 +28,6 @@ def decodeLine (names : List (List Char)) (line : List Char) : Option Instr :=
     at the address of its declared entry line, or of line `0` where none is declared. -/
 def elaborateText (text : String) : Code where
   instr := fun pc => ((placed text)[pc]?).bind Prod.fst
-  entry := fun c => addrOfText text (((entriesOfText text).find? (fun e => e.1 == c)).map Prod.snd |>.getD 0)
+  entry := fun c => addrOfText text (((entriesOfText text).find? (fun e => e.1 == c)).map Prod.snd |>.getD (headerLen text))
 
 end Gabbro.Core.Ref

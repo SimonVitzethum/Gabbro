@@ -42,13 +42,12 @@ def CodeModel.scontract (_ : CodeModel) (p : String) : S.OsContract :=
     classification of system calls of its host contract. -/
 def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p (M.sdeclOf p) (M.scontract p).io
 
-open Classical in
-/-- The rows selected for program `p` on machine S: its rows of A, row 7 (`reliableCompute`), which S always
-    assumes, since `hwOkS` excludes a processor fault on S (`SHw.cpuFaults` is false), and the rows a keyed hash
-    needs (5, 10, 12 and 15, as `rowsOf`) where the image on S computes one, whatever instruction of A it
-    realises. -/
+/-- The rows selected for program `p` on machine S: its rows of A and row 7 (`reliableCompute`), which S always
+    assumes, since `hwOkS` excludes a processor fault on S (`SHw.cpuFaults` is false). The image on S, which the
+    model's rules choose, selects no row: a keyed hash the image computes where the code of A computes none
+    must keep the legs of S on hardware without the rows a keyed hash needs. -/
 noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=
-  7 :: M.rowsOf p ++ (if ∃ a d k x, (M.simage p).code a = some (.mac d k x) then [5, 10, 12, 15] else [])
+  7 :: M.rowsOf p
 
 /-- A hardware of S that the selected rows of program `p` admit: it computes the release function of a
     hardware choice the rows of S (`rowsOfS`) admit, loads the image below `2 ^ 32` (the generic contract maps above), crashes,

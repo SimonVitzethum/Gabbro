@@ -60,17 +60,19 @@ def CodeModel.start (M : CodeModel) (p : String) : State := State.empty (M.initD
 def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M.initDom p) (durableOfText p)
 
 /-- Every entry `p` declares names an instruction below the device base, no two declared contexts share
-    an entry, and context `0` without a declared entry starts at `0`: a declared context never starts in
-    device code, at another declared context's entry or in nothing. A declared entry line is also a form-start
+    an entry, every context of the program (declared or not) starts at an instruction, and a context without
+    a declared entry starts at the first program line: no context ever starts in device code, at another
+    declared context's entry, in the header or in nothing. A declared entry line is also a form-start
     line of the rules' partition, so `Rules.ctxOf` finds the form beginning there for its context — the first
-    declared at that address where empty templates collide, a collision `ImageKept`/`SRealises` refuse.
-    Undeclared contexts' entries (and whether `0` itself holds an instruction) are the elaboration's defaults, bound only through the goal's device-base tail and `SRealises`. -/
+    declared at that address where empty templates collide, a collision `ImageKept`/`SRealises` refuse. -/
 def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
   (∀ c l, (c, l) ∈ entriesOfText p → (M.decl p).device c = false →
     (M.code p).entry c = addrOfText p l ∧ addrOfText p l < deviceBaseOfText p ∧
       (M.code p).instr (addrOfText p l) ≠ none) ∧
   (∀ c₁ l₁ c₂ l₂, (c₁, l₁) ∈ entriesOfText p → (c₂, l₂) ∈ entriesOfText p → c₁ ≠ c₂ → l₁ ≠ l₂) ∧
-  ((∀ l, (0, l) ∉ entriesOfText p) → (M.code p).entry 0 = 0) ∧
+  (∀ c, (M.decl p).device c = false → (∀ l, (c, l) ∉ entriesOfText p) →
+    (M.code p).entry c = addrOfText p (headerLen p)) ∧
+  (∀ c, (M.decl p).device c = false → (M.code p).instr ((M.code p).entry c) ≠ none) ∧
   (∀ c l, (c, l) ∈ entriesOfText p → l ∈ M.srules.formStartLines p)
 
 /-- The executions of B of program `p` under hardware choice `h`: with the durable region its text declares, and
@@ -103,8 +105,9 @@ def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys
 
 /-- Noninterference over machine A at observer level `ℓ`: every run of A is matched by a run of A whose
     secrets at `ℓ` are zero, with the same timed inputs at `ℓ`, the same changes of the outside to the timing
-    cells it shares, faults of registers and starts of transient runs, that the observer cannot tell apart: the same timed observations, and the same states
-    of the shared timing cells as a co-resident party probes them. -/
+    cells it shares, faults of registers and starts of transient runs, that the observer cannot tell apart: the same timed observations, the same states
+    of the shared timing cells as a co-resident party probes them, and the same contexts able to act after each
+    step (the scheduler sees them, as in `lowObs`). -/
 def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :=
   ∀ tr, Trace (M.step p h) (M.init p) tr → ∃ tr', Trace (M.step p h) (M.init p) tr' ∧
     (M.readOf p tr').SecretsZero (M.decl p).outside ℓ ∧
@@ -114,7 +117,8 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
         (M.decl p).level h.isolated ℓ =
       (M.readOf p tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
         (M.decl p).level h.isolated ℓ ∧
-    sharedSeen h tr' = sharedSeen h tr
+    sharedSeen h tr' = sharedSeen h tr ∧
+    enabledSeen (M.code p) (M.decl p) h (M.init p) tr' = enabledSeen (M.code p) (M.decl p) h (M.init p) tr
 
 /-- What the observer at level `ℓ` sees of a run of A of program `p`: its timed observations, the states of
     the shared timing cells as co-resident software probes them, and which contexts can act after each step
