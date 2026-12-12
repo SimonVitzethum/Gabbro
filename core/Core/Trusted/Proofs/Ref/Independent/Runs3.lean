@@ -81,6 +81,7 @@ theorem indep_crashImages : IndependentLeg 14 := by
     all_goals first
       | exact raceFree_of_atomic rfl
       | exact runCrashImg_consistent
+      | (intro d b hb; cases hb)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -119,6 +120,7 @@ theorem indep_erasure : IndependentLeg 5 := by
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
+      | (intro d b hb; cases hb)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -175,6 +177,7 @@ theorem indep_confinement : IndependentLeg 6 := by
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
+      | (intro d b hb; cases hb)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -231,6 +234,7 @@ theorem indep_lock : IndependentLeg 7 := by
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
+      | (intro d b hb; cases hb)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -286,6 +290,7 @@ theorem indep_ask : IndependentLeg 8 := by
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
+      | (intro d b hb; cases hb)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -342,6 +347,7 @@ theorem indep_constTime : IndependentLeg 9 := by
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
+      | (intro d b hb; cases hb)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
