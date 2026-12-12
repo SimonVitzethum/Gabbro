@@ -190,7 +190,7 @@ theorem numeral_chars {base : Nat} {spelling : List Char} {v p : Nat}
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
   rcases hc with rfl | hc
   · exact Or.inr ⟨d, hd, hlt⟩
-  · exact digits_chars hdig c hc
+  · exact digits_chars hdig c (List.mem_cons_of_mem c₀ hc)
 
 theorem digitValue_ne_dot {d : Nat} (h : digitValue '.' d) : False := by
   have hge := digitValue_toNat_ge h
@@ -205,15 +205,15 @@ theorem digitValue_ne_e_of_lt {d : Nat} (h : digitValue 'e' d) (hlt : d < 10) : 
 theorem numeral10_dot_not_mem {spelling : List Char} {v p : Nat}
     (h : Numeral 10 spelling v p) : '.' ∉ spelling := by
   intro hmem
-  rcases numeral_chars h '.' hmem with rfl | ⟨d, hd, -⟩
-  · exact absurd rfl (by decide : ¬ ('.' = '_'))
+  rcases numeral_chars h '.' hmem with h1 | ⟨d, hd, -⟩
+  · exact absurd (congrArg Char.toNat h1) (by decide)
   · exact digitValue_ne_dot hd
 
 theorem numeral10_e_not_mem {spelling : List Char} {v p : Nat}
     (h : Numeral 10 spelling v p) : 'e' ∉ spelling := by
   intro hmem
-  rcases numeral_chars h 'e' hmem with rfl | ⟨d, hd, hlt⟩
-  · exact absurd rfl (by decide : ¬ ('e' = '_'))
+  rcases numeral_chars h 'e' hmem with h1 | ⟨d, hd, hlt⟩
+  · exact absurd (congrArg Char.toNat h1) (by decide)
   · exact digitValue_ne_e_of_lt hd hlt
 
 theorem takeWhile_ne_append {m : Char} {l : List Char} (hl : m ∉ l) {r : List Char} :
@@ -259,25 +259,24 @@ theorem decimal_unique {l₁ r₁ x₁ l₂ r₂ x₂ : List Char}
   subst hleft
   have hrightx : r₁ ++ x₁ = r₂ ++ x₂ := by
     have hrest : '.' :: (r₁ ++ x₁) = '.' :: (r₂ ++ x₂) := List.append_cancel_left hsp'
-    cases hrest
-    rfl
+    exact congrArg List.tail hrest
   have hright : r₁ = r₂ := by
     have e1 : (r₁ ++ x₁).takeWhile (fun c => !(c == 'e')) = r₁ := by
       cases hx₁ with
       | absent =>
         simp only [List.append_nil]
         exact takeWhile_eq_self_of_ne (numeral10_e_not_mem hr₁)
-      | unsigned _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₁) (r := x₁.tail)
-      | positive _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₁) (r := x₁.tail)
-      | negative _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₁) (r := x₁.tail)
+      | unsigned _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₁)
+      | positive _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₁)
+      | negative _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₁)
     have e2 : (r₂ ++ x₂).takeWhile (fun c => !(c == 'e')) = r₂ := by
       cases hx₂ with
       | absent =>
         simp only [List.append_nil]
         exact takeWhile_eq_self_of_ne (numeral10_e_not_mem hr₂)
-      | unsigned _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₂) (r := x₂.tail)
-      | positive _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₂) (r := x₂.tail)
-      | negative _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₂) (r := x₂.tail)
+      | unsigned _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₂)
+      | positive _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₂)
+      | negative _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₂)
     rw [← e1, ← e2, hrightx]
   subst hright
   have hx : x₁ = x₂ := List.append_cancel_left hrightx
