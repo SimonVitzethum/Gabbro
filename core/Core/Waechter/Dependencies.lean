@@ -103,16 +103,18 @@ private meta def generatedNamePart (part : String) : Bool :=
     definitional unfolding machinery: their proofs are machine-generated from the definition's
     patterns, and any decision terms inside them come from the equation compiler's pattern
     discrimination, not from a standalone `decide` proof. The decision-probe audit below
-    therefore skips them, provided the parent declaration (the name before the first generated
-    component) exists in the environment — a bare `foo.eq_1` with no parent `foo` stays checked.
+    therefore skips them, provided a suffix of the name before the first generated component (the
+    parent declaration, allowing for the `_private.<module>` prefix generated names carry)
+    exists in the environment — a bare `foo.eq_1` with no parent `foo` stays checked.
     The components are reserved by convention: a user theorem is expected never to carry one, and
     a name that does is visible in review; user theorems remain checked in full. Other generated
     names (e.g. `._unfold`, `.brecOn`) are not covered and stay checked. -/
 private meta def generatedEquationName (env : Environment) (name : Name) : Bool :=
   ((name.toString.splitOn ".").takeWhile (fun part => !generatedNamePart part)).length <
       (name.toString.splitOn ".").length &&
-    (env.find? (((name.toString.splitOn ".").takeWhile
-      (fun part => !generatedNamePart part)).foldl Name.mkStr Name.anonymous)).isSome
+    (((name.toString.splitOn ".").takeWhile
+      (fun part => !generatedNamePart part)).tails.any fun suf =>
+        (env.find? (suf.foldl Name.mkStr Name.anonymous)).isSome)
 
 /-- Audits public and private Core declarations for unsafe and partial definitions,
     forbidden names, direct native reduction references and all transitive axioms. Lean records transitive
