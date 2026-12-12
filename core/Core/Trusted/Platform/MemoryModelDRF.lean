@@ -29,7 +29,7 @@ inductive TailReach (r : Nat → Nat → Prop) : Nat → Nat → Prop
 /-- Transitivity of tail reachability, by induction on the second path. -/
 theorem TailReach.trans {r : Nat → Nat → Prop} {a b c : Nat} :
     TailReach r a b → TailReach r b c → TailReach r a c
-  | _, .one h => .one h
+  | h1, .one h => .more h1 h
   | h1, .more h2 h3 => .more (TailReach.trans h1 h2) h3
 
 /-- The synchronising read-from of RC11 on a B execution: a releasing write read by an acquiring
@@ -77,15 +77,17 @@ def IsNa (x : Execution) (i : Nat) : Prop :=
 
 theorem sc_releases {e : Event} (h : e.order = .sc) : e.order.releases = true := by
   rw [h]
+  rfl
 
 theorem sc_acquires {e : Event} (h : e.order = .sc) : e.order.acquires = true := by
   rw [h]
+  rfl
 
 theorem writes_true {e : Event} (h : e.kind = .write ∨ e.kind = .rmw) :
     e.kind.writes = true := by
   cases h with
-  | inl h => rw [h]
-  | inr h => rw [h]
+  | inl h => rw [h]; rfl
+  | inr h => rw [h]; rfl
 
 /-- Under only-`seq_cst` atomics, a releasing access is `seq_cst`. -/
 theorem sc_of_releases {x : Execution} (hn : NurScB x) {i : Nat} {e : Event}
@@ -95,7 +97,7 @@ theorem sc_of_releases {x : Execution} (hn : NurScB x) {i : Nat} {e : Event}
   cases hn i hh e aa dd hiev with
   | inl hna =>
       rw [hna] at h
-      cases h
+      exact (Bool.false_ne_true h).elim
   | inr hsc => exact hsc
 
 /-- Under only-`seq_cst` atomics, an acquiring access is `seq_cst`. -/
@@ -106,7 +108,7 @@ theorem sc_of_acquires {x : Execution} (hn : NurScB x) {i : Nat} {e : Event}
   cases hn i hh e aa dd hiev with
   | inl hna =>
       rw [hna] at h
-      cases h
+      exact (Bool.false_ne_true h).elim
   | inr hsc => exact hsc
 
 /-- A synchronising read-from between two accesses is a `psc` step when only `seq_cst` atomics
