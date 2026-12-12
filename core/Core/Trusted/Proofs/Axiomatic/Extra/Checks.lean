@@ -104,9 +104,16 @@ def grantsRun (evs : List Ev) : Bool :=
     | some (.grant _ d _ _) => grantRunsAt evs i d
     | _ => true
 
-theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (cl : Ctx → Nat) :
+/-- Every share goes to a context not ended before it. -/
+def sharesRun (evs : List Ev) : Bool :=
+  (List.range evs.length).all fun i => match evs[i]? with
+    | some (.share _ d _) => (List.range i).all fun e => decide (endedCtx evs[e]? ≠ some d)
+    | _ => true
+
+theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (hs : sharesRun evs = true) (cl : Ctx → Nat) :
     OutsideCleared (Execution.ofList evs dom) hw (fun _ => false) cl := by
-  refine ⟨fun i c d hh _ ho => (by cases ho), fun i c d hh a he _ _ => ?_, fun _ _ _ _ _ => rfl⟩
+  refine ⟨fun i c d hh _ ho => (by cases ho), fun i c d hh a he _ _ => ?_,
+    fun i c d hh he _ _ e hlt hend => ?_, fun _ _ _ _ _ => rfl⟩
   have he' : evs[i]? = some (.grant c d hh a) := he
   have hi : i < evs.length := lt_of_event he
   have hg : grantRunsAt evs i d = true := by
@@ -132,6 +139,19 @@ theorem outsideCleared_of {hw : Hw} (h : grantsRun evs = true) (cl : Ctx → Nat
     · have hee' : evs[e]? = some (.preempt c₀ d hs) := hee
       rw [hee'] at hc
       exact absurd rfl hc
+  have he' : evs[i]? = some (.share c d hh) := he
+  have hi : i < evs.length := lt_of_event he
+  have hm := List.all_eq_true.mp hs i (List.mem_range.mpr hi)
+  rw [he'] at hm
+  have hc := List.all_eq_true.mp hm e (List.mem_range.mpr hlt)
+  simp only [decide_eq_true_eq] at hc
+  rcases hend with hend | ⟨c₀, hsx, hend⟩
+  · have hee' : evs[e]? = some (.endCtx d) := hend
+    rw [hee'] at hc
+    exact absurd rfl hc
+  · have hee' : evs[e]? = some (.preempt c₀ d hsx) := hend
+    rw [hee'] at hc
+    exact absurd rfl hc
 
 /-- No share. -/
 def noShare (evs : List Ev) : Bool := evs.all fun e => match e with
@@ -207,6 +227,7 @@ def eraseClash : Ev → Ev → Bool
 def readsB : Ev → Nat → Bool
   | .ctEq _ a b _ _ _, l => decide (l = a.base) || decide (l = b.base)
   | .crypto _ _ (some (n, _)) .., l => decide (l = n)
+  | .persist _ h, l => decide (l = h.base)
   | _, _ => false
 
 /-- The event writes the word `l` besides an access (`Ev.WritesMem`), as a test. -/
@@ -227,6 +248,9 @@ theorem readsB_of {e : Ev} {l : Nat} (h : e.ReadsMem l) : readsB e l = true := b
     · cases h
     · show decide (l = n) = true
       exact decide_eq_true h
+  | persist c h =>
+    show decide (l = h.base) = true
+    exact decide_eq_true h
   | _ => cases h
 
 theorem writesB_of {e : Ev} {l : Nat} (h : e.WritesMem l) : writesB e l = true := by

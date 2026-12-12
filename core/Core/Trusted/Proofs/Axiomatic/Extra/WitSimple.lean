@@ -26,7 +26,7 @@ theorem extraClause : ∀ j, j < 16 → j + 19 ≠ 21 → (bExtraList xClause PC
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
@@ -49,7 +49,7 @@ theorem extraRelease : ∀ j, j < 16 → j + 19 ≠ 25 → (bExtraList xRelease 
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
@@ -72,7 +72,7 @@ theorem extraProtocol : ∀ j, j < 16 → j + 19 ≠ 27 → (bExtraList xProtoco
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
@@ -101,7 +101,7 @@ theorem extraReach : ∀ j, j < 16 → j + 19 ≠ 28 → (bExtraList xReach PRea
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
@@ -125,7 +125,7 @@ theorem extraAsk : ∀ j, j < 16 → j + 19 ≠ 29 → (bExtraList xAsk PAsk).ge
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
@@ -149,7 +149,7 @@ theorem extraSpawn : ∀ j, j < 16 → j + 19 ≠ 30 → (bExtraList xSpawn PSpa
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
@@ -172,7 +172,7 @@ theorem extraSwitch : ∀ j, j < 16 → j + 19 ≠ 34 → (bExtraList xSwitch PS
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
