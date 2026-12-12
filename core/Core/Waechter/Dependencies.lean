@@ -103,11 +103,16 @@ private meta def generatedNamePart (part : String) : Bool :=
     definitional unfolding machinery: their proofs are machine-generated from the definition's
     patterns, and any decision terms inside them come from the equation compiler's pattern
     discrimination, not from a standalone `decide` proof. The decision-probe audit below
-    therefore skips them. The components are reserved by convention: a user theorem is expected
-    never to carry one, and a name that does is visible in review; user theorems remain checked
-    in full. Other generated names (e.g. `._unfold`, `.brecOn`) are not covered and stay checked. -/
-private meta def generatedEquationName (name : Name) : Bool :=
-  (name.toString.splitOn ".").any generatedNamePart
+    therefore skips them, provided the parent declaration (the name before the first generated
+    component) exists in the environment — a bare `foo.eq_1` with no parent `foo` stays checked.
+    The components are reserved by convention: a user theorem is expected never to carry one, and
+    a name that does is visible in review; user theorems remain checked in full. Other generated
+    names (e.g. `._unfold`, `.brecOn`) are not covered and stay checked. -/
+private meta def generatedEquationName (env : Environment) (name : Name) : Bool :=
+  let parts := name.toString.splitOn "."
+  let prefix := parts.takeWhile (fun part => !generatedNamePart part)
+  prefix.length < parts.length &&
+    (env.find? (prefix.foldl Name.mkStr Name.anonymous)).isSome
 
 /-- Audits public and private Core declarations for unsafe and partial definitions,
     forbidden names, direct native reduction references and all transitive axioms. Lean records transitive
@@ -127,7 +132,7 @@ public meta def declarationAudit (names : Array Name) : CoreM (Array String × A
     let used := info.getUsedConstantsAsSet
     if used.contains `Lean.ofReduceBool then
       errors := errors.push s!"{name} depends on Lean.ofReduceBool"
-    if used.contains ``of_decide_eq_true && !generatedEquationName name then
+    if used.contains ``of_decide_eq_true && !generatedEquationName env name then
       if let some body := info.value? true then
         decisionBodies := decisionBodies.push (name, body)
     for ax in ← collectAxioms name do
