@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Platform.MemoryModelDRF
+public import Mathlib.Order.Extension.Linear
 
 /-
   DRF-SC over executions of B (PERFECT-MODEL §8 step M3), completing the decomposition of
@@ -322,5 +323,90 @@ theorem drf_sc {x : Execution} {co : Nat → Nat → Prop}
     | step hstep => exact hstep
     | trans _ _ ih1 ih2 => exact KetteB_trans hk hn ih1 ih2
   exact KetteB_irrefl hk hn a (key2 (key ha))
+
+/-- The reflexive closure of a relation on event indices. -/
+def ReflReach (r : Nat → Nat → Prop) (a b : Nat) : Prop := a = b ∨ Reach r a b
+
+/-- The reflexive closure of an acyclic relation is a partial order. -/
+theorem reflReach_partialOrder {r : Nat → Nat → Prop} (h : Acyclic r) :
+    IsPartialOrder Nat (ReflReach r) where
+  refl _ := Or.inl rfl
+  trans hab hbc := by
+    cases hab with
+    | inl hab =>
+        rw [hab]
+        exact hbc
+    | inr hab =>
+        cases hbc with
+        | inl hbc =>
+            rw [← hbc]
+            exact Or.inr hab
+        | inr hbc => exact Or.inr (Reach.trans hab hbc)
+  antisymm hab hba := by
+    cases hab with
+    | inl hab =>
+        rw [hab]
+        rfl
+    | inr hab =>
+        cases hba with
+        | inl hba =>
+            rw [← hba]
+            rfl
+        | inr hba => exact absurd (Reach.trans hab hba) (h _)
+
+/-- Szpilrajn for an acyclic relation on event indices: a strict total order containing it. -/
+theorem linear_extension {r : Nat → Nat → Prop} (h : Acyclic r) :
+    ∃ T : Nat → Nat → Prop, (∀ a b c, T a b → T b c → T a c) ∧ (∀ a, ¬ T a a) ∧
+      (∀ a b, a ≠ b → T a b ∨ T b a) ∧ (∀ a b, r a b → T a b) := by
+  haveI := reflReach_partialOrder h
+  obtain ⟨s, hs, hRs⟩ := extend_partialOrder (ReflReach r)
+  haveI := hs
+  refine ⟨fun a b => s a b ∧ a ≠ b, ?_, ?_, ?_, ?_⟩
+  · intro a b c hab hbc
+    refine ⟨IsTrans.trans (r := s) _ _ _ hab.1 hbc.1, ?_⟩
+    rintro rfl
+    exact hab.2 (Std.Antisymm.antisymm (r := s) _ _ hab.1 hbc.1)
+  · intro a ha
+    exact ha.2 rfl
+  · intro a b hne
+    cases Std.Total.total (r := s) a b with
+    | inl h1 => exact Or.inl ⟨h1, hne⟩
+    | inr h1 => exact Or.inr ⟨h1, fun e => hne e.symm⟩
+  · intro a b hab
+    refine ⟨hRs a b (Or.inr (Reach.step hab)), ?_⟩
+    rintro rfl
+    exact h a (Reach.step hab)
+
+/-- A sequentially consistent execution is an interleaving on one memory: there is a strict
+    total order of all events extending program order and the write order, putting every read
+    after the write it reads, in which no other write to the read's location lies between the
+    two — every read reads the last write before it. -/
+theorem sc_verschraenkung {x : Execution} {co : Nat → Nat → Prop}
+    (hk : Rc11ConsistentB x co) (hsc : ScConsistentB x co) :
+    ∃ T : Nat → Nat → Prop, (∀ a b c, T a b → T b c → T a c) ∧ (∀ a, ¬ T a a) ∧
+      (∀ a b, a ≠ b → T a b ∨ T b a) ∧ (∀ a b, x.po a b → T a b) ∧
+      (∀ a b, co a b → T a b) ∧
+      (∀ w r, Rf x w r → T w r ∧
+        ∀ w', IsWrite x w' → SameLoc x w' r → T w' r → w' = w ∨ T w' w) := by
+  obtain ⟨T, htr, hirr, htot, hext⟩ := linear_extension hsc
+  refine ⟨T, htr, hirr, htot, fun a b h => hext a b (Or.inl h),
+    fun a b h => hext a b (Or.inr (Or.inr (Or.inl h))), ?_⟩
+  intro w r hrf
+  refine ⟨hext w r (Or.inr (Or.inl hrf)), ?_⟩
+  intro w' hw' ho hT
+  by_cases he : w' = w
+  · exact Or.inl he
+  · have hort : SameLoc x w' w := by
+      obtain ⟨l, hlw, hlr⟩ := rf_sameLoc hk hrf
+      exact sameLoc_trans ho ⟨l, hlr, hlw⟩
+    obtain ⟨l, hlw', hlw⟩ := hort
+    cases hk.coWellFormed.total w' w l hlw' hlw hw' (hk.sourcesWrite w r hrf) he with
+    | inl hmo => exact Or.inr (hext _ _ (Or.inr (Or.inr (Or.inl hmo))))
+    | inr hmo =>
+        have hne : r ≠ w' := by
+          rintro rfl
+          exact hirr _ hT
+        have hrb : Rb x co r w' := ⟨w, hrf, hmo, hne⟩
+        exact absurd (htr _ _ _ hT (hext _ _ (Or.inr (Or.inr (Or.inr hrb))))) (hirr _)
 
 end Gabbro.Core.Ref
