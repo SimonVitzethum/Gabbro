@@ -73,7 +73,7 @@ theorem numWord_digitsValue (n : Nat) :
         rcases List.mem_append.mp hc with hm | hm
         · exact ihd c hm
         · have h2 : c = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'][(n + 1) % 10]'hdig := by
-            simpa using hm
+            simpa only [List.mem_singleton] using hm
           rw [h2]
           interval_cases h : (n + 1) % 10 <;> rfl
 
