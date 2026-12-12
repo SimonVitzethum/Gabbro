@@ -5,14 +5,13 @@ public import Core.Trusted.Runs.CodeTransient
 
 /-
   The implementation rules of the base calculus on machine A (PERFECT-MODEL §3.5, step M4),
-  first tranche: structured control and assignment; second tranche: free, load, store,
+  first tranche: structured control and assignment; second tranche: alloc, free, load, store,
   lock, unlock, spawn, join, send, ask and take, delegated to `Exec` on their mirror
   instructions under `CStep.act`'s premises, with usable-cap premises on the accesses
-  (`UsableCap`/`LiveCap`); a stack headed by `alloc`, or by an effect whose usable-cap or
-  `Exec` premise fails (unusable handle, lock ticket not served, join target not ended), is
-  stuck here — explicit error steps for discipline violations (PERFECT-MODEL §3.5) are owed
-  with the `Den` tranche and are not modelled yet. `alloc` enters with the translation
-  tranche (its `Exec` rule chooses the base). The state is A's `CSys` plus one
+  (`UsableCap`/`LiveCap`); a stack headed by an effect whose usable-cap or `Exec` premise
+  fails (unusable handle, lock ticket not served, join target not ended, no admissible
+  allocation base) is stuck here — explicit error steps for discipline violations
+  (PERFECT-MODEL §3.5) are owed with the `Den` tranche and are not modelled yet. The state is A's `CSys` plus one
   control stack of base statements per context — no new machine: control steps are silent,
   assignment updates the acting context's control with the evaluated value and its label
   (as `Exec` sets a register), and `stop` is the `CStep.act` transition of the `stop`
@@ -254,6 +253,21 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
           upd u.ctl c l',
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.take m qid) (touchOf (u.ctl c) l' (.take m qid))),
           u.timeline ++ [(c, (hw.dur (.take m qid) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.take m qid))))]⟩,
+        upd st c rest⟩
+  | alloc {u : CSys} {st : Ctx → List Base} {c : Ctx} {k size : Reg}
+      {label kind purpose : Nat} {layout : Nat → Option (Nat × Nat)} {exec : Bool}
+      {rest : List Base} {r' : Option Step} {l' : Ctl}
+      (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
+      (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
+      (hst : st c = .alloc k size label kind purpose layout exec :: rest)
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.alloc k size label kind purpose layout exec) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.alloc k size label kind purpose layout exec))) (.alloc k size label kind purpose layout exec) r' l') :
+      ImplStepA decl hw ⟨u, st⟩
+        (some (.act c r' (visibleTo u.ref r') (hw.dur (.alloc k size label kind purpose layout exec) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.alloc k size label kind purpose layout exec)))
+          (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.alloc k size label kind purpose layout exec) (touchOf (u.ctl c) l' (.alloc k size label kind purpose layout exec)))))
+        ⟨⟨Step.apply (applyOpt u.ref r') (.tick c (hw.dur (.alloc k size label kind purpose layout exec) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.alloc k size label kind purpose layout exec)))),
+          upd u.ctl c l',
+          upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.alloc k size label kind purpose layout exec) (touchOf (u.ctl c) l' (.alloc k size label kind purpose layout exec))),
+          u.timeline ++ [(c, (hw.dur (.alloc k size label kind purpose layout exec) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.alloc k size label kind purpose layout exec))))]⟩,
         upd st c rest⟩
 
 end Gabbro.Core.Ref
