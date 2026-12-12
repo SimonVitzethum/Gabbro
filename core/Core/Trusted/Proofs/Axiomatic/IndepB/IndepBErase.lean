@@ -105,9 +105,9 @@ theorem xErase_noLoses : ∀ c h l, l ≠ 2 → ¬ xErase.Loses c h l := by
   simp only [Execution.Loses] at hL
   rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
     first
-      | (rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h)
       | (rcases xErase_cases l _ heq with ⟨rfl, rfl⟩ | ⟨rfl, he⟩ | ⟨rfl, rfl⟩ <;>
           first | cases he | exact absurd rfl hl2)
+      | (rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h)
 
 /-- The erasure run is spatially safe. -/
 theorem xErase_spatial : Spatial xErase := by
