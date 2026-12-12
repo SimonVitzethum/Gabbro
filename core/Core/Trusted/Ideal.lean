@@ -29,34 +29,33 @@ structure Impl where
   endsAll : Option Label → Bool := fun _ => false
   /-- The context a probe reads; it shows what it read and is taken inside a unit of that context. -/
   probe : Option Label → Option Nat := fun _ => none
-  /-- A peek reads shared state (memory) without changing anything and shows what it read; shared state changes only through visible steps and error steps, so the value at the. -/
+  /-- A peek reads shared state (memory) without changing anything and shows what it read; shared state
+      changes inside a unit only through its visible step and error steps, so a peek shows nothing private. -/
   peek : Option Label → Bool := fun _ => false
   /-- States an ideal run may end in instead of the run's end: equal up to components no later shown step
       depends on (timeline order on A, event order on B). -/
   equiv : State → State → Prop := fun a b => a = b
-  /-- `equiv` holds of every state with itself. -/
-  equiv_refl : ∀ s, equiv s s
   /-- The word an error step faults, if it faults one. -/
   faultLoc : Option Label → Option Nat := fun _ => none
   /-- A step creates, ends or accesses the word or cell at the given address. -/
   touches : Option Label → Nat → Bool := fun _ _ => false
   /-- A step `x` changes the state a probe reads; a probe never crosses such a step. Default: every step may. -/
   probeTouches : Option Label → Option Label → Bool := fun _ _ => true
-  /-- A step that forces a context out is visible, so the labels an ideal run shows release it. -/
-  forces_visible : ∀ (l : Option Label) (c : Nat), forces l = some c → visible l = true
-  /-- A step that ends every context is visible, so the labels an ideal run shows release every context. -/
-  endsAll_visible : ∀ l, endsAll l = true → visible l = true
-  /-- `equiv` is symmetric. -/
-  equiv_symm : ∀ {a b : State}, equiv a b → equiv b a
-  /-- `equiv` is transitive. -/
-  equiv_trans : ∀ {a b c : State}, equiv a b → equiv b c → equiv a c
-  /-- `equiv` preserves being at the end of a unit (`Done`, unfolded; it is defined below). -/
-  equiv_done : ∀ {a b : State} (c : Nat), equiv a b →
-    (∀ l u, step a l u → actor a l = some c → visible l = true) →
-    ∀ l u, step b l u → actor b l = some c → visible l = true
-  /-- From an equivalent state the same label can be made, by the same context. -/
-  equiv_next : ∀ {a b : State} (l : Option Label), equiv a b → (∃ u, step a l u) →
-    ∃ u, step b l u ∧ actor b l = actor a l
+
+/-- The laws the data of an `Impl` must meet: `equiv` is reflexive, symmetric and transitive, it
+    preserves being at the end of a unit and the next step (to an equivalent successor, by the same
+    context), and a step that forces a context out or ends every context is visible. These are
+    statements only; their proofs for the three instances live in `Core.Trusted.Proofs`. -/
+def Impl.Lawful (M : Impl) : Prop :=
+  (∀ s, M.equiv s s) ∧ (∀ {a b : M.State}, M.equiv a b → M.equiv b a) ∧
+  (∀ {a b c : M.State}, M.equiv a b → M.equiv b c → M.equiv a c) ∧
+  (∀ {a b : M.State} (c : Nat), M.equiv a b →
+    (∀ l u, M.step a l u → M.actor a l = some c → M.visible l = true) →
+    ∀ l u, M.step b l u → M.actor b l = some c → M.visible l = true) ∧
+  (∀ {a b : M.State} (l : Option M.Label), M.equiv a b → ∀ u, M.step a l u →
+    ∃ v, M.step b l v ∧ M.equiv v u ∧ M.actor b l = M.actor a l) ∧
+  (∀ (l : Option M.Label) (c : Nat), M.forces l = some c → M.visible l = true) ∧
+  (∀ l, M.endsAll l = true → M.visible l = true)
 
 /-- What a step shows: a visible step, an error step, a probe or a peek. -/
 def Impl.shown (M : Impl) (l : Option M.Label) : Bool :=
@@ -114,7 +113,10 @@ inductive IRun (M : Impl) (E : Nat → Prop) : List Nat → M.State → List (Op
       IRun M E (c :: susp.filter fun d => !Releases M d (ls.filter M.shown)) u os t →
       IRun M E susp s (ls.filter M.shown ++ os) t
 
-/-- `a` is `b` with invisible error steps or probes moved past one neighbour: a fault never past a step of the context it strikes, one forcing it out, touching the word it. -/
+/-- `a` is `b` with invisible error steps or probes moved past one neighbour: a fault never past a step of
+    the context it strikes, one forcing it out or ending every context, or touching the word it faults; a
+    probe never past a step of the context it reads, one forcing it out or ending every context, or one
+    changing the state it reads. -/
 inductive Hoist (M : Impl) : List (Option M.Label) → List (Option M.Label) → Prop
   | refl (l : List (Option M.Label)) : Hoist M l l
   | swap {a b : List (Option M.Label)} {e x : Option M.Label} : M.error e = true → M.visible e = false →
@@ -143,13 +145,13 @@ def RunWithUnit (M : Impl) (s : M.State) : Prop :=
 /-- Every run from `s` shows the shown labels of some ideal run from `s` ending in an equivalent state,
     leaving suspended only contexts the run leaves inside a unit (`Hoist` for errors and probes). -/
 def RefinesIdeal (M : Impl) (s : M.State) : Prop :=
-  ∀ ls t, Path M (fun _ _ => True) s ls t →
+  M.Lawful ∧ ∀ ls t, Path M (fun _ _ => True) s ls t →
     ∃ t' obs, IRun M (fun c => ¬ Done M c t') [] s obs t' ∧ M.equiv t' t ∧ Hoist M obs (ls.filter M.shown)
 
 /-- The ideal run is not degenerate: some machine refines it with a visible step, and some machine does
     not refine it. -/
 def IdealNonVacuous : Prop :=
   (∃ (M : Impl) (s t : M.State) (obs : List (Option M.Label)), RefinesIdeal M s ∧ IRun M (fun _ => False) [] s obs t ∧ (obs.filter M.visible) ≠ []) ∧
-  ∃ (M : Impl) (s : M.State), ¬ RefinesIdeal M s
+  ∃ (M : Impl) (s : M.State), M.Lawful ∧ ¬ RefinesIdeal M s
 
 end Gabbro.Core.IdealRun

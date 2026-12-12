@@ -141,13 +141,17 @@ abbrev hoistMachine : Impl where
   faultLoc l := match l with | some .faultL => some 7 | _ => none
   touches _ _ := false
   probeTouches e x := match e, x with | some .probeL, some .other => false | _, _ => true
-  equiv_refl _ := rfl
-  equiv_symm h := h.symm
-  equiv_trans h₁ h₂ := h₁.trans h₂
-  equiv_done _ h hd l u hs ha := by cases h; exact hd l u hs ha
-  equiv_next _ h hs := by cases h; obtain ⟨u, h⟩ := hs; exact ⟨u, h, rfl⟩
-  forces_visible := by intro l c h; cases h
-  endsAll_visible := by intro l h; cases h
+
+/-- The hoist machine is lawful: its equivalence is equality and it never forces or ends. -/
+theorem hoistMachine_lawful : hoistMachine.Lawful := by
+  refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_⟩
+  · intro a b c h hd l u hs ha; cases h; exact hd l u hs ha
+  · intro a b l h u hs; cases h; exact ⟨u, hs, rfl, rfl⟩
+  · intro l c h; cases h
+  · intro l h; cases h
+
+/-- Satisfiable: the lawful bundle holds, witnessed by the hoist machine. -/
+theorem lawful_erfuellbar : ∃ M : Impl, M.Lawful := ⟨hoistMachine, hoistMachine_lawful⟩
 
 /-- The probe-hoist premises (no error, peek or read-state-changing step crossed) hold jointly. -/
 theorem probeHoist_erfuellbar : ∃ (M : Impl) (e x : Option M.Label) (c : Nat),
