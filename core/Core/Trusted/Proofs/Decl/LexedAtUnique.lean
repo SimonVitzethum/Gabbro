@@ -211,6 +211,68 @@ theorem lexeme_semantic_unique {spelling : List Char} {t₁ t₂ : Token}
         exact List.append_cancel_right h.2
       subst hraw
       rw [characterContent_unique hc1 hc2]
+  · rcases lexeme_natural_token h₁ with ⟨v, p, hn, rfl⟩ | ⟨raw, v, p, hsp, hn, rfl⟩ |
+      ⟨raw, v, p, hsp, hn, rfl⟩ | ⟨raw, ch, hc, hsp, rfl⟩
+    · obtain ⟨wl, wr, x, pl, hl, hr, hx, hsp2⟩ := lexeme_decimal_token h₂
+      have hdot : '.' ∈ spelling := by
+        rw [hsp2]
+        simp only [List.mem_append, List.mem_cons]
+        exact Or.inr (Or.inl (Or.inl (Or.inl rfl)))
+      exact (numeral10_dot_not_mem hn hdot).elim
+    · obtain ⟨wl, wr, x, pl, hl, hr, hx, hsp2⟩ := lexeme_decimal_token h₂
+      have hdot : '.' ∈ spelling := by
+        rw [hsp2]
+        simp only [List.mem_append, List.mem_cons]
+        exact Or.inr (Or.inl (Or.inl (Or.inl rfl)))
+      rw [hsp] at hdot
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hdot
+      rcases hdot with h1 | h1 | h1
+      · exact absurd (congrArg Char.toNat h1) (by decide)
+      · exact absurd (congrArg Char.toNat h1) (by decide)
+      · rcases numeral_chars hn '.' h1 with h2 | ⟨d, hd, -⟩
+        · exact absurd (congrArg Char.toNat h2) (by decide)
+        · exact absurd (digitValue_toNat_ge hd) (by decide)
+    · obtain ⟨wl, wr, x, pl, hl, hr, hx, hsp2⟩ := lexeme_decimal_token h₂
+      have hdot : '.' ∈ spelling := by
+        rw [hsp2]
+        simp only [List.mem_append, List.mem_cons]
+        exact Or.inr (Or.inl (Or.inl (Or.inl rfl)))
+      rw [hsp] at hdot
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hdot
+      rcases hdot with h1 | h1 | h1
+      · exact absurd (congrArg Char.toNat h1) (by decide)
+      · exact absurd (congrArg Char.toNat h1) (by decide)
+      · rcases numeral_chars hn '.' h1 with h2 | ⟨d, hd, -⟩
+        · exact absurd (congrArg Char.toNat h2) (by decide)
+        · exact absurd (digitValue_toNat_ge hd) (by decide)
+    · obtain ⟨wl, wr, x, pl, hl, hr, hx, hsp2⟩ := lexeme_decimal_token h₂
+      obtain ⟨cw, restw, d, hspw, hd, -, -⟩ := hl
+      have hce : '\'' = cw := char_eq_of_head spelling
+        (by simp only [List.head?_cons, List.cons_append, hsp])
+        (by simp only [List.head?_cons, List.cons_append, hsp2, hspw])
+      subst hce
+      exact (digitValue_false_of_toNat_lt (by decide) hd).elim
+  · obtain ⟨raw, -, hsp2⟩ := lexeme_string_token h₂
+    rcases lexeme_natural_token h₁ with ⟨v, p, hn, rfl⟩ | ⟨raw1, v, p, hsp, hn, rfl⟩ |
+      ⟨raw1, v, p, hsp, hn, rfl⟩ | ⟨raw1, ch, hc, hsp, rfl⟩
+    · obtain ⟨c, rest, d, hspn, hd, -, -⟩ := hn
+      have hce : c = '"' := char_eq_of_head spelling
+        (by simp only [List.head?_cons, List.cons_append, hspn])
+        (by simp only [List.head?_cons, List.cons_append, hsp2])
+      subst hce
+      exact (digitValue_false_of_toNat_lt (by decide) hd).elim
+    · have hce : '0' = '"' := char_eq_of_head spelling
+        (by simp only [List.head?_cons, List.cons_append, hsp])
+        (by simp only [List.head?_cons, List.cons_append, hsp2])
+      exact absurd (congrArg Char.toNat hce) (by decide)
+    · have hce : '0' = '"' := char_eq_of_head spelling
+        (by simp only [List.head?_cons, List.cons_append, hsp])
+        (by simp only [List.head?_cons, List.cons_append, hsp2])
+      exact absurd (congrArg Char.toNat hce) (by decide)
+    · have hce : '\'' = '"' := char_eq_of_head spelling
+        (by simp only [List.head?_cons, List.cons_append, hsp])
+        (by simp only [List.head?_cons, List.cons_append, hsp2])
+      exact absurd (congrArg Char.toNat hce) (by decide)
   · obtain ⟨wl, wr, x, pl, hl, hr, hx, hsp⟩ := lexeme_decimal_token h₁
     obtain ⟨-, c, rest, hsp2, hns, -⟩ := lexeme_word_token h₂
     obtain ⟨cw, restw, d, hspw, hd, hdlt, -⟩ := hl
