@@ -208,27 +208,47 @@ theorem scSchritt_einbetten {x : Execution} {co : Nat → Nat → Prop}
                         Or.inr (Or.inr (Or.inr (Or.inl hmo)))⟩)
           | inr hrb =>
               have hrb0 := hrb
-              obtain ⟨w', hrfw', hco, hrw⟩ := hrb
-              have hkf : KonfliktB x a b :=
-                ⟨hrw, sameLoc_trans (by
-                    obtain ⟨l, hlw, hla⟩ := rf_sameLoc hk hrfw'
-                    exact ⟨l, hla, hlw⟩) (hk.coWellFormed.sameLoc w' b hco),
-                  Or.inr (hk.coWellFormed.writes w' b hco).2⟩
-              obtain ⟨h2, e2, a2, d2, hbv, _hrfb⟩ := hrfw'
-              obtain ⟨h3, e3, a3, d3, hb3, _hk3⟩ := (hk.coWellFormed.writes w' b hco).2
-              cases hn a h2 e2 a2 d2 hbv with
-              | inl hna =>
-                  exact Or.inl (hbR_richtung hk (Reach.step (Or.inr (Or.inr hrb0)))
-                    (hr a b hkf (Or.inl ⟨h2, e2, a2, d2, hbv, hna⟩)))
-              | inr hsc1 =>
-                  cases hn b h3 e3 a3 d3 hb3 with
+              cases hrb with
+              | inl hrb =>
+                  obtain ⟨w', hrfw', hco, hrw⟩ := hrb
+                  have hkf : KonfliktB x a b :=
+                    ⟨hrw, sameLoc_trans (by
+                        obtain ⟨l, hlw, hla⟩ := rf_sameLoc hk hrfw'
+                        exact ⟨l, hla, hlw⟩) (hk.coWellFormed.sameLoc w' b hco),
+                      Or.inr (hk.coWellFormed.writes w' b hco).2⟩
+                  obtain ⟨h2, e2, a2, d2, hbv, _hrfb⟩ := hrfw'
+                  obtain ⟨h3, e3, a3, d3, hb3, _hk3⟩ := (hk.coWellFormed.writes w' b hco).2
+                  cases hn a h2 e2 a2 d2 hbv with
                   | inl hna =>
                       exact Or.inl (hbR_richtung hk (Reach.step (Or.inr (Or.inr hrb0)))
-                        (hr a b hkf (Or.inr ⟨h3, e3, a3, d3, hb3, hna⟩)))
-                  | inr hsc2 =>
-                      exact Or.inr (Reach.step ⟨⟨h2, e2, a2, d2, hbv, hsc1⟩,
-                        ⟨h3, e3, a3, d3, hb3, hsc2⟩,
-                        Or.inr (Or.inr (Or.inr (Or.inr hrb0)))⟩)
+                        (hr a b hkf (Or.inl ⟨h2, e2, a2, d2, hbv, hna⟩)))
+                  | inr hsc1 =>
+                      cases hn b h3 e3 a3 d3 hb3 with
+                      | inl hna =>
+                          exact Or.inl (hbR_richtung hk (Reach.step (Or.inr (Or.inr hrb0)))
+                            (hr a b hkf (Or.inr ⟨h3, e3, a3, d3, hb3, hna⟩)))
+                      | inr hsc2 =>
+                          exact Or.inr (Reach.step ⟨⟨h2, e2, a2, d2, hbv, hsc1⟩,
+                            ⟨h3, e3, a3, d3, hb3, hsc2⟩,
+                            Or.inr (Or.inr (Or.inr (Or.inr hrb0)))⟩)
+              | inr hinit =>
+                  obtain ⟨hinitr, hwrb, hlocrb, hnerb⟩ := hinit
+                  have hkf : KonfliktB x a b := ⟨hnerb, hlocrb, Or.inr hwrb⟩
+                  obtain ⟨h2, e2, a2, d2, hbv, _hk2, _hf2⟩ := hinitr
+                  obtain ⟨h3, e3, a3, d3, hb3, _hk3⟩ := hwrb
+                  cases hn a h2 e2 a2 d2 hbv with
+                  | inl hna =>
+                      exact Or.inl (hbR_richtung hk (Reach.step (Or.inr (Or.inr hrb0)))
+                        (hr a b hkf (Or.inl ⟨h2, e2, a2, d2, hbv, hna⟩)))
+                  | inr hsc1 =>
+                      cases hn b h3 e3 a3 d3 hb3 with
+                      | inl hna =>
+                          exact Or.inl (hbR_richtung hk (Reach.step (Or.inr (Or.inr hrb0)))
+                            (hr a b hkf (Or.inr ⟨h3, e3, a3, d3, hb3, hna⟩)))
+                      | inr hsc2 =>
+                          exact Or.inr (Reach.step ⟨⟨h2, e2, a2, d2, hbv, hsc1⟩,
+                            ⟨h3, e3, a3, d3, hb3, hsc2⟩,
+                            Or.inr (Or.inr (Or.inr (Or.inr hrb0)))⟩)
 
 /-- The folded order: `hbR`, or `hbR?` then `psc` reachability then `hbR?`. -/
 def KetteB (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
@@ -324,7 +344,7 @@ theorem drf_sc {x : Execution} {co : Nat → Nat → Prop}
     | trans _ _ ih1 ih2 => exact KetteB_trans hk hn ih1 ih2
   exact KetteB_irrefl hk hn a (key2 (key ha))
 
-/-- The reflexive closure of a relation on event indices. -/
+/-- The reflexive-transitive closure of a relation on event indices. -/
 def ReflReach (r : Nat → Nat → Prop) (a b : Nat) : Prop := a = b ∨ Reach r a b
 
 /-- The reflexive closure of an acyclic relation is a partial order. -/
@@ -376,7 +396,7 @@ theorem linear_extension {r : Nat → Nat → Prop} (h : Acyclic r) :
     exact h a (Reach.step hab)
 
 /-- A sequentially consistent execution is an interleaving on one memory: there is a strict
-    total order of all events extending program order and the write order, putting every read
+    total order of all indices extending program order and the write order, putting every read
     after the write it reads, in which no other write to the read's location lies between the
     two — every read reads the last write before it. -/
 theorem sc_verschraenkung {x : Execution} {co : Nat → Nat → Prop}
@@ -404,7 +424,7 @@ theorem sc_verschraenkung {x : Execution} {co : Nat → Nat → Prop}
         have hne : r ≠ w' := by
           rintro rfl
           exact hirr _ hT
-        have hrb : Rb x co r w' := ⟨w, hrf, hmo, hne⟩
+        have hrb : Rb x co r w' := Or.inl ⟨w, hrf, hmo, hne⟩
         exact absurd (htr _ _ _ hT (hext _ _ (Or.inr (Or.inr (Or.inr hrb))))) (hirr _)
 
 end Gabbro.Core.Ref

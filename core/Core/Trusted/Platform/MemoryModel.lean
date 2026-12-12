@@ -18,12 +18,13 @@ public import Core.Trusted.Axiomatic.Memory
   release sequences over relaxed updates, so an RC11 `sw` edge through a relaxed read-modify-write
   chain has no `hb` edge here. Second, the modification order `co` is a parameter (B records no
   write order), and the predicate is stated only for executions in B's own shape — well-formed,
-  with real reads-from — in which every read names a writing access as its source: initial reads
-  and reads from zeroing or fault events are outside this fragment (they enter when initial writes
-  are modelled as `co`-minimal writes, with the program/environment parameters of the goal
-  statement); an update's read value is not represented in B's access event (only the value it
-  writes), so `ReadsFromReal` binds values for reads, and an update on a fresh cell, whose access
-  names no source, is outside the fragment with the other un-named reads. Third, fences are absent: a `.fence` event is no access, so it stands in no
+  with real reads-from — in which every read that names a source names a writing access
+  (`sourcesWrite`), and a read that names none (`InitRead`: `rf = none`) reads the initial write
+  of its location, which stands before every write in `co` (the initial clause of `Rb`); reads
+  from zeroing or fault events are outside this fragment (they enter when zeroing and faults are
+  modelled as writes, with the program/environment parameters of the goal statement); an update's
+  read value is not represented in B's access event (only the value it writes), so
+  `ReadsFromReal` binds values for reads. Third, fences are absent: a `.fence` event is no access, so it stands in no
   `rf`/`co`/`rb` relation and in no `psc` fence clause of its own, but it does occur inside `po`,
   inside `hb` and as an intermediate of the `scb` sandwich. Two effects pull in opposite
   directions and are not netted here: omitting Lahav's fence clauses makes `psc` smaller than
@@ -78,9 +79,17 @@ def SameLoc (x : Execution) (i j : Nat) : Prop := ∃ l, LocOf x i l ∧ LocOf x
 def Rf (x : Execution) (w r : Nat) : Prop :=
   ∃ h e a d, x.event r = some (.access h e a d) ∧ e.rf = some w
 
-/-- Reads-before: `r` reads a write that `w` follows in the write order `co`. -/
+/-- An initial read: a read or update that names no source (`rf = none`) and so reads the
+    initial write of its location. -/
+def InitRead (x : Execution) (r : Nat) : Prop :=
+  ∃ h e a d, x.event r = some (.access h e a d) ∧ (e.kind = .read ∨ e.kind = .rmw) ∧
+    e.rf = none
+
+/-- Reads-before: `r` reads a write that `w` follows in the write order `co`, or `r` is an
+    initial read and `w` writes its location (the initial write stands before every write). -/
 def Rb (x : Execution) (co : Nat → Nat → Prop) (r w : Nat) : Prop :=
-  ∃ w', Rf x w' r ∧ co w' w ∧ r ≠ w
+  (∃ w', Rf x w' r ∧ co w' w ∧ r ≠ w) ∨
+    (InitRead x r ∧ IsWrite x w ∧ SameLoc x r w ∧ r ≠ w)
 
 /-- One step of the extended coherence order `eco = (rf ∪ co ∪ rb)⁺`. -/
 def EcoStep (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
@@ -115,15 +124,14 @@ structure CoWellFormed (x : Execution) (co : Nat → Nat → Prop) : Prop where
     co a b ∨ co b a
 
 /-- RC11-shaped consistency of a B execution at a write order, in the fragment of the header:
-    B's shape bundled (`wellFormed`, `readsFromReal`), every read naming a writing access as its
-    source (`readsNamed`, `sourcesWrite`), and coherence, atomicity of updates, `psc` acyclic and
+    B's shape bundled (`wellFormed`, `readsFromReal`), every read that names a source naming a
+    writing access (`sourcesWrite`), initial reads covered by `Rb`'s initial clause, and
+    coherence, atomicity of updates, `psc` acyclic and
     `po ∪ rf` acyclic. Happens-before irreflexivity follows from `wellFormed`
     (`hb_irrefl_of_wellFormed` below), not a separate field. -/
 structure Rc11ConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop where
   wellFormed : x.WellFormed
   readsFromReal : ReadsFromReal x
-  readsNamed : ∀ i h e a d, x.event i = some (.access h e a d) →
-    (e.kind = .read ∨ e.kind = .rmw) → ∃ w, e.rf = some w
   sourcesWrite : ∀ w r, Rf x w r → IsWrite x w
   coWellFormed : CoWellFormed x co
   kohaerent : ∀ a b, Hb x a b → ¬ Eco x co b a
@@ -155,6 +163,16 @@ theorem mp_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consis
   hk.kohaerent wd rd (Hb.trans (Hb.trans (Hb.po p1) (Hb.sw s)) (Hb.po p2))
     (Reach.step (Or.inr (Or.inr r)))
 
+/-- Message passing is forbidden through an initial read: after the flag read that
+    synchronises, a data read that names no source does not stand before the data write in
+    reads-before — the initial write it reads precedes every write, the data write included. -/
+theorem mp_init_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
+    {wd wf rf1 rd : Nat}
+    (p1 : x.po wd wf) (s : Sw x wf rf1) (p2 : x.po rf1 rd)
+    (hi : InitRead x rd) (hw : IsWrite x wd) (hloc : SameLoc x rd wd) (hne : rd ≠ wd) :
+    False :=
+  mp_verboten hk p1 s p2 (Or.inr ⟨hi, hw, hloc, hne⟩)
+
 /-- Load buffering is forbidden in every mode: no two reads each read the other thread's later
     write. -/
 theorem lb_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
@@ -176,7 +194,7 @@ theorem corr_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Cons
     rintro rfl
     exact hk.ohneLB r2 (Reach.trans (Reach.step (Or.inr f1)) (Reach.step (Or.inl p)))
   exact hk.kohaerent r1 r2 (Hb.po p)
-    (Reach.trans (Reach.step (Or.inr (Or.inr ⟨w1, f2, m, hne⟩))) (Reach.step (Or.inl f1)))
+    (Reach.trans (Reach.step (Or.inr (Or.inr (Or.inl ⟨w1, f2, m, hne⟩)))) (Reach.step (Or.inl f1)))
 
 end Rc11ConsistentB
 
