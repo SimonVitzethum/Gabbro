@@ -1,23 +1,28 @@
 module
 
 public import Core.Trusted.Axiomatic.Execution
+public import Core.Trusted.Axiomatic.Memory
 
-/-
-  The axiomatic memory model of the catalogue (PERFECT-MODEL §8 step M3): RC11 consistency of an
-  execution of machine B, stated over the event graph. The definitions are those of Lahav et al.,
-  "Repairing sequential consistency in C/C++11" (PLDI 2017), fence-free fragment, ported from the
-  grammatical model's `Speichermodell/RC11` onto `Execution`: events are indices below `size`,
-  `po` is `Execution.po`, `rf` is the reads-from an access event names, `hb` is B's happens-before
-  (`po` and `sw`, lock hand-overs included), and the modification order `co` is a parameter — B
-  records no write order, so an `Rc11Consistent` judgement names the write order it reads. The
-  axioms are coherence (`hb` then `eco` never returns), atomicity of read-modify-writes, `psc`
-  acyclic (true sequential consistency of `seq_cst` in Shasha–Snir form) and `po ∪ rf` acyclic (no
-  load buffering, no thin air). Fences are not in this fragment: a `.fence` event is no access, so
-  it enters no relation here, and the fence clauses of `psc` enter with the timed and low-level
-  forms that use them. Whether an execution of B is RC11-consistent for the write order its code
-  trace carries is the lowering question of the hardware models; this file fixes the model the
-  hardware rows weaken.
--/
+  RC11-shaped consistency over executions of machine B (PERFECT-MODEL §8 step M3): the axiomatic
+  model of Lahav et al., "Repairing sequential consistency in C/C++11" (PLDI 2017), fence-free
+  fragment, ported from the grammatical model's `Speichermodell/RC11` onto `Execution`, with three
+  substitutions against the published model, each of which changes the predicate and is named here
+  rather than hidden. First, happens-before is B's `Hb`, which is RC11's `hb` neither weakened nor
+  strengthened in one direction: B's `sw` contains the release-write/acquire-read edge of RC11 and,
+  beyond it, lock hand-overs, spawn and join edges, crash and reuse hand-overs, question/answer
+  hand-overs and preemption edges, so some `hb` paths are stronger than RC11's; and B has no
+  release sequences over relaxed updates, so an RC11 `sw` edge through a relaxed read-modify-write
+  chain has no `hb` edge here. Second, the modification order `co` is a parameter (B records no
+  write order), and the predicate is stated only for executions in B's own shape — well-formed,
+  with real reads-from — in which every read names a writing access as its source: initial reads
+  and reads from zeroing or fault events are outside this fragment (they enter when initial writes
+  are modelled as `co`-minimal writes, with the program/environment parameters of the goal
+  statement). Third, fences are absent: a `.fence` event is no access, so it stands in no
+  `rf`/`co`/`rb` relation and in no `psc` fence clause of its own, but it does occur inside `po`,
+  inside `hb` and as an intermediate of the `scb` sandwich, where `¬SameLoc` holds of it vacuously;
+  omitting the fence clauses makes `psc` smaller than Lahav's, never larger. The name carries the
+  `B` for these substitutions: `Rc11ConsistentB` — coherence, atomicity of updates, `psc` acyclic
+  and `po ∪ rf` acyclic over a B execution at a named write order.
 
 @[expose] public section
 
@@ -100,21 +105,28 @@ structure CoWellFormed (x : Execution) (co : Nat → Nat → Prop) : Prop where
   total : ∀ a b l, LocOf x a l → LocOf x b l → IsWrite x a → IsWrite x b → a ≠ b →
     co a b ∨ co b a
 
-/-- RC11 consistency of an execution at a write order: coherence, atomicity of updates, `psc`
-    acyclic and `po ∪ rf` acyclic. Happens-before irreflexivity is B's well-formedness
+/-- RC11-shaped consistency of a B execution at a write order, in the fragment of the header:
+    B's shape bundled (`wellFormed`, `readsFromReal`), every read naming a writing access as its
+    source (`readsNamed`, `sourcesWrite`), and coherence, atomicity of updates, `psc` acyclic and
+    `po ∪ rf` acyclic. Happens-before irreflexivity follows from `wellFormed`
     (`hb_irrefl_of_wellFormed` below), not a separate field. -/
-structure Rc11Consistent (x : Execution) (co : Nat → Nat → Prop) : Prop where
+structure Rc11ConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop where
+  wellFormed : x.WellFormed
+  readsFromReal : ReadsFromReal x
+  readsNamed : ∀ i h e a d, x.event i = some (.access h e a d) →
+    (e.kind = .read ∨ e.kind = .rmw) → ∃ w, e.rf = some w
+  sourcesWrite : ∀ w r, Rf x w r → IsWrite x w
   coWellFormed : CoWellFormed x co
   kohaerent : ∀ a b, Hb x a b → ¬ Eco x co b a
   atomar : ∀ w u w', Rf x w u → IsRmw x u → co w w' → ¬ co w' u
   psc : Acyclic (Psc x co)
   ohneLB : Acyclic (PoRf x)
 
-namespace Rc11Consistent
+namespace Rc11ConsistentB
 
 /-- Store buffering is forbidden for `seq_cst`: with both pairs `seq_cst`, the two reads cannot
     both miss the other thread's write. -/
-theorem sb_sc_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consistent x co)
+theorem sb_sc_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
     {a1 b1 a2 b2 : Nat}
     (s1 : IsSc x a1) (s2 : IsSc x b1) (s3 : IsSc x a2) (s4 : IsSc x b2)
     (p1 : x.po a1 b1) (p2 : x.po a2 b2) (r1 : Rb x co b1 a2) (r2 : Rb x co b2 a1) : False :=
@@ -128,7 +140,7 @@ theorem sb_sc_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Con
 
 /-- Message passing is forbidden through a synchronising flag: after the flag read that
     synchronises, the data read does not read a write older than the data write. -/
-theorem mp_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consistent x co)
+theorem mp_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
     {wd wf rf1 rd : Nat}
     (p1 : x.po wd wf) (s : Sw x wf rf1) (p2 : x.po rf1 rd) (r : Rb x co rd wd) : False :=
   hk.kohaerent wd rd (Hb.trans (Hb.trans (Hb.po p1) (Hb.sw s)) (Hb.po p2))
@@ -136,7 +148,7 @@ theorem mp_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consis
 
 /-- Load buffering is forbidden in every mode: no two reads each read the other thread's later
     write. -/
-theorem lb_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consistent x co)
+theorem lb_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
     {r1 w1 r2 w2 : Nat}
     (p1 : x.po r1 w1) (f1 : Rf x w1 r2) (p2 : x.po r2 w2) (f2 : Rf x w2 r1) : False :=
   hk.ohneLB r1
@@ -148,7 +160,7 @@ theorem lb_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consis
 
 /-- Coherence, read-read: a read after another in program order never reads a write that the
     write order puts before the write the earlier read read. -/
-theorem corr_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consistent x co)
+theorem corr_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
     {r1 r2 w1 w2 : Nat}
     (p : x.po r1 r2) (f1 : Rf x w2 r1) (f2 : Rf x w1 r2) (m : co w1 w2) : False := by
   have hne : r2 ≠ w2 := by
@@ -157,7 +169,7 @@ theorem corr_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Cons
   exact hk.kohaerent r1 r2 (Hb.po p)
     (Reach.trans (Reach.step (Or.inr (Or.inr ⟨w1, f2, m, hne⟩))) (Reach.step (Or.inl f1)))
 
-end Rc11Consistent
+end Rc11ConsistentB
 
 /-- Happens-before is irreflexive on a well-formed execution: indices follow happens-before. -/
 theorem hb_irrefl_of_wellFormed {x : Execution} (hw : x.WellFormed) (a : Nat) :
