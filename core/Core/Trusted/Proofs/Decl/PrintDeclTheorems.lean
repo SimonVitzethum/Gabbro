@@ -3,8 +3,8 @@ module
 public import Core.Trusted.Decl.PrintDecl
 public import Core.Trusted.Proofs.Decl.PrintTheorems
 public import Core.Trusted.Proofs.Decl.PrintTextTheorems
-public import Core.Trusted.Decl.LiteralWords
-public import Core.Trusted.Decl.DeclWords
+public import Core.Trusted.Proofs.Decl.LiteralWords
+public import Core.Trusted.Proofs.Decl.DeclWords
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Ring
 

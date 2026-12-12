@@ -2,10 +2,6 @@ module
 
 public import Core.Trusted.Decl.DeviceNames
 public import Core.Trusted.Decl.PrintText
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.Ring
 @[expose] public section
 namespace Gabbro.Core.Ref
 /-

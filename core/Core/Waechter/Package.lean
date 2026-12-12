@@ -53,9 +53,10 @@ public meta def readCoreSources (root : FilePath) : IO (Array Source × Array St
 /-- Tier 1 of the trusted base (PERFECT-MODEL §7): the reference machine `Ref`, its properties, the textbook
     formulations, the simulation statements that say what it means to implement `Ref`, and the declaration reader `Decl.Text`.
     Every guarantee is trusted only through these files; they must stay below `trustedBaseLimit` lines in
-    total, sit directly in `Core/Trusted`, and import nothing but each other and the libraries (the base is
-    standalone). A module that belongs to tier 1 is listed here, so that growing the trusted text is a
-    visible change of this file. Proofs live in `Core/Trusted/Proofs`. -/
+    total and import nothing but each other and the libraries (the base is standalone). Tier-1-ness is
+    this list, not a directory: a module is tier 1 iff it is listed here. A module that belongs to tier 1
+    is listed here, so that growing the trusted text is a visible change of this file. Proof-only files
+    stay outside the list (they live in `Core/Trusted/Proofs/`). -/
 public meta def trustedBaseModules : List Name :=
   [`Core.Trusted.Event, `Core.Trusted.Axiomatic.Vocabulary, `Core.Trusted.Axiomatic.Execution,
    `Core.Trusted.Axiomatic.Memory, `Core.Trusted.Axiomatic.Control, `Core.Trusted.Axiomatic.Flow,
