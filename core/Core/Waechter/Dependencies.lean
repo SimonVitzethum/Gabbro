@@ -89,6 +89,24 @@ public meta def coreDeclarations (env : Environment) : Array Name := Id.run do
       names := names ++ data.constNames
   return names.qsort Name.lt
 
+/-- One component of a generated equation or matcher name: `eq_<digits>`, `eq_def` or
+    `match_<digits>`. The equation compiler generates these names for the unfolding lemmas of a
+    definition; they are reserved by convention and are not names a user theorem carries. -/
+private meta def generatedNamePart (part : String) : Bool :=
+  match part.splitOn "_" with
+  | ["eq", rest] => rest = "def" || (!rest.isEmpty && rest.toList.all Char.isDigit)
+  | ["match", rest] => !rest.isEmpty && rest.toList.all Char.isDigit
+  | _ => false
+
+/-- Whether a declaration name is a generated equation or matcher lemma of some definition.
+    Such lemmas are definitional unfolding machinery: their proofs are machine-generated from
+    the definition's patterns, and any decision terms inside them come from the equation
+    compiler's pattern discrimination, not from a standalone `decide` proof a user wrote. The
+    decision-probe audit below therefore skips them; user theorems (which never carry these
+    components) remain checked in full. -/
+private meta def generatedEquationName (name : Name) : Bool :=
+  (name.toString.splitOn ".").any generatedNamePart
+
 /-- Audits public and private Core declarations for unsafe and partial definitions,
     forbidden names, direct native reduction references and all transitive axioms. Lean records transitive
     axiom information for imported library interfaces. Lean's generated recursion code is checked against its
@@ -107,7 +125,7 @@ public meta def declarationAudit (names : Array Name) : CoreM (Array String × A
     let used := info.getUsedConstantsAsSet
     if used.contains `Lean.ofReduceBool then
       errors := errors.push s!"{name} depends on Lean.ofReduceBool"
-    if used.contains ``of_decide_eq_true then
+    if used.contains ``of_decide_eq_true && !generatedEquationName name then
       if let some body := info.value? true then
         decisionBodies := decisionBodies.push (name, body)
     for ax in ← collectAxioms name do

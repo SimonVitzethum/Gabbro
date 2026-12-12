@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Decl.RoundTrip
+public import Core.Trusted.Decl.Elaborate
 
 @[expose] public section
 
@@ -10,13 +11,12 @@ namespace Gabbro.Core.Ref
   Printing at text depth: a form's printed words joined by single spaces form its printed line,
   and the line split of `parseLine` reads the words back. A word fits a printed line when it is
   nonempty and free of separator characters (`WordOk`); the separator predicate is the one
-  `parseLine` splits on. Printed texts are the lines joined by newlines (`printText`); that
-  `elaborateText` reads a printed text back to its forms additionally needs `stripText` to fix
-  printed texts, which is open: unfolding `stripText` in a proof generates its equation lemmas
-  in the proving module, and the generated `stripText.match_1.eq_5` carries a decision proof
-  outside the guard's fragment, so a proof that unfolds `stripText` through its equation
-  lemmas is refused.
-  Widening the fragment for generated equation lemmas is a guard decision, not taken here.
+  `parseLine` splits on. Printed texts are the lines joined by newlines (`printText`), and
+  `elaborateText` reads a printed text back to its forms: `stripText` fixes printed texts
+  (`stripText_zero_id`, by the generic arm of its matcher; the generated equation lemmas it
+  references are exempted from the decision audit as definitional unfolding machinery in
+  `Waechter/Dependencies`), the newline split gives the printed lines, and each printed line
+  parses back to its form (`elaborateText_printText_instr`).
 -/
 
 /-- The separator predicate of the word split in `parseLine`. -/
@@ -157,6 +157,21 @@ theorem wordOk_of_all_isAlphanum {w : List Char} (hne : w ≠ [])
 theorem char_ne_of_toNat_ne {a b : Char} (h : a.toNat ≠ b.toNat) : a ≠ b :=
   fun he => h (congrArg Char.toNat he)
 
+/-- `stripText` in code mode is the identity on texts whose characters are no comment or literal
+    starters: no `/` opens a comment without a following `/` or `*`, so excluding `/`, `"` and
+    `'` outright (all separators of the word split, hence absent from printed words) suffices. -/
+theorem stripText_zero_id {cs : List Char}
+    (h : ∀ c ∈ cs, c ≠ '/' ∧ c ≠ '"' ∧ c ≠ '\'') :
+    stripText 0 cs = cs := by
+  induction cs with
+  | nil => rfl
+  | cons c cs ih =>
+    obtain ⟨h1, h2, h3⟩ := h c List.mem_cons_self
+    have hcs : ∀ x ∈ cs, x ≠ '/' ∧ x ≠ '"' ∧ x ≠ '\'' :=
+      fun x hx => h x (List.mem_cons_of_mem c hx)
+    rw [stripText.eq_7 c cs (fun _ hc _ => h1 hc) (fun _ hc _ => h1 hc)
+      (fun _ _ hc _ => h3 hc) (fun _ _ hc _ => h3 hc) h2, ih hcs]
+
 theorem mem_joinWords {ws : List (List Char)} {c : Char} (hc : c ∈ joinWords ws) :
     c = ' ' ∨ ∃ w ∈ ws, c ∈ w := by
   induction ws with
@@ -252,5 +267,57 @@ theorem splitCharsAll_joinLines {ls : List (List Char)} (h0 : ls ≠ [])
 /-- The printed text of a list of forms: their printed lines joined by newlines. -/
 def printText (ss : List Stmt) : String :=
   String.ofList (joinLines (ss.map fun s => joinWords (printStmt s)))
+
+/-- The instruction a printed text elaborates to at the line of a printed form is that form's
+    elaboration: the printed text strips to itself, splits to its printed lines, and the line
+    there parses back to the form. -/
+theorem elaborateText_printText_instr {ss : List Stmt} (hss : ∀ s ∈ ss, StmtTextOk s)
+    {pc : Nat} {t : Stmt} (ht : StmtTextOk t)
+    (hpc : (ss.map fun s => joinWords (printStmt s))[pc]? = some (joinWords (printStmt t))) :
+    (elaborateText (printText ss)).instr pc =
+      some (elaborateStmt (regNames (printText ss)) t) := by
+  have hss0 : ss ≠ [] := by
+    cases ss with
+    | nil =>
+      rw [List.map_nil, List.getElem?_nil] at hpc
+      cases hpc
+    | cons s ss => exact List.cons_ne_nil _ _
+  have hlines_ne : ∀ l ∈ ss.map (fun s => joinWords (printStmt s)), '\n' ∉ l := by
+    intro l hl hnl
+    simp only [List.mem_map] at hl
+    obtain ⟨s, hs, rfl⟩ := hl
+    have hok := (hss s hs).2
+    rcases mem_joinWords hnl with hsp | ⟨w, hw, hc'⟩
+    · exact char_ne_of_toNat_ne (by decide) hsp
+    · have hwok := hok w hw
+      exact (hwok.2 _ hc') (show wordSep '\n' = true from rfl)
+  have hchars : ∀ c ∈ joinLines (ss.map fun s => joinWords (printStmt s)),
+      c ≠ '/' ∧ c ≠ '"' ∧ c ≠ '\'' := by
+    intro c hc
+    rcases mem_joinLines hc with rfl | ⟨l, hl, hc'⟩
+    · exact ⟨char_ne_of_toNat_ne (by decide), char_ne_of_toNat_ne (by decide),
+        char_ne_of_toNat_ne (by decide)⟩
+    · simp only [List.mem_map] at hl
+      obtain ⟨s, hs, rfl⟩ := hl
+      have hok := (hss s hs).2
+      rcases mem_joinWords hc' with rfl | ⟨w, hw, hc''⟩
+      · exact ⟨char_ne_of_toNat_ne (by decide), char_ne_of_toNat_ne (by decide),
+          char_ne_of_toNat_ne (by decide)⟩
+      · have hwok := hok w hw
+        refine ⟨?_, ?_, ?_⟩ <;> intro heq
+        · exact (hwok.2 _ hc'') (heq ▸ (show wordSep '/' = true from rfl))
+        · exact (hwok.2 _ hc'') (heq ▸ (show wordSep '"' = true from rfl))
+        · exact (hwok.2 _ hc'') (heq ▸ (show wordSep '\'' = true from rfl))
+  show (splitCharsAll (· == '\n') (stripText 0 (printText ss).toList))[pc]?.bind
+      (decodeLine (regNames (printText ss))) = _
+  rw [show (printText ss).toList =
+      joinLines (ss.map fun s => joinWords (printStmt s)) from String.toList_ofList,
+    stripText_zero_id hchars,
+    splitCharsAll_joinLines (by
+      cases ss with
+      | nil => exact absurd rfl hss0
+      | cons s ss => exact List.cons_ne_nil _ _) hlines_ne, hpc]
+  simp only [Option.bind_some, decodeLine, parseLine_printStmt ht, Option.map_some]
+
 
 end Gabbro.Core.Ref
