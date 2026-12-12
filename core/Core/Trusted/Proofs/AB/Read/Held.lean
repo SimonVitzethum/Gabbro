@@ -197,8 +197,26 @@ theorem ticketStep_read {s : State} {evs : List Ev}
     rfl
   | lockWait c l =>
     simp only [readStep, ticketStep, Step.apply, h1, h2]
-    unfold Gabbro.Core.Ref.upd
-    rfl
+    apply Prod.ext
+    · funext c'
+      by_cases hc : c' = c
+      · subst hc
+        funext l'
+        by_cases hl : l' = l
+        · subst hl
+          unfold Gabbro.Core.Ref.upd
+          simp only [eq_self_iff_true, ↓reduceIte]
+        · unfold Gabbro.Core.Ref.upd
+          simp only [hl, eq_self_iff_true, ↓reduceIte]
+      · unfold Gabbro.Core.Ref.upd
+        simp only [hc, ↓reduceIte]
+    · funext l'
+      by_cases hl : l' = l
+      · subst hl
+        unfold Gabbro.Core.Ref.upd
+        simp only [eq_self_iff_true, ↓reduceIte]
+      · unfold Gabbro.Core.Ref.upd
+        simp only [hl, ↓reduceIte]
   | crash =>
     simp only [readStep, ticketStep, Step.apply]
     exact Prod.ext rfl h2
