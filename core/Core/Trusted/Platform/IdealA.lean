@@ -16,7 +16,9 @@ public import Core.Trusted.Goal.Legs2
   (no environment step reads without changing state), as in `Goal.Legs2`'s `impl`.
   `RefinesIdealA` states the refinement for every start state; its proof is the Sim
   reduction for A, the next M4 step (the generic construction does not refine for arbitrary
-  machines, `race_not_refines`).
+  machines, `race_not_refines`). The statement quantifies over the code's start states
+  (`codeInit`) only: from an arbitrary state the `sharedCells` invariant that makes the
+  classification private-or-visible sound need not hold, and refinement can fail there.
 -/
 
 @[expose] public section
@@ -89,12 +91,13 @@ theorem implA_forces_preempt {code : Code} {decl : Decl} {hw : Hw} {c c' : Ctx}
       some c' :=
   rfl
 
-/-- Refinement on A (statement): from every starting state, every run of the code shows the
+/-- Refinement on A (statement): from every start state of the code, every run shows the
     visible steps of an ideal run of `implA` that leaves suspended only contexts the run
     leaves inside a unit, takes the same faults in the units they struck in, forces out the
     preempted, and ends every context at a crash. The proof is the Sim reduction for A, the
     next M4 step. -/
 def RefinesIdealA (code : Code) (decl : Decl) (hw : Hw) : Prop :=
-  ∀ s, IdealRun.RefinesIdeal (implA code decl hw) s
+  ∀ (dom : Ctx → Domain) (dur : Option (Nat × Nat)),
+    IdealRun.RefinesIdeal (implA code decl hw) (codeInit code dom dur)
 
 end Gabbro.Core.Ref
