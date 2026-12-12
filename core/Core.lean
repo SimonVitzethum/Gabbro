@@ -122,6 +122,7 @@ public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryWX
 public import Core.Trusted.Proofs.Ideal.IdealNonVacuous
 public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Goal.Legs
+public import Core.Trusted.Goal.Legs2
 public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Goal.Statement
 public import Core.Trusted.Platform.S.Machine
