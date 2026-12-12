@@ -25,8 +25,8 @@ theorem admissibleStart_codeModel_start (M : CodeModel) (p : String) :
   admissibleStart_empty _ _
 
 /-- The S run legs are 29 literal entries, as `Statement`'s nonvacuity lengths measure. -/
-theorem sRunList_length (tr : S.STrace) (img : S.SImage) (hw : S.SHw) :
-    (sRunList tr img hw).length = 29 := rfl
+theorem sRunList_length (tr : S.STrace) (img : S.SImage) (hw : S.SHw) (s : S.SState) :
+    (sRunList tr img hw s).length = 29 := rfl
 
 /-- The S image legs are 13 literal entries, as `Statement`'s nonvacuity lengths measure. -/
 theorem sImageList_length (img : S.SImage) (os : S.Os) (hw : S.SHw) :
