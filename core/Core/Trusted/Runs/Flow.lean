@@ -28,13 +28,6 @@ def Instr.succs (pc : Nat) : Instr → List Nat
     falls off the end, into a header or blank line, or behind a jump into nothing. -/
 def Code.Closed (code : Code) : Prop := ∀ pc i, code.instr pc = some i → ∀ t ∈ i.succs pc, code.instr t ≠ none
 
-/-- Address `pc` lies on some way through the code from a start (an address `starts` names), following the
-    addresses each instruction can pass control to, whatever the values. -/
-inductive Code.StaticReach (code : Code) (starts : Nat → Prop) : Nat → Prop where
-  | start {pc : Nat} : starts pc → code.StaticReach starts pc
-  | step {pc t : Nat} {i : Instr} : code.StaticReach starts pc → code.instr pc = some i → t ∈ i.succs pc →
-      code.StaticReach starts t
-
 /-- Every way on from address `pc` comes to address `j` before it ends. -/
 inductive Code.AllReach (code : Code) (j : Nat) : Nat → Prop where
   | here : code.AllReach j j

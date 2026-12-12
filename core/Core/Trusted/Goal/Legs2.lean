@@ -21,20 +21,17 @@ def CodeModel.decl (_ : CodeModel) (p : String) : Decl := Decl.ofText p
 /-- The domain every context of program `p` starts in, read from its text. -/
 def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOfText p
 
-/-- Address `pc` of program `p` lies on some way through its code from the entry of a context, whatever the
-    values: an instruction that selects rows selects them only where a run can come to it. -/
-def CodeModel.FlowReaches (M : CodeModel) (p : String) (pc : Nat) : Prop :=
-  Code.StaticReach (M.code p) (fun a => ∃ c, (M.code p).entry c = a) pc
-
 open Classical in
-/-- The rows of the catalogue program `p` selects, read from its text. -/
+/-- The rows of the catalogue program `p` selects, read from its text, and those every keyed operation or
+    constant-time comparison anywhere in its code selects: a transient run can reach any instruction of the
+    code, dead ones too, so an instruction selects its rows wherever it lies. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
-  rowsOfText p ++ (if (∃ pc r k d pu, M.FlowReaches p pc ∧ (M.code p).instr pc = some (.mac r k d pu)) ∨
-      (∃ pc k n pu al, M.FlowReaches p pc ∧ (M.code p).instr pc = some (.crypto k n pu al)) ∨
-      (∃ pc k d, M.FlowReaches p pc ∧ (M.code p).instr pc = some (.wrap k d)) ∨
-      (∃ pc k sz lb pu ly ex, M.FlowReaches p pc ∧ (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
-      ∃ pc k st sz lb pu ly ex, M.FlowReaches p pc ∧ (M.code p).instr pc = some (.allocS k st sz lb 1 pu ly ex) then [5, 10, 12, 15] else []) ++
-    (if ∃ pc r a b, M.FlowReaches p pc ∧ (M.code p).instr pc = some (.ctEq r a b) then [5, 15] else []) ++
+  rowsOfText p ++ (if (∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
+      (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code p).instr pc = some (.wrap k d)) ∨
+      (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+      ∃ pc k st sz lb pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb 1 pu ly ex) then [5, 10, 12, 15] else []) ++
+    (if ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b) then [5, 15] else []) ++
     (if ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false = true then [5, 15] else [])
 
 /-- The selected rows hold of `h`, and its host takes a send blindly exactly when the selected host
@@ -53,14 +50,17 @@ def CodeModel.start (M : CodeModel) (p : String) : State := State.empty (M.initD
 /-- The start of program `p` on machine A. -/
 def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M.initDom p) (durableOfText p)
 
-/-- Every declared entry names an instruction below the device base, no two contexts share an entry, every
-    context starts at an instruction, a context without a declared entry starts at the first program line,
-    and every declared entry line is a form-start line. -/
+/-- Every declared entry names an instruction below the device base, no two declared contexts share an entry
+    address, every context of the program starts below the device base and at an instruction, a context
+    without a declared entry starts at the first program line, and every declared entry line is a form-start
+    line. -/
 def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
   (∀ c l, (c, l) ∈ entriesOfText p → (M.decl p).device c = false →
     (M.code p).entry c = addrOfText p l ∧ addrOfText p l < deviceBaseOfText p ∧
       (M.code p).instr (addrOfText p l) ≠ none) ∧
-  (∀ c₁ l₁ c₂ l₂, (c₁, l₁) ∈ entriesOfText p → (c₂, l₂) ∈ entriesOfText p → c₁ ≠ c₂ → l₁ ≠ l₂) ∧
+  (∀ c₁ l₁ c₂ l₂, (c₁, l₁) ∈ entriesOfText p → (c₂, l₂) ∈ entriesOfText p → c₁ ≠ c₂ →
+    addrOfText p l₁ ≠ addrOfText p l₂) ∧
+  (∀ c, (M.decl p).device c = false → (M.code p).entry c < deviceBaseOfText p) ∧
   (∀ c, (M.decl p).device c = false → (∀ l, (c, l) ∉ entriesOfText p) →
     (M.code p).entry c = addrOfText p (headerLen p)) ∧
   (∀ c, (M.decl p).device c = false → (M.code p).instr ((M.code p).entry c) ≠ none) ∧
