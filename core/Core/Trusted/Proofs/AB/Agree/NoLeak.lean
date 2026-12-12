@@ -360,7 +360,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     simp only [leakFreeAt] at hleak
     have hss : ∀ {k : Nat} {r : Step}, run[k]? = some r →
         ((readRun (State.empty dom dR) [] run)[k]?).isSome = true :=
-      fun {k r} h => by rw [reading_at_step h]
+      fun {k r} h => by rw [reading_at_step h]; exact rfl
     refine ⟨fun a ha hai => ?_, fun w hw hwi => ?_⟩
     · by_cases hcr : (readX dom dR run).CrashBetween a i
       · exact Or.inl hcr
@@ -422,7 +422,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     simp only [leakFreeAt] at hleak
     have hss : ∀ {k : Nat} {r : Step}, run[k]? = some r →
         ((readRun (State.empty dom dR) [] run)[k]?).isSome = true :=
-      fun {k r} h => by rw [reading_at_step h]
+      fun {k r} h => by rw [reading_at_step h]; exact rfl
     have hb_preempt : ∀ {t : Nat} {st : Step}, t < i → run[t]? = some st → st.ctx = c → st.ofHw = false →
         (∀ k, t < k → k < i → run[k]? ≠ some .crash) → Hb (readX dom dR run) t i := by
       intro t st ht hst hctx hof hnc
