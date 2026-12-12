@@ -103,11 +103,22 @@ theorem xErase_noEnds : ∀ f base gen, ¬ xErase.Ends f base gen := by
 theorem xErase_noLoses : ∀ c h l, l ≠ 2 → ¬ xErase.Loses c h l := by
   intro c h l hl2 hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
-    first
-      | (rcases xErase_cases l _ heq with ⟨rfl, rfl⟩ | ⟨rfl, he⟩ | ⟨rfl, rfl⟩ <;>
-          first | cases he | exact absurd rfl hl2)
-      | (rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h)
+  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_cases l _ heq with ⟨h1, -⟩ | ⟨h1, he⟩ | ⟨h1, -⟩
+    · subst h1
+      cases heq
+    · subst h1
+      cases he
+    · subst h1
+      exact absurd rfl hl2
 
 /-- The erasure run is spatially safe. -/
 theorem xErase_spatial : Spatial xErase := by
