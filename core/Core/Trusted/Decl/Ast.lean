@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Decl.TextWords
 public import Core.Trusted.Decl.WellFormed
 public import Core.Trusted.Instr
+import Mathlib.Tactic.IntervalCases
 
 /-
   The surface AST of the language at skeleton depth (PERFECT-MODEL §8, M1 foundations): one form per
@@ -420,9 +421,7 @@ def numWord : Nat → List Char
   | n + 1 => numWord ((n + 1) / 10) ++ [['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'][(n + 1) % 10]'(Nat.mod_lt _ (by decide))]
 termination_by n => n
 decreasing_by
-  have h10 : 1 < 10 := by decide
-  simp_wf
-  exact Nat.lt_of_lt_of_le (Nat.div_lt_self (Nat.succ_pos _) h10) (Nat.le_succ _)
+  exact Nat.div_lt_self (Nat.succ_pos _) (by decide)
 
 /-- The value of a digit word as the fold in `natWord` accumulates it. -/
 def digitsValue : List Char → Nat
@@ -445,8 +444,7 @@ theorem natWord_digitsValue {ws : List Char} (hws : ∀ c ∈ ws, c.isDigit) {in
     have hrest : ∀ x ∈ rest, x.isDigit := fun x hx => hws x (List.mem_cons_of_mem _ hx)
     have hpow : ∀ k : Nat, 10 ^ (k + 1) = 10 ^ k * 10 := fun k => rfl
     simp only [List.foldl_cons, hc, if_true, Option.bind_some, digitsValue, List.length_cons, hpow,
-      Nat.add_mul, Nat.mul_assoc, Nat.add_assoc]
-    exact congrArg (fun y => some (y + digitsValue rest)) (Nat.add_comm _ _).symm
+      ih hrest, Nat.add_mul, Nat.mul_assoc, Nat.mul_comm, Nat.add_assoc]
 
 theorem digitsValue_append_digit {ws : List Char} {d : Nat} (hd : d < 10) :
     digitsValue (ws ++ [['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'][d]'hd]) =
@@ -469,7 +467,7 @@ theorem numWord_digitsValue (n : Nat) :
       have hlt : (n + 1) / 10 < n + 1 := Nat.div_lt_self (Nat.succ_pos _) (by decide)
       have hdig : (n + 1) % 10 < 10 := Nat.mod_lt _ (by decide)
       have h1 : numWord (n + 1) = numWord ((n + 1) / 10) ++
-          [['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'][(n + 1) % 10]'hdig] := rfl
+          [['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'][(n + 1) % 10]'hdig] := by simp only [numWord]
       obtain ⟨ihv, ihd⟩ := ih _ hlt
       constructor
       · calc digitsValue (numWord (n + 1))
@@ -497,7 +495,7 @@ theorem natWord_numWord (n : Nat) : natWord (numWord n) = some n := by
     | succ n =>
       intro hcon
       have h1 : numWord (n + 1) = numWord ((n + 1) / 10) ++
-          [['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'][(n + 1) % 10]'(Nat.mod_lt _ (by decide))] := rfl
+          [['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'][(n + 1) % 10]'(Nat.mod_lt _ (by decide))] := by simp only [numWord]
       have hlen := congrArg List.length hcon
       rw [h1] at hlen
       simp at hlen
