@@ -287,4 +287,11 @@ theorem elaborateText_printText_instr {ss : List Stmt} (hss : ∀ s ∈ ss, Stmt
   simp only [Option.bind_some, decodeLine, parseLine_printStmt ht, Option.map_some]
 
 
+
+/-- Decoding a printed line elaborates its form. -/
+theorem decodeLine_printStmt {s : Stmt} (hs : StmtTextOk s) (names : List (List Char)) :
+    decodeLine names (joinWords (printStmt s)) = some (elaborateStmt names s) := by
+  simp only [decodeLine, parseLine_printStmt hs, Option.map_some]
+
+
 end Gabbro.Core.Ref
