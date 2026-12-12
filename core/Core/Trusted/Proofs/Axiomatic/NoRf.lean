@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.OfEvents
+public import Core.Trusted.Proofs.Axiomatic.Flow
 
 /-
   Executions whose accesses name no write they read from satisfy `ReadsFromReal` trivially. Most
