@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.MemoryModelDRF
+public import Core.MemoryModel.DRF
 public import Mathlib.Order.Extension.Linear
 
 /-
@@ -70,12 +70,12 @@ theorem RaceFreeR.raceFree {x : Execution} (hr : RaceFreeR x) : RaceFree x := by
   | inr h => exact Or.inr (HbR_hb h)
 
 /-- One step of the sequentially consistent order `po ∪ rf ∪ co ∪ rb`. -/
-def ScStep (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
+def ScEdge (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
   x.po a b ∨ Rf x a b ∨ co a b ∨ Rb x co a b
 
 /-- Sequential consistency in Shasha–Snir form: `po ∪ rf ∪ co ∪ rb` is acyclic. -/
 def ScConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
-  Acyclic (ScStep x co)
+  Acyclic (ScEdge x co)
 
 /-- On a consistent execution, `rf` is irreflexive (an update never reads itself). -/
 theorem rf_irreflB {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
@@ -154,9 +154,9 @@ theorem swR_of_rf_sc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consi
 
 /-- Every step of `po ∪ rf ∪ co ∪ rb` is in `hbR` or in `psc` reachability (consistent, only
     `seq_cst` atomics, race-free over `hbR`). -/
-theorem scStep_embed {x : Execution} {co : Nat → Nat → Prop}
+theorem scEdge_embed {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hn : OnlyScB x) (hr : RaceFreeR x) {a b : Nat}
-    (h : ScStep x co a b) : HbR x a b ∨ Reach (Psc x co) a b := by
+    (h : ScEdge x co a b) : HbR x a b ∨ Reach (Psc x co) a b := by
   cases h with
   | inl hpo => exact Or.inl (HbR.po hpo)
   | inr h =>
@@ -329,11 +329,11 @@ theorem drf_sc {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hn : OnlyScB x) (hr : RaceFreeR x) :
     ScConsistentB x co := by
   intro a ha
-  have key : ∀ {u v : Nat}, Reach (ScStep x co) u v → Reach (FoldedChainB x co) u v := by
+  have key : ∀ {u v : Nat}, Reach (ScEdge x co) u v → Reach (FoldedChainB x co) u v := by
     intro u v huv
     induction huv with
     | step hstep =>
-        cases scStep_embed hk hn hr hstep with
+        cases scEdge_embed hk hn hr hstep with
         | inl h => exact Reach.step (Or.inl h)
         | inr h => exact Reach.step (Or.inr ⟨_, _, Or.inl rfl, h, Or.inl rfl⟩)
     | trans _ _ ih1 ih2 => exact Reach.trans ih1 ih2

@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Platform.MemoryModelExhibits
-public import Core.Trusted.Platform.MemoryModelArch
+public import Core.MemoryModel.Exhibits
+public import Core.MemoryModel.Arch
 
 /-
   TSO against the exhibits (PERFECT-MODEL §8 step M3): the store-buffering execution satisfies
@@ -19,7 +19,7 @@ namespace Gabbro.Core.Ref
 
 open Gabbro.Core.Axiomatic
 
-theorem sbEx_tsoStep_cases {a b : Nat} (h : TsoStep sbEx (fun _ _ => False) a b) :
+theorem sbEx_tsoEdge_cases {a b : Nat} (h : TsoEdge sbEx (fun _ _ => False) a b) :
     (a = 1 ∧ b = 2) ∨ (a = 3 ∧ b = 0) := by
   cases h with
   | inl h =>
@@ -41,11 +41,11 @@ theorem sbEx_tsoStep_cases {a b : Nat} (h : TsoStep sbEx (fun _ _ => False) a b)
 
 theorem sbEx_tso : TsoConsistentB sbEx (fun _ _ => False) := by
   refine ⟨sbEx_consistent, ?_⟩
-  have key : ∀ {u v : Nat}, Reach (TsoStep sbEx (fun _ _ => False)) u v →
+  have key : ∀ {u v : Nat}, Reach (TsoEdge sbEx (fun _ _ => False)) u v →
       (u = 1 ∧ v = 2) ∨ (u = 3 ∧ v = 0) := by
     intro u v huv
     induction huv with
-    | step hstep => exact sbEx_tsoStep_cases hstep
+    | step hstep => exact sbEx_tsoEdge_cases hstep
     | trans _ _ ih1 ih2 =>
         cases ih1 with
         | inl h1 =>

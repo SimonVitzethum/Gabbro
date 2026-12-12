@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.MemoryModelDRFSc
+public import Core.MemoryModel.DRFSc
 
 /-
   Allowed outcomes of the classic litmus shapes (PERFECT-MODEL §8 step M3): concrete executions

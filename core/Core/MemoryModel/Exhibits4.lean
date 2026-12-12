@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.MemoryModelExhibits3
+public import Core.MemoryModel.Exhibits3
 
 /-
   The WRC execution (PERFECT-MODEL §8 step M3): RC11-consistent at relaxed orders, but not
