@@ -192,35 +192,36 @@ theorem sbEx_wellFormed : sbEx.WellFormed := by
         | inl hp2 => cases hp2.1
         | inr hp2 => cases hp2.1
   · intro i j hne hev1 hev2 hctx _hof1 _hof2
-    rcases sbEx_event_cases hev1 with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;>
-      cases h2 <;>
-      rcases sbEx_event_cases hev2 with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;>
-      cases h2 <;>
+    rcases sbEx_event_cases hev1 with ⟨hc1, he1⟩ | ⟨hc1, he1⟩ | ⟨hc1, he1⟩ | ⟨hc1, he1⟩ <;>
+      rcases sbEx_event_cases hev2 with ⟨hc2, he2⟩ | ⟨hc2, he2⟩ | ⟨hc2, he2⟩ | ⟨hc2, he2⟩ <;>
+      cases hc1 <;> cases he1 <;> cases hc2 <;> cases he2 <;>
       first
         | exact absurd rfl hne
-        | exact Or.inl ⟨rfl, rfl⟩
-        | exact Or.inr ⟨rfl, rfl⟩
+        | exact Or.inl (Or.inl ⟨rfl, rfl⟩)
+        | exact Or.inl (Or.inr ⟨rfl, rfl⟩)
+        | exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+        | exact Or.inr (Or.inr ⟨rfl, rfl⟩)
         | cases hctx
   · intro i j e1 e2 _hpo hev1 hev2
     refine ⟨?_, ?_⟩
     · cases sbEx_event_cases hev1 with
-      | inl hc => rw [hc.2]
+      | inl hc => cases hc.2; rfl
       | inr hc =>
           cases hc with
-          | inl hc => rw [hc.2]
+          | inl hc => cases hc.2; rfl
           | inr hc =>
               cases hc with
-              | inl hc => rw [hc.2]
-              | inr hc => rw [hc.2]
+              | inl hc => cases hc.2; rfl
+              | inr hc => cases hc.2; rfl
     · cases sbEx_event_cases hev2 with
-      | inl hc => rw [hc.2]
+      | inl hc => cases hc.2; rfl
       | inr hc =>
           cases hc with
-          | inl hc => rw [hc.2]
+          | inl hc => cases hc.2; rfl
           | inr hc =>
               cases hc with
-              | inl hc => rw [hc.2]
-              | inr hc => rw [hc.2]
+              | inl hc => cases hc.2; rfl
+              | inr hc => cases hc.2; rfl
   · intro i j h
     exact h.elim
   · intro i j h
@@ -260,9 +261,9 @@ theorem sbEx_isWrite_cases {i : Nat} (h : IsWrite sbEx i) :
   obtain ⟨h1, e1, a1, d1, hev, hkind⟩ := h
   rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;>
     cases h2
-  · exact Or.inl ⟨rfl, ⟨h1, e1, a1, d1, hev, rfl⟩⟩
+  · exact Or.inl ⟨rfl, ⟨_, _, _, _, hev, rfl⟩⟩
   · cases hkind
-  · exact Or.inr ⟨rfl, ⟨h1, e1, a1, d1, hev, rfl⟩⟩
+  · exact Or.inr ⟨rfl, ⟨_, _, _, _, hev, rfl⟩⟩
   · cases hkind
 
 theorem sbEx_coWellFormed : CoWellFormed sbEx (fun _ _ => False) where
@@ -271,11 +272,12 @@ theorem sbEx_coWellFormed : CoWellFormed sbEx (fun _ _ => False) where
   trans _a _b _c h := h.elim
   irrefl _ h := h.elim
   total a b l hla hlb hwa hwb hne := by
-    rcases sbEx_locOf_cases hla with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      rcases sbEx_locOf_cases hlb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-        ⟨rfl, rfl⟩ <;>
-      rcases sbEx_isWrite_cases hwa with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
-      rcases sbEx_isWrite_cases hwb with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+    rcases sbEx_locOf_cases hla with ⟨ha1, ha2⟩ | ⟨ha1, ha2⟩ | ⟨ha1, ha2⟩ | ⟨ha1, ha2⟩ <;>
+      rcases sbEx_locOf_cases hlb with ⟨hb1, hb2⟩ | ⟨hb1, hb2⟩ | ⟨hb1, hb2⟩ | ⟨hb1, hb2⟩ <;>
+      cases ha1 <;> cases ha2 <;> cases hb1 <;> cases hb2 <;>
+      rcases sbEx_isWrite_cases hwa with ⟨hwa1, -⟩ | ⟨hwa1, -⟩ <;>
+      rcases sbEx_isWrite_cases hwb with ⟨hwb1, -⟩ | ⟨hwb1, -⟩ <;>
+      cases hwa1 <;> cases hwb1 <;>
       exact absurd rfl hne
 
 theorem sbEx_rb_cases {r w : Nat} (h : Rb sbEx (fun _ _ => False) r w) :
