@@ -93,7 +93,7 @@ theorem implA_forces_preempt {code : Code} {decl : Decl} {hw : Hw} {c c' : Ctx}
       some c' :=
   rfl
 
-"/-- A step keeps the usable-cap discipline at `u` when every memory access and comparison
+/-- A step keeps the usable-cap discipline at `u` when every memory access and comparison
     it makes through a handle register goes through a usable handle of the acting context:
     held, generation-live (the cell at its base is live with the handle's generation) and,
     for an access, inside the cell's extent. `Exec` itself is unguarded, so held,
