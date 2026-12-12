@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Decl.TextWords
+public import Core.Trusted.Decl.WellFormed
 public import Core.Trusted.Instr
 
 /-
