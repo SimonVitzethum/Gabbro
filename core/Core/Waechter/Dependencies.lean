@@ -126,7 +126,7 @@ private meta def generatedEquationNameAux (env : Environment) (pre : List String
       if generatedNamePart part then
         rest.all generatedNamePart &&
           (parentCandidates pre).any fun cand =>
-            (env.find? (cand.foldl Name.mkStr Name.anonymous)).isSome
+            !cand.isEmpty && (env.find? (cand.foldl Name.mkStr Name.anonymous)).isSome
       else
         generatedEquationNameAux env (pre ++ [part]) rest
 
