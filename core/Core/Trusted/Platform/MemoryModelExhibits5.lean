@@ -15,7 +15,7 @@ namespace Gabbro.Core.Ref
 
 open Gabbro.Core.Axiomatic
 
-theorem wrcEx_kohaerent : ∀ a b, Hb wrcEx a b → ¬ Eco wrcEx (fun _ _ => False) b a := by
+theorem wrcEx_coherent : ∀ a b, Hb wrcEx a b → ¬ Eco wrcEx (fun _ _ => False) b a := by
   intro a b hhb heco
   cases wrcEx_hb_cases hhb with
   | inl hh =>
@@ -71,7 +71,7 @@ theorem wrcEx_porf_lt {i j : Nat} (h : Reach (PoRf wrcEx) i j) : i < j := by
           | inr hc => rw [hc.1, hc.2]; decide
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
-theorem wrcEx_ohneLB : Acyclic (PoRf wrcEx) := by
+theorem wrcEx_noLoadBuffering : Acyclic (PoRf wrcEx) := by
   intro a ha
   exact absurd (wrcEx_porf_lt ha) (Nat.lt_irrefl a)
 
@@ -95,7 +95,7 @@ theorem wrcEx_atom : ∀ (w u w' : Nat), Rf wrcEx w u → IsRmw wrcEx u →
     the empty write order. -/
 theorem wrcEx_consistent : Rc11ConsistentB wrcEx (fun _ _ => False) :=
   ⟨wrcEx_wellFormed, wrcEx_readsFromReal, wrcEx_sourcesWrite, wrcEx_coWellFormed,
-    wrcEx_kohaerent, wrcEx_atom, wrcEx_psc_acyclic, wrcEx_ohneLB⟩
+    wrcEx_coherent, wrcEx_atom, wrcEx_psc_acyclic, wrcEx_noLoadBuffering⟩
 
 /-- But the WRC execution is not TSO-consistent: reads-from (0→1, 2→3), program order (1→2,
     3→4, neither write-to-read) and the initial reads-before edge (4→0) close a TSO cycle. -/

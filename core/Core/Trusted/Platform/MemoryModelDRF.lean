@@ -155,7 +155,7 @@ theorem po_psc {x : Execution} {co : Nat → Nat → Prop} {a b : Nat}
 
 /-- The shape of an `hbR` path from a `seq_cst` event: a `psc` path to a last `seq_cst` event,
     then a program-order stretch (or nothing). -/
-theorem hbR_zerlegung {x : Execution} {co : Nat → Nat → Prop}
+theorem hbR_decomposition {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hn : NurScB x) {a e : Nat} (ha : IsSc x a)
     (h : HbR x a e) : ∃ c, IsSc x c ∧ (c = a ∨ Reach (Psc x co) a c) ∧
       (c = e ∨ x.po c e) := by
@@ -196,7 +196,7 @@ theorem hbR_zerlegung {x : Execution} {co : Nat → Nat → Prop}
 theorem hbR_sc_psc {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hn : NurScB x) {a b : Nat} (ha : IsSc x a) (hb : IsSc x b)
     (h : HbR x a b) : Reach (Psc x co) a b := by
-  obtain ⟨c, hc, hac, hcb⟩ := hbR_zerlegung hk hn ha h
+  obtain ⟨c, hc, hac, hcb⟩ := hbR_decomposition hk hn ha h
   cases hcb with
   | inl hcb =>
       cases hac with

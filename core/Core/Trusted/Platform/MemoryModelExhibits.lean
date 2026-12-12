@@ -8,7 +8,7 @@ public import Core.Trusted.Platform.MemoryModelDRFSc
   their allowed counterparts. The store-buffering execution below is consistent at relaxed
   orders: both reads read the initial write, no `sw` edge exists at `rlx`, and happens-before
   stays inside the two threads, so coherence has no backward `eco` edge to refuse. At `sc`
-  orders the same shape is forbidden (`sb_sc_verboten`, whose `psc` cycle the initial-read
+  orders the same shape is forbidden (`sb_sc_forbidden`, whose `psc` cycle the initial-read
   clause of `Rb` feeds). All events are accesses; handles point at the two locations 0 and 1.
 -/
 
@@ -346,7 +346,7 @@ theorem sbEx_eco_cases {i j : Nat} (h : Eco sbEx (fun _ _ => False) i j) :
               cases h2.1
           | inr h2 => exact Or.inr ⟨h1.1, h2.2⟩
 
-theorem sbEx_kohaerent : ∀ a b, Hb sbEx a b → ¬ Eco sbEx (fun _ _ => False) b a := by
+theorem sbEx_coherent : ∀ a b, Hb sbEx a b → ¬ Eco sbEx (fun _ _ => False) b a := by
   intro a b hhb heco
   cases sbEx_hb_cases hhb with
   | inl hh =>
@@ -399,17 +399,17 @@ theorem sbEx_porf_cases {i j : Nat} (h : Reach (PoRf sbEx) i j) :
               cases h2.1
           | inr h2 => exact Or.inr ⟨h1.1, h2.2⟩
 
-theorem sbEx_ohneLB : Acyclic (PoRf sbEx) := by
+theorem sbEx_noLoadBuffering : Acyclic (PoRf sbEx) := by
   intro a ha
   cases sbEx_porf_cases ha with
   | inl h => cases h.1; cases h.2
   | inr h => cases h.1; cases h.2
 
 /-- The store-buffering execution at relaxed orders satisfies the RC11-shaped consistency of
-    machine B at the empty write order: the allowed outcome dual to `sb_sc_verboten`. -/
+    machine B at the empty write order: the allowed outcome dual to `sb_sc_forbidden`. -/
 theorem sbEx_consistent : Rc11ConsistentB sbEx (fun _ _ => False) :=
   ⟨sbEx_wellFormed, sbEx_readsFromReal, sbEx_sourcesWrite, sbEx_coWellFormed,
-    sbEx_kohaerent, fun _w _u _w' hrf _h => (sbEx_rf_false hrf).elim, sbEx_psc_acyclic,
-    sbEx_ohneLB⟩
+    sbEx_coherent, fun _w _u _w' hrf _h => (sbEx_rf_false hrf).elim, sbEx_psc_acyclic,
+    sbEx_noLoadBuffering⟩
 
 end Gabbro.Core.Ref
