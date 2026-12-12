@@ -81,6 +81,8 @@ public meta def statementScan (env : Environment) (name : Name) (info : Definiti
           for n in (← functionParameters info.type) do
             found := found.push
               s!"statement {name} in module {modul} takes the free function parameter {n} that nothing binds to the model"
+        else
+          found := found.push s!"statement {name} in module {modul} is too deep to scan for unused binders"
         -- A binder unused in both the type and the value position (or shadowed) would print
         -- byte-identical lines; report each finding once.
         return found.toList.eraseDups.toArray)

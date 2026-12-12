@@ -93,7 +93,23 @@ private meta def coreDefinitionsOf (env : Environment) (e : Expr) : Array Name �
     computed: no Core definition the model uses is noncomputable or replaced by other code
     (`implemented_by`, `extern`), so the checker and the elaboration are functions the compiler runs, and a
     checker cannot be a proposition about the runs of the program. -/
-private meta def goalShapeErrors (env : Environment) (decls : Array Name) : Array String :=
+private meta def lastComponent (name : Name) : String :=
+  match name with
+  | .str _ s => s
+  | _ => ""
+
+/-- The eleven goal theorems of PERFECT-MODEL §2.1 beside `gabbro_goal`, with the head form
+    their elaborated type must carry. A theorem under one of these names with another head is a
+    weakened goal under a trusted name. -/
+private meta def expectedGoalForms : List (String × String) :=
+  [("gabbro_ni", "GabbroNIForm"), ("gabbro_safety", "GabbroSafetyForm"),
+   ("gabbro_faults", "GabbroFaultsForm"), ("gabbro_compose", "GabbroComposeForm"),
+   ("gabbro_deterministic", "GabbroDeterministicForm"), ("gabbro_attested", "GabbroAttestedForm"),
+   ("gabbro_dp", "GabbroDPForm"), ("gabbro_confined", "GabbroConfinedForm"),
+   ("gabbro_portable", "GabbroPortableForm"), ("gabbro_sc", "GabbroSCForm")]
+
+private meta def goalShapeErrors (env : Environment) (closingActive : Bool)
+    (decls : Array Name) : Array String :=
   decls.flatMap fun name =>
     match env.find? name with
     | some ci =>
@@ -103,12 +119,19 @@ private meta def goalShapeErrors (env : Environment) (decls : Array Name) : Arra
         else
           let model := ci.type.getAppArgs.back?.getD (.sort .zero)
           let (defs, overflow) := coreDefinitionsOf env model
+          (if closingActive then #[] else #[s!"{name} is a goal theorem but the closing guard is inactive: activate it before a goal theorem exists (PERFECT-MODEL §6.4)"]) ++
           (if overflow then #[s!"{name}: the model's definition closure exceeds the audit budget; raise the budget deliberately, never audit part of a model"] else #[]) ++
           defs.filterMap fun d =>
             if isNoncomputable env d || (Compiler.getImplementedBy? env d).isSome || isExtern env d then
               some s!"{name}: the model uses {d}, which is not computed; the checker and the elaboration are computed functions"
             else none
-      else if (match name with | .str _ s => s == "gabbro_goal" | _ => false) then
+      else if (expectedGoalForms.find? (·.1 == lastComponent name)).any
+          (fun (_, form) => !((ci.type.getForallBody.getAppFn.constName?.map lastComponent).getD "" == form)) then
+        let form := (expectedGoalForms.find? (·.1 == lastComponent name)).get!.2
+        #[s!"{name} does not have the shape {form} M: a goal theorem under this name must carry exactly this form (PERFECT-MODEL §2.1)"]
+      else if lastComponent name == "gabbro_safety" && safety.isEmpty then
+        #[s!"gabbro_safety exists but the safety roots are empty: register the six safety properties (PERFECT-MODEL §6.3)"]
+      else if lastComponent name == "gabbro_goal" then
         #[s!"{name} does not have the shape GabbroGoal M: a goal theorem has no premise beyond the hardware rows and the fairness of hardware and host"]
       else #[]
     | none => #[]
@@ -153,7 +176,7 @@ elab "#check_core" : command => do
   let env ← auditEnvironment imported reachableSources
   let scanned := scans.flatMap (·.get)
   let mut errors := layoutErrors ++ hygiene ++ (scanned.flatMap (·.2.errors)) ++
-    trustedClosureErrors imported trustedBaseModules trustedPureModules
+    trustedClosureErrors env trustedBaseModules trustedPureModules
   let env := withAxiomSummaries (env.setExporting false)
   let elaboratedErrors ← liftTermElabM <| withEnv env do
     let declarationTask ← Meta.MetaM.asTask' (phase "decision proofs" (proofErrors (coreDeclarations env)))
@@ -165,7 +188,7 @@ elab "#check_core" : command => do
     let pinTask := Task.spawn fun _ => pinErrors env index pins
     let aussageTask := Task.spawn fun _ => aussagePinErrors env index pins
     let dependencyErrors := compiledImportErrors env ++ pinTask.get ++ acceptanceErrors env index acceptance
-      ++ safetyErrors env index safety ++ aussageTask.get ++ goalShapeErrors env (coreDeclarations env) ++ stateMachineErrors env (coreDeclarations env)
+      ++ safetyErrors env index safety ++ aussageTask.get ++ goalShapeErrors env closing.isSome (coreDeclarations env) ++ stateMachineErrors env (coreDeclarations env)
     let pinNames := pins.map (·.1)
     let mut errors ← phase "registry"
       (registryErrors registry scopedEntries pinNames closing.isSome constructorSchemas)
@@ -195,10 +218,14 @@ elab "#check_core" : command => do
       return (struktur ++ waisen, namenlosFehler, namenlosInfos)
     let (strukturInfos, namenlosFehler, namenlosInfos) ← withoutModifyingState erweitertTask.get
     errors := errors ++ namenlosFehler
-    unless strukturInfos.isEmpty do
-      logInfo m!"statement structure findings ({strukturInfos.size}):\n{String.intercalate "\n" strukturInfos.toList}"
+    let strukturTimeouts := strukturInfos.filter (·.contains "could not be scanned")
+    errors := errors ++ strukturTimeouts
+    let strukturRest := strukturInfos.filter (fun s => !s.contains "could not be scanned")
+    unless strukturRest.isEmpty do
+      logInfo m!"statement structure findings ({strukturRest.size}):\n{String.intercalate "\n" strukturRest.toList}"
     unless namenlosInfos.isEmpty do
       logInfo m!"unnamed statement findings ({namenlosInfos.size}):\n{String.intercalate "\n" namenlosInfos.toList}"
+    errors := errors ++ (← phase "tier-1 proofs" (tier1ProofErrors trustedBaseModules))
     if let some spec := closing then
       errors := errors ++ (← phase "closing" (closingErrors spec pins (imported.setExporting true) index))
     return dependencyErrors ++ (← withoutModifyingState declarationTask.get) ++ errors
