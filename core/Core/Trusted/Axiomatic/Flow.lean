@@ -25,7 +25,11 @@ def NoDownFlow (x : Execution) : Prop :=
     names for that word (zero when it names none, with no certainly surviving update); a wrap takes a key cell
     and writes at the base of a live data cell outside the durable region (not code, no key and no nonce cell),
     through a writable handle the context holds; the key leaves only by wrap; a constant-time comparison reads
-    no key cell on either side; key and nonce cells, and the cell a wrap writes, have positive size. -/
+    no key cell on either side; key and nonce cells, and the cell a wrap writes, have positive size; and the
+    destination word of a wrap is not read back by a later access or comparison and its cell is not persisted
+    after the wrap (by index, as in A) before a write to that word intervenes, because the machines leave the
+    word as it was where the hardware writes the wrapped key, so a read back or a persistence would observe
+    the divergence between the abstract and the real memory. -/
 def CryptoHygiene (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∀ n size owner label purpose, x.Created n h.base size h.gen owner label .key purpose → False) ∧
@@ -54,20 +58,20 @@ def CryptoHygiene (x : Execution) : Prop :=
     (∀ n size owner label purpose, x.Created n a.base size a.gen owner label .key purpose → False) ∧
     (∀ n size owner label purpose, x.Created n b.base size b.gen owner label .key purpose → False)) ∧
   (∀ i c key dest j h e a d, x.event i = some (.wrap c key dest) → x.event j = some (.access h e a d) →
-    Hb x i j → e.loc = dest → e.kind ≠ .write →
+    i < j → e.loc = dest → e.kind ≠ .write →
     ∃ k h' e' a' d', x.event k = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = dest ∧
       i < k ∧ k < j) ∧
   (∀ i c key dest j c' a b dur fa fb, x.event i = some (.wrap c key dest) →
-    x.event j = some (.ctEq c' a b dur fa fb) → Hb x i j →
+    x.event j = some (.ctEq c' a b dur fa fb) → i < j →
     ((a.base = dest ∧ b.base ≠ dest) ∨ (b.base = dest ∧ a.base ≠ dest)) →
     ∃ k h' e' a' d', x.event k = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = dest ∧
       i < k ∧ k < j) ∧
   (∀ i c key dest j c' h, x.event i = some (.wrap c key dest) → x.event j = some (.persist c' h) →
-    Hb x i j → h.base = dest →
+    i < j → h.base = dest →
     ∃ k h' e' a' d', x.event k = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = dest ∧
       i < k ∧ k < j)
 
-/-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any context of that domain made before the switch has been erased before the switch: an erasure of a cell covering the word after the write (a new creation does not count, as in A: the program erases its secrets itself), or a crash lies between and the word lies outside the durable region. And, as in A (`SecretsErased`), every word a context of the program wrote into a secret cell of that domain still reached by the newest cell at its base — every creation at that base since the write keeps its contents and covers the word, for a creation that keeps them does not erase — has been overwritten since (an erasure or a creation covering it, or a fault zeroing it), or a crash came since outside the durable region; this part follows the order of the execution, as A follows its trace. Outside data carries no secret of the domain. -/
+/-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any context of that domain made before the switch has been erased before the switch: an erasure of a cell covering the word after the write (a new creation does not count, as in A: the program erases its secrets itself), or a crash lies between and the word lies outside the durable region. And, as in A (`SecretsErased`), every word a context of the program wrote into a secret cell of that domain     still reached by the newest cell at its base — every creation at that base since the write that covers the word keeps its contents, for a creation that does not cover the word neither erases nor keeps it and a creation that keeps it does not erase — has been overwritten since (an erasure or a creation covering it, or a fault zeroing it), or a crash came since outside the durable region; this part follows the order of the execution, as A follows its trace. Outside data carries no secret of the domain. -/
 def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
   (∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
@@ -78,7 +82,7 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → outside e.ctx = false → w < i →
       (∃ n size label kind purpose, x.Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly', w < u → u < i →
-        x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly') → x.KeepsAt u ∧ e.loc < h.base + size') →
+        x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly') → e.loc < h.base + size' → x.KeepsAt u) →
       (∃ z, (x.Zeroes z e.loc ∨ ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, x.event k = some .crash ∧ w < k ∧ k < i) ∧
         ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))
