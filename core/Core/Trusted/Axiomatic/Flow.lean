@@ -2,11 +2,8 @@ module
 
 public import Core.Trusted.Axiomatic.Control
 
-/-
-  The information, secret and time guarantees of machine B: no flow down a channel, cryptographic
-  hygiene, erasure of secrets, the order of taking a handle back, and budgets. Each is a statement over
-  the event graph. The relational guarantees (noninterference, time isolation) compare two runs and
-  are stated in `Axiomatic.Secrecy` and `Axiomatic.Timing`.
+/- The information, secret and time guarantees of machine B: no flow down a channel, cryptographic hygiene, erasure of secrets, the order of taking a handle back, and budgets. Each is a
+  statement over the event graph. The relational guarantees (noninterference, time isolation) compare two runs and are stated in `Axiomatic.Secrecy` and `Axiomatic.Timing`.
 -/
 
 @[expose] public section
@@ -63,6 +60,10 @@ def CryptoHygiene (x : Execution) : Prop :=
   (∀ i c key dest j c' a b dur fa fb, x.event i = some (.wrap c key dest) →
     x.event j = some (.ctEq c' a b dur fa fb) → Hb x i j →
     ((a.base = dest ∧ b.base ≠ dest) ∨ (b.base = dest ∧ a.base ≠ dest)) →
+    ∃ k h' e' a' d', x.event k = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = dest ∧
+      i < k ∧ k < j) ∧
+  (∀ i c key dest j c' h, x.event i = some (.wrap c key dest) → x.event j = some (.persist c' h) →
+    Hb x i j → h.base = dest →
     ∃ k h' e' a' d', x.event k = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = dest ∧
       i < k ∧ k < j)
 

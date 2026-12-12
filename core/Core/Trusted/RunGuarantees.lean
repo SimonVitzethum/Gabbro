@@ -3,11 +3,9 @@ module
 public import Core.Trusted.Reach
 public import Core.Trusted.Properties2
 
-/-
-  The named guarantees of a whole run of the reference machine (`RunGuarantees`), which the goal states of
-  every run of machine A of every accepted program. Race freedom in A orders the steps of a run by every
-  synchronisation B knows (`StepHb`); the durable contents a crash may fall back to are read with it as well
-  (`DurableImageStep`), so every order of the run's unordered steps is covered.
+/- The named guarantees of a whole run of the reference machine (`RunGuarantees`), which the goal states of every run of machine A of every accepted program. Race freedom in A orders the steps
+  of a run by every synchronisation B knows (`StepHb`); the durable contents a crash may fall back to are read with it as well (`DurableImageStep`), so every order of the run's unordered steps
+  is covered.
 -/
 
 @[expose] public section
@@ -66,10 +64,11 @@ def MayPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
   (∃ p, PersistsStep init run p l ∧ ¬ StepHb run p u ∧ p < k ∧ NoCrashStep run u p) ∨
   (∃ r, run[u]? = some r ∧ r.writesWord l ∧ NoCrashStep run u k)
 
-/-- The update `u` of `l` is certainly durable at the crash `k`: it set the word with its durable contents,
-    or a persist of the word after it in happens-before, with no crash between them, comes before `k`. -/
+/-- The update `u` of `l` is certainly durable at the crash `k`: a persist of the word after it in
+    happens-before, with no crash between them, comes before `k`. A word-setting step (an allocation's
+    zeroing, an erasure, a fault) is not certainly durable: a crash inside the multiword step may leave
+    this word at its earlier durable value while a neighbour already holds the new one. -/
 def MustPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
-  (∃ r, run[u]? = some r ∧ r.setsWord (init.after (run.take u)) l) ∨
   ∃ p, PersistsStep init run p l ∧ StepHb run u p ∧ p < k ∧ NoCrashStep run u p
 
 /-- `img` may be the durable contents at the crash `k`: the value of an update that may persist and that no

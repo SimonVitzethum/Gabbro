@@ -16,10 +16,11 @@ theorem emptyRun_guarantees {decl : Decl} {hw : Hw} {init : State}
   · intro k st hk; cases hk
   · intro k st hk; cases hk
   · unfold CryptoHygienic
-    refine ⟨?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_⟩
     · intro k st hk; cases hk
     · intro i j _ _ _ _ _ _ _ _ hi; cases hi
     · intro i j _ _ _ _ _ _ _ hi; cases hi
+    · intro i j _ _ _ _ _ _ hi; cases hi
   · intro k st hk; cases hk
   · intro k st hk; cases hk
   · intro k st hk; cases hk

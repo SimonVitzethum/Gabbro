@@ -149,7 +149,7 @@ theorem runNoLeak_not_noleak : ¬ NoLeak runNoLeak := by
       have l2 := runNoLeak_fwd _ _ h2l
       omega⟩
   have hend : runNoLeak.event 1 = some (Ev.endCtx 0) := rfl
-  have hleak := h 1 0 ⟨0, 0, true⟩ hend hholds fun n c' _ _ _ _ _ _ _ hn => by
+  have hleak := h.1 1 0 ⟨0, 0, true⟩ hend hholds fun n c' _ _ _ _ _ _ _ hn => by
     rcases runNoLeak_event n _ hn with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> exact Or.inl rfl
   obtain ⟨f, hends, _⟩ := hleak
   exact runNoLeak_noEnds f 0 0 hends

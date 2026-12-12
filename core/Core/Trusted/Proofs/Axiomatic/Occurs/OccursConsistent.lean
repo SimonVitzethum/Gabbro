@@ -186,12 +186,34 @@ theorem occursCurrent : Current occursX := by
     cases ha
 
 theorem occursNoLeak : NoLeak occursX := by
-  intro i c h hev hh
-  rcases uniqEndCtx i c hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-  · obtain ⟨s, _, hg, _⟩ := hh
-    exact absurd hg (occursNoGives2 h s)
-  · obtain ⟨s, _, hg, _⟩ := hh
-    exact absurd hg (occursNoGives99 h s)
+  refine ⟨?_, ?_, ?_⟩
+  · intro i c h hev hh
+    rcases uniqEndCtx i c hev with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · obtain ⟨s, _, hg, _⟩ := hh
+      exact absurd hg (occursNoGives2 h s)
+    · obtain ⟨s, _, hg, _⟩ := hh
+      exact absurd hg (occursNoGives99 h s)
+  · intro i c l r hev
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      obtain ⟨ha32, -, -, -⟩ := uniqLockAcquire a c l r ha
+      have hf := occursHbForward _ _ hai
+      rcases uniqEndCtx i c hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> omega
+    · intro w hw hwi
+      have hf := occursHbForward _ _ hwi
+      have hwlt := occursEvLt w _ hw
+      rcases uniqEndCtx i c hev with ⟨hi, -⟩ | ⟨hi, -⟩ <;> interval_cases w <;> cases hw <;> omega
+  · intro i c₀ c hsx l r hev
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      obtain ⟨-, hac, -, -⟩ := uniqLockAcquire a c l r ha
+      obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx hev
+      rw [hac] at hpc
+      cases hpc
+    · intro w hw hwi
+      obtain ⟨-, -, hpc, -⟩ := uniqPreempt i c₀ c hsx hev
+      have hwlt := occursEvLt w _ hw
+      interval_cases w <;> cases hw <;> cases hpc
 
 theorem occursConfined : Confined occursX := by
   intro i c d h a hev
@@ -248,7 +270,7 @@ theorem occursNoDownFlow : NoDownFlow occursX := by
   exact (by decide)
 
 theorem occursCryptoHygiene : CryptoHygiene occursX := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i h e a d hev n size owner label purpose hc
     obtain ⟨rfl, rfl, rfl, _, _⟩ := uniqAccess i h e a d hev
     obtain ⟨c, dur, _, ha⟩ := hc
@@ -353,6 +375,10 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq j c' a b dur fa fb hj
     rcases hor with ⟨_, hne⟩ | ⟨_, hne⟩ <;> exact (hne rfl).elim
+  · intro i c key dest j c' hh hi hj hb _
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
+    obtain ⟨rfl, rfl, rfl⟩ := uniqPersist j c' hh hj
+    exact absurd (occursHbForward _ _ hb) (by omega)
 
 theorem occursErasure : Erasure occursX (fun _ => false) := by
   refine ⟨fun i c d' _ d _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ d _ w h e a dur hw hwr _ _ _ _ => ?_⟩

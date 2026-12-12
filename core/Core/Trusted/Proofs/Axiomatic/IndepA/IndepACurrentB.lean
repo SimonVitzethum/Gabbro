@@ -33,9 +33,18 @@ theorem runCurrent_racefree : RaceFree runCurrent := by
       exact False.elim (hne rfl)
 
 theorem runCurrent_noleak : NoLeak runCurrent := by
-  intro i c h hev hholds
-  rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
-    ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  refine ⟨?_, ?_, ?_⟩
+  · intro i c h hev hholds
+    rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c l r hev
+    refine ⟨fun a ha => ?_, fun w hw => ?_⟩
+    · rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runCurrent_event a _ ha with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
+    · rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runCurrent_event w _ hw with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
+  · intro i c₀ c hsx l r hev
+    refine ⟨fun a ha => ?_, fun w hw => ?_⟩
+    · rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runCurrent_event a _ ha with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
+    · rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq <;> rcases runCurrent_event w _ hw with ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ | ⟨rfl, heq2⟩ <;> cases heq2
 
 theorem runCurrent_confined : Confined runCurrent := by
   intro i c d h a hgr

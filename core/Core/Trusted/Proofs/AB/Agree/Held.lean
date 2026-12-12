@@ -20,7 +20,8 @@ variable {dR : Option (Nat × Nat)}
 /-- The step makes the context `c` lose the handle `cap` from its list. -/
 def LosesStep (r : Step) (c : Ctx) (cap : Cap) : Prop :=
   (∃ d, r = .free c cap d) ∨ (∃ d a, r = .grant c d cap a ∧ d ≠ c) ∨ r = .quarantine c cap ∨
-    (r = .protect c cap) ∨ r = .revoke c cap ∨ r = .endCtx c ∨ r = .crash ∨ ∃ c₀, r = .preempt c₀ c
+    (r = .protect c cap) ∨ r = .revoke c cap ∨ r = .endCtx c ∨ r = .crash ∨ (∃ c₀, r = .preempt c₀ c) ∨
+    ∃ d, r = .switchDomain c d
 
 /-- A step keeps a handle in a context's list unless it makes the context lose it. -/
 theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap ∈ s.held c) :
@@ -104,19 +105,26 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
     split
     · next h =>
       subst h
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c₀, rfl⟩)))))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c₀, rfl⟩))))))))
     · split
       · next h =>
         subst h
         exact Or.inl (List.mem_append_left _ hc)
       · exact Or.inl hc
+  | switchDomain c' d =>
+    show cap ∈ (if c = c' then [] else s.held c) ∨ _
+    split
+    · next h =>
+      subst h
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, rfl⟩))))))))
+    · exact Or.inl hc
   | _ => exact Or.inl hc
 
 /-- A step that makes a context lose a handle is read as an event by which B sees it lose it. -/
 theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap : Cap} (hk : k < run.length)
     (h : LosesStep run[k] c cap) : (readX dom dR run).Loses c (toHandle cap) k := by
   have hr : run[k]? = some run[k] := List.getElem?_eq_getElem hk
-  rcases h with ⟨d, he⟩ | ⟨d, a, he, _⟩ | he | he | he | he | he | ⟨c₀, he⟩ <;> rw [he] at hr
+  rcases h with ⟨d, he⟩ | ⟨d, a, he, _⟩ | he | he | he | he | he | ⟨c₀, he⟩ | ⟨d, he⟩ <;> rw [he] at hr
   · exact Or.inr (Or.inl ⟨d, ev_of_run hr⟩)
   · exact Or.inl ⟨d, _, ev_of_run hr⟩
   · exact Or.inr (Or.inr (Or.inl (ev_of_run hr)))
@@ -124,7 +132,8 @@ theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap :
   · exact Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr)))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c₀, _, ev_of_run hr⟩))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c₀, _, ev_of_run hr⟩)))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, ev_of_run hr⟩)))))))
 
 /-- A handle in a context's list right after an event stays there to `i` while B sees the context not
     lose it in between. -/

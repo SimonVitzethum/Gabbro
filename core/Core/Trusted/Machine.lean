@@ -2,11 +2,9 @@ module
 
 public import Core.Trusted.Event
 
-/-
-  The reference machine `Ref` (PERFECT-MODEL §2.7): the one small vocabulary in which every guarantee is
-  stated. It is a TRACE semantics. A step records what happened and updates the state; it checks nothing.
-  The guarantees are predicates over runs (`Core.Trusted.Properties`), so a run can violate them.
-  The event vocabulary lives in `Event`, shared with the independent axiomatic base machine.
+/- The reference machine `Ref` (PERFECT-MODEL §2.7): the one small vocabulary in which every guarantee is stated. It is a TRACE semantics. A step records what happened and updates the state; it
+  checks nothing. The guarantees are predicates over runs (`Core.Trusted.Properties`), so a run can violate them. The event vocabulary lives in `Event`, shared with the independent axiomatic
+  base machine.
 -/
 
 @[expose] public section
@@ -346,7 +344,7 @@ def Step.apply (s : State) : Step → State
         startDom := upd s.startDom c' d
         spawner := upd s.spawner c' (some c) }
   | .join .. => s
-  | .switchDomain c d => { s with dom := upd s.dom c d }
+  | .switchDomain c d => { s with dom := upd s.dom c d, held := upd s.held c [], }
   | .clockRead .. => s
   | .crypto c key nonce _ _ dur =>
       ({ s with

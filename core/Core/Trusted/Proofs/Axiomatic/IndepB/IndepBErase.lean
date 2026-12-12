@@ -100,11 +100,25 @@ theorem xErase_noEnds : ∀ f base gen, ¬ xErase.Ends f base gen := by
     rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
 
 /-- The erasure run gives away no handle except by allocation. -/
-theorem xErase_noLoses : ∀ c h l, ¬ xErase.Loses c h l := by
-  intro c h l hL
+theorem xErase_noLoses : ∀ c h l, l ≠ 2 → ¬ xErase.Loses c h l := by
+  intro c h l hl2 hL
   simp only [Execution.Loses] at hL
-  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ <;>
-    rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  rcases hL with ⟨d, a, heq⟩ | ⟨d, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_mem_cases (xErase_mem_of heq) with h | h | h <;> cases h
+  · rcases xErase_cases l _ heq with ⟨h1, -⟩ | ⟨h1, he⟩ | ⟨h1, -⟩
+    · subst h1
+      cases heq
+    · subst h1
+      cases he
+    · subst h1
+      exact absurd rfl hl2
 
 /-- The erasure run is spatially safe. -/
 theorem xErase_spatial : Spatial xErase := by
@@ -134,7 +148,10 @@ theorem xErase_temporal : Temporal xErase := by
       subst hctx
       refine ⟨?_, ?_⟩
       · exact ⟨0, Hb.po xErase_po01, Or.inl ⟨1, 0, 1, .data, 0, 0, _, rfl, rfl⟩,
-          fun l _ _ => xErase_noLoses _ _ _⟩
+          fun l h1 h2 => xErase_noLoses _ _ _ (by
+            have a1 := xErase_hb 0 l h1
+            have a2 := xErase_hb l 1 h2
+            omega)⟩
       · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xErase_po01, noCrashBetween_ofList rfl,
           fun f hf => (xErase_noEnds f 0 0 hf).elim⟩
     · exact (hu : False).elim
@@ -214,9 +231,26 @@ theorem xErase_noEffectLeak : Current xErase ∧ NoLeak xErase ∧ Confined xEra
     · intro i c d h a hi
       have hc := xErase_cases i _ hi
       rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro i c h hi hh
-    have hc := xErase_cases i _ hi
-    rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · refine ⟨?_, ?_, ?_⟩
+    · intro i c h hi hh
+      have hc := xErase_cases i _ hi
+      rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c l r hi
+      refine ⟨?_, ?_⟩
+      · intro a ha hai
+        have hc := xErase_cases i _ hi
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · intro w hw hwi
+        have hc := xErase_cases i _ hi
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c₀ c hsx l r hi
+      refine ⟨?_, ?_⟩
+      · intro a ha hai
+        have hc := xErase_cases i _ hi
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · intro w hw hwi
+        have hc := xErase_cases i _ hi
+        rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · intro i c d h a hi
     have hc := xErase_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq

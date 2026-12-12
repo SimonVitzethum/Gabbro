@@ -65,7 +65,7 @@ theorem xEr_noEnds : ∀ f base gen, ¬ xEr.Ends f base gen := by
 
 theorem xEr_noLoses : ∀ c h l, ¬ xEr.Loses c h l := by
   intro c h l hL
-  rcases hL with ⟨_, _, heq⟩ | ⟨_, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ <;>
+  rcases hL with ⟨_, _, heq⟩ | ⟨_, heq⟩ | heq | heq | heq | heq | heq | ⟨_, _, heq⟩ | ⟨d, heq⟩ <;>
     rcases xEr_cases l _ heq with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 theorem xEr_live (i : Nat) (hi : Hb xEr 0 i) : xEr.LiveAt i 0 0 :=
@@ -167,8 +167,21 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
     refine ⟨fun i h e a d hi => ?_, fun i c m ch r a hi => ?_, fun i c d h a hi => ?_⟩ <;>
       rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · show NoLeak xEr
-    intro i c h hi
-    rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    refine ⟨?_, ?_, ?_⟩
+    · intro i c h hi
+      rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c l r hi
+      refine ⟨?_, ?_⟩
+      · intro a ha hai
+        rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · intro w hw hwi
+        rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · intro i c₀ c hsx l r hi
+      refine ⟨?_, ?_⟩
+      · intro a ha hai
+        rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+      · intro w hw hwi
+        rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · show Confined xEr
     intro i c d h a hi
     rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
@@ -187,7 +200,8 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
   · show CryptoHygiene xEr
     refine ⟨fun i h e a d hi n size owner label purpose hc => ?_, fun i c key nonce purpose algo d _ hi => ?_,
       fun i c key dest hi => ?_, fun i c a b dur fa fb hi => ?_,
-      fun i c key dest j h e a d hi => ?_, fun i c key dest j c' a b dur fa fb hi => ?_⟩
+      fun i c key dest j h e a d hi => ?_, fun i c key dest j c' a b dur fa fb hi => ?_,
+      fun i c key dest j c' hh hi => ?_⟩
     · obtain ⟨_, _, _, hn⟩ := hc
       rcases xEr_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;>
         first | (simp only [Ev.alloc.injEq, reduceCtorEq, and_false, false_and] at heq) | cases heq
@@ -214,7 +228,7 @@ theorem extraEr : ∀ j, j < 16 → j + 19 ≠ 32 → (bExtraList xEr PEr).getD 
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_of rfl _ | exact xEr_sharesConfined | exact holdWithin_none _
+    | exact outsideCleared_of rfl rfl _ | exact xEr_sharesConfined | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact crashScoped_noCrash rfl
@@ -238,7 +252,7 @@ theorem extraCr : ∀ j, j < 16 → j + 19 ≠ 33 → (bExtraList xCr PCr).getD 
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl

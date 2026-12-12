@@ -6,10 +6,8 @@ public import Core.Trusted.Axiomatic.Consistent
 public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Axiomatic.Timing
 
-/-
-  The control state of a context of machine B and what its steps read: what an executed instruction still
-  owes, the registers and handles of the control, the values reads return, the handles a context holds in the
-  order machine A keeps them.
+/- The control state of a context of machine B and what its steps read: what an executed instruction still owes, the registers and handles of the control, the values reads return, the handles a
+  context holds in the order machine A keeps them.
 -/
 
 @[expose] public section
@@ -167,6 +165,7 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
       else hs
   | .share _ d h => if d = c then h :: hs else hs
   | .endCtx c' => if c' = c then [] else hs
+  | .switchDomain c' _ => if c' = c then [] else hs
   | .crash => []
   | .preempt c₀ c' hs' => if c' = c then [] else if c₀ = c then hs ++ hs' else hs
   | _ => hs

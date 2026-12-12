@@ -49,7 +49,7 @@ theorem occursAtJoin : occursX.event 28 = some (.join 0 2) := rfl
 
 theorem occursAtEndCtx99 : occursX.event 29 = some (.endCtx 99) := rfl
 
-theorem occursAtSwitchDomain : occursX.event 30 = some (.switchDomain 0 1) := rfl
+theorem occursAtSwitchDomain : occursX.event 42 = some (.switchDomain 0 1) := rfl
 
 theorem occursAtClockRead : occursX.event 31 = some (.clockRead 0 0) := rfl
 
@@ -66,7 +66,7 @@ theorem occursAtRequire : occursX.event 40 = some (.require 0 9) := rfl
 theorem occursAtFence : occursX.event 36 = some (.fence 0 .na) := rfl
 theorem occursAtClause : occursX.event 37 = some (.clause 0 true) := rfl
 theorem occursAtFault : occursX.event 41 = some (.fault 1000 0) := rfl
-theorem occursAtLockWait : occursX.event 42 = some (.lockWait 0 7) := rfl
+theorem occursAtLockWait : occursX.event 30 = some (.lockWait 0 7) := rfl
 theorem occursAtTick : occursX.event 38 = some (.tick 0 0) := rfl
 theorem occursAtTouch : occursX.event 43 = some (.touch 0 0 0) := rfl
 theorem occursAtSpec : occursX.event 44 = some (.spec 0 0 0 0 0 []) := rfl
@@ -159,8 +159,21 @@ theorem xAF_current : Current xAF := by
 
 /-- The allocation-failure run leaks nothing: it ends no context. -/
 theorem xAF_noLeak : NoLeak xAF := by
-  intro i c h hi _
-  rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  refine ⟨?_, ?_, ?_⟩
+  · intro i c h hi _
+    rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · intro i c l r hi
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    · intro w hw hwi
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+  · intro i c₀ c hsx l r hi
+    refine ⟨?_, ?_⟩
+    · intro a ha hai
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
+    · intro w hw hwi
+      rcases xAF_cases _ _ hi with ⟨_, heq⟩; cases heq
 
 /-- Confinement of the allocation-failure run: it grants nothing. -/
 theorem xAF_confined : Confined xAF := by
@@ -248,14 +261,14 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | quarantine _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 19, _, occursAtQuarantine, rfl⟩
   | endCtx _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 27, _, occursAtEndCtx, rfl⟩
   | fault _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 41, _, occursAtFault, rfl⟩
-  | lockWait _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 42, _, occursAtLockWait, rfl⟩
+  | lockWait _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 30, _, occursAtLockWait, rfl⟩
   | touch _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 43, _, occursAtTouch, rfl⟩
   | spec _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 44, _, occursAtSpec, rfl⟩
   | noise _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 45, _, occursAtNoise, rfl⟩
   | writeBack _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 46, _, occursAtWriteBack, rfl⟩
   | spawn _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 25, _, occursAtSpawn, rfl⟩
   | join _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 28, _, occursAtJoin, rfl⟩
-  | switchDomain _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 30, _, occursAtSwitchDomain, rfl⟩
+  | switchDomain _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 42, _, occursAtSwitchDomain, rfl⟩
   | clockRead _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 31, _, occursAtClockRead, rfl⟩
   | crypto _ _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 16, _, occursAtCrypto, rfl⟩
   | wrap _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 15, _, occursAtWrap, rfl⟩

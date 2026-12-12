@@ -130,7 +130,7 @@ theorem cryptoRun_memorySafe : MemorySafe (State.empty fun _ => 0) cryptoRun := 
 
 theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := by
   unfold CryptoHygienic cryptoRun
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · exact allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step ⟨⟨_, rfl, rfl, rfl, Nat.lt_succ_self 0⟩, rfl, (fun n hn => by
         cases hn
@@ -161,6 +161,10 @@ theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := 
     have h2 : j < 6 := (List.getElem?_eq_some_iff.mp hj).1
     interval_cases i <;> cases hi <;> interval_cases j <;> cases hj <;>
       rcases hor with ⟨_, hne⟩ | ⟨_, hne⟩ <;> exact absurd rfl hne
+  · intro i j _ _ dest _ via hi hj _ _
+    have h1 : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
+    have h2 : j < 6 := (List.getElem?_eq_some_iff.mp hj).1
+    interval_cases i <;> cases hi <;> interval_cases j <;> cases hj
 
 theorem cryptoRun_constTime : ConstTime trivialDecl.constDuration (State.empty fun _ => 0) cryptoRun := by
   unfold ConstTime cryptoRun
@@ -194,9 +198,9 @@ theorem cellRun_memorySafe : MemorySafe (State.empty fun _ => 0) cellRun := by
     (allSteps_step (allocAt_safe (B := 2) (fun _ => 0) (cellRun.take 3) rfl)
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
     (allSteps_step (allocAt_safe (B := 3) (fun _ => 0) (cellRun.take 5) rfl)
-    (allSteps_step True.intro
+    (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
     (allSteps_step (allocAt_safe (B := 4) (fun _ => 0) (cellRun.take 7) rfl)
-    (allSteps_step True.intro (allSteps_done _)))))))))
+    (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩ (allSteps_done _)))))))))
 
 theorem cellRun_confinement : Confinement (State.empty fun _ => 0) cellRun := by
   unfold Confinement cellRun
@@ -216,7 +220,7 @@ theorem cellRun_shares : SharesConfinedRun (State.empty fun _ => 0) cellRun := b
 theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0) cellRun := by
   have hctx : ∀ r ∈ cellRun, r.ctx = 0 := oneCtx_of_all rfl
   have hcrypto : CryptoHygienic (State.empty fun _ => 0) cellRun := by
-    refine ⟨?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_⟩
     · exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
         (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
         (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _)))))))))
@@ -226,6 +230,9 @@ theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     · intro i j _ _ dest _ a b _ hi
       have hlt : i < 9 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa only [cellRun, List.length_cons, List.length_nil] using hh
       interval_cases i <;> simp only [cellRun] at hi <;> cases hi
+    · intro i j _ _ dest _ via hi
+      have hlt : i < 9 := by have hh := (List.getElem?_eq_some_iff.mp hi).1; simpa [cellRun] using hh
+      interval_cases i <;> simp only [cellRun] at hi <;> cases hi
   refine ⟨⟨cellRun_memorySafe, ?_, ?_, ?_, hcrypto, ?_, cellRun_confinement, ?_, ?_, ?_,
       raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_, crashImages_of_noCrash (noCrash_of_all rfl), ?_,
       boundsMet_trivial, ?_, ?_⟩,
@@ -233,6 +240,7 @@ theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
       ?_, ?_, ?_, ?_, cellRun_shares, ?_⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first | exact True.intro | rfl | (intro _ h; cases h; done) | (intro h; cases h; done) |
+    exact ⟨fun h => (by cases h), fun _ _ => rfl⟩ |
     exact ⟨fun h => (by cases h), fun _ _ => ⟨rfl, rfl⟩⟩
 
 end Gabbro.Core.Ref

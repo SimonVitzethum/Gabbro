@@ -1,24 +1,15 @@
 module
-
 public import Core.Trusted.Proofs.AB.Agree.NoLeak
 public import Core.Trusted.Proofs.AB.Agree.Temporal
-
-/-
-  A and B agree on cryptographic hygiene. The kind and purpose B finds for a cell are the ones A keeps for
-  it, since the reading creates every cell once with A's kind and purpose; a nonce value A has seen with a
-  key stays seen, so no two operations with one key use one value; a wrap writes into a cell whose handle
-  its context holds, so the cell was created before the wrap and every end of it comes after.
+/- A and B agree on cryptographic hygiene. The kind and purpose B finds for a cell are the ones A keeps for it, since the reading creates every cell once with A's kind and purpose; a nonce
+  value A has seen with a key stays seen, so no two operations with one key use one value; a wrap writes into a cell whose handle its context holds, so the cell was created before the wrap and
+  every end of it comes after.
 -/
-
 @[expose] public section
-
 namespace Gabbro.Core.AB
-
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-
 variable {dR : Option (Nat × Nat)}
-
 /-- The cell of a handle B finds held at `i` was created before `i` in happens-before. -/
 theorem created_hb_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {c : Ctx} {h : Handle} {i : Nat} (hh : (readX dom dR run).Holds c h i) :
@@ -50,10 +41,8 @@ theorem created_hb_of_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     rw [show via.loc = h.base from (congrArg Handle.base hvia).trans hb0,
       show via.gen = h.gen from (congrArg Handle.gen hvia).trans hg0] at hcr
     exact ⟨a0, size, o, lb, kd, p, hcr, Hb.trans hb hsi⟩
-
 theorem toCellKind_key {k : Kind} {e : Bool} (h : toCellKind k e = .key) : k = .key := by
   cases e <;> cases k <;> first | rfl | cases h
-
 /-- A cell A keeps at `τ` with a generation matching a creation B finds was created with A's kind. -/
 theorem created_kind {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤ run.length) {base : Loc} {cell : Cell}
     (hc : ((State.empty dom dR).after (run.take τ)).cells base = some cell) {n size o lb : Nat} {k : CellKind} {p : Nat}
@@ -68,7 +57,6 @@ theorem created_kind {dom : Ctx → Domain} {run : Run} {τ : Nat} (hτ : τ ≤
     injection h with _ _ _ _ _ _ hk
     exact hk.symm
   · exact (reading_freshGen _ run dom n n' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hnn he he').elim
-
 theorem apply_nonces_mono {x : (Loc × Nat) × Nat} (s : State) (r : Step) (h : x ∈ s.noncesSeen) :
     x ∈ (Step.apply s r).noncesSeen := by
   cases r with
@@ -77,7 +65,6 @@ theorem apply_nonces_mono {x : (Loc × Nat) × Nat} (s : State) (r : Step) (h : 
     | none => exact h
     | some n => exact List.mem_cons_of_mem _ h
   | _ => exact h
-
 /-- A nonce value an operation of A used with a key stays seen. -/
 theorem nonce_seen {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Cap} {n : Loc} {p : Nat}
     {a : Option Msg} {d : Nat} (hk : run[k]? = some (.crypto c key (some n) p a d)) :
@@ -96,13 +83,11 @@ theorem nonce_seen {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key :
     intro hm
     rw [show k + 1 + (m + 1) = k + 1 + m + 1 from rfl, after_succ _ run (by omega)]
     exact apply_nonces_mono _ _ (ih (by omega))
-
 theorem apply_keysUsed_mono {x : Loc × Nat} (s : State) (r : Step) (h : x ∈ s.keysUsed) :
     x ∈ (Step.apply s r).keysUsed := by
   cases r with
   | crypto c key nonce p a d => exact List.mem_cons_of_mem _ h
   | _ => exact h
-
 theorem apply_keysOnce_mono {x : Loc × Nat} (s : State) (r : Step) (h : x ∈ s.keysOnce) :
     x ∈ (Step.apply s r).keysOnce := by
   cases r with
@@ -111,7 +96,6 @@ theorem apply_keysOnce_mono {x : Loc × Nat} (s : State) (r : Step) (h : x ∈ s
     | none => exact List.mem_cons_of_mem _ h
     | some n => exact h
   | _ => exact h
-
 /-- A key an operation of A used stays used. -/
 theorem key_used {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Cap} {nonce : Option Loc} {p : Nat}
     {a : Option Msg} {d : Nat} (hk : run[k]? = some (.crypto c key nonce p a d)) :
@@ -130,7 +114,6 @@ theorem key_used {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : C
     intro hm
     rw [show k + 1 + (m + 1) = k + 1 + m + 1 from rfl, after_succ _ run (by omega)]
     exact apply_keysUsed_mono _ _ (ih (by omega))
-
 /-- A key an operation of A used without a nonce stays marked as such. -/
 theorem key_once {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Cap} {p : Nat}
     {a : Option Msg} {d : Nat} (hk : run[k]? = some (.crypto c key none p a d)) :
@@ -149,7 +132,6 @@ theorem key_once {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : C
     intro hm
     rw [show k + 1 + (m + 1) = k + 1 + m + 1 from rfl, after_succ _ run (by omega)]
     exact apply_keysOnce_mono _ _ (ih (by omega))
-
 theorem run_crypto_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Handle}
     {nonce : Option (Nat × Nat)} {p : Nat} {algo : Option Nat} {d : Nat} {nf : Option Nat}
     (he : (readX dom dR run).event k = some (.crypto c key nonce p algo d nf)) :
@@ -167,7 +149,6 @@ theorem run_crypto_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {ke
     subst h1 h4 h6
     exact ⟨key', nonce', algo', rfl, h2.symm, h3, h5⟩
   | _ => cases hs
-
 theorem run_wrap_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key : Handle} {dest : Nat}
     (he : (readX dom dR run).event k = some (.wrap c key dest)) :
     ∃ key', run[k]? = some (.wrap c key' dest) ∧ toHandle key' = key := by
@@ -182,7 +163,6 @@ theorem run_wrap_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {key 
     subst h1 h3
     exact ⟨key', rfl, h2.symm⟩
   | _ => cases hs
-
 /-- The cell of a key A finds of kind key was created in B with kind key and A's purpose. -/
 theorem key_created {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {i : Nat} {r : Step} {key : Cap} (hr : run[i]? = some r) (hu : r.capUsed = some key) {cell : Cell}
@@ -202,13 +182,13 @@ theorem key_created {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
   show some (Ev.alloc c' key.loc cell.size cell.gen cell.owner cell.label .key cell.purpose du' cell.layout) =
     some (Ev.alloc c' key.loc cell.size key.gen cell.owner cell.label .key cell.purpose du' cell.layout)
   rw [hgen]
-
 /-- The reading of a run of A keeps cryptographic hygiene. -/
 theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     CryptoHygiene (readX dom dR run) := by
   refine ⟨fun i h e a d he n size owner label purpose hcr => ?_, fun i c key nonce purpose algo d nf he => ?_,
     fun i c key dest he => ?_, fun i c a b dur fa fb he => ?_, fun i c key dest j h e a d he hj hb hloc hw => ?_,
-    fun i c key dest j c' a b dur fa fb he hj hb hor => ?_⟩
+    fun i c key dest j c' a b dur fa fb he hj hb hor => ?_,
+    fun i c key dest j c' hh he hj hb hloc => ?_⟩
   · -- no access touches a key cell
     obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hget : run[i]? = some run[i] := List.getElem?_eq_getElem hk
@@ -456,7 +436,6 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
           rw [← hgen]; exact hcr
         exact hcy.2 cell hcell (toCellKind_key (created_kind (Nat.le_of_lt hk) hcell hcr').symm)
       | _ => cases hs
-
   · obtain ⟨key', hrw, _⟩ := run_wrap_of he
     obtain ⟨c₁, via₁, E, a₁, d₁, hra, hlocE, _, hkindE, _⟩ := run_access_of hj
     obtain ⟨k, c₂, via₂, w', authBy₂, dur₂, hik, hkj, hrk, hw', hloc'⟩ :=
@@ -483,7 +462,28 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       have h2 : b'.loc = b.base := by rw [← hb']; rfl
       rw [h1, h2]; exact hor
     obtain ⟨k, c₃, via₂, w', authBy₂, dur₂', hik, hkj, hrk, hw', hloc'⟩ :=
-      hR.guar.cryptoHygienic.2.2 i j c key' dest c' a' b' dur hrw hgetj (hR.hb i j hb) hor2
+      hR.guar.cryptoHygienic.2.2.1 i j c key' dest c' a' b' dur hrw hgetj (hR.hb i j hb) hor2
+    have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hrk).1
+    have hrunk : run[k] = Step.access c₃ via₂ w' authBy₂ dur₂' :=
+      Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
+    have hek : (readX dom dR run).event k = some (.access (toHandle via₂)
+        { w' with rf := (if w'.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion (readRun (State.empty dom dR) [] (run.take k)) w'.loc) }
+        (authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃)) dur₂') :=
+      readX_at (dR := dR) (dom := dom) hklt hrunk
+    exact ⟨k, toHandle via₂,
+      { w' with rf := (if w'.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion (readRun (State.empty dom dR) [] (run.take k)) w'.loc) },
+      authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃), dur₂',
+      hek, hw', hloc', hik, hkj⟩
+  · obtain ⟨key', hrw, _⟩ := run_wrap_of he
+    obtain ⟨hk, hs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
+    obtain ⟨via', hrj, hv⟩ := readStep_persist_inv hs.symm
+    have hgetj : run[j]? = some (Step.persist c' via') := by
+      rw [List.getElem?_eq_getElem hk, hrj]
+    have hvia : via'.loc = dest := by
+      subst hv
+      exact hloc
+    obtain ⟨k, c₃, via₂, w', authBy₂, dur₂', hik, hkj, hrk, hw', hloc'⟩ :=
+      hR.guar.cryptoHygienic.2.2.2 i j c key' dest c' via' hrw hgetj (hR.hb i j hb) hvia
     have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hrk).1
     have hrunk : run[k] = Step.access c₃ via₂ w' authBy₂ dur₂' :=
       Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
