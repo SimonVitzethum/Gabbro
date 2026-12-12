@@ -458,7 +458,7 @@ theorem tso_of_sc {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hsc : ScConsistentB x co) : TsoConsistentB x co :=
   ⟨hk, fun a ha => hsc a (Reach_mono (fun _ _ h => tsoStep_scStep h) ha)⟩
 
-"/-- Placeholder for AArch64 consistency in this fragment: definitionally `Rc11ConsistentB`,
+/-- Placeholder for AArch64 consistency in this fragment: definitionally `Rc11ConsistentB`,
     NOT the published Armv8 axiomatic model. Named divergences in this fragment: `ohneLB`
     forbids load buffering without dependencies, which Armv8 allows (its preserved program
     order does not preserve a plain cross-location read→write edge); coherence is stated over
@@ -469,7 +469,7 @@ theorem tso_of_sc {x : Execution} {co : Nat → Nat → Prop}
 def ArmConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
   Rc11ConsistentB x co
 
-"/-- Placeholder for RISC-V 64 consistency in this fragment: definitionally
+/-- Placeholder for RISC-V 64 consistency in this fragment: definitionally
     `Rc11ConsistentB`, NOT the published RVWMO model, with the same named divergences as
     AArch64 (RVWMO's preserved program order likewise does not preserve a plain
     cross-location read→write edge without a dependency, so load buffering is allowed
