@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Platform.Hardware
+public import Core.Trusted.Proofs.Platform.Hardware
 
 /-
   The platforms of the catalogue (PERFECT-MODEL §3.3, step M2): the named target configurations
