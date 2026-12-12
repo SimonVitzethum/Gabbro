@@ -148,7 +148,8 @@ def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=
   x.event l = some (.protect c h) ∨
   x.event l = some (.endCtx c) ∨
   x.event l = some .crash ∨
-  (∃ c₀ hs, x.event l = some (.preempt c₀ c hs))
+  (∃ c₀ hs, x.event l = some (.preempt c₀ c hs)) ∨
+  ∃ d, x.event l = some (.switchDomain c d)
 
 /-- Event `s` gives the context `c` the handle `h`: the creation of the cell (a writable handle, as A
     gives it), a grant or a share to `c`, a protect of a handle `c` held, or a forced exit by `c`
