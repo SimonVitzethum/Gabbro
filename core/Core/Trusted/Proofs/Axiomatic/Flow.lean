@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.Flow
+public import Core.Trusted.Axiomatic.Behaviour
 
 @[expose] public section
 
@@ -24,5 +25,10 @@ theorem CryptoHygiene.wrapClauses_of_noWrap {x : Execution}
     exact absurd hi (h i c key dest)
   · intro i c key dest j _ _ _ _ _ _ hi
     exact absurd hi (h i c key dest)
+
+/-- The clock-freedom premise of the goal's determinism leg is satisfiable: the empty code is
+    clock-free and sequentially consistent only. -/
+theorem clockFree_erfuellbar : ∃ code : Code, Code.ClockFree code ∧ Code.ScOnly code :=
+  ⟨⟨fun _ => none, fun _ => 0⟩, fun pc r h => by cases h, fun pc i h => by cases h⟩
 
 end Gabbro.Core.Axiomatic
