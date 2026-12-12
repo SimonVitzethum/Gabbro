@@ -191,7 +191,7 @@ theorem sbEx_wellFormed : sbEx.WellFormed := by
         cases sbEx_po_cases hjk with
         | inl hp2 => cases hp2.1
         | inr hp2 => cases hp2.1
-  · intro i j hne hev1 hev2 hctx _hof1 _hof2
+  · intro i j e1 e2 hne hev1 hev2 hctx _hof1 _hof2
     rcases sbEx_event_cases hev1 with ⟨hc1, he1⟩ | ⟨hc1, he1⟩ | ⟨hc1, he1⟩ | ⟨hc1, he1⟩ <;>
       rcases sbEx_event_cases hev2 with ⟨hc2, he2⟩ | ⟨hc2, he2⟩ | ⟨hc2, he2⟩ | ⟨hc2, he2⟩ <;>
       cases hc1 <;> cases he1 <;> cases hc2 <;> cases he2 <;>
@@ -262,9 +262,13 @@ theorem sbEx_isWrite_cases {i : Nat} (h : IsWrite sbEx i) :
   rcases sbEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;>
     cases h2
   · exact Or.inl ⟨rfl, ⟨_, _, _, _, hev, rfl⟩⟩
-  · cases hkind
+  · cases hkind with
+    | inl h => cases h
+    | inr h => cases h
   · exact Or.inr ⟨rfl, ⟨_, _, _, _, hev, rfl⟩⟩
-  · cases hkind
+  · cases hkind with
+    | inl h => cases h
+    | inr h => cases h
 
 theorem sbEx_coWellFormed : CoWellFormed sbEx (fun _ _ => False) where
   writes _a _b h := h.elim
@@ -295,7 +299,7 @@ theorem sbEx_rb_cases {r w : Nat} (h : Rb sbEx (fun _ _ => False) r w) :
         first
           | exact Or.inl ⟨rfl, rfl⟩
           | exact Or.inr ⟨rfl, rfl⟩
-          | cases hkind1
+          | (cases hkind1 with | inl h => cases h | inr h => cases h)
           | (obtain ⟨l, hlr, hlw⟩ := hloc
              rcases sbEx_locOf_cases hlr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
                ⟨rfl, rfl⟩ <;>
@@ -333,25 +337,15 @@ theorem sbEx_kohaerent : ∀ a b, Hb sbEx a b → ¬ Eco sbEx (fun _ _ => False)
   intro a b hhb heco
   cases sbEx_hb_cases hhb with
   | inl hh =>
+      obtain ⟨rfl, rfl⟩ := hh
       cases sbEx_eco_cases heco with
-      | inl he =>
-          rw [hh.1, hh.2] at heco
-          rw [he.1, he.2] at heco
-          cases heco
-      | inr he =>
-          rw [hh.1, hh.2] at heco
-          rw [he.1, he.2] at heco
-          cases heco
+      | inl he => cases he.2
+      | inr he => cases he.1
   | inr hh =>
+      obtain ⟨rfl, rfl⟩ := hh
       cases sbEx_eco_cases heco with
-      | inl he =>
-          rw [hh.1, hh.2] at heco
-          rw [he.1, he.2] at heco
-          cases heco
-      | inr he =>
-          rw [hh.1, hh.2] at heco
-          rw [he.1, he.2] at heco
-          cases heco
+      | inl he => cases he.1
+      | inr he => cases he.2
 
 theorem sbEx_not_isSc {i : Nat} (h : IsSc sbEx i) : False := by
   obtain ⟨h1, e1, a1, d1, hev, hsc⟩ := h
@@ -360,10 +354,13 @@ theorem sbEx_not_isSc {i : Nat} (h : IsSc sbEx i) : False := by
     cases hsc
 
 theorem sbEx_psc_acyclic : Acyclic (Psc sbEx (fun _ _ => False)) := by
+  have key : ∀ {u v : Nat}, Reach (Psc sbEx (fun _ _ => False)) u v → IsSc sbEx u := by
+    intro u v huv
+    induction huv with
+    | step hstep => exact hstep.1
+    | trans _ _ ih1 _ih2 => exact ih1
   intro a ha
-  induction ha with
-  | step hstep => exact sbEx_not_isSc hstep.1
-  | trans _ _ ih1 _ih2 => exact ih1
+  exact sbEx_not_isSc (key ha)
 
 theorem sbEx_porf_cases {i j : Nat} (h : Reach (PoRf sbEx) i j) :
     (i = 0 ∧ j = 1) ∨ (i = 2 ∧ j = 3) := by
