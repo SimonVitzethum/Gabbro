@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Annahme/Klausel/Coverage.lean
+  File:      core/Core/Assumption/Clause/Coverage.lean
   Subject:   The `NonEmpty` coverage of every clause kind and the joint satisfiability of the
              premise bundles (PERFECT-MODEL §3, AGENTS.md §3).
 
@@ -13,11 +13,11 @@
 -/
 module
 
-public import Core.Annahme.Klausel.Decision
+public import Core.Assumption.Clause.Decision
 
 @[expose] public section
 
-namespace Gabbro.Core.Annahme.Klausel
+namespace Gabbro.Core.Assumption.Clause
 
 /-- The shared non-degenerate domain of the two premise-bundle examples: one integer in `[0,1]`. -/
 def sharedSig : Signature := ⟨[.int 0 1], []⟩
@@ -139,4 +139,4 @@ theorem clauseCounterexample_satisfiable :
   refine ⟨refusedFormula, testEnv, decide_refused, ?_, refused_cex⟩
   simpa only [refusedFormula, sharedSig] using testEnv_mem
 
-end Gabbro.Core.Annahme.Klausel
+end Gabbro.Core.Assumption.Clause

@@ -5,4 +5,4 @@
 -/
 module
 public import Core.Text.Model
-public import Core.Annahme.DomaeneBeweise.Unentscheidbar
+public import Core.Assumption.DomainProofs.Undecidable

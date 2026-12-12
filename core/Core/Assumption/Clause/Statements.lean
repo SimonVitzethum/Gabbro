@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Annahme/Klausel/Aussagen.lean
+  File:      core/Core/Assumption/Clause/Statements.lean
   Subject:   The pinned proposition-valued obligations of the clause language.
 
   Every obligation is a `Prop` with an `Aussage` name, proved from the coverage and decision
@@ -7,32 +7,32 @@
 -/
 module
 
-public import Core.Annahme.Klausel.Coverage
+public import Core.Assumption.Clause.Coverage
 
 @[expose] public section
 
-namespace Gabbro.Core.Annahme.Klausel
+namespace Gabbro.Core.Assumption.Clause
 
 /-- Each clause kind can be written as a formula that is accepted and as one that is refused. -/
-def ClauseSyntaxAussage : Prop :=
+def ClauseSyntaxStatement : Prop :=
   ∀ k : ClauseKind,
     (∃ φ : Formula, decide φ = .valid) ∧
     (∃ φ : Formula, ∃ e : Env, decide φ = .counterexample e)
 
 /-- A formula decided valid holds on every assignment in its domain. -/
-def ClauseSoundAussage : Prop :=
+def ClauseSoundStatement : Prop :=
   ∀ φ : Formula, ∀ e : Env,
     e ∈ environments φ.sig → decide φ = .valid → Holds e φ
 
 /-- Every returned counterexample is in the domain and falsifies the formula. -/
-def ClauseCompleteAussage : Prop :=
+def ClauseCompleteStatement : Prop :=
   ∀ φ : Formula, ∀ e : Env,
     decide φ = .counterexample e → e ∈ environments φ.sig ∧ ¬ Holds e φ
 
 /-- Correctness and completeness of the decision for the finite domain: acceptance is exactly
     validity on the domain, every refusal witness lies in the domain and falsifies the formula, and
     a formula that is not valid on the domain is always refused. -/
-def ClauseDecisionAussage : Prop :=
+def ClauseDecisionStatement : Prop :=
   ∀ k : ClauseKind, ∀ φ : Formula,
     (clauseDecision k φ = .accepted ↔ ∀ e ∈ environments φ.sig, Holds e φ) ∧
     (∀ e : Env, clauseDecision k φ = .refused ⟨k, e⟩ →
@@ -41,23 +41,23 @@ def ClauseDecisionAussage : Prop :=
       ∃ e : Env, clauseDecision k φ = .refused ⟨k, e⟩)
 
 /-- The soundness premise bundle is jointly satisfiable. -/
-def ClauseSatisfiableAussage : Prop :=
+def ClauseSatisfiableStatement : Prop :=
   ∃ φ : Formula, ∃ e : Env, e ∈ environments φ.sig ∧ Holds e φ
 
-theorem clauseSyntax : ClauseSyntaxAussage := by
+theorem clauseSyntax : ClauseSyntaxStatement := by
   intro k
   rcases clauseKind_refusable k with ⟨⟨φ, hφ⟩, ⟨ψ, e, he, _, _⟩⟩
   exact ⟨⟨φ, hφ⟩, ⟨ψ, e, he⟩⟩
 
-theorem clauseSound : ClauseSoundAussage := by
+theorem clauseSound : ClauseSoundStatement := by
   intro φ e he hv
   exact decide_sound φ hv e he
 
-theorem clauseComplete : ClauseCompleteAussage := by
+theorem clauseComplete : ClauseCompleteStatement := by
   intro φ e h
   exact decide_counterexample φ e h
 
-theorem clauseDecides : ClauseDecisionAussage := by
+theorem clauseDecides : ClauseDecisionStatement := by
   intro k φ
   constructor
   · constructor
@@ -102,8 +102,8 @@ theorem clauseDecides : ClauseDecisionAussage := by
       unfold clauseDecision
       simp only [he]
 
-theorem clauseSatisfiable : ClauseSatisfiableAussage := by
+theorem clauseSatisfiable : ClauseSatisfiableStatement := by
   refine ⟨acceptedFormula, testEnv, ?_, accepted_holds⟩
   simpa only [acceptedFormula, sharedSig] using testEnv_mem
 
-end Gabbro.Core.Annahme.Klausel
+end Gabbro.Core.Assumption.Clause
