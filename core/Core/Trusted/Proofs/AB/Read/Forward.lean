@@ -198,8 +198,8 @@ theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (d
     ∀ i j, Sw (Execution.ofList (readRun s₀ [] run) dom dR) i j → i < j := by
   intro i j hsw
   rcases hsw with ⟨_, _, _, _, h2, e2, a2, d2, _, hj, _, _, _, hrf, _, hij⟩ | hh |
-    ⟨c, c', d, e, hij, hi, hj, hctx, hnocr, _⟩ |
-    ⟨c, c', hi, hj, _, hij⟩ | ⟨hlt, _⟩
+    ⟨c, c', d, e, hij, hi, hj, hctx, _⟩ |
+    ⟨c, c', hi, hj, hij⟩ | ⟨hlt, _⟩
   · exact hij
   · exact hh.1
   · exact hij
