@@ -156,4 +156,11 @@ theorem parseLine_printStmt {s : Stmt} (hs : StmtTextOk s) :
   rw [splitChars_joinWords hs.2]
   exact parse_printStmt hs.1
 
+
+/-- A nonempty word whose characters are all alphanumeric is a word. -/
+theorem wordOk_of_all_isAlphanum {w : List Char} (hne : w ≠ [])
+    (h : ∀ c ∈ w, c.isAlphanum) : WordOk w :=
+  ⟨hne, fun c hc => not_wordSep_of_isAlphanum (h c hc)⟩
+
+
 end Gabbro.Core.Ref
