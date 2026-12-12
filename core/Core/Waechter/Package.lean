@@ -130,17 +130,23 @@ private meta def skipAttribute : Nat → List String → List String
     let depth := depth + (if x.startsWith "[" then 1 else 0) - (if x.endsWith "]" then 1 else 0)
     if depth == 0 then xs else skipAttribute depth xs
 
-/-- Drops leading modifiers and whole `@[…]` attributes (balanced brackets, so an attribute value
-    such as `(priority := 100)` cannot stop the scan early). -/
-private meta def dropModifiers : List String → List String
-  | [] => []
-  | w :: rest =>
+/-- Fuel-bounded worker for `dropModifiers` (the attribute skip returns a sublist that is not a
+    structural tail, so the recursion is on fuel). -/
+private meta def dropModifiersFuel : Nat → List String → List String
+  | 0, ws => ws
+  | _, [] => []
+  | fuel + 1, w :: rest =>
     if w == "private" || w == "protected" || w == "noncomputable" || w == "nonrec" ||
         w == "public" || w == "meta" || w == "scoped" || w == "local" then
-      dropModifiers rest
-    else if w.startsWith "@[" && w.endsWith "]" && w.length > 2 then dropModifiers rest
-    else if w.startsWith "@[" then dropModifiers (skipAttribute 1 rest)
+      dropModifiersFuel fuel rest
+    else if w.startsWith "@[" && w.endsWith "]" && w.length > 2 then dropModifiersFuel fuel rest
+    else if w.startsWith "@[" then dropModifiersFuel fuel (skipAttribute 1 rest)
     else w :: rest
+
+/-- Drops leading modifiers and whole `@[…]` attributes (balanced brackets, so an attribute value
+    such as `(priority := 100)` cannot stop the scan early). -/
+private meta def dropModifiers (ws : List String) : List String :=
+  dropModifiersFuel (ws.length + 1) ws
 
 /-- The line declares a theorem, a lemma or an example at the top level: its first word after attributes
     and modifiers is `theorem`, `lemma` or `example`. Leading whitespace does not exempt a line:

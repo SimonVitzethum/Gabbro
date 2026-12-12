@@ -94,9 +94,29 @@ public meta def coreDeclarations (env : Environment) : Array Name := Id.run do
     parent definition (`declFromEqLikeName`). A user theorem that merely carries an
     equation-shaped component (say `base.eq_1` next to an unrelated `base`) is not exempted:
     only names Lean generated for a real parent count. -/
+private meta def eqnLikeSuffix (s : String) : Bool :=
+  s == "eq_def" || s == "eq_unfold" || (s.startsWith "eq_" && (s.drop 3).isNat)
+
+/-- Matcher equation lemmas `f.match_<n>.eq_<m>`: Lean's registry lookup misses these in a
+    public (non-audit) environment, so check the parent directly: it must be a `match_<n>`
+    declaration that exists in the environment. A user name of this shape therefore needs a
+    real matcher declaration above it, not merely an unrelated parent. -/
+private meta def matcherEquationName (env : Environment) (name : Name) : Bool :=
+  let parts := name.eraseMacroScopes.toString.splitOn "."
+  match parts.reverse with
+  | s :: ms :: _ =>
+    eqnLikeSuffix s && ms.startsWith "match_" && (ms.drop 6).isNat &&
+      (match env.getModuleIdxFor? name with
+       | some idx =>
+         env.header.moduleData[idx.toNat]!.constNames.any (fun (c : Name) =>
+           (c.eraseMacroScopes.toString.splitOn ".").reverse.head? == some ms)
+       | none => false)
+  | _ => false
+
 private meta def generatedEquationName (env : Environment) (name : Name) : Bool :=
   Lean.Meta.Match.isMatchEqnTheorem env name ||
-    (Lean.Meta.declFromEqLikeName env name).isSome
+    (Lean.Meta.declFromEqLikeName env name).isSome ||
+    matcherEquationName env name
 
 /-- Names Lean generates itself and a user never writes: macro-scoped names, internal
     components (`_proof_1`, `_unfold`, `_private.<module>.<index>.…`), the equation lemmas above,

@@ -81,7 +81,7 @@ private meta def decisionGoals (body : Expr) : Array Expr := runST fun world => 
       if name == ``of_decide_eq_true then
         goals.modify (·.push goal)
     return true
-  (← goals.get) ++ natReflGoals body
+  return (← goals.get) ++ natReflGoals body
 
 private meta def decisionErrors (proofs : Array (Name × Array Expr)) : MetaM (Array String) := do
   let mut errors := #[]
