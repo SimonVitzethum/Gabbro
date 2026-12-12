@@ -16,7 +16,14 @@ public import Core.Trusted.Machine
   admissible: `CodeModel.start` is `State.empty` of the text's declared domains and durable
   region by definition (`Goal.Legs2`). That the image a start runs is intact is not part of
   this predicate: it is the platform assumption the goal makes (`Hw.faults` in
-  `Platform.Hardware`), listed with the named assumptions in `Goal.Legs`.
+  `Platform.Hardware`), listed with the named assumptions in `Goal.Legs`. The skeleton's
+  `AdmissibleStart` takes no program or environment argument: a start is the empty start at
+  its declared domains and durable region whatever runs from it; the `E`/`H` parameters of the
+  goal statement's starts enter with the model `M₀`. It is defined independently of loader
+  success, and the loader row of the catalogue states the other half: a loading function that
+  drops no legal boot input — every declared start is delivered as the empty start at exactly
+  its declared domains and durable region. A loader that drops one is caught by the row, and a
+  loader failure at an admissible start stays in scope (`LoaderOk.delivers`).
 -/
 
 @[expose] public section
@@ -68,5 +75,26 @@ theorem admissibleStart_empty (dom : Ctx → Domain) (dur : Option (Nat × Nat))
 theorem admissibleStart_satisfiable (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
     ∃ s : State, AdmissibleStart s :=
   ⟨State.empty dom dur, admissibleStart_empty dom dur⟩
+
+/-- The loader row of the catalogue: a loading function from a boot input (the declared
+    domains and durable region) to a start, or failure, that drops no legal boot input —
+    every declared start is delivered as the empty start at exactly its declared domains and
+    durable region. -/
+def LoaderOk (load : (Ctx → Domain) → Option (Nat × Nat) → Option State) : Prop :=
+  ∀ dom dur, load dom dur = some (State.empty dom dur)
+
+/-- The loader that hands the declared start over unchanged. -/
+def canonicalLoader (dom : Ctx → Domain) (dur : Option (Nat × Nat)) : Option State :=
+  some (State.empty dom dur)
+
+/-- Every declared start is delivered by a loader that drops nothing, as an admissible start. -/
+theorem LoaderOk.delivers {load : (Ctx → Domain) → Option (Nat × Nat) → Option State}
+    (h : LoaderOk load) (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
+    ∃ s, load dom dur = some s ∧ AdmissibleStart s :=
+  ⟨State.empty dom dur, h dom dur, admissibleStart_empty dom dur⟩
+
+/-- The loader row holds: the canonical loader drops no declared start. -/
+theorem canonicalLoader_ok : LoaderOk canonicalLoader :=
+  fun dom dur => rfl
 
 end Gabbro.Core.Ref
