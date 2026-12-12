@@ -301,10 +301,9 @@ theorem sbEx_rb_cases {r w : Nat} (h : Rb sbEx (fun _ _ => False) r w) :
           | exact Or.inr ⟨rfl, rfl⟩
           | (cases hkind1 with | inl h => cases h | inr h => cases h)
           | (obtain ⟨l, hlr, hlw⟩ := hloc
-             rcases sbEx_locOf_cases hlr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-               ⟨rfl, rfl⟩ <;>
-             rcases sbEx_locOf_cases hlw with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-               ⟨rfl, rfl⟩)
+             rcases sbEx_locOf_cases hlr with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
+             rcases sbEx_locOf_cases hlw with ⟨h3, h4⟩ | ⟨h3, h4⟩ | ⟨h3, h4⟩ | ⟨h3, h4⟩ <;>
+             cases h1 <;> cases h2 <;> cases h3 <;> cases h4)
 
 theorem sbEx_eco_cases {i j : Nat} (h : Eco sbEx (fun _ _ => False) i j) :
     (i = 1 ∧ j = 2) ∨ (i = 3 ∧ j = 0) := by
@@ -389,8 +388,8 @@ theorem sbEx_porf_cases {i j : Nat} (h : Reach (PoRf sbEx) i j) :
 theorem sbEx_ohneLB : Acyclic (PoRf sbEx) := by
   intro a ha
   cases sbEx_porf_cases ha with
-  | inl h => rw [h.1, h.2] at ha; cases ha
-  | inr h => rw [h.1, h.2] at ha; cases ha
+  | inl h => cases h.1; cases h.2
+  | inr h => cases h.1; cases h.2
 
 /-- The store-buffering execution at relaxed orders satisfies the RC11-shaped consistency of
     machine B at the empty write order: the allowed outcome dual to `sb_sc_verboten`. -/
