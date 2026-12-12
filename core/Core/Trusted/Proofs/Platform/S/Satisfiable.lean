@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Platform.S.Contract
 public import Core.Trusted.Platform.S.Legs
 public import Core.Trusted.Platform.S.Machine
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -102,9 +103,10 @@ theorem wit_alloc_of {c b s l : Nat} (h : Allocates witTrace witImg c b s l) :
 
 /-- Satisfiable: `Disjoint` holds on a trace with a real allocation whose layout slot has width `8`. -/
 theorem disjoint_erfuellbar : ∃ img tr, Disjoint tr img ∧
-    ∃ c b s l, Allocates tr img c b s l ∧ (0, 8) ∈ l ∧ s = 4096 := by
-  refine ⟨witImg, witTrace, ⟨?_, ?_, ?_⟩, 1, 2 ^ 32, 4096, 0, ⟨0, 0, [(0, 8)], wit_op_alloc⟩,
-    List.mem_singleton_self _, rfl⟩
+    ∃ c b s lb k p ly, Allocates tr img c b s lb ∧ tr.op img c = some (.alloc b s lb k p ly) ∧
+      (0, 8) ∈ ly ∧ s = 4096 := by
+  refine ⟨witImg, witTrace, ⟨?_, ?_, ?_⟩, 1, 2 ^ 32, 4096, 0, 0, 0, [(0, 8)],
+    ⟨0, 0, [(0, 8)], wit_op_alloc⟩, wit_op_alloc, List.mem_singleton_self _, rfl⟩
   · intro c b s l halloc
     obtain ⟨hc, hb, hs, -, -⟩ := wit_alloc_of halloc
     subst hc; subst hb; subst hs
@@ -345,7 +347,7 @@ theorem exec_erfuellbar : ∃ s e s', SStep (fun _ => some (.cmp .rax .rax)) gen
     (`SStep.spec` with the script `[.exec]`), where `Transient.exec` demands `encodable` too. -/
 theorem transient_movRI_erfuellbar : ∃ s s' obs,
     SStep (fun _ => some (.movRI .rax 5)) genericOs shwZero s (.spec 0 [.exec] obs) s' ∧
-      (.movRI .rax 5).encodable = true ∧ 5 < 2 ^ 64 := by
+      (SInstr.movRI .rax 5).encodable = true ∧ 5 < 2 ^ 64 := by
   refine ⟨SState.start genericOs, _, _, ?_,
     by simp only [SInstr.encodable, decide_eq_true_eq]; omega, by omega⟩
   refine SStep.spec rfl rfl rfl ?_
@@ -360,9 +362,7 @@ theorem trap_erfuellbar : ∃ s s', SStep (fun a => if a = 0 then some (.div .ra
       (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 := by
   refine ⟨SState.start genericOs, _, SStep.trap rfl rfl rfl rfl (fun h => h.1 rfl), ?_⟩
   · intro j t hj
-    change ((SState.start genericOs).threads j).map
-      (fun u => { u with done := true, buf := [],
-        reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
+    change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := [], reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
     cases h : (SState.start genericOs).threads j with
     | none => rw [h] at hj; cases hj
     | some u =>

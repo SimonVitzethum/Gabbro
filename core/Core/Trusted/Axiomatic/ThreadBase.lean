@@ -175,20 +175,20 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
 def Execution.heldList (x : Execution) (c : Ctx) (n : Nat) : List Handle := ((List.range n).filterMap x.event).foldl (heldStep c) []
 
 /-- How an event changes the locks held (the first fold) and the tickets with their next numbers (the second), as A records them. -/
-def lockStep (lk : Lock → Option (Ctx × Nat)) : Ev → Lock → Option (Ctx × Nat)
+def lockStep (lk : Nat → Option (Ctx × Nat)) : Ev → Nat → Option (Ctx × Nat)
   | .lockAcquire c l rank => fun l' => if l' = l then some (c, rank) else lk l'
   | .lockRelease _ l => fun l' => if l' = l then none else lk l'
   | .crash => fun _ => none
   | _ => lk
-def ticketStep (tk : (Ctx → Lock → Option Nat) × (Lock → Nat)) : Ev → (Ctx → Lock → Option Nat) × (Lock → Nat)
+def ticketStep (tk : (Ctx → Nat → Option Nat) × (Nat → Nat)) : Ev → (Ctx → Nat → Option Nat) × (Nat → Nat)
   | .lockAcquire c l _ => ((fun c' => if c' = c then (fun l' => if l' = l then none else tk.1 c l') else tk.1 c'), tk.2)
   | .lockWait c l => ((fun c' => if c' = c then (fun l' => if l' = l then some (tk.2 l) else tk.1 c l') else tk.1 c'), (fun l' => if l' = l then tk.2 l + 1 else tk.2 l))
   | .crash => (fun _ _ => none, tk.2)
   | _ => tk
 
 /-- The locks held before event `i` and the tickets outstanding with their next numbers before it, folded from the events before it. -/
-def Execution.locksAt (x : Execution) (i : Nat) : Lock → Option (Ctx × Nat) := ((List.range i).filterMap x.event).foldl lockStep (fun _ => none)
-def Execution.ticketsAt (x : Execution) (i : Nat) : (Ctx → Lock → Option Nat) × (Lock → Nat) := ((List.range i).filterMap x.event).foldl ticketStep (fun _ _ => none, fun _ => 0)
+def Execution.locksAt (x : Execution) (i : Nat) : Nat → Option (Ctx × Nat) := ((List.range i).filterMap x.event).foldl lockStep (fun _ => none)
+def Execution.ticketsAt (x : Execution) (i : Nat) : (Ctx → Nat → Option Nat) × (Nat → Nat) := ((List.range i).filterMap x.event).foldl ticketStep (fun _ _ => none, fun _ => 0)
 
 /-! What a read sees in a list of events: the newest update of a word that still holds. -/
 
