@@ -8,8 +8,7 @@ public import Core.Trusted.Runs.Forms
   a shadow of its registers. A branch puts the label and the answers of its register on the control of the
   context until the branch joins, at the nearest address every way on from it comes to (`Code.joinAt`); a
   branch without one stays on the control for the rest of the start. Every value written under a control
-  carries it, a handle chosen by an index carries the index, and a payload taken from an answer carries the
-  answer. A branch that runs again (a loop) keeps the labels it gathered and depends on its newest answers
+  carries it, a handle chosen by an index carries the index, and a payload taken from an answer carries the answer. A branch that runs again (a loop) keeps the labels it gathered and depends on its newest answers
   only. A value a context keeps in memory carries the label of its cell (the flow legs bound what is written
   there); its answers are followed through registers, control and the words it stores and loads again.
 -/
@@ -219,7 +218,7 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
     match took with
     | some (q, a) => { sh with taken := fun x => if x = q then a else sh.taken x }
     | none => sh
-  | .clock r => { sh with lab := fun q => if q = r then post q ||| lb ||| sh.course else sh.lab q
+  | .clock r => { sh with lab := fun q => if q = r then post q ||| lb ||| sh.course ||| (1 <<< 64) else sh.lab q
                           ans := fun q => if q = r then as else sh.ans q }
   | _ =>
     { sh with
@@ -295,8 +294,8 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
     zero (every level sees it), a write, an end, an erasure, a narrowing, a wrap or a passing on of a handle
     within its cell (a write under a control above level zero only into a cell of the context's own domain,
     whose secrets erasure clears when the domain is left), a creation within the cell's label, a change of
-    domain within the level of that domain,
-    and a start, a join, taking and releasing a lock, the end of a context and forcing one out only at
+    domain within the level of that domain, and a value a clock read carries the top bit (the ticks of
+    every context are in it), and a start, a join, taking and releasing a lock, the end of a context and forcing one out only at
     level zero, with a course at level zero (no branch on data above it since the context started): they
     decide which contexts can act, and when, which every scheduler sees (it never runs a context that cannot
     act). -/

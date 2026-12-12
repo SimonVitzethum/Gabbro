@@ -116,7 +116,7 @@ def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys
 def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :=
   ∀ tr, Trace (M.step p h) (M.init p) tr → ∃ tr', Trace (M.step p h) (M.init p) tr' ∧
     (M.readOf p tr').SecretsZero (M.decl p).outside ℓ ∧
-    (M.readOf p tr').lowInputs (M.decl p).outside h.isolated ℓ = (M.readOf p tr).lowInputs (M.decl p).outside h.isolated ℓ ∧
+    (M.readOf p tr').lowInputs (M.decl p).outside h.wall h.isolated ℓ = (M.readOf p tr).lowInputs (M.decl p).outside h.wall h.isolated ℓ ∧
     noiseOf tr' = noiseOf tr ∧
     (M.readOf p tr').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
         (M.decl p).level h.isolated ℓ =
@@ -129,7 +129,7 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
     the shared timing cells as co-resident software probes them, and which contexts can act after each step
     (the scheduler, which never runs a context that cannot act, sees it). -/
 noncomputable def CodeModel.lowObs (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (tr : List Choice) :
-    List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List (Ctx → Prop) :=
+    List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) :=
   ((M.readOf p tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
       (M.decl p).level h.isolated ℓ, sharedSeen h tr, enabledSeen (M.code p) (M.decl p) h (M.init p) tr)
 
@@ -137,10 +137,10 @@ noncomputable def CodeModel.lowObs (M : CodeModel) (p : String) (h : Hw) (ℓ : 
     of the execution it has reached and, as over A, the timing cells it shares and which contexts can add an
     event after each step. -/
 noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (hs : List Execution) :
-    List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List (Ctx → Prop) :=
+    List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) :=
   ((lastExec (M.initDom p) hs).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
     (M.decl p).level h.isolated ℓ, (lastExec (M.initDom p) hs).sharedSeen h.outsideTouches h.wall,
-    enabledSeenB (M.execsB p h) (M.decl p) (M.initDom p) hs)
+    enabledSeenB (M.execsB p h) (M.decl p) h.wall (M.initDom p) hs)
 
 /-- The contexts program `p` declares as devices: their liveness is the device's named assumption. -/
 def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => dv.2.1 == c
@@ -215,14 +215,13 @@ def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Lis
    x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnsConfined x d.device, LockRanked x, ErasesOrdered x,
    Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches]
 
-/-- On the infinite run `state`, `label` of program `p` with finitely many faults (a fairness premise of the
-    hardware), every started context of the program (no device) that has not ended advances again, unless the
-    hardware or the host crashes the machine first. -/
+/-- On the infinite run `state`, `label` of program `p` with finitely many faults and crashes (a fairness premise of the
+    hardware), every started context of the program (no device) that has not ended advances again, unless it is ended. -/
 def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (label : Nat → Option CEv) :
     Prop :=
-  (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ ∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) →
+  (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧ label m ≠ some (.env .crash)) →
   ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → deviceCtx p c = false →
-    (state n).ref.ended c = false → ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) (deviceCtx p) (M.decl p).outside state label m c ∨ label m = some (.env .crash) ∨
+    (state n).ref.ended c = false → ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) (deviceCtx p) (M.decl p).outside state label m c ∨
       (state m).ref.ended c = true)
 
 /-- Every context of program `p` (no device) that a run reached started and not ended waits for the outside or

@@ -127,7 +127,7 @@ def FairChainB (E : Execution → Prop) (xs : Nat → Execution) : Prop :=
 /-- A chain fair with bound `b`, counted in steps as A counts them (`chainSteps`, the outside parties
     `outside`): a context that can act throughout a stretch of fewer than `b` steps acts in it. -/
 def BoundedFairChainB (E : Execution → Prop) (outside : Ctx → Bool) (b : Nat) (xs : Nat → Execution) : Prop :=
-  ∀ n c, (∀ m, n ≤ m → chainSteps xs outside n m < b → EnabledB E (xs m) c) →
+  0 < b → ∀ n c, (∀ m, n ≤ m → chainSteps xs outside n m < b → EnabledB E (xs m) c) →
     ∃ m e, n ≤ m ∧ chainSteps xs outside n m < b ∧ chainEvent xs m = some e ∧ e.ctx = c ∧
       (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
 
@@ -178,7 +178,7 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       h ∈ x.heldList d x.size → h.write = true → h.base = (u.cap k).base → h.gen = (u.cap k).gen →
       (∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧ u.reg off < size ∧
         (∀ f, x.Ends f h.base h.gen → f < n) ∧ (∀ k, x.event k = some .crash → k < n)) →
-      x.event i = some (.ask d q) →
+      x.event i = some (.ask d q) → x.NotEnded d → x.StartedThisStart d →
       (∀ k, i < k → x.event k ≠ some .crash) →
       (∀ j msg, x.event j = some (.recv d msg) → msg.qid = q → ∃ k, j < k ∧ x.event k = some .crash) →
       x.WaitingB code hw device c
@@ -187,8 +187,8 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
     is started since the last crash (as in A, whether or not it has acted yet), every execution in `E` it reaches without a crash and without having ended
     since, however the run went on, extends again, without a crash or a fault, to one in `E` in which the context advances
     with a synchronising event: no context is stuck for ever, so a deadlock is a violation. And on every infinite
-    fair chain of executions in `E` with finitely many faults of memory and registers, a context started since the last crash that has not ended advances
-    again, unless the machine crashes or the context can never act again; waiting for the outside counts as
+    fair chain of executions in `E` with finitely many faults and crashes, a context started since the last crash that has not ended advances
+    again, unless the context can never act again; waiting for the outside counts as
     advancing (`WaitingB`, as A's `Waiting`). As in A, where a crash leaves only context `0` started, progress
     is owed per start. -/
 def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device : Ctx → Bool) : Prop :=
@@ -197,8 +197,8 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
     ∃ z, E z ∧ y.Extends z ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧ (∀ l v, z.event i ≠ some (.fault l v)) ∧
       ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧ ∃ i, y.size ≤ i ∧ z.AdvancesIn (fun d => outside d && !device d) c i) ∧
   ∀ xs, ChainB E xs → FairChainB E xs → (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
-    ∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) → ∀ n c, outside c = false → (xs n).StartedThisStart c → (xs n).NotEnded c →
-    ∃ m, n ≤ m ∧ ((xs (m + 1)).AdvancesIn (fun d => outside d && !device d) c (xs m).size ∨ chainEvent xs m = some .crash ∨
+    (∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) ∧ chainEvent xs m ≠ some .crash) → ∀ n c, outside c = false → (xs n).StartedThisStart c → (xs n).NotEnded c →
+    ∃ m, n ≤ m ∧ ((xs (m + 1)).AdvancesIn (fun d => outside d && !device d) c (xs m).size ∨
       (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c)
 
 /-- Availability in B, counted in steps of A (`Ev.endsStep`: an instruction is one step, as are the events of
@@ -216,10 +216,11 @@ def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
     ∃ z, E z ∧ y.Extends z ∧ z.stepsIn (fun d => outside d && !device d) y.size z.size < n ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧
       (∀ l v, z.event i ≠ some (.fault l v)) ∧ ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧
       ∃ i, y.size ≤ i ∧ z.AdvancesIn (fun d => outside d && !device d) c i) ∧
-  ∀ b xs, ChainB E xs → BoundedFairChainB E (fun d => outside d && !device d) b xs → ∀ k c d n, outside c = false → share d = some n →
+  ∀ b xs, ChainB E xs → BoundedFairChainB E (fun d => outside d && !device d) b xs → 0 < b →
+    (∃ N, ∀ m, N ≤ m → chainEvent xs m ≠ some .crash) → ∀ k c d n, outside c = false → share d = some n →
     (xs k).CurrentDomain c d → (xs k).NotEnded c →
     ∃ m, k ≤ m ∧ chainSteps xs (fun d => outside d && !device d) k m < n * b ∧
       ((xs (m + 1)).AdvancesIn (fun d => outside d && !device d) c (xs m).size ∨
-      chainEvent xs m = some .crash ∨ (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c)
+      (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c)
 
 end Gabbro.Core.Axiomatic

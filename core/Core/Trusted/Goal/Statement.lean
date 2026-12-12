@@ -129,7 +129,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧ DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
-    SysExecB (fun k => M.execsB (ps.getD k "") (hs k)) ps.length w xs dlv ∧ SysIntactB w ps.length xs dlv ∧
+    SysExecB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel) ps.length w xs dlv ∧ SysIntactB w ps.length xs dlv ∧
     LinksFlow (fun k => M.decl (ps.getD k "")) w ∧ ∃ k i j, dlv k i = some j) ∧
   (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink) (trs : Nat → S.STrace)
     (dlv : Nat → Nat → Option Nat), w ≠ [] ∧
@@ -141,8 +141,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Nat → Execution) (dlvs : Nat → Nat → Nat → Option Nat),
     w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧ (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
-    SysChainB (fun k => M.execsB (ps.getD k "") (hs k)) ps.length w xs dlvs ∧
-    FairSysChainB (fun k => M.execsB (ps.getD k "") (hs k)) ps.length w xs dlvs ∧
+    SysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel) ps.length w xs dlvs ∧
+    FairSysChainB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => (M.decl (ps.getD k "")).qlabel) ps.length w xs dlvs ∧
     (∀ t k i, k < ps.length → (xs t k).event i ≠ some .crash) ∧
     (∀ t k i, (sendWire w (xs t) k i).isSome → ∃ t', (dlvs t' k i).isSome)) ∧
   (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink) (trs : Nat → Nat → S.STrace)
@@ -302,8 +302,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     A'.Valid (M.code p) (M.decl p) h (M.init p) ∧ A'.OncePerAsk (M.decl p) (M.init p) ∧ A'.Blind (M.code p) (M.decl p) h (M.init p) ∧ Neighbour (M.init p) q A A' ∧
     (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A' hs ∧ A hs ≠ A' hs ∧
       beforeHw hs = hs) ∧
-    ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) → Prop, probOf (M.decl p) (M.init p) A (fun h => T (sendsOf (beforeHw h))) k ≠
-      probOf (M.decl p) (M.init p) A' (fun h => T (sendsOf (beforeHw h))) k) ∧
+    ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop, probOf (M.decl p) (M.init p) A (fun hs => T (sendsOf (beforeHw hs), sendTimes h (beforeHw hs))) k ≠
+      probOf (M.decl p) (M.init p) A' (fun hs => T (sendsOf (beforeHw hs), sendTimes h (beforeHw hs))) k) ∧
   (∃ p h q pr r b, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
     (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
     A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.code p) (M.decl p) h (M.init p) ∧
@@ -330,9 +330,9 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     NeighbourB (M.initDom p) q A A' ∧
     (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ ReachedB (M.decl p) (M.initDom p) A' hs ∧ A hs ≠ A' hs ∧
       beforeHwB hs = hs) ∧
-    ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) → Prop,
-      probB (M.decl p) (M.initDom p) A (fun h => T (lastExec (M.initDom p) (beforeHwB h)).sends) k ≠
-        probB (M.decl p) (M.initDom p) A' (fun h => T (lastExec (M.initDom p) (beforeHwB h)).sends) k) ∧
+    ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop,
+      probB (M.decl p) (M.initDom p) A (fun hs => T ((lastExec (M.initDom p) (beforeHwB hs)).sends, (lastExec (M.initDom p) (beforeHwB hs)).sendTimes h.wall)) k ≠
+        probB (M.decl p) (M.initDom p) A' (fun hs => T ((lastExec (M.initDom p) (beforeHwB hs)).sends, (lastExec (M.initDom p) (beforeHwB hs)).sendTimes h.wall)) k) ∧
   (∃ p h q pr r b, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
     (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧ A.Blind (M.execsB p h) (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧

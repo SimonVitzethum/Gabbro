@@ -5,8 +5,7 @@ public import Core.Trusted.Runs.CodeTransient
 public import Core.Trusted.Reach
 
 /-
-  Infinite runs of machine A and the fairness of hardware and host. At every step a context acts, the
-  outside acts, or nothing happens; a run that waits forever while nothing can act is a run (a deadlock is
+  Infinite runs of machine A and the fairness of hardware and host. At every step a context acts, the outside acts, or nothing happens; a run that waits forever while nothing can act is a run (a deadlock is
   not hidden behind a crash). A context is enabled in a state when it can act there. Hardware and host are
   fair when every context that is enabled again and again also acts again and again (strong fairness).
   Fairness says nothing about the outside: it answers, writes and crashes as it likes, only it cannot keep
@@ -79,7 +78,7 @@ inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Pro
       cap.gen = ((u.ctl c).cap k).gen →
       (∃ cell, u.ref.cells cap.loc = some cell ∧ cell.gen = cap.gen ∧ cell.state = .live ∧
         ((u.ctl c).cap k).loc + (u.ctl c).reg off < cap.loc + cell.size) →
-      (d, q) ∈ u.ref.askedBy →
+      (d, q) ∈ u.ref.askedBy → u.ref.ended d = false → u.ref.started d = true →
       newestReceived u.ref d q = none → Waiting code device u c
 
 /-- A step that completes a synchronisation with another context or reaches the outside: a context is started
@@ -119,13 +118,13 @@ def AdvancesAt (code : Code) (device outside : Ctx → Bool) (state : Nat → CS
     of `k` steps acts within it. -/
 def BoundedFairRun (code : Code) (decl : Decl) (hw : Hw) (k : Nat) (state : Nat → CSys)
     (label : Nat → Option CEv) : Prop :=
-  ∀ n c, (∀ m, n ≤ m → m < n + k → Enabled code decl hw (state m) c) → ∃ m, n ≤ m ∧ m < n + k ∧ ActsAt label m c
+  0 < k → ∀ n c, (∀ m, n ≤ m → m < n + k → Enabled code decl hw (state m) c) → ∃ m, n ≤ m ∧ m < n + k ∧ ActsAt label m c
 
 /-- Availability of the declared shares, as B's `SharesKeptB`: from every reached state a started context of the
     program (no device) that has not ended and runs in a domain with share `n` waits for the outside or can go
     on, within `n` steps and without a crash or a fault, to a synchronising step; and on every infinite run on
-    which hardware and host are fair with bound `k`, a started context of the program (no device) that has not ended and runs in a domain with share `n` advances
-    within `n * k` steps, unless the hardware or the host crashes the machine first or it is forced out. -/
+    which hardware and host are fair with bound `k`, a started context of the     program (no device) that has not ended and runs in a domain with share `n` advances
+    within `n * k` steps on runs with finitely many crashes, unless it is forced out. -/
 def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx → Bool) : Prop :=
   (∀ es u c n, ReachesBy (CStep code decl hw) u₀ es u → u.ref.started c = true → decl.outside c = false →
     device c = false → u.ref.ended c = false → decl.share (u.ref.dom c) = some n →
@@ -134,11 +133,11 @@ def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx
         ∀ c' pc r v cap, e ≠ some (.glitch c' pc r v cap)) ∧
       CStep code decl hw u' (some (CEv.act c (some st) v d cell w)) t ∧ st.synchronizes decl.outside = true ∧
       st.givesFresh u'.ref) ∧
-  ∀ k state label, IsInfRun code decl hw u₀ state label → BoundedFairRun code decl hw k state label →
-    ∀ i c n, (state i).ref.started c = true → decl.outside c = false → device c = false →
+  ∀ k state label, IsInfRun code decl hw u₀ state label → BoundedFairRun code decl hw k state label → 0 < k →
+    (∃ N, ∀ m, N ≤ m → label m ≠ some (.env .crash)) → ∀ i c n, (state i).ref.started c = true → decl.outside c = false → device c = false →
       (state i).ref.ended c = false →
       decl.share ((state i).ref.dom c) = some n →
-      ∃ m, i ≤ m ∧ m < i + n * k ∧ (AdvancesAt code device decl.outside state label m c ∨ label m = some (.env .crash) ∨
+      ∃ m, i ≤ m ∧ m < i + n * k ∧ (AdvancesAt code device decl.outside state label m c ∨
         (state m).ref.ended c = true)
 
 end Gabbro.Core.Ref
