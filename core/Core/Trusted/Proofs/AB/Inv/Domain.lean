@@ -194,7 +194,7 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).StartDomainAt c τ d := by
     intro s c0 d hs hsp hlastsp
     have hes := reading_at_step (s₀ := State.empty dom dR) hsp
-    have hhb : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Hb s τ := by
+    have hhb : Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR) s τ := by
       by_cases hcr : ∃ k, s < k ∧ k < τ ∧ run[k]? = some .crash
       · obtain ⟨k, hsk, hkτ, hk⟩ := hcr
         have hkB : (readRun (State.empty dom dR) [] run)[k]? = some .crash := reading_at_step hk
