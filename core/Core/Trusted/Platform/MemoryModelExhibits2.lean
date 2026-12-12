@@ -417,11 +417,11 @@ theorem mpEx_consistent : Rc11ConsistentB mpEx (fun _ _ => False) :=
   ⟨mpEx_wellFormed, mpEx_readsFromReal, mpEx_sourcesWrite, mpEx_coWellFormed,
     mpEx_kohaerent, mpEx_atom, mpEx_psc_acyclic, mpEx_ohneLB⟩
 
-/-- The relaxed message-passing execution is AArch64-consistent in this fragment. -/
+/-- The relaxed message-passing execution satisfies the AArch64 placeholder of this fragment. -/
 theorem mpEx_arm : ArmConsistentB mpEx (fun _ _ => False) :=
   mpEx_consistent
 
-/-- The relaxed message-passing execution is RISC-V-consistent in this fragment. -/
+/-- The relaxed message-passing execution satisfies the RISC-V placeholder of this fragment. -/
 theorem mpEx_riscv : RiscVConsistentB mpEx (fun _ _ => False) :=
   mpEx_consistent
 
