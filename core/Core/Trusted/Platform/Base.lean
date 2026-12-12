@@ -70,7 +70,7 @@ theorem BaseExpr.eval_binop {l : Ctl} {o : ArithOp} {a b : BaseExpr .word} :
 
 theorem BaseExpr.eval_msgPayload {l : Ctl} {r : Reg} :
     BaseExpr.eval l (.msgPayload r) = (l.msg r).elim 0 Msg.payload := by
-  show (l.msg r).map Msg.payload |>.getD 0 = (l.msg r).elim 0 Msg.payload
+  show Option.getD ((l.msg r).map Msg.payload) 0 = (l.msg r).elim 0 Msg.payload
   cases l.msg r <;> rfl
 
 theorem BaseExpr.eval_msgPresent {l : Ctl} {r : Reg} :
