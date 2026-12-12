@@ -262,7 +262,7 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
     rfl
   have hholds12 : HoldsWith witTrace witImg 0 (2 ^ 32) 2 false := by
     refine HoldsWith.given (w' := true) hb12 hnc12 ?_ (fun h => by cases h) ?_
-    · exact Or.inl ⟨4096, [(0, 8)], halloc1, hthread1, rfl⟩
+    · exact Or.inl ⟨4096, 0, halloc1, hthread1, rfl⟩
     · intro l hl1 hl2 _
       have h1 : 1 < l := shb_lt hl1
       have h2 : l < 2 := shb_lt hl2
