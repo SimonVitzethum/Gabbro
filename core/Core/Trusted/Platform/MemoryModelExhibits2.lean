@@ -401,7 +401,7 @@ theorem mpEx_ohneLB : Acyclic (PoRf mpEx) := by
   intro a ha
   exact absurd (mpEx_porf_lt ha) (Nat.lt_irrefl a)
 
-theorem mpEx_atom : ∀ w u w', Rf mpEx w u → IsRmw mpEx u →
+theorem mpEx_atom : ∀ (w u w' : Nat), Rf mpEx w u → IsRmw mpEx u →
     (fun _ _ => False) w w' → ¬ (fun _ _ => False) w' u := by
   intro w u w' hrf hrmw _hco
   have hcases := mpEx_rf_cases hrf
