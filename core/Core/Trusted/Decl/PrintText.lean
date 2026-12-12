@@ -39,8 +39,8 @@ def splitStep (sep : Char → Bool) (ch : Char) (acc : List (List Char)) : List 
 
 theorem splitChars_eq (sep : Char → Bool) (cs : List Char) :
     splitChars sep cs =
-      (cs.foldr (splitStep sep) [[]]).filter (fun w => !w.isEmpty) := by
-  simp only [splitChars, splitStep]
+      (cs.foldr (splitStep sep) [[]]).filter (fun w => !w.isEmpty) :=
+  rfl
 
 theorem foldr_splitStep_ne_nil {sep : Char → Bool} {cs : List Char} {a : List Char}
     {acc : List (List Char)} :
@@ -70,7 +70,8 @@ theorem foldr_splitStep_append_word {sep : Char → Bool} {w cs : List Char}
     have hw' : ∀ x ∈ w, ¬ sep x := fun x hx => hw x (List.mem_cons_of_mem c hx)
     obtain ⟨x, xs, hx⟩ := List.exists_cons_of_ne_nil
       (foldr_splitStep_ne_nil (sep := sep) (cs := cs) (a := a) (acc := acc))
-    simp only [List.cons_append, List.foldr_cons, hx, ih hw', hc, ite_false, splitStep]
+    simp only [List.cons_append, List.foldr_cons, hx, ih hw', hc, Bool.false_eq_true, ite_false,
+      splitStep]
 
 theorem splitChars_joinWords {ws : List (List Char)} (h : ∀ w ∈ ws, WordOk w) :
     splitChars wordSep (joinWords ws) = ws := by
