@@ -38,7 +38,7 @@ private meta def positiveAesopBound (ts : Array TokenAt) (first stop : Nat) (fie
   (List.range' first (stop - first)).any fun i =>
     ts[i]?.any (·.text == field) &&
     ts[i + 1]?.any (·.text == ":=") &&
-    (ts[i + 2]?.bind (·.text.toNat?)).any (· > 0)
+    (ts[i + 2]?.bind (·.text.toNat?)).any (fun v => 0 < v && v ≤ 10000)
 
 private meta def boundedAesop (ts : Array TokenAt) (i : Nat) : Bool := Id.run do
   let textAt (j : Nat) := (ts[j]?.map (·.text)).getD ""
@@ -73,7 +73,7 @@ private meta def lineLead (input : InputContext) (ts : Array TokenAt) (i : Nat) 
     j := j - 1
   return out.reverse
 
-private meta def validCommandLead (lead : Array String) : Bool := Id.run do
+private meta def validLeadRest (lead : Array String) : Bool := Id.run do
   let mut depth : Nat := 0
   for t in lead do
     if commandModifiers.contains t then continue
@@ -85,6 +85,17 @@ private meta def validCommandLead (lead : Array String) : Bool := Id.run do
     else if depth > 0 then continue
     else return false
   return depth == 0
+
+/-- A declaration command after `namespace Foo` or `open … in` on the same line is still at
+    command position: those prefixes are valid leads, not hiding places. -/
+private meta def validCommandLead (lead : Array String) : Bool :=
+  if lead[0]? == some "namespace" && lead.size ≥ 2 then
+    validLeadRest (lead.extract 2 lead.size)
+  else if lead[0]? == some "open" then
+    match lead.findIdx? (· == "in") with
+    | some k => validLeadRest (lead.extract (k + 1) lead.size)
+    | none => false
+  else validLeadRest lead
 
 private meta def localTacticMacro (input : InputContext) (ts : Array TokenAt) (i : Nat)
     (lead : Array String) : Bool := Id.run do
@@ -112,10 +123,12 @@ public meta structure SourceAudit where
 /-- Scans Lean tokens, skipping comments and treating strings and quoted identifiers as single tokens.
     It rejects forbidden words, the witness filename convention, and options on the decision tactic.
     Decision.lean checks the goals of retained decision proofs. An anonymous `example` followed by
-    an inline or indented decision tactic is refused because its proof is discarded. The speed rule requires `only` after
-    `simp`, even in nonterminal positions, except for
-    `simp at h` with an explicit hypothesis name. An Aesop call requires an initial literal config with
-    positive rule-application and normalization bounds. Outside `Core.Waechter`, declaration commands
+    an inline or indented decision tactic is refused because its proof is discarded, as is the term-mode
+    `of_decide_eq_true` (its goal is likewise invisible to the decision audit in an anonymous example).
+    The speed rule requires `only` after `simp`, `simp_all`, `simpa` and `simp?`, even in nonterminal
+    positions; `sorryAx` and `ofReduceBool` are forbidden tokens, and outside `Core.Waechter` so are
+    `opaque`, `extern` and `implemented_by`. An Aesop call requires an initial literal config with
+    positive rule-application and normalization bounds (at most 10000 each). Outside `Core.Waechter`, declaration commands
     (`syntax`, `notation`, `macro`, `elab`, `initialize`, and the rest) are refused at command position after
     optional modifiers and attributes; a `local macro "…" : tactic` proof tactic is exempt. This is a lexical
     policy, so it does not reconstruct macro expansions or inspect code inside string antiquotations. -/
@@ -125,11 +138,10 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
   let mut errors := #[]
   let mut wildcardArms := #[]
   let mut examplePosition : Option Position := none
-  let excluded := ["sorry", "admit", "native_decide", "axiom", "unsafe", "partial"]
+  let excluded := ["sorry", "admit", "native_decide", "axiom", "unsafe", "partial", "of_decide_eq_true"]
   let budgets := ["maxHeartbeats", "synthInstance.maxHeartbeats", "maxRecDepth"]
-  let witnessName := source.moduleName.getString!.toLower
-  if witnessName.startsWith "witness" || witnessName.endsWith "witness" ||
-      witnessName.startsWith "zeuge" || witnessName.endsWith "zeuge" then
+  let witnessName := source.moduleName.toString.toLower
+  if witnessName.contains "witness" || witnessName.contains "zeuge" then
     errors := errors.push s!"{source.path}: forbidden witness module name"
   let inWaechter := (`Core.Waechter).isPrefixOf source.moduleName
   for i in [0:ts.size] do
@@ -144,6 +156,11 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
       examplePosition := some (input.fileMap.toPosition t.pos)
     let message :=
       if excluded.contains t.text then some s!"forbidden Lean token {t.text}"
+      else if !inWaechter && (t.text == "sorryAx" || t.text.endsWith ".sorryAx" ||
+          t.text == "ofReduceBool" || t.text.endsWith ".ofReduceBool") then
+        some s!"forbidden Lean token {t.text}"
+      else if !inWaechter && ["opaque", "extern", "implemented_by"].contains t.text then
+        some s!"forbidden Lean token {t.text} outside Core.Waechter"
       else if t.text == "set_option" && budgets.contains after then
         some s!"setting {after} overrides the elaboration budget"
       else if t.text == "decide" && after == "+" && afterNext == "kernel" then
@@ -153,9 +170,8 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
         some "decision tactic options are forbidden by the fast-build policy"
       else if t.text == "decide" && examplePosition.isSome then
         some "decision proof in an anonymous example is unavailable to the fast-build guard"
-      else if t.text == "simp" && after != "only" &&
-          !(after == "at" && afterNext.toList.head?.any (fun c => c.isAlpha)) then
-        some "simp requires only or an explicit hypothesis location"
+      else if ["simp", "simp_all", "simpa", "simp?"].contains t.text && after != "only" then
+        some s!"{t.text} requires only (the unbounded simp set is forbidden)"
       else if ["aesop", "aesop?"].contains t.text && !boundedAesop ts i then
         some "aesop requires explicit positive maxRuleApplications and maxNormIterations"
       else none
