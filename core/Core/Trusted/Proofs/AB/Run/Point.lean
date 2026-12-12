@@ -147,7 +147,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     word (zero, with no certainly surviving update, when it names none). -/
 theorem cryptoNonce_reads {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run)
-    {i : Nat} {c : Ctx} {key : Handle} {purpose algo d : Nat} {nf : Option Nat} {nl : Nat}
+    {i : Nat} {c : Ctx} {key : Handle} {purpose d : Nat} {algo nf : Option Nat} {nl : Nat}
     (he : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).event i = some (.crypto c key
       (some (nl, ((State.empty dom dR).after (run.take i)).word nl)) purpose algo d nf)) :
     (∃ w, nf = some w ∧ (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Updates w nl ∧
