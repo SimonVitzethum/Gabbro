@@ -491,10 +491,12 @@ theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {c
             obtain ⟨⟨_, _⟩, hkf⟩ := hkeep
             unfold Cell.keepsFor at hkf
             rw [Bool.and_eq_true] at hkf
-            have hflows : decide (Flows c1.label lb) = true := hkf.1
-            rw [Bool.and_eq_true] at hkf
+            have hkf1 := hkf.1
+            rw [Bool.and_eq_true] at hkf1
+            rw [Bool.and_eq_true] at hkf1
+            have hflows : decide (Flows c1.label lb) = true := hkf1.1.1
             have howner : decide (c1.owner =
-                (((State.empty dom dR).after (run.take (m + d)))).dom c) = true := hkf.2.1
+                (((State.empty dom dR).after (run.take (m + d)))).dom c) = true := hkf1.1.2
             have howner' : c1.owner =
                 (((State.empty dom dR).after (run.take (m + d)))).dom c := of_decide_eq_true howner
             have hflows' : Flows c1.label lb := of_decide_eq_true hflows
