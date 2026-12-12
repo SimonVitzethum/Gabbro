@@ -101,7 +101,7 @@ def HeldCapStep (u : CSys) (l : Option (CEv × Bool)) : Prop :=
     (∀ (ca cb : Cap) (du : Nat), r = some (.ctEq c ca cb du) →
       ca ∈ u.ref.held c ∧ cb ∈ u.ref.held c)
 
-"/-- Refinement on A (statement): from every start state of the code, every run that keeps
+/-- Refinement on A (statement): from every start state of the code, every run that keeps
     the held-cap discipline shows the visible steps of an ideal run of `implA` that leaves
     suspended only contexts the run leaves inside a unit, takes the same faults in the units
     they struck in, forces out the preempted, and ends every context at a crash. The proof
@@ -115,6 +115,5 @@ def RefinesIdealA (code : Code) (decl : Decl) (hw : Hw) : Prop :=
         (fun c => ¬ IdealRun.Done (implA code decl hw) c t) []
         (codeInit code dom dur) obs t' ∧
       IdealRun.Hoist (implA code decl hw) obs (ls.filter (implA code decl hw).shown)
-    IdealRun.RefinesIdeal (implA code decl hw) (codeInit code dom dur)
 
 end Gabbro.Core.Ref
