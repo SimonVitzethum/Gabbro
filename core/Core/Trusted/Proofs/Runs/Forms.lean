@@ -34,7 +34,7 @@ theorem siteOfText_lt {text : String} {pc s : Nat} (h : siteOfText text pc = som
       else match lines[pc - (raw.length - lines.length)]? with
         | some line => if (lineSites line).isEmpty then none
           else some (((lines.take (pc - (raw.length - lines.length))).flatMap lineSites).length)
-        | none => none) := by unfold siteOfText; rw [hraw, hlines]
+        | none => none) := by unfold siteOfText; rw [hraw, hlines]; try rfl
   rw [hdef] at h
   by_cases hpc : pc < raw.length - lines.length
   · rw [if_pos hpc] at h; cases h
