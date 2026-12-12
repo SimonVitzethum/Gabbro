@@ -331,7 +331,7 @@ def ReflReach (r : Nat → Nat → Prop) (a b : Nat) : Prop := a = b ∨ Reach r
 theorem reflReach_partialOrder {r : Nat → Nat → Prop} (h : Acyclic r) :
     IsPartialOrder Nat (ReflReach r) where
   refl _ := Or.inl rfl
-  trans hab hbc := by
+  trans {a b c} hab hbc := by
     cases hab with
     | inl hab =>
         rw [hab]
@@ -342,7 +342,7 @@ theorem reflReach_partialOrder {r : Nat → Nat → Prop} (h : Acyclic r) :
             rw [← hbc]
             exact Or.inr hab
         | inr hbc => exact Or.inr (Reach.trans hab hbc)
-  antisymm hab hba := by
+  antisymm {a b} hab hba := by
     cases hab with
     | inl hab =>
         rw [hab]
