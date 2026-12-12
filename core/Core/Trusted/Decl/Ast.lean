@@ -454,15 +454,22 @@ theorem digitsValue_append_digit {ws : List Char} {d : Nat} (hd : d < 10) :
     interval_cases d <;> rfl
   | cons c rest ih =>
     have hpow : ∀ k : Nat, 10 ^ (k + 1) = 10 ^ k * 10 := fun k => rfl
-    simp only [List.cons_append, digitsValue, List.length_cons, List.length_append, List.length_singleton,
-      hpow, ih, Nat.add_mul, Nat.mul_assoc, Nat.add_assoc]
+    simp only [List.cons_append, digitsValue, List.length_cons, List.length_append, List.length_nil,
+      Nat.zero_add, hpow, ih, Nat.add_mul, Nat.mul_assoc, Nat.add_assoc]
 
 theorem numWord_digitsValue (n : Nat) :
     digitsValue (numWord n) = n ∧ ∀ c ∈ numWord n, c.isDigit := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     cases n with
-    | zero => exact ⟨rfl, by simp [numWord]⟩
+    | zero =>
+      have h0 : numWord 0 = ['0'] := by simp only [numWord]
+      rw [h0]
+      constructor
+      · rfl
+      · intro c hc
+        simp only [List.mem_singleton] at hc
+        rw [hc]
     | succ n =>
       have hlt : (n + 1) / 10 < n + 1 := Nat.div_lt_self (Nat.succ_pos _) (by decide)
       have hdig : (n + 1) % 10 < 10 := Nat.mod_lt _ (by decide)
