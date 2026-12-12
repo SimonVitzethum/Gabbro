@@ -23,14 +23,14 @@ def a6 : Event := { ctx := 1, kind := .write, loc := 1, order := .rlx, value := 
 def crash6Decl : Decl := { trivialDecl with recover := fun img => img 1 == 6 }
 
 def runCrashImg : Run :=
-  [.alloc 0 1 1 0 .data 0 0 secretLayout false, .share 0 1 (capAt 1), .access 0 (capAt 1) a5 none 0,
-   .access 1 (capAt 1) a6 none 0, .persist 1 (capAt 1), .crash]
+  [.alloc 0 1 1 0 .data 0 0 secretLayout false, .spawn 0 1 0, .share 0 1 (capAt 1),
+   .access 0 (capAt 1) a5 none 0, .access 1 (capAt 1) a6 none 0, .persist 1 (capAt 1), .crash]
 
 /-- The contents in which the first write is durable. -/
 def crashImg5 : Loc → Nat := fun l => if l = 1 then 5 else 0
 
-theorem runCrashImg_unordered : ¬ StepHb runCrashImg 2 3 := by
-  have hs : ¬ stepSync runCrashImg 2 3 := not_stepSync_access (c1 := 0) (v1 := capAt 1) (e1 := a5) (a1 := none)
+theorem runCrashImg_unordered : ¬ StepHb runCrashImg 3 4 := by
+  have hs : ¬ stepSync runCrashImg 3 4 := not_stepSync_access (c1 := 0) (v1 := capAt 1) (e1 := a5) (a1 := none)
     (d1 := 0) rfl rfl (fun e => by cases e) (fun _ _ e => by cases e)
   have hc : (Step.access 0 (capAt 1) a5 none 0).ctx ≠ (Step.access 1 (capAt 1) a6 none 0).ctx := fun e => by cases e
   exact not_stepHb_next rfl rfl hc hs
@@ -38,7 +38,7 @@ theorem runCrashImg_unordered : ¬ StepHb runCrashImg 2 3 := by
 theorem runCrashImg_consistent : CrashConsistent crash6Decl (State.empty fun _ => 0) runCrashImg := by
   unfold CrashConsistent runCrashImg
   refine allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
-    (allSteps_step True.intro (allSteps_step (fun img h => ?_) (allSteps_done _))))))
+    (allSteps_step True.intro (allSteps_step True.intro (allSteps_step (fun img h => ?_) (allSteps_done _)))))))
   show (img 1 == 6) = true
   rcases h 1 with h1 | h1
   · rw [h1]
@@ -46,33 +46,33 @@ theorem runCrashImg_consistent : CrashConsistent crash6Decl (State.empty fun _ =
   · cases h1
 
 /-- The first write may reach durable memory after the persist of the second: a crash image holds `5`. -/
-theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashImg 5 crashImg5 := by
+theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashImg 6 crashImg5 := by
   intro l
   by_cases hl : l = 1
   · subst hl
-    refine Or.inl ⟨2, _, rfl, ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩, rfl, by omega,
-      Or.inr (Or.inl ⟨4, ⟨_, rfl, _, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩,
+    refine Or.inl ⟨3, _, rfl, ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩, rfl, by omega,
+      Or.inr (Or.inl ⟨5, ⟨_, rfl, _, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩,
         fun h => absurd (stepHb_lt h) (by omega), by omega, ?_⟩), ?_⟩
     · intro k hk h1 h2
-      obtain rfl : k = 3 := by omega
+      obtain rfl : k = 4 := by omega
       cases hk
     · intro u' hu hb hlt _
       have h2 := stepHb_lt hb
-      rcases u' with _ | _ | _ | _ | _ | u'
+      rcases u' with _ | _ | _ | _ | _ | _ | u'
       all_goals first | omega | skip
       · exact runCrashImg_unordered hb
       · obtain ⟨r, hr, hw | hs⟩ := hu <;> cases hr <;> first | exact hw | exact hs
   · refine Or.inr (Or.inl ⟨if_neg hl, fun u hu _ _ => ?_⟩)
     obtain ⟨r, hr, hw | hs⟩ := hu
-    · rcases u with _ | _ | _ | _ | _ | _ | u <;> cases hr <;> first | exact hw | exact hl hw.2.symm
-    · rcases u with _ | _ | _ | _ | _ | _ | u <;> cases hr <;>
+    · rcases u with _ | _ | _ | _ | _ | _ | _ | u <;> cases hr <;> first | exact hw | exact hl hw.2.symm
+    · rcases u with _ | _ | _ | _ | _ | _ | _ | u <;> cases hr <;>
         first | exact hs | exact hl (Nat.le_antisymm (Nat.le_of_lt_succ hs.2.2) hs.2.1)
 
 /-- A crash image that a write unordered with the persist leaves behind breaks only crash images. -/
 theorem indep_crashImages : IndependentLeg 14 := by
   refine ⟨crash6Decl, unitPageHw, fun _ => 0, runCrashImg, ?_, fun i hi hne => ?_⟩
   · intro h
-    have hc := h 5 rfl crashImg5 runCrashImg_image
+    have hc := h 6 rfl crashImg5 runCrashImg_image
     cases hc
   · skip
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
@@ -90,6 +90,7 @@ theorem indep_crashImages : IndependentLeg 14 := by
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
+    all_goals (try exact ⟨fun h => (by cases h), fun _ _ => ⟨rfl, rfl⟩⟩)
     all_goals first
       | exact True.intro
       | rfl
