@@ -12,7 +12,7 @@ namespace Gabbro.Core.Text
 -/
 
 theorem lexeme_semantic_unique {spelling : List Char} {t₁ t₂ : Token}
-    (h₁ : Lexeme sp (.semantic t₁)) (h₂ : Lexeme sp (.semantic t₂)) : t₁ = t₂ := by
+    (h₁ : Lexeme spelling (.semantic t₁)) (h₂ : Lexeme spelling (.semantic t₂)) : t₁ = t₂ := by
   cases t₁ <;> cases t₂
   · rw [(lexeme_word_token h₁).1, (lexeme_word_token h₂).1]
   · obtain ⟨-, c, rest, hsp, hns, -⟩ := lexeme_word_token h₁
