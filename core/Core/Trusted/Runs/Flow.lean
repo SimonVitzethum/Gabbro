@@ -36,11 +36,6 @@ inductive Code.StaticReach (code : Code) (starts : Nat → Prop) : Nat → Prop 
   | step {pc t : Nat} {i : Instr} : code.StaticReach starts pc → code.instr pc = some i → t ∈ i.succs pc →
       code.StaticReach starts t
 
-/-- The code has no dead instruction: every instruction lies on some way from a start, so an instruction that
-    occurs in the code is one a run can reach as far as the control flow goes. -/
-def Code.NoDeadCode (code : Code) (starts : Nat → Prop) : Prop :=
-  ∀ pc i, code.instr pc = some i → code.StaticReach starts pc
-
 /-- Every way on from address `pc` comes to address `j` before it ends. -/
 inductive Code.AllReach (code : Code) (j : Nat) : Nat → Prop where
   | here : code.AllReach j j

@@ -7,8 +7,8 @@ public import Core.Trusted.Decl.TextWords
   The forms of a program text and their fragments (PERFECT-MODEL §8.7). A program line is an instruction
   form (`Stmt`), an assignment `r = e` of an expression, or a line of a block: `if r {`, `} else {`,
   `while r {`, `}`. Each line elaborates to a fragment of instructions, and the fragments are placed one after another
-  in line order, every line at the address after the fragments before it; an empty, header or unreadable
-  line takes one address with no instruction. A jump or branch form names a line, and goes to that line's
+  in line order, every line at the address after the fragments before it; a blank line takes no address,
+  a header or unreadable line one address with no instruction. A jump or branch form names a line, and goes to that line's
   address. So a text of instruction forms only keeps one address per line, and a block or an expression is
   the code of its fragments. In an expression a decimal word is a constant, any other word a register;
   `+ - * / % < = & |` are the arithmetic operations (`=` compares), binding from `|` (loosest) to

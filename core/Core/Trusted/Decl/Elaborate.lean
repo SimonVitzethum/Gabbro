@@ -25,7 +25,7 @@ def decodeLine (names : List (List Char)) (line : List Char) : Option Instr :=
   (parseLine line).map (elaborateStmt names)
 
 /-- The trusted elaboration of a program text: the placed fragments of its lines, and every context starting
-    at the address of its declared entry line, or of line `0` where none is declared. -/
+    at the address of its declared entry line, or of the first program line where none is declared. -/
 def elaborateText (text : String) : Code where
   instr := fun pc => ((placed text)[pc]?).bind Prod.fst
   entry := fun c => addrOfText text (((entriesOfText text).find? (fun e => e.1 == c)).map Prod.snd |>.getD (headerLen text))
