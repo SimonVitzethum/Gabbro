@@ -21,6 +21,9 @@ abbrev oneStep : Impl where
   actor _ _ := some 0
   visible l := l.isSome
   error _ := false
+  equiv_refl _ := rfl
+  forces_visible := by intro l c h; cases h
+  endsAll_visible := by intro l h; cases h
 
 theorem oneStep_unit : IsUnit oneStep 0 (0 : Nat) [some ()] (1 : Nat) := by
   refine ⟨.cons ⟨rfl, rfl, rfl⟩ (Or.inl ⟨rfl, rfl⟩) (.nil _), List.cons_ne_nil _ _, Nat.le_refl _, ?_⟩
@@ -37,10 +40,10 @@ theorem oneStep_run (E : Nat → Prop) : IRun oneStep E [] (0 : Nat) [some ()] (
 theorem oneStep_refines : RefinesIdeal oneStep (0 : Nat) := by
   intro ls t hp
   rcases Path.inv hp with ⟨rfl, rfl⟩ | ⟨l, u, ms, rfl, hs, _, rest⟩
-  · exact ⟨_, [], .nil _ (fun _ h => absurd h List.not_mem_nil), .refl _⟩
+  · exact ⟨_, [], .nil _ (fun _ h => absurd h List.not_mem_nil), rfl, .refl _⟩
   · obtain ⟨_, rfl, rfl⟩ := hs
     rcases Path.inv rest with ⟨rfl, rfl⟩ | ⟨l2, u2, ms2, rfl, hs2, _, _⟩
-    · exact ⟨_, _, oneStep_run _, .refl _⟩
+    · exact ⟨_, _, oneStep_run _, rfl, .refl _⟩
     · obtain ⟨h10, _, _⟩ := hs2
       cases h10
 
@@ -69,6 +72,9 @@ abbrev race : Impl where
   actor _ l := raceActor l
   visible l := l.isSome
   error _ := false
+  equiv_refl _ := rfl
+  forces_visible := by intro l c h; cases h
+  endsAll_visible := by intro l h; cases h
 
 /-- The context of a step of the race machine is 0 or 1; no step belongs to the environment. -/
 theorem race_actor (l : Option RaceLabel) : raceActor l = some 0 ∨ raceActor l = some 1 := by
@@ -207,13 +213,17 @@ theorem race_not_refines : ¬ RefinesIdeal race ((0, 0, 0) : Nat × Nat × Nat) 
   have hdone : ∀ c, Done race c ((1, 2, 1) : Nat × Nat × Nat) := by
     intro c l u hs _
     rcases hs with ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩ <;> cases h1
-  obtain ⟨t, obs, ht, hh⟩ := h _ _ hp
+  obtain ⟨t, obs, ht, heq, hh⟩ := h _ _ hp
+  subst heq
   exact race_no_stale (fun c hc => hc (hdone c)) ht ((Hoist.visible hh).trans rfl)
 
 
 /-- The ideal run is not degenerate. -/
 theorem idealNonVacuous : IdealNonVacuous :=
-  ⟨⟨oneStep, (0 : Nat), (1 : Nat), [some ()], oneStep_refines, oneStep_run _, List.cons_ne_nil _ _⟩,
+  ⟨⟨oneStep, (0 : Nat), (1 : Nat), [some ()], oneStep_refines, oneStep_run _, by
+      intro h
+      change ([some ()] : List (Option Unit)) = [] at h
+      cases h⟩,
     race, ((0, 0, 0) : Nat × Nat × Nat), race_not_refines⟩
 
 end Gabbro.Core.IdealRun

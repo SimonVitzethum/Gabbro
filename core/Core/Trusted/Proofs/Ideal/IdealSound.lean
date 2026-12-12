@@ -49,7 +49,7 @@ theorem IRun.inv {M : Impl} {E susp s obs t} (h : IRun M E susp s obs t) :
   cases h with
   | nil _ hn => exact Or.inl ⟨hn, rfl, rfl⟩
   | cons hs hk rest => exact Or.inr (Or.inl ⟨_, _, _, _, rfl, hs, hk, rest⟩)
-  | part _ _ hc rest => exact Or.inr (Or.inr ⟨_, _, _, _, rfl, hc, rest⟩)
+  | part _ _ _ hc rest => exact Or.inr (Or.inr ⟨_, _, _, _, rfl, hc, rest⟩)
 
 /-- Every ideal step is a stretch of the implementation with the same shown labels. -/
 theorem IStep.sound {M : Impl} {k s o t} (h : IStep M k s o t) :
@@ -69,7 +69,7 @@ theorem IRun.sound {M : Impl} {E : Nat → Prop} : ∀ {susp s obs t}, IRun M E 
       obtain ⟨ms, hq, hos⟩ := IRun.sound rest
       refine ⟨ls ++ ms, Path.append hp hq, ?_⟩
       rw [List.filter_append, ho, hos]
-  | _, _, _, _, .part hp _ _ rest => by
+  | _, _, _, _, .part hp _ _ _ rest => by
       obtain ⟨ms, hq, hos⟩ := IRun.sound rest
       refine ⟨_ ++ ms, Path.append (Path.mono (fun _ _ _ => trivial) hp) hq, ?_⟩
       rw [List.filter_append, hos]
@@ -108,7 +108,7 @@ theorem IRun.susp_nil {M : Impl} {E : Nat → Prop} (hE : ∀ c, ¬ E c)
         rfl
       rw [hkeep] at ih
       exact ih
-  | _, _, _, _, .part _ _ _ rest => by
+  | _, _, _, _, .part _ _ _ _ rest => by
       have ih := IRun.susp_nil hE hr rest
       exact absurd ih (List.cons_ne_nil _ _)
 
@@ -117,8 +117,8 @@ theorem Hoist.visible {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b)
     a.filter M.visible = b.filter M.visible := by
   induction h with
   | refl => rfl
-  | swap _ hv _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
-  | late _ hv _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
+  | swap _ hv _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
+  | late _ hv _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
   | probe _ hv _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
   | probe' _ hv _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
   | trans _ _ ih1 ih2 => exact ih1.trans ih2
