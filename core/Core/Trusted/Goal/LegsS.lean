@@ -55,9 +55,10 @@ noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=
     selected, stops transient execution at `lfence` where the row `speculationBarrier` is, samples no buffer
     where the row `bufferSamplingOff` is and speculates along the code where the row `speculationFollowsCode`
     is (hardware may do each also where its row is not selected: an MDS-immune processor, DOIT or eIBRS on),
-    confines exactly the parties the row `confined` names to the windows the program opens to them, holds
-    at least one store in its buffer, exposes no counter of the execution, refuses supervisor access to
-    the program's pages, and persists eight aligned bytes atomically. -/
+    confines exactly the parties the row `confined` names to the windows the program opens to them, and holds
+    at least one store in its buffer. The host exposes no counter of the execution, refuses supervisor access
+    to the program's pages and persists eight aligned bytes atomically: duties of the platform in
+    `Goal.Legs`, not fields of `SHw` (no step of S reads them). -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.PlatformOk ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
     hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧
@@ -66,7 +67,7 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     (∀ i, hw.retAddr i < 2 ^ 32) ∧ ((∃ i ∈ M.rowsOfS p, i % 16 = 5) → hw.doit = true) ∧
     ((∃ i ∈ M.rowsOfS p, i % 16 = 10) → hw.specBarrier = true) ∧ ((∃ i ∈ M.rowsOfS p, i % 16 = 15) → hw.sampling = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 16 = 12) → hw.specFollowsCode = true) ∧ hw.cpuFaults = false ∧
-    (∃ n, hw.bufLimit = some n) ∧ hw.perfExposed = false ∧ hw.smap = true ∧ hw.persistAtomic8 = true ∧
+    (∃ n, hw.bufLimit = some n) ∧
     ∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 16 = 0 ∧ i / 16 = c
 
 /-- The ends of an S run and the A run that explains it agree on which contexts started, which ended and
@@ -123,7 +124,7 @@ def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState)
     has only sequentially consistent atomics, no run on S executes a plain store marked atomic. -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw (S.SState.start os) tr s →
-    S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr → S.OutsideKeeps tr (M.simage p) hw hw.confined →
+    S.OutsideKeeps tr (M.simage p) hw hw.confined →
     (∀ (i : Nat) st k rip t c, tr[i]? = some (st, S.SEv.exec k rip) → st.threads k = some t →
       (M.simage p).decl.ctxOf t.entry = some c → (M.sdeclOf p).device c = false) ∧
     ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.keyOf = hw.keyOf ∧ h.crashes = hw.crashes ∧ h.faults = hw.faults ∧
@@ -146,7 +147,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
     hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
     hw.pageBytes = 8 * h.pageWords →
     ∃ os tr s, S.OsOk (M.scontract p) os ∧ S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧
-      S.FreshMaps (M.simage p).io (M.simage p).decl.durable tr ∧ S.OutsideKeeps tr (M.simage p) hw hw.confined ∧
+      S.OutsideKeeps tr (M.simage p) hw hw.confined ∧
       S.exchangesAll (M.simage p) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
       (∀ party, (M.decl p).outside party = true ∨ (M.sdeclOf p).device party = true →
@@ -158,10 +159,10 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
       tr[i]? = some (st, S.SEv.exec k rip) →
       (M.simage p).code rip = some (.store o r) → (M.simage p).ann rip ≠ some .atomic)
 
-/-- The legs of a run of an image on S, one by one. -/
-def sRunList (tr : S.STrace) (img : S.SImage) (hw : S.SHw) : List Prop :=
+/-- The legs of a run of an image on S ending in `s`, one by one. -/
+def sRunList (tr : S.STrace) (img : S.SImage) (hw : S.SHw) (s : S.SState) : List Prop :=
   [S.MemSafe tr img, S.Disjoint tr img, S.RaceFree tr img, S.LockDiscipline tr img, S.LockExclusive tr img,
-   S.Confined tr img hw, S.NoLeak tr img, S.Erasure tr img, S.MemoryWithin tr img, S.NoDownFlow tr img,
+   S.Confined tr img hw, S.NoLeak tr img s, S.Erasure tr img s, S.MemoryWithin tr img, S.NoDownFlow tr img,
    S.ClausesKept tr img, S.Required tr img, S.AskProvenance tr img, S.Current tr img, S.CryptoHygiene tr img,
    S.ConstTime tr img, S.BudgetsMet tr img, S.HoldWithin tr img, S.CrashConsistent tr img,
    S.ProtocolsKept tr img, S.ReachKept tr img, S.ReleasesDeclared tr img, S.OncePerStart tr img,

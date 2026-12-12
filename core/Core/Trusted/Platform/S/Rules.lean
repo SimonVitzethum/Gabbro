@@ -90,8 +90,8 @@ def Rules.image (R : Rules) (p : String) (d : SDecl) (io : SysIO) : SImage where
 def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
   (∀ x, c.persistent x = Taint.inDurable img x) ∧
   ∀ os, OsOk c os →
-    (∀ tr s, SRun img os hw (SState.start os) tr s → FreshMaps img.io img.decl.durable tr → OutsideKeeps tr img hw hw.confined →
-      Guarantees tr img hw ∧ Guarantees2 tr img hw) ∧
+    (∀ tr s, SRun img os hw (SState.start os) tr s → OutsideKeeps tr img hw hw.confined →
+      Guarantees tr img hw s ∧ Guarantees2 tr img hw) ∧
     (∀ ℓ, Secure img os hw ℓ false ∧ Secure img os hw ℓ true ∧ ProbSecure img os hw ℓ) ∧
     ProbGuaranteesS img os hw ∧ Deterministic img os hw ∧ SeqConsistent img os hw ∧ Portable img os hw ∧
     Progresses img os hw ∧ SharesKept img os hw ∧ Continues img os hw ∧ RefinesIdealS img os hw ∧ EffectsFaithful img os hw ∧
