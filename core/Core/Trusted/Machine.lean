@@ -232,9 +232,6 @@ structure State where
   /-- The durable region the text declares, if any: its word address and number of words. The cell created at
       its address with its extent is the durable cell; creating it again after a crash keeps its contents. -/
   durRegion : Option (Nat × Nat) := none
-  /-- The domain a context's next tick charges: the domain it was in before its last switch, until that
-      tick has charged the switched instruction to the domain it ran in. -/
-  prevDom : Ctx → Domain := fun _ => 0
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable
     region `dur` the text declares. -/
@@ -257,7 +254,6 @@ def State.empty (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : Sta
   received := []
   written := []
   startDom := dom
-  prevDom := dom
   durRegion := dur
 
 /-- The word `l` lies in the declared durable region. -/
@@ -288,12 +284,9 @@ def Step.dur : Step → Nat
   | .tick _ d => d
   | _ => 0
 
-/-- Charge the duration of a step to the domain its context ran its instruction in (`prevDom`, the domain
-    before a switch the tick follows). -/
+/-- Charge the duration of a step to the domain of its context. -/
 def State.charge (s : State) (c : Ctx) (dur : Nat) : State :=
-  { s with
-    elapsed := upd s.elapsed (s.prevDom c) (s.elapsed (s.prevDom c) + dur)
-    prevDom := upd s.prevDom c (s.dom c) }
+  { s with elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
 
 /-- The state after one step. A new allocation starts with all its words zero, in memory and in their
     durable contents, so no data of an earlier owner of the same addresses is visible through it, not even
@@ -349,10 +342,9 @@ def Step.apply (s : State) : Step → State
         dom := upd s.dom c' d
         started := upd s.started c' true
         startDom := upd s.startDom c' d
-        prevDom := upd s.prevDom c' d
         spawner := upd s.spawner c' (some c) }
   | .join .. => s
-  | .switchDomain c d => { s with dom := upd s.dom c d, held := upd s.held c [], prevDom := upd s.prevDom c (s.dom c) }
+  | .switchDomain c d => { s with dom := upd s.dom c d, held := upd s.held c [], }
   | .clockRead .. => s
   | .crypto c key nonce _ _ dur =>
       ({ s with
@@ -416,7 +408,6 @@ def Step.apply (s : State) : Step → State
         serving := s.nextTicket
         ticket := fun _ _ => none
         dom := s.startDom
-        prevDom := s.startDom
         started := fun c => decide (c = 0)
         asked := []
         answered := []

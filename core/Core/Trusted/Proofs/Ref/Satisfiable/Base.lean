@@ -266,7 +266,7 @@ theorem oneCtx_of_all {run : Run} {c : Ctx} (h : (run.all fun r => r.ctx == c) =
 theorem elapsed_step (s : State) (r : Step) (d : Domain) : (r.apply s).elapsed d ≤ s.elapsed d + r.dur := by
   cases r with
   | tick c dur =>
-    show (upd s.elapsed (s.prevDom c) (s.elapsed (s.prevDom c) + dur)) d ≤ s.elapsed d + dur
+    show (upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur)) d ≤ s.elapsed d + dur
     simp only [upd]
     split
     · next h =>

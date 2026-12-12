@@ -92,10 +92,7 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
 def BudgetsMet (x : Execution) (budget : Nat → Option Nat) : Prop :=
   ∀ d b, budget d = some b → ∀ is : List Nat, is.Nodup →
     (∀ i j k, i ∈ is → j ∈ is → i < k → k < j → x.event k ≠ some .crash) →
-    (∀ i, i ∈ is → ∃ e, x.event i = some e ∧ (x.DomainAt e.ctx i d ∨
-      (∃ dd, e = .tick e.ctx dd) ∧ ∃ j d', x.event j = some (.switchDomain e.ctx d') ∧ x.po j i ∧
-        x.DomainAt e.ctx j d ∧ ∀ t, x.po j t → x.po t i → ∀ e', x.event t = some e' →
-          e'.ctx = e.ctx → ∃ dd', e' = .tick e.ctx dd')) →
+    (∀ i, i ∈ is → ∃ e, x.event i = some e ∧ x.DomainAt e.ctx i d) →
     (is.filterMap fun i => (x.event i).map Ev.duration).sum ≤ b
 
 end Gabbro.Core.Axiomatic
