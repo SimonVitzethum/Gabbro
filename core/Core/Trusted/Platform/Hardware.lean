@@ -20,20 +20,14 @@ public import Mathlib.Data.Nat.Pairing
 
 namespace Gabbro.Core.Ref
 
-/-- What an instruction shows the hardware before it executes: its address, the values of the registers,
-    the memory address it accesses (zero when none) and the bases of the cells it names by handle (an erase,
-    a comparison, a key, a nonce: their lines are what it touches). The duration may depend on all of it (a
-    divider whose time depends on its operands, a predictor indexed by the address, a cache hit or miss). -/
+/-- What an instruction shows the hardware before it executes: its address, the values of the registers, the memory address it accesses (zero when none) and the bases of the. -/
 structure View where
   pc : Nat
   reg : Reg → Nat
   addr : Nat
   bases : List Nat
 
-/-- What an executed instruction shows the timing state: its address, the address it continues at (the
-    outcome of a branch), the memory address it accesses (zero when none) and the registers before and
-    after (the values it computes, loads and stores). Predictors, prefetchers that follow loaded values,
-    store forwarding and value-dependent buffers may remember any of it. -/
+/-- What an executed instruction shows the timing state: its address, the address it continues at (the outcome of a branch), the memory address it accesses (zero when none). -/
 structure Touch where
   pc : Nat
   next : Nat
@@ -46,9 +40,7 @@ structure Touch where
       an input may follow its value. -/
   taken : Nat
 
-/-- A choice of the hardware and the host for a whole run. The microarchitectural state (caches, predictors,
-    buffers) is a number per timing cell; every domain uses the timing cell `timingCell d`, so domains with the
-    same cell share it and domains with different cells are partitioned. -/
+/-- A choice of the hardware and the host for a whole run. -/
 structure Hw where
   /-- The duration of an instruction, given the state of the timing cell of the acting domain and what the
       instruction shows before it executes. -/
@@ -64,22 +56,13 @@ structure Hw where
   /-- The domains that are time-partitioned: their clock shows their own elapsed time, and no other domain
       delays them, so an observer sees their events at times that depend on their own durations only. -/
   isolated : Nat → Bool
-  /-- The hash function the hardware computes (`hash` instruction). No row constrains it, but `CryptoOk`
-      (required by `rowsHold`) assumes second-preimage resistance of it in both operands, on which the
-      microcode unit and the TPM measurement chain rely. -/
+  /-- The hash function the hardware computes (`hash` instruction). -/
   hash : Nat → Nat → Nat
   /-- The outside parties the hardware confines to the cells they hold. -/
   confined : Ctx → Bool
-  /-- The memory may change a word by itself (radiation, row hammering, wear). It changes data: the code is
-      fetched from the image, never from memory the program addresses (on A, B and S alike), and the goal
-      assumes the platform keeps the image intact (read-only pages with error correction, or a verified load). -/
+  /-- The memory may change a word by itself (radiation, row hammering, wear). -/
   faults : Bool
-  /-- Registers and execution units may change a value by themselves (a flipped bit in a register or in
-      the result of an instruction). A fault of the processor hits data only: the goal assumes of hardware
-      whose processor faults that the instruction pointer, the flags and the fetched code keep their values (a
-      skipped or redirected instruction is no fault it models, on A, B or S alike); a program that needs more
-      selects the row `reliableCompute`, under which the processor does not fault at all, and S assumes that of
-      every hardware (`Goal.CodeModel.hwOkS`). -/
+  /-- Registers and execution units may change a value by themselves (a flipped bit in a register or in the result of an instruction). -/
   cpuFaults : Bool
   /-- The hardware or the host may stop the machine (a power loss, a reset, the host ending the program);
       the scheduler and the outside never can. -/
@@ -90,64 +73,26 @@ structure Hw where
   /-- The timing cells the outside shares (other software on the same core or cache): it may change their
       state at any time. -/
   outsideTouches : Nat → Bool
-  /-- A fence stops transient execution along the path it lies on and ends the context's own bypass of its
-      older stores: the target table emits a speculation barrier with every fence (`lfence` on x86, `sb` on Arm
-      with FEAT_SB, `dsb sy; isb` on older Arm cores; RISC-V has no architectural barrier, so on an out-of-order
-      RISC-V core the row `speculationBarrier` holds of no hardware). Without it a fence orders memory, and speculation runs past it. What other contexts sample from the
-      buffers of the core no fence clears (`bufferSampling`): a buffer clear such as `verw` clears one core's
-      buffers only, never the copies a sibling or another context holds. -/
+  /-- A fence stops transient execution along the path it lies on and ends the context's own bypass of its older stores: the target table emits a speculation barrier with. -/
   specBarrier : Bool
-  /-- A load may run transiently past the context's own newer stores to the same word and see the value one of
-      them overwrote (speculative store bypass), across a crash, until, where fences are speculation barriers, a
-      fence of the context (on A and B; S lets a load bypass buffered stores whatever fences came before);
-      hardware with the bypass switched off (row `dataIndependent`) does not. -/
+  /-- A load may run transiently past the context's own newer stores to the same word and see the value one of them overwrote (speculative store bypass), across a crash,. -/
   storeBypass : Bool := true
-  /-- A transient load may take a value the buffers of the core still hold from any context's update (every
-      class, including MSBDS, MFBDS, MLPDS, TAA, GDS, CacheOut/L1DES, SRBDS/CrossTalk, L1TF/Foreshadow, TSA-SQ,
-      TSA-L1, RFDS, Zenbleed, LVI, stale MMIO data and stale data of another context), across a crash, and may
-      take the word memory holds at any address (load-address and load-value prediction, as SLAP and FLOP on
-      Apple cores); no fence ends it; hardware immune to every such class (row `bufferSamplingOff`) does not.
-      Where speculation does not follow the code (`specFollowsCode`), a load may take the current word at any
-      address also without it: another process reads through the host's speculation. -/
+  /-- A transient load may take a value the buffers of the core still hold from any context's update (every class, including MSBDS, MFBDS, MLPDS, TAA, GDS, CacheOut/L1DES,. -/
   bufferSampling : Bool := true
-  /-- Speculation follows the code: a transient run starts where its context stands and is sent elsewhere only
-      by mispredicting the direction of a conditional branch, or straight on past a jump (straight-line
-      speculation stays): processors without phantom speculation, branch-type confusion or return-address
-      injection (SRSO), with indirect-branch and return speculation restricted (eIBRS or IBPB, retpoline or IBT,
-      RSB filling) and branch-history injection mitigated (BHI_DIS_S or a clearing sequence), for code with no
-      indirect branch and no return, as the code of the language has none (row `speculationFollowsCode`; it does
-      not hold of a processor with phantom speculation). Without it a run starts and goes anywhere, and a load
-      may take the current word at any address (another process reads through the host's speculation). -/
+  /-- Speculation follows the code: a transient run starts where its context stands and is sent elsewhere only by mispredicting the direction of a conditional branch, or. -/
   specFollowsCode : Bool := false
-  /-- The keyed hash the hardware computes (`mac` instruction) of a key word and a data word. No row
-      constrains it, but `CryptoOk` assumes of it, over the keys the store issues, that its value reveals
-      nothing of the data to one who lacks the key, that it binds the datum (distinct data give distinct
-      values at an issued key), and that a known datum and its value reveal neither the key nor the value
-      at any other datum under that key. -/
+  /-- The keyed hash the hardware computes (`mac` instruction) of a key word and a data word. -/
   mac : Nat → Nat → Nat := fun _ _ => 0
-  /-- The key store of the hardware: the key of the key cell at each base and generation, generated by the
-      hardware at the cell's creation and held outside memory, so no program writes it and no access or
-      system call reads it; a key cell created again at a base it had before gets its own key, after a crash too:
-      the key store is volatile and a crash loses every key, the durable cell created again included (its words
-      persist, its key does not). That the outside knows no such key, and that keys of distinct creations are
-      independent, is part of the cryptographic assumption. -/
+  /-- The key store of the hardware: the key of the key cell at each base and generation, generated by the hardware at the cell's creation and held outside memory, so no. -/
   keyOf : Nat → Nat → Nat := fun _ _ => 0
   /-- The host takes a send in time and footprint independent of its payload (the host contract states a
       blind path, `S.SysIO.blind`); a program's rows tie it to its contract (`Goal.CodeModel.rowsHold`). -/
   blindHost : Bool := false
-  /-- The words of a page: an IOMMU and a host's memory protection map whole pages, so a party confined
-      to a cell reaches every word of the pages the extent of the cell touches (`OnPages`). 512 words
-      are 4 KiB; other machines map 16 KiB or 64 KiB pages (or finer protection), and the granule is a
-      property of the platform, not a constant of the model. -/
+  /-- The words of a page: an IOMMU and a host's memory protection map whole pages, so a party confined to a cell reaches every word of the pages the extent of the cell. -/
   pageWords : Nat := 512
-  /-- A device's write is visible to the processors at once, as a store is (coherent DMA); on a platform
-      without it, a device's writes reach memory when the interconnect decides, and the program's outside
-      writes through handles need not be the writes it reads back. -/
+  /-- A device's write is visible to the processors at once, as a store is (coherent DMA); on a platform without it, a device's writes reach memory when the interconnect. -/
   dmaCoherent : Bool := true
-  /-- Revoking a confined party's window (unmapping it) completes the invalidation of every device
-      translation cache (as PCIe ATS keeps one) and drains the writes translated before, before any
-      later access, so no stale translation reaches the cell again and no pre-revocation write lands
-      after it. -/
+  /-- Revoking a confined party's window (unmapping it) completes the invalidation of every device translation cache (as PCIe ATS keeps one) and drains the writes translated. -/
   iommuFlushOnRevoke : Bool := true
   /-- Eight aligned bytes persist atomically on power failure (ADR/eADR): a crash never tears a word
       between its old and new durable contents. -/

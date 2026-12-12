@@ -119,8 +119,58 @@ theorem Hoist.visible {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b)
   | refl => rfl
   | swap _ hv _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
   | late _ hv _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
-  | probe _ hv _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
-  | probe' _ hv _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
+  | probe _ hv _ _ _ _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
+  | probe' _ hv _ _ _ _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
   | trans _ _ ih1 ih2 => exact ih1.trans ih2
+
+/-- Labels of the hoist machine: a probe of context 0, a visible step of context 1, a fault at word 7. -/
+inductive HoistLabel where
+  | probeL
+  | other
+  | faultL
+
+/-- A machine whose probe's read state no step of context 1 changes, and whose fault no step touches. -/
+abbrev hoistMachine : Impl where
+  State := Nat
+  Label := HoistLabel
+  step _ _ _ := True
+  actor _ l := match l with | some .other => some 1 | _ => none
+  visible l := match l with | some .other => true | _ => false
+  error l := match l with | some .faultL => true | _ => false
+  probe l := match l with | some .probeL => some 0 | _ => none
+  faultLoc l := match l with | some .faultL => some 7 | _ => none
+  touches _ _ := false
+  probeTouches e x := match e, x with | some .probeL, some .other => false | _, _ => true
+  equiv_refl _ := rfl
+  equiv_symm h := h.symm
+  equiv_trans h₁ h₂ := h₁.trans h₂
+  equiv_done _ h hd l u hs ha := by cases h; exact hd l u hs ha
+  equiv_next _ h hs := by cases h; obtain ⟨u, h⟩ := hs; exact ⟨u, h, rfl⟩
+  forces_visible := by intro l c h; cases h
+  endsAll_visible := by intro l h; cases h
+
+/-- The probe-hoist premises (no error, peek or read-state-changing step crossed) hold jointly. -/
+theorem probeHoist_erfuellbar : ∃ (M : Impl) (e x : Option M.Label) (c : Nat),
+    M.probe e = some c ∧ M.visible e = false ∧ M.error x = false ∧ M.peek x = false ∧
+    M.probeTouches e x = false ∧ (∀ s, M.actor s x ≠ some c) ∧ M.forces x ≠ some c ∧
+    M.endsAll x = false ∧ Hoist M [e, x] [x, e] := by
+  have hactor : ∀ s, hoistMachine.actor s (some HoistLabel.other) ≠ some 0 := fun s h => by
+    change (some 1 : Option Nat) = some 0 at h; cases h
+  have hforces : hoistMachine.forces (some HoistLabel.other) ≠ some 0 := fun h => by
+    change (none : Option Nat) = some 0 at h; cases h
+  exact ⟨hoistMachine, some .probeL, some .other, 0, rfl, rfl, rfl, rfl, rfl, hactor, hforces, rfl,
+    Hoist.probe (a := []) (b := []) rfl rfl rfl rfl rfl hactor hforces rfl⟩
+
+/-- The fault-hoist premises (the crossed step does not touch the faulted word) hold jointly. -/
+theorem faultHoist_erfuellbar : ∃ (M : Impl) (e x : Option M.Label),
+    M.error e = true ∧ M.visible e = false ∧ M.endsAll x = false ∧
+    (∀ c, M.strikes e = some c → (∀ s, M.actor s x ≠ some c) ∧ M.forces x ≠ some c) ∧
+    (∀ a, M.faultLoc e = some a → M.touches x a = false) ∧ Hoist M [e, x] [x, e] := by
+  have hstrikes : ∀ c, hoistMachine.strikes (some HoistLabel.faultL) = some c →
+      (∀ s, hoistMachine.actor s (some HoistLabel.other) ≠ some c) ∧
+      hoistMachine.forces (some HoistLabel.other) ≠ some c := fun c h => by
+    change (none : Option Nat) = some c at h; cases h
+  exact ⟨hoistMachine, some .faultL, some .other, rfl, rfl, rfl, hstrikes, fun a _ => rfl,
+    Hoist.swap (a := []) (b := []) rfl rfl rfl hstrikes (fun a _ => rfl)⟩
 
 end Gabbro.Core.IdealRun

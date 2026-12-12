@@ -3,17 +3,7 @@ module
 public import Core.Trusted.Platform.S.Legs2
 public import Core.Trusted.Ideal
 
-/-
-  The statements about S that compare runs or follow a run without end, on S's trace alone: noninterference
-  (without and with time), determinism, sequential consistency, portability across store-buffer depths,
-  progress under a fair scheduler, and refinement of the ideal run. The observer at level `ℓ` sees the
-  outputs on channels within `ℓ`, every question asked, and what threads of domains within `ℓ` read; a
-  step's time is the number of thread steps before it. Besides, every level observes what a co-resident
-  party measures: access addresses, jump directions, division and hash operands, system-call arguments
-  with the bytes read for them, sampled values, and (unless `SHw.doit` and no sampling) arithmetic
-  operands and the words accesses move. A thread advances on a call reaching outside, starting or ending
-  a thread, or a synchronising step (a give to a party without a window yet; a join or lock is none).
--/
+/- The statements about S that compare runs or follow a run without end, on S's trace alone: noninterference (without and with time), determinism, sequential consistency,. -/
 
 @[expose] public section
 
@@ -45,11 +35,7 @@ def inputs (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × Nat × List Pen
       | none => none
     | _ => none
 
-/-- The steps of the environment of a run that the observer at `ℓ` may know (`low`) or not: the writes of the
-    parties outside the image within `ℓ` (`low`) or not, and, as known, every crash, fault, glitch, the script of
-    every transient run (the environment trains the predictor), the source of every sample of a party sharing
-    the core and every write-back of a word the cache evicts by itself (the attacker forces evictions by cache
-    pressure); each with its position. -/
+/-- The steps of the environment of a run that the observer at `ℓ` may know (`low`) or not: the writes of the parties outside the image within `ℓ` (`low`) or not, and, as. -/
 def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
     | some (_, SEv.outside to a v) =>
@@ -123,9 +109,7 @@ inductive SObs where
   /-- A party outside the image within the observer's level read the byte `a` holding `v` (a device by DMA, the
       host from a mapped page): told apart from a load of a thread. -/
   | partyLoad (party a v time : Nat)
-  /-- A party sharing the core sampled the word `v` (from the buffers of the core, or from memory or registers
-      or registers and flags through the host's speculation): seen whatever the timing rows, since the party
-      reads the value itself. -/
+  /-- A party sharing the core sampled the word `v` (from the buffers of the core, or from memory or registers or registers and flags through the host's speculation): seen. -/
   | sampledVal (v time : Nat)
   deriving DecidableEq
 
@@ -259,10 +243,7 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
       | _ => []
     seen ++ stored ++ osStored ++ given ++ drained ++ micro ++ outRead
 
-/-- What the observer at `ℓ` sees on the hardware `hw`: the operands of arithmetic and comparisons and the words
-    memory accesses move only where the hardware's time depends on them (`SHw.doit` false) or where a
-    co-resident party samples the buffers of the core (`SHw.sampling`): there it reads the values directly. The
-    bytes the host reads for a call it always sees: the host's footprint may follow them on any processor. -/
+/-- What the observer at `ℓ` sees on the hardware `hw`: the operands of arithmetic and comparisons and the words memory accesses move only where the hardware's time depends. -/
 def observe (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
   (observations img ℓ tr).filter fun o =>
     !(hw.doit && !hw.sampling && match o with | .aluOp .. | .valOp .. => true | _ => false)
@@ -274,9 +255,7 @@ def hostArgs (n : Nat) (args : List Nat) : List Nat :=
     args.mapIdx fun j a => if img.io.payloadArg n = some j then 0 else a
   else args
 
-/-- The answers the host gives to calls that bring no input, in order, each with what the host may answer
-    from: the call, its arguments (an output's payload aside, where the output path is blind) and the bytes it
-    reads. -/
+/-- The answers the host gives to calls that bring no input, in order, each with what the host may answer from: the call, its arguments (an output's payload aside, where the. -/
 def hostAnswers (tr : STrace) : List ((Nat × List Nat × List Nat) × Nat × List Pending) :=
   tr.filterMap fun p => match p.2 with
     | .call k n args r ps => if (img.io.input n args).isNone then
@@ -285,25 +264,12 @@ def hostAnswers (tr : STrace) : List ((Nat × List Nat × List Nat) × Nat × Li
           | _, _ => []), r, ps) else none
     | _ => none
 
-/-- A run that stands for another takes the host's free choices as they were: where the two runs make the same
-    call with the same arguments reading the same bytes, at the same place among the calls that bring no input,
-    the host answers it the same (an address it maps, a count it returns, what it stores). A call that differs
-    may be answered differently, as the host may answer from what it reads. -/
+/-- A run that stands for another takes the host's free choices as they were: where the two runs make the same call with the same arguments reading the same bytes, at the. -/
 def SameHostChoices (tr tr' : STrace) : Prop :=
   ∀ (i : Nat) (a b : (Nat × List Nat × List Nat) × Nat × List Pending), (hostAnswers img tr')[i]? = some a →
     (hostAnswers img tr)[i]? = some b → a.1 = b.1 → a.2 = b.2
 
-/-- Noninterference on S at `ℓ`: every run has a run with the same answers within `ℓ`, every other answer
-    zero (with the bytes stored with it), the same writes of parties within `ℓ`, crashes, faults and glitches (at the same steps with time),
-    every other party's write zero (as A's and B's inputs and `SecretsZero`), and the same observations; with `timed`, also at the same times and under the same schedule (the
-    same thread takes each step), so no other thread pads the time a secret path took, and the same touched
-    addresses, jump directions and operands the hardware's time depends on; without, those are left out. So what the observer
-    sees of a run it sees of a run without secrets. The host answers every call that brings no input as it did
-    where the call is the same (`SameHostChoices`), so its free choices cannot absorb a secret. Without time, the
-    transient runs and samples are left out of the environment the runs share: they change no state but the
-    quotient the divider keeps, which only a transient run reads, and show only what the untimed observer does
-    not see, and a secret path may stand where the run without secrets has no
-    such run. -/
+/-- Noninterference on S at `ℓ`: every run has a run with the same answers within `ℓ`, every other answer zero (with the bytes stored with it), the same writes of parties. -/
 def Secure (os : Os) (hw : SHw) (ℓ : Nat) (timed : Bool) : Prop :=
   ∀ tr, Runs img os hw tr → ∃ tr', Runs img os hw tr' ∧ SameHostChoices img tr tr' ∧
     (∀ p ∈ inputs img false ℓ tr', p.2.1 = 0 ∧
@@ -329,18 +295,14 @@ def STrace.startBegin (tr : STrace) (i : Nat) : Nat :=
     | some (_, SEv.crash) => m + 1
     | _ => b) 0
 
-/-- The byte at `x`, as memory holds it before the step `i`, came into the start from outside it: it was left
-    by an earlier start in the durable region and not written since (every other byte of a new start reads
-    zero, which no schedule changes), or a fault or a party outside the image set it last. -/
+/-- The byte at `x`, as memory holds it before the step `i`, came into the start from outside it: it was left by an earlier start in the durable region and not written since. -/
 def STrace.ByteFromOutside (tr : STrace) (i x : Nat) : Prop :=
   (0 < tr.startBegin i ∧ InDurable img x ∧ ∀ m, tr.startBegin i ≤ m → m < i → ¬ tr.WritesMem img m x) ∨
   ∃ m s e, tr.startBegin i ≤ m ∧ m < i ∧ tr[m]? = some (s, e) ∧
     ((∃ v, e = SEv.fault x v) ∨ ∃ p v, e = SEv.outside p x v) ∧
     ∀ m', m < m' → m' < i → ¬ tr.WritesMem img m' x
 
-/-- One step of a context as its behaviour records it: a system call with its number, arguments, answer and
-    the memory it sends (so an output is recorded with its channel, question, payload and bytes); a load with
-    its address and the word it reads; any other instruction with its marked operation only. -/
+/-- One step of a context as its behaviour records it: a system call with its number, arguments, answer and the memory it sends (so an output is recorded with its channel,. -/
 def stepRecord (tr : STrace) (i : Nat) : Option (Option SOpV × Nat × List Nat × Nat × List Nat) :=
   match tr[i]? with
   | some (s, SEv.call k n args r _) =>
@@ -367,10 +329,7 @@ def behaviourIn (tr : STrace) (c n : Nat) : List (Option SOpV × Nat × List Nat
     else none
 
 open Classical in
-/-- What context `c` is told in the start `n`, in order: of every system call its answer and the stores the
-    operating system makes (not the call itself, which the context chose), and every word it loads with a byte that came into the start from outside it
-    (left by an earlier start, set by a fault or written by a party outside the image), with the word as it
-    reads it. -/
+/-- What context `c` is told in the start `n`, in order: of every system call its answer and the stores the operating system makes (not the call itself, which the context. -/
 noncomputable def toldIn (tr : STrace) (c n : Nat) : List (Nat × List Nat × Nat × List Pending) :=
   (List.range tr.length).filterMap fun i => if tr.startOf i = n then match tr[i]? with
     | some (s, SEv.call k m args r ps) =>
@@ -392,17 +351,7 @@ noncomputable def toldIn (tr : STrace) (c n : Nat) : List (Nat × List Nat × Na
 def STrace.DoneIn (tr : STrace) (n : Nat) : Prop :=
   tr.startOf (tr.length - 1) = n ∧ ∀ s e, tr.getLast? = some (s, e) → ∀ k t, s.threads k = some t → t.done = true
 
-/-- Determinism on S: for a program declared deterministic, on a processor without faults, in two runs in
-    which every context is told the same in one start, up to where one run stops (its system calls with their answers, and the words it
-    loads that came from outside the start: from an earlier start, a fault of memory or a write of a party
-    outside the image), as A and B ask of every context's inputs (a context may act on what another context
-    was told and passed on), every context does the
-    same in that start, one a prefix of the other, and the same where both runs end in that start with every
-    thread done (as B asks of complete runs): every marked operation, system call (an output with its
-    payload and the memory it sends) and loaded word. The index a start call returns is the machine's choice
-    by the schedule, so it is told as zero and a use of it shows. So the
-    checker refuses the declaration for a program whose course depends on the schedule (a contended lock, a
-    spin) or on a clock. -/
+/-- Determinism on S: for a program declared deterministic, on a processor without faults, in two runs in which every context is told the same in one start, up to where one. -/
 def Deterministic (os : Os) (hw : SHw) : Prop :=
   img.decl.deterministic = true → hw.cpuFaults = false → ∀ tr₁ tr₂, Runs img os hw tr₁ → Runs img os hw tr₂ →
     ∀ n, (∀ c', toldIn img tr₁ c' n <+: toldIn img tr₂ c' n ∨ toldIn img tr₂ c' n <+: toldIn img tr₁ c' n) →
@@ -410,9 +359,7 @@ def Deterministic (os : Os) (hw : SHw) : Prop :=
       ((∀ c', toldIn img tr₁ c' n = toldIn img tr₂ c' n) → tr₁.DoneIn n → tr₂.DoneIn n →
         ∀ c, behaviourIn img tr₁ c n = behaviourIn img tr₂ c n)
 
-/-- The steps of the environment and the hardware along a run, in order: writes of outside parties, crashes,
-    faults of memory and faults of the processor. A run that stands for another takes the same ones, so it
-    cannot invent a fault or a write to reach what it must show. -/
+/-- The steps of the environment and the hardware along a run, in order: writes of outside parties, crashes, faults of memory and faults of the processor. -/
 def envSeq (tr : STrace) : List SEv :=
   tr.filterMap fun p => match p.2 with
     | .outside .. | .crash | .fault .. | .glitch .. => some p.2
@@ -426,23 +373,14 @@ def SCRun (tr : STrace) : Prop :=
   ∀ i (s : SState) k n args r ps m, tr[i]? = some (s, SEv.call k n args r ps) → m < ps.length →
     i + 1 + m < tr.length → ∃ s' p, tr[i + 1 + m]? = some (s', SEv.drain k p)
 
-/-- Sequential consistency on S: every run of the code in which no plain store marked atomic executes (atomic
-    stores are locked) has a sequentially consistent run in which every context behaves the same. Which
-    stores carry the atomic mark is tied to the atomic accesses of A (`Goal.SRealises`). The sequentially
-    consistent run takes the same steps of the environment and the hardware (`envSeq`). -/
+/-- Sequential consistency on S: every run of the code in which no plain store marked atomic executes (atomic stores are locked) has a sequentially consistent run in which. -/
 def SeqConsistent (os : Os) (hw : SHw) : Prop :=
   ∀ tr, Runs img os hw tr →
     (∀ (i : Nat) (s : SState) k rip o r, tr[i]? = some (s, SEv.exec k rip) → img.code rip = some (.store o r) →
       img.ann rip ≠ some .atomic) →
     ∃ tr', Runs img os hw tr' ∧ SCRun img tr' ∧ envSeq tr' = envSeq tr ∧ ∀ c, behaviour img tr' c = behaviour img tr c
 
-/-- Portability on S: the code behaves alike on every x86-64 processor whatever its store-buffer depth and
-    whatever it leaves free (undefined flags, `rcx` and `r11` after `syscall`, `hash` and `mac`, its
-    timing and transient behaviour): every run on the hardware `hw` has a run on every hardware with the same
-    hash and keyed hash,
-    crashes, faults of memory and faults of the processor (whether or not the selected rows admit it: the
-    statement covers every such hardware), taking the
-    same steps of the environment and the hardware (`envSeq`), in which every context behaves the same. -/
+/-- Portability on S: the code behaves alike on every x86-64 processor whatever its store-buffer depth and whatever it leaves free (undefined flags, `rcx` and `r11` after. -/
 def Portable (os : Os) (hw : SHw) : Prop :=
   ∀ hw' tr, hw'.hash = hw.hash → hw'.mac = hw.mac → hw'.keyOf = hw.keyOf → hw'.crashes = hw.crashes → hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →
     hw'.confined = hw.confined → hw'.pageBytes = hw.pageBytes →

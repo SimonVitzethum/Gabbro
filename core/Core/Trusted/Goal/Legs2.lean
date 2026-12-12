@@ -27,11 +27,7 @@ def CodeModel.FlowReaches (M : CodeModel) (p : String) (pc : Nat) : Prop :=
   Code.StaticReach (M.code p) (fun a => ∃ c, (M.code p).entry c = a) pc
 
 open Classical in
-/-- The rows of the catalogue program `p` selects, read from its text. A program whose code reaches a keyed
-    operation (`mac`, `crypto`, `wrap`) or creates a key cell selects rows 5, 10, 12 and 15 (only there does
-    the operation hide its data, no transient run reach a `mac`, and no co-resident party sample a key); a
-    program under a blind host contract, and a program comparing in constant time (`ctEq`), select rows 5
-    and 15 (only there does a blind payload move unseen, and a comparison's time follow no value). -/
+/-- The rows of the catalogue program `p` selects, read from its text. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p ++ (if (∃ pc r k d pu, M.FlowReaches p pc ∧ (M.code p).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, M.FlowReaches p pc ∧ (M.code p).instr pc = some (.crypto k n pu al)) ∨
@@ -57,9 +53,7 @@ def CodeModel.start (M : CodeModel) (p : String) : State := State.empty (M.initD
 /-- The start of program `p` on machine A. -/
 def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M.initDom p) (durableOfText p)
 
-/-- Every declared entry names an instruction below the device base, no two contexts share an entry, every
-    context starts at an instruction (a context without a declared entry at the first program line), and a
-    declared entry line is a form-start line, so `Rules.ctxOf` finds its form there. -/
+/-- Every declared entry names an instruction below the device base, no two contexts share an entry, every context starts at an instruction (a context without a declared. -/
 def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
   (∀ c l, (c, l) ∈ entriesOfText p → (M.decl p).device c = false →
     (M.code p).entry c = addrOfText p l ∧ addrOfText p l < deviceBaseOfText p ∧
@@ -141,9 +135,7 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (hw : Hw) (es : List (Opt
     CrashScoped (durableOfText p) (M.decl p).outside (M.start p) (emitted CEv.emit es) ∧
     SwitchesDeclared (M.decl p) (M.start p) (emitted CEv.emit es)
 
-/-- The guarantees of the B execution `x` of program `p`: every guarantee of B and the declared limits,
-    labels, clauses, clearances, confinements, holds, releases, typing, protocols, reach, once-per-start
-    asks and spawns, lock ranks, ordered erasures and crash scoping. -/
+/-- The guarantees of the B execution `x` of program `p`: every guarantee of B and the declared limits, labels, clauses, clearances, confinements, holds, releases, typing,. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside ∧ MemoryWithin x (M.decl p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x hw (M.decl p).outside (M.decl p).clearance ∧
@@ -167,9 +159,7 @@ def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CE
    ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept { d with outside := fun c => d.outside c || deviceCtx p c } i r,
    Gabbro.Core.Ref.CrashScoped (durableOfText p) d.outside i r, Gabbro.Core.Ref.SwitchesDeclared d i r]
 
-/-- The legs of A that hold by the construction of the machine: newest-answer (1, as B's 5), constant time
-    (9, the `compare` row), faithful events and real reads-from (17, 26), disjoint unfreed cells (19, as
-    B's 3). They stay legs of the goal; `Proofs.Ref` breaks the predicates themselves. -/
+/-- The legs of A that hold by the construction of the machine: newest-answer (1, as B's 5), constant time (9, the `compare` row), faithful events and real reads-from (17,. -/
 def aBuiltIn : List Nat := [1, 9, 17, 19, 26]
 
 /-- The legs of B that hold by `ExecutionOf`: well-formedness, disjoint cells, exclusive locks and real
@@ -235,19 +225,45 @@ def readsOthers (code : Code) (u : CSys) : CEv → Bool
     | _ => false
   | _ => false
 
-/-- A reference step creates, ends or accesses the cell or word at `a`. -/
-def Step.touchesAt : Step → Nat → Bool
-  | .alloc _ base size .., a => decide (base ≤ a ∧ a < base + size)
-  | .free _ via _, a => via.loc == a
-  | .access _ _ ev _ _, a => ev.loc == a
-  | .erase _ via, a => via.loc == a
-  | .endCtx _, _ => true
-  | _, _ => false
+/-- A reference step creates, ends or accesses the cell or word at `a`. A whole-cell step names only
+    its base (`Cap` carries no extent): it touches every `a` from its base up. -/
+def Step.touchesAt (r : Step) (a : Nat) : Bool :=
+  match r with
+  | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
+  | .free _ via _ | .erase _ via | .persist _ via | .quarantine _ via | .revoke _ via | .protect _ via
+    | .grant _ _ via _ | .share _ _ via => via.loc ≤ a
+  | .access _ _ ev _ _ => ev.loc == a
+  | .crypto _ key nonce .. => key.loc ≤ a || (match nonce with | some l => l == a | none => false)
+  | .wrap _ key dest => key.loc ≤ a || dest == a
+  | .ctEq _ x y _ => x.loc == a || y.loc == a
+  | .fault l _ => l == a
+  | .writeBack l => l == a
+  | .endCtx _ | .preempt _ _ | .spec .. => true
+  | _ => false
 
-/-- The implementation machine of `(code, decl, hw)` for the ideal construction: context steps are their
-    context's, outside steps the environment's; visible is `visibleTo`-or-`readsOthers` (a unit is a private
-    stretch); transient runs are probes; faults are error steps; forced exits and crashes are visible;
-    states are equivalent when ref/ctl/uarch agree and timelines agree as multisets. -/
+/-- A reference step of another context writes memory or ends a cell (`Step.touchesAt` in substance). -/
+def Step.writesOrEnds : Step → Bool
+  | .access _ _ ev _ _ => ev.kind.writes
+  | .alloc .. | .free .. | .erase .. | .persist .. | .quarantine .. | .revoke .. | .protect ..
+    | .grant .. | .share .. | .crypto .. | .wrap .. | .endCtx _ | .preempt .. => true
+  | _ => false
+
+/-- A step `x` changes the state machine A's transient run `e` reads. -/
+def probeTouchesA : CEv → CEv → Bool
+  | .spec c _ _ cell _ _, .act c' (some r) .. => c' == c || Step.writesOrEnds r
+  | .spec c _ _ cell _ _, .act c' none .. => c' == c
+  | .spec c _ _ cell _ _, .env r => match r with
+    | .recv c' _ => c' == c
+    | .grant _ d _ _ => d == c
+    | .share _ d _ => d == c
+    | .fault .. | .writeBack _ | .access _ _ _ _ _ | .alloc .. | .crash => true
+    | _ => false
+  | .spec _ _ _ cell _ _, .spec _ _ _ cell' _ _ => cell == cell'
+  | .spec c _ _ cell _ _, .glitch d .. => d == c
+  | .spec _ _ _ cell _ _, .noise cell' _ => cell == cell'
+  | _, _ => true
+
+/-- The implementation machine of `(code, decl, hw)`: context steps are their context's, outside steps the environment's; visible is `visibleTo`-or-`readsOthers`; transient. -/
 def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
   State := CSys
   Label := CEv × Bool
@@ -271,16 +287,49 @@ def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
   probe e := match e with
     | some (.spec c .., _) => some c
     | _ => none
-  equiv a b := a.ref = b.ref ∧ a.ctl = b.ctl ∧ a.uarch = b.uarch ∧ a.timeline.Perm b.timeline
-  equiv_refl _ := ⟨rfl, rfl, rfl, List.Perm.refl _⟩
+  equiv a b := a.ref = b.ref ∧ a.ctl = b.ctl ∧ a.uarch = b.uarch ∧ a.timeline.Perm b.timeline ∧
+    (∀ (e' : Option CEv) (u : CSys), (∃ w, CStep code decl { hw with isolated := fun _ => false, wall := w } a e' u) →
+      ∃ v, (∃ w, CStep code decl { hw with isolated := fun _ => false, wall := w } b e' v) ∧
+        v.ref = u.ref ∧ v.ctl = u.ctl ∧ v.uarch = u.uarch ∧ v.timeline.Perm u.timeline) ∧
+    (∀ (e' : Option CEv) (u : CSys), (∃ w, CStep code decl { hw with isolated := fun _ => false, wall := w } b e' u) →
+      ∃ v, (∃ w, CStep code decl { hw with isolated := fun _ => false, wall := w } a e' v) ∧
+        v.ref = u.ref ∧ v.ctl = u.ctl ∧ v.uarch = u.uarch ∧ v.timeline.Perm u.timeline)
+  equiv_refl _ := ⟨rfl, rfl, rfl, List.Perm.refl _,
+    fun _ _ h => ⟨_, h, rfl, rfl, rfl, List.Perm.refl _⟩, fun _ _ h => ⟨_, h, rfl, rfl, rfl, List.Perm.refl _⟩⟩
+  equiv_symm {a b} h := ⟨h.1.symm, h.2.1.symm, h.2.2.1.symm, h.2.2.2.1.symm, h.2.2.2.2.2, h.2.2.2.2.1⟩
+  equiv_trans {a b c} h₁ h₂ := ⟨h₁.1.trans h₂.1, h₁.2.1.trans h₂.2.1, h₁.2.2.1.trans h₂.2.2.1,
+    h₁.2.2.2.1.trans h₂.2.2.2.1,
+    fun e' u hs => by
+      obtain ⟨v, hv, hr, hc, hu, hp⟩ := h₁.2.2.2.2.1 e' u hs
+      obtain ⟨w, hw, hr2, hc2, hu2, hp2⟩ := h₂.2.2.2.2.1 e' v hv
+      exact ⟨w, hw, hr2.trans hr, hc2.trans hc, hu2.trans hu, hp2.trans hp⟩,
+    fun e' u hs => by
+      obtain ⟨v, hv, hr, hc, hu, hp⟩ := h₂.2.2.2.2.2 e' u hs
+      obtain ⟨w, hw, hr2, hc2, hu2, hp2⟩ := h₁.2.2.2.2.2 e' v hv
+      exact ⟨w, hw, hr2.trans hr, hc2.trans hc, hu2.trans hu, hp2.trans hp⟩⟩
+  equiv_done {a b} c h hd l u hs ha := by
+    have hro : ∀ x, readsOthers code a x = readsOthers code b x := by
+      intro x; cases x <;> simp only [readsOthers, h.1, h.2.1]
+    obtain ⟨e', w, hst, rfl⟩ := hs
+    obtain ⟨v, ⟨w2, hst2⟩, _⟩ := h.2.2.2.2.2 _ u ⟨w, hst⟩
+    exact hd _ v ⟨e', w2, hst2, by cases e' <;> simp only [Option.map_none, Option.map_some, hro]⟩ ha
+  equiv_next {a b} l h hs := by
+    have hro : ∀ x, readsOthers code a x = readsOthers code b x := by
+      intro x; cases x <;> simp only [readsOthers, h.1, h.2.1]
+    obtain ⟨u, ⟨e', w, hst, rfl⟩⟩ := hs
+    obtain ⟨v, ⟨w2, hst2⟩, _⟩ := h.2.2.2.2.1 _ u ⟨w, hst⟩
+    exact ⟨v, ⟨e', w2, hst2, by cases e' <;> simp only [Option.map_none, Option.map_some, hro]⟩, rfl⟩
   faultLoc e := match e with
     | some (.env (.fault l _), _) => some l
     | _ => none
   touches e a := match e with
     | some (.act _ (some r) .., _) => Step.touchesAt r a
-    | some (.env (.fault l _), _) => l == a
-    | some (.env (.writeBack l), _) => l == a
+    | some (.env r, _) => Step.touchesAt r a
+    | some (.spec .., _) => true
     | _ => false
+  probeTouches e x := match e, x with
+    | some (pe, _), some (xe, _) => probeTouchesA pe xe
+    | _, _ => true
   strikes e := match e with
     | some (.glitch c .., _) => some c
     | _ => none

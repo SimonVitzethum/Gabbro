@@ -90,12 +90,7 @@ inductive SInstr where
   /-- `setcc r`: the low byte of `r` gets `1` when the condition holds on the flags and `0` otherwise, the
       upper bytes preserved (byte `SETcc` as x86-64 defines it), without a branch. -/
   | setcc (d : GReg) (cc : Cond)
-  /-- `mac r, k, a`: `r` gets the hardware's keyed hash of `a` under the key the hardware's key store holds for
-      the key region at the address in `k`; the key never enters memory or a register of the program. No x86-64
-      instruction: a row of the target table (a key store of the processor where every processor of the
-      architecture has one, otherwise the host's key service behind a call), leaving `rcx`, `r11` and the
-      flags undefined; that it computes `SHw.mac` in time independent of its data, and begins with a speculation
-      barrier (`lfence`), so no mispredicted path reaches it, is the row's assumption. -/
+  /-- `mac r, k, a`: `r` gets the hardware's keyed hash of `a` under the key the hardware's key store holds for the key region at the address in `k`; the key never enters. -/
   | mac (d k a : GReg)
   /-- `lfence`: no later instruction of the thread runs, even transiently, before every earlier one is done. -/
   | lfence
@@ -218,11 +213,7 @@ structure SState where
   threads : Nat → Option Thread
   mem : Bytes
   durable : Bytes
-  /-- The words memory held before an update since the machine first started (a store reaching memory, a locked
-      write, a write of an outside party, a fault), with the thread that made it (none: an outside party or a
-      fault), the address of the word, its value then, and the threads that executed a fence after it: what the
-      buffers and caches of a core may still hand a transient load (store bypass, memory-ordering speculation,
-      buffer sampling), as A's `State.bypass`. -/
+  /-- The words memory held before an update since the machine first started (a store reaching memory, a locked write, a write of an outside party, a fault), with the thread. -/
   stale : List (Option Nat × Nat × Nat × List Nat) := []
   /-- The crashes since the machine first started: the start the machine is in. -/
   starts : Nat := 0
@@ -253,12 +244,7 @@ structure SHw where
   hash : Nat → Nat → Nat
   /-- The keyed hash the `mac` instruction computes, of a key word and a data word. -/
   mac : Nat → Nat → Nat
-  /-- The key store of the hardware: the key of the key region at each address in each start, held outside
-      memory and lost at a crash (a volatile key store, as A's and B's, whose keys belong to one creation of a key
-      cell); a key region is created at most once at an address in a start (`CryptoHygiene`), so each creation
-      has its own key. That distinct creations hold distinct keys is not a clause on `SHw` itself: on S it
-      is borrowed through `hwOkS`'s equalities `hw.keyOf = h.keyOf` and `hw.pageBytes = 8 * h.pageWords`
-      from `h.PlatformOk`. -/
+  /-- The key store of the hardware: the key of the key region at each address in each start, held outside memory and lost at a crash (a volatile key store, as A's and B's,. -/
   keyOf : Nat → Nat → Nat
   /-- The flags `imul` leaves undefined, and the flags of `div` (all undefined), as this processor sets them:
       a fixed function of the flags before and the operands, which processors of different vendors may choose
