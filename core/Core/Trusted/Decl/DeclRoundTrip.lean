@@ -7,8 +7,8 @@ public import Core.Trusted.Decl.PrintDecl
 namespace Gabbro.Core.Ref
 
 /-
-  The declaration round trip: `declOfWords` reads the printed words of every printable
-  declaration back, and `declsOf` reads a printed declaration text back to its declarations.
+  The declaration word round trip: `declOfWords` reads the printed words of every printable
+  declaration back.
 -/
 
 theorem declOfWords_constTime {n : Nat} :
