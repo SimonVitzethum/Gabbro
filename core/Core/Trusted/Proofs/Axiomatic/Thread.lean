@@ -81,7 +81,7 @@ theorem Emits.preempt_erfuellbar :
         (t.put r (distinct (x.heldList (t.reg r) i)).length 0).next := by
   refine ⟨Execution.ofList [] (fun _ => 0), hwZero, fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, ?_⟩
-  refine Emits.preempt 0 ⟨by decide, fun l rk hl => ?_, fun l => rfl⟩
+  refine Emits.preempt 0 (by decide) ⟨fun l rk hl => ?_, fun l => rfl⟩
   change (none : Option (Ctx × Nat)) = some (1, rk) at hl
   cases hl
 
