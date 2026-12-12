@@ -330,7 +330,7 @@ theorem lexeme_semantic_unique {spelling : List Char} {t₁ t₂ : Token}
     obtain ⟨wl, wr, x, pl, hl, hr, hx, hsp⟩ := lexeme_decimal_token h₁
     obtain ⟨wl2, wr2, x2, pl2, hl2, hr2, hx2, hsp2⟩ := lexeme_decimal_token h₂
     obtain ⟨hw, hf, hp, he⟩ :=
-      decimal_unique hl hr hx hl2 hr2 hx2 (hsp.symm.trans hsp2)
+      decimal_split_unique hl hr hx hl2 hr2 hx2 (hsp.symm.trans hsp2)
     dsimp only at hw hf hp he
     rw [hw, hf, hp, he]
   · obtain ⟨wl, wr, x, pl, hl, hr, hx, hsp⟩ := lexeme_decimal_token h₁

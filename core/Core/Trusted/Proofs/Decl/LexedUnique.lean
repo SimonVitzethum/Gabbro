@@ -15,7 +15,7 @@ namespace Gabbro.Core.Text
   string contents, and the lexeme classification).
 -/
 
-theorem digitValue_unique {c : Char} {d₁ d₂ : Nat}
+theorem digitValue_functional {c : Char} {d₁ d₂ : Nat}
     (h₁ : digitValue c d₁) (h₂ : digitValue c d₂) : d₁ = d₂ := by
   rcases h₁ with ⟨lo1, hi1, rfl⟩ | ⟨lo1, hi1, rfl⟩ | ⟨lo1, hi1, rfl⟩ <;>
     rcases h₂ with ⟨lo2, hi2, rfl⟩ | ⟨lo2, hi2, rfl⟩ | ⟨lo2, hi2, rfl⟩
@@ -52,7 +52,7 @@ theorem digits_unique {base : Nat} {spelling : List Char} {v p v' p' : Nat}
   | digit hd _ hsub ih =>
     cases h₂ with
     | digit hd2 _ hsub2 =>
-      have hdd : _ = _ := digitValue_unique hd hd2
+      have hdd : _ = _ := digitValue_functional hd hd2
       subst hdd
       obtain ⟨hv, hp⟩ := ih hsub2
       subst hv
@@ -72,7 +72,7 @@ theorem numeral_unique {base : Nat} {spelling : List Char} {v p v' p' : Nat}
   obtain ⟨c, rest, d, rfl, hd, -, hdig⟩ := h₁
   obtain ⟨c₂, rest₂, d₂, hsp, hd2, -, hdig2⟩ := h₂
   cases hsp
-  have hdd : d = d₂ := digitValue_unique hd hd2
+  have hdd : d = d₂ := digitValue_functional hd hd2
   subst hdd
   exact digits_unique hdig hdig2
 
@@ -255,7 +255,7 @@ theorem takeWhile_eq_self_of_ne {m : Char} {l : List Char} (hl : m ∉ l) :
     simp only [List.takeWhile_cons, hcond, show (!false) = true from rfl, eq_self_iff_true,
       ite_true, ih hl']
 
-theorem decimal_unique {l₁ r₁ x₁ l₂ r₂ x₂ : List Char}
+theorem decimal_split_unique {l₁ r₁ x₁ l₂ r₂ x₂ : List Char}
     {w₁ f₁ p₁ w₂ f₂ p₂ : Nat} {e₁ e₂ : Int} {pl₁ pl₂ : Nat}
     (hl₁ : Numeral 10 l₁ w₁ pl₁) (hr₁ : Numeral 10 r₁ f₁ p₁) (hx₁ : Exponent x₁ e₁)
     (hl₂ : Numeral 10 l₂ w₂ pl₂) (hr₂ : Numeral 10 r₂ f₂ p₂) (hx₂ : Exponent x₂ e₂)
