@@ -404,9 +404,9 @@ theorem mpEx_ohneLB : Acyclic (PoRf mpEx) := by
 theorem mpEx_atom : ∀ (w u w' : Nat), Rf mpEx w u → IsRmw mpEx u →
     (fun _ _ => False) w w' → ¬ (fun _ _ => False) w' u := by
   intro w u w' hrf hrmw _hco
-  have hcases := mpEx_rf_cases hrf
+  obtain ⟨-, hrj⟩ := mpEx_rf_cases hrf
   obtain ⟨h1, e1, a1, d1, hev, hkind⟩ := hrmw
-  subst hcases.2
+  subst hrj
   rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;>
     cases h2 <;>
     cases hkind
