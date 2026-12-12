@@ -234,8 +234,7 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
     interval_cases f
     · have hop : witTrace.op witImg 0 = none := rfl
       rcases hend with ⟨r, hh⟩ | hh <;> rw [hop] at hh <;> cases hh
-    · rw [wit_op_alloc] at hend
-      rcases hend with ⟨r, hh⟩ | hh <;> cases hh
+    · rcases hend with ⟨r, hh⟩ | hh <;> rw [wit_op_alloc] at hh <;> cases hh
     · have hop : witTrace.op witImg 2 = none := rfl
       rcases hend with ⟨r, hh⟩ | hh <;> rw [hop] at hh <;> cases hh
   have hthread0 : witTrace.thread 0 = some 0 := rfl
@@ -286,14 +285,14 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
     have ht0 : (witState 0).threads 0 = some { witThread with rip := 0 } := rfl
     rw [ht0] at ht
     have ht_eq : { witThread with rip := 0 } = t := Option.some.inj ht
-    subst ht_eq.symm
+    cases ht_eq
     refine ⟨rfl, ?_⟩
     intro j t' ht'
     by_cases hj : j = 0
     · subst hj
       rw [ht0] at ht'
       have ht_eq' : { witThread with rip := 0 } = t' := Option.some.inj ht'
-      subst ht_eq'.symm
+      cases ht_eq'
       rfl
     · have hnone : (witState 0).threads j = none := by
         show (if j = 0 then some { witThread with rip := 0 } else none) = none
@@ -315,7 +314,8 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
     cases hd
   · intro i a hacc
     obtain ⟨rfl, rfl⟩ := haccess hacc
-    exact ⟨1, 2 ^ 32, 4096, 0, halloc1, by omega, by omega, hlive12, hmapped1, hholds12⟩
+    exact ⟨1, 2 ^ 32, 4096, 0, halloc1, by show (2 : Nat) ^ 32 ≤ 2 ^ 32; omega,
+      by show (2 : Nat) ^ 32 + 8 ≤ 2 ^ 32 + 4096; omega, hlive12, hmapped1, hholds12⟩
   · intro i s k n args r ps a len hi w hw
     obtain ⟨-, -, -, rfl, rfl, -, -⟩ := hcall hi
     have hr : witImg.io.reads 5 [2 ^ 32, 4096] = none := rfl
@@ -348,12 +348,13 @@ theorem exec_erfuellbar : ∃ s e s', SStep (fun _ => some (.cmp .rax .rax)) gen
 theorem transient_movRI_erfuellbar : ∃ s s' obs,
     SStep (fun _ => some (.movRI .rax 5)) genericOs shwZero s (.spec 0 [.exec] obs) s' ∧
       (SInstr.movRI .rax 5).encodable = true ∧ 5 < 2 ^ 64 := by
-  refine ⟨SState.start genericOs, _, [], ?_,
-    by simp only [SInstr.encodable, decide_eq_true_eq]; omega, by omega⟩
-  refine SStep.spec rfl rfl rfl ?_
-  exact Transient.exec rfl (by simp only [SInstr.encodable, decide_eq_true_eq]; omega)
-    (fun h => by cases h) (fun h => by cases h) (fun d k a h => by cases h)
-    (Exec.movRI .rax 5) (Transient.stop _ _)
+  refine ⟨SState.start genericOs, _, [], ?_, ?_, by omega⟩
+  · refine SStep.spec rfl rfl rfl ?_
+    exact Transient.exec rfl (by simp only [SInstr.encodable, decide_eq_true_eq]; omega)
+      (fun h => by cases h) (fun h => by cases h) (fun d k a h => by cases h)
+      (Exec.movRI .rax 5) (Transient.stop _ _)
+  · simp only [SInstr.encodable, decide_eq_true_eq]
+    omega
 
 /-- Satisfiable: a faulting division ends every thread (`SStep.trap`: the whole program ends), with every
     register but `rsp` and the flags cleared, as `Erasure` demands at a trap. -/
