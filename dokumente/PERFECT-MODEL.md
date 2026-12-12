@@ -77,7 +77,7 @@ less than an item it covers. The coverage, measured on `dev`:
 | progress per context under hardware and host fairness | `Progresses`, `Continues`, `ProgressesB` | stated |
 | determinism, composition, portability, sequential consistency, masked faults, probabilistic bounds and privacy budgets | `DeterministicRuns`, `SystemKept(B)`, `SameThreads` legs, `FaultsMasked`, `ProbGuarantees(B)` | stated |
 | effects only where the text names them | `EffectsFaithful(B)`, `SiteReached(B)` | stated |
-| the meaning of the text is the meaning of the language's forms | `M.elaborate p = elaborateText p`, one instruction per line | **open: §8.7 (compositional elaboration)** |
+| the meaning of the text is the meaning of the language's forms | `M.elaborate p = elaborateText p` over instruction forms, assignments of expressions and `if`/`else`/`while` blocks, placed by address (K1.2) | **partial: §8.7 (calls K1.3, the forms of the inventory M₀.1)** |
 | `WellFormedText ↔ ∃ E, Denotes`, unique denotation, round trip of the text | `DeclsWellFormed`, `stripText?` only | **open: §8.7** |
 | every form of the inventory occurs in an accepted program whose run performs it | every step kind and transient choice only | **open: §8.7** |
 | every clause kind can be refused | — | **open: G2** |
