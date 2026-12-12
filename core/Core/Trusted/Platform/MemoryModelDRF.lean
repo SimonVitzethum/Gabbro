@@ -322,19 +322,20 @@ theorem scSchritt_einbetten {x : Execution} {co : Nat → Nat → Prop}
             exact rf_irreflB hk a hrf
           have hkf : KonfliktB x a b :=
             ⟨hne, rf_sameLoc hk hrf, Or.inl (hk.sourcesWrite a b hrf)⟩
+          have hrf0 := hrf
           obtain ⟨h1, e1, a1, d1, hav, _hk1⟩ := hk.sourcesWrite a b hrf
           obtain ⟨h2, e2, a2, d2, hbv, _hrfb⟩ := hrf
           cases hn a h1 e1 a1 d1 hav with
           | inl hna =>
-              exact Or.inl (hbR_richtung hk (Reach.step (Or.inl hrf))
+              exact Or.inl (hbR_richtung hk (Reach.step (Or.inl hrf0))
                 (hr a b hkf (Or.inl ⟨h1, e1, a1, d1, hav, hna⟩)))
           | inr hsc1 =>
               cases hn b h2 e2 a2 d2 hbv with
               | inl hna =>
-                  exact Or.inl (hbR_richtung hk (Reach.step (Or.inl hrf))
+                  exact Or.inl (hbR_richtung hk (Reach.step (Or.inl hrf0))
                     (hr a b hkf (Or.inr ⟨h2, e2, a2, d2, hbv, hna⟩)))
               | inr hsc2 =>
-                  exact Or.inl (HbR.swR (swR_of_rf_sc hk hrf ⟨h1, e1, a1, d1, hav, hsc1⟩
+                  exact Or.inl (HbR.swR (swR_of_rf_sc hk hrf0 ⟨h1, e1, a1, d1, hav, hsc1⟩
                     ⟨h2, e2, a2, d2, hbv, hsc2⟩))
       | inr h =>
           cases h with
@@ -361,6 +362,7 @@ theorem scSchritt_einbetten {x : Execution} {co : Nat → Nat → Prop}
                         ⟨h2, e2, a2, d2, hbv, hsc2⟩,
                         Or.inr (Or.inr (Or.inr (Or.inl hmo)))⟩)
           | inr hrb =>
+              have hrb0 := hrb
               obtain ⟨w', hrfw', hco, hrw⟩ := hrb
               have hkf : KonfliktB x a b :=
                 ⟨hrw, sameLoc_trans (by
@@ -371,17 +373,17 @@ theorem scSchritt_einbetten {x : Execution} {co : Nat → Nat → Prop}
               obtain ⟨h3, e3, a3, d3, hb3, _hk3⟩ := (hk.coWellFormed.writes w' b hco).2
               cases hn a h2 e2 a2 d2 hbv with
               | inl hna =>
-                  exact Or.inl (hbR_richtung hk (Reach.step (Or.inr (Or.inr hrb)))
+                  exact Or.inl (hbR_richtung hk (Reach.step (Or.inr (Or.inr hrb0)))
                     (hr a b hkf (Or.inl ⟨h2, e2, a2, d2, hbv, hna⟩)))
               | inr hsc1 =>
                   cases hn b h3 e3 a3 d3 hb3 with
                   | inl hna =>
-                      exact Or.inl (hbR_richtung hk (Reach.step (Or.inr (Or.inr hrb)))
+                      exact Or.inl (hbR_richtung hk (Reach.step (Or.inr (Or.inr hrb0)))
                         (hr a b hkf (Or.inr ⟨h3, e3, a3, d3, hb3, hna⟩)))
                   | inr hsc2 =>
                       exact Or.inr (Reach.step ⟨⟨h2, e2, a2, d2, hbv, hsc1⟩,
                         ⟨h3, e3, a3, d3, hb3, hsc2⟩,
-                        Or.inr (Or.inr (Or.inr (Or.inr hrb)))⟩)
+                        Or.inr (Or.inr (Or.inr (Or.inr hrb0)))⟩)
 
 /-- The folded order: `hbR`, or `hbR?` then `psc` reachability then `hbR?`. -/
 def KetteB (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
@@ -390,13 +392,14 @@ def KetteB (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
 theorem verbinde {x : Execution} {a b y : Nat} (hx : a = b ∨ HbR x a b)
     (hy : y = b ∨ HbR x b y) : a = y ∨ HbR x a y := by
   cases hx with
-  | inl rfl =>
+  | inl hx =>
+      subst hx
       cases hy with
-      | inl rfl => exact Or.inl rfl
+      | inl hy => exact Or.inl hy.symm
       | inr hy => exact Or.inr hy
   | inr hx =>
       cases hy with
-      | inl rfl => exact Or.inr hx
+      | inl hy => subst hy; exact Or.inr hx
       | inr hy => exact Or.inr (HbR.trans hx hy)
 
 /-- The endpoints of a `psc` path are `seq_cst`. -/
@@ -428,7 +431,7 @@ theorem KetteB_trans {x : Execution} {co : Nat → Nat → Prop}
           obtain ⟨c', d', hc', hcd', hd'⟩ := h2'
           refine Or.inr ⟨c', d', Or.inr ?_, hcd', hd'⟩
           cases hc' with
-          | inl rfl => exact h1
+          | inl hc' => rw [hc']; exact Or.inr h1
           | inr hc' => exact HbR.trans h1 hc'
   | inr h1' =>
       obtain ⟨c, d, hc, hcd, hd⟩ := h1'
@@ -436,7 +439,7 @@ theorem KetteB_trans {x : Execution} {co : Nat → Nat → Prop}
       | inl h2 =>
           refine Or.inr ⟨c, d, hc, hcd, Or.inr ?_⟩
           cases hd with
-          | inl rfl => exact h2
+          | inl hd => rw [hd]; exact Or.inr h2
           | inr hd => exact HbR.trans hd h2
       | inr h2' =>
           obtain ⟨c', d', hc', hcd', hd'⟩ := h2'
@@ -461,18 +464,19 @@ theorem drf_sc {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hn : NurScB x) (hr : RennfreiR x) :
     ScConsistentB x co := by
   intro a ha
-  have hketten : Reach (KetteB x co) a a := by
-    induction ha with
+  have key : ∀ {u v : Nat}, Reach (ScStep x co) u v → Reach (KetteB x co) u v := by
+    intro u v huv
+    induction huv with
     | step hstep =>
         cases scSchritt_einbetten hk hn hr hstep with
         | inl h => exact Reach.step (Or.inl h)
-        | inr h =>
-            exact Reach.step (Or.inr ⟨_, _, Or.inl rfl, h, Or.inl rfl⟩)
+        | inr h => exact Reach.step (Or.inr ⟨_, _, Or.inl rfl, h, Or.inl rfl⟩)
     | trans _ _ ih1 ih2 => exact Reach.trans ih1 ih2
-  have hchain : KetteB x co a a := by
-    induction hketten with
+  have key2 : ∀ {u v : Nat}, Reach (KetteB x co) u v → KetteB x co u v := by
+    intro u v huv
+    induction huv with
     | step hstep => exact hstep
     | trans _ _ ih1 ih2 => exact KetteB_trans hk hn ih1 ih2
-  exact KetteB_irrefl hk hn a hchain
+  exact KetteB_irrefl hk hn a (key2 (key ha))
 
 end Gabbro.Core.Ref
