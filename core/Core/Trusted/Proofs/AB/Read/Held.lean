@@ -156,4 +156,66 @@ theorem heldList_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) (c
   rw [h1, List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
   exact foldl_readRun c _ _ [] rfl
 
+/-- One step of A changes the locks, tickets and next tickets as its reading changes the folded state. -/
+theorem lockTicketStep_read {s : State} {evs : List Ev}
+    {st : (Lock → Option (Ctx × Nat)) × (Ctx → Lock → Option Nat) × (Lock → Nat)} {r : Step}
+    (h1 : st.1 = s.locks) (h2 : st.2.1 = s.ticket) (h3 : st.2.2 = s.nextTicket) :
+    lockTicketStep st (readStep s evs r) =
+      ((Step.apply s r).locks, (Step.apply s r).ticket, (Step.apply s r).nextTicket) := by
+  cases r with
+  | lockAcquire c l rank =>
+    simp only [readStep, lockTicketStep, Step.apply, h1, h2, h3]
+  | lockRelease c l =>
+    simp only [readStep, lockTicketStep, Step.apply, h1, h2, h3]
+  | lockWait c l =>
+    simp only [readStep, lockTicketStep, Step.apply, h1, h2, h3]
+  | crash =>
+    simp only [readStep, lockTicketStep, Step.apply]
+    exact Prod.ext rfl (Prod.ext rfl h3)
+  | _ =>
+    simp only [readStep, Step.apply]
+    exact Prod.ext h1 (Prod.ext h2 h3)
+
+theorem foldl_readRun_locksTickets (rs : Run) :
+    ∀ (s : State) (acc : List Ev)
+      (st : (Lock → Option (Ctx × Nat)) × (Ctx → Lock → Option Nat) × (Lock → Nat)),
+      st.1 = s.locks → st.2.1 = s.ticket → st.2.2 = s.nextTicket →
+      (readRun s acc rs).foldl lockTicketStep st =
+        ((s.after rs).locks, (s.after rs).ticket, (s.after rs).nextTicket) := by
+  induction rs with
+  | nil =>
+    intro s acc st h1 h2 h3
+    exact Prod.ext h1 (Prod.ext h2 h3)
+  | cons r rs ih =>
+    intro s acc st h1 h2 h3
+    show (readRun (Step.apply s r) (acc ++ [readStep s acc r]) rs).foldl lockTicketStep
+      (lockTicketStep st (readStep s acc r)) = _
+    rw [lockTicketStep_read h1 h2 h3]
+    exact ih _ _ _ rfl rfl rfl
+
+/-- The locks, tickets and next tickets folded over the reading before event `τ` are those A holds after
+    the first `τ` steps. -/
+theorem locksTicketsAt_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) {τ : Nat}
+    (hτ : τ ≤ run.length) :
+    (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR).locksTicketsAt τ =
+      (((State.empty dom dR).after (run.take τ)).locks,
+        ((State.empty dom dR).after (run.take τ)).ticket, ((State.empty dom dR).after (run.take τ)).nextTicket) := by
+  have hlen : τ ≤ (readRun (State.empty dom dR) [] run).length := by
+    rw [readRun_length]
+    simp only [List.length_nil]
+    omega
+  show ((List.range τ).filterMap fun i => (readRun (State.empty dom dR) [] run)[i]?).foldl lockTicketStep
+    (fun _ => none, fun _ _ => none, fun _ => 0) = _
+  rw [filterMap_range_get _ τ hlen]
+  obtain ⟨l, hl⟩ := readRun_prefix ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ))
+    (run.drop τ)
+  have h1 : readRun (State.empty dom dR) [] run = readRun (State.empty dom dR) [] (run.take τ) ++ l := by
+    rw [← hl, ← readRun_append, List.take_append_drop]
+  have h2 : (readRun (State.empty dom dR) [] (run.take τ)).length = τ := by
+    rw [readRun_length, List.length_take]
+    simp only [List.length_nil]
+    omega
+  rw [h1, List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
+  exact foldl_readRun_locksTickets _ _ [] _ rfl rfl rfl
+
 end Gabbro.Core.AB

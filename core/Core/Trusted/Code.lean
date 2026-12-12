@@ -179,7 +179,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
       Exec hw s c l d (.mac r key data purpose) (some (.crypto c (l.cap key) none purpose none d))
         (l.setRel r (hw.mac (hw.keyOf (l.cap key).loc (l.cap key).gen) (l.reg data)) (l.lab data)).next
   | flushTiming : Exec hw s c l d .flushTiming none l.next
-  | preempt (r : Reg) : l.reg r ≠ c →
+  | preempt (r : Reg) : l.reg r ≠ c ∧ (∀ l rk, s.locks l ≠ some (l.reg r, rk)) ∧ (∀ l, s.ticket (l.reg r) l = none) →
       Exec hw s c l d (.preempt r) (some (.preempt c (l.reg r))) (l.set r (distinct (s.held (l.reg r))).length 0).next
   /-- An allocation no base admits (every aligned base overlaps a live cell, holds one, or runs past the
       address word): the instruction still runs, creates nothing, and the handle register gets `noCap`. -/

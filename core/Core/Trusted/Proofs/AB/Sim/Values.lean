@@ -36,6 +36,7 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   here : (evs[τ]?).isSome = true
   take : TakeFacts evs domB dR c τ τ (newestReceived s c)
   held : ∀ c', (Execution.ofList evs domB dR).heldList c' τ = (s.held c').map toHandle
+  locksTickets : (Execution.ofList evs domB dR).locksTicketsAt τ = (s.locks, s.ticket, s.nextTicket)
   cells : ∀ b, (Execution.ofList evs domB dR).cellsAt τ b =
     (s.cells b).map fun c => (c.size, c.gen, c.state)
 
