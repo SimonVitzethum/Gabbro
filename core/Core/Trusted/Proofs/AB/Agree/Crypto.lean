@@ -326,8 +326,9 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
               ¬ (readX dom dR run).SurelySurvives u nl0 i) := by
           have hstarted : ((State.empty dom dR).after (run.take i)).started c = true := by
             have ho := allSteps_at hR.origin hil
-            rw [List.getElem?_eq_getElem hil] at ho hr
-            rw [Option.some.inj hr] at ho
+            have hr' : run[i] = .crypto c key' (some nl0) purpose algo' d :=
+              Option.some.inj ((List.getElem?_eq_getElem hil).symm.trans hr)
+            rw [hr'] at ho
             rcases ho with ⟨c0, hst, _, _, hc, _⟩ | ho | ⟨ht, _, _, _⟩
             · rw [hc]
               exact hst
@@ -341,7 +342,6 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             rw [List.getElem?_eq_getElem hil] at hr
             rw [Option.some.inj hr] at hs
             injection hs with _ _ _ _ _ _ hnf'
-            exact hnf'
           rw [hnf]
           cases hv : visibleUpdate ((State.empty dom dR).after (run.take i)).durRegion
               (readRun (State.empty dom dR) [] (run.take i)) nl0 with
