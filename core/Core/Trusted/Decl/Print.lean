@@ -37,7 +37,7 @@ theorem natWord_digitsValue {ws : List Char} (hws : ∀ c ∈ ws, c.isDigit) {in
   induction ws generalizing init with
   | nil => simp only [List.foldl_nil, List.length_nil, digitsValue, pow_zero, Nat.mul_one, Nat.add_zero]
   | cons c rest ih =>
-    have hc : c.isDigit := hws c (List.mem_cons_self c rest)
+    have hc : c.isDigit := hws c List.mem_cons_self
     have hrest : ∀ x ∈ rest, x.isDigit := fun x hx => hws x (List.mem_cons_of_mem _ hx)
     have hpow : ∀ k : Nat, 10 ^ (k + 1) = 10 ^ k * 10 := fun k => rfl
     simp only [List.foldl_cons, hc, ite_true, Option.bind_some, digitsValue, List.length_cons, hpow,
