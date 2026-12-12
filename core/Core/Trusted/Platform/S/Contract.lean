@@ -3,8 +3,7 @@ module
 public import Core.Trusted.Platform.S.TraceOut
 
 /-
-  The host contract: the named assumption about the operating system a program runs under on S. A program
-  text selects one contract of the catalogue (`declare os N`), as it selects hardware rows; the model of the
+  The host contract: the named assumption about the operating system a program runs under on S. A program text selects one contract of the catalogue (`declare os N`), as it selects hardware rows; the model of the
   language supplies none of it, and a number the catalogue does not hold selects none. A contract says which
   system calls are inputs, outputs, mappings of memory (one of them at an address the program passes), the
   start of a thread and the exit of a thread. An operating system keeps it when it answers every call; answers
@@ -17,7 +16,8 @@ public import Core.Trusted.Platform.S.TraceOut
   contract with a stop call), and has no step for a stop that names the calling thread itself; opens and
   closes windows exactly for the window calls; maps at the address the program passes for the fixed mapping;
   and maps fresh memory: the machine zeroes a fresh range itself (`SStep.call` with `Os.maps`, which `OsOk`
-  ties to this contract), persistent bytes keeping their contents, and keeps the host's own ranges apart.
+  ties to this contract), persistent bytes keeping their contents, and keeps the host's own ranges apart,
+  choosing a host-chosen range from the ranges mapped in this start that every answer is given.
 -/
 
 @[expose] public section
@@ -39,19 +39,19 @@ def SameReads (c : OsContract) (n : Nat) (args : List Nat) (v v' : Bytes) : Prop
 /-- The operating system `os` keeps the contract `c`. -/
 structure OsOk (c : OsContract) (os : Os) : Prop where
   /-- Every call is answered. -/
-  total : ∀ n args view, ∃ r ps, os.answer n args view r ps
+  total : ∀ n args view mapped, ∃ r ps, os.answer n args view mapped r ps
   /-- Every answer is a word: the operating system returns it in a 64-bit register. -/
-  answerWord : ∀ n args view r ps, os.answer n args view r ps → r < 2 ^ 64
+  answerWord : ∀ n args view mapped r ps, os.answer n args view mapped r ps → r < 2 ^ 64
   /-- An input may be answered with every word and every content of stores it may make, whatever memory
       holds: the outside chooses the answer, and the operating system passes it on. -/
-  inputsFree : ∀ n args view view' r r' ps ps', (c.io.input n args).isSome → os.answer n args view r ps → r' < 2 ^ 64 →
+  inputsFree : ∀ n args view view' mapped r r' ps ps', (c.io.input n args).isSome → os.answer n args view mapped r ps → r' < 2 ^ 64 →
     (ps'.map (fun p => (p.addr, p.bytes.length)) = ps.map (fun p => (p.addr, p.bytes.length)) ∨ ps' = []) →
-    os.answer n args view' r' ps'
+    os.answer n args view' mapped r' ps'
   /-- Every other answer depends on memory only where the call reads it. -/
-  readsOnly : ∀ n args v v' r ps, c.io.input n args = none → SameReads c n args v v' → os.answer n args v r ps →
-    os.answer n args v' r ps
+  readsOnly : ∀ n args v v' mapped r ps, c.io.input n args = none → SameReads c n args v v' → os.answer n args v mapped r ps →
+    os.answer n args v' mapped r ps
   /-- The operating system stores only bytes into the range of memory the call names. -/
-  stores : ∀ n args view r ps, os.answer n args view r ps → ∀ p ∈ ps, (∀ b ∈ p.bytes, b < 256) ∧
+  stores : ∀ n args view mapped r ps, os.answer n args view mapped r ps → ∀ p ∈ ps, (∀ b ∈ p.bytes, b < 256) ∧
     p.addr + p.bytes.length ≤ 2 ^ 64 ∧ ∃ a len, c.io.fills n args = some (a, len) ∧ a ≤ p.addr ∧
       p.addr + p.bytes.length ≤ a + len
   /-- Only the start call starts a thread, at the address and with the stack pointer the program passes as
@@ -63,26 +63,26 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
       calling thread has no step: the thread waits for ever, as on A). -/
   stops : ∀ n args k, os.stops n args = some k ↔ c.io.stops n = true ∧ k = args.getD 0 0
   /-- The start call may return any word: the machine returns the index of the thread it starts. -/
-  spawnAnswers : ∀ n args view r, (os.spawn n args).isSome → r < 2 ^ 64 → ∃ ps, os.answer n args view r ps
+  spawnAnswers : ∀ n args view mapped r, (os.spawn n args).isSome → r < 2 ^ 64 → ∃ ps, os.answer n args view mapped r ps
   /-- A start call that starts no thread returns `-1` (as a word), which no thread index reaches. -/
-  spawnFails : ∀ n args view r ps, c.io.spawns n = true → os.spawn n args = none → os.answer n args view r ps →
+  spawnFails : ∀ n args view mapped r ps, c.io.spawns n = true → os.spawn n args = none → os.answer n args view mapped r ps →
     r = 2 ^ 64 - 1
   /-- A stop call returns zero. -/
-  stopAnswer : ∀ n args view r ps, c.io.stops n = true → os.answer n args view r ps → r = 0
+  stopAnswer : ∀ n args view mapped r ps, c.io.stops n = true → os.answer n args view mapped r ps → r = 0
   /-- A fixed mapping maps at the address the program passes, or fails with an answer that is no success. -/
-  mapsFixed : ∀ n args view r ps, c.io.fixed n = true → os.answer n args view r ps →
+  mapsFixed : ∀ n args view mapped r ps, c.io.fixed n = true → os.answer n args view mapped r ps →
     r = args.getD 0 0 → c.io.maps n args r ≠ none
   /-- The operating system backs exactly the addresses the contract names with persistent memory. -/
   persists : ∀ x, os.persistent x = c.persistent x
   /-- Where the output path is blind, the host answers an output alike whatever its payload in the
       arguments, at the same view; a payload the host reads from memory is part of the view and may
       still shape the answer. -/
-  blindAnswers : ∀ n args args' view r ps, c.io.blind = true → (c.io.output n args).isSome = true →
+  blindAnswers : ∀ n args args' view mapped r ps, c.io.blind = true → (c.io.output n args).isSome = true →
     args.length = args'.length → (∀ j, c.io.payloadArg n ≠ some j → args[j]? = args'[j]?) →
-    os.answer n args view r ps → os.answer n args' view r ps
+    os.answer n args view mapped r ps → os.answer n args' view mapped r ps
   /-- A call that closes a window returns zero and closes it before it returns: a host whose unmapping may
       fail, or completes later, keeps no contract with a revoke call. -/
-  revokeAnswer : ∀ n args view r ps, (c.io.revokes n args).isSome = true → os.answer n args view r ps → r = 0
+  revokeAnswer : ∀ n args view mapped r ps, (c.io.revokes n args).isSome = true → os.answer n args view mapped r ps → r = 0
   /-- A call keeps the registers and the flags the contract says it keeps. -/
   keepsRegs : ∀ n args regs f r, c.io.keeps r = true → os.callRegs n args regs f r = regs r
   keepsFlags : ∀ n args regs f, c.io.keepsFlags = true → os.callFlags n args regs f = f
@@ -90,6 +90,11 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   mapsAgree : ∀ n args r, os.maps n args r = c.io.maps n args r
   /-- The host's fixed mappings are the contract's. -/
   fixedAgree : ∀ n, os.fixed n = c.io.fixed n
+  /-- The calls that block are the contract's: a host blocks an input or output exactly where the contract classifies it as blocking, so no host invents or drops a blocking call. -/
+  blocksAgree : ∀ n args, os.blocks n args = c.io.blocks n args
+  /-- A host-chosen range an answer maps lies apart from every range mapped in this start: the host chooses it from the mapped ranges every answer is given, as a kernel chooses a fresh range from its own mappings. -/
+  disjointMaps : ∀ n args view mapped r ps a len a' len', os.answer n args view mapped r ps →
+    os.maps n args r = some (a, len) → (a', len') ∈ mapped → os.fixed n = true ∨ a + len ≤ a' ∨ a' + len' ≤ a
 
 /-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends
     `rdx` on channel `rdi` as an answer to question `rsi`, with the memory `[r10, r10 + r8)`; call `2` maps
@@ -118,7 +123,8 @@ def genericContract : OsContract where
         else none
       revokes := fun n args => if n = 7 then some (args.getD 0 0, args.getD 1 0) else none
       spawns := fun n => decide (n = 3)
-      stops := fun n => decide (n = 8) }
+      stops := fun n => decide (n = 8)
+      blocks := fun n _ => n == 0 }
   spawnCall := 3
   exitCall := 4
 
@@ -144,7 +150,7 @@ def osCatalogue : Nat → Option OsContract
     memory. It keeps the generic contract, blind output path included: its output answer never reads the
     payload argument. -/
 def genericOs : Os where
-  answer := fun n args view r ps => ps = [] ∧
+  answer := fun n args view _mapped r ps => ps = [] ∧
     if n = 0 then r < 2 ^ 64
     else if n = 1 then r = (args.getD 0 0 + args.getD 1 0 +
         ((List.range (args.getD 4 0)).map (fun i => view (args.getD 3 0 + i))).sum) % 2 ^ 64
