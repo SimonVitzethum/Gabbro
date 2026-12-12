@@ -192,8 +192,7 @@ def execFlag (words : List (List Char)) : Bool × List (List Char) :=
 /-- Parse one program line to the form its head word names: operands are read as written (decimal
     words are numbers, other words are register names, `none` is an absent optional register), and
     a line whose head word names no form, or whose operands do not parse, has no parse. -/
-def parseLine (line : List Char) : Option Stmt :=
-  let words := splitChars (fun ch => !(ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160))) line
+def parseLineWords (words : List (List Char)) : Option Stmt :=
   match words with
   | [] => none
   | w :: rest =>
@@ -394,5 +393,24 @@ def parseLine (line : List Char) : Option Stmt :=
       | [r] => some (.preempt (parseOperand r))
       | _ => none
     else none
+
+/-- Parse one program line: split it to words and dispatch on its head word. -/
+def parseLine (line : List Char) : Option Stmt :=
+  parseLineWords (splitChars (fun ch => !(ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160))) line)
+
+/-- The parse relation of the framework: a word list parses to a form when the dispatch reads it so.
+    Each surface constructor that enters adds its rule here as the parse function gains its arm; the
+    skeleton forms are already all present, so the relation is total on their word lists. -/
+def ParseStmt (words : List (List Char)) (s : Stmt) : Prop :=
+  parseLineWords words = some s
+
+/-- A text is well formed at skeleton depth: it strips, its declarations are well formed, and every
+    raw line past the header either is empty of words or parses to a form. -/
+def WellFormedText (text : String) : Prop :=
+  (stripText? 0 text.toList).isSome ∧ DeclsWellFormed text ∧
+  ∀ pc line, (splitCharsAll (· == '\n') (stripText 0 text.toList))[pc]? = some line →
+    pc < ((splitCharsAll (· == '\n') (stripText 0 text.toList)).takeWhile headerLine).length ∨
+    (splitChars (fun ch => !(ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160))) line) = [] ∨
+    (parseLine line).isSome
 
 end Gabbro.Core.Ref
