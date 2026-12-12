@@ -102,7 +102,7 @@ theorem aBundle_erfuellbar (r : Step) :
   · exact covers secretRun_erfuellbar (i := 1) rfl rfl
   · exact covers miscRun_erfuellbar (i := 2) rfl rfl
   · exact covers miscRun_erfuellbar (i := 1) rfl rfl
-  · exact covers cellRun_erfuellbar (i := 8) rfl rfl
+  · exact covers cellRun_erfuellbar (i := 9) rfl rfl
   · exact covers cellRun_erfuellbar (i := 2) rfl rfl
   · exact covers secretRun_erfuellbar (i := 5) rfl rfl
   · exact covers miscRun_erfuellbar (i := 12) rfl rfl
@@ -124,7 +124,7 @@ theorem aBundle_erfuellbar (r : Step) :
   · exact covers crashRun_erfuellbar (i := 2) rfl rfl
   · exact covers crashRun_erfuellbar (i := 3) rfl rfl
   · exact covers miscRun_erfuellbar (i := 5) rfl rfl
-  · exact covers cellRun_erfuellbar (i := 6) rfl rfl
+  · exact covers cellRun_erfuellbar (i := 7) rfl rfl
   · exact covers miscRun_erfuellbar (i := 14) rfl rfl
   · exact covers miscRun_erfuellbar (i := 8) rfl rfl
   · exact covers lockRun_erfuellbar (i := 2) rfl rfl

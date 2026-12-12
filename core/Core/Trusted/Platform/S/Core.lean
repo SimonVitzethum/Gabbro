@@ -228,8 +228,7 @@ structure SState where
       before the flushed line is written back), so it completes at a later step (`SStep.flushDone`), at the
       latest at an `mfence` or a locked instruction of its thread. -/
   flushing : List (Nat × Nat) := []
-  /-- The ranges mapped in this start, fixed and host-chosen alike (`Os.maps`): the machine records each one
-      so a later host-chosen range stays apart from it. -/
+  /-- The ranges mapped in this start (`Os.maps`, fixed ones included): the machine keeps host-chosen ones apart from all of them. -/
   mapped : List (Nat × Nat) := []
 
 /-- What the hardware may do beyond executing the program (crash, change a byte of memory, or change a register

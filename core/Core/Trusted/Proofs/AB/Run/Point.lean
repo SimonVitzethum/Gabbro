@@ -141,6 +141,8 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       omega
     exact takeFacts_of h (Nat.le_of_lt hτ) (evsFrom_mine hτs he hctx hhw)
   held := fun c' => heldList_read dom dom run c' (Nat.le_of_lt hτ)
+  locksAt := locksAt_read dom dom run (Nat.le_of_lt hτ)
+  ticketsAt := ticketsAt_read dom dom run (Nat.le_of_lt hτ)
   cells := fun b => cellsAt_after dom dom run τ (Nat.le_of_lt hτ) b
 
 /-- The nonce value a crypto step of a reading uses is the value of the update the reading names for its

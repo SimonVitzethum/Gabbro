@@ -42,7 +42,7 @@ def StoresWithinLabel (x : Execution) : Prop :=
 
 /-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches
     one at all (a key leaves only by wrap), and every cell that reaches one fills its pages, as in A; and a
-    grant by a context of the program to a context of the program goes to one that runs: context `0` or one
+    grant or share by a context of the program to one of the program goes to one that runs: `0` or one
     spawned before with no crash since, and neither ended nor forced out since its last crash; and no context
     spawns an outside party (so none forces one out), as in A: forcing out a guest never stops a bus master. -/
 def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
@@ -57,6 +57,7 @@ def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance
     ∀ e, e < i → (x.event e = some (.endCtx d) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ d hs)) →
       ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash) ∧
   (∀ i c d h, x.event i = some (.share c d h) → outside c = false → outside d = false →
+    (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) ∧
     ∀ e, e < i → (x.event e = some (.endCtx d) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ d hs)) →
       ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash) ∧
   ∀ i c c' d, x.event i = some (.spawn c c' d) → outside c' = false

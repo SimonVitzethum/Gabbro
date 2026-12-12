@@ -208,26 +208,33 @@ theorem agree_outsideCleared {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
   cases r with
   | share c' d' cap =>
     cases hstep
-    have hend : ((State.empty dom dR).after (run.take i)).ended d = false := ho.2 houtc hout
-    intro e helt hee
-    have hended : ((State.empty dom dR).after (run.take (e + 1))).ended d = true := by
-      rcases hee with hee | ⟨c₀, hs, hee⟩
-      · obtain ⟨hel, hee'⟩ := reading_at (hee : (readRun (State.empty dom dR) [] run)[e]? = _)
-        have hre := readStep_endCtx hee'.symm
-        rw [after_succ _ run hel, hre]
-        show (if d = d then true else _) = true
-        rw [if_pos rfl]
-      · obtain ⟨hel, hee'⟩ := reading_at (hee : (readRun (State.empty dom dR) [] run)[e]? = _)
-        obtain ⟨hre, _⟩ := readStep_preempt_inv hee'.symm
-        rw [after_succ _ run hel, hre]
-        show (if d = d then true else _) = true
-        rw [if_pos rfl]
-    obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hended (i - (e + 1)) (by omega)
-      (by rw [show e + 1 + (i - (e + 1)) = i by omega]; exact hend)
-    refine ⟨k, by omega, by omega, ?_⟩
-    show (readRun (State.empty dom dR) [] run)[k]? = some .crash
-    rw [reading_at_step h3]
-    rfl
+    obtain ⟨hst, hend⟩ := ho.2 houtc hout
+    refine ⟨?_, fun e helt hee => ?_⟩
+    · by_cases hd0 : d = 0
+      · exact Or.inl hd0
+      · right
+        obtain ⟨k, c0, dm, hki, hrk, hnk⟩ := started_origin dom run d hd0 i (Nat.le_of_lt hk) hst
+        refine ⟨k, c0, dm, reading_at_step hrk, hki, fun m h1 h2 hm => ?_⟩
+        obtain ⟨hml, hme⟩ := reading_at hm
+        exact hnk m h1 h2 (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm])
+    · have hended : ((State.empty dom dR).after (run.take (e + 1))).ended d = true := by
+        rcases hee with hee | ⟨c₀, hs, hee⟩
+        · obtain ⟨hel, hee'⟩ := reading_at (hee : (readRun (State.empty dom dR) [] run)[e]? = _)
+          have hre := readStep_endCtx hee'.symm
+          rw [after_succ _ run hel, hre]
+          show (if d = d then true else _) = true
+          rw [if_pos rfl]
+        · obtain ⟨hel, hee'⟩ := reading_at (hee : (readRun (State.empty dom dR) [] run)[e]? = _)
+          obtain ⟨hre, _⟩ := readStep_preempt_inv hee'.symm
+          rw [after_succ _ run hel, hre]
+          show (if d = d then true else _) = true
+          rw [if_pos rfl]
+      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended hended (i - (e + 1)) (by omega)
+        (by rw [show e + 1 + (i - (e + 1)) = i by omega]; exact hend)
+      refine ⟨k, by omega, by omega, ?_⟩
+      show (readRun (State.empty dom dR) [] run)[k]? = some .crash
+      rw [reading_at_step h3]
+      rfl
   | _ => cases hstep
 
 end Gabbro.Core.AB
