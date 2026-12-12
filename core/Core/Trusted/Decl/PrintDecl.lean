@@ -1,14 +1,13 @@
 module
 
 public import Core.Trusted.Decl.DeviceNames
-public import Core.Trusted.Decl.DeclWords
+public import Core.Trusted.Decl.PrintText
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Ring
-
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Ring
 @[expose] public section
-
 namespace Gabbro.Core.Ref
-
 /-
   Printing declarations: `declWordsOf` writes each declaration as the word list `declOfWords`
   reads (after the `declare` head word, which `printDeclWords` supplies). A declaration is
@@ -16,59 +15,6 @@ namespace Gabbro.Core.Ref
   has at least one atom, a random declaration has at least one weight, and a device carries at
   most twelve parameters.
 -/
-
-theorem foldl_digitsValue {ws : List Char} (hws : ∀ c ∈ ws, c.isDigit) {init : Nat} :
-    ws.foldl (fun acc ch => 10 * acc + (ch.toNat - '0'.toNat)) init =
-      init * 10 ^ ws.length + digitsValue ws := by
-  induction ws generalizing init with
-  | nil =>
-    simp only [List.foldl_nil, List.length_nil, digitsValue, pow_zero, Nat.mul_one, Nat.add_zero]
-  | cons c rest ih =>
-    have hc : c.isDigit := hws c List.mem_cons_self
-    have hrest : ∀ x ∈ rest, x.isDigit := fun x hx => hws x (List.mem_cons_of_mem _ hx)
-    have hpow : ∀ k : Nat, 10 ^ (k + 1) = 10 ^ k * 10 := fun k => rfl
-    simp only [List.foldl_cons, digitsValue, List.length_cons, hpow, ih hrest, Nat.add_mul,
-      Nat.mul_assoc, Nat.add_assoc]
-    ring
-
-theorem natOfChars_numWord (n : Nat) : natOfChars (numWord n) = some n := by
-  obtain ⟨hval, hdig⟩ := numWord_digitsValue n
-  have hne : (numWord n).isEmpty = false := by
-    cases h : numWord n with
-    | nil => exact absurd h (numWord_ne_nil n)
-    | cons c t => rfl
-  have hall : (numWord n).all
-      (fun ch => decide ('0'.toNat ≤ ch.toNat ∧ ch.toNat ≤ '9'.toNat)) = true := by
-    rw [List.all_eq_true]
-    intro c hc
-    simp only [decide_eq_true_eq]
-    exact Char.isDigit_iff_toNat.mp (hdig c hc)
-  simp only [natOfChars, hne, Bool.not_false, hall, Bool.true_and, foldl_digitsValue hdig, hval,
-    Nat.zero_mul, Nat.zero_add, ite_true]
-
-theorem map_numWord_natOfChars (l : List Nat) :
-    (l.map numWord).map natOfChars = l.map some := by
-  induction l with
-  | nil => rfl
-  | cons x xs ih => simp only [List.map_cons, natOfChars_numWord, ih]
-
-theorem filterMap_natOfChars_map_numWord (l : List Nat) :
-    (l.map numWord).filterMap natOfChars = l := by
-  induction l with
-  | nil => rfl
-  | cons x xs ih => simp only [List.map_cons, List.filterMap_cons, natOfChars_numWord, ih]
-
-theorem all_isSome_map_some (l : List Nat) : (l.map some).all Option.isSome = true := by
-  induction l with
-  | nil => rfl
-  | cons x xs ih => simp only [List.map_cons, List.all_cons, Option.isSome_some, ih,
-      Bool.true_and]
-
-theorem filterMap_some_map {α : Type} (l : List α) : (l.map some).filterMap id = l := by
-  induction l with
-  | nil => rfl
-  | cons x xs ih => simp only [List.map_cons, List.filterMap_cons, id_eq, ih]
-
 /-- The words of a recovery atom, as `atomOf` reads them. -/
 def atomWords : RecoverAtom → List (List Char)
   | .eq l n => ["eq".toList, numWord l, numWord n]
@@ -82,48 +28,6 @@ def printAtoms : List RecoverAtom → List (List Char)
     | [] => []
     | _ :: _ => "or".toList :: printAtoms rest)
 
-theorem atomOf_eq (l n : Nat) :
-    atomOf "eq".toList (numWord l) (numWord n) = some (.eq l n) := by
-  simp only [atomOf, natOfChars_numWord, beq_iff_eq, String.reduceToList, List.cons.injEq,
-    Char.reduceEq, false_and, and_false, ite_true, ite_false]
-
-theorem atomOf_ne (l n : Nat) :
-    atomOf "ne".toList (numWord l) (numWord n) = some (.ne l n) := by
-  simp only [atomOf, natOfChars_numWord, beq_iff_eq, String.reduceToList, List.cons.injEq,
-    Char.reduceEq, false_and, and_false, ite_true, ite_false]
-
-theorem atomOf_le (l l' : Nat) :
-    atomOf "le".toList (numWord l) (numWord l') = some (.le l l') := by
-  simp only [atomOf, natOfChars_numWord, beq_iff_eq, String.reduceToList, List.cons.injEq,
-    Char.reduceEq, false_and, and_false, ite_true, ite_false]
-
-theorem atomsOf_printAtoms {atoms : List RecoverAtom} (h : atoms ≠ []) :
-    atomsOf (printAtoms atoms) = some atoms := by
-  induction atoms with
-  | nil => exact absurd rfl h
-  | cons a rest ih =>
-    cases rest with
-    | nil =>
-      cases a with
-      | eq l n => simp only [printAtoms, atomWords, List.append_nil, atomsOf, atomOf_eq,
-          Option.map_some]
-      | ne l n => simp only [printAtoms, atomWords, List.append_nil, atomsOf, atomOf_ne,
-          Option.map_some]
-      | le l l' => simp only [printAtoms, atomWords, List.append_nil, atomsOf, atomOf_le,
-          Option.map_some]
-    | cons b rest =>
-      have hj : printAtoms (a :: b :: rest) =
-          atomWords a ++ "or".toList :: printAtoms (b :: rest) := by
-        simp only [printAtoms, List.append_nil]
-      have ih' := ih (List.cons_ne_nil _ _)
-      cases a with
-      | eq l n => simp only [hj, atomWords, List.cons_append, List.nil_append, atomsOf, atomOf_eq, Option.map_some, ih',
-          beq_iff_eq, eq_self_iff_true, ite_true, ite_false]
-      | ne l n => simp only [hj, atomWords, List.cons_append, List.nil_append, atomsOf, atomOf_ne, Option.map_some, ih',
-          beq_iff_eq, eq_self_iff_true, ite_true, ite_false]
-      | le l l' => simp only [hj, atomWords, List.cons_append, List.nil_append, atomsOf, atomOf_le, Option.map_some, ih',
-          beq_iff_eq, eq_self_iff_true, ite_true, ite_false]
-
 /-- The words of a list of triples, each number as its decimal word. -/
 def flatten3Word : List (Nat × Nat × Nat) → List (List Char)
   | [] => []
@@ -134,32 +38,6 @@ def flatten3N : List (Nat × Nat × Nat) → List Nat
   | [] => []
   | (a, b, c) :: ts => a :: b :: c :: flatten3N ts
 
-theorem flatten3Word_map_natOfChars (ts : List (Nat × Nat × Nat)) :
-    (flatten3Word ts).map natOfChars = (flatten3N ts).map some := by
-  induction ts with
-  | nil => rfl
-  | cons t ts ih =>
-    obtain ⟨a, b, c⟩ := t
-    simp only [flatten3Word, flatten3N, List.map_cons, natOfChars_numWord, ih]
-
-theorem flatten3N_length_mod (ts : List (Nat × Nat × Nat)) :
-    (flatten3N ts).length % 3 = 0 := by
-  induction ts with
-  | nil => rfl
-  | cons t ts ih =>
-    obtain ⟨a, b, c⟩ := t
-    simp only [flatten3N, List.length_cons]
-    rw [show (flatten3N ts).length + 1 + 1 + 1 = (flatten3N ts).length + 3 from rfl,
-      Nat.add_mod_right, ih]
-
-theorem triplesOf_flatten3N (ts : List (Nat × Nat × Nat)) :
-    triplesOf (flatten3N ts) = ts := by
-  induction ts with
-  | nil => rfl
-  | cons t ts ih =>
-    obtain ⟨a, b, c⟩ := t
-    simp only [flatten3N, triplesOf, ih]
-
 /-- The words of a list of session transitions, direction as `0` or `1`. -/
 def flatten4Word : List (Nat × Bool × Nat × Nat) → List (List Char)
   | [] => []
@@ -169,44 +47,6 @@ def flatten4Word : List (Nat × Bool × Nat × Nat) → List (List Char)
 def flatten4N : List (Nat × Bool × Nat × Nat) → List Nat
   | [] => []
   | (a, d, b, c) :: ts => a :: (if d then 1 else 0) :: b :: c :: flatten4N ts
-
-theorem flatten4Word_map_natOfChars (ts : List (Nat × Bool × Nat × Nat)) :
-    (flatten4Word ts).map natOfChars = (flatten4N ts).map some := by
-  induction ts with
-  | nil => rfl
-  | cons t ts ih =>
-    obtain ⟨a, d, b, c⟩ := t
-    simp only [flatten4Word, flatten4N, List.map_cons, natOfChars_numWord, ih, boolWord]
-
-theorem flatten4N_length_mod (ts : List (Nat × Bool × Nat × Nat)) :
-    (flatten4N ts).length % 4 = 0 := by
-  induction ts with
-  | nil => rfl
-  | cons t ts ih =>
-    obtain ⟨a, d, b, c⟩ := t
-    simp only [flatten4N, List.length_cons]
-    rw [show (flatten4N ts).length + 1 + 1 + 1 + 1 = (flatten4N ts).length + 4 from rfl,
-      Nat.add_mod_right, ih]
-
-theorem quadsOf_flatten4N (ts : List (Nat × Bool × Nat × Nat)) :
-    quadsOf (flatten4N ts) = ts := by
-  induction ts with
-  | nil => rfl
-  | cons t ts ih =>
-    obtain ⟨a, d, b, c⟩ := t
-    cases d <;> simp only [flatten4N, quadsOf, ih, Bool.false_eq_true, eq_self_iff_true, ite_false,
-      ite_true, show ((1 : Nat) == 1) = true from rfl, show ((0 : Nat) == 1) = false from rfl]
-
-theorem dirsOk_flatten4N (ts : List (Nat × Bool × Nat × Nat)) :
-    dirsOk (flatten4N ts) = true := by
-  induction ts with
-  | nil => rfl
-  | cons t ts ih =>
-    obtain ⟨a, d, b, c⟩ := t
-    cases d <;> simp only [flatten4N, dirsOk, ih, Bool.false_eq_true, eq_self_iff_true, ite_false,
-      ite_true, show decide ((1 : Nat) ≤ 1) = true from rfl,
-      show decide ((0 : Nat) ≤ 1) = true from rfl, Bool.true_and]
-
 
 /-- A declaration the printer writes and the reader reads back: list-shaped parts within the
     reader's conditions. -/
@@ -257,74 +97,152 @@ def printDeclWords (d : DeclLine) : List (List Char) :=
   "declare".toList :: declWordsOf d
 
 
-theorem wordOk_map_numWord {l : List Nat} {w : List Char} (hw : w ∈ l.map numWord) :
-    WordOk w := by
-  simp only [List.mem_map] at hw
-  obtain ⟨n, _, rfl⟩ := hw
-  exact wordOk_numWord n
+/-- The printed text of a list of declarations. -/
+def printDeclText (ds : List DeclLine) : String :=
+  String.ofList (joinLines (ds.map fun d => joinWords (printDeclWords d)))
 
-theorem wordOk_boolWord (b : Bool) : WordOk (boolWord b) :=
-  wordOk_numWord _
 
-theorem wordOk_atomWords (a : RecoverAtom) {w : List Char} (hw : w ∈ atomWords a) :
-    WordOk w := by
-  cases a <;> simp only [atomWords, List.mem_cons, List.not_mem_nil, or_false] at hw <;>
-    rcases hw with rfl | rfl | rfl
-  · exact wordOk_eq_word
-  · exact wordOk_numWord _
-  · exact wordOk_numWord _
-  · exact wordOk_ne_word
-  · exact wordOk_numWord _
-  · exact wordOk_numWord _
-  · exact wordOk_le_word
-  · exact wordOk_numWord _
-  · exact wordOk_numWord _
 
-theorem wordOk_printAtoms {atoms : List RecoverAtom} {w : List Char}
-    (hw : w ∈ printAtoms atoms) : WordOk w := by
-  induction atoms generalizing w with
-  | nil => simp only [printAtoms, List.not_mem_nil] at hw
-  | cons a rest ih =>
-    cases rest with
+theorem not_sep_of_not_wordSep {c : Char} (h : ¬ wordSep c) :
+    ¬ (c == ' ' || c == '\t' || c == '\r') := by
+  intro hs
+  rw [Bool.or_eq_true, Bool.or_eq_true] at hs
+  rcases hs with (h1 | h1) | h1
+  · exact h ((beq_iff_eq.mp h1) ▸ (show wordSep ' ' = true from rfl))
+  · exact h ((beq_iff_eq.mp h1) ▸ (show wordSep '\t' = true from rfl))
+  · exact h ((beq_iff_eq.mp h1) ▸ (show wordSep '\r' = true from rfl))
+
+theorem wordsOf_printDeclWords (d : DeclLine) :
+    wordsOf (joinWords (printDeclWords d)) = printDeclWords d :=
+  splitChars_joinWords_gen (show (fun ch => ch == ' ' || ch == '\t' || ch == '\r') ' ' = true from rfl)
+    (fun w hw => ⟨(wordOk_printDeclWords d hw).1,
+      fun c hc => not_sep_of_not_wordSep ((wordOk_printDeclWords d hw).2 c hc)⟩)
+
+theorem headerLine_joinWords_printDeclWords (d : DeclLine) :
+    headerLine (joinWords (printDeclWords d)) = true := by
+  show (match wordsOf (joinWords (printDeclWords d)) with
+    | w :: tail => w == "declare".toList
+    | [] => true) = true
+  rw [wordsOf_printDeclWords, printDeclWords]
+  rfl
+
+theorem takeWhile_all_true {p : List Char → Bool} {ls : List (List Char)}
+    (h : ∀ l ∈ ls, p l = true) : ls.takeWhile p = ls := by
+  induction ls with
+  | nil => rfl
+  | cons l ls ih =>
+    have hl : p l = true := h l List.mem_cons_self
+    have hls : ∀ x ∈ ls, p x = true := fun x hx => h x (List.mem_cons_of_mem l hx)
+    simp only [List.takeWhile_cons, hl, if_true, ih hls]
+
+theorem isEmpty_joinWords_printDeclWords (d : DeclLine) :
+    (joinWords (printDeclWords d)).isEmpty = false := by
+  have hmem : 'd' ∈ joinWords (printDeclWords d) := by
+    cases hd : declWordsOf d with
     | nil =>
-      simp only [printAtoms, List.append_nil] at hw
-      exact wordOk_atomWords a hw
-    | cons b rest =>
-      have hj : printAtoms (a :: b :: rest) =
-          atomWords a ++ "or".toList :: printAtoms (b :: rest) := by
-        simp only [printAtoms, List.append_nil]
-      rw [hj] at hw
-      simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hw
-      rcases hw with hw | rfl | hw
-      · exact wordOk_atomWords a hw
-      · exact wordOk_or_word
-      · exact ih hw
+      have hj : joinWords (printDeclWords d) = "declare".toList := by
+        simp only [printDeclWords, hd, joinWords, List.isEmpty_nil, ite_true, List.append_nil]
+      rw [hj]
+      exact List.mem_cons_self
+    | cons w ws =>
+      have hj : joinWords (printDeclWords d) =
+          "declare".toList ++ (' ' :: joinWords (declWordsOf d)) := by
+        simp only [printDeclWords, hd, joinWords, List.isEmpty_cons, Bool.false_eq_true,
+          ite_false]
+      rw [hj]
+      exact List.mem_append_left _ List.mem_cons_self
+  cases h2 : joinWords (printDeclWords d) with
+  | nil =>
+    rw [h2] at hmem
+    simp only [List.not_mem_nil] at hmem
+  | cons c t => rfl
 
-theorem wordOk_flatten3Word {ts : List (Nat × Nat × Nat)} {w : List Char}
-    (hw : w ∈ flatten3Word ts) : WordOk w := by
-  induction ts generalizing w with
-  | nil => simp only [flatten3Word, List.not_mem_nil] at hw
-  | cons t ts ih =>
-    obtain ⟨a, b, c⟩ := t
-    simp only [flatten3Word, List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | hw
-    · exact wordOk_numWord _
-    · exact wordOk_numWord _
-    · exact wordOk_numWord _
-    · exact ih hw
+theorem filterMap_printDeclWords {ds : List DeclLine}
+    (hds : ∀ d ∈ ds, DeclPrintable d) :
+    (ds.map fun d => joinWords (printDeclWords d)).filterMap
+      (fun line => match wordsOf line with
+        | w :: rest => if w == "declare".toList then some (declOfWords rest) else none
+        | [] => none) = ds.map some := by
+  induction ds with
+  | nil => rfl
+  | cons d ds ih =>
+    have hd : DeclPrintable d := hds d List.mem_cons_self
+    have hds' : ∀ x ∈ ds, DeclPrintable x := fun x hx => hds x (List.mem_cons_of_mem d hx)
+    simp only [List.map_cons, List.filterMap_cons, wordsOf_printDeclWords, ih hds']
+    simp only [printDeclWords, beq_iff_eq, eq_self_iff_true, ite_true,
+      declOfWords_printDecl hd, List.map_cons]
 
-theorem wordOk_flatten4Word {ts : List (Nat × Bool × Nat × Nat)} {w : List Char}
-    (hw : w ∈ flatten4Word ts) : WordOk w := by
-  induction ts generalizing w with
-  | nil => simp only [flatten4Word, List.not_mem_nil] at hw
-  | cons t ts ih =>
-    obtain ⟨a, d, b, c⟩ := t
-    simp only [flatten4Word, List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl | rfl | rfl | rfl | hw
-    · exact wordOk_numWord _
-    · exact wordOk_boolWord _
-    · exact wordOk_numWord _
-    · exact wordOk_numWord _
-    · exact ih hw
+theorem filter_isEmpty_map_printDeclWords (ds : List DeclLine) :
+    (ds.map fun d => joinWords (printDeclWords d)).filter (fun w => !w.isEmpty) =
+      ds.map fun d => joinWords (printDeclWords d) := by
+  induction ds with
+  | nil => rfl
+  | cons d ds ih =>
+    simp only [List.map_cons, List.filter_cons, isEmpty_joinWords_printDeclWords, Bool.not_false,
+      ite_true, ih]
+
+/-- A printed declaration text reads back to its declarations. -/
+theorem declsOf_printDeclText {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d) :
+    declsOf (printDeclText ds) = ds.map some := by
+  have hstrip : ∀ ds : List DeclLine, stripText 0 (printDeclText ds).toList =
+      joinLines (ds.map fun d => joinWords (printDeclWords d)) := by
+    intro ds
+    rw [show (printDeclText ds).toList =
+        joinLines (ds.map fun d => joinWords (printDeclWords d)) from String.toList_ofList]
+    apply stripText_zero_id
+    intro c hc
+    rcases mem_joinLines hc with rfl | ⟨l, hl, hc'⟩
+    · exact ⟨char_ne_of_toNat_ne (by decide), char_ne_of_toNat_ne (by decide),
+        char_ne_of_toNat_ne (by decide)⟩
+    · simp only [List.mem_map] at hl
+      obtain ⟨d, _, rfl⟩ := hl
+      rcases mem_joinWords hc' with rfl | ⟨w, hw, hc''⟩
+      · exact ⟨char_ne_of_toNat_ne (by decide), char_ne_of_toNat_ne (by decide),
+          char_ne_of_toNat_ne (by decide)⟩
+      · have hwok := wordOk_printDeclWords d hw
+        refine ⟨?_, ?_, ?_⟩ <;> intro heq
+        · exact (hwok.2 _ hc'') (heq ▸ (show wordSep '/' = true from rfl))
+        · exact (hwok.2 _ hc'') (heq ▸ (show wordSep '"' = true from rfl))
+        · exact (hwok.2 _ hc'') (heq ▸ (show wordSep '\'' = true from rfl))
+  have hsplit : ∀ ds : List DeclLine, ds ≠ [] →
+      splitChars (· == '\n') (stripText 0 (printDeclText ds).toList) =
+        ds.map fun d => joinWords (printDeclWords d) := by
+    intro ds hne
+    rw [hstrip ds]
+    have hfilter : splitChars (· == '\n')
+          (joinLines (ds.map fun d => joinWords (printDeclWords d))) =
+        (splitCharsAll (· == '\n')
+          (joinLines (ds.map fun d => joinWords (printDeclWords d)))).filter
+          (fun w => !w.isEmpty) := rfl
+    rw [hfilter]
+    have hmapne : ds.map (fun d => joinWords (printDeclWords d)) ≠ [] := by
+      cases ds with
+      | nil => exact absurd rfl hne
+      | cons d ds => exact List.cons_ne_nil _ _
+    rw [splitCharsAll_joinLines hmapne (by
+      intro l hl hnl
+      simp only [List.mem_map] at hl
+      obtain ⟨d, _, rfl⟩ := hl
+      rcases mem_joinWords hnl with hsp | ⟨w, hw, hc'⟩
+      · exact char_ne_of_toNat_ne (by decide) hsp
+      · have hwok := wordOk_printDeclWords d hw
+        exact (hwok.2 _ hc') (show wordSep '\n' = true from rfl))]
+    exact filter_isEmpty_map_printDeclWords ds
+  cases ds with
+  | nil => rfl
+  | cons d ds =>
+    simp only [declsOf, headerOf, hsplit (d :: ds) (List.cons_ne_nil _ _)]
+    rw [takeWhile_all_true (p := headerLine) (by
+      intro l hl
+      simp only [List.mem_map] at hl
+      obtain ⟨d', _, rfl⟩ := hl
+      exact headerLine_joinWords_printDeclWords d')]
+    exact filterMap_printDeclWords hds
+
+/-- The declarations a printed declaration text reads are the printed ones. -/
+theorem declLines_printDeclText {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d) :
+    declLines (printDeclText ds) = ds := by
+  simp only [declLines, declsOf_printDeclText hds]
+  exact filterMap_some_map ds
 
 end Gabbro.Core.Ref
