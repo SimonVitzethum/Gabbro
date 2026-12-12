@@ -208,7 +208,8 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     CryptoHygiene (readX dom dR run) := by
   refine ⟨fun i h e a d he n size owner label purpose hcr => ?_, fun i c key nonce purpose algo d nf he => ?_,
     fun i c key dest he => ?_, fun i c a b dur fa fb he => ?_, fun i c key dest j h e a d he hj hb hloc hw => ?_,
-    fun i c key dest j c' a b dur fa fb he hj hb hor => ?_⟩
+    fun i c key dest j c' a b dur fa fb he hj hb hor => ?_,
+    fun i c key dest j c' hh he hj hb hloc => ?_⟩
   · -- no access touches a key cell
     obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hget : run[i]? = some run[i] := List.getElem?_eq_getElem hk
