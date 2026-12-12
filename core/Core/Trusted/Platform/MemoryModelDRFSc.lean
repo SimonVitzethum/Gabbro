@@ -458,4 +458,28 @@ theorem tso_of_sc {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hsc : ScConsistentB x co) : TsoConsistentB x co :=
   ⟨hk, fun a ha => hsc a (Reach_mono (fun _ _ h => tsoStep_scStep h) ha)⟩
 
+/-- AArch64 consistency in this fragment: the RC11-shaped consistency of `Rc11ConsistentB`.
+    The distinguishing relations of the published Armv8 axiomatic model — dependencies and
+    fences — do not exist over B executions in this fence-free, dependency-free fragment, so
+    no constraint beyond `Rc11ConsistentB` is stated for AArch64 here; the litmus outcomes
+    that distinguish the architectures in this fragment are the exhibits (store buffering,
+    message passing and WRC are all allowed) and the prohibitions over `Rc11ConsistentB`
+    (load buffering, message passing through a synchronising flag, `seq_cst` store buffering).
+    The dependency and fence relations enter with the timed and low-level forms. -/
+def ArmConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
+  Rc11ConsistentB x co
+
+/-- RISC-V 64 consistency in this fragment: likewise `Rc11ConsistentB`, for the same reason
+    as AArch64 — RVWMO's distinguishing relations are dependencies and fences, absent here. -/
+def RiscVConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
+  Rc11ConsistentB x co
+
+theorem arm_of_rc11 {x : Execution} {co : Nat → Nat → Prop}
+    (hk : Rc11ConsistentB x co) : ArmConsistentB x co :=
+  hk
+
+theorem riscv_of_rc11 {x : Execution} {co : Nat → Nat → Prop}
+    (hk : Rc11ConsistentB x co) : RiscVConsistentB x co :=
+  hk
+
 end Gabbro.Core.Ref
