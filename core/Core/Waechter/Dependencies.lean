@@ -109,12 +109,16 @@ private meta def generatedNamePart (part : String) : Bool :=
     The components are reserved by convention: a user theorem is expected never to carry one, and
     a name that does is visible in review; user theorems remain checked in full. Other generated
     names (e.g. `._unfold`, `.brecOn`) are not covered and stay checked. -/
+private meta def suffixParentExists (env : Environment) : List String → Bool
+  | [] => (env.find? Name.anonymous).isSome
+  | part :: rest => (env.find? (((part :: rest).foldl Name.mkStr Name.anonymous))).isSome ||
+      suffixParentExists env rest
+
 private meta def generatedEquationName (env : Environment) (name : Name) : Bool :=
   ((name.toString.splitOn ".").takeWhile (fun part => !generatedNamePart part)).length <
       (name.toString.splitOn ".").length &&
-    (((name.toString.splitOn ".").takeWhile
-      (fun part => !generatedNamePart part)).tails.any fun suf =>
-        (env.find? (suf.foldl Name.mkStr Name.anonymous)).isSome)
+    (suffixParentExists env
+      ((name.toString.splitOn ".").takeWhile (fun part => !generatedNamePart part)))
 
 /-- Audits public and private Core declarations for unsafe and partial definitions,
     forbidden names, direct native reduction references and all transitive axioms. Lean records transitive
