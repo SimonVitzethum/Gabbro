@@ -70,7 +70,7 @@ theorem HbR_hb {x : Execution} {a b : Nat} (h : HbR x a b) : Hb x a b := by
       | inr hsw => exact Hb.trans ih (Hb.sw (Or.inl hsw))
 
 /-- Every atomic access is `seq_cst`, `na` accesses aside. -/
-def NurScB (x : Execution) : Prop :=
+def OnlyScB (x : Execution) : Prop :=
   ∀ i h e a d, x.event i = some (.access h e a d) → e.order = .na ∨ e.order = .sc
 
 /-- Event `i` is a plain (non-atomic) access. -/
@@ -92,7 +92,7 @@ theorem writes_true {e : Event} (h : e.kind = .write ∨ e.kind = .rmw) :
   | inr h => rw [h]; rfl
 
 /-- Under only-`seq_cst` atomics, a releasing access is `seq_cst`. -/
-theorem sc_of_releases {x : Execution} (hn : NurScB x) {i : Nat} {e : Event}
+theorem sc_of_releases {x : Execution} (hn : OnlyScB x) {i : Nat} {e : Event}
     (hi : ∃ h a d, x.event i = some (.access h e a d)) (h : e.order.releases = true) :
     e.order = .sc := by
   obtain ⟨hh, aa, dd, hiev⟩ := hi
@@ -103,7 +103,7 @@ theorem sc_of_releases {x : Execution} (hn : NurScB x) {i : Nat} {e : Event}
   | inr hsc => exact hsc
 
 /-- Under only-`seq_cst` atomics, an acquiring access is `seq_cst`. -/
-theorem sc_of_acquires {x : Execution} (hn : NurScB x) {i : Nat} {e : Event}
+theorem sc_of_acquires {x : Execution} (hn : OnlyScB x) {i : Nat} {e : Event}
     (hi : ∃ h a d, x.event i = some (.access h e a d)) (h : e.order.acquires = true) :
     e.order = .sc := by
   obtain ⟨hh, aa, dd, hiev⟩ := hi
@@ -117,7 +117,7 @@ theorem sc_of_acquires {x : Execution} (hn : NurScB x) {i : Nat} {e : Event}
     exist: both ends are `seq_cst` by strength, and the read's location is the write's by
     reads-from. -/
 theorem swR_psc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
-    (hn : NurScB x) {a b : Nat} (h : SwR x a b) : Psc x co a b := by
+    (hn : OnlyScB x) {a b : Nat} (h : SwR x a b) : Psc x co a b := by
   obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha, hb, hw1, hrel, hacq, hrf⟩ := h
   have hsc1 : e1.order = .sc := sc_of_releases hn ⟨h1, a1, d1, ha⟩ hrel
   have hsc2 : e2.order = .sc := sc_of_acquires hn ⟨h2, a2, d2, hb⟩ hacq
@@ -156,7 +156,7 @@ theorem po_psc {x : Execution} {co : Nat → Nat → Prop} {a b : Nat}
 /-- The shape of an `hbR` path from a `seq_cst` event: a `psc` path to a last `seq_cst` event,
     then a program-order stretch (or nothing). -/
 theorem hbR_decomposition {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) (hn : NurScB x) {a e : Nat} (ha : IsSc x a)
+    (hk : Rc11ConsistentB x co) (hn : OnlyScB x) {a e : Nat} (ha : IsSc x a)
     (h : HbR x a e) : ∃ c, IsSc x c ∧ (c = a ∨ Reach (Psc x co) a c) ∧
       (c = e ∨ x.po c e) := by
   induction h with
@@ -194,7 +194,7 @@ theorem hbR_decomposition {x : Execution} {co : Nat → Nat → Prop}
                     (Reach.step hp)
 /-- Between `seq_cst` events, `hbR` is inside `psc` reachability (with only `seq_cst` atomics). -/
 theorem hbR_sc_psc {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) (hn : NurScB x) {a b : Nat} (ha : IsSc x a) (hb : IsSc x b)
+    (hk : Rc11ConsistentB x co) (hn : OnlyScB x) {a b : Nat} (ha : IsSc x a) (hb : IsSc x b)
     (h : HbR x a b) : Reach (Psc x co) a b := by
   obtain ⟨c, hc, hac, hcb⟩ := hbR_decomposition hk hn ha h
   cases hcb with

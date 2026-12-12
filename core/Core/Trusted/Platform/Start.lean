@@ -1,7 +1,6 @@
 module
 
 public import Core.Trusted.Machine
-public import Core.Trusted.Goal.Legs2
 
 /-
   Catalogue-conformant starts (PERFECT-MODEL §8 step M2): a start the hardware and the loader
@@ -81,7 +80,9 @@ theorem admissibleStart_satisfiable (dom : Ctx → Domain) (dur : Option (Nat ×
     domains and durable region) to a start, or failure, that drops no legal boot input —
     every declared start is delivered as the empty start at exactly its declared domains and
     durable region. The quantification is over all typed boot inputs; the text-declared ones
-    (the `Decl.TextWords` readers) are among them. -/
+    (the `Decl.TextWords` readers) are among them. The skeleton's boot input is only
+    (domains, durable region): start assignment and initial outside state (PERFECT-MODEL §2)
+    enter with the `E`/`H` parameters. -/
 def LoaderOk (load : (Ctx → Domain) → Option (Nat × Nat) → Option State) : Prop :=
   ∀ dom dur, load dom dur = some (State.empty dom dur)
 
@@ -98,11 +99,5 @@ theorem LoaderOk.delivers {load : (Ctx → Domain) → Option (Nat × Nat) → O
 /-- The loader row holds: the canonical loader drops no declared start. -/
 theorem canonicalLoader_ok : LoaderOk canonicalLoader :=
   fun dom dur => rfl
-
-/-- The model's own start of every program is catalogue-conformant: `CodeModel.start` is
-    `State.empty` of the text's declared domains and durable region by definition. -/
-theorem admissibleStart_codeModel_start (M : Gabbro.Core.Goal.CodeModel) (p : String) :
-    AdmissibleStart (Gabbro.Core.Goal.CodeModel.start M p) :=
-  admissibleStart_empty _ _
 
 end Gabbro.Core.Ref
