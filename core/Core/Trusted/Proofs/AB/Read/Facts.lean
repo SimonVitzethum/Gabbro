@@ -195,7 +195,7 @@ theorem exec_preempt_other {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {
   cases hx with
   | preempt q hne =>
     cases he
-    exact hne rfl
+    exact hne.1 rfl
   | _ => cases he
 
 theorem cstep_forcedEnded {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv}

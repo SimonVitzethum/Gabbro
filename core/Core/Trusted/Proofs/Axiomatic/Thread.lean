@@ -74,4 +74,15 @@ theorem Emits.allocSFail_erfuellbar :
   dsimp only at h1 hle
   omega
 
+/-- The forced exit is inhabited on B too: in the empty execution the victim holds no lock and no ticket. -/
+theorem Emits.preempt_erfuellbar :
+    ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (r : Reg),
+      Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
+        (t.put r (distinct (x.heldList (t.reg r) i)).length 0).next := by
+  refine ⟨Execution.ofList [] (fun _ => 0), hwZero, fun _ => 0, 0, 0,
+    { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, ?_⟩
+  refine Emits.preempt 0 ⟨by decide, fun l rk hl => ?_, fun l => rfl⟩
+  change (none : Option (Ctx × Nat)) = some (1, rk) at hl
+  cases hl
+
 end Gabbro.Core.Axiomatic

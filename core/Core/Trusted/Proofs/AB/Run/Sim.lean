@@ -211,7 +211,7 @@ theorem exec_not_preempt_self {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat
   cases hx with
   | preempt q hne =>
     cases he
-    exact hne rfl
+    exact hne.1 rfl
   | _ => cases he
 
 theorem apply_ended_ne (s : State) (r : Step) (c : Ctx) (h : r.ctx ≠ c) (hc : r ≠ .crash)

@@ -210,7 +210,16 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
   | preempt r hne =>
     refine ⟨_, ?_, (hrel.set r (distinct (s.held (l.reg r))).length 0).next.lab'⟩
     have hE := Emits.preempt (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ) (t := t) r
-      (by rw [← hrel.reg]; exact hne)
+      (by rw [← hrel.reg]; exact hne.1)
+      ⟨fun ll rk hl => hne.2.1 ll rk (by
+        have hf : ((Execution.ofList evs domB dR).locksTicketsAt τ).1 ll = s.locks ll :=
+          congrFun (congrArg Prod.fst E.locksTickets) ll
+        rw [← hf, hl, hrel.reg]),
+       fun ll => by
+        have hf := congrArg (fun p => p.2.1 (t.reg r) ll) E.locksTickets
+        rw [← hrel.reg] at hf
+        rw [hf]
+        exact hne.2.2 ll⟩
     rw [← hrel.reg, E.held, distinct_map_toHandle, List.length_map] at hE
     exact hE
   | stop => exact absurd rfl hstop
