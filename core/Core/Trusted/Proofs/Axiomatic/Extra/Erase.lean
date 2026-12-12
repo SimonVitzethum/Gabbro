@@ -43,11 +43,11 @@ theorem xEr_cases : ∀ i (e : Ev), xEr.event i = some e →
 
 theorem xEr_sw : ∀ i j, Sw xEr i j → i < j := by
   intro i j hs
-  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _, hw, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, _, hi, _⟩ | ⟨_, _, hi, _⟩ | ⟨hlt, _⟩
+  rcases hs with ⟨_, _, _, _, _, _, _, _, hi, _, hw, _⟩ | ⟨hlt, _⟩ | ⟨_, _, _, _, hlt, _, _, _, _⟩ | ⟨_, _, hi, _⟩ | ⟨hlt, _⟩
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
     cases hw
   · exact hlt
-  · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+  · exact hlt
   · rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   · exact hlt
 
