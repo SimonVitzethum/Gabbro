@@ -157,7 +157,7 @@ theorem heldList_read (dom : Ctx → Domain) (domB : Ctx → Nat) (run : Run) (c
   exact foldl_readRun c _ _ [] rfl
 
 /-- One step of A changes the locks held as its reading changes the folded lock state. -/
-theorem lockStep_read {s : State} {evs : List Ev} {lk : Lock → Option (Ctx × Nat)} {r : Step}
+theorem lockStep_read {s : State} {evs : List Ev} {lk : Nat → Option (Ctx × Nat)} {r : Step}
     (h : lk = s.locks) : lockStep lk (readStep s evs r) = (Step.apply s r).locks := by
   cases r with
   | lockAcquire c l rank =>
@@ -171,7 +171,7 @@ theorem lockStep_read {s : State} {evs : List Ev} {lk : Lock → Option (Ctx × 
     exact h
 
 theorem foldl_readRun_lockStep (rs : Run) :
-    ∀ (s : State) (acc : List Ev) (lk : Lock → Option (Ctx × Nat)), lk = s.locks →
+    ∀ (s : State) (acc : List Ev) (lk : Nat → Option (Ctx × Nat)), lk = s.locks →
       (readRun s acc rs).foldl lockStep lk = (s.after rs).locks := by
   induction rs with
   | nil =>
@@ -186,7 +186,7 @@ theorem foldl_readRun_lockStep (rs : Run) :
 
 /-- One step of A changes the tickets and next tickets as its reading changes the folded ticket state. -/
 theorem ticketStep_read {s : State} {evs : List Ev}
-    {tk : (Ctx → Lock → Option Nat) × (Lock → Nat)} {r : Step}
+    {tk : (Ctx → Nat → Option Nat) × (Nat → Nat)} {r : Step}
     (h1 : tk.1 = s.ticket) (h2 : tk.2 = s.nextTicket) :
     ticketStep tk (readStep s evs r) = ((Step.apply s r).ticket, (Step.apply s r).nextTicket) := by
   cases r with
@@ -202,7 +202,7 @@ theorem ticketStep_read {s : State} {evs : List Ev}
     exact Prod.ext h1 h2
 
 theorem foldl_readRun_ticketStep (rs : Run) :
-    ∀ (s : State) (acc : List Ev) (tk : (Ctx → Lock → Option Nat) × (Lock → Nat)),
+    ∀ (s : State) (acc : List Ev) (tk : (Ctx → Nat → Option Nat) × (Nat → Nat)),
       tk.1 = s.ticket → tk.2 = s.nextTicket →
       (readRun s acc rs).foldl ticketStep tk = ((s.after rs).ticket, (s.after rs).nextTicket) := by
   induction rs with
