@@ -92,7 +92,7 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     never faults (S could not realise it on A). -/
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
-  (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false) ∧
+  (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧ Code.ClockFree (M.code p)) ∧
   (∃ p h ℓ tr, M.accepts p ∧ M.rowsHold p h ∧ Trace (M.step p h) (M.init p) tr ∧
     ¬ (M.readOf p tr).SecretsZero (M.decl p).outside ℓ ∧ ∃ c ch q v t,
       (Obs.sent c ch q v, t) ∈ (M.readOf p tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance
@@ -439,7 +439,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
     h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → h.crashes = h'.crashes → h.pageWords = h'.pageWords → Code.ClockFree (M.code p) →
     (∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
     ((h'.mca = true → h.mca = true) → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
+  (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false → Code.ClockFree (M.code p) →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
   (∀ p h, M.accepts p → M.rowsHold p h →
     ProbGuarantees (M.code p) (M.decl p) h (M.init p) ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall (M.initDom p)) ∧

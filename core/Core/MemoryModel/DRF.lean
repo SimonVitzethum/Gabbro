@@ -33,13 +33,11 @@ theorem TailReach.trans {r : Nat → Nat → Prop} {a b c : Nat} :
   | h1, .more h2 h3 => .more (TailReach.trans h1 h2) h3
 
 /-- The synchronising read-from of RC11 on a B execution: a releasing write read by an acquiring
-    read (the first clause of B's `Sw`, and nothing else). It carries no same-location or
-    read-kind condition (B's clause 1 has none); `readsFromReal` supplies the location on
-    consistent executions. -/
+    access (the first clause of B's `Sw`, and nothing else). -/
 def SwR (x : Execution) (a b : Nat) : Prop :=
   ∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event a = some (.access h1 e1 a1 d1) ∧
     x.event b = some (.access h2 e2 a2 d2) ∧ e1.kind.writes = true ∧
-    e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some a
+    e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some a ∧ e1.loc = e2.loc ∧ a < b
 
 /-- One step of RC11 happens-before: program order or a synchronising read-from. -/
 def HbStepR (x : Execution) (a b : Nat) : Prop := x.po a b ∨ SwR x a b
@@ -118,35 +116,14 @@ theorem sc_of_acquires {x : Execution} (hn : OnlyScB x) {i : Nat} {e : Event}
     reads-from. -/
 theorem swR_psc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
     (hn : OnlyScB x) {a b : Nat} (h : SwR x a b) : Psc x co a b := by
-  obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha, hb, hw1, hrel, hacq, hrf⟩ := h
+  obtain ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha, hb, hw1, hrel, hacq, hrf, hloc2, hab⟩ := h
   have hsc1 : e1.order = .sc := sc_of_releases hn ⟨h1, a1, d1, ha⟩ hrel
   have hsc2 : e2.order = .sc := sc_of_acquires hn ⟨h2, a2, d2, hb⟩ hacq
-  have hloc : SameLoc x a b := by
-    cases hk.readsFromReal b h2 e2 a2 d2 a hb hrf with
-    | inl hsrc =>
-        obtain ⟨h3, e3, a3, d3, ha3, _hw3, hloc3, _hnhb3, _hval3⟩ := hsrc
-        exact ⟨e3.loc, ⟨h3, e3, a3, d3, ha3, rfl⟩, ⟨h2, e2, a2, d2, hb, hloc3.symm⟩⟩
-    | inr hzero =>
-        cases hzero with
-        | inl h01 =>
-            obtain ⟨h01, -, -⟩ := h01
-            cases h01 with
-            | inl h011 =>
-                obtain ⟨_c, _base, _size, _gen, _own, _lab, _kind, _purp, _d, _ly, hz, -, -, -⟩ :=
-                  h011
-                rw [ha] at hz
-                cases hz
-            | inr h012 =>
-                obtain ⟨_c, _h, hz, -⟩ := h012
-                rw [ha] at hz
-                cases hz
-        | inr h02 =>
-            obtain ⟨_v, hz, -, -⟩ := h02
-            unfold Execution.Faults at hz
-            rw [ha] at hz
-            cases hz
+  have hloc : SameLoc x a b :=
+    ⟨e1.loc, ⟨h1, e1, a1, d1, ha, rfl⟩, ⟨h2, e2, a2, d2, hb, hloc2.symm⟩⟩
   exact ⟨⟨h1, e1, a1, d1, ha, hsc1⟩, ⟨h2, e2, a2, d2, hb, hsc2⟩,
-    Or.inr (Or.inr (Or.inl ⟨Hb.sw (Or.inl ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha, hb, hw1, hrel, hacq, hrf⟩), hloc⟩))⟩
+    Or.inr (Or.inr (Or.inl ⟨Hb.sw (Or.inl ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha, hb, hw1, hrel, hacq, hrf,
+      hloc2, hab⟩), hloc⟩))⟩
 
 /-- A program-order edge between two `seq_cst` accesses is a `psc` step. -/
 theorem po_psc {x : Execution} {co : Nat → Nat → Prop} {a b : Nat}

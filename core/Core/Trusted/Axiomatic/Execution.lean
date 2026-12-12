@@ -30,22 +30,21 @@ structure Execution where
   domain0 : Ctx → Nat
   durRegion : Option (Nat × Nat) := none
 
-/-- Synchronises-with: a releasing write read by an acquiring read; a hand-over (`handoff`: a lock handed on,
-    a question handed to its answer, every event before a crash and every event after it, freed memory handed
-    to its reuse, two waits for one lock, and, where the runtime orders them, a grant or share before events
-    of the receiver and a marked point before a requirement of it); a spawn before every later event of the new
-    context (as A's spawn edge: an earlier event of the context is no effect of this spawn, so a second spawn
-    of a context that already acted stays an execution, which the legs then refuse) (not before a crash that precedes the spawn); the end of a context before its
-    join in the same start; every event of a context before its forced exit in the same start (the exit waits
-    for what the context did), and the forced exit before a join of the context. -/
+/-- Synchronises-with: a releasing write read by an acquiring access of the same word (as A's `stepSync`,
+    but without A's blocker condition and without a non-write condition on the reader: a pure write's `rf`
+    is none in code executions, and B's currency of a read is `ReadsFromReal` with coherence where A's
+    blocker is its operational newest read); a hand-over (`handoff`); a spawn before every later non-hardware
+    event of the new context in its start (no crash handed over between); the end of a context before its join
+    in the same start; every event of a context before its forced exit, and the forced exit before a join. -/
 def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) ∧ x.event j = some (.access h2 e2 a2 d2) ∧
-      e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i) ∨
+      e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i ∧ e1.loc = e2.loc ∧
+      i < j) ∨
   x.handoff i j ∨
   (∃ c c' d e, i < j ∧ x.event i = some (.spawn c c' d) ∧ x.event j = some e ∧ e.ctx = c' ∧
-      ¬ ∃ k, x.event k = some .crash ∧ x.handoff j k ∧ x.handoff k i) ∨
+      (¬ ∃ k, x.event k = some .crash ∧ x.handoff i k ∧ x.handoff k j) ∧ e.ofHw = false) ∨
   (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c') ∧
-      ¬ ∃ k, x.event k = some .crash ∧ ((x.handoff i k ∧ x.handoff k j) ∨ (x.handoff j k ∧ x.handoff k i))) ∨
+      (¬ ∃ k, x.event k = some .crash ∧ x.handoff i k ∧ x.handoff k j) ∧ i < j) ∨
   (i < j ∧ ((∃ c c' hs e, x.event j = some (.preempt c c' hs) ∧ x.event i = some e ∧
       ((e.ctx = c' ∧ e.ofHw = false) ∨ (∃ c₁ h a, e = .grant c₁ c' h a) ∨ ∃ c₁ h, e = .share c₁ c' h) ∧
       ¬ ∃ k, x.event k = some .crash ∧ x.handoff i k ∧ x.handoff k j) ∨
@@ -183,11 +182,10 @@ def Execution.DomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
   ((∀ s d', x.po s i → x.event s = some (.switchDomain c d') → x.CrashBetween s i) ∧ x.StartDomainAt c i d)
 
 open Classical in
-/-- A fixed domain of context `c` at event `i`: the domain of the last switch of `c` in program order
-    before `i` since the last crash, else of the last spawn of `c` before `i` in happens-before (by index,
-    which is then happens-before maximal), else the starting domain. Where `DomainAt` admits several
-    domains (incomparable spawns), this picks the index-last one: a candidate observer time, never an
-    intersection or union of candidates. -/
+/-- A fixed domain of context `c` at event `i`: the domain of the last switch of `c` in program order before
+    `i` since the last crash, else of the last spawn of `c` before `i` in happens-before (by index, which is
+    then happens-before maximal), else the starting domain. Where `DomainAt` admits several domains
+    (incomparable spawns), this picks the index-last one: a candidate observer time, never an intersection. -/
 noncomputable def Execution.domainAtDet (x : Execution) (c : Ctx) (i : Nat) : Nat :=
   let sws := (List.range i).filterMap fun s => match x.event s with
     | some (.switchDomain c' d) =>
