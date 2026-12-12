@@ -59,21 +59,19 @@ theorem noCrash_next {run : Run} {n : Nat} : NoCrashStep run n (n + 1) := fun _ 
 theorem mustPersist_down {init : State} {run : Run} {u n : Nat} {l : Loc}
     (h : MustPersistStep init run u l (n + 1)) :
     MustPersistStep init run u l n ∨ (PersistsStep init run n l ∧ NoCrashStep run u n) := by
-  rcases h with h | ⟨p, hp, hb, hpn, hnc⟩
-  · exact Or.inl (Or.inl h)
-  · rcases Nat.lt_or_ge p n with hlt | hge
-    · exact Or.inl (Or.inr ⟨p, hp, hb, hlt, hnc⟩)
-    · have e : p = n := by omega
-      rw [e] at hp hnc
-      exact Or.inr ⟨hp, hnc⟩
+  obtain ⟨p, hp, hb, hpn, hnc⟩ := h
+  rcases Nat.lt_or_ge p n with hlt | hge
+  · exact Or.inl ⟨p, hp, hb, hlt, hnc⟩
+  · have e : p = n := by omega
+    rw [e] at hp hnc
+    exact Or.inr ⟨hp, hnc⟩
 
 theorem mustPersist_self {init : State} {run : Run} {n : Nat} {l : Loc}
     (h : MustPersistStep init run n l (n + 1)) :
     ∃ r, run[n]? = some r ∧ r.setsWord (init.after (run.take n)) l := by
-  rcases h with h | ⟨p, _, hb, hpn, _⟩
-  · exact h
-  · have := stepHb_lt hb
-    omega
+  obtain ⟨p, _, hb, hpn, _⟩ := h
+  have := stepHb_lt hb
+  omega
 
 theorem dur_keep {init : State} {run : Run} {n : Nat} {l : Loc} {r : Step} (hk : run[n]? = some r)
     (hdur : (init.after (run.take (n + 1))).durable l = (init.after (run.take n)).durable l)
