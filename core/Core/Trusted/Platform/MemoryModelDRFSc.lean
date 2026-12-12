@@ -458,19 +458,22 @@ theorem tso_of_sc {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hsc : ScConsistentB x co) : TsoConsistentB x co :=
   ⟨hk, fun a ha => hsc a (Reach_mono (fun _ _ h => tsoStep_scStep h) ha)⟩
 
-/-- AArch64 consistency in this fragment: the RC11-shaped consistency of `Rc11ConsistentB`.
-    The distinguishing relations of the published Armv8 axiomatic model — dependencies and
-    fences — do not exist over B executions in this fence-free, dependency-free fragment, so
-    no constraint beyond `Rc11ConsistentB` is stated for AArch64 here; the litmus outcomes
-    that distinguish the architectures in this fragment are the exhibits (store buffering,
-    message passing and WRC are all allowed) and the prohibitions over `Rc11ConsistentB`
-    (load buffering, message passing through a synchronising flag, `seq_cst` store buffering).
-    The dependency and fence relations enter with the timed and low-level forms. -/
+"/-- Placeholder for AArch64 consistency in this fragment: definitionally `Rc11ConsistentB`,
+    NOT the published Armv8 axiomatic model. Named divergences in this fragment: `ohneLB`
+    forbids load buffering without dependencies, which Armv8 allows (its preserved program
+    order does not preserve a plain cross-location read→write edge); coherence is stated over
+    B's `Hb`, whose hand-off edges Armv8's happens-before does not have in this form; and
+    `psc` imposes Lahav's `seq_cst` order, which Armv8 does not have. The alias records the
+    fragment boundary until dependencies and fences enter with the timed and low-level
+    forms; the exhibits below satisfy it because they satisfy `Rc11ConsistentB`. -/
 def ArmConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
   Rc11ConsistentB x co
 
-/-- RISC-V 64 consistency in this fragment: likewise `Rc11ConsistentB`, for the same reason
-    as AArch64 — RVWMO's distinguishing relations are dependencies and fences, absent here. -/
+"/-- Placeholder for RISC-V 64 consistency in this fragment: definitionally
+    `Rc11ConsistentB`, NOT the published RVWMO model, with the same named divergences as
+    AArch64 (RVWMO's preserved program order likewise does not preserve a plain
+    cross-location read→write edge without a dependency, so load buffering is allowed
+    there and forbidden here by `ohneLB`). -/
 def RiscVConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
   Rc11ConsistentB x co
 
