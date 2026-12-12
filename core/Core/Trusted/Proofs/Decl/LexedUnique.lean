@@ -163,4 +163,127 @@ theorem characterContent_unique {raw : List Char} {c₁ c₂ : Char}
       have hcc : _ = _ := escape_singleQuote_unique he he2
       exact hcc
 
+
+theorem digits_chars {base : Nat} {spelling : List Char} {v p : Nat}
+    (h : Digits base spelling v p) :
+    ∀ c ∈ spelling, c = '_' ∨ ∃ d, digitValue c d ∧ d < base := by
+  induction h with
+  | nil => intro c hc; simp only [List.not_mem_nil] at hc
+  | digit hd hlt _ ih =>
+    intro c hc
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+    rcases hc with rfl | hc
+    · exact Or.inr ⟨_, hd, hlt⟩
+    · exact ih c hc
+  | separator _ ih =>
+    intro c hc
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+    rcases hc with rfl | hc
+    · exact Or.inl rfl
+    · exact ih c hc
+
+theorem numeral_chars {base : Nat} {spelling : List Char} {v p : Nat}
+    (h : Numeral base spelling v p) :
+    ∀ c ∈ spelling, c = '_' ∨ ∃ d, digitValue c d ∧ d < base := by
+  obtain ⟨c₀, rest, d, rfl, hd, hlt, hdig⟩ := h
+  intro c hc
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
+  rcases hc with rfl | hc
+  · exact Or.inr ⟨d, hd, hlt⟩
+  · exact digits_chars hdig c hc
+
+theorem digitValue_ne_dot {d : Nat} (h : digitValue '.' d) : False := by
+  have hge := digitValue_toNat_ge h
+  exact absurd hge (by decide)
+
+theorem digitValue_ne_e_of_lt {d : Nat} (h : digitValue 'e' d) (hlt : d < 10) : False := by
+  rcases h with ⟨-, hi, -⟩ | ⟨-, -, rfl⟩ | ⟨-, hi, -⟩
+  · exact absurd hi (by decide)
+  · exact absurd hlt (by decide)
+  · exact absurd hi (by decide)
+
+theorem numeral10_dot_not_mem {spelling : List Char} {v p : Nat}
+    (h : Numeral 10 spelling v p) : '.' ∉ spelling := by
+  intro hmem
+  rcases numeral_chars h '.' hmem with rfl | ⟨d, hd, -⟩
+  · exact absurd rfl (by decide : ¬ ('.' = '_'))
+  · exact digitValue_ne_dot hd
+
+theorem numeral10_e_not_mem {spelling : List Char} {v p : Nat}
+    (h : Numeral 10 spelling v p) : 'e' ∉ spelling := by
+  intro hmem
+  rcases numeral_chars h 'e' hmem with rfl | ⟨d, hd, hlt⟩
+  · exact absurd rfl (by decide : ¬ ('e' = '_'))
+  · exact digitValue_ne_e_of_lt hd hlt
+
+theorem takeWhile_ne_append {m : Char} {l : List Char} (hl : m ∉ l) {r : List Char} :
+    (l ++ m :: r).takeWhile (fun c => !(c == m)) = l := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    have ha : a ≠ m := by
+      intro h
+      apply hl
+      rw [h]
+      exact List.mem_cons_self
+    have hl' : m ∉ l := fun h => hl (List.mem_cons_of_mem a h)
+    simp only [List.cons_append, List.takeWhile_cons, beq_iff_eq, ha, Bool.not_false, ite_true,
+      ih hl']
+
+theorem takeWhile_eq_self_of_ne {m : Char} {l : List Char} (hl : m ∉ l) :
+    l.takeWhile (fun c => !(c == m)) = l := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    have ha : a ≠ m := by
+      intro h
+      apply hl
+      rw [h]
+      exact List.mem_cons_self
+    have hl' : m ∉ l := fun h => hl (List.mem_cons_of_mem a h)
+    simp only [List.takeWhile_cons, beq_iff_eq, ha, Bool.not_false, ite_true, ih hl']
+
+theorem decimal_unique {l₁ r₁ x₁ l₂ r₂ x₂ : List Char}
+    {w₁ f₁ p₁ w₂ f₂ p₂ : Nat} {e₁ e₂ : Int} {pl₁ pl₂ : Nat}
+    (hl₁ : Numeral 10 l₁ w₁ pl₁) (hr₁ : Numeral 10 r₁ f₁ p₁) (hx₁ : Exponent x₁ e₁)
+    (hl₂ : Numeral 10 l₂ w₂ pl₂) (hr₂ : Numeral 10 r₂ f₂ p₂) (hx₂ : Exponent x₂ e₂)
+    (hsp : l₁ ++ ['.'] ++ r₁ ++ x₁ = l₂ ++ ['.'] ++ r₂ ++ x₂) :
+    w₁ = w₂ ∧ f₁ = f₂ ∧ p₁ = p₂ ∧ e₁ = e₂ := by
+  have hsp' : l₁ ++ '.' :: (r₁ ++ x₁) = l₂ ++ '.' :: (r₂ ++ x₂) := by
+    simp only [List.append_assoc] at hsp ⊢
+    exact hsp
+  have hleft : l₁ = l₂ := by
+    have e1 := takeWhile_ne_append (numeral10_dot_not_mem hl₁) (r := r₁ ++ x₁)
+    have e2 := takeWhile_ne_append (numeral10_dot_not_mem hl₂) (r := r₂ ++ x₂)
+    rw [← e1, ← e2, hsp']
+  subst hleft
+  have hrightx : r₁ ++ x₁ = r₂ ++ x₂ := by
+    have hrest : '.' :: (r₁ ++ x₁) = '.' :: (r₂ ++ x₂) := List.append_cancel_left hsp'
+    cases hrest
+    rfl
+  have hright : r₁ = r₂ := by
+    have e1 : (r₁ ++ x₁).takeWhile (fun c => !(c == 'e')) = r₁ := by
+      cases hx₁ with
+      | absent =>
+        simp only [List.append_nil]
+        exact takeWhile_eq_self_of_ne (numeral10_e_not_mem hr₁)
+      | unsigned _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₁) (r := x₁.tail)
+      | positive _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₁) (r := x₁.tail)
+      | negative _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₁) (r := x₁.tail)
+    have e2 : (r₂ ++ x₂).takeWhile (fun c => !(c == 'e')) = r₂ := by
+      cases hx₂ with
+      | absent =>
+        simp only [List.append_nil]
+        exact takeWhile_eq_self_of_ne (numeral10_e_not_mem hr₂)
+      | unsigned _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₂) (r := x₂.tail)
+      | positive _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₂) (r := x₂.tail)
+      | negative _ => exact takeWhile_ne_append (numeral10_e_not_mem hr₂) (r := x₂.tail)
+    rw [← e1, ← e2, hrightx]
+  subst hright
+  have hx : x₁ = x₂ := List.append_cancel_left hrightx
+  subst hx
+  obtain ⟨hw, -⟩ := numeral_unique hl₁ hl₂
+  obtain ⟨hf, hp⟩ := numeral_unique hr₁ hr₂
+  exact ⟨hw, hf, hp, exponent_unique hx₁ hx₂⟩
+
 end Gabbro.Core.Text
