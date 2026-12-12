@@ -24,10 +24,10 @@ def secretLayout : Nat → Option (Nat × Nat) := fun off => if off < 1 then som
 def secretEv : Event :=
   { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none, width := 1, ty := 0, label := 1 }
 
-/-- Allocate a secret cell, write a secret, erase it, leave the domain, free the cell, end. -/
+/-- Allocate a secret cell, write a secret, erase it, free the cell, leave the domain, end. -/
 def secretRun : Run :=
   [.alloc 0 1 1 1 .data 0 0 secretLayout false, .access 0 secretCap secretEv none 0, .erase 0 secretCap,
-   .switchDomain 0 1, .free 0 secretCap 0, .endCtx 0]
+   .free 0 secretCap 0, .switchDomain 0 1, .endCtx 0]
 
 theorem secretLayout_fits : ∀ off ty w, secretLayout off = some (ty, w) → off + w ≤ 1 := by
   intro off ty w hl
@@ -43,8 +43,8 @@ theorem secretRun_memorySafe : MemorySafe (State.empty fun _ => 0) secretRun := 
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
       rfl, fun _ => rfl⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
-    (allSteps_step True.intro
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
+    (allSteps_step True.intro
     (allSteps_step True.intro (allSteps_done _))))))
 
 theorem secretRun_noDownFlow : NoDownFlow (State.empty fun _ => 0) secretRun := by
@@ -59,7 +59,7 @@ theorem secretRun_stores : StoresWithinLabelRun (State.empty fun _ => 0) secretR
 
 theorem secretRun_crypto : CryptoHygienic (State.empty fun _ => 0) secretRun := by
   unfold CryptoHygienic secretRun
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · exact allSteps_step True.intro (allSteps_step (fun _ h => by cases h; exact fun hk => by cases hk)
       (allSteps_step True.intro (allSteps_step True.intro
       (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
@@ -69,17 +69,26 @@ theorem secretRun_crypto : CryptoHygienic (State.empty fun _ => 0) secretRun := 
   · intro i j _ _ dest _ a b _ hi
     have hlt : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> cases hi
+  · intro i j _ _ dest _ via hi
+    have hlt : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
+    interval_cases i <;> cases hi
 
 theorem secretRun_erasure : Erasure trivialDecl.outside (State.empty fun _ => 0) secretRun := by
   unfold Erasure secretRun
   exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step True.intro
     (allSteps_step ⟨fun _ _ _ _ _ _ _ hw => (by cases hw), fun _ hw => by cases hw⟩
-    (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))))
+    (allSteps_step True.intro (allSteps_done _)))))))
 
 theorem secretRun_leakFree : LeakFree (State.empty fun _ => 0) secretRun := by
   unfold LeakFree secretRun
-  exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
-    (allSteps_step True.intro (allSteps_step (fun _ hc => by cases hc) (allSteps_done _))))))
+  refine allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step True.intro (allSteps_step ?_ (allSteps_done _))))))
+  refine ⟨fun _ hc => by cases hc, ?_, ?_⟩
+  · intro l r hl
+    cases hl
+  · intro l
+    rfl
 
 theorem secretRun_faithful : Faithful (State.empty fun _ => 0) secretRun := by
   unfold Faithful secretRun
