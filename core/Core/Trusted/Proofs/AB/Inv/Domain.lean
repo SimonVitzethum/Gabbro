@@ -197,12 +197,16 @@ theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     have hhb : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR).Hb s τ := by
       by_cases hcr : ∃ k, s < k ∧ k < τ ∧ run[k]? = some .crash
       · obtain ⟨k, hsk, hkτ, hk⟩ := hcr
-        have hkB := (crash_reading (dR := dR) (dom := dom)).mp hk
+        have hkB : (readRun (State.empty dom dR) [] run)[k]? = some .crash := reading_at_step hk
         have hsome : ∀ n, n < run.length → ((readRun (State.empty dom dR) [] run)[n]?).isSome = true :=
           fun n hn => isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
         exact Hb.trans (hb_to_crash hsk (hsome s (by omega)) hkB) (hb_from_crash hkτ hkB (hsome τ hτl))
       · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0, c, _, e, hs, hes, he, hctx,
-          fun ⟨k, hk, h1, h2⟩ => hcr ⟨k, h1.1, h2.1, (crash_reading (dR := dR) (dom := dom)).mpr hk⟩, hhw⟩)))
+          fun ⟨k, hk, h1, h2⟩ => by
+            obtain ⟨hkL, hme⟩ := reading_at hk
+            have hkr : run[k]? = some .crash := by
+              rw [List.getElem?_eq_getElem hkL, readStep_crash_inv hme.symm]
+            exact hcr ⟨k, h1.1, h2.1, hkr⟩, hhw⟩)))
     refine Or.inl ⟨s, c0, hes, hhb, fun t c1 d' hev hb1 hb2 => ?_⟩
     have hlt := hfwd _ _ hb1
     have htτ := hfwd _ _ hb2
