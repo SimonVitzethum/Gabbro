@@ -4,7 +4,8 @@ public import Core.Trusted.Decl.Ast
 
 /-
   The inventory of the language's forms as data (PERFECT-MODEL §8, M1): every production of
-  `SYNTAX.md`'s fenced grammar and every construct section of `LOW-LEVEL-SYNTAX-PLAN` §4,
+  `SYNTAX.md`'s fenced grammar, every construct section of `LOW-LEVEL-SYNTAX-PLAN` §4, and the
+  further forms the plan rows name (async, the §0 forms, P1, B11, B22),
   each with its source and the step that owns its registry entry. The owning step follows the
   chapter the production stands in: async chapters to M6F, low-level/asm chapters to M6L,
   everything else to M1 (the inventory step itself). A form enters the language only with its
@@ -258,6 +259,17 @@ def inventory : List InventoryEntry :=
   ⟨"4.19 Inventory: the constructs and their rows", "LOW-LEVEL-SYNTAX-PLAN §4.19", "M6L"⟩,
   ⟨"4.20 Accelerators: GPUs, NPUs, DSPs (L19)", "LOW-LEVEL-SYNTAX-PLAN §4.20", "M6L"⟩,
   ⟨"4.21 Time protection between domains (B41)", "LOW-LEVEL-SYNTAX-PLAN §4.21", "M6L"⟩,
-  ⟨"4.22 Memory integrity under hammering (B44)", "LOW-LEVEL-SYNTAX-PLAN §4.22", "M6L"⟩]
+  ⟨"4.22 Memory integrity under hammering (B44)", "LOW-LEVEL-SYNTAX-PLAN §4.22", "M6L"⟩,
+  ⟨"async fn", "PLAN-COMPILER-READY S8", "M6F"⟩,
+  ⟨".await", "PLAN-COMPILER-READY S8", "M6F"⟩,
+  ⟨"executor", "PLAN-COMPILER-READY S8", "M6F"⟩,
+  ⟨"substring", "PLAN-COMPILER-READY §0", "M1"⟩,
+  ⟨"bounded while", "PLAN-COMPILER-READY §0", "M1"⟩,
+  ⟨"effect groups", "PLAN-COMPILER-READY §0", "M1"⟩,
+  ⟨"tuples", "PLAN-COMPILER-READY §0", "M1"⟩,
+  ⟨"aggregate passing", "PLAN-COMPILER-READY P1", "M1"⟩,
+  ⟨"in-place construction", "PLAN-COMPILER-READY P1", "M1"⟩,
+  ⟨"clause forms (B11)", "PERFECT-MODEL B11", "M9P"⟩,
+  ⟨"persistence forms (B22)", "PERFECT-MODEL B22", "M6"⟩]
 
 end Gabbro.Core.Ref
