@@ -97,7 +97,7 @@ inductive Stmt where
   | send (qid payload : Operand) (label channel : Nat) (released : Bool) (auth : Option Operand)
   | ask (qid : Operand)
   | take (m qid : Operand)
-  | grant (k to : Operand) (auth : Option Operand)
+  | grant (k dst : Operand) (auth : Option Operand)
   | pick (k i : Operand)
   | quarantine (k : Operand)
   | revoke (k : Operand)
@@ -119,7 +119,7 @@ inductive Stmt where
   | assert (r : Operand)
   | msgPayload (r m : Operand)
   | msgPresent (r m : Operand)
-  | share (k to : Operand)
+  | share (k dst : Operand)
   | hash (r a b : Operand)
   | mac (r key data : Operand) (purpose : Nat)
   | flushTiming
@@ -153,8 +153,8 @@ def elaborateStmt (names : List (List Char)) : Stmt → Instr
       (auth.map (elaborateOperand names))
   | .ask qid => .ask (elaborateOperand names qid)
   | .take m qid => .take (elaborateOperand names m) (elaborateOperand names qid)
-  | .grant k to auth =>
-    .grant (elaborateOperand names k) (elaborateOperand names to) (auth.map (elaborateOperand names))
+  | .grant k dst auth =>
+    .grant (elaborateOperand names k) (elaborateOperand names dst) (auth.map (elaborateOperand names))
   | .pick k i => .pick (elaborateOperand names k) (elaborateOperand names i)
   | .quarantine k => .quarantine (elaborateOperand names k)
   | .revoke k => .revoke (elaborateOperand names k)
@@ -178,7 +178,7 @@ def elaborateStmt (names : List (List Char)) : Stmt → Instr
   | .assert r => .assert (elaborateOperand names r)
   | .msgPayload r m => .msgPayload (elaborateOperand names r) (elaborateOperand names m)
   | .msgPresent r m => .msgPresent (elaborateOperand names r) (elaborateOperand names m)
-  | .share k to => .share (elaborateOperand names k) (elaborateOperand names to)
+  | .share k dst => .share (elaborateOperand names k) (elaborateOperand names dst)
   | .hash r a b => .hash (elaborateOperand names r) (elaborateOperand names a) (elaborateOperand names b)
   | .mac r key data purpose =>
     .mac (elaborateOperand names r) (elaborateOperand names key) (elaborateOperand names data) purpose
@@ -278,8 +278,8 @@ def parseLineWords (words : List (List Char)) : Option Stmt :=
       | _ => none
     else if w == "grant".toList then
       match rest with
-      | [k, to] => some (.grant (parseOperand k) (parseOperand to) none)
-      | [k, to, auth] => some (.grant (parseOperand k) (parseOperand to) (parseOptOperand auth))
+      | [k, dst] => some (.grant (parseOperand k) (parseOperand dst) none)
+      | [k, dst, auth] => some (.grant (parseOperand k) (parseOperand dst) (parseOptOperand auth))
       | _ => none
     else if w == "pick".toList then
       match rest with
@@ -375,7 +375,7 @@ def parseLineWords (words : List (List Char)) : Option Stmt :=
       | _ => none
     else if w == "share".toList then
       match rest with
-      | [k, to] => some (.share (parseOperand k) (parseOperand to))
+      | [k, dst] => some (.share (parseOperand k) (parseOperand dst))
       | _ => none
     else if w == "hash".toList then
       match rest with
@@ -483,9 +483,7 @@ theorem numWord_digitsValue (n : Nat) :
         · have h2 : c = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'][(n + 1) % 10]'hdig := by
             simpa using hm
           rw [h2]
-          have h3 : (n + 1) % 10 < 10 := hdig
-          obtain ⟨d, hd10, rfl⟩ : ∃ d, d < 10 ∧ (n + 1) % 10 = d := ⟨_, hdig, rfl⟩
-          interval_cases d <;> rfl
+          interval_cases h : (n + 1) % 10 <;> rfl
 
 theorem natWord_numWord (n : Nat) : natWord (numWord n) = some n := by
   obtain ⟨hval, hdig⟩ := numWord_digitsValue n
