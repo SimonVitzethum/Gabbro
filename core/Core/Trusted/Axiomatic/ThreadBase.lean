@@ -144,12 +144,12 @@ def Ev.ReadsFrom : Ev → Nat → Prop
   | _, _ => False
 
 /-- The value `v` of the word `l` read at event `i` from the update `w` the event records, by an instruction
-    that reads it besides an access (a nonce, a comparison): the value of that update of `l`, which does not
-    happen after `i`, may still hold at `i` and has no update that certainly holds between it and `i`; or, when
+    that reads it besides an access (a nonce, a comparison): the value of that update of `l`, which occurs
+    before `i` and does not happen after it, may still hold at `i` and has no update that certainly holds between it and `i`; or, when
     it records none, zero, and no update of `l` that certainly holds happens before `i`. This is the coherence
     a read of B has (`Runtime.coherent`, `Runtime.fresh`). -/
 def ReadsAt (x : Execution) (i l : Nat) : Option Nat → Nat → Prop
-  | some w, v => x.Updates w l ∧ x.UpdateValue w v ∧ ¬ Hb x i w ∧ x.Survives w l i ∧
+  | some w, v => x.Updates w l ∧ x.UpdateValue w v ∧ w < i ∧ ¬ Hb x i w ∧ x.Survives w l i ∧
       ∀ u, x.Updates u l → Hb x w u → Hb x u i → ¬ x.SurelySurvives u l i
   | none, v => v = 0 ∧ ∀ u, x.Updates u l → Hb x u i → ¬ x.SurelySurvives u l i
 

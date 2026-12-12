@@ -163,7 +163,7 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
       · exact Or.inl ⟨h, e, a, d, he, hval⟩
       · exact Or.inr (Or.inl ⟨hz, h0⟩)
       · exact Or.inr (Or.inr ⟨addr, hf⟩)
-    refine ⟨updates_of_in hpre' hwl hP.1, hval, fun hb => ?_,
+    refine ⟨updates_of_in hpre' hwl hP.1, hval, (by rw [← E.hlen]; exact hwl), fun hb => ?_,
       survives_of_in hpre' E.hb E.hlen.symm hP.2 hkw, fun u hu hwu huτ hsure => ?_⟩
     · have := E.hb _ _ hb
       omega

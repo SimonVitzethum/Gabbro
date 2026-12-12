@@ -131,16 +131,16 @@ def Confined (x : Execution) : Prop :=
 
 /-- Reads-from is real for the reads that name their source: an access that names the event it reads from
     names a write access to the same address, or an allocation or erasure that set it to zero, or a fault
-    that set the word, none of them happening after it, and the value it returns is the one written there.
+    that set the word, each occurring before it and none of them happening after it, and the value it returns is the one written there.
     A plain read (`rf = none`) is not bound by this leg over abstract executions; on code runs its value is
     tied by `Runtime` and the reading of the code (`ReadValue`). A run that breaks this is still a run of
     B; it violates this guarantee. -/
 def ReadsFromReal (x : Execution) : Prop :=
   ∀ j h e a d i, x.event j = some (.access h e a d) → e.rf = some i →
     (∃ h' e' a' d', x.event i = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = e.loc ∧
-      ¬ Hb x j i ∧ (e.kind = .read → e.value = e'.value)) ∨
-    (x.Zeroes i e.loc ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = 0)) ∨
-    (∃ v, x.Faults i e.loc v ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = v))
+      i < j ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = e'.value)) ∨
+    (x.Zeroes i e.loc ∧ i < j ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = 0)) ∨
+    (∃ v, x.Faults i e.loc v ∧ i < j ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = v))
 
 /-- A crash ends the memory of its start, as on S and in A: an event of a program context uses, grants or
     shares no handle to a cell created before a crash that lies between the creation and the event (the

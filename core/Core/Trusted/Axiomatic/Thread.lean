@@ -47,7 +47,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         { t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, pc := t.pc + 1 }
   | free (k : Reg) : Emits x hw dur c i t (.free k) (.free c (t.cap k) (dur (.free k))) t.next
   | load (r k off : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (v lb : Nat) :
-      ReadValue x rf v → x.CellLabel (t.cap k) lb →
+      ReadValue x rf v → (∀ w, rf = some w → w < i) → x.CellLabel (t.cap k) lb →
       Emits x hw dur c i t (.load r k off order ty width)
         (.access (t.cap k) ⟨c, .read, t.addr k off, order, v, rf, width, ty, 0⟩ none
           (dur (.load r k off order ty width)))
@@ -59,7 +59,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
           ai (dur (.store k off v order ty width auth)))
         t.next
   | swap (r k off v : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (old lb : Nat) :
-      ReadValue x rf old → x.CellLabel (t.cap k) lb →
+      ReadValue x rf old → (∀ w, rf = some w → w < i) → x.CellLabel (t.cap k) lb →
       Emits x hw dur c i t (.swap r k off v order ty width)
         (.access (t.cap k) ⟨c, .rmw, t.addr k off, order, t.reg v, rf, width, ty, joinLabel (t.lab v) (t.lab off)⟩ none
           (dur (.swap r k off v order ty width)))
@@ -122,7 +122,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       (¬ ∃ base, (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
         base + t.reg size ≤ 2 ^ 64 ∧
-        (∀ b sz gen, x.BlockedAt b gen i → b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
+        (∀ b sz gen st, x.cellsAt i b = some (sz, gen, st) → st ≠ CellState.freed →
+          b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
         (∀ gen, ¬ x.BlockedAt base gen i)) →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
@@ -141,7 +142,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       (¬ ∃ base, (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
         base + t.reg size ≤ 2 ^ 64 ∧
-        (∀ b sz gen, x.BlockedAt b gen i → b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
+        (∀ b sz gen st, x.cellsAt i b = some (sz, gen, st) → st ≠ CellState.freed →
+          b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
         (∀ gen, ¬ x.BlockedAt base gen i)) →
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose

@@ -262,7 +262,7 @@ theorem wrcEx_readsFromReal : ReadsFromReal wrcEx := by
         cases h1 <;> cases h2
       refine Or.inl ⟨⟨0, 0, true⟩,
         { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none,
-          width := 1, ty := 0 }, none, 0, rfl, rfl, rfl, ?_, fun _ => rfl⟩
+          width := 1, ty := 0 }, none, 0, rfl, rfl, rfl, by decide, ?_, fun _ => rfl⟩
       intro hhb
       cases wrcEx_hb_cases hhb with
       | inl hh => exact absurd hh.2 (by decide)
@@ -274,7 +274,7 @@ theorem wrcEx_readsFromReal : ReadsFromReal wrcEx := by
         cases h1 <;> cases h2
       refine Or.inl ⟨⟨1, 0, true⟩,
         { ctx := 1, kind := .write, loc := 1, order := .rlx, value := 1, rf := none,
-          width := 1, ty := 0 }, none, 0, rfl, rfl, rfl, ?_, fun _ => rfl⟩
+          width := 1, ty := 0 }, none, 0, rfl, rfl, rfl, by decide, ?_, fun _ => rfl⟩
       intro hhb
       cases wrcEx_hb_cases hhb with
       | inl hh => exact absurd hh.1 (by decide)

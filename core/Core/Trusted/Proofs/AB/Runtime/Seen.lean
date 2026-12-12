@@ -144,6 +144,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
       rw [read_value ho hrd, hword]
     have hnot : ¬ Hb (Execution.ofList (readRun (State.empty dom' dR) [] run) dom dR) j i :=
       fun hb => by have := hfwd j i hb; rw [hlen] at hil; omega
+    have hij : i < j := by have h := hil; rw [hlen] at h; exact h
     have hx := hpre i hil
     cases hev : (readRun (State.empty dom' dR) [] (run.take j))[i]? with
     | none =>
@@ -158,7 +159,7 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
         left
         have hU : (e'.kind.writes && decide (e'.loc = ev.loc)) = true := hE1
         rw [Bool.and_eq_true, decide_eq_true_eq] at hU
-        refine ⟨h', e', a', d', hx, hU.1, hU.2, hnot, fun hrd => ?_⟩
+        refine ⟨h', e', a', d', hx, hU.1, hU.2, hij, hnot, fun hrd => ?_⟩
         rw [hval hrd]
         simp only [valueIn, hev]
       | fault l' v =>
@@ -168,13 +169,13 @@ theorem reading_readsFrom {decl : Decl} {hw : Hw} {dom' : Ctx → Domain} {run :
           rw [Bool.false_or, decide_eq_true_eq] at h1
           exact h1
         subst hl
-        refine Or.inr (Or.inr ⟨v, hx, hnot, fun hrd => ?_⟩)
+        refine Or.inr (Or.inr ⟨v, hx, hij, hnot, fun hrd => ?_⟩)
         rw [hval hrd]
         simp only [valueIn, hev]
       | _ =>
         have h1 := hE1
         simp only [updatesIn, setsIn, faultsIn, Bool.or_false] at h1
-        refine Or.inr (Or.inl ⟨zeroes_of_in hpre hil (by rw [hev]; exact h1) hE.2, hnot, fun hrd => ?_⟩)
+        refine Or.inr (Or.inl ⟨zeroes_of_in hpre hil (by rw [hev]; exact h1) hE.2, hij, hnot, fun hrd => ?_⟩)
         rw [hval hrd]
         simp only [valueIn, hev]
 
