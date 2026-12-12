@@ -71,17 +71,17 @@ theorem timeInv_set {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} 
   · rw [timelineBefore_succ_none he ht, htl]
     exact h.2
 
-/-- The domain A charges the tick at step `k` of the run to: its context's domain there. -/
+/-- The domain A charges the tick at step `k` of the run to: the domain its context ran its instruction in. -/
 def tickDom (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (k : Nat) : Nat :=
   match run[k]? with
-  | some (.tick c _) => ((State.empty dom dR).after (run.take k)).dom c
+  | some (.tick c _) => ((State.empty dom dR).after (run.take k)).prevDom c
   | _ => 0
 
 theorem apply_elapsed_tick (s : State) (c : Ctx) (dur d : Nat) :
-    (Step.apply s (.tick c dur)).elapsed d = s.elapsed d + (if s.dom c = d then dur else 0) := by
-  show (upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur)) d = _
+    (Step.apply s (.tick c dur)).elapsed d = s.elapsed d + (if s.prevDom c = d then dur else 0) := by
+  show (upd s.elapsed (s.prevDom c) (s.elapsed (s.prevDom c) + dur)) d = _
   unfold upd
-  by_cases h : s.dom c = d
+  by_cases h : s.prevDom c = d
   · subst h
     rw [if_pos rfl, if_pos rfl]
   · rw [if_neg (fun e => h e.symm), if_neg h, Nat.add_zero]
@@ -117,7 +117,7 @@ theorem elapsed_read (dom : Ctx → Domain) (run : Run) :
     cases hr : run[τ] with
     | tick c dur =>
       rw [readX_at hl hr, apply_elapsed_tick]
-      have htd : tickDom dom dR run τ = ((State.empty dom dR).after (run.take τ)).dom c := by
+      have htd : tickDom dom dR run τ = ((State.empty dom dR).after (run.take τ)).prevDom c := by
         unfold tickDom
         rw [hget, hr]
       show _ + (if tickDom dom dR run τ = d then dur else 0) = _
