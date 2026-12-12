@@ -263,8 +263,8 @@ def RaceFree (init : State) (steps : Run) : Prop :=
 
 /-- No cell reaches an outside party above its clearance: a handle granted or shared to an outside party names
     a cell whose label the party may receive, that is no key (a key leaves only by `wrap`), and that fills its
-    pages; no outside party is started as a context of the program; a grant to a context of the program goes
-    to one that runs; and no context forces out a context that runs a declared device. -/
+    pages; no outside party is started as a context of the program; a grant or share to a context of the
+    program goes to one that runs; and no context forces out a context that runs a declared device. -/
 def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
   | .grant c d cap _ => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧ Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
