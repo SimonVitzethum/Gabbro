@@ -106,7 +106,9 @@ def Step.allocExtent : Step → Option (Loc × Nat)
   | .alloc _ base size .. => some (base, size)
   | _ => none
 
-/-- The step may change what a read of the word `l` sees: a write of `l`, a fault of `l`, an allocation covering `l`, an erasure of a cell starting at or below `l` (the. -/
+/-- The step may change what a read of the word `l` sees: a write of `l`, a fault of `l`, an allocation
+    covering `l`, an erasure of a cell starting at or below `l` (its end is not consulted, so it may block
+    reads past its extent), or a crash. -/
 def Step.blocksRead (l : Loc) : Step → Bool
   | .access _ _ ev _ _ => ev.kind.writes && decide (ev.loc = l)
   | .alloc _ base size .. => decide (base ≤ l) && decide (l < base + size)
@@ -211,7 +213,12 @@ def Step.WritesMem : Step → Loc → Prop
   | .wrap _ _ dest, l => l = dest
   | _, _ => False
 
-/-- A race between steps `i` and `j`: two accesses of different contexts to one address, one of them a write and one not atomic, ordered by no happens-before; or a use of a. -/
+/-- A race between steps `i` and `j`: two accesses of different contexts to one address, one of them a write
+    and one not atomic, ordered by no happens-before; or a use of a cell and a later end of the same cell that
+    does not happen after the use; or a wrap into a cell and a later end unordered; or an access through a
+    handle and an erasure of its cell unordered; or a word a comparison, nonce or wrap touches and a write of
+    it unordered; or a comparison or nonce and a later end of its cell unordered; or such a step and an
+    erasure of the cell it touches unordered. -/
 def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
   (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
@@ -235,7 +242,12 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
     e.loc ≤ l ∧ l < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
     ¬ StepHb run i j ∧ ¬ StepHb run j i)
 
-/-- Race freedom over the steps of the run, with the synchronisations of `stepSync` only (no release sequences, so it is stronger than race freedom in the C11 sense): locks,. -/
+/-- Race freedom over the steps of the run, with the synchronisations of `stepSync` only (no release
+    sequences, so it is stronger than race freedom in the C11 sense): locks, spawns, joins, questions,
+    crashes, reuse of freed memory and release-acquire accesses; and every end of a cell happens after every
+    earlier use of it, a context ends only after every end of a cell it still holds, a context leaves its
+    domain only after every erasure of a secret its domain wrote, and every erasure happens after every
+    earlier write of a word it covers in the same start. -/
 def RaceFree (init : State) (steps : Run) : Prop :=
   (∀ i j, ¬ StepRace init steps i j) ∧
   (∀ i f c cap e, steps[i]? = some (.endCtx c) → cap ∈ (init.after (steps.take i)).held c →
@@ -249,7 +261,10 @@ def RaceFree (init : State) (steps : Run) : Prop :=
     ev.loc < e.loc + ((init.after (steps.take z)).cells e.loc).elim 1 Cell.size →
     (∀ k, w < k → k < z → steps[k]? ≠ some .crash) → StepHb steps w z
 
-/-- No cell reaches an outside party above its clearance: a handle granted or shared to an outside party names a cell whose label the party may receive, that is no key (a. -/
+/-- No cell reaches an outside party above its clearance: a handle granted or shared to an outside party names
+    a cell whose label the party may receive, that is no key (a key leaves only by `wrap`), and that fills its
+    pages; no outside party is started as a context of the program; a grant to a context of the program goes
+    to one that runs; and no context forces out a context that runs a declared device. -/
 def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
   | .grant c d cap _ => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧ Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
@@ -314,7 +329,9 @@ def leakFreeAt (s : State) : Step → Prop
 /-- Leak freedom of a run: every step satisfies `leakFreeAt` in the state before it. -/
 def LeakFree (init : State) (steps : Run) : Prop := AllSteps init steps leakFreeAt
 
-/-- No data flows down explicitly: a send respects its channel label (the label of a declared release leaves out its payload, the result of a release function, and keeps its. -/
+/-- No data flows down explicitly: a send respects its channel label (the label of a declared release leaves
+    out its payload, the result of a release function, and keeps its question and declared label), and a write
+    stores no data of a higher label than the label of its cell. -/
 def noDownFlowAt (s : State) : Step → Prop
   | .send _ m channel .. => Flows m.label channel
   | .access _ via ev _ _ => ev.kind.writes = true → Flows ev.label ((s.cells via.loc).elim 0 Cell.label)
@@ -323,7 +340,11 @@ def noDownFlowAt (s : State) : Step → Prop
 /-- No downward flow in a run: every step satisfies `noDownFlowAt`. -/
 def NoDownFlow (init : State) (steps : Run) : Prop := AllSteps init steps noDownFlowAt
 
-/-- Cryptographic hygiene: a key cell is not read or written as data, and a constant-time comparison reads no key cell (its bit would be an equality oracle on the key word);. -/
+/-- Cryptographic hygiene: a key cell is not read or written as data, and a constant-time comparison reads
+    no key cell (its bit would be an equality oracle on the key word); a key serves only its purpose, the
+    algorithm is not chosen by an outside answer, a nonce value is never used twice with the same key, a key
+    used without a nonce serves no other step, a key leaves only by `wrap` into a data cell outside the
+    durable region, and key and nonce cells have positive size. -/
 def cryptoHygienicAt (s : State) : Step → Prop
   | .access _ via .. => ∀ cell, s.cells via.loc = some cell → cell.kind ≠ .key
   | .crypto _ key nonce purpose algoFrom _ =>

@@ -53,7 +53,9 @@ def CodeModel.start (M : CodeModel) (p : String) : State := State.empty (M.initD
 /-- The start of program `p` on machine A. -/
 def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M.initDom p) (durableOfText p)
 
-/-- Every declared entry names an instruction below the device base, no two contexts share an entry, every context starts at an instruction (a context without a declared. -/
+/-- Every declared entry names an instruction below the device base, no two contexts share an entry, every
+    context starts at an instruction, a context without a declared entry starts at the first program line,
+    and every declared entry line is a form-start line. -/
 def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
   (∀ c l, (c, l) ∈ entriesOfText p → (M.decl p).device c = false →
     (M.code p).entry c = addrOfText p l ∧ addrOfText p l < deviceBaseOfText p ∧
@@ -135,7 +137,9 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (hw : Hw) (es : List (Opt
     CrashScoped (durableOfText p) (M.decl p).outside (M.start p) (emitted CEv.emit es) ∧
     SwitchesDeclared (M.decl p) (M.start p) (emitted CEv.emit es)
 
-/-- The guarantees of the B execution `x` of program `p`: every guarantee of B and the declared limits, labels, clauses, clearances, confinements, holds, releases, typing,. -/
+/-- The guarantees of the B execution `x` of program `p`: every guarantee of B and the declared limits,
+    labels, clauses, clearances, confinements, holds, releases, typing, channel protocols and reach,
+    asked-once and spawned-once contexts, lock ranks, ordered erasures, crash scoping and declared switches. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside ∧ MemoryWithin x (M.decl p).memLimit ∧
     StoresWithinLabel x ∧ ClausesKept x ∧ OutsideCleared x hw (M.decl p).outside (M.decl p).clearance ∧
@@ -159,7 +163,8 @@ def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CE
    ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept { d with outside := fun c => d.outside c || deviceCtx p c } i r,
    Gabbro.Core.Ref.CrashScoped (durableOfText p) d.outside i r, Gabbro.Core.Ref.SwitchesDeclared d i r]
 
-/-- The legs of A that hold by the construction of the machine: newest-answer (1, as B's 5), constant time (9, the `compare` row), faithful events and real reads-from (17,. -/
+/-- The legs of A that hold by the construction of the machine: newest-answer (1, as B's 5), constant time
+    (9, the `compare` row), faithful events and real reads-from (17, 26), and disjointness (19, as B's 3). -/
 def aBuiltIn : List Nat := [1, 9, 17, 19, 26]
 
 /-- The legs of B that hold by `ExecutionOf`: well-formedness, disjoint cells, exclusive locks and real
@@ -238,7 +243,7 @@ def Step.touchesAt (r : Step) (a : Nat) : Bool :=
   | .ctEq _ x y _ => x.loc == a || y.loc == a
   | .fault l _ => l == a
   | .writeBack l => l == a
-  | .endCtx _ | .preempt _ _ | .spec .. => true
+  | .endCtx _ | .preempt _ _ | .spec .. | .switchDomain .. => true
   | _ => false
 
 /-- A reference step of another context writes memory or ends a cell (`Step.touchesAt` in substance). -/
@@ -263,7 +268,9 @@ def probeTouchesA : CEv → CEv → Bool
   | .spec _ _ _ cell _ _, .noise cell' _ => cell == cell'
   | _, _ => true
 
-/-- The implementation machine of `(code, decl, hw)`: context steps are their context's, outside steps the environment's; visible is `visibleTo`-or-`readsOthers`; transient. -/
+/-- The implementation machine of `(code, decl, hw)`: context steps are their context's, outside steps the
+    environment's; visible is `visibleTo` or `readsOthers` (a preempt always); faults and glitches are error
+    steps and transient runs are probes, taken inside a unit. -/
 def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
   State := CSys
   Label := CEv × Bool
@@ -294,31 +301,6 @@ def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
     (∀ (e' : Option CEv) (u : CSys), (∃ w, CStep code decl { hw with isolated := fun _ => false, wall := w } b e' u) →
       ∃ v, (∃ w, CStep code decl { hw with isolated := fun _ => false, wall := w } a e' v) ∧
         v.ref = u.ref ∧ v.ctl = u.ctl ∧ v.uarch = u.uarch ∧ v.timeline.Perm u.timeline)
-  equiv_refl _ := ⟨rfl, rfl, rfl, List.Perm.refl _,
-    fun _ _ h => ⟨_, h, rfl, rfl, rfl, List.Perm.refl _⟩, fun _ _ h => ⟨_, h, rfl, rfl, rfl, List.Perm.refl _⟩⟩
-  equiv_symm {a b} h := ⟨h.1.symm, h.2.1.symm, h.2.2.1.symm, h.2.2.2.1.symm, h.2.2.2.2.2, h.2.2.2.2.1⟩
-  equiv_trans {a b c} h₁ h₂ := ⟨h₁.1.trans h₂.1, h₁.2.1.trans h₂.2.1, h₁.2.2.1.trans h₂.2.2.1,
-    h₁.2.2.2.1.trans h₂.2.2.2.1,
-    fun e' u hs => by
-      obtain ⟨v, hv, hr, hc, hu, hp⟩ := h₁.2.2.2.2.1 e' u hs
-      obtain ⟨w, hw, hr2, hc2, hu2, hp2⟩ := h₂.2.2.2.2.1 e' v hv
-      exact ⟨w, hw, hr2.trans hr, hc2.trans hc, hu2.trans hu, hp2.trans hp⟩,
-    fun e' u hs => by
-      obtain ⟨v, hv, hr, hc, hu, hp⟩ := h₂.2.2.2.2.2 e' u hs
-      obtain ⟨w, hw, hr2, hc2, hu2, hp2⟩ := h₁.2.2.2.2.2 e' v hv
-      exact ⟨w, hw, hr2.trans hr, hc2.trans hc, hu2.trans hu, hp2.trans hp⟩⟩
-  equiv_done {a b} c h hd l u hs ha := by
-    have hro : ∀ x, readsOthers code a x = readsOthers code b x := by
-      intro x; cases x <;> simp only [readsOthers, h.1, h.2.1]
-    obtain ⟨e', w, hst, rfl⟩ := hs
-    obtain ⟨v, ⟨w2, hst2⟩, _⟩ := h.2.2.2.2.2 _ u ⟨w, hst⟩
-    exact hd _ v ⟨e', w2, hst2, by cases e' <;> simp only [Option.map_none, Option.map_some, hro]⟩ ha
-  equiv_next {a b} l h hs := by
-    have hro : ∀ x, readsOthers code a x = readsOthers code b x := by
-      intro x; cases x <;> simp only [readsOthers, h.1, h.2.1]
-    obtain ⟨u, ⟨e', w, hst, rfl⟩⟩ := hs
-    obtain ⟨v, ⟨w2, hst2⟩, _⟩ := h.2.2.2.2.1 _ u ⟨w, hst⟩
-    exact ⟨v, ⟨e', w2, hst2, by cases e' <;> simp only [Option.map_none, Option.map_some, hro]⟩, rfl⟩
   faultLoc e := match e with
     | some (.env (.fault l _), _) => some l
     | _ => none
@@ -339,26 +321,6 @@ def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
   endsAll e := match e with
     | some (.env .crash, _) => true
     | _ => false
-  forces_visible := by
-    intro l c h; cases l with
-    | none => cases h
-    | some p => obtain ⟨e, v⟩ := p; cases e with
-      | act c r vis d cell w => cases r with
-        | none => cases h
-        | some s => cases s <;> first | rfl | cases h
-      | env x => cases h
-      | spec c pc n cell w sc => cases h
-      | noise cell w => cases h
-      | glitch c pc r v cap => cases h
-  endsAll_visible := by
-    intro l h; cases l with
-    | none => cases h
-    | some p => obtain ⟨e, v⟩ := p; cases e with
-      | act c r vis d cell w => cases h
-      | env x => cases x <;> first | rfl | cases h
-      | spec c pc n cell w sc => cases h
-      | noise cell w => cases h
-      | glitch c pc r v cap => cases h
 
 /-- The implementation machine of program `p` as the ideal construction reads it (`implOf`). -/
 def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl := implOf (M.code p) (M.decl p) h

@@ -21,13 +21,14 @@ abbrev oneStep : Impl where
   actor _ _ := some 0
   visible l := l.isSome
   error _ := false
-  equiv_refl _ := rfl
-  equiv_symm h := h.symm
-  equiv_trans h₁ h₂ := h₁.trans h₂
-  equiv_done _ h hd l u hs ha := by cases h; exact hd l u hs ha
-  equiv_next _ h hs := by cases h; obtain ⟨u, h⟩ := hs; exact ⟨u, h, rfl⟩
-  forces_visible := by intro l c h; cases h
-  endsAll_visible := by intro l h; cases h
+
+/-- The one-step machine is lawful: its equivalence is equality and it never forces or ends. -/
+theorem oneStep_lawful : oneStep.Lawful := by
+  refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_⟩
+  · intro a b c h hd l u hs ha; cases h; exact hd l u hs ha
+  · intro a b l h u hs; cases h; exact ⟨u, hs, rfl, rfl⟩
+  · intro l c h; cases h
+  · intro l h; cases h
 
 theorem oneStep_unit : IsUnit oneStep 0 (0 : Nat) [some ()] (1 : Nat) := by
   refine ⟨.cons ⟨rfl, rfl, rfl⟩ (Or.inl ⟨rfl, rfl⟩) (.nil _), List.cons_ne_nil _ _, Nat.le_refl _, ?_⟩
@@ -42,6 +43,7 @@ theorem oneStep_run (E : Nat → Prop) : IRun oneStep E [] (0 : Nat) [some ()] (
   exact hr
 
 theorem oneStep_refines : RefinesIdeal oneStep (0 : Nat) := by
+  refine ⟨oneStep_lawful, ?_⟩
   intro ls t hp
   rcases Path.inv hp with ⟨rfl, rfl⟩ | ⟨l, u, ms, rfl, hs, _, rest⟩
   · exact ⟨_, [], .nil _ (fun _ h => absurd h List.not_mem_nil), rfl, .refl _⟩
@@ -76,13 +78,14 @@ abbrev race : Impl where
   actor _ l := raceActor l
   visible l := l.isSome
   error _ := false
-  equiv_refl _ := rfl
-  equiv_symm h := h.symm
-  equiv_trans h₁ h₂ := h₁.trans h₂
-  equiv_done _ h hd l u hs ha := by cases h; exact hd l u hs ha
-  equiv_next _ h hs := by cases h; obtain ⟨u, h⟩ := hs; exact ⟨u, h, rfl⟩
-  forces_visible := by intro l c h; cases h
-  endsAll_visible := by intro l h; cases h
+
+/-- The race machine is lawful: its equivalence is equality and it never forces or ends. -/
+theorem race_lawful : race.Lawful := by
+  refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_⟩
+  · intro a b c h hd l u hs ha; cases h; exact hd l u hs ha
+  · intro a b l h u hs; cases h; exact ⟨u, hs, rfl, rfl⟩
+  · intro l c h; cases h
+  · intro l h; cases h
 
 /-- The context of a step of the race machine is 0 or 1; no step belongs to the environment. -/
 theorem race_actor (l : Option RaceLabel) : raceActor l = some 0 ∨ raceActor l = some 1 := by
@@ -216,12 +219,12 @@ theorem race_not_refines : ¬ RefinesIdeal race ((0, 0, 0) : Nat × Nat × Nat) 
   intro h
   have hp : Path race (fun _ _ => True) ((0, 0, 0) : Nat × Nat × Nat)
       [some .a, some (.b 0), none] ((1, 2, 1) : Nat × Nat × Nat) :=
-    .cons (Or.inl ⟨rfl, rfl, rfl⟩) trivial (.cons (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)) trivial
-      (.cons (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)) trivial (.nil _)))
+    .cons (Or.inl ⟨rfl, rfl, rfl⟩) ⟨⟩ (.cons (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)) ⟨⟩
+      (.cons (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)) ⟨⟩ (.nil _)))
   have hdone : ∀ c, Done race c ((1, 2, 1) : Nat × Nat × Nat) := by
     intro c l u hs _
     rcases hs with ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩ <;> cases h1
-  obtain ⟨t, obs, ht, heq, hh⟩ := h _ _ hp
+  obtain ⟨t, obs, ht, heq, hh⟩ := h.2 _ _ hp
   subst heq
   exact race_no_stale (fun c hc => hc (hdone c)) ht ((Hoist.visible hh).trans rfl)
 
@@ -232,6 +235,6 @@ theorem idealNonVacuous : IdealNonVacuous :=
       intro h
       change ([some ()] : List (Option Unit)) = [] at h
       cases h⟩,
-    race, ((0, 0, 0) : Nat × Nat × Nat), race_not_refines⟩
+    race, ((0, 0, 0) : Nat × Nat × Nat), race_lawful, race_not_refines⟩
 
 end Gabbro.Core.IdealRun
