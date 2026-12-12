@@ -16,11 +16,6 @@ theorem implA_actor_act {code : Code} {decl : Decl} {hw : Hw} {u : CSys} {c : Ct
     (implA code decl hw).actor u (some (.act c r vis d cell w, b)) = some c :=
   rfl
 
-theorem implA_visible_act {code : Code} {decl : Decl} {hw : Hw} {c : Ctx}
-    {r : Option Step} {vis : Bool} {d cell w : Nat} {b : Bool} :
-    (implA code decl hw).visible (some (.act c r vis d cell w, b)) = (vis || b) :=
-  rfl
-
 theorem implA_error_glitch {code : Code} {decl : Decl} {hw : Hw} {c : Ctx}
     {pc : Nat} {r : Reg} {v : Nat} {cap : Cap} {b : Bool} :
     (implA code decl hw).error (some (.glitch c pc r v cap, b)) = true :=
