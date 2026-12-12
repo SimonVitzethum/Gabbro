@@ -94,7 +94,6 @@ def Step.raceSafe : Step → Bool
   | .endCtx .. => false
   | .switchDomain .. => false
   | .ctEq .. => false
-  | .persist .. => false
   | .crypto _ _ (some _) .. => false
   | .preempt .. => false
   | _ => true
@@ -107,7 +106,6 @@ theorem touch_unsafe {r : Step} {l : Loc} (h : r.ReadsMem l ∨ r.WritesMem l) :
     | some n => rfl
   | ctEq => rfl
   | wrap => rfl
-  | persist => rfl
   | _ => rcases h with h | h <;> cases h
 
 theorem safe_of_get {run : Run} (h : run.all Step.raceSafe = true) {k : Nat} {st : Step} (hk : run[k]? = some st) :

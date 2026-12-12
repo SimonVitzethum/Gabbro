@@ -198,12 +198,11 @@ def Step.capEnded : Step → Option Cap
   | _ => none
 
 /-- A word a step reads from memory besides an access: a word a comparison compares, the nonce of a
-    cryptographic operation, the first word of a cell a persist copies (its remaining words have no
-    single location here; their unordered durable outcomes are `CrashImages`' claim). -/
+    cryptographic operation. A persist reads its whole cell, which has no single location here; its
+    unordered durable outcomes are `CrashImages`' claim, so it is not a `ReadsMem` word. -/
 def Step.ReadsMem : Step → Loc → Prop
   | .ctEq _ a b _, l => l = a.loc ∨ l = b.loc
   | .crypto _ _ (some n) .., l => l = n
-  | .persist _ via, l => l = via.loc
   | _, _ => False
 
 /-- A word a step writes to memory besides an access: the destination of a wrap. -/
