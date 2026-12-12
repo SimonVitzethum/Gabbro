@@ -187,8 +187,10 @@ public import Core.Trusted.Proofs.Decl.PrintTextTheorems
 public import Core.Trusted.Proofs.Decl.DeviceNamesTheorems
 public import Core.Trusted.Proofs.Decl.PrintDeclTheorems
 public import Core.Trusted.Proofs.Decl.RegistryStmt
+public import Core.Trusted.Proofs.Decl.Lexed
 public import Core.Trusted.Proofs.Decl.LexedAtUnique
 public import Core.Trusted.Proofs.Decl.LexedTokensUnique
+public import Core.Trusted.Proofs.Decl.Tokens
 public import Core.Trusted.Decl.Elaborate
 public import Core.Trusted.Decl.Tokens
 public import Core.Trusted.Decl.Inventory
