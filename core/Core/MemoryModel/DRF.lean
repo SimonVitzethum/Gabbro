@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.MemoryModel
+public import Core.MemoryModel.Consistency
 
 /-
   The happens-before of RC11 over executions of B, and the first half of DRF-SC (PERFECT-MODEL §8

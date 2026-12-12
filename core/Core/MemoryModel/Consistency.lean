@@ -90,12 +90,12 @@ def Rb (x : Execution) (co : Nat → Nat → Prop) (r w : Nat) : Prop :=
     (InitRead x r ∧ IsWrite x w ∧ SameLoc x r w ∧ r ≠ w)
 
 /-- One step of the extended coherence order `eco = (rf ∪ co ∪ rb)⁺`. -/
-def EcoStep (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
+def EcoEdge (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
   Rf x a b ∨ co a b ∨ Rb x co a b
 
 /-- The extended coherence order. -/
 def Eco (x : Execution) (co : Nat → Nat → Prop) : Nat → Nat → Prop :=
-  Reach (EcoStep x co)
+  Reach (EcoEdge x co)
 
 /-- One step of `po ∪ rf`, whose acyclicity excludes load buffering. -/
 def PoRf (x : Execution) (a b : Nat) : Prop := x.po a b ∨ Rf x a b

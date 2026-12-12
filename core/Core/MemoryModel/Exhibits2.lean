@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Platform.MemoryModelExhibits
-public import Core.Trusted.Platform.MemoryModelArch
+public import Core.MemoryModel.Exhibits
+public import Core.MemoryModel.Arch
 
 /-
   The message-passing execution at relaxed orders (PERFECT-MODEL §8 step M3): thread 0 writes
@@ -417,13 +417,5 @@ theorem mpEx_atom : ∀ (w u w' : Nat), Rf mpEx w u → IsRmw mpEx u →
 theorem mpEx_consistent : Rc11ConsistentB mpEx (fun _ _ => False) :=
   ⟨mpEx_wellFormed, mpEx_readsFromReal, mpEx_sourcesWrite, mpEx_coWellFormed,
     mpEx_coherent, mpEx_atom, mpEx_psc_acyclic, mpEx_noLoadBuffering⟩
-
-/-- The relaxed message-passing execution satisfies the AArch64 placeholder of this fragment. -/
-theorem mpEx_arm : ArmConsistentB mpEx (fun _ _ => False) :=
-  mpEx_consistent
-
-/-- The relaxed message-passing execution satisfies the RISC-V placeholder of this fragment. -/
-theorem mpEx_riscv : RiscVConsistentB mpEx (fun _ _ => False) :=
-  mpEx_consistent
 
 end Gabbro.Core.Ref

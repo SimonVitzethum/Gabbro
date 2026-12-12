@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Platform.MemoryModelExhibits4
+public import Core.MemoryModel.Exhibits4
 
 /-
   The WRC execution, concluded (PERFECT-MODEL §8 step M3): coherence against the eco
@@ -127,22 +127,5 @@ theorem wrcEx_not_tso : ¬ TsoConsistentB wrcEx (fun _ _ => False) := by
           · exact ⟨_, _, _, _, rfl, Or.inl rfl⟩
           · exact ⟨0, ⟨_, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, rfl, rfl⟩⟩
           · decide
-
-/-- The relaxed store-buffering execution satisfies the AArch64 placeholder of this fragment. -/
-theorem sbEx_arm : ArmConsistentB sbEx (fun _ _ => False) :=
-  sbEx_consistent
-
-/-- The relaxed store-buffering execution satisfies the RISC-V placeholder of this fragment. -/
-theorem sbEx_riscv : RiscVConsistentB sbEx (fun _ _ => False) :=
-  sbEx_consistent
-
-/-- The WRC execution satisfies the AArch64 placeholder of this fragment (`Rc11ConsistentB`,
-    non-multi-copy-atomic) — and is not TSO-consistent (`wrcEx_not_tso`). -/
-theorem wrcEx_arm : ArmConsistentB wrcEx (fun _ _ => False) :=
-  wrcEx_consistent
-
-/-- The WRC execution satisfies the RISC-V placeholder of this fragment. -/
-theorem wrcEx_riscv : RiscVConsistentB wrcEx (fun _ _ => False) :=
-  wrcEx_consistent
 
 end Gabbro.Core.Ref

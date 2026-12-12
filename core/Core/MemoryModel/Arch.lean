@@ -1,13 +1,13 @@
 module
 
-public import Core.Trusted.Platform.MemoryModelDRFSc
+public import Core.MemoryModel.DRFSc
 
 /-
   Hardware models over B executions (PERFECT-MODEL §8 step M3): the TSO order and its
-  consistency (store-buffer relaxation of exactly the write-to-read program-order edges),
-  the AArch64/RISC-V placeholder aliases with their named divergences, and the
-  satisfiability of the DRF-SC premise bundle at the empty execution. Split from
-  `MemoryModelDRFSc` at the line limit.
+  consistency (store-buffer relaxation of exactly the write-to-read program-order edges)
+  and the satisfiability of the DRF-SC premise bundle at the empty execution. AArch64 and
+  RVWMO enter as their published axiomatic models with dependencies and fences, never as
+  aliases of RC11-shaped consistency. Split from `MemoryModelDRFSc` at the line limit.
 -/
 
 @[expose] public section
@@ -18,13 +18,13 @@ open Gabbro.Core.Axiomatic
 
 /-- One step of the TSO order: program order with write-to-read edges relaxed (the store
     buffer), plus `rf`, `co` and `rb`. -/
-def TsoStep (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
+def TsoEdge (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
   (x.po a b ∧ ¬ (IsWrite x a ∧ IsRead x b)) ∨ Rf x a b ∨ co a b ∨ Rb x co a b
 
 /-- TSO consistency over a B execution: RC11-shaped consistency plus acyclicity of the TSO
     order. The store-buffer relaxation is exactly the write-to-read program-order edges. -/
 def TsoConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
-  Rc11ConsistentB x co ∧ Acyclic (TsoStep x co)
+  Rc11ConsistentB x co ∧ Acyclic (TsoEdge x co)
 
 /-- Reachability is monotone in the step relation. -/
 theorem Reach_mono {r s : Nat → Nat → Prop} (h : ∀ a b, r a b → s a b) {a b : Nat} :
@@ -35,8 +35,8 @@ theorem Reach_mono {r s : Nat → Nat → Prop} (h : ∀ a b, r a b → s a b) {
   | trans _ _ ih1 ih2 => exact Reach.trans ih1 ih2
 
 /-- Every TSO step is an SC step. -/
-theorem tsoStep_scStep {x : Execution} {co : Nat → Nat → Prop} {a b : Nat} :
-    TsoStep x co a b → ScStep x co a b := by
+theorem tsoEdge_scEdge {x : Execution} {co : Nat → Nat → Prop} {a b : Nat} :
+    TsoEdge x co a b → ScEdge x co a b := by
   intro h
   cases h with
   | inl h => exact Or.inl h.1
@@ -45,29 +45,7 @@ theorem tsoStep_scStep {x : Execution} {co : Nat → Nat → Prop} {a b : Nat} :
 /-- Sequential consistency (with RC11-shaped consistency) implies TSO consistency. -/
 theorem tso_of_sc {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hsc : ScConsistentB x co) : TsoConsistentB x co :=
-  ⟨hk, fun a ha => hsc a (Reach_mono (fun _ _ h => tsoStep_scStep h) ha)⟩
-
-/-- Placeholder for AArch64 consistency in this fragment: definitionally `Rc11ConsistentB`,
-    NOT the published Armv8 axiomatic model. Named divergences in this fragment: `noLoadBuffering`
-    forbids load buffering without dependencies, which Armv8 allows (its preserved program
-    order does not preserve a plain cross-location read→write edge); coherence is stated over
-    B's `Hb`, whose hand-off edges Armv8's happens-before does not have in this form; and
-    `psc` imposes Lahav's `seq_cst` order, which Armv8 does not have. The alias records the
-    fragment boundary until dependencies and fences enter with the timed and low-level
-    forms; the exhibits below satisfy it because they satisfy `Rc11ConsistentB`.
-    Non-multi-copy-atomic outcomes such as WRC are allowed here exactly as in
-    `Rc11ConsistentB`; `Hw.mca` in `Platform.supports` is a hardware-choice fact, not this
-    execution predicate. -/
-def ArmConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
-  Rc11ConsistentB x co
-
-/-- Placeholder for RISC-V 64 consistency in this fragment: definitionally
-    `Rc11ConsistentB`, NOT the published RVWMO model, with the same named divergences as
-    AArch64 (RVWMO's preserved program order likewise does not preserve a plain
-    cross-location read→write edge without a dependency, so load buffering is allowed
-    there and forbidden here by `noLoadBuffering`). -/
-def RiscVConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
-  Rc11ConsistentB x co
+  ⟨hk, fun a ha => hsc a (Reach_mono (fun _ _ h => tsoEdge_scEdge h) ha)⟩
 
 /-- The empty execution: no events, no program order, no hand-overs. Distinct from
     `Axiomatic.emptyEx` (`Proofs`, not tier 1): tier-1 modules may not import it
