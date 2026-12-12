@@ -313,10 +313,13 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     obtain ⟨cell', hc', ho', hl', hcov'⟩ := cell_fields_keeps (dom := dom) (dR := dR) (m := w) hlo hhi (i - w)
       (by omega) hcu
       (fun k h1 h2 c0 size0 lb0 kd0 p0 du0 ly0 ex0 hk => by
-        have hkl : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
-        have hkeepB : (readX dom dR run).KeepsAt k ∧ E.loc < v.loc + size0 :=
-          hnoalloc k _ _ _ _ _ _ _ _ _ (by omega) (by omega) (ev_of_run (dom := dom) (dR := dR) hk)
-        exact ⟨(keepsAt_run hR hk).mp hkeepB.1, hkeepB.2⟩)
+        by_cases hkw : k = w
+        · subst hkw
+          rw [hgetw] at hk
+          cases hk
+        · have hkeepB : (readX dom dR run).KeepsAt k ∧ E.loc < v.loc + size0 :=
+            hnoalloc k _ _ _ _ _ _ _ _ _ (by omega) (by omega) (ev_of_run (dom := dom) (dR := dR) hk)
+          exact ⟨(keepsAt_run hR hk).mp hkeepB.1, hkeepB.2⟩)
     rw [show w + (i - w) = i by omega] at hc'
     -- A records the write
     have hrec : (cw, E.loc) ∈ ((State.empty dom dR).after (run.take (w + 1))).written := by
@@ -334,7 +337,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       rw [Option.some.inj hri] at her
       have hpos : 0 < cell'.label := by
         by_contra hz
-        have hz0 : cell'.label = 0 := by omega
+        have hz0 : cell'.label = 0 := eq_zero_of_not_pos hz
         rw [hz0] at hl'
         unfold Flows at hl'
         simp only [Nat.and_zero] at hl'
