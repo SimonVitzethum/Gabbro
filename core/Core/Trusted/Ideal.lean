@@ -1,17 +1,6 @@
 module
 
-/-
-  The ideal run `I`, built generically from an implementation machine (its steps, actors, visibility and
-  error marks). A unit of a context is a stretch of its steps with at most one visible step, running until
-  its next step would be visible; error steps of the environment may strike inside a unit. An ideal step is
-  one whole unit, indivisibly, or one environment step; besides, the ideal run may take the beginning of a
-  unit and suspend the context there until a step forces it out or ends every context, which the run must
-  reach before it ends unless the implementation run itself ends inside that unit. So no other context sees
-  inside a unit, but the context that forces one out, a probe of the environment (shown in the unit it read)
-  and a peek of shared state (taken at the same cut, since shared state changes only through visible steps
-  and error steps). That every finite run refines it, ending in an equivalent state and leaving suspended
-  only contexts the run leaves inside a unit, is stated here as `RefinesIdeal`.
--/
+/- The ideal run `I`, built generically from an implementation machine. -/
 
 @[expose] public section
 
@@ -38,12 +27,9 @@ structure Impl where
   strikes : Option Label → Option Nat := fun _ => none
   /-- The step ends every context (a crash): each stops wherever it stood, inside a unit too, and starts anew. -/
   endsAll : Option Label → Bool := fun _ => false
-  /-- The context a probe reads (a co-resident sampling a register, or a transient run): it shows what it
-      read, changes nothing later read architecturally, and is taken inside a unit of that context. -/
+  /-- The context a probe reads; it shows what it read and is taken inside a unit of that context. -/
   probe : Option Label → Option Nat := fun _ => none
-  /-- A peek reads shared state (memory) without changing anything and shows what it read; shared state
-      changes only through visible steps and error steps, so the value at the cut is the value where it
-      fell; a peek does not move past other steps. -/
+  /-- A peek reads shared state (memory) without changing anything and shows what it read; shared state changes only through visible steps and error steps, so the value at the. -/
   peek : Option Label → Bool := fun _ => false
   /-- States an ideal run may end in instead of the run's end: equal up to components no later shown step
       depends on (timeline order on A, event order on B). -/
@@ -54,10 +40,23 @@ structure Impl where
   faultLoc : Option Label → Option Nat := fun _ => none
   /-- A step creates, ends or accesses the word or cell at the given address. -/
   touches : Option Label → Nat → Bool := fun _ _ => false
+  /-- A step `x` changes the state a probe reads; a probe never crosses such a step. Default: every step may. -/
+  probeTouches : Option Label → Option Label → Bool := fun _ _ => true
   /-- A step that forces a context out is visible, so the labels an ideal run shows release it. -/
   forces_visible : ∀ (l : Option Label) (c : Nat), forces l = some c → visible l = true
   /-- A step that ends every context is visible, so the labels an ideal run shows release every context. -/
   endsAll_visible : ∀ l, endsAll l = true → visible l = true
+  /-- `equiv` is symmetric. -/
+  equiv_symm : ∀ {a b : State}, equiv a b → equiv b a
+  /-- `equiv` is transitive. -/
+  equiv_trans : ∀ {a b c : State}, equiv a b → equiv b c → equiv a c
+  /-- `equiv` preserves being at the end of a unit (`Done`, unfolded; it is defined below). -/
+  equiv_done : ∀ {a b : State} (c : Nat), equiv a b →
+    (∀ l u, step a l u → actor a l = some c → visible l = true) →
+    ∀ l u, step b l u → actor b l = some c → visible l = true
+  /-- From an equivalent state the same label can be made, by the same context. -/
+  equiv_next : ∀ {a b : State} (l : Option Label), equiv a b → (∃ u, step a l u) →
+    ∃ u, step b l u ∧ actor b l = actor a l
 
 /-- What a step shows: a visible step, an error step, a probe or a peek. -/
 def Impl.shown (M : Impl) (l : Option M.Label) : Bool :=
@@ -75,8 +74,7 @@ inductive Path (M : Impl) (P : M.State → Option M.Label → Prop) : M.State �
 def Done (M : Impl) (c : Nat) (t : M.State) : Prop :=
   ∀ l u, M.step t l u → M.actor t l = some c → M.visible l = true
 
-/-- A unit of `c`: steps of `c`, error steps striking inside, probes of `c` and peeks, at most one visible,
-    ending where `c`'s next step would be visible. -/
+/-- A unit of `c`: its steps, errors striking inside, probes of `c` and peeks, at most one visible, ending at a unit end. -/
 def IsUnit (M : Impl) (c : Nat) (s : M.State) (ls : List (Option M.Label)) (t : M.State) : Prop :=
   Path M (fun s l => M.actor s l = some c ∧ M.error l = false ∨
     M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c ∨ M.peek l = true)) s ls t ∧
@@ -116,10 +114,7 @@ inductive IRun (M : Impl) (E : Nat → Prop) : List Nat → M.State → List (Op
       IRun M E (c :: susp.filter fun d => !Releases M d (ls.filter M.shown)) u os t →
       IRun M E susp s (ls.filter M.shown ++ os) t
 
-/-- `a` is `b` with invisible error steps or probes moved past one neighbour at a time: a fault (taken in
-    the unit it struck) never past a step of the context it strikes, one forcing it out, touching the word
-    it faults or ending every context; a probe (taken in the unit it read) never past a step of the context
-    it reads, one forcing it out or ending every context. -/
+/-- `a` is `b` with invisible error steps or probes moved past one neighbour: a fault never past a step of the context it strikes, one forcing it out, touching the word it. -/
 inductive Hoist (M : Impl) : List (Option M.Label) → List (Option M.Label) → Prop
   | refl (l : List (Option M.Label)) : Hoist M l l
   | swap {a b : List (Option M.Label)} {e x : Option M.Label} : M.error e = true → M.visible e = false →
@@ -129,10 +124,12 @@ inductive Hoist (M : Impl) : List (Option M.Label) → List (Option M.Label) →
       M.endsAll x = false → (∀ c, M.strikes e = some c → (∀ s, M.actor s x ≠ some c) ∧ M.forces x ≠ some c) →
       (∀ a, M.faultLoc e = some a → M.touches x a = false) → Hoist M (a ++ x :: e :: b) (a ++ e :: x :: b)
   | probe {a b : List (Option M.Label)} {e x : Option M.Label} {c : Nat} : M.probe e = some c →
-      M.visible e = false → (∀ s, M.actor s x ≠ some c) → M.forces x ≠ some c → M.endsAll x = false →
+      M.visible e = false → M.error x = false → M.peek x = false → M.probeTouches e x = false →
+      (∀ s, M.actor s x ≠ some c) → M.forces x ≠ some c → M.endsAll x = false →
       Hoist M (a ++ e :: x :: b) (a ++ x :: e :: b)
   | probe' {a b : List (Option M.Label)} {e x : Option M.Label} {c : Nat} : M.probe e = some c →
-      M.visible e = false → (∀ s, M.actor s x ≠ some c) → M.forces x ≠ some c → M.endsAll x = false →
+      M.visible e = false → M.error x = false → M.peek x = false → M.probeTouches e x = false →
+      (∀ s, M.actor s x ≠ some c) → M.forces x ≠ some c → M.endsAll x = false →
       Hoist M (a ++ x :: e :: b) (a ++ e :: x :: b)
   | trans {a b c : List (Option M.Label)} : Hoist M a b → Hoist M b c → Hoist M a c
 
@@ -143,10 +140,8 @@ def RunWithUnit (M : Impl) (s : M.State) : Prop :=
     M.visible l₁ = false ∧ M.error l₁ = false ∧ ¬ Done M c s₂ ∧ M.step s₂ l₂ s₃ ∧ M.actor s₂ l₂ = some c ∧ M.visible l₂ = true ∧
     Path M (fun _ _ => True) s₃ ls₂ t ∧ ∀ c, Done M c t
 
-/-- The implementation refines the ideal run from `s`: every run shows the shown labels of some ideal run
-    from `s` ending in an equivalent (`M.equiv`) state, leaving suspended only contexts the run leaves
-    inside a unit at that state, taking exactly the errors (each in its unit, never across a step of the
-    struck context, a step touching the faulted word or a crash) and probes (`Hoist`). -/
+/-- Every run from `s` shows the shown labels of some ideal run from `s` ending in an equivalent state,
+    leaving suspended only contexts the run leaves inside a unit (`Hoist` for errors and probes). -/
 def RefinesIdeal (M : Impl) (s : M.State) : Prop :=
   ∀ ls t, Path M (fun _ _ => True) s ls t →
     ∃ t' obs, IRun M (fun c => ¬ Done M c t') [] s obs t' ∧ M.equiv t' t ∧ Hoist M obs (ls.filter M.shown)

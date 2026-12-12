@@ -2,9 +2,7 @@ module
 
 public import Core.Trusted.Platform.S.Live
 
-/-
-  Machine S read as an implementation of the ideal run; a label is the event with the words it touched.
--/
+/- Machine S read as an implementation of the ideal run; a label is the event with the words it touched. -/
 
 @[expose] public section
 
@@ -18,24 +16,71 @@ def isSharedMark : Option SOp → Bool
 /-- The word a buffered store `p` writes, as `read64` reads it. -/
 def Pending.word (p : Pending) : Nat := read64 (fun i => p.bytes.getD i 0) 0
 
-/-- The words step `e` from `u` touches, as `(kind, address, value)` records. -/
+/-- The bytes a buffered store writes, as `(0, address, byte)` records. -/
+def Pending.toWords (p : Pending) : List (Nat × Nat × Nat) :=
+  (List.range p.bytes.length).map fun i => (0, p.addr + i, p.bytes.getD i 0)
+
+/-- The words step `e` from `u` touches, as `(kind, address, value)` records: per byte for the stores a `drain`, a `call` (the caller's and the stopped thread's drained. -/
 def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × Nat × Nat) :=
   match e with
   | .exec k rip => ((u.threads k).bind fun t => (img.code rip).map fun i => i.micro t u.mem).getD []
-  | .drain _ p => [(0, p.addr, p.word)]
-  | .call k n args _ ps => ps.map (fun p => (0, p.addr, p.word)) ++
+  | .drain _ p => p.toWords
+  | .call k n args _ ps => ps.flatMap Pending.toWords ++
       match os.stops n args with
-      | some j => if j = k then [] else ((u.threads j).map fun t => t.buf.map (fun p => (0, p.addr, p.word))).getD []
+      | some j => if j = k then [] else ((u.threads j).map fun t => t.buf.flatMap Pending.toWords).getD []
       | none => []
+  | .trap k => ((u.threads k).map fun t => t.buf.flatMap Pending.toWords).getD []
+  | .sampled (.buf j p _) _ => (((u.threads j).bind fun t => t.buf.reverse[p]?).map Pending.toWords).getD []
+  | .sampled (.stale i) _ => match u.stale[i]? with
+    | some e => [(0, e.2.1, e.2.2.1)]
+    | none => []
   | _ => []
 
-/-- The implementation machine S for the ideal run: steps are S steps with their touched words; drains,
-    evictions, crashes, faults, transient runs, outside writes and reads and samples are the environment's.
-    Visible: a system call, a flush, a store reaching memory, a locked instruction, an atomic or shared
-    access (`SharedMarked`), a write-back, a crash, and a sample of a key, of zero, of a planted value, or
-    of the last quotient or remainder. Peeks: samples of memory and stale entries (shared state changes only
-    through visible steps and faults). Probes of a thread: samples of its registers, flags and buffer, and
-    its transient runs. A call stopping another thread forces it out; a crash ends every thread. -/
+/-- The thread a probe of S reads, if it reads a thread's. -/
+def SEv.probeCtx : SEv → Option Nat
+  | .spec k .. => some k
+  | .sampled (.reg j _) _ => some j
+  | .sampled (.buf j _ _) _ => some j
+  | .sampled (.flags j) _ => some j
+  | _ => none
+
+/-- A step `x` changes the state the probe `p` of S reads. -/
+def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
+  match x with
+  | .exec j rip => match p with
+    | .spec k _ _ => j == k || match img.code rip with
+      | some (.xchg ..) => true
+      | some (.cmpxchg ..) => true
+      | _ => false
+    | _ => p.probeCtx == some j
+  | .drain j _ => match p with
+    | .spec _ _ _ => true
+    | .sampled (.buf k _ _) _ => k == j
+    | _ => false
+  | .call k n args _ _ => match p with
+    | .spec _ _ _ => true
+    | _ => p.probeCtx == some k || match os.stops n args with
+      | some j => p.probeCtx == some j
+      | none => false
+  | .glitch j _ _ => match p with
+    | .sampled (.buf ..) _ => false
+    | _ => p.probeCtx == some j
+  | .fault .. | .outside .. | .flushDone .. | .evict _ => match p with
+    | .spec _ _ _ => true
+    | _ => false
+  | .spec _ _ _ => match p with
+    | .spec _ _ _ => true
+    | _ => false
+  | .wait j => match p with
+    | .spec k _ _ => k == j
+    | _ => false
+  | .trap j => match p with
+    | .spec _ _ _ => true
+    | _ => p.probeCtx == some j
+  | .crash => true
+  | .sampled .. | .outsideRead .. | .flush _ _ => false
+
+/-- The implementation machine S for the ideal run: steps are S steps with their touched words. -/
 def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   State := SState
   Label := SEv × List (Nat × Nat × Nat)
@@ -67,8 +112,29 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     | some (.fault a _, _) => some a
     | _ => none
   touches l a := match l with
-    | some (_, ws) => ws.any fun w => w.1 == 0 && w.2.1 == a
-    | none => false
+    | some (.outside _ b _, _) => b == a
+    | some (.fault b _, _) => b == a
+    | some (.outsideRead _ b, _) => b == a
+    | some (.drain _ p, _) => decide (p.addr ≤ a ∧ a < p.addr + p.bytes.length)
+    | some (.call .., ws) => ws.any fun w => w.1 == 0 && w.2.1 == a
+    | some (.exec _ rip, ws) => match img.code rip with
+      | some (.mac ..) => false
+      | _ => ws.any fun w => w.1 == 0 && decide (w.2.1 ≤ a ∧ a < w.2.1 + 8)
+    | some (.spec .., _) => true
+    | some (.sampled (.mem b) _, _) => decide (b ≤ a ∧ a < b + 8)
+    | some (.sampled (.buf ..) _, ws) => ws.any fun w => w.1 == 0 && w.2.1 == a
+    | some (.sampled (.stale _) _, ws) => ws.any fun w => w.1 == 0 && decide (w.2.1 ≤ a ∧ a < w.2.1 + 8)
+    | some (.flushDone _ addr, _) => decide (addr / 64 * 64 ≤ a ∧ a < addr / 64 * 64 + 64)
+    | some (.evict w, _) => decide (w * 8 ≤ a ∧ a < w * 8 + 8)
+    | some (.trap _, ws) => ws.any fun w => w.1 == 0 && w.2.1 == a
+    | _ => false
+  probeTouches e x := match e, x with
+    | some (pe, _), some (xe, _) => probeTouchesEv img os pe xe
+    | _, _ => true
+  equiv_symm {a b} h := h.symm
+  equiv_trans {a b c} h₁ h₂ := h₁.trans h₂
+  equiv_done {a b} _ h hd l u hs ha := by cases h; exact hd l u hs ha
+  equiv_next {a b} _ h hs := by cases h; obtain ⟨u, h⟩ := hs; exact ⟨u, h, rfl⟩
   strikes l := match l with
     | some (.glitch k .., _) => some k
     | _ => none
@@ -92,9 +158,7 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     | some (.sampled (.mem _) _, _) | some (.sampled (.stale _) _, _) => true
     | _ => false
 
-/-- Refinement on S: every run from the start along which the outside keeps what it was given
-    (`OutsideKeeps`) shows the visible steps of an ideal run that ends in the run's end state and leaves
-    suspended only threads the run leaves inside a unit, taking the same faults, probes and peeks. -/
+/-- Refinement on S: every run from the start along which the outside keeps what it was given (`OutsideKeeps`) shows the visible steps of an ideal run that ends in the run's. -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
   ∀ tr s, SRun img os hw (SState.start os) tr s → OutsideKeeps tr img hw hw.confined →
     ∃ t' obs, IdealRun.IRun (implS img os hw) (fun c => ¬ IdealRun.Done (implS img os hw) c t') []
