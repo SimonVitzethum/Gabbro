@@ -346,12 +346,10 @@ theorem reflReach_partialOrder {r : Nat → Nat → Prop} (h : Acyclic r) :
     cases hab with
     | inl hab =>
         rw [hab]
-        rfl
     | inr hab =>
         cases hba with
         | inl hba =>
             rw [← hba]
-            rfl
         | inr hba => exact absurd (Reach.trans hab hba) (h _)
 
 /-- Szpilrajn for an acyclic relation on event indices: a strict total order containing it. -/
