@@ -113,7 +113,7 @@ theorem emptyEx_hb_false {i j : Nat} (h : Hb emptyEx i j) : False := by
                           obtain ⟨_, _, _, _, hev, _, _, _⟩ := hp1
                           cases hev
                       | inr hp2 =>
-                          obtain ⟨_, _, _, _, hev, _, _, _⟩ := hp2
+                          obtain ⟨_, _, _, _, hev, _, _⟩ := hp2
                           cases hev
   | trans _ _ ih1 _ => exact ih1
 
@@ -125,14 +125,18 @@ theorem drf_sc_erfuellbar : ∃ (x : Execution) (co : Nat → Nat → Prop),
   refine ⟨emptyEx, fun _ _ => False, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i
-      exact ⟨fun h => by cases h, fun h => absurd h (Nat.not_lt_zero i)⟩
+      constructor
+      · intro h
+        cases h
+      · intro h
+        exact absurd h (Nat.not_lt_zero i)
     · intro i j _ _ h
       exact h.elim
     · intro i h
       exact h.elim
     · intro i j k h
       exact h.elim
-    · intro i j _ _ hev
+    · intro i j _ _ _ hev
       cases hev
     · intro i j _ _ _ hev
       cases hev
