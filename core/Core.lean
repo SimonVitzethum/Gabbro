@@ -158,6 +158,7 @@ public import Core.Trusted.Decl.TextWords
 public import Core.Trusted.Decl.Ast
 public import Core.Trusted.Decl.Elaborate
 public import Core.Trusted.Decl.Tokens
+public import Core.Trusted.Decl.Inventory
 public import Core.Trusted.Decl.WellFormed
 
 
