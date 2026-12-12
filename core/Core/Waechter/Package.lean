@@ -75,9 +75,33 @@ public meta def trustedBaseModules : List Name :=
     outside the counted text. -/
 public meta def trustedPureModules : List Name := trustedBaseModules
 
-/-- The size limit of tier 1, in lines of Lean (raised from 20000 when the M2 catalogue
-    and M3 memory model entered tier 1; measured 20145 at the raise). -/
-public meta def trustedBaseLimit : Nat := 22000
+/-- The size limit of tier 1, in lines of Lean: the measured size after the memory model and the platform
+    rows left tier 1 (17 953), rounded up. It only falls: the proofs and the modules of `trustedOutsideGoal`
+    leave tier 1 next, and machine S with the hardware and device rows is counted as tier 3 (PERFECT-MODEL §7). -/
+public meta def trustedBaseLimit : Nat := 18200
+
+/-- The module of the goal statement: every guarantee is read from its import closure. -/
+public meta def goalModule : Name := `Core.Trusted.Goal.Statement
+
+/-- Tier-1 modules that the goal statement does not import yet, each with the reason it is still counted as
+    trusted text. Tier-1 text outside the goal's closure constrains no leg, so this list only shrinks: an
+    entry leaves when a leg reads the module or the module leaves tier 1, and the guard refuses an entry the
+    goal already imports. -/
+public meta def trustedOutsideGoal : List (Name × String) :=
+  [(`Core.Trusted.Axiomatic, "aggregate import of machine B for readers; no definitions of its own"),
+   (`Core.Trusted.Textbook, "textbook formulations of the guarantees of A; a goal leg over them is open"),
+   (`Core.Trusted.Token, "token vocabulary of the declaration reader; enters the goal with the full text step"),
+   (`Core.Trusted.Decl.Tokens, "token streams of the declaration reader; enters with the full text step"),
+   (`Core.Trusted.Decl.Lexeme, "lexemes of the declaration reader; enters with the full text step"),
+   (`Core.Trusted.Decl.Lexed, "lexed text of the declaration reader; enters with the full text step"),
+   (`Core.Trusted.Decl.Inventory, "the form inventory; enters the goal with the compositional elaboration"),
+   (`Core.Trusted.Decl.DeviceNames, "device names of the printer; enters with the round trip leg"),
+   (`Core.Trusted.Decl.Print, "the declaration printer; enters with the round trip leg"),
+   (`Core.Trusted.Decl.PrintDecl, "the declaration printer; enters with the round trip leg"),
+   (`Core.Trusted.Decl.PrintText, "the text printer; enters with the round trip leg"),
+   (`Core.Trusted.Platform.IdealA, "the refinement on A as a separate statement; folds into the goal leg"),
+   (`Core.Trusted.Platform.BaseImpl.Base, "base calculus syntax; replaced by the compositional elaboration"),
+   (`Core.Trusted.Platform.BaseImpl.ImplA, "base calculus rules on A; replaced by the compositional elaboration")]
 
 /-- The number of lines of a source text. -/
 private meta def lineCount (input : String) : Nat :=
@@ -151,6 +175,25 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
     | none => errors := errors.push s!"trusted base module {name} has no source in this package"
   if trusted > trustedBaseLimit then
     errors := errors.push s!"the trusted base (tier 1) has {trusted} lines (limit {trustedBaseLimit})"
+  let mut goalClosure : NameSet := {}
+  let mut todo : List Name := [goalModule]
+  while let name :: rest := todo do
+    todo := rest
+    unless goalClosure.contains name do
+      goalClosure := goalClosure.insert name
+      if let some imports := graph[name]? then
+        for imp in imports do
+          if isCoreModule imp.module then
+            todo := imp.module :: todo
+  for name in trustedBaseModules do
+    let listed := trustedOutsideGoal.any (·.1 == name)
+    if goalClosure.contains name && listed then
+      errors := errors.push s!"trusted module {name} is listed as outside the goal but the goal imports it; drop it from trustedOutsideGoal"
+    if !goalClosure.contains name && !listed then
+      errors := errors.push s!"trusted module {name} is not imported by {goalModule}: tier-1 text that no leg reads constrains nothing; connect it to a leg or move it out of tier 1"
+  for (name, _) in trustedOutsideGoal do
+    unless trustedBaseModules.contains name do
+      errors := errors.push s!"trustedOutsideGoal names {name}, which is not a tier-1 module"
   return (errors, reached)
 
 /-- At the exported level Lean can read just the interface of a known foreign module. Supplying
