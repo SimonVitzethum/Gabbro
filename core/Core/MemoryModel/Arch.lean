@@ -82,10 +82,10 @@ theorem emptyEx_hb_false {i j : Nat} (h : Hb emptyEx i j) : False := by
                       obtain ⟨-, hp⟩ := hp
                       cases hp with
                       | inl hp1 =>
-                          obtain ⟨_, _, _, _, hev, _, _, _⟩ := hp1
+                          obtain ⟨_, _, _, _, hev, _, _⟩ := hp1
                           cases hev
                       | inr hp2 =>
-                          obtain ⟨_, _, _, _, hev, _, _⟩ := hp2
+                          obtain ⟨_, _, _, _, hev, _⟩ := hp2
                           cases hev
   | trans _ _ ih1 _ => exact ih1
 
