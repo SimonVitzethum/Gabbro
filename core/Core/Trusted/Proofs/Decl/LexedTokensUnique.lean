@@ -165,36 +165,51 @@ theorem LexedAt.inversion {start : Nat} {text : RawText} {pieces : List Piece}
 theorem LexedAt.tokensOf_unique {start : Nat} {text : RawText} {pieces₁ pieces₂ : List Piece}
     (h₁ : LexedAt start text pieces₁) (h₂ : LexedAt start text pieces₂) :
     tokensOf pieces₁ = tokensOf pieces₂ := by
-  induction h₁ generalizing pieces₂
-  case endOfText start =>
-    obtain (⟨-, rfl⟩ | ⟨sp2, k2, r2, p2, heq, hne2, -, -, -, -, -⟩) := LexedAt.inversion h₂
-    · rfl
-    · cases sp2 with
-      | nil => exact absurd rfl hne2
-      | cons a rest => cases heq
-  case next sp1 k1 r1 p1 hne hlex hmax hbnd htail ih =>
-    obtain ⟨sp2, k2, r2, p2, heq, hne2, hlex2, hmax2, hbnd2, htail2, rfl⟩ :=
-      LexedAt.inversion h₂
-    have hlen : sp1.length = sp2.length :=
-      Nat.le_antisymm (hmax2 sp1 r1 k1 heq.symm hlex) (hmax sp2 r2 k2 heq hlex2)
-    have hsp : sp1 = sp2 := by
-      have htake := congrArg (List.take sp1.length) heq
-      rw [List.take_left] at htake
-      have h2take : (sp2 ++ r2).take sp1.length = sp2 := by
-        rw [hlen]
-        exact List.take_left
-      rw [h2take] at htake
-      exact htake
-    subst hsp
-    have hrest : r1 = r2 := List.append_cancel_left heq
-    subst hrest
-    cases k1 <;> cases k2
-    · have ht : _ = _ := lexeme_semantic_unique hlex hlex2
-      subst ht
-      simp only [tokensOf, semanticTokens, List.map_cons, ih htail2]
-    · exact (lexeme_semantic_trivia_disjoint hlex hlex2).elim
-    · exact (lexeme_semantic_trivia_disjoint hlex2 hlex).elim
-    · simp only [tokensOf, semanticTokens, List.map_cons, ih htail2]
+  induction hlen : text.length using Nat.strong_induction_on
+      generalizing start text pieces₁ pieces₂ with
+  | _ n ihlen =>
+    obtain (⟨-, rfl⟩ | ⟨sp1, k1, r1, p1, heq1, hne1, hlex1, hmax1, hbnd1, htail1, rfl⟩) :=
+      LexedAt.inversion h₁
+    · obtain (⟨-, rfl⟩ | ⟨sp2, k2, r2, p2, heq2, hne2, -, -, -, -, -⟩) := LexedAt.inversion h₂
+      · rfl
+      · cases sp2 with
+        | nil => exact absurd rfl hne2
+        | cons a rest => cases heq2
+    · obtain (⟨htext, -⟩ | ⟨sp2, k2, r2, p2, heq2, hne2, hlex2, hmax2, hbnd2, htail2, rfl⟩) :=
+        LexedAt.inversion h₂
+      · have hlen0 : text.length = sp1.length + r1.length := by
+          rw [heq1, List.length_append]
+        rw [htext] at hlen0
+        cases sp1 with
+        | nil => exact absurd rfl hne1
+        | cons a rest =>
+          simp only [List.length_cons] at hlen0
+          cases hlen0
+      · have hlenEq : sp1.length = sp2.length :=
+          Nat.le_antisymm (hmax2 sp1 r1 k1 (heq2.symm.trans heq1) hlex1)
+            (hmax1 sp2 r2 k2 (heq1.symm.trans heq2) hlex2)
+        have hsp : sp1 = sp2 := by
+          have htake := congrArg (List.take sp1.length) (heq1.symm.trans heq2)
+          rw [List.take_left] at htake
+          have h2take : (sp2 ++ r2).take sp1.length = sp2 := by
+            rw [hlenEq]
+            exact List.take_left
+          rw [h2take] at htake
+          exact htake
+        subst hsp
+        have hrest : r1 = r2 := List.append_cancel_left (heq1.symm.trans heq2)
+        subst hrest
+        have hlt : r1.length < n := by
+          rw [← hlen, heq1, List.length_append]
+          exact Nat.lt_add_of_pos_left (List.length_pos_iff.mpr hne1)
+        have ih := ihlen r1.length hlt rfl htail1 htail2
+        cases k1 <;> cases k2
+        · have ht : _ = _ := lexeme_semantic_unique hlex1 hlex2
+          subst ht
+          simp only [tokensOf, semanticTokens, List.map_cons, ih]
+        · exact (lexeme_semantic_trivia_disjoint hlex1 hlex2).elim
+        · exact (lexeme_semantic_trivia_disjoint hlex2 hlex1).elim
+        · simp only [tokensOf, semanticTokens, List.map_cons, ih]
 
 end Gabbro.Core.Text
 
