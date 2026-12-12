@@ -26,8 +26,8 @@ def protoDecl : Decl := { trivialDecl with protocol := fun _ => some [] }
 def reachDecl : Decl := { trivialDecl with reach := fun _ => some ([], []) }
 
 def runRace : Run :=
-  [.alloc 0 1 1 0 .data 0 0 secretLayout false, .share 0 1 (capAt 1), .access 0 (capAt 1) w5 none 0,
-   .access 1 (capAt 1) w6 none 0]
+  [.alloc 0 1 1 0 .data 0 0 secretLayout false, .spawn 0 1 0, .share 0 1 (capAt 1),
+   .access 0 (capAt 1) w5 none 0, .access 1 (capAt 1) w6 none 0]
 def runBudget : Run := [.tick 0 1]
 def runRequired : Run := [.require 0 1]
 def runClause : Run := [.clause 0 false]
@@ -37,8 +37,8 @@ def runOutside : Run := [.spawn 0 1 0]
 def runRelease : Run := [.send 0 pubMsg 0 true none]
 def runProtocol : Run := [.send 0 pubMsg 0 false none]
 
-theorem runRace_unordered : ¬ StepHb runRace 2 3 := by
-  have hs : ¬ stepSync runRace 2 3 := not_stepSync_access (c1 := 0) (v1 := capAt 1) (e1 := w5) (a1 := none) (d1 := 0)
+theorem runRace_unordered : ¬ StepHb runRace 3 4 := by
+  have hs : ¬ stepSync runRace 3 4 := not_stepSync_access (c1 := 0) (v1 := capAt 1) (e1 := w5) (a1 := none) (d1 := 0)
     rfl rfl (fun e => by cases e) (fun _ _ e => by cases e)
   have hc : (Step.access 0 (capAt 1) w5 none 0).ctx ≠ (Step.access 1 (capAt 1) w6 none 0).ctx := fun e => by cases e
   exact not_stepHb_next rfl rfl hc hs
@@ -47,7 +47,7 @@ theorem runRace_unordered : ¬ StepHb runRace 2 3 := by
 theorem indep_race : IndependentLeg 10 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runRace, ?_, fun i hi hne => ?_⟩
   · intro h
-    exact h.1 2 3 (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, rfl, rfl, ⟨rfl, fun e => (by cases e), Or.inl rfl⟩,
+    exact h.1 3 4 (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, rfl, rfl, ⟨rfl, fun e => (by cases e), Or.inl rfl⟩,
       Or.inl rfl, runRace_unordered, fun h' => absurd (stepHb_lt h') (by omega)⟩)
   · skip
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
@@ -63,6 +63,7 @@ theorem indep_race : IndependentLeg 10 := by
     all_goals (try (refine CryptoHygienic.mk_of_allSteps ?_ ?_))
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
+    all_goals (try exact ⟨fun h => (by cases h), fun _ _ => ⟨rfl, rfl⟩⟩)
     all_goals first
       | exact True.intro
       | rfl
