@@ -164,11 +164,11 @@ theorem lockTicketStep_read {s : State} {evs : List Ev}
       ((Step.apply s r).locks, (Step.apply s r).ticket, (Step.apply s r).nextTicket) := by
   cases r with
   | lockAcquire c l rank =>
-    simp only [readStep, lockTicketStep, Step.apply, h1, h2, h3]
+    simp only [readStep, lockTicketStep, Step.apply, Gabbro.Core.Ref.upd, h1, h2, h3]
   | lockRelease c l =>
-    simp only [readStep, lockTicketStep, Step.apply, h1, h2, h3]
+    simp only [readStep, lockTicketStep, Step.apply, Gabbro.Core.Ref.upd, h1, h2, h3]
   | lockWait c l =>
-    simp only [readStep, lockTicketStep, Step.apply, h1, h2, h3]
+    simp only [readStep, lockTicketStep, Step.apply, Gabbro.Core.Ref.upd, h1, h2, h3]
   | crash =>
     simp only [readStep, lockTicketStep, Step.apply]
     exact Prod.ext rfl (Prod.ext rfl h3)
