@@ -197,6 +197,7 @@ theorem ticketStep_read {s : State} {evs : List Ev}
     rfl
   | lockWait c l =>
     simp only [readStep, ticketStep, Step.apply, h1, h2]
+    unfold Gabbro.Core.Ref.upd
     rfl
   | crash =>
     simp only [readStep, ticketStep, Step.apply]
