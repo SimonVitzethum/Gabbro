@@ -227,13 +227,16 @@ theorem xBudget_rest :
 theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
   intro h
   have hall : ∀ i ∈ ([0] : List Nat),
-      ∃ e, xBudget.event i = some e ∧ xBudget.DomainAt e.ctx i 0 := by
+      ∃ e, xBudget.event i = some e ∧ (xBudget.DomainAt e.ctx i 0 ∨
+        (∃ dd, e = Ev.tick e.ctx dd) ∧ ∃ j d', xBudget.event j = some (Ev.switchDomain e.ctx d') ∧
+          xBudget.po j i ∧ xBudget.DomainAt e.ctx j 0 ∧ ∀ t, xBudget.po j t → xBudget.po t i →
+            ∀ e', xBudget.event t = some e' → e'.ctx = e.ctx → ∃ dd', e' = Ev.tick e.ctx dd') := by
     intro i hi
     simp only [List.mem_singleton] at hi
     subst hi
-    exact ⟨_, rfl, Or.inr ⟨fun s d' hs =>
+    exact ⟨_, rfl, Or.inl (Or.inr ⟨fun s d' hs =>
       absurd (ofList_hb_lt xBudget_noSw s 0 (Hb.po hs)) (Nat.not_lt_zero s),
-      Or.inr ⟨fun s _ _ _ hb => absurd (ofList_hb_lt xBudget_noSw s 0 hb) (Nat.not_lt_zero s), rfl⟩⟩⟩
+      Or.inr ⟨fun s _ _ _ hb => absurd (ofList_hb_lt xBudget_noSw s 0 hb) (Nat.not_lt_zero s), rfl⟩⟩)⟩
   have hsum := h 0 0 rfl [0] (List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩)
     (fun i j k hi hj h1 h2 => by
       simp only [List.mem_singleton] at hi hj
