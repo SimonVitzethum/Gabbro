@@ -99,8 +99,9 @@ private meta def lastComponent (name : Name) : String :=
   | _ => ""
 
 /-- The eleven goal theorems of PERFECT-MODEL §2.1 beside `gabbro_goal`, with the head form
-    their elaborated type must carry. A theorem under one of these names with another head is a
-    weakened goal under a trusted name. -/
+    their elaborated type must carry. A theorem under one of these names must carry exactly one
+    application of its form constant, with no premise binder of its own before it (as for
+    `gabbro_goal` above): a premise would weaken the goal under a trusted name. -/
 private meta def expectedGoalForms : List (String × String) :=
   [("gabbro_ni", "GabbroNIForm"), ("gabbro_safety", "GabbroSafetyForm"),
    ("gabbro_faults", "GabbroFaultsForm"), ("gabbro_compose", "GabbroComposeForm"),
@@ -126,7 +127,8 @@ private meta def goalShapeErrors (env : Environment) (closingActive : Bool)
               some s!"{name}: the model uses {d}, which is not computed; the checker and the elaboration are computed functions"
             else none
       else if (expectedGoalForms.find? (·.1 == lastComponent name)).any
-          (fun (_, form) => !((ci.type.getForallBody.getAppFn.constName?.map lastComponent).getD "" == form)) then
+          (fun (_, form) => (match ci.type with | .forallE .. => true | _ => false) ||
+            !((ci.type.getAppFn.constName?.map lastComponent).getD "" == form)) then
         let form := (expectedGoalForms.find? (·.1 == lastComponent name)).get!.2
         #[s!"{name} does not have the shape {form} M: a goal theorem under this name must carry exactly this form (PERFECT-MODEL §2.1)"]
       else if lastComponent name == "gabbro_safety" && safety.isEmpty then
