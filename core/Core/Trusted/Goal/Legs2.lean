@@ -67,7 +67,8 @@ def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M
     Undeclared contexts' entries (and whether `0` itself holds an instruction) are the elaboration's defaults, bound only through the goal's device-base tail and `SRealises`. -/
 def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
   (∀ c l, (c, l) ∈ entriesOfText p → (M.decl p).device c = false →
-    (M.code p).entry c = l ∧ l < deviceBaseOfText p ∧ (M.code p).instr l ≠ none) ∧
+    (M.code p).entry c = addrOfText p l ∧ addrOfText p l < deviceBaseOfText p ∧
+      (M.code p).instr (addrOfText p l) ≠ none) ∧
   (∀ c₁ l₁ c₂ l₂, (c₁, l₁) ∈ entriesOfText p → (c₂, l₂) ∈ entriesOfText p → c₁ ≠ c₂ → l₁ ≠ l₂) ∧
   ((∀ l, (0, l) ∉ entriesOfText p) → (M.code p).entry 0 = 0) ∧
   (∀ c l, (c, l) ∈ entriesOfText p → l ∈ M.srules.formStartLines p)

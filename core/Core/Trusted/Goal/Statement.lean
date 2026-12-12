@@ -473,6 +473,6 @@ def GabbroGoal (M : CodeModel) : Prop :=
     (∀ pc r t, pc < deviceBaseOfText p → (M.code p).instr pc = some (.branch r t) → t < deviceBaseOfText p) ∧
     (∀ pc i, pc + 1 = deviceBaseOfText p → (M.code p).instr pc = some i →
       (∃ t, i = .jump t) ∨ i = .stop) ∧
-  (∀ p pc, M.accepts p → M.siteOf p pc = siteOfText p pc)
+  (∀ p pc, M.accepts p → M.siteOf p pc = siteOfAddr p pc)
 
 end Gabbro.Core.Goal

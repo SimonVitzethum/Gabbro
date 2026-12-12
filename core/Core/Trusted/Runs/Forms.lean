@@ -4,6 +4,7 @@ public import Core.Trusted.Runs.Shared
 public import Core.Trusted.Decl.StepEffect
 public import Core.Trusted.Decl.Text
 public import Core.Trusted.Decl.TextWords
+public import Core.Trusted.Decl.Form
 
 /-
   The form skeleton of a program text, read by the trusted base. Every concept with a lifetime, an
@@ -49,8 +50,10 @@ def effectsOfWord (w : List Char) : List Effect :=
 def progLinesOf (text : String) : List (List Char) :=
   (splitCharsAll (· == '\n') (stripText 0 text.toList)).dropWhile headerLine
 
-/-- The sites one program line contributes: the effects of its head word, one site per effect. -/
+/-- The sites one program line contributes: the effects of its head word, one site per effect; an
+    assignment (a line with `=`) names no effect. -/
 def lineSites (line : List Char) : List (List Effect) :=
+  if line.contains '=' then [] else
   match (splitChars (fun ch => !(ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160))) line) with
   | w :: _ => (effectsOfWord w).map fun e => [e]
   | [] => []
@@ -69,6 +72,10 @@ def siteOfText (text : String) (pc : Nat) : Option Nat :=
     | some line => if (lineSites line).isEmpty then none
       else some (((lines.take (pc - headerLen)).flatMap lineSites).length)
     | none => none
+
+/-- The site of the effect the instruction at address `pc` performs: the site of the line whose instruction
+    form it is. -/
+def siteOfAddr (text : String) (pc : Nat) : Option Nat := (lineOfAddr text pc).bind (siteOfText text)
 
 /-- The state before step `k` of a trace from `u₀`. -/
 def preState (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) : CSys :=

@@ -405,13 +405,4 @@ def parseLine (line : List Char) : Option Stmt :=
 def ParseStmt (words : List (List Char)) (s : Stmt) : Prop :=
   parseLineWords words = some s
 
-/-- A text is well formed at skeleton depth: it strips, its declarations are well formed, and every
-    raw line past the header either is empty of words or parses to a form. -/
-def WellFormedText (text : String) : Prop :=
-  (stripText? 0 text.toList).isSome ∧ DeclsWellFormed text ∧
-  ∀ pc line, (splitCharsAll (· == '\n') (stripText 0 text.toList))[pc]? = some line →
-    pc < ((splitCharsAll (· == '\n') (stripText 0 text.toList)).takeWhile headerLine).length ∨
-    (splitChars (fun ch => !(ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160))) line) = [] ∨
-    (parseLine line).isSome
-
 end Gabbro.Core.Ref
