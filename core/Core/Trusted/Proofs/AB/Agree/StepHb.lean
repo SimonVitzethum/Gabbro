@@ -254,14 +254,37 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
       fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
         fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
-  · exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, _, hij, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs,
-      fun ⟨k, _, k1, k2⟩ => by have := k1.1; have := k2.1; omega⟩)))
-  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', ev_of_run hI, ev_of_run hJ, ?_⟩))))
-    rintro ⟨k, hk, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩
-    · exact hnoc k h1.1 h2.1 ((crash_reading (dR := dR) (dom := dom)).mpr hk)
-    · have := h1.1
-      have := h2.1
-      omega
+  · have hil : i < run.length := (List.getElem?_eq_some_iff.mp hI).1
+    have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hJ).1
+    by_cases hcr : ∃ k, i < k ∧ k < j ∧ run[k]? = some .crash
+    · obtain ⟨k, hik, hkj, hk⟩ := hcr
+      have hkB := (crash_reading (dR := dR) (dom := dom)).mp hk
+      have hsome : ∀ n, n < run.length → ((readRun (State.empty dom dR) [] run)[n]?).isSome = true :=
+        fun n hn => isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
+      exact Hb.trans (hb_to_crash hik (hsome i (by omega)) hkB)
+        (hb_from_crash hkj hkB (hsome j (by omega)))
+    ·
+      have hconf := allSteps_at hR.guar.confinement hil
+      have hI' : run[i] = .spawn c c' d :=
+        Option.some.inj ((List.getElem?_eq_getElem hil).symm.trans hI)
+      rw [hI'] at hconf
+      change ((State.empty dom dR).after (run.take i)).started c' = false at hconf
+      have hc0 : c' ≠ 0 := fun hc' => by
+        rw [hc', started_zero dom run i (Nat.le_of_lt hil)] at hconf
+        cases hconf
+      have hof : s.ofHw = false := by
+        cases s with
+        | crash => exact (hc0 hs.symm).elim
+        | fault l v => exact (hc0 hs.symm).elim
+        | noise cell w => exact (hc0 hs.symm).elim
+        | writeBack l => exact (hc0 hs.symm).elim
+        | _ => rfl
+      exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, _, hij, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs,
+        fun ⟨k, hk, h1, h2⟩ => hcr ⟨k, h1.1, h2.1, (crash_reading (dR := dR) (dom := dom)).mpr hk⟩,
+        by rw [readStep_ofHw]; exact hof⟩)))
+  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', ev_of_run hI, ev_of_run hJ, ?_, hij⟩))))
+    rintro ⟨k, hk, h1, h2⟩
+    exact hnoc k h1.1 h2.1 ((crash_reading (dR := dR) (dom := dom)).mpr hk)
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, ev_of_run hI⟩, ev_of_run hJ⟩)))⟩))
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨ev_of_run hI, _, ev_of_run hJ⟩)))))))⟩))
@@ -277,7 +300,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         some i := by
       rw [if_neg hk, ← hloc]
       exact hvis
-    exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq, hrf⟩)
+    exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq, hrf, hloc, hij⟩)
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inl ⟨c, c', _, _, ev_of_run hJ, ev_of_run hI, ?_, ?_⟩⟩))))
     · rcases hgive with ⟨hctx, hofhw⟩ | ⟨c₁, h, a, rfl⟩ | ⟨c₁, h, rfl⟩
       · exact Or.inl ⟨(ctx_of_run hR hI).trans hctx, by rw [readStep_ofHw]; exact hofhw⟩

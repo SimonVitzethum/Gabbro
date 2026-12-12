@@ -346,8 +346,19 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
       · cases h
     obtain ⟨k, c0, d, hkp, hrk, hnk⟩ := started_origin dom _ c hc0 p.1 (Nat.le_of_lt hpl) hstarted
     have hek := reading_at_step (s₀ := State.empty dom dR) hrk
+    have hof : p.2.ofHw = false := by
+      rcases mine_iff.mp hpm with ⟨_, hof⟩ | hcr
+      · exact hof
+      · exact (hpnc hcr).elim
     refine ⟨k, c0, d, hek, Hb.sw (Or.inr (Or.inr (Or.inl ⟨c0, c, d, p.2, hkp, hek, hpe, hpc,
-      fun ⟨m, _, h1, h2⟩ => by have := h1.1; have := h2.1; omega⟩))), ?_⟩
+      fun ⟨m, hm, h1, h2⟩ => by
+        have hml : m < (emitted CEv.emit es).length := by
+          have h1' := h1.1
+          have h2' := h2.1
+          omega
+        obtain ⟨_, hme⟩ := reading_at hm
+        exact hnk m h1.1 h2.1
+          (by rw [List.getElem?_eq_getElem hml, readStep_crash_inv hme.symm]), hof⟩))), ?_⟩
     rintro ⟨m, hm, h1, h2⟩
     have hkm := hR.hb _ _ h1
     have hmp := hR.hb _ _ h2

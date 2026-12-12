@@ -173,7 +173,7 @@ theorem runRaceFree_hb23 : Hb runRaceFree 2 3 := by
   have e3eq : runRaceFree.event 3 =
       some (Ev.access ⟨0, 0, true⟩ ⟨1, .read, 5, .na, 0, none, 1, 0, 0⟩ none 0) := rfl
   have hsw : Sw runRaceFree 2 3 := sw_spawn_of (by decide) e2eq e3eq rfl
-    (fun ⟨_, _, h1, h2⟩ => by have := h1.1; have := h2.1; omega)
+    (fun ⟨_, _, h1, h2⟩ => by have := h1.1; have := h2.1; omega) rfl
   exact Hb.sw hsw
 
 theorem runRaceFree_hb03 : Hb runRaceFree 0 3 :=

@@ -261,6 +261,93 @@ theorem keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
   rw [this]
 
 
+/-- With only creations at the base that keep their contents and cover `l` (and `l` in the cell at `m`), the
+    cell recorded at the base keeps its owner, its label flows into the new label, and it still covers `l`. -/
+theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {cell : Cell}
+    (hl0 : base ≤ l) (hl1 : l < base + cell.size) :
+    ∀ d, m + d ≤ run.length → ((State.empty dom dR).after (run.take m)).cells base = some cell →
+      (∀ k, m ≤ k → k < m + d → ∀ c size lb kd p du ly ex, run[k]? = some (.alloc c base size lb kd p du ly ex) →
+        ((State.empty dom dR).after (run.take k)).keeps c base size lb kd ex = true ∧ l < base + size) →
+      ∃ cell', ((State.empty dom dR).after (run.take (m + d))).cells base = some cell' ∧
+        cell'.owner = cell.owner ∧ Flows cell.label cell'.label ∧ l < base + cell'.size := by
+  intro d
+  induction d with
+  | zero =>
+    intro _ h _
+    exact ⟨cell, h, rfl, Nat.and_self _, hl1⟩
+  | succ d ih =>
+    intro hd h hno
+    have hk : m + d < run.length := by omega
+    obtain ⟨c1, h1, ho, hl, hcov⟩ := ih (by omega) h (fun k h1 h2 => hno k h1 (by omega))
+    have hget : run[m + d]? = some run[m + d] := List.getElem?_eq_getElem hk
+    rw [show m + (d + 1) = m + d + 1 from rfl, after_succ _ run hk]
+    revert hget
+    generalize run[m + d] = st
+    intro hget
+    cases ht : touchesCells st with
+    | false =>
+      rw [apply_cells_other _ _ ht, h1]
+      exact ⟨c1, rfl, ho, hl, hcov⟩
+    | true =>
+      cases st with
+      | alloc c b size lb kd p du ly ex =>
+        rw [apply_alloc_cells]
+        by_cases hb : base = b
+        · subst hb
+          obtain ⟨hkeep, hcover⟩ := hno (m + d) (by omega) (by omega) c size lb kd p du ly ex hget
+          unfold State.keeps at hkeep
+          cases hdR : (((State.empty dom dR).after (run.take (m + d)))).durRegion with
+          | none =>
+            rw [hdR] at hkeep
+            cases hkeep
+          | some bn =>
+            obtain ⟨bd, nd⟩ := bn
+            rw [hdR, h1] at hkeep
+            rw [Bool.and_eq_true, Bool.and_eq_true] at hkeep
+            obtain ⟨⟨_, _⟩, hkf⟩ := hkeep
+            unfold Cell.keepsFor at hkf
+            rw [Bool.and_eq_true] at hkf
+            have hkf1 := hkf.1
+            rw [Bool.and_eq_true] at hkf1
+            rw [Bool.and_eq_true] at hkf1
+            have hflows : decide (Flows c1.label lb) = true := hkf1.1.1
+            have howner : decide (c1.owner =
+                (((State.empty dom dR).after (run.take (m + d)))).dom c) = true := hkf1.1.2
+            rw [decide_eq_true_eq] at hflows howner
+            rw [if_pos rfl]
+            refine ⟨_, rfl, howner.symm.trans ho, ?_, hcover⟩
+            show Flows cell.label lb
+            unfold Flows at hl hflows ⊢
+            rw [← hl, Nat.and_assoc, hflows]
+        · rw [if_neg hb, h1]
+          exact ⟨c1, rfl, ho, hl, hcov⟩
+      | free c via dur =>
+        rw [apply_free_cells]
+        split
+        · next hb =>
+          rw [← hb, h1]
+          exact ⟨_, rfl, ho, hl, hcov⟩
+        · exact ⟨c1, h1, ho, hl, hcov⟩
+      | quarantine c via =>
+        rw [apply_quarantine_cells]
+        split
+        · next hb =>
+          rw [← hb, h1]
+          exact ⟨_, rfl, ho, hl, hcov⟩
+        · exact ⟨c1, h1, ho, hl, hcov⟩
+      | revoke c via =>
+        rw [apply_revoke_cells]
+        split
+        · next hb =>
+          rw [← hb, h1]
+          exact ⟨_, rfl, ho, hl, hcov⟩
+        · exact ⟨c1, h1, ho, hl, hcov⟩
+      | crash =>
+        rw [apply_crash_cells, h1]
+        exact ⟨_, rfl, ho, hl, hcov⟩
+      | _ => cases ht
+
+
 /-- When a context of the reading of a run of A leaves a domain, every word a context of the program wrote into
     a secret cell of the domain that is still the newest at its base has been overwritten since, or a crash came
     since and the word lies outside the durable region. -/
@@ -270,7 +357,8 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       decl.outside e.ctx = false → w < i →
       (∃ n size label kind purpose, (readX dom dR run).Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly', w < u → u < i →
-        (readX dom dR run).event u ≠ some (.alloc c' h.base size' gen' o' l' k' p' d'' ly')) →
+        (readX dom dR run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly') →
+          (readX dom dR run).KeepsAt u ∧ e.loc < h.base + size') →
       (∃ z, ((readX dom dR run).Zeroes z e.loc ∨ ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, (readX dom dR run).event k = some .crash ∧ w < k ∧ k < i) ∧
         ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
@@ -309,14 +397,16 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     have hown : cu.owner = d := hinj.2.2.2.2.1
     have hlb : cu.label = label := hinj.2.2.2.2.2.1
     -- the cell is still the newest at its base when the switch comes
-    obtain ⟨cell', hc', ho', hl', hs'⟩ := cell_fields_stay (dom := dom) (dR := dR) (m := w) (i - w) (by omega) hcu
+    obtain ⟨cell', hc', ho', hl', hcov'⟩ := cell_fields_keeps (dom := dom) (dR := dR) (m := w) hlo hhi (i - w)
+      (by omega) hcu
       (fun k h1 h2 c0 size0 lb0 kd0 p0 du0 ly0 ex0 hk => by
-        rcases Nat.lt_or_ge w k with hwk | hwk
-        · exact hnoalloc k _ _ _ _ _ _ _ _ _ hwk (by omega) (ev_of_run (dom := dom) (dR := dR) hk)
-        · have : k = w := by omega
-          subst this
+        by_cases hkw : k = w
+        · subst hkw
           rw [hgetw] at hk
-          cases hk)
+          cases hk
+        · have hkeepB : (readX dom dR run).KeepsAt k ∧ E.loc < v.loc + size0 :=
+            hnoalloc k _ _ _ _ _ _ _ _ _ (by omega) (by omega) (ev_of_run (dom := dom) (dR := dR) hk)
+          exact ⟨(keepsAt_run hR hk).mp hkeepB.1, hkeepB.2⟩)
     rw [show w + (i - w) = i by omega] at hc'
     -- A records the write
     have hrec : (cw, E.loc) ∈ ((State.empty dom dR).after (run.take (w + 1))).written := by
@@ -332,8 +422,15 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       have her := allSteps_at hR.guar.erasure hil
       rw [List.getElem?_eq_getElem hil] at hri
       rw [Option.some.inj hri] at her
-      have := her.1 v.loc cell' hc' (by rw [ho', hown, hdc]) (by rw [hl', hlb]; exact hlab) cw E.loc hin hlo
-        (by rw [hs']; exact hhi)
+      have hpos : 0 < cell'.label := by
+        by_contra hz
+        have hz0 : cell'.label = 0 := Nat.eq_zero_of_not_pos hz
+        rw [hz0] at hl'
+        unfold Flows at hl'
+        simp only [Nat.and_zero] at hl'
+        rw [hlb] at hl'
+        omega
+      have := her.1 v.loc cell' hc' (by rw [ho', hown, hdc]) hpos cw E.loc hin hlo hcov'
       rw [← hctxw] at this
       rw [this] at hout
       cases hout

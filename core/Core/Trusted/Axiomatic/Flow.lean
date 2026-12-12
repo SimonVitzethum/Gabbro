@@ -20,14 +20,15 @@ open Gabbro.Core.Ref
 def NoDownFlow (x : Execution) : Prop :=
   ∀ i c m ch r a, x.event i = some (.send c m ch r a) → Flows m.label ch
 
-/-- Cryptographic hygiene: no access touches a cell of kind key; a cryptographic operation uses a cell of
-    kind key for its own purpose, with an algorithm no outside answer chose, and a nonce from a cell of
-    kind nonce whose value no other operation with the same key (base and generation: each creation of a key
-    cell is its own key) uses, and without a nonce only as the one operation with that key (a keyed hash is
-    deterministic), with a handle the context holds on its nonce cell; a wrap takes a key cell and writes
-    at the base of a live data cell outside the durable region (not code, no key and no nonce cell), through a
-    writable handle the context holds; the key leaves
-    only by wrap; a constant-time comparison reads no key cell on either side; key and nonce cells, and the cell a wrap writes, have positive size. -/
+/-- Cryptographic hygiene: no access touches a cell of kind key; a cryptographic operation uses a cell of kind
+    key for its own purpose, with an algorithm no outside answer chose, and a nonce from a cell of kind nonce
+    whose value no other operation with the same key (base and generation: each creation of a key cell is its
+    own key) uses, and without a nonce only as the one operation with that key (a keyed hash is deterministic),
+    with a handle the context holds on its nonce cell and the claimed nonce value the value of the update `nf`
+    names for that word (zero when it names none, with no certainly surviving update); a wrap takes a key cell
+    and writes at the base of a live data cell outside the durable region (not code, no key and no nonce cell),
+    through a writable handle the context holds; the key leaves only by wrap; a constant-time comparison reads
+    no key cell on either side; key and nonce cells, and the cell a wrap writes, have positive size. -/
 def CryptoHygiene (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∀ n size owner label purpose, x.Created n h.base size h.gen owner label .key purpose → False) ∧
@@ -38,6 +39,9 @@ def CryptoHygiene (x : Execution) : Prop :=
     ∀ nl v, nonce = some (nl, v) →
       (∃ hn, x.Holds c hn i ∧ hn.base = nl ∧ x.LiveAt i hn.base hn.gen ∧
         ∃ n size owner label p, x.Created n nl size hn.gen owner label .nonce p ∧ 0 < size) ∧
+      ((∃ w, nf = some w ∧ x.Updates w nl ∧ x.UpdateValue w v ∧ w < i ∧ ¬ Hb x i w ∧ x.Survives w nl i ∧
+        ∀ u, x.Updates u nl → Hb x w u → Hb x u i → ¬ x.SurelySurvives u nl i) ∨
+      (nf = none ∧ v = 0 ∧ ∀ u, x.Updates u nl → Hb x u i → ¬ x.SurelySurvives u nl i)) ∧
       ∀ j c' key' nonce' purpose' algo' d' nf', j ≠ i →
         x.event j = some (.crypto c' key' nonce' purpose' algo' d' nf') → key'.base = key.base → key'.gen = key.gen →
         ∀ nl', nonce' ≠ some (nl', v)) ∧
@@ -62,18 +66,7 @@ def CryptoHygiene (x : Execution) : Prop :=
     ∃ k h' e' a' d', x.event k = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = dest ∧
       i < k ∧ k < j)
 
-/-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any
-    context of that domain made before the switch, whether or not it happens before the switch, has been
-    erased before the switch: an erasure of a cell covering the word happens after the write and before the
-    switch (a new creation of a cell does not count, as in A and S: the program erases its secrets itself), or
-    a crash lies between and the word lies outside the declared durable region (a crash ends every cell there,
-    and every cell created there again starts zero). And, as in A (`SecretsErased`), every word a context of
-    the program wrote into a secret cell of that domain (a label above zero) that is still the newest cell at
-    its base when the switch comes has been overwritten since (by an erasure or a creation covering it, or a
-    fault of memory zeroing it, as A forgets such a word), or a crash
-    came since and the word lies outside the durable region; this second part follows the order of the
-    execution, as A follows its trace. Data an outside party writes carries no secret of the domain (its label
-    is zero, and the outside knows it). -/
+/-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any context of that domain made before the switch has been erased before the switch: an erasure of a cell covering the word after the write (a new creation does not count, as in A: the program erases its secrets itself), or a crash lies between and the word lies outside the durable region. And, as in A (`SecretsErased`), every word a context of the program wrote into a secret cell of that domain still reached by the newest cell at its base — every creation at that base since the write keeps its contents and covers the word, for a creation that keeps them does not erase — has been overwritten since (an erasure or a creation covering it, or a fault zeroing it), or a crash came since outside the durable region; this part follows the order of the execution, as A follows its trace. Outside data carries no secret of the domain. -/
 def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
   (∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
@@ -84,7 +77,7 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → outside e.ctx = false → w < i →
       (∃ n size label kind purpose, x.Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly', w < u → u < i →
-        x.event u ≠ some (.alloc c' h.base size' gen' o' l' k' p' d'' ly')) →
+        x.event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly') → x.KeepsAt u ∧ e.loc < h.base + size') →
       (∃ z, (x.Zeroes z e.loc ∨ ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, x.event k = some .crash ∧ w < k ∧ k < i) ∧
         ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))

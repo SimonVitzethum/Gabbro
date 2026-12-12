@@ -142,7 +142,8 @@ def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isAccess).l
     cell (the cell its last allocation at that base created), two waits for one lock (taking a ticket is an
     atomic read-modify-write of the lock's ticket counter, so the later wait reads the earlier one's ticket),
     a releasing write read by an acquiring read that sees it (nothing between them can change what the read
-    sees), every step of a context and its forced exit after it (the exit waits for what the context did), and a
+    sees; B's edge has no blocker and no non-write condition, see `Sw` there: the orders differ on abstract
+    executions and agree on readings, where the newest update is visible), every step of a context and its forced exit after it (the exit waits for what the context did), and a
     forced exit and a join of the context it forced out, and a grant or share to a context and its later forced
     exit (the exit reads the handles the context holds, which the grant or share wrote; the giver may be an
     outside party, which nothing else orders with the exit). These are edges of B's happens-before, read on the steps; there are no release sequences, so
