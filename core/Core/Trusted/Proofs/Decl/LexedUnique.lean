@@ -369,6 +369,9 @@ theorem punct_char_toNat_outside {w : String} (hw : w ∈ punctuation) {c : Char
   simp only [punctuation, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc <;>
-    first | (rcases hc with rfl | rfl | rfl) | (rcases hc with rfl | rfl) | (rcases hc with rfl) <;> (try subst hc) <;> decide
+    first | (rcases hc with rfl | rfl | rfl) | (rcases hc with rfl | rfl) | (rcases hc with rfl)
+  all_goals
+    try subst hc
+    decide
 
 end Gabbro.Core.Text
