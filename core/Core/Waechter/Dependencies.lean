@@ -98,12 +98,14 @@ private meta def generatedNamePart (part : String) : Bool :=
   | ["match", rest] => !rest.isEmpty && rest.toList.all Char.isDigit
   | _ => false
 
-/-- Whether a declaration name is a generated equation or matcher lemma of some definition.
-    Such lemmas are definitional unfolding machinery: their proofs are machine-generated from
-    the definition's patterns, and any decision terms inside them come from the equation
-    compiler's pattern discrimination, not from a standalone `decide` proof a user wrote. The
-    decision-probe audit below therefore skips them; user theorems (which never carry these
-    components) remain checked in full. -/
+/-- Whether a declaration name carries a generated equation or matcher component
+    (`eq_<digits>`, `eq_def` or `match_<digits>`, see `generatedNamePart`). Such lemmas are
+    definitional unfolding machinery: their proofs are machine-generated from the definition's
+    patterns, and any decision terms inside them come from the equation compiler's pattern
+    discrimination, not from a standalone `decide` proof. The decision-probe audit below
+    therefore skips them. The components are reserved by convention: a user theorem is expected
+    never to carry one, and a name that does is visible in review; user theorems remain checked
+    in full. Other generated names (e.g. `._unfold`, `.brecOn`) are not covered and stay checked. -/
 private meta def generatedEquationName (name : Name) : Bool :=
   (name.toString.splitOn ".").any generatedNamePart
 
