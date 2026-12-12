@@ -55,7 +55,7 @@ theorem faithfulAt_read {s : State} {c : Ctx} {cap : Cap} {kind : AccessKind} {l
   refine ⟨rfl, ?_, ?_⟩
   · intro i hi
     obtain ⟨w, hw, hwr, hloc, hval⟩ := readsFrom_spec hi
-    exact ⟨w, hw, hwr, hloc, fun hk => (hv hk).trans hval.symm⟩
+    exact ⟨w, hw, hwr, hloc, fun _ => hval, fun hk => (hv hk).trans hval.symm⟩
   · intro _ hk
     exact hv hk
 
