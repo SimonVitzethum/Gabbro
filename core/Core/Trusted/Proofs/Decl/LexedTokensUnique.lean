@@ -151,6 +151,17 @@ theorem lexeme_semantic_trivia_disjoint {sp : List Char} {t : Token} {k : Trivia
       simp only [List.length_append, List.length_cons, List.length_nil]
       exact Nat.le_add_right 2 _)
 
+theorem LexedAt.inversion {start : Nat} {text : RawText} {pieces : List Piece}
+    (h : LexedAt start text pieces) :
+    (text = [] ∧ pieces = []) ∨
+    ∃ spelling kind rest tail, text = spelling ++ rest ∧ spelling ≠ [] ∧
+      Lexeme spelling kind ∧ Maximal spelling rest ∧ Boundary spelling rest kind ∧
+      LexedAt (start + spelling.length) rest tail ∧ pieces = ⟨start, spelling, kind⟩ :: tail := by
+  cases h with
+  | endOfText _ => exact Or.inl ⟨rfl, rfl⟩
+  | next hne hlex hmax hbnd htail =>
+    exact Or.inr ⟨_, _, _, _, rfl, hne, hlex, hmax, hbnd, htail, rfl⟩
+
 theorem LexedAt.tokensOf_unique {start : Nat} {text : RawText} {pieces₁ pieces₂ : List Piece}
     (h₁ : LexedAt start text pieces₁) (h₂ : LexedAt start text pieces₂) :
     tokensOf pieces₁ = tokensOf pieces₂ := by
@@ -159,26 +170,29 @@ theorem LexedAt.tokensOf_unique {start : Nat} {text : RawText} {pieces₁ pieces
     cases h₂ with
     | endOfText _ => rfl
   | next hne hlex hmax hbnd _ ih =>
-    cases h₂ with
-    | next hne2 hlex2 hmax2 hbnd2 htail2 =>
-      rename_i sp1 k1 r1 p1 sp2 k2 r2 p2 heq
-      have hlen : sp1.length = sp2.length :=
-        le_antisymm (hmax2 sp1 r1 k1 heq.symm hlex) (hmax sp2 r2 k2 heq hlex2)
-      have hsp : sp1 = sp2 := by
-        have htake := congrArg (List.take sp1.length) heq
-        simp only [List.take_left, ← hlen] at htake
-        exact htake
-      subst hsp
-      have hrest : r1 = r2 := List.append_cancel_left heq
-      subst hrest
-      cases k1 <;> cases k2
-      · have ht : _ = _ := lexeme_semantic_unique hlex hlex2
-        subst ht
-        simp only [tokensOf, semanticTokens, List.map_cons, ih htail2]
-      · exact (lexeme_semantic_trivia_disjoint hlex hlex2).elim
-      · exact (lexeme_semantic_trivia_disjoint hlex2 hlex).elim
-      · simp only [tokensOf, semanticTokens, List.map_cons, ih htail2]
-
+    rename_i sp1 k1 r1 p1
+    obtain ⟨sp2, k2, r2, p2, heq, hne2, hlex2, hmax2, hbnd2, htail2, rfl⟩ :=
+      LexedAt.inversion h₂
+    have hlen : sp1.length = sp2.length :=
+      le_antisymm (hmax2 sp1 r1 k1 heq.symm hlex) (hmax sp2 r2 k2 heq hlex2)
+    have hsp : sp1 = sp2 := by
+      have htake := congrArg (List.take sp1.length) heq
+      rw [List.take_left] at htake
+      have h2take : (sp2 ++ r2).take sp1.length = sp2 := by
+        rw [hlen]
+        exact List.take_left
+      rw [h2take] at htake
+      exact htake
+    subst hsp
+    have hrest : r1 = r2 := List.append_cancel_left heq
+    subst hrest
+    cases k1 <;> cases k2
+    · have ht : _ = _ := lexeme_semantic_unique hlex hlex2
+      subst ht
+      simp only [tokensOf, semanticTokens, List.map_cons, ih htail2]
+    · exact (lexeme_semantic_trivia_disjoint hlex hlex2).elim
+    · exact (lexeme_semantic_trivia_disjoint hlex2 hlex).elim
+    · simp only [tokensOf, semanticTokens, List.map_cons, ih htail2]
 
 end Gabbro.Core.Text
 
