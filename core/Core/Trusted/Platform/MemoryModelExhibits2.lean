@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Platform.MemoryModelExhibits
+public import Core.Trusted.Platform.MemoryModelArch
 
 /-
   The message-passing execution at relaxed orders (PERFECT-MODEL §8 step M3): thread 0 writes
