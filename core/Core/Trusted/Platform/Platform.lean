@@ -4,22 +4,25 @@ public import Core.Trusted.Platform.Hardware
 
 /-
   The platforms of the catalogue (PERFECT-MODEL §3.3, step M2): the named target configurations
-  x86-64, AArch64 and RISC-V 64. A platform row states what the architecture guarantees of a
-  hardware choice `Hw` beyond `Hw.PlatformOk` (which every platform requires), as one named
-  `Row` a program or a checker duty selects by the platform's name; a program never writes a
-  platform row, it selects the platform. Only facts the architecture itself guarantees are
-  claimed: for x86-64 the multi-copy atomicity of WB normal memory (TSO) and a fence that is a
-  speculation barrier where the configuration serialises it (`lfence` with the dispatch-
-  serialising bit set); for AArch64 the multi-copy atomicity of Normal memory and a fence that
-  is a speculation barrier in the FEAT_SB configuration (`dsb sy; isb`); for RISC-V no
-  multi-copy atomicity (base RVWMO is not multi-copy atomic; its TSO is an optional extension)
-  and no architectural speculation barrier (no out-of-order RISC-V core has one), so the RISC-V
-  row claims only the granule. Every platform row names the 4 KiB granule (512 words) of the
-  configuration. Microarchitectural facts a configuration may or may not have (a speculation
-  barrier on a given RISC-V core, a 16 KiB or 64 KiB AArch64 granule) stay free: a platform row
-  that left them claimed would exclude hardware the architecture allows, and one that denied
-  them would exclude hardware the architecture also allows. The joint satisfiability of each
-  platform row with `PlatformOk` is proved below, one witness per platform.
+  x86-64, AArch64 and RISC-V 64. A platform row states, beyond `Hw.PlatformOk` (which every
+  platform requires), the architecture guarantees of the platform and the granule of the named
+  configuration, as one named `Row`. A program never writes a platform row; it selects the
+  platform, and selecting the platform row is a duty of the future checker `M₀`: today
+  `rowsOfText` selects catalogue rows by Nat index and `CodeModel.rowsHold` ranges over the
+  catalogue only, so no platform row is selected or assumed by the goal yet (the same open
+  checker duty as `rowsHold` itself, PERFECT-MODEL §8 step M1). Claimed here are exactly the
+  architecture guarantees: multi-copy atomicity on x86-64 (TSO, for WB normal memory) and on
+  AArch64 (for Normal memory) — read exactly as the catalogue row `multiCopyAtomic` reads it,
+  since `Hw` distinguishes no access type — and on RISC-V neither multi-copy atomicity (base
+  RVWMO is not multi-copy atomic; its TSO is an optional extension) nor a speculation barrier
+  (there is no architectural one; no out-of-order RISC-V core has one), so the RISC-V row
+  claims no memory-order fact. A speculation barrier is a mitigation fact, not an architecture
+  guarantee (a serialising `lfence` on x86-64, `dsb sy; isb` with FEAT_SB on AArch64), so it
+  stays an individual catalogue row a program selects, never a platform fact. The 4 KiB
+  granule (512 words) is a fact of the named configuration, not of the architecture (16 KiB
+  and 64 KiB AArch64 granules exist), and is named as such. Microarchitectural facts a
+  configuration may or may not have stay free. The joint satisfiability of each platform row
+  with `PlatformOk` is proved below, one witness per platform.
 -/
 
 @[expose] public section
@@ -33,7 +36,7 @@ inductive Platform where
   | riscv64
   deriving DecidableEq, Repr
 
-/-- The name a program or a checker duty selects a platform by. -/
+/-- The name a platform is selected by (the future checker's duty, see the header). -/
 def Platform.name : Platform → String
   | .x86_64 => "x86_64"
   | .aarch64 => "aarch64"
@@ -46,35 +49,42 @@ def Platform.ofName : String → Option Platform
   | "riscv64" => some .riscv64
   | _ => none
 
-/-- What the platform guarantees of a hardware choice, beyond `Hw.PlatformOk`: the 4 KiB
-    granule of the configuration on every platform; multi-copy atomicity and a speculation
-    barrier with every fence on x86-64 (serialising `lfence`) and on AArch64 (FEAT_SB); on
-    RISC-V neither is guaranteed, so neither is claimed. -/
+/-- Every platform's name selects the platform. -/
+theorem Platform.ofName_name (p : Platform) : p.ofName p.name = some p := by
+  cases p <;> rfl
+
+/-- What the platform guarantees of a hardware choice, beyond `Hw.PlatformOk`: multi-copy
+    atomicity on x86-64 and AArch64 (read as the catalogue row `multiCopyAtomic` reads it: `Hw`
+    distinguishes no access type, and the guarantee is for WB normal memory on x86-64 and for
+    Normal memory on AArch64), and on every platform the 4 KiB granule of the named
+    configuration. On RISC-V no memory-order fact is claimed. A speculation barrier is not
+    claimed on any platform: it is a mitigation fact, selected as the individual catalogue
+    row `speculationBarrier`. -/
 def Platform.supports (p : Platform) (h : Hw) : Prop :=
   match p with
-  | .x86_64 => h.mca = true ∧ h.specBarrier = true ∧ h.pageWords = 512
-  | .aarch64 => h.mca = true ∧ h.specBarrier = true ∧ h.pageWords = 512
+  | .x86_64 => h.mca = true ∧ h.pageWords = 512
+  | .aarch64 => h.mca = true ∧ h.pageWords = 512
   | .riscv64 => h.pageWords = 512
 
-/-- The platform as a named row of the catalogue. -/
+/-- The platform as a named row of the catalogue (not yet selected by any text or leg; see the header). -/
 def Platform.row (p : Platform) : Row :=
   ⟨"platform-" ++ p.name, p.supports⟩
 
 /-- Every platform row holds jointly with the platform premise bundle: the `CryptoOk` witness
-    at the platform's granule, on x86-64 and AArch64 with multi-copy atomicity and a realised
-    speculation barrier, unit durations and the summed timeline as its clock (the witness of
+    at the platform's granule, on x86-64 and AArch64 with multi-copy atomicity, unit durations
+    and the summed timeline as its clock (the witness of
     `Hw.PlatformOk_erfuellbar`, with the platform fields set). -/
 theorem Platform.satisfiable (p : Platform) : ∃ h : Hw, h.PlatformOk ∧ p.supports h := by
   obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
   cases p with
   | x86_64 =>
-      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true, mca := true, specBarrier := true }, ⟨hh, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩, rfl, rfl, rfl⟩
+      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true, mca := true }, ⟨hh, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩, rfl, rfl⟩
       intro tl x
       show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
       rw [List.foldl_append]
       exact Nat.le_refl _
   | aarch64 =>
-      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true, mca := true, specBarrier := true }, ⟨hh, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩, rfl, rfl, rfl⟩
+      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true, mca := true }, ⟨hh, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩, rfl, rfl⟩
       intro tl x
       show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
       rw [List.foldl_append]
