@@ -22,6 +22,10 @@ abbrev oneStep : Impl where
   visible l := l.isSome
   error _ := false
   equiv_refl _ := rfl
+  equiv_symm h := h.symm
+  equiv_trans h₁ h₂ := h₁.trans h₂
+  equiv_done _ h hd l u hs ha := by cases h; exact hd l u hs ha
+  equiv_next _ h hs := by cases h; obtain ⟨u, h⟩ := hs; exact ⟨u, h, rfl⟩
   forces_visible := by intro l c h; cases h
   endsAll_visible := by intro l h; cases h
 
@@ -73,6 +77,10 @@ abbrev race : Impl where
   visible l := l.isSome
   error _ := false
   equiv_refl _ := rfl
+  equiv_symm h := h.symm
+  equiv_trans h₁ h₂ := h₁.trans h₂
+  equiv_done _ h hd l u hs ha := by cases h; exact hd l u hs ha
+  equiv_next _ h hs := by cases h; obtain ⟨u, h⟩ := hs; exact ⟨u, h, rfl⟩
   forces_visible := by intro l c h; cases h
   endsAll_visible := by intro l h; cases h
 
