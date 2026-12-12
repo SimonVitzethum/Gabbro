@@ -109,10 +109,10 @@ private meta def generatedNamePart (part : String) : Bool :=
     a name that does is visible in review; user theorems remain checked in full. Other generated
     names (e.g. `._unfold`, `.brecOn`) are not covered and stay checked. -/
 private meta def generatedEquationName (env : Environment) (name : Name) : Bool :=
-  let parts := name.toString.splitOn "."
-  let prefix := parts.takeWhile (fun part => !generatedNamePart part)
-  prefix.length < parts.length &&
-    (env.find? (prefix.foldl Name.mkStr Name.anonymous)).isSome
+  ((name.toString.splitOn ".").takeWhile (fun part => !generatedNamePart part)).length <
+      (name.toString.splitOn ".").length &&
+    (env.find? (((name.toString.splitOn ".").takeWhile
+      (fun part => !generatedNamePart part)).foldl Name.mkStr Name.anonymous)).isSome
 
 /-- Audits public and private Core declarations for unsafe and partial definitions,
     forbidden names, direct native reduction references and all transitive axioms. Lean records transitive
