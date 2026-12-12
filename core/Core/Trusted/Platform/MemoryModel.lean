@@ -10,18 +10,25 @@ public import Core.Trusted.Axiomatic.Memory
   substitutions against the published model, each of which changes the predicate and is named here
   rather than hidden. First, happens-before is B's `Hb`, which is RC11's `hb` neither weakened nor
   strengthened in one direction: B's `sw` contains the release-write/acquire-read edge of RC11 and,
-  beyond it, lock hand-overs, spawn and join edges, crash and reuse hand-overs, question/answer
-  hand-overs and preemption edges, so some `hb` paths are stronger than RC11's; and B has no
+  beyond it every `handoff` edge (lock release to acquire and lock wait to lock wait, mark to
+  requirement, grant and share to an event of the receiver, any event to a crash and a crash to
+  any event, a free to the allocation reusing it, a question to its answer), spawn to every later
+  event of the spawned context, context end to its join, and the preemption edges, so some `hb`
+  paths are stronger than RC11's; and B has no
   release sequences over relaxed updates, so an RC11 `sw` edge through a relaxed read-modify-write
   chain has no `hb` edge here. Second, the modification order `co` is a parameter (B records no
   write order), and the predicate is stated only for executions in B's own shape — well-formed,
   with real reads-from — in which every read names a writing access as its source: initial reads
   and reads from zeroing or fault events are outside this fragment (they enter when initial writes
   are modelled as `co`-minimal writes, with the program/environment parameters of the goal
-  statement). Third, fences are absent: a `.fence` event is no access, so it stands in no
+  statement); an update's read value is not represented in B's access event (only the value it
+  writes), so `ReadsFromReal` binds values for reads, and an update on a fresh cell, whose access
+  names no source, is outside the fragment with the other un-named reads. Third, fences are absent: a `.fence` event is no access, so it stands in no
   `rf`/`co`/`rb` relation and in no `psc` fence clause of its own, but it does occur inside `po`,
-  inside `hb` and as an intermediate of the `scb` sandwich, where `¬SameLoc` holds of it vacuously;
-  omitting the fence clauses makes `psc` smaller than Lahav's, never larger. The name carries the
+  inside `hb` and as an intermediate of the `scb` sandwich. Two effects pull in opposite
+  directions and are not netted here: omitting Lahav's fence clauses makes `psc` smaller than
+  Lahav's, while `¬SameLoc` holds vacuously of every non-access intermediate (Lahav's location
+  function is total, `LocOf` here is partial), which enlarges the second `scb` clause. The name carries the
   `B` for these substitutions: `Rc11ConsistentB` — coherence, atomicity of updates, `psc` acyclic
   and `po ∪ rf` acyclic over a B execution at a named write order.
 -/
