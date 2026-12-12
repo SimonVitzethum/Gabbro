@@ -4,14 +4,10 @@ public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Decl
 public import Core.Trusted.Decl.StepEffect
 
-/-
-  The guarantees over `Ref` runs (PERFECT-MODEL §2.7). Each is a predicate on a run, defined by what a
-  single step may do in the state before it; `NI` and `TimeIsolation` compare runs. Nothing here mentions
-  `Impl`, `Base` or `Den`.
-
-  Modelled among the steps and events: constant-time comparison (`ctEq`), forced exits (`preempt`), and
-  the value labels of writes (`Event.label`; the label of data in memory is the label of its cell, and
-  `NI` carries the end-to-end claim). -/
+/- The guarantees over `Ref` runs (PERFECT-MODEL §2.7). Each is a predicate on a run, defined by what a single step may do in the state before it; `NI` and `TimeIsolation` compare runs. Nothing
+  here mentions `Impl`, `Base` or `Den`. Modelled among the steps and events: constant-time comparison (`ctEq`), forced exits (`preempt`), and the value labels of writes (`Event.label`; the
+  label of data in memory is the label of its cell, and `NI` carries the end-to-end claim).
+-/
 
 @[expose] public section
 
@@ -68,8 +64,8 @@ def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
     of that one cell only). Persist and protect
     also need a usable handle, a free and an erase one with the write right, a cryptographic operation a usable
     handle of its key and of its nonce cell, a wrap a writable handle of a live cell that is not
-    executable to wrap into, and a comparison needs two live cells of positive size. Handles come only from
-    `alloc` and `grant`, so no address is made from a number. Executable memory holds code only (it is of kind data) and is
+    executable to wrap into, and a comparison needs two live cells of positive size. A grant or share passes only a
+    usable handle; a spawn's once-per-start confinement is `Confinement`'s conjunct beside this one. Executable memory holds code only (it is of kind data) and is
     never written; A runs only the instructions of its code, never memory, so no written data is executed. -/
 def memorySafeAt (s : State) : Step → Prop
   | .alloc _ base size _ kind _ _ layout exec =>
@@ -93,6 +89,8 @@ def memorySafeAt (s : State) : Step → Prop
   | .protect c via => Usable s c via
   | .ctEq c a b _ => Usable s c a ∧ Usable s c b ∧ (∃ cell, s.cells a.loc = some cell ∧ 0 < cell.size) ∧
       ∃ cell, s.cells b.loc = some cell ∧ 0 < cell.size
+  | .grant c _ cap _ => Usable s c cap
+  | .share c _ cap => Usable s c cap
   | _ => True
 
 /-- Memory safety of a run: every step satisfies `memorySafeAt` in the state before it, the steps of outside
@@ -135,21 +133,15 @@ def Step.ofHw : Step → Bool
 /-- The index in the event list of the access at step `i`: the accesses before it. -/
 def evIndex (run : Run) (i : Nat) : Nat := ((run.take i).filter Step.isAccess).length
 
-/-- Step `i` synchronises with the later step `j` of the run: a lock released and then acquired with nothing
-    of the lock between, a context spawned and its steps, a context ended and joined, a crash and every step
-    before or after it, a
-    question asked and an answer to it received by the asking context, a free and a later allocation that reuses the memory of the freed
-    cell (the cell its last allocation at that base created), two waits for one lock (taking a ticket is an
-    atomic read-modify-write of the lock's ticket counter, so the later wait reads the earlier one's ticket),
-    a releasing write read by an acquiring read that sees it (nothing between them can change what the read
-    sees), every step of a context and its forced exit after it (the exit waits for what the context did), and a
-    forced exit and a join of the context it forced out, and a grant or share to a context and its later forced
-    exit (the exit reads the handles the context holds, which the grant or share wrote; the giver may be an
-    outside party, which nothing else orders with the exit). These are edges of B's happens-before, read on the steps; there are no release sequences, so
-    this order is narrower than C11's and race freedom over it stronger. A grant or share of a handle and a
-    marked point do not synchronise here: B's executions may order them (`handoff`), but its legs hold for
-    executions without these edges too, so a context that receives a handle or requires a point orders itself
-    after the giver by a lock, a releasing write or a join. -/
+/-- Step `i` synchronises with the later step `j` of the run: a lock released and then acquired with nothing of the lock between, a context spawned and its steps, a context ended and joined, a
+    crash and every step before or after it, a question asked and an answer to it received by the asking context, a free and a later allocation that reuses the memory of the freed cell (the cell
+    its last allocation at that base created), two waits for one lock (taking a ticket is an atomic read-modify-write of the lock's ticket counter, so the later wait reads the earlier one's
+    ticket), a releasing write read by an acquiring read that sees it (nothing between them can change what the read sees), every step of a context and its forced exit after it (the exit waits
+    for what the context did), and a forced exit and a join of the context it forced out, and a grant or share to a context and its later forced exit (the exit reads the handles the context
+    holds, which the grant or share wrote; the giver may be an outside party, which nothing else orders with the exit). These are edges of B's happens-before, read on the steps; there are no
+    release sequences, so this order is narrower than C11's and race freedom over it stronger. A grant or share of a handle and a marked point do not synchronise here: B's executions may order
+    them (`handoff`), but its legs hold for executions without these edges too, so a context that receives a handle or requires a point orders itself after the giver by a lock, a releasing write
+    or a join. -/
 def stepSync (run : Run) (i j : Nat) : Prop :=
   i < j ∧
   ((∃ c c' l r, run[i]? = some (.lockRelease c l) ∧ run[j]? = some (.lockAcquire c' l r) ∧
@@ -206,10 +198,12 @@ def Step.capEnded : Step → Option Cap
   | _ => none
 
 /-- A word a step reads from memory besides an access: a word a comparison compares, the nonce of a
-    cryptographic operation. -/
+    cryptographic operation, the first word of a cell a persist copies (its remaining words have no
+    single location here; their unordered durable outcomes are `CrashImages`' claim). -/
 def Step.ReadsMem : Step → Loc → Prop
   | .ctEq _ a b _, l => l = a.loc ∨ l = b.loc
   | .crypto _ _ (some n) .., l => l = n
+  | .persist _ via, l => l = via.loc
   | _, _ => False
 
 /-- A word a step writes to memory besides an access: the destination of a wrap. -/
@@ -277,13 +271,14 @@ def RaceFree (init : State) (steps : Run) : Prop :=
     ends and thereby escapes leak freedom; and no context forces out a context that runs a declared device
     (a program cannot stop its TPM or its IOMMU and take their keys and tables). -/
 def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
-  | .grant c d cap _ => (decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
+  | .grant c d cap _ => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧ Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
       ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
       (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)
-  | .share _ d cap => decl.outside d = true → Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
+  | .share c d cap => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧ Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
-      ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0
+      ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
+      (decl.outside c = false → decl.outside d = false → s.ended d = false)
   | .spawn _ c' _ => decl.outside c' = false
   | .preempt _ c' => decl.device c' = false
   | _ => True
@@ -292,14 +287,15 @@ def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
 def OutsideCleared (decl : Decl) (hw : Hw) (init : State) (steps : Run) : Prop := AllSteps init steps (outsideClearAt decl hw)
 
 /-- Faithful events: an access event belongs to the context that performs the step, and a read reports
-    what it really reads. A read that names a write (`rf`) names an earlier write event to the same
-    address and returns its value; a read that names none returns the current word. So no event can
+    what it really reads. A read or read-modify-write that names a write (`rf`) names an earlier write
+    event to the same address whose value is still the current word (no intervening update replaced it),
+    and a read returns that value; a read that names none returns the current word. So no event can
     invent a value or a synchronisation that hides a race. -/
 def faithfulAt (s : State) : Step → Prop
   | .access c _ ev _ _ =>
       ev.ctx = c ∧
       (∀ i, ev.rf = some i → ∃ w, s.events[i]? = some w ∧ w.kind.writes = true ∧ w.loc = ev.loc ∧
-        (ev.kind = .read → ev.value = w.value)) ∧
+        (ev.kind ≠ .write → w.value = s.word ev.loc) ∧ (ev.kind = .read → ev.value = w.value)) ∧
       (ev.rf = none → ev.kind = .read → ev.value = s.word ev.loc)
   | _ => True
 
@@ -310,8 +306,9 @@ def Faithful (init : State) (steps : Run) : Prop := AllSteps init steps faithful
 def NewestAnswer (s : State) (c : Ctx) (a : Msg) : Prop :=
   ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = a.qid)).getLast?).map Prod.snd = some a
 
-/-- No effect (an access, a send, a grant) rests on an answer that a newer answer has replaced, or on an
-    answer its own context did not receive. -/
+/-- No effect (an access, a send, a grant — the steps that carry an `authBy`) rests on an answer that a
+    newer answer has replaced, or on an answer its own context did not receive. A share or a forced exit
+    carries no answer here; the goal's `AnswersCurrent` leg over the code shadow binds those. -/
 def toctouFreeAt (s : State) : Step → Prop
   | .access c _ _ (some a) _ => NewestAnswer s c a ∧ (c, a) ∈ s.received
   | .send c _ _ _ (some a) => NewestAnswer s c a ∧ (c, a) ∈ s.received
@@ -321,13 +318,17 @@ def toctouFreeAt (s : State) : Step → Prop
 /-- TOCTOU freedom of a run: every step satisfies `toctouFreeAt` in the state before it. -/
 def ToctouFree (init : State) (steps : Run) : Prop := AllSteps init steps toctouFreeAt
 
-/-- Leak freedom of linear resources: when a context ends it holds no handle to a live allocation a context of
-    the program created (one that is started: an outside party is never started; memory the outside provided
-    is the outside's to take back), so every such allocation was freed, quarantined or granted away. -/
+/-- Leak freedom of linear resources: when a context ends (or is forced out) it holds no handle to a live
+    allocation a context of the program created (one that is started: an outside party is never started;
+    memory the outside provided is the outside's to take back), no lock and no outstanding ticket, so every
+    such allocation was freed, quarantined or granted away and no successor waits on the dead context. -/
 def leakFreeAt (s : State) : Step → Prop
   | .endCtx c =>
-      ∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
-        s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live
+      (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
+        s.started (s.creator cap.loc cap.gen) = true → cell.state ≠ .live) ∧
+      (∀ l r, s.locks l ≠ some (c, r)) ∧ (∀ l, s.ticket c l = none)
+  | .preempt _ c' =>
+      (∀ l r, s.locks l ≠ some (c', r)) ∧ (∀ l, s.ticket c' l = none)
   | _ => True
 
 /-- Leak freedom of a run: every step satisfies `leakFreeAt` in the state before it. -/
@@ -370,10 +371,10 @@ def cryptoHygienicAt (s : State) : Step → Prop
   | _ => True
 
 /-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it, and no
-    step reads back (by a read or a read-modify-write) the destination word of an earlier wrap before a
-     write to that word intervenes (the
+    step reads back (by a read, a read-modify-write or a comparison) the destination word of an earlier
+    wrap, and no persist of its cell makes memory durable, before a write to that word intervenes (the
     machines leave the destination's words as they are, where the hardware writes the wrapped key, so a
-    read back would observe the divergence). -/
+    read back or a persistence would observe the divergence). -/
 def CryptoHygienic (init : State) (steps : Run) : Prop :=
   AllSteps init steps cryptoHygienicAt ∧
   (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₁ : Ctx) (via₀ : Cap) (ev : Event)
@@ -386,6 +387,12 @@ def CryptoHygienic (init : State) (steps : Run) : Prop :=
   (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₂ : Ctx) (a b : Cap) (dur₁ : Nat),
     steps[i]? = some (Step.wrap c₀ key₀ dest) → steps[j]? = some (Step.ctEq c₂ a b dur₁) →
     i < j → ((a.loc = dest ∧ b.loc ≠ dest) ∨ (b.loc = dest ∧ a.loc ≠ dest)) →
+    ∃ (k : Nat) (c₃ : Ctx) (via₂ : Cap) (w' : Event) (authBy₂ : Option Msg) (dur₂ : Nat),
+      i < k ∧ k < j ∧ steps[k]? = some (Step.access c₃ via₂ w' authBy₂ dur₂) ∧
+        w'.kind.writes = true ∧ w'.loc = dest) ∧
+  (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₂ : Ctx) (via : Cap),
+    steps[i]? = some (Step.wrap c₀ key₀ dest) → steps[j]? = some (Step.persist c₂ via) →
+    i < j → via.loc = dest →
     ∃ (k : Nat) (c₃ : Ctx) (via₂ : Cap) (w' : Event) (authBy₂ : Option Msg) (dur₂ : Nat),
       i < k ∧ k < j ∧ steps[k]? = some (Step.access c₃ via₂ w' authBy₂ dur₂) ∧
         w'.kind.writes = true ∧ w'.loc = dest)

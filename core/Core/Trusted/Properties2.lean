@@ -2,10 +2,8 @@ module
 
 public import Core.Trusted.Properties
 
-/-
-  Further guarantees of the reference machine: lock discipline, answer provenance, constant-time comparison,
-  order obligations and crash consistency. Each is a predicate on a single step in the state before it (`…At`) lifted to a
-  run with `AllSteps`, exactly like the guarantees in `Properties`.
+/- Further guarantees of the reference machine: lock discipline, answer provenance, constant-time comparison, order obligations and crash consistency. Each is a predicate on a single step in
+  the state before it (`…At`) lifted to a run with `AllSteps`, exactly like the guarantees in `Properties`.
 -/
 
 @[expose] public section
@@ -196,7 +194,7 @@ def Required (init : State) (steps : Run) : Prop := AllSteps init steps required
 /-- Crash consistency: a crash may come at any point where the hardware or the host may stop the machine,
     and wherever it comes the durable contents it falls back to satisfy the declared recovery invariant. -/
 def crashConsistentAt (decl : Decl) (s : State) : Step → Prop
-  | .crash => ∀ img : Loc → Nat, (∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty) → decl.recover img = true
+  | .crash => ∀ img : Loc → Nat, (∀ l, img l = s.durable l ∨ (l, img l) ∈ s.dirty ∨ img l = 0) → decl.recover img = true
   | _ => True
 
 /-- Crash consistency of a run: every step satisfies `crashConsistentAt` in the state before it. -/

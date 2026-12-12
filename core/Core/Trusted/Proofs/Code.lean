@@ -18,7 +18,7 @@ theorem Exec.allocFail_erfuellbar :
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
     0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Exec.allocFail 0 0 0 0 0 (fun _ => none) false ?_
-  rintro ⟨base, -, hdisj, -, hle⟩
+  rintro ⟨base, -, hdisj, -, hle, -⟩
   have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
   have h1' : 2 ^ 64 ≤ base ∨ base + 1 ≤ 0 := h1
   have hle' : base + 1 ≤ 2 ^ 64 := hle
@@ -35,7 +35,7 @@ theorem Exec.allocS_erfuellbar :
     State.empty (fun _ => 0) none,
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
     0, 0, 0, 0, 0, 0, fun _ => none, false, 0, ?_⟩
-  refine Exec.allocS 0 0 0 0 0 0 (fun _ => none) false 0 ?_ ?_ ?_ ?_
+  refine Exec.allocS 0 0 0 0 0 0 (fun _ => none) false 0 ?_ ?_ ?_ ?_ ?_
   · intro _ h2
     exact absurd h2 (fun hmod => by change (1 : Nat) % 512 = 0 at hmod; omega)
   · intro b cell hcell _
@@ -44,6 +44,8 @@ theorem Exec.allocS_erfuellbar :
     cases hcell
   · show (0 : Nat) + 1 ≤ 2 ^ 64
     omega
+  · intro b n h
+    cases h
 
 /-- The failure form of the reporting allocation is inhabited: one cell covering the whole address word
     admits no further allocation. -/
@@ -59,7 +61,7 @@ theorem Exec.allocSFail_erfuellbar :
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
     0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Exec.allocSFail 0 0 0 0 0 0 (fun _ => none) false ?_
-  rintro ⟨base, -, hdisj, -, hle⟩
+  rintro ⟨base, -, hdisj, -, hle, -⟩
   have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
   have h1' : 2 ^ 64 ≤ base ∨ base + 1 ≤ 0 := h1
   have hle' : base + 1 ≤ 2 ^ 64 := hle

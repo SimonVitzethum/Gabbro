@@ -3,12 +3,9 @@ module
 public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Axiomatic.Execution
 
-/-
-  Further guarantees of machine B stated over the event graph alone: memory limits (at every event, the
-  cells a domain owns that are alive there take together at most the domain's declared limit), labels of
-  stored data (no write stores data above the label of its cell), outside clearance (no handle granted to
-  an outside party names a cell above the party's clearance), shares kept to their parties, hold limits of
-  locks, declared clauses kept, and typed access.
+/- Further guarantees of machine B stated over the event graph alone: memory limits (at every event, the cells a domain owns that are alive there take together at most the domain's declared
+  limit), labels of stored data (no write stores data above the label of its cell), outside clearance (no handle granted to an outside party names a cell above the party's clearance), shares
+  kept to their parties, hold limits of locks, declared clauses kept, and typed access.
 -/
 
 @[expose] public section
@@ -50,12 +47,16 @@ def StoresWithinLabel (x : Execution) : Prop :=
     spawns an outside party (so none forces one out), as in A: forcing out a guest never stops a bus master. -/
 def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
   (∀ i c d h, ((∃ a, x.event i = some (.grant c d h a)) ∨ x.event i = some (.share c d h)) →
-    outside d = true → (∀ lb, x.CellLabel h lb → Flows lb (clearance d)) ∧
+    outside d = true → (∃ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose) ∧
+      (∀ lb, x.CellLabel h lb → Flows lb (clearance d)) ∧
       (∀ a size owner l purpose, ¬ x.Created a h.base size h.gen owner l .key purpose) ∧
       ∀ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose →
         h.base % hw.pageWords = 0 ∧ size % hw.pageWords = 0) ∧
   (∀ i c d h a, x.event i = some (.grant c d h a) → outside c = false → outside d = false →
     (d = 0 ∨ ∃ s c₀ dm, x.event s = some (.spawn c₀ d dm) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) ∧
+    ∀ e, e < i → (x.event e = some (.endCtx d) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ d hs)) →
+      ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash) ∧
+  (∀ i c d h, x.event i = some (.share c d h) → outside c = false → outside d = false →
     ∀ e, e < i → (x.event e = some (.endCtx d) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ d hs)) →
       ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash) ∧
   ∀ i c c' d, x.event i = some (.spawn c c' d) → outside c' = false

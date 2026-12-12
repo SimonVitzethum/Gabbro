@@ -3,30 +3,19 @@ module
 public import Core.Trusted.Axiomatic.ThreadBase
 public import Core.Trusted.Axiomatic.OfEvents
 
-/-
-  Machine B executes code too, without machine A. An execution of a program is an event graph whose every
-  context follows the code from its entry: the events of a context, in program order, are the events its
-  instructions produce, each instruction followed by its tick, which carries its duration as the state of
-  its domain's timing cell gives it, and its touch, which changes that state, with every choice
-  the code leaves open read off the graph — a load returns the value of the write it reads from (zero when it
-  names none), a picked handle is the one at the picked position of the handles the context holds there, in
-  the order machine A keeps them, a taken answer, and the answer an effect takes as its authority, is the newest answer of its question the context received since the last crash. Answers may arrive at any point.
-  A crash may come at any point where the hardware or the host may stop the machine: it is ordered with every event, every context of the program that has not
-  ended starts again from its entry in the domain it started in, every word falls back to its durable
-  contents, every lock is free, and every question and answer before it is forgotten. Outside parties
-  write any word of any cell they hold, and touch any timing cell they share. The hardware may run any
-  instructions of a context transiently between two of its instructions; that changes only the timing cell
-  of its domain, as the instructions it runs touch it. A clock shows the wall clock of the ticks before it, and in a
-  time-partitioned domain the time of the ticks charged to that domain, each tick to the domain its context
-  is in there.
-  The runtime of the language is part of what an execution is:
-  allocations take fresh ranges and generations, a read returns an update of its word that every crash
-  since may have kept (zero when there is none) and none that a later update, which certainly holds at the
-  read, replaced along happens-before (writes to a word have no order beyond happens-before and the one order
-  of sequentially consistent accesses; the rest is in `Runtime`), a lock is held by one
-  context at a time, and an answer answers a question that was asked; `Runtime` lists every such assumption,
-  and nothing else is assumed: every guarantee of `Consistent` is then a claim about
-  the program.
+/- Machine B executes code too, without machine A. An execution of a program is an event graph whose every context follows the code from its entry: the events of a context, in program order,
+  are the events its instructions produce, each instruction followed by its tick, which carries its duration as the state of its domain's timing cell gives it, and its touch, which changes
+  that state, with every choice the code leaves open read off the graph — a load returns the value of the write it reads from (zero when it names none), a picked handle is the one at the
+  picked position of the handles the context holds there, in the order machine A keeps them, a taken answer, and the answer an effect takes as its authority, is the newest answer of its
+  question the context received since the last crash. Answers may arrive at any point. A crash may come at any point where the hardware or the host may stop the machine: it is ordered with
+  every event, every context of the program that has not ended starts again from its entry in the domain it started in, every word falls back to its durable contents, every lock is free, and
+  every question and answer before it is forgotten. Outside parties write any word of any cell they hold, and touch any timing cell they share. The hardware may run any instructions of a
+  context transiently between two of its instructions; that changes only the timing cell of its domain, as the instructions it runs touch it. A clock shows the wall clock of the ticks before
+  it, and in a time-partitioned domain the time of the ticks charged to that domain, each tick to the domain its context is in there. The runtime of the language is part of what an execution
+  is: allocations take fresh ranges and generations, a read returns an update of its word that every crash since may have kept (zero when there is none) and none that a later update, which
+  certainly holds at the read, replaced along happens-before (writes to a word have no order beyond happens-before and the one order of sequentially consistent accesses; the rest is in
+  `Runtime`), a lock is held by one context at a time, and an answer answers a question that was asked; `Runtime` lists every such assumption, and nothing else is assumed: every guarantee of
+  `Consistent` is then a claim about the program.
 -/
 
 @[expose] public section
@@ -41,6 +30,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (base gen owner : Nat) :
       x.DomainAt c i owner → (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       base + t.reg size ≤ 2 ^ 64 →
+      (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)) →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout)
@@ -124,7 +114,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         base + t.reg size ≤ 2 ^ 64 ∧
         (∀ b sz gen st, x.cellsAt i b = some (sz, gen, st) → st ≠ CellState.freed →
           b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
-        (∀ gen, ¬ x.BlockedAt base gen i)) →
+        (∀ gen, ¬ x.BlockedAt base gen i) ∧
+        (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n))) →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout exec)
@@ -134,6 +125,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (base gen owner : Nat) :
       x.DomainAt c i owner → (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       base + t.reg size ≤ 2 ^ 64 →
+      (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)) →
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout)
@@ -144,7 +136,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         base + t.reg size ≤ 2 ^ 64 ∧
         (∀ b sz gen st, x.cellsAt i b = some (sz, gen, st) → st ≠ CellState.freed →
           b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
-        (∀ gen, ¬ x.BlockedAt base gen i)) →
+        (∀ gen, ¬ x.BlockedAt base gen i) ∧
+        (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n))) →
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout exec)
