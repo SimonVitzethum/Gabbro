@@ -22,16 +22,16 @@ def hShB : Handle := ⟨0, 0, true⟩
 
 
 /-- The event list for hygiene independence: a key allocation, then a read of it. -/
-def evsShB : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .share 1 2 hShB]
+def evsShB : List Ev := [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .share 1 0 hShB]
 
 /-- The run for hygiene independence. -/
 def xShB : Execution := Execution.ofList evsShB (fun _ => 0)
 
 /-- Every event of the unheld share run is one of its two list entries. -/
 theorem xShB_cases : ∀ i (e : Ev), xShB.event i = some e →
-    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) ∨ (i = 1 ∧ e = .share 1 2 hShB) := by
+    (i = 0 ∧ e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1))) ∨ (i = 1 ∧ e = .share 1 0 hShB) := by
   intro i e h
-  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .share 1 2 hShB] : List Ev)[i]? = some e := h
+  have h' : ([.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)), .share 1 0 hShB] : List Ev)[i]? = some e := h
   have hlt : i < 2 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   · simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
@@ -41,7 +41,7 @@ theorem xShB_cases : ∀ i (e : Ev), xShB.event i = some e →
 
 /-- Membership in the share list is one of the two entries. -/
 theorem xShB_mem_cases : ∀ {e : Ev}, e ∈ evsShB →
-    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) ∨ e = .share 1 2 hShB := by
+    e = .alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) ∨ e = .share 1 0 hShB := by
   intro e he
   simp only [evsShB, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he
@@ -466,7 +466,7 @@ theorem indepShareBad : (∀ j, j < bLegCount → j ≠ 23 → (bFullList xShB P
     ¬ (bFullList xShB PShareBad).getD 23 True := by
   refine ⟨bFull_of (fun j hj _ => xShB_guarantees j hj) extraShareBad, fun h => ?_⟩
   have h' : SharesConfined xShB := h
-  obtain ⟨⟨s, _, hg, _⟩, _⟩ := h' 1 1 2 hShB rfl
+  obtain ⟨⟨s, _, hg, _⟩, _⟩ := h' 1 1 0 hShB rfl
   rcases hg with ⟨_, _, _, _, _, _, _, hes, _⟩ | ⟨_, _, hes⟩ | ⟨_, hes⟩ | ⟨_, hes, _⟩ | ⟨_, _, hes, _⟩ <;>
     rcases xShB_cases s _ hes with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
 
