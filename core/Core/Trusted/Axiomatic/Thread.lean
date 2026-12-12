@@ -111,8 +111,9 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       Emits x hw dur c i t (.mac r key data purpose)
         (.crypto c (t.cap key) none purpose none (dur (.mac r key data purpose)) none)
         (t.putRel r (hw.mac (hw.keyOf (t.cap key).base (t.cap key).gen) (t.reg data)) (t.lab data)).next
-  /-- The handles that pass are those the context forced out holds there. -/
-  | preempt (r : Reg) : t.reg r ≠ c →
+  /-- The handles that pass are those the context forced out holds there; a context that still holds a lock or a ticket is not forced out. -/
+  | preempt (r : Reg) : t.reg r ≠ c → (∀ l rk, (x.locksAt i) l ≠ some (t.reg r, rk)) ∧
+      (∀ l, (x.ticketsAt i).1 (t.reg r) l = none) →
       Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
         (t.put r (distinct (x.heldList (t.reg r) i)).length 0).next
   /-- An allocation no base admits at `i`: every aligned base within the address word overlaps a blocked

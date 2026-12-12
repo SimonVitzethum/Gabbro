@@ -273,7 +273,7 @@ def outsideClearAt (decl : Decl) (hw : Hw) (s : State) : Step → Prop
   | .share c d cap => (decl.outside d = true → (∃ cell, s.cells cap.loc = some cell) ∧ Flows ((s.cells cap.loc).elim 0 Cell.label) (decl.clearance d) ∧
       (∀ cell, s.cells cap.loc = some cell → cell.kind ≠ .key) ∧
       ∀ cell, s.cells cap.loc = some cell → cap.loc % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0) ∧
-      (decl.outside c = false → decl.outside d = false → s.ended d = false)
+      (decl.outside c = false → decl.outside d = false → s.started d = true ∧ s.ended d = false)
   | .spawn _ c' _ => decl.outside c' = false
   | .preempt _ c' => decl.device c' = false
   | _ => True
