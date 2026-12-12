@@ -111,22 +111,6 @@ theorem splitChars_joinWords {ws : List (List Char)} (h : ∀ w ∈ ws, WordOk w
       simp only [List.filter_cons, hne, Bool.not_false, ite_true]
       exact congrArg (List.cons w) (ih hws)
 
-theorem numWord_ne_nil (n : Nat) : numWord n ≠ [] := by
-  cases n with
-  | zero =>
-    have h0 : numWord 0 = ['0'] := by simp only [numWord]
-    rw [h0]
-    exact List.cons_ne_nil _ _
-  | succ n =>
-    intro hcon
-    have h1 : numWord (n + 1) = numWord ((n + 1) / 10) ++
-        [['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'][(n + 1) % 10]'(Nat.mod_lt _ (by decide))] := by
-      simp only [numWord]
-    have hlen := congrArg List.length hcon
-    rw [h1] at hlen
-    simp only [List.length_append, List.length_singleton, List.length_nil] at hlen
-    exact absurd hlen (Nat.succ_ne_zero _)
-
 theorem isAlphanum_of_isDigit {c : Char} (hd : c.isDigit) : c.isAlphanum = true := by
   show (c.isAlpha || c.isDigit) = true
   rw [Bool.or_eq_true]
