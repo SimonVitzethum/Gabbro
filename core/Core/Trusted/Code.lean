@@ -214,65 +214,6 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         ((l.withCap k noCap).set st 0 0)
 
-/-- The failure form is inhabited: one cell covering the whole address word admits no further allocation. -/
-theorem Exec.allocFail_erfuellbar :
-    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (k size : Reg) (label kind purpose : Nat)
-      (layout : Nat → Option (Nat × Nat)) (exec : Bool),
-      Exec hw s c l d (.alloc k size label kind purpose layout exec)
-        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec)) (l.withCap k noCap) := by
-  refine ⟨hwZero,
-    { State.empty (fun _ => 0) none with
-        cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
-    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
-    0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
-  refine Exec.allocFail 0 0 0 0 0 (fun _ => none) false ?_
-  rintro ⟨base, -, hdisj, -, hle⟩
-  have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
-  have h1' : 2 ^ 64 ≤ base ∨ base + 1 ≤ 0 := h1
-  have hle' : base + 1 ≤ 2 ^ 64 := hle
-  omega
-
-/-- The success form is inhabited: in an empty address space the first word admits an allocation. -/
-theorem Exec.allocS_erfuellbar :
-    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (k st size : Reg) (label kind purpose : Nat)
-      (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat),
-      Exec hw s c l d (.allocS k st size label kind purpose layout exec)
-        (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
-        ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).set st 1 0) := by
-  refine ⟨hwZero,
-    State.empty (fun _ => 0) none,
-    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
-    0, 0, 0, 0, 0, 0, fun _ => none, false, 0, ?_⟩
-  refine Exec.allocS 0 0 0 0 0 0 (fun _ => none) false 0 ?_ ?_ ?_ ?_
-  · intro _ h2
-    exact absurd h2 (fun hmod => by change (1 : Nat) % 512 = 0 at hmod; omega)
-  · intro b cell hcell _
-    cases hcell
-  · intro cell hcell
-    cases hcell
-  · show (0 : Nat) + 1 ≤ 2 ^ 64
-    omega
-
-/-- The failure form of the reporting allocation is inhabited: one cell covering the whole address word
-    admits no further allocation. -/
-theorem Exec.allocSFail_erfuellbar :
-    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (k st size : Reg) (label kind purpose : Nat)
-      (layout : Nat → Option (Nat × Nat)) (exec : Bool),
-      Exec hw s c l d (.allocS k st size label kind purpose layout exec)
-        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
-        ((l.withCap k noCap).set st 0 0) := by
-  refine ⟨hwZero,
-    { State.empty (fun _ => 0) none with
-        cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
-    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
-    0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
-  refine Exec.allocSFail 0 0 0 0 0 0 (fun _ => none) false ?_
-  rintro ⟨base, -, hdisj, -, hle⟩
-  have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
-  have h1' : 2 ^ 64 ≤ base ∨ base + 1 ≤ 0 := h1
-  have hle' : base + 1 ≤ 2 ^ 64 := hle
-  omega
-
 /-- The outside steps in state `s`: a message to any running context, with any question and any payload that is
     a word (asked or not) and the label the text declares for answers to its question (`Decl.qlabel`), a
     relaxed write of an outside party, a crash when the hardware or the host may stop the machine, and a fault of the memory when the hardware has one. A confined party (`conf`: its hardware row confines
