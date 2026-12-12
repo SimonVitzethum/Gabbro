@@ -176,7 +176,6 @@ theorem cryptoNonce_reads {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
         subst h3
         subst hp
         subst hd
-        rw [hri]
         exact ⟨key', algo', rfl, hnf'⟩
     | _ =>
       rw [hri] at hs
