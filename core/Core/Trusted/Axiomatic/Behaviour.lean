@@ -103,11 +103,9 @@ def Ev.GivesTo (c : Ctx) : Ev → Prop
     environment chose (an allocation: the address an allocator or a host picks, as address-space layout
     randomisation does, differs between runs), a handle an outside party gives, a read of a word an outside
     party wrote or the memory changed by a fault, or a read of a word written before the last crash (what an
-    earlier start left in durable memory). A clock reading is no input, and its value stays in the course
-    (`Ev.untimed` keeps it): so the goal's determinism leg premises `Code.ClockFree` — a deterministic program
-    reads no clock whose value can differ between runs. -/
+    earlier start left in durable memory), or a clock reading (the time it observes comes from the hardware). -/
 def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
-  (∃ c m, x.event i = some (.recv c m)) ∨
+  (∃ c m, x.event i = some (.recv c m)) ∨ (∃ c v, x.event i = some (.clockRead c v)) ∨
   (∃ c base size gen o l k p d ly, x.event i = some (.alloc c base size gen o l k p d ly)) ∨
   (∃ e, x.event i = some e ∧ outside e.ctx = true ∧ ∃ c, e.GivesTo c) ∨
     ∃ e j, x.event i = some e ∧ e.ReadsFrom j ∧
