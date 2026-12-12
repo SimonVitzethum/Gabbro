@@ -90,16 +90,15 @@ def Execution.envUpTo (x : Execution) (outside : Ctx → Bool) (n : Option Nat) 
     | .access _ ev _ _ => if outside ev.ctx = true ∧ ev.kind.writes = true then some e.untimed else none
     | _ => none
 
-/-- Faults are masked: every execution in `E` with at most `k` faults of the memory has a fault-free
-    execution in `E` in which every context received the answers and sent the messages it did, in the same
-    order (as on S): exactly these when it detected no fault, and at least those before its detection at the
-    point `p` (after a fault came) when it detected one; with `p` none faults are corrected and never detected.
+/-- Faults of memory are masked: every execution in `E` with at most `k` faults of the memory has an execution
+    in `E` free of faults of memory (faults of registers may occur in it, and `envUpTo` fixes them to those of
+    the faulty execution) in which every context received the answers, sent the messages and wrote memory it
+    did, in the same order of those events: exactly when it detected no fault, and at least those before its
+    detection at the point `p` when it detected one; with `p` none faults are corrected and never detected.
     After its detection a context follows its own fault logic, under every other guarantee. The point `p` is a
-    detection of faults only: no fault-free execution in `E` ever marks it, so a program cannot mask nothing by
-    marking it where no fault came. The fault-free execution has exactly the other choices of the environment and
-    the hardware the execution made that `envUpTo` lists (as on S), up to the last detection when a context detected a
-    fault (after it the contexts that detected follow their fault logic, and the environment answers what they
-    do): it invents none of them to stand in for a fault. -/
+    detection of faults of memory only: no memory-fault-free execution in `E` ever marks it. The comparison
+    execution has exactly the other choices of the environment and the hardware that `envUpTo` lists, up to
+    the last detection when a context detected a fault: it invents none of them to stand in for a fault. -/
 def FaultsMasked (E : Execution → Prop) (outside : Ctx → Bool) (k : Nat) (p : Option Nat) : Prop :=
   (∀ pt, p = some pt → ∀ y, E y → (∀ i l v, y.event i ≠ some (.fault l v)) → ∀ i c, y.event i ≠ some (.mark c pt)) ∧
   ∀ x, E x → x.FaultsAtMost k → ∃ y, E y ∧ (∀ i l v, y.event i ≠ some (.fault l v)) ∧
@@ -107,8 +106,10 @@ def FaultsMasked (E : Execution → Prop) (outside : Ctx → Bool) (k : Nat) (p 
       | some n => x.envUpTo outside (some n) <+: y.envUpTo outside none
       | none => y.envUpTo outside none = x.envUpTo outside none) ∧
     ∀ c es es', x.BeforeDetection Ev.untimed c p es → y.ThreadIs Ev.untimed c es' →
-      es.filter (fun e => e.isSend || e.isRecv) <+: es'.filter (fun e => e.isSend || e.isRecv) ∧
+      es.filter (fun e => e.isSend || e.isRecv || e.isAccessWrite) <+:
+        es'.filter (fun e => e.isSend || e.isRecv || e.isAccessWrite) ∧
       ((∀ i e, x.detects p i = true → x.event i = some e → e.ctx ≠ c) →
-        es.filter (fun e => e.isSend || e.isRecv) = es'.filter (fun e => e.isSend || e.isRecv))
+        es.filter (fun e => e.isSend || e.isRecv || e.isAccessWrite) =
+          es'.filter (fun e => e.isSend || e.isRecv || e.isAccessWrite))
 
 end Gabbro.Core.Axiomatic

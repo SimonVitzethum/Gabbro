@@ -3,10 +3,12 @@ module
 public import Core.Trusted.Axiomatic.Flow
 
 /-
-  Consistency of one run of machine B: the run is well formed and satisfies every guarantee that is a
-  property of a single event graph. `d` is the declared constant duration of comparisons, `budget` the
-  budget of each domain and `recover` the declared recovery invariant and `outside`
-  the outside parties. The relational guarantees compare sets of runs (`Secrecy`).
+  Consistency of one run of machine B: the run is well formed and satisfies the 19 core single-run
+  guarantees of `GuaranteeList`. The full single-run set of the goal (`CodeModel.BGuarantees` in
+  `Goal/Legs2`) adds the remaining legs stated there (limits, clauses, clearance, shares, releases,
+  typing, protocols, reach, `AskOnce`, `SpawnsConfined`, `LockRanked`, `ErasesOrdered`, `CrashScoped`,
+  `SwitchesDeclared`); `d` is the constant duration, `budget` the domain budgets, `recover` the recovery
+  invariant and `outside` the outside parties. Relational guarantees compare sets of runs (`Secrecy`).
 -/
 
 @[expose] public section

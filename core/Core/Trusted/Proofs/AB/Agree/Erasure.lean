@@ -270,7 +270,8 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       decl.outside e.ctx = false → w < i →
       (∃ n size label kind purpose, (readX dom dR run).Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly', w < u → u < i →
-        (readX dom dR run).event u ≠ some (.alloc c' h.base size' gen' o' l' k' p' d'' ly')) →
+        (readX dom dR run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly') →
+          (readX dom dR run).KeepsAt u ∧ e.loc < h.base + size') →
       (∃ z, ((readX dom dR run).Zeroes z e.loc ∨ ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, (readX dom dR run).event k = some .crash ∧ w < k ∧ k < i) ∧
         ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
@@ -309,14 +310,13 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     have hown : cu.owner = d := hinj.2.2.2.2.1
     have hlb : cu.label = label := hinj.2.2.2.2.2.1
     -- the cell is still the newest at its base when the switch comes
-    obtain ⟨cell', hc', ho', hl', hs'⟩ := cell_fields_stay (dom := dom) (dR := dR) (m := w) (i - w) (by omega) hcu
+    obtain ⟨cell', hc', ho', hl', hcov'⟩ := cell_fields_keeps (dom := dom) (dR := dR) (m := w) hlo hhi (i - w)
+      (by omega) hcu
       (fun k h1 h2 c0 size0 lb0 kd0 p0 du0 ly0 ex0 hk => by
-        rcases Nat.lt_or_ge w k with hwk | hwk
-        · exact hnoalloc k _ _ _ _ _ _ _ _ _ hwk (by omega) (ev_of_run (dom := dom) (dR := dR) hk)
-        · have : k = w := by omega
-          subst this
-          rw [hgetw] at hk
-          cases hk)
+        have hkl : k < run.length := (List.getElem?_eq_some_iff.mp hk).1
+        have hkeepB : (readX dom dR run).KeepsAt k ∧ E.loc < v.loc + size0 :=
+          hnoalloc k _ _ _ _ _ _ _ _ _ (by omega) (by omega) (ev_of_run (dom := dom) (dR := dR) hk)
+        exact ⟨(keepsAt_run hR hk).mp hkeepB.1, hkeepB.2⟩)
     rw [show w + (i - w) = i by omega] at hc'
     -- A records the write
     have hrec : (cw, E.loc) ∈ ((State.empty dom dR).after (run.take (w + 1))).written := by
@@ -332,8 +332,15 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       have her := allSteps_at hR.guar.erasure hil
       rw [List.getElem?_eq_getElem hil] at hri
       rw [Option.some.inj hri] at her
-      have := her.1 v.loc cell' hc' (by rw [ho', hown, hdc]) (by rw [hl', hlb]; exact hlab) cw E.loc hin hlo
-        (by rw [hs']; exact hhi)
+      have hpos : 0 < cell'.label := by
+        by_contra hz
+        have hz0 : cell'.label = 0 := by omega
+        rw [hz0] at hl'
+        unfold Flows at hl'
+        simp only [Nat.and_zero] at hl'
+        rw [hlb] at hl'
+        omega
+      have := her.1 v.loc cell' hc' (by rw [ho', hown, hdc]) hpos cw E.loc hin hlo hcov'
       rw [← hctxw] at this
       rw [this] at hout
       cases hout

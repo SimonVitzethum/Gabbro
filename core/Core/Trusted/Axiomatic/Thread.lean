@@ -11,22 +11,19 @@ public import Core.Trusted.Axiomatic.OfEvents
   the code leaves open read off the graph — a load returns the value of the write it reads from (zero when it
   names none), a picked handle is the one at the picked position of the handles the context holds there, in
   the order machine A keeps them, a taken answer, and the answer an effect takes as its authority, is the newest answer of its question the context received since the last crash. Answers may arrive at any point.
-  A crash may come at any point where the hardware or the host may stop the machine: it is ordered with every event, every context of the program that has not
-  ended starts again from its entry in the domain it started in, every word falls back to its durable
-  contents, every lock is free, and every question and answer before it is forgotten. Outside parties
-  write any word of any cell they hold, and touch any timing cell they share. The hardware may run any
-  instructions of a context transiently between two of its instructions; that changes only the timing cell
-  of its domain, as the instructions it runs touch it. A clock shows the wall clock of the ticks before it, and in a
-  time-partitioned domain the time of the ticks charged to that domain, each tick to the domain its context
-  is in there.
+  A crash may come at any point where the hardware or the host may stop the machine: it is ordered with every event, every context that has not ended starts again
+  from its entry in its starting domain, every word falls back to its durable contents, every lock is free, and every earlier question and answer is forgotten.
+  Outside parties write any word of any cell they hold and touch any timing cell they share. The hardware may run instructions transiently between two of a
+  context; that changes only the timing cell of its domain. A clock shows the wall clock of the ticks before it, and in a time-partitioned domain the time
+  of the ticks charged to that domain, each tick to the domain its context is in there.
   The runtime of the language is part of what an execution is:
   allocations take fresh ranges and generations, a read returns an update of its word that every crash
   since may have kept (zero when there is none) and none that a later update, which certainly holds at the
   read, replaced along happens-before (writes to a word have no order beyond happens-before and the one order
-  of sequentially consistent accesses; the rest is in `Runtime`), a lock is held by one
-  context at a time, and an answer answers a question that was asked; `Runtime` lists every such assumption,
-  and nothing else is assumed: every guarantee of `Consistent` is then a claim about
-  the program.
+  of sequentially consistent accesses; the rest is in `Runtime`), and a lock is held by one context at a
+  time. Answers may arrive unasked, as in A; only an answer an effect cites is bound: `AuthIdx` gives it the
+  newest answer to its question the context received since the last crash, and `AskProvenance` with
+  `Current` check the cited answer. Nothing else is assumed: every guarantee is then a claim about the program.
 -/
 
 @[expose] public section

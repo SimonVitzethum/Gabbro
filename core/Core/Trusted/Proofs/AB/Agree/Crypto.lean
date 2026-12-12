@@ -316,7 +316,42 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             · exact stepHb_read hR hkf
             · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                 ⟨_, _, _, _, _, _, via, hr, hend, hb'.trans hncl, hgt, hkf⟩))))))))).elim
-        refine ⟨hHolds, fun j c' key'' nonce'' purpose' algo'' d' nf'' hne hej hkb hkg nl' hn'' => ?_⟩
+        have hReads : (∃ w, nf = some w ∧ (readX dom dR run).Updates w nl0 ∧
+            (readX dom dR run).UpdateValue w (((State.empty dom dR).after (run.take i)).word nl0) ∧ w < i ∧
+            ¬ Hb (readX dom dR run) i w ∧ (readX dom dR run).Survives w nl0 i ∧
+            ∀ u, (readX dom dR run).Updates u nl0 → Hb (readX dom dR run) w u →
+              Hb (readX dom dR run) u i → ¬ (readX dom dR run).SurelySurvives u nl0 i) ∨
+          (nf = none ∧ ((State.empty dom dR).after (run.take i)).word nl0 = 0 ∧
+            ∀ u, (readX dom dR run).Updates u nl0 → Hb (readX dom dR run) u i →
+              ¬ (readX dom dR run).SurelySurvives u nl0 i) := by
+          have hstarted : ((State.empty dom dR).after (run.take i)).started c = true := by
+            have ho := allSteps_at hR.origin hil
+            rw [List.getElem?_eq_getElem hil] at ho hr
+            rw [Option.some.inj hr] at ho
+            rcases ho with ⟨c0, hst, _, _, hc, _⟩ | ho | ⟨ht, _, _, _⟩
+            · rw [hc]
+              exact hst
+            · exact (ho : False).elim
+            · cases ht
+          have hE := emitCtx_of hR hil (he : (readRun (State.empty dom dR) [] run)[i]? = _) rfl rfl hstarted
+          have hra := readsAt_of hE nl0
+          have hnf : nf = visibleUpdate ((State.empty dom dR).after (run.take i)).durRegion
+              (readRun (State.empty dom dR) [] (run.take i)) nl0 := by
+            obtain ⟨_, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
+            rw [List.getElem?_eq_getElem hil] at hr
+            rw [Option.some.inj hr] at hs
+            injection hs with _ _ _ _ _ _ hnf'
+            exact hnf'.symm
+          rw [hnf]
+          cases hv : visibleUpdate ((State.empty dom dR).after (run.take i)).durRegion
+              (readRun (State.empty dom dR) [] (run.take i)) nl0 with
+          | none =>
+            rw [hv] at hra
+            exact Or.inr ⟨rfl, hra.1, hra.2⟩
+          | some w =>
+            rw [hv] at hra
+            exact Or.inl ⟨w, rfl, hra.1, hra.2.1, hra.2.2.1, hra.2.2.2.1, hra.2.2.2.2.1, hra.2.2.2.2.2⟩
+        refine ⟨hHolds, hReads, fun j c' key'' nonce'' purpose' algo'' d' nf'' hne hej hkb hkg nl' hn'' => ?_⟩
         · obtain ⟨K, NJ, AJ, hrj, hK, hNJ, _⟩ := run_crypto_of hej
           have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hrj).1
           have hKl : K.loc = key'.loc := by
