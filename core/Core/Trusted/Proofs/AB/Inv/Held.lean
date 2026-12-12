@@ -183,7 +183,7 @@ theorem readStep_protect_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h
 theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Nat} {c : Ctx} {cap : Cap}
     (hev : x.event n = some (readStep s pre r)) (hl : x.Loses c (toHandle cap) n)
     (h : cap ∈ (Step.apply s r).held c) : NewHeld s c cap r := by
-  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | he | he | he | ⟨c₀, hs, he⟩ <;> rw [hev] at he <;>
+  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | he | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩ <;> rw [hev] at he <;>
     have he := Option.some.inj he
   · obtain ⟨cap0, auth, rfl, hh⟩ := readStep_grant_inv he
     have hc := toHandle_inj hh
@@ -237,6 +237,11 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
     exact absurd h List.not_mem_nil
   · obtain ⟨rfl, -⟩ := readStep_preempt_inv he
     change cap ∈ (if c = c then [] else _) at h
+    rw [if_pos rfl] at h
+    exact absurd h List.not_mem_nil
+  · have hr : r = .switchDomain c d := by cases r <;> first | rfl | cases he
+    subst hr
+    change cap ∈ (if c = c then [] else s.held c) at h
     rw [if_pos rfl] at h
     exact absurd h List.not_mem_nil
 
