@@ -532,11 +532,11 @@ theorem wrcEx_kohaerent : ∀ a b, Hb wrcEx a b → ¬ Eco wrcEx (fun _ _ => Fal
       | inl he => cases he.1
       | inr he =>
           cases he with
-          | inl he => cases he.1
+          | inl he => cases he.2
           | inr he =>
               cases he with
               | inl he => cases he.1
-              | inr he => cases he.2
+              | inr he => cases he.1
   | inr hh =>
       obtain ⟨rfl, rfl⟩ := hh
       cases wrcEx_eco_cases heco with
@@ -588,11 +588,16 @@ theorem wrcEx_atom : ∀ (w u w' : Nat), Rf wrcEx w u → IsRmw wrcEx u →
   intro w u w' hrf hrmw _hco
   obtain ⟨h1, e1, a1, d1, hev, hkind⟩ := hrmw
   cases wrcEx_rf_cases hrf with
-  | inl hc => obtain ⟨-, rfl⟩ := hc
-  | inr hc => obtain ⟨-, rfl⟩ := hc
-  rcases wrcEx_event_cases hev with ⟨h1c, h2⟩ | ⟨h1c, h2⟩ | ⟨h1c, h2⟩ | ⟨h1c, h2⟩ |
-    ⟨h1c, h2⟩ <;>
-    cases h1c <;> cases h2 <;> cases hkind
+  | inl hc =>
+      obtain ⟨-, rfl⟩ := hc
+      rcases wrcEx_event_cases hev with ⟨h1c, h2⟩ | ⟨h1c, h2⟩ | ⟨h1c, h2⟩ | ⟨h1c, h2⟩ |
+        ⟨h1c, h2⟩ <;>
+        cases h1c <;> cases h2 <;> cases hkind
+  | inr hc =>
+      obtain ⟨-, rfl⟩ := hc
+      rcases wrcEx_event_cases hev with ⟨h1c, h2⟩ | ⟨h1c, h2⟩ | ⟨h1c, h2⟩ | ⟨h1c, h2⟩ |
+        ⟨h1c, h2⟩ <;>
+        cases h1c <;> cases h2 <;> cases hkind
 
 /-- The WRC execution at relaxed orders satisfies the RC11-shaped consistency of machine B at
     the empty write order. -/
@@ -600,7 +605,7 @@ theorem wrcEx_consistent : Rc11ConsistentB wrcEx (fun _ _ => False) :=
   ⟨wrcEx_wellFormed, wrcEx_readsFromReal, wrcEx_sourcesWrite, wrcEx_coWellFormed,
     wrcEx_kohaerent, wrcEx_atom, wrcEx_psc_acyclic, wrcEx_ohneLB⟩
 
-"/-- But the WRC execution is not TSO-consistent: reads-from (0→1, 2→3), program order (1→2,
+/-- But the WRC execution is not TSO-consistent: reads-from (0→1, 2→3), program order (1→2,
     3→4, neither write-to-read) and the initial reads-before edge (4→0) close a TSO cycle. -/
 theorem wrcEx_not_tso : ¬ TsoConsistentB wrcEx (fun _ _ => False) := by
   rintro ⟨_, hacyc⟩
@@ -608,7 +613,7 @@ theorem wrcEx_not_tso : ¬ TsoConsistentB wrcEx (fun _ _ => False) := by
   apply Reach.trans (b := 1)
   · exact Reach.step (Or.inr (Or.inl ⟨_, _, _, _, rfl, rfl⟩))
   · apply Reach.trans (b := 2)
-    · exact Reach.step (Or.inl ⟨⟨rfl, rfl⟩, by
+    · exact Reach.step (Or.inl ⟨Or.inl ⟨rfl, rfl⟩, by
         rintro ⟨⟨h1, e1, a1, d1, hev, hkind⟩, -⟩
         rcases wrcEx_event_cases hev with ⟨h1c, h2⟩ | ⟨h1c, h2⟩ | ⟨h1c, h2⟩ | ⟨h1c, h2⟩ |
           ⟨h1c, h2⟩ <;>
@@ -618,15 +623,17 @@ theorem wrcEx_not_tso : ¬ TsoConsistentB wrcEx (fun _ _ => False) := by
     · apply Reach.trans (b := 3)
       · exact Reach.step (Or.inr (Or.inl ⟨_, _, _, _, rfl, rfl⟩))
       · apply Reach.trans (b := 4)
-        · exact Reach.step (Or.inl ⟨⟨rfl, rfl⟩, by
+        · exact Reach.step (Or.inl ⟨Or.inr ⟨rfl, rfl⟩, by
             rintro ⟨⟨h1, e1, a1, d1, hev, hkind⟩, -⟩
             rcases wrcEx_event_cases hev with ⟨h1c, h2⟩ | ⟨h1c, h2⟩ | ⟨h1c, h2⟩ | ⟨h1c, h2⟩ |
               ⟨h1c, h2⟩ <;>
               cases h1c <;> cases h2 <;> cases hkind with
             | inl h => cases h
             | inr h => cases h⟩)
-        · exact Reach.step (Or.inr (Or.inr (Or.inr (Or.inl
-            ⟨⟨_, _, _, _, rfl, Or.inl rfl, rfl⟩, ⟨_, _, _, _, rfl, Or.inl rfl⟩,
-              ⟨0, ⟨_, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, rfl, rfl⟩⟩, by decide⟩))))
+        · refine Reach.step (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_, ?_, ?_⟩))))
+          · exact ⟨_, _, _, _, rfl, Or.inl rfl, rfl⟩
+          · exact ⟨_, _, _, _, rfl, Or.inl rfl⟩
+          · exact ⟨0, ⟨_, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, rfl, rfl⟩⟩
+          · decide
 
 end Gabbro.Core.Ref
