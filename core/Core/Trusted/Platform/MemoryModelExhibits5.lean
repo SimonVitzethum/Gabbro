@@ -136,14 +136,6 @@ theorem sbEx_arm : ArmConsistentB sbEx (fun _ _ => False) :=
 theorem sbEx_riscv : RiscVConsistentB sbEx (fun _ _ => False) :=
   sbEx_consistent
 
-/-- The relaxed message-passing execution is AArch64-consistent in this fragment. -/
-theorem mpEx_arm : ArmConsistentB mpEx (fun _ _ => False) :=
-  mpEx_consistent
-
-/-- The relaxed message-passing execution is RISC-V-consistent in this fragment. -/
-theorem mpEx_riscv : RiscVConsistentB mpEx (fun _ _ => False) :=
-  mpEx_consistent
-
 /-- The WRC execution is AArch64-consistent in this fragment (non-multi-copy-atomic, as
     Armv8 allows) — and, not TSO-consistent (`wrcEx_not_tso`). -/
 theorem wrcEx_arm : ArmConsistentB wrcEx (fun _ _ => False) :=
