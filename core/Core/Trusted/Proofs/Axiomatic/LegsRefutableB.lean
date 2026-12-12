@@ -65,11 +65,11 @@ theorem linkedDlv_eq {k i j : Nat} (h : linkedDlv k i = some j) : k = 0 ∧ i = 
     exact ⟨hk.1, hk.2, rfl⟩
   · cases h
 
-theorem linked_sysExec : SysExecB (fun k x => x = linkedExecs k) 2 [oneLink] linkedExecs linkedDlv := by
+theorem linked_sysExec : SysExecB (fun k x => x = linkedExecs k) (fun _ _ => 0) 2 [oneLink] linkedExecs linkedDlv := by
   refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi => ?_, fun k k' i i' j h h' _ => ?_,
     fun j idx c m hj he _ => ?_, fun k _ => k, fun k i j _ hij hj => ?_, fun k i j x h hx => ?_⟩
   · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
-    exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl, _, rfl⟩
+    exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl, rfl⟩
   · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
     obtain ⟨_, rfl, rfl⟩ := linkedDlv_eq h'
     exact absurd hi (Nat.lt_irrefl 0)
