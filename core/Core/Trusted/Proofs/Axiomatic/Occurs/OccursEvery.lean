@@ -66,7 +66,7 @@ theorem occursAtRequire : occursX.event 40 = some (.require 0 9) := rfl
 theorem occursAtFence : occursX.event 36 = some (.fence 0 .na) := rfl
 theorem occursAtClause : occursX.event 37 = some (.clause 0 true) := rfl
 theorem occursAtFault : occursX.event 41 = some (.fault 1000 0) := rfl
-theorem occursAtLockWait : occursX.event 42 = some (.lockWait 0 7) := rfl
+theorem occursAtLockWait : occursX.event 30 = some (.lockWait 0 7) := rfl
 theorem occursAtTick : occursX.event 38 = some (.tick 0 0) := rfl
 theorem occursAtTouch : occursX.event 43 = some (.touch 0 0 0) := rfl
 theorem occursAtSpec : occursX.event 44 = some (.spec 0 0 0 0 0 []) := rfl
@@ -261,7 +261,7 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | quarantine _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 19, _, occursAtQuarantine, rfl⟩
   | endCtx _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 27, _, occursAtEndCtx, rfl⟩
   | fault _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 41, _, occursAtFault, rfl⟩
-  | lockWait _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 42, _, occursAtLockWait, rfl⟩
+  | lockWait _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 30, _, occursAtLockWait, rfl⟩
   | touch _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 43, _, occursAtTouch, rfl⟩
   | spec _ _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 44, _, occursAtSpec, rfl⟩
   | noise _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 45, _, occursAtNoise, rfl⟩
