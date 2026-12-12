@@ -1,11 +1,12 @@
 module
 
 public import Core.Trusted.Platform.MemoryModelExhibits
+public import Core.Trusted.Platform.MemoryModelArch
 
 /-
   TSO against the exhibits (PERFECT-MODEL §8 step M3): the store-buffering execution satisfies
   TSO consistency (its only TSO steps are the two initial reads-before edges, which do not
-  cycle), while the WRC execution below — thread 0 writes `x`, thread 1 reads `x` then writes
+  cycle), while the WRC execution in `MemoryModelExhibits4` — thread 0 writes `x`, thread 1 reads `x` then writes
   `y`, thread 2 reads `y` then reads `x` initially, all relaxed — satisfies RC11-shaped
   consistency but not TSO: the write-read-from chain and the initial reads-before edge close a
   cycle in the TSO order through program-order edges that are not write-to-read. That cycle is

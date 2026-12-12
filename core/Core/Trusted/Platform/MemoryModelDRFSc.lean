@@ -396,9 +396,11 @@ theorem linear_extension {r : Nat → Nat → Prop} (h : Acyclic r) :
     exact h a (Reach.step hab)
 
 /-- A sequentially consistent execution is an interleaving on one memory: there is a strict
-    total order of all indices extending program order and the write order, putting every read
-    after the write it reads, in which no other write to the read's location lies between the
-    two — every read reads the last write before it. -/
+    total order of all indices (in particular of the events below `size`) extending program
+    order and the write order, putting every read that names a source after the write it reads,
+    in which no other write to the read's location lies between the two — every such read reads
+    the last write before it. Initial reads are not covered by the last-write clause; they
+    stand before every write by `Rb`'s initial clause. -/
 theorem sc_verschraenkung {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hsc : ScConsistentB x co) :
     ∃ T : Nat → Nat → Prop, (∀ a b c, T a b → T b c → T a c) ∧ (∀ a, ¬ T a a) ∧
@@ -426,63 +428,5 @@ theorem sc_verschraenkung {x : Execution} {co : Nat → Nat → Prop}
           exact hirr _ hT
         have hrb : Rb x co r w' := Or.inl ⟨w, hrf, hmo, hne⟩
         exact absurd (htr _ _ _ hT (hext _ _ (Or.inr (Or.inr (Or.inr hrb))))) (hirr _)
-
-/-- One step of the TSO order: program order with write-to-read edges relaxed (the store
-    buffer), plus `rf`, `co` and `rb`. -/
-def TsoStep (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
-  (x.po a b ∧ ¬ (IsWrite x a ∧ IsRead x b)) ∨ Rf x a b ∨ co a b ∨ Rb x co a b
-
-/-- TSO consistency over a B execution: RC11-shaped consistency plus acyclicity of the TSO
-    order. The store-buffer relaxation is exactly the write-to-read program-order edges. -/
-def TsoConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
-  Rc11ConsistentB x co ∧ Acyclic (TsoStep x co)
-
-/-- Reachability is monotone in the step relation. -/
-theorem Reach_mono {r s : Nat → Nat → Prop} (h : ∀ a b, r a b → s a b) {a b : Nat} :
-    Reach r a b → Reach s a b := by
-  intro huv
-  induction huv with
-  | step hstep => exact Reach.step (h _ _ hstep)
-  | trans _ _ ih1 ih2 => exact Reach.trans ih1 ih2
-
-/-- Every TSO step is an SC step. -/
-theorem tsoStep_scStep {x : Execution} {co : Nat → Nat → Prop} {a b : Nat} :
-    TsoStep x co a b → ScStep x co a b := by
-  intro h
-  cases h with
-  | inl h => exact Or.inl h.1
-  | inr h => exact Or.inr h
-
-/-- Sequential consistency implies TSO consistency. -/
-theorem tso_of_sc {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) (hsc : ScConsistentB x co) : TsoConsistentB x co :=
-  ⟨hk, fun a ha => hsc a (Reach_mono (fun _ _ h => tsoStep_scStep h) ha)⟩
-
-/-- Placeholder for AArch64 consistency in this fragment: definitionally `Rc11ConsistentB`,
-    NOT the published Armv8 axiomatic model. Named divergences in this fragment: `ohneLB`
-    forbids load buffering without dependencies, which Armv8 allows (its preserved program
-    order does not preserve a plain cross-location read→write edge); coherence is stated over
-    B's `Hb`, whose hand-off edges Armv8's happens-before does not have in this form; and
-    `psc` imposes Lahav's `seq_cst` order, which Armv8 does not have. The alias records the
-    fragment boundary until dependencies and fences enter with the timed and low-level
-    forms; the exhibits below satisfy it because they satisfy `Rc11ConsistentB`. -/
-def ArmConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
-  Rc11ConsistentB x co
-
-/-- Placeholder for RISC-V 64 consistency in this fragment: definitionally
-    `Rc11ConsistentB`, NOT the published RVWMO model, with the same named divergences as
-    AArch64 (RVWMO's preserved program order likewise does not preserve a plain
-    cross-location read→write edge without a dependency, so load buffering is allowed
-    there and forbidden here by `ohneLB`). -/
-def RiscVConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
-  Rc11ConsistentB x co
-
-theorem arm_of_rc11 {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) : ArmConsistentB x co :=
-  hk
-
-theorem riscv_of_rc11 {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) : RiscVConsistentB x co :=
-  hk
 
 end Gabbro.Core.Ref

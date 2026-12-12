@@ -33,7 +33,9 @@ theorem TailReach.trans {r : Nat → Nat → Prop} {a b c : Nat} :
   | h1, .more h2 h3 => .more (TailReach.trans h1 h2) h3
 
 /-- The synchronising read-from of RC11 on a B execution: a releasing write read by an acquiring
-    read (the first clause of B's `Sw`, and nothing else). -/
+    read (the first clause of B's `Sw`, and nothing else). It carries no same-location or
+    read-kind condition (B's clause 1 has none); `readsFromReal` supplies the location on
+    consistent executions. -/
 def SwR (x : Execution) (a b : Nat) : Prop :=
   ∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event a = some (.access h1 e1 a1 d1) ∧
     x.event b = some (.access h2 e2 a2 d2) ∧ e1.kind.writes = true ∧
