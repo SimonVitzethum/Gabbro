@@ -18,7 +18,8 @@ public import Core.Trusted.Instr
   §8: tokens, the parse framework and the inventory); the trusted base states here only that the
   model's elaboration is this decoding of the whole text, so no model decodes witnesses apart from
   it. A line whose head word names no instruction, or whose operands do not parse, decodes to no
-  instruction at its address. An allocation's size operand is a decimal register index and also the
+  instruction at its address; a text carrying an effect line or an entry line that does not decode is
+  refused by the checker, since `SiteReached` and `EntryBound` could not be met for it. An allocation's size operand is a decimal register index and also the
   layout extent (`rawLayout`); a skeleton program loads that extent into the register first, and the
   checker refuses those that do not, as with the rowsHold combinations. Declared entries count lines
   of the whole text from `0` (`entriesOfText`), and `elaborateText` addresses instructions by that
