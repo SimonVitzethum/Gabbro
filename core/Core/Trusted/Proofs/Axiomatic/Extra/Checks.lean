@@ -248,8 +248,8 @@ theorem readsB_of {e : Ev} {l : Nat} (h : e.ReadsMem l) : readsB e l = true := b
     · cases h
     · show decide (l = n) = true
       exact decide_eq_true h
-  | persist c h =>
-    show decide (l = h.base) = true
+  | persist c hh =>
+    show decide (l = hh.base) = true
     exact decide_eq_true h
   | _ => cases h
 
