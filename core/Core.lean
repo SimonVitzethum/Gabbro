@@ -247,5 +247,6 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.All
 public import Core.Trusted.Proofs.Platform.Hardware
 public import Core.Trusted.Proofs.Platform.S.Contract
 public import Core.Trusted.Proofs.Platform.S.Trace
+public import Core.Trusted.Proofs.Runs.Forms
 
 #check_core
