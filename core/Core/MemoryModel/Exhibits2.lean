@@ -120,7 +120,7 @@ theorem mpEx_sw_false {i j : Nat} (h : Sw mpEx i j) : False := by
                       rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                         ⟨rfl, h2⟩ <;> cases h2
                   | inr hp2 =>
-                      obtain ⟨c, c', hs, c'', hev, _hpre, _hcrash⟩ := hp2
+                      obtain ⟨c, c', hs, c'', hev, _hpre⟩ := hp2
                       rcases mpEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                         ⟨rfl, h2⟩ <;> cases h2
 

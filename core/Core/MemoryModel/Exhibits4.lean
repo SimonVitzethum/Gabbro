@@ -129,7 +129,7 @@ theorem wrcEx_sw_false {i j : Nat} (h : Sw wrcEx i j) : False := by
                       rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                         ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
                   | inr hp2 =>
-                      obtain ⟨c, c', hs, c'', hev, _hpre, _hcrash⟩ := hp2
+                      obtain ⟨c, c', hs, c'', hev, _hpre⟩ := hp2
                       rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
                         ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
 
