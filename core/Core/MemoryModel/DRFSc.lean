@@ -149,8 +149,34 @@ theorem swR_of_rf_sc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consi
   cases ha'
   rw [hbv] at hb'
   cases hb'
+  have hloclt : e1.loc = e2.loc ∧ a < b := by
+    cases hk.readsFromReal b h2 e2 a2 d2 a hbv hrf with
+    | inl hsrc =>
+        obtain ⟨h3, e3, a3, d3, ha3, _hw3, hloc3, hlt3, _hn3, _hv3⟩ := hsrc
+        rw [hav] at ha3
+        cases ha3
+        exact ⟨hloc3, hlt3⟩
+    | inr hzero =>
+        cases hzero with
+        | inl h01 =>
+            obtain ⟨h01a, -, -⟩ := h01
+            cases h01a with
+            | inl h011 =>
+                obtain ⟨_c, _base, _size, _gen, _own, _lab, _kind, _purp, _d, _ly, hz, -, -, -⟩ :=
+                  h011
+                rw [hav] at hz
+                cases hz
+            | inr h012 =>
+                obtain ⟨_c, _h, hz, -⟩ := h012
+                rw [hav] at hz
+                cases hz
+        | inr h02 =>
+            obtain ⟨_v, hz, -, -⟩ := h02
+            unfold Execution.Faults at hz
+            rw [hav] at hz
+            cases hz
   exact ⟨h1, e1, a1, d1, h2, e2, a2, d2, hav, hbv, writes_true hkind, sc_releases hsc1,
-    sc_acquires hsc2, hrf⟩
+    sc_acquires hsc2, hrf, hloclt.1, hloclt.2⟩
 
 /-- Every step of `po ∪ rf ∪ co ∪ rb` is in `hbR` or in `psc` reachability (consistent, only
     `seq_cst` atomics, race-free over `hbR`). -/

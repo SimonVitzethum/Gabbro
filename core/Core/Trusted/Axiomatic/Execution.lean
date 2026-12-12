@@ -30,24 +30,16 @@ structure Execution where
   domain0 : Ctx → Nat
   durRegion : Option (Nat × Nat) := none
 
-/-- The event can change what a read of the word `l` sees, as A's `Step.blocksRead`: a write of `l`, an
-    allocation covering `l`, an erasure from at or below `l`, a fault of `l`, or a crash. -/
-def Ev.blocksRead (l : Nat) : Ev → Bool
-  | .access _ ev _ _ => ev.kind.writes && decide (ev.loc = l)
-  | .alloc _ base size .. => decide (base ≤ l) && decide (l < base + size)
-  | .erase _ h => decide (h.base ≤ l)
-  | .fault l' _ => decide (l' = l)
-  | .crash => true
-  | _ => false
-
-/-- Synchronises-with: a releasing write read by an acquiring non-write of the same word with nothing between
-    that blocks the read (as A's `stepSync`); a hand-over (`handoff`); a spawn before every later non-hardware
+/-- Synchronises-with: a releasing write read by an acquiring access of the same word (as A's `stepSync`,
+    but without A's blocker condition and without a non-write condition on the reader: a pure write's `rf`
+    is none in code executions, and B's currency of a read is `ReadsFromReal` with coherence where A's
+    blocker is its operational newest read); a hand-over (`handoff`); a spawn before every later non-hardware
     event of the new context in its start (no crash handed over between); the end of a context before its join
     in the same start; every event of a context before its forced exit, and the forced exit before a join. -/
 def Sw (x : Execution) (i j : Nat) : Prop :=
   (∃ h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) ∧ x.event j = some (.access h2 e2 a2 d2) ∧
       e1.kind.writes = true ∧ e1.order.releases = true ∧ e2.order.acquires = true ∧ e2.rf = some i ∧ e1.loc = e2.loc ∧
-      e2.kind ≠ .write ∧ i < j ∧ ∀ k e, i < k → k < j → x.event k = some e → e.blocksRead e2.loc = false) ∨
+      i < j) ∨
   x.handoff i j ∨
   (∃ c c' d e, i < j ∧ x.event i = some (.spawn c c' d) ∧ x.event j = some e ∧ e.ctx = c' ∧
       (¬ ∃ k, x.event k = some .crash ∧ x.handoff i k ∧ x.handoff k j) ∧ e.ofHw = false) ∨

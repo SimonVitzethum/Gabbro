@@ -143,18 +143,6 @@ theorem updatesIn_read (s : State) (evs' evs : List Ev) (l : Loc) :
   | crash => cases h
   | _ => rfl
 
-/-- A step that cannot change what a read of `l` sees is read as an event that does not block the read. -/
-theorem blocksRead_read (s : State) (evs : List Ev) (l : Loc) :
-    ∀ r : Step, r.blocksRead l = false → (readStep s evs r).blocksRead l = false := by
-  intro r h
-  cases r with
-  | access c via ev a d => exact h
-  | alloc c base size label kind purpose dur layout exec => exact h
-  | erase c via => exact h
-  | fault l' v => exact h
-  | crash => cases h
-  | _ => rfl
-
 /-- The update a read sees in the reading is a write no step before the read can hide. -/
 theorem visible_read {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i < j) (hj : j ≤ run.length)
     {c1 : Ctx} {v1 : Cap} {e1 : Event} {a1 : Option Msg} {d1 : Nat} (hI : run[i]? = some (.access c1 v1 e1 a1 d1))
@@ -312,14 +300,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         some i := by
       rw [if_neg hk, ← hloc]
       exact hvis
-    exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq, hrf, hloc, hk, hij,
-      fun k e hik hkj he => by
-        obtain ⟨hkL, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
-        rw [hs]
-        apply blocksRead_read
-        have hb := hblk k hik hkj run[k] (List.getElem?_eq_getElem hkL)
-        rw [hloc] at hb
-        exact hb⟩)
+    exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq, hrf, hloc, hij⟩)
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inl ⟨c, c', _, _, ev_of_run hJ, ev_of_run hI, ?_, ?_⟩⟩))))
     · rcases hgive with ⟨hctx, hofhw⟩ | ⟨c₁, h, a, rfl⟩ | ⟨c₁, h, rfl⟩
       · exact Or.inl ⟨(ctx_of_run hR hI).trans hctx, by rw [readStep_ofHw]; exact hofhw⟩
