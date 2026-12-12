@@ -38,7 +38,6 @@ structure Consistent (x : Execution) (d : Option Nat) (budget : Nat → Option N
   lockExclusive : LockExclusive x
   readsFrom : ReadsFromReal x
 
-
 /-- The single-run guarantees of B in a fixed order; a consistent run satisfies all of them. -/
 def GuaranteeList (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
     (outside : Gabbro.Core.Ref.Ctx → Bool) : List Prop :=

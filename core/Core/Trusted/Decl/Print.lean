@@ -188,5 +188,4 @@ def StmtPrintable : Stmt → Prop
   | .flushTiming => True
   | .preempt r => OperandOk r
 
-
 end Gabbro.Core.Ref

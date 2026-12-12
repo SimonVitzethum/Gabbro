@@ -153,5 +153,4 @@ def DeclsWellFormed (text : String) : Prop :=
       ¬ Flows (labelOfText text q) 0) ∧
     ∀ line ∈ (splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine, declareLine line = false
 
-
 end Gabbro.Core.Ref

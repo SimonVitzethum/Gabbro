@@ -85,7 +85,6 @@ def RaceFree (x : Execution) : Prop :=
     (e1.kind.writes = true ∨ e2.kind.writes = true) → (e1.order.atomic = false ∨ e2.order.atomic = false) →
     Hb x i j ∨ Hb x j i
 
-
 /-- Erasures and the words of comparisons, nonces and wraps are ordered: an access through a handle and an
     erasure of its cell are ordered by happens-before, so no access sees or leaves half-erased data; and a word a
     comparison, a nonce or a wrap touches is ordered by happens-before with every access or other such event

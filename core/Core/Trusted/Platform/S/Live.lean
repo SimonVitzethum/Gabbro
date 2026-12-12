@@ -59,7 +59,6 @@ def BoundedFair (img : SImage) (os : Os) (hw : SHw) (b : Nat) (st : Nat → SSta
     ∀ t', (st (m + 1)).threads k = some t' → t'.buf = [])) ∧
   ∀ n k a, (k, a) ∈ (st n).flushing → ∃ m, n ≤ m ∧ m < n + b ∧ (lb m = .flushDone k a ∨ lb m = .crash)
 
-
 /-- Thread `k` advances at step `m`: a system call of it that reaches the outside or starts or ends a thread
     (an output, an input, a spawn, an exit: as A's sends, questions, spawns and ends), or an instruction or a
     system call of it that realises a synchronising operation of the language (a give to a party outside the

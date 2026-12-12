@@ -85,7 +85,6 @@ def SpawnsConfined (x : Execution) (device : Ctx → Bool) : Prop :=
 def ConstTime (x : Execution) (d : Option Nat) : Prop :=
   ∀ i c a b dur fa fb n, x.event i = some (.ctEq c a b dur fa fb) → d = some n → dur = n
 
-
 /-- `img` may be the durable contents at the crash `k`: every word holds the value of an update before `k`
     that may be durable at `k` and that no later update certainly durable at `k` replaced, or zero when no
     update of the word is certainly durable at `k`. -/
