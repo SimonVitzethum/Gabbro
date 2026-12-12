@@ -511,6 +511,12 @@ doc comment of each constructor is its reference description; `SYNTAX.md` descri
 it is functional and the parser is unambiguous. The elaborator is proved sound (`elab_sound`) and complete
 (`elab_complete`) against `Elaborates`, and printing/parsing round-trips in both directions.
 
+Interim (until the M12 cutover): the skeleton reference AST is `Stmt` in `core/Core/Trusted/Decl/Ast.lean`
+(tier 1), with `ParseStmt`/`elaborateStmt` as its parse and elaboration functions and `elaborateText` as the
+skeleton reading of a text. `core/Core/Ast/`, `core/Core/Text/` and `core/Core/Annahme/` are untrusted
+sketch and framework material outside tier 1; they are not the language definition and nothing in tier 1
+builds on them. The M12 cutover replaces the skeleton by the reference AST above.
+
 **The base calculus.** `Elaborates` translates every surface form into ONE small, intrinsically typed BASE
 CALCULUS `Base` — a STRUCTURED kernel AST, not a machine: blocks, conditionals, loops with their measure, calls
 and returns with structured exits, no program counter, no jump targets and no temporary slots. Its constructs, on
@@ -809,9 +815,11 @@ ratchet:
    large terms. Budget, measured from the build log by the lead's acceptance: every declaration under 2 s, every
    module under 30 s, a full build of `core/` under 15 min with 12 threads; a slower module is a finding and is
    fixed before more is built on it.
-9. Trusted size: the closure of the definitions the statements unfold to, without proofs, is measured per tier
-   (§7) in lines and listed in the build log; tier 1 above 10 000 lines fails the build, and every growth of a tier
-   shows in the diff of its count.
+9. Trusted size: tier 1 is the module list `trustedBaseModules` in `Core/Waechter/Package.lean`; the guard
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (20 000). For the
+   closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
+   count toward the budget — which is why proof-only files live outside the list (`Core/Trusted/Proofs/`).
+   Every growth of tier 1 shows in the diff of its count.
 
 The enforceable promise: **a new constructor keeps the build red until its complete rules, its jointly
 satisfiable premises, the generic preservation of the pinned guarantees and the approved semantic diff exist.**
@@ -887,7 +895,10 @@ The model is built FRESH in the package `core/`, not by migrating `grammatik/`. 
 | Step | Done when | Depends on | New lines |
 |---|---|---|---|
 | **M0 Package and guards** | the package and `Core/Goal/Form.lean` as scaffolding (done); guards 1–3 and 5–8 of §6 are Lean modules of the package root before any semantic commit enters (until then nothing but the shape enters), and the commit that activates them checks every module of `core/` under all of them, so nothing enters the accepted baseline unguarded; guard 4 is activated at M12 | — | 2 000–5 000 |
-| **M1 Text** | constructor-independent foundations: the declaration reader `DeclText` of §2.7, raw text, tokens with source spans and trivia, the FRAMEWORK of the parse relation `Parse` and of `WellFormedText` (each constructor adds its rule when it enters), the canonicalisation relation of the round trip, the registry type of §3.1, and the INVENTORY as data with source reference and owning step: today's forms, every low-level form (LOW-LEVEL-SYNTAX-PLAN §4), async, the M6F forms, the PLAN §0 forms (substring, bounded `while`, effect groups, tuples), aggregate passing and in-place construction (PLAN P1), the clause forms of B11 and the persistence forms of B22 | M0 | 7 000–17 000 |
+| **M1 Text** | constructor-independent foundations: the declaration reader `DeclText` of §2.7, raw text, tokens with source spans and trivia, the FRAMEWORK of the parse relation `Parse` and of `WellFormedText` (each constructor adds its rule when it enters), the canonicalisation relation of the round trip, the registry type of §3.1, and the INVENTORY as data with source reference and owning step: today's forms, every low-level form (LOW-LEVEL-SYNTAX-PLAN §4), async, the M6F forms, the PLAN §0 forms (substring, bounded `while`, effect groups, tuples), aggregate passing and in-place construction (PLAN P1), the clause forms of B11 and the persistence forms of B22 | M0 | 7 000–17 000 Open at skeleton depth: `WellFormedText` is not yet a goal leg (the interim goal requires
+`DeclsWellFormed` and `stripText?` only); wiring it belongs to the M12 cutover, together with
+strengthening `accepts` to refuse unparseable program lines. `rowsHold` likewise names a checker
+duty of the future model M₀, not a proved property of the skeleton. |
 | **M2 Catalogue** | `Hardware` of §3.3 with rows for x86-64, AArch64 and RISC-V 64 (ported from the S2 branch `agent/s2-catalogue`); catalogue-conformant starts `AdmissibleStart`; hardware histories `hw` with `FairRuns`, independent of programs; joint satisfiability per platform; folded in: A1 foreign software as rows, A2 register answers, A3 float hardware, A4 address ranges and core plan, A6 C interop (only outside the address space, as rows — never `extern fn` or a program-written assumption, §3.3 and §5), the persistence envelope of B22, the fault envelopes of §2.5 (B32), the timing rows of shared microarchitectural state with their partitioning and flushes (B41), the hammering defences of memory rows (B44) | M0 | 24 000–64 000 |
 | **M3 Memory model** | RC11 with truly SC `seq_cst`, `po ∪ rf` acyclic, DRF-SC, the operational graph machine (sound and complete), the axiomatic hardware models x86-TSO, AArch64 and RVWMO taken from their published definitions as hardware rows with the lowering of RC11 to each proved sound (the same mappings the compiler uses, so an error in RC11 or in a hardware model shows as a failed lowering proof), the allowed and forbidden outcomes of the published litmus suites as theorems, the sink and append lemmas, ported from `grammatik/Grammatik/Speichermodell/RC11/` and the branch `agent/s5b-w`; an event type that the machines of M4 and `I` both produce | M0 | 25 000–65 000 |
 | **M4 Machines and `I`** | constructor-independent foundations of the implementation machine and of `I` (§3.4, §3.5): the base calculus `Base` (§3.1) with its `Impl` rules, its second semantics `Den` and `impl_den`; the instruction machine as implementation layer with `exec_refines_base`; states, contexts, events over M3, units at proved linearisation points with their mover obligations, the generic derivation of `I` from `Impl` (whole error-free units), the error steps of `Impl`, lock owners with queue and hand-off, the delay rule, authority and lifetime, the pinned outcome type, `I.Determined`, `I.Progress`; the state contains the low-level concepts from the start (per-core state, privilege, active space, masks, interrupt and NMI preemption, devices, DMA and guests as outside with typestates, catalogue events); statements such as `start`/`child` become real when their constructors enter in M6 | M2, M3 | 41 000–105 000 |
