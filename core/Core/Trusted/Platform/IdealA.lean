@@ -114,7 +114,9 @@ def UsableCapStep (u : CSys) (l : Option (CEv × Bool)) : Prop :=
         cell.state = .live ∧ 0 < cell.size))
 
 /-- Refinement on A (statement): from every start state of the code, every run that keeps
-    the usable-cap discipline shows the visible steps of an ideal run of `implA` that leaves
+    the usable-cap discipline — which accepted programs keep by the checker's authority
+    discipline, the discharge owed with the future checker `M₀` — shows the visible steps
+    of an ideal run of `implA` that leaves
     suspended only contexts the run leaves inside a unit, takes the same faults in the units
     they struck in, forces out the preempted, and ends every context at a crash. The proof
     is the Sim reduction for A, the next M4 step. -/
