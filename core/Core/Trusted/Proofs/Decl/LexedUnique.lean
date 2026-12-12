@@ -395,7 +395,7 @@ theorem nameStart_digitValue10_false {c : Char} {d : Nat}
   rcases hd with ⟨lo1, hi1, rfl⟩ | ⟨lo1, hi1, rfl⟩ | ⟨lo1, hi1, rfl⟩
   · rcases hge with h | h95 | h
     · exact absurd (Nat.le_trans h hi1) (by decide)
-    · rw [h95] at hi1; exact absurd hi1 (by decide)
+    · exact absurd (h95 ▸ hi1 : (95 : Nat) ≤ 57) (by decide)
     · exact absurd (Nat.le_trans h hi1) (by decide)
   · exact absurd hlt (Nat.not_lt.mpr (Nat.le_add_right 10 _))
   · exact absurd hlt (Nat.not_lt.mpr (Nat.le_add_right 10 _))
@@ -412,7 +412,7 @@ theorem punct_char_not_digitValue10 {w : String} (hw : w ∈ punctuation) {c : C
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl <;>
     simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc <;>
-    first | (rcases hc with rfl | rfl | rfl) | (rcases hc with rfl | rfl) | (rcases hc with rfl) <;>
+    (first | (rcases hc with rfl | rfl | rfl) | (rcases hc with rfl | rfl) | (rcases hc with rfl)) <;>
     rcases hd with ⟨lo, hi, rfl⟩ | ⟨lo, hi, rfl⟩ | ⟨lo, hi, rfl⟩ <;>
     first
       | exact absurd lo (by decide)
@@ -427,7 +427,7 @@ theorem punct_char_ne_quote_apos {w : String} (hw : w ∈ punctuation) {c : Char
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl <;>
     simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc <;>
-    first | (rcases hc with rfl | rfl | rfl) | (rcases hc with rfl | rfl) | (rcases hc with rfl) <;>
+    (first | (rcases hc with rfl | rfl | rfl) | (rcases hc with rfl | rfl) | (rcases hc with rfl)) <;>
     refine ⟨?_, ?_⟩ <;> intro heq <;> exact absurd (congrArg Char.toNat heq) (by decide)
 
 theorem digitValue_ne_x {d : Nat} (h : digitValue 'x' d) : False := by
