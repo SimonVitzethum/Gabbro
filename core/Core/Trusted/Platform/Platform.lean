@@ -50,7 +50,7 @@ def Platform.ofName : String → Option Platform
   | _ => none
 
 /-- Every platform's name selects the platform. -/
-theorem Platform.ofName_name (p : Platform) : p.ofName p.name = some p := by
+theorem Platform.ofName_name (p : Platform) : Platform.ofName p.name = some p := by
   cases p <;> rfl
 
 /-- What the platform guarantees of a hardware choice, beyond `Hw.PlatformOk`: multi-copy
