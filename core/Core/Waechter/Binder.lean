@@ -88,7 +88,7 @@ public meta def statementScan (env : Environment) (name : Name) (info : Definiti
 
 private meta def correctnessNamespace : Name := `Gabbro.Core.Ziel.Korrektheit
 
-/-- Scan every statement (`…Aussage` returning a proposition, parameters included). Reports unused data binders
+/-- Scan every statement (`…Statement`, legacy `…Aussage`, returning a proposition, parameters included). Reports unused data binders
     and function parameters, and, for the correctness statements, a missing pin and the missing companions
     `X.erfuellbar` and `X.nichtTrivial`. The companions are open entries (information) until the closing guard
     (`closing`) turns them into errors, as the registry's open entries are. -/
