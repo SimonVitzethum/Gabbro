@@ -244,11 +244,11 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     have hE := Emits.preempt (x := Execution.ofList evs domB dR) (hw := hw)
       (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ) (t := t) r (by rw [← hrel.reg]; exact hne.1)
       ⟨fun ll rk hl => hne.2.1 ll rk (by
-        have hf : ((Execution.ofList evs domB dR).locksTicketsAt τ).1 ll = s.locks ll :=
-          congrFun (congrArg Prod.fst E.locksTickets) ll
+        have hf : ((Execution.ofList evs domB dR).locksAt τ) ll = s.locks ll :=
+          congrFun E.locksAt ll
         rw [← hf, hl, hrel.reg]),
        fun ll => by
-        have hf := congrArg (fun p => p.2.1 (t.reg r) ll) E.locksTickets
+        have hf := congrArg (fun p => p.1 (t.reg r) ll) E.ticketsAt
         rw [← hrel.reg] at hf
         rw [hf]
         exact hne.2.2 ll⟩
