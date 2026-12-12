@@ -19,6 +19,7 @@ public import Core.Trusted.Platform.MemoryModelDRF
 public import Core.Trusted.Platform.MemoryModelDRFSc
 public import Core.Trusted.Platform.MemoryModelExhibits
 public import Core.Trusted.Platform.MemoryModelExhibits2
+public import Core.Trusted.Platform.MemoryModelExhibits3
 public import Core.Trusted.Platform.Devices
 public import Core.Trusted.Code
 public import Core.Trusted.Runs.CodeTransient

@@ -427,4 +427,35 @@ theorem sc_verschraenkung {x : Execution} {co : Nat → Nat → Prop}
         have hrb : Rb x co r w' := Or.inl ⟨w, hrf, hmo, hne⟩
         exact absurd (htr _ _ _ hT (hext _ _ (Or.inr (Or.inr (Or.inr hrb))))) (hirr _)
 
+/-- One step of the TSO order: program order with write-to-read edges relaxed (the store
+    buffer), plus `rf`, `co` and `rb`. -/
+def TsoStep (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
+  (x.po a b ∧ ¬ (IsWrite x a ∧ IsRead x b)) ∨ Rf x a b ∨ co a b ∨ Rb x co a b
+
+/-- TSO consistency over a B execution: RC11-shaped consistency plus acyclicity of the TSO
+    order. The store-buffer relaxation is exactly the write-to-read program-order edges. -/
+def TsoConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
+  Rc11ConsistentB x co ∧ Acyclic (TsoStep x co)
+
+/-- Reachability is monotone in the step relation. -/
+theorem Reach_mono {r s : Nat → Nat → Prop} (h : ∀ a b, r a b → s a b) {a b : Nat} :
+    Reach r a b → Reach s a b := by
+  intro huv
+  induction huv with
+  | step hstep => exact Reach.step (h _ _ hstep)
+  | trans _ _ ih1 ih2 => exact Reach.trans ih1 ih2
+
+/-- Every TSO step is an SC step. -/
+theorem tsoStep_scStep {x : Execution} {co : Nat → Nat → Prop} {a b : Nat} :
+    TsoStep x co a b → ScStep x co a b := by
+  intro h
+  cases h with
+  | inl h => exact Or.inl h.1
+  | inr h => exact Or.inr h
+
+/-- Sequential consistency implies TSO consistency. -/
+theorem tso_of_sc {x : Execution} {co : Nat → Nat → Prop}
+    (hk : Rc11ConsistentB x co) (hsc : ScConsistentB x co) : TsoConsistentB x co :=
+  ⟨hk, fun a ha => hsc a (Reach_mono (fun _ _ h => tsoStep_scStep h) ha)⟩
+
 end Gabbro.Core.Ref
