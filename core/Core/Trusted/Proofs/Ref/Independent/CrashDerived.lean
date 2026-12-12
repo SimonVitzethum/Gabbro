@@ -254,9 +254,8 @@ theorem crashConsistent_of_images {decl : Decl} {dom : Ctx → Domain} {run : Ru
       refine Or.inl ⟨w, r0, hw0, ⟨r0, hw0, Or.inl hww⟩, hval, hwk, Or.inr (Or.inr ⟨r0, hw0, hww, fun k' hk' h1 h2 => hnc k' hk' h1 h2⟩),
         fun u' _ hb hlt hmp => ?_⟩
       have hwu := stepHb_lt hb
-      rcases hmp with ⟨r', hr', hs⟩ | ⟨p, hp, hb', hpk, _⟩
-      · exact (hno u' hwu hlt).1 ⟨r', hr', hs⟩
-      · exact (hno p (Nat.lt_trans hwu (stepHb_lt hb')) hpk).2 hp
+      obtain ⟨p, hp, hb', hpk, _⟩ := hmp
+      exact (hno p (Nat.lt_trans hwu (stepHb_lt hb')) hpk).2 hp
   | _ => exact True.intro
 
 end Gabbro.Core.Ref
