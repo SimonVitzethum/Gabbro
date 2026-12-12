@@ -219,10 +219,50 @@ def KonfliktB (x : Execution) (a b : Nat) : Prop :=
 
 /-- Race freedom over `hbR`: two conflicting accesses, one of which is plain, are ordered by
     `hbR`. This is the race-freedom premise of DRF-SC below, stated over RC11 happens-before as
-    in Lahav et al.; B's own `RaceFree` leg orders over B's `Hb` and neither implies nor follows
-    from it. -/
+    in Lahav et al.; it implies B's own `RaceFree` leg (`RennfreiR.raceFree` below), not
+    conversely: B's `Hb` has the further synchronisation edges, and B's leg does not order
+    pairs of one context. -/
 def RennfreiR (x : Execution) : Prop :=
   ∀ a b, KonfliktB x a b → (IsNa x a ∨ IsNa x b) → HbR x a b ∨ HbR x b a
+
+theorem writes_of_writes_true {e : Event} (h : e.kind.writes = true) :
+    e.kind = .write ∨ e.kind = .rmw := by
+  cases hk : e.kind with
+  | read => rw [hk] at h; exact (Bool.false_ne_true h).elim
+  | write => exact Or.inl hk
+  | rmw => exact Or.inr hk
+
+theorem na_of_atomic_false {o : Order} (h : o.atomic = false) : o = .na := by
+  cases o with
+  | na => rfl
+  | rlx => exact (Bool.true_ne_false h).elim
+  | acq => exact (Bool.true_ne_false h).elim
+  | rel => exact (Bool.true_ne_false h).elim
+  | acqRel => exact (Bool.true_ne_false h).elim
+  | sc => exact (Bool.true_ne_false h).elim
+
+/-- Race freedom over `hbR` implies B's `RaceFree` leg: every B-conflicting pair is a
+    `KonfliktB` pair with a plain end, and `hbR` is inside B's `Hb`. The converse fails: B's
+    leg does not order pairs of one context, and B's `Hb` has edges `hbR` does not. -/
+theorem RennfreiR.raceFree {x : Execution} (hr : RennfreiR x) : RaceFree x := by
+  intro i j h1 e1 a1 d1 h2 e2 a2 d2 hev1 hev2 hctx hloc hw hna
+  have hne : i ≠ j := by
+    rintro rfl
+    rw [hev1] at hev2
+    cases hev2
+    exact hctx rfl
+  have hkon : KonfliktB x i j := by
+    refine ⟨hne, ⟨e1.loc, ⟨h1, e1, a1, d1, hev1, rfl⟩, ⟨h2, e2, a2, d2, hev2, hloc.symm⟩⟩, ?_⟩
+    cases hw with
+    | inl hw => exact Or.inl ⟨h1, e1, a1, d1, hev1, writes_of_writes_true hw⟩
+    | inr hw => exact Or.inr ⟨h2, e2, a2, d2, hev2, writes_of_writes_true hw⟩
+  have hna' : IsNa x i ∨ IsNa x j := by
+    cases hna with
+    | inl hna => exact Or.inl ⟨h1, e1, a1, d1, hev1, na_of_atomic_false hna⟩
+    | inr hna => exact Or.inr ⟨h2, e2, a2, d2, hev2, na_of_atomic_false hna⟩
+  cases hr i j hkon hna' with
+  | inl h => exact Or.inl (HbR_hb h)
+  | inr h => exact Or.inr (HbR_hb h)
 
 /-- One step of the sequentially consistent order `po ∪ rf ∪ co ∪ rb`. -/
 def ScStep (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
