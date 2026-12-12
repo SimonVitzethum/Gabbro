@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Annahme/Klausel/Semantics.lean
+  File:      core/Core/Assumption/Clause/Semantics.lean
   Subject:   The semantics `Holds` of a clause-language formula over a finite environment.
 
   Terms evaluate to tagged values; every variable read falls back to a canonical value when its
@@ -9,11 +9,11 @@
 -/
 module
 
-public import Core.Annahme.Klausel.Domain
+public import Core.Assumption.Clause.Domain
 
 @[expose] public section
 
-namespace Gabbro.Core.Annahme.Klausel
+namespace Gabbro.Core.Assumption.Clause
 
 /-- Replace slot `i` of a list with `v`; when absent, extend up to that slot. -/
 def setAt : Nat → Val → List Val → List Val
@@ -168,4 +168,4 @@ def holdsBool (env : Env) : Form → Bool
 /-- **The semantics**: `Holds env φ` says the formula holds under the assignment `env`. -/
 def Holds (env : Env) (φ : Formula) : Prop := holdsBool env φ.body = true
 
-end Gabbro.Core.Annahme.Klausel
+end Gabbro.Core.Assumption.Clause

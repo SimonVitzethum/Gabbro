@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Annahme/Klausel/Decision.lean
+  File:      core/Core/Assumption/Clause/Decision.lean
   Subject:   The complete decision procedure for one written clause, with its soundness and
              completeness theorems (PERFECT-MODEL §2.1).
 
@@ -9,11 +9,11 @@
 -/
 module
 
-public import Core.Annahme.Klausel.Semantics
+public import Core.Assumption.Clause.Semantics
 
 @[expose] public section
 
-namespace Gabbro.Core.Annahme.Klausel
+namespace Gabbro.Core.Assumption.Clause
 
 /-- The Boolean predicate `decide` searches for: the assignment falsifies the formula. -/
 def falsifies (φ : Formula) (e : Env) : Bool := !(holdsBool e φ.body)
@@ -149,4 +149,4 @@ theorem decide_not_valid_exists (φ : Formula) (h : decide φ ≠ .valid) :
       unfold decide
       simp only [hf]
 
-end Gabbro.Core.Annahme.Klausel
+end Gabbro.Core.Assumption.Clause

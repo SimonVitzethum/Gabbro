@@ -78,9 +78,9 @@ private meta def strukturScan (env : Environment) (erlaubt : Std.HashSet (Name �
           if propWertig then
             if !erlaubt.contains (s, f) then
               found := found.push
-                s!"Regel S: structure {s} in module {modulName env s} has the Prop-valued field {f} with no recorded model binding{grund}"
+                s!"Regel S: structure {s} in module {moduleName env s} has the Prop-valued field {f} with no recorded model binding{grund}"
         return found)
-    fun _ => return #[s!"Regel S: structure {s} in module {modulName env s} could not be scanned within the heartbeat budget"]
+    fun _ => return #[s!"Regel S: structure {s} in module {moduleName env s} could not be scanned within the heartbeat budget"]
 
 /-- Regel S: every structure in the closure of the pin roots whose fields are Prop-valued or functions
     into `Prop` is reported as information (name, module, reason), unless the field is allow-listed.
@@ -138,13 +138,13 @@ public meta def namenloseAussageFehlerUndInfos (env : Environment) (index : Depe
   let verwendung := beweisVerwendung env
   let mut imZiel : Array Name := #[]
   for name in ziel.toArray.qsort Name.lt do
-    if endsWithAussage name then continue
+    if endsWithStatement name then continue
     let some (.defnInfo info) := env.find? name | continue
     unless istAussagenTypSyn info.type do continue
     imZiel := imZiel.push name
   let mut waisen : Array (Name × String) := #[]
   for name in coreDeclarations env do
-    if ziel.contains name || endsWithAussage name then continue
+    if ziel.contains name || endsWithStatement name then continue
     let some (.defnInfo info) := env.find? name | continue
     unless istAussagenTypSyn info.type do continue
     let begleiter := env.contains (name ++ `erfuellbar) || env.contains (name ++ `nichtTrivial) ||
@@ -162,13 +162,13 @@ public meta def namenloseAussageFehlerUndInfos (env : Environment) (index : Depe
   for name in imZiel do
     unless pinned name do
       fehler := fehler.push
-        s!"Regel N: unnamed statement {name} in module {modulName env name} is used in the goal closure but is not pinned"
+        s!"Regel N: unnamed statement {name} in module {moduleName env name} is used in the goal closure but is not pinned"
     let some (.defnInfo info) := env.find? name | continue
     infos := infos ++ (← statementScan env name info true)
   for (name, grund) in waisen.qsort fun a b => a.1.lt b.1 do
     unless pinned name do
       infos := infos.push
-        s!"Regel N: unnamed statement {name} in module {modulName env name} is used as a statement outside the goal closure ({grund}) but is not pinned"
+        s!"Regel N: unnamed statement {name} in module {moduleName env name} is used as a statement outside the goal closure ({grund}) but is not pinned"
     let some (.defnInfo info) := env.find? name | continue
     infos := infos ++ (← statementScan env name info true)
   return (fehler, infos)

@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Annahme/Klausel/Domain.lean
+  File:      core/Core/Assumption/Clause/Domain.lean
   Subject:   The complete finite enumeration of the clause-language domains.
 
   Every decision walks these lists. They are written so that integers are intervals and quantifiers
@@ -8,11 +8,11 @@
 -/
 module
 
-public import Core.Annahme.Klausel.Syntax
+public import Core.Assumption.Clause.Syntax
 
 @[expose] public section
 
-namespace Gabbro.Core.Annahme.Klausel
+namespace Gabbro.Core.Assumption.Clause
 
 /-- All integers of the closed interval `[lo, hi]`; empty when `hi < lo`. -/
 def intRange (lo hi : Int) : List Int :=
@@ -65,4 +65,4 @@ def environments (sig : Signature) : List Env :=
     bindList (prodLists ns) (fun old =>
       (prodLists fs).map (fun fns => ⟨now, old, fns⟩)))
 
-end Gabbro.Core.Annahme.Klausel
+end Gabbro.Core.Assumption.Clause

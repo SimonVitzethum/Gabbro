@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Annahme/Klausel/Fragments.lean
+  File:      core/Core/Assumption/Clause/Fragments.lean
   Subject:   One accepted and one refused tiny formula for every clause fragment.
 
   These lemmas are closed computations on tiny finite domains: linear integer arithmetic, bounded
@@ -9,11 +9,11 @@
 -/
 module
 
-public import Core.Annahme.Klausel.Decision
+public import Core.Assumption.Clause.Decision
 
 @[expose] public section
 
-namespace Gabbro.Core.Annahme.Klausel
+namespace Gabbro.Core.Assumption.Clause
 
 /-- Linear integer arithmetic: every value in `[0,1]` is non-negative. -/
 def liaFormula : Formula := ⟨⟨[.int 0 1], []⟩, .leF (.intLit 0) (.intVar 0)⟩
@@ -66,4 +66,4 @@ def combinedFormula : Formula :=
 theorem combined_accepted : decide combinedFormula = .valid := by
   rfl
 
-end Gabbro.Core.Annahme.Klausel
+end Gabbro.Core.Assumption.Clause

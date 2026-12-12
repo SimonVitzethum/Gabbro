@@ -63,7 +63,7 @@ def Parse (grammar : Grammar Judgment) (text : RawText) (tree : Judgment) : Prop
 
 /-- Independent grammatical and typing predicates for elaborable raw text.
     The typing judgment ranges over the attributed surface syntax. -/
-def WohlgeformterText (grammar : Grammar Judgment) (typing : Judgment → Prop)
+def WellFormedText (grammar : Grammar Judgment) (typing : Judgment → Prop)
     (text : RawText) : Prop :=
   ∃ tree pieces, grammar.root tree ∧ Lexed text pieces ∧
     Derives grammar tree (semanticTokens pieces) ∧ typing tree
@@ -99,7 +99,7 @@ theorem terminalProduction {grammar : Grammar Judgment} {tree tokens text pieces
     premises jointly. This is a lemma about the judgment interface. -/
 theorem typedTerminal_erfuellbar :
     ∃ (grammar : Grammar LocatedToken) (typing : LocatedToken → Prop) (text : RawText) (token : LocatedToken),
-      Parse grammar text token ∧ typing token ∧ WohlgeformterText grammar typing text := by
+      Parse grammar text token ∧ typing token ∧ WellFormedText grammar typing text := by
   obtain ⟨text, token, pieces, lexed, tokens, value, _⟩ := wordToken_erfuellbar
   let grammar : Grammar LocatedToken :=
     ⟨fun location symbols => symbols = [.terminal location], fun location => location.value = .word text⟩

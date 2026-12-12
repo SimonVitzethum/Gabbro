@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Annahme/DomaeneBeweise/Unentscheidbar.lean
+  File:      core/Core/Assumption/DomainProofs/Undecidable.lean
   Subject:   The domain-coherence condition that escapes the finite table is undecidable
                and is therefore a GabbroProve user obligation.
 
@@ -7,7 +7,7 @@
   domain count, finitely many listed assignments, and finitely many channels. If a plan instead
   computes its assignment for every one of infinitely many places, the condition
   "every place is assigned inside the declared domains" is a totality-style property of an
-  arbitrary computation; no checker decides it. The pinned `…UnentscheidbarAussage` below is the
+  arbitrary computation; no checker decides it. The pinned `…UndecidableStatement` below is the
   partrec core of that fact: by Rice's theorem an everywhere-divergent code would have to be
   total if the predicate were computable, contradicting `Part.not_none_dom`. The property is a
   user obligation (GabbroProve), not a checker rule, and the transfer from this partrec core to a
@@ -21,7 +21,7 @@ public import Mathlib.Computability.Reduce
 
 @[expose] public section
 
-namespace Gabbro.Core.Annahme
+namespace Gabbro.Core.Assumption
 
 open Nat.Partrec.Code
 
@@ -31,16 +31,16 @@ open Nat.Partrec.Code
     Difficulty: light. Proof sketch: Rice's theorem with `C = {f | ∀ n, (f n).Dom}`; a computable
     predicate would force the everywhere-divergent `Nat.Partrec.none` into `C`, contradicting
     `Part.not_none_dom` at input `0`. -/
-def DomaenenKohaerenzUnentscheidbarAussage : Prop :=
+def DomainCoherenceUndecidableStatement : Prop :=
   ¬ ComputablePred fun c : Nat.Partrec.Code => ∀ n : ℕ, (Nat.Partrec.Code.eval c n).Dom
 
 /-- The partrec core is proved: totality is a non-trivial extensional property, so Rice's theorem
     applies and the everywhere-divergent computation cannot be total. -/
-theorem domaenenKohaerenz_unentscheidbar : DomaenenKohaerenzUnentscheidbarAussage := by
+theorem domainCoherence_undecidable : DomainCoherenceUndecidableStatement := by
   intro h
   have htotal : ∀ n : ℕ, (Part.none : Part ℕ).Dom := by
     exact ComputablePred.rice ({f : ℕ →. ℕ | ∀ n, (f n).Dom} : Set (ℕ →. ℕ)) h
       Nat.Partrec.zero Nat.Partrec.none (by intro n; trivial)
   exact Part.not_none_dom (htotal 0)
 
-end Gabbro.Core.Annahme
+end Gabbro.Core.Assumption

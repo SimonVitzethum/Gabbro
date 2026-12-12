@@ -1,5 +1,5 @@
 /-
-  File:      core/Core/Annahme/Klausel/Syntax.lean
+  File:      core/Core/Assumption/Clause/Syntax.lean
   Subject:   The grammar of the pinned clause language (PERFECT-MODEL §2.1, step M5).
 
   A clause is a finite-domain formula. This module fixes the sorts, the values, the terms, the
@@ -13,7 +13,7 @@ module
 
 @[expose] public section
 
-namespace Gabbro.Core.Annahme.Klausel
+namespace Gabbro.Core.Assumption.Clause
 
 /-- The finite sorts of the clause language. Every program value is bounded: integers have a
     `lo`/`hi` interval, bit-vectors have a width, arrays have a fixed index interval and a fixed
@@ -137,4 +137,4 @@ structure Formula where
   sig : Signature
   body : Form
 
-end Gabbro.Core.Annahme.Klausel
+end Gabbro.Core.Assumption.Clause
