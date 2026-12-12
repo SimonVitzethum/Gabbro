@@ -86,7 +86,7 @@ less than an item it covers. The coverage, measured on `dev`:
 | `WithinBounds`: stack, memory, cost, time | `budgetsMet`, `boundsMet` (live words, hold time), `MemoryWithin`, `HoldWithin` | **partial: G4 (stack and cost bounds)** |
 | `I.Determined`, `I.Progress` | — | **open: G5** |
 | genuine modules loaded at run time, `gabbro_attested` | — | **open: G6 (with the module and measurement forms)** |
-| the image of every target | machine S for x86-64 only | **open: G7 (S per ISA table)** |
+| the image of every target | machine S for x86-64 (its whole scope: fuzzing and the seed proof); every target through its table and the image gate (B6/C9) | **outside §8: image gate** |
 
 The definitions below keep the vocabulary of the promise (`Denotes`, `Runs`, `I`); where it differs from the
 built names, the built names of `Trusted/` are the definition.
@@ -868,7 +868,7 @@ Trusted, in two tiers that a guard counts (§6.9); what was tier 2, the meaning 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
 | 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — every module in the import closure of `Goal.Statement`, all in `core/Core/Trusted/` outside `Proofs/` | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 18 200), the elaboration a named part of it |
-| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of each target (`Platform/S`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | counted separately |
+| 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | counted separately |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
 machine, the compiler and every proof, since each is proved against the texts above. Until B6/C9 the bytes. The promise of §1 covers every effect the pinned semantics records (internal state
@@ -938,10 +938,9 @@ does not count as done. Sizes are ranges of new Lean lines.
 | **G4 Stack and cost bounds** | stack depth and cost of every declared bound measured from the state, as legs of A and B | M₀.4 |
 | **G5 The ideal run is determined and progresses** | `I.Determined` and `I.Progress` for accepted programs | M₀.5 |
 | **G6 Modules and attestation** | the module, measurement and attestation forms with the linking theorem (§8.2 item 5) and `gabbro_attested`; `Genuine` stays the one premise about a module's bytes | M₀.5 |
-| **G7 Every target** | machine S parameterised by an ISA table: x86-64 under TSO, AArch64 and RISC-V 64 under their published axiomatic models with dependencies and fences; `S.SGoal` for every row a program selects | K3 |
 | **M12 Closing** | every row of the table of §2 is stated; zero open registry entries; the closing guard of §6 | all |
 
-Critical path: H → K3 → M₀.1 → M₀.2 → M₀.3 → M₀.4 → M₀.5. G7 runs beside M₀ from K3 on; G2–G6 follow
+Critical path: H → K3 → M₀.1 → M₀.2 → M₀.3 → M₀.4 → M₀.5. G2–G6 follow
 the step they depend on.
 
 **Image gate** (PLAN-COMPILER-READY B6 in phase B, C9 in phase C; outside this plan): it lifts the WHOLE promise
