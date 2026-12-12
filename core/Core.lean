@@ -140,6 +140,7 @@ public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryLayout
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryWX
 public import Core.Trusted.Proofs.Ideal.IdealNonVacuous
 public import Core.Trusted.Proofs.Ideal.Equiv
+public import Core.Trusted.Proofs.Ideal.Lawful
 public import Core.Trusted.Proofs.Ideal.UsableCap
 public import Core.Trusted.Proofs.Ideal.ImplA
 public import Core.Trusted.Proofs.Platform.BaseExpr

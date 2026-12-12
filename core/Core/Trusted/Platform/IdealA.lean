@@ -43,7 +43,7 @@ def UsableCapStep (u : CSys) (l : Option (CEv × Bool)) : Prop :=
     (supplied by the memory-safety leg, `usableCapStep_of_memorySafeAt`) shows the visible steps of an
     ideal run ending in an equivalent state, leaving suspended only contexts the run leaves inside a unit. -/
 def RefinesIdealA (code : Code) (decl : Decl) (hw : Hw) : Prop :=
-  ∀ (dom : Ctx → Domain) (dur : Option (Nat × Nat))
+  (implA code decl hw).Lawful ∧ ∀ (dom : Ctx → Domain) (dur : Option (Nat × Nat))
     (ls : List (Option (CEv × Bool))) (t : CSys),
     IdealRun.Path (implA code decl hw)
         (fun s l => UsableCapStep s l) (codeInit code dom dur) ls t →
