@@ -63,8 +63,8 @@ theorem sbEx_tso : TsoConsistentB sbEx (fun _ _ => False) := by
             | inr h2 => exact Or.inr ⟨h1.1, h2.2⟩
   intro a ha
   cases key ha with
-  | inl h => cases h.1.trans h.2.symm
-  | inr h => cases h.1.trans h.2.symm
+  | inl h => cases h.1.symm.trans h.2
+  | inr h => cases h.1.symm.trans h.2
 
 /-- The five accesses of the WRC execution. -/
 def wrcEv0 : Ev := .access ⟨0, 0, true⟩
@@ -248,8 +248,10 @@ theorem wrcEx_wellFormed : wrcEx.WellFormed := by
       cases hc1 <;> cases he1 <;> cases hc2 <;> cases he2 <;>
       first
         | exact absurd rfl hne
-        | exact Or.inl ⟨rfl, rfl⟩
-        | exact Or.inr ⟨rfl, rfl⟩
+        | exact Or.inl (Or.inl ⟨rfl, rfl⟩)
+        | exact Or.inl (Or.inr ⟨rfl, rfl⟩)
+        | exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+        | exact Or.inr (Or.inr ⟨rfl, rfl⟩)
         | cases hctx
   · intro i j e1 e2 _hpo hev1 hev2
     refine ⟨?_, ?_⟩
@@ -309,44 +311,42 @@ theorem wrcEx_readsFromReal : ReadsFromReal wrcEx := by
       rcases wrcEx_event_cases hev with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ <;>
         cases h1 <;> cases h2
-      · exact Or.inl ⟨⟨0, 0, true⟩,
-          { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none,
-            width := 1, ty := 0 }, none, 0, rfl, rfl, rfl, fun hhb => by
-          cases wrcEx_hb_cases hhb with
-          | inl hh => cases hh.2
-          | inr hh => cases hh.1, fun _ => rfl⟩
-      · cases hrf
-      · cases hrf
-      · cases hrf
-      · cases hrf
+      refine Or.inl ⟨⟨0, 0, true⟩,
+        { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none,
+          width := 1, ty := 0 }, none, 0, rfl, rfl, rfl, ?_, fun _ => rfl⟩
+      intro hhb
+      cases wrcEx_hb_cases hhb with
+      | inl hh => exact absurd hh.2 (by decide)
+      | inr hh => exact absurd hh.1 (by decide)
   | inr hcases =>
       obtain ⟨rfl, rfl⟩ := hcases
       rcases wrcEx_event_cases hev with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ |
         ⟨h1, h2⟩ <;>
         cases h1 <;> cases h2
-      · cases hrf
-      · cases hrf
-      · exact Or.inl ⟨⟨1, 0, true⟩,
-          { ctx := 1, kind := .write, loc := 1, order := .rlx, value := 1, rf := none,
-            width := 1, ty := 0 }, none, 0, rfl, rfl, rfl, fun hhb => by
-          cases wrcEx_hb_cases hhb with
-          | inl hh => cases hh.1
-          | inr hh => cases hh.2, fun _ => rfl⟩
-      · cases hrf
-      · cases hrf
+      refine Or.inl ⟨⟨1, 0, true⟩,
+        { ctx := 1, kind := .write, loc := 1, order := .rlx, value := 1, rf := none,
+          width := 1, ty := 0 }, none, 0, rfl, rfl, rfl, ?_, fun _ => rfl⟩
+      intro hhb
+      cases wrcEx_hb_cases hhb with
+      | inl hh => exact absurd hh.1 (by decide)
+      | inr hh => exact absurd hh.2 (by decide)
 
 theorem wrcEx_sourcesWrite : ∀ w r, Rf wrcEx w r → IsWrite wrcEx w := by
   intro w r hrf
   cases wrcEx_rf_cases hrf with
   | inl hcases =>
       obtain ⟨rfl, rfl⟩ := hcases
-      exact ⟨_, _, _, _, rfl, Or.inl rfl⟩
+      exact ⟨⟨0, 0, true⟩,
+        { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none,
+          width := 1, ty := 0 }, none, 0, rfl, Or.inl rfl⟩
   | inr hcases =>
       obtain ⟨rfl, rfl⟩ := hcases
-      exact ⟨_, _, _, _, rfl, Or.inl rfl⟩
+      exact ⟨⟨1, 0, true⟩,
+        { ctx := 1, kind := .write, loc := 1, order := .rlx, value := 1, rf := none,
+          width := 1, ty := 0 }, none, 0, rfl, Or.inl rfl⟩
 
 theorem wrcEx_locOf_cases {i l : Nat} (h : LocOf wrcEx i l) :
-    (i = 0 ∧ l = 0) ∨ (i = 1 ∧ l = 1) ∨ (i = 2 ∧ l = 1) ∨ (i = 3 ∧ l = 1) ∨
+    (i = 0 ∧ l = 0) ∨ (i = 1 ∧ l = 0) ∨ (i = 2 ∧ l = 1) ∨ (i = 3 ∧ l = 1) ∨
       (i = 4 ∧ l = 0) := by
   obtain ⟨h1, e1, a1, d1, hev, hloc⟩ := h
   rcases wrcEx_event_cases hev with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ |
@@ -413,8 +413,12 @@ theorem wrcEx_rb_cases {r w : Nat} (h : Rb wrcEx (fun _ _ => False) r w) :
         | inr h => cases h
       · cases hf1
       · cases hf1
-      · cases hf1
-      · cases hf1
+      · cases hkind1 with
+        | inl h => cases h
+        | inr h => cases h
+      · cases hkind1 with
+        | inl h => cases h
+        | inr h => cases h
       · cases hf1
       · cases hf1
       · exact ⟨rfl, rfl⟩
@@ -446,58 +450,78 @@ theorem wrcEx_eco_cases {i j : Nat} (h : Eco wrcEx (fun _ _ => False) i j) :
           cases ih2 with
           | inl h2 =>
               rw [h1.2] at h2
-              cases h2.1
+              exact absurd h2.1 (by decide)
           | inr h2 =>
               cases h2 with
               | inl h2 =>
                   rw [h1.2] at h2
-                  cases h2.1
+                  exact absurd h2.1 (by decide)
               | inr h2 =>
-                  rw [h1.2] at h2
-                  cases h2.1
+                  cases h2 with
+                  | inl h2 =>
+                      rw [h1.2] at h2
+                      exact absurd h2.1 (by decide)
+                  | inr h2 =>
+                      rw [h1.2] at h2
+                      exact absurd h2.1 (by decide)
       | inr h1 =>
           cases h1 with
           | inl h1 =>
               cases ih2 with
               | inl h2 =>
                   rw [h1.2] at h2
-                  exact Or.inr (Or.inr (Or.inr ⟨h1.1, h2.2⟩))
+                  exact absurd h2.1 (by decide)
               | inr h2 =>
                   cases h2 with
                   | inl h2 =>
                       rw [h1.2] at h2
-                      cases h2.1
+                      exact absurd h2.1 (by decide)
                   | inr h2 =>
-                      rw [h1.2] at h2
-                      cases h2.1
+                      cases h2 with
+                      | inl h2 =>
+                          rw [h1.2] at h2
+                          exact absurd h2.1 (by decide)
+                      | inr h2 =>
+                          rw [h1.2] at h2
+                          exact absurd h2.1 (by decide)
           | inr h1 =>
               cases h1 with
               | inl h1 =>
                   cases ih2 with
                   | inl h2 =>
                       rw [h1.2] at h2
-                      cases h2.1
+                      exact Or.inr (Or.inr (Or.inr ⟨h1.1, h2.2⟩))
                   | inr h2 =>
                       cases h2 with
                       | inl h2 =>
                           rw [h1.2] at h2
-                          exact Or.inr (Or.inr (Or.inr ⟨h1.1, h2.2⟩))
+                          exact absurd h2.1 (by decide)
                       | inr h2 =>
-                          rw [h1.2] at h2
-                          cases h2.1
+                          cases h2 with
+                          | inl h2 =>
+                              rw [h1.2] at h2
+                              exact absurd h2.1 (by decide)
+                          | inr h2 =>
+                              rw [h1.2] at h2
+                              exact absurd h2.1 (by decide)
               | inr h1 =>
                   cases ih2 with
                   | inl h2 =>
                       rw [h1.2] at h2
-                      cases h2.1
+                      exact absurd h2.1 (by decide)
                   | inr h2 =>
                       cases h2 with
                       | inl h2 =>
                           rw [h1.2] at h2
-                          cases h2.1
+                          exact absurd h2.1 (by decide)
                       | inr h2 =>
-                          rw [h1.2] at h2
-                          cases h2.1
+                          cases h2 with
+                          | inl h2 =>
+                              rw [h1.2] at h2
+                              exact absurd h2.1 (by decide)
+                          | inr h2 =>
+                              rw [h1.2] at h2
+                              exact absurd h2.1 (by decide)
 
 theorem wrcEx_kohaerent : ∀ a b, Hb wrcEx a b → ¬ Eco wrcEx (fun _ _ => False) b a := by
   intro a b hhb heco
