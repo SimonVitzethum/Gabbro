@@ -87,7 +87,7 @@ theorem FaultsMasked_erfuellbar : FaultsMasked (fun x => x = emptyExec) (fun _ =
           | nil => rfl
           | cons e es => cases hmap
         | cons a tl =>
-          have ha := (his a).mp (List.mem_cons_self a tl)
+          have ha := (his a).mp List.mem_cons_self
           obtain ⟨e, he, -⟩ := ha
           cases he
       have hes' : es' = [] := by
@@ -98,7 +98,7 @@ theorem FaultsMasked_erfuellbar : FaultsMasked (fun x => x = emptyExec) (fun _ =
           | nil => rfl
           | cons e es' => cases hmap
         | cons a tl =>
-          have ha := (his a).mp (List.mem_cons_self a tl)
+          have ha := (his a).mp List.mem_cons_self
           obtain ⟨e, he, -⟩ := ha
           cases he
       subst hes

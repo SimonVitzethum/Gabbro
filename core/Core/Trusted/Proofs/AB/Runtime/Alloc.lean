@@ -295,8 +295,9 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
       exact hea'
     · intro a' c'' sz'' o'' l'' k'' p'' d'' ly'' haa' _ heq'
       have heq'' : (Execution.ofList (readRun s₀ [] run) dom dR).event a' =
-          some (.alloc c'' b1 sz'' g1 o'' l'' k'' p'' d'' ly'') := heq'
-      exact reading_freshGen s₀ run dom a a' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea' heq''
+          some (.alloc c'' via.loc sz'' via.gen o'' l'' k'' p'' d'' ly'') := heq'
+      rw [hloc, hgen] at heq''
+      exact reading_freshGen s₀ run dom a a' _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ (by omega) hea' heq''
     · show b2 < via.loc + s1
       rw [hloc]
       exact h2
