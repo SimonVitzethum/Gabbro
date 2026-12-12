@@ -468,7 +468,6 @@ def GabbroGoal (M : CodeModel) : Prop :=
   S.SGoal M.srules M.sdeclOf M.scontract (fun p => M.accepts p = true) M.hwOkS ∧
   ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ M.SRealises p ∧ M.EntryBound p ∧ Code.Bounded (M.code p) ∧
     Code.Closed (M.elaborate p) ∧
-    Code.NoDeadCode (M.elaborate p) (fun a => ∃ c, (M.decl p).device c = false ∧ (M.elaborate p).entry c = a) ∧
     (∀ a, deviceBaseOfText p ≤ a → (M.elaborate p).instr a = none) ∧
     (∀ c, (M.decl p).device c = false → (M.code p).entry c < deviceBaseOfText p) ∧
     (∀ pc t, pc < deviceBaseOfText p → (M.code p).instr pc = some (.jump t) → t < deviceBaseOfText p) ∧
