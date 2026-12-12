@@ -1,6 +1,8 @@
 module
 
 public import Core.Trusted.Decl.PrintDecl
+public import Core.Trusted.Proofs.Decl.PrintDeclTheorems
+public import Core.Trusted.Proofs.Decl.DeviceNamesTheorems
 
 @[expose] public section
 
