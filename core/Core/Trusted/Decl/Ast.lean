@@ -432,7 +432,7 @@ theorem natWord_of_ne_nil {w : List Char} (hw : w ≠ []) :
     natWord w = w.foldl (fun o ch => o.bind fun m =>
       if ch.isDigit then some (m * 10 + (ch.toNat - '0'.toNat)) else none) (some 0) := by
   unfold natWord
-  rw [if_neg (by rw [List.isEmpty_iff]; exact hw)]
+  rw [ite_eq_right (by rw [List.isEmpty_iff]; exact hw)]
 
 theorem natWord_digitsValue {ws : List Char} (hws : ∀ c ∈ ws, c.isDigit) {init : Nat} :
     ws.foldl (fun o ch => o.bind fun m => if ch.isDigit then some (m * 10 + (ch.toNat - '0'.toNat)) else none)
@@ -443,7 +443,7 @@ theorem natWord_digitsValue {ws : List Char} (hws : ∀ c ∈ ws, c.isDigit) {in
     have hc : c.isDigit := hws c (by simp)
     have hrest : ∀ x ∈ rest, x.isDigit := fun x hx => hws x (List.mem_cons_of_mem _ hx)
     have hpow : ∀ k : Nat, 10 ^ (k + 1) = 10 ^ k * 10 := fun k => rfl
-    simp only [List.foldl_cons, hc, if_true, Option.bind_some, digitsValue, List.length_cons, hpow,
+    simp only [List.foldl_cons, hc, ite_true, Option.bind_some, digitsValue, List.length_cons, hpow,
       ih hrest, Nat.add_mul, Nat.mul_assoc, Nat.mul_comm, Nat.add_assoc]
 
 theorem digitsValue_append_digit {ws : List Char} {d : Nat} (hd : d < 10) :
