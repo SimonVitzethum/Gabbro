@@ -48,10 +48,6 @@ inductive Reach (r : Nat → Nat → Prop) : Nat → Nat → Prop
 /-- A relation is acyclic: no event reaches itself through it. -/
 def Acyclic (r : Nat → Nat → Prop) : Prop := ∀ a, ¬ Reach r a a
 
-/-- Event `i` is an access with the given access record. -/
-def IsAccess (x : Execution) (i : Nat) (e : Event) : Prop :=
-  ∃ h a d, x.event i = some (.access h e a d)
-
 /-- Event `i` is a write or an update. -/
 def IsWrite (x : Execution) (i : Nat) : Prop :=
   ∃ h e a d, x.event i = some (.access h e a d) ∧ (e.kind = .write ∨ e.kind = .rmw)
@@ -75,7 +71,9 @@ def LocOf (x : Execution) (i l : Nat) : Prop :=
 /-- Events `i` and `j` access a common location. -/
 def SameLoc (x : Execution) (i j : Nat) : Prop := ∃ l, LocOf x i l ∧ LocOf x j l
 
-/-- Reads-from: access `r` names access `w` as the write it reads. -/
+/-- Reads-from: access `r` names access `w` as the write it reads. No kind or location
+    condition is imposed here; on consistent executions `sourcesWrite` and `readsFromReal`
+    supply them. -/
 def Rf (x : Execution) (w r : Nat) : Prop :=
   ∃ h e a d, x.event r = some (.access h e a d) ∧ e.rf = some w
 

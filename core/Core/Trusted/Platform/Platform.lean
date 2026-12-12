@@ -72,8 +72,8 @@ def Platform.row (p : Platform) : Row :=
 
 /-- Every platform row holds jointly with the platform premise bundle: the `CryptoOk` witness
     at the platform's granule, on x86-64 and AArch64 with multi-copy atomicity, unit durations
-    and the summed timeline as its clock (the witness of
-    `Hw.PlatformOk_erfuellbar`, with the platform fields set). -/
+    and the summed timeline as its clock (the `CryptoOk` witness under the
+    `Hw.PlatformOk_erfuellbar` construction, with the platform fields set). -/
 theorem Platform.satisfiable (p : Platform) : ∃ h : Hw, h.PlatformOk ∧ p.supports h := by
   obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
   cases p with
@@ -95,5 +95,24 @@ theorem Platform.satisfiable (p : Platform) : ∃ h : Hw, h.PlatformOk ∧ p.sup
       show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
       rw [List.foldl_append]
       exact Nat.le_refl _
+
+/-- Every name selects at most its own platform: a name that selects `p` is `p`'s name. -/
+theorem Platform.name_ofName {s : String} {p : Platform}
+    (h : Platform.ofName s = some p) : s = p.name := by
+  by_cases h1 : s = "x86_64"
+  · subst h1
+    cases p <;> simp [Platform.ofName, Platform.name] at h ⊢
+  · by_cases h2 : s = "aarch64"
+    · subst h2
+      cases p <;> simp [Platform.ofName, Platform.name] at h ⊢
+    · by_cases h3 : s = "riscv64"
+      · subst h3
+        cases p <;> simp [Platform.ofName, Platform.name] at h ⊢
+      · simp [Platform.ofName, h1, h2, h3] at h
+
+/-- The row of a platform holds exactly what the platform supports. -/
+theorem Platform.row_holds (p : Platform) (h : Hw) :
+    (Platform.row p).holds h ↔ p.supports h :=
+  Iff.rfl
 
 end Gabbro.Core.Ref
