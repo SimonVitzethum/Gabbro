@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Goal.Legs
+public import Core.Trusted.Goal.Legs2
 
 /-! The legs of the goal over machine S: the image of a program on S, the hardware and host its rows admit,
     the agreement of S with A, and the legs of S one by one. The named assumptions are in the header of
