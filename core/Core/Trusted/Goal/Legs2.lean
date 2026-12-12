@@ -312,7 +312,7 @@ def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
     | some (.env (.fault l _), _) => some l
     | _ => none
   touches e a := match e with
-    | some (.act _ (some r) .., _) => r.touchesAt a
+    | some (.act _ (some r) .., _) => Step.touchesAt r a
     | some (.env (.fault l _), _) => l == a
     | some (.env (.writeBack l), _) => l == a
     | _ => false

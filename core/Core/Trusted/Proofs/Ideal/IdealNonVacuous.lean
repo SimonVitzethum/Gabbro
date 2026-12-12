@@ -220,7 +220,10 @@ theorem race_not_refines : ¬ RefinesIdeal race ((0, 0, 0) : Nat × Nat × Nat) 
 
 /-- The ideal run is not degenerate. -/
 theorem idealNonVacuous : IdealNonVacuous :=
-  ⟨⟨oneStep, (0 : Nat), (1 : Nat), [some ()], oneStep_refines, oneStep_run _, by decide⟩,
+  ⟨⟨oneStep, (0 : Nat), (1 : Nat), [some ()], oneStep_refines, oneStep_run _, by
+      intro h
+      change ([some ()] : List (Option Unit)) = [] at h
+      cases h⟩,
     race, ((0, 0, 0) : Nat × Nat × Nat), race_not_refines⟩
 
 end Gabbro.Core.IdealRun
