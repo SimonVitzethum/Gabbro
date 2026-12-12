@@ -264,7 +264,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     have huS := isSome_of_run (dR := dR) (dom := dom) hr
     obtain ⟨p, hp, hup, hpk, hnc⟩ := hm
     obtain ⟨rp, hrp, _⟩ := id hp
-      rcases (persists_iff hR p l).mpr hp with ⟨c, h, hpe, hcov⟩ | hwb
+    · rcases (persists_iff hR p l).mpr hp with ⟨c, h, hpe, hcov⟩ | hwb
       · exact ⟨p, c, h, hpe, hcov, stepHb_read hR hup,
           hb_to_crash hpk (isSome_of_run hrp) hkr, (noCrash_iff hR huS (isSome_of_run hrp)).mpr hnc⟩
       · exfalso
