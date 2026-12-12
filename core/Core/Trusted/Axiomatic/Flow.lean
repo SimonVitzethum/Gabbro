@@ -57,6 +57,10 @@ def CryptoHygiene (x : Execution) : Prop :=
     x.event j = some (.ctEq c' a b dur fa fb) → Hb x i j →
     ((a.base = dest ∧ b.base ≠ dest) ∨ (b.base = dest ∧ a.base ≠ dest)) →
     ∃ k h' e' a' d', x.event k = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = dest ∧
+      i < k ∧ k < j) ∧
+  (∀ i c key dest j c' h, x.event i = some (.wrap c key dest) → x.event j = some (.persist c' h) →
+    Hb x i j → h.base = dest →
+    ∃ k h' e' a' d', x.event k = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = dest ∧
       i < k ∧ k < j)
 
 /-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any

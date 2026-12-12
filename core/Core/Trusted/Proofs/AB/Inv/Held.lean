@@ -154,6 +154,12 @@ theorem readStep_grant_inv {s : State} {evs : List Ev} {r : Step} {c d : Ctx} {h
   | grant c' d' cap auth => cases hr; exact ⟨cap, auth, rfl, rfl⟩
   | _ => cases hr
 
+theorem readStep_persist_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle}
+    (hr : readStep s evs r = .persist c h) : ∃ cap, r = .persist c cap ∧ h = toHandle cap := by
+  cases r with
+  | persist c' cap => cases hr; exact ⟨cap, rfl, rfl⟩
+  | _ => cases hr
+
 theorem readStep_free_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle} {d : Nat}
     (hr : readStep s evs r = .free c h d) : ∃ cap, r = .free c cap d ∧ h = toHandle cap := by
   cases r with
