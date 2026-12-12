@@ -367,7 +367,7 @@ def Step.apply (s : State) : Step → State
       { s with
         ticket := upd s.ticket c (upd (s.ticket c) l (some (s.nextTicket l)))
         nextTicket := upd s.nextTicket l (s.nextTicket l + 1) }
-  | .lockRelease c l => { s with locks := upd s.locks l none }
+  | .lockRelease c l => { s with locks := fun l' => if l' = l ∧ (s.locks l).map Prod.fst = some c then none else s.locks l' }
   | .ask c qid => { s with asked := s.asked ++ [qid], askedBy := s.askedBy ++ [(c, qid)] }
   | .ctEq .. => s
   | .protect c via =>
