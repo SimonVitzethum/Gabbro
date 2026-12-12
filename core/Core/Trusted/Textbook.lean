@@ -3,13 +3,9 @@ module
 public import Core.Trusted.Properties
 public import Core.Trusted.Properties2
 
-/-
-  Standard textbook formulations of the guarantees of `Ref` (PERFECT-MODEL §2.7) and the proved
-  implications from the pinned definitions in `Properties`. Each formulation below is written over
-  the run itself, independently of `memorySafeAt`; `textbook_satisfiable` (module
-  `Proofs/Ref/TextbookSatisfiable`) shows that they hold together on a non-trivial run.
-  This file holds definitions and statements only; the proofs live in
-  `Trusted/Proofs/Ref/TextbookProofs`.
+/- Standard textbook formulations of the guarantees of `Ref` (PERFECT-MODEL §2.7) and the proved implications from the pinned definitions in `Properties`. Each formulation below is written over
+  the run itself, independently of `memorySafeAt`; `textbook_satisfiable` (module `Proofs/Ref/TextbookSatisfiable`) shows that they hold together on a non-trivial run. This file holds
+  definitions and statements only; the proofs live in `Trusted/Proofs/Ref/TextbookProofs`.
 -/
 
 @[expose] public section
@@ -21,6 +17,8 @@ namespace Gabbro.Core.Ref
 def spatialSafeAt (s : State) : Step → Prop
   | .access _ via ev _ _ =>
       ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size
+  | .ctEq _ a b _ => (∃ cell, s.cells a.loc = some cell ∧ 0 < cell.size) ∧
+      ∃ cell, s.cells b.loc = some cell ∧ 0 < cell.size
   | _ => True
 
 /-- Textbook spatial safety of a run: every step satisfies `spatialSafeAt` in the state before it. -/
@@ -30,16 +28,16 @@ def SpatiallySafe (init : State) (steps : Run) : Prop := AllSteps init steps spa
 def memorySafe_spatialAussage : Prop :=
   ∀ (init : State) (steps : Run), MemorySafe init steps → SpatiallySafe init steps
 
-/-! Temporal safety (textbook core): no access or free of a freed/quarantined cell, no double free, no stale
-    generation; the state before the step still names the cell with its current state and generation. This
-    states the access and free cases; the other uses of a handle are stated in B's `Temporal` over all uses. -/
+/-! Temporal safety: no use of a handle (`Step.capUsed`, and both handles of a comparison) of a
+    freed/quarantined cell, no double free, no stale generation; the state before the step still names
+    the cell with its current state and generation, as in B's `Temporal` over all uses. -/
 
-def temporalSafeAt (s : State) : Step → Prop
-  | .access _ via _ _ _ =>
-      ∃ cell, s.cells via.loc = some cell ∧ cell.state = .live ∧ via.gen = cell.gen
-  | .free _ via _ =>
-      ∃ cell, s.cells via.loc = some cell ∧ cell.state = .live ∧ via.gen = cell.gen
-  | _ => True
+def temporalSafeAt (s : State) (st : Step) : Prop :=
+  (∀ cap, st.capUsed = some cap → ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen) ∧
+  (match st with
+   | .ctEq _ a b _ => (∃ cell, s.cells a.loc = some cell ∧ cell.state = .live ∧ a.gen = cell.gen) ∧
+       ∃ cell, s.cells b.loc = some cell ∧ cell.state = .live ∧ b.gen = cell.gen
+   | _ => True)
 
 /-- Textbook temporal safety of a run: every step satisfies `temporalSafeAt` in the state before it. -/
 def TemporallySafe (init : State) (steps : Run) : Prop := AllSteps init steps temporalSafeAt
@@ -81,10 +79,6 @@ def prefix_take_min_eqAussage : Prop :=
 /-- Non-interference gives TINI on the shorter output trace. -/
 def ni_tiniAussage : Prop :=
   ∀ (runs : Run → Prop), NI runs → TINI runs
-
-/-! The literal run-length reading of TINI is not derivable from `NI`: the same low outputs
-    can be produced at different step positions, so cutting both runs at the shorter run's length
-    can cut off an output in one run but not the other. -/
 
 /-- The run-length reading of TINI is not derivable from `NI`: the same low outputs can sit at
     different step positions, so cutting both runs at the shorter run's length cuts an output in

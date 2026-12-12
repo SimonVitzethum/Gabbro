@@ -2,11 +2,9 @@ module
 
 public import Core.Trusted.Axiomatic.Vocabulary
 
-/-
-  A run of machine B: a finite set of events (indices below `size`) with the relations the axioms
-  read. Program order orders the events of one context. Synchronisation is derived from the events:
-  a release write read by an acquire read, a lock hand-over, spawn and join, and a question followed
-  by its answer. Happens-before is the transitive closure of program order and synchronisation.
+/- A run of machine B: a finite set of events (indices below `size`) with the relations the axioms read. Program order orders the events of one context. Synchronisation is derived from the
+  events: a release write read by an acquire read, a lock hand-over, spawn and join, and a question followed by its answer. Happens-before is the transitive closure of program order and
+  synchronisation.
 -/
 
 @[expose] public section
@@ -250,13 +248,13 @@ def Execution.MayPersist (x : Execution) (u l k : Nat) : Prop :=
   x.Zeroes u l ∨ (∃ v, x.Faults u l v) ∨ (∃ p, x.Persists p l ∧ ¬ Hb x p u ∧ Hb x p k ∧ x.NoCrashBetween u p) ∨
     (x.WritesAt u l ∧ x.NoCrashBetween u k)
 
-/-- The update `u` of `l` is certainly made durable before the crash `k`: it sets `l` to zero, or a persist
-    of a cell covering `l` by the program after `u`, with no crash between them, happens before `k`. A
-    write-back of the cache is never certain (it may write back an older value, and no context orders it), as
-    in A, where the steps of the hardware are in no program order. -/
+/-- The update `u` of `l` is certainly made durable before the crash `k`: a persist of a cell covering
+    `l` by the program after `u`, with no crash between them, happens before `k`. A word-setting update
+    (a zeroing allocation or erasure, a fault) is not certainly durable: a crash inside the multiword
+    step may leave this word at its earlier durable value. A write-back of the cache is never certain
+    (it may write back an older value, and no context orders it), as in A. -/
 def Execution.MustPersist (x : Execution) (u l k : Nat) : Prop :=
-  x.Zeroes u l ∨ (∃ v, x.Faults u l v) ∨
-    ∃ p c h, x.event p = some (.persist c h) ∧ x.Covers h l ∧ Hb x u p ∧ Hb x p k ∧ x.NoCrashBetween u p
+  ∃ p c h, x.event p = some (.persist c h) ∧ x.Covers h l ∧ Hb x u p ∧ Hb x p k ∧ x.NoCrashBetween u p
 
 /-- The update `u` of `l` may still hold at event `j`: every crash between them may have kept it. -/
 def Execution.Survives (x : Execution) (u l j : Nat) : Prop :=

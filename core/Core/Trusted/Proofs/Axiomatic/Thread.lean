@@ -23,7 +23,7 @@ theorem Emits.allocFail_erfuellbar :
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Emits.allocFail 0 0 0 0 0 (fun _ => none) false ?_
-  rintro ⟨base, -, hle, hdisj, -⟩
+  rintro ⟨base, -, hle, hdisj, -, -⟩
   have h1 := hdisj 0 (2 ^ 64) 0 .live rfl (by decide)
   dsimp only at h1 hle
   omega
@@ -41,7 +41,7 @@ theorem Emits.allocS_erfuellbar :
     fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, 0, fun _ => none, false, 0, 0, 0, ?_⟩
-  refine Emits.allocS 0 0 0 0 0 0 (fun _ => none) false 0 0 0 ?_ ?_ ?_
+  refine Emits.allocS 0 0 0 0 0 0 (fun _ => none) false 0 0 0 ?_ ?_ ?_ ?_
   · refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
     · intro s c0 d' he
       cases he
@@ -51,6 +51,8 @@ theorem Emits.allocS_erfuellbar :
     exact absurd h2 (fun hmod => by change (1 : Nat) % 512 = 0 at hmod; omega)
   · show (0 : Nat) + 1 ≤ 2 ^ 64
     omega
+  · intro b n h
+    cases h
 
 /-- The failure form of the reporting allocation is inhabited on B too: one allocation covering the whole
     address word blocks every later one. -/
@@ -67,7 +69,7 @@ theorem Emits.allocSFail_erfuellbar :
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Emits.allocSFail 0 0 0 0 0 0 (fun _ => none) false ?_
-  rintro ⟨base, -, hle, hdisj, -⟩
+  rintro ⟨base, -, hle, hdisj, -, -⟩
   have h1 := hdisj 0 (2 ^ 64) 0 .live rfl (by decide)
   dsimp only at h1 hle
   omega
