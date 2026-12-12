@@ -7,6 +7,12 @@ public import Core.Trusted.Decl.DeclRoundTrip
 
 namespace Gabbro.Core.Ref
 
+/-
+  Word correctness and text reading of printed declarations: every word of a printed
+  declaration is a word, its printed line begins a header, and `declsOf` reads a printed
+  declaration text back to its declarations.
+-/
+
 /-- Every word of a printed declaration is a word. -/
 theorem wordOk_declWordsOf (d : DeclLine) {w : List Char} (hw : w ∈ declWordsOf d) :
     WordOk w := by
