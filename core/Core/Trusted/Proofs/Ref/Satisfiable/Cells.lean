@@ -198,9 +198,9 @@ theorem cellRun_memorySafe : MemorySafe (State.empty fun _ => 0) cellRun := by
     (allSteps_step (allocAt_safe (B := 2) (fun _ => 0) (cellRun.take 3) rfl)
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
     (allSteps_step (allocAt_safe (B := 3) (fun _ => 0) (cellRun.take 5) rfl)
-    (allSteps_step True.intro
+    (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
     (allSteps_step (allocAt_safe (B := 4) (fun _ => 0) (cellRun.take 7) rfl)
-    (allSteps_step True.intro (allSteps_done _)))))))))
+    (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩ (allSteps_done _)))))))))
 
 theorem cellRun_confinement : Confinement (State.empty fun _ => 0) cellRun := by
   unfold Confinement cellRun
@@ -240,6 +240,7 @@ theorem cellRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
       ?_, ?_, ?_, ?_, cellRun_shares, ?_⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first | exact True.intro | rfl | (intro _ h; cases h; done) | (intro h; cases h; done) |
+    exact ⟨fun h => (by cases h), fun _ _ => rfl⟩ |
     exact ⟨fun h => (by cases h), fun _ _ => ⟨rfl, rfl⟩⟩
 
 end Gabbro.Core.Ref
