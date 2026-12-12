@@ -111,9 +111,16 @@ theorem simple_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : simpleOk evs =
     refine ⟨fun i hh e a du hi => ?_, fun i c m ch r a hi => ?_, fun i c d hh a hi => ?_⟩ <;>
       (have := hs hi; cases this)
   · show NoLeak (Execution.ofList evs dom)
-    intro i c hh hi
-    have := hs hi
-    cases this
+    refine ⟨?_, ?_, ?_⟩
+    · intro i c hh hi
+      have := hs hi
+      cases this
+    · intro i c l r hi
+      have := hs hi
+      cases this
+    · intro i c₀ c hsx l r hi
+      have := hs hi
+      cases this
   · show Confined (Execution.ofList evs dom)
     intro i c d hh a hi
     have := hs hi
