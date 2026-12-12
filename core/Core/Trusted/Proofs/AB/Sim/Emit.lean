@@ -98,11 +98,11 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
         exact hdisj b cell.size cell.gen cell.state (by simp only [E.cells b, hcell, Option.map_some]) hne
       · intro cell hcell
         by_contra hne
-        exact hfree.1 cell.gen ⟨cell.size, cell.state, by simp only [E.cells base, hcell, Option.map_some], hne⟩
+        exact hfree cell.gen ⟨cell.size, cell.state, by simp only [E.cells base, hcell, Option.map_some], hne⟩
       · rw [hrel.reg]
         exact hle
       · intro b n hd
-        rw [← hrel.reg]
+        rw [hrel.reg]
         exact hdurB b n (E.durEq.symm.trans hd)
   | allocS k st size label kind purpose layout exec base halign _ _ hbnd hdur =>
     refine ⟨_, ?_, ((hrel.withCap k _).set st 1 0).mono (Nat.le_succ τ) hnc1⟩
@@ -130,11 +130,11 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
         exact hdisj b cell.size cell.gen cell.state (by simp only [E.cells b, hcell, Option.map_some]) hne
       · intro cell hcell
         by_contra hne
-        exact hfree.1 cell.gen ⟨cell.size, cell.state, by simp only [E.cells base, hcell, Option.map_some], hne⟩
+        exact hfree cell.gen ⟨cell.size, cell.state, by simp only [E.cells base, hcell, Option.map_some], hne⟩
       · rw [hrel.reg]
         exact hle
       · intro b n hd
-        rw [← hrel.reg]
+        rw [hrel.reg]
         exact hdurB b n (E.durEq.symm.trans hd)
   | free k =>
     refine ⟨t.next, ?_, hnext⟩
