@@ -79,7 +79,7 @@ theorem indep_race : IndependentLeg 10 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
-      | exact ⟨fun h => by cases h, fun _ _ => rfl⟩
+      | (refine ⟨?_, ?_⟩ <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- Time beyond a budget of zero breaks only budgets. -/
@@ -119,7 +119,7 @@ theorem indep_budget : IndependentLeg 11 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
-      | exact ⟨fun h => by cases h, fun _ _ => rfl⟩
+      | (refine ⟨?_, ?_⟩ <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- Requiring a point never marked breaks only order obligations. -/
@@ -158,7 +158,7 @@ theorem indep_required : IndependentLeg 12 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
-      | exact ⟨fun h => by cases h, fun _ _ => rfl⟩
+      | (refine ⟨?_, ?_⟩ <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- A clause that does not hold breaks only the clauses. -/
@@ -197,7 +197,7 @@ theorem indep_clause : IndependentLeg 15 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
-      | exact ⟨fun h => by cases h, fun _ _ => rfl⟩
+      | (refine ⟨?_, ?_⟩ <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- Time while holding a lock with a hold limit of zero breaks only the bounds. -/
@@ -235,7 +235,7 @@ theorem indep_hold : IndependentLeg 16 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
-      | exact ⟨fun h => by cases h, fun _ _ => rfl⟩
+      | (refine ⟨?_, ?_⟩ <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- A read reporting a value it does not read breaks only faithful events. -/
@@ -274,7 +274,7 @@ theorem indep_faithful : IndependentLeg 17 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
-      | exact ⟨fun h => by cases h, fun _ _ => rfl⟩
+      | (refine ⟨?_, ?_⟩ <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- Starting an outside party as a context breaks only outside clearance. -/
@@ -313,7 +313,7 @@ theorem indep_outside : IndependentLeg 18 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
-      | exact ⟨fun h => by cases h, fun _ _ => rfl⟩
+      | (refine ⟨?_, ?_⟩ <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- A release on a channel without a declared release breaks only declared releases. -/
@@ -352,7 +352,7 @@ theorem indep_release : IndependentLeg 19 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
-      | exact ⟨fun h => by cases h, fun _ _ => rfl⟩
+      | (refine ⟨?_, ?_⟩ <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- A send on a channel whose protocol allows none breaks only the protocols. -/
@@ -391,7 +391,7 @@ theorem indep_protocol : IndependentLeg 20 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
-      | exact ⟨fun h => by cases h, fun _ _ => rfl⟩
+      | (refine ⟨?_, ?_⟩ <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- A send outside an empty reach breaks only reach. -/
@@ -430,7 +430,7 @@ theorem indep_reach : IndependentLeg 21 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
-      | exact ⟨fun h => by cases h, fun _ _ => rfl⟩
+      | (refine ⟨?_, ?_⟩ <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 end Gabbro.Core.Ref

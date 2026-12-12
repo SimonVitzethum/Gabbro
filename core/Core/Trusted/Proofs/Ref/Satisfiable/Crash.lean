@@ -22,8 +22,8 @@ def crashEv : Event :=
 def crashRun : Run :=
   [.alloc 0 1 1 0 .data 0 0 secretLayout false, .access 0 secretCap crashEv none 0, .persist 0 secretCap, .crash]
 
-/-- After a crash the word `1` holds `5`, or `0` where a torn persist had not reached it. -/
-def crashDecl : Decl := { trivialDecl with recover := fun img => img 1 == 5 || img 1 == 0 }
+/-- After a crash the word `1` holds `5`. -/
+def crashDecl : Decl := { trivialDecl with recover := fun img => img 1 == 5 }
 
 theorem crashRun_memorySafe : MemorySafe (State.empty fun _ => 0) crashRun := by
   unfold MemorySafe crashRun
@@ -61,19 +61,16 @@ theorem crashRun_reads : ReadsFromRealRun (State.empty fun _ => 0) crashRun := b
   exact allSteps_step True.intro (allSteps_step (fun _ h => by cases h)
     (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
 
-/-- The contents the crash falls back to, with every value a cache may have written back, hold `5` or a
-    torn `0`. -/
+/-- The contents the crash falls back to, with every value a cache may have written back, hold `5`. -/
 theorem crashRun_consistent : CrashConsistent crashDecl (State.empty fun _ => 0) crashRun := by
   unfold CrashConsistent crashRun
   refine allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro
     (allSteps_step (fun img h => ?_) (allSteps_done _))))
-  show (img 1 == 5 || img 1 == 0) = true
-  rcases h 1 with h1 | h1 | h1
+  show (img 1 == 5) = true
+  rcases h 1 with h1 | h1
   · rw [h1]
     rfl
   · cases h1
-  · rw [h1]
-    rfl
 
 /-- Every durable contents the crash may fall back to holds `5`: the write is persisted after it in program
     order, so the allocation's zero can no longer be the last durable value. -/
@@ -113,7 +110,7 @@ theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRu
         cases hr
         cases hpw
       · omega
-  show (img 1 == 5 || img 1 == 0) = true
+  show (img 1 == 5) = true
   rw [h5]
   rfl
 
