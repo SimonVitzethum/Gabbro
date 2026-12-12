@@ -291,7 +291,8 @@ def Step.dur : Step → Nat
 /-- Charge the duration of a step to the domain its context ran its instruction in (`prevDom`, the domain
     before a switch the tick follows). -/
 def State.charge (s : State) (c : Ctx) (dur : Nat) : State :=
-  { s with elapsed := upd s.elapsed (s.prevDom c) (s.elapsed (s.prevDom c) + dur),
+  { s with
+    elapsed := upd s.elapsed (s.prevDom c) (s.elapsed (s.prevDom c) + dur)
     prevDom := upd s.prevDom c (s.dom c) }
 
 /-- The state after one step. A new allocation starts with all its words zero, in memory and in their
