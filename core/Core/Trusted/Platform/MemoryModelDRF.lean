@@ -229,17 +229,17 @@ theorem writes_of_writes_true {e : Event} (h : e.kind.writes = true) :
     e.kind = .write ∨ e.kind = .rmw := by
   cases hk : e.kind with
   | read => rw [hk] at h; exact (Bool.false_ne_true h).elim
-  | write => exact Or.inl hk
-  | rmw => exact Or.inr hk
+  | write => exact Or.inl rfl
+  | rmw => exact Or.inr rfl
 
 theorem na_of_atomic_false {o : Order} (h : o.atomic = false) : o = .na := by
   cases o with
   | na => rfl
-  | rlx => exact (Bool.true_ne_false h).elim
-  | acq => exact (Bool.true_ne_false h).elim
-  | rel => exact (Bool.true_ne_false h).elim
-  | acqRel => exact (Bool.true_ne_false h).elim
-  | sc => exact (Bool.true_ne_false h).elim
+  | rlx => exact (Bool.false_ne_true h.symm).elim
+  | acq => exact (Bool.false_ne_true h.symm).elim
+  | rel => exact (Bool.false_ne_true h.symm).elim
+  | acqRel => exact (Bool.false_ne_true h.symm).elim
+  | sc => exact (Bool.false_ne_true h.symm).elim
 
 /-- Race freedom over `hbR` implies B's `RaceFree` leg: every B-conflicting pair is a
     `KonfliktB` pair with a plain end, and `hbR` is inside B's `Hb`. The converse fails: B's
