@@ -101,14 +101,38 @@ theorem Platform.name_ofName {s : String} {p : Platform}
     (h : Platform.ofName s = some p) : s = p.name := by
   by_cases h1 : s = "x86_64"
   · subst h1
-    cases p <;> simp [Platform.ofName, Platform.name] at h ⊢
+    cases p with
+    | x86_64 => rfl
+    | aarch64 =>
+        simp only [Platform.ofName] at h
+        cases h
+    | riscv64 =>
+        simp only [Platform.ofName] at h
+        cases h
   · by_cases h2 : s = "aarch64"
     · subst h2
-      cases p <;> simp [Platform.ofName, Platform.name] at h ⊢
+      cases p with
+      | x86_64 =>
+          simp only [Platform.ofName] at h
+          cases h
+      | aarch64 => rfl
+      | riscv64 =>
+          simp only [Platform.ofName] at h
+          cases h
     · by_cases h3 : s = "riscv64"
       · subst h3
-        cases p <;> simp [Platform.ofName, Platform.name] at h ⊢
-      · simp [Platform.ofName, h1, h2, h3] at h
+        cases p with
+        | x86_64 =>
+            simp only [Platform.ofName] at h
+            cases h
+        | aarch64 =>
+            simp only [Platform.ofName] at h
+            cases h
+        | riscv64 => rfl
+      · have hnone : Platform.ofName s = none := by
+          simp only [Platform.ofName, h1, h2, h3]
+        rw [hnone] at h
+        cases h
 
 /-- The row of a platform holds exactly what the platform supports. -/
 theorem Platform.row_holds (p : Platform) (h : Hw) :
