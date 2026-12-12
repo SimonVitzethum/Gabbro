@@ -161,6 +161,11 @@ public import Core.Trusted.Decl.RoundTrip
 public import Core.Trusted.Decl.PrintText
 public import Core.Trusted.Decl.LiteralWords
 public import Core.Trusted.Decl.TextInstances
+public import Core.Trusted.Decl.DeviceNames
+public import Core.Trusted.Decl.DeclWords
+public import Core.Trusted.Decl.PrintDecl
+public import Core.Trusted.Decl.DeclRoundTrip
+public import Core.Trusted.Decl.PrintDeclText
 public import Core.Trusted.Decl.Elaborate
 public import Core.Trusted.Decl.Tokens
 public import Core.Trusted.Decl.Inventory
