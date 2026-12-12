@@ -108,7 +108,7 @@ theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRu
       · obtain ⟨r, hr, hpw⟩ := hp
         cases hr
         cases hpw
-      · exact hnoup 1 (by omega) ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩
+      · exact hnoup 1 (Nat.lt_succ_self 1) ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩
       · obtain ⟨r, hr, hpw⟩ := hp
         cases hr
         cases hpw
