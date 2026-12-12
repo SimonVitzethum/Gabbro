@@ -800,7 +800,7 @@ computed stack bound and allocation without a failure channel are refused.
 
 ## 6. Build guards
 
-Lean modules in `core/Core/Guards/`, part of the package root, that fail the build of `core/` — strict from its
+Lean modules in `core/Core/Waechter/`, part of the package root, that fail the build of `core/` — strict from its
 first semantic commit (M0; the scaffolding commit before it holds only the shape), with NO allow-list and no
 ratchet:
 1. `core/` depends only on Mathlib and its own modules (its lakefile requires nothing else; it never imports
@@ -837,14 +837,14 @@ ratchet:
 7. No `sorry`, `admit`, `native_decide`, `axiom`, `unsafe`, `_zeuge`, `decide +kernel`, no witness modules.
 8. Fast builds: `core/` is elaborated under `maxHeartbeats` 100 000 (half of Lean's default,
    set in its lakefile); a source scan fails the build on any `set_option maxHeartbeats`,
-   `synthInstance.maxHeartbeats` or `maxRecDepth`, on `decide` over anything but small finite goals, on bare `simp`
-   in a terminal position where `simp only` would do, and on unbounded `aesop`. Proofs go by structure (`induction`,
+   `synthInstance.maxHeartbeats` or `maxRecDepth`, on `decide` over anything but small finite goals, on `simp`,
+   `simp_all`, `simpa` or `simp?` without `only`, and on `aesop` without explicit bounded limits. Proofs go by structure (`induction`,
    `cases`, named lemmas, `simp only [...]`, `omega` on small goals), never by evaluating programs, strings or
    large terms. Budget, measured from the build log by the lead's acceptance: every declaration under 2 s, every
    module under 30 s, a full build of `core/` under 15 min with 12 threads; a slower module is a finding and is
    fixed before more is built on it.
 9. Trusted size: tier 1 is the module list `trustedBaseModules` in `Core/Waechter/Package.lean`; the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit` (20 000). For the
+   counts the lines of those files in the build log and fails above `trustedBaseLimit` (17 400). For the
    closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but their lines in a listed file
    count toward the budget — which is why proof-only files live outside the list (`Core/Trusted/Proofs/`).
    Every growth of tier 1 shows in the diff of its count.

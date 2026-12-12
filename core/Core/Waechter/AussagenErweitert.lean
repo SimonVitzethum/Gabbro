@@ -125,9 +125,9 @@ public meta def strukturPropWaisenInfos (env : Environment) (abgedeckt : Name �
     time `PegelNISatz` was such a case: reached by no closure, its proof still used it as a statement;
     since renamed to the pinned `PegelNIAussage`).
 
-    The verdict is split: the pin-coverage finding about the goal closure is an ERROR — a new
-    unnamed statement there turns the Core check red (non-vacuity is probed by adding such a definition
-    temporarily and observing the error) — while the binder scan and all findings outside the goal closure
+    The verdict is split: an unnamed statement in the goal closure that no pin closure covers is an
+    ERROR here (in practice the `GabbroGoal` pin hash already turns such an edit red; this rule is
+    the named reason, not the hash) — while the binder scan and all findings outside the goal closure
     stay information; no existing statement is changed. -/
 public meta def namenloseAussageFehlerUndInfos (env : Environment) (index : DependencyIndex)
     (zielRoots : Array Name) (pinned : Name → Bool) : MetaM (Array String × Array String) := do
@@ -140,13 +140,13 @@ public meta def namenloseAussageFehlerUndInfos (env : Environment) (index : Depe
   for name in ziel.toArray.qsort Name.lt do
     if endsWithStatement name then continue
     let some (.defnInfo info) := env.find? name | continue
-    unless istAussagenTypSyn info.type do continue
+    unless (← istPropTyp info.type) do continue
     imZiel := imZiel.push name
   let mut waisen : Array (Name × String) := #[]
   for name in coreDeclarations env do
     if ziel.contains name || endsWithStatement name then continue
     let some (.defnInfo info) := env.find? name | continue
-    unless istAussagenTypSyn info.type do continue
+    unless (← istPropTyp info.type) do continue
     let begleiter := env.contains (name ++ `erfuellbar) || env.contains (name ++ `nichtTrivial) ||
       env.contains (name ++ `beweis)
     let beweis := verwendung.contains name
