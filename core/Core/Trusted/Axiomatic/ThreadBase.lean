@@ -182,7 +182,7 @@ def lockStep (lk : Nat → Option (Ctx × Nat)) : Ev → Nat → Option (Ctx × 
   | _ => lk
 def ticketStep (tk : (Ctx → Nat → Option Nat) × (Nat → Nat)) : Ev → (Ctx → Nat → Option Nat) × (Nat → Nat)
   | .lockAcquire c l _ => ((fun c' => if c' = c then (fun l' => if l' = l then none else tk.1 c l') else tk.1 c'), tk.2)
-  | .lockWait c l => ((fun c' => if c' = c then (fun l' => if l' = l then some (tk.2 l) else tk.1 c l') else tk.1 c'), (fun l' => if l' = l then tk.2 l + 1 else tk.2 l))
+  | .lockWait c l => ((fun c' => if c' = c then (fun l' => if l' = l then some (tk.2 l) else tk.1 c l') else tk.1 c'), (fun l' => if l' = l then tk.2 l + 1 else tk.2 l'))
   | .crash => (fun _ _ => none, tk.2)
   | _ => tk
 
