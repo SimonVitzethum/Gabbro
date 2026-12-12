@@ -6,9 +6,9 @@ public import Mathlib.Order.Extension.Linear
 /-
   DRF-SC over executions of B (PERFECT-MODEL §8 step M3), completing the decomposition of
   `MemoryModelDRF`: every step of `po ∪ rf ∪ co ∪ rb` lies in RC11 happens-before or in `psc`
-  reachability, the folded order `KetteB` is transitive and irreflexive, and so a consistent
+  reachability, the folded order `ChainB` is transitive and irreflexive, and so a consistent
   execution with only `seq_cst` atomics and no race over `hbR` is sequentially consistent
-  (`drf_sc`). Race freedom here is over `hbR`; `RennfreiR.raceFree` records that it implies
+  (`drf_sc`). Race freedom here is over `hbR`; `RaceFreeR.raceFree` records that it implies
   B's own `RaceFree` leg, not conversely.
 -/
 
@@ -19,16 +19,16 @@ namespace Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 /-- Two distinct accesses to one location, one of which writes. -/
-def KonfliktB (x : Execution) (a b : Nat) : Prop :=
+def ConflictB (x : Execution) (a b : Nat) : Prop :=
   a ≠ b ∧ SameLoc x a b ∧ (IsWrite x a ∨ IsWrite x b)
 
 /-- Race freedom over `hbR`: two conflicting accesses, one of which is plain, are ordered by
     `hbR`. This is the race-freedom premise of DRF-SC below, stated over RC11 happens-before as
-    in Lahav et al.; it implies B's own `RaceFree` leg (`RennfreiR.raceFree` below), not
+    in Lahav et al.; it implies B's own `RaceFree` leg (`RaceFreeR.raceFree` below), not
     conversely: B's `Hb` has the further synchronisation edges, and B's leg does not order
     pairs of one context. -/
-def RennfreiR (x : Execution) : Prop :=
-  ∀ a b, KonfliktB x a b → (IsNa x a ∨ IsNa x b) → HbR x a b ∨ HbR x b a
+def RaceFreeR (x : Execution) : Prop :=
+  ∀ a b, ConflictB x a b → (IsNa x a ∨ IsNa x b) → HbR x a b ∨ HbR x b a
 
 theorem writes_of_writes_true {e : Event} (h : e.kind.writes = true) :
     e.kind = .write ∨ e.kind = .rmw := by
@@ -47,16 +47,16 @@ theorem na_of_atomic_false {o : Order} (h : o.atomic = false) : o = .na := by
   | sc => exact (Bool.false_ne_true h.symm).elim
 
 /-- Race freedom over `hbR` implies B's `RaceFree` leg: every B-conflicting pair is a
-    `KonfliktB` pair with a plain end, and `hbR` is inside B's `Hb`. The converse fails: B's
+    `ConflictB` pair with a plain end, and `hbR` is inside B's `Hb`. The converse fails: B's
     leg does not order pairs of one context, and B's `Hb` has edges `hbR` does not. -/
-theorem RennfreiR.raceFree {x : Execution} (hr : RennfreiR x) : RaceFree x := by
+theorem RaceFreeR.raceFree {x : Execution} (hr : RaceFreeR x) : RaceFree x := by
   intro i j h1 e1 a1 d1 h2 e2 a2 d2 hev1 hev2 hctx hloc hw hna
   have hne : i ≠ j := by
     rintro rfl
     rw [hev1] at hev2
     cases hev2
     exact hctx rfl
-  have hkon : KonfliktB x i j := by
+  have hkon : ConflictB x i j := by
     refine ⟨hne, ⟨e1.loc, ⟨h1, e1, a1, d1, hev1, rfl⟩, ⟨h2, e2, a2, d2, hev2, hloc.symm⟩⟩, ?_⟩
     cases hw with
     | inl hw => exact Or.inl ⟨h1, e1, a1, d1, hev1, writes_of_writes_true hw⟩
@@ -80,7 +80,7 @@ def ScConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
 /-- On a consistent execution, `rf` is irreflexive (an update never reads itself). -/
 theorem rf_irreflB {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
     (a : Nat) : ¬ Rf x a a :=
-  fun h => hk.ohneLB a (Reach.step (Or.inr h))
+  fun h => hk.noLoadBuffering a (Reach.step (Or.inr h))
 
 /-- The location of an access event is unique where it exists. -/
 theorem locOf_unique {x : Execution} {i l1 l2 : Nat} (h1 : LocOf x i l1) (h2 : LocOf x i l2) :
@@ -135,7 +135,7 @@ theorem hbR_richtung {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consi
     {a b : Nat} (he : Eco x co a b) (h : HbR x a b ∨ HbR x b a) : HbR x a b := by
   cases h with
   | inl h => exact h
-  | inr h => exact ((hk.kohaerent b a (HbR_hb h)) he).elim
+  | inr h => exact ((hk.coherent b a (HbR_hb h)) he).elim
 
 /-- A reads-from edge between two `seq_cst` accesses is a synchronising read-from: the source
     write releases and the target acquires at `sc`, and the write writes. -/
@@ -154,8 +154,8 @@ theorem swR_of_rf_sc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consi
 
 /-- Every step of `po ∪ rf ∪ co ∪ rb` is in `hbR` or in `psc` reachability (consistent, only
     `seq_cst` atomics, race-free over `hbR`). -/
-theorem scSchritt_einbetten {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) (hn : NurScB x) (hr : RennfreiR x) {a b : Nat}
+theorem scStep_embed {x : Execution} {co : Nat → Nat → Prop}
+    (hk : Rc11ConsistentB x co) (hn : NurScB x) (hr : RaceFreeR x) {a b : Nat}
     (h : ScStep x co a b) : HbR x a b ∨ Reach (Psc x co) a b := by
   cases h with
   | inl hpo => exact Or.inl (HbR.po hpo)
@@ -165,7 +165,7 @@ theorem scSchritt_einbetten {x : Execution} {co : Nat → Nat → Prop}
           have hne : a ≠ b := by
             rintro rfl
             exact rf_irreflB hk a hrf
-          have hkf : KonfliktB x a b :=
+          have hkf : ConflictB x a b :=
             ⟨hne, rf_sameLoc hk hrf, Or.inl (hk.sourcesWrite a b hrf)⟩
           have hrf0 := hrf
           obtain ⟨h1, e1, a1, d1, hav, _hk1⟩ := hk.sourcesWrite a b hrf
@@ -188,7 +188,7 @@ theorem scSchritt_einbetten {x : Execution} {co : Nat → Nat → Prop}
               have hne : a ≠ b := by
                 rintro rfl
                 exact hk.coWellFormed.irrefl a hmo
-              have hkf : KonfliktB x a b :=
+              have hkf : ConflictB x a b :=
                 ⟨hne, hk.coWellFormed.sameLoc a b hmo,
                   Or.inl (hk.coWellFormed.writes a b hmo).1⟩
               obtain ⟨h1, e1, a1, d1, hav, _hk1⟩ := (hk.coWellFormed.writes a b hmo).1
@@ -211,7 +211,7 @@ theorem scSchritt_einbetten {x : Execution} {co : Nat → Nat → Prop}
               cases hrb with
               | inl hrb =>
                   obtain ⟨w', hrfw', hco, hrw⟩ := hrb
-                  have hkf : KonfliktB x a b :=
+                  have hkf : ConflictB x a b :=
                     ⟨hrw, sameLoc_trans (by
                         obtain ⟨l, hlw, hla⟩ := rf_sameLoc hk hrfw'
                         exact ⟨l, hla, hlw⟩) (hk.coWellFormed.sameLoc w' b hco),
@@ -233,7 +233,7 @@ theorem scSchritt_einbetten {x : Execution} {co : Nat → Nat → Prop}
                             Or.inr (Or.inr (Or.inr (Or.inr hrb0)))⟩)
               | inr hinit =>
                   obtain ⟨hinitr, hwrb, hlocrb, hnerb⟩ := hinit
-                  have hkf : KonfliktB x a b := ⟨hnerb, hlocrb, Or.inr hwrb⟩
+                  have hkf : ConflictB x a b := ⟨hnerb, hlocrb, Or.inr hwrb⟩
                   obtain ⟨h2, e2, a2, d2, hbv, _hk2, _hf2⟩ := hinitr
                   obtain ⟨h3, e3, a3, d3, hb3, _hk3⟩ := hwrb
                   cases hn a h2 e2 a2 d2 hbv with
@@ -251,10 +251,10 @@ theorem scSchritt_einbetten {x : Execution} {co : Nat → Nat → Prop}
                             Or.inr (Or.inr (Or.inr (Or.inr hrb0)))⟩)
 
 /-- The folded order: `hbR`, or `hbR?` then `psc` reachability then `hbR?`. -/
-def KetteB (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
+def ChainB (x : Execution) (co : Nat → Nat → Prop) (a b : Nat) : Prop :=
   HbR x a b ∨ ∃ c d, (c = a ∨ HbR x a c) ∧ Reach (Psc x co) c d ∧ (d = b ∨ HbR x d b)
 
-theorem verbinde {x : Execution} {a b y : Nat} (hx : a = b ∨ HbR x a b)
+theorem chain_link {x : Execution} {a b y : Nat} (hx : a = b ∨ HbR x a b)
     (hy : y = b ∨ HbR x b y) : a = y ∨ HbR x a y := by
   cases hx with
   | inl hx =>
@@ -275,7 +275,7 @@ theorem psc_reach_sc {x : Execution} {co : Nat → Nat → Prop} {a b : Nat}
   | trans _ _ ih1 ih2 => exact ⟨ih1.1, ih2.2⟩
 
 /-- Two `psc` stretches joined by `hbR` form one (with only `seq_cst` atomics). -/
-theorem psc_kleben {x : Execution} {co : Nat → Nat → Prop}
+theorem psc_glue {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hn : NurScB x) {c d c' d' : Nat}
     (h1 : Reach (Psc x co) c d) (hm : d = c' ∨ HbR x d c')
     (h2 : Reach (Psc x co) c' d') : Reach (Psc x co) c d' := by
@@ -285,9 +285,9 @@ theorem psc_kleben {x : Execution} {co : Nat → Nat → Prop}
       exact Reach.trans h1
         (Reach.trans (hbR_sc_psc hk hn (psc_reach_sc h1).2 (psc_reach_sc h2).1 hm) h2)
 
-theorem KetteB_trans {x : Execution} {co : Nat → Nat → Prop}
+theorem ChainB_trans {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hn : NurScB x) {a b e : Nat}
-    (h1 : KetteB x co a b) (h2 : KetteB x co b e) : KetteB x co a e := by
+    (h1 : ChainB x co a b) (h2 : ChainB x co b e) : ChainB x co a e := by
   cases h1 with
   | inl h1 =>
       cases h2 with
@@ -308,13 +308,13 @@ theorem KetteB_trans {x : Execution} {co : Nat → Nat → Prop}
           | inr hd => exact HbR.trans hd h2
       | inr h2' =>
           obtain ⟨c', d', hc', hcd', hd'⟩ := h2'
-          exact Or.inr ⟨c, d', hc, psc_kleben hk hn hcd (verbinde hd hc') hcd', hd'⟩
+          exact Or.inr ⟨c, d', hc, psc_glue hk hn hcd (chain_link hd hc') hcd', hd'⟩
 
-theorem KetteB_irrefl {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) (hn : NurScB x) (a : Nat) : ¬ KetteB x co a a := by
+theorem ChainB_irrefl {x : Execution} {co : Nat → Nat → Prop}
+    (hk : Rc11ConsistentB x co) (hn : NurScB x) (a : Nat) : ¬ ChainB x co a a := by
   rintro (h | ⟨c, d, hc, hcd, hd⟩)
   · exact hb_irrefl_of_wellFormed hk.wellFormed a (HbR_hb h)
-  · cases verbinde hd hc with
+  · cases chain_link hd hc with
     | inl hdc =>
         rw [hdc] at hcd
         exact hk.psc c hcd
@@ -326,23 +326,23 @@ theorem KetteB_irrefl {x : Execution} {co : Nat → Nat → Prop}
     naming a writing access) whose atomic accesses are all `seq_cst` and which is race-free over
     `hbR` is sequentially consistent: `po ∪ rf ∪ co ∪ rb` is acyclic. -/
 theorem drf_sc {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) (hn : NurScB x) (hr : RennfreiR x) :
+    (hk : Rc11ConsistentB x co) (hn : NurScB x) (hr : RaceFreeR x) :
     ScConsistentB x co := by
   intro a ha
-  have key : ∀ {u v : Nat}, Reach (ScStep x co) u v → Reach (KetteB x co) u v := by
+  have key : ∀ {u v : Nat}, Reach (ScStep x co) u v → Reach (ChainB x co) u v := by
     intro u v huv
     induction huv with
     | step hstep =>
-        cases scSchritt_einbetten hk hn hr hstep with
+        cases scStep_embed hk hn hr hstep with
         | inl h => exact Reach.step (Or.inl h)
         | inr h => exact Reach.step (Or.inr ⟨_, _, Or.inl rfl, h, Or.inl rfl⟩)
     | trans _ _ ih1 ih2 => exact Reach.trans ih1 ih2
-  have key2 : ∀ {u v : Nat}, Reach (KetteB x co) u v → KetteB x co u v := by
+  have key2 : ∀ {u v : Nat}, Reach (ChainB x co) u v → ChainB x co u v := by
     intro u v huv
     induction huv with
     | step hstep => exact hstep
-    | trans _ _ ih1 ih2 => exact KetteB_trans hk hn ih1 ih2
-  exact KetteB_irrefl hk hn a (key2 (key ha))
+    | trans _ _ ih1 ih2 => exact ChainB_trans hk hn ih1 ih2
+  exact ChainB_irrefl hk hn a (key2 (key ha))
 
 /-- The reflexive-transitive closure of a relation on event indices. -/
 def ReflReach (r : Nat → Nat → Prop) (a b : Nat) : Prop := a = b ∨ Reach r a b
@@ -401,7 +401,7 @@ theorem linear_extension {r : Nat → Nat → Prop} (h : Acyclic r) :
     in which no other write to the read's location lies between the two — every such read reads
     the last write before it. Initial reads are not covered by the last-write clause; they
     stand before every write by `Rb`'s initial clause. -/
-theorem sc_verschraenkung {x : Execution} {co : Nat → Nat → Prop}
+theorem sc_interleaving {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hsc : ScConsistentB x co) :
     ∃ T : Nat → Nat → Prop, (∀ a b c, T a b → T b c → T a c) ∧ (∀ a, ¬ T a a) ∧
       (∀ a b, a ≠ b → T a b ∨ T b a) ∧ (∀ a b, x.po a b → T a b) ∧

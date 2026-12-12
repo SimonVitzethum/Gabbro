@@ -132,16 +132,16 @@ structure Rc11ConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop whe
   readsFromReal : ReadsFromReal x
   sourcesWrite : ∀ w r, Rf x w r → IsWrite x w
   coWellFormed : CoWellFormed x co
-  kohaerent : ∀ a b, Hb x a b → ¬ Eco x co b a
-  atomar : ∀ w u w', Rf x w u → IsRmw x u → co w w' → ¬ co w' u
+  coherent : ∀ a b, Hb x a b → ¬ Eco x co b a
+  atomicity : ∀ w u w', Rf x w u → IsRmw x u → co w w' → ¬ co w' u
   psc : Acyclic (Psc x co)
-  ohneLB : Acyclic (PoRf x)
+  noLoadBuffering : Acyclic (PoRf x)
 
 namespace Rc11ConsistentB
 
 /-- Store buffering is forbidden for `seq_cst`: with both pairs `seq_cst`, the two reads cannot
     both miss the other thread's write. -/
-theorem sb_sc_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
+theorem sb_sc_forbidden {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
     {a1 b1 a2 b2 : Nat}
     (s1 : IsSc x a1) (s2 : IsSc x b1) (s3 : IsSc x a2) (s4 : IsSc x b2)
     (p1 : x.po a1 b1) (p2 : x.po a2 b2) (r1 : Rb x co b1 a2) (r2 : Rb x co b2 a1) : False :=
@@ -155,28 +155,28 @@ theorem sb_sc_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Con
 
 /-- Message passing is forbidden through a synchronising flag: after the flag read that
     synchronises, the data read does not read a write older than the data write. -/
-theorem mp_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
+theorem mp_forbidden {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
     {wd wf rf1 rd : Nat}
     (p1 : x.po wd wf) (s : Sw x wf rf1) (p2 : x.po rf1 rd) (r : Rb x co rd wd) : False :=
-  hk.kohaerent wd rd (Hb.trans (Hb.trans (Hb.po p1) (Hb.sw s)) (Hb.po p2))
+  hk.coherent wd rd (Hb.trans (Hb.trans (Hb.po p1) (Hb.sw s)) (Hb.po p2))
     (Reach.step (Or.inr (Or.inr r)))
 
 /-- Message passing is forbidden through an initial read: after the flag read that
     synchronises, a data read that names no source does not stand before the data write in
     reads-before — the initial write it reads precedes every write, the data write included. -/
-theorem mp_init_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
+theorem mp_init_forbidden {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
     {wd wf rf1 rd : Nat}
     (p1 : x.po wd wf) (s : Sw x wf rf1) (p2 : x.po rf1 rd)
     (hi : InitRead x rd) (hw : IsWrite x wd) (hloc : SameLoc x rd wd) (hne : rd ≠ wd) :
     False :=
-  mp_verboten hk p1 s p2 (Or.inr ⟨hi, hw, hloc, hne⟩)
+  mp_forbidden hk p1 s p2 (Or.inr ⟨hi, hw, hloc, hne⟩)
 
 /-- Load buffering is forbidden in every mode: no two reads each read the other thread's later
     write. -/
-theorem lb_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
+theorem lb_forbidden {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
     {r1 w1 r2 w2 : Nat}
     (p1 : x.po r1 w1) (f1 : Rf x w1 r2) (p2 : x.po r2 w2) (f2 : Rf x w2 r1) : False :=
-  hk.ohneLB r1
+  hk.noLoadBuffering r1
     (Reach.trans
       (Reach.trans
         (Reach.trans (Reach.step (Or.inl p1)) (Reach.step (Or.inr f1)))
@@ -185,13 +185,13 @@ theorem lb_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consis
 
 /-- Coherence, read-read: a read after another in program order never reads a write that the
     write order puts before the write the earlier read read. -/
-theorem corr_verboten {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
+theorem corr_forbidden {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11ConsistentB x co)
     {r1 r2 w1 w2 : Nat}
     (p : x.po r1 r2) (f1 : Rf x w2 r1) (f2 : Rf x w1 r2) (m : co w1 w2) : False := by
   have hne : r2 ≠ w2 := by
     rintro rfl
-    exact hk.ohneLB r2 (Reach.trans (Reach.step (Or.inr f1)) (Reach.step (Or.inl p)))
-  exact hk.kohaerent r1 r2 (Hb.po p)
+    exact hk.noLoadBuffering r2 (Reach.trans (Reach.step (Or.inr f1)) (Reach.step (Or.inl p)))
+  exact hk.coherent r1 r2 (Hb.po p)
     (Reach.trans (Reach.step (Or.inr (Or.inr (Or.inl ⟨w1, f2, m, hne⟩)))) (Reach.step (Or.inl f1)))
 
 end Rc11ConsistentB

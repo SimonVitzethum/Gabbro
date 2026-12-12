@@ -10,8 +10,8 @@ public import Core.Trusted.Platform.MemoryModelArch
   synchronisation (`SwR` needs release/acquire), so happens-before does not cross threads and
   the initial data read stands before the data write in reads-before without coherence
   refusing it: the execution satisfies `Rc11ConsistentB` at the empty write order. With a
-  release flag write and an acquire flag read the same shape is forbidden (`mp_verboten`,
-  and through an initial read `mp_init_verboten`).
+  release flag write and an acquire flag read the same shape is forbidden (`mp_forbidden`,
+  and through an initial read `mp_init_forbidden`).
 -/
 
 @[expose] public section
@@ -355,7 +355,7 @@ theorem mpEx_eco_cases {i j : Nat} (h : Eco mpEx (fun _ _ => False) i j) :
               cases h2.1
           | inr h2 => exact Or.inr ⟨h1.1, h2.2⟩
 
-theorem mpEx_kohaerent : ∀ a b, Hb mpEx a b → ¬ Eco mpEx (fun _ _ => False) b a := by
+theorem mpEx_coherent : ∀ a b, Hb mpEx a b → ¬ Eco mpEx (fun _ _ => False) b a := by
   intro a b hhb heco
   cases mpEx_hb_cases hhb with
   | inl hh =>
@@ -398,7 +398,7 @@ theorem mpEx_porf_lt {i j : Nat} (h : Reach (PoRf mpEx) i j) : i < j := by
           decide
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
-theorem mpEx_ohneLB : Acyclic (PoRf mpEx) := by
+theorem mpEx_noLoadBuffering : Acyclic (PoRf mpEx) := by
   intro a ha
   exact absurd (mpEx_porf_lt ha) (Nat.lt_irrefl a)
 
@@ -412,11 +412,11 @@ theorem mpEx_atom : ∀ (w u w' : Nat), Rf mpEx w u → IsRmw mpEx u →
     cases h1c <;> cases h2 <;> cases hkind
 
 /-- The message-passing execution at relaxed orders satisfies the RC11-shaped consistency of
-    machine B at the empty write order: the allowed outcome dual to `mp_verboten` (and to
-    `mp_init_verboten` for the initial data read). -/
+    machine B at the empty write order: the allowed outcome dual to `mp_forbidden` (and to
+    `mp_init_forbidden` for the initial data read). -/
 theorem mpEx_consistent : Rc11ConsistentB mpEx (fun _ _ => False) :=
   ⟨mpEx_wellFormed, mpEx_readsFromReal, mpEx_sourcesWrite, mpEx_coWellFormed,
-    mpEx_kohaerent, mpEx_atom, mpEx_psc_acyclic, mpEx_ohneLB⟩
+    mpEx_coherent, mpEx_atom, mpEx_psc_acyclic, mpEx_noLoadBuffering⟩
 
 /-- The relaxed message-passing execution satisfies the AArch64 placeholder of this fragment. -/
 theorem mpEx_arm : ArmConsistentB mpEx (fun _ _ => False) :=
