@@ -68,30 +68,19 @@ theorem Platform.satisfiable (p : Platform) : ∃ h : Hw, h.PlatformOk ∧ p.sup
   obtain ⟨h, hh⟩ := Hw.CryptoOk_erfuellbar
   cases p with
   | x86_64 =>
-      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1,
-        wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true,
-        iommuFlushOnRevoke := true, persistAtomic8 := true, mca := true,
-        specBarrier := true }, hh, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl,
-        rfl, rfl, rfl, rfl⟩
+      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true, mca := true, specBarrier := true }, hh, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl⟩
       intro tl x
       show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
       rw [List.foldl_append]
       exact Nat.le_refl _
   | aarch64 =>
-      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1,
-        wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true,
-        iommuFlushOnRevoke := true, persistAtomic8 := true, mca := true,
-        specBarrier := true }, hh, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl,
-        rfl, rfl, rfl, rfl⟩
+      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true, mca := true, specBarrier := true }, hh, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl⟩
       intro tl x
       show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
       rw [List.foldl_append]
       exact Nat.le_refl _
   | riscv64 =>
-      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1,
-        wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true,
-        iommuFlushOnRevoke := true, persistAtomic8 := true }, hh, ⟨9, rfl⟩,
-        fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl, rfl⟩
+      refine ⟨{ h with pageWords := 512, dur := fun _ _ _ => 1, wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true }, hh, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl, rfl⟩
       intro tl x
       show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
       rw [List.foldl_append]
