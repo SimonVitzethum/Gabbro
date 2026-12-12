@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Decl.LexedAtUnique
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
