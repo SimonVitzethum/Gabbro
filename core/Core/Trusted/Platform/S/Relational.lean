@@ -411,7 +411,7 @@ def SeqConsistent (os : Os) (hw : SHw) : Prop :=
 /-- Portability on S: the code behaves alike on every x86-64 processor whatever its store-buffer depth and
     whatever it leaves free (undefined flags, `rcx` and `r11` after a syscall, `hash` and `mac`, its timing
     and transient behaviour): every run on `hw` has a run on every hardware with the same `hash`, `mac`,
-    crashes and faults, taking the same environment and hardware steps (`envSeq`), in which every context
+    keys, crashes, memory and processor faults, confinement and page size, taking the same environment and hardware steps (`envSeq`), in which every context
     behaves the same. -/
 def Portable (os : Os) (hw : SHw) : Prop :=
   ∀ hw' tr, hw'.hash = hw.hash → hw'.mac = hw.mac → hw'.keyOf = hw.keyOf → hw'.crashes = hw.crashes → hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →

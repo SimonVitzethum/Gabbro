@@ -137,11 +137,9 @@ private meta def generatedLastComponent (p : String) : Bool :=
     auxNumbered "_proof_" p || auxNumbered "_aux_" p || auxNumbered "match_" p ||
     ["injEq", "inj", "noConfusion", "sizeOf_spec", "brecOn", "below", "ofNat_ctorIdx"].contains p
 
-/-- Names Lean generates itself and a user never writes: macro-scoped names, the equation
-    lemmas above, the generated last components (`generatedLastComponent`), projections and
-    auxiliary recursors. A private declaration's `_private` prefix is not among them: only its
-    last component counts, exactly as for a public name. Everything else in tier 1 is
-    user-written text, private or not. -/
+/-- Names Lean registers as generated itself, which a user cannot forge: macro-scoped names, the
+    equation lemmas above, projections, auxiliary recursors and no-confusion constructions. Names that
+    only look generated (`generatedLookingName`) are exempt only without source ranges. -/
 private meta def registeredGeneratedName (env : Environment) (name : Name) : Bool :=
   name.hasMacroScopes || generatedEquationName env name ||
     env.isProjectionFn name || isAuxRecursor env name || isNoConfusion env name
