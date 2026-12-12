@@ -243,22 +243,12 @@ public meta def trustedClosureErrors (env : Environment) (trusted pure : List Na
       pending := dep :: pending
   return errors
 
-/-- Whether the head of `result` is itself a statement family (its type ends in the sort
-    `Prop`), so a definition returning it is a statement, not a proof. -/
-private meta def statementHead (env : Environment) (result : Expr) : Bool :=
-  match result.getAppFn.constName? with
-  | some head =>
-    match env.find? head with
-    | some info => info.type.getForallBody.isProp
-    | none => false
-  | none => false
-
 /-- Whether `type` (a definition's elaborated type) is a proposition the definition proves:
-    after stripping binders the result is a `Prop` by the elaborator's test, and is neither a
-    sort literal (`def f : Prop := …`, a statement) nor an application of a statement family. -/
+    after stripping binders the result is a `Prop` by the elaborator's test and not a sort literal
+    (`def f : Prop := …` is a statement, `def g : P := …` with a proposition `P` is a proof). -/
 private meta def proofValuedType (env : Environment) (type : Expr) : MetaM Bool :=
   Lean.Meta.forallTelescope type fun _ result => do
-    if result.isSort || statementHead env result then return false
+    if result.isSort then return false
     tryCatchRuntimeEx (Lean.Meta.isProp result) fun _ => return false
 
 /-- Elaborated tier-1 hygiene (A1/A2): no theorem and no proof-valued definition or opaque in a
