@@ -30,7 +30,7 @@ theorem noninterferent_refutable (hw : Hw) :
 theorem noninterferent_satisfiable (hw : Hw) :
     (∃ x, x = secretAnswer 0) ∧
       NoninterferentAt (fun x => x = secretAnswer 0) hw (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 := by
-  refine ⟨⟨_, rfl⟩, fun x hx => ⟨x, hx, ⟨?_, ?_⟩, rfl, rfl, rfl, rfl⟩⟩
+  refine ⟨⟨_, rfl⟩, fun x hx => ⟨x, hx, ⟨?_, ?_⟩, rfl, rfl, rfl, rfl, rfl⟩⟩
   · intro i c m hi _
     subst hx
     cases i with
