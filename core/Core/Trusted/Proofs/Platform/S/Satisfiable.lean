@@ -52,7 +52,7 @@ def witImg : SImage where
 def witTrace : STrace :=
   [(witState 3, .call 0 5 [2 ^ 32, 4096] (2 ^ 32) []), (witState 0, .exec 0 0), (witState 1, .exec 0 1)]
 
-theorem wit_word32 : word (2 ^ 32) = 2 ^ 32 := Nat.mod_eq_of_lt (by omega)
+theorem wit_word32 : word (2 ^ 32) = 2 ^ 32 := Nat.mod_eq_of_lt (show (2 : Nat) ^ 32 < (2 : Nat) ^ 64 by omega)
 
 theorem wit_op_alloc : witTrace.op witImg 1 = some (.alloc (2 ^ 32) 4096 0 0 0 [(0, 8)]) := rfl
 
@@ -74,7 +74,7 @@ theorem wit_alloc_unique {c b s l : Nat} {ly : List (Nat × Nat)}
   · rw [wit_op_alloc] at h
     simp only [Option.some.injEq, SOpV.alloc.injEq] at h
     obtain ⟨hb, hs, hl, -, -, hly⟩ := h
-    exact ⟨rfl, hb, hs, hl, hly⟩
+    exact ⟨rfl, hb.symm, hs.symm, hl.symm, hly.symm⟩
   · have hop : witTrace.op witImg 2 = none := rfl
     rw [hop] at h; cases h
 
@@ -95,7 +95,7 @@ theorem wit_alloc_of {c b s l : Nat} (h : Allocates witTrace witImg c b s l) :
     · rw [wit_op_alloc] at hh
       simp only [Option.some.injEq, SOpV.alloc.injEq] at hh
       obtain ⟨hb, hs, hl, -, -, hly⟩ := hh
-      exact ⟨rfl, hb, hs, hl, hly⟩
+      exact ⟨rfl, hb.symm, hs.symm, hl.symm, hly.symm⟩
     · have hop : witTrace.op witImg 2 = none := rfl
       rw [hop] at hh; cases hh
   obtain ⟨hc1, hb, hs, hl, hly⟩ := hk hh
@@ -125,15 +125,15 @@ theorem disjoint_erfuellbar : ∃ img tr, Disjoint tr img ∧
       · rw [wit_op_alloc] at hh
         simp only [Option.some.injEq, SOpV.alloc.injEq] at hh
         obtain ⟨-, -, -, -, -, hly⟩ := hh
-        exact ⟨rfl, hly⟩
+        exact ⟨rfl, hly.symm⟩
       · have hop : witTrace.op witImg 2 = none := rfl
         rw [hop] at hh; cases hh
     obtain ⟨-, hly⟩ := hcu hh
     subst hly
     intro o ho
     simp only [List.mem_singleton] at ho
-    rw [← ho]
-  · intro i c c' b s l b' s' l' _ _ halloc halloc' _ _ _ _
+    rw [ho]
+  · intro i c c' b s l b' s' l' _ _ halloc halloc' _ _
     obtain ⟨hc, -, -, -, -⟩ := wit_alloc_of halloc
     obtain ⟨hc', -, -, -, -⟩ := wit_alloc_of halloc'
     rw [hc, hc']
@@ -163,7 +163,7 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨-, hev⟩ := h
       cases hev
-  have hflush : ∀ {i s k a}, witTrace[i]? = some (s, SEv.flush k a) → False := by
+  have hflush : ∀ {i : Nat} {s : SState} {k a : Nat}, witTrace[i]? = some (s, SEv.flush k a) → False := by
     intro i s k a h
     have hi : i < 3 := by
       have hlt := (List.getElem?_eq_some_iff.mp h).1
@@ -184,7 +184,7 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨-, hev⟩ := h
       cases hev
-  have htrap : ∀ {i s k}, witTrace[i]? = some (s, SEv.trap k) → False := by
+  have htrap : ∀ {i : Nat} {s : SState} {k : Nat}, witTrace[i]? = some (s, SEv.trap k) → False := by
     intro i s k h
     have hi : i < 3 := by
       have hlt := (List.getElem?_eq_some_iff.mp h).1
@@ -348,7 +348,7 @@ theorem exec_erfuellbar : ∃ s e s', SStep (fun _ => some (.cmp .rax .rax)) gen
 theorem transient_movRI_erfuellbar : ∃ s s' obs,
     SStep (fun _ => some (.movRI .rax 5)) genericOs shwZero s (.spec 0 [.exec] obs) s' ∧
       (SInstr.movRI .rax 5).encodable = true ∧ 5 < 2 ^ 64 := by
-  refine ⟨SState.start genericOs, _, _, ?_,
+  refine ⟨SState.start genericOs, _, [], ?_,
     by simp only [SInstr.encodable, decide_eq_true_eq]; omega, by omega⟩
   refine SStep.spec rfl rfl rfl ?_
   exact Transient.exec rfl (by simp only [SInstr.encodable, decide_eq_true_eq]; omega)
