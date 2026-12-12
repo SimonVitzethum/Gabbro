@@ -458,7 +458,7 @@ theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {c
   induction d with
   | zero =>
     intro _ h _
-    exact ⟨cell, h, rfl, rfl, hl1⟩
+    exact ⟨cell, h, rfl, Nat.and_self _, hl1⟩
   | succ d ih =>
     intro hd h hno
     have hk : m + d < run.length := by omega
@@ -475,10 +475,10 @@ theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {c
     | true =>
       cases st with
       | alloc c b size lb kd p du ly ex =>
-        obtain ⟨hkeep, hcover⟩ := hno (m + d) (by omega) (by omega) c size lb kd p du ly ex hget
         rw [apply_alloc_cells]
         by_cases hb : base = b
         · subst hb
+          obtain ⟨hkeep, hcover⟩ := hno (m + d) (by omega) (by omega) c size lb kd p du ly ex hget
           unfold State.keeps at hkeep
           cases hdR : (((State.empty dom dR).after (run.take (m + d)))).durRegion with
           | none =>
@@ -489,6 +489,7 @@ theorem cell_fields_keeps {dom : Ctx → Domain} {run : Run} {base m l : Nat} {c
             rw [hdR, h1] at hkeep
             rw [Bool.and_eq_true, Bool.and_eq_true] at hkeep
             obtain ⟨⟨_, _⟩, hkf⟩ := hkeep
+            unfold Cell.keepsFor at hkf
             rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true] at hkf
             obtain ⟨hflows, howner, _, _⟩ := hkf
             have howner' : c1.owner =
