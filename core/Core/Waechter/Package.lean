@@ -16,8 +16,12 @@ public meta def isCoreModule (name : Name) : Bool :=
   name.getRoot == `Core
 
 private meta def libraryRoots : List Name :=
-  [`Mathlib, `Init, `Std, `Lean, `Batteries, `Aesop, `Qq, `Plausible,
-    `ProofWidgets, `ImportGraph, `LeanSearchClient]
+  [`Mathlib, `Init, `Lean]
+
+/-- Tier 1 imports only itself, Mathlib and Init (PERFECT-MODEL §7.1): `Lean` may serve the guard
+    modules of the package boundary, never the trusted text. -/
+private meta def trustedLibraryRoots : List Name :=
+  [`Mathlib, `Init]
 
 private meta def allowedImport (mod : Name) : Bool :=
   isCoreModule mod || libraryRoots.contains mod.getRoot
@@ -104,18 +108,52 @@ public meta def trustedOutsideGoal : List (Name × String) :=
    (`Core.Trusted.Platform.BaseImpl.Base, "base calculus syntax; replaced by the compositional elaboration"),
    (`Core.Trusted.Platform.BaseImpl.ImplA, "base calculus rules on A; replaced by the compositional elaboration")]
 
-/-- The number of lines of a source text. -/
+/-- Normalises every line ending (`\r\n`, `\r`, `\n`) to `\n`, so a carriage-return-only file
+    cannot hide its line count from the size rules. -/
+private meta def normalizedLines (input : String) : String :=
+  (input.replace "\r\n" "\n").replace "\r" "\n"
+
+/-- The number of lines of a source text, counting every line-ending form. -/
 private meta def lineCount (input : String) : Nat :=
-  (input.splitOn "\n").length - (if input.endsWith "\n" then 1 else 0)
+  let text := normalizedLines input
+  (text.splitOn "\n").length - (if text.endsWith "\n" then 1 else 0)
+
+/-- Splits a line into words at spaces, tabs and block-comment separators (Lean treats all of them
+    as token separators, so the lexical rules must too). -/
+private meta def lineWords (line : String) : List String :=
+  (((line.replace "\t" " ").replace "/*" " ").replace "*/" " ").splitOn " " |>.filter (· ≠ "")
+
+/-- Skips the remainder of an `@[…]` attribute whose opening token was already consumed. -/
+private meta def skipAttribute : Nat → List String → List String
+  | _, [] => []
+  | depth, x :: xs =>
+    let depth := depth + (if x.startsWith "[" then 1 else 0) - (if x.endsWith "]" then 1 else 0)
+    if depth == 0 then xs else skipAttribute depth xs
+
+/-- Fuel-bounded worker for `dropModifiers` (the attribute skip returns a sublist that is not a
+    structural tail, so the recursion is on fuel). -/
+private meta def dropModifiersFuel : Nat → List String → List String
+  | 0, ws => ws
+  | _, [] => []
+  | fuel + 1, w :: rest =>
+    if w == "private" || w == "protected" || w == "noncomputable" || w == "nonrec" ||
+        w == "public" || w == "meta" || w == "scoped" || w == "local" then
+      dropModifiersFuel fuel rest
+    else if w.startsWith "@[" && w.endsWith "]" && w.length > 2 then dropModifiersFuel fuel rest
+    else if w.startsWith "@[" then dropModifiersFuel fuel (skipAttribute 1 rest)
+    else w :: rest
+
+/-- Drops leading modifiers and whole `@[…]` attributes (balanced brackets, so an attribute value
+    such as `(priority := 100)` cannot stop the scan early). -/
+private meta def dropModifiers (ws : List String) : List String :=
+  dropModifiersFuel (ws.length + 1) ws
 
 /-- The line declares a theorem, a lemma or an example at the top level: its first word after attributes
-    and modifiers is `theorem`, `lemma` or `example`. -/
+    and modifiers is `theorem`, `lemma` or `example`. Leading whitespace does not exempt a line:
+    the elaborated tier-1 audit in `Dependencies.lean` is the backstop, this lexical rule is a
+    second, source-level check. -/
 private meta def declaresProof (line : String) : Bool :=
-  if line.startsWith " " || line.startsWith "\t" then false else
-  let words := (line.splitOn " ").filter (· ≠ "")
-  let rest := words.dropWhile fun w => w.startsWith "@[" || w.endsWith "]" || w == "private" ||
-    w == "protected" || w == "noncomputable" || w == "nonrec"
-  match rest with
+  match dropModifiers (lineWords line) with
   | w :: _ => w == "theorem" || w == "lemma" || w == "example"
   | [] => false
 
@@ -126,9 +164,7 @@ private meta def stateWords : List String :=
 
 /-- The last component of the name a source line declares, if it declares one. -/
 private meta def declaredName? (line : String) : Option String :=
-  let ws := (line.splitOn " ").filter (· ≠ "")
-  let ws := ws.dropWhile fun w => w.startsWith "@[" || w == "private" || w == "protected" ||
-    w == "noncomputable" || w == "public" || w == "partial"
+  let ws := dropModifiers (lineWords line)
   match ws with
   | kw :: name :: _ =>
     if ["inductive", "structure", "class", "def", "abbrev"].contains kw then
@@ -138,7 +174,7 @@ private meta def declaredName? (line : String) : Option String :=
 
 /-- Only the base machines and libAB define states and steps: every change of state of the language
     happens on A, on B or in a libAB program running on them. -/
-private meta def mayDefineState (m : Name) : Bool :=
+private meta def machineModuleAllowed (m : Name) : Bool :=
   (`Core.Trusted).isPrefixOf m || (`Core.Katalog.Rows.LibAB).isPrefixOf m
 
 /-- Checks module headers, line counts, package import boundaries and reachability from Core, including
@@ -151,11 +187,11 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
     graph := graph.insert source.moduleName source.header.imports
     unless source.header.isModule do
       errors := errors.push s!"{source.path} does not use the module system"
-    let lines := (source.input.splitOn "\n").length - (if source.input.endsWith "\n" then 1 else 0)
+    let lines := lineCount source.input
     if lines >= 500 then
       errors := errors.push s!"{source.path} has {lines} lines (must be below 500)"
-    unless mayDefineState source.moduleName do
-      for line in source.input.splitOn "\n" do
+    unless machineModuleAllowed source.moduleName do
+      for line in (normalizedLines source.input).splitOn "\n" do
         if let some n := declaredName? line then
           if stateWords.any (n.endsWith ·) then
             errors := errors.push s!"{source.path} declares {n}: states and steps live only on A, B and libAB"
@@ -163,7 +199,7 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
       unless allowedImport imp.module do
         errors := errors.push s!"{source.moduleName} imports {imp.module}, outside the package boundary"
       if trustedBaseModules.contains source.moduleName &&
-          !(trustedBaseModules.contains imp.module || libraryRoots.contains imp.module.getRoot) then
+          !(trustedBaseModules.contains imp.module || trustedLibraryRoots.contains imp.module.getRoot) then
         errors := errors.push s!"trusted module {source.moduleName} imports {imp.module}; the trusted base imports only itself and the libraries"
   let mut reached : NameSet := {}
   let mut pending : List Name := [`Core]
@@ -208,7 +244,7 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
       errors := errors.push s!"trustedOutsideGoal names {name}, which is not a tier-1 module"
   for source in sources do
     if trustedBaseModules.contains source.moduleName then
-      if (source.input.splitOn "\n").any declaresProof then
+      if ((normalizedLines source.input).splitOn "\n").any declaresProof then
         errors := errors.push s!"trusted module {source.moduleName} proves a theorem: tier 1 holds definitions and statements only, its proofs live in Core/Trusted/Proofs/"
   return (errors, reached)
 

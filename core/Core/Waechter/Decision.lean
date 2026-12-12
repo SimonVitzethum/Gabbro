@@ -81,7 +81,7 @@ private meta def decisionGoals (body : Expr) : Array Expr := runST fun world => 
       if name == ``of_decide_eq_true then
         goals.modify (·.push goal)
     return true
-  goals.get
+  return (← goals.get) ++ natReflGoals body
 
 private meta def decisionErrors (proofs : Array (Name × Array Expr)) : MetaM (Array String) := do
   let mut errors := #[]
@@ -100,9 +100,8 @@ private meta def decisionErrors (proofs : Array (Name × Array Expr)) : MetaM (A
   return errors
 
 /-- Checks retained decision proofs with the original per-goal reduction budget. Batches run in
-    declaration order internally and use only reductions from their own preceding goals. If a
-    batch refuses a goal, repeat the ordered check with the package-wide cache so an earlier
-    batch can supply reductions that the refusing batch could not reuse. -/
+    declaration order internally. If a batch refuses a goal, repeat the ordered check with the
+    package-wide cache of verdicts (reductions themselves are not cached across batches). -/
 public meta def proofErrors (names : Array Name) : MetaM (Array String) := do
   -- Adjacent names often share a module and a proof style. Interleave the batches
   -- to spread expensive proof families while preserving relative order within each batch.
