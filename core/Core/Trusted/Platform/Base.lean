@@ -80,6 +80,29 @@ theorem BaseExpr.eval_msgPresent {l : Ctl} {r : Reg} :
     BaseExpr.eval l (.msgPresent r) = (if (l.msg r).isSome then (1 : Nat) else (0 : Nat)) :=
   rfl
 
+/-- The label a word expression's value carries in a control state, as `Exec` sets it on
+    assignment: constants and presence tests are unlabelled, variables carry their register's
+    label, operations join, a message payload carries the message's label. -/
+def BaseExpr.labelEval (l : Ctl) : BaseExpr .word → Nat
+  | .const _ => 0
+  | .var r => l.lab r
+  | .binop _ a b => joinLabel (BaseExpr.labelEval l a) (BaseExpr.labelEval l b)
+  | .msgPayload r => (l.msg r).elim 0 Msg.label
+  | .msgPresent _ => 0
+
+theorem BaseExpr.labelEval_const {l : Ctl} {n : Nat} :
+    BaseExpr.labelEval l (.const n) = 0 :=
+  rfl
+
+theorem BaseExpr.labelEval_var {l : Ctl} {r : Reg} :
+    BaseExpr.labelEval l (.var r) = l.lab r :=
+  rfl
+
+theorem BaseExpr.labelEval_binop {l : Ctl} {o : ArithOp} {a b : BaseExpr .word} :
+    BaseExpr.labelEval l (.binop o a b) =
+      joinLabel (BaseExpr.labelEval l a) (BaseExpr.labelEval l b) :=
+  rfl
+
 /-- A statement of the base calculus (first tranche): structured control over the constructs
     the instruction machine executes. -/
 inductive Base where
