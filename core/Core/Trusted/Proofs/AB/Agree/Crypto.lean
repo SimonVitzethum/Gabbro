@@ -479,7 +479,28 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       have h2 : b'.loc = b.base := by rw [← hb']; rfl
       rw [h1, h2]; exact hor
     obtain ⟨k, c₃, via₂, w', authBy₂, dur₂', hik, hkj, hrk, hw', hloc'⟩ :=
-      hR.guar.cryptoHygienic.2.2 i j c key' dest c' a' b' dur hrw hgetj (hR.hb i j hb) hor2
+      hR.guar.cryptoHygienic.2.2.1 i j c key' dest c' a' b' dur hrw hgetj (hR.hb i j hb) hor2
+    have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hrk).1
+    have hrunk : run[k] = Step.access c₃ via₂ w' authBy₂ dur₂' :=
+      Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
+    have hek : (readX dom dR run).event k = some (.access (toHandle via₂)
+        { w' with rf := (if w'.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion (readRun (State.empty dom dR) [] (run.take k)) w'.loc) }
+        (authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃)) dur₂') :=
+      readX_at (dR := dR) (dom := dom) hklt hrunk
+    exact ⟨k, toHandle via₂,
+      { w' with rf := (if w'.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion (readRun (State.empty dom dR) [] (run.take k)) w'.loc) },
+      authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃), dur₂',
+      hek, hw', hloc', hik, hkj⟩
+  · obtain ⟨key', hrw, _⟩ := run_wrap_of he
+    obtain ⟨hk, hs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
+    obtain ⟨via', hrj, hv⟩ := readStep_persist_inv hs.symm
+    have hgetj : run[j]? = some (Step.persist c' via') := by
+      rw [List.getElem?_eq_getElem hk, hrj]
+    have hvia : via'.loc = dest := by
+      rw [← hv]
+      exact hloc
+    obtain ⟨k, c₃, via₂, w', authBy₂, dur₂', hik, hkj, hrk, hw', hloc'⟩ :=
+      hR.guar.cryptoHygienic.2.2.2 i j c key' dest c' via' hrw hgetj (hR.hb i j hb) hvia
     have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hrk).1
     have hrunk : run[k] = Step.access c₃ via₂ w' authBy₂ dur₂' :=
       Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
