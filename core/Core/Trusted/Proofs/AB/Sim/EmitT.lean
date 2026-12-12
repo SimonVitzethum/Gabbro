@@ -217,8 +217,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
         rw [← hf, hl, hrel.reg]),
        fun ll => by
         have hf := congrArg (fun p => p.1 (t.reg r) ll) E.ticketsAt
-        rw [← hrel.reg] at hf
-        rw [hf]
+        rw [hf, ← hrel.reg]
         exact hne.2.2 ll⟩
     rw [← hrel.reg, E.held, distinct_map_toHandle, List.length_map] at hE
     exact hE
