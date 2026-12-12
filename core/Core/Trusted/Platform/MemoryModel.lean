@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Axiomatic.Execution
 public import Core.Trusted.Axiomatic.Memory
 
+/-
   RC11-shaped consistency over executions of machine B (PERFECT-MODEL §8 step M3): the axiomatic
   model of Lahav et al., "Repairing sequential consistency in C/C++11" (PLDI 2017), fence-free
   fragment, ported from the grammatical model's `Speichermodell/RC11` onto `Execution`, with three
@@ -23,6 +24,7 @@ public import Core.Trusted.Axiomatic.Memory
   omitting the fence clauses makes `psc` smaller than Lahav's, never larger. The name carries the
   `B` for these substitutions: `Rc11ConsistentB` — coherence, atomicity of updates, `psc` acyclic
   and `po ∪ rf` acyclic over a B execution at a named write order.
+-/
 
 @[expose] public section
 
