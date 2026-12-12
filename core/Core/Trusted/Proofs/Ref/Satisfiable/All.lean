@@ -66,7 +66,7 @@ theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
       ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals first
-    | (simp only [leakFreeAt]; exact ⟨fun l r hl => by cases hl, fun l => rfl⟩)
+    | (simp only [leakFreeAt, Step.apply, State.empty, upd]; exact ⟨fun l r hl => by cases hl, fun l => rfl⟩)
     | exact True.intro
     | rfl
     | exact ⟨rfl, List.Mem.head _⟩
