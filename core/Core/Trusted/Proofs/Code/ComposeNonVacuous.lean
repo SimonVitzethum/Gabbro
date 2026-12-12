@@ -36,8 +36,11 @@ theorem dualSessions_erfuellbar :
         rw [List.mem_singleton] at hx hy
         rw [hx, hy]
       · have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] k = [] := by
+          have h0 : (0 : Nat) ≠ k := fun h => hk0 h.symm
+          have h1 : (1 : Nat) ≠ k := fun h => hk1 h.symm
           unfold Wiring.out
-          simp [hk0, hk1]
+          simp only [List.filterMap_cons, List.filterMap_nil, h0, h1, if_false, Option.toList_none,
+            List.append_nil]
         rw [ho] at hx
         cases hx
   · rw [List.mem_singleton] at hl
