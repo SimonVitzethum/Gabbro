@@ -291,19 +291,33 @@ theorem sbEx_rb_cases {r w : Nat} (h : Rb sbEx (fun _ _ => False) r w) :
       obtain ⟨w', hrf, _hco, _hne⟩ := h
       exact (sbEx_rf_false hrf).elim
   | inr h =>
-      obtain ⟨hinit, hwrite, hloc, hne⟩ := h
+      obtain ⟨hinit, hwrite, hloc, _hne⟩ := h
       obtain ⟨h1, e1, a1, d1, hev1, hkind1, _hf1⟩ := hinit
       rcases sbEx_event_cases hev1 with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;>
         cases h2 <;>
-        rcases sbEx_isWrite_cases hwrite with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
-        first
-          | exact Or.inl ⟨rfl, rfl⟩
-          | exact Or.inr ⟨rfl, rfl⟩
-          | (cases hkind1 with | inl h => cases h | inr h => cases h)
-          | (obtain ⟨l, hlr, hlw⟩ := hloc
-             rcases sbEx_locOf_cases hlr with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
-             rcases sbEx_locOf_cases hlw with ⟨h3, h4⟩ | ⟨h3, h4⟩ | ⟨h3, h4⟩ | ⟨h3, h4⟩ <;>
-             cases h1 <;> cases h2 <;> cases h3 <;> cases h4)
+        rcases sbEx_isWrite_cases hwrite with ⟨rfl, -⟩ | ⟨rfl, -⟩
+      · cases hkind1 with
+        | inl h => cases h
+        | inr h => cases h
+      · cases hkind1 with
+        | inl h => cases h
+        | inr h => cases h
+      · obtain ⟨l, hlr, hlw⟩ := hloc
+        rcases sbEx_locOf_cases hlr with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
+          rcases sbEx_locOf_cases hlw with ⟨h3, h4⟩ | ⟨h3, h4⟩ | ⟨h3, h4⟩ | ⟨h3, h4⟩ <;>
+          cases h1 <;> cases h2 <;> cases h3 <;> cases h4
+      · exact Or.inl ⟨rfl, rfl⟩
+      · cases hkind1 with
+        | inl h => cases h
+        | inr h => cases h
+      · cases hkind1 with
+        | inl h => cases h
+        | inr h => cases h
+      · exact Or.inr ⟨rfl, rfl⟩
+      · obtain ⟨l, hlr, hlw⟩ := hloc
+        rcases sbEx_locOf_cases hlr with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
+          rcases sbEx_locOf_cases hlw with ⟨h3, h4⟩ | ⟨h3, h4⟩ | ⟨h3, h4⟩ | ⟨h3, h4⟩ <;>
+          cases h1 <;> cases h2 <;> cases h3 <;> cases h4
 
 theorem sbEx_eco_cases {i j : Nat} (h : Eco sbEx (fun _ _ => False) i j) :
     (i = 1 ∧ j = 2) ∨ (i = 3 ∧ j = 0) := by
