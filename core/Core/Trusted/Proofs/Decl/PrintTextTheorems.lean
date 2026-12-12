@@ -235,9 +235,82 @@ theorem splitCharsAll_joinLines {ls : List (List Char)} (h0 : ls ≠ [])
       rw [hF, ← splitCharsAll_eq]
       exact congrArg (List.cons l) (ih (List.cons_ne_nil _ _) hls)
 
+/-- A printed line has no character that separates words but the space between its words. -/
+theorem contains_printStmt_false {t : Stmt} (ht : StmtTextOk t) {c : Char} (hc : wordSep c = true)
+    (hsp : c ≠ ' ') : (joinWords (printStmt t)).contains c = false := by
+  cases hcont : (joinWords (printStmt t)).contains c with
+  | false => rfl
+  | true =>
+    rcases mem_joinWords (List.contains_iff_mem.mp hcont) with h | ⟨w, hw, hcw⟩
+    · exact absurd h hsp
+    · exact absurd hc ((ht.2 w hw).2 c hcw)
+
+/-- A printed line reads as its instruction form: it has no brace and no `=`. -/
+theorem classifyLine_printStmt {t : Stmt} (ht : StmtTextOk t) :
+    classifyLine (joinWords (printStmt t)) = .atom t := by
+  have h1 := contains_printStmt_false ht (c := '{') rfl (char_ne_of_toNat_ne (by decide))
+  have h2 := contains_printStmt_false ht (c := '}') rfl (char_ne_of_toNat_ne (by decide))
+  have h3 := contains_printStmt_false ht (c := '=') rfl (char_ne_of_toNat_ne (by decide))
+  simp only [classifyLine, h1, h2, h3, Bool.or_false, Bool.false_eq_true, ↓reduceIte,
+    parseLine_printStmt ht]
+
+/-- A prefix of a list of ones sums to its length. -/
+theorem sum_take_ones : ∀ (l : List Nat), (∀ n ∈ l, n = 1) → ∀ t, (l.take t).sum = min t l.length
+  | [], _, t => by simp only [List.take_nil, List.sum_nil, List.length_nil, Nat.min_zero]
+  | _ :: _, _, 0 => by simp only [List.take_zero, List.sum_nil, Nat.zero_min]
+  | x :: l, h, t + 1 => by
+    have hx : x = 1 := h x List.mem_cons_self
+    have ih := sum_take_ones l (fun n hn => h n (List.mem_cons_of_mem x hn)) t
+    simp only [List.take_succ_cons, List.sum_cons, List.length_cons, hx, ih]
+    omega
+
+/-- Where every fragment takes one address, line `t` is at address `t`. -/
+theorem addrIn_ones {sizes : List Nat} (h : ∀ n ∈ sizes, n = 1) (t : Nat) : addrIn sizes t = t := by
+  simp only [addrIn, sum_take_ones sizes h t]
+  omega
+
+/-- Moving the targets of a form by the identity changes nothing. -/
+theorem Stmt.relocate_id {addr : Nat → Nat} (h : ∀ n, addr n = n) (s : Stmt) : s.relocate addr = s := by
+  cases s <;> first | rfl | simp only [Stmt.relocate, h]
+
+/-- A list whose every element maps to one element flat-maps to the map. -/
+theorem flatMap_eq_map_of_singleton {α β : Type} {f : α → List β} {g : α → β} :
+    ∀ (l : List α), (∀ x ∈ l, f x = [g x]) → l.flatMap f = l.map g
+  | [], _ => rfl
+  | x :: l, h => by
+    have ih := flatMap_eq_map_of_singleton l (fun y hy => h y (List.mem_cons_of_mem x hy))
+    simp only [List.flatMap_cons, List.map_cons, h x List.mem_cons_self, ih, List.singleton_append]
+
+/-- A text whose every line is an instruction form elaborates, at the address of each line, to that
+    line's form: every fragment takes one address, so line `pc` is at address `pc` and its jump targets
+    stay where they are. -/
+theorem elaborateText_atoms {text : String} {ss : List Stmt}
+    (hf : lineForms text = ss.map LineForm.atom) {pc : Nat} {s : Stmt} (hs : ss[pc]? = some s) :
+    (elaborateText text).instr pc = some (elaborateStmt (regNames text) s) := by
+  have hones : ∀ n ∈ (ss.map LineForm.atom).map (LineForm.size (regNames text) (tempBase text)),
+      n = 1 := by
+    intro n hn
+    rw [List.map_map, List.mem_map] at hn
+    obtain ⟨u, _, rfl⟩ := hn
+    rfl
+  have haddr := addrIn_ones hones
+  have hlen : pc < ss.length := (List.getElem?_eq_some_iff.mp hs).1
+  have hflat : placed text = (List.range ss.length).map fun i =>
+      ((some (elaborateStmt (regNames text) (ss[i]?.getD .stop)), some i) : Option Instr × Option Nat) := by
+    simp only [placed]
+    rw [hf, List.length_map]
+    apply flatMap_eq_map_of_singleton
+    intro i hi
+    have hi' : i < ss.length := List.mem_range.mp hi
+    rw [List.getElem?_map, List.getElem?_eq_getElem hi']
+    simp only [Option.map_some, Option.getD_some, lineFragment, Stmt.relocate_id haddr]
+  simp only [elaborateText, hflat, List.getElem?_map, List.getElem?_range hlen, Option.map_some,
+    Option.bind_some, hs, Option.getD_some]
+
 /-- The instruction a printed text elaborates to at the line of a printed form is that form's
-    elaboration: the printed text strips to itself, splits to its printed lines, and the line
-    there parses back to the form. -/
+    elaboration: the printed text strips to itself and splits to its printed lines, every line reads
+    as its instruction form and takes one address, so the line's address is its index and its jump
+    targets stay where they are. -/
 theorem elaborateText_printText_instr {ss : List Stmt} (hss : ∀ s ∈ ss, StmtTextOk s)
     {pc : Nat} {t : Stmt} (ht : StmtTextOk t)
     (hpc : (ss.map fun s => joinWords (printStmt s))[pc]? = some (joinWords (printStmt t))) :
@@ -275,18 +348,29 @@ theorem elaborateText_printText_instr {ss : List Stmt} (hss : ∀ s ∈ ss, Stmt
         · exact (hwok.2 _ hc'') (heq ▸ (show wordSep '/' = true from rfl))
         · exact (hwok.2 _ hc'') (heq ▸ (show wordSep '"' = true from rfl))
         · exact (hwok.2 _ hc'') (heq ▸ (show wordSep '\'' = true from rfl))
-  show (splitCharsAll (· == '\n') (stripText 0 (printText ss).toList))[pc]?.bind
-      (decodeLine (regNames (printText ss))) = _
-  rw [show (printText ss).toList =
-      joinLines (ss.map fun s => joinWords (printStmt s)) from String.toList_ofList,
-    stripText_zero_id hchars,
-    splitCharsAll_joinLines (by
-      cases ss with
-      | nil => exact absurd rfl hss0
-      | cons s ss => exact List.cons_ne_nil _ _) hlines_ne, hpc]
-  simp only [Option.bind_some, decodeLine, parseLine_printStmt ht, Option.map_some]
-
-
+  have hraw : rawLines (printText ss) = ss.map fun s => joinWords (printStmt s) := by
+    show splitCharsAll (· == '\n') (stripText 0 (printText ss).toList) = _
+    rw [show (printText ss).toList =
+        joinLines (ss.map fun s => joinWords (printStmt s)) from String.toList_ofList,
+      stripText_zero_id hchars, splitCharsAll_joinLines (by
+        cases ss with
+        | nil => exact absurd rfl hss0
+        | cons s ss => exact List.cons_ne_nil _ _) hlines_ne]
+  have hforms : lineForms (printText ss) = ss.map LineForm.atom := by
+    show (rawLines (printText ss)).map classifyLine = _
+    rw [hraw, List.map_map]
+    exact List.map_congr_left (fun s hs => classifyLine_printStmt (hss s hs))
+  obtain ⟨s, hs, hst⟩ : ∃ s, ss[pc]? = some s ∧ joinWords (printStmt s) = joinWords (printStmt t) := by
+    rw [List.getElem?_map] at hpc
+    cases h : ss[pc]? with
+    | none => rw [h] at hpc; cases hpc
+    | some s => rw [h] at hpc; exact ⟨s, rfl, Option.some.inj hpc⟩
+  have hseq : s = t := by
+    have e1 := parseLine_printStmt (hss s (List.mem_of_getElem? hs))
+    rw [hst, parseLine_printStmt ht] at e1
+    exact (Option.some.inj e1).symm
+  subst hseq
+  exact elaborateText_atoms hforms hs
 
 /-- Decoding a printed line elaborates its form. -/
 theorem decodeLine_printStmt {s : Stmt} (hs : StmtTextOk s) (names : List (List Char)) :

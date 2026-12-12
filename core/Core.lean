@@ -9,6 +9,7 @@ public import Core.Waechter.RootImports2
 public import Core.Trusted.Event
 public import Core.Trusted.Machine
 public import Core.Trusted.Decl.StepEffect
+public import Core.Trusted.Decl.Form
 public import Core.Trusted.Decl
 public import Core.Trusted.Instr
 public import Core.Trusted.Platform.Hardware

@@ -1,0 +1,313 @@
+module
+
+public import Core.Trusted.Decl.Ast
+public import Core.Trusted.Decl.TextWords
+
+/-
+  The forms of a program text and their fragments (PERFECT-MODEL §8.7). A program line is an instruction
+  form (`Stmt`), an assignment `r = e` of an expression, or a line of a block: `if r {`, `} else {`,
+  `while r {`, `}`. Each line elaborates to a fragment of instructions, and the fragments are placed one after another
+  in line order, every line at the address after the fragments before it; an empty, header or unreadable
+  line takes one address with no instruction. A jump or branch form names a line, and goes to that line's
+  address. So a text of instruction forms only keeps one address per line, and a block or an expression is
+  the code of its fragments. In an expression a decimal word is a constant, any other word a register;
+  `+ - * / % < = & |` are the arithmetic operations (`=` compares), binding from `|` (loosest) to
+  `* / %` (tightest), all to the left, with parentheses. An expression computes into registers above
+  every register the text can name (`tempBase`), so it changes no register but the one assigned.
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- A character of a word. -/
+def isWordChar (ch : Char) : Bool :=
+  ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160)
+
+/-- A token of an expression: a word, an operation, a parenthesis, or a character no expression has. -/
+inductive Tok where
+  | word (w : List Char)
+  | op (o : ArithOp)
+  | lp
+  | rp
+  | bad
+
+/-- The operation a character names in an expression. -/
+def opOfChar (ch : Char) : Option ArithOp :=
+  if ch == '+' then some .add else if ch == '-' then some .sub else if ch == '*' then some .mul
+  else if ch == '/' then some .div else if ch == '%' then some .mod else if ch == '<' then some .lt
+  else if ch == '=' then some .eq else if ch == '&' then some .land else if ch == '|' then some .lor
+  else none
+
+/-- One character of the tokenizer: extend the word, or end it and add the character's token. -/
+def tokStep (st : List Tok × List Char) (ch : Char) : List Tok × List Char :=
+  if isWordChar ch then (st.1, st.2 ++ [ch])
+  else
+    let ts := if st.2.isEmpty then st.1 else Tok.word st.2 :: st.1
+    if ch == '(' then (Tok.lp :: ts, [])
+    else if ch == ')' then (Tok.rp :: ts, [])
+    else match opOfChar ch with
+      | some o => (Tok.op o :: ts, [])
+      | none => (if ch.isWhitespace then ts else Tok.bad :: ts, [])
+
+/-- The tokens of an expression text. -/
+def tokenize (cs : List Char) : List Tok :=
+  let st := cs.foldl tokStep ([], [])
+  (if st.2.isEmpty then st.1 else Tok.word st.2 :: st.1).reverse
+
+/-- How tightly an operation binds. -/
+def ArithOp.prec : ArithOp → Nat
+  | .lor => 1
+  | .land => 2
+  | .eq => 3
+  | .lt => 3
+  | .add => 4
+  | .sub => 4
+  | .mul => 5
+  | .div => 5
+  | .mod => 5
+
+/-- An expression: a constant, a register, or an operation on two expressions. -/
+inductive Expr where
+  | lit (n : Nat)
+  | reg (w : List Char)
+  | bin (o : ArithOp) (a b : Expr)
+
+/-- A word of an expression: a decimal word is a constant, any other word a register. -/
+def wordExpr (w : List Char) : Expr :=
+  match natWord w with
+  | some n => .lit n
+  | none => .reg w
+
+/-- The operations after a left operand that bind at least as tightly as `minPrec`, each with its right
+    operand read by `sub` at the next tighter level (precedence climbing, `n` steps at most). -/
+def climb (sub : Nat → List Tok → Option (Expr × List Tok)) : Nat → Nat → Expr → List Tok →
+    Option (Expr × List Tok)
+  | 0, _, _, _ => none
+  | n + 1, minPrec, lhs, toks =>
+    match toks with
+    | Tok.op o :: rest =>
+      if o.prec < minPrec then some (lhs, toks)
+      else match sub (o.prec + 1) rest with
+        | some (rhs, rest') => climb sub n minPrec (.bin o lhs rhs) rest'
+        | none => none
+    | [] => some (lhs, toks)
+    | Tok.word _ :: _ => some (lhs, toks)
+    | Tok.lp :: _ => some (lhs, toks)
+    | Tok.rp :: _ => some (lhs, toks)
+    | Tok.bad :: _ => some (lhs, toks)
+
+/-- Read an expression whose operations bind at least as tightly as `minPrec` (`fuel` levels deep). -/
+def parseExpr : Nat → Nat → List Tok → Option (Expr × List Tok)
+  | 0, _, _ => none
+  | fuel + 1, minPrec, toks =>
+    let primary : Option (Expr × List Tok) :=
+      match toks with
+      | Tok.word w :: rest => some (wordExpr w, rest)
+      | Tok.lp :: rest =>
+        match parseExpr fuel 0 rest with
+        | some (e, Tok.rp :: rest') => some (e, rest')
+        | some (_, _) => none
+        | none => none
+      | Tok.op _ :: _ => none
+      | Tok.rp :: _ => none
+      | Tok.bad :: _ => none
+      | [] => none
+    match primary with
+    | some (lhs, rest) => climb (fun mp ts => parseExpr fuel mp ts) (rest.length + 1) minPrec lhs rest
+    | none => none
+
+/-- The whole of an expression text, if it is one expression. -/
+def parseWholeExpr (cs : List Char) : Option Expr :=
+  let toks := tokenize cs
+  match parseExpr (toks.length + 1) 0 toks with
+  | some (e, []) => some e
+  | some (_, _ :: _) => none
+  | none => none
+
+/-- The code that computes `e` into register `dst`, with scratch registers from `t` on: an operation computes
+    its left operand into `t`, its right one into `t + 1` (each with scratch registers from `t + 2`), then
+    combines them; a register is copied by `lor` with itself. -/
+def compileExpr (names : List (List Char)) : Expr → Reg → Reg → List Instr
+  | .lit n, dst, _ => [.const dst n]
+  | .reg w, dst, _ => [.arith .lor dst (elaborateOperand names (.name w)) (elaborateOperand names (.name w))]
+  | .bin o a b, dst, t =>
+    compileExpr names a t (t + 2) ++ compileExpr names b (t + 1) (t + 2) ++ [.arith o dst t (t + 1)]
+
+/-- A program line read as a form. -/
+inductive LineForm where
+  | empty
+  | bad
+  | atom (s : Stmt)
+  | assign (r : Operand) (e : Expr)
+  | ifL (r : Operand)
+  | elseL
+  | whileL (r : Operand)
+  | endL
+
+/-- The block form of a line with a brace: `if r {` and `while r {` open a block, `} else {` turns an `if`
+    to its other branch, `}` closes a block; any other line with a brace is bad. -/
+def blockForm (opens closes : Bool) (words : List (List Char)) : LineForm :=
+  match opens, closes, words with
+  | true, false, [w, r] =>
+    if w == "if".toList then .ifL (parseOperand r)
+    else if w == "while".toList then .whileL (parseOperand r) else .bad
+  | true, true, [w] => if w == "else".toList then .elseL else .bad
+  | false, true, [] => .endL
+  | _, _, _ => .bad
+
+/-- Read one program line: a block line where it has a brace, an assignment where it has `=`, otherwise
+    an instruction form; a line of no words is empty, any other line is bad (so is a declaration line,
+    which only the header may hold). -/
+def classifyLine (line : List Char) : LineForm :=
+  let words := splitChars (fun ch => !isWordChar ch) line
+  if line.contains '{' || line.contains '}' then blockForm (line.contains '{') (line.contains '}') words
+  else if line.contains '=' then
+    match splitChars (fun ch => !isWordChar ch) (line.takeWhile (· != '=')),
+        parseWholeExpr ((line.dropWhile (· != '=')).drop 1) with
+    | [r], some e => .assign (parseOperand r) e
+    | _, _ => .bad
+  else match parseLine line with
+    | some s => .atom s
+    | none => if words.isEmpty then .empty else .bad
+
+/-- The raw lines of a program text, after literals and comments are stripped. -/
+def rawLines (text : String) : List (List Char) := splitCharsAll (· == '\n') (stripText 0 text.toList)
+
+/-- The forms of every raw line of a text. -/
+def lineForms (text : String) : List LineForm := (rawLines text).map classifyLine
+
+/-- The number of header lines of a text: its leading empty and `declare` lines. -/
+def headerLen (text : String) : Nat := ((rawLines text).takeWhile headerLine).length
+
+/-- The first register no word of the text names: scratch registers of expressions lie from here on. -/
+def tempBase (text : String) : Reg :=
+  (regNames text).length + 1 + (regNames text).foldl (fun m w => max m ((natWord w).getD 0)) 0
+
+/-- The index of the line that closes the block opened before `j` (`d` blocks deep): the first `} else {` or
+    `}` at depth zero. -/
+def closeScan : List LineForm → Nat → Nat → Option Nat
+  | [], _, _ => none
+  | f :: rest, j, d =>
+    match f with
+    | .ifL _ => closeScan rest (j + 1) (d + 1)
+    | .whileL _ => closeScan rest (j + 1) (d + 1)
+    | .endL => if d = 0 then some j else closeScan rest (j + 1) (d - 1)
+    | .elseL => if d = 0 then some j else closeScan rest (j + 1) d
+    | .empty => closeScan rest (j + 1) d
+    | .bad => closeScan rest (j + 1) d
+    | .atom _ => closeScan rest (j + 1) d
+    | .assign _ _ => closeScan rest (j + 1) d
+
+/-- The line closing the block opened at line `i`. -/
+def closeOf (fs : List LineForm) (i : Nat) : Option Nat := closeScan (fs.drop (i + 1)) (i + 1) 0
+
+/-- Line `j` is a `} else {`. -/
+def isElseAt (fs : List LineForm) (j : Nat) : Bool :=
+  match fs[j]? with
+  | some .elseL => true
+  | some .empty => false
+  | some .bad => false
+  | some (.atom _) => false
+  | some (.assign _ _) => false
+  | some (.ifL _) => false
+  | some (.whileL _) => false
+  | some .endL => false
+  | none => false
+
+/-- The line that opens the block the `}` at line `k` closes: the nearest line before it that opens a
+    block (`if` or `while`) closed by it, directly or, for an `if`, through its `} else {`. -/
+def openerOf (fs : List LineForm) (k : Nat) : Option Nat :=
+  (List.range k).reverse.find? fun i => match fs[i]? with
+    | some (.ifL _) => closeOf fs i == some k ||
+        ((closeOf fs i).bind fun j => if isElseAt fs j then closeOf fs j else none) == some k
+    | some (.whileL _) => closeOf fs i == some k
+    | some .empty => false
+    | some .bad => false
+    | some (.atom _) => false
+    | some (.assign _ _) => false
+    | some .elseL => false
+    | some .endL => false
+    | none => false
+
+/-- The number of addresses the fragment of a line takes. -/
+def LineForm.size (names : List (List Char)) (tb : Reg) : LineForm → Nat
+  | .assign r e => (compileExpr names e (elaborateOperand names r) tb).length
+  | .ifL _ => 2
+  | .whileL _ => 2
+  | .empty => 1
+  | .bad => 1
+  | .atom _ => 1
+  | .elseL => 1
+  | .endL => 1
+
+/-- The address of line `t`: the sizes of the fragments before it; past the last line, one address a line. -/
+def addrIn (sizes : List Nat) (t : Nat) : Nat := (sizes.take t).sum + (t - sizes.length)
+
+/-- An instruction form with the lines its jump and branch name moved to their addresses. -/
+def Stmt.relocate (addr : Nat → Nat) : Stmt → Stmt
+  | .jump t => .jump (addr t)
+  | .branch r t => .branch r (addr t)
+  | s => s
+
+/-- The fragment of line `i` with form `f`, each instruction with the line whose instruction form it is
+    (a block line or an assignment performs no effect, so it carries no line). -/
+def lineFragment (text : String) (fs : List LineForm) (addr : Nat → Nat) (i : Nat) :
+    LineForm → List (Option Instr × Option Nat)
+  | .empty => [(none, none)]
+  | .bad => [(none, none)]
+  | .atom s => [(some (elaborateStmt (regNames text) (s.relocate addr)), some i)]
+  | .assign r e =>
+    (compileExpr (regNames text) e (elaborateOperand (regNames text) r) (tempBase text)).map fun x => (some x, none)
+  | .ifL r => match (closeOf fs i).bind fun j => (fs[j]?).map (j, ·) with
+    | some (j, .elseL) => [(some (.branch (elaborateOperand (regNames text) r) (addr i + 2)), none),
+        (some (.jump (addr j + 1)), none)]
+    | some (j, .endL) => [(some (.branch (elaborateOperand (regNames text) r) (addr i + 2)), none),
+        (some (.jump (addr j + 1)), none)]
+    | _ => [(none, none), (none, none)]
+  | .elseL => match (closeOf fs i).bind fun k => (fs[k]?).map (k, ·) with
+    | some (k, .endL) => [(some (.jump (addr k)), none)]
+    | _ => [(none, none)]
+  | .whileL r => match (closeOf fs i).bind fun k => (fs[k]?).map (k, ·) with
+    | some (k, .endL) => [(some (.branch (elaborateOperand (regNames text) r) (addr i + 2)), none),
+        (some (.jump (addr k + 1)), none)]
+    | _ => [(none, none), (none, none)]
+  | .endL => match (openerOf fs i).bind fun j => (fs[j]?).map (j, ·) with
+    | some (j, .whileL _) => [(some (.jump (addr j)), none)]
+    | some (_, .ifL _) => [(some (.jump (addr i + 1)), none)]
+    | _ => [(none, none)]
+
+/-- The placed program of a text: the fragments of its lines in order, each instruction with its site. -/
+def placed (text : String) : List (Option Instr × Option Nat) :=
+  let fs := lineForms text
+  let sizes := fs.map (LineForm.size (regNames text) (tempBase text))
+  (List.range fs.length).flatMap fun i => (fs[i]?.map (lineFragment text fs (addrIn sizes) i)).getD []
+
+/-- The address of line `l` of a text. -/
+def addrOfText (text : String) (l : Nat) : Nat :=
+  addrIn ((lineForms text).map (LineForm.size (regNames text) (tempBase text))) l
+
+/-- The line whose instruction form the instruction at address `pc` is, if it is one. -/
+def lineOfAddr (text : String) (pc : Nat) : Option Nat := ((placed text)[pc]?).bind Prod.snd
+
+/-- A line is read completely: it is empty, or a form whose fragment has every instruction (a bad line, an
+    unclosed block or a `} else {` or `}` without its opener has none). -/
+def lineReads (text : String) (fs : List LineForm) (sizes : List Nat) (i : Nat) (f : LineForm) : Bool :=
+  match f with
+  | .empty => true
+  | .bad => false
+  | .atom _ => true
+  | .assign _ _ => true
+  | .ifL _ => (lineFragment text fs (addrIn sizes) i f).all (·.1.isSome)
+  | .elseL => (lineFragment text fs (addrIn sizes) i f).all (·.1.isSome)
+  | .whileL _ => (lineFragment text fs (addrIn sizes) i f).all (·.1.isSome)
+  | .endL => (lineFragment text fs (addrIn sizes) i f).all (·.1.isSome)
+
+/-- A text is well formed: it strips, its declarations are well formed, and every line past the header is
+    read completely (a header line is a bad line, which takes an address with no instruction). -/
+def WellFormedText (text : String) : Prop :=
+  (stripText? 0 text.toList).isSome ∧ DeclsWellFormed text ∧
+  ∀ i f, (lineForms text)[i]? = some f → i < headerLen text ∨
+    lineReads text (lineForms text) ((lineForms text).map (LineForm.size (regNames text) (tempBase text))) i f = true
+
+end Gabbro.Core.Ref
