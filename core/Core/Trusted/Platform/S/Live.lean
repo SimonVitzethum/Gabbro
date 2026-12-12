@@ -26,10 +26,11 @@ def InfRun (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) : Prop 
 /-- Thread `k` can take a step in the state. -/
 def Enabled (os : Os) (hw : SHw) (s : SState) (k : Nat) : Prop := ∃ e s', SStep img.code os hw s e s' ∧ e.thread = some k
 
-/-- Thread `k` waits for the outside: it is at a system call that asks the outside a question. -/
+/-- Thread `k` waits for the outside: it has entered its wait at a blocking call, or stands at one the
+    contract classifies as blocking (`SysIO.blocks`), input or output. -/
 def WaitsOutside (s : SState) (k : Nat) : Prop :=
   ∃ t, s.threads k = some t ∧ t.done = false ∧ img.code t.rip = some .syscall ∧
-    (img.io.input (t.reg .rax) t.args).isSome
+    (t.blocked = true ∨ img.io.blocks (t.reg .rax) t.args = true)
 
 end
 

@@ -81,9 +81,6 @@ def GivesWith (k base g : Nat) (w : Bool) : Prop :=
   (∃ k' c, tr.op img g = some (.protect base) ∧ tr.thread g = some k' ∧ tr.ctx img g k' = some c ∧
     tr.ctx img g k = some c ∧ w = false)
 
-/-- The step at `g` gives thread `k` the region at `base`, with or without the right to write. -/
-def GivesTo (k base g : Nat) : Prop := ∃ w, GivesWith tr img k base g w
-
 /-- The step at `l` makes thread `k` lose the region at `base`: a grant away, an end of it by any thread (so no
     hold outlives its region into a later region at the same base), a protect of it by a thread of its context
     (after which the context holds it read-only), its revocation by any thread, its end, or its domain switch
@@ -134,8 +131,8 @@ def DomainAtEnd (k : Nat) (t : Thread) (d : Nat) : Prop :=
     new region outside the durable region reads zero as every thread of the state sees memory, where no
     fault hit it in this start (as A's fresh cells, and no buffered store of another thread into the fresh
     range stands past its mapping); every region and mapping overlapping the durable region is that
-    region, and its allocations keep kind, domain and a flowing label (`CrashScoped` as in A and B); a
-    fixed mapping overlaps no earlier mapping of the same start; a region ends only by a holding thread
+    region, and its allocations keep kind, domain and a flowing label (`CrashScoped` as in A and B); no
+    mapping overlaps an earlier mapping of the same start; a region ends only by a holding thread
     while live, a free needs the write right; and no step is a trap (a faulting division or split lock
     ends the program, unreachable for accepted programs: the checker decides divisor and alignment). -/
 def MemSafe : Prop :=
@@ -152,7 +149,7 @@ def MemSafe : Prop :=
       DomainAt tr img t' c' d' → d = d') ∧
   (∀ i j s s' k k' n n' args args' r r' ps ps' a len a' len', i < j → ¬ CrashBetween tr i j →
     tr[i]? = some (s, SEv.call k n args r ps) → tr[j]? = some (s', SEv.call k' n' args' r' ps') →
-    img.io.maps n args r = some (a, len) → img.io.maps n' args' r' = some (a', len') → img.io.fixed n' = true →
+    img.io.maps n args r = some (a, len) → img.io.maps n' args' r' = some (a', len') →
     a + len ≤ a' ∨ a' + len' ≤ a) ∧
   (∀ (i : Nat) (s : SState) k n args r ps a len b m, tr[i]? = some (s, SEv.call k n args r ps) →
     img.io.maps n args r = some (a, len) →
@@ -260,11 +257,12 @@ def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 
 /-- Erasure on S: at a domain leaving (buffer empty; after it, or in final state `s` at the trace's end,
     registers but `rsp` zero, flags dataless, `rsp`/quotient taints within the new level; secret words
     stored before overwritten with zero in happens-before, durably where applicable) and at a trap ending
-    every thread (likewise registers, flags and buffer, in `s` at the trace's end). -/
+    every thread (likewise registers but `rsp`, flags, the trapping thread's buffer and the `rsp` and quotient taints at level zero, in `s` at the trace's end; other buffers survive a trap). -/
 def Erasure (s : SState) : Prop :=
   (∀ i k kt st, tr[i]? = some (st, SEv.trap kt) →
-    (∀ t, tr.threadAt (i + 1) k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 ∧ t.buf = []) ∧
-    (∀ t, i + 1 = tr.length → s.threads k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 ∧ t.buf = [])) ∧
+    (∀ t, tr.threadAt (i + 1) k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 ∧ (k = kt → t.buf = [])) ∧
+    (∀ t, i + 1 = tr.length → s.threads k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 ∧ (k = kt → t.buf = [])) ∧
+    LFlows ((tr.taint img (i + 1)).reg k .rsp) 0 ∧ LFlows (tr.taint img (i + 1)).quot 0) ∧
   ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') →
     (∀ t, tr.threadAt i k = some t → t.buf = []) ∧
     (∀ t, tr.threadAt (i + 1) k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0) ∧

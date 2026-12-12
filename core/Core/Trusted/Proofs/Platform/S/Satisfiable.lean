@@ -305,7 +305,7 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
   · intro c c' b n size l k p ly size' l' k' p' ly' hd
     change (none : Option (Nat × Nat)) = some (b, n) at hd
     cases hd
-  · intro i j s s' k k' n n' args args' r r' ps ps' a len a' len' hij _ hi hj _ _ _
+  · intro i j s s' k k' n n' args args' r r' ps ps' a len a' len' hij _ hi hj _ _
     obtain ⟨rfl, -, -, -, -, -, -⟩ := hcall hi
     obtain ⟨rfl, -, -, -, -, -, -⟩ := hcall hj
     omega
@@ -364,14 +364,18 @@ theorem trap_erfuellbar : ∃ s s', SStep (fun a => if a = 0 then some (.div .ra
       (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 := by
   refine ⟨SState.start genericOs, _, SStep.trap rfl rfl rfl rfl (fun h => h.1 rfl), ?_⟩
   · intro j t hj
-    change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := [], reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
+    change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
     cases h : (SState.start genericOs).threads j with
     | none => rw [h] at hj; cases hj
     | some u =>
+      have hj0 : j = 0 := by
+        by_contra hj0
+        change (if j = 0 then some (Thread.start genericOs.startRegs genericOs.startFlags) else none) = some u at h
+        rw [if_neg hj0] at h; cases h
       rw [h, Option.map_some] at hj
       injection hj with hj'
       rw [← hj']
-      refine ⟨rfl, rfl, ?_, rfl⟩
+      refine ⟨rfl, by show (if j = 0 then ([] : List Pending) else u.buf) = []; rw [if_pos hj0], ?_, rfl⟩
       intro r hr
       show (if r = .rsp then u.reg r else 0) = 0
       rw [if_neg hr]
@@ -379,7 +383,8 @@ theorem trap_erfuellbar : ∃ s s', SStep (fun a => if a = 0 then some (.div .ra
 /-- Satisfiable: a locked instruction crossing a cache line traps (`SStep.splitTrap`, step `.trap 0`). -/
 theorem splitTrap_erfuellbar : ∃ s s', SStep
     (fun a => if a = 0 then some (.xchg ⟨.rax, 60⟩ .rax) else none) genericOs shwZero s (.trap 0) s' := by
-  exact ⟨SState.start genericOs, _, SStep.splitTrap rfl rfl rfl (Or.inl rfl) (by decide)⟩
+  exact ⟨SState.start genericOs, _, SStep.splitTrap rfl rfl rfl rfl
+    (by intro a h; change (0, a) ∈ ([] : List (Nat × Nat)) at h; exact (List.not_mem_nil h).elim) (Or.inl rfl) (by decide)⟩
 
 /-- Satisfiable: the answer to a call unblocks its caller (`callState` sets `blocked := false`), so a
     further blocking call waits again. -/
