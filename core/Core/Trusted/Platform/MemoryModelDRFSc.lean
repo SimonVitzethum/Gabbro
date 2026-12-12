@@ -155,7 +155,7 @@ theorem swR_of_rf_sc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consi
 /-- Every step of `po ∪ rf ∪ co ∪ rb` is in `hbR` or in `psc` reachability (consistent, only
     `seq_cst` atomics, race-free over `hbR`). -/
 theorem scStep_embed {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) (hn : NurScB x) (hr : RaceFreeR x) {a b : Nat}
+    (hk : Rc11ConsistentB x co) (hn : OnlyScB x) (hr : RaceFreeR x) {a b : Nat}
     (h : ScStep x co a b) : HbR x a b ∨ Reach (Psc x co) a b := by
   cases h with
   | inl hpo => exact Or.inl (HbR.po hpo)
@@ -276,7 +276,7 @@ theorem psc_reach_sc {x : Execution} {co : Nat → Nat → Prop} {a b : Nat}
 
 /-- Two `psc` stretches joined by `hbR` form one (with only `seq_cst` atomics). -/
 theorem psc_glue {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) (hn : NurScB x) {c d c' d' : Nat}
+    (hk : Rc11ConsistentB x co) (hn : OnlyScB x) {c d c' d' : Nat}
     (h1 : Reach (Psc x co) c d) (hm : d = c' ∨ HbR x d c')
     (h2 : Reach (Psc x co) c' d') : Reach (Psc x co) c d' := by
   cases hm with
@@ -286,7 +286,7 @@ theorem psc_glue {x : Execution} {co : Nat → Nat → Prop}
         (Reach.trans (hbR_sc_psc hk hn (psc_reach_sc h1).2 (psc_reach_sc h2).1 hm) h2)
 
 theorem FoldedChainB_trans {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) (hn : NurScB x) {a b e : Nat}
+    (hk : Rc11ConsistentB x co) (hn : OnlyScB x) {a b e : Nat}
     (h1 : FoldedChainB x co a b) (h2 : FoldedChainB x co b e) : FoldedChainB x co a e := by
   cases h1 with
   | inl h1 =>
@@ -311,7 +311,7 @@ theorem FoldedChainB_trans {x : Execution} {co : Nat → Nat → Prop}
           exact Or.inr ⟨c, d', hc, psc_glue hk hn hcd (chain_link hd hc') hcd', hd'⟩
 
 theorem FoldedChainB_irrefl {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) (hn : NurScB x) (a : Nat) : ¬ FoldedChainB x co a a := by
+    (hk : Rc11ConsistentB x co) (hn : OnlyScB x) (a : Nat) : ¬ FoldedChainB x co a a := by
   rintro (h | ⟨c, d, hc, hcd, hd⟩)
   · exact hb_irrefl_of_wellFormed hk.wellFormed a (HbR_hb h)
   · cases chain_link hd hc with
@@ -326,7 +326,7 @@ theorem FoldedChainB_irrefl {x : Execution} {co : Nat → Nat → Prop}
     naming a writing access) whose atomic accesses are all `seq_cst` and which is race-free over
     `hbR` is sequentially consistent: `po ∪ rf ∪ co ∪ rb` is acyclic. -/
 theorem drf_sc {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) (hn : NurScB x) (hr : RaceFreeR x) :
+    (hk : Rc11ConsistentB x co) (hn : OnlyScB x) (hr : RaceFreeR x) :
     ScConsistentB x co := by
   intro a ha
   have key : ∀ {u v : Nat}, Reach (ScStep x co) u v → Reach (FoldedChainB x co) u v := by

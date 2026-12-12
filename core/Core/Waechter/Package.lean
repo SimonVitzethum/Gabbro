@@ -75,7 +75,8 @@ public meta def trustedBaseModules : List Name :=
     outside the counted text. -/
 public meta def trustedPureModules : List Name := trustedBaseModules
 
-/-- The size limit of tier 1, in lines of Lean. -/
+/-- The size limit of tier 1, in lines of Lean (raised from 20000 when the M2 catalogue
+    and M3 memory model entered tier 1; measured 20145 at the raise). -/
 public meta def trustedBaseLimit : Nat := 22000
 
 /-- The number of lines of a source text. -/

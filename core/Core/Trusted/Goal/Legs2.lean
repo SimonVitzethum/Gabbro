@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Goal.Legs
+public import Core.Trusted.Platform.Start
 
 @[expose] public section
 
@@ -297,5 +298,11 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   endsAll e := match e with
     | some (.env .crash, _) => true
     | _ => false
+
+/-- The model's own start of every program is catalogue-conformant: `CodeModel.start` is
+    `State.empty` of the text's declared domains and durable region by definition. -/
+theorem admissibleStart_codeModel_start (M : CodeModel) (p : String) :
+    AdmissibleStart (CodeModel.start M p) :=
+  admissibleStart_empty _ _
 
 end Gabbro.Core.Goal

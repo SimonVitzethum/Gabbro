@@ -42,7 +42,7 @@ theorem tsoStep_scStep {x : Execution} {co : Nat → Nat → Prop} {a b : Nat} :
   | inl h => exact Or.inl h.1
   | inr h => exact Or.inr h
 
-/-- Sequential consistency implies TSO consistency. -/
+/-- Sequential consistency (with RC11-shaped consistency) implies TSO consistency. -/
 theorem tso_of_sc {x : Execution} {co : Nat → Nat → Prop}
     (hk : Rc11ConsistentB x co) (hsc : ScConsistentB x co) : TsoConsistentB x co :=
   ⟨hk, fun a ha => hsc a (Reach_mono (fun _ _ h => tsoStep_scStep h) ha)⟩
@@ -69,15 +69,9 @@ def ArmConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
 def RiscVConsistentB (x : Execution) (co : Nat → Nat → Prop) : Prop :=
   Rc11ConsistentB x co
 
-theorem arm_of_rc11 {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) : ArmConsistentB x co :=
-  hk
-
-theorem riscv_of_rc11 {x : Execution} {co : Nat → Nat → Prop}
-    (hk : Rc11ConsistentB x co) : RiscVConsistentB x co :=
-  hk
-
-/-- The empty execution: no events, no program order, no hand-overs. -/
+/-- The empty execution: no events, no program order, no hand-overs. Distinct from
+    `Axiomatic.emptyEx` (`Proofs`, not tier 1): tier-1 modules may not import it
+    (`Waechter.Package` import rule), hence a second empty execution here. -/
 def emptyEx : Execution where
   size := 0
   event := fun _ => none
@@ -120,8 +114,8 @@ theorem emptyEx_hb_false {i j : Nat} (h : Hb emptyEx i j) : False := by
 /-- The DRF-SC premise bundle is satisfiable: the empty execution at the empty write order is
     RC11-shaped consistent, has only `seq_cst` atomics vacuously, and is race-free over `hbR`
     vacuously. -/
-theorem drf_sc_erfuellbar : ∃ (x : Execution) (co : Nat → Nat → Prop),
-    Rc11ConsistentB x co ∧ NurScB x ∧ RaceFreeR x := by
+theorem drf_sc_satisfiable : ∃ (x : Execution) (co : Nat → Nat → Prop),
+    Rc11ConsistentB x co ∧ OnlyScB x ∧ RaceFreeR x := by
   refine ⟨emptyEx, fun _ _ => False, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i
