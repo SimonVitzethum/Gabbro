@@ -351,10 +351,16 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       cases st <;> cases hs
       rfl
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
+    have hri' : run[i] = .endCtx c := by
+      have hh := hri
+      rw [List.getElem?_eq_getElem hil] at hh
+      exact Option.some.inj hh
     have hleak := allSteps_at hR.guar.leakFree hil
-    rw [List.getElem?_eq_getElem hil] at hri
-    rw [Option.some.inj hri] at hleak
+    rw [hri'] at hleak
     simp only [leakFreeAt] at hleak
+    have hss : ∀ {k : Nat} {r : Step}, run[k]? = some r →
+        ((readRun (State.empty dom dR) [] run)[k]?).isSome = true :=
+      fun {k r} h => by rw [reading_at_step h]
     refine ⟨fun a ha hai => ?_, fun w hw hwi => ?_⟩
     · by_cases hcr : (readX dom dR run).CrashBetween a i
       · exact Or.inl hcr
@@ -368,7 +374,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           apply hcr
           have hkB : (readX dom dR run).event t = some .crash :=
             (crash_reading (dR := dR) (dom := dom)).mp htc
-          exact ⟨t, hkB, hb_to_crash ht1 (isSome_of_run hacq) hkB, hb_from_crash ht2 hkB (isSome_of_run hri)⟩
+          exact ⟨t, hkB, hb_to_crash ht1 (hss hacq) hkB, hb_from_crash ht2 hkB (hss hri)⟩
         have hnrel : ∀ t, a < t → t < i → run[t]? ≠ some (.lockRelease c l) := by
           intro t ht1 ht2 htr
           have htB : (readX dom dR run).event t = some (.lockRelease c l) := ev_of_run htr
@@ -390,8 +396,8 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       obtain ⟨k, hk1, hk2, hk3⟩ := ticket_none_between dom run c l i (Nat.le_of_lt hil) (hleak.2.2 l) w hwi' hrw
       rcases hk3 with hcrash | ⟨rk, hacq⟩
       · exact Or.inl ⟨k, (crash_reading (dR := dR) (dom := dom)).mp hcrash,
-          hb_to_crash hk1 (isSome_of_run hrw) ((crash_reading (dR := dR) (dom := dom)).mp hcrash),
-          hb_from_crash hk2 ((crash_reading (dR := dR) (dom := dom)).mp hcrash) (isSome_of_run hri)⟩
+          hb_to_crash hk1 (hss hrw) ((crash_reading (dR := dR) (dom := dom)).mp hcrash),
+          hb_from_crash hk2 ((crash_reading (dR := dR) (dom := dom)).mp hcrash) (hss hri)⟩
       · exact Or.inr ⟨k, rk, ev_of_run hacq, stepHb_read hR (StepHb.po hk1 hrw hacq rfl rfl rfl),
           stepHb_read hR (StepHb.po hk2 hacq hri rfl rfl rfl)⟩
   · intro i c₀ c hs l r hev
@@ -407,10 +413,16 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         rfl
       | _ => cases hst
     have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
+    have hri' : run[i] = .preempt c₀ c := by
+      have hh := hri
+      rw [List.getElem?_eq_getElem hil] at hh
+      exact Option.some.inj hh
     have hleak := allSteps_at hR.guar.leakFree hil
-    rw [List.getElem?_eq_getElem hil] at hri
-    rw [Option.some.inj hri] at hleak
+    rw [hri'] at hleak
     simp only [leakFreeAt] at hleak
+    have hss : ∀ {k : Nat} {r : Step}, run[k]? = some r →
+        ((readRun (State.empty dom dR) [] run)[k]?).isSome = true :=
+      fun {k r} h => by rw [reading_at_step h]
     have hb_preempt : ∀ {t : Nat} {st : Step}, t < i → run[t]? = some st → st.ctx = c → st.ofHw = false →
         (∀ k, t < k → k < i → run[k]? ≠ some .crash) → Hb (readX dom dR run) t i := by
       intro t st ht hst hctx hof hnc
@@ -429,7 +441,7 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
           apply hcr
           have hkB : (readX dom dR run).event t = some .crash :=
             (crash_reading (dR := dR) (dom := dom)).mp htc
-          exact ⟨t, hkB, hb_to_crash ht1 (isSome_of_run hacq) hkB, hb_from_crash ht2 hkB (isSome_of_run hri)⟩
+          exact ⟨t, hkB, hb_to_crash ht1 (hss hacq) hkB, hb_from_crash ht2 hkB (hss hri)⟩
         have hnrel : ∀ t, a < t → t < i → run[t]? ≠ some (.lockRelease c l) := by
           intro t ht1 ht2 htr
           have htB : (readX dom dR run).event t = some (.lockRelease c l) := ev_of_run htr
@@ -453,13 +465,13 @@ theorem agree_noLeak {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
         obtain ⟨k, hk1, hk2, hk3⟩ := ticket_none_between dom run c l i (Nat.le_of_lt hil) (hleak.2 l) w hwi' hrw
         rcases hk3 with hcrash | ⟨rk, hacq⟩
         · exact Or.inl ⟨k, (crash_reading (dR := dR) (dom := dom)).mp hcrash,
-            hb_to_crash hk1 (isSome_of_run hrw) ((crash_reading (dR := dR) (dom := dom)).mp hcrash),
-            hb_from_crash hk2 ((crash_reading (dR := dR) (dom := dom)).mp hcrash) (isSome_of_run hri)⟩
+            hb_to_crash hk1 (hss hrw) ((crash_reading (dR := dR) (dom := dom)).mp hcrash),
+            hb_from_crash hk2 ((crash_reading (dR := dR) (dom := dom)).mp hcrash) (hss hri)⟩
         · refine Or.inr ⟨k, rk, ev_of_run hacq, stepHb_read hR (StepHb.po hk1 hrw hacq rfl rfl rfl), ?_⟩
-          exact hb_preempt hk2 hacq rfl rfl (fun kk hk1 hk2 hkc => by
+          exact hb_preempt hk2 hacq rfl rfl (fun kk hkk1 hkk2 hkc => by
             apply hcrw
             have hkB : (readX dom dR run).event kk = some .crash :=
               (crash_reading (dR := dR) (dom := dom)).mp hkc
-            exact ⟨kk, hkB, hb_to_crash (Nat.lt_trans hk1 hk1) (isSome_of_run hrw) hkB,
-              hb_from_crash hk2 hkB (isSome_of_run hri)⟩)
+            exact ⟨kk, hkB, hb_to_crash (Nat.lt_trans hk1 hkk1) (hss hrw) hkB,
+              hb_from_crash hkk2 hkB (hss hri)⟩)
 end Gabbro.Core.AB
