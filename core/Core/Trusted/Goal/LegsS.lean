@@ -176,12 +176,4 @@ def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=
    S.Progresses img os hw, S.SharesKept img os hw, S.Continues img os hw, S.RefinesIdealS img os hw, S.EffectsFaithful img os hw,
    S.FaultsMasked img os hw]
 
-/-- The S run legs are 29 literal entries, as `Statement`'s nonvacuity lengths measure. -/
-theorem sRunList_length (tr : S.STrace) (img : S.SImage) (hw : S.SHw) :
-    (sRunList tr img hw).length = 29 := rfl
-
-/-- The S image legs are 13 literal entries, as `Statement`'s nonvacuity lengths measure. -/
-theorem sImageList_length (img : S.SImage) (os : S.Os) (hw : S.SHw) :
-    (sImageList img os hw).length = 13 := rfl
-
 end Gabbro.Core.Goal

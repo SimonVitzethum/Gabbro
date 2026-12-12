@@ -206,14 +206,6 @@ def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Lis
    x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnsConfined x d.device, LockRanked x, ErasesOrdered x,
    Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches]
 
-/-- The A legs are 32 literal entries, as `Statement`'s nonvacuity lengths measure. -/
-theorem CodeModel.AList_length (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CEv)) :
-    (M.AList p hw es).length = 32 := rfl
-
-/-- The B legs are 35 literal entries, as `Statement`'s nonvacuity lengths measure. -/
-theorem CodeModel.BList_length (M : CodeModel) (p : String) (hw : Hw) (x : Execution) :
-    (M.BList p hw x).length = 35 := rfl
-
 /-- On the infinite run `state`, `label` of program `p` with finitely many faults (a fairness premise of the
     hardware), every started context of the program (no device) that has not ended advances again, unless the
     hardware or the host crashes the machine first. -/
@@ -299,11 +291,5 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   endsAll e := match e with
     | some (.env .crash, _) => true
     | _ => false
-
-/-- The model's own start of every program is catalogue-conformant: `CodeModel.start` is
-    `State.empty` of the text's declared domains and durable region by definition. -/
-theorem admissibleStart_codeModel_start (M : CodeModel) (p : String) :
-    AdmissibleStart (CodeModel.start M p) :=
-  admissibleStart_empty _ _
 
 end Gabbro.Core.Goal

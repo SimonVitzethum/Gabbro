@@ -43,39 +43,6 @@ def AdmissibleStart (s : State) : Prop :=
   s.bypass = [] ∧ s.sinceStart = [] ∧ s.revoked = [] ∧ s.creator = (fun _ _ => 0) ∧
   s.spawner = (fun _ => none) ∧ s.forced = []
 
-/-- A start is catalogue-conformant exactly when it is the empty start at its declared domains
-    and durable region. -/
-theorem admissibleStart_iff (s : State) :
-    AdmissibleStart s ↔ s = State.empty s.dom s.durRegion := by
-  constructor
-  · intro h
-    obtain ⟨hcells, hword, hheld, hended, hevents, hanswered, helapsed, hnonces, hkeysUsed,
-      hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
-      hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
-      hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner,
-      hforced⟩ := h
-    cases s
-    simp only [State.empty, State.mk.injEq]
-    exact ⟨hcells, hword, hheld, trivial, hended, hevents, hanswered, helapsed, hnonces, hkeysUsed,
-      hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
-      hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
-      hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner, hforced,
-      trivial⟩
-  · intro h
-    rw [h]
-    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
-/-- Every declared empty start is catalogue-conformant. -/
-theorem admissibleStart_empty (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
-    AdmissibleStart (State.empty dom dur) :=
-  (admissibleStart_iff _).mpr rfl
-
-/-- A catalogue-conformant start exists (for every declaration of domains and durable region). -/
-theorem admissibleStart_satisfiable (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
-    ∃ s : State, AdmissibleStart s :=
-  ⟨State.empty dom dur, admissibleStart_empty dom dur⟩
-
 /-- The loader row of the catalogue: a loading function from a boot input (the declared
     domains and durable region) to a start, or failure, that drops no legal boot input —
     every declared start is delivered as the empty start at exactly its declared domains and
@@ -89,15 +56,5 @@ def LoaderOk (load : (Ctx → Domain) → Option (Nat × Nat) → Option State) 
 /-- The loader that hands the declared start over unchanged. -/
 def canonicalLoader (dom : Ctx → Domain) (dur : Option (Nat × Nat)) : Option State :=
   some (State.empty dom dur)
-
-/-- Every declared start is delivered by a loader that drops nothing, as an admissible start. -/
-theorem LoaderOk.delivers {load : (Ctx → Domain) → Option (Nat × Nat) → Option State}
-    (h : LoaderOk load) (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
-    ∃ s, load dom dur = some s ∧ AdmissibleStart s :=
-  ⟨State.empty dom dur, h dom dur, admissibleStart_empty dom dur⟩
-
-/-- The loader row holds: the canonical loader drops no declared start. -/
-theorem canonicalLoader_ok : LoaderOk canonicalLoader :=
-  fun dom dur => rfl
 
 end Gabbro.Core.Ref

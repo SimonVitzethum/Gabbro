@@ -140,6 +140,11 @@ public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryLayout
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryWX
 public import Core.Trusted.Proofs.Ideal.IdealNonVacuous
 public import Core.Trusted.Proofs.Ideal.UsableCap
+public import Core.Trusted.Proofs.Ideal.ImplA
+public import Core.Trusted.Proofs.Platform.BaseExpr
+public import Core.Trusted.Proofs.Platform.Start
+public import Core.Trusted.Proofs.Axiomatic.Thread
+public import Core.Trusted.Proofs.Goal.Lengths
 public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Goal.Legs
 public import Core.Trusted.Goal.Legs2
