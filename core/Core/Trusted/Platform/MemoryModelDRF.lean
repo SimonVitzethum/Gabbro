@@ -415,7 +415,7 @@ theorem psc_kleben {x : Execution} {co : Nat → Nat → Prop}
     (h1 : Reach (Psc x co) c d) (hm : d = c' ∨ HbR x d c')
     (h2 : Reach (Psc x co) c' d') : Reach (Psc x co) c d' := by
   cases hm with
-  | inl rfl => exact Reach.trans h1 h2
+  | inl hm => rw [← hm] at h2; exact Reach.trans h1 h2
   | inr hm =>
       exact Reach.trans h1
         (Reach.trans (hbR_sc_psc hk hn (psc_reach_sc h1).2 (psc_reach_sc h2).1 hm) h2)
@@ -431,7 +431,7 @@ theorem KetteB_trans {x : Execution} {co : Nat → Nat → Prop}
           obtain ⟨c', d', hc', hcd', hd'⟩ := h2'
           refine Or.inr ⟨c', d', Or.inr ?_, hcd', hd'⟩
           cases hc' with
-          | inl hc' => rw [hc']; exact Or.inr h1
+          | inl hc' => rw [hc']; exact h1
           | inr hc' => exact HbR.trans h1 hc'
   | inr h1' =>
       obtain ⟨c, d, hc, hcd, hd⟩ := h1'
@@ -439,7 +439,7 @@ theorem KetteB_trans {x : Execution} {co : Nat → Nat → Prop}
       | inl h2 =>
           refine Or.inr ⟨c, d, hc, hcd, Or.inr ?_⟩
           cases hd with
-          | inl hd => rw [hd]; exact Or.inr h2
+          | inl hd => rw [hd]; exact h2
           | inr hd => exact HbR.trans hd h2
       | inr h2' =>
           obtain ⟨c', d', hc', hcd', hd'⟩ := h2'
