@@ -262,25 +262,21 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     intro u l hu huk hm
     obtain ⟨r, hr, _⟩ := id hu
     have huS := isSome_of_run (dR := dR) (dom := dom) hr
-    rcases hm with hs | ⟨p, hp, hup, hpk, hnc⟩
-    · rcases (sets_iff hR u l).mpr hs with hz | hf
-      · exact Or.inl hz
-      · exact Or.inr (Or.inl hf)
-    · obtain ⟨rp, hrp, _⟩ := id hp
-      rcases (persists_iff hR p l).mpr hp with ⟨c, h, hpe, hcov⟩ | hwb
-      · exact Or.inr (Or.inr ⟨p, c, h, hpe, hcov, stepHb_read hR hup,
-          hb_to_crash hpk (isSome_of_run hrp) hkr, (noCrash_iff hR huS (isSome_of_run hrp)).mpr hnc⟩)
-      · exfalso
-        have hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), run[i]? ≠ some (Step.spawn c 0 d) :=
-          fun i c d he => (agree_spawnOnce hR.guar.confinement).1 i c d (ev_of_run (dR := dR) (dom := dom) he)
-        obtain ⟨k', hk1, hk2, hk3⟩ := stepHb_to_hw hsp hup (run_writeBack_of hwb) rfl (fun e => by cases e)
-        rcases Nat.eq_or_lt_of_le hk1 with e | e
-        · subst e
-          obtain ⟨r', hr', hw'⟩ := hu
-          rw [hk3] at hr'
-          cases hr'
-          rcases hw' with h' | h' <;> cases h'
-        · exact hnc k' hk3 e hk2
+    obtain ⟨p, hp, hup, hpk, hnc⟩ := hm
+    obtain ⟨rp, hrp, _⟩ := id hp
+    rcases (persists_iff hR p l).mpr hp with ⟨c, h, hpe, hcov⟩ | hwb
+    · exact ⟨p, c, h, hpe, hcov, stepHb_read hR hup, hb_to_crash hpk (isSome_of_run hrp) hkr, (noCrash_iff hR huS (isSome_of_run hrp)).mpr hnc⟩
+    · exfalso
+      have hsp : ∀ (i : Nat) (c : Ctx) (d : Domain), run[i]? ≠ some (Step.spawn c 0 d) :=
+        fun i c d he => (agree_spawnOnce hR.guar.confinement).1 i c d (ev_of_run (dR := dR) (dom := dom) he)
+      obtain ⟨k', hk1, hk2, hk3⟩ := stepHb_to_hw hsp hup (run_writeBack_of hwb) rfl (fun e => by cases e)
+      rcases Nat.eq_or_lt_of_le hk1 with e | e
+      · subst e
+        obtain ⟨r', hr', hw'⟩ := hu
+        rw [hk3] at hr'
+        cases hr'
+        rcases hw' with h' | h' <;> cases h'
+      · exact hnc k' hk3 e hk2
   intro l
   rcases h l with ⟨u, hu, hv, huk, hmay, hneg⟩ | ⟨h0, hneg⟩
   · left

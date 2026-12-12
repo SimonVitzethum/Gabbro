@@ -2,10 +2,8 @@ module
 
 public import Core.Trusted.Axiomatic.Execution
 
-/-
-  The memory guarantees of machine B, stated over the event graph: spatial and temporal safety of
-  every use of a cell, disjoint allocations, race freedom in the C11 sense, answers that are still
-  current, no leak of a handle at the end of a context, confinement of grants, and erasure.
+/- The memory guarantees of machine B, stated over the event graph: spatial and temporal safety of every use of a cell, disjoint allocations, race freedom in the C11 sense, answers that are
+  still current, no leak of a handle at the end of a context, confinement of grants, and erasure.
 -/
 
 @[expose] public section
@@ -116,14 +114,25 @@ def Current (x : Execution) : Prop :=
   (∀ i c m ch r a, x.event i = some (.send c m ch r (some a)) → x.Current a i) ∧
   (∀ i c d h a, x.event i = some (.grant c d h (some a)) → x.Current a i)
 
-/-- No leak: when a context ends, every cell whose handle it holds and that a context of the program created
-    (context `0`, or one spawned before the end with no crash since: an outside party is never spawned, and
-    memory it provided is its own to take back) has been ended (a crash loses every handle, so this is per start). -/
+/-- No leak: when a context ends (or is forced out), every cell whose handle it holds and that a context
+    of the program created (context `0`, or one spawned before the end with no crash since: an outside
+    party is never spawned, and memory it provided is its own to take back) has been ended (a crash loses
+    every handle, so this is per start), and it holds no lock and has no outstanding ticket (a crash
+    releases every lock and ticket). -/
 def NoLeak (x : Execution) : Prop :=
-  ∀ i c h, x.event i = some (.endCtx c) → x.Holds c h i →
+  (∀ i c h, x.event i = some (.endCtx c) → x.Holds c h i →
     (∀ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) →
       c' = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c' d) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) →
-    ∃ f, x.Ends f h.base h.gen ∧ Hb x f i
+    ∃ f, x.Ends f h.base h.gen ∧ Hb x f i) ∧
+  (∀ i c l r, x.event i = some (.endCtx c) → (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
+        x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
+      ∀ w, x.event w = some (.lockWait c l) → Hb x w i →
+        x.CrashBetween w i ∨ ∃ a r', x.event a = some (.lockAcquire c l r') ∧ Hb x w a ∧ Hb x a i) ∧
+  ∀ i c₀ c hs l r, x.event i = some (.preempt c₀ c hs) →
+      (∀ a, x.event a = some (.lockAcquire c l r) → Hb x a i →
+        x.CrashBetween a i ∨ ∃ t, Hb x a t ∧ Hb x t i ∧ x.event t = some (.lockRelease c l)) ∧
+      ∀ w, x.event w = some (.lockWait c l) → Hb x w i →
+        x.CrashBetween w i ∨ ∃ a r', x.event a = some (.lockAcquire c l r') ∧ Hb x w a ∧ Hb x a i
 
 /-- Confinement: a grant passes only a handle that the granting context holds and whose cell is alive. -/
 def Confined (x : Execution) : Prop :=

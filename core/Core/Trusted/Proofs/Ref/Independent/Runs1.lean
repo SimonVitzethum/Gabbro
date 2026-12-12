@@ -86,6 +86,7 @@ theorem indep_memorySafe : IndependentLeg 0 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- A send resting on an answer that a newer one replaced breaks only TOCTOU freedom. -/
@@ -141,13 +142,14 @@ theorem indep_toctou : IndependentLeg 1 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- A context that ends holding a live cell breaks only leak freedom. -/
 theorem indep_leak : IndependentLeg 2 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runLeak, ?_, fun i hi hne => ?_⟩
   · intro h
-    exact h 1 _ rfl (capAt 1) (List.Mem.head _) _ rfl rfl rfl rfl
+    exact (h 1 _ rfl).1 (capAt 1) (List.Mem.head _) _ rfl rfl rfl rfl
   · have hctx : ∀ r ∈ runLeak, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
@@ -195,6 +197,7 @@ theorem indep_leak : IndependentLeg 2 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- A secret sent on a public channel breaks only the flow leg. -/
@@ -249,6 +252,7 @@ theorem indep_downFlow : IndependentLeg 3 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- A read of a key cell as data breaks only cryptographic hygiene. -/
@@ -303,5 +307,6 @@ theorem indep_crypto : IndependentLeg 4 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 end Gabbro.Core.Ref

@@ -38,6 +38,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (base gen owner : Nat) :
       x.DomainAt c i owner → (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       base + t.reg size ≤ 2 ^ 64 →
+      (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)) →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout)
@@ -121,7 +122,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         base + t.reg size ≤ 2 ^ 64 ∧
         (∀ b sz gen st, x.cellsAt i b = some (sz, gen, st) → st ≠ CellState.freed →
           b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
-        (∀ gen, ¬ x.BlockedAt base gen i)) →
+        (∀ gen, ¬ x.BlockedAt base gen i) ∧
+        (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n))) →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout exec)
@@ -131,6 +133,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (base gen owner : Nat) :
       x.DomainAt c i owner → (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       base + t.reg size ≤ 2 ^ 64 →
+      (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)) →
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout)
@@ -141,7 +144,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         base + t.reg size ≤ 2 ^ 64 ∧
         (∀ b sz gen st, x.cellsAt i b = some (sz, gen, st) → st ≠ CellState.freed →
           b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
-        (∀ gen, ¬ x.BlockedAt base gen i)) →
+        (∀ gen, ¬ x.BlockedAt base gen i) ∧
+        (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n))) →
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout exec)

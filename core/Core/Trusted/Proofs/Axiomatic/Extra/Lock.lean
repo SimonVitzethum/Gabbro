@@ -79,9 +79,16 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
     refine ⟨fun i hh e a du hi => ?_, fun i c m ch r a hi => ?_, fun i c d hh a hi => ?_⟩ <;>
       (have := hs hi; cases this)
   · show NoLeak (Execution.ofList evs dom)
-    intro i c hh hi
-    have := hs hi
-    cases this
+    refine ⟨?_, ?_, ?_⟩
+    · intro i c hh hi
+      have := hs hi
+      cases this
+    · intro i c l r hi
+      have := hs hi
+      cases this
+    · intro i c₀ c hsx l r hi
+      have := hs hi
+      cases this
   · show Confined (Execution.ofList evs dom)
     intro i c d hh a hi
     have := hs hi
@@ -107,7 +114,7 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
   · show CryptoHygiene (Execution.ofList evs dom)
     refine ⟨fun i hh e a du hi => ?_, fun i c key nonce purpose algo du _ hi => ?_, fun i c key dest hi => ?_,
       fun i c a b dur fa fb hi => ?_, fun i c key dest j h e a d _ hi => ?_,
-      fun i c key dest j c' a b dur fa fb _ hi => ?_⟩ <;>
+      fun i c key dest j c' a b dur fa fb _ hi => ?_, fun i c key dest j c' hh hi => ?_⟩ <;>
       (have := hs hi; cases this)
   · show Erasure (Execution.ofList evs dom) o
     refine ⟨fun i c d' hi => ?_, fun i c d' hi => ?_⟩ <;> (have := hs hi; cases this)
@@ -207,7 +214,7 @@ theorem extraHold : ∀ j, j < 16 → j + 19 ≠ 24 → (bExtraList xHoldLong PH
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
@@ -296,7 +303,7 @@ theorem extraRank : ∀ j, j < 16 → j + 19 ≠ 31 → (bExtraList xRank PRank)
   intro j hj hne
   interval_cases j <;> first
     | exact memoryWithin_none _ | exact storesWithinLabel_of rfl | exact clausesKept_of rfl
-    | exact outsideCleared_of rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
+    | exact outsideCleared_of rfl rfl _ | exact sharesConfined_of rfl | exact holdWithin_none _
     | exact releasesDeclared_all _ | exact typed_of rfl | exact protocolsKept_none _
     | exact reachKept_none _ _ | exact askOnce_of rfl | exact spawnOnce_of rfl rfl rfl
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl

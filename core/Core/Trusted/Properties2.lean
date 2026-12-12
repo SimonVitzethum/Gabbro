@@ -2,10 +2,8 @@ module
 
 public import Core.Trusted.Properties
 
-/-
-  Further guarantees of the reference machine: lock discipline, answer provenance, constant-time comparison,
-  order obligations and crash consistency. Each is a predicate on a single step in the state before it (`…At`) lifted to a
-  run with `AllSteps`, exactly like the guarantees in `Properties`.
+/- Further guarantees of the reference machine: lock discipline, answer provenance, constant-time comparison, order obligations and crash consistency. Each is a predicate on a single step in
+  the state before it (`…At`) lifted to a run with `AllSteps`, exactly like the guarantees in `Properties`.
 -/
 
 @[expose] public section

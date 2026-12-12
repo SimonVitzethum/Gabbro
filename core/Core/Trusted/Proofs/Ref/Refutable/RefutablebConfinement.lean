@@ -7,11 +7,11 @@ import Mathlib.Tactic.IntervalCases
 
 namespace Gabbro.Core.Ref
 
-/-- Confinement is refutable: granting a handle the granting context cannot use violates it. -/
+/-- Confinement is refutable: spawning a context that already runs violates it. -/
 theorem confinement_refutable : ∃ init steps, ¬ Confinement init steps :=
   refConfinementViolated
 
-/-- Confinement is independent: a grant of an unusable handle violates only confinement;
+/-- Confinement is independent: spawning a context that already runs violates only confinement;
     every other per-step guarantee holds for the same run (the step is no access, send, lock,
     device or crash step, and its context runs). -/
 theorem confinement_independent :
@@ -21,16 +21,13 @@ theorem confinement_independent :
       BudgetsMet (fun _ => none) init run ∧ Required init run ∧ CrashConsistent trivialDecl init run ∧
       ClausesHold init run ∧ BoundsMet trivialDecl init run ∧ Faithful init run := by
   intro d
-  let cap : Cap := { loc := 7, gen := 0, write := true }
-  let step : Step := .grant 0 1 cap none
+  let step : Step := .spawn 0 0 0
   let init : State := State.empty (fun _ => 0)
   refine ⟨init, [step], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply notAllSteps_of_notAt
     intro h
-    simp only [confinementAt, Usable] at h
-    rcases h with ⟨hheld, _⟩
-    change cap ∈ ([] : List Cap) at hheld
-    cases hheld
+    simp only [confinementAt, State.empty] at h
+    exact absurd h (by decide)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
@@ -47,6 +44,6 @@ theorem confinement_independent :
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact boundsMet_trivial
-  · exact allSteps_singleton_of init step (by first | exact True.intro | exact faithfulAt_access_read rfl rfl rfl | exact faithfulAt_access_write rfl rfl rfl)
+  · exact allSteps_singleton_of init step (by exact True.intro)
 
 end Gabbro.Core.Ref

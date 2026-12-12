@@ -81,6 +81,7 @@ theorem indep_crashImages : IndependentLeg 14 := by
     all_goals first
       | exact raceFree_of_atomic rfl
       | exact runCrashImg_consistent
+      | (intro d b hb; cases hb)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -105,6 +106,7 @@ theorem indep_crashImages : IndependentLeg 14 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- Leaving a domain with a secret not erased breaks only erasure. -/
@@ -118,6 +120,7 @@ theorem indep_erasure : IndependentLeg 5 := by
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
+      | (intro d b hb; cases hb)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -159,6 +162,7 @@ theorem indep_erasure : IndependentLeg 5 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- Spawning a running context again breaks only confinement. -/
@@ -173,6 +177,7 @@ theorem indep_confinement : IndependentLeg 6 := by
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
+      | (intro d b hb; cases hb)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -214,6 +219,7 @@ theorem indep_confinement : IndependentLeg 6 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- Releasing a lock not held breaks only lock discipline. -/
@@ -228,6 +234,7 @@ theorem indep_lock : IndependentLeg 7 := by
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
+      | (intro d b hb; cases hb)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -269,6 +276,7 @@ theorem indep_lock : IndependentLeg 7 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- Asking a question twice breaks only answer provenance. -/
@@ -282,6 +290,7 @@ theorem indep_ask : IndependentLeg 8 := by
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
+      | (intro d b hb; cases hb)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -323,6 +332,7 @@ theorem indep_ask : IndependentLeg 8 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- A comparison off the declared duration breaks only constant time. -/
@@ -337,6 +347,7 @@ theorem indep_constTime : IndependentLeg 9 := by
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
       | exact raceFree_of_oneCtx hctx
+      | (intro d b hb; cases hb)
       | exact budgetsMet_none
       | exact boundsMet_of_none (fun _ => rfl) (fun _ => rfl)
       | exact crashImages_of_noCrash (noCrash_of_all rfl)
@@ -378,6 +389,7 @@ theorem indep_constTime : IndependentLeg 9 := by
       | exact fun _ => rfl
       | exact Or.inr rfl
       | exact Or.inl rfl
+      | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
 /-- Every core leg of A but crash consistency is independent of the others. Crash consistency is not: in a

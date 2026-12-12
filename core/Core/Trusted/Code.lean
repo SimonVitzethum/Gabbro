@@ -4,24 +4,16 @@ public import Core.Trusted.Instr
 public import Core.Trusted.RunGuarantees
 public import Core.Trusted.Platform.Hardware
 
-/-
-  Machine A executes code. The state of a run is the reference state together with the control of every
-  context: its address and its registers. Every instruction has one fixed meaning: it performs at most
-  one reference step, the step the instruction names with the values in its registers, and moves the
-  address on. Nothing is guarded: an access through a handle the context does not hold, a lock taken at a
-  wrong rank, a key read as data — each is executed and shows as a violated guarantee of its step. The
-  runtime parts of the language are fixed here too: an allocation takes an address range that overlaps no
-  cell still in use, a load returns the current word (sequentially consistent) and names the write it
-  read when that write still holds the word, and a lock is taken only when it is free and in the order of the tickets its waiters drew. The outside acts
-  freely between any two steps: it answers every asked question with any payload, an outside party writes
-  any word of any cell it holds a writable handle to, and a crash restarts every context while the
-  memory falls back to its durable contents. Durations are the hardware's: a run is taken under one
-  assignment `dur` of durations to instructions, and they depend on the state of the domain's timing cell,
-  which every instruction changes by what it is and the address it accesses. The hardware speculates: at any
-  point it may execute code of a context transiently, from any address, with the context's registers and the
-  current memory; that changes nothing but the timing cell; a fence stops it only on hardware with a
-  speculation barrier, and its accesses reach any word. The outside may set the
-  state of every timing cell it shares at any time (other software on the same core or cache).
+/- Machine A executes code. The state of a run is the reference state together with the control of every context: its address and its registers. Every instruction has one fixed meaning: it
+  performs at most one reference step, the step the instruction names with the values in its registers, and moves the address on. Nothing is guarded: an access through a handle the context
+  does not hold, a lock taken at a wrong rank, a key read as data — each is executed and shows as a violated guarantee of its step. The runtime parts of the language are fixed here too: an
+  allocation takes an address range that overlaps no cell still in use, a load returns the current word (sequentially consistent) and names the write it read when that write still holds the
+  word, and a lock is taken only when it is free and in the order of the tickets its waiters drew. The outside acts freely between any two steps: it answers every asked question with any
+  payload, an outside party writes any word of any cell it holds a writable handle to, and a crash restarts every context while the memory falls back to its durable contents. Durations are the
+  hardware's: a run is taken under one assignment `dur` of durations to instructions, and they depend on the state of the domain's timing cell, which every instruction changes by what it is
+  and the address it accesses. The hardware speculates: at any point it may execute code of a context transiently, from any address, with the context's registers and the current memory; that
+  changes nothing but the timing cell; a fence stops it only on hardware with a speculation barrier, and its accesses reach any word. The outside may set the state of every timing cell it
+  shares at any time (other software on the same core or cache).
 -/
 
 @[expose] public section
@@ -114,6 +106,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
       (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
+      (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
       Exec hw s c l d (.alloc k size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
         (l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩)
@@ -193,7 +186,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       (¬ ∃ base, (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
         (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) ∧
-        (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ base + l.reg size ≤ 2 ^ 64) →
+        (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ base + l.reg size ≤ 2 ^ 64 ∧
+        (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n))) →
       Exec hw s c l d (.alloc k size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         (l.withCap k noCap)
@@ -202,6 +196,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
       (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
+      (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
       Exec hw s c l d (.allocS k st size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
         ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).set st 1 0)
@@ -209,32 +204,25 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       (¬ ∃ base, (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
         (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) ∧
-        (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ base + l.reg size ≤ 2 ^ 64) →
+        (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ base + l.reg size ≤ 2 ^ 64 ∧
+        (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n))) →
       Exec hw s c l d (.allocS k st size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         ((l.withCap k noCap).set st 0 0)
 
-/-- The outside steps in state `s`: a message to any running context, with any question and any payload that is
-    a word (asked or not) and the label the text declares for answers to its question (`Decl.qlabel`), a
-    relaxed write of an outside party, a crash when the hardware or the host may stop the machine, and a fault of the memory when the hardware has one. A confined party (`conf`: its hardware row confines
-    it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds, on the
-    pages the cell of the handle's generation touches (the protection maps whole pages: a write beside the cell
-    on such a page breaks memory safety, so a program gives an outside party only cells that fill their pages),
-    inside the cell to a slot of its layout (into executable memory too, where it was given a writable handle to
-    it, which breaks memory safety); it keeps its
-    handle when the program frees or quarantines the cell (a device keeps its mapping), so its write may come
-    after the end of the cell, which breaks memory safety: a program ends no cell an outside party may still
-    write (as in B), unless it revokes the cell, which takes the mapping away (an unmapping, `State.revoked`); an unconfined party (a bus master
-    without an IOMMU) writes any word of any cell, which breaks memory safety (`MemorySafe`), so only programs
-    whose rows confine every outside party can be accepted. An outside party (the host, a device) may also provide
-    memory: it allocates a fresh data cell of whole pages (a host maps and a device window covers whole pages; no
-    key, never executable, of the label the party may receive, laid out as plain words, `rawLayout`: the host
-    maps words and chooses no types) outside the durable region the text declares (the durable contents belong
-    to the program alone) and grants it to a context of the program or shares it with one (a
-    region the host maps, a window of device registers), never to a context that runs a declared device: no
-    party outside can add a cell to what a device unit holds (a DMA device cannot add an IOMMU mapping). Memory once provided stays: a host or device that
-    takes it back (unmapping it, unplugging it) stops the machine, which is a crash of the host
-    (`Hw.crashes`), never a step the program sees. -/
+/-- The outside steps in state `s`: a message to any running context, with any question and any payload that is a word (asked or not) and the label the text declares for answers to its question
+    (`Decl.qlabel`), a relaxed write of an outside party, a crash when the hardware or the host may stop the machine, and a fault of the memory when the hardware has one. A confined party
+    (`conf`: its hardware row confines it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds, on the pages the cell of the handle's generation touches
+    (the protection maps whole pages: a write beside the cell on such a page breaks memory safety, so a program gives an outside party only cells that fill their pages), inside the cell to a
+    slot of its layout (into executable memory too, where it was given a writable handle to it, which breaks memory safety); it keeps its handle when the program frees or quarantines the cell (a
+    device keeps its mapping), so its write may come after the end of the cell, which breaks memory safety: a program ends no cell an outside party may still write (as in B), unless it revokes
+    the cell, which takes the mapping away (an unmapping, `State.revoked`); an unconfined party (a bus master without an IOMMU) writes any word of any cell, which breaks memory safety
+    (`MemorySafe`), so only programs whose rows confine every outside party can be accepted. An outside party (the host, a device) may also provide memory: it allocates a fresh data cell of
+    whole pages (a host maps and a device window covers whole pages; no key, never executable, of the label the party may receive, laid out as plain words, `rawLayout`: the host maps words and
+    chooses no types) outside the durable region the text declares (the durable contents belong to the program alone) and grants it to a context of the program or shares it with one (a region
+    the host maps, a window of device registers), never to a context that runs a declared device: no party outside can add a cell to what a device unit holds (a DMA device cannot add an IOMMU
+    mapping). Memory once provided stays: a host or device that takes it back (unmapping it, unplugging it) stops the machine, which is a crash of the host (`Hw.crashes`), never a step the
+    program sees. -/
 def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
   | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64
   | .access c cap ev a dur => decl.outside c = true ∧
@@ -274,13 +262,21 @@ def CodeFinal (decl : Decl) (u : CSys) : Prop :=
 /-- Whether another context or the outside can see a step of a context: an access to a cell that was ever
     shared, or an atomic access, and every step that synchronises, talks to the outside, passes authority,
     starts or ends a context or makes memory durable. A plain access to a cell only its context holds, the
-    creation and the release of such a cell, an internal step and the check of a clause are private. -/
+    creation and the release of such a cell, the erasure, quarantining, revoking or protecting of such a
+    cell, a cryptographic step and the check of a clause are private. -/
 def visibleTo (s : State) : Option Step → Bool
   | none => false
   | some (.access _ cap ev _ _) => ev.order.atomic || s.sharedCells.contains cap.loc
   | some (.alloc ..) => false
   | some (.allocFail ..) => false
   | some (.free _ via _) => s.sharedCells.contains via.loc
+  | some (.erase _ via) => s.sharedCells.contains via.loc
+  | some (.quarantine _ via) => s.sharedCells.contains via.loc
+  | some (.revoke _ via) => s.sharedCells.contains via.loc
+  | some (.protect _ via) => s.sharedCells.contains via.loc
+  | some (.wrap _ _ dest) => s.sharedCells.contains dest
+  | some (.ctEq _ a b _) => s.sharedCells.contains a.loc || s.sharedCells.contains b.loc
+  | some (.crypto ..) => false
   | some (.clause ..) => false
   | some (.tick ..) => false
   | some (.touch ..) => false

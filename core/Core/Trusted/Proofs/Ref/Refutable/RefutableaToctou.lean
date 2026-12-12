@@ -68,7 +68,7 @@ theorem ToctouFree_independent :
         rfl
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_⟩
     · apply allSteps_singleton_of
       intro x hx
       change some cell = some x at hx
@@ -80,6 +80,11 @@ theorem ToctouFree_independent :
       simp only [step] at hi
       cases hi
     · intro i j _ _ dest _ a b _ hi
+      have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+      interval_cases i
+      simp only [step] at hi
+      cases hi
+    · intro i j _ _ dest _ via hi
       have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i
       simp only [step] at hi

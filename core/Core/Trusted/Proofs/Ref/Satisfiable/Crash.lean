@@ -35,13 +35,16 @@ theorem crashRun_memorySafe : MemorySafe (State.empty fun _ => 0) crashRun := by
 
 theorem crashRun_crypto : CryptoHygienic (State.empty fun _ => 0) crashRun := by
   unfold CryptoHygienic crashRun
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_⟩
   · exact allSteps_step True.intro (allSteps_step (fun _ h => by cases h; exact fun hk => by cases hk)
       (allSteps_step True.intro (allSteps_step True.intro (allSteps_done _))))
   · intro i j _ _ dest _ _ ev _ _ hi
     have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> cases hi
   · intro i j _ _ dest _ a b _ hi
+    have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
+    interval_cases i <;> cases hi
+  · intro i j _ _ dest _ via hi
     have hlt : i < 4 := (List.getElem?_eq_some_iff.mp hi).1
     interval_cases i <;> cases hi
 
@@ -83,8 +86,8 @@ theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRu
     · rcases u with _ | _ | _ | u
       · exfalso
         exact hno 1 ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩ (stepHb_of_oneCtx hctx (by omega) rfl rfl rfl rfl) (by omega)
-          (Or.inr ⟨2, ⟨_, rfl, _, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩, stepHb_of_oneCtx hctx (by omega) rfl rfl rfl rfl,
-            by omega, fun _ _ h1 h2 => by omega⟩)
+          ⟨2, ⟨_, rfl, _, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩, stepHb_of_oneCtx hctx (by omega) rfl rfl rfl rfl,
+            by omega, fun _ _ h1 h2 => by omega⟩
       · cases hu
         exact hv.symm
       · cases hu
@@ -92,7 +95,8 @@ theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRu
       · omega
     · exfalso
       exact hno 0 ⟨_, rfl, Or.inr ⟨rfl, Nat.le_refl _, Nat.lt_succ_self _⟩⟩ (by omega)
-        (Or.inl ⟨_, rfl, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩)
+        ⟨2, ⟨_, rfl, _, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩, stepHb_of_oneCtx hctx (by omega) rfl rfl rfl rfl,
+          by omega, fun k hk h1 h2 => by interval_cases k <;> cases hk⟩
     · exfalso
       rcases p with _ | _ | _ | _ | p
       · obtain ⟨r, hr, hpw⟩ := hp
@@ -101,7 +105,7 @@ theorem crashRun_images : CrashImages crashDecl (State.empty fun _ => 0) crashRu
       · obtain ⟨r, hr, hpw⟩ := hp
         cases hr
         cases hpw
-      · exact hnoup 1 (by omega) ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩
+      · exact hnoup 1 (Nat.lt_succ_self 1) ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩
       · obtain ⟨r, hr, hpw⟩ := hp
         cases hr
         cases hpw

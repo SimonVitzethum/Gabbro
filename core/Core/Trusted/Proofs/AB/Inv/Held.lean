@@ -135,6 +135,11 @@ theorem held_sub (s : State) (r : Step) (c : Ctx) (cap : Cap) (h : cap ∈ (Step
         · exact Or.inl h1
         · exact Or.inr ⟨rfl, fun he => hcc he.symm, h2⟩
       · exact Or.inl h
+  | switchDomain c0 d =>
+    change cap ∈ (if c = c0 then [] else s.held c) at h
+    split at h
+    · exact absurd h List.not_mem_nil
+    · exact Or.inl h
   | _ => exact Or.inl h
 
 theorem readStep_preempt_inv {s : State} {evs : List Ev} {r : Step} {c c' : Ctx} {hs : List Handle}
@@ -147,6 +152,12 @@ theorem readStep_grant_inv {s : State} {evs : List Ev} {r : Step} {c d : Ctx} {h
     (hr : readStep s evs r = .grant c d h a) : ∃ cap auth, r = .grant c d cap auth ∧ h = toHandle cap := by
   cases r with
   | grant c' d' cap auth => cases hr; exact ⟨cap, auth, rfl, rfl⟩
+  | _ => cases hr
+
+theorem readStep_persist_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle}
+    (hr : readStep s evs r = .persist c h) : ∃ cap, r = .persist c cap ∧ h = toHandle cap := by
+  cases r with
+  | persist c' cap => cases hr; exact ⟨cap, rfl, rfl⟩
   | _ => cases hr
 
 theorem readStep_free_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h : Handle} {d : Nat}
@@ -178,7 +189,7 @@ theorem readStep_protect_inv {s : State} {evs : List Ev} {r : Step} {c : Ctx} {h
 theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Nat} {c : Ctx} {cap : Cap}
     (hev : x.event n = some (readStep s pre r)) (hl : x.Loses c (toHandle cap) n)
     (h : cap ∈ (Step.apply s r).held c) : NewHeld s c cap r := by
-  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | he | he | he | ⟨c₀, hs, he⟩ <;> rw [hev] at he <;>
+  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | he | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩ <;> rw [hev] at he <;>
     have he := Option.some.inj he
   · obtain ⟨cap0, auth, rfl, hh⟩ := readStep_grant_inv he
     have hc := toHandle_inj hh
@@ -232,6 +243,14 @@ theorem lose_kept {s : State} {pre : List Ev} {r : Step} {x : Execution} {n : Na
     exact absurd h List.not_mem_nil
   · obtain ⟨rfl, -⟩ := readStep_preempt_inv he
     change cap ∈ (if c = c then [] else _) at h
+    rw [if_pos rfl] at h
+    exact absurd h List.not_mem_nil
+  · have hr : r = .switchDomain c d := by
+      cases r with
+      | switchDomain c' d' => cases he; rfl
+      | _ => cases he
+    subst hr
+    change cap ∈ (if c = c then [] else s.held c) at h
     rw [if_pos rfl] at h
     exact absurd h List.not_mem_nil
 
@@ -297,7 +316,7 @@ theorem held_inv (dom : Ctx → Domain) (run : Run) (domB : Ctx → Nat) (n : Na
 theorem loses_ctx {x : Execution} {c : Ctx} {h : Handle} {l : Nat} (hl : x.Loses c h l) :
     (∃ e, x.event l = some e ∧ e.ctx = c ∧ e.ofHw = false) ∨ x.event l = some .crash ∨
       ∃ c₀ hs, x.event l = some (.preempt c₀ c hs) := by
-  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | he | he | he | ⟨c₀, hs, he⟩
+  rcases hl with ⟨d, a, he⟩ | ⟨d, he⟩ | he | he | he | he | he | ⟨c₀, hs, he⟩ | ⟨d, he⟩
   all_goals first
     | exact Or.inl ⟨_, he, rfl, rfl⟩ | exact Or.inr (Or.inl he) | exact Or.inr (Or.inr ⟨c₀, hs, he⟩)
 
