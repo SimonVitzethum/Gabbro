@@ -266,14 +266,16 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inl ⟨c, c', l, r, ev_of_run hI, ev_of_run hJ,
       fun k k1 k2 c'' r'' => ⟨fun he => (hno k k1 k2 c'' r'').1 (run_release_of (dR := dR) (dom := dom) he),
         fun he => (hno k k1 k2 c'' r'').2 (run_acquire_of (dR := dR) (dom := dom) he)⟩⟩⟩))
-  · by_cases hcr : ∃ k, i < k ∧ k < j ∧ run[k]? = some .crash
+  · have hil : i < run.length := (List.getElem?_eq_some_iff.mp hI).1
+    have hjl : j < run.length := (List.getElem?_eq_some_iff.mp hJ).1
+    by_cases hcr : ∃ k, i < k ∧ k < j ∧ run[k]? = some .crash
     · obtain ⟨k, hik, hkj, hk⟩ := hcr
       have hkB := (crash_reading (dR := dR) (dom := dom)).mp hk
       have hsome : ∀ n, n < run.length → ((readRun (State.empty dom dR) [] run)[n]?).isSome = true :=
         fun n hn => isSome_of_lt (by rw [readRun_length]; simp only [List.length_nil]; omega)
       exact Hb.trans (hb_to_crash hik (hsome i (by omega)) hkB)
         (hb_from_crash hkj hkB (hsome j (by omega)))
-    · have hil : i < run.length := (List.getElem?_eq_some_iff.mp hI).1
+    ·
       have hconf := allSteps_at hR.guar.confinement hil
       rw [List.getElem?_eq_getElem hil] at hconf
       rw [Option.some.inj hI] at hconf
@@ -311,7 +313,7 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq, hrf, hloc, hk, hij,
       fun k e hik hkj he => by
         obtain ⟨hkL, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
-        rw [← hs]
+        rw [hs]
         apply blocksRead_read
         exact hblk k hik hkj run[k] (List.getElem?_eq_getElem hkL)⟩)
   · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inl ⟨c, c', _, _, ev_of_run hJ, ev_of_run hI, ?_, ?_⟩⟩))))

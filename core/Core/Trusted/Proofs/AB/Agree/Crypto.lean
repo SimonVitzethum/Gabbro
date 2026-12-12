@@ -341,7 +341,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             rw [List.getElem?_eq_getElem hil] at hr
             rw [Option.some.inj hr] at hs
             injection hs with _ _ _ _ _ _ hnf'
-            exact hnf'.symm
+            exact hnf'
           rw [hnf]
           cases hv : visibleUpdate ((State.empty dom dR).after (run.take i)).durRegion
               (readRun (State.empty dom dR) [] (run.take i)) nl0 with
