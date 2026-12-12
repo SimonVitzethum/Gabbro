@@ -117,18 +117,18 @@ private meta def dropPrivateIndex : List String → List String
 
 private meta def parentCandidates : List String → List (List String)
   | "_private" :: rest => [("_private" :: rest), dropPrivateIndex rest]
-  | prefix => [prefix]
+  | pre => [pre]
 
-private meta def generatedEquationNameAux (env : Environment) (prefix : List String) :
+private meta def generatedEquationNameAux (env : Environment) (pre : List String) :
     List String → Bool
   | [] => false
   | part :: rest =>
       if generatedNamePart part then
         rest.all generatedNamePart &&
-          (parentCandidates prefix).any fun cand =>
+          (parentCandidates pre).any fun cand =>
             (env.find? (cand.foldl Name.mkStr Name.anonymous)).isSome
       else
-        generatedEquationNameAux env (prefix ++ [part]) rest
+        generatedEquationNameAux env (pre ++ [part]) rest
 
 private meta def generatedEquationName (env : Environment) (name : Name) : Bool :=
   generatedEquationNameAux env [] (name.toString.splitOn ".")
