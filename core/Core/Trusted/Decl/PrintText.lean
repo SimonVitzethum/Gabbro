@@ -30,44 +30,47 @@ def joinWords : List (List Char) → List Char
 def StmtTextOk (s : Stmt) : Prop :=
   StmtPrintable s ∧ ∀ w ∈ printStmt s, WordOk w
 
-theorem foldr_step_ne_nil {sep : Char → Bool} {cs : List Char} {a : List Char}
+/-- One step of the fold behind `splitChars`, named so the lemmas below rewrite at one shape. -/
+def splitStep (sep : Char → Bool) (ch : Char) (acc : List (List Char)) : List (List Char) :=
+  if sep ch then [] :: acc else
+    match acc with
+    | [] => [[ch]]
+    | w :: ws => (ch :: w) :: ws
+
+theorem splitChars_eq (sep : Char → Bool) (cs : List Char) :
+    splitChars sep cs =
+      (cs.foldr (splitStep sep) [[]]).filter (fun w => !w.isEmpty) := by
+  simp only [splitChars, splitStep]
+
+theorem foldr_splitStep_ne_nil {sep : Char → Bool} {cs : List Char} {a : List Char}
     {acc : List (List Char)} :
-    (cs.foldr (fun ch acc => if sep ch then [] :: acc else
-      match acc with
-      | [] => [[ch]]
-      | w :: ws => (ch :: w) :: ws) (a :: acc)) ≠ [] := by
+    (cs.foldr (splitStep sep) (a :: acc)) ≠ [] := by
   induction cs generalizing a acc with
   | nil => exact List.cons_ne_nil _ _
   | cons c cs ih =>
-    obtain ⟨x, xs, hx⟩ := List.exists_cons_of_ne_nil ih
-    simp only [List.foldr_cons, hx]
+    obtain ⟨x, xs, hx⟩ := List.exists_cons_of_ne_nil (ih (a := a) (acc := acc))
+    simp only [List.foldr_cons, hx, splitStep]
     split
     · exact List.cons_ne_nil _ _
     · exact List.cons_ne_nil _ _
 
-theorem foldr_step_append_word {sep : Char → Bool} {w cs : List Char}
+theorem foldr_splitStep_append_word {sep : Char → Bool} {w cs : List Char}
     (hw : ∀ c ∈ w, ¬ sep c) {a : List Char} {acc : List (List Char)} :
-    (w ++ cs).foldr (fun ch acc => if sep ch then [] :: acc else
-      match acc with
-      | [] => [[ch]]
-      | w :: ws => (ch :: w) :: ws) (a :: acc) =
-      match cs.foldr (fun ch acc => if sep ch then [] :: acc else
-        match acc with
-        | [] => [[ch]]
-        | w :: ws => (ch :: w) :: ws) (a :: acc) with
+    (w ++ cs).foldr (splitStep sep) (a :: acc) =
+      match cs.foldr (splitStep sep) (a :: acc) with
       | [] => [w]
       | x :: xs => (w ++ x) :: xs := by
   induction w generalizing a with
   | nil =>
-    obtain ⟨x, xs, hx⟩ :=
-      List.exists_cons_of_ne_nil (foldr_step_ne_nil (cs := cs) (a := a) (acc := acc))
+    obtain ⟨x, xs, hx⟩ := List.exists_cons_of_ne_nil
+      (foldr_splitStep_ne_nil (sep := sep) (cs := cs) (a := a) (acc := acc))
     simp only [List.nil_append, hx]
   | cons c w ih =>
     have hc : ¬ sep c := hw c List.mem_cons_self
     have hw' : ∀ x ∈ w, ¬ sep x := fun x hx => hw x (List.mem_cons_of_mem c hx)
-    obtain ⟨x, xs, hx⟩ :=
-      List.exists_cons_of_ne_nil (foldr_step_ne_nil (cs := cs) (a := a) (acc := acc))
-    simp only [List.cons_append, List.foldr_cons, hx, ih hw', hc, ite_false]
+    obtain ⟨x, xs, hx⟩ := List.exists_cons_of_ne_nil
+      (foldr_splitStep_ne_nil (sep := sep) (cs := cs) (a := a) (acc := acc))
+    simp only [List.cons_append, List.foldr_cons, hx, ih hw', hc, ite_false, splitStep]
 
 theorem splitChars_joinWords {ws : List (List Char)} (h : ∀ w ∈ ws, WordOk w) :
     splitChars wordSep (joinWords ws) = ws := by
@@ -84,9 +87,8 @@ theorem splitChars_joinWords {ws : List (List Char)} (h : ∀ w ∈ ws, WordOk w
     | nil =>
       have hj : joinWords [w] = w := by
         simp only [joinWords, List.isEmpty_nil, ite_true, List.append_nil]
-      rw [hj]
-      simp only [splitChars]
-      have hF := foldr_step_append_word (sep := wordSep) (w := w) (cs := ([] : List Char))
+      rw [hj, splitChars_eq]
+      have hF := foldr_splitStep_append_word (sep := wordSep) (w := w) (cs := ([] : List Char))
         hw.2 (a := ([] : List Char)) (acc := ([] : List (List Char)))
       simp only [List.append_nil, List.foldr_nil] at hF
       rw [hF]
@@ -94,23 +96,14 @@ theorem splitChars_joinWords {ws : List (List Char)} (h : ∀ w ∈ ws, WordOk w
     | cons u us =>
       have hj : joinWords (w :: u :: us) = w ++ ' ' :: joinWords (u :: us) := by
         simp only [joinWords, List.isEmpty_cons, Bool.false_eq_true, ite_false]
-      rw [hj]
-      simp only [splitChars]
-      have hF := foldr_step_append_word (sep := wordSep) (w := w)
+      rw [hj, splitChars_eq]
+      have hF := foldr_splitStep_append_word (sep := wordSep) (w := w)
         (cs := ' ' :: joinWords (u :: us)) hw.2 (a := ([] : List Char))
         (acc := ([] : List (List Char)))
       have hspace : wordSep ' ' = true := rfl
-      have hFcs : (' ' :: joinWords (u :: us)).foldr
-            (fun ch acc => if wordSep ch then [] :: acc else
-              match acc with
-              | [] => [[ch]]
-              | w :: ws => (ch :: w) :: ws) [[]] =
-          [] :: (joinWords (u :: us)).foldr
-            (fun ch acc => if wordSep ch then [] :: acc else
-              match acc with
-              | [] => [[ch]]
-              | w :: ws => (ch :: w) :: ws) [[]] := by
-        simp only [List.foldr_cons, hspace, ite_true]
+      have hFcs : (' ' :: joinWords (u :: us)).foldr (splitStep wordSep) [[]] =
+          [] :: (joinWords (u :: us)).foldr (splitStep wordSep) [[]] := by
+        simp only [List.foldr_cons, splitStep, hspace, ite_true]
       rw [hFcs] at hF
       simp only [List.append_nil] at hF
       rw [hF]
