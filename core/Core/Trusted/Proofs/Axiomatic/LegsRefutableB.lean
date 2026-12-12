@@ -206,9 +206,10 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
           change i + 1 < 1 at hi
           omega⟩, rfl, rfl⟩ trivial
       (.cons ⟨sendV, _, Or.inl rfl, ⟨Nat.le_refl 2, fun i hi => rfl⟩, rfl, rfl⟩ trivial (.nil _))
-  obtain ⟨t', obs, hr, hh⟩ := h _ _ hp
-  have hE : ∀ c, ¬ ¬ IdealRun.Done twoImpl c [privA, sendV] := fun c hc =>
-    hc fun l u hs _ => (two_step2 rfl hs).elim
+  obtain ⟨t', obs, hr, heq, hh⟩ := h _ _ hp
+  have hlen : t'.length = 2 := List.Perm.length_eq heq
+  have hE : ∀ c, ¬ (fun c => ¬ IdealRun.Done twoImpl c t') c := fun c hc =>
+    hc fun l u hs _ => (two_step2 hlen hs).elim
   have hv := IdealRun.Hoist.visible hh
   have hfilt : List.filter twoImpl.visible
       (List.filter twoImpl.shown [twoLabel [] privA, twoLabel [privA] sendV]) = [twoLabel [privA] sendV] := rfl

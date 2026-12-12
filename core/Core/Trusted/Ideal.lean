@@ -13,10 +13,11 @@ module
   run must reach before it ends, unless the implementation's run itself ends inside that unit. The ideal run
   therefore never lets another context see the inside of a unit, but for the context that forces one out,
   which receives its handles and sees its cells as the cut-short unit left them; besides, only a probe
-  of the environment does (a co-resident party sampling a context's private state), and the ideal run shows
-  it inside the unit it read, and a peek of state all contexts share, which the ideal run takes inside a unit
-  where it fell inside one; that the implementation refines it at every finite run, leaving suspended only
-  contexts the run leaves inside a unit, is a theorem the model proves, stated here as `RefinesIdeal`.
+  of the environment does (a co-resident party sampling a context's private state), which the ideal run
+  shows in the unit it read, and a peek of state all contexts share may be taken as an environment step
+  at the same cut, since shared state changes only through visible steps and error steps; that the
+  implementation refines it at every finite run, ending in a state equivalent to the run's end and
+  leaving suspended only contexts the run leaves inside a unit, is stated here as `RefinesIdeal`.
   Nothing here is specific to a machine.
 -/
 
@@ -45,16 +46,29 @@ structure Impl where
   strikes : Option Label → Option Nat := fun _ => none
   /-- The step ends every context (a crash): each stops wherever it stood, inside a unit too, and starts anew. -/
   endsAll : Option Label → Bool := fun _ => false
-  /-- The context whose state a step of the environment reads without changing anything, if it is such a probe
-      (a co-resident party sampling a register of a thread): the probe shows what it read, so the ideal run
-      takes it where the implementation did, inside a unit of that context where the context stood inside
-      one. -/
+  /-- The context whose state a step of the environment reads, if it is such a probe (a co-resident party
+      sampling a register of a thread, or the hardware running a context transiently): the probe shows
+      what it read and changes nothing the context later reads architecturally, so the ideal run takes it
+      where the implementation did, inside a unit of that context where the context stood inside one. -/
   probe : Option Label → Option Nat := fun _ => none
   /-- The step is a peek: a step of the environment that reads state every context shares (memory) without
-      changing anything; it shows what it read, and the ideal run takes it where the implementation did, inside a
-      unit where it fell inside one (shared state changes inside a unit only through its one visible step and
-      error steps, so a peek shows nothing private of the unit). -/
+      changing anything; it shows what it read. Shared state changes only through visible steps and error
+      steps, so the value at the cut is the value where it fell, inside a unit or between units alike; a
+      peek does not move past other steps, since its value depends on the shared state at its cut. -/
   peek : Option Label → Bool := fun _ => false
+  /-- The states an ideal run may end in instead of the implementation run's end state: equal up to the
+      components no later shown step depends on (the order of the timeline on A, of the events on B). -/
+  equiv : State → State → Prop := fun a b => a = b
+  /-- `equiv` holds of every state with itself. -/
+  equiv_refl : ∀ s, equiv s s
+  /-- The word an error step faults, if it faults one. -/
+  faultLoc : Option Label → Option Nat := fun _ => none
+  /-- A step creates, ends or accesses the word or cell at the given address. -/
+  touches : Option Label → Nat → Bool := fun _ _ => false
+  /-- A step that forces a context out is visible, so the labels an ideal run shows release it. -/
+  forces_visible : ∀ (l : Option Label) (c : Nat), forces l = some c → visible l = true
+  /-- A step that ends every context is visible, so the labels an ideal run shows release every context. -/
+  endsAll_visible : ∀ l, endsAll l = true → visible l = true
 
 /-- What a step shows in an ideal run: a visible step, an error step, which the ideal run must take as the
     implementation took it, and a probe or a peek, which shows what it read. -/
@@ -114,14 +128,15 @@ inductive IRun (M : Impl) (E : Nat → Prop) : List Nat → M.State → List (Op
   | part {c : Nat} {susp : List Nat} {s u t : M.State} {ls os : List (Option M.Label)} :
       Path M (fun s l => M.actor s l = some c ∧ M.error l = false ∨
         M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c ∨ M.peek l = true)) s ls u →
-      (ls.filter M.visible).length ≤ 1 → c ∉ susp →
+      (ls.filter M.visible).length ≤ 1 → ls ≠ [] → c ∉ susp →
       IRun M E (c :: susp.filter fun d => !Releases M d (ls.filter M.shown)) u os t →
       IRun M E susp s (ls.filter M.shown ++ os) t
 
 /-- `a` is `b` with invisible error steps moved, one neighbour at a time, either way: the ideal run takes a
     fault inside the unit it struck in, which it orders by that unit's visible step, so a fault may move past
-    steps of other contexts, never past a step of the context it strikes, one that forces that context out or
-    one that ends every context (a fault after a crash belongs to the new start); and
+    steps of other contexts, never past a step of the context it strikes, one that forces that context out,
+    one that touches the word it faults or one that ends every context (a fault after a crash belongs to
+    the new start); and
     with invisible probes moved past steps of other contexts, either way (the ideal run takes a probe in the
     unit of the context it reads, which it orders by that unit's visible step), never past a step of the
     context they read, one that forces it out or one that ends every context. -/
@@ -129,10 +144,10 @@ inductive Hoist (M : Impl) : List (Option M.Label) → List (Option M.Label) →
   | refl (l : List (Option M.Label)) : Hoist M l l
   | swap {a b : List (Option M.Label)} {e x : Option M.Label} : M.error e = true → M.visible e = false →
       M.endsAll x = false → (∀ c, M.strikes e = some c → (∀ s, M.actor s x ≠ some c) ∧ M.forces x ≠ some c) →
-      Hoist M (a ++ e :: x :: b) (a ++ x :: e :: b)
+      (∀ a, M.faultLoc e = some a → M.touches x a = false) → Hoist M (a ++ e :: x :: b) (a ++ x :: e :: b)
   | late {a b : List (Option M.Label)} {e x : Option M.Label} : M.error e = true → M.visible e = false →
       M.endsAll x = false → (∀ c, M.strikes e = some c → (∀ s, M.actor s x ≠ some c) ∧ M.forces x ≠ some c) →
-      Hoist M (a ++ x :: e :: b) (a ++ e :: x :: b)
+      (∀ a, M.faultLoc e = some a → M.touches x a = false) → Hoist M (a ++ x :: e :: b) (a ++ e :: x :: b)
   | probe {a b : List (Option M.Label)} {e x : Option M.Label} {c : Nat} : M.probe e = some c →
       M.visible e = false → (∀ s, M.actor s x ≠ some c) → M.forces x ≠ some c → M.endsAll x = false →
       Hoist M (a ++ e :: x :: b) (a ++ x :: e :: b)
@@ -150,20 +165,20 @@ def RunWithUnit (M : Impl) (s : M.State) : Prop :=
     Path M (fun _ _ => True) s₃ ls₂ t ∧ ∀ c, Done M c t
 
 /-- The implementation refines the ideal run from `s`: every run of the implementation shows the visible
-    labels of some ideal run from `s` that leaves suspended only contexts the run leaves inside a unit (where
-    the run ends with no context inside a unit, the ideal run takes every unit whole but those a step cut
-    short), which takes exactly the
-    error steps the run took, each in the unit it struck in, never across a step of the context it strikes
-    nor across a crash, and exactly the probes it took, each in a unit of the context it read where that
-    context stood inside one (`Hoist`). -/
+    labels of some ideal run from `s` that ends in a state equivalent (`M.equiv`) to the run's end state
+    and leaves suspended only contexts the run leaves inside a unit at that state (where the run ends
+    with no context inside a unit, the ideal run takes every unit whole but those a step cut short),
+    which takes exactly the error steps the run took, each in the unit it struck in, never across a step
+    of the context it strikes, a step touching the word it faults or a crash, and exactly the probes it
+    took, each in a unit of the context it read where that context stood inside one (`Hoist`). -/
 def RefinesIdeal (M : Impl) (s : M.State) : Prop :=
   ∀ ls t, Path M (fun _ _ => True) s ls t →
-    ∃ t' obs, IRun M (fun c => ¬ Done M c t) [] s obs t' ∧ Hoist M obs (ls.filter M.shown)
+    ∃ t' obs, IRun M (fun c => ¬ Done M c t') [] s obs t' ∧ M.equiv t' t ∧ Hoist M obs (ls.filter M.shown)
 
 /-- The ideal run is not degenerate: some machine refines it with a visible step, and some machine does
     not refine it. -/
 def IdealNonVacuous : Prop :=
-  (∃ (M : Impl) (s t : M.State) (obs : List (Option M.Label)), RefinesIdeal M s ∧ IRun M (fun _ => False) [] s obs t ∧ obs ≠ []) ∧
+  (∃ (M : Impl) (s t : M.State) (obs : List (Option M.Label)), RefinesIdeal M s ∧ IRun M (fun _ => False) [] s obs t ∧ (obs.filter M.visible) ≠ []) ∧
   ∃ (M : Impl) (s : M.State), ¬ RefinesIdeal M s
 
 end Gabbro.Core.IdealRun

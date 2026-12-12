@@ -266,21 +266,33 @@ def readsOthers (code : Code) (u : CSys) : CEv → Bool
     | _ => false
   | _ => false
 
-/-- The implementation machine of program `p` as the ideal construction reads it: a step of a program context
-    is that context's step, the outside steps are the environment's, and a step is visible when another
-    context or the outside can see it (`visibleTo`) or it reads what others write (`readsOthers`), so a unit
-    is a whole private stretch of one context; a clock shows what the environment chooses (the ideal run
-    reorders the steps a clock counts); a fault is an error step of the environment, which may strike inside a
-    unit; the ideal run takes the same. -/
-def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
+/-- A reference step creates, ends or accesses the cell or word at `a` (an allocation over it, a release,
+    erasure or access at its base or word, or the end of a context). -/
+def Step.touchesAt : Step → Nat → Bool
+  | .alloc _ base size .., a => decide (base ≤ a ∧ a < base + size)
+  | .free _ via _, a => via.loc == a
+  | .access _ _ ev _ _, a => ev.loc == a
+  | .erase _ via, a => via.loc == a
+  | .endCtx _, _ => true
+  | _, _ => false
+
+/-- The implementation machine of `(code, decl, hw)` as the ideal construction reads it: a step of a program
+    context is that context's step, the outside steps are the environment's, and a step is visible when
+    another context or the outside can see it (`visibleTo`) or it reads what others write (`readsOthers`),
+    so a unit is a whole private stretch of one context; a transient run is a probe of its context; a fault
+    is an error step of the environment, which may strike inside a unit; a forced exit and a crash are
+    visible; two states are equivalent when reference state, controls and timing cells agree and the
+    timelines (which the wall clock reads) agree as multisets. -/
+def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
   State := CSys
   Label := CEv × Bool
-  step u e v := ∃ e' w, CStep (M.code p) (M.decl p) { h with isolated := fun _ => false, wall := w } u e' v ∧
-    e = e'.map fun x => (CEv.untimed x, readsOthers (M.code p) u x)
+  step u e v := ∃ e' w, CStep code decl { hw with isolated := fun _ => false, wall := w } u e' v ∧
+    e = e'.map fun x => (CEv.untimed x, readsOthers code u x)
   actor := fun _ e => match e with
     | some (.act c .., _) => some c
     | _ => none
   visible e := match e with
+    | some (.act _ (some (.preempt ..)) .., _) => true
     | some (.act _ _ v _ _ _, b) => v || b
     | some (.env (.fault ..), _) => false
     | some (.env _, _) => true
@@ -291,6 +303,19 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   error e := match e with
     | some (.env (.fault ..), _) | some (.glitch .., _) => true
     | _ => false
+  probe e := match e with
+    | some (.spec c .., _) => some c
+    | _ => none
+  equiv a b := a.ref = b.ref ∧ a.ctl = b.ctl ∧ a.uarch = b.uarch ∧ a.timeline.Perm b.timeline
+  equiv_refl _ := ⟨rfl, rfl, rfl, List.Perm.refl _⟩
+  faultLoc e := match e with
+    | some (.env (.fault l _), _) => some l
+    | _ => none
+  touches e a := match e with
+    | some (.act _ (some r) .., _) => r.touchesAt a
+    | some (.env (.fault l _), _) => l == a
+    | some (.env (.writeBack l), _) => l == a
+    | _ => false
   strikes e := match e with
     | some (.glitch c .., _) => some c
     | _ => none
@@ -300,5 +325,35 @@ def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl where
   endsAll e := match e with
     | some (.env .crash, _) => true
     | _ => false
+  forces_visible := by
+    intro l c h
+    cases l with
+    | none => cases h
+    | some p =>
+        obtain ⟨e, v⟩ := p
+        cases e with
+        | act c r vis d cell w =>
+            cases r with
+            | none => cases h
+            | some s => cases s <;> first | rfl | cases h
+        | env x => cases h
+        | spec c pc n cell w sc => cases h
+        | noise cell w => cases h
+        | glitch c pc r v cap => cases h
+  endsAll_visible := by
+    intro l h
+    cases l with
+    | none => cases h
+    | some p =>
+        obtain ⟨e, v⟩ := p
+        cases e with
+        | act c r vis d cell w => cases h
+        | env x => cases x <;> first | rfl | cases h
+        | spec c pc n cell w sc => cases h
+        | noise cell w => cases h
+        | glitch c pc r v cap => cases h
+
+/-- The implementation machine of program `p` as the ideal construction reads it (`implOf`). -/
+def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl := implOf (M.code p) (M.decl p) h
 
 end Gabbro.Core.Goal

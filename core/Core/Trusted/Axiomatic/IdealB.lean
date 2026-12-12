@@ -87,9 +87,22 @@ def Ev.shown (outside : Ctx → Bool) (dur : Option (Nat × Nat)) (evs : List Ev
 def Execution.StartsWith (x : Execution) (evs : List Ev) : Prop :=
   evs.length ≤ x.size ∧ ∀ i, i < evs.length → x.event i = evs[i]?
 
+/-- An event creates, ends or accesses the cell or word at `a`. -/
+def Ev.touchesAt : Ev → Nat → Bool
+  | .alloc _ base size .., a => decide (base ≤ a ∧ a < base + size)
+  | .free _ h _, a => h.base == a
+  | .access h e _ _, a => e.loc == a
+  | .erase _ h, a => h.base == a
+  | .endCtx _, _ => true
+  | .fault l _, a => l == a
+  | .writeBack l, a => l == a
+  | _, _ => false
+
 /-- The executions `E` with outside parties `outside` and durable region `dur` as an implementation machine of the ideal
     construction: a step adds the next event of an execution in `E` that starts with the events so far; a
-    fault of memory or of a register is an error step of the environment, which may strike inside a unit; the ideal run takes the same. -/
+    fault of memory or of a register is an error step of the environment, which may strike inside a unit; a
+    transient run is a probe of its context; a forced exit and a crash are visible; two states are equivalent
+    when they hold the same events as multisets (the ideal run reorders whole units). -/
 def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
@@ -101,12 +114,25 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
   visible l := match l with
     | some (.fault .., _) => false
     | some (.glitch .., _) => false
+    | some (.preempt .., _) => true
+    | some (.crash, _) => true
     | some (_, v) => v
     | none => false
   error l := match l with
     | some (.fault .., _) => true
     | some (.glitch .., _) => true
     | _ => false
+  probe l := match l with
+    | some (.spec c .., _) => some c
+    | _ => none
+  equiv a b := a.Perm b
+  equiv_refl _ := List.Perm.refl _
+  faultLoc l := match l with
+    | some (.fault a _, _) => some a
+    | _ => none
+  touches l a := match l with
+    | some (e, _) => e.touchesAt a
+    | none => false
   strikes l := match l with
     | some (.glitch c .., _) => some c
     | _ => none
@@ -116,5 +142,19 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
   endsAll l := match l with
     | some (.crash, _) => true
     | _ => false
+  forces_visible := by
+    intro l c h
+    cases l with
+    | none => cases h
+    | some p =>
+        obtain ⟨e, v⟩ := p
+        cases e <;> first | rfl | cases h
+  endsAll_visible := by
+    intro l h
+    cases l with
+    | none => cases h
+    | some p =>
+        obtain ⟨e, v⟩ := p
+        cases e <;> first | rfl | cases h
 
 end Gabbro.Core.Axiomatic
