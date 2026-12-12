@@ -79,13 +79,15 @@ theorem foldr_splitStep_append_word {sep : Char → Bool} {w cs : List Char}
     simp only [List.cons_append, List.foldr_cons, hx, ih hw', hc, Bool.false_eq_true, ite_false,
       splitStep]
 
-theorem splitChars_joinWords {ws : List (List Char)} (h : ∀ w ∈ ws, WordOk w) :
-    splitChars wordSep (joinWords ws) = ws := by
+theorem splitChars_joinWords_gen {sep : Char → Bool} (hsep : sep ' ' = true)
+    {ws : List (List Char)} (h : ∀ w ∈ ws, w ≠ [] ∧ ∀ c ∈ w, ¬ sep c) :
+    splitChars sep (joinWords ws) = ws := by
   induction ws with
   | nil => rfl
   | cons w ws ih =>
     have hw := h w List.mem_cons_self
-    have hws : ∀ u ∈ ws, WordOk u := fun u hu => h u (List.mem_cons_of_mem w hu)
+    have hws : ∀ u ∈ ws, u ≠ [] ∧ ∀ c ∈ u, ¬ sep c :=
+      fun u hu => h u (List.mem_cons_of_mem w hu)
     have hne : w.isEmpty = false := by
       cases w with
       | nil => exact absurd rfl hw.1
@@ -95,7 +97,7 @@ theorem splitChars_joinWords {ws : List (List Char)} (h : ∀ w ∈ ws, WordOk w
       have hj : joinWords [w] = w := by
         simp only [joinWords, List.isEmpty_nil, ite_true, List.append_nil]
       rw [hj, splitChars_eq]
-      have hF := foldr_splitStep_append_word (sep := wordSep) (w := w) (cs := ([] : List Char))
+      have hF := foldr_splitStep_append_word (sep := sep) (w := w) (cs := ([] : List Char))
         hw.2 (a := ([] : List Char)) (acc := ([] : List (List Char)))
       simp only [List.append_nil, List.foldr_nil] at hF
       rw [hF]
@@ -104,18 +106,21 @@ theorem splitChars_joinWords {ws : List (List Char)} (h : ∀ w ∈ ws, WordOk w
       have hj : joinWords (w :: u :: us) = w ++ ' ' :: joinWords (u :: us) := by
         simp only [joinWords, List.isEmpty_cons, Bool.false_eq_true, ite_false]
       rw [hj, splitChars_eq]
-      have hF := foldr_splitStep_append_word (sep := wordSep) (w := w)
+      have hF := foldr_splitStep_append_word (sep := sep) (w := w)
         (cs := ' ' :: joinWords (u :: us)) hw.2 (a := ([] : List Char))
         (acc := ([] : List (List Char)))
-      have hspace : wordSep ' ' = true := rfl
-      have hFcs : (' ' :: joinWords (u :: us)).foldr (splitStep wordSep) [[]] =
-          [] :: (joinWords (u :: us)).foldr (splitStep wordSep) [[]] := by
-        simp only [List.foldr_cons, splitStep, hspace, ite_true]
+      have hFcs : (' ' :: joinWords (u :: us)).foldr (splitStep sep) [[]] =
+          [] :: (joinWords (u :: us)).foldr (splitStep sep) [[]] := by
+        simp only [List.foldr_cons, splitStep, hsep, ite_true]
       rw [hFcs] at hF
       simp only [List.append_nil] at hF
       rw [hF]
       simp only [List.filter_cons, hne, Bool.not_false, ite_true]
       exact congrArg (List.cons w) (ih hws)
+
+theorem splitChars_joinWords {ws : List (List Char)} (h : ∀ w ∈ ws, WordOk w) :
+    splitChars wordSep (joinWords ws) = ws :=
+  splitChars_joinWords_gen (show wordSep ' ' = true from rfl) h
 
 theorem isAlphanum_of_isDigit {c : Char} (hd : c.isDigit) : c.isAlphanum = true := by
   show (c.isAlpha || c.isDigit) = true
