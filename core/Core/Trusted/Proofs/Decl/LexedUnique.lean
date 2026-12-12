@@ -24,9 +24,9 @@ theorem digitValue_unique {c : Char} {d₁ d₂ : Nat}
   · exact absurd (Nat.le_trans lo2 hi1) (by decide)
   · exact absurd (Nat.le_trans lo1 hi2) (by decide)
   · rfl
+  · exact absurd (Nat.le_trans lo1 hi2) (by decide)
+  · exact absurd (Nat.le_trans lo1 hi2) (by decide)
   · exact absurd (Nat.le_trans lo2 hi1) (by decide)
-  · exact absurd (Nat.le_trans lo1 hi2) (by decide)
-  · exact absurd (Nat.le_trans lo1 hi2) (by decide)
   · rfl
 
 theorem digitValue_toNat_ge {c : Char} {d : Nat} (h : digitValue c d) :
@@ -49,21 +49,21 @@ theorem digits_unique {base : Nat} {spelling : List Char} {v p v' p' : Nat}
   | nil =>
     cases h₂ with
     | nil => exact ⟨rfl, rfl⟩
-  | digit hd _ ih =>
+  | digit hd _ hsub ih =>
     cases h₂ with
-    | digit hd2 _ ih2 =>
+    | digit hd2 _ hsub2 =>
       have hdd : _ = _ := digitValue_unique hd hd2
       subst hdd
-      obtain ⟨hv, hp⟩ := ih ih2
+      obtain ⟨hv, hp⟩ := ih hsub2
       subst hv
       subst hp
       exact ⟨rfl, rfl⟩
     | separator _ => exact absurd hd digitValue_ne_underscore
-  | separator ih =>
+  | separator _ ih =>
     cases h₂ with
     | digit hd2 _ _ => exact absurd hd2 digitValue_ne_underscore
-    | separator ih2 =>
-      obtain ⟨hv, hp⟩ := ih ih2
+    | separator hsub2 =>
+      obtain ⟨hv, hp⟩ := ih hsub2
       exact ⟨hv, hp⟩
 
 theorem numeral_unique {base : Nat} {spelling : List Char} {v p v' p' : Nat}
@@ -85,53 +85,45 @@ theorem exponent_unique {spelling : List Char} {e₁ e₂ : Int}
   | unsigned hd =>
     cases h₂ with
     | unsigned hd2 =>
-      obtain ⟨hv, -⟩ := numeral_unique hd hd2
+      obtain ⟨hv, -⟩ := numeral_unique hd.1 hd2.1
       rw [hv]
     | positive hd2 =>
-      obtain ⟨c, rest, -, hsp, hd3, -, -⟩ := hd
-      have hge : 48 ≤ c.toNat := digitValue_toNat_ge hd3
-      rw [hsp] at hge
-      exact absurd hge (by decide)
+      obtain ⟨hn, -⟩ := hd
+      obtain ⟨c, rest, -, hsp, hd3, -, -⟩ := hn
+      cases hsp
+      exact absurd (digitValue_toNat_ge hd3) (by decide)
     | negative hd2 =>
-      obtain ⟨c, rest, -, hsp, hd3, -, -⟩ := hd
-      have hge : 48 ≤ c.toNat := digitValue_toNat_ge hd3
-      rw [hsp] at hge
-      exact absurd hge (by decide)
+      obtain ⟨hn, -⟩ := hd
+      obtain ⟨c, rest, -, hsp, hd3, -, -⟩ := hn
+      cases hsp
+      exact absurd (digitValue_toNat_ge hd3) (by decide)
   | positive hd =>
     cases h₂ with
     | unsigned hd2 =>
-      obtain ⟨c, rest, -, hsp, hd3, -, -⟩ := hd2
-      have hge : 48 ≤ c.toNat := digitValue_toNat_ge hd3
-      rw [hsp] at hge
-      exact absurd hge (by decide)
+      obtain ⟨hn, -⟩ := hd2
+      obtain ⟨c, rest, -, hsp, hd3, -, -⟩ := hn
+      cases hsp
+      exact absurd (digitValue_toNat_ge hd3) (by decide)
     | positive hd2 =>
-      obtain ⟨hv, -⟩ := numeral_unique hd hd2
+      obtain ⟨hv, -⟩ := numeral_unique hd.1 hd2.1
       rw [hv]
-    | negative hd2 =>
-      cases hd2 with
-      | negative hd3 =>
-        obtain ⟨c, rest, -, hsp, hd3, -, -⟩ := hd
-        have hge : 48 ≤ c.toNat := digitValue_toNat_ge hd3
-        rw [hsp] at hge
-        exact absurd hge (by decide)
   | negative hd =>
     cases h₂ with
     | unsigned hd2 =>
-      obtain ⟨c, rest, -, hsp, hd3, -, -⟩ := hd2
-      have hge : 48 ≤ c.toNat := digitValue_toNat_ge hd3
-      rw [hsp] at hge
-      exact absurd hge (by decide)
-    | positive hd2 =>
-      obtain ⟨c, rest, -, hsp, hd3, -, -⟩ := hd2
-      have hge : 48 ≤ c.toNat := digitValue_toNat_ge hd3
-      rw [hsp] at hge
-      exact absurd hge (by decide)
+      obtain ⟨hn, -⟩ := hd2
+      obtain ⟨c, rest, -, hsp, hd3, -, -⟩ := hn
+      cases hsp
+      exact absurd (digitValue_toNat_ge hd3) (by decide)
     | negative hd2 =>
-      obtain ⟨hv, -⟩ := numeral_unique hd hd2
+      obtain ⟨hv, -⟩ := numeral_unique hd.1 hd2.1
       rw [hv]
 
-theorem escape_unique {delimiter code : Char} {c₁ c₂ : Char}
-    (h₁ : Escape delimiter code c₁) (h₂ : Escape delimiter code c₂) : c₁ = c₂ := by
+theorem escape_doubleQuote_unique {code : Char} {c₁ c₂ : Char}
+    (h₁ : Escape '"' code c₁) (h₂ : Escape '"' code c₂) : c₁ = c₂ := by
+  cases h₁ <;> cases h₂ <;> rfl
+
+theorem escape_singleQuote_unique {code : Char} {c₁ c₂ : Char}
+    (h₁ : Escape '\'' code c₁) (h₂ : Escape '\'' code c₂) : c₁ = c₂ := by
   cases h₁ <;> cases h₂ <;> rfl
 
 theorem stringContent_unique {raw : List Char} {d₁ d₂ : List Char}
@@ -145,16 +137,12 @@ theorem stringContent_unique {raw : List Char} {d₁ d₂ : List Char}
     | plain _ _ _ h2 =>
       have hdd := ih h2
       rw [hdd]
-    | escaped he _ =>
-      cases he with
-      | backslash => exact absurd rfl hne2
+    | escaped _ _ => exact absurd rfl hne2
   | escaped he _ ih =>
     cases h₂ with
-    | plain hne1 hne2 hne3 _ =>
-      cases he with
-      | backslash => exact absurd rfl hne2
+    | plain hne1 hne2 hne3 _ => exact absurd rfl hne2
     | escaped he2 h2 =>
-      have hcc : _ = _ := escape_unique he he2
+      have hcc : _ = _ := escape_doubleQuote_unique he he2
       subst hcc
       have hdd := ih h2
       rw [hdd]
@@ -168,7 +156,7 @@ theorem characterContent_unique {raw : List Char} {c₁ c₂ : Char}
   | escaped he =>
     cases h₂ with
     | escaped he2 =>
-      have hcc : _ = _ := escape_unique he he2
+      have hcc : _ = _ := escape_singleQuote_unique he he2
       exact hcc
 
 end Gabbro.Core.Text
