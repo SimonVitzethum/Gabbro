@@ -111,16 +111,18 @@ theorem implB_equiv_erfuellbar : ∃ (E : Gabbro.Core.Axiomatic.Execution → Pr
     unfold clA clB at h
     simp only [List.cons.injEq] at h
     cases h.1
-  · intro e he
+  · intro es e he
     obtain ⟨x, hx, hst⟩ := he
     exfalso
     have hsize := hst.1
-    rcases hx with rfl | rfl <;> change 3 ≤ 2 at hsize <;> omega
-  · intro e he
+    simp only [List.length_append, List.length_singleton, List.length_cons, List.length_nil] at hsize
+    rcases hx with rfl | rfl <;> change _ ≤ 2 at hsize <;> omega
+  · intro es e he
     obtain ⟨x, hx, hst⟩ := he
     exfalso
     have hsize := hst.1
-    rcases hx with rfl | rfl <;> change 3 ≤ 2 at hsize <;> omega
+    simp only [List.length_append, List.length_singleton, List.length_cons, List.length_nil] at hsize
+    rcases hx with rfl | rfl <;> change _ ≤ 2 at hsize <;> omega
 
 /-- Machine S's equivalence is equality, so its congruence fields hold by substitution. -/
 theorem implS_equiv_eq (img : Gabbro.Core.S.SImage) (os : Gabbro.Core.S.Os) (hw : Gabbro.Core.S.SHw) :

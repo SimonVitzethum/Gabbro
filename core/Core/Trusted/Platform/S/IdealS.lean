@@ -111,7 +111,6 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     | some (.sampled (.buf j _ _) _, _) => some j
     | some (.sampled (.flags j) _, _) => some j
     | _ => none
-  equiv_refl _ := rfl
   faultLoc l := match l with
     | some (.fault a _, _) => some a
     | _ => none
@@ -135,10 +134,6 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   probeTouches e x := match e, x with
     | some (pe, _), some (xe, _) => probeTouchesEv img os pe xe
     | _, _ => true
-  equiv_symm {a b} h := h.symm
-  equiv_trans {a b c} h₁ h₂ := h₁.trans h₂
-  equiv_done {a b} _ h hd l u hs ha := by cases h; exact hd l u hs ha
-  equiv_next {a b} _ h hs := by cases h; obtain ⟨u, h⟩ := hs; exact ⟨u, h, rfl⟩
   strikes l := match l with
     | some (.glitch k .., _) => some k
     | _ => none
@@ -150,21 +145,13 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   endsAll l := match l with
     | some (.crash, _) | some (.trap .., _) => true
     | _ => false
-  forces_visible := by
-    intro l c h; cases l with
-    | none => cases h
-    | some p => obtain ⟨e, ws⟩ := p; cases e <;> first | rfl | cases h
-  endsAll_visible := by
-    intro l h; cases l with
-    | none => cases h
-    | some p => obtain ⟨e, ws⟩ := p; cases e <;> first | rfl | cases h
   peek l := match l with
     | some (.sampled (.mem _) _, _) | some (.sampled (.stale _) _, _) => true
     | _ => false
 
 /-- Refinement on S: every run from the start along which the outside keeps what it was given (`OutsideKeeps`) shows the visible steps of an ideal run that ends in the run's. -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
-  ∀ tr s, SRun img os hw (SState.start os) tr s → OutsideKeeps tr img hw hw.confined →
+  (implS img os hw).Lawful ∧ ∀ tr s, SRun img os hw (SState.start os) tr s → OutsideKeeps tr img hw hw.confined →
     ∃ t' obs, IdealRun.IRun (implS img os hw) (fun c => ¬ IdealRun.Done (implS img os hw) c t') []
         (SState.start os) obs t' ∧ (implS img os hw).equiv t' s ∧
       IdealRun.Hoist (implS img os hw) obs

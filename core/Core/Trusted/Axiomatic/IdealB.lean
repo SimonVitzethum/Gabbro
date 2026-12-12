@@ -82,7 +82,7 @@ def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
   | .ctEq _ x y .. => x.base == a || y.base == a
   | .fault l _ => l == a
   | .writeBack l => l == a
-  | .endCtx _ | .preempt .. | .spec .. => true
+  | .endCtx _ | .preempt .. | .spec .. | .switchDomain .. => true
   | _ => false
 
 /-- An event `x` changes the state machine B's transient run `e` reads. -/
@@ -122,31 +122,12 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
     | some (.spec c .., _) => some c
     | _ => none
   equiv a b := a.Perm b ∧
-    (∀ e, (∃ x, E x ∧ x.StartsWith (a ++ [e])) →
-      (∃ x, E x ∧ x.StartsWith (b ++ [e])) ∧ e.shown outside dur a = e.shown outside dur b) ∧
-    (∀ e, (∃ x, E x ∧ x.StartsWith (b ++ [e])) →
-      (∃ x, E x ∧ x.StartsWith (a ++ [e])) ∧ e.shown outside dur b = e.shown outside dur a)
-  equiv_refl _ := ⟨List.Perm.refl _, fun _ h => ⟨h, rfl⟩, fun _ h => ⟨h, rfl⟩⟩
-  equiv_symm {a b} h := ⟨h.1.symm, h.2.2, h.2.1⟩
-  equiv_trans {a b c} h₁ h₂ := ⟨h₁.1.trans h₂.1,
-    fun e he => by
-      obtain ⟨hb, hs1⟩ := h₁.2.1 e he
-      obtain ⟨hc, hs2⟩ := h₂.2.1 e hb
-      exact ⟨hc, hs1.trans hs2⟩,
-    fun e he => by
-      obtain ⟨hb, hs1⟩ := h₂.2.2 e he
-      obtain ⟨ha, hs2⟩ := h₁.2.2 e hb
-      exact ⟨ha, hs1.trans hs2⟩⟩
-  equiv_done {a b} c h hd l u hs ha := by
-    obtain ⟨e, _x, _hx, hst, rfl, rfl⟩ := hs
-    obtain ⟨hx2, hs2⟩ := h.2.2 e ⟨_x, _hx, hst⟩
-    obtain ⟨x2, hx3, hst3⟩ := hx2
-    exact hd _ _ ⟨e, x2, hx3, hst3, rfl, by rw [hs2]⟩ ha
-  equiv_next {a b} l h hs := by
-    obtain ⟨u, e, _x, _hx, hst, rfl, rfl⟩ := hs
-    obtain ⟨hx2, hs2⟩ := h.2.1 e ⟨_x, _hx, hst⟩
-    obtain ⟨x2, hx3, hst3⟩ := hx2
-    exact ⟨b ++ [e], ⟨e, x2, hx3, hst3, rfl, by rw [hs2]⟩, rfl⟩
+    (∀ (es : List Ev) (e : Ev), (∃ x, E x ∧ x.StartsWith (a ++ es ++ [e])) →
+      (∃ x, E x ∧ x.StartsWith (b ++ es ++ [e])) ∧
+        e.shown outside dur (a ++ es) = e.shown outside dur (b ++ es)) ∧
+    (∀ (es : List Ev) (e : Ev), (∃ x, E x ∧ x.StartsWith (b ++ es ++ [e])) →
+      (∃ x, E x ∧ x.StartsWith (a ++ es ++ [e])) ∧
+        e.shown outside dur (b ++ es) = e.shown outside dur (a ++ es))
   faultLoc l := match l with
     | some (.fault a _, _) => some a
     | _ => none
@@ -165,13 +146,5 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
   endsAll l := match l with
     | some (.crash, _) => true
     | _ => false
-  forces_visible := by
-    intro l c h; cases l with
-    | none => cases h
-    | some p => obtain ⟨e, v⟩ := p; cases e <;> first | rfl | cases h
-  endsAll_visible := by
-    intro l h; cases l with
-    | none => cases h
-    | some p => obtain ⟨e, v⟩ := p; cases e <;> first | rfl | cases h
 
 end Gabbro.Core.Axiomatic
