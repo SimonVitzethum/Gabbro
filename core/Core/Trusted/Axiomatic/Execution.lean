@@ -50,7 +50,7 @@ def Sw (x : Execution) (i j : Nat) : Prop :=
       e2.kind ≠ .write ∧ i < j ∧ ∀ k e, i < k → k < j → x.event k = some e → e.blocksRead e2.loc = false) ∨
   x.handoff i j ∨
   (∃ c c' d e, i < j ∧ x.event i = some (.spawn c c' d) ∧ x.event j = some e ∧ e.ctx = c' ∧
-      ¬ ∃ k, x.event k = some .crash ∧ x.handoff i k ∧ x.handoff k j ∧ e.ofHw = false) ∨
+      (¬ ∃ k, x.event k = some .crash ∧ x.handoff i k ∧ x.handoff k j) ∧ e.ofHw = false) ∨
   (∃ c c', x.event i = some (.endCtx c') ∧ x.event j = some (.join c c') ∧
       ¬ ∃ k, x.event k = some .crash ∧ x.handoff i k ∧ x.handoff k j ∧ i < j) ∨
   (i < j ∧ ((∃ c c' hs e, x.event j = some (.preempt c c' hs) ∧ x.event i = some e ∧
