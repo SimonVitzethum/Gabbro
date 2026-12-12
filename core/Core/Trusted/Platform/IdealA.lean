@@ -30,7 +30,7 @@ def implA (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
   State := CSys
   Label := CEv × Bool
   step u e v := ∃ e' w, CStep code decl { hw with isolated := fun _ => false, wall := w } u e' v ∧
-    e = e'.map fun x => (CEv.untimed x, readsOthers code u x)
+    e = e'.map fun x => (Gabbro.Core.Goal.CEv.untimed x, Gabbro.Core.Goal.readsOthers code u x)
   actor := fun _ e => match e with
     | some (.act c .., _) => some c
     | _ => none
