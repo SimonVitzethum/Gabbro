@@ -135,10 +135,6 @@ def RefNonEmptyStatement : Prop :=
     Confinement (State.empty dom dur) steps ∧ ClausesHold (State.empty dom dur) steps ∧
     BoundsMet decl (State.empty dom dur) steps ∧ Faithful (State.empty dom dur) steps)
 
-
-
-
-
 /-- Lock discipline: a lock is acquired only when it is free and at a rank above every rank the context
     already holds and at the one rank the lock keeps, and a lock is released only by its owner. -/
 def lockDisciplineAt (s : State) : Step → Prop

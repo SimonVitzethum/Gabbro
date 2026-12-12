@@ -23,8 +23,6 @@ public import Core.Trusted.Decl.Form
 
 namespace Gabbro.Core.Ref
 
-
-
 /-- The effects a word of the text names: a form of one effect, or a scoped form that allocates and frees
     (a region, a table, an arena) or takes and releases (a lock); a contract word names the check of its clause,
     and an order word the marks and requirements of its obligation, so a clause or obligation the text declares

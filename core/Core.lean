@@ -242,6 +242,7 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 public import Core.Trusted.Proofs.Axiomatic.Independence
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
 public import Core.Trusted.Proofs.Axiomatic.Extra.Checks
+public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
 public import Core.Trusted.Proofs.Axiomatic.Extra.Old
 public import Core.Trusted.Proofs.Axiomatic.Extra.Simple
 public import Core.Trusted.Proofs.Axiomatic.Extra.Assemble

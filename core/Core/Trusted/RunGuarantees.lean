@@ -92,7 +92,6 @@ end
 def CrashImages (decl : Decl) (init : State) (run : Run) : Prop :=
   ∀ k, run[k]? = some .crash → ∀ img, DurableImageStep init run k img → decl.recover img = true
 
-
 /-- The guarantees of a run, as the named properties of `Properties` and `Properties2`. -/
 structure RunGuarantees (decl : Decl) (init : State) (run : Run) (hw : Hw) : Prop where
   memorySafe : MemorySafe init run

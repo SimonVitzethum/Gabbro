@@ -51,5 +51,4 @@ def joinLines : List (List Char) → List Char
 def printText (ss : List Stmt) : String :=
   String.ofList (joinLines (ss.map fun s => joinWords (printStmt s)))
 
-
 end Gabbro.Core.Ref

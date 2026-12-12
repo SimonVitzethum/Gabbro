@@ -374,5 +374,4 @@ def declOfWords : List (List Char) → Option DeclLine
   | k :: rest => declList k rest
   | [] => none
 
-
 end Gabbro.Core.Ref

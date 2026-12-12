@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.Extra.Checks
 public import Core.Trusted.Proofs.Axiomatic.Independence
+public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
 
 /-
   The executions that show the nineteen guarantees of B independent keep the legs of B beyond them, under the

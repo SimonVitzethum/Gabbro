@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Axiomatic.Extra.Cell
+public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
 import Mathlib.Tactic.IntervalCases
 
 /-

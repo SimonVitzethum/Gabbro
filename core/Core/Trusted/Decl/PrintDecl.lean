@@ -92,7 +92,6 @@ def declWordsOf : DeclLine → List (List Char)
 def printDeclWords (d : DeclLine) : List (List Char) :=
   "declare".toList :: declWordsOf d
 
-
 /-- The printed text of a list of declarations. -/
 def printDeclText (ds : List DeclLine) : String :=
   String.ofList (joinLines (ds.map fun d => joinWords (printDeclWords d)))

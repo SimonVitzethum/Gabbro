@@ -326,5 +326,4 @@ def Step.stores : Option Step → List (Loc × Nat)
   | some (.access _ _ ev _ _) => if ev.kind.writes then [(ev.loc, ev.value)] else []
   | _ => []
 
-
 end Gabbro.Core.Ref

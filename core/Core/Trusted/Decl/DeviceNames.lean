@@ -76,5 +76,4 @@ def nameOfDevice : Gabbro.Core.LibAB.Device → List Char
   | .texture => "texture".toList
   | .matrix => "matrix".toList
 
-
 end Gabbro.Core.Ref

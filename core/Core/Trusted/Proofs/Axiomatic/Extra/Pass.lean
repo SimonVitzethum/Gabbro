@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.Extra.Assemble
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursShare
+public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 

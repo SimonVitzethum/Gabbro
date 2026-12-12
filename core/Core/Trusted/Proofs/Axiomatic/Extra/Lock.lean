@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Axiomatic.Extra.Simple
 public import Core.Trusted.Proofs.Axiomatic.Extra.Assemble
+public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
 import Mathlib.Tactic.IntervalCases
 
 /-
