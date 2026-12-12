@@ -105,7 +105,7 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
     split
     · next h =>
       subst h
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c₀, rfl⟩)))))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c₀, rfl⟩))))))))
     · split
       · next h =>
         subst h
@@ -116,7 +116,7 @@ theorem apply_held_keep (s : State) (r : Step) {c : Ctx} {cap : Cap} (hc : cap �
     split
     · next h =>
       subst h
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, rfl⟩)))))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, rfl⟩))))))))
     · exact Or.inl hc
   | _ => exact Or.inl hc
 
@@ -132,7 +132,7 @@ theorem loses_read {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {cap :
   · exact Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (ev_of_run hr)))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c₀, _, ev_of_run hr⟩))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c₀, _, ev_of_run hr⟩)))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨d, ev_of_run hr⟩)))))))
 
 /-- A handle in a context's list right after an event stays there to `i` while B sees the context not
