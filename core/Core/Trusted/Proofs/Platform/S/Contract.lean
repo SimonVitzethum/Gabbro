@@ -1,6 +1,8 @@
 module
 
 public import Core.Trusted.Platform.S.Contract
+public import Core.Trusted.Platform.S.Legs
+public import Core.Trusted.Platform.S.Machine
 
 @[expose] public section
 
@@ -9,7 +11,7 @@ namespace Gabbro.Core.S
 theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract genericOs := by
   have hpos : 0 < 2 ^ 64 := Nat.lt_of_lt_of_le (by decide) (Nat.le_self_pow (Nat.ne_of_gt (by decide : 64 > 0)) 2)
   have hg : OsOk genericContract genericOs := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro n args view
       by_cases h0 : n = 0
       · exact ⟨0, [], rfl, by rw [if_pos h0]; exact hpos⟩
@@ -29,7 +31,14 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
         · by_cases h3 : n = 3
           · rwa [if_neg h0, if_neg h1, if_pos h3] at hcond
           · by_cases h5 : n = 5
-            · rw [if_neg h0, if_neg h1, if_neg h3, if_pos h5] at hcond; rw [hcond]; exact Nat.mod_lt _ hpos
+            · rw [if_neg h0, if_neg h1, if_neg h3, if_pos h5] at hcond
+              by_cases hv : (args.getD 0 0 % 4096 = 0 ∧ 2 ^ 32 ≤ args.getD 0 0 ∧
+                  args.getD 0 0 + args.getD 1 0 ≤ 2 ^ 47)
+              · rw [if_pos hv] at hcond; rw [hcond]; exact Nat.mod_lt _ hpos
+              · rw [if_neg hv] at hcond
+                by_cases he : args.getD 0 0 = 2 ^ 64 - 22
+                · rw [if_pos he] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
+                · rw [if_neg he] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
             · rw [if_neg h0, if_neg h1, if_neg h3, if_neg h5] at hcond; rw [hcond]; exact hpos
     · intro n args view view' r r' ps ps' hinput hanswer hr' hps'
       have hn0 : n = 0 := by
@@ -128,29 +137,40 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       obtain ⟨-, hcond⟩ := hanswer
       rwa [if_neg (Nat.ne_of_gt (by decide : 8 > 0)), if_neg (Nat.ne_of_gt (by decide : 8 > 1)),
         if_neg (Nat.ne_of_gt (by decide : 8 > 3)), if_neg (Nat.ne_of_gt (by decide : 8 > 5))] at hcond
-    · intro n args view r ps hfixed hanswer
+    · intro n args view r ps hfixed hanswer hr
       change decide (n = 5) = true at hfixed
       rw [decide_eq_true_eq] at hfixed
       subst hfixed
       obtain ⟨-, hcond⟩ := hanswer
       rw [if_neg (Nat.ne_of_gt (by decide : 5 > 0)), if_neg (Nat.ne_of_gt (by decide : 5 > 1)),
         if_neg (Nat.ne_of_gt (by decide : 5 > 3)), if_pos rfl] at hcond
-      by_cases hlt : args.getD 0 0 < 2 ^ 64
-      · left; rwa [Nat.mod_eq_of_lt hlt] at hcond
-      · right
-        have hrlt : r < 2 ^ 64 := by rw [hcond]; exact Nat.mod_lt _ hpos
-        have hne : r ≠ args.getD 0 0 := by
-          intro h
-          rw [hcond] at h
-          exact hlt (h ▸ Nat.mod_lt _ hpos)
-        show (if (5 = 2 ∨ 5 = 5 ∧ r = args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧
+      by_cases hv : (args.getD 0 0 % 4096 = 0 ∧ 2 ^ 32 ≤ args.getD 0 0 ∧
+          args.getD 0 0 + args.getD 1 0 ≤ 2 ^ 47)
+      · show (if (5 = 2 ∨ 5 = 5 ∧ r = args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧
             r + args.getD (if 5 = 2 then 0 else 1) 0 ≤ 2 ^ 47
-          then some (r, args.getD (if 5 = 2 then 0 else 1) 0) else none) = none
-        rw [if_neg]
-        intro hc
-        rcases hc.1 with h | ⟨-, hr⟩
-        · exact absurd h (Nat.ne_of_gt (by decide : 5 > 2))
-        · exact hne hr
+          then some (r, args.getD (if 5 = 2 then 0 else 1) 0) else none) ≠ none
+        rw [if_pos]
+        · intro h; cases h
+        · refine ⟨Or.inr ⟨rfl, hr⟩, ?_, ?_, ?_⟩
+          · rw [hr]; exact hv.2.1
+          · rw [hr]; exact hv.1
+          · rw [hr, if_neg (by decide : ¬ ((5 : Nat) = 2))]
+            exact hv.2.2
+      · rw [if_neg hv] at hcond
+        exfalso
+        by_cases he : args.getD 0 0 = 2 ^ 64 - 22
+        · rw [if_pos he] at hcond
+          rw [hr, he] at hcond
+          have hbig : 22 ≤ 2 ^ 64 := by
+            have h1 : (22 : Nat) ≤ 2 ^ 12 := by omega
+            have h2 : (2 : Nat) ^ 12 ≤ 2 ^ 12 * 2 ^ 52 :=
+              Nat.le_mul_of_pos_right _ (Nat.one_le_pow 52 2 (by omega))
+            rw [← Nat.pow_add] at h2
+            exact le_trans h1 h2
+          omega
+        · rw [if_neg he] at hcond
+          rw [hr] at hcond
+          exact he hcond
     · intro x; rfl
     · intro n args args' view r ps hblind _ hlen hagree hanswer
       cases hblind
@@ -167,9 +187,11 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       rfl
     · intro n args regs f _
       rfl
+    · intro n args r; rfl
+    · intro n; rfl
   refine ⟨hg, ⟨hg.total, hg.answerWord, hg.inputsFree, hg.readsOnly, hg.stores, hg.spawns, hg.exits,
     hg.stops, hg.spawnAnswers, hg.spawnFails, hg.stopAnswer, hg.mapsFixed, hg.persists, ?_,
-    hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags⟩⟩
+    hg.revokeAnswer, hg.keepsRegs, hg.keepsFlags, hg.mapsAgree, hg.fixedAgree⟩⟩
   intro n args args' view r ps hblind houtput hlen hagree hanswer
   have hn1 : n = 1 := by
     by_contra hn
@@ -203,7 +225,7 @@ theorem osOk_erfuellbar (c : OsContract)
       c₀.spawnCall = 3 → c₀.exitCall = 4 →
       OsOk c { genericOs with persistent := c.persistent } := by
     intro c₀ hg hio h3₀ h4₀
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact hg.total
     · exact hg.answerWord
     · intro n args view view' r r' ps ps' hinput hanswer hr' hps'
@@ -239,10 +261,10 @@ theorem osOk_erfuellbar (c : OsContract)
     · intro n args view r ps h1 hanswer
       rw [hio] at h1
       exact hg.stopAnswer n args view r ps h1 hanswer
-    · intro n args view r ps h1 hanswer
+    · intro n args view r ps h1 hanswer hr
       rw [hio] at h1
       rw [hio]
-      exact hg.mapsFixed n args view r ps h1 hanswer
+      exact hg.mapsFixed n args view r ps h1 hanswer hr
     · intro x; rfl
     · intro n args args' view r ps hblind houtput hlen hagree hanswer
       rw [hio] at hblind houtput hagree
@@ -254,8 +276,30 @@ theorem osOk_erfuellbar (c : OsContract)
       rfl
     · intro n args regs f _
       rfl
+    · intro n args r
+      show genericOs.maps n args r = c.io.maps n args r
+      rw [hio]; exact hg.mapsAgree n args r
+    · intro n
+      show genericOs.fixed n = c.io.fixed n
+      rw [hio]; exact hg.fixedAgree n
   rcases hc with hc | hc
   · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl⟩
   · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl⟩
+
+/-- The blocking wait is satisfiable: the first thread of the generic host, at call `0` (a blocking input of
+    the generic contract), waits. -/
+theorem wait_erfuellbar : ∃ s e s', SStep (fun a => if a = 0 then some SInstr.syscall else none)
+    genericOs shwZero s e s' ∧ e = .wait 0 :=
+  ⟨SState.start genericOs, .wait 0, _, SStep.wait rfl rfl rfl rfl rfl, rfl⟩
+
+/-- The end-state legs at the trace end are satisfiable on the empty trace, with any final state. -/
+theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s ∧ Erasure [] img s := by
+  constructor
+  · intro i k base hends
+    rcases hends with ⟨st, k', n, args, r, ps, htr, -, -⟩ | ⟨k', n, args, r, ps, st, htr, -, -, -⟩
+    · cases htr
+    · cases htr
+  · intro i k d' hthread
+    cases hthread
 
 end Gabbro.Core.S
