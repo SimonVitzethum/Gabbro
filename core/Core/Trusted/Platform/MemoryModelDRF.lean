@@ -127,20 +127,22 @@ theorem swR_psc {x : Execution} {co : Nat → Nat → Prop} (hk : Rc11Consistent
     | inr hzero =>
         cases hzero with
         | inl h01 =>
-            obtain ⟨_c, _base, _size, _gen, _own, _lab, _kind, _purp, _d, _ly, hz, -, -, -⟩ := h01
+            obtain ⟨h01, -, -⟩ := h01
+            cases h01 with
+            | inl h011 =>
+                obtain ⟨_c, _base, _size, _gen, _own, _lab, _kind, _purp, _d, _ly, hz, -, -, -⟩ :=
+                  h011
+                rw [ha] at hz
+                cases hz
+            | inr h012 =>
+                obtain ⟨_c, _h, hz, -⟩ := h012
+                rw [ha] at hz
+                cases hz
+        | inr h02 =>
+            obtain ⟨_v, hz, -, -⟩ := h02
+            unfold Execution.Faults at hz
             rw [ha] at hz
             cases hz
-        | inr h02 =>
-            cases h02 with
-            | inl h021 =>
-                obtain ⟨_c, _h, hz, -⟩ := h021
-                rw [ha] at hz
-                cases hz
-            | inr h022 =>
-                obtain ⟨_v, hz⟩ := h022
-                unfold Execution.Faults at hz
-                rw [ha] at hz
-                cases hz
   exact ⟨⟨h1, e1, a1, d1, ha, hsc1⟩, ⟨h2, e2, a2, d2, hb, hsc2⟩,
     Or.inr (Or.inr (Or.inl ⟨Hb.sw (Or.inl ⟨h1, e1, a1, d1, h2, e2, a2, d2, ha, hb, hw1, hrel, hacq, hrf⟩), hloc⟩))⟩
 
