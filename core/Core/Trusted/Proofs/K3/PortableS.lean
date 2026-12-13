@@ -54,24 +54,30 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
     congr 1 <;> funext i <;>
       simp only [Function.comp_apply, STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord,
         List.getElem?_cons_succ]
+  show (match ((fun i => match S.STrace.thread ((s, e) :: tr) i with
+      | some k => if S.STrace.ctx ((s, e) :: tr) img i k = some c then
+          S.stepRecord img ((s, e) :: tr) i else none
+      | none => none) 0) with
+    | none => (List.range tr.length).filterMap
+        ((fun j => match S.STrace.thread ((s, e) :: tr) j with
+          | some k => if S.STrace.ctx ((s, e) :: tr) img j k = some c then
+              S.stepRecord img ((s, e) :: tr) j else none
+          | none => none) ∘ Nat.succ)
+    | some b => b :: (List.range tr.length).filterMap
+        ((fun j => match S.STrace.thread ((s, e) :: tr) j with
+          | some k => if S.STrace.ctx ((s, e) :: tr) img j k = some c then
+              S.stepRecord img ((s, e) :: tr) j else none
+          | none => none) ∘ Nat.succ)) =
+    ((fun i => match S.STrace.thread ((s, e) :: tr) i with
+      | some k => if S.STrace.ctx ((s, e) :: tr) img i k = some c then
+          S.stepRecord img ((s, e) :: tr) i else none
+      | none => none) 0).toList ++ S.behaviour img tr c
   cases h0 : (fun i => match S.STrace.thread ((s, e) :: tr) i with
     | some k => if S.STrace.ctx ((s, e) :: tr) img i k = some c then
         S.stepRecord img ((s, e) :: tr) i else none
     | none => none) 0 with
-  | none =>
-      show _ = ((fun i => match S.STrace.thread ((s, e) :: tr) i with
-        | some k => if S.STrace.ctx ((s, e) :: tr) img i k = some c then
-            S.stepRecord img ((s, e) :: tr) i else none
-        | none => none) 0).toList ++ S.behaviour img tr c
-      rw [h0]
-      simp only [hmap, Option.toList_none, List.nil_append]
-  | some b =>
-      show _ = ((fun i => match S.STrace.thread ((s, e) :: tr) i with
-        | some k => if S.STrace.ctx ((s, e) :: tr) img i k = some c then
-            S.stepRecord img ((s, e) :: tr) i else none
-        | none => none) 0).toList ++ S.behaviour img tr c
-      rw [h0]
-      simp only [hmap, Option.toList_some]
+  | none => simp only [hmap, Option.toList_none, List.nil_append]
+  | some b => simp only [hmap, Option.toList_some]
 
 /-- Transfer of a run of the image of `p0` across hardware agreeing on crashes: executions, the
     output call and crashes are kept, transient runs, samples, evictions and outside reads are
