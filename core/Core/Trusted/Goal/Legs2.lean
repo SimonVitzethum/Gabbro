@@ -59,7 +59,10 @@ def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
   (∀ c, (M.decl p).device c = false → (∀ l, (c, l) ∉ entriesOfText p) →
     (M.code p).entry c = addrOfText p (headerLen p)) ∧
   (∀ c, (M.decl p).device c = false → (M.code p).instr ((M.code p).entry c) ≠ none) ∧
-  (∀ c l, (c, l) ∈ entriesOfText p → l ∈ M.srules.formStartLines p)
+  (∀ c l, (c, l) ∈ entriesOfText p → l ∈ M.srules.formStartLines p) ∧
+  (∀ c₁ l₁ c₂ l₂, (c₁, l₁) ∈ entriesOfText p → (c₂, l₂) ∈ entriesOfText p → c₁ ≠ c₂ →
+    ((S.formStarts M.srules.template 0 0 (M.srules.forms p)).find? fun f => f.1 == l₁).map Prod.snd ≠
+    ((S.formStarts M.srules.template 0 0 (M.srules.forms p)).find? fun f => f.1 == l₂).map Prod.snd)
 /-- The executions of B of program `p` under `h`, with its durable region, answers labelled as its text
     declares (payloads words, as in A's `OutsideStep`) and outside writes words. -/
 def CodeModel.execsB (M : CodeModel) (p : String) (h : Hw) : Execution → Prop := fun x =>

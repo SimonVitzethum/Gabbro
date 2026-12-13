@@ -51,7 +51,7 @@ def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
     | some (_, SEv.sampled src _) => if low then some (i, .sampled src 0) else none
     | some (_, SEv.evict w) => if low then some (i, .evict w) else none
     | some (_, SEv.flushDone k a) => if low then some (i, .flushDone k a) else none
-    | some (_, SEv.offer k n args) => if low then some (i, .offer k n args) else none
+    | some (_, SEv.offer k n) => if low then some (i, .offer k n) else none
     | _ => none
 
 /-- The step shows only observations of the microarchitecture: a transient run or a sample of a party sharing the
@@ -167,7 +167,7 @@ def SObs.untimed : SObs → SObs
     path is blind, `SysIO.blind`, as zero, a declared release too only there, since a declared release is declassified to its channel, not to the
     host's footprint; of an input under any other contract also the answer and the bytes the host stores with it, as the host's work on an input may
     follow its value), and every byte a party within `ℓ` reads from memory. -/
-def observations (ℓ : Nat) (tr : STrace) : List SObs :=
+def observations (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
   (List.range tr.length).flatMap fun i =>
     let time := ((List.range i).filter fun m => (tr.thread m).isSome).length
     let seen : List SObs := match tr[i]? with
@@ -227,7 +227,7 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
           (if (img.io.input n args).isSome = true ∧ img.io.blind = false then r :: ps.flatMap (·.bytes) else []) ++
           (if img.io.blind = true then [] else
             (s.threads k).elim [] fun t => [t.reg .rcx, t.reg .rbx, t.reg .rsp, t.reg .rbp, t.reg .r11, t.reg .r12,
-              t.reg .r13, t.reg .r14, t.reg .r15, t.flags.src, if t.flags.zf then 1 else 0,
+              t.reg .r13, t.reg .r14, t.reg .r15, hw.rflags t.flags, if t.flags.zf then 1 else 0,
               if t.flags.cf then 1 else 0, if t.flags.lt then 1 else 0]))
           time ::
           ((img.io.reads n args).toList.flatMap fun r => (List.range r.2).map fun o => .touch (r.1 + o) time) ++
@@ -249,7 +249,7 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
     (`SHw.valPrefetch`), and no co-resident party samples the buffers (`SHw.sampling`); the bytes the host reads always appear. Data-independent
     cycles alone hide neither a frequency channel nor value-following prefetch. -/
 def observe (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
-  (observations img ℓ tr).filter fun o =>
+  (observations img hw ℓ tr).filter fun o =>
     !(hw.doit && !hw.sampling && hw.fixedFreq && !hw.valPrefetch &&
       match o with | .aluOp .. | .valOp .. => true | _ => false)
 
@@ -292,8 +292,8 @@ def Secure (os : Os) (hw : SHw) (ℓ : Nat) (timed : Bool) : Prop :=
        ((envIn img true ℓ tr).filter (! ·.2.isMicro)).map Prod.snd) ∧
     (timed = true → tr'.map (fun p => p.2.thread) = tr.map (fun p => p.2.thread)) ∧
     (if timed then observe img hw ℓ tr' = observe img hw ℓ tr
-     else ((observations img ℓ tr').filter (! ·.micro)).map SObs.untimed =
-       ((observations img ℓ tr).filter (! ·.micro)).map SObs.untimed)
+     else ((observations img hw ℓ tr').filter (! ·.micro)).map SObs.untimed =
+        ((observations img hw ℓ tr).filter (! ·.micro)).map SObs.untimed)
 
 /-- The start the step `i` belongs to: the number of crashes before it. -/
 def STrace.startOf (tr : STrace) (i : Nat) : Nat :=

@@ -50,9 +50,8 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     received an answer with no outside grant or share (the backward premise of running on S as meant). Every kind of event of S and every marked operation occurs in a run
     of an accepted program's code on S along which the operating system maps fresh memory and the outside
     writes only what it was given (`S.Runs`), every kind of transient step runs there (it fits where the
-    thread stands, it is not squashed) but a faulting division (where it would fit, the division faults for
-    real, which no run of an accepted program on S does: S could not realise the trap on A; deeper in a run,
-    behind a mispredicted check, a division by zero does run transiently), every kind of source gives a sampled or transiently loaded word, and
+    thread stands, it is not squashed) but a faulting division (excluded aside: where it would fit, the division faults for
+    real, which no run of an accepted program on S does: S could not realise the trap on A), every kind of source gives a sampled or transiently loaded word, and
     every kind of observation is seen but a host read (an accepted program's call makes the host read no
     memory: A sends none with an output) and a trap; and so does an output, and an output that is no declared
     release and sends data above the lowest label (under a contract whose output path is blind,
@@ -208,10 +207,10 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∀ j, j < (M.BList "" hwZero (Execution.ofList [] fun _ => 0)).length → j ∉ bBuiltIn → ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD j True) ∧
   (∀ j, j < (sRunList [] (M.simage "") S.shwZero (S.SState.start S.genericOs)).length → ∃ p os hw tr s, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧ S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧ ¬ (sRunList tr (M.simage p) hw s).getD j True) ∧
-  (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ _ => False, fun _ _ => none, fun _ => false, fun _ => false, fun _ => 0, ⟨false, false, false, 0⟩, fun _ _ _ _ _ => 0, fun _ _ _ _ => ⟨false, false, false, 0⟩, fun _ _ => none,
-      fun _ _ => 0, fun _ => ⟨false, false, false, 0⟩, fun _ _ regs _ => regs, fun _ _ _ f => f, fun _ _ => false, fun _ _ _ => none, fun _ => false⟩
-      ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ _ _ => ⟨false, false, false, 0⟩, fun _ _ _ => ⟨false, false, false, 0⟩, fun _ => 0, fun _ => 0, false, false, false, false,
-        fun _ _ _ _ => (0, 0, ⟨false, false, false, 0⟩), false, false, fun _ => false, 4096⟩).length →
+  (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ _ => False, fun _ _ => none, fun _ => false, fun _ => false, fun _ => 0, ⟨false, false, false, false, false, false, false⟩, fun _ _ _ _ _ => 0, fun _ _ _ _ => ⟨false, false, false, false, false, false, false⟩, fun _ _ => none,
+      fun _ _ => 0, fun _ => ⟨false, false, false, false, false, false, false⟩, fun _ _ regs _ => regs, fun _ _ _ f => f, fun _ _ => false, fun _ _ _ => none, fun _ => false⟩
+      ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ _ _ => ⟨false, false, false, false, false, false, false⟩, fun _ _ _ => ⟨false, false, false, false, false, false, false⟩, fun _ => 0, fun _ => 0, false, false, false, false,
+        fun _ _ _ _ => (0, 0, ⟨false, false, false, false, false, false, false⟩), false, false, fun _ => false, 4096, false⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ M.SRealises p) ∧

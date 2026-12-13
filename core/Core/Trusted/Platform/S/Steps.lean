@@ -60,7 +60,7 @@ inductive SpecStep where
     host reading a mapped page), a party sharing the core sampled a word the core still holds from a source
     (buffer sampling needs no victim at a load), a division of thread `k` faulted and the host ended the
     program, an issued flush of thread `k` completed (a word of its line written back to durable memory), or
-    an outside act made the blocking call of thread `k` ready (its number and arguments). -/
+    an outside act made the blocking call of thread `k` ready (its number). -/
 inductive SEv where
   | exec (k rip : Nat)
   | drain (k : Nat) (p : Pending)
@@ -77,7 +77,7 @@ inductive SEv where
   | trap (k : Nat)
   | flushDone (k addr : Nat)
   | wait (k : Nat)
-  | offer (k n : Nat) (args : List Nat)
+  | offer (k n : Nat)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=
@@ -122,7 +122,8 @@ inductive Exec (hw : SHw) (start : Nat) (m : Bytes) (t : Thread) : SInstr → Th
 /-- The words of the 64-byte line of the address `a`, as records of kind `3`: a prefetcher that follows values
     reads the other words of a line it touches. -/
 def lineWords (m : Bytes) (a : Nat) : List (Nat × Nat × Nat) :=
-  (List.range 8).map fun w => (3, read64 m (a / 64 * 64 + 8 * w), 0)
+  (List.range 8).map fun w => (3, read64 m (a / 64 * 64 + 8 * w), 0) ++
+    (if a % 64 > 56 then (List.range 8).map fun w => (3, read64 m ((a / 64 + 1) * 64 + 8 * w), 0) else [])
 
 /-- What an instruction of thread `t` over memory `m` shows a party sharing the core, as records `(kind, a, b)`:
     `0` the byte address it accesses (cache banks and 4K aliasing resolve below a line), `1` the operands of a
@@ -148,6 +149,7 @@ def SInstr.micro (t : Thread) (m : Bytes) : SInstr → List (Nat × Nat × Nat)
   | .hash _ a b => [(5, t.reg a, t.reg b)]
   | .mac _ k a => [(0, t.reg k, 0), (2, 0, t.reg a)]
   | .movRR _ s => [(2, t.reg s, 0)]
+  | .movRI _ imm => [(2, word imm, 0)]
   | .setcc d cc => [(2, word (t.reg d / 256 * 256 + if cc.holds t.flags then 1 else 0), 0)]
   | _ => []
 
