@@ -47,16 +47,16 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     different admitted hardware choices of the same kinds; accepted programs linked by dual sessions over a
     ranked wiring, with a fair system run of A that no link breaks, an intact system execution of B, a
     system run on S over links that go up with a thread that has not exited, and a run of A that asked and
-    received an answer with no outside grant or share (the backward premise of running on S as meant), premise witnesses for
+    received an answer with no outside grant or share (the backward S premise), premise witnesses for
     the three group-extension conjuncts (a waiting group, after the last loss or crash on A, crash-free on B and on S).
     Every kind of event of S and every marked operation occurs in an `S.Runs` run of an accepted program (the host maps
     fresh memory, the outside writes only what it was given), every kind of transient step runs there (its head choice
     fits where the thread stands, so that choice is not squashed) but a faulting division (where it would fit, the
     division faults for real, which no run of an accepted program on S does: S could not realise the trap on A; deeper
     in a run a division by zero does run transiently, as a sampled zero word at a division, which no architectural
-    division of an accepted program produces), every kind of source gives a sampled or transiently loaded word, and every
-    kind of observation is seen but a host read (an accepted program's call makes the host read no memory: A sends none
-    with an output) and a trap; and so does an output, and an output that is no declared
+    division of an accepted program produces), every kind of source gives a sampled or transiently loaded word,
+    and every kind of observation is seen but a host read (an accepted program's call makes the host read no memory:
+    A sends none with an output) and a trap; and so does an output, and an output that is no declared
     release and sends data above the lowest label (under a contract whose output path is blind,
     `S.SysIO.blind`), so the clearances of channels are not vacuous on S. The legs listed here that a program can break are each broken by some refused program: each
     guarantee of A (`AList`) and of B (`BList`) but those that hold by the construction of the machines
@@ -73,8 +73,8 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     with its time, over A and over B, so noninterference speaks of programs that hold secrets; the systems of linked programs, among them one whose links respect labels and
     deliver a message, over A and over B; and running on S as meant. The refinement of the ideal run has satisfiable
     premises: an accepted program has a run that takes a unit of two steps (its context inside the unit between them)
-    and ends where no context is inside a unit, over A and in B, and on S one on hardware that samples, with a sample of a
-    register taken inside a unit of its thread, between an invisible step of it and the next. Each declared
+    and ends where no context is inside a unit, over A and in B, and on S one on hardware that samples, with a sample
+    of a register taken inside a unit of its thread, between an invisible step of it and the next. Each declared
     probabilistic bound has satisfiable premises that are not met trivially, over A and in B, under an adversary
     that lets each random answer arrive once per ask: an accepted program declares a bound on ending above
     zero, of a context whose ending is uncertain (it has not ended with a probability strictly between zero
@@ -335,7 +335,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       hs.length = hs'.length ∧ firstAnswer q (beforeHw hs) = some a ∧ firstAnswer q (beforeHw hs') = some a' ∧
       a ≠ a' ∧ answersBut q (beforeHw hs) = answersBut q (beforeHw hs') ∧ advView (M.decl p) h (beforeHw hs) ≠ advView (M.decl p) h (beforeHw hs')) ∧
   (∃ p h c n pr r, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
-    (pr : ℚ) < (r : ℚ) ∧ A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
+    (pr : ℚ) < (r : ℚ) ∧ A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧
+    A.OncePerAsk (M.decl p) (M.initDom p) ∧
     (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c) ∧
     ∃ k, 0 < probB (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h) (M.decl p).outside (M.initDom p) c n (beforeHwB hh)) k ∧
       probB (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h) (M.decl p).outside (M.initDom p) c n (beforeHwB hh)) k < 1) ∧
@@ -347,8 +348,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h c b, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).expected c = some b ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
     ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c ∧
-    ∃ k, 0 < expB (M.decl p) (M.initDom p) A (fun hh => ((lastExec (M.initDom p) (beforeHwB hh)).actsOf c : ℚ)) k ∧
-      expB (M.decl p) (M.initDom p) A (fun hh => ((lastExec (M.initDom p) (beforeHwB hh)).actsOf c : ℚ)) k ≤ b) ∧
+    ∃ k, 0 < expB (M.decl p) (M.initDom p) A (fun h => ((lastExec (M.initDom p) (beforeHwB h)).actsOf c : ℚ)) k ∧
+      expB (M.decl p) (M.initDom p) A (fun h => ((lastExec (M.initDom p) (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
   (∃ p h q pr r ℓ, ∃ A A' : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
     (M.decl p).random q = [] ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧ A.Blind (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
