@@ -321,7 +321,7 @@ theorem typedRun_of_memorySafe {init : State} {run : Run} (h : MemorySafe init r
   have hm := h k st hk
   cases st with
   | access c via ev a d =>
-    obtain ⟨_, cell, h1, hlo, _, _, h5, h6⟩ := hm
+    obtain ⟨_, _, cell, h1, hlo, _, _, h5, h6⟩ := hm
     exact ⟨cell, h1, hlo, h5, h6⟩
   | free c via d => exact hm.2
   | erase c via => exact hm.2

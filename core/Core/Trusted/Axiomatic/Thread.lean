@@ -3,28 +3,21 @@ module
 public import Core.Trusted.Axiomatic.ThreadBase
 public import Core.Trusted.Axiomatic.OfEvents
 
-/-
-  Machine B executes code too, without machine A. An execution of a program is an event graph whose every
-  context follows the code from its entry: the events of a context, in program order, are the events its
-  instructions produce, each instruction followed by its tick, which carries its duration as the state of
-  its domain's timing cell gives it, and its touch, which changes that state, with every choice
-  the code leaves open read off the graph — a load returns the value of the write it reads from (zero when it
-  names none), a picked handle is the one at the picked position of the handles the context holds there, in
-  the order machine A keeps them, a taken answer, and the answer an effect takes as its authority, is the newest answer of its question the context received since the last crash. Answers may arrive at any point.
-  A crash may come at any point where the hardware or the host may stop the machine: it is ordered with every event, every context that has not ended starts again
-  from its entry in its starting domain, every word falls back to its durable contents, every lock is free, and every earlier question and answer is forgotten.
-  Outside parties write any word of any cell they hold and touch any timing cell they share. The hardware may run instructions transiently between two of a
-  context; that changes only the timing cell of its domain. A clock shows the wall clock of the ticks before it, and in a time-partitioned domain the time
-  of the ticks charged to that domain, each tick to the domain its context is in there.
-  The runtime of the language is part of what an execution is:
-  allocations take fresh ranges and generations, a read returns an update of its word that every crash
-  since may have kept (zero when there is none) and none that a later update, which certainly holds at the
-  read, replaced along happens-before (writes to a word have no order beyond happens-before and the one order
-  of sequentially consistent accesses; the rest is in `Runtime`), and a lock is held by one context at a
-  time. Answers may arrive unasked, as in A; only an answer an effect cites is bound: `AuthIdx` gives it the
-  newest answer to its question the context received since the last crash, and `AskProvenance` with
-  `Current` check the cited answer. Nothing else is assumed: every guarantee is then a claim about the program.
--/
+/- Machine B executes code too, without machine A. An execution of a program is an event graph whose every context follows the code from its entry: the events of a
+   context, in program order, are the events its instructions produce, each instruction followed by its tick, which carries its duration as the state of its domain's
+   timing cell gives it, and its touch, which changes that state, with every choice the code leaves open read off the graph — a load returns the value of the write
+   it reads from (zero when it names none), a picked handle is the one at the picked position of the handles the context holds there, in the order machine A keeps
+   them, a taken answer, and the answer an effect takes as its authority, is the newest answer of its question the context received since the last crash. Answers may
+   arrive at any point. A crash may come at any point where the hardware or the host may stop the machine: it is ordered with every event, every context that has not
+   ended starts again from its entry in its starting domain, every word falls back to its durable contents, every lock is free, and every earlier question and answer
+   is forgotten. Outside parties write any word of any cell they hold and touch any timing cell they share. The hardware may run instructions transiently between two
+   of a context; that changes only the timing cell of its domain. A clock shows the wall clock of the ticks before it, and in a time-partitioned domain the time of
+   the ticks charged to that domain, each tick to the domain its context is in there. The runtime of the language is part of what an execution is: allocations take
+   fresh ranges and generations, a read returns an update of its word that every crash since may have kept (zero when there is none) and none that a later update,
+   which certainly holds at the read, replaced along happens-before (writes to a word have no order beyond happens-before and the one order of sequentially
+   consistent accesses; the rest is in `Runtime`), and a lock is held by one context at a time. Answers may arrive unasked, as in A; only an answer an effect cites
+   is bound: `AuthIdx` gives it the newest answer to its question the context received since the last crash, and `AskProvenance` with `Current` check the cited
+   answer. Nothing else is assumed: every guarantee is then a claim about the program. -/
 
 @[expose] public section
 
@@ -112,12 +105,13 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         (.crypto c (t.cap key) none purpose none (dur (.mac r key data purpose)) none)
         (t.putRel r (hw.mac (hw.keyOf (t.cap key).base (t.cap key).gen) (t.reg data)) (t.lab data)).next
   /-- The handles that pass are those the context forced out holds there; a context that still holds a lock or a ticket in the folded record is not forced out. The fold clears a lock only on a release by the context the fold names as its holder, so a release by another context leaves the victim's entry standing, as `HoldsLock` and `NoLeak` read holding on the legs that judge the same point; on runs that keep lock discipline and lock exclusivity the folded record and those readings name the same holder. -/
-  | preempt (r : Reg) : t.reg r ≠ c → (∀ l rk, (x.locksAt i) l ≠ some (t.reg r, rk)) ∧
-      (∀ l, (x.ticketsAt i).1 (t.reg r) l = none) →
+  | preempt (r : Reg) : t.reg r ≠ c → (t.reg r = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ (t.reg r) d) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) →
+      (∀ e, e < i → (x.event e = some (.endCtx (t.reg r)) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ (t.reg r) hs)) → ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash) →
+      (∀ l rk, (x.locksAt i) l ≠ some (t.reg r, rk)) ∧ (∀ l, (x.ticketsAt i).1 (t.reg r) l = none) →
       Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
         (t.put r (distinct (x.heldList (t.reg r) i)).length 0).next
-  /-- An allocation no base admits at `i`: every aligned base within the address word overlaps a blocked
-      cell there or holds one. Nothing is created; the handle register receives the empty handle. -/
+    /-- An allocation no base admits at `i`: every aligned base within the address word overlaps a blocked cell there or holds one. Nothing is created; the handle
+      register receives the empty handle. -/
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       (¬ ∃ base, (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
         base + t.reg size ≤ 2 ^ 64 ∧
@@ -168,14 +162,13 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       (∀ w, e.ReadsFrom w → w < i) → e.RfVisible x.durRegion (x.upTo i) →
       TransientB x code hw c i (e.stores ++ fw) n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' sc →
       TransientB x code hw c i fw (n + 1) t w w' (.step :: sc)
-  /-- A load that runs past newer stores sees the value a word held before an update of it by any context (a
-      write, or a zeroing by an allocation or an erasure), the entry `idx` of the bypass (`Execution.bypassAt`):
-      store bypass, forwarding to another address and buffer sampling, as in A; for the context's own bypass
-      where fences are speculation barriers, only while no fence of it came since. -/
+    /-- A load that runs past newer stores sees the value a word held before an update of it by any context (a write, or a zeroing by an allocation or an erasure), the
+      entry `idx` of the bypass (`Execution.bypassAt`): store bypass, forwarding to another address and buffer sampling, as in A; for the context's own bypass where
+      fences are speculation barriers, only while no fence of it came since. -/
   | stale {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order} {ty width v lb j : Nat}
       {f : Bool} {c' : Ctx} {l' : Nat} {sc : List TChoice} (idx : Nat) :
       code.instr t.pc = some (.load r k off order ty width) →
-      ((c' = c ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling = true) →
+      ((c' = c ∧ l' = t.addr k off ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling = true) →
       (x.bypassAt i)[idx]? = some (c', l', j, f) → ReadValue x (visibleUpdate x.durRegion (x.upTo j) l') v →
       TransientB x code hw c i fw n (t.put r v lb).next
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' sc →
@@ -190,8 +183,7 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
         ∃ tg, code.instr t.pc = some (.jump tg) ∧ pc' = t.pc + 1) →
       TransientB x code hw c i fw n { t with pc := pc' } w w' sc →
       TransientB x code hw c i fw n t w w' (.redirect pc' :: sc)
-  /-- A load is fed a value a store of the run wrote, its entry `idx`: to its own word, or to another word where
-      the hardware forwards by prediction, as in A. -/
+    /-- A load is fed a value a store of the run wrote, its entry `idx`: to its own word, or to another word where the hardware forwards by prediction, as in A. -/
   | forward {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order}
       {ty width v lb a' : Nat} {sc : List TChoice} (idx : Nat) :
       code.instr t.pc = some (.load r k off order ty width) → fw[idx]? = some (a', v) →
@@ -237,8 +229,7 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
 inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → List (Nat × Ev) → Prop where
   /-- A context may stop producing events at any point. -/
   | done (t : TCtl) : Thread x code hw c t []
-  /-- An instruction without an event; it owes its tick and its touch of the timing cell `hw.timingCell dm`
-      of its domain, which it finds in state `w`. -/
+    /-- An instruction without an event; it owes its tick and its touch of the timing cell `hw.timingCell dm` of its domain, which it finds in state `w`. -/
   | silent {t t' : TCtl} {ins : Instr} {evs : List (Nat × Ev)} (dm w : Nat) :
       t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) t ins t' →
       x.DomainAt c (nextIndex x evs) dm →
@@ -261,19 +252,16 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
   | touch {t : TCtl} {p : Pending} {i : Nat} {evs : List (Nat × Ev)} :
       t.owed = some p → p.ticked = true → Thread x code hw c { t with owed := none } evs →
       Thread x code hw c t ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs)
-  /-- A transient run between two instructions, from where the context stands (the script sends it elsewhere),
-      of the timing cell of its domain. -/
+    /-- A transient run between two instructions, from where the context stands (the script sends it elsewhere), of the timing cell of its domain. -/
   | spec {t : TCtl} {i pc n w : Nat} {sc : List TChoice} {evs : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → x.DomainAt c i dm → pc = t.pc →
       TransientB x code hw c i [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w sc →
       Thread x code hw c t evs → Thread x code hw c t ((i, .spec c pc n (hw.timingCell dm) w sc) :: evs)
-  /-- The context ends; nothing of it follows but the tick and the touch of its stop and answers that still
-      arrive, and no crash. -/
+    /-- The context ends; nothing of it follows but the tick and the touch of its stop and answers that still arrive, and no crash. -/
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
       Thread x code hw c t ((i, .endCtx c) :: evs)
-  /-- The context ends, and after the tick and touch of its stop and answers a crash comes: the context starts
-      again from its entry. -/
+    /-- The context ends, and after the tick and touch of its stop and answers a crash comes: the context starts again from its entry. -/
   | stopCrash {t : TCtl} {i k : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
       Thread x code hw c (TCtl.init code c) rest →
@@ -284,8 +272,8 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
   /-- A crash: the context starts again from its entry. -/
   | crash {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} :
       Thread x code hw c (TCtl.init code c) evs → Thread x code hw c t ((i, .crash) :: evs)
-  /-- On hardware whose registers may fail, a register changes by itself between two instructions, as an
-      event that names the address the context is at: its number and its handle. -/
+    /-- On hardware whose registers may fail, a register changes by itself between two instructions, as an event that names the address the context is at: its number
+      and its handle. -/
   | glitch {t : TCtl} {i : Nat} {r : Reg} {v : Nat} {h : Handle} {evs : List (Nat × Ev)} :
       hw.cpuFaults = true → t.owed = none →
       Thread x code hw c
@@ -302,8 +290,7 @@ def Execution.EventsOf (x : Execution) (c : Ctx) (evs : List (Nat × Ev)) : Prop
 def Execution.IsSc (x : Execution) (i : Nat) : Prop :=
   ∃ h e a d, x.event i = some (.access h e a d) ∧ e.order = .sc
 
-/-- `v` is the latest sequentially consistent write of the word `l` before event `j` in the order `S` that
-    no crash lies after. -/
+/-- `v` is the latest sequentially consistent write of the word `l` before event `j` in the order `S` that no crash lies after. -/
 def Execution.LatestScWrite (x : Execution) (S : Nat → Nat → Prop) (l j v : Nat) : Prop :=
   x.IsSc v ∧ x.WritesAt v l ∧ S v j ∧ ¬ x.CrashBetween v j ∧
     ∀ v', x.IsSc v' → x.WritesAt v' l → S v v' → S v' j → x.CrashBetween v' j
@@ -317,11 +304,9 @@ def Execution.LatestWriteIn (x : Execution) (P : Nat → Prop) (S : Nat → Nat 
   P v ∧ x.WritesAt v l ∧ S v j ∧ ¬ x.CrashBetween v j ∧
     ∀ v', P v' → x.WritesAt v' l → S v v' → S v' j → x.CrashBetween v' j
 
-/-- Multi-copy atomicity: the sequentially consistent accesses and the writes of outside parties lie in one
-    order that extends happens-before, and a sequentially consistent read of such a write reads the last
-    one before it in that order, and a sequentially consistent read that reads no write has none of them
-    before it since the last crash, so no two contexts see two writes in different orders and no context
-    reads a location backwards. -/
+/-- Multi-copy atomicity: the sequentially consistent accesses and the writes of outside parties lie in one order that extends happens-before, and a sequentially
+    consistent read of such a write reads the last one before it in that order, and a sequentially consistent read that reads no write has none of them before it
+    since the last crash, so no two contexts see two writes in different orders and no context reads a location backwards. -/
 def Execution.MultiCopyAtomic (x : Execution) (outside : Ctx → Bool) : Prop :=
   ∃ S : Nat → Nat → Prop, (∀ i, ¬ S i i) ∧ (∀ i j k, S i j → S j k → S i k) ∧
     (∀ i j, x.IsScOrOutside outside i → x.IsScOrOutside outside j → i ≠ j → S i j ∨ S j i) ∧
@@ -331,13 +316,10 @@ def Execution.MultiCopyAtomic (x : Execution) (outside : Ctx → Bool) : Prop :=
     ∀ j h e a d v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = none →
       x.IsScOrOutside outside v → x.WritesAt v e.loc → S v j → x.CrashBetween v j
 
-/-- The runtime of the language as part of an execution: allocations are fresh in range and generation,
-    a read returns an update that may still hold and sees none that certainly holds after it, a lock has
-    one holder, a crash is ordered with every event, the
-    waits for one lock are ordered, a lock goes to its waiters in the order they came, and the sequentially
-    consistent accesses lie in one order that extends happens-before, in which a sequentially consistent read
-    sees the latest sequentially consistent write of its word or a write that does not happen before it
-    (C11 §29.3). -/
+/-- The runtime of the language as part of an execution: allocations are fresh in range and generation, a read returns an update that may still hold and sees none
+    that certainly holds after it, a lock has one holder, a crash is ordered with every event, the waits for one lock are ordered, a lock goes to its waiters in the
+    order they came, and the sequentially consistent accesses lie in one order that extends happens-before, in which a sequentially consistent read sees the latest
+    sequentially consistent write of its word or a write that does not happen before it (C11 §29.3). -/
 structure Runtime (x : Execution) : Prop where
   disjoint : Disjoint x
   freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂, a ≠ b →
@@ -359,33 +341,26 @@ structure Runtime (x : Execution) : Prop where
     (∀ i j, x.IsSc i → x.IsSc j → i ≠ j → S i j ∨ S j i) ∧ (∀ i j, x.IsSc i → x.IsSc j → Hb x i j → S i j) ∧
     ∀ j h e a d w v, x.event j = some (.access h e a d) → e.order = .sc → e.kind ≠ .write → e.rf = some w →
       x.LatestScWrite S e.loc j v → w = v ∨ ¬ Hb x w v
-  /-- A context is joined only once it has ended in the same start: every join has an end or a forced exit of
-      the joined context before it with no crash between (so it synchronises with the join, `Sw`). -/
+    /-- A context is joined only once it has ended in the same start: every join has an end or a forced exit of the joined context before it with no crash between (so
+      it synchronises with the join, `Sw`). -/
   joinEnded : ∀ j c c', x.event j = some (.join c c') → ∃ e, (x.event e = some (.endCtx c') ∨
     ∃ c₀ hs, x.event e = some (.preempt c₀ c' hs)) ∧ e < j ∧ ∀ k, e < k → k < j → x.event k ≠ some .crash
   /-- A context acquires a lock only after waiting for it since its last acquisition and the last crash. -/
   waitBeforeAcquire : ∀ a c l r, x.event a = some (.lockAcquire c l r) →
     ∃ w, x.event w = some (.lockWait c l) ∧ Hb x w a ∧ ¬ x.CrashBetween w a ∧
       ∀ k r', x.event k = some (.lockAcquire c l r') → Hb x w k → ¬ Hb x k a
-  /-- A context waits for a lock once per acquisition: between two of its waits lies an acquisition or a
-      crash. -/
+    /-- A context waits for a lock once per acquisition: between two of its waits lies an acquisition or a crash. -/
   waitOnce : ∀ w₁ w₂ c l, x.event w₁ = some (.lockWait c l) → x.event w₂ = some (.lockWait c l) → Hb x w₁ w₂ →
     x.CrashBetween w₁ w₂ ∨ ∃ a r, x.event a = some (.lockAcquire c l r) ∧ Hb x w₁ a ∧ Hb x a w₂
 
-/-- `x` is an execution of the code `code` in B on the hardware `hw`, with outside parties `outside` and
-    starting domains `dom0`: every context of the program follows the code from its entry, again after every
-    crash (a context other than 0 acts only after a spawn of it since the last crash, and a context forced out
-    does nothing until the next crash but receive answers: no instruction, no tick and no transient run; it is
-    forced out between two of its instructions, so its last event before the exit, answers aside, ends an
-    instruction with its touch, is a transient run, a change of a register by the hardware or a crash), outside
-    parties write,
-    a confined one only through writable handles it holds, on the pages the cell touches and inside the cell
-    to a slot of its layout, an
-    unconfined one any word, outside parties create cells outside the durable region and grant or share, never
-    to a context of a declared device (`device`), only
-    handles they hold of cells in use (as A's `Usable`), the memory has faults, the machine crashes and the
-    outside touches a timing cell only when the hardware lets it, the runtime holds, and its handoff edges
-    are exactly the canonical ones its events justify (`canonicalHandoff`). -/
+/-- `x` is an execution of the code `code` in B on the hardware `hw`, with outside parties `outside` and starting domains `dom0`: every context of the program
+    follows the code from its entry, again after every crash (a context other than 0 acts only after a spawn of it since the last crash, and a context forced out
+    does nothing until the next crash but receive answers: no instruction, no tick and no transient run; it is forced out between two of its instructions, so its
+    last event before the exit, answers aside, ends an instruction with its touch, is a transient run, a change of a register by the hardware or a crash), outside
+    parties write, a confined one only through writable handles it holds, on the pages the cell touches and inside the cell to a slot of its layout, an unconfined
+    one any word, outside parties create cells outside the durable region and grant or share, never to a context of a declared device (`device`), only handles they
+    hold of cells in use (as A's `Usable`), the memory has faults, the machine crashes and the outside touches a timing cell only when the hardware lets it, the
+    runtime holds, and its handoff edges are exactly the canonical ones its events justify (`canonicalHandoff`). -/
 def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : Ctx → Nat) (x : Execution) : Prop :=
   x.WellFormed ∧ x.domain0 = dom0 ∧ Runtime x ∧ (∀ i l v, x.event i = some (.fault l v) → hw.faults = true) ∧
   (∀ i, x.event i = some .crash → hw.crashes = true) ∧ (hw.mca = true → x.MultiCopyAtomic outside) ∧

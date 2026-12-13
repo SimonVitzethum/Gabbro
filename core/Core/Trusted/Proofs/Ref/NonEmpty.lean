@@ -56,6 +56,18 @@ theorem allSteps_double_of {P : State → Step → Prop} (s : State) (t₁ t₂ 
           change none = some st at hk
           cases hk
 
+/-- Every step of a cons run satisfies `P` when its head does and the tail does in the state after it. -/
+theorem allSteps_cons_of {P : State → Step → Prop} {s : State} {t : Step} {rest : Run}
+    (h1 : P s t) (h2 : AllSteps (t.apply s) rest P) : AllSteps s (t :: rest) P := by
+  intro k st hk
+  cases k with
+  | zero =>
+      change some t = some st at hk
+      cases hk
+      exact h1
+  | succ k =>
+      exact h2 k st hk
+
 theorem noHB_into_one (es : List Event) (r : Event)
     (h1 : es[1]? = some r) (hrf : r.rf = none)
     (hctx : ∀ a, es[0]? = some a → a.ctx ≠ r.ctx) :
@@ -291,10 +303,10 @@ theorem refNIViolated : ∃ runs, ¬ NI runs := by
   have h := hNI r₁ r₂ (Or.inl rfl) (Or.inr rfl) ?_
   · rcases h with h | h
     · rcases h with ⟨w, hw⟩
-      change [1] ++ w = [2] at hw
+      change [(0, 1)] ++ w = [(0, 2)] at hw
       cases hw
     · rcases h with ⟨w, hw⟩
-      change [2] ++ w = [1] at hw
+      change [(0, 2)] ++ w = [(0, 1)] at hw
       cases hw
   · rfl
 
@@ -314,6 +326,75 @@ theorem boundsMet_trivial {init : State} {run : Run} : BoundsMet trivialDecl ini
   · cases hlim
   · cases hlim
   · cases hlim
+
+/-- The pinned declaration of the positive witnesses: recovery at word `0`, a memory limit of 64 words and a hold limit of 1000. -/
+def pinnedDecl : Decl :=
+  { { { trivialDecl with recover := fun img => decide (img 0 = 0) } with memLimit := fun _ => some 64 } with
+    holdLimit := fun _ => some 1000 }
+
+/-- A state whose cells created in this start are only at word `1` and at most one word large lives within 64 words in domain `0`. -/
+theorem liveWithin64_of_le_one {s : State}
+    (hbase : ∀ b ∈ s.sinceStart, b = 1)
+    (hsize : ∀ b ∈ s.sinceStart, ∀ cell, s.cells b = some cell → cell.size ≤ 1) :
+    ∀ d, LiveWithin s d 64 := by
+  intro d bs hnd hmem
+  have hsub : ∀ b ∈ bs, b = 1 := fun b hb => hbase b (hmem b hb).1
+  have hlen : bs.length ≤ 1 := by
+    cases bs with
+    | nil => exact Nat.zero_le 1
+    | cons b bs' =>
+        cases bs' with
+        | nil => exact Nat.le_refl 1
+        | cons c bs'' =>
+            exfalso
+            have hb : b = 1 := hsub b List.mem_cons_self
+            have hc : c = 1 := hsub c (List.mem_cons_of_mem b List.mem_cons_self)
+            have hbc : b ≠ c := by
+              intro hbcEq
+              apply (List.nodup_cons.mp hnd).1
+              rw [hbcEq]
+              exact List.mem_cons_self
+            exact hbc (by rw [hb, hc])
+  have hterm : ∀ b ∈ bs, ((s.cells b).elim 0 Cell.size) ≤ 1 := by
+    intro b hb
+    obtain ⟨_, cell, hcell, _⟩ := hmem b hb
+    rw [hcell]
+    exact hsize b (hmem b hb).1 cell hcell
+  have hsumAux : ∀ l : List Nat, (∀ b ∈ l, ((s.cells b).elim 0 Cell.size) ≤ 1) →
+      (l.map fun b => (s.cells b).elim 0 Cell.size).sum ≤ l.length := by
+    intro l hl
+    induction l with
+    | nil => exact Nat.le_refl 0
+    | cons b bs ih =>
+        simp only [List.map_cons, List.sum_cons, List.length_cons]
+        have hb1 := hl b List.mem_cons_self
+        have ih' := ih (fun x hx => hl x (List.mem_cons_of_mem b hx))
+        omega
+  have hsum := hsumAux bs hterm
+  omega
+
+/-- `boundsMetAt` for the pinned declaration at a step whose post-state lives within 64 words, never holds a lock past 1000, and is no domain switch. -/
+theorem boundsMetAt_pinned {s : State} {r : Step}
+    (hmem : ∀ d, LiveWithin (r.apply s) d 64)
+    (hhold : ∀ l c rank, (r.apply s).locks l = some (c, rank) →
+      (r.apply s).elapsed ((r.apply s).dom c) - (r.apply s).acquiredAt l ≤ 1000 ∧
+        (r.apply s).elapsed ((r.apply s).acquiredDom l) - (r.apply s).acquiredAt l ≤ 1000)
+    (hswitch : ∀ c d, r ≠ .switchDomain c d) :
+    boundsMetAt pinnedDecl s r := by
+  refine ⟨fun d lim hlim => ?_, fun l lim c rank hlim hl => ?_, fun c d hr => ?_⟩
+  · have hlim64 : lim = 64 := by
+      have h : (some 64 : Option Nat) = some lim := hlim
+      cases h
+      rfl
+    subst hlim64
+    exact hmem d
+  · have hlim1000 : lim = 1000 := by
+      have h : (some 1000 : Option Nat) = some lim := hlim
+      cases h
+      rfl
+    subst hlim1000
+    exact hhold l c rank hl
+  · exact (hswitch c d hr).elim
 
 /-- A read of the acting context that names no write and returns the current word is faithful. -/
 theorem faithfulAt_access_read {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : Nat}
@@ -375,31 +456,33 @@ theorem refFaithfulViolated : ∃ init steps, ¬ Faithful init steps := by
 
 theorem refSatisfyingRunNonTrivial :
     ∃ decl dom dur steps, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
-      (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧
+      (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧ decl.recover = (fun img => decide (img 0 = 0)) ∧
+      decl.memLimit = (fun _ => some 64) ∧ decl.holdLimit = (fun _ => some 1000) ∧ (∃ k : Nat, steps[k]? = some Step.crash) ∧
       MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
       ToctouFree (State.empty dom dur) steps ∧
       LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
       CryptoHygienic (State.empty dom dur) steps ∧
       Erasure (fun _ => false) (State.empty dom dur) steps ∧ Confinement (State.empty dom dur) steps ∧
-      ClausesHold (State.empty dom dur) steps ∧ BoundsMet decl (State.empty dom dur) steps ∧
+      ClausesHold (State.empty dom dur) steps ∧ CrashConsistent decl (State.empty dom dur) steps ∧
+      BoundsMet decl (State.empty dom dur) steps ∧
       Faithful (State.empty dom dur) steps := by
   let cap : Cap := { loc := 1, gen := 0, write := true }
   let ev : Event := { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none, width := 1, ty := 0 }
   let allocStep : Step := .alloc 0 1 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false
   let accessStep : Step := .access 0 cap ev none 0
   let init : State := State.empty (fun _ => 0)
-  let steps : Run := [allocStep, accessStep]
+  let steps : Run := [allocStep, accessStep, .crash]
   let dataCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
-  refine ⟨trivialDecl, fun _ => 0, none, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨pinnedDecl, fun _ => 0, none, steps, ?_, ?_, ?_, rfl, rfl, rfl, ⟨2, rfl⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
-    change [allocStep, accessStep] = [] at h
+    change [allocStep, accessStep, Step.crash] = [] at h
     cases h
   · exact ⟨allocStep, List.mem_cons_self, Option.some_ne_none _⟩
   · exact ⟨allocStep, List.mem_cons_self, Or.inr rfl⟩
-  · apply allSteps_double_of
-    · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
+  · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_))
+    · refine ⟨?_, ?_, ?_, fun h => (by cases h), by omega, by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, ?_, fun _ _ hd => (by cases hd)⟩
       · intro b cell hmem hlive
         change none = some cell at hmem
         cases hmem
@@ -415,49 +498,131 @@ theorem refSatisfyingRunNonTrivial :
           omega
         · simp only [hoff, Nat.lt_irrefl, ite_false] at hl
           cases hl
-    · constructor
-      · constructor
+      · intro off ty w hl
+        simp only at hl
+        by_cases hoff : off < 1
+        · simp only [hoff, ite_true] at hl
+          injection hl with hp
+          cases hp
+          omega
+        · simp only [hoff, Nat.lt_irrefl, ite_false] at hl
+          cases hl
+    · refine ⟨?_, ?_, dataCell, rfl, Nat.le_refl 1, Nat.lt_succ_self 1, ?_, rfl, ?_⟩
+      · refine ⟨?_, dataCell, rfl, rfl, rfl⟩
         · change cap ∈ [cap]
-          simp only [List.mem_cons]
-          left
-          trivial
-        · exact ⟨dataCell, rfl, rfl, rfl⟩
-      · refine ⟨dataCell, rfl, Nat.le_refl 1, Nat.lt_succ_self 1, ?_, ?_, ?_⟩
-        · intro hwrite
-          rfl
-        · rfl
-        · intro hwrite
-          rfl
+          exact List.mem_cons_self
+      · change (1 : Nat) < 2 ^ 64
+        omega
+      · intro hwrite
+        rfl
+      · intro hwrite
+        rfl
+    · exact True.intro
   · exact raceFree_of_cells (Nat.le_of_ble_eq_true rfl)
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_cons_of True.intro (allSteps_cons_of (by first | exact True.intro | exact noDownFlowAt_access rfl) (allSteps_singleton_of _ _ True.intro))
+  · exact allSteps_cons_of True.intro (allSteps_cons_of (by first | exact True.intro | exact noDownFlowAt_access rfl) (allSteps_singleton_of _ _ True.intro))
+  · exact allSteps_cons_of True.intro (allSteps_cons_of (by first | exact True.intro | exact noDownFlowAt_access rfl) (allSteps_singleton_of _ _ True.intro))
   · refine ⟨?_, ?_, ?_, ?_⟩
-    · apply allSteps_double_of
-      · trivial
+    · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_))
+      · exact True.intro
       · intro cell hc
         change some dataCell = some cell at hc
         cases hc
         intro h
         cases h
+      · exact True.intro
     · intro i j _ _ dest _ _ ev _ _ hi
-      have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
+      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
     · intro i j _ _ dest _ a b _ hi
-      have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
+      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
     · intro i j _ _ dest _ via hi
-      have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
+      have hlt : i < 3 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
-  · exact boundsMet_trivial
-  · refine allSteps_double_of init allocStep accessStep trivial ⟨rfl, ?_, ?_⟩
-    · intro i hi
-      cases hi
-    · intro _ hk
-      cases hk
+  · exact allSteps_cons_of True.intro (allSteps_cons_of (by first | exact True.intro | exact noDownFlowAt_access rfl) (allSteps_singleton_of _ _ True.intro))
+  · exact allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro))
+  · exact allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro))
+  · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_))
+    · exact True.intro
+    · exact True.intro
+    · intro img himg
+      change decide (img 0 = 0) = true
+      have h0 := himg 0
+      have hdurable : (accessStep.apply (allocStep.apply init)).durable 0 = 0 := rfl
+      have hdirty : (accessStep.apply (allocStep.apply init)).dirty = [(1, 5)] := rfl
+      rcases h0 with h0 | h0
+      · rw [h0, hdurable]
+        exact decide_eq_true rfl
+      · rw [hdirty] at h0
+        simp only [List.mem_singleton] at h0
+        have hfst := congrArg Prod.fst h0
+        cases hfst
+  · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_))
+    · apply boundsMetAt_pinned
+      · apply liveWithin64_of_le_one
+        · intro b hb
+          have hb1 : b ∈ ([1] : List Nat) := hb
+          simp only [List.mem_singleton] at hb1
+          exact hb1
+        · intro b hb cell hc
+          have hb1 : b ∈ ([1] : List Nat) := hb
+          simp only [List.mem_singleton] at hb1
+          subst hb1
+          have hc1 : (allocStep.apply init).cells 1 = some dataCell := rfl
+          rw [hc1] at hc
+          cases hc
+          exact Nat.le_refl 1
+      · intro l c rank hl
+        have hnone : (allocStep.apply init).locks l = none := rfl
+        rw [hnone] at hl
+        cases hl
+      · intro c d h
+        simp only [allocStep] at h
+        cases h
+    · apply boundsMetAt_pinned
+      · apply liveWithin64_of_le_one
+        · intro b hb
+          have hb1 : b ∈ ([1] : List Nat) := hb
+          simp only [List.mem_singleton] at hb1
+          exact hb1
+        · intro b hb cell hc
+          have hb1 : b ∈ ([1] : List Nat) := hb
+          simp only [List.mem_singleton] at hb1
+          subst hb1
+          have hc1 : (accessStep.apply (allocStep.apply init)).cells 1 = some dataCell := rfl
+          rw [hc1] at hc
+          cases hc
+          exact Nat.le_refl 1
+      · intro l c rank hl
+        have hnone : (accessStep.apply (allocStep.apply init)).locks l = none := rfl
+        rw [hnone] at hl
+        cases hl
+      · intro c d h
+        simp only [accessStep] at h
+        cases h
+    · apply boundsMetAt_pinned
+      · apply liveWithin64_of_le_one
+        · intro b hb
+          have hb1 : b ∈ ([] : List Nat) := hb
+          cases hb1
+        · intro b hb cell hc
+          have hb1 : b ∈ ([] : List Nat) := hb
+          cases hb1
+      · intro l c rank hl
+        have hnone : (Step.crash.apply (accessStep.apply (allocStep.apply init))).locks l = none := rfl
+        rw [hnone] at hl
+        cases hl
+      · intro c d h
+        cases h
+  · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_))
+    · exact True.intro
+    · refine ⟨rfl, ?_, ?_⟩
+      · intro i hi
+        cases hi
+      · intro _ hk
+        cases hk
+    · exact True.intro
 
 theorem refNonEmpty : RefNonEmptyStatement := by
   refine ⟨refMemorySafeViolated, refRaceFreeViolated, refToctouFreeViolated,

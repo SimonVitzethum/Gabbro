@@ -6,9 +6,8 @@ public import Core.Trusted.Axiomatic.Consistent
 public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Axiomatic.Timing
 
-/- The control state of a context of machine B and what its steps read: what an executed instruction still owes, the registers and handles of the control, the values reads return, the handles a
-  context holds in the order machine A keeps them.
--/
+/- The control state of a context of machine B and what its steps read: what an executed instruction still owes, the registers and handles of the control, the values
+   reads return, the handles a context holds in the order machine A keeps them. -/
 
 @[expose] public section
 
@@ -16,9 +15,8 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- What an executed instruction still owes: its tick, which charges the duration the instruction takes from
-    the state `w` of the timing cell `cell` of its context's domain (the state the cell has when the tick
-    comes), and then its touch, which changes that state; `ticked` once the tick has come. -/
+/-- What an executed instruction still owes: its tick, which charges the duration the instruction takes from the state `w` of the timing cell `cell` of its context's
+    domain (the state the cell has when the tick comes), and then its touch, which changes that state; `ticked` once the tick has come. -/
 structure Pending where
   ins : Instr
   view : View
@@ -27,8 +25,7 @@ structure Pending where
   w : Nat
   ticked : Bool
 
-/-- The control of one context in B: its address and registers; a message register holds the event
-    index of an answer together with the answer. -/
+/-- The control of one context in B: its address and registers; a message register holds the event index of an answer together with the answer. -/
 structure TCtl where
   pc : Nat
   reg : Reg → Nat
@@ -52,8 +49,7 @@ def TCtl.cleared (t : TCtl) : TCtl :=
 def TCtl.init (code : Code) (c : Ctx) : TCtl :=
   ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => false, none⟩
 
-/-- The address an access through handle register `k` and offset register `off` names, modulo `2 ^ 64`, as
-    in A. -/
+/-- The address an access through handle register `k` and offset register `off` names, modulo `2 ^ 64`, as in A. -/
 def TCtl.addr (t : TCtl) (k off : Reg) : Nat := wrapLoc ((t.cap k).base + t.reg off)
 
 /-- The memory address an instruction accesses from the control `t`, or zero. -/
@@ -63,8 +59,7 @@ def TCtl.touchAddr (t : TCtl) : Instr → Nat
   | .swap _ k off .. => t.addr k off
   | _ => 0
 
-/-- What an instruction reaches besides its memory access, as in A: cell bases by handle, addresses from number
-    registers, entries of the bookkeeping by number. -/
+/-- What an instruction reaches besides its memory access, as in A: cell bases by handle, addresses from number registers, entries of the bookkeeping by number. -/
 def TCtl.cellBases (t : TCtl) : Instr → List Nat
   | .free k | .quarantine k | .revoke k | .erase k | .persist k => [(t.cap k).base]
   | .protect k => [(t.cap k).base]
@@ -109,10 +104,9 @@ def cellKindOf : Nat → CellKind
   | 1 => .key
   | _ => .nonce
 
-/-- The answer index an event at `i` of context `c` names for the authorising question register `a`: none when
-    no register is named; otherwise the newest answer to the question in `a` that `c` received before `i`
-    since the last crash, taken by the event itself, or none when there is no such answer. An answer is used
-    where it is read, never kept for a later decision. -/
+/-- The answer index an event at `i` of context `c` names for the authorising question register `a`: none when no register is named; otherwise the newest answer to
+    the question in `a` that `c` received before `i` since the last crash, taken by the event itself, or none when there is no such answer. An answer is used where
+    it is read, never kept for a later decision. -/
 def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j : Option Nat) : Prop :=
   match a with
   | none => j = none
@@ -122,8 +116,7 @@ def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j :
         k' = k ∨ Hb x k' k) ∨
     (j = none ∧ ∀ k msg, x.event k = some (.recv c msg) → msg.qid = t.reg q → Hb x k i → x.CrashBetween k i)
 
-/-- The value a read event returns: the value of the update it reads from (zero for an allocation or
-    erasure), or zero when it names none. -/
+/-- The value a read event returns: the value of the update it reads from (zero for an allocation or erasure), or zero when it names none. -/
 def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
   match rf with
   | none => v = 0
@@ -141,19 +134,17 @@ def Ev.ReadsFrom : Ev → Nat → Prop
   | .crypto _ _ _ _ _ _ nf, w => nf = some w
   | _, _ => False
 
-/-- The value `v` of the word `l` read at event `i` from the update `w` the event records, by an instruction
-    that reads it besides an access (a nonce, a comparison): the value of that update of `l`, which occurs
-    before `i` and does not happen after it, may still hold at `i` and has no update that certainly holds between it and `i`; or, when
-    it records none, zero, and no update of `l` that certainly holds happens before `i`. This is the coherence
-    a read of B has (`Runtime.coherent`, `Runtime.fresh`). -/
+/-- The value `v` of the word `l` read at event `i` from the update `w` the event records, by an instruction that reads it besides an access (a nonce, a comparison):
+    the value of that update of `l`, which occurs before `i` and does not happen after it, may still hold at `i` and has no update that certainly holds between it
+    and `i`; or, when it records none, zero, and no update of `l` that certainly holds happens before `i`. This is the coherence a read of B has (`Runtime.coherent`,
+    `Runtime.fresh`). -/
 def ReadsAt (x : Execution) (i l : Nat) : Option Nat → Nat → Prop
   | some w, v => x.Updates w l ∧ x.UpdateValue w v ∧ w < i ∧ ¬ Hb x i w ∧ x.Survives w l i ∧
       ∀ u, x.Updates u l → Hb x w u → Hb x u i → ¬ x.SurelySurvives u l i
   | none, v => v = 0 ∧ ∀ u, x.Updates u l → Hb x u i → ¬ x.SurelySurvives u l i
 
-/-- How the event `e` changes the handles context `c` holds, kept in the order machine A keeps them: the
-    handle of a cell it creates and a handle granted or shared to it come first, a handle it loses is dropped,
-    a handle it protects changes in place, its end or a crash drops every handle, and a context that forces another
+/-- How the event `e` changes the handles context `c` holds, kept in the order machine A keeps them: the handle of a cell it creates and a handle granted or shared
+    to it come first, a handle it loses is dropped, a handle it protects changes in place, its end or a crash drops every handle, and a context that forces another
     out takes its handles after its own. -/
 def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .alloc c' base _ gen .. => if c' = c then ⟨base, gen, true⟩ :: hs else hs
@@ -170,8 +161,8 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
   | .preempt c₀ c' hs' => if c' = c then [] else if c₀ = c then hs ++ hs' else hs
   | _ => hs
 
-/-- The handles context `c` holds before event `n`, in order: the events before `n` applied in the order of
-    their indices, the order in which the run takes them. A `pick` reads its handle from this list. -/
+/-- The handles context `c` holds before event `n`, in order: the events before `n` applied in the order of their indices, the order in which the run takes them. A
+    `pick` reads its handle from this list. -/
 def Execution.heldList (x : Execution) (c : Ctx) (n : Nat) : List Handle := ((List.range n).filterMap x.event).foldl (heldStep c) []
 
 /-- How an event changes the locks held (the first fold) and the tickets with their next numbers (the second), as A records them. A release clears a lock only when the releasing context is the one the fold holds for that lock. -/
@@ -236,8 +227,8 @@ def isCrash : Option Ev → Bool
   | some .crash => true
   | _ => false
 
-/-- The update at `u` of the word `l` still holds after the events read so far: it set the word to zero,
-    or every crash after it comes after a persist of the word after it. -/
+/-- The update at `u` of the word `l` still holds after the events read so far: it set the word to zero, or every crash after it comes after a persist of the word
+    after it. -/
 def survivesIn (evs : List Ev) (l : Nat) (u : Nat) : Bool :=
   setsIn evs l evs[u]? ||
     (List.range evs.length).all fun k => !(decide (u < k) && isCrash evs[k]?) ||
@@ -253,8 +244,7 @@ def allocExtent : Option Ev → Option Nat
   | some (.alloc _ _ size ..) => some size
   | _ => none
 
-/-- What the contents of the cell the event creates may pass on to: its label, its owner and its kind, if it
-    creates one. -/
+/-- What the contents of the cell the event creates may pass on to: its label, its owner and its kind, if it creates one. -/
 def allocKey : Option Ev → Option (Nat × Nat × CellKind)
   | some (.alloc _ _ _ _ owner label kind ..) => some (label, owner, kind)
   | _ => none
@@ -263,24 +253,22 @@ def allocKey : Option Ev → Option (Nat × Nat × CellKind)
 def lastKeyAt (evs : List Ev) (b u : Nat) : Option (Nat × Nat × CellKind) :=
   ((List.range u).reverse.find? fun a => allocAt b evs[a]?).bind fun a => allocKey evs[a]?
 
-/-- The contents of a cell with the first label, owner and kind may pass to a cell with the second: the label
-    flows, and owner and kind are the same (as A's `Cell.keepsFor`). -/
+/-- The contents of a cell with the first label, owner and kind may pass to a cell with the second: the label flows, and owner and kind are the same (as A's
+    `Cell.keepsFor`). -/
 def keyFlowsInto : Option (Nat × Nat × CellKind) → Option (Nat × Nat × CellKind) → Bool
   | some a, some b => decide (Flows a.1 b.1) && decide (a.2 = b.2)
   | _, _ => false
 
-/-- The event at `u` creates the cell of the durable region `dur` again and keeps its contents, as A does
-    (`State.keeps`): it creates the region, and the last cell created at its base before it has the same owner
-    and kind and a label that flows into its label. -/
+/-- The event at `u` creates the cell of the durable region `dur` again and keeps its contents, as A does (`State.keeps`): it creates the region, and the last cell
+    created at its base before it has the same owner and kind and a label that flows into its label. -/
 def keepsIn (dur : Option (Nat × Nat)) (evs : List Ev) (u : Nat) : Bool :=
   match dur with
   | some (b, n) => allocAt b evs[u]? && decide (allocExtent evs[u]? = some n) &&
       keyFlowsInto (lastKeyAt evs b u) (allocKey evs[u]?)
   | none => false
 
-/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest
-    update of `l` that still holds, skipping a creation of the durable cell that keeps its contents (under the
-    durable region `dur`); none when there is none and the word holds zero. -/
+/-- The B index of the update a read of the word `l` reads from after the events read so far: the latest update of `l` that still holds, skipping a creation of the
+    durable cell that keeps its contents (under the durable region `dur`); none when there is none and the word holds zero. -/
 def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Nat) : Option Nat :=
   (List.range evs.length).reverse.find? fun u =>
     updatesIn evs l evs[u]? && !keepsIn dur evs u && survivesIn evs l u
@@ -288,10 +276,9 @@ def visibleUpdate (dur : Option (Nat × Nat)) (evs : List Ev) (l : Nat) : Option
 /-- The first `n` events of an execution, in order. -/
 def Execution.upTo (x : Execution) (n : Nat) : List Ev := (List.range n).filterMap x.event
 
-/-- The entries for the bypass after event `i`, from those before it (`L`): a write adds one for its word, an
-    allocation that zeroes its cell and an erasure add one for each word of the cell, each with the context that
-    made it, the word, the index of the update and whether a fence of that context came since; a fence marks the
-    entries of its context; a crash keeps them (a restart flushes no buffer of the core). -/
+/-- The entries for the bypass after event `i`, from those before it (`L`): a write adds one for its word, an allocation that zeroes its cell and an erasure add one
+    for each word of the cell, each with the context that made it, the word, the index of the update and whether a fence of that context came since; a fence marks
+    the entries of its context; a crash keeps them (a restart flushes no buffer of the core). -/
 def Execution.bypassStep (x : Execution) (i : Nat) (L : List (Ctx × Nat × Nat × Bool)) :
     List (Ctx × Nat × Nat × Bool) :=
   match x.event i with
@@ -302,24 +289,22 @@ def Execution.bypassStep (x : Execution) (i : Nat) (L : List (Ctx × Nat × Nat 
   | some (.fence c _) => L.map fun p => if p.1 = c then (p.1, p.2.1, p.2.2.1, true) else p
   | _ => L
 
-/-- The words held before an update that a load running past newer stores may still see after the first `i`
-    events, newest first, as A keeps them (`State.bypass`): the context that updated the word, the word, the
-    index of the update and whether a fence of that context came since. -/
+/-- The words held before an update that a load running past newer stores may still see after the first `i` events, newest first, as A keeps them (`State.bypass`):
+    the context that updated the word, the word, the index of the update and whether a fence of that context came since. -/
 def Execution.bypassAt (x : Execution) : Nat → List (Ctx × Nat × Nat × Bool)
   | 0 => []
   | i + 1 => x.bypassStep i (x.bypassAt i)
 
-/-- The event reads every word from the newest update of it that still holds after the events `pre` (as a
-    transient run of A reads memory as it is): the read of an access, both words of a comparison, the nonce of
-    a cryptographic operation. -/
+/-- The event reads every word from the newest update of it that still holds after the events `pre` (as a transient run of A reads memory as it is): the read of an
+    access, both words of a comparison, the nonce of a cryptographic operation. -/
 def Ev.RfVisible (dur : Option (Nat × Nat)) (pre : List Ev) : Ev → Prop
   | .access _ ev _ _ => ev.kind ≠ .write → ev.rf = visibleUpdate dur pre ev.loc
   | .ctEq _ a b _ fa fb => fa = visibleUpdate dur pre a.base ∧ fb = visibleUpdate dur pre b.base
   | .crypto _ _ nonce _ _ _ nf => nf = nonce.bind fun p => visibleUpdate dur pre p.1
   | _ => True
 
-/-- An instruction step of context `c` that produces no event but its tick; `n` is the index of the
-    context's next event, which is that tick in a run of A (or the size of the run). -/
+/-- An instruction step of context `c` that produces no event but its tick; `n` is the index of the context's next event, which is that tick in a run of A (or the
+    size of the run). -/
 inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Nat) (t : TCtl) : Instr → TCtl → Prop where
   | const (r : Reg) (v : Nat) : Silent x hashf c n t (.const r v) (t.put r v 0).next
   | arith (o : ArithOp) (r a b : Reg) : Silent x hashf c n t (.arith o r a b) (t.put r (o.eval (t.reg a) (t.reg b)) (joinLabel (t.lab a) (t.lab b))).next
@@ -350,15 +335,14 @@ def nextIndex (x : Execution) : List (Nat × Ev) → Nat
   | [] => x.size
   | (i, _) :: _ => i
 
-/-- The choice `ch` of a transient run of context `c` at event `i` fits where the run stands, as A's
-    `TChoice.Fits`, with the bypass B reads off its events. -/
+/-- The choice `ch` of a transient run of context `c` at event `i` fits where the run stands, as A's `TChoice.Fits`, with the bypass B reads off its events. -/
 def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) (fw : List (Nat × Nat)) (t : TCtl) :
     TChoice → Prop
   | .step => ∃ ins, code.instr t.pc = some ins ∧ ins.transient hw.specBarrier hw.specFollowsCode = true ∧
       ins.passable = false
-  | .stale idx => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
-      ∃ c' l' j f, (x.bypassAt i)[idx]? = some (c', l', j, f) ∧
-        ((c' = c ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling = true)
+  | .stale idx => ∃ r k off order ty width c' l' j f, code.instr t.pc = some (.load r k off order ty width) ∧
+      (x.bypassAt i)[idx]? = some (c', l', j, f) ∧
+        ((c' = c ∧ l' = t.addr k off ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling = true)
   | .redirect pc' => hw.specFollowsCode = true →
       (∃ r tg, code.instr t.pc = some (.branch r tg) ∧ (pc' = tg ∨ pc' = t.pc + 1)) ∨
         ∃ tg, code.instr t.pc = some (.jump tg) ∧ pc' = t.pc + 1
@@ -372,8 +356,8 @@ def _root_.Gabbro.Core.Ref.TChoice.FitsB (x : Execution) (code : Code) (hw : Hw)
   | .current _ => (∃ r k off order ty width, code.instr t.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
 
-/-- What may follow the end of a context in domain `dm` from control `t` before a crash: the tick and the touch
-    of its stop, once each, and answers that still arrive. -/
+/-- What may follow the end of a context in domain `dm` from control `t` before a crash: the tick and the touch of its stop, once each, and answers that still
+    arrive. -/
 def StopTail (x : Execution) (hw : Hw) (c : Ctx) (dm : Nat) (t : TCtl) (evs : List (Nat × Ev)) : Prop :=
   (∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨
     p.2 = .tick c (hw.dur .stop (x.uarchAt p.1 (hw.timingCell dm)) (t.view .stop)) ∨

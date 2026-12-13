@@ -40,6 +40,11 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   ticketsAt : (Execution.ofList evs domB dR).ticketsAt τ = (s.ticket, s.nextTicket)
   cells : ∀ b, (Execution.ofList evs domB dR).cellsAt τ b =
     (s.cells b).map fun c => (c.size, c.gen, c.state)
+  startedB : ∀ c', s.started c' = true → c' = 0 ∨ ∃ k c0 d, evs[k]? = some (.spawn c0 c' d) ∧ k < τ ∧
+      ∀ m, k < m → m < τ → evs[m]? ≠ some .crash
+  endedB : ∀ c', s.ended c' = false → ∀ e, e < τ →
+      (evs[e]? = some (.endCtx c') ∨ ∃ c0 hs, evs[e]? = some (.preempt c0 c' hs)) →
+        ∃ k, e ≤ k ∧ k < τ ∧ evs[k]? = some .crash
 
 /-- The update a word shows after the events `pre` (the first `τ` of `evs`) is an update among them, and A's word
     holds its value. -/

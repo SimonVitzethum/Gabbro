@@ -15,7 +15,7 @@ namespace Gabbro.Core.Ref
 theorem textbook_satisfiable :
     ∃ init steps, steps ≠ [] ∧ SpatiallySafe init steps ∧ TemporallySafe init steps ∧
       NoStaleEffect init steps ∧ CtxEndsClean init steps := by
-  rcases refSatisfyingRunNonTrivial with ⟨_, dom, dur, steps, hne, _, _, hmem, _, htoctou, hleak, _⟩
+  rcases refSatisfyingRunNonTrivial with ⟨_, dom, dur, steps, hne, _, _, _, _, _, _, hmem, _, htoctou, hleak, _⟩
   exact ⟨State.empty dom dur, steps, hne, memorySafe_spatial (State.empty dom dur) steps hmem,
     memorySafe_temporal (State.empty dom dur) steps hmem,
     toctouFree_noStale (State.empty dom dur) steps htoctou,

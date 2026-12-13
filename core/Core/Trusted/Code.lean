@@ -4,39 +4,38 @@ public import Core.Trusted.Instr
 public import Core.Trusted.RunGuarantees
 public import Core.Trusted.Platform.Hardware
 
-/- Machine A executes code. The state of a run is the reference state together with the control of every context: its address and its registers. Every instruction has one fixed meaning: it
-  performs at most one reference step, the step the instruction names with the values in its registers, and moves the address on. Nothing is guarded: an access through a handle the context
-  does not hold, a lock taken at a wrong rank, a key read as data — each is executed and shows as a violated guarantee of its step. The runtime parts of the language are fixed here too: an
-  allocation takes an address range that overlaps no cell still in use, a load returns the current word (sequentially consistent) and names the write it read when that write still holds the
-  word, and a lock is taken only when it is free and in the order of the tickets its waiters drew. The outside acts freely between any two steps: it answers every asked question with any
-  payload, an outside party writes any word of any cell it holds a writable handle to, and a crash restarts every context while the memory falls back to its durable contents. Durations are the
-  hardware's: a run is taken under one assignment `dur` of durations to instructions, and they depend on the state of the domain's timing cell, which every instruction changes by what it is
-  and the address it accesses. The hardware speculates: at any point it may execute code of a context transiently, from any address, with the context's registers and the current memory; that
-  changes nothing but the timing cell; a fence stops it only on hardware with a speculation barrier, and its accesses reach any word. The outside may set the state of every timing cell it
-  shares at any time (other software on the same core or cache).
--/
+/- Machine A executes code. The state of a run is the reference state together with the control of every context: its address and its registers. Every instruction
+   has one fixed meaning: it performs at most one reference step, the step the instruction names with the values in its registers, and moves the address on. Nothing
+   is guarded: an access through a handle the context does not hold, a lock taken at a wrong rank, a key read as data — each is executed and shows as a violated
+   guarantee of its step. The runtime parts of the language are fixed here too: an allocation takes an address range that overlaps no cell still in use, a load
+   returns the current word (sequentially consistent) and names the write it read when that write still holds the word, and a lock is taken only when it is free and
+   in the order of the tickets its waiters drew. The outside acts freely between any two steps: it answers every asked question with any payload, an outside party
+   writes any word of any cell it holds a writable handle to, and a crash restarts every context while the memory falls back to its durable contents. Durations are
+   the hardware's: a run is taken under one assignment `dur` of durations to instructions, and they depend on the state of the domain's timing cell, which every
+   instruction changes by what it is and the address it accesses. The hardware speculates: at any point it may execute code of a context transiently, from any
+   address, with the context's registers and the current memory; that changes nothing but the timing cell; a fence stops it only on hardware with a speculation
+   barrier, and its accesses reach any word. The outside may set the state of every timing cell it shares at any time (other software on the same core or cache). -/
 
 @[expose] public section
 
 namespace Gabbro.Core.Ref
 
-/-- The control of one context: its address and its registers. `lab` is the label of the value in each
-    number register: the label of the data it was computed from. -/
+/-- The control of one context: its address and its registers. `lab` is the label of the value in each number register: the label of the data it was computed from. -/
 structure Ctl where
   pc : Nat
   reg : Reg → Nat
   cap : Reg → Cap
   msg : Reg → Option Msg
   lab : Reg → Nat
-  /-- The number register holds the direct result of a release function (a keyed hash `mac`, a comparison
-      in constant time): only such a value may leave as a declared release. -/
+    /-- The number register holds the direct result of a release function (a keyed hash `mac`, a comparison in constant time): only such a value may leave as a
+      declared release. -/
   rel : Reg → Bool
-  /-- The number of answers the reference state had received in this start when the context last took into
-      message register `m`: an answer received at a later position is one the context has not taken. -/
+    /-- The number of answers the reference state had received in this start when the context last took into message register `m`: an answer received at a later
+      position is one the context has not taken. -/
   taken : Reg → Nat := fun _ => 0
 
-/-- The handle an empty handle register holds: read-only and with no rights; it grants nothing a context does
-    not hold already (an allocation at address zero, generation zero, shares its address and generation). -/
+/-- The handle an empty handle register holds: read-only and with no rights; it grants nothing a context does not hold already (an allocation at address zero,
+    generation zero, shares its address and generation). -/
 def noCap : Cap := { loc := 0, gen := 0, write := false }
 
 /-- The control of context `c` at its entry. -/
@@ -47,14 +46,13 @@ def Ctl.init (code : Code) (c : Ctx) : Ctl :=
 /-- Continue at the next address. -/
 def Ctl.next (l : Ctl) : Ctl := { l with pc := l.pc + 1 }
 
-/-- The control after a domain switch: the next instruction, with every register empty (no value, label,
-    handle or message of the old domain stays in a register; data passes between domains only through memory). -/
+/-- The control after a domain switch: the next instruction, with every register empty (no value, label, handle or message of the old domain stays in a register;
+    data passes between domains only through memory). -/
 def Ctl.cleared (l : Ctl) : Ctl :=
   { pc := l.pc + 1, reg := fun _ => 0, cap := fun _ => noCap, msg := fun _ => none, lab := fun _ => 0,
     rel := fun _ => false }
 
-/-- Set a register to a value of label `lb`, a word: the register keeps its low 64 bits, as the hardware does;
-    it is no result of a release function. -/
+/-- Set a register to a value of label `lb`, a word: the register keeps its low 64 bits, as the hardware does; it is no result of a release function. -/
 def Ctl.set (l : Ctl) (r : Reg) (v lb : Nat) : Ctl :=
   { l with reg := upd l.reg r (v % 2 ^ 64), lab := upd l.lab r lb, rel := upd l.rel r false }
 
@@ -93,9 +91,8 @@ def newestReceived (s : State) (c : Ctx) (q : Nat) : Option Msg :=
 /-- The address an access through handle register `k` and offset register `off` names, modulo `2 ^ 64`. -/
 def Ctl.addr (l : Ctl) (k off : Reg) : Loc := wrapLoc ((l.cap k).loc + l.reg off)
 
-/-- The meaning of one instruction of context `c` with control `l` in reference state `s`: the reference
-    step it performs (`none`: no step) and the control after it. `d` is the hardware's duration of the
-    instruction. -/
+/-- The meaning of one instruction of context `c` with control `l` in reference state `s`: the reference step it performs (`none`: no step) and the control after it.
+    `d` is the hardware's duration of the instruction. -/
 inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → Option Step → Ctl → Prop where
   | const (r : Reg) (n : Nat) : Exec hw s c l d (.const r n) none (l.set r n 0).next
   | arith (o : ArithOp) (r : Reg) (a : Reg) (b : Reg) : Exec hw s c l d (.arith o r a b) none (l.set r (o.eval (l.reg a) (l.reg b)) (joinLabel (l.lab a) (l.lab b))).next
@@ -179,10 +176,10 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
       Exec hw s c l d (.mac r key data purpose) (some (.crypto c (l.cap key) none purpose none d))
         (l.setRel r (hw.mac (hw.keyOf (l.cap key).loc (l.cap key).gen) (l.reg data)) (l.lab data)).next
   | flushTiming : Exec hw s c l d .flushTiming none l.next
-  | preempt (r : Reg) : l.reg r ≠ c ∧ (∀ lk rk, s.locks lk ≠ some (l.reg r, rk)) ∧ (∀ lk, s.ticket (l.reg r) lk = none) →
+  | preempt (r : Reg) : l.reg r ≠ c ∧ s.started (l.reg r) = true ∧ s.ended (l.reg r) = false ∧ (∀ lk rk, s.locks lk ≠ some (l.reg r, rk)) ∧ (∀ lk, s.ticket (l.reg r) lk = none) →
       Exec hw s c l d (.preempt r) (some (.preempt c (l.reg r))) (l.set r (distinct (s.held (l.reg r))).length 0).next
-  /-- An allocation no base admits (every aligned base overlaps a live cell, holds one, runs past the address word, or meets
-      the durable region without being exactly it): the instruction still runs, creates nothing, and the handle register gets `noCap`. -/
+    /-- An allocation no base admits (every aligned base overlaps a live cell, holds one, runs past the address word, or meets the durable region without being exactly
+      it): the instruction still runs, creates nothing, and the handle register gets `noCap`. -/
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       (¬ ∃ base, (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
         (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) ∧
@@ -210,19 +207,21 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         ((l.withCap k noCap).set st 0 0)
 
-/-- The outside steps in state `s`: a message to any running context, with any question and any payload that is a word (asked or not) and the label the text declares for answers to its question
-    (`Decl.qlabel`), a relaxed write of an outside party, a crash when the hardware or the host may stop the machine, and a fault of the memory when the hardware has one. A confined party
-    (`conf`: its hardware row confines it, by an IOMMU or by the host's memory protection) writes only through writable handles it holds, on the pages the cell of the handle's generation touches
-    (the protection maps whole pages: a write beside the cell on such a page breaks memory safety, so a program gives an outside party only cells that fill their pages), inside the cell to a
-    slot of its layout (into executable memory too, where it was given a writable handle to it, which breaks memory safety); it keeps its handle when the program frees or quarantines the cell (a
-    device keeps its mapping), so its write may come after the end of the cell, which breaks memory safety: a program ends no cell an outside party may still write (as in B), unless it revokes
-    the cell, which takes the mapping away (an unmapping, `State.revoked`); an unconfined party (a bus master without an IOMMU) writes any word of any cell, which breaks memory safety
-    (`MemorySafe`), so only programs whose rows confine every outside party can be accepted. An outside party (the host, a device) may also provide memory: it allocates a fresh data cell of
-    whole pages (a host maps and a device window covers whole pages; no key, never executable, of the label the party may receive, laid out as plain words, `rawLayout`: the host maps words and
-    chooses no types) outside the durable region the text declares (the durable contents belong to the program alone) and grants it to a context of the program or shares it with one (a region
-    the host maps, a window of device registers), never to a context that runs a declared device: no party outside can add a cell to what a device unit holds (a DMA device cannot add an IOMMU
-    mapping). Memory once provided stays: a host or device that takes it back (unmapping it, unplugging it) stops the machine, which is a crash of the host (`Hw.crashes`), never a step the
-    program sees. -/
+/-- The outside steps in state `s`: a message to any running context, with any question and any payload that is a word (asked or not) and the label the text declares
+    for answers to its question (`Decl.qlabel`), a relaxed write of an outside party, a crash when the hardware or the host may stop the machine, and a fault of the
+    memory when the hardware has one. A confined party (`conf`: its hardware row confines it, by an IOMMU or by the host's memory protection) writes only through
+    writable handles it holds, on the pages the cell of the handle's generation touches (the protection maps whole pages: a write beside the cell on such a page
+    breaks memory safety, so a program gives an outside party only cells that fill their pages), inside the cell to a slot of its layout (into executable memory too,
+    where it was given a writable handle to it, which breaks memory safety); it keeps its handle when the program frees or quarantines the cell (a device keeps its
+    mapping), so its write may come after the end of the cell, which breaks memory safety: a program ends no cell an outside party may still write (as in B), unless
+    it revokes the cell, which takes the mapping away (an unmapping, `State.revoked`); an unconfined party (a bus master without an IOMMU) writes any word of any
+    cell, which breaks memory safety (`MemorySafe`), so only programs whose rows confine every outside party can be accepted. An outside party (the host, a device)
+    may also provide memory: it allocates a fresh data cell of whole pages (a host maps and a device window covers whole pages; no key, never executable, of the
+    label the party may receive, laid out as plain words, `rawLayout`: the host maps words and chooses no types) outside the durable region the text declares (the
+    durable contents belong to the program alone) and grants it to a context of the program or shares it with one (a region the host maps, a window of device
+    registers), never to a context that runs a declared device: no party outside can add a cell to what a device unit holds (a DMA device cannot add an IOMMU
+    mapping). Memory once provided stays: a host or device that takes it back (unmapping it, unplugging it) stops the machine, which is a crash of the host
+    (`Hw.crashes`), never a step the program sees. -/
 def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : Bool) (s : State) : Step → Prop
   | .recv c m => s.started c = true ∧ m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64
   | .access c cap ev a dur => decl.outside c = true ∧
@@ -245,25 +244,22 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .share c d cap => decl.outside c = true ∧ decl.outside d = false ∧ Usable s c cap ∧ decl.device d = false
   | _ => False
 
-/-- The state of a code run: the reference state, the control of every context, and the state of every
-    timing cell of the hardware. -/
+/-- The state of a code run: the reference state, the control of every context, and the state of every timing cell of the hardware. -/
 structure CSys where
   ref : State
   ctl : Ctx → Ctl
   uarch : Nat → Nat
-  /-- The program's steps so far, each by its context and duration: what a clock that is not
-      time-partitioned depends on. -/
+    /-- The program's steps so far, each by its context and duration: what a clock that is not time-partitioned depends on. -/
   timeline : List (Ctx × Nat)
 
 /-- The run is final when every started context of the program has ended. -/
 def CodeFinal (decl : Decl) (u : CSys) : Prop :=
   ∀ c, u.ref.started c = true → decl.outside c = false → u.ref.ended c = true
 
-/-- Whether another context or the outside can see a step of a context: an access to a cell that was ever
-    shared, or an atomic access, and every step that synchronises, talks to the outside, passes authority,
-    starts or ends a context or makes memory durable. A plain access to a cell only its context holds, the
-    creation and the release of such a cell, the erasure, quarantining, revoking or protecting of such a
-    cell, a cryptographic step and the check of a clause are private. -/
+/-- Whether another context or the outside can see a step of a context: an access to a cell that was ever shared, or an atomic access, and every step that
+    synchronises, talks to the outside, passes authority, starts or ends a context or makes memory durable. A plain access to a cell only its context holds, the
+    creation and the release of such a cell, the erasure, quarantining, revoking or protecting of such a cell, a cryptographic step and the check of a clause are
+    private. -/
 def visibleTo (s : State) : Option Step → Bool
   | none => false
   | some (.access _ cap ev _ _) => ev.order.atomic || s.sharedCells.contains cap.loc
@@ -290,10 +286,9 @@ def touchAddr (l : Ctl) : Instr → Nat
   | .swap _ k off .. => l.addr k off
   | _ => 0
 
-/-- What an instruction reaches besides its memory access: the bases of the cells it names by handle register,
-    the addresses it reads or writes from a number register (a nonce, the destination of a wrap) and the entries
-    of the runtime's bookkeeping it reaches by number (an index into the held handles, a question, a context):
-    their lines are what it touches. -/
+/-- What an instruction reaches besides its memory access: the bases of the cells it names by handle register, the addresses it reads or writes from a number
+    register (a nonce, the destination of a wrap) and the entries of the runtime's bookkeeping it reaches by number (an index into the held handles, a question, a
+    context): their lines are what it touches. -/
 def cellBases (l : Ctl) : Instr → List Nat
   | .free k | .quarantine k | .revoke k | .erase k | .persist k => [(l.cap k).loc]
   | .protect k => [(l.cap k).loc]
@@ -320,8 +315,7 @@ def ctlView (l : Ctl) (i : Instr) : View := ⟨l.pc, l.reg, touchAddr l i, cellB
 def touchOf (l l' : Ctl) (i : Instr) : Touch :=
   ⟨l.pc, l'.pc, touchAddr l i, l.reg, l'.reg, cellBases l i, takenPayload l' i⟩
 
-/-- The word a reference step writes, with its value: what a later load of a transient run may be forwarded from
-    the store buffer. -/
+/-- The word a reference step writes, with its value: what a later load of a transient run may be forwarded from the store buffer. -/
 def Step.stores : Option Step → List (Loc × Nat)
   | some (.access _ _ ev _ _) => if ev.kind.writes then [(ev.loc, ev.value)] else []
   | _ => []

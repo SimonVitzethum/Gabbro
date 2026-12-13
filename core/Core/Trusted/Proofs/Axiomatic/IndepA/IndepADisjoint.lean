@@ -94,13 +94,17 @@ theorem runDisjoint_spatial : Spatial runDisjoint := by
   rcases runDisjoint_event i _ hacc with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
 
 theorem runDisjoint_temporal : Temporal runDisjoint := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩
     · cases heq
       cases huses
     · cases heq
       cases huses
+  · intro i c key dest hev
+    rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c key nl v purpose algo dur nf hev
+    rcases runDisjoint_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
     exact False.elim (runDisjoint_noEnds f base gen hf)
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb
@@ -114,6 +118,7 @@ theorem runDisjoint_not_disjoint : ¬ Disjoint runDisjoint := by
   have ha1 : runDisjoint.Created 1 5 10 0 0 0 CellKind.data 0 := ⟨0, 0, _, rfl⟩
   have hdisj := h 0 1 0 10 0 0 0 CellKind.data 0 5 10 0 0 0 CellKind.data 0 ha0 ha1
     (by omega) (by omega) (by omega)
+  obtain ⟨_, _, hdisj⟩ := hdisj
   rcases hdisj with ⟨f, hends, _⟩ | ⟨f, hends, _⟩ | hcr | hcr
   · obtain ⟨c, hh, d, hev, hb, hg⟩ := hends
     exact runDisjoint_noEnds f 0 0 (Or.inl ⟨c, hh, d, hev, hb, hg⟩)

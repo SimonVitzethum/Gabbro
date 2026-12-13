@@ -50,7 +50,9 @@ theorem refCrashConsistentViolated : ∃ decl init steps, ¬ CrashConsistent dec
 /-- One non-empty run satisfies every original and every new guarantee together. -/
 theorem refSatisfyingRunAll :
     ∃ decl dom dur steps, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
-      (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧
+      (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧ decl.recover = (fun img => decide (img 0 = 0)) ∧
+      decl.memLimit = (fun _ => some 64) ∧ decl.holdLimit = (fun _ => some 1000) ∧ (∃ k : Nat, steps[k]? = some Step.crash) ∧
+      (∃ i j : Nat, ∃ c l r, steps[i]? = some (Step.lockAcquire c l r) ∧ steps[j]? = some (Step.lockRelease c l) ∧ i < j) ∧
       MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
       ToctouFree (State.empty dom dur) steps ∧
       LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
@@ -66,18 +68,18 @@ theorem refSatisfyingRunAll :
   let allocStep : Step := .alloc 0 1 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false
   let accessStep : Step := .access 0 cap ev none 0
   let init : State := State.empty (fun _ => 0)
-  let steps : Run := [allocStep, accessStep]
+  let steps : Run := [allocStep, accessStep, .lockWait 0 1, .lockAcquire 0 1 0, .lockRelease 0 1, .crash]
   let dataCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
-  refine ⟨trivialDecl, fun _ => 0, none, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨pinnedDecl, fun _ => 0, none, steps, ?_, ?_, ?_, rfl, rfl, rfl, ⟨5, rfl⟩, ⟨3, 4, 0, 1, 0, rfl, rfl, by omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
-    change [allocStep, accessStep] = [] at h
+    change [allocStep, accessStep, Step.lockWait 0 1, Step.lockAcquire 0 1 0, Step.lockRelease 0 1, Step.crash] = [] at h
     cases h
   · exact ⟨allocStep, List.mem_cons_self, Option.some_ne_none _⟩
   · exact ⟨allocStep, List.mem_cons_self, Or.inr rfl⟩
-  · apply allSteps_double_of
-    · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
+  · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_)))))
+    · refine ⟨?_, ?_, ?_, fun h => (by cases h), by omega, by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, ?_, fun _ _ hd => (by cases hd)⟩
       · intro b cell hmem hlive
         change none = some cell at hmem
         cases hmem
@@ -93,55 +95,222 @@ theorem refSatisfyingRunAll :
           omega
         · simp only [hoff, Nat.lt_irrefl, ite_false] at hl
           cases hl
-    · constructor
-      · constructor
+      · intro off ty w hl
+        simp only at hl
+        by_cases hoff : off < 1
+        · simp only [hoff, ite_true] at hl
+          injection hl with hp
+          cases hp
+          omega
+        · simp only [hoff, Nat.lt_irrefl, ite_false] at hl
+          cases hl
+    · refine ⟨?_, ?_, dataCell, rfl, Nat.le_refl 1, Nat.lt_succ_self 1, ?_, rfl, ?_⟩
+      · refine ⟨?_, dataCell, rfl, rfl, rfl⟩
         · change cap ∈ [cap]
-          simp only [List.mem_cons]
-          left
-          trivial
-        · exact ⟨dataCell, rfl, rfl, rfl⟩
-      · refine ⟨dataCell, rfl, Nat.le_refl 1, Nat.lt_succ_self 1, ?_, ?_, ?_⟩
-        · intro hwrite
-          rfl
-        · rfl
-        · intro hwrite
-          rfl
+          exact List.mem_cons_self
+      · change (1 : Nat) < 2 ^ 64
+        omega
+      · intro hwrite
+        rfl
+      · intro hwrite
+        rfl
+    · exact True.intro
+    · exact True.intro
+    · exact True.intro
+    · exact True.intro
   · exact raceFree_of_cells (Nat.le_of_ble_eq_true rfl)
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro)))))
+  · exact allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro)))))
+  · exact allSteps_cons_of True.intro (allSteps_cons_of (by first | exact True.intro | exact noDownFlowAt_access rfl) (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro)))))
   · refine ⟨?_, ?_, ?_, ?_⟩
-    · apply allSteps_double_of
-      · trivial
+    · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_)))))
+      · exact True.intro
       · intro cell hc
         change some dataCell = some cell at hc
         cases hc
         intro h
         cases h
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
+      · exact True.intro
     · intro i j _ _ dest _ _ ev _ _ hi
-      have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
+      have hlt : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
     · intro i j _ _ dest _ a b _ hi
-      have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
+      have hlt : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
     · intro i j _ _ dest _ via hi
-      have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
+      have hlt : i < 6 := (List.getElem?_eq_some_iff.mp hi).1
       interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · apply allSteps_double_of <;> change True <;> trivial
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
+  · exact allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro)))))
+  · exact allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro)))))
+  · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_)))))
+    · exact True.intro
+    · exact True.intro
+    · rfl
+    · refine ⟨?_, rfl, ?_, rfl⟩
+      · intro l' r' hl
+        change (none : Option (Ctx × Nat)) = some (0, r') at hl
+        cases hl
+      · intro r hr
+        change (none : Option Nat) = some r at hr
+        cases hr
+    · exact ⟨0, rfl⟩
+    · exact True.intro
+  · exact allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro)))))
+  · exact allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro)))))
   · refine ⟨?_, requiredOrdered_of_all rfl⟩
-    apply allSteps_double_of <;> change True <;> trivial
-  · apply allSteps_double_of <;> change True <;> trivial
-  · apply allSteps_double_of <;> change True <;> trivial
-  · exact boundsMet_trivial
-  · refine allSteps_double_of init allocStep accessStep trivial ⟨rfl, ?_, ?_⟩
-    · intro i hi
-      cases hi
-    · intro _ hk
-      cases hk
+    exact allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro)))))
+  · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_)))))
+    · exact True.intro
+    · exact True.intro
+    · exact True.intro
+    · exact True.intro
+    · exact True.intro
+    · intro img himg
+      change decide (img 0 = 0) = true
+      change (∀ l, img l = (accessStep.apply (allocStep.apply init)).durable l ∨
+        (l, img l) ∈ (accessStep.apply (allocStep.apply init)).dirty) at himg
+      have h0 := himg 0
+      have hdurable : (accessStep.apply (allocStep.apply init)).durable 0 = 0 := rfl
+      have hdirty : (accessStep.apply (allocStep.apply init)).dirty = [(1, 5)] := rfl
+      rcases h0 with h0 | h0
+      · rw [h0, hdurable]
+        exact decide_eq_true rfl
+      · rw [hdirty] at h0
+        simp only [List.mem_singleton] at h0
+        have hfst := congrArg Prod.fst h0
+        cases hfst
+  · exact allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_cons_of True.intro (allSteps_singleton_of _ _ True.intro)))))
+  · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_)))))
+    · apply boundsMetAt_pinned
+      · apply liveWithin64_of_le_one
+        · intro b hb
+          have hb1 : b ∈ ([1] : List Nat) := hb
+          simp only [List.mem_singleton] at hb1
+          exact hb1
+        · intro b hb cell hc
+          have hb1 : b ∈ ([1] : List Nat) := hb
+          simp only [List.mem_singleton] at hb1
+          subst hb1
+          change some dataCell = some cell at hc
+          cases hc
+          exact Nat.le_refl 1
+      · intro l c rank hl
+        change (none : Option (Ctx × Nat)) = some (c, rank) at hl
+        cases hl
+      · intro c d h
+        simp only [allocStep] at h
+        cases h
+    · apply boundsMetAt_pinned
+      · apply liveWithin64_of_le_one
+        · intro b hb
+          have hb1 : b ∈ ([1] : List Nat) := hb
+          simp only [List.mem_singleton] at hb1
+          exact hb1
+        · intro b hb cell hc
+          have hb1 : b ∈ ([1] : List Nat) := hb
+          simp only [List.mem_singleton] at hb1
+          subst hb1
+          change some dataCell = some cell at hc
+          cases hc
+          exact Nat.le_refl 1
+      · intro l c rank hl
+        change (none : Option (Ctx × Nat)) = some (c, rank) at hl
+        cases hl
+      · intro c d h
+        simp only [accessStep] at h
+        cases h
+    · apply boundsMetAt_pinned
+      · apply liveWithin64_of_le_one
+        · intro b hb
+          have hb1 : b ∈ ([1] : List Nat) := hb
+          simp only [List.mem_singleton] at hb1
+          exact hb1
+        · intro b hb cell hc
+          have hb1 : b ∈ ([1] : List Nat) := hb
+          simp only [List.mem_singleton] at hb1
+          subst hb1
+          change some dataCell = some cell at hc
+          cases hc
+          exact Nat.le_refl 1
+      · intro l c rank hl
+        change (none : Option (Ctx × Nat)) = some (c, rank) at hl
+        cases hl
+      · intro c d h
+        cases h
+    · apply boundsMetAt_pinned
+      · apply liveWithin64_of_le_one
+        · intro b hb
+          have hb1 : b ∈ ([1] : List Nat) := hb
+          simp only [List.mem_singleton] at hb1
+          exact hb1
+        · intro b hb cell hc
+          have hb1 : b ∈ ([1] : List Nat) := hb
+          simp only [List.mem_singleton] at hb1
+          subst hb1
+          change some dataCell = some cell at hc
+          cases hc
+          exact Nat.le_refl 1
+      · intro l c rank hl
+        by_cases hl1 : l = 1
+        · subst hl1
+          change some (0, 0) = some (c, rank) at hl
+          injection hl with hcr
+          cases hcr
+          exact ⟨Nat.zero_le 1000, Nat.zero_le 1000⟩
+        · simp only [Step.apply, upd, hl1] at hl
+          cases hl
+      · intro c d h
+        cases h
+    · apply boundsMetAt_pinned
+      · apply liveWithin64_of_le_one
+        · intro b hb
+          have hb1 : b ∈ ([1] : List Nat) := hb
+          simp only [List.mem_singleton] at hb1
+          exact hb1
+        · intro b hb cell hc
+          have hb1 : b ∈ ([1] : List Nat) := hb
+          simp only [List.mem_singleton] at hb1
+          subst hb1
+          change some dataCell = some cell at hc
+          cases hc
+          exact Nat.le_refl 1
+      · intro l c rank hl
+        by_cases hl1 : l = 1
+        · subst hl1
+          change (none : Option (Ctx × Nat)) = some (c, rank) at hl
+          cases hl
+        · simp only [Step.apply, upd, hl1] at hl
+          cases hl
+      · intro c d h
+        cases h
+    · apply boundsMetAt_pinned
+      · apply liveWithin64_of_le_one
+        · intro b hb
+          have hb1 : b ∈ ([] : List Nat) := hb
+          cases hb1
+        · intro b hb cell hc
+          have hb1 : b ∈ ([] : List Nat) := hb
+          cases hb1
+      · intro l c rank hl
+        change (none : Option (Ctx × Nat)) = some (c, rank) at hl
+        cases hl
+      · intro c d h
+        cases h
+  · refine allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_cons_of ?_ (allSteps_singleton_of _ _ ?_)))))
+    · exact True.intro
+    · refine ⟨rfl, ?_, ?_⟩
+      · intro i hi
+        cases hi
+      · intro _ hk
+        cases hk
+    · exact True.intro
+    · exact True.intro
+    · exact True.intro
+    · exact True.intro
+
 
 theorem refNonEmpty2 : RefNonEmptyStatement2 := by
   refine ⟨refLockDisciplineViolated, refAskProvenanceViolated, refConstTimeViolated,

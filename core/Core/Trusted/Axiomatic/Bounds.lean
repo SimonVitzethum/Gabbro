@@ -3,10 +3,9 @@ module
 public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Axiomatic.Execution
 
-/- Further guarantees of machine B stated over the event graph alone: memory limits (at every event, the cells a domain owns that are alive there take together at most the domain's declared
-  limit), labels of stored data (no write stores data above the label of its cell), outside clearance (no handle granted to an outside party names a cell above the party's clearance), shares
-  kept to their parties, hold limits of locks, declared clauses kept, and typed access.
--/
+/- Further guarantees of machine B stated over the event graph alone: memory limits (at every event, the cells a domain owns that are alive there take together at
+   most the domain's declared limit), labels of stored data (no write stores data above the label of its cell), outside clearance (no handle granted to an outside
+   party names a cell above the party's clearance), shares kept to their parties, hold limits of locks, declared clauses kept, and typed access. -/
 
 @[expose] public section
 
@@ -20,9 +19,8 @@ def Execution.allocSize (x : Execution) (a : Nat) : Nat :=
   | some (.alloc _ _ size _ _ _ _ _ _ _) => size
   | _ => 0
 
-/-- Memory limits: at every event `i`, every duplicate-free list of creation events of cells owned by a
-    domain with a declared limit, made since the machine last started and alive at `i`, has sizes summing
-    to at most that limit (a crash restarts the machine, so each start has the whole limit). -/
+/-- Memory limits: at every event `i`, every duplicate-free list of creation events of cells owned by a domain with a declared limit, made since the machine last
+    started and alive at `i`, has sizes summing to at most that limit (a crash restarts the machine, so each start has the whole limit). -/
 def MemoryWithin (x : Execution) (limit : Nat → Option Nat) : Prop :=
   ∀ i d lim, limit d = some lim → ∀ cs : List Nat, cs.Nodup →
     (∀ a ∈ cs, ∃ c base size gen label kind purpose dur ly,
@@ -30,8 +28,7 @@ def MemoryWithin (x : Execution) (limit : Nat → Option Nat) : Prop :=
         x.LiveAt i base gen ∧ ¬ x.CrashBetween a i) →
     (cs.map x.allocSize).sum ≤ lim
 
-/-- `lb` is the label of the cell of handle `h`: the label its creation gave it, or zero when no event
-    created it. -/
+/-- `lb` is the label of the cell of handle `h`: the label its creation gave it, or zero when no event created it. -/
 def Execution.CellLabel (x : Execution) (h : Handle) (lb : Nat) : Prop :=
   (∃ a size owner kind purpose, x.Created a h.base size h.gen owner lb kind purpose) ∨
   ((∀ a size owner l kind purpose, ¬ x.Created a h.base size h.gen owner l kind purpose) ∧ lb = 0)
@@ -40,11 +37,10 @@ def Execution.CellLabel (x : Execution) (h : Handle) (lb : Nat) : Prop :=
 def StoresWithinLabel (x : Execution) : Prop :=
   ∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel h lb → Flows e.label lb
 
-/-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches
-    one at all (a key leaves only by wrap), and every cell that reaches one fills its pages, as in A; and a
-    grant or share by a context of the program to one of the program goes to one that runs: `0` or one
-    spawned before with no crash since, and neither ended nor forced out since its last crash; and no context
-    spawns an outside party (so none forces one out), as in A: forcing out a guest never stops a bus master. -/
+/-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches one at all (a key leaves only by wrap), and every cell that
+    reaches one fills its pages, as in A; and a grant or share by a context of the program to one of the program goes to one that runs: `0` or one spawned before
+    with no crash since, and neither ended nor forced out since its last crash; and no context spawns an outside party (so none forces one out), as in A: forcing out
+    a guest never stops a bus master. -/
 def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
   (∀ i c d h, ((∃ a, x.event i = some (.grant c d h a)) ∨ x.event i = some (.share c d h)) →
     outside d = true → (∃ a size owner l k purpose, x.Created a h.base size h.gen owner l k purpose) ∧
@@ -69,10 +65,9 @@ def SharesConfined (x : Execution) : Prop :=
 /-- The duration of the event at `k`, or zero. -/
 def Execution.durAt (x : Execution) (k : Nat) : Nat := (x.event k).elim 0 Ev.duration
 
-/-- Hold-time limits, measured as in A in the domain of the holder: while a context holds a lock it
-    acquired at `i`, the events that contexts of its domain perform after `i` and before the lock is
-    released take together at most the lock's declared limit; and the holder does not switch domain while
-    it holds the lock (else the time it holds it in another domain would count nowhere). -/
+/-- Hold-time limits, measured as in A in the domain of the holder: while a context holds a lock it acquired at `i`, the events that contexts of its domain perform
+    after `i` and before the lock is released take together at most the lock's declared limit; and the holder does not switch domain while it holds the lock (else
+    the time it holds it in another domain would count nowhere). -/
 def HoldWithin (x : Execution) (holdLimit : Nat → Option Nat) : Prop :=
   ∀ i c l rank lim, x.event i = some (.lockAcquire c l rank) → holdLimit l = some lim →
     (∀ ks : List Nat, ks.Nodup →
@@ -86,17 +81,15 @@ def HoldWithin (x : Execution) (holdLimit : Nat → Option Nat) : Prop :=
 def ClausesKept (x : Execution) : Prop :=
   ∀ i c holds, x.event i = some (.clause c holds) → holds = true
 
-/-- Typed memory: every access goes, at its offset at or above the base of its cell, to a slot the layout of the cell declares with
-    exactly the type and width of the access, which ends inside the cell, as A's layouts fit their cells, and
-    no write goes to a cell of code (writable memory is never
-    executable, as A's memory safety says); and a free or an erasure, which overwrite the whole cell, goes
-    through a handle with the right to write, as in A; and an allocation lies apart from the durable region or
-    is exactly it, as in A. -/
+/-- Typed memory: every access goes, at its offset at or above the base of its cell, to a slot the layout of the cell declares with exactly the type and width of the
+    access, which ends inside the cell, as A's layouts fit their cells, and no write goes to a cell of code (writable memory is never executable, as A's memory
+    safety says); and a free or an erasure, which overwrite the whole cell, goes through a handle with the right to write, as in A; and an allocation lies apart from
+    the durable region or is exactly it, as in A. -/
 def Typed (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∃ n c size owner label kind purpose dur ly,
       x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly) ∧ h.base ≤ e.loc ∧
-        ly (e.loc - h.base) = some (e.ty, e.width) ∧ e.loc - h.base + e.width ≤ size ∧
+        ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧ e.loc - h.base + e.width ≤ size ∧
         (e.kind.writes = true → kind ≠ .code)) ∧
   (∀ i c h d, x.event i = some (.free c h d) → h.write = true) ∧
   (∀ i c h, x.event i = some (.erase c h) → h.write = true) ∧
