@@ -109,7 +109,7 @@ private meta def dataDecisionApps (body : Expr) : Array (Name × Array Expr) := 
   apps.get
 
 /-- The index of the binder of `goal` in `binders` when `goal` is exactly that binder. -/
-private def fvarBinderIndex : Nat → List Expr → Expr → Option Nat
+private meta def fvarBinderIndex : Nat → List Expr → Expr → Option Nat
   | _, [], _ => none
   | i, .fvar bid :: rest, .fvar fid =>
     if bid == fid then some i else fvarBinderIndex (i + 1) rest (.fvar fid)
@@ -121,11 +121,11 @@ private def fvarBinderIndex : Nat → List Expr → Expr → Option Nat
     `fuel` bounds the wrapper chain (a recursive helper does not loop the search). -/
 private meta def decideThrough (fuel : Nat) (c : Name) : MetaM (Option Nat) := do
   let env ← getEnv
-  let some (.defnInfo d) := env.find? c | return none
-  match d.value? true with
+  let some info := env.find? c | return none
+  match info.value? true with
   | none => return none
   | some body =>
-    let viaTelescope ← Lean.Meta.forallTelescope d.type fun binders _ => do
+    let viaTelescope ← Lean.Meta.forallTelescope info.type fun binders _ => do
       for goal in dataDecisionGoals body do
         match fvarBinderIndex 0 binders.toList goal with
         | some k => return some k
