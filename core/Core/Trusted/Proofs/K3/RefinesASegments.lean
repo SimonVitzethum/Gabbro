@@ -274,26 +274,29 @@ theorem releases_false {h : Hw} {o : List (Option (impl M0 p0 h).Label)}
         (impl M0 p0 h).endsAll (some sendLabel : Option (impl M0 p0 h).Label)) = false := by
       rw [impl_forces_send, impl_endsAll_send, hbeq]
       rfl
-    exact congrArg (fun b : Bool => !b) e1
+    intro hcon
+    cases e1.symm.trans hcon
   · have e1 : ((impl M0 p0 h).forces (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) ==
         some d ||
         (impl M0 p0 h).endsAll (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label)) =
         false := by
       rw [impl_forces_noise, impl_endsAll_noise, hbeq]
       rfl
-    exact congrArg (fun b : Bool => !b) e1
+    intro hcon
+    cases e1.symm.trans hcon
 
 /-- A suspended context `0` whose segment labels are only sends and the chosen noise is never
     released: an ideal run with `0` suspended cannot end in a state that is `Done` for `0`. -/
-theorem susp_zero_false {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
-    ∀ {susp : List Nat} {s : CSys} {obs : List (Option (impl M0 p0 h).Label)} {t' : CSys},
-    IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t') susp s obs t' →
+theorem susp_zero_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+    ∀ {E : Nat → Prop} {susp : List Nat} {s : CSys}
+    {obs : List (Option (impl M0 p0 h).Label)} {t' : CSys},
+    IRun (impl M0 p0 h) E susp s obs t' →
     0 ∈ susp → P0Inv s →
     (∀ l ∈ obs, l = some sendLabel ∨ l = some (noiseLabel 0 1)) →
-    Done (impl M0 p0 h) 0 t' → False
-  | _, _, _, _, .nil _ hn => fun hsusp _ _ hdone => (hn 0 hsusp) hdone
-  | susp, s, _, t', .cons hs hk rest => by
-      intro hsusp hu hmem hdone
+    (E 0 → ¬ Done (impl M0 p0 h) 0 t') → Done (impl M0 p0 h) 0 t' → False
+  | _, _, _, _, _, .nil _ hn => fun hsusp _ _ hE0 hdone => (hE0 (hn 0 hsusp)) hdone
+  | _, susp, s, _, t', .cons hs hk rest => by
+      intro hsusp hu hmem hE0 hdone
       rename_i k u o os
       have hrel : ∀ d, Releases (impl M0 p0 h) d o = false :=
         fun d => releases_false (fun l hl => hmem l (List.mem_append_left os hl)) d
@@ -301,15 +304,16 @@ theorem susp_zero_false {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         apply List.filter_eq_self.mpr
         intro d _
         rw [hrel d]
+        rfl
       have h0mem : 0 ∈ susp.filter (fun d => !Releases (impl M0 p0 h) d o) := by
         rw [hfilter]
         exact hsusp
       obtain ⟨ls, hpath, -⟩ := IStep.sound hs
       have hu2 : P0Inv u := (path_p0_class hf hc hpath hu).1
-      exact susp_zero_false hf hc rest h0mem hu2
-        (fun l hl => hmem l (List.mem_append_right o hl)) hdone
-  | susp, s, _, t', .part hp hvc hne hcnot rest => by
-      intro hsusp hu hmem hdone
+      exact susp_zero_aux hf hc rest h0mem hu2
+        (fun l hl => hmem l (List.mem_append_right o hl)) hE0 hdone
+  | _, susp, s, _, t', .part hp hvc hne hcnot rest => by
+      intro hsusp hu hmem hE0 hdone
       rename_i c u ls os
       have hrel : ∀ d, Releases (impl M0 p0 h) d (ls.filter (impl M0 p0 h).shown) = false :=
         fun d => releases_false (fun l hl => hmem l (List.mem_append_left os hl)) d
@@ -318,6 +322,7 @@ theorem susp_zero_false {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         apply List.filter_eq_self.mpr
         intro d _
         rw [hrel d]
+        rfl
       have h0mem : 0 ∈ c :: susp.filter
           (fun d => !Releases (impl M0 p0 h) d (ls.filter (impl M0 p0 h).shown)) := by
         apply List.mem_cons_of_mem
@@ -325,7 +330,18 @@ theorem susp_zero_false {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
         exact hsusp
       have hu2 : P0Inv u :=
         (path_p0_class hf hc (Path.mono (fun _ _ _ => True.intro) hp) hu).1
-      exact susp_zero_false hf hc rest h0mem hu2
-        (fun l hl => hmem l (List.mem_append_right (ls.filter (impl M0 p0 h).shown) hl)) hdone
+      exact susp_zero_aux hf hc rest h0mem hu2
+        (fun l hl => hmem l (List.mem_append_right (ls.filter (impl M0 p0 h).shown) hl))
+        hE0 hdone
+
+/-- A suspended context `0` whose segment labels are only sends and the chosen noise is never
+    released: an ideal run with `0` suspended cannot end in a state that is `Done` for `0`. -/
+theorem susp_zero_false {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {susp : List Nat} {s : CSys} {obs : List (Option (impl M0 p0 h).Label)} {t' : CSys}
+    (hrun : IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t') susp s obs t')
+    (hsusp : 0 ∈ susp) (hu : P0Inv s)
+    (hmem : ∀ l ∈ obs, l = some sendLabel ∨ l = some (noiseLabel 0 1))
+    (hdone : Done (impl M0 p0 h) 0 t') : False :=
+  susp_zero_aux hf hc hrun hsusp hu hmem (fun hh => hh) hdone
 
 end Gabbro.Core.Goal
