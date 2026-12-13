@@ -46,17 +46,18 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
      | some b => b :: S.behaviour img tr c) := by
   show (List.range (((s, e) :: tr).length)).filterMap _ = _
   rw [List.length_cons, List.range_succ_eq_map, List.filterMap_cons, List.filterMap_map]
-  congr 1
-  · rfl
-  · congr 1
-    funext i
-    simp only [Function.comp_apply, STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord,
-      List.getElem?_cons_succ]
-  · congr 1
+  have hmap : (List.range tr.length).filterMap
+        ((fun j => match S.STrace.thread ((s, e) :: tr) j with
+          | some k => if S.STrace.ctx ((s, e) :: tr) img j k = some c then
+              S.stepRecord img ((s, e) :: tr) j else none
+          | none => none) ∘ Nat.succ) =
+      S.behaviour img tr c := by
+    show (List.range tr.length).filterMap _ = (List.range tr.length).filterMap _
     congr 1
     funext i
     simp only [Function.comp_apply, STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord,
       List.getElem?_cons_succ]
+  rw [hmap]
 
 /-- Transfer of a run of the image of `p0` across hardware agreeing on crashes: executions, the
     output call and crashes are kept, transient runs, samples, evictions and outside reads are
@@ -171,7 +172,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                 (e := .exec 0 t.rip) (tr := rest) (c := c)
               rw [hc1, hc2, hbeh c]
               congr 1
-              simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hcode,
+              simp only [STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord, STrace.op, ht0', hk, hcode,
                 hcode', p0_simage_ann_none, hteq.2.1, Option.bind_none, Option.map_none,
                 List.getElem?_cons_zero, Option.bind_some]
             · have h1 : S.envSeq ((s0', .exec 0 t0'.rip) :: tr') = S.envSeq tr' := by
@@ -244,7 +245,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                 (e := .exec 0 t.rip) (tr := rest) (c := c)
               rw [hc1, hc2, hbeh c]
               congr 1
-              simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hcode,
+              simp only [STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord, STrace.op, ht0', hk, hcode,
                 hcode', p0_simage_ann_none, hteq.2.1, Option.bind_none, Option.map_none,
                 List.getElem?_cons_zero, Option.bind_some]
             · have h1 : S.envSeq ((s0', .exec 0 t0'.rip) :: tr') = S.envSeq tr' := by
@@ -317,7 +318,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                 (e := .exec 0 t.rip) (tr := rest) (c := c)
               rw [hc1, hc2, hbeh c]
               congr 1
-              simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hcode,
+              simp only [STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord, STrace.op, ht0', hk, hcode,
                 hcode', p0_simage_ann_none, hteq.2.1, Option.bind_none, Option.map_none,
                 List.getElem?_cons_zero, Option.bind_some]
             · have h1 : S.envSeq ((s0', .exec 0 t0'.rip) :: tr') = S.envSeq tr' := by
@@ -390,7 +391,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                 (e := .exec 0 t.rip) (tr := rest) (c := c)
               rw [hc1, hc2, hbeh c]
               congr 1
-              simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hcode,
+              simp only [STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord, STrace.op, ht0', hk, hcode,
                 hcode', p0_simage_ann_none, hteq.2.1, Option.bind_none, Option.map_none,
                 List.getElem?_cons_zero, Option.bind_some]
             · have h1 : S.envSeq ((s0', .exec 0 t0'.rip) :: tr') = S.envSeq tr' := by
@@ -463,7 +464,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                 (e := .exec 0 t.rip) (tr := rest) (c := c)
               rw [hc1, hc2, hbeh c]
               congr 1
-              simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hcode,
+              simp only [STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord, STrace.op, ht0', hk, hcode,
                 hcode', p0_simage_ann_none, hteq.2.1, Option.bind_none, Option.map_none,
                 List.getElem?_cons_zero, Option.bind_some]
             · have h1 : S.envSeq ((s0', .exec 0 t0'.rip) :: tr') = S.envSeq tr' := by
@@ -536,7 +537,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                 (e := .exec 0 t.rip) (tr := rest) (c := c)
               rw [hc1, hc2, hbeh c]
               congr 1
-              simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hcode,
+              simp only [STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord, STrace.op, ht0', hk, hcode,
                 hcode', p0_simage_ann_none, hteq.2.1, Option.bind_none, Option.map_none,
                 List.getElem?_cons_zero, Option.bind_some]
             · have h1 : S.envSeq ((s0', .exec 0 t0'.rip) :: tr') = S.envSeq tr' := by
@@ -602,7 +603,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                 (e := .exec 0 t.rip) (tr := rest) (c := c)
               rw [hc1, hc2, hbeh c]
               congr 1
-              simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hcode,
+              simp only [STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord, STrace.op, ht0', hk, hcode,
                 hcode', p0_simage_ann_none, hteq.2.1, Option.bind_none, Option.map_none,
                 List.getElem?_cons_zero, Option.bind_some]
             · have h1 : S.envSeq ((s0', .exec 0 t0'.rip) :: tr') = S.envSeq tr' := by
@@ -782,7 +783,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
             have hspawns1 : (M0.simage p0).io.spawns 1 = false := rfl
             rw [hc1, hc2, hbeh c]
             congr 1
-            simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hraax,
+            simp only [STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord, STrace.op, ht0', hk, hraax,
               hargs, hrax1, hreads1, hspawns1, Bool.false_eq_true, ↓reduceIte, sentBytes,
               p0_simage_ann_none, hteq.2.1, option_bind_none_const, Option.map_none,
               List.getElem?_cons_zero, Option.bind_some, List.range_zero, List.map_nil]
