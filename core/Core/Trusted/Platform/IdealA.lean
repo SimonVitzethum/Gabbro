@@ -20,7 +20,7 @@ namespace Gabbro.Core.Ref
 
 /-- The implementation machine A of a code, its declarations and a hardware choice, read as
     an `IdealRun.Impl` for the ideal construction (`Goal.implOf` at `(code, decl, hw)`). -/
-def implA (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl :=
+noncomputable def implA (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl :=
   Gabbro.Core.Goal.implOf code decl hw
 
 /-- A step keeps the usable-cap discipline at `u`: every access/comparison through a handle goes through
