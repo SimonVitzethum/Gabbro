@@ -1,6 +1,8 @@
 module
 
 public import Core.Trusted.Proofs.K3.NoiseExec
+public import Core.Trusted.Axiomatic.IdealB
+public import Core.Trusted.Axiomatic.OfEvents
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
@@ -9,6 +11,7 @@ namespace Gabbro.Core.Goal
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+open Gabbro.Core.IdealRun
 
 /-- The events of context `0` in the noise execution, with their indices. -/
 theorem xNoise_eventsOf_zero :
@@ -343,5 +346,70 @@ theorem xPlain_execsB {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
     M0.execsB p0 hw xPlain :=
   execsB_of_mem (fun i e hi => evsPlain_cases hi) xPlain_eventsOf_zero hdur htouch tcell
     htouches (threadPlain hdur htouch tcell)
+
+/-- Satisfiable: a unit of machine B with interspersed noise — the send, noise, its tick and its
+    touch group as one unit with the send as its visible step (the noise is shown, counts not, and
+    the tick stays invisible, as no answer arrived before its reading point). -/
+theorem implB_mid_noise_erfuellbar :
+    ∃ (x : Execution) (ls : List (Option (Ev × Bool))),
+      IsUnit (implB (fun y => y = x) (fun _ => false) none) 0 [] ls
+        [sendEvN, noiseEvN, tickEvN, touchEvN] := by
+  refine ⟨Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN] (fun _ => 0) none,
+    [some (sendEvN.untimed, sendEvN.shown (fun _ => false) none []),
+     some (noiseEvN.untimed, noiseEvN.shown (fun _ => false) none [sendEvN]),
+     some (tickEvN.untimed, tickEvN.shown (fun _ => false) none [sendEvN, noiseEvN]),
+     some (touchEvN.untimed, touchEvN.shown (fun _ => false) none
+       [sendEvN, noiseEvN, tickEvN])], ?_⟩
+  have h1 : (implB (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
+        (fun _ => 0) none) (fun _ => false) none).step []
+      (some (sendEvN.untimed, sendEvN.shown (fun _ => false) none []))
+      [sendEvN] :=
+    ⟨sendEvN, Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN] (fun _ => 0) none, rfl,
+      fun i hi => by
+        have hi' : i < 1 := hi
+        interval_cases i <;> rfl, rfl, rfl⟩
+  have h2 : (implB (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
+        (fun _ => 0) none) (fun _ => false) none).step [sendEvN]
+      (some (noiseEvN.untimed, noiseEvN.shown (fun _ => false) none [sendEvN]))
+      [sendEvN, noiseEvN] :=
+    ⟨noiseEvN, Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN] (fun _ => 0) none, rfl,
+      fun i hi => by
+        have hi' : i < 2 := hi
+        interval_cases i <;> rfl, rfl, rfl⟩
+  have h3 : (implB (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
+        (fun _ => 0) none) (fun _ => false) none).step [sendEvN, noiseEvN]
+      (some (tickEvN.untimed, tickEvN.shown (fun _ => false) none [sendEvN, noiseEvN]))
+      [sendEvN, noiseEvN, tickEvN] :=
+    ⟨tickEvN, Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN] (fun _ => 0) none, rfl,
+      fun i hi => by
+        have hi' : i < 3 := hi
+        interval_cases i <;> rfl, rfl, rfl⟩
+  have h4 : (implB (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
+        (fun _ => 0) none) (fun _ => false) none).step [sendEvN, noiseEvN, tickEvN]
+      (some (touchEvN.untimed, touchEvN.shown (fun _ => false) none
+        [sendEvN, noiseEvN, tickEvN]))
+      [sendEvN, noiseEvN, tickEvN, touchEvN] :=
+    ⟨touchEvN, Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN] (fun _ => 0) none, rfl,
+      fun i hi => by
+        have hi' : i < 4 := hi
+        interval_cases i <;> rfl, rfl, rfl⟩
+  have hmid : (implB (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
+        (fun _ => 0) none) (fun _ => false) none).mid [sendEvN]
+      (some (noiseEvN.untimed, noiseEvN.shown (fun _ => false) none [sendEvN])) = some 0 :=
+    rfl
+  refine ⟨List.cons_ne_nil _ _, ⟨1, UnitPath.cons h1 (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h2
+    (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩) (UnitPath.cons h3
+    (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h4 (Or.inl ⟨rfl, rfl⟩) (.nil _)))), Nat.le_refl _⟩, ?_⟩
+  intro l u hs _
+  obtain ⟨e, y, hy, hst, rfl, rfl⟩ := hs
+  subst hy
+  have h4i := hst 4 (show (4 : Nat) < 5 by omega)
+  have hget : ([sendEvN, noiseEvN, tickEvN, touchEvN] ++ [e])[4]? = some e := rfl
+  rw [hget] at h4i
+  have hev : (Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN] (fun _ => 0)
+      none).event 4 = none := rfl
+  rw [hev] at h4i
+  simp only [Option.map_none, Option.map_some] at h4i
+  cases h4i
 
 end Gabbro.Core.Goal
