@@ -95,90 +95,6 @@ private meta def dataDecisionGoals (body : Expr) : Array Expr := runST fun world
     return true
   goals.get
 
-/-- The applications in a body headed by a constant, with their arguments: a helper defined as
-    `fun p [Decidable p] => decide p` hides its decision from `dataDecisionGoals` both in its own
-    body (the goal is its bound parameter, open) and at its uses (no `decide` head there). -/
-private meta def dataDecisionApps (body : Expr) : Array (Name × Array Expr) := runST fun world => do
-  let apps ← ST.mkRef (σ := world) (#[] : Array (Name × Array Expr))
-  body.forEach' (ω := world) fun expr => do
-    if expr.isApp then
-      match expr.getAppFn.constName? with
-      | some name => apps.modify (·.push (name, expr.getAppArgs))
-      | none => pure ()
-    return true
-  apps.get
-
-/-- The index of the binder of `goal` in `binders` when `goal` is exactly that binder. -/
-private meta def fvarBinderIndex : Nat → List Expr → Expr → Option Nat
-  | _, [], _ => none
-  | i, .fvar bid :: rest, .fvar fid =>
-    if bid == fid then some i else fvarBinderIndex (i + 1) rest (.fvar fid)
-  | i, _ :: rest, goal => fvarBinderIndex (i + 1) rest goal
-
-/-- One step of the decide-through search: the argument position through which `c` decides,
-    directly (its body decides one of its binders) or through a helper already marked in
-    `through` applied to one of its binders. A decide-through helper is a small wrapper; a large
-    body (a schema, a table) is not scanned, which keeps the search inside the heartbeat budget. -/
-private meta def decideThroughStep (through : Std.HashMap Name Nat) (c : Name) :
-    MetaM (Option Nat) := do
-  let env ← getEnv
-  let some (.defnInfo d) := env.find? c | return none
-  if 500 < (dataDecisionApps d.value).size then return none
-  let viaTelescope ← Lean.Meta.forallTelescope d.type fun binders _ => do
-    for goal in dataDecisionGoals d.value do
-      match fvarBinderIndex 0 binders.toList goal with
-      | some k => return some k
-      | none => pure ()
-    for (head, args) in dataDecisionApps d.value do
-      match through[head]? with
-      | some j =>
-        match args[j]? with
-        | some arg =>
-          match fvarBinderIndex 0 binders.toList arg with
-          | some k => return some k
-          | none => pure ()
-        | none => pure ()
-      | none => pure ()
-    return none
-  return viaTelescope
-
-/-- The decide-through table for the constants in `heads` (and the core constants their bodies
-    apply): the argument position each decides through, by fixpoint over the wrapper steps above.
-    Every candidate body is scanned a bounded number of times (the closure once, then at most
-    eight marking passes), so the search costs stay linear in the scanned bodies. -/
-private meta def decideThroughTable (heads : Std.HashSet Name) :
-    MetaM (Std.HashMap Name Nat) := do
-  let env ← getEnv
-  let mut seen := heads
-  let mut frontier := heads.fold (init := #[]) fun acc h => acc.push h
-  while !frontier.isEmpty do
-    let mut next : Array Name := #[]
-    for c in frontier do
-      match env.find? c with
-      | some (.defnInfo d) =>
-        if (dataDecisionApps d.value).size ≤ 500 then
-          for (head, _) in dataDecisionApps d.value do
-            if isCoreConstant env head && !seen.contains head then
-              seen := seen.insert head
-              next := next.push head
-      | _ => pure ()
-    frontier := next
-  let mut through : Std.HashMap Name Nat := {}
-  let mut pending := seen.fold (init := #[]) fun acc h => acc.push h
-  for _pass in [:8] do
-    if pending.isEmpty then break
-    let mut next : Array Name := #[]
-    let mut changed := false
-    for c in pending do
-      match ← decideThroughStep through c with
-      | some k =>
-        through := through.insert c k
-        changed := true
-      | none => next := next.push c
-    pending := next
-    if !changed then break
-  return through
-
 /-- Data decisions over closed propositions must lie in the small finite fragment, like
     decision proofs; a `decide p` whose proposition mentions a bound or free variable of the
     enclosing definition is open and stays free (its cost is the caller's). The exemption
@@ -241,8 +157,7 @@ private meta def decisionErrors (proofs : Array (Name × Array Expr)) : MetaM (A
   return errors
 
 /-- Checks retained decision proofs and closed data decisions (`Decidable.decide` terms over
-    closed propositions in definition values, directly or through a helper constant that decides
-    its binder argument) with the original per-goal reduction budget.
+    closed propositions in definition values) with the original per-goal reduction budget.
     Batches run in declaration order internally. If a batch refuses a goal, repeat the
     ordered check with the package-wide cache of verdicts (reductions themselves are not
     cached across batches). -/
@@ -257,23 +172,8 @@ public meta def proofErrors (names : Array Name) (full : Bool := true) : MetaM (
     let (errors, bodies) ← declarationAudit names
     let proofs := bodies.map fun (name, body) => (name, decisionGoals body)
     let env ← getEnv
-    -- The decide-through helpers among the constants these bodies apply (`decideThroughTable`):
-    -- their closed instantiations are closed data decisions of the applying declaration.
-    -- Computed per batch, like the decisions themselves, inside the batch's own budget.
-    let mut heads : Std.HashSet Name := {}
-    for n in names do
-      match (env.find? n).bind (fun info => info.value? true) with
-      | some body =>
-        for (head, _) in dataDecisionApps body do
-          if isCoreConstant env head then
-            heads := heads.insert head
-      | none => pure ()
-    let through ← decideThroughTable heads
     let dataProofs := names.filterMap fun n =>
-      ((env.find? n).bind fun info => info.value? true).map fun body =>
-        (n, dataDecisionGoals body ++
-          (dataDecisionApps body).filterMap fun app =>
-            (through[app.1]?).bind fun k => app.2[k]?)
+      ((env.find? n).bind fun info => info.value? true).map fun body => (n, dataDecisionGoals body)
     let refused := !(← decisionErrors proofs).isEmpty || !(← dataDecisionErrors full dataProofs).isEmpty
     return (errors, proofs, dataProofs, refused)
   let mut declarationErrors := #[]
