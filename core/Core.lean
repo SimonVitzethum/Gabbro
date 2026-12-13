@@ -299,5 +299,6 @@ public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.Witnesses
 public import Core.Trusted.Proofs.K3.ImageS
 public import Core.Trusted.Proofs.K3.RunsS
+public import Core.Trusted.Proofs.K3.RunsLegsS
 
 #check_core
