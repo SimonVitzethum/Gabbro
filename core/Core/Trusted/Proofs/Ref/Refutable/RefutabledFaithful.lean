@@ -39,13 +39,22 @@ theorem Faithful_independent :
     have hc : (1 : Nat) = 0 := h2.1
     cases hc
   · apply allSteps_double_of
-    · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
+    · refine ⟨?_, ?_, ?_, fun h => (by cases h), by omega, by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, ?_, fun _ _ hd => (by cases hd)⟩
       · intro b cell hmem hlive
         change none = some cell at hmem
         cases hmem
       · intro cell hmem
         change none = some cell at hmem
         cases hmem
+      · intro off ty w hl
+        simp only at hl
+        by_cases hoff : off < 1
+        · simp only [hoff, ite_true] at hl
+          injection hl with hp
+          cases hp
+          omega
+        · simp only [hoff, Nat.lt_irrefl, ite_false] at hl
+          cases hl
       · intro off ty w hl
         simp only at hl
         by_cases hoff : off < 1
@@ -62,7 +71,9 @@ theorem Faithful_independent :
           left
           trivial
         · exact ⟨dataCell, rfl, rfl, rfl⟩
-      · refine ⟨dataCell, rfl, by decide, by decide, ?_, ?_, ?_⟩
+      · refine ⟨?_, dataCell, rfl, by decide, by decide, ?_, ?_, ?_⟩
+        · show (1 : Nat) < 2 ^ 64
+          omega
         · intro _
           rfl
         · rfl

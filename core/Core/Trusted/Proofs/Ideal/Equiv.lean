@@ -30,15 +30,14 @@ theorem cstep_exists_congr {code : Code} {decl : Decl} {hw : Hw} {a b : CSys}
   intro e' u hst
   obtain ⟨w, hst⟩ := hst
   cases hst with
-  | act hfin hout hstart hend hinstr hexec hclock =>
+  | act hfin hout hstart hend hinstr hexec =>
       rw [href, hctl, hu]
-      refine ⟨_, ⟨fun _ => w a.timeline, CStep.act ?_ hout ?_ ?_ ?_ ?_ ?_⟩, rfl, rfl, rfl, List.Perm.append hperm.symm (List.Perm.refl _)⟩
+      refine ⟨_, ⟨fun _ => w a.timeline, CStep.act ?_ hout ?_ ?_ ?_ ?_⟩, rfl, rfl, rfl, List.Perm.append hperm.symm (List.Perm.refl _)⟩
       · intro h; apply hfin; unfold CodeFinal at h ⊢; rwa [← href] at h
       · rw [← href]; exact hstart
       · rw [← href]; exact hend
       · rw [← hctl]; exact hinstr
       · rw [← href, ← hctl, ← hu]; cases hexec <;> constructor <;> assumption
-      · exact fun v hv _ => hclock v hv rfl
   | env hfin houtside =>
       rw [href, hctl, hu]
       refine ⟨_, ⟨fun _ => w a.timeline, CStep.env ?_ ?_⟩, rfl, rfl, rfl, hperm.symm⟩
@@ -46,32 +45,33 @@ theorem cstep_exists_congr {code : Code} {decl : Decl} {hw : Hw} {a b : CSys}
         · exact Or.inl (by intro hb; apply h; unfold CodeFinal at hb ⊢; rwa [← href] at hb)
         · exact Or.inr h
       · rw [← href]; exact houtside
-  | spec hfin hout hstart hend hpc htrans =>
-      rename_i cc pcc nn ww scc
+  | spec hfin hout hstart hend hpc hbound htrans =>
+      rename_i cc pcc nn ww ds scc
       rw [href, hctl, hu]
-      refine ⟨_, ⟨fun _ => w a.timeline, CStep.spec ?_ hout ?_ ?_ ?_ ?_⟩, rfl, rfl, rfl, hperm.symm⟩
+      refine ⟨_, ⟨fun _ => w a.timeline, CStep.spec ?_ hout ?_ ?_ ?_ ?_ ?_⟩, rfl, rfl, rfl, List.Perm.append hperm.symm (List.Perm.refl _)⟩
       · intro h; apply hfin; unfold CodeFinal at h ⊢; rwa [← href] at h
       · rw [← href]; exact hstart
       · rw [← href]; exact hend
       · rw [← hctl]; exact hpc
-      · have key : ∀ {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w0 w' : Nat} {sc : List TChoice},
-            Transient code { hw with isolated := fun _ => false, wall := w } a.ref cc a.timeline fw n l w0 w' sc →
+      · exact hbound
+      · have key : ∀ {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w0 w' ds : Nat} {sc : List TChoice},
+            Transient code { hw with isolated := fun _ => false, wall := w } a.ref cc a.timeline fw n l w0 w' ds sc →
             Transient code { hw with isolated := fun _ => false, wall := fun _ => w a.timeline }
-              a.ref cc b.timeline fw n l w0 w' sc := by
-          intro fw n l w0 w' sc ht
+              a.ref cc b.timeline fw n l w0 w' ds sc := by
+          intro fw n l w0 w' ds sc ht
           induction ht with
           | stop => exact .stop
-          | step hinstr htr hpass hexec hclock _tail ih =>
+          | @step fw n l l' w0 w' d ds i r sc hinstr htr hpass hexec _tail ih =>
               exact .step hinstr htr hpass (by cases hexec <;> constructor <;> assumption)
-                (fun v hv _ => hclock v hv rfl) ih
-          | stale i hinstr hcond hbypass _tail ih => exact .stale i hinstr hcond hbypass ih
-          | redirect pc' hprem _tail ih => exact .redirect pc' hprem ih
-          | forward i hinstr hfw haddr _tail ih => exact .forward i hinstr hfw haddr ih
-          | pass hinstr hpass _tail ih => exact .pass hinstr hpass ih
-          | alloc base hinstr _tail ih => exact .alloc base hinstr ih
-          | allocS base hinstr _tail ih => exact .allocS base hinstr ih
+                ih
+          | @stale fw n l w0 w' ds r k off order ty width v lb f c' a' sc i hinstr hcond hbypass _tail ih => exact .stale i hinstr hcond hbypass ih
+          | @redirect fw n l w0 w' ds sc pc' hprem _tail ih => exact .redirect pc' hprem ih
+          | @forward fw n l w0 w' ds r k off order ty width v lb a' sc i hinstr hfw haddr _tail ih => exact .forward i hinstr hfw haddr ih
+          | @pass fw n l w0 w' ds i sc hinstr hpass _tail ih => exact .pass hinstr hpass ih
+          | @alloc fw n l w0 w' ds k size label kind purpose layout exec sc base hinstr _tail ih => exact .alloc base hinstr ih
+          | @allocS fw n l w0 w' ds k st size label kind purpose layout exec sc base hinstr _tail ih => exact .allocS base hinstr ih
           | squash hnot => exact .squash hnot
-          | current a' hinstr hcond _tail ih => exact .current a' hinstr hcond ih
+          | @current fw n l w0 w' ds r k off order ty width lb sc a' hinstr hcond _tail ih => exact .current a' hinstr hcond ih
         rw [← href, ← hctl, ← hu]
         exact key htrans
   | noise hfin htouch =>

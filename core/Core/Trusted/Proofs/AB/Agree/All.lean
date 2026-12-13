@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Agree.Crash
+public import Core.Trusted.Proofs.AB.TemporalCrypto
 public import Core.Trusted.Proofs.AB.Agree.Labels
 
 /-

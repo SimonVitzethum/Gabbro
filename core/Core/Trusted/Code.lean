@@ -92,92 +92,92 @@ def newestReceived (s : State) (c : Ctx) (q : Nat) : Option Msg :=
 def Ctl.addr (l : Ctl) (k off : Reg) : Loc := wrapLoc ((l.cap k).loc + l.reg off)
 
 /-- The meaning of one instruction of context `c` with control `l` in reference state `s`: the reference step it performs (`none`: no step) and the control after it.
-    `d` is the hardware's duration of the instruction. -/
-inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → Option Step → Ctl → Prop where
-  | const (r : Reg) (n : Nat) : Exec hw s c l d (.const r n) none (l.set r n 0).next
-  | arith (o : ArithOp) (r : Reg) (a : Reg) (b : Reg) : Exec hw s c l d (.arith o r a b) none (l.set r (o.eval (l.reg a) (l.reg b)) (joinLabel (l.lab a) (l.lab b))).next
-  | jump (t : Nat) : Exec hw s c l d (.jump t) none { l with pc := t }
-  | branchTaken (r : Reg) (t : Nat) : l.reg r ≠ 0 → Exec hw s c l d (.branch r t) none { l with pc := t }
-  | branchNext (r : Reg) (t : Nat) : l.reg r = 0 → Exec hw s c l d (.branch r t) none l.next
+    `d` is the hardware's duration of the instruction and `tl` is the program's timeline so far, which a clock of a domain that is not time-partitioned shows. -/
+inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) : Instr → Option Step → Ctl → Prop where
+  | const (r : Reg) (n : Nat) : Exec hw s c l d tl (.const r n) none (l.set r n 0).next
+  | arith (o : ArithOp) (r : Reg) (a : Reg) (b : Reg) : Exec hw s c l d tl (.arith o r a b) none (l.set r (o.eval (l.reg a) (l.reg b)) (joinLabel (l.lab a) (l.lab b))).next
+  | jump (t : Nat) : Exec hw s c l d tl (.jump t) none { l with pc := t }
+  | branchTaken (r : Reg) (t : Nat) : l.reg r ≠ 0 → Exec hw s c l d tl (.branch r t) none { l with pc := t }
+  | branchNext (r : Reg) (t : Nat) : l.reg r = 0 → Exec hw s c l d tl (.branch r t) none l.next
   | alloc (k : Reg) (size : Reg) (label : Nat) (kind : Nat) (purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat) :
       (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
       (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
-      Exec hw s c l d (.alloc k size label kind purpose layout exec)
+      Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
         (l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩)
-  | free (k : Reg) : Exec hw s c l d (.free k) (some (.free c (l.cap k) d)) l.next
+  | free (k : Reg) : Exec hw s c l d tl (.free k) (some (.free c (l.cap k) d)) l.next
   | load (r : Reg) (k : Reg) (off : Reg) (order : Order) (ty : Nat) (width : Nat) :
-      Exec hw s c l d (.load r k off order ty width)
+      Exec hw s c l d tl (.load r k off order ty width)
         (some (.access c (l.cap k) ⟨c, .read, l.addr k off, order, s.word (l.addr k off),
           readsFrom s (l.addr k off), width, ty, 0⟩ none d))
         (l.set r (s.word (l.addr k off)) (joinLabel (cellLabel s (l.cap k)) (l.lab off))).next
   | store (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) (auth : Option Reg) :
-      Exec hw s c l d (.store k off v order ty width auth)
+      Exec hw s c l d tl (.store k off v order ty width auth)
         (some (.access c (l.cap k) ⟨c, .write, l.addr k off, order, l.reg v, none, width, ty, joinLabel (l.lab v) (l.lab off)⟩
           (auth.bind fun q => newestReceived s c (l.reg q)) d))
         l.next
   | swap (r : Reg) (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) :
-      Exec hw s c l d (.swap r k off v order ty width)
+      Exec hw s c l d tl (.swap r k off v order ty width)
         (some (.access c (l.cap k) ⟨c, .rmw, l.addr k off, order, l.reg v, readsFrom s (l.addr k off),
           width, ty, joinLabel (l.lab v) (l.lab off)⟩ none d))
         (l.set r (s.word (l.addr k off)) (joinLabel (cellLabel s (l.cap k)) (l.lab off))).next
-  | fence (order : Order) : Exec hw s c l d (.fence order) (some (.fence c order)) l.next
+  | fence (order : Order) : Exec hw s c l d tl (.fence order) (some (.fence c order)) l.next
   | send (qid : Reg) (payload : Reg) (label : Nat) (channel : Nat) (released : Bool) (auth : Option Reg) :
-      Exec hw s c l d (.send qid payload label channel released auth)
+      Exec hw s c l d tl (.send qid payload label channel released auth)
         (some (.send c ⟨l.reg qid, joinLabel (joinLabel label (l.lab qid))
             (if released && l.rel payload then 0 else l.lab payload), l.reg payload⟩ channel
           (released && l.rel payload)
           (auth.bind fun q => newestReceived s c (l.reg q)))) l.next
-  | ask (qid : Reg) : Exec hw s c l d (.ask qid) (some (.ask c (l.reg qid))) l.next
+  | ask (qid : Reg) : Exec hw s c l d tl (.ask qid) (some (.ask c (l.reg qid))) l.next
   | take (m : Reg) (qid : Reg) :
-      Exec hw s c l d (.take m qid) none { l with
+      Exec hw s c l d tl (.take m qid) none { l with
         msg := upd l.msg m (newestReceived s c (l.reg qid)),
         taken := upd l.taken m s.received.length,
         pc := l.pc + 1 }
-  | grant (k : Reg) (dst : Reg) (auth : Option Reg) : Exec hw s c l d (.grant k dst auth) (some (.grant c (l.reg dst) (l.cap k) (auth.bind fun q => newestReceived s c (l.reg q)))) l.next
+  | grant (k : Reg) (dst : Reg) (auth : Option Reg) : Exec hw s c l d tl (.grant k dst auth) (some (.grant c (l.reg dst) (l.cap k) (auth.bind fun q => newestReceived s c (l.reg q)))) l.next
   | pick (k : Reg) (i : Reg) :
-      Exec hw s c l d (.pick k i) none (l.withCap k (((s.held c)[l.reg i]?).getD noCap))
-  | quarantine (k : Reg) : Exec hw s c l d (.quarantine k) (some (.quarantine c (l.cap k))) l.next
-  | revoke (k : Reg) : Exec hw s c l d (.revoke k) (some (.revoke c (l.cap k))) l.next
-  | erase (k : Reg) : Exec hw s c l d (.erase k) (some (.erase c (l.cap k))) l.next
-  | persist (k : Reg) : Exec hw s c l d (.persist k) (some (.persist c (l.cap k))) l.next
-  | protect (k : Reg) : Exec hw s c l d (.protect k) (some (.protect c (l.cap k))) l.next
-  | spawn (r : Reg) (dom : Nat) : Exec hw s c l d (.spawn r dom) (some (.spawn c (l.reg r) dom)) l.next
-  | join (r : Reg) : s.ended (l.reg r) = true → Exec hw s c l d (.join r) (some (.join c (l.reg r))) l.next
-  | stop : Exec hw s c l d .stop (some (.endCtx c)) l
-  | switchDomain (dom : Nat) : Exec hw s c l d (.switchDomain dom) (some (.switchDomain c dom)) l.cleared
-  | clock (r : Reg) (v : Nat) : (hw.isolated (s.dom c) = true → v = s.elapsed (s.dom c)) →
-      Exec hw s c l d (.clock r) (some (.clockRead c v)) (l.set r v 0).next
+      Exec hw s c l d tl (.pick k i) none (l.withCap k (((s.held c)[l.reg i]?).getD noCap))
+  | quarantine (k : Reg) : Exec hw s c l d tl (.quarantine k) (some (.quarantine c (l.cap k))) l.next
+  | revoke (k : Reg) : Exec hw s c l d tl (.revoke k) (some (.revoke c (l.cap k))) l.next
+  | erase (k : Reg) : Exec hw s c l d tl (.erase k) (some (.erase c (l.cap k))) l.next
+  | persist (k : Reg) : Exec hw s c l d tl (.persist k) (some (.persist c (l.cap k))) l.next
+  | protect (k : Reg) : Exec hw s c l d tl (.protect k) (some (.protect c (l.cap k))) l.next
+  | spawn (r : Reg) (dom : Nat) : Exec hw s c l d tl (.spawn r dom) (some (.spawn c (l.reg r) dom)) l.next
+  | join (r : Reg) : s.ended (l.reg r) = true → Exec hw s c l d tl (.join r) (some (.join c (l.reg r))) l.next
+  | stop : Exec hw s c l d tl .stop (some (.endCtx c)) l
+  | switchDomain (dom : Nat) : Exec hw s c l d tl (.switchDomain dom) (some (.switchDomain c dom)) l.cleared
+  | clock (r : Reg) (v : Nat) : (hw.isolated (s.dom c) = true → v = s.elapsed (s.dom c)) ∧ (hw.isolated (s.dom c) = false → v = hw.wall tl) →
+      Exec hw s c l d tl (.clock r) (some (.clockRead c v)) (l.set r v 0).next
   | hash (r : Reg) (a : Reg) (b : Reg) :
-      Exec hw s c l d (.hash r a b) none (l.set r (hw.hash (l.reg a) (l.reg b)) (joinLabel (l.lab a) (l.lab b))).next
+      Exec hw s c l d tl (.hash r a b) none (l.set r (hw.hash (l.reg a) (l.reg b)) (joinLabel (l.lab a) (l.lab b))).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) :
-      Exec hw s c l d (.crypto key nonce purpose algo)
+      Exec hw s c l d tl (.crypto key nonce purpose algo)
         (some (.crypto c (l.cap key) (nonce.map l.reg) purpose (algo.bind fun q => newestReceived s c (l.reg q)) d)) l.next
-  | wrap (key : Reg) (dest : Reg) : Exec hw s c l d (.wrap key dest) (some (.wrap c (l.cap key) (l.reg dest))) l.next
+  | wrap (key : Reg) (dest : Reg) : Exec hw s c l d tl (.wrap key dest) (some (.wrap c (l.cap key) (l.reg dest))) l.next
   | lock (lk : Nat) (rank : Nat) : s.locks lk = none → s.ticket c lk = some (s.serving lk) →
-      Exec hw s c l d (.lock lk rank) (some (.lockAcquire c lk rank)) l.next
-  | lockWait (lk : Nat) (rank : Nat) : s.ticket c lk = none → Exec hw s c l d (.lock lk rank) (some (.lockWait c lk)) l
-  | unlock (lk : Nat) : Exec hw s c l d (.unlock lk) (some (.lockRelease c lk)) l.next
+      Exec hw s c l d tl (.lock lk rank) (some (.lockAcquire c lk rank)) l.next
+  | lockWait (lk : Nat) (rank : Nat) : s.ticket c lk = none → Exec hw s c l d tl (.lock lk rank) (some (.lockWait c lk)) l
+  | unlock (lk : Nat) : Exec hw s c l d tl (.unlock lk) (some (.lockRelease c lk)) l.next
   | ctEq (r : Reg) (a : Reg) (b : Reg) :
-      Exec hw s c l d (.ctEq r a b) (some (.ctEq c (l.cap a) (l.cap b) d))
+      Exec hw s c l d tl (.ctEq r a b) (some (.ctEq c (l.cap a) (l.cap b) d))
         (l.setRel r (if s.word (l.cap a).loc = s.word (l.cap b).loc then 1 else 0)
           (joinLabel (cellLabel s (l.cap a)) (cellLabel s (l.cap b)))).next
-  | mark (p : Nat) : Exec hw s c l d (.mark p) (some (.mark c p)) l.next
-  | require (p : Nat) : Exec hw s c l d (.require p) (some (.require c p)) l.next
-  | assert (r : Reg) : Exec hw s c l d (.assert r) (some (.clause c (decide (l.reg r ≠ 0)))) l.next
+  | mark (p : Nat) : Exec hw s c l d tl (.mark p) (some (.mark c p)) l.next
+  | require (p : Nat) : Exec hw s c l d tl (.require p) (some (.require c p)) l.next
+  | assert (r : Reg) : Exec hw s c l d tl (.assert r) (some (.clause c (decide (l.reg r ≠ 0)))) l.next
   | msgPayload (r : Reg) (m : Reg) :
-      Exec hw s c l d (.msgPayload r m) none (l.set r ((l.msg m).elim 0 Msg.payload) ((l.msg m).elim 0 Msg.label)).next
-  | share (k : Reg) (dst : Reg) : Exec hw s c l d (.share k dst) (some (.share c (l.reg dst) (l.cap k))) l.next
+      Exec hw s c l d tl (.msgPayload r m) none (l.set r ((l.msg m).elim 0 Msg.payload) ((l.msg m).elim 0 Msg.label)).next
+  | share (k : Reg) (dst : Reg) : Exec hw s c l d tl (.share k dst) (some (.share c (l.reg dst) (l.cap k))) l.next
   | msgPresent (r : Reg) (m : Reg) :
-      Exec hw s c l d (.msgPresent r m) none (l.set r (if (l.msg m).isSome then 1 else 0) 0).next
+      Exec hw s c l d tl (.msgPresent r m) none (l.set r (if (l.msg m).isSome then 1 else 0) 0).next
   | mac (r key data : Reg) (purpose : Nat) :
-      Exec hw s c l d (.mac r key data purpose) (some (.crypto c (l.cap key) none purpose none d))
+      Exec hw s c l d tl (.mac r key data purpose) (some (.crypto c (l.cap key) none purpose none d))
         (l.setRel r (hw.mac (hw.keyOf (l.cap key).loc (l.cap key).gen) (l.reg data)) (l.lab data)).next
-  | flushTiming : Exec hw s c l d .flushTiming none l.next
+  | flushTiming : Exec hw s c l d tl .flushTiming none l.next
   | preempt (r : Reg) : l.reg r ≠ c ∧ s.started (l.reg r) = true ∧ s.ended (l.reg r) = false ∧ (∀ lk rk, s.locks lk ≠ some (l.reg r, rk)) ∧ (∀ lk, s.ticket (l.reg r) lk = none) →
-      Exec hw s c l d (.preempt r) (some (.preempt c (l.reg r))) (l.set r (distinct (s.held (l.reg r))).length 0).next
+      Exec hw s c l d tl (.preempt r) (some (.preempt c (l.reg r))) (l.set r (distinct (s.held (l.reg r))).length 0).next
     /-- An allocation no base admits (every aligned base overlaps a live cell, holds one, runs past the address word, or meets the durable region without being exactly
       it): the instruction still runs, creates nothing, and the handle register gets `noCap`. -/
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
@@ -185,7 +185,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
         (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) ∧
         (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ base + l.reg size ≤ 2 ^ 64 ∧
         (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n))) →
-      Exec hw s c l d (.alloc k size label kind purpose layout exec)
+      Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         (l.withCap k noCap)
   /-- An allocation that a base admits, reporting success in register `st`. -/
@@ -194,7 +194,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
       (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
-      Exec hw s c l d (.allocS k st size label kind purpose layout exec)
+      Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
         ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).set st 1 0)
   /-- An allocation no base admits, reporting failure in register `st`. -/
@@ -203,7 +203,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
         (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) ∧
         (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ base + l.reg size ≤ 2 ^ 64 ∧
         (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n))) →
-      Exec hw s c l d (.allocS k st size label kind purpose layout exec)
+      Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         ((l.withCap k noCap).set st 0 0)
 

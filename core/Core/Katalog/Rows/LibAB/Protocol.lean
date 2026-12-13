@@ -30,7 +30,7 @@ def Instr.fallsThrough : Instr → Bool
 /-- The control after an instruction is the next address (and the instruction falls through), its target,
     or the same address (a stop). -/
 theorem exec_pc {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Option Step} {l' : Ctl}
-    (h : Exec hw s c l d i r l') :
+    (h : Exec hw s c l d tl i r l') :
     (l'.pc = l.pc + 1 ∧ Instr.fallsThrough i = true) ∨ Instr.target i = some l'.pc ∨ l'.pc = l.pc := by
   cases h <;> first | exact Or.inl ⟨rfl, rfl⟩ | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
 
@@ -56,7 +56,7 @@ theorem shift_fallsThrough (o : Nat) (i : Instr) : Instr.fallsThrough (Instr.shi
 theorem enters_only_from {is : List Instr} {lo hi : Nat} {bs : List Nat} (hc : entersOnlyFrom is lo hi bs = true)
     {code : Code} {o : Nat} (hcode : ∀ a, code.instr (a + o) = (is[a]?).map (Instr.shift o))
     {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Option Step} {l' : Ctl}
-    (hpc : o ≤ l.pc) (hins : code.instr l.pc = some i) (hx : Exec hw s c l d i r l')
+    (hpc : o ≤ l.pc) (hins : code.instr l.pc = some i) (hx : Exec hw s c l d tl i r l')
     (hout : ¬ (lo + o ≤ l.pc ∧ l.pc ≤ hi + o)) (hin : lo + o ≤ l'.pc ∧ l'.pc ≤ hi + o) :
     ∃ b, b ∈ bs ∧ l.pc = b + o := by
   obtain ⟨a, ha⟩ : ∃ a, l.pc = a + o := ⟨l.pc - o, by omega⟩

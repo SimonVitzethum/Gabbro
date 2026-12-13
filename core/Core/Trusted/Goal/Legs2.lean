@@ -38,6 +38,7 @@ noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
     contract states a blind path. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
   (∀ i ∈ M.rowsOf p, (catalogue i).holds h) ∧ h.PlatformOk ∧
+    (∀ d b, (M.decl p).budget d = some b → h.specWindow ≤ b) ∧
     h.blindHost = ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false
 
 /-- A step of machine A running program `p` under hardware choice `h`. -/
@@ -212,7 +213,7 @@ def Step.untimed : Step → Step
 /-- An event of a code run without durations and clock values. -/
 def CEv.untimed : CEv → CEv
   | .act c r v _ _ _ => .act c (r.map Step.untimed) v 0 0 0
-  | .spec c pc n _ _ sc => .spec c pc n 0 0 sc
+  | .spec c pc n _ _ sc ds => .spec c pc n 0 0 sc ds
   | e => e
 
 /-- A step in `u` reads what others write or others read what it writes: take/pick, allocation/release,
@@ -250,17 +251,17 @@ def Step.writesOrEnds : Step → Bool
 
 /-- A step `x` changes the state machine A's transient run `e` reads. -/
 def probeTouchesA : CEv → CEv → Bool
-  | .spec c _ _ cell _ _, .act c' (some r) .. => c' == c || Step.writesOrEnds r
-  | .spec c _ _ cell _ _, .act c' none .. => c' == c
-  | .spec c _ _ cell _ _, .env r => match r with
+  | .spec c _ _ cell _ _ _, .act c' (some r) .. => c' == c || Step.writesOrEnds r
+  | .spec c _ _ cell _ _ _, .act c' none .. => c' == c
+  | .spec c _ _ cell _ _ _, .env r => match r with
     | .recv c' _ => c' == c
     | .grant _ d _ _ => d == c
     | .share _ d _ => d == c
     | .fault .. | .writeBack _ | .access _ _ _ _ _ | .alloc .. | .crash => true
     | _ => false
-  | .spec _ _ _ cell _ _, .spec _ _ _ cell' _ _ => cell == cell'
-  | .spec c _ _ cell _ _, .glitch d .. => d == c
-  | .spec _ _ _ cell _ _, .noise cell' _ => cell == cell'
+  | .spec _ _ _ cell _ _ _, .spec _ _ _ cell' _ _ _ => cell == cell'
+  | .spec c _ _ cell _ _ _, .glitch d .. => d == c
+  | .spec _ _ _ cell _ _ _, .noise cell' _ => cell == cell'
   | _, _ => true
 
 /-- The implementation machine of `(code, decl, hw)`: context steps are their context's, outside steps the

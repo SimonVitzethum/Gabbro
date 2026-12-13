@@ -42,13 +42,22 @@ theorem LeakFree_independent :
     have hne := h1.1 cap hcap cell rfl (by rfl) rfl
     exact hne rfl
   · apply allSteps_double_of
-    · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
+    · refine ⟨?_, ?_, ?_, fun h => (by cases h), by omega, by show (7 : Nat) + 1 ≤ 2 ^ 64; omega, ?_, fun _ _ hd => (by cases hd)⟩
       · intro b x hm hl
         change none = some x at hm
         cases hm
       · intro x hm
         change none = some x at hm
         cases hm
+      · intro off ty w hl
+        simp only at hl
+        by_cases hoff : off < 1
+        · simp only [hoff, ite_true] at hl
+          injection hl with hp
+          cases hp
+          omega
+        · simp only [hoff, ite_false] at hl
+          cases hl
       · intro off ty w hl
         simp only at hl
         by_cases hoff : off < 1

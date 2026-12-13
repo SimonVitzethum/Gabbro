@@ -87,7 +87,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
       injection hstep with _ hb0 hs0
       subst hb0
       subst hs0
-      exact hms.2.2.2.2 b n (by rw [empty_after_durRegion]; exact hdr)
+      exact hms.2.2.2.2.2.2.2 b n (by rw [empty_after_durRegion]; exact hdr)
     | _ => cases hstep
   intro i hd e a d he
   obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -96,7 +96,7 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
   cases r with
   | access c via ev a' d' =>
     cases hstep
-    obtain ⟨⟨_, cell, hcell, _, hgen⟩, cell', hcell', hlo, _, _, hly, hexec⟩ := hms
+    obtain ⟨⟨_, cell, hcell, _, hgen⟩, _, cell', hcell', hlo, _, _, hly, hexec⟩ := hms
     rw [hcell] at hcell'
     cases hcell'
     obtain ⟨n, c', du, _, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
@@ -112,8 +112,20 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
         rw [hs0, hly0]
         exact hmsn.2.2.1
       | _ => cases hsn
+    have hposw : ∀ off ty w, cell.layout off = some (ty, w) → 0 < w := by
+      obtain ⟨hnl, hsn⟩ := reading_at hev
+      have hmsn := allSteps_at h hnl
+      revert hsn hmsn
+      generalize run[n] = rn
+      intro hsn hmsn
+      cases rn with
+      | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 =>
+        injection hsn with _ _ hs0 _ _ _ _ _ _ hly0
+        rw [hly0]
+        exact hmsn.2.2.2.2.2.2.1
+      | _ => cases hsn
     refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, ?_, hlo,
-      hly, hfit _ _ _ hly, fun hw => ?_⟩
+      hly, hposw _ _ _ hly, hfit _ _ _ hly, fun hw => ?_⟩
     · show (readRun (State.empty dom dR) [] run)[n]? = _
       rw [hev]
       show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec) cell.purpose du
@@ -136,16 +148,45 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
     cases r with
     | access c via ev a' d' =>
       cases hstep
-      obtain ⟨⟨_, cell, hcell, _, hgen⟩, cell', hcell', hlo, hhi, hw, _⟩ := hms
+      obtain ⟨⟨_, cell, hcell, _, hgen⟩, hloc, cell', hcell', hlo, hhi, hw, hexec⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
-      obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) via.loc cell hcell
-      refine ⟨hw, n, cell.size, o, cell.label, k, p, ⟨c', du, cell.layout, ?_⟩, hlo, hhi⟩
-      show (readRun (State.empty dom dR) [] run)[n]? = _
-      rw [hev]
-      show some (Ev.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout) =
-        some (Ev.alloc c' via.loc cell.size via.gen o cell.label k p du cell.layout)
-      rw [hgen]
+      obtain ⟨n, c', du, _, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+      have hbdd : via.loc + cell.size ≤ 2 ^ 64 := by
+        obtain ⟨hnl, hsn⟩ := reading_at hev
+        have hmsn := allSteps_at h hnl
+        revert hsn hmsn
+        generalize run[n] = rn
+        intro hsn hmsn
+        cases rn with
+        | alloc c0 b0 s0 l0 k0 p0 d0 ly0 e0 =>
+          injection hsn with _ hb0 hs0 _ _ _ _ _ _ _
+          rw [hb0, hs0]
+          exact hmsn.2.2.2.2.2.1
+        | _ => cases hsn
+      refine ⟨hw, hloc, n, cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
+        ⟨c', du, cell.layout, ?_⟩, hlo, hhi, hbdd, fun hw2 hk => ?_⟩
+      · show (readRun (State.empty dom dR) [] run)[n]? = _
+        rw [hev]
+        show some (Ev.alloc c' via.loc cell.size cell.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
+            cell.purpose du cell.layout) =
+          some (Ev.alloc c' via.loc cell.size via.gen cell.owner cell.label (toCellKind cell.kind cell.exec)
+            cell.purpose du cell.layout)
+        rw [hgen]
+      · cases hkind : cell.kind <;> cases hex : cell.exec
+        · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
+          cases hk
+        · have hbad := hexec.2 hw2
+          rw [hex] at hbad
+          cases hbad
+        · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
+          cases hk
+        · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
+          cases hk
+        · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
+          cases hk
+        · simp only [toCellKind, CellKind.withExec, hkind, hex] at hk
+          cases hk
     | _ => cases hstep
   · obtain ⟨hk, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
     have hms := allSteps_at h hk

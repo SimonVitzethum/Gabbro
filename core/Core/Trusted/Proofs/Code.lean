@@ -8,14 +8,14 @@ namespace Gabbro.Core.Ref
 
 /-- The failure form is inhabited: one cell covering the whole address word admits no further allocation. -/
 theorem Exec.allocFail_erfuellbar :
-    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (k size : Reg) (label kind purpose : Nat)
+    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k size : Reg) (label kind purpose : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool),
-      Exec hw s c l d (.alloc k size label kind purpose layout exec)
+      Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec)) (l.withCap k noCap) := by
   refine ⟨hwZero,
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
-    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
+    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
     0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Exec.allocFail 0 0 0 0 0 (fun _ => none) false ?_
   rintro ⟨base, -, hdisj, -, hle, -⟩
@@ -26,14 +26,14 @@ theorem Exec.allocFail_erfuellbar :
 
 /-- The success form is inhabited: in an empty address space the first word admits an allocation. -/
 theorem Exec.allocS_erfuellbar :
-    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (k st size : Reg) (label kind purpose : Nat)
+    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k st size : Reg) (label kind purpose : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat),
-      Exec hw s c l d (.allocS k st size label kind purpose layout exec)
+      Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
         ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).set st 1 0) := by
   refine ⟨hwZero,
     State.empty (fun _ => 0) none,
-    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
+    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
     0, 0, 0, 0, 0, 0, fun _ => none, false, 0, ?_⟩
   refine Exec.allocS 0 0 0 0 0 0 (fun _ => none) false 0 ?_ ?_ ?_ ?_ ?_
   · intro _ h2
@@ -50,15 +50,15 @@ theorem Exec.allocS_erfuellbar :
 /-- The failure form of the reporting allocation is inhabited: one cell covering the whole address word
     admits no further allocation. -/
 theorem Exec.allocSFail_erfuellbar :
-    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (k st size : Reg) (label kind purpose : Nat)
+    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k st size : Reg) (label kind purpose : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool),
-      Exec hw s c l d (.allocS k st size label kind purpose layout exec)
+      Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         ((l.withCap k noCap).set st 0 0) := by
   refine ⟨hwZero,
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
-    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0,
+    0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
     0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Exec.allocSFail 0 0 0 0 0 0 (fun _ => none) false ?_
   rintro ⟨base, -, hdisj, -, hle, -⟩
@@ -69,11 +69,11 @@ theorem Exec.allocSFail_erfuellbar :
 
 /-- The forced exit is inhabited: in the empty state the victim holds no lock and no ticket. -/
 theorem Exec.preempt_erfuellbar :
-    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (r : Reg),
-      Exec hw s c l d (.preempt r) (some (.preempt c (l.reg r)))
+    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (r : Reg),
+      Exec hw s c l d tl (.preempt r) (some (.preempt c (l.reg r)))
         (l.set r (distinct (s.held (l.reg r))).length 0).next := by
   refine ⟨hwZero, { State.empty (fun _ => 0) none with started := fun _ => true }, 0,
-    { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, 0, ?_⟩
+    { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [], 0, ?_⟩
   refine Exec.preempt 0 ⟨by decide, rfl, rfl, fun l rk hl => ?_, fun l => rfl⟩
   change (none : Option (Ctx × Nat)) = some (1, rk) at hl
   cases hl

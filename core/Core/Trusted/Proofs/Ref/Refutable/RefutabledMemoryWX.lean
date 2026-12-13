@@ -26,7 +26,7 @@ theorem memorySafeWX_refutable : ∃ init run, ¬ MemorySafe init run := by
   apply notAllSteps_of_notAt
   intro h
   simp only [memorySafeAt] at h
-  rcases h with ⟨_, _, hcell, _, _, _, _, hwx⟩
+  rcases h with ⟨_, _, _, hcell, _, _, _, _, hwx⟩
   change some cell = some _ at hcell
   injection hcell with hce
   subst hce
@@ -55,7 +55,7 @@ theorem memorySafeWX_independent :
   · apply notAllSteps_of_notAt
     intro h
     simp only [memorySafeAt] at h
-    rcases h with ⟨_, _, hcell, _, _, _, _, hwx⟩
+    rcases h with ⟨_, _, _, hcell, _, _, _, _, hwx⟩
     change some cell = some _ at hcell
     injection hcell with hce
     subst hce

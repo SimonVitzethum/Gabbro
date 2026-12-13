@@ -163,19 +163,25 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
         left
         cases hr : run[e] with
         | endCtx c'' =>
+            rw [hr] at heq
             simp only [readStep] at heq
             cases heq
             rw [List.getElem?_eq_getElem hel, hr]
-        | _ => simp only [readStep] at heq <;> cases heq
+        | _ =>
+            rw [hr] at heq
+            simp only [readStep] at heq <;> cases heq
       · obtain ⟨hel, heq⟩ := reading_at hev
         right
         cases hr : run[e] with
         | preempt c1 c2 =>
+            rw [hr] at heq
             simp only [readStep] at heq
             simp only [Ev.preempt.injEq] at heq
             obtain ⟨rfl, rfl, _⟩ := heq
-            exact ⟨c1, by rw [List.getElem?_eq_getElem hel, hr]⟩
-        | _ => simp only [readStep] at heq <;> cases heq
+            exact ⟨c0, by rw [List.getElem?_eq_getElem hel, hr]⟩
+        | _ =>
+            rw [hr] at heq
+            simp only [readStep] at heq <;> cases heq
     obtain ⟨k, hek, hkτ, hrk⟩ := ended_crash_origin dom run c' τ (Nat.le_of_lt hτ) hc' e heτ hrun
     exact ⟨k, hek, hkτ, reading_at_step hrk⟩
 

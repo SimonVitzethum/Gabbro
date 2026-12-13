@@ -69,7 +69,7 @@ theorem occursAtFault : occursX.event 41 = some (.fault 1000 0) := rfl
 theorem occursAtLockWait : occursX.event 30 = some (.lockWait 0 7) := rfl
 theorem occursAtTick : occursX.event 38 = some (.tick 0 0) := rfl
 theorem occursAtTouch : occursX.event 43 = some (.touch 0 0 0) := rfl
-theorem occursAtSpec : occursX.event 44 = some (.spec 0 0 0 0 0 []) := rfl
+theorem occursAtSpec : occursX.event 44 = some (.spec 0 0 0 0 0 [] 0) := rfl
 theorem occursAtNoise : occursX.event 45 = some (.noise 0 0) := rfl
 
 theorem occursAtWriteBack : occursX.event 46 = some (.writeBack 1000) := rfl

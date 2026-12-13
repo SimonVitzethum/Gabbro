@@ -37,16 +37,19 @@ theorem secretLayout_fits : ∀ off ty w, secretLayout off = some (ty, w) → of
     omega
   · cases hl
 
+theorem secretLayout_pos : ∀ off ty w, secretLayout off = some (ty, w) → 0 < w := by
+  intro off ty w hl
+  simp only [secretLayout] at hl
+  split at hl
+  · cases hl
+    omega
+  · cases hl
+
 theorem secretRun_memorySafe : MemorySafe (State.empty fun _ => 0) secretRun := by
   unfold MemorySafe secretRun
   exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), secretLayout_fits, fun h => (by cases h), by omega,
-    by show (1 : Nat) + 1 ≤ 2 ^ 64; omega,
-    fun off ty w hl => by
-      simp only [secretLayout] at hl
-      split at hl
-      · cases hl
-        omega
-      · cases hl, fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
+    by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, secretLayout_pos,
+    fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
       rfl, fun _ => rfl⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
