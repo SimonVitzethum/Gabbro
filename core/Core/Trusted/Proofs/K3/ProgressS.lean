@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.PortableS
 public import Mathlib.Data.Nat.Find
+public import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -164,7 +165,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                 simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
-              rw [Nat.add_succ, Nat.add_mod, ← hri, hrip, Nat.mod_eq_of_lt (by decide)]
+              rw [(Nat.add_assoc t_a.rip (cntSteps lb a m) 1).symm, Nat.add_mod, ← hri, hrip]
             · cases hexec
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
@@ -172,7 +173,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                 simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
-              rw [Nat.add_succ, Nat.add_mod, ← hri, hrip, Nat.mod_eq_of_lt (by decide)]
+              rw [(Nat.add_assoc t_a.rip (cntSteps lb a m) 1).symm, Nat.add_mod, ← hri, hrip]
             · cases hexec
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
@@ -180,7 +181,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                 simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
-              rw [Nat.add_succ, Nat.add_mod, ← hri, hrip, Nat.mod_eq_of_lt (by decide)]
+              rw [(Nat.add_assoc t_a.rip (cntSteps lb a m) 1).symm, Nat.add_mod, ← hri, hrip]
             · cases hexec
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
@@ -188,7 +189,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                 simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
-              rw [Nat.add_succ, Nat.add_mod, ← hri, hrip, Nat.mod_eq_of_lt (by decide)]
+              rw [(Nat.add_assoc t_a.rip (cntSteps lb a m) 1).symm, Nat.add_mod, ← hri, hrip]
             · cases hexec
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
@@ -196,7 +197,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                 simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
-              rw [Nat.add_succ, Nat.add_mod, ← hri, hrip, Nat.mod_eq_of_lt (by decide)]
+              rw [(Nat.add_assoc t_a.rip (cntSteps lb a m) 1).symm, Nat.add_mod, ← hri, hrip]
             · cases hexec
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
@@ -204,7 +205,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                 simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
-              rw [Nat.add_succ, Nat.add_mod, ← hri, hrip, Nat.mod_eq_of_lt (by decide)]
+              rw [(Nat.add_assoc t_a.rip (cntSteps lb a m) 1).symm, Nat.add_mod, ← hri, hrip]
             · cases hexec
             · cases hexec
               refine ⟨_, rfl, ?_⟩
@@ -213,7 +214,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                 simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
               rw [hcnt]
               show 0 = (t_a.rip + (cntSteps lb a m + 1)) % 8
-              rw [Nat.add_succ, Nat.add_mod, ← hri, hrip]
+              rw [(Nat.add_assoc t_a.rip (cntSteps lb a m) 1).symm, Nat.add_mod, ← hri, hrip]
         | drain hk _ =>
             simp only [sClassP0] at hclass
         | call hk hdone0 hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans =>
@@ -307,7 +308,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
               rw [cntSteps_succ]
               simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
             rw [hcnt]
-            rw [Nat.add_succ, Nat.add_mod, ← hri, hrip6, Nat.mod_eq_of_lt (by decide)]
+            rw [(Nat.add_assoc t_a.rip (cntSteps lb a m) 1).symm, Nat.add_mod, ← hri, hrip6]
         | flush _ _ _ _ _ =>
             simp only [sClassP0] at hclass
         | evict =>
