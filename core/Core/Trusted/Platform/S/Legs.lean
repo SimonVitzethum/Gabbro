@@ -264,7 +264,7 @@ def Erasure (s : SState) : Prop :=
     (∀ t, tr.threadAt (i + 1) k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 ∧ (k = kt → t.buf = [])) ∧
     (∀ t, i + 1 = tr.length → s.threads k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 ∧ (k = kt → t.buf = [])) ∧
     (∀ j t, s.threads j = some t → t.buf = []) ∧
-    (∀ w k' a, w < i → StoresSecret tr img w k' a → ∀ x, a ≤ x → x < a + 8 → s.mem x = 0 ∧ (InDurable tr img x → s.durable x = 0)) ∧
+    (∀ w k' a, w < i → StoresSecret tr img w k' a → ∀ x, a ≤ x → x < a + 8 → s.mem x = 0 ∧ (InDurable img x → s.durable x = 0)) ∧
     LFlows ((tr.taint img (i + 1)).reg k .rsp) 0 ∧ LFlows (tr.taint img (i + 1)).quot 0) ∧
   ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') →
     (∀ t, tr.threadAt i k = some t → t.buf = []) ∧

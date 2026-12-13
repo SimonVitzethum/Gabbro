@@ -386,16 +386,16 @@ theorem sampleBufDead_erfuellbar : ∃ (s : SState) (hw : SHw),
     ∃ t, s.threads 0 = some t ∧ t.done = true ∧ t.buf ≠ [] := by
   refine ⟨{ SState.start genericOs with threads := fun j => if j = 0 then
       some { Thread.start genericOs.startRegs genericOs.startFlags with done := true, buf := [⟨0, [7]⟩] }
-      else none }, { shwZero with sampling := true }, by decide, _, rfl, rfl, ?_⟩
-  intro h
-  cases h
+      else none }, { shwZero with sampling := true }, rfl, _, rfl, rfl, ?_⟩
+  intro h; cases h
 
 /-- Satisfiable: a session walk on S is existential: from state `0` the second of two transitions on the
     same question may continue the walk, and a crash marker restarts it from `0`. -/
 theorem sessionWalksStarts_erfuellbar :
     SessionWalksStarts [(0, false, 0, 1), (0, false, 0, 2)] 0 [none, some (false, 0)] ∧
     SessionWalksStarts [(0, false, 0, 1), (0, false, 0, 2)] 0 [some (false, 0)] :=
-  ⟨.crash (.step (by decide) (.nil 2)), .step (by decide) (.nil 1)⟩
+  ⟨.crash (.step (List.mem_cons_of_mem _ List.mem_cons_self) (.nil 2)),
+    .step List.mem_cons_self (.nil 1)⟩
 
 /-- Satisfiable: `Erasure` holds on a one-step trap trace from the start state: the trap drains the only
     thread's buffer, every buffer is empty in the end state, no secret was stored before the trap, and the
