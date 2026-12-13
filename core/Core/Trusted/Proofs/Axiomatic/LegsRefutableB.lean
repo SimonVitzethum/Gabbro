@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.Sites
+public import Core.Trusted.Axiomatic.ProbB
 public import Core.Trusted.Axiomatic.ComposeB
 public import Core.Trusted.Axiomatic.IdealB
 public import Core.Trusted.Axiomatic.OfEvents
@@ -65,11 +66,28 @@ theorem linkedDlv_eq {k i j : Nat} (h : linkedDlv k i = some j) : k = 0 ∧ i = 
     exact ⟨hk.1, hk.2, rfl⟩
   · cases h
 
+/-- The receiving context of the linked execution has not ended: its only event is the arrival. -/
+theorem linkedExecs_notEnded : (linkedExecs 1).NotEnded 0 := by
+  intro i hi
+  rcases hi with hi | ⟨_, _, hi⟩ <;>
+    cases i with
+    | zero =>
+      have h0 : (linkedExecs 1).event 0 = some (.recv 0 ⟨4, 0, 0⟩) := rfl
+      rw [h0] at hi
+      cases hi
+    | succ i =>
+      have h1 : (linkedExecs 1).event (i + 1) = none := by
+        show ([Ev.recv 0 ⟨4, 0, 0⟩] : List Ev)[i + 1]? = none
+        rw [List.getElem?_cons_succ, List.getElem?_nil]
+      rw [h1] at hi
+      cases hi
+
 theorem linked_sysExec : SysExecB (fun k x => x = linkedExecs k) (fun _ _ => 0) 2 [oneLink] linkedExecs linkedDlv := by
+  have hne : (linkedExecs 1).NotEnded 0 := linkedExecs_notEnded
   refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi => ?_, fun k k' i i' j h h' _ => ?_,
     fun j idx c m hj he _ => ?_, fun k _ => k, fun k i j _ hij hj => ?_, fun k i j x h hx => ?_⟩
   · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
-    exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl, rfl⟩
+    exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl, hne, rfl⟩
   · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
     obtain ⟨_, rfl, rfl⟩ := linkedDlv_eq h'
     exact absurd hi (Nat.lt_irrefl 0)
@@ -246,5 +264,184 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
       change some 0 = none at hact
       cases hact
   · exact absurd (IdealRun.IRun.susp_nil hE (fun _ _ _ hst => two_forces hst) rest) (List.cons_ne_nil _ _)
+
+/-- Satisfiable: a context that has not ended since the last crash waits on a fed question at the end of
+    the empty execution (`WaitsOnB` with its not-ended conjunct, as `WaitingB` has). -/
+theorem waitsOnB_notEnded_erfuellbar : ∃ (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat)
+    (x : Execution) (c : Ctx), WaitsOnB w code hw k k' x c ∧ x.NotEnded c := by
+  have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 = [⟨0, 1, 0, 0⟩] := rfl
+  have hne : emptyExec.NotEnded 0 := by
+    intro i hi
+    have h1 : emptyExec.event i = none := List.getElem?_nil
+    rcases hi with hi | ⟨_, _, hi⟩ <;> rw [h1] at hi <;> cases hi
+  refine ⟨[⟨0, 1, 0, 0, 0, 0, 0, 0⟩], { instr := fun _ => some (.take 0 0), entry := fun _ => 0 },
+    plainHw, 1, 0, emptyExec, 0, ⟨[], TCtl.init _ 0, 0, 0, Or.inl rfl, hne, emptyExec_eventsOf 0,
+    .here (.done _), rfl, rfl, ⟨⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩, ?_⟩, hne⟩
+  intro j msg hj
+  have h1 : emptyExec.event j = none := List.getElem?_nil
+  rw [h1] at hj
+  cases hj
+
+/-- Satisfiable: a context whose only execution has one act and cannot extend in its execution set has
+    fewer than `n` acts and is counted by `StepsWithoutEndB` through its blockade. -/
+theorem stepsWithoutEndB_blocked_erfuellbar :
+    ∃ (E : Execution → Prop) (dom0 : Ctx → Nat) (c : Ctx) (n : Nat) (h : List Execution),
+      StepsWithoutEndB E dom0 c n h ∧ ¬ ProgressEnabledB E (lastExec dom0 h) c ∧
+        (lastExec dom0 h).actsOf c < n ∧ (lastExec dom0 h).event 0 = some (.ask c 7) := by
+  have hblocked : ¬ ProgressEnabledB (fun x => x = Execution.ofList [.ask 0 7] (fun _ => 0))
+      (Execution.ofList [.ask 0 7] (fun _ => 0)) 0 := by
+    rintro ⟨y, -, hy, -, hsize, -⟩
+    rw [hy] at hsize
+    exact absurd hsize (by decide)
+  have hne : ∀ i, (Execution.ofList [.ask 0 7] (fun _ => 0)).event i ≠ some (.endCtx 0) := by
+    intro i hi
+    cases i with
+    | zero =>
+      have h0 : (Execution.ofList [.ask 0 7] (fun _ => 0)).event 0 = some (.ask 0 7) := rfl
+      rw [h0] at hi
+      cases hi
+    | succ i =>
+      have h1 : (Execution.ofList [.ask 0 7] (fun _ => 0)).event (i + 1) = none := by
+        show ([Ev.ask 0 7] : List Ev)[i + 1]? = none
+        rw [List.getElem?_cons_succ, List.getElem?_nil]
+      rw [h1] at hi
+      cases hi
+  have hacts : (Execution.ofList [.ask 0 7] (fun _ => 0)).actsOf 0 = 0 := by
+    have h0 : ¬ ∃ d, (Execution.ofList [.ask 0 7] (fun _ => 0)).event 0 = some (.tick 0 d) := by
+      rintro ⟨d, hd⟩
+      have he : (Execution.ofList [.ask 0 7] (fun _ => 0)).event 0 = some (.ask 0 7) := rfl
+      rw [he] at hd
+      injection hd with hcontra
+      cases hcontra
+    unfold Execution.actsOf
+    rw [show (Execution.ofList [.ask 0 7] (fun _ => 0)).size = 1 from rfl, List.range_one,
+      List.filter_cons, if_neg (by simp only [decide_eq_true_eq]; exact h0)]
+    rfl
+  exact ⟨fun x => x = Execution.ofList [.ask 0 7] (fun _ => 0), fun _ => 0, 0, 3,
+    [Execution.ofList [.ask 0 7] (fun _ => 0)],
+    ⟨Or.inr (Or.inr hblocked), hne⟩, hblocked,
+    by show (Execution.ofList [.ask 0 7] (fun _ => 0)).actsOf 0 < 3; rw [hacts]; decide, rfl⟩
+
+/-- Satisfiable: the linked send arrives at its wire's context, which has not ended, in a system
+    execution of B (arrival only at a not-ended destination). -/
+theorem arrivalLiveB_erfuellbar :
+    ∃ (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (n : Nat) (w : Wiring)
+      (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat),
+      SysExecB E qlabel n w xs dlv ∧ (xs 1).NotEnded 0 ∧ dlv 0 0 = some 0 :=
+  ⟨fun k x => x = linkedExecs k, fun _ _ => 0, 2, [oneLink], linkedExecs, linkedDlv,
+    linked_sysExec, linkedExecs_notEnded, rfl⟩
+
+/-- Satisfiable: an answer on a fed question at a context the wire does not name is no arrival in a
+    system execution of B (authenticity is context-exact), while a wire to the answering program exists. -/
+theorem sysExecB_dst_erfuellbar :
+    ∃ (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat),
+      SysExecB (fun k x => x = xs k) (fun _ _ => 0) 2 [oneLink] xs dlv ∧
+      (xs 1).event 0 = some (.recv 1 ⟨4, 0, 0⟩) ∧
+      (∃ k' x, x ∈ Wiring.out [oneLink] k' ∧ x.prog = 1 ∧ x.qid = 4) := by
+  have hout : ∀ kk (y : Wire), y ∈ Wiring.out [oneLink] kk →
+      (kk = 0 ∧ y = ⟨7, 1, 0, 4⟩) ∨ (kk = 1 ∧ y = ⟨8, 0, 0, 3⟩) := by
+    intro kk y hy
+    by_cases hk0 : kk = 0
+    · subst hk0
+      have ho : Wiring.out [oneLink] 0 = [⟨7, 1, 0, 4⟩] := rfl
+      rw [ho, List.mem_singleton] at hy
+      exact Or.inl ⟨rfl, hy⟩
+    · by_cases hk1 : kk = 1
+      · subst hk1
+        have ho : Wiring.out [oneLink] 1 = [⟨8, 0, 0, 3⟩] := rfl
+        rw [ho, List.mem_singleton] at hy
+        exact Or.inr ⟨rfl, hy⟩
+      · have ho : Wiring.out [oneLink] kk = [] := by
+          have h0 : (0 : Nat) ≠ kk := fun h => hk0 h.symm
+          have h1 : (1 : Nat) ≠ kk := fun h => hk1 h.symm
+          unfold Wiring.out oneLink
+          simp only [List.filterMap_cons, List.filterMap_nil, h0, h1, if_false, Option.toList_none,
+            List.append_nil]
+        rw [ho] at hy
+        cases hy
+  refine ⟨fun k => if k = 0 then Execution.ofList [.send 0 ⟨1, 0, 0⟩ 7 false none] (fun _ => 0)
+      else Execution.ofList [.recv 1 ⟨4, 0, 0⟩] (fun _ => 0), fun _ _ => none,
+    ⟨fun k _ => rfl, ?_, ?_, ?_, ?_, fun _ i => i, fun k i j _ hij _ => hij, ?_⟩, rfl,
+    ⟨0, ⟨7, 1, 0, 4⟩, by
+      have ho : Wiring.out [oneLink] 0 = [⟨7, 1, 0, 4⟩] := rfl
+      rw [ho]; exact List.mem_cons_self, rfl, rfl⟩⟩
+  · intro k i j h
+    cases h
+  · intro k i i' j j' h _ _ _
+    cases h
+  · intro k k' i i' j h _ _
+    cases h
+  · intro j idx c m _ he hwire
+    obtain ⟨k', x, hx, hprog, hdst, -⟩ := hwire
+    rcases hout k' x hx with ⟨-, rfl⟩ | ⟨-, rfl⟩
+    · have hc : c = 0 := hdst.symm
+      subst hc
+      have hj1 : j = 1 := hprog.symm
+      subst hj1
+      cases idx with
+      | zero =>
+        have h0 : (if (1 : Nat) = 0 then Execution.ofList [.send 0 ⟨1, 0, 0⟩ 7 false none] (fun _ => 0)
+            else Execution.ofList [.recv 1 ⟨4, 0, 0⟩] (fun _ => 0)).event 0 =
+            some (.recv 1 ⟨4, 0, 0⟩) := rfl
+        rw [h0] at he
+        cases he
+      | succ i =>
+        have h1 : (if (1 : Nat) = 0 then Execution.ofList [.send 0 ⟨1, 0, 0⟩ 7 false none] (fun _ => 0)
+            else Execution.ofList [.recv 1 ⟨4, 0, 0⟩] (fun _ => 0)).event (i + 1) = none := by
+          show ([Ev.recv 1 ⟨4, 0, 0⟩] : List Ev)[i + 1]? = none
+          rw [List.getElem?_cons_succ, List.getElem?_nil]
+        rw [h1] at he
+        cases he
+    · cases idx with
+      | zero =>
+        by_cases hj0 : j = 0
+        · subst hj0
+          have h0 : (if (0 : Nat) = 0 then Execution.ofList [.send 0 ⟨1, 0, 0⟩ 7 false none] (fun _ => 0)
+              else Execution.ofList [.recv 1 ⟨4, 0, 0⟩] (fun _ => 0)).event 0 =
+              some (.send 0 ⟨1, 0, 0⟩ 7 false none) := rfl
+          rw [h0] at he
+          cases he
+        · have hc : c = 0 := hdst.symm
+          change (if j = 0 then Execution.ofList [.send 0 ⟨1, 0, 0⟩ 7 false none] (fun _ => 0)
+              else Execution.ofList [.recv 1 ⟨4, 0, 0⟩] (fun _ => 0)).event 0 =
+              some (.recv c m) at he
+          rw [if_neg hj0] at he
+          have h1 : (Execution.ofList [.recv 1 ⟨4, 0, 0⟩] (fun _ => 0)).event 0 =
+              some (.recv 1 ⟨4, 0, 0⟩) := rfl
+          rw [h1] at he
+          cases he
+          exact absurd hc (by decide)
+      | succ i =>
+        by_cases hj0 : j = 0
+        · subst hj0
+          have h1 : (if (0 : Nat) = 0 then Execution.ofList [.send 0 ⟨1, 0, 0⟩ 7 false none] (fun _ => 0)
+              else Execution.ofList [.recv 1 ⟨4, 0, 0⟩] (fun _ => 0)).event (i + 1) = none := by
+            show ([Ev.send 0 ⟨1, 0, 0⟩ 7 false none] : List Ev)[i + 1]? = none
+            rw [List.getElem?_cons_succ, List.getElem?_nil]
+          rw [h1] at he
+          cases he
+        · change (if j = 0 then Execution.ofList [.send 0 ⟨1, 0, 0⟩ 7 false none] (fun _ => 0)
+              else Execution.ofList [.recv 1 ⟨4, 0, 0⟩] (fun _ => 0)).event (i + 1) =
+              some (.recv c m) at he
+          rw [if_neg hj0] at he
+          have h1 : (Execution.ofList [.recv 1 ⟨4, 0, 0⟩] (fun _ => 0)).event (i + 1) = none := by
+            show ([Ev.recv 1 ⟨4, 0, 0⟩] : List Ev)[i + 1]? = none
+            rw [List.getElem?_cons_succ, List.getElem?_nil]
+          rw [h1] at he
+          cases he
+  · intro k i j x h _
+    cases h
+
+/-- Satisfiable: after crashes of both ends, the first arrival of a post-crash peer message begins a new
+    segment of the end's view (`endViewSeg` marker), and the new segment walks its session from the start. -/
+theorem systemKeptB_bothCrash_erfuellbar :
+    ∃ (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat),
+      endViewSeg l xs dlv l.a = [none, some (true, 1)] ∧
+      walksSessionStarts [(0, true, 1, 1)] 0 (endViewSeg l xs dlv l.a) = true ∧
+      (∃ i, (xs l.a).event i = some .crash) ∧ (∃ i, (xs l.b).event i = some .crash) := by
+  refine ⟨oneLink, fun k => if k = 0 then Execution.ofList [.crash, .recv 0 ⟨4, 0, 0⟩] (fun _ => 0)
+      else Execution.ofList [.crash, .send 0 ⟨1, 0, 0⟩ 8 false none] (fun _ => 0),
+    fun k i => if k = 1 ∧ i = 1 then some 1 else none, rfl, ?_, ⟨0, rfl⟩, ⟨0, rfl⟩⟩
+  rw [show endViewSeg oneLink _ _ oneLink.a = [none, some (true, 1)] from rfl]; rfl
 
 end Gabbro.Core.Axiomatic
