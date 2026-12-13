@@ -12,9 +12,8 @@ public import Core.Trusted.Properties2
 
 namespace Gabbro.Core.Ref
 
-/-! Spatial safety: every access lies in the extent of the live cell of its handle's generation, at a
-    slot of the cell's layout, and a write goes through a handle with the write right; a comparison
-    compares the base words of two live cells of its handles' generations, each of positive size. -/
+/-! Spatial safety: every access lies in the extent of the live cell of its handle's generation, at a slot of the cell's
+    layout, and a write goes through a handle with the write right; a comparison compares two such live cells of positive size. -/
 
 def spatialSafeAt (s : State) : Step → Prop
   | .access _ via ev _ _ =>
@@ -33,12 +32,10 @@ def SpatiallySafe (init : State) (steps : Run) : Prop := AllSteps init steps spa
 def memorySafe_spatialAussage : Prop :=
   ∀ (init : State) (steps : Run), MemorySafe init steps → SpatiallySafe init steps
 
-/-! Temporal safety: no use of a handle (`Step.capUsed`, and both handles of a comparison) of a
-    freed/quarantined cell, no double free, no stale generation; the acting context holds the handle
-    (`cap ∈ held` of `Step.ctx`, and of both comparison handles' context), and the state before the
-    step still names the cell live and of the handle's generation. This includes grants and shares;
-    B's `Temporal` states the holding for uses other than a grant or share, which its `Confined`
-    covers there, so in B the two are the same claim over all uses. -/
+/-! Temporal safety: no use of a handle (`Step.capUsed`, and both handles of a comparison) of a freed/quarantined cell, no
+    double free, no stale generation; the acting context holds the handle (`cap ∈ held` of `Step.ctx`, resp. of the comparison's
+    context), and the state before the step still names the cell live and of the handle's generation. This includes grants and
+    shares; B's `Temporal` states the holding for uses other than a grant or share, which its `Confined` covers there. -/
 
 def temporalSafeAt (s : State) (st : Step) : Prop :=
   (∀ cap, st.capUsed = some cap → cap ∈ s.held st.ctx ∧
