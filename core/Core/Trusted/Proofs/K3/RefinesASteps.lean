@@ -320,11 +320,11 @@ theorem visCount_filter_aux {h : Hw} :
       have hbeq : ((none : Option Nat) == some 0) = false := rfl
       cases hvis : (impl M0 p0 h).visible l with
       | true =>
-        rw [hmid, hbeq, hvis]
+        rw [hmid, hbeq]
         simp only [Bool.true_and, Bool.not_false, ↓reduceIte, List.filter_cons, hvis,
           ↓reduceIte, List.length_cons, ih]
       | false =>
-        rw [hmid, hbeq, hvis]
+        rw [hmid, hbeq]
         simp only [Bool.false_and, ↓reduceIte, List.filter_cons, hvis,
           Bool.false_eq_true, ↓reduceIte, ih]
 
