@@ -148,7 +148,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             have stepB : ([some jumpLabel].filter (impl M0 p0 h).shown) = [] :=
               List.filter_cons_of_neg (fun hh => by have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
             rw [stepA, stepB, List.append_nil]
-          have eR : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ (some jumpLabel :: ls)).filter
+          have eR : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ((some jumpLabel :: ls) : List (Option (impl M0 p0 h).Label))).filter
                 (impl M0 p0 h).shown) =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (ls.filter (impl M0 p0 h).shown) := by
@@ -183,17 +183,17 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             exact hpc1
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hu0 hu' hpcu (by
-              have e1 := @List.length_append (Option (impl M0 p0 h).Label) acc ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))
+              have e1 : (acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))).length = acc.length + 1 :=
+                @List.length_append (Option (impl M0 p0 h).Label) acc ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))
               have e2 : ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
-              have e3 : (some (CEv.env (.recv 0 m), false) :: ls).length = ls.length + 1 :=
+              have e3 : ((some (CEv.env (.recv 0 m), false) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
                 @List.length_cons (Option (impl M0 p0 h).Label) (some (CEv.env (.recv 0 m), false)) ls
               omega) hpathrest
           have heq : (((some sendLabel :: (acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls) =
               (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ((some (CEv.env (.recv 0 m), false) :: ls) : List (Option (impl M0 p0 h).Label))) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
-          rw [← heq]
-          exact hhoist'
+          exact heq ▸ hhoist'
         · -- crash: suspended beginning, then the crash releases
           have hlenlt : ls.length < N := by
             have e1 : (some (CEv.env .crash, false) :: ls).length = ls.length + 1 :=
@@ -206,7 +206,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             IRun.cons (IStep.env hstep impl_actor_crash) (fun c hc => by cases hc) hrun'
           refine ⟨t', _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _)
             (by intro hc; cases hc) hcrashstep, hequiv', ?_, hinv'⟩
-          have eR : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label))++(some (CEv.env .crash, false) :: ls)).filter
+          have eR : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label))++((some (CEv.env .crash, false) :: ls) : List (Option (impl M0 p0 h).Label))).filter
                 (impl M0 p0 h).shown) =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (([some (CEv.env .crash, false)]).filter (impl M0 p0 h).shown ++
@@ -250,15 +250,14 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             ih hup1 hu0 hu' hpcu (by
               have e1 := @List.length_append _ acc ([some (CEv.env (.writeBack x), false)] : List (Option (impl M0 p0 h).Label))
               have e2 : ([some (CEv.env (.writeBack x), false)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
-              have e3 : (some (CEv.env (.writeBack x), false) :: ls).length = ls.length + 1 :=
+              have e3 : ((some (CEv.env (.writeBack x), false) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
                 @List.length_cons _ (some (CEv.env (.writeBack x), false)) ls
               omega) hpathrest
           have heq : (((some sendLabel :: (acc ++ ([some (CEv.env (.writeBack x), false)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls) =
               (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ((some (CEv.env (.writeBack x), false) :: ls) : List (Option (impl M0 p0 h).Label))) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
-          rw [← heq]
-          exact hhoist'
+          exact heq ▸ hhoist'
         · -- transient run stands in the unit as a probe
           have hcontrib : (if (impl M0 p0 h).visible
                 (some (CEv.spec 0 pc n 0 0 sc ds, false)) &&
@@ -277,7 +276,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             ih hup1 hu0 hu' hpcu (by
               have e1 := @List.length_append _ acc ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M0 p0 h).Label))
               have e2 : ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
-              have e3 : (some (CEv.spec 0 pc n 0 0 sc ds, false) :: ls).length = ls.length + 1 :=
+              have e3 : ((some (CEv.spec 0 pc n 0 0 sc ds, false) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
                 @List.length_cons _ (some (CEv.spec 0 pc n 0 0 sc ds, false)) ls
               omega) hpathrest
           have heq : (((some sendLabel ::
@@ -285,8 +284,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ((some (CEv.spec 0 pc n 0 0 sc ds, false) :: ls) : List (Option (impl M0 p0 h).Label))) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
-          rw [← heq]
-          exact hhoist'
+          exact heq ▸ hhoist'
         · -- noise stands in the unit
           have hmid0 : (impl M0 p0 h).mid s (some (noiseLabel cell w)) = some 0 :=
             impl_mid_noise_pc1 hf hc hu hpc1
@@ -309,15 +307,14 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             ih hup1 hu0 hu' hpcu (by
               have e1 := @List.length_append _ acc ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label))
               have e2 : ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
-              have e3 : (some (noiseLabel cell w) :: ls).length = ls.length + 1 :=
+              have e3 : ((some (noiseLabel cell w) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
                 @List.length_cons _ (some (noiseLabel cell w)) ls
               omega) hpathrest
           have heq : (((some sendLabel :: (acc ++ ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls) =
               (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ((some (noiseLabel cell w) :: ls) : List (Option (impl M0 p0 h).Label))) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
-          rw [← heq]
-          exact hhoist'
+          exact heq ▸ hhoist'
 
 /-- Every run at `p0` from an invariant state groups into ideal units and environment steps. -/
 theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
