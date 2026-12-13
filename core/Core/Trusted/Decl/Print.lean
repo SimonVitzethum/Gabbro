@@ -15,10 +15,10 @@ namespace Gabbro.Core.Ref
 /-- The decimal word of a number, most significant digit first. -/
 def numWord : Nat → List Char
   | 0 => ['0']
-  | n + 1 => numWord ((n + 1) / 10) ++ [['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'][(n + 1) % 10]'(Nat.mod_lt _ (by decide))]
+  | n + 1 => numWord ((n + 1) / 10) ++ [['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'][(n + 1) % 10]'(Nat.mod_lt _ (Nat.succ_pos 9))]
 termination_by n => n
 decreasing_by
-  exact Nat.div_lt_self (Nat.succ_pos _) (by decide)
+  exact Nat.div_lt_self (Nat.succ_pos _) (Nat.succ_le_succ (Nat.succ_pos 8))
 
 /-- The value of a digit word as the fold in `natWord` accumulates it. -/
 def digitsValue : List Char → Nat
