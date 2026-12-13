@@ -281,7 +281,7 @@ theorem transfer_call {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p
     show (match os.stops (u.reg .rax) u.args with
       | some j => if j = 0 then none else (s'.threads j).map (fun u => (j, u))
       | none => none) = none
-    rw [hraax, hargs, hraax1, hstops_none]
+    rw [hraax, hargs, hrax1, hstops_none]
   have hspawn_none : os.spawn 1 t.args = none := (p0_os_call1 hos).1 t.args
   have hspawn_eq : os.spawn (t.reg .rax) t.args = none := by
     rw [hrax1]
@@ -332,7 +332,7 @@ theorem transfer_call {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p
       rw [← hteq.2.2.1, hbuf]
       exact Nat.zero_le _
     · intro hb
-      rw [hraax, hargs, hraax1] at hb
+      rw [hraax, hargs, hrax1] at hb
       have hblocks1 : os.blocks 1 t.args = false := (p0_os_call1 hos).2.2.2.1 t.args
       rw [hblocks1] at hb
       cases hb
@@ -447,7 +447,7 @@ theorem transfer_crash {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract 
     · intro j
       by_cases hj : j = 0
       · subst hj
-        simp only [eq_self_iff_true, ↓reduceIte]
+        simp only [eq_self_iff_true, ↓reduceIte, Option.isSome_some]
       · simp only [hj, ↓reduceIte]
     · funext x
       simp only [hpers x, Bool.false_eq_true, ↓reduceIte]
