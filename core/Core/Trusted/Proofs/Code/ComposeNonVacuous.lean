@@ -99,17 +99,7 @@ theorem waitsOn_erfuellbar : ∃ (w : Wiring) (code : Code) (k k' : Nat) (u : CS
     { ref := { State.empty (fun _ => 0) with started := fun _ => true },
       ctl := fun _ => Ctl.init { instr := fun _ => some (.take 0 0), entry := fun _ => 0 } 0,
       uarch := fun _ => 0, timeline := [] }, 0, ?_⟩
-  exact ⟨0, 0, rfl, rfl, Or.inl rfl, Or.inl ⟨⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩⟩
-
-/-- Satisfiable: a context the wire's `dst` spawned in this start polls the same question and waits on it. -/
-theorem waitsOnSpawn_erfuellbar : ∃ (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c : Ctx),
-    WaitsOn w code k k' u c := by
-  have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 = [⟨0, 1, 0, 0⟩] := rfl
-  refine ⟨[⟨0, 1, 0, 0, 0, 0, 0, 0⟩], { instr := fun _ => some (.take 0 0), entry := fun _ => 0 }, 1, 0,
-    { ref := { State.empty (fun _ => 0) with started := fun _ => true, spawner := fun _ => some 0 },
-      ctl := fun _ => Ctl.init { instr := fun _ => some (.take 0 0), entry := fun _ => 0 } 1,
-      uarch := fun _ => 0, timeline := [] }, 1, ?_⟩
-  exact ⟨0, 0, rfl, rfl, Or.inl rfl, Or.inr ⟨⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩⟩
+  exact ⟨0, 0, rfl, rfl, Or.inl rfl, ⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩
 
 /-- A message the session does not allow breaks the walk: side `true` may not speak first. -/
 theorem walksSession_refutable : walksSession [(0, false, 0, 1)] 0 [(true, 0)] = false := rfl
@@ -128,9 +118,11 @@ theorem systemKept_unlinked (codes : Nat → Code) (decls : Nat → Decl) (hws :
     obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
     obtain ⟨_, _, hst⟩ := h p hp
     obtain ⟨_, _, _, _, _, _, _, hfeed⟩ := hst.2 t₀ (Nat.le_refl _)
-    rcases hfeed with ⟨x, hx, _⟩ | ⟨x, hx, _⟩ <;> cases hx
+    obtain ⟨x, hx, _⟩ := hfeed
+    cases hx
   · obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
     obtain ⟨_, _, _, _, _, _, _, _, hfeed⟩ := hwait p hp
-    rcases hfeed with ⟨x, hx, _⟩ | ⟨x, hx, _⟩ <;> cases hx
+    obtain ⟨x, hx, _⟩ := hfeed
+    cases hx
 
 end Gabbro.Core.Ref

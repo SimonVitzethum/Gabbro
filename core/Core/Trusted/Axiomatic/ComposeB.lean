@@ -120,13 +120,11 @@ noncomputable def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : Nat → 
 
 /-- Context `c` of program `k` waits at the end of `x` for a linked message from program `k'`: it has started in
     this start and come to a take of a question that a link from `k'` feeds to `c` (`Feeds`, context-exact, as
-    arrivals land only at the wire's `dst`), or to a context that spawned `c` in this start (a `spawn` event with
-    no crash after it), which polls the same question in its place; every answer since the last crash to that
-    question is one it has taken (as `WaitingB`), in any round of the session. -/
+    arrivals land only at the wire's `dst`), of which every answer since the last crash is one it has taken (as
+    `WaitingB`), in any round of the session. -/
 def WaitsOnB (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (c : Ctx) : Prop :=
   ∃ evs u m q, x.StartedThisStart c ∧ x.EventsOf c evs ∧ Visits x code hw c (TCtl.init code c) evs u [] ∧
-    u.owed = none ∧ code.instr u.pc = some (.take m q) ∧ (w.Feeds k' k c (u.reg q) ∨
-    ∃ wx ∈ w.out k', wx.prog = k ∧ wx.qid = u.reg q ∧ ∃ i d, x.event i = some (.spawn wx.dst c d) ∧ ∀ j, i < j → x.event j ≠ some .crash) ∧
+    u.owed = none ∧ code.instr u.pc = some (.take m q) ∧ w.Feeds k' k c (u.reg q) ∧
     ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ i, x.event i = some .crash ∧ Hb x j i) ∨
       ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j')
 
