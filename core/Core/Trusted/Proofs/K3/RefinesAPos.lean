@@ -145,7 +145,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                   ([some jumpLabel].filter (impl M0 p0 h).shown) :=
               @List.filter_append _ (impl M0 p0 h).shown (some sendLabel :: acc) [some jumpLabel]
             have stepB : ([some jumpLabel].filter (impl M0 p0 h).shown) = [] :=
-              List.filter_cons_of_neg (by rw [impl_shown_jump (h := h)]; exact Bool.false_ne_true)
+              List.filter_cons_of_neg (fun hh => by have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
             rw [stepA, stepB, List.append_nil]
           have eR : (((some sendLabel :: acc) ++ (some jumpLabel :: ls)).filter
                 (impl M0 p0 h).shown) =
@@ -158,7 +158,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               @List.filter_append _ (impl M0 p0 h).shown (some sendLabel :: acc) (some jumpLabel :: ls)
             have stepB : ((some jumpLabel :: ls).filter (impl M0 p0 h).shown) =
                 (ls.filter (impl M0 p0 h).shown) :=
-              List.filter_cons_of_neg (by rw [impl_shown_jump (h := h)]; exact Bool.false_ne_true)
+              List.filter_cons_of_neg (fun hh => by have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
             rw [stepA, stepB]
           rw [eL, eR]
           exact hoist_append_left hhoist'
@@ -219,6 +219,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                 [some (.env .crash, false)] :=
               List.filter_cons_of_pos impl_shown_crash
             rw [stepA, stepB, stepC]
+            rfl
           rw [eR]
           exact hoist_append_left (hoist_append_left hhoist')
         · -- write-back stands in the unit
@@ -328,7 +329,7 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     | _ N ihN =>
         intro ls s t hlen hu hpath
         rcases Path.inv hpath with ⟨rfl, rfl⟩ | ⟨l', u, ls', hls, hstep, -, hpathrest⟩
-        · exact ⟨s, [], IRun.nil s (fun c hc => by cases hc), impl_lawful.1 s, Hoist.refl [],
+        · exact ⟨s, [], IRun.nil s (by intro c hc; simp only [List.mem_nil_iff] at hc; cases hc), impl_lawful.1 s, Hoist.refl [],
             hu⟩
         · subst hls
           obtain ⟨hu', hform, hsendPc, hjumpPc, -, -, -⟩ :=
@@ -342,7 +343,7 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               ∃ t'' obs, IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t'') [] s' obs t'' ∧
                 (impl M0 p0 h).equiv t'' t' ∧
                 Hoist (impl M0 p0 h) obs (ls''.filter (impl M0 p0 h).shown) ∧ P0Inv t'' :=
-            fun ls'' _ _ hlt hu'' hp'' => ihN ls''.length hlt ls'' _ _ rfl hu'' hp''
+            fun ls'' _ _ hlt hu'' hp'' => ihN ls''.length hlt ls'' rfl hu'' hp''
           rcases hform with rfl | rfl | ⟨m, rfl⟩ | rfl | ⟨x, rfl⟩ |
             ⟨pc, n, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩
           · -- send: the segmented unit
