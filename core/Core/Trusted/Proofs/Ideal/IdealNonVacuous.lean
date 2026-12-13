@@ -31,7 +31,8 @@ theorem oneStep_lawful : oneStep.Lawful := by
   · intro l h; cases h
 
 theorem oneStep_unit : IsUnit oneStep 0 (0 : Nat) [some ()] (1 : Nat) := by
-  refine ⟨.cons ⟨rfl, rfl, rfl⟩ (Or.inl ⟨rfl, rfl⟩) (.nil _), List.cons_ne_nil _ _, Nat.le_refl _, ?_⟩
+  refine ⟨.cons ⟨rfl, rfl, rfl⟩ (Or.inl ⟨rfl, rfl⟩) (.nil _), List.cons_ne_nil _ _,
+    ⟨1, VisCount.cons ⟨rfl, rfl, rfl⟩ (VisCount.nil _), Nat.le_refl _⟩, ?_⟩
   intro l u hs _
   obtain ⟨h10, _, _⟩ := hs
   cases h10
@@ -99,9 +100,11 @@ theorem race_actor (l : Option RaceLabel) : raceActor l = some 0 ∨ raceActor l
 /-- A step of a unit of the race machine is a step of its context (the race machine makes no error step). -/
 theorem race_pred {s l c}
     (h : race.actor s l = some c ∧ race.error l = false ∨
-      race.actor s l = none ∧ (race.error l = true ∨ race.probe l = some c ∨ race.peek l = true)) :
+      race.actor s l = none ∧ (race.error l = true ∨ race.probe l = some c ∨ race.peek l = true ∨
+        race.mid s l = some c)) :
     raceActor l = some c :=
-  h.elim (·.1) (fun h => h.2.elim (fun e => Bool.noConfusion e) (fun e => e.elim (fun e => by cases e) (fun e => by cases e)))
+  h.elim (·.1) (fun h => h.2.elim (fun e => Bool.noConfusion e)
+    (fun e => e.elim (fun e => by cases e) (fun e => e.elim (fun e => by cases e) (fun e => by cases e))))
 
 /-- A unit of context 0 from its first pc is the step showing `a`, then the silent step. -/
 theorem race_unit0 {s : Nat × Nat × Nat} {ls t} (hs : s.2.1 = 0) (h : IsUnit race 0 s ls t) :
