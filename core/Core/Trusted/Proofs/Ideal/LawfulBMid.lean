@@ -9,7 +9,6 @@ import Mathlib.Data.List.Sort
 namespace Gabbro.Core.IdealRun
 
 open Gabbro.Core.Ref
-open Gabbro.Core.IdealRun
 open Gabbro.Core.Axiomatic
 
 /-- Satisfiable: an answer arriving while an instruction is open stands in its unit — the send, the
@@ -97,6 +96,7 @@ end Gabbro.Core.IdealRun
 namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
+open Gabbro.Core.IdealRun
 
 /-- Satisfiable: the pair of executions `[endCtx 0, tick, touch, recv 0 m]` and `[endCtx 0, tick, touch]`
 both are complete and crash-free, their inputs agree (`θ = id`, the trailing answer is an input at the
@@ -259,7 +259,7 @@ theorem trailingRecv_erfuellbar :
       rcases h with ⟨c, m, he1⟩ | ⟨c, v, he1⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, he1, -⟩ |
         ⟨c, s, l, k, p, d, ly, ex, he1, -⟩ | ⟨e', he1, -, -, hgiv⟩ | ⟨e', j, he1, hread, -⟩ <;>
       rw [he] at he1 <;>
-      first | (cases he1; unfold Ev.GivesTo at hgiv; cases hgiv) |
+      first | (cases he1; change False at hgiv; cases hgiv) |
         (cases he1; simp only [Ev.ReadsFrom] at hread) | cases he1
   have hinpx : ∀ i, x.InputAt (fun _ => false) i ↔ i = 3 := by
     intro i
@@ -388,9 +388,9 @@ theorem trailingRecv_erfuellbar :
     · rw [hviewx c n vs hva, hviewx c n vs' hvb]
       by_cases hc : c = 0 ∧ n = 0
       · rw [if_pos hc]
-        exact Or.inl ⟨[], by rw [List.append_nil]⟩
+        exact Or.inl ⟨[], by rw [List.append_nil]; rfl⟩
       · rw [if_neg hc]
-        exact Or.inl ⟨[], by rw [List.append_nil]⟩
+        exact Or.inl ⟨[], by rw [List.append_nil]; rfl⟩
     · rw [hviewx c n vs hva, hviewy c n vs' hvb]
       by_cases hc : c = 0 ∧ n = 0
       · rw [if_pos hc, if_pos hc]
@@ -406,9 +406,9 @@ theorem trailingRecv_erfuellbar :
     · rw [hviewy c n vs hva, hviewy c n vs' hvb]
       by_cases hc : c = 0 ∧ n = 0
       · rw [if_pos hc]
-        exact Or.inl ⟨[], by rw [List.append_nil]⟩
+        exact Or.inl ⟨[], by rw [List.append_nil]; rfl⟩
       · rw [if_neg hc]
-        exact Or.inl ⟨[], by rw [List.append_nil]⟩
+        exact Or.inl ⟨[], by rw [List.append_nil]; rfl⟩
   have hagree : ∀ n, InputsAgree (fun _ => false) x y n id :=
     fun n => hagree_all x y (Or.inl rfl) (Or.inr rfl) n
   have hcompx : x.Complete (fun _ => false) := by

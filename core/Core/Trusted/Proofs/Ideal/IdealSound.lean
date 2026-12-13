@@ -208,7 +208,8 @@ theorem faultHoist_erfuellbar : ∃ (M : Impl) (e x : Option M.Label),
 
 /-- A course is determined by its execution, context and start: two index lists with the same members
 in increasing order are equal, and the untimed events then agree. -/
-theorem courseIn_unique {x : Execution} {outside : Ctx → Bool} {c n : Nat} {es es' : List Ev}
+theorem courseIn_unique {x : Execution} {outside : Gabbro.Core.Ref.Ctx → Bool}
+    {c : Gabbro.Core.Ref.Ctx} {n : Nat} {es es' : List Ev}
     (h₁ : x.CourseIn outside c n es) (h₂ : x.CourseIn outside c n es') : es = es' := by
   obtain ⟨is, hp1, hm1, hmap1⟩ := h₁
   obtain ⟨js, hp2, hm2, hmap2⟩ := h₂
