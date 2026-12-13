@@ -159,12 +159,15 @@ noncomputable def viewB (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx 
 open Classical in
 /-- What an adversary of B may decide from at level `ℓ` of the event it adds to `x`, as A's `pickOf`: of a
     program event its context and kind, of a fresh allocation its address and kind, of a transient run its
-    script, of a read the write it reads from, and of a lock event the lock; every outside event, with an
-    answer payload and an outside write's value hidden unless its label flows to `ℓ`; never program data. -/
+    script, of a read the write it reads from, and of a lock event the lock; every outside event and every
+    hardware event (a noise with its cell and value, a write-back with its line), with an answer payload and
+    an outside write's value hidden unless its label flows to `ℓ`; never program data. -/
 noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .recv c m => if Flows m.label ℓ then .recv c m else .recv c { m with payload := 0 }
   | .crash => .crash
   | .fault l v => .fault l v
+  | .noise cell w => .noise cell w
+  | .writeBack l => .writeBack l
   | .access h e a d =>
     if decl.outside e.ctx = true then
       (if ∃ lb, x.CellLabel h lb ∧ Flows lb ℓ then .access h e a d else .access h { e with value := 0 } a d)
