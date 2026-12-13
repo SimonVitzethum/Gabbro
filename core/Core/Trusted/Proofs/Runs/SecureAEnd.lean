@@ -151,7 +151,7 @@ theorem trace_final_nil {u : CSys} (hfin : CodeFinal declIso u) :
   | cons hstep _ =>
     exfalso
     cases hstep with
-    | act _ hout hstart hend _ _ _ =>
+    | act _ hout hstart hend _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'
@@ -161,7 +161,7 @@ theorem trace_final_nil {u : CSys} (hfin : CodeFinal declIso u) :
       · subst h
         simp only [hwEnd, hwIso, aHw, hwZero] at ho
         cases ho
-    | spec _ hout hstart hend _ _ =>
+    | spec _ hout hstart hend _ _ _ =>
       have hend' := hfin _ hstart hout
       rw [hend] at hend'
       cases hend'

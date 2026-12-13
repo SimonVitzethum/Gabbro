@@ -224,7 +224,7 @@ theorem stepsWithoutEnd_blocked_erfuellbar :
     simp only [ProgressEnabled] at hprog
     obtain ⟨r, v, d, cell, w, t, hstep, hlock⟩ := hprog
     cases hstep with
-    | act _ _ _ _ hi hexec _ =>
+    | act _ _ _ _ hi hexec =>
       have h0 : joinCode.instr (joinState.ctl 0).pc = some (.join 0) := rfl
       rw [h0] at hi
       cases hi
@@ -363,9 +363,7 @@ theorem sysStep_sendLive_erfuellbar :
     exact Bool.false_ne_true (hfin 0 rfl rfl)
   have hsender := CStep.act (code := sendCode) (decl := probDecl []) (hw := plainHw)
     (u := sendState) (c := 0) (i := .send 0 0 0 0 false none) (hfin sendState rfl) rfl rfl rfl rfl
-    (Exec.send 0 0 0 0 false none) (fun v hr _ => by
-      injection hr with hcontra
-      cases hcontra)
+    (Exec.send 0 0 0 0 false none)
   have hrecv := CStep.env (code := sendCode) (decl := probDecl []) (hw := plainHw)
     (u := sendState) (r := .recv 0 ⟨0, 0, 0⟩) (Or.inl (hfin sendState rfl))
     (show OutsideStep (probDecl []) plainHw plainHw.confined plainHw.faults plainHw.crashes
