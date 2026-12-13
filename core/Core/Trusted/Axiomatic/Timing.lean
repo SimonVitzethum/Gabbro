@@ -3,12 +3,7 @@ module
 public import Core.Trusted.Axiomatic.Bounds
 
 /-
-  The timing of an execution of B, read off its events as machine A keeps it: the state of every timing cell
-  before an event is what the last touch of an instruction, transient run or touch of the outside on that
-  cell before it left (zero before any); the timeline before an event is the ticks before it, each with its
-  context and duration, from which the hardware's wall clock reads; the time a domain has taken is the sum of
-  the ticks charged to it. A co-resident party sees every change of the timing
-  cells it shares with the time it showed, and touches them itself.
+  The timing of an execution of B, read off its events as machine A keeps it: timing-cell states before an event, the ticks before it with context and duration (the hardware's wall clock reads them), and the time a domain has taken. A co-resident party sees every change of the timing cells it shares, with its time.
 -/
 
 @[expose] public section
@@ -49,10 +44,18 @@ def Execution.uarchAt (x : Execution) (j cell : Nat) : Nat :=
 def Execution.timelineBefore (x : Execution) (j : Nat) : List (Ctx × Nat) :=
   (List.range j).filterMap fun i => (x.event i).bind Ev.tickOf
 
-/-- The time domain `dm` has taken before event `j` when the tick at each event `k` is charged to the domain
-    `f k`: the durations of the ticks before `j` charged to `dm`. -/
+/-- The time domain `dm` has taken before event `j`, each tick charged by `f`. -/
 def Execution.elapsedWith (x : Execution) (f : Nat → Nat) (dm j : Nat) : Nat :=
   ((List.range j).map fun k => ((x.event k).bind Ev.tickOf).elim 0 fun p => if f k = dm then p.2 else 0).sum
+
+open Classical in
+/-- The time at `j` as the observer at level `ℓ` sees it: the durations of the ticks before `j` charged to a
+    domain of the observer when every domain of the observer is time-partitioned, else the wall time. -/
+noncomputable def Execution.obsTime (x : Execution) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool)
+    (level : Nat → Nat) (ℓ j : Nat) : Nat :=
+  if ∀ d, Flows (level d) ℓ → isolated d = true then
+    ((List.range j).filter fun k => decide (∃ e, x.event k = some e ∧ Flows (level (x.domainAtDet e.ctx k)) ℓ)).map x.durAt).sum
+  else wall (x.timelineBefore j)
 
 open Classical in
 /-- The changes of a timed list: each entry whose value differs from the one before, with the time it first
@@ -66,9 +69,8 @@ noncomputable def changesB {α : Type} (l : List (α × Nat)) : List (α × Nat)
 def Execution.sharedViewAt (x : Execution) (shared : Nat → Bool) (j : Nat) : Nat → Option Nat :=
   fun cell => if shared cell then some (x.uarchAt j cell) else none
 
-/-- What the outside sees of the timing cells it shares along the execution, as over A: every change of their
-    states after an event, with the time the wall clock `wall` showed, as a co-resident party with a clock
-    probes them. -/
+/-- What the outside sees of the timing cells it shares along the execution: every change after an event,
+    with the wall-clock time it showed, as a co-resident party with a clock probes them. -/
 noncomputable def Execution.sharedSeen (x : Execution) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) :
     List ((Nat → Option Nat) × Nat) :=
   changesB ((List.range x.size).map fun j => (x.sharedViewAt shared (j + 1), wall (x.timelineBefore (j + 1))))

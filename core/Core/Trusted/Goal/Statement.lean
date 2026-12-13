@@ -254,9 +254,9 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
     ¬ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
   (∀ k, k < 5 → ∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) k ∧
-    ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p)) ∧
+    ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0) ∧
   (∀ k, k < 5 → ∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) k ∧
-    ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall (M.initDom p)) ∧
+    ¬ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated 0 (M.initDom p)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p)) ∧
   (∃ p h, ¬ M.accepts p ∧ M.rowsHold p h ∧ ¬ SharesKeptB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p) (M.decl p).share) ∧
@@ -297,17 +297,17 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h c b, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).expected c = some b ∧
     A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧
     ∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs)) ∧
-  (∃ p h q pr r, ∃ A A' : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
+  (∃ p h q pr r ℓ, ∃ A A' : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
     (M.decl p).random q = [] ∧
-    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.code p) (M.decl p) h (M.init p) ∧
-    A'.Valid (M.code p) (M.decl p) h (M.init p) ∧ A'.OncePerAsk (M.decl p) (M.init p) ∧ A'.Blind (M.code p) (M.decl p) h (M.init p) ∧ Neighbour (M.init p) q A A' ∧
+    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.code p) (M.decl p) h (M.init p) ℓ ∧
+    A'.Valid (M.code p) (M.decl p) h (M.init p) ∧ A'.OncePerAsk (M.decl p) (M.init p) ∧ A'.Blind (M.code p) (M.decl p) h (M.init p) ℓ ∧ Neighbour (M.init p) q A A' ∧
     (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A' hs ∧ A hs ≠ A' hs ∧
       beforeHw hs = hs) ∧
     ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop, probOf (M.decl p) (M.init p) A (fun hs => T (sendsOf (beforeHw hs), sendTimes h (beforeHw hs))) k ≠
       probOf (M.decl p) (M.init p) A' (fun hs => T (sendsOf (beforeHw hs), sendTimes h (beforeHw hs))) k) ∧
-  (∃ p h q pr r b, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
+  (∃ p h q pr r b ℓ, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
     (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
-    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.code p) (M.decl p) h (M.init p) ∧
+    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.code p) (M.decl p) h (M.init p) ℓ ∧
     (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ (firstAnswer q (beforeHw hs)).isSome ∧ answersAll (beforeHw hs) ≤ b) ∧
     ∃ hs hs' a a', Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A hs' ∧
       hs.length = hs'.length ∧ firstAnswer q (beforeHw hs) = some a ∧ firstAnswer q (beforeHw hs') = some a' ∧
@@ -324,19 +324,19 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h c b, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).expected c = some b ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
     ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c) ∧
-  (∃ p h q pr r, ∃ A A' : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
+  (∃ p h q pr r ℓ, ∃ A A' : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
     (M.decl p).random q = [] ∧
-    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧ A.Blind (M.execsB p h) (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧
-    A'.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.OncePerAsk (M.decl p) (M.initDom p) ∧ A'.Blind (M.execsB p h) (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧
+    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧ A.Blind (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
+    A'.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A'.OncePerAsk (M.decl p) (M.initDom p) ∧ A'.Blind (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
     NeighbourB (M.initDom p) q A A' ∧
     (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ ReachedB (M.decl p) (M.initDom p) A' hs ∧ A hs ≠ A' hs ∧
       beforeHwB hs = hs) ∧
     ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop,
-      probB (M.decl p) (M.initDom p) A (fun hs => T ((lastExec (M.initDom p) (beforeHwB hs)).sends, (lastExec (M.initDom p) (beforeHwB hs)).sendTimes h.wall)) k ≠
-        probB (M.decl p) (M.initDom p) A' (fun hs => T ((lastExec (M.initDom p) (beforeHwB hs)).sends, (lastExec (M.initDom p) (beforeHwB hs)).sendTimes h.wall)) k) ∧
-  (∃ p h q pr r b, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
+      probB (M.decl p) (M.initDom p) A (fun hs => T ((lastExec (M.initDom p) (beforeHwB hs)).sends, (lastExec (M.initDom p) (beforeHwB hs)).sendTimes h.wall h.isolated)) k ≠
+        probB (M.decl p) (M.initDom p) A' (fun hs => T ((lastExec (M.initDom p) (beforeHwB hs)).sends, (lastExec (M.initDom p) (beforeHwB hs)).sendTimes h.wall h.isolated)) k) ∧
+  (∃ p h q pr r b ℓ, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
     (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
-    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧ A.Blind (M.execsB p h) (M.decl p) h.outsideTouches h.wall (M.initDom p) ∧
+    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧ A.Blind (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
     (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧
       ((lastExec (M.initDom p) (beforeHwB hs)).firstAnswer q).isSome ∧
       (lastExec (M.initDom p) (beforeHwB hs)).answersAll ≤ b) ∧
@@ -344,8 +344,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       hs.length = hs'.length ∧ (lastExec (M.initDom p) (beforeHwB hs)).firstAnswer q = some a ∧
       (lastExec (M.initDom p) (beforeHwB hs')).firstAnswer q = some a' ∧ a ≠ a' ∧
       (lastExec (M.initDom p) (beforeHwB hs)).answersBut q = (lastExec (M.initDom p) (beforeHwB hs')).answersBut q ∧
-      (beforeHwB hs).map (viewB (M.decl p) h.outsideTouches h.wall) ≠
-        (beforeHwB hs').map (viewB (M.decl p) h.outsideTouches h.wall)) ∧
+      (beforeHwB hs).map (viewB (M.decl p) h.outsideTouches h.wall h.isolated) ≠
+        (beforeHwB hs').map (viewB (M.decl p) h.outsideTouches h.wall h.isolated)) ∧
   (∃ p os hw ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     S.ValidS (M.simage p) os hw A ∧ S.ValidS (M.simage p) os hw A' ∧ S.BlindS (M.simage p) os hw ℓ A A ∧
     S.BlindS (M.simage p) os hw ℓ A' A' ∧ S.BlindS (M.simage p) os hw ℓ A A' ∧
@@ -442,8 +442,8 @@ def GabbroGoal (M : CodeModel) : Prop :=
     ((h'.mca = true → h.mca = true) → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
-    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall (M.initDom p)) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ →
+    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) ∧
       SharesKeptB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
