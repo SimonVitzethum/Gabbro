@@ -93,20 +93,20 @@ public meta def goalModule : Name := `Core.Trusted.Goal.Statement
     entry leaves when a leg reads the module or the module leaves tier 1, and the guard refuses an entry the
     goal already imports. -/
 public meta def trustedOutsideGoal : List (Name × String) :=
-  [(`Core.Trusted.Axiomatic, "aggregate import of machine B for readers; no definitions of its own"),
-   (`Core.Trusted.Textbook, "textbook formulations of the guarantees of A; a goal leg over them is open"),
-   (`Core.Trusted.Token, "token vocabulary of the declaration reader; enters the goal with the full text step"),
-   (`Core.Trusted.Decl.Tokens, "token streams of the declaration reader; enters with the full text step"),
-   (`Core.Trusted.Decl.Lexeme, "lexemes of the declaration reader; enters with the full text step"),
-   (`Core.Trusted.Decl.Lexed, "lexed text of the declaration reader; enters with the full text step"),
-   (`Core.Trusted.Decl.Inventory, "the form inventory; enters the goal with the compositional elaboration"),
-   (`Core.Trusted.Decl.DeviceNames, "device names of the printer; enters with the round trip leg"),
-   (`Core.Trusted.Decl.Print, "the declaration printer; enters with the round trip leg"),
-   (`Core.Trusted.Decl.PrintDecl, "the declaration printer; enters with the round trip leg"),
-   (`Core.Trusted.Decl.PrintText, "the text printer; enters with the round trip leg"),
-   (`Core.Trusted.Platform.IdealA, "the refinement on A as a separate statement; folds into the goal leg"),
-   (`Core.Trusted.Platform.BaseImpl.Base, "base calculus syntax; replaced by the compositional elaboration"),
-   (`Core.Trusted.Platform.BaseImpl.ImplA, "base calculus rules on A; replaced by the compositional elaboration")]
+  [(`Core.Trusted.Axiomatic, "This module is an aggregate import of machine B for readers and defines nothing of its own."),
+   (`Core.Trusted.Textbook, "This module formulates the guarantees of A in textbook form, and a goal leg over it is still open."),
+   (`Core.Trusted.Token, "This module is the token vocabulary of the declaration reader and enters the goal with the full text step."),
+   (`Core.Trusted.Decl.Tokens, "This module holds the token streams of the declaration reader and enters with the full text step."),
+   (`Core.Trusted.Decl.Lexeme, "This module holds the lexemes of the declaration reader and enters with the full text step."),
+   (`Core.Trusted.Decl.Lexed, "This module holds the lexed text of the declaration reader and enters with the full text step."),
+   (`Core.Trusted.Decl.Inventory, "This module is the form inventory and enters the goal with the compositional elaboration."),
+   (`Core.Trusted.Decl.DeviceNames, "This module holds the device names of the printer and enters with the round trip leg."),
+   (`Core.Trusted.Decl.Print, "This module is the declaration printer and enters with the round trip leg."),
+   (`Core.Trusted.Decl.PrintDecl, "This module is the declaration printer and enters with the round trip leg."),
+   (`Core.Trusted.Decl.PrintText, "This module is the text printer and enters with the round trip leg."),
+   (`Core.Trusted.Platform.IdealA, "This module states the refinement on A separately and folds into the goal leg."),
+   (`Core.Trusted.Platform.BaseImpl.Base, "This module is the base calculus syntax and is replaced by the compositional elaboration."),
+   (`Core.Trusted.Platform.BaseImpl.ImplA, "This module holds the base calculus rules on A and is replaced by the compositional elaboration.")]
 
 /-- Normalises every line ending (`\r\n`, `\r`, `\n`) to `\n`, so a carriage-return-only file
     cannot hide its line count from the size rules. -/
