@@ -201,16 +201,8 @@ theorem k3_sgoal_system :
               rcases hadv with ⟨n, args, r, ps', hlb, hout⟩ | ⟨t0, o, -, -, hann, -, -⟩
               · change ((trs k ++ tr')[m]?).elim SEv.crash Prod.snd =
                   SEv.call 0 n args r ps' at hlb
-                refine Or.inl ⟨?_, n, args, r, ps', ?_, hout⟩
-                · cases hget2 : (trs k ++ tr')[m]? with
-                  | none =>
-                      rw [hget2] at hlb
-                      simp only [Option.elim_none] at hlb
-                      cases hlb
-                  | some p =>
-                      obtain ⟨s0, e0⟩ := p
-                      exact s0
-                · cases hget2 : (trs k ++ tr')[m]? with
+                have hget : ∃ s0, (trs k ++ tr')[m]? = some (s0, SEv.call 0 n args r ps') := by
+                  cases hget2 : (trs k ++ tr')[m]? with
                   | none =>
                       rw [hget2] at hlb
                       simp only [Option.elim_none] at hlb
@@ -219,7 +211,9 @@ theorem k3_sgoal_system :
                       obtain ⟨s0, e0⟩ := p
                       rw [hget2] at hlb
                       simp only [Option.elim_some] at hlb
-                      rw [hget2, hlb]
+                      exact ⟨s0, by rw [hget2, hlb]⟩
+                obtain ⟨s0, hget⟩ := hget
+                exact Or.inl ⟨s0, n, args, r, ps', hget, hout⟩
               · rw [p0_simage_ann_none t0.rip] at hann
                 cases hann
         · intro _ g hg_ne hg
