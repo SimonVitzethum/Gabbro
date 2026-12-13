@@ -48,8 +48,8 @@ theorem probGuarantees_refutable :
   obtain ⟨h1, -⟩ := h (fun q ws hq hne => absurd hq.symm hne) (waitAdversary _) (waitAdversary_valid _ _ _ _) (waitAdversary_once _ _)
   have hb := h1 0 0 1 1 (List.mem_singleton_self _) 0
   have hp : probOf (probDecl [(0, 0, 1, 1)]) (codeInit emptyCode fun _ => 0) (waitAdversary (codeInit emptyCode fun _ => 0))
-      (fun h => StepsWithoutEnd (codeInit emptyCode fun _ => 0) 0 0 (beforeHw h)) 0 = 1 := by
-    show (if StepsWithoutEnd (codeInit emptyCode fun _ => 0) 0 0 [] then (1 : ℚ) else 0) = 1
+      (fun h => StepsWithoutEnd emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 0 (beforeHw h)) 0 = 1 := by
+    show (if StepsWithoutEnd emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 0 [] then (1 : ℚ) else 0) = 1
     rw [if_pos ⟨Or.inl (Nat.zero_le _), fun _ h => absurd h List.not_mem_nil⟩]
   rw [hp] at hb
   norm_num at hb

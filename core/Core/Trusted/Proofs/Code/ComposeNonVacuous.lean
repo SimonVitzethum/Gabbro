@@ -19,10 +19,11 @@ def sessionDecl (side : Bool) : Decl :=
 /-- The premises of the composition leg hold jointly with a link: two programs declare dual sessions. -/
 theorem dualSessions_erfuellbar :
     DualSessions (fun k => sessionDecl (k == 1)) 2 [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] := by
-  refine ⟨fun l hl => ?_, fun k x y hx hy _ => ?_, ⟨fun l hl ts hts t ht t' ht' _ _ _ => ?_, ?_⟩⟩
+  refine ⟨fun l hl => ?_, fun k x y hx hy _ => ?_, fun l hl ts hts t ht t' ht' _ _ _ => ?_,
+    ?_, fun l hl => ?_⟩
   · rw [List.mem_singleton] at hl
     subst hl
-    exact ⟨by decide, by decide, by decide, _, rfl, rfl⟩
+    exact ⟨by decide, by decide, by decide, rfl, rfl, _, rfl, rfl⟩
   · by_cases hk0 : k = 0
     · subst hk0
       have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 = [⟨0, 1, 0, 0⟩] := rfl
@@ -81,6 +82,9 @@ theorem dualSessions_erfuellbar :
     · exact absurd hp (by decide)
     · exact absurd hp (by decide)
     · exact ⟨rfl, rfl⟩
+  · rw [List.mem_singleton] at hl
+    subst hl
+    exact ⟨by decide, by decide⟩
 
 /-- A wire feeds its question only at its own `dst`: the other context of the same program is not fed. -/
 theorem feeds_dst_refutable : ¬ Wiring.Feeds [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 1 1 0 := by
@@ -99,7 +103,7 @@ theorem waitsOn_erfuellbar : ∃ (w : Wiring) (code : Code) (k k' : Nat) (u : CS
     { ref := { State.empty (fun _ => 0) with started := fun _ => true },
       ctl := fun _ => Ctl.init { instr := fun _ => some (.take 0 0), entry := fun _ => 0 } 0,
       uarch := fun _ => 0, timeline := [] }, 0, ?_⟩
-  exact ⟨0, 0, rfl, rfl, Or.inl rfl, ⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩
+  exact ⟨0, 0, rfl, rfl, rfl, Or.inl rfl, ⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩
 
 /-- A message the session does not allow breaks the walk: side `true` may not speak first. -/
 theorem walksSession_refutable : walksSession [(0, false, 0, 1)] 0 [(true, 0)] = false := rfl
@@ -108,21 +112,265 @@ theorem walksSession_refutable : walksSession [(0, false, 0, 1)] 0 [(true, 0)] =
 theorem systemKept_unlinked (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat)
     (u₀ : Nat → CSys) : SystemKept codes decls hws n [] u₀ := by
   intro state label _ _
-  refine ⟨fun _ t k j c m _ hd => ?_, fun l hl => (nomatch hl), fun _ _ _ hex => ?_, fun _ m _ g hg hwait => ?_⟩
+  refine ⟨fun t k j c m _ hd => ?_, fun l hl => (nomatch hl), fun _ _ hex => ?_,
+    fun _ m _ _ _ _ _ g hg hwait => ?_⟩
   · revert hd
     unfold deliver
     split
     · intro hd; cases hd
     · intro hd; cases hd
-  · obtain ⟨t₀, g, hg, h⟩ := hex
+  · obtain ⟨t₀, g, hg, -, h⟩ := hex
     obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
-    obtain ⟨_, _, hst⟩ := h p hp
-    obtain ⟨_, _, _, _, _, _, _, hfeed⟩ := hst.2 t₀ (Nat.le_refl _)
-    obtain ⟨x, hx, _⟩ := hfeed
-    cases hx
+    rcases h p hp with ⟨p', -, hstuck⟩ | ⟨p', hstuck, -⟩
+    · obtain ⟨_, _, _, _, _, _, _, _, hfeed⟩ := hstuck.2 t₀ (Nat.le_refl _)
+      obtain ⟨x, hx, _⟩ := hfeed
+      cases hx
+    · obtain ⟨_, _, _, _, _, _, _, _, hfeed⟩ := hstuck.2 t₀ (Nat.le_refl _)
+      obtain ⟨x, hx, _⟩ := hfeed
+      cases hx
   · obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
-    obtain ⟨_, _, _, _, _, _, _, _, hfeed⟩ := hwait p hp
+    obtain ⟨_, _, _, _, _, _, _, _, _, hfeed⟩ := hwait p hp
     obtain ⟨x, hx, _⟩ := hfeed
     cases hx
+
+/-- Satisfiable: a context that has not ended waits on the question a wire feeds to it (`WaitsOn` with its
+    not-ended conjunct, as `Waiting` has). -/
+theorem waitsOn_notEnded_erfuellbar : ∃ (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c : Ctx),
+    WaitsOn w code k k' u c ∧ u.ref.ended c = false := by
+  obtain ⟨w, code, k, k', u, c, hw⟩ := waitsOn_erfuellbar
+  have hw2 := hw
+  obtain ⟨m, q, -, hend, -⟩ := hw2
+  exact ⟨w, code, k, k', u, c, hw, hend⟩
+
+/-- The counterexample of the review, fulfilled under the fixed form: a context that has ended at a `take`
+    of a fed question, with nothing new to take, satisfies every old condition of waiting but does not wait
+    (`WaitsOn` now requires it has not ended), so no group owes a synchronising step of a dead context. -/
+theorem waitsOn_deadNotWaits_erfuellbar : ∃ (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c : Ctx),
+    u.ref.started c = true ∧ u.ref.ended c = true ∧
+      (∃ m q, code.instr (u.ctl c).pc = some (.take m q) ∧
+        (newestReceived u.ref c ((u.ctl c).reg q) = none ∨ (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) ∧
+        w.Feeds k' k c ((u.ctl c).reg q)) ∧ ¬ WaitsOn w code k k' u c := by
+  have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 = [⟨0, 1, 0, 0⟩] := rfl
+  refine ⟨[⟨0, 1, 0, 0, 0, 0, 0, 0⟩], { instr := fun _ => some (.take 0 0), entry := fun _ => 0 }, 1, 0,
+    { ref := { State.empty (fun _ => 0) with started := fun _ => true, ended := fun _ => true },
+      ctl := fun _ => Ctl.init { instr := fun _ => some (.take 0 0), entry := fun _ => 0 } 0,
+      uarch := fun _ => 0, timeline := [] }, 0, rfl, rfl, ⟨0, 0, rfl, Or.inl rfl,
+      ⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self, rfl, rfl, rfl⟩, ?_⟩
+  rintro ⟨m, q, -, hend, -⟩
+  exact absurd hend (by decide)
+
+/-- The links respect labels when dual sessions are declared: the dual-session witness above also flows. -/
+theorem dualSessions_linksFlow_erfuellbar :
+    DualSessions (fun k => sessionDecl (k == 1)) 2 [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] :=
+  dualSessions_erfuellbar
+
+/-- Code whose first instruction loads and whose second either works (a constant) or waits for a lock. -/
+def pollAskCode (lockDev : Bool) : Code :=
+  { instr := fun pc => if pc = 0 then some (.load 0 0 0 .na 0 1) else if pc = 1 then
+      (if lockDev then some (.lock 0 0) else some (.const 0 0)) else none, entry := fun c => c }
+
+/-- A reference state in which the device (context `1`) has asked question `7` twice and received one answer
+    (a second, cyclic question outstanding), both contexts hold the shared cell's handles and context `0`
+    starts at the load. -/
+def pollAskRef : State :=
+  { State.empty (fun _ => 0) with
+    cells := fun loc => if loc = 0 then some ⟨1, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none,
+    held := fun _ => [⟨0, 0, false⟩, ⟨0, 0, true⟩],
+    received := [(1, ⟨7, 0, 0⟩)], askedBy := [(1, 7), (1, 7)], started := fun _ => true }
+
+/-- The system state of `pollAskRef` under `code`. -/
+def pollAskState (code : Code) : CSys :=
+  { ref := pollAskRef, ctl := fun c => Ctl.init code c, uarch := fun _ => 0, timeline := [] }
+
+/-- Satisfiable: a poller waits on a device that has a second question outstanding (more asks than answers)
+    and is working, not blocked at a lock, a join or a forced exit, in its second round of the question. -/
+theorem waiting_pollAsked_erfuellbar :
+    ∃ (code : Code) (u : CSys), Waiting code (fun c => c == 1) u 0 := by
+  refine ⟨pollAskCode false, pollAskState (pollAskCode false), ?_⟩
+  refine Waiting.pollAsked (d := 1) (q := 7) (cap := ⟨0, 0, true⟩) rfl rfl (by decide) rfl
+    List.mem_cons_self (List.mem_cons_of_mem _ List.mem_cons_self) rfl rfl rfl
+    ⟨⟨1, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩, rfl, rfl, rfl, by decide⟩ (by decide) rfl rfl ?_ ?_ ?_
+  · intro lk rk h
+    injection h with hcontra
+    cases hcontra
+  · intro r h
+    injection h with hcontra
+    cases hcontra
+  · intro r h
+    injection h with hcontra
+    cases hcontra
+
+/-- Code whose only instruction joins the context in register `0`. -/
+def joinCode : Code :=
+  { instr := fun pc => if pc = 0 then some (.join 0) else none, entry := fun c => c }
+
+/-- A state whose context `0` stands at a join of context `1`, which has not ended. -/
+def joinState : CSys :=
+  { ref := { State.empty (fun _ => 0) with started := fun _ => true },
+    ctl := fun c => if c = 0 then { Ctl.init joinCode 0 with reg := fun _ => 1 } else Ctl.init joinCode c,
+    uarch := fun _ => 0, timeline := [] }
+
+/-- Satisfiable: a context blocked at a join of an unended context has taken fewer than `n` steps and is
+    counted by `StepsWithoutEnd` through its blockade, not through its step count. -/
+theorem stepsWithoutEnd_blocked_erfuellbar :
+    ∃ (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx) (n : Nat) (h : List Choice),
+      StepsWithoutEnd code decl hw u₀ c n h ∧ ¬ ProgressEnabled code decl hw (lastState u₀ h) c ∧
+        actsCount c h < n ∧ code.instr ((lastState u₀ h).ctl c).pc = some (.join 0) ∧
+        (lastState u₀ h).ref.ended 1 = false := by
+  have hblocked : ¬ ProgressEnabled joinCode (probDecl []) plainHw joinState 0 := by
+    intro hprog
+    simp only [ProgressEnabled] at hprog
+    obtain ⟨r, v, d, cell, w, t, hstep, hlock⟩ := hprog
+    cases hstep with
+    | act _ _ _ _ hi hexec _ =>
+      have h0 : joinCode.instr (joinState.ctl 0).pc = some (.join 0) := rfl
+      rw [h0] at hi
+      cases hi
+      cases hexec with
+      | join r hended => exact Bool.false_ne_true hended
+  exact ⟨joinCode, probDecl [], plainHw, joinState, 0, 3, [],
+    ⟨Or.inr (Or.inr hblocked), fun ch hch => absurd hch List.not_mem_nil⟩, hblocked, by decide, rfl, rfl⟩
+
+/-- Satisfiable: after crashes of both ends with no delivery between the later crash and the stretch, the
+    session walks from its start state (the restarted messages are the session's first three steps). -/
+theorem systemKept_bothCrash_erfuellbar :
+    ∃ (label : Nat → Nat → Option CEv) (t0 : Nat),
+      (t0 = 0 ∨ ∃ sa sb, sa < t0 ∧ sb < t0 ∧ label sa 0 = some (.env .crash) ∧
+        label sb 1 = some (.env .crash) ∧ ∀ s, Nat.max sa sb ≤ s → s < t0 →
+          linkStep ⟨0, 1, 0, 0, 0, 0, 0, 0⟩ (label s) = []) ∧
+      walksSession [(0, false, 0, 1), (1, true, 0, 2), (2, false, 1, 3)] 0
+        [(false, 0), (true, 0), (false, 1)] = true := by
+  refine ⟨fun t k => if t = 0 ∧ k = 0 then some (.env .crash)
+    else if t = 1 ∧ k = 1 then some (.env .crash) else none, 2,
+    Or.inr ⟨0, 1, by decide, by decide, rfl, rfl, ?_⟩, rfl⟩
+  intro s hs1 hs2
+  have hs1' : 1 ≤ s := hs1
+  have hs : s = 1 := by omega
+  subst hs
+  rfl
+
+/-- The counterexample of the review, fulfilled under the fixed form: the peer alone crashes, the survivor
+    sends the session's third message (no transition of it from the start state), the old premise (a crash
+    of one end) held at the stretch after that crash, and the new premise (crashes of both ends) does not,
+    so the session conjunct is fulfilled vacuously for that stretch. -/
+theorem systemKept_oneCrash_erfuellbar :
+    ∃ (label : Nat → Nat → Option CEv),
+      (3 = 0 ∨ label (3 - 1) 0 = some (.env .crash) ∨ label (3 - 1) 1 = some (.env .crash)) ∧
+      ¬ (3 = 0 ∨ ∃ sa sb, sa < 3 ∧ sb < 3 ∧ label sa 0 = some (.env .crash) ∧
+        label sb 1 = some (.env .crash) ∧ ∀ s, Nat.max sa sb ≤ s → s < 3 →
+          linkStep ⟨0, 1, 0, 0, 0, 0, 0, 0⟩ (label s) = []) ∧
+      walksSession [(0, false, 0, 1), (1, true, 0, 2), (2, false, 1, 3)] 0 [(false, 1)] = false := by
+  refine ⟨fun t k => if t = 2 ∧ k = 1 then some (.env .crash) else none,
+    Or.inr (Or.inr rfl), ?_, rfl⟩
+  rintro (h | ⟨sa, -, -, -, hsa, -, -⟩)
+  · exact absurd h (by decide)
+  · change (if sa = 2 ∧ (0 : Nat) = 1 then some (CEv.env .crash) else none) =
+      some (CEv.env .crash) at hsa
+    rw [if_neg (fun hc => absurd hc.2 (by decide))] at hsa
+    cases hsa
+
+/-- Satisfiable: a crash at the very start is `Broken` once, and every later step lies after the last
+    `Broken`, so the liveness conjuncts speak from the stretch after it (the canonical `t0 = 1`). -/
+theorem systemKept_afterBroken_erfuellbar :
+    ∃ (w : Wiring) (n : Nat) (label : Nat → Nat → Option CEv) (t0 m : Nat),
+      Broken w n label 0 ∧ t0 ≤ m ∧ (∀ s, t0 ≤ s → s < m → ¬ Broken w n label s) ∧
+      (∀ s, s < m → Broken w n label s → s < t0) ∧ (t0 = 0 ∨ Broken w n label (t0 - 1)) ∧
+      (∀ s, t0 ≤ s → ¬ Broken w n label s) := by
+  have hnb : ∀ s, 1 ≤ s →
+      ¬ Broken [] 1 (fun t k => if t = 0 ∧ k = 0 then some (.env .crash) else none) s := by
+    intro s hs hb
+    obtain ⟨k, hk, hor⟩ := hb
+    have hk0 : k = 0 := by omega
+    subst hk0
+    rcases hor with hor | ⟨j, c, m, hdeliv, -⟩
+    · change (if s = 0 ∧ (0 : Nat) = 0 then some (CEv.env .crash) else none) =
+        some (CEv.env .crash) at hor
+      rw [if_neg (fun hc => absurd hc.1 (by omega))] at hor
+      cases hor
+    · change deliver (Wiring.out [] 0)
+          (if s = 0 ∧ (0 : Nat) = 0 then some (CEv.env .crash) else none) = some (j, c, m) at hdeliv
+      rw [if_neg (fun hc => absurd hc.1 (by omega))] at hdeliv
+      cases hdeliv
+  refine ⟨[], 1, fun t k => if t = 0 ∧ k = 0 then some (.env .crash) else none, 1, 2,
+    ⟨0, by decide, Or.inl rfl⟩, by decide, fun s hs1 _ => hnb s hs1, ?_,
+    Or.inr ⟨0, by decide, Or.inl rfl⟩, fun s hs1 => hnb s hs1⟩
+  intro s hs hb
+  have hs01 : s = 0 ∨ s = 1 := by omega
+  rcases hs01 with rfl | rfl
+  · decide
+  · exact absurd hb (hnb 1 (Nat.le_refl 1))
+
+/-- Satisfiable: an outside answer on a fed question at a context the wire does not name is an outside
+    step of the composite (authenticity is context-exact), while the same answer at the wire's own context
+    is excluded. -/
+theorem notLinkedRecv_dst_erfuellbar :
+    ∃ (w : Wiring) (k : Nat) (c : Ctx) (m : Msg),
+      NotLinkedRecv w k (some (.env (.recv c m))) ∧ c ≠ 0 ∧
+      ¬ NotLinkedRecv w k (some (.env (.recv 0 m))) := by
+  have hout : ∀ kk (y : Wire), y ∈ Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] kk →
+      (kk = 0 ∧ y = ⟨0, 1, 0, 0⟩) ∨ (kk = 1 ∧ y = ⟨0, 0, 0, 0⟩) := by
+    intro kk y hy
+    by_cases hk0 : kk = 0
+    · subst hk0
+      have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 = [⟨0, 1, 0, 0⟩] := rfl
+      rw [ho, List.mem_singleton] at hy
+      exact Or.inl ⟨rfl, hy⟩
+    · by_cases hk1 : kk = 1
+      · subst hk1
+        have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 1 = [⟨0, 0, 0, 0⟩] := rfl
+        rw [ho, List.mem_singleton] at hy
+        exact Or.inr ⟨rfl, hy⟩
+      · have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] kk = [] := by
+          have h0 : (0 : Nat) ≠ kk := fun h => hk0 h.symm
+          have h1 : (1 : Nat) ≠ kk := fun h => hk1 h.symm
+          unfold Wiring.out
+          simp only [List.filterMap_cons, List.filterMap_nil, h0, h1, if_false, Option.toList_none,
+            List.append_nil]
+        rw [ho] at hy
+        cases hy
+  refine ⟨[⟨0, 1, 0, 0, 0, 0, 0, 0⟩], 1, 1, ⟨0, 0, 0⟩, ?_, by decide, ?_⟩
+  · intro c' m' he k' x hx _ hdst _
+    cases he
+    have hdst0 : x.dst = 0 := by
+      rcases hout k' x hx with ⟨-, rfl⟩ | ⟨-, rfl⟩ <;> rfl
+    exact absurd (hdst0.symm.trans hdst) (by decide)
+  · intro h
+    have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 = [⟨0, 1, 0, 0⟩] := rfl
+    exact h 0 ⟨0, 0, 0⟩ rfl 0 ⟨0, 1, 0, 0⟩ (by rw [ho]; exact List.mem_cons_self) rfl rfl rfl
+
+/-- Code whose only instruction sends in register `0` on channel `0`. -/
+def sendCode : Code :=
+  { instr := fun pc => if pc = 0 then some (.send 0 0 0 0 false none) else none, entry := fun _ => 0 }
+
+/-- A start state of `sendCode` with context `0` running and none ended. -/
+def sendState : CSys :=
+  { ref := { State.empty (fun _ => 0) with started := fun _ => true },
+    ctl := fun c => Ctl.init sendCode c, uarch := fun _ => 0, timeline := [] }
+
+/-- Satisfiable: a send on a linked channel is delivered by `SysStep.send` to a receiving context that has
+    not ended (an ended receiver takes the `drop` case instead, so no session step is counted for it). -/
+theorem sysStep_sendLive_erfuellbar :
+    ∃ (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring)
+      (u : Nat → CSys) (e : Nat → Option CEv) (v : Nat → CSys),
+      SysStep codes decls hws n w u e v ∧ ∃ k j c, k < n ∧ j < n ∧ (u j).ref.ended c = false ∧
+        (deliver (w.out k) (e k)).isSome := by
+  have hfin : ∀ (u : CSys), u = sendState → ¬ CodeFinal (probDecl []) u := by
+    intro u hu hfin
+    subst hu
+    exact Bool.false_ne_true (hfin 0 rfl rfl)
+  have hsender := CStep.act (code := sendCode) (decl := probDecl []) (hw := plainHw)
+    (u := sendState) (c := 0) (i := .send 0 0 0 0 false none) (hfin sendState rfl) rfl rfl rfl rfl
+    (Exec.send 0 0 0 0 false none) (fun v hr _ => by
+      injection hr with hcontra
+      cases hcontra)
+  have hrecv := CStep.env (code := sendCode) (decl := probDecl []) (hw := plainHw)
+    (u := sendState) (r := .recv 0 ⟨0, 0, 0⟩) (Or.inl (hfin sendState rfl))
+    (show OutsideStep (probDecl []) plainHw plainHw.confined plainHw.faults plainHw.crashes
+      sendState.ref (.recv 0 ⟨0, 0, 0⟩) from ⟨rfl, rfl, Nat.pow_pos (show (0 : Nat) < 2 by decide)⟩)
+  exact ⟨fun _ => sendCode, fun _ => probDecl [], fun _ => plainHw, 2,
+    [⟨0, 1, 0, 0, 0, 0, 0, 0⟩], fun _ => sendState, _, _,
+    SysStep.send (k := 0) (j := 1) (c := 0) (m := ⟨0, 0, 0⟩) (by decide) (by decide) (by decide)
+      hsender rfl rfl hrecv,
+    0, 1, 0, by decide, by decide, rfl, rfl⟩
 
 end Gabbro.Core.Ref
