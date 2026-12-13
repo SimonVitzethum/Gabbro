@@ -121,17 +121,19 @@ private meta def fvarBinderIndex : Nat → List Expr → Expr → Option Nat
     `fuel` bounds the wrapper chain (a recursive helper does not loop the search). -/
 private meta def decideThrough (fuel : Nat) (c : Name) : MetaM (Option Nat) := do
   let env ← getEnv
-  let some info := env.find? c | return none
-  match info.value? true with
-  | none => return none
-  | some body =>
-    let viaTelescope ← Lean.Meta.forallTelescope info.type fun binders _ => do
+  let some (.defnInfo d) := env.find? c | return none
+  -- A decide-through helper is a small wrapper; a large body (a schema, a table) is scanned
+  -- neither here nor at its uses, which keeps this search inside the heartbeat budget.
+  if 500 < (dataDecisionApps d.value).size then return none
+  let body := d.value
+  let viaTelescope ← Lean.Meta.forallTelescope d.type fun binders _ => do
       for goal in dataDecisionGoals body do
         match fvarBinderIndex 0 binders.toList goal with
         | some k => return some k
         | none => pure ()
       if 0 < fuel then
         for (head, args) in dataDecisionApps body do
+          if !isCoreConstant env head then continue
           match ← decideThrough (fuel - 1) head with
           | some j =>
             match args[j]? with
@@ -226,7 +228,8 @@ public meta def proofErrors (names : Array Name) (full : Bool := true) : MetaM (
     match (env0.find? n).bind (fun info => info.value? true) with
     | some body =>
       for (head, _) in dataDecisionApps body do
-        heads := heads.insert head
+        if isCoreConstant env0 head then
+          heads := heads.insert head
     | none => pure ()
   let mut through : Std.HashMap Name Nat := {}
   for head in heads do
