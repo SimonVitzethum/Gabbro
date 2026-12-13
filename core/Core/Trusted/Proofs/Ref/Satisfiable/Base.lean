@@ -360,7 +360,7 @@ def allocRun : Run := [.alloc 0 1 1 1 .data 0 0 oneWordLayout false]
 
 theorem allocRun_memorySafe : MemorySafe (State.empty fun _ => 0) allocRun := by
   unfold MemorySafe allocRun
-  exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), oneWordLayout_fits,
+  exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h),
     fun h => (by cases h), fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
     (allSteps_done _)
 
