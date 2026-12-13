@@ -101,8 +101,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             exact not_done_p0 hf hc hu hpc1)
         refine ⟨s, _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _) (by intro hc; cases hc)
           htail, impl_lawful.1 s, ?_, hu⟩
-        · rw [List.append_nil, List.append_nil, List.filter_append, List.filter_nil,
-            List.append_nil]
+        · rw [List.append_nil, List.append_nil]
           exact Hoist.refl _
       · cases hls
   | cons l ls ih =>
@@ -144,9 +143,9 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                   (impl M0 p0 h).shown) =
                 ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                   ([some jumpLabel].filter (impl M0 p0 h).shown) :=
-              List.filter_append
+              @List.filter_append _ (impl M0 p0 h).shown (some sendLabel :: acc) [some jumpLabel]
             have stepB : ([some jumpLabel].filter (impl M0 p0 h).shown) = [] :=
-              List.filter_cons_of_neg (by rw [impl_shown_jump]; exact Bool.false_ne_true)
+              List.filter_cons_of_neg (by rw [impl_shown_jump (h := h)]; exact Bool.false_ne_true)
             rw [stepA, stepB, List.append_nil]
           have eR : (((some sendLabel :: acc) ++ (some jumpLabel :: ls)).filter
                 (impl M0 p0 h).shown) =
@@ -156,10 +155,10 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                   (impl M0 p0 h).shown) =
                 ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                   ((some jumpLabel :: ls).filter (impl M0 p0 h).shown) :=
-              List.filter_append
+              @List.filter_append _ (impl M0 p0 h).shown (some sendLabel :: acc) (some jumpLabel :: ls)
             have stepB : ((some jumpLabel :: ls).filter (impl M0 p0 h).shown) =
                 (ls.filter (impl M0 p0 h).shown) :=
-              List.filter_cons_of_neg (by rw [impl_shown_jump]; exact Bool.false_ne_true)
+              List.filter_cons_of_neg (by rw [impl_shown_jump (h := h)]; exact Bool.false_ne_true)
             rw [stepA, stepB]
           rw [eL, eR]
           exact hoist_append_left hhoist'
@@ -212,14 +211,14 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                   (some (.env .crash, false) :: ls)).filter (impl M0 p0 h).shown) =
                 ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                   ((some (.env .crash, false) :: ls).filter (impl M0 p0 h).shown) :=
-              List.filter_append
+              @List.filter_append _ (impl M0 p0 h).shown (some sendLabel :: acc) (some (.env .crash, false) :: ls)
             have stepB : ((some (.env .crash, false) :: ls).filter (impl M0 p0 h).shown) =
                 some (.env .crash, false) :: (ls.filter (impl M0 p0 h).shown) :=
               List.filter_cons_of_pos impl_shown_crash
             have stepC : (([some (.env .crash, false)]).filter (impl M0 p0 h).shown) =
                 [some (.env .crash, false)] :=
               List.filter_cons_of_pos impl_shown_crash
-            rw [stepA, stepB, stepC, List.cons_append, List.nil_append]
+            rw [stepA, stepB, stepC]
           rw [eR]
           exact hoist_append_left (hoist_append_left hhoist')
         · -- write-back stands in the unit
@@ -368,66 +367,36 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_recv)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            cases hshownl : (impl M0 p0 h).shown (some (recvLabel m)) with
-            | true =>
-                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil]
-                exact hoist_append_left hhoist'
-            | false =>
-                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil,
-                  List.nil_append]
-                exact hhoist'
+            simp only [List.filter_cons_of_pos impl_shown_recv, List.filter_nil]
+            exact hoist_append_left hhoist'
           · -- crash: one environment step
             obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_crash)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            cases hshownl : (impl M0 p0 h).shown (some (.env .crash, false)) with
-            | true =>
-                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil]
-                exact hoist_append_left hhoist'
-            | false =>
-                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil,
-                  List.nil_append]
-                exact hhoist'
+            simp only [List.filter_cons_of_pos impl_shown_crash, List.filter_nil]
+            exact hoist_append_left hhoist'
           · -- write-back: one environment step
             obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_writeBack)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            cases hshownl : (impl M0 p0 h).shown (some (.env (.writeBack x), false)) with
-            | true =>
-                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil]
-                exact hoist_append_left hhoist'
-            | false =>
-                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil,
-                  List.nil_append]
-                exact hhoist'
+            simp only [List.filter_cons_of_pos impl_shown_writeBack, List.filter_nil]
+            exact hoist_append_left hhoist'
           · -- transient run: one environment step
             obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_spec)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            cases hshownl : (impl M0 p0 h).shown (some (.spec 0 pc n 0 0 sc ds, false)) with
-            | true =>
-                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil]
-                exact hoist_append_left hhoist'
-            | false =>
-                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil,
-                  List.nil_append]
-                exact hhoist'
+            simp only [List.filter_cons_of_pos impl_shown_spec, List.filter_nil]
+            exact hoist_append_left hhoist'
           · -- noise: one environment step
             obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_noise)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            cases hshownl : (impl M0 p0 h).shown (some (noiseLabel cell w)) with
-            | true =>
-                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil]
-                exact hoist_append_left hhoist'
-            | false =>
-                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil,
-                  List.nil_append]
-                exact hhoist'
+            simp only [List.filter_cons_of_pos impl_shown_noise, List.filter_nil]
+            exact hoist_append_left hhoist'
   intro ls s t hu hpath
   exact key ls.length ls rfl hu hpath
 
