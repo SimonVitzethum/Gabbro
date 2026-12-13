@@ -179,8 +179,8 @@ theorem pickMatchB_noise_erfuellbar :
         (some (.writeBack 1)) (some (.writeBack 1)) ∧
       ¬ PickMatchB (probDecl []) 0 (Execution.ofList [] (fun _ => 0)) (Execution.ofList [] (fun _ => 0))
         (some (.writeBack 1)) (some (.writeBack 0)) := by
-  refine ⟨⟨rfl, fun p q hp => by cases hp, fun p q hp => by cases hp, rfl, fun _ _ => rfl⟩, ?_,
-    ⟨rfl, fun p q hp => by cases hp, fun p q hp => by cases hp, rfl, fun _ _ => rfl⟩, ?_⟩
+  refine ⟨⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl⟩, ?_,
+    ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, fun _ _ => rfl⟩, ?_⟩
   · intro hm
     have hp := hm.2.2.2.2 rfl rfl
     change (some (.noise 0 1) : Option Ev) = some (.noise 0 0) at hp
