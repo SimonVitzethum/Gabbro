@@ -78,11 +78,9 @@ theorem viewS_some_exists (img : S.SImage) (ℓ : Nat) (e : S.SEv) :
       | some q =>
           simp only [S.viewS, hinput, Option.isNone_some, ↓reduceIte]
           split
+          · exact ⟨SEv.call k 0 [q] r ps, rfl⟩
           · rename_i hcond
-            simp only [hcond, ↓reduceIte, Option.toList_some]
-            exact ⟨SEv.call k 0 [q] r ps, rfl⟩
-          · rename_i hcond
-            simp only [hcond, ↓reduceIte, Option.toList_some]
+            rw [if_neg hcond]
             exact ⟨SEv.call k 0 [q] 0 (ps.map fun p => ⟨p.addr, []⟩), rfl⟩
   | flush k _ => exact ⟨SEv.flush k 0, rfl⟩
   | evict w => exact ⟨SEv.evict w, rfl⟩
