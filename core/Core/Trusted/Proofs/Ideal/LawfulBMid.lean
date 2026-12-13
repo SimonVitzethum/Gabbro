@@ -305,7 +305,9 @@ theorem trailingRecv_erfuellbar :
     obtain ⟨is, hp, hm, hmap⟩ := hv
     by_cases hc : c = 0 ∧ n = 0
     · have his : is = [0, 3] := by
-        apply hp.eq_of_mem_iff (by decide)
+        apply hp.eq_of_mem_iff (List.pairwise_cons.mpr
+          ⟨fun a ha => by simp only [List.mem_singleton] at ha; omega,
+            List.pairwise_cons.mpr ⟨fun a ha => absurd ha List.not_mem_nil, List.Pairwise.nil⟩⟩)
         intro a
         have h1 := hm a
         constructor
@@ -351,7 +353,8 @@ theorem trailingRecv_erfuellbar :
     obtain ⟨is, hp, hm, hmap⟩ := hv
     by_cases hc : c = 0 ∧ n = 0
     · have his : is = [0] := by
-        apply hp.eq_of_mem_iff (by decide)
+        apply hp.eq_of_mem_iff (List.pairwise_cons.mpr
+          ⟨fun a ha => absurd ha List.not_mem_nil, List.Pairwise.nil⟩)
         intro a
         constructor
         · intro ha

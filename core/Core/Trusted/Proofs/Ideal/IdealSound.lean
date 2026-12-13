@@ -226,7 +226,9 @@ theorem startOf_eq_zero {x : Execution} (hcr : ∀ k, x.event k ≠ some .crash)
     apply List.eq_nil_iff_forall_not_mem.mpr
     intro k hk
     simp only [List.mem_filter, List.mem_range] at hk
-    exact hcr k (of_decide_eq_true hk.2).1
+    have hk2 : x.event k = some .crash ∧ Hb x k i := by
+      simpa only [decide_eq_true_eq] using hk.2
+    exact hcr k hk2.1
   simp only [Execution.startOf, hf, List.length_nil]
 
 
