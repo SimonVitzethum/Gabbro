@@ -264,5 +264,7 @@ public import Core.Trusted.Proofs.Platform.S.Satisfiable
 public import Core.Trusted.Proofs.Runs.Forms
 public import Core.Trusted.Proofs.Runs.SecureAStates
 public import Core.Trusted.Proofs.Runs.SecureARead
+public import Core.Trusted.Proofs.Runs.SecrecyIsolated
+public import Core.Trusted.Proofs.Runs.SecrecyIsolatedB
 
 #check_core
