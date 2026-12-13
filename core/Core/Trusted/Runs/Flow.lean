@@ -183,12 +183,10 @@ def Shadow.inAns (sh : Shadow α) (ins : Instr) (msgAns : Reg → List α) : Lis
     | .msgPresent _ m => msgAns m
     | _ => []
 
-/-- The shadow after a context executes instruction `ins` at address `pc`, with the branch's join `join`, the
-    labels the machine gives its registers after the instruction (`post`), the answers in its message
-    registers (`msgAns`), for a take the question and the answer it took (`took`), and the words of memory it
-    reads or writes (`words`, `Instr.memWords`). -/
+/-- The shadow after instruction `ins` at `pc`, with join, post labels, message answers, the answer a take
+    took, memory words, and the clock's timeline phantom `ph` under sentinel `phQ` (current itself). -/
 def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (post : Reg → Nat)
-    (msgAns : Reg → List α) (took : Option (Nat × Option α)) (words : List Nat) : Shadow α :=
+    (msgAns : Reg → List α) (took : Option (Nat × Option α)) (words : List Nat) (ph : α) (phQ : Nat) : Shadow α :=
   let sh0 := sh0.at pc
   let as0 := sh0.inAns ins msgAns
   let sh := match ins, words with
@@ -211,8 +209,7 @@ def Shadow.step (sh0 : Shadow α) (pc : Nat) (ins : Instr) (join : Option Nat) (
     match took with
     | some (q, a) => { sh with taken := fun x => if x = q then a else sh.taken x }
     | none => sh
-  | .clock r => { sh with lab := fun q => if q = r then post q ||| lb ||| sh.course ||| (1 <<< 64) else sh.lab q
-                          ans := fun q => if q = r then as else sh.ans q }
+  | .clock r => { sh with lab := fun q => if q = r then post q ||| lb ||| sh.course ||| (1 <<< 64) else sh.lab q, ans := fun q => if q = r then ph :: as else sh.ans q, taken := fun x => if x = phQ then some ph else sh.taken x }
   | _ =>
     { sh with
       lab := fun q => if q ∈ ins.flow.1 then post q ||| lb else sh.lab q
@@ -246,7 +243,7 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
             (match ins with
               | .take _ q => some (l.reg q, newestReceived (preState u₀ tr k).ref c (l.reg q))
               | _ => none)
-            (ins.memWords (fun r => (l.cap r).loc) l.addr)
+            (ins.memWords (fun r => (l.cap r).loc) l.addr) ⟨2 ^ 64, 0, 2 ^ 64⟩ (2 ^ 64)
           match ins with
           | .alloc k size label kind _ _ exec =>
             match r with

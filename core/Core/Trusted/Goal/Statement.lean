@@ -156,13 +156,13 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (∀ t, ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i v, S.SendsOn (M.simage (ps.getD e.1 "")) (trs t e.1) i e.2.1 v →
       ∃ t', (dlvs t' e.1 i).isSome)) ∧
   (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
-    BoundedFairRun (M.code p) (M.decl p) h k state label ∧ (state i).ref.started c = true ∧
-    (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (state i).ref.ended c = false ∧ (M.decl p).share ((state i).ref.dom c) = some n) ∧
+    0 < k ∧ BoundedFairRun (M.code p) (M.decl p) h k state label ∧ (state i).ref.started c = true ∧
+    (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (state i).ref.ended c = false ∧ (M.decl p).share ((state i).ref.dom c) = some n ∧ 0 < n) ∧
   (∃ p h xs n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ ChainB (M.execsB p h) xs ∧
     FairChainB (M.execsB p h) xs ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (xs n).StartedThisStart c ∧ (xs n).NotEnded c) ∧
   (∃ p h b xs k c d n, M.accepts p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧ ChainB (M.execsB p h) xs ∧
-    BoundedFairChainB (M.execsB p h) (fun d => ((M.decl p).outside d || deviceCtx p d) && !(deviceCtx p d)) b xs ∧ (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (M.decl p).share d = some n ∧
+    0 < b ∧ BoundedFairChainB (M.execsB p h) (fun d => ((M.decl p).outside d || deviceCtx p d) && !(deviceCtx p d)) b xs ∧ (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (M.decl p).share d = some n ∧ 0 < n ∧
     (xs k).StartedThisStart c ∧ (xs k).LastDomain c d ∧ (xs k).NotEnded c) ∧
   (∃ p os hw st lb n k t, M.accepts p ∧ M.hwOkS p hw ∧ hw.faults = false ∧ hw.cpuFaults = false ∧ S.OsOk (M.scontract p) os ∧
     S.InfRun (M.simage p) os hw st lb ∧ S.Fair (M.simage p) os hw st lb ∧ (st n).threads k = some t ∧

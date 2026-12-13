@@ -19,7 +19,7 @@ def sessionDecl (side : Bool) : Decl :=
 /-- The premises of the composition leg hold jointly with a link: two programs declare dual sessions. -/
 theorem dualSessions_erfuellbar :
     DualSessions (fun k => sessionDecl (k == 1)) 2 [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] := by
-  refine ⟨fun l hl => ?_, fun k x y hx hy _ => ?_, fun l hl ts hts t ht t' ht' _ _ _ => ?_⟩
+  refine ⟨fun l hl => ?_, fun k x y hx hy _ => ?_, ⟨fun l hl ts hts t ht t' ht' _ _ _ => ?_, ?_⟩⟩
   · rw [List.mem_singleton] at hl
     subst hl
     exact ⟨by decide, by decide, by decide, _, rfl, rfl⟩
@@ -53,6 +53,34 @@ theorem dualSessions_erfuellbar :
     subst hts'
     rw [List.mem_singleton] at ht ht'
     rw [ht, ht']
+  · intro k₁ k₂ x y hx hy hp _ _
+    have hout : ∀ k (w : Wire), w ∈ Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] k →
+        (k = 0 ∧ w = ⟨0, 1, 0, 0⟩) ∨ (k = 1 ∧ w = ⟨0, 0, 0, 0⟩) := by
+      intro k w hw
+      by_cases hk0 : k = 0
+      · subst hk0
+        have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 = [⟨0, 1, 0, 0⟩] := rfl
+        rw [ho, List.mem_singleton] at hw
+        exact Or.inl ⟨rfl, hw⟩
+      · by_cases hk1 : k = 1
+        · subst hk1
+          have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 1 = [⟨0, 0, 0, 0⟩] := rfl
+          rw [ho, List.mem_singleton] at hw
+          exact Or.inr ⟨rfl, hw⟩
+        · have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] k = [] := by
+            have h0 : (0 : Nat) ≠ k := fun h => hk0 h.symm
+            have h1 : (1 : Nat) ≠ k := fun h => hk1 h.symm
+            unfold Wiring.out
+            simp only [List.filterMap_cons, List.filterMap_nil, h0, h1, if_false, Option.toList_none,
+              List.append_nil]
+          rw [ho] at hw
+          cases hw
+    rcases hout k₁ x hx with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      rcases hout k₂ y hy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact ⟨rfl, rfl⟩
+    · exact absurd hp (by decide)
+    · exact absurd hp (by decide)
+    · exact ⟨rfl, rfl⟩
 
 /-- A message the session does not allow breaks the walk: side `true` may not speak first. -/
 theorem walksSession_refutable : walksSession [(0, false, 0, 1)] 0 [(true, 0)] = false := rfl

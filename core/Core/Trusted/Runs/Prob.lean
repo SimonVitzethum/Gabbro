@@ -16,10 +16,9 @@ public import Core.Trusted.Runs.Shared
   the first `n` steps, as finite sums over the rationals. The legs over them: every declared bound on ending, almost-sure ending, every declared bound on the expected number of steps (for every adversary), and, for
   every adversary that decides from its view only (which context acts and the outside's own steps, never
   the program's data or a private or random answer; every message sent with its time, the shared timing
-  cells, and which contexts can act after each step): differential privacy of the
-  declared private sources (changing one private answer changes the probability of any set of sent messages
-  by at most the declared factor) and the declared bounds on guessing a random secret with a bounded number
-  of answers (the information-theoretic security form of cryptography).
+  cells, and the changes of which contexts can act): differential privacy of the declared private sources
+  (changing one private answer changes any sent-message set's probability by at most the declared factor)
+  and bounds on guessing a random secret (the information-theoretic security form of cryptography).
 -/
 
 @[expose] public section
@@ -184,15 +183,20 @@ def privPayload (decl : Decl) : Option CEv → Option Nat
 def enabledSeen (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (h : List Choice) : List ((Ctx → Prop) × Nat) :=
   (List.range (h.length + 1)).map fun j => ((fun c => Enabled code decl hw (lastState u₀ (h.take j)) c), hw.wall (lastState u₀ (h.take j)).timeline)
 
+open Classical in
+/-- The changes of the contexts that can act along the history, with wall times, as `sharedSeen` counts
+    timing-cell changes; stretches with no change are single entries and steps are not counted. -/
+noncomputable def enabledChanges (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (h : List Choice) : List ((Ctx → Prop) × Nat) :=
+  changesOf (enabledSeen code decl hw u₀ h)
+
 /-- The adversary decides from its view only: on histories it reaches and cannot tell apart it makes the same
     decisions, as `PickMatch` reads them: which context acts (never what the program does there: which step
     it is, whether others see it), the base of an allocation, which register a fault strikes with what, every
     other step as the view shows it, and which private answer arrives (it never sees a random draw nor the
-    program's data, so it cannot choose a private answer from them). Its view includes which contexts can act
-    after each step (`enabledSeen`), as every scheduler sees. -/
+    program's data, so it cannot choose a private answer from them). Its view includes enabled changes. -/
 def Adversary.Blind (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
   ∀ h h', Reached decl u₀ A h → Reached decl u₀ A h' → advView decl hw h = advView decl hw h' →
-    enabledSeen code decl hw u₀ h = enabledSeen code decl hw u₀ h' →
+    enabledChanges code decl hw u₀ h = enabledChanges code decl hw u₀ h' →
     actOf (A h).1 = actOf (A h').1 ∧
     (∀ x y, allocBase (A h).1 = some x → allocBase (A h').1 = some y → x = y) ∧
     glitchOf (A h).1 = glitchOf (A h').1 ∧
@@ -243,11 +247,11 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) : Prop :=
       Neighbour u₀ q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop),
         probOf decl u₀ A (fun h => T (sendsOf (beforeHw h), sendTimes hw (beforeHw h))) k ≤
           (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf (beforeHw h), sendTimes hw (beforeHw h))) k) ∧
-    (∀ q p r b, decl.guess q = some (p, r, b) → A.Blind code decl hw u₀ →
+    (∀ q p r b, decl.guess q = some (p, r, b) → decl.random q ≠ [] → A.Blind code decl hw u₀ →
       ∀ (G : (List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat) ×
           List ((Ctx → Prop) × Nat) → Nat) k,
         probOf decl u₀ A (fun h => answersAll (beforeHw h) ≤ b ∧
           firstAnswer q (beforeHw h) =
-            some (G (advView decl hw (beforeHw h), enabledSeen code decl hw u₀ (beforeHw h)))) k ≤ (p : ℚ) / r)
+            some (G (advView decl hw (beforeHw h), enabledChanges code decl hw u₀ (beforeHw h)))) k ≤ (p : ℚ) / r)
 
 end Gabbro.Core.Ref

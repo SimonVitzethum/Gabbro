@@ -123,23 +123,24 @@ def BoundedFairRun (code : Code) (decl : Decl) (hw : Hw) (k : Nat) (state : Nat 
     (label : Nat → Option CEv) : Prop :=
   0 < k → ∀ n c, (∀ m, n ≤ m → m < n + k → Enabled code decl hw (state m) c) → ∃ m, n ≤ m ∧ m < n + k ∧ ActsAt label m c
 
-/-- Availability of the declared shares, as B's `SharesKeptB`: from every reached state a started context of the
-    program (no device) that has not ended and runs in a domain with share `n` waits for the outside or can go
-    on, within `n` steps and without a crash or a fault, to a synchronising step; and on every infinite run on
-    which hardware and host are fair with bound `k`, a started context of the program (no device) that has not ended and runs in a domain with share `n` advances
-    within `n * k` steps on runs with finitely many crashes, unless it is forced out or the machine crashes within that window. -/
+/-- Availability of the declared shares, as B's `SharesKeptB`: a started, unended context with share
+    `n > 0` waits or goes on within `n` steps, and on `k`-fair runs with finitely many crashes it advances
+    within `n * k` steps from the last fault or register fault on, unless it ends or the machine crashes
+    within that window. -/
 def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx → Bool) : Prop :=
   (∀ es u c n, ReachesBy (CStep code decl hw) u₀ es u → u.ref.started c = true → decl.outside c = false →
-    device c = false → u.ref.ended c = false → decl.share (u.ref.dom c) = some n →
+    device c = false → u.ref.ended c = false → decl.share (u.ref.dom c) = some n → 0 < n →
     Waiting code device u c ∨ ∃ es' u' st v d cell w t, ReachesBy (CStep code decl hw) u es' u' ∧ es'.length < n ∧
       (∀ e ∈ es', e ≠ some (.env .crash) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
         ∀ c' pc r v cap, e ≠ some (.glitch c' pc r v cap)) ∧
       CStep code decl hw u' (some (CEv.act c (some st) v d cell w)) t ∧ st.synchronizes decl.outside = true ∧
       st.givesFresh u'.ref) ∧
   ∀ k state label, IsInfRun code decl hw u₀ state label → BoundedFairRun code decl hw k state label → 0 < k →
-    (∃ N, ∀ m, N ≤ m → label m ≠ some (.env .crash)) → ∀ i c n, (state i).ref.started c = true → decl.outside c = false → device c = false →
+    (∃ N', ∀ m, N' ≤ m → label m ≠ some (.env .crash)) →
+    ∀ N, (∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ ∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) →
+    ∀ i, N ≤ i → ∀ c n, (state i).ref.started c = true → decl.outside c = false → device c = false →
       (state i).ref.ended c = false →
-      decl.share ((state i).ref.dom c) = some n →
+      decl.share ((state i).ref.dom c) = some n → 0 < n →
       ∃ m, i ≤ m ∧ m < i + n * k ∧ (AdvancesAt code device decl.outside state label m c ∨
         (state m).ref.ended c = true ∨ ∃ t, i ≤ t ∧ t ≤ m ∧ label t = some (.env .crash))
 
