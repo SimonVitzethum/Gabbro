@@ -25,8 +25,9 @@ theorem filterMap_range_none {β : Type} (f : Nat → Option β) (hf : ∀ i, f 
   induction n with
   | zero => rfl
   | succ n ih =>
-      rw [List.range_succ, List.filterMap_append, ih, hf n]
-      rfl
+      rw [List.range_succ, List.filterMap_append, ih]
+      simp only [List.filterMap_cons, hf n, Option.toList_none, List.filterMap_nil,
+        List.append_nil]
 
 /-- A run of the image of `p0` has no inputs at all. -/
 theorem inputs_none_of_run {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
@@ -78,30 +79,31 @@ theorem envIn_false_none {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0
       obtain ⟨st, e⟩ := p
       cases e with
       | outside party a v =>
-          exact absurd hi ((s_no_outside hkeep).1 i st party a v)
-      | exec k rip => simp only [hi, ↓reduceIte]
-      | drain k p => simp only [hi, ↓reduceIte]
-      | call k n args r ps => simp only [hi, ↓reduceIte]
-      | flush k a => simp only [hi, ↓reduceIte]
-      | evict w => simp only [hi, ↓reduceIte]
-      | crash => simp only [hi, ↓reduceIte]
-      | fault a v => simp only [hi, ↓reduceIte]
-      | glitch k r v => simp only [hi, ↓reduceIte]
-      | spec k sc obs => simp only [hi, ↓reduceIte]
-      | outsideRead party a => simp only [hi, ↓reduceIte]
-      | sampled src v => simp only [hi, ↓reduceIte]
-      | trap k => simp only [hi, ↓reduceIte]
-      | flushDone k a => simp only [hi, ↓reduceIte]
-      | wait k => simp only [hi, ↓reduceIte]
-      | offer k n => simp only [hi, ↓reduceIte]
+          exact absurd hi (((s_no_outside (os := os) hkeep).1 i st party a v))
+      | exec k rip => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | drain k p => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | call k n args r ps => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | flush k a => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | evict w => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | crash => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | fault a v => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | glitch k r v => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | spec k sc obs => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | outsideRead party a => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | sampled src v => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | trap k => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | flushDone k a => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | wait k => simp only [hi, Bool.false_eq_true, ↓reduceIte]
+      | offer k n => simp only [hi, Bool.false_eq_true, ↓reduceIte]
 
 /-- Noninterference of the image of `p0` on S, with and without time, by the identity run. -/
 theorem k3_s_secure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     (hhw : M0.hwOkS p0 hw) (ℓ : Nat) (timed : Bool) :
     S.Secure (M0.simage p0) os hw ℓ timed := by
   intro tr hRuns
+  have hRuns' := hRuns
   obtain ⟨⟨s0, hrun⟩, hkeep⟩ := hRuns
-  refine ⟨tr, hRuns, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨tr, hRuns', ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i a b ha hb _
     rw [ha] at hb
     cases hb
@@ -109,7 +111,7 @@ theorem k3_s_secure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
   · intro p hp
     rw [inputs_none_of_run hos hhw hrun false ℓ] at hp
     exact (List.not_mem_nil hp).elim
-  · rw [inputs_none_of_run hos hhw hrun true ℓ, inputs_none_of_run hos hhw hrun true ℓ]
+  · rw [inputs_none_of_run hos hhw hrun true ℓ]
   · intro p hp
     rw [envIn_false_none hos hhw hrun hkeep ℓ] at hp
     exact (List.not_mem_nil hp).elim
@@ -134,8 +136,9 @@ theorem k3_s_deterministic {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract 
 theorem k3_s_seqConsistent {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     (hhw : M0.hwOkS p0 hw) : S.SeqConsistent (M0.simage p0) os hw := by
   intro tr hRuns _
+  have hRuns' := hRuns
   obtain ⟨⟨s0, hrun⟩, -⟩ := hRuns
-  refine ⟨tr, hRuns, ⟨?_, ?_⟩, rfl, fun c => rfl⟩
+  refine ⟨tr, hRuns', ⟨?_, ?_⟩, rfl, fun c => rfl⟩
   · intro i s k rip o r hi hcode _
     obtain ⟨-, hclass⟩ := (s_trace_class hos hhw hrun).2 i s (.exec k rip) hi
     rcases hclass.2 with ⟨d, imm, hc⟩ | ⟨-, hc⟩ <;> rw [hc] at hcode <;> cases hcode
@@ -157,6 +160,7 @@ theorem k3_s_effectsFaithful {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontrac
   have hout : (M0.simage p0).io.output 1 args =
       some (args.getD 0 0, args.getD 1 0, args.getD 2 0) := congrFun p0_io_one.1 args
   rw [hout]
+  rfl
 
 /-- Faults of the image of `p0` on S are masked vacuously: none is declared. -/
 theorem k3_s_faultsMasked {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
