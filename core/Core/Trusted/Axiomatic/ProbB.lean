@@ -8,6 +8,7 @@ public import Core.Trusted.Axiomatic.OfEvents
 public import Core.Trusted.Axiomatic.Bounds
 public import Core.Trusted.Axiomatic.Timing
 public import Core.Trusted.Axiomatic.IdealB
+public import Core.Trusted.Axiomatic.Secrecy
 
 /- Probabilities over machine B: a run is a chain of executions, each extending the last by one event; an
   adversary picks the next, resolving scheduling, weak reads and outside answers, and only a declared
@@ -163,7 +164,8 @@ open Classical in
     program event its context and kind, of a fresh allocation its address and kind, of a transient run its
     script, of a read the write it reads from, and of a lock event the lock; every outside event and every
     hardware event (a noise with its cell and value, a write-back with its line), with an answer payload and
-    an outside write's value hidden unless its label flows to `ℓ`; never program data. -/
+    an outside write's value hidden unless the label of the cell holding its location flows to `ℓ`; never
+    program data. -/
 noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .recv c m => if Flows m.label ℓ then .recv c m else .recv c { m with payload := 0 }
   | .crash => .crash
@@ -172,7 +174,7 @@ noncomputable def pickB (decl : Decl) (ℓ : Nat) (x : Execution) : Ev → Ev
   | .writeBack l => .writeBack l
   | .access h e a d =>
     if decl.outside e.ctx = true then
-      (if ∃ lb, x.CellLabel h lb ∧ Flows lb ℓ then .access h e a d else .access h { e with value := 0 } a d)
+      (if ¬ x.LocAbove x.size e.loc ℓ then .access h e a d else .access h { e with value := 0 } a d)
     else .access ⟨0, 0, false⟩ ⟨e.ctx, e.kind, 0, e.order, 0, e.rf, 0, 0, 0⟩ none 0
   | .alloc c base size gen owner label kind purpose dur ly =>
     if decl.outside c = true then .alloc c base size gen owner label kind purpose dur ly
