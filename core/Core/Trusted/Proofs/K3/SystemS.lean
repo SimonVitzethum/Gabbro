@@ -88,8 +88,12 @@ theorem k3_sgoal_system :
           have hmem : ps.getD k "" ∈ ps := getD_mem_of_lt hk
           have hp0 : ps.getD k "" = p0 := (m0_accepts_iff _).1 (hacc' _ hmem)
           obtain ⟨hhw_k, hos_k⟩ := hwok k hk
-          rw [hp0] at hhw_k hos_k hrun_k
-          have hruns_k := hruns k hk
+          rw [hp0] at hhw_k hos_k
+          change S.SRun (M0.srules.image (ps.getD k "") (M0.sdeclOf (ps.getD k "")) (M0.scontract
+              (ps.getD k "")).io) (oss k) (hws k) (S.SState.start (oss k)) (trs k) s at hrun_k
+          rw [hp0] at hrun_k
+          have hruns_k : S.Runs (M0.srules.image (ps.getD k "") (M0.sdeclOf (ps.getD k ""))
+              (M0.scontract (ps.getD k "")).io) (oss k) (hws k) (trs k) := hruns k hk
           rw [hp0] at hruns_k
           obtain ⟨⟨s1, hrun_k2⟩, hkeep_k⟩ := hruns_k
           have hrun_k' : S.SRun (M0.simage p0) (oss k) (hws k) (S.SState.start (oss k))
