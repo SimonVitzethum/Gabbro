@@ -370,7 +370,7 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
   · intro i c key dest j h e a d hi hj hb _ _
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
     obtain ⟨rfl, rfl, rfl, _, _⟩ := uniqAccess j h e a d hj
-    exact absurd (occursHbForward _ _ hb) (by omega)
+    exact absurd hb (by omega)
   · intro i c key dest j c' a b dur fa fb hi hj _ hor
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
     obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ := uniqCtEq j c' a b dur fa fb hj
@@ -378,7 +378,7 @@ theorem occursCryptoHygiene : CryptoHygiene occursX := by
   · intro i c key dest j c' hh hi hj hb _
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hi
     obtain ⟨rfl, rfl, rfl⟩ := uniqPersist j c' hh hj
-    exact absurd (occursHbForward _ _ hb) (by omega)
+    exact absurd hb (by omega)
 
 theorem occursErasure : Erasure occursX (fun _ => false) := by
   refine ⟨fun i c d' _ d _ w h e a dur hw hwr _ _ _ => ?_, fun i c d' _ d _ w h e a dur hw hwr _ _ _ _ => ?_⟩
