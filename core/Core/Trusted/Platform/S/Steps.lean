@@ -122,7 +122,7 @@ inductive Exec (hw : SHw) (start : Nat) (m : Bytes) (t : Thread) : SInstr → Th
 /-- The words of the 64-byte line of the address `a`, as records of kind `3`: a prefetcher that follows values
     reads the other words of a line it touches. -/
 def lineWords (m : Bytes) (a : Nat) : List (Nat × Nat × Nat) :=
-  (List.range 8).map fun w => (3, read64 m (a / 64 * 64 + 8 * w), 0) ++
+  ((List.range 8).map fun w => (3, read64 m (a / 64 * 64 + 8 * w), 0)) ++
     (if a % 64 > 56 then (List.range 8).map fun w => (3, read64 m ((a / 64 + 1) * 64 + 8 * w), 0) else [])
 
 /-- What an instruction of thread `t` over memory `m` shows a party sharing the core, as records `(kind, a, b)`:
