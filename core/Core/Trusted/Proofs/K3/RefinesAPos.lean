@@ -78,11 +78,11 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
       {acc : List (Option (impl M0 p0 h).Label)},
       UnitPath (impl M0 p0 h) 0 (unitPred h 0) s0 (some sendLabel :: acc) s 1 →
       P0Inv s0 → P0Inv s → (s.ctl 0).pc = 1 →
-      ((some sendLabel :: acc) ++ ls).length = N →
+      (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ls).length = N →
       Path (impl M0 p0 h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t') [] s0 obs t' ∧
         (impl M0 p0 h).equiv t' t ∧
-        Hoist (impl M0 p0 h) obs (((some sendLabel :: acc) ++ ls).filter (impl M0 p0 h).shown) ∧
+        Hoist (impl M0 p0 h) obs ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ls).filter (impl M0 p0 h).shown) ∧
         P0Inv t' := by
   intro ls
   induction ls with
@@ -163,30 +163,30 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           rw [eL, eR]
           exact hoist_append_left hhoist'
         · -- receive stands in the unit
-          have hmid0 : (impl M0 p0 h).mid s (some (.env (.recv 0 m), false)) = some 0 :=
+          have hmid0 : (impl M0 p0 h).mid s (some (CEv.env (.recv 0 m), false)) = some 0 :=
             impl_mid_recv_pc1 hf hc hu hpc1
-          have hcontrib : (if (impl M0 p0 h).visible (some (.env (.recv 0 m), false)) &&
-              !((impl M0 p0 h).mid s (some (.env (.recv 0 m), false)) == some 0) then 1 else 0) = 0 := by
-            have hm0 : ((impl M0 p0 h).mid s (some (.env (.recv 0 m), false)) == some 0) = true := by
+          have hcontrib : (if (impl M0 p0 h).visible (some (CEv.env (.recv 0 m), false)) &&
+              !((impl M0 p0 h).mid s (some (CEv.env (.recv 0 m), false)) == some 0) then 1 else 0) = 0 := by
+            have hm0 : ((impl M0 p0 h).mid s (some (CEv.env (.recv 0 m), false)) == some 0) = true := by
               rw [hmid0]
               rfl
             rw [impl_visible_recv, hm0]
             rfl
           have hup' := UnitPath.append_step hup hstep
-            (show unitPred h 0 s (some (.env (.recv 0 m), false)) from
+            (show unitPred h 0 s (some (CEv.env (.recv 0 m), false)) from
               Or.inr ⟨impl_actor_recv, Or.inr (Or.inr (Or.inr hmid0))⟩)
           have hup1 := hcontrib ▸ hup'
           have hpcu : (u.ctl 0).pc = 1 := by
             have hk := hpcKeep (Or.inl ⟨m, rfl⟩)
             rw [hk]
             exact hpc1
-          have hlenN' : ((some sendLabel :: (acc ++ [some (.env (.recv 0 m), false)])) ++ ls).length = N := by
+          have hlenN' : ((some sendLabel :: (acc ++ [some (CEv.env (.recv 0 m), false)])) ++ ls).length = N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hu0 hu' hpcu hlenN' hpathrest
-          have heq : ((some sendLabel :: (acc ++ [some (.env (.recv 0 m), false)])) ++ ls) =
-              ((some sendLabel :: acc) ++ (some (.env (.recv 0 m), false) :: ls)) := by
+          have heq : ((some sendLabel :: (acc ++ [some (CEv.env (.recv 0 m), false)])) ++ ls) =
+              ((some sendLabel :: acc) ++ (some (CEv.env (.recv 0 m), false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           rw [← heq]
@@ -198,70 +198,70 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ihmain ls hlenlt hu' hpathrest
           have hcrashstep : IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t')
-              [0] s (([some (.env .crash, false)]).filter (impl M0 p0 h).shown ++ obs') t' :=
+              [0] s (([some (CEv.env .crash, false)]).filter (impl M0 p0 h).shown ++ obs') t' :=
             IRun.cons (IStep.env hstep impl_actor_crash) (fun c hc => by cases hc) hrun'
           refine ⟨t', _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _)
             (by intro hc; cases hc) hcrashstep, hequiv', ?_, hinv'⟩
-          have eR : (((some sendLabel :: acc)++(some (.env .crash, false) :: ls)).filter
+          have eR : (((some sendLabel :: acc)++(some (CEv.env .crash, false) :: ls)).filter
                 (impl M0 p0 h).shown) =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
-                (([some (.env .crash, false)]).filter (impl M0 p0 h).shown ++
+                (([some (CEv.env .crash, false)]).filter (impl M0 p0 h).shown ++
                   (ls.filter (impl M0 p0 h).shown)) := by
             have stepA : (((some sendLabel :: acc) ++
-                  (some (.env .crash, false) :: ls)).filter (impl M0 p0 h).shown) =
+                  (some (CEv.env .crash, false) :: ls)).filter (impl M0 p0 h).shown) =
                 ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
-                  ((some (.env .crash, false) :: ls).filter (impl M0 p0 h).shown) :=
-              @List.filter_append _ (impl M0 p0 h).shown (some sendLabel :: acc) (some (.env .crash, false) :: ls)
-            have stepB : ((some (.env .crash, false) :: ls).filter (impl M0 p0 h).shown) =
-                some (.env .crash, false) :: (ls.filter (impl M0 p0 h).shown) :=
+                  ((some (CEv.env .crash, false) :: ls).filter (impl M0 p0 h).shown) :=
+              @List.filter_append _ (impl M0 p0 h).shown (some sendLabel :: acc) (some (CEv.env .crash, false) :: ls)
+            have stepB : ((some (CEv.env .crash, false) :: ls).filter (impl M0 p0 h).shown) =
+                some (CEv.env .crash, false) :: (ls.filter (impl M0 p0 h).shown) :=
               List.filter_cons_of_pos impl_shown_crash
-            have stepC : (([some (.env .crash, false)]).filter (impl M0 p0 h).shown) =
-                [some (.env .crash, false)] :=
+            have stepC : (([some (CEv.env .crash, false)]).filter (impl M0 p0 h).shown) =
+                [some (CEv.env .crash, false)] :=
               List.filter_cons_of_pos impl_shown_crash
             rw [stepA, stepB, stepC]
             rfl
           rw [eR]
           exact hoist_append_left (hoist_append_left hhoist')
         · -- write-back stands in the unit
-          have hmid0 : (impl M0 p0 h).mid s (some (.env (.writeBack x), false)) = some 0 :=
+          have hmid0 : (impl M0 p0 h).mid s (some (CEv.env (.writeBack x), false)) = some 0 :=
             impl_mid_writeBack_pc1 hf hc hu hpc1
-          have hcontrib : (if (impl M0 p0 h).visible (some (.env (.writeBack x), false)) &&
-              !((impl M0 p0 h).mid s (some (.env (.writeBack x), false)) == some 0) then
+          have hcontrib : (if (impl M0 p0 h).visible (some (CEv.env (.writeBack x), false)) &&
+              !((impl M0 p0 h).mid s (some (CEv.env (.writeBack x), false)) == some 0) then
               1 else 0) = 0 := by
-            have hm0 : ((impl M0 p0 h).mid s (some (.env (.writeBack x), false)) == some 0) =
+            have hm0 : ((impl M0 p0 h).mid s (some (CEv.env (.writeBack x), false)) == some 0) =
                 true := by
               rw [hmid0]
               rfl
             rw [impl_visible_writeBack, hm0]
             rfl
           have hup' := UnitPath.append_step hup hstep
-            (show unitPred h 0 s (some (.env (.writeBack x), false)) from
+            (show unitPred h 0 s (some (CEv.env (.writeBack x), false)) from
               Or.inr ⟨impl_actor_writeBack, Or.inr (Or.inr (Or.inr hmid0))⟩)
           have hup1 := hcontrib ▸ hup'
           have hpcu : (u.ctl 0).pc = 1 := by
             have hk := hpcKeep (Or.inr (Or.inl ⟨x, rfl⟩))
             rw [hk]
             exact hpc1
-          have hlenN' : ((some sendLabel :: (acc ++ [some (.env (.writeBack x), false)])) ++
+          have hlenN' : ((some sendLabel :: (acc ++ [some (CEv.env (.writeBack x), false)])) ++
               ls).length = N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hu0 hu' hpcu hlenN' hpathrest
-          have heq : ((some sendLabel :: (acc ++ [some (.env (.writeBack x), false)])) ++ ls) =
-              ((some sendLabel :: acc) ++ (some (.env (.writeBack x), false) :: ls)) := by
+          have heq : ((some sendLabel :: (acc ++ [some (CEv.env (.writeBack x), false)])) ++ ls) =
+              ((some sendLabel :: acc) ++ (some (CEv.env (.writeBack x), false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           rw [← heq]
           exact hhoist'
         · -- transient run stands in the unit as a probe
           have hcontrib : (if (impl M0 p0 h).visible
-                (some (.spec 0 pc n 0 0 sc ds, false)) &&
-              !((impl M0 p0 h).mid s (some (.spec 0 pc n 0 0 sc ds, false)) == some 0) then
+                (some (CEv.spec 0 pc n 0 0 sc ds, false)) &&
+              !((impl M0 p0 h).mid s (some (CEv.spec 0 pc n 0 0 sc ds, false)) == some 0) then
               1 else 0) = 0 := by
             rfl
           have hup' := UnitPath.append_step hup hstep
-            (show unitPred h 0 s (some (.spec 0 pc n 0 0 sc ds, false)) from
+            (show unitPred h 0 s (some (CEv.spec 0 pc n 0 0 sc ds, false)) from
               Or.inr ⟨impl_actor_spec, Or.inr (Or.inl impl_probe_spec)⟩)
           have hup1 := hcontrib ▸ hup'
           have hpcu : (u.ctl 0).pc = 1 := by
@@ -269,14 +269,14 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             rw [hk]
             exact hpc1
           have hlenN' : ((some sendLabel ::
-              (acc ++ [some (.spec 0 pc n 0 0 sc ds, false)])) ++ ls).length = N := by
+              (acc ++ [some (CEv.spec 0 pc n 0 0 sc ds, false)])) ++ ls).length = N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hu0 hu' hpcu hlenN' hpathrest
           have heq : ((some sendLabel ::
-              (acc ++ [some (.spec 0 pc n 0 0 sc ds, false)])) ++ ls) =
-              ((some sendLabel :: acc) ++ (some (.spec 0 pc n 0 0 sc ds, false) :: ls)) := by
+              (acc ++ [some (CEv.spec 0 pc n 0 0 sc ds, false)])) ++ ls) =
+              ((some sendLabel :: acc) ++ (some (CEv.spec 0 pc n 0 0 sc ds, false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           rw [← heq]
@@ -361,76 +361,36 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.unit hunit) (fun c _ hc => by cases hc) hrun',
               hequiv', ?_, hinv'⟩
-            have e1 : (([some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) = [] :=
-              List.filter_cons_of_neg (fun hh => by
-                have hcontra := (impl_shown_jump (h := h)).symm.trans hh
-                cases hcontra)
-            have e2 : ((some jumpLabel :: ls').filter (impl M0 p0 h).shown) =
-                (ls'.filter (impl M0 p0 h).shown) :=
-              List.filter_cons_of_neg (fun hh => by
-                have hcontra := (impl_shown_jump (h := h)).symm.trans hh
-                cases hcontra)
-            rw [e1, e2, List.nil_append]
             exact hhoist'
           · -- receive: one environment step
             obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_recv)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            have e1 : (([(some (.env (.recv 0 m), false))] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) = [(some (.env (.recv 0 m), false))] :=
-              List.filter_cons_of_pos impl_shown_recv
-            have e2 : (((some (.env (.recv 0 m), false)) :: ls').filter (impl M0 p0 h).shown) =
-                (some (.env (.recv 0 m), false)) :: (ls'.filter (impl M0 p0 h).shown) :=
-              List.filter_cons_of_pos impl_shown_recv
-            rw [e1, e2]
             exact hoist_append_left hhoist'
           · -- crash: one environment step
             obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_crash)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            have e1 : (([(some (.env .crash, false))] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) = [(some (.env .crash, false))] :=
-              List.filter_cons_of_pos impl_shown_crash
-            have e2 : (((some (.env .crash, false)) :: ls').filter (impl M0 p0 h).shown) =
-                (some (.env .crash, false)) :: (ls'.filter (impl M0 p0 h).shown) :=
-              List.filter_cons_of_pos impl_shown_crash
-            rw [e1, e2]
             exact hoist_append_left hhoist'
           · -- write-back: one environment step
             obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_writeBack)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            have e1 : (([(some (.env (.writeBack x), false))] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) = [(some (.env (.writeBack x), false))] :=
-              List.filter_cons_of_pos impl_shown_writeBack
-            have e2 : (((some (.env (.writeBack x), false)) :: ls').filter (impl M0 p0 h).shown) =
-                (some (.env (.writeBack x), false)) :: (ls'.filter (impl M0 p0 h).shown) :=
-              List.filter_cons_of_pos impl_shown_writeBack
-            rw [e1, e2]
             exact hoist_append_left hhoist'
           · -- transient run: one environment step
             obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_spec)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            have e1 : (([(some (.spec 0 pc n 0 0 sc ds, false))] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) = [(some (.spec 0 pc n 0 0 sc ds, false))] :=
-              List.filter_cons_of_pos impl_shown_spec
-            have e2 : (((some (.spec 0 pc n 0 0 sc ds, false)) :: ls').filter (impl M0 p0 h).shown) =
-                (some (.spec 0 pc n 0 0 sc ds, false)) :: (ls'.filter (impl M0 p0 h).shown) :=
-              List.filter_cons_of_pos impl_shown_spec
-            rw [e1, e2]
             exact hoist_append_left hhoist'
           · -- noise: one environment step
             obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_noise)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            have e1 : (([(some (noiseLabel cell w))] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) = [(some (noiseLabel cell w))] :=
-              List.filter_cons_of_pos impl_shown_noise
-            have e2 : (((some (noiseLabel cell w)) :: ls').filter (impl M0 p0 h).shown) =
-                (some (noiseLabel cell w)) :: (ls'.filter (impl M0 p0 h).shown) :=
-              List.filter_cons_of_pos impl_shown_noise
-            rw [e1, e2]
             exact hoist_append_left hhoist'
   intro ls s t hu hpath
   exact key ls.length ls rfl hu hpath
