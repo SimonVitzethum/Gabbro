@@ -36,13 +36,12 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     bundles of the conditional legs hold for accepted programs at full strength (their hardware fields and
     eventually clauses): a deterministic program on hardware whose registers do not fault; a program that masks
     faults on hardware that faults, over A and on S; an infinite fair run of A with a context that has started
-    and not ended, eventually free of faults, register faults and crashes; an infinite run of A fair with a
-    bound and a started context of a domain with a declared share, eventually free of crashes only (faults and
-    register faults may occur and count within the bound, as on S); fair chains of executions in B, strongly
-    (eventually free of faults, glitches and crashes along the chain) and with a bound (eventually free of
-    crashes only, as on S), with a context of the program that has started (whether or not it has acted) and
-    has not ended, of a domain with a share in the bounded case; fair infinite runs on S, strongly and with
-    a bound, with a thread that has not exited (of a domain with a share in the bounded case); a program with sequentially
+    and not ended, eventually free of faults, register faults and crashes; an infinite run of A fair with a bound and a
+    started context of a domain with a declared share, eventually free of crashes only (faults count, as on S); fair
+    chains in B, strongly (eventually free of faults, glitches and crashes) and with a bound (eventually free of crashes
+    only, as on S), with a context of the program that has started (whether or not it has acted) and has not ended, of a
+    domain with a share in the bounded case; fair infinite runs on S, strongly and with a bound, with a thread that has
+    not exited (of a domain with a share in the bounded case); a program with sequentially
     consistent atomics and no clock with an execution in B in which the outside writes no memory, and one on
     multi-copy atomic hardware in which the outside writes; two
     different admitted hardware choices of the same kinds; accepted programs linked by dual sessions over a
