@@ -234,11 +234,8 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                     ((([some (noiseLabel 0 1)] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++
                       ((([some (noiseLabel 0 1)] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++ os3))).filter
                     (impl M0 p0 h).visible).length =
-                    3 + (os3.filter (impl M0 p0 h).visible).length := by
-                  simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
-                    hfilterLn, List.length_append, List.length_cons, List.length_nil]
-                  omega
-                have h12 : 3 + (os3.filter (impl M0 p0 h).visible).length = 2 :=
+                    Nat.succ (Nat.succ (Nat.succ (os3.filter (impl M0 p0 h).visible).length)) := rfl
+                have h12 : Nat.succ (Nat.succ (Nat.succ (os3.filter (impl M0 p0 h).visible).length)) = 2 :=
                   hcalc.symm.trans hlen2
                 omega
               | unit hunit3 =>
@@ -262,11 +259,8 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                         ((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                           (impl M0 p0 h).shown) ++ os3))).filter
                       (impl M0 p0 h).visible).length =
-                      3 + (os3.filter (impl M0 p0 h).visible).length := by
-                  simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
-                    hfilterLn, List.length_append, List.length_cons, List.length_nil]
-                  omega
-                  have h12 : 3 + (os3.filter (impl M0 p0 h).visible).length = 2 :=
+                      Nat.succ (Nat.succ (Nat.succ (os3.filter (impl M0 p0 h).visible).length)) := rfl
+                  have h12 : Nat.succ (Nat.succ (Nat.succ (os3.filter (impl M0 p0 h).visible).length)) = 2 :=
                     hcalc.symm.trans hlen2
                   omega
             | .part hunits3 hne3 hc3 rest3 => by
@@ -293,11 +287,8 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                     ((([some (noiseLabel 0 1)] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++
                       ((([some sendLabel] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++ os3))).filter
                     (impl M0 p0 h).visible).length =
-                    3 + (os3.filter (impl M0 p0 h).visible).length := by
-                  simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
-                    hfilterLn, List.length_append, List.length_cons, List.length_nil]
-                  omega
-                have h12 : 3 + (os3.filter (impl M0 p0 h).visible).length = 2 :=
+                    Nat.succ (Nat.succ (Nat.succ (os3.filter (impl M0 p0 h).visible).length)) := rfl
+                have h12 : Nat.succ (Nat.succ (Nat.succ (os3.filter (impl M0 p0 h).visible).length)) = 2 :=
                   hcalc.symm.trans hlen2
                 omega
               · subst hls3
@@ -307,11 +298,8 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                       ((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                         (impl M0 p0 h).shown) ++ os3))).filter
                     (impl M0 p0 h).visible).length =
-                    3 + (os3.filter (impl M0 p0 h).visible).length := by
-                  simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
-                    hfilterLn, List.length_append, List.length_cons, List.length_nil]
-                  omega
-                have h12 : 3 + (os3.filter (impl M0 p0 h).visible).length = 2 :=
+                    Nat.succ (Nat.succ (Nat.succ (os3.filter (impl M0 p0 h).visible).length)) := rfl
+                have h12 : Nat.succ (Nat.succ (Nat.succ (os3.filter (impl M0 p0 h).visible).length)) = 2 :=
                   hcalc.symm.trans hlen2
                 omega
           | unit hunit2 =>
@@ -334,11 +322,8 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   ((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                     (impl M0 p0 h).shown) ++ os2)).filter
                   (impl M0 p0 h).visible).length =
-                  2 + (os2.filter (impl M0 p0 h).visible).length := by
-                simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
-                  hfilterLn, List.length_append, List.length_cons, List.length_nil]
-                omega
-              have h12 : 2 + (os2.filter (impl M0 p0 h).visible).length = 2 :=
+                  Nat.succ (Nat.succ (os2.filter (impl M0 p0 h).visible).length) := rfl
+              have h12 : Nat.succ (Nat.succ (os2.filter (impl M0 p0 h).visible).length) = 2 :=
                 hcalc.symm.trans hlen2
               have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
               have hLnFilt2 : some (noiseLabel 0 1) ∈
@@ -350,10 +335,10 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                         List (Option (impl M0 p0 h).Label)).filter
                       (impl M0 p0 h).shown ++ os2)).filter
                     (impl M0 p0 h).visible =
-                    [some sendLabel, some sendLabel] ++
+                    ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                       os2.filter (impl M0 p0 h).visible) := rfl
                 have h2 : some (noiseLabel 0 1) ∈
-                    [some sendLabel, some sendLabel] ++
+                    ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                       os2.filter (impl M0 p0 h).visible :=
                   Eq.mp (congrArg (fun l : List (Option (impl M0 p0 h).Label) =>
                     some (noiseLabel 0 1) ∈ l.filter (impl M0 p0 h).visible) hcalc2) hLnFilt
@@ -389,11 +374,8 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   (impl M0 p0 h).shown) ++
                 ((([some sendLabel] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++ os2)).filter
                 (impl M0 p0 h).visible).length =
-                2 + (os2.filter (impl M0 p0 h).visible).length := by
-              simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
-                hfilterLn, List.length_append, List.length_cons, List.length_nil]
-              omega
-            have h12 : 2 + (os2.filter (impl M0 p0 h).visible).length = 2 :=
+                Nat.succ (Nat.succ (os2.filter (impl M0 p0 h).visible).length) := rfl
+            have h12 : Nat.succ (Nat.succ (os2.filter (impl M0 p0 h).visible).length) = 2 :=
               hcalc.symm.trans hlen2
             have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
             have hLnFilt2 : some (noiseLabel 0 1) ∈
@@ -404,10 +386,10 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   (([some sendLabel] : List (Option (impl M0 p0 h).Label)).filter
                     (impl M0 p0 h).shown ++ os2)).filter
                   (impl M0 p0 h).visible =
-                  [some sendLabel, some sendLabel] ++
+                  ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                     os2.filter (impl M0 p0 h).visible) := rfl
               have h2 : some (noiseLabel 0 1) ∈
-                  [some sendLabel, some sendLabel] ++
+                  ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                     os2.filter (impl M0 p0 h).visible :=
                 Eq.mp (congrArg (fun l : List (Option (impl M0 p0 h).Label) =>
                   some (noiseLabel 0 1) ∈ l.filter (impl M0 p0 h).visible) hcalc2) hLnFilt
@@ -431,11 +413,8 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                 ((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                   (impl M0 p0 h).shown) ++ os2)).filter
                 (impl M0 p0 h).visible).length =
-                2 + (os2.filter (impl M0 p0 h).visible).length := by
-              simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
-                hfilterLn, List.length_append, List.length_cons, List.length_nil]
-              omega
-            have h12 : 2 + (os2.filter (impl M0 p0 h).visible).length = 2 :=
+                Nat.succ (Nat.succ (os2.filter (impl M0 p0 h).visible).length) := rfl
+            have h12 : Nat.succ (Nat.succ (os2.filter (impl M0 p0 h).visible).length) = 2 :=
               hcalc.symm.trans hlen2
             have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
             have hLnFilt2 : some (noiseLabel 0 1) ∈
@@ -447,10 +426,10 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                       List (Option (impl M0 p0 h).Label)).filter
                     (impl M0 p0 h).shown ++ os2)).filter
                   (impl M0 p0 h).visible =
-                  [some sendLabel, some sendLabel] ++
+                  ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                     os2.filter (impl M0 p0 h).visible) := rfl
               have h2 : some (noiseLabel 0 1) ∈
-                  [some sendLabel, some sendLabel] ++
+                  ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                     os2.filter (impl M0 p0 h).visible :=
                 Eq.mp (congrArg (fun l : List (Option (impl M0 p0 h).Label) =>
                   some (noiseLabel 0 1) ∈ l.filter (impl M0 p0 h).visible) hcalc2) hLnFilt
