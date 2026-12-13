@@ -26,6 +26,38 @@ theorem aReadIso_lowOutputs_eq :
   rw [aReadZ_events, aReadS_events]
   rfl
 
+/-- The timed observations of the secret run at level `0`, with their wall times: the question at `1` and
+    the send at `101`, although the secret branch's ticks stand in the sender's domain `0`. -/
+theorem aReadS_lowOutputs_iso :
+    (aReadOf aTrS).lowOutputs hwIso declIso.outside hwIso.confined declIso.clearance declIso.release
+        declIso.level hwIso.isolated 0 =
+      [(Gabbro.Core.Axiomatic.Obs.asked 0 0, 1), (Gabbro.Core.Axiomatic.Obs.sent 0 0 0 0, 101)] := by
+  unfold aReadOf
+  rw [aReadS_events]
+  rfl
+
+/-- The same timed observations of the zeroed run. -/
+theorem aReadZ_lowOutputs_iso :
+    (aReadOf aTrZ).lowOutputs hwIso declIso.outside hwIso.confined declIso.clearance declIso.release
+        declIso.level hwIso.isolated 0 =
+      [(Gabbro.Core.Axiomatic.Obs.asked 0 0, 1), (Gabbro.Core.Axiomatic.Obs.sent 0 0 0 0, 101)] := by
+  unfold aReadOf
+  rw [aReadZ_events]
+  rfl
+
+/-- Outside observations are timed by the wall clock of the observer, not by the sender's domain: the send
+    of both runs stands at wall time `101` although their tick counts and their domain-`0` elapsed times
+    along the branches differ in the steps taken, and the observations agree. -/
+theorem noninterferentAt_wallObs_erfuellbar :
+    (Gabbro.Core.Axiomatic.Obs.sent 0 0 0 0, 101) ∈ (aReadOf aTrS).lowOutputs hwIso declIso.outside hwIso.confined
+        declIso.clearance declIso.release declIso.level hwIso.isolated 0 ∧
+      (aReadOf aTrZ).lowOutputs hwIso declIso.outside hwIso.confined declIso.clearance declIso.release
+          declIso.level hwIso.isolated 0 =
+        (aReadOf aTrS).lowOutputs hwIso declIso.outside hwIso.confined declIso.clearance declIso.release
+          declIso.level hwIso.isolated 0 :=
+  ⟨by rw [aReadS_lowOutputs_iso]; exact List.mem_cons_of_mem _ (List.mem_singleton_self _),
+    aReadIso_lowOutputs_eq⟩
+
 /-- The zeroed run has zero secrets at level `0` under the isolated declarations. -/
 theorem aReadIsoZ_secretsZero : (aReadOf aTrZ).SecretsZero declIso.outside 0 :=
   aReadZ_secretsZero
