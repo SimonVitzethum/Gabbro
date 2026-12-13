@@ -95,9 +95,9 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             s [] s :=
           IRun.nil s (by
             intro c hc
-            simp only [List.filter_nil, List.mem_cons, List.mem_nil_iff, or_false] at hc
-            subst hc
-            exact not_done_p0 hf hc hu hpc1)
+            cases hc with
+            | head => exact not_done_p0 hf hc hu hpc1
+            | tail _ hc2 => cases hc2)
         refine ⟨s, _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _) (by intro hc; cases hc)
           htail, impl_lawful.1 s, ?_, hu⟩
         · rw [List.append_nil, List.append_nil, List.filter_append, List.filter_nil,
@@ -139,16 +139,14 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           have eL : (((some sendLabel :: acc) ++ [some jumpLabel]).filter
                 (impl M0 p0 h).shown) ++ obs' =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++ obs' := by
-            rw [List.filter_append]
-            simp only [List.filter_cons, impl_shown_jump, ↓reduceIte, List.filter_nil,
-              List.append_nil]
+            simp only [List.filter_append, List.filter_cons, impl_shown_jump, ↓reduceIte,
+              List.filter_nil, List.append_nil]
           have eR : (((some sendLabel :: acc) ++ (some jumpLabel :: ls)).filter
                 (impl M0 p0 h).shown) =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (ls.filter (impl M0 p0 h).shown) := by
-            rw [List.filter_append]
-            simp only [List.filter_cons, impl_shown_jump, ↓reduceIte, List.filter_nil,
-              List.nil_append]
+            simp only [List.filter_append, List.filter_cons, impl_shown_jump, ↓reduceIte,
+              List.filter_nil, List.nil_append]
           rw [eL, eR]
           exact hoist_append_left hhoist'
         · -- receive stands in the unit
@@ -194,9 +192,8 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (([some (.env .crash, false)]).filter (impl M0 p0 h).shown ++
                   (ls.filter (impl M0 p0 h).shown)) := by
-            rw [List.filter_append]
-            simp only [List.filter_cons, impl_shown_crash, ↓reduceIte, List.filter_nil,
-              List.cons_append]
+            simp only [List.filter_append, List.filter_cons, impl_shown_crash, ↓reduceIte,
+              List.filter_nil, List.cons_append]
           rw [eR]
           exact hoist_append_left (hoist_append_left hhoist')
         · -- write-back stands in the unit
