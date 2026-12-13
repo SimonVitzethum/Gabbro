@@ -12,11 +12,12 @@ public import Core.Trusted.Platform.S.Contract
   what durable memory keeps stays at its address, and the program maps the durable region the text declares
   again at its fixed address (the fixed mapping of the host contract).
   Erasure is read from the bytes written, flow from the labels of the data, the end of a thread from its
-  exit. S fetches every instruction from the image, never from memory, so no data is ever executed (the
-  executing side of W^X holds by the machine; A and B likewise run only their code). Memory on S is untyped
-  bytes: the typed slots of A's and B's cells are the language's, which S realises as the bytes the rules lay
-  out, so S checks every access against the live regions its thread holds (with the right to write for a
-  write), not against types.
+  exit. S fetches every instruction from the image, never from memory, so no data is ever executed: that
+  silicon fetches likewise, from read-only pages holding an intact image, is a named platform assumption
+  (`Goal.Legs`: the platform keeps the image intact and no party reaches it), and `MemSafe` with the
+  contracts' map floor at `2 ^ 32` (the image lies below it) keeps every program access out of the image.
+  Memory on S is untyped bytes: the typed slots of A's and B's cells are the language's, so S checks every
+  access against the live regions its thread holds (with the right to write for a write), not against types.
 -/
 
 @[expose] public section
@@ -59,11 +60,10 @@ def WindowOpen (party a i : Nat) (w : Bool) : Prop :=
     ∀ j s' k' n' args' r' ps', g < j → j ≤ i → tr[j]? = some (s', SEv.call k' n' args' r' ps') →
       img.io.revokes n' args' ≠ some (party, base)
 
-/-- The accesses of the outside on S are those of a party (an outside party or a device the text declares, which
-    is part of the host on S, never a thread of the image); a party the platform confines (`conf`, the row
-    `confined`, as A's `Hw.confined`) writes only through a window the program opened to it with the right to
-    write and has not closed, and reads only through a window the program opened to it and has not closed; every
-    other party reads and writes any byte. -/
+/-- The accesses of the outside on S are those of a party (an outside party or a device the text declares, which is part of the host on S, never a
+    thread of the image); a party the platform confines (`conf`, the row `confined`, as A's `Hw.confined`) writes only through a window the program
+    opened to it with the right to write and has not closed, and reads only through a window the program opened to it and has not closed; every other
+    party reads and writes any byte. -/
 def OutsideKeeps (conf : Nat → Bool) : Prop :=
   (∀ i s party a v, tr[i]? = some (s, SEv.outside party a v) →
     (img.decl.outside party = true ∨ img.decl.device party = true) ∧
@@ -125,16 +125,15 @@ def DomainAtEnd (k : Nat) (t : Thread) (d : Nat) : Prop :=
       CrashBetween tr w tr.length) ∧
     ∃ c, img.decl.ctxOf t.entry = some c ∧ img.decl.domain0 c = d)
 
-/-- Memory safety on S: every access lies inside a live, mapped region its thread holds, a write one it holds
-    with the right to write (as A's and B's write right); the memory a call reads or the operating system
-    stores into likewise (neither a key region, kind `1`); a flush flushes a line of a held live region; a
-    new region outside the durable region reads zero as every thread of the state sees memory, where no
-    fault hit it in this start (as A's fresh cells, and no buffered store of another thread into the fresh
-    range stands past its mapping); every region and mapping overlapping the durable region is that
-    region, and its allocations keep kind, domain and a flowing label (`CrashScoped` as in A and B); no
-    mapping overlaps an earlier mapping of the same start (S has no unmap: `mapped` only grows within a start and resets at a crash, and a revoke closes a window only, so even a fixed remap after a revoke overlaps the earlier mapping and is refused); a region ends only by a holding thread
-    while live, a free needs the write right; and no step is a trap (a faulting division or split lock
-    ends the program, unreachable for accepted programs: the checker decides divisor and alignment). -/
+/-- Memory safety on S: every access lies inside a live, mapped region its thread holds, a write one it holds with the right to write (as A's and B's
+    write right); the memory a call reads or the operating system stores into likewise (neither a key region, kind `1`); a flush flushes a line of a
+    held live region; a new region outside the durable region reads zero as every thread of the state sees memory, where no fault hit it in this start
+    (as A's fresh cells, and no buffered store of another thread into the fresh range stands past its mapping); every region and mapping overlapping
+    the durable region is that region, and its allocations keep kind, domain and a flowing label (`CrashScoped` as in A and B); no mapping overlaps an
+    earlier mapping of the same start (S has no unmap: `mapped` only grows within a start and resets at a crash, and a revoke closes a window only, so
+    even a fixed remap after a revoke overlaps the earlier mapping and is refused); a region ends only by a holding thread while live, a free needs
+    the write right; and no step is a trap (a faulting division or split lock ends the program, unreachable for accepted programs: the checker decides
+    divisor and alignment). -/
 def MemSafe : Prop :=
   (∀ c base size label s e k t, Allocates tr img c base size label → tr[c]? = some (s, e) → tr.thread c = some k →
     s.threads k = some t → ∀ x, base ≤ x → x < base + size →
@@ -207,14 +206,12 @@ def LockExclusive : Prop :=
     (∃ t, tr.thread t = some k ∧ tr.op img t = some (.release l) ∧ SHb tr img i t ∧ SHb tr img t j) ∨
       CrashBetween tr i j
 
-/-- Confinement on S: a give passes a live region the giving thread holds, the right to write only when it holds
-    that right itself (as in A and B, where a protect only ever clears the write right); a region given to
-    an outside party or a device carries a label within the party's (`SDecl.partyLabel`), and the give is the
-    host's grant of exactly that region with that right, and the region fills whole pages of 4 KiB (the host maps
-    whole pages, `WindowOpen`, so no other data shares a page the party reaches, as in A and B); every grant the
-    host sees is such a give; no region ends while a window onto it is open; a region given to a context of
-    the image goes to one that runs (a thread of it that has not exited), as in A and B, so no give parks a
-    region where no exit checks it; and a stop forces out only a thread that a thread of the stopping thread's
+/-- Confinement on S: a give passes a live region the giving thread holds, the right to write only when it holds that right itself (as in A and B,
+    where a protect only ever clears the write right); a region given to an outside party or a device carries a label within the party's
+    (`SDecl.partyLabel`), and the give is the host's grant of exactly that region with that right, and the region fills whole pages of 4 KiB (the host
+    maps whole pages, `WindowOpen`, so no other data shares a page the party reaches, as in A and B); every grant the host sees is such a give; no
+    region ends while a window onto it is open; a region given to a context of the image goes to one that runs (a thread of it that has not exited),
+    as in A and B, so no give parks a region where no exit checks it; and a stop forces out only a thread that a thread of the stopping thread's
     context started in the same start (as A forces out only a context the forcing one spawned). -/
 def Confined : Prop :=
   (∀ i k to base keep w, tr.thread i = some k → tr.op img i = some (.give to base keep w) →
@@ -254,11 +251,11 @@ def StoresSecret (w k a : Nat) : Prop :=
 /-- The byte `a` lies in the durable region the text declares (words of eight bytes). -/
 def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 * b ≤ a ∧ a < 8 * b + 8 * n
 
-/-- Erasure on S: at a domain leaving (buffer empty; after it, or in final state `s` at the trace's end,
-    registers but `rsp` zero, flags dataless, `rsp`/quotient taints within the new level; secret words
-    stored before overwritten with zero in happens-before, durably where applicable) and at a trap ending
-    every thread (likewise registers but `rsp`, flags, the trapping thread's buffer and the `rsp` and quotient taints at level zero, in `s` at the trace's end; a trap keeps foreign buffers, which stay sampleable until
-    drained, so by the end state every buffer is drained and every secret word stored before the trap reads zero in memory, and in durable memory where it lies). -/
+/-- Erasure on S: at a domain leaving (buffer empty; after it, or in final state `s` at the trace's end, registers but `rsp` zero, flags dataless,
+    `rsp`/quotient taints within the new level; secret words stored before overwritten with zero in happens-before, durably where applicable) and at a
+    trap ending every thread (likewise registers but `rsp`, flags, the trapping thread's buffer and the `rsp` and quotient taints at level zero, in
+    `s` at the trace's end; a trap keeps foreign buffers, which stay sampleable until drained, so by the end state every buffer is drained and every
+    secret word stored before the trap reads zero in memory, and in durable memory where it lies). -/
 def Erasure (s : SState) : Prop :=
   (∀ i k kt st, tr[i]? = some (st, SEv.trap kt) →
     (∀ t, tr.threadAt (i + 1) k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 ∧ (k = kt → t.buf = [])) ∧
@@ -295,13 +292,11 @@ def MemoryWithin : Prop :=
 def DeclaredRelease (i k ch : Nat) : Prop :=
   tr.op img i = some .released ∧ ∃ c, tr.ctx img i k = some c ∧ img.decl.release c ch = true
 
-/-- No downward flow on S (labels per run, which a join does not raise for the arm not taken: noninterference,
-    `Secure`, carries what an implicit flow shows): every output that is not a declared release sends data, from its arguments, its
-    control and the memory it sends, whose label flows to its channel; a declared release too, but for its
-    payload (the memory it sends and its other arguments are no release). Every other system call (an input, a
-    mapping, the start or the exit of a thread) shows the operating system, the outside, its number, its
-    arguments and that it happens at all: their label and the control of its thread are zero (as A's question
-    is seen at every level). -/
+/-- No downward flow on S (labels per run, which a join does not raise for the arm not taken: noninterference, `Secure`, carries what an implicit flow
+    shows): every output that is not a declared release sends data, from its arguments, its control and the memory it sends, whose label flows to its
+    channel; a declared release too, but for its payload (the memory it sends and its other arguments are no release). Every other system call (an
+    input, a mapping, the start or the exit of a thread) shows the operating system, the outside, its number, its arguments and that it happens at
+    all: their label and the control of its thread are zero (as A's question is seen at every level). -/
 def NoDownFlow : Prop :=
   (∀ i k ch q v, tr.output img i k ch q v → (¬ DeclaredRelease tr img i k ch → LFlows (tr.outLabel img i k) ch) ∧
     LFlows (tr.releaseLabel img i k) ch) ∧
