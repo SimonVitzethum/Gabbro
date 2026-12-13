@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.PortableS
+public import Mathlib.Data.Nat.Find
 
 @[expose] public section
 
@@ -344,11 +345,13 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
               have hget : (S.prefixOf st lb (m + 1))[m]? = some (st m, S.SEv.outside party a v) := by
                 simp only [S.prefixOf, List.getElem?_map, List.getElem?_range,
                   show m < m + 1 by omega, ↓reduceIte, Option.map_some]
+                rw [← hem_def]
               exact List.mem_iff_getElem?.2 ⟨m, hget⟩
             exact ((s_no_outside (os := os) hkeep).1 m (st m) party a v (by
               have hget : (S.prefixOf st lb (m + 1))[m]? = some (st m, S.SEv.outside party a v) := by
                 simp only [S.prefixOf, List.getElem?_map, List.getElem?_range,
                   show m < m + 1 by omega, ↓reduceIte, Option.map_some]
+                rw [← hem_def]
               exact hget)).elim
         | outsideRead =>
             refine ⟨t, ht, ?_⟩
@@ -386,7 +389,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             simp only [sClassP0] at hclass
   have hFair1 := hFair.1 0 (fun n' => by
     obtain ⟨t, ht⟩ := hthread_exists n'
-    exact ⟨n', Nat.le_refl n', enabled0_of_inv hos hhw (hinv_all n') (by rw [ht])⟩)
+    exact ⟨n', Nat.le_refl n', enabled0_of_inv hos hhw (hinv_all n') (by rw [ht]; exact Option.isSome_some)⟩)
   have hthread_exists_cnt : ∀ v, ∃ m, a ≤ m ∧ (lb m).thread = some 0 ∧ cntSteps lb a m = v := by
     classical
     intro v
@@ -466,7 +469,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
       rw [htm] at hk
       cases hk
       obtain ⟨-, hrax1, rfl, -, -, -, -⟩ := hclass
-      refine ⟨1, tm.args, r, [], ?_, Or.inl ?_⟩
+      refine Or.inl ⟨1, tm.args, r, [], ?_, Or.inl ?_⟩
       · rw [hrax1]
       · have hout : (M0.simage p0).io.output 1 tm.args =
             some (tm.args.getD 0 0, tm.args.getD 1 0, tm.args.getD 2 0) :=
@@ -476,7 +479,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
   | flush _ _ _ _ _ =>
       simp only [sClassP0] at hclass
   | evict =>
-      simp only [STrace.thread] at hm_thread
+      simp only [SEv.thread] at hm_thread
       cases hm_thread
   | crash _ =>
       exact ((hN m hNm).2.2 hem_def.symm).elim
@@ -485,7 +488,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
   | glitch _ _ _ _ _ =>
       exact ((hN m hNm).2.1 _ _ _ hem_def.symm).elim
   | spec _ _ _ _ =>
-      simp only [STrace.thread] at hm_thread
+      simp only [SEv.thread] at hm_thread
       cases hm_thread
   | outside hv =>
       rename_i party a v
@@ -493,12 +496,13 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
       have hget : (S.prefixOf st lb (m + 1))[m]? = some (st m, S.SEv.outside party a v) := by
         simp only [S.prefixOf, List.getElem?_map, List.getElem?_range,
           show m < m + 1 by omega, ↓reduceIte, Option.map_some]
+        rw [← hem_def]
       exact ((s_no_outside (os := os) hkeep).1 m (st m) party a v hget).elim
   | outsideRead =>
-      simp only [STrace.thread] at hm_thread
+      simp only [SEv.thread] at hm_thread
       cases hm_thread
   | sampled _ _ _ _ =>
-      simp only [STrace.thread] at hm_thread
+      simp only [SEv.thread] at hm_thread
       cases hm_thread
   | trap _ _ _ _ _ =>
       simp only [sClassP0] at hclass
