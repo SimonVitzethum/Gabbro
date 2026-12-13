@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.ProbSecureStepS
+public import Core.Trusted.Proofs.K3.S.ProbSecureStepS
 
 @[expose] public section
 

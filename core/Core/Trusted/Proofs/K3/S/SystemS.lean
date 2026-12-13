@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.ContinuesS
+public import Core.Trusted.Proofs.K3.S.ContinuesS
 
 @[expose] public section
 

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.FlowS
+public import Core.Trusted.Proofs.K3.S.FlowS
 public import Core.Trusted.Goal.LegsS
 
 @[expose] public section

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.ImageS
+public import Core.Trusted.Proofs.K3.S.ImageS
 
 @[expose] public section
 

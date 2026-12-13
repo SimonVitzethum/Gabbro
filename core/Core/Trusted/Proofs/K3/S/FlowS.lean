@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.TaintS
+public import Core.Trusted.Proofs.K3.S.TaintS
 
 @[expose] public section
 
