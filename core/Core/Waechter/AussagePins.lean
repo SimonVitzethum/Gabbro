@@ -12,9 +12,9 @@ private meta def istAussagenTypPin : Expr → Bool
   | .forallE _ _ b _ => istAussagenTypPin b
   | e => e.isProp
 
-/-- Every Core proposition whose name ends in `Aussage`, and every `…Statement` proposition
-    declared in a tier-1 module, that lives outside the guard namespace must be a pin root or
-    reachable from one through Core dependencies. Otherwise an edit to its statement can pass
+/-- Every Core proposition whose name ends in `Aussage` or `Statement`, that lives outside the
+    guard namespace, must be a pin root or reachable from one through Core dependencies.
+    Otherwise an edit to its statement can pass
     unnoticed because no hash pin covers it. The proposition test is the elaborator's
     `Meta.isProp` (which unfolds aliases), bounded per declaration: a type too deep for the
     bounded test is itself a finding, never silently skipped. Report each uncovered
@@ -31,9 +31,8 @@ public meta def aussagePinErrors (env : Environment) (index : DependencyIndex)
     let some moduleIdx := env.getModuleIdxFor? name | continue
     let declaring := env.header.modules[moduleIdx.toNat]!.module
     if (`Core.Waechter).isPrefixOf declaring then continue
-    let inTier1 := trustedBaseModules.contains declaring
     let nameString := name.toString
-    unless nameString.endsWith "Aussage" || (inTier1 && nameString.endsWith "Statement") do
+    unless nameString.endsWith "Aussage" || nameString.endsWith "Statement" do
       continue
     if covered.contains name then continue
     let some info := env.find? name | continue

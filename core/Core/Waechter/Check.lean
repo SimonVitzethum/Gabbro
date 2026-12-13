@@ -19,9 +19,8 @@ open Lean Elab Command
 
 namespace Gabbro.Core.Waechter
 
-/-- One guard phase on its own heartbeat budget. A phase that runs out reports itself by name as an
-    finding (through `fallback`: an error, information only for the information-only Regel S); it never
-    aborts the other phases. -/
+/-- One guard phase on its own heartbeat budget. A phase that runs out reports itself by name as a
+    finding (through `fallback`); it never aborts the other phases. -/
 private meta def phaseWith {α : Type} (label : String) (fallback : String → α) (x : MetaM α) : MetaM α :=
   tryCatchRuntimeEx (Core.withCurrHeartbeats x) fun e => do
     return fallback s!"guard phase {label} exceeded its heartbeat budget: {← e.toMessageData.toString}"
@@ -293,7 +292,8 @@ elab "#check_core" : command => do
     -- The pin hashes walk the closure of every pin; run them on their own threads so that the
     -- command's heartbeat budget does not grow with the number of pins.
     let pinTask := Task.spawn fun _ => pinErrors env index pins
-    let dependencyErrors := compiledImportErrors env ++ pinTask.get ++ acceptanceErrors env index acceptance
+    let dependencyErrors := compiledImportErrors env ++ pinTask.get ++ companionTypeErrors env pins
+      ++ acceptanceErrors env index acceptance
       ++ safetyErrors env index safety ++ goalShapeErrors env (closing.map (·.frame)) (pins.map (·.1)) (coreDeclarations env)
     let aussageErrors ← phase "statement pins" (aussagePinErrors env index pins)
     let stateMachineErrs ← phase "state machines" (stateMachineErrors env (coreDeclarations env))
@@ -314,11 +314,12 @@ elab "#check_core" : command => do
       (binderFindings env (coveredNames.contains ·) closing.isSome))
     let binder ← withoutModifyingState binderTask.get
     errors := errors ++ binder.errors
-    let binderTimeouts := binder.infos.filter (·.contains "could not be scanned")
-    errors := errors ++ binderTimeouts
-    let binderRest := binder.infos.filter (fun s => !s.contains "could not be scanned")
-    unless binderRest.isEmpty do
-      logInfo m!"statement findings ({binderRest.size}):\n{String.intercalate "\n" binderRest.toList}"
+    -- Strict binder findings (tier 1 and the correctness namespace) already stand in
+    -- `binder.errors`, scan timeouts included; the remaining infos keep the information-only
+    -- policy for statements outside tier 1 (`Binder.lean`), so no info is promoted here. A
+    -- timeout of the whole binder phase is an error through the phase fallback above.
+    unless binder.infos.isEmpty do
+      logInfo m!"statement findings ({binder.infos.size}):\n{String.intercalate "\n" binder.infos.toList}"
     -- Regel S and Regel N share one task and the already computed closures, so the heartbeat
     -- budget does not grow with the number of rules.
     let erweitertTask ← Meta.MetaM.asTask' do
@@ -330,9 +331,16 @@ elab "#check_core" : command => do
       return (struktur ++ waisen, namenlosFehler, namenlosInfos, erlaubtFehler)
     let (strukturInfos, namenlosFehler, namenlosInfos, erlaubtFehler) ← withoutModifyingState erweitertTask.get
     errors := errors ++ namenlosFehler ++ erlaubtFehler
-    let strukturTimeouts := strukturInfos.filter (·.contains "could not be scanned")
-    errors := errors ++ strukturTimeouts
-    let strukturRest := strukturInfos.filter (fun s => !s.contains "could not be scanned")
+    -- A Regel S finding that a structure could not be scanned (heartbeat), that a field type
+    -- exceeds the depth bound of the proposition test, or that a whole Regel S phase exceeded
+    -- its heartbeat budget is an error, never information: an unscanned structure must not
+    -- pass as a clean scan. The remaining Regel S findings stay information.
+    let strukturIsError : String → Bool := fun s =>
+      s.contains "could not be scanned" || s.contains "depth bound" ||
+        s.contains "exceeded its heartbeat budget"
+    let strukturErrors := strukturInfos.filter strukturIsError
+    errors := errors ++ strukturErrors
+    let strukturRest := strukturInfos.filter (fun s => !strukturIsError s)
     unless strukturRest.isEmpty do
       logInfo m!"statement structure findings ({strukturRest.size}):\n{String.intercalate "\n" strukturRest.toList}"
     let namenlosTimeouts := namenlosInfos.filter (·.contains "could not be scanned")
