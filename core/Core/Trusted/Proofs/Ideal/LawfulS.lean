@@ -61,22 +61,22 @@ theorem fits_congr {a b : SState} (h : equivS a b) {code : Nat → Option SInstr
     cases ch <;> simp only [SpecStep.Fits, renumberSpecStepS] at hfit ⊢ <;>
       first
         | exact hfit
-        | (rcases hfit with ⟨d, o, v, hc, hs⟩ | ⟨o, r, v, hc, hs⟩
-           · exact Or.inl ⟨d, o, v, hc, by rwa [sampleOf_congr h] at hs⟩
-           · exact Or.inr ⟨o, r, v, hc, by rwa [sampleOf_congr h] at hs⟩)
-        | (obtain ⟨r, q, v, hc, hn, hsq, hsv⟩ := hfit
+        | (rcases hfit with ⟨d, o, v, hc, henc, hb, hs⟩ | ⟨o, r, v, hc, henc, hb, hs⟩
+           · exact Or.inl ⟨d, o, v, hc, henc, hb, by rwa [sampleOf_congr h] at hs⟩
+           · exact Or.inr ⟨o, r, v, hc, henc, hb, by rwa [sampleOf_congr h] at hs⟩)
+        | (obtain ⟨r, q, v, hc, hn, hq, hv, hsq, hsv⟩ := hfit
            rw [sampleOf_congr h] at hsq hsv
-           exact ⟨r, q, v, hc, hn, hsq, hsv⟩)
+           exact ⟨r, q, v, hc, hn, hq, hv, hsq, hsv⟩)
   · intro hfit
     rw [hstart] at hfit
     cases ch <;> simp only [SpecStep.Fits, renumberSpecStepS] at hfit ⊢ <;>
       first
         | exact hfit
-        | (rcases hfit with ⟨d, o, v, hc, hs⟩ | ⟨o, r, v, hc, hs⟩
-           · exact Or.inl ⟨d, o, v, hc, by rw [sampleOf_congr h]; exact hs⟩
-           · exact Or.inr ⟨o, r, v, hc, by rw [sampleOf_congr h]; exact hs⟩)
-        | (obtain ⟨r, q, v, hc, hn, hsq, hsv⟩ := hfit
-           exact ⟨r, q, v, hc, hn, by rw [sampleOf_congr h]; exact hsq,
+        | (rcases hfit with ⟨d, o, v, hc, henc, hb, hs⟩ | ⟨o, r, v, hc, henc, hb, hs⟩
+           · exact Or.inl ⟨d, o, v, hc, henc, hb, by rw [sampleOf_congr h]; exact hs⟩
+           · exact Or.inr ⟨o, r, v, hc, henc, hb, by rw [sampleOf_congr h]; exact hs⟩)
+        | (obtain ⟨r, q, v, hc, hn, hq, hv, hsq, hsv⟩ := hfit
+           exact ⟨r, q, v, hc, hn, hq, hv, by rw [sampleOf_congr h]; exact hsq,
              by rw [sampleOf_congr h]; exact hsv⟩)
 
 /-- A transient run in `a` is a transient run in `b` along the renumbered script, showing the same
@@ -104,25 +104,25 @@ theorem transient_transportS {a b : SState} (h : equivS a b) {code : Nat → Opt
   | branch hc ht _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.branch hc ht ih
-  | bypass nb hd hc henc ih =>
+  | bypass nb hd hc henc _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.bypass nb hd hc henc ih
   | skip hc _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.skip hc ih
-  | sample src v hc henc hb hs ih =>
+  | sample src v hc henc hb hs _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.sample (renumberSrcS a b src) v hc henc hb (by rw [sampleOf_congr h]; exact hs) ih
-  | xchgBuf hc henc ih =>
+  | xchgBuf hc henc _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.xchgBuf hc henc ih
-  | cmpxchgBuf hc henc ih =>
+  | cmpxchgBuf hc henc _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.cmpxchgBuf hc henc ih
-  | clflush hc henc ih =>
+  | clflush hc henc _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.clflush hc henc ih
-  | divFault qs vs q v hc hn hq hv hsq hsv ih =>
+  | divFault qs vs q v hc hn hq hv hsq hsv _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.divFault (renumberSrcS a b qs) (renumberSrcS a b vs) q v hc hn hq hv
         (by rw [sampleOf_congr h]; exact hsq) (by rw [sampleOf_congr h]; exact hsv) ih
@@ -132,10 +132,10 @@ theorem transient_transportS {a b : SState} (h : equivS a b) {code : Nat → Opt
   | squash hnf =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.squash (fun hf => hnf ((fits_congr h).1 hf))
-  | xchgSample src v hc henc hb hs ih =>
+  | xchgSample src v hc henc hb hs _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.xchgSample (renumberSrcS a b src) v hc henc hb (by rw [sampleOf_congr h]; exact hs) ih
-  | cmpxchgSample src v hc henc hb hs ih =>
+  | cmpxchgSample src v hc henc hb hs _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.cmpxchgSample (renumberSrcS a b src) v hc henc hb
         (by rw [sampleOf_congr h]; exact hs) ih
