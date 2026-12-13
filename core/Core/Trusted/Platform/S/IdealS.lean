@@ -142,7 +142,7 @@ def SEv.visibleB (img : SImage) : SEv → Bool
     | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
     | _ => false
   | .sampled (.key ..) _ | .sampled (.env _) _ | .sampled Src.zero _ | .sampled Src.quot _ |
-      .sampled .rem _ => true
+      .sampled Src.rem _ => true
   | .fault .. | .glitch .. | .spec .. | .sampled .. | .wait _ | .offer .. => false
   | _ => true
 /-- Thread `k` has an open unit in `s`: a silent step of it stands there. -/
