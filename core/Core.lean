@@ -311,5 +311,6 @@ public import Core.Trusted.Proofs.K3.LegsS2
 public import Core.Trusted.Proofs.K3.ContinuesS
 public import Core.Trusted.Proofs.K3.SecureS
 public import Core.Trusted.Proofs.K3.SystemS
+public import Core.Trusted.Proofs.K3.PortableS
 
 #check_core
