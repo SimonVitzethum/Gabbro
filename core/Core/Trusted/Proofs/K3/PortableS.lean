@@ -43,7 +43,7 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
          S.stepRecord img ((s, e) :: tr) 0 else none
      | none => none).toList ++ S.behaviour img tr c := by
   show (List.range (((s, e) :: tr).length)).filterMap _ = _
-  rw [List.length_cons, List.range_succ_eq_map, List.filterMap_cons, List.filterMap_map]
+  rw [List.length_cons, List.range_succ_eq_map]
   have hmap : (List.range tr.length).filterMap
         ((fun j => match S.STrace.thread ((s, e) :: tr) j with
           | some k => if S.STrace.ctx ((s, e) :: tr) img j k = some c then
@@ -54,7 +54,15 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
     congr 1 <;> funext i <;>
       simp only [Function.comp_apply, STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord,
         List.getElem?_cons_succ]
-  split <;> try simp only [hmap] <;> first | rfl | (congr 1; exact hmap)
+  have hcons : ∀ (f : Nat → Option (Option S.SOpV × Nat × List Nat × Nat × List Nat)) (a : Nat)
+      (l : List Nat), (a :: l).filterMap f = (f a).toList ++ l.filterMap f := by
+    intro f a l
+    rw [List.filterMap_cons]
+    cases f a with
+    | none => rfl
+    | some b => rfl
+  rw [hcons, List.filterMap_map, hmap]
+  congr 1
 /-- Transfer of a run of the image of `p0` across hardware agreeing on crashes: executions, the
     dropped, and behaviour and environment steps are unchanged. -/
 theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
