@@ -284,8 +284,9 @@ theorem authIdx_take_transient {s : State} {c : Ctx} {evs pre : List Ev} {domB :
     unfold AuthIdx
     cases hn : newestReceived s c (l.reg q) with
     | none =>
-      refine Or.inr ⟨by simp only [authIdxB, hn], fun k msg hk hq hb =>
-        hnone hn k msg hk (by rw [hrel.reg]; exact hq) hb⟩
+      refine Or.inr ⟨(Execution.ofList evs domB dR).size + 1, by simp only [authIdxB, hn],
+        by have hτl := (List.getElem?_eq_some_iff.mp hτ).1; show τ < evs.length + 1; omega,
+        fun k msg hk hq hb => hnone hn k msg hk (by rw [hrel.reg]; exact hq) hb⟩
     | some m0 =>
       obtain ⟨j, hj, hev, hq, hnc, hb, hncb, hmax⟩ := hsome m0 hn
       have hjp : pre[j]? = some (.recv c (toMessage m0)) := by rw [E.hpre j hj]; exact hev

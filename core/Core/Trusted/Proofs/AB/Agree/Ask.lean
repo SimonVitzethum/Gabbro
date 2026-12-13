@@ -91,25 +91,50 @@ theorem prompted_from (dom : Ctx → Domain) (run : Run) :
       obtain ⟨j, hj, hr, ha, hnc⟩ := ih (by omega) c m hp
       exact ⟨j, by omega, hr, ha, noCrashIn_succ hnc (by rw [hget]; intro e; cases e)⟩
 
-/-- The index the reading cites for an answer is a receipt of it by the context, among the events before. -/
+/-- The index the reading cites for an answer is a receipt of it by the context, among the events before,
+    or, for the phantom answer alone, the index just past the events read so far. -/
 theorem answerIndex_spec {evs : List Ev} {c : Ctx} {m : Msg} {k : Nat} (h : answerIndex evs c m = some k) :
-    k < evs.length ∧ evs[k]? = some (.recv c (toMessage m)) := by
-  unfold answerIndex at h
-  have hmem := List.mem_of_find?_eq_some h
-  have hp := List.find?_some h
-  rw [List.mem_reverse, List.mem_range] at hmem
-  refine ⟨hmem, ?_⟩
-  revert hp
-  cases hk : evs[k]? with
-  | none => intro hp; cases hp
-  | some e =>
-    intro hp
-    cases e with
-    | recv c' m' =>
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at hp
-      obtain ⟨h1, h2⟩ := hp
-      rw [h1, h2]
-    | _ => cases hp
+    (k < evs.length ∧ evs[k]? = some (.recv c (toMessage m))) ∨
+      (m.payload = 2 ^ 64 ∧ k = evs.length + 1) := by
+  cases hf : ((List.range evs.length).reverse.find? fun k => match evs[k]? with
+      | some (.recv c' m') => decide (c' = c) && decide (m' = toMessage m)
+      | _ => false : Option Nat) with
+  | none =>
+    have h2 := congrArg (fun o : Option Nat => match o with
+      | some k => some k
+      | none => if m.payload = 2 ^ 64 then some (evs.length + 1) else none) hf
+    dsimp only [] at h2
+    have h3 : (if m.payload = 2 ^ 64 then some (evs.length + 1) else none) = some k := by
+      rw [← h]; exact h2.symm
+    by_cases hp : m.payload = 2 ^ 64
+    · rw [if_pos hp] at h3
+      exact Or.inr ⟨hp, (Option.some.inj h3).symm⟩
+    · rw [if_neg hp] at h3
+      cases h3
+  | some k' =>
+    have h2 := congrArg (fun o : Option Nat => match o with
+      | some k => some k
+      | none => if m.payload = 2 ^ 64 then some (evs.length + 1) else none) hf
+    dsimp only [] at h2
+    have h3 : (some k' : Option Nat) = some k := by
+      rw [← h]; exact h2.symm
+    injection h3 with hk
+    subst hk
+    have hmem := List.mem_of_find?_eq_some hf
+    have hp := List.find?_some hf
+    rw [List.mem_reverse, List.mem_range] at hmem
+    refine Or.inl ⟨hmem, ?_⟩
+    revert hp
+    cases hk2 : evs[k']? with
+    | none => intro hp; cases hp
+    | some e =>
+      intro hp
+      cases e with
+      | recv c' m' =>
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hp
+        obtain ⟨h1, h2⟩ := hp
+        rw [h1, h2]
+      | _ => cases hp
 
 /-- An answer an effect of A cites, received to a question asked before, has its asking by the same context
     handed to the receipt the reading cites, with no crash of the run between the asking and the citing step. -/
@@ -120,14 +145,24 @@ theorem cite_asked {dom : Ctx → Domain} {run : Run} {i : Nat} (hi : i < run.le
       (readX dom dR run).event a = some (.recv c (toMessage msg)) ∧ q < a ∧ a < i ∧ NoCrashIn' run q i := by
   obtain ⟨j, hj, hrj, hq, hnj⟩ := prompted_from dom run i (Nat.le_of_lt hi) c msg hp
   obtain ⟨q, hqj, hrq, hnq⟩ := askedBy_from dom run j (by omega) c msg.qid hq
-  obtain ⟨hal, hae⟩ := answerIndex_spec ha
-  rw [readRun_take_length _ run (Nat.le_of_lt hi)] at hal
   have hjl : j < run.length := by omega
   have hjp : (readRun (State.empty dom dR) [] (run.take i))[j]? = some (.recv c (toMessage msg)) := by
     rw [← reading_get_prefix _ run hj (Nat.le_of_lt hi), readRun_get _ run j hjl]
     obtain ⟨_, hr⟩ := List.getElem?_eq_some_iff.mp hrj
     rw [hr]
     rfl
+  obtain ⟨hal, hae⟩ : a < (readRun (State.empty dom dR) [] (run.take i)).length ∧
+      (readRun (State.empty dom dR) [] (run.take i))[a]? = some (.recv c (toMessage msg)) := by
+    rcases answerIndex_spec ha with hsp | ⟨-, ha2⟩
+    · exact hsp
+    · exfalso
+      obtain ⟨k, hk, hkr, -⟩ := answerIndex_some hjp
+      rw [ha] at hk
+      injection hk with hk'
+      subst hk'
+      have hkl := (List.getElem?_eq_some_iff.mp hkr).1
+      omega
+  rw [readRun_take_length _ run (Nat.le_of_lt hi)] at hal
   obtain ⟨k, hk, _, hjk⟩ := answerIndex_some hjp
   rw [ha] at hk
   cases hk

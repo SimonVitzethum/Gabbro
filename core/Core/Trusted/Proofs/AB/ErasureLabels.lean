@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.AB.Agree.Crypto
 public import Core.Trusted.Proofs.Ref.RaceSteps
+public import Mathlib.Data.Nat.Find
 
 /-
   A and B agree on erasure. A write of secret data by a context of a domain is recorded by A until a step
@@ -21,6 +22,7 @@ namespace Gabbro.Core.AB
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
+open Classical
 
 variable {dR : Option (Nat × Nat)}
 
@@ -210,8 +212,12 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
     ∀ i c d', (readX dom dR run).event i = some (.switchDomain c d') → ∀ d, (readX dom dR run).DomainAt c i d →
     ∀ w h e a dur, (readX dom dR run).event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
       (readX dom dR run).DomainAt e.ctx w d → w < i →
-        (∃ z, ((readX dom dR run).Zeroes z e.loc ∨
-            ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
+        (∃ z, ((∃ c h, (readX dom dR run).event z = some (.erase c h) ∧ (readX dom dR run).Covers h e.loc) ∧
+            Hb (readX dom dR run) w z ∧ Hb (readX dom dR run) z i) ∨
+          (((∃ c base size gen owner label kind purpose d ly, (readX dom dR run).event z = some (.alloc c base size
+              gen owner label kind purpose d ly) ∧ base ≤ e.loc ∧ e.loc < base + size ∧
+              ¬ (readX dom dR run).KeepsAt z) ∨
+            ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
         ((readX dom dR run).CrashBetween w i ∧
           ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
   intro i c d' he d hdi w h e a dur hew hwr hlab hdw hwi
@@ -295,18 +301,59 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         (fun k h1 h2 l hk hl => hne ⟨k, by omega, by omega, Or.inr (Or.inr ⟨l, hk, hl⟩)⟩)
         (fun k h1 h2 hk hnd => hcr ⟨k, by omega, by omega, hk, hnd⟩)
       rwa [show w + 1 + (i - (w + 1)) = i by omega] at this
-    obtain ⟨z, hwz, hzi, hzP⟩ := hex
+    obtain ⟨z, hwz, hzi, hzP, hzmin⟩ : ∃ z, w < z ∧ z < i ∧
+        ((∃ cz e', run[z]? = some (.erase cz e') ∧ e'.loc ≤ E.loc ∧
+            E.loc < e'.loc + (((State.empty dom dR).after (run.take z)).cells e'.loc).elim 1 Cell.size) ∨
+          (∃ c b sz lb kd p du ly ex, run[z]? = some (.alloc c b sz lb kd p du ly ex) ∧
+            ((State.empty dom dR).after (run.take z)).keeps c b sz lb kd ex = false ∧ b ≤ E.loc ∧
+            E.loc < b + sz) ∨
+          (∃ l, run[z]? = some (.fault l 0) ∧ l = E.loc)) ∧
+        ∀ k, w < k → k < z → ¬ ((∃ cz e', run[k]? = some (.erase cz e') ∧ e'.loc ≤ E.loc ∧
+            E.loc < e'.loc + (((State.empty dom dR).after (run.take k)).cells e'.loc).elim 1 Cell.size) ∨
+          (∃ c b sz lb kd p du ly ex, run[k]? = some (.alloc c b sz lb kd p du ly ex) ∧
+            ((State.empty dom dR).after (run.take k)).keeps c b sz lb kd ex = false ∧ b ≤ E.loc ∧
+            E.loc < b + sz) ∨
+          (∃ l, run[k]? = some (.fault l 0) ∧ l = E.loc)) := by
+      refine ⟨Nat.find hex, (Nat.find_spec hex).1, (Nat.find_spec hex).2.1,
+        (Nat.find_spec hex).2.2, ?_⟩
+      intro k hk1 hk2 hz2
+      have hzi' := (Nat.find_spec hex).2.1
+      exact Nat.find_min hex hk2 ⟨hk1, by omega, hz2⟩
     rcases hzP with ⟨cz, e', hrz, hzl, hzh⟩ |
       ⟨c, b, sz, lb, kd, p, du, ly, ex, hrz, hkeep, hb1, hb2⟩ | ⟨l, hrz, hl⟩
-    · exact Or.inl ⟨z, Or.inl (Or.inr ⟨cz, toHandle e', ev_of_run (dom := dom) (dR := dR) hrz,
-        covers_of_erase hR hrz hzl hzh⟩), hwz, hzi⟩
+    · have hgetz : run[z]? = some run[z] := List.getElem?_eq_getElem (by omega)
+      have hzw : Hb (readX dom dR run) w z := by
+        by_cases hcrash : ∃ k, w < k ∧ k < z ∧ run[k]? = some .crash
+        · obtain ⟨k, hk1, hk2, hkcr⟩ := hcrash
+          have hs1 : StepHb run w k :=
+            StepHb.sync ⟨hk1, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, hgetw⟩, hkcr⟩)))⟩
+          have hs2 : StepHb run k z :=
+            StepHb.sync ⟨hk2, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hkcr, ⟨_, hgetz⟩⟩))))⟩
+          exact stepHb_read hR (StepHb.trans hs1 hs2)
+        · exact stepHb_read hR (hR.guar.raceFree.2.2.2 w z cw v E a' du' cz e' hgetw hwr hrz hwz hzl hzh
+            (fun k hk1 hk2 hkcr => hcrash ⟨k, hk1, hk2, hkcr⟩))
+      have hrecZ : (d, E.loc, v.loc, v.gen) ∈
+          ((State.empty dom dR).after (run.take z)).secretWrites := by
+        have hst := secret_stays (dR := dR) (dom := dom) (m := w + 1) (z - (w + 1)) (by omega) hrec
+          (fun k hk1 hk2 cz' e' hk hl hg => hzmin k (by omega) (by omega) (Or.inl ⟨cz', e', hk, hl, hg⟩))
+          (fun k hk1 hk2 c' b' sz' lb' kd' p' du' ly' ex' hk hkeep hb1' hb2' =>
+            hzmin k (by omega) (by omega)
+              (Or.inr (Or.inl ⟨c', b', sz', lb', kd', p', du', ly', ex', hk, hkeep, hb1', hb2'⟩)))
+          (fun k hk1 hk2 l hk hl => hzmin k (by omega) (by omega) (Or.inr (Or.inr ⟨l, hk, hl⟩)))
+          (fun k hk1 hk2 hkcr hknd => hcr ⟨k, by omega, by omega, hkcr, hknd⟩)
+        rwa [show w + 1 + (z - (w + 1)) = z by omega] at hst
+      have hzi2 : Hb (readX dom dR run) z i :=
+        stepHb_read hR (hR.guar.raceFree.2.2.1 i c d' z cz e' hri hrz hzi
+          ⟨E.loc, v.loc, v.gen, by rw [hdc]; exact hrecZ, hzl, hzh⟩)
+      exact Or.inl ⟨z, Or.inl ⟨⟨cz, toHandle e', ev_of_run (dom := dom) (dR := dR) hrz,
+        covers_of_erase hR hrz hzl hzh⟩, hzw, hzi2⟩⟩
     · have hnk : ¬ (readX dom dR run).KeepsAt z := by
         intro hk
         have hk2 := (keepsAt_run hR hrz).mp hk
         rw [hk2] at hkeep
         cases hkeep
-      exact Or.inl ⟨z, Or.inl (Or.inl ⟨c, b, sz, _, _, lb, _, p, du, ly,
-        ev_of_run (dom := dom) (dR := dR) hrz, hb1, hb2, hnk⟩), hwz, hzi⟩
+      exact Or.inl ⟨z, Or.inr ⟨Or.inl ⟨c, b, sz, _, _, lb, _, p, du, ly,
+        ev_of_run (dom := dom) (dR := dR) hrz, hb1, hb2, hnk⟩, hwz, hzi⟩⟩
     · subst hl
-      exact Or.inl ⟨z, Or.inr ⟨0, ev_of_run (dom := dom) (dR := dR) hrz, rfl⟩, hwz, hzi⟩
+      exact Or.inl ⟨z, Or.inr ⟨Or.inr ⟨0, ev_of_run (dom := dom) (dR := dR) hrz, rfl⟩, hwz, hzi⟩⟩
   | _ => cases hs

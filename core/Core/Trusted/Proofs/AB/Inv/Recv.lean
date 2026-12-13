@@ -131,20 +131,20 @@ theorem recv_facts (dom : Ctx → Domain) (run : Run) :
 theorem answerIndex_some {evs : List Ev} {c : Ctx} {m : Msg} {j : Nat}
     (hj : evs[j]? = some (.recv c (toMessage m))) :
     ∃ k, answerIndex evs c m = some k ∧ evs[k]? = some (.recv c (toMessage m)) ∧ j ≤ k := by
-  cases h : answerIndex evs c m with
+  have hjl : j < evs.length := (List.getElem?_eq_some_iff.mp hj).1
+  cases hf : ((List.range evs.length).reverse.find? fun k => match evs[k]? with
+      | some (.recv c' m') => decide (c' = c) && decide (m' = toMessage m)
+      | _ => false : Option Nat) with
   | none =>
     exfalso
-    unfold answerIndex at h
-    have hjl : j < evs.length := (List.getElem?_eq_some_iff.mp hj).1
-    have hno := List.find?_eq_none.mp h j (by rw [List.mem_reverse, List.mem_range]; exact hjl)
+    have hno := List.find?_eq_none.mp hf j (by rw [List.mem_reverse, List.mem_range]; exact hjl)
     apply hno
     rw [hj]
     dsimp only
     rw [decide_eq_true rfl, decide_eq_true rfl]
     rfl
   | some k =>
-    have hjl : j < evs.length := (List.getElem?_eq_some_iff.mp hj).1
-    have hmax := (lastWhere_some (h : lastWhere evs.length _ = some k)).2.2
+    have hmax := (lastWhere_some (hf : lastWhere evs.length _ = some k)).2.2
     have hjk : j ≤ k := by
       apply Nat.le_of_not_lt
       intro hkj
@@ -153,9 +153,12 @@ theorem answerIndex_some {evs : List Ev} {c : Ctx} {m : Msg} {j : Nat}
       dsimp only at this
       rw [decide_eq_true rfl, decide_eq_true rfl] at this
       cases this
-    unfold answerIndex at h
-    have hp := List.find?_some h
-    refine ⟨k, rfl, ?_, hjk⟩
+    have hp := List.find?_some hf
+    have h1 : answerIndex evs c m = some k :=
+      congrArg (fun o : Option Nat => match o with
+        | some k => some k
+        | none => if m.payload = 2 ^ 64 then some (evs.length + 1) else none) hf
+    refine ⟨k, h1, ?_, hjk⟩
     cases hk : evs[k]? with
     | none =>
       rw [hk] at hp
