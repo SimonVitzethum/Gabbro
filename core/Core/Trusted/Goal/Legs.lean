@@ -173,9 +173,11 @@ public import Core.Trusted.Axiomatic.FlowB
   duty of the platform (named with `PlatformOk`), not a predicate on `Hw`: A and B leave the destination's words as they are, as if the wrapped key were a value
   independent of the key (a modelling choice, not part of the assumption: A and B leave the destination's
   words as they are, and no wrap goes into the durable range, so the hygiene legs forbid reading or
-  read-modify-writing the destination's words back
-  before a write to them intervenes, and the divergence stays unobservable). An unkeyed hash releases nothing (a dictionary would invert it); that no one
-  finds a second word with the hash of a given one (`Hw.hash`, second-preimage resistance) is assumed as well:
+  read-modifying the destination's words back, or comparing such a word against a different word,
+  before a write to them intervenes (a comparison of a destination word against itself reads the same
+  word twice and is excepted), and the divergence stays unobservable). An unkeyed hash releases
+  nothing (a dictionary would invert it); that no one finds a second word with the hash of a given
+  one (`Hw.hash`, second-preimage resistance) is assumed as well:
   a unit that installs only what hashes to a fused digest (the microcode unit) relies on it. A keyed operation
   (`mac`, `crypto`, `wrap`) takes time and leaves a footprint independent of the value of its key (the
   hardware's durations see no key). The key store is

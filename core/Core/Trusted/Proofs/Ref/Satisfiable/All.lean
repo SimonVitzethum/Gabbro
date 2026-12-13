@@ -84,6 +84,7 @@ theorem miscRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 0)
     | exact ⟨rfl, List.Mem.head _⟩
     | exact List.Mem.head _
     | exact Or.inr rfl
+    | exact Nat.zero_le _
     | (intro _ h; cases h; done)
     | (intro h; cases h; done)
 

@@ -114,9 +114,13 @@ def Current (x : Execution) : Prop :=
   (∀ i c m ch r a, x.event i = some (.send c m ch r (some a)) → x.Current a i) ∧
   (∀ i c d h a, x.event i = some (.grant c d h (some a)) → x.Current a i)
 
-/-- No leak: when a context ends (or is forced out), every cell whose handle it holds and that a context of the program created (context `0`, or one spawned before
-    the end with no crash since: an outside party is never spawned, and memory it provided is its own to take back) has been ended (a crash loses every handle, so
-    this is per start), and it holds no lock and has no outstanding ticket (a crash releases every lock and ticket). -/
+/-- No leak: when a context ends, every cell whose handle it holds and that a context of the program
+    created (context `0`, or one spawned before the end with no crash since: an outside party is never
+    spawned, and memory it provided is its own to take back) has been ended (a crash loses every handle,
+    so this is per start), and it holds no lock and has no outstanding ticket (a crash releases every
+    lock and ticket). When a context is forced out, its handles pass to the context forcing it out
+    (named by the forced exit's handle list); the clause checks only that it holds no lock and has no
+    outstanding ticket. -/
 def NoLeak (x : Execution) : Prop :=
   (∀ i c h, x.event i = some (.endCtx c) → x.Holds c h i →
     (∀ n c' size o lb k pu du ly, x.event n = some (.alloc c' h.base size h.gen o lb k pu du ly) →

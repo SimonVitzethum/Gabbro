@@ -147,12 +147,12 @@ theorem evsFrom_sorted (x : Execution) (c : Ctx) :
 inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) : Nat → TCtl → Prop where
   | start : Upto x code hw c t₀ 0 t₀
   | silent {τ : Nat} {t t' : TCtl} {ins : Instr} (dm w : Nat) : Upto x code hw c t₀ τ t → t.owed = none →
-      code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x (evsFrom x c τ)) t ins t' →
+      code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x (evsFrom x c τ)) (t.atJoin code.joinAt) ins t' →
       x.DomainAt c (nextIndex x (evsFrom x c τ)) dm →
       Upto x code hw c t₀ τ { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
   | emit {τ : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} (dm w : Nat) : Upto x code hw c t₀ τ t →
       t.owed = none → code.instr t.pc = some ins →
-      Emits x hw (fun i => hw.dur i w (t.view i)) c τ t ins e t' → x.DomainAt c τ dm → τ < x.size →
+      Emits x hw (fun i => hw.dur i w (t.view i)) c τ (t.atJoin code.joinAt) ins e t' → x.DomainAt c τ dm → τ < x.size →
       x.event τ = some e → e.ctx = c →
       Upto x code hw c t₀ (τ + 1) { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
   | tick {τ : Nat} {t : TCtl} {p : Pending} : Upto x code hw c t₀ τ t → t.owed = some p → p.ticked = false →

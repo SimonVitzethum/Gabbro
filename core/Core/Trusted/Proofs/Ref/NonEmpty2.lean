@@ -20,12 +20,11 @@ theorem refLockDisciplineViolated : ∃ init steps, ¬ LockDiscipline init steps
   cases hbad
 
 theorem refAskProvenanceViolated : ∃ init steps, ¬ AskProvenance init steps := by
-  let step : Step := .ask 0 3
-  let init : State := { State.empty (fun _ => 0) with asked := [3] }
-  refine ⟨init, [step], ?_⟩
+  refine ⟨{ State.empty (fun _ => 0) with askedBy := [(0, 3)] }, [.ask 0 3], ?_⟩
   apply notAllSteps_of_notAt
   intro h
-  exact h (List.mem_singleton_self 3)
+  have h1 : (1 : Nat) ≤ 0 := h
+  omega
 
 theorem refConstTimeViolated : ∃ d init steps, ¬ ConstTime d init steps := by
   let step : Step := .ctEq 0 ⟨1, 0, false⟩ ⟨2, 0, false⟩ 9

@@ -335,11 +335,12 @@ theorem indep_lock : IndependentLeg 7 := by
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
-/-- Asking a question twice breaks only answer provenance. -/
+/-- Asking a question while one is still unanswered breaks only answer provenance. -/
 theorem indep_ask : IndependentLeg 8 := by
   refine ⟨trivialDecl, unitPageHw, fun _ => 0, runAsk, ?_, fun i hi hne => ?_⟩
   · intro h
-    exact h 1 _ rfl (List.Mem.head _)
+    have h1 : (1 : Nat) ≤ 0 := h 1 _ rfl
+    omega
   · have hctx : ∀ r ∈ runAsk, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip

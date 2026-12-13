@@ -136,9 +136,10 @@ def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => m
   | .erase _ via => via.write = true
   | _ => True
 
-/-- Every question is asked when it is not yet asked in this start. -/
+/-- Every question is asked only when no question of the same context to the same question is still
+    unanswered in this start. -/
 def AskOnceRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
-  | .ask _ q => q ∉ s.asked
+  | .ask c q => s.askedBy.count (c, q) ≤ s.received.countP (fun p => p.1 == c && p.2.qid == q)
   | _ => True
 
 /-- Every context is spawned when it is not yet started in this start. -/

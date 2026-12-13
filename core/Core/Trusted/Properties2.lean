@@ -157,13 +157,16 @@ def lockDisciplineAt (s : State) : Step → Prop
 /-- Lock discipline of a run: every step satisfies `lockDisciplineAt` in the state before it. -/
 def LockDiscipline (init : State) (steps : Run) : Prop := AllSteps init steps lockDisciplineAt
 
-/-- Answer provenance: the outside may send any message at any time, so the program takes an answer as the authority of an effect only when its context received it
-    to a question that context had already asked when it arrived, and it asks every question once, so every answer it relies on belongs to exactly one asking. -/
+/-- Answer provenance: the outside may send any message at any time, so the program takes an answer as
+    the authority of an effect only when its context received it to a question that context had already
+    asked when it arrived, and it asks a question only when no question of the same context to the same
+    question is still unanswered, so every answer it relies on belongs to exactly one asking. -/
 def askProvenanceAt (s : State) : Step → Prop
-  | .ask _ qid => qid ∉ s.asked
+  | .ask c qid => s.askedBy.count (c, qid) ≤ s.received.countP (fun p => p.1 == c && p.2.qid == qid)
   | .send c _ _ _ (some a) => (c, a) ∈ s.prompted
   | .grant c _ _ (some a) => (c, a) ∈ s.prompted
   | .access c _ _ (some a) _ => (c, a) ∈ s.prompted
+  | .crypto c _ _ _ (some a) _ => (c, a) ∈ s.prompted
   | _ => True
 
 /-- Answer provenance in a run: every step satisfies `askProvenanceAt` in the state before it. -/

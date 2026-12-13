@@ -15,7 +15,18 @@ theorem aReadEndS_events :
     AB.readRun (State.empty (fun _ => 0) none) [] (emitted CEv.emit (aTrEndS.map Prod.fst)) =
       [.ask 0 0, .tick 0 1, .touch 0 0 0, .recv 0 ⟨0, 1, 1⟩, .tick 0 1, .touch 0 0 0, .tick 0 1,
         .touch 0 0 0, .tick 0 1, .touch 0 0 0, .tick 0 96, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none,
-        .tick 0 1, .touch 0 0 0, .endCtx 0, .tick 0 1, .touch 0 0 0] := rfl
+        .tick 0 1, .touch 0 0 0, .endCtx 0, .tick 0 1, .touch 0 0 0] := by
+  have h6 : ((aSU6.ctl 0).atJoin aCode).ctlLab = 0 := by
+    have he0 : aCode.entry 0 = 0 := rfl
+    have hd89 : ((some 9 : Option Nat) != some 8) = true := rfl
+    have hd99 : ((some 9 : Option Nat) != some 9) = false := rfl
+    simp only [aSU6, aSU5, aSU4, aSU3, aSU2, aSU1, aU0, aCtlFun, aCtlF, aPreset, Ctl.init,
+      Ctl.atJoin, Ctl.branched, Ctl.set, Ctl.next, upd, List.filter_cons, List.filter_nil,
+      joinAt_aCode_3, bne_self_eq_false, Bool.false_eq_true, if_false, Ctl.ctlLab, List.foldl_cons, List.foldl_nil,
+      eq_self_iff_true, if_true, he0, Nat.reduceAdd, hd89, hd99]
+  unfold aTrEndS aTrS
+  rw [h6]
+  rfl
 
 /-- The events of the ending zeroed run. -/
 theorem aReadEndZ_events :
@@ -23,7 +34,22 @@ theorem aReadEndZ_events :
       [.ask 0 0, .tick 0 1, .touch 0 0 0, .recv 0 ⟨0, 1, 0⟩, .tick 0 1, .touch 0 0 0, .tick 0 1,
         .touch 0 0 0, .tick 0 1, .touch 0 0 0, .tick 0 40, .touch 0 0 0, .tick 0 30, .touch 0 0 0,
         .tick 0 26, .touch 0 0 0, .tick 0 0, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none, .tick 0 1,
-        .touch 0 0 0, .endCtx 0, .tick 0 1, .touch 0 0 0] := rfl
+        .touch 0 0 0, .endCtx 0, .tick 0 1, .touch 0 0 0] := by
+  have h9 : ((aZU9.ctl 0).atJoin aCode).ctlLab = 0 := by
+    have he0 : aCode.entry 0 = 0 := rfl
+    have hd49 : ((some 9 : Option Nat) != some 4) = true := rfl
+    have hd59 : ((some 9 : Option Nat) != some 5) = true := rfl
+    have hd69 : ((some 9 : Option Nat) != some 6) = true := rfl
+    have hd79 : ((some 9 : Option Nat) != some 7) = true := rfl
+    have hd89 : ((some 9 : Option Nat) != some 8) = true := rfl
+    have hd99 : ((some 9 : Option Nat) != some 9) = false := rfl
+    simp only [aZU9, aZU8, aZU7, aZU6, aZU5, aZU4, aZU3, aZU2, aZU1, aU0, aCtlFun, aCtlF, aPreset,
+      Ctl.init, Ctl.atJoin, Ctl.branched, Ctl.set, Ctl.next, upd, List.filter_cons, List.filter_nil,
+      joinAt_aCode_3, bne_self_eq_false, Bool.false_eq_true, if_false, Ctl.ctlLab, List.foldl_cons, List.foldl_nil,
+      eq_self_iff_true, if_true, he0, Nat.reduceAdd, hd49, hd59, hd69, hd79, hd89, hd99]
+  unfold aTrEndZ aTrZ
+  rw [h9]
+  rfl
 
 /-- No timed input at level `0` in the ending secret run. -/
 theorem aReadEndS_lowInputs :
@@ -64,10 +90,8 @@ theorem aReadEndZ_lowOutputs :
 theorem aReadEndZ_secretsZero : (aReadOf aTrEndZ).SecretsZero declIso.outside 0 := by
   refine ⟨?_, ?_⟩
   · intro i c m hi _
-    change [.ask 0 0, .tick 0 1, .touch 0 0 0, .recv 0 ⟨0, 1, 0⟩, .tick 0 1, .touch 0 0 0, .tick 0 1,
-        .touch 0 0 0, .tick 0 1, .touch 0 0 0, .tick 0 40, .touch 0 0 0, .tick 0 30, .touch 0 0 0,
-        .tick 0 26, .touch 0 0 0, .tick 0 0, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none, .tick 0 1,
-        .touch 0 0 0, .endCtx 0, .tick 0 1, .touch 0 0 0][i]? = some (Ev.recv c m) at hi
+    unfold aReadOf at hi
+    rw [aReadEndZ_events] at hi
     obtain ⟨hlt, _⟩ := List.getElem?_eq_some_iff.mp hi
     have hlt24 : i < 24 := hlt
     interval_cases i <;> cases hi <;> rfl

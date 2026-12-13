@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Runs.SecureAStates
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiable
+public import Core.Trusted.Proofs.Runs.SecureAReadReach
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.FinCases
 
@@ -21,7 +22,7 @@ namespace Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 /-- The state of the secret run after `j` choices. -/
-def aSState : Nat → CSys
+noncomputable def aSState : Nat → CSys
   | 0 => aU0
   | 1 => aSU1
   | 2 => aSU2
@@ -32,7 +33,7 @@ def aSState : Nat → CSys
   | _ => aSU7
 
 /-- The state of the zeroed run after `j` choices. -/
-def aZState : Nat → CSys
+noncomputable def aZState : Nat → CSys
   | 0 => aU0
   | 1 => aZU1
   | 2 => aZU2
@@ -54,9 +55,9 @@ theorem started_of_act {u : CSys} {c : Ctx} {r : Option Step} {v : Bool} {d cell
 
 /-- The take action available from the state after the ask (for enabledness there; the traces take
     the answer first). -/
-def aSTake1 : CSys := ⟨Step.apply (applyOpt aSU1.ref none) (.tick 0 (aDur (.take 0 0) aSU1)), upd aSU1.ctl 0 { (aSU1.ctl 0) with msg := upd (aSU1.ctl 0).msg 0 (newestReceived aSU1.ref 0 ((aSU1.ctl 0).reg 0)), taken := upd (aSU1.ctl 0).taken 0 aSU1.ref.received.length, pc := (aSU1.ctl 0).pc + 1 }, upd aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0)) (aHw.touch (aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { (aSU1.ctl 0) with msg := upd (aSU1.ctl 0).msg 0 (newestReceived aSU1.ref 0 ((aSU1.ctl 0).reg 0)), taken := upd (aSU1.ctl 0).taken 0 aSU1.ref.received.length, pc := (aSU1.ctl 0).pc + 1 } (.take 0 0))), aSU1.timeline ++ [(0, 0, aDur (.take 0 0) aSU1)]⟩
+noncomputable def aSTake1 : CSys := ⟨Step.apply (applyOpt aSU1.ref none) (.tick 0 (aDur (.take 0 0) aSU1)), upd aSU1.ctl 0 { ((aSU1.ctl 0).atJoin aCode) with msg := upd ((aSU1.ctl 0).atJoin aCode).msg 0 (newestReceived aSU1.ref 0 (((aSU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aSU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aSU1.ctl 0).atJoin aCode).lab 0) ((aSU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aSU1.ctl 0).atJoin aCode).taken 0 aSU1.ref.received.length, pc := ((aSU1.ctl 0).atJoin aCode).pc + 1 }, upd aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0)) (aHw.touch (aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { ((aSU1.ctl 0).atJoin aCode) with msg := upd ((aSU1.ctl 0).atJoin aCode).msg 0 (newestReceived aSU1.ref 0 (((aSU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aSU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aSU1.ctl 0).atJoin aCode).lab 0) ((aSU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aSU1.ctl 0).atJoin aCode).taken 0 aSU1.ref.received.length, pc := ((aSU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))), aSU1.timeline ++ [(0, 0, aDur (.take 0 0) aSU1)]⟩
 
-theorem aStepSTake1 : CStep aCode aDecl aHw aSU1 (some (.act 0 none (visibleTo aSU1.ref none) (aDur (.take 0 0) aSU1) (aHw.timingCell (aSU1.ref.dom 0)) (aHw.touch (aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { (aSU1.ctl 0) with msg := upd (aSU1.ctl 0).msg 0 (newestReceived aSU1.ref 0 ((aSU1.ctl 0).reg 0)), taken := upd (aSU1.ctl 0).taken 0 aSU1.ref.received.length, pc := (aSU1.ctl 0).pc + 1 } (.take 0 0))))) aSTake1 := by
+theorem aStepSTake1 : CStep aCode aDecl aHw aSU1 (some (.act 0 none (visibleTo aSU1.ref none) (aDur (.take 0 0) aSU1) (aHw.timingCell (aSU1.ref.dom 0)) (aHw.touch (aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { ((aSU1.ctl 0).atJoin aCode) with msg := upd ((aSU1.ctl 0).atJoin aCode).msg 0 (newestReceived aSU1.ref 0 (((aSU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aSU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aSU1.ctl 0).atJoin aCode).lab 0) ((aSU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aSU1.ctl 0).atJoin aCode).taken 0 aSU1.ref.received.length, pc := ((aSU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))))) aSTake1 := by
   refine CStep.act ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -70,9 +71,9 @@ theorem aStepSTake1 : CStep aCode aDecl aHw aSU1 (some (.act 0 none (visibleTo a
 
 /-- The take action available from the state after the ask (for enabledness there; the traces take
     the answer first). -/
-def aZTake1 : CSys := ⟨Step.apply (applyOpt aZU1.ref none) (.tick 0 (aDur (.take 0 0) aZU1)), upd aZU1.ctl 0 { (aZU1.ctl 0) with msg := upd (aZU1.ctl 0).msg 0 (newestReceived aZU1.ref 0 ((aZU1.ctl 0).reg 0)), taken := upd (aZU1.ctl 0).taken 0 aZU1.ref.received.length, pc := (aZU1.ctl 0).pc + 1 }, upd aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0)) (aHw.touch (aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { (aZU1.ctl 0) with msg := upd (aZU1.ctl 0).msg 0 (newestReceived aZU1.ref 0 ((aZU1.ctl 0).reg 0)), taken := upd (aZU1.ctl 0).taken 0 aZU1.ref.received.length, pc := (aZU1.ctl 0).pc + 1 } (.take 0 0))), aZU1.timeline ++ [(0, 0, aDur (.take 0 0) aZU1)]⟩
+noncomputable def aZTake1 : CSys := ⟨Step.apply (applyOpt aZU1.ref none) (.tick 0 (aDur (.take 0 0) aZU1)), upd aZU1.ctl 0 { ((aZU1.ctl 0).atJoin aCode) with msg := upd ((aZU1.ctl 0).atJoin aCode).msg 0 (newestReceived aZU1.ref 0 (((aZU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU1.ctl 0).atJoin aCode).lab 0) ((aZU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU1.ctl 0).atJoin aCode).taken 0 aZU1.ref.received.length, pc := ((aZU1.ctl 0).atJoin aCode).pc + 1 }, upd aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0)) (aHw.touch (aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { ((aZU1.ctl 0).atJoin aCode) with msg := upd ((aZU1.ctl 0).atJoin aCode).msg 0 (newestReceived aZU1.ref 0 (((aZU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU1.ctl 0).atJoin aCode).lab 0) ((aZU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU1.ctl 0).atJoin aCode).taken 0 aZU1.ref.received.length, pc := ((aZU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))), aZU1.timeline ++ [(0, 0, aDur (.take 0 0) aZU1)]⟩
 
-theorem aStepZTake1 : CStep aCode aDecl aHw aZU1 (some (.act 0 none (visibleTo aZU1.ref none) (aDur (.take 0 0) aZU1) (aHw.timingCell (aZU1.ref.dom 0)) (aHw.touch (aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { (aZU1.ctl 0) with msg := upd (aZU1.ctl 0).msg 0 (newestReceived aZU1.ref 0 ((aZU1.ctl 0).reg 0)), taken := upd (aZU1.ctl 0).taken 0 aZU1.ref.received.length, pc := (aZU1.ctl 0).pc + 1 } (.take 0 0))))) aZTake1 := by
+theorem aStepZTake1 : CStep aCode aDecl aHw aZU1 (some (.act 0 none (visibleTo aZU1.ref none) (aDur (.take 0 0) aZU1) (aHw.timingCell (aZU1.ref.dom 0)) (aHw.touch (aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { ((aZU1.ctl 0).atJoin aCode) with msg := upd ((aZU1.ctl 0).atJoin aCode).msg 0 (newestReceived aZU1.ref 0 (((aZU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU1.ctl 0).atJoin aCode).lab 0) ((aZU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU1.ctl 0).atJoin aCode).taken 0 aZU1.ref.received.length, pc := ((aZU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))))) aZTake1 := by
   refine CStep.act ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -325,26 +326,13 @@ theorem lastState_aTrS (j : Nat) (hj : j ≤ 7) : lastState aU0 (aTrS.take j) = 
 theorem lastState_aTrZ (j : Nat) (hj : j ≤ 10) : lastState aU0 (aTrZ.take j) = aZState j := by
   interval_cases j <;> rfl
 
+
+
 /-- The execution of B that the secret run reads as, as `CodeModel.readOf` reads it. -/
 def aReadOf (tr : List (Option CEv × CSys)) : Execution :=
   Execution.ofList (AB.readRun (State.empty (fun _ => 0) none) [] (emitted CEv.emit (tr.map Prod.fst)))
     (fun _ => 0) none
 
-/-- The events of the secret run, read as B reads them: the question, the answer, then ticks and touches,
-    the send of `0` last. -/
-theorem aReadS_events :
-    AB.readRun (State.empty (fun _ => 0) none) [] (emitted CEv.emit (aTrS.map Prod.fst)) =
-      [.ask 0 0, .tick 0 1, .touch 0 0 0, .recv 0 ⟨0, 1, 1⟩, .tick 0 1, .touch 0 0 0, .tick 0 1,
-        .touch 0 0 0, .tick 0 1, .touch 0 0 0, .tick 0 96, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none,
-        .tick 0 1, .touch 0 0 0] := rfl
-
-/-- The events of the zeroed run: the same wall times, more ticks. -/
-theorem aReadZ_events :
-    AB.readRun (State.empty (fun _ => 0) none) [] (emitted CEv.emit (aTrZ.map Prod.fst)) =
-      [.ask 0 0, .tick 0 1, .touch 0 0 0, .recv 0 ⟨0, 1, 0⟩, .tick 0 1, .touch 0 0 0, .tick 0 1,
-        .touch 0 0 0, .tick 0 1, .touch 0 0 0, .tick 0 40, .touch 0 0 0, .tick 0 30, .touch 0 0 0,
-        .tick 0 26, .touch 0 0 0, .tick 0 0, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none, .tick 0 1,
-        .touch 0 0 0] := rfl
 
 /-- No timed input at level `0` in the secret run: its only answer is above `0`. -/
 theorem aReadS_lowInputs :
@@ -375,10 +363,8 @@ theorem aTrZ_noise : noiseOf aTrZ = [] := rfl
 theorem aReadZ_secretsZero : (aReadOf aTrZ).SecretsZero aDecl.outside 0 := by
   refine ⟨?_, ?_⟩
   · intro i c m hi _
-    change [.ask 0 0, .tick 0 1, .touch 0 0 0, .recv 0 ⟨0, 1, 0⟩, .tick 0 1, .touch 0 0 0, .tick 0 1,
-        .touch 0 0 0, .tick 0 1, .touch 0 0 0, .tick 0 40, .touch 0 0 0, .tick 0 30, .touch 0 0 0,
-        .tick 0 26, .touch 0 0 0, .tick 0 0, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none, .tick 0 1,
-        .touch 0 0 0][i]? = some (Ev.recv c m) at hi
+    unfold aReadOf at hi
+    rw [aReadZ_events] at hi
     obtain ⟨hlt, _⟩ := List.getElem?_eq_some_iff.mp hi
     have hlt21 : i < 21 := hlt
     interval_cases i <;> cases hi <;> rfl

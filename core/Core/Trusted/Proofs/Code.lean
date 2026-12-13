@@ -11,7 +11,7 @@ theorem Exec.allocFail_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k size : Reg) (label kind purpose : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool),
       Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
-        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec)) (l.withCap k noCap) := by
+        (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec)) ((l.withCap k noCap).withCapLab k (joinLabel (l.lab size) l.ctlLab)) := by
   refine ⟨hwZero,
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
@@ -31,7 +31,7 @@ theorem Exec.allocS_erfuellbar :
       (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat),
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
-        ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).set st 1 0) := by
+        (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k (joinLabel (l.lab size) l.ctlLab)).set st 1 (joinLabel (1 <<< 64) l.ctlLab)) := by
   refine ⟨hwZero,
     State.empty (fun _ => 0) none,
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
@@ -57,7 +57,7 @@ theorem Exec.allocSFail_erfuellbar :
       (layout : Nat → Option (Nat × Nat)) (exec : Bool),
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
-        ((l.withCap k noCap).set st 0 0) := by
+        (((l.withCap k noCap).withCapLab k (joinLabel (l.lab size) l.ctlLab)).set st 0 (joinLabel (1 <<< 64) l.ctlLab)) := by
   refine ⟨hwZero,
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
@@ -76,7 +76,7 @@ theorem Exec.allocFail_zero_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k size : Reg) (label kind purpose : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool),
       Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
-        (some (.allocFail c 0 label (kindOf kind) purpose d layout exec)) (l.withCap k noCap) ∧
+        (some (.allocFail c 0 label (kindOf kind) purpose d layout exec)) ((l.withCap k noCap).withCapLab k (joinLabel (l.lab size) l.ctlLab)) ∧
       l.reg size = 0 := by
   refine ⟨hwZero, State.empty (fun _ => 0) none, 0,
     { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 0 }, 0, [],
@@ -87,7 +87,7 @@ theorem Exec.allocFail_zero_erfuellbar :
 theorem Exec.preempt_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (r : Reg),
       Exec hw s c l d tl (.preempt r) (some (.preempt c (l.reg r)))
-        (l.set r (distinct (s.held (l.reg r))).length 0).next := by
+        (l.set r (distinct (s.held (l.reg r))).length (joinLabel (1 <<< 64) l.ctlLab)).next := by
   refine ⟨hwZero, { State.empty (fun _ => 0) none with started := fun _ => true }, 0,
     { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [], 0, ?_⟩
   refine Exec.preempt 0 ⟨by decide, rfl, rfl, fun l rk hl => ?_, fun l => rfl⟩

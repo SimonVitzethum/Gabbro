@@ -183,22 +183,109 @@ theorem readsAt_of {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat
       rw [hup, hsv] at this
       cases this
 
-/-- The answer index the reading gives the authority an effect of A takes at `τ` is the one B's effect takes. -/
+/-- An effect keeping TOCTOU freedom cites a real newest answer when it names a question: a missing
+    answer would be cited as the phantom (payload `2 ^ 64`), which is not the newest received answer. -/
+theorem newestReceived_some_of {s : State} {c : Ctx} {l : Ctl} {q : Reg} {a : Msg}
+    (h : authMsg s c l (some q) = some a) (ht : NewestAnswer s c a) :
+    ∃ m, newestReceived s c (l.reg q) = some m := by
+  cases hn : newestReceived s c (l.reg q) with
+  | some m => exact ⟨m, rfl⟩
+  | none =>
+    exfalso
+    have h2 : authMsg s c l (some q) = some ⟨l.reg q, 0, 2 ^ 64⟩ := by
+      simp only [authMsg, hn, Option.getD]
+    rw [h2] at h
+    obtain rfl : a = ⟨l.reg q, 0, 2 ^ 64⟩ := Option.some.inj h.symm
+    unfold NewestAnswer at ht
+    rw [show ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = (⟨l.reg q, 0, 2 ^ 64⟩ : Msg).qid)).getLast?).map Prod.snd =
+        ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = l.reg q)).getLast?).map Prod.snd from rfl,
+      show ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = l.reg q)).getLast?).map Prod.snd = none from hn] at ht
+    cases ht
+
+/-- The answer index the reading gives the authority an effect of A takes at `τ` is the one B's effect takes,
+    when the effect cites a real newest answer. -/
 theorem authIdx_take {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} {l : Ctl} {t : TCtl}
     {e : Ev} (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB dR τ) (hτ : evs[τ]? = some e)
-    (hctx : e.ctx = c) (hhw : e.ofHw = false) (a : Option Reg) :
+    (hctx : e.ctx = c) (hhw : e.ofHw = false) (a : Option Reg)
+    (hreal : ∀ q, a = some q → ∃ m, newestReceived s c (l.reg q) = some m) :
     AuthIdx (Execution.ofList evs domB dR) c τ t a
-      ((a.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) := by
+      ((authMsg s c l a).bind (answerIndex pre c)) := by
+  cases a with
+  | none => rfl
+  | some q =>
+    obtain ⟨m0, hn⟩ := hreal q rfl
+    obtain ⟨hsome, _⟩ := E.take (l.reg q)
+    have ham : authMsg s c l (some q) = some m0 := by
+      simp only [authMsg, hn, Option.getD_some]
+    unfold AuthIdx
+    dsimp only
+    rw [ham, Option.bind_some]
+    obtain ⟨j, hj, hev, hq, hnc, hb, hncb, hmax⟩ := hsome m0 hn
+    have hjp : pre[j]? = some (.recv c (toMessage m0)) := by rw [E.hpre j hj]; exact hev
+    obtain ⟨k, hk, hkp, hjk⟩ := answerIndex_some hjp
+    have hkl : k < τ := by
+      have := (List.getElem?_eq_some_iff.mp hkp).1
+      rw [E.hlen] at this
+      exact this
+    have hke : evs[k]? = some (.recv c (toMessage m0)) := by rw [← E.hpre k hkl]; exact hkp
+    have hkj : k = j := by
+      rcases Nat.eq_or_lt_of_le hjk with h | h
+      · exact h.symm
+      · exfalso
+        have hbk : Hb (Execution.ofList evs domB dR) k τ := Hb.po ⟨hkl, _, _, hke, hτ, hctx.symm, rfl, hhw⟩
+        have hnck : ¬ (Execution.ofList evs domB dR).CrashBetween k τ := by
+          rintro ⟨m, hm, h1, h2⟩
+          exact hnc m (by have := E.hb k m h1; omega) (E.hb m τ h2) hm
+        rcases hmax k (toMessage m0) hke hq hbk hnck with h' | h'
+        · omega
+        · have := E.hb k j h'
+          omega
+    subst hkj
+    refine Or.inl ⟨k, toMessage m0, hk, hev, by rw [← hrel.reg]; exact hq, hb, hncb,
+      fun k' msg' he' hq' hb' hnc' => hmax k' msg' he' (by rw [hrel.reg]; exact hq') hb' hnc'⟩
+
+/-- The answer index B's effect takes for an authority `a` at a point of A: the reading's index of the
+    newest answer, or the phantom index past the end of the execution when there is none. -/
+def authIdxB (x : Execution) (s : State) (c : Ctx) (l : Ctl) (pre : List Ev) : Option Reg → Option Nat
+  | none => none
+  | some q => match newestReceived s c (l.reg q) with
+    | some m => answerIndex pre c m
+    | none => some (x.size + 1)
+
+/-- The event `e` with its cited answer index replaced by `j`. -/
+def withAi (j : Option Nat) : Ev → Ev
+  | .access h e _ d => .access h e j d
+  | .send c m ch r _ => .send c m ch r j
+  | .grant c d h _ => .grant c d h j
+  | .crypto c k n p _ du nf => .crypto c k n p j du nf
+  | e => e
+
+theorem withAi_stores (j : Option Nat) (e : Ev) : (withAi j e).stores = e.stores := by
+  cases e <;> rfl
+
+theorem withAi_readsFrom (j : Option Nat) (e : Ev) (w : Nat) :
+    (withAi j e).ReadsFrom w = e.ReadsFrom w := by
+  cases e <;> rfl
+
+theorem withAi_rfVisible (j : Option Nat) (e : Ev) (du : Option (Nat × Nat)) (pre' : List Ev) :
+    (withAi j e).RfVisible du pre' = e.RfVisible du pre' := by
+  cases e <;> rfl
+
+/-- The answer index B's effect takes at `τ` for an authority of A, transient or not. -/
+theorem authIdx_take_transient {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat}
+    {l : Ctl} {t : TCtl} {e : Ev} (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB dR τ)
+    (hτ : evs[τ]? = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false) (a : Option Reg) :
+    AuthIdx (Execution.ofList evs domB dR) c τ t a
+      (authIdxB (Execution.ofList evs domB dR) s c l pre a) := by
   cases a with
   | none => rfl
   | some q =>
     obtain ⟨hsome, hnone⟩ := E.take (l.reg q)
     unfold AuthIdx
-    dsimp only
-    rw [Option.bind_some]
     cases hn : newestReceived s c (l.reg q) with
     | none =>
-      refine Or.inr ⟨rfl, fun k msg hk hq hb => hnone hn k msg hk (by rw [hrel.reg]; exact hq) hb⟩
+      refine Or.inr ⟨by simp only [authIdxB, hn], fun k msg hk hq hb =>
+        hnone hn k msg hk (by rw [hrel.reg]; exact hq) hb⟩
     | some m0 =>
       obtain ⟨j, hj, hev, hq, hnc, hb, hncb, hmax⟩ := hsome m0 hn
       have hjp : pre[j]? = some (.recv c (toMessage m0)) := by rw [E.hpre j hj]; exact hev
@@ -221,8 +308,8 @@ theorem authIdx_take {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → N
           · have := E.hb k j h'
             omega
       subst hkj
-      rw [Option.bind_some, hk]
-      refine Or.inl ⟨k, toMessage m0, rfl, hev, by rw [← hrel.reg]; exact hq, hb, hncb,
+      refine Or.inl ⟨k, toMessage m0, by simp only [authIdxB, hn, hk], hev,
+        by rw [← hrel.reg]; exact hq, hb, hncb,
         fun k' msg' he' hq' hb' hnc' => hmax k' msg' he' (by rw [hrel.reg]; exact hq') hb' hnc'⟩
 
 end Gabbro.Core.AB
