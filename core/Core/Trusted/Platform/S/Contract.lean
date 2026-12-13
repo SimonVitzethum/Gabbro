@@ -164,9 +164,9 @@ def genericOs : Os where
   exits := fun n => decide (n = 4)
   persistent := fun _ => false
   startRegs := fun _ => 0
-  startFlags := ⟨false, false, false, 0⟩
+  startFlags := ⟨false, false, false, false, false, false, false⟩
   spawnRegs := fun _ _ _ _ _ => 0
-  spawnFlags := fun _ _ _ _ => ⟨false, false, false, 0⟩
+  spawnFlags := fun _ _ _ _ => ⟨false, false, false, false, false, false, false⟩
   stops := fun n args => if n = 8 then some (args.getD 0 0) else none
   blocks := fun n _ => n == 0
   maps := fun n args r => if (n = 2 ∨ n = 5 ∧ r = args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧

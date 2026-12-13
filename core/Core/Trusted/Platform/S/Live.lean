@@ -128,7 +128,9 @@ def Progresses (os : Os) (hw : SHw) : Prop :=
     that has not exited waits at an input or can go on, within `sh` steps and without a crash or a fault, to an
     advancing step; and on an infinite run under a scheduler fair with bound `b`, a thread of a domain with a
     share of `sh` that has not exited advances, or waits for the outside, within `sh * b` steps, unless the
-    machine crashes first (on runs with finitely many crashes, as in A and B). -/
+    machine crashes first. The premise asks only finitely many crashes: faults and glitches may occur at any
+    step and count within the bound, so no fault-free tail is assumed, unlike A and B (whose `∀N` form assumes
+    never a fault). -/
 def SharesKept (os : Os) (hw : SHw) : Prop :=
   (∀ tr s k t d sh, SRun img os hw (SState.start os) tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
     img.decl.share d = some sh → DomainAtEnd tr img k t d →

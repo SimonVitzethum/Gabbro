@@ -60,10 +60,10 @@ def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat 
     equality forbids traps in forward runs. -/
 def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat × Nat × List Nat) :=
   (List.range tr.length).filterMap fun i => match tr[i]? with
-    | some (s, SEv.call k n args r _) => match (s.threads k).bind (fun t => img.decl.ctxOf t.entry) with
+    | some (s, SEv.call k n args r ps) => match (s.threads k).bind (fun t => img.decl.ctxOf t.entry) with
       | some c => match img.io.output n args, img.io.input n args with
         | some (ch, q, v), _ => some (c, true, ch, q, v, sentBytes img s k n args)
-        | none, some q => some (c, false, 0, q, word r, [])
+        | none, some q => some (c, false, 0, q, word r, ps.flatMap fun p => p.addr :: p.bytes.length :: p.bytes)
         | none, none =>
           if img.io.stops n = true ∧ args.getD 0 0 ≠ k then
             match s.threads (args.getD 0 0) with
