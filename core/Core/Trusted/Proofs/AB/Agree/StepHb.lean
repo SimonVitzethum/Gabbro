@@ -237,9 +237,24 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
           injection hJ' with hb2 hs2
           rw [← hb2] at h1
           rw [← hb2, ← hs2] at h2
-          exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-            ⟨c, toHandle cap, d, asz, a, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI',
-              ⟨c', _, _, _, _, _, _, heA⟩, ev_of_run hrj, h1, h2⟩)))))⟩))
+          refine Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+            ⟨c, toHandle cap, d, asz, a, c2, b2, s2, _, _, _, _, _, _, _, ev_of_run hI', hai,
+              ⟨c', _, _, _, _, _, _, heA, ?_⟩, ev_of_run hrj, h1, h2⟩)))))⟩))
+          intro a' c'' sz'' o'' l'' k'' p'' d'' ly'' haa' hai' heq'
+          have ha'l : a' < run.length := (reading_at heq').1
+          have heq'' : (readRun (State.empty dom dR) [] run)[a']? =
+              some (.alloc c'' cap.loc sz'' cap.gen o'' l'' k'' p'' d'' ly'') := heq'
+          have hstep := reading_at_step (s₀ := State.empty dom dR) (List.getElem?_eq_getElem ha'l)
+          rw [heq''] at hstep
+          have hinj := Option.some.inj hstep
+          cases hr : run[a'] with
+          | alloc cₐ bₐ szₐ lb kd pp du lay ex =>
+            simp only [readStep] at hinj
+            injection hinj with hcc hbb hss _ _ _ _ _ _ _
+            exact hno a' haa' hai' sz'' (by rw [List.getElem?_eq_getElem ha'l, hr, hbb, hss])
+          | _ =>
+            simp only [readStep] at hinj
+            cases hinj
         | _ => cases hJ
     | _ => cases ha
 
@@ -280,11 +295,8 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
         | writeBack l => exact (hc0 hs.symm).elim
         | _ => rfl
       exact Hb.sw (Or.inr (Or.inr (Or.inl ⟨c, c', d, _, hij, ev_of_run hI, ev_of_run hJ, (ctx_of_run hR hJ).trans hs,
-        fun ⟨k, hk, h1, h2⟩ => hcr ⟨k, h1.1, h2.1, (crash_reading (dR := dR) (dom := dom)).mpr hk⟩,
         by rw [readStep_ofHw]; exact hof⟩)))
-  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', ev_of_run hI, ev_of_run hJ, ?_, hij⟩))))
-    rintro ⟨k, hk, h1, h2⟩
-    exact hnoc k h1.1 h2.1 ((crash_reading (dR := dR) (dom := dom)).mpr hk)
+  · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, c', ev_of_run hI, ev_of_run hJ, hij⟩))))
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, ev_of_run hI⟩, ev_of_run hJ⟩)))⟩))
   · exact Hb.sw (Or.inr (Or.inl ⟨hij, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨ev_of_run hI, _, ev_of_run hJ⟩)))))))⟩))
@@ -301,16 +313,12 @@ theorem stepSync_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       rw [if_neg hk, ← hloc]
       exact hvis
     exact Hb.sw (Or.inl ⟨_, _, _, _, _, _, _, _, ev_of_run hI, ev_of_run hJ, hw, hrel, hacq, hrf, hloc, hij⟩)
-  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inl ⟨c, c', _, _, ev_of_run hJ, ev_of_run hI, ?_, ?_⟩⟩))))
-    · rcases hgive with ⟨hctx, hofhw⟩ | ⟨c₁, h, a, rfl⟩ | ⟨c₁, h, rfl⟩
-      · exact Or.inl ⟨(ctx_of_run hR hI).trans hctx, by rw [readStep_ofHw]; exact hofhw⟩
-      · exact Or.inr (Or.inl ⟨c₁, toHandle h, _, rfl⟩)
-      · exact Or.inr (Or.inr ⟨c₁, toHandle h, rfl⟩)
-    rintro ⟨k, hk, h1, h2⟩
-    exact hnoc k h1.1 h2.1 ((crash_reading (dR := dR) (dom := dom)).mpr hk)
-  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inr ⟨c, c', _, c'', ev_of_run hI, ev_of_run hJ, ?_⟩⟩))))
-    rintro ⟨k, hk, h1, h2⟩
-    exact hnoc k h1.1 h2.1 ((crash_reading (dR := dR) (dom := dom)).mpr hk)
+  · refine Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inl ⟨c, c', _, _, ev_of_run hJ, ev_of_run hI, ?_⟩⟩))))
+    rcases hgive with ⟨hctx, hofhw⟩ | ⟨c₁, h, a, rfl⟩ | ⟨c₁, h, rfl⟩
+    · exact Or.inl ⟨(ctx_of_run hR hI).trans hctx, by rw [readStep_ofHw]; exact hofhw⟩
+    · exact Or.inr (Or.inl ⟨c₁, toHandle h, _, rfl⟩)
+    · exact Or.inr (Or.inr ⟨c₁, toHandle h, rfl⟩)
+  · exact Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hij, Or.inr ⟨c, c', _, c'', ev_of_run hI, ev_of_run hJ⟩⟩))))
 
 /-- A's happens-before on the steps of a run is part of B's on its reading. -/
 theorem stepHb_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
