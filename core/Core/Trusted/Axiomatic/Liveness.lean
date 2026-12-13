@@ -201,23 +201,20 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
     ∃ m, n ≤ m ∧ ((xs (m + 1)).AdvancesIn (fun d => outside d && !device d) c (xs m).size ∨
       (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c)
 
-/-- Availability in B, counted in steps of A (`Ev.endsStep`: an instruction is one step, as are the events of
-    the outside and the hardware). Once a context of the program is started since the last crash and is in a
-    domain with share `n` (at its last action, or where it was started when it has not acted yet), every execution in `E` it reaches without a crash and without having
-    ended since extends again, without a crash or a fault and by at most `n` steps, to one in `E` in which the context
-    advances with a synchronising event. And on every infinite chain of executions in `E` fair with bound `b`,
-    such a context advances or waits for the outside (`WaitingB`) within `n * b` steps, unless the machine
-    crashes or the context can never act again. -/
+/-- Availability in B, counted in steps of A: a context started since the last crash in a domain with
+    share `n > 0` extends by at most `n` steps to a synchronising event, and on `b`-fair chains advances
+    or waits within `n * b` steps from the last crash, fault or register fault on. -/
 def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device : Ctx → Bool) (share : Nat → Option Nat) :
     Prop :=
-  (∀ x, E x → ∀ c d n, outside c = false → share d = some n → x.StartedThisStart c →
+  (∀ x, E x → ∀ c d n, outside c = false → share d = some n → 0 < n → x.StartedThisStart c →
     ∀ y, E y → x.Extends y → (∀ i, x.size ≤ i → y.event i ≠ some .crash) → y.NotEnded c → y.CurrentDomain c d →
     y.WaitingB code hw device c ∨
     ∃ z, E z ∧ y.Extends z ∧ z.stepsIn (fun d => outside d && !device d) y.size z.size < n ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧
       (∀ l v, z.event i ≠ some (.fault l v)) ∧ ∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧
       ∃ i, y.size ≤ i ∧ z.AdvancesIn (fun d => outside d && !device d) c i) ∧
   ∀ b xs, ChainB E xs → BoundedFairChainB E (fun d => outside d && !device d) b xs → 0 < b →
-    (∃ N, ∀ m, N ≤ m → chainEvent xs m ≠ some .crash) → ∀ k c d n, outside c = false → share d = some n →
+    ∀ N, (∀ m, N ≤ m → chainEvent xs m ≠ some .crash ∧ (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
+      ∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) → ∀ k, N ≤ k → ∀ c d n, outside c = false → share d = some n → 0 < n →
     (xs k).CurrentDomain c d → (xs k).NotEnded c →
     ∃ m, k ≤ m ∧ chainSteps xs (fun d => outside d && !device d) k m < n * b ∧
       ((xs (m + 1)).AdvancesIn (fun d => outside d && !device d) c (xs m).size ∨

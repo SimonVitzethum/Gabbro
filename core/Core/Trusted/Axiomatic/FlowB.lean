@@ -96,7 +96,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       x.DomainAt c (nextIndex x evs) dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
         (ShadowVisits.clearFor x (nextIndex x evs) dm ((Shadow.applyFaults x (nextIndex x evs) sh).step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-          (ins.memWords (fun r => (t.cap r).base) t.addr)) ins t t')
+          (ins.memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64)) ins t t')
         evs u sh' rest →
       ShadowVisits x code hw c t sh evs u sh' rest
   | emit {t t' u : TCtl} {sh sh' : Shadow Nat} {ins : Instr} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)}
@@ -105,7 +105,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t' → x.DomainAt c i dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
         (ShadowVisits.clearForEv x i dm ((Shadow.applyFaults x i sh).step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-          (ins.memWords (fun r => (t.cap r).base) t.addr)) e ins t t')
+          (ins.memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64)) e ins t t')
         evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, e) :: evs) u sh' rest
   | tick {t u : TCtl} {sh sh' : Shadow Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
@@ -178,18 +178,17 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
     ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, .endCtx c) :: rest) → u.owed = none →
     code.instr u.pc = some .stop → ((sh.at u.pc).course ||| (sh.at u.pc).inLab .stop) = 0
 
-/-- Current answers in B, as in A: every arrival an effect of a context of the program depends on, through data
-    or control, is the one the context took last for its question. -/
+/-- Current answers in B, as in A; the clock's timeline phantom (`x.size + 1`) is current itself. -/
 def AnswersCurrentB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) : Prop :=
   (∀ x, E x → ∀ c evs u sh i e rest ins w t', outside c = false → x.EventsOf c evs →
     ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, e) :: rest) → u.owed = none →
     code.instr u.pc = some ins → Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
     ∀ j ∈ (sh.at u.pc).deps ins (fun m => ((u.msg m).map Prod.fst).toList),
-      ∃ c' msg, x.event j = some (.recv c' msg) ∧ sh.taken msg.qid = some j) ∧
+      j = x.size + 1 ∨ ∃ c' msg, x.event j = some (.recv c' msg) ∧ sh.taken msg.qid = some j) ∧
   ∀ x, E x → ∀ c evs u sh i rest, outside c = false → x.EventsOf c evs →
     ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, .endCtx c) :: rest) → u.owed = none →
     code.instr u.pc = some .stop →
     ∀ j ∈ (sh.at u.pc).deps .stop (fun m => ((u.msg m).map Prod.fst).toList),
-      ∃ c' msg, x.event j = some (.recv c' msg) ∧ sh.taken msg.qid = some j
+      j = x.size + 1 ∨ ∃ c' msg, x.event j = some (.recv c' msg) ∧ sh.taken msg.qid = some j
 
 end Gabbro.Core.Axiomatic
