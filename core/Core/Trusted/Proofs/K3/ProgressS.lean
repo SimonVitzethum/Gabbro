@@ -400,7 +400,6 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
           rcases hm2 with hthread | hcrash
           · exact ⟨m, hm1, hthread⟩
           · exact ((hN m (by omega)).2.2 hcrash).elim
-        obtain ⟨m0, hm0⟩ := hex
         set m0' := Nat.find hex with hm0'_def
         have hm0' : a ≤ m0' ∧ (lb m0').thread = some 0 := Nat.find_spec hex
         refine ⟨m0', hm0'.1, hm0'.2, ?_⟩
@@ -414,7 +413,6 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
           rcases hm2 with hthread | hcrash
           · exact ⟨m, hm1, hthread⟩
           · exact ((hN m (by omega)).2.2 hcrash).elim
-        obtain ⟨m1, hm1⟩ := hex
         set m1' := Nat.find hex with hm1'_def
         have hm1' : mv + 1 ≤ m1' ∧ (lb m1').thread = some 0 := Nat.find_spec hex
         refine ⟨m1', by omega, hm1'.2, ?_⟩
@@ -470,7 +468,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
       cases hk
       obtain ⟨-, hrax1, rfl, -, -, -, -⟩ := hclass
       refine Or.inl ⟨1, tm.args, r, [], ?_, Or.inl ?_⟩
-      · rw [hrax1]
+      · rw [← hem_def, hrax1]
       · have hout : (M0.simage p0).io.output 1 tm.args =
             some (tm.args.getD 0 0, tm.args.getD 1 0, tm.args.getD 2 0) :=
           congrFun p0_io_one.1 tm.args
