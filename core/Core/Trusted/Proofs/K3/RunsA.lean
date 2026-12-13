@@ -244,4 +244,210 @@ theorem allowed_emit {e : Option CEv} (he : P0EvForm e) :
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))))))
 
+/-- An outside step at `p0` is a receive of context `0`, a crash, or a write-back: the outside
+    parties of `p0` are none, so no outside access, allocation, grant or share stands, and a
+    fault is excluded by the hardware. -/
+theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false) {s : State} (hs : P0RefInv s) {r : Step}
+    (hOut : OutsideStep (M0.decl p0) h h.confined h.faults h.crashes s r) :
+    (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
+    ∃ l, r = .writeBack l := by
+  obtain ⟨hout, hqlab, -, -, -, -, -, -, -, -, -⟩ := p0_declAt
+  cases r <;> simp only [OutsideStep, hout, hf, Bool.false_eq_true, false_and] at hOut
+  · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
+    · have hst := hOut.1
+      rw [hs.1] at hst
+      simp only [decide_eq_true_eq] at hst
+      exact hst
+    · have hl := hOut.2.1
+      rw [hqlab] at hl
+      exact hl
+  · exact Or.inr (Or.inl rfl)
+  · exact Or.inr (Or.inr ⟨_, rfl⟩)
+
+/-- Step classification at `p0`: from an invariant state, a step of machine A at `p0` under
+    fault-free hardware keeps the invariant, its event is a send, a jump, a receive, a crash,
+    a write-back, a transient run or noise, and the reference steps it emits are allowed. -/
+theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) {e : Option CEv} {v : CSys}
+    (hstep : CStep (M0.code p0) (M0.decl p0) h u e v) :
+    P0Inv v ∧ P0EvForm e ∧ (∀ st ∈ CEv.emit e, AllowedStep st) := by
+  obtain ⟨href, hpcInv, hpcOther, hctlInv⟩ := hu
+  cases hstep with
+  | act hfin hout hstarted hended hinstr hexec =>
+    have hc0 := p0_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
+    subst hc0
+    obtain ⟨hctlReg0, hctlLab0, -, -, -, -, -, -, hctl0⟩ := hctlInv 0 0
+    have haj := ctl_atJoin_fields hctl0 (M0.code p0)
+    have hregA : ((u.ctl 0).atJoin (M0.code p0)).reg 0 = 0 := (haj.2.1 0).trans hctlReg0
+    have hlabA : ((u.ctl 0).atJoin (M0.code p0)).lab 0 = 0 := (haj.2.2.1 0).trans hctlLab0
+    have hctlLabA : ((u.ctl 0).atJoin (M0.code p0)).ctlLab = 0 := by
+      simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
+    obtain (⟨hpc0, rfl⟩ | ⟨-, rfl⟩) := p0_code_instr_cases _ _ hinstr
+    · cases hexec
+      refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+      · exact p0RefInv_tick href _ _
+      · refine Or.inr ?_
+        rw [updAtSelf]
+        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 1
+        rw [haj.1, hpc0]
+      · intro c hcne
+        rw [updAtOther _ _ hcne]
+        exact hpcOther c hcne
+      · intro c r
+        by_cases hc0' : c = 0
+        · subst hc0'
+          rw [updAtSelf]
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          · show ((u.ctl 0).atJoin (M0.code p0)).reg r = 0
+            rw [haj.2.1 r]
+            exact (hctlInv 0 r).1
+          · show ((u.ctl 0).atJoin (M0.code p0)).lab r = 0
+            rw [haj.2.2.1 r]
+            exact (hctlInv 0 r).2.1
+          · show ((u.ctl 0).atJoin (M0.code p0)).rel r = false
+            rw [haj.2.2.2.1 r]
+            exact (hctlInv 0 r).2.2.1
+          · show ((u.ctl 0).atJoin (M0.code p0)).cap r = noCap
+            rw [haj.2.2.2.2.1 r]
+            exact (hctlInv 0 r).2.2.2.1
+          · show ((u.ctl 0).atJoin (M0.code p0)).msg r = none
+            rw [haj.2.2.2.2.2.1 r]
+            exact (hctlInv 0 r).2.2.2.2.1
+          · show (u.ctl 0).capLab r = 0
+            exact (hctlInv 0 r).2.2.2.2.2.1
+          · show (u.ctl 0).msgLab r = 0
+            exact (hctlInv 0 r).2.2.2.2.2.2.1
+          · show (u.ctl 0).taken r = 0
+            exact (hctlInv 0 r).2.2.2.2.2.2.2.1
+          · show ((u.ctl 0).atJoin (M0.code p0)).ctl = []
+            exact haj.2.2.2.2.2.2
+        · rw [updAtOther _ _ hc0']
+          exact hctlInv c r
+      · refine Or.inl ⟨_, _, _, ?_⟩
+        simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel_zero_zero,
+          authMsg, visibleTo]
+      · apply allowed_emit
+        refine Or.inl ⟨_, _, _, ?_⟩
+        simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel_zero_zero,
+          authMsg, visibleTo]
+    · cases hexec
+      refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+      · exact p0RefInv_tick href _ _
+      · refine Or.inl ?_
+        rw [updAtSelf]
+        rfl
+      · intro c hcne
+        rw [updAtOther _ _ hcne]
+        exact hpcOther c hcne
+      · intro c r
+        by_cases hc0' : c = 0
+        · subst hc0'
+          rw [updAtSelf]
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          · show ((u.ctl 0).atJoin (M0.code p0)).reg r = 0
+            rw [haj.2.1 r]
+            exact (hctlInv 0 r).1
+          · show ((u.ctl 0).atJoin (M0.code p0)).lab r = 0
+            rw [haj.2.2.1 r]
+            exact (hctlInv 0 r).2.1
+          · show ((u.ctl 0).atJoin (M0.code p0)).rel r = false
+            rw [haj.2.2.2.1 r]
+            exact (hctlInv 0 r).2.2.1
+          · show ((u.ctl 0).atJoin (M0.code p0)).cap r = noCap
+            rw [haj.2.2.2.2.1 r]
+            exact (hctlInv 0 r).2.2.2.1
+          · show ((u.ctl 0).atJoin (M0.code p0)).msg r = none
+            rw [haj.2.2.2.2.2.1 r]
+            exact (hctlInv 0 r).2.2.2.2.1
+          · show (u.ctl 0).capLab r = 0
+            exact (hctlInv 0 r).2.2.2.2.2.1
+          · show (u.ctl 0).msgLab r = 0
+            exact (hctlInv 0 r).2.2.2.2.2.2.1
+          · show (u.ctl 0).taken r = 0
+            exact (hctlInv 0 r).2.2.2.2.2.2.2.1
+          · show ((u.ctl 0).atJoin (M0.code p0)).ctl = []
+            exact haj.2.2.2.2.2.2
+        · rw [updAtOther _ _ hc0']
+          exact hctlInv c r
+      · refine Or.inr (Or.inl ⟨_, _, _, ?_⟩)
+        simp only [visibleTo]
+      · apply allowed_emit
+        refine Or.inr (Or.inl ⟨_, _, _, ?_⟩)
+        simp only [visibleTo]
+  | env hfin houtStep =>
+    rcases outsideStep_p0_class hf href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
+    · subst hc0
+      refine ⟨⟨p0RefInv_recv href hl hp, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
+      · exact Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
+      · apply allowed_emit
+        exact Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
+    · refine ⟨⟨p0RefInv_crash href, ?_, ?_, ?_⟩, ?_, ?_⟩
+      · refine Or.inl ?_
+        show (Ctl.init (M0.code p0) 0).pc = 0
+        simp only [Ctl.init, p0_code_entry]
+      · intro c _
+        show (Ctl.init (M0.code p0) c).pc = 0
+        simp only [Ctl.init, p0_code_entry]
+      · intro c r
+        refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · apply allowed_emit
+        exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+    · refine ⟨⟨p0RefInv_writeBack href l, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
+      · apply allowed_emit
+        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
+  | spec hfin hout hstarted hended hpcEq hwin htrans =>
+    have hc0 := p0_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
+    subst hc0
+    refine ⟨⟨?_, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
+    · exact p0RefInv_spec href _ _ _ _ _ _ _
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, rfl, ?_⟩)))))
+      rw [hpcEq]
+      exact hpcInv
+    · apply allowed_emit
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, rfl, ?_⟩)))))
+      rw [hpcEq]
+      exact hpcInv
+  | noise hfin htouches =>
+    refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
+    · apply allowed_emit
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
+  | glitch hfin hcpu hout hstarted hended =>
+    rw [hc] at hcpu
+    cases hcpu
+
+/-- Reachable-state classification at `p0` (`a_class`): by induction on the run, the end state
+    keeps the invariant, every event of the run is a classified event, and every reference step
+    the run emits is allowed. -/
+theorem a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+    ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, P0Inv s →
+    ReachesBy (CStep (M0.code p0) (M0.decl p0) h) s es u →
+    P0Inv u ∧ (∀ e ∈ es, P0EvForm e) ∧ (∀ st ∈ emitted CEv.emit es, AllowedStep st) := by
+  intro s es u hs hr
+  induction hr with
+  | refl s => exact ⟨hs, fun e he => by cases he, fun st hst => by cases hst⟩
+  | cons e hstep _ ih =>
+    obtain ⟨hinv, hev, hemit⟩ := cstep_p0_class hf hc hs hstep
+    obtain ⟨ihinv, ihevs, ihsteps⟩ := ih hinv
+    refine ⟨ihinv, ?_, ?_⟩
+    · intro e' he'
+      simp only [List.mem_cons] at he'
+      rcases he' with rfl | he'
+      · exact hev
+      · exact ihevs e' he'
+    · intro st hst
+      simp only [emitted, List.flatMap_cons, List.mem_append] at hst
+      rcases hst with hst | hst
+      · exact hemit st hst
+      · exact ihsteps st hst
+
+/-- The reachable states and steps of `M0` at `p0` under hardware satisfying its rows. -/
+theorem a_class_p0 {h : Hw} (hrows : M0.rowsHold p0 h) {es : List (Option CEv)} {u : CSys}
+    (hr : ReachesBy (M0.step p0 h) (M0.init p0) es u) :
+    P0Inv u ∧ (∀ e ∈ es, P0EvForm e) ∧ (∀ st ∈ emitted CEv.emit es, AllowedStep st) := by
+  obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
+  exact a_class hf hc p0Inv_init hr
+
 end Gabbro.Core.Goal
