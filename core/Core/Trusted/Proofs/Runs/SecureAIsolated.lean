@@ -23,6 +23,7 @@ namespace Gabbro.Core.Ref
 @[reducible] def hwIso : Hw := { aHw with isolated := fun d => if d = 0 then false else true }
 
 /-- A step labelled by an action of `c` starts from a state in which `c` is started: only `CStep.act`
+    produces such a label. -/
 theorem started_of_act_iso {u : CSys} {c : Ctx} {r : Option Step} {v : Bool} {d cell w : Nat} {t : CSys}
     (h : CStep aCode declIso hwIso u (some (.act c r v d cell w)) t) : u.ref.started c = true := by
 
