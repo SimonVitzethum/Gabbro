@@ -408,9 +408,8 @@ theorem recv_step_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         have hun : CEv.untimed (.env (.recv 0 m')) = .env (.recv 0 m') := rfl
         have hro : readsOthers (M0.code p0) u (.env (.recv 0 m')) = false := rfl
         have h2 : (some (recvLabel m) : Option (CEv × Bool)) =
-            some (.env (.recv 0 m'), false) := by
-          rw [hl]
-          simp only [Option.map_some, hun, hro]
+            some (.env (.recv 0 m'), false) :=
+          hl.trans (congrArg some (Prod.ext hun hro))
         simp only [recvLabel, Option.some.injEq, Prod.mk.injEq, CEv.env.injEq, Step.recv.injEq] at h2
         obtain ⟨⟨-, rfl⟩, -⟩ := h2
         rfl
