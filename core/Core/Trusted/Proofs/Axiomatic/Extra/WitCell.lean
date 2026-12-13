@@ -91,4 +91,13 @@ theorem indepTyped : (∀ j, j < bLegCount → j ≠ 26 → (bFullList (xCell 0 
     cases hly
   · cases heq
 
+/-- Satisfiable: a two-word cell under the total layout, written at offset one, is typed on B. -/
+theorem totalLayoutTyped_erfuellbar :
+    ∃ x : Execution, Typed x ∧
+      x.event 0 = some (.alloc 0 0 2 0 0 0 .data 0 0 (fun _ => some (0, 1))) ∧
+      x.event 1 = some (.access hC ⟨0, .write, 1, .na, 7, none, 1, 0, 0⟩ none 0) := by
+  exact ⟨Execution.ofList
+    [.alloc 0 0 2 0 0 0 .data 0 0 (fun _ => some (0, 1)), .access hC ⟨0, .write, 1, .na, 7, none, 1, 0, 0⟩ none 0]
+    (fun _ => 0), typed_of rfl, rfl, rfl⟩
+
 end Gabbro.Core.Axiomatic

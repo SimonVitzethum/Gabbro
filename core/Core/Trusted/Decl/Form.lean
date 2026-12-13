@@ -24,6 +24,9 @@ namespace Gabbro.Core.Ref
 def isWordChar (ch : Char) : Bool :=
   ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160)
 
+/-- A separator character is whitespace, vertical tab, form feed or a non-breaking space, and never a character of a word. -/
+def isSepChar (ch : Char) : Bool := !isWordChar ch && (ch.isWhitespace || ch.toNat = 11 || ch.toNat = 12 || ch.toNat = 160)
+
 /-- A token of an expression: a word, an operation, a parenthesis, or a character no expression has. -/
 inductive Tok where
   | word (w : List Char)
@@ -48,7 +51,7 @@ def tokStep (st : List Tok × List Char) (ch : Char) : List Tok × List Char :=
     else if ch == ')' then (Tok.rp :: ts, [])
     else match opOfChar ch with
       | some o => (Tok.op o :: ts, [])
-      | none => (if ch.isWhitespace then ts else Tok.bad :: ts, [])
+      | none => (if isSepChar ch then ts else Tok.bad :: ts, [])
 
 /-- The tokens of an expression text. -/
 def tokenize (cs : List Char) : List Tok :=
@@ -146,30 +149,33 @@ inductive LineForm where
   | endL
 
 /-- The block form of a line with a brace: `if r {` and `while r {` open a block, `} else {` turns an `if`
-    to its other branch, `}` closes a block; any other line with a brace is bad. -/
-def blockForm (opens closes : Bool) (words : List (List Char)) : LineForm :=
+    to its other branch, `}` closes a block; a line with a brace count other than (1, 0), (0, 1) or (1, 1) is bad. -/
+def blockForm (opens closes : Nat) (words : List (List Char)) : LineForm :=
   match opens, closes, words with
-  | true, false, [w, r] =>
+  | 1, 0, [w, r] =>
     if w == "if".toList then .ifL (parseOperand r)
     else if w == "while".toList then .whileL (parseOperand r) else .bad
-  | true, true, [w] => if w == "else".toList then .elseL else .bad
-  | false, true, [] => .endL
+  | 1, 1, [w] => if w == "else".toList then .elseL else .bad
+  | 0, 1, [] => .endL
   | _, _, _ => .bad
 
-/-- Read one program line: a block line where it has a brace, an assignment where it has `=`, otherwise
-    an instruction form; a line of no words is empty, any other line is bad (so is a declaration line,
-    which only the header may hold). -/
+/-- Read one program line: a block line where it has a brace, an assignment where it has `=` and one unparenthesised word before it, otherwise an instruction form of word and separator characters only; a line of no words is empty, any other line is bad (so is a declaration line, which only the header may hold). -/
 def classifyLine (line : List Char) : LineForm :=
   let words := splitChars (fun ch => !isWordChar ch) line
-  if line.contains '{' || line.contains '}' then blockForm (line.contains '{') (line.contains '}') words
+  if line.contains '{' || line.contains '}' then blockForm (line.countP (· == '{')) (line.countP (· == '}')) words
   else if line.contains '=' then
     match splitChars (fun ch => !isWordChar ch) (line.takeWhile (· != '=')),
         parseWholeExpr ((line.dropWhile (· != '=')).drop 1) with
-    | [r], some e => .assign (parseOperand r) e
+    | [r], some e =>
+      if (line.takeWhile (· != '=')).all (fun ch => isWordChar ch || isSepChar ch) then
+        .assign (parseOperand r) e
+      else .bad
     | _, _ => .bad
-  else match parseLine line with
+  else if line.all (fun ch => isWordChar ch || isSepChar ch) then
+    match parseLine line with
     | some s => .atom s
     | none => if words.isEmpty then .empty else .bad
+  else .bad
 
 /-- The raw lines of a program text, after literals and comments are stripped. -/
 def rawLines (text : String) : List (List Char) := splitCharsAll (· == '\n') (stripText 0 text.toList)

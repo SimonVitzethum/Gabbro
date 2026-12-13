@@ -39,9 +39,9 @@ theorem secretLayout_fits : ∀ off ty w, secretLayout off = some (ty, w) → of
 
 theorem secretRun_memorySafe : MemorySafe (State.empty fun _ => 0) secretRun := by
   unfold MemorySafe secretRun
-  exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), secretLayout_fits, fun h => (by cases h), fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
+  exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h), fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl,
-      rfl, fun _ => rfl⟩
+      rfl, fun _ => rfl, Nat.le_refl 1⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩
     (allSteps_step True.intro
@@ -118,5 +118,27 @@ theorem secretRun_erfuellbar : ABundle trivialDecl hwZero (State.empty fun _ => 
       secretRun_typed, ?_, ?_, secretRun_stores, ?_, secretRun_reads⟩, ?_, protocolsKept_none, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals exact True.intro
+
+/-- The handle of the cell of the total-layout run. -/
+def totalCap : Cap := { loc := 10, gen := 0, write := true }
+
+/-- The write of the second word of the total-layout run. -/
+def totalEv : Event :=
+  { ctx := 0, kind := .write, loc := 11, order := .na, value := 7, rf := none, width := 1, ty := 0, label := 0 }
+
+/-- A cell of two words under the total layout, written at offset one word. -/
+def totalRun : Run :=
+  [.alloc 0 10 2 0 .data 0 0 (fun _ => some (0, 1)) false, .access 0 totalCap totalEv none 0]
+
+/-- Satisfiable: a two-word cell under the total layout, written at offset one, is memory-safe on A. -/
+theorem totalLayoutRun_memorySafe_erfuellbar :
+    MemorySafe (State.empty fun _ => 0) totalRun ∧ totalEv.loc = 11 ∧ totalEv.width = 1 ∧ totalEv.ty = 0 := by
+  refine ⟨?_, rfl, rfl, rfl⟩
+  unfold MemorySafe totalRun
+  exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), fun h => (by cases h),
+      fun _ _ hd => (by cases hd)⟩
+    (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, by show (10 : Nat) ≤ 11; omega,
+      by show (11 : Nat) < 10 + 2; omega, fun _ => rfl,
+      rfl, fun _ => rfl, by show (11 - 10 + 1 : Nat) ≤ 2; omega⟩ (allSteps_done _))
 
 end Gabbro.Core.Ref
