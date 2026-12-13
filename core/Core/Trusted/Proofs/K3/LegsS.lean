@@ -31,7 +31,7 @@ theorem op_none_elim {tr : S.STrace} {i : Nat} {o : S.SOpV} (h : tr.op (M0.simag
 theorem no_givesWith {tr : S.STrace} {k base g : Nat} {w : Bool} :
     ¬ S.GivesWith tr (M0.simage p0) k base g w := by
   intro hg
-  rcases hg with ⟨-, -, halloc, -, -⟩ | ⟨-, -, hop, -⟩ | ⟨-, -, hop, -, -, -⟩
+  rcases hg with ⟨-, -, halloc, -, -⟩ | ⟨-, -, hop, -⟩ | ⟨-, -, hop, -, -, -, -⟩
   · exact tr_alloc_false halloc
   · exact op_none_elim hop
   · exact op_none_elim hop
@@ -42,12 +42,12 @@ theorem no_holdsWith {tr : S.STrace} {k base i : Nat} {w : Bool} :
   intro h
   induction h with
   | given _ _ hg _ _ => exact no_givesWith hg
-  | stopped _ _ _ _ ih _ => exact ih
+  | stopped _ _ _ _ _ ih _ => exact ih
 
 /-- No region is live at any step of any trace of the image of `p0`. -/
 theorem no_liveAt {tr : S.STrace} {c i : Nat} : ¬ S.LiveAt tr (M0.simage p0) c i := by
   intro h
-  obtain ⟨-, -, -, halloc, -⟩ := h
+  obtain ⟨-, -, -, halloc, -, -, -⟩ := h
   exact tr_alloc_false halloc
 
 /-- Memory safety for runs of the image of `p0`. -/
@@ -60,9 +60,9 @@ theorem k3_s_memSafe {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
     exact (tr_alloc_false halloc).elim
   · intro c base size label b n halloc
     exact (tr_alloc_false halloc).elim
-  · intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hop
+  · intro c1 c2 b n size l k p1 ly size2 l2 k2 p2 ly2 _ _ hop _
     exact (op_none_elim hop).elim
-  · intro i j s s' k k' n n' args args' r r' ps ps' a len a' len' _ _ hi _ hj hmaps
+  · intro i j s s' k k' n n' args args' r r' ps ps' a len a' len' _ _ hi _ hmaps _
     obtain ⟨-, hclass⟩ := (s_trace_class hos hhw hrun).2 i s (.call k n args r ps) hi
     obtain ⟨-, rfl, -, -, -, -, -⟩ := hclass
     rw [p0_io_one.2.2.2.2.2.2.1 args r] at hmaps
@@ -75,14 +75,15 @@ theorem k3_s_memSafe {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
   · intro i a hacc
     rw [tr_access_none hos hhw hrun i] at hacc
     cases hacc
-  · intro i s k n args r ps hi w hcase hlen
+  · intro i s k n args r ps a len hi w hcase hlen
     obtain ⟨-, hclass⟩ := (s_trace_class hos hhw hrun).2 i s (.call k n args r ps) hi
     obtain ⟨-, rfl, -, -, -, -, hg4⟩ := hclass
     rcases hcase with ⟨hreads, -⟩ | ⟨hfills, -⟩
     · rw [p0_io_one.2.2.2.2.2.2.2.1 args] at hreads
       simp only [Option.some.injEq, Prod.mk.injEq] at hreads
-      rw [hg4] at hreads
-      omega
+      obtain ⟨-, hlen2⟩ := hreads
+      rw [hg4] at hlen2
+      exact absurd hlen (by omega)
     · rw [p0_io_one.2.2.1 args] at hfills
       cases hfills
   · intro i s k a hi
@@ -211,9 +212,9 @@ theorem k3_s_confined {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     (hrun : S.SRun (M0.simage p0) os hw (S.SState.start os) tr s) :
     S.Confined tr (M0.simage p0) hw := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i k to base keep w _ hop
+  · intro i k dst base keep w _ hop
     exact (op_none_elim hop).elim
-  · intro i s k n args r ps to base size w hi hg
+  · intro i s k n args r ps dst base size w hi hg
     obtain ⟨-, hclass⟩ := (s_trace_class hos hhw hrun).2 i s (.call k n args r ps) hi
     obtain ⟨-, rfl, -, -, -, -, -⟩ := hclass
     rw [p0_io_one.2.2.2.2.1 args] at hg
@@ -223,7 +224,7 @@ theorem k3_s_confined {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     rcases hends with ⟨-, hop⟩ | hop
     · exact (op_none_elim hop).elim
     · exact (op_none_elim hop).elim
-  · intro i k to base keep w _ hop
+  · intro i k dst base keep w _ hop
     exact (op_none_elim hop).elim
   · intro i j hstops
     obtain ⟨s0, k0, n, args, r, ps, t0, hi, hio, -, -, -⟩ := hstops
@@ -301,10 +302,11 @@ theorem k3_s_ctxKnown {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
       obtain ⟨st, e⟩ := p
       obtain ⟨hinvst, -⟩ := (s_trace_class hos hhw hrun).2 i st e hi
       simp only [STrace.threadAt, hi] at ht
+      change st.threads k = some t at ht
       by_cases hk0 : k = 0
       · subst hk0
         refine ⟨0, ?_⟩
-        rw [(hinvst.2 t ht).1, p0_simage_ctxOf]
+        rw [(hinvst.2.1 t ht).1, p0_simage_ctxOf]
         rfl
       · rw [hinvst.1 k hk0] at ht
         cases ht
@@ -336,18 +338,19 @@ theorem k3_s_cryptoHygiene {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract 
   · intro i a c hacc
     rw [tr_access_none hos hhw hrun i] at hacc
     cases hacc
-  · intro i s k n args r ps to base size w hi hg
+  · intro i s k n args r ps dst base size w hi hg
     obtain ⟨-, hclass⟩ := (s_trace_class hos hhw hrun).2 i s (.call k n args r ps) hi
     obtain ⟨-, rfl, -, -, -, -, -⟩ := hclass
     rw [p0_io_one.2.2.2.2.1 args] at hg
     cases hg
-  · intro i s k n args r ps a len hi hreads x c _ _
+  · intro i s k n args r ps a len hi hreads x c hle hlt
     obtain ⟨-, hclass⟩ := (s_trace_class hos hhw hrun).2 i s (.call k n args r ps) hi
     obtain ⟨-, rfl, -, -, -, -, hg4⟩ := hclass
     rw [p0_io_one.2.2.2.2.2.2.2.1 args] at hreads
     simp only [Option.some.injEq, Prod.mk.injEq] at hreads
-    rw [hg4] at hreads
-    omega
+    obtain ⟨-, hlen2⟩ := hreads
+    rw [hg4] at hlen2
+    exact absurd hlt (by omega)
   · intro i key nonce p hop
     exact (op_none_elim hop).elim
   · intro i s k rip d kr a hi hmac
@@ -363,7 +366,7 @@ theorem k3_s_cryptoHygiene {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract 
     exact (op_none_elim hop).elim
   · intro i key dest j s party ad hop
     exact (op_none_elim hop).elim
-  · intro i key dest j s k n args r ps to base size w hop
+  · intro i key dest j s k n args r ps dst base size w hop
     exact (op_none_elim hop).elim
 
 /-- Constant time for runs of the image of `p0`: no declared duration. -/
@@ -381,7 +384,7 @@ theorem k3_s_budgetsMet {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
     (hrun : S.SRun (M0.simage p0) os hw (S.SState.start os) tr s) :
     S.BudgetsMet tr (M0.simage p0) := by
   intro d b hbudget
-  rw [p0_decl_fields.2.2.1 d] at hbudget
+  rw [p0_decl_fields.2.1 d] at hbudget
   cases hbudget
 
 /-- Hold limits for runs of the image of `p0`: none declared. -/
