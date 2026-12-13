@@ -31,15 +31,25 @@ theorem cite_current {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     rw [← hnr]
     exact recv_facts (dR := dR) dom run i (Nat.le_of_lt hi) c msg.qid
   obtain ⟨_, j, hj, hrj, hnoj, hmax⟩ := hrf
-  obtain ⟨hal, hae⟩ := answerIndex_spec ha
+  have hjp : (readRun (State.empty dom dR) [] (run.take i))[j]? = some (.recv c (toMessage msg)) := by
+    rw [← reading_get_prefix _ run hj (Nat.le_of_lt hi)]
+    exact reading_at_step hrj
+  obtain ⟨hal, hae⟩ : a < (readRun (State.empty dom dR) [] (run.take i)).length ∧
+      (readRun (State.empty dom dR) [] (run.take i))[a]? = some (.recv c (toMessage msg)) := by
+    rcases answerIndex_spec ha with hsp | ⟨-, ha2⟩
+    · exact hsp
+    · exfalso
+      obtain ⟨k, hk, hkr, -⟩ := answerIndex_some hjp
+      rw [ha] at hk
+      injection hk with hk'
+      subst hk'
+      have hkl := (List.getElem?_eq_some_iff.mp hkr).1
+      omega
   rw [readRun_take_length _ run (Nat.le_of_lt hi)] at hal
   have hae' : (readX dom dR run).event a = some (.recv c (toMessage msg)) := by
     show (readRun (State.empty dom dR) [] run)[a]? = _
     rw [reading_get_prefix _ run hal (Nat.le_of_lt hi)]
     exact hae
-  have hjp : (readRun (State.empty dom dR) [] (run.take i))[j]? = some (.recv c (toMessage msg)) := by
-    rw [← reading_get_prefix _ run hj (Nat.le_of_lt hi)]
-    exact reading_at_step hrj
   obtain ⟨k, hk, _, hjk⟩ := answerIndex_some hjp
   rw [ha] at hk
   cases hk

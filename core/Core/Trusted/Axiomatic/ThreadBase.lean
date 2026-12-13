@@ -108,10 +108,14 @@ def cellKindOf : Nat → CellKind
   | _ => .nonce
 /-- The answer index an event at `i` of context `c` names for the authorising question register `a`: none when
     no register is named; otherwise the newest answer to the question in `a` that `c` received before `i`
-    since the last crash, taken by the event itself, or the phantom index `x.size + 1` (past the last event,
-    so no receipt stands there) when there is no such answer, so an effect citing a missing answer fails
-    currency visibly instead of passing unauthorised. An answer is used where it is read, never kept for a
-    later decision. -/
+    since the last crash, taken by the event itself, or a phantom index `k > i` when there is no such
+    answer (every receipt of the question before `i` has a crash between it and `i`), so an effect citing
+    a missing answer fails currency visibly instead of passing unauthorised: `Current` at `k` would need
+    `Hb x k i`, impossible for `k > i`. Any `k > i` qualifies (the reading takes the index just past the
+    citing event; `x.size + 1` also qualifies), and the phantom form is stable under extension: it speaks
+    only of receipts before `i` and crashes between them and `i`, which `Extends` preserves, and `i < k`
+    does not change, whereas `x.size + 1` alone would move under every extension. An answer is used where
+    it is read, never kept for a later decision. -/
 def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j : Option Nat) : Prop :=
   match a with
   | none => j = none
@@ -119,8 +123,8 @@ def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j :
     (∃ k msg, j = some k ∧ x.event k = some (.recv c msg) ∧ msg.qid = t.reg q ∧ Hb x k i ∧ ¬ x.CrashBetween k i ∧
       ∀ k' msg', x.event k' = some (.recv c msg') → msg'.qid = t.reg q → Hb x k' i → ¬ x.CrashBetween k' i →
         k' = k ∨ Hb x k' k) ∨
-    (j = some (x.size + 1) ∧ ∀ k msg, x.event k = some (.recv c msg) → msg.qid = t.reg q → Hb x k i →
-      x.CrashBetween k i)
+    (∃ k, j = some k ∧ i < k ∧ ∀ k' msg, x.event k' = some (.recv c msg) → msg.qid = t.reg q → Hb x k' i →
+      x.CrashBetween k' i)
 /-- The value a read event returns: the value of the update it reads from (zero for an allocation or
     erasure), or zero when it names none. -/
 def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
