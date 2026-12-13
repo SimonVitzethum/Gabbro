@@ -287,16 +287,16 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · exact p0RefInv_tick href _ _
       · refine Or.inr ?_
-        rw [updAtSelf]
+        simp only [upd, ↓reduceIte]
         show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 1
         rw [haj.1, hpc0]
       · intro c hcne
-        rw [updAtOther _ _ hcne]
+        simp only [upd, hcne, ↓reduceIte]
         exact hpcOther c hcne
       · intro c r
         by_cases hc0' : c = 0
         · subst hc0'
-          rw [updAtSelf]
+          simp only [upd, ↓reduceIte]
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · show ((u.ctl 0).atJoin (M0.code p0)).reg r = 0
             rw [haj.2.1 r]
@@ -321,7 +321,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             exact (hctlInv 0 r).2.2.2.2.2.2.2.1
           · show ((u.ctl 0).atJoin (M0.code p0)).ctl = []
             exact haj.2.2.2.2.2.2
-        · rw [updAtOther _ _ hc0']
+        ·           simp only [upd, hc0', ↓reduceIte]
           exact hctlInv c r
       · refine Or.inl ⟨_, _, _, ?_⟩
         simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel_zero_zero,
@@ -334,15 +334,15 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · exact p0RefInv_tick href _ _
       · refine Or.inl ?_
-        rw [updAtSelf]
+        simp only [upd, ↓reduceIte]
         rfl
       · intro c hcne
-        rw [updAtOther _ _ hcne]
+        simp only [upd, hcne, ↓reduceIte]
         exact hpcOther c hcne
       · intro c r
         by_cases hc0' : c = 0
         · subst hc0'
-          rw [updAtSelf]
+          simp only [upd, ↓reduceIte]
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · show ((u.ctl 0).atJoin (M0.code p0)).reg r = 0
             rw [haj.2.1 r]
@@ -367,7 +367,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             exact (hctlInv 0 r).2.2.2.2.2.2.2.1
           · show ((u.ctl 0).atJoin (M0.code p0)).ctl = []
             exact haj.2.2.2.2.2.2
-        · rw [updAtOther _ _ hc0']
+        ·           simp only [upd, hc0', ↓reduceIte]
           exact hctlInv c r
       · refine Or.inr (Or.inl ⟨_, _, _, ?_⟩)
         simp only [visibleTo]
