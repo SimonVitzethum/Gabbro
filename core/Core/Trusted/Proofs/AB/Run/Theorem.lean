@@ -425,7 +425,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         have hcc : c' = c := hctx
         subst hcc
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, hep,
-          fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd), hpb, hps, hbnd⟩)))
+          fun b n hd => hdr b n ((empty_after_durRegion _ _ _).trans hd), hpos, hpb, hps, hbnd⟩)))
       | grant c' d cap a =>
         rw [hr] at ho hctx hep
         obtain ⟨_, hd, ⟨hheld, _⟩, ha, hdev⟩ := ho
