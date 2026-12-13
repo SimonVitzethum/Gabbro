@@ -305,8 +305,8 @@ theorem flatMap_eq_map_of_singleton {α β : Type} {f : α → List β} {g : α 
     stay where they are. -/
 theorem elaborateText_atoms {text : String} {ss : List Stmt}
     (hf : lineForms text = ss.map LineForm.atom) {pc : Nat} {s : Stmt} (hs : ss[pc]? = some s) :
-    (elaborateText text).instr pc = some (elaborateStmt (regNames text) s) := by
-  have hones : ∀ n ∈ (ss.map LineForm.atom).map (LineForm.size (regNames text) (tempBase text)),
+    (elaborateText text).instr pc = some (elaborateStmt (namedRegs text) s) := by
+  have hones : ∀ n ∈ (ss.map LineForm.atom).map (LineForm.size (namedRegs text) (tempBase text)),
       n = 1 := by
     intro n hn
     rw [List.map_map, List.mem_map] at hn
@@ -315,7 +315,7 @@ theorem elaborateText_atoms {text : String} {ss : List Stmt}
   have haddr := addrIn_ones hones
   have hlen : pc < ss.length := (List.getElem?_eq_some_iff.mp hs).1
   have hflat : placed text = (List.range ss.length).map fun i =>
-      ((some (elaborateStmt (regNames text) (ss[i]?.getD .stop)), some i) : Option Instr × Option Nat) := by
+      ((some (elaborateStmt (namedRegs text) (ss[i]?.getD .stop)), some i) : Option Instr × Option Nat) := by
     simp only [placed]
     rw [hf, List.length_map]
     apply flatMap_eq_map_of_singleton
@@ -334,7 +334,7 @@ theorem elaborateText_printText_instr {ss : List Stmt} (hss : ∀ s ∈ ss, Stmt
     {pc : Nat} {t : Stmt} (ht : StmtTextOk t)
     (hpc : (ss.map fun s => joinWords (printStmt s))[pc]? = some (joinWords (printStmt t))) :
     (elaborateText (printText ss)).instr pc =
-      some (elaborateStmt (regNames (printText ss)) t) := by
+      some (elaborateStmt (namedRegs (printText ss)) t) := by
   have hss0 : ss ≠ [] := by
     cases ss with
     | nil =>
