@@ -326,15 +326,26 @@ theorem stepsWithoutEndB_blocked_erfuellbar :
       rw [h1] at hi
       cases hi
   have hacts : (Execution.ofList [.ask 0 7] (fun _ => 0)).actsOf 0 = 0 := by
-    have h0 : ¬ ∃ d, (Execution.ofList [.ask 0 7] (fun _ => 0)).event 0 = some (.tick 0 d) := by
-      rintro ⟨d, hd⟩
-      have he : (Execution.ofList [.ask 0 7] (fun _ => 0)).event 0 = some (.ask 0 7) := rfl
-      rw [he] at hd
-      injection hd with hcontra
-      cases hcontra
+    have hd : ∀ i, ¬ decide (∃ d, (Execution.ofList [.ask 0 7] (fun _ => 0)).event i =
+        some (.tick 0 d)) = true := by
+      intro i hdec
+      obtain ⟨d, hd2⟩ := decide_eq_true_iff.mp hdec
+      cases i with
+      | zero =>
+        have he : (Execution.ofList [.ask 0 7] (fun _ => 0)).event 0 = some (.ask 0 7) := rfl
+        rw [he] at hd2
+        injection hd2 with hcontra
+        cases hcontra
+      | succ i =>
+        have he : (Execution.ofList [.ask 0 7] (fun _ => 0)).event (i + 1) = none := by
+          show ([Ev.ask 0 7] : List Ev)[i + 1]? = none
+          rw [List.getElem?_cons_succ, List.getElem?_nil]
+        rw [he] at hd2
+        cases hd2
     unfold Execution.actsOf
     rw [show (Execution.ofList [.ask 0 7] (fun _ => 0)).size = 1 from rfl, List.range_one,
-      List.filter_cons, if_neg (by simp only [decide_eq_true_eq]; exact h0)]
+      List.filter_cons_of_neg (p := fun i => decide (∃ d,
+        (Execution.ofList [.ask 0 7] (fun _ => 0)).event i = some (.tick 0 d))) (a := 0) (hd 0)]
     rfl
   exact ⟨fun x => x = Execution.ofList [.ask 0 7] (fun _ => 0), fun _ => 0, 0, 3,
     [Execution.ofList [.ask 0 7] (fun _ => 0)],
