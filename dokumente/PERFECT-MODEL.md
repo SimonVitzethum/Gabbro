@@ -486,6 +486,8 @@ theorem gabbro_confined :                       -- dependencies act only with gr
 - `ParallelBlock E` ranges over the `parallel for`, `parallel … and …` and `reduce` blocks of `E`; the checker
   decides that their branches write disjoint places, use no atomics and make no outside choice, so their end state
   is the same on every schedule and every target.
+- A context's course ends with its end (`endCtx`); an answer arriving afterwards is input to the run without
+  course effect, since the ended context takes no further program step.
 - `compile a` is the image the verified compiler makes from `a` (C10); `Verifies q h` checks a quote against a
   hash, `RunsImage m i` says machine `m` runs image `i` from its measured boot on. With the image gate, the
   attested machine has the whole promise of `gabbro_goal` for `E`.
@@ -634,7 +636,11 @@ of the compiler and the image.
   source effects (internal effects included) is pinned by the `Impl` rules and preserved by the derivation; where
   mapping a whole unit at one point would reverse a recorded effect against another context's effect, the unit is
   split there. Every unit has PROVED mover obligations (§3.6). A stretch with several visible points, or without
-  those obligations, is several units. Handlers and NMIs are cut by the same rule and are movers against the steps
+  those obligations, is several units. An answer arriving while an instruction of the context is open — after its
+  effect, or after its tick for a silent instruction, and before its touch — may stand inside that context's unit:
+  it is shown, it is not the unit's visible step, and the running instruction cannot read it (its reading point has
+  passed, which over B the tick's visibility also records: an arrival counts for a tick only before the running
+  instruction's reading point, since the previous instruction's). Handlers and NMIs are cut by the same rule and are movers against the steps
   of the unit they interrupt; their exclusion from a context is proved from the concrete mask, ownership and NMI
   semantics, never assumed from a local mask. Every `Impl` rule names its units and their mover proofs (registry,
   §3.1).
@@ -713,7 +719,10 @@ effect authorised by an earlier answer, a broken lock discipline, every violatio
 the legs of `GoalLegs` name. The step that ends the lifetime of a high value (scope exit, `consume`, release of its
 region, `take back`) overwrites its storage in registers, stack slots and memory as part of that step;
 this is what `Erasure` (§2.1) needs. From `Local` it is proved that no run takes an error step;
-`I` (§3.4) is `Impl` without them and with whole units. After B6/C9, the emitted image refines `Impl`, and through `Sim` `I`.
+`I` (§3.4) is `Impl` without them and with whole units. The environment of A answers a started context also after
+every started context of the program has ended, as B already allows; such answers change no context control
+state; the answer is recorded and forgotten at a crash, and no program step follows it except by a crash.
+After B6/C9, the emitted image refines `Impl`, and through `Sim` `I`.
 
 **Two independent semantics of the base calculus.** Every base construct is defined a second time, independently
 of `Impl`: a denotational semantics `Den` that maps a base program to its set of event structures over the memory

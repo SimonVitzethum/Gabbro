@@ -217,8 +217,8 @@ theorem two_irun2 {E : Nat → Prop} (hE : ∀ c, ¬ E c) {susp : List Nat} {evs
   rcases IdealRun.IRun.inv h with ⟨_, rfl, _⟩ | ⟨k, u, o, os', _, hs, _, _⟩ | ⟨c, ls, u, os', _, _, rest⟩
   · rfl
   · exfalso
-    rcases IdealRun.IStep.inv hs with ⟨c, ls, _, _, hp, hne, _, _⟩ | ⟨l, _, _, hst, _⟩
-    · rcases IdealRun.Path.inv hp with ⟨rfl, _⟩ | ⟨l, u', ms, _, hst, _, _⟩
+    rcases IdealRun.IStep.inv hs with ⟨c, ls, _, _, hne, ⟨n, hp0, _⟩, _⟩ | ⟨l, _, _, hst, _⟩
+    · rcases IdealRun.Path.inv hp0.path with ⟨rfl, _⟩ | ⟨l, u', ms, _, hst, _, _⟩
       · exact hne rfl
       · exact two_step2 hl hst
     · exact two_step2 hl hst
@@ -251,12 +251,13 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
   rw [hfilt] at hv
   rcases IdealRun.IRun.inv hr with ⟨_, rfl, _⟩ | ⟨k, u, o, os, rfl, hs, _, hr'⟩ | ⟨c, ls, u, os, _, _, rest⟩
   · cases hv
-  · rcases IdealRun.IStep.inv hs with ⟨c, ls, _, rfl, hp, hne, _, hdone⟩ | ⟨l, _, rfl, hst, hact⟩
-    · rcases IdealRun.Path.inv hp with ⟨rfl, _⟩ | ⟨l, u1, ms, rfl, hst, hP, hp'⟩
+  · rcases IdealRun.IStep.inv hs with ⟨c, ls, _, rfl, hne, ⟨n, hp0, _⟩, hdone⟩ | ⟨l, _, rfl, hst, hact⟩
+    · rcases IdealRun.Path.inv hp0.path with ⟨rfl, _⟩ | ⟨l, u1, ms, rfl, hst, hP, hp'⟩
       · exact hne rfl
       · obtain ⟨rfl, rfl⟩ := two_step0 hst
         have hc : c = 0 := by
-          have := hP.elim (·.1) (fun h => h.2.elim (fun e => absurd e (by decide)) (fun e => e.elim (fun e => by cases e) (fun e => by cases e)))
+          have := hP.elim (·.1) (fun h => h.2.elim (fun e => absurd e (by decide))
+            (fun e => e.elim (fun e => by cases e) (fun e => e.elim (fun e => by cases e) (fun e => absurd e (by intro h; simp only [twoImpl, implB, twoLabel, privA, Ev.untimed, reduceCtorEq] at h)))))
           change some 0 = some c at this
           exact (Option.some.inj this).symm
         subst hc
@@ -266,7 +267,8 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
           change false = true at this
           cases this
         · rcases two_step1 hst' with ⟨-, rfl⟩ | ⟨rfl, rfl⟩
-          · have h1 := hP'.elim (·.1) (fun h => h.2.elim (fun e => absurd e (by decide)) (fun e => e.elim (fun e => by cases e) (fun e => by cases e)))
+          · have h1 := hP'.elim (·.1) (fun h => h.2.elim (fun e => absurd e (by decide))
+              (fun e => e.elim (fun e => by cases e) (fun e => e.elim (fun e => by cases e) (fun e => absurd e (by intro h; simp only [twoImpl, implB, twoLabel, sendV, Ev.untimed, reduceCtorEq] at h)))))
             change some 1 = some 0 at h1
             cases h1
           · rcases IdealRun.Path.inv hp'' with ⟨rfl, rfl⟩ | ⟨l3, u3, ms3, rfl, hst'', _, _⟩
