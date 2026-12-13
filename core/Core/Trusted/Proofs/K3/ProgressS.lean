@@ -28,8 +28,9 @@ theorem cntSteps_succ {lb : Nat → S.SEv} {a m : Nat} :
       cntSteps lb a m + (if a ≤ m ∧ (lb m).thread = some 0 then 1 else 0) := by
   simp only [cntSteps, List.range_succ, List.filter_append, List.length_append]
   by_cases h : a ≤ m ∧ (lb m).thread = some 0
-  · simp only [h, ↓reduceIte, List.filter_singleton, List.length_singleton]
-  · simp only [h, ↓reduceIte, List.filter_singleton, List.length_nil, Nat.add_zero]
+  · simp only [h, ↓reduceIte, List.filter_cons, List.filter_nil, List.length_cons,
+      List.length_nil, Nat.zero_add, and_true]
+  · simp only [h, ↓reduceIte, List.filter_cons, List.filter_nil, List.length_nil, Nat.add_zero]
 
 /-- No counted step in the interval means a zero count. -/
 theorem cntSteps_eq_zero {lb : Nat → S.SEv} {a m : Nat}
@@ -37,7 +38,7 @@ theorem cntSteps_eq_zero {lb : Nat → S.SEv} {a m : Nat}
   simp only [cntSteps]
   rw [List.filter_eq_nil_iff.2 (fun x hx hcond => by
     have hx2 : x < m := List.mem_range.1 hx
-    exact h x hcond.1 hx2 hcond.2)]
+    exact h x (of_decide_eq_true hcond).1 hx2 (of_decide_eq_true hcond).2)]
   rfl
 
 /-- Counts add over adjacent intervals. -/
@@ -45,15 +46,13 @@ theorem cntSteps_add {lb : Nat → S.SEv} {a b m : Nat} (hab : a ≤ b) (hbm : b
     cntSteps lb a m = cntSteps lb a b + cntSteps lb b m := by
   induction m, hbm using Nat.le_induction with
   | base =>
-      rw [cntSteps_eq_zero (a := b) (m := b) (fun j hj1 hj2 => by omega)]
-      simp
+      rw [cntSteps_eq_zero (a := b) (m := b) (fun j hj1 hj2 _ => by omega)]
   | succ m hm ih =>
       rw [cntSteps_succ, cntSteps_succ (a := b), ih]
       by_cases hc : (lb m).thread = some 0
       · simp only [hc, show a ≤ m by omega, show b ≤ m from hm, and_true, ↓reduceIte]
         omega
       · simp only [hc, and_false, false_and, ↓reduceIte, Nat.add_zero]
-        omega
 
 /-- Thread `0` can step at every invariant state of the image. -/
 theorem enabled0_of_inv {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
@@ -111,10 +110,12 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
     induction m with
     | zero =>
         rw [hst0]
-        exact Option.isSome_iff_exists.1 rfl
+        exact Option.isSome_iff_exists.1 Option.isSome_some
     | succ m ih =>
         obtain ⟨t, ht⟩ := ih
-        have hex : ((st m).threads 0).isSome = true := by rw [ht]
+        have hex : ((st m).threads 0).isSome = true := by
+          rw [ht]
+          exact Option.isSome_some
         exact Option.isSome_iff_exists.1 (s_step_thread0 hos hhw (hinv_all m) hex (hsteps m))
   have hk0 : k = 0 := by
     by_cases hk0 : k = 0
@@ -140,6 +141,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
         have hinv_m := hinv_all m
         obtain ⟨-, hclass⟩ := s_step_class hos hhw hinv_m (hsteps m)
         have hNm : N ≤ m := by omega
+        set em := lb m with hem_def
         set sm := st m with hsm_def
         set sm1 := st (m + 1) with hsm1_def
         have hstepm := hsteps m
@@ -156,7 +158,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
                 rw [cntSteps_succ]
-                simp only [hm, show (lb m).thread = some 0 from rfl, and_true, ↓reduceIte]
+                simp only [← hem_def, hm, show em.thread = some 0 from rfl, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
               omega
@@ -164,7 +166,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
                 rw [cntSteps_succ]
-                simp only [hm, show (lb m).thread = some 0 from rfl, and_true, ↓reduceIte]
+                simp only [← hem_def, hm, show em.thread = some 0 from rfl, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
               omega
@@ -172,7 +174,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
                 rw [cntSteps_succ]
-                simp only [hm, show (lb m).thread = some 0 from rfl, and_true, ↓reduceIte]
+                simp only [← hem_def, hm, show em.thread = some 0 from rfl, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
               omega
@@ -180,7 +182,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
                 rw [cntSteps_succ]
-                simp only [hm, show (lb m).thread = some 0 from rfl, and_true, ↓reduceIte]
+                simp only [← hem_def, hm, show em.thread = some 0 from rfl, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
               omega
@@ -188,7 +190,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
                 rw [cntSteps_succ]
-                simp only [hm, show (lb m).thread = some 0 from rfl, and_true, ↓reduceIte]
+                simp only [← hem_def, hm, show em.thread = some 0 from rfl, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
               omega
@@ -196,7 +198,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
                 rw [cntSteps_succ]
-                simp only [hm, show (lb m).thread = some 0 from rfl, and_true, ↓reduceIte]
+                simp only [← hem_def, hm, show em.thread = some 0 from rfl, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
               omega
@@ -205,7 +207,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
                 rw [cntSteps_succ]
-                simp only [hm, show (lb m).thread = some 0 from rfl, and_true, ↓reduceIte]
+                simp only [← hem_def, hm, show em.thread = some 0 from rfl, and_true, ↓reduceIte]
               rw [hcnt]
               show 0 = (t_a.rip + (cntSteps lb a m + 1)) % 8
               omega
@@ -276,7 +278,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             have ht2' : (S.callState os hw sm 0 t r ps).threads 0 =
                 some { ((({ t with reg := fun q => word (os.callRegs (t.reg .rax) t.args t.reg
                     t.flags q), flags := os.callFlags (t.reg .rax) t.args t.reg t.flags } : S.Thread).set
-                    .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags) with
+                    .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
                   buf := t.buf ++ ps, done := os.exits (t.reg .rax), blocked := false } := by
               simp only [S.callState, hstop, hspawn_eq, hrng, eq_self_iff_true, ↓reduceIte,
                 Option.map_none]
@@ -285,7 +287,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             refine ⟨_, rfl, ?_⟩
             have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
               rw [cntSteps_succ]
-              simp only [hm, show (lb m).thread = some 0 from rfl, and_true, ↓reduceIte]
+              simp only [← hem_def, hm, show em.thread = some 0 from rfl, and_true, ↓reduceIte]
             rw [hcnt]
             show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
             omega
@@ -295,7 +297,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             refine ⟨t, ht, ?_⟩
             have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m := by
               rw [cntSteps_succ]
-              simp only [show ¬ (a ≤ m ∧ (lb m).thread = some 0) from
+              simp only [← hem_def, show ¬ (a ≤ m ∧ em.thread = some 0) from
                 fun hcond => by cases hcond.2, ↓reduceIte, Nat.add_zero]
             rw [hcnt]
             exact hri
@@ -309,7 +311,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             refine ⟨t, ht, ?_⟩
             have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m := by
               rw [cntSteps_succ]
-              simp only [show ¬ (a ≤ m ∧ (lb m).thread = some 0) from
+              simp only [← hem_def, show ¬ (a ≤ m ∧ em.thread = some 0) from
                 fun hcond => by cases hcond.2, ↓reduceIte, Nat.add_zero]
             rw [hcnt]
             exact hri
@@ -330,7 +332,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             refine ⟨t, ht, ?_⟩
             have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m := by
               rw [cntSteps_succ]
-              simp only [show ¬ (a ≤ m ∧ (lb m).thread = some 0) from
+              simp only [← hem_def, show ¬ (a ≤ m ∧ em.thread = some 0) from
                 fun hcond => by cases hcond.2, ↓reduceIte, Nat.add_zero]
             rw [hcnt]
             exact hri
@@ -338,7 +340,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             refine ⟨t, ht, ?_⟩
             have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m := by
               rw [cntSteps_succ]
-              simp only [show ¬ (a ≤ m ∧ (lb m).thread = some 0) from
+              simp only [← hem_def, show ¬ (a ≤ m ∧ em.thread = some 0) from
                 fun hcond => by cases hcond.2, ↓reduceIte, Nat.add_zero]
             rw [hcnt]
             exact hri
@@ -401,6 +403,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
   obtain ⟨hinv_m, hclass⟩ := s_step_class hos hhw (hinv_all m) (hsteps m)
   refine ⟨m, by omega, Or.inl ?_⟩
   have hNm : N ≤ m := by omega
+  set em := lb m with hem_def
   set sm := st m with hsm_def
   set sm1 := st (m + 1) with hsm1_def
   have hstepm := hsteps m
