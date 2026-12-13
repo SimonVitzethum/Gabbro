@@ -126,6 +126,9 @@ public import Core.Trusted.Proofs.AB.Agree.Crash
 public import Core.Trusted.Proofs.AB.Agree.All
 public import Core.Trusted.Proofs.Axiomatic.BoundsRefutable
 public import Core.Trusted.Proofs.Axiomatic.SecrecyRefutable
+public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiable
+public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableB
+public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableC
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutable
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutableB
 public import Core.Trusted.Proofs.Axiomatic.ProbSecureRefutableB
@@ -258,5 +261,7 @@ public import Core.Trusted.Proofs.Platform.S.Contract
 public import Core.Trusted.Proofs.Platform.S.Trace
 public import Core.Trusted.Proofs.Platform.S.Satisfiable
 public import Core.Trusted.Proofs.Runs.Forms
+public import Core.Trusted.Proofs.Runs.SecureAStates
+public import Core.Trusted.Proofs.Runs.SecureARead
 
 #check_core
