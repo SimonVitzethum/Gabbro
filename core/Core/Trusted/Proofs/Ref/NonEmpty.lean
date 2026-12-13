@@ -166,7 +166,7 @@ theorem refToctouFreeViolated : ∃ init steps, ¬ ToctouFree init steps := by
   let ev : Event := { ctx := 0, kind := .read, loc := 7, order := .na, value := 0, rf := none, width := 1, ty := 0 }
   let step : Step := .access 0 cap ev (some msgOld) 0
   let init : State :=
-    { State.empty (fun _ => 0) with answered := [msgOld, msgNew], received := [(0, msgOld), (0, msgNew)] }
+    { State.empty (fun _ => 0) with received := [(0, msgOld), (0, msgNew)] }
   refine ⟨init, [step], ?_⟩
   apply notAllSteps_of_notAt
   intro h
@@ -375,6 +375,7 @@ theorem refFaithfulViolated : ∃ init steps, ¬ Faithful init steps := by
 
 theorem refSatisfyingRunNonTrivial :
     ∃ decl dom dur steps, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
+      (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧
       MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
       ToctouFree (State.empty dom dur) steps ∧
       LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
@@ -391,11 +392,12 @@ theorem refSatisfyingRunNonTrivial :
   let dataCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
-  refine ⟨trivialDecl, fun _ => 0, none, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨trivialDecl, fun _ => 0, none, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
     change [allocStep, accessStep] = [] at h
     cases h
   · exact ⟨allocStep, List.mem_cons_self, Option.some_ne_none _⟩
+  · exact ⟨allocStep, List.mem_cons_self, Or.inr rfl⟩
   · apply allSteps_double_of
     · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
       · intro b cell hmem hlive

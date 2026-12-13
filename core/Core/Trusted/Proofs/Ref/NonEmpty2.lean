@@ -50,6 +50,7 @@ theorem refCrashConsistentViolated : ∃ decl init steps, ¬ CrashConsistent dec
 /-- One non-empty run satisfies every original and every new guarantee together. -/
 theorem refSatisfyingRunAll :
     ∃ decl dom dur steps, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
+      (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧
       MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
       ToctouFree (State.empty dom dur) steps ∧
       LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
@@ -69,11 +70,12 @@ theorem refSatisfyingRunAll :
   let dataCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
-  refine ⟨trivialDecl, fun _ => 0, none, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨trivialDecl, fun _ => 0, none, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
     change [allocStep, accessStep] = [] at h
     cases h
   · exact ⟨allocStep, List.mem_cons_self, Option.some_ne_none _⟩
+  · exact ⟨allocStep, List.mem_cons_self, Or.inr rfl⟩
   · apply allSteps_double_of
     · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
       · intro b cell hmem hlive

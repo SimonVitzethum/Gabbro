@@ -12,14 +12,14 @@ theorem admissibleStart_iff (s : State) :
     AdmissibleStart s ↔ s = State.empty s.dom s.durRegion := by
   constructor
   · intro h
-    obtain ⟨hcells, hword, hheld, hended, hevents, hanswered, helapsed, hnonces, hkeysUsed,
+    obtain ⟨hcells, hword, hheld, hended, hevents, helapsed, hnonces, hkeysUsed,
       hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner,
       hforced⟩ := h
     cases s
     simp only [State.empty, State.mk.injEq]
-    exact ⟨hcells, hword, hheld, trivial, hended, hevents, hanswered, helapsed, hnonces, hkeysUsed,
+    exact ⟨hcells, hword, hheld, trivial, hended, hevents, helapsed, hnonces, hkeysUsed,
       hkeysOnce, hlocks, hasked, hmarked, hdurable, hdirty, hreceived, hprompted, haskedBy,
       hlockRank, hsecret, hwritten, hstarted, hacquiredAt, hacquiredDom, hshared, hstartDom,
       hnextTicket, hserving, hticket, hbypass, hsince, hrevoked, hcreator, hspawner, hforced,
@@ -27,7 +27,7 @@ theorem admissibleStart_iff (s : State) :
   · intro h
     rw [h]
     exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+      rfl,       rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Every declared empty start is catalogue-conformant. -/
 theorem admissibleStart_empty (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
