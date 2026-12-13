@@ -41,7 +41,7 @@ def AdmissibleStart (s : State) : Prop :=
   s.acquiredDom = (fun _ => 0) ∧ s.sharedCells = [] ∧ s.startDom = s.dom ∧
   s.nextTicket = (fun _ => 0) ∧ s.serving = (fun _ => 0) ∧ s.ticket = (fun _ _ => none) ∧
   s.bypass = [] ∧ s.sinceStart = [] ∧ s.revoked = [] ∧ s.creator = (fun _ _ => 0) ∧
-  s.spawner = (fun _ => none) ∧ s.forced = []
+  s.spawner = (fun _ => none) ∧ s.forced = [] ∧ s.archElapsed = (fun _ => 0)
 
 /-- The loader row of the catalogue: a loading function from a boot input (the declared
     domains and durable region) to a start, or failure, that drops no legal boot input —
