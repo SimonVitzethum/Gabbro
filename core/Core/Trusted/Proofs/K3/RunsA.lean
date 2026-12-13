@@ -76,7 +76,7 @@ def AllowedStep (r : Step) : Prop :=
 /-- An event of a step at `p0`: the send or jump of context `0`, an environment receive of
     context `0` at label `0` with a word payload, a crash, a write-back, a transient run of
     context `0` standing at `0` or `1`, or noise. -/
-def P0EvForm {u : CSys} (e : Option CEv) : Prop :=
+def P0EvForm (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w) ∧
     (u.ctl 0).pc = 0) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w) ∧ (u.ctl 0).pc = 1) ∨
