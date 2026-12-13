@@ -164,10 +164,11 @@ theorem dualSessions_linksFlow_erfuellbar :
     DualSessions (fun k => sessionDecl (k == 1)) 2 [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] :=
   dualSessions_erfuellbar
 
-/-- Code whose first instruction loads and whose second either works (a constant) or waits for a lock. -/
+/-- Code whose first instruction loads and whose second either waits at a take (the device case)
+    or waits for a lock. -/
 def pollAskCode (lockDev : Bool) : Code :=
   { instr := fun pc => if pc = 0 then some (.load 0 0 0 .na 0 1) else if pc = 1 then
-      (if lockDev then some (.lock 0 0) else some (.const 0 0)) else none, entry := fun c => c }
+      (if lockDev then some (.lock 0 0) else some (.take 0 0)) else none, entry := fun c => c }
 
 /-- A reference state in which the device (context `1`) has asked question `7` twice and received one answer
     (a second, cyclic question outstanding), both contexts hold the shared cell's handles and context `0`
@@ -178,29 +179,30 @@ def pollAskRef : State :=
     held := fun _ => [⟨0, 0, false⟩, ⟨0, 0, true⟩],
     received := [(1, ⟨7, 0, 0⟩)], askedBy := [(1, 7), (1, 7)], started := fun _ => true }
 
-/-- The system state of `pollAskRef` under `code`. -/
+/-- The system state of `pollAskRef` under `code`: the device (context `1`) stands at its take
+    with the question register holding `7` and the one answer already taken into register `0`. -/
 def pollAskState (code : Code) : CSys :=
-  { ref := pollAskRef, ctl := fun c => Ctl.init code c, uarch := fun _ => 0, timeline := [] }
+  { ref := pollAskRef,
+    ctl := fun c => if c = 1 then { Ctl.init code c with reg := fun _ => 7, taken := fun _ => 1 }
+      else Ctl.init code c, uarch := fun _ => 0, timeline := [] }
 
-/-- Satisfiable: a poller waits on a device that has a second question outstanding (more asks than answers)
-    and is working, not blocked at a lock, a join or a forced exit, in its second round of the question. -/
+/-- Satisfiable: a poller waits on a device that itself waits at a take of a second question
+    outstanding (more asks than answers, the one answer taken), in its second round of the question. -/
 theorem waiting_pollAsked_erfuellbar :
     ∃ (code : Code) (u : CSys), Waiting code (fun c => c == 1) u 0 := by
   refine ⟨pollAskCode false, pollAskState (pollAskCode false), ?_⟩
-  refine Waiting.pollAsked (d := 1) (q := 7) (cap := ⟨0, 0, true⟩) rfl rfl
+  refine Waiting.pollAsked (d := 1) (tm := 0) (tq := 0) (cap := ⟨0, 0, true⟩) rfl rfl
     (by intro h; cases h) rfl
     List.mem_cons_self (List.mem_cons_of_mem _ List.mem_cons_self) rfl rfl rfl
     ⟨⟨1, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩, rfl, rfl, rfl,
-      by show (0 : Nat) < 1; omega⟩ (by show (1 : Nat) < 2; omega) rfl rfl ?_ ?_ ?_
-  · intro lk rk h
-    injection h with hcontra
-    cases hcontra
-  · intro r h
-    injection h with hcontra
-    cases hcontra
-  · intro r h
-    injection h with hcontra
-    cases hcontra
+      by show (0 : Nat) < 1; omega⟩ rfl rfl rfl List.mem_cons_self (by decide) ?_
+  intro k msg hk _
+  have hk' : ([(1, ⟨7, 0, 0⟩)] : List (Ctx × Msg))[k]? = some (1, msg) := hk
+  cases k with
+  | zero => exact Nat.zero_lt_one
+  | succ k =>
+    rw [List.getElem?_cons_succ, List.getElem?_nil] at hk'
+    cases hk'
 
 /-- Code whose only instruction joins the context in register `0`. -/
 def joinCode : Code :=
