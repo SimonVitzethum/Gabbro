@@ -111,12 +111,17 @@ def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop 
       ((∃ h' e' a' d', x.event j = some (.access h' e' a' d') ∧ outside e'.ctx = true) ∨
         (∃ l v, x.event j = some (.fault l v)) ∨ x.startOf j < x.startOf i)
 
-/-- Event `i` belongs to the course of context `c` in start `n`: an event of `c`, or a handle an outside party
-    gives to `c` (where it arrives among the events of `c` changes what `c` picks), other than a crash or a timing
-    event. -/
-def Execution.InCourse (x : Execution) (outside : Ctx → Bool) (c n i : Nat) : Prop :=
+/-- Event `i` is a course candidate of `c` in start `n` (before the end cut of `InCourse`): an event of
+`c`, or a handle an outside party gives to `c`, other than a crash or timing event, in start `n`. -/
+def Execution.CourseCand (x : Execution) (outside : Ctx → Bool) (c n i : Nat) : Prop :=
   ∃ e, x.event i = some e ∧ (e.ctx = c ∨ outside e.ctx = true ∧ e.GivesTo c) ∧ e.ofHw = false ∧
     e.timing = false ∧ x.startOf i = n
+
+/-- Event `i` belongs to the course of context `c` in start `n`: a course candidate before `c`'s `endCtx`.
+The course ends with the end; an answer arriving afterwards is input without course effect (the ended
+context takes no program step), kept in `InputViewIn` only as an input. -/
+def Execution.InCourse (x : Execution) (outside : Ctx → Bool) (c n i : Nat) : Prop :=
+  x.CourseCand outside c n i ∧ ∀ j < i, x.event j ≠ some (.endCtx c)
 
 /-- `es` is the course of context `c` in start `n` of the machine: its events there and the handles outside
     parties give it, in the order of the execution, each without the indices of other events and without its
@@ -127,10 +132,12 @@ def Execution.CourseIn (x : Execution) (outside : Ctx → Bool) (c n : Nat) (es 
 
 open Classical in
 /-- `vs` shows where in the course of context `c` in start `n` data enters from outside that start, and
-    what: an input at its place, every other event as a blank. -/
+    what: an input at its place, every other event as a blank. An input arriving after `c`'s end stays
+    an input here although it is no longer course. -/
 noncomputable def Execution.InputViewIn (x : Execution) (outside : Ctx → Bool) (c n : Nat)
     (vs : List (Option Ev)) : Prop :=
-  ∃ is : List Nat, is.Pairwise (· < ·) ∧ (∀ i, i ∈ is ↔ x.InCourse outside c n i) ∧
+  ∃ is : List Nat, is.Pairwise (· < ·) ∧
+    (∀ i, i ∈ is ↔ x.CourseCand outside c n i ∧ (x.InCourse outside c n i ∨ x.InputAt outside i)) ∧
     is.map (fun i => if x.InputAt outside i then (x.event i).map Ev.untimed else none) = vs
 
 /-- An answer arriving. -/
@@ -195,7 +202,8 @@ def InputsAgree (outside : Ctx → Bool) (x y : Execution) (n : Nat) (θ : Nat �
 /-- Determinism up to renaming of allocation instances: when some injective renaming of a start's
     instances makes the inputs from outside agree (as far as both go), some such renaming also makes
     every context run the same course (one a prefix of the other until a crash cuts one short; the same
-    when both end every context without a crash). A clock value is input; a received base or generation
+    when both end every context without a crash; a course ends at its context's end, later answers are
+    inputs only). A clock value is input; a received base or generation
     is payload of a `recv` input (`InputAt` holds the whole message, and `Ev.renamed` leaves message
     values unchanged), so runs receiving different bases fail the premise rather than the conclusion;
     a program allocation's success or failure is course, an outside allocation's is input.
