@@ -55,7 +55,7 @@ theorem ofList_hb_lt {evs : List Ev} {dom0 : Ctx → Nat}
 theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
     (hsw : ∀ i j, ¬ Sw (Execution.ofList evs dom0 dur0) i j) :
     (Execution.ofList evs dom0 dur0).WellFormed := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i
     simp only [ofList_event, ofList_size]
     constructor
@@ -119,6 +119,20 @@ theorem ofList_wellFormed (evs : List Ev) (dom0 : Ctx → Nat)
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, q, m, hi, hj, hq⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hi, e, hj⟩)))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c, c', lw, hi, hj⟩)))))))
+  · intro k i hk hik
+    have hk' : evs[k]? = some .crash := hk
+    have hkl : k < evs.length := (List.getElem_of_getElem? hk').1
+    cases he : evs[i]? with
+    | none =>
+      rw [List.getElem?_eq_none_iff] at he
+      omega
+    | some e =>
+      exact Hb.sw (Or.inr (Or.inl ⟨hik, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨e, he⟩, hk'⟩)))⟩))
+  · intro k j hk hj hkj
+    obtain ⟨e, he⟩ := hj
+    have hk' : evs[k]? = some .crash := hk
+    have he' : evs[j]? = some e := he
+    exact Hb.sw (Or.inr (Or.inl ⟨hkj, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hk', e, he'⟩)))))))⟩))
   · exact ofList_hb_lt hsw
 
 /-- An event-list run meets every budget once the list length times the per-event duration

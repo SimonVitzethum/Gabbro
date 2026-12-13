@@ -175,7 +175,7 @@ theorem runCurrent_spatial : Spatial runCurrent := by
       · exact ⟨0, 0, _, rfl⟩
       · have hb1 : (0 : Nat) ≤ 5 := by omega
         have hb2 : (5 : Nat) < 0 + 10 := by omega
-        exact ⟨hb1, hb2⟩
+        exact ⟨hb1, hb2, by omega⟩
 
 theorem runCurrent_temporal : Temporal runCurrent := by
   refine ⟨?_, ?_, ?_⟩
