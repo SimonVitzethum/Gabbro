@@ -306,6 +306,44 @@ theorem typedRun_of_memorySafe {init : State} {run : Run} (h : MemorySafe init r
   | erase c via => exact hm.2
   | _ => exact True.intro
 
+
+/-- The step switches domain. -/
+def Step.isSwitch : Step → Bool
+  | .switchDomain .. => true
+  | _ => false
+
+/-- Without memory limits, a run whose ticks add up to at most every declared hold limit meets its bounds. -/
+theorem boundsMet_of_total {decl : Decl} {init : State} {run : Run} (hm : ∀ d, decl.memLimit d = none)
+    (h0 : ∀ d, init.elapsed d = 0) (hh : ∀ l lim, decl.holdLimit l = some lim → (run.map Step.dur).sum ≤ lim)
+    (hsw : (run.all fun r => !r.isSwitch) = true) :
+    BoundsMet decl init run := by
+  intro k st hk
+  refine ⟨fun d lim hd => ?_, fun l lim c rank hl _ => ?_, fun c d hr => ?_⟩
+  rotate_right
+  · subst hr
+    have := List.all_eq_true.mp hsw _ (List.mem_of_getElem? hk)
+    cases this
+  · rw [hm d] at hd
+    cases hd
+  · rw [after_take_succ hk]
+    have h1 := elapsed_after init (run.take (k + 1)) ((init.after (run.take (k + 1))).dom c)
+    have h1' := elapsed_after init (run.take (k + 1)) ((init.after (run.take (k + 1))).acquiredDom l)
+    have h2 := sum_take_le run (k + 1)
+    have h3 := hh l lim hl
+    rw [h0] at h1 h1'
+    exact ⟨by omega, by omega⟩
+
+/-- The step takes a lock. -/
+def Step.isLockAcquire : Step → Bool
+  | .lockAcquire .. => true
+  | _ => false
+
+theorem noAcquire_of_all {run : Run} (h : (run.all fun r => !r.isLockAcquire) = true) :
+    ∀ (k : Nat) c l r, run[k]? ≠ some (Step.lockAcquire c l r) := by
+  intro k c l r hk
+  have hc := List.all_eq_true.mp h _ (List.mem_of_getElem? hk)
+  cases hc
+
 /-- A layout fitting one word: word `0` has type `0` and width `1`, and every other word has no layout. -/
 def oneWordLayout : Nat → Option (Nat × Nat) := fun off => if off < 1 then some (0, 1) else none
 
@@ -357,7 +395,11 @@ theorem allocRun_crypto : CryptoHygienic (State.empty fun _ => 0) allocRun := by
 
 theorem allocRun_faithful : Faithful (State.empty fun _ => 0) allocRun := by
   unfold Faithful allocRun
-  exact allSteps_step ⟨rfl, fun _ _ h => (by cases h), fun _ h => by cases h⟩ (allSteps_done _)
+  exact allSteps_step True.intro (allSteps_done _)
+
+theorem allocRun_reads : ReadsFromRealRun (State.empty fun _ => 0) allocRun := by
+  unfold ReadsFromRealRun allocRun
+  exact allSteps_step True.intro (allSteps_done _)
 
 /-- The allocation run, with no declared durable region, keeps crash scoping: its only step uses no handle
     and creates no cell overlapping a durable region that was not declared. -/
@@ -385,8 +427,7 @@ theorem allocRun_form :
       crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, allocRun_faithful, ?_⟩,
     ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
       typedRun_of_memorySafe allocRun_memorySafe, ?_, ?_,
-      allSteps_step True.intro (allSteps_done _), ?_,
-      allSteps_step (fun _ _ h => by cases h) (allSteps_done _)⟩, ?_, protocolsKept_none, ?_,
+      allSteps_step True.intro (allSteps_done _), ?_, allocRun_reads⟩, ?_, protocolsKept_none, ?_,
     allocRun_crashScoped, ?_⟩
   all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
   all_goals exact True.intro
@@ -399,42 +440,5 @@ theorem aGuaranteesForm_erfuellbar :
       ReachKept decl init allocRun ∧ CrashScoped dur decl.outside init allocRun ∧
       SwitchesDeclared decl init allocRun :=
   ⟨trivialDecl, hwZero, State.empty (fun _ => 0), none, allocRun_form⟩
-
-/-- The step switches domain. -/
-def Step.isSwitch : Step → Bool
-  | .switchDomain .. => true
-  | _ => false
-
-/-- Without memory limits, a run whose ticks add up to at most every declared hold limit meets its bounds. -/
-theorem boundsMet_of_total {decl : Decl} {init : State} {run : Run} (hm : ∀ d, decl.memLimit d = none)
-    (h0 : ∀ d, init.elapsed d = 0) (hh : ∀ l lim, decl.holdLimit l = some lim → (run.map Step.dur).sum ≤ lim)
-    (hsw : (run.all fun r => !r.isSwitch) = true) :
-    BoundsMet decl init run := by
-  intro k st hk
-  refine ⟨fun d lim hd => ?_, fun l lim c rank hl _ => ?_, fun c d hr => ?_⟩
-  rotate_right
-  · subst hr
-    have := List.all_eq_true.mp hsw _ (List.mem_of_getElem? hk)
-    cases this
-  · rw [hm d] at hd
-    cases hd
-  · rw [after_take_succ hk]
-    have h1 := elapsed_after init (run.take (k + 1)) ((init.after (run.take (k + 1))).dom c)
-    have h1' := elapsed_after init (run.take (k + 1)) ((init.after (run.take (k + 1))).acquiredDom l)
-    have h2 := sum_take_le run (k + 1)
-    have h3 := hh l lim hl
-    rw [h0] at h1 h1'
-    exact ⟨by omega, by omega⟩
-
-/-- The step takes a lock. -/
-def Step.isLockAcquire : Step → Bool
-  | .lockAcquire .. => true
-  | _ => false
-
-theorem noAcquire_of_all {run : Run} (h : (run.all fun r => !r.isLockAcquire) = true) :
-    ∀ (k : Nat) c l r, run[k]? ≠ some (Step.lockAcquire c l r) := by
-  intro k c l r hk
-  have hc := List.all_eq_true.mp h _ (List.mem_of_getElem? hk)
-  cases hc
 
 end Gabbro.Core.Ref
