@@ -126,8 +126,8 @@ theorem liveWithin64_of_le_one {s : State}
 theorem boundsMetAt_pinned {s : State} {r : Step}
     (hmem : ∀ d, LiveWithin (r.apply s) d 64)
     (hhold : ∀ l c rank, (r.apply s).locks l = some (c, rank) →
-      (r.apply s).elapsed ((r.apply s).dom c) - (r.apply s).acquiredAt l ≤ 1000 ∧
-        (r.apply s).elapsed ((r.apply s).acquiredDom l) - (r.apply s).acquiredAt l ≤ 1000)
+      (r.apply s).archElapsed ((r.apply s).dom c) - (r.apply s).acquiredAt l ≤ 1000 ∧
+        (r.apply s).archElapsed ((r.apply s).acquiredDom l) - (r.apply s).acquiredAt l ≤ 1000)
     (hswitch : ∀ c d, r ≠ .switchDomain c d) :
     boundsMetAt pinnedDecl s r := by
   refine ⟨fun d lim hlim => ?_, fun l lim c rank hlim hl => ?_, fun c d hr => ?_⟩

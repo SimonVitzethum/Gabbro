@@ -105,6 +105,33 @@ theorem allocAt_safe {B : Nat} (d : Ctx → Domain) (l : Run) (hl : l.all (Step.
     exact Nat.le_trans (Nat.add_le_add_left h1.2 b) h1.1
   · exact absurd (hinv B cell h).1 (Nat.lt_irrefl B)
 
+/-- Satisfiable: a failed size-zero allocation step creates nothing and is memory-safe. -/
+theorem allocFail_zero_memorySafe {c : Ctx} {label : Label} {kind : Kind} {purpose dur : Nat}
+    {layout : Nat → Option (Nat × Nat)} {exec : Bool} (s : State) :
+    MemorySafe s [.allocFail c 0 label kind purpose dur layout exec] := by
+  intro k st hk
+  cases k with
+  | zero =>
+    have h : st = .allocFail c 0 label kind purpose dur layout exec := by
+      have h' := hk
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
+      exact h'.symm
+    subst h
+    exact True.intro
+  | succ k =>
+    have h' := hk
+    simp only [List.getElem?_cons_succ, List.getElem?_nil] at h'
+    cases h'
+
+/-- Satisfiable: a run with one transient run of summed duration 100 and one tick of 3 meets budget 10. -/
+theorem budgetsMet_spec_erfuellbar :
+    BudgetsMet (fun _ => some 10) (State.empty (fun _ => 0) none)
+      [.spec 0 0 1 0 0 [] 100, .tick 0 3] := by
+  refine budgetsMet_of_total (fun _ => rfl) ?_
+  intro d b hb
+  cases hb
+  exact Nat.le_of_ble_eq_true rfl
+
 /-- A handle to the cell at `n`. -/
 def capAt (n : Nat) : Cap := { loc := n, gen := 0, write := true }
 

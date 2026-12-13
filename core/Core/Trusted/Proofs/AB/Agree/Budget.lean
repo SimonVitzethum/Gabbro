@@ -7,8 +7,8 @@ import Mathlib.Algebra.BigOperators.Group.List.Basic
 /-
   A and B agree on budgets. The domain B finds for a context at an event is unique once every context is
   spawned once per start; so a tick B counts for a domain is a tick A charges to it. The ticks of any set of
-  events without a crash between them lie in one stretch of the run without a crash, and A's elapsed time of
-  the domain grows over that stretch by at least their durations.
+  events without a crash between them lie in one stretch of the run without a crash, and A's architectural
+  elapsed time of the domain grows over that stretch by at least their durations.
 -/
 
 @[expose] public section
@@ -58,9 +58,61 @@ theorem domainAt_unique {x : Execution} (wf : x.WellFormed) {dev : Ctx → Bool}
     · exact (hnc' (hall s' d' hs'i hs')).elim
     · exact startDomainAt_unique hso hst hst'
 
-/-- The time a tick at `k` charges the domain `d`, with ticks charged by `f`. -/
+/-- The architectural time a tick at `k` charges the domain `d`, with ticks charged by `f`. -/
 def chargeOf (x : Execution) (f : Nat → Nat) (d k : Nat) : Nat :=
-  ((x.event k).bind Ev.tickOf).elim 0 fun p => if f k = d then p.2 else 0
+  match x.event k with
+  | some (.tick _ dd) => if f k = d then dd else 0
+  | _ => 0
+
+/-- The architectural time B charges a domain in the reading, each tick to the domain A charges it
+    to, is A's architectural elapsed time of the domain. -/
+theorem arch_read (dom : Ctx → Domain) (run : Run) :
+    ∀ τ, τ ≤ run.length → ∀ d, ((State.empty dom dR).after (run.take τ)).archElapsed d =
+      ((List.range τ).map (chargeOf (readX dom dR run) (tickDom dom dR run) d)).sum := by
+  intro τ
+  induction τ with
+  | zero => intro _ _; rfl
+  | succ τ ih =>
+    intro hτ d
+    have hl : τ < run.length := by omega
+    rw [List.range_succ, List.map_append, List.sum_append, ← ih (by omega) d, after_succ _ run hl]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
+    have hget : run[τ]? = some run[τ] := List.getElem?_eq_getElem hl
+    cases hr : run[τ] with
+    | tick c dur =>
+      rw [apply_archElapsed_tick]
+      have htd : tickDom dom dR run τ = ((State.empty dom dR).after (run.take τ)).dom c := by
+        unfold tickDom
+        rw [hget, hr]
+      have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ =
+          (if ((State.empty dom dR).after (run.take τ)).dom c = d then dur else 0) := by
+        unfold chargeOf
+        rw [readX_at hl hr]
+        show (if tickDom dom dR run τ = d then dur else 0) = _
+        rw [htd]
+      rw [hch]
+    | spec c pc n cell w sc ds =>
+      rw [apply_archElapsed_notick _ _ (fun _ _ h => by cases h)]
+      have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ = 0 := by
+        unfold chargeOf
+        rw [readX_at hl hr]
+        rfl
+      rw [hch]
+    | _ =>
+      rw [apply_archElapsed_notick _ _ (fun _ _ h => by cases h)]
+      have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ = 0 := by
+        unfold chargeOf
+        rw [readX_at hl hr]
+        cases hst : readStep ((State.empty dom dR).after (run.take τ))
+            (readRun (State.empty dom dR) [] (run.take τ)) run[τ] with
+        | tick c' dd =>
+          have ht := readStep_tickOf (s := (State.empty dom dR).after (run.take τ))
+            (evs := readRun (State.empty dom dR) [] (run.take τ)) (r := run[τ])
+            (fun _ _ h => by cases h) (fun _ _ _ _ _ _ _ h => by cases h)
+          rw [hst] at ht
+          cases ht
+        | _ => rfl
+      rw [hch]
 
 theorem filterMap_eq_map {f : Nat → Option Nat} {g : Nat → Nat} :
     ∀ l : List Nat, (∀ i ∈ l, f i = some (g i)) → l.filterMap f = l.map g := by
@@ -188,7 +240,7 @@ theorem agree_budgetsMet {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     Gabbro.Core.Axiomatic.BudgetsMet (readX dom dR run) decl.budget := by
   intro d b hb is hnd hnc hdom
   have hso := agree_spawnOnce (dR := dR) (dom := dom) hR.guar.confinement
-  have hg : ∀ i ∈ is, ((readX dom dR run).event i).map Ev.duration =
+  have hg : ∀ i ∈ is, ((readX dom dR run).event i).map Ev.archDuration =
       some (chargeOf (readX dom dR run) (tickDom dom dR run) d i) := by
     intro i hi
     obtain ⟨e, he, hde⟩ := hdom i hi
@@ -199,10 +251,7 @@ theorem agree_budgetsMet {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       have htd := domainAt_unique hR.wf hso (tickDom_domainAt hR i c' dd he) hde
       show some dd = some (if tickDom dom dR run i = d then dd else 0)
       rw [if_pos htd]
-    | spec c' pc n cell w sc ds =>
-      have htd := domainAt_unique hR.wf hso (specDom_domainAt hR i c' pc n cell w ds sc he) hde
-      show some ds = some (if tickDom dom dR run i = d then ds else 0)
-      rw [if_pos htd]
+    | spec c' pc n cell w sc ds => rfl
     | _ => rfl
   rw [filterMap_eq_map is hg]
   let p : Nat → Bool := fun i => (((readX dom dR run).event i).bind Ev.tickOf).isSome
@@ -210,9 +259,12 @@ theorem agree_budgetsMet {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     unfold chargeOf
     revert hp
     show (((readX dom dR run).event i).bind Ev.tickOf).isSome = false → _
-    cases (((readX dom dR run).event i).bind Ev.tickOf) with
+    cases hev : (readX dom dR run).event i with
     | none => intro _; rfl
-    | some q => intro h; cases h)]
+    | some e =>
+      cases e with
+      | tick c' dd => intro h; cases h
+      | _ => intro _; rfl)]
   by_cases hT0 : is.filter p = []
   · rw [hT0]
     exact Nat.zero_le _
@@ -233,14 +285,9 @@ theorem agree_budgetsMet {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     obtain ⟨e, he, _⟩ := hdom t (List.mem_filter.mp htT).1
     exact (reading_at (he : (readRun (State.empty dom dR) [] run)[t]? = _)).1
   have hA := hR.guar.budgetsMet d b hb j (t + 1) (by omega) (fun m h1 h2 => hP m h1 (by omega))
-  rw [← elapsed_read dom run (t + 1) (by omega) d, ← elapsed_read dom run j (by omega) d] at hA
+  rw [arch_read dom run (t + 1) (by omega) d, arch_read dom run j (by omega) d] at hA
   have hs := sum_le_range (chargeOf (readX dom dR run) (tickDom dom dR run) d) j (t + 1) (by omega) (is.filter p)
     (hnd.filter p) (fun x hx => ⟨(hbound x hx).1, by have := (hbound x hx).2; omega⟩)
-  have e1 : (readX dom dR run).elapsedWith (tickDom dom dR run) d (t + 1) =
-      ((List.range (t + 1)).map (chargeOf (readX dom dR run) (tickDom dom dR run) d)).sum := rfl
-  have e2 : (readX dom dR run).elapsedWith (tickDom dom dR run) d j =
-      ((List.range j).map (chargeOf (readX dom dR run) (tickDom dom dR run) d)).sum := rfl
-  rw [e1, e2] at hA
   omega
 
 end Gabbro.Core.AB
