@@ -8,8 +8,8 @@ public import Core.Trusted.Runs.Shared
   Probabilities over machine A. A probabilistic bound is a property of the program itself, decided by the
   checker ahead of time: it holds whatever the scheduler and the outside do. A run is driven by an
   adversary, an arbitrary function of the history so far, that picks the next step (a context step, an
-  outside step, a crash or fault when the hardware has them, or waiting); the bounds are claimed up to the
-  first crash or fault of memory. Only answers to declared random questions are drawn, with the declared
+  outside step, a crash or fault when the hardware has them, or waiting); ending and expected bounds are
+  claimed up to the first crash or fault of memory. Only answers to declared random questions are drawn, with the declared
   weights, independently of everything before, and probabilities are finite sums over the rationals. The
   legs: every declared bound on ending, almost-sure ending and expected steps (for every adversary), and, for adversaries that decide from their view only, differential privacy of the declared private sources and bounds on guessing a random secret.
 -/
@@ -44,9 +44,8 @@ def withDraw (decl : Decl) (u : CSys) (ch : Choice) (d : Nat) : Choice :=
 def Reached (decl : Decl) (u₀ : CSys) (A : Adversary) : List Choice → Prop :=
   ReachedG (fun _ ch => (randomDraw decl ch.1).map fun r => r.2.2) (fun h ch d => withDraw decl (lastState u₀ h) ch d) A
 
-/-- The adversary makes only steps of A from the code `code`: on every history it reaches, whatever the
-    draw the weights can give, the step it leads to is a step of A, or waiting. It also plays the hardware and the host, so it may
-    crash the machine or fault memory or a register exactly when the hardware choice has them. -/
+/-- The adversary makes only steps of A from `code`: on every history it reaches, whatever the draw, the step
+    is a step of A or waiting; it also plays hardware and host, crashing or faulting exactly when allowed. -/
 def Adversary.Valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
   ∀ h d, Reached decl u₀ A h → Drawable ((randomDraw decl (A h).1).map fun r => r.2.2) d → CStepOrWait code decl hw (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
     (withDraw decl (lastState u₀ h) (A h) d).2
@@ -121,10 +120,13 @@ def Neighbour (u₀ : CSys) (q : Nat) (A A' : Adversary) : Prop :=
           (lastState u₀ h).timeline⟩))
 
 /-- What the adversary sees of a step: which context acts, the kind of its step and whether others can see
-    it, the script of a transient run (never its start or length), and every outside step, with random or
-    private answer payloads hidden; never the data of the program. Its durations it sees through send times. -/
+    it, the base of an allocation it makes (the allocator's own past choices, which it made itself), the
+    script of a transient run (never its start or length), and every outside step, with random or private
+    answer payloads hidden; never the data of the program. Its durations it sees through send times. -/
 def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
   match ch.1 with
+  | some (.act c (some (.alloc _ base _ _ k _ _ _ _)) v _ _ _) =>
+    some (.act c (some (.alloc c base 0 0 k 0 0 (fun _ => none) false)) v 0 0 0)
   | some (.act c r v _ _ _) => some (.act c (r.map fun st => match st with
       | .access _ _ ev _ _ => .mark c (1000 + (match ev.kind with | .read => 1 | .write => 2 | .rmw => 3))
       | .ask _ q => .mark c (2000 + q)
@@ -136,11 +138,11 @@ def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
     else ch.1
   | e => e
 
-/-- The time each message of a history was sent at, in order: in the sender domain's elapsed time when
-    that domain is time-partitioned, as a clock read shows it, else the wall time, after the send's tick. -/
+/-- The time each message of a history was sent at, in order: the wall time after the send's tick, as the
+    receiving party times an arrival with its own clock, so a wait on another domain shows in it. -/
 def sendTimes (hw : Hw) (h : List Choice) : List Nat :=
   h.flatMap fun ch => (CEv.emit ch.1).filterMap fun r => match r with
-    | .send c .. => some (if hw.isolated (ch.2.ref.dom c) = true then ch.2.ref.elapsed (ch.2.ref.dom c) else hw.wall ch.2.timeline)
+    | .send c .. => some (hw.wall ch.2.wallTimeline)
     | _ => none
 
 /-- The adversary's view of a history: its steps as `viewOf` shows them, every message sent, the states of
@@ -172,12 +174,13 @@ def privPayload (decl : Decl) : Option CEv → Option Nat
   | _ => none
 
 open Classical in
-/-- The time a state shows the observer at level `ℓ`: the durations of its timeline ticks whose context
-    stands in a domain of the observer when every domain of the observer is time-partitioned, else the wall time. -/
+/-- The time a state shows the observer at level `ℓ`: the durations of its timeline ticks charged, at their
+    tick, to a domain of the observer when every domain of the observer that occurs among those ticks is
+    time-partitioned, else the wall time. -/
 noncomputable def obsTimeA (decl : Decl) (hw : Hw) (ℓ : Nat) (u : CSys) : Nat :=
-  if ∀ d, Flows (decl.level d) ℓ → hw.isolated d = true then
-    ((u.timeline.filter fun p => Flows (decl.level (u.ref.dom p.1)) ℓ).map Prod.snd).sum
-  else hw.wall u.timeline
+  if ∀ p ∈ u.timeline, Flows (decl.level p.2.1) ℓ → hw.isolated p.2.1 = true then
+    ((u.timeline.filter fun p => Flows (decl.level p.2.1) ℓ).map fun p => p.2.2).sum
+  else hw.wall u.wallTimeline
 
 /-- The contexts that can act after each prefix of the history, with the time the observer at `ℓ` sees
     there: what every scheduler sees, since it never runs a context that cannot act. -/
@@ -190,11 +193,10 @@ open Classical in
 noncomputable def enabledChanges (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (h : List Choice) : List ((Ctx → Prop) × Nat) :=
   changesOf (enabledSeen code decl hw u₀ ℓ h)
 
-/-- The adversary decides from its view only: on histories it reaches and cannot tell apart it makes the same
-    decisions, as `PickMatch` reads them: which context acts (never what the program does there: which step
-    it is, whether others see it), the base of an allocation, which register a fault strikes with what, every
-    other step as the view shows it, and which private answer arrives (it never sees a random draw nor the
-    program's data, so it cannot choose a private answer from them). Its view includes enabled changes. -/
+/-- The adversary decides from its view only: on histories it cannot tell apart it makes the same decisions,
+    as `PickMatch` reads them (which context acts, never what the program does there; the base of an
+    allocation; which register a fault strikes; every other step as the view shows it; which private answer
+    arrives, never a random draw's value). Its view includes enabled changes. -/
 def Adversary.Blind (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (A : Adversary) : Prop :=
   ∀ h h', Reached decl u₀ A h → Reached decl u₀ A h' → advView decl hw h = advView decl hw h' →
     enabledChanges code decl hw u₀ ℓ h = enabledChanges code decl hw u₀ ℓ h' →
@@ -236,14 +238,14 @@ def StepsWithoutEnd (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx
     ¬ ProgressEnabled code decl hw (lastState u₀ h) c) ∧
     ∀ ch ∈ h, ∀ v d cell w, ch.1 ≠ some (.act c (some (.endCtx c)) v d cell w)
 
-/-- The probabilistic guarantees of the code `code` from `u₀` at observer level `ℓ`, each over the run up to the first crash or fault of memory
-    the hardware or the host takes by itself (a valid adversary takes them exactly when the hardware has
-    them): for every valid adversary that lets each random answer arrive once per ask, every declared bound on ending holds, every context declared to end ends almost surely, every declared bound on the expected
-    number of steps holds, every private source is differentially private with its declared factor (over the
-    sent messages with their times) against every adversary that decides from its view, and no such adversary guesses a declared random secret with
-    more than its declared probability. -/
+/-- The probabilistic guarantees of `code` from `u₀` at level `ℓ`: the declared random weights are positive;
+    and for every valid adversary letting each random answer arrive once per ask, ending and expected-step
+    bounds hold up to the first crash or fault of memory (taken exactly when the hardware has them), every
+    private source is differentially private over the whole run (its sent messages with their times, and the
+    view with its enabled changes) against adversaries deciding from their view, and no such adversary
+    guesses a declared random secret above its declared probability over the whole run. -/
 def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) : Prop :=
-  (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) → ∀ A, A.Valid code decl hw u₀ → A.OncePerAsk decl u₀ →
+  (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, A.Valid code decl hw u₀ → A.OncePerAsk decl u₀ →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
       probOf decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
@@ -252,13 +254,17 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Na
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ ℓ → A'.Valid code decl hw u₀ → A'.OncePerAsk decl u₀ →
       A'.Blind code decl hw u₀ ℓ →
       Neighbour u₀ q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop),
-        probOf decl u₀ A (fun h => T (sendsOf (beforeHw h), sendTimes hw (beforeHw h))) k ≤
-          (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf (beforeHw h), sendTimes hw (beforeHw h))) k) ∧
+        probOf decl u₀ A (fun h => T (sendsOf h, sendTimes hw h)) k ≤
+          (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf h, sendTimes hw h)) k) ∧
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ ℓ → A'.Valid code decl hw u₀ → A'.OncePerAsk decl u₀ →
+      A'.Blind code decl hw u₀ ℓ → Neighbour u₀ q A A' → ∀ k (T : (List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat) × List ((Ctx → Prop) × Nat) → Prop),
+        probOf decl u₀ A (fun h => T (advView decl hw h, enabledChanges code decl hw u₀ ℓ h)) k ≤
+          (p : ℚ) / r * probOf decl u₀ A' (fun h => T (advView decl hw h, enabledChanges code decl hw u₀ ℓ h)) k) ∧
     (∀ q p r b, decl.guess q = some (p, r, b) → decl.random q ≠ [] → A.Blind code decl hw u₀ ℓ →
       ∀ (G : (List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat) ×
           List ((Ctx → Prop) × Nat) → Nat) k,
-        probOf decl u₀ A (fun h => answersAll (beforeHw h) ≤ b ∧
-          firstAnswer q (beforeHw h) =
-            some (G (advView decl hw (beforeHw h), enabledChanges code decl hw u₀ ℓ (beforeHw h)))) k ≤ (p : ℚ) / r)
+        probOf decl u₀ A (fun h => answersAll h ≤ b ∧
+          firstAnswer q h =
+            some (G (advView decl hw h, enabledChanges code decl hw u₀ ℓ h))) k ≤ (p : ℚ) / r)
 
 end Gabbro.Core.Ref

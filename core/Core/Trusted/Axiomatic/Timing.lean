@@ -30,7 +30,7 @@ def Ev.tickOf : Ev → Option (Ctx × Nat)
     secret). -/
 def Ev.noiseOf : Ev → Option Ev
   | .noise cell w => some (.noise cell w)
-  | .spec c _ _ _ _ sc => some (.spec c 0 0 0 0 sc)
+  | .spec c _ n _ _ sc => some (.spec c 0 n 0 0 sc)
   | .glitch c _ r v h => some (.glitch c 0 r v h)
   | _ => none
 
@@ -48,12 +48,29 @@ def Execution.timelineBefore (x : Execution) (j : Nat) : List (Ctx × Nat) :=
 def Execution.elapsedWith (x : Execution) (f : Nat → Nat) (dm j : Nat) : Nat :=
   ((List.range j).map fun k => ((x.event k).bind Ev.tickOf).elim 0 fun p => if f k = dm then p.2 else 0).sum
 
+/-- The event has a tick of its own (instruction effect or tick itself); arrivals, crashes, faults, touches,
+    transient runs, noise, write-backs and register faults have none and are timed when they happen. -/
+def Ev.hasTick : Ev → Bool
+  | .tick .. => true
+  | .recv .. | .crash | .fault .. | .noise .. | .writeBack .. | .spec .. | .touch .. | .glitch .. => false
+  | _ => true
+
 open Classical in
-/-- The time at `j` as the observer at level `ℓ` sees it: the durations of the ticks before `j` charged to a
-    domain of the observer when every domain of the observer is time-partitioned, else the wall time. -/
+/-- The wall time of event `i`: the wall clock `wall` over the timeline up to and including the tick of the
+    instruction that produced the event (its effect precedes its tick); tickless events are timed when they
+    happen. An outside party times an arrival by this clock, so a wait on another domain shows in it. -/
+noncomputable def Execution.wallAt (x : Execution) (wall : List (Ctx × Nat) → Nat) (i : Nat) : Nat :=
+  let m := if (x.event i).any Ev.hasTick then (((List.range x.size).filter fun j => i ≤ j ∧ ((x.event j).bind Ev.tickOf).any fun p => p.1 = (x.event i).elim 0 Ev.ctx).head?.map (· + 1)).getD i else i
+  wall (x.timelineBefore m)
+
+open Classical in
+/-- The time at `j` as the observer at level `ℓ` sees it: the durations of the ticks before `j` charged, at
+    their tick, to a domain of the observer when every domain of the observer that occurs before `j`
+    is time-partitioned, else the wall time. -/
 noncomputable def Execution.obsTime (x : Execution) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool)
     (level : Nat → Nat) (ℓ j : Nat) : Nat :=
-  if ∀ d, Flows (level d) ℓ → isolated d = true then
+  if ∀ k, k < j → ∀ e, x.event k = some e → Flows (level (x.domainAtDet e.ctx k)) ℓ →
+      isolated (x.domainAtDet e.ctx k) = true then
     (((List.range j).filter fun k => decide (∃ e, x.event k = some e ∧ Flows (level (x.domainAtDet e.ctx k)) ℓ)).map x.durAt).sum
   else wall (x.timelineBefore j)
 
@@ -75,8 +92,7 @@ noncomputable def Execution.sharedSeen (x : Execution) (shared : Nat → Bool) (
     List ((Nat → Option Nat) × Nat) :=
   changesB ((List.range x.size).map fun j => (x.sharedViewAt shared (j + 1), wall (x.timelineBefore (j + 1))))
 
-/-- The outside's own touches of the timing cells it shares, the starts of transient runs and the faults of
-    registers, in order. -/
+/-- The outside's touches of shared timing cells, transient starts and register faults, in order. -/
 def Execution.noiseList (x : Execution) : List Ev :=
   (List.range x.size).filterMap fun i => (x.event i).bind Ev.noiseOf
 

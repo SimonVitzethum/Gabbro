@@ -79,7 +79,9 @@ def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys
     (durableOfText p)
 
 /-- Noninterference over A at `ℓ`: every run is matched by a secret-free one with the same timed inputs,
-    timing-cell changes, register faults and transient starts; steps are not compared, only enabled changes. -/
+    timing-cell changes, register faults and transient starts; steps are not compared, only enabled changes.
+    Every extension of a run is matched by a secret-free extension of its match, and conversely every
+    extension of the secret-free match by an extension of the run. -/
 def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :=
   ∀ tr, Trace (M.step p h) (M.init p) tr → ∃ tr', Trace (M.step p h) (M.init p) tr' ∧
     (M.readOf p tr').SecretsZero (M.decl p).outside ℓ ∧
@@ -90,7 +92,18 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
       (M.readOf p tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release
         (M.decl p).level h.isolated ℓ ∧
     sharedSeen h tr' = sharedSeen h tr ∧
-    enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ tr' = enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ tr
+    enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ tr' = enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ tr ∧
+    (∀ z, Trace (M.step p h) (M.init p) z → (∃ suf, tr ++ suf = z) → ∃ z', Trace (M.step p h) (M.init p) z' ∧ (∃ suf', tr' ++ suf' = z') ∧
+      (M.readOf p z').SecretsZero (M.decl p).outside ℓ ∧
+      (M.readOf p z').lowInputs (M.decl p).outside h.wall h.isolated ℓ = (M.readOf p z).lowInputs (M.decl p).outside h.wall h.isolated ℓ ∧
+      noiseOf z' = noiseOf z ∧
+      (M.readOf p z').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level h.isolated ℓ = (M.readOf p z).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level h.isolated ℓ ∧
+      sharedSeen h z' = sharedSeen h z ∧ enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ z' = enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ z) ∧
+    (∀ z', Trace (M.step p h) (M.init p) z' → (∃ suf', tr' ++ suf' = z') → ∃ z, Trace (M.step p h) (M.init p) z ∧ (∃ suf, tr ++ suf = z) ∧
+      (M.readOf p z').lowInputs (M.decl p).outside h.wall h.isolated ℓ = (M.readOf p z).lowInputs (M.decl p).outside h.wall h.isolated ℓ ∧
+      noiseOf z' = noiseOf z ∧
+      (M.readOf p z').lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level h.isolated ℓ = (M.readOf p z).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level h.isolated ℓ ∧
+      sharedSeen h z' = sharedSeen h z ∧ enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ z' = enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ z)
 
 /-- What the observer at `ℓ` sees of an A run: timed observations, shared timing cells, enabled changes, inputs. -/
 noncomputable def CodeModel.lowObs (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (tr : List Choice) :
