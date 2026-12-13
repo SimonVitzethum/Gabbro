@@ -16,13 +16,13 @@ open Gabbro.Core.S
 /-- `equivS` is symmetric, componentwise. -/
 theorem equivS_symm {a b : SState} (h : equivS a b) : equivS b a :=
   ⟨h.1.symm, h.2.1.symm, h.2.2.1.symm, h.2.2.2.1.symm, h.2.2.2.2.1.symm, h.2.2.2.2.2.1.symm,
-    h.2.2.2.2.2.2.1.symm, h.2.2.2.2.2.2.2.symm⟩
+    h.2.2.2.2.2.2.1.symm, h.2.2.2.2.2.2.2.1.symm, h.2.2.2.2.2.2.2.2.symm⟩
 
 /-- The renumbered index holds the same entry: `b.stale` agrees with `a.stale` as a multiset, so
     the entry at `i` occurs in `b.stale` (and both are `none` past their common length). -/
 theorem staleIdxS_spec {a b : SState} (h : equivS a b) (i : Nat) :
     b.stale[staleIdxS a b i]? = a.stale[i]? := by
-  have hstale := h.2.2.2.2.2.2.2
+  have hstale := h.2.2.2.2.2.2.2.2
   by_cases hex : ∃ j : Nat, b.stale[j]? = a.stale[i]?
   · simp only [staleIdxS, dif_pos hex]; exact Classical.choose_spec hex
   · simp only [staleIdxS, dif_neg hex]
@@ -104,27 +104,27 @@ theorem transient_transportS {a b : SState} (h : equivS a b) {code : Nat → Opt
   | branch hc ht _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.branch hc ht ih
-  | bypass nb hd hc _ ih =>
+  | bypass nb hd hc henc ih =>
       simp only [List.map_cons, renumberSpecStepS]
-      exact Transient.bypass nb hd hc ih
+      exact Transient.bypass nb hd hc henc ih
   | skip hc _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.skip hc ih
-  | sample src v hc hs _ ih =>
+  | sample src v hc henc hb hs ih =>
       simp only [List.map_cons, renumberSpecStepS]
-      exact Transient.sample (renumberSrcS a b src) v hc (by rw [sampleOf_congr h]; exact hs) ih
-  | xchgBuf hc _ ih =>
+      exact Transient.sample (renumberSrcS a b src) v hc henc hb (by rw [sampleOf_congr h]; exact hs) ih
+  | xchgBuf hc henc ih =>
       simp only [List.map_cons, renumberSpecStepS]
-      exact Transient.xchgBuf hc ih
-  | cmpxchgBuf hc _ ih =>
+      exact Transient.xchgBuf hc henc ih
+  | cmpxchgBuf hc henc ih =>
       simp only [List.map_cons, renumberSpecStepS]
-      exact Transient.cmpxchgBuf hc ih
-  | clflush hc _ ih =>
+      exact Transient.cmpxchgBuf hc henc ih
+  | clflush hc henc ih =>
       simp only [List.map_cons, renumberSpecStepS]
-      exact Transient.clflush hc ih
-  | divFault qs vs q v hc hn hsq hsv _ ih =>
+      exact Transient.clflush hc henc ih
+  | divFault qs vs q v hc hn hq hv hsq hsv ih =>
       simp only [List.map_cons, renumberSpecStepS]
-      exact Transient.divFault (renumberSrcS a b qs) (renumberSrcS a b vs) q v hc hn
+      exact Transient.divFault (renumberSrcS a b qs) (renumberSrcS a b vs) q v hc hn hq hv
         (by rw [sampleOf_congr h]; exact hsq) (by rw [sampleOf_congr h]; exact hsv) ih
   | pastCall hc _ ih =>
       simp only [List.map_cons, renumberSpecStepS]
@@ -132,12 +132,12 @@ theorem transient_transportS {a b : SState} (h : equivS a b) {code : Nat → Opt
   | squash hnf =>
       simp only [List.map_cons, renumberSpecStepS]
       exact Transient.squash (fun hf => hnf ((fits_congr h).1 hf))
-  | xchgSample src v hc hs _ ih =>
+  | xchgSample src v hc henc hb hs ih =>
       simp only [List.map_cons, renumberSpecStepS]
-      exact Transient.xchgSample (renumberSrcS a b src) v hc (by rw [sampleOf_congr h]; exact hs) ih
-  | cmpxchgSample src v hc hs _ ih =>
+      exact Transient.xchgSample (renumberSrcS a b src) v hc henc hb (by rw [sampleOf_congr h]; exact hs) ih
+  | cmpxchgSample src v hc henc hb hs ih =>
       simp only [List.map_cons, renumberSpecStepS]
-      exact Transient.cmpxchgSample (renumberSrcS a b src) v hc
+      exact Transient.cmpxchgSample (renumberSrcS a b src) v hc henc hb
         (by rw [sampleOf_congr h]; exact hs) ih
 
 /-- Draining a list of buffered stores from a permuted stale list reaches the same memory and
@@ -200,14 +200,15 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
   have hquot := h.2.2.2.2.1
   have hflush := h.2.2.2.2.2.1
   have hmapped := h.2.2.2.2.2.2.1
-  have hstale := h.2.2.2.2.2.2.2
+  have hoffer := h.2.2.2.2.2.2.2.1
+  have hstale := h.2.2.2.2.2.2.2.2
   have hstop : a.stopped os k t = b.stopped os k t := by simp only [SState.stopped, hthr]
   cases hsa : a.stopped os k t with
   | none =>
       have hsb : b.stopped os k t = none := by rw [← hstop, hsa]
       cases hrng : os.maps (t.reg .rax) t.args r with
       | none =>
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · simp only [callState, hsa, hsb, hrng, hthr]
           · simp only [callState, hsa, hsb, hrng]; exact hmem
           · simp only [callState]; exact hdur
@@ -215,12 +216,13 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
           · simp only [callState]; exact hquot
           · simp only [callState]; exact hflush
           · simp only [callState, hrng]; rw [hmapped]
+          · simp only [callState, hsa, hsb, hrng, hoffer]
           · simp only [callState, hsa, hsb, hrng]; exact hstale
       | some p =>
           obtain ⟨aa, len⟩ := p
           have hd1 := drainAll_congr k (bs := t.buf) hmem hstale
           have hd2 := drainAll_congr k (bs := ps) hd1.1 hd1.2
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · simp only [callState, hsa, hsb, hrng, hthr]
           · funext x
             by_cases hx : aa ≤ x ∧ x < aa + len ∧ os.persistent x = false <;>
@@ -231,6 +233,7 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
           · simp only [callState]; exact hquot
           · simp only [callState]; exact hflush
           · simp only [callState, hrng]; rw [hmapped]
+          · simp only [callState, hoffer]
           · simp only [callState, hsa, hsb, hrng]; exact hd2.2
   | some ju =>
       obtain ⟨j, u⟩ := ju
@@ -238,7 +241,7 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
       have hd0 := drainAll_congr j (bs := u.buf) hmem hstale
       cases hrng : os.maps (t.reg .rax) t.args r with
       | none =>
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · simp only [callState, hsa, hsb, hrng, hthr]
           · simp only [callState, hsa, hsb, hrng]; exact hd0.1
           · simp only [callState]; exact hdur
@@ -246,12 +249,13 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
           · simp only [callState]; exact hquot
           · simp only [callState]; exact hflush
           · simp only [callState, hrng]; rw [hmapped]
+          · simp only [callState, hoffer]
           · simp only [callState, hsa, hsb, hrng]; exact hd0.2
       | some p =>
           obtain ⟨aa, len⟩ := p
           have hd1 := drainAll_congr k (bs := t.buf) hd0.1 hd0.2
           have hd2 := drainAll_congr k (bs := ps) hd1.1 hd1.2
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
           · simp only [callState, hsa, hsb, hrng, hthr]
           · funext x
             by_cases hx : aa ≤ x ∧ x < aa + len ∧ os.persistent x = false <;>
@@ -262,6 +266,7 @@ theorem callState_equiv {os : Os} {hw : SHw} {a b : SState} (h : equivS a b) {k 
           · simp only [callState]; exact hquot
           · simp only [callState]; exact hflush
           · simp only [callState, hrng]; rw [hmapped]
+          · simp only [callState, hoffer]
           · simp only [callState, hsa, hsb, hrng]; exact hd2.2
 
 end Gabbro.Core.IdealRun
