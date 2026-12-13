@@ -42,11 +42,13 @@ theorem seg_step_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     have hact := impl_actor_send (h := h) (u := s)
     rcases hp with ⟨h1, -⟩ | ⟨h1, -⟩
     · cases hact.symm.trans h1
+      rfl
     · cases hact.symm.trans h1
   · refine Or.inr (Or.inl ⟨rfl, ?_⟩)
     have hact := impl_actor_jump (h := h) (u := s)
     rcases hp with ⟨h1, -⟩ | ⟨h1, -⟩
     · cases hact.symm.trans h1
+      rfl
     · cases hact.symm.trans h1
   · have hact := impl_actor_recv (h := h) (u := s) (m := m)
     have herr := impl_error_recv (h := h) (m := m)
@@ -93,6 +95,7 @@ theorem seg_step_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
     · rcases h2 with h2 | h2 | h2 | h2
       · cases herr.symm.trans h2
       · cases hprobe.symm.trans h2
+        rfl
       · have hpeek : (impl M0 p0 h).peek (some (.spec 0 pc n 0 0 sc ds, false)) = false := rfl
         cases hpeek.symm.trans h2
       · have hmid : (impl M0 p0 h).mid s (some (.spec 0 pc n 0 0 sc ds, false)) = none := rfl
@@ -148,7 +151,9 @@ theorem seg_steps_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
   | nil =>
     intro s t hp hu _
     rcases Path.inv hp with ⟨-, rfl⟩ | ⟨l', u, ms, hls, -, -, -⟩
-    · exact ⟨fun l hl => by cases hl, hu⟩
+    · refine ⟨?_, hu⟩
+      intro l hl
+      cases hl
     · cases hls
   | cons l ls ih =>
     intro s t hp hu hmem
@@ -167,7 +172,7 @@ theorem seg_steps_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
       obtain ⟨hsteps, hinv2⟩ := ih hrest hinv hmem'
       refine ⟨fun l' hl' => ?_, hinv2⟩
       simp only [List.mem_cons] at hl'
-      rcases hform with (rfl, -) | (rfl, -) | (⟨pc, n, sc, ds, hspec⟩, -)
+      rcases hform with ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨⟨pc, n, sc, ds, hspec⟩, -⟩
       · rcases hl' with rfl | hl'
         · exact Or.inl rfl
         · exact hsteps l' hl'
@@ -246,15 +251,19 @@ theorem seg_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         exact absurd hvc (by omega)
 
 /-- Sending and noise labels release no context. -/
-theorem releases_false {h : Hw} {o : List (Option (CEv × Bool))}
+theorem releases_false {h : Hw} {o : List (Option (impl M0 p0 h).Label)}
     (hmem : ∀ l ∈ o, l = some sendLabel ∨ l = some (noiseLabel 0 1)) (d : Nat) :
     Releases (impl M0 p0 h) d o = false := by
   have hbeq : ∀ d : Nat, ((none : Option Nat) == some d) = false := fun d => rfl
   apply List.any_eq_false.mpr
   intro l hl
   rcases hmem l hl with rfl | rfl
-  · simp only [impl_forces_send, impl_endsAll_send, hbeq, Bool.false_or]
-  · simp only [impl_forces_noise, impl_endsAll_noise, hbeq, Bool.false_or]
+  · have hf1 : (impl M0 p0 h).forces (some sendLabel) = none := impl_forces_send
+    have hf2 : (impl M0 p0 h).endsAll (some sendLabel) = false := impl_endsAll_send
+    rw [hf1, hf2, hbeq]
+  · have hf1 : (impl M0 p0 h).forces (some (noiseLabel 0 1)) = none := impl_forces_noise
+    have hf2 : (impl M0 p0 h).endsAll (some (noiseLabel 0 1)) = false := impl_endsAll_noise
+    rw [hf1, hf2, hbeq]
 
 /-- A suspended context `0` whose segment labels are only sends and the chosen noise is never
     released: an ideal run with `0` suspended cannot end in a state that is `Done` for `0`. -/
@@ -263,45 +272,42 @@ theorem susp_zero_false {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t') susp s obs t' →
     0 ∈ susp → P0Inv s →
     (∀ l ∈ obs, l = some sendLabel ∨ l = some (noiseLabel 0 1)) →
-    Done (impl M0 p0 h) 0 t' → False := by
-  intro susp s obs t' hrun
-  induction hrun with
-  | nil s hn =>
-    intro hsusp _ _ hdone
-    exact hdone (hn 0 hsusp)
-  | cons hs _ rest ih =>
-    intro hsusp hu hmem hdone
-    rename_i k u o os
-    have hrel : ∀ d, Releases (impl M0 p0 h) d o = false :=
-      fun d => releases_false (fun l hl => hmem l (List.mem_append_left os hl)) d
-    have hfilter : susp.filter (fun d => !Releases (impl M0 p0 h) d o) = susp := by
-      apply List.filter_eq_self.mpr
-      intro d _
-      rw [hrel d]
-    have h0mem : 0 ∈ susp.filter (fun d => !Releases (impl M0 p0 h) d o) := by
-      rw [hfilter]
-      exact hsusp
-    obtain ⟨ls, hpath, -⟩ := IStep.sound hs
-    have hu2 : P0Inv u := (path_p0_class hf hc hpath hu).1
-    exact ih h0mem hu2 (fun l hl => hmem l (List.mem_append_right o hl)) hdone
-  | part hp _ _ _ rest ih =>
-    intro hsusp hu hmem hdone
-    rename_i c u ls os
-    have hrel : ∀ d, Releases (impl M0 p0 h) d (ls.filter (impl M0 p0 h).shown) = false :=
-      fun d => releases_false (fun l hl => hmem l (List.mem_append_left os hl)) d
-    have hfilter : susp.filter
-        (fun d => !Releases (impl M0 p0 h) d (ls.filter (impl M0 p0 h).shown)) = susp := by
-      apply List.filter_eq_self.mpr
-      intro d _
-      rw [hrel d]
-    have h0mem : 0 ∈ c :: susp.filter
-        (fun d => !Releases (impl M0 p0 h) d (ls.filter (impl M0 p0 h).shown)) := by
-      apply List.mem_cons_of_mem
-      rw [hfilter]
-      exact hsusp
-    have hu2 : P0Inv u :=
-      (path_p0_class hf hc (Path.mono (fun _ _ _ => True.intro) hp) hu).1
-    exact ih h0mem hu2
-      (fun l hl => hmem l (List.mem_append_right (ls.filter (impl M0 p0 h).shown) hl)) hdone
+    Done (impl M0 p0 h) 0 t' → False
+  | _, _, _, _, .nil _ hn => fun hsusp _ _ hdone => hdone (hn 0 hsusp)
+  | susp, s, obs, t', .cons hs _ rest => by
+      intro hsusp hu hmem hdone
+      rename_i k u o os
+      have hrel : ∀ d, Releases (impl M0 p0 h) d o = false :=
+        fun d => releases_false (fun l hl => hmem l (List.mem_append_left os hl)) d
+      have hfilter : susp.filter (fun d => !Releases (impl M0 p0 h) d o) = susp := by
+        apply List.filter_eq_self.mpr
+        intro d _
+        rw [hrel d]
+      have h0mem : 0 ∈ susp.filter (fun d => !Releases (impl M0 p0 h) d o) := by
+        rw [hfilter]
+        exact hsusp
+      obtain ⟨ls, hpath, -⟩ := IStep.sound hs
+      have hu2 : P0Inv u := (path_p0_class hf hc hpath hu).1
+      exact susp_zero_false hf hc rest h0mem hu2
+        (fun l hl => hmem l (List.mem_append_right o hl)) hdone
+  | susp, s, obs, t', .part hp _ _ _ rest => by
+      intro hsusp hu hmem hdone
+      rename_i c u ls os
+      have hrel : ∀ d, Releases (impl M0 p0 h) d (ls.filter (impl M0 p0 h).shown) = false :=
+        fun d => releases_false (fun l hl => hmem l (List.mem_append_left os hl)) d
+      have hfilter : susp.filter
+          (fun d => !Releases (impl M0 p0 h) d (ls.filter (impl M0 p0 h).shown)) = susp := by
+        apply List.filter_eq_self.mpr
+        intro d _
+        rw [hrel d]
+      have h0mem : 0 ∈ c :: susp.filter
+          (fun d => !Releases (impl M0 p0 h) d (ls.filter (impl M0 p0 h).shown)) := by
+        apply List.mem_cons_of_mem
+        rw [hfilter]
+        exact hsusp
+      have hu2 : P0Inv u :=
+        (path_p0_class hf hc (Path.mono (fun _ _ _ => True.intro) hp) hu).1
+      exact susp_zero_false hf hc rest h0mem hu2
+        (fun l hl => hmem l (List.mem_append_right (ls.filter (impl M0 p0 h).shown) hl)) hdone
 
 end Gabbro.Core.Goal
