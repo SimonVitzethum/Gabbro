@@ -95,15 +95,18 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
     (htch : h.touch = fun _ _ _ => 0) :
     ¬ RefinesIdeal (impl M0 p0 h) (M0.init p0) := by
   obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
-  have hpc0 : ((M0.init p0).ctl 0).pc = 0 := by
+  set s0 : CSys := M0.init p0 with hs0def
+  have hinv0 : P0Inv s0 := p0Inv_init
+  have hpc0 : (s0.ctl 0).pc = 0 := by
+    show ((M0.init p0).ctl 0).pc = 0
     show (Ctl.init (M0.code p0) 0).pc = 0
     simp only [Ctl.init, p0_code_entry]
-  obtain ⟨s1, hstep1, hpc1, hinv1, -⟩ := send_step_exists hf hc p0Inv_init hpc0
+  obtain ⟨s1, hstep1, hpc1, hinv1, -⟩ := send_step_exists hf hc hinv0 hpc0
   obtain ⟨s2, hstep2, hs2eq, hinv2⟩ :=
     noise_step_exists hf hc hinv1 (cell := 0) (w := 1) (hot 0)
   have hpc2 : (s2.ctl 0).pc = 1 := hs2eq ▸ hpc1
   obtain ⟨s3, hstep3, hpc3, hinv3, hs3uarch⟩ := jump_step_exists hf hc hinv2 hpc2
-  have hpath : Path (impl M0 p0 h) (fun _ _ => True) (M0.init p0)
+  have hpath : Path (impl M0 p0 h) (fun _ _ => True) s0
       [some sendLabel, some (noiseLabel 0 1), some jumpLabel] s3 :=
     .cons hstep1 True.intro (.cons hstep2 True.intro (.cons hstep3 True.intro (.nil s3)))
   have hs3uarch0 : s3.uarch 0 = 0 := by
@@ -158,12 +161,17 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
     rename_i k u o os
     cases hs with
     | env hstepE hactorE =>
-      obtain ⟨hshownL, hlEq⟩ := env_noise_label hf hc p0Inv_init hstepE hactorE
+      obtain ⟨hshownL, hlEq⟩ := env_noise_label hf hc hinv0 hstepE hactorE
         (fun hs => List.mem_append_left _ (List.mem_filter.mpr ⟨List.mem_cons_self, hs⟩)) hmem
       subst hlEq
-      rw [hshownLn] at hvis
-      simp only [List.filter_append, hfilterLn] at hvis
-      injection hvis with h1 _
+      have e1 : (([some (noiseLabel 0 1)] : List (Option (impl M0 p0 h).Label)).filter
+            (impl M0 p0 h).shown ++ os) =
+          [some (noiseLabel 0 1)] ++ os := by
+        rw [hshownLn]
+      have hvis2 : (([some (noiseLabel 0 1)] ++ os).filter (impl M0 p0 h).visible) =
+          [some sendLabel, some (noiseLabel 0 1)] := e1 ▸ hvis
+      simp only [List.filter_append, hfilterLn] at hvis2
+      injection hvis2 with h1 _
       simp only [sendLabel, noiseLabel] at h1
       injection h1 with h1a
       have hfst := congrArg Prod.fst h1a
@@ -171,7 +179,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
     | unit hunit =>
       rename_i c ls
       obtain ⟨hpathu, hne, hvc, hdoneU⟩ := hunit
-      have hc0 : c = 0 := seg_c0 hf hc hpathu hne p0Inv_init
+      have hc0 : c = 0 := seg_c0 hf hc hpathu hne hinv0
       subst hc0
       have hvc1 : (ls.filter (impl M0 p0 h).visible).length ≤ 1 := by
         obtain ⟨n, hnv, hnle⟩ := hvc
@@ -180,7 +188,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
       have hmemSeg : ∀ l ∈ ls.filter (impl M0 p0 h).shown,
           l = some sendLabel ∨ l = some (noiseLabel 0 1) :=
         fun l hl => hmem l (List.mem_append_left _ hl)
-      rcases seg_cases hf hc hpathu p0Inv_init hpc0 hne hvc1 hmemSeg with
+      rcases seg_cases hf hc hpathu hinv0 hpc0 hne hvc1 hmemSeg with
         ⟨hls, hpcu, hu2⟩ | ⟨hls, hpcu, hu2⟩
       · exact not_done_p0 hf hc hu2 hpcu hdoneU
       · subst hls
@@ -378,7 +386,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
             omega
   | .part hp hvc hne hcnot rest =>
     rename_i c u ls os
-    have hc0 : c = 0 := seg_c0 hf hc hp hne p0Inv_init
+    have hc0 : c = 0 := seg_c0 hf hc hp hne hinv0
     subst hc0
     have hvc1 : (ls.filter (impl M0 p0 h).visible).length ≤ 1 := by
       obtain ⟨n, hnv, hnle⟩ := hvc
@@ -387,7 +395,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
     have hmemSeg : ∀ l ∈ ls.filter (impl M0 p0 h).shown,
         l = some sendLabel ∨ l = some (noiseLabel 0 1) :=
       fun l hl => hmem l (List.mem_append_left _ hl)
-    rcases seg_cases hf hc hp p0Inv_init hpc0 hne hvc1 hmemSeg with
+    rcases seg_cases hf hc hp hinv0 hpc0 hne hvc1 hmemSeg with
       ⟨hls, hpcu, hu2⟩ | ⟨hls, hpcu, hu2⟩ <;>
       exact susp_zero_false hf hc rest List.mem_cons_self hu2
         (fun l hl => hmem l (List.mem_append_right _ hl)) hdone'
