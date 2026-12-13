@@ -348,7 +348,7 @@ theorem wait_erfuellbar : ∃ s e s', SStep (fun a => if a = 0 then some SInstr.
 /-- Satisfiable: an outside act makes the blocking call `0` of the first thread ready (`SStep.outsideOffer`),
     with the offer outstanding in the state after it. -/
 theorem offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) genericOs shwZero s
-    (.offer 0 0 [0, 0, 0, 0, 0, 0]) s' ∧ s'.offer = some (0, 0, [0, 0, 0, 0, 0, 0]) :=
+    (.offer 0 0) s' ∧ s'.offer = [(0, 0)] :=
   ⟨SState.start genericOs, _,
     @SStep.outsideOffer _ genericOs shwZero (SState.start genericOs) 0
       (Thread.start genericOs.startRegs genericOs.startFlags) rfl rfl rfl rfl, rfl⟩
@@ -356,14 +356,14 @@ theorem offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) generi
 /-- Satisfiable: a blocked thread whose exact call an offer has made ready answers it (`SStep.call` with its
     offer premise): the offer is consumed and the thread is unblocked in the state after it. -/
 theorem call_offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) genericOs shwZero s
-    (.call 0 0 [0, 0, 0, 0, 0, 0] 0 []) s' ∧ s'.offer = none ∧
+    (.call 0 0 [0, 0, 0, 0, 0, 0] 0 []) s' ∧ s'.offer = [] ∧
     ((s'.threads 0).map Thread.blocked) = some false := by
   have hpos : (0 : Nat) < 2 ^ 64 :=
     Nat.lt_of_lt_of_le (by decide) (Nat.le_self_pow (Nat.ne_of_gt (by decide : 64 > 0)) 2)
   refine ⟨{ (SState.start genericOs) with
       threads := fun j => if j = 0 then
         some { (Thread.start genericOs.startRegs genericOs.startFlags) with blocked := true } else none,
-      offer := some (0, 0, [0, 0, 0, 0, 0, 0]) }, _,
+      offer := [(0, 0)] }, _,
     @SStep.call _ genericOs shwZero _ 0 0
       { (Thread.start genericOs.startRegs genericOs.startFlags) with blocked := true } []
       rfl rfl rfl ?_ ?_ ?_ ?_ hpos ?_ ?_, rfl, rfl⟩
@@ -377,7 +377,7 @@ theorem call_offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) g
   · intro n h
     change (none : Option Nat) = some n at h; cases h
   · intro _
-    exact ⟨rfl, rfl⟩
+    exact ⟨rfl, List.Mem.head _⟩
   · intro p hp; cases hp
   · refine ⟨rfl, ?_⟩
     change (0 : Nat) < 2 ^ 64; exact hpos
