@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.GuaranteesA
-public import Core.Trusted.Proofs.K3.Witnesses
+public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.Ideal.Lawful
 public import Core.Trusted.Proofs.Ideal.IdealSound
 

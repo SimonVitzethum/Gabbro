@@ -300,7 +300,7 @@ public import Core.Trusted.Proofs.Runs.SecureAEnd
 public import Core.Trusted.Proofs.K3.Text
 public import Core.Trusted.Proofs.K3.TextCode
 public import Core.Trusted.Proofs.K3.Model
-public import Core.Trusted.Proofs.K3.Witnesses
+public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.RunsA
 public import Core.Trusted.Proofs.K3.GuaranteesA
 public import Core.Trusted.Proofs.K3.RefinesA
