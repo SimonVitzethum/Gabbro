@@ -174,4 +174,39 @@ theorem ofList_budgetsMet (evs : List Ev) (D B : Nat)
   exact Nat.le_trans h4
     (Nat.le_trans (Nat.mul_le_mul h5 le_rfl) (Nat.le_trans (Nat.mul_le_mul hlen le_rfl) hle))
 
+/-- Every happens-before edge of an event-list run goes forward in the index: program order and the canonical
+    hand-over do by definition, and every synchronisation clause carries its index bound. -/
+theorem ofList_hb_forward_all (evs : List Ev) (dom0 : Ctx → Nat) :
+    ∀ i j, Hb (Execution.ofList evs dom0 dur0) i j → i < j := by
+  intro i j h
+  induction h with
+  | po h => exact h.1
+  | sw h =>
+    rcases h with ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ | h | ⟨_, _, _, _, hij, _, _, _, _⟩ |
+      ⟨_, _, _, _, hij⟩ | ⟨hij, _⟩
+    · exact hij
+    · exact h.1
+    · exact hij
+    · exact hij
+    · exact hij
+  | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
+
+/-- The persist alternative of `MayPersist` is satisfiable with the update before the persist: a write, a
+    persist of its cell and a crash, in that order in one context. -/
+theorem mayPersist_erfuellbar : ∃ (x : Execution) (u l k p : Nat), x.MayPersist u l k ∧
+    x.WritesAt u l ∧ x.Persists p l ∧ u < p ∧ x.event k = some .crash := by
+  refine ⟨Execution.ofList [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => none),
+      .access ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩ none 0,
+      .persist 0 ⟨0, 0, true⟩, .crash] (fun _ => 0), 1, 0, 3, 2, ?_, ?_, ?_, by omega, rfl⟩
+  · exact Or.inr (Or.inr (Or.inl ⟨2,
+      Or.inl ⟨0, ⟨0, 0, true⟩, rfl, 0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, by omega⟩,
+      fun hb => absurd (ofList_hb_forward_all _ _ _ _ hb) (by omega),
+      Hb.sw (Or.inr (Or.inl ⟨by omega, Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨_, rfl⟩, rfl⟩)))⟩)),
+      fun k _ h1 h2 => by
+        have ha := ofList_hb_forward_all _ _ _ _ h1
+        have hb := ofList_hb_forward_all _ _ _ _ h2
+        omega, by omega⟩))
+  · exact ⟨⟨0, 0, true⟩, ⟨0, .write, 0, .na, 0, none, 1, 0, 0⟩, none, 0, rfl, rfl, rfl⟩
+  · exact Or.inl ⟨0, ⟨0, 0, true⟩, rfl, 0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, by omega⟩
+
 end Gabbro.Core.Axiomatic

@@ -241,6 +241,11 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     rw [he'] at hc
     exact hc
 
+/-- Typed access with the creation bound is satisfiable: one allocation and one read of its declared slot. -/
+theorem typed_erfuellbar : ∃ x : Execution, Typed x :=
+  ⟨Execution.ofList [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)),
+    .access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0] (fun _ => 0), typed_of rfl⟩
+
 /-- Two events at `i` and `j` of the list clash under `p`. -/
 def clashAt (p : Ev → Ev → Bool) (evs : List Ev) (i j : Nat) : Bool :=
   match evs[i]?, evs[j]? with

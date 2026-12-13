@@ -290,4 +290,8 @@ theorem everyEventOccurs : EveryEventOccurs := by
   | glitch _ _ _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 47, _, occursAtGlitch, rfl⟩
   | preempt _ _ _ => exact ⟨occursX, 0, _, _, _, occursConsistent, 48, _, occursAtPreempt, rfl⟩
 
+/-- Well-formedness with a crash is satisfiable: the occurrence witness is well formed and its first event is a crash. -/
+theorem wellFormed_erfuellbar : ∃ x : Execution, x.WellFormed ∧ ∃ k, x.event k = some .crash :=
+  ⟨occursX, occursConsistent.wellFormed, 0, occursAtCrash⟩
+
 end Gabbro.Core.Axiomatic
