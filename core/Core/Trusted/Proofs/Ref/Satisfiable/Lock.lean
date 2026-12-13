@@ -44,7 +44,7 @@ theorem lockRun_discipline : LockDiscipline (State.empty fun _ => 0) lockRun := 
       | omega
       | (cases h <;> omega)
       | (rename_i hh; cases hh)
-      | (rename_i hh; exact absurd True.intro hh)
+      | contradiction
 
 /-- The lock run keeps every guarantee of A. -/
 theorem lockRun_erfuellbar : ABundle lockDecl hwZero (State.empty fun _ => 0) lockRun := by
