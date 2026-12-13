@@ -199,7 +199,9 @@ theorem k3_sgoal_system :
                 simp only [eq_self_iff_true, ↓reduceIte]
               rw [himg, htr]
               rcases hadv with ⟨n, args, r, ps', hlb, hout⟩ | ⟨t0, o, -, -, hann, -, -⟩
-              · refine Or.inl ⟨?_, n, args, r, ps', ?_, hout⟩
+              · change ((trs k ++ tr')[m]?).elim SEv.crash Prod.snd =
+                  SEv.call 0 n args r ps' at hlb
+                refine Or.inl ⟨?_, n, args, r, ps', ?_, hout⟩
                 · cases hget2 : (trs k ++ tr')[m]? with
                   | none =>
                       rw [hget2] at hlb
