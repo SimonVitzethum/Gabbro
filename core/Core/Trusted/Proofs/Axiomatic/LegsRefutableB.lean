@@ -309,7 +309,9 @@ theorem stepsWithoutEndB_blocked_erfuellbar :
       (Execution.ofList [.ask 0 7] (fun _ => 0)) 0 := by
     rintro ⟨y, -, hy, -, hsize, -⟩
     rw [hy] at hsize
-    exact absurd hsize (by decide)
+    have hsz : (Execution.ofList [.ask 0 7] (fun _ => 0)).size = 1 := rfl
+    rw [hsz] at hsize
+    omega
   have hne : ∀ i, (Execution.ofList [.ask 0 7] (fun _ => 0)).event i ≠ some (.endCtx 0) := by
     intro i hi
     cases i with
@@ -337,7 +339,7 @@ theorem stepsWithoutEndB_blocked_erfuellbar :
   exact ⟨fun x => x = Execution.ofList [.ask 0 7] (fun _ => 0), fun _ => 0, 0, 3,
     [Execution.ofList [.ask 0 7] (fun _ => 0)],
     ⟨Or.inr (Or.inr hblocked), hne⟩, hblocked,
-    by show (Execution.ofList [.ask 0 7] (fun _ => 0)).actsOf 0 < 3; rw [hacts]; decide, rfl⟩
+    by show (Execution.ofList [.ask 0 7] (fun _ => 0)).actsOf 0 < 3; rw [hacts]; omega, rfl⟩
 
 /-- Satisfiable: the linked send arrives at its wire's context, which has not ended, in a system
     execution of B (arrival only at a not-ended destination). -/
