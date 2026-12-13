@@ -38,12 +38,10 @@ def stateEqMod (s s' : S.SState) : Prop :=
 /-- Behaviour of a cons trace, head term first. -/
 theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrace} {c : Nat} :
     S.behaviour img ((s, e) :: tr) c =
-    (match (match S.STrace.thread ((s, e) :: tr) 0 with
+    (match S.STrace.thread ((s, e) :: tr) 0 with
      | some k => if S.STrace.ctx ((s, e) :: tr) img 0 k = some c then
          S.stepRecord img ((s, e) :: tr) 0 else none
-     | none => none) with
-     | none => S.behaviour img tr c
-     | some b => b :: S.behaviour img tr c) := by
+     | none => none).toList ++ S.behaviour img tr c := by
   show (List.range (((s, e) :: tr).length)).filterMap _ = _
   rw [List.length_cons, List.range_succ_eq_map, List.filterMap_cons, List.filterMap_map]
   have hmap : (List.range tr.length).filterMap
@@ -60,8 +58,9 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
     | some k => if S.STrace.ctx ((s, e) :: tr) img i k = some c then
         S.stepRecord img ((s, e) :: tr) i else none
     | none => none) 0 with
-  | none => congr 1 <;> first | exact hmap | exact h0.symm
-  | some b => congr 1 <;> first | exact hmap | exact h0.symm | (congr 1; exact hmap)
+  | none => simp only [h0, hmap, Option.toList_none, List.nil_append]
+  | some b => simp only [h0, hmap, Option.toList_some]
+
 /-- Transfer of a run of the image of `p0` across hardware agreeing on crashes: executions, the
     output call and crashes are kept, transient runs, samples, evictions and outside reads are
     dropped, and behaviour and environment steps are unchanged. -/
