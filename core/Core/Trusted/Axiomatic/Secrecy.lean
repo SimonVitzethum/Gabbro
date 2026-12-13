@@ -212,13 +212,13 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) :
     x.CellAbove h ℓ → e.value = 0)
 
 /-- The first `j` events of `x`, with its relations restricted to them. -/
-def Execution.prefix (x : Execution) (j : Nat) : Execution := { x with size := j }
+def Execution.truncate (x : Execution) (j : Nat) : Execution := { x with size := j }
 
 open Classical in
 /-- What a scheduler sees of `x` over `E`: changes of the contexts that can add an event, with wall times,
     as `sharedSeen` counts timing-cell changes; stretches with no change are single entries. -/
 noncomputable def Execution.enabledChangesB (x : Execution) (E : Execution → Prop) (outside : Ctx → Bool) (wall : List (Ctx × Nat) → Nat) : List ((Ctx → Prop) × Nat) :=
-  changesB ((List.range (x.size + 1)).map fun j => ((fun c => outside c = false ∧ EnabledB E (x.prefix j) c), wall (x.timelineBefore j)))
+  changesB ((List.range (x.size + 1)).map fun j => ((fun c => outside c = false ∧ EnabledB E (x.truncate j) c), wall (x.timelineBefore j)))
 
 /-- The set `E` is noninterferent at `ℓ`: every execution is matched by a secret-free one with the same
     timed inputs, outside touches of shared timing cells, transient starts, timed observations, shared
