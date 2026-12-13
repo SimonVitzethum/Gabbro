@@ -195,7 +195,7 @@ theorem notEnabled_endS (c : Ctx) : ¬ Enabled aEndCode declIso hwEnd aEndS c :=
   | zero =>
     have hended : aEndS.ref.ended 0 = true := rfl
     cases hstep with
-    | act _ _ _ hend _ _ _ => rw [hended] at hend; cases hend
+    | act _ _ _ hend _ _ => rw [hended] at hend; cases hend
   | succ n => cases hs
 
 /-- No context can act in the stopped zeroed state. -/
@@ -206,7 +206,7 @@ theorem notEnabled_endZ (c : Ctx) : ¬ Enabled aEndCode declIso hwEnd aEndZ c :=
   | zero =>
     have hended : aEndZ.ref.ended 0 = true := rfl
     cases hstep with
-    | act _ _ _ hend _ _ _ => rw [hended] at hend; cases hend
+    | act _ _ _ hend _ _ => rw [hended] at hend; cases hend
   | succ n => cases hs
 
 /-- The observer time of every secret state is `0`, as under `hwIso`. -/
