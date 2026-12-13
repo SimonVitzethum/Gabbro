@@ -384,7 +384,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     injection hs with hh heE _ _
     subst hh heE
     have hctxw : E.ctx = cw := hfw.1
-    obtain ⟨⟨_, cu, hcu, _, hgu⟩, cellw, hcw, hlo, hhi, _⟩ := hmsw
+    obtain ⟨⟨_, cu, hcu, _, hgu⟩, _, cellw, hcw, hlo, hhi, _⟩ := hmsw
     rw [hcu] at hcw
     cases hcw
     -- the newest creation at the base before the switch covers the word, is the domain's and is secret;

@@ -2,10 +2,9 @@ module
 
 public import Core.Trusted.Event
 
-/- The reference machine `Ref` (PERFECT-MODEL §2.7): the one small vocabulary in which every guarantee is stated. It is a TRACE semantics. A step records what happened and updates the state; it
-  checks nothing. The guarantees are predicates over runs (`Core.Trusted.Properties`), so a run can violate them. The event vocabulary lives in `Event`, shared with the independent axiomatic
-  base machine.
--/
+/- The reference machine `Ref` (PERFECT-MODEL §2.7): the one small vocabulary in which every guarantee is stated. It is a TRACE semantics. A step records what
+   happened and updates the state; it checks nothing. The guarantees are predicates over runs (`Core.Trusted.Properties`), so a run can violate them. The event
+   vocabulary lives in `Event`, shared with the independent axiomatic base machine. -/
 
 @[expose] public section
 
@@ -17,9 +16,8 @@ def upd {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : β) : α �
 
 /-- A security domain. -/
 abbrev Domain := Nat
-/-- A label: a set of compartments, one per bit; `0` is public. Labels form a lattice: data of label `a` may
-    flow to a party of label `b` when every compartment of `a` is one of `b` (`Flows`), and data computed from
-    two values carries both their compartments (`joinLabel`). Two parties with disjoint compartments are
+/-- A label: a set of compartments, one per bit; `0` is public. Labels form a lattice: data of label `a` may flow to a party of label `b` when every compartment of
+    `a` is one of `b` (`Flows`), and data computed from two values carries both their compartments (`joinLabel`). Two parties with disjoint compartments are
     incomparable: neither may see the other's data. -/
 abbrev Label := Nat
 /-- A lock name. -/
@@ -44,8 +42,7 @@ structure Cell where
   layout : Nat → Option (Nat × Nat)
   exec : Bool
 
-/-- A handle: the authority to the allocation at `loc` in one generation. `protect` makes it read-only
-    (clears `write`); no further rights are carried. -/
+/-- A handle: the authority to the allocation at `loc` in one generation. `protect` makes it read-only (clears `write`); no further rights are carried. -/
 structure Cap where
   loc : Loc
   gen : Nat
@@ -77,8 +74,7 @@ inductive Step where
   | join (c c' : Ctx)
   | switchDomain (c : Ctx) (d : Domain)
   | clockRead (c : Ctx) (observed : Nat)
-  /-- A cryptographic operation with a key handle, an optional nonce cell, the purpose it is used for and
-      the outside answer that chose its algorithm, if any. -/
+    /-- A cryptographic operation with a key handle, an optional nonce cell, the purpose it is used for and the outside answer that chose its algorithm, if any. -/
   | crypto (c : Ctx) (key : Cap) (nonce : Option Loc) (purpose : Nat) (algoFrom : Option Msg) (dur : Nat)
   /-- The sanctioned way for a key to leave: wrapped into the cell at `dest`. -/
   | wrap (c : Ctx) (key : Cap) (dest : Loc)
@@ -90,9 +86,8 @@ inductive Step where
   | ask (c : Ctx) (qid : Nat)
     /-- Compare two cell values at a fixed, value-independent duration. -/
   | ctEq (c : Ctx) (a b : Cap) (dur : Nat)
-  /-- Make the handle `via` read-only: a handle to pass on that its receiver (a
-      device, another context) can read and not write (it may still end the cell's life by a quarantine or a
-      revocation, as every holder may). -/
+    /-- Make the handle `via` read-only: a handle to pass on that its receiver (a device, another context) can read and not write (it may still end the cell's life by
+      a quarantine or a revocation, as every holder may). -/
   | protect (c : Ctx) (via : Cap)
   /-- A memory-ordering fence; an event without a location. -/
   | fence (c : Ctx) (order : Order)
@@ -106,57 +101,49 @@ inductive Step where
   | require (c : Ctx) (p : Nat)
   /-- Make the current contents of the cell of `via` durable, whoever wrote them. -/
   | persist (c : Ctx) (via : Cap)
-  /-- A crash: every cell falls back to its durable contents (the contents persisted, or written back by the
-      cache with `writeBack`) and ends, every handle is lost (the durable cell is created again to be used),
-      the writes outside the durable region that were not persisted or written back are gone (those that were
-      stay in memory, architecturally unreachable: every cell ended, and a creation zeroes its words), every lock is free, every context is back in the
-      domain it started in, every question and answer and every point reached is forgotten, and only context
-      `0` counts as started: every other context runs again once it is spawned again (it ran once per start). -/
+    /-- A crash: every cell falls back to its durable contents (the contents persisted, or written back by the cache with `writeBack`) and ends, every handle is lost
+      (the durable cell is created again to be used), the writes outside the durable region that were not persisted or written back are gone (those that were stay in
+      memory, architecturally unreachable: every cell ended, and a creation zeroes its words), every lock is free, every context is back in the domain it started in,
+      every question and answer and every point reached is forgotten, and only context `0` counts as started: every other context runs again once it is spawned again
+      (it ran once per start). -/
   | crash
-  /-- The context reaches a point where a declared clause must hold; `holds` is its value, which the
-      fixed meaning of the `assert` instruction computes from the context's register, never the model. -/
+    /-- The context reaches a point where a declared clause must hold; `holds` is its value, which the fixed meaning of the `assert` instruction computes from the
+      context's register, never the model. -/
   | clause (c : Ctx) (holds : Bool)
-  /-- `d` gets a copy of the handle; `c` keeps it, so both may use the cell (shared memory, a register
-      window a device and its driver both see). -/
+    /-- `d` gets a copy of the handle; `c` keeps it, so both may use the cell (shared memory, a register window a device and its driver both see). -/
   | share (c d : Ctx) (cap : Cap)
-  /-- A fault of the memory: the word `l` and its durable contents become `v` without any write (radiation,
-      row hammering, wear). Only hardware without the row for reliable memory makes it. -/
+    /-- A fault of the memory: the word `l` and its durable contents become `v` without any write (radiation, row hammering, wear). Only hardware without the row for
+      reliable memory makes it. -/
   | fault (l : Loc) (v : Nat)
   /-- Context `c` starts waiting for lock `l`: it draws the lock's next ticket. -/
   | lockWait (c : Ctx) (l : Lock)
-  /-- An instruction of context `c` has taken `dur`: every instruction, whether it computes in registers only
-      or has an effect, is followed by its tick, which charges its duration to the domain of its context. -/
+    /-- An instruction of context `c` has taken `dur`: every instruction, whether it computes in registers only or has an effect, is followed by its tick, which
+      charges its duration to the domain of its context. -/
   | tick (c : Ctx) (dur : Nat)
-  /-- The instruction of context `c` leaves the timing cell `cell` of its domain in state `w`; the reference
-      state does not change. -/
+    /-- The instruction of context `c` leaves the timing cell `cell` of its domain in state `w`; the reference state does not change. -/
   | touch (c : Ctx) (cell w : Nat)
-  /-- The hardware runs `n` instructions of context `c` transiently from address `pc`; they leave the timing
-      cell `cell` of its domain in state `w`; the reference state does not change. -/
-  | spec (c : Ctx) (pc n cell w : Nat) (sc : List TChoice)
-  /-- The outside sets the state of the timing cell `cell` it shares to `w`; the reference state does not
-      change. -/
+    /-- The hardware runs `n` instructions of context `c` transiently from address `pc`; they leave the timing cell `cell` of its domain in state `w`; the reference
+      state does not change. -/
+  | spec (c : Ctx) (pc n cell w : Nat) (sc : List TChoice) (durSum : Nat)
+    /-- The outside sets the state of the timing cell `cell` it shares to `w`; the reference state does not change. -/
   | noise (cell w : Nat)
-  /-- The cache writes the word `l` back to durable memory by itself, at any time: its durable contents become
-      its current contents. -/
+    /-- The cache writes the word `l` back to durable memory by itself, at any time: its durable contents become its current contents. -/
   | writeBack (l : Loc)
-  /-- The hardware changes register `r` of context `c` by itself at address `pc` (a fault of a register or of
-      the result of an instruction): its number to `v` and its handle to `cap`; the reference state does not
-      change. -/
+    /-- The hardware changes register `r` of context `c` by itself at address `pc` (a fault of a register or of the result of an instruction): its number to `v` and
+      its handle to `cap`; the reference state does not change. -/
   | glitch (c : Ctx) (pc r v : Nat) (cap : Cap)
-  /-- Context `c` forces context `c'` out: `c'` ends between two of its instructions, and the handles it held
-      pass to `c` (a hypervisor takes back what its guest held). -/
+    /-- Context `c` forces context `c'` out: `c'` ends between two of its instructions, and the handles it held pass to `c` (a hypervisor takes back what its guest
+      held). -/
   | preempt (c c' : Ctx)
-  /-- An allocation of `context c` that no base admits: the instruction runs, nothing is created, and the
-      handle register receives `noCap` (read-only, generation zero). A step of the acting context, no fault
-      of the environment. -/
+    /-- An allocation of `context c` that no base admits: the instruction runs, nothing is created, and the handle register receives `noCap` (read-only, generation
+      zero). A step of the acting context, no fault of the environment. -/
   | allocFail (c : Ctx) (size : Nat) (label : Label) (kind : Kind) (purpose dur : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool)
 
-/-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration
-    per domain, `noncesSeen` the (key, nonce value) pairs used, `keysUsed` the keys (base and generation: each
-    creation of a key cell is its own key) any
-    cryptographic step used and `keysOnce` those a step without a nonce used, `marked` the points reached so far, `durable` the contents a crash falls back to, `received` which context received
-    which answer, and `written` the addresses written since their cell was last zeroed, each with its writer. -/
+/-- The state. `word` holds the contents, `dom` the domain of a context, `elapsed` the summed duration per domain, `noncesSeen` the (key, nonce value) pairs used,
+    `keysUsed` the keys (base and generation: each creation of a key cell is its own key) any cryptographic step used and `keysOnce` those a step without a nonce
+    used, `marked` the points reached so far, `durable` the contents a crash falls back to, `received` which context received which answer, and `written` the
+    addresses written since their cell was last zeroed, each with its writer. -/
 structure State where
   cells : Loc → Option Cell
   word : Loc → Nat
@@ -172,20 +159,18 @@ structure State where
   asked : List Nat
   marked : List Nat
   durable : Loc → Nat
-  /-- The values written to each word since its cell was last made durable or zeroed: a cache may write any of
-      them back to durable memory at any time, so a crash may fall back to any of them. -/
+    /-- The values written to each word since its cell was last made durable or zeroed: a cache may write any of them back to durable memory at any time, so a crash
+      may fall back to any of them. -/
   dirty : List (Loc × Nat) := []
   received : List (Ctx × Msg)
-  /-- The answers each context received to a question already asked when they arrived, since the last
-      crash: the only answers an effect may cite. -/
+    /-- The answers each context received to a question already asked when they arrived, since the last crash: the only answers an effect may cite. -/
   prompted : List (Ctx × Msg) := []
-  /-- The questions each context asked since the last crash: an answer is the authority of an effect of a
-      context only when that context asked its question. -/
+    /-- The questions each context asked since the last crash: an answer is the authority of an effect of a context only when that context asked its question. -/
   askedBy : List (Ctx × Nat) := []
   /-- The rank each lock was first acquired at; a crash keeps it, so a lock keeps one rank in every start. -/
   lockRank : Lock → Option Nat := fun _ => none
-  /-- The writes of secret data (a label above zero) not yet erased: the domain of the writer, the word, and
-      the base and generation of the cell written through; only an erasure of that cell removes them. -/
+    /-- The writes of secret data (a label above zero) not yet erased: the domain of the writer, the word, and the base and generation of the cell written through;
+      only an erasure of that cell removes them. -/
   secretWrites : List (Domain × Loc × Loc × Nat) := []
   written : List (Ctx × Loc)
   /-- The contexts that run: context 0 from the start, every other one from its spawn on. -/
@@ -194,13 +179,11 @@ structure State where
   acquiredAt : Lock → Nat := fun _ => 0
   /-- The domain of its holder when each lock was last acquired: the hold time is measured there. -/
   acquiredDom : Lock → Domain := fun _ => 0
-  /-- The addresses of the cells whose handle was ever shared or granted: more than one context or an outside
-      party may access them (a host that granted a region it maps keeps reading it). They are kept by address,
-      through later cells at the same place and through a crash, since a party keeps a mapping it was given
-      (as noninterference reads it, `ReadableLocAt`). -/
+    /-- The addresses of the cells whose handle was ever shared or granted: more than one context or an outside party may access them (a host that granted a region it
+      maps keeps reading it). They are kept by address, through later cells at the same place and through a crash, since a party keeps a mapping it was given (as
+      noninterference reads it, `ReadableLocAt`). -/
   sharedCells : List Loc := []
-  /-- The domain each context starts in: its domain at the start, or the one its last spawn names. A crash
-      puts every context back into it. -/
+    /-- The domain each context starts in: its domain at the start, or the one its last spawn names. A crash puts every context back into it. -/
   startDom : Ctx → Domain := fun _ => 0
   /-- The next ticket each lock hands out to a context that starts waiting for it. -/
   nextTicket : Lock → Nat := fun _ => 0
@@ -208,17 +191,14 @@ structure State where
   serving : Lock → Nat := fun _ => 0
   /-- The ticket a context holds for a lock while it waits for it. -/
   ticket : Ctx → Lock → Option Nat := fun _ _ => none
-  /-- What a load of a context may see transiently when the hardware lets it pass the context's own newer stores
-      (speculative store bypass): for every update of a word by a context (a write, or the zeroing of an
-      allocation or an erasure) since the machine first started (a crash or a restart by the host flushes no
-      buffer of the core), the context, the word and the value the update
-      overwrote (still in the cache, or an older store still in the buffer), and whether a fence of the context
-      came after it (it ends the bypass where fences are speculation barriers). -/
+    /-- What a load of a context may see transiently when the hardware lets it pass the context's own newer stores (speculative store bypass): for every update of a
+      word by a context (a write, or the zeroing of an allocation or an erasure) since the machine first started (a crash or a restart by the host flushes no buffer
+      of the core), the context, the word and the value the update overwrote (still in the cache, or an older store still in the buffer), and whether a fence of the
+      context came after it (it ends the bypass where fences are speculation barriers). -/
   bypass : List (Ctx × Loc × Nat × Bool) := []
   /-- The cells allocated since the machine last started: what the memory of this start holds. -/
   sinceStart : List Loc := []
-  /-- The cells (address and generation) the program revoked: an outside party loses its mapping of them (an
-      unmapping), whatever start they belonged to. -/
+    /-- The cells (address and generation) the program revoked: an outside party loses its mapping of them (an unmapping), whatever start they belonged to. -/
   revoked : List (Loc × Nat) := []
   /-- The context that created the cell at each base and generation. -/
   creator : Loc → Nat → Ctx := fun _ _ => 0
@@ -226,12 +206,11 @@ structure State where
   spawner : Ctx → Option Ctx := fun _ => none
   /-- The contexts forced out in this start (`preempt`): they run nothing more until a crash. -/
   forced : List Ctx := []
-  /-- The durable region the text declares, if any: its word address and number of words. The cell created at
-      its address with its extent is the durable cell; creating it again after a crash keeps its contents. -/
+    /-- The durable region the text declares, if any: its word address and number of words. The cell created at its address with its extent is the durable cell;
+      creating it again after a crash keeps its contents. -/
   durRegion : Option (Nat × Nat) := none
 
-/-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable
-    region `dur` the text declares. -/
+/-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable region `dur` the text declares. -/
 def State.empty (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : State where
   cells := fun _ => none
   word := fun _ => 0
@@ -258,39 +237,36 @@ def State.inDurable (s : State) (l : Loc) : Bool :=
   | some (b, n) => decide (b ≤ l ∧ l < b + n)
   | none => false
 
-/-- The contents of the earlier cell `cell` may pass to a new cell of the owner `owner`, label `label`, kind
-    `kind` and executability `exec`: the same owner, the same kind (and, for data, the same executability), and
-    a label of the earlier cell that flows into `label`. So a key never becomes data, data never a key or code,
-    and no other domain receives what one domain kept. -/
+/-- The contents of the earlier cell `cell` may pass to a new cell of the owner `owner`, label `label`, kind `kind` and executability `exec`: the same owner, the
+    same kind (and, for data, the same executability), and a label of the earlier cell that flows into `label`. So a key never becomes data, data never a key or
+    code, and no other domain receives what one domain kept. -/
 def Cell.keepsFor (cell : Cell) (owner : Domain) (label : Label) (kind : Kind) (exec : Bool) : Bool :=
   decide (Flows cell.label label) && decide (cell.owner = owner) && decide (cell.kind = kind) &&
     decide (kind = .data → cell.exec = exec)
 
-/-- Context `c` creating a cell at `base` with `size` words, label `label`, kind `kind` and executability
-    `exec` keeps the contents there: the cell is the declared durable region, and the cell created there before
-    it may pass its contents to it (`Cell.keepsFor`). Every other creation zeroes its words. -/
+/-- Context `c` creating a cell at `base` with `size` words, label `label`, kind `kind` and executability `exec` keeps the contents there: the cell is the declared
+    durable region, and the cell created there before it may pass its contents to it (`Cell.keepsFor`). Every other creation zeroes its words. -/
 def State.keeps (s : State) (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool) : Bool :=
   match s.durRegion, s.cells base with
   | some (b, n), some cell => decide (base = b) && decide (size = n) && cell.keepsFor (s.dom c) label kind exec
   | _, _ => false
 
-/-- The duration a step charges to the domain of its context: only a tick charges, the duration of the
-    instruction before it; the duration fields of other steps record the duration of their instruction. -/
+/-- The duration a step charges to the domain of its context: only a tick charges, the duration of the instruction before it; the duration fields of other steps
+    record the duration of their instruction. -/
 def Step.dur : Step → Nat
   | .tick _ d => d
+  | .spec _ _ _ _ _ _ d => d
   | _ => 0
 
 /-- Charge the duration of a step to the domain of its context. -/
 def State.charge (s : State) (c : Ctx) (dur : Nat) : State :=
   { s with elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
 
-/-- The state after one step. A new allocation starts with all its words zero, in memory and in their
-    durable contents, so no data of an earlier owner of the same addresses is visible through it, not even
-    after a crash; only the durable cell created again keeps its contents (`State.keeps`), and a secret written
-    into the earlier cell is then still owed its erasure. An erasure of a cell covering a word discharges every
-    secret written there, whichever cell it was written through (so the durable cell created again can erase
-    what was written into the earlier one, as in B and S); a new creation does not (the program erases its
-    secrets itself). An erasure clears the durable contents too. -/
+/-- The state after one step. A new allocation starts with all its words zero, in memory and in their durable contents, so no data of an earlier owner of the same
+    addresses is visible through it, not even after a crash; only the durable cell created again keeps its contents (`State.keeps`), and a secret written into the
+    earlier cell is then still owed its erasure. An erasure of a cell covering a word discharges every secret written there, whichever cell it was written through
+    (so the durable cell created again can erase what was written into the earlier one, as in B and S); a new creation does not (the program erases its secrets
+    itself). An erasure clears the durable contents too. -/
 def Step.apply (s : State) : Step → State
   | .alloc c base size label kind purpose dur layout exec =>
       let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
@@ -424,7 +400,7 @@ def Step.apply (s : State) : Step → State
         written := if v = 0 then s.written.filter fun p => !decide (p.2 = l) else s.written }
   | .tick c dur => s.charge c dur
   | .touch .. => s
-  | .spec .. => s
+  | .spec c _ _ _ _ _ durSum => s.charge c durSum
   | .noise .. => s
   | .writeBack l =>
       { s with durable := upd s.durable l (s.word l), dirty := s.dirty.filter fun p => !decide (p.1 = l) }

@@ -67,11 +67,15 @@ theorem runLockDiscipline_spatial : Spatial runLockDiscipline := by
   cases heq
 
 theorem runLockDiscipline_temporal : Temporal runLockDiscipline := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     obtain ⟨rfl, heq⟩ := runLockDiscipline_event i _ hev
     cases heq
     cases huses
+  · intro i c key dest hev
+    rcases runLockDiscipline_event i _ hev with ⟨rfl, heq⟩ <;> cases heq
+  · intro i c key nl v purpose algo dur nf hev
+    rcases runLockDiscipline_event i _ hev with ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
     rcases hf with ⟨c, h, d, hev, _, _⟩ | ⟨c, h, hev, _, _⟩ | ⟨c, h, hev, _, _⟩
     · obtain ⟨rfl, heq⟩ := runLockDiscipline_event f _ hev

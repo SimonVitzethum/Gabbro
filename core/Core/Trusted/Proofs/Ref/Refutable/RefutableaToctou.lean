@@ -59,7 +59,9 @@ theorem ToctouFree_independent :
         left
         trivial
       · exact ⟨cell, rfl, rfl, rfl⟩
-    · refine ⟨cell, rfl, by decide, by decide, ?_, ?_, ?_, ?_⟩
+    · refine ⟨?_, cell, rfl, by decide, by decide, ?_, ?_, ?_, ?_⟩
+      · show (7 : Nat) < 2 ^ 64
+        omega
       · intro hwrite
         rfl
       · rfl

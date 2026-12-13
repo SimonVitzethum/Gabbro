@@ -107,11 +107,15 @@ theorem xShare_spatial : Spatial xShare := by
 
 /-- The share run is temporally safe: it uses no handle, ends no cell and creates one. -/
 theorem xShare_temporal : Temporal xShare := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     rcases xShare_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩
     · exact (hu : False).elim
     · exact (hu : False).elim
+  · intro i c key dest hev
+    rcases xShare_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c key nl v purpose algo dur nf hev
+    rcases xShare_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf _
     exact (xShare_noEndsLoses.1 f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb

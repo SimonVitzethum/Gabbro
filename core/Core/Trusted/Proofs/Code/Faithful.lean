@@ -68,8 +68,8 @@ theorem faithfulAt_write {s : State} {c : Ctx} {cap : Cap} {l : Loc} {order : Or
   · cases hk
 
 /-- Every instruction step is faithful. -/
-theorem exec_faithful {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
-    (h : Exec hw s c l d i (some r) l') : faithfulAt s r := by
+theorem exec_faithful {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
+    (h : Exec hw s c l d tl i (some r) l') : faithfulAt s r := by
   cases h with
   | load => exact faithfulAt_read fun _ => rfl
   | swap => exact faithfulAt_read fun hk => by cases hk

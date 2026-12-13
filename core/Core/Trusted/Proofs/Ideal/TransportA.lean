@@ -128,7 +128,7 @@ theorem readsOthers_untimed (code : Code) (u : CSys) (e : CEv) :
     | none => dsimp only [readsOthers, CEv.untimed, Step.untimed, Option.map_none]
     | some s => cases s <;> dsimp only [readsOthers, CEv.untimed, Step.untimed, Option.map_some]
   | env r => rfl
-  | spec c pc n cell w sc => rfl
+  | spec c pc n cell w sc ds => rfl
   | noise cell w => rfl
   | glitch c pc r v cap => rfl
 
@@ -139,7 +139,7 @@ theorem readsOthers_congr_state {code : Code} {u u' : CSys}
   cases e with
   | act c r v d cell w => cases r <;> simp only [readsOthers, State.inDurable, h1, h2]
   | env r => rfl
-  | spec c pc n cell w sc => rfl
+  | spec c pc n cell w sc ds => rfl
   | noise cell w => rfl
   | glitch c pc r v cap => rfl
 
@@ -150,7 +150,7 @@ theorem readsOthers_congr {code : Code} {a b : CSys} (h : coreEquivCSys a b) {e 
   rcases ht with htu | ht2
   · rw [readsOthers_untimed code a e, readsOthers_untimed code b e', htu]
     exact readsOthers_congr_state (coreEquiv_durRegion h.1) h.2.1 _
-  · obtain ⟨c, pc, n, cell, w, sc, sc', rfl, rfl, -⟩ := ht2; rfl
+  · obtain ⟨c, pc, n, cell, w, sc, sc', ds, rfl, rfl, -⟩ := ht2; rfl
 
 /-- The actor of a transported label is the same from both states. -/
 theorem implOf_actor_congr {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} {e e' : CEv}
@@ -162,7 +162,7 @@ theorem implOf_actor_congr {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} {e
       first
         | (injection htu with hc; simp only [Gabbro.Core.Goal.implOf, CEv.untimed] at ⊢; rw [← hc])
         | (simp only [Gabbro.Core.Goal.implOf, CEv.untimed] at ⊢)
-  · obtain ⟨c, pc, n, cell, w, sc, sc', rfl, rfl, -⟩ := ht2
+  · obtain ⟨c, pc, n, cell, w, sc, sc', ds, rfl, rfl, -⟩ := ht2
     simp only [Gabbro.Core.Goal.implOf, CEv.untimed]
 
 /-- The visibility of a transported label is the same from both states. -/
@@ -172,25 +172,26 @@ theorem implOf_visible_congr {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} 
       (implOf code decl hw).visible (some (CEv.untimed e', vb')) := by
   rcases ht with htu | ht2
   · rw [htu, hb]
-  · obtain ⟨c, pc, n, cell, w, sc, sc', rfl, rfl, -⟩ := ht2; rfl
+  · obtain ⟨c, pc, n, cell, w, sc, sc', ds, rfl, rfl, -⟩ := ht2; rfl
 
 /-- Transport of `untimed` labels: the timed-erased form of a transported pair is transported. -/
 theorem transport_untimed {la lb : List (Ctx × Loc × Nat × Bool)} {e e' : CEv}
     (ht : transportCEv la lb e e') : transportCEv la lb (CEv.untimed e) (CEv.untimed e') := by
   rcases ht with htu | ht2
   · exact Or.inl (congrArg CEv.untimed htu)
-  · obtain ⟨c, pc, n, cell, w, sc, sc', rfl, rfl, rfl⟩ := ht2
-    exact Or.inr ⟨c, pc, n, 0, 0, sc, sc.map (renumberChoice la lb), rfl, rfl, rfl⟩
+  · obtain ⟨c, pc, n, cell, w, sc, sc', ds, rfl, rfl, rfl⟩ := ht2
+    exact Or.inr ⟨c, pc, n, 0, 0, sc, sc.map (renumberChoice la lb), ds, rfl, rfl, rfl⟩
 
 /-- Execution congruence between core-equivalent reference states: the same instruction executes
     (with the newest answers and the reads-from index those states give), untimed-equal, with the
     same visibility and never a tick step. -/
 theorem exec_congr {hw hw' : Hw} (hiso : hw'.isolated = hw.isolated)
     (hpage : hw'.pageWords = hw.pageWords) (hhash : hw.hash = hw'.hash)
-    (hmac : hw.mac = hw'.mac) (hkey : hw.keyOf = hw'.keyOf) {a b : State}
+    (hmac : hw.mac = hw'.mac) (hkey : hw.keyOf = hw'.keyOf) {tl tl' : List (Ctx × Nat)}
+    (hwall : hw.wall tl = hw'.wall tl') {a b : State}
     (h : coreEquivState a b) {c : Ctx} {l : Ctl} {d : Nat}
-    {i : Instr} {r : Option Step} {l' : Ctl} (hexec : Exec hw a c l d i r l') :
-    ∃ r', Exec hw' b c l d i r' l' ∧ r'.map Step.untimed = r.map Step.untimed ∧
+    {i : Instr} {r : Option Step} {l' : Ctl} (hexec : Exec hw a c l d tl i r l') :
+    ∃ r', Exec hw' b c l d tl' i r' l' ∧ r'.map Step.untimed = r.map Step.untimed ∧
       visibleTo b r' = visibleTo a r ∧ (∀ v, r' = some (.clockRead c v) → r = some (.clockRead c v)) ∧
       (∀ cc dd, r ≠ some (.tick cc dd)) ∧ (∀ cc dd, r' ≠ some (.tick cc dd)) := by
   obtain ⟨hcells, hword, -, hheld, hdom, -, hended, -, helapsed, hlocks, -, -, -, -, hserving, hticket, hdurRegion, -, -, hreceived, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hshared, -⟩ := h
@@ -274,7 +275,7 @@ theorem exec_congr {hw hw' : Hw} (hiso : hw'.isolated = hw.isolated)
       exact ⟨_, Exec.switchDomain (hw := hw') (s := b) (c := c) (l := l) (d := d) dom1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hreceived, newestReceived], by first | rfl | simp only [visibleTo, hshared.contains_eq], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
   | clock r1 v1 h1 =>
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
-      exact ⟨_, Exec.clock (hw := hw') (s := b) (c := c) (l := l) (d := d) r1 v1 (by first | exact h1 | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hended, ← helapsed, ← hlocks, ← hserving, ← hticket, ← hdurRegion, ← hreceived, newestReceived, hiso, hpage]; exact h1)), by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hreceived, newestReceived], by first | rfl | simp only [visibleTo, hshared.contains_eq], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
+      exact ⟨_, Exec.clock (hw := hw') (s := b) (c := c) (l := l) (d := d) r1 v1 (by first | exact h1 | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hended, ← helapsed, ← hlocks, ← hserving, ← hticket, ← hdurRegion, ← hreceived, newestReceived, hiso, hpage, ← hwall]; exact h1)), by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hreceived, newestReceived], by first | rfl | simp only [visibleTo, hshared.contains_eq], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩
   | hash r1 a1 b1 =>
       try simp only [hcells, hword, hreceived, hheld, hcellLabel, newestReceived, hhash, hmac, hkey]
       exact ⟨_, Exec.hash (hw := hw') (s := b) (c := c) (l := l) (d := d) r1 a1 b1, by first | rfl | simp only [Step.untimed, Option.map_some, Option.map_none, ← hword, ← hreceived, newestReceived], by first | rfl | simp only [visibleTo, hshared.contains_eq], fun v hv => by first | exact hv | simp only [Option.some.injEq, ↓reduceCtorEq] at hv, fun cc dd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h, fun cc dd h => by simp only [Option.some.injEq, ↓reduceCtorEq] at h⟩

@@ -3,10 +3,9 @@ module
 public import Core.Trusted.Reach
 public import Core.Trusted.Properties2
 
-/- The named guarantees of a whole run of the reference machine (`RunGuarantees`), which the goal states of every run of machine A of every accepted program. Race freedom in A orders the steps
-  of a run by every synchronisation B knows (`StepHb`); the durable contents a crash may fall back to are read with it as well (`DurableImageStep`), so every order of the run's unordered steps
-  is covered.
--/
+/- The named guarantees of a whole run of the reference machine (`RunGuarantees`), which the goal states of every run of machine A of every accepted program. Race
+   freedom in A orders the steps of a run by every synchronisation B knows (`StepHb`); the durable contents a crash may fall back to are read with it as well
+   (`DurableImageStep`), so every order of the run's unordered steps is covered. -/
 
 @[expose] public section
 
@@ -17,17 +16,15 @@ def Step.writesWord (l : Loc) : Step → Prop
   | .access _ _ ev _ _ => ev.kind.writes = true ∧ ev.loc = l
   | _ => False
 
-/-- In the state `s` before it, the step sets the word `l` in memory and durable contents at once: an
-    allocation of a cell covering it that does not keep its contents (`State.keeps`), an erasure of a cell
-    covering it, or a fault of it. -/
+/-- In the state `s` before it, the step sets the word `l` in memory and durable contents at once: an allocation of a cell covering it that does not keep its
+    contents (`State.keeps`), an erasure of a cell covering it, or a fault of it. -/
 def Step.setsWord (s : State) (l : Loc) : Step → Prop
   | .alloc c base size label kind _ _ _ exec => s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size
   | .erase _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
   | .fault l' _ => l' = l
   | _ => False
 
-/-- In the state `s` before it, the step makes the word `l` durable: a persist of a cell covering it, or a
-    write-back of the word by the cache. -/
+/-- In the state `s` before it, the step makes the word `l` durable: a persist of a cell covering it, or a write-back of the word by the cache. -/
 def Step.persistsWord (s : State) (l : Loc) : Step → Prop
   | .persist _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
   | .writeBack l' => l' = l
@@ -55,25 +52,27 @@ def NoCrashStep (a b : Nat) : Prop := ∀ k, run[k]? = some .crash → a < k →
 def PersistsStep (p : Nat) (l : Loc) : Prop :=
   ∃ r, run[p]? = some r ∧ r.persistsWord (init.after (run.take p)) l
 
-/-- The update `u` of `l` may be durable at the crash `k`: it set the word with its durable contents, or a
-    persist of the word after it (`u < p`) that does not happen before it, with no crash between them, comes
-    before `k`, or it is a write with no crash between it and `k`, which the cache may still write back as `k`
-    strikes. A write lost at an earlier crash stays lost: a write-back before that crash is a step of its own. -/
+/-- The update `u` of `l` may be durable at the crash `k`: it set the word with its durable
+    contents, or a persist of the word after it (`u < p`) that does not happen before it,
+    with no crash between them, comes before `k`, or it is a write with no crash between
+    it and `k`, which the cache may still write back as `k` strikes, or a persist after
+    it in happens-before, with no crash between them, comes before `k`, so durable
+    contents it made survive every later crash. A write lost at an earlier crash stays
+    lost: a write-back before that crash is a step of its own. -/
 def MayPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
   (∃ r, run[u]? = some r ∧ r.setsWord (init.after (run.take u)) l) ∨
   (∃ p, PersistsStep init run p l ∧ ¬ StepHb run p u ∧ p < k ∧ NoCrashStep run u p ∧ u < p) ∨
-  (∃ r, run[u]? = some r ∧ r.writesWord l ∧ NoCrashStep run u k)
+  (∃ r, run[u]? = some r ∧ r.writesWord l ∧ NoCrashStep run u k) ∨
+  (∃ p, PersistsStep init run p l ∧ StepHb run u p ∧ p < k ∧ NoCrashStep run u p)
 
-/-- The update `u` of `l` is certainly durable at the crash `k`: a persist of the word after it in
-    happens-before, with no crash between them, comes before `k`. A word-setting step (an allocation's
-    zeroing, an erasure, a fault) is not certainly durable: a crash inside the multiword step may leave
-    this word at its earlier durable value while a neighbour already holds the new one. -/
+/-- The update `u` of `l` is certainly durable at the crash `k`: a persist of the word after it in happens-before, with no crash between them, comes before `k`. A
+    word-setting step (an allocation's zeroing, an erasure, a fault) is not certainly durable: a crash inside the multiword step may leave this word at its earlier
+    durable value while a neighbour already holds the new one. -/
 def MustPersistStep (u : Nat) (l : Loc) (k : Nat) : Prop :=
   ∃ p, PersistsStep init run p l ∧ StepHb run u p ∧ p < k ∧ NoCrashStep run u p
 
-/-- `img` may be the durable contents at the crash `k`: the value of an update that may persist and that no
-    certainly durable update replaced, the initial durable word where no update certainly persists, or the
-    initial word itself where a persist or write-back before any update happen-before it made it durable. -/
+/-- `img` may be the durable contents at the crash `k`: the value of an update that may persist and that no certainly durable update replaced, the initial durable
+    word where no update certainly persists, or the initial word itself where a persist or write-back before any update happen-before it made it durable. -/
 def DurableImageStep (k : Nat) (img : Loc → Nat) : Prop :=
   ∀ l, (∃ u r, run[u]? = some r ∧ UpdatesStep init run u l ∧ r.updateValue (img l) ∧ u < k ∧
           MayPersistStep init run u l k ∧
@@ -87,8 +86,8 @@ def DurableImageStep (k : Nat) (img : Loc → Nat) : Prop :=
 
 end
 
-/-- Crash images: wherever a crash comes, every durable contents it may fall back to in any order of the
-    run's unordered steps satisfies the declared recovery invariant. -/
+/-- Crash images: wherever a crash comes, every durable contents it may fall back to in any order of the run's unordered steps satisfies the declared recovery
+    invariant. -/
 def CrashImages (decl : Decl) (init : State) (run : Run) : Prop :=
   ∀ k, run[k]? = some .crash → ∀ img, DurableImageStep init run k img → decl.recover img = true
 
@@ -125,8 +124,8 @@ def LockExclusiveRun (run : Run) : Prop :=
   ∀ (i j : Nat) c c' l r r', i < j → run[i]? = some (Step.lockAcquire c l r) → run[j]? = some (Step.lockAcquire c' l r') →
     (∃ t : Nat, i < t ∧ t < j ∧ run[t]? = some (Step.lockRelease c l)) ∨ ∃ k : Nat, i < k ∧ k < j ∧ run[k]? = some Step.crash
 
-/-- Every access goes, at or above the base of its cell, to a slot of its cell's layout with its type and width,
-    and no write goes to executable memory; a free and an erasure go through a handle with the right to write. -/
+/-- Every access goes, at or above the base of its cell, to a slot of its cell's layout with its type and width, and no write goes to executable memory; a free and
+    an erasure go through a handle with the right to write. -/
 def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
   | .access _ via ev _ _ => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
       cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ (ev.kind.writes = true → cell.exec = false)

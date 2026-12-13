@@ -59,18 +59,18 @@ theorem noninterferent_satisfiable (hw : Hw) :
     fun z hz _ => by subst hz; exact ⟨secretAnswer 0, rfl, hrefl, rfl, rfl, rfl, rfl, rfl⟩⟩
 
 /-- An execution whose only event is a transient run of length `3` with the empty script. -/
-def specExec : Execution := Execution.ofList [.spec 0 0 3 0 0 []] (fun _ => 0)
+def specExec : Execution := Execution.ofList [.spec 0 0 3 0 0 [] 0] (fun _ => 0)
 
 /-- Noninterference of the singleton set `{specExec}`: the transient length stands in its noise record,
     so a secret-dependent transient length would have to be matched by its secret-free counterpart. -/
 theorem specDuration_erfuellbar :
     NoninterferentAt (fun x => x = specExec) hwZero (fun _ => false) (fun _ => true) (fun _ => 0)
         (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 ∧
-      specExec.noiseList = [.spec 0 0 3 0 0 []] := by
+      specExec.noiseList = [.spec 0 0 3 0 0 [] 0] := by
   have hz : specExec.SecretsZero (fun _ => false) 0 := by
     refine ⟨?_, ?_⟩
     · intro i c m hi _
-      change [Ev.spec 0 0 3 0 0 []][i]? = some _ at hi
+      change [Ev.spec 0 0 3 0 0 [] 0][i]? = some _ at hi
       cases i with
       | zero =>
         rw [List.getElem?_cons_zero] at hi

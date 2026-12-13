@@ -199,6 +199,10 @@ theorem agree_budgetsMet {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       have htd := domainAt_unique hR.wf hso (tickDom_domainAt hR i c' dd he) hde
       show some dd = some (if tickDom dom dR run i = d then dd else 0)
       rw [if_pos htd]
+    | spec c' pc n cell w sc ds =>
+      have htd := domainAt_unique hR.wf hso (specDom_domainAt hR i c' pc n cell w ds sc he) hde
+      show some ds = some (if tickDom dom dR run i = d then ds else 0)
+      rw [if_pos htd]
     | _ => rfl
   rw [filterMap_eq_map is hg]
   let p : Nat → Bool := fun i => (((readX dom dR run).event i).bind Ev.tickOf).isSome

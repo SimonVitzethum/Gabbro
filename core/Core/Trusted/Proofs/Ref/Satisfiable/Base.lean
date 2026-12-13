@@ -252,6 +252,14 @@ theorem elapsed_step (s : State) (r : Step) (d : Domain) : (r.apply s).elapsed d
       subst h
       exact Nat.le_refl _
     · exact Nat.le_add_right _ _
+  | spec c _ _ _ _ _ durSum =>
+    show (upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + durSum)) d ≤ s.elapsed d + durSum
+    simp only [upd]
+    split
+    · next h =>
+      subst h
+      exact Nat.le_refl _
+    · exact Nat.le_add_right _ _
   | _ => exact Nat.le_add_right _ _
 
 theorem elapsed_after (s : State) (run : Run) (d : Domain) :
@@ -300,7 +308,7 @@ theorem typedRun_of_memorySafe {init : State} {run : Run} (h : MemorySafe init r
   have hm := h k st hk
   cases st with
   | access c via ev a d =>
-    obtain ⟨_, cell, h1, hlo, _, _, h5, h6, _⟩ := hm
+    obtain ⟨_, _, cell, h1, hlo, _, _, h5, h6, _⟩ := hm
     exact ⟨cell, h1, hlo, h5, h6⟩
   | free c via d => exact hm.2
   | erase c via => exact hm.2

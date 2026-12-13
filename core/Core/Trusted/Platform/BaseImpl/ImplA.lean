@@ -105,7 +105,7 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
       (hst : st c = .free k :: rest)
       (hlive : LiveCap u.ref c ((u.ctl c).cap k))
-      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.free k) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.free k))) (.free k) r' l') :
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.free k) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.free k))) u.wallTimeline (.free k) r' l') :
       ImplStepA decl hw ⟨u, st⟩
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.free k) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.free k)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.free k) (touchOf (u.ctl c) l' (.free k)))))
@@ -120,7 +120,7 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
       (hst : st c = .load r k off order ty width :: rest)
       (huse : UsableCap u.ref c ((u.ctl c).cap k) ((u.ctl c).addr k off))
-      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.load r k off order ty width) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.load r k off order ty width))) (.load r k off order ty width) r' l') :
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.load r k off order ty width) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.load r k off order ty width))) u.wallTimeline (.load r k off order ty width) r' l') :
       ImplStepA decl hw ⟨u, st⟩
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.load r k off order ty width) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.load r k off order ty width)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.load r k off order ty width) (touchOf (u.ctl c) l' (.load r k off order ty width)))))
@@ -135,7 +135,7 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
       (hst : st c = .store k off v order ty width auth :: rest)
       (huse : UsableCap u.ref c ((u.ctl c).cap k) ((u.ctl c).addr k off))
-      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.store k off v order ty width auth) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.store k off v order ty width auth))) (.store k off v order ty width auth) r' l') :
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.store k off v order ty width auth) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.store k off v order ty width auth))) u.wallTimeline (.store k off v order ty width auth) r' l') :
       ImplStepA decl hw ⟨u, st⟩
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.store k off v order ty width auth) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.store k off v order ty width auth)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.store k off v order ty width auth) (touchOf (u.ctl c) l' (.store k off v order ty width auth)))))
@@ -149,7 +149,7 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
       (hst : st c = .lock l rank :: rest)
       (hticket : u.ref.ticket c l = none)
-      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank))) (.lock l rank) (some (.lockWait c l)) (u.ctl c)) :
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank))) u.wallTimeline (.lock l rank) (some (.lockWait c l)) (u.ctl c)) :
       ImplStepA decl hw ⟨u, st⟩
         (some (.act c (some (.lockWait c l)) (visibleTo u.ref (some (.lockWait c l))) (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.lock l rank) (touchOf (u.ctl c) (u.ctl c) (.lock l rank)))))
@@ -163,7 +163,7 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
       (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
       (hst : st c = .lock l rank :: rest)
-      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank))) (.lock l rank) (some (.lockAcquire c l rank)) l') :
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank))) u.wallTimeline (.lock l rank) (some (.lockAcquire c l rank)) l') :
       ImplStepA decl hw ⟨u, st⟩
         (some (.act c (some (.lockAcquire c l rank)) (visibleTo u.ref (some (.lockAcquire c l rank))) (hw.dur (.lock l rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.lock l rank) (touchOf (u.ctl c) l' (.lock l rank)))))
@@ -177,7 +177,7 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
       (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
       (hst : st c = .unlock l :: rest)
-      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.unlock l) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.unlock l))) (.unlock l) r' l') :
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.unlock l) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.unlock l))) u.wallTimeline (.unlock l) r' l') :
       ImplStepA decl hw ⟨u, st⟩
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.unlock l) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.unlock l)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.unlock l) (touchOf (u.ctl c) l' (.unlock l)))))
@@ -191,7 +191,7 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
       (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
       (hst : st c = .spawn cr dom :: rest)
-      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.spawn cr dom) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.spawn cr dom))) (.spawn cr dom) r' l') :
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.spawn cr dom) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.spawn cr dom))) u.wallTimeline (.spawn cr dom) r' l') :
       ImplStepA decl hw ⟨u, st⟩
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.spawn cr dom) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.spawn cr dom)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.spawn cr dom) (touchOf (u.ctl c) l' (.spawn cr dom)))))
@@ -205,7 +205,7 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
       (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
       (hst : st c = .join cr :: rest)
-      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.join cr) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.join cr))) (.join cr) r' l') :
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.join cr) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.join cr))) u.wallTimeline (.join cr) r' l') :
       ImplStepA decl hw ⟨u, st⟩
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.join cr) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.join cr)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.join cr) (touchOf (u.ctl c) l' (.join cr)))))
@@ -219,7 +219,7 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
       (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
       (hst : st c = .send qid payload label channel released auth :: rest)
-      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.send qid payload label channel released auth) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.send qid payload label channel released auth))) (.send qid payload label channel released auth) r' l') :
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.send qid payload label channel released auth) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.send qid payload label channel released auth))) u.wallTimeline (.send qid payload label channel released auth) r' l') :
       ImplStepA decl hw ⟨u, st⟩
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.send qid payload label channel released auth) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.send qid payload label channel released auth)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.send qid payload label channel released auth) (touchOf (u.ctl c) l' (.send qid payload label channel released auth)))))
@@ -233,7 +233,7 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
       (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
       (hst : st c = .ask qid :: rest)
-      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.ask qid) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.ask qid))) (.ask qid) r' l') :
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.ask qid) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.ask qid))) u.wallTimeline (.ask qid) r' l') :
       ImplStepA decl hw ⟨u, st⟩
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.ask qid) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.ask qid)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.ask qid) (touchOf (u.ctl c) l' (.ask qid)))))
@@ -247,7 +247,7 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
       (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
       (hst : st c = .take m qid :: rest)
-      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.take m qid) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.take m qid))) (.take m qid) r' l') :
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.take m qid) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.take m qid))) u.wallTimeline (.take m qid) r' l') :
       ImplStepA decl hw ⟨u, st⟩
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.take m qid) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.take m qid)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.take m qid) (touchOf (u.ctl c) l' (.take m qid)))))
@@ -262,7 +262,7 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
       (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
       (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
       (hst : st c = .alloc k size label kind purpose layout exec :: rest)
-      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.alloc k size label kind purpose layout exec) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.alloc k size label kind purpose layout exec))) (.alloc k size label kind purpose layout exec) r' l') :
+      (hexec : Exec hw u.ref c (u.ctl c) (hw.dur (.alloc k size label kind purpose layout exec) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.alloc k size label kind purpose layout exec))) u.wallTimeline (.alloc k size label kind purpose layout exec) r' l') :
       ImplStepA decl hw ⟨u, st⟩
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.alloc k size label kind purpose layout exec) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.alloc k size label kind purpose layout exec)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.alloc k size label kind purpose layout exec) (touchOf (u.ctl c) l' (.alloc k size label kind purpose layout exec)))))

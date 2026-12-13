@@ -4,6 +4,7 @@ public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.RaceSteps
 public import Core.Trusted.Proofs.Properties
 public import Core.Trusted.Proofs.RunGuarantees
+public import Core.Trusted.Proofs.Ref.NonEmptyPinned
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
@@ -25,36 +26,6 @@ theorem notAllSteps_of_notAt {P : State → Step → Prop} (s : State) (t : Step
     (hnot : ¬ P s t) : ¬ AllSteps s [t] P := by
   intro h
   exact hnot (h 0 t rfl)
-
-theorem allSteps_singleton_of {P : State → Step → Prop} (s : State) (t : Step)
-    (hPt : P s t) : AllSteps s [t] P := by
-  intro k st hk
-  cases k with
-  | zero =>
-      change some t = some st at hk
-      cases hk
-      exact hPt
-  | succ k =>
-      change none = some st at hk
-      cases hk
-
-theorem allSteps_double_of {P : State → Step → Prop} (s : State) (t₁ t₂ : Step)
-    (h1 : P s t₁) (h2 : P (s.after [t₁]) t₂) : AllSteps s [t₁, t₂] P := by
-  intro k st hk
-  cases k with
-  | zero =>
-      change some t₁ = some st at hk
-      cases hk
-      exact h1
-  | succ k =>
-      cases k with
-      | zero =>
-          change some t₂ = some st at hk
-          cases hk
-          exact h2
-      | succ k =>
-          change none = some st at hk
-          cases hk
 
 theorem noHB_into_one (es : List Event) (r : Event)
     (h1 : es[1]? = some r) (hrf : r.rf = none)
@@ -291,56 +262,12 @@ theorem refNIViolated : ∃ runs, ¬ NI runs := by
   have h := hNI r₁ r₂ (Or.inl rfl) (Or.inr rfl) ?_
   · rcases h with h | h
     · rcases h with ⟨w, hw⟩
-      change [1] ++ w = [2] at hw
+      change [(0, 1)] ++ w = [(0, 2)] at hw
       cases hw
     · rcases h with ⟨w, hw⟩
-      change [2] ++ w = [1] at hw
+      change [(0, 2)] ++ w = [(0, 1)] at hw
       cases hw
   · rfl
-
-/-- Declarations that ask for nothing: no budget, no memory limit, every clause and the recovery invariant
-    true, no outside party. -/
-def trivialDecl : Decl :=
-  { constDuration := some 7, budget := fun _ => none, memLimit := fun _ => none, holdLimit := fun _ => none,
-    recover := fun _ => true, outside := fun _ => false, clearance := fun _ => 0,
-    release := fun _ _ => false,
-    level := fun _ => 0, deterministic := false,
-    random := fun _ => [], ends := [], terminates := fun _ => false, expected := fun _ => none,
-    privacy := fun _ => none, guess := fun _ => none, protocol := fun _ => none, share := fun _ => none, session := fun _ => none, reach := fun _ => none, faults := none }
-
-theorem boundsMet_trivial {init : State} {run : Run} : BoundsMet trivialDecl init run := by
-  intro k st _
-  refine ⟨fun d lim hlim => ?_, fun l lim c rank hlim => ?_, fun c d _ l lim rank hlim => ?_⟩
-  · cases hlim
-  · cases hlim
-  · cases hlim
-
-/-- A read of the acting context that names no write and returns the current word is faithful. -/
-theorem faithfulAt_access_read {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : Nat}
-    (hc : ev.ctx = c) (hrf : ev.rf = none) (hv : ev.value = s.word ev.loc) :
-    faithfulAt s (.access c cap ev a d) := by
-  simp only [faithfulAt]
-  refine ⟨hc, fun i h => ?_, fun _ _ => hv⟩
-  rw [hrf] at h
-  cases h
-
-/-- A write of the acting context that names no write is faithful. -/
-theorem faithfulAt_access_write {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : Nat}
-    (hc : ev.ctx = c) (hrf : ev.rf = none) (hk : ev.kind = .write) :
-    faithfulAt s (.access c cap ev a d) := by
-  simp only [faithfulAt]
-  refine ⟨hc, fun i h => ?_, fun _ h => ?_⟩
-  · rw [hrf] at h
-    cases h
-  · rw [hk] at h
-    cases h
-
-/-- An access that stores data of label zero lets no data flow down. -/
-theorem noDownFlowAt_access {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : Option Msg} {d : Nat}
-    (h : ev.label = 0) : noDownFlowAt s (.access c cap ev a d) := by
-  intro _
-  rw [h]
-  exact Nat.zero_and _
 
 theorem refClausesHoldViolated : ∃ init steps, ¬ ClausesHold init steps := by
   let step : Step := .clause 0 false
@@ -372,84 +299,6 @@ theorem refFaithfulViolated : ∃ init steps, ¬ Faithful init steps := by
   intro h
   have h1 : (1 : Nat) = 0 := h.1
   cases h1
-
-theorem refSatisfyingRunNonTrivial :
-    ∃ decl dom dur steps, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
-      (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧
-      MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
-      ToctouFree (State.empty dom dur) steps ∧
-      LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
-      CryptoHygienic (State.empty dom dur) steps ∧
-      Erasure (fun _ => false) (State.empty dom dur) steps ∧ Confinement (State.empty dom dur) steps ∧
-      ClausesHold (State.empty dom dur) steps ∧ BoundsMet decl (State.empty dom dur) steps ∧
-      Faithful (State.empty dom dur) steps := by
-  let cap : Cap := { loc := 1, gen := 0, write := true }
-  let ev : Event := { ctx := 0, kind := .write, loc := 1, order := .na, value := 5, rf := none, width := 1, ty := 0 }
-  let allocStep : Step := .alloc 0 1 1 0 .data 0 0 (fun off => if off < 1 then some (0, 1) else none) false
-  let accessStep : Step := .access 0 cap ev none 0
-  let init : State := State.empty (fun _ => 0)
-  let steps : Run := [allocStep, accessStep]
-  let dataCell : Cell :=
-    { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
-      layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
-  refine ⟨trivialDecl, fun _ => 0, none, steps, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro h
-    change [allocStep, accessStep] = [] at h
-    cases h
-  · exact ⟨allocStep, List.mem_cons_self, Option.some_ne_none _⟩
-  · exact ⟨allocStep, List.mem_cons_self, Or.inr rfl⟩
-  · apply allSteps_double_of
-    · refine ⟨?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
-      · intro b cell hmem hlive
-        change none = some cell at hmem
-        cases hmem
-      · intro cell hmem
-        change none = some cell at hmem
-        cases hmem
-    · constructor
-      · constructor
-        · change cap ∈ [cap]
-          simp only [List.mem_cons]
-          left
-          trivial
-        · exact ⟨dataCell, rfl, rfl, rfl⟩
-      · refine ⟨dataCell, rfl, Nat.le_refl 1, Nat.lt_succ_self 1, ?_, ?_, ?_, ?_⟩
-        · intro hwrite
-          rfl
-        · rfl
-        · intro hwrite
-          rfl
-        · exact Nat.le_refl 1
-  · exact raceFree_of_cells (Nat.le_of_ble_eq_true rfl)
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · refine ⟨?_, ?_, ?_, ?_⟩
-    · apply allSteps_double_of
-      · trivial
-      · intro cell hc
-        change some dataCell = some cell at hc
-        cases hc
-        intro h
-        cases h
-    · intro i j _ _ dest _ _ ev _ _ hi
-      have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
-      interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
-    · intro i j _ _ dest _ a b _ hi
-      have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
-      interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
-    · intro i j _ _ dest _ via hi
-      have hlt : i < 2 := (List.getElem?_eq_some_iff.mp hi).1
-      interval_cases i <;> simp only [steps, allocStep, accessStep, List.getElem?_cons_zero, List.getElem?_cons_succ] at hi <;> cases hi
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
-  · exact allSteps_double_of init allocStep accessStep trivial trivial
-  · exact boundsMet_trivial
-  · refine allSteps_double_of init allocStep accessStep trivial ⟨rfl, ?_, ?_⟩
-    · intro i hi
-      cases hi
-    · intro _ hk
-      cases hk
 
 theorem refNonEmpty : RefNonEmptyStatement := by
   refine ⟨refMemorySafeViolated, refRaceFreeViolated, refToctouFreeViolated,

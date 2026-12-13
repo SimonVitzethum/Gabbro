@@ -109,12 +109,12 @@ theorem xRf_spatial : Spatial xRf := by
   rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩
   · cases heq
   · cases he
-    constructor
+    refine ⟨?_, ?_, ?_⟩
     · intro hw
       cases hw
-    · refine ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, ?_, ?_⟩
-      · show (0:ℕ) < 1; omega
-      · omega
+    · show (0 : Nat) < 2 ^ 64
+      omega
+    · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
 
 /-- Spatial safety of accesses with the creation bound is satisfiable. -/
 theorem spatialAccess_erfuellbar : ∃ x : Execution, SpatialAccess x :=
@@ -126,7 +126,7 @@ theorem spatialCompare_erfuellbar : ∃ x : Execution, SpatialCompare x :=
 
 /-- The reads-from run is temporally safe. -/
 theorem xRf_temporal : Temporal xRf := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xRf_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩
@@ -141,6 +141,10 @@ theorem xRf_temporal : Temporal xRf := by
           fun l _ _ => xRf_noEndsLoses.2 _ _ _⟩
       · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xRf_po01, noCrashBetween_ofList rfl,
           fun f hf => (xRf_noEndsLoses.1 f 0 0 hf).elim⟩
+  · intro i c key dest hev
+    rcases xRf_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c key nl v purpose algo dur nf hev
+    rcases xRf_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
     exact (xRf_noEndsLoses.1 f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb

@@ -88,7 +88,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .share c d cap => .share c d (toHandle cap)
   | .tick c d => .tick c d
   | .touch c cell w => .touch c cell w
-  | .spec c pc n cell w sc => .spec c pc n cell w sc
+  | .spec c pc n cell w sc ds => .spec c pc n cell w sc ds
   | .noise cell w => .noise cell w
   | .glitch c pc r v cap => .glitch c pc r v (toHandle cap)
   | .preempt c c' => .preempt c c' ((s.held c').map toHandle)

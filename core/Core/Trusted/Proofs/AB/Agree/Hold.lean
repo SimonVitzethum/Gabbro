@@ -113,6 +113,10 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
         have htd := domainAt_unique hR.wf hso (tickDom_domainAt hR k c' dd hek) hdk
         show dd = if tickDom dom dR run k = dm0 then dd else 0
         rw [if_pos (htd.trans hdm.symm)]
+      | spec c' pc n cell w sc ds =>
+        have htd := domainAt_unique hR.wf hso (specDom_domainAt hR k c' pc n cell w ds sc hek) hdk
+        show ds = if tickDom dom dR run k = dm0 then ds else 0
+        rw [if_pos (htd.trans hdm.symm)]
       | _ => rfl
     rw [map_eq_on ks hmap]
     let p : Nat → Bool := fun i => (((readX dom dR run).event i).bind Ev.tickOf).isSome

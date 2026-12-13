@@ -51,7 +51,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
   | @cons u u1 u2 e es hst _ ih =>
     intro τ hτ hdrop hu hinv htime
     cases hst with
-    | @act c' i ro l _ _ hst' hend hins hx hclk =>
+    | @act c' i ro l _ _ hst' hend hins hx =>
       cases ro with
       | none =>
         obtain ⟨hτl0, hrun, hdrop1⟩ := drop_cons (hdrop : run.drop τ = .tick c' _ :: .touch c' _ _ :: emitted CEv.emit es)
@@ -84,7 +84,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rfl
         · by_cases hcc : c' = c
           · subst hcc
-            exact simInv_emit hR hτl hrun hrun1 hrun2 hu hst' hend hins hx (fun v hv => hclk v (by rw [hv]))
+            exact simInv_emit hR hτl hrun hrun1 hrun2 hu hst' hend hins hx
               htime rfl (upd_self _ _ _) hinv
           · have hrc : r.ctx = c' := (exec_ctx hx).1
             have hm0 : ∀ e', (readX dom dR run).event τ = some e' → ¬ Mine c e' := fun e' he' => by
@@ -173,15 +173,14 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           rw [← Option.some.inj he']
           exact not_mine_hw rfl rfl
         | _ => exact (ho : False).elim
-    | @spec c' pc n w sc _ hout hst' hend' hfc htr =>
-      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w sc :: emitted CEv.emit es)
-      refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_set hτl hrun rfl rfl rfl rfl htime)
-      · show u.ref = _
+    | @spec c' pc n w ds sc _ hout hst' hend' hfc hbound htr =>
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w sc ds :: emitted CEv.emit es)
+      refine ih (τ + 1) hτl hdrop' ?_ ?_ (timeInv_spec hτl hrun rfl rfl htime)
+      · show (Step.spec c' pc n (hw.timingCell (u.ref.dom c')) w sc ds).apply u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
-        rfl
       · by_cases hcc : c' = c
         · subst hcc
-          exact simInv_spec hR hτl hrun hu hst' hend' rfl rfl hfc htr htime hinv
+          exact simInv_spec hR hτl hrun hu hst' hend' rfl rfl hfc hbound htr htime hinv
         · refine simInv_other (fun e' he' => ?_) rfl rfl hinv
           rw [readX_at hτl hrun] at he'
           rw [← Option.some.inj he']

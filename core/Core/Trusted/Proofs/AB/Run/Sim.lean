@@ -185,12 +185,12 @@ theorem simInv_final {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain
       List.append_nil]
     exact Thread.stop dm hS.own hS.ins hS.dom (stopTail_build hLp)
 
-theorem exec_not_endCtx {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
-    (hx : Exec hw s c l d i (some r) l') (hstop : i ≠ .stop) : ∀ c', r ≠ .endCtx c' := by
+theorem exec_not_endCtx {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
+    (hx : Exec hw s c l d tl i (some r) l') (hstop : i ≠ .stop) : ∀ c', r ≠ .endCtx c' := by
   cases hx <;> first | exact absurd rfl hstop | (intro c' h; cases h)
 
-theorem exec_not_crash {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
-    (hx : Exec hw s c l d i (some r) l') : r ≠ .crash := by
+theorem exec_not_crash {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
+    (hx : Exec hw s c l d tl i (some r) l') : r ≠ .crash := by
   intro h
   subst h
   cases hx
@@ -205,8 +205,8 @@ theorem apply_ended_noend (s : State) (r : Step) (c : Ctx) (h : ∀ c', r ≠ .e
     rw [if_neg (fun he => hp c₀ (by subst he; rfl))]
   | _ => rfl
 
-theorem exec_not_preempt_self {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
-    (hx : Exec hw s c l d i (some r) l') : ∀ c₀, r ≠ .preempt c₀ c := by
+theorem exec_not_preempt_self {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
+    (hx : Exec hw s c l d tl i (some r) l') : ∀ c₀, r ≠ .preempt c₀ c := by
   intro c₀ he
   cases hx with
   | preempt q hne =>
