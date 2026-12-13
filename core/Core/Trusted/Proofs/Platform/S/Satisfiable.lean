@@ -445,8 +445,10 @@ theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
         exact absurd hw (Nat.not_lt_zero w)
       · have h0 : (STrace.taint [(SState.start genericOs, SEv.trap 0)] witImg (0 + 1)).reg k .rsp = 0 := rfl
         simp only [LFlows, h0]
+        decide
       · have h0 : (STrace.taint [(SState.start genericOs, SEv.trap 0)] witImg (0 + 1)).quot = 0 := rfl
         simp only [LFlows, h0]
+        decide
   · intro i k d' hthread hop
     cases i with
     | succ n =>
