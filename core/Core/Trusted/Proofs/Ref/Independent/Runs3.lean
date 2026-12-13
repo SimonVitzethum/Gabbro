@@ -52,7 +52,7 @@ theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashIm
   · subst hl
     refine Or.inl ⟨3, _, rfl, ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩, rfl, by omega,
       Or.inr (Or.inl ⟨5, ⟨_, rfl, _, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩,
-        fun h => absurd (stepHb_lt h) (by omega), by omega, ?_⟩), ?_⟩
+        fun h => absurd (stepHb_lt h) (by omega), by omega, ?_, by omega⟩), ?_⟩
     · intro k hk h1 h2
       obtain rfl : k = 4 := by omega
       cases hk
