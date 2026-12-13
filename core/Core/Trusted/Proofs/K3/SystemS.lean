@@ -147,9 +147,11 @@ theorem k3_sgoal_system :
                 exact ⟨[], List.append_nil _⟩
             · intro k' i j hij
               exact hij
-            · intro k' i s hi
+            · intro k' i s _ hi
               by_cases hkk : k' = k
-              · simp only [hkk, eq_self_iff_true, ↓reduceIte] at hi
+              · have hkk2 : k = k' := hkk.symm
+                subst hkk2
+                simp only [eq_self_iff_true, ↓reduceIte] at hi
                 by_cases hlt : i < (trs k).length
                 · rw [List.getElem?_append_left hlt] at hi
                   exact hnocrash k i s hi
@@ -163,7 +165,9 @@ theorem k3_sgoal_system :
                 exact hnocrash k' i s hi
             · intro k' i s a v hk' hlen hi
               by_cases hkk : k' = k
-              · simp only [hkk, eq_self_iff_true, ↓reduceIte] at hi
+              · have hkk2 : k = k' := hkk.symm
+                subst hkk2
+                simp only [eq_self_iff_true, ↓reduceIte] at hi
                 have h : (trs k ++ tr')[i]? = tr'[i - (trs k).length]? :=
                   List.getElem?_append_right hlen
                 rw [h] at hi
@@ -175,17 +179,25 @@ theorem k3_sgoal_system :
                 cases hi
             · intro k' i s q r v hk' hlen hi
               by_cases hkk : k' = k
-              · simp only [hkk, eq_self_iff_true, ↓reduceIte] at hi
+              · have hkk2 : k = k' := hkk.symm
+                subst hkk2
+                simp only [eq_self_iff_true, ↓reduceIte] at hi
                 have h : (trs k ++ tr')[i]? = tr'[i - (trs k).length]? :=
                   List.getElem?_append_right hlen
                 rw [h] at hi
                 have hmem : (s, S.SEv.glitch q r v) ∈ tr' :=
                   List.mem_iff_getElem?.2 ⟨i - (trs k).length, hi⟩
-                exact (hnoev _ hmem).2.2.1 q r v rfl
+                exact (hnoev _ hmem).2.2 q r v rfl
               · simp only [hkk, ↓reduceIte] at hi
                 rw [List.getElem?_eq_none_iff.mpr hlen] at hi
                 cases hi
             · refine ⟨m, hle, ?_⟩
+              have himg : (fun k => M0.srules.image (ps.getD k "") (M0.sdeclOf (ps.getD k ""))
+                  (M0.scontract (ps.getD k "")).io) k = M0.simage p0 := by
+                simp only [hp0, CodeModel.simage]
+              have htr : (fun j => if j = k then trs k ++ tr' else trs j) k = trs k ++ tr' := by
+                simp only [eq_self_iff_true, ↓reduceIte]
+              rw [himg, htr]
               rcases hadv with ⟨n, args, r, ps', hlb, hout⟩ | ⟨t0, o, -, -, hann, -, -⟩
               · refine Or.inl ⟨?_, n, args, r, ps', ?_, hout⟩
                 · cases hget2 : (trs k ++ tr')[m]? with
@@ -195,8 +207,6 @@ theorem k3_sgoal_system :
                       cases hlb
                   | some p =>
                       obtain ⟨s0, e0⟩ := p
-                      rw [hget2] at hlb
-                      simp only [Option.elim_some] at hlb
                       exact s0
                 · cases hget2 : (trs k ++ tr')[m]? with
                   | none =>
@@ -207,7 +217,6 @@ theorem k3_sgoal_system :
                       obtain ⟨s0, e0⟩ := p
                       rw [hget2] at hlb
                       simp only [Option.elim_some] at hlb
-                      simp only [eq_self_iff_true, ↓reduceIte]
                       rw [hget2, hlb]
               · rw [p0_simage_ann_none t0.rip] at hann
                 cases hann
