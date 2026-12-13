@@ -172,8 +172,8 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       time-partitioned domain, that domain's elapsed time with the durations run so far added. -/
   | clock {done : List (Ctx × Nat)} {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {cr : Reg} {v : Nat} {sc : List TChoice}
       (lab : Reg → Nat) :
-      code.instr t.pc = some (.clock cr) → (.clock cr).transient hw.specBarrier hw.specFollowsCode = true →
-      (.clock cr).passable = false →
+      code.instr t.pc = some (.clock cr) → (Instr.clock cr).transient hw.specBarrier hw.specFollowsCode = true →
+      (Instr.clock cr).passable = false →
       (∃ dm, x.DomainAt c i dm ∧ (hw.isolated dm = false → v = hw.wall (x.timelineBefore i ++ done)) ∧
         (hw.isolated dm = true → ∃ f : Nat → Nat,
           (∀ k c' d, k < i → x.event k = some (.tick c' d) → x.DomainAt c' k (f k)) ∧

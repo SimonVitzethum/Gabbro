@@ -60,8 +60,8 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
       domain's elapsed time with the durations run so far added. -/
   | clock {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {cr : Reg} {v : Nat}
       {sc : List TChoice} :
-      code.instr l.pc = some (.clock cr) → (.clock cr).transient hw.specBarrier hw.specFollowsCode = true →
-      (.clock cr).passable = false →
+      code.instr l.pc = some (.clock cr) → (Instr.clock cr).transient hw.specBarrier hw.specFollowsCode = true →
+      (Instr.clock cr).passable = false →
       ((hw.isolated (s.dom c) = true → v = s.elapsed (s.dom c) + (done.map Prod.snd).sum) ∧
         (hw.isolated (s.dom c) = false → v = hw.wall (tl ++ done))) →
       Transient code hw s c tl (done ++ [(c, hw.dur (.clock cr) w (ctlView l (.clock cr)))]) fw n (l.set cr v 0).next
