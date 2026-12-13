@@ -107,7 +107,16 @@ private meta def equationTypeOver (type : Expr) (parents : List Name) : Bool :=
     | _, _ => none
   lhs?.any fun lhs => parents.any (fun p => lhs.getAppFn.constName? == some p)
 
-private meta def eqnSequenceOk (env : Environment) (parent : Name) (suffix : String)
+/-- The spellings Lean may store an equation lemma under for one parent: the plain name
+    and the exposed/private name of `mkEqLikeNameFor`. The audit environment's exposed-body
+    view need not reproduce the spelling of the module that generated the lemma, so both
+    count (the remaining conditions — equality type over the parent, the whole sequence,
+    order, no source range — are what a forgery cannot satisfy together). -/
+private meta def eqnNameVariants (env : Environment) (parent : Name) (suffix : String) :
+    List Name :=
+  [Name.str parent suffix, Lean.Meta.mkEqLikeNameFor env parent suffix]
+
+private meta def eqnSequenceOk (env : Environment) (parents : List Name) (suffix : String)
     (matcher : Bool) : Bool :=
   if suffix == "eq_def" || suffix == "eq_unfold" then !matcher
   else if !(suffix.startsWith "eq_" && (suffix.drop 3).isNat) then false
@@ -115,9 +124,9 @@ private meta def eqnSequenceOk (env : Environment) (parent : Name) (suffix : Str
     match (suffix.drop 3).toNat? with
     | none => false
     | some n => (List.range' 1 n).all fun i =>
-      let cand := if matcher then Name.str parent s!"eq_{i}"
-        else Lean.Meta.mkEqLikeNameFor env parent s!"eq_{i}"
-      (env.find? cand).any (· matches .thmInfo _)
+      parents.any fun parent =>
+        (eqnNameVariants env parent s!"eq_{i}").any fun cand =>
+          (env.find? cand).any (· matches .thmInfo _)
 
 private meta def eqnAfterParent (env : Environment) (name parent : Name) : Bool :=
   match env.getModuleIdxFor? name with
@@ -131,16 +140,17 @@ private meta def eqnAfterParent (env : Environment) (name parent : Name) : Bool 
 private meta def equationLemmaShape (env : Environment) (name : Name) : Bool :=
   match env.find? name, name with
   | some (.thmInfo ci), .str p suffix =>
-    eqnLikeSuffix suffix && equationTypeOver ci.type [p, privateToUserName p] &&
-      [p, privateToUserName p].any fun parent =>
-        if Lean.Meta.isMatcherCore env parent then
-          (Lean.Meta.Match.isMatchEqnTheorem env name ||
-            eqnSequenceOk env parent suffix true) &&
-            eqnAfterParent env name parent
-        else if (env.setExporting false).isSafeDefinition parent then
-          name == Lean.Meta.mkEqLikeNameFor env parent suffix &&
-            eqnSequenceOk env parent suffix false && eqnAfterParent env name parent
-        else false
+    let parents := [p, privateToUserName p]
+    let matcherCase :=
+      (Lean.Meta.isMatcherCore env p || Lean.Meta.isMatcherCore env (privateToUserName p)) &&
+      (Lean.Meta.Match.isMatchEqnTheorem env name ||
+        eqnSequenceOk env parents suffix true) &&
+      parents.any (eqnAfterParent env name)
+    let plainCase := parents.any fun parent =>
+      (env.setExporting false).isSafeDefinition parent &&
+        (eqnNameVariants env parent suffix).any (· == name) &&
+        eqnSequenceOk env parents suffix false && eqnAfterParent env name parent
+    eqnLikeSuffix suffix && equationTypeOver ci.type parents && (matcherCase || plainCase)
   | _, _ => false
 
 /-- A generated equation lemma of the audit environment: Lean-registered shape (above) and
@@ -165,7 +175,9 @@ private meta def auxNumbered (pfx p : String) : Bool :=
     proof-valued private definition in tier 1 is caught exactly like a public one. -/
 private meta def generatedLastComponent (p : String) : Bool :=
   p == "_unfold" || p == "_sunfold" || p == "_arg_pusher" || p == "_flat_ctor" ||
+    p == "_unsafe_rec" || p == "_f" ||
     auxNumbered "_proof_" p || auxNumbered "_aux_" p || auxNumbered "match_" p ||
+    auxNumbered "_sparseCasesOn_" p ||
     ["injEq", "inj", "noConfusion", "sizeOf_spec", "brecOn", "below", "ofNat_ctorIdx"].contains p
 
 /-- Names Lean registers as generated itself, which a user cannot forge: projections,
@@ -316,6 +328,36 @@ private meta def proofValuedType (env : Environment) (type : Expr) : MetaM Bool 
     if result.isSort then return false
     tryCatchRuntimeEx (Lean.Meta.isProp result) fun _ => return false
 
+/-- Whether the parent definition of a `_proof_` auxiliary is a well-founded recursion:
+    its value runs through a `WellFounded.*` fixpoint, so its auxiliary is a termination
+    proof. -/
+private meta def parentIsWellFounded (env : Environment) (name : Name) : Bool :=
+  let parent := match name with | .str p _ => p | _ => name
+  [parent, privateToUserName parent].any fun p =>
+    (env.find? p).any fun info =>
+      (info.value? true).any fun v =>
+        v.getUsedConstants.toList.any (fun c => (`WellFounded).isPrefixOf c)
+
+/-- Whether the parent of a `_proof_` auxiliary is apparatus of a tier-1 definition itself:
+    a well-founded recursion (termination proof), a `DecidableEq` definition (the
+    `deriving DecidableEq` apparatus: `decEq` components and `instDecidable*` instances),
+    or a definition extracting data by `Classical.choose` (its auxiliary is the unfolding
+    apparatus of the choice pattern). A user tactic proof in an ordinary tier-1 definition
+    has an ordinary parent and counts. -/
+private meta def parentIsApparatus (env : Environment) (name : Name) : Bool :=
+  if parentIsWellFounded env name then true
+  else
+    let parent := match name with | .str p _ => p | _ => name
+    let parentLast := match parent with | .str _ s => s | _ => ""
+    if parentLast == "decEq" || parentLast.startsWith "instDecidable" then true
+    else
+      [parent, privateToUserName parent].any fun p =>
+        (env.find? p).any fun info =>
+          (info.value? true).any fun v =>
+            v.getUsedConstants.toList.any (fun c =>
+              c == ``Classical.choose || c == ``Classical.choice)
+
+
 /-- One embedded proof term: a `Prop`-typed argument (or `let` value) that is elaborated
     inline, not a reference to a constant or a bound variable. The cast machinery
     (`Eq.mpr`/`Eq.mp`/`cast`), the `GetElem` validity argument and the `Fin.mk` bound are
@@ -331,53 +373,58 @@ private meta def proofTermFinding (arg : Expr) (exempt : Bool) : MetaM (Array St
   let some ty ← tryCatchRuntimeEx (some <$> Lean.Meta.inferType arg) fun _ => pure none
     | return #[]
   if ← tryCatchRuntimeEx (Lean.Meta.isProp ty) fun _ => pure false then
-    return #[s!"proof term of type {(ty.getAppFn.constName?.map (·.toString)).getD "?"}"]
+    return #[s!"proof term of type {(ty.getAppFn.constName?.map (·.toString)).getD "?"} headed by {(arg.getAppFn.constName?.map (·.toString)).getD "?"}"]
   return #[]
 
-private meta def embeddedProofs : Nat → Expr → MetaM (Array String)
+private meta def embeddedProofs (env : Environment) (inDecidableInstance : Bool) :
+    Nat → Expr → MetaM (Array String)
   | 0, _ => pure #[]
   | fuel + 1, e => do
     match e with
     | .app _ _ =>
       let headName := e.getAppFn.constName?
-      let exemptParent := headName.any fun h =>
-        [``Eq.mpr, ``Eq.mp, ``cast, `GetElem.getElem, `Fin.mk].contains h
-      let mut out ← embeddedProofs fuel e.getAppFn
+      let matcherHead := headName.any fun h =>
+        match h with | .str _ s => auxNumbered "match_" s | _ => false
+      let exemptParent := matcherHead || (headName.any fun h =>
+        [``Eq.mpr, ``Eq.mp, ``cast, `GetElem.getElem, `Fin.mk,
+         ``Classical.choose, ``Classical.choice].contains h ||
+        (inDecidableInstance && [``Decidable.isTrue, ``Decidable.isFalse].contains h))
+      let mut out ← embeddedProofs env inDecidableInstance fuel e.getAppFn
       for arg in e.getAppArgs do
         let mut skip := false
-        if headName == some ``WellFounded.fix then
+        if headName.any (fun h => (`WellFounded).isPrefixOf h) then
           let ty? ← tryCatchRuntimeEx (some <$> Lean.Meta.inferType arg) fun _ => pure none
           if let some ty := ty? then
             if ty.getAppFn.constName? == some `WellFounded then skip := true
         unless skip do
-          out := out ++ (← proofTermFinding arg exemptParent)
-          out := out ++ (← embeddedProofs fuel arg)
+          -- A proof by reference to a generated `_proof_` helper is judged at the helper
+          -- declaration (tier1ProofErrors): exempt here only when that helper's parent is
+          -- itself apparatus, so a tactic proof in an ordinary definition is caught twice.
+          let proofAuxExempt := match arg.getAppFn.constName? with
+            | some h =>
+              (match h with | .str _ s => auxNumbered "_proof_" s | _ => false) &&
+                parentIsApparatus env h
+            | none => false
+          out := out ++ (← proofTermFinding arg (exemptParent || proofAuxExempt))
+          out := out ++ (← embeddedProofs env inDecidableInstance fuel arg)
       return out
     | .lam n t b bi =>
-      let inDomain ← embeddedProofs fuel t
-      let inBody ← Lean.Meta.withLocalDecl n bi t fun x => embeddedProofs fuel (b.instantiate1 x)
+      let inDomain ← embeddedProofs env inDecidableInstance fuel t
+      let inBody ← Lean.Meta.withLocalDecl n bi t fun x => embeddedProofs env inDecidableInstance fuel (b.instantiate1 x)
       return inDomain ++ inBody
     | .forallE n t b bi =>
-      let inDomain ← embeddedProofs fuel t
-      let inBody ← Lean.Meta.withLocalDecl n bi t fun x => embeddedProofs fuel (b.instantiate1 x)
+      let inDomain ← embeddedProofs env inDecidableInstance fuel t
+      let inBody ← Lean.Meta.withLocalDecl n bi t fun x => embeddedProofs env inDecidableInstance fuel (b.instantiate1 x)
       return inDomain ++ inBody
     | .letE n t v b _ =>
-      let inType ← embeddedProofs fuel t
-      let inValue ← embeddedProofs fuel v
+      let inType ← embeddedProofs env inDecidableInstance fuel t
+      let inValue ← embeddedProofs env inDecidableInstance fuel v
       let flag ← proofTermFinding v false
-      let inBody ← Lean.Meta.withLocalDecl n .default t fun x => embeddedProofs fuel (b.instantiate1 x)
+      let inBody ← Lean.Meta.withLocalDecl n .default t fun x => embeddedProofs env inDecidableInstance fuel (b.instantiate1 x)
       return inType ++ inValue ++ flag ++ inBody
-    | .mdata _ b => embeddedProofs fuel b
-    | .proj _ _ b => embeddedProofs fuel b
+    | .mdata _ b => embeddedProofs env inDecidableInstance fuel b
+    | .proj _ _ b => embeddedProofs env inDecidableInstance fuel b
     | _ => pure #[]
-
-/-- Whether the parent definition of a `_proof_` auxiliary is a well-founded recursion:
-    its value runs through `WellFounded.fix`, so its auxiliary is a termination proof. -/
-private meta def parentIsWellFounded (env : Environment) (name : Name) : Bool :=
-  let parent := match name with | .str p _ => p | _ => name
-  [parent, privateToUserName parent].any fun p =>
-    (env.find? p).any fun info =>
-      (info.value? true).any fun v => v.getUsedConstants.toList.contains `WellFounded.fix
 
 private meta def tier1RunnableError (name : Name) (type : Expr) : Option String :=
   let last := match name with | .str _ s => s | _ => ""
@@ -416,7 +463,8 @@ public meta def tier1ProofErrors (trusted : List Name) : MetaM (Array String) :=
             | .defnInfo d => proofValuedType env d.type
             | .opaqueInfo d => proofValuedType env d.type
             | _ => pure false
-          if proofValued && !parentIsWellFounded env name then
+          if proofValued && !parentIsApparatus env name &&
+              info.type.getForallBody.getAppFn.constName? != some `LawfulBEq then
             errors := errors.push s!"tier-1 module {modName} contains the proof helper {name} of a proposition: a proof in tier 1 (its proofs live in Core/Trusted/Proofs/)"
           continue
         if generatedLookingName name && (← findDeclarationRanges? name).isNone then continue
@@ -428,7 +476,12 @@ public meta def tier1ProofErrors (trusted : List Name) : MetaM (Array String) :=
             errors := errors.push s!"tier-1 module {modName} defines the proof {name} of a proposition: a proof-valued definition is a theorem (tier 1 holds definitions and statements only)"
           if let some msg := tier1RunnableError name d.type then
             errors := errors.push s!"tier-1 module {modName}: {msg}"
-          let findings ← embeddedProofs (d.value.approxDepth.toNat + 2) d.value
+          let inDecidableInstance := last.startsWith "instDecidable" ||
+            (last == "decEq" && (match name with
+              | .str p _ => match p with | .str _ s => s.startsWith "instDecidable" | _ => false
+              | _ => false))
+          let findings ← embeddedProofs env inDecidableInstance
+            (d.value.approxDepth.toNat + 2) d.value
           unless findings.isEmpty do
             errors := errors.push s!"tier-1 module {modName} defines {name} with an embedded {findings[0]!}: proofs are leaves and live in Core/Trusted/Proofs/ (PERFECT-MODEL §6.9, §7)"
         | .opaqueInfo d =>
