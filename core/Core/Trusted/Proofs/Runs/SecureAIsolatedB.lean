@@ -197,17 +197,15 @@ theorem obsTimeA_iso_cond (u : CSys) : ∀ p ∈ u.timeline, Flows (declIso.leve
   · show (if p.2.1 = 0 then false else true) = true
     rw [if_neg hd0]
 
-/-- The observer time of every secret state is `0`: its ticks stand in domain `0`, at level `1`. -/
-theorem obsTimeA_isoS (j : Nat) (hj : j ≤ 7) : obsTimeA declIso hwIso 0 (aSState j) = 0 := by
-  unfold obsTimeA
-  rw [if_pos (obsTimeA_iso_cond _)]
-  interval_cases j <;> rfl
+/-- The observer time of every secret state is its wall time. -/
+theorem obsTimeA_isoS (j : Nat) (hj : j ≤ 7) :
+    obsTimeA declIso hwIso 0 (aSState j) = hwIso.wall (aSState j).wallTimeline :=
+  rfl
 
-/-- The observer time of every zeroed state is `0`, as in the secret run. -/
-theorem obsTimeA_isoZ (j : Nat) (hj : j ≤ 10) : obsTimeA declIso hwIso 0 (aZState j) = 0 := by
-  unfold obsTimeA
-  rw [if_pos (obsTimeA_iso_cond _)]
-  interval_cases j <;> rfl
+/-- The observer time of every zeroed state is its wall time, as in the secret run. -/
+theorem obsTimeA_isoZ (j : Nat) (hj : j ≤ 10) :
+    obsTimeA declIso hwIso 0 (aZState j) = hwIso.wall (aZState j).wallTimeline :=
+  rfl
 
 /-- The change list of the secret run under the observer clock: context `0` throughout, at time `0`. -/
 theorem aEnabledChangesIsoS :
@@ -226,7 +224,7 @@ theorem aEnabledChangesIsoS :
         obsTimeA declIso hwIso 0 (lastState aU0 (aTrS.take j)))) = [((fun c => c = 0), 0)]
   rw [changesOf_map_range_const_le _ hmem]
   show [((fun c => c = 0), obsTimeA declIso hwIso 0 (aSState 0))] = [((fun c => c = 0), 0)]
-  rw [obsTimeA_isoS 0 (by omega)]
+  rfl
 
 /-- The same change list for the zeroed run under the observer clock. -/
 theorem aEnabledChangesIsoZ :
@@ -245,7 +243,7 @@ theorem aEnabledChangesIsoZ :
         obsTimeA declIso hwIso 0 (lastState aU0 (aTrZ.take j)))) = [((fun c => c = 0), 0)]
   rw [changesOf_map_range_const_le _ hmem]
   show [((fun c => c = 0), obsTimeA declIso hwIso 0 (aZState 0))] = [((fun c => c = 0), 0)]
-  rw [obsTimeA_isoZ 0 (by omega)]
+  rfl
 
 /-- The send of the secret run stands at sender wall time `101` (domain `0` is not partitioned). -/
 theorem sendTimes_isoS : sendTimes hwIso aTrS = [101] := rfl
@@ -262,16 +260,12 @@ def hwSwitch : Hw := { aHw with isolated := fun _ => true }
 /-- A state whose context `0` stands in domain `1` at the end, after ticks charged to domains `0` and `1`. -/
 def uSwitch : CSys := ⟨State.empty (fun _ => 1) none, fun _ => Ctl.init aCode 0, fun _ => 0, [(0, 0, 5), (0, 1, 7)]⟩
 
-/-- The observer time of `uSwitch` at level `0` is `5`: the tick of duration `5` was charged in domain
-    `0` at its tick time, although the context stands in domain `1` at the end, and the later tick of
-    duration `7` was charged in domain `1`. -/
+/-- The observer time of `uSwitch` at level `0` is `12`, the wall time of its timeline: the ticks
+    of durations `5` and `7`, charged in domains `0` and `1`, both count, although the context
+    stands in domain `1` at the end. -/
 theorem obsTimeA_switch_erfuellbar :
-    obsTimeA declSwitch hwSwitch 0 uSwitch = 5 ∧ uSwitch.ref.dom 0 = 1 := by
+    obsTimeA declSwitch hwSwitch 0 uSwitch = 12 ∧ uSwitch.ref.dom 0 = 1 := by
   refine ⟨?_, rfl⟩
-  have hcond : ∀ p ∈ uSwitch.timeline, Flows (declSwitch.level p.2.1) 0 → hwSwitch.isolated p.2.1 = true :=
-    fun p _ _ => rfl
-  unfold obsTimeA
-  rw [if_pos hcond]
   rfl
 
 /-- Declarations levelling only the declared domains `3` and `4`, every other domain at the default `0`. -/
@@ -283,23 +277,13 @@ def hwDeclared : Hw := { aHw with isolated := fun d => d == 3 || d == 4 }
 /-- A state standing in domain `4` at the end, after ticks charged to the declared domains `3` and `4`. -/
 def uDeclared : CSys := ⟨State.empty (fun _ => 4) none, fun _ => Ctl.init aCode 0, fun _ => 0, [(0, 3, 5), (0, 4, 7)]⟩
 
-/-- The observer time of `uDeclared` at level `0` is `5` from the declared domains alone: domain `3`
-    flows to `0` and is isolated, domain `4` does not flow, and the undeclared domain `99` keeps its
-    default level `0` without defeating the branch, since it never occurs. -/
+/-- The observer time of `uDeclared` at level `0` is `12`, the wall time of its timeline: the ticks
+    of durations `5` and `7`, charged in domains `3` and `4`, both count, at every level; the
+    undeclared domain `99` keeps its default level `0` and is not isolated. -/
 theorem obsTime_declared_erfuellbar :
-    obsTimeA declDeclared hwDeclared 0 uDeclared = 5 ∧ declDeclared.level 99 = 0 ∧
+    obsTimeA declDeclared hwDeclared 0 uDeclared = 12 ∧ declDeclared.level 99 = 0 ∧
       hwDeclared.isolated 99 = false := by
   refine ⟨?_, rfl, rfl⟩
-  have hcond : ∀ p ∈ uDeclared.timeline, Flows (declDeclared.level p.2.1) 0 →
-      hwDeclared.isolated p.2.1 = true := by
-    intro p hp hfl
-    change p ∈ [(0, 3, 5), (0, 4, 7)] at hp
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl
-    · rfl
-    · exact absurd hfl (by decide)
-  unfold obsTimeA
-  rw [if_pos hcond]
   rfl
 
 end Gabbro.Core.Ref

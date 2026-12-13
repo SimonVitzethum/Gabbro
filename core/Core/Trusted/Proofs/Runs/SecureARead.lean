@@ -400,17 +400,9 @@ theorem aSharedSeenZ : sharedSeen aHw aTrZ = [(fun _ => none, 1)] := by
   rw [changesOf_const_head _ _ (fun x hx => by fin_cases hx <;> rfl)]
   rfl
 
-/-- The observer time of `aHw` at level `0` is the wall time: no domain is isolated under `aHw`, so an
-    occurring tick's domain already defeats the domain-relative branch, and an empty timeline sums to the
-    wall time of the empty timeline. -/
-theorem obsTimeA_aHw (u : CSys) : obsTimeA aDecl aHw 0 u = aHw.wall u.wallTimeline := by
-  unfold obsTimeA CSys.wallTimeline
-  cases ht : u.timeline with
-  | nil =>
-    rw [if_pos (fun p hp _ => by cases hp)]
-    rfl
-  | cons a as =>
-    rw [if_neg (fun h => Bool.false_ne_true (h a List.mem_cons_self (show Flows (0 : Nat) 0 from by decide)))]
+/-- The observer time of `aHw` at level `0` is the wall time. -/
+theorem obsTimeA_aHw (u : CSys) : obsTimeA aDecl aHw 0 u = aHw.wall u.wallTimeline :=
+  rfl
 
 /-- The change list of the secret run: context `0` can act at every prefix, from time `0`. -/
 theorem aEnabledChangesS :
