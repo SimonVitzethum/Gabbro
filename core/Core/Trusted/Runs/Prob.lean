@@ -131,7 +131,7 @@ def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
       | .access _ _ ev _ _ => .mark c (1000 + (match ev.kind with | .read => 1 | .write => 2 | .rmw => 3))
       | .ask _ q => .mark c (2000 + q)
       | _ => .mark c (st.ctorIdx + 1)) v 0 0 0)
-  | some (.spec c _ _ _ _ sc ds) => some (.spec c 0 0 0 0 sc ds)
+  | some (.spec c _ _ _ _ sc _) => some (.spec c 0 0 0 0 sc 0)
   | some (.glitch c _ r v cap) => some (.glitch c 0 r v cap)
   | some (.env (.recv c m)) =>
     if decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome then some (.env (.recv c { m with payload := 0 }))
