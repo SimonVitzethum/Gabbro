@@ -300,11 +300,6 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
     (∀ c b, decl.expected c = some b → ∀ k,
       expB decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind E decl shared wall isolated ℓ dom0 → A'.Valid E decl dom0 → A'.OncePerAsk decl dom0 →
-      A'.Blind E decl shared wall isolated ℓ dom0 →
-      NeighbourB dom0 q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop),
-        probB decl dom0 A (fun h => T ((lastExec dom0 h).sends, (lastExec dom0 h).sendTimes wall isolated)) k ≤
-          (p : ℚ) / r * probB decl dom0 A' (fun h => T ((lastExec dom0 h).sends, (lastExec dom0 h).sendTimes wall isolated)) k) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind E decl shared wall isolated ℓ dom0 → A'.Valid E decl dom0 → A'.OncePerAsk decl dom0 →
       A'.Blind E decl shared wall isolated ℓ dom0 → NeighbourB dom0 q A A' →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
         List ((Ctx → Prop) × Nat) → Prop),
