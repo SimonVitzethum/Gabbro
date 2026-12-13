@@ -88,7 +88,7 @@ theorem waitModel_witness_hw : ∃ h hw, ∀ p, p = waitTextA ∨ p = waitTextB 
   have hcodeN : ∀ a, 1 ≤ a → (waitModel.simage p).code a = none := by
     intro a ha
     show (([(S.SInstr.syscall, none)] : List (S.SInstr × Option S.SOp))[a]?).map Prod.fst = none
-    rw [List.getElem?_eq_none_iff.mpr (by simp; omega)]
+    rw [List.getElem?_eq_none_iff.mpr (by exact ha)]
     rfl
   have hblindEq : h.blindHost =
       ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false := by

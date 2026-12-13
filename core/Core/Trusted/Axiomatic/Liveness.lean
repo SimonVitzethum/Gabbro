@@ -127,13 +127,6 @@ def BoundedFairChainB (E : Execution → Prop) (outside : Ctx → Bool) (b : Nat
     ∃ m e, n ≤ m ∧ chainSteps xs outside n m < b ∧ chainEvent xs m = some e ∧ e.ctx = c ∧
       (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
 
-/-- The number of events of `x` satisfying `p` from which no crash follows: the events of the last start,
-    since a crash after an event ends its start. -/
-def Execution.countSinceCrash (x : Execution) (p : Ev → Bool) : Nat :=
-  ((List.range x.size).filter fun i => (x.event i).any p &&
-    (List.range x.size).all fun k => !(decide (i ≤ k)) ||
-      (x.event k).all fun e => match e with | .crash => false | _ => true).length
-
 /-- Context `c` waits for the outside at the end of `x`, as A's `Waiting`: following the code through its events it has
 come to a take of a question it asked since the last crash, of which no answer has arrived since that it has not taken;
 or to a lock another context holds since the last crash and that context waits for the outside; or to a join of a

@@ -54,9 +54,6 @@ def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
 def Ev.shown (outside : Ctx → Bool) (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .spec .. => false
   | e => e.ofEnv outside || visibleAfter dur evs e
-/-- The first events of `x`, in the order of their indices, are `evs`. -/
-def Execution.StartsWith (x : Execution) (evs : List Ev) : Prop :=
-  evs.length ≤ x.size ∧ ∀ i, i < evs.length → x.event i = evs[i]?
 /-- The first events of `x`, read untimed, are `evs` read untimed. -/
 def Execution.StartsWithUntimed (x : Execution) (evs : List Ev) : Prop :=
   ∀ i, i < evs.length → (x.event i).map Ev.untimed = (evs[i]?.map Ev.untimed)
