@@ -18,12 +18,12 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
     {ev ev' : Event} {auth auth' : Option Msg} {dur dur' : Nat} (hc : c' = c) (hvia : via' = via)
     (hproj : { ev' with rf := none } = { ev with rf := none }) :
     coreEquivState ((Step.access c via ev auth dur).apply s) ((Step.access c' via' ev' auth' dur').apply s') := by
-  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, hlocks,
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
   injection hproj with hc1 hc2 hloc hord hval hrf hw hty hlabel
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     dsimp only [Step.apply, List.map_append, List.map_cons, List.map_nil,
       hc, hvia, hloc, hval, hc2, hlabel] <;>
     first
@@ -122,7 +122,7 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = true) (htick : ∀ c d, t ≠ .tick c d) :
     coreEquivState (t.apply s) ((Step.ofUntimed (Step.untimed t)).apply s') := by
   have hcore := h
-  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, hlocks,
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
@@ -136,7 +136,7 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
       | (dsimp only [halfA] at hh; exact (Bool.false_ne_true hh).elim)
       | exact (htick _ _ rfl).elim
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
-      | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
           dsimp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons,
             List.map_nil] <;>
           first
@@ -156,7 +156,7 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
                 | rfl
                 | assumption
                 | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hticket, ← hdurRegion,
-                    ← hreceived, newestReceived]; first | rfl | assumption))
+                    ← hreceived, ← harchElapsed, newestReceived]; first | rfl | assumption))
             | (simpa only [hkeeps, ← hword])
             | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                 ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
@@ -189,7 +189,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = false) (hq : quarterB t = true) (htick : ∀ c d, t ≠ .tick c d) :
     coreEquivState (t.apply s) ((Step.ofUntimed (Step.untimed t)).apply s') := by
   have hcore := h
-  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, hlocks,
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
@@ -203,7 +203,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
       | (dsimp only [quarterB] at hq; exact (Bool.false_ne_true hq).elim)
       | exact (htick _ _ rfl).elim
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
-      | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
           dsimp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons,
             List.map_nil] <;>
           first
@@ -223,7 +223,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
                 | rfl
                 | assumption
                 | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hticket, ← hdurRegion,
-                    ← hreceived, newestReceived]; first | rfl | assumption))
+                    ← hreceived, ← harchElapsed, newestReceived]; first | rfl | assumption))
             | (simpa only [hkeeps, ← hword])
             | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                 ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
@@ -246,7 +246,7 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = false) (hq : quarterB t = false) (htick : ∀ c d, t ≠ .tick c d) :
     coreEquivState (t.apply s) ((Step.ofUntimed (Step.untimed t)).apply s') := by
   have hcore := h
-  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, hlocks,
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
@@ -260,7 +260,7 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | exact (htick _ _ rfl).elim
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
-      | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
           dsimp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons,
             List.map_nil] <;>
           first
@@ -280,7 +280,7 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
                 | rfl
                 | assumption
                 | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hticket, ← hdurRegion,
-                    ← hreceived, newestReceived]; first | rfl | assumption))
+                    ← hreceived, ← harchElapsed, newestReceived]; first | rfl | assumption))
             | (simpa only [hkeeps, ← hword])
             | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                 ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
@@ -304,7 +304,7 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = true) (hnorm : Step.untimed t = t) :
     coreEquivState (t.apply s) (t.apply s') := by
   have hcore := h
-  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, hlocks,
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
@@ -318,7 +318,7 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
       | (dsimp only [halfA] at hh; exact (Bool.false_ne_true hh).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
       | (cases hnorm;
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
             dsimp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
@@ -337,7 +337,7 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
                   | rfl
                   | assumption
                   | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hticket, ← hdurRegion,
-                      ← hreceived, newestReceived]; first | rfl | assumption))
+                      ← hreceived, ← harchElapsed, newestReceived]; first | rfl | assumption))
               | (simpa only [hkeeps, ← hword])
               | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                   ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
@@ -360,7 +360,7 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = false) (hq : quarterB t = true) (hnorm : Step.untimed t = t) :
     coreEquivState (t.apply s) (t.apply s') := by
   have hcore := h
-  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, hlocks,
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
@@ -374,7 +374,7 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
       | (dsimp only [quarterB] at hq; exact (Bool.false_ne_true hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
       | (cases hnorm;
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
             dsimp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
@@ -393,7 +393,7 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
                   | rfl
                   | assumption
                   | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hticket, ← hdurRegion,
-                      ← hreceived, newestReceived]; first | rfl | assumption))
+                      ← hreceived, ← harchElapsed, newestReceived]; first | rfl | assumption))
               | (simpa only [hkeeps, ← hword])
               | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                   ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
@@ -416,7 +416,7 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
     (hh : halfA t = false) (hq : quarterB t = false) (hnorm : Step.untimed t = t) :
     coreEquivState (t.apply s) (t.apply s') := by
   have hcore := h
-  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, hlocks,
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
@@ -430,7 +430,7 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
       | (apply apply_access_coreEquiv hcore <;> rfl)
       | (cases hnorm;
-          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
             dsimp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons, List.map_nil] <;>
             first
               | rfl
@@ -449,7 +449,7 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
                   | rfl
                   | assumption
                   | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hticket, ← hdurRegion,
-                      ← hreceived, newestReceived]; first | rfl | assumption))
+                      ← hreceived, ← harchElapsed, newestReceived]; first | rfl | assumption))
               | (simpa only [hkeeps, ← hword])
               | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                   ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
