@@ -128,7 +128,8 @@ inductive Device where
   deriving DecidableEq
 
 /-- The constants a device's hardware row fixes: question numbers (`qbase`, `stride`), its interrupt line
-    (`bit`, the word of the line cell it raises), the domain it starts contexts in, the purpose of its key, the point it marks, the size it walks,
+    (`bit`, the word of the line cell it raises), the domain it starts contexts in, the purpose of its key, the point it
+    marks, the size it walks,
     the width of its texture, the two domains of the monitor, the period of its watchdog and the digest its
     microcode must hash to. -/
 structure DeviceParams where

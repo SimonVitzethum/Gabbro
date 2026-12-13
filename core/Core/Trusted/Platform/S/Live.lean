@@ -24,7 +24,8 @@ def InfRun (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv) : Prop 
   ∀ n, OutsideKeeps (prefixOf st lb n) img hw hw.confined
 
 /-- Thread `k` can take a step in the state. -/
-def Enabled (os : Os) (hw : SHw) (s : SState) (k : Nat) : Prop := ∃ e s', SStep img.code os hw s e s' ∧ e.thread = some k
+def Enabled (os : Os) (hw : SHw) (s : SState) (k : Nat) : Prop := ∃ e s', SStep img.code os hw s e s' ∧ e.thread = some
+  k
 
 /-- Thread `k` waits for the outside: it has entered its wait at a blocking call, or stands at one the
     contract classifies as blocking (`SysIO.blocks`), input or output. -/
@@ -120,7 +121,8 @@ def SpinsOnOutside (os : Os) (hw : SHw) (st : Nat → SState) (lb : Nat → SEv)
     threads that spin on each other never advance. -/
 def Progresses (os : Os) (hw : SHw) : Prop :=
   ∀ st lb, InfRun img os hw st lb → Fair img os hw st lb →
-    (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v) ∧ lb m ≠ .crash) → ∀ n k t, (st n).threads k = some t → t.done = false →
+    (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v) ∧ lb m ≠ .crash) → ∀ n k t, (st
+      n).threads k = some t → t.done = false →
     ∃ m, n ≤ m ∧ (Advances img os hw st lb m k ∨ WaitsOutside img (st m) k ∨ SpinsOnOutside img os hw st lb m k ∨
       lb m = .crash ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
 
@@ -141,7 +143,8 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
       Advances img os hw (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
         m k) ∧
-  ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb → (∃ N, ∀ m, N ≤ m → lb m ≠ .crash) → ∀ n k t d sh, (st n).threads k = some t →
+  ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb → (∃ N, ∀ m, N ≤ m → lb m ≠ .crash) → ∀ n k t d sh,
+    (st n).threads k = some t →
     t.done = false → img.decl.share d = some sh → DomainAt (prefixOf st lb (n + 1)) img k n d →
     ∃ m, n ≤ m ∧ m < n + sh * b ∧ (Advances img os hw st lb m k ∨ WaitsOutside img (st m) k ∨
       SpinsOnOutside img os hw st lb m k ∨ lb m = .crash ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)

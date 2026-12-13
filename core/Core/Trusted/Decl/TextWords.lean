@@ -12,7 +12,8 @@ public import Core.Trusted.Decl.Text
 namespace Gabbro.Core.Ref
 
 /-- The text without its comments, its character literals and the contents of its string literals, read in
-    mode `m` (`0` code, `1` a line comment `//` up to its newline, `2` a string literal with its `\"` escapes, `k + 3` a block comment
+    mode `m` (`0` code, `1` a line comment `//` up to its newline, `2` a string literal with its `\"` escapes, `k + 3` a
+    block comment
     `/* … */` nested `k + 1` deep): each becomes a space, so no word in a comment or a string is read. -/
 def stripText : Nat → List Char → List Char
   | _, [] => []
@@ -106,7 +107,8 @@ def headerLine (line : List Char) : Bool :=
     `declare` there in any case (a look-alike letter, as a Cyrillic `е`). -/
 def declareLine (line : List Char) : Bool := match wordsOf line with
   | w :: _ => "declare".toList.isPrefixOf ((w.filter Char.isAlpha).map Char.toLower) ||
-      (decide (7 ≤ w.length) && ((w.take 7).zip "declare".toList).all fun (a, b) => decide (127 < a.toNat) || a.toLower == b)
+      (decide (7 ≤ w.length) && ((w.take 7).zip "declare".toList).all fun (a, b) => decide (127 < a.toNat) || a.toLower
+        == b)
   | [] => false
 
 /-- The header of a text: its first lines up to the first line that is neither empty nor a `declare` line,

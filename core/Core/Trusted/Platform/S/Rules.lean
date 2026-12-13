@@ -94,7 +94,8 @@ def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
       Guarantees tr img hw s ∧ Guarantees2 tr img hw) ∧
     (∀ ℓ, Secure img os hw ℓ false ∧ Secure img os hw ℓ true ∧ ProbSecure img os hw ℓ) ∧
     ProbGuaranteesS img os hw ∧ Deterministic img os hw ∧ SeqConsistent img os hw ∧ Portable img os hw ∧
-    Progresses img os hw ∧ SharesKept img os hw ∧ Continues img os hw ∧ RefinesIdealS img os hw ∧ EffectsFaithful img os hw ∧
+    Progresses img os hw ∧ SharesKept img os hw ∧ Continues img os hw ∧ RefinesIdealS img os hw ∧ EffectsFaithful img os
+      hw ∧
     FaultsMasked img os hw
 
 /-- The goal on S for the rules `R`: for every accepted program, with the declarations `declOf` and the host
@@ -104,7 +105,8 @@ def ImageKept (img : SImage) (c : OsContract) (hw : SHw) : Prop :=
     alone and names neither machine A nor machine B. -/
 def SGoal (R : Rules) (declOf : String → SDecl) (contractOf : String → OsContract)
     (accepts : String → Prop) (hwOk : String → SHw → Prop) : Prop :=
-  (∀ p, accepts p → R.Splits p ∧ ∀ hw, hwOk p hw → ImageKept (R.image p (declOf p) (contractOf p).io) (contractOf p) hw) ∧
+  (∀ p, accepts p → R.Splits p ∧ ∀ hw, hwOk p hw → ImageKept (R.image p (declOf p) (contractOf p).io) (contractOf p) hw)
+    ∧
   ∀ (ps : List String) (oss : Nat → Os) (hws : Nat → SHw) (w : List SLink), (∀ p ∈ ps, accepts p) →
     (∀ k, k < ps.length → hwOk (ps.getD k "") (hws k) ∧ OsOk (contractOf (ps.getD k "")) (oss k)) →
     SystemKept (fun k => R.image (ps.getD k "") (declOf (ps.getD k "")) (contractOf (ps.getD k "")).io) oss hws

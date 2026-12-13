@@ -3,9 +3,12 @@ module
 public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Axiomatic.Execution
 
-/- Further guarantees of machine B stated over the event graph alone: memory limits (at every event, the cells a domain owns that are alive there take together at
-   most the domain's declared limit), labels of stored data (no write stores data above the label of its cell), outside clearance (no handle granted to an outside
-   party names a cell above the party's clearance), shares kept to their parties, hold limits of locks, declared clauses kept, and typed access. -/
+/- Further guarantees of machine B stated over the event graph alone: memory limits (at every event, the cells a domain
+owns that are alive there take together at
+   most the domain's declared limit), labels of stored data (no write stores data above the label of its cell), outside
+   clearance (no handle granted to an outside
+   party names a cell above the party's clearance), shares kept to their parties, hold limits of locks, declared clauses
+   kept, and typed access. -/
 
 @[expose] public section
 
@@ -39,9 +42,12 @@ def Execution.CellLabel (x : Execution) (h : Handle) (lb : Nat) : Prop :=
 def StoresWithinLabel (x : Execution) : Prop :=
   ∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → ∀ lb, x.CellLabel h lb → Flows e.label lb
 
-/-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches one at all (a key leaves only by wrap), and every cell that
-    reaches one fills its pages, as in A; and a grant or share by a context of the program to one of the program goes to one that runs: `0` or one spawned before
-    with no crash since, and neither ended nor forced out since its last crash; and no context spawns an outside party (so none forces one out), as in A: forcing out
+/-- No cell reaches an outside party above its clearance through a grant or a share, no key cell reaches one at all (a
+key leaves only by wrap), and every cell that
+    reaches one fills its pages, as in A; and a grant or share by a context of the program to one of the program goes to
+    one that runs: `0` or one spawned before
+    with no crash since, and neither ended nor forced out since its last crash; and no context spawns an outside party
+    (so none forces one out), as in A: forcing out
     a guest never stops a bus master. -/
 def OutsideCleared (x : Execution) (hw : Hw) (outside : Ctx → Bool) (clearance : Ctx → Nat) : Prop :=
   (∀ i c d h, ((∃ a, x.event i = some (.grant c d h a)) ∨ x.event i = some (.share c d h)) →
@@ -67,8 +73,10 @@ def SharesConfined (x : Execution) : Prop :=
 /-- The duration of the event at `k`, or zero. -/
 def Execution.durAt (x : Execution) (k : Nat) : Nat := (x.event k).elim 0 Ev.duration
 
-/-- Hold-time limits, measured as in A in the domain of the holder: while a context holds a lock it acquired at `i`, the events that contexts of its domain perform
-    after `i` and before the lock is released take together at most the lock's declared limit; and the holder does not switch domain while it holds the lock (else
+/-- Hold-time limits, measured as in A in the domain of the holder: while a context holds a lock it acquired at `i`, the
+events that contexts of its domain perform
+    after `i` and before the lock is released take together at most the lock's declared limit; and the holder does not
+    switch domain while it holds the lock (else
     the time it holds it in another domain would count nowhere). -/
 def HoldWithin (x : Execution) (holdLimit : Nat → Option Nat) : Prop :=
   ∀ i c l rank lim, x.event i = some (.lockAcquire c l rank) → holdLimit l = some lim →

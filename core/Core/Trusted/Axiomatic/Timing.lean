@@ -3,7 +3,9 @@ module
 public import Core.Trusted.Axiomatic.Bounds
 
 /-
-  The timing of an execution of B, read off its events as machine A keeps it: timing-cell states before an event, the ticks before it with context and duration (the hardware's wall clock reads them), and the time a domain has taken. A co-resident party sees every change of the timing cells it shares, with its time.
+  The timing of an execution of B, read off its events as machine A keeps it: timing-cell states before an event, the
+  ticks before it with context and duration (the hardware's wall clock reads them), and the time a domain has taken. A
+  co-resident party sees every change of the timing cells it shares, with its time.
 -/
 
 @[expose] public section
@@ -61,7 +63,8 @@ open Classical in
     instruction that produced the event (its effect precedes its tick); tickless events are timed when they
     happen. An outside party times an arrival by this clock, so a wait on another domain shows in it. -/
 noncomputable def Execution.wallAt (x : Execution) (wall : List (Ctx × Nat) → Nat) (i : Nat) : Nat :=
-  let m := if (x.event i).any Ev.hasTick then (((List.range x.size).filter fun j => i ≤ j ∧ ((x.event j).bind Ev.tickOf).any fun p => p.1 = (x.event i).elim 0 Ev.ctx).head?.map (· + 1)).getD i else i
+  let m := if (x.event i).any Ev.hasTick then (((List.range x.size).filter fun j => i ≤ j ∧ ((x.event j).bind
+    Ev.tickOf).any fun p => p.1 = (x.event i).elim 0 Ev.ctx).head?.map (· + 1)).getD i else i
   wall (x.timelineBefore m)
 
 /-- The time at `j` as an outside observer sees it: the wall time of the ticks before `j`, since

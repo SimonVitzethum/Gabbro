@@ -48,7 +48,8 @@ abbrev AdversaryB := List Execution → Execution
 def ReachedB (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : List Execution → Prop :=
   ReachedG (rndB decl dom0) (fillB dom0) A
 
-/-- The adversary only extends executions of `E` by one event, on every chain it reaches, whatever draw the weights can give;
+/-- The adversary only extends executions of `E` by one event, on every chain it reaches, whatever draw the weights can
+give;
     it also plays the hardware and the host, so the event may be a crash or a fault when `E` has them. -/
 def AdversaryB.Valid (E : Execution → Prop) (decl : Decl) (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
   ∀ h d, ReachedB decl dom0 A h → Drawable (rndB decl dom0 h (A h)) d → let x := fillB dom0 h (A h) d
@@ -133,7 +134,9 @@ def Execution.firstAnswer (x : Execution) (q : Nat) : Option Nat :=
 def shapeOf (decl : Decl) : Ev → Ev
   | .recv c m =>
     if decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome then .recv c { m with payload := 0 } else .recv c m
-  | .access h e a d => if decl.outside e.ctx = true then .access h e a d else .mark e.ctx (1000 + (match e.kind with | .read => 1 | .write => 2 | .rmw => 3))
+  | .access h e a d => if decl.outside e.ctx = true then .access h e a d else .mark e.ctx (1000 +
+    (match e.kind with
+      | .read => 1 | .write => 2 | .rmw => 3))
   | .alloc c base _ _ _ _ kind _ _ _ => .alloc c base 0 0 0 0 kind 0 0 (fun _ => none)
   | .crash => .crash
   | .fault l v => .fault l v
@@ -146,14 +149,16 @@ def shapeOf (decl : Decl) : Ev → Ev
 
 /-- The time each message was sent at, in order, as `wallAt` times it: the wall time after the send's tick,
     as the receiving party times an arrival with its own clock. -/
-noncomputable def Execution.sendTimes (x : Execution) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) : List Nat :=
+noncomputable def Execution.sendTimes (x : Execution) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) : List Nat
+  :=
   (List.range x.size).filterMap fun i => match x.event i with
     | some (.send c ..) => some (x.wallAt wall i)
     | _ => none
 
 /-- The adversary's view of an execution: each event's shape with its visibility, the messages sent, the
     shared timing cells with their change times, and each send time: it may decide on timing too. -/
-noncomputable def viewB (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (x : Execution) :
+noncomputable def viewB (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (x :
+  Execution) :
     List (Option (Ev × Bool)) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat :=
   ((List.range x.size).map fun i => (x.event i).map fun e =>
       (shapeOf decl e, visibleAfter x.durRegion ((List.range i).filterMap x.event) e),
@@ -251,17 +256,21 @@ def privPayloadB (decl : Decl) : Ev → Option Nat
 
 /-- The contexts that can act after each prefix of the chain (`EnabledB`), with the time the observer at
     `ℓ` sees there, as A's `enabledSeen`. -/
-noncomputable def enabledSeenB (E : Execution → Prop) (decl : Decl) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (ℓ : Nat) (dom0 : Ctx → Nat) (h : List Execution) : List ((Ctx → Prop) × Nat) :=
-  (List.range (h.length + 1)).map fun j => ((fun c => EnabledB E (lastExec dom0 (h.take j)) c), (lastExec dom0 (h.take j)).obsTime wall isolated decl.level ℓ (lastExec dom0 (h.take j)).size)
+noncomputable def enabledSeenB (E : Execution → Prop) (decl : Decl) (wall : List (Ctx × Nat) → Nat) (isolated : Nat →
+  Bool) (ℓ : Nat) (dom0 : Ctx → Nat) (h : List Execution) : List ((Ctx → Prop) × Nat) :=
+  (List.range (h.length + 1)).map fun j => ((fun c => EnabledB E (lastExec dom0 (h.take j)) c), (lastExec dom0 (h.take
+    j)).obsTime wall isolated decl.level ℓ (lastExec dom0 (h.take j)).size)
 
 open Classical in
 /-- The changes of the contexts that can act along the chain, with observer times, as A's `enabledChanges`. -/
-noncomputable def enabledChangesB (E : Execution → Prop) (decl : Decl) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (ℓ : Nat) (dom0 : Ctx → Nat) (h : List Execution) : List ((Ctx → Prop) × Nat) :=
+noncomputable def enabledChangesB (E : Execution → Prop) (decl : Decl) (wall : List (Ctx × Nat) → Nat) (isolated : Nat →
+  Bool) (ℓ : Nat) (dom0 : Ctx → Nat) (h : List Execution) : List ((Ctx → Prop) × Nat) :=
   changesB (enabledSeenB E decl wall isolated ℓ dom0 h)
 
 /-- The adversary decides from its view only, as over A: on chains it cannot tell apart it makes the same
     decisions, as `PickMatchB` reads them, and lets the same private answer arrive. -/
-def AdversaryB.Blind (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (ℓ : Nat)
+def AdversaryB.Blind (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat)
+  (isolated : Nat → Bool) (ℓ : Nat)
     (dom0 : Ctx → Nat) (A : AdversaryB) : Prop :=
   ∀ h h', ReachedB decl dom0 A h → ReachedB decl dom0 A h' →
     h.map (viewB decl shared wall isolated) = h'.map (viewB decl shared wall isolated) →
@@ -297,7 +306,8 @@ def NeighbourB (dom0 : Ctx → Nat) (q : Nat) (A A' : AdversaryB) : Prop :=
 /-- The probabilistic guarantees over the executions `E` of B, as over machine A: the declared random
     weights are positive; ending and expected-steps bounds hold up to the first crash or fault, and privacy
     and guessing hold over the whole chain. -/
-def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (ℓ : Nat)
+def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Bool) (wall : List (Ctx × Nat) → Nat) (isolated
+  : Nat → Bool) (ℓ : Nat)
     (dom0 : Ctx → Nat) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A : AdversaryB, A.Valid E decl dom0 → A.OncePerAsk decl dom0 →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
@@ -306,7 +316,8 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
       probB decl dom0 A (fun h => StepsWithoutEndB E decl.outside dom0 c n (beforeHwB h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k,
       expB decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind E decl shared wall isolated ℓ dom0 → A'.Valid E decl dom0 → A'.OncePerAsk decl dom0 →
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind E decl shared wall isolated ℓ dom0 → A'.Valid E decl dom0 →
+      A'.OncePerAsk decl dom0 →
       A'.Blind E decl shared wall isolated ℓ dom0 → NeighbourB dom0 q A A' →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
         List ((Ctx → Prop) × Nat) → Prop),
@@ -320,6 +331,7 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
           List Nat) × List ((Ctx → Prop) × Nat) → Nat) k,
         probB decl dom0 A (fun h => (lastExec dom0 h).answersAll ≤ b ∧
           (lastExec dom0 h).firstAnswer q =
-            some (G ((h.map (viewB decl shared wall isolated)), enabledChangesB E decl wall isolated ℓ dom0 h))) k ≤ (p : ℚ) / r)
+            some (G ((h.map (viewB decl shared wall isolated)), enabledChangesB E decl wall isolated ℓ dom0 h))) k ≤ (p
+              : ℚ) / r)
 
 end Gabbro.Core.Axiomatic

@@ -22,7 +22,8 @@ namespace Gabbro.Core.Ref
 /-- A decimal natural written as a word, if the word is one. -/
 def natWord (w : List Char) : Option Nat :=
   if w.isEmpty then none
-  else w.foldl (fun o ch => o.bind fun n => if ch.isDigit then some (n * 10 + (ch.toNat - '0'.toNat)) else none) (some 0)
+  else w.foldl (fun o ch => o.bind fun n => if ch.isDigit then some (n * 10 + (ch.toNat - '0'.toNat)) else none) (some
+    0)
 
 /-- The register names of a program text in order of first appearance: the allocation a register word
     draws its index from. Every word of every program line is a candidate name, so distinct non-decimal

@@ -2,8 +2,10 @@ module
 
 public import Core.Trusted.Axiomatic.Control
 
-/- The information, secret and time guarantees of machine B: no flow down a channel, cryptographic hygiene, erasure of secrets, the order of taking a handle back, and budgets. Each is a
-  statement over the event graph. The relational guarantees (noninterference, time isolation) compare two runs and are stated in `Axiomatic.Secrecy` and `Axiomatic.Timing`.
+/- The information, secret and time guarantees of machine B: no flow down a channel, cryptographic hygiene, erasure of
+secrets, the order of taking a handle back, and budgets. Each is a
+  statement over the event graph. The relational guarantees (noninterference, time isolation) compare two runs and are
+  stated in `Axiomatic.Secrecy` and `Axiomatic.Timing`.
 -/
 
 @[expose] public section
@@ -67,7 +69,16 @@ def CryptoHygiene (x : Execution) : Prop :=
     i < j → h.base = dest →
     ∃ k, x.Updates k dest ∧ i < k ∧ k < j)
 
-/-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any context of that domain made before the switch has been erased before the switch: the word was zeroed after the write (by an erasure of a cell covering it, by a creation covering it that does not keep its contents, or by a fault writing zero to it), or a crash lies between and the word lies outside the durable region. And, as in A (`SecretsErased`), every word a context of the program wrote into a secret cell of that domain still reached by the newest creation at its base, which covers the word and is a secret cell of that domain, and every creation at that base since the write that covers the word keeps its contents, for a creation that does not cover the word neither erases nor keeps it and a creation that keeps it does not erase — has been overwritten since (an erasure or a creation covering it, or a fault zeroing it), or a crash came since outside the durable region; this part follows the order of the execution, as A follows its trace. Outside data carries no secret of the domain. -/
+/-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any context
+of that domain made before the switch has been erased before the switch: the word was zeroed after the write (by an
+erasure of a cell covering it, by a creation covering it that does not keep its contents, or by a fault writing zero to
+it), or a crash lies between and the word lies outside the durable region. And, as in A (`SecretsErased`), every word a
+context of the program wrote into a secret cell of that domain still reached by the newest creation at its base, which
+covers the word and is a secret cell of that domain, and every creation at that base since the write that covers the
+word keeps its contents, for a creation that does not cover the word neither erases nor keeps it and a creation that
+keeps it does not erase — has been overwritten since (an erasure or a creation covering it, or a fault zeroing it), or a
+crash came since outside the durable region; this part follows the order of the execution, as A follows its trace.
+Outside data carries no secret of the domain. -/
 def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
   (∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
