@@ -103,7 +103,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
       show (0 : Nat) % 2 ^ 32 < 1 % 2 ^ 32
       rw [Nat.zero_mod, Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 32 by omega)]
       omega⟩⟩
-  refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i hi
     rw [hrowsS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
@@ -173,6 +173,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
       rw [hrowsS] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl | rfl <;> exact absurd hm (by omega)
+  · rfl
 
 /-- Every program selects row 7 (`reliableCompute`): its registers and execution units do not fault. -/
 theorem CodeModel.rowsOf_mem_seven (M : CodeModel) (p : String) : 7 ∈ M.rowsOf p := by

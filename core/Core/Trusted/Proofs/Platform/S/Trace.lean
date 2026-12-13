@@ -28,7 +28,7 @@ def witWrapThread : Thread where
   rip := 0
   reg := fun q => if q = .rdi then 4096 else if q = .rsi then 8 else if q = .rdx then 8192
     else if q = .rcx then 8 else if q = .rbx then 8192 else 0
-  flags := ⟨false, false, false, 0⟩
+  flags := ⟨false, false, false, false, false, false, false⟩
   buf := []
   done := false
   entry := 0
@@ -245,9 +245,10 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
       rw [hnone] at h; cases h
   have hheal : WrapHealed witWrapTrace witWrapImg 2 3 8192 (some 0) := by
     refine Or.inl ⟨witWrapState 3, 0, 3, { witWrapThread with rip := 3 }, ⟨.rbx, 0⟩,
-      hs3, rfl, rfl, ⟨.rax, rfl⟩, ?_, ?_⟩
+      hs3, rfl, rfl, ⟨.rax, rfl⟩, ?_, ?_, ?_⟩
     · exact le_rfl
     · exact le_rfl
+    · omega
   refine ⟨witWrapImg, witWrapTrace, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
     2, 4096, 8192, 4, 3, hop2, by omega, by omega, hheal, rfl, rfl⟩
   · intro i a c hacc hlk
@@ -335,8 +336,9 @@ theorem wrapHealed_drain_erfuellbar : ∃ img tr, WrapHealed tr img 0 2 8192 (so
     (witWrapState 3, .drain 0 ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩)], ?_⟩
   refine Or.inr (Or.inl ⟨witWrapState 3, 0, ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, rfl, le_rfl,
     le_rfl, Or.inl ⟨1, by omega, ?_⟩⟩)
-  refine ⟨0, 3, ⟨.rbx, 0⟩, .rax, witWrapState 3, 0, rfl, rfl, by omega, by omega, Or.inl rfl, ?_,
-    Or.inl ⟨witWrapState 3, ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, rfl, rfl⟩⟩
+  refine ⟨0, 3, ⟨.rbx, 0⟩, .rax, witWrapState 3, { witWrapThread with rip := 3 }, 0, rfl, rfl, rfl,
+    by omega, by omega, Or.inl rfl, ?_,
+    Or.inl ⟨witWrapState 3, ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, rfl, rfl, rfl⟩⟩
   rintro ⟨k, s, hk1, hk2, hk⟩
   interval_cases k
   · change (some (witWrapState 3, SEv.exec 0 3)) = some (s, SEv.crash) at hk
@@ -391,5 +393,14 @@ theorem wrapHealed_callStop_erfuellbar : ∃ img tr, WrapHealed tr img 0 2 8192 
       cases hk
     · change (some (witStopState, SEv.call 1 8 [0] 0 [])) = some (s, SEv.crash) at hk
       cases hk
+
+/-- Satisfiable: without split-lock detection (`SHw.splitDetect = false`), a locked instruction crossing a
+    cache line runs atomically (`SStep.exec` with `Exec.xchg`, the bus-lock case) instead of trapping. -/
+theorem splitExec_erfuellbar : ∃ s', SStep (fun _ => some (.xchg ⟨.rax, 60⟩ .rax)) genericOs shwZero
+    (SState.start genericOs) (.exec 0 0) s' :=
+  ⟨_, @SStep.exec (fun _ => some (.xchg ⟨.rax, 60⟩ .rax)) genericOs shwZero (SState.start genericOs) 0
+    (Thread.start genericOs.startRegs genericOs.startFlags) _ (.xchg ⟨.rax, 60⟩ .rax) _ rfl rfl rfl rfl rfl
+    (Exec.xchg ⟨.rax, 60⟩ .rax rfl) (fun n h => by change (none : Option Nat) = some n at h; cases h)
+    (by intro h; cases h) (fun _ _ _ => Or.inl rfl)⟩
 
 end Gabbro.Core.S

@@ -49,10 +49,8 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
   match x with
   | .exec j rip => match p with
     | .spec k _ _ => j == k || match img.code rip with
-      | some (.xchg ..) => true
-      | some (.cmpxchg ..) => true
-      | some (.div ..) => true
-      | _ => false
+      | some (.jmp ..) | some (.jcc ..) | some (.mfence) | some (.lfence) => false
+      | _ => true
     | .sampled (.buf ..) _ => match img.code rip with
       | some (.xchg ..) => true
       | some (.cmpxchg ..) => true
@@ -69,6 +67,7 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
       | some j => p.probeCtx == some j
       | none => false
   | .glitch j _ _ => match p with
+    | .spec _ _ _ => true
     | .sampled (.buf ..) _ => false
     | _ => p.probeCtx == some j
   | .fault .. | .outside .. | .flushDone .. | .evict _ => match p with
@@ -140,7 +139,7 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .trap k => .trap k
   | .flushDone k addr => .flushDone k addr
   | .wait k => .wait k
-  | .offer k n args => .offer k n args
+  | .offer k n => .offer k n
 /-- The implementation machine S for the ideal run: steps are S steps with their touched words; drains,
     evictions, crashes, faults, transient runs, outside writes and reads and samples are the environment's.
     Visible: a system call, a flush, a store reaching memory, a locked instruction, an atomic or shared
