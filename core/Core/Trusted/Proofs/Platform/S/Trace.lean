@@ -334,7 +334,7 @@ theorem wrapHealed_drain_erfuellbar : ∃ img tr, WrapHealed tr img 0 2 8192 (so
   refine ⟨witWrapImg, [(witWrapState 2, .exec 0 2), (witWrapState 3, .exec 0 3),
     (witWrapState 3, .drain 0 ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩)], ?_⟩
   refine Or.inr (Or.inl ⟨witWrapState 3, 0, ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, rfl, le_rfl,
-    by decide, Or.inl ⟨1, by omega, ?_⟩⟩)
+    le_rfl, Or.inl ⟨1, by omega, ?_⟩⟩)
   refine ⟨0, 3, ⟨.rbx, 0⟩, .rax, witWrapState 3, 0, rfl, rfl, by omega, by omega, Or.inl rfl, ?_,
     Or.inl ⟨witWrapState 3, ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, rfl, rfl⟩⟩
   rintro ⟨k, s, hk1, hk2, hk⟩
@@ -352,7 +352,7 @@ theorem wrapHealed_callDrain_erfuellbar : ∃ img tr, WrapHealed tr img 0 2 8192
     (witWrapState 2, .call 0 0 [] 0 [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩]),
     (witWrapState 3, .drain 0 ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩)], ?_⟩
   refine Or.inr (Or.inl ⟨witWrapState 3, 0, ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, rfl, le_rfl,
-    by decide, Or.inr ⟨1, witWrapState 2, 0, [], 0, [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩], [],
+    le_rfl, Or.inr ⟨1, witWrapState 2, 0, [], 0, [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩], [],
       [], 0, rfl, rfl, by omega, Nat.zero_le _, Or.inl rfl, ?_, rfl⟩⟩)
   rintro ⟨k, s, hk1, hk2, hk⟩
   interval_cases k
@@ -382,7 +382,7 @@ theorem wrapHealed_callStop_erfuellbar : ∃ img tr, WrapHealed tr img 0 2 8192 
   refine Or.inr (Or.inr (Or.inl ⟨0, { witWrapThread with buf := [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩] },
     ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, 1, witWrapState 2, 0, [], 0,
     [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩], [], [], 0, ?_, List.mem_singleton_self _, le_rfl,
-    by decide, rfl, rfl, by omega, by omega, Nat.zero_le _, Or.inl rfl, ?_⟩))
+    le_rfl, rfl, rfl, by omega, by omega, Nat.zero_le _, Or.inl rfl, ?_⟩))
   · exact ⟨witStopState, 1, 8, [0], 0, [], rfl, rfl, rfl, by omega, rfl⟩
   · rintro ⟨k, s, hk1, hk2, hk⟩
     interval_cases k
