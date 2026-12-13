@@ -162,8 +162,9 @@ def aluFlags (undef : Nat → Nat → Flags) : AluOp → Nat → Nat → Flags
   | .and, a, b => logicFlags undef 2 a b (Nat.land (word a) (word b))
   | .or, a, b => logicFlags undef 3 a b (Nat.lor (word a) (word b))
   | .xor, a, b => logicFlags undef 4 a b (Nat.xor (word a) (word b))
-  | .imul, a, b => { undef a b with cf := decide (signed (a * b) ≠ signed a * signed b),
-      ov := decide (signed (a * b) ≠ signed a * signed b) }
+  | .imul, a, b =>
+      let o := decide (signed (a * b) ≠ signed a * signed b)
+      { undef a b with cf := o, ov := o }
 
 /-- Whether a condition holds under the flags. -/
 def Cond.holds : Cond → Flags → Bool
