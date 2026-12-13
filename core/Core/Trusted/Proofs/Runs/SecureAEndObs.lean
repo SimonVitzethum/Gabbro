@@ -45,7 +45,7 @@ theorem flatMap_append_local {α β : Type} (f : α → List β) (l₁ l₂ : Li
 theorem range_add_local (m n : Nat) :
     List.range (m + n) = List.range m ++ (List.range n).map (m + ·) := by
   induction n with
-  | zero => simp only [Nat.add_zero, List.map_nil, List.append_nil]
+  | zero => simp only [Nat.add_zero, List.range_zero, List.map_nil, List.append_nil]
   | succ n ih =>
       rw [show m + (n + 1) = (m + n) + 1 by omega, List.range_succ, ih, List.range_succ]
       simp only [List.map_append, List.map_singleton, List.append_assoc]
@@ -60,7 +60,7 @@ theorem readRun_append (rs₁ rs₂ : List Step) (s : State) (evs : List Ev) :
       show AB.readRun (r.apply s) (evs ++ [AB.readStep s evs r]) (rs₁ ++ rs₂) =
         AB.readRun (rs₁.foldl Step.apply (r.apply s))
           (AB.readRun (r.apply s) (evs ++ [AB.readStep s evs r]) rs₁) rs₂
-      exact ih
+      exact ih _ _
 
 /-- Reading answers appends them as answer events. -/
 theorem readRun_recv_suffix (P : Msg → Prop) : ∀ (s : State) (evs : List Ev)
@@ -73,11 +73,11 @@ theorem readRun_recv_suffix (P : Msg → Prop) : ∀ (s : State) (evs : List Ev)
   | nil =>
       intro _
       exact ⟨[], by simp only [List.map_nil, emitted, List.flatMap_nil, AB.readRun,
-        List.append_nil], fun e he => absurd he (List.not_mem_nil e)⟩
+        List.append_nil], fun e he => absurd he List.not_mem_nil⟩
   | cons p suf ih =>
       intro h
       obtain ⟨c, m, hp1, hPm⟩ := h p (List.mem_cons_self)
-      obtain ⟨evs', hevs', hmem⟩ := ih (Step.recv c m).apply s
+      obtain ⟨evs', hevs', hmem⟩ := ih (Step.apply s (.recv c m))
         (evs ++ [AB.readStep s evs (.recv c m)])
         (fun q hq => h q (List.mem_cons_of_mem p hq))
       refine ⟨AB.readStep s evs (.recv c m) :: evs', ?_, ?_⟩
@@ -86,7 +86,7 @@ theorem readRun_recv_suffix (P : Msg → Prop) : ∀ (s : State) (evs : List Ev)
           simp only [List.map_cons, emitted, List.flatMap_cons, hp1, CEv.emit,
             List.singleton_append]
         rw [hem]
-        show AB.readRun (Step.recv c m).apply s (evs ++ [AB.readStep s evs (.recv c m)]) _ = _
+        show AB.readRun (Step.apply s (.recv c m)) (evs ++ [AB.readStep s evs (.recv c m)]) _ = _
         rw [hevs']
         simp only [List.append_assoc, List.singleton_append]
       · intro e he
@@ -149,14 +149,15 @@ theorem wallAt_ofList_append_recv {E E' : List Ev} {dom : Ctx → Nat}
       cases hEv : E'[k]? with
       | none =>
           intro hcon
-          simp only [Option.bind_none, Option.any_none, Bool.false_eq_true] at hcon
-          cases hcon.2
+          simp only [Option.bind_none, Option.any_none, Bool.false_eq_true, decide_eq_true_eq] at hcon
+          exact hcon.2
       | some e' =>
           have he'mem : e' ∈ E' := List.mem_of_getElem? hEv
           obtain ⟨c, m, rfl⟩ := hE' e' he'mem
           intro hcon
-          simp only [Ev.tickOf, Option.bind_some, Option.any_none, Bool.false_eq_true] at hcon
-          cases hcon.2
+          simp only [Ev.tickOf, Option.bind_some, Option.any_none, Bool.false_eq_true,
+            decide_eq_true_eq] at hcon
+          exact hcon.2
     rw [hnil, List.append_nil]
     apply List.filter_congr
     intro j hj
@@ -183,14 +184,23 @@ theorem wallAt_ofList_append_recv {E E' : List Ev} {dom : Ctx → Nat}
     · rw [if_neg ht]
       omega
   unfold Execution.wallAt
-  dsimp only []
-  rw [hev i hi, hfilter]
+  show w ((Execution.ofList (E ++ E') dom dur).timelineBefore
+      (if (E ++ E')[i]?.any Ev.hasTick then
+        (((List.range (E ++ E').length).filter (fun j => i ≤ j ∧
+          (((E ++ E')[j]?).bind Ev.tickOf).any fun p =>
+            p.1 = ((E ++ E')[i]?).elim 0 Ev.ctx)).head?.map (· + 1)).getD i else i)) =
+    w ((Execution.ofList E dom dur).timelineBefore
+      (if E[i]?.any Ev.hasTick then
+        (((List.range E.length).filter (fun j => i ≤ j ∧
+          ((E[j]?).bind Ev.tickOf).any fun p => p.1 = (E[i]?).elim 0 Ev.ctx)).head?.map
+            (· + 1)).getD i else i))
+  rw [hfilter, hev i hi]
   exact congrArg w (timelineBefore_ofList_append_left hFle)
 
 /-- Reading an answer above level `0` is no timed input at level `0`. -/
 theorem inputOf_recv_label1 {x : Execution} {c : Ctx} {m : Message} (hm : m.label = 1) (i : Nat) :
     x.inputOf declIso.outside 0 i (some (.recv c m)) = none := by
-  show (if Flows m.label 0 then some (.answer c m.qid m.label m.payload) else none) = none
+  show (if Flows m.label 0 then some (Input.answer c m.qid m.label m.payload) else none) = none
   rw [hm, if_neg (show ¬Flows (1 : Nat) 0 from by decide)]
 
 /-- No timed input at level `0` in an extended run whose prefix has none and whose answers are
@@ -277,13 +287,13 @@ theorem lowOutputs_ofList_append_recv {E E' : List Ev}
   rw [hsize, range_add_local, flatMap_append_local]
   have hnil : ((List.range E'.length).map (fun j => E.length + j)).flatMap (fun i =>
       (((Execution.ofList (E ++ E') (fun _ => 0) none).obsOf hwEnd declIso.outside
-          hwEnd.confined declIso.clearance declIso.release declIso.level 0 i
+          hwEnd.confined declIso.clearance declIso.release 0 i
           ((Execution.ofList (E ++ E') (fun _ => 0) none).event i)).toList.map
             (fun o => (o, (Execution.ofList (E ++ E') (fun _ => 0) none).wallAt hwEnd.wall i)) ++
         ((Execution.ofList (E ++ E') (fun _ => 0) none).viewOf declIso.outside
           declIso.level 0 i).toList.map
             (fun o => (o, (Execution.ofList (E ++ E') (fun _ => 0) none).timeAt hwEnd.wall
-              hwEnd.isolated i))) = [] := by
+              hwEnd.isolated i)))) = [] := by
     apply flatMap_eq_nil_of_forall
     intro j hj
     rw [List.mem_map] at hj
@@ -294,11 +304,19 @@ theorem lowOutputs_ofList_append_recv {E E' : List Ev}
       rw [List.getElem?_append_right (by omega), Nat.add_sub_cancel_left]
     cases hEv : E'[k]? with
     | none =>
-        rw [hev, hEv]
+        have hview : (Execution.ofList (E ++ E') (fun _ => 0) none).viewOf declIso.outside
+            declIso.level 0 (E.length + k) = none := by
+          unfold Execution.viewOf
+          rw [hev, hEv]
+        rw [hev, hEv, hview]
         rfl
     | some e' =>
         obtain ⟨c, m, rfl, -⟩ := hE' e' (List.mem_of_getElem? hEv)
-        rw [hev, hEv]
+        have hview : (Execution.ofList (E ++ E') (fun _ => 0) none).viewOf declIso.outside
+            declIso.level 0 (E.length + k) = none := by
+          unfold Execution.viewOf
+          rw [hev, hEv]
+        rw [hev, hEv, hview]
         rfl
   rw [hnil, List.append_nil]
   apply flatMap_congr_mem_local
@@ -313,23 +331,36 @@ theorem lowOutputs_ofList_append_recv {E E' : List Ev}
     wallAt_ofList_append_recv hE'wall hi hwEnd.wall
   cases hEv : (Execution.ofList E (fun _ => 0) none).event i with
   | none =>
-      rw [hevi, hEv]
+      have hv1 : (Execution.ofList (E ++ E') (fun _ => 0) none).viewOf declIso.outside
+          declIso.level 0 i = none := by
+        unfold Execution.viewOf
+        rw [hevi, hEv]
+      have hv2 : (Execution.ofList E (fun _ => 0) none).viewOf declIso.outside
+          declIso.level 0 i = none := by
+        unfold Execution.viewOf
+        rw [hEv]
+      rw [hevi, hEv, hv1, hv2]
       rfl
   | some e =>
       have heE : e ∈ E := List.mem_of_getElem? hEv
       have hm := hE e heE
       have hobs : (Execution.ofList (E ++ E') (fun _ => 0) none).obsOf hwEnd declIso.outside
-            hwEnd.confined declIso.clearance declIso.release declIso.level 0 i (some e) =
+            hwEnd.confined declIso.clearance declIso.release 0 i (some e) =
           (Execution.ofList E (fun _ => 0) none).obsOf hwEnd declIso.outside hwEnd.confined
-            declIso.clearance declIso.release declIso.level 0 i (some e) := by
+            declIso.clearance declIso.release 0 i (some e) := by
         cases e <;> first | exact False.elim hm | rfl
-      have hview : (Execution.ofList (E ++ E') (fun _ => 0) none).viewOf declIso.outside
-            declIso.level 0 i = none ∧
-          (Execution.ofList E (fun _ => 0) none).viewOf declIso.outside declIso.level 0 i =
-            none := by
-        refine ⟨?_, ?_⟩ <;> unfold Execution.viewOf <;> rw [hevi, hEv] <;>
-          cases e <;> first | exact False.elim hm | rfl
-      rw [hevi, hEv, hobs, hview.1, hview.2, hwall]
+      have hv1 : (Execution.ofList (E ++ E') (fun _ => 0) none).viewOf declIso.outside
+            declIso.level 0 i = none := by
+        unfold Execution.viewOf
+        rw [hevi, hEv]
+        cases e <;> first | exact False.elim hm | rfl
+      have hv2 : (Execution.ofList E (fun _ => 0) none).viewOf declIso.outside
+            declIso.level 0 i = none := by
+        unfold Execution.viewOf
+        rw [hEv]
+        cases e <;> first | exact False.elim hm | rfl
+      rw [hevi, hEv, hobs, hv1, hv2, hwall]
+      simp only [Option.toList_none, List.map_nil, List.append_nil]
 
 /-- An extended run whose prefix is secret-free at level `0` and whose answers are above `0` with
 payload `0` is secret-free at level `0`. -/

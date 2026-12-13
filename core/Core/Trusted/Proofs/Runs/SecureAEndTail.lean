@@ -64,7 +64,7 @@ theorem trace_final_classify : ∀ {u : CSys} {suf : List (Option CEv × CSys)},
   induction htr with
   | nil =>
       intro _ p hp
-      exact absurd hp (List.not_mem_nil p)
+      exact absurd hp List.not_mem_nil
   | cons hstep htr ih =>
       intro hwfin p hp
       obtain ⟨c, m, rfl, -, hlabel, hfinw, hstartw, huarchw, htlw, hctlw⟩ :=
@@ -90,7 +90,7 @@ theorem trace_final_replay : ∀ {u : CSys} {suf : List (Option CEv × CSys)},
   induction htr with
   | nil =>
       intro _ v _ _
-      exact ⟨[], Trace.nil v, fun p hp => absurd hp (List.not_mem_nil p), rfl⟩
+      exact ⟨[], Trace.nil v, fun p hp => absurd hp List.not_mem_nil, rfl⟩
   | cons hstep htr ih =>
       intro hu v hv hstart
       obtain ⟨c, m, rfl, hstartc, hlabel, hfinw, hstartw, -, -, -⟩ :=
@@ -104,7 +104,7 @@ theorem trace_final_replay : ∀ {u : CSys} {suf : List (Option CEv × CSys)},
       obtain ⟨-, -, -, -, -, hfinw₂, hstartw₂, huarchw₂, htlw₂, hctlw₂⟩ :=
         final_step_recv hv hstepv
       obtain ⟨suf'', htr'', hprop'', hlen''⟩ :=
-        ih hfinw₂ (hstartw₂.trans (hstart.trans hstartw.symm))
+        ih hfinw hfinw₂ (hstartw₂.trans (hstart.trans hstartw.symm))
       refine ⟨_ :: suf'', Trace.cons hstepv htr'', ?_,
         by simp only [List.length_cons, hlen'']⟩
       intro p hp
@@ -124,18 +124,19 @@ theorem trace_append_last {Sys Ev : Type} {step : Sys → Option Ev → Sys → 
   | nil =>
       intro _ hs
       exact hs
-  | cons x tr ih =>
+  | cons hd tl ih =>
       intro htr hs
+      have hlast : (((hd :: tl).getLast?.map Prod.snd).getD u) =
+          ((tl.getLast?.map Prod.snd).getD hd.2) := by
+        cases tl with
+        | nil => rfl
+        | cons y tl => rfl
+      rw [hlast] at hs
       cases htr with
       | cons hstep htr =>
-          have hlast : (((x :: tr).getLast?.map Prod.snd).getD u) =
-              ((tr.getLast?.map Prod.snd).getD x.2) := by
-            cases tr with
-            | nil => rfl
-            | cons y tr => rfl
-          rw [hlast] at hs
           exact Trace.cons hstep (ih htr hs)
 
+open Classical in
 /-- Appending an entry whose value is the last entry's value changes no change list. -/
 theorem changesOf_append_single {α : Type} {y : α × Nat} :
     ∀ {l : List (α × Nat)}, (l.getLast?.map Prod.fst) = some y.1 →
@@ -149,7 +150,9 @@ theorem changesOf_append_single {α : Type} {y : α × Nat} :
       intro h
       cases l with
       | nil =>
-          have hay : a.1 = y.1 := h
+          have hay : a.1 = y.1 := by
+            simp only [List.getLast?_singleton, Option.map_some, Option.some.injEq] at h
+            exact h
           show changesOf [a, y] = changesOf [a]
           rw [changesOf_cons_step]
           show (if a.1 = y.1 then a :: [] else a :: y :: []) = [a]
@@ -183,7 +186,8 @@ theorem changesOf_append_const {α : Type} {f : α} (l' : List (α × Nat)) :
         simp only [List.getLast?_append, List.getLast?_singleton, Option.some_or,
           Option.map_some, hy1]
       rw [show l ++ y :: l' = (l ++ [y]) ++ l' from (List.append_assoc l [y] l').symm,
-        ih hl' htail, changesOf_append_single hl]
+        ih hl' htail,
+        changesOf_append_single (y := y) (hl.trans (congrArg some hy1.symm))]
 
 /-- The shared timing cells of `hwEnd` are never shared: the view is constantly `none`. -/
 theorem sharedView_hwEnd (u : CSys) : sharedView hwEnd u = fun _ => none := rfl
@@ -218,29 +222,25 @@ theorem sharedSeen_append_recv {p : Option CEv × CSys} {rest suf : List (Option
 
 /-- Answers after the end are no noise: the transient starts and register faults of the extended run
 are the prefix's. -/
-theorem filterMap_recv_nil : ∀ {suf : List (Option CEv × CSys)},
-    (∀ p ∈ suf, ∃ c m, p.1 = some (.env (.recv c m))) →
-    suf.filterMap (fun p => match p.1 with
-      | some (.noise cell w) => some (.noise cell w)
-      | some (.glitch c _ r v cap) => some (.glitch c 0 r v cap)
-      | some (.spec c _ n _ _ sc ds) => some (.spec c 0 n 0 0 sc ds)
-      | _ => none) = [] := by
-  intro suf
-  induction suf with
-  | nil =>
-      intro _
-      rfl
-  | cons p suf ih =>
-      intro h
-      obtain ⟨c, m, hp1⟩ := h p (List.mem_cons_self)
-      simp only [List.filterMap_cons, hp1]
-      exact ih (fun q hq => h q (List.mem_cons_of_mem p hq))
-
 theorem noiseOf_append_recv {tr suf : List (Option CEv × CSys)}
     (h : ∀ p ∈ suf, ∃ c m, p.1 = some (.env (.recv c m))) :
     noiseOf (tr ++ suf) = noiseOf tr := by
-  unfold noiseOf
-  rw [List.filterMap_append, filterMap_recv_nil h, List.append_nil]
+  revert h
+  induction suf generalizing tr with
+  | nil =>
+      intro _
+      simp only [List.append_nil]
+  | cons p suf ih =>
+      intro h
+      obtain ⟨c, m, hp1⟩ := h p List.mem_cons_self
+      have hmem : ∀ q ∈ suf, ∃ c m, q.1 = some (.env (.recv c m)) :=
+        fun q hq => h q (List.mem_cons_of_mem p hq)
+      have hstep : noiseOf (tr ++ [p]) = noiseOf tr := by
+        unfold noiseOf
+        rw [List.filterMap_append]
+        simp only [List.filterMap_cons, hp1, reduceCtorEq, List.filterMap_nil, List.append_nil]
+      rw [show tr ++ p :: suf = (tr ++ [p]) ++ suf from (List.append_assoc tr [p] suf).symm,
+        ih hmem, hstep]
 
 /-- The last entry of a mapped list is the mapped last entry. -/
 theorem getLast?_map_local {α β : Type} (f : α → β) (l : List α) :
@@ -287,7 +287,7 @@ theorem enabledChanges_append_single {tr : List (Option CEv × CSys)} {p : Optio
     · simp only [List.map_singleton]
       have hlastp : lastState aU0 ((tr ++ [p]).take (tr.length + 1)) = p.2 := by
         rw [List.take_of_length_le (by
-          rw [List.length_append, List.length_singleton]; omega)]
+          rw [List.length_append, List.length_singleton])]
         unfold lastState
         simp only [List.getLast?_append, List.getLast?_singleton, Option.some_or,
           Option.map_some, Option.getD_some]
