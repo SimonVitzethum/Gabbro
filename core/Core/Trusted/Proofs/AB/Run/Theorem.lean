@@ -420,7 +420,7 @@ theorem readX_executionOf {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → D
         cases h2
       | alloc c' base size label kind purpose dur layout exec =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hdur, hkind, hexec, _, hdr, _, _, hly, hpb, hps, hbnd⟩ := ho
+        obtain ⟨_, hdur, hkind, hpos, hexec, _, hdr, _, _, hly, hpb, hps, hbnd⟩ := ho
         subst hdur hkind hexec hly
         have hcc : c' = c := hctx
         subst hcc

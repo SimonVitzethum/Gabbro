@@ -152,6 +152,7 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
             | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
                 apply List.Perm.filter <;> assumption)
             | (apply List.Perm.map <;> assumption)
+            | (simp only [hacquiredAt, harchElapsed, hdom])
             | (apply upd_congr <;> first
                 | rfl
                 | assumption
@@ -219,6 +220,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
             | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
                 apply List.Perm.filter <;> assumption)
             | (apply List.Perm.map <;> assumption)
+            | (simp only [hacquiredAt, harchElapsed, hdom])
             | (apply upd_congr <;> first
                 | rfl
                 | assumption
@@ -276,6 +278,7 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
             | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
                 apply List.Perm.filter <;> assumption)
             | (apply List.Perm.map <;> assumption)
+            | (simp only [hacquiredAt, harchElapsed, hdom])
             | (apply upd_congr <;> first
                 | rfl
                 | assumption
@@ -333,6 +336,7 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
               | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
                   apply List.Perm.filter <;> assumption)
               | (apply List.Perm.map <;> assumption)
+              | (simp only [hacquiredAt, harchElapsed, hdom])
               | (apply upd_congr <;> first
                   | rfl
                   | assumption
@@ -389,6 +393,7 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
               | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
                   apply List.Perm.filter <;> assumption)
               | (apply List.Perm.map <;> assumption)
+              | (simp only [hacquiredAt, harchElapsed, hdom])
               | (apply upd_congr <;> first
                   | rfl
                   | assumption
@@ -445,6 +450,7 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
               | ((try simp only [State.keeps, State.inDurable, ← hdom, ← hcells, ← hdurRegion]);
                   apply List.Perm.filter <;> assumption)
               | (apply List.Perm.map <;> assumption)
+              | (simp only [hacquiredAt, harchElapsed, hdom])
               | (apply upd_congr <;> first
                   | rfl
                   | assumption
