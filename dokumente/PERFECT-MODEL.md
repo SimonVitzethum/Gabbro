@@ -640,11 +640,15 @@ of the compiler and the image.
   effect, or after its tick for a silent instruction, and before its touch — may stand inside that context's unit:
   it is shown, it is not the unit's visible step, and the running instruction cannot read it (its reading point has
   passed, which over B the tick's visibility also records: an arrival counts for a tick only before the running
-  instruction's reading point, since the previous instruction's). Outside noise and a cache write-back while an
-  instruction is open may stand inside its unit likewise: shown, not the unit's visible step, changing no control,
-  register or reference state of any context, and over B they are no arrivals, so they make no tick visible. On A,
-  an answer arriving while the context's next step is silent may stand inside its unit likewise when that silent
-  instruction reads no answer. On S, the drain of a thread's buffered store and a sample of the last quotient or
+  instruction's reading point, since the previous instruction's). Outside noise while an instruction is open may
+  stand inside the unit of any context whose instruction is open, likewise a cache write-back: shown, not the
+  unit's visible step. Noise changes no control or register state of any context; on A it changes only the timing
+  cell of the acting domain, whose duration effect belongs to the unit it stands in. A write-back changes the
+  durable word and the dirty mark, and stands at its own place in the unit, so the order against a later persist
+  of the same word and against a crash cut is kept. Over B, noise and write-back are no arrivals, so they make no
+  tick visible, and the tick's visibility carries the reading-point justification there. On A, an answer arriving
+  while the context's next step is silent may stand inside its unit likewise only when no instruction reachable
+  from its current address over successors reads an answer. On S, the drain of a thread's buffered store and a sample of the last quotient or
   remainder while its next step is silent may stand inside its unit likewise. Handlers and NMIs are cut by the same rule and are movers against the steps
   of the unit they interrupt; their exclusion from a context is proved from the concrete mask, ownership and NMI
   semantics, never assumed from a local mask. Every `Impl` rule names its units and their mover proofs (registry,

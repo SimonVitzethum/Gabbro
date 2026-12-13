@@ -394,8 +394,8 @@ theorem implB_mid_noise_erfuellbar :
         have hi' : i < 4 := hi
         interval_cases i <;> rfl, rfl, rfl⟩
   have hmid : (implB (fun y => y = Execution.ofList [sendEvN, noiseEvN, tickEvN, touchEvN]
-        (fun _ => 0) none) (fun _ => false) none).mid [sendEvN]
-      (some (noiseEvN.untimed, noiseEvN.shown (fun _ => false) none [sendEvN])) = some 0 :=
+        (fun _ => 0) none) (fun _ => false) none).midCan [sendEvN]
+      (some (noiseEvN.untimed, noiseEvN.shown (fun _ => false) none [sendEvN])) 0 = true :=
     rfl
   refine ⟨List.cons_ne_nil _ _, ⟨1, UnitPath.cons h1 (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h2
     (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩) (UnitPath.cons h3

@@ -306,19 +306,22 @@ def Instr.readsReceived : Instr → Bool
   | .grant _ _ (some _) => true
   | .crypto _ _ _ (some _) => true
   | _ => false
+/-- From `pc`, over successors (`Instr.succs`), an instruction reading an answer is reachable. -/
+inductive InstrReachReads (code : Code) : Nat → Prop where
+  | here {pc : Nat} {i : Instr} : code.instr pc = some i → Instr.readsReceived i = true →
+      InstrReachReads code pc
+  | step {pc q : Nat} {i : Instr} : code.instr pc = some i → q ∈ i.succs pc →
+      InstrReachReads code q → InstrReachReads code pc
 open Classical in
 /-- Noise, a write-back, and an unread answer, while `c`'s unit is open, stand inside it. -/
-noncomputable def midA (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
-    (l : Option (CEv × Bool)) : Option Nat :=
+noncomputable def midACan (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
+    (l : Option (CEv × Bool)) (c : Nat) : Bool :=
   match l with
-  | some (.noise _ _, _) =>
-      if h : ∃ c, openUnitA code decl hw s c then some (Classical.choose h) else none
-  | some (.env (.writeBack _), _) =>
-      if h : ∃ c, openUnitA code decl hw s c then some (Classical.choose h) else none
-  | some (.env (.recv c _), _) =>
-      if openUnitA code decl hw s c ∧
-          ¬ Instr.readsReceived ((code.instr (s.ctl c).pc).getD .stop) then some c else none
-  | _ => none
+  | some (.noise _ _, _) => decide (openUnitA code decl hw s c)
+  | some (.env (.writeBack _), _) => decide (openUnitA code decl hw s c)
+  | some (.env (.recv c' _), _) => decide (c' = c ∧ openUnitA code decl hw s c ∧
+      ¬ InstrReachReads code (s.ctl c).pc)
+  | _ => false
 /-- The implementation machine of `(code, decl, hw)` for the ideal construction. -/
 noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
   State := CSys
@@ -375,7 +378,7 @@ noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl w
   endsAll e := match e with
     | some (.env .crash, _) => true
     | _ => false
-  mid := midA code decl hw
+  midCan := midACan code decl hw
 /-- The implementation machine of program `p` as the ideal construction reads it (`implOf`). -/
 noncomputable def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl := implOf (M.code p) (M.decl p) h
 end Gabbro.Core.Goal

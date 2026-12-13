@@ -151,13 +151,13 @@ def openUnitS (img : SImage) (os : Os) (hw : SHw) (s : SState) (k : Nat) : Prop 
 open Classical in
 /-- The drain of `k`'s buffered store, and a sample of the last quotient or remainder, while a unit
     is open stand inside that unit (shown, not counted). -/
-noncomputable def midS (img : SImage) (os : Os) (hw : SHw) (s : SState)
-    (l : Option (SEv × List (Nat × Nat × Nat))) : Option Nat :=
+noncomputable def midSCan (img : SImage) (os : Os) (hw : SHw) (s : SState)
+    (l : Option (SEv × List (Nat × Nat × Nat))) (k : Nat) : Bool :=
   match l with
-  | some (.drain k _, _) => if openUnitS img os hw s k then some k else none
-  | some (.sampled Src.quot _, _) | some (.sampled Src.rem _, _) =>
-      if h : ∃ k, openUnitS img os hw s k then some (Classical.choose h) else none
-  | _ => none
+  | some (.drain k' _, _) => decide (k' = k ∧ openUnitS img os hw s k)
+  | some (.sampled Src.quot _, _) => decide (openUnitS img os hw s k)
+  | some (.sampled Src.rem _, _) => decide (openUnitS img os hw s k)
+  | _ => false
 /-- The implementation machine S for the ideal run. -/
 noncomputable def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   State := SState
@@ -165,17 +165,7 @@ noncomputable def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl wher
   step u l v := ∃ e, l = some (e, touchedWords img os u e) ∧ SStep img.code os hw u e v
   actor _ l := l.bind fun p => p.1.thread
   visible l := match l with
-    | some (.exec _ rip, _) => match img.code rip with
-      | some (.xchg ..) => true
-      | some (.cmpxchg ..) => true
-      | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
-      | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
-      | _ => false
-    | some (.sampled (.key ..) _, _) | some (.sampled (.env _) _, _) | some (.sampled .zero _, _) |
-        some (.sampled .quot _, _) | some (.sampled .rem _, _) => true
-    | some (.fault .., _) | some (.glitch .., _) | some (.spec .., _) | some (.sampled .., _) |
-        some (.wait _, _) | some (.offer .., _) => false
-    | some (_, _) => true
+    | some (e, _) => SEv.visibleB img e
     | none => false
   error l := match l with
     | some (.fault .., _) | some (.glitch .., _) => true
@@ -231,7 +221,7 @@ noncomputable def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl wher
   peek l := match l with
     | some (.sampled (.mem _) _, _) | some (.sampled (.stale _) _, _) => true
     | _ => false
-  mid := midS img os hw
+  midCan := midSCan img os hw
 /-- Refinement on S: every run from the start along which the outside keeps what it was given (`OutsideKeeps`) shows the
 visible steps of an ideal run that ends in the run's. -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
