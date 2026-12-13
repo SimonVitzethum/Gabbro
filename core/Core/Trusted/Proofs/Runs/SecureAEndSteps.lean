@@ -335,5 +335,5 @@ theorem lastState_aTrEndZ (j : Nat) (hj : j ≤ 11) : lastState aU0 (aTrEndZ.tak
 theorem started_of_act_end {u : CSys} {c : Ctx} {r : Option Step} {v : Bool} {d cell w : Nat} {t : CSys}
     (h : CStep aEndCode declIso hwEnd u (some (.act c r v d cell w)) t) : u.ref.started c = true := by
   cases h with
-  | act hfin hout hstarted hend hinstr hex hclock => exact hstarted
+  | act hfin hout hstarted hend hinstr hex => exact hstarted
 
