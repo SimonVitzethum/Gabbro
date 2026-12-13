@@ -88,21 +88,41 @@ theorem takeWhile_any_eq_of_map_untimed {p q : Ev → Bool}
             have hpt' : p e' = false := by rw [hpe]; exact hpe2
             simp only [List.takeWhile_cons, hpe2, hpt', Bool.false_eq_true, ↓reduceIte, List.any_nil]
 
+/-- One step of the backward scan reads only the untimed event. -/
+theorem arrivedStep_untimed (c : Ctx) (st : Nat × Bool × Bool) (e : Ev) :
+    arrivedStep c st e = arrivedStep c st e.untimed := by
+  obtain ⟨m, a, b⟩ := st
+  cases e <;> rcases m with _ | _ | _ | m <;> rfl
+
+/-- A fold of `arrivedStep` agrees on lists with equal untimed readings. -/
+theorem foldl_arrivedStep_eq (c : Ctx) : ∀ {l l' : List Ev},
+    l.map Ev.untimed = l'.map Ev.untimed → ∀ st,
+      l.foldl (arrivedStep c) st = l'.foldl (arrivedStep c) st := by
+  intro l
+  induction l with
+  | nil =>
+      intro l' h st
+      cases l' with
+      | nil => rfl
+      | cons e' l' => simp only [List.map_cons, List.map_nil] at h; cases h
+  | cons e l ih =>
+      intro l' h st
+      cases l' with
+      | nil => simp only [List.map_cons, List.map_nil] at h; cases h
+      | cons e' l' =>
+          simp only [List.map_cons, List.cons.injEq] at h
+          obtain ⟨he, ht⟩ := h
+          have hstep : arrivedStep c st e = arrivedStep c st e' := by
+            rw [arrivedStep_untimed c st e, arrivedStep_untimed c st e', he]
+          simp only [List.foldl_cons, hstep, ih ht]
+
 /-- `arrivedSince` depends only on the untimed lists. -/
 theorem arrivedSince_eq_of_map_untimed {l l' : List Ev}
     (h : l.map Ev.untimed = l'.map Ev.untimed) (c : Ctx) :
     arrivedSince l c = arrivedSince l' c := by
   have hrev : l.reverse.map Ev.untimed = l'.reverse.map Ev.untimed := by
     rw [List.map_reverse, List.map_reverse, h]
-  exact takeWhile_any_eq_of_map_untimed (p := fun e => match e with
-      | .tick c' _ => c' != c | _ => true)
-    (q := fun e => match e with
-      | .recv c' _ => c' == c
-      | .grant _ d _ _ => d == c
-      | .share _ d _ => d == c
-      | .preempt c₀ _ _ => c₀ == c
-      | _ => false)
-    (fun e => by cases e <;> rfl) (fun e => by cases e <;> rfl) hrev
+  exact congrArg Prod.fst (congrArg Prod.snd (foldl_arrivedStep_eq c hrev (0, false, false)))
 
 /-- Visibility after a list depends only on the untimed lists and the untimed event. -/
 theorem visibleAfter_eq_of_map_untimed {l l' : List Ev} {e e' : Ev}
@@ -473,5 +493,6 @@ theorem implB_lawful {E : Execution → Prop} {outside : Ctx → Bool} {dur : Op
   · intro l h; cases l with
     | none => cases h
     | some p => obtain ⟨e, v⟩ := p; cases e <;> first | rfl | cases h
+
 
 end Gabbro.Core.IdealRun
