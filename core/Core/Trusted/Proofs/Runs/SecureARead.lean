@@ -411,10 +411,10 @@ theorem obsTimeA_aHw (u : CSys) : obsTimeA aDecl aHw 0 u = aHw.wall u.wallTimeli
   unfold obsTimeA CSys.wallTimeline
   cases ht : u.timeline with
   | nil =>
-    rw [if_pos (fun p hp _ => by rw [ht] at hp; cases hp)]
+    rw [if_pos (fun p hp _ => by cases hp)]
     rfl
   | cons a as =>
-    rw [if_neg (fun h => Bool.false_ne_true (h a (by rw [ht]; exact List.mem_cons_self a as) rfl))]
+    rw [if_neg (fun h => Bool.false_ne_true (h a List.mem_cons_self (show Flows (0 : Nat) 0 from by decide)))]
 
 /-- The change list of the secret run: context `0` can act at every prefix, from time `0`. -/
 theorem aEnabledChangesS :

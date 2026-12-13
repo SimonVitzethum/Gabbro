@@ -142,7 +142,7 @@ theorem obsTime_secWall (x : Execution) (j : Nat) :
   unfold Execution.obsTime
   by_cases hev : ∃ k, k < j ∧ ∃ e, x.event k = some e
   · obtain ⟨k, hk, e, he⟩ := hev
-    rw [if_neg (fun h => Bool.false_ne_true (h k hk e he rfl))]
+    rw [if_neg (fun h => Bool.false_ne_true (h k hk e he (show Flows (0 : Nat) 0 from by decide)))]
   · have hnone : ∀ k, k < j → x.event k = none := by
       intro k hk
       cases hke : x.event k with
@@ -159,12 +159,20 @@ theorem obsTime_secWall (x : Execution) (j : Nat) :
       cases hpk
     rw [if_pos (fun k hk e he _ => absurd ⟨k, hk, e, he⟩ hev), hnil]
     show (((List.range j).filter fun k => decide (∃ e, x.event k = some e ∧ Flows ((fun _ => 0) (x.domainAtDet e.ctx k)) 0)).map x.durAt).sum = 0
-    rw [List.sum_eq_zero_iff_of_nonneg (fun y _ => Nat.zero_le y)]
+    have hsum : ∀ l : List Nat, (∀ y ∈ l, y = 0) → l.sum = 0 := by
+      intro l hl
+      induction l with
+      | nil => rfl
+      | cons a l ih =>
+        rw [List.sum_cons, hl a List.mem_cons_self,
+          ih (fun y hy => hl y (List.mem_cons_of_mem a hy)), Nat.add_zero]
+    apply hsum
     intro y hy
     simp only [List.mem_map, List.mem_filter] at hy
     obtain ⟨k, hk, rfl⟩ := hy
     unfold Execution.durAt
     rw [hnone k (List.mem_range.mp hk.1)]
+    rfl
 
 open Classical in
 /-- The change list of the empty secret prefix. -/
