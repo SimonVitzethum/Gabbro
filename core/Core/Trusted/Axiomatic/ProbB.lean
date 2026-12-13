@@ -192,29 +192,6 @@ def allocGenB : Ev → Option Nat
   | .alloc _ _ _ gen .. => some gen
   | _ => none
 
-/-- The value a read event reads, if it is a read: the value it carries, never the index of the write it
-    reads from (an invisible private step shifts every such index without changing the value). -/
-def readValueB : Ev → Option Nat
-  | .access _ e _ _ => if e.kind = .write then none else some e.value
-  | _ => none
-
-/-- The value the update at index `i` of `x` left in its word, if it left one. -/
-def valueAtB (x : Execution) (i : Nat) : Option Nat :=
-  (x.event i).bind fun e => match e with
-    | .access _ ev _ _ => some ev.value
-    | .fault _ v => some v
-    | _ => none
-
-/-- The values a comparison reads its two words at, in the execution `x` the comparison stands in. -/
-def ctEqValuesB (x : Execution) : Ev → Option (Nat × Nat)
-  | .ctEq _ _ _ _ fa fb => some ((fa.bind (valueAtB x)).getD 0, (fb.bind (valueAtB x)).getD 0)
-  | _ => none
-
-/-- The nonce value a cryptographic operation reads, if it has one. -/
-def nonceValueB : Ev → Option Nat
-  | .crypto _ _ (some (_, v)) _ _ _ _ => some v
-  | _ => none
-
 /-- The context an event of the program is of, if it is one. -/
 def progCtx (decl : Decl) (e : Ev) : Option Ctx := if programEv decl e then some e.ctx else none
 
@@ -225,17 +202,16 @@ def glitchOfB : Ev → Option (Ctx × Nat × Nat × Handle)
 
 /-- Two events an adversary adds are the same at level `ℓ`, as A's `PickMatch`: an event of the program is the
     choice of its context (of the base and generation when both allocate: in B the generation is the
-    adversary's to choose and a key's identity rests on it), never of what the program does there, of a
-    value it reads, compares or takes as a nonce there, and never of an event index; a fault of a register
+    adversary's to choose and a key's identity rests on it), never of what the program does there or of a
+    value it reads, compares or takes as a nonce there (a blind adversary cannot choose those, so asking them
+    equal would leave no blind adversary for a program that reads a secret), and never of an event index;
+    a fault of a register
     the choice of the register and its contents, not of the address it strikes at; every other event as
     `pickB` shows it. -/
 def PickMatchB (decl : Decl) (ℓ : Nat) (x x' : Execution) (a b : Option Ev) : Prop :=
   a.bind (progCtx decl) = b.bind (progCtx decl) ∧
     (∀ p q, a.bind allocBaseB = some p → b.bind allocBaseB = some q → p = q) ∧
     a.bind allocGenB = b.bind allocGenB ∧
-    a.bind readValueB = b.bind readValueB ∧
-    a.bind (ctEqValuesB x) = b.bind (ctEqValuesB x') ∧
-    a.bind nonceValueB = b.bind nonceValueB ∧
     a.bind glitchOfB = b.bind glitchOfB ∧
     (a.bind (progCtx decl) = none → a.bind glitchOfB = none → a.map (pickB decl ℓ x) = b.map (pickB decl ℓ x'))
 
@@ -287,9 +263,6 @@ def AdversaryB.Blind (E : Execution → Prop) (decl : Decl) (shared : Nat → Bo
     (∀ p q, (newEvent dom0 h (A h)).bind allocBaseB = some p → (newEvent dom0 h' (A h')).bind allocBaseB = some q →
       p = q) ∧
     (newEvent dom0 h (A h)).bind allocGenB = (newEvent dom0 h' (A h')).bind allocGenB ∧
-    (newEvent dom0 h (A h)).bind readValueB = (newEvent dom0 h' (A h')).bind readValueB ∧
-    (newEvent dom0 h (A h)).bind (ctEqValuesB (A h)) = (newEvent dom0 h' (A h')).bind (ctEqValuesB (A h')) ∧
-    (newEvent dom0 h (A h)).bind nonceValueB = (newEvent dom0 h' (A h')).bind nonceValueB ∧
     (newEvent dom0 h (A h)).bind glitchOfB = (newEvent dom0 h' (A h')).bind glitchOfB ∧
     ((newEvent dom0 h (A h)).bind (progCtx decl) = none → (newEvent dom0 h (A h)).bind glitchOfB = none →
       (newEvent dom0 h (A h)).map (shapeOf decl) = (newEvent dom0 h' (A h')).map (shapeOf decl)) ∧
