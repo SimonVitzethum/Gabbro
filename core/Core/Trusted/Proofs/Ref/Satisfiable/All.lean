@@ -21,12 +21,13 @@ namespace Gabbro.Core.Ref
 def miscMsg : Msg := { qid := 1, label := 0, payload := 4 }
 
 /-- A question asked and answered, a send resting on the answer, a point marked and required, a clause, a
-    fence, a clock reading, a wait for a lock, timing steps, a spawn and a join, a fault of memory, a
-    write-back of the cache, a fault of a register and a forced exit by the spawner. -/
+    fence, a clock reading, a wait for a lock, timing steps, a spawn, a forced exit by the spawner ending
+    the spawned context and a join of it, a fault of memory, a write-back of the cache, a fault of a
+    register and an allocation no base admits. -/
 def miscRun : Run :=
   [.ask 0 1, .recv 0 miscMsg, .send 0 miscMsg 0 false (some miscMsg), .mark 0 1, .require 0 1, .clause 0 true,
    .fence 0 .sc, .clockRead 0 0, .lockWait 0 1, .touch 0 0 0, .spec 0 0 0 0 0 [], .noise 0 0, .spawn 0 1 0,
-   .join 0 1, .fault 9 0, .writeBack 1, .glitch 0 0 0 0 { loc := 0, gen := 0, write := false }, .preempt 0 1,
+   .preempt 0 1, .join 0 1, .fault 9 0, .writeBack 1, .glitch 0 0 0 0 { loc := 0, gen := 0, write := false },
    .allocFail 0 1 0 .data 0 0 (fun _ => none) false]
 
 /-- The one requirement of the run follows its mark in program order. -/
@@ -106,13 +107,13 @@ theorem aBundle_erfuellbar (r : Step) :
   · exact covers cellRun_erfuellbar (i := 2) rfl rfl
   · exact covers secretRun_erfuellbar (i := 5) rfl rfl
   · exact covers miscRun_erfuellbar (i := 12) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 13) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 14) rfl rfl
   · exact covers secretRun_erfuellbar (i := 4) rfl rfl
   · exact covers miscRun_erfuellbar (i := 7) rfl rfl
   · exact covers cryptoRun_erfuellbar (i := 2) rfl rfl
   · exact covers cryptoRun_erfuellbar (i := 4) rfl rfl
-  · exact covers lockRun_erfuellbar (i := 0) rfl rfl
-  · exact covers lockRun_erfuellbar (i := 3) rfl rfl
+  · exact covers lockRun_erfuellbar (i := 1) rfl rfl
+  · exact covers lockRun_erfuellbar (i := 5) rfl rfl
   · exact covers miscRun_erfuellbar (i := 0) rfl rfl
   · exact covers cryptoRun_erfuellbar (i := 5) rfl rfl
   · exact covers cellRun_erfuellbar (i := 1) rfl rfl
@@ -125,15 +126,15 @@ theorem aBundle_erfuellbar (r : Step) :
   · exact covers crashRun_erfuellbar (i := 3) rfl rfl
   · exact covers miscRun_erfuellbar (i := 5) rfl rfl
   · exact covers cellRun_erfuellbar (i := 7) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 14) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 15) rfl rfl
   · exact covers miscRun_erfuellbar (i := 8) rfl rfl
-  · exact covers lockRun_erfuellbar (i := 2) rfl rfl
+  · exact covers lockRun_erfuellbar (i := 4) rfl rfl
   · exact covers miscRun_erfuellbar (i := 9) rfl rfl
   · exact covers miscRun_erfuellbar (i := 10) rfl rfl
   · exact covers miscRun_erfuellbar (i := 11) rfl rfl
-  · exact covers miscRun_erfuellbar (i := 15) rfl rfl
   · exact covers miscRun_erfuellbar (i := 16) rfl rfl
   · exact covers miscRun_erfuellbar (i := 17) rfl rfl
+  · exact covers miscRun_erfuellbar (i := 13) rfl rfl
   · exact covers miscRun_erfuellbar (i := 18) rfl rfl
 
 end Gabbro.Core.Ref

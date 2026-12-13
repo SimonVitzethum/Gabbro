@@ -182,6 +182,73 @@ theorem key_created {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
   show some (Ev.alloc c' key.loc cell.size cell.gen cell.owner cell.label .key cell.purpose du' cell.layout) =
     some (Ev.alloc c' key.loc cell.size key.gen cell.owner cell.label .key cell.purpose du' cell.layout)
   rw [hgen]
+
+/-- B reads an allocation of a run of A as the durable cell created again exactly when A keeps its
+    contents. This is `keepsAt_run` of `Agree.Erasure`, stated here because the wrap clauses below
+    precede that module. -/
+theorem crypto_keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {u : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
+    (hr : run[u]? = some (.alloc c base size lb kd p du ly ex)) :
+    (readX dom dR run).KeepsAt u ↔ ((State.empty dom dR).after (run.take u)).keeps c base size lb kd ex = true := by
+  have hu : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+  have hru : run[u] = .alloc c base size lb kd p du ly ex := by
+    rw [List.getElem?_eq_getElem hu] at hr
+    exact Option.some.inj hr
+  have hlen := readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hu)
+  have hlen1 := readRun_take_length (State.empty dom dR) run (Nat.succ_le_of_lt hu)
+  have hpre : ∀ i, i < (readRun (State.empty dom dR) [] (run.take (u + 1))).length →
+      (readRun (State.empty dom dR) [] run)[i]? = (readRun (State.empty dom dR) [] (run.take (u + 1)))[i]? :=
+    fun i hi => reading_get_prefix _ run (by rw [hlen1] at hi; exact hi) (Nat.succ_le_of_lt hu)
+  have hk := keepsAt_iff (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
+  rw [hk, take_succ_get hu, readRun_snoc, hru]
+  have hv := (vis_run dom run hR.guar.memorySafe u (Nat.le_of_lt hu)).1
+  have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _
+  have hkeep := keepsIn_alloc hv.labels c base size lb kd p du ly ex
+  rw [hd, hlen] at hkeep
+  rw [hkeep]
+
+/-- A's cover of a word by the cell of an erasure's handle is B's cover of that word. -/
+theorem crypto_covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {u : Nat} {c : Ctx} {via : Cap} {dest : Loc} (hr : run[u]? = some (.erase c via))
+    (hc : ∃ cell, ((State.empty dom dR).after (run.take u)).cells via.loc = some cell ∧
+      via.loc ≤ dest ∧ dest < via.loc + cell.size) :
+    (readX dom dR run).Covers (toHandle via) dest := by
+  have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+  obtain ⟨_, cell, hcell, _, hgen⟩ := usable_of_use hR hr rfl
+  obtain ⟨n', c', du', _, he'⟩ := cells_created_kind dom run u (Nat.le_of_lt hul) via.loc cell hcell
+  have hn' : (readX dom dR run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label
+      (toCellKind cell.kind cell.exec) cell.purpose du' cell.layout) := by
+    show (readRun (State.empty dom dR) [] run)[n']? = _
+    rw [he', hgen]
+  obtain ⟨cell', hc', h1, h2⟩ := hc
+  rw [hcell] at hc'
+  cases hc'
+  exact ⟨n', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose,
+    ⟨c', du', cell.layout, hn'⟩, h1, h2⟩
+
+/-- A step of A that settles a word and its durable contents (`Step.writeConverges`) is an update of
+    that word in B's reading. -/
+theorem crypto_updates_of_converges {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {k : Nat} {dest : Loc} {r : Step} (hr : run[k]? = some r)
+    (hc : r.writeConverges ((State.empty dom dR).after (run.take k)) dest) :
+    (readX dom dR run).Updates k dest := by
+  cases r with
+  | access c via ev a d =>
+      simp only [Step.writeConverges] at hc
+      exact Or.inl ⟨_, _, _, _, ev_of_run hr, hc.1, hc.2⟩
+  | alloc c base size lb kd p du ly ex =>
+      simp only [Step.writeConverges] at hc
+      exact Or.inr (Or.inl (Or.inl ⟨_, _, _, _, _, _, _, _, _, _, ev_of_run hr, hc.2.1, hc.2.2,
+        fun hk => absurd ((crypto_keepsAt_run hR hr).mp hk) (by rw [hc.1]; exact Bool.false_ne_true)⟩))
+  | erase c via =>
+      simp only [Step.writeConverges] at hc
+      exact Or.inr (Or.inl (Or.inr ⟨c, toHandle via, ev_of_run hr, crypto_covers_of_erase hR hr hc⟩))
+  | fault l' v =>
+      simp only [Step.writeConverges] at hc
+      subst hc
+      exact Or.inr (Or.inr ⟨v, ev_of_run hr⟩)
+  | _ => simp only [Step.writeConverges] at hc
+
 /-- The reading of a run of A keeps cryptographic hygiene. -/
 theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     CryptoHygiene (readX dom dR run) := by
@@ -438,20 +505,10 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       | _ => cases hs
   · obtain ⟨key', hrw, _⟩ := run_wrap_of he
     obtain ⟨c₁, via₁, E, a₁, d₁, hra, hlocE, _, hkindE, _⟩ := run_access_of hj
-    obtain ⟨k, c₂, via₂, w', authBy₂, dur₂, hik, hkj, hrk, hw', hloc'⟩ :=
+    obtain ⟨k, r, hik, hkj, hrk, hconv⟩ :=
       hR.guar.cryptoHygienic.2.1 i j c key' dest c₁ via₁ E a₁ d₁ hrw hra (hR.hb i j hb)
         (by rw [← hlocE]; exact hloc) (by rw [← hkindE]; exact hw)
-    have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hrk).1
-    have hrunk : run[k] = Step.access c₂ via₂ w' authBy₂ dur₂ :=
-      Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
-    have hek : (readX dom dR run).event k = some (.access (toHandle via₂)
-        { w' with rf := (if w'.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion (readRun (State.empty dom dR) [] (run.take k)) w'.loc) }
-        (authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₂)) dur₂) :=
-      readX_at (dR := dR) (dom := dom) hklt hrunk
-    exact ⟨k, toHandle via₂,
-      { w' with rf := (if w'.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion (readRun (State.empty dom dR) [] (run.take k)) w'.loc) },
-      authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₂), dur₂,
-      hek, hw', hloc', hik, hkj⟩
+    exact ⟨k, crypto_updates_of_converges hR hrk hconv, hik, hkj⟩
   · obtain ⟨key', hrw, _⟩ := run_wrap_of he
     obtain ⟨hk, hs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
     obtain ⟨a', b', hrj, ha, hb'⟩ := readStep_ctEq_inv hs.symm
@@ -461,19 +518,9 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       have h1 : a'.loc = a.base := by rw [← ha]; rfl
       have h2 : b'.loc = b.base := by rw [← hb']; rfl
       rw [h1, h2]; exact hor
-    obtain ⟨k, c₃, via₂, w', authBy₂, dur₂', hik, hkj, hrk, hw', hloc'⟩ :=
+    obtain ⟨k, r, hik, hkj, hrk, hconv⟩ :=
       hR.guar.cryptoHygienic.2.2.1 i j c key' dest c' a' b' dur hrw hgetj (hR.hb i j hb) hor2
-    have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hrk).1
-    have hrunk : run[k] = Step.access c₃ via₂ w' authBy₂ dur₂' :=
-      Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
-    have hek : (readX dom dR run).event k = some (.access (toHandle via₂)
-        { w' with rf := (if w'.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion (readRun (State.empty dom dR) [] (run.take k)) w'.loc) }
-        (authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃)) dur₂') :=
-      readX_at (dR := dR) (dom := dom) hklt hrunk
-    exact ⟨k, toHandle via₂,
-      { w' with rf := (if w'.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion (readRun (State.empty dom dR) [] (run.take k)) w'.loc) },
-      authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃), dur₂',
-      hek, hw', hloc', hik, hkj⟩
+    exact ⟨k, crypto_updates_of_converges hR hrk hconv, hik, hkj⟩
   · obtain ⟨key', hrw, _⟩ := run_wrap_of he
     obtain ⟨hk, hs⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
     obtain ⟨via', hrj, hv⟩ := readStep_persist_inv hs.symm
@@ -482,17 +529,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     have hvia : via'.loc = dest := by
       subst hv
       exact hloc
-    obtain ⟨k, c₃, via₂, w', authBy₂, dur₂', hik, hkj, hrk, hw', hloc'⟩ :=
+    obtain ⟨k, r, hik, hkj, hrk, hconv⟩ :=
       hR.guar.cryptoHygienic.2.2.2 i j c key' dest c' via' hrw hgetj (hR.hb i j hb) hvia
-    have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hrk).1
-    have hrunk : run[k] = Step.access c₃ via₂ w' authBy₂ dur₂' :=
-      Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
-    have hek : (readX dom dR run).event k = some (.access (toHandle via₂)
-        { w' with rf := (if w'.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion (readRun (State.empty dom dR) [] (run.take k)) w'.loc) }
-        (authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃)) dur₂') :=
-      readX_at (dR := dR) (dom := dom) hklt hrunk
-    exact ⟨k, toHandle via₂,
-      { w' with rf := (if w'.kind = .write then none else visibleUpdate ((State.empty dom dR).after (run.take k)).durRegion (readRun (State.empty dom dR) [] (run.take k)) w'.loc) },
-      authBy₂.bind (answerIndex (readRun (State.empty dom dR) [] (run.take k)) c₃), dur₂',
-      hek, hw', hloc', hik, hkj⟩
+    exact ⟨k, crypto_updates_of_converges hR hrk hconv, hik, hkj⟩
 end Gabbro.Core.AB

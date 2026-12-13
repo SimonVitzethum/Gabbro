@@ -31,7 +31,7 @@ def runRace : Run :=
 def runBudget : Run := [.tick 0 1]
 def runRequired : Run := [.require 0 1]
 def runClause : Run := [.clause 0 false]
-def runHold : Run := [.lockAcquire 0 1 1, .tick 0 1]
+def runHold : Run := [.lockWait 0 1, .lockAcquire 0 1 1, .tick 0 1]
 def runFaithful : Run := [.alloc 0 1 1 0 .data 0 0 secretLayout false, .access 0 (capAt 1) badRead none 0]
 def runOutside : Run := [.spawn 0 1 0]
 def runRelease : Run := [.send 0 pubMsg 0 true none]
@@ -201,13 +201,14 @@ theorem indep_clause : IndependentLeg 15 := by
       | (constructor <;> first | (intro h; cases h; done) | (intro _ _; rfl))
       | exact List.Mem.head _
 
-/-- Time while holding a lock with a hold limit of zero breaks only the bounds. -/
+/-- Waiting for a lock, taking it in ticket order, and time passing while holding it with a hold
+    limit of zero breaks only the bounds. -/
 theorem indep_hold : IndependentLeg 16 := by
   refine ⟨holdDecl, unitPageHw, fun _ => 0, runHold, ?_, fun i hi hne => ?_⟩
   · intro h
-    exact Nat.not_succ_le_zero 0 ((h 1 _ rfl).2.1 1 0 0 1 rfl rfl).1
+    exact Nat.not_succ_le_zero 0 ((h 2 _ rfl).2.1 1 0 0 1 rfl rfl).1
   · have hctx : ∀ r ∈ runHold, r.ctx = 0 := oneCtx_of_all rfl
-    rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
+    rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip
     all_goals (try (show Required _ _; refine ⟨?_, requiredOrdered_of_all rfl⟩))
     all_goals first
@@ -221,6 +222,8 @@ theorem indep_hold : IndependentLeg 16 := by
     all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
     all_goals (try (intro i c key dest hi; rcases i with _|_|_|_|_|_|_|_|_|_|_|_|i <;> cases hi))
     all_goals first
+      | (refine And.intro ?_ (And.intro rfl (And.intro ?_ rfl)) <;>
+          first | (intro _ _ h; cases h; done) | (intro _ h; cases h; done))
       | exact True.intro
       | rfl
       | (intro _ h; cases h; done)

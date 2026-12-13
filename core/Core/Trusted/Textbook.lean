@@ -12,13 +12,17 @@ public import Core.Trusted.Properties2
 
 namespace Gabbro.Core.Ref
 
-/-! Spatial safety: every access lies in the extent of a cell created at the handle's base. -/
+/-! Spatial safety: every access lies in the extent of the live cell of its handle's generation, at a slot of the cell's
+    layout, and a write goes through a handle with the write right; a comparison compares two such live cells of positive size. -/
 
 def spatialSafeAt (s : State) : Step → Prop
   | .access _ via ev _ _ =>
-      ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size
-  | .ctEq _ a b _ => (∃ cell, s.cells a.loc = some cell ∧ 0 < cell.size) ∧
-      ∃ cell, s.cells b.loc = some cell ∧ 0 < cell.size
+      ∃ cell, s.cells via.loc = some cell ∧ cell.state = .live ∧ via.gen = cell.gen ∧
+        via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧
+        (ev.kind.writes = true → via.write = true) ∧
+        cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width)
+  | .ctEq _ a b _ => (∃ cell, s.cells a.loc = some cell ∧ cell.state = .live ∧ a.gen = cell.gen ∧ 0 < cell.size) ∧
+      ∃ cell, s.cells b.loc = some cell ∧ cell.state = .live ∧ b.gen = cell.gen ∧ 0 < cell.size
   | _ => True
 
 /-- Textbook spatial safety of a run: every step satisfies `spatialSafeAt` in the state before it. -/
@@ -28,15 +32,17 @@ def SpatiallySafe (init : State) (steps : Run) : Prop := AllSteps init steps spa
 def memorySafe_spatialAussage : Prop :=
   ∀ (init : State) (steps : Run), MemorySafe init steps → SpatiallySafe init steps
 
-/-! Temporal safety: no use of a handle (`Step.capUsed`, and both handles of a comparison) of a
-    freed/quarantined cell, no double free, no stale generation; the state before the step still names
-    the cell with its current state and generation, as in B's `Temporal` over all uses. -/
+/-! Temporal safety: no use of a handle (`Step.capUsed`, and both handles of a comparison) of a freed/quarantined cell, no
+    double free, no stale generation; the acting context holds the handle (`cap ∈ held` of `Step.ctx`, resp. of the comparison's
+    context), and the state before the step still names the cell live and of the handle's generation. This includes grants and
+    shares; B's `Temporal` states the holding for uses other than a grant or share, which its `Confined` covers there. -/
 
 def temporalSafeAt (s : State) (st : Step) : Prop :=
-  (∀ cap, st.capUsed = some cap → ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen) ∧
+  (∀ cap, st.capUsed = some cap → cap ∈ s.held st.ctx ∧
+    ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen) ∧
   (match st with
-   | .ctEq _ a b _ => (∃ cell, s.cells a.loc = some cell ∧ cell.state = .live ∧ a.gen = cell.gen) ∧
-       ∃ cell, s.cells b.loc = some cell ∧ cell.state = .live ∧ b.gen = cell.gen
+   | .ctEq c a b _ => (a ∈ s.held c ∧ ∃ cell, s.cells a.loc = some cell ∧ cell.state = .live ∧ a.gen = cell.gen) ∧
+       (b ∈ s.held c ∧ ∃ cell, s.cells b.loc = some cell ∧ cell.state = .live ∧ b.gen = cell.gen)
    | _ => True)
 
 /-- Textbook temporal safety of a run: every step satisfies `temporalSafeAt` in the state before it. -/

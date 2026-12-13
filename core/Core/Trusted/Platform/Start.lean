@@ -33,7 +33,7 @@ namespace Gabbro.Core.Ref
 /-- A catalogue-conformant start: the empty start at its declared domains and durable region. -/
 def AdmissibleStart (s : State) : Prop :=
   s.cells = (fun _ => none) ∧ s.word = (fun _ => 0) ∧ s.held = (fun _ => []) ∧
-  s.ended = (fun _ => false) ∧ s.events = [] ∧ s.answered = [] ∧ s.elapsed = (fun _ => 0) ∧
+  s.ended = (fun _ => false) ∧ s.events = [] ∧ s.elapsed = (fun _ => 0) ∧
   s.noncesSeen = [] ∧ s.keysUsed = [] ∧ s.keysOnce = [] ∧ s.locks = (fun _ => none) ∧
   s.asked = [] ∧ s.marked = [] ∧ s.durable = (fun _ => 0) ∧ s.dirty = [] ∧ s.received = [] ∧
   s.prompted = [] ∧ s.askedBy = [] ∧ s.lockRank = (fun _ => none) ∧ s.secretWrites = [] ∧

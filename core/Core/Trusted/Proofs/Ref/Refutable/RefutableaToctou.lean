@@ -35,7 +35,6 @@ theorem ToctouFree_independent :
     { State.empty (fun _ => 0) with
       cells := fun l => if l = 7 then some cell else none,
       held := fun c => if c = 0 then [cap] else [],
-      answered := [msgOld, msgNew],
       asked := [3],
       received := [(0, msgOld), (0, msgNew)],
       prompted := [(0, msgOld)] }
