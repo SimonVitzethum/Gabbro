@@ -38,7 +38,8 @@ private meta def positiveAesopBound (ts : Array TokenAt) (first stop : Nat) (fie
   (List.range' first (stop - first)).any fun i =>
     ts[i]?.any (·.text == field) &&
     ts[i + 1]?.any (·.text == ":=") &&
-    (ts[i + 2]?.bind (·.text.toNat?)).any (fun v => 0 < v && v ≤ 10000)
+    (ts[i + 2]?.bind (·.text.toNat?)).any (fun v => 0 < v && v ≤ 10000) &&
+    ts[i + 3]?.any (fun t => t.text == "," || t.text == "}")
 
 private meta def boundedAesop (ts : Array TokenAt) (i : Nat) : Bool := Id.run do
   let textAt (j : Nat) := (ts[j]?.map (·.text)).getD ""
@@ -54,7 +55,14 @@ private meta def boundedAesop (ts : Array TokenAt) (i : Nat) : Bool := Id.run do
 private meta def declarationCommands : Array String :=
   #["syntax", "notation", "infix", "infixl", "infixr", "prefix", "postfix",
     "macro", "macro_rules", "elab", "elab_rules", "run_cmd", "run_elab",
-    "run_meta", "initialize", "builtin_initialize", "declare_syntax_cat"]
+    "run_meta", "initialize", "builtin_initialize", "declare_syntax_cat",
+    "simproc", "declare_linter"]
+
+/-- The guard modules that may use declaration commands (`elab` for the guard commands
+    themselves), named one by one: every other module, guard modules included, is scanned
+    for them. -/
+private meta def declarationCommandModules : Array Name :=
+  #[`Core.Waechter.Check, `Core.Waechter.Lokal]
 
 private meta def declarationCommand (text : String) : Option String :=
   declarationCommands.find? (fun w => text == w || text.startsWith (w ++ ":"))
@@ -117,10 +125,11 @@ private meta def mentionToken (text : String) : Bool :=
     audit in `Dependencies.lean` is the backstop). In tier-1 modules, runnable commands
     (`#eval`, `#reduce`, `#print`), every `export` command or attribute, and every
     `theorem`/`lemma`/`example` token are refused as well, and `set_option` is refused in
-    every module outside `Core.Waechter` (the package sets the budget options in its
-    lakefile, pinned by guardian 1; there is no allowed source option). An Aesop
+    every module (the package sets the budget options in its lakefile, pinned by
+    guardian 1; there is no allowed source option). An Aesop
     call requires an initial literal config with positive rule-application and normalization
-    bounds (at most 10000 each). Outside `Core.Waechter`, declaration commands
+    bounds (at most 10000 each), each bound a plain literal. Outside the guard modules
+    named in `declarationCommandModules`, declaration commands
     (`syntax`, `notation`, `macro`, `elab`, `initialize`, and the rest) are refused at any
     position (fail-closed: a second command on the same line hides nothing), except a
     `local macro "…" : tactic` proof tactic. This is a lexical policy, so it does not
@@ -135,7 +144,7 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
   let witnessName := source.moduleName.toString.toLower
   if witnessName.contains "witness" || witnessName.contains "zeuge" then
     errors := errors.push s!"{source.path}: forbidden witness module name"
-  let inWaechter := (`Core.Waechter).isPrefixOf source.moduleName
+  let mayDeclare := declarationCommandModules.contains source.moduleName
   let isTier1 := trustedBaseModules.contains source.moduleName
   for i in [0:ts.size] do
     let t := ts[i]!
@@ -145,6 +154,11 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
     let mention := mentionToken t.text
     let afterN := normalizedToken after
     let afterNextN := normalizedToken afterNext
+    let simpName := ["simp", "simp_all", "simpa", "simp?"].contains nt ||
+      nt.endsWith ".simp" || nt.endsWith ".simp_all" || nt.endsWith ".simpa" ||
+      nt.endsWith ".simp?"
+    let aesopName := nt == "aesop" || nt == "aesop?" ||
+      nt.endsWith ".aesop" || nt.endsWith ".aesop?"
     if nt == "example" then
       examplePosition := some (input.fileMap.toPosition t.pos)
     let message :=
@@ -162,8 +176,9 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
         some "export command or attribute in a tier-1 module: tier 1 contains no runnable code (PERFECT-MODEL §7.1)"
       else if isTier1 && !mention && ["theorem", "lemma", "example"].contains nt then
         some s!"{nt} command in a tier-1 module: tier 1 holds definitions and statements only (its proofs live in Core/Trusted/Proofs/)"
-      else if !mention && nt == "set_option" && !inWaechter then
-        some s!"set_option {after} in a Core source file: options are set by the package (PERFECT-MODEL §6.8); the guard modules need none"
+      else if !mention && nt == "set_option" then
+        some (s!"set_option {after} in a Core source file: options are set by the package " ++
+          s!"(PERFECT-MODEL §6.8); no module needs one")
       else if nt == "decide" && after == "+" && afterNextN == "kernel" then
         some "forbidden kernel decision tactic"
       else if nt == "decide" &&
@@ -171,15 +186,15 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
         some "decision tactic options are forbidden by the fast-build policy"
       else if nt == "decide" && examplePosition.isSome then
         some "decision proof in an anonymous example is unavailable to the fast-build guard"
-      else if ["simp", "simp_all", "simpa", "simp?"].contains nt && afterN != "only" then
+      else if simpName && afterN != "only" then
         some s!"{t.text} requires only (the unbounded simp set is forbidden)"
-      else if ["aesop", "aesop?"].contains nt && !boundedAesop ts i then
+      else if aesopName && !boundedAesop ts i then
         some "aesop requires explicit positive maxRuleApplications and maxNormIterations"
       else none
     if let some message := message then
       let pos := input.fileMap.toPosition t.pos
       errors := errors.push s!"{source.path}:{pos.line}:{pos.column}: {message}"
-    if !inWaechter then
+    if !mayDeclare then
       if let some word := declarationCommand nt then
         unless localTacticMacro input ts i (lineLead input ts i) do
           let pos := input.fileMap.toPosition t.pos
