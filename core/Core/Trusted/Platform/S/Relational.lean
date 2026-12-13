@@ -376,10 +376,10 @@ def mappedRanges (tr : STrace) (n : Nat) : List (Nat × Nat) :=
 def RangeRenaming (tr₁ tr₂ : STrace) (n : Nat) (θ : Nat → Nat) : Prop :=
   Function.Injective θ ∧
   (mappedRanges img tr₁ n).length = (mappedRanges img tr₂ n).length ∧
-  (∀ i b len b' len', (mappedRanges img tr₁ n)[i]? = some (b, len) →
+  (∀ (i b len b' len' : Nat), (mappedRanges img tr₁ n)[i]? = some (b, len) →
     (mappedRanges img tr₂ n)[i]? = some (b', len') → len = len' ∧ θ b = b' ∧
-      ∀ k, k < len → θ (b + k) = b' + k) ∧
-  ∀ a, (∀ b len, (b, len) ∈ mappedRanges img tr₁ n →
+      ∀ k : Nat, k < len → θ (b + k) = b' + k) ∧
+  ∀ a : Nat, (∀ (b len : Nat), (b, len) ∈ mappedRanges img tr₁ n →
       ¬ (b ≤ a ∧ a < b + len) ∧ ¬ (len = 0 ∧ a = b)) → θ a = a
 
 open Classical in
