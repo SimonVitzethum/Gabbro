@@ -439,7 +439,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
   · obtain ⟨key', hrw, _⟩ := run_wrap_of he
     obtain ⟨c₁, via₁, E, a₁, d₁, hra, hlocE, _, hkindE, _⟩ := run_access_of hj
     obtain ⟨k, c₂, via₂, w', authBy₂, dur₂, hik, hkj, hrk, hw', hloc'⟩ :=
-      hR.guar.cryptoHygienic.2.1 i j c key' dest c₁ via₁ E a₁ d₁ hrw hra (hR.hb i j hb)
+      hR.guar.cryptoHygienic.2.1 i j c key' dest c₁ via₁ E a₁ d₁ hrw hra hb
         (by rw [← hlocE]; exact hloc) (by rw [← hkindE]; exact hw)
     have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hrk).1
     have hrunk : run[k] = Step.access c₂ via₂ w' authBy₂ dur₂ :=
@@ -462,7 +462,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       have h2 : b'.loc = b.base := by rw [← hb']; rfl
       rw [h1, h2]; exact hor
     obtain ⟨k, c₃, via₂, w', authBy₂, dur₂', hik, hkj, hrk, hw', hloc'⟩ :=
-      hR.guar.cryptoHygienic.2.2.1 i j c key' dest c' a' b' dur hrw hgetj (hR.hb i j hb) hor2
+      hR.guar.cryptoHygienic.2.2.1 i j c key' dest c' a' b' dur hrw hgetj hb hor2
     have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hrk).1
     have hrunk : run[k] = Step.access c₃ via₂ w' authBy₂ dur₂' :=
       Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
@@ -483,7 +483,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       subst hv
       exact hloc
     obtain ⟨k, c₃, via₂, w', authBy₂, dur₂', hik, hkj, hrk, hw', hloc'⟩ :=
-      hR.guar.cryptoHygienic.2.2.2 i j c key' dest c' via' hrw hgetj (hR.hb i j hb) hvia
+      hR.guar.cryptoHygienic.2.2.2 i j c key' dest c' via' hrw hgetj hb hvia
     have hklt : k < run.length := (List.getElem?_eq_some_iff.mp hrk).1
     have hrunk : run[k] = Step.access c₃ via₂ w' authBy₂ dur₂' :=
       Option.some.inj ((List.getElem?_eq_getElem hklt).symm.trans hrk)
