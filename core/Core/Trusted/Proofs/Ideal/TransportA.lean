@@ -194,7 +194,7 @@ theorem exec_congr {hw hw' : Hw} (hiso : hw'.isolated = hw.isolated)
     ∃ r', Exec hw' b c l d tl' i r' l' ∧ r'.map Step.untimed = r.map Step.untimed ∧
       visibleTo b r' = visibleTo a r ∧ (∀ v, r' = some (.clockRead c v) → r = some (.clockRead c v)) ∧
       (∀ cc dd, r ≠ some (.tick cc dd)) ∧ (∀ cc dd, r' ≠ some (.tick cc dd)) := by
-  obtain ⟨hcells, hword, -, hheld, hdom, -, hended, -, helapsed, hlocks, -, -, -, -, hserving, hticket, hdurRegion, -, -, hreceived, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hshared, -⟩ := h
+  obtain ⟨hcells, hword, -, hheld, hdom, -, hended, hstarted, helapsed, hlocks, -, -, -, -, hserving, hticket, hdurRegion, -, -, hreceived, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hshared, -⟩ := h
   have hcellLabel : ∀ cap : Cap, cellLabel a cap = cellLabel b cap := fun cap => by
     simp only [cellLabel, hcells]
   cases hexec with
