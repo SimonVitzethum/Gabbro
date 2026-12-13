@@ -47,8 +47,8 @@ theorem UnitPath.count_eq_filter_length {M : Impl} {c : Nat}
       rename_i s' u' t' l' ls' n'
       have hb : ∀ a x, (M.mid a x == some c) = false := fun a x => by rw [hmid]; rfl
       cases hv : M.visible l' <;>
-        simp only [hv, hb, Bool.not_false, Bool.and_true, Bool.false_and, List.filter_cons,
-          ↓reduceIte, List.length_cons, ih, Nat.add_zero]
+        simp only [hv, hb, Bool.not_false, Bool.and_true, Bool.false_and, Bool.false_eq_true,
+          Bool.true_eq_true, List.filter_cons, ↓reduceIte, List.length_cons, ih, Nat.add_zero]
 
 /-- Inversion of an ideal step. -/
 theorem IStep.inv {M : Impl} {k s o t} (h : IStep M k s o t) :
@@ -69,7 +69,7 @@ theorem IRun.inv {M : Impl} {E susp s obs t} (h : IRun M E susp s obs t) :
   cases h with
   | nil _ hn => exact Or.inl ⟨hn, rfl, rfl⟩
   | cons hs hk rest => exact Or.inr (Or.inl ⟨_, _, _, _, rfl, hs, hk, rest⟩)
-  | part _ _ _ hc rest => exact Or.inr (Or.inr ⟨_, _, _, _, rfl, hc, rest⟩)
+  | part _ _ hc rest => exact Or.inr (Or.inr ⟨_, _, _, _, rfl, hc, rest⟩)
 
 /-- Every ideal step is a stretch of the implementation with the same shown labels. -/
 theorem IStep.sound {M : Impl} {k s o t} (h : IStep M k s o t) :
