@@ -326,8 +326,8 @@ theorem stepsWithoutEndB_blocked_erfuellbar :
       rw [h1] at hi
       cases hi
   have hacts : (Execution.ofList [.ask 0 7] (fun _ => 0)).actsOf 0 = 0 := by
-    have hd : ∀ i, ¬ decide (∃ d, (Execution.ofList [.ask 0 7] (fun _ => 0)).event i =
-        some (.tick 0 d)) = true := by
+    have hd : ∀ i, ¬ @Decidable.decide (∃ d, (Execution.ofList [.ask 0 7] (fun _ => 0)).event i =
+        some (.tick 0 d)) (Classical.propDecidable _) = true := by
       intro i hdec
       obtain ⟨d, hd2⟩ := decide_eq_true_iff.mp hdec
       cases i with
@@ -344,8 +344,9 @@ theorem stepsWithoutEndB_blocked_erfuellbar :
         cases hd2
     unfold Execution.actsOf
     rw [show (Execution.ofList [.ask 0 7] (fun _ => 0)).size = 1 from rfl, List.range_one,
-      List.filter_cons_of_neg (p := fun i => decide (∃ d,
-        (Execution.ofList [.ask 0 7] (fun _ => 0)).event i = some (.tick 0 d))) (a := 0) (hd 0)]
+      List.filter_cons_of_neg (p := fun i => @Decidable.decide (∃ d,
+        (Execution.ofList [.ask 0 7] (fun _ => 0)).event i = some (.tick 0 d))
+        (Classical.propDecidable _)) (a := 0) (hd 0)]
     rfl
   exact ⟨fun x => x = Execution.ofList [.ask 0 7] (fun _ => 0), fun _ => 0, 0, 3,
     [Execution.ofList [.ask 0 7] (fun _ => 0)],
