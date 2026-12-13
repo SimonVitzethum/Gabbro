@@ -843,9 +843,15 @@ ratchet:
 6. No `_ =>` in `Impl`, the derivation of `I`, the rules and the fundamental proofs; no hardware or stop kind outside the catalogue.
 7. No `sorry`, `admit`, `native_decide`, `axiom`, `unsafe`, `_zeuge`, `decide +kernel`, no witness modules.
 8. Fast builds: `core/` is elaborated under `maxHeartbeats` 100 000 (half of Lean's default,
-   set in its lakefile); a source scan fails the build on any `set_option maxHeartbeats`,
-   `synthInstance.maxHeartbeats` or `maxRecDepth`, on `decide` over anything but small finite goals, on `simp`,
-   `simp_all`, `simpa` or `simp?` without `only`, and on `aesop` without explicit bounded limits. Proofs go by structure (`induction`,
+   set in its lakefile, whose budget arguments guardian 1 pins exactly); a source scan fails
+   the build on any `set_option` in a `core/` source outside `Core.Waechter` (there is no
+   allowed source option; the budget names `maxHeartbeats`, `synthInstance.maxHeartbeats` and
+   `maxRecDepth` are covered by the general ban), on `decide` over anything but small finite goals, on `simp`,
+   `simp_all`, `simpa` or `simp?` without `only`, and on `aesop` without explicit bounded limits. The source scan is
+   lexical: it does not reconstruct macro expansions from imported libraries or inspect code
+   inside string antiquotations; the elaborated nets (axiom audit, decision guard, tier-1
+   audit) catch the soundness consequences of such expansions, and the fast-build policy for
+   macro expansions beyond them is open work. Proofs go by structure (`induction`,
    `cases`, named lemmas, `simp only [...]`, `omega` on small goals), never by evaluating programs, strings or
    large terms. Budget, measured from the build log by the lead's acceptance: every declaration under 2 s, every
    module under 30 s, a full build of `core/` under 15 min with 12 threads; a slower module is a finding and is
@@ -874,7 +880,7 @@ Trusted, in two tiers that a guard counts (§6.9); what was tier 2, the meaning 
 
 | Tier | What one trusts it for | Text | Size |
 |---|---|---|---|
-| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — every module in the import closure of `Goal.Statement`, all in `core/Core/Trusted/` outside `Proofs/` | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 17 400, with no proof in tier 1), the elaboration a named part of it |
+| 1 | every guarantee: safety, information flow, erasure, time isolation, leaks, confinement, bounds, budgets, and what a text means | the Lean kernel; the two base machines A and B, the shared event type `Event` and the instruction set `Instr`, `Goal` (§7.1), the declaration reader `Decl` and the compositional elaboration of the forms (§8.7) — the module list `trustedBaseModules` (`core/Core/Waechter/Package.lean`), all in `core/Core/Trusted/` outside `Proofs/`; the modules listed there as `trustedOutsideGoal` are not yet in the import closure of `Goal.Statement` and constrain no leg until a goal leg reads them (the guard refuses an entry the goal imports, and a tier-1 module that is neither imported nor listed) | at most 12 000 lines without proofs (guard `trustedBaseLimit`, falling to it; today 17 400, with no proof in tier 1), the elaboration a named part of it |
 | 3 | that the hardware behaves as described | the HARDWARE rows (§2.4; the OS row with them is a premise of progress only, other environment rows of nothing): `Platform/Hardware`, the device rows and machine S of x86-64 (`Platform/S`); no CPU is verified, so these stay assumptions, sourced from vendor documentation and measured on silicon | counted separately |
 
 Not trusted in any tier: the parser of the full syntax into the forms, the checker, the decision procedures, the instruction
