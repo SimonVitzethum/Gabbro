@@ -57,7 +57,8 @@ structure Hw where
       each given by its context and duration: other software and the program's own contexts all delay it. -/
   wall : List (Nat × Nat) → Nat
   /-- The domains that are time-partitioned: their clock shows their own elapsed time, and no other domain
-      delays them, so an observer sees their events at times that depend on their own durations only. -/
+      delays them, so a context of such a domain reads and sees times that depend on its own durations only;
+      an outside party instead times an arrival by the wall clock, so its waiting on that domain shows. -/
   isolated : Nat → Bool
   /-- The hash function the hardware computes (`hash` instruction). -/
   hash : Nat → Nat → Nat
@@ -135,21 +136,16 @@ def Hw.CryptoOk (h : Hw) : Prop :=
       h.mac (h.keyOf b'' g'') d = h.mac (h.keyOf b g) d ∧
       h.mac (h.keyOf b'' g'') d' ≠ h.mac (h.keyOf b g) d')
 
-/-- The platform assumptions the goal makes of the hardware choice beyond `CryptoOk`: a page is a power
-    of two words, every instruction takes positive time, the unshared clock starts at zero and advances by
-    every appended duration, devices write coherently with the revocation of their translations flushing
-    every cache, and eight aligned bytes persist atomically. Beyond any predicate on `Hw` the platform
-    also owes what the legs' header lists (the host's behaviour, no undeclared bus master, no physical
-    observation): among these, the rows that partition timing hold only where the shared memory
-    controller, its DRAM banks and the interconnect are partitioned in time as well (and a timing flush
-    only where shared timing state is partitioned or held still), and the random source the probabilistic
-    legs draw from is fresh and independent, and a wrap operation whose wrapped key reveals neither key
-    (no field and no clause of `CryptoOk` carries it; the legs' wrap prose names the duty), and its cache
-    lines are 64 bytes (the model's flush and line words are 64-byte lines; only hardware with 64-byte lines,
-    or a target binding that compensates, instantiates it) — instantiation duties of the platform, named here
-    rather than modelled. `CryptoOk` is an idealisation over unbounded words (its injectivities, its perfect-secrecy
-    reachability and its key uniqueness alike); a realising hash and mac must be collision-resistant and
-    unforgeable at their uses (the microcode digest, the TPM measurement chain, the mac's datum binding). -/
+/-- The platform assumptions beyond `CryptoOk`: a page is a power of two words, every instruction takes
+    positive time, the unshared clock starts at zero and advances by every appended duration, devices write
+    coherently with the revocation of their translations flushing every cache, and eight aligned bytes
+    persist atomically. Beyond any predicate on `Hw` the platform also owes what the legs' header lists (the
+    host's behaviour, no undeclared bus master, no physical observation): timing-partition rows hold only
+    where the memory controller, DRAM banks and interconnect are time-partitioned too (a timing flush only
+    where shared timing state is partitioned or held still), the random source for the probabilistic legs is
+    fresh and independent, a wrap reveals neither key (no field or clause of `CryptoOk` carries it), and
+    cache lines are 64 bytes. `CryptoOk` idealises over unbounded words; a realising hash and mac must be
+    collision-resistant and unforgeable at their uses. -/
 def Hw.PlatformOk (h : Hw) : Prop :=
   h.CryptoOk ∧ (∃ k, h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v) ∧
     h.wall [] = 0 ∧ (∀ tl x, h.wall tl + x.2 ≤ h.wall (tl ++ [x])) ∧

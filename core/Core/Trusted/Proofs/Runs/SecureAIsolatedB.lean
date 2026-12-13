@@ -187,25 +187,26 @@ theorem enabledIso_aZState (j : Nat) (hj : j ≤ 10) (c : Ctx) :
       subst hc
       exact ⟨_, _, _, _, _, _, isoStepZFin⟩
 
-/-- Every domain flowing to level `0` is time-partitioned under `hwIso`. -/
-theorem obsTimeA_iso_cond : ∀ d, Flows (declIso.level d) 0 → hwIso.isolated d = true := by
-  intro d hd
-  by_cases hd0 : d = 0
-  · subst hd0
-    exact absurd hd (show ¬ Flows (1 : Nat) 0 from by decide)
-  · show (if d = 0 then false else true) = true
+/-- Every domain occurring in a timeline and flowing to level `0` is time-partitioned under `hwIso`:
+    the flowing domains are exactly those other than `0`, and those are partitioned. -/
+theorem obsTimeA_iso_cond (u : CSys) : ∀ p ∈ u.timeline, Flows (declIso.level p.2.1) 0 → hwIso.isolated p.2.1 = true := by
+  intro u p _ hd
+  by_cases hd0 : p.2.1 = 0
+  · rw [hd0] at hd
+    exact absurd hd (show ¬ Flows (declIso.level 0) 0 from by decide)
+  · show (if p.2.1 = 0 then false else true) = true
     rw [if_neg hd0]
 
 /-- The observer time of every secret state is `0`: its ticks stand in domain `0`, at level `1`. -/
 theorem obsTimeA_isoS (j : Nat) (hj : j ≤ 7) : obsTimeA declIso hwIso 0 (aSState j) = 0 := by
   unfold obsTimeA
-  rw [if_pos obsTimeA_iso_cond]
+  rw [if_pos (obsTimeA_iso_cond _)]
   interval_cases j <;> rfl
 
 /-- The observer time of every zeroed state is `0`, as in the secret run. -/
 theorem obsTimeA_isoZ (j : Nat) (hj : j ≤ 10) : obsTimeA declIso hwIso 0 (aZState j) = 0 := by
   unfold obsTimeA
-  rw [if_pos obsTimeA_iso_cond]
+  rw [if_pos (obsTimeA_iso_cond _)]
   interval_cases j <;> rfl
 
 /-- The change list of the secret run under the observer clock: context `0` throughout, at time `0`. -/

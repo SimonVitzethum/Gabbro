@@ -2,10 +2,7 @@ module
 
 public import Core.Trusted.Code
 
-/-
-  Transient execution of machine A and the choices that fit it, split out of `Code` so that file
-  stays within the size guard; the names are unchanged.
--/
+/- Transient execution of machine A and the choices that fit it, split out of `Code` for its size guard. -/
 
 @[expose] public section
 
@@ -34,14 +31,12 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
   | .current _ => (∃ r k off order ty width, code.instr l.pc = some (.load r k off order ty width)) ∧
       (hw.bufferSampling = true ∨ hw.specFollowsCode = false)
 
-/-- A transient execution of context `c` from the control `l` along the script `sc` of the hardware's
-    choices: instructions of the code run with the context's registers and the current memory, without any
-    architectural effect, and change only the state `w` of the timing cell, in `n` instructions; it passes a
-    fence unless the hardware has a speculation barrier, and its accesses read any word. The hardware may start it at any address and send it
-    anywhere, so it over-approximates every predictor. A load of it may be fed by a store the run made before
-    (`fw`, the words it stored and their values), as the store buffer forwards it. A clock read in it shows what
-    the clock shows (`tl` is the program's timeline), so the start and the length fix it. The script holds
-    every choice of the run and no value: the values follow from the state. -/
+/-- A transient execution of `c` from `l` along the script `sc`: instructions run with `c`'s registers and
+    current memory, without architectural effect, changing only the timing cell's state; it passes a fence
+    unless the hardware has a speculation barrier, and its accesses read any word. The hardware may start and
+    send it anywhere, over-approximating every predictor. A load may be fed by an earlier store of the run
+    (`fw`), as the store buffer forwards it. A clock read shows what the clock shows (`tl`), so start and
+    length fix it. The script holds every choice and no value: the values follow from the state. -/
 inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ctx × Nat)) :
     List (Loc × Nat) → Nat → Ctl → Nat → Nat → List TChoice → Prop where
   | stop {fw : List (Loc × Nat)} {l : Ctl} {w : Nat} : Transient code hw s c tl fw 0 l w w []
@@ -159,7 +154,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       code.instr (u.ctl c).pc = some i →
       Exec hw u.ref c (u.ctl c) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) i r l →
-      (∀ v, r = some (.clockRead c v) → hw.isolated (u.ref.dom c) = false → v = hw.wall u.timeline) →
+      (∀ v, r = some (.clockRead c v) → hw.isolated (u.ref.dom c) = false → v = hw.wall u.wallTimeline) →
       CStep code decl hw u (some (.act c r (visibleTo u.ref r)
           (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) (hw.timingCell (u.ref.dom c))
           (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i))))
@@ -167,14 +162,14 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
           upd u.ctl c l,
           upd u.uarch (hw.timingCell (u.ref.dom c))
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)),
-          u.timeline ++ [(c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))]⟩
+          u.timeline ++ [(c, (applyOpt u.ref r).dom c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))]⟩
   | env {u : CSys} {r : Step} :
       (¬ CodeFinal decl u ∨ r = .crash) → OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref r →
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch, u.timeline⟩
   | spec {u : CSys} {c : Ctx} {pc n w : Nat} {sc : List TChoice} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       pc = (u.ctl c).pc →
-      Transient code hw u.ref c u.timeline [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w sc →
+      Transient code hw u.ref c u.wallTimeline [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w sc →
       CStep code decl hw u (some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc)) ⟨u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline⟩
   | noise {u : CSys} {cell w : Nat} :
       ¬ CodeFinal decl u → hw.outsideTouches cell = true →

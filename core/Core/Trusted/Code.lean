@@ -251,9 +251,12 @@ structure CSys where
   ref : State
   ctl : Ctx → Ctl
   uarch : Nat → Nat
-  /-- The program's steps so far, each by its context and duration: what a clock that is not
-      time-partitioned depends on. -/
-  timeline : List (Ctx × Nat)
+  /-- The program's steps so far, each by its context, the domain it stood in at the tick, and its
+      duration: what a clock that is not time-partitioned depends on. -/
+  timeline : List (Ctx × Domain × Nat)
+
+/-- The wall-clock timeline of a run state: each tick by its context and duration, without its domain. -/
+def CSys.wallTimeline (u : CSys) : List (Ctx × Nat) := u.timeline.map fun p => (p.1, p.2.2)
 
 /-- The run is final when every started context of the program has ended. -/
 def CodeFinal (decl : Decl) (u : CSys) : Prop :=
