@@ -115,6 +115,45 @@ private meta def validSchema (env : Environment) (name : Name) : MetaM Bool := d
   | some schema => if isCoreConstant env name then isDefEq schema.type expected else pure false
   | none => pure false
 
+/-- Whether `e` reduces (default transparency) to the constant `True`. -/
+private meta def isTrueExpr (e : Expr) : MetaM Bool := do
+  let w ← whnf e
+  return w.getAppFn.constName? == some `True
+
+/-- The fields of a registry schema value that are the constant `True`: a schema field must
+    state the obligation it names, so a field weakened to `True` (with its entry rewritten to
+    match) is refused here, beside the pin on the schema itself. The schema applied to the
+    constructor is reduced and its statement fields read off; a schema value that does not
+    reduce to the structure constructors simply yields no `True` finding, and the pin on the
+    schema covers its text. -/
+private meta def schemaTrueFieldErrors (env : Environment) (schema : Name)
+    (ctor : Name) : MetaM (Array String) := do
+  let some (.defnInfo _) := env.find? schema | return #[]
+  let w ← whnf (mkApp (mkConst schema) (toExpr ctor))
+  let mut errors := #[]
+  for arg in w.getAppArgs do
+    let st ← whnf arg
+    if st.getAppFn.constName? == some ``RegistryStatements then
+      let fields := st.getAppArgs
+      let names := #[`acceptanceRule, `idealRule, `unitsAndCommutation,
+        `implementationRule, `preservation, `jointlySatisfiable]
+      let propsStart := if fields.size >= 9 then 3 else 2
+      for (field, value) in names.zip (fields.drop propsStart) do
+        if ← isTrueExpr value then
+          errors := errors.push
+            (s!"registry schema {schema} for {ctor} has the field {field} as True: " ++
+              "a schema field must state its obligation, never True")
+      match fields[propsStart - 1]? with
+      | some value =>
+        let rw ← whnf value
+        for sub in rw.getAppArgs do
+          if ← isTrueExpr sub then
+            errors := errors.push
+              (s!"registry schema {schema} for {ctor} has a True component in its " ++
+                "realization field: a schema field must state its obligation, never True")
+      | none => pure ()
+  return errors
+
 /-- Compares configured families with Lean's actual constructor lists. Each constructor must have one
     typed Core entry. Constructor-specific schemas extend a pinned family schema while retaining it
     for the other constructors. The schema selects source or internal origin. This guard checks coverage
@@ -150,7 +189,17 @@ public meta def registryErrors (families : Array RegistryFamily) (packetEntries 
     let schemaOK ← validSchema env family.schema
     unless schemaOK do
       errors := errors.push s!"invalid registry schema function {family.schema}"
+    unless pinNames.contains family.schema do
+      errors := errors.push
+        (s!"registry family schema {family.schema} for {info.name} is not pinned: " ++
+          "pin every family schema like a schema override")
+    unless pinNames.contains `Gabbro.Core.Waechter.registryPinRoot do
+      errors := errors.push
+        (s!"registry entries of {info.name} are not covered by a pinned collective root: " ++
+          "pin `Gabbro.Core.Waechter.registryPinRoot")
     let schemaFor := fun constructor => (overrides[constructor]?).getD family.schema
+    for ctor in info.ctors do
+      errors := errors ++ (← schemaTrueFieldErrors env (schemaFor ctor) ctor)
     let mut supplied : NameSet := {}
     for (ctor, entry) in family.entries do
       if !info.ctors.contains ctor then

@@ -14,7 +14,8 @@ namespace Gabbro.Core.S
 /-- What an instruction realises of the language, beyond what S shows itself; operands in registers are
     read when it runs. -/
 inductive SOp where
-  /-- The region `[base, base + size)` is handed to the thread, with a label, a kind and a purpose; its layout is read from the runtime size as eight-byte slots at every word offset. -/
+  /-- The region `[base, base + size)` is handed to the thread, with a label, a kind and a purpose; its layout is read
+  from the runtime size as eight-byte slots at every word offset. -/
   | alloc (base size : GReg) (label kind purpose : Nat)
   /-- The region at `base` ends: freed (`reuse`) or quarantined. -/
   | finishRegion (base : GReg) (reuse : Bool)

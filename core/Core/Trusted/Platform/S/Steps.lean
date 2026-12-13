@@ -14,7 +14,8 @@ public import Core.Trusted.Platform.S.Core
 namespace Gabbro.Core.S
 
 /-- Where a transient load takes a word the core may still hold: the stale entry `i` (a value memory held
-    before an update), the word `o` of the buffered store `p` of thread `j` (counted from the newest), the register `r` of thread `j`, the key of the
+    before an update), the word `o` of the buffered store `p` of thread `j` (counted from the newest), the register `r`
+    of thread `j`, the key of the
     address `a` in start `st`, zero, a value a co-resident party planted (load value injection), or the quotient
     or remainder of the last division the core completed, or the word at the address `a` as memory holds it now
     (a line resident in the cache, read through a mapping the reader does not hold: L1TF), or the flags of
@@ -93,11 +94,13 @@ inductive Exec (hw : SHw) (start : Nat) (m : Bytes) (t : Thread) : SInstr → Th
       Exec hw start m t (.store o s) { t.next with buf := t.buf ++ [⟨t.addr o, bytesOf (t.reg s)⟩] } m
   | alu (o : AluOp) (d s : GReg) :
       Exec hw start m t (.alu o d s)
-        { (t.set d (o.eval (t.reg d) (t.reg s))).next with flags := aluFlags (hw.imulFlags t.flags) o (t.reg d) (t.reg s) } m
+        { (t.set d (o.eval (t.reg d) (t.reg s))).next with flags := aluFlags (hw.imulFlags t.flags) o (t.reg d) (t.reg
+          s) } m
   | div (s : GReg) : t.reg s ≠ 0 → (t.reg .rdx * wordMod + t.reg .rax) / t.reg s < wordMod →
       Exec hw start m t (.div s)
         { ((t.set .rax ((t.reg .rdx * wordMod + t.reg .rax) / t.reg s)).set .rdx
-            ((t.reg .rdx * wordMod + t.reg .rax) % t.reg s)).next with flags := hw.divFlags t.flags (t.reg .rdx * wordMod + t.reg .rax) (t.reg s) } m
+            ((t.reg .rdx * wordMod + t.reg .rax) % t.reg s)).next with
+            flags := hw.divFlags t.flags (t.reg .rdx * wordMod + t.reg .rax) (t.reg s) } m
   | cmp (a b : GReg) : Exec hw start m t (.cmp a b) { t.next with flags := cmpFlags (t.reg a) (t.reg b) } m
   | jmp (k : Nat) : Exec hw start m t (.jmp k) { t with rip := k } m
   | jccTaken (cc : Cond) (k : Nat) : cc.holds t.flags = true → Exec hw start m t (.jcc cc k) { t with rip := k } m
@@ -112,11 +115,13 @@ inductive Exec (hw : SHw) (start : Nat) (m : Bytes) (t : Thread) : SInstr → Th
         { (t.set .rax (read64 m (t.addr o))).next with flags := cmpFlags (t.reg .rax) (read64 m (t.addr o)) } m
   | mfence : t.buf = [] → Exec hw start m t .mfence t.next m
   | hash (d a b : GReg) :
-      Exec hw start m t (.hash d a b) (t.afterRow (hw.undef t.rip t.flags (t.reg a) (t.reg b)) d (hw.hash (t.reg a) (t.reg b))) m
+      Exec hw start m t (.hash d a b) (t.afterRow (hw.undef t.rip t.flags (t.reg a) (t.reg b)) d (hw.hash (t.reg a)
+        (t.reg b))) m
   | setcc (d : GReg) (cc : Cond) :
       Exec hw start m t (.setcc d cc) (t.set d (word (t.reg d / 256 * 256 + if cc.holds t.flags then 1 else 0))).next m
   | mac (d k a : GReg) :
-      Exec hw start m t (.mac d k a) (t.afterRow (hw.undef t.rip t.flags 0 (t.reg a)) d (hw.mac (hw.keyOf (t.reg k) start) (t.reg a))) m
+      Exec hw start m t (.mac d k a) (t.afterRow (hw.undef t.rip t.flags 0 (t.reg a)) d (hw.mac (hw.keyOf (t.reg k)
+        start) (t.reg a))) m
   | lfence : Exec hw start m t .lfence t.next m
 
 /-- The words of the 64-byte line of the address `a`, as records of kind `3`: a prefetcher that follows values
@@ -171,20 +176,24 @@ def SInstr.encodable : SInstr → Bool
     choice names one, with a source that holds a word the core forwards. -/
 def SpecStep.Fits (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat → Src → Option Nat) (start : Nat)
     (t : Thread) (m : Bytes) : SpecStep → Prop
-  | .exec => ∃ i t' m', code t.rip = some i ∧ i.encodable = true ∧ (i = .lfence → hw.specBarrier = false) ∧ i ≠ .syscall ∧
+  | .exec => ∃ i t' m', code t.rip = some i ∧ i.encodable = true ∧ (i = .lfence → hw.specBarrier = false) ∧ i ≠ .syscall
+    ∧
       (∀ d k a, i = .mac d k a → hw.specBarrier = false ∨ hw.specFollowsCode = false) ∧ Exec hw start m t i t' m'
   | .redirect _ => hw.specFollowsCode = false
   | .sls => ∃ k, code t.rip = some (.jmp k)
   | .branch target => ∃ cc k, code t.rip = some (.jcc cc k) ∧ (target = k ∨ target = t.rip + 1)
   | .bypass _ => hw.doit = false ∧ ∃ d o, code t.rip = some (.load d o) ∧ o.encodable = true
   | .skip => code t.rip = some .mfence
-  | .sample src => (∃ d o v, code t.rip = some (.load d o) ∧ o.encodable = true ∧ v < 2 ^ 64 ∧ samp (some (t.addr o)) src = some v) ∨
-      ∃ o r v, (code t.rip = some (.xchg o r) ∨ code t.rip = some (.cmpxchg o r)) ∧ o.encodable = true ∧ v < 2 ^ 64 ∧ samp (some (t.addr o)) src = some v
+  | .sample src => (∃ d o v, code t.rip = some (.load d o) ∧ o.encodable = true ∧ v < 2 ^ 64 ∧ samp (some (t.addr o))
+    src = some v) ∨
+      ∃ o r v, (code t.rip = some (.xchg o r) ∨ code t.rip = some (.cmpxchg o r)) ∧ o.encodable = true ∧ v < 2 ^ 64 ∧
+        samp (some (t.addr o)) src = some v
   | .xchg => ∃ o r, code t.rip = some (.xchg o r) ∧ o.encodable = true
   | .cmpxchg => ∃ o r, code t.rip = some (.cmpxchg o r) ∧ o.encodable = true
   | .clflush => ∃ o, code t.rip = some (.clflush o) ∧ o.encodable = true
   | .divFault qs vs => ∃ r q v, code t.rip = some (.div r) ∧
-      ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) ∧ q < 2 ^ 64 ∧ v < 2 ^ 64 ∧ samp none qs = some q ∧
+      ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) ∧ q < 2 ^ 64 ∧ v < 2 ^ 64 ∧ samp none qs
+        = some q ∧
       samp none vs = some v
   | .pastCall => code t.rip = some .syscall
 
@@ -197,7 +206,8 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
     Thread → Bytes → List SpecStep → List (Nat × Nat × Nat) → Prop where
   | stop (t : Thread) (m : Bytes) : Transient code hw samp start t m [] []
   | exec {t t' : Thread} {m m' : Bytes} {i : SInstr} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
-      code t.rip = some i → i.encodable = true → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall → (∀ d k a, i = .mac d k a → hw.specBarrier = false ∨ hw.specFollowsCode = false) →
+      code t.rip = some i → i.encodable = true → (i = .lfence → hw.specBarrier = false) → i ≠ .syscall → (∀ d k a, i =
+        .mac d k a → hw.specBarrier = false ∨ hw.specFollowsCode = false) →
       Exec hw start m t i t' m' →
       Transient code hw samp start t' m' sc rest → Transient code hw samp start t m (.exec :: sc) (i.micro t m ++ rest)
   | redirect {t : Thread} {m : Bytes} {target : Nat} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
@@ -212,9 +222,11 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       code t.rip = some (.jcc cc k) → (target = k ∨ target = t.rip + 1) →
       Transient code hw samp start { t with rip := target } m sc rest →
       Transient code hw samp start t m (.branch target :: sc) ((4, t.rip, if cc.holds t.flags then 1 else 0) :: rest)
-  | bypass {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} (nb : Nat) :
+  | bypass {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} (nb : Nat)
+    :
       hw.doit = false → code t.rip = some (.load d o) → o.encodable = true →
-      Transient code hw samp start (t.set d (read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o))).next m sc rest →
+      Transient code hw samp start (t.set d (read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o))).next m
+        sc rest →
       Transient code hw samp start t m (.bypass nb :: sc) ((0, t.addr o, 0) ::
         (3, read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o), 0) ::
         (lineWords ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o) ++ rest))
@@ -224,7 +236,8 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
   /-- A load takes a word the core may still hold, from the source the script names: a value memory held
       before an update, or a store in the buffer of any thread, forwarded to another address or sampled from the
       buffers of the core. -/
-  | sample {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} (src : Src)
+  | sample {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} (src :
+    Src)
       (v : Nat) :
       code t.rip = some (.load d o) → o.encodable = true → v < 2 ^ 64 → samp (some (t.addr o)) src = some v →
       Transient code hw samp start (t.set d (word v)).next m sc rest →

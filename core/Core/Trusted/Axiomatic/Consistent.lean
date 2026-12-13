@@ -56,7 +56,8 @@ def guaranteeCount : Nat := 19
     refused program (`¬ M.accepts p`, with `M.rowsHold p h`) has an `execsB` execution that breaks that
     leg, without the satisfies-all-others condition. -/
 def GuaranteesIndependent : Prop :=
-  ∀ k, k < guaranteeCount → ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
+  ∀ k, k < guaranteeCount → ∃ (x : Execution) (d : Option Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) →
+    Bool)
     (outside : Gabbro.Core.Ref.Ctx → Bool),
     (∀ j, j < guaranteeCount → j ≠ k → (GuaranteeList x d budget recover outside)[j]!) ∧
       ¬ (GuaranteeList x d budget recover outside)[k]!
@@ -65,7 +66,8 @@ def GuaranteesIndependent : Prop :=
     chosen freely per event kind. -/
 def EveryEventOccurs : Prop :=
   ∀ e : Ev, ∃ (x : Execution) (d : Nat) (budget : Nat → Option Nat) (recover : (Nat → Nat) → Bool)
-    (outside : Gabbro.Core.Ref.Ctx → Bool), Consistent x d budget recover outside ∧ ∃ i f, x.event i = some f ∧ f.ctorIdx = e.ctorIdx
+    (outside : Gabbro.Core.Ref.Ctx → Bool), Consistent x d budget recover outside ∧ ∃ i f, x.event i = some f ∧
+      f.ctorIdx = e.ctorIdx
 
 /-- B's guarantee predicates are not degenerate: they are independent over abstract executions, and every
     kind of event occurs in a consistent run, the parameters chosen freely per witness in both. -/

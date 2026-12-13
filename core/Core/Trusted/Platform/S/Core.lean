@@ -12,7 +12,8 @@ public import Mathlib.Data.Nat.Basic
   bytes is the assembler's part. S knows no devices and no capabilities. A thread may run ahead transiently
   (`Transient`): past a conditional jump the way the predictor says, to any address it predicts, past its own
   buffered stores and past a system call, until an `lfence` where the hardware makes it a barrier, or any point; what
-  its instructions touch and compute then stays measurable although the run is undone. A party outside the program may write any byte at any time (which
+  its instructions touch and compute then stays measurable although the run is undone. A party outside the program may
+  write any byte at any time (which
   bytes a confined party may write is the host contract's: the regions given to it, `OutsideKeeps`).
   S has no page faults, unmapping or protection change: memory is total, the generic contract offers no such
   call, and an access outside every mapped region is refused by the legs (`MemSafe`).
@@ -280,10 +281,14 @@ structure SHw where
   /-- The word `syscall` leaves in `r11`: exactly `Flags.rflagsWord` of the flags (`hwOkS` binds it), the
       architectural flag bits and no operand. -/
   rflags : Flags → Nat
-  /-- Whether the processor runs arithmetic and comparisons in time independent of their operands, and memory accesses in time independent of the
-      words they move (the row `dataIndependent` selects it); the addresses of accesses, the directions of conditional jumps, the operands of
-      divisions and of unkeyed hashes stay observed regardless. Time in cycles being data-independent does not hold its frequency fixed, nor switch
-      off a prefetcher that follows values (Hertzbleed learns the Hamming weight from the clock frequency alone), so the observer filter needs the two
+  /-- Whether the processor runs arithmetic and comparisons in time independent of their operands, and memory accesses
+  in time independent of the
+      words they move (the row `dataIndependent` selects it); the addresses of accesses, the directions of conditional
+      jumps, the operands of
+      divisions and of unkeyed hashes stay observed regardless. Time in cycles being data-independent does not hold its
+      frequency fixed, nor switch
+      off a prefetcher that follows values (Hertzbleed learns the Hamming weight from the clock frequency alone), so the
+      observer filter needs the two
       fields after it as well. -/
   doit : Bool
   /-- Whether the clock frequency is fixed independently of the data executed (no frequency channel). -/
@@ -338,9 +343,12 @@ def shwZero : SHw where
   pageBytes := 4096
   splitDetect := false
 
-/-- The contract of the operating system for system calls: for call `n` with arguments `args` and the memory as the thread reads it, the results it
-    may return, the stores it may make into the thread's memory, whether the call starts a thread (at the instruction and with the stack the contract
-    names), and whether it ends the calling thread. Which calls are the program's inputs, outputs and mappings of memory its rules say (`SysIO`). -/
+/-- The contract of the operating system for system calls: for call `n` with arguments `args` and the memory as the
+thread reads it, the results it
+    may return, the stores it may make into the thread's memory, whether the call starts a thread (at the instruction
+    and with the stack the contract
+    names), and whether it ends the calling thread. Which calls are the program's inputs, outputs and mappings of memory
+    its rules say (`SysIO`). -/
 structure Os where
   /-- `answer n args view mapped r ps`: with the ranges mapped in this start (`mapped`, which the host sees as
       its own mappings) and the memory as the thread reads it, the call may return `r` and make the stores `ps`. -/
@@ -362,9 +370,12 @@ structure Os where
       registers, as `clone` does, or set any others), so a program may rely on none of them. -/
   spawnRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat
   spawnFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags
-  /-- The thread the call forces out, if any (a hypervisor's forced guest exit; a call that names its own thread has no step, as a context that
-      preempts itself has none on A): it ends between two of its instructions, and the exit drains its store buffer into memory (an exit serialises
-      the processor it runs on), before the call returns: the host contract makes the stop synchronous (a host whose stop only signals the thread
+  /-- The thread the call forces out, if any (a hypervisor's forced guest exit; a call that names its own thread has no
+  step, as a context that
+      preempts itself has none on A): it ends between two of its instructions, and the exit drains its store buffer into
+      memory (an exit serialises
+      the processor it runs on), before the call returns: the host contract makes the stop synchronous (a host whose
+      stop only signals the thread
       keeps no contract with a stop call). -/
   stops : Nat → List Nat → Option Nat := fun _ _ => none
   /-- The registers and flags the first thread of start `n` (after `n` crashes) begins with. -/
@@ -376,7 +387,8 @@ structure Os where
   callRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat := fun _ _ regs _ => regs
   callFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags := fun _ _ _ f => f
   /-- The calls that block (a blocking input or output): the thread waits (`SStep.wait`, `blocked`) until an
-      outside act makes exactly this call ready (`SStep.outsideOffer`) and answers only with its answer (`SStep.call`). -/
+      outside act makes exactly this call ready (`SStep.outsideOffer`) and answers only with its answer (`SStep.call`).
+      -/
   blocks : Nat → List Nat → Bool := fun _ _ => false
   /-- The ranges a call maps memory into, as the contract classifies them: the machine zeroes a fresh range
       (bytes the host backs persistently keep their contents) and keeps host-chosen ranges apart. -/

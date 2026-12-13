@@ -73,7 +73,8 @@ def beforeHwS (h : List SChoice) : List SChoice :=
 /-- What the adversary at `ℓ` sees of a step: every choice it makes and no secret. Which thread acts; of a
     system call that is no input, the host's answer and stores (the host's choice); which question an input
     asks, and the answers to questions whose declared label is within `ℓ` (as A's `pickOf` shows them; a
-    random or private question has a label above the lowest and above every outside party's clearance); every step of the hardware; and of a transient run its whole script (where
+    random or private question has a label above the lowest and above every outside party's clearance); every step of
+    the hardware; and of a transient run its whole script (where
     it goes, how far, which source each sampled word comes from) and the source of every sample of a party
     sharing the core, never the values they show; the writes of the
     parties outside the program, with the value only where the party's label is within `ℓ`. Never an address
@@ -201,11 +202,13 @@ def ProbGuaranteesS : Prop :=
       probS img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, img.decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ m,
       probS img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ ε) ∧
-    (∀ c b, img.decl.expected c = some b → ∀ m, expS img os hw A (fun h => (stepsOfS img os c (beforeHwS h) : ℚ)) m ≤ b) ∧
+    (∀ c b, img.decl.expected c = some b → ∀ m, expS img os hw A (fun h => (stepsOfS img os c (beforeHwS h) : ℚ)) m ≤ b)
+      ∧
     (∀ q p r A' ℓ, img.decl.privacy q = some (p, r) → ValidS img os hw A' → NeighbourS img q A A' →
       BlindS img os hw ℓ A A → BlindS img os hw ℓ A' A' → PayloadBlindS img os hw ℓ A → PayloadBlindS img os hw ℓ A' →
       ∀ m (T : List SObs × List (Nat → Prop) × List ((Nat × Nat × Nat) × List Nat) → Prop),
-        probS img os hw A (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)), enabledSeenS img os hw (beforeHwS h),
+        probS img os hw A (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)), enabledSeenS img os hw (beforeHwS
+          h),
           outsS img os (beforeHwS h))) m ≤
           (p : ℚ) / r * probS img os hw A' (fun h => T (observe img hw ℓ (traceOf os (beforeHwS h)),
             enabledSeenS img os hw (beforeHwS h), outsS img os (beforeHwS h))) m) ∧

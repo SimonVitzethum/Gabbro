@@ -2,8 +2,10 @@ module
 
 public import Core.Trusted.Axiomatic.Execution
 
-/- The memory guarantees of machine B, stated over the event graph: spatial and temporal safety of every use of a cell, disjoint allocations, race freedom in the C11
-   sense, answers that are still current, no leak of a handle at the end of a context, confinement of grants, and erasure. -/
+/- The memory guarantees of machine B, stated over the event graph: spatial and temporal safety of every use of a cell,
+disjoint allocations, race freedom in the C11
+   sense, answers that are still current, no leak of a handle at the end of a context, confinement of grants, and
+   erasure. -/
 
 @[expose] public section
 
@@ -11,7 +13,8 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- Event `i` uses the handle `h` of the context `c`: an access, a free, a quarantine, a protect, a cryptographic operation, a wrap, an erase, a persist, a revoke or a comparison. -/
+/-- Event `i` uses the handle `h` of the context `c`: an access, a free, a quarantine, a protect, a cryptographic
+operation, a wrap, an erase, a persist, a revoke or a comparison. -/
 def Ev.Uses : Ev → Ctx → Handle → Prop
   | .access h e .., c, h' => h' = h ∧ e.ctx = c
   | .free c h .., c', h' => c' = c ∧ h' = h
@@ -25,7 +28,8 @@ def Ev.Uses : Ev → Ctx → Handle → Prop
   | .ctEq c a b _ _ _, c', h' => c' = c ∧ (h' = a ∨ h' = b)
   | _, _, _ => False
 
-/-- A word an event reads from memory besides an access: a word a comparison compares, the nonce of a cryptographic operation, as A's `Step.ReadsMem`. -/
+/-- A word an event reads from memory besides an access: a word a comparison compares, the nonce of a cryptographic
+operation, as A's `Step.ReadsMem`. -/
 def Ev.ReadsMem : Ev → Nat → Prop
   | .ctEq _ a b _ _ _, l => l = a.base ∨ l = b.base
   | .crypto _ _ (some (n, _)) .., l => l = n
@@ -46,7 +50,8 @@ def SpatialAccess (x : Execution) : Prop :=
       h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
       (e.kind.writes = true → kind ≠ .code)
 
-/-- Spatial safety of comparisons: a comparison compares the base words of two cells of positive size created before the comparison, so neither word lies outside its cell. -/
+/-- Spatial safety of comparisons: a comparison compares the base words of two cells of positive size created before the
+comparison, so neither word lies outside its cell. -/
 def SpatialCompare (x : Execution) : Prop :=
   ∀ i c a b dur fa fb, x.event i = some (.ctEq c a b dur fa fb) → ∀ h, h = a ∨ h = b →
     ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧ 0 < size ∧ n < i
@@ -54,7 +59,9 @@ def SpatialCompare (x : Execution) : Prop :=
 /-- Spatial safety: accesses and comparisons stay inside the cells of their handles. -/
 def Spatial (x : Execution) : Prop := SpatialAccess x ∧ SpatialCompare x
 
-/-- Temporal safety: every event that uses a handle (other than a grant or a share, see `Confined` and `SharesConfined`) uses a held handle of a cell alive at that event, a wrap destination and a cryptographic nonce cell are held and alive there too; a cell is ended at most once, and a cell is created once. -/
+/-- Temporal safety: every event that uses a handle (other than a grant or a share, see `Confined` and `SharesConfined`)
+uses a held handle of a cell alive at that event, a wrap destination and a cryptographic nonce cell are held and alive
+there too; a cell is ended at most once, and a cell is created once. -/
 def Temporal (x : Execution) : Prop :=
   (∀ i ev c h, x.event i = some ev → ev.Uses c h → x.Holds c h i ∧ x.LiveAt i h.base h.gen) ∧
   (∀ i c key dest, x.event i = some (.wrap c key dest) →
@@ -80,15 +87,18 @@ def Disjoint (x : Execution) : Prop :=
     0 < s1 ∧ 0 < s2 ∧ ((∃ f, x.Frees f b1 g1 ∧ Hb x f b) ∨ (∃ f, x.Frees f b2 g2 ∧ Hb x f a) ∨ x.CrashBetween a b ∨
       x.CrashBetween b a)
 
-/-- Race freedom: two conflicting accesses of different contexts, one of which writes and one of which is non-atomic, are ordered by happens-before. -/
+/-- Race freedom: two conflicting accesses of different contexts, one of which writes and one of which is non-atomic,
+are ordered by happens-before. -/
 def RaceFree (x : Execution) : Prop :=
   ∀ i j h1 e1 a1 d1 h2 e2 a2 d2, x.event i = some (.access h1 e1 a1 d1) →
     x.event j = some (.access h2 e2 a2 d2) → e1.ctx ≠ e2.ctx → e1.loc = e2.loc →
     (e1.kind.writes = true ∨ e2.kind.writes = true) → (e1.order.atomic = false ∨ e2.order.atomic = false) →
     Hb x i j ∨ Hb x j i
 
-/-- Erasures and the words of comparisons, nonces and wraps are ordered: an access through a handle and an erasure of its cell are ordered by happens-before, so no
-    access sees or leaves half-erased data; and a word a comparison, a nonce or a wrap touches is ordered by happens-before with every access or other such event
+/-- Erasures and the words of comparisons, nonces and wraps are ordered: an access through a handle and an erasure of
+its cell are ordered by happens-before, so no
+    access sees or leaves half-erased data; and a word a comparison, a nonce or a wrap touches is ordered by
+    happens-before with every access or other such event
     that writes it and with every erasure of its cell, as A's race freedom orders them. -/
 def ErasesOrdered (x : Execution) : Prop :=
   (∀ i j h e a d c h', x.event i = some (.access h e a d) → x.event j = some (.erase c h') → h'.base = h.base →
@@ -102,7 +112,8 @@ def ErasesOrdered (x : Execution) : Prop :=
     (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧ l < h.base + size) →
     Hb x i j ∨ Hb x j i
 
-/-- The answer `a` is the current answer to its question at event `i`: it is an answer that happened before `i`, and no other answer to the same question for the
+/-- The answer `a` is the current answer to its question at event `i`: it is an answer that happened before `i`, and no
+other answer to the same question for the
     same context lies between. -/
 def Execution.Current (x : Execution) (a i : Nat) : Prop :=
   ∃ c m, x.event a = some (.recv c m) ∧ Hb x a i ∧ ¬ x.CrashBetween a i ∧
@@ -140,9 +151,12 @@ def NoLeak (x : Execution) : Prop :=
 def Confined (x : Execution) : Prop :=
   ∀ i c d h a, x.event i = some (.grant c d h a) → x.Holds c h i ∧ x.LiveAt i h.base h.gen
 
-/-- Reads-from is real for the reads that name their source: an access that names the event it reads from names a write access to the same address, or an allocation
-    or erasure that set it to zero, or a fault that set the word, each occurring before it and none of them happening after it, and the value it returns is the one
-    written there. A plain read (`rf = none`) is not bound by this leg over abstract executions; on code runs its value is tied by `Runtime` and the reading of the
+/-- Reads-from is real for the reads that name their source: an access that names the event it reads from names a write
+access to the same address, or an allocation
+    or erasure that set it to zero, or a fault that set the word, each occurring before it and none of them happening
+    after it, and the value it returns is the one
+    written there. A plain read (`rf = none`) is not bound by this leg over abstract executions; on code runs its value
+    is tied by `Runtime` and the reading of the
     code (`ReadValue`). A run that breaks this is still a run of B; it violates this guarantee. -/
 def ReadsFromReal (x : Execution) : Prop :=
   ∀ j h e a d i, x.event j = some (.access h e a d) → e.rf = some i →
@@ -151,8 +165,10 @@ def ReadsFromReal (x : Execution) : Prop :=
     (x.Zeroes i e.loc ∧ i < j ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = 0)) ∨
     (∃ v, x.Faults i e.loc v ∧ i < j ∧ ¬ Hb x j i ∧ (e.kind = .read → e.value = v))
 
-/-- A crash ends the memory of its start, as on S and in A: an event of a program context uses, grants or shares no handle to a cell created before a crash that lies
-    between the creation and the event (the durable cell is created again after a crash, and keeps its contents); and every cell that overlaps the durable region the
+/-- A crash ends the memory of its start, as on S and in A: an event of a program context uses, grants or shares no
+handle to a cell created before a crash that lies
+    between the creation and the event (the durable cell is created again after a crash, and keeps its contents); and
+    every cell that overlaps the durable region the
     text declares (`dur`: word address and number of words) is that region. -/
 def CrashScoped (x : Execution) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : Prop :=
   (∀ i e c h, x.event i = some e → (e.Uses c h ∨ (∃ d a, e = .grant c d h a) ∨ ∃ d, e = .share c d h) →

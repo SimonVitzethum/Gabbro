@@ -54,7 +54,8 @@ def exchanges (img : SImage) (tr : STrace) (c : Nat) : List (Bool × Nat × Nat 
 
 /-- Everything the contexts sent and received, in order, each with its context: what the system calls of the
     trace exchanged with the outside, the memory sent with an output included, every forced exit of a started
-    thread of another context (of one that ended by itself as well: forcing it out changes nothing) (as `Goal.aExchangesAll`: an input on channel `2` naming the context forced out),
+    thread of another context (of one that ended by itself as well: forcing it out changes nothing) (as
+    `Goal.aExchangesAll`: an input on channel `2` naming the context forced out),
     and every crash (as `Ref.crashExchange`: context `0`, an input on channel `1`, which no input uses); a
     trap is coded on channel `3`, which no input uses either, and A has no trap image, so the exchange
     equality forbids traps in forward runs. -/
@@ -89,7 +90,8 @@ def detection (img : SImage) (tr : STrace) (c p : Nat) : Option Nat :=
 /-- The steps of the environment and the hardware a fault-free run that stands for a run with faults must take
     alike, in order: those of `envSeq` but its faults of memory, and the write-backs of the cache (as A's and
     B's `envUpTo`). Not fixed: where these steps fall between the steps of the program, and the places of the
-    program's own cells, but where a write of a confined party or a store of the host lands. A step of the environment after the last detection (of any context) is not compared:
+    program's own cells, but where a write of a confined party or a store of the host lands. A step of the environment
+    after the last detection (of any context) is not compared:
     the contexts that detected follow their fault logic and the environment answers it; so a confined party's
     write before the last detection into a window only fault logic opened has no fault-free counterpart, and
     such a program fails this leg. -/
@@ -169,7 +171,8 @@ def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : N
       RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v) ∧
     (∀ i i' j' v v', i < i' → SendsOn (imgs e.1) (trs e.1) i e.2.1 v → SendsOn (imgs e.1) (trs e.1) i' e.2.1 v' →
       dlv e.1 i' = some j' → ∃ j, dlv e.1 i = some j ∧ j < j') ∧
-    ∀ j v, RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v → ∃ i, dlv e.1 i = some j ∧ SendsOn (imgs e.1) (trs e.1) i e.2.1 v) ∧
+    ∀ j v, RecvsOn (imgs e.2.2.1) (trs e.2.2.1) j e.2.2.2 v → ∃ i, dlv e.1 i = some j ∧ SendsOn (imgs e.1) (trs e.1) i
+      e.2.1 v) ∧
   ∃ rank : Nat → Nat → Nat, (∀ k i j, k < n → i < j → j < (trs k).length → rank k i < rank k j) ∧
     ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i j v, dlv e.1 i = some j → SendsOn (imgs e.1) (trs e.1) i e.2.1 v →
       rank e.1 i < rank e.2.2.1 j
@@ -280,7 +283,8 @@ def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n :
     between crashes of an end's program the messages over its link walk its session from the start state
     again, as each end sees them (as in A and B, whatever the order of the links);
     and when moreover the links go up from lower to higher programs, a thread of a program that has not exited
-    (in the state after the last step of its trace) advances again in an extension of the system run without a crash, a fault or a glitch
+    (in the state after the last step of its trace) advances again in an extension of the system run without a crash, a
+    fault or a glitch
     that keeps every delivery, unless it waits on a link whose every send has arrived (`WaitsOnS`); and every group of
     threads that each wait on a link from another member's program (as A's and B's groups) has a member that
     advances in such an extension; and, as in A and B, when the links go up, on every fair infinite chain

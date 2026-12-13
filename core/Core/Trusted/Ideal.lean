@@ -73,7 +73,8 @@ inductive Path (M : Impl) (P : M.State → Option M.Label → Prop) : M.State �
 /-- Context `c` is at the end of a unit in `t`: every step it can take there is visible. -/
 def Done (M : Impl) (c : Nat) (t : M.State) : Prop :=
   ∀ l u, M.step t l u → M.actor t l = some c → M.visible l = true
-/-- A unit of `c`: its steps, errors striking inside, probes of `c` and peeks, at most one visible, ending at a unit end. -/
+/-- A unit of `c`: its steps, errors striking inside, probes of `c` and peeks, at most one visible, ending at a unit
+end. -/
 def IsUnit (M : Impl) (c : Nat) (s : M.State) (ls : List (Option M.Label)) (t : M.State) : Prop :=
   Path M (fun s l => M.actor s l = some c ∧ M.error l = false ∨
     M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c ∨ M.peek l = true)) s ls t ∧
@@ -117,10 +118,12 @@ inductive Hoist (M : Impl) : List (Option M.Label) → List (Option M.Label) →
   | refl (l : List (Option M.Label)) : Hoist M l l
   | swap {a b : List (Option M.Label)} {e x : Option M.Label} : M.error e = true → M.visible e = false →
       M.endsAll x = false → (∀ c, M.strikes e = some c → (∀ s, M.actor s x ≠ some c) ∧ M.forces x ≠ some c) →
-      (∀ a, M.faultLoc e = some a → M.touches x a = false) → (∀ c, M.strikes e = some c → M.probe x ≠ some c) → Hoist M (a ++ e :: x :: b) (a ++ x :: e :: b)
+      (∀ a, M.faultLoc e = some a → M.touches x a = false) → (∀ c, M.strikes e = some c → M.probe x ≠ some c) → Hoist M
+        (a ++ e :: x :: b) (a ++ x :: e :: b)
   | late {a b : List (Option M.Label)} {e x : Option M.Label} : M.error e = true → M.visible e = false →
       M.endsAll x = false → (∀ c, M.strikes e = some c → (∀ s, M.actor s x ≠ some c) ∧ M.forces x ≠ some c) →
-      (∀ a, M.faultLoc e = some a → M.touches x a = false) → (∀ c, M.strikes e = some c → M.probe x ≠ some c) → Hoist M (a ++ x :: e :: b) (a ++ e :: x :: b)
+      (∀ a, M.faultLoc e = some a → M.touches x a = false) → (∀ c, M.strikes e = some c → M.probe x ≠ some c) → Hoist M
+        (a ++ x :: e :: b) (a ++ e :: x :: b)
   | probe {a b : List (Option M.Label)} {e x : Option M.Label} {c : Nat} : M.probe e = some c →
       M.visible e = false → M.error x = false → M.peek x = false → M.probeTouches e x = false →
       (∀ s, M.actor s x ≠ some c) → M.forces x ≠ some c → M.endsAll x = false →
@@ -134,7 +137,8 @@ inductive Hoist (M : Impl) : List (Option M.Label) → List (Option M.Label) →
     step after which its context is not `Done`, right before a visible step of the same context). -/
 def RunWithUnit (M : Impl) (s : M.State) : Prop :=
   ∃ ls₁ s₁ l₁ s₂ l₂ s₃ ls₂ t c, Path M (fun _ _ => True) s ls₁ s₁ ∧ M.step s₁ l₁ s₂ ∧ M.actor s₁ l₁ = some c ∧
-    M.visible l₁ = false ∧ M.error l₁ = false ∧ ¬ Done M c s₂ ∧ M.step s₂ l₂ s₃ ∧ M.actor s₂ l₂ = some c ∧ M.visible l₂ = true ∧
+    M.visible l₁ = false ∧ M.error l₁ = false ∧ ¬ Done M c s₂ ∧ M.step s₂ l₂ s₃ ∧ M.actor s₂ l₂ = some c ∧ M.visible l₂
+      = true ∧
     Path M (fun _ _ => True) s₃ ls₂ t ∧ ∀ c, Done M c t
 /-- Every run from `s` shows the shown labels of some ideal run from `s` ending in an equivalent state,
     leaving suspended only contexts the run leaves inside a unit (`Hoist` for errors and probes). -/

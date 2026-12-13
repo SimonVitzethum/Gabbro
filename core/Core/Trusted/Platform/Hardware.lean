@@ -12,7 +12,8 @@ public import Mathlib.Data.Nat.Pairing
   (an IOMMU or the host's memory protection) and the hash function. Fairness of hardware and host is not a
   field: it is a property of a run (`FairRun`), and the progress leg ranges over fair runs only. A row of the
   catalogue is a named property of hardware choices; a program selects rows, and the goal assumes the
-  selected rows of the one fixed catalogue `catalogue` defined here, with the named assumptions of `Goal.Legs`. The model of the language selects
+  selected rows of the one fixed catalogue `catalogue` defined here, with the named assumptions of `Goal.Legs`. The
+  model of the language selects
   rows; it never writes one, and no goal theorem chooses its own catalogue.
 -/
 
@@ -66,7 +67,8 @@ structure Hw where
   confined : Ctx → Bool
   /-- The memory may change a word by itself (radiation, row hammering, wear). -/
   faults : Bool
-  /-- Registers and execution units may change a value by themselves (a flipped bit in a register or in the result of an instruction). -/
+  /-- Registers and execution units may change a value by themselves (a flipped bit in a register or in the result of an
+  instruction). -/
   cpuFaults : Bool
   /-- The hardware or the host may stop the machine (a power loss, a reset, the host ending the program);
       the scheduler and the outside never can. -/
@@ -194,12 +196,15 @@ def allocWords (ins : Instr) (v : View) : Nat := match ins with
     one, is invalidated and the writes the IOMMU translated before are drained, which stock VFIO does not do);
     kind 1 makes the clock of domain `arg` show its own elapsed time; kind 2 gives domain `arg` a timing cell
     that no other domain and not the outside uses (rows 1 and 2 hold only of hardware whose shared memory
-    controller, DRAM banks and interconnect are partitioned in time too, as row 14 names); kind 3 is reliable memory under a named defence (error correction, refresh
+    controller, DRAM banks and interconnect are partitioned in time too, as row 14 names); kind 3 is reliable memory
+    under a named defence (error correction, refresh
     against row hammering): memory holds what was written; kind 4 bounds the duration of every instruction by
     `arg`, that of an allocation by `arg` per word it clears (a worst-case execution time; an erasure, a
     persist or a revocation of a large cell acts on all of it, so the row holds only of hardware that does
-    that within `arg` too, and a send or a take only with a host of bounded latency; a bound of zero would describe only hardware whose instructions take no
-    time, which no processor is, so it holds of no hardware); kind 5 is timing independent of values (data-independent timing
+    that within `arg` too, and a send or a take only with a host of bounded latency; a bound of zero would describe only
+    hardware whose instructions take no
+    time, which no processor is, so it holds of no hardware); kind 5 is timing independent of values (data-independent
+    timing
     with store bypass, predictive store forwarding and value-following prefetch switched off, at a frequency
     that does not follow the data: a fixed clock, so no power-dependent frequency scaling shows a Hamming
     weight): durations and the timing
@@ -211,7 +216,8 @@ def allocWords (ins : Instr) (v : View) : Nat := match ins with
     size (the row leaves the time of each of these free to follow every register: a program under the row holds
     no secret in a register at such an instruction that it must keep from the timing); where the
     core samples its buffers the timing state may still show values; kind 6 makes
-    every constant-time comparison take exactly `arg`, never zero; kind 7 is reliable registers and execution units under
+    every constant-time comparison take exactly `arg`, never zero; kind 7 is reliable registers and execution units
+    under
     a named defence (lockstep cores, hardened logic); kind 8 is a machine that never stops by itself
     (uninterrupted power, a host that never ends the program); kind 9 is multi-copy-atomic hardware; kind 10
     is a speculation barrier with every fence (on AMD only where `lfence` is made dispatch-serialising, MSR
@@ -228,7 +234,8 @@ def allocWords (ins : Instr) (v : View) : Nat := match ins with
     program's pages through the host's speculation); kind 14 is a timing flush (`flushTiming` leaves the timing
     cell in one state, whatever it held and whatever the instruction shows, and takes one duration; what the
     flush does to caches, predictors, TLBs and buffers beyond the timing cell is not part of this row — a
-    program that relies on buffered copies being gone needs the speculation rows as well). It holds only of hardware whose
+    program that relies on buffered copies being gone needs the speculation rows as well). It holds only of hardware
+    whose
     timing cells are state of one core: every state shared between cores (the last-level cache, DRAM row
     buffers, frequency scaling) is partitioned between the domains or held still (row `partitioned`, cache
     colouring, fixed frequency), since no flush of a core resets it; RISC-V, without a standard flush, has no
@@ -248,12 +255,14 @@ def catalogue (i : Nat) : Row :=
   | 4 => ⟨"bounded", fun h => 0 < i / 16 ∧ ∀ ins w v, h.dur ins w v ≤ i / 16 * (1 + allocWords ins v)⟩
   | 5 => ⟨"dataIndependent", fun h =>
       ((∀ ins w v v', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
-        (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ k st sz lb kd pu ly ex, ins ≠ .allocS k st sz lb kd pu ly ex) → (∀ r a b, ins ≠ .hash r a b) →
+        (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ k st sz lb kd pu ly ex, ins ≠ .allocS k st sz lb
+          kd pu ly ex) → (∀ r a b, ins ≠ .hash r a b) →
         (∀ q pl lb ch rel au, ins = .send q pl lb ch rel au → h.blindHost = true ∧ ∀ r, r ≠ pl → v.reg r = v'.reg r) →
         (∀ m q, ins = .take m q → h.blindHost = true ∧ v.reg q = v'.reg q) → v.pc = v'.pc → v.addr = v'.addr →
         v.bases = v'.bases → h.dur ins w v = h.dur ins w v')) ∧
       (h.bufferSampling = false → ∀ ins w t t', (∀ o r a b, ins = .arith o r a b → o ≠ .div ∧ o ≠ .mod) →
-        (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ k st sz lb kd pu ly ex, ins ≠ .allocS k st sz lb kd pu ly ex) → (∀ r a b, ins ≠ .hash r a b) →
+        (∀ k sz lb kd pu ly ex, ins ≠ .alloc k sz lb kd pu ly ex) → (∀ k st sz lb kd pu ly ex, ins ≠ .allocS k st sz lb
+          kd pu ly ex) → (∀ r a b, ins ≠ .hash r a b) →
         (∀ q pl lb ch rel au, ins = .send q pl lb ch rel au →
           h.blindHost = true ∧ ∀ r, r ≠ pl → t.before r = t'.before r) →
         (∀ m q, ins = .take m q → h.blindHost = true ∧ t.before q = t'.before q) →

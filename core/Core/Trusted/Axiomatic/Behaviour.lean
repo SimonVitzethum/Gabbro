@@ -143,7 +143,9 @@ def Ev.isAccessWrite : Ev → Bool
   | .access _ ev _ _ => ev.kind.writes
   | _ => false
 
-/-- An authority or control effect whose occurrence `FaultsMasked` compares before a detection: passing or receiving a handle, creating, ending or erasing a cell, persisting, spawning, joining, forcing a context out, switching a domain, ending a context, wrapping, a cryptographic operation or a comparison. -/
+/-- An authority or control effect whose occurrence `FaultsMasked` compares before a detection: passing or receiving a
+handle, creating, ending or erasing a cell, persisting, spawning, joining, forcing a context out, switching a domain,
+ending a context, wrapping, a cryptographic operation or a comparison. -/
 def Ev.isEffect : Ev → Bool
   | .grant .. | .share .. | .alloc .. | .allocFail .. | .free .. | .quarantine .. | .revoke .. | .erase ..
   | .persist .. | .spawn .. | .join .. | .preempt .. | .switchDomain .. | .endCtx .. | .wrap ..

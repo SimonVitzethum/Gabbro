@@ -3,9 +3,12 @@ module
 public import Core.Trusted.Properties
 public import Core.Trusted.Properties2
 
-/- Standard textbook formulations of the guarantees of `Ref` (PERFECT-MODEL §2.7) and the proved implications from the pinned definitions in `Properties`. Each
-   formulation below is written over the run itself, independently of `memorySafeAt`; `textbook_satisfiable` (module `Proofs/Ref/TextbookSatisfiable`) shows that
-   they hold together on a non-trivial run. This file holds definitions and statements only; the proofs live in `Trusted/Proofs/Ref/TextbookProofs`. -/
+/- Standard textbook formulations of the guarantees of `Ref` (PERFECT-MODEL §2.7) and the proved implications from the
+pinned definitions in `Properties`. Each
+   formulation below is written over the run itself, independently of `memorySafeAt`; `textbook_satisfiable` (module
+   `Proofs/Ref/TextbookSatisfiable`) shows that
+   they hold together on a non-trivial run. This file holds definitions and statements only; the proofs live in
+   `Trusted/Proofs/Ref/TextbookProofs`. -/
 
 @[expose] public section
 
@@ -33,7 +36,10 @@ def SpatiallySafe (init : State) (steps : Run) : Prop := AllSteps init steps spa
 def memorySafe_spatialAussage : Prop :=
   ∀ (init : State) (steps : Run), MemorySafe init steps → SpatiallySafe init steps
 
-/-! Temporal safety: no use of a handle (`Step.capUsed`, both handles of a comparison, the wrap destination and a cryptographic nonce cell) of a freed or quarantined cell, no double free and no stale generation; the acting context holds the handle and the state before the step still names the cell live and of the handle's generation. This includes grants and shares. -/
+/-! Temporal safety: no use of a handle (`Step.capUsed`, both handles of a comparison, the wrap destination and a
+cryptographic nonce cell) of a freed or quarantined cell, no double free and no stale generation; the acting context
+holds the handle and the state before the step still names the cell live and of the handle's generation. This includes
+grants and shares. -/
 
 def temporalSafeAt (s : State) (st : Step) : Prop :=
   (∀ cap, st.capUsed = some cap → cap ∈ s.held st.ctx ∧
@@ -54,7 +60,8 @@ def TemporallySafe (init : State) (steps : Run) : Prop := AllSteps init steps te
 def memorySafe_temporalAussage : Prop :=
   ∀ (init : State) (steps : Run), MemorySafe init steps → TemporallySafe init steps
 
-/-! C11 data-race freedom: conflicting non-atomic events of distinct contexts are ordered by happens-before; two atomic conflicting events are never a race. -/
+/-! C11 data-race freedom: conflicting non-atomic events of distinct contexts are ordered by happens-before; two atomic
+conflicting events are never a race. -/
 
 def RaceFreeC11 (_init : State) (steps : Run) : Prop :=
   ∀ i j c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, steps[i]? = some (.access c1 v1 e1 a1 d1) →
@@ -87,7 +94,8 @@ def prefix_take_min_eqAussage : Prop :=
 def ni_tiniAussage : Prop :=
   ∀ (runs : Run → Prop), NI runs → TINI runs
 
-/-- The run-length reading of TINI is not derivable from `NI`: the same low outputs can sit at different step positions, so cutting both runs at the shorter run's
+/-- The run-length reading of TINI is not derivable from `NI`: the same low outputs can sit at different step positions,
+so cutting both runs at the shorter run's
     length cuts an output in one run but not the other. -/
 def ni_not_runPrefixTiniAussage : Prop :=
   ∃ runs : Run → Prop, NI runs ∧
@@ -109,7 +117,8 @@ def noStaleAt (s : State) : Step → Prop
 /-- No stale effect in a run: every step satisfies `noStaleAt` in the state before it. -/
 def NoStaleEffect (init : State) (steps : Run) : Prop := AllSteps init steps noStaleAt
 
-/-- Freedom from time-of-check/time-of-use gives no stale effect: every effect rests on the newest answer to its question. -/
+/-- Freedom from time-of-check/time-of-use gives no stale effect: every effect rests on the newest answer to its
+question. -/
 def toctouFree_noStaleAussage : Prop :=
   ∀ (init : State) (steps : Run), ToctouFree init steps → NoStaleEffect init steps
 
@@ -123,7 +132,8 @@ def ctxEndsCleanAt (s : State) : Step → Prop
 /-- Contexts end clean in a run: every step satisfies `ctxEndsCleanAt` in the state before it. -/
 def CtxEndsClean (init : State) (steps : Run) : Prop := AllSteps init steps ctxEndsCleanAt
 
-/-- Leak freedom gives clean context ends: no context ends holding a live allocation a context of the program created. -/
+/-- Leak freedom gives clean context ends: no context ends holding a live allocation a context of the program created.
+-/
 def leakFree_cleanAussage : Prop :=
   ∀ (init : State) (steps : Run), LeakFree init steps → CtxEndsClean init steps
 

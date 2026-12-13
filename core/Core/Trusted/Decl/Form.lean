@@ -8,7 +8,8 @@ public import Core.Trusted.Decl.TextWords
   form (`Stmt`), an assignment `r = e` of an expression, or a line of a block: `if r {`, `} else {`,
   `while r {`, `}`. Each line elaborates to a fragment of instructions, and the fragments are placed one after another
   in line order, every line at the address after the fragments before it; a blank line takes no address,
-  a header or unreadable line one address with no instruction. A jump or branch form names a line, and goes to that line's
+  a header or unreadable line one address with no instruction. A jump or branch form names a line, and goes to that
+  line's
   address. So a text of instruction forms only keeps one address per line, and a block or an expression is
   the code of its fragments. In an expression a decimal word is a constant, any other word a register;
   `+ - * / % < = & |` are the arithmetic operations (`=` compares), binding from `|` (loosest) to
@@ -152,7 +153,9 @@ def blockForm (opens closes : Nat) (words : List (List Char)) : LineForm :=
   | 0, 1, [] => .endL
   | _, _, _ => .bad
 
-/-- Read one program line: a block line where it has a brace, an assignment where it has `=` and one unparenthesised word before it, otherwise an instruction form of word and separator characters only; a line of no words is empty, any other line is bad (so is a declaration line, which only the header may hold). -/
+/-- Read one program line: a block line where it has a brace, an assignment where it has `=` and one unparenthesised
+word before it, otherwise an instruction form of word and separator characters only; a line of no words is empty, any
+other line is bad (so is a declaration line, which only the header may hold). -/
 def classifyLine (line : List Char) : LineForm :=
   let words := splitChars (fun ch => !isWordChar ch) line
   if line.contains '{' || line.contains '}' then
