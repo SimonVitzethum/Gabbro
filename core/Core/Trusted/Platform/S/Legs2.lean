@@ -17,9 +17,6 @@ namespace Gabbro.Core.S
 section
 variable (tr : STrace) (img : SImage) (hw : SHw)
 
-/-- The step at `i` is an instruction, a system call or a flush of a thread: it takes time of that thread. -/
-def Timed (i : Nat) : Prop := (tr.thread i).isSome
-
 /-- Answers acted on are current: a thread acts only on the value of the newest answer to the question it
     received in the same start. -/
 def Current : Prop :=

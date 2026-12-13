@@ -13,21 +13,19 @@ def isSharedMark : Option SOp → Bool
   | some .shared => true
   | _ => false
 
-/-- The word a buffered store `p` writes, as `read64` reads it. -/
-def Pending.word (p : Pending) : Nat := read64 (fun i => p.bytes.getD i 0) 0
-
 /-- The bytes a buffered store writes, as `(0, address, byte)` records. -/
 def Pending.toWords (p : Pending) : List (Nat × Nat × Nat) :=
   (List.range p.bytes.length).map fun i => (0, p.addr + i, p.bytes.getD i 0)
 
 /-- The words step `e` from `u` touches, as `(kind, address, value)` records: per byte for a `drain`'s store,
-    a `call`'s drained stores (the caller's and the stopped thread's), a `trap`'s buffer and a sampled buffer
-    or stale entry; an `exec` gives the micro words of its instruction. -/
+    a `call`'s drained stores (the caller's when it maps, and the stopped thread's), a `trap`'s buffer and a
+    sampled buffer or stale entry; an `exec` gives the micro words of its instruction. -/
 def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × Nat × Nat) :=
   match e with
   | .exec k rip => ((u.threads k).bind fun t => (img.code rip).map fun i => i.micro t u.mem).getD []
   | .drain _ p => p.toWords
-  | .call k n args _ ps => ps.flatMap Pending.toWords ++
+  | .call k n args r ps => ps.flatMap Pending.toWords ++
+      (match os.maps n args r with | some _ => ((u.threads k).map fun t => t.buf.flatMap Pending.toWords).getD [] | none => []) ++
       match os.stops n args with
       | some j => if j = k then [] else ((u.threads j).map fun t => t.buf.flatMap Pending.toWords).getD []
       | none => []
@@ -54,13 +52,18 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
       | some (.xchg ..) => true
       | some (.cmpxchg ..) => true
       | _ => false
+    | .sampled (.buf ..) _ => match img.code rip with
+      | some (.xchg ..) => true
+      | some (.cmpxchg ..) => true
+      | _ => p.probeCtx == some j
     | _ => p.probeCtx == some j
-  | .drain j _ => match p with
+  | .drain _ _ => match p with
     | .spec _ _ _ => true
-    | .sampled (.buf k _ _) _ => k == j
+    | .sampled (.buf ..) _ => true
     | _ => false
   | .call k n args _ _ => match p with
     | .spec _ _ _ => true
+    | .sampled (.buf ..) _ => true
     | _ => p.probeCtx == some k || match os.stops n args with
       | some j => p.probeCtx == some j
       | none => false
@@ -69,6 +72,7 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | _ => p.probeCtx == some j
   | .fault .. | .outside .. | .flushDone .. | .evict _ => match p with
     | .spec _ _ _ => true
+    | .sampled (.buf ..) _ => true
     | _ => false
   | .spec _ _ _ => match p with
     | .spec _ _ _ => true
@@ -78,13 +82,13 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | _ => false
   | .trap _ => true
   | .crash => true
-  | .sampled .. | .outsideRead .. | .flush _ _ => false
+  | .sampled .. | .outsideRead .. | .flush _ _ | .offer .. => false
 
 /-- The implementation machine S for the ideal run: steps are S steps with their touched words; drains,
     evictions, crashes, faults, transient runs, outside writes and reads and samples are the environment's.
     Visible: a system call, a flush, a store reaching memory, a locked instruction, an atomic or shared
     access (`SharedMarked`), a write-back, a crash, and a sample of a key, of zero, of a planted value, or
-    of the last quotient or remainder. Peeks: samples of memory and stale entries (shared state changes only
+    of the last quotient or remainder (a wait entering a blocking call and the offer that releases it are not). Peeks: samples of memory and stale entries (shared state changes only
     through visible steps and faults). Probes of a thread: samples of its registers, flags and buffer, and
     its transient runs. A call stopping another thread forces it out; a crash or a trap ends every thread. -/
 def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
@@ -101,7 +105,8 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
       | _ => false
     | some (.sampled (.key ..) _, _) | some (.sampled (.env _) _, _) | some (.sampled .zero _, _) |
         some (.sampled .quot _, _) | some (.sampled .rem _, _) => true
-    | some (.fault .., _) | some (.glitch .., _) | some (.spec .., _) | some (.sampled .., _) => false
+    | some (.fault .., _) | some (.glitch .., _) | some (.spec .., _) | some (.sampled .., _) |
+        some (.wait _, _) | some (.offer .., _) => false
     | some (_, _) => true
     | none => false
   error l := match l with
@@ -121,15 +126,16 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     | some (.fault b _, _) => b == a
     | some (.outsideRead _ b, _) => b == a
     | some (.drain _ p, _) => decide (p.addr ≤ a ∧ a < p.addr + p.bytes.length)
-    | some (.call .., ws) => ws.any fun w => w.1 == 0 && w.2.1 == a
+    | some (.call _ n args r _, ws) => ws.any (fun w => w.1 == 0 && w.2.1 == a) ||
+        (match os.maps n args r with | some (b, len) => decide (b ≤ a ∧ a < b + len ∧ os.persistent a = false) | none => false)
     | some (.exec _ rip, ws) => match img.code rip with
       | some (.mac ..) => false
       | _ => ws.any fun w => w.1 == 0 && decide (w.2.1 ≤ a ∧ a < w.2.1 + 8)
     | some (.spec .., _) => true
     | some (.sampled (.mem b) _, _) => decide (b ≤ a ∧ a < b + 8)
-    | some (.sampled (.buf ..) _, ws) => ws.any fun w => w.1 == 0 && w.2.1 == a
+    | some (.sampled (.buf ..) _, ws) => ws.any fun w => w.1 == 0 && decide (w.2.1 / 8 * 8 ≤ a ∧ a < w.2.1 / 8 * 8 + 8)
     | some (.sampled (.stale _) _, ws) => ws.any fun w => w.1 == 0 && decide (w.2.1 ≤ a ∧ a < w.2.1 + 8)
-    | some (.flushDone _ addr, _) => decide (addr / 64 * 64 ≤ a ∧ a < addr / 64 * 64 + 64)
+    | some (.flushDone _ addr, _) => decide (addr ≤ a ∧ a < addr + 8)
     | some (.evict w, _) => decide (w * 8 ≤ a ∧ a < w * 8 + 8)
     | some (.trap _, ws) => ws.any fun w => w.1 == 0 && w.2.1 == a
     | _ => false

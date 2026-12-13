@@ -56,9 +56,10 @@ noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=
     where the row `bufferSamplingOff` is and speculates along the code where the row `speculationFollowsCode`
     is (hardware may do each also where its row is not selected: an MDS-immune processor, DOIT or eIBRS on),
     confines exactly the parties the row `confined` names to the windows the program opens to them, and holds
-    at least one store in its buffer. The host exposes no counter of the execution, refuses supervisor access
-    to the program's pages and persists eight aligned bytes atomically: duties of the platform in
-    `Goal.Legs`, not fields of `SHw` (no step of S reads them). -/
+    at least one store in its buffer. The host exposes no counter of the execution and refuses supervisor access
+    to the program's pages: duties of the platform in `Goal.Legs`, not fields of `SHw`. Eight aligned bytes
+    persist atomically (`Hw.persistAtomic8`, which `PlatformOk` requires): this row is read by the flush
+    completion of S, which writes back one word in a step, never a whole line. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.PlatformOk ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
     hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧

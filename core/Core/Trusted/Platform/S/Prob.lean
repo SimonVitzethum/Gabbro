@@ -120,11 +120,6 @@ def viewS (img : SImage) (ℓ : Nat) : Option SEv → Option SEv
     else some (.outside party a 0)
   | e => e
 
-/-- The observation is an output. -/
-def SObs.isOut : SObs → Bool
-  | .out .. => true
-  | _ => false
-
 section
 variable (img : SImage) (os : Os) (hw : SHw)
 

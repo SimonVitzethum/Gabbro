@@ -80,7 +80,7 @@ inductive SInstr where
   /-- `syscall`: the number in `rax`, the arguments in `rdi rsi rdx r10 r8 r9`, the result into `rax`. -/
   | syscall
   /-- `clflush [m]`: issues the write-back of the 64-byte line of the address to durable memory, which completes
-      at a later step with the line as memory holds it then (`SStep.flushDone`). -/
+      word by word at later steps with the line as memory holds it then (`SStep.flushDone`). -/
   | clflush (m : Mem)
   /-- The hash of the hardware (as the hash of A's rows): `d` gets the hash of `a` and `b`, a word the hardware
       computes and the program cannot choose; no release function (a dictionary would invert it). No x86-64
@@ -228,8 +228,11 @@ structure SState where
       before the flushed line is written back), so it completes at a later step (`SStep.flushDone`), at the
       latest at an `mfence` or a locked instruction of its thread. -/
   flushing : List (Nat × Nat) := []
-  /-- The ranges mapped in this start (`Os.maps`, fixed ones included): the machine keeps host-chosen ones apart from all of them. -/
+  /-- The ranges mapped in this start (`Os.maps`, fixed ones included): the host is given them with every answer
+      (`Os.answer`), and keeps a host-chosen range apart from all of them (`OsOk.disjointMaps`). -/
   mapped : List (Nat × Nat) := []
+  /-- The outside act outstanding for a blocking call: the thread, call number and arguments an outside offer (`SStep.outsideOffer`) has made ready and the answering call (`SStep.call`) consumes. -/
+  offer : Option (Nat × Nat × List Nat) := none
 
 /-- What the hardware may do beyond executing the program (crash, change a byte of memory, or change a register
     of a thread), how deep its store buffers are, and the functions it computes (`hash`, and the keyed hash
@@ -315,8 +318,9 @@ def shwZero : SHw where
     whether it ends the calling thread. Which calls are the program's inputs, outputs and mappings of memory
     its rules say (`SysIO`). -/
 structure Os where
-  /-- `answer n args view r ps`: the call may return `r` and make the stores `ps`. -/
-  answer : Nat → List Nat → Bytes → Nat → List Pending → Prop
+  /-- `answer n args view mapped r ps`: with the ranges mapped in this start (`mapped`, which the host sees as
+      its own mappings) and the memory as the thread reads it, the call may return `r` and make the stores `ps`. -/
+  answer : Nat → List Nat → Bytes → List (Nat × Nat) → Nat → List Pending → Prop
   /-- The call starts a new thread at instruction `entry` with stack pointer `sp`, if any. -/
   spawn : Nat → List Nat → Option (Nat × Nat)
   /-- The call ends the calling thread. -/
@@ -348,8 +352,8 @@ structure Os where
       keeps (`SysIO.keeps`, `OsOk.keepsRegs`); on the others a program may rely on nothing. -/
   callRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat := fun _ _ regs _ => regs
   callFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags := fun _ _ _ f => f
-  /-- The calls that block (a blocking input): the thread waits (`SStep.wait`, `blocked`) and answers only
-      with the answer to exactly this call (`SStep.call`); no other step releases it. -/
+  /-- The calls that block (a blocking input or output): the thread waits (`SStep.wait`, `blocked`) until an
+      outside act makes exactly this call ready (`SStep.outsideOffer`) and answers only with its answer (`SStep.call`). -/
   blocks : Nat → List Nat → Bool := fun _ _ => false
   /-- The ranges a call maps memory into, as the contract classifies them: the machine zeroes a fresh range
       (bytes the host backs persistently keep their contents) and keeps host-chosen ranges apart. -/
