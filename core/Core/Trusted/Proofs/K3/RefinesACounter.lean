@@ -154,7 +154,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
   | .nil s hn =>
     simp only [List.filter_nil, List.length_nil] at hlen2
     cases hlen2
-  | .cons hs hk rest => by
+  | .cons hs hk rest =>
     rename_i k u o os
     cases hs with
     | env hstepE hactorE =>
@@ -376,7 +376,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
               List.mem_filter.mpr ⟨hLnOs2, impl_visible_noise⟩
             have hpos := List.length_pos_of_mem hmem3
             omega
-  | .part hp hvc hne hcnot rest => by
+  | .part hp hvc hne hcnot rest =>
     rename_i c u ls os
     have hc0 : c = 0 := seg_c0 hf hc hp hne p0Inv_init
     subst hc0
