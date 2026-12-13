@@ -153,8 +153,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
         | exec hk hdone0 hblocked hcode henc hexec hbuflim hflcond hsplitcond =>
             rename_i k t0 t' i m'
             rw [hsm_def] at ht hk
-            rw [hsm_def] at htm hk
-      have hk0 : k = 0 := hk_of_thread m hk
+            have hk0 : k = 0 := hk_of_thread m hk
             subst hk0
             rw [ht] at hk
             cases hk
@@ -222,8 +221,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
         | call hk hdone0 hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans =>
             rename_i k r t0 ps
             rw [hsm_def] at ht hk
-            rw [hsm_def] at htm hk
-      have hk0 : k = 0 := hk_of_thread m hk
+            have hk0 : k = 0 := hk_of_thread m hk
             subst hk0
             rw [ht] at hk
             cases hk
