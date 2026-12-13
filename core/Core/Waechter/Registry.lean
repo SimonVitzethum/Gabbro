@@ -120,12 +120,52 @@ private meta def isTrueExpr (e : Expr) : MetaM Bool := do
   let w ← whnf e
   return w.getAppFn.constName? == some `True
 
-/-- The fields of a registry schema value that are the constant `True`: a schema field must
-    state the obligation it names, so a field weakened to `True` (with its entry rewritten to
-    match) is refused here, beside the pin on the schema itself. The schema applied to the
-    constructor is reduced and its statement fields read off; a schema value that does not
-    reduce to the structure constructors simply yields no `True` finding, and the pin on the
-    schema covers its text. -/
+/-- Whether `True` occurs in `e` at a position from which it deletes the surrounding obligation:
+    under a disjunction (either side proves the whole, `Or.inr trivial`), or in the body of a
+    `∀`/`∃` (a body that is, or contains at a deleting position, `True` proves the quantified
+    statement regardless of the rest). A `True` under `∧` or `↔` deletes nothing (`P ∧ True` is
+    `P`, and its proof still owes `P`), so it is not reported. `fuel` bounds the search depth
+    (schema statements are shallow); exhaustion reports nothing rather than looping. -/
+private meta def hasDeletingTrue : Nat → Bool → Expr → MetaM Bool
+  | 0, _, _ => pure false
+  | fuel + 1, deleting, e => do
+    let w ← whnf e
+    match w with
+    | .forallE _ domain body _ =>
+      return (← hasDeletingTrue fuel false domain) || (← hasDeletingTrue fuel true body)
+    | .lam _ _ body _ =>
+      return ← hasDeletingTrue fuel deleting body
+    | _ =>
+      match w.getAppFn.constName? with
+      | some `True => return deleting
+      | some ``Or =>
+        let mut found := false
+        for arg in w.getAppArgs do
+          if ← hasDeletingTrue fuel true arg then found := true
+        return found
+      | some ``Exists =>
+        let args := w.getAppArgs
+        let mut found := false
+        for arg in args.dropLast do
+          if ← hasDeletingTrue fuel false arg then found := true
+        match args.getLast? with
+        | some last =>
+          if ← hasDeletingTrue fuel true last then found := true
+        | none => pure ()
+        return found
+      | some ``And | some ``Iff | some ``Not =>
+        let mut found := false
+        for arg in w.getAppArgs do
+          if ← hasDeletingTrue fuel deleting arg then found := true
+        return found
+      | _ => return false
+
+/-- The fields of a registry schema value that are the constant `True`, or carry `True` under a
+    deleting junctor: a schema field must state the obligation it names, so a field weakened to
+    `True` (with its entry rewritten to match) is refused here, beside the pin on the schema
+    itself. The schema applied to the constructor is reduced and its statement fields read off;
+    a schema value that does not reduce to the structure constructors simply yields no `True`
+    finding, and the pin on the schema covers its text. -/
 private meta def schemaTrueFieldErrors (env : Environment) (schema : Name)
     (ctor : Name) : MetaM (Array String) := do
   let some (.defnInfo _) := env.find? schema | return #[]
@@ -139,15 +179,16 @@ private meta def schemaTrueFieldErrors (env : Environment) (schema : Name)
         `implementationRule, `preservation, `jointlySatisfiable]
       let propsStart := if fields.size >= 9 then 3 else 2
       for (field, value) in names.zip (fields.drop propsStart) do
-        if ← isTrueExpr value then
+        if (← isTrueExpr value) || (← hasDeletingTrue 64 false value) then
           errors := errors.push
-            (s!"registry schema {schema} for {ctor} has the field {field} as True: " ++
+            (s!"registry schema {schema} for {ctor} has the field {field} as True or with " ++
+              "True under a deleting junctor (∨/∀/∃): " ++
               "a schema field must state its obligation, never True")
       match fields[propsStart - 1]? with
       | some value =>
         let rw ← whnf value
         for sub in rw.getAppArgs do
-          if ← isTrueExpr sub then
+          if (← isTrueExpr sub) || (← hasDeletingTrue 64 false sub) then
             errors := errors.push
               (s!"registry schema {schema} for {ctor} has a True component in its " ++
                 "realization field: a schema field must state its obligation, never True")

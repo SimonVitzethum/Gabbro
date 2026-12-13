@@ -95,6 +95,55 @@ private meta def dataDecisionGoals (body : Expr) : Array Expr := runST fun world
     return true
   goals.get
 
+/-- The applications in a body headed by a constant, with their arguments: a helper defined as
+    `fun p [Decidable p] => decide p` hides its decision from `dataDecisionGoals` both in its own
+    body (the goal is its bound parameter, open) and at its uses (no `decide` head there). -/
+private meta def dataDecisionApps (body : Expr) : Array (Name × Array Expr) := runST fun world => do
+  let apps ← ST.mkRef (σ := world) (#[] : Array (Name × Array Expr))
+  body.forEach' (ω := world) fun expr => do
+    if expr.isApp then
+      match expr.getAppFn.constName? with
+      | some name => apps.modify (·.push (name, expr.getAppArgs))
+      | none => pure ()
+    return true
+  apps.get
+
+/-- The index of the binder of `goal` in `binders` when `goal` is exactly that binder. -/
+private def fvarBinderIndex : Nat → List Expr → Expr → Option Nat
+  | _, [], _ => none
+  | i, .fvar bid :: rest, .fvar fid =>
+    if bid == fid then some i else fvarBinderIndex (i + 1) rest (.fvar fid)
+  | i, _ :: rest, goal => fvarBinderIndex (i + 1) rest goal
+
+/-- The argument position through which the constant `c` decides: `some k` when `c`'s body decides
+    its `k`-th binder (directly, or through a decide-through helper applied to that binder, a few
+    wrappers deep), so a closed proposition supplied there is a closed data decision of the caller.
+    `fuel` bounds the wrapper chain (a recursive helper does not loop the search). -/
+private meta def decideThrough (fuel : Nat) (c : Name) : MetaM (Option Nat) := do
+  let env ← getEnv
+  let some (.defnInfo d) := env.find? c | return none
+  match d.value? true with
+  | none => return none
+  | some body =>
+    let viaTelescope ← Lean.Meta.forallTelescope d.type fun binders _ => do
+      for goal in dataDecisionGoals body do
+        match fvarBinderIndex 0 binders.toList goal with
+        | some k => return some k
+        | none => pure ()
+      if 0 < fuel then
+        for (head, args) in dataDecisionApps body do
+          match ← decideThrough (fuel - 1) head with
+          | some j =>
+            match args[j]? with
+            | some arg =>
+              match fvarBinderIndex 0 binders.toList arg with
+              | some k => return some k
+              | none => pure ()
+            | none => pure ()
+          | none => pure ()
+      return none
+    return viaTelescope
+
 /-- Data decisions over closed propositions must lie in the small finite fragment, like
     decision proofs; a `decide p` whose proposition mentions a bound or free variable of the
     enclosing definition is open and stays free (its cost is the caller's). The exemption
@@ -157,7 +206,8 @@ private meta def decisionErrors (proofs : Array (Name × Array Expr)) : MetaM (A
   return errors
 
 /-- Checks retained decision proofs and closed data decisions (`Decidable.decide` terms over
-    closed propositions in definition values) with the original per-goal reduction budget.
+    closed propositions in definition values, directly or through a helper constant that decides
+    its binder argument) with the original per-goal reduction budget.
     Batches run in declaration order internally. If a batch refuses a goal, repeat the
     ordered check with the package-wide cache of verdicts (reductions themselves are not
     cached across batches). -/
@@ -168,12 +218,30 @@ public meta def proofErrors (names : Array Name) (full : Bool := true) : MetaM (
   let mut batches : Array (Array Name) := Array.replicate batchCount #[]
   for i in [:names.size] do
     batches := batches.modify (i % batchCount) (·.push names[i]!)
+  -- The decide-through helpers among the constants the audited bodies apply (`decideThrough`):
+  -- their closed instantiations are closed data decisions of the applying declaration.
+  let env0 ← getEnv
+  let mut heads : Std.HashSet Name := {}
+  for n in names do
+    match (env0.find? n).bind (fun info => info.value? true) with
+    | some body =>
+      for (head, _) in dataDecisionApps body do
+        heads := heads.insert head
+    | none => pure ()
+  let mut through : Std.HashMap Name Nat := {}
+  for head in heads do
+    match ← decideThrough 3 head with
+    | some k => through := through.insert head k
+    | none => pure ()
   let tasks ← (batches.filter (!·.isEmpty)).mapM fun names => MetaM.asTask' do
     let (errors, bodies) ← declarationAudit names
     let proofs := bodies.map fun (name, body) => (name, decisionGoals body)
     let env ← getEnv
     let dataProofs := names.filterMap fun n =>
-      ((env.find? n).bind fun info => info.value? true).map fun body => (n, dataDecisionGoals body)
+      ((env.find? n).bind fun info => info.value? true).map fun body =>
+        (n, dataDecisionGoals body ++
+          (dataDecisionApps body).filterMap fun app =>
+            (through[app.1]?).bind fun k => app.2[k]?)
     let refused := !(← decisionErrors proofs).isEmpty || !(← dataDecisionErrors full dataProofs).isEmpty
     return (errors, proofs, dataProofs, refused)
   let mut declarationErrors := #[]

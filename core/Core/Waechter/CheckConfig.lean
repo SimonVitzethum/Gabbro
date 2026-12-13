@@ -11,6 +11,7 @@ public meta import Core.Waechter.PinTable
 public meta import Core.Waechter.Registry
 public meta import Core.Waechter.Safety
 public meta import Core.Waechter.Semantics
+public meta import Core.Waechter.Source
 public meta import Core.Waechter.StrukturPropErlaubt
 public meta import Core.Waechter.Table.DataDecisions
 public meta import Core.Waechter.Table.EmbeddedProofs
@@ -83,7 +84,9 @@ public meta def flowEntries : Array RegistryPacket := #[]
 /-- The collective pin root of the guard configuration: one definition whose value bundles the
     configuration lists themselves (the tier-1 module list and its outside-goal reasons, the
     goal module, the registry configuration above, the three allow-lists, the structure
-    allow-list and the required pin roots), so a one-line edit to any of them moves this pin's
+    allow-list and the required pin roots, and the size rules of tier 1: the weighted-line
+    limit, the line width, the pure-module alias, and the declaration-command words with the
+    modules exempted from their scan), so a one-line edit to any of them moves this pin's
     hash instead of silently disabling the rule that reads the list. The pin table and the
     companion table are not bundled: a table cannot pin itself, and the companion entries are
     hashed against the companions' types directly. It stands here because this module already
@@ -92,6 +95,7 @@ public meta def waechterConfigPinRoot :=
   (trustedBaseModules, trustedOutsideGoal, goalModule, registry, constructorSchemas,
     scopedEntries, auxiliaryEntries, openAuxiliaryEntries, flowEntries,
     valueRelationAllowlist, dataDecisionAllowlist, embeddedProofAllowlist,
-    strukturPropErlaubt, requiredPinRoots)
+    strukturPropErlaubt, requiredPinRoots, trustedBaseLimit, tier1LineWidth,
+    trustedPureModules, declarationCommands, declarationCommandModules)
 
 end Gabbro.Core.Waechter

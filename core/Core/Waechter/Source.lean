@@ -52,7 +52,7 @@ private meta def boundedAesop (ts : Array TokenAt) (i : Nat) : Bool := Id.run do
     positiveAesopBound ts (i+5) stop "maxRuleApplications" &&
     positiveAesopBound ts (i+5) stop "maxNormIterations"
 
-private meta def declarationCommands : Array String :=
+public meta def declarationCommands : Array String :=
   #["syntax", "notation", "infix", "infixl", "infixr", "prefix", "postfix",
     "macro", "macro_rules", "elab", "elab_rules", "run_cmd", "run_elab",
     "run_meta", "initialize", "builtin_initialize", "declare_syntax_cat",
@@ -60,8 +60,9 @@ private meta def declarationCommands : Array String :=
 
 /-- The guard modules that may use declaration commands (`elab` for the guard commands
     themselves), named one by one: every other module, guard modules included, is scanned
-    for them. -/
-private meta def declarationCommandModules : Array Name :=
+    for them. Public so the configuration pin (`waechterConfigPinRoot`) bundles the list and
+    the forbidden words: exempting a module or dropping a word must move the pin. -/
+public meta def declarationCommandModules : Array Name :=
   #[`Core.Waechter.Check, `Core.Waechter.Lokal]
 
 private meta def declarationCommand (text : String) : Option String :=
