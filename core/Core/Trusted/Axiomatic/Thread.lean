@@ -29,7 +29,8 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
     Instr → Ev → TCtl → Prop where
   | alloc (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
       (base gen owner : Nat) :
-      x.DomainAt c i owner → (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
+      x.DomainAt c i owner → 0 < t.reg size →
+      (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       base + t.reg size ≤ 2 ^ 64 →
       (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)) →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
@@ -110,15 +111,16 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (∀ l rk, (x.locksAt i) l ≠ some (t.reg r, rk)) ∧ (∀ l, (x.ticketsAt i).1 (t.reg r) l = none) →
       Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
         (t.put r (distinct (x.heldList (t.reg r) i)).length 0).next
-    /-- An allocation no base admits at `i`: every aligned base within the address word overlaps a blocked cell there or holds one. Nothing is created; the handle
+    /-- An allocation no base admits at `i`: every aligned base within the address word overlaps a
+      blocked cell there or holds one; or one that claims size zero. Nothing is created; the handle
       register receives the empty handle. -/
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
-      (¬ ∃ base, (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
+      (t.reg size = 0 ∨ (¬ ∃ base, (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
         base + t.reg size ≤ 2 ^ 64 ∧
         (∀ b sz gen st, x.cellsAt i b = some (sz, gen, st) → st ≠ CellState.freed →
           b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
         (∀ gen, ¬ x.BlockedAt base gen i) ∧
-        (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n))) →
+        (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)))) →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout exec)
@@ -126,21 +128,22 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   /-- An allocation a base admits, reporting success in register `st`. -/
   | allocS (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
       (base gen owner : Nat) :
-      x.DomainAt c i owner → (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
+      x.DomainAt c i owner → 0 < t.reg size →
+      (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       base + t.reg size ≤ 2 ^ 64 →
       (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)) →
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout)
         (({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, pc := t.pc + 1 }).put st 1 0)
-  /-- An allocation no base admits, reporting failure in register `st`. -/
+  /-- An allocation no base admits, or one that claims size zero, reporting failure in register `st`. -/
   | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
-      (¬ ∃ base, (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
+      (t.reg size = 0 ∨ (¬ ∃ base, (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
         base + t.reg size ≤ 2 ^ 64 ∧
         (∀ b sz gen st, x.cellsAt i b = some (sz, gen, st) → st ≠ CellState.freed →
           b + sz ≤ base ∨ base + t.reg size ≤ b) ∧
         (∀ gen, ¬ x.BlockedAt base gen i) ∧
-        (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n))) →
+        (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)))) →
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout exec)
@@ -150,18 +153,18 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
     List (Nat × Nat) → Nat → TCtl → Nat → Nat → Nat → List TChoice → Prop where
   | done {fw : List (Nat × Nat)} {t : TCtl} {w : Nat} : TransientB x code hw c i fw 0 t w w 0 []
   | silent {fw : List (Nat × Nat)} {n : Nat} {t t' : TCtl} {ins : Instr} {w w' ds : Nat} {sc : List TChoice}
-      (dur : Instr → Nat) (lab : Reg → Nat) :
+      (lab : Reg → Nat) :
       code.instr t.pc = some ins → ins.transient hw.specBarrier hw.specFollowsCode = true → ins.passable = false →
       Silent x hw.hash c i t ins t' →
       TransientB x code hw c i fw n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' ds sc →
-      TransientB x code hw c i fw (n + 1) t w w' (dur ins + ds) (.step :: sc)
+      TransientB x code hw c i fw (n + 1) t w w' (hw.dur ins w (t.view ins) + ds) (.step :: sc)
   | emit {fw : List (Nat × Nat)} {n : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} {w w' ds : Nat} {sc : List TChoice}
-      (dur : Instr → Nat) (lab : Reg → Nat) :
+      (lab : Reg → Nat) :
       code.instr t.pc = some ins → ins.transient hw.specBarrier hw.specFollowsCode = true → ins.passable = false →
-      Emits x hw dur c i t ins e t' →
+      Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t' →
       (∀ w, e.ReadsFrom w → w < i) → e.RfVisible x.durRegion (x.upTo i) →
       TransientB x code hw c i (e.stores ++ fw) n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' ds sc →
-      TransientB x code hw c i fw (n + 1) t w w' (dur ins + ds) (.step :: sc)
+      TransientB x code hw c i fw (n + 1) t w w' (hw.dur ins w (t.view ins) + ds) (.step :: sc)
     /-- A load that runs past newer stores sees the value a word held before an update of it by any context (a write, or a zeroing by an allocation or an erasure), the
       entry `idx` of the bypass (`Execution.bypassAt`): store bypass, forwarding to another address and buffer sampling, as in A; for the context's own bypass where
       fences are speculation barriers, only while no fence of it came since. -/
@@ -173,11 +176,10 @@ inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat)
       TransientB x code hw c i fw n (t.put r v lb).next
         (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' ds sc →
       TransientB x code hw c i fw (n + 1) t w w' (hw.dur (.load r k off order ty width) w (t.view (.load r k off order ty width)) + ds) (.stale idx :: sc)
-  | halt {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {sc : List TChoice}
-      (dur : Instr → Nat) :
+  | halt {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {sc : List TChoice} :
       code.instr t.pc = some .stop →
       TransientB x code hw c i fw n t (hw.touch w .stop (t.touchOf t .stop)) w' ds sc →
-      TransientB x code hw c i fw (n + 1) t w w' (dur .stop + ds) (.step :: sc)
+      TransientB x code hw c i fw (n + 1) t w w' (hw.dur .stop w (t.view .stop) + ds) (.step :: sc)
   /-- The predictor sends the run to any address at any point, with the registers the run has, as in A. -/
   | redirect {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {sc : List TChoice} (pc' : Nat) :
       (hw.specFollowsCode = true → (∃ r tg, code.instr t.pc = some (.branch r tg) ∧ (pc' = tg ∨ pc' = t.pc + 1)) ∨

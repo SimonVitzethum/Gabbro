@@ -31,10 +31,11 @@ noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
     (if ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false = true then [5, 15] else []) ++
     [7] ++ (if (M.decl p).faults = none then [3] else [])
 /-- The selected rows hold of `h`, and its host takes a send blindly exactly when the selected host
-    contract states a blind path. -/
+    contract states a blind path. No row bounds a transient run against a budget: an instruction
+    count is no time bound, and the hardware may repeat a run without bound, so speculative
+    durations charge the timeline and observation time but no budget or hold limit. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
   (∀ i ∈ M.rowsOf p, (catalogue i).holds h) ∧ h.PlatformOk ∧
-    (∀ d b, (M.decl p).budget d = some b → h.specWindow ≤ b) ∧
     h.blindHost = ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false
 /-- A step of machine A running program `p` under hardware choice `h`. -/
 def CodeModel.step (M : CodeModel) (p : String) (h : Hw) : CSys → Option CEv → CSys → Prop :=

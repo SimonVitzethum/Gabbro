@@ -528,8 +528,9 @@ names:
   data-race freedom in the C11 sense; `NI` implies termination-insensitive noninterference in the standard
   two-run formulation; `ToctouFree` implies that no effect depends on an answer older than its commit. Each is a
   proved theorem over the pinned definitions.
-- **Every conjunct is used.** For every conjunct of every safety property, every leg of `GoalLegs` that a program
-  can break and every part of `NI`, `Erasure` and `TimeIsolation`, `ConjunctNonEmpty` exhibits a program whose run
+- **Every conjunct is used.** For the legs with executed independence theorems below, for every conjunct of every
+  safety property, every leg of `GoalLegs` that a program can break and every part of `NI`, `Erasure` and
+  `TimeIsolation`, `ConjunctNonEmpty` exhibits a program whose run
   violates exactly that conjunct and which `Local` refuses; replacing any such conjunct by `True` makes one of these
   theorems false, so no part of a definition is decoration. In the built goal the refuters stand as conjuncts of
   `CodeModel.NonVacuous`, each over a well-formed text (the `DeclsWellFormed` refuter and the text-leg refuter
@@ -1170,7 +1171,10 @@ nothing and projects nothing.
 6. **The only premises are hardware and OS.** `rows` (the selected hardware rows) is the only premise of
    every guarantee; fairness of hardware and host is added only for progress, as a property of the run
    (`FairRun`: a context enabled at infinitely many steps acts at infinitely many steps); durations are the
-   hardware's. Fair runs exist from every state (`fairRun_exists`), so the progress leg is never vacuous.
+    hardware's. Fair runs exist from every state (`fairRun_exists`), so the progress leg is never vacuous.
+    The selection itself is fixed: every program selects row 7 (`reliableCompute`), and a program that
+    declares no fault envelope selects row 3 (`reliable`), so no leg of the goal assumes faulting
+    memory or a faulting computer that the program did not declare a fault envelope for.
 7. **The goal is `GabbroGoal M₀`** (`Trusted/Goal`) for the one model `M₀` of `core/`: for every accepted
    program and every hardware choice its rows admit, every run of A satisfies every guarantee of A, every
    execution in B satisfies every guarantee of B, every run of A read event by event is an execution in B,

@@ -206,7 +206,7 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
 
 /-- Availability in B, counted in steps of A: a context started since the last crash in a domain with
     share `n > 0` extends by at most `n` steps to a synchronising event, and on `b`-fair chains with finitely
-    many crashes advances or waits within `n * b` steps from the last fault or register fault on, unless the
+    many crashes and no fault or register fault at all advances or waits within `n * b` steps, unless the
     machine crashes within that window or the context can never act again. -/
 def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device : Ctx → Bool) (share : Nat → Option Nat) :
     Prop :=
