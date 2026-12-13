@@ -126,7 +126,7 @@ noncomputable def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : Nat → 
 def WaitsOnB (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (c : Ctx) : Prop :=
   ∃ evs u m q, x.StartedThisStart c ∧ x.EventsOf c evs ∧ Visits x code hw c (TCtl.init code c) evs u [] ∧
     u.owed = none ∧ code.instr u.pc = some (.take m q) ∧ (w.Feeds k' k c (u.reg q) ∨
-    ∃ x ∈ w.out k', x.prog = k ∧ x.qid = u.reg q ∧ ∃ i d, x.event i = some (.spawn x.dst c d) ∧ ∀ j, i < j → x.event j ≠ some .crash) ∧
+    ∃ wx ∈ w.out k', wx.prog = k ∧ wx.qid = u.reg q ∧ ∃ i d, x.event i = some (.spawn wx.dst c d) ∧ ∀ j, i < j → x.event j ≠ some .crash) ∧
     ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ i, x.event i = some .crash ∧ Hb x j i) ∨
       ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j')
 

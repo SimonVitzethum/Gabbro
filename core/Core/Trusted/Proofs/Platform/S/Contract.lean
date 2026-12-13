@@ -367,4 +367,16 @@ theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s 
     · intro i k d' hthread
       cases hthread
 
+/-- A dead thread still holding one buffered store, for `sampleBufDead_erfuellbar`. -/
+def deadBufThread : Thread :=
+  { Thread.start genericOs.startRegs genericOs.startFlags with done := true, buf := [⟨0, [7]⟩] }
+
+/-- Satisfiable: a dead thread's buffered store is sampleable until it has drained, as a live thread's is. -/
+theorem sampleBufDead_erfuellbar : ∃ (s : SState) (hw : SHw),
+    (s.sampleOf hw 0 none (.buf 0 0 0)).isSome = true ∧
+    ∃ t, s.threads 0 = some t ∧ t.done = true ∧ t.buf ≠ [] := by
+  refine ⟨{ SState.start genericOs with threads := fun j => if j = 0 then some deadBufThread else none },
+    { shwZero with sampling := true }, rfl, deadBufThread, rfl, rfl, ?_⟩
+  intro h; cases h
+
 end Gabbro.Core.S
