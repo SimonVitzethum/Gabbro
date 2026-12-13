@@ -69,12 +69,12 @@ theorem hoist_append_left {M : IdealRun.Impl} {a x y : List (Option M.Label)}
     a suspended beginning followed by the crash, the end of the run likewise, and the jump closes
     it. The result is continued by the main induction hypothesis (`ihmain`) for shorter runs. -/
 theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N : Nat}
-    (ihmain : ∀ (ls' : List (Option (impl M0 p0 h).Label)) {s t : CSys}, ls'.length < N →
+    (ihmain : ∀ (ls' : List (Option (CEv × Bool))) {s t : CSys}, ls'.length < N →
       P0Inv s → Path (impl M0 p0 h) (fun _ _ => True) s ls' t →
       ∃ t' obs, IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t') [] s obs t' ∧
         (impl M0 p0 h).equiv t' t ∧ Hoist (impl M0 p0 h) obs (ls'.filter (impl M0 p0 h).shown) ∧
         P0Inv t') :
-    ∀ (ls : List (Option (impl M0 p0 h).Label)) {s0 s t : CSys}
+    ∀ (ls : List (Option (CEv × Bool))) {s0 s t : CSys}
       {acc : List (Option (CEv × Bool))},
       UnitPath (impl M0 p0 h) 0 (unitPred h 0) s0 (some sendLabel :: acc) s 1 →
       P0Inv s0 → P0Inv s → (s.ctl 0).pc = 1 →
@@ -90,10 +90,10 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
       intro s0 s t acc hup _ hu hpc1 _ hpath
       rcases Path.inv hpath with ⟨-, rfl⟩ | ⟨l', u', ms, hls, -, -, -⟩
       · refine ⟨s, _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _) (by intro hc; cases hc)
-          (IRun.nil s ?_), impl_lawful.1 s, ?_, hu⟩
+          (IRun.nil (susp := [0]) s ?_), impl_lawful.1 s, ?_, hu⟩
         · intro c hc
-          simp only [List.filter_nil, List.mem_cons, List.mem_nil_iff, or_false] at hc
-          subst hc
+          have hc0 : c = 0 := List.mem_singleton.mp hc
+          subst hc0
           exact not_done_p0 hf hc hu hpc1
         · simp only [List.append_nil, List.filter_append, List.filter_nil]
           exact Hoist.refl _
@@ -118,10 +118,11 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some jumpLabel) from
               Or.inl ⟨impl_actor_jump, impl_error_jump⟩)
-          rw [hcontrib] at hup'
+          have hup1 : UnitPath (impl M0 p0 h) 0 (unitPred h 0) s0
+              ((some sendLabel :: acc) ++ [some jumpLabel]) u 1 := hcontrib ▸ hup'
           have hunit : IsUnit (impl M0 p0 h) 0 s0 ((some sendLabel :: acc) ++ [some jumpLabel]) u :=
             ⟨by intro hcon; cases hcon,
-              ⟨1, hup', le_refl 1⟩, done_p0 hf hc hu' hpcu⟩
+              ⟨1, hup1, le_refl 1⟩, done_p0 hf hc hu' hpcu⟩
           have hlenlt : ls.length < N := by
             simp only [List.length_append, List.length_cons] at hlenN
             omega
@@ -141,10 +142,11 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               rw [hmid0]
               rfl
             rw [impl_visible_recv, hm0]
+            rfl
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some (.env (.recv 0 m), false)) from
               Or.inr ⟨impl_actor_recv, Or.inr (Or.inr (Or.inr hmid0))⟩)
-          rw [hcontrib] at hup'
+          have hup1 := hcontrib ▸ hup'
           have hpcu : (u.ctl 0).pc = 1 := by
             have hk := (hpcKeep (Or.inl ⟨m, rfl⟩)).symm
             rw [hk]
@@ -152,7 +154,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           have hlenN' : ((some sendLabel :: (acc ++ [some (.env (.recv 0 m), false)])) ++ ls).length = N := by
             simp only [List.length_append, List.length_cons] at hlenN ⊢
             omega
-          have hres := ih hup' hu0 hu' hpcu hlenN' hpathrest
+          have hres := ih hup1 hu0 hu' hpcu hlenN' hpathrest
           have heq : ((some sendLabel :: (acc ++ [some (.env (.recv 0 m), false)])) ++ ls) =
               ((some sendLabel :: acc) ++ (some (.env (.recv 0 m), false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append]
@@ -165,7 +167,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ihmain ls hlenlt hu' hpathrest
           have hcrashstep : IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t')
-              [0] u (([some (.env .crash, false)]).filter (impl M0 p0 h).shown ++ obs') t' :=
+              [0] s (([some (.env .crash, false)]).filter (impl M0 p0 h).shown ++ obs') t' :=
             IRun.cons (IStep.env hstep impl_actor_crash) (fun c hc => by cases hc) hrun'
           refine ⟨t', _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _)
             (by intro hc; cases hc) hcrashstep, hequiv', ?_, hinv'⟩
@@ -183,10 +185,11 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               rw [hmid0]
               rfl
             rw [impl_visible_writeBack, hm0]
+            rfl
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some (.env (.writeBack x), false)) from
               Or.inr ⟨impl_actor_writeBack, Or.inr (Or.inr (Or.inr hmid0))⟩)
-          rw [hcontrib] at hup'
+          have hup1 := hcontrib ▸ hup'
           have hpcu : (u.ctl 0).pc = 1 := by
             have hk := (hpcKeep (Or.inr (Or.inl ⟨x, rfl⟩))).symm
             rw [hk]
@@ -195,7 +198,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               ls).length = N := by
             simp only [List.length_append, List.length_cons] at hlenN ⊢
             omega
-          have hres := ih hup' hu0 hu' hpcu hlenN' hpathrest
+          have hres := ih hup1 hu0 hu' hpcu hlenN' hpathrest
           have heq : ((some sendLabel :: (acc ++ [some (.env (.writeBack x), false)])) ++ ls) =
               ((some sendLabel :: acc) ++ (some (.env (.writeBack x), false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append]
@@ -210,7 +213,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some (.spec 0 pc n 0 0 sc ds, false)) from
               Or.inr ⟨impl_actor_spec, Or.inr (Or.inr (Or.inl impl_probe_spec))⟩)
-          rw [hcontrib] at hup'
+          have hup1 := hcontrib ▸ hup'
           have hpcu : (u.ctl 0).pc = 1 := by
             have hk := (hpcKeep (Or.inr (Or.inr (Or.inl ⟨pc, n, sc, ds, rfl⟩)))).symm
             rw [hk]
@@ -219,7 +222,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               (acc ++ [some (.spec 0 pc n 0 0 sc ds, false)])) ++ ls).length = N := by
             simp only [List.length_append, List.length_cons] at hlenN ⊢
             omega
-          have hres := ih hup' hu0 hu' hpcu hlenN' hpathrest
+          have hres := ih hup1 hu0 hu' hpcu hlenN' hpathrest
           have heq : ((some sendLabel ::
               (acc ++ [some (.spec 0 pc n 0 0 sc ds, false)])) ++ ls) =
               ((some sendLabel :: acc) ++ (some (.spec 0 pc n 0 0 sc ds, false) :: ls)) := by
@@ -235,10 +238,12 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               rw [hmid0]
               rfl
             rw [impl_visible_noise, hm0]
+    rfl
+            rfl
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some (noiseLabel cell w)) from
               Or.inr ⟨impl_actor_noise, Or.inr (Or.inr (Or.inr hmid0))⟩)
-          rw [hcontrib] at hup'
+          have hup1 := hcontrib ▸ hup'
           have hpcu : (u.ctl 0).pc = 1 := by
             have hk := (hpcKeep (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩)))).symm
             rw [hk]
@@ -247,7 +252,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               ls).length = N := by
             simp only [List.length_append, List.length_cons] at hlenN ⊢
             omega
-          have hres := ih hup' hu0 hu' hpcu hlenN' hpathrest
+          have hres := ih hup1 hu0 hu' hpcu hlenN' hpathrest
           have heq : ((some sendLabel :: (acc ++ [some (noiseLabel cell w)])) ++ ls) =
               ((some sendLabel :: acc) ++ (some (noiseLabel cell w) :: ls)) := by
             simp only [List.append_assoc, List.cons_append]
@@ -410,17 +415,18 @@ theorem impl_mid_noise_unit_erfuellbar :
       rw [impl_mid_noise_pc1 hf hc hinv1 hpc1]
       rfl
     rw [impl_visible_noise, hm0]
+    rfl
   have hup2 := UnitPath.append_step hup1 hstep2
     (show unitPred h 0 s1 (some (noiseLabel 0 1)) from
       Or.inr ⟨impl_actor_noise,
         Or.inr (Or.inr (Or.inr (impl_mid_noise_pc1 hf hc hinv1 hpc1)))⟩)
-  rw [hcontribNoise] at hup2
+  have hup2 := hcontribNoise ▸ hup2
   have hcontribJump : (if (impl M0 p0 h).visible (some jumpLabel) &&
       !((impl M0 p0 h).mid s2 (some jumpLabel) == some 0) then 1 else 0) = 0 := rfl
   have hup3 := UnitPath.append_step hup2 hstep3
     (show unitPred h 0 s2 (some jumpLabel) from
       Or.inl ⟨impl_actor_jump, impl_error_jump⟩)
-  rw [hcontribJump] at hup3
+  have hup3 := hcontribJump ▸ hup3
   exact ⟨h, s3, hrows, List.cons_ne_nil _ _, ⟨1, hup3, le_refl 1⟩,
     done_p0 hf hc hinv3 hpc3⟩
 
