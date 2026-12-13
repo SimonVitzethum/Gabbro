@@ -222,7 +222,7 @@ theorem not_sep_of_not_wordSep {c : Char} (h : ¬ wordSep c) :
   cases hw : isWordChar c with
   | false =>
     have hweq : wordSep c = !isWordChar c := rfl
-    exact h (by rw [hweq, hw])
+    exact h (by simp only [hweq, hw, Bool.not_false])
   | true =>
     simp only [isSepChar, hw, Bool.not_true, Bool.false_and] at hs
     exact Bool.false_ne_true hs
