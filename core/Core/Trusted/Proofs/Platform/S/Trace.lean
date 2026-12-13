@@ -46,8 +46,8 @@ def witWrapImg : SImage where
   code := fun a => if a = 0 then some (.movRI .rax 0) else if a = 1 then some (.movRI .rax 0)
     else if a = 2 then some (.movRI .rax 0) else if a = 3 then some (.store ⟨.rbx, 0⟩ .rax)
     else if a = 4 then some (.load .rax ⟨.rbx, 0⟩) else none
-  ann := fun a => if a = 0 then some (.alloc .rdi .rsi 0 1 0 [(0, 8)])
-    else if a = 1 then some (.alloc .rdx .rcx 0 0 0 [(0, 8)])
+  ann := fun a => if a = 0 then some (.alloc .rdi .rsi 0 1 0)
+    else if a = 1 then some (.alloc .rdx .rcx 0 0 0)
     else if a = 2 then some (.wrap .rdi .rdx) else none
   decl :=
     { ctxOf := fun _ => some 0, outside := fun _ => false, domain0 := fun _ => 0, level := fun _ => 0,
