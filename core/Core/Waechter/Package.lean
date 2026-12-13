@@ -137,8 +137,9 @@ private meta def lineCount (input : String) : Nat :=
   let text := normalizedLines input
   (text.splitOn "\n").length - (if text.endsWith "\n" then 1 else 0)
 
-/-- The width limit of a tier-1 line, in codepoints. -/
-private meta def tier1LineWidth : Nat := 120
+/-- The width limit of a tier-1 line, in codepoints. Public so the configuration pin
+    (`waechterConfigPinRoot`) bundles it: raising it must move the pin. -/
+public meta def tier1LineWidth : Nat := 120
 
 /-- The weighted size of one source line: `max(1, ⌈codepoints/120⌉)`, so an overlong line
     counts as the lines it would take broken at the width limit, and an empty line counts 1. -/

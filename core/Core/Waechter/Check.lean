@@ -183,11 +183,6 @@ private meta def goalShapeErrors (env : Environment) (closingFrame : Option Name
         | none => #[]
     | none => #[s!"goal declaration {name} was not found in the audit environment"]
 
-/-- The explicit binder types of a type, outermost first. -/
-private meta def explicitBinderTypes : Expr → List Expr
-  | .forallE _ d b bi => (if bi.isExplicit then [d] else []) ++ explicitBinderTypes b
-  | _ => []
-
 /-- The binder types of a type, all binders outermost first. -/
 private meta def allBinderTypes : Expr → List Expr
   | .forallE _ d b _ => d :: allBinderTypes b
@@ -207,7 +202,8 @@ private meta def hasDuplicateCoreType (tys : List Expr) : Bool :=
 /-- Only the base machines and libAB define steps: outside `Core/Trusted` and libAB no
     declaration relates two values of one type of `Core` (a relation between states is a step
     or a run of a machine beside A and B), whatever its name (PERFECT-MODEL §8.6 item 8).
-    Checked on every sort (`Prop` and `Type` alike): an inductive's own binders, the
+    Checked on every sort (`Prop` and `Type` alike): an inductive's own binders (implicit ones
+    count: a relation over implicit parameters is a relation), the
     constructor fields of a proposition-valued inductive (a two-valued step hides its second
     value there, not in the inductive's binders; fields of `Type` inductives are data, not a
     relation, and stay free), and a proposition-valued definition's binders by the
@@ -235,7 +231,7 @@ private meta def stateMachineErrors (env : Environment) (decls : Array Name) : M
     if valueRelationAllowlist.contains name then continue
     match env.find? name with
     | some (.inductInfo iv) =>
-      if hasDuplicateCoreType (explicitBinderTypes iv.type) then
+      if hasDuplicateCoreType (allBinderTypes iv.type) then
         errors := errors.push s!"{name} in {mod} relates two values of one type of Core: states and steps live only on A, B and libAB"
       else if (iv.type.getForallBody).isProp then
         for ctor in iv.ctors do
