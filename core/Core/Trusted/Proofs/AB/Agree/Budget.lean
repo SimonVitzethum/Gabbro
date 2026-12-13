@@ -97,7 +97,7 @@ theorem arch_read (dom : Ctx → Domain) (run : Run) :
         unfold chargeOf
         rw [readX_at hl hr]
         rfl
-      rw [hch]
+      rw [hch, Nat.add_zero]
     | _ =>
       rw [apply_archElapsed_notick _ _ (fun _ _ h => by cases h)]
       have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ = 0 := by
@@ -108,11 +108,12 @@ theorem arch_read (dom : Ctx → Domain) (run : Run) :
         | tick c' dd =>
           have ht := readStep_tickOf (s := (State.empty dom dR).after (run.take τ))
             (evs := readRun (State.empty dom dR) [] (run.take τ)) (r := run[τ])
-            (fun _ _ h => by cases h) (fun _ _ _ _ _ _ _ h => by cases h)
+            (fun c dur h => by rw [hr] at h; cases h)
+            (fun c pc n cell w sc ds h => by rw [hr] at h; cases h)
           rw [hst] at ht
           cases ht
         | _ => rfl
-      rw [hch]
+      rw [hch, Nat.add_zero]
 
 theorem filterMap_eq_map {f : Nat → Option Nat} {g : Nat → Nat} :
     ∀ l : List Nat, (∀ i ∈ l, f i = some (g i)) → l.filterMap f = l.map g := by
