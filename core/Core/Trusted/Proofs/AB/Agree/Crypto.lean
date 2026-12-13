@@ -182,7 +182,7 @@ theorem key_created {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
   show some (Ev.alloc c' key.loc cell.size cell.gen cell.owner cell.label .key cell.purpose du' cell.layout) =
     some (Ev.alloc c' key.loc cell.size key.gen cell.owner cell.label .key cell.purpose du' cell.layout)
   rw [hgen]
-/-- The reading of a run of A keeps cryptographic hygiene. -/
+
 /-- B reads an allocation of a run of A as the durable cell created again exactly when A keeps its
     contents. This is `keepsAt_run` of `Agree.Erasure`, stated here because the wrap clauses below
     precede that module. -/
@@ -247,8 +247,9 @@ theorem crypto_updates_of_converges {decl : Decl} {hw : Hw} {dom : Ctx → Domai
       simp only [Step.writeConverges] at hc
       subst hc
       exact Or.inr (Or.inr ⟨v, ev_of_run hr⟩)
-  | _ => simp only [Step.writeConverges] at hc; cases hc
+  | _ => simp only [Step.writeConverges] at hc
 
+/-- The reading of a run of A keeps cryptographic hygiene. -/
 theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     CryptoHygiene (readX dom dR run) := by
   refine ⟨fun i h e a d he n size owner label purpose hcr => ?_, fun i c key nonce purpose algo d nf he => ?_,
