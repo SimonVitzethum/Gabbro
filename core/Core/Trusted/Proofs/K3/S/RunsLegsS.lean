@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.RunsS
+public import Core.Trusted.Proofs.K3.S.RunsS
 
 @[expose] public section
 

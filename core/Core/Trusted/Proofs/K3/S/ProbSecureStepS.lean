@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.ProgressS
+public import Core.Trusted.Proofs.K3.S.ProgressS
 
 @[expose] public section
 

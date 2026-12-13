@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.LegsS2
+public import Core.Trusted.Proofs.K3.S.LegsS2
 
 @[expose] public section
 

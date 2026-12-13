@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.PortableStepS
+public import Core.Trusted.Proofs.K3.S.PortableStepS
 
 @[expose] public section
 
