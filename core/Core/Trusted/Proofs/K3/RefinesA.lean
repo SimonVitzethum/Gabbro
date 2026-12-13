@@ -201,4 +201,102 @@ theorem atJoin_reg0 {u : CSys} (hu : P0Inv u) :
   refine ⟨(haj.2.1 0).trans (hu.2.2.2 0 0).1, (haj.2.2.1 0).trans (hu.2.2.2 0 0).2.1, ?_⟩
   simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
 
+/-- The sending step of context `0` exists at program counter `0` in the ideal construction. -/
+theorem send_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 0) :
+    ∃ v, (impl M0 p0 h).step u (some sendLabel) v ∧ (v.ctl 0).pc = 1 ∧ P0Inv v ∧
+      v.uarch = upd u.uarch (h.timingCell (u.ref.dom 0))
+        (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 0 0 false none)
+          (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M0.code p0)).next)
+            (.send 0 0 0 0 false none))) := by
+  set hw' : Hw := { h with isolated := fun _ => false, wall := fun _ => 0 } with hw'def
+  have hf' : hw'.faults = false := hf
+  have hc' : hw'.cpuFaults = false := hc
+  have hstarted : u.ref.started 0 = true := by
+    rw [hu.1.1 0]
+    rfl
+  have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.send 0 0 0 0 false none) := by
+    rw [hpc]
+    simp only [p0_code_instr, ↓reduceIte]
+  have hexec := Exec.send (hw := hw') (s := u.ref) (c := (0 : Ctx))
+    (l := (u.ctl 0).atJoin (M0.code p0))
+    (d := hw'.dur (.send 0 0 0 0 false none) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.send 0 0 0 0 false none)))
+    (tl := u.wallTimeline) 0 0 0 0 false none
+  have hstepC := CStep.act (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
+    (not_codeFinal_p0 hu) (p0_declAt.1 0) hstarted (hu.1.2.1 0) hinstr hexec
+  obtain ⟨hregA, hlabA, hctlLabA⟩ := atJoin_reg0 hu
+  have haj := ctl_atJoin_fields (hu.2.2.2 0 0).2.2.2.2.2.2.2.2 (M0.code p0)
+  have hro : ∀ (m : Msg) (au : Option Msg) (rel vv : Bool) (d cell w : Nat),
+      readsOthers (M0.code p0) u (.act 0 (some (.send 0 m 0 rel au)) vv d cell w) = false :=
+    fun m au rel vv d cell w => rfl
+  refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, ?_, ?_, ?_⟩
+  · simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed, sendLabel, hro]
+    simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel_zero_zero,
+      authMsg, visibleTo, Bool.false_eq_true, ite_false]
+  · simp only [upd, ↓reduceIte]
+    show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 1
+    rw [haj.1, hpc]
+  · exact (cstep_p0_class hf' hc' hu hstepC).1
+  · rfl
+
+/-- The jumping step of context `0` exists at program counter `1` in the ideal construction. -/
+theorem jump_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) :
+    ∃ v, (impl M0 p0 h).step u (some jumpLabel) v ∧ (v.ctl 0).pc = 0 ∧ P0Inv v ∧
+      v.uarch = upd u.uarch (h.timingCell (u.ref.dom 0))
+        (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 0)
+          (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0))) := by
+  set hw' : Hw := { h with isolated := fun _ => false, wall := fun _ => 0 } with hw'def
+  have hf' : hw'.faults = false := hf
+  have hc' : hw'.cpuFaults = false := hc
+  have hstarted : u.ref.started 0 = true := by
+    rw [hu.1.1 0]
+    rfl
+  have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 0) := by
+    rw [hpc, p0_code_instr]
+    simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte]
+  have hexec := Exec.jump (hw := hw') (s := u.ref) (c := (0 : Ctx))
+    (l := (u.ctl 0).atJoin (M0.code p0))
+    (d := hw'.dur (.jump 0) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.jump 0)))
+    (tl := u.wallTimeline) 0
+  have hstepC := CStep.act (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
+    (not_codeFinal_p0 hu) (p0_declAt.1 0) hstarted (hu.1.2.1 0) hinstr hexec
+  have hinstr1 : (M0.code p0).instr 1 = some (.jump 0) := by
+    rw [p0_code_instr]
+    simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte]
+  refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, ?_, ?_, ?_⟩
+  · simp only [Option.map_some, CEv.untimed, Option.map_none, jumpLabel]
+    simp only [visibleTo]
+    have hro : readsOthers (M0.code p0) u (.act 0 none false
+        (hw'.dur (.jump 0) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+          (ctlView (u.ctl 0) (.jump 0))) (hw'.timingCell (u.ref.dom 0))
+        (hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 0)
+          (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0)))) =
+        false := by
+      simp only [readsOthers, hpc, hinstr1]
+    rw [hro]
+  · show (upd u.ctl 0 ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) 0).pc = 0
+    rw [updAtSelf]
+  · exact (cstep_p0_class hf' hc' hu hstepC).1
+  · rfl
+
+/-- The noise step at a touched cell exists in the ideal construction. -/
+theorem noise_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) {cell w : Nat} (ht : h.outsideTouches cell = true) :
+    ∃ v, (impl M0 p0 h).step u (some (noiseLabel cell w)) v ∧
+      v = ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩ ∧ P0Inv v := by
+  set hw' : Hw := { h with isolated := fun _ => false, wall := fun _ => 0 } with hw'def
+  have hf' : hw'.faults = false := hf
+  have hc' : hw'.cpuFaults = false := hc
+  have ht' : hw'.outsideTouches cell = true := ht
+  have hstepC := CStep.noise (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
+    (u := u) (cell := cell) (w := w) (not_codeFinal_p0 hu) ht'
+  refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, rfl, ?_⟩
+  · have hun : CEv.untimed (.noise cell w) = .noise cell w := rfl
+    have hro : readsOthers (M0.code p0) u (.noise cell w) = false := rfl
+    simp only [Option.map_some, hun, hro, noiseLabel]
+  · exact (cstep_p0_class hf' hc' hu hstepC).1
+
 end Gabbro.Core.Goal

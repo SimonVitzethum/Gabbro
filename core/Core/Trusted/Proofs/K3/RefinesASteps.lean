@@ -335,4 +335,39 @@ theorem visCount_filter {h : Hw} {s : CSys} {ls : List (Option (impl M0 p0 h).La
     n = (ls.filter (impl M0 p0 h).visible).length :=
   visCount_filter_aux ls hv
 
+/-- At program counter `0` of an invariant state, context `0` is at the end of a unit: its only
+    step there is the visible send. -/
+theorem done_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 0) :
+    Done (impl M0 p0 h) 0 u := by
+  intro l v hstep hactor
+  obtain ⟨-, hform, -, hjumpPc, -, -, -⟩ := implStep_p0_class hf hc hu hstep
+  rcases hform with rfl | rfl | ⟨m, rfl⟩ | rfl | ⟨x, rfl⟩ | ⟨pc, n, sc, ds, rfl⟩ |
+    ⟨cell, w, rfl⟩
+  · exact impl_visible_send
+  · have hpc1 := (hjumpPc rfl).1
+    rw [hpc] at hpc1
+    cases hpc1
+  · rw [impl_actor_recv] at hactor
+    cases hactor
+  · rw [impl_actor_crash] at hactor
+    cases hactor
+  · rw [impl_actor_writeBack] at hactor
+    cases hactor
+  · rw [impl_actor_spec] at hactor
+    cases hactor
+  · rw [impl_actor_noise] at hactor
+    cases hactor
+
+/-- At program counter `1` of an invariant state, context `0` is not at the end of a unit: its
+    jump step there is invisible. -/
+theorem not_done_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) :
+    ¬ Done (impl M0 p0 h) 0 u := by
+  intro hd
+  obtain ⟨v, hstep, -, -, -⟩ := jump_step_exists hf hc hu hpc
+  have hvis := hd (some jumpLabel) v hstep impl_actor_jump
+  rw [impl_visible_jump] at hvis
+  cases hvis
+
 end Gabbro.Core.Goal
