@@ -20,14 +20,25 @@ theorem memorySafe_spatial : memorySafe_spatialAussage := by
   cases st with
   | access c via ev authBy dur =>
       simp only [memorySafeAt] at hms
-      rcases hms with ⟨_, cell, hcell, hle, hlt, _, _, _⟩
+      rcases hms with ⟨hus, cell, hcell, hle, hlt, hwrite, hlayout, _⟩
+      simp only [Usable] at hus
+      rcases hus with ⟨_, cellU, hcellU, hlive, hgen⟩
+      rw [hcell] at hcellU
+      cases hcellU
       simp only [spatialSafeAt]
-      exact ⟨cell, hcell, hle, hlt⟩
+      exact ⟨cell, hcell, hlive, hgen, hle, hlt, hwrite, hlayout⟩
   | ctEq c a b dur =>
       simp only [memorySafeAt] at hms
-      rcases hms with ⟨_, _, ⟨cellA, hcellA, hsizeA⟩, cellB, hcellB, hsizeB⟩
+      rcases hms with ⟨hua, hub, ⟨cellA, hcellA, hsizeA⟩, cellB, hcellB, hsizeB⟩
+      simp only [Usable] at hua hub
+      rcases hua with ⟨_, cellAU, hcellAU, hliveA, hgenA⟩
+      rcases hub with ⟨_, cellBU, hcellBU, hliveB, hgenB⟩
+      rw [hcellA] at hcellAU
+      cases hcellAU
+      rw [hcellB] at hcellBU
+      cases hcellBU
       simp only [spatialSafeAt]
-      exact ⟨⟨cellA, hcellA, hsizeA⟩, ⟨cellB, hcellB, hsizeB⟩⟩
+      exact ⟨⟨cellA, hcellA, hliveA, hgenA, hsizeA⟩, ⟨cellB, hcellB, hliveB, hgenB, hsizeB⟩⟩
   | _ => simp only [spatialSafeAt]
 
 /-- Memory safety gives temporal safety: every handle a step uses is usable by memory safety (a grant and
@@ -44,82 +55,82 @@ theorem memorySafe_temporal : memorySafe_temporalAussage := by
         simp only [memorySafeAt] at hms
         rcases hms with ⟨hus, _⟩
         simp only [Usable] at hus
-        rcases hus with ⟨_, cell, hcell, hlive, hgen⟩
-        exact ⟨cell, hcell, hlive, hgen⟩
+        rcases hus with ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact ⟨hheld, cell, hcell, hlive, hgen⟩
     | free c via dur =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         rcases hms with ⟨hus, _⟩
         simp only [Usable] at hus
-        rcases hus with ⟨_, cell, hcell, hlive, hgen⟩
-        exact ⟨cell, hcell, hlive, hgen⟩
+        rcases hus with ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact ⟨hheld, cell, hcell, hlive, hgen⟩
     | quarantine c via =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         simp only [Usable] at hms
-        rcases hms with ⟨_, cell, hcell, hlive, hgen⟩
-        exact ⟨cell, hcell, hlive, hgen⟩
+        rcases hms with ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact ⟨hheld, cell, hcell, hlive, hgen⟩
     | protect c via =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         simp only [Usable] at hms
-        rcases hms with ⟨_, cell, hcell, hlive, hgen⟩
-        exact ⟨cell, hcell, hlive, hgen⟩
+        rcases hms with ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact ⟨hheld, cell, hcell, hlive, hgen⟩
     | crypto c key nonce purpose algo dur =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         rcases hms with ⟨hus, _⟩
         simp only [Usable] at hus
-        rcases hus with ⟨_, cell, hcell, hlive, hgen⟩
-        exact ⟨cell, hcell, hlive, hgen⟩
+        rcases hus with ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact ⟨hheld, cell, hcell, hlive, hgen⟩
     | wrap c key dest =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         rcases hms with ⟨hus, _⟩
         simp only [Usable] at hus
-        rcases hus with ⟨_, cell, hcell, hlive, hgen⟩
-        exact ⟨cell, hcell, hlive, hgen⟩
+        rcases hus with ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact ⟨hheld, cell, hcell, hlive, hgen⟩
     | erase c via =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         rcases hms with ⟨hus, _⟩
         simp only [Usable] at hus
-        rcases hus with ⟨_, cell, hcell, hlive, hgen⟩
-        exact ⟨cell, hcell, hlive, hgen⟩
+        rcases hus with ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact ⟨hheld, cell, hcell, hlive, hgen⟩
     | persist c via =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         simp only [Usable] at hms
-        rcases hms with ⟨_, cell, hcell, hlive, hgen⟩
-        exact ⟨cell, hcell, hlive, hgen⟩
+        rcases hms with ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact ⟨hheld, cell, hcell, hlive, hgen⟩
     | revoke c via =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         simp only [Usable] at hms
-        rcases hms with ⟨_, cell, hcell, hlive, hgen⟩
-        exact ⟨cell, hcell, hlive, hgen⟩
+        rcases hms with ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact ⟨hheld, cell, hcell, hlive, hgen⟩
     | grant c d cap0 auth =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         simp only [Usable] at hms
-        rcases hms with ⟨_, cell, hcell, hlive, hgen⟩
-        exact ⟨cell, hcell, hlive, hgen⟩
+        rcases hms with ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact ⟨hheld, cell, hcell, hlive, hgen⟩
     | share c d cap0 =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
         simp only [Usable] at hms
-        rcases hms with ⟨_, cell, hcell, hlive, hgen⟩
-        exact ⟨cell, hcell, hlive, hgen⟩
+        rcases hms with ⟨hheld, cell, hcell, hlive, hgen⟩
+        exact ⟨hheld, cell, hcell, hlive, hgen⟩
     | _ =>
         simp only [Step.capUsed] at hcap
         cases hcap
@@ -128,9 +139,9 @@ theorem memorySafe_temporal : memorySafe_temporalAussage := by
         simp only [memorySafeAt] at hms
         rcases hms with ⟨hua, hub, _, _⟩
         simp only [Usable] at hua hub
-        rcases hua with ⟨_, cellA, hcellA, hliveA, hgenA⟩
-        rcases hub with ⟨_, cellB, hcellB, hliveB, hgenB⟩
-        exact ⟨⟨cellA, hcellA, hliveA, hgenA⟩, ⟨cellB, hcellB, hliveB, hgenB⟩⟩
+        rcases hua with ⟨hheldA, cellA, hcellA, hliveA, hgenA⟩
+        rcases hub with ⟨hheldB, cellB, hcellB, hliveB, hgenB⟩
+        exact ⟨⟨hheldA, cellA, hcellA, hliveA, hgenA⟩, ⟨hheldB, cellB, hcellB, hliveB, hgenB⟩⟩
     | _ => exact True.intro
 
 /-- Race freedom gives the C11 formulation. -/
