@@ -256,7 +256,7 @@ theorem implB_lawful {E : Execution → Prop} {outside : Ctx → Bool} {dur : Op
               exact Option.some.inj hx2map
             have hshown' : e2'.shown outside dur b = e2.shown outside dur b :=
               shown_eq_of_map_untimed (l := b) (l' := b) rfl h2u outside dur
-            have hshown2 := hshown 0 e2' e1 (by simpa using hev2) (by simpa using hev)
+            have hshown2 := hshown 0 e2' e1 (by simpa only [Nat.add_zero] using hev2) (by simpa only [Nat.add_zero] using hev)
             simp only [List.range_zero, List.filterMap_nil, List.append_nil] at hshown2
             have hshown_eq : e1.shown outside dur a = e2.shown outside dur b :=
               hshown2.trans hshown'
@@ -301,7 +301,7 @@ theorem implB_lawful {E : Execution → Prop} {outside : Ctx → Bool} {dur : Op
               exact Option.some.inj hxmap
             have hshown' : e'.shown outside dur a = e.shown outside dur a :=
               shown_eq_of_map_untimed (l := a) (l' := a) rfl h2 outside dur
-            have hshown2 := hshown 0 e' e2 (by simpa using hevx) (by simpa using hev)
+            have hshown2 := hshown 0 e' e2 (by simpa only [Nat.add_zero] using hevx) (by simpa only [Nat.add_zero] using hev)
             simp only [List.range_zero, List.filterMap_nil, List.append_nil] at hshown2
             have hshown_eq : e2.shown outside dur b = e.shown outside dur a :=
               hshown2.trans hshown'
