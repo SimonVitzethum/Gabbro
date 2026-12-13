@@ -268,7 +268,7 @@ def coreEquivState (a b : State) : Prop :=
   a.startDom = b.startDom ∧ a.ended = b.ended ∧ a.started = b.started ∧ a.elapsed = b.elapsed ∧
   a.locks = b.locks ∧ a.lockRank = b.lockRank ∧ a.acquiredAt = b.acquiredAt ∧ a.acquiredDom = b.acquiredDom ∧
   a.nextTicket = b.nextTicket ∧ a.serving = b.serving ∧ a.ticket = b.ticket ∧ a.durRegion = b.durRegion ∧
-  a.creator = b.creator ∧ a.spawner = b.spawner ∧ a.received = b.received ∧ a.answered = b.answered ∧
+  a.creator = b.creator ∧ a.spawner = b.spawner ∧ a.received = b.received ∧
   a.prompted = b.prompted ∧ a.asked = b.asked ∧ a.askedBy = b.askedBy ∧ a.marked = b.marked ∧
   (a.events.map fun ev => { ev with rf := none }).Perm (b.events.map fun ev => { ev with rf := none }) ∧
   a.noncesSeen.Perm b.noncesSeen ∧ a.keysUsed.Perm b.keysUsed ∧ a.keysOnce.Perm b.keysOnce ∧
