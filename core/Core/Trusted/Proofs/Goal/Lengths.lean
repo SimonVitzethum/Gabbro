@@ -44,15 +44,18 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     ∃ i j, i < j ∧ ((M.simage p).code i).isSome ∧ ((M.simage p).code j).isSome ∧
       hw.retAddr i < hw.retAddr j := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
-  set h : Hw := { h0 with pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
+  set h : Hw := { h0 with
+    pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := false, crashes := false } with hhdef
-  set hw : S.SHw := { S.shwZero with hash := h.hash, mac := h.mac, keyOf := h.keyOf,
+  set hw : S.SHw := { S.shwZero with
+    hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
     specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
     pageBytes := 4096, confined := fun _ => false } with hwdef
-  set M : CodeModel := { elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
+  set M : CodeModel := {
+    elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => false, siteOf := fun _ _ => none,
     srules := ⟨fun _ => [""], fun _ => [(S.SInstr.movRI .rax 0, none),
       (S.SInstr.movRI .rax 1, none)]⟩ } with hMdef
