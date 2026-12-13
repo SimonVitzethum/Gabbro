@@ -287,26 +287,30 @@ theorem runRaceFree_spatial : Spatial runRaceFree := by
   · cases heq
   · cases heq
   · cases heq
-    refine ⟨?_, ?_⟩
+    refine ⟨?_, ?_, ?_⟩
     · intro hw
       cases hw
+    · show (5 : Nat) < 2 ^ 64
+      omega
     · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
       · exact ⟨0, 0, _, rfl⟩
       · have hb1 : (0 : Nat) ≤ 5 := by omega
         have hb2 : (5 : Nat) < 0 + 10 := by omega
-        exact ⟨hb1, hb2, by omega⟩
+        exact ⟨hb1, hb2, by omega, by show (0 : Nat) + 10 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
   · cases heq
-    refine ⟨?_, ?_⟩
+    refine ⟨?_, ?_, ?_⟩
     · intro hw
       rfl
+    · show (5 : Nat) < 2 ^ 64
+      omega
     · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
       · exact ⟨0, 0, _, rfl⟩
       · have hb1 : (0 : Nat) ≤ 5 := by omega
         have hb2 : (5 : Nat) < 0 + 10 := by omega
-        exact ⟨hb1, hb2, by omega⟩
+        exact ⟨hb1, hb2, by omega, by show (0 : Nat) + 10 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
 
 theorem runRaceFree_temporal : Temporal runRaceFree := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases runRaceFree_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -372,6 +376,10 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
         refine ⟨0, 10, 0, 0, CellKind.data, 0, hc, runRaceFree_hb04, noCrashBetween_ofList rfl, ?_⟩
         intro f hf
         exact False.elim (runRaceFree_noEnds f 0 0 hf)
+  · intro i c key dest hev
+    rcases runRaceFree_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c key nl v purpose algo dur nf hev
+    rcases runRaceFree_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
     exact False.elim (runRaceFree_noEnds f base gen hf)
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb

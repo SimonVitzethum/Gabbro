@@ -48,13 +48,13 @@ theorem distinct_map_toHandle (l : List Cap) : distinct (l.map toHandle) = (dist
     rfl) l
 
 
-theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
+theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
     {evs pre : List Ev} {domB : Ctx → Nat} {τ w : Nat} {t : TCtl}
-    (hx : Exec hw s c l d i (some r) l') (hd : d = hw.dur i w (ctlView l i)) (hstop : i ≠ .stop)
+    (hx : Exec hw s c l d tl i (some r) l') (hd : d = hw.dur i w (ctlView l i)) (hstop : i ≠ .stop)
     (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB dR τ)
-    (hτ : evs[τ]? = some (readStep s pre r)) (hms : memorySafeAt s r) {tl : List (Ctx × Nat)}
+    (hτ : evs[τ]? = some (readStep s pre r)) (hms : memorySafeAt s r)
     (htl : (Execution.ofList evs domB dR).timelineBefore τ = tl)
-    (hclock : ∀ v, r = .clockRead c v → hw.isolated (s.dom c) = false → v = hw.wall tl) {F : Nat → Nat}
+    {F : Nat → Nat}
     (hF : ∀ k c' d, k < τ → (Execution.ofList evs domB dR).event k = some (.tick c' d) →
       (Execution.ofList evs domB dR).DomainAt c' k (F k))
     (hel : (Execution.ofList evs domB dR).elapsedWith F (s.dom c) τ = s.elapsed (s.dom c)) :
@@ -243,21 +243,23 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr}
     refine ⟨_, ?_, (hrel.set r (distinct (s.held (l.reg r))).length 0).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.preempt (x := Execution.ofList evs domB dR) (hw := hw)
       (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ) (t := t) r (by rw [← hrel.reg]; exact hne.1)
-      ⟨fun ll rk hl => hne.2.1 ll rk (by
+      (by rw [← hrel.reg]; simp only [Execution.ofList]; exact E.startedB (l.reg r) hne.2.1)
+      (by rw [← hrel.reg]; simp only [Execution.ofList]; exact E.endedB (l.reg r) hne.2.2.1)
+      ⟨fun ll rk hl => hne.2.2.2.1 ll rk (by
         have hf : ((Execution.ofList evs domB dR).locksAt τ) ll = s.locks ll :=
           congrFun E.locksAt ll
         rw [← hf, hl, hrel.reg]),
        fun ll => by
         have hf := congrArg (fun p => p.1 (t.reg r) ll) E.ticketsAt
         rw [hf, ← hrel.reg]
-        exact hne.2.2 ll⟩
+        exact hne.2.2.2.2 ll⟩
     rw [← hrel.reg, E.held, distinct_map_toHandle, List.length_map] at hE
     exact hE
   | stop => exact absurd rfl hstop
   | switchDomain dom => exact ⟨_, Emits.switchDomain dom, hrel.cleared.mono (Nat.le_succ τ) hnc1⟩
   | clock r v hiv =>
-    exact ⟨_, Emits.clock r v ⟨s.dom c, E.dom, fun hiso => by rw [htl]; exact hclock v rfl hiso,
-        fun hiso => ⟨F, hF, by rw [hel]; exact hiv hiso⟩⟩,
+    exact ⟨_, Emits.clock r v ⟨s.dom c, E.dom, fun hiso => by rw [htl]; exact hiv.2 hiso,
+        fun hiso => ⟨F, hF, by rw [hel]; exact hiv.1 hiso⟩⟩,
       (hrel.set r v 0).next.mono (Nat.le_succ τ) hnc1⟩
   | crypto key nonce purpose algo =>
     refine ⟨t.next, ?_, hnext⟩

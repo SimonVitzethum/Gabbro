@@ -76,10 +76,26 @@ theorem timeInv_set {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} 
     rw [htl]
     exact h.2
 
+theorem timeInv_spec {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} {c pc n cell w ds : Nat}
+    {sc : List TChoice} (hτl : τ < run.length) (hrun : run[τ] = .spec c pc n cell w sc ds)
+    (hua : u'.uarch = upd u.uarch cell w) (htl : u'.timeline = u.timeline ++ [(c, ds)])
+    (h : TimeInv dom dR run τ u) : TimeInv dom dR run (τ + 1) u' := by
+  have he : (readX dom dR run).event τ = some (.spec c pc n cell w sc ds) := readX_at hτl hrun
+  refine ⟨fun cell' => ?_, ?_⟩
+  · rw [uarchAt_succ_some he rfl, hua]
+    unfold upd
+    by_cases hc : cell' = cell
+    · subst hc
+      rw [if_pos rfl, if_pos rfl]
+    · rw [if_neg (fun h' => hc h'.symm), if_neg hc]
+      exact h.1 cell'
+  · rw [timelineBefore_succ_spec he, htl, h.2]
+
 /-- The domain A charges the tick at step `k` of the run to: its context's domain there. -/
 def tickDom (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (k : Nat) : Nat :=
   match run[k]? with
   | some (.tick c _) => ((State.empty dom dR).after (run.take k)).dom c
+  | some (.spec c _ _ _ _ _ _) => ((State.empty dom dR).after (run.take k)).dom c
   | _ => 0
 
 theorem apply_elapsed_tick (s : State) (c : Ctx) (dur d : Nat) :
@@ -91,13 +107,24 @@ theorem apply_elapsed_tick (s : State) (c : Ctx) (dur d : Nat) :
     rw [if_pos rfl, if_pos rfl]
   · rw [if_neg (fun e => h e.symm), if_neg h, Nat.add_zero]
 
-theorem apply_elapsed_notick (s : State) (r : Step) (h : ∀ c dur, r ≠ .tick c dur) :
-    (r.apply s).elapsed = s.elapsed := by
-  cases r <;> first | rfl | exact absurd rfl (h _ _)
+theorem apply_elapsed_spec (s : State) (c pc n cell w ds : Nat) (sc : List TChoice) (d : Nat) :
+    (Step.apply s (.spec c pc n cell w sc ds)).elapsed d = s.elapsed d + (if s.dom c = d then ds else 0) := by
+  show (upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + ds)) d = _
+  unfold upd
+  by_cases h : s.dom c = d
+  · subst h
+    rw [if_pos rfl, if_pos rfl]
+  · rw [if_neg (fun e => h e.symm), if_neg h, Nat.add_zero]
 
-theorem readStep_tickOf {s : State} {evs : List Ev} {r : Step} (h : ∀ c dur, r ≠ .tick c dur) :
+theorem apply_elapsed_notick (s : State) (r : Step) (h : ∀ c dur, r ≠ .tick c dur)
+    (hspec : ∀ c pc n cell w sc ds, r ≠ .spec c pc n cell w sc ds) :
+    (r.apply s).elapsed = s.elapsed := by
+  cases r <;> first | rfl | exact absurd rfl (h _ _) | exact absurd rfl (hspec _ _ _ _ _ _ _)
+
+theorem readStep_tickOf {s : State} {evs : List Ev} {r : Step} (h : ∀ c dur, r ≠ .tick c dur)
+    (hspec : ∀ c pc n cell w sc ds, r ≠ .spec c pc n cell w sc ds) :
     (readStep s evs r).tickOf = none := by
-  cases r <;> first | rfl | exact absurd rfl (h _ _)
+  cases r <;> first | rfl | exact absurd rfl (h _ _) | exact absurd rfl (hspec _ _ _ _ _ _ _)
 
 theorem elapsedWith_succ (x : Execution) (f : Nat → Nat) (dm j : Nat) :
     x.elapsedWith f dm (j + 1) =
@@ -127,9 +154,17 @@ theorem elapsed_read (dom : Ctx → Domain) (run : Run) :
         rw [hget, hr]
       show _ + (if tickDom dom dR run τ = d then dur else 0) = _
       rw [htd]
+    | spec c pc n cell w sc ds =>
+      rw [readX_at hl hr, apply_elapsed_spec]
+      have htd : tickDom dom dR run τ = ((State.empty dom dR).after (run.take τ)).dom c := by
+        unfold tickDom
+        rw [hget, hr]
+      show _ + (if tickDom dom dR run τ = d then ds else 0) = _
+      rw [htd]
     | _ =>
-      rw [readX_at hl hr, Option.bind_some, readStep_tickOf (fun _ _ h => by cases h),
-        apply_elapsed_notick _ _ (fun _ _ h => by cases h)]
+      rw [readX_at hl hr, Option.bind_some, readStep_tickOf (fun _ _ h => by cases h)
+          (fun _ _ _ _ _ _ _ h => by cases h),
+        apply_elapsed_notick _ _ (fun _ _ h => by cases h) (fun _ _ _ _ _ _ _ h => by cases h)]
       rfl
 
 end Gabbro.Core.AB

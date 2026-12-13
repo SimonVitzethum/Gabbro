@@ -2,13 +2,9 @@ module
 
 public import Core.Trusted.Event
 
-/-
-  The instruction set of the language, shared by the two base machines as syntax only. Every form of the
-  language is elaborated into code of these instructions; machine A executes it operationally
-  (`Code`), machine B executes it independently as a relation between code and event lists
-  (`Axiomatic/Thread`). Nothing here gives an instruction a meaning except the arithmetic of `ArithOp`.
-  Registers hold numbers, handle registers hold handles, message registers hold received answers.
--/
+/- The instruction set of the language, shared by the two base machines as syntax only. Every form of the language is elaborated into code of these instructions;
+   machine A executes it operationally (`Code`), machine B executes it independently as a relation between code and event lists (`Axiomatic/Thread`). Nothing here
+   gives an instruction a meaning except the arithmetic of `ArithOp`. Registers hold numbers, handle registers hold handles, message registers hold received answers. -/
 
 @[expose] public section
 
@@ -30,10 +26,9 @@ inductive ArithOp where
   | lor
   deriving DecidableEq
 
-/-- The value of an arithmetic operation on two words, as the hardware computes it: a register holds a word
-    (`Ctl.set` keeps the low 64 bits), so addition and multiplication wrap and subtraction is in two's
-    complement; the value of a division or remainder by zero is a convention of the model (the hardware traps
-    or gives another value), and an accepted program never divides by zero. -/
+/-- The value of an arithmetic operation on two words, as the hardware computes it: a register holds a word (`Ctl.set` keeps the low 64 bits), so addition and
+    multiplication wrap and subtraction is in two's complement; the value of a division or remainder by zero is a convention of the model (the hardware traps or
+    gives another value), and an accepted program never divides by zero. -/
 def ArithOp.eval : ArithOp → Nat → Nat → Nat
   | .add, a, b => a + b
   | .sub, a, b => a + 2 ^ 64 - b % 2 ^ 64
@@ -45,13 +40,11 @@ def ArithOp.eval : ArithOp → Nat → Nat → Nat
   | .land, a, b => Nat.land a b
   | .lor, a, b => Nat.lor a b
 
-/-- One instruction. `kind` of an allocation is `0` data, `1` key, `2` nonce. An access addresses the
-    word at the handle's base plus the offset register. `auth` and `algo` name registers that hold a
-    question: the instruction itself takes the newest answer to it as its authority, so an authority is used
-    where it is read and never kept for a later decision. An answer taken into a message register (`take`) and
-    its payload read into a number register (`msgPayload`) are a checked copy, carrying the answer's label;
-    every effect that depends on it, through data or control, must depend on the answer its context took last
-    for that question (`AnswersCurrent`), so no decision rests on a copy a newer take replaced. -/
+/-- One instruction. `kind` of an allocation is `0` data, `1` key, `2` nonce. An access addresses the word at the handle's base plus the offset register. `auth` and
+    `algo` name registers that hold a question: the instruction itself takes the newest answer to it as its authority, so an authority is used where it is read and
+    never kept for a later decision. An answer taken into a message register (`take`) and its payload read into a number register (`msgPayload`) are a checked copy,
+    carrying the answer's label; every effect that depends on it, through data or control, must depend on the answer its context took last for that question
+    (`AnswersCurrent`), so no decision rests on a copy a newer take replaced. -/
 inductive Instr where
   | const (r : Reg) (n : Nat)
   | arith (o : ArithOp) (r a b : Reg)
@@ -96,9 +89,8 @@ inductive Instr where
   | ctEq (r a b : Reg)
   | mark (p : Nat)
   | require (p : Nat)
-  /-- A declared clause is due here; its value has been computed into register `r` (not zero: it holds). The
-      legs check this value at the site; that it is the clause the text writes is the elaboration's (the
-      trusted base reads only the declarations of the text, not its expressions). -/
+    /-- A declared clause is due here; its value has been computed into register `r` (not zero: it holds). The legs check this value at the site; that it is the clause
+      the text writes is the elaboration's (the trusted base reads only the declarations of the text, not its expressions). -/
   | assert (r : Reg)
   /-- The payload of the answer in message register `m` (zero when it holds none), into register `r`. -/
   | msgPayload (r m : Reg)
@@ -108,26 +100,21 @@ inductive Instr where
   | share (k to : Reg)
   /-- The hardware's hash of registers `a` and `b`, into register `r`. -/
   | hash (r a b : Reg)
-  /-- The hardware's keyed hash (`Hw.mac`) under the key the hardware's key store holds for the key cell of
-      handle register `key` (of purpose `purpose`, `Hw.keyOf`) of register `data`, into register `r`: a
-      release function whose key never enters memory. -/
+    /-- The hardware's keyed hash (`Hw.mac`) under the key the hardware's key store holds for the key cell of handle register `key` (of purpose `purpose`, `Hw.keyOf`)
+      of register `data`, into register `r`: a release function whose key never enters memory. -/
   | mac (r key data : Reg) (purpose : Nat)
-  /-- Reset the timing state of the core for the acting domain (time protection on a domain switch: flushing
-      the caches, predictors and buffers the core keeps, as L1D flush, IBPB and `verw` do, padded to a fixed
-      duration). It changes no register and no memory; what it does to the timing cell is the hardware's
-      (`Hw.touch`), and row `timingFlush` states that the state it leaves and the time it takes depend on
-      nothing before it. -/
+    /-- Reset the timing state of the core for the acting domain (time protection on a domain switch: flushing the caches, predictors and buffers the core keeps, as
+      L1D flush, IBPB and `verw` do, padded to a fixed duration). It changes no register and no memory; what it does to the timing cell is the hardware's
+      (`Hw.touch`), and row `timingFlush` states that the state it leaves and the time it takes depend on nothing before it. -/
   | flushTiming
-  /-- Force the context named by register `r` out (a guest exit a preemption timer or an external interrupt
-      forces on a virtual CPU): it ends between two of its instructions once it holds no lock and waits for none
-      (until then the exit waits), and the handles it held pass to this context, after its own; `r` then holds
-      how many distinct handles passed. Only the context that spawned it in this start may do so (`confinementAt`), and never a
-      context of a declared device. The exit lands between two instructions of this language: an instruction
-      that covers several words (an erasure, an allocation that zeroes, a keyed hash) is never left half done,
-      which the generated exit path guarantees by completing or rolling back the instruction in flight. -/
+    /-- Force the context named by register `r` out (a guest exit a preemption timer or an external interrupt forces on a virtual CPU): it ends between two of its
+      instructions once it holds no lock and waits for none (until then the exit waits), and the handles it held pass to this context, after its own; `r` then holds
+      how many distinct handles passed. Only the context that spawned it in this start may do so (`confinementAt`), and never a context of a declared device. The
+      exit lands between two instructions of this language: an instruction that covers several words (an erasure, an allocation that zeroes, a keyed hash) is never
+      left half done, which the generated exit path guarantees by completing or rolling back the instruction in flight. -/
   | preempt (r : Reg)
-  /-- Allocate a cell of `size` words; on success register `st` holds `1` and the handle register `k` the
-      handle, on failure (no base admits the allocation) `st` holds `0` and `k` the empty handle. -/
+    /-- Allocate a cell of `size` words; on success register `st` holds `1` and the handle register `k` the handle, on failure (no base admits the allocation) `st`
+      holds `0` and `k` the empty handle. -/
   | allocS (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
 
 /-- Code: an instruction at each address, and the entry address of every context. -/
@@ -135,42 +122,52 @@ structure Code where
   instr : Nat → Option Instr
   entry : Ctx → Nat
 
-/-- Every immediate of the instruction fits the machine word it will run on: constants, labels, kinds
-    (only the three kinds), purposes, channels, domains, locks, marks and type/width tags below `2 ^ 64`,
-    and allocation layouts outputting only such tags. Jump and branch targets are bounded separately
-    (by the device base, in the goal). -/
+/-- Every immediate of the instruction and every register index it names fits the machine word it runs on: constants, labels, kinds (only the three), purposes, channels, domains, locks, marks, type and width tags and register indices below `2 ^ 64`, and allocation layouts outputting only such tags. Jump and branch targets are bounded separately (by the device base, in the goal). -/
 def Instr.Bounded : Instr → Prop := fun ins => match ins with
-  | .const _ n => n < 2 ^ 64
-  | .alloc _ _ label kind purpose layout _ =>
-      label < 2 ^ 64 ∧ kind ≤ 2 ∧ purpose < 2 ^ 64 ∧
+  | .const r n => r < 2 ^ 64 ∧ n < 2 ^ 64
+  | .arith _ r a b => r < 2 ^ 64 ∧ a < 2 ^ 64 ∧ b < 2 ^ 64
+  | .branch r _ => r < 2 ^ 64
+  | .alloc k size label kind purpose layout _ =>
+      k < 2 ^ 64 ∧ size < 2 ^ 64 ∧ label < 2 ^ 64 ∧ kind ≤ 2 ∧ purpose < 2 ^ 64 ∧
       ∀ off ty width, layout off = some (ty, width) → ty < 2 ^ 64 ∧ width < 2 ^ 64
-  | .allocS _ _ _ label kind purpose layout _ =>
-      label < 2 ^ 64 ∧ kind ≤ 2 ∧ purpose < 2 ^ 64 ∧
+  | .allocS k st size label kind purpose layout _ =>
+      k < 2 ^ 64 ∧ st < 2 ^ 64 ∧ size < 2 ^ 64 ∧ label < 2 ^ 64 ∧ kind ≤ 2 ∧ purpose < 2 ^ 64 ∧
       ∀ off ty width, layout off = some (ty, width) → ty < 2 ^ 64 ∧ width < 2 ^ 64
-  | .load _ _ _ _ ty width => ty < 2 ^ 64 ∧ width < 2 ^ 64
-  | .store _ _ _ _ ty width _ => ty < 2 ^ 64 ∧ width < 2 ^ 64
-  | .swap _ _ _ _ _ ty width => ty < 2 ^ 64 ∧ width < 2 ^ 64
-  | .send _ _ label channel _ _ => label < 2 ^ 64 ∧ channel < 2 ^ 64
-  | .spawn _ d => d < 2 ^ 64
+  | .load r k off _ ty width => r < 2 ^ 64 ∧ k < 2 ^ 64 ∧ off < 2 ^ 64 ∧ ty < 2 ^ 64 ∧ width < 2 ^ 64
+  | .store k off v _ ty width auth => k < 2 ^ 64 ∧ off < 2 ^ 64 ∧ v < 2 ^ 64 ∧ ty < 2 ^ 64 ∧ width < 2 ^ 64 ∧
+      ∀ q, auth = some q → q < 2 ^ 64
+  | .swap r k off v _ ty width => r < 2 ^ 64 ∧ k < 2 ^ 64 ∧ off < 2 ^ 64 ∧ v < 2 ^ 64 ∧ ty < 2 ^ 64 ∧ width < 2 ^ 64
+  | .send q p label channel _ auth => q < 2 ^ 64 ∧ p < 2 ^ 64 ∧ label < 2 ^ 64 ∧ channel < 2 ^ 64 ∧
+      ∀ a, auth = some a → a < 2 ^ 64
+  | .ask q => q < 2 ^ 64
+  | .take m q => m < 2 ^ 64 ∧ q < 2 ^ 64
+  | .grant k to auth => k < 2 ^ 64 ∧ to < 2 ^ 64 ∧ ∀ a, auth = some a → a < 2 ^ 64
+  | .pick k i => k < 2 ^ 64 ∧ i < 2 ^ 64
+  | .free k | .quarantine k | .revoke k | .erase k | .persist k | .protect k | .join k |
+      .clock k | .assert k | .preempt k => k < 2 ^ 64
+  | .spawn c d => c < 2 ^ 64 ∧ d < 2 ^ 64
   | .switchDomain d => d < 2 ^ 64
-  | .crypto _ _ purpose _ => purpose < 2 ^ 64
+  | .crypto key nonce purpose algo => key < 2 ^ 64 ∧ purpose < 2 ^ 64 ∧
+      (∀ q, nonce = some q → q < 2 ^ 64) ∧ ∀ a, algo = some a → a < 2 ^ 64
+  | .wrap key dest => key < 2 ^ 64 ∧ dest < 2 ^ 64
   | .lock l rank => l < 2 ^ 64 ∧ rank < 2 ^ 64
   | .unlock l => l < 2 ^ 64
+  | .ctEq r a b | .hash r a b => r < 2 ^ 64 ∧ a < 2 ^ 64 ∧ b < 2 ^ 64
   | .mark p => p < 2 ^ 64
   | .require p => p < 2 ^ 64
-  | .mac _ _ _ purpose => purpose < 2 ^ 64
+  | .msgPayload r m | .msgPresent r m => r < 2 ^ 64 ∧ m < 2 ^ 64
+  | .share k to => k < 2 ^ 64 ∧ to < 2 ^ 64
+  | .mac r key data purpose => r < 2 ^ 64 ∧ key < 2 ^ 64 ∧ data < 2 ^ 64 ∧ purpose < 2 ^ 64
   | _ => True
 
 /-- Every instruction of the code is bounded. -/
 def Code.Bounded (code : Code) : Prop := ∀ pc i, code.instr pc = some i → i.Bounded
 
-/-- An instruction the hardware may execute transiently as a generic step: not an allocation (a transient
-    allocation has its own rule, `Transient.alloc`/`Transient.allocS`, which hands the handle register a cell at any base the
-    script chooses, since the runtime's choice of a fresh address is not yet known), not a keyed hash where the target table puts a speculation barrier before it and
-    speculation follows the code (`barrier`, `followsCode`: elsewhere a run is sent to the `mac` past any
-    barrier, and a program that computes one selects both rows, `Goal.CodeModel.rowsOf`), not a timing flush or
-    a forced exit, which serialise, and not a fence
-    when the hardware has a speculation barrier with every fence; without one, speculation runs past a fence. -/
+/-- An instruction the hardware may execute transiently as a generic step: not an allocation (a transient allocation has its own rule,
+    `Transient.alloc`/`Transient.allocS`, which hands the handle register a cell at any base the script chooses, since the runtime's choice of a fresh address is not
+    yet known), not a keyed hash where the target table puts a speculation barrier before it and speculation follows the code (`barrier`, `followsCode`: elsewhere a
+    run is sent to the `mac` past any barrier, and a program that computes one selects both rows, `Goal.CodeModel.rowsOf`), not a timing flush or a forced exit,
+    which serialise, and not a fence when the hardware has a speculation barrier with every fence; without one, speculation runs past a fence. -/
 def Instr.transient (barrier followsCode : Bool) : Instr → Bool
   | .fence .. => !barrier
   | .alloc .. => false
@@ -180,8 +177,8 @@ def Instr.transient (barrier followsCode : Bool) : Instr → Bool
   | .preempt _ => false
   | _ => true
 
-/-- A transient run may pass the instruction as if it had succeeded, whatever its preconditions: a lock another
-    context holds, a join of a context that has not ended. -/
+/-- A transient run may pass the instruction as if it had succeeded, whatever its preconditions: a lock another context holds, a join of a context that has not
+    ended. -/
 def Instr.passable : Instr → Bool
   | .lock .. | .join .. => true
   | _ => false

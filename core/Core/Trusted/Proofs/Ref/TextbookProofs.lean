@@ -20,13 +20,13 @@ theorem memorySafe_spatial : memorySafe_spatialAussage := by
   cases st with
   | access c via ev authBy dur =>
       simp only [memorySafeAt] at hms
-      rcases hms with ⟨hus, cell, hcell, hle, hlt, hwrite, hlayout, _⟩
+      rcases hms with ⟨hus, _, cell, hcell, hle, hlt, hwrite, hlayout, hexec⟩
       simp only [Usable] at hus
       rcases hus with ⟨_, cellU, hcellU, hlive, hgen⟩
       rw [hcell] at hcellU
       cases hcellU
       simp only [spatialSafeAt]
-      exact ⟨cell, hcell, hlive, hgen, hle, hlt, hwrite, hlayout⟩
+      exact ⟨cell, hcell, hlive, hgen, hle, hlt, hwrite, hexec, hlayout⟩
   | ctEq c a b dur =>
       simp only [memorySafeAt] at hms
       rcases hms with ⟨hua, hub, ⟨cellA, hcellA, hsizeA⟩, cellB, hcellB, hsizeB⟩
@@ -142,6 +142,24 @@ theorem memorySafe_temporal : memorySafe_temporalAussage := by
         rcases hua with ⟨hheldA, cellA, hcellA, hliveA, hgenA⟩
         rcases hub with ⟨hheldB, cellB, hcellB, hliveB, hgenB⟩
         exact ⟨⟨hheldA, cellA, hcellA, hliveA, hgenA⟩, ⟨hheldB, cellB, hcellB, hliveB, hgenB⟩⟩
+    | wrap c key dest =>
+        simp only [memorySafeAt] at hms
+        rcases hms with ⟨_, _, _, _, _, _, dcap, husd, hlocd, _⟩
+        simp only [Usable] at husd
+        rcases husd with ⟨hheld, cellD, hcellD, hliveD, hgenD⟩
+        rw [hlocd] at hcellD
+        exact ⟨dcap, hheld, hlocd, cellD, hcellD, hliveD, hgenD⟩
+    | crypto c key nonce purpose algo dur =>
+        cases nonce with
+        | none => exact True.intro
+        | some n =>
+            simp only [memorySafeAt] at hms
+            rcases hms with ⟨_, hnonce⟩
+            obtain ⟨ncap, husn, hlocn⟩ := hnonce n rfl
+            simp only [Usable] at husn
+            rcases husn with ⟨hheld, cell, hcell, hlive, hgen⟩
+            rw [hlocn] at hcell
+            exact ⟨ncap, hheld, hlocn, cell, hcell, hlive, hgen⟩
     | _ => exact True.intro
 
 /-- Race freedom gives the C11 formulation. -/
@@ -209,7 +227,7 @@ theorem ni_not_runPrefixTini : ni_not_runPrefixTiniAussage := by
       · left; exact ⟨[], rfl⟩
   · intro hclaim
     have hc := hclaim r₁ r₂ (Or.inl rfl) (Or.inr rfl) (by rfl)
-    change [1, 2] = [1] at hc
+    change [(0, 1), (1, 2)] = [(0, 1)] at hc
     cases hc
 
 /-- Freedom from time-of-check/time-of-use gives no stale effect. -/

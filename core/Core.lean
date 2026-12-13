@@ -33,6 +33,7 @@ public import Core.Trusted.Runs.CodeTransient
 public import Core.Trusted.Axiomatic.Thread
 public import Core.Trusted.Properties
 public import Core.Trusted.Properties2
+public import Core.Trusted.Proofs.Ref.NonEmptyPinned
 public import Core.Trusted.Proofs.Ref.NonEmpty
 public import Core.Trusted.Proofs.Ref.NonEmpty2
 public import Core.Trusted.Proofs.Ref.Satisfiable.Base
@@ -123,6 +124,7 @@ public import Core.Trusted.Proofs.AB.Agree.Held
 public import Core.Trusted.Proofs.AB.Agree.NoLeak
 public import Core.Trusted.Proofs.AB.Agree.CryptoFacts
 public import Core.Trusted.Proofs.AB.Agree.Crypto
+public import Core.Trusted.Proofs.AB.TemporalCrypto
 public import Core.Trusted.Proofs.AB.Agree.Erasure
 public import Core.Trusted.Proofs.AB.Agree.Crash
 public import Core.Trusted.Proofs.AB.Agree.All

@@ -23,7 +23,7 @@ theorem usableCapStep_of_memorySafeAt {u : CSys} {l : Option (CEv × Bool)}
   intro c r vis d cell w b hl
   refine ⟨?_, ?_⟩
   · intro cap ev a du hr
-    obtain ⟨⟨hheld, cl, hcl, hlive, hgen⟩, cl', hcl', hlo, hhi, -⟩ :=
+    obtain ⟨⟨hheld, cl, hcl, hlive, hgen⟩, _, cl', hcl', hlo, hhi, -⟩ :=
       h c r vis d cell w b _ hl hr
     rw [hcl] at hcl'
     cases hcl'

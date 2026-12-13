@@ -285,7 +285,7 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     obtain ⟨r, hr, _⟩ := id hu'
     have huS := isSome_of_run (dR := dR) (dom := dom) hr
     refine ⟨u, r, hr, hu', value_BA hr hv, huk', ?_, fun u' hu'' hs hu'k hm => ?_⟩
-    · rcases hmay with hz | hf | ⟨p, hp, hpu, hpk, hnc, hup⟩ | hw
+    · rcases hmay with hz | hf | ⟨p, hp, hpu, hpk, hnc, hup⟩ | hw | hm5
       · exact Or.inl ((sets_iff hR u l).mp (Or.inl hz))
       · exact Or.inl ((sets_iff hR u l).mp (Or.inr hf))
       · obtain ⟨rp, hrp, _⟩ := (persists_iff hR p l).mp hp
@@ -295,8 +295,13 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
         obtain ⟨c, v, E, a', d', hrr, hl', _, hk', _⟩ := run_access_of he
         rw [hr] at hrr
         cases hrr
-        exact Or.inr (Or.inr ⟨_, hr, ⟨by rw [← hk']; exact hw1, by rw [← hl']; exact hw2⟩,
-          (noCrash_iff hR huS hkS).mp hnck⟩)
+        exact Or.inr (Or.inr (Or.inl ⟨_, hr, ⟨by rw [← hk']; exact hw1, by rw [← hl']; exact hw2⟩,
+          (noCrash_iff hR huS hkS).mp hnck⟩))
+      · obtain ⟨p, hp, hpu, hpk, hnc⟩ := hm5
+        obtain ⟨rp, hrp, _⟩ := (persists_iff hR p l).mp hp
+        exact Or.inr (Or.inl ⟨p, (persists_iff hR p l).mp hp,
+          fun hs => by have h1 := hR.hb _ _ (stepHb_read hR hs); have h2 := hR.hb _ _ hpu; omega, hR.hb _ _ hpk,
+          (noCrash_iff hR huS (isSome_of_run hrp)).mp hnc, hR.hb _ _ hpu⟩)
     · obtain ⟨r', hr', _⟩ := id hu''
       exact hneg u' (updates_AB hR hu'') (stepHb_read hR hs) (hb_to_crash hu'k (isSome_of_run hr') hkr)
         (must u' l hu'' hu'k hm)

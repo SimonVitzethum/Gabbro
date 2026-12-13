@@ -69,7 +69,7 @@ theorem occursAtFault : occursX.event 41 = some (.fault 1000 0) := rfl
 theorem occursAtLockWait : occursX.event 30 = some (.lockWait 0 7) := rfl
 theorem occursAtTick : occursX.event 38 = some (.tick 0 0) := rfl
 theorem occursAtTouch : occursX.event 43 = some (.touch 0 0 0) := rfl
-theorem occursAtSpec : occursX.event 44 = some (.spec 0 0 0 0 0 []) := rfl
+theorem occursAtSpec : occursX.event 44 = some (.spec 0 0 0 0 0 [] 0) := rfl
 theorem occursAtNoise : occursX.event 45 = some (.noise 0 0) := rfl
 
 theorem occursAtWriteBack : occursX.event 46 = some (.writeBack 1000) := rfl
@@ -124,10 +124,14 @@ theorem xAF_spatial : Spatial xAF := by
 /-- Temporality of the allocation-failure run: the failed allocation uses no handle, ends no cell and
     creates none. -/
 theorem xAF_temporal : Temporal xAF := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases xAF_cases i ev hev with ⟨_, rfl⟩
     cases huses
+  · intro i c key dest hev
+    rcases xAF_cases i _ hev with ⟨rfl, heq⟩ <;> cases heq
+  · intro i c key nl v purpose algo dur nf hev
+    rcases xAF_cases i _ hev with ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
     simp only [Execution.Ends] at hf
     rcases hf with ⟨c, h, d, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ | ⟨c, h, heq, _, _⟩ <;>

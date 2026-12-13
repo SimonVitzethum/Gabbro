@@ -58,12 +58,12 @@ theorem indep_memorySafe : IndependentLeg 0 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
           ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl, Nat.le_refl 1⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
@@ -114,12 +114,12 @@ theorem indep_toctou : IndependentLeg 1 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
           ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl, Nat.le_refl 1⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
@@ -169,12 +169,12 @@ theorem indep_leak : IndependentLeg 2 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
           ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl, Nat.le_refl 1⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
@@ -224,12 +224,12 @@ theorem indep_downFlow : IndependentLeg 3 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
           ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl, Nat.le_refl 1⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
@@ -279,12 +279,12 @@ theorem indep_crypto : IndependentLeg 4 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
           ⟨_, rfl, Nat.lt_succ_self _⟩, _, rfl, Nat.lt_succ_self _⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl, Nat.le_refl 1⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)

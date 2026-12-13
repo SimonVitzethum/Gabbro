@@ -96,7 +96,7 @@ def Step.ofUntimed : Step → Step
   | .fault l v => .fault l v
   | .lockWait c l => .lockWait c l
   | .touch c cell w => .touch c cell w
-  | .spec c pc n cell w sc => .spec c pc n cell w sc
+  | .spec c pc n cell w sc ds => .spec c pc n cell w sc ds
   | .noise cell w => .noise cell w
   | .writeBack l => .writeBack l
   | .glitch c pc r v cap => .glitch c pc r v cap

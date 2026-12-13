@@ -55,6 +55,12 @@ theorem timelineBefore_succ_tick {x : Execution} {j : Nat} {c : Ctx} {d : Nat} (
   rw [timelineBefore_succ, he]
   rfl
 
+theorem timelineBefore_succ_spec {x : Execution} {j : Nat} {c : Ctx} {pc n cell w ds : Nat}
+    {sc : List TChoice} (he : x.event j = some (.spec c pc n cell w sc ds)) :
+    x.timelineBefore (j + 1) = x.timelineBefore j ++ [(c, ds)] := by
+  rw [timelineBefore_succ, he]
+  rfl
+
 /-- A step that is not a step of timing reads as an event that leaves every timing cell and the timeline. -/
 theorem readStep_untimed {s : State} {evs : List Ev} {r : Step} (h : r.isTime = false) :
     (readStep s evs r).setsCell = none ∧ (readStep s evs r).tickOf = none := by

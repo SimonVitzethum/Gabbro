@@ -27,7 +27,7 @@ theorem memorySafeLayout_refutable : ∃ init run, ¬ MemorySafe init run := by
   apply notAllSteps_of_notAt
   intro h
   simp only [memorySafeAt] at h
-  rcases h with ⟨_, _, hcell, _, _, _, hlayout, _⟩
+  rcases h with ⟨_, _, _, hcell, _, _, _, hlayout, _⟩
   change some cell = some _ at hcell
   injection hcell with hce
   subst hce
@@ -61,7 +61,7 @@ theorem memorySafeLayout_independent :
   · apply notAllSteps_of_notAt
     intro h
     simp only [memorySafeAt] at h
-    rcases h with ⟨_, _, hcell, _, _, _, hlayout, _⟩
+    rcases h with ⟨_, _, _, hcell, _, _, _, hlayout, _⟩
     change some cell = some _ at hcell
     injection hcell with hce
     subst hce

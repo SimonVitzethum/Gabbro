@@ -96,11 +96,11 @@ theorem cells_below_after {B : Nat} {s : State} {run : Run} (hr : run.all (Step.
     exact ih (s := r.apply s) hr.2 (cells_below_step hr.1 hs)
 
 /-- A one-word allocation at `B` after a run whose allocations lie below `B` is memory-safe. -/
-theorem allocAt_safe {B : Nat} (d : Ctx → Domain) (l : Run) (hl : l.all (Step.allocBelow B) = true)
+theorem allocAt_safe {B : Nat} (d : Ctx → Domain) (l : Run) (hl : l.all (Step.allocBelow B) = true) (hB : B + 1 ≤ 2 ^ 64)
     {c : Ctx} {label : Label} {kind : Kind} {purpose dur : Nat} :
     memorySafeAt ((State.empty d).after l) (.alloc c B 1 label kind purpose dur secretLayout false) := by
   have hinv := cells_below_after (s := State.empty d) hl (fun _ _ h => by cases h)
-  refine ⟨fun b cell h _ => Or.inl ?_, fun cell h => ?_, fun h => (by cases h), fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
+  refine ⟨fun b cell h _ => Or.inl ?_, fun cell h => ?_, fun h => (by cases h), by omega, hB, secretLayout_pos, fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
   · have h1 := hinv b cell h
     exact Nat.le_trans (Nat.add_le_add_left h1.2 b) h1.1
   · exact absurd (hinv B cell h).1 (Nat.lt_irrefl B)
@@ -117,12 +117,12 @@ def cryptoRun : Run :=
 
 theorem cryptoRun_memorySafe : MemorySafe (State.empty fun _ => 0) cryptoRun := by
   unfold MemorySafe
-  exact allSteps_step (allocAt_safe (B := 1) (fun _ => 0) [] rfl)
-    (allSteps_step (allocAt_safe (B := 2) (fun _ => 0) (cryptoRun.take 1) rfl)
+  exact allSteps_step (allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega))
+    (allSteps_step (allocAt_safe (B := 2) (fun _ => 0) (cryptoRun.take 1) rfl (by omega))
     (allSteps_step ⟨⟨List.Mem.tail _ (List.Mem.head _), _, rfl, rfl, rfl⟩, fun n hn => by
       cases hn
       exact ⟨capAt 2, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl⟩⟩
-    (allSteps_step (allocAt_safe (B := 3) (fun _ => 0) (cryptoRun.take 3) rfl)
+    (allSteps_step (allocAt_safe (B := 3) (fun _ => 0) (cryptoRun.take 3) rfl (by omega))
     (allSteps_step ⟨⟨List.Mem.tail _ (List.Mem.tail _ (List.Mem.head _)), _, rfl, rfl, rfl⟩, _, rfl, rfl,
       Nat.lt_succ_self 0, rfl, capAt 3, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩, rfl, rfl⟩
     (allSteps_step ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩,
@@ -231,15 +231,15 @@ def cellRun : Run :=
 
 theorem cellRun_memorySafe : MemorySafe (State.empty fun _ => 0) cellRun := by
   unfold MemorySafe
-  exact allSteps_step (allocAt_safe (B := 1) (fun _ => 0) [] rfl)
+  exact allSteps_step (allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega))
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
-    (allSteps_step (allocAt_safe (B := 2) (fun _ => 0) (cellRun.take 3) rfl)
+    (allSteps_step (allocAt_safe (B := 2) (fun _ => 0) (cellRun.take 3) rfl (by omega))
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
-    (allSteps_step (allocAt_safe (B := 3) (fun _ => 0) (cellRun.take 5) rfl)
+    (allSteps_step (allocAt_safe (B := 3) (fun _ => 0) (cellRun.take 5) rfl (by omega))
     (allSteps_step True.intro
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
-    (allSteps_step (allocAt_safe (B := 4) (fun _ => 0) (cellRun.take 8) rfl)
+    (allSteps_step (allocAt_safe (B := 4) (fun _ => 0) (cellRun.take 8) rfl (by omega))
     (allSteps_step ⟨List.Mem.head _, _, rfl, rfl, rfl⟩ (allSteps_done _))))))))))
 
 theorem cellRun_confinement : Confinement (State.empty fun _ => 0) cellRun := by

@@ -128,17 +128,17 @@ theorem xErase_spatial : Spatial xErase := by
   rcases hc with ⟨_, heq⟩ | ⟨rfl, he⟩ | ⟨_, heq⟩
   · cases heq
   · cases he
-    constructor
+    refine ⟨?_, ?_, ?_⟩
     · intro _
       rfl
-    · refine ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, ?_, ?_⟩
-      · show (0:ℕ) < 1; omega
-      · omega
+    · show (0 : Nat) < 2 ^ 64
+      omega
+    · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
   · cases heq
 
 /-- The erasure run is temporally safe. -/
 theorem xErase_temporal : Temporal xErase := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     have hc := xErase_cases i _ hi
     rcases hc with ⟨rfl, rfl⟩ | ⟨rfl, he⟩ | ⟨rfl, rfl⟩
@@ -157,6 +157,10 @@ theorem xErase_temporal : Temporal xErase := by
       · exact ⟨0, 1, 0, 1, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xErase_po01, noCrashBetween_ofList rfl,
           fun f hf => (xErase_noEnds f 0 0 hf).elim⟩
     · exact (hu : False).elim
+  · intro i c key dest hev
+    rcases xErase_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c key nl v purpose algo dur nf hev
+    rcases xErase_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
     exact (xErase_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb

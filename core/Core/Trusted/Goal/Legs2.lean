@@ -30,6 +30,7 @@ noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
     contract states a blind path. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
   (∀ i ∈ M.rowsOf p, (catalogue i).holds h) ∧ h.PlatformOk ∧
+    (∀ d b, (M.decl p).budget d = some b → h.specWindow ≤ b) ∧
     h.blindHost = ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false
 /-- A step of machine A running program `p` under hardware choice `h`. -/
 def CodeModel.step (M : CodeModel) (p : String) (h : Hw) : CSys → Option CEv → CSys → Prop :=
@@ -201,7 +202,7 @@ def Step.untimed : Step → Step
 /-- An event of a code run without durations and clock values. -/
 def CEv.untimed : CEv → CEv
   | .act c r v _ _ _ => .act c (r.map Step.untimed) v 0 0 0
-  | .spec c pc n _ _ sc => .spec c pc n 0 0 sc
+  | .spec c pc n _ _ sc ds => .spec c pc n 0 0 sc ds
   | e => e
 /-- A step in `u` reads what others write or others read what it writes: take/pick, allocation/release,
     or a durable store. -/
@@ -236,17 +237,17 @@ def Step.writesOrEnds : Step → Bool
   | _ => false
 /-- A step `x` changes the state machine A's transient run `e` reads. -/
 def probeTouchesA : CEv → CEv → Bool
-  | .spec c _ _ cell _ _, .act c' (some r) .. => c' == c || Step.writesOrEnds r
-  | .spec c _ _ cell _ _, .act c' none .. => c' == c
-  | .spec c _ _ cell _ _, .env r => match r with
+  | .spec c _ _ cell _ _ _, .act c' (some r) .. => c' == c || Step.writesOrEnds r
+  | .spec c _ _ cell _ _ _, .act c' none .. => c' == c
+  | .spec c _ _ cell _ _ _, .env r => match r with
     | .recv c' _ => c' == c
     | .grant _ d _ _ => d == c
     | .share _ d _ => d == c
     | .fault .. | .writeBack _ | .access _ _ _ _ _ | .alloc .. | .crash => true
     | _ => false
-  | .spec _ _ _ cell _ _, .spec _ _ _ cell' _ _ => cell == cell'
-  | .spec c _ _ cell _ _, .glitch d .. => d == c
-  | .spec _ _ _ cell _ _, .noise cell' _ => cell == cell'
+  | .spec _ _ _ cell _ _ _, .spec _ _ _ cell' _ _ _ => cell == cell'
+  | .spec c _ _ cell _ _ _, .glitch d .. => d == c
+  | .spec _ _ _ cell _ _ _, .noise cell' _ => cell == cell'
   | _, _ => true
 open Classical in
 /-- The index in `lb` of the entry `la[i]` holds, for renumbering a stale read between two equivalent
@@ -263,8 +264,8 @@ noncomputable def renumberChoice (la lb : List (Ctx × Loc × Nat × Bool)) : TC
     transient runs of the same context, address, length, cell and final timing state whose second script
     is the first renumbered. -/
 def transportCEv (la lb : List (Ctx × Loc × Nat × Bool)) (e e' : CEv) : Prop :=
-  CEv.untimed e = CEv.untimed e' ∨ ∃ c pc n cell w sc sc', e = .spec c pc n cell w sc ∧
-    e' = .spec c pc n cell w sc' ∧ sc' = sc.map (renumberChoice la lb)
+  CEv.untimed e = CEv.untimed e' ∨ ∃ c pc n cell w sc sc' ds, e = .spec c pc n cell w sc ds ∧
+    e' = .spec c pc n cell w sc' ds ∧ sc' = sc.map (renumberChoice la lb)
 /-- Transport of an optional code label between two bypass lists. -/
 def transportOptCEv (la lb : List (Ctx × Loc × Nat × Bool)) : Option CEv → Option CEv → Prop
   | none, none => True

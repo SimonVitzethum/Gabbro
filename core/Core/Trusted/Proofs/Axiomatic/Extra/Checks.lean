@@ -174,12 +174,12 @@ theorem sharesConfined_of (h : noShare evs = true) : SharesConfined (Execution.o
   have := List.all_eq_true.mp h _ (mem_of_event he)
   cases this
 
-/-- The allocation `a` creates the cell of `h` with a slot at the offset of `ev` of its type and width, and is no
+/-- The allocation `a` creates the cell of `h` with a slot at the offset of `ev` of its type and positive width, and is no
     cell of code if `ev` writes. -/
 def allocFits (h : Handle) (ev : Event) : Ev → Bool
   | .alloc _ b s g _ _ k _ _ ly => decide (b = h.base) && decide (g = h.gen) &&
       decide (h.base ≤ ev.loc) && decide (ly (ev.loc - h.base) = some (ev.ty, ev.width)) &&
-      decide (ev.loc - h.base + ev.width ≤ s) &&
+      decide (ev.loc - h.base + ev.width ≤ s) && decide (0 < ev.width) &&
       (!ev.kind.writes || !decide (k = .code))
   | _ => false
 
@@ -205,14 +205,9 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     case alloc c b size g owner label kind purpose dur ly =>
       rw [hfg] at hfit hfn
       simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
-      have hb : b = hh.base := hfit.1.1.1.1.1
-      have hg : g = hh.gen := hfit.1.1.1.1.2
-      have hlo : hh.base ≤ e.loc := hfit.1.1.1.2
-      have hly : ly (e.loc - hh.base) = some (e.ty, e.width) := hfit.1.1.2
-      have hsz : e.loc - hh.base + e.width ≤ size := hfit.1.2
-      have hcode := hfit.2
+      obtain ⟨⟨⟨⟨⟨hb, hg⟩, hlo⟩, hly⟩, hsz⟩, hwpos⟩, hcode⟩ := hfit
       rw [hb, hg] at hfn
-      refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, hfn, List.mem_range.mp hnmem, hlo, hly, hsz, fun hw hk => ?_⟩
+      refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, hfn, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
       rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
     all_goals (rw [hfg] at hfit; change false = true at hfit; cases hfit)
   · intro i c hh d he

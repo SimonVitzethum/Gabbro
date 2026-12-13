@@ -68,13 +68,15 @@ theorem occursSpatial : Spatial occursX := by
     rcases hh with rfl | rfl <;> exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, by decide⟩
   intro i h e a d hev
   obtain ⟨rfl, rfl, rfl, _, _⟩ := uniqAccess i h e a d hev
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · intro hw
     exact absurd hw (by decide)
-  · exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, by decide, by decide⟩
+  · show (100 : Nat) < 2 ^ 64
+    omega
+  · exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, by decide, by decide, by show (100 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
 
 theorem occursTemporal : Temporal occursX := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     cases ev with
     | alloc _ _ _ _ _ _ _ _ _ => cases huses
@@ -164,6 +166,12 @@ theorem occursTemporal : Temporal occursX := by
       exact ⟨holdsHeErase, liveHeAt13⟩
     | clause _ _ => cases huses
     | share _ _ _ => cases huses
+  · intro i c key dest hev
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hev
+    exact ⟨occursH0, holdsH0wrap, rfl, liveH0at15⟩
+  · intro i c key nl v purpose algo dur nf hev
+    obtain ⟨rfl, rfl, rfl, hnonce, rfl, rfl, rfl, rfl⟩ := uniqCrypto i c key (some (nl, v)) purpose algo dur nf hev
+    cases hnonce
   · exact occursEndsOnce
   · exact occursCreatedOnce
 

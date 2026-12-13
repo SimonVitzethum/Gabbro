@@ -28,7 +28,7 @@ def Ev.untimed : Ev → Ev
   | .crypto c k n p _ _ _ => .crypto c k n p none 0 none
   | .ctEq c a b _ _ _ => .ctEq c a b 0 none none
   | .tick c _ => .tick c 0
-  | .spec c pc n _ _ sc => .spec c pc n 0 0 sc
+  | .spec c pc n _ _ sc ds => .spec c pc n 0 0 sc ds
   | e => e
 
 /-- The event changes only the timing of the hardware: the touch of an instruction, a transient run, a

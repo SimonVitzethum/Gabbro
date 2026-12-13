@@ -309,13 +309,29 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
 theorem reading_disjoint {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : MemorySafe s₀ run) :
     Disjoint (Execution.ofList (readRun s₀ [] run) dom dR) := by
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
+  have hpos1 : 0 < s1 := by
+    obtain ⟨ca, da, ya, hea⟩ := ha
+    have hea' : (readRun s₀ [] run)[a]? = some (.alloc ca b1 s1 g1 o1 l1 k1 p1 da ya) := hea
+    obtain ⟨halt, ⟨_, _, _, _, hrb⟩, _, _⟩ := reading_alloc hea'
+    have hmsa := allSteps_at hms halt
+    rw [hrb] at hmsa
+    obtain ⟨_, _, _, _, hpos, _, _, _⟩ := hmsa
+    exact hpos
+  have hpos2 : 0 < s2 := by
+    obtain ⟨cb, db, yb, heb⟩ := hb
+    have heb' : (readRun s₀ [] run)[b]? = some (.alloc cb b2 s2 g2 o2 l2 k2 p2 db yb) := heb
+    obtain ⟨hblt, ⟨_, _, _, _, hrb⟩, _, _⟩ := reading_alloc heb'
+    have hmsb := allSteps_at hms hblt
+    rw [hrb] at hmsb
+    obtain ⟨_, _, _, _, hpos, _, _, _⟩ := hmsb
+    exact hpos
   rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
   · rcases disjoint_lt dom hms hlt ha hb h1 h2 with h | h
-    · exact Or.inl h
-    · exact Or.inr (Or.inr (Or.inl h))
+    · exact ⟨hpos1, hpos2, Or.inl h⟩
+    · exact ⟨hpos1, hpos2, Or.inr (Or.inr (Or.inl h))⟩
   · rcases disjoint_lt dom hms hlt hb ha (by omega) (by omega) with h | h
-    · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr (Or.inr h))
+    · exact ⟨hpos1, hpos2, Or.inr (Or.inl h)⟩
+    · exact ⟨hpos1, hpos2, Or.inr (Or.inr (Or.inr h))⟩
 
 /-- A step keeps the record of a word a context wrote unless it creates a cell covering the word without keeping
     its contents, erases a cell covering it, is a fault zeroing it, or is a crash and the word lies outside the

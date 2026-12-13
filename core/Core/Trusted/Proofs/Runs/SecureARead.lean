@@ -50,14 +50,14 @@ def aZState : Nat → CSys
 theorem started_of_act {u : CSys} {c : Ctx} {r : Option Step} {v : Bool} {d cell w : Nat} {t : CSys}
     (h : CStep aCode aDecl aHw u (some (.act c r v d cell w)) t) : u.ref.started c = true := by
   cases h with
-  | act hfin hout hstarted hend hinstr hex hclock => exact hstarted
+  | act hfin hout hstarted hend hinstr hex => exact hstarted
 
 /-- The take action available from the state after the ask (for enabledness there; the traces take
     the answer first). -/
 def aSTake1 : CSys := ⟨Step.apply (applyOpt aSU1.ref none) (.tick 0 (aDur (.take 0 0) aSU1)), upd aSU1.ctl 0 { (aSU1.ctl 0) with msg := upd (aSU1.ctl 0).msg 0 (newestReceived aSU1.ref 0 ((aSU1.ctl 0).reg 0)), taken := upd (aSU1.ctl 0).taken 0 aSU1.ref.received.length, pc := (aSU1.ctl 0).pc + 1 }, upd aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0)) (aHw.touch (aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { (aSU1.ctl 0) with msg := upd (aSU1.ctl 0).msg 0 (newestReceived aSU1.ref 0 ((aSU1.ctl 0).reg 0)), taken := upd (aSU1.ctl 0).taken 0 aSU1.ref.received.length, pc := (aSU1.ctl 0).pc + 1 } (.take 0 0))), aSU1.timeline ++ [(0, 0, aDur (.take 0 0) aSU1)]⟩
 
 theorem aStepSTake1 : CStep aCode aDecl aHw aSU1 (some (.act 0 none (visibleTo aSU1.ref none) (aDur (.take 0 0) aSU1) (aHw.timingCell (aSU1.ref.dom 0)) (aHw.touch (aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { (aSU1.ctl 0) with msg := upd (aSU1.ctl 0).msg 0 (newestReceived aSU1.ref 0 ((aSU1.ctl 0).reg 0)), taken := upd (aSU1.ctl 0).taken 0 aSU1.ref.received.length, pc := (aSU1.ctl 0).pc + 1 } (.take 0 0))))) aSTake1 := by
-  refine CStep.act ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  refine CStep.act ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
     change false = true at hend
@@ -67,15 +67,13 @@ theorem aStepSTake1 : CStep aCode aDecl aHw aSU1 (some (.act 0 none (visibleTo a
   · rfl
   · rfl
   · exact Exec.take 0 0
-  · intro v hv
-    cases hv
 
 /-- The take action available from the state after the ask (for enabledness there; the traces take
     the answer first). -/
 def aZTake1 : CSys := ⟨Step.apply (applyOpt aZU1.ref none) (.tick 0 (aDur (.take 0 0) aZU1)), upd aZU1.ctl 0 { (aZU1.ctl 0) with msg := upd (aZU1.ctl 0).msg 0 (newestReceived aZU1.ref 0 ((aZU1.ctl 0).reg 0)), taken := upd (aZU1.ctl 0).taken 0 aZU1.ref.received.length, pc := (aZU1.ctl 0).pc + 1 }, upd aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0)) (aHw.touch (aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { (aZU1.ctl 0) with msg := upd (aZU1.ctl 0).msg 0 (newestReceived aZU1.ref 0 ((aZU1.ctl 0).reg 0)), taken := upd (aZU1.ctl 0).taken 0 aZU1.ref.received.length, pc := (aZU1.ctl 0).pc + 1 } (.take 0 0))), aZU1.timeline ++ [(0, 0, aDur (.take 0 0) aZU1)]⟩
 
 theorem aStepZTake1 : CStep aCode aDecl aHw aZU1 (some (.act 0 none (visibleTo aZU1.ref none) (aDur (.take 0 0) aZU1) (aHw.timingCell (aZU1.ref.dom 0)) (aHw.touch (aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { (aZU1.ctl 0) with msg := upd (aZU1.ctl 0).msg 0 (newestReceived aZU1.ref 0 ((aZU1.ctl 0).reg 0)), taken := upd (aZU1.ctl 0).taken 0 aZU1.ref.received.length, pc := (aZU1.ctl 0).pc + 1 } (.take 0 0))))) aZTake1 := by
-  refine CStep.act ?_ ?_ ?_ ?_ ?_ ?_ ?_
+  refine CStep.act ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
     change false = true at hend
@@ -85,8 +83,6 @@ theorem aStepZTake1 : CStep aCode aDecl aHw aZU1 (some (.act 0 none (visibleTo a
   · rfl
   · rfl
   · exact Exec.take 0 0
-  · intro v hv
-    cases hv
 
 /-- At every state of the aSState run, context `0` and no other can act: the next instruction is
     always there, and no other context is started. -/

@@ -37,13 +37,22 @@ theorem CryptoHygienic_independent :
     have hc := h1 keyCell rfl
     exact hc rfl
   · apply allSteps_double_of
-    · refine ⟨?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
+    · refine ⟨?_, ?_, fun h => (by cases h), by omega, by show (7 : Nat) + 1 ≤ 2 ^ 64; omega, ?_, fun _ _ hd => (by cases hd)⟩
       · intro b x hm hl
         change none = some x at hm
         cases hm
       · intro x hm
         change none = some x at hm
         cases hm
+      · intro off ty w hl
+        simp only at hl
+        by_cases hoff : off < 1
+        · simp only [hoff, ite_true] at hl
+          injection hl with hp
+          cases hp
+          omega
+        · simp only [hoff, ite_false] at hl
+          cases hl
     · constructor
       · constructor
         · change cap ∈ [cap]
@@ -51,7 +60,9 @@ theorem CryptoHygienic_independent :
           left
           trivial
         · exact ⟨keyCell, rfl, rfl, rfl⟩
-      · refine ⟨keyCell, rfl, by decide, by decide, ?_, ?_, ?_, ?_⟩
+      · refine ⟨?_, keyCell, rfl, by decide, by decide, ?_, ?_, ?_, ?_⟩
+        · show (7 : Nat) < 2 ^ 64
+          omega
         · intro hwrite
           rfl
         · rfl

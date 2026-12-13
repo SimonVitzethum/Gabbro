@@ -34,8 +34,8 @@ theorem charge_zero (s : State) (c : Ctx) (d : Nat) : (s.charge c 0).elapsed d =
   · rfl
 
 /-- Every step an instruction of context `c` performs is a step of `c` and no crash. -/
-theorem exec_ctx {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
-    (h : Exec hw s c l d i (some r) l') : r.ctx = c ∧ r ≠ .crash := by
+theorem exec_ctx {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
+    (h : Exec hw s c l d tl i (some r) l') : r.ctx = c ∧ r ≠ .crash := by
   cases h <;> exact ⟨rfl, fun e => by cases e⟩
 
 /-- A step of a context of another domain leaves the elapsed time of `d` unchanged. -/
@@ -43,15 +43,16 @@ theorem apply_elapsed_other (s : State) (r : Step) (d : Nat) (hc : r ≠ .crash)
     (r.apply s).elapsed d = s.elapsed d := by
   cases r with
   | tick c dur => exact charge_other _ c dur d h
+  | spec c _ _ _ _ _ durSum => exact charge_other _ c durSum d h
   | crash => exact absurd rfl hc
   | _ => rfl
 
 /-- The clock of a time-partitioned domain shows its elapsed time. -/
-theorem clock_isolated {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {r : Reg} {v : Nat} {l' : Ctl}
-    (h : Exec hw s c l d (.clock r) (some (.clockRead c v)) l') (hiso : hw.isolated (s.dom c) = true) :
+theorem clock_isolated {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {r : Reg} {v : Nat} {l' : Ctl}
+    (h : Exec hw s c l d tl (.clock r) (some (.clockRead c v)) l') (hiso : hw.isolated (s.dom c) = true) :
     v = s.elapsed (s.dom c) := by
   cases h with
-  | clock _ _ hv => exact hv hiso
+  | clock _ _ hv => exact hv.1 hiso
 
 /-- Time isolation: when the timing cell of domain `d` belongs to `d` alone and the outside does not share it,
     a step of a context of another domain that stays outside `d` (a context that switches into `d` charges
@@ -60,7 +61,7 @@ theorem clock_isolated {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {r : 
 theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv} {d : Nat}
     (h : CStep code decl hw u e t) (hpart : ∀ d', hw.timingCell d' = hw.timingCell d → d' = d)
     (hother : ∀ c r v dur cell w, e = some (.act c r v dur cell w) → u.ref.dom c ≠ d ∧ t.ref.dom c ≠ d)
-    (hspec : ∀ c pc n cell w sc, e = some (.spec c pc n cell w sc) → u.ref.dom c ≠ d)
+    (hspec : ∀ c pc n cell w sc ds, e = some (.spec c pc n cell w sc ds) → u.ref.dom c ≠ d)
     (hout : hw.outsideTouches (hw.timingCell d) = false) :
     t.ref.elapsed d = u.ref.elapsed d ∧ t.uarch (hw.timingCell d) = u.uarch (hw.timingCell d) := by
   cases h with
@@ -77,9 +78,9 @@ theorem cstep_time_isolated {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {
     · have hne : hw.timingCell d ≠ hw.timingCell (u.ref.dom c) := fun e => hd (hpart _ e.symm)
       simp only [upd]
       rw [if_neg hne]
-  | @spec c _ _ _ _ _ _ _ _ _ =>
-    have hd := hspec c _ _ _ _ _ rfl
-    refine ⟨rfl, ?_⟩
+  | @spec c _ _ _ ds _ _ _ _ _ _ =>
+    have hd := hspec c _ _ _ _ _ _ rfl
+    refine ⟨charge_other _ c ds d hd, ?_⟩
     have hne : hw.timingCell d ≠ hw.timingCell (u.ref.dom c) := fun e => hd (hpart _ e.symm)
     simp only [upd]
     rw [if_neg hne]

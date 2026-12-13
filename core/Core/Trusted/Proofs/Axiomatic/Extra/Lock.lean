@@ -58,10 +58,15 @@ theorem lockish_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} (h : lockishOk evs
     · have := hs hi
       cases this
   · show Temporal (Execution.ofList evs dom)
-    refine ⟨fun i ev c hh hi hu => ?_, fun f g base gen hf _ => ?_, fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2
+    refine ⟨fun i ev c hh hi hu => ?_, fun i c key dest hi => ?_,
+      fun i c key nl v purpose algo dur nf hi => ?_, fun f g base gen hf _ => ?_, fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2
       ha _ => ?_⟩
     · have := hs hi
       cases ev <;> first | (cases this; done) | cases hu
+    · have := hs hi
+      cases this
+    · have := hs hi
+      cases this
     · rcases hf with ⟨_, _, _, hf, _⟩ | ⟨_, _, hf, _⟩ | ⟨_, _, hf, _⟩ <;>
         (have := hs hf; cases this)
     · obtain ⟨_, _, _, ha⟩ := ha

@@ -122,7 +122,7 @@ inductive Ev where
   | touch (c : Ctx) (cell w : Nat)
   /-- The hardware runs `n` instructions of context `c` transiently from address `pc`; they leave the timing
       cell `cell` of its domain in state `w` and change nothing else. -/
-  | spec (c : Ctx) (pc n cell w : Nat) (sc : List TChoice)
+  | spec (c : Ctx) (pc n cell w : Nat) (sc : List TChoice) (durSum : Nat)
   /-- The outside sets the state of the timing cell `cell` it shares to `w`; it is in no program order. -/
   | noise (cell w : Nat)
   /-- The cache writes the word `l` back to durable memory by itself; it is in no program order. -/
@@ -192,6 +192,7 @@ def Ev.ctx : Ev → Ctx
     the duration fields of other events record the duration of their instruction, which its tick charges. -/
 def Ev.duration : Ev → Nat
   | .tick _ d => d
+  | .spec _ _ _ _ _ _ d => d
   | _ => 0
 
 end Gabbro.Core.Axiomatic
