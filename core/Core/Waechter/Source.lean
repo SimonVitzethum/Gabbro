@@ -97,7 +97,7 @@ public meta structure SourceAudit where
     `«sorryAx»` and `_root_.of_decide_eq_true` compare like their plain spellings. -/
 private meta def normalizedToken (text : String) : String :=
   let stripped := (text.replace "«" "").replace "»" ""
-  if stripped.startsWith "_root_." then stripped.drop 7 else stripped
+  if stripped.startsWith "_root_." then (stripped.drop 7).toString else stripped
 
 /-- Whether a token only mentions a name (a backtick-quoted name or a string literal), as
     the guard modules legitimately do for the names they forbid. Mentions elaborate to a
