@@ -175,7 +175,7 @@ structure State where
   written : List (Ctx × Loc)
   /-- The contexts that run: context 0 from the start, every other one from its spawn on. -/
   started : Ctx → Bool := fun c => decide (c = 0)
-  /-- The elapsed time of its holder's domain when each lock was last acquired. -/
+  /-- The architectural elapsed time of its holder's domain at each lock's last acquisition. -/
   acquiredAt : Lock → Nat := fun _ => 0
   /-- The domain of its holder when each lock was last acquired: the hold time is measured there. -/
   acquiredDom : Lock → Domain := fun _ => 0
@@ -209,6 +209,9 @@ structure State where
     /-- The durable region the text declares, if any: its word address and number of words. The cell created at its address with its extent is the durable cell;
       creating it again after a crash keeps its contents. -/
   durRegion : Option (Nat × Nat) := none
+  /-- The architectural elapsed time per domain: the durations of ticks only. Speculative
+      durations charge `elapsed` (the clock and timeline) but no budget or hold limit. -/
+  archElapsed : Domain → Nat := fun _ => 0
 
 /-- The start state: no allocation, no event, every context running in its domain `dom c`, with the durable region `dur` the text declares. -/
 def State.empty (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : State where
@@ -256,6 +259,11 @@ def State.keeps (s : State) (c : Ctx) (base size : Nat) (label : Label) (kind : 
 def Step.dur : Step → Nat
   | .tick _ d => d
   | .spec _ _ _ _ _ _ d => d
+  | _ => 0
+
+/-- The duration a step charges to a budget or hold limit: only a tick charges. -/
+def Step.archDur : Step → Nat
+  | .tick _ d => d
   | _ => 0
 
 /-- Charge the duration of a step to the domain of its context. -/
@@ -332,7 +340,7 @@ def Step.apply (s : State) : Step → State
       { s with
         locks := upd s.locks l (some (c, rank))
         lockRank := upd s.lockRank l (some rank)
-        acquiredAt := upd s.acquiredAt l (s.elapsed (s.dom c))
+        acquiredAt := upd s.acquiredAt l (s.archElapsed (s.dom c))
         acquiredDom := upd s.acquiredDom l (s.dom c)
         serving := upd s.serving l (s.serving l + 1)
         ticket := upd s.ticket c (upd (s.ticket c) l none) }
@@ -398,7 +406,8 @@ def Step.apply (s : State) : Step → State
         durable := upd s.durable l v
         dirty := s.dirty.filter fun p => !decide (p.1 = l)
         written := if v = 0 then s.written.filter fun p => !decide (p.2 = l) else s.written }
-  | .tick c dur => s.charge c dur
+  | .tick c dur => { s.charge c dur with
+      archElapsed := upd s.archElapsed (s.dom c) (s.archElapsed (s.dom c) + dur) }
   | .touch .. => s
   | .spec c _ _ _ _ _ durSum => s.charge c durSum
   | .noise .. => s

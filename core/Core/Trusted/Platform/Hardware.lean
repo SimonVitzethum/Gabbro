@@ -112,7 +112,8 @@ structure Hw where
   /-- Eight aligned bytes persist atomically on power failure (ADR/eADR): a crash never tears a word
       between its old and new durable contents. -/
   persistAtomic8 : Bool := true
-  /-- The most instructions one transient run may execute (its window): a hardware bound a program with a declared budget selects, so transient work charges against that budget by a bounded amount per transient run. -/
+  /-- The most instructions one transient run may execute (its window). Its summed hardware duration
+      charges the timeline and observation time, never a declared budget or hold limit. -/
   specWindow : Nat := 0
 
 /-- The cryptographic hardness the goal assumes of the hardware's hash functions and key store, as a

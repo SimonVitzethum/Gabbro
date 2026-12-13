@@ -120,8 +120,8 @@ def BoundedFairRun (code : Code) (decl : Decl) (hw : Hw) (k : Nat) (state : Nat 
   0 < k → ∀ n c, (∀ m, n ≤ m → m < n + k → Enabled code decl hw (state m) c) → ∃ m, n ≤ m ∧ m < n + k ∧ ActsAt label m c
 
 /-- Availability of the declared shares, as B's `SharesKeptB`: a started, unended context with share
-    `n > 0` waits or goes on within `n` steps, and on `k`-fair runs with finitely many crashes it advances
-    within `n * k` steps from the last fault or register fault on, unless it ends or the machine crashes
+    `n > 0` waits or goes on within `n` steps, and on `k`-fair runs with finitely many crashes and no
+    fault or register fault at all it advances within `n * k` steps, unless it ends or the machine crashes
     within that window. -/
 def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx → Bool) : Prop :=
   (∀ es u c n, ReachesBy (CStep code decl hw) u₀ es u → u.ref.started c = true → decl.outside c = false →

@@ -100,6 +100,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | branchTaken (r : Reg) (t : Nat) : l.reg r ≠ 0 → Exec hw s c l d tl (.branch r t) none { l with pc := t }
   | branchNext (r : Reg) (t : Nat) : l.reg r = 0 → Exec hw s c l d tl (.branch r t) none l.next
   | alloc (k : Reg) (size : Reg) (label : Nat) (kind : Nat) (purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat) :
+      0 < l.reg size →
       (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
@@ -179,17 +180,19 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | preempt (r : Reg) : l.reg r ≠ c ∧ s.started (l.reg r) = true ∧ s.ended (l.reg r) = false ∧ (∀ lk rk, s.locks lk ≠ some (l.reg r, rk)) ∧ (∀ lk, s.ticket (l.reg r) lk = none) →
       Exec hw s c l d tl (.preempt r) (some (.preempt c (l.reg r))) (l.set r (distinct (s.held (l.reg r))).length 0).next
     /-- An allocation no base admits (every aligned base overlaps a live cell, holds one, runs past the address word, or meets the durable region without being exactly
-      it): the instruction still runs, creates nothing, and the handle register gets `noCap`. -/
+      it), or one that claims size zero: the instruction still runs, creates nothing, and the handle
+      register gets `noCap`. -/
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
-      (¬ ∃ base, (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
+      (l.reg size = 0 ∨ (¬ ∃ base, (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
         (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) ∧
         (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ base + l.reg size ≤ 2 ^ 64 ∧
-        (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n))) →
+        (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)))) →
       Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         (l.withCap k noCap)
   /-- An allocation that a base admits, reporting success in register `st`. -/
   | allocS (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat) :
+      0 < l.reg size →
       (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) →
       (∀ cell, s.cells base = some cell → cell.state = .freed) → base + l.reg size ≤ 2 ^ 64 →
@@ -197,12 +200,12 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
         ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).set st 1 0)
-  /-- An allocation no base admits, reporting failure in register `st`. -/
+  /-- An allocation no base admits, or one that claims size zero, reporting failure in register `st`. -/
   | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
-      (¬ ∃ base, (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
+      (l.reg size = 0 ∨ (¬ ∃ base, (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
         (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) ∧
         (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ base + l.reg size ≤ 2 ^ 64 ∧
-        (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n))) →
+        (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)))) →
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
         ((l.withCap k noCap).set st 0 0)
@@ -233,7 +236,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
   | .crash => crashes = true
   | .fault _ v => faults = true ∧ v < 2 ^ 64
   | .writeBack _ => crashes = true
-  | .alloc c base size label kind _ dur layout exec => decl.outside c = true ∧ dur = 0 ∧ kind = .data ∧
+  | .alloc c base size label kind _ dur layout exec => decl.outside c = true ∧ dur = 0 ∧ kind = .data ∧ 0 < size ∧
       exec = false ∧ label = decl.clearance c ∧
       (∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧

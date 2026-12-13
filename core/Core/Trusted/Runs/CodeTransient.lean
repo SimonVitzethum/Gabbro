@@ -44,12 +44,12 @@ def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc �
 inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ctx × Nat)) :
     List (Loc × Nat) → Nat → Ctl → Nat → Nat → Nat → List TChoice → Prop where
   | stop {fw : List (Loc × Nat)} {l : Ctl} {w : Nat} : Transient code hw s c tl fw 0 l w w 0 []
-  | step {fw : List (Loc × Nat)} {n : Nat} {l l' : Ctl} {w w' d ds : Nat} {i : Instr} {r : Option Step}
+  | step {fw : List (Loc × Nat)} {n : Nat} {l l' : Ctl} {w w' ds : Nat} {i : Instr} {r : Option Step}
       {sc : List TChoice} :
       code.instr l.pc = some i → i.transient hw.specBarrier hw.specFollowsCode = true → i.passable = false →
-      Exec hw s c l d tl i r l' →
+      Exec hw s c l (hw.dur i w (ctlView l i)) tl i r l' →
       Transient code hw s c tl (Step.stores r ++ fw) n l' (hw.touch w i (touchOf l l' i)) w' ds sc →
-      Transient code hw s c tl fw (n + 1) l w w' (d + ds) (.step :: sc)
+      Transient code hw s c tl fw (n + 1) l w w' (hw.dur i w (ctlView l i) + ds) (.step :: sc)
     /-- A load that runs past newer stores sees a value a word held before an update of it by any context since the start: its own older value (speculative store
       bypass), the value forwarded from a store to another address (predictive store forwarding) or a value left in the buffers of the core (buffer sampling, which
       reaches other contexts on the same core); a fence of the context that is a speculation barrier ends only its own bypass, never what others sample. -/

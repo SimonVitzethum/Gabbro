@@ -73,7 +73,7 @@ def HoldWithin (x : Execution) (holdLimit : Nat → Option Nat) : Prop :=
     (∀ ks : List Nat, ks.Nodup →
       (∀ k ∈ ks, (∃ e dm, x.event k = some e ∧ x.DomainAt c i dm ∧ x.DomainAt e.ctx k dm) ∧ i < k ∧
         ¬ x.CrashBetween i k ∧ ∀ j, i < j → j < k → x.event j ≠ some (.lockRelease c l)) →
-      (ks.map x.durAt).sum ≤ lim) ∧
+      (ks.map fun k => (x.event k).elim 0 Ev.archDuration).sum ≤ lim) ∧
     ∀ j d, i < j → x.event j = some (.switchDomain c d) → ¬ x.CrashBetween i j →
       (∀ t, i < t → t < j → x.event t ≠ some (.lockRelease c l)) → False
 

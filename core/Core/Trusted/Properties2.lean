@@ -59,10 +59,11 @@ def TimeIsolation (isolated : Domain → Prop) (runs : State × Run → Prop) : 
     obsOf d a.1 a.2 = obsOf d b.1 b.2
 
 /-- Budgets: no domain spends more than its budget between two crashes (a crash restarts the machine, so each start has the whole budget): in every stretch of the
-    run without a crash the elapsed time of the domain grows by at most the budget. -/
+    run without a crash the architectural elapsed time of the domain grows by at most the budget. Speculative durations charge the clock and timeline, not a
+    budget: the hardware may repeat a transient run between two instructions without bound, so no budget bound over ticks could ever bound them. -/
 def BudgetsMet (budget : Domain → Option Nat) (init : State) (steps : Run) : Prop :=
   ∀ d b, budget d = some b → ∀ j k, j ≤ k → (∀ m, j ≤ m → m < k → steps[m]? ≠ some .crash) →
-      (init.after (steps.take k)).elapsed d - (init.after (steps.take j)).elapsed d ≤ b
+      (init.after (steps.take k)).archElapsed d - (init.after (steps.take j)).archElapsed d ≤ b
 
 /-- The public inputs of a run. -/
 def lowInputs (steps : Run) : List Nat :=
@@ -96,8 +97,8 @@ def ClausesHold (init : State) (steps : Run) : Prop := AllSteps init steps claus
 def boundsMetAt (decl : Decl) (s : State) (r : Step) : Prop :=
   (∀ d lim, decl.memLimit d = some lim → LiveWithin (r.apply s) d lim) ∧
   (∀ l lim c rank, decl.holdLimit l = some lim → (r.apply s).locks l = some (c, rank) →
-    (r.apply s).elapsed ((r.apply s).dom c) - (r.apply s).acquiredAt l ≤ lim ∧
-      (r.apply s).elapsed ((r.apply s).acquiredDom l) - (r.apply s).acquiredAt l ≤ lim) ∧
+    (r.apply s).archElapsed ((r.apply s).dom c) - (r.apply s).acquiredAt l ≤ lim ∧
+      (r.apply s).archElapsed ((r.apply s).acquiredDom l) - (r.apply s).acquiredAt l ≤ lim) ∧
   ∀ c d, r = .switchDomain c d → ∀ l lim rank, decl.holdLimit l = some lim → s.locks l ≠ some (c, rank)
 
 /-- Declared bounds are met in a run: every step satisfies `boundsMetAt` in the state before it. -/

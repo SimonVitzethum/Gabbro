@@ -195,4 +195,9 @@ def Ev.duration : Ev → Nat
   | .spec _ _ _ _ _ _ d => d
   | _ => 0
 
+/-- The duration an event charges to a budget or hold limit: only a tick charges. -/
+def Ev.archDuration : Ev → Nat
+  | .tick _ d => d
+  | _ => 0
+
 end Gabbro.Core.Axiomatic

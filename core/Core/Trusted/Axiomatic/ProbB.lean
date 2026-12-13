@@ -187,6 +187,11 @@ def allocBaseB : Ev → Option Nat
   | .alloc _ base .. => some base
   | _ => none
 
+/-- The generation of the allocation an event makes. -/
+def allocGenB : Ev → Option Nat
+  | .alloc _ _ _ gen .. => some gen
+  | _ => none
+
 /-- The value a read event reads, if it is a read: the value it carries, never the index of the write it
     reads from (an invisible private step shifts every such index without changing the value). -/
 def readValueB : Ev → Option Nat
@@ -219,13 +224,18 @@ def glitchOfB : Ev → Option (Ctx × Nat × Nat × Handle)
   | _ => none
 
 /-- Two events an adversary adds are the same at level `ℓ`, as A's `PickMatch`: an event of the program is the
-    choice of its context (of the base when both allocate), never of what the program does there, of a value
-    it reads, compares or takes as a nonce there, and never of an event index; a fault of a register the
-    choice of the register and its contents, not of the address it strikes at; every other event as
+    choice of its context (of the base and generation when both allocate: in B the generation is the
+    adversary's to choose and a key's identity rests on it), never of what the program does there, of a
+    value it reads, compares or takes as a nonce there, and never of an event index; a fault of a register
+    the choice of the register and its contents, not of the address it strikes at; every other event as
     `pickB` shows it. -/
 def PickMatchB (decl : Decl) (ℓ : Nat) (x x' : Execution) (a b : Option Ev) : Prop :=
   a.bind (progCtx decl) = b.bind (progCtx decl) ∧
     (∀ p q, a.bind allocBaseB = some p → b.bind allocBaseB = some q → p = q) ∧
+    a.bind allocGenB = b.bind allocGenB ∧
+    a.bind readValueB = b.bind readValueB ∧
+    a.bind (ctEqValuesB x) = b.bind (ctEqValuesB x') ∧
+    a.bind nonceValueB = b.bind nonceValueB ∧
     a.bind glitchOfB = b.bind glitchOfB ∧
     (a.bind (progCtx decl) = none → a.bind glitchOfB = none → a.map (pickB decl ℓ x) = b.map (pickB decl ℓ x'))
 
@@ -276,6 +286,10 @@ def AdversaryB.Blind (E : Execution → Prop) (decl : Decl) (shared : Nat → Bo
     (newEvent dom0 h (A h)).bind (progCtx decl) = (newEvent dom0 h' (A h')).bind (progCtx decl) ∧
     (∀ p q, (newEvent dom0 h (A h)).bind allocBaseB = some p → (newEvent dom0 h' (A h')).bind allocBaseB = some q →
       p = q) ∧
+    (newEvent dom0 h (A h)).bind allocGenB = (newEvent dom0 h' (A h')).bind allocGenB ∧
+    (newEvent dom0 h (A h)).bind readValueB = (newEvent dom0 h' (A h')).bind readValueB ∧
+    (newEvent dom0 h (A h)).bind (ctEqValuesB (A h)) = (newEvent dom0 h' (A h')).bind (ctEqValuesB (A h')) ∧
+    (newEvent dom0 h (A h)).bind nonceValueB = (newEvent dom0 h' (A h')).bind nonceValueB ∧
     (newEvent dom0 h (A h)).bind glitchOfB = (newEvent dom0 h' (A h')).bind glitchOfB ∧
     ((newEvent dom0 h (A h)).bind (progCtx decl) = none → (newEvent dom0 h (A h)).bind glitchOfB = none →
       (newEvent dom0 h (A h)).map (shapeOf decl) = (newEvent dom0 h' (A h')).map (shapeOf decl)) ∧
