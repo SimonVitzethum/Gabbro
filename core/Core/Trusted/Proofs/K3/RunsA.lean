@@ -331,7 +331,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               (.send 0 0 0 0 false none)), ?_, hpc0⟩
         simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel_zero_zero,
           authMsg, visibleTo, Bool.false_eq_true, ite_false]
-      · apply allowed_emit
+      · refine allowed_emit (u := u) ?_
         refine Or.inl ⟨h.dur (.send 0 0 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.send 0 0 0 0 false none)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 0 0 false none)
@@ -383,7 +383,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0)),
           ?_, hpc1⟩)
         simp only [visibleTo]
-      · apply allowed_emit
+      · refine allowed_emit (u := u) ?_
         refine Or.inr (Or.inl ⟨h.dur (.jump 0) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.jump 0)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 0)
@@ -395,7 +395,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     · subst hc0
       refine ⟨⟨p0RefInv_recv href hl hp, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
-      · apply allowed_emit
+      · refine allowed_emit (u := u) ?_
         refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
     · refine ⟨⟨p0RefInv_crash href, ?_, ?_, ?_⟩, ?_, ?_⟩
       · refine Or.inl ?_
@@ -407,11 +407,11 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       · intro c r
         refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-      · apply allowed_emit
+      · refine allowed_emit (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inl rfl)))
     · refine ⟨⟨p0RefInv_writeBack href l, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
-      · apply allowed_emit
+      · refine allowed_emit (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := p0_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
@@ -421,13 +421,13 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     · exact p0RefInv_spec href 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
         wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩)))))
-    · apply allowed_emit
+    · refine allowed_emit (u := u) ?_
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
         wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩)))))
   | noise hfin htouches =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
-    · apply allowed_emit
+    · refine allowed_emit (u := u) ?_
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
