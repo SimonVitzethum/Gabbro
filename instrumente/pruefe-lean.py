@@ -11,6 +11,9 @@ Stages (each prints what it measured; a stage that cannot run is NOT a pass):
      stripped) and no `axiom` outside `teile/kein-sorry-allowlist.txt`.
   4. Layout: no folder holds more than 20 entries (`teile/lean-layout.py --check`).
   4b. Module: every tracked Lean file except `lakefile.lean` starts with `module` (owner rule 2026-11-01).
+  4d. Lakefile budget: `core/lakefile.toml` carries exactly the pinned elaboration budget
+      arguments (`-DmaxHeartbeats=100000` and the memory bounds per library), so the
+      heartbeat policy of PERFECT-MODEL §6.8 is checked, not only reviewed.
   4c. Roots: every tracked Lean file of grammatik/ and stage0/ (with the nested packages grammatik/nativefloat/ and stage0/runner/) is imported, directly or not, by a
      package root, an executable root or a `Nachpruefung` file; tool entry points with a `main` are counted apart.
   7. Stage 0 (`stage0/`, PLAN-SELF-HOSTING.md §2): `lake build` of the package (library and the executable
@@ -121,6 +124,26 @@ def stufe_module():
     print(f"  4b module: {'ok' if files and not schlecht else 'ROT'} ({len(files) - len(schlecht)} of {len(files)} Lean files are modules)")
     for n in schlecht[:10]: print("     not a module:", n)
     return bool(files) and not schlecht
+
+
+def stufe_lakefile(pfad=None):
+    """Stage 4d: the elaboration budget of `core/` is pinned in its lakefile, which no Lean
+    source audit can see: exactly `-M4096 -DElab.async=true -DmaxHeartbeats=100000` for the
+    package and `-M8192` for the root library (PERFECT-MODEL §6.8)."""
+    import tomllib
+    path = pfad or (W / "core" / "lakefile.toml")
+    try:
+        data = tomllib.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    except Exception as e:
+        print(f"  4d lakefile: ROT (unreadable: {e})")
+        return False
+    libs = {l.get("name"): l.get("weakLeanArgs") for l in data.get("lean_lib", [])}
+    ok = (data.get("weakLeanArgs") == ["-M4096", "-DElab.async=true", "-DmaxHeartbeats=100000"]
+          and libs.get("Core") == ["-j12", "-DmaxErrors=0", "-M8192"]
+          and libs.get("CoreModules") == ["-j2"])
+    print(f"  4d lakefile: {'ok' if ok else 'ROT'} (package {data.get('weakLeanArgs')}, "
+          f"Core {libs.get('Core')}, CoreModules {libs.get('CoreModules')})")
+    return ok
 
 
 WURZELN = ["Grammatik", "Grammatik.Gen.Abdeckung.Lauf", "Nachpruefung", "NachpruefungZiel",
@@ -318,7 +341,7 @@ def stufe_leche():
 def main():
     if not G.is_dir(): print("ABBRUCH: grammatik/ fehlt -- nichts gemessen"); return 2
     print("== Wächter 1: Lean-Modell ==")
-    stufen = ([] if "--ohne-bau" in sys.argv else [stufe_bau]) + [stufe_axiome, stufe_sorry, stufe_layout, stufe_module, stufe_wurzeln, stufe_abdeckung, stufe_stage0, stufe_runner, stufe_leche]
+    stufen = ([] if "--ohne-bau" in sys.argv else [stufe_bau]) + [stufe_axiome, stufe_sorry, stufe_layout, stufe_module, stufe_lakefile, stufe_wurzeln, stufe_abdeckung, stufe_stage0, stufe_runner, stufe_leche]
     erg = [s() for s in stufen]
     print("== LEAN:", "GRUEN" if all(erg) else "ROT", "==")
     return 0 if all(erg) else 1
