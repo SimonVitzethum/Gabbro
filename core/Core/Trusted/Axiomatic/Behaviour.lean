@@ -117,11 +117,11 @@ def Execution.CourseCand (x : Execution) (outside : Ctx → Bool) (c n i : Nat) 
   ∃ e, x.event i = some e ∧ (e.ctx = c ∨ outside e.ctx = true ∧ e.GivesTo c) ∧ e.ofHw = false ∧
     e.timing = false ∧ x.startOf i = n
 
-/-- Event `i` belongs to the course of context `c` in start `n`: a course candidate before `c`'s `endCtx`.
-The course ends with the end; an answer arriving afterwards is input without course effect (the ended
-context takes no program step), kept in `InputViewIn` only as an input. -/
+/-- Event `i` belongs to the course of context `c` in start `n`: a course candidate before `c`'s `endCtx`
+in that start. The course ends with the end; an answer arriving afterwards is input without course effect
+(the ended context takes no program step), kept in `InputViewIn` only as an input. -/
 def Execution.InCourse (x : Execution) (outside : Ctx → Bool) (c n i : Nat) : Prop :=
-  x.CourseCand outside c n i ∧ ∀ j < i, x.event j ≠ some (.endCtx c)
+  x.CourseCand outside c n i ∧ ∀ j < i, x.startOf j = n → x.event j ≠ some (.endCtx c)
 
 /-- `es` is the course of context `c` in start `n` of the machine: its events there and the handles outside
     parties give it, in the order of the execution, each without the indices of other events and without its
