@@ -164,10 +164,10 @@ theorem po_pairwise_eq {x : Execution} {c : Ctx}
   | nil =>
     cases l2 with
     | nil => rfl
-    | cons b s => exact absurd ((hset b).mpr (List.mem_cons_self b s)) (List.not_mem_nil b)
+    | cons b s => exact absurd ((hset b).mpr (List.mem_cons_self b s)) List.not_mem_nil
   | cons a t ih =>
     cases l2 with
-    | nil => exact absurd ((hset a).mp (List.mem_cons_self a t)) (List.not_mem_nil a)
+    | nil => exact absurd ((hset a).mp (List.mem_cons_self a t)) List.not_mem_nil
     | cons b s =>
       have h1c := List.pairwise_cons.mp h1
       have h2c := List.pairwise_cons.mp h2
@@ -260,7 +260,7 @@ theorem faultsMasked_zero {E : Execution → Prop} {outside : Ctx → Bool}
       intro i l v hi
       have hmem := hfault i l v hi
       rw [hls0] at hmem
-      exact (List.not_mem_nil l hmem).elim
+      exact List.not_mem_nil hmem
     obtain ⟨hirr, htrans, htot⟩ := hpo x hx
     refine ⟨x, hx, hfree, ?_, ?_⟩
     · rw [lastDetection_none x]
@@ -272,7 +272,7 @@ theorem faultsMasked_zero {E : Execution → Prop} {outside : Ctx → Bool}
         induction l with
         | nil => rfl
         | cons a t ih =>
-          rw [List.takeWhile_cons_of_pos (by rw [detects_none x a]), ih]
+          rw [List.takeWhile_cons_of_pos (by rw [detects_none x a]; rfl), ih]
       have htw : is.takeWhile (fun i => !x.detects none i) = is := htw_all is
       rw [htw] at his3
       have hset : ∀ i, i ∈ is ↔ i ∈ is' := fun i => Iff.trans (his2 i) (his'2 i).symm
