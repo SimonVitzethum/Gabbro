@@ -166,6 +166,45 @@ theorem cryptoRun_crypto : CryptoHygienic (State.empty fun _ => 0) cryptoRun := 
     have h2 : j < 6 := (List.getElem?_eq_some_iff.mp hj).1
     interval_cases i <;> cases hi <;> interval_cases j <;> cases hj
 
+/-- A read of the data cell at `3`. -/
+def wrapEraseEv : Event :=
+  { ctx := 0, kind := .read, loc := 3, order := .na, value := 0, rf := none, width := 1, ty := 0, label := 0 }
+
+/-- A key cell, a data cell, a wrap into the data cell, an erasure of the data cell, and a read of it:
+    the erasure settles the wrapped destination word, so the read back is hygienic. -/
+def wrapEraseRun : Run :=
+  [.alloc 0 1 1 0 .key 3 0 secretLayout false, .alloc 0 3 1 0 .data 0 0 secretLayout false,
+   .wrap 0 (capAt 1) 3, .erase 0 (capAt 3), .access 0 (capAt 3) wrapEraseEv none 0]
+
+/-- The wrap-erase run is cryptographically hygienic: the intervening erasure, not a write, converges
+    the wrap destination before the read. -/
+theorem wrapErase_erfuellbar : CryptoHygienic (State.empty fun _ => 0) wrapEraseRun := by
+  unfold CryptoHygienic wrapEraseRun
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · exact allSteps_step True.intro (allSteps_step True.intro
+    (allSteps_step ⟨⟨_, rfl, rfl, Nat.lt_succ_self 0⟩, _, rfl, rfl, rfl⟩ (allSteps_step True.intro
+    (allSteps_step (fun cell h => by
+        have h3 : ((State.empty fun _ => 0).after (wrapEraseRun.take 4)).cells (capAt 3).loc =
+            some ({ size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live, layout := secretLayout, exec := false } : Cell) := rfl
+        change ((State.empty fun _ => 0).after (wrapEraseRun.take 4)).cells (capAt 3).loc = some cell at h
+        rw [h3] at h
+        injection h with h'
+        subst h'
+        decide) (allSteps_done _)))))
+  · intro i j _ _ dest _ _ ev _ _ hi hj hij hloc hkind
+    have h1 : i < 5 := (List.getElem?_eq_some_iff.mp hi).1
+    have h2 : j < 5 := (List.getElem?_eq_some_iff.mp hj).1
+    interval_cases i <;> interval_cases j <;> cases hi <;> cases hj
+    exact ⟨3, _, by omega, by omega, rfl, ⟨_, rfl, Nat.le_refl 3, Nat.lt_succ_self 3⟩⟩
+  · intro i j _ _ dest _ a b _ hi hj _ hor
+    have h1 : i < 5 := (List.getElem?_eq_some_iff.mp hi).1
+    have h2 : j < 5 := (List.getElem?_eq_some_iff.mp hj).1
+    interval_cases i <;> cases hi <;> interval_cases j <;> cases hj
+  · intro i j _ _ dest _ via hi hj _ _
+    have h1 : i < 5 := (List.getElem?_eq_some_iff.mp hi).1
+    have h2 : j < 5 := (List.getElem?_eq_some_iff.mp hj).1
+    interval_cases i <;> cases hi <;> interval_cases j <;> cases hj
+
 theorem cryptoRun_constTime : ConstTime trivialDecl.constDuration (State.empty fun _ => 0) cryptoRun := by
   unfold ConstTime cryptoRun
   exact allSteps_step True.intro (allSteps_step True.intro (allSteps_step True.intro

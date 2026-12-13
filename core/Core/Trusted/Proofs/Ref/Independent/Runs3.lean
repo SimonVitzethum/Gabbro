@@ -68,6 +68,51 @@ theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashIm
     · rcases u with _ | _ | _ | _ | _ | _ | _ | u <;> cases hr <;>
         first | exact hs | exact hl (Nat.le_antisymm (Nat.le_of_lt_succ hs.2.2) hs.2.1)
 
+/-- The one live cell of the initial-word witness below. -/
+def durableInitCell : Cell :=
+  { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
+    layout := fun _ => none, exec := false }
+
+/-- A start whose word `0` is `9` while its durable contents are `0`. -/
+def durableInitState : State :=
+  { State.empty (fun _ => 0) with
+    cells := fun l => if l = 0 then some durableInitCell else none,
+    word := fun l => if l = 0 then 9 else 0 }
+
+/-- A persist of the cell at `0`, then a crash. -/
+def runInitPersist : Run := [.persist 0 { loc := 0, gen := 0, write := true }, .crash]
+
+/-- The initial word is a crash image of the persist run by the third disjunct of `DurableImageStep`:
+    the persist is the first step, no update happens-before it, and no update certainly persists. -/
+theorem durableInitWord_erfuellbar :
+    DurableImageStep durableInitState runInitPersist 1 durableInitState.word := by
+  have hstep : ∀ u, u < 1 → ∀ r, runInitPersist[u]? = some r →
+      r = Step.persist 0 { loc := 0, gen := 0, write := true } := by
+    intro u hu r hr
+    rcases u with _ | u
+    · cases hr; rfl
+    · omega
+  have hnotupd : ∀ (u : Nat) (l : Loc), UpdatesStep durableInitState runInitPersist u l → u < 1 → False := by
+    intro u l hu hu1
+    obtain ⟨r, hr, hw | hs⟩ := hu
+    · have hrr := hstep u hu1 r hr
+      rw [hrr] at hw
+      exact hw.elim
+    · have hrr := hstep u hu1 r hr
+      rw [hrr] at hs
+      cases hs
+  intro l
+  by_cases hl : l = 0
+  · subst hl
+    refine Or.inr (Or.inr ⟨0, ⟨_, rfl, ⟨durableInitCell, rfl, Nat.le_refl 0, Nat.lt_succ_self 0⟩⟩,
+      by omega, fun c hc => (Nat.not_lt_zero c hc).elim, rfl,
+      fun u _ hb => (Nat.not_lt_zero u (stepHb_lt hb)).elim,
+      fun u hu hu1 _ => False.elim (hnotupd u 0 hu hu1)⟩)
+  · refine Or.inr (Or.inl ⟨?_, fun u hu hu1 _ => False.elim (hnotupd u l hu hu1)⟩)
+    have hw0 : durableInitState.word l = 0 := if_neg hl
+    rw [hw0]
+    exact rfl
+
 /-- A crash image that a write unordered with the persist leaves behind breaks only crash images. -/
 theorem indep_crashImages : IndependentLeg 14 := by
   refine ⟨crash6Decl, unitPageHw, fun _ => 0, runCrashImg, ?_, fun i hi hne => ?_⟩
