@@ -146,7 +146,7 @@ private meta def formTheoremErrors (env : Environment) (name : Name) (ci : Const
   unless pinNames.contains form do
     errors := errors.push s!"{name} uses the form constant {form}, which is not pinned: pin every goal form (PERFECT-MODEL §6.3)"
   let args := body.getAppArgs
-  if args.length != 1 then
+  if args.size != 1 then
     errors := errors.push s!"{name} does not have the shape {form} M: the form takes exactly one model argument"
     return errors
   let model := args[0]!
