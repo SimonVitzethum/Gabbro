@@ -199,6 +199,14 @@ theorem p0_declsWellFormed : DeclsWellFormed p0 := by
     exists_false, or_false]
   exact hfinal
 
+/-- A jump line reads when its target reaches an instruction (stated over variables, so the decision
+    inside `lineReads` stays open). -/
+theorem lineReads_jump_of {text : String} {fs : List LineForm} {sizes : List Nat} {i t : Nat}
+    (h : ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome = true) :
+    lineReads text fs sizes i (.atom (.jump t)) = true := by
+  simp only [lineReads, decide_eq_true_eq]
+  exact Or.inl h
+
 /-- Every line of `p0` past its (empty) header reads completely. -/
 theorem p0_lineReads : ∀ i f, (lineForms p0)[i]? = some f → i < headerLen p0 ∨
     lineReads p0 (lineForms p0)
@@ -214,11 +222,10 @@ theorem p0_lineReads : ∀ i f, (lineForms p0)[i]? = some f → i < headerLen p0
     · subst h1
       simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq] at hi
       subst hi
-      refine Or.inr ?_
+      refine Or.inr (lineReads_jump_of ?_)
       have h0addr : addrIn [1, 1] 0 = 0 := rfl
-      simp only [lineReads, p0_sizes, h0addr, p0_placed, List.getElem?_cons_zero,
-        Option.bind_some, Option.isSome_some, eq_self_iff_true]; rw [decide_eq_true_eq];
-        exact Or.inl True.intro
+      simp only [p0_sizes, h0addr, p0_placed, List.getElem?_cons_zero, Option.bind_some,
+        Option.isSome_some]
     · have hnone : ([LineForm.atom p0Send, LineForm.atom (.jump 0)] : List LineForm)[i]? = none :=
         List.getElem?_eq_none_iff.mpr (by
           simp only [List.length_cons, List.length_nil]; omega)
