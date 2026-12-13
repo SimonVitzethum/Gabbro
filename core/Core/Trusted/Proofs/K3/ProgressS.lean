@@ -20,27 +20,24 @@ open Gabbro.Core.S
 -/
 
 /-- The number of steps of thread `0` in `[a, m)`. -/
-def cntSteps (lb : Nat → S.SEv) (a m : Nat) : Nat :=
-  ((List.range m).filter fun j => a ≤ j ∧ (lb j).thread = some 0).length
+def cntSteps (lb : Nat → S.SEv) (a : Nat) : Nat → Nat
+  | 0 => 0
+  | m + 1 => cntSteps lb a m + (if a ≤ m ∧ (lb m).thread = some 0 then 1 else 0)
 
 /-- One more index adds its step count. -/
 theorem cntSteps_succ {lb : Nat → S.SEv} {a m : Nat} :
     cntSteps lb a (m + 1) =
-      cntSteps lb a m + (if a ≤ m ∧ (lb m).thread = some 0 then 1 else 0) := by
-  simp only [cntSteps, List.range_succ, List.filter_append, List.length_append]
-  by_cases h : a ≤ m ∧ (lb m).thread = some 0
-  · simp only [h, decide_eq_true_eq, ↓reduceIte, List.filter_cons, List.filter_nil, List.length_cons,
-      List.length_nil, Nat.zero_add, and_true]
-  · simp only [h, decide_eq_true_eq, ↓reduceIte, List.filter_cons, List.filter_nil, List.length_nil, Nat.add_zero]
+      cntSteps lb a m + (if a ≤ m ∧ (lb m).thread = some 0 then 1 else 0) :=
+  rfl
 
 /-- No counted step in the interval means a zero count. -/
 theorem cntSteps_eq_zero {lb : Nat → S.SEv} {a m : Nat}
     (h : ∀ j, a ≤ j → j < m → (lb j).thread ≠ some 0) : cntSteps lb a m = 0 := by
-  simp only [cntSteps]
-  rw [List.filter_eq_nil_iff.2 (fun x hx hcond => by
-    have hx2 : x < m := List.mem_range.1 hx
-    exact h x (of_decide_eq_true hcond).1 hx2 (of_decide_eq_true hcond).2)]
-  rfl
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+      rw [cntSteps_succ, if_neg (fun hcond => h m hcond.1 (Nat.lt_succ_self m) hcond.2),
+        ih (fun j hj1 hj2 => h j hj1 (by omega)), Nat.add_zero]
 
 /-- Counts add over adjacent intervals. -/
 theorem cntSteps_add {lb : Nat → S.SEv} {a b m : Nat} (hab : a ≤ b) (hbm : b ≤ m) :
