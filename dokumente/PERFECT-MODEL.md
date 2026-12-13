@@ -903,7 +903,9 @@ imports nothing but itself and Mathlib/Init, uses only Lean's three standard axi
   `Thread`, over `Vocabulary`, which imports `Event`) imports no module of A, and A imports no module of B.
   B's comparison modules do import A and `Runs.*` modules: `Behaviour` imports A's `Machine` and `Properties`
   (its `ProtocolsKept` states the A form beside B's), `FlowB` imports `Runs.Flow` and `Sites` imports
-  `Runs.Forms`, `ComposeB` imports `Runs.Compose`, and `ProbB` imports `Runs.Draws` and `Behaviour`.
+  `Runs.Forms`, `ComposeB` imports `Runs.Compose`, and `ProbB` imports `Runs.Draws` and `Behaviour`;
+  `Liveness` imports `Behaviour` and `Sites`, `Secrecy` imports `Liveness`, `Reach` imports `Behaviour`, and
+  `IdealB` imports `Behaviour` and `Ideal`, so those four are A-dependent through `Behaviour` as well.
   So the two cores are written independently, but B's comparison legs read A's definitions; a mistake in
   `Machine` or `Properties` can reach those legs, and the independence claim covers the cores, not the
   comparison modules.

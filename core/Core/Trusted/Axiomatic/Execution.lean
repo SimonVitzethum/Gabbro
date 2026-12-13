@@ -46,14 +46,8 @@ inductive Hb (x : Execution) : Nat → Nat → Prop where
   | sw {i j : Nat} : Sw x i j → Hb x i j
   | trans {i j k : Nat} : Hb x i j → Hb x j k → Hb x i k
 
-/-- The run is well formed: events exist exactly below `size`; program order is a strict total order
-    on the events of each context and relates only events of one context; a hand-over goes from a
-    release to an acquire of the same lock, from a question to an answer to it, from a mark to a requirement
-    of the same point, from a grant or a share to an event of the receiving context, from any event to a
-    crash and from a crash to any event, from a free to a later allocation, or from a lock wait to a lock
-    wait on the same lock; and the indices follow happens-before (an event happens only before
-    events of higher index, so no event happens before itself, and every order the guarantees read from
-    indices, "before" and "the last before", agrees with happens-before). -/
+/-- The run is well formed: events exist exactly below `size`; program order is a strict total order on the events of each context and relates only events of one context; a hand-over goes from a release to an acquire of the same lock, from a question to an answer to it, from a mark to a requirement of the same point, from a grant or a share to an event of the receiving context, from any event to a crash and from a crash to any event, from a free to a later allocation, or from a lock wait to a lock wait on the same lock; every event happens-before every later crash and every crash happens-before every later event, so a crash separates what `LiveAt`, `Holds` and `CrashBetween` read from happens-before alone; and the indices follow happens-before, so no event happens before itself and every index order the guarantees read agrees with it. -/
+
 structure Execution.WellFormed (x : Execution) : Prop where
   domain : ∀ i, (x.event i).isSome = true ↔ i < x.size
   poSameCtx : ∀ i j e1 e2, x.po i j → x.event i = some e1 → x.event j = some e2 → e1.ctx = e2.ctx
@@ -72,6 +66,8 @@ structure Execution.WellFormed (x : Execution) : Prop where
     (∃ c q m, x.event i = some (.ask c q) ∧ x.event j = some (.recv c m) ∧ m.qid = q) ∨
     (x.event i = some .crash ∧ ∃ e, x.event j = some e) ∨
     (∃ c c' l, x.event i = some (.lockWait c l) ∧ x.event j = some (.lockWait c' l))
+  crashIn : ∀ k i, x.event k = some .crash → i < k → Hb x i k
+  crashOut : ∀ k j, x.event k = some .crash → (∃ e, x.event j = some e) → k < j → Hb x k j
   hbForward : ∀ i j, Hb x i j → i < j
 
 /-- The cell `(base, gen)` was created by event `a` with the given extent, owner, label, kind, purpose. -/
@@ -227,11 +223,11 @@ def Execution.NoCrashBetween (x : Execution) (a b : Nat) : Prop :=
   ∀ k, x.event k = some .crash → Hb x a k → Hb x k b → False
 
 /-- The update `u` of `l` may be in the durable contents at the crash `k`: it sets `l` to zero, or a persist
-    of `l` that does not happen before `u`, with no crash between them, happens before `k`, or it is a write
-    with no crash between it and `k`, which the cache may still write back as `k` strikes. A write lost at an
-    earlier crash stays lost: a write-back before that crash is an event of its own (`Ev.writeBack`). -/
+    of `l` after `u` (`u < p`) that does not happen before `u`, with no crash between them, happens before `k`,
+    or it is a write with no crash between it and `k`, which the cache may still write back as `k` strikes. A
+    write lost at an earlier crash stays lost: a write-back before that crash is an event of its own. -/
 def Execution.MayPersist (x : Execution) (u l k : Nat) : Prop :=
-  x.Zeroes u l ∨ (∃ v, x.Faults u l v) ∨ (∃ p, x.Persists p l ∧ ¬ Hb x p u ∧ Hb x p k ∧ x.NoCrashBetween u p) ∨
+  x.Zeroes u l ∨ (∃ v, x.Faults u l v) ∨ (∃ p, x.Persists p l ∧ ¬ Hb x p u ∧ Hb x p k ∧ x.NoCrashBetween u p ∧ u < p) ∨
     (x.WritesAt u l ∧ x.NoCrashBetween u k)
 
 /-- The update `u` of `l` is certainly made durable before the crash `k`: a persist of a cell covering
