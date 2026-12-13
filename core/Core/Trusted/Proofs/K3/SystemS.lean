@@ -211,7 +211,7 @@ theorem k3_sgoal_system :
                       obtain ⟨s0, e0⟩ := p
                       rw [hget2] at hlb
                       simp only [Option.elim_some] at hlb
-                      exact ⟨s0, by rw [hget2, hlb]⟩
+                      exact ⟨s0, by rw [hlb]⟩
                 obtain ⟨s0, hget⟩ := hget
                 exact Or.inl ⟨s0, n, args, r, ps', hget, hout⟩
               · rw [p0_simage_ann_none t0.rip] at hann
