@@ -186,7 +186,7 @@ theorem stepsWithoutEndB_joinNotBlocked_erfuellbar :
         ProgressEnabledB E (fun _ => false) (lastExec dom0 h) c ∧
         (lastExec dom0 h).event 0 = some (.spawn 0 1 0) ∧ (lastExec dom0 h).actsOf c < n := by
   have hprog : ProgressEnabledB (fun y => y = joinExecB ∨ y = joinStartB) (fun _ => false) joinStartB 0 := by
-    refine ⟨joinExecB, Or.inl rfl, ⟨by decide, rfl, fun i hi => by
+    refine ⟨joinExecB, Or.inl rfl, ⟨Nat.le_of_ble_eq_true rfl, rfl, fun i hi => by
         have hi1 : i < 1 := hi
         interval_cases i
         rfl, fun i j hi hj => by
@@ -195,7 +195,7 @@ theorem stepsWithoutEndB_joinNotBlocked_erfuellbar :
         interval_cases i <;> interval_cases j
         exact ⟨⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩,
           ⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩⟩⟩, fun i hi => joinExecB_clean i hi,
-      Or.inl ⟨3, by decide, .endCtx 0, rfl, rfl, rfl, fun d h hh => by
+      Or.inl ⟨3, Nat.le_of_ble_eq_true rfl, .endCtx 0, rfl, rfl, rfl, fun d h hh => by
         rcases hh with ⟨a, ha⟩ | ha <;> cases ha⟩⟩
   have hle : joinStartB.actsOf 0 ≤ 1 := by
     unfold Execution.actsOf
@@ -242,7 +242,7 @@ theorem touchProgressB_erfuellbar :
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
         rcases hm with hm | hm | hm <;> cases hm
   exact ⟨fun y => y = touchExecB ∨ y = touchStartB, touchStartB,
-    ⟨touchExecB, Or.inl rfl, ⟨by decide, rfl, fun i hi => by
+    ⟨touchExecB, Or.inl rfl, ⟨Nat.le_of_ble_eq_true rfl, rfl, fun i hi => by
         have hi1 : i < 1 := hi
         interval_cases i
         rfl, fun i j hi hj => by
@@ -251,7 +251,7 @@ theorem touchProgressB_erfuellbar :
         interval_cases i <;> interval_cases j
         exact ⟨⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩,
           ⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩⟩⟩, fun i hi => hclean i hi,
-      Or.inr ⟨1, 0, 0, by decide, rfl⟩⟩, rfl, rfl⟩
+      Or.inr ⟨1, 0, 0, Nat.le_of_ble_eq_true rfl, rfl⟩⟩, rfl, rfl⟩
 
 /-- Program `0` sends one message on the link; program `1` receives it and then ends. -/
 def endingExecs (k : Nat) : Execution :=
