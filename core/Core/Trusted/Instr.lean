@@ -170,8 +170,7 @@ def Code.Bounded (code : Code) : Prop := ∀ pc i, code.instr pc = some i → i.
     speculation follows the code (`barrier`, `followsCode`: elsewhere a run is sent to the `mac` past any
     barrier, and a program that computes one selects both rows, `Goal.CodeModel.rowsOf`), not a timing flush or
     a forced exit, which serialise, and not a fence
-    when the hardware has a speculation barrier with every fence; without one, speculation runs past a
-    fence. -/
+    when the hardware has a speculation barrier with every fence; without one, speculation runs past a fence. -/
 def Instr.transient (barrier followsCode : Bool) : Instr → Bool
   | .fence .. => !barrier
   | .alloc .. => false

@@ -125,8 +125,7 @@ def Shadow.empty : Shadow α :=
     carries; on B an event index past the end of the execution) in its answer dependence and its handle's,
     for data and for authority alike — so a glitched value reaching an effect breaks the answers legs
     whatever its label. On hardware selected without the `reliablecompute` row such a run is not carried
-    by the goal: the checker must refuse the program or the row must be selected, as for the memory-safety
-    leg. -/
+    by the goal: the checker must refuse the program or the row must be selected, as for the memory-safety leg. -/
 def Shadow.taintReg (sh : Shadow α) (ph : α) (r : Reg) : Shadow α :=
   { sh with lab := fun q => if q = r then sh.lab q ||| (1 <<< 64) else sh.lab q
             capLab := fun q => if q = r then sh.capLab q ||| (1 <<< 64) else sh.capLab q

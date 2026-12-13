@@ -368,13 +368,10 @@ def Step.writeConverges (s : State) (l : Loc) : Step → Prop
   | .fault l' _ => l' = l
   | _ => False
 
-/-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it, and no step reads back
-    (by a read, a read-modify-write or a comparison) the destination word of an earlier wrap, and no persist of its cell makes
-    memory durable, before the word has converged again (`Step.writeConverges`: a write, a zeroing allocation, an erasure or a
-    fault settles word and durable contents at once, where the machines leave the destination's words as they are at a wrap, so a
-    read back or a persistence would observe the divergence). A write-back needs no clause here: a wrap destination lies outside
-    the durable region (`cryptoHygienicAt`), a keeping creation is exactly the durable cell so none covers it, and every other
-    creation zeroes the word before any usable access to it. -/
+/-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it, and no read,
+    read-modify-write, comparison or persist reaches the destination word of an earlier wrap before the word has
+    converged again (`Step.writeConverges`), since the machines leave that word as it is at a wrap. A write-back
+    needs no clause: a wrap destination lies outside the durable region, which no other creation covers. -/
 def CryptoHygienic (init : State) (steps : Run) : Prop :=
   AllSteps init steps cryptoHygienicAt ∧
   (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₁ : Ctx) (via₀ : Cap) (ev : Event)

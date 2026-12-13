@@ -111,8 +111,7 @@ inductive Step where
       the writes outside the durable region that were not persisted or written back are gone (those that were
       stay in memory, architecturally unreachable: every cell ended, and a creation zeroes its words), every lock is free, every context is back in the
       domain it started in, every question and answer and every point reached is forgotten, and only context
-      `0` counts as started:
-      every other context runs again once it is spawned again (it ran once per start). -/
+      `0` counts as started: every other context runs again once it is spawned again (it ran once per start). -/
   | crash
   /-- The context reaches a point where a declared clause must hold; `holds` is its value, which the
       fixed meaning of the `assert` instruction computes from the context's register, never the model. -/

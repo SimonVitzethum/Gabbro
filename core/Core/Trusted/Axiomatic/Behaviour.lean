@@ -61,8 +61,7 @@ def Instr.scOnly : Instr → Bool
 
 /-- The code's atomics are all sequentially consistent, and it has no fence. (Unbounded, over program and
     placed device code alike: a device program's relaxed store can be read stale by a program context, so
-    bounding the premise to program code would claim the correspondence also for unconstrained device
-    code.) -/
+    bounding the premise to program code would claim the correspondence also for unconstrained device code.) -/
 def Code.ScOnly (code : Code) : Prop :=
   ∀ pc i, code.instr pc = some i → Instr.scOnly i = true
 

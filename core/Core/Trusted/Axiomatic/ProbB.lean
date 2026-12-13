@@ -116,8 +116,7 @@ def Execution.firstAnswer (x : Execution) (q : Nat) : Option Nat :=
 /-- What the adversary sees of an event: an event of the outside or the hardware as it is (as over A); an event
     of the program only as the context and the kind of event (an access with its access kind, a question
     with its identifier; of a transient run its script, never its start or length, as over A);
-    an answer to a random or private question without its payload; every other event of the outside as it
-    is. -/
+    an answer to a random or private question without its payload; every other event of the outside as it is. -/
 def shapeOf (decl : Decl) : Ev → Ev
   | .recv c m =>
     if decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome then .recv c { m with payload := 0 } else .recv c m
