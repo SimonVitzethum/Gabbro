@@ -219,14 +219,14 @@ theorem fits_of_renumber {code : Code} {hw : Hw} {a b : State}
 theorem transient_transport {code : Code} {hw : Hw} {a b : CSys} (h : coreEquivCSys a b)
     {w : List (Ctx × Nat) → Nat} :
     ∀ {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w0 w' : Nat} {sc : List TChoice} {c : Ctx},
-      Transient code { hw with isolated := fun _ => false, wall := w } a.ref c a.timeline fw n l w0 w' sc →
-      Transient code { hw with isolated := fun _ => false, wall := fun _ => w a.timeline } b.ref c
-        b.timeline fw n l w0 w' (sc.map (renumberChoice a.ref.bypass b.ref.bypass)) := by
+      Transient code { hw with isolated := fun _ => false, wall := w } a.ref c a.wallTimeline fw n l w0 w' sc →
+      Transient code { hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline } b.ref c
+        b.wallTimeline fw n l w0 w' (sc.map (renumberChoice a.ref.bypass b.ref.bypass)) := by
   intro fw n l w0 w' sc c htr
   induction htr with
   | stop => exact Transient.stop
   | step hinstr htransient hpass hexec hclock _tail ih =>
-      obtain ⟨r', hexec', huntimed, -, hclockfwd, -, -⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun _ => w a.timeline }) rfl rfl rfl rfl rfl h.1 hexec
+      obtain ⟨r', hexec', huntimed, -, hclockfwd, -, -⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline }) rfl rfl rfl rfl rfl h.1 hexec
       have hstores := stores_congr huntimed
       rw [← hstores] at ih
       exact Transient.step hinstr htransient hpass hexec'
@@ -265,17 +265,17 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
   | act hfin hout hstart hend hinstr hexec hclock =>
       rename_i c0 i0 r0 l0
       rw [hctl] at hexec
-      obtain ⟨r', hexec', huntimed, hvis, hclockfwd, htickr, htickr'⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun _ => w a.timeline }) rfl rfl rfl rfl rfl hcore hexec
+      obtain ⟨r', hexec', huntimed, hvis, hclockfwd, htickr, htickr'⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline }) rfl rfl rfl rfl rfl hcore hexec
       have happ := applyOpt_coreEquiv hcore huntimed htickr
-      have hdurEq : ({ hw with isolated := fun _ => false, wall := fun _ => w a.timeline } : Hw).dur i0
-            (b.uarch (({ hw with isolated := fun _ => false, wall := fun _ => w a.timeline } : Hw).timingCell
+      have hdurEq : ({ hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline } : Hw).dur i0
+            (b.uarch (({ hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline } : Hw).timingCell
               (b.ref.dom c0))) (ctlView (b.ctl c0) i0) =
           ({ hw with isolated := fun _ => false, wall := w } : Hw).dur i0
             (a.uarch (({ hw with isolated := fun _ => false, wall := w } : Hw).timingCell
               (a.ref.dom c0))) (ctlView (b.ctl c0) i0) := by
         simp only [← huarch, ← hctl, hcell]
       rw [← hdurEq] at hexec'
-      refine ⟨_, _, ⟨fun _ => w a.timeline, CStep.act ?_ hout ?_ ?_ ?_ hexec' ?_⟩, ?_, ?_⟩
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.act ?_ hout ?_ ?_ ?_ hexec' ?_⟩, ?_, ?_⟩
       · intro hfin2; apply hfin
         simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
       · rw [← hstarted]; exact hstart
@@ -290,14 +290,16 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
         · exact upd_congr huarch.symm (by simp only [hcell]) (by simp only [← huarch, ← hctl, hcell])
         · exact List.Perm.append htimeline.symm (by
             apply List.singleton_perm_singleton.mpr
+            have hdomEq : (applyOpt b.ref r').dom c0 = (applyOpt a.ref r0).dom c0 :=
+              (congrFun (coreEquiv_dom happ) c0).symm
             rw [hdurEq]
-            simp only [← hctl])
+            simp only [← hctl, hdomEq])
   | env hfin houtside =>
       rename_i r0
       have hout' := outsideStep_congr hcore houtside
       have htickr : ∀ c d, r0 ≠ .tick c d := fun c d hd => by
         rw [hd] at houtside; simp only [OutsideStep] at houtside
-      refine ⟨_, _, ⟨fun _ => w a.timeline, CStep.env ?_ hout'⟩, Or.inl rfl, ?_⟩
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.env ?_ hout'⟩, Or.inl rfl, ?_⟩
       · cases hfin with
         | inl hf =>
             refine Or.inl ?_
@@ -315,11 +317,11 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
       rw [hl] at htrans'
       have hw0 : a.uarch (({ hw with isolated := fun _ => false, wall := w } : Hw).timingCell
             (a.ref.dom c0)) =
-          b.uarch (({ hw with isolated := fun _ => false, wall := fun _ => w a.timeline } : Hw).timingCell
+          b.uarch (({ hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline } : Hw).timingCell
             (b.ref.dom c0)) := by
         simp only [← huarch, hcell]
       rw [hw0] at htrans'
-      refine ⟨_, _, ⟨fun _ => w a.timeline, CStep.spec ?_ hout ?_ ?_ ?_ htrans'⟩, ?_, ?_⟩
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.spec ?_ hout ?_ ?_ ?_ htrans'⟩, ?_, ?_⟩
       · intro hfin2; apply hfin
         simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
       · rw [← hstarted]; exact hstart
@@ -330,14 +332,14 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
       · exact ⟨state_coreEquiv_symm hcore, hctl.symm,
           upd_congr huarch.symm (by simp only [hcell]) rfl, htimeline.symm⟩
   | noise hfin htouch =>
-      refine ⟨_, _, ⟨fun _ => w a.timeline, CStep.noise ?_ htouch⟩, Or.inl rfl, ?_⟩
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.noise ?_ htouch⟩, Or.inl rfl, ?_⟩
       · intro hfin2; apply hfin
         simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
       · exact ⟨state_coreEquiv_symm hcore, hctl.symm, upd_congr huarch.symm rfl rfl,
           htimeline.symm⟩
   | glitch hfin hcpu hout hstart hend =>
       rename_i c0 r0 v0 cap0
-      refine ⟨_, _, ⟨fun _ => w a.timeline, CStep.glitch (c := c0) (r := r0) (v := v0) (cap := cap0) ?_ hcpu hout ?_ ?_⟩, Or.inl (by simp only [CEv.untimed, ← hctl]), ?_⟩
+      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.glitch (c := c0) (r := r0) (v := v0) (cap := cap0) ?_ hcpu hout ?_ ?_⟩, Or.inl (by simp only [CEv.untimed, ← hctl]), ?_⟩
       · intro hfin2; apply hfin
         simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
       · rw [← hstarted]; exact hstart
