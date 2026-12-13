@@ -48,7 +48,7 @@ theorem UnitPath.count_eq_filter_length {M : Impl} {c : Nat}
       have hb : ∀ a x, (M.mid a x == some c) = false := fun a x => by rw [hmid]; rfl
       cases hv : M.visible l' <;>
         simp only [hv, hb, Bool.not_false, Bool.and_true, Bool.false_and, Bool.false_eq_true,
-          Bool.true_eq_true, List.filter_cons, ↓reduceIte, List.length_cons, ih, Nat.add_zero]
+          List.filter_cons, ↓reduceIte, List.length_cons, ih, Nat.add_zero]
 
 /-- Inversion of an ideal step. -/
 theorem IStep.inv {M : Impl} {k s o t} (h : IStep M k s o t) :
