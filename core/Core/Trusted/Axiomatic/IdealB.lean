@@ -107,7 +107,8 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
   | _ => false
 /-- Executions `E` as a machine: a step adds the next event; faults are errors, transient runs probes,
 a preempt forces its context out, a crash ends every context. -/
-def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
+open Classical in
+noncomputable def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
   step evs l evs' := ∃ e x, E x ∧ x.StartsWithUntimed (evs ++ [e]) ∧ evs' = evs ++ [e] ∧
@@ -123,6 +124,10 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
   probe l := match l with | some (.spec c .., _) => some c | _ => none
   mid evs l := match l with
     | some (.recv c _, _) => if openInstr outside evs c then some c else none
+    | some (.noise _ _, _) =>
+        if h : ∃ c, openInstr outside evs c = true then some (Classical.choose h) else none
+    | some (.writeBack _, _) =>
+        if h : ∃ c, openInstr outside evs c = true then some (Classical.choose h) else none
     | _ => none
   equiv a b := (a.map Ev.untimed).Perm (b.map Ev.untimed) ∧
     (∀ c, (a.filter fun e => e.ctx == c).map Ev.untimed =
