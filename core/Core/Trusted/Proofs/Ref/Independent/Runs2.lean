@@ -364,7 +364,8 @@ theorem indep_protocol : IndependentLeg 20 := by
   refine ⟨protoDecl, unitPageHw, fun _ => 0, runProtocol, ?_, fun i hi hne => ?_⟩
   · intro h
     have h1 := (h 0 [] rfl).1
-    cases h1
+    cases h1 with
+    | step hm _ => cases hm
   · have hctx : ∀ r ∈ runProtocol, r.ctx = 0 := oneCtx_of_all rfl
     rcases i with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | i
     all_goals first | exact absurd rfl hne | omega | skip

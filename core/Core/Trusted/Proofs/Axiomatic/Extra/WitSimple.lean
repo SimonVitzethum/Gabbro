@@ -89,7 +89,8 @@ theorem indepProtocol : (∀ j, j < bLegCount → j ≠ 27 → (bFullList xProto
       exact ⟨_, rfl, Or.inl ⟨0, ⟨0, 0, 0⟩, false, none, rfl⟩⟩, fun ⟨e, he, _⟩ => by
       have := lt_of_event he
       exact List.mem_singleton.mpr (by change i < 1 at this; omega)⟩, rfl⟩
-  cases hw
+  cases hw with
+  | step hm _ => cases hm
 
 /-- A send on a channel outside the declared reach of its context. -/
 def evsReach : List Ev := [.send 0 ⟨0, 0, 0⟩ 0 false none]
