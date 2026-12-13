@@ -229,13 +229,13 @@ def NoninterferentAt (E : Execution → Prop) (hw : Hw) (outside conf : Ctx → 
     (wall : List (Ctx × Nat) → Nat) (ℓ : Nat) : Prop :=
   ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside ℓ ∧ x'.lowInputs outside wall isolated ℓ = x.lowInputs outside wall isolated ℓ ∧ x'.noiseList = x.noiseList ∧
     x'.lowOutputs hw outside conf clearance release level isolated ℓ = x.lowOutputs hw outside conf clearance release level isolated ℓ ∧
-    x'.sharedSeen shared wall = x.sharedSeen shared wall ∧ x'.enabledChangesB E outside wall isolated level ℓ = x.enabledChangesB E outside wall ∧
+    x'.sharedSeen shared wall = x.sharedSeen shared wall ∧ x'.enabledChangesB E outside wall isolated level ℓ = x.enabledChangesB E outside wall isolated level ℓ ∧
     (∀ z, E z → x.Extends z → ∃ z', E z' ∧ x'.Extends z' ∧ z'.lowInputs outside wall isolated ℓ = z.lowInputs outside wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
       z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release level isolated ℓ ∧
-      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall isolated level ℓ = z.enabledChangesB E outside wall) ∧
+      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall isolated level ℓ = z.enabledChangesB E outside wall isolated level ℓ) ∧
     (∀ z', E z' → x'.Extends z' → ∃ z, E z ∧ x.Extends z ∧ z'.lowInputs outside wall isolated ℓ = z.lowInputs outside wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
       z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release level isolated ℓ ∧
-      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall isolated level ℓ = z.enabledChangesB E outside wall)
+      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall isolated level ℓ = z.enabledChangesB E outside wall isolated level ℓ)
 
 /-- Releases are declared: every send marked as a release goes on a channel on which its context may release. -/
 def Execution.ReleasesDeclared (x : Execution) (release : Ctx → Nat → Bool) : Prop :=
