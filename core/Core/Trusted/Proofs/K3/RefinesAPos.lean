@@ -183,6 +183,10 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             exact hpc1
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hu0 hu' hpcu (by
+              show ((acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
+              show ((acc ++ ([some (CEv.env (.writeBack x), false)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
+              show ((acc ++ ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
+              show ((acc ++ ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
               rw [List.length_append]
               have e2 : ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
               have e3 : ((some (CEv.env (.recv 0 m), false) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
@@ -247,6 +251,10 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             exact hpc1
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hu0 hu' hpcu (by
+              show ((acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
+              show ((acc ++ ([some (CEv.env (.writeBack x), false)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
+              show ((acc ++ ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
+              show ((acc ++ ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
               rw [List.length_append]
               have e2 : ([some (CEv.env (.writeBack x), false)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
               have e3 : ((some (CEv.env (.writeBack x), false) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
@@ -274,6 +282,10 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             exact hpc1
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hu0 hu' hpcu (by
+              show ((acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
+              show ((acc ++ ([some (CEv.env (.writeBack x), false)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
+              show ((acc ++ ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
+              show ((acc ++ ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
               rw [List.length_append]
               have e2 : ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
               have e3 : ((some (CEv.spec 0 pc n 0 0 sc ds, false) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
@@ -306,6 +318,10 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             exact hpc1
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hu0 hu' hpcu (by
+              show ((acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
+              show ((acc ++ ([some (CEv.env (.writeBack x), false)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
+              show ((acc ++ ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
+              show ((acc ++ ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N)
               rw [List.length_append]
               have e2 : ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
               have e3 : ((some (noiseLabel cell w) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
