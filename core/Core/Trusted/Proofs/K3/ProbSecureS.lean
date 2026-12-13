@@ -1,0 +1,152 @@
+module
+
+public import Core.Trusted.Proofs.K3.ViewStepS
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+open Gabbro.Core.S
+
+/-!
+  Probabilistic noninterference on S for the image of `p0` (assignment A8): no draw ever
+  happens (`p0` declares no random question, and its only call is no input), every reached
+  history keeps the invariant, and two valid adversaries that pick alike on equal views pick
+  literally alike on a common reached history, by `viewS_inj`. Hence their observation
+  probabilities agree at every depth.
+-/
+
+/-- No choice draws for the image of `p0`: it declares no random question. -/
+theorem drawS_none (ch : S.SChoice) : S.drawS (M0.simage p0) ch = none := by
+  have hrandom : ∀ q, (M0.simage p0).decl.random q = [] := by
+    intro q
+    rw [p0_simage_decl]
+    exact p0_sdeclOf.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 q
+  obtain ⟨eopt, st⟩ := ch
+  cases eopt with
+  | none => rfl
+  | some e =>
+      cases e with
+      | call k n args r ps =>
+          cases hinput : (M0.simage p0).io.input n args with
+          | none => rfl
+          | some q =>
+              simp only [S.drawS, hinput, hrandom q, ↓reduceIte]
+      | _ => rfl
+
+/-- Every reached history of a valid adversary for the image of `p0` keeps the invariant, and
+    the adversary's next pick draws nothing. -/
+theorem reached_inv {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
+    (hhw : M0.hwOkS p0 hw) {A : S.SAdversary} (hvalid : S.ValidS (M0.simage p0) os hw A) :
+    ∀ {h : List S.SChoice}, S.ReachedS (M0.simage p0) os hw A h →
+      p0Inv (S.lastS os h) ∧ S.drawS (M0.simage p0) (A h) = none := by
+  intro h hreach
+  induction hreach with
+  | nil =>
+      exact ⟨p0_inv_start os, drawS_none _⟩
+  | step d hd hreach_h ih =>
+      obtain ⟨hw1, hw2⟩ := ih
+      have hpick : S.pickS (M0.simage p0) os hw A h d = A h := by
+        simp only [S.pickS, hw2]
+      have hvalid_step := hvalid.2 h d hreach_h hd
+      rw [hpick] at hvalid_step
+      rw [hw2]
+      have hlast : S.lastS os (h ++ [A h]) = (A h).2 := by
+        simp only [S.lastS, List.getLast?_append, Option.map_some, Option.getD_some]
+      rw [hlast]
+      refine ⟨?_, drawS_none _⟩
+      rcases hvalid_step with ⟨-, hstate⟩ | ⟨e, -, hstep⟩
+      · rw [hstate]
+        exact hw1
+      · exact (s_step_class hos hhw hw1 hstep).1
+
+/-- Two valid adversaries blind to each other pick literally alike on a common reached history. -/
+theorem coupling {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
+    (hhw : M0.hwOkS p0 hw) {ℓ : Nat} {A A' : S.SAdversary}
+    (hvalid : S.ValidS (M0.simage p0) os hw A) (hvalid' : S.ValidS (M0.simage p0) os hw A')
+    (hblind : S.BlindS (M0.simage p0) os hw ℓ A A') :
+    ∀ {h : List S.SChoice}, S.ReachedS (M0.simage p0) os hw A h →
+      S.ReachedS (M0.simage p0) os hw A' h → A h = A' h := by
+  intro h hreach hreach'
+  obtain ⟨hinv, -⟩ := reached_inv hos hhw hvalid hreach
+  have hview := hblind h h hreach hreach' rfl rfl rfl
+  have hpick : S.pickS (M0.simage p0) os hw A h 0 = A h := by
+    simp only [S.pickS, drawS_none]
+  have hpick' : S.pickS (M0.simage p0) os hw A' h 0 = A' h := by
+    simp only [S.pickS, drawS_none]
+  have hdraw : Ref.Drawable (S.drawS (M0.simage p0) (A h)) 0 := by
+    rw [drawS_none]
+    intro ws hws
+    cases hws
+  have hdraw' : Ref.Drawable (S.drawS (M0.simage p0) (A' h)) 0 := by
+    rw [drawS_none]
+    intro ws hws
+    cases hws
+  have hstep_cases := hvalid.2 h 0 hreach hdraw
+  have hstep'_cases := hvalid'.2 h 0 hreach' hdraw'
+  rw [hpick] at hstep_cases
+  rw [hpick'] at hstep'_cases
+  rcases hstep_cases with ⟨hwait1, hstate1⟩ | ⟨e, hevent1, hstep1⟩ <;>
+    rcases hstep'_cases with ⟨hwait2, hstate2⟩ | ⟨e', hevent2, hstep2⟩
+  · exact Prod.ext (hwait1.trans hwait2.symm) (hstate1.trans hstate2.symm)
+  · rw [hwait1, hevent2] at hview
+    cases e' <;> simp only [S.viewS] at hview <;> cases hview
+  · rw [hevent1, hwait2] at hview
+    cases e <;> simp only [S.viewS] at hview <;> cases hview
+  · rw [hevent1, hevent2] at hview
+    have hveq := viewS_inj hos hhw hinv hstep1 hstep2 hview
+    exact Prod.ext (by rw [hveq.1]) hveq.2
+
+/-- Probabilistic noninterference on S for the image of `p0`. -/
+theorem k3_s_probSecure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
+    (hhw : M0.hwOkS p0 hw) (ℓ : Nat) : S.ProbSecure (M0.simage p0) os hw ℓ := by
+  intro A A' hvalid hvalid' _ _ hblind k T
+  have key : ∀ (n : Nat) (h : List S.SChoice),
+      S.ReachedS (M0.simage p0) os hw A h → S.ReachedS (M0.simage p0) os hw A' h →
+      S.expOfG (fun _ ch => S.drawS (M0.simage p0) ch) (S.fillS os hw) A
+          (fun hh => if T (S.observe (M0.simage p0) hw ℓ (S.traceOf os hh),
+            S.enabledSeenS (M0.simage p0) os hw hh) then 1 else 0) n h =
+        S.expOfG (fun _ ch => S.drawS (M0.simage p0) ch) (S.fillS os hw) A'
+          (fun hh => if T (S.observe (M0.simage p0) hw ℓ (S.traceOf os hh),
+            S.enabledSeenS (M0.simage p0) os hw hh) then 1 else 0) n h := by
+    intro n
+    induction n with
+    | zero =>
+        intro h _ _
+        rfl
+    | succ n ih =>
+        intro h hreach hreach'
+        have hA : A h = A' h := coupling hos hhw hvalid hvalid' hblind hreach hreach'
+        have hdrawh : S.drawS (M0.simage p0) (A h) = none := drawS_none _
+        have hdrawh' : S.drawS (M0.simage p0) (A' h) = none := drawS_none _
+        have hstep_reach : S.ReachedS (M0.simage p0) os hw A (h ++ [A h]) := by
+          have h1 : (h ++ [match S.drawS (M0.simage p0) (A h) with
+              | some _ => S.fillS os hw h (A h) 0
+              | none => A h]) = h ++ [A h] := by
+            rw [hdrawh]
+          rw [← h1]
+          exact ReachedG.step 0 (by
+            show Ref.Drawable (S.drawS (M0.simage p0) (A h)) 0
+            rw [hdrawh]
+            intro ws hws
+            cases hws) hreach
+        have hstep_reach' : S.ReachedS (M0.simage p0) os hw A' (h ++ [A' h]) := by
+          have h1 : (h ++ [match S.drawS (M0.simage p0) (A' h) with
+              | some _ => S.fillS os hw h (A' h) 0
+              | none => A' h]) = h ++ [A' h] := by
+            rw [hdrawh']
+          rw [← h1]
+          exact ReachedG.step 0 (by
+            show Ref.Drawable (S.drawS (M0.simage p0) (A' h)) 0
+            rw [hdrawh']
+            intro ws hws
+            cases hws) hreach'
+        simp only [S.expOfG, hdrawh, hdrawh', hA]
+        apply ih
+        · rwa [hA] at hstep_reach
+        · exact hstep_reach'
+  exact key k [] ReachedG.nil ReachedG.nil
+
+end Gabbro.Core.Goal

@@ -316,5 +316,6 @@ public import Core.Trusted.Proofs.K3.PortableS
 public import Core.Trusted.Proofs.K3.ProgressS
 public import Core.Trusted.Proofs.K3.ProbSecureStepS
 public import Core.Trusted.Proofs.K3.ViewStepS
+public import Core.Trusted.Proofs.K3.ProbSecureS
 
 #check_core
