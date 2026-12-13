@@ -122,10 +122,11 @@ def BoundedFairRun (code : Code) (decl : Decl) (hw : Hw) (k : Nat) (state : Nat 
     (label : Nat → Option CEv) : Prop :=
   0 < k → ∀ n c, (∀ m, n ≤ m → m < n + k → Enabled code decl hw (state m) c) → ∃ m, n ≤ m ∧ m < n + k ∧ ActsAt label m c
 
-/-- Availability of the declared shares, as B's `SharesKeptB`: a started, unended context with share
-    `n > 0` waits or goes on within `n` steps, and on `k`-fair runs with finitely many crashes and no
-    fault or register fault at all it advances within `n * k` steps, unless it ends or the machine crashes
-    within that window. -/
+/-- Availability of the declared shares, as B's `SharesKeptB` and S's `SharesKept`: a started, unended
+    context with share `n > 0` waits or goes on within `n` steps, and on `k`-fair runs with finitely many
+    crashes it advances within `n * k` steps, unless it ends or the machine crashes within that window.
+    Faults and register faults may occur at any step and count within the bound: only the crashes end
+    eventually, as on S. -/
 def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx → Bool) : Prop :=
   (∀ es u c n, ReachesBy (CStep code decl hw) u₀ es u → u.ref.started c = true → decl.outside c = false →
     device c = false → u.ref.ended c = false → decl.share (u.ref.dom c) = some n → 0 < n →
@@ -136,8 +137,7 @@ def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx
       st.givesFresh u'.ref) ∧
   ∀ k state label, IsInfRun code decl hw u₀ state label → BoundedFairRun code decl hw k state label → 0 < k →
     (∃ N', ∀ m, N' ≤ m → label m ≠ some (.env .crash)) →
-    ∀ N, (∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ ∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) →
-    ∀ i, N ≤ i → ∀ c n, (state i).ref.started c = true → decl.outside c = false → device c = false →
+    ∀ i c n, (state i).ref.started c = true → decl.outside c = false → device c = false →
       (state i).ref.ended c = false →
       decl.share ((state i).ref.dom c) = some n → 0 < n →
       ∃ m, i ≤ m ∧ m < i + n * k ∧ (AdvancesAt code device decl.outside state label m c ∨
