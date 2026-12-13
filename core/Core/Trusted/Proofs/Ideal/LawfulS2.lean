@@ -344,6 +344,35 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
           | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
+  | udTrap hk hdone hblocked hfetch =>
+      refine ⟨_, _, rfl, SStep.udTrap (by rw [← congrFun hthr _]; exact hk) hdone hblocked hfetch, ?_⟩
+      · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+        first
+          | rfl
+          | exact hthr.symm
+          | exact hmem.symm
+          | exact hdur.symm
+          | exact hstart.symm
+          | exact hquot.symm
+          | exact hflush.symm
+          | exact hmapped.symm
+          | exact hoffer.symm
+          | exact hstale.symm
+          | (funext j; rw [hthr] <;> rfl)
+          | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
+          | (rw [hmem] <;> rfl)
+          | (rw [hstart] <;> rfl)
+          | (rw [hflush] <;> rfl)
+          | (rw [hdur] <;> rfl)
+          | (dsimp only [] <;> split <;> dsimp only [] <;> simp only [hmem] <;> first
+              | rfl | exact hquot.symm | exact hstale.symm | exact hstale.symm.map _
+              | exact List.Perm.append (List.Perm.refl _) hstale.symm)
+          | (simp only [hmem]; exact List.Perm.cons _ hstale.symm)
+          | (simp only [hmem]; exact List.Perm.append (List.Perm.refl _) hstale.symm)
+          | exact (drainAll_congr _ hmem.symm hstale.symm).1
+          | exact (drainAll_congr _ hmem.symm hstale.symm).2
+          | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
+          | exact hstale.symm.map _
   | flushDone hmem2 =>
       refine ⟨_, _, rfl, SStep.flushDone (by rwa [hflush] at hmem2), ?_⟩
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
