@@ -59,7 +59,7 @@ theorem probGuarantees_refutable :
 theorem probGuarantees_satisfiable (code : Code) (hw : Hw) (u₀ : CSys) (ℓ : Nat) :
     ProbGuarantees code (probDecl []) hw u₀ ℓ := by
   refine ⟨fun q ws hq hne => absurd hq.symm hne, fun A _ _ => ?_⟩
-  refine ⟨fun c n p r hm => ?_, fun c hc => ?_, fun c b hb => ?_, fun q p r A' hq => ?_, fun q p r A' hq => ?_,
+  refine ⟨fun c n p r hm => ?_, fun c hc => ?_, fun c b hb => ?_, fun q p r A' hq => ?_,
     fun q p r b hq => ?_⟩
   · cases hm
   · cases hc
@@ -290,7 +290,7 @@ theorem expOf_eq_of_idle (A A' : Adversary)
     every event over sends, times, shared cells and enabled changes the same probability. -/
 theorem probGuarantees_privacyFull_erfuellbar :
     ProbGuarantees emptyCode privacyDecl plainHw idleStart 0 := by
-  refine ⟨fun q ws hq hne => absurd hq.symm hne, fun A hA _ => ⟨?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+  refine ⟨fun q ws hq hne => absurd hq.symm hne, fun A hA _ => ⟨?_, ?_, ?_, ?_, ?_⟩⟩
   · intro c n p r hm
     change (c, n, p, r) ∈ ([] : List (Ctx × Nat × Nat × Nat)) at hm
     cases hm
@@ -299,20 +299,6 @@ theorem probGuarantees_privacyFull_erfuellbar :
   · intro c b hb
     change (none : Option Nat) = some b at hb
     cases hb
-  · intro q p r A' hpriv _ hA'Valid _ _ _ k T
-    have hpr : p = 1 ∧ r = 1 := by
-      change (some (1, 1) : Option (Nat × Nat)) = some (p, r) at hpriv
-      injection hpriv with h1
-      injection h1 with hp hr
-      exact ⟨hp.symm, hr.symm⟩
-    obtain ⟨rfl, rfl⟩ := hpr
-    have hprob : probOf privacyDecl idleStart A (fun h => T (sendsOf h, sendTimes plainHw h)) k =
-        probOf privacyDecl idleStart A' (fun h => T (sendsOf h, sendTimes plainHw h)) k := by
-      unfold probOf
-      exact expOf_eq_of_idle A A' hA hA'Valid _ k [] ReachedG.nil ReachedG.nil
-    rw [hprob]
-    simp only [Nat.cast_one, div_one, one_mul]
-    exact le_rfl
   · intro q p r A' hpriv _ hA'Valid _ _ _ k T
     have hpr : p = 1 ∧ r = 1 := by
       change (some (1, 1) : Option (Nat × Nat)) = some (p, r) at hpriv
