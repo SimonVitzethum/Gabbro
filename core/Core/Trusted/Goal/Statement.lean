@@ -89,7 +89,8 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     history both reach. Each kind of probabilistic bound is
     broken by a refused program that declares bounds of that kind only, over A and over B. Every kind of
     reference step is taken, and every kind of event of a code run of A occurs, in some run of an accepted
-    program on A, and every kind of event occurs in some execution of an accepted program in B; every kind of
+    program on A, and every kind of event occurs in some execution of an accepted program in B, a fault of a
+    register aside (every program selects row 7, reliable compute); every kind of
     transient choice occurs in a transient run that takes its whole script, over A and in B; on S a fault of a
     register and a fault of a division aside: S assumes reliable registers, and a division of an accepted program
     never faults (S could not realise it on A). -/
@@ -394,9 +395,9 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       ¬ IdealRun.Done (S.implS (M.simage p) os hw) j s₂) ∧
     ((tr.map fun q => some (q.2, S.touchedWords (M.simage p) os q.1 q.2)).filter
       (S.implS (M.simage p) os hw).shown).length ≥ 2) ∧
-  (∀ e : CEv, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some e') t ∧ e'.ctorIdx = e.ctorIdx) ∧
-  (∀ r : Step, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧ M.step p h s e t ∧ r' ∈ CEv.emit e ∧ r'.ctorIdx = r.ctorIdx) ∧
-  (∀ e : Ev, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧
+  (∀ e : CEv, (∀ c pc r v cap, e ≠ .glitch c pc r v cap) → ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t e', Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some e') t ∧ e'.ctorIdx = e.ctorIdx) ∧
+  (∀ r : Step, (∀ c pc g v cap, r ≠ .glitch c pc g v cap) → ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s e t r', Reaches (M.step p h) (M.init p) s ∧ M.step p h s e t ∧ r' ∈ CEv.emit e ∧ r'.ctorIdx = r.ctorIdx) ∧
+  (∀ e : Ev, (∀ c pc r v h, e ≠ .glitch c pc r v h) → ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧
     e'.ctorIdx = e.ctorIdx) ∧
   (∀ ch : TChoice, ∃ p h, M.accepts p ∧ M.rowsHold p h ∧ ∃ s t c pc n cell w ch' sc ds,
     Reaches (M.step p h) (M.init p) s ∧ M.step p h s (some (.spec c pc n cell w sc ds)) t ∧ ch' ∈ sc ∧
