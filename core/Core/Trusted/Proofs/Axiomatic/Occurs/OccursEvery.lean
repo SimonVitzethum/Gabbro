@@ -231,7 +231,7 @@ theorem xAF_erasure : Erasure xAF (fun _ => false) := by
 /-- Budgets of the allocation-failure run: its only event takes no time. -/
 theorem xAF_budgetsMet : BudgetsMet xAF (fun _ => some 0) := by
   intro d b hb is hnodup _ hall
-  have hzero : (is.filterMap fun i => (xAF.event i).map Ev.duration).sum = 0 := by
+  have hzero : (is.filterMap fun i => (xAF.event i).map Ev.archDuration).sum = 0 := by
     rw [List.sum_eq_zero_iff_forall_eq_nat]
     intro x hx
     obtain ⟨i, hi, hxi⟩ := List.mem_filterMap.mp hx
