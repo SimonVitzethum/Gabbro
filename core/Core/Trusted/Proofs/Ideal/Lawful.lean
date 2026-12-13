@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.Ideal.Equiv
+public import Core.Trusted.Proofs.Ideal.TransportStep
 
 /- The laws of the three implementation machines. Tier 1 carries the instances as data only
   (`implOf`, `implB`, `implS` without proof fields); the `Impl.Lawful` bundle that
@@ -12,39 +13,39 @@ namespace Gabbro.Core.IdealRun
 
 open Gabbro.Core.Ref
 
-/-- Machine A is lawful: its equivalence is reflexive, symmetric and transitive, it preserves
-    being at the end of a unit, its next step continues to an equivalent successor by the same
-    context (`cstep_exists_congr` of the core agreement), and forced exits and crashes are
-    visible. -/
+/-- Machine A is lawful: its equivalence is reflexive, symmetric and transitive over the core
+    agreement, it preserves being at the end of a unit, its next step continues to an equivalent
+    successor by the same context under a transported label (`cstep_transport`), and forced exits
+    and crashes are visible. -/
 theorem implOf_lawful {code : Code} {decl : Decl} {hw : Hw} :
     (Gabbro.Core.Goal.implOf code decl hw).Lawful := by
-  refine ⟨fun s => implOf_equiv_of_core rfl rfl rfl (List.Perm.refl _), ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun s => implOf_equiv_of_coreEquiv (csys_coreEquiv_refl s), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a b h
-    exact ⟨h.1.symm, h.2.1.symm, h.2.2.1.symm, h.2.2.2.1.symm, h.2.2.2.2.2, h.2.2.2.2.1⟩
+    exact implOf_equiv_of_coreEquiv (csys_coreEquiv_symm h.1)
   · intro a b c h₁ h₂
-    refine ⟨h₁.1.trans h₂.1, h₁.2.1.trans h₂.2.1, h₁.2.2.1.trans h₂.2.2.1,
-      h₁.2.2.2.1.trans h₂.2.2.2.1, ?_, ?_⟩
-    · intro e' u hs
-      obtain ⟨v, hv, hr, hc, hu, hp⟩ := h₁.2.2.2.2.1 e' u hs
-      obtain ⟨w, hw, hr2, hc2, hu2, hp2⟩ := h₂.2.2.2.2.1 e' v hv
-      exact ⟨w, hw, hr2.trans hr, hc2.trans hc, hu2.trans hu, hp2.trans hp⟩
-    · intro e' u hs
-      obtain ⟨v, hv, hr, hc, hu, hp⟩ := h₂.2.2.2.2.2 e' u hs
-      obtain ⟨w, hw, hr2, hc2, hu2, hp2⟩ := h₁.2.2.2.2.2 e' v hv
-      exact ⟨w, hw, hr2.trans hr, hc2.trans hc, hu2.trans hu, hp2.trans hp⟩
+    exact implOf_equiv_of_coreEquiv (csys_coreEquiv_trans h₁.1 h₂.1)
   · intro a b c h hd l u hs ha
-    have hro : ∀ x, Gabbro.Core.Goal.readsOthers code a x = Gabbro.Core.Goal.readsOthers code b x := by
-      intro x; cases x <;> simp only [Gabbro.Core.Goal.readsOthers, h.1, h.2.1]
     obtain ⟨e', w, hst, rfl⟩ := hs
-    obtain ⟨v, ⟨w2, hst2⟩, _⟩ := h.2.2.2.2.2 _ u ⟨w, hst⟩
-    exact hd _ v ⟨e', w2, hst2, by cases e' <;> simp only [Option.map_none, Option.map_some, hro]⟩ ha
+    obtain ⟨e'', v, ⟨w2, hst2⟩, htrans, hcore2⟩ := h.2.2 _ u ⟨w, hst⟩
+    have hstepa : (Gabbro.Core.Goal.implOf code decl hw).step a
+        (some (e''.untimed, Gabbro.Core.Goal.readsOthers code a e'')) v := ⟨e'', w2, hst2, rfl⟩
+    have hactor : (Gabbro.Core.Goal.implOf code decl hw).actor a
+        (some (e''.untimed, Gabbro.Core.Goal.readsOthers code a e'')) = some c :=
+      (implOf_actor_congr htrans).trans ha
+    have hvis : (Gabbro.Core.Goal.implOf code decl hw).visible
+        (some (e'.untimed, Gabbro.Core.Goal.readsOthers code b e')) =
+        (Gabbro.Core.Goal.implOf code decl hw).visible
+          (some (e''.untimed, Gabbro.Core.Goal.readsOthers code a e'')) :=
+      implOf_visible_congr htrans (readsOthers_congr (csys_coreEquiv_symm h.1) htrans)
+    rw [hvis]
+    exact hd _ v hstepa hactor
   · intro a b l h u hs
-    have hro : ∀ x, Gabbro.Core.Goal.readsOthers code a x = Gabbro.Core.Goal.readsOthers code b x := by
-      intro x; cases x <;> simp only [Gabbro.Core.Goal.readsOthers, h.1, h.2.1]
     obtain ⟨e', w, hst, rfl⟩ := hs
-    obtain ⟨v, ⟨w2, hst2⟩, hr, hc, hu, hp⟩ := h.2.2.2.2.1 _ u ⟨w, hst⟩
-    refine ⟨_, v, rfl, ⟨e', w2, hst2, by cases e' <;> simp only [Option.map_none, Option.map_some, hro]⟩, ?_, rfl⟩
-    exact implOf_equiv_of_core hr hc hu hp
+    obtain ⟨e'', v, ⟨w2, hst2⟩, htrans, hcore2⟩ := h.2.1 _ u ⟨w, hst⟩
+    refine ⟨some (e''.untimed, Gabbro.Core.Goal.readsOthers code b e''), v, ?_,
+      ⟨e'', w2, hst2, rfl⟩, implOf_equiv_of_coreEquiv hcore2, ?_⟩
+    · exact ⟨readsOthers_congr h.1 htrans, transport_untimed htrans⟩
+    · exact implOf_actor_congr htrans
   · intro l c h; cases l with
     | none => cases h
     | some p => obtain ⟨e, v⟩ := p; cases e with
