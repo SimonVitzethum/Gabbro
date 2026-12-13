@@ -163,12 +163,10 @@ theorem pickMatchB_mac_erfuellbar :
     have hact : (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none))).bind
         (progCtx (probDecl [])) = some 0 := rfl
     rw [hact] at hn
-    cases hn
   · intro hn _
     have hact : (some (.crypto 0 ⟨100, 3, true⟩ none 0 none 0 none)).bind
         (progCtx (probDecl [])) = some 0 := rfl
     rw [hact] at hn
-    cases hn
   · intro hm
     have hg : (3 : Nat) = 99 := Option.some.inj hm.2.2.1
     omega

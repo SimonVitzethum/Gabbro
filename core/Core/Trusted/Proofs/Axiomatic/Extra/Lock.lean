@@ -237,7 +237,7 @@ theorem indepHold : (∀ j, j < bLegCount → j ≠ 24 → (bFullList xHoldLong 
     subst hk
     exact ⟨⟨_, 0, rfl, domainAt_zero rfl rfl 0 0, domainAt_zero rfl rfl 0 1⟩, by omega, xHoldLong_noCrash 0 1,
       fun j h1 h2 => absurd h2 (by omega)⟩)
-  have h5 : ([1].map xHoldLong.durAt).sum = 5 := rfl
+  have h5 : ([1].map fun k => (xHoldLong.event k).elim 0 Ev.archDuration).sum = 5 := rfl
   omega
 
 /-- One lock taken at rank one, released, and taken again at rank two. -/
