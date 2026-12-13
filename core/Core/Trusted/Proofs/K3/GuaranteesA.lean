@@ -188,7 +188,11 @@ theorem k3_aGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
         intro s r hr
         rcases hr with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · allSteps_allowed hallowed (by
+        intro s r hr
+        rcases hr with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
     · refine ⟨fun i j hrace => ?_, fun i f c cap e hi _ _ _ _ _ =>
         absurd rfl (allowed_ne_endCtx (hallowed _ (List.mem_of_getElem? hi))),
         fun i c d' z cz e hi _ _ =>
