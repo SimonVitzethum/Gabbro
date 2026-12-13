@@ -38,19 +38,18 @@ def Ev.WritesMem : Ev → Nat → Prop
   | .wrap _ _ dest, l => l = dest
   | _, _ => False
 
-/-- Spatial safety of accesses: an access lies inside the extent of the cell of its handle, and a write
-    needs the write right. -/
+/-- Spatial safety of accesses: an access lies inside the extent of the cell of its handle, the cell was
+    created before the access, and a write needs the write right. -/
 def SpatialAccess (x : Execution) : Prop :=
   ∀ i h e a d, x.event i = some (.access h e a d) →
     (e.kind.writes = true → h.write = true) ∧
     ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
-      h.base ≤ e.loc ∧ e.loc < h.base + size
+      h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i
 
-/-- Spatial safety of comparisons: a comparison compares the base words of two cells of positive size, so
-    neither word lies outside its cell. -/
+/-- Spatial safety of comparisons: a comparison compares the base words of two cells of positive size created before the comparison, so neither word lies outside its cell. -/
 def SpatialCompare (x : Execution) : Prop :=
   ∀ i c a b dur fa fb, x.event i = some (.ctEq c a b dur fa fb) → ∀ h, h = a ∨ h = b →
-    ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧ 0 < size
+    ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧ 0 < size ∧ n < i
 
 /-- Spatial safety: accesses and comparisons stay inside the cells of their handles. -/
 def Spatial (x : Execution) : Prop := SpatialAccess x ∧ SpatialCompare x
