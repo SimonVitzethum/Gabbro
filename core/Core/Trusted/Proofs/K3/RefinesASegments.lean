@@ -179,13 +179,19 @@ theorem seg_steps_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
       · rcases hl' with rfl | hl'
         · exact Or.inr rfl
         · exact hsteps l' hl'
-      · have hshown : (impl M0 p0 h).shown (some (.spec 0 pc n 0 0 sc ds, false)) = true :=
+      · subst hspec
+        have hshown : (impl M0 p0 h).shown (some (.spec 0 pc n 0 0 sc ds, false)) = true :=
           impl_shown_spec
         have hmem1 := hmem _ (List.mem_filter.mpr ⟨List.mem_cons_self, hshown⟩)
-        subst hspec
-        rcases hmem1 with hm1 | hm1 <;>
-          simp only [sendLabel, noiseLabel, Option.some.injEq, Prod.mk.injEq] at hm1 <;>
-          cases hm1.1
+        rcases hmem1 with hm1 | hm1
+        · simp only [sendLabel] at hm1
+          injection hm1 with hm1a
+          have hm1b := congrArg Prod.fst hm1a
+          cases hm1b
+        · simp only [noiseLabel] at hm1
+          injection hm1 with hm1a
+          have hm1b := congrArg Prod.fst hm1a
+          cases hm1b
 
 /-- The steps of a unit segment of context `0` at `p0`. -/
 theorem seg_steps {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
@@ -246,9 +252,14 @@ theorem seg_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             rw [hpcu2] at hpc1
             cases hpc1
         subst hl3s
-        simp only [List.filter_cons, impl_visible_send, impl_visible_jump, ↓reduceIte,
-          List.length_cons] at hvc
-        exact absurd hvc (by omega)
+        have hvc2 : ((some sendLabel :: some jumpLabel :: some sendLabel :: ms3).filter
+            (impl M0 p0 h).visible).length ≤ 1 := hvc
+        have hlen : ((some sendLabel :: some jumpLabel :: some sendLabel :: ms3).filter
+            (impl M0 p0 h).visible) =
+            [some sendLabel, some sendLabel] ++ ms3.filter (impl M0 p0 h).visible := rfl
+        rw [hlen] at hvc2
+        simp only [List.length_append, List.length_cons, List.length_nil] at hvc2
+        exact absurd hvc2 (by omega)
 
 /-- Sending and noise labels release no context. -/
 theorem releases_false {h : Hw} {o : List (Option (impl M0 p0 h).Label)}
@@ -258,11 +269,15 @@ theorem releases_false {h : Hw} {o : List (Option (impl M0 p0 h).Label)}
   apply List.any_eq_false.mpr
   intro l hl
   rcases hmem l hl with rfl | rfl
-  · have hf1 : (impl M0 p0 h).forces (some sendLabel) = none := impl_forces_send
-    have hf2 : (impl M0 p0 h).endsAll (some sendLabel) = false := impl_endsAll_send
+  · have hf1 : (impl M0 p0 h).forces (some sendLabel : Option (impl M0 p0 h).Label) = none :=
+      impl_forces_send
+    have hf2 : (impl M0 p0 h).endsAll (some sendLabel : Option (impl M0 p0 h).Label) = false :=
+      impl_endsAll_send
     rw [hf1, hf2, hbeq]
-  · have hf1 : (impl M0 p0 h).forces (some (noiseLabel 0 1)) = none := impl_forces_noise
-    have hf2 : (impl M0 p0 h).endsAll (some (noiseLabel 0 1)) = false := impl_endsAll_noise
+  · have hf1 : (impl M0 p0 h).forces (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) =
+        none := impl_forces_noise
+    have hf2 : (impl M0 p0 h).endsAll (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) =
+        false := impl_endsAll_noise
     rw [hf1, hf2, hbeq]
 
 /-- A suspended context `0` whose segment labels are only sends and the chosen noise is never
@@ -273,7 +288,7 @@ theorem susp_zero_false {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     0 ∈ susp → P0Inv s →
     (∀ l ∈ obs, l = some sendLabel ∨ l = some (noiseLabel 0 1)) →
     Done (impl M0 p0 h) 0 t' → False
-  | _, _, _, _, .nil _ hn => fun hsusp _ _ hdone => hdone (hn 0 hsusp)
+  | _, _, _, _, .nil _ hn => fun hsusp _ _ hdone => (hn 0 hsusp) hdone
   | susp, s, obs, t', .cons hs _ rest => by
       intro hsusp hu hmem hdone
       rename_i k u o os
