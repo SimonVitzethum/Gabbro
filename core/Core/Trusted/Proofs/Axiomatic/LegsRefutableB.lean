@@ -267,7 +267,7 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
           change false = true at this
           cases this
         · rcases two_step1 hst' with ⟨-, rfl⟩ | ⟨rfl, rfl⟩
-          ·             have h1 := hP'.elim (·.1) (fun h => h.2.elim (fun e => absurd e (by decide))
+          · have h1 := hP'.elim (·.1) (fun h => h.2.elim (fun e => absurd e (by decide))
               (fun e => e.elim (fun e => by cases e) (fun e => e.elim (fun e => by cases e) (fun e => absurd e (by decide)))))
             change some 1 = some 0 at h1
             cases h1
