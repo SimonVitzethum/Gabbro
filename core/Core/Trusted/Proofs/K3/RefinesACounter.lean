@@ -233,7 +233,8 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                 have hcalc : (((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                       (impl M0 p0 h).shown) ++
                     ((([some (noiseLabel 0 1)] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++
-                      ((([some (noiseLabel 0 1)] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++ os3))).filter
+                      ((([some (noiseLabel 0 1)] : List (Option (impl M0 p0 h).Label)).filter
+                        (impl M0 p0 h).shown) ++ os3))).filter
                     (impl M0 p0 h).visible).length =
                     Nat.succ (Nat.succ (Nat.succ (os3.filter (impl M0 p0 h).visible).length)) := rfl
                 have h12 : Nat.succ (Nat.succ (Nat.succ (os3.filter (impl M0 p0 h).visible).length)) = 2 :=
@@ -286,7 +287,8 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                 have hcalc : (((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                       (impl M0 p0 h).shown) ++
                     ((([some (noiseLabel 0 1)] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++
-                      ((([some sendLabel] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++ os3))).filter
+                      ((([some sendLabel] : List (Option (impl M0 p0 h).Label)).filter
+                          (impl M0 p0 h).shown) ++ os3))).filter
                     (impl M0 p0 h).visible).length =
                     Nat.succ (Nat.succ (Nat.succ (os3.filter (impl M0 p0 h).visible).length)) := rfl
                 have h12 : Nat.succ (Nat.succ (Nat.succ (os3.filter (impl M0 p0 h).visible).length)) = 2 :=
