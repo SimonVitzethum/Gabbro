@@ -211,16 +211,18 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
       | some f =>
         exact ⟨f, rfl⟩
     rw [hfn] at hfit
-    cases f with
-      | alloc c b size g owner label kind purpose dur ly =>
-        simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
-        obtain ⟨⟨⟨⟨hb, hg⟩, hlo⟩, hly⟩, hsz⟩, hcode⟩ := hfit
-        subst hb
-        subst hg
-        refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, hfn, hnl, hlo, hly, hsz, fun hw hk => ?_⟩
-        rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode
-        cases hcode
-      | _ => cases hfit
+    cases f
+    case alloc c b size g owner label kind purpose dur ly =>
+      simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
+      obtain ⟨⟨⟨⟨hb, hg⟩, hlo⟩, hly⟩, hsz⟩, hcode⟩ := hfit
+      subst hb
+      subst hg
+      refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, hfn, hnl, hlo, hly, hsz, fun hw hk => ?_⟩
+      rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode
+      cases hcode
+    all_goals
+      simp only [allocFits] at hfit
+      cases hfit
   · intro i c hh d he
     have he' : evs[i]? = some (.free c hh d) := he
     have hi : i < evs.length := (List.getElem_of_getElem? he').1
