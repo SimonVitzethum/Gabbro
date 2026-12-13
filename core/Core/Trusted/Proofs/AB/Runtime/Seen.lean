@@ -67,7 +67,7 @@ theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
     obtain ⟨p, hpk, hwp, hps, hno⟩ := survives_first hs k hkl hk1 hcr
     refine Or.inr (Or.inr (Or.inl ⟨p, persists_of_in hpre (by omega) hps, fun hb => by have := hfwd p w hb; omega,
       hb_to_crash hpk (by rw [hpre p (by omega)]; exact isSome_of_lt (by omega)) hk,
-      fun k0 hk0 h1 h2 => ?_⟩))
+      fun k0 hk0 h1 h2 => ?_, hwp⟩))
     have := hfwd w k0 h1
     have := hfwd k0 p h2
     have hk0l : k0 < evs.length := by omega
