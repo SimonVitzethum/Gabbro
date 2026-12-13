@@ -13,8 +13,10 @@ public import Core.Trusted.Runs.Compose
   stays free. Each end of a link sees the link as its sends on it and the arrivals over it, in the order of
   its own events, in stretches that begin only when both ends have crashed since the stretch before: a send
   that has not arrived ends its stretch, steps after a crash of one end alone are no stretch's steps (the
-  surviving end cannot see the crash), and the first step (send or arrival) after crashes of both ends
-  begins a new one.
+    surviving end cannot see the crash), and the first step (send or arrival) after crashes of both ends
+    begins a new one; for `k`'s own send the peer crash that counts is its last crash before the send's
+    arrival, or, when the send never arrives and so has no causal peer index, its last crash anywhere in
+    its execution.
   Each end's view walks the session of the link; and, when the links go up a ranking of the programs, no
   group of contexts, each waiting for a linked message from the program of another member, is stuck after
   the last crash: the executions extend, every send arriving and nothing crashing, until a member advances.
@@ -98,7 +100,9 @@ open Classical in
     sent after a crash of the peer alone drop their steps (neither end can see the other's crash) until a
     step that follows crashes of both ends since the last segment begins a new stretch: an arrival of a
     message the peer sent after its crash, following a crash of `k`, or `k`'s own first send after a crash
-    of `k` when the peer has crashed since the last segment (the caller sends first in a normal session);
+    of `k` when the peer has crashed since the last segment, the crash last before this send's arrival
+    (for a send that never arrives: the peer's last crash anywhere in its execution, there being no
+    causal peer index to bound it; the caller sends first in a normal session);
     such a step is preceded by a marker (`none`) and kept as the new stretch's first step; and `k`'s first
     send that has not arrived ends its stretch (the step is kept, the rest dropped until such a step begins
     a new one), since a loss restarts neither end. -/
@@ -114,8 +118,11 @@ noncomputable def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : Nat → 
       | some step =>
         let bc := (arrivalFrom xs dlv peer peerCh i).bind fun i' =>
           ((List.range i').filter fun c => match (xs peer).event c with | some .crash => true | _ => false).getLast?
-        let pc := ((List.range (xs peer).size).filter fun c =>
-          match (xs peer).event c with | some .crash => true | _ => false).getLast?
+        let pc := match dlv k i with
+          | some j => ((List.range j).filter fun c =>
+              match (xs peer).event c with | some .crash => true | _ => false).getLast?
+          | none => ((List.range (xs peer).size).filter fun c =>
+              match (xs peer).event c with | some .crash => true | _ => false).getLast?
         if bc.any (fun cMax => lastReset.all (· < cMax)) && ownCrash then
           (out ++ [none, some step], false, bc, false)
         else if bc.any (fun cMax => lastReset.all (· < cMax)) then (out, true, lastReset, ownCrash)
@@ -202,7 +209,7 @@ def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls :
     k).qlabel q) n w xs dlvs →
     (∀ t k i, (sendWire w (xs t) k i).isSome → ∃ t', (dlvs t' k i).isSome) →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧
-      (∀ t, t₀ ≤ t → ∀ k i, k < n → (xs t k).event i ≠ some .crash) ∧ ∀ p ∈ g, p.1 < n ∧
+      (∀ t, t₀ ≤ t → ∀ k i, k < n → (xs t₀ k).size ≤ i → (xs t k).event i ≠ some .crash) ∧ ∀ p ∈ g, p.1 < n ∧
       ((∃ p' ∈ g, (∀ t i msg, t₀ ≤ t → (xs t₀ p.1).size ≤ i → (xs t p.1).event i = some (.recv p.2 msg) →
           ¬ w.Feeds p'.1 p.1 p.2 msg.qid) ∧
         ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs t' p.1) p.2) ∨
