@@ -12,7 +12,6 @@ def CodeModel.code (M : CodeModel) (p : String) : Code :=
 def CodeModel.decl (_ : CodeModel) (p : String) : Decl := Decl.ofText p
 /-- The domain every context of program `p` starts in, read from its text. -/
 def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOfText p
-
 open Classical in
 /-- The catalogue rows program `p` selects from its text and code; every program selects row `7`, and one
     declaring no fault envelope also row `3`. -/
@@ -37,7 +36,6 @@ def CodeModel.step (M : CodeModel) (p : String) (h : Hw) : CSys → Option CEv �
 def CodeModel.start (M : CodeModel) (p : String) : State := State.empty (M.initDom p) (durableOfText p)
 /-- The start of program `p` on machine A. -/
 def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M.initDom p) (durableOfText p)
-
 /-- Every declared entry is usable: below the device base, distinct, at an instruction, a form start. -/
 def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
   (∀ c l, (c, l) ∈ entriesOfText p → (M.decl p).device c = false →
@@ -77,7 +75,6 @@ def CodeModel.Secure (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (E : Exec
 def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys)) : Execution :=
   Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst))) (M.initDom p)
     (durableOfText p)
-
 /-- Noninterference over A at `ℓ`, with secret-free matches for every extension, both ways. -/
 def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :=
   ∀ tr, Trace (M.step p h) (M.init p) tr → ∃ tr', Trace (M.step p h) (M.init p) tr' ∧
@@ -112,14 +109,12 @@ def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :
         p).release (M.decl p).level h.isolated ℓ ∧
       sharedSeen h z' = sharedSeen h z ∧ enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ z' = enabledChanges (M.code
         p) (M.decl p) h (M.init p) ℓ z)
-
 /-- What the observer at `ℓ` sees of an A run: timed observations, shared timing cells, enabled changes, inputs. -/
 noncomputable def CodeModel.lowObs (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (tr : List Choice) :
     List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) × List (Input × Nat) :=
   ((M.readOf p tr).lowOutputs h (M.decl p).outside h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level
     h.isolated ℓ, sharedSeen h tr, enabledChanges (M.code p) (M.decl p) h (M.init p) ℓ tr, (M.readOf p tr).lowInputs
     (M.decl p).outside h.wall h.isolated ℓ)
-
 /-- What the observer at `ℓ` sees of a B chain: timed observations, shared timing cells, enabled changes, inputs. -/
 noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) (hs : List Execution) :
     List (Obs × Nat) × List ((Nat → Option Nat) × Nat) × List ((Ctx → Prop) × Nat) × List (Input × Nat) :=
@@ -127,7 +122,6 @@ noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ :
     (M.decl p).level h.isolated ℓ, (lastExec (M.initDom p) hs).sharedSeen h.outsideTouches h.wall, enabledChangesB
     (M.execsB p h) (M.decl p) h.wall h.isolated ℓ (M.initDom p) hs, (lastExec (M.initDom p) hs).lowInputs (M.decl
     p).outside h.wall h.isolated ℓ)
-
 /-- The contexts program `p` declares as devices: their liveness is the device's named assumption. -/
 def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => dv.2.1 == c
 /-- The guarantees of the A run taking `es`. -/
@@ -183,9 +177,7 @@ def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Lis
    x.ReachKept d.reach (fun c => d.outside c || deviceCtx p c), AskOnce x, SpawnsConfined x d.device, LockRanked x,
      ErasesOrdered x,
    Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches]
-/-- On the infinite run `state`, `label` of program `p` with finitely many faults and crashes (a fairness premise of the
-    hardware), every started context of the program (no device) that has not ended advances again, unless it is ended or
-    the machine crashes between the anchor and the advance. -/
+/-- Progress on an infinite run with finitely many faults and crashes. -/
 def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (label : Nat → Option CEv) :
     Prop :=
   (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r v
@@ -194,9 +186,7 @@ def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (la
     (state n).ref.ended c = false → ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) (deviceCtx p) (M.decl p).outside state label m c
       ∨
       (state m).ref.ended c = true ∨ ∃ t, n ≤ t ∧ t ≤ m ∧ label t = some (.env .crash))
-
-/-- Every reached, started, unended non-device context waits for the outside or reaches a synchronising
-    step without a crash or fault (a fault is never the way out of a loop). -/
+/-- Every reached, started, unended non-device context waits or synchronises, crash- and fault-free. -/
 def CodeModel.Continues (M : CodeModel) (p : String) (h : Hw) : Prop :=
   ∀ es u c, ReachesBy (M.step p h) (M.init p) es u → u.ref.started c = true → (M.decl p).outside c = false →
     deviceCtx p c = false → u.ref.ended c = false → Waiting (M.code p) (deviceCtx p) u c ∨ ∃ es' u' r v d cell w t,
@@ -275,9 +265,7 @@ noncomputable def renumberChoice (la lb : List (Ctx × Loc × Nat × Bool)) : TC
   | .step => .step | .pass => .pass
   | .redirect pc => .redirect pc | .forward i => .forward i
   | .alloc base => .alloc base | .current a => .current a
-/-- `e'` is `e` transported from bypass list `la` to `lb`: the two events are equal untimed, or both are
-    transient runs of the same context, address, length, cell and final timing state whose second script
-    is the first renumbered. -/
+/-- `e'` is `e` transported from bypass list `la` to `lb`. -/
 def transportCEv (la lb : List (Ctx × Loc × Nat × Bool)) (e e' : CEv) : Prop :=
   CEv.untimed e = CEv.untimed e' ∨ ∃ c pc n cell w sc sc' ds, e = .spec c pc n cell w sc ds ∧
     e' = .spec c pc n cell w sc' ds ∧ sc' = sc.map (renumberChoice la lb)
@@ -301,8 +289,7 @@ def coreEquivState (a b : State) : Prop :=
   a.written.Perm b.written ∧ a.dirty.Perm b.dirty ∧ a.secretWrites.Perm b.secretWrites ∧
   a.bypass.Perm b.bypass ∧ a.sinceStart.Perm b.sinceStart ∧ a.revoked.Perm b.revoked ∧
   a.sharedCells.Perm b.sharedCells ∧ a.forced.Perm b.forced
-/-- Two code states agree on the reference core, on every context's control and on the timing cells,
-    with the program timeline as a multiset. -/
+/-- Two code states agree on the core, controls and timing cells; timeline as a multiset. -/
 def coreEquivCSys (a b : CSys) : Prop :=
   coreEquivState a.ref b.ref ∧ a.ctl = b.ctl ∧ a.uarch = b.uarch ∧ a.timeline.Perm b.timeline
 /-- `c` has an open unit in `s`: a silent step of `c` stands there, so a visible step is behind it. -/
@@ -311,15 +298,26 @@ def openUnitA (code : Code) (decl : Decl) (hw : Hw) (s : CSys) (c : Nat) : Prop 
     CStep code decl { hw with isolated := fun _ => false, wall := w } s e' v ∧
       ∃ r vis d cell wt, e' = some (.act c r vis d cell wt) ∧
         (vis || readsOthers code s (.act c r vis d cell wt)) = false
+/-- Instruction `i` reads an answer `c` received (a `take`, or an effect citing one). -/
+def Instr.readsReceived : Instr → Bool
+  | .take .. => true
+  | .store _ _ _ _ _ _ (some _) => true
+  | .send _ _ _ _ _ (some _) => true
+  | .grant _ _ (some _) => true
+  | .crypto _ _ _ (some _) => true
+  | _ => false
 open Classical in
-/-- Outside noise on `c`'s timing cell while its unit is open stands inside that unit (it is shown,
-    counts not, and changes no control, register or reference state of `c`). -/
+/-- Noise, a write-back, and an unread answer, while `c`'s unit is open, stand inside it. -/
 noncomputable def midA (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
     (l : Option (CEv × Bool)) : Option Nat :=
   match l with
-  | some (.noise cell _, _) =>
-      if h : ∃ c, hw.timingCell (s.ref.dom c) = cell ∧ openUnitA code decl hw s c then
-        some (Classical.choose h) else none
+  | some (.noise _ _, _) =>
+      if h : ∃ c, openUnitA code decl hw s c then some (Classical.choose h) else none
+  | some (.env (.writeBack _), _) =>
+      if h : ∃ c, openUnitA code decl hw s c then some (Classical.choose h) else none
+  | some (.env (.recv c _), _) =>
+      if openUnitA code decl hw s c ∧
+          ¬ Instr.readsReceived ((code.instr (s.ctl c).pc).getD .stop) then some c else none
   | _ => none
 /-- The implementation machine of `(code, decl, hw)` for the ideal construction. -/
 noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
