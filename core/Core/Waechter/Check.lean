@@ -218,6 +218,15 @@ private meta def stateMachineErrors (env : Environment) (decls : Array Name) : M
   for allowed in valueRelationAllowlist do
     unless env.contains allowed do
       errors := errors.push s!"value-relation allowlist names {allowed}, which does not exist"
+    match env.find? allowed with
+    | some (.defnInfo d) =>
+      let propResult ← Lean.Meta.forallTelescope d.type fun _ result =>
+        if result.isProp then pure true
+        else tryCatchRuntimeEx (Lean.Meta.isProp result) fun _ => pure false
+      unless propResult && hasDuplicateCoreType (allBinderTypes d.type) do
+        errors := errors.push s!"value-relation exemption {allowed} is not a proposition-valued definition relating two values of one type of Core: an exemption without that shape frees an arbitrary definition (Table/ValueRelations.lean)"
+    | _ =>
+      errors := errors.push s!"value-relation exemption {allowed} is not a definition"
   for name in decls do
     let some idx := env.getModuleIdxFor? name | continue
     let mod := env.header.modules[idx.toNat]!.module
@@ -234,7 +243,7 @@ private meta def stateMachineErrors (env : Environment) (decls : Array Name) : M
             errors := errors.push s!"{name} in {mod} relates two values of one type of Core through the fields of {ctor}: states and steps live only on A, B and libAB"
             break
     | some (.defnInfo d) =>
-      if hasDuplicateCoreType (explicitBinderTypes d.type) then
+      if hasDuplicateCoreType (allBinderTypes d.type) then
         let isPropResult ← Lean.Meta.forallTelescope d.type fun _ result =>
           if result.isProp then pure true
           else tryCatchRuntimeEx (Lean.Meta.isProp result) fun _ => pure false

@@ -36,6 +36,16 @@ private meta def unusedBinders : Nat → Expr → MetaM (Array Name)
         return rest
       return (← unusedBinders fuel t) ++ inner
     | .app f a => return (← unusedBinders fuel f) ++ (← unusedBinders fuel a)
+    | .letE n t v b _ =>
+      let inType ← unusedBinders fuel t
+      let inValue ← unusedBinders fuel v
+      let inner ← withLocalDecl n .default t fun x => do
+        let body := b.instantiate1 x
+        let rest ← unusedBinders fuel body
+        if userNamed n && !(← isProp t) && !body.containsFVar x.fvarId! then
+          return rest.push n
+        return rest
+      return inType ++ inValue ++ inner
     | .mdata _ b => unusedBinders fuel b
     | .proj _ _ b => unusedBinders fuel b
     | _ => return #[]
@@ -127,8 +137,15 @@ public meta def binderFindings (env : Environment) (pinned : Name → Bool) (clo
         here := here.push s!"statement {name} is not pinned (parameterised statements are not covered by the pin check)"
     if strict then
       for companion in #[`erfuellbar, `nichtTrivial] do
-        unless env.contains (name ++ companion) do
-          let message := s!"statement {name} has no companion {name ++ companion}"
+        let full := name ++ companion
+        let propValued ← match env.find? full with
+          | some info => isStatement info.type
+          | none => pure false
+        unless propValued do
+          let message := if env.contains full then
+            s!"statement {name} has companion {full} that is not proposition-valued"
+          else
+            s!"statement {name} has no companion {full}"
           if closing then here := here.push message else infos := infos.push message
     if strict then errors := errors ++ here else infos := infos ++ here
   return ⟨errors, infos⟩
