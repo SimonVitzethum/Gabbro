@@ -10,8 +10,10 @@ namespace Gabbro.Core.Waechter
     body ignores (so the claim is the same for every value, or false for all of them), a free function parameter
     nothing ties to the model (a degenerate choice proves it), a pinned statement with no non-triviality lemma.
     These checks read the elaborated statement only; they decide nothing about its meaning and report what a
-    reviewer should look at. A finding in the namespace of the correctness statements is an error; elsewhere it is
-    reported as information, so the existing statements are measured before the rule is made strict. -/
+    reviewer should look at. A finding in the namespace of the correctness statements, or on a statement declared
+    in a tier-1 module (`trustedBaseModules`), is an error; elsewhere it is reported as
+    information, so the existing statements outside tier 1 are measured before the rule is
+    made strict there too. -/
 public meta structure BinderFindings where
   errors : Array String
   infos : Array String
@@ -56,8 +58,15 @@ public meta def endsWithStatement (name : Name) : Bool :=
   | .str _ s => s.endsWith "Statement" || s.endsWith "Aussage"
   | _ => false
 
+/-- Whether a definition type is a proposition after its binders, by the elaborator's test
+    (which unfolds aliases, unlike the syntactic shape test): a `…Statement` spelled through
+    an alias of `Prop` is still a statement. A type too deep for the bounded test, or one the
+    test cannot decide, counts as a statement (fail-closed: it is scanned and pin-checked). -/
 public meta def isStatement (type : Expr) : MetaM Bool :=
-  forallTelescope type fun _ result => pure result.isProp
+  forallTelescope type fun _ result => do
+    if result.isProp then return true
+    if result.approxDepth.toNat > 200 then return true
+    tryCatchRuntimeEx (Lean.Meta.isProp result) fun _ => return true
 
 /-- The Core module that declares `name`, for reports that list name, file and reason. -/
 public meta def moduleName (env : Environment) (name : Name) : String :=
@@ -90,6 +99,14 @@ public meta def statementScan (env : Environment) (name : Name) (info : Definiti
 
 private meta def correctnessNamespace : Name := `Gabbro.Core.Ziel.Korrektheit
 
+/-- Whether `name` is declared in a tier-1 module (`trustedBaseModules`): tier-1 statement
+    texts are trusted guarantee formulations, so the strict binder and pin rules apply to
+    every `…Statement`/`…Aussage` there, not only inside the goal closure. -/
+private meta def inTrustedBase (env : Environment) (name : Name) : Bool :=
+  match env.getModuleIdxFor? name with
+  | some idx => trustedBaseModules.contains env.header.modules[idx.toNat]!.module
+  | none => false
+
 /-- Scan every statement (`…Statement`, legacy `…Aussage`, returning a proposition, parameters included). Reports unused data binders
     and function parameters, and, for the correctness statements, a missing pin and the missing companions
     `X.erfuellbar` and `X.nichtTrivial`. The companions are open entries (information) until the closing guard
@@ -102,7 +119,7 @@ public meta def binderFindings (env : Environment) (pinned : Name → Bool) (clo
     unless endsWithStatement name do continue
     let some (.defnInfo info) := env.find? name | continue
     unless (← isStatement info.type) do continue
-    let strict := correctnessNamespace.isPrefixOf name
+    let strict := correctnessNamespace.isPrefixOf name || inTrustedBase env name
     let mut here : Array String := #[]
     here := here ++ (← statementScan env name info strict)
     unless pinned name do

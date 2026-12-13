@@ -230,9 +230,9 @@ elab "#check_core" : command => do
     -- The pin hashes walk the closure of every pin; run them on their own threads so that the
     -- command's heartbeat budget does not grow with the number of pins.
     let pinTask := Task.spawn fun _ => pinErrors env index pins
-    let aussageTask := Task.spawn fun _ => aussagePinErrors env index pins
     let dependencyErrors := compiledImportErrors env ++ pinTask.get ++ acceptanceErrors env index acceptance
-      ++ safetyErrors env index safety ++ aussageTask.get ++ goalShapeErrors env (closing.map (·.frame)) (pins.map (·.1)) (coreDeclarations env) ++ stateMachineErrors env (coreDeclarations env)
+      ++ safetyErrors env index safety ++ goalShapeErrors env (closing.map (·.frame)) (pins.map (·.1)) (coreDeclarations env) ++ stateMachineErrors env (coreDeclarations env)
+    let aussageErrors ← phase "statement pins" (aussagePinErrors env index pins)
     let pinNames := pins.map (·.1)
     let mut errors ← phase "registry"
       (registryErrors registry scopedEntries pinNames closing.isSome constructorSchemas)
@@ -279,7 +279,7 @@ elab "#check_core" : command => do
     errors := errors ++ (← phase "tier-1 proofs" (tier1ProofErrors trustedBaseModules))
     if let some spec := closing then
       errors := errors ++ (← phase "closing" (closingErrors spec pins (imported.setExporting true) index))
-    return dependencyErrors ++ (← withoutModifyingState declarationTask.get) ++ errors
+    return dependencyErrors ++ aussageErrors ++ (← withoutModifyingState declarationTask.get) ++ errors
   errors := errors ++ elaboratedErrors
   for error in errors do
     logError error
