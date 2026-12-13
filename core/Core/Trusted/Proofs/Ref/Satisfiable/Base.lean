@@ -363,13 +363,22 @@ theorem oneWordLayout_fits : ∀ off ty w, oneWordLayout off = some (ty, w) → 
     omega
   · cases hl
 
+theorem oneWordLayout_pos : ∀ off ty w, oneWordLayout off = some (ty, w) → 0 < w := by
+  intro off ty w hl
+  simp only [oneWordLayout] at hl
+  split at hl
+  · cases hl
+    omega
+  · cases hl
+
 /-- Allocate one word of label `1` in context `0`: a nonempty run in which a cell really is created. -/
 def allocRun : Run := [.alloc 0 1 1 1 .data 0 0 oneWordLayout false]
 
 theorem allocRun_memorySafe : MemorySafe (State.empty fun _ => 0) allocRun := by
   unfold MemorySafe allocRun
   exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h),
-    fun h => (by cases h), fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
+    fun h => (by cases h), by omega, by show (1 : Nat) + 1 ≤ 2 ^ 64; omega, oneWordLayout_pos,
+    fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
     (allSteps_done _)
 
 theorem allocRun_crypto : CryptoHygienic (State.empty fun _ => 0) allocRun := by
