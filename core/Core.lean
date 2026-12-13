@@ -306,5 +306,7 @@ public import Core.Trusted.Proofs.K3.RunsS
 public import Core.Trusted.Proofs.K3.RunsLegsS
 public import Core.Trusted.Proofs.K3.TaintS
 public import Core.Trusted.Proofs.K3.FlowS
+public import Core.Trusted.Proofs.K3.LegsS
+public import Core.Trusted.Proofs.K3.LegsS2
 
 #check_core
