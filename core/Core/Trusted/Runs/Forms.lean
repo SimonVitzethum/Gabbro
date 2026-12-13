@@ -23,10 +23,11 @@ public import Core.Trusted.Decl.Form
 
 namespace Gabbro.Core.Ref
 
-/-- The effects a word of the text names: a form of one effect, or a scoped form that allocates and frees
-    (a region, a table, an arena) or takes and releases (a lock); a contract word names the check of its clause,
-    and an order word the marks and requirements of its obligation, so a clause or obligation the text declares
-    is checked where the text names it and nowhere else. -/
+/-- The effects a word of the text names: every word names its first effect only (a region, a table or an
+    arena allocates, a lock is taken); the closing effect stands at its own closing word (`free`, `unlock`).
+    A contract word names the check of its clause, and an order word the marks and requirements of its
+    obligation, so a clause or obligation the text declares is checked where the text names it and nowhere
+    else. -/
 def effectsOfWord (w : List Char) : List Effect :=
   ([("alloc", [Effect.alloc]), ("new", [.alloc]), ("insert", [.alloc]), ("free", [.free]),
     ("remove", [.free]), ("drop", [.free]), ("delete", [.free]), ("reset", [.free]), ("region", [.alloc]), ("table", [.alloc]),
@@ -48,13 +49,15 @@ def effectsOfWord (w : List Char) : List Effect :=
 def progLinesOf (text : String) : List (List Char) :=
   (splitCharsAll (· == '\n') (stripText 0 text.toList)).dropWhile headerLine
 
-/-- The sites one program line contributes: the effects of its head word, one site per effect; an
-    assignment (a line with `=`) names no effect. -/
+/-- The sites one program line contributes: the effects of its head word where the line elaborates to an
+    instruction form, one site per effect; any other line names no effect. -/
 def lineSites (line : List Char) : List (List Effect) :=
-  if line.contains '=' then [] else
-  match (splitChars (fun ch => !(ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160))) line) with
-  | w :: _ => (effectsOfWord w).map fun e => [e]
-  | [] => []
+  match classifyLine line with
+  | .atom _ =>
+    match splitChars (fun ch => !isWordChar ch) line with
+    | w :: _ => (effectsOfWord w).map fun e => [e]
+    | [] => []
+  | _ => []
 
 def sitesOf (text : String) : List (List Effect) :=
   (progLinesOf text).flatMap lineSites
@@ -75,11 +78,11 @@ def siteOfText (text : String) (pc : Nat) : Option Nat :=
     form it is. -/
 def siteOfAddr (text : String) (pc : Nat) : Option Nat := (lineOfAddr text pc).bind (siteOfText text)
 
-/-- The state before step `k` of a trace from `u₀`. -/
+/-- The state before step `k` of a trace from `u₀`; past its end, its last state. -/
 def preState (u₀ : CSys) (tr : List (Option CEv × CSys)) (k : Nat) : CSys :=
   match k with
   | 0 => u₀
-  | k + 1 => ((tr[k]?).map Prod.snd).getD u₀
+  | k + 1 => ((tr[k]?).map Prod.snd).getD (((tr.getLast?).map Prod.snd).getD u₀)
 
 /-- Site `s` is acted on in some run from `u₀`, by a context that runs no device: it is no dead code. -/
 def SiteReached (step : CSys → Option CEv → CSys → Prop) (u₀ : CSys) (siteOf : Nat → Option Nat)
