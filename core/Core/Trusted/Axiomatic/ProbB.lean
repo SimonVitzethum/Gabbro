@@ -76,9 +76,18 @@ open Classical in
 noncomputable def Execution.actsOf (x : Execution) (c : Ctx) : Nat :=
   ((List.range x.size).filter fun i => decide (∃ d, x.event i = some (.tick c d))).length
 
-/-- Context `c` has `n` acts in the reached execution, or was forced out, and has not stopped by itself. -/
-def StepsWithoutEndB (dom0 : Ctx → Nat) (c : Ctx) (n : Nat) (h : List Execution) : Prop :=
-  (n ≤ (lastExec dom0 h).actsOf c ∨ ∃ i c₀ hs, (lastExec dom0 h).event i = some (.preempt c₀ c hs)) ∧
+/-- Context `c` can progress after `x` in `E`: some execution of `E` extends `x` by one progressing act of
+    `c`, not a lock wait or an owed touch, so a join, a lock ticket that is not served and a forced exit
+    whose victim holds a lock or a ticket block it. -/
+def ProgressEnabledB (E : Execution → Prop) (x : Execution) (c : Ctx) : Prop :=
+  ∃ y e, E y ∧ x.Extends y ∧ y.size = x.size + 1 ∧ y.event x.size = some e ∧ e.ctx = c ∧
+    e.acts = true ∧ ∀ lk, e ≠ .lockWait c lk
+
+/-- Context `c` has not ended in the reached execution and is counted as not ended: it has `n` acts, was
+    forced out, or is blocked with no progressing step, and has not stopped by itself. -/
+def StepsWithoutEndB (E : Execution → Prop) (dom0 : Ctx → Nat) (c : Ctx) (n : Nat) (h : List Execution) : Prop :=
+  (n ≤ (lastExec dom0 h).actsOf c ∨ (∃ i c₀ hs, (lastExec dom0 h).event i = some (.preempt c₀ c hs)) ∨
+    ¬ ProgressEnabledB E (lastExec dom0 h) c) ∧
     ∀ i, (lastExec dom0 h).event i ≠ some (.endCtx c)
 
 /-- The messages sent in an execution, in the order of its events. -/
@@ -310,9 +319,9 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
     (dom0 : Ctx → Nat) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) → ∀ A : AdversaryB, A.Valid E decl dom0 → A.OncePerAsk decl dom0 →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
-      probB decl dom0 A (fun h => StepsWithoutEndB dom0 c n (beforeHwB h)) k ≤ 1 - (p : ℚ) / r) ∧
+      probB decl dom0 A (fun h => StepsWithoutEndB E dom0 c n (beforeHwB h)) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
-      probB decl dom0 A (fun h => StepsWithoutEndB dom0 c n (beforeHwB h)) k ≤ ε) ∧
+      probB decl dom0 A (fun h => StepsWithoutEndB E dom0 c n (beforeHwB h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k,
       expB decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind E decl shared wall isolated ℓ dom0 → A'.Valid E decl dom0 → A'.OncePerAsk decl dom0 →

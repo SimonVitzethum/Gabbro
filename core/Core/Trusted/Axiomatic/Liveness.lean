@@ -126,13 +126,14 @@ def BoundedFairChainB (E : Execution → Prop) (outside : Ctx → Bool) (b : Nat
     ∃ m e, n ≤ m ∧ chainSteps xs outside n m < b ∧ chainEvent xs m = some e ∧ e.ctx = c ∧
       (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
 
-/-- Context `c` waits for the outside at the end of `x`, as A's `Waiting`: following the code through its
-    events it has come to a take of a question it asked since the last crash, of which no answer has arrived
-    since that it has not taken; or to a lock another context holds since the last crash and that context waits for the outside; or
-    to a join of a context that has not ended since the last crash and waits for the outside; or to a load
-    from a cell a declared device (`device`) holds a handle to and may write, while the device waits for the
-    outside or has a question out since the last crash that nothing answered yet (polling a device that waits for its
-    line), or it is at a forced exit whose victim holds a lock or a ticket for one at the end of `x` and itself waits for the outside, so the guard of the exit blocks it. Every context of the chain has not ended. A cycle of waits is no waiting for the outside: it is a deadlock. -/
+/-- The number of events of `x` satisfying `p` from which no crash follows: the events of the last start,
+    since a crash after an event ends its start. -/
+def Execution.countSinceCrash (x : Execution) (p : Ev → Bool) : Nat :=
+  ((List.range x.size).filter fun i => (x.event i).any p &&
+    (List.range x.size).all fun k => !(decide (i ≤ k)) ||
+      (x.event k).all fun e => match e with | .crash => false | _ => true).length
+
+/-- Context `c` waits for the outside at the end of `x`, as A's `Waiting`: following the code through its events it has come to a take of a question it asked since the last crash, of which no answer has arrived since that it has not taken; or to a lock another context holds since the last crash and that context waits for the outside; or to a join of a context that has not ended since the last crash and waits for the outside; or to a load from a cell a declared device (`device`) holds a handle to and may write, while the device waits for the outside or has a question outstanding since the last crash (more asks than answers to it) and is not itself blocked at a lock, a join or a forced exit, so a question the device merely asked while waiting on the program excuses no poller; or it is at a forced exit whose victim holds a lock or a ticket for one at the end of `x` and itself waits for the outside, so the guard of the exit blocks it. Every context of the chain has not ended. A cycle of waits is no waiting for the outside: it is a deadlock. -/
 inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : Ctx → Bool) : Ctx → Prop where
   | answer {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {m q : Reg} :
       x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
@@ -164,7 +165,7 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
         (∀ f, x.Ends f h.base h.gen → f < n) ∧ (∀ k, x.event k = some .crash → k < n)) →
       x.WaitingB code hw device d →
       x.WaitingB code hw device c
-  | pollAsked {c d : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r k off : Reg} {order : Order} {ty width i q : Nat}
+  | pollAsked {c d : Ctx} {evs evs' : List (Nat × Ev)} {u u' : TCtl} {r k off : Reg} {order : Order} {ty width q : Nat}
       {h : Handle} :
       x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
       code.instr u.pc = some (.load r k off order ty width) → d ≠ c → device d = true →
@@ -172,9 +173,12 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       h ∈ x.heldList d x.size → h.write = true → h.base = (u.cap k).base → h.gen = (u.cap k).gen →
       (∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧ u.reg off < size ∧
         (∀ f, x.Ends f h.base h.gen → f < n) ∧ (∀ k, x.event k = some .crash → k < n)) →
-      x.event i = some (.ask d q) → x.NotEnded d → x.StartedThisStart d →
-      (∀ k, i < k → x.event k ≠ some .crash) →
-      (∀ j msg, x.event j = some (.recv d msg) → msg.qid = q → ∃ k, j < k ∧ x.event k = some .crash) →
+      x.NotEnded d → x.StartedThisStart d → x.EventsOf d evs' →
+      Visits x code hw d (TCtl.init code d) evs' u' [] → u'.owed = none →
+      (∀ lk rk, code.instr u'.pc ≠ some (.lock lk rk)) → (∀ r, code.instr u'.pc ≠ some (.join r)) →
+      (∀ r, code.instr u'.pc ≠ some (.preempt r)) →
+      (x.countSinceCrash (fun e => match e with | .ask c' q' => c' == d && q' == q | _ => false) >
+        x.countSinceCrash (fun e => match e with | .recv c' m => c' == d && m.qid == q | _ => false)) →
       x.WaitingB code hw device c
   | preempt {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r : Reg} :
       x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →

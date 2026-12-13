@@ -7,14 +7,16 @@ public import Core.Trusted.Runs.Compose
 /-
   Programs running together over links, each as an execution of B, without machine A. The executions of the
   programs are tied by a delivery: a send on a linked channel arrives, if at all, as an answer of the wire's
-  question at the wire's context, with the message's label and payload, the sends of one program over one
-  wire in the order sent, each at most once; and every answer on a question a link feeds is such an arrival,
-  so a link is authentic while every other message of the outside stays free. Each end of a link sees the
-  link as its sends on it and the arrivals over it, in the order of its own events, in stretches between
-  its crashes: a send that has not arrived ends its stretch, and the first arrival of a message its peer
-  sent after a crash of the peer begins a new stretch. Each end's view walks the session of the link; and, when the links go up a ranking of the programs,
-  no group of contexts, each waiting for a linked message from the program of another member, is stuck: the
-  executions extend, every send arriving and nothing crashing, until a member advances.
+  question at the wire's context that has not ended, with the message's label and payload, the sends of one
+  program over one wire in the order sent, each at most once; and every answer on a question a link feeds to
+  its very context is such an arrival, so a link is authentic there while every other message of the outside
+  stays free. Each end of a link sees the link as its sends on it and the arrivals over it, in the order of
+  its own events, in stretches that begin only when both ends have crashed since the stretch before: a send
+  that has not arrived ends its stretch, steps after a crash of one end alone are no stretch's steps (the
+  surviving end cannot see the crash), and the first arrival after crashes of both ends begins a new one.
+  Each end's view walks the session of the link; and, when the links go up a ranking of the programs, no
+  group of contexts, each waiting for a linked message from the program of another member, is stuck after
+  the last crash: the executions extend, every send arriving and nothing crashing, until a member advances.
 -/
 
 @[expose] public section
@@ -35,8 +37,8 @@ def sendWire (w : Wiring) (xs : Nat → Execution) (k i : Nat) : Option Wire :=
 
 /-- The executions `xs` of `n` programs run together over the links `w`, the linked send at event `i` of
     program `k` arriving at event `dlv k i` of the program its wire leads to: each is an execution of its
-    program (`E k`); a send arrives as an answer of its wire's question at its wire's context with its payload
-    and the label the receiver declares (as any answer); two sends of one program over one wire arrive in the order sent; an arrival is the arrival
+    program (`E k`); a send arrives as an answer of its wire's question at its wire's context, which has not
+    ended, with its payload and the label the receiver declares (as any answer); two sends of one program over one wire arrive in the order sent; an arrival is the arrival
     of one send; every answer on a question that a link feeds is an arrival; and the system ran in one causal
     order (`rank`): each program's events in the order of their indices, and every send before its arrival
     (as the global runs of A are), so no arrival answers a send its own program makes only later. -/
@@ -44,12 +46,12 @@ def SysExecB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (n 
     (dlv : Nat → Nat → Option Nat) : Prop :=
   (∀ k, k < n → E k (xs k)) ∧
   (∀ k i j, dlv k i = some j → k < n ∧ ∃ c m ch r a x, (xs k).event i = some (.send c m ch r a) ∧
-    wireOf w k ch = some x ∧ (xs x.prog).event j = some (.recv x.dst { m with qid := x.qid, label := qlabel x.prog x.qid })) ∧
+    wireOf w k ch = some x ∧ (xs x.prog).NotEnded x.dst ∧ (xs x.prog).event j = some (.recv x.dst { m with qid := x.qid, label := qlabel x.prog x.qid })) ∧
   (∀ k i i' j j', dlv k i = some j → dlv k i' = some j' → sendWire w xs k i = sendWire w xs k i' → i < i' →
     j < j') ∧
   (∀ k k' i i' j, dlv k i = some j → dlv k' i' = some j →
     (sendWire w xs k i).map Wire.prog = (sendWire w xs k' i').map Wire.prog → k = k' ∧ i = i') ∧
-  (∀ j idx c m, j < n → (xs j).event idx = some (.recv c m) → (∃ k' x, x ∈ w.out k' ∧ x.prog = j ∧ x.qid = m.qid) →
+  (∀ j idx c m, j < n → (xs j).event idx = some (.recv c m) → (∃ k' x, x ∈ w.out k' ∧ x.prog = j ∧ x.dst = c ∧ x.qid = m.qid) →
     ∃ k i, dlv k i = some idx ∧ (sendWire w xs k i).map Wire.prog = some j) ∧
   ∃ rank : Nat → Nat → Nat, (∀ k i j, k < n → i < j → j < (xs k).size → rank k i < rank k j) ∧
     ∀ k i j x, dlv k i = some j → sendWire w xs k i = some x → rank k i < rank x.prog j
@@ -81,49 +83,39 @@ def endStep (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Na
 
 open Classical in
 /-- The session steps program `k` sees on link `l`, in the order of its events, segmented at the crashes
-    that restart a session: `k`'s own crash is a marker (`none`); the first arrival of a message the peer
-    sent after a crash of the peer is preceded by a marker and kept as the new stretch's first step; and
-    `k`'s first send that has not arrived ends its stretch (the step is kept, the rest dropped until a
-    crash — its own, or the peer's, shown by such a first post-crash arrival — begins a new one), since a
-    loss restarts neither end. -/
+    of both ends that restart a session: a crash of `k` alone and the first arrival of a message the peer
+    sent after a crash of the peer alone drop their steps (neither end can see the other's crash) until an
+    arrival of a message the peer sent after its crash follows a crash of `k` since the last segment, which
+    is preceded by a marker (`none`) and kept as the new stretch's first step; and `k`'s first send that has
+    not arrived ends its stretch (the step is kept, the rest dropped until such an arrival begins a new
+    one), since a loss restarts neither end. -/
 noncomputable def endViewSeg (l : Link) (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat) (k : Nat) :
     List (Option (Bool × Nat)) :=
   let (_, mine, peer, peerCh) := linkSide l k
   ((List.range (xs k).size).foldl (fun acc i =>
-    let (out, stopped, lastReset) := acc
+    let (out, stopped, lastReset, ownCrash) := acc
     match (xs k).event i with
-    | some .crash => (out ++ [none], false, lastReset)
+    | some .crash => (out, true, lastReset, true)
     | _ => match endStep l xs dlv k i with
       | none => acc
       | some step =>
-        if stopped then
-          match arrivalFrom xs dlv peer peerCh i with
-          | some i' =>
-            let bc := ((List.range i').filter fun c => decide ((xs peer).event c = some .crash)).getLast?
-            match bc with
-            | some cMax =>
-              if lastReset.all (· < cMax) then (out ++ [none, some step], false, some cMax)
-              else acc
-            | none => acc
-          | none => acc
+        let bc := (arrivalFrom xs dlv peer peerCh i).bind fun i' =>
+          ((List.range i').filter fun c => match (xs peer).event c with | some .crash => true | _ => false).getLast?
+        if bc.any (fun cMax => lastReset.all (· < cMax)) && ownCrash then
+          (out ++ [none, some step], false, bc, false)
+        else if bc.any (fun cMax => lastReset.all (· < cMax)) then (out, true, lastReset, ownCrash)
+        else if stopped then acc
         else if (sentQid (xs k) mine i).isSome && (dlv k i).isNone then
-          (out ++ [some step], true, lastReset)
-        else match arrivalFrom xs dlv peer peerCh i with
-          | some i' =>
-            let bc := ((List.range i').filter fun c => decide ((xs peer).event c = some .crash)).getLast?
-            match bc with
-            | some cMax =>
-              if lastReset.all (· < cMax) then (out ++ [none, some step], false, some cMax)
-              else (out ++ [some step], false, lastReset)
-            | none => (out ++ [some step], false, lastReset)
-          | none => (out ++ [some step], false, lastReset)) ([], false, none)).1
+          (out ++ [some step], true, lastReset, ownCrash)
+        else (out ++ [some step], false, lastReset, ownCrash)) ([], false, none, false)).1
 
 /-- Context `c` of program `k` waits at the end of `x` for a linked message from program `k'`: it has started in
-    this start and come to a take of a question that a link from `k'` feeds to `c` (`Feeds`, context-exact, as
-    arrivals land only at the wire's `dst`), of which every answer since the last crash is one it has taken (as
-    `WaitingB`), in any round of the session. -/
+    this start, has not ended since the last crash (as every context of `WaitingB` has not), and come to a
+    take of a question that a link from `k'` feeds to `c` (`Feeds`, context-exact, as arrivals land only at
+    the wire's `dst`), of which every answer since the last crash is one it has taken (as `WaitingB`), in
+    any round of the session. -/
 def WaitsOnB (w : Wiring) (code : Code) (hw : Hw) (k k' : Nat) (x : Execution) (c : Ctx) : Prop :=
-  ∃ evs u m q, x.StartedThisStart c ∧ x.EventsOf c evs ∧ Visits x code hw c (TCtl.init code c) evs u [] ∧
+  ∃ evs u m q, x.StartedThisStart c ∧ x.NotEnded c ∧ x.EventsOf c evs ∧ Visits x code hw c (TCtl.init code c) evs u [] ∧
     u.owed = none ∧ code.instr u.pc = some (.take m q) ∧ w.Feeds k' k c (u.reg q) ∧
     ∀ j msg, x.event j = some (.recv c msg) → msg.qid = u.reg q → (∃ i, x.event i = some .crash ∧ Hb x j i) ∨
       ∃ j' msg', u.msg m = some (j', msg') ∧ (j' = j ∨ Hb x j j')
@@ -156,34 +148,39 @@ def FairSysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat
     ∀ t, ∃ t' e, t ≤ t' ∧ (xs (t' + 1) k).event (xs t' k).size = some e ∧ e.ctx = c ∧ e.acts = true
 
 /-- A system of `n` programs over links whose sessions they declare, in B: in every system execution, each
-    end of every link sees the link walk its session; and, when the links go up a ranking of the programs, for
-    every system execution in which nothing is broken and every member of a group of contexts waits for a
-    linked message from the program of another member, the executions extend, each program's own, with every
-    earlier arrival kept, nothing crashing, no fault or glitch and every send arriving, until a member advances; when the links
-    respect labels, the label of every delivered message flows into the label it arrives with; and, as in A, on
+    end of every link sees the link walk its session in the stretches `endViewSeg` keeps; and, when the links
+    go up a ranking of the programs, for every system execution that has not crashed and in which every
+    member of a group of contexts waits for a linked message from the program of another member, the
+    executions extend, each program's own, with every earlier arrival kept, nothing crashing, no fault or
+    glitch and every send arriving (a send still outstanding may arrive in the extension), until a member
+    advances; the label of every delivered message flows into the label it arrives with; and, as in A, on
     every fair infinite chain of system executions in which nothing crashes and every linked send arrives in
-    the end, no group of contexts waits for ever, each for a linked message from another member's program
-    that no longer comes. -/
+    the end, no group of contexts waits for ever after any point, each for a linked message from another
+    member's program that no longer comes, or from a program whose receiving context has ended for ever. -/
 def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw)
     (n : Nat) (w : Wiring) : Prop :=
   (∀ xs dlv, SysExecB E (fun k q => (decls k).qlabel q) n w xs dlv →
     (∀ l ∈ w, ∀ q ts, (decls l.a).session l.ch₁ = some (q, false, ts) →
       walksSessionStarts ts 0 (endViewSeg l xs dlv l.a) = true ∧ walksSessionStarts ts 0 (endViewSeg l xs dlv l.b) = true) ∧
-    (w.Ranked → SysIntactB w n xs dlv → ∀ g : List (Nat × Ctx), g ≠ [] →
+    (w.Ranked → (∀ k i, k < n → (xs k).event i ≠ some .crash) → ∀ g : List (Nat × Ctx), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs p.1) p.2) →
       ∃ ys dlv', SysExecB E (fun k q => (decls k).qlabel q) n w ys dlv' ∧ SysIntactB w n ys dlv' ∧ (∀ k, k < n → (xs k).Extends (ys k)) ∧
         (∀ k i j, dlv k i = some j → dlv' k i = some j) ∧
         (∀ k i, k < n → (xs k).size ≤ i → (∀ l v, (ys k).event i ≠ some (.fault l v)) ∧
           ∀ c pc r v h, (ys k).event i ≠ some (.glitch c pc r v h)) ∧
         ∃ p ∈ g, ∃ i, (xs p.1).size ≤ i ∧ (ys p.1).AdvancesIn (decls p.1).outside p.2 i)) ∧
-  (LinksFlow decls w → ∀ xs dlv, SysExecB E (fun k q => (decls k).qlabel q) n w xs dlv → ∀ k i j c m ch r a x, dlv k i = some j →
+  (∀ xs dlv, SysExecB E (fun k q => (decls k).qlabel q) n w xs dlv → ∀ k i j c m ch r a x, dlv k i = some j →
     (xs k).event i = some (.send c m ch r a) → wireOf w k ch = some x → Flows m.label ((decls x.prog).qlabel x.qid)) ∧
   (w.Ranked → ∀ xs dlvs, SysChainB E (fun k q => (decls k).qlabel q) n w xs dlvs → FairSysChainB E (fun k q => (decls k).qlabel q) n w xs dlvs →
     (∀ t k i, k < n → (xs t k).event i ≠ some .crash) →
     (∀ t k i, (sendWire w (xs t) k i).isSome → ∃ t', (dlvs t' k i).isSome) →
     ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ ∀ p ∈ g, p.1 < n ∧
-      ∃ p' ∈ g, (∀ t i msg, t₀ ≤ t → (xs t₀ p.1).size ≤ i → (xs t p.1).event i = some (.recv p.2 msg) →
+      ((∃ p' ∈ g, (∀ t i msg, t₀ ≤ t → (xs t₀ p.1).size ≤ i → (xs t p.1).event i = some (.recv p.2 msg) →
           ¬ w.Feeds p'.1 p.1 p.2 msg.qid) ∧
-        ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs t' p.1) p.2)
+        ∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnB w (codes p.1) (hws p.1) p.1 p'.1 (xs t' p.1) p.2) ∨
+      (∃ p', (∀ t i msg, t₀ ≤ t → (xs t₀ p.1).size ≤ i → (xs t p.1).event i = some (.recv p.2 msg) →
+          ¬ w.Feeds p' p.1 p.2 msg.qid) ∧
+        (∀ t, t₀ ≤ t → ∃ t', t ≤ t' ∧ WaitsOnB w (codes p.1) (hws p.1) p.1 p' (xs t' p.1) p.2) ∧
+        ∃ x ∈ w.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t → ¬ (xs t p').NotEnded x.dst)))
 
 end Gabbro.Core.Axiomatic

@@ -222,11 +222,18 @@ def firstAnswer (q : Nat) (h : List Choice) : Option Nat :=
     | some (.env (.recv _ m)) => if m.qid = q then some m.payload else none
     | _ => none
 
-/-- Context `c` has taken `n` steps and not stopped by itself, as B's `StepsWithoutEndB` counts: the
-    context's own steps and its own stop (a context forced out before its own stop counts as not ended in
-    time; a deadlock breaks the progress legs instead). -/
-def StepsWithoutEnd (_ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
-  (n ≤ actsCount c h ∨ ∃ ch ∈ h, ∃ c₀ v d cell w, ch.1 = some (.act c₀ (some (.preempt c₀ c)) v d cell w)) ∧
+/-- Context `c` can progress in `u`: it can take a step of A that is not a lock wait, so a join, a lock
+    ticket that is not served and a forced exit whose victim holds a lock or a ticket block it. -/
+def ProgressEnabled (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) : Prop :=
+  ∃ r v d cell w t, CStep code decl hw u (some (.act c r v d cell w)) t ∧ ∀ lk, r ≠ some (.lockWait c lk)
+
+/-- Context `c` has not ended in `h` and is counted as not ended: it has taken `n` steps, was forced out
+    (a context forced out before its own stop counts as not ended in time), or is blocked with no progressing
+    step, as B's `StepsWithoutEndB` counts; starving an enabled context is the fairness premise's affair, not
+    this event's. -/
+def StepsWithoutEnd (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
+  (n ≤ actsCount c h ∨ (∃ ch ∈ h, ∃ c₀ v d cell w, ch.1 = some (.act c₀ (some (.preempt c₀ c)) v d cell w)) ∨
+    ¬ ProgressEnabled code decl hw (lastState u₀ h) c) ∧
     ∀ ch ∈ h, ∀ v d cell w, ch.1 ≠ some (.act c (some (.endCtx c)) v d cell w)
 
 /-- The probabilistic guarantees of the code `code` from `u₀` at observer level `ℓ`, each over the run up to the first crash or fault of memory
@@ -238,9 +245,9 @@ def StepsWithoutEnd (_ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
 def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) → ∀ A, A.Valid code decl hw u₀ → A.OncePerAsk decl u₀ →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
-      probOf decl u₀ A (fun h => StepsWithoutEnd u₀ c n (beforeHw h)) k ≤ 1 - (p : ℚ) / r) ∧
+      probOf decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
-      probOf decl u₀ A (fun h => StepsWithoutEnd u₀ c n (beforeHw h)) k ≤ ε) ∧
+      probOf decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ)) k [] ≤ b) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ ℓ → A'.Valid code decl hw u₀ → A'.OncePerAsk decl u₀ →
       A'.Blind code decl hw u₀ ℓ →

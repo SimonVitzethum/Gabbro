@@ -289,8 +289,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h c n pr r, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
     A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧
     (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs)) ∧
-    ∃ k, 0 < probOf (M.decl p) (M.init p) A (fun h => StepsWithoutEnd (M.init p) c n (beforeHw h)) k ∧
-      probOf (M.decl p) (M.init p) A (fun h => StepsWithoutEnd (M.init p) c n (beforeHw h)) k < 1) ∧
+    ∃ k, 0 < probOf (M.decl p) (M.init p) A (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p) c n (beforeHw hh)) k ∧
+      probOf (M.decl p) (M.init p) A (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p) c n (beforeHw hh)) k < 1) ∧
   (∃ p h c, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).terminates c = true ∧
     A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧
     ∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs)) ∧
@@ -316,8 +316,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h c n pr r, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
     (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c) ∧
-    ∃ k, 0 < probB (M.decl p) (M.initDom p) A (fun h => StepsWithoutEndB (M.initDom p) c n (beforeHwB h)) k ∧
-      probB (M.decl p) (M.initDom p) A (fun h => StepsWithoutEndB (M.initDom p) c n (beforeHwB h)) k < 1) ∧
+    ∃ k, 0 < probB (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h) (M.initDom p) c n (beforeHwB hh)) k ∧
+      probB (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h) (M.initDom p) c n (beforeHwB hh)) k < 1) ∧
   (∃ p h c, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).terminates c = true ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
     ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c) ∧
