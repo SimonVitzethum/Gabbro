@@ -58,8 +58,20 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
     | some k => if S.STrace.ctx ((s, e) :: tr) img i k = some c then
         S.stepRecord img ((s, e) :: tr) i else none
     | none => none) 0 with
-  | none => simp only [h0, hmap, Option.toList_none, List.nil_append]
-  | some b => simp only [h0, hmap, Option.toList_some]
+  | none =>
+      show _ = ((fun i => match S.STrace.thread ((s, e) :: tr) i with
+        | some k => if S.STrace.ctx ((s, e) :: tr) img i k = some c then
+            S.stepRecord img ((s, e) :: tr) i else none
+        | none => none) 0).toList ++ S.behaviour img tr c
+      rw [h0]
+      simp only [hmap, Option.toList_none, List.nil_append]
+  | some b =>
+      show _ = ((fun i => match S.STrace.thread ((s, e) :: tr) i with
+        | some k => if S.STrace.ctx ((s, e) :: tr) img i k = some c then
+            S.stepRecord img ((s, e) :: tr) i else none
+        | none => none) 0).toList ++ S.behaviour img tr c
+      rw [h0]
+      simp only [hmap, Option.toList_some]
 
 /-- Transfer of a run of the image of `p0` across hardware agreeing on crashes: executions, the
     output call and crashes are kept, transient runs, samples, evictions and outside reads are
