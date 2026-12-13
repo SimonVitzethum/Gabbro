@@ -159,14 +159,13 @@ def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :
         es = es')
 
 /-- The questions walk the protocol `ts` from state `s`, starting again from state `0` at every crash (`none`):
-    every question has a transition. -/
-def walksStarts (ts : List (Nat × Nat × Nat)) : Nat → List (Option Nat) → Bool
-  | _, [] => true
-  | _, none :: rest => walksStarts ts 0 rest
-  | s, some q :: rest =>
-    match ts.find? fun t => t.1 == s && t.2.1 == q with
-    | some t => walksStarts ts t.2.2 rest
-    | none => false
+    every question has a transition. The walk is existential: a state and question with several transitions
+    may continue by any of them, so a run is kept when some walk follows it. -/
+inductive WalksStarts (ts : List (Nat × Nat × Nat)) : Nat → List (Option Nat) → Prop where
+  | nil (s : Nat) : WalksStarts ts s []
+  | crash {s : Nat} {rest : List (Option Nat)} : WalksStarts ts 0 rest → WalksStarts ts s (none :: rest)
+  | step {s q s' : Nat} {rest : List (Option Nat)} :
+      (s, q, s') ∈ ts → WalksStarts ts s' rest → WalksStarts ts s (some q :: rest)
 
 /-- The questions of the messages the program sends on channel `ch` in a run of A, whichever context sends
     them, with a crash as `none`. -/
@@ -191,7 +190,7 @@ def sentOnEvs (ch : Nat) (es : List Ev) : List (Option Nat) :=
     in the model, and the program reacts to it within the protocol (a session between two programs binds both
     sides, `Compose`). -/
 def ProtocolsKept (protocol : Nat → Option (List (Nat × Nat × Nat))) (run : Run) : Prop :=
-  ∀ ch ts, protocol ch = some ts → walksStarts ts 0 (sentOn ch run) = true ∧
+  ∀ ch ts, protocol ch = some ts → WalksStarts ts 0 (sentOn ch run) ∧
     ∀ i j c c' m m' r r' a a', i < j → run[i]? = some (.send c m ch r a) → run[j]? = some (.send c' m' ch r' a') →
       (∀ k, i < k → k < j → run[k]? ≠ some .crash) → Gabbro.Core.Ref.StepHb run i j
 
@@ -209,6 +208,6 @@ def Execution.ProtocolsKept (x : Execution) (protocol : Nat → Option (List (Na
   ∀ ch ts, protocol ch = some ts →
     (∀ i j c c' m m' r r' a a', i < j → x.event i = some (.send c m ch r a) → x.event j = some (.send c' m' ch r' a') →
       (∀ k, i < k → k < j → x.event k ≠ some .crash) → Hb x i j) ∧
-    ∀ es, x.ChannelCrashIs ch es → walksStarts ts 0 (sentOnEvs ch es) = true
+    ∀ es, x.ChannelCrashIs ch es → WalksStarts ts 0 (sentOnEvs ch es)
 
 end Gabbro.Core.Axiomatic

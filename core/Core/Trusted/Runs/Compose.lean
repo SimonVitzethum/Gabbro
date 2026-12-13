@@ -47,9 +47,9 @@ def Wiring.out (w : Wiring) (k : Nat) : List Wire :=
   w.filterMap (fun l => if l.a = k then some ⟨l.ch₁, l.b, l.c₂, l.q₂⟩ else none) ++
     w.filterMap fun l => if l.b = k then some ⟨l.ch₂, l.a, l.c₁, l.q₁⟩ else none
 
-/-- The question `q` of context `c` of program `k` is fed by a link from program `k'`. -/
+/-- The question `q` of program `k` is fed by a link from `k'`, at whichever context (successors included). -/
 def Wiring.Feeds (w : Wiring) (k' k : Nat) (c : Ctx) (q : Nat) : Prop :=
-  ∃ x ∈ w.out k', x.prog = k ∧ x.dst = c ∧ x.qid = q
+  ∃ x ∈ w.out k', x.prog = k ∧ x.qid = q
 
 /-- The message a step of a program delivers over its wires `ws`: a send on a linked channel, readdressed. -/
 def deliver (ws : List Wire) : Option CEv → Option (Nat × Ctx × Msg)
@@ -184,11 +184,12 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
         ∃ p ∈ g, ∃ t st v d cell w', m ≤ t ∧ t < m' ∧ label' t p.1 = some (.act p.2 (some st) v d cell w') ∧
           st.synchronizes (decls p.1).outside = true ∧ st.givesFresh (state' t p.1).ref)
 
-/-- The links connect dual session declarations of distinct programs among the `n`, with at most one wire out of each program on each channel and a deterministic session (one next state per state, direction and question). -/
+/-- The links connect dual session declarations of distinct programs among the `n`, with at most one wire out of each program on each channel, a deterministic session (one next state per state, direction and question), and at most one wire into each fed question `(program, context, question)` over all programs: a message arriving as an answer on a fed question is a message of the one link that feeds it, never of another peer's link to the same question. -/
 def DualSessions (decls : Nat → Decl) (n : Nat) (w : Wiring) : Prop :=
   (∀ l ∈ w, l.a < n ∧ l.b < n ∧ l.a ≠ l.b ∧
     ∃ ts, (decls l.a).session l.ch₁ = some (l.q₁, false, ts) ∧ (decls l.b).session l.ch₂ = some (l.q₂, true, ts)) ∧
   (∀ k x y, x ∈ w.out k → y ∈ w.out k → x.channel = y.channel → x = y) ∧
-  ∀ l ∈ w, ∀ ts, (decls l.a).session l.ch₁ = some (l.q₁, false, ts) → ∀ t ∈ ts, ∀ t' ∈ ts, t.1 = t'.1 → t.2.1 = t'.2.1 → t.2.2.1 = t'.2.2.1 → t.2.2.2 = t'.2.2.2
+  (∀ l ∈ w, ∀ ts, (decls l.a).session l.ch₁ = some (l.q₁, false, ts) → ∀ t ∈ ts, ∀ t' ∈ ts, t.1 = t'.1 → t.2.1 = t'.2.1 → t.2.2.1 = t'.2.2.1 → t.2.2.2 = t'.2.2.2) ∧
+  (∀ k₁ k₂ x y, x ∈ w.out k₁ → y ∈ w.out k₂ → x.prog = y.prog → x.dst = y.dst → x.qid = y.qid → k₁ = k₂ ∧ x = y)
 
 end Gabbro.Core.Ref
