@@ -17,10 +17,10 @@ import Mathlib.Tactic.IntervalCases
 namespace Gabbro.Core.Ref
 
 /-- The declarations with domain `0` at level `1` and every other domain at level `0`. -/
-def declIso : Decl := { aDecl with level := fun d => if d = 0 then 1 else 0 }
+@[reducible] def declIso : Decl := { aDecl with level := fun d => if d = 0 then 1 else 0 }
 
 /-- The hardware with every domain except `0` time-partitioned. -/
-def hwIso : Hw := { aHw with isolated := fun d => if d = 0 then false else true }
+@[reducible] def hwIso : Hw := { aHw with isolated := fun d => if d = 0 then false else true }
 
 /-- A step labelled by an action of `c` starts from a state in which `c` is started: only `CStep.act`
     produces such a label. -/
