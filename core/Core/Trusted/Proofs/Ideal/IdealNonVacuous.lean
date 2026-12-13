@@ -24,15 +24,16 @@ abbrev oneStep : Impl where
 
 /-- The one-step machine is lawful: its equivalence is equality and it never forces or ends. -/
 theorem oneStep_lawful : oneStep.Lawful := by
-  refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_, ?_⟩
   · intro a b c h hd l u hs ha; cases h; exact hd l u hs ha
   · intro a b l h u hs; cases h; exact ⟨l, u, rfl, hs, rfl, rfl⟩
   · intro l c h; cases h
   · intro l h; cases h
+  · intro s l c h; cases h
 
 theorem oneStep_unit : IsUnit oneStep 0 (0 : Nat) [some ()] (1 : Nat) := by
-  refine ⟨.cons ⟨rfl, rfl, rfl⟩ (Or.inl ⟨rfl, rfl⟩) (.nil _), List.cons_ne_nil _ _,
-    ⟨1, VisCount.cons ⟨rfl, rfl, rfl⟩ (VisCount.nil _), Nat.le_refl _⟩, ?_⟩
+  refine ⟨List.cons_ne_nil _ _, ⟨1, .cons ⟨rfl, rfl, rfl⟩ (Or.inl ⟨rfl, rfl⟩) (.nil _),
+    Nat.le_refl _⟩, ?_⟩
   intro l u hs _
   obtain ⟨h10, _, _⟩ := hs
   cases h10
@@ -82,11 +83,12 @@ abbrev race : Impl where
 
 /-- The race machine is lawful: its equivalence is equality and it never forces or ends. -/
 theorem race_lawful : race.Lawful := by
-  refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_, ?_⟩
   · intro a b c h hd l u hs ha; cases h; exact hd l u hs ha
   · intro a b l h u hs; cases h; exact ⟨l, u, rfl, hs, rfl, rfl⟩
   · intro l c h; cases h
   · intro l h; cases h
+  · intro s l c h; cases h
 
 /-- The context of a step of the race machine is 0 or 1; no step belongs to the environment. -/
 theorem race_actor (l : Option RaceLabel) : raceActor l = some 0 ∨ raceActor l = some 1 := by
@@ -109,7 +111,8 @@ theorem race_pred {s l c}
 /-- A unit of context 0 from its first pc is the step showing `a`, then the silent step. -/
 theorem race_unit0 {s : Nat × Nat × Nat} {ls t} (hs : s.2.1 = 0) (h : IsUnit race 0 s ls t) :
     ls = [some .a, none] ∧ t = (1, 2, s.2.2) := by
-  obtain ⟨hp, hne, _, hdone⟩ := h
+  obtain ⟨hne, ⟨n, hp0, _⟩, hdone⟩ := h
+  have hp := hp0.path
   rcases Path.inv hp with ⟨rfl, _⟩ | ⟨l1, u1, ms1, rfl, h1, hp1, rest⟩
   · exact absurd rfl hne
   · rcases h1 with ⟨_, rfl, rfl⟩ | ⟨h1, _, _⟩ | ⟨_, rfl, _⟩
@@ -132,7 +135,8 @@ theorem race_unit0 {s : Nat × Nat × Nat} {ls t} (hs : s.2.1 = 0) (h : IsUnit r
 /-- A unit of context 1 is the single step showing `x`. -/
 theorem race_unit1 {s : Nat × Nat × Nat} {ls t} (h : IsUnit race 1 s ls t) :
     ls = [some (.b s.1)] ∧ t = (s.1, s.2.1, 1) := by
-  obtain ⟨hp, hne, _, _⟩ := h
+  obtain ⟨hne, ⟨n, hp0, _⟩, _⟩ := h
+  have hp := hp0.path
   rcases Path.inv hp with ⟨rfl, _⟩ | ⟨l1, u1, ms1, rfl, h1, hp1, rest⟩
   · exact absurd rfl hne
   · rcases h1 with ⟨_, rfl, _⟩ | ⟨_, rfl, _⟩ | ⟨_, rfl, rfl⟩
@@ -147,7 +151,8 @@ theorem race_unit1 {s : Nat × Nat × Nat} {ls t} (h : IsUnit race 1 s ls t) :
 
 /-- The context of a unit of the race machine is 0 or 1. -/
 theorem race_unit_ctx {c s ls t} (h : IsUnit race c s ls t) : c = 0 ∨ c = 1 := by
-  obtain ⟨hp, hne, _, _⟩ := h
+  obtain ⟨hne, ⟨n, hp0, _⟩, _⟩ := h
+  have hp := hp0.path
   rcases Path.inv hp with ⟨rfl, _⟩ | ⟨l1, u1, ms1, rfl, _, hp1, _⟩
   · exact absurd rfl hne
   · have ha : raceActor l1 = some c := race_pred hp1
@@ -176,7 +181,8 @@ theorem race_istep {s : Nat × Nat × Nat} {k o u} (hs : s.2.1 = 0) (h : IStep r
 theorem race_istep_done {k o u} (h : IStep race k ((1, 2, 0) : Nat × Nat × Nat) o u) : o = [some (.b 1)] := by
   rcases IStep.inv h with ⟨c, ls, _, rfl, hu⟩ | ⟨l, _, _, _, ha⟩
   · rcases race_unit_ctx hu with rfl | rfl
-    · obtain ⟨hp, hne, _, _⟩ := hu
+    · obtain ⟨hne, ⟨n, hp0, _⟩, _⟩ := hu
+      have hp := hp0.path
       rcases Path.inv hp with ⟨rfl, _⟩ | ⟨l1, u1, ms1, rfl, h1, hp1, _⟩
       · exact absurd rfl hne
       · rcases h1 with ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨_, rfl, _⟩

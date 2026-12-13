@@ -21,7 +21,7 @@ open Gabbro.Core.Ref
     and crashes are visible. -/
 theorem implOf_lawful {code : Code} {decl : Decl} {hw : Hw} :
     (Gabbro.Core.Goal.implOf code decl hw).Lawful := by
-  refine ⟨fun s => implOf_equiv_of_coreEquiv (csys_coreEquiv_refl s), ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun s => implOf_equiv_of_coreEquiv (csys_coreEquiv_refl s), ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a b h
     exact implOf_equiv_of_coreEquiv (csys_coreEquiv_symm h.1)
   · intro a b c h₁ h₂
@@ -85,6 +85,7 @@ theorem implOf_lawful {code : Code} {decl : Decl} {hw : Hw} :
       | spec c pc n cell w sc => cases h
       | noise cell w => cases h
       | glitch c pc r v cap => cases h
+  · intro s l c h; cases h
 
 /-- The implementation machine of program `p` is lawful, as `implOf` at its code and declarations. -/
 theorem impl_lawful {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} :
@@ -116,7 +117,7 @@ theorem implOf_equiv_erfuellbar {code : Code} {decl : Decl} {hw : Hw} :
     and crashes are visible. -/
 theorem implS_lawful {img : Gabbro.Core.S.SImage} {os : Gabbro.Core.S.Os} {hw : Gabbro.Core.S.SHw} :
     (Gabbro.Core.S.implS img os hw).Lawful := by
-  refine ⟨fun a => ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun a => ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a b h
     exact equivS_symm h
   · intro a b c h₁ h₂
@@ -149,5 +150,6 @@ theorem implS_lawful {img : Gabbro.Core.S.SImage} {os : Gabbro.Core.S.Os} {hw : 
   · intro l h; cases l with
     | none => cases h
     | some p => obtain ⟨e, ws⟩ := p; cases e <;> first | rfl | cases h
+  · intro s l c h; cases h
 
 end Gabbro.Core.IdealRun
