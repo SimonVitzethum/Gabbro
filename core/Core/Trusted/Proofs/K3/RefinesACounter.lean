@@ -179,17 +179,15 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
       cases hfst
     | unit hunit =>
       rename_i c ls
-      obtain ⟨hpathu, hne, hvc, hdoneU⟩ := hunit
-      have hc0 : c = 0 := seg_c0 hf hc hpathu hne hinv0
+      obtain ⟨hne, ⟨n, hup, hnle⟩, hdoneU⟩ := hunit
+      have hc0 : c = 0 := seg_c0 hf hc hup.path hne hinv0
       subst hc0
-      have hvc1 : (ls.filter (impl M0 p0 h).visible).length ≤ 1 := by
-        obtain ⟨n, hnv, hnle⟩ := hvc
-        rw [visCount_filter hnv] at hnle
-        exact hnle
+      have hvc1 : (ls.filter (impl M0 p0 h).visible).length ≤ 1 :=
+        (unitPath_filter hup) ▸ hnle
       have hmemSeg : ∀ l ∈ ls.filter (impl M0 p0 h).shown,
           l = some sendLabel ∨ l = some (noiseLabel 0 1) :=
         fun l hl => hmem l (List.mem_append_left _ hl)
-      rcases seg_cases hf hc hpathu hinv0 hpc0 hne hvc1 hmemSeg with
+      rcases seg_cases hf hc hup.path hinv0 hpc0 hne hvc1 hmemSeg with
         ⟨hls, hpcu, hu2⟩ | ⟨hls, hpcu, hu2⟩
       · exact not_done_p0 hf hc hu2 hpcu hdoneU
       · subst hls
@@ -238,18 +236,16 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                 omega
               | unit hunit3 =>
                 rename_i c3 ls3
-                obtain ⟨hpath3, hne3, hvc3, hdoneU3⟩ := hunit3
-                have hc03 : c3 = 0 := seg_c0 hf hc hpath3 hne3 hu2inv
+                obtain ⟨hne3, ⟨n, hup, hnle⟩, hdoneU3⟩ := hunit3
+                have hc03 : c3 = 0 := seg_c0 hf hc hup.path hne3 hu2inv
                 subst hc03
-                have hvc13 : (ls3.filter (impl M0 p0 h).visible).length ≤ 1 := by
-                  obtain ⟨n, hnv, hnle⟩ := hvc3
-                  rw [visCount_filter hnv] at hnle
-                  exact hnle
+                have hvc13 : (ls3.filter (impl M0 p0 h).visible).length ≤ 1 :=
+                  (unitPath_filter hup) ▸ hnle
                 have hmemSeg3 : ∀ l ∈ ls3.filter (impl M0 p0 h).shown,
                     l = some sendLabel ∨ l = some (noiseLabel 0 1) :=
                   fun l hl => hmem l (List.mem_append_right _
                     (List.mem_append_right _ (List.mem_append_left _ hl)))
-                rcases seg_cases hf hc hpath3 hu2inv hpcu2 hne3 hvc13 hmemSeg3 with
+                rcases seg_cases hf hc hup.path hu2inv hpcu2 hne3 hvc13 hmemSeg3 with
                   ⟨hls3, hpcu3, hu3⟩ | ⟨hls3, hpcu3, hu3⟩
                 · exact not_done_p0 hf hc hu3 hpcu3 hdoneU3
                 · subst hls3
@@ -257,24 +253,23 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   simp only [List.filter_append, hfilterLs, hfilterLn, List.length_append,
                     List.length_cons, List.length_nil] at hlen2
                   omega
-            | .part hp3 hvc3 hne3 hc3 rest3 => by
+            | .part hunits3 hne3 hc3 rest3 => by
               rename_i c3 u3 ls3 os3
-              have hc03 : c3 = 0 := seg_c0 hf hc hp3 hne3 hu2inv
+              obtain ⟨n, hup, hnle⟩ := hunits3
+              have hc03 : c3 = 0 := seg_c0 hf hc hup.path hne3 hu2inv
               subst hc03
-              have hvc13 : (ls3.filter (impl M0 p0 h).visible).length ≤ 1 := by
-                obtain ⟨n, hnv, hnle⟩ := hvc3
-                rw [visCount_filter hnv] at hnle
-                exact hnle
+              have hvc13 : (ls3.filter (impl M0 p0 h).visible).length ≤ 1 :=
+                (unitPath_filter hup) ▸ hnle
               have hmemSeg3 : ∀ l ∈ ls3.filter (impl M0 p0 h).shown,
                   l = some sendLabel ∨ l = some (noiseLabel 0 1) :=
-                fun l hl => hmem l (List.mem_append_left _
-                  (List.mem_append_right _ (List.mem_append_right _ hl)))
+                fun l hl => hmem l (List.mem_append_right _
+                  (List.mem_append_right _ (List.mem_append_left _ hl)))
               have hsucc := (implStep_p0_class hf hc hu2 hstepE2).2.2.2.2.1 0 1 rfl
               have hpcu2 : (u2.ctl 0).pc = 0 := by
                 rw [hsucc]
                 exact hpcu
               have hu2inv : P0Inv u2 := (implStep_p0_class hf hc hu2 hstepE2).1
-              rcases seg_cases hf hc hp3 hu2inv hpcu2 hne3 hvc13 hmemSeg3 with
+              rcases seg_cases hf hc hup.path hu2inv hpcu2 hne3 hvc13 hmemSeg3 with
                 ⟨hls3, hpcu3, hu3⟩ | ⟨hls3, hpcu3, hu3⟩
               · subst hls3
                 rw [hshownLs] at hlen2
@@ -288,18 +283,16 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                 omega
           | unit hunit2 =>
             rename_i c2 ls2
-            obtain ⟨hpath2, hne2, hvc2, hdoneU2⟩ := hunit2
-            have hc02 : c2 = 0 := seg_c0 hf hc hpath2 hne2 hu2
+            obtain ⟨hne2, ⟨n, hup, hnle⟩, hdoneU2⟩ := hunit2
+            have hc02 : c2 = 0 := seg_c0 hf hc hup.path hne2 hu2
             subst hc02
-            have hvc12 : (ls2.filter (impl M0 p0 h).visible).length ≤ 1 := by
-              obtain ⟨n, hnv, hnle⟩ := hvc2
-              rw [visCount_filter hnv] at hnle
-              exact hnle
+            have hvc12 : (ls2.filter (impl M0 p0 h).visible).length ≤ 1 :=
+              (unitPath_filter hup) ▸ hnle
             have hmemSeg2 : ∀ l ∈ ls2.filter (impl M0 p0 h).shown,
                 l = some sendLabel ∨ l = some (noiseLabel 0 1) :=
               fun l hl => hmem l (List.mem_append_right _
                 (List.mem_append_left _ hl))
-            rcases seg_cases hf hc hpath2 hu2 hpcu hne2 hvc12 hmemSeg2 with
+            rcases seg_cases hf hc hup.path hu2 hpcu hne2 hvc12 hmemSeg2 with
               ⟨hls2, hpcu2, hu3⟩ | ⟨hls2, hpcu2, hu3⟩
             · exact not_done_p0 hf hc hu3 hpcu2 hdoneU2
             · subst hls2
@@ -325,19 +318,18 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                 List.mem_filter.mpr ⟨hLnOs2, impl_visible_noise⟩
               have hpos := List.length_pos_of_mem hmem3
               omega
-        | .part hp2 hvc2 hne2 hc2 rest2 => by
+        | .part hunits2 hne2 hc2 rest2 => by
           rename_i c2 u2 ls2 os2
-          have hc02 : c2 = 0 := seg_c0 hf hc hp2 hne2 hu2
+          obtain ⟨n, hup, hnle⟩ := hunits2
+          have hc02 : c2 = 0 := seg_c0 hf hc hup.path hne2 hu2
           subst hc02
-          have hvc12 : (ls2.filter (impl M0 p0 h).visible).length ≤ 1 := by
-            obtain ⟨n, hnv, hnle⟩ := hvc2
-            rw [visCount_filter hnv] at hnle
-            exact hnle
+          have hvc12 : (ls2.filter (impl M0 p0 h).visible).length ≤ 1 :=
+            (unitPath_filter hup) ▸ hnle
           have hmemSeg2 : ∀ l ∈ ls2.filter (impl M0 p0 h).shown,
               l = some sendLabel ∨ l = some (noiseLabel 0 1) :=
-            fun l hl => hmem l (List.mem_append_left _
-              (List.mem_append_right _ hl))
-          rcases seg_cases hf hc hp2 hu2 hpcu hne2 hvc12 hmemSeg2 with
+            fun l hl => hmem l (List.mem_append_right _
+              (List.mem_append_left _ hl))
+          rcases seg_cases hf hc hup.path hu2 hpcu hne2 hvc12 hmemSeg2 with
             ⟨hls2, hpcu2, hu3⟩ | ⟨hls2, hpcu2, hu3⟩
           · subst hls2
             rw [hshownLsLj, hshownLs] at hlen2
@@ -385,18 +377,17 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
               List.mem_filter.mpr ⟨hLnOs2, impl_visible_noise⟩
             have hpos := List.length_pos_of_mem hmem3
             omega
-  | .part hp hvc hne hcnot rest =>
+  | .part hunits hne hcnot rest =>
     rename_i c u ls os
-    have hc0 : c = 0 := seg_c0 hf hc hp hne hinv0
+    obtain ⟨n, hup, hnle⟩ := hunits
+    have hc0 : c = 0 := seg_c0 hf hc hup.path hne hinv0
     subst hc0
-    have hvc1 : (ls.filter (impl M0 p0 h).visible).length ≤ 1 := by
-      obtain ⟨n, hnv, hnle⟩ := hvc
-      rw [visCount_filter hnv] at hnle
-      exact hnle
+    have hvc1 : (ls.filter (impl M0 p0 h).visible).length ≤ 1 :=
+      (unitPath_filter hup) ▸ hnle
     have hmemSeg : ∀ l ∈ ls.filter (impl M0 p0 h).shown,
         l = some sendLabel ∨ l = some (noiseLabel 0 1) :=
       fun l hl => hmem l (List.mem_append_left _ hl)
-    rcases seg_cases hf hc hp hinv0 hpc0 hne hvc1 hmemSeg with
+    rcases seg_cases hf hc hup.path hinv0 hpc0 hne hvc1 hmemSeg with
       ⟨hls, hpcu, hu2⟩ | ⟨hls, hpcu, hu2⟩ <;>
       exact susp_zero_false hf hc rest List.mem_cons_self hu2
         (fun l hl => hmem l (List.mem_append_right _ hl)) hdone'
