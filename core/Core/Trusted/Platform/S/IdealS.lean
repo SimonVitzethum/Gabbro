@@ -21,13 +21,16 @@ def Pending.toWords (p : Pending) : List (Nat × Nat × Nat) :=
   (List.range p.bytes.length).map fun i => (0, p.addr + i, p.bytes.getD i 0)
 
 /-- The words step `e` from `u` touches, as `(kind, address, value)` records: per byte for a `drain`'s store,
-    a `call`'s drained stores (the caller's and the stopped thread's), a `trap`'s buffer and a sampled buffer
+    a `call`'s drained stores (the caller's and the stopped thread's; a call that maps memory drains the caller's buffer and zeroes the fresh range, and those words are touched too), a `trap`'s buffer and a sampled buffer
     or stale entry; an `exec` gives the micro words of its instruction. -/
 def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × Nat × Nat) :=
   match e with
   | .exec k rip => ((u.threads k).bind fun t => (img.code rip).map fun i => i.micro t u.mem).getD []
   | .drain _ p => p.toWords
-  | .call k n args _ ps => ps.flatMap Pending.toWords ++
+  | .call k n args r ps => ps.flatMap Pending.toWords ++
+      (match os.maps n args r with
+       | some (a, len) => ((u.threads k).map fun t => t.buf.flatMap Pending.toWords).getD [] ++ (List.range len).map fun i => (0, a + i, 0)
+       | none => []) ++
       match os.stops n args with
       | some j => if j = k then [] else ((u.threads j).map fun t => t.buf.flatMap Pending.toWords).getD []
       | none => []
