@@ -128,7 +128,9 @@ private meta def dataDecisionErrors (proofs : Array (Name × Array Expr)) : Meta
         break
   for key in dataDecisionAllowlist do
     if present.contains key.1 && !exempted.contains key then
-      errors := errors.push s!"data-decision exemption {key.1} (goal hash {key.2}) frees no closed decision in the audited declarations: drop it or re-measure it (Table/DataDecisions.lean)"
+      errors := errors.push
+        (s!"data-decision exemption {key.1} (goal hash {key.2}) frees no closed " ++
+          s!"decision in the audited declarations: drop it or re-measure it")
   return errors
 
 private meta def decisionErrors (proofs : Array (Name × Array Expr)) : MetaM (Array String) := do
