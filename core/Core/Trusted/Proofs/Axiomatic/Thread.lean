@@ -42,7 +42,7 @@ theorem Emits.allocS_erfuellbar :
     fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, 0, fun _ => none, false, 0, 0, 0, ?_⟩
-  refine Emits.allocS 0 0 0 0 0 0 (fun _ => none) false 0 0 0 ?_ ?_ ?_ ?_ ?_
+  refine Emits.allocS 0 0 0 0 0 0 (fun _ => none) false 0 0 0 ?_ ?_ ?_ ?_ ?_ rfl
   · refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
     · intro s c0 d' he
       cases he

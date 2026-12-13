@@ -44,6 +44,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     have hE := Emits.alloc (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
       E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd) (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
+      (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg]
     exact hE
@@ -80,6 +81,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     have hE := Emits.allocS (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k st size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
       E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd) (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
+      (by rw [E.cells base]; cases hc : s.cells base <;> rfl)
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg]
     exact hE

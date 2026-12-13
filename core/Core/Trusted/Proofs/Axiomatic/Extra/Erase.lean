@@ -162,16 +162,26 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
     exact ⟨fun hw => (by cases hw), by show (0 : Nat) < 2 ^ 64; omega, 1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega), (by omega), (by show (0 : Nat) + 1 ≤ 2 ^ 64; omega), fun _ h => by cases h⟩
   · exact xEr_temporal
   · show Disjoint xEr
-    intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne
-    obtain ⟨_, _, _, ha⟩ := ha
-    obtain ⟨_, _, _, hb⟩ := hb
-    rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨h1, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
-    · cases heq
-    · rcases xEr_cases b _ hb with ⟨_, heq⟩ | ⟨h2, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
+    refine ⟨?_, ?_⟩
+    · intro a b s g o l k p ha
+      obtain ⟨_, _, _, ha⟩ := ha
+      rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
       · cases heq
-      · exact absurd (h1.trans h2.symm) hne
+      · cases heq
+        exact ⟨by omega, by omega⟩
+      · cases heq
+      · cases heq
+      · cases heq
+    · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne
+      obtain ⟨_, _, _, ha⟩ := ha
+      obtain ⟨_, _, _, hb⟩ := hb
+      rcases xEr_cases a _ ha with ⟨_, heq⟩ | ⟨h1, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
+      · cases heq
+      · rcases xEr_cases b _ hb with ⟨_, heq⟩ | ⟨h2, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
+        · cases heq
+        · exact absurd (h1.trans h2.symm) hne
+        all_goals cases heq
       all_goals cases heq
-    all_goals cases heq
   · show RaceFree xEr
     intro i j h1 e1 a1 d1 h2 e2 a2 d2 hi hj hc
     rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq

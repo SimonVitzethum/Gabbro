@@ -252,28 +252,28 @@ theorem stepsWithoutEndB_joinNotBlocked_erfuellbar :
   · exact hpre h
   · exact h hprog
 
-/-- A context whose tick stands and whose touch is owed next. -/
-def touchExecB : Execution := Execution.ofList [.tick 0 1, .touch 0 0 0, .endCtx 0] (fun _ => 0)
+/-- A context whose synchronising effect stands and whose touch is owed next. -/
+def touchExecB : Execution := Execution.ofList [.ask 0 7, .touch 0 0 0] (fun _ => 0)
 
-/-- The start of the touch run, just after the tick. -/
-def touchStartB : Execution := Execution.ofList [.tick 0 1] (fun _ => 0)
+/-- The start of the touch run, just after the synchronising effect. -/
+def touchStartB : Execution := Execution.ofList [.ask 0 7] (fun _ => 0)
 
-/-- Satisfiable: after the tick of its instruction, with the touch still owed, a context counts as able
-    to progress (the touch is its next event in the set), as `EnabledB` counts it. -/
+/-- Satisfiable: after the synchronising effect of its instruction, with the touch still owed, a context
+    counts as able to progress (the touch completes the synchronising step), as `EnabledB` counts it. -/
 theorem touchProgressB_erfuellbar :
     ∃ (E : Execution → Prop) (x : Execution),
-      ProgressEnabledB E (fun _ => false) x 0 ∧ x.event 0 = some (.tick 0 1) ∧ x.size = 1 := by
+      ProgressEnabledB E (fun _ => false) x 0 ∧ x.event 0 = some (.ask 0 7) ∧ x.size = 1 := by
   have hclean : ∀ i, 1 ≤ i → (touchExecB.event i ≠ some .crash ∧
       (∀ l v, touchExecB.event i ≠ some (.fault l v)) ∧
         ∀ c' pc r v h, touchExecB.event i ≠ some (.glitch c' pc r v h)) := by
     intro i _
     have hmem : ∀ e, touchExecB.event i = some e →
-        e ∈ ([.tick 0 1, .touch 0 0 0, .endCtx 0] : List Ev) :=
+        e ∈ ([.ask 0 7, .touch 0 0 0] : List Ev) :=
       fun e he => List.mem_of_getElem? he
     refine ⟨fun hc => ?_, fun l v hf => ?_, fun c' pc r v h hg => ?_⟩ <;>
       · have hm := hmem _ (by assumption)
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-        rcases hm with hm | hm | hm <;> cases hm
+        rcases hm with hm | hm <;> cases hm
   exact ⟨fun y => y = touchExecB ∨ y = touchStartB, touchStartB,
     ⟨touchExecB, Or.inl rfl, ⟨Nat.le_of_ble_eq_true rfl, rfl, fun i hi => by
         have hi1 : i < 1 := hi
@@ -284,7 +284,9 @@ theorem touchProgressB_erfuellbar :
         interval_cases i <;> interval_cases j
         exact ⟨⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩,
           ⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩⟩⟩, fun i hi => hclean i hi,
-      Or.inr ⟨1, 0, 0, Nat.le_of_ble_eq_true rfl, rfl⟩⟩, rfl, rfl⟩
+      Or.inr ⟨1, 0, 0, 0, Nat.le_of_ble_eq_true rfl, rfl, Nat.zero_lt_one,
+        ⟨Ev.ask 0 7, rfl, rfl, rfl, fun d h hh => by rcases hh with ⟨a, ha⟩ | ha <;> cases ha⟩⟩⟩,
+        rfl, rfl⟩
 
 /-- Program `0` sends one message on the link; program `1` receives it and then ends. -/
 def endingExecs (k : Nat) : Execution :=

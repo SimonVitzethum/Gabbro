@@ -110,13 +110,21 @@ theorem xBudget_temporal : Temporal xBudget := by
 /-- The budget run satisfies every guarantee but budgets. -/
 theorem xBudget_rest :
     Spatial xBudget ∧ Disjoint xBudget ∧ RaceFree xBudget ∧ Current xBudget ∧ NoLeak xBudget ∧ Confined xBudget ∧ LockDiscipline xBudget ∧ AskProvenance xBudget ∧ ConstTime xBudget (some 0) ∧ NoDownFlow xBudget ∧ CryptoHygiene xBudget ∧ Erasure xBudget (fun _ => false) := by
+  have hsize : ∀ a b s g o l k p, xBudget.Created a b s g o l k p →
+      0 < s ∧ b + s ≤ 2 ^ 64 := by
+    intro a b s g o l k p ha
+    obtain ⟨c, dur, _, heq⟩ := ha
+    have hc := xBudget_cases a _ heq
+    rcases hc with ⟨_, heq2⟩
+    cases heq2
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
     intro i h e a d hi
     have hc := xBudget_cases i _ hi
     rcases hc with ⟨_, heq⟩
     cases heq
-  · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
+  · refine ⟨hsize, ?_⟩
+    intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     obtain ⟨c, dur, _, heq⟩ := ha
     obtain ⟨c', dur', _, heq'⟩ := hb
     have ha0 : a = 0 := by
@@ -294,6 +302,12 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     LockDiscipline xWfBad ∧ AskProvenance xWfBad ∧ ConstTime xWfBad (some 0) ∧
     NoDownFlow xWfBad ∧ CryptoHygiene xWfBad ∧ Erasure xWfBad (fun _ => false) ∧
     BudgetsMet xWfBad (fun _ => some 0) := by
+  have hsize : ∀ a b s g o l k p, xWfBad.Created a b s g o l k p →
+      0 < s ∧ b + s ≤ 2 ^ 64 := by
+    intro a b s g o l k p ha
+    obtain ⟨c, dur, _, heq⟩ := ha
+    rw [xWfBad_event] at heq
+    cases heq
   refine ⟨?_, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, fun i _ _ _ _ _ _ hi => by rw [xWfBad_event] at hi; cases hi⟩
     intro i h e a d hi
@@ -316,7 +330,8 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
     obtain ⟨c, dur, _, heq⟩ := hca
     rw [xWfBad_event] at heq
     cases heq
-  · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
+  · refine ⟨hsize, ?_⟩
+    intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     obtain ⟨c, dur, _, heq⟩ := ha
     rw [xWfBad_event] at heq
     cases heq

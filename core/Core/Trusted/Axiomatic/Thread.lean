@@ -12,8 +12,10 @@ public import Core.Trusted.Axiomatic.OfEvents
    ended starts again from its entry in its starting domain, every word falls back to its durable contents, every lock is free, and every earlier question and answer
    is forgotten. Outside parties write any word of any cell they hold and touch any timing cell they share. The hardware may run instructions transiently between two
    of a context; that changes only the timing cell of its domain. A clock shows the wall clock of the ticks before it, and in a time-partitioned domain the time of
-   the ticks charged to that domain, each tick to the domain its context is in there. The runtime of the language is part of what an execution is: allocations take
-   fresh ranges and generations, a read returns an update of its word that every crash since may have kept (zero when there is none) and none that a later update,
+the ticks charged to that domain, each tick to the domain its context is in there. The runtime of
+the language is part of what an execution is: allocations take fresh ranges and the next generation
+at their base, as A gives it, a read returns an update of its word that every crash since may have
+kept (zero when there is none) and none that a later update,
    which certainly holds at the read, replaced along happens-before (writes to a word have no order beyond happens-before and the one order of sequentially
    consistent accesses; the rest is in `Runtime`), and a lock is held by one context at a time. Answers may arrive unasked, as in A; only an answer an effect cites
    is bound: `AuthIdx` gives it the newest answer to its question the context received since the last crash, and `AskProvenance` with `Current` check the cited
@@ -33,6 +35,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       base + t.reg size ≤ 2 ^ 64 →
       (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)) →
+      gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout)
@@ -132,6 +135,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) →
       base + t.reg size ≤ 2 ^ 64 →
       (∀ b n, x.durRegion = some (b, n) → base + t.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ t.reg size = n)) →
+      gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) →
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout)
@@ -405,7 +409,8 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
         p.2 = .crash ∨
       (∃ base size gen owner label purpose, p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
-        0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64) ∨
+        0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
+        gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1)) ∨
       (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
         x.LiveAt p.1 h.base h.gen) ∨
       (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧

@@ -51,7 +51,7 @@ inductive Visits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       Visits x code hw c t ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) u rest
   /-- A transient run, then on. -/
   | spec {t u : TCtl} {i pc n w ds : Nat} {sc : List TChoice} {evs rest : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → x.DomainAt c i dm → pc = t.pc →
+      t.owed = none → x.DomainAt c i dm → pc = t.pc → n ≤ hw.specWindow →
       TransientB x code hw c i [] [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w ds sc →
       Visits x code hw c t evs u rest →
       Visits x code hw c t ((i, .spec c pc n (hw.timingCell dm) w sc ds) :: evs) u rest

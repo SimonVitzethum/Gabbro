@@ -387,6 +387,19 @@ theorem runRaceFree_temporal : Temporal runRaceFree := by
     obtain ⟨rfl, _, _⟩ := runRaceFree_allocAt b base size2 gen o2 l2 k2 p2 hb
     rfl
 theorem runRaceFree_disjoint : Disjoint runRaceFree := by
+  have hsize : ∀ a b s g o l k p, runRaceFree.Created a b s g o l k p →
+      0 < s ∧ b + s ≤ 2 ^ 64 := by
+    intro a b s g o l k p ha
+    obtain ⟨c, dur, _, hev⟩ := ha
+    rcases runRaceFree_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+    · cases heq
+      exact ⟨by omega, by omega⟩
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+  refine ⟨hsize, ?_⟩
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne _ _
   obtain ⟨rfl, _, _⟩ := runRaceFree_allocAt a b1 s1 g1 o1 l1 k1 p1 ha
   obtain ⟨rfl, _, _⟩ := runRaceFree_allocAt b b2 s2 g2 o2 l2 k2 p2 hb
