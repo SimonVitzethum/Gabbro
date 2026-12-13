@@ -315,7 +315,7 @@ theorem reading_disjoint {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : M
     obtain ⟨halt, ⟨_, _, _, _, hrb⟩, _, _⟩ := reading_alloc hea'
     have hmsa := allSteps_at hms halt
     rw [hrb] at hmsa
-    obtain ⟨_, _, _, _, hpos, _, _, _⟩ := hmsa
+    obtain ⟨_, _, _, hpos, _, _, _⟩ := hmsa
     exact hpos
   have hpos2 : 0 < s2 := by
     obtain ⟨cb, db, yb, heb⟩ := hb
@@ -323,7 +323,7 @@ theorem reading_disjoint {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : M
     obtain ⟨hblt, ⟨_, _, _, _, hrb⟩, _, _⟩ := reading_alloc heb'
     have hmsb := allSteps_at hms hblt
     rw [hrb] at hmsb
-    obtain ⟨_, _, _, _, hpos, _, _, _⟩ := hmsb
+    obtain ⟨_, _, _, hpos, _, _, _⟩ := hmsb
     exact hpos
   rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
   · rcases disjoint_lt dom hms hlt ha hb h1 h2 with h | h
