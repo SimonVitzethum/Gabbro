@@ -165,7 +165,6 @@ structure State where
   dom : Ctx → Domain
   ended : Ctx → Bool
   events : List Event
-  answered : List Msg
   elapsed : Domain → Nat
   noncesSeen : List ((Loc × Nat) × Nat)
   keysUsed : List (Loc × Nat)
@@ -241,7 +240,6 @@ def State.empty (dom : Ctx → Domain) (dur : Option (Nat × Nat) := none) : Sta
   dom := dom
   ended := fun _ => false
   events := []
-  answered := []
   elapsed := fun _ => 0
   noncesSeen := []
   keysUsed := []
@@ -326,7 +324,7 @@ def Step.apply (s : State) : Step → State
         written := if ev.kind.writes then (c, ev.loc) :: s.written else s.written })
   | .send .. => s
   | .recv c m =>
-      { s with answered := s.answered ++ [m], received := s.received ++ [(c, m)],
+      { s with received := s.received ++ [(c, m)],
                prompted := if (c, m.qid) ∈ s.askedBy then s.prompted ++ [(c, m)] else s.prompted }
   | .grant c d cap _ =>
       { s with held := upd (upd s.held c ((s.held c).filter fun x => decide (x ≠ cap))) d (cap :: s.held d),
@@ -409,7 +407,6 @@ def Step.apply (s : State) : Step → State
         dom := s.startDom
         started := fun c => decide (c = 0)
         asked := []
-        answered := []
         received := []
         prompted := []
         askedBy := []

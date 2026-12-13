@@ -113,7 +113,7 @@ def boundsMetAt (decl : Decl) (s : State) (r : Step) : Prop :=
 def BoundsMet (decl : Decl) (init : State) (steps : Run) : Prop := AllSteps init steps (boundsMetAt decl)
 
 /-- No conjunct is decoration: every property is violated by some run, and one non-empty run satisfies
-    all trace guarantees together. -/
+    all trace guarantees together, and its run contains an access or an allocation step. -/
 def RefNonEmptyStatement : Prop :=
   (∃ init steps, ¬ MemorySafe init steps) ∧
   (∃ init steps, ¬ RaceFree init steps) ∧
@@ -130,6 +130,7 @@ def RefNonEmptyStatement : Prop :=
   (∃ decl init steps, ¬ BoundsMet decl init steps) ∧
   (∃ init steps, ¬ Faithful init steps) ∧
   (∃ decl dom dur steps, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
+    (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧
     MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
     ToctouFree (State.empty dom dur) steps ∧
     LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
@@ -204,8 +205,8 @@ def CrashConsistent (decl : Decl) (init : State) (steps : Run) : Prop :=
   AllSteps init steps (crashConsistentAt decl)
 
 /-- No conjunct is decoration: every new property is violated by some run, and one non-empty run
-    satisfies the original and the new guarantees together. Kept as a statement beside the original
-    so that each file stays below the size limit. -/
+    satisfies the original and the new guarantees together, its run containing an access or an
+    allocation step. Kept beside the original so that each file stays below the size limit. -/
 def RefNonEmptyStatement2 : Prop :=
   (∃ init steps, ¬ LockDiscipline init steps) ∧
   (∃ init steps, ¬ AskProvenance init steps) ∧
@@ -215,6 +216,7 @@ def RefNonEmptyStatement2 : Prop :=
   (∃ init steps, ¬ ClausesHold init steps) ∧
   (∃ decl init steps, ¬ BoundsMet decl init steps) ∧
   (∃ decl dom dur steps, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
+    (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧
     MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
     ToctouFree (State.empty dom dur) steps ∧
     LeakFree (State.empty dom dur) steps ∧ NoDownFlow (State.empty dom dur) steps ∧
