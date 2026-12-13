@@ -326,22 +326,26 @@ theorem stepsWithoutEndB_blocked_erfuellbar :
       rw [h1] at hi
       cases hi
   have hacts : (Execution.ofList [.ask 0 7] (fun _ => 0)).actsOf 0 = 0 := by
-    have hd : ∀ i, ¬ @Decidable.decide (∃ d, (Execution.ofList [.ask 0 7] (fun _ => 0)).event i =
-        some (.tick 0 d)) (Classical.propDecidable _) = true := by
-      intro i hdec
-      obtain ⟨d, hd2⟩ := decide_eq_true_iff.mp hdec
+    have hnot : ∀ i, ¬ ∃ d, (Execution.ofList [.ask 0 7] (fun _ => 0)).event i =
+        some (.tick 0 d) := by
+      intro i
       cases i with
       | zero =>
+        rintro ⟨d, hd2⟩
         have he : (Execution.ofList [.ask 0 7] (fun _ => 0)).event 0 = some (.ask 0 7) := rfl
         rw [he] at hd2
         injection hd2 with hcontra
         cases hcontra
       | succ i =>
+        rintro ⟨d, hd2⟩
         have he : (Execution.ofList [.ask 0 7] (fun _ => 0)).event (i + 1) = none := by
           show ([Ev.ask 0 7] : List Ev)[i + 1]? = none
           rw [List.getElem?_cons_succ, List.getElem?_nil]
         rw [he] at hd2
         cases hd2
+    have hd : ∀ i, ¬ @Decidable.decide (∃ d, (Execution.ofList [.ask 0 7] (fun _ => 0)).event i =
+        some (.tick 0 d)) (Classical.propDecidable _) = true :=
+      fun i hdec => hnot i ((@decide_eq_true_iff _ (Classical.propDecidable _)).mp hdec)
     unfold Execution.actsOf
     rw [show (Execution.ofList [.ask 0 7] (fun _ => 0)).size = 1 from rfl, List.range_one,
       List.filter_cons_of_neg (p := fun i => @Decidable.decide (∃ d,
