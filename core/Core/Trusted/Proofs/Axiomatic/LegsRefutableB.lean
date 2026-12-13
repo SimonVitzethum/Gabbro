@@ -83,11 +83,11 @@ theorem linkedExecs_notEnded : (linkedExecs 1).NotEnded 0 := by
       cases hi
 
 theorem linked_sysExec : SysExecB (fun k x => x = linkedExecs k) (fun _ _ => 0) 2 [oneLink] linkedExecs linkedDlv := by
-  have hne : (linkedExecs 1).NotEnded 0 := linkedExecs_notEnded
   refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi => ?_, fun k k' i i' j h h' _ => ?_,
     fun j idx c m hj he _ => ?_, fun k _ => k, fun k i j _ hij hj => ?_, fun k i j x h hx => ?_⟩
   · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
-    exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl, hne, rfl⟩
+    exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl,
+      fun i' hi' => absurd hi' (Nat.not_lt_zero i'), rfl⟩
   · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
     obtain ⟨_, rfl, rfl⟩ := linkedDlv_eq h'
     exact absurd hi (Nat.lt_irrefl 0)
@@ -299,19 +299,30 @@ theorem waitsOnB_notEnded_erfuellbar : ∃ (w : Wiring) (code : Code) (hw : Hw) 
   rw [h1] at hj
   cases hj
 
-/-- Satisfiable: a context whose only execution has one act and cannot extend in its execution set has
-    fewer than `n` acts and is counted by `StepsWithoutEndB` through its blockade. -/
+/-- Satisfiable: a context whose only execution has one act and cannot extend in its execution set to a
+    synchronising event or an owed touch has fewer than `n` acts and is counted by `StepsWithoutEndB`
+    through its deadlock. -/
 theorem stepsWithoutEndB_blocked_erfuellbar :
     ∃ (E : Execution → Prop) (dom0 : Ctx → Nat) (c : Ctx) (n : Nat) (h : List Execution),
-      StepsWithoutEndB E dom0 c n h ∧ ¬ ProgressEnabledB E (lastExec dom0 h) c ∧
+      StepsWithoutEndB E (fun _ => false) dom0 c n h ∧
+        ¬ ProgressEnabledB E (fun _ => false) (lastExec dom0 h) c ∧
         (lastExec dom0 h).actsOf c < n ∧ (lastExec dom0 h).event 0 = some (.ask c 7) := by
   have hblocked : ¬ ProgressEnabledB (fun x => x = Execution.ofList [.ask 0 7] (fun _ => 0))
-      (Execution.ofList [.ask 0 7] (fun _ => 0)) 0 := by
-    rintro ⟨y, -, hy, -, hsize, -⟩
-    rw [hy] at hsize
-    have hsz : (Execution.ofList [.ask 0 7] (fun _ => 0)).size = 1 := rfl
-    rw [hsz] at hsize
-    omega
+      (fun _ => false) (Execution.ofList [.ask 0 7] (fun _ => 0)) 0 := by
+    rintro ⟨y, rfl, -, -, hdisj⟩
+    have hnone : ∀ i, 1 ≤ i → (Execution.ofList [.ask 0 7] (fun _ => 0)).event i = none := by
+      intro i hi
+      cases i with
+      | zero => omega
+      | succ i =>
+        show ([Ev.ask 0 7] : List Ev)[i + 1]? = none
+        rw [List.getElem?_cons_succ, List.getElem?_nil]
+    rcases hdisj with ⟨i, hi, hadv⟩ | ⟨i, cell, w, hi, htev⟩
+    · obtain ⟨e, he, -, -, -⟩ := hadv
+      rw [hnone i hi] at he
+      cases he
+    · rw [hnone i hi] at htev
+      cases htev
   have hne : ∀ i, (Execution.ofList [.ask 0 7] (fun _ => 0)).event i ≠ some (.endCtx 0) := by
     intro i hi
     cases i with

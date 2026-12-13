@@ -224,15 +224,22 @@ def firstAnswer (q : Nat) (h : List Choice) : Option Nat :=
     | some (.env (.recv _ m)) => if m.qid = q then some m.payload else none
     | _ => none
 
-/-- Context `c` can progress in `u`: it can take a step of A that is not a lock wait, so a join, a lock
-    ticket that is not served and a forced exit whose victim holds a lock or a ticket block it. -/
+/-- Context `c` can progress in `u`: some continuation of `u` by steps of A, taking no crash, fault or
+    glitch, reaches a synchronising step of `c` (a handle passed on only if the receiver does not hold it
+    yet), as B's `ProgressEnabledB`. A context merely stalled behind another that can run on to unblock it
+    (a join whose worker can end, a lock whose holder can release, an answer the outside can give) is not
+    blocked; only a context in a deadlock cycle, from which no such continuation exists, is. -/
 def ProgressEnabled (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) : Prop :=
-  ∃ r v d cell w t, CStep code decl hw u (some (.act c r v d cell w)) t ∧ ∀ lk, r ≠ some (.lockWait c lk)
+  ∃ es u' st v d cell w t, ReachesBy (CStep code decl hw) u es u' ∧
+    (∀ e ∈ es, e ≠ some (.env .crash) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
+      ∀ c' pc r v' cap, e ≠ some (.glitch c' pc r v' cap)) ∧
+    CStep code decl hw u' (some (.act c (some st) v d cell w)) t ∧
+      st.synchronizes decl.outside = true ∧ st.givesFresh u'.ref
 
 /-- Context `c` has not ended in `h` and is counted as not ended: it has taken `n` steps, was forced out
-    (a context forced out before its own stop counts as not ended in time), or is blocked with no progressing
-    step, as B's `StepsWithoutEndB` counts; starving an enabled context is the fairness premise's affair, not
-    this event's. -/
+    (a context forced out before its own stop counts as not ended in time), or is deadlocked in the last
+    state, as B's `StepsWithoutEndB` counts; starving a context that could progress, and stalling the
+    context it waits for, are the fairness premise's affair, not this event's. -/
 def StepsWithoutEnd (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
   (n ≤ actsCount c h ∨ (∃ ch ∈ h, ∃ c₀ v d cell w, ch.1 = some (.act c₀ (some (.preempt c₀ c)) v d cell w)) ∨
     ¬ ProgressEnabled code decl hw (lastState u₀ h) c) ∧
@@ -241,8 +248,8 @@ def StepsWithoutEnd (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx
 /-- The probabilistic guarantees of `code` from `u₀` at level `ℓ`: the declared random weights are positive;
     and for every valid adversary letting each random answer arrive once per ask, ending and expected-step
     bounds hold up to the first crash or fault of memory (taken exactly when the hardware has them), every
-    private source is differentially private over the whole run (its sent messages with their times, and the
-    view with its enabled changes) against adversaries deciding from their view, and no such adversary
+    private source is differentially private over the whole run (its sent messages with their times, the
+    shared timing cells and the enabled changes) against adversaries deciding from their view, and no such adversary
     guesses a declared random secret above its declared probability over the whole run. -/
 def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, A.Valid code decl hw u₀ → A.OncePerAsk decl u₀ →
@@ -257,9 +264,13 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Na
         probOf decl u₀ A (fun h => T (sendsOf h, sendTimes hw h)) k ≤
           (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf h, sendTimes hw h)) k) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ ℓ → A'.Valid code decl hw u₀ → A'.OncePerAsk decl u₀ →
-      A'.Blind code decl hw u₀ ℓ → Neighbour u₀ q A A' → ∀ k (T : (List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat) × List ((Ctx → Prop) × Nat) → Prop),
-        probOf decl u₀ A (fun h => T (advView decl hw h, enabledChanges code decl hw u₀ ℓ h)) k ≤
-          (p : ℚ) / r * probOf decl u₀ A' (fun h => T (advView decl hw h, enabledChanges code decl hw u₀ ℓ h)) k) ∧
+      A'.Blind code decl hw u₀ ℓ → Neighbour u₀ q A A' →
+      ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
+        List ((Ctx → Prop) × Nat) → Prop),
+        probOf decl u₀ A (fun h => T (sendsOf h, sendTimes hw h, sharedSeen hw h,
+          enabledChanges code decl hw u₀ ℓ h)) k ≤
+          (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf h, sendTimes hw h, sharedSeen hw h,
+            enabledChanges code decl hw u₀ ℓ h)) k) ∧
     (∀ q p r b, decl.guess q = some (p, r, b) → decl.random q ≠ [] → A.Blind code decl hw u₀ ℓ →
       ∀ (G : (List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat) ×
           List ((Ctx → Prop) × Nat) → Nat) k,
