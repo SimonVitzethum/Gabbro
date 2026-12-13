@@ -60,23 +60,23 @@ theorem faultsMasked_refutable : ¬ FaultsMasked (fun x => x = faultOnly) (fun _
   exact hnf 0 0 1 List.getElem?_cons_zero
 
 /-- The empty execution. -/
-def emptyExec : Execution := ⟨0, fun _ => none, fun _ _ => False, fun _ _ => False, fun _ => 0, none⟩
+def noEventExec : Execution := ⟨0, fun _ => none, fun _ _ => False, fun _ _ => False, fun _ => 0, none⟩
 
 /-- The widened `FaultsMasked` (authority and control effects compared before a detection, and the grants,
     shares and creations of outside parties fixed in `envUpTo`) is satisfiable: on the singleton set of the
     empty execution the only faulty candidate is the empty execution itself, which is fault-free and masks
     itself. -/
-theorem FaultsMasked_erfuellbar : FaultsMasked (fun x => x = emptyExec) (fun _ => false) 0 none := by
+theorem FaultsMasked_erfuellbar : FaultsMasked (fun x => x = noEventExec) (fun _ => false) 0 none := by
   refine ⟨?_, ?_⟩
   · intro pt hp
     cases hp
   · intro x hx _
-    have hx' : x = emptyExec := hx
+    have hx' : x = noEventExec := hx
     subst hx'
-    refine ⟨emptyExec, rfl, ?_, ?_, ?_⟩
+    refine ⟨noEventExec, rfl, ?_, ?_, ?_⟩
     · intro i l v hi
       cases hi
-    · have hd : emptyExec.lastDetection none = none := rfl
+    · have hd : noEventExec.lastDetection none = none := rfl
       rw [hd]
     · intro c es es' hbd hti
       have hes : es = [] := by
