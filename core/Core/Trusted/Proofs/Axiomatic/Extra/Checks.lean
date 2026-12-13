@@ -206,8 +206,8 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     obtain ⟨f, hfn⟩ : ∃ f, evs[n]? = some f := by
       cases hfn : evs[n]? with
       | none =>
-        rw [List.getElem?_eq_none_iff.mpr (show evs.length ≤ n by omega)] at hfn
-        cases hfn
+        rw [List.getElem?_eq_none_iff] at hfn
+        exact absurd hfn (by omega)
       | some f =>
         exact ⟨f, rfl⟩
     rw [hfn] at hfit
