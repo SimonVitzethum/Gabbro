@@ -75,8 +75,12 @@ theorem viewS_some_exists (img : S.SImage) (ℓ : Nat) (e : S.SEv) :
       split
       · exact ⟨SEv.call k 0 [] r ps, rfl⟩
       · split
-        · exact ⟨SEv.call k 0 ((img.io.input n args).toList) r ps, rfl⟩
-        · exact ⟨SEv.call k 0 ((img.io.input n args).toList) 0
+        · rename_i houter hcond
+          simp only [hcond, ↓reduceIte]
+          exact ⟨SEv.call k 0 ((img.io.input n args).toList) r ps, rfl⟩
+        · rename_i houter hcond
+          simp only [hcond, ↓reduceIte]
+          exact ⟨SEv.call k 0 ((img.io.input n args).toList) 0
             (ps.map fun p => ⟨p.addr, []⟩), rfl⟩
   | flush k _ => exact ⟨SEv.flush k 0, rfl⟩
   | evict w => exact ⟨SEv.evict w, rfl⟩
