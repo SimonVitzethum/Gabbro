@@ -97,6 +97,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             intro c hcmem
             have hc0 : c = 0 := List.mem_singleton.mp hcmem
             subst hc0
+            show ¬ Done (impl M0 p0 h) 0 s
             exact not_done_p0 hf hc hu hpc1)
         refine ⟨s, _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _) (by intro hc; cases hc)
           htail, impl_lawful.1 s, ?_, hu⟩
@@ -139,15 +140,32 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           have eL : (((some sendLabel :: acc) ++ [some jumpLabel]).filter
                 (impl M0 p0 h).shown) ++ obs' =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++ obs' := by
-            rw [List.filter_cons_of_pos impl_shown_send, List.filter_cons_of_pos impl_shown_send,
-              List.filter_append, List.filter_cons_of_neg impl_shown_jump, List.filter_nil,
-              List.append_nil]
+            have step1 : ((some sendLabel :: (acc ++ [some jumpLabel])).filter
+                  (impl M0 p0 h).shown) =
+                some sendLabel :: ((acc ++ [some jumpLabel]).filter (impl M0 p0 h).shown) :=
+              List.filter_cons_of_pos impl_shown_send
+            have step2 : ((some sendLabel :: acc).filter (impl M0 p0 h).shown) =
+                some sendLabel :: (acc.filter (impl M0 p0 h).shown) :=
+              List.filter_cons_of_pos impl_shown_send
+            have step3 : ((some jumpLabel :: []).filter (impl M0 p0 h).shown) = [] :=
+              List.filter_cons_of_neg impl_shown_jump
+            rw [step1, step2, List.filter_append, step3, List.append_nil]
           have eR : (((some sendLabel :: acc) ++ (some jumpLabel :: ls)).filter
                 (impl M0 p0 h).shown) =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (ls.filter (impl M0 p0 h).shown) := by
-            rw [List.filter_cons_of_pos impl_shown_send, List.filter_cons_of_pos impl_shown_send,
-              List.filter_append, List.filter_cons_of_neg impl_shown_jump, List.cons_append]
+            have step1 : ((some sendLabel :: (acc ++ (some jumpLabel :: ls))).filter
+                  (impl M0 p0 h).shown) =
+                some sendLabel :: ((acc ++ (some jumpLabel :: ls)).filter
+                  (impl M0 p0 h).shown) :=
+              List.filter_cons_of_pos impl_shown_send
+            have step2 : ((some sendLabel :: acc).filter (impl M0 p0 h).shown) =
+                some sendLabel :: (acc.filter (impl M0 p0 h).shown) :=
+              List.filter_cons_of_pos impl_shown_send
+            have step3 : ((some jumpLabel :: ls).filter (impl M0 p0 h).shown) =
+                (ls.filter (impl M0 p0 h).shown) :=
+              List.filter_cons_of_neg impl_shown_jump
+            rw [step1, step2, List.filter_append, step3, List.cons_append]
           rw [eL, eR]
           exact hoist_append_left hhoist'
         · -- receive stands in the unit
@@ -192,10 +210,22 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (([some (.env .crash, false)]).filter (impl M0 p0 h).shown ++
                   (ls.filter (impl M0 p0 h).shown)) := by
-            rw [List.filter_cons_of_pos impl_shown_send, List.filter_cons_of_pos impl_shown_send,
-              List.filter_append, List.filter_cons_of_pos impl_shown_crash,
-              List.filter_cons_of_pos impl_shown_crash, List.filter_nil, List.cons_append,
-              List.cons_append, List.nil_append]
+            have step1 : ((some sendLabel ::
+                (acc ++ (some (.env .crash, false) :: ls))).filter (impl M0 p0 h).shown) =
+                some sendLabel :: ((acc ++ (some (.env .crash, false) :: ls)).filter
+                  (impl M0 p0 h).shown) :=
+              List.filter_cons_of_pos impl_shown_send
+            have step2 : ((some sendLabel :: acc).filter (impl M0 p0 h).shown) =
+                some sendLabel :: (acc.filter (impl M0 p0 h).shown) :=
+              List.filter_cons_of_pos impl_shown_send
+            have step3 : ((some (.env .crash, false) :: ls).filter (impl M0 p0 h).shown) =
+                some (.env .crash, false) :: (ls.filter (impl M0 p0 h).shown) :=
+              List.filter_cons_of_pos impl_shown_crash
+            have step4 : (([some (.env .crash, false)]).filter (impl M0 p0 h).shown) =
+                [some (.env .crash, false)] :=
+              List.filter_cons_of_pos impl_shown_crash
+            rw [step1, step2, List.filter_append, step3, step4, List.cons_append,
+              List.cons_append]
           rw [eR]
           exact hoist_append_left (hoist_append_left hhoist')
         · -- write-back stands in the unit
@@ -235,7 +265,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             rfl
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some (.spec 0 pc n 0 0 sc ds, false)) from
-              Or.inr ⟨impl_actor_spec, Or.inr (Or.inr (Or.inl impl_probe_spec))⟩)
+              Or.inr ⟨impl_actor_spec, Or.inr (Or.inl impl_probe_spec)⟩)
           have hup1 := hcontrib ▸ hup'
           have hpcu : (u.ctl 0).pc = 1 := by
             have hk := hpcKeep (Or.inr (Or.inr (Or.inl ⟨pc, n, sc, ds, rfl⟩)))
@@ -296,12 +326,10 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     induction N using Nat.strong_induction_on with
     | _ N ihN =>
         intro ls s t hlen hu hpath
-        rcases Path.inv hpath with ⟨h1, rfl⟩ | ⟨l', u, ls', hls, hstep, -, hpathrest⟩
+        rcases Path.inv hpath with ⟨rfl, rfl⟩ | ⟨l', u, ls', hls, hstep, -, hpathrest⟩
         · exact ⟨s, [], IRun.nil s (fun c hc => by cases hc), impl_lawful.1 s, Hoist.refl [],
             hu⟩
-        · injection hls with hl1 hls2
-          subst hl1
-          subst hls2
+        · subst hls
           obtain ⟨hu', hform, hsendPc, hjumpPc, -, -, -⟩ :=
             implStep_p0_class hf hc hu hstep
           have hlen' : ls'.length < N := by
