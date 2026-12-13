@@ -182,16 +182,20 @@ def Ev.renamed (θ : Nat → Nat) : Ev → Ev
   | .preempt c c' hs => .preempt c c' (hs.map (Handle.renamed θ))
   | e => e
 
-/-- Determinism up to renaming of allocation instances: with the same inputs from outside each start
-    (as far as both go), some injective renaming of the start's instances makes every context run the
-    same course (one a prefix of the other until a crash cuts one short; the same under the renaming
+/-- Under the injective renaming `θ` of the instances of `x`, the inputs from outside the start `n` of
+    `x` and `y` agree as far as both go. -/
+def InputsAgree (outside : Ctx → Bool) (x y : Execution) (n : Nat) (θ : Nat → Nat) : Prop :=
+  Function.Injective θ ∧ ∀ c vs vs', x.InputViewIn outside c n vs → y.InputViewIn outside c n vs' →
+    (vs.map (Option.map (Ev.renamed θ))) <+: vs' ∨ vs' <+: (vs.map (Option.map (Ev.renamed θ)))
+
+/-- Determinism up to renaming of allocation instances: when some injective renaming of a start's
+    instances makes the inputs from outside agree (as far as both go), some such renaming also makes
+    every context run the same course (one a prefix of the other until a crash cuts one short; the same
     when both end every context without a crash). A clock value is input; a received base or generation
     is neither input nor course; a program allocation's success or failure is course, an outside
     allocation's is input. Interleaving, crash points and where memory fails change nothing else. -/
 def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
-  ∀ x y, E x → E y → ∀ n, ∃ θ : Nat → Nat, Function.Injective θ ∧
-    (∀ c vs vs', x.InputViewIn outside c n vs → y.InputViewIn outside c n vs' →
-      (vs.map (Option.map (Ev.renamed θ))) <+: vs' ∨ vs' <+: (vs.map (Option.map (Ev.renamed θ)))) ∧
+  ∀ x y, E x → E y → ∀ n, (∃ θ, InputsAgree outside x y n θ) → ∃ θ, InputsAgree outside x y n θ ∧
     ∀ c es es', x.CourseIn outside c n es → y.CourseIn outside c n es' →
       ((es.map (Ev.renamed θ)) <+: es' ∨ es' <+: (es.map (Ev.renamed θ))) ∧
       (x.Complete outside → y.Complete outside → (∀ i, x.event i ≠ some .crash) →
