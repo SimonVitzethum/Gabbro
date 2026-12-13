@@ -351,7 +351,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                       (impl M0 p0 h).shown ++ os2)).filter
                     (impl M0 p0 h).visible =
                     [some sendLabel, some sendLabel] ++
-                      os2.filter (impl M0 p0 h).visible := rfl
+                      os2.filter (impl M0 p0 h).visible) := rfl
                 have h2 : some (noiseLabel 0 1) ∈
                     [some sendLabel, some sendLabel] ++
                       os2.filter (impl M0 p0 h).visible :=
@@ -405,7 +405,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                     (impl M0 p0 h).shown ++ os2)).filter
                   (impl M0 p0 h).visible =
                   [some sendLabel, some sendLabel] ++
-                    os2.filter (impl M0 p0 h).visible := rfl
+                    os2.filter (impl M0 p0 h).visible) := rfl
               have h2 : some (noiseLabel 0 1) ∈
                   [some sendLabel, some sendLabel] ++
                     os2.filter (impl M0 p0 h).visible :=
@@ -448,7 +448,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                     (impl M0 p0 h).shown ++ os2)).filter
                   (impl M0 p0 h).visible =
                   [some sendLabel, some sendLabel] ++
-                    os2.filter (impl M0 p0 h).visible := rfl
+                    os2.filter (impl M0 p0 h).visible) := rfl
               have h2 : some (noiseLabel 0 1) ∈
                   [some sendLabel, some sendLabel] ++
                     os2.filter (impl M0 p0 h).visible :=
