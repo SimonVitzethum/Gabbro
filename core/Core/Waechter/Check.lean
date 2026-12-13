@@ -231,7 +231,8 @@ private meta def stateMachineErrors (env : Environment) (decls : Array Name) : M
     | some (.defnInfo d) =>
       if hasDuplicateCoreType (explicitBinderTypes d.type) then
         let isPropResult ← Lean.Meta.forallTelescope d.type fun _ result =>
-          tryCatchRuntimeEx (Lean.Meta.isProp result) fun _ => pure false
+          if result.isProp then pure true
+          else tryCatchRuntimeEx (Lean.Meta.isProp result) fun _ => pure false
         if isPropResult then
           errors := errors.push s!"{name} in {mod} relates two values of one type of Core: states and steps live only on A, B and libAB"
     | _ => pure ()
@@ -254,7 +255,10 @@ elab "#check_core" : command => do
         if imported.header.modules[i.toNat]!.module == `Core then
           acc.push s!"declaration {n} in the package root Core.lean: the root holds only imports and #check_core, so that every declaration stands in an audited module"
         else acc
-    | none => acc
+    | none =>
+        -- A constant without a module index was declared in the root module itself
+        -- during this elaboration (imported constants all carry their module index).
+        acc.push s!"declaration {n} in the package root Core.lean: the root holds only imports and #check_core, so that every declaration stands in an audited module"
   let scans := (sourceBatches sources).map fun batch =>
     Task.spawn fun _ => batch.map fun source => (source, auditSource imported source)
   let (hygiene, reached) := packageErrors sources
