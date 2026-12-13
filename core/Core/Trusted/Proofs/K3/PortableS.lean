@@ -56,18 +56,16 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
     congr 1 <;> funext i <;>
       simp only [Function.comp_apply, STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord,
         List.getElem?_cons_succ]
-  cases h0 : (fun i => match S.STrace.thread ((s, e) :: tr) i with
-    | some k => if S.STrace.ctx ((s, e) :: tr) img i k = some c then
-        S.stepRecord img ((s, e) :: tr) i else none
-    | none => none) 0 with
-  | none =>
-      simp only [h0]
-      exact hmap
+  simp only []
+  generalize h0 : (match S.STrace.thread ((s, e) :: tr) 0 with
+    | some k => if S.STrace.ctx ((s, e) :: tr) img 0 k = some c then
+        S.stepRecord img ((s, e) :: tr) 0 else none
+    | none => none) = x
+  cases x with
+  | none => exact hmap
   | some b =>
-      simp only [h0]
       congr 1
       exact hmap
-
 /-- Transfer of a run of the image of `p0` across hardware agreeing on crashes: executions, the
     output call and crashes are kept, transient runs, samples, evictions and outside reads are
     dropped, and behaviour and environment steps are unchanged. -/
