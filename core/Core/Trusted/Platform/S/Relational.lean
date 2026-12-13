@@ -51,6 +51,7 @@ def envIn (low : Bool) (ℓ : Nat) (tr : STrace) : List (Nat × SEv) :=
     | some (_, SEv.sampled src _) => if low then some (i, .sampled src 0) else none
     | some (_, SEv.evict w) => if low then some (i, .evict w) else none
     | some (_, SEv.flushDone k a) => if low then some (i, .flushDone k a) else none
+    | some (_, SEv.offer k n args) => if low then some (i, .offer k n args) else none
     | _ => none
 
 /-- The step shows only observations of the microarchitecture: a transient run or a sample of a party sharing the

@@ -193,24 +193,6 @@ def sessionWalkStarts (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Op
     | none => false
 
 open Classical in
-/-- The session steps of the end `e` (program, channel, peer program, peer channel) of a link, as that end sees
-    them in its own trace: its outputs on the channel, with its side as direction, and its inputs on the
-    channel, with the other direction and the question of the peer's send delivered there. -/
-noncomputable def endViewS (imgs : Nat → SImage) (trs : Nat → STrace) (dlv : Nat → Nat → Option Nat)
-    (e : Nat × Nat × Nat × Nat) (side : Bool) : List (Bool × Nat) :=
-  (List.range (trs e.1).length).filterMap fun i => match (trs e.1)[i]? with
-    | some (_, SEv.call _ n args _ _) => match (imgs e.1).io.output n args with
-      | some (ch, q, _) => if ch = e.2.1 then some (side, q) else none
-      | none =>
-        if h : (imgs e.1).io.input n args = some e.2.1 ∧
-            ∃ i', dlv e.2.2.1 i' = some i ∧ ∃ v, SendsOn (imgs e.2.2.1) (trs e.2.2.1) i' e.2.2.2 v then
-          match (trs e.2.2.1)[Classical.choose h.2]? with
-          | some (_, SEv.call _ n' args' _ _) => ((imgs e.2.2.1).io.output n' args').map fun o => (!side, o.2.1)
-          | _ => none
-        else none
-    | _ => none
-
-open Classical in
 /-- The session steps of the end `e`, segmented at the crashes that restart a session: its own program's
     crash is a marker (`none`), and the first input of a message the peer sent after a crash of the peer
     is preceded by a marker and kept as the new stretch's first step. Each stretch between crashes is

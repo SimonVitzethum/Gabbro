@@ -98,6 +98,8 @@ structure SysIO where
   keeps : GReg → Bool := fun _ => true
   /-- Whether a call keeps the flags; otherwise the host may set them as it sets a register it does not keep. -/
   keepsFlags : Bool := true
+  /-- The calls that block before they answer (a blocking input or output): the thread waits until an outside act makes exactly this call ready (`SStep.outsideOffer`); the host keeps this classification (`OsOk.blocksAgree`). -/
+  blocks : Nat → List Nat → Bool := fun _ _ => false
 
 /-- Labels are sets of compartments, one per bit: data of label `a` may flow to a party of label `b` when every
     compartment of `a` is one of `b`; data computed from two values carries both their compartments (`|||`). -/
@@ -216,9 +218,6 @@ def STrace.access (tr : STrace) (img : SImage) (i : Nat) : Option SAccess :=
         else read64 s.mem (t.addr o)), true, true⟩
     | _ => none
   | _ => none
-
-/-- The bytes `[a, a + 8)` and `[b, b + 8)` overlap. -/
-def overlap8 (a b : Nat) : Prop := a < b + 8 ∧ b < a + 8
 
 /-- The stores thread `k` put into its buffer in the steps `[a, n)`: one per store instruction, and those of
     the operating system with each of its system calls. -/

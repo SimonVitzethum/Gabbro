@@ -59,7 +59,8 @@ inductive SpecStep where
     outside the program wrote a byte, a party outside the program read a byte (a device reading by DMA, the
     host reading a mapped page), a party sharing the core sampled a word the core still holds from a source
     (buffer sampling needs no victim at a load), a division of thread `k` faulted and the host ended the
-    program, or an issued flush of thread `k` completed (its line written back to durable memory). -/
+    program, an issued flush of thread `k` completed (a word of its line written back to durable memory), or
+    an outside act made the blocking call of thread `k` ready (its number and arguments). -/
 inductive SEv where
   | exec (k rip : Nat)
   | drain (k : Nat) (p : Pending)
@@ -76,6 +77,7 @@ inductive SEv where
   | trap (k : Nat)
   | flushDone (k addr : Nat)
   | wait (k : Nat)
+  | offer (k n : Nat) (args : List Nat)
 
 /-- The thread after a row of the target table: `rcx`, `r11` and the flags as `u` gives them, `d` holds `v`. -/
 def Thread.afterRow (t : Thread) (u : Nat × Nat × Flags) (d : GReg) (v : Nat) : Thread :=
@@ -172,15 +174,15 @@ def SpecStep.Fits (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat �
   | .redirect _ => hw.specFollowsCode = false
   | .sls => ∃ k, code t.rip = some (.jmp k)
   | .branch target => ∃ cc k, code t.rip = some (.jcc cc k) ∧ (target = k ∨ target = t.rip + 1)
-  | .bypass _ => hw.doit = false ∧ ∃ d o, code t.rip = some (.load d o)
+  | .bypass _ => hw.doit = false ∧ ∃ d o, code t.rip = some (.load d o) ∧ o.encodable = true
   | .skip => code t.rip = some .mfence
-  | .sample src => (∃ d o v, code t.rip = some (.load d o) ∧ samp (some (t.addr o)) src = some v) ∨
-      ∃ o r v, (code t.rip = some (.xchg o r) ∨ code t.rip = some (.cmpxchg o r)) ∧ samp (some (t.addr o)) src = some v
-  | .xchg => ∃ o r, code t.rip = some (.xchg o r)
-  | .cmpxchg => ∃ o r, code t.rip = some (.cmpxchg o r)
-  | .clflush => ∃ o, code t.rip = some (.clflush o)
+  | .sample src => (∃ d o v, code t.rip = some (.load d o) ∧ o.encodable = true ∧ v < 2 ^ 64 ∧ samp (some (t.addr o)) src = some v) ∨
+      ∃ o r v, (code t.rip = some (.xchg o r) ∨ code t.rip = some (.cmpxchg o r)) ∧ o.encodable = true ∧ v < 2 ^ 64 ∧ samp (some (t.addr o)) src = some v
+  | .xchg => ∃ o r, code t.rip = some (.xchg o r) ∧ o.encodable = true
+  | .cmpxchg => ∃ o r, code t.rip = some (.cmpxchg o r) ∧ o.encodable = true
+  | .clflush => ∃ o, code t.rip = some (.clflush o) ∧ o.encodable = true
   | .divFault qs vs => ∃ r q v, code t.rip = some (.div r) ∧
-      ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) ∧ samp none qs = some q ∧
+      ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) ∧ q < 2 ^ 64 ∧ v < 2 ^ 64 ∧ samp none qs = some q ∧
       samp none vs = some v
   | .pastCall => code t.rip = some .syscall
 
@@ -209,7 +211,7 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       Transient code hw samp start { t with rip := target } m sc rest →
       Transient code hw samp start t m (.branch target :: sc) ((4, t.rip, if cc.holds t.flags then 1 else 0) :: rest)
   | bypass {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} (nb : Nat) :
-      hw.doit = false → code t.rip = some (.load d o) →
+      hw.doit = false → code t.rip = some (.load d o) → o.encodable = true →
       Transient code hw samp start (t.set d (read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o))).next m sc rest →
       Transient code hw samp start t m (.bypass nb :: sc) ((0, t.addr o, 0) ::
         (3, read64 ((t.buf.take nb).foldl (fun m p => p.apply m) m) (t.addr o), 0) ::
@@ -222,19 +224,19 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       buffers of the core. -/
   | sample {t : Thread} {m : Bytes} {d : GReg} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} (src : Src)
       (v : Nat) :
-      code t.rip = some (.load d o) → samp (some (t.addr o)) src = some v →
+      code t.rip = some (.load d o) → o.encodable = true → v < 2 ^ 64 → samp (some (t.addr o)) src = some v →
       Transient code hw samp start (t.set d (word v)).next m sc rest →
       Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, 0) ::
         (lineWords (t.view m) (t.addr o) ++ rest))
   /-- A locked instruction runs transiently on the thread's view of memory whatever its buffer holds, which it
       takes in with its own write: `lock` is no speculation barrier. -/
   | xchgBuf {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
-      code t.rip = some (.xchg o r) →
+      code t.rip = some (.xchg o r) → o.encodable = true →
       Transient code hw samp start { (t.set r (read64 (t.view m) (t.addr o))).next with buf := [] }
         (write64 (t.view m) (t.addr o) (t.reg r)) sc rest →
       Transient code hw samp start t m (.xchg :: sc) ((SInstr.xchg o r).micro t (t.view m) ++ rest)
   | cmpxchgBuf {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
-      code t.rip = some (.cmpxchg o r) →
+      code t.rip = some (.cmpxchg o r) → o.encodable = true →
       Transient code hw samp start
         (if word (read64 (t.view m) (t.addr o)) = word (t.reg .rax) then
           { t.next with flags := cmpFlags (t.reg .rax) (read64 (t.view m) (t.addr o)), buf := [] }
@@ -245,14 +247,14 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       Transient code hw samp start t m (.cmpxchg :: sc) ((SInstr.cmpxchg o r).micro t (t.view m) ++ rest)
   /-- `clflush` is no speculation barrier: it touches its line and the run goes on. -/
   | clflush {t : Thread} {m : Bytes} {o : Mem} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} :
-      code t.rip = some (.clflush o) → Transient code hw samp start t.next m sc rest →
+      code t.rip = some (.clflush o) → o.encodable = true → Transient code hw samp start t.next m sc rest →
       Transient code hw samp start t m (.clflush :: sc) ((0, t.addr o, 0) :: rest)
   /-- A division that faults (by zero, or a quotient too wide) goes on transiently with a quotient and a remainder
       from the sources the script names (a stale quotient is forwarded, or zero). -/
   | divFault {t : Thread} {m : Bytes} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)} (qs vs : Src)
       (q v : Nat) :
       code t.rip = some (.div r) → ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) →
-      samp none qs = some q → samp none vs = some v →
+      q < 2 ^ 64 → v < 2 ^ 64 → samp none qs = some q → samp none vs = some v →
       Transient code hw samp start ((t.set .rax q).set .rdx v).next m sc rest →
       Transient code hw samp start t m (.divFault qs vs :: sc) ((SInstr.div r).micro t m ++ rest)
 
@@ -269,14 +271,14 @@ inductive Transient (code : Nat → Option SInstr) (hw : SHw) (samp : Option Nat
       sampling reach locked reads too. -/
   | xchgSample {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)}
       (src : Src) (v : Nat) :
-      code t.rip = some (.xchg o r) → samp (some (t.addr o)) src = some v →
+      code t.rip = some (.xchg o r) → o.encodable = true → v < 2 ^ 64 → samp (some (t.addr o)) src = some v →
       Transient code hw samp start { (t.set r (word v)).next with buf := [] }
         (write64 (t.view m) (t.addr o) (t.reg r)) sc rest →
       Transient code hw samp start t m (.sample src :: sc) ((0, t.addr o, 0) :: (3, v, t.reg r) ::
         (lineWords (t.view m) (t.addr o) ++ rest))
   | cmpxchgSample {t : Thread} {m : Bytes} {o : Mem} {r : GReg} {sc : List SpecStep} {rest : List (Nat × Nat × Nat)}
       (src : Src) (v : Nat) :
-      code t.rip = some (.cmpxchg o r) → samp (some (t.addr o)) src = some v →
+      code t.rip = some (.cmpxchg o r) → o.encodable = true → v < 2 ^ 64 → samp (some (t.addr o)) src = some v →
       Transient code hw samp start
         (if word v = word (t.reg .rax) then { t.next with flags := cmpFlags (t.reg .rax) v, buf := [] }
           else { (t.set .rax v).next with flags := cmpFlags (t.reg .rax) v, buf := [] })
