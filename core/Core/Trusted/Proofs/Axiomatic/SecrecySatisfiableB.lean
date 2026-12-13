@@ -135,10 +135,19 @@ theorem changesB_range_top {g : Nat → (Ctx → Prop) × Nat} {F T : Ctx → Pr
         subst hx
         exact h0) ⟨(T, (g 1).2), [(F, (g (m + 2)).2)], hmid, hne⟩, hmid]
 
+/-- The observer time at level `0` with nothing isolated is the wall time, as in `obsTimeA_aHw`. -/
+theorem obsTime_secWall (x : Execution) (j : Nat) :
+    x.obsTime secWall (fun _ => false) (fun _ => 0) 0 j = secWall (x.timelineBefore j) := by
+  unfold Execution.obsTime
+  rw [if_neg]
+  intro h
+  exact Bool.false_ne_true (h 0 rfl)
+
 open Classical in
 /-- The change list of the empty secret prefix. -/
 theorem enabledChangesB_secExec_zero :
-    (secExec 0).enabledChangesB secZeroE (fun _ => false) secWall = [(enF, 0)] := by
+    (secExec 0).enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 = [(enF, 0)] := by
+  simp only [Execution.enabledChangesB, obsTime_secWall]
   show changesB ((List.range (0 + 1)).map _) = [(enF, 0)]
   rw [changesB_map_range_const_le _ (fun j hj => by
     have hj0 : j = 0 := by omega
@@ -148,7 +157,8 @@ theorem enabledChangesB_secExec_zero :
 
 /-- The change list of an interior secret prefix: the enabled set is constant throughout. -/
 theorem enabledChangesB_secExec_mid {j : Nat} (h0 : 1 ≤ j) (h4 : j ≤ 4) :
-    (secExec j).enabledChangesB secZeroE (fun _ => false) secWall = [(enF, 0), (enT, 0)] := by
+    (secExec j).enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 = [(enF, 0), (enT, 0)] := by
+  simp only [Execution.enabledChangesB, obsTime_secWall]
   show changesB ((List.range (j + 1)).map _) = [(enF, 0), (enT, 0)]
   rw [changesB_range_mid h0 (enEntry_sec_zero j)
     (fun t ht1 ht2 => enEntry_sec_mid ht1 (by have ht2' : t ≤ j := ht2; omega)) enT_ne_enF]
@@ -156,7 +166,8 @@ theorem enabledChangesB_secExec_mid {j : Nat} (h0 : 1 ≤ j) (h4 : j ≤ 4) :
 
 /-- The change list of the longest secret prefix: at its end no further prefix is offered, at time `96`. -/
 theorem enabledChangesB_secExec_top :
-    (secExec 5).enabledChangesB secZeroE (fun _ => false) secWall = [(enF, 0), (enT, 0), (enF, 96)] := by
+    (secExec 5).enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 = [(enF, 0), (enT, 0), (enF, 96)] := by
+  simp only [Execution.enabledChangesB, obsTime_secWall]
   show changesB ((List.range (5 + 1)).map _) = [(enF, 0), (enT, 0), (enF, 96)]
   rw [changesB_range_top (by omega : (2 : Nat) ≤ 5) (enEntry_sec_zero 5)
     (fun t ht1 ht2 => enEntry_sec_mid ht1 (by omega)) (enEntry_sec_top 5) enT_ne_enF]
@@ -164,7 +175,8 @@ theorem enabledChangesB_secExec_top :
 
 /-- The change list of the empty zeroed prefix. -/
 theorem enabledChangesB_zeroExec_zero :
-    (zeroExec 0).enabledChangesB secZeroE (fun _ => false) secWall = [(enF, 0)] := by
+    (zeroExec 0).enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 = [(enF, 0)] := by
+  simp only [Execution.enabledChangesB, obsTime_secWall]
   show changesB ((List.range (0 + 1)).map _) = [(enF, 0)]
   rw [changesB_map_range_const_le _ (fun j hj => by
     have hj0 : j = 0 := by omega
@@ -174,7 +186,8 @@ theorem enabledChangesB_zeroExec_zero :
 
 /-- The change list of an interior zeroed prefix. -/
 theorem enabledChangesB_zeroExec_mid {j : Nat} (h0 : 1 ≤ j) (h2 : j ≤ 2) :
-    (zeroExec j).enabledChangesB secZeroE (fun _ => false) secWall = [(enF, 0), (enT, 0)] := by
+    (zeroExec j).enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 = [(enF, 0), (enT, 0)] := by
+  simp only [Execution.enabledChangesB, obsTime_secWall]
   show changesB ((List.range (j + 1)).map _) = [(enF, 0), (enT, 0)]
   rw [changesB_range_mid h0 (enEntry_zero_zero j)
     (fun t ht1 ht2 => enEntry_zero_mid ht1 (by have ht2' : t ≤ j := ht2; omega)) enT_ne_enF]
@@ -182,7 +195,8 @@ theorem enabledChangesB_zeroExec_mid {j : Nat} (h0 : 1 ≤ j) (h2 : j ≤ 2) :
 
 /-- The change list of the longest zeroed prefix, at time `96` as the secret one. -/
 theorem enabledChangesB_zeroExec_top :
-    (zeroExec 3).enabledChangesB secZeroE (fun _ => false) secWall = [(enF, 0), (enT, 0), (enF, 96)] := by
+    (zeroExec 3).enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 = [(enF, 0), (enT, 0), (enF, 96)] := by
+  simp only [Execution.enabledChangesB, obsTime_secWall]
   show changesB ((List.range (3 + 1)).map _) = [(enF, 0), (enT, 0), (enF, 96)]
   rw [changesB_range_top (by omega : (2 : Nat) ≤ 3) (enEntry_zero_zero 3)
     (fun t ht1 ht2 => enEntry_zero_mid ht1 (by omega)) (enEntry_zero_top 3) enT_ne_enF]
