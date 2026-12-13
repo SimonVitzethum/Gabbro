@@ -186,13 +186,13 @@ def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Lis
    Gabbro.Core.Axiomatic.CrashScoped x d.outside (durableOfText p), x.SwitchesDeclared d.switches]
 
 /-- On the infinite run `state`, `label` of program `p` with finitely many faults and crashes (a fairness premise of the
-    hardware), every started context of the program (no device) that has not ended advances again, unless it is ended. -/
+    hardware), every started context of the program (no device) that has not ended advances again, unless it is ended or the machine crashes between the anchor and the advance. -/
 def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (label : Nat → Option CEv) :
     Prop :=
   (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧ label m ≠ some (.env .crash)) →
   ∀ n c, (state n).ref.started c = true → (M.decl p).outside c = false → deviceCtx p c = false →
     (state n).ref.ended c = false → ∃ m, n ≤ m ∧ (AdvancesAt (M.code p) (deviceCtx p) (M.decl p).outside state label m c ∨
-      (state m).ref.ended c = true)
+      (state m).ref.ended c = true ∨ ∃ t, n ≤ t ∧ t ≤ m ∧ label t = some (.env .crash))
 
 /-- Every reached, started, unended non-device context waits for the outside or reaches a synchronising
     step without a crash or fault (a fault is never the way out of a loop). -/

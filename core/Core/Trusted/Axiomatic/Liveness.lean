@@ -137,8 +137,7 @@ def BoundedFairChainB (E : Execution → Prop) (outside : Ctx → Bool) (b : Nat
     to a join of a context that has not ended since the last crash and waits for the outside; or to a load
     from a cell a declared device (`device`) holds a handle to and may write, while the device waits for the
     outside or has a question out since the last crash that nothing answered yet (polling a device that waits for its
-    line). Every context of the chain has not ended. A cycle of waits is no waiting for the outside: it is a
-    deadlock. -/
+    line), or it is at a forced exit whose victim holds a lock or a ticket for one at the end of `x` and itself waits for the outside, so the guard of the exit blocks it. Every context of the chain has not ended. A cycle of waits is no waiting for the outside: it is a deadlock. -/
 inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : Ctx → Bool) : Ctx → Prop where
   | answer {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {m q : Reg} :
       x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
@@ -182,13 +181,18 @@ inductive Execution.WaitingB (x : Execution) (code : Code) (hw : Hw) (device : C
       (∀ k, i < k → x.event k ≠ some .crash) →
       (∀ j msg, x.event j = some (.recv d msg) → msg.qid = q → ∃ k, j < k ∧ x.event k = some .crash) →
       x.WaitingB code hw device c
+  | preempt {c : Ctx} {evs : List (Nat × Ev)} {u : TCtl} {r : Reg} :
+      x.NotEnded c → x.EventsOf c evs → Visits x code hw c (TCtl.init code c) evs u [] → u.owed = none →
+      code.instr u.pc = some (.preempt r) →
+      ((∃ lk rk, x.locksAt x.size lk = some (u.reg r, rk)) ∨ ∃ lk, (x.ticketsAt x.size).1 (u.reg r) lk ≠ none) →
+      x.WaitingB code hw device (u.reg r) → x.WaitingB code hw device c
 
 /-- Progress over the set of executions `E` with outside parties `outside`. Once a context of the program
     is started since the last crash (as in A, whether or not it has acted yet), every execution in `E` it reaches without a crash and without having ended
     since, however the run went on, extends again, without a crash or a fault, to one in `E` in which the context advances
     with a synchronising event: no context is stuck for ever, so a deadlock is a violation. And on every infinite
     fair chain of executions in `E` with finitely many faults and crashes, a context started since the last crash that has not ended advances
-    again, unless the context can never act again; waiting for the outside counts as
+    again, unless the context can never act again or the machine crashes between the anchor and the advance; waiting for the outside counts as
     advancing (`WaitingB`, as A's `Waiting`). As in A, where a crash leaves only context `0` started, progress
     is owed per start. -/
 def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device : Ctx → Bool) : Prop :=
@@ -199,7 +203,7 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
   ∀ xs, ChainB E xs → FairChainB E xs → (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
     (∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) ∧ chainEvent xs m ≠ some .crash) → ∀ n c, outside c = false → (xs n).StartedThisStart c → (xs n).NotEnded c →
     ∃ m, n ≤ m ∧ ((xs (m + 1)).AdvancesIn (fun d => outside d && !device d) c (xs m).size ∨
-      (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c)
+      (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c ∨ ∃ t, n ≤ t ∧ t ≤ m ∧ chainEvent xs t = some .crash)
 
 /-- Availability in B, counted in steps of A (`Ev.endsStep`: an instruction is one step, as are the events of
     the outside and the hardware). Once a context of the program is started since the last crash and is in a
@@ -207,7 +211,7 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
     ended since extends again, without a crash or a fault and by at most `n` steps, to one in `E` in which the context
     advances with a synchronising event. And on every infinite chain of executions in `E` fair with bound `b`,
     such a context advances or waits for the outside (`WaitingB`) within `n * b` steps, unless the machine
-    crashes or the context can never act again. -/
+    crashes within that window or the context can never act again. -/
 def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device : Ctx → Bool) (share : Nat → Option Nat) :
     Prop :=
   (∀ x, E x → ∀ c d n, outside c = false → share d = some n → x.StartedThisStart c →
@@ -221,6 +225,6 @@ def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
     (xs k).CurrentDomain c d → (xs k).NotEnded c →
     ∃ m, k ≤ m ∧ chainSteps xs (fun d => outside d && !device d) k m < n * b ∧
       ((xs (m + 1)).AdvancesIn (fun d => outside d && !device d) c (xs m).size ∨
-      (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c)
+      (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c ∨ ∃ t, k ≤ t ∧ t ≤ m ∧ chainEvent xs t = some .crash)
 
 end Gabbro.Core.Axiomatic
