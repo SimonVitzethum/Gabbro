@@ -1,16 +1,10 @@
 module
-
 public import Core.Trusted.Ideal
 public import Core.Trusted.Axiomatic.Behaviour
-
 /- Machine B as the ideal construction reads it. -/
-
 @[expose] public section
-
 namespace Gabbro.Core.Axiomatic
-
 open Gabbro.Core.Ref
-
 /-- A share, grant or forced exit among `evs` passed on the cell at `loc`, as A's `sharedCells`. -/
 def sharedIn (evs : List Ev) (loc : Nat) : Bool :=
   evs.any fun e => match e with
@@ -18,7 +12,6 @@ def sharedIn (evs : List Ev) (loc : Nat) : Bool :=
     | .grant _ _ h _ => h.base == loc
     | .preempt _ _ hs => hs.any fun h => h.base == loc
     | _ => false
-
 /-- Since `c`'s last tick an answer, grant, share or forced-out handles reached `c` (what take/pick reads). -/
 def arrivedSince (evs : List Ev) (c : Ctx) : Bool :=
   (evs.reverse.takeWhile fun e => match e with
@@ -29,13 +22,11 @@ def arrivedSince (evs : List Ev) (c : Ctx) : Bool :=
     | .share _ d _ => d == c
     | .preempt c₀ _ _ => c₀ == c
     | _ => false
-
 /-- The word `l` lies in the durable region `dur`, as A's `State.inDurable`. -/
 def inDurableB (dur : Option (Nat × Nat)) (l : Nat) : Bool :=
   match dur with
   | some (b, n) => decide (b ≤ l ∧ l < b + n)
   | none => false
-
 /-- Another context or the outside can see the event after `evs`, as A's `visibleTo` (a durable store counts,
     as A's `readsOthers`); the tick of `c` is visible when an answer, grant, share or forced-out handles
     reached `c` since its last tick. -/
@@ -47,7 +38,6 @@ def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .touch .. => false
   | .spec .. => false
   | _ => true
-
 /-- The event is the environment's: answer, fault, crash, transient run, outside touch, write-back, or an
     outside party's event. -/
 def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
@@ -59,17 +49,26 @@ def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
   | .writeBack .. => true
   | .glitch .. => true
   | e => outside e.ctx
-
 /-- The step adding the event after `evs` is shown, as in A (transient runs and faults hidden here;
     `implB` shows transient runs as probes). -/
 def Ev.shown (outside : Ctx → Bool) (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .spec .. => false
   | e => e.ofEnv outside || visibleAfter dur evs e
-
 /-- The first events of `x`, in the order of their indices, are `evs`. -/
 def Execution.StartsWith (x : Execution) (evs : List Ev) : Prop :=
   evs.length ≤ x.size ∧ ∀ i, i < evs.length → x.event i = evs[i]?
-
+/-- The first events of `x`, read untimed, are `evs` read untimed. -/
+def Execution.StartsWithUntimed (x : Execution) (evs : List Ev) : Prop :=
+  ∀ i, i < evs.length → (x.event i).map Ev.untimed = (evs[i]?.map Ev.untimed)
+/-- Every execution continuing `a` untimedly continues `b` untimedly with the same untimed suffix
+    and the same shown flags at the corresponding positions. -/
+def ContinuesUntimed (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat))
+    (a b : List Ev) : Prop :=
+  ∀ x, E x → x.StartsWithUntimed a → ∃ y, E y ∧ y.StartsWithUntimed b ∧
+    (∀ k, (y.event (b.length + k)).map Ev.untimed = (x.event (a.length + k)).map Ev.untimed) ∧
+    (∀ k e e', x.event (a.length + k) = some e → y.event (b.length + k) = some e' →
+      e'.shown outside dur (b ++ (List.range k).filterMap (fun j => y.event (b.length + j))) =
+        e.shown outside dur (a ++ (List.range k).filterMap (fun j => x.event (a.length + j))))
 /-- An event creates, ends or accesses the cell or word at `a`. A whole-cell event names only its base
     (`Handle` carries no extent): it touches every `a` from its base up. -/
 def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
@@ -86,7 +85,6 @@ def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
   | .writeBack l => l == a
   | .endCtx _ | .preempt .. | .spec .. | .switchDomain .. => true
   | _ => false
-
 /-- An event `x` changes the state machine B's transient run `e` reads. -/
 def Ev.probeTouchesEv (p x : Ev) : Bool :=
   match p with
@@ -99,14 +97,13 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
       | .spec .. | .crash => true
     | _ => false
   | _ => false
-
-/-- Executions `E` as an implementation machine: a step adds the next event of an execution starting with
-    the events so far; faults are error steps, transient runs are probes, a preempt forces its context out
-    and a crash ends every context. -/
+/-- Executions `E` as an implementation machine: a step adds the next event of an execution whose
+    untimed prefix is the events so far; faults are error steps, transient runs are probes, a preempt
+    forces its context out and a crash ends every context. -/
 def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
-  step evs l evs' := ∃ e x, E x ∧ x.StartsWith (evs ++ [e]) ∧ evs' = evs ++ [e] ∧
+  step evs l evs' := ∃ e x, E x ∧ x.StartsWithUntimed (evs ++ [e]) ∧ evs' = evs ++ [e] ∧
     l = some (e.untimed, e.shown outside dur evs)
   actor _ l := match l with
     | some (e, _) => if e.ofEnv outside then none else some e.ctx
@@ -125,13 +122,10 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
   probe l := match l with
     | some (.spec c .., _) => some c
     | _ => none
-  equiv a b := a.Perm b ∧
-    (∀ (es : List Ev) (e : Ev), (∃ x, E x ∧ x.StartsWith (a ++ es ++ [e])) →
-      (∃ x, E x ∧ x.StartsWith (b ++ es ++ [e])) ∧
-        e.shown outside dur (a ++ es) = e.shown outside dur (b ++ es)) ∧
-    (∀ (es : List Ev) (e : Ev), (∃ x, E x ∧ x.StartsWith (b ++ es ++ [e])) →
-      (∃ x, E x ∧ x.StartsWith (a ++ es ++ [e])) ∧
-        e.shown outside dur (b ++ es) = e.shown outside dur (a ++ es))
+  equiv a b := (a.map Ev.untimed).Perm (b.map Ev.untimed) ∧
+    (∀ c, (a.filter fun e => e.ctx == c).map Ev.untimed =
+      (b.filter fun e => e.ctx == c).map Ev.untimed) ∧
+    ContinuesUntimed E outside dur a b ∧ ContinuesUntimed E outside dur b a
   faultLoc l := match l with
     | some (.fault a _, _) => some a
     | _ => none
@@ -150,5 +144,4 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
   endsAll l := match l with
     | some (.crash, _) => true
     | _ => false
-
 end Gabbro.Core.Axiomatic

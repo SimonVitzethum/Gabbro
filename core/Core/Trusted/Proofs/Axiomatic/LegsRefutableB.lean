@@ -136,48 +136,61 @@ def twoLabel (evs : List Ev) (e : Ev) : Option (Ev × Bool) :=
 theorem two_step0 {l : Option twoImpl.Label} {u : twoImpl.State} (h : twoImpl.step [] l u) :
     u = [privA] ∧ l = twoLabel [] privA := by
   obtain ⟨e, x, hx, hs, rfl, rfl⟩ := h
-  have h0 := hs.2 0 (Nat.zero_lt_one : 0 < 1)
-  rcases hx with rfl | rfl
-  all_goals
-    have he : privA = e := Option.some.inj h0
-    subst he
-    exact ⟨rfl, rfl⟩
+  have h0 := hs 0 Nat.zero_lt_one
+  rcases hx with rfl | rfl <;>
+    (have he : privA.untimed = e.untimed := Option.some.inj h0
+     cases e <;> simp only [privA, Ev.untimed, ↓reduceCtorEq] at he ⊢ <;> obtain ⟨rfl, rfl⟩ := he <;>
+       exact ⟨rfl, rfl⟩)
 
 theorem two_step1 {l : Option twoImpl.Label} {u : twoImpl.State} (h : twoImpl.step [privA] l u) :
-    (u = [privA, sendV] ∧ l = twoLabel [privA] sendV) ∨ (u = [privA, privB] ∧ l = twoLabel [privA] privB) := by
+    (u.map Ev.untimed = [privA.untimed, sendV.untimed] ∧ l = twoLabel [privA] sendV) ∨
+      (u = [privA, privB] ∧ l = twoLabel [privA] privB) := by
   obtain ⟨e, x, hx, hs, rfl, rfl⟩ := h
-  have h1 := hs.2 1 (Nat.lt_succ_self 1 : 1 < 2)
+  have h1 := hs 1 (by simp only [List.length_append, List.length_singleton, List.length_cons, List.length_nil]; omega)
   rcases hx with rfl | rfl
-  · have he : sendV = e := Option.some.inj h1
-    subst he
-    exact Or.inl ⟨rfl, rfl⟩
-  · have he : privB = e := Option.some.inj h1
-    subst he
-    exact Or.inr ⟨rfl, rfl⟩
+  · have he : sendV.untimed = e.untimed := Option.some.inj h1
+    cases e <;> simp only [sendV, Ev.untimed, ↓reduceCtorEq] at he ⊢ <;>
+      obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := he <;> exact Or.inl ⟨rfl, rfl⟩
+  · have he : privB.untimed = e.untimed := Option.some.inj h1
+    cases e <;> simp only [privB, Ev.untimed, ↓reduceCtorEq] at he ⊢ <;>
+      obtain ⟨rfl, rfl⟩ := he <;> exact Or.inr ⟨rfl, rfl⟩
 
 theorem two_step2 {evs : List Ev} {l : Option twoImpl.Label} {u : twoImpl.State} (hl : evs.length = 2)
     (h : twoImpl.step evs l u) : False := by
   obtain ⟨e, x, hx, hs, _, _⟩ := h
-  have h1 := hs.1
-  rw [List.length_append, hl] at h1
-  rcases hx with rfl | rfl
-  all_goals
-    change 3 ≤ 2 at h1
-    omega
+  have h2 := hs 2 (by rw [List.length_append, List.length_singleton, hl]; omega)
+  have hget : (evs ++ [e])[2]? = some e := by
+    rw [List.getElem?_append_right (l₁ := evs) (i := 2) (by omega), hl]
+    simp only [Nat.sub_self, List.getElem?_cons_zero]
+  rw [hget] at h2
+  rcases hx with rfl | rfl <;> dsimp only [Execution.ofList] at h2 <;>
+    simp only [Option.map_none, Option.map_some] at h2 <;> cases h2
 
 /-- No step of the two executions forces a context out or ends every context. -/
 theorem two_forces {evs : List Ev} {l : Option twoImpl.Label} {u : twoImpl.State} (h : twoImpl.step evs l u) :
     twoImpl.forces l = none ∧ twoImpl.endsAll l = false := by
   obtain ⟨e, x, hx, hs, _, rfl⟩ := h
-  have hi := hs.2 evs.length (by simp only [List.length_append, List.length_singleton]; omega)
+  have hi := hs evs.length (by rw [List.length_append, List.length_singleton]; omega)
   rw [List.getElem?_concat_length] at hi
-  rcases hx with rfl | rfl
-  · have hm : e ∈ [privA, sendV] := List.mem_of_getElem? hi
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-    rcases hm with rfl | rfl <;> exact ⟨rfl, rfl⟩
-  · have hm : e ∈ [privA, privB] := List.mem_of_getElem? hi
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
-    rcases hm with rfl | rfl <;> exact ⟨rfl, rfl⟩
+  have hcases : x.event evs.length = none ∨ ∃ w, x.event evs.length = some w := by
+    cases h : x.event evs.length with
+    | none => exact Or.inl rfl
+    | some w => exact Or.inr ⟨w, rfl⟩
+  rcases hcases with hxv | ⟨w, hxv⟩
+  · rw [hxv] at hi
+    simp only [Option.map_none, Option.map_some] at hi
+    cases hi
+  ·
+      have hwu : w.untimed = e.untimed := by
+        rw [hxv] at hi
+        exact Option.some.inj hi
+      rcases hx with rfl | rfl
+      · have hmem : w ∈ [privA, sendV] := List.mem_of_getElem? hxv
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+        rcases hmem with rfl | rfl <;> rw [← hwu] <;> exact ⟨rfl, rfl⟩
+      · have hmem : w ∈ [privA, privB] := List.mem_of_getElem? hxv
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
+        rcases hmem with rfl | rfl <;> rw [← hwu] <;> exact ⟨rfl, rfl⟩
 
 /-- No ideal run starts from `[privA, privB]`'s end with a visible label. -/
 theorem two_irun2 {E : Nat → Prop} (hE : ∀ c, ¬ E c) {susp : List Nat} {evs : List Ev}
@@ -199,15 +212,19 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
   intro h
   have hp : IdealRun.Path twoImpl (fun _ _ => True) [] [twoLabel [] privA, twoLabel [privA] sendV]
       [privA, sendV] :=
-    .cons ⟨privA, _, Or.inl rfl, ⟨Nat.le_succ 1, fun i hi => by
+    .cons ⟨privA, _, Or.inl rfl, fun i hi => by
         cases i with
         | zero => rfl
         | succ i =>
           change i + 1 < 1 at hi
-          omega⟩, rfl, rfl⟩ trivial
-      (.cons ⟨sendV, _, Or.inl rfl, ⟨Nat.le_refl 2, fun i hi => rfl⟩, rfl, rfl⟩ trivial (.nil _))
+          omega, rfl, rfl⟩ trivial
+      (.cons ⟨sendV, _, Or.inl rfl, fun i _ => rfl, rfl, rfl⟩ trivial (.nil _))
   obtain ⟨t', obs, hr, heq, hh⟩ := h.2 _ _ hp
-  have hlen : t'.length = 2 := List.Perm.length_eq heq.1
+  have hlen : t'.length = 2 := by
+    have h2 := List.Perm.length_eq heq.1
+    rw [List.length_map] at h2
+    have hmap : (t'.map Ev.untimed).length = t'.length := List.length_map Ev.untimed
+    rw [← hmap, h2]; rfl
   have hE : ∀ c, ¬ (fun c => ¬ IdealRun.Done twoImpl c t') c := fun c hc =>
     hc fun l u hs _ => (two_step2 hlen hs).elim
   have hv := IdealRun.Hoist.visible hh
@@ -226,11 +243,11 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
           exact (Option.some.inj this).symm
         subst hc
         rcases IdealRun.Path.inv hp' with ⟨rfl, rfl⟩ | ⟨l2, u2, ms2, rfl, hst', hP', hp''⟩
-        · have := hdone _ _ (⟨privB, _, Or.inr rfl, ⟨Nat.le_refl 2, fun i hi => rfl⟩, rfl, rfl⟩ :
+        · have := hdone _ _ (⟨privB, _, Or.inr rfl, fun i _ => rfl, rfl, rfl⟩ :
             twoImpl.step [privA] (twoLabel [privA] privB) [privA, privB]) rfl
           change false = true at this
           cases this
-        · rcases two_step1 hst' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        · rcases two_step1 hst' with ⟨-, rfl⟩ | ⟨rfl, rfl⟩
           · have h1 := hP'.elim (·.1) (fun h => h.2.elim (fun e => absurd e (by decide)) (fun e => e.elim (fun e => by cases e) (fun e => by cases e)))
             change some 1 = some 0 at h1
             cases h1
