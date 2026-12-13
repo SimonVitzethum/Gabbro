@@ -85,7 +85,9 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
     · intro c l h; cases hmem h
     · intro d e h; cases hmem h
     · rw [hdl]
-      exact List.nodup_singleton _
+      simp only [List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
+        List.append_nil, List.nodup_cons, List.nodup_nil, List.not_mem_nil, not_false_eq_true,
+        and_true]
     · intro q p r c k _ h; cases hmem h
     · intro q p r h
       rcases h with h | ⟨g, h⟩ <;> cases hmem h
