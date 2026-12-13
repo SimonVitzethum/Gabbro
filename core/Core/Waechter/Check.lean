@@ -169,9 +169,11 @@ private meta def goalShapeErrors (env : Environment) (closingFrame : Option Name
         else
           let model := ci.type.getAppArgs.back?.getD (.sort .zero)
           (if closingFrame.isSome then #[] else #[s!"{name} is a goal theorem but the closing guard is inactive: activate it before a goal theorem exists (PERFECT-MODEL §6.4)"]) ++
-          (closingFrame.bind fun frame =>
-            if model.isConstOf frame then #[]
-            else #[s!"{name} is not over the closing frame {frame}: the exported goal theorems are over the single approved frame (PERFECT-MODEL §6.4)"]) ++
+          (match closingFrame with
+            | none => #[]
+            | some frame =>
+              if model.isConstOf frame then #[]
+              else #[s!"{name} is not over the closing frame {frame}: the exported goal theorems are over the single approved frame (PERFECT-MODEL §6.4)"]) ++
           modelComputabilityErrors env name model
       else match expectedGoalForms.find? (·.1 == lastComponent name) with
       | some (_, form) => formTheoremErrors env name ci form closingFrame pinNames
