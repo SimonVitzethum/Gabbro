@@ -60,8 +60,11 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
     | some k => if S.STrace.ctx ((s, e) :: tr) img 0 k = some c then
         S.stepRecord img ((s, e) :: tr) 0 else none
     | none => none) with
-  | none => exact hmap
+  | none =>
+      simp only [h0]
+      exact hmap
   | some b =>
+      simp only [h0]
       congr 1
       exact hmap
 
