@@ -58,26 +58,21 @@ def Step.ctx : Step → Ctx
 def Usable (s : State) (c : Ctx) (cap : Cap) : Prop :=
   cap ∈ s.held c ∧ ∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen
 
-/-- Memory safety: every access is inside the extent of a live allocation, through a held handle of its
-    generation (with a write right for a write); a new allocation overlaps only freed cells (a live or quarantined cell is never reused), and
-    lies apart from the durable region or is exactly it (so the cell created again at a crash holds the contents
-    of that one cell only). Persist and protect
+/-- Memory safety: every access is inside the extent of a live allocation, at a slot its layout declares whose width ends inside the cell, through a held handle of its generation (with a write right for a write); a new allocation overlaps only freed cells (a live or quarantined cell is never reused), and lies apart from the durable region or is exactly it (so the cell created again at a crash holds the contents of that one cell only). Persist and protect
     also need a usable handle, a free and an erase one with the write right, a cryptographic operation a usable
     handle of its key and of its nonce cell, a wrap a writable handle of a live cell that is not
     executable to wrap into, and a comparison needs two live cells of positive size. A grant or share passes only a
     usable handle; a spawn's once-per-start confinement is `Confinement`'s conjunct beside this one. Executable memory holds code only (it is of kind data) and is
     never written; A runs only the instructions of its code, never memory, so no written data is executed. -/
 def memorySafeAt (s : State) : Step → Prop
-  | .alloc _ base size _ kind _ _ layout exec =>
+  | .alloc _ base size _ kind _ _ _ exec =>
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
-        (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
-        (∀ off ty w, layout off = some (ty, w) → off + w ≤ size) ∧ (exec = true → kind = .data) ∧
+        (∀ cell, s.cells base = some cell → cell.state = .freed) ∧ (exec = true → kind = .data) ∧
         ∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ size = n)
   | .access c via ev .. =>
       Usable s c via ∧ ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧ ev.loc < via.loc + cell.size ∧
-        (ev.kind.writes = true → via.write = true) ∧
-        cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
-        (ev.kind.writes = true → cell.exec = false)
+        (ev.kind.writes = true → via.write = true) ∧ cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
+        (ev.kind.writes = true → cell.exec = false) ∧ ev.loc - via.loc + ev.width ≤ cell.size
   | .free c via .. => Usable s c via ∧ via.write = true
   | .quarantine c via => Usable s c via
   | .crypto c key nonce .. => Usable s c key ∧ ∀ n, nonce = some n → ∃ ncap, Usable s c ncap ∧ ncap.loc = n

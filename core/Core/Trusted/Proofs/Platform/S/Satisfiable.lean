@@ -34,11 +34,10 @@ def witState (rip : Nat) : SState where
   mem := fun _ => 0
   durable := fun _ => 0
 
-/-- The image of the witnessed trace: at `0` an allocation of the mapped range with one eight-byte slot,
-    at `1` a load of its first word. -/
+/-- The image of the witnessed trace: at `0` an allocation of the mapped range, whose layout is read from its runtime size, and at `1` a load of its first word. -/
 def witImg : SImage where
   code := fun a => if a = 0 then some (.movRI .rax 0) else if a = 1 then some (.load .rax ⟨.rdi, 0⟩) else none
-  ann := fun a => if a = 0 then some (.alloc .rdi .rsi 0 0 0 [(0, 8)]) else none
+  ann := fun a => if a = 0 then some (.alloc .rdi .rsi 0 0 0) else none
   decl :=
     { ctxOf := fun _ => some 0, outside := fun _ => false, domain0 := fun _ => 0, level := fun _ => 0,
       clearance := fun _ => 0, memLimit := fun _ => none, budget := fun _ => none, share := fun _ => none,
@@ -55,7 +54,7 @@ def witTrace : STrace :=
 
 theorem wit_word32 : word (2 ^ 32) = 2 ^ 32 := Nat.mod_eq_of_lt (show (2 : Nat) ^ 32 < (2 : Nat) ^ 64 by omega)
 
-theorem wit_op_alloc : witTrace.op witImg 1 = some (.alloc (2 ^ 32) 4096 0 0 0 [(0, 8)]) := rfl
+theorem wit_op_alloc : witTrace.op witImg 1 = some (.alloc (2 ^ 32) 4096 0 0 0 (layoutBytes 4096)) := rfl
 
 theorem wit_op_none (i : Nat) (hi : ¬ i < 3) : witTrace.op witImg i = none := by
   have hlen : witTrace.length = 3 := rfl
@@ -64,7 +63,7 @@ theorem wit_op_none (i : Nat) (hi : ¬ i < 3) : witTrace.op witImg i = none := b
 
 theorem wit_alloc_unique {c b s l : Nat} {ly : List (Nat × Nat)}
     (h : witTrace.op witImg c = some (.alloc b s l 0 0 ly)) :
-    c = 1 ∧ b = 2 ^ 32 ∧ s = 4096 ∧ l = 0 ∧ ly = [(0, 8)] := by
+    c = 1 ∧ b = 2 ^ 32 ∧ s = 4096 ∧ l = 0 ∧ ly = layoutBytes 4096 := by
   have hc : c < 3 := by
     by_contra hn
     rw [wit_op_none c hn] at h
@@ -81,10 +80,10 @@ theorem wit_alloc_unique {c b s l : Nat} {ly : List (Nat × Nat)}
 
 theorem wit_alloc_of {c b s l : Nat} (h : Allocates witTrace witImg c b s l) :
     c = 1 ∧ b = 2 ^ 32 ∧ s = 4096 ∧ l = 0 ∧
-      ∃ k p ly, witTrace.op witImg c = some (.alloc b s l k p ly) ∧ ly = [(0, 8)] := by
+      ∃ k p ly, witTrace.op witImg c = some (.alloc b s l k p ly) ∧ ly = layoutBytes 4096 := by
   obtain ⟨k, p, ly, hh⟩ := h
   have hk : ∀ {c b s l : Nat} {ly : List (Nat × Nat)},
-      witTrace.op witImg c = some (.alloc b s l k p ly) → c = 1 ∧ b = 2 ^ 32 ∧ s = 4096 ∧ l = 0 ∧ ly = [(0, 8)] := by
+      witTrace.op witImg c = some (.alloc b s l k p ly) → c = 1 ∧ b = 2 ^ 32 ∧ s = 4096 ∧ l = 0 ∧ ly = layoutBytes 4096 := by
     intro c b s l ly hh
     have hc : c < 3 := by
       by_contra hn
@@ -102,19 +101,24 @@ theorem wit_alloc_of {c b s l : Nat} (h : Allocates witTrace witImg c b s l) :
   obtain ⟨hc1, hb, hs, hl, hly⟩ := hk hh
   exact ⟨hc1, hb, hs, hl, k, p, ly, hh, hly⟩
 
+/-- Every slot of the layout read from a runtime size on S has width `8`. -/
+theorem layoutBytes_width (size : Nat) (o : Nat × Nat) (ho : o ∈ layoutBytes size) : o.2 = 8 := by
+  simp only [layoutBytes, List.mem_map, List.mem_range] at ho; obtain ⟨i, -, hi⟩ := ho; rw [← hi]
+
 /-- Satisfiable: `Disjoint` holds on a trace with a real allocation whose layout slot has width `8`. -/
 theorem disjoint_erfuellbar : ∃ img tr, Disjoint tr img ∧
     ∃ c b s lb k p ly, Allocates tr img c b s lb ∧ tr.op img c = some (.alloc b s lb k p ly) ∧
       (0, 8) ∈ ly ∧ s = 4096 := by
-  refine ⟨witImg, witTrace, ⟨?_, ?_, ?_⟩, 1, 2 ^ 32, 4096, 0, 0, 0, [(0, 8)],
-    ⟨0, 0, [(0, 8)], wit_op_alloc⟩, wit_op_alloc, List.mem_singleton_self _, rfl⟩
+  refine ⟨witImg, witTrace, ⟨?_, ?_, ?_⟩, 1, 2 ^ 32, 4096, 0, 0, 0, layoutBytes 4096,
+    ⟨0, 0, layoutBytes 4096, wit_op_alloc⟩, wit_op_alloc,
+    List.mem_map.mpr ⟨0, List.mem_range.mpr (by omega), rfl⟩, rfl⟩
   · intro c b s l halloc
     obtain ⟨hc, hb, hs, -, -⟩ := wit_alloc_of halloc
     subst hc; subst hb; subst hs
     refine ⟨by omega, by omega, by omega⟩
   · intro c b s l k p ly hh
     have hcu : ∀ {c b s l k p : Nat} {ly : List (Nat × Nat)},
-        witTrace.op witImg c = some (.alloc b s l k p ly) → c = 1 ∧ ly = [(0, 8)] := by
+        witTrace.op witImg c = some (.alloc b s l k p ly) → c = 1 ∧ ly = layoutBytes 4096 := by
       intro c b s l k p ly hh
       have hc : c < 3 := by
         by_contra hn
@@ -130,10 +134,8 @@ theorem disjoint_erfuellbar : ∃ img tr, Disjoint tr img ∧
       · have hop : witTrace.op witImg 2 = none := rfl
         rw [hop] at hh; cases hh
     obtain ⟨-, hly⟩ := hcu hh
-    subst hly
     intro o ho
-    simp only [List.mem_singleton] at ho
-    rw [ho]
+    exact layoutBytes_width 4096 o (hly ▸ ho)
   · intro i c c' b s l b' s' l' _ _ halloc halloc' _ _
     obtain ⟨hc, -, -, -, -⟩ := wit_alloc_of halloc
     obtain ⟨hc', -, -, -, -⟩ := wit_alloc_of halloc'
@@ -249,7 +251,7 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
     omega
   have hb01 : SHb witTrace witImg 0 1 := SHb.po (by omega) hthread0 hthread1 hnc01
   have hb12 : SHb witTrace witImg 1 2 := SHb.po (by omega) hthread1 hthread2 hnc12
-  have halloc1 : Allocates witTrace witImg 1 (2 ^ 32) 4096 0 := ⟨0, 0, [(0, 8)], wit_op_alloc⟩
+  have halloc1 : Allocates witTrace witImg 1 (2 ^ 32) 4096 0 := ⟨0, 0, layoutBytes 4096, wit_op_alloc⟩
   have hlive12 : LiveAt witTrace witImg 1 2 := by
     refine ⟨2 ^ 32, 4096, 0, halloc1, hb12, hnc12, ?_⟩
     intro f hf hendsf _
