@@ -1,0 +1,81 @@
+module
+
+public import Core.Trusted.Proofs.Runs.SecureAIsolatedB
+import Mathlib.Tactic.FinCases
+
+@[expose] public section
+
+namespace Gabbro.Core.Ref
+
+/-- No timed input at level `0` in the secret run under the isolated declarations. -/
+theorem aReadIsoS_lowInputs :
+    (aReadOf aTrS).lowInputs declIso.outside hwIso.wall hwIso.isolated 0 = [] := rfl
+
+/-- No timed input at level `0` in the zeroed run under the isolated declarations. -/
+theorem aReadIsoZ_lowInputs :
+    (aReadOf aTrZ).lowInputs declIso.outside hwIso.wall hwIso.isolated 0 = [] := rfl
+
+/-- The timed observations at level `0` agree under the isolated declarations: the question and the
+    send of `0`, domain `0` keeping the wall clock in both runs. -/
+theorem aReadIso_lowOutputs_eq :
+    (aReadOf aTrZ).lowOutputs hwIso declIso.outside hwIso.confined declIso.clearance declIso.release
+        declIso.level hwIso.isolated 0 =
+      (aReadOf aTrS).lowOutputs hwIso declIso.outside hwIso.confined declIso.clearance declIso.release
+        declIso.level hwIso.isolated 0 := by
+  unfold aReadOf
+  rw [aReadZ_events, aReadS_events]
+  rfl
+
+/-- The zeroed run has zero secrets at level `0` under the isolated declarations. -/
+theorem aReadIsoZ_secretsZero : (aReadOf aTrZ).SecretsZero declIso.outside 0 :=
+  aReadZ_secretsZero
+
+/-- The shared timing cells never change in the secret run under the isolated hardware. -/
+theorem aSharedSeenIsoS : sharedSeen hwIso aTrS = [(fun _ => none, 1)] := by
+  unfold sharedSeen
+  show changesOf [(sharedView hwIso aSU1, hwIso.wall aSU1.timeline), (sharedView hwIso aSU2, hwIso.wall aSU2.timeline), (sharedView hwIso aSU3, hwIso.wall aSU3.timeline), (sharedView hwIso aSU4, hwIso.wall aSU4.timeline), (sharedView hwIso aSU5, hwIso.wall aSU5.timeline), (sharedView hwIso aSU6, hwIso.wall aSU6.timeline), (sharedView hwIso aSU7, hwIso.wall aSU7.timeline)] = [(fun _ => none, 1)]
+  rw [changesOf_const_head _ _ (fun x hx => by fin_cases hx <;> rfl)]
+  rfl
+
+/-- The same in the zeroed run under the isolated hardware. -/
+theorem aSharedSeenIsoZ : sharedSeen hwIso aTrZ = [(fun _ => none, 1)] := by
+  unfold sharedSeen
+  show changesOf [(sharedView hwIso aZU1, hwIso.wall aZU1.timeline), (sharedView hwIso aZU2, hwIso.wall aZU2.timeline), (sharedView hwIso aZU3, hwIso.wall aZU3.timeline), (sharedView hwIso aZU4, hwIso.wall aZU4.timeline), (sharedView hwIso aZU5, hwIso.wall aZU5.timeline), (sharedView hwIso aZU6, hwIso.wall aZU6.timeline), (sharedView hwIso aZU7, hwIso.wall aZU7.timeline), (sharedView hwIso aZU8, hwIso.wall aZU8.timeline), (sharedView hwIso aZU9, hwIso.wall aZU9.timeline), (sharedView hwIso aZU10, hwIso.wall aZU10.timeline)] = [(fun _ => none, 1)]
+  rw [changesOf_const_head _ _ (fun x hx => by fin_cases hx <;> rfl)]
+  rfl
+
+/-- The per-step enabledness lists under the isolated declarations differ in length. -/
+theorem aNotEnabledSeenIso :
+    ¬ enabledSeen aCode declIso hwIso aU0 0 aTrZ = enabledSeen aCode declIso hwIso aU0 0 aTrS := by
+  intro h
+  have hlen := congrArg List.length h
+  change (11 : Nat) = 8 at hlen
+  omega
+
+/-- The premises of the matching clause of `CodeModel.SecureA` hold of the secret run with its zeroed
+    match under isolated hardware: the same timed inputs, transient starts, timed observations, shared
+    timing cells, observer-time enabled changes and send times, while the wall time at the sixth choice
+    differs (`100` against `44`) and the run lengths and per-step enabledness lists differ. -/
+theorem secureA_isolatedSteps_erfuellbar :
+    ∃ tr tr', Trace (CStep aCode declIso hwIso) aU0 tr ∧ Trace (CStep aCode declIso hwIso) aU0 tr' ∧
+      (aReadOf tr').SecretsZero declIso.outside 0 ∧
+      (aReadOf tr').lowInputs declIso.outside hwIso.wall hwIso.isolated 0 =
+        (aReadOf tr).lowInputs declIso.outside hwIso.wall hwIso.isolated 0 ∧
+      noiseOf tr' = noiseOf tr ∧
+      (aReadOf tr').lowOutputs hwIso declIso.outside hwIso.confined declIso.clearance declIso.release
+          declIso.level hwIso.isolated 0 =
+        (aReadOf tr).lowOutputs hwIso declIso.outside hwIso.confined declIso.clearance declIso.release
+          declIso.level hwIso.isolated 0 ∧
+      sharedSeen hwIso tr' = sharedSeen hwIso tr ∧
+      enabledChanges aCode declIso hwIso aU0 0 tr' = enabledChanges aCode declIso hwIso aU0 0 tr ∧
+      ¬ enabledSeen aCode declIso hwIso aU0 0 tr' = enabledSeen aCode declIso hwIso aU0 0 tr ∧
+      tr'.length ≠ tr.length ∧
+      sendTimes hwIso tr' = sendTimes hwIso tr ∧
+      hwIso.wall (lastState aU0 (tr.take 6)).timeline ≠ hwIso.wall (lastState aU0 (tr'.take 6)).timeline :=
+  ⟨aTrS, aTrZ, isoTraceS, isoTraceZ, aReadIsoZ_secretsZero,
+    by rw [aReadIsoZ_lowInputs, aReadIsoS_lowInputs], by rw [aTrZ_noise, aTrS_noise], aReadIso_lowOutputs_eq,
+    by rw [aSharedSeenIsoZ, aSharedSeenIsoS], by rw [aEnabledChangesIsoZ, aEnabledChangesIsoS], aNotEnabledSeenIso,
+    by show (10 : Nat) ≠ 7; omega, by rw [sendTimes_isoZ, sendTimes_isoS],
+    by rw [lastState_aTrS 6 (by omega), lastState_aTrZ 6 (by omega)]; show (100 : Nat) ≠ 44; omega⟩
+
+end Gabbro.Core.Ref

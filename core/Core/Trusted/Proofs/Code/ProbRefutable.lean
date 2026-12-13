@@ -43,7 +43,7 @@ open Classical in
 /-- The probabilistic guarantees can fail: context `0` has not ended after no step with probability one,
     above the declared bound zero. -/
 theorem probGuarantees_refutable :
-    ¬ ProbGuarantees emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) := by
+    ¬ ProbGuarantees emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 := by
   intro h
   obtain ⟨h1, -⟩ := h (fun q ws hq hne => absurd hq.symm hne) (waitAdversary _) (waitAdversary_valid _ _ _ _) (waitAdversary_once _ _)
   have hb := h1 0 0 1 1 (List.mem_singleton_self _) 0
@@ -55,8 +55,8 @@ theorem probGuarantees_refutable :
   norm_num at hb
 
 /-- The probabilistic guarantees hold of a program that declares no probabilistic bound. -/
-theorem probGuarantees_satisfiable (code : Code) (hw : Hw) (u₀ : CSys) :
-    ProbGuarantees code (probDecl []) hw u₀ := by
+theorem probGuarantees_satisfiable (code : Code) (hw : Hw) (u₀ : CSys) (ℓ : Nat) :
+    ProbGuarantees code (probDecl []) hw u₀ ℓ := by
   intro _ A _ _
   refine ⟨fun c n p r hm => ?_, fun c hc => ?_, fun c b hb => ?_, fun q p r A' hq => ?_, fun q p r b hq => ?_⟩
   · cases hm

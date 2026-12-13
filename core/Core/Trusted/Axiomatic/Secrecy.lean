@@ -215,10 +215,10 @@ def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) :
 def Execution.truncate (x : Execution) (j : Nat) : Execution := { x with size := j }
 
 open Classical in
-/-- What a scheduler sees of `x` over `E`: changes of the contexts that can add an event, with wall times,
-    as `sharedSeen` counts timing-cell changes; stretches with no change are single entries. -/
-noncomputable def Execution.enabledChangesB (x : Execution) (E : Execution → Prop) (outside : Ctx → Bool) (wall : List (Ctx × Nat) → Nat) : List ((Ctx → Prop) × Nat) :=
-  changesB ((List.range (x.size + 1)).map fun j => ((fun c => outside c = false ∧ EnabledB E (x.truncate j) c), wall (x.timelineBefore j)))
+/-- What a scheduler sees of `x` over `E`: changes of the contexts that can add an event, with the times the
+    observer at `ℓ` sees, as `sharedSeen` counts timing-cell changes; stretches with no change are single entries. -/
+noncomputable def Execution.enabledChangesB (x : Execution) (E : Execution → Prop) (outside : Ctx → Bool) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (level : Nat → Nat) (ℓ : Nat) : List ((Ctx → Prop) × Nat) :=
+  changesB ((List.range (x.size + 1)).map fun j => ((fun c => outside c = false ∧ EnabledB E (x.truncate j) c), x.obsTime wall isolated level ℓ j))
 
 /-- The set `E` is noninterferent at `ℓ`: every execution is matched by a secret-free one with the same
     timed inputs, outside touches of shared timing cells, transient starts, timed observations, shared
@@ -229,13 +229,13 @@ def NoninterferentAt (E : Execution → Prop) (hw : Hw) (outside conf : Ctx → 
     (wall : List (Ctx × Nat) → Nat) (ℓ : Nat) : Prop :=
   ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside ℓ ∧ x'.lowInputs outside wall isolated ℓ = x.lowInputs outside wall isolated ℓ ∧ x'.noiseList = x.noiseList ∧
     x'.lowOutputs hw outside conf clearance release level isolated ℓ = x.lowOutputs hw outside conf clearance release level isolated ℓ ∧
-    x'.sharedSeen shared wall = x.sharedSeen shared wall ∧ x'.enabledChangesB E outside wall = x.enabledChangesB E outside wall ∧
+    x'.sharedSeen shared wall = x.sharedSeen shared wall ∧ x'.enabledChangesB E outside wall isolated level ℓ = x.enabledChangesB E outside wall isolated level ℓ ∧
     (∀ z, E z → x.Extends z → ∃ z', E z' ∧ x'.Extends z' ∧ z'.lowInputs outside wall isolated ℓ = z.lowInputs outside wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
       z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release level isolated ℓ ∧
-      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall = z.enabledChangesB E outside wall) ∧
+      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall isolated level ℓ = z.enabledChangesB E outside wall isolated level ℓ) ∧
     (∀ z', E z' → x'.Extends z' → ∃ z, E z ∧ x.Extends z ∧ z'.lowInputs outside wall isolated ℓ = z.lowInputs outside wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
       z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release level isolated ℓ ∧
-      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall = z.enabledChangesB E outside wall)
+      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall isolated level ℓ = z.enabledChangesB E outside wall isolated level ℓ)
 
 /-- Releases are declared: every send marked as a release goes on a channel on which its context may release. -/
 def Execution.ReleasesDeclared (x : Execution) (release : Ctx → Nat → Bool) : Prop :=
