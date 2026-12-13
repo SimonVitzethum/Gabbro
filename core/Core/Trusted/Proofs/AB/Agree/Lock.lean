@@ -49,7 +49,7 @@ theorem acq_rank {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State
       · have hprev := ih (by omega) a c r hlt ha
         have hd := allSteps_at hld hnl
         rw [hrn] at hd
-        rw [hd.2.2 r hprev]
+        rw [hd.2.2.1 r hprev]
       · have han' : a = n := by omega
         subst han'
         rw [List.getElem?_eq_getElem hnl, hrn] at ha
@@ -75,7 +75,7 @@ theorem rank_unique {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (St
     have hd := allSteps_at hld hbl
     rw [List.getElem?_eq_getElem hbl] at hb
     rw [Option.some.inj hb] at hd
-    exact hd.2.2 r hrk
+    exact hd.2.2.1 r hrk
   rcases Nat.lt_trichotomy a b with h | h | h
   · exact key a b c c' r r' h ha hb
   · subst h
