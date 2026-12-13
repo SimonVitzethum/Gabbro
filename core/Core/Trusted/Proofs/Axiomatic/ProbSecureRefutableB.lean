@@ -163,7 +163,7 @@ theorem pickMatchB_mac_erfuellbar :
         (progCtx (probDecl [])) = some 0 := rfl
     rw [hact] at hn
   · intro hm
-    have hg : (3 : Nat) = 99 := Option.some.inj hm.2.2.1
+    have hg : (3 : Nat) = 99 := hm.2.2.1 3 99 rfl rfl
     omega
 
 open Classical in
