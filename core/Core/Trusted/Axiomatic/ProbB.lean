@@ -211,7 +211,7 @@ def glitchOfB : Ev → Option (Ctx × Nat × Nat × Handle)
 def PickMatchB (decl : Decl) (ℓ : Nat) (x x' : Execution) (a b : Option Ev) : Prop :=
   a.bind (progCtx decl) = b.bind (progCtx decl) ∧
     (∀ p q, a.bind allocBaseB = some p → b.bind allocBaseB = some q → p = q) ∧
-    a.bind allocGenB = b.bind allocGenB ∧
+    (∀ p q, a.bind allocGenB = some p → b.bind allocGenB = some q → p = q) ∧
     a.bind glitchOfB = b.bind glitchOfB ∧
     (a.bind (progCtx decl) = none → a.bind glitchOfB = none → a.map (pickB decl ℓ x) = b.map (pickB decl ℓ x'))
 
@@ -262,7 +262,8 @@ def AdversaryB.Blind (E : Execution → Prop) (decl : Decl) (shared : Nat → Bo
     (newEvent dom0 h (A h)).bind (progCtx decl) = (newEvent dom0 h' (A h')).bind (progCtx decl) ∧
     (∀ p q, (newEvent dom0 h (A h)).bind allocBaseB = some p → (newEvent dom0 h' (A h')).bind allocBaseB = some q →
       p = q) ∧
-    (newEvent dom0 h (A h)).bind allocGenB = (newEvent dom0 h' (A h')).bind allocGenB ∧
+    (∀ p q, (newEvent dom0 h (A h)).bind allocGenB = some p → (newEvent dom0 h' (A h')).bind allocGenB = some q →
+      p = q) ∧
     (newEvent dom0 h (A h)).bind glitchOfB = (newEvent dom0 h' (A h')).bind glitchOfB ∧
     ((newEvent dom0 h (A h)).bind (progCtx decl) = none → (newEvent dom0 h (A h)).bind glitchOfB = none →
       (newEvent dom0 h (A h)).map (shapeOf decl) = (newEvent dom0 h' (A h')).map (shapeOf decl)) ∧

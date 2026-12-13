@@ -265,7 +265,9 @@ Bindings that are part of the definitions:
   `Erasure`). Only storage that held a high value is overwritten, and the compiler may fuse the overwrite with a
   later write of the same storage or defer it up to the next low event, so a program without secrets pays nothing. The third part of `NINonEmpty` shows it is not vacuous: two compared runs store different secrets
   at event `m`, and those secrets have ended by event `n`.
-- `BudgetsMet E ρ`: every isolation domain (B18) with a declared budget — a share of cycles per period on its
+- `BudgetsMet E ρ` (counted in architectural steps: speculative execution takes real time, which every clock,
+  timeline and observation shows, but it is not charged to a budget or a hold limit, since the hardware may
+  repeat speculation between two instructions without bound): every isolation domain (B18) with a declared budget — a share of cycles per period on its
   cores, a memory ceiling, a device bandwidth — receives at least that share in every period and its memory up to
   that ceiling, whatever every other domain does. It is stated on fair hardware histories, beside `¬ Hangs`, from
   the hold bounds and the dispatch obligations of §3.7; a budget set whose sum exceeds the platform's capacity is
@@ -1172,9 +1174,9 @@ nothing and projects nothing.
    every guarantee; fairness of hardware and host is added only for progress, as a property of the run
    (`FairRun`: a context enabled at infinitely many steps acts at infinitely many steps); durations are the
     hardware's. Fair runs exist from every state (`fairRun_exists`), so the progress leg is never vacuous.
-    The selection itself is fixed: every program selects row 7 (`reliableCompute`), and a program that
-    declares no fault envelope selects row 3 (`reliable`), so no leg of the goal assumes faulting
-    memory or a faulting computer that the program did not declare a fault envelope for.
+    The selection itself is fixed: every program selects row 7 (`reliableCompute`), so no register of a
+    computer faults, and a program that declares no fault envelope also selects row 3 (`reliable`); a
+    declared envelope covers faults of memory only (`FaultsMasked`), never faults of registers.
 7. **The goal is `GabbroGoal M₀`** (`Trusted/Goal`) for the one model `M₀` of `core/`: for every accepted
    program and every hardware choice its rows admit, every run of A satisfies every guarantee of A, every
    execution in B satisfies every guarantee of B, every run of A read event by event is an execution in B,

@@ -98,10 +98,10 @@ theorem advB_match (v w : Nat) {h h' : List Execution} (hr : ReachedB (probDecl 
     (hr' : ReachedB (probDecl []) (fun _ => 0) (advB w) h') :
     PickMatchB (probDecl []) 0 (advB v h) (advB w h') (newEvent (fun _ => 0) h (advB v h))
       (newEvent (fun _ => 0) h' (advB w h')) := by
-  refine ⟨?_, fun p q hp => ?_, ?_, ?_, fun _ _ => by rw [advB_pick v hr, advB_pick w hr']⟩
+  refine ⟨?_, fun p q hp => ?_, fun p q hp => ?_, ?_, fun _ _ => by rw [advB_pick v hr, advB_pick w hr']⟩
   · rw [advB_new v hr, advB_new w hr']; rfl
   · rw [advB_new v hr] at hp; cases hp
-  · rw [advB_new v hr, advB_new w hr']; rfl
+  · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr, advB_new w hr']; rfl
 
 /-- A write of `7` to location `0` by context `0`. -/
@@ -123,7 +123,7 @@ theorem pickMatchB_shiftedRf_erfuellbar :
       ((some shiftRead0).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) ≠
         ((some shiftRead1).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) := by
   refine ⟨?_, ?_⟩
-  · refine ⟨rfl, fun p q hp => (by cases hp), rfl, rfl, ?_⟩
+  · refine ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_⟩
     intro hn _
     have hact : (some shiftRead0).bind (progCtx (probDecl [])) = some 0 := rfl
     rw [hact] at hn
@@ -152,8 +152,8 @@ theorem pickMatchB_mac_erfuellbar :
         (Execution.ofList [.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none)] (fun _ => 0))
         (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)))
         (some (.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none))) := by
-  refine ⟨⟨rfl, fun p q hp hq => by cases hp; cases hq; rfl, rfl, rfl, ?_⟩,
-    ⟨rfl, fun p q hp => (by cases hp), rfl, rfl, ?_⟩, rfl, ?_⟩
+  refine ⟨⟨rfl, fun p q hp hq => by cases hp; cases hq; rfl, fun p q hp hq => by cases hp; cases hq; rfl, rfl, ?_⟩,
+    ⟨rfl, fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_⟩, rfl, ?_⟩
   · intro hn _
     have hact : (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none))).bind
         (progCtx (probDecl [])) = some 0 := rfl
