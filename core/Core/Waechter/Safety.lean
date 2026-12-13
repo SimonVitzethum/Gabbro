@@ -6,12 +6,29 @@ open Lean
 
 namespace Gabbro.Core.Waechter
 
+/-- The six safety properties of PERFECT-MODEL §2.2 over the reference machine, under their
+    built names in `core/` (`Gabbro.Core.Ref`, module `Core.Trusted.Properties`).
+    `InvariantsPreserved` has no definition in `core/` yet (open model work); the draft
+    check below turns its appearance into a registration error until it is a root. -/
+public meta def safetyPropertyNames : Array Name := #[
+  `Gabbro.Core.Ref.MemorySafe,
+  `Gabbro.Core.Ref.InvariantsPreserved,
+  `Gabbro.Core.Ref.RaceFree,
+  `Gabbro.Core.Ref.ToctouFree,
+  `Gabbro.Core.Ref.LeakFree,
+  `Gabbro.Core.Ref.CryptoHygienic]
+
 /-- The machine shares some modules with the ideal meaning. Check their declaration names
-    as well as the module boundaries, including the names of private Core helpers. -/
+    as well as the module boundaries, including the names of private Core helpers. The six
+    safety properties are defined over `Ref` only: their closure stays in `Core.Trusted`
+    and never reaches `I`, `Sim`, `Refines` or `Accepted` (PERFECT-MODEL §6.3). -/
 public meta def safetyErrors (env : Environment) (index : DependencyIndex) (roots : Array Name) : Array String := Id.run do
-  let allowed := #[`Core.Sicherheit, `Core.Maschine, `Core.Speicher, `Core.Aussen, `Core.Trusted, `Core.Katalog]
-  let forbidden := #[`I, `Sim, `Verfeinert, `Akzeptiert]
+  let allowed := #[`Core.Trusted]
+  let forbidden := #[`I, `Sim, `Refines, `Accepted]
   let mut errors := #[]
+  for name in safetyPropertyNames do
+    if (env.find? name).isSome && !roots.contains name then
+      errors := errors.push s!"safety property {name} exists but is not a safety root: register the safety properties (PERFECT-MODEL §6.3)"
   for root in roots do
     unless isCoreConstant env root && (env.find? root).isSome do
       errors := errors.push s!"missing safety dependency root {root}"

@@ -56,9 +56,6 @@ private meta def declarationCommands : Array String :=
     "macro", "macro_rules", "elab", "elab_rules", "run_cmd", "run_elab",
     "run_meta", "initialize", "builtin_initialize", "declare_syntax_cat"]
 
-private meta def commandModifiers : Array String :=
-  #["scoped", "local", "private", "public"]
-
 private meta def declarationCommand (text : String) : Option String :=
   declarationCommands.find? (fun w => text == w || text.startsWith (w ++ ":"))
 
@@ -72,30 +69,6 @@ private meta def lineLead (input : InputContext) (ts : Array TokenAt) (i : Nat) 
     out := out.push prev.text
     j := j - 1
   return out.reverse
-
-private meta def validLeadRest (lead : Array String) : Bool := Id.run do
-  let mut depth : Nat := 0
-  for t in lead do
-    if commandModifiers.contains t then continue
-    if t == "@" && depth == 0 then continue
-    if t == "[" then depth := depth + 1
-    else if t == "]" then
-      if depth == 0 then return false
-      depth := depth - 1
-    else if depth > 0 then continue
-    else return false
-  return depth == 0
-
-/-- A declaration command after `namespace Foo` or `open … in` on the same line is still at
-    command position: those prefixes are valid leads, not hiding places. -/
-private meta def validCommandLead (lead : Array String) : Bool :=
-  if lead[0]? == some "namespace" && lead.size ≥ 2 then
-    validLeadRest (lead.extract 2 lead.size)
-  else if lead[0]? == some "open" then
-    match lead.findIdx? (· == "in") with
-    | some k => validLeadRest (lead.extract (k + 1) lead.size)
-    | none => false
-  else validLeadRest lead
 
 private meta def localTacticMacro (input : InputContext) (ts : Array TokenAt) (i : Nat)
     (lead : Array String) : Bool := Id.run do
@@ -120,18 +93,35 @@ public meta structure SourceAudit where
   errors : Array String
   wildcardArms : Array Position
 
+/-- Token text with quoted-identifier brackets removed and a leading `_root_.` stripped, so
+    `«sorryAx»` and `_root_.of_decide_eq_true` compare like their plain spellings. -/
+private meta def normalizedToken (text : String) : String :=
+  let stripped := (text.replace "«" "").replace "»" ""
+  if stripped.startsWith "_root_." then (stripped.drop 7).toString else stripped
+
+/-- Whether a token only mentions a name (a backtick-quoted name or a string literal), as
+    the guard modules legitimately do for the names they forbid. Mentions elaborate to a
+    `Name` value, never to the constant, so they are not code tokens. -/
+private meta def mentionToken (text : String) : Bool :=
+  text.startsWith "`" || text.startsWith "\""
+
 /-- Scans Lean tokens, skipping comments and treating strings and quoted identifiers as single tokens.
     It rejects forbidden words, the witness filename convention, and options on the decision tactic.
     Decision.lean checks the goals of retained decision proofs. An anonymous `example` followed by
     an inline or indented decision tactic is refused because its proof is discarded, as is the term-mode
     `of_decide_eq_true` (its goal is likewise invisible to the decision audit in an anonymous example).
     The speed rule requires `only` after `simp`, `simp_all`, `simpa` and `simp?`, even in nonterminal
-    positions; `sorryAx` and `ofReduceBool` are forbidden tokens, and outside `Core.Waechter` so are
-    `opaque`, `extern` and `implemented_by`. An Aesop call requires an initial literal config with
-    positive rule-application and normalization bounds (at most 10000 each). Outside `Core.Waechter`, declaration commands
-    (`syntax`, `notation`, `macro`, `elab`, `initialize`, and the rest) are refused at command position after
-    optional modifiers and attributes; a `local macro "…" : tactic` proof tactic is exempt. This is a lexical
-    policy, so it does not reconstruct macro expansions or inspect code inside string antiquotations. -/
+    positions. As code tokens (plain or `_root_.`-prefixed or `«…»`-quoted spellings, but not
+    backtick mentions), `sorryAx`, `ofReduceBool`, `of_decide_eq_true`, `opaque`, `extern` and
+    `implemented_by` are forbidden in every module, guard modules included (the elaborated
+    audit in `Dependencies.lean` is the backstop). In tier-1 modules, runnable commands
+    (`#eval`, `#reduce`, `#print`) and the `export` attribute are refused as well. An Aesop
+    call requires an initial literal config with positive rule-application and normalization
+    bounds (at most 10000 each). Outside `Core.Waechter`, declaration commands
+    (`syntax`, `notation`, `macro`, `elab`, `initialize`, and the rest) are refused at any
+    position (fail-closed: a second command on the same line hides nothing), except a
+    `local macro "…" : tactic` proof tactic. This is a lexical policy, so it does not
+    reconstruct macro expansions or inspect code inside string antiquotations. -/
 public meta def auditSource (env : Environment) (source : Source) : SourceAudit := Id.run do
   let input := mkInputContext source.input source.path.toString
   let ts := tokens env input
@@ -144,44 +134,55 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
   if witnessName.contains "witness" || witnessName.contains "zeuge" then
     errors := errors.push s!"{source.path}: forbidden witness module name"
   let inWaechter := (`Core.Waechter).isPrefixOf source.moduleName
+  let isTier1 := trustedBaseModules.contains source.moduleName
   for i in [0:ts.size] do
     let t := ts[i]!
     let after := (ts[i+1]?.map (·.text)).getD ""
     let afterNext := (ts[i+2]?.map (·.text)).getD ""
+    let nt := normalizedToken t.text
+    let mention := mentionToken t.text
+    let prevText := if i == 0 then "" else (ts[i-1]?.map (·.text)).getD ""
+    let afterN := normalizedToken after
+    let afterNextN := normalizedToken afterNext
     if let some start := examplePosition then
       let pos := input.fileMap.toPosition t.pos
       if pos.line > start.line && pos.column ≤ start.column then
         examplePosition := none
-    if t.text == "example" then
+    if nt == "example" then
       examplePosition := some (input.fileMap.toPosition t.pos)
     let message :=
-      if excluded.contains t.text then some s!"forbidden Lean token {t.text}"
-      else if !inWaechter && (t.text == "sorryAx" || t.text.endsWith ".sorryAx" ||
-          t.text == "ofReduceBool" || t.text.endsWith ".ofReduceBool") then
+      if !mention && excluded.contains nt then some s!"forbidden Lean token {t.text}"
+      else if !mention && (nt == "sorryAx" || nt.endsWith ".sorryAx" ||
+          nt == "ofReduceBool" || nt.endsWith ".ofReduceBool" ||
+          nt.endsWith ".of_decide_eq_true") then
         some s!"forbidden Lean token {t.text}"
-      else if !inWaechter && ["opaque", "extern", "implemented_by"].contains t.text then
-        some s!"forbidden Lean token {t.text} outside Core.Waechter"
-      else if t.text == "set_option" && budgets.contains after then
+      else if !mention && ["opaque", "extern", "implemented_by"].contains nt then
+        some s!"forbidden Lean token {t.text}"
+      else if isTier1 && !mention &&
+          (nt == "#eval" || nt == "#reduce" || nt == "#print") then
+        some s!"runnable command {nt} in a tier-1 module: tier 1 contains no runnable code (PERFECT-MODEL §7.1)"
+      else if isTier1 && !mention && nt == "export" && prevText == "[" then
+        some "export attribute in a tier-1 module: tier 1 contains no runnable code (PERFECT-MODEL §7.1)"
+      else if nt == "set_option" && budgets.contains afterN then
         some s!"setting {after} overrides the elaboration budget"
-      else if t.text == "decide" && after == "+" && afterNext == "kernel" then
+      else if nt == "decide" && after == "+" && afterNextN == "kernel" then
         some "forbidden kernel decision tactic"
-      else if t.text == "decide" &&
-          (after == "+" || after == "-" || (after == "(" && afterNext == "config")) then
+      else if nt == "decide" &&
+          (after == "+" || after == "-" || (after == "(" && afterNextN == "config")) then
         some "decision tactic options are forbidden by the fast-build policy"
-      else if t.text == "decide" && examplePosition.isSome then
+      else if nt == "decide" && examplePosition.isSome then
         some "decision proof in an anonymous example is unavailable to the fast-build guard"
-      else if ["simp", "simp_all", "simpa", "simp?"].contains t.text && after != "only" then
+      else if ["simp", "simp_all", "simpa", "simp?"].contains nt && afterN != "only" then
         some s!"{t.text} requires only (the unbounded simp set is forbidden)"
-      else if ["aesop", "aesop?"].contains t.text && !boundedAesop ts i then
+      else if ["aesop", "aesop?"].contains nt && !boundedAesop ts i then
         some "aesop requires explicit positive maxRuleApplications and maxNormIterations"
       else none
     if let some message := message then
       let pos := input.fileMap.toPosition t.pos
       errors := errors.push s!"{source.path}:{pos.line}:{pos.column}: {message}"
     if !inWaechter then
-      if let some word := declarationCommand t.text then
-        let lead := lineLead input ts i
-        if validCommandLead lead && !(localTacticMacro input ts i lead) then
+      if let some word := declarationCommand nt then
+        unless localTacticMacro input ts i (lineLead input ts i) do
           let pos := input.fileMap.toPosition t.pos
           errors := errors.push s!"{source.path}:{pos.line}: forbidden declaration command {word} in a Core source file"
     if t.text == "_" && (after == "=>" || after == "↦") then
