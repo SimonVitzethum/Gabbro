@@ -387,7 +387,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     intro t hrel
     have hins' : code.instr t.pc = some (.clock cr) := by rw [← hrel.pc]; exact hins
     rw [congrArg (hw.dur (.clock cr) w) (view_rel hrel (.clock cr))]
-    refine TransientB.clock _ hins' htrans hpass ?_ ?_
+    refine TransientB.clock (v := v) ((l.set cr v 0).next.lab) hins' htrans hpass ?_ ?_
     · refine ⟨((State.empty dom dR).after (run.take τ)).dom c, E.dom,
         fun hiso => by rw [htl]; exact hv.2 hiso,
         fun hiso => ⟨tickDom dom dR run, hF, by
