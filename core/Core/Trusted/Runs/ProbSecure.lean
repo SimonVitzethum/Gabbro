@@ -36,7 +36,9 @@ def pickOf (ℓ : Nat) (ch : Choice) : Option CEv :=
 /-- Two choices of an adversary are the same at level `ℓ`: an act of the program is the choice of its context
     (and of the base, when both allocate), never of what the program does there (which step it is, whether
     others see it); a fault of a register is the choice of the register and its contents, never of the address
-    the program is at when it strikes (a fault strikes at a time); every other choice as `pickOf` shows it. -/
+    the program is at when it strikes (a fault strikes at a time); every other choice as `pickOf` shows it.
+    No allocation generation is compared, unlike in B: a choice carries none, and the generation follows
+    from the state the step runs in. -/
 def PickMatch (ℓ : Nat) (a b : Choice) : Prop :=
   actOf a.1 = actOf b.1 ∧ (∀ x y, allocBase a.1 = some x → allocBase b.1 = some y → x = y) ∧
     glitchOf a.1 = glitchOf b.1 ∧ (actOf a.1 = none → glitchOf a.1 = none → pickOf ℓ a = pickOf ℓ b)
