@@ -348,16 +348,12 @@ theorem done_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   · have hpc1 := (hjumpPc rfl).1
     rw [hpc] at hpc1
     cases hpc1
-  · rw [impl_actor_recv (h := h) (u := u) (m := m)] at hactor
-    cases hactor
-  · rw [impl_actor_crash (h := h) (u := u)] at hactor
-    cases hactor
-  · rw [impl_actor_writeBack (h := h) (u := u) (x := x)] at hactor
-    cases hactor
-  · rw [impl_actor_spec (h := h) (u := u) (pc := pc) (n := n) (sc := sc) (ds := ds)] at hactor
-    cases hactor
-  · rw [impl_actor_noise (h := h) (u := u) (cell := cell) (w := w)] at hactor
-    cases hactor
+  · cases (impl_actor_recv (h := h) (u := u) (m := m)).symm.trans hactor
+  · cases (impl_actor_crash (h := h) (u := u)).symm.trans hactor
+  · cases (impl_actor_writeBack (h := h) (u := u) (x := x)).symm.trans hactor
+  · cases (impl_actor_spec (h := h) (u := u) (pc := pc) (n := n) (sc := sc) (ds := ds)).symm.trans
+      hactor
+  · cases (impl_actor_noise (h := h) (u := u) (cell := cell) (w := w)).symm.trans hactor
 
 /-- At program counter `1` of an invariant state, context `0` is not at the end of a unit: its
     jump step there is invisible. -/
