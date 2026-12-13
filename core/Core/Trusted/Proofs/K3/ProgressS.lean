@@ -152,7 +152,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
         cases hstepm with
         | exec hk hdone0 hblocked hcode henc hexec hbuflim hflcond hsplitcond =>
             rename_i k t0 t' i m'
-            rw [hsm_def] at ht hk
+            rw [hsm_def] at ht hk hinv_m
             have hk0 : k = 0 := hk_of_thread m hk
             subst hk0
             rw [ht] at hk
@@ -220,7 +220,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             simp only [sClassP0] at hclass
         | call hk hdone0 hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans =>
             rename_i k r t0 ps
-            rw [hsm_def] at ht hk
+            rw [hsm_def] at ht hk hinv_m
             have hk0 : k = 0 := hk_of_thread m hk
             subst hk0
             rw [ht] at hk
@@ -300,9 +300,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                     show ¬ (GReg.rax = GReg.rcx) by decide]
                 · simp only [Thread.next, Thread.set, hq, hq1, hq2, ↓reduceIte]
             obtain ⟨u2, ht2eq, hrip2, -, -, -, -, -, -⟩ := ht2'
-            rw [ht2eq] at ht2
-            cases ht2
-            refine ⟨_, rfl, ?_⟩
+            refine ⟨u2, ht2eq, ?_⟩
             rw [hrip2]
             have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
               rw [cntSteps_succ]
@@ -323,11 +321,11 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             rw [hcnt]
             exact hri
         | crash _ =>
-            exact ((hN m hNm).2.2 rfl).elim
+            exact ((hN m hNm).2.2 hem_def.symm).elim
         | fault _ _ =>
-            exact ((hN m hNm).1 _ _ rfl).elim
+            exact ((hN m hNm).1 _ _ hem_def.symm).elim
         | glitch _ _ _ _ _ =>
-            exact ((hN m hNm).2.1 _ _ _ rfl).elim
+            exact ((hN m hNm).2.1 _ _ _ hem_def.symm).elim
         | spec hk hdone0 hblocked htrans =>
             refine ⟨t, ht, ?_⟩
             have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m := by
@@ -390,6 +388,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
     obtain ⟨t, ht⟩ := hthread_exists n'
     exact ⟨n', Nat.le_refl n', enabled0_of_inv hos hhw (hinv_all n') (by rw [ht])⟩)
   have hthread_exists_cnt : ∀ v, ∃ m, a ≤ m ∧ (lb m).thread = some 0 ∧ cntSteps lb a m = v := by
+    classical
     intro v
     induction v with
     | zero =>
@@ -480,11 +479,11 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
       simp only [STrace.thread] at hm_thread
       cases hm_thread
   | crash _ =>
-      exact ((hN m hNm).2.2 rfl).elim
+      exact ((hN m hNm).2.2 hem_def.symm).elim
   | fault _ _ =>
-      exact ((hN m hNm).1 _ _ rfl).elim
+      exact ((hN m hNm).1 _ _ hem_def.symm).elim
   | glitch _ _ _ _ _ =>
-      exact ((hN m hNm).2.1 _ _ _ rfl).elim
+      exact ((hN m hNm).2.1 _ _ _ hem_def.symm).elim
   | spec _ _ _ _ =>
       simp only [STrace.thread] at hm_thread
       cases hm_thread
