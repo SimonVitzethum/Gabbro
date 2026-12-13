@@ -86,12 +86,7 @@ def HoldWithin (x : Execution) (holdLimit : Nat → Option Nat) : Prop :=
 def ClausesKept (x : Execution) : Prop :=
   ∀ i c holds, x.event i = some (.clause c holds) → holds = true
 
-/-- Typed memory: every access goes, at its offset at or above the base of its cell, to a slot the layout of the cell declares with
-    exactly the type and width of the access, which ends inside the cell, as A's layouts fit their cells, and
-    no write goes to a cell of code (writable memory is never
-    executable, as A's memory safety says); and a free or an erasure, which overwrite the whole cell, goes
-    through a handle with the right to write, as in A; and an allocation lies apart from the durable region or
-    is exactly it, as in A. -/
+/-- Typed memory: every access goes, at its offset at or above the base of its cell, to a slot the layout of the cell declares with exactly the type and width of the access, which ends inside the cell, as A's memory safety requires of every access, and no write goes to a cell of code (writable memory is never executable, as A's memory safety says); and a free or an erasure, which overwrite the whole cell, goes through a handle with the right to write, as in A; and an allocation lies apart from the durable region or is exactly it, as in A. -/
 def Typed (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∃ n c size owner label kind purpose dur ly,

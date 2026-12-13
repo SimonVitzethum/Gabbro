@@ -14,9 +14,8 @@ namespace Gabbro.Core.S
 /-- What an instruction realises of the language, beyond what S shows itself; operands in registers are
     read when it runs. -/
 inductive SOp where
-  /-- The region `[base, base + size)` is handed to the thread, with a label, a kind, a purpose and the slots of
-      its layout (offset in bytes, width in bytes), as A's cells have a layout. -/
-  | alloc (base size : GReg) (label kind purpose : Nat) (layout : List (Nat × Nat))
+  /-- The region `[base, base + size)` is handed to the thread, with a label, a kind and a purpose; its layout is read from the runtime size as eight-byte slots at every word offset. -/
+  | alloc (base size : GReg) (label kind purpose : Nat)
   /-- The region at `base` ends: freed (`reuse`) or quarantined. -/
   | finishRegion (base : GReg) (reuse : Bool)
   /-- The thread gives the region at `base` to context `to`, keeping it (`keep`, a share) or not (a grant),
@@ -78,9 +77,12 @@ inductive SOpV where
   | shared
   deriving DecidableEq
 
+/-- The layout of a region of `size` bytes on S is one eight-byte slot at every word offset inside it. -/
+def layoutBytes (size : Nat) : List (Nat × Nat) := (List.range (size / 8)).map fun i => (8 * i, 8)
+
 /-- Read the operands of an operation in a thread. -/
 def SOp.read (t : Thread) : SOp → SOpV
-  | .alloc b s l k p ly => .alloc (t.reg b) (t.reg s) l k p ly
+  | .alloc b s l k p => .alloc (t.reg b) (t.reg s) l k p (layoutBytes (t.reg s))
   | .finishRegion b r => .finishRegion (t.reg b) r
   | .give to b keep w => .give to (t.reg b) keep w
   | .acquire l r => .acquire l r

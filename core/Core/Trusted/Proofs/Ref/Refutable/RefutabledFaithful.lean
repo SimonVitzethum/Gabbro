@@ -39,22 +39,13 @@ theorem Faithful_independent :
     have hc : (1 : Nat) = 0 := h2.1
     cases hc
   · apply allSteps_double_of
-    · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
+    · refine ⟨?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
       · intro b cell hmem hlive
         change none = some cell at hmem
         cases hmem
       · intro cell hmem
         change none = some cell at hmem
         cases hmem
-      · intro off ty w hl
-        simp only at hl
-        by_cases hoff : off < 1
-        · simp only [hoff, ite_true] at hl
-          injection hl with hp
-          cases hp
-          omega
-        · simp only [hoff, Nat.lt_irrefl, ite_false] at hl
-          cases hl
     · constructor
       · constructor
         · change cap ∈ [cap]
@@ -62,12 +53,13 @@ theorem Faithful_independent :
           left
           trivial
         · exact ⟨dataCell, rfl, rfl, rfl⟩
-      · refine ⟨dataCell, rfl, by decide, by decide, ?_, ?_, ?_⟩
+      · refine ⟨dataCell, rfl, by decide, by decide, ?_, ?_, ?_, ?_⟩
         · intro _
           rfl
         · rfl
         · intro _
           rfl
+        · exact Nat.le_refl 1
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)

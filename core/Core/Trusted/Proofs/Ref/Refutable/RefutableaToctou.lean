@@ -59,12 +59,13 @@ theorem ToctouFree_independent :
         left
         trivial
       · exact ⟨cell, rfl, rfl, rfl⟩
-    · refine ⟨cell, rfl, by decide, by decide, ?_, ?_, ?_⟩
+    · refine ⟨cell, rfl, by decide, by decide, ?_, ?_, ?_, ?_⟩
       · intro hwrite
         rfl
       · rfl
       · intro hwrite
         rfl
+      · exact Nat.le_refl 1
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
   · exact allSteps_singleton_of init step (by first | exact True.intro | exact noDownFlowAt_access rfl | exact List.mem_singleton_self _ | trivial)
   · refine ⟨?_, ?_, ?_, ?_⟩

@@ -77,22 +77,13 @@ theorem refSatisfyingRunAll :
   · exact ⟨allocStep, List.mem_cons_self, Option.some_ne_none _⟩
   · exact ⟨allocStep, List.mem_cons_self, Or.inr rfl⟩
   · apply allSteps_double_of
-    · refine ⟨?_, ?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
+    · refine ⟨?_, ?_, fun h => (by cases h), fun _ _ hd => (by cases hd)⟩
       · intro b cell hmem hlive
         change none = some cell at hmem
         cases hmem
       · intro cell hmem
         change none = some cell at hmem
         cases hmem
-      · intro off ty w hl
-        simp only at hl
-        by_cases hoff : off < 1
-        · simp only [hoff, ite_true] at hl
-          injection hl with hp
-          cases hp
-          omega
-        · simp only [hoff, Nat.lt_irrefl, ite_false] at hl
-          cases hl
     · constructor
       · constructor
         · change cap ∈ [cap]
@@ -100,12 +91,13 @@ theorem refSatisfyingRunAll :
           left
           trivial
         · exact ⟨dataCell, rfl, rfl, rfl⟩
-      · refine ⟨dataCell, rfl, Nat.le_refl 1, Nat.lt_succ_self 1, ?_, ?_, ?_⟩
+      · refine ⟨dataCell, rfl, Nat.le_refl 1, Nat.lt_succ_self 1, ?_, ?_, ?_, ?_⟩
         · intro hwrite
           rfl
         · rfl
         · intro hwrite
           rfl
+        · exact Nat.le_refl 1
   · exact raceFree_of_cells (Nat.le_of_ble_eq_true rfl)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
   · exact allSteps_double_of init allocStep accessStep trivial (by first | exact True.intro | exact noDownFlowAt_access rfl | trivial)
