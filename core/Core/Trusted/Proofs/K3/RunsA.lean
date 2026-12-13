@@ -394,9 +394,9 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     rcases outsideStep_p0_class hf href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
     · subst hc0
       refine ⟨⟨p0RefInv_recv href hl hp, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-      · exact Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
+      · refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
       · apply allowed_emit
-        exact Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
+        refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
     · refine ⟨⟨p0RefInv_crash href, ?_, ?_, ?_⟩, ?_, ?_⟩
       · refine Or.inl ?_
         show (Ctl.init (M0.code p0) 0).pc = 0
@@ -406,29 +406,29 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         simp only [Ctl.init, p0_code_entry]
       · intro c r
         refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-      · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+      · refine Or.inr (Or.inr (Or.inr (Or.inl rfl)))
       · apply allowed_emit
-        exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+        refine Or.inr (Or.inr (Or.inr (Or.inl rfl)))
     · refine ⟨⟨p0RefInv_writeBack href l, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
       · apply allowed_emit
-        exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := p0_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
     subst hc0
     rename_i pcS nS wS dsS scS
     refine ⟨⟨?_, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
     · exact p0RefInv_spec href 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
         wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩)))))
     · apply allowed_emit
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
         wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩)))))
   | noise hfin htouches =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
+    · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
     · apply allowed_emit
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
+      refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
   | glitch hfin hcpu hout hstarted hended =>
     rw [hc] at hcpu
     cases hcpu
