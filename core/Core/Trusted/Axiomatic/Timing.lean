@@ -64,16 +64,11 @@ noncomputable def Execution.wallAt (x : Execution) (wall : List (Ctx × Nat) →
   let m := if (x.event i).any Ev.hasTick then (((List.range x.size).filter fun j => i ≤ j ∧ ((x.event j).bind Ev.tickOf).any fun p => p.1 = (x.event i).elim 0 Ev.ctx).head?.map (· + 1)).getD i else i
   wall (x.timelineBefore m)
 
-open Classical in
-/-- The time at `j` as the observer at level `ℓ` sees it: the durations of the ticks before `j` charged, at
-    their tick, to a domain of the observer when every domain of the observer that occurs before `j`
-    is time-partitioned, else the wall time. -/
+/-- The time at `j` as an outside observer sees it: the wall time of the ticks before `j`, since
+    outside observations are timed by the wall clock, at every level. -/
 noncomputable def Execution.obsTime (x : Execution) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool)
     (level : Nat → Nat) (ℓ j : Nat) : Nat :=
-  if ∀ k, k < j → ∀ e, x.event k = some e → Flows (level (x.domainAtDet e.ctx k)) ℓ →
-      isolated (x.domainAtDet e.ctx k) = true then
-    (((List.range j).filter fun k => decide (∃ e, x.event k = some e ∧ Flows (level (x.domainAtDet e.ctx k)) ℓ)).map x.durAt).sum
-  else wall (x.timelineBefore j)
+  wall (x.timelineBefore j)
 
 open Classical in
 /-- The changes of a timed list: each entry whose value differs from the one before, with the time it first

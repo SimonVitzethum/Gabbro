@@ -135,44 +135,10 @@ theorem changesB_range_top {g : Nat → (Ctx → Prop) × Nat} {F T : Ctx → Pr
         subst hx
         exact h0) ⟨(T, (g 1).2), [(F, (g (m + 2)).2)], hmid, hne⟩, hmid]
 
-/-- The observer time at level `0` with nothing isolated is the wall time, as in `obsTimeA_aHw`: an
-    occurring event defeats the domain-relative branch, and with no event both sides are `0`. -/
+/-- The observer time at level `0` is the wall time, as in `obsTimeA_aHw`. -/
 theorem obsTime_secWall (x : Execution) (j : Nat) :
-    x.obsTime secWall (fun _ => false) (fun _ => 0) 0 j = secWall (x.timelineBefore j) := by
-  unfold Execution.obsTime
-  by_cases hev : ∃ k, k < j ∧ ∃ e, x.event k = some e
-  · obtain ⟨k, hk, e, he⟩ := hev
-    rw [if_neg (fun h => Bool.false_ne_true (h k hk e he (show Flows (0 : Nat) 0 from by decide)))]
-  · have hnone : ∀ k, k < j → x.event k = none := by
-      intro k hk
-      cases hke : x.event k with
-      | none => rfl
-      | some e => exact absurd ⟨k, hk, e, hke⟩ hev
-    have hnil : x.timelineBefore j = [] := by
-      unfold Execution.timelineBefore
-      rw [List.eq_nil_iff_forall_not_mem]
-      intro p hp
-      simp only [List.mem_filterMap] at hp
-      obtain ⟨k, hk, hpk⟩ := hp
-      rw [List.mem_range] at hk
-      rw [hnone k hk] at hpk
-      cases hpk
-    rw [if_pos (fun k hk e he _ => absurd ⟨k, hk, e, he⟩ hev), hnil]
-    show (((List.range j).filter fun k => decide (∃ e, x.event k = some e ∧ Flows ((fun _ => 0) (x.domainAtDet e.ctx k)) 0)).map x.durAt).sum = 0
-    have hsum : ∀ l : List Nat, (∀ y ∈ l, y = 0) → l.sum = 0 := by
-      intro l hl
-      induction l with
-      | nil => rfl
-      | cons a l ih =>
-        rw [List.sum_cons, hl a List.mem_cons_self,
-          ih (fun y hy => hl y (List.mem_cons_of_mem a hy)), Nat.add_zero]
-    apply hsum
-    intro y hy
-    simp only [List.mem_map, List.mem_filter] at hy
-    obtain ⟨k, hk, rfl⟩ := hy
-    unfold Execution.durAt
-    rw [hnone k (List.mem_range.mp hk.1)]
-    rfl
+    x.obsTime secWall (fun _ => false) (fun _ => 0) 0 j = secWall (x.timelineBefore j) :=
+  rfl
 
 open Classical in
 /-- The change list of the empty secret prefix. -/

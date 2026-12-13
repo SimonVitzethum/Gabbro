@@ -118,7 +118,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
   | spec {t u : TCtl} {sh sh' : Shadow Nat} {i pc n w ds : Nat} {sc : List TChoice} {evs rest : List (Nat × Ev)}
       (dm : Nat) :
       t.owed = none → x.DomainAt c i dm → pc = t.pc →
-      TransientB x code hw c i [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w ds sc →
+      TransientB x code hw c i [] [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w ds sc →
       ShadowVisits x code hw c t sh evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, .spec c pc n (hw.timingCell dm) w sc ds) :: evs) u sh' rest
   | answer {t u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {m : Message} {evs rest : List (Nat × Ev)} :
