@@ -115,8 +115,8 @@ theorem isJoin_aEndCode_3_9 : aEndCode.IsJoin 3 9 := by
   · obtain ⟨_, w, hw, hall⟩ := hj'
     have hw2 : (some (.branch 1 8) : Option Instr) = some w := hw
     obtain rfl : w = .branch 1 8 := (Option.some.inj hw2).symm
-    have h8 := hall 8 (by simp [aEndCode, aCode, Instr.succs])
-    have h4 := hall 4 (by simp [aEndCode, aCode, Instr.succs])
+    have h8 := hall 8 (by simp only [Instr.succs]; exact List.mem_cons_self)
+    have h4 := hall 4 (by simp only [Instr.succs]; exact List.mem_cons_of_mem _ List.mem_cons_self)
     have e8 := (allReach8_aEnd h8).1 rfl
     have e4 := (allReach4_aEnd h4).1 rfl
     rcases e8 with rfl | rfl | rfl <;> rcases e4 with h | h | h | h | h | h <;> omega
