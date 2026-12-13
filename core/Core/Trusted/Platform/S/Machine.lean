@@ -232,8 +232,9 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.offer k (t.reg .rax) t.args) { s with offer := some (k, t.reg .rax, t.args) }
   /-- Fetching at an address the image does not hold, or an instruction with no encoding on x86-64, traps as a faulting division does (`#UD`/`#PF`
       under the default disposition: the trapping thread's older stores drained, every other thread's buffer kept, all registers but `rsp`, the flags
-      and the quotient cleared). No other step applies there: `exec`, `flush` and the transient runs all demand an encodable instruction at `rip`, and
-      the call steps demand `syscall`, which is encodable. -/
+      and the quotient cleared). For the fetching thread no `exec`, `flush`, transient or call step applies there (they demand an encodable
+      instruction or `syscall` at `rip`); steps of other threads and whole-machine steps (crash, fault, a register glitch where the hardware faults)
+      still apply. -/
   | udTrap {s : SState} {k : Nat} {t : Thread} :
       s.threads k = some t → t.done = false → t.blocked = false →
       (code t.rip = none ∨ ∃ i, code t.rip = some i ∧ i.encodable = false) →
