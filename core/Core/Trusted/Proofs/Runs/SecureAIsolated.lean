@@ -68,26 +68,18 @@ namespace Gabbro.Core.Ref
   dmaCoherent := aHw.dmaCoherent
   iommuFlushOnRevoke := aHw.iommuFlushOnRevoke
   persistAtomic8 := aHw.persistAtomic8
-  persistAtomic8 := aHw.persistAtomic8
-theorem started_of_act_iso {u : CSys} {c : Ctx} {r : Option Step} {v : Bool} {d cell w : Nat} {t : CSys}
 theorem started_of_act_iso {u : CSys} {c : Ctx} {r : Option Step} {v : Bool} {d cell w : Nat} {t : CSys}
     (h : CStep aCode declIso hwIso u (some (.act c r v d cell w)) t) : u.ref.started c = true := by
-    (h : CStep aCode declIso hwIso u (some (.act c r v d cell w)) t) : u.ref.started c = true := by
-  cases h with
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock => exact hstarted
-  | act hfin hout hstarted hend hinstr hex hclock => exact hstarted
-
 
 theorem isoStepSTake1 : CStep aCode declIso hwIso aSU1 (some (.act 0 none (visibleTo aSU1.ref none) (aDur (.take 0 0) aSU1) (aHw.timingCell (aSU1.ref.dom 0)) (aHw.touch (aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { (aSU1.ctl 0) with msg := upd (aSU1.ctl 0).msg 0 (newestReceived aSU1.ref 0 ((aSU1.ctl 0).reg 0)), taken := upd (aSU1.ctl 0).taken 0 aSU1.ref.received.length, pc := (aSU1.ctl 0).pc + 1 } (.take 0 0))))) aSTake1 := by
   have h := aStepSTake1
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.take 0 0) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -97,10 +89,8 @@ theorem isoStepZTake1 : CStep aCode declIso hwIso aZU1 (some (.act 0 none (visib
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.take 0 0) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -110,10 +100,8 @@ theorem isoStepS1 : CStep aCode declIso hwIso aU0 (some (.act 0 (some (.ask 0 ((
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.ask 0) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -123,10 +111,8 @@ theorem isoStepS3 : CStep aCode declIso hwIso aSU2 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.take 0 0) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -136,10 +122,8 @@ theorem isoStepS4 : CStep aCode declIso hwIso aSU3 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.msgPayload 1 0) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -149,10 +133,8 @@ theorem isoStepS5 : CStep aCode declIso hwIso aSU4 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.branch 1 8) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -162,10 +144,8 @@ theorem isoStepS6 : CStep aCode declIso hwIso aSU5 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.arith .add 5 6 6) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -175,10 +155,8 @@ theorem isoStepS7 : CStep aCode declIso hwIso aSU6 (some (.act 0 (some (.send 0 
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.send 0 7 0 0 false none) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -188,10 +166,8 @@ theorem isoStepSFin : CStep aCode declIso hwIso aSU7 (some (.act 0 none (visible
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.jump 9) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -201,10 +177,8 @@ theorem isoStepZ1 : CStep aCode declIso hwIso aU0 (some (.act 0 (some (.ask 0 ((
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.ask 0) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -214,10 +188,8 @@ theorem isoStepZ3 : CStep aCode declIso hwIso aZU2 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.take 0 0) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -227,10 +199,8 @@ theorem isoStepZ4 : CStep aCode declIso hwIso aZU3 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.msgPayload 1 0) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -240,10 +210,8 @@ theorem isoStepZ5 : CStep aCode declIso hwIso aZU4 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.branch 1 8) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -253,10 +221,8 @@ theorem isoStepZ6 : CStep aCode declIso hwIso aZU5 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.arith .add 2 6 6) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -266,10 +232,8 @@ theorem isoStepZ7 : CStep aCode declIso hwIso aZU6 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.arith .add 3 6 6) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -279,10 +243,8 @@ theorem isoStepZ8 : CStep aCode declIso hwIso aZU7 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.arith .add 4 6 6) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -292,10 +254,8 @@ theorem isoStepZ9 : CStep aCode declIso hwIso aZU8 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.jump 9) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -305,10 +265,8 @@ theorem isoStepZ10 : CStep aCode declIso hwIso aZU9 (some (.act 0 (some (.send 0
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.send 0 7 0 0 false none) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -318,10 +276,8 @@ theorem isoStepZFin : CStep aCode declIso hwIso aZU10 (some (.act 0 none (visibl
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · have hi : (some (.jump 9) : Option Instr) = some i := hinstr
-      injection hi with hi
-      subst hi
-      induction hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
+      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
     · intro v hv _
       exact hclock v hv rfl
 
