@@ -75,7 +75,7 @@ less than an item it covers. The coverage, measured on `dev`:
 | safety legs of §2.2 over A and over B | `AGuarantees`, `BGuarantees`, `execsA → execsB` | stated |
 | noninterference at every observer level, timed, and in probability | `SecureA`, `Secure`, `ProbNoninterferent(B)` | stated |
 | progress per context under hardware and host fairness | `Progresses`, `Continues`, `ProgressesB` | stated |
-| determinism, composition, portability, sequential consistency, masked faults, probabilistic bounds and privacy budgets | `DeterministicRuns`, `SystemKept(B)`, `SameThreads` legs, `FaultsMasked`, `ProbGuarantees(B)` | stated |
+| determinism, composition, portability (over A unconditional; over B conditional on the MCA direction, with sequential consistency stated for `ScOnly ∧ ClockFree` alongside), sequential consistency, masked faults, probabilistic bounds and privacy budgets | `DeterministicRuns`, `SystemKept(B)`, `SameThreads` legs, `FaultsMasked`, `ProbGuarantees(B)` | stated |
 | effects only where the text names them | `EffectsFaithful(B)`, `SiteReached(B)` | stated |
 | the meaning of the text is the meaning of the language's forms | `M.elaborate p = elaborateText p` over instruction forms, assignments of expressions and `if`/`else`/`while` blocks, placed by address (K1.2) | **partial: §8.7 (calls K1.3, the forms of the inventory M₀.1)** |
 | `WellFormedText ↔ ∃ E, Denotes`, unique denotation, round trip of the text | `DeclsWellFormed`, `stripText?`, `WellFormedText` only | **open: §8.7** |

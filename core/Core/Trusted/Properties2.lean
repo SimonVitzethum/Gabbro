@@ -115,8 +115,9 @@ def CrashConsistent (decl : Decl) (init : State) (steps : Run) : Prop :=
   AllSteps init steps (crashConsistentAt decl)
 
 
-/-- No conjunct is decoration: every property is violated by some run, and one non-empty run satisfies all trace guarantees together for the pinned declaration
-    (recovery `img 0 = 0`, limits 64 and 1000), contains a crash, and contains an access or an allocation step. -/
+/-- No conjunct is decoration: every property is violated by some run, and one non-empty run satisfies the trace
+    guarantees listed in the witness below together for the pinned declaration (recovery `img 0 = 0`, limits 64 and
+    1000), contains a crash, and contains an access or an allocation step. -/
 def RefNonEmptyStatement : Prop :=
   (∃ init steps, ¬ MemorySafe init steps) ∧
   (∃ init steps, ¬ RaceFree init steps) ∧
@@ -193,9 +194,10 @@ def RequiredOrdered (steps : Run) : Prop :=
     (`RequiredOrdered`). -/
 def Required (init : State) (steps : Run) : Prop := AllSteps init steps requiredAt ∧ RequiredOrdered steps
 
-/-- No conjunct is decoration: every new property is violated by some run, and one non-empty run satisfies the original and the new guarantees together for the
-    pinned declaration (recovery `img 0 = 0`, limits 64 and 1000), its run containing an access or allocation step, a crash and a lock cycle. Kept beside the
-    original for file size. -/
+/-- No conjunct is decoration: every new property is violated by some run, and one non-empty run satisfies the
+    guarantees listed in the witness below together for the pinned declaration (recovery `img 0 = 0`, limits 64 and
+    1000), its run containing an access or allocation step, a crash and a lock cycle. Kept beside the original for
+    file size. -/
 def RefNonEmptyStatement2 : Prop :=
   (∃ init steps, ¬ LockDiscipline init steps) ∧
   (∃ init steps, ¬ AskProvenance init steps) ∧

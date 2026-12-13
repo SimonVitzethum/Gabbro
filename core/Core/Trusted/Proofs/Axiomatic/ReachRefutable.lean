@@ -3,6 +3,8 @@ module
 public import Core.Trusted.Axiomatic.Reach
 public import Core.Trusted.Axiomatic.OfEvents
 public import Core.Trusted.Proofs.Code.ProbRefutable
+public import Core.Trusted.Goal.LegsS
+public import Core.Trusted.Proofs.Platform.Hardware
 
 /-
   The legs of reach and of masked faults are not degenerate: a context whose reach has no channel and that
@@ -62,13 +64,9 @@ theorem faultsMasked_refutable : ¬ FaultsMasked (fun x => x = faultOnly) (fun _
 /-- The empty execution. -/
 def noEventExec : Execution := ⟨0, fun _ => none, fun _ _ => False, fun _ _ => False, fun _ => 0, none⟩
 
-/-- The widened `FaultsMasked` (authority and control effects compared before a detection, and the grants,
-    shares and creations of outside parties fixed in `envUpTo`) is satisfiable with a bound of one fault and
-    a genuinely faulty candidate: on the two-element set of the execution whose only event is a fault of the
-    memory and the empty execution, the faulty execution is masked by the empty one (a memory fault is no
-    event of `envUpTo` and carries no effect or course of any context, since it is the hardware's), and the
-    empty execution masks itself. -/
-theorem FaultsMasked_erfuellbar :
+/-- Predicate nonemptiness only (not the goal leg's premise bundle; see the bundle lemma below): the widened
+    `FaultsMasked` over the two-element set of the faulty and the empty execution, with a bound of one fault. -/
+theorem faultsMasked_twoElement :
     FaultsMasked (fun x => x = faultOnly ∨ x = noEventExec) (fun _ => false) 1 none := by
   have hclean : ∀ i l v, noEventExec.event i ≠ some (.fault l v) := fun i l v hi => by cases hi
   have hnil : ∀ c es es', noEventExec.BeforeDetection Ev.untimed c none es →
@@ -148,5 +146,250 @@ theorem FaultsMasked_erfuellbar :
         subst hes
         subst hes'
         refine ⟨⟨[], rfl⟩, fun _ => rfl⟩
+
+/-- Two program-order enumerations of the same events of a context are the same list: program order is
+    irreflexive, transitive and total on the context's non-hardware, non-timing events. -/
+theorem po_pairwise_eq {x : Execution} {c : Ctx}
+    (hirr : ∀ i, ¬ x.po i i) (htrans : ∀ i j k, x.po i j → x.po j k → x.po i k)
+    (htot : ∀ i j, i ≠ j →
+      (∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) →
+      (∃ e, x.event j = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) →
+      x.po i j ∨ x.po j i)
+    {l1 l2 : List Nat} (h1 : l1.Pairwise x.po) (h2 : l2.Pairwise x.po)
+    (hset : ∀ i, i ∈ l1 ↔ i ∈ l2)
+    (hmem : ∀ i, i ∈ l1 →
+      ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) :
+    l1 = l2 := by
+  induction l1 generalizing l2 with
+  | nil =>
+    cases l2 with
+    | nil => rfl
+    | cons b s => exact absurd ((hset b).mpr List.mem_cons_self) List.not_mem_nil
+  | cons a t ih =>
+    cases l2 with
+    | nil => exact absurd ((hset a).mp List.mem_cons_self) List.not_mem_nil
+    | cons b s =>
+      have h1c := List.pairwise_cons.mp h1
+      have h2c := List.pairwise_cons.mp h2
+      have hab_eq : b = a := by
+        by_contra hne
+        have hbmem : b ∈ a :: t := (hset b).mpr List.mem_cons_self
+        have hamem : a ∈ b :: s := (hset a).mp List.mem_cons_self
+        have hbt : b ∈ t := by
+          rcases List.mem_cons.mp hbmem with h | h
+          · exact absurd h hne
+          · exact h
+        have hat : a ∈ s := by
+          rcases List.mem_cons.mp hamem with h | h
+          · exact absurd h.symm hne
+          · exact h
+        exact hirr a (htrans a b a (h1c.1 b hbt) (h2c.1 a hat))
+      subst hab_eq
+      have hset' : ∀ i, i ∈ t ↔ i ∈ s := by
+        intro i
+        constructor
+        · intro hi
+          have hi2 : i ∈ b :: s := (hset i).mp (List.mem_cons_of_mem b hi)
+          rcases List.mem_cons.mp hi2 with h | h
+          · have hpo := h1c.1 i hi
+            rw [h] at hpo
+            exact (hirr b hpo).elim
+          · exact h
+        · intro hi
+          have hi2 : i ∈ b :: t := (hset i).mpr (List.mem_cons_of_mem b hi)
+          rcases List.mem_cons.mp hi2 with h | h
+          · have hpo := h2c.1 i hi
+            rw [h] at hpo
+            exact (hirr b hpo).elim
+          · exact h
+      have hmem' : ∀ i, i ∈ t →
+          ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false :=
+        fun i hi => hmem i (List.mem_cons_of_mem b hi)
+      exact congrArg (List.cons b) (ih h1c.2 h2c.2 hset' hmem')
+
+/-- Mapping with `some` is injective on lists. -/
+theorem map_some_eq {α : Type} {l1 l2 : List α}
+    (h : l1.map Option.some = l2.map Option.some) : l1 = l2 := by
+  induction l1 generalizing l2 with
+  | nil =>
+    cases l2 with
+    | nil => rfl
+    | cons b s => cases h
+  | cons a t ih =>
+    cases l2 with
+    | nil => cases h
+    | cons b s =>
+      simp only [List.map_cons, List.cons.injEq, Option.some.injEq] at h
+      rw [h.1, ih h.2]
+
+/-- With no detection point, no step detects a fault. -/
+theorem detects_none (x : Execution) (i : Nat) : x.detects none i = false := by
+  unfold Execution.detects
+  cases hev : x.event i with
+  | none => rfl
+  | some e =>
+    cases e <;> rfl
+
+/-- With no detection point, there is no last detection. -/
+theorem lastDetection_none (x : Execution) : x.lastDetection none = none := by
+  have hfilter : (List.range x.size).filter (fun i => x.detects none i) = [] := by
+    rw [List.filter_eq_nil_iff]
+    intro a _ ha
+    rw [detects_none x a] at ha
+    cases ha
+  unfold Execution.lastDetection
+  rw [hfilter]
+  rfl
+
+/-- Masking with bound zero, over executions whose program order has the stated shape: an execution with at
+    most zero fault locations has no fault at all, so it masks itself (the same environment steps, the same
+    course of every context). -/
+theorem faultsMasked_zero {E : Execution → Prop} {outside : Ctx → Bool}
+    (hpo : ∀ x, E x → (∀ i, ¬ x.po i i) ∧ (∀ i j k, x.po i j → x.po j k → x.po i k) ∧
+      ∀ c i j, i ≠ j →
+        (∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) →
+        (∃ e, x.event j = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) →
+        x.po i j ∨ x.po j i) :
+    FaultsMasked E outside 0 none := by
+  refine ⟨?_, ?_⟩
+  · intro pt hp
+    cases hp
+  · intro x hx hk
+    obtain ⟨ls, hls, hfault⟩ := hk
+    have hls0 : ls = [] := List.eq_nil_of_length_eq_zero (Nat.eq_zero_of_le_zero hls)
+    have hfree : ∀ i l v, x.event i ≠ some (.fault l v) := by
+      intro i l v hi
+      have hmem := hfault i l v hi
+      rw [hls0] at hmem
+      exact List.not_mem_nil hmem
+    obtain ⟨hirr, htrans, htot⟩ := hpo x hx
+    refine ⟨x, hx, hfree, ?_, ?_⟩
+    · rw [lastDetection_none x]
+    · intro c es es' hbd hti
+      obtain ⟨is, his1, his2, his3⟩ := hbd
+      obtain ⟨is', his'1, his'2, his'3⟩ := hti
+      have htw_all : ∀ l : List Nat, l.takeWhile (fun i => !x.detects none i) = l := by
+        intro l
+        induction l with
+        | nil => rfl
+        | cons a t ih =>
+          rw [List.takeWhile_cons_of_pos (by rw [detects_none x a]; rfl), ih]
+      have htw : is.takeWhile (fun i => !x.detects none i) = is := htw_all is
+      rw [htw] at his3
+      have hset : ∀ i, i ∈ is ↔ i ∈ is' := fun i => Iff.trans (his2 i) (his'2 i).symm
+      have hmem : ∀ i, i ∈ is →
+          ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false :=
+        fun i hi => (his2 i).mp hi
+      have heq : is = is' := po_pairwise_eq hirr htrans (htot c) his1 his'1 hset hmem
+      have hmap : es.map Option.some = es'.map Option.some := by
+        rw [← his3, ← his'3, heq]
+      have hes : es = es' := map_some_eq hmap
+      subst hes
+      refine ⟨List.prefix_refl _, ?_⟩
+      intro _
+      rfl
+
+/-- Satisfiable: the premise bundle of the masked-faults leg of the goal holds jointly with its conclusion
+    over `execsA` and `execsB` — an accepted program text that declares a fault envelope of bound zero (so
+    row 3, `reliable`, is not forced and the hardware may fault in memory while row 7 keeps its registers
+    reliable), on faulting hardware whose selected row holds, and `FaultsMasked` with bound zero over both
+    execution sets of that program on that hardware (every execution it masks has no fault location at all
+    and masks itself). -/
+theorem FaultsMasked_erfuellbar :
+    ∃ (M : Gabbro.Core.Goal.CodeModel) (p : String) (h : Hw), M.accepts p ∧
+      M.rowsHold p h ∧ (M.decl p).faults = some (0, none) ∧
+      FaultsMasked (M.execsA p h) (M.decl p).outside 0 none ∧
+      FaultsMasked (M.execsB p h) (M.decl p).outside 0 none := by
+  obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
+  set h : Hw := { h0 with
+    pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
+    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
+    bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
+    faults := true, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
+    persistAtomic8 := true, blindHost := false, specWindow := 0 } with hhdef
+  set M : Gabbro.Core.Goal.CodeModel := {
+    elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
+    accepts := fun _ => true, siteOf := fun _ _ => none,
+    srules := ⟨fun _ => [""], fun _ => []⟩ } with hMdef
+  have hcode0 : (M.code "declare faults 0\n").instr = fun _ => none := rfl
+  have hmac : ¬ ((∃ pc r k d pu, (M.code "declare faults 0\n").instr pc =
+        some (.mac r k d pu)) ∨
+      (∃ pc k n pu al, (M.code "declare faults 0\n").instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code "declare faults 0\n").instr pc = some (.wrap k d)) ∨
+      (∃ pc k sz lb pu ly ex, (M.code "declare faults 0\n").instr pc =
+        some (.alloc k sz lb 1 pu ly ex)) ∨
+      ∃ pc k st sz lb pu ly ex, (M.code "declare faults 0\n").instr pc =
+        some (.allocS k st sz lb 1 pu ly ex)) := by
+    rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
+      ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
+      rw [hcode0] at hpc <;> cases hpc
+  have hct : ¬ ∃ pc r a b, (M.code "declare faults 0\n").instr pc =
+      some (.ctEq r a b) := by
+    rintro ⟨pc, r, a, b, hpc⟩
+    rw [hcode0] at hpc
+    cases hpc
+  have hblind : ¬ ((S.osCatalogue (osOfText "declare faults 0\n")).map
+      fun c => c.io.blind).getD false = true := by
+    intro hh
+    change (false = true) at hh
+    cases hh
+  have hf : (M.decl "declare faults 0\n").faults = some (0, none) := rfl
+  have hfne : ¬ (M.decl "declare faults 0\n").faults = none := by
+    rw [hf]
+    intro hh
+    cases hh
+  have htext0 : rowsOfText "declare faults 0\n" = [] := rfl
+  have hrows : M.rowsOf "declare faults 0\n" = [7] := by
+    simp only [Gabbro.Core.Goal.CodeModel.rowsOf, htext0, if_neg hmac, if_neg hct,
+      if_neg hblind, if_neg hfne, List.append_nil, List.nil_append]
+  have hpoB : ∀ x, M.execsB "declare faults 0\n" h x → (∀ i, ¬ x.po i i) ∧
+      (∀ i j k, x.po i j → x.po j k → x.po i k) ∧
+      ∀ c i j, i ≠ j →
+        (∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) →
+        (∃ e, x.event j = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) →
+        x.po i j ∨ x.po j i := by
+    intro x hx
+    refine ⟨hx.1.1.poIrrefl, hx.1.1.poTrans, ?_⟩
+    intro c i j hij hi hj
+    obtain ⟨e1, he1, hctx1, hw1, -⟩ := hi
+    obtain ⟨e2, he2, hctx2, hw2, -⟩ := hj
+    exact hx.1.1.poTotal i j e1 e2 hij he1 he2 (by rw [hctx1, hctx2]) hw1 hw2
+  have hpoA : ∀ x, M.execsA "declare faults 0\n" h x → (∀ i, ¬ x.po i i) ∧
+      (∀ i j k, x.po i j → x.po j k → x.po i k) ∧
+      ∀ c i j, i ≠ j →
+        (∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) →
+        (∃ e, x.event j = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) →
+        x.po i j ∨ x.po j i := by
+    intro x hx
+    obtain ⟨es, u, -, rfl⟩ := hx
+    refine ⟨?_, ?_, ?_⟩
+    · intro i hi
+      exact Nat.lt_irrefl i hi.1
+    · intro i j k hij hjk
+      obtain ⟨hij_lt, a, b, hai, hbj, hctx, hwa, -⟩ := hij
+      obtain ⟨hjk_lt, b', c2, hbj', hck, hctx', -, hwc⟩ := hjk
+      have hbb : b = b' := Option.some_inj.mp (hbj.symm.trans hbj')
+      subst hbb
+      exact ⟨Nat.lt_trans hij_lt hjk_lt, a, c2, hai, hck, hctx.trans hctx', hwa, hwc⟩
+    · intro c i j hij hi hj
+      obtain ⟨e1, he1, hctx1, hw1, -⟩ := hi
+      obtain ⟨e2, he2, hctx2, hw2, -⟩ := hj
+      rcases Nat.lt_trichotomy i j with hlt | heq | hgt
+      · exact Or.inl ⟨hlt, e1, e2, he1, he2, by rw [hctx1, hctx2], hw1, hw2⟩
+      · exact absurd heq hij
+      · exact Or.inr ⟨hgt, e2, e1, he2, he1, by rw [hctx2, hctx1], hw2, hw1⟩
+  refine ⟨M, "declare faults 0\n", h, rfl, ⟨?_, ?_, rfl⟩, hf,
+    faultsMasked_zero hpoA, faultsMasked_zero hpoB⟩
+  · intro i hi
+    rw [hrows] at hi
+    simp only [List.mem_singleton] at hi
+    subst hi
+    show h.cpuFaults = false
+    rfl
+  · refine ⟨hh0, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
+    intro tl x
+    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
+    rw [List.foldl_append]
+    exact Nat.le_refl _
 
 end Gabbro.Core.Axiomatic
