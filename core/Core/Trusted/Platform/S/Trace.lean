@@ -229,11 +229,17 @@ def STrace.storesIn (tr : STrace) (img : SImage) (k a n : Nat) : Nat :=
     | some (_, .call k' _ _ _ ps) => if k' = k then ps.length else 0
     | _ => 0).sum
 
-/-- The stores of thread `k` that reached memory in the steps `[a, n)`. -/
-def STrace.drainsIn (tr : STrace) (k a n : Nat) : Nat :=
-  ((List.range (n - a)).filter fun i => match tr[a + i]? with
-    | some (_, .drain k' _) => k' == k
-    | _ => false).length
+/-- The stores of thread `k` that reached memory in the steps `[a, n)`: by a drain step, and silently by a
+    mapping call of `k` (its buffer and the answer's stores), by a stop of `k` (its buffer, drained at its
+    exit) and by a trap of `k` (its buffer). -/
+def STrace.drainsIn (tr : STrace) (img : SImage) (k a n : Nat) : Nat :=
+  ((List.range (n - a)).map fun i => match tr[a + i]? with
+    | some (_, .drain k' _) => if k' = k then 1 else 0
+    | some (s, .call k' nn args r ps) =>
+      (if k' = k ∧ (img.io.maps nn args r).isSome then (s.threads k).elim 0 (·.buf.length) + ps.length else 0) +
+      (if img.io.stops nn = true ∧ args.getD 0 0 = k ∧ k ≠ k' then (s.threads k).elim 0 (·.buf.length) else 0)
+    | some (s, .trap k') => if k' = k then (s.threads k).elim 0 (·.buf.length) else 0
+    | _ => 0).sum
 
 /-- The step at `i` forces out thread `j` (another thread's stop call naming it), whose buffer the exit
     drains: the stop and the thread as it stood. -/
@@ -245,10 +251,12 @@ def STrace.stopDrains (tr : STrace) (img : SImage) (i j : Nat) (u : Thread) : Pr
     the thread were issued before `s` in that start as reached memory before `d` (buffers drain in order); or
     `d` stops the thread while the store is still in its buffer, and the exit drains it. -/
 def STrace.DrainOf (tr : STrace) (img : SImage) (s d : Nat) : Prop :=
-  ∃ k rip o r st a, tr[s]? = some (st, SEv.exec k rip) ∧ img.code rip = some (.store o r) ∧ a ≤ s ∧ s < d ∧
+  ∃ k rip o r st t a, tr[s]? = some (st, SEv.exec k rip) ∧ img.code rip = some (.store o r) ∧
+    st.threads k = some t ∧ a ≤ s ∧ s < d ∧
     (a = 0 ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crash)) ∧ ¬ CrashBetween tr (a - 1) (d + 1) ∧
-    ((∃ sd p, tr[d]? = some (sd, SEv.drain k p) ∧ tr.storesIn img k a s = tr.drainsIn k a d) ∨
-      (∃ u, tr.stopDrains img d k u) ∧ tr.drainsIn k a d ≤ tr.storesIn img k a s)
+    ((∃ sd p, tr[d]? = some (sd, SEv.drain k p) ∧ p = ⟨t.addr o, bytesOf (t.reg r)⟩ ∧
+      tr.storesIn img k a s = tr.drainsIn img k a d) ∨
+      (∃ u, tr.stopDrains img d k u) ∧ tr.drainsIn img k a d ≤ tr.storesIn img k a s)
 
 /-- The step at `m` puts a byte at the address `a` into memory: a drained store, a locked write, a stop whose
     exit drains a store of the stopped thread, a write of an outside party or a fault of memory. -/

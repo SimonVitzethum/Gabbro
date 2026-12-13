@@ -78,7 +78,8 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     ((∃ i ∈ M.rowsOfS p, i % 16 = 10) → hw.specBarrier = true) ∧ ((∃ i ∈ M.rowsOfS p, i % 16 = 15) → hw.sampling = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 16 = 12) → hw.specFollowsCode = true) ∧ hw.cpuFaults = false ∧
     (∃ n, hw.bufLimit = some n) ∧
-    ∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 16 = 0 ∧ i / 16 = c
+    (∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 16 = 0 ∧ i / 16 = c) ∧
+    hw.rflags = S.Flags.rflagsWord
 
 /-- The ends of an S run and the A run that explains it agree on which contexts started, which ended and in which domain each running thread stands:
     every S thread attributed to a context of the program matches that context's started and ended state and domain at the end, and every started
@@ -110,10 +111,13 @@ def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState)
     barred by clause 3 of `OncePerStart`; unattributed threads are excluded by `CtxKnown`), with
     `EntryBound` and the entry uniqueness of well-formed declarations securing the entry lines on the A
     side — not by this relation. A declared entry line is a form-start line of the rules' partition
-    (`EntryBound`), so `ctxOf` attributes the form beginning there to its context — the first declared at
-    that address where empty templates collide; two declared entries at one address are refused by `EntryBound` (its pairwise clause over `addrOfText` in `Goal/Legs2`), not by `ImageKept` or by this relation, and no S-side address uniqueness is claimed (whether entries are taken by name is decided with the elaboration of §8.7). In the forward direction the values of outside steps and the stores of host calls
-    are likewise not tied to the explaining A run (only the backward direction demands byte equality of
-    outside steps); a trap on S has no A image, so the exchange equality forbids traps in forward runs.
+    (`EntryBound`), so `ctxOf` attributes the form beginning there to its context; two declared entries at
+    one S address are refused by `EntryBound` (its pairwise clauses over `addrOfText` in `Goal/Legs2` and
+    over the form-start addresses of the rules), not by `ImageKept` or by this relation. In the forward
+    direction the values of outside steps are not tied to the explaining A run (only the backward direction
+    demands byte equality of outside steps); the stores of host calls are tied: an input's exchange carries
+    them as the per-context exchange does. A trap on S has no A image, so the exchange equality forbids
+    traps in forward runs.
     The catalogue has no clock call, and join and give targets are immediates in the marks: a program that
     reads the clock or joins or gives to a dynamic target has no image on S, so the concrete checker must
     refuse it (no conjunct of the goal states the refusal; it is the elaborator's duty, as with the rowsHold

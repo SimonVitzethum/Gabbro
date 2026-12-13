@@ -17,7 +17,7 @@ def Thread.start (r : GReg → Nat) (f : Flags) : Thread := ⟨0, fun q => word 
 /-- The state a program starts in under `os`: thread `0` at address `0` with the registers the operating system
     chose, memory and durable memory zero. -/
 def SState.start (os : Os) : SState :=
-  ⟨fun j => if j = 0 then some (Thread.start os.startRegs os.startFlags) else none, fun _ => 0, fun _ => 0, [], 0, (0, 0), [], [], none⟩
+  ⟨fun j => if j = 0 then some (Thread.start os.startRegs os.startFlags) else none, fun _ => 0, fun _ => 0, [], 0, (0, 0), [], [], []⟩
 
 /-- The bytes `b` with the byte at `a` set to `v`. -/
 def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 else b x
@@ -72,7 +72,7 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
           some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
             os.spawnFlags (t.reg .rax) t.args t.reg t.flags, [], false, entry, false⟩
         else s.threads j
-      | none => s.threads j, mem0, s.durable, dm'.2, s.starts, s.quot, s.flushing, mapped', if s.offer = some (k, t.reg .rax, t.args) then none else s.offer⟩
+      | none => s.threads j, mem0, s.durable, dm'.2, s.starts, s.quot, s.flushing, mapped', s.offer.erase (k, t.reg .rax)⟩
 
 /-- The quotient and remainder of the last division a transient run completed (a division whose quotient
     fits), from what the run shows of it: the divider keeps it after the run is undone. -/
@@ -124,8 +124,8 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       s.threads k = some t → t.done = false → t.blocked = false → code t.rip = some i → i.encodable = true →
       Exec hw s.starts s.mem t i t' m' →
       (∀ n, hw.bufLimit = some n → t'.buf.length ≤ n + 1) →
-      (i = .mfence ∨ (∃ o r, i = .xchg o r) ∨ (∃ o r, i = .cmpxchg o r) → ∀ a, (k, a) ∉ s.flushing) →
-      (∀ o r, (i = .xchg o r ∨ i = .cmpxchg o r) → t.addr o % 64 ≤ 56) →
+      (i = .mfence → ∀ a, (k, a) ∉ s.flushing) →
+      (∀ o r, (i = .xchg o r ∨ i = .cmpxchg o r) → hw.splitDetect = false ∨ t.addr o % 64 ≤ 56) →
       SStep code os hw s (.exec k t.rip) ⟨fun j => if j = k then some t' else s.threads j, m', s.durable,
         (match i with
         | .xchg o _ | .cmpxchg o _ => (wordsOf (t.addr o) 8).map (fun w => (some k, w, read64 s.mem w, [])) ++ s.stale
@@ -145,12 +145,12 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       ((os.spawn (t.reg .rax) t.args).isSome → t.buf = [] ∧
         ∀ j, (s.threads j).isNone → (∀ j', j' < j → (s.threads j').isSome) → r = j ∧ j < 2 ^ 64 - 1) →
       (∀ n, hw.bufLimit = some n → (t.buf ++ ps).length ≤ n + 1) →
-      (os.blocks (t.reg .rax) t.args = true → t.blocked = true ∧ s.offer = some (k, t.reg .rax, t.args)) →
+      (os.blocks (t.reg .rax) t.args = true → t.blocked = true ∧ (k, t.reg .rax) ∈ s.offer) →
       r < 2 ^ 64 → (∀ p ∈ ps, ∀ b ∈ p.bytes, b < 256) →
       os.answer (t.reg .rax) t.args (t.view s.mem) s.mapped r ps →
       SStep code os hw s (.call k (t.reg .rax) t.args r ps) (callState os hw s k t r ps)
   | flush {s : SState} {k : Nat} {t : Thread} {o : Mem} :
-      s.threads k = some t → t.done = false → t.blocked = false → code t.rip = some (.clflush o) → o.encodable = true → t.buf = [] →
+      s.threads k = some t → t.done = false → t.blocked = false → code t.rip = some (.clflush o) → o.encodable = true →
       SStep code os hw s (.flush k (t.addr o))
         ⟨fun j => if j = k then some t.next else s.threads j, s.mem, s.durable, s.stale, s.starts, s.quot,
           s.flushing ++ (List.range 8).map (fun w => (k, t.addr o / 64 * 64 + 8 * w)), s.mapped, s.offer⟩
@@ -162,7 +162,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       hw.crashes = true → SStep code os hw s .crash
         ⟨fun j => if j = 0 then some (Thread.start (os.restartRegs (s.starts + 1)) (os.restartFlags (s.starts + 1)))
           else none, fun x => if os.persistent x then s.durable x else 0,
-          s.durable, s.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), s.starts + 1, s.quot, [], [], none⟩
+          s.durable, s.stale.map (fun e => (e.1, e.2.1, e.2.2.1, [])), s.starts + 1, s.quot, [], [], []⟩
   | fault {s : SState} {a v : Nat} :
       hw.faults = true → v < 256 → SStep code os hw s (.fault a v)
         ⟨s.threads, setByte s.mem a v, if os.persistent a then setByte s.durable a v else s.durable,
@@ -198,7 +198,7 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.trap k)
         (let dm := drainAll k t.buf s.mem s.stale
          ⟨fun j => (s.threads j).map fun u => { u with done := true, buf := if j = k then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
-           dm.2, s.starts, (0, 0), s.flushing, s.mapped, none⟩)
+           dm.2, s.starts, (0, 0), s.flushing, s.mapped, []⟩)
   /-- An issued flush completes one word of its line: the eight aligned bytes at `a`, as memory holds them
       now, are written back to durable memory (a crash during a write-back may tear the line between words). -/
   | flushDone {s : SState} {k a : Nat} :
@@ -215,21 +215,22 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.wait k)
         ⟨fun j => if j = k then some { t with blocked := true } else s.threads j, s.mem, s.durable,
           s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer⟩
-  /-- A locked instruction whose word crosses a cache line traps as a faulting division does (the whole
-      program ends, SIGBUS under the default disposition, likewise clearing every thread's registers but
-      `rsp` and its flags): the checker refuses programs that reach one. -/
+  /-- Where split-lock detection is on (`SHw.splitDetect`), a locked instruction whose word crosses a cache
+      line traps as a faulting division does (the whole program ends, likewise clearing every thread's
+      registers but `rsp` and its flags); without detection it runs atomically under a bus lock (`SStep.exec`).
+      The checker refuses programs that reach one. -/
   | splitTrap {s : SState} {k : Nat} {t : Thread} {o : Mem} {r : GReg} :
       s.threads k = some t → t.done = false → t.blocked = false → o.encodable = true →
-      (∀ a, (k, a) ∉ s.flushing) →
+      hw.splitDetect = true →
       (code t.rip = some (.xchg o r) ∨ code t.rip = some (.cmpxchg o r)) → 56 < t.addr o % 64 →
       SStep code os hw s (.trap k)
         (let dm := drainAll k t.buf s.mem s.stale
          ⟨fun j => (s.threads j).map fun u => { u with done := true, buf := if j = k then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
-           dm.2, s.starts, (0, 0), s.flushing, s.mapped, none⟩)
+           dm.2, s.starts, (0, 0), s.flushing, s.mapped, []⟩)
   | outsideOffer {s : SState} {k : Nat} {t : Thread} :
       s.threads k = some t → t.done = false → code t.rip = some .syscall →
       os.blocks (t.reg .rax) t.args = true →
-      SStep code os hw s (.offer k (t.reg .rax) t.args) { s with offer := some (k, t.reg .rax, t.args) }
+      SStep code os hw s (.offer k (t.reg .rax)) { s with offer := (k, t.reg .rax) :: s.offer }
   /-- Fetching at an address the image does not hold, or an instruction with no encoding on x86-64, traps as a faulting division does (`#UD`/`#PF`
       under the default disposition: the trapping thread's older stores drained, every other thread's buffer kept, all registers but `rsp`, the flags
       and the quotient cleared). For the fetching thread no `exec`, `flush`, transient or call step applies there (they demand an encodable
@@ -241,6 +242,6 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       SStep code os hw s (.trap k)
         (let dm := drainAll k t.buf s.mem s.stale
          ⟨fun j => (s.threads j).map fun u => { u with done := true, buf := if j = k then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
-           dm.2, s.starts, (0, 0), s.flushing, s.mapped, none⟩)
+           dm.2, s.starts, (0, 0), s.flushing, s.mapped, []⟩)
 
 end Gabbro.Core.S

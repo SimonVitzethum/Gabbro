@@ -23,7 +23,7 @@ theorem shb_lt {tr : STrace} {img : SImage} {a b : Nat} (h : SHb tr img a b) : a
 def witThread : Thread where
   rip := 0
   reg := fun q => if q = .rax then 5 else if q = .rdi then 2 ^ 32 else if q = .rsi then 4096 else 0
-  flags := ⟨false, false, false, 0⟩
+  flags := ⟨false, false, false, false, false, false, false⟩
   buf := []
   done := false
   entry := 0
@@ -341,18 +341,18 @@ theorem exec_erfuellbar : ∃ s e s', SStep (fun _ => some (.cmp .rax .rax)) gen
   have hstep : ∃ s', SStep (fun _ => some (.cmp .rax .rax)) genericOs shwZero (SState.start genericOs)
       (.exec 0 0) s' := ⟨_, @SStep.exec (fun _ => some (.cmp .rax .rax)) genericOs shwZero (SState.start genericOs) 0 (Thread.start genericOs.startRegs genericOs.startFlags) _ (.cmp .rax .rax) _ rfl rfl rfl rfl rfl (Exec.cmp .rax .rax)
         (fun n h => by change (none : Option Nat) = some n at h; cases h)
-        (by rintro (h | ⟨o, r, h⟩ | ⟨o, r, h⟩) <;> cases h)
+        (by intro h; cases h)
         (by intro o r h; rcases h with h | h <;> cases h)⟩
   obtain ⟨s', hs'⟩ := hstep
   exact ⟨SState.start genericOs, .exec 0 0, s', hs', rfl⟩
 
-/-- Satisfiable: `movRI` with a 64-bit immediate is encodable and runs transiently in a real step of S
-    (`SStep.spec` with the script `[.exec]`), where `Transient.exec` demands `encodable` too. -/
+/-- Satisfiable: `movRI` runs transiently in a real step of S (`SStep.spec`, script `[.exec]`). -/
 theorem transient_movRI_erfuellbar : ∃ s s' obs,
     SStep (fun _ => some (.movRI .rax 5)) genericOs shwZero s (.spec 0 [.exec] obs) s' ∧
       (SInstr.movRI .rax 5).encodable = true ∧ 5 < 2 ^ 64 := by
   refine ⟨SState.start genericOs,
-    { (SState.start genericOs) with quot := (lastQuot []).getD (SState.start genericOs).quot }, [], ?_, ?_, by omega⟩
+    { (SState.start genericOs) with quot := (lastQuot [(2, 5, 0)]).getD (SState.start genericOs).quot },
+    [(2, 5, 0)], ?_, ?_, by omega⟩
   · refine SStep.spec rfl rfl rfl ?_
     exact Transient.exec rfl (by simp only [SInstr.encodable, decide_eq_true_eq]; omega)
       (fun h => by cases h) (fun h => by cases h) (fun d k a h => by cases h)
@@ -461,11 +461,11 @@ theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
       rw [hop0] at hop
       cases hop
 
-/-- Satisfiable: a locked instruction crossing a cache line traps (`SStep.splitTrap`, step `.trap 0`). -/
+/-- Satisfiable: a line-crossing locked instruction traps under split-lock detection. -/
 theorem splitTrap_erfuellbar : ∃ s s', SStep
-    (fun a => if a = 0 then some (.xchg ⟨.rax, 60⟩ .rax) else none) genericOs shwZero s (.trap 0) s' := by
-  exact ⟨SState.start genericOs, _, SStep.splitTrap rfl rfl rfl rfl
-    (by intro a h; change (0, a) ∈ ([] : List (Nat × Nat)) at h; exact (List.not_mem_nil h).elim) (Or.inl rfl) (by decide)⟩
+    (fun a => if a = 0 then some (.xchg ⟨.rax, 60⟩ .rax) else none) genericOs
+    { shwZero with splitDetect := true } s (.trap 0) s' := by
+  exact ⟨SState.start genericOs, _, SStep.splitTrap rfl rfl rfl rfl rfl (Or.inl rfl) (by decide)⟩
 
 /-- Satisfiable: the answer to a call unblocks its caller (`callState` sets `blocked := false`), so a
     further blocking call waits again. -/
@@ -487,7 +487,7 @@ theorem mapped_erfuellbar : ∃ t, t.reg .rax = 5 ∧
     (callState genericOs shwZero (SState.start genericOs) 0 t (2 ^ 32) []).mem 0 = 9 ∧
     ((callState genericOs shwZero (SState.start genericOs) 0 t (2 ^ 32) []).threads 0).map Thread.buf =
       some [] := by
-  refine ⟨{ (((Thread.start (fun _ => 0) ⟨false, false, false, 0⟩).set .rax 5).set .rdi (2 ^ 32)).set .rsi
+  refine ⟨{ (((Thread.start (fun _ => 0) ⟨false, false, false, false, false, false, false⟩).set .rax 5).set .rdi (2 ^ 32)).set .rsi
       4096 with buf := [⟨0, [9]⟩, ⟨2 ^ 32, [7]⟩] }, ?_, ?_, ?_, ?_, ?_⟩
   · rfl
   · rfl
