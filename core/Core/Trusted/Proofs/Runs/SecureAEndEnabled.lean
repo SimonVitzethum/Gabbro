@@ -209,34 +209,28 @@ theorem notEnabled_endZ (c : Ctx) : ¬ Enabled aEndCode declIso hwEnd aEndZ c :=
     | act _ _ _ hend _ _ => rw [hended] at hend; cases hend
   | succ n => cases hs
 
-/-- The observer time of every secret state is `0`, as under `hwIso`. -/
-theorem obsTimeA_endSState (j : Nat) (hj : j ≤ 7) : obsTimeA declIso hwEnd 0 (aSState j) = 0 :=
+/-- The observer time of every secret state is its wall time, as under `hwIso`. -/
+theorem obsTimeA_endSState (j : Nat) (hj : j ≤ 7) :
+    obsTimeA declIso hwEnd 0 (aSState j) = hwEnd.wall (aSState j).wallTimeline :=
   obsTimeA_isoS j hj
 
-/-- The observer time of every zeroed state is `0`, as under `hwIso`. -/
-theorem obsTimeA_endZState (j : Nat) (hj : j ≤ 10) : obsTimeA declIso hwEnd 0 (aZState j) = 0 :=
+/-- The observer time of every zeroed state is its wall time, as under `hwIso`. -/
+theorem obsTimeA_endZState (j : Nat) (hj : j ≤ 10) :
+    obsTimeA declIso hwEnd 0 (aZState j) = hwEnd.wall (aZState j).wallTimeline :=
   obsTimeA_isoZ j hj
 
-/-- The observer time of the stopped secret state is `0`. -/
-theorem obsTimeA_endS : obsTimeA declIso hwEnd 0 aEndS = 0 := by
-  have hcond : ∀ p ∈ aEndS.timeline, Flows (declIso.level p.2.1) 0 → hwEnd.isolated p.2.1 = true :=
-    fun p hp hfl => obsTimeA_iso_cond aEndS p hp hfl
+/-- The observer time of the stopped secret state is its wall time `102`. -/
+theorem obsTimeA_endS : obsTimeA declIso hwEnd 0 aEndS = 102 := by
   unfold obsTimeA
-  rw [if_pos hcond]
   rfl
 
-/-- The observer time of the stopped zeroed state is `0`. -/
-theorem obsTimeA_endZ : obsTimeA declIso hwEnd 0 aEndZ = 0 := by
-  have hcond : ∀ p ∈ aEndZ.timeline, Flows (declIso.level p.2.1) 0 → hwEnd.isolated p.2.1 = true :=
-    fun p hp hfl => obsTimeA_iso_cond aEndZ p hp hfl
+/-- The observer time of the stopped zeroed state is its wall time `102`. -/
+theorem obsTimeA_endZ : obsTimeA declIso hwEnd 0 aEndZ = 102 := by
   unfold obsTimeA
-  rw [if_pos hcond]
   rfl
 
 /-- The observer time of the initial state is `0`: its timeline is empty. -/
-theorem obsTimeA_aU0_end : obsTimeA declIso hwEnd 0 aU0 = 0 := by
-  unfold obsTimeA
-  rw [if_pos (fun p hp _ => by change p ∈ ([] : List (Ctx × Domain × Nat)) at hp; cases hp)]
+theorem obsTimeA_aU0_end : obsTimeA declIso hwEnd 0 aU0 = 0 :=
   rfl
 
 /-- A constant first block followed by a list whose first change differs, over A: the changes are the
@@ -267,9 +261,10 @@ theorem enabledNe_end : (fun c : Ctx => c = 0) ≠ (fun _ => False) := by
   intro h
   exact (Iff.of_eq (congrFun h 0)).mp rfl
 
-/-- The change list of the ending secret run: context `0` can act until it stops, at observer time `0`. -/
+/-- The change list of the ending secret run: context `0` can act until it stops at wall time
+    `102`, where the change to no acting context is timed. -/
 theorem aEnabledChangesEndS :
-    enabledChanges aEndCode declIso hwEnd aU0 0 aTrEndS = [((fun c => c = 0), 0), ((fun _ => False), 0)] := by
+    enabledChanges aEndCode declIso hwEnd aU0 0 aTrEndS = [((fun c => c = 0), 0), ((fun _ => False), 102)] := by
   set g : Nat → (Ctx → Prop) × Nat := fun j =>
     ((fun c => Enabled aEndCode declIso hwEnd (lastState aU0 (aTrEndS.take j)) c),
       obsTimeA declIso hwEnd 0 (lastState aU0 (aTrEndS.take j))) with hg
@@ -285,7 +280,7 @@ theorem aEnabledChangesEndS :
       rw [if_neg (by omega)]
     rw [hstate]
     exact propext (enabledEnd_aSState j hj c)
-  have hlast : g 8 = ((fun _ => False), 0) := by
+  have hlast : g 8 = ((fun _ => False), 102) := by
     show ((fun c => Enabled aEndCode declIso hwEnd (lastState aU0 (aTrEndS.take 8)) c),
       obsTimeA declIso hwEnd 0 (lastState aU0 (aTrEndS.take 8))) = _
     rw [lastState_aTrEndS 8 (by omega)]
@@ -312,11 +307,11 @@ theorem aEnabledChangesEndS :
     exact fun h => enabledNe_end h.symm
   rw [hsplit, changesOf_const_append _ _ _ hpre hex,
     show changesOf [g 8] = [g 8] from rfl,
-    show (g 0).2 = 0 from obsTimeA_aU0_end, show g 8 = ((fun _ => False), 0) from hlast]
+    show (g 0).2 = 0 from obsTimeA_aU0_end, show g 8 = ((fun _ => False), 102) from hlast]
 
 /-- The change list of the ending zeroed run, as in the secret run. -/
 theorem aEnabledChangesEndZ :
-    enabledChanges aEndCode declIso hwEnd aU0 0 aTrEndZ = [((fun c => c = 0), 0), ((fun _ => False), 0)] := by
+    enabledChanges aEndCode declIso hwEnd aU0 0 aTrEndZ = [((fun c => c = 0), 0), ((fun _ => False), 102)] := by
   set g : Nat → (Ctx → Prop) × Nat := fun j =>
     ((fun c => Enabled aEndCode declIso hwEnd (lastState aU0 (aTrEndZ.take j)) c),
       obsTimeA declIso hwEnd 0 (lastState aU0 (aTrEndZ.take j))) with hg
@@ -332,7 +327,7 @@ theorem aEnabledChangesEndZ :
       rw [if_neg (by omega)]
     rw [hstate]
     exact propext (enabledEnd_aZState j hj c)
-  have hlast : g 11 = ((fun _ => False), 0) := by
+  have hlast : g 11 = ((fun _ => False), 102) := by
     show ((fun c => Enabled aEndCode declIso hwEnd (lastState aU0 (aTrEndZ.take 11)) c),
       obsTimeA declIso hwEnd 0 (lastState aU0 (aTrEndZ.take 11))) = _
     rw [lastState_aTrEndZ 11 (by omega)]
@@ -359,7 +354,7 @@ theorem aEnabledChangesEndZ :
     exact fun h => enabledNe_end h.symm
   rw [hsplit, changesOf_const_append _ _ _ hpre hex,
     show changesOf [g 11] = [g 11] from rfl,
-    show (g 0).2 = 0 from obsTimeA_aU0_end, show g 11 = ((fun _ => False), 0) from hlast]
+    show (g 0).2 = 0 from obsTimeA_aU0_end, show g 11 = ((fun _ => False), 102) from hlast]
 
 
 end Gabbro.Core.Ref

@@ -9,9 +9,9 @@ import Mathlib.Tactic.IntervalCases
   The secrecy leg over B with isolated domains: the secret context `0` stands in domain `1`, the observer
   at level `0` in domain `0` (its level function is the identity, and every domain is time-partitioned).
   An answer of label `1` with payload `1` is followed by private ticks of lengths `40`, `30`, `26`; zeroed,
-  by one tick of length `30`. The wall times differ (`96` against `30`), but the observer domain spent no
-  time in either run, so its timed inputs, timed observations, shared timing cells, transient starts and
-  enabled-context changes (all at observer time `0`) agree. The set is the ten prefixes of the two runs.
+  by ticks of lengths `40`, `56`. The wall times at the enabled-context changes agree (`96` in both runs
+  at the end), so its timed inputs, timed observations, shared timing cells, transient starts and
+  enabled-context changes agree. The set is the ten prefixes of the two runs.
 -/
 
 @[expose] public section
@@ -25,8 +25,9 @@ open Gabbro.Core.Ref
 /-- The starting domains: the secret context `0` stands in domain `1`, every other context in domain `0`. -/
 def isoDom : Ctx → Nat := fun c => if c = 0 then 1 else 0
 
-/-- The zeroed run: the same answer zeroed, then ticks of lengths `30`, `0`: a different wall time. -/
-def isoZeroEvs : List Ev := [.recv 0 ⟨0, 1, 0⟩, .tick 0 30, .tick 0 0]
+/-- The zeroed run: the same answer zeroed, then ticks of lengths `40`, `56`, `0`: the same wall
+    total `96` as the secret run. -/
+def isoZeroEvs : List Ev := [.recv 0 ⟨0, 1, 0⟩, .tick 0 40, .tick 0 56, .tick 0 0]
 
 /-- The prefix of length `j` of the secret run. -/
 def isoSecExec (j : Nat) : Execution := (Execution.ofList secEvs isoDom).truncate j
@@ -261,8 +262,8 @@ theorem enabledB_isoZeroExec {j c : Nat} : EnabledB isoE (isoZeroExec j) c ↔ (
         have h1 : (2 : Nat) = j + 1 := hsize
         omega
       subst hj
-      change some (.tick 0 30) = some e at hev
-      have he : e = .tick 0 30 := (Option.some.inj hev).symm
+      change some (.tick 0 40) = some e at hev
+      have he : e = .tick 0 40 := (Option.some.inj hev).symm
       have hc : c = 0 := by
         rw [he] at hctx
         exact hctx.symm
@@ -271,8 +272,8 @@ theorem enabledB_isoZeroExec {j c : Nat} : EnabledB isoE (isoZeroExec j) c ↔ (
         have h1 : (3 : Nat) = j + 1 := hsize
         omega
       subst hj
-      change some (.tick 0 0) = some e at hev
-      have he : e = .tick 0 0 := (Option.some.inj hev).symm
+      change some (.tick 0 56) = some e at hev
+      have he : e = .tick 0 56 := (Option.some.inj hev).symm
       have hc : c = 0 := by
         rw [he] at hctx
         exact hctx.symm
@@ -280,8 +281,8 @@ theorem enabledB_isoZeroExec {j c : Nat} : EnabledB isoE (isoZeroExec j) c ↔ (
   · intro h
     obtain ⟨⟨hj1, hj2⟩, rfl⟩ := h
     interval_cases j
-    · exact ⟨isoZeroExec 2, .tick 0 30, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))), isoZeroExec_extends (Nat.le_succ 1), rfl, rfl, rfl, Or.inl rfl⟩
-    · exact ⟨isoZeroExec 3, .tick 0 0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))), isoZeroExec_extends (Nat.le_succ 2), rfl, rfl, rfl, Or.inl rfl⟩
+    · exact ⟨isoZeroExec 2, .tick 0 40, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))), isoZeroExec_extends (Nat.le_succ 1), rfl, rfl, rfl, Or.inl rfl⟩
+    · exact ⟨isoZeroExec 3, .tick 0 56, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))), isoZeroExec_extends (Nat.le_succ 2), rfl, rfl, rfl, Or.inl rfl⟩
 
 
 
