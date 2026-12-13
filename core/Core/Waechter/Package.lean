@@ -239,9 +239,20 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
       errors := errors.push s!"trusted module {name} is listed as outside the goal but the goal imports it; drop it from trustedOutsideGoal"
     if !goalClosure.contains name && !listed then
       errors := errors.push s!"trusted module {name} is not imported by {goalModule}: tier-1 text that no leg reads constrains nothing; connect it to a leg or move it out of tier 1"
-  for (name, _) in trustedOutsideGoal do
+  let mut seenOutside : NameSet := {}
+  for (name, reason) in trustedOutsideGoal do
     unless trustedBaseModules.contains name do
       errors := errors.push s!"trustedOutsideGoal names {name}, which is not a tier-1 module"
+    if (reason.splitOn " ").all (· == "") then
+      errors := errors.push s!"trustedOutsideGoal entry {name} has no reason: each entry carries why it is still counted as trusted text"
+    if seenOutside.contains name then
+      errors := errors.push s!"duplicate trustedOutsideGoal entry {name}"
+    seenOutside := seenOutside.insert name
+  let mut seenBase : NameSet := {}
+  for name in trustedBaseModules do
+    if seenBase.contains name then
+      errors := errors.push s!"duplicate trustedBaseModules entry {name}"
+    seenBase := seenBase.insert name
   for source in sources do
     if trustedBaseModules.contains source.moduleName then
       if ((normalizedLines source.input).splitOn "\n").any declaresProof then

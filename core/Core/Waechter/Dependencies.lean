@@ -89,36 +89,67 @@ public meta def coreDeclarations (env : Environment) : Array Name := Id.run do
       names := names ++ data.constNames
   return names.qsort Name.lt
 
-/-- Whether Lean itself knows `name` as a generated equation lemma: registered in the match
-    equation table (`isMatchEqnTheorem`), or an `eq_<n>`/`eq_def`/`eq_unfold` lemma of a safe
-    parent definition (`declFromEqLikeName`). A user theorem that merely carries an
-    equation-shaped component (say `base.eq_1` next to an unrelated `base`) is not exempted:
-    only names Lean generated for a real parent count. -/
+/-- Whether Lean itself knows `name` as a generated equation lemma. Shape alone is not
+    registration (a user can declare `base.eq_1` before `base`, where Lean's reserved-name
+    predicate is still false): the name must be the theorem Lean generates for a safe parent
+    definition (exact `mkEqLikeNameFor` spelling, the whole `eq_1 … eq_n` sequence present as
+    theorems, or a registered matcher equation of a core matcher), its type must be an
+    equality over that parent, it must follow the parent in its module, and (checked by the
+    caller) it carries no source range. -/
 private meta def eqnLikeSuffix (s : String) : Bool :=
   s == "eq_def" || s == "eq_unfold" || (s.startsWith "eq_" && (s.drop 3).isNat)
 
-/-- Matcher equation lemmas `f.match_<n>.eq_<m>`: Lean's registry lookup misses these in a
-    public (non-audit) environment, so check the parent directly: the constant `f.match_<n>`
-    itself (the name without its last component) must exist in the same module. A user name of
-    this shape therefore needs its own real matcher declaration above it, not merely some
-    `match_<n>` declaration in the module. -/
-private meta def matcherEquationName (env : Environment) (name : Name) : Bool :=
-  let parts := name.eraseMacroScopes.toString.splitOn "."
-  match parts.reverse with
-  | s :: ms :: rest =>
-    eqnLikeSuffix s && ms.startsWith "match_" && (ms.drop 6).isNat &&
-      (match env.getModuleIdxFor? name with
-       | some idx =>
-         let parent := String.intercalate "." (ms :: rest).reverse
-         env.header.moduleData[idx.toNat]!.constNames.any (fun (c : Name) =>
-           c.eraseMacroScopes.toString == parent)
-       | none => false)
-  | _ => false
+private meta def equationTypeOver (type : Expr) (parents : List Name) : Bool :=
+  let body := type.getForallBody
+  let lhs? := match body.getAppFn.constName?, body.getAppArgs with
+    | some `Eq, #[_, lhs, _] => some lhs
+    | some `HEq, #[_, lhs, _, _] => some lhs
+    | _, _ => none
+  lhs?.any fun lhs => parents.any (fun p => lhs.getAppFn.constName? == some p)
 
-private meta def generatedEquationName (env : Environment) (name : Name) : Bool :=
-  Lean.Meta.Match.isMatchEqnTheorem env name ||
-    (Lean.Meta.declFromEqLikeName env name).isSome ||
-    matcherEquationName env name
+private meta def eqnSequenceOk (env : Environment) (parent : Name) (suffix : String)
+    (matcher : Bool) : Bool :=
+  if suffix == "eq_def" || suffix == "eq_unfold" then !matcher
+  else if !(suffix.startsWith "eq_" && (suffix.drop 3).isNat) then false
+  else
+    match (suffix.drop 3).toNat? with
+    | none => false
+    | some n => (List.range' 1 n).all fun i =>
+      let cand := if matcher then Name.str parent s!"eq_{i}"
+        else Lean.Meta.mkEqLikeNameFor env parent s!"eq_{i}"
+      (env.find? cand).any (· matches .thmInfo _)
+
+private meta def eqnAfterParent (env : Environment) (name parent : Name) : Bool :=
+  match env.getModuleIdxFor? name with
+  | none => true
+  | some idx =>
+    let consts := env.header.moduleData[idx.toNat]!.constNames
+    match consts.findIdx? (· == parent) with
+    | none => true
+    | some pi => (consts.findIdx? (· == name)).any (· > pi)
+
+private meta def equationLemmaShape (env : Environment) (name : Name) : Bool :=
+  match env.find? name, name with
+  | some (.thmInfo ci), .str p suffix =>
+    eqnLikeSuffix suffix && equationTypeOver ci.type [p, privateToUserName p] &&
+      [p, privateToUserName p].any fun parent =>
+        if Lean.Meta.isMatcherCore env parent then
+          (Lean.Meta.Match.isMatchEqnTheorem env name ||
+            eqnSequenceOk env parent suffix true) &&
+            eqnAfterParent env name parent
+        else if (env.setExporting false).isSafeDefinition parent then
+          name == Lean.Meta.mkEqLikeNameFor env parent suffix &&
+            eqnSequenceOk env parent suffix false && eqnAfterParent env name parent
+        else false
+  | _, _ => false
+
+/-- A generated equation lemma of the audit environment: Lean-registered shape (above) and
+    no source range of its own. A forged equation-shaped theorem carries the range of the
+    line that wrote it. -/
+private meta def isGeneratedEquationLemma {m : Type → Type} [Monad m] [MonadEnv m]
+    [MonadLiftT BaseIO m] (env : Environment) (name : Name) : m Bool := do
+  if !equationLemmaShape env name then return false
+  return (← findDeclarationRanges? name).isNone
 
 /-- Lean's auxiliary-declaration naming (`CoreM.mkAuxDeclName`): `<infix>_<n>[_<m>]`, the
     numeric components appended by `Name.appendIndexAfter`. -/
@@ -137,12 +168,13 @@ private meta def generatedLastComponent (p : String) : Bool :=
     auxNumbered "_proof_" p || auxNumbered "_aux_" p || auxNumbered "match_" p ||
     ["injEq", "inj", "noConfusion", "sizeOf_spec", "brecOn", "below", "ofNat_ctorIdx"].contains p
 
-/-- Names Lean registers as generated itself, which a user cannot forge: macro-scoped names, the
-    equation lemmas above, projections, auxiliary recursors and no-confusion constructions. Names that
-    only look generated (`generatedLookingName`) are exempt only without source ranges. -/
+/-- Names Lean registers as generated itself, which a user cannot forge: projections,
+    auxiliary recursors and no-confusion constructions. Equation lemmas are decided by
+    `isGeneratedEquationLemma`; macro-scoped names only without source ranges (in the tier-1
+    loop). Names that only look generated (`generatedLookingName`) are likewise exempt only
+    without source ranges. -/
 private meta def registeredGeneratedName (env : Environment) (name : Name) : Bool :=
-  name.hasMacroScopes || generatedEquationName env name ||
-    env.isProjectionFn name || isAuxRecursor env name || isNoConfusion env name
+  env.isProjectionFn name || isAuxRecursor env name || isNoConfusion env name
 
 /-- A name that only looks generated: its last component is a generated suffix, or a component before it
     starts with `_` (other than `_private`). A user can write such a name, so it counts as generated only for
@@ -155,7 +187,9 @@ private meta def generatedLookingName (name : Name) : Bool :=
     (parts.dropLast).any (fun q => q.startsWith "_" && q != "_private")
 
 /-- Audits public and private Core declarations for unsafe and partial definitions,
-    forbidden names, direct native reduction references and all transitive axioms. Lean records transitive
+    opaque, `extern` and `implemented_by` declarations (the elaborated backstop behind the
+    source tokens, guard modules included), forbidden names, direct native reduction
+    references and all transitive axioms. Lean records transitive
     axiom information for imported library interfaces. Lean's generated recursion code is checked against its
     safe original. The source guard covers tokens erased by elaboration. -/
 public meta def declarationAudit (names : Array Name) : CoreM (Array String × Array (Name × Expr)) := do
@@ -163,16 +197,24 @@ public meta def declarationAudit (names : Array Name) : CoreM (Array String × A
   let mut errors := #[]
   let mut decisionBodies := #[]
   for name in names do
-    let some info := env.find? name | continue
+    let some info := env.find? name |
+      errors := errors.push s!"declaration {name} was not found in the audit environment"
+      continue
     let shortName := name.toString
     if shortName.endsWith "_zeuge" then
       errors := errors.push s!"{name} has a forbidden declaration suffix"
     if (info.isPartial || info.isUnsafe) && !hasCheckedRecursion env info then
       errors := errors.push s!"{name} has forbidden declaration safety"
+    if info matches .opaqueInfo _ then
+      errors := errors.push s!"{name} is opaque: opaque definitions are forbidden in core"
+    if isExtern env name then
+      errors := errors.push s!"{name} is extern: external definitions are forbidden in core"
+    if (Lean.Compiler.getImplementedBy? env name).isSome then
+      errors := errors.push s!"{name} has an implemented_by replacement: forbidden in core"
     let used := info.getUsedConstantsAsSet
     if used.contains `Lean.ofReduceBool then
       errors := errors.push s!"{name} depends on Lean.ofReduceBool"
-    if !generatedEquationName env name then
+    if !(← isGeneratedEquationLemma env name) then
       if let some body := info.value? true then
         if used.contains ``of_decide_eq_true then
           decisionBodies := decisionBodies.push (name, body)
@@ -274,34 +316,126 @@ private meta def proofValuedType (env : Environment) (type : Expr) : MetaM Bool 
     if result.isSort then return false
     tryCatchRuntimeEx (Lean.Meta.isProp result) fun _ => return false
 
-/-- Elaborated tier-1 hygiene (A1/A2): no theorem and no proof-valued definition or opaque in a
-    tier-1 module, whatever its source spelling. Names Lean generates itself
-    (`registeredGeneratedName`, and generated-looking names without source ranges) are exempt; everything else counts. This is the backstop behind the
-    lexical `declaresProof` rule in `Package.lean`, which whitespace and comment separators
-    can evade. `instance` and `abbrev` elaborate to definitions (`.defnInfo`), so a
-    proof-valued instance (say `instance : Fact p`) or abbreviation is caught here as well. -/
+/-- One embedded proof term: a `Prop`-typed argument (or `let` value) that is elaborated
+    inline, not a reference to a constant or a bound variable. The cast machinery
+    (`Eq.mpr`/`Eq.mp`/`cast`), the `GetElem` validity argument and the `Fin.mk` bound are
+    definition-internal proof positions and are exempt; everything else stored in data
+    position (a subtype component, a structure field, a `Decidable` instance built from a
+    proof) is a proof in tier 1. -/
+private meta def proofTermFinding (arg : Expr) (exempt : Bool) : MetaM (Array String) := do
+  if exempt then return #[]
+  let exemptShape := match arg with
+    | .const .. | .fvar .. | .bvar .. | .lit .. | .sort .. | .proj .. => true
+    | _ => false
+  if exemptShape then return #[]
+  let some ty ← tryCatchRuntimeEx (some <$> Lean.Meta.inferType arg) fun _ => pure none
+    | return #[]
+  if ← tryCatchRuntimeEx (Lean.Meta.isProp ty) fun _ => pure false then
+    return #[s!"proof term of type {(ty.getAppFn.constName?.map (·.toString)).getD "?"}"]
+  return #[]
+
+private meta def embeddedProofs : Nat → Expr → MetaM (Array String)
+  | 0, _ => pure #[]
+  | fuel + 1, e => do
+    match e with
+    | .app _ _ =>
+      let headName := e.getAppFn.constName?
+      let exemptParent := headName.any fun h =>
+        [``Eq.mpr, ``Eq.mp, ``cast, `GetElem.getElem, `Fin.mk].contains h
+      let mut out ← embeddedProofs fuel e.getAppFn
+      for arg in e.getAppArgs do
+        let mut skip := false
+        if headName == some ``WellFounded.fix then
+          let ty? ← tryCatchRuntimeEx (some <$> Lean.Meta.inferType arg) fun _ => pure none
+          if let some ty := ty? then
+            if ty.getAppFn.constName? == some `WellFounded then skip := true
+        unless skip do
+          out := out ++ (← proofTermFinding arg exemptParent)
+          out := out ++ (← embeddedProofs fuel arg)
+      return out
+    | .lam n t b bi =>
+      let inDomain ← embeddedProofs fuel t
+      let inBody ← Lean.Meta.withLocalDecl n bi t fun x => embeddedProofs fuel (b.instantiate1 x)
+      return inDomain ++ inBody
+    | .forallE n t b bi =>
+      let inDomain ← embeddedProofs fuel t
+      let inBody ← Lean.Meta.withLocalDecl n bi t fun x => embeddedProofs fuel (b.instantiate1 x)
+      return inDomain ++ inBody
+    | .letE n t v b _ =>
+      let inType ← embeddedProofs fuel t
+      let inValue ← embeddedProofs fuel v
+      let flag ← proofTermFinding v false
+      let inBody ← Lean.Meta.withLocalDecl n .default t fun x => embeddedProofs fuel (b.instantiate1 x)
+      return inType ++ inValue ++ flag ++ inBody
+    | .mdata _ b => embeddedProofs fuel b
+    | .proj _ _ b => embeddedProofs fuel b
+    | _ => pure #[]
+
+/-- Whether the parent definition of a `_proof_` auxiliary is a well-founded recursion:
+    its value runs through `WellFounded.fix`, so its auxiliary is a termination proof. -/
+private meta def parentIsWellFounded (env : Environment) (name : Name) : Bool :=
+  let parent := match name with | .str p _ => p | _ => name
+  [parent, privateToUserName parent].any fun p =>
+    (env.find? p).any fun info =>
+      (info.value? true).any fun v => v.getUsedConstants.toList.contains `WellFounded.fix
+
+private meta def tier1RunnableError (name : Name) (type : Expr) : Option String :=
+  let last := match name with | .str _ s => s | _ => ""
+  if last == "main" then
+    some s!"{name} is a main declaration: tier 1 contains no runnable code (PERFECT-MODEL §7.1)"
+  else if type.getForallBody.getAppFn.constName? == some `IO then
+    some s!"{name} has an IO type: tier 1 contains no runnable code (PERFECT-MODEL §7.1)"
+  else none
+
+/-- Elaborated tier-1 hygiene: no theorem, no proof-valued definition or opaque, no embedded
+    proof term, no `main`/`IO`, in a tier-1 module, whatever its source spelling. Names Lean
+    generates itself (`registeredGeneratedName`, equation lemmas over a source-range-free
+    registration, generated-looking names without source ranges) are exempt; a `_proof_`
+    auxiliary counts unless it is the termination proof of a well-founded tier-1 definition.
+    This is the backstop behind the lexical `declaresProof` rule in `Package.lean`.
+    `instance` and `abbrev` elaborate to definitions, so a proof-valued instance is caught. -/
 public meta def tier1ProofErrors (trusted : List Name) : MetaM (Array String) := do
   let env ← getEnv
   let mut errors := #[]
   for modName in trusted do
     match env.getModuleIdx? modName with
-    | none => pure ()
+    | none =>
+      errors := errors.push s!"tier-1 module {modName} is not imported in the audit environment"
     | some index =>
       for name in env.header.moduleData[index.toNat]!.constNames do
+        if ← isGeneratedEquationLemma env name then continue
         if registeredGeneratedName env name then continue
-        if generatedLookingName name && (← findDeclarationRanges? name).isNone then continue
+        if name.hasMacroScopes && (← findDeclarationRanges? name).isNone then continue
         let some info := env.find? name |
           errors := errors.push s!"tier-1 name {name} of {modName} was not found in the audit environment"
           continue
+        let last := match name with | .str _ s => s | _ => ""
+        if auxNumbered "_proof_" last then
+          let proofValued ← match info with
+            | .thmInfo _ => pure true
+            | .defnInfo d => proofValuedType env d.type
+            | .opaqueInfo d => proofValuedType env d.type
+            | _ => pure false
+          if proofValued && !parentIsWellFounded env name then
+            errors := errors.push s!"tier-1 module {modName} contains the proof helper {name} of a proposition: a proof in tier 1 (its proofs live in Core/Trusted/Proofs/)"
+          continue
+        if generatedLookingName name && (← findDeclarationRanges? name).isNone then continue
         match info with
         | .thmInfo _ =>
           errors := errors.push s!"tier-1 module {modName} proves {name}: tier 1 holds definitions and statements only (its proofs live in Core/Trusted/Proofs/)"
         | .defnInfo d =>
           if ← proofValuedType env d.type then
             errors := errors.push s!"tier-1 module {modName} defines the proof {name} of a proposition: a proof-valued definition is a theorem (tier 1 holds definitions and statements only)"
+          if let some msg := tier1RunnableError name d.type then
+            errors := errors.push s!"tier-1 module {modName}: {msg}"
+          let findings ← embeddedProofs (d.value.approxDepth.toNat + 2) d.value
+          unless findings.isEmpty do
+            errors := errors.push s!"tier-1 module {modName} defines {name} with an embedded {findings[0]!}: proofs are leaves and live in Core/Trusted/Proofs/ (PERFECT-MODEL §6.9, §7)"
         | .opaqueInfo d =>
           if ← proofValuedType env d.type then
             errors := errors.push s!"tier-1 module {modName} defines the opaque proof {name} of a proposition"
+          if let some msg := tier1RunnableError name d.type then
+            errors := errors.push s!"tier-1 module {modName}: {msg}"
         | _ => pure ()
   return errors
 end Gabbro.Core.Waechter

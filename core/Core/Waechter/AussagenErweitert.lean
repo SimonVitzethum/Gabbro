@@ -118,6 +118,28 @@ public meta def strukturPropWaisenInfos (env : Environment) (abgedeckt : Name �
     infos := infos ++ (← strukturScan env erlaubt s " (outside every pin closure, used by a proof)")
   return infos
 
+/-- Every allowlist entry must resolve to a structure of `core/` with that field today:
+    a stale entry from another package, or for a structure not yet written, approves a
+    future field nobody reviewed. -/
+public meta def strukturPropErlaubtFehler (env : Environment) : MetaM (Array String) := do
+  let mut errors := #[]
+  let mut seen : Std.HashSet (Name × Name) := {}
+  for (s, f) in strukturPropErlaubt do
+    if seen.contains (s, f) then
+      errors := errors.push s!"Regel S allowlist: duplicate entry ({s}, {f})"
+    seen := seen.insert (s, f)
+    unless Lean.isStructure env s do
+      errors := errors.push s!"Regel S allowlist: {s} is not a structure in core; drop the stale entry for field {f}"
+      continue
+    let fields? ← tryCatchRuntimeEx (some <$> strukturFeldTypen env s) fun _ => pure none
+    match fields? with
+    | none =>
+      errors := errors.push s!"Regel S allowlist: the fields of {s} could not be read; field {f} is not approved"
+    | some fields =>
+      unless fields.any (·.1 == f) do
+        errors := errors.push s!"Regel S allowlist: structure {s} has no field {f} in core; drop the stale entry"
+  return errors
+
 /-- Regel N: every `def … : Prop` or Prop-valued family in the closure of the goal statements that
     does not end in `Aussage` is treated like a statement — pin coverage and the binder scan — independent of
     its name. The same holds outside the goal closure for a definition that is used as a statement:
