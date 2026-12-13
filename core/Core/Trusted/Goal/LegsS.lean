@@ -49,36 +49,42 @@ def CodeModel.simage (M : CodeModel) (p : String) : S.SImage := M.srules.image p
 noncomputable def CodeModel.rowsOfS (M : CodeModel) (p : String) : List Nat :=
   7 :: M.rowsOf p
 
-/-- A hardware of S that the selected rows of program `p` admit: it computes the release function of a
-    hardware choice the rows of S (`rowsOfS`) admit, loads the image below `2 ^ 32` (the generic contract maps above), crashes,
-    faults in memory or faults in the processor only where that choice does, runs its arithmetic in time independent of the data where the row `dataIndependent` is
-    selected, stops transient execution at `lfence` where the row `speculationBarrier` is, samples no buffer
-    where the row `bufferSamplingOff` is and speculates along the code where the row `speculationFollowsCode`
-    is (hardware may do each also where its row is not selected: an MDS-immune processor, DOIT or eIBRS on),
-    confines exactly the parties the row `confined` names to the windows the program opens to them, and holds
-    at least one store in its buffer. The host exposes no counter of the execution and refuses supervisor access
-    to the program's pages: duties of the platform in `Goal.Legs`, not fields of `SHw`. Eight aligned bytes
-    persist atomically (`Hw.persistAtomic8`, which `PlatformOk` requires): this row is read by the flush
-    completion of S, which writes back one word in a step, never a whole line. -/
+/-- The durable region of text `p` is mappable on S as the catalogue contracts map it (in words: positive size, a
+    4 KiB-aligned byte base `8 * b` at or above `2 ^ 32`, and a byte end at or below `2 ^ 47`): a condition of the
+    target S, so it stands with the goal over S and not among the language's declarations. -/
+def durableMappableS (p : String) : Prop :=
+  ∀ b n, some (DeclLine.durable b n) ∈ declsOf p → 0 < n ∧ 512 ∣ b ∧ 2 ^ 29 ≤ b ∧ b + n ≤ 2 ^ 44
+
+/-- A hardware of S that the selected rows of program `p` admit: it computes the release function of a hardware choice the rows of S (`rowsOfS`)
+    admit, maps pages of 4096 bytes as both catalogue contracts do, loads the image below `2 ^ 32` with strictly increasing instruction addresses
+    (every x86-64 instruction takes a byte at least; the generic contract maps above), crashes, faults in memory or faults in the processor only where
+    that choice does, runs its arithmetic in time independent of the data where the row `dataIndependent` is selected, and then also at a fixed
+    frequency and with no value-following prefetch (data-independent cycles alone exclude neither channel), stops transient execution at `lfence`
+    where the row `speculationBarrier` is, samples no buffer where the row `bufferSamplingOff` is and speculates along the code where the row
+    `speculationFollowsCode` is (hardware may do each also where its row is not selected: an MDS-immune processor, DOIT or eIBRS on), confines exactly
+    the parties the row `confined` names to the windows the program opens to them, and holds at least one store in its buffer. The host exposes no
+    counter of the execution and refuses supervisor access to the program's pages: duties of the platform in `Goal.Legs`, not fields of `SHw`. Eight
+    aligned bytes persist atomically (`Hw.persistAtomic8`, which `PlatformOk` requires), as the flush completion of S writes one word in a step, never
+    a whole line. -/
 def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
   ∃ h, (∀ i ∈ M.rowsOfS p, (catalogue i).holds h) ∧ h.PlatformOk ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
-    hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧
+    hw.keyOf = h.keyOf ∧ hw.pageBytes = 8 * h.pageWords ∧ hw.pageBytes = 4096 ∧
     (hw.crashes = true → h.crashes = true) ∧
     (hw.faults = true → h.faults = true) ∧ (hw.cpuFaults = true → h.cpuFaults = true) ∧
-    (∀ i, hw.retAddr i < 2 ^ 32) ∧ ((∃ i ∈ M.rowsOfS p, i % 16 = 5) → hw.doit = true) ∧
+    (∀ i, hw.retAddr i < 2 ^ 32) ∧
+    (∀ i j, ((M.simage p).code i).isSome → ((M.simage p).code j).isSome → i < j → hw.retAddr i < hw.retAddr j) ∧
+    ((∃ i ∈ M.rowsOfS p, i % 16 = 5) → hw.doit = true ∧ hw.fixedFreq = true ∧ hw.valPrefetch = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 16 = 10) → hw.specBarrier = true) ∧ ((∃ i ∈ M.rowsOfS p, i % 16 = 15) → hw.sampling = false) ∧
     ((∃ i ∈ M.rowsOfS p, i % 16 = 12) → hw.specFollowsCode = true) ∧ hw.cpuFaults = false ∧
     (∃ n, hw.bufLimit = some n) ∧
     ∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 16 = 0 ∧ i / 16 = c
 
-/-- The ends of an S run and the A run that explains it agree on which contexts started, which ended and
-    in which domain each running thread stands: every S thread attributed to a context of the program
-    matches that context's started and ended state and domain at the end, and every started context
-    besides context `0` (whose S thread the start attributes only when no entry line says otherwise)
-    has its thread. Registers, program counters and memory are not tied by this relation (the crash
-    counter already shows in the exchanges); the two machines' layouts have no trusted correspondence
-    yet. A context spawned twice in one start would have two S threads against one A `ended` flag; the
-    once-per-start legs exclude that for accepted programs. -/
+/-- The ends of an S run and the A run that explains it agree on which contexts started, which ended and in which domain each running thread stands:
+    every S thread attributed to a context of the program matches that context's started and ended state and domain at the end, and every started
+    context besides context `0` (whose S thread the start attributes only when no entry line says otherwise) has its thread. Registers, program
+    counters and memory are not tied by this relation (the crash counter already shows in the exchanges); the two machines' layouts have no trusted
+    correspondence yet. A context spawned twice in one start would have two S threads against one A `ended` flag; the once-per-start legs exclude that
+    for accepted programs. -/
 def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState) (u : CSys) : Prop :=
   ∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
     (∀ k t, s.threads k = some t → (M.simage p).decl.ctxOf t.entry = some c →

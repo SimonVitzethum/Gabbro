@@ -17,29 +17,47 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       · exact ⟨0, [], rfl, by rw [if_pos h0]; exact hpos⟩
       · by_cases h1 : n = 1
         · exact ⟨_, [], rfl, by rw [if_neg h0, if_pos h1]⟩
-        · by_cases h3 : n = 3
-          · exact ⟨0, [], rfl, by rw [if_neg h0, if_neg h1, if_pos h3]; exact hpos⟩
-          · by_cases h5 : n = 5
-            · exact ⟨_, [], rfl, by rw [if_neg h0, if_neg h1, if_neg h3, if_pos h5]⟩
-            · exact ⟨0, [], rfl, by rw [if_neg h0, if_neg h1, if_neg h3, if_neg h5]⟩
+        · by_cases h2 : n = 2
+          · subst h2
+            by_cases hex : ∃ a, 2 ^ 32 ≤ a ∧ a % 4096 = 0 ∧ a + args.getD 0 0 ≤ 2 ^ 47 ∧
+                ∀ a' len', (a', len') ∈ mapped → a + args.getD 0 0 ≤ a' ∨ a' + len' ≤ a
+            · obtain ⟨a, ha⟩ := hex
+              refine ⟨a, [], rfl, ?_⟩
+              rw [if_neg h0, if_neg h1, if_pos rfl]
+              exact Or.inl ⟨a, ha.1, ha.2.1, ha.2.2.1, ha.2.2.2, rfl⟩
+            · refine ⟨0, [], rfl, ?_⟩
+              rw [if_neg h0, if_neg h1, if_pos rfl]
+              exact Or.inr ⟨rfl, hex⟩
+          · by_cases h3 : n = 3
+            · exact ⟨0, [], rfl, by rw [if_neg h0, if_neg h1, if_neg h2, if_pos h3]; exact hpos⟩
+            · by_cases h5 : n = 5
+              · exact ⟨_, [], rfl, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_pos h5]⟩
+              · exact ⟨0, [], rfl, by rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h5]⟩
     · intro n args view mapped r ps h
       obtain ⟨-, hcond⟩ := h
       by_cases h0 : n = 0
       · rwa [if_pos h0] at hcond
       · by_cases h1 : n = 1
         · rw [if_neg h0, if_pos h1] at hcond; rw [hcond]; exact Nat.mod_lt _ hpos
-        · by_cases h3 : n = 3
-          · rwa [if_neg h0, if_neg h1, if_pos h3] at hcond
-          · by_cases h5 : n = 5
-            · rw [if_neg h0, if_neg h1, if_neg h3, if_pos h5] at hcond
-              by_cases hv : (args.getD 0 0 % 4096 = 0 ∧ 2 ^ 32 ≤ args.getD 0 0 ∧
-                  args.getD 0 0 + args.getD 1 0 ≤ 2 ^ 47)
-              · rw [if_pos hv] at hcond; rw [hcond]; exact Nat.mod_lt _ hpos
-              · rw [if_neg hv] at hcond
-                by_cases he : args.getD 0 0 = 2 ^ 64 - 22
-                · rw [if_pos he] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
-                · rw [if_neg he] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
-            · rw [if_neg h0, if_neg h1, if_neg h3, if_neg h5] at hcond; rw [hcond]; exact hpos
+        · by_cases h2 : n = 2
+          · subst h2
+            rw [if_neg h0, if_neg h1, if_pos rfl] at hcond
+            have h47 : (2 : Nat) ^ 47 < 2 ^ 64 := by omega
+            rcases hcond with ⟨a, -, -, hle, -, rfl⟩ | ⟨rfl, -⟩
+            · omega
+            · exact hpos
+          · by_cases h3 : n = 3
+            · rwa [if_neg h0, if_neg h1, if_neg h2, if_pos h3] at hcond
+            · by_cases h5 : n = 5
+              · rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_pos h5] at hcond
+                by_cases hv : (args.getD 0 0 % 4096 = 0 ∧ 2 ^ 32 ≤ args.getD 0 0 ∧
+                    args.getD 0 0 + args.getD 1 0 ≤ 2 ^ 47)
+                · rw [if_pos hv] at hcond; rw [hcond]; exact Nat.mod_lt _ hpos
+                · rw [if_neg hv] at hcond
+                  by_cases he : args.getD 0 0 = 2 ^ 64 - 22
+                  · rw [if_pos he] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
+                  · rw [if_neg he] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
+              · rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h5] at hcond; rw [hcond]; exact hpos
     · intro n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
       have hn0 : n = 0 := by
         by_contra hn
@@ -80,11 +98,15 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
                 ih (Nat.le_of_succ_le hlen), hx]
           exact key _ le_rfl
         rw [hcond, hsum]
-      · by_cases h3 : n = 3
-        · subst h3; rwa [if_neg hn0, if_neg h1, if_pos rfl] at hcond
-        · by_cases h5 : n = 5
-          · subst h5; rwa [if_neg hn0, if_neg h1, if_neg h3, if_pos rfl] at hcond
-          · rw [if_neg hn0, if_neg h1, if_neg h3, if_neg h5] at hcond ⊢; exact hcond
+      · by_cases h2 : n = 2
+        · subst h2
+          rw [if_neg hn0, if_neg h1, if_pos rfl] at hcond ⊢
+          exact hcond
+        · by_cases h3 : n = 3
+          · subst h3; rwa [if_neg hn0, if_neg h1, if_neg h2, if_pos rfl] at hcond
+          · by_cases h5 : n = 5
+            · subst h5; rwa [if_neg hn0, if_neg h1, if_neg h2, if_neg h3, if_pos rfl] at hcond
+            · rw [if_neg hn0, if_neg h1, if_neg h2, if_neg h3, if_neg h5] at hcond ⊢; exact hcond
     · intro n args view mapped r ps hanswer p hp
       obtain ⟨rfl, -⟩ := hanswer
       exact absurd hp List.not_mem_nil
@@ -123,7 +145,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
         change (if n = 3 then some (args.getD 0 0, args.getD 1 0) else none).isSome = true at hspawn
         rw [if_neg hn] at hspawn; cases hspawn
       subst hn3
-      exact ⟨[], rfl, by rw [if_neg (Nat.ne_of_gt (by decide : 3 > 0)), if_neg (Nat.ne_of_gt (by decide : 3 > 1)), if_pos rfl]; exact hr⟩
+      exact ⟨[], rfl, by rw [if_neg (Nat.ne_of_gt (by decide : 3 > 0)), if_neg (Nat.ne_of_gt (by decide : 3 > 1)), if_neg (Nat.ne_of_gt (by decide : 3 > 2)), if_pos rfl]; exact hr⟩
     · intro n args view mapped r ps hspawns hspawn hanswer
       change decide (n = 3) = true at hspawns
       rw [decide_eq_true_eq] at hspawns
@@ -136,14 +158,16 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       subst hstops
       obtain ⟨-, hcond⟩ := hanswer
       rwa [if_neg (Nat.ne_of_gt (by decide : 8 > 0)), if_neg (Nat.ne_of_gt (by decide : 8 > 1)),
-        if_neg (Nat.ne_of_gt (by decide : 8 > 3)), if_neg (Nat.ne_of_gt (by decide : 8 > 5))] at hcond
+        if_neg (Nat.ne_of_gt (by decide : 8 > 2)), if_neg (Nat.ne_of_gt (by decide : 8 > 3)),
+        if_neg (Nat.ne_of_gt (by decide : 8 > 5))] at hcond
     · intro n args view mapped r ps hfixed hanswer hr
       change decide (n = 5) = true at hfixed
       rw [decide_eq_true_eq] at hfixed
       subst hfixed
       obtain ⟨-, hcond⟩ := hanswer
       rw [if_neg (Nat.ne_of_gt (by decide : 5 > 0)), if_neg (Nat.ne_of_gt (by decide : 5 > 1)),
-        if_neg (Nat.ne_of_gt (by decide : 5 > 3)), if_pos rfl] at hcond
+        if_neg (Nat.ne_of_gt (by decide : 5 > 2)), if_neg (Nat.ne_of_gt (by decide : 5 > 3)),
+        if_pos rfl] at hcond
       by_cases hv : (args.getD 0 0 % 4096 = 0 ∧ 2 ^ 32 ≤ args.getD 0 0 ∧
           args.getD 0 0 + args.getD 1 0 ≤ 2 ^ 47)
       · show (if (5 = 2 ∨ 5 = 5 ∧ r = args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧
@@ -182,7 +206,8 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
       subst hn7
       obtain ⟨-, hcond⟩ := hanswer
       rwa [if_neg (Nat.ne_of_gt (by decide : 7 > 0)), if_neg (Nat.ne_of_gt (by decide : 7 > 1)),
-        if_neg (Nat.ne_of_gt (by decide : 7 > 3)), if_neg (Nat.ne_of_gt (by decide : 7 > 5))] at hcond
+        if_neg (Nat.ne_of_gt (by decide : 7 > 2)), if_neg (Nat.ne_of_gt (by decide : 7 > 3)),
+        if_neg (Nat.ne_of_gt (by decide : 7 > 5))] at hcond
     · intro n args regs f r _
       rfl
     · intro n args regs f _
@@ -190,7 +215,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
     · intro n args r; rfl
     · intro n; rfl
     · intro n args; rfl
-    · intro n args view mapped r ps a len a' len' hanswer hmaps _
+    · intro n args view mapped r ps a len a' len' hanswer hmaps hmem
       obtain ⟨-, hcond⟩ := hanswer
       have hm : genericOs.maps n args r = if (n = 2 ∨ n = 5 ∧ r = args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧
           r + args.getD (if n = 2 then 0 else 1) 0 ≤ 2 ^ 47
@@ -200,12 +225,14 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
           r + args.getD (if n = 2 then 0 else 1) 0 ≤ 2 ^ 47
       · rcases hc.1 with h2 | ⟨h5, -⟩
         · subst h2
+          rw [if_pos hc, if_pos rfl] at hmaps
+          simp only [Option.some.injEq, Prod.mk.injEq] at hmaps
+          obtain ⟨rfl, rfl⟩ := hmaps
           rw [if_neg (by decide : ¬ ((2 : Nat) = 0)), if_neg (by decide : ¬ ((2 : Nat) = 1)),
-            if_neg (by decide : ¬ ((2 : Nat) = 3)), if_neg (by decide : ¬ ((2 : Nat) = 5))] at hcond
-          have hle := hc.2.1
-          rw [hcond] at hle
-          have hpos : 1 ≤ (2 : Nat) ^ 32 := Nat.one_le_pow 32 2 (by decide)
-          exact absurd hle (by omega)
+            if_pos rfl] at hcond
+          rcases hcond with ⟨a, -, -, -, hdisj, rfl⟩ | ⟨rfl, -⟩
+          · exact Or.inr (hdisj a' len' hmem)
+          · exact absurd hc.2.1 (by omega)
         · subst h5
           exact Or.inl rfl
       · rw [if_neg hc] at hmaps; cases hmaps
@@ -354,6 +381,77 @@ theorem call_offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) g
   · intro p hp; cases hp
   · refine ⟨rfl, ?_⟩
     change (0 : Nat) < 2 ^ 64; exact hpos
+
+/-- Satisfiable: the generic host answers a mapping call `2` successfully in a case that occurs — with no
+    range mapped yet, the address `2 ^ 32` for `4096` bytes is aligned, disjoint from the (empty) mapped
+    ranges, ends by `2 ^ 47`, and the contract maps it. -/
+theorem genericOs_call2_erfuellbar : ∃ args r ps, genericOs.answer 2 args (fun _ => 0) [] r ps ∧
+    r ≠ 0 ∧ ps = [] ∧ genericOs.maps 2 args r = some (r, args.getD 0 0) := by
+  refine ⟨[2 ^ 32, 4096], 2 ^ 32, [], ?_, by omega, rfl, ?_⟩
+  · refine ⟨rfl, ?_⟩
+    rw [if_neg (by decide : ¬ ((2 : Nat) = 0)), if_neg (by decide : ¬ ((2 : Nat) = 1)), if_pos rfl]
+    have hle : (2 : Nat) ^ 32 + [2 ^ 32, 4096].getD 0 0 ≤ 2 ^ 47 := by
+      show (2 : Nat) ^ 32 + (2 : Nat) ^ 32 ≤ 2 ^ 47
+      omega
+    exact Or.inl ⟨2 ^ 32, le_rfl, by omega, hle,
+      fun a' len' hmem => (List.not_mem_nil hmem).elim, rfl⟩
+  · have hc : (2 = 2 ∨ 2 = 5 ∧ (2 : Nat) ^ 32 = [2 ^ 32, 4096].getD 0 0) ∧
+        2 ^ 32 ≤ (2 : Nat) ^ 32 ∧ (2 : Nat) ^ 32 % 4096 = 0 ∧
+        (2 : Nat) ^ 32 + [2 ^ 32, 4096].getD (if (2 : Nat) = 2 then 0 else 1) 0 ≤ 2 ^ 47 := by
+      refine ⟨Or.inl rfl, le_rfl, by omega, ?_⟩
+      show (2 : Nat) ^ 32 + (2 : Nat) ^ 32 ≤ 2 ^ 47
+      omega
+    show (if (2 = 2 ∨ 2 = 5 ∧ (2 : Nat) ^ 32 = [2 ^ 32, 4096].getD 0 0) ∧ 2 ^ 32 ≤ (2 : Nat) ^ 32 ∧
+        (2 : Nat) ^ 32 % 4096 = 0 ∧
+        (2 : Nat) ^ 32 + [2 ^ 32, 4096].getD (if (2 : Nat) = 2 then 0 else 1) 0 ≤ 2 ^ 47
+      then some ((2 : Nat) ^ 32, [2 ^ 32, 4096].getD (if (2 : Nat) = 2 then 0 else 1) 0) else none) =
+      some ((2 : Nat) ^ 32, [2 ^ 32, 4096].getD 0 0)
+    rw [if_pos hc, if_pos rfl]
+
+/-- Satisfiable: a thread fetching where the image holds nothing, or an instruction with no encoding on
+    x86-64 (a displacement of `2 ^ 63`), traps and ends every thread (`SStep.udTrap`, step `.trap 0`),
+    with every register but `rsp` and the flags cleared, as a faulting division does. -/
+theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s (.trap 0) s' ∧
+      (∀ j t, s'.threads j = some t → t.done = true ∧ (∀ r, r ≠ .rsp → t.reg r = 0) ∧
+        t.flags = cmpFlags 0 0) ∧
+    ∃ s s', SStep (fun _ => some (.load .rax ⟨.rax, 2 ^ 63⟩)) genericOs shwZero s (.trap 0) s' ∧
+      ∀ j t, s'.threads j = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 := by
+  have henc : SInstr.encodable (.load .rax ⟨.rax, 2 ^ 63⟩) = false := by
+    change decide ((2 : Nat) ^ 63 < 2 ^ 31 ∨ (2 ^ 64 - 2 ^ 31 ≤ 2 ^ 63 ∧ (2 : Nat) ^ 63 < 2 ^ 64)) = false
+    rw [decide_eq_false_iff_not]
+    omega
+  refine ⟨SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inl rfl), ?_,
+    SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, henc⟩), ?_⟩
+  · intro j t hj
+    change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
+    cases h : (SState.start genericOs).threads j with
+    | none => rw [h] at hj; cases hj
+    | some u =>
+      have hj0 : j = 0 := by
+        by_contra hj0
+        change (if j = 0 then some (Thread.start genericOs.startRegs genericOs.startFlags)
+          else none) = some u at h
+        rw [if_neg hj0] at h; cases h
+      rw [h, Option.map_some] at hj
+      injection hj with hj'
+      rw [← hj']
+      exact ⟨rfl, fun r hr => by
+        show (if r = .rsp then u.reg r else 0) = 0; rw [if_neg hr], rfl⟩
+  · intro j t hj
+    change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
+    cases h : (SState.start genericOs).threads j with
+    | none => rw [h] at hj; cases hj
+    | some u =>
+      have hj0 : j = 0 := by
+        by_contra hj0
+        change (if j = 0 then some (Thread.start genericOs.startRegs genericOs.startFlags)
+          else none) = some u at h
+        rw [if_neg hj0] at h; cases h
+      rw [h, Option.map_some] at hj
+      injection hj with hj'
+      rw [← hj']
+      exact ⟨fun r hr => by
+        show (if r = .rsp then u.reg r else 0) = 0; rw [if_neg hr], rfl⟩
 
 /-- The end-state legs at the trace end are satisfiable on the empty trace, with any final state. -/
 theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s ∧ Erasure [] img s := by

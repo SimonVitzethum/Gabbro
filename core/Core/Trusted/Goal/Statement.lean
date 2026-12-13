@@ -210,7 +210,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧ S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧ ¬ (sRunList tr (M.simage p) hw s).getD j True) ∧
   (∀ j, j < (sImageList (M.simage "") ⟨fun _ _ _ _ _ _ => False, fun _ _ => none, fun _ => false, fun _ => false, fun _ => 0, ⟨false, false, false, 0⟩, fun _ _ _ _ _ => 0, fun _ _ _ _ => ⟨false, false, false, 0⟩, fun _ _ => none,
       fun _ _ => 0, fun _ => ⟨false, false, false, 0⟩, fun _ _ regs _ => regs, fun _ _ _ f => f, fun _ _ => false, fun _ _ _ => none, fun _ => false⟩
-      ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ _ _ => ⟨false, false, false, 0⟩, fun _ _ _ => ⟨false, false, false, 0⟩, fun _ => 0, fun _ => 0, false, false,
+      ⟨false, false, none, false, fun _ _ => 0, fun _ _ => 0, fun _ => 0, fun _ _ _ => ⟨false, false, false, 0⟩, fun _ _ _ => ⟨false, false, false, 0⟩, fun _ => 0, fun _ => 0, false, false, false, false,
         fun _ _ _ _ => (0, 0, ⟨false, false, false, 0⟩), false, false, fun _ => false, 4096⟩).length →
     ∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True) ∧
@@ -467,7 +467,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
     FaultsMasked (M.execsA p h) (M.decl p).outside k pt ∧ FaultsMasked (M.execsB p h) (M.decl p).outside k pt) ∧
   (∀ p, M.srules.Splits p) ∧
   S.SGoal M.srules M.sdeclOf M.scontract (fun p => M.accepts p = true) M.hwOkS ∧
-  ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ M.SRealises p ∧ M.EntryBound p ∧ Code.Bounded (M.code p) ∧
+  ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome ∧ durableMappableS p ∧ M.SRealises p ∧ M.EntryBound p ∧ Code.Bounded (M.code p) ∧
     Code.Closed (M.elaborate p) ∧
     (∀ a, deviceBaseOfText p ≤ a → (M.elaborate p).instr a = none) ∧
     (∀ pc t, pc < deviceBaseOfText p → (M.code p).instr pc = some (.jump t) → t < deviceBaseOfText p) ∧

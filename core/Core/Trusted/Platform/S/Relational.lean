@@ -154,24 +154,19 @@ def SObs.untimed : SObs → SObs
   | .hashOp a b _ => .hashOp a b 0
   | .partyLoad p a v _ => .partyLoad p a v 0
 
-/-- What the observer at `ℓ` sees, each with its time (the number of thread steps before it): the outputs on
-    channels within `ℓ` (channel, question, payload and the memory sent with it; of a declared release the
-    payload as zero, the memory sent always as it is), every
-    question asked (whether a question is asked is seen at every level, as in A and B), the words read by
-    threads whose current domain is of a level within `ℓ` (thread, address and the word as the thread reads
-    it), every window the host opens to a party within `ℓ` (party, base and size: the party sees the region,
-    as A and B show a handle handed to the observer, with the bytes the region holds when it opens), and every
-    word stored into such an open window, by a thread, by a store of its buffer reaching memory or by the
-    operating system answering a call (address and value: the party reads shared memory, as A and B show
-    writes of cells the observer can read); and of every thread, whatever its domain, the addresses its instructions and its
-    transient runs touch, the direction of its conditional jumps and the operands of its divisions, of its
-    arithmetic and of its comparisons (the cache, the branch predictor and the execution units are shared, as
-    A's timing cells are unless partitioned), every system call it makes with its arguments and the bytes the
-    call reads, fills and stores (entering the kernel and its copies are measurable; the payload of an output
-    under a contract whose path is blind, `SysIO.blind`, as zero, a declared release too only there, since
-    a declared release is declassified to its channel, not to the host's footprint; of an input
-    under any other contract also the answer and the bytes the host stores with it, as the host's work on an
-    input may follow its value), and every byte a party within `ℓ` reads from memory. -/
+/-- What the observer at `ℓ` sees, each with its time (the number of thread steps before it): the outputs on channels within `ℓ` (channel, question,
+    payload and the memory sent with it; of a declared release the payload as zero, the memory sent always as it is), every question asked (whether a
+    question is asked is seen at every level, as in A and B), the words read by threads whose current domain is of a level within `ℓ` (thread, address
+    and the word as the thread reads it), every window the host opens to a party within `ℓ` (party, base and size: the party sees the region, as A and
+    B show a handle handed to the observer, with the bytes the region holds when it opens), and every word stored into such an open window, by a
+    thread, by a store of its buffer reaching memory or by the operating system answering a call (address and value: the party reads shared memory, as
+    A and B show writes of cells the observer can read); and of every thread, whatever its domain, the addresses its instructions and its transient
+    runs touch, the direction of its conditional jumps and the operands of its divisions, of its arithmetic and of its comparisons (the cache, the
+    branch predictor and the execution units are shared, as A's timing cells are unless partitioned), every system call it makes with its arguments
+    and the bytes the call reads, fills and stores (entering the kernel and its copies are measurable; the payload of an output under a contract whose
+    path is blind, `SysIO.blind`, as zero, a declared release too only there, since a declared release is declassified to its channel, not to the
+    host's footprint; of an input under any other contract also the answer and the bytes the host stores with it, as the host's work on an input may
+    follow its value), and every byte a party within `ℓ` reads from memory. -/
 def observations (ℓ : Nat) (tr : STrace) : List SObs :=
   (List.range tr.length).flatMap fun i =>
     let time := ((List.range i).filter fun m => (tr.thread m).isSome).length
@@ -249,12 +244,14 @@ def observations (ℓ : Nat) (tr : STrace) : List SObs :=
       | _ => []
     seen ++ stored ++ osStored ++ given ++ drained ++ micro ++ outRead
 
-/-- What the observer at `ℓ` sees on the hardware `hw`: the operands of arithmetic and comparisons and the
-    words memory accesses move, except where the hardware's time is independent of its data (`SHw.doit`) and
-    no co-resident party samples the buffers (`SHw.sampling`); the bytes the host reads always appear. -/
+/-- What the observer at `ℓ` sees on the hardware `hw`: the operands of arithmetic and comparisons and the words memory accesses move, except where
+    the hardware's time is independent of its data (`SHw.doit`), its clock frequency is fixed (`SHw.fixedFreq`) and no prefetcher follows values
+    (`SHw.valPrefetch`), and no co-resident party samples the buffers (`SHw.sampling`); the bytes the host reads always appear. Data-independent
+    cycles alone hide neither a frequency channel nor value-following prefetch. -/
 def observe (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
   (observations img ℓ tr).filter fun o =>
-    !(hw.doit && !hw.sampling && match o with | .aluOp .. | .valOp .. => true | _ => false)
+    !(hw.doit && !hw.sampling && hw.fixedFreq && !hw.valPrefetch &&
+      match o with | .aluOp .. | .valOp .. => true | _ => false)
 
 /-- The arguments of call `n` as a host with a blind output path answers from them: the payload of an output
     as zero. -/
@@ -408,11 +405,10 @@ def SeqConsistent (os : Os) (hw : SHw) : Prop :=
       img.ann rip ≠ some .atomic) →
     ∃ tr', Runs img os hw tr' ∧ SCRun img tr' ∧ envSeq tr' = envSeq tr ∧ ∀ c, behaviour img tr' c = behaviour img tr c
 
-/-- Portability on S: the code behaves alike on every x86-64 processor whatever its store-buffer depth and
-    whatever it leaves free (undefined flags, `rcx` and `r11` after a syscall, `hash` and `mac`, its timing
-    and transient behaviour): every run on `hw` has a run on every hardware with the same `hash`, `mac`,
-    keys, crashes, memory and processor faults, confinement and page size, taking the same environment and hardware steps (`envSeq`), in which every context
-    behaves the same. -/
+/-- Portability on S: the code behaves alike on every x86-64 processor whatever its store-buffer depth and whatever it leaves free (undefined flags,
+    `rcx` and `r11` after a syscall, `hash` and `mac`, its timing and transient behaviour): every run on `hw` has a run on every hardware with the
+    same `hash`, `mac`, keys, crashes, memory and processor faults, confinement and page size, taking the same environment and hardware steps
+    (`envSeq`), in which every context behaves the same. -/
 def Portable (os : Os) (hw : SHw) : Prop :=
   ∀ hw' tr, hw'.hash = hw.hash → hw'.mac = hw.mac → hw'.keyOf = hw.keyOf → hw'.crashes = hw.crashes → hw'.faults = hw.faults → hw'.cpuFaults = hw.cpuFaults →
     hw'.confined = hw.confined → hw'.pageBytes = hw.pageBytes →

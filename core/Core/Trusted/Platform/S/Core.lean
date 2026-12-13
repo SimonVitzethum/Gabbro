@@ -265,11 +265,16 @@ structure SHw where
       the bits S does not model (parity, auxiliary carry, sign, overflow) as this processor sets them from the
       operands of the instruction that set the flags last (`Flags.src`). -/
   rflags : Flags → Nat
-  /-- Whether the processor runs arithmetic and comparisons in time independent of their operands, and memory
-      accesses in time independent of the words they move (the row `dataIndependent` selects it); the
-      addresses of accesses, the directions of conditional jumps, the operands of divisions and of unkeyed
-      hashes stay observed regardless. -/
+  /-- Whether the processor runs arithmetic and comparisons in time independent of their operands, and memory accesses in time independent of the
+      words they move (the row `dataIndependent` selects it); the addresses of accesses, the directions of conditional jumps, the operands of
+      divisions and of unkeyed hashes stay observed regardless. Time in cycles being data-independent does not hold its frequency fixed, nor switch
+      off a prefetcher that follows values (Hertzbleed learns the Hamming weight from the clock frequency alone), so the observer filter needs the two
+      fields after it as well. -/
   doit : Bool
+  /-- Whether the clock frequency is fixed independently of the data executed (no frequency channel). -/
+  fixedFreq : Bool := false
+  /-- Whether a prefetcher follows the values the accesses touch and the words of their lines. -/
+  valPrefetch : Bool := false
   /-- Whether `lfence` stops transient execution along the path it lies on (the row `speculationBarrier`);
       a redirected run does not pass it, a fence ends only the thread's own tracked bypass (`SState.stale`), and
       no fence clears what the core samples (`sampling`). -/
@@ -287,8 +292,8 @@ structure SHw where
       row `confined` selects it per party, as in A); every other party reads and writes any byte. -/
   confined : Nat → Bool := fun _ => false
   /-- The bytes of a page: the host maps whole pages, so a party confined to a region reaches every byte
-      of the pages its extent touches (`WindowOpen`). 4096 today; other machines map larger pages, and
-      `hwOkS` ties this to the word page size of the hardware choice. -/
+      of the pages its extent touches (`WindowOpen`). `hwOkS` fixes this at 4096, as both catalogue
+      contracts map 4 KiB pages; hardware with larger pages keeps a contract with its own page field. -/
   pageBytes : Nat := 4096
 
 /-- The trivial S hardware choice: no crashes or faults, no store-buffer bound, unit flags. -/
@@ -305,6 +310,8 @@ def shwZero : SHw where
   retAddr := fun _ => 0
   rflags := fun _ => 0
   doit := false
+  fixedFreq := false
+  valPrefetch := false
   specBarrier := false
   undef := fun _ _ _ _ => (0, 0, ⟨false, false, false, 0⟩)
   sampling := false
@@ -312,11 +319,9 @@ def shwZero : SHw where
   confined := fun _ => false
   pageBytes := 4096
 
-/-- The contract of the operating system for system calls: for call `n` with arguments `args` and the
-    memory as the thread reads it, the results it may return, the stores it may make into the thread's
-    memory, whether the call starts a thread (at the instruction and with the stack the contract names), and
-    whether it ends the calling thread. Which calls are the program's inputs, outputs and mappings of memory
-    its rules say (`SysIO`). -/
+/-- The contract of the operating system for system calls: for call `n` with arguments `args` and the memory as the thread reads it, the results it
+    may return, the stores it may make into the thread's memory, whether the call starts a thread (at the instruction and with the stack the contract
+    names), and whether it ends the calling thread. Which calls are the program's inputs, outputs and mappings of memory its rules say (`SysIO`). -/
 structure Os where
   /-- `answer n args view mapped r ps`: with the ranges mapped in this start (`mapped`, which the host sees as
       its own mappings) and the memory as the thread reads it, the call may return `r` and make the stores `ps`. -/
@@ -338,11 +343,10 @@ structure Os where
       registers, as `clone` does, or set any others), so a program may rely on none of them. -/
   spawnRegs : Nat → List Nat → (GReg → Nat) → Flags → GReg → Nat
   spawnFlags : Nat → List Nat → (GReg → Nat) → Flags → Flags
-  /-- The thread the call forces out, if any (a hypervisor's forced guest exit; a call that names its own
-      thread has no step, as a context that preempts itself has none on A): it ends between two of its
-      instructions, and the exit drains its store buffer into memory (an exit serialises the processor it runs
-      on), before the call returns: the host contract makes the stop synchronous (a host whose stop only signals
-      the thread keeps no contract with a stop call). -/
+  /-- The thread the call forces out, if any (a hypervisor's forced guest exit; a call that names its own thread has no step, as a context that
+      preempts itself has none on A): it ends between two of its instructions, and the exit drains its store buffer into memory (an exit serialises
+      the processor it runs on), before the call returns: the host contract makes the stop synchronous (a host whose stop only signals the thread
+      keeps no contract with a stop call). -/
   stops : Nat → List Nat → Option Nat := fun _ _ => none
   /-- The registers and flags the first thread of start `n` (after `n` crashes) begins with. -/
   restartRegs : Nat → GReg → Nat := fun _ _ => 0

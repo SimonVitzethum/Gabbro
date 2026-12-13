@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Goal.LegsS
 public import Core.Trusted.Proofs.Platform.Start
+public import Core.Trusted.Proofs.Platform.Hardware
 
 @[expose] public section
 
@@ -31,5 +32,140 @@ theorem sRunList_length (tr : S.STrace) (img : S.SImage) (hw : S.SHw) (s : S.SSt
 /-- The S image legs are 13 literal entries, as `Statement`'s nonvacuity lengths measure. -/
 theorem sImageList_length (img : S.SImage) (os : S.Os) (hw : S.SHw) :
     (sImageList img os hw).length = 13 := rfl
+
+/-- Satisfiable: `hwOkS` holds jointly with its strengthened clauses occurring — on a model whose image
+    has two instructions at addresses `0` and `1`, for a text selecting row `5` (`dataindependent`), under
+    the hardware of rows `5`, `7`, `10`, `12` and `15` with a 4096-byte page, data-independent cycles at a
+    fixed frequency and without value-following prefetch, and return addresses `i % 2 ^ 32` (below `2 ^ 32`
+    everywhere, strictly increasing on the image). -/
+theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOkS p hw ∧
+    hw.pageBytes = 4096 ∧ hw.fixedFreq = true ∧ hw.valPrefetch = false ∧
+    (∃ i ∈ M.rowsOfS p, i % 16 = 5) ∧
+    ∃ i j, i < j ∧ ((M.simage p).code i).isSome ∧ ((M.simage p).code j).isSome ∧
+      hw.retAddr i < hw.retAddr j := by
+  obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
+  set h : Hw := { h0 with
+    pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
+    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
+    bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
+    faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
+    persistAtomic8 := true } with hhdef
+  set hw : S.SHw := { S.shwZero with
+    hash := h.hash, mac := h.mac, keyOf := h.keyOf,
+    retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
+    specBarrier := true, specFollowsCode := true, sampling := false, bufLimit := some 0,
+    pageBytes := 4096, confined := fun _ => false } with hwdef
+  set M : CodeModel := {
+    elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
+    accepts := fun _ => false, siteOf := fun _ _ => none,
+    srules := ⟨fun _ => [""], fun _ => [(S.SInstr.movRI .rax 0, none),
+      (S.SInstr.movRI .rax 1, none)]⟩ } with hMdef
+  have htext : rowsOfText "declare dataindependent\n" = [5] := rfl
+  have hcode0 : (M.code "declare dataindependent\n").instr = fun _ => none := rfl
+  have hmac : ¬ ((∃ pc r k d pu, (M.code "declare dataindependent\n").instr pc =
+        some (.mac r k d pu)) ∨
+      (∃ pc k n pu al, (M.code "declare dataindependent\n").instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code "declare dataindependent\n").instr pc = some (.wrap k d)) ∨
+      (∃ pc k sz lb pu ly ex, (M.code "declare dataindependent\n").instr pc =
+        some (.alloc k sz lb 1 pu ly ex)) ∨
+      ∃ pc k st sz lb pu ly ex, (M.code "declare dataindependent\n").instr pc =
+        some (.allocS k st sz lb 1 pu ly ex)) := by
+    rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
+      ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
+      rw [hcode0] at hpc <;> cases hpc
+  have hct : ¬ ∃ pc r a b, (M.code "declare dataindependent\n").instr pc =
+      some (.ctEq r a b) := by
+    rintro ⟨pc, r, a, b, hpc⟩
+    rw [hcode0] at hpc
+    cases hpc
+  have hblind : ¬ ((S.osCatalogue (osOfText "declare dataindependent\n")).map
+      fun c => c.io.blind).getD false = true := by
+    intro hh
+    change (false = true) at hh
+    cases hh
+  have hrows : M.rowsOf "declare dataindependent\n" = [5] := by
+    simp only [CodeModel.rowsOf, htext, if_neg hmac, if_neg hct, if_neg hblind, List.append_nil]
+  have hrowsS : M.rowsOfS "declare dataindependent\n" = [7, 5] := by
+    simp only [CodeModel.rowsOfS, hrows]
+  have hlen : (M.srules.code "declare dataindependent\n").length = 2 := rfl
+  have hcode2 : ∀ a, 2 ≤ a → (M.simage "declare dataindependent\n").code a = none := by
+    intro a ha
+    have hnone : (M.srules.code "declare dataindependent\n")[a]? = none :=
+      List.getElem?_eq_none_iff.mpr (by omega)
+    change (((M.srules.code "declare dataindependent\n")[a]?).map Prod.fst) = none
+    rw [hnone]
+    rfl
+  refine ⟨M, "declare dataindependent\n", hw, ?_, rfl, rfl, rfl,
+    ⟨5, by rw [hrowsS]; exact List.mem_cons_of_mem _ (List.mem_singleton_self _), rfl⟩,
+    ⟨0, 1, by omega, rfl, rfl, by
+      show (0 : Nat) % 2 ^ 32 < 1 % 2 ^ 32
+      rw [Nat.zero_mod, Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 32 by omega)]
+      omega⟩⟩
+  refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro i hi
+    rw [hrowsS] at hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl
+    · show h.cpuFaults = false
+      rfl
+    · refine ⟨?_, ?_, rfl⟩
+      · intro ins w v v' _ _ _ _ _ _ _ _ _
+        rfl
+      · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _
+        rfl
+  · refine ⟨hh0, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
+    intro tl x
+    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
+    rw [List.foldl_append]
+    exact Nat.le_refl _
+  · intro hc
+    change (false = true) at hc
+    cases hc
+  · intro hc
+    change (false = true) at hc
+    cases hc
+  · intro hc
+    change (false = true) at hc
+    cases hc
+  · intro i
+    show i % 2 ^ 32 < 2 ^ 32
+    exact Nat.mod_lt i (by omega)
+  · intro i j hi hj hij
+    have hi2 : i < 2 := by
+      by_contra hge
+      have hge2 : 2 ≤ i := by omega
+      rw [hcode2 i hge2] at hi
+      cases hi
+    have hj2 : j < 2 := by
+      by_contra hge
+      have hge2 : 2 ≤ j := by omega
+      rw [hcode2 j hge2] at hj
+      cases hj
+    have hi0 : i = 0 := by omega
+    have hj1 : j = 1 := by omega
+    subst hi0; subst hj1
+    show (0 : Nat) % 2 ^ 32 < 1 % 2 ^ 32
+    rw [Nat.zero_mod, Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 32 by omega)]
+    omega
+  · intro _
+    exact ⟨rfl, rfl, rfl⟩
+  · intro _
+    rfl
+  · intro _
+    rfl
+  · intro _
+    rfl
+  · rfl
+  · exact ⟨0, rfl⟩
+  · intro c
+    constructor
+    · intro hc
+      change (false = true) at hc
+      cases hc
+    · intro hc
+      obtain ⟨i, hi, hm, -⟩ := hc
+      rw [hrowsS] at hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl <;> exact absurd hm (by omega)
 
 end Gabbro.Core.Goal

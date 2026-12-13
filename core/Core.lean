@@ -207,6 +207,7 @@ public import Core.Trusted.Proofs.Decl.Lexed
 public import Core.Trusted.Proofs.Decl.LexedAtUnique
 public import Core.Trusted.Proofs.Decl.LexedTokensUnique
 public import Core.Trusted.Proofs.Decl.Tokens
+public import Core.Trusted.Proofs.Decl.WellFormed
 public import Core.Trusted.Decl.Elaborate
 public import Core.Trusted.Decl.Tokens
 public import Core.Trusted.Decl.Inventory
