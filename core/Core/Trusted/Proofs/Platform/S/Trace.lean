@@ -328,4 +328,68 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
     obtain ⟨-, -, he⟩ := hevent htr
     cases he
 
+/-- Satisfiable: `WrapHealed` by the drain of a store issued after the wrap (step 1 stores, step 2
+    drains it over the destination word), the first drain disjunct. -/
+theorem wrapHealed_drain_erfuellbar : ∃ img tr, WrapHealed tr img 0 2 8192 (some 0) := by
+  refine ⟨witWrapImg, [(witWrapState 2, .exec 0 2), (witWrapState 3, .exec 0 3),
+    (witWrapState 3, .drain 0 ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩)], ?_⟩
+  refine Or.inr (Or.inl ⟨witWrapState 3, 0, ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, rfl, le_rfl,
+    by decide, Or.inl ⟨1, by omega, ?_⟩⟩)
+  refine ⟨0, 3, ⟨.rbx, 0⟩, .rax, witWrapState 3, 0, rfl, rfl, by omega, by omega, Or.inl rfl, ?_,
+    Or.inl ⟨witWrapState 3, ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, rfl, rfl⟩⟩
+  rintro ⟨k, s, hk1, hk2, hk⟩
+  interval_cases k
+  · change (some (witWrapState 3, SEv.exec 0 3)) = some (s, SEv.crash) at hk
+    cases hk
+  · change (some (witWrapState 3, SEv.drain 0 ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩)) =
+      some (s, SEv.crash) at hk
+    cases hk
+
+/-- Satisfiable: `WrapHealed` by the drain of a call's store issued after the wrap, the call disjunct
+    with its count condition (no earlier store, no earlier drain). -/
+theorem wrapHealed_callDrain_erfuellbar : ∃ img tr, WrapHealed tr img 0 2 8192 (some 0) := by
+  refine ⟨witWrapImg, [(witWrapState 2, .exec 0 2),
+    (witWrapState 2, .call 0 0 [] 0 [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩]),
+    (witWrapState 3, .drain 0 ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩)], ?_⟩
+  refine Or.inr (Or.inl ⟨witWrapState 3, 0, ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, rfl, le_rfl,
+    by decide, Or.inr ⟨1, witWrapState 2, 0, [], 0, [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩], [],
+      [], 0, rfl, rfl, by omega, le_rfl, Or.inl rfl, ?_, rfl⟩⟩)
+  rintro ⟨k, s, hk1, hk2, hk⟩
+  interval_cases k
+  · change (some (witWrapState 2, SEv.call 0 0 [] 0 [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩])) =
+      some (s, SEv.crash) at hk
+    cases hk
+  · change (some (witWrapState 3, SEv.drain 0 ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩)) =
+      some (s, SEv.crash) at hk
+    cases hk
+
+/-- The state at the stop step of the call-stop witness: thread 0 still holds the call's store in its
+    buffer, thread 1 is about to stop it. -/
+def witStopState : SState where
+  threads := fun j => if j = 0 then
+    some { witWrapThread with buf := [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩] }
+    else if j = 1 then some witWrapThread else none
+  mem := fun _ => 0
+  durable := fun _ => 0
+
+/-- Satisfiable: `WrapHealed` by a stop draining the issuing thread's buffered call store at its exit
+    (the call at step 1 issued the store after the wrap, the stop call at step 2 names thread 0), the
+    stop disjunct for call stores. -/
+theorem wrapHealed_callStop_erfuellbar : ∃ img tr, WrapHealed tr img 0 2 8192 none := by
+  refine ⟨witWrapImg, [(witWrapState 2, .exec 0 2),
+    (witWrapState 2, .call 0 0 [] 0 [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩]),
+    (witStopState, .call 1 8 [0] 0 [])], ?_⟩
+  refine Or.inr (Or.inr (Or.inl ⟨0, { witWrapThread with buf := [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩] },
+    ⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩, 1, witWrapState 2, 0, [], 0,
+    [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩], [], [], 0, ?_, List.mem_singleton_self _, le_rfl,
+    by decide, rfl, rfl, by omega, by omega, le_rfl, Or.inl rfl, ?_⟩))
+  · exact ⟨witStopState, 1, 8, [0], 0, [], rfl, rfl, rfl, by omega, rfl⟩
+  · rintro ⟨k, s, hk1, hk2, hk⟩
+    interval_cases k
+    · change (some (witWrapState 2, SEv.call 0 0 [] 0 [⟨8192, [0, 0, 0, 0, 0, 0, 0, 0]⟩])) =
+        some (s, SEv.crash) at hk
+      cases hk
+    · change (some (witStopState, SEv.call 1 8 [0] 0 [])) = some (s, SEv.crash) at hk
+      cases hk
+
 end Gabbro.Core.S
