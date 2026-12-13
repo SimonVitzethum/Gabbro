@@ -210,11 +210,11 @@ theorem wait_of_valid_idle (A : Adversary) (hA : A.Valid emptyCode privacyDecl p
     rcases hstep with hstep | ⟨h1, h2⟩
     · exfalso
       cases hstep with
-      | act _ _ hstart _ _ _ _ =>
+      | act _ _ hstart _ _ _ =>
         simp only [idleStart] at hstart
         cases hstart
       | env _ ho => exact noOutsideStep_idle _ ho
-      | spec _ _ hstart _ _ _ =>
+      | spec _ _ hstart _ _ _ _ =>
         simp only [idleStart] at hstart
         cases hstart
       | noise _ htouch =>

@@ -73,7 +73,7 @@ theorem occursSpatial : Spatial occursX := by
     exact absurd hw (by decide)
   · show (100 : Nat) < 2 ^ 64
     omega
-  · exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, by decide, by decide, by show (100 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
+  · exact ⟨1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, by decide, by decide, by omega, by show (100 : Nat) + 1 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
 
 theorem occursTemporal : Temporal occursX := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
