@@ -135,8 +135,12 @@ theorem waitingB_pollAsked_erfuellbar :
   refine ⟨pollExecB, pollCodeB, plainHw, fun c => c == 0, 1, ?_⟩
   refine Execution.WaitingB.pollAsked (c := 1) (d := 0) (evs := []) (evs' := pollEvsB)
     (u := TCtl.init pollCodeB 1)
-    (u' := ({ (((TCtl.init pollCodeB 0).put 0 7 0).next).next with
+    (u' := ({ (((TCtl.init pollCodeB 0).put 0 7 (TCtl.init pollCodeB 0).ctlLab).next).next with
       msg := fun r => if r = 0 then some (8, ⟨7, 0, 0⟩) else (TCtl.init pollCodeB 0).msg r,
+      msgLab := fun r => if r = 0 then
+        joinLabel ((((TCtl.init pollCodeB 0).put 0 7 (TCtl.init pollCodeB 0).ctlLab).next).next.lab 0)
+          ((((TCtl.init pollCodeB 0).put 0 7 (TCtl.init pollCodeB 0).ctlLab).next).next.ctlLab)
+        else (TCtl.init pollCodeB 0).msgLab r,
       pc := 3 }).next)
     (r := 0) (k := 0) (off := 0) (order := .na) (ty := 0) (width := 1)
     (tm := 0) (tq := 0) (h := ⟨0, 0, true⟩) hnot1 hev1 (.here (.done _)) rfl rfl (by decide) rfl
