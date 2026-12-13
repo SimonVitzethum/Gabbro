@@ -31,7 +31,7 @@ theorem drawS_none (ch : S.SChoice) : S.drawS (M0.simage p0) ch = none := by
       cases e with
       | call k n args r ps =>
           cases hinput : (M0.simage p0).io.input n args with
-          | none => rfl
+          | none => simp only [S.drawS, hinput]
           | some q =>
               simp only [S.drawS, hinput, hrandom q, ↓reduceIte]
       | _ => rfl
@@ -43,7 +43,7 @@ theorem reached_inv {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     ∀ {h : List S.SChoice}, S.ReachedS (M0.simage p0) os hw A h →
       p0Inv (S.lastS os h) ∧ S.drawS (M0.simage p0) (A h) = none := by
   intro h hreach
-  induction hreach with
+  induction hreach generalizing h with
   | nil =>
       exact ⟨p0_inv_start os, drawS_none _⟩
   | step d hd hreach_h ih =>
@@ -54,7 +54,7 @@ theorem reached_inv {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       rw [hpick] at hvalid_step
       rw [hw2]
       have hlast : S.lastS os (h ++ [A h]) = (A h).2 := by
-        simp only [S.lastS, List.getLast?_append, Option.map_some, Option.getD_some]
+        simp only [S.lastS, List.getLast?_append, List.getLast?, Option.map_some, Option.getD_some]
       rw [hlast]
       refine ⟨?_, drawS_none _⟩
       rcases hvalid_step with ⟨-, hstate⟩ | ⟨e, -, hstep⟩
@@ -92,9 +92,11 @@ theorem coupling {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     rcases hstep'_cases with ⟨hwait2, hstate2⟩ | ⟨e', hevent2, hstep2⟩
   · exact Prod.ext (hwait1.trans hwait2.symm) (hstate1.trans hstate2.symm)
   · rw [hwait1, hevent2] at hview
-    cases e' <;> simp only [S.viewS] at hview <;> cases hview
+    simp only [S.viewS] at hview
+    cases e' <;> cases hview
   · rw [hevent1, hwait2] at hview
-    cases e <;> simp only [S.viewS] at hview <;> cases hview
+    simp only [S.viewS] at hview
+    cases e <;> cases hview
   · rw [hevent1, hevent2] at hview
     have hveq := viewS_inj hos hhw hinv hstep1 hstep2 hview
     exact Prod.ext (by rw [hveq.1]) hveq.2
@@ -105,10 +107,10 @@ theorem k3_s_probSecure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
   intro A A' hvalid hvalid' _ _ hblind k T
   have key : ∀ (n : Nat) (h : List S.SChoice),
       S.ReachedS (M0.simage p0) os hw A h → S.ReachedS (M0.simage p0) os hw A' h →
-      S.expOfG (fun _ ch => S.drawS (M0.simage p0) ch) (S.fillS os hw) A
+      expOfG (fun _ ch => S.drawS (M0.simage p0) ch) (S.fillS os hw) A
           (fun hh => if T (S.observe (M0.simage p0) hw ℓ (S.traceOf os hh),
             S.enabledSeenS (M0.simage p0) os hw hh) then 1 else 0) n h =
-        S.expOfG (fun _ ch => S.drawS (M0.simage p0) ch) (S.fillS os hw) A'
+        expOfG (fun _ ch => S.drawS (M0.simage p0) ch) (S.fillS os hw) A'
           (fun hh => if T (S.observe (M0.simage p0) hw ℓ (S.traceOf os hh),
             S.enabledSeenS (M0.simage p0) os hw hh) then 1 else 0) n h := by
     intro n
@@ -143,7 +145,7 @@ theorem k3_s_probSecure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             rw [hdrawh']
             intro ws hws
             cases hws) hreach'
-        simp only [S.expOfG, hdrawh, hdrawh', hA]
+        simp only [expOfG, hdrawh, hdrawh', hA]
         apply ih
         · rwa [hA] at hstep_reach
         · exact hstep_reach'
