@@ -30,6 +30,7 @@ public meta def verifiedGenerated (env : Environment) (name : Name) (info : Cons
   let parentIsCtor := match parentInfo with | some (.ctorInfo _) => true | _ => false
   let parentIsInduct := match parentInfo with | some (.inductInfo _) => true | _ => false
   let parentIsDefn := match parentInfo with | some (.defnInfo _) => true | _ => false
+  let parentLast := match parent with | .str _ s => s | _ => ""
   if (name.eraseMacroScopes.components).contains `match_on_same_ctor then
     isDefn && parentIsDefn && sameModuleParent
   else if name.hasMacroScopes then
@@ -47,15 +48,15 @@ public meta def verifiedGenerated (env : Environment) (name : Name) (info : Cons
   else if auxNumbered "_sparseCasesOn_" last then
     isDefn && (parentIsDefn || parentIsInduct) && sameModuleParent
   else if last == "_arg_pusher" then
-    parentIsDefn
+    isDefn && parentIsDefn
   else if ["_unfold", "_sunfold", "_unsafe_rec", "_f"].contains last then
     isDefn && parentIsDefn
   else if last == "_flat_ctor" then
     isDefn && (parentIsCtor || parentIsInduct)
   else if last == "brecOn" || last == "below" then
-    parentIsInduct
+    isDefn && parentIsInduct
   else if last == "eq" then
-    parentInfo.isSome && typeHead == some `Eq
+    (parentIsInduct || parentLast == "brecOn" || parentLast == "below") && typeHead == some `Eq
   else
     false
 

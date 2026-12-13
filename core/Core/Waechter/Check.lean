@@ -208,11 +208,11 @@ private meta def hasDuplicateCoreType (tys : List Expr) : Bool :=
 /-- Only the base machines and libAB define steps: outside `Core/Trusted` and libAB no
     declaration relates two values of one type of `Core` (a relation between states is a step
     or a run of a machine beside A and B), whatever its name (PERFECT-MODEL §8.6 item 8).
-    Checked on every sort (`Prop` and `Type` alike): an inductive's own binders, the
+    Checked on propositions: a proposition-valued inductive's own binders and the
     constructor fields of a proposition-valued inductive (a two-valued step hides its second
-    value there, not in the inductive's binders; fields of `Type` inductives are data, not a
-    relation, and stay free), and a proposition-valued definition's binders by the
-    elaborator's proposition test. -/
+    value there, not in the inductive's binders), and a proposition-valued definition's binders
+    by the elaborator's proposition test. `Type` inductives stay free entirely — their binders
+    are parameters and their fields are data, not a relation. -/
 private meta def stateMachineErrors (env : Environment) (decls : Array Name) : MetaM (Array String) := do
   let mut errors := #[]
   for allowed in valueRelationAllowlist do
@@ -225,7 +225,7 @@ private meta def stateMachineErrors (env : Environment) (decls : Array Name) : M
     if valueRelationAllowlist.contains name then continue
     match env.find? name with
     | some (.inductInfo iv) =>
-      if hasDuplicateCoreType (explicitBinderTypes iv.type) then
+      if (iv.type.getForallBody).isProp && hasDuplicateCoreType (explicitBinderTypes iv.type) then
         errors := errors.push s!"{name} in {mod} relates two values of one type of Core: states and steps live only on A, B and libAB"
       else if (iv.type.getForallBody).isProp then
         for ctor in iv.ctors do

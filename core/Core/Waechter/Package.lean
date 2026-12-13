@@ -124,12 +124,16 @@ private meta def lineCount (input : String) : Nat :=
     line-based second check of `declaresProof` and the whole-file root check below. -/
 private meta def stripComments : Nat → List Char → List Char
   | _, [] => []
-  | 0, '-' :: '-' :: _ => []
+  | 0, '-' :: '-' :: rest => stripLineComment rest
   | 0, '/' :: '-' :: rest => stripComments 1 rest
   | depth + 1, '/' :: '-' :: rest => stripComments (depth + 2) rest
   | depth + 1, '-' :: '/' :: rest => stripComments depth rest
   | depth + 1, _ :: rest => stripComments (depth + 1) rest
   | 0, c :: rest => c :: stripComments 0 rest
+where stripLineComment : List Char → List Char
+  | [] => []
+  | '\n' :: rest => '\n' :: stripComments 0 rest
+  | _ :: rest => stripLineComment rest
 
 /-- The text with leading and trailing whitespace (space, tab, carriage return, newline)
     removed. -/
