@@ -308,6 +308,18 @@ theorem disjoint_lt {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : Memory
 /-- Of two overlapping cells of the reading, one is freed before the other is created. -/
 theorem reading_disjoint {s₀ : State} {run : Run} (dom : Ctx → Nat) (hms : MemorySafe s₀ run) :
     Disjoint (Execution.ofList (readRun s₀ [] run) dom dR) := by
+  have hsize : ∀ a b s g o l k p,
+      (Execution.ofList (readRun s₀ [] run) dom dR).Created a b s g o l k p →
+      0 < s ∧ b + s ≤ 2 ^ 64 := by
+    intro a b1 s1 g1 o1 l1 k1 p1 ha
+    obtain ⟨ca, da, ya, hea⟩ := ha
+    have hea' : (readRun s₀ [] run)[a]? = some (.alloc ca b1 s1 g1 o1 l1 k1 p1 da ya) := hea
+    obtain ⟨halt, ⟨_, _, _, _, hrb⟩, _, _⟩ := reading_alloc hea'
+    have hmsa := allSteps_at hms halt
+    rw [hrb] at hmsa
+    obtain ⟨_, _, _, hpos, hbnd, _, _⟩ := hmsa
+    exact ⟨hpos, hbnd⟩
+  refine ⟨hsize, ?_⟩
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
   have hpos1 : 0 < s1 := by
     obtain ⟨ca, da, ya, hea⟩ := ha

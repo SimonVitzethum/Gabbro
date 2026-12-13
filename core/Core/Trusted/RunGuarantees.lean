@@ -113,8 +113,11 @@ structure RunGuarantees (decl : Decl) (init : State) (run : Run) (hw : Hw) : Pro
   faithful : Faithful init run
   outsideCleared : OutsideCleared decl hw init run
 
-/-- Every word of a cell not freed lies in no other such cell, in every state of the run. -/
+/-- Every recorded cell has positive size within the address word, and every word of a cell not freed lies
+    in no other such cell, in every state of the run. -/
 def DisjointRun (init : State) (run : Run) : Prop :=
+  (∀ n, n ≤ run.length → ∀ b cell, (init.after (run.take n)).cells b = some cell →
+    0 < cell.size ∧ b + cell.size ≤ 2 ^ 64) ∧
   ∀ n, n ≤ run.length → ∀ b b' cell cell', (init.after (run.take n)).cells b = some cell →
     (init.after (run.take n)).cells b' = some cell' → b ≠ b' → cell.state ≠ .freed → cell'.state ≠ .freed →
     b + cell.size ≤ b' ∨ b' + cell'.size ≤ b

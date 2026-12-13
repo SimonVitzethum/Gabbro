@@ -43,7 +43,10 @@ def sendWire (w : Wiring) (xs : Nat → Execution) (k i : Nat) : Option Wire :=
     arrival is the arrival of one send; every answer on a question that a link feeds is an arrival; and the
     system ran in one causal order (`rank`): each program's events in the order of their indices, and every
     send before its arrival (as the global runs of A are), so no arrival answers a send its own program
-    makes only later. -/
+    makes only later. Read only under the goal's `DualSessions` premise: this definition does not itself
+    state that a program has at most one wire per channel or that linked sessions are dual (`wireOf` takes
+    the first wire on a channel), nor that the receiving context started since the last crash, which comes
+    from each execution being an execution of its program (`E k`). -/
 def SysExecB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (n : Nat) (w : Wiring) (xs : Nat → Execution)
     (dlv : Nat → Nat → Option Nat) : Prop :=
   (∀ k, k < n → E k (xs k)) ∧
@@ -162,7 +165,10 @@ def FairSysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat
     advances; the label of every delivered message flows into the label it arrives with; and, as in A, on
     every fair infinite chain of system executions in which nothing crashes and every linked send arrives in
     the end, no group of contexts waits for ever after any point, each for a linked message from another
-    member's program that no longer comes, or from a program whose receiving context has ended for ever. -/
+    member's program that no longer comes, or from a program whose receiving context has ended for ever.
+    Read only under `DualSessions decls n w`: the session of a link is read from its a-end's declaration
+    and asserted of both ends, which is the session of the link only when the two ends declare dual
+    sessions and each channel carries one wire. -/
 def SystemKeptB (E : Nat → Execution → Prop) (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw)
     (n : Nat) (w : Wiring) : Prop :=
   (∀ xs dlv, SysExecB E (fun k q => (decls k).qlabel q) n w xs dlv →

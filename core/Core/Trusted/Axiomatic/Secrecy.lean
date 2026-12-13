@@ -83,9 +83,29 @@ def Execution.ReadableLocAt (x : Execution) (hw : Hw) (outside conf : Ctx → Bo
     (conf d = false ∨ ∃ h' a size owner label kind purpose, x.Holds d h' i ∧
       x.Created a h'.base size h'.gen owner label kind purpose ∧ OnPages hw h'.base size l)
 
-/-- The cell of the handle `h` has a label above `ℓ`. -/
-def Execution.CellAbove (x : Execution) (h : Handle) (ℓ : Nat) : Prop :=
-  ∀ lb, x.CellLabel h lb → ¬ Flows lb ℓ
+/-- The observer at level `ℓ` can read the location `l` at some event from `i` on, before any update of `l`
+    since `i`: what event `i` left in the location is still there to be read when the observer comes to it. -/
+def Execution.ReadableLocLaterAt (x : Execution) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
+    (ℓ i l : Nat) : Prop :=
+  ∃ j, i ≤ j ∧ x.ReadableLocAt hw outside conf clearance ℓ j l ∧
+    ∀ k, i < k → k < j → ¬ x.Updates k l
+
+/-- `lb` is the label of the cell containing location `l` at event `i`: the label of the youngest creation
+    before `i` whose cell contains `l` and has not ended before `i`, or zero when there is none (as in
+    `CellLabel`). The cell is the one holding the location then, whatever handle an access names. -/
+def Execution.LocLabel (x : Execution) (i l lb : Nat) : Prop :=
+  (∃ a base size gen owner kind purpose, x.Created a base size gen owner lb kind purpose ∧
+      base ≤ l ∧ l < base + size ∧ a < i ∧ (∀ f, x.Ends f base gen → ¬ (a < f ∧ f < i)) ∧
+      ∀ a' base' size' gen' owner' lb' kind' purpose',
+        x.Created a' base' size' gen' owner' lb' kind' purpose' → base' ≤ l → l < base' + size' →
+        a' < i → (∀ f, x.Ends f base' gen' → ¬ (a' < f ∧ f < i)) → a' ≤ a) ∨
+  ((∀ a base size gen owner lb kind purpose, x.Created a base size gen owner lb kind purpose →
+      base ≤ l → l < base + size → a < i → (∀ f, x.Ends f base gen → ¬ (a < f ∧ f < i)) → False) ∧
+    lb = 0)
+
+/-- The cell containing location `l` at event `i` has a label above `ℓ`. -/
+def Execution.LocAbove (x : Execution) (i l ℓ : Nat) : Prop :=
+  ∀ lb, x.LocLabel i l lb → ¬ Flows lb ℓ
 
 open Classical in
 /-- The time of event `i` in its own domain: the durations of ticks up to its tick charged to its domain
@@ -110,34 +130,41 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
   | some (.ask c q) => if outside c = false then some (.asked c q) else none
   | some (.access h e _ _) =>
     if outside e.ctx = false ∧ e.kind.writes = true ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
-        x.ReadableLocAt hw outside conf clearance ℓ i e.loc ∨
-        ∃ j, i < j ∧ x.ReadableLocAt hw outside conf clearance ℓ j e.loc ∧ ∀ k, i < k → k < j → ¬ x.Updates k e.loc) then
+        x.ReadableLocLaterAt hw outside conf clearance ℓ i e.loc) then
       some (.wrote e.ctx e.loc e.value)
     else if outside e.ctx = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
-        x.ReadableLocAt hw outside conf clearance ℓ i e.loc) then
+        x.ReadableLocLaterAt hw outside conf clearance ℓ i e.loc) then
       some (.touched e.ctx e.loc)
     else none
   | some (.alloc c base size gen _ _ _ _ _ _) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ base gen ∨
-        ∃ l, base ≤ l ∧ l < base + size ∧ x.ReadableLocAt hw outside conf clearance ℓ i l) then
+        ∃ l, base ≤ l ∧ l < base + size ∧
+          x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.created c base size gen)
     else none
   | some (.erase c h) =>
     if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
-        ∃ l, x.Covers h l ∧ x.ReadableLocAt hw outside conf clearance ℓ i l) then
+        ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.erased c h.base h.gen)
     else none
   | some (.free c h _) =>
-    if outside c = false ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then some (.ended c h.base h.gen)
+    if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
+        ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
+      some (.ended c h.base h.gen)
     else none
   | some (.quarantine c h) =>
-    if outside c = false ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then some (.ended c h.base h.gen)
+    if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
+        ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
+      some (.ended c h.base h.gen)
     else none
   | some (.revoke c h) =>
-    if outside c = false ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then some (.ended c h.base h.gen)
+    if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
+        ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
+      some (.ended c h.base h.gen)
     else none
   | some (.protect c h) =>
-    if outside c = false ∧ x.ReadableCell outside conf clearance ℓ h.base h.gen then
+    if outside c = false ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨
+        ∃ l, x.Covers h l ∧ x.ReadableLocLaterAt hw outside conf clearance ℓ i l) then
       some (.narrowed c h.base h.gen)
     else none
   | some (.wrap c _ dest) =>
@@ -152,10 +179,11 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
 
 open Classical in
 /-- What enters the run from the outside at level `ℓ`, for one event. -/
-noncomputable def Execution.inputOf (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) : Option Ev → Option Input
+noncomputable def Execution.inputOf (x : Execution) (outside : Ctx → Bool) (ℓ i : Nat) : Option Ev → Option Input
   | some (.recv c m) => if Flows m.label ℓ then some (.answer c m.qid m.label m.payload) else none
-  | some (.access h e _ _) =>
-    if outside e.ctx = true ∧ e.kind.writes = true ∧ ¬ x.CellAbove h ℓ then some (.written e.ctx e.loc e.value)
+  | some (.access _ e _ _) =>
+    if outside e.ctx = true ∧ e.kind.writes = true ∧ ¬ x.LocAbove i e.loc ℓ then
+      some (.written e.ctx e.loc e.value)
     else none
   | some .crash => some .crash
   | some (.fault l v) => some (.fault l v)
@@ -188,14 +216,14 @@ noncomputable def Execution.lowOutputs (x : Execution) (hw : Hw) (outside conf :
     arrive when they arrived, so it cannot hide a timing leak behind a later input. -/
 noncomputable def Execution.lowInputs (x : Execution) (outside : Ctx → Bool) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (ℓ : Nat) :
     List (Input × Nat) :=
-  (List.range x.size).filterMap fun i => (x.inputOf outside ℓ (x.event i)).map fun o => (o, x.wallAt wall i)
+  (List.range x.size).filterMap fun i => (x.inputOf outside ℓ i (x.event i)).map fun o => (o, x.wallAt wall i)
 
 /-- Every secret at level `ℓ` is zero: the payload of every answer above `ℓ` and the value of every write of
     an outside party into a cell above `ℓ`. -/
 def Execution.SecretsZero (x : Execution) (outside : Ctx → Bool) (ℓ : Nat) : Prop :=
   (∀ i c m, x.event i = some (.recv c m) → ¬ Flows m.label ℓ → m.payload = 0) ∧
   (∀ i h e a d, x.event i = some (.access h e a d) → outside e.ctx = true → e.kind.writes = true →
-    x.CellAbove h ℓ → e.value = 0)
+    x.LocAbove i e.loc ℓ → e.value = 0)
 
 /-- The first `j` events of `x`, with its relations restricted to them. -/
 def Execution.truncate (x : Execution) (j : Nat) : Execution := { x with size := j }

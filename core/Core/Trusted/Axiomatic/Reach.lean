@@ -6,7 +6,8 @@ public import Core.Trusted.Decl
 /-
   Confinement of components: a context with a declared reach sends only on the channels and asks only the
   questions of its reach, passes no handle to an outside party or a declared device (the goal names devices
-  as outside here), and starts only contexts whose declared reach lies within its own. So a component (a
+  as outside here), starts only contexts whose declared reach lies within its own, and forces no context out
+  (a forced exit hands it the victim's handles, authority it was not granted). So a component (a
   library, a dependency) declared with a reach reaches nothing of the outside beyond it, whatever its code
   does, and neither do the contexts it starts; what the program itself hands it (a handle to a device's
   mailbox) is authority the program grants it.
@@ -26,6 +27,7 @@ def reachAt (decl : Decl) (_ : State) : Step → Prop
   | .grant c d _ _ => ∀ r, decl.reach c = some r → decl.outside d = false
   | .share c d _ => ∀ r, decl.reach c = some r → decl.outside d = false
   | .spawn c c' _ => ∀ r, decl.reach c = some r → ∃ r', decl.reach c' = some r' ∧ reachWithin r' r
+  | .preempt c _ => ∀ r, decl.reach c = some r → False
   | _ => True
 
 /-- Reach in a run of A: every step keeps the declared reach of its context. -/
@@ -44,6 +46,7 @@ def reachOk (reach : Ctx → Option (List Nat × List Nat)) (outside : Ctx → B
   | .grant c d _ _ => ∀ r, reach c = some r → outside d = false
   | .share c d _ => ∀ r, reach c = some r → outside d = false
   | .spawn c c' _ => ∀ r, reach c = some r → ∃ r', reach c' = some r' ∧ reachWithin r' r
+  | .preempt c _ _ => ∀ r, reach c = some r → False
   | _ => True
 
 /-- Reach in an execution of B: every event keeps the declared reach of its context. -/

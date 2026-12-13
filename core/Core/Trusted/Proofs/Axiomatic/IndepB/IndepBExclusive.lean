@@ -118,12 +118,19 @@ theorem xEx_noPo : ∀ s i, ¬ xEx.po s i := by
 /-- The exclusion run satisfies every guarantee that needs a memory event. -/
 theorem xEx_memory : Spatial xEx ∧ Disjoint xEx ∧ RaceFree xEx ∧
     Current xEx ∧ NoLeak xEx ∧ Confined xEx := by
+  have hsize : ∀ a b s g o l k p, xEx.Created a b s g o l k p →
+      0 < s ∧ b + s ≤ 2 ^ 64 := by
+    intro a b s g o l k p ha
+    obtain ⟨c, dur, _, heq⟩ := ha
+    have hc := xEx_cases a _ heq
+    rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
     intro i h e a d hi
     have hc := xEx_cases i _ hi
     rcases hc with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-  · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
+  · refine ⟨hsize, ?_⟩
+    intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     obtain ⟨c, dur, _, heq⟩ := ha
     have hc := xEx_cases a _ heq
     rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ <;> cases heq2
