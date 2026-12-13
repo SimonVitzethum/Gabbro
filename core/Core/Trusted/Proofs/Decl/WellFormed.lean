@@ -26,7 +26,7 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
     ⟨1048576, by omega⟩, by omega, by omega⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro d hd
       rw [hdecls] at hd
       simp only [List.mem_singleton, Option.some.injEq] at hd
@@ -91,6 +91,10 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
     · intro q p r c k _ h; cases hmem h
     · intro q p r h
       rcases h with h | ⟨g, h⟩ <;> cases hmem h
+    · intro c
+      constructor
+      · rintro ⟨cs, h⟩; cases hmem h
+      · rintro ⟨qs, h⟩; cases hmem h
     · intro line hl
       have hnil : (splitChars (· == '\n')
           (stripText 0 "declare durable 536870912 512\n".toList)).dropWhile headerLine = [] := rfl

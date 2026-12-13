@@ -76,7 +76,8 @@ guessing bound has `p < r` with `0 < k`, a declared share is above zero), a boun
     asking devices ask disjoint question progressions, a monitor device's secure domain differs from its
     normal domain, no device parameter the trusted base would correct (stride, size, width, period) is
     written zero, the device base is above zero, every declared word fits below `2 ^ 64` (a durable
-    region fits the address word), and no line after the header looks like a declaration (`declareLine`, look-alike letters included), except an assignment to a register named `declare`. -/
+    region fits the address word), sends and asks are declared together (both or neither), and no line
+    after the header looks like a declaration (`declareLine`), except an assignment head. -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (deviceAsks dv = true → ps ≠ []) ∧ (∀ k, some (DeclLine.outside c k) ∉ declsOf text) ∧
@@ -150,6 +151,9 @@ def DeclsWellFormed (text : String) : Prop :=
       some (DeclLine.outside c k) ∈ declsOf text → ¬ Flows (labelOfText text q) k) ∧
     (∀ q p r, (some (DeclLine.privacy q p r) ∈ declsOf text ∨ ∃ g, some (DeclLine.guess q p r g) ∈ declsOf text) →
       ¬ Flows (labelOfText text q) 0) ∧
-    ∀ line ∈ (splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine, declareLine line = false ∨ (match wordsOf line with | w :: r :: _ => w == "declare".toList && r == "=".toList | _ => false) = true
+    (∀ c, (∃ cs, some (DeclLine.sends c cs) ∈ declsOf text) ↔
+      ∃ qs, some (DeclLine.asks c qs) ∈ declsOf text) ∧
+    ∀ line ∈ (splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine,
+      declareLine line = false ∨ isAssignHead line = true
 
 end Gabbro.Core.Ref
