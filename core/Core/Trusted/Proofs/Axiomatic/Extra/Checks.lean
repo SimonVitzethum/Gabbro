@@ -221,7 +221,7 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
       rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode
       cases hcode
     all_goals
-      simp only [allocFits] at hfit
+      change false = true at hfit
       cases hfit
   · intro i c hh d he
     have he' : evs[i]? = some (.free c hh d) := he
