@@ -222,16 +222,126 @@ theorem stepsWithoutEnd_blocked_erfuellbar :
   have hblocked : ¬ ProgressEnabled joinCode (probDecl []) plainHw joinState 0 := by
     intro hprog
     simp only [ProgressEnabled] at hprog
-    obtain ⟨r, v, d, cell, w, t, hstep, hlock⟩ := hprog
+    obtain ⟨es, u', st, v, d, cell, w, t, -, -, hstep, hsync, -⟩ := hprog
     cases hstep with
     | act _ _ _ _ hi hexec =>
-      have h0 : joinCode.instr (joinState.ctl 0).pc = some (.join 0) := rfl
-      rw [h0] at hi
-      cases hi
-      cases hexec with
-      | join r hended => exact Bool.false_ne_true hended
+      by_cases hpc : (u'.ctl 0).pc = 0
+      · have h0 : joinCode.instr (u'.ctl 0).pc = some (.join 0) := by
+          simp only [joinCode, hpc, if_true]
+        rw [h0] at hi
+        cases hi
+        cases hexec with
+        | join r _ =>
+          simp only [Step.synchronizes] at hsync
+          cases hsync
+      · have h0 : joinCode.instr (u'.ctl 0).pc = none := by
+          simp only [joinCode, hpc, if_false]
+        rw [h0] at hi
+        cases hi
   exact ⟨joinCode, probDecl [], plainHw, joinState, 0, 3, [],
     ⟨Or.inr (Or.inr hblocked), fun ch hch => absurd hch List.not_mem_nil⟩, hblocked,
+    by show (0 : Nat) < 3; omega, rfl, rfl⟩
+
+/-- A stop step of a started, unended, non-outside context at a `stop` instruction, with the state it
+    leaves: the context ended, the others and the starts unchanged, every control but this one's as it was. -/
+theorem actStopStep (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx)
+    (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
+    (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
+    (hinstr : code.instr (u.ctl c).pc = some .stop) :
+    ∃ (t : CSys) (v : Bool × Nat × Nat × Nat),
+      CStep code decl hw u (some (.act c (some (.endCtx c)) v.1 v.2.1 v.2.2.1 v.2.2.2)) t ∧
+        t.ref.ended = upd u.ref.ended c true ∧ t.ref.started = u.ref.started ∧
+        t.ctl = upd u.ctl c (u.ctl c) := by
+  refine ⟨_, ⟨_, _, _, _⟩, CStep.act hfin hout hstart hend hinstr Exec.stop ?_, rfl, rfl, rfl⟩
+  intro v hv _
+  cases Option.some.inj hv
+
+/-- A join step of a started, unended, non-outside context whose join target has ended, with the state
+    it leaves: this context at its next instruction, the ended and started fields unchanged. -/
+theorem actJoinStep (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) (r : Reg)
+    (hfin : ¬ CodeFinal decl u) (hout : decl.outside c = false)
+    (hstart : u.ref.started c = true) (hend : u.ref.ended c = false)
+    (hinstr : code.instr (u.ctl c).pc = some (.join r))
+    (hended : u.ref.ended ((u.ctl c).reg r) = true) :
+    ∃ (t : CSys) (v : Bool × Nat × Nat × Nat),
+      CStep code decl hw u (some (.act c (some (.join c ((u.ctl c).reg r))) v.1 v.2.1 v.2.2.1 v.2.2.2)) t ∧
+        t.ctl = upd u.ctl c (u.ctl c).next ∧ t.ref.ended = u.ref.ended ∧
+        t.ref.started = u.ref.started := by
+  refine ⟨_, ⟨_, _, _, _⟩, CStep.act hfin hout hstart hend hinstr (Exec.join r hended) ?_, rfl, rfl, rfl⟩
+  intro v hv _
+  cases Option.some.inj hv
+
+/-- Code whose contexts join the context in register `0` at address `0` and stop at address `1`. -/
+def joinWorkerCode : Code :=
+  { instr := fun pc => if pc = 0 then some (.join 0) else if pc = 1 then some .stop else none,
+    entry := fun c => c }
+
+/-- A state whose context `0` stands at a join of context `1` (in every register), whose context `1`
+    stands at a stop; neither has ended. -/
+def joinWorkerState : CSys :=
+  { ref := { State.empty (fun _ => 0) with started := fun _ => true },
+    ctl := fun c => if c = 0 then { Ctl.init joinWorkerCode 0 with reg := fun _ => 1 }
+      else Ctl.init joinWorkerCode c,
+    uarch := fun _ => 0, timeline := [] }
+
+/-- Satisfiable: a main waiting at a join of a worker that can end is not deadlocked: the continuation
+    in which the worker stops, the main joins and stops reaches a synchronising step of the main, so
+    with fewer than `n` acts it is not counted by `StepsWithoutEnd`. -/
+theorem stepsWithoutEnd_joinNotBlocked_erfuellbar :
+    ∃ (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (c : Ctx) (n : Nat) (h : List Choice),
+      ¬ StepsWithoutEnd code decl hw u₀ c n h ∧
+        ProgressEnabled code decl hw (lastState u₀ h) c ∧ actsCount c h < n ∧
+        code.instr ((lastState u₀ h).ctl c).pc = some (.join 0) ∧
+        (lastState u₀ h).ref.ended 1 = false := by
+  have hfin0 : ¬ CodeFinal (probDecl []) joinWorkerState := by
+    intro hfin
+    have h0 := hfin 0 rfl rfl
+    change (false : Bool) = true at h0
+    exact Bool.false_ne_true h0
+  obtain ⟨u1, v1, hstep1, hended1, hstarted1, hctl1⟩ :=
+    actStopStep joinWorkerCode (probDecl []) plainHw joinWorkerState 1 hfin0 rfl rfl rfl rfl
+  have he0 : u1.ref.ended 0 = false := by rw [hended1]; rfl
+  have hs0 : u1.ref.started 0 = true := by rw [hstarted1]; rfl
+  have hfin1 : ¬ CodeFinal (probDecl []) u1 := by
+    intro hfin
+    have h0 := hfin 0 hs0 rfl
+    rw [he0] at h0
+    exact Bool.false_ne_true h0
+  have hinstr0 : joinWorkerCode.instr (u1.ctl 0).pc = some (.join 0) := by rw [hctl1]; rfl
+  have hendedJ : u1.ref.ended ((u1.ctl 0).reg 0) = true := by rw [hended1, hctl1]; rfl
+  obtain ⟨u2, v2, hstep2, hctl2, hended2, hstarted2⟩ :=
+    actJoinStep joinWorkerCode (probDecl []) plainHw u1 0 0 hfin1 rfl hs0 he0 hinstr0 hendedJ
+  have he02 : u2.ref.ended 0 = false := by rw [hended2]; exact he0
+  have hs02 : u2.ref.started 0 = true := by rw [hstarted2]; exact hs0
+  have hfin2 : ¬ CodeFinal (probDecl []) u2 := by
+    intro hfin
+    have h0 := hfin 0 hs02 rfl
+    rw [he02] at h0
+    exact Bool.false_ne_true h0
+  have hinstr2 : joinWorkerCode.instr (u2.ctl 0).pc = some .stop := by rw [hctl2, hctl1]; rfl
+  obtain ⟨u3, v3, hstep3, -, -, -⟩ :=
+    actStopStep joinWorkerCode (probDecl []) plainHw u2 0 hfin2 rfl hs02 he02 hinstr2
+  have hprog : ProgressEnabled joinWorkerCode (probDecl []) plainHw joinWorkerState 0 := by
+    refine ⟨[some (.act 1 (some (.endCtx 1)) v1.1 v1.2.1 v1.2.2.1 v1.2.2.2),
+      some (.act 0 (some (.join 0 ((u1.ctl 0).reg 0))) v2.1 v2.2.1 v2.2.2.1 v2.2.2.2)], u2,
+      .endCtx 0, v3.1, v3.2.1, v3.2.2.1, v3.2.2.2, u3,
+      ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.refl _)), ?_, hstep3, rfl, True.intro⟩
+    intro e he
+    simp only [List.mem_cons, List.mem_nil_iff, or_false] at he
+    rcases he with rfl | rfl
+    · refine ⟨fun h => ?_, fun l v h => ?_, fun c' pc r v' cap h => ?_⟩
+      all_goals cases Option.some.inj h
+    · refine ⟨fun h => ?_, fun l v h => ?_, fun c' pc r v' cap h => ?_⟩
+      all_goals cases Option.some.inj h
+  have hnot : ¬ StepsWithoutEnd joinWorkerCode (probDecl []) plainHw joinWorkerState 0 3 [] := by
+    rintro ⟨hdisj, -⟩
+    rcases hdisj with h | h | h
+    · simp only [actsCount, List.filter_nil, List.length_nil] at h
+      omega
+    · obtain ⟨ch, hch, -⟩ := h
+      cases hch
+    · exact h hprog
+  exact ⟨joinWorkerCode, probDecl [], plainHw, joinWorkerState, 0, 3, [], hnot, hprog,
     by show (0 : Nat) < 3; omega, rfl, rfl⟩
 
 /-- Satisfiable: after crashes of both ends with no delivery between the later crash and the stretch, the

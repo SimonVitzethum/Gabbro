@@ -1228,7 +1228,10 @@ contents (an allocation or erasure zeroes a word and its durable contents at onc
 makes the current contents of its cell durable); a read in B returns the latest update of its word that every
 crash since may have kept and sees no update that certainly holds after it, and a read that names no update
 sees none that certainly holds; crash consistency is a leg of both machines (in B: every durable contents a
-crash may fall back to satisfies the declared recovery invariant); the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
+crash may fall back to satisfies the declared recovery invariant); over links, sessions run only in
+stretches after crashes of both ends (a crash of one end alone starts no new stretch, since the
+surviving end cannot see it), so after a single crash only label flow, context-exact authenticity
+and deadlock-freedom after the last crash remain of the composition; the IOMMU engine caches translations like real hardware, so unmapping needs an invalidation and a
 stale translation to a freed region is a memory-safety violation; the ideal run executes every private
 stretch of a context as one indivisible unit (a step is visible only when another context or the outside
 can see it: an access to a cell that was ever shared or an atomic access, synchronisation, the outside,

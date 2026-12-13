@@ -314,8 +314,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.code p) (M.decl p) h (M.init p) ℓ ∧
     A'.Valid (M.code p) (M.decl p) h (M.init p) ∧ A'.OncePerAsk (M.decl p) (M.init p) ∧ A'.Blind (M.code p) (M.decl p) h (M.init p) ℓ ∧ Neighbour (M.init p) q A A' ∧
     (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ Reached (M.decl p) (M.init p) A' hs ∧ A hs ≠ A' hs ∧ beforeHw hs = hs) ∧
-    ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop, probOf (M.decl p) (M.init p) A (fun hs => T (sendsOf (beforeHw hs), sendTimes h (beforeHw hs))) k ≠
-      probOf (M.decl p) (M.init p) A' (fun hs => T (sendsOf (beforeHw hs), sendTimes h (beforeHw hs))) k) ∧
+    ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop, probOf (M.decl p) (M.init p) A (fun hs => T (sendsOf hs, sendTimes h hs)) k ≠
+      probOf (M.decl p) (M.init p) A' (fun hs => T (sendsOf hs, sendTimes h hs)) k) ∧
   (∃ p h q pr r b ℓ, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
     (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
     A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.code p) (M.decl p) h (M.init p) ℓ ∧
@@ -326,8 +326,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h c n pr r, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
     (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c) ∧
-    ∃ k, 0 < probB (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h) (M.initDom p) c n (beforeHwB hh)) k ∧
-      probB (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h) (M.initDom p) c n (beforeHwB hh)) k < 1) ∧
+    ∃ k, 0 < probB (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h) (M.decl p).outside (M.initDom p) c n (beforeHwB hh)) k ∧
+      probB (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h) (M.decl p).outside (M.initDom p) c n (beforeHwB hh)) k < 1) ∧
   (∃ p h c, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).terminates c = true ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
     ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c) ∧
@@ -341,8 +341,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     NeighbourB (M.initDom p) q A A' ∧
     (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ ReachedB (M.decl p) (M.initDom p) A' hs ∧ A hs ≠ A' hs ∧ beforeHwB hs = hs) ∧
     ∃ k, ∃ T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop,
-      probB (M.decl p) (M.initDom p) A (fun hs => T ((lastExec (M.initDom p) (beforeHwB hs)).sends, (lastExec (M.initDom p) (beforeHwB hs)).sendTimes h.wall h.isolated)) k ≠
-        probB (M.decl p) (M.initDom p) A' (fun hs => T ((lastExec (M.initDom p) (beforeHwB hs)).sends, (lastExec (M.initDom p) (beforeHwB hs)).sendTimes h.wall h.isolated)) k) ∧
+      probB (M.decl p) (M.initDom p) A (fun hs => T ((lastExec (M.initDom p) hs).sends, (lastExec (M.initDom p) hs).sendTimes h.wall h.isolated)) k ≠
+        probB (M.decl p) (M.initDom p) A' (fun hs => T ((lastExec (M.initDom p) hs).sends, (lastExec (M.initDom p) hs).sendTimes h.wall h.isolated)) k) ∧
   (∃ p h q pr r b ℓ, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).guess q = some (pr, r, b) ∧
     (M.decl p).random q ≠ [] ∧ 0 < b ∧ pr < r ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧ A.Blind (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
