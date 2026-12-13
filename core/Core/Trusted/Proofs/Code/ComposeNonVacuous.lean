@@ -252,9 +252,7 @@ theorem actStopStep (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx)
       CStep code decl hw u (some (.act c (some (.endCtx c)) v.1 v.2.1 v.2.2.1 v.2.2.2)) t ∧
         t.ref.ended = upd u.ref.ended c true ∧ t.ref.started = u.ref.started ∧
         t.ctl = upd u.ctl c (u.ctl c) := by
-  refine ⟨_, ⟨_, _, _, _⟩, CStep.act hfin hout hstart hend hinstr Exec.stop ?_, rfl, rfl, rfl⟩
-  intro v hv _
-  cases Option.some.inj hv
+  refine ⟨_, ⟨_, _, _, _⟩, CStep.act hfin hout hstart hend hinstr Exec.stop, rfl, rfl, rfl⟩
 
 /-- A join step of a started, unended, non-outside context whose join target has ended, with the state
     it leaves: this context at its next instruction, the ended and started fields unchanged. -/
@@ -267,9 +265,7 @@ theorem actJoinStep (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) (
       CStep code decl hw u (some (.act c (some (.join c ((u.ctl c).reg r))) v.1 v.2.1 v.2.2.1 v.2.2.2)) t ∧
         t.ctl = upd u.ctl c (u.ctl c).next ∧ t.ref.ended = u.ref.ended ∧
         t.ref.started = u.ref.started := by
-  refine ⟨_, ⟨_, _, _, _⟩, CStep.act hfin hout hstart hend hinstr (Exec.join r hended) ?_, rfl, rfl, rfl⟩
-  intro v hv _
-  cases Option.some.inj hv
+  refine ⟨_, ⟨_, _, _, _⟩, CStep.act hfin hout hstart hend hinstr (Exec.join r hended), rfl, rfl, rfl⟩
 
 /-- Code whose contexts join the context in register `0` at address `0` and stop at address `1`. -/
 def joinWorkerCode : Code :=

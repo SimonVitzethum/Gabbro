@@ -311,7 +311,7 @@ theorem secureAEnd_realExtension_erfuellbar :
     `Ev.noiseOf`. -/
 theorem noiseOf_spec_pc_erfuellbar :
     ∃ (pc₁ pc₂ n : Nat), pc₁ ≠ pc₂ ∧
-      noiseOf [(some (.spec 0 pc₁ n 0 0 []), aU0)] = noiseOf [(some (.spec 0 pc₂ n 0 0 []), aU0)] :=
+      noiseOf [(some (.spec 0 pc₁ n 0 0 [] 0), aU0)] = noiseOf [(some (.spec 0 pc₂ n 0 0 [] 0), aU0)] :=
   ⟨0, 1, 2, by decide, rfl⟩
 
 end Gabbro.Core.Ref
