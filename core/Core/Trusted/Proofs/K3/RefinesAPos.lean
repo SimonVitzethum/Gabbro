@@ -1,0 +1,429 @@
+module
+
+public import Core.Trusted.Proofs.K3.RefinesASteps
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+open Gabbro.Core.IdealRun
+
+/-!
+  The A leg of `RefinesIdeal` for `M0` at `p0`, proved positively: a run groups into the sending
+  instruction as one unit (the send, any middle steps — receives the jump cannot read, write-backs,
+  noise, transient runs — and the jump), single environment steps, and a suspended beginning when
+  a crash or the end of the run intervenes. Middle steps are shown and count not.
+-/
+
+/-- The predicate of the steps of a unit of context `c` in the ideal construction. -/
+def unitPred (h : Hw) (c : Nat) : CSys → Option (impl M0 p0 h).Label → Prop :=
+  fun s l => (impl M0 p0 h).actor s l = some c ∧ (impl M0 p0 h).error l = false ∨
+    (impl M0 p0 h).actor s l = none ∧ ((impl M0 p0 h).error l = true ∨
+      (impl M0 p0 h).probe l = some c ∨ (impl M0 p0 h).peek l = true ∨
+      (impl M0 p0 h).mid s l = some c)
+
+/-- Appending one step to a unit path. -/
+theorem UnitPath.append_step {M : IdealRun.Impl} {c : Nat}
+    {P : M.State → Option M.Label → Prop} {s t : M.State}
+    {ls : List (Option M.Label)} {n : Nat} (hup : UnitPath M c P s ls t n)
+    {t' : M.State} {l : Option M.Label} (hstep : M.step t l t') (hp : P t l) :
+    UnitPath M c P s (ls ++ [l]) t'
+      (n + (if M.visible l && !(M.mid t l == some c) then 1 else 0)) := by
+  revert hstep hp
+  induction hup with
+  | nil s =>
+      intro hstep hp
+      exact UnitPath.cons hstep hp (.nil s)
+  | cons hs hp' hrest ih =>
+      rename_i s₀ u₀ t₀ l₀ ls₀ n₀
+      intro hstep hp
+      have e : n₀ + (if M.visible l && !(M.mid t₀ l == some c) then 1 else 0) +
+            (if M.visible l₀ && !(M.mid s₀ l₀ == some c) then 1 else 0) =
+          n₀ + (if M.visible l₀ && !(M.mid s₀ l₀ == some c) then 1 else 0) +
+            (if M.visible l && !(M.mid t₀ l == some c) then 1 else 0) := by omega
+      exact e ▸ UnitPath.cons hs hp' (ih hstep hp)
+
+/-- Hoisting commutes with a prefix. -/
+theorem hoist_append_left {M : IdealRun.Impl} {a x y : List (Option M.Label)}
+    (h : Hoist M x y) : Hoist M (a ++ x) (a ++ y) := by
+  induction h with
+  | refl l => exact Hoist.refl _
+  | swap he hv hend hs ht hp =>
+      simp only [← List.append_assoc]
+      exact Hoist.swap he hv hend hs ht hp
+  | late he hv hend hs ht hp =>
+      simp only [← List.append_assoc]
+      exact Hoist.late he hv hend hs ht hp
+  | probe he hv hx ht hpt ha hf hend =>
+      simp only [← List.append_assoc]
+      exact Hoist.probe he hv hx ht hpt ha hf hend
+  | probe' he hv hx ht hpt ha hf hend =>
+      simp only [← List.append_assoc]
+      exact Hoist.probe' he hv hx ht hpt ha hf hend
+  | trans _ _ ih1 ih2 => exact Hoist.trans ih1 ih2
+
+/-- The sending instruction at `p0` as one unit, from program counter `1` after the send on: the
+    middle steps (receive, write-back, noise, transient run) stand in the unit, a crash ends it as
+    a suspended beginning followed by the crash, the end of the run likewise, and the jump closes
+    it. The result is continued by the main induction hypothesis (`ihmain`) for shorter runs. -/
+theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N : Nat}
+    (ihmain : ∀ (ls' : List (Option (impl M0 p0 h).Label)) {s t : CSys}, ls'.length < N →
+      P0Inv s → Path (impl M0 p0 h) (fun _ _ => True) s ls' t →
+      ∃ t' obs, IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t') [] s obs t' ∧
+        (impl M0 p0 h).equiv t' t ∧ Hoist (impl M0 p0 h) obs (ls'.filter (impl M0 p0 h).shown) ∧
+        P0Inv t') :
+    ∀ (ls : List (Option (impl M0 p0 h).Label)) {s0 s t : CSys}
+      {acc : List (Option (impl M0 p0 h).Label)},
+      UnitPath (impl M0 p0 h) 0 (unitPred h 0) s0 (some sendLabel :: acc) s 1 →
+      P0Inv s0 → P0Inv s → (s.ctl 0).pc = 1 →
+      ((some sendLabel :: acc) ++ ls).length = N →
+      Path (impl M0 p0 h) (fun _ _ => True) s ls t →
+      ∃ t' obs, IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t') [] s0 obs t' ∧
+        (impl M0 p0 h).equiv t' t ∧
+        Hoist (impl M0 p0 h) obs (((some sendLabel :: acc) ++ ls).filter (impl M0 p0 h).shown) ∧
+        P0Inv t' := by
+  intro ls
+  induction ls with
+  | nil =>
+      intro s0 s t acc hup _ hu hpc1 _ hpath
+      rcases Path.inv hpath with ⟨-, rfl⟩ | ⟨l', u', ms, hls, -, -, -⟩
+      · refine ⟨s, _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _) (List.not_mem_nil 0)
+          (IRun.nil s ?_), impl_lawful.1 s, ?_, hu⟩
+        · intro c hc
+          simp only [List.filter_nil, List.mem_cons, List.mem_nil_iff, or_false] at hc
+          subst hc
+          exact not_done_p0 hf hc hu hpc1
+        · simp only [List.append_nil, List.filter_append, List.filter_nil]
+          exact Hoist.refl _
+      · cases hls
+  | cons l ls ih =>
+      intro s0 s t acc hup hu0 hu hpc1 hlenN hpath
+      rcases Path.inv hpath with ⟨h1, -⟩ | ⟨l', u, ms, hls, hstep, -, hpathrest⟩
+      · cases h1
+      · injection hls with hl1 hls2
+        subst hl1
+        subst hls2
+        obtain ⟨hu', hform, hsendPc, hjumpPc, -, hpcKeep, -⟩ :=
+          implStep_p0_class hf hc hu hstep
+        rcases hform with rfl | rfl | ⟨m, rfl⟩ | rfl | ⟨x, rfl⟩ |
+          ⟨pc, n, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩
+        · have h01 : (0 : Nat) = 1 := (hsendPc rfl).1.symm.trans hpc1
+          cases h01
+        · -- jump closes the unit
+          have hpcu : (u.ctl 0).pc = 0 := (hjumpPc rfl).2
+          have hcontrib : (if (impl M0 p0 h).visible (some jumpLabel) &&
+              !((impl M0 p0 h).mid s (some jumpLabel) == some 0) then 1 else 0) = 0 := by
+            simp only [impl_visible_jump, Bool.false_and, ↓reduceIte]
+          have hup' := UnitPath.append_step hup hstep
+            (show unitPred h 0 s (some jumpLabel) from
+              Or.inl ⟨impl_actor_jump, impl_error_jump⟩)
+          rw [hcontrib] at hup'
+          have hunit : IsUnit (impl M0 p0 h) 0 s0 ((some sendLabel :: acc) ++ [some jumpLabel]) u :=
+            ⟨by intro hcon; cases hcon,
+              ⟨1, hup', le_refl 1⟩, done_p0 hf hc hu' hpcu⟩
+          have hlenlt : ls.length < N := by
+            simp only [List.length_append, List.length_cons] at hlenN
+            omega
+          obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+            ihmain ls hlenlt hu' hpathrest
+          refine ⟨t', _, IRun.cons (IStep.unit hunit) (fun c _ hc => by cases hc) hrun',
+            hequiv', ?_, hinv'⟩
+          simp only [List.filter_append, List.filter_cons, impl_shown_jump,
+            ↓reduceIte, List.filter_nil, List.nil_append, List.append_nil]
+          exact hoist_append_left hhoist'
+        · -- receive stands in the unit
+          have hmid0 : (impl M0 p0 h).mid s (some (.env (.recv 0 m), false)) = some 0 :=
+            impl_mid_recv_pc1 hf hc hu hpc1
+          have hcontrib : (if (impl M0 p0 h).visible (some (.env (.recv 0 m), false)) &&
+              !((impl M0 p0 h).mid s (some (.env (.recv 0 m), false)) == some 0) then 1 else 0) = 0 := by
+            have hm0 : ((impl M0 p0 h).mid s (some (.env (.recv 0 m), false)) == some 0) = true := by
+              rw [hmid0]
+              rfl
+            simp only [impl_visible_recv, hm0, Bool.not_true, Bool.and_false, ↓reduceIte]
+          have hup' := UnitPath.append_step hup hstep
+            (show unitPred h 0 s (some (.env (.recv 0 m), false)) from
+              Or.inr ⟨impl_actor_recv, Or.inr (Or.inr (Or.inr hmid0))⟩)
+          rw [hcontrib] at hup'
+          have hpcu : (u.ctl 0).pc = 1 := by
+            have hk := (hpcKeep (Or.inl ⟨m, rfl⟩)).symm
+            rw [hk]
+            exact hpc1
+          have hlenN' : ((some sendLabel :: (acc ++ [some (.env (.recv 0 m), false)])) ++ ls).length = N := by
+            simp only [List.length_append, List.length_cons] at hlenN ⊢
+            omega
+          have hres := ih hup' hu0 hu' hpcu hlenN' hpathrest
+          have heq : ((some sendLabel :: (acc ++ [some (.env (.recv 0 m), false)])) ++ ls) =
+              ((some sendLabel :: acc) ++ (some (.env (.recv 0 m), false) :: ls)) := by
+            simp only [List.append_assoc, List.cons_append]
+          rw [heq] at hres
+          exact hres
+        · -- crash: suspended beginning, then the crash releases
+          have hlenlt : ls.length < N := by
+            simp only [List.length_append, List.length_cons] at hlenN
+            omega
+          obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+            ihmain ls hlenlt hu' hpathrest
+          have hcrashstep : IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t')
+              [0] u (([some (.env .crash, false)]).filter (impl M0 p0 h).shown ++ obs') t' :=
+            IRun.cons (IStep.env hstep impl_actor_crash) (fun c hc => by cases hc) hrun'
+          refine ⟨t', _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _)
+            (List.not_mem_nil 0) hcrashstep, hequiv', ?_, hinv'⟩
+          simp only [List.filter_append, List.filter_cons, impl_shown_crash,
+            ↓reduceIte, List.filter_nil]
+          exact hoist_append_left (hoist_append_left hhoist')
+        · -- write-back stands in the unit
+          have hmid0 : (impl M0 p0 h).mid s (some (.env (.writeBack x), false)) = some 0 :=
+            impl_mid_writeBack_pc1 hf hc hu hpc1
+          have hcontrib : (if (impl M0 p0 h).visible (some (.env (.writeBack x), false)) &&
+              !((impl M0 p0 h).mid s (some (.env (.writeBack x), false)) == some 0) then
+              1 else 0) = 0 := by
+            have hm0 : ((impl M0 p0 h).mid s (some (.env (.writeBack x), false)) == some 0) =
+                true := by
+              rw [hmid0]
+              rfl
+            simp only [impl_visible_writeBack, hm0, Bool.not_true, Bool.and_false, ↓reduceIte]
+          have hup' := UnitPath.append_step hup hstep
+            (show unitPred h 0 s (some (.env (.writeBack x), false)) from
+              Or.inr ⟨impl_actor_writeBack, Or.inr (Or.inr (Or.inr hmid0))⟩)
+          rw [hcontrib] at hup'
+          have hpcu : (u.ctl 0).pc = 1 := by
+            have hk := (hpcKeep (Or.inr (Or.inl ⟨x, rfl⟩))).symm
+            rw [hk]
+            exact hpc1
+          have hlenN' : ((some sendLabel :: (acc ++ [some (.env (.writeBack x), false)])) ++
+              ls).length = N := by
+            simp only [List.length_append, List.length_cons] at hlenN ⊢
+            omega
+          have hres := ih hup' hu0 hu' hpcu hlenN' hpathrest
+          have heq : ((some sendLabel :: (acc ++ [some (.env (.writeBack x), false)])) ++ ls) =
+              ((some sendLabel :: acc) ++ (some (.env (.writeBack x), false) :: ls)) := by
+            simp only [List.append_assoc, List.cons_append]
+          rw [heq] at hres
+          exact hres
+        · -- transient run stands in the unit as a probe
+          have hcontrib : (if (impl M0 p0 h).visible
+                (some (.spec 0 pc n 0 0 sc ds, false)) &&
+              !((impl M0 p0 h).mid s (some (.spec 0 pc n 0 0 sc ds, false)) == some 0) then
+              1 else 0) = 0 := by
+            simp only [impl_visible_spec, Bool.false_and, ↓reduceIte]
+          have hup' := UnitPath.append_step hup hstep
+            (show unitPred h 0 s (some (.spec 0 pc n 0 0 sc ds, false)) from
+              Or.inr ⟨impl_actor_spec, Or.inr (Or.inr (Or.inl impl_probe_spec))⟩)
+          rw [hcontrib] at hup'
+          have hpcu : (u.ctl 0).pc = 1 := by
+            have hk := (hpcKeep (Or.inr (Or.inr (Or.inl ⟨pc, n, sc, ds, rfl⟩)))).symm
+            rw [hk]
+            exact hpc1
+          have hlenN' : ((some sendLabel ::
+              (acc ++ [some (.spec 0 pc n 0 0 sc ds, false)])) ++ ls).length = N := by
+            simp only [List.length_append, List.length_cons] at hlenN ⊢
+            omega
+          have hres := ih hup' hu0 hu' hpcu hlenN' hpathrest
+          have heq : ((some sendLabel ::
+              (acc ++ [some (.spec 0 pc n 0 0 sc ds, false)])) ++ ls) =
+              ((some sendLabel :: acc) ++ (some (.spec 0 pc n 0 0 sc ds, false) :: ls)) := by
+            simp only [List.append_assoc, List.cons_append]
+          rw [heq] at hres
+          exact hres
+        · -- noise stands in the unit
+          have hmid0 : (impl M0 p0 h).mid s (some (noiseLabel cell w)) = some 0 :=
+            impl_mid_noise_pc1 hf hc hu hpc1
+          have hcontrib : (if (impl M0 p0 h).visible (some (noiseLabel cell w)) &&
+              !((impl M0 p0 h).mid s (some (noiseLabel cell w)) == some 0) then 1 else 0) = 0 := by
+            have hm0 : ((impl M0 p0 h).mid s (some (noiseLabel cell w)) == some 0) = true := by
+              rw [hmid0]
+              rfl
+            simp only [impl_visible_noise, hm0, Bool.not_true, Bool.and_false, ↓reduceIte]
+          have hup' := UnitPath.append_step hup hstep
+            (show unitPred h 0 s (some (noiseLabel cell w)) from
+              Or.inr ⟨impl_actor_noise, Or.inr (Or.inr (Or.inr hmid0))⟩)
+          rw [hcontrib] at hup'
+          have hpcu : (u.ctl 0).pc = 1 := by
+            have hk := (hpcKeep (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩)))).symm
+            rw [hk]
+            exact hpc1
+          have hlenN' : ((some sendLabel :: (acc ++ [some (noiseLabel cell w)])) ++
+              ls).length = N := by
+            simp only [List.length_append, List.length_cons] at hlenN ⊢
+            omega
+          have hres := ih hup' hu0 hu' hpcu hlenN' hpathrest
+          have heq : ((some sendLabel :: (acc ++ [some (noiseLabel cell w)])) ++ ls) =
+              ((some sendLabel :: acc) ++ (some (noiseLabel cell w) :: ls)) := by
+            simp only [List.append_assoc, List.cons_append]
+          rw [heq] at hres
+          exact hres
+
+/-- Every run at `p0` from an invariant state groups into ideal units and environment steps. -/
+theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+    ∀ (ls : List (Option (impl M0 p0 h).Label)) {s t : CSys}, P0Inv s →
+      Path (impl M0 p0 h) (fun _ _ => True) s ls t →
+      ∃ t' obs, IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t') [] s obs t' ∧
+        (impl M0 p0 h).equiv t' t ∧ Hoist (impl M0 p0 h) obs (ls.filter (impl M0 p0 h).shown) ∧
+        P0Inv t' := by
+  have key : ∀ (N : Nat) (ls : List (Option (impl M0 p0 h).Label)) {s t : CSys},
+      ls.length = N → P0Inv s → Path (impl M0 p0 h) (fun _ _ => True) s ls t →
+      ∃ t' obs, IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t') [] s obs t' ∧
+        (impl M0 p0 h).equiv t' t ∧ Hoist (impl M0 p0 h) obs (ls.filter (impl M0 p0 h).shown) ∧
+        P0Inv t' := by
+    intro N
+    induction N using Nat.strong_induction_on with
+    | _ N ihN =>
+        intro ls s t hlen hu hpath
+        rcases Path.inv hpath with ⟨h1, rfl⟩ | ⟨l', u, ls', hls, hstep, -, hpathrest⟩
+        · exact ⟨s, [], IRun.nil s (fun c hc => by cases hc), impl_lawful.1 s, Hoist.refl [],
+            hu⟩
+        · injection hls with hl1 hls2
+          subst hl1
+          subst hls2
+          obtain ⟨hu', hform, hsendPc, hjumpPc, -, -, -⟩ :=
+            implStep_p0_class hf hc hu hstep
+          have hlen' : ls'.length < N := by
+            simp only [List.length_cons] at hlen
+            omega
+          have ihmain : ∀ (ls'' : List (Option (impl M0 p0 h).Label)) {s' t' : CSys},
+              ls''.length < N → P0Inv s' →
+              Path (impl M0 p0 h) (fun _ _ => True) s' ls'' t' →
+              ∃ t'' obs, IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t'') [] s' obs t'' ∧
+                (impl M0 p0 h).equiv t'' t' ∧
+                Hoist (impl M0 p0 h) obs (ls''.filter (impl M0 p0 h).shown) ∧ P0Inv t'' :=
+            fun ls'' _ _ hlt hu'' hp'' => ihN ls''.length hlt ls'' _ _ rfl hu'' hp''
+          rcases hform with rfl | rfl | ⟨m, rfl⟩ | rfl | ⟨x, rfl⟩ |
+            ⟨pc, n, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩
+          · -- send: the segmented unit
+            have hup0 : UnitPath (impl M0 p0 h) 0 (unitPred h 0) s [some sendLabel] u 1 :=
+              UnitPath.cons hstep (Or.inl ⟨impl_actor_send, impl_error_send⟩) (.nil u)
+            exact seg_aux hf hc ihmain ls' hup0 hu hu' (hsendPc rfl).2 (by
+              simp only [List.length_append, List.length_cons] at hlen ⊢
+              omega) hpathrest
+          · -- jump alone is a unit
+            have hunit : IsUnit (impl M0 p0 h) 0 s [some jumpLabel] u :=
+              ⟨List.cons_ne_nil _ _, ⟨0, UnitPath.cons hstep
+                (Or.inl ⟨impl_actor_jump, impl_error_jump⟩) (.nil u), Nat.zero_le 1⟩,
+                done_p0 hf hc hu' (hjumpPc rfl).2⟩
+            obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+              ihmain ls' hlen' hu' hpathrest
+            refine ⟨t', _, IRun.cons (IStep.unit hunit) (fun c _ hc => by cases hc) hrun',
+              hequiv', ?_, hinv'⟩
+            simp only [List.filter_cons, impl_shown_jump, ↓reduceIte, List.nil_append]
+            exact hhoist'
+          · -- receive: one environment step
+            obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+              ihmain ls' hlen' hu' hpathrest
+            refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_recv)
+              (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
+            cases hshownl : (impl M0 p0 h).shown (some (recvLabel m)) with
+            | true =>
+                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil]
+                exact hoist_append_left hhoist'
+            | false =>
+                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil,
+                  List.nil_append]
+                exact hhoist'
+          · -- crash: one environment step
+            obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+              ihmain ls' hlen' hu' hpathrest
+            refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_crash)
+              (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
+            cases hshownl : (impl M0 p0 h).shown (some (.env .crash, false)) with
+            | true =>
+                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil]
+                exact hoist_append_left hhoist'
+            | false =>
+                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil,
+                  List.nil_append]
+                exact hhoist'
+          · -- write-back: one environment step
+            obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+              ihmain ls' hlen' hu' hpathrest
+            refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_writeBack)
+              (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
+            cases hshownl : (impl M0 p0 h).shown (some (.env (.writeBack x), false)) with
+            | true =>
+                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil]
+                exact hoist_append_left hhoist'
+            | false =>
+                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil,
+                  List.nil_append]
+                exact hhoist'
+          · -- transient run: one environment step
+            obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+              ihmain ls' hlen' hu' hpathrest
+            refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_spec)
+              (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
+            cases hshownl : (impl M0 p0 h).shown (some (.spec 0 pc n 0 0 sc ds, false)) with
+            | true =>
+                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil]
+                exact hoist_append_left hhoist'
+            | false =>
+                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil,
+                  List.nil_append]
+                exact hhoist'
+          · -- noise: one environment step
+            obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+              ihmain ls' hlen' hu' hpathrest
+            refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_noise)
+              (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
+            cases hshownl : (impl M0 p0 h).shown (some (noiseLabel cell w)) with
+            | true =>
+                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil]
+                exact hoist_append_left hhoist'
+            | false =>
+                simp only [hshownl, List.filter_cons, ↓reduceIte, List.filter_nil,
+                  List.nil_append]
+                exact hhoist'
+  intro ls s t hu hpath
+  exact key ls.length ls rfl hu hpath
+
+/-- The A leg of `GabbroGoal` holds for `M0`: every accepted program (only `p0`) under rows-holding
+    hardware refines its ideal run. -/
+theorem k3_refinesIdealA : ∀ p h, M0.accepts p → M0.rowsHold p h →
+    IdealRun.RefinesIdeal (impl M0 p h) (M0.init p) := by
+  intro p h hacc hrows
+  have hp0 : p = p0 := (m0_accepts_iff p).mp hacc
+  subst hp0
+  obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
+  exact ⟨impl_lawful, fun ls t hpath =>
+    refines_p0_aux hf hc ls p0Inv_init hpath⟩
+
+/-- Satisfiable: a unit of machine A with an interspersed noise step — the send, noise on the timing
+    cell, and the jump group as one unit with the send as its visible step. -/
+theorem impl_mid_noise_unit_erfuellbar :
+    ∃ h t, M0.rowsHold p0 h ∧
+      IsUnit (impl M0 p0 h) 0 (M0.init p0)
+        [some sendLabel, some (noiseLabel 0 1), some jumpLabel] t := by
+  obtain ⟨h, hrows, -, -, hot, -⟩ := p0_counter_hw
+  obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
+  have hpc0 : ((M0.init p0).ctl 0).pc = 0 := by
+    show ((M0.init p0).ctl 0).pc = 0
+    show (Ctl.init (M0.code p0) 0).pc = 0
+    simp only [Ctl.init, p0_code_entry]
+  obtain ⟨s1, hstep1, hpc1, hinv1, -⟩ := send_step_exists hf hc p0Inv_init hpc0
+  obtain ⟨s2, hstep2, -, hinv2⟩ :=
+    noise_step_exists hf hc hinv1 (cell := 0) (w := 1) (hot 0)
+  obtain ⟨s3, hstep3, hpc3, hinv3, -⟩ := jump_step_exists hf hc hinv2 hpc1
+  have hup1 : UnitPath (impl M0 p0 h) 0 (unitPred h 0) (M0.init p0) [some sendLabel] s1 1 :=
+    UnitPath.cons hstep1 (Or.inl ⟨impl_actor_send, impl_error_send⟩) (.nil s1)
+  have hcontribNoise : (if (impl M0 p0 h).visible (some (noiseLabel 0 1)) &&
+      !((impl M0 p0 h).mid s1 (some (noiseLabel 0 1)) == some 0) then 1 else 0) = 0 := by
+    have hm0 : ((impl M0 p0 h).mid s1 (some (noiseLabel 0 1)) == some 0) = true := by
+      rw [impl_mid_noise_pc1 hf hc hinv1 hpc1]
+      rfl
+    simp only [impl_visible_noise, hm0, Bool.not_true, Bool.and_false, ↓reduceIte]
+  have hup2 := UnitPath.append_step hup1 hstep2
+    (show unitPred h 0 s1 (some (noiseLabel 0 1)) from
+      Or.inr ⟨impl_actor_noise,
+        Or.inr (Or.inr (Or.inr (impl_mid_noise_pc1 hf hc hinv1 hpc1)))⟩)
+  rw [hcontribNoise] at hup2
+  have hcontribJump : (if (impl M0 p0 h).visible (some jumpLabel) &&
+      !((impl M0 p0 h).mid s2 (some jumpLabel) == some 0) then 1 else 0) = 0 := by
+    simp only [impl_visible_jump, Bool.false_and, ↓reduceIte]
+  have hup3 := UnitPath.append_step hup2 hstep3
+    (show unitPred h 0 s2 (some jumpLabel) from
+      Or.inl ⟨impl_actor_jump, impl_error_jump⟩)
+  rw [hcontribJump] at hup3
+  exact ⟨h, s3, hrows, List.cons_ne_nil _ _, ⟨1, hup3, le_refl 1⟩,
+    done_p0 hf hc hinv3 hpc3⟩
+
+end Gabbro.Core.Goal

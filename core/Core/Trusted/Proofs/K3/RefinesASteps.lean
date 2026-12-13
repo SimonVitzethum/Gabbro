@@ -306,14 +306,48 @@ theorem hoist_perm {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b) :
   | probe' _ _ _ _ _ _ _ _ => exact List.Perm.append_left _ (List.Perm.swap _ _ _)
   | trans _ _ ih1 ih2 => exact List.Perm.trans ih1 ih2
 
-/-- The count of a unit path at `p0` is the number of visible labels on it (the middle step
-    field of machine A is constantly `none`). -/
-theorem unitPath_filter {h : Hw} {c : Nat}
-    {P : (impl M0 p0 h).State → Option (impl M0 p0 h).Label → Prop}
-    {s t : (impl M0 p0 h).State} {ls : List (Option (impl M0 p0 h).Label)} {n : Nat}
-    (hv : UnitPath (impl M0 p0 h) c P s ls t n) :
-    n = (ls.filter (impl M0 p0 h).visible).length :=
-  UnitPath.count_eq_filter_length (fun a l => impl_mid_form) hv
+/-- Noise at program counter `1` of an invariant state is a middle step of context `0`. -/
+theorem impl_mid_noise_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) {cell w : Nat} :
+    (impl M0 p0 h).mid u (some (noiseLabel cell w)) = some 0 := by
+  have hex : ∃ c, openUnitA (M0.code p0) (M0.decl p0) h u c :=
+    ⟨0, openUnitA_p0_pc1 hf hc hu hpc⟩
+  have h1 : (impl M0 p0 h).mid u (some (noiseLabel cell w)) =
+      (if h' : ∃ c, openUnitA (M0.code p0) (M0.decl p0) h u c then
+        some (Classical.choose h') else none) := rfl
+  rw [h1, dif_pos hex]
+  have hc0 : Classical.choose hex = 0 :=
+    p0_ctx_eq_zero hu (openUnitA_started (Classical.choose_spec hex))
+  rw [hc0]
+
+/-- The chosen receive at program counter `1` is a middle step of context `0`: the silent jump
+    there reads no answer. -/
+theorem impl_mid_recv_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) {m : Msg} :
+    (impl M0 p0 h).mid u (some (recvLabel m)) = some 0 := by
+  have hrr : Instr.readsReceived ((M0.code p0).instr (u.ctl 0).pc).getD .stop = false := by
+    rw [hpc, p0_code_instr]
+    simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte, Option.getD_some]
+    rfl
+  have h1 : (impl M0 p0 h).mid u (some (recvLabel m)) =
+      (if openUnitA (M0.code p0) (M0.decl p0) h u 0 ∧
+          ¬ Instr.readsReceived ((M0.code p0).instr (u.ctl 0).pc).getD .stop then
+        some 0 else none) := rfl
+  rw [h1, if_pos ⟨openUnitA_p0_pc1 hf hc hu hpc, by rw [hrr]; exact Bool.false_ne_true⟩]
+
+/-- The chosen write-back at program counter `1` is a middle step of context `0`. -/
+theorem impl_mid_writeBack_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) {x : Nat} :
+    (impl M0 p0 h).mid u (some (.env (.writeBack x), false)) = some 0 := by
+  have hex : ∃ c, openUnitA (M0.code p0) (M0.decl p0) h u c :=
+    ⟨0, openUnitA_p0_pc1 hf hc hu hpc⟩
+  have h1 : (impl M0 p0 h).mid u (some (.env (.writeBack x), false)) =
+      (if h' : ∃ c, openUnitA (M0.code p0) (M0.decl p0) h u c then
+        some (Classical.choose h') else none) := rfl
+  rw [h1, dif_pos hex]
+  have hc0 : Classical.choose hex = 0 :=
+    p0_ctx_eq_zero hu (openUnitA_started (Classical.choose_spec hex))
+  rw [hc0]
 
 /-- At program counter `0` of an invariant state, context `0` is at the end of a unit: its only
     step there is the visible send. -/
