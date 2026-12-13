@@ -389,6 +389,7 @@ theorem recv_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
   · have hun : CEv.untimed (.env (.recv 0 m)) = .env (.recv 0 m) := rfl
     have hro : readsOthers (M0.code p0) u (.env (.recv 0 m)) = false := rfl
     simp only [Option.map_some, hun, hro, recvLabel]
+    rfl
   · exact (cstep_p0_class hf' hc' hu hstepC).1
 
 /-- A receive step in the ideal construction has its constructor successor. -/
@@ -417,38 +418,26 @@ theorem recv_step_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         simp only [Option.map_some, hun] at hl
         have hfst := congrArg Prod.fst (Option.some.inj hl)
         simp only [recvLabel] at hfst
-        rw [hun] at hfst
         cases hfst
       · have hun : CEv.untimed (.env (.writeBack x)) = .env (.writeBack x) := rfl
         simp only [Option.map_some, hun] at hl
         have hfst := congrArg Prod.fst (Option.some.inj hl)
         simp only [recvLabel] at hfst
-        rw [hun] at hfst
         cases hfst
   | act hfin hout hstarted hended hinstr hexec =>
-      rename_i c r vis d cell wt
-      have hun : CEv.untimed (.act c r vis d cell wt) =
-          .act c (r.map Step.untimed) vis 0 0 0 := rfl
-      simp only [Option.map_some, hun] at hl
+      simp only [Option.map_some, CEv.untimed] at hl
       have hfst := congrArg Prod.fst (Option.some.inj hl)
       simp only [recvLabel] at hfst
-      rw [hun] at hfst
       cases hfst
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
-      rename_i c pc n cell wt sc ds
-      have hun : CEv.untimed (.spec c pc n cell wt sc ds) = .spec c pc n 0 0 sc ds := rfl
-      simp only [Option.map_some, hun] at hl
+      simp only [Option.map_some, CEv.untimed] at hl
       have hfst := congrArg Prod.fst (Option.some.inj hl)
       simp only [recvLabel] at hfst
-      rw [hun] at hfst
       cases hfst
   | noise hfin htouches =>
-      rename_i cell wt
-      have hun : CEv.untimed (.noise cell wt) = .noise cell wt := rfl
-      simp only [Option.map_some, hun] at hl
+      simp only [Option.map_some, CEv.untimed] at hl
       have hfst := congrArg Prod.fst (Option.some.inj hl)
       simp only [recvLabel] at hfst
-      rw [hun] at hfst
       cases hfst
   | glitch hfin hcpu hout hstarted hended =>
       rw [hc'] at hcpu
