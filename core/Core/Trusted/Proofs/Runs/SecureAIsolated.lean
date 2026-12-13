@@ -190,19 +190,15 @@ theorem isoStepS7 : CStep aCode declIso hwIso aSU6 (some (.act 0 (some (.send 0 
     cases hv
 
 theorem isoStepSFin : CStep aCode declIso hwIso aSU7 (some (.act 0 none (visibleTo aSU7.ref none) (aDurIso (.jump 9) aSU7) (hwIso.timingCell (aSU7.ref.dom 0)) (hwIso.touch (aSU7.uarch (hwIso.timingCell (aSU7.ref.dom 0))) (.jump 9) (touchOf (aSU7.ctl 0) { (aSU7.ctl 0) with pc := 9 } (.jump 9))))) aSU8 := by
-  refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-  · intro hfin
-    have hend := hfin 0 rfl rfl
-    change false = true at hend
-    cases hend
-  · rfl
-  · rfl
-  · rfl
-  · rfl
-  · exact Exec.jump 9
-  · intro v hv
-    cases hv
-
+  exact @CStep.act aCode declIso hwIso aSU7 0 (.jump 9) none _
+    (by
+      intro hfin
+      have hend := hfin 0 rfl rfl
+      change false = true at hend
+      cases hend)
+    (by rfl) (by rfl) (by rfl) (by rfl)
+    (by exact Exec.jump 9)
+    (by intro v hv; cases hv)
 theorem isoStepZ1 : CStep aCode declIso hwIso aU0 (some (.act 0 (some (.ask 0 ((aU0.ctl 0).reg 0))) (visibleTo aU0.ref (some (.ask 0 ((aU0.ctl 0).reg 0)))) (aDurIso (.ask 0) aU0) (hwIso.timingCell (aU0.ref.dom 0)) (hwIso.touch (aU0.uarch (hwIso.timingCell (aU0.ref.dom 0))) (.ask 0) (touchOf (aU0.ctl 0) ((aU0.ctl 0).next) (.ask 0))))) aZU1 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
