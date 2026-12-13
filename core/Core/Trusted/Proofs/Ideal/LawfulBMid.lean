@@ -72,11 +72,9 @@ theorem implB_mid_grouping_erfuellbar :
       fun i hi => by
         have hi' : i < 4 := hi
         interval_cases i <;> rfl, rfl, rfl⟩
-  refine ⟨.cons h1 (Or.inl ⟨rfl, rfl⟩) (.cons h2 (Or.inl ⟨rfl, rfl⟩)
-    (.cons h3 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr rfl))⟩)
-    (.cons h4 (Or.inl ⟨rfl, rfl⟩) (.nil _)))), List.cons_ne_nil _ _,
-    ⟨1, VisCount.cons h1 (VisCount.cons h2 (VisCount.cons h3
-      (VisCount.cons h4 (VisCount.nil _)))), Nat.le_refl _⟩, ?_⟩
+  refine ⟨List.cons_ne_nil _ _, ⟨1, UnitPath.cons h1 (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h2
+    (Or.inl ⟨rfl, rfl⟩) (UnitPath.cons h3 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr rfl))⟩)
+    (UnitPath.cons h4 (Or.inl ⟨rfl, rfl⟩) (.nil _)))), Nat.le_refl _⟩, ?_⟩
   intro l u hs _
   obtain ⟨e, y, hy, hst, rfl, rfl⟩ := hs
   subst hy
@@ -92,3 +90,4 @@ theorem implB_mid_grouping_erfuellbar :
 
 
 end Gabbro.Core.IdealRun
+
