@@ -29,14 +29,15 @@ private meta def istAussagenTypSyn : Expr → Bool
   | .forallE _ _ b _ => istAussagenTypSyn b
   | e => e.isProp
 
-/-- Proposition test with bounded cost for structure field types: the syntactic shape first (no
-    heartbeat cost), then the elaborator test only for small non-arrow types — equation-stated
-    fields such as `lesen none = none` hide there. Field types are small; large types fall back to
-    the shape test, so a single pathological type cannot exhaust the guard's heartbeat budget. -/
-private meta def istPropTyp (type : Expr) : MetaM Bool := do
-  if istAussagenTypSyn type then return true
-  if type.approxDepth.toNat > 200 then return false
-  tryCatchRuntimeEx (isProp type) fun _ => return false
+/-- Proposition test with bounded cost: the syntactic shape first (no heartbeat cost), then
+    the elaborator test only for types within the depth bound — equation-stated fields such as
+    `lesen none = none` hide there. The test is an option: `none` when it cannot decide within its
+    bound (type deeper than 200, or the elaborator test fails). Callers turn `none` into a
+    finding; a too-deep type is never silently treated as a non-proposition. -/
+private meta def istPropTyp (type : Expr) : MetaM (Option Bool) := do
+  if istAussagenTypSyn type then return some true
+  if type.approxDepth.toNat > 200 then return none
+  tryCatchRuntimeEx (some <$> isProp type) fun _ => return none
 
 /-- Every constant any Core proof (`theorem`) refers to. A Prop-valued field or an unnamed
     proposition that a proof mentions carries statement content, even when no pin or goal closure
@@ -74,11 +75,16 @@ private meta def strukturScan (env : Environment) (erlaubt : Std.HashSet (Name �
     (Core.withCurrHeartbeats do
         let mut found : Array String := #[]
         for (f, t) in (← strukturFeldTypen env s) do
-          let propWertig ← if enthaeltPropFunktion t then pure true else istPropTyp t
-          if propWertig then
+          let propWertig ← if enthaeltPropFunktion t then pure (some true) else istPropTyp t
+          match propWertig with
+          | none =>
+            found := found.push
+              s!"Regel S: structure {s} in module {moduleName env s} has the field {f} whose type could not be scanned within the depth bound{grund}"
+          | some true =>
             if !erlaubt.contains (s, f) then
               found := found.push
                 s!"Regel S: structure {s} in module {moduleName env s} has the Prop-valued field {f} with no recorded model binding{grund}"
+          | some false => pure ()
         return found)
     fun _ => return #[s!"Regel S: structure {s} in module {moduleName env s} could not be scanned within the heartbeat budget"]
 
@@ -159,16 +165,23 @@ public meta def namenloseAussageFehlerUndInfos (env : Environment) (index : Depe
       ziel := ziel.insert name
   let verwendung := beweisVerwendung env
   let mut imZiel : Array Name := #[]
+  let mut undecidedGoal : Array Name := #[]
+  let mut undecidedOutside : Array Name := #[]
   for name in ziel.toArray.qsort Name.lt do
     if endsWithStatement name then continue
     let some (.defnInfo info) := env.find? name | continue
-    unless (← istPropTyp info.type) do continue
-    imZiel := imZiel.push name
+    match ← istPropTyp info.type with
+    | some true => imZiel := imZiel.push name
+    | some false => continue
+    | none => undecidedGoal := undecidedGoal.push name
   let mut waisen : Array (Name × String) := #[]
   for name in coreDeclarations env do
     if ziel.contains name || endsWithStatement name then continue
     let some (.defnInfo info) := env.find? name | continue
-    unless (← istPropTyp info.type) do continue
+    match ← istPropTyp info.type with
+    | some true => pure ()
+    | some false => continue
+    | none => undecidedOutside := undecidedOutside.push name; continue
     let begleiter := env.contains (name ++ `erfuellbar) || env.contains (name ++ `nichtTrivial) ||
       env.contains (name ++ `beweis)
     let beweis := verwendung.contains name
@@ -181,6 +194,12 @@ public meta def namenloseAussageFehlerUndInfos (env : Environment) (index : Depe
     else continue
   let mut fehler := #[]
   let mut infos := #[]
+  for name in undecidedGoal do
+    fehler := fehler.push
+      s!"Regel N: definition {name} in module {moduleName env name} is in the goal closure but its type could not be scanned within the depth bound for the proposition test: a too-deep type is a finding, never a silent non-proposition"
+  for name in undecidedOutside do
+    infos := infos.push
+      s!"Regel N: definition {name} in module {moduleName env name} has a type that could not be scanned within the depth bound for the proposition test: a too-deep type is a finding, never a silent non-proposition"
   for name in imZiel do
     unless pinned name do
       fehler := fehler.push
