@@ -155,20 +155,21 @@ theorem ofList_budgetsMet (evs : List Ev) (D B : Nat)
     have hcard := Finset.card_le_card hsub
     rw [Finset.card_range, List.toFinset_card_of_nodup hnodup] at hcard
     exact hcard
-  have hmem : ∀ x ∈ is.filterMap (fun i => ((Execution.ofList evs (fun _ => 0)).event i).map Ev.duration),
+  have hmem : ∀ x ∈ is.filterMap (fun i => ((Execution.ofList evs (fun _ => 0)).event i).map Ev.archDuration),
       x ≤ D := by
     intro x hx
     obtain ⟨i, hi, hxi⟩ := List.mem_filterMap.mp hx
     obtain ⟨e, he, _⟩ := hall i hi
     have he' : evs[i]? = some e := he
-    have hdur : e.duration ≤ D := hdur e (List.mem_of_getElem? he')
+    have hle : e.duration ≤ D := hdur e (List.mem_of_getElem? he')
+    have hdur : e.archDuration ≤ D := by cases e <;> first | exact hle | exact Nat.zero_le _
     rw [he] at hxi
     simp only [Option.map_some, Option.some.injEq] at hxi
     rw [hxi] at hdur
     exact hdur
   have h4 := List.sum_le_length_nsmul _ _ hmem
   simp only [nsmul_eq_mul] at h4
-  have h5 : (is.filterMap (fun i => ((Execution.ofList evs (fun _ => 0)).event i).map Ev.duration)).length ≤
+  have h5 : (is.filterMap (fun i => ((Execution.ofList evs (fun _ => 0)).event i).map Ev.archDuration)).length ≤
       is.length :=
     List.length_filterMap_le _ _
   exact Nat.le_trans h4
