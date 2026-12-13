@@ -177,7 +177,8 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
       else if isTier1 && !mention && ["theorem", "lemma", "example"].contains nt then
         some s!"{nt} command in a tier-1 module: tier 1 holds definitions and statements only (its proofs live in Core/Trusted/Proofs/)"
       else if !mention && nt == "set_option" then
-        some s!"set_option {after} in a Core source file: options are set by the package (PERFECT-MODEL §6.8); no module needs one"
+        some (s!"set_option {after} in a Core source file: options are set by the package " ++
+          s!"(PERFECT-MODEL §6.8); no module needs one")
       else if nt == "decide" && after == "+" && afterNextN == "kernel" then
         some "forbidden kernel decision tactic"
       else if nt == "decide" &&

@@ -224,7 +224,9 @@ private meta def stateMachineErrors (env : Environment) (decls : Array Name) : M
         if result.isProp then pure true
         else tryCatchRuntimeEx (Lean.Meta.isProp result) fun _ => pure false
       unless propResult && hasDuplicateCoreType (allBinderTypes d.type) do
-        errors := errors.push s!"value-relation exemption {allowed} is not a proposition-valued definition relating two values of one type of Core: an exemption without that shape frees an arbitrary definition (Table/ValueRelations.lean)"
+        errors := errors.push
+          (s!"value-relation exemption {allowed} is not a proposition-valued " ++
+            s!"definition relating two values of one type of Core (Table/ValueRelations.lean)")
     | _ =>
       errors := errors.push s!"value-relation exemption {allowed} is not a definition"
   for name in decls do
