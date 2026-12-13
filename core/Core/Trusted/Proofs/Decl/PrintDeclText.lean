@@ -217,26 +217,34 @@ theorem wordOk_printDeclWords (d : DeclLine) {w : List Char} (hw : w ∈ printDe
 
 
 theorem not_sep_of_not_wordSep {c : Char} (h : ¬ wordSep c) :
-    ¬ (c == ' ' || c == '\t' || c == '\r') := by
+    ¬ isSepChar c := by
   intro hs
-  rw [Bool.or_eq_true, Bool.or_eq_true] at hs
-  rcases hs with (h1 | h1) | h1
-  · exact h ((beq_iff_eq.mp h1) ▸ (show wordSep ' ' = true from rfl))
-  · exact h ((beq_iff_eq.mp h1) ▸ (show wordSep '\t' = true from rfl))
-  · exact h ((beq_iff_eq.mp h1) ▸ (show wordSep '\r' = true from rfl))
+  cases hw : isWordChar c with
+  | false =>
+    have hweq : wordSep c = !isWordChar c := rfl
+    exact h (by simp only [hweq, hw, Bool.not_false])
+  | true =>
+    simp only [isSepChar, hw, Bool.not_true, Bool.false_and] at hs
+    exact Bool.false_ne_true hs
 
 theorem wordsOf_printDeclWords (d : DeclLine) :
     wordsOf (joinWords (printDeclWords d)) = printDeclWords d :=
-  splitChars_joinWords_gen (show (fun ch => ch == ' ' || ch == '\t' || ch == '\r') ' ' = true from rfl)
+  splitChars_joinWords_gen (show isSepChar ' ' = true from rfl)
     (fun w hw => ⟨(wordOk_printDeclWords d hw).1,
       fun c hc => not_sep_of_not_wordSep ((wordOk_printDeclWords d hw).2 c hc)⟩)
 
 theorem headerLine_joinWords_printDeclWords (d : DeclLine) :
     headerLine (joinWords (printDeclWords d)) = true := by
-  show (match wordsOf (joinWords (printDeclWords d)) with
-    | w :: r :: _ => w == "declare".toList && !(r == "=".toList)
-    | w :: _ => w == "declare".toList
-    | [] => true) = true
+  have hno : (joinWords (printDeclWords d)).contains '=' = false := by
+    cases hc : (joinWords (printDeclWords d)).contains '=' with
+    | false => rfl
+    | true =>
+      rcases mem_joinWords (List.contains_iff_mem.mp hc) with h | ⟨w, hw, hcw⟩
+      · exact absurd h (char_ne_of_toNat_ne (by decide))
+      · exact absurd (show wordSep '=' = true from rfl) ((wordOk_printDeclWords d hw).2 '=' hcw)
+  have hhead : isAssignHead (joinWords (printDeclWords d)) = false := by
+    simp only [isAssignHead, hno, Bool.false_and]
+  simp only [headerLine, hhead, ↓reduceIte]
   rw [wordsOf_printDeclWords, printDeclWords]
   cases d <;> first | rfl | (cases ‹Option Nat› <;> rfl)
 

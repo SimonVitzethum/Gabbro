@@ -115,14 +115,6 @@ theorem wordOk_numWord (n : Nat) : WordOk (numWord n) := by
   have hd : c.isDigit := (numWord_digitsValue n).2 c hc
   exact not_wordSep_of_isAlphanum (isAlphanum_of_isDigit hd)
 
-/-- The printed line of a printable form parses back to the form. -/
-theorem parseLine_printStmt {s : Stmt} (hs : StmtTextOk s) :
-    parseLine (joinWords (printStmt s)) = some s := by
-  show parseLineWords (splitChars wordSep (joinWords (printStmt s))) = some s
-  rw [splitChars_joinWords hs.2]
-  exact parse_printStmt hs.1
-
-
 /-- A nonempty word whose characters are all alphanumeric is a word. -/
 theorem wordOk_of_all_isAlphanum {w : List Char} (hne : w ≠ [])
     (h : ∀ c ∈ w, c.isAlphanum) : WordOk w :=
@@ -261,6 +253,15 @@ theorem all_wordSep_printStmt {t : Stmt} (ht : StmtTextOk t) :
           simp only [h, Bool.not_false]
         exact absurd hwsep ((ht.2 w hw).2 c hcw)
     simp only [hword, Bool.true_or]
+
+/-- The printed line of a printable form parses back to the form. -/
+theorem parseLine_printStmt {s : Stmt} (hs : StmtTextOk s) :
+    parseLine (joinWords (printStmt s)) = some s := by
+  have hall := all_wordSep_printStmt hs
+  simp only [parseLine, hall, ↓reduceIte]
+  show parseLineWords (splitChars wordSep (joinWords (printStmt s))) = some s
+  rw [splitChars_joinWords hs.2]
+  exact parse_printStmt hs.1
 
 /-- A printed line reads as its instruction form: it has no brace and no `=`. -/
 theorem classifyLine_printStmt {t : Stmt} (ht : StmtTextOk t) :
