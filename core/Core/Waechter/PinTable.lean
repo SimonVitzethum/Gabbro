@@ -12,21 +12,21 @@ namespace Gabbro.Core.Waechter
 /-- The measured hash of every pinned definition, checked by `#check_core`. -/
 public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid ++ pinTableMid2 ++ pinTableMid3 ++ 
 #[
-  (`Gabbro.Core.Ref.leakFree_cleanAussage, 13203842444778567902),
-  (`Gabbro.Core.Ref.memorySafe_spatialAussage, 10216935445091500319),
-  (`Gabbro.Core.Ref.memorySafe_temporalAussage, 9263814527798771729),
+  (`Gabbro.Core.Ref.leakFree_cleanAussage, 2754286413247151079),
+  (`Gabbro.Core.Ref.memorySafe_spatialAussage, 5188726417561727760),
+  (`Gabbro.Core.Ref.memorySafe_temporalAussage, 892482405384431941),
   (`Gabbro.Core.Ref.ni_not_runPrefixTiniAussage, 6895132409851968534),
   (`Gabbro.Core.Ref.ni_tiniAussage, 4359652165880967503),
   (`Gabbro.Core.Ref.prefix_take_min_eqAussage, 3353565354019291563),
-  (`Gabbro.Core.Ref.raceFree_c11Aussage, 12067432744777208490),
-  (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 1356778580287120623),
+  (`Gabbro.Core.Ref.raceFree_c11Aussage, 16801065968420843011),
+  (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 11755365308254101802),
   (`Gabbro.Core.Ref.atomicConflictNotRaceAussage, 3432843849650193514),
-  (`Gabbro.Core.Goal.GabbroGoal, 7706323032543301600),
+  (`Gabbro.Core.Goal.GabbroGoal, 11778304290326097609),
   (`Gabbro.Core.IdealRun.IdealNonVacuous, 4018739364493980819),
-  (`Gabbro.Core.Axiomatic.NonVacuousB, 6215193506809697220),
-  (`Gabbro.Core.Ref.RefNonEmptyStatement, 17868771675078606481),
-  (`Gabbro.Core.Ref.RefNonEmptyStatement2, 769254963015349148),
-  (`Gabbro.Core.AB.ARunsAreBExecutionsAussage, 11911085350357535863),
+  (`Gabbro.Core.Axiomatic.NonVacuousB, 2952366807979730579),
+  (`Gabbro.Core.Ref.RefNonEmptyStatement, 6458060287618786277),
+  (`Gabbro.Core.Ref.RefNonEmptyStatement2, 13649087569707933520),
+  (`Gabbro.Core.AB.ARunsAreBExecutionsAussage, 5243588139809626563),
 ]
 
 end Gabbro.Core.Waechter
