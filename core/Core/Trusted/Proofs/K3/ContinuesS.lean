@@ -31,18 +31,19 @@ theorem srun_append {img : S.SImage} {os : S.Os} {hw : S.SHw} :
       intro tr2 s2 h2
       exact S.SRun.cons hstep (ih h2)
 
-/-- A window of the appended trace before its first part is a window of the first trace. -/
-theorem windowOpen_append_left {tr tr' : S.STrace} {img : S.SImage} {hw : S.SHw} {party a i : Nat}
+/-- A window of the first trace before its end is a window of the appended trace. -/
+theorem windowOpen_append_of_left {tr tr' : S.STrace} {img : S.SImage} {hw : S.SHw} {party a i : Nat}
     {w : Bool} (hi : i < tr.length)
-    (h : S.WindowOpen (tr ++ tr') img hw party a i w) :
-    S.WindowOpen tr img hw party a i w := by
+    (h : S.WindowOpen tr img hw party a i w) :
+    S.WindowOpen (tr ++ tr') img hw party a i w := by
   obtain ⟨g, s, k, n, args, r, ps, base, size, w', hg, hstep, hgrants, h1, h2, h3, hnc, hrev⟩ := h
   have hlt : ∀ j, j ≤ i → j < tr.length := fun j hj => by omega
   refine ⟨g, s, k, n, args, r, ps, base, size, w', hg, ?_, hgrants, h1, h2, h3, ?_, ?_⟩
-  · rwa [List.getElem?_append_left (hlt g (Nat.le_of_lt hg))] at hstep
-  · obtain ⟨k0, s0, hk1, hk2, hk3⟩ := hnc
-    refine ⟨k0, s0, hk1, by omega, ?_⟩
-    rwa [List.getElem?_append_left (hlt k0 (Nat.le_of_lt hk2))] at hk3
+  · rwa [List.getElem?_append_left (hlt g (Nat.le_of_lt hg))]
+  · intro hc
+    obtain ⟨k0, s0, hk1, hk2, hk3⟩ := hc
+    rw [List.getElem?_append_left (hlt k0 (Nat.le_of_lt hk2))] at hk3
+    exact hnc ⟨k0, s0, hk1, hk2, hk3⟩
   · intro j s' k' n' args' r' ps' hj1 hj2 hjstep
     rw [List.getElem?_append_left (hlt j hj2)] at hjstep
     exact hrev j s' k' n' args' r' ps' hj1 hj2 hjstep
@@ -60,9 +61,10 @@ theorem outsideKeeps_append {tr tr' : S.STrace} {img : S.SImage} {hw : S.SHw}
     · rw [List.getElem?_append_left hlt] at hi
       obtain ⟨h1, h2⟩ := hkeep1 i s party a v hi
       refine ⟨h1, fun hc => ?_⟩
-      exact windowOpen_append_left hlt (h2 hc)
+      exact windowOpen_append_of_left hlt (h2 hc)
     · have hi' : tr'[i - tr.length]? = some (s, S.SEv.outside party a v) := by
-        have h := List.getElem?_append_right (Nat.le_of_not_lt hlt) (l := tr) (l' := tr') (i := i)
+        have h : (tr ++ tr')[i]? = tr'[i - tr.length]? :=
+          List.getElem?_append_right (Nat.le_of_not_lt hlt)
         rw [h] at hi
         exact hi
       have hmem : (s, S.SEv.outside party a v) ∈ tr' := List.mem_iff_getElem?.2 ⟨i - tr.length, hi'⟩
@@ -72,9 +74,10 @@ theorem outsideKeeps_append {tr tr' : S.STrace} {img : S.SImage} {hw : S.SHw}
     · rw [List.getElem?_append_left hlt] at hi
       obtain ⟨h1, h2⟩ := hkeep2 i s party a hi
       refine ⟨h1, fun hc => ?_⟩
-      exact windowOpen_append_left hlt (h2 hc)
+      exact windowOpen_append_of_left hlt (h2 hc)
     · have hi' : tr'[i - tr.length]? = some (s, S.SEv.outsideRead party a) := by
-        have h := List.getElem?_append_right (Nat.le_of_not_lt hlt) (l := tr) (l' := tr') (i := i)
+        have h : (tr ++ tr')[i]? = tr'[i - tr.length]? :=
+          List.getElem?_append_right (Nat.le_of_not_lt hlt)
         rw [h] at hi
         exact hi
       have hmem : (s, S.SEv.outsideRead party a) ∈ tr' := List.mem_iff_getElem?.2 ⟨i - tr.length, hi'⟩
@@ -87,6 +90,7 @@ theorem step_exec_mov {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     (hcode : (M0.simage p0).code t.rip = some (.movRI d imm)) :
     ∃ s', S.SStep (M0.simage p0).code os hw s (.exec 0 t.rip) s' ∧ p0Inv s' ∧
       s'.threads 0 = some (t.set d imm).next := by
+  have hinv_copy := hinv
   obtain ⟨-, hinv0, -, -⟩ := hinv
   obtain ⟨-, hdone, hblocked, hbuf, -, -, -, -, -, -, -⟩ := hinv0 t ht0
   have hbuflim : ∀ n, hw.bufLimit = some n → ((t.set d imm).next).buf.length ≤ n + 1 := by
@@ -99,7 +103,7 @@ theorem step_exec_mov {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
         s.starts, s.quot, s.flushing, s.mapped, s.offer⟩ :=
     S.SStep.exec ht0 hdone hblocked hcode (p0_simage_encodable t.rip _ hcode) (S.Exec.movRI d imm)
       hbuflim (fun h => by cases h) (fun o r h => by rcases h with h | h <;> cases h)
-  exact ⟨_, hstep, (s_step_class hos hhw hinv hstep).1, rfl⟩
+  exact ⟨_, hstep, (s_step_class hos hhw hinv_copy hstep).1, rfl⟩
 
 /-- The jump-back step of the image of `p0` from address `7` reaches address `0`. -/
 theorem step_exec_jmp {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
@@ -107,12 +111,12 @@ theorem step_exec_jmp {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     (hinv : p0Inv s) (ht0 : s.threads 0 = some t) (hrip : t.rip = 7) :
     ∃ s', S.SStep (M0.simage p0).code os hw s (.exec 0 t.rip) s' ∧ p0Inv s' ∧
       ∃ t', s'.threads 0 = some t' ∧ t'.rip = 0 := by
+  have hinv_copy := hinv
   obtain ⟨-, hinv0, -, -⟩ := hinv
   obtain ⟨-, hdone, hblocked, hbuf, -, -, -, -, -, -, -⟩ := hinv0 t ht0
   have hcode : (M0.simage p0).code t.rip = some (.jmp 0) := by
-    have htab := p0_simage_code_table t.rip
-    rw [hrip] at htab
-    exact htab
+    rw [hrip]
+    exact p0_simage_code_table 7
   have hbuflim : ∀ n, hw.bufLimit = some n → ({ t with rip := 0 } : S.Thread).buf.length ≤ n + 1 := by
     intro n _
     show t.buf.length ≤ n + 1
@@ -123,19 +127,19 @@ theorem step_exec_jmp {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
         s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer⟩ :=
     S.SStep.exec ht0 hdone hblocked hcode (p0_simage_encodable t.rip _ hcode) (S.Exec.jmp 0)
       hbuflim (fun h => by cases h) (fun o r h => by rcases h with h | h <;> cases h)
-  exact ⟨_, hstep, (s_step_class hos hhw hinv hstep).1, ⟨{ t with rip := 0 }, rfl, rfl⟩⟩
+  exact ⟨_, hstep, (s_step_class hos hhw hinv_copy hstep).1, ⟨{ t with rip := 0 }, rfl, rfl⟩⟩
 
 /-- The output call of the image of `p0` at address `6` is a step with no stores. -/
 theorem step_call_one {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     (hhw : M0.hwOkS p0 hw) {s : S.SState} {t : S.Thread}
     (hinv : p0Inv s) (ht0 : s.threads 0 = some t) (hrip : t.rip = 6) :
     ∃ s' r, S.SStep (M0.simage p0).code os hw s (.call 0 1 t.args r []) s' ∧ p0Inv s' := by
+  have hinv_copy := hinv
   obtain ⟨-, hinv0, -, -⟩ := hinv
   obtain ⟨-, hdone, -, hbuf, -, -, -, -, -, -, hrax⟩ := hinv0 t ht0
   have hcode : (M0.simage p0).code t.rip = some .syscall := by
-    have htab := p0_simage_code_table t.rip
-    rw [hrip] at htab
-    exact htab
+    rw [hrip]
+    exact p0_simage_code_table 6
   have hrax1 : t.reg .rax = 1 := hrax hrip
   obtain ⟨hspawn1, hstops1, -, hblocks1, hmaps1⟩ := p0_os_call1 hos
   obtain ⟨r, ps, hans⟩ := hos.total 1 t.args (t.view s.mem) s.mapped
@@ -161,17 +165,17 @@ theorem step_call_one {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     · rw [hrax1]
       exact hans
   rw [hrax1] at hstep
-  exact ⟨_, r, hstep, (s_step_class hos hhw hinv hstep).1⟩
+  exact ⟨_, r, hstep, (s_step_class hos hhw hinv_copy hstep).1⟩
 
 /-- The events of an extension built by moves and the output call are no crash, fault, glitch or
     outside step. -/
-theorem ext_event_ok {e : S.SEv} (h : e = .exec 0 0 ∨ ∃ k rip, e = .exec k rip ∨
+theorem ext_event_ok {e : S.SEv} (h : (∃ k rip, e = .exec k rip) ∨
     ∃ k n args r ps, e = .call k n args r ps) :
     e ≠ .crash ∧ (∀ a v, e ≠ .fault a v) ∧ (∀ k r v, e ≠ .glitch k r v) ∧
       (∀ party a v, e ≠ .outside party a v) ∧ ∀ party a, e ≠ .outsideRead party a := by
-  rcases h with rfl | ⟨k, rip, rfl⟩ | ⟨k, n, args, r, ps, rfl⟩ <;>
-    refine ⟨fun h => by cases h, fun a v h => by cases h, fun k r v h => by cases h,
-      fun party a v h => by cases h, fun party a h => by cases h⟩
+  rcases h with ⟨k, rip, rfl⟩ | ⟨k, n, args, r, ps, rfl⟩ <;>
+    exact ⟨fun h => nomatch h, fun _ _ h => nomatch h, fun _ _ _ h => nomatch h,
+      fun _ _ _ h => nomatch h, fun _ _ h => nomatch h⟩
 
 /-- From an invariant state at address at most `6`, execution of the remaining moves and the output
     call is a run with no crash, fault, glitch or outside step, whose last-but-call steps are moves
@@ -195,7 +199,7 @@ theorem extend_to_call {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
       intro e he
       simp only [List.mem_singleton] at he
       subst he
-      exact ext_event_ok (Or.inr (Or.inr ⟨0, 1, t.args, r, [], rfl⟩))
+      exact ext_event_ok (Or.inr ⟨0, 1, t.args, r, [], rfl⟩)
   | succ fuel ih =>
       intro s t hinv ht0 hrip6 hfuel
       by_cases h6 : t.rip = 6
@@ -205,7 +209,7 @@ theorem extend_to_call {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
         intro e he
         simp only [List.mem_singleton] at he
         subst he
-        exact ext_event_ok (Or.inr (Or.inr ⟨0, 1, t.args, r, [], rfl⟩))
+        exact ext_event_ok (Or.inr ⟨0, 1, t.args, r, [], rfl⟩)
       · have hrip : t.rip < 6 := by omega
         obtain ⟨i, hcodei⟩ := p0_simage_code_some (show t.rip ≤ 7 by omega)
         obtain (⟨hrip0, rfl⟩ | ⟨hrip1, rfl⟩ | ⟨hrip2, rfl⟩ | ⟨hrip3, rfl⟩ | ⟨hrip4, rfl⟩ |
@@ -219,7 +223,7 @@ theorem extend_to_call {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
             ⟨j + 1, stj, args, r, ?_, by simp only [List.length_cons]; omega⟩⟩
           · intro e he
             rcases List.mem_cons.1 he with rfl | he
-            · exact ext_event_ok (Or.inr (Or.inl ⟨0, t.rip, rfl⟩))
+            · exact ext_event_ok (Or.inl ⟨0, t.rip, rfl⟩)
             · exact hok' e he
           · simp only [List.getElem?_cons_succ]
             rw [hj]
@@ -231,7 +235,7 @@ theorem extend_to_call {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
             ⟨j + 1, stj, args, r, ?_, by simp only [List.length_cons]; omega⟩⟩
           · intro e he
             rcases List.mem_cons.1 he with rfl | he
-            · exact ext_event_ok (Or.inr (Or.inl ⟨0, t.rip, rfl⟩))
+            · exact ext_event_ok (Or.inl ⟨0, t.rip, rfl⟩)
             · exact hok' e he
           · simp only [List.getElem?_cons_succ]
             rw [hj]
@@ -243,7 +247,7 @@ theorem extend_to_call {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
             ⟨j + 1, stj, args, r, ?_, by simp only [List.length_cons]; omega⟩⟩
           · intro e he
             rcases List.mem_cons.1 he with rfl | he
-            · exact ext_event_ok (Or.inr (Or.inl ⟨0, t.rip, rfl⟩))
+            · exact ext_event_ok (Or.inl ⟨0, t.rip, rfl⟩)
             · exact hok' e he
           · simp only [List.getElem?_cons_succ]
             rw [hj]
@@ -255,7 +259,7 @@ theorem extend_to_call {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
             ⟨j + 1, stj, args, r, ?_, by simp only [List.length_cons]; omega⟩⟩
           · intro e he
             rcases List.mem_cons.1 he with rfl | he
-            · exact ext_event_ok (Or.inr (Or.inl ⟨0, t.rip, rfl⟩))
+            · exact ext_event_ok (Or.inl ⟨0, t.rip, rfl⟩)
             · exact hok' e he
           · simp only [List.getElem?_cons_succ]
             rw [hj]
@@ -267,7 +271,7 @@ theorem extend_to_call {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
             ⟨j + 1, stj, args, r, ?_, by simp only [List.length_cons]; omega⟩⟩
           · intro e he
             rcases List.mem_cons.1 he with rfl | he
-            · exact ext_event_ok (Or.inr (Or.inl ⟨0, t.rip, rfl⟩))
+            · exact ext_event_ok (Or.inl ⟨0, t.rip, rfl⟩)
             · exact hok' e he
           · simp only [List.getElem?_cons_succ]
             rw [hj]
@@ -279,7 +283,7 @@ theorem extend_to_call {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
             ⟨j + 1, stj, args, r, ?_, by simp only [List.length_cons]; omega⟩⟩
           · intro e he
             rcases List.mem_cons.1 he with rfl | he
-            · exact ext_event_ok (Or.inr (Or.inl ⟨0, t.rip, rfl⟩))
+            · exact ext_event_ok (Or.inl ⟨0, t.rip, rfl⟩)
             · exact hok' e he
           · simp only [List.getElem?_cons_succ]
             rw [hj]
@@ -367,7 +371,7 @@ theorem k3_s_continues {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
         ⟨j + 1, stj, args, r, ?_, by simp only [List.length_cons]; omega⟩⟩
       · intro e he
         rcases List.mem_cons.1 he with rfl | he
-        · exact ext_event_ok (Or.inr (Or.inl ⟨0, t.rip, rfl⟩))
+        · exact ext_event_ok (Or.inl ⟨0, t.rip, rfl⟩)
         · exact hok'' e he
       · simp only [List.getElem?_cons_succ]
         rw [hj]
@@ -375,8 +379,8 @@ theorem k3_s_continues {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
         have hle : t.rip ≤ 7 := (hinv_s.2.1 t hth).2.2.2.2.1
         omega
       exact extend_to_call hos hhw 6 hinv_s hth hrip6 (by omega)
-  refine Or.inr ⟨tr', s', tr.length + j, srun_append hrun hrun', ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨srun_append hrun hrun', ?_⟩
+  refine Or.inr ⟨tr', s', tr.length + j, hrun', ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨⟨s', srun_append hrun hrun'⟩, ?_⟩
     exact outsideKeeps_append hkeep (fun p hp => ⟨(hok' p hp).2.2.2.1, (hok' p hp).2.2.2.2⟩)
   · intro e he
     exact ⟨(hok' e he).1, (hok' e he).2.1, (hok' e he).2.2.1⟩
@@ -386,12 +390,12 @@ theorem k3_s_continues {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
   · exact Nat.le_add_right tr.length j
   · omega
   · have hget : (tr ++ tr')[tr.length + j]? = some (stj, .call 0 1 args r []) := by
-      have h := List.getElem?_append_right (Nat.le_add_right tr.length j)
-        (l := tr) (l' := tr') (i := tr.length + j)
+      have h : (tr ++ tr')[tr.length + j]? = tr'[(tr.length + j) - tr.length]? :=
+        List.getElem?_append_right (Nat.le_add_right tr.length j)
       rw [Nat.add_sub_cancel_left] at h
       rw [h]
       exact hj
-    have hlb : ((tr ++ tr')[tr.length + j]?).elim s' Prod.snd = .call 0 1 args r [] := by
+    have hlb : ((tr ++ tr')[tr.length + j]?).elim .crash Prod.snd = .call 0 1 args r [] := by
       rw [hget]
       rfl
     refine Or.inl ⟨1, args, r, [], hlb, Or.inl ?_⟩
