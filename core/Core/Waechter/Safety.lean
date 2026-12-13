@@ -21,10 +21,17 @@ public meta def safetyPropertyNames : Array Name := #[
 /-- The machine shares some modules with the ideal meaning. Check their declaration names
     as well as the module boundaries, including the names of private Core helpers. The six
     safety properties are defined over `Ref` only: their closure stays in `Core.Trusted`
-    and never reaches `I`, `Sim`, `Refines` or `Accepted` (PERFECT-MODEL §6.3). -/
+    outside the goal modules and never reaches `I`, `Sim`, a `Refines*` or an `Accepted*`
+    declaration (PERFECT-MODEL §6.3). The refinement and acceptance names are forbidden by
+    prefix, not only by exact component equality, so `RefinesIdeal` or `AcceptedFoo` cannot
+    slip through inside `Core.Trusted`. -/
 public meta def safetyErrors (env : Environment) (index : DependencyIndex) (roots : Array Name) : Array String := Id.run do
   let allowed := #[`Core.Trusted]
   let forbidden := #[`I, `Sim, `Refines, `Accepted]
+  let forbiddenPrefixes := ["Refines", "Accepted"]
+  let forbiddenName := fun (name : Name) =>
+    name.components.any fun c =>
+      forbidden.contains c || forbiddenPrefixes.any (c.toString.startsWith ·)
   let mut errors := #[]
   for name in safetyPropertyNames do
     if (env.find? name).isSome && !roots.contains name then
@@ -35,7 +42,7 @@ public meta def safetyErrors (env : Environment) (index : DependencyIndex) (root
     for name in index.closure root do
       if let some i := env.getModuleIdxFor? name then
         let mod := env.header.modules[i.toNat]!.module
-        if !allowed.any (·.isPrefixOf mod) || name.components.any (forbidden.contains ·) then
+        if !allowed.any (·.isPrefixOf mod) || (`Core.Trusted.Goal).isPrefixOf mod || forbiddenName name then
           errors := errors.push s!"safety dependency {root} -> {name} in {mod} is forbidden"
   return errors
 
