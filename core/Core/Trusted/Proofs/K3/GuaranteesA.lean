@@ -237,10 +237,11 @@ theorem k3_aGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · exact allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
-          exact ⟨fun d lim hlim => by rw [hmem d] at hlim; cases hlim,
-            fun l lim c rank hlim _ => by rw [hhold l] at hlim; cases hlim,
-            fun c d hsw => by cases hsw⟩)
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> refine ⟨?_, ?_, ?_⟩ <;>
+          first
+            | (intro d lim hlim; rw [hmem d] at hlim; cases hlim)
+            | (intro l lim c rank hlim _; rw [hhold l] at hlim; cases hlim)
+            | (intro c d hsw; cases hsw))
     · exact allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
