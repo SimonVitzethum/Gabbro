@@ -83,6 +83,37 @@ private meta def decisionGoals (body : Expr) : Array Expr := runST fun world => 
     return true
   goals.get
 
+/-- The propositions of the `Decidable.decide` data terms in a body: `decide p` as a term
+    (not the tactic) creates no `of_decide_eq_true`, so the proof check above never sees it. -/
+private meta def dataDecisionGoals (body : Expr) : Array Expr := runST fun world => do
+  let goals ← ST.mkRef (σ := world) (#[] : Array Expr)
+  body.forEach' (ω := world) fun expr => do
+    if let .app (.app (.const name _) goal) _ := expr then
+      if name == ``Decidable.decide then
+        goals.modify (·.push goal)
+    return true
+  goals.get
+
+/-- Data decisions over closed propositions must lie in the small finite fragment, like
+    decision proofs; a `decide p` whose proposition mentions a bound or free variable of the
+    enclosing definition is open and stays free (its cost is the caller's). -/
+private meta def dataDecisionErrors (proofs : Array (Name × Array Expr)) : MetaM (Array String) := do
+  let mut errors := #[]
+  let mut tested : Std.HashMap Expr Bool := {}
+  for (name, goals) in proofs do
+    for goal in goals do
+      if goal.hasLooseBVars || goal.hasFVar || goal.hasMVar then continue
+      let allowed ← match tested[goal]? with
+        | some result => pure result
+        | none => do
+          let result ← checkGoal goal
+          tested := tested.insert goal result
+          pure result
+      unless allowed do
+        errors := errors.push s!"data decision in {name} decides a proposition outside the small finite fragment"
+        break
+  return errors
+
 private meta def decisionErrors (proofs : Array (Name × Array Expr)) : MetaM (Array String) := do
   let mut errors := #[]
   let mut tested : Std.HashMap Expr Bool := {}
@@ -99,9 +130,11 @@ private meta def decisionErrors (proofs : Array (Name × Array Expr)) : MetaM (A
         break
   return errors
 
-/-- Checks retained decision proofs with the original per-goal reduction budget. Batches run in
-    declaration order internally. If a batch refuses a goal, repeat the ordered check with the
-    package-wide cache of verdicts (reductions themselves are not cached across batches). -/
+/-- Checks retained decision proofs and closed data decisions (`Decidable.decide` terms over
+    closed propositions in definition values) with the original per-goal reduction budget.
+    Batches run in declaration order internally. If a batch refuses a goal, repeat the
+    ordered check with the package-wide cache of verdicts (reductions themselves are not
+    cached across batches). -/
 public meta def proofErrors (names : Array Name) : MetaM (Array String) := do
   -- Adjacent names often share a module and a proof style. Interleave the batches
   -- to spread expensive proof families while preserving relative order within each batch.
@@ -112,19 +145,25 @@ public meta def proofErrors (names : Array Name) : MetaM (Array String) := do
   let tasks ← (batches.filter (!·.isEmpty)).mapM fun names => MetaM.asTask' do
     let (errors, bodies) ← declarationAudit names
     let proofs := bodies.map fun (name, body) => (name, decisionGoals body)
-    let refused := !(← decisionErrors proofs).isEmpty
-    return (errors, proofs, refused)
+    let env ← getEnv
+    let dataProofs := names.filterMap fun n =>
+      ((env.find? n).bind fun info => info.value? true).map fun body => (n, dataDecisionGoals body)
+    let refused := !(← decisionErrors proofs).isEmpty || !(← dataDecisionErrors dataProofs).isEmpty
+    return (errors, proofs, dataProofs, refused)
   let mut declarationErrors := #[]
   let mut proofs := #[]
+  let mut dataProofs := #[]
   let mut refused := false
   for task in tasks do
-    let (errors, checked, failed) ← withoutModifyingState task.get
+    let (errors, checked, dataChecked, failed) ← withoutModifyingState task.get
     declarationErrors := declarationErrors ++ errors
     proofs := proofs ++ checked
+    dataProofs := dataProofs ++ dataChecked
     refused := refused || failed
   if refused then
     let ordered := proofs.qsort fun (left, _) (right, _) => Name.lt left right
-    return declarationErrors ++ (← decisionErrors ordered)
+    let orderedData := dataProofs.qsort fun (left, _) (right, _) => Name.lt left right
+    return declarationErrors ++ (← decisionErrors ordered) ++ (← dataDecisionErrors orderedData)
   return declarationErrors
 
 end Gabbro.Core.Waechter
