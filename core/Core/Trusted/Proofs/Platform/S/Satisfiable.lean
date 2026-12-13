@@ -443,9 +443,9 @@ theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
           rw [if_pos hj0]
       · intro w _ _ hw
         exact absurd hw (Nat.not_lt_zero w)
-      · have h0 : (([(SState.start genericOs, SEv.trap 0)]).taint witImg (0 + 1)).reg k .rsp = 0 := rfl
+      · have h0 : (STrace.taint [(SState.start genericOs, SEv.trap 0)] witImg (0 + 1)).reg k .rsp = 0 := rfl
         simp only [LFlows, h0]
-      · have h0 : (([(SState.start genericOs, SEv.trap 0)]).taint witImg (0 + 1)).quot = 0 := rfl
+      · have h0 : (STrace.taint [(SState.start genericOs, SEv.trap 0)] witImg (0 + 1)).quot = 0 := rfl
         simp only [LFlows, h0]
   · intro i k d' hthread hop
     cases i with
@@ -453,7 +453,7 @@ theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
       change (none : Option Nat) = some k at hthread
       cases hthread
     | zero =>
-      have hop0 : ([(SState.start genericOs, SEv.trap 0)]).op witImg 0 = none := rfl
+      have hop0 : STrace.op [(SState.start genericOs, SEv.trap 0)] witImg 0 = none := rfl
       rw [hop0] at hop
       cases hop
 
