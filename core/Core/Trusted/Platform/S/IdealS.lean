@@ -141,7 +141,7 @@ def SEv.visibleB (img : SImage) : SEv → Bool
     | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
     | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
     | _ => false
-  | .sampled (.key ..) _ | .sampled (.env _) _ | .sampled .zero _ | .sampled .quot _ |
+  | .sampled (.key ..) _ | .sampled (.env _) _ | .sampled Src.zero _ | .sampled Src.quot _ |
       .sampled .rem _ => true
   | .fault .. | .glitch .. | .spec .. | .sampled .. | .wait _ | .offer .. => false
   | _ => true
@@ -155,7 +155,7 @@ noncomputable def midS (img : SImage) (os : Os) (hw : SHw) (s : SState)
     (l : Option (SEv × List (Nat × Nat × Nat))) : Option Nat :=
   match l with
   | some (.drain k _, _) => if openUnitS img os hw s k then some k else none
-  | some (.sampled (.quot _) _, _) | some (.sampled (.rem _) _, _) =>
+  | some (.sampled Src.quot _, _) | some (.sampled Src.rem _, _) =>
       if h : ∃ k, openUnitS img os hw s k then some (Classical.choose h) else none
   | _ => none
 /-- The implementation machine S for the ideal run. -/
