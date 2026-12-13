@@ -395,9 +395,12 @@ def parseLineWords (words : List (List Char)) : Option Stmt :=
       | _ => none
     else none
 
-/-- Parse one program line: split it to words and dispatch on its head word. -/
+/-- Parse one program line: a line of word and separator characters only, split to words and dispatched
+    on its head word; any other line has no parse. -/
 def parseLine (line : List Char) : Option Stmt :=
-  parseLineWords (splitChars (fun ch => !(ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160))) line)
+  if line.all (fun ch => isWordChar ch || isSepChar ch) then
+    parseLineWords (splitChars (fun ch => !isWordChar ch) line)
+  else none
 
 /-- The parse relation of the framework: a word list parses to a form when the dispatch reads it so.
     Each surface constructor that enters adds its rule here as the parse function gains its arm; the

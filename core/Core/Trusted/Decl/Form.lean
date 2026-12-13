@@ -20,13 +20,6 @@ public import Core.Trusted.Decl.TextWords
 
 namespace Gabbro.Core.Ref
 
-/-- A character of a word. -/
-def isWordChar (ch : Char) : Bool :=
-  ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160)
-
-/-- A separator character is whitespace, vertical tab, form feed or a non-breaking space, and never a character of a word. -/
-def isSepChar (ch : Char) : Bool := !isWordChar ch && (ch.isWhitespace || ch.toNat = 11 || ch.toNat = 12 || ch.toNat = 160)
-
 /-- A token of an expression: a word, an operation, a parenthesis, or a character no expression has. -/
 inductive Tok where
   | word (w : List Char)
@@ -162,7 +155,10 @@ def blockForm (opens closes : Nat) (words : List (List Char)) : LineForm :=
 /-- Read one program line: a block line where it has a brace, an assignment where it has `=` and one unparenthesised word before it, otherwise an instruction form of word and separator characters only; a line of no words is empty, any other line is bad (so is a declaration line, which only the header may hold). -/
 def classifyLine (line : List Char) : LineForm :=
   let words := splitChars (fun ch => !isWordChar ch) line
-  if line.contains '{' || line.contains '}' then blockForm (line.countP (· == '{')) (line.countP (· == '}')) words
+  if line.contains '{' || line.contains '}' then
+    if line.all (fun ch => isWordChar ch || isSepChar ch || ch == '{' || ch == '}') then
+      blockForm (line.countP (· == '{')) (line.countP (· == '}')) words
+    else .bad
   else if line.contains '=' then
     match splitChars (fun ch => !isWordChar ch) (line.takeWhile (· != '=')),
         parseWholeExpr ((line.dropWhile (· != '=')).drop 1) with
@@ -186,9 +182,65 @@ def lineForms (text : String) : List LineForm := (rawLines text).map classifyLin
 /-- The number of header lines of a text: its leading empty and `declare` lines. -/
 def headerLen (text : String) : Nat := ((rawLines text).takeWhile headerLine).length
 
-/-- The first register no word of the text names: scratch registers of expressions lie from here on. -/
+/-- The register operands of a form, as written. -/
+def stmtOperands : Stmt → List Operand
+  | .const r _ => [r] | .arith _ r a b => [r, a, b] | .jump _ => [] | .branch r _ => [r]
+  | .alloc k size _ _ _ _ => [k, size] | .allocS k st size _ _ _ _ => [k, st, size]
+  | .free k => [k] | .quarantine k => [k] | .revoke k => [k]
+  | .erase k => [k] | .persist k => [k] | .protect k => [k]
+  | .load r k off _ _ _ => [r, k, off]
+  | .store k off v _ _ _ auth => [k, off, v] ++ auth.toList
+  | .swap r k off v _ _ _ => [r, k, off, v] | .fence _ => []
+  | .send qid payload _ _ _ auth => [qid, payload] ++ auth.toList
+  | .ask qid => [qid] | .join c => [c] | .stop => []
+  | .take m qid => [m, qid] | .pick k i => [k, i]
+  | .grant k dst auth => [k, dst] ++ auth.toList
+  | .spawn c _ => [c] | .switchDomain _ => [] | .clock r => [r]
+  | .crypto key nonce _ algo => [key] ++ nonce.toList ++ algo.toList
+  | .wrap key dest => [key, dest] | .lock _ _ => [] | .unlock _ => []
+  | .ctEq r a b => [r, a, b] | .mark _ => [] | .require _ => []
+  | .assert r => [r] | .msgPayload r m => [r, m] | .preempt r => [r]
+  | .msgPresent r m => [r, m] | .share k dst => [k, dst]
+  | .hash r a b => [r, a, b] | .mac r key data _ => [r, key, data]
+  | .flushTiming => []
+
+/-- The number, or name, a register operand names, if any. -/
+def operandNum : Operand → Option Nat
+  | .num n => some n
+  | .name _ => none
+def operandName : Operand → Option (List Char)
+  | .name w => some w
+  | .num _ => none
+
+/-- The registers an expression names. -/
+def exprRegs : Expr → List (List Char)
+  | .lit _ => []
+  | .reg w => [w]
+  | .bin _ a b => exprRegs a ++ exprRegs b
+
+/-- The register operands a line names (an assignment contributes its target). -/
+def lineOperands : LineForm → List Operand
+  | .atom s => stmtOperands s
+  | .assign r _ => [r]
+  | .ifL r => [r]
+  | .whileL r => [r]
+  | _ => []
+
+/-- The numeric registers a line names in register position. -/
+def lineRegNums (f : LineForm) : List Nat := (lineOperands f).filterMap operandNum
+
+/-- The registers a line names by name in register position (operands and expression registers). -/
+def lineRegNames : LineForm → List (List Char)
+  | .assign r e => (operandName r).toList ++ exprRegs e
+  | f => (lineOperands f).filterMap operandName
+
+/-- The greatest numeric register the text names in register position. -/
+def maxRegNum (text : String) : Nat :=
+  ((lineForms text).flatMap lineRegNums).foldl max 0
+
+/-- The first register above every register named in register position: expression scratch lies here. -/
 def tempBase (text : String) : Reg :=
-  (regNames text).length + 1 + (regNames text).foldl (fun m w => max m ((natWord w).getD 0)) 0
+  (regNames text).length + 1 + maxRegNum text
 
 /-- The index of the line that closes the block opened before `j` (`d` blocks deep): the first `} else {` or
     `}` at depth zero. -/
@@ -296,12 +348,14 @@ def addrOfText (text : String) (l : Nat) : Nat :=
 /-- The line whose instruction form the instruction at address `pc` is, if it is one. -/
 def lineOfAddr (text : String) (pc : Nat) : Option Nat := ((placed text)[pc]?).bind Prod.snd
 
-/-- A line is read completely: it is empty, or a form whose fragment has every instruction (a bad line, an
-    unclosed block or a `} else {` or `}` without its opener has none). -/
+/-- A line is read completely: empty, or a form whose fragment has every instruction (a bad or unclosed
+    line has none); a jump/branch only where its target reaches an instruction. -/
 def lineReads (text : String) (fs : List LineForm) (sizes : List Nat) (i : Nat) (f : LineForm) : Bool :=
   match f with
   | .empty => true
   | .bad => false
+  | .atom (.jump t) => ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome
+  | .atom (.branch _ t) => ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome
   | .atom _ => true
   | .assign _ _ => true
   | .ifL _ => (lineFragment text fs (addrIn sizes) i f).all (·.1.isSome)
@@ -309,11 +363,15 @@ def lineReads (text : String) (fs : List LineForm) (sizes : List Nat) (i : Nat) 
   | .whileL _ => (lineFragment text fs (addrIn sizes) i f).all (·.1.isSome)
   | .endL => (lineFragment text fs (addrIn sizes) i f).all (·.1.isSome)
 
-/-- A text is well formed: it strips, its declarations are well formed, and every line past the header is
-    read completely (a header line is a bad line, which takes an address with no instruction). -/
+/-- A text is well formed: it strips, its declarations are well formed, every line past the header is read
+    completely, every declared entry reaches an instruction, and named/numeric registers are disjoint. -/
 def WellFormedText (text : String) : Prop :=
   (stripText? 0 text.toList).isSome ∧ DeclsWellFormed text ∧
-  ∀ i f, (lineForms text)[i]? = some f → i < headerLen text ∨
-    lineReads text (lineForms text) ((lineForms text).map (LineForm.size (regNames text) (tempBase text))) i f = true
+  (∀ i f, (lineForms text)[i]? = some f → i < headerLen text ∨
+    lineReads text (lineForms text) ((lineForms text).map (LineForm.size (regNames text) (tempBase text))) i f = true) ∧
+  (∀ c l, (c, l) ∈ entriesOfText text →
+    ((placed text)[addrOfText text l]?.bind Prod.fst).isSome = true) ∧
+  ∀ w ∈ (lineForms text).flatMap lineRegNames, ∀ n ∈ (lineForms text).flatMap lineRegNums,
+    elaborateOperand (regNames text) (.name w) ≠ n
 
 end Gabbro.Core.Ref

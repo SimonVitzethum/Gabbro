@@ -73,21 +73,37 @@ def stripText? : Nat → List Char → Option (List Char)
   | n + 3, '\n' :: r => do let r' ← stripText? (n + 3) r; return '\n' :: r'
   | n + 3, _ :: r => stripText? (n + 3) r
 
-/-- The words of a line. -/
-def wordsOf (line : List Char) : List (List Char) :=
-  splitChars (fun ch => ch == ' ' || ch == '\t' || ch == '\r') line
+/-- A character of a word. -/
+def isWordChar (ch : Char) : Bool :=
+  ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160)
 
-/-- The line is empty or a `declare` line whose second word is not `=` (so an assignment to a register named `declare` is code, not a declaration): it belongs to the header. -/
+/-- A separator character is whitespace, vertical tab, form feed or a non-breaking space, and never a
+    character of a word. -/
+def isSepChar (ch : Char) : Bool :=
+  !isWordChar ch && (ch.isWhitespace || ch.toNat = 11 || ch.toNat = 12 || ch.toNat = 160)
+
+/-- The words of a line, separated by separator characters. -/
+def wordsOf (line : List Char) : List (List Char) :=
+  splitChars isSepChar line
+
+/-- The line has the head of an assignment: one word before its first `=`, word/separator chars only. -/
+def isAssignHead (line : List Char) : Bool :=
+  line.contains '=' &&
+    (splitChars (fun ch => !isWordChar ch) (line.takeWhile (· != '='))).length == 1 &&
+    (line.takeWhile (· != '=')).all (fun ch => isWordChar ch || isSepChar ch)
+
+/-- The line is empty or a `declare` line that is not the head of an assignment (an assignment is code,
+    not a declaration, whatever its register is named): it belongs to the header. -/
 def headerLine (line : List Char) : Bool :=
-  match wordsOf line with
+  if isAssignHead line then false
+  else match wordsOf line with
   | w :: r :: _ => w == "declare".toList && !(r == "=".toList)
   | w :: _ => w == "declare".toList
   | [] => true
 
 /-- The letters of the first word of the line begin with `declare` in any case, whatever else it holds (a
-    mistyped declaration, or one whose words a character other than a space or a tab joins, as a non-breaking
-    space), or its first seven characters each are a character outside ASCII or the letter of `declare` there
-    in any case (a look-alike letter, as a Cyrillic `е`). -/
+    mistyped declaration), or its first seven characters each are a character outside ASCII or the letter of
+    `declare` there in any case (a look-alike letter, as a Cyrillic `е`). -/
 def declareLine (line : List Char) : Bool := match wordsOf line with
   | w :: _ => "declare".toList.isPrefixOf ((w.filter Char.isAlpha).map Char.toLower) ||
       (decide (7 ≤ w.length) && ((w.take 7).zip "declare".toList).all fun (a, b) => decide (127 < a.toNat) || a.toLower == b)
