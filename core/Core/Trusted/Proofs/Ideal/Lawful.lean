@@ -122,7 +122,8 @@ theorem implS_lawful {img : Gabbro.Core.S.SImage} {os : Gabbro.Core.S.Os} {hw : 
   · intro a b c h₁ h₂
     exact ⟨h₁.1.trans h₂.1, h₁.2.1.trans h₂.2.1, h₁.2.2.1.trans h₂.2.2.1, h₁.2.2.2.1.trans h₂.2.2.2.1,
       h₁.2.2.2.2.1.trans h₂.2.2.2.2.1, h₁.2.2.2.2.2.1.trans h₂.2.2.2.2.2.1,
-      h₁.2.2.2.2.2.2.1.trans h₂.2.2.2.2.2.2.1, h₁.2.2.2.2.2.2.2.trans h₂.2.2.2.2.2.2.2⟩
+      h₁.2.2.2.2.2.2.1.trans h₂.2.2.2.2.2.2.1, h₁.2.2.2.2.2.2.2.1.trans h₂.2.2.2.2.2.2.2.1,
+      h₁.2.2.2.2.2.2.2.2.trans h₂.2.2.2.2.2.2.2.2⟩
   · intro a b c h hd l u hs ha
     obtain ⟨e, rfl, hstep⟩ := hs
     obtain ⟨e₀, v₀, he₀, hstep₀, -⟩ := sstep_transport (equivS_symm h) hstep
