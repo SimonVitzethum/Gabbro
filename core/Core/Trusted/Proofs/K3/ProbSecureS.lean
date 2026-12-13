@@ -55,7 +55,8 @@ theorem reached_inv {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       rw [hpick] at hvalid_step
       rw [hw2]
       have hlast : S.lastS os (h ++ [A h]) = (A h).2 := by
-        simp only [S.lastS, List.getLast?_append, List.getLast?, Option.map_some, Option.getD_some]
+        simp only [S.lastS, List.getLast?_append, List.getLast?_singleton]
+        try rfl
       rw [hlast]
       refine ⟨?_, drawS_none _⟩
       rcases hvalid_step with ⟨-, hstate⟩ | ⟨e, -, hstep⟩
@@ -93,11 +94,19 @@ theorem coupling {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     rcases hstep'_cases with ⟨hwait2, hstate2⟩ | ⟨e', hevent2, hstep2⟩
   · exact Prod.ext (hwait1.trans hwait2.symm) (hstate1.trans hstate2.symm)
   · rw [hwait1, hevent2] at hview
-    simp only [S.viewS] at hview
-    cases e' <;> cases hview
+    have hsome : ∃ x, S.viewS (M0.simage p0) ℓ (some e') = some x := by
+      clear hview
+      cases e' <;> simp only [S.viewS] <;> split <;> exact ⟨_, rfl⟩
+    obtain ⟨x, hx⟩ := hsome
+    rw [hx] at hview
+    cases hview
   · rw [hevent1, hwait2] at hview
-    simp only [S.viewS] at hview
-    cases e <;> cases hview
+    have hsome : ∃ x, S.viewS (M0.simage p0) ℓ (some e) = some x := by
+      clear hview
+      cases e <;> simp only [S.viewS] <;> split <;> exact ⟨_, rfl⟩
+    obtain ⟨x, hx⟩ := hsome
+    rw [hx] at hview
+    cases hview
   · rw [hevent1, hevent2] at hview
     have hveq := viewS_inj hos hhw hinv hstep1 hstep2 hview
     exact Prod.ext (hevent1.trans ((congrArg some hveq.1).trans hevent2.symm)) hveq.2
