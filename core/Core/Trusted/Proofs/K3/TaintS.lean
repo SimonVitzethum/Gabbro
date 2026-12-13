@@ -69,11 +69,11 @@ theorem taintInv_zero : taintInv S.Taint.zero := by
   refine ⟨fun _ _ => rfl, fun _ => rfl, ?_, ?_, ?_, fun _ => rfl, fun _ => rfl,
     fun _ _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ => rfl⟩
   · intro k e he
-    exact absurd he (List.not_mem_nil e)
+    exact (List.not_mem_nil he).elim
   · intro k x hx
-    exact absurd hx (List.not_mem_nil x)
+    exact (List.not_mem_nil hx).elim
   · intro k x hx
-    exact absurd hx (List.not_mem_nil x)
+    exact (List.not_mem_nil hx).elim
 
 /-- Under the invariant, control labels and control answers vanish. -/
 theorem taintInv_pc {τ : S.Taint} (hτ : taintInv τ) (k : Nat) :
@@ -115,8 +115,8 @@ theorem taintInv_args {τ : S.Taint} (hτ : taintInv τ) (k : Nat) :
     rfl
 
 /-- One classified step preserves the taint invariant. -/
-theorem taintInv_step {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
-    {s : S.SState} {e : S.SEv} (hinv : p0Inv s) (hex : (s.threads 0).isSome = true)
+theorem taintInv_step {s : S.SState} {e : S.SEv} (hinv : p0Inv s)
+    (hex : (s.threads 0).isSome = true)
     (hclass : sClassP0 e) {τ : S.Taint} (hτ : taintInv τ) :
     taintInv (S.Taint.step (M0.simage p0) τ (s, e)) := by
   obtain ⟨hreg, hflag, hpcs, hbuf, hbufAns, hmem, hdur, hans, hflagAns, hmemAns, hdurAns,
@@ -129,19 +129,19 @@ theorem taintInv_step {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
           · first
             | (intro k' q; simp only [S.Taint.step, S.Taint.step0, ht0, hcode];
-                by_cases h1 : k' = 0 ∧ q = d <;> first | rw [if_pos h1] | rw [if_neg h1] <;>
-                first
+                by_cases h1 : k' = 0 ∧ q = d <;> (first | rw [if_pos h1] | rw [if_neg h1]) <;>
+                (first
                   | (show ((τ.pcs 0).filter (fun e => e.2.2.1 != some rip)).foldl
                       (fun l e => l ||| e.1) 0 = 0;
                       exact or_fold_zero _ _ (fun e he => (hpcs 0 e (List.mem_filter.mp he).1).1))
-                  | exact hreg k' q)
+                  | exact hreg k' q))
             | (intro k' q; simp only [S.Taint.step, S.Taint.step0, ht0, hcode];
-                by_cases h1 : k' = 0 ∧ q = d <;> first | rw [if_pos h1] | rw [if_neg h1] <;>
-                first
+                by_cases h1 : k' = 0 ∧ q = d <;> (first | rw [if_pos h1] | rw [if_neg h1]) <;>
+                (first
                   | (show ((τ.pcs 0).filter (fun e => e.2.2.1 != some rip)).flatMap
                       (fun e => e.2.1) = [];
                       exact flatMap_nil_of_forall _ _ (fun e he => (hpcs 0 e (List.mem_filter.mp he).1).2))
-                  | exact hans k' q)
+                  | exact hans k' q))
             | (intro k' e he; simp only [S.Taint.step, S.Taint.step0, ht0, hcode] at he;
                 by_cases hk' : k' = 0 <;> first
                   | (subst hk'; rw [if_pos rfl] at he; exact hpcs 0 e (List.mem_filter.mp he).1)
@@ -330,6 +330,7 @@ theorem taintInv_step {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
           τ'.ans = τ.ans → τ'.flagAns = τ.flagAns → τ'.memAns = τ.memAns →
           τ'.durAns = τ.durAns → τ'.taken = τ.taken → taintInv τ' := by
         intro τ' h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12
+        unfold taintInv
         rw [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12]
         exact ⟨hreg, hflag, hpcs, hbuf, hbufAns, hmem, hdur, hans, hflagAns, hmemAns, hdurAns,
           htaken⟩
@@ -389,10 +390,8 @@ theorem taintInv_step {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
         rfl
       · intro x
         simp only [S.Taint.step, S.Taint.step0, S.Taint.memAnsCrash, hdur_none]
-        rfl
       · intro x
         simp only [S.Taint.step, S.Taint.step0, S.Taint.memAnsCrash, hdur_none]
-        rfl
       · intro k' q
         simp only [S.Taint.step, S.Taint.step0]
         rfl
@@ -412,10 +411,10 @@ theorem taintInv_step {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
           | (intro x; simp only [S.Taint.step, S.Taint.step0]; exact hdurAns x)
           | (intro k' q; simp only [S.Taint.step, S.Taint.step0]; exact htaken k' q)
           | (intro x; simp only [S.Taint.step, S.Taint.step0]; by_cases hx : x = a <;>
-              first | rw [if_pos hx] | rw [if_neg hx] <;>
-              first | exact p0_partyLabel_zero party | exact hmem x)
+              (first | rw [if_pos hx] | rw [if_neg hx]) <;>
+              (first | exact p0_partyLabel_zero party | exact hmem x))
           | (intro x; simp only [S.Taint.step, S.Taint.step0]; by_cases hx : x = a <;>
-              first | rw [if_pos hx] | rw [if_neg hx] <;> first | rfl | exact hmemAns x)
+              (first | rw [if_pos hx] | rw [if_neg hx]) <;> (first | rfl | exact hmemAns x))
   | outsideRead party a =>
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         · first
@@ -483,6 +482,6 @@ theorem taintInv_take {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
           show taintInv ((tr.take (i + 1)).foldl (S.Taint.step (M0.simage p0)) S.Taint.zero)
           rw [htake, hi]
           simp only [Option.toList_some, List.foldl_append, List.foldl_cons, List.foldl_nil]
-          exact taintInv_step hos hinvst hexst hclass ih
+          exact taintInv_step hinvst hexst hclass ih
 
 end Gabbro.Core.Goal
