@@ -155,8 +155,10 @@ theorem xEr_guarantees {o : Gabbro.Core.Ref.Ctx → Bool} : ∀ j, j < guarantee
   · show Spatial xEr
     refine ⟨?_, spatialCompare_ofList _ _ rfl⟩
     intro i h e a d hi
-    rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
-    exact ⟨fun hw => (by cases hw), 1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, (by show (0:ℕ) < 0 + 1; omega)⟩
+    rcases xEr_cases i _ hi with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨rfl, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    refine ⟨fun hw => (by cases hw), 1, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, ?_, ?_⟩
+    · show (0:ℕ) < 0 + 1; omega
+    · omega
   · exact xEr_temporal
   · show Disjoint xEr
     intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne
