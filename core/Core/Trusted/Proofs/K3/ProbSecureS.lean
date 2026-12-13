@@ -97,7 +97,7 @@ theorem coupling {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     have hsome : ∃ x, S.viewS (M0.simage p0) ℓ (some e') = some x := by
       clear hview
       cases e' <;> simp only [S.viewS] <;> try split <;>
-        refine ⟨(S.viewS (M0.simage p0) ℓ (some e')).getD SEv.crash, ?_⟩ <;> rfl
+        refine ⟨(S.viewS (M0.simage p0) ℓ (some e')).getD SEv.crash, ?_⟩ <;> exact rfl
     obtain ⟨x, hx⟩ := hsome
     rw [hx] at hview
     cases hview
