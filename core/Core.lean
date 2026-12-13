@@ -303,5 +303,7 @@ public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.NoiseExec
 public import Core.Trusted.Proofs.K3.NoiseB
+public import Core.Trusted.Proofs.K3.GateB
+public import Core.Trusted.Proofs.K3.GateB2
 
 #check_core

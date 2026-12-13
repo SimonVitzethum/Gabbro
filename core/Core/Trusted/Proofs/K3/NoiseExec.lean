@@ -168,7 +168,8 @@ theorem mem4_no_writeBack {evs : List Ev}
 /-- No event of the four gate events synchronises: there is no access reading a write, no handoff
     shape, no spawn, end or forced exit. -/
 theorem mem4_no_sw {evs : List Ev}
-    (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = noiseEvN ∨ e = tickEvN ∨ e = touchEvN) :
+    (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e →
+      e = sendEvN ∨ e = noiseEvN ∨ e = tickEvN ∨ e = touchEvN) :
     ∀ i j, ¬ Sw (Execution.ofList evs (fun _ => 0) none) i j := by
   intro i j hsw
   have hnoA : ∀ {k : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Nat},
@@ -244,7 +245,8 @@ theorem mem4_mca {evs : List Ev}
     or crash occurs, so every runtime clause is vacuous, and the sequentially consistent order is
     the index order. -/
 theorem mem4_runtime {evs : List Ev}
-    (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = noiseEvN ∨ e = tickEvN ∨ e = touchEvN) :
+    (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e →
+      e = sendEvN ∨ e = noiseEvN ∨ e = tickEvN ∨ e = touchEvN) :
     Runtime (Execution.ofList evs (fun _ => 0) none) := by
   have hnoAlloc : ∀ {k : Nat} {c b s g o l p du : Nat} {kk : CellKind}
       {ly : Nat → Option (Nat × Nat)},
