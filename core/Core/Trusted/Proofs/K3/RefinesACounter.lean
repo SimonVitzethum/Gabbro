@@ -148,11 +148,9 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
     have hlaw := IdealRun.impl_lawful (M := M0) (p := p0) (h := h)
     exact hlaw.2.2.2.1 0 (hlaw.2.1 hequiv) hdone3
   have huarch : t'.uarch 0 = s3.uarch 0 := congrFun hequiv.1.2.2.1 0
-  have hLnObs : some (noiseLabel 0 1) ∈ obs := by
-    have h1 : some (noiseLabel 0 1) ∈ obs.filter (impl M0 p0 h).visible := by
-      rw [hvis]
-      exact List.mem_cons_of_mem _ List.mem_cons_self
-    exact (List.mem_filter.mp h1).1
+  have hLnFilt : some (noiseLabel 0 1) ∈ obs.filter (impl M0 p0 h).visible := by
+    rw [hvis]
+    exact List.mem_cons_of_mem _ List.mem_cons_self
   match hrun with
   | .nil s hn =>
     simp only [List.filter_nil, List.length_nil] at hlen2
@@ -194,7 +192,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
       · subst hls
         exact match rest with
         | .nil s hn => by
-          have hcalc : ((([some sendLabel, some jumpLabel].filter
+          have hcalc : (((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                 (impl M0 p0 h).shown) ++ []).filter
               (impl M0 p0 h).visible).length = 1 := rfl
           have h12 : (1 : Nat) = 2 := hcalc.symm.trans hlen2
@@ -212,6 +210,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
               have hu2eq := (implStep_p0_class hf hc hu2 hstepE2).2.2.2.2.1 0 1 rfl
               have hu2val : s.uarch 0 = 1 := by
                 rw [hu2eq]
+                show (upd u.uarch 0 1) 0 = 1
                 exact updAtSelf _ _ _
               rw [hu2val, hs3uarch0] at huarch
               cases huarch
@@ -230,10 +229,10 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                       (List.mem_append_left _ (List.mem_filter.mpr ⟨List.mem_cons_self, hs⟩))))
                   hmem
                 subst hlEq3
-                have hcalc : ((([some sendLabel, some jumpLabel].filter
+                have hcalc : (((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                       (impl M0 p0 h).shown) ++
-                    (([some (noiseLabel 0 1)].filter (impl M0 p0 h).shown) ++
-                      (([some (noiseLabel 0 1)].filter (impl M0 p0 h).shown) ++ os3))).filter
+                    ((([some (noiseLabel 0 1)] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++
+                      ((([some (noiseLabel 0 1)] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++ os3))).filter
                     (impl M0 p0 h).visible).length =
                     3 + (os3.filter (impl M0 p0 h).visible).length := by
                   simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
@@ -257,10 +256,10 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   ⟨hls3, hpcu3, hu3⟩ | ⟨hls3, hpcu3, hu3⟩
                 · exact not_done_p0 hf hc hu3 hpcu3 hdoneU3
                 · subst hls3
-                  have hcalc : ((([some sendLabel, some jumpLabel].filter
+                  have hcalc : (((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                         (impl M0 p0 h).shown) ++
-                      (([some (noiseLabel 0 1)].filter (impl M0 p0 h).shown) ++
-                        (([some sendLabel, some jumpLabel].filter
+                      ((([some (noiseLabel 0 1)] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++
+                        ((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                           (impl M0 p0 h).shown) ++ os3))).filter
                       (impl M0 p0 h).visible).length =
                       3 + (os3.filter (impl M0 p0 h).visible).length := by
@@ -289,10 +288,10 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
               rcases seg_cases hf hc hup.path hu2inv hpcu2 hne3 hvc13 hmemSeg3 with
                 ⟨hls3, hpcu3, hu3⟩ | ⟨hls3, hpcu3, hu3⟩
               · subst hls3
-                have hcalc : ((([some sendLabel, some jumpLabel].filter
+                have hcalc : (((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                       (impl M0 p0 h).shown) ++
-                    (([some (noiseLabel 0 1)].filter (impl M0 p0 h).shown) ++
-                      (([some sendLabel].filter (impl M0 p0 h).shown) ++ os3))).filter
+                    ((([some (noiseLabel 0 1)] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++
+                      ((([some sendLabel] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++ os3))).filter
                     (impl M0 p0 h).visible).length =
                     3 + (os3.filter (impl M0 p0 h).visible).length := by
                   simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
@@ -302,10 +301,10 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   hcalc.symm.trans hlen2
                 omega
               · subst hls3
-                have hcalc : ((([some sendLabel, some jumpLabel].filter
+                have hcalc : (((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                       (impl M0 p0 h).shown) ++
-                    (([some (noiseLabel 0 1)].filter (impl M0 p0 h).shown) ++
-                      (([some sendLabel, some jumpLabel].filter
+                    ((([some (noiseLabel 0 1)] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++
+                      ((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                         (impl M0 p0 h).shown) ++ os3))).filter
                     (impl M0 p0 h).visible).length =
                     3 + (os3.filter (impl M0 p0 h).visible).length := by
@@ -330,9 +329,9 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
               ⟨hls2, hpcu2, hu3⟩ | ⟨hls2, hpcu2, hu3⟩
             · exact not_done_p0 hf hc hu3 hpcu2 hdoneU2
             · subst hls2
-              have hcalc : ((([some sendLabel, some jumpLabel].filter
+              have hcalc : (((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                     (impl M0 p0 h).shown) ++
-                  (([some sendLabel, some jumpLabel].filter
+                  ((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                     (impl M0 p0 h).shown) ++ os2)).filter
                   (impl M0 p0 h).visible).length =
                   2 + (os2.filter (impl M0 p0 h).visible).length := by
@@ -342,23 +341,35 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
               have h12 : 2 + (os2.filter (impl M0 p0 h).visible).length = 2 :=
                 hcalc.symm.trans hlen2
               have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
-              have hLnOs2 : some (noiseLabel 0 1) ∈ os2 := by
-                have h1 : some (noiseLabel 0 1) ∈ obs := hLnObs
-                simp only [hshownLsLj] at h1
-                simp only [List.mem_append, List.mem_cons, List.mem_singleton] at h1
-                rcases h1 with h1 | h1 | h1
-                · simp only [sendLabel, noiseLabel] at h1
-                  injection h1 with h1a
-                  have hfst := congrArg Prod.fst h1a
-                  cases hfst
-                · simp only [sendLabel, noiseLabel] at h1
-                  injection h1 with h1a
-                  have hfst := congrArg Prod.fst h1a
-                  cases hfst
-                · exact h1
-              have hmem3 : some (noiseLabel 0 1) ∈ os2.filter (impl M0 p0 h).visible :=
-                List.mem_filter.mpr ⟨hLnOs2, impl_visible_noise⟩
-              have hpos := List.length_pos_of_mem hmem3
+              have hLnFilt2 : some (noiseLabel 0 1) ∈
+                  os2.filter (impl M0 p0 h).visible := by
+                have hcalc2 : ((([some sendLabel, some jumpLabel] :
+                        List (Option (impl M0 p0 h).Label)).filter
+                      (impl M0 p0 h).shown ++
+                    (([some sendLabel, some jumpLabel] :
+                        List (Option (impl M0 p0 h).Label)).filter
+                      (impl M0 p0 h).shown ++ os2)).filter
+                    (impl M0 p0 h).visible =
+                    [some sendLabel, some sendLabel] ++
+                      os2.filter (impl M0 p0 h).visible := rfl
+                have h2 : some (noiseLabel 0 1) ∈
+                    [some sendLabel, some sendLabel] ++
+                      os2.filter (impl M0 p0 h).visible :=
+                  Eq.mp (congrArg (fun l : List (Option (impl M0 p0 h).Label) =>
+                    some (noiseLabel 0 1) ∈ l.filter (impl M0 p0 h).visible) hcalc2) hLnFilt
+                rcases List.mem_append.mp h2 with h2 | h2
+                · simp only [List.mem_cons, List.mem_singleton] at h2
+                  rcases h2 with h2 | h2
+                  · simp only [sendLabel, noiseLabel] at h2
+                    injection h2 with h2a
+                    have hfst := congrArg Prod.fst h2a
+                    cases hfst
+                  · simp only [sendLabel, noiseLabel] at h2
+                    injection h2 with h2a
+                    have hfst := congrArg Prod.fst h2a
+                    cases hfst
+                · exact h2
+              have hpos := List.length_pos_of_mem hLnFilt2
               omega
         | .part hunits2 hne2 hc2 rest2 => by
           rename_i c2 u2 ls2 os2
@@ -374,9 +385,9 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
           rcases seg_cases hf hc hup.path hu2 hpcu hne2 hvc12 hmemSeg2 with
             ⟨hls2, hpcu2, hu3⟩ | ⟨hls2, hpcu2, hu3⟩
           · subst hls2
-            have hcalc : ((([some sendLabel, some jumpLabel].filter
+            have hcalc : (((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                   (impl M0 p0 h).shown) ++
-                (([some sendLabel].filter (impl M0 p0 h).shown) ++ os2)).filter
+                ((([some sendLabel] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) ++ os2)).filter
                 (impl M0 p0 h).visible).length =
                 2 + (os2.filter (impl M0 p0 h).visible).length := by
               simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
@@ -385,28 +396,39 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
             have h12 : 2 + (os2.filter (impl M0 p0 h).visible).length = 2 :=
               hcalc.symm.trans hlen2
             have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
-            have hLnOs2 : some (noiseLabel 0 1) ∈ os2 := by
-              have h1 : some (noiseLabel 0 1) ∈ obs := hLnObs
-              simp only [hshownLsLj, hshownLs] at h1
-              simp only [List.mem_append, List.mem_cons, List.mem_singleton] at h1
-              rcases h1 with h1 | h1 | h1
-              · simp only [sendLabel, noiseLabel] at h1
-                injection h1 with h1a
-                have hfst := congrArg Prod.fst h1a
-                cases hfst
-              · simp only [sendLabel, noiseLabel] at h1
-                injection h1 with h1a
-                have hfst := congrArg Prod.fst h1a
-                cases hfst
-              · exact h1
-            have hmem3 : some (noiseLabel 0 1) ∈ os2.filter (impl M0 p0 h).visible :=
-              List.mem_filter.mpr ⟨hLnOs2, impl_visible_noise⟩
-            have hpos := List.length_pos_of_mem hmem3
+            have hLnFilt2 : some (noiseLabel 0 1) ∈
+                os2.filter (impl M0 p0 h).visible := by
+              have hcalc2 : ((([some sendLabel, some jumpLabel] :
+                      List (Option (impl M0 p0 h).Label)).filter
+                    (impl M0 p0 h).shown ++
+                  (([some sendLabel] : List (Option (impl M0 p0 h).Label)).filter
+                    (impl M0 p0 h).shown ++ os2)).filter
+                  (impl M0 p0 h).visible =
+                  [some sendLabel, some sendLabel] ++
+                    os2.filter (impl M0 p0 h).visible := rfl
+              have h2 : some (noiseLabel 0 1) ∈
+                  [some sendLabel, some sendLabel] ++
+                    os2.filter (impl M0 p0 h).visible :=
+                Eq.mp (congrArg (fun l : List (Option (impl M0 p0 h).Label) =>
+                  some (noiseLabel 0 1) ∈ l.filter (impl M0 p0 h).visible) hcalc2) hLnFilt
+              rcases List.mem_append.mp h2 with h2 | h2
+              · simp only [List.mem_cons, List.mem_singleton] at h2
+                rcases h2 with h2 | h2
+                · simp only [sendLabel, noiseLabel] at h2
+                  injection h2 with h2a
+                  have hfst := congrArg Prod.fst h2a
+                  cases hfst
+                · simp only [sendLabel, noiseLabel] at h2
+                  injection h2 with h2a
+                  have hfst := congrArg Prod.fst h2a
+                  cases hfst
+              · exact h2
+            have hpos := List.length_pos_of_mem hLnFilt2
             omega
           · subst hls2
-            have hcalc : ((([some sendLabel, some jumpLabel].filter
+            have hcalc : (((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                   (impl M0 p0 h).shown) ++
-                (([some sendLabel, some jumpLabel].filter
+                ((([some sendLabel, some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter
                   (impl M0 p0 h).shown) ++ os2)).filter
                 (impl M0 p0 h).visible).length =
                 2 + (os2.filter (impl M0 p0 h).visible).length := by
@@ -416,23 +438,35 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
             have h12 : 2 + (os2.filter (impl M0 p0 h).visible).length = 2 :=
               hcalc.symm.trans hlen2
             have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
-            have hLnOs2 : some (noiseLabel 0 1) ∈ os2 := by
-              have h1 : some (noiseLabel 0 1) ∈ obs := hLnObs
-              simp only [hshownLsLj] at h1
-              simp only [List.mem_append, List.mem_cons, List.mem_singleton] at h1
-              rcases h1 with h1 | h1 | h1
-              · simp only [sendLabel, noiseLabel] at h1
-                injection h1 with h1a
-                have hfst := congrArg Prod.fst h1a
-                cases hfst
-              · simp only [sendLabel, noiseLabel] at h1
-                injection h1 with h1a
-                have hfst := congrArg Prod.fst h1a
-                cases hfst
-              · exact h1
-            have hmem3 : some (noiseLabel 0 1) ∈ os2.filter (impl M0 p0 h).visible :=
-              List.mem_filter.mpr ⟨hLnOs2, impl_visible_noise⟩
-            have hpos := List.length_pos_of_mem hmem3
+            have hLnFilt2 : some (noiseLabel 0 1) ∈
+                os2.filter (impl M0 p0 h).visible := by
+              have hcalc2 : ((([some sendLabel, some jumpLabel] :
+                      List (Option (impl M0 p0 h).Label)).filter
+                    (impl M0 p0 h).shown ++
+                  (([some sendLabel, some jumpLabel] :
+                      List (Option (impl M0 p0 h).Label)).filter
+                    (impl M0 p0 h).shown ++ os2)).filter
+                  (impl M0 p0 h).visible =
+                  [some sendLabel, some sendLabel] ++
+                    os2.filter (impl M0 p0 h).visible := rfl
+              have h2 : some (noiseLabel 0 1) ∈
+                  [some sendLabel, some sendLabel] ++
+                    os2.filter (impl M0 p0 h).visible :=
+                Eq.mp (congrArg (fun l : List (Option (impl M0 p0 h).Label) =>
+                  some (noiseLabel 0 1) ∈ l.filter (impl M0 p0 h).visible) hcalc2) hLnFilt
+              rcases List.mem_append.mp h2 with h2 | h2
+              · simp only [List.mem_cons, List.mem_singleton] at h2
+                rcases h2 with h2 | h2
+                · simp only [sendLabel, noiseLabel] at h2
+                  injection h2 with h2a
+                  have hfst := congrArg Prod.fst h2a
+                  cases hfst
+                · simp only [sendLabel, noiseLabel] at h2
+                  injection h2 with h2a
+                  have hfst := congrArg Prod.fst h2a
+                  cases hfst
+              · exact h2
+            have hpos := List.length_pos_of_mem hLnFilt2
             omega
   | .part hunits hne hcnot rest =>
     rename_i c u ls os
