@@ -65,8 +65,9 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
           obtain ⟨-, -, -, hbuf0, -, -, -, -, -, -, -⟩ := hinv.2.1 t hk
           obtain (⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ |
             ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩) := p0_simage_code_cases t.rip i hcode
-          · obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
-              transfer_exec_mov heq hk htu hteq hcode hdone hblocked hbuf0 hexec
+          · cases hexec
+            obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
+              transfer_exec_mov heq hk htu hteq hcode hdone hblocked hbuf0 (S.Exec.movRI _ _)
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
               ih hinv_mid hout_tail heq_next
             refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
@@ -80,114 +81,14 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                 behaviour_cons (img := M0.simage p0) (s := s) (e := .exec 0 t.rip)
                   (tr := rest) (c := c), hbeh c]
               congr 1
-              exact hterm rest tr' c
-            · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
-                  (fun k r v h => by cases h) (fun party a v h => by cases h),
-                envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
-                  (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
-          · obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
-              transfer_exec_mov heq hk htu hteq hcode hdone hblocked hbuf0 hexec
-            obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
-              ih hinv_mid hout_tail heq_next
-            refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
-            · intro e he
-              rcases List.mem_cons.1 he with rfl | he
-              · exact Or.inl ⟨0, u.rip, rfl⟩
-              · exact hform e he
-            · intro c
-              rw [behaviour_cons (img := M0.simage p0) (s := s0') (e := .exec 0 u.rip)
-                  (tr := tr') (c := c),
-                behaviour_cons (img := M0.simage p0) (s := s) (e := .exec 0 t.rip)
-                  (tr := rest) (c := c), hbeh c]
-              congr 1
-              exact hterm rest tr' c
-            · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
-                  (fun k r v h => by cases h) (fun party a v h => by cases h),
-                envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
-                  (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
-          · obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
-              transfer_exec_mov heq hk htu hteq hcode hdone hblocked hbuf0 hexec
-            obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
-              ih hinv_mid hout_tail heq_next
-            refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
-            · intro e he
-              rcases List.mem_cons.1 he with rfl | he
-              · exact Or.inl ⟨0, u.rip, rfl⟩
-              · exact hform e he
-            · intro c
-              rw [behaviour_cons (img := M0.simage p0) (s := s0') (e := .exec 0 u.rip)
-                  (tr := tr') (c := c),
-                behaviour_cons (img := M0.simage p0) (s := s) (e := .exec 0 t.rip)
-                  (tr := rest) (c := c), hbeh c]
-              congr 1
-              exact hterm rest tr' c
-            · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
-                  (fun k r v h => by cases h) (fun party a v h => by cases h),
-                envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
-                  (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
-          · obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
-              transfer_exec_mov heq hk htu hteq hcode hdone hblocked hbuf0 hexec
-            obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
-              ih hinv_mid hout_tail heq_next
-            refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
-            · intro e he
-              rcases List.mem_cons.1 he with rfl | he
-              · exact Or.inl ⟨0, u.rip, rfl⟩
-              · exact hform e he
-            · intro c
-              rw [behaviour_cons (img := M0.simage p0) (s := s0') (e := .exec 0 u.rip)
-                  (tr := tr') (c := c),
-                behaviour_cons (img := M0.simage p0) (s := s) (e := .exec 0 t.rip)
-                  (tr := rest) (c := c), hbeh c]
-              congr 1
-              exact hterm rest tr' c
-            · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
-                  (fun k r v h => by cases h) (fun party a v h => by cases h),
-                envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
-                  (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
-          · obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
-              transfer_exec_mov heq hk htu hteq hcode hdone hblocked hbuf0 hexec
-            obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
-              ih hinv_mid hout_tail heq_next
-            refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
-            · intro e he
-              rcases List.mem_cons.1 he with rfl | he
-              · exact Or.inl ⟨0, u.rip, rfl⟩
-              · exact hform e he
-            · intro c
-              rw [behaviour_cons (img := M0.simage p0) (s := s0') (e := .exec 0 u.rip)
-                  (tr := tr') (c := c),
-                behaviour_cons (img := M0.simage p0) (s := s) (e := .exec 0 t.rip)
-                  (tr := rest) (c := c), hbeh c]
-              congr 1
-              exact hterm rest tr' c
-            · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
-                  (fun k r v h => by cases h) (fun party a v h => by cases h),
-                envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
-                  (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
-          · obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
-              transfer_exec_mov heq hk htu hteq hcode hdone hblocked hbuf0 hexec
-            obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
-              ih hinv_mid hout_tail heq_next
-            refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
-            · intro e he
-              rcases List.mem_cons.1 he with rfl | he
-              · exact Or.inl ⟨0, u.rip, rfl⟩
-              · exact hform e he
-            · intro c
-              rw [behaviour_cons (img := M0.simage p0) (s := s0') (e := .exec 0 u.rip)
-                  (tr := tr') (c := c),
-                behaviour_cons (img := M0.simage p0) (s := s) (e := .exec 0 t.rip)
-                  (tr := rest) (c := c), hbeh c]
-              congr 1
-              exact hterm rest tr' c
+              exact congrArg Option.toList (hterm rest tr' c)
             · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
                   (fun k r v h => by cases h) (fun party a v h => by cases h),
                 envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
                   (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
           · cases hexec
-          · obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
-              transfer_exec_jmp heq hk htu hteq hcode hdone hblocked hbuf0 hexec
+            obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
+              transfer_exec_mov heq hk htu hteq hcode hdone hblocked hbuf0 (S.Exec.movRI _ _)
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
               ih hinv_mid hout_tail heq_next
             refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
@@ -201,7 +102,113 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                 behaviour_cons (img := M0.simage p0) (s := s) (e := .exec 0 t.rip)
                   (tr := rest) (c := c), hbeh c]
               congr 1
-              exact hterm rest tr' c
+              exact congrArg Option.toList (hterm rest tr' c)
+            · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
+                  (fun k r v h => by cases h) (fun party a v h => by cases h),
+                envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
+                  (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
+          · cases hexec
+            obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
+              transfer_exec_mov heq hk htu hteq hcode hdone hblocked hbuf0 (S.Exec.movRI _ _)
+            obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
+              ih hinv_mid hout_tail heq_next
+            refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
+            · intro e he
+              rcases List.mem_cons.1 he with rfl | he
+              · exact Or.inl ⟨0, u.rip, rfl⟩
+              · exact hform e he
+            · intro c
+              rw [behaviour_cons (img := M0.simage p0) (s := s0') (e := .exec 0 u.rip)
+                  (tr := tr') (c := c),
+                behaviour_cons (img := M0.simage p0) (s := s) (e := .exec 0 t.rip)
+                  (tr := rest) (c := c), hbeh c]
+              congr 1
+              exact congrArg Option.toList (hterm rest tr' c)
+            · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
+                  (fun k r v h => by cases h) (fun party a v h => by cases h),
+                envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
+                  (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
+          · cases hexec
+            obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
+              transfer_exec_mov heq hk htu hteq hcode hdone hblocked hbuf0 (S.Exec.movRI _ _)
+            obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
+              ih hinv_mid hout_tail heq_next
+            refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
+            · intro e he
+              rcases List.mem_cons.1 he with rfl | he
+              · exact Or.inl ⟨0, u.rip, rfl⟩
+              · exact hform e he
+            · intro c
+              rw [behaviour_cons (img := M0.simage p0) (s := s0') (e := .exec 0 u.rip)
+                  (tr := tr') (c := c),
+                behaviour_cons (img := M0.simage p0) (s := s) (e := .exec 0 t.rip)
+                  (tr := rest) (c := c), hbeh c]
+              congr 1
+              exact congrArg Option.toList (hterm rest tr' c)
+            · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
+                  (fun k r v h => by cases h) (fun party a v h => by cases h),
+                envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
+                  (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
+          · cases hexec
+            obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
+              transfer_exec_mov heq hk htu hteq hcode hdone hblocked hbuf0 (S.Exec.movRI _ _)
+            obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
+              ih hinv_mid hout_tail heq_next
+            refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
+            · intro e he
+              rcases List.mem_cons.1 he with rfl | he
+              · exact Or.inl ⟨0, u.rip, rfl⟩
+              · exact hform e he
+            · intro c
+              rw [behaviour_cons (img := M0.simage p0) (s := s0') (e := .exec 0 u.rip)
+                  (tr := tr') (c := c),
+                behaviour_cons (img := M0.simage p0) (s := s) (e := .exec 0 t.rip)
+                  (tr := rest) (c := c), hbeh c]
+              congr 1
+              exact congrArg Option.toList (hterm rest tr' c)
+            · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
+                  (fun k r v h => by cases h) (fun party a v h => by cases h),
+                envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
+                  (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
+          · cases hexec
+            obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
+              transfer_exec_mov heq hk htu hteq hcode hdone hblocked hbuf0 (S.Exec.movRI _ _)
+            obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
+              ih hinv_mid hout_tail heq_next
+            refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
+            · intro e he
+              rcases List.mem_cons.1 he with rfl | he
+              · exact Or.inl ⟨0, u.rip, rfl⟩
+              · exact hform e he
+            · intro c
+              rw [behaviour_cons (img := M0.simage p0) (s := s0') (e := .exec 0 u.rip)
+                  (tr := tr') (c := c),
+                behaviour_cons (img := M0.simage p0) (s := s) (e := .exec 0 t.rip)
+                  (tr := rest) (c := c), hbeh c]
+              congr 1
+              exact congrArg Option.toList (hterm rest tr' c)
+            · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
+                  (fun k r v h => by cases h) (fun party a v h => by cases h),
+                envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
+                  (fun k r v h => by cases h) (fun party a v h => by cases h), henv]
+          · cases hexec
+          · cases hexec
+            obtain ⟨s'_next, hstep', heq_next, hterm⟩ :=
+              transfer_exec_jmp heq hk htu hteq hcode hdone hblocked hbuf0 (S.Exec.jmp 0)
+            obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
+              ih hinv_mid hout_tail heq_next
+            refine ⟨(s0', .exec 0 u.rip) :: tr', s1', S.SRun.cons hstep' hrun', heq1, ?_, ?_, ?_⟩
+            · intro e he
+              rcases List.mem_cons.1 he with rfl | he
+              · exact Or.inl ⟨0, u.rip, rfl⟩
+              · exact hform e he
+            · intro c
+              rw [behaviour_cons (img := M0.simage p0) (s := s0') (e := .exec 0 u.rip)
+                  (tr := tr') (c := c),
+                behaviour_cons (img := M0.simage p0) (s := s) (e := .exec 0 t.rip)
+                  (tr := rest) (c := c), hbeh c]
+              congr 1
+              exact congrArg Option.toList (hterm rest tr' c)
             · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
                   (fun k r v h => by cases h) (fun party a v h => by cases h),
                 envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
@@ -237,7 +244,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               behaviour_cons (img := M0.simage p0) (s := s)
                 (e := .call 0 (t.reg .rax) t.args r []) (tr := rest) (c := c), hbeh c]
             congr 1
-            exact hterm rest tr' c
+            exact congrArg Option.toList (hterm rest tr' c)
           · rw [envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
                 (fun k r v h => by cases h) (fun party a v h => by cases h),
               envSeq_cons_none (fun h => by cases h) (fun a v h => by cases h)
@@ -271,7 +278,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               behaviour_cons (img := M0.simage p0) (s := s) (e := .crash) (tr := rest) (c := c),
               hbeh c]
             congr 1
-            exact hterm rest tr' c
+            exact congrArg Option.toList (hterm rest tr' c)
           · have h1 : S.envSeq ((s0', .crash) :: tr') = .crash :: S.envSeq tr' := by
               simp only [S.envSeq, List.filterMap_cons, Option.toList_some]
             have h2 : S.envSeq ((s, .crash) :: rest) = .crash :: S.envSeq rest := by
