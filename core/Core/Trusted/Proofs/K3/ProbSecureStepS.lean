@@ -331,19 +331,23 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       | call k' n' args' r' ps' =>
           obtain ⟨hk0, hn1, hps, -, -, -, -⟩ := hclass
           obtain ⟨hk0', hn1', hps', -, -, -, -⟩ := hclass'
-          subst hn1
-          subst hn1'
-          have hin : (M0.simage p0).io.input 1 args = none := congrFun p0_io_one.2.1 args
-          have hin' : (M0.simage p0).io.input 1 args' = none := congrFun p0_io_one.2.1 args'
+          have hin : (M0.simage p0).io.input n args = none := by
+            rw [hn1]
+            exact congrFun p0_io_one.2.1 args
+          have hin' : (M0.simage p0).io.input n' args' = none := by
+            rw [hn1']
+            exact congrFun p0_io_one.2.1 args'
           simp only [S.viewS, hin, hin', Option.isNone_none, ↓reduceIte, Option.some.injEq,
             Prod.mk.injEq] at hv
           obtain ⟨rfl, -, rfl, rfl⟩ := hv
           subst hk0
           subst hps
-          induction hstep with
+          cases hstep with
           | call hk1 hdone1 hcode1 _ _ _ _ _ _ _ =>
               rename_i t1 r1
-              induction hstep' with
+              generalize hrax2 : r1.reg .rax = rax2
+              rw [hrax2] at hstep'
+              cases hstep' with
               | call hk2 hdone2 hcode2 _ _ _ _ _ _ _ =>
                   rename_i t2 r2
                   rw [hk1] at hk2
@@ -429,7 +433,7 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           cases hstep with
           | spec hk1 hdone1 hblocked1 htrans1 =>
               rename_i t1
-              induction hstep' with
+              cases hstep' with
               | spec hk2 hdone2 hblocked2 htrans2 =>
                   rename_i t2
                   rw [hk1] at hk2
