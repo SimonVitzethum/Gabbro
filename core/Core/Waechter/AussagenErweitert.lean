@@ -79,7 +79,7 @@ private meta def strukturScan (env : Environment) (erlaubt : Std.HashSet (Name Ã
           match propWertig with
           | none =>
             found := found.push
-              s!"Regel S: structure {s} in module {moduleName env s} has the field {f} whose type could not be scanned within the depth bound{grund}"
+              s!"Regel S: structure {s} in module {moduleName env s} has the field {f} whose type exceeds the depth bound of the proposition test{grund}"
           | some true =>
             if !erlaubt.contains (s, f) then
               found := found.push

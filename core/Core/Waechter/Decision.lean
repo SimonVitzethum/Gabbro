@@ -2,6 +2,7 @@ module
 public meta import Lean
 meta import Lean.Elab.Task
 public meta import Core.Waechter.Dependencies
+public meta import Core.Waechter.Table.DataDecisions
 
 open Lean Meta
 
@@ -101,6 +102,7 @@ private meta def dataDecisionErrors (proofs : Array (Name × Array Expr)) : Meta
   let mut errors := #[]
   let mut tested : Std.HashMap Expr Bool := {}
   for (name, goals) in proofs do
+    if dataDecisionAllowlist.contains name then continue
     for goal in goals do
       if goal.hasLooseBVars || goal.hasFVar || goal.hasMVar then continue
       let allowed ← match tested[goal]? with

@@ -3,6 +3,7 @@ public meta import Lean
 public meta import Core.Waechter.Package
 public meta import Core.Waechter.Table.EqnLemma
 public meta import Core.Waechter.Table.EmbeddedProofs
+public meta import Core.Waechter.Table.Generated
 meta import all Lean.Util.CollectAxioms
 
 open Lean
@@ -91,20 +92,6 @@ public meta def coreDeclarations (env : Environment) : Array Name := Id.run do
       names := names ++ data.constNames
   return names.qsort Name.lt
 
-/-- The last components Lean itself generates: the auxiliary declarations of `mkAuxDeclName`
-    (`_proof_<n>`, `_aux_<n>`), the unfold helpers (`_unfold`, the smart-unfolding `_sunfold`,
-    the well-founded-recursion match arg pusher `_arg_pusher`), the matcher definitions
-    (`match_<n>`), and the fixed suffixes of structures and inductives. Only the last component
-    counts: a `_private` component (the prefix of every private declaration) or any other
-    underscore component elsewhere in the name exempts nothing, so a private theorem or a
-    proof-valued private definition in tier 1 is caught exactly like a public one. -/
-private meta def generatedLastComponent (p : String) : Bool :=
-  p == "_unfold" || p == "_sunfold" || p == "_arg_pusher" || p == "_flat_ctor" ||
-    p == "_unsafe_rec" || p == "_f" ||
-    auxNumbered "_proof_" p || auxNumbered "_aux_" p || auxNumbered "match_" p ||
-    auxNumbered "_sparseCasesOn_" p ||
-    ["injEq", "inj", "noConfusion", "sizeOf_spec", "brecOn", "below", "ofNat_ctorIdx"].contains p
-
 /-- Names Lean registers as generated itself, which a user cannot forge: projections,
     auxiliary recursors and no-confusion constructions. Equation lemmas are decided by
     `isGeneratedEquationLemma`. Macro scopes never exempt a declaration in the tier-1
@@ -112,62 +99,6 @@ private meta def generatedLastComponent (p : String) : Bool :=
     and type head verify it as generated apparatus (`verifiedGenerated`). -/
 private meta def registeredGeneratedName (env : Environment) (name : Name) : Bool :=
   env.isProjectionFn name || isAuxRecursor env name || isNoConfusion env name
-
-/-- A name that only looks generated: its last component is a generated suffix, or a component before it
-    starts with `_` (other than `_private`). A user can write such a name, so it counts as generated only for
-    a declaration without source ranges (`tier1ProofErrors` checks that). -/
-private meta def generatedLookingName (name : Name) : Bool :=
-  let parts := name.eraseMacroScopes.toString.splitOn "."
-  let last := parts.getLast?.getD ""
-  let parent := (parts.dropLast).getLast?.getD ""
-  generatedLastComponent last || (last == "eq" && (parent == "brecOn" || parent == "below")) ||
-    (parts.dropLast).any (fun q => q.startsWith "_" && q != "_private")
-
-/-- Typed evidence that a range-less declaration is Lean-generated apparatus of a tier-1
-    definition, not a user declaration hiding behind a generated-looking name: the parent
-    declaration the name hangs from exists with the kind Lean generates it under
-    (injectivity/size specifications over a constructor, matchers and unfold helpers over
-    a definition in the same module), the elaborated type carries the generated head, and
-    the name carries no macro scopes — except the `match_on_same_ctor` matcher auxiliaries
-    Lean generates with hygiene scopes over a definition in the same module (measured:
-    four in tier 1). Range-lessness itself is checked by the caller. -/
-private meta def verifiedGenerated (env : Environment) (name : Name) (info : ConstantInfo) : Bool :=
-  let last := match name with | .str _ s => s | _ => ""
-  let parent := match name with | .str p _ => p | _ => name
-  let parentInfo := env.find? parent
-  let sameModuleParent :=
-    match env.getModuleIdxFor? name, env.getModuleIdxFor? parent with
-    | some a, some b => a == b
-    | _, _ => false
-  let typeHead := info.type.getForallBody.getAppFn.constName?
-  let isDefn := match info with | .defnInfo _ => true | _ => false
-  let parentIsCtor := match parentInfo with | some (.ctorInfo _) => true | _ => false
-  let parentIsInduct := match parentInfo with | some (.inductInfo _) => true | _ => false
-  let parentIsDefn := match parentInfo with | some (.defnInfo _) => true | _ => false
-  if (name.eraseMacroScopes.components).contains `match_on_same_ctor then
-    isDefn && parentIsDefn && sameModuleParent
-  else if name.hasMacroScopes then
-    false
-  else if last == "injEq" then
-    parentIsCtor && typeHead == some `Eq
-  else if last == "inj" then
-    parentIsCtor && [some `Eq, some `And, some `Iff].contains typeHead
-  else if last == "sizeOf_spec" then
-    (parentIsCtor || parentIsInduct) && typeHead == some `Eq
-  else if last == "ofNat_ctorIdx" then
-    parentIsInduct && typeHead == some `Eq
-  else if auxNumbered "match_" last then
-    isDefn && parentIsDefn && sameModuleParent
-  else if auxNumbered "_sparseCasesOn_" last then
-    isDefn && (parentIsDefn || parentIsInduct) && sameModuleParent
-  else if ["_unfold", "_sunfold", "_arg_pusher", "_unsafe_rec", "_f"].contains last then
-    isDefn && parentIsDefn
-  else if last == "_flat_ctor" then
-    isDefn && (parentIsCtor || parentIsInduct)
-  else if last == "eq" then
-    parentInfo.isSome && typeHead == some `Eq
-  else
-    false
 
 /-- Audits public and private Core declarations for unsafe and partial definitions,
     opaque, `extern` and `implemented_by` declarations (the elaborated backstop behind the
@@ -350,10 +281,12 @@ private meta def parentIsApparatus (env : Environment) (name : Name) (auxType : 
   let parent := match name with | .str p _ => p | _ => name
   let parentLast := match parent with | .str _ s => s | _ => ""
   if parentLast == "decEq" || parentLast.startsWith "instDecidable" then
-    -- Only the instance's own decision/equality types: a tactic proof of any other
+    -- Only the instance's own decision/equality types (the `False` head is a
+    -- derived disequality branch `x = y → False`): a tactic proof of any other
     -- proposition in a `DecidableEq` body is a proof in tier 1, not apparatus.
     match auxTypeHead auxType with
     | some `Decidable | some `Eq | some `Iff | some `And | some `Or | some `Not => true
+    | some `False => true
     | _ => false
   else
     match auxTypeHead auxType with
@@ -485,7 +418,7 @@ public meta def tier1ProofErrors (trusted : List Name) : MetaM (Array String) :=
             | _ => pure false
           if proofValued && !parentIsApparatus env name info.type &&
               info.type.getForallBody.getAppFn.constName? != some `LawfulBEq then
-            errors := errors.push s!"tier-1 module {modName} contains the proof helper {name} of a proposition: a proof in tier 1 (its proofs live in Core/Trusted/Proofs/)"
+            errors := errors.push s!"tier-1 module {modName} contains the proof helper {name} of a proposition (type head {(info.type.getForallBody.getAppFn.constName?.map (·.toString)).getD "?"}): a proof in tier 1 (its proofs live in Core/Trusted/Proofs/)"
           continue
         if (← findDeclarationRanges? name).isNone && verifiedGenerated env name info then continue
         match info with
