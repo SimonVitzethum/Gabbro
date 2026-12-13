@@ -175,9 +175,12 @@ private meta def goalShapeErrors (env : Environment) (closingFrame : Option Name
               if model.isConstOf frame then #[]
               else #[s!"{name} is not over the closing frame {frame}: the exported goal theorems are over the single approved frame (PERFECT-MODEL §6.4)"]) ++
           modelComputabilityErrors env name model
-      else match expectedGoalForms.find? (·.1 == lastComponent name) with
+      else match expectedGoalForms.find? (fun (_, form) =>
+          ci.type.getForallBody.getAppFn.constName? == some form) with
       | some (_, form) => formTheoremErrors env name ci form closingFrame pinNames
-      | none => #[]
+      | none => match expectedGoalForms.find? (·.1 == lastComponent name) with
+        | some (_, form) => formTheoremErrors env name ci form closingFrame pinNames
+        | none => #[]
     | none => #[s!"goal declaration {name} was not found in the audit environment"]
 
 /-- The explicit binder types of a type, outermost first. -/
@@ -185,25 +188,54 @@ private meta def explicitBinderTypes : Expr → List Expr
   | .forallE _ d b bi => (if bi.isExplicit then [d] else []) ++ explicitBinderTypes b
   | _ => []
 
-/-- Only the base machines and libAB define steps: outside `Core/Trusted` and libAB no inductive
-    proposition relates two values of one type of `Core` (a relation between states is a step or a run of
-    a machine beside A and B), whatever its name (PERFECT-MODEL §8.6 item 8). -/
-private meta def stateMachineErrors (env : Environment) (decls : Array Name) : Array String :=
-  decls.filterMap fun name =>
-    match env.find? name, env.getModuleIdxFor? name with
-    | some (.inductInfo iv), some idx =>
-      let mod := env.header.modules[idx.toNat]!.module
-      if (`Core.Trusted).isPrefixOf mod || (`Core.Katalog.Rows.LibAB).isPrefixOf mod then none
-      else if !(iv.type.getForallBody).isProp then none
-      else
-        let tys := (explicitBinderTypes iv.type).filter fun d =>
-          !d.hasLooseBVars && match d.getAppFn.constName? with
-            | some n => (`Gabbro.Core).isPrefixOf n
-            | none => false
-        if tys.any (fun d => (tys.filter (· == d)).length ≥ 2) then
-          some s!"{name} in {mod} relates two values of one type of Core: states and steps live only on A, B and libAB"
-        else none
-    | _, _ => none
+/-- The binder types of a type, all binders outermost first. -/
+private meta def allBinderTypes : Expr → List Expr
+  | .forallE _ d b _ => d :: allBinderTypes b
+  | _ => []
+
+/-- Closed binder types headed by a constant of `Core`. -/
+private meta def coreBinderFilter (tys : List Expr) : List Expr :=
+  tys.filter fun d =>
+    !d.hasLooseBVars && match d.getAppFn.constName? with
+      | some n => (`Gabbro.Core).isPrefixOf n
+      | none => false
+
+private meta def hasDuplicateCoreType (tys : List Expr) : Bool :=
+  let core := coreBinderFilter tys
+  core.any (fun d => (core.filter (· == d)).length ≥ 2)
+
+/-- Only the base machines and libAB define steps: outside `Core/Trusted` and libAB no
+    declaration relates two values of one type of `Core` (a relation between states is a step
+    or a run of a machine beside A and B), whatever its name (PERFECT-MODEL §8.6 item 8).
+    Checked on every sort (`Prop` and `Type` alike): an inductive's own binders, the
+    constructor fields of a proposition-valued inductive (a two-valued step hides its second
+    value there, not in the inductive's binders; fields of `Type` inductives are data, not a
+    relation, and stay free), and a proposition-valued definition's binders by the
+    elaborator's proposition test. -/
+private meta def stateMachineErrors (env : Environment) (decls : Array Name) : MetaM (Array String) := do
+  let mut errors := #[]
+  for name in decls do
+    let some idx := env.getModuleIdxFor? name | continue
+    let mod := env.header.modules[idx.toNat]!.module
+    if (`Core.Trusted).isPrefixOf mod || (`Core.Katalog.Rows.LibAB).isPrefixOf mod then continue
+    match env.find? name with
+    | some (.inductInfo iv) =>
+      if hasDuplicateCoreType (explicitBinderTypes iv.type) then
+        errors := errors.push s!"{name} in {mod} relates two values of one type of Core: states and steps live only on A, B and libAB"
+      else if (iv.type.getForallBody).isProp then
+        for ctor in iv.ctors do
+          let some (.ctorInfo cv) := env.find? ctor | continue
+          if hasDuplicateCoreType ((allBinderTypes cv.type).drop iv.numParams) then
+            errors := errors.push s!"{name} in {mod} relates two values of one type of Core through the fields of {ctor}: states and steps live only on A, B and libAB"
+            break
+    | some (.defnInfo d) =>
+      if hasDuplicateCoreType (explicitBinderTypes d.type) then
+        let isPropResult ← Lean.Meta.forallTelescope d.type fun _ result =>
+          tryCatchRuntimeEx (Lean.Meta.isProp result) fun _ => pure false
+        if isPropResult then
+          errors := errors.push s!"{name} in {mod} relates two values of one type of Core: states and steps live only on A, B and libAB"
+    | _ => pure ()
+  return errors
 
 /-- Audits the source inventory and private compiled declarations at the root, so coverage
     does not depend on each module opting in. -/
@@ -212,6 +244,17 @@ elab "#check_core" : command => do
   let root ← IO.FS.realPath (← getFileName)
   let (sources, layoutErrors) ← readCoreSources root
   let imported ← getEnv
+  -- The audit environment excludes the package root module itself, so a declaration
+  -- written in Core.lean before `#check_core` would escape the elaborated audit; the
+  -- lexical root rule in `packageErrors` refuses the spelling, and this refuses any
+  -- constant the root module nevertheless carries.
+  let rootDeclErrors := imported.constants.fold (init := (#[] : Array String)) fun acc n _ =>
+    match imported.getModuleIdxFor? n with
+    | some i =>
+        if imported.header.modules[i.toNat]!.module == `Core then
+          acc.push s!"declaration {n} in the package root Core.lean: the root holds only imports and #check_core, so that every declaration stands in an audited module"
+        else acc
+    | none => acc
   let scans := (sourceBatches sources).map fun batch =>
     Task.spawn fun _ => batch.map fun source => (source, auditSource imported source)
   let (hygiene, reached) := packageErrors sources
@@ -219,7 +262,7 @@ elab "#check_core" : command => do
   let reachableSources := sources.filter (reached.contains ·.moduleName)
   let env ← auditEnvironment imported reachableSources
   let scanned := scans.flatMap (·.get)
-  let mut errors := layoutErrors ++ hygiene ++ (scanned.flatMap (·.2.errors)) ++
+  let mut errors := layoutErrors ++ hygiene ++ rootDeclErrors ++ (scanned.flatMap (·.2.errors)) ++
     trustedClosureErrors env trustedBaseModules trustedPureModules
   let env := withAxiomSummaries (env.setExporting false)
   let elaboratedErrors ← liftTermElabM <| withEnv env do
@@ -231,8 +274,9 @@ elab "#check_core" : command => do
     -- command's heartbeat budget does not grow with the number of pins.
     let pinTask := Task.spawn fun _ => pinErrors env index pins
     let dependencyErrors := compiledImportErrors env ++ pinTask.get ++ acceptanceErrors env index acceptance
-      ++ safetyErrors env index safety ++ goalShapeErrors env (closing.map (·.frame)) (pins.map (·.1)) (coreDeclarations env) ++ stateMachineErrors env (coreDeclarations env)
+      ++ safetyErrors env index safety ++ goalShapeErrors env (closing.map (·.frame)) (pins.map (·.1)) (coreDeclarations env)
     let aussageErrors ← phase "statement pins" (aussagePinErrors env index pins)
+    let stateMachineErrs ← phase "state machines" (stateMachineErrors env (coreDeclarations env))
     let pinNames := pins.map (·.1)
     let mut errors ← phase "registry"
       (registryErrors registry scopedEntries pinNames closing.isSome constructorSchemas)
@@ -279,7 +323,7 @@ elab "#check_core" : command => do
     errors := errors ++ (← phase "tier-1 proofs" (tier1ProofErrors trustedBaseModules))
     if let some spec := closing then
       errors := errors ++ (← phase "closing" (closingErrors spec pins (imported.setExporting true) index))
-    return dependencyErrors ++ aussageErrors ++ (← withoutModifyingState declarationTask.get) ++ errors
+    return dependencyErrors ++ aussageErrors ++ stateMachineErrs ++ (← withoutModifyingState declarationTask.get) ++ errors
   errors := errors ++ elaboratedErrors
   for error in errors do
     logError error
