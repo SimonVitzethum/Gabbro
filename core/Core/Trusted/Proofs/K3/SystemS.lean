@@ -81,8 +81,10 @@ theorem k3_sgoal_system :
     refine ⟨?_, ?_⟩
     · intro _ trs dlv hsys
       obtain ⟨hruns, hge, -, -⟩ := hsys
-      refine ⟨fun l hl => absurd hl (List.not_mem_nil), ?_, ?_⟩
-      · intro hnocrash _ k t th s hk hrun_k hth _
+      refine ⟨fun l hl => absurd hl (List.not_mem_nil), ?_⟩
+      · intro hnocrash
+        refine ⟨?_, ?_⟩
+        · intro _ k t th s hk hrun_k hth _
         have hmem : ps.getD k "" ∈ ps := getD_mem_of_lt hk
         have hp0 : ps.getD k "" = p0 := (m0_accepts_iff _).1 (hacc' _ hmem)
         obtain ⟨hhw_k, hos_k⟩ := hwok k hk
@@ -193,7 +195,7 @@ theorem k3_sgoal_system :
                     rw [hget2, hlb]
             · rw [p0_simage_ann_none t0.rip] at hann
               cases hann
-      · intro _ g hg_ne hg
+        · intro _ g hg_ne hg
         obtain ⟨p0', hp0mem⟩ := exists_mem_of_ne_nil hg_ne
         obtain ⟨-, p', -, hwaits⟩ := hg p0' hp0mem
         obtain ⟨th, q, -, -, -, -, lk, hlk, -⟩ := hwaits
