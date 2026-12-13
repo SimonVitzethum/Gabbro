@@ -7,18 +7,11 @@ public import Core.Trusted.Runs.Shared
 /-
   Probabilities over machine A. A probabilistic bound is a property of the program itself, decided by the
   checker ahead of time: it holds whatever the scheduler and the outside do. A run is driven by an
-  adversary: an arbitrary function of the history of the run so far that picks the next step (a step of a
-  context, a step of the outside, a crash or a fault when the hardware has them, or waiting), so the
-  scheduler, every answer of the outside and the hardware stay adversarial; the bounds are claimed up to the
-  first crash or fault of memory, which no program logic controls. Only the answers to the declared random
-  questions are drawn: when the adversary lets such an answer arrive, its payload is drawn with the declared
-  weights, independently of everything before. Probabilities and expectations are taken over these draws, for
-  the first `n` steps, as finite sums over the rationals. The legs over them: every declared bound on ending, almost-sure ending, every declared bound on the expected number of steps (for every adversary), and, for
-  every adversary that decides from its view only (which context acts and the outside's own steps, never
-  the program's data or a private or random answer; every message sent with its time, the shared timing
-  cells, and the changes of which contexts can act): differential privacy of the declared private sources
-  (changing one private answer changes any sent-message set's probability by at most the declared factor)
-  and bounds on guessing a random secret (the information-theoretic security form of cryptography).
+  adversary, an arbitrary function of the history so far, that picks the next step (a context step, an
+  outside step, a crash or fault when the hardware has them, or waiting); the bounds are claimed up to the
+  first crash or fault of memory. Only answers to declared random questions are drawn, with the declared
+  weights, independently of everything before, and probabilities are finite sums over the rationals. The
+  legs: every declared bound on ending, almost-sure ending and expected steps (for every adversary), and, for adversaries that decide from their view only, differential privacy of the declared private sources and bounds on guessing a random secret.
 -/
 
 @[expose] public section
@@ -127,10 +120,9 @@ def Neighbour (u₀ : CSys) (q : Nat) (A A' : Adversary) : Prop :=
         ⟨(Step.recv c m').apply (lastState u₀ h).ref, (lastState u₀ h).ctl, (lastState u₀ h).uarch,
           (lastState u₀ h).timeline⟩))
 
-/-- What the adversary sees of a step: which context acts, the kind of its step (an access with its access
-    kind, a question with its identifier, as B shows it) and whether others can see it, the script of a transient run (never its start or length), and every outside step,
-    with the payload of an answer to a random or private question hidden; never the data of the program. Its
-    durations it sees through the times of the sends and the shared timing cells (`advView`). -/
+/-- What the adversary sees of a step: which context acts, the kind of its step and whether others can see
+    it, the script of a transient run (never its start or length), and every outside step, with random or
+    private answer payloads hidden; never the data of the program. Its durations it sees through send times. -/
 def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
   match ch.1 with
   | some (.act c r v _ _ _) => some (.act c (r.map fun st => match st with
@@ -144,10 +136,11 @@ def viewOf (decl : Decl) (ch : Choice) : Option CEv :=
     else ch.1
   | e => e
 
-/-- The wall-clock time each message of a history was sent at, in order. -/
+/-- The time each message of a history was sent at, in order: in the sender domain's elapsed time when
+    that domain is time-partitioned, as a clock read shows it, else the wall time, after the send's tick. -/
 def sendTimes (hw : Hw) (h : List Choice) : List Nat :=
   h.flatMap fun ch => (CEv.emit ch.1).filterMap fun r => match r with
-    | .send .. => some (hw.wall ch.2.timeline)
+    | .send c .. => some (if hw.isolated (ch.2.ref.dom c) = true then ch.2.ref.elapsed (ch.2.ref.dom c) else hw.wall ch.2.timeline)
     | _ => none
 
 /-- The adversary's view of a history: its steps as `viewOf` shows them, every message sent, the states of
@@ -178,25 +171,33 @@ def privPayload (decl : Decl) : Option CEv → Option Nat
   | some (.env (.recv _ m)) => if decl.random m.qid = [] ∧ (decl.privacy m.qid).isSome then some m.payload else none
   | _ => none
 
-/-- The contexts that can act after each prefix of the history, with the wall-clock time of that prefix:
-    what every scheduler sees, since it never runs a context that cannot act. -/
-def enabledSeen (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (h : List Choice) : List ((Ctx → Prop) × Nat) :=
-  (List.range (h.length + 1)).map fun j => ((fun c => Enabled code decl hw (lastState u₀ (h.take j)) c), hw.wall (lastState u₀ (h.take j)).timeline)
+open Classical in
+/-- The time a state shows the observer at level `ℓ`: the durations of its timeline ticks whose context
+    stands in a domain of the observer when every domain of the observer is time-partitioned, else the wall time. -/
+noncomputable def obsTimeA (decl : Decl) (hw : Hw) (ℓ : Nat) (u : CSys) : Nat :=
+  if ∀ d, Flows (decl.level d) ℓ → hw.isolated d = true then
+    ((u.timeline.filter fun p => Flows (decl.level (u.ref.dom p.1)) ℓ).map Prod.snd).sum
+  else hw.wall u.timeline
+
+/-- The contexts that can act after each prefix of the history, with the time the observer at `ℓ` sees
+    there: what every scheduler sees, since it never runs a context that cannot act. -/
+noncomputable def enabledSeen (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (h : List Choice) : List ((Ctx → Prop) × Nat) :=
+  (List.range (h.length + 1)).map fun j => ((fun c => Enabled code decl hw (lastState u₀ (h.take j)) c), obsTimeA decl hw ℓ (lastState u₀ (h.take j)))
 
 open Classical in
-/-- The changes of the contexts that can act along the history, with wall times, as `sharedSeen` counts
+/-- The changes of the contexts that can act along the history, with observer times, as `sharedSeen` counts
     timing-cell changes; stretches with no change are single entries and steps are not counted. -/
-noncomputable def enabledChanges (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (h : List Choice) : List ((Ctx → Prop) × Nat) :=
-  changesOf (enabledSeen code decl hw u₀ h)
+noncomputable def enabledChanges (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (h : List Choice) : List ((Ctx → Prop) × Nat) :=
+  changesOf (enabledSeen code decl hw u₀ ℓ h)
 
 /-- The adversary decides from its view only: on histories it reaches and cannot tell apart it makes the same
     decisions, as `PickMatch` reads them: which context acts (never what the program does there: which step
     it is, whether others see it), the base of an allocation, which register a fault strikes with what, every
     other step as the view shows it, and which private answer arrives (it never sees a random draw nor the
     program's data, so it cannot choose a private answer from them). Its view includes enabled changes. -/
-def Adversary.Blind (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
+def Adversary.Blind (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (A : Adversary) : Prop :=
   ∀ h h', Reached decl u₀ A h → Reached decl u₀ A h' → advView decl hw h = advView decl hw h' →
-    enabledChanges code decl hw u₀ h = enabledChanges code decl hw u₀ h' →
+    enabledChanges code decl hw u₀ ℓ h = enabledChanges code decl hw u₀ ℓ h' →
     actOf (A h).1 = actOf (A h').1 ∧
     (∀ x y, allocBase (A h).1 = some x → allocBase (A h').1 = some y → x = y) ∧
     glitchOf (A h).1 = glitchOf (A h').1 ∧
@@ -221,37 +222,36 @@ def firstAnswer (q : Nat) (h : List Choice) : Option Nat :=
     | some (.env (.recv _ m)) => if m.qid = q then some m.payload else none
     | _ => none
 
-/-- Context `c` has taken `n` steps and not stopped by itself. The bounds on ending count the context's own
-    steps and its own stop, as B's `StepsWithoutEndB`: a context forced out by another before its own stop counts
-    as one that did not end in time (forcing it out never meets a bound it declares); a context that stops taking steps without ending
-    (a deadlock) breaks the progress legs instead. -/
+/-- Context `c` has taken `n` steps and not stopped by itself, as B's `StepsWithoutEndB` counts: the
+    context's own steps and its own stop (a context forced out before its own stop counts as not ended in
+    time; a deadlock breaks the progress legs instead). -/
 def StepsWithoutEnd (_ : CSys) (c : Ctx) (n : Nat) (h : List Choice) : Prop :=
   (n ≤ actsCount c h ∨ ∃ ch ∈ h, ∃ c₀ v d cell w, ch.1 = some (.act c₀ (some (.preempt c₀ c)) v d cell w)) ∧
     ∀ ch ∈ h, ∀ v d cell w, ch.1 ≠ some (.act c (some (.endCtx c)) v d cell w)
 
-/-- The probabilistic guarantees of the code `code` from `u₀`, each over the run up to the first crash or fault of memory
+/-- The probabilistic guarantees of the code `code` from `u₀` at observer level `ℓ`, each over the run up to the first crash or fault of memory
     the hardware or the host takes by itself (a valid adversary takes them exactly when the hardware has
     them): for every valid adversary that lets each random answer arrive once per ask, every declared bound on ending holds, every context declared to end ends almost surely, every declared bound on the expected
     number of steps holds, every private source is differentially private with its declared factor (over the
     sent messages with their times) against every adversary that decides from its view, and no such adversary guesses a declared random secret with
     more than its declared probability. -/
-def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) : Prop :=
+def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) → ∀ A, A.Valid code decl hw u₀ → A.OncePerAsk decl u₀ →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
       probOf decl u₀ A (fun h => StepsWithoutEnd u₀ c n (beforeHw h)) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
       probOf decl u₀ A (fun h => StepsWithoutEnd u₀ c n (beforeHw h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ)) k [] ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ → A'.Valid code decl hw u₀ → A'.OncePerAsk decl u₀ →
-      A'.Blind code decl hw u₀ →
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ ℓ → A'.Valid code decl hw u₀ → A'.OncePerAsk decl u₀ →
+      A'.Blind code decl hw u₀ ℓ →
       Neighbour u₀ q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop),
         probOf decl u₀ A (fun h => T (sendsOf (beforeHw h), sendTimes hw (beforeHw h))) k ≤
           (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf (beforeHw h), sendTimes hw (beforeHw h))) k) ∧
-    (∀ q p r b, decl.guess q = some (p, r, b) → decl.random q ≠ [] → A.Blind code decl hw u₀ →
+    (∀ q p r b, decl.guess q = some (p, r, b) → decl.random q ≠ [] → A.Blind code decl hw u₀ ℓ →
       ∀ (G : (List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat) ×
           List ((Ctx → Prop) × Nat) → Nat) k,
         probOf decl u₀ A (fun h => answersAll (beforeHw h) ≤ b ∧
           firstAnswer q (beforeHw h) =
-            some (G (advView decl hw (beforeHw h), enabledChanges code decl hw u₀ (beforeHw h)))) k ≤ (p : ℚ) / r)
+            some (G (advView decl hw (beforeHw h), enabledChanges code decl hw u₀ ℓ (beforeHw h)))) k ≤ (p : ℚ) / r)
 
 end Gabbro.Core.Ref
