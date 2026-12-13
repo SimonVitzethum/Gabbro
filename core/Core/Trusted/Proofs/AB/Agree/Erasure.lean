@@ -390,7 +390,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     -- the newest creation at the base before the switch covers the word, is the domain's and is secret;
     -- no creation at the base follows it before the switch, so its cell is still the cell at the base then
     obtain ⟨hu'l, hsu'⟩ := reading_at (heu' : (readRun (State.empty dom dR) [] run)[u']? = _)
-    have hcellu : ∃ cellu, ((State.empty dom dR).after (run.take (u' + 1))).cells h.base = some cellu ∧
+    have hcellu : ∃ cellu, ((State.empty dom dR).after (run.take (u' + 1))).cells v.loc = some cellu ∧
         cellu.size = size' ∧ cellu.owner = o' ∧ cellu.label = l' := by
       have hgetu' : run[u']? = some run[u'] := List.getElem?_eq_getElem hu'l
       revert hsu' hgetu'
@@ -401,7 +401,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         simp only [readStep] at hsu'
         injection hsu' with hcc hbb hss _ hoo hll _ _ _ _
         subst hcc hbb hss hll
-        have hstepu : run[u'] = .alloc c' h.base size' l' kdₐ pp d'' lay exₐ :=
+        have hstepu : run[u'] = .alloc c' v.loc size' l' kdₐ pp d'' lay exₐ :=
           Option.some.inj ((List.getElem?_eq_getElem hu'l).symm.trans hgetu')
         rw [after_succ _ run hu'l, hstepu, apply_alloc_cells]
         exact ⟨_, if_pos rfl, rfl, hoo, rfl⟩
