@@ -26,19 +26,19 @@ def pollCodeB : Code :=
 def pollExecB : Execution := Execution.ofList
   [.alloc 2 0 1 0 0 0 .data 0 0 (fun _ => none), .share 2 0 ⟨0, 0, true⟩, .share 2 1 ⟨0, 0, false⟩,
    .tick 0 1, .touch 0 0 0, .ask 0 7, .tick 0 1, .touch 0 0 0, .recv 0 ⟨7, 0, 0⟩,
-   .ask 0 7, .tick 0 1, .touch 0 0 0] (fun _ => 0)
+   .tick 0 1, .touch 0 0 0, .ask 0 7, .tick 0 1, .touch 0 0 0] (fun _ => 0)
 
 /-- The device's events in `pollExecB`, by index: its ticks, touches, asks and the one answer taken. -/
 def pollEvsB : List (Nat × Ev) :=
   ((List.range pollExecB.size).filterMap fun i => pollExecB.event i |>.map fun e => (i, e)).filter
     (fun p => p.2.ctx == 0 && !(p.2.ofHw) || match p.2 with | .crash => true | _ => false)
 
-/-- Every event of `pollExecB` is one of its twelve listed events. -/
+/-- Every event of `pollExecB` is one of its fourteen listed events. -/
 theorem pollExecB_event_cases {i : Nat} {e : Ev} (h : pollExecB.event i = some e) :
     e = .alloc 2 0 1 0 0 0 .data 0 0 (fun _ => none) ∨ e = .share 2 0 ⟨0, 0, true⟩ ∨
     e = .share 2 1 ⟨0, 0, false⟩ ∨ e = .tick 0 1 ∨ e = .touch 0 0 0 ∨ e = .ask 0 7 ∨
-    e = .tick 0 1 ∨ e = .touch 0 0 0 ∨ e = .recv 0 ⟨7, 0, 0⟩ ∨ e = .ask 0 7 ∨
-    e = .tick 0 1 ∨ e = .touch 0 0 0 := by
+    e = .tick 0 1 ∨ e = .touch 0 0 0 ∨ e = .recv 0 ⟨7, 0, 0⟩ ∨ e = .tick 0 1 ∨
+    e = .touch 0 0 0 ∨ e = .ask 0 7 ∨ e = .tick 0 1 ∨ e = .touch 0 0 0 := by
   have hm := List.mem_of_getElem? h
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
   exact hm
@@ -47,14 +47,15 @@ theorem pollExecB_event_cases {i : Nat} {e : Ev} (h : pollExecB.event i = some e
 theorem pollExecB_domainAt (i : Nat) : pollExecB.DomainAt 0 i 0 := by
   refine Or.inr ⟨fun s d' _ hs => ?_, Or.inr ⟨fun s c0 d' hs => ?_, rfl⟩⟩
   · have hm := pollExecB_event_cases hs
-    rcases hm with h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+    rcases hm with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
   · have hm := pollExecB_event_cases hs
-    rcases hm with h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+    rcases hm with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
 
 /-- The device's events in `pollExecB` are exactly its listed ticks, touches, asks and answer. -/
 theorem pollEvsB_eq : pollEvsB =
     [(3, .tick 0 1), (4, .touch 0 0 0), (5, .ask 0 7), (6, .tick 0 1), (7, .touch 0 0 0),
-     (8, .recv 0 ⟨7, 0, 0⟩), (9, .ask 0 7), (10, .tick 0 1), (11, .touch 0 0 0)] := rfl
+     (8, .recv 0 ⟨7, 0, 0⟩), (9, .tick 0 1), (10, .touch 0 0 0), (11, .ask 0 7),
+     (12, .tick 0 1), (13, .touch 0 0 0)] := rfl
 
 /-- `pollEvsB` lists exactly the events of context `0` in `pollExecB`, in happens-before order. -/
 theorem pollExecB_eventsOf : pollExecB.EventsOf 0 pollEvsB := by
@@ -87,7 +88,7 @@ theorem pollExecB_eventsOf : pollExecB.EventsOf 0 pollEvsB := by
   · rw [pollEvsB_eq]
     refine List.Pairwise.cons ?_ (List.Pairwise.cons ?_ (List.Pairwise.cons ?_ (List.Pairwise.cons ?_
       (List.Pairwise.cons ?_ (List.Pairwise.cons ?_ (List.Pairwise.cons ?_ (List.Pairwise.cons ?_
-      (List.Pairwise.cons ?_ List.Pairwise.nil))))))))
+      (List.Pairwise.cons ?_ (List.Pairwise.cons ?_ (List.Pairwise.cons ?_ List.Pairwise.nil))))))))))
     all_goals
       intro y hy
       fin_cases hy <;> exact Hb.po ⟨by decide, _, _, rfl, rfl, rfl, rfl, rfl⟩
@@ -101,16 +102,16 @@ theorem waitingB_pollAsked_erfuellbar :
   have hnot1 : pollExecB.NotEnded 1 := by
     intro i hi
     rcases hi with hi | ⟨_, _, hi⟩ <;>
-      (rcases pollExecB_event_cases hi with h | h | h | h | h | h | h | h | h | h | h | h <;> cases h)
+      (rcases pollExecB_event_cases hi with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h)
   have hnot0 : pollExecB.NotEnded 0 := by
     intro i hi
     rcases hi with hi | ⟨_, _, hi⟩ <;>
-      (rcases pollExecB_event_cases hi with h | h | h | h | h | h | h | h | h | h | h | h <;> cases h)
+      (rcases pollExecB_event_cases hi with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h)
   have hev1 : pollExecB.EventsOf 1 [] := by
     refine ⟨?_, ?_, List.Pairwise.nil⟩
     · intro i e hi hctx
       rcases pollExecB_event_cases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl | rfl | rfl <;>
+        rfl | rfl | rfl | rfl | rfl <;>
         rcases hctx with ⟨h1, -⟩ | h2
       all_goals
         first
@@ -124,13 +125,13 @@ theorem waitingB_pollAsked_erfuellbar :
     intro k msg' hk
     have hk' : ([.alloc 2 0 1 0 0 0 .data 0 0 (fun _ => none), .share 2 0 ⟨0, 0, true⟩,
         .share 2 1 ⟨0, 0, false⟩, .tick 0 1, .touch 0 0 0, .ask 0 7, .tick 0 1, .touch 0 0 0,
-        .recv 0 ⟨7, 0, 0⟩, .ask 0 7, .tick 0 1, .touch 0 0 0] : List Ev)[k]? =
+        .recv 0 ⟨7, 0, 0⟩, .tick 0 1, .touch 0 0 0, .ask 0 7, .tick 0 1, .touch 0 0 0] : List Ev)[k]? =
         some (.recv 0 msg') := hk
-    have hlt : k < 12 := (List.getElem?_eq_some_iff.mp hk).1
+    have hlt : k < 14 := (List.getElem?_eq_some_iff.mp hk).1
     interval_cases k <;> first | rfl | cases hk'
   have hnocash : ∀ k, pollExecB.event k ≠ some .crash := by
     intro k hk
-    rcases pollExecB_event_cases hk with h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
+    rcases pollExecB_event_cases hk with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> cases h
   refine ⟨pollExecB, pollCodeB, plainHw, fun c => c == 0, 1, ?_⟩
   refine Execution.WaitingB.pollAsked (c := 1) (d := 0) (evs := []) (evs' := pollEvsB)
     (u := TCtl.init pollCodeB 1)
@@ -144,10 +145,10 @@ theorem waitingB_pollAsked_erfuellbar :
   · refine ⟨0, 1, 0, 0, .data, 0, ⟨2, 0, fun _ => none, rfl⟩, by decide, ?_, ?_⟩
     · intro f hf
       rcases hf with ⟨_, _, _, hf, -, -⟩ | ⟨_, _, hf, -, -⟩ | ⟨_, _, hf, -, -⟩ <;>
-        (rcases pollExecB_event_cases hf with h | h | h | h | h | h | h | h | h | h | h | h <;>
+        (rcases pollExecB_event_cases hf with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
           cases h)
     · intro k hk
-      rcases pollExecB_event_cases hk with h | h | h | h | h | h | h | h | h | h | h | h <;>
+      rcases pollExecB_event_cases hk with h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
         cases h
   · rw [pollEvsB_eq]
     refine Visits.silent 0 0 rfl rfl (Silent.const 0 7) (pollExecB_domainAt _) ?_
@@ -164,11 +165,13 @@ theorem waitingB_pollAsked_erfuellbar :
       exact hnocash k hk
     · intro j' msg' hj' _ _ _
       exact Or.inl (hrecv j' msg' hj')
+    refine Visits.tick rfl rfl rfl ?_
+    refine Visits.touch (p := ⟨_, _, _, 0, 0, true⟩) rfl rfl ?_
     refine Visits.emit 0 0 rfl rfl (Emits.ask 0) (pollExecB_domainAt _) ?_
     refine Visits.tick rfl rfl rfl ?_
     refine Visits.touch (p := ⟨_, _, _, 0, 0, true⟩) rfl rfl ?_
     exact Visits.here (.done _)
-  · exact ⟨9, rfl, fun k _ hk => hnocash k hk⟩
+  · exact ⟨11, rfl, fun k _ hk => hnocash k hk⟩
   · intro j msg hj _
     have hj8 : j = 8 := hrecv j msg hj
     subst hj8
@@ -176,6 +179,6 @@ theorem waitingB_pollAsked_erfuellbar :
   · intro j' msg' hj' _
     have hj8 : j' = 8 := (congrArg Prod.fst (Option.some.inj hj')).symm
     subst hj8
-    exact ⟨9, by omega, rfl⟩
+    exact ⟨11, by omega, rfl⟩
 
 end Gabbro.Core.Axiomatic
