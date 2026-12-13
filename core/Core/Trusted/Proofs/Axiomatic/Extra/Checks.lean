@@ -183,30 +183,53 @@ def allocFits (h : Handle) (ev : Event) : Ev → Bool
       (!ev.kind.writes || !decide (k = .code))
   | _ => false
 
-/-- Every access goes to a slot an allocation of its cell declares with its type and width. -/
-def typedOk (evs : List Ev) : Bool := evs.all fun e => match e with
-  | .access h ev _ _ => evs.any (allocFits h ev)
-  | .free _ h _ => h.write
-  | .erase _ h => h.write
-  | _ => true
+/-- Every access goes to a slot an allocation of its cell before it declares with its type and width. -/
+def typedOk (evs : List Ev) : Bool :=
+  (List.range evs.length).all fun i => match evs[i]? with
+    | some (.access h ev _ _) => (List.range i).any fun n => match evs[n]? with
+        | some f => allocFits h ev f
+        | none => false
+    | some (.free _ h _) => h.write
+    | some (.erase _ h _) => h.write
+    | _ => true
 
 theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
-  refine ⟨?_, fun i c hh d he => List.all_eq_true.mp h _ (mem_of_event he),
-    fun i c hh he => List.all_eq_true.mp h _ (mem_of_event he), fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
-  intro i hh e a d he
-  have hc : evs.any (allocFits hh e) = true := List.all_eq_true.mp h _ (mem_of_event he)
-  obtain ⟨f, hf, hfit⟩ := List.any_eq_true.mp hc
-  obtain ⟨n, hn⟩ := List.mem_iff_getElem?.mp hf
-  cases f with
-  | alloc c b size g owner label kind purpose dur ly =>
-    simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
-    obtain ⟨⟨⟨⟨⟨hb, hg⟩, hlo⟩, hly⟩, hsz⟩, hcode⟩ := hfit
-    subst hb
-    subst hg
-    refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, hlo, hly, hsz, fun hw hk => ?_⟩
-    rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode
-    cases hcode
-  | _ => cases hfit
+  refine ⟨?_, ?_, ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
+  · intro i hh e a d he
+    have he' : evs[i]? = some (.access hh e a d) := he
+    have hi : i < evs.length := (List.getElem_of_getElem? he').1
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr hi)
+    rw [he'] at hc
+    obtain ⟨n, hnmem, hfit⟩ := List.any_eq_true.mp hc
+    have hnl : n < i := List.mem_range.mp hnmem
+    cases hfn : evs[n]? with
+    | none =>
+      rw [hfn] at hfit
+      cases hfit
+    | some f =>
+      rw [hfn] at hfit
+      cases f with
+      | alloc c b size g owner label kind purpose dur ly =>
+        simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
+        obtain ⟨⟨⟨⟨hb, hg⟩, hlo⟩, hly⟩, hsz⟩, hcode⟩ := hfit
+        subst hb
+        subst hg
+        refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, hfn, hnl, hlo, hly, hsz, fun hw hk => ?_⟩
+        rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode
+        cases hcode
+      | _ => cases hfit
+  · intro i c hh d he
+    have he' : evs[i]? = some (.free c hh d) := he
+    have hi : i < evs.length := (List.getElem_of_getElem? he').1
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr hi)
+    rw [he'] at hc
+    exact hc
+  · intro i c hh he
+    have he' : evs[i]? = some (.erase c hh) := he
+    have hi : i < evs.length := (List.getElem_of_getElem? he').1
+    have hc := List.all_eq_true.mp h i (List.mem_range.mpr hi)
+    rw [he'] at hc
+    exact hc
 
 /-- Two events at `i` and `j` of the list clash under `p`. -/
 def clashAt (p : Ev → Ev → Bool) (evs : List Ev) (i j : Nat) : Bool :=
