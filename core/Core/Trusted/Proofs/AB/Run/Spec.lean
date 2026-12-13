@@ -381,7 +381,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
           (fun w hw => by have hl := readStep_from_lt ((hreads w).mp hw); rw [E.hlen] at hl; exact hl)
           ((hvisE _ _).mpr hvis) ?_
         · have h1 := ih _ hrel'
-          rw [touchOf_rel hrel hrel' i, ← stores_read (s := (State.empty dom dR).after (run.take τ))
+          rw [touchOf_rel hrel hrel' i, view_rel hrel i, ← stores_read (s := (State.empty dom dR).after (run.take τ))
             (pre := readRun (State.empty dom dR) [] (run.take τ)), ← hsteq] at h1
           exact h1
   | @clock done fw n l w w' ds cr v sc hins htrans hpass hv _ ih =>
