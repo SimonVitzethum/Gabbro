@@ -43,9 +43,8 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
           · subst h2
             rw [if_neg h0, if_neg h1, if_pos rfl] at hcond
             have h47 : (2 : Nat) ^ 47 < 2 ^ 64 := by omega
-            rcases hcond with ⟨a, hgood, rfl⟩ | ⟨rfl, -⟩
-            · have hle := hgood.2.2.1
-              omega
+            rcases hcond with ⟨a, -, -, hle, -, rfl⟩ | ⟨rfl, -⟩
+            · omega
             · exact hpos
           · by_cases h3 : n = 3
             · rwa [if_neg h0, if_neg h1, if_neg h2, if_pos h3] at hcond
@@ -231,8 +230,8 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
           obtain ⟨rfl, rfl⟩ := hmaps
           rw [if_neg (by decide : ¬ ((2 : Nat) = 0)), if_neg (by decide : ¬ ((2 : Nat) = 1)),
             if_pos rfl] at hcond
-          rcases hcond with ⟨a, hgood, rfl⟩ | ⟨rfl, -⟩
-          · exact Or.inr (hgood.2.2.2 a' len' hmem)
+          rcases hcond with ⟨a, -, -, -, hdisj, rfl⟩ | ⟨rfl, -⟩
+          · exact Or.inr (hdisj a' len' hmem)
           · exact absurd hc.2.1 (by omega)
         · subst h5
           exact Or.inl rfl
