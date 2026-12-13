@@ -326,7 +326,7 @@ theorem visCount_filter_aux {h : Hw} :
       | false =>
         rw [hmid, hbeq]
         simp only [Bool.false_and, ↓reduceIte, List.filter_cons, hvis,
-          Bool.false_eq_true, ↓reduceIte, ih]
+          Bool.false_eq_true, ↓reduceIte, ih, Nat.add_zero]
 
 /-- The visible count of a unit path at `p0` is the number of visible labels on it (the middle
     step field of machine A is constantly `none`). -/
