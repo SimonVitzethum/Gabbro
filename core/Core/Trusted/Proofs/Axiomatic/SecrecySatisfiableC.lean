@@ -41,8 +41,8 @@ theorem secMatch1 {j : Nat} (hj : j ≤ 5) : ∀ z, secZeroE z → (secExec j).E
         z.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0)
           (fun _ => false) 0 ∧
       z'.sharedSeen (fun _ => false) secWall = z.sharedSeen (fun _ => false) secWall ∧
-      z'.enabledChangesB secZeroE (fun _ => false) secWall =
-        z.enabledChangesB secZeroE (fun _ => false) secWall := by
+      z'.enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 =
+        z.enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 := by
   intro z hz hzext
   interval_cases j <;> simp only [secZeroE] at hz <;>
     rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
@@ -84,8 +84,8 @@ theorem secMatch2 {j : Nat} (hj : j ≤ 5) : ∀ z', secZeroE z' → (zeroCounte
         z.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0)
           (fun _ => false) 0 ∧
       z'.sharedSeen (fun _ => false) secWall = z.sharedSeen (fun _ => false) secWall ∧
-      z'.enabledChangesB secZeroE (fun _ => false) secWall =
-        z.enabledChangesB secZeroE (fun _ => false) secWall := by
+      z'.enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 =
+        z.enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 := by
   intro z' hz hzext
   interval_cases j <;> simp only [secZeroE] at hz <;>
     rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -119,8 +119,8 @@ theorem zeroMatch {j : Nat} (hj : j ≤ 3) : ∀ w, secZeroE w → (zeroExec j).
         w.lowOutputs hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false) (fun _ => 0)
           (fun _ => false) 0 ∧
       w'.sharedSeen (fun _ => false) secWall = w.sharedSeen (fun _ => false) secWall ∧
-      w'.enabledChangesB secZeroE (fun _ => false) secWall =
-        w.enabledChangesB secZeroE (fun _ => false) secWall := by
+      w'.enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 =
+        w.enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 := by
   intro w hw hwext
   interval_cases j <;> simp only [secZeroE] at hw <;>
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -147,8 +147,8 @@ theorem noninterferentAt_secretSteps_erfuellbar :
     NoninterferentAt secZeroE hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false)
         (fun _ => 0) (fun _ => false) (fun _ => false) secWall 0 ∧
       (secExec 4).size ≠ (zeroExec 2).size ∧ ¬ (secExec 4).SecretsZero (fun _ => false) 0 ∧
-      (secExec 4).enabledChangesB secZeroE (fun _ => false) secWall =
-        (zeroExec 2).enabledChangesB secZeroE (fun _ => false) secWall := by
+      (secExec 4).enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 =
+        (zeroExec 2).enabledChangesB secZeroE (fun _ => false) secWall (fun _ => false) (fun _ => 0) 0 := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro x hx
     simp only [secZeroE] at hx

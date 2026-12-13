@@ -404,9 +404,16 @@ theorem aSharedSeenZ : sharedSeen aHw aTrZ = [(fun _ => none, 1)] := by
   rw [changesOf_const_head _ _ (fun x hx => by fin_cases hx <;> rfl)]
   rfl
 
+/-- The observer time of `aHw` at level `0` is the wall time: domain `0` of the observer is not isolated. -/
+theorem obsTimeA_aHw (u : CSys) : obsTimeA aDecl aHw 0 u = aHw.wall u.timeline := by
+  unfold obsTimeA
+  rw [if_neg]
+  intro h
+  exact Bool.false_ne_true (h 0 rfl)
+
 /-- The change list of the secret run: context `0` can act at every prefix, from time `0`. -/
 theorem aEnabledChangesS :
-    enabledChanges aCode aDecl aHw aU0 aTrS = [((fun c => c = 0), 0)] := by
+    enabledChanges aCode aDecl aHw aU0 0 aTrS = [((fun c => c = 0), 0)] := by
   have hmem : ∀ j, j ≤ 7 →
       ((fun c => Enabled aCode aDecl aHw (lastState aU0 (aTrS.take j)) c),
         aHw.wall (lastState aU0 (aTrS.take j)).timeline).1 = (fun c => c = 0) := by
@@ -416,6 +423,7 @@ theorem aEnabledChangesS :
     rw [lastState_aTrS j hj]
     exact propext (enabled_aSState j hj c)
   unfold enabledChanges enabledSeen
+  simp only [obsTimeA_aHw]
   show changesOf ((List.range (7 + 1)).map
       fun j => ((fun c => Enabled aCode aDecl aHw (lastState aU0 (aTrS.take j)) c),
         aHw.wall (lastState aU0 (aTrS.take j)).timeline)) = [((fun c => c = 0), 0)]
@@ -424,7 +432,7 @@ theorem aEnabledChangesS :
 
 /-- The same change list for the zeroed run, however many more steps it takes. -/
 theorem aEnabledChangesZ :
-    enabledChanges aCode aDecl aHw aU0 aTrZ = [((fun c => c = 0), 0)] := by
+    enabledChanges aCode aDecl aHw aU0 0 aTrZ = [((fun c => c = 0), 0)] := by
   have hmem : ∀ j, j ≤ 10 →
       ((fun c => Enabled aCode aDecl aHw (lastState aU0 (aTrZ.take j)) c),
         aHw.wall (lastState aU0 (aTrZ.take j)).timeline).1 = (fun c => c = 0) := by
@@ -434,6 +442,7 @@ theorem aEnabledChangesZ :
     rw [lastState_aTrZ j hj]
     exact propext (enabled_aZState j hj c)
   unfold enabledChanges enabledSeen
+  simp only [obsTimeA_aHw]
   show changesOf ((List.range (10 + 1)).map
       fun j => ((fun c => Enabled aCode aDecl aHw (lastState aU0 (aTrZ.take j)) c),
         aHw.wall (lastState aU0 (aTrZ.take j)).timeline)) = [((fun c => c = 0), 0)]
@@ -442,7 +451,7 @@ theorem aEnabledChangesZ :
 
 /-- The per-step enabledness lists differ: the zeroed run has more prefixes. -/
 theorem aNotEnabledSeen :
-    ¬ enabledSeen aCode aDecl aHw aU0 aTrZ = enabledSeen aCode aDecl aHw aU0 aTrS := by
+    ¬ enabledSeen aCode aDecl aHw aU0 0 aTrZ = enabledSeen aCode aDecl aHw aU0 0 aTrS := by
   intro h
   have hlen := congrArg List.length h
   change (11 : Nat) = 8 at hlen
@@ -463,8 +472,8 @@ theorem secureA_secretSteps_erfuellbar :
         (aReadOf tr).lowOutputs aHw aDecl.outside aHw.confined aDecl.clearance aDecl.release aDecl.level
           aHw.isolated 0 ∧
       sharedSeen aHw tr' = sharedSeen aHw tr ∧
-      enabledChanges aCode aDecl aHw aU0 tr' = enabledChanges aCode aDecl aHw aU0 tr ∧
-      ¬ enabledSeen aCode aDecl aHw aU0 tr' = enabledSeen aCode aDecl aHw aU0 tr ∧
+      enabledChanges aCode aDecl aHw aU0 0 tr' = enabledChanges aCode aDecl aHw aU0 0 tr ∧
+      ¬ enabledSeen aCode aDecl aHw aU0 0 tr' = enabledSeen aCode aDecl aHw aU0 0 tr ∧
       tr'.length ≠ tr.length :=
   ⟨aTrS, aTrZ, aTraceS, aTraceZ, aReadZ_secretsZero,
     by rw [aReadZ_lowInputs, aReadS_lowInputs], by rw [aTrZ_noise, aTrS_noise], aRead_lowOutputs_eq,
