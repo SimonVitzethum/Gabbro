@@ -50,7 +50,7 @@ theorem refCrashConsistentViolated : ∃ decl init steps, ¬ CrashConsistent dec
 /-- One non-empty run satisfies every original and every new guarantee together. -/
 theorem refSatisfyingRunAll :
     ∃ decl dom dur steps, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
-      (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧ decl.recover = (fun img => decide (img 0 = 0)) ∧
+      (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧ (∀ img, decl.recover img = decide (img 0 = 0)) ∧
       decl.memLimit = (fun _ => some 64) ∧ decl.holdLimit = (fun _ => some 1000) ∧ (∃ k : Nat, steps[k]? = some Step.crash) ∧
       (∃ i j : Nat, ∃ c l r, steps[i]? = some (Step.lockAcquire c l r) ∧ steps[j]? = some (Step.lockRelease c l) ∧ i < j) ∧
       MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧

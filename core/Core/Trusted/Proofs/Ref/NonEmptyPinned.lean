@@ -175,7 +175,7 @@ theorem noDownFlowAt_access {s : State} {c : Ctx} {cap : Cap} {ev : Event} {a : 
 
 theorem refSatisfyingRunNonTrivial :
     ∃ decl dom dur steps, steps ≠ [] ∧ (∃ r ∈ steps, r.effect ≠ none) ∧
-      (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧ decl.recover = (fun img => decide (img 0 = 0)) ∧
+      (∃ r ∈ steps, r.isAccess = true ∨ r.allocExtent.isSome = true) ∧ (∀ img, decl.recover img = decide (img 0 = 0)) ∧
       decl.memLimit = (fun _ => some 64) ∧ decl.holdLimit = (fun _ => some 1000) ∧ (∃ k : Nat, steps[k]? = some Step.crash) ∧
       MemorySafe (State.empty dom dur) steps ∧ RaceFree (State.empty dom dur) steps ∧
       ToctouFree (State.empty dom dur) steps ∧
