@@ -20,7 +20,7 @@ open Gabbro.Core.IdealRun
 -/
 
 /-- The predicate of the steps of a unit of context `c` in the ideal construction at `p0`. -/
-def unitPred (h : Hw) (c : Nat) : CSys → Option (CEv × Bool) → Prop :=
+def unitPred (h : Hw) (c : Nat) : CSys → Option (impl M0 p0 h).Label → Prop :=
   fun s l => (impl M0 p0 h).actor s l = some c ∧ (impl M0 p0 h).error l = false ∨
     (impl M0 p0 h).actor s l = none ∧ ((impl M0 p0 h).error l = true ∨
       (impl M0 p0 h).probe l = some c ∨ (impl M0 p0 h).peek l = true ∨
@@ -29,7 +29,7 @@ def unitPred (h : Hw) (c : Nat) : CSys → Option (CEv × Bool) → Prop :=
 /-- A step inside a unit from an invariant state is a send or a jump of context `0` (or a
     transient run of context `0`), and the context of the unit is `0`. -/
 theorem seg_step_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {c : Nat} {s u : CSys} (hu : P0Inv s) {l : Option (CEv × Bool)}
+    {c : Nat} {s u : CSys} (hu : P0Inv s) {l : Option (impl M0 p0 h).Label}
     (hstep : (impl M0 p0 h).step s l u) (hp : unitPred h c s l) :
     P0Inv u ∧ ((l = some sendLabel ∧ c = 0) ∨ (l = some jumpLabel ∧ c = 0) ∨
       (∃ pc n sc ds, l = some (.spec 0 pc n 0 0 sc ds, false)) ∧ c = 0) := by
@@ -115,7 +115,7 @@ theorem seg_step_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
 
 /-- The context of a nonempty unit segment at `p0` is `0`. -/
 theorem seg_c0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
-    ∀ (ls : List (Option (CEv × Bool))) {c : Nat} {s t : CSys},
+    ∀ (ls : List (Option (impl M0 p0 h).Label)) {c : Nat} {s t : CSys},
     Path (impl M0 p0 h) (unitPred h c) s ls t → ls ≠ [] → P0Inv s → c = 0 := by
   intro ls
   induction ls with
@@ -133,7 +133,7 @@ theorem seg_c0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
 
 /-- The context of a nonempty unit segment at `p0` is `0`. -/
 theorem seg_c0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {c : Nat} {s t : CSys} {ls : List (Option (CEv × Bool))}
+    {c : Nat} {s t : CSys} {ls : List (Option (impl M0 p0 h).Label)}
     (hp : Path (impl M0 p0 h) (unitPred h c) s ls t) (hne : ls ≠ []) (hu : P0Inv s) :
     c = 0 :=
   seg_c0_aux hf hc ls hp hne hu
@@ -141,7 +141,7 @@ theorem seg_c0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
 /-- The steps of a unit segment of context `0` at `p0` whose shown labels are among the sending
     and the chosen noise label are sends and jumps, and the segment keeps the invariant. -/
 theorem seg_steps_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
-    ∀ (ls : List (Option (CEv × Bool))) {s t : CSys},
+    ∀ (ls : List (Option (impl M0 p0 h).Label)) {s t : CSys},
     Path (impl M0 p0 h) (unitPred h 0) s ls t → P0Inv s →
     (∀ l ∈ ls.filter (impl M0 p0 h).shown,
       l = some sendLabel ∨ l = some (noiseLabel 0 1)) →
@@ -167,8 +167,8 @@ theorem seg_steps_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
           l' = some sendLabel ∨ l' = some (noiseLabel 0 1) := by
         intro l' hl'
         apply hmem
-        rw [List.mem_filter] at hl' ⊢
-        exact ⟨List.mem_cons_of_mem _ hl'.1, hl'.2⟩
+        have hl2 := List.mem_filter.mp hl'
+        exact List.mem_filter.mpr ⟨List.mem_cons_of_mem _ hl2.1, hl2.2⟩
       obtain ⟨hsteps, hinv2⟩ := ih hrest hinv hmem'
       refine ⟨fun l' hl' => ?_, hinv2⟩
       simp only [List.mem_cons] at hl'
@@ -177,11 +177,11 @@ theorem seg_steps_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
         · exact Or.inl rfl
         · exact hsteps l' hl'
       · rcases hl' with rfl | hl'
-        · exact Or.inr (Or.inl rfl)
+        · exact Or.inr rfl
         · exact hsteps l' hl'
       · have hshown : (impl M0 p0 h).shown (some (.spec 0 pc n 0 0 sc ds, false)) = true :=
           impl_shown_spec
-        have hmem1 := hmem _ (List.mem_filter.mpr ⟨List.mem_cons_self _ _, hshown⟩)
+        have hmem1 := hmem _ (List.mem_filter.mpr ⟨List.mem_cons_self, hshown⟩)
         subst hspec
         rcases hmem1 with hm1 | hm1 <;>
           simp only [sendLabel, noiseLabel, Option.some.injEq, Prod.mk.injEq] at hm1 <;>
@@ -189,7 +189,7 @@ theorem seg_steps_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
 
 /-- The steps of a unit segment of context `0` at `p0`. -/
 theorem seg_steps {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {s t : CSys} {ls : List (Option (CEv × Bool))}
+    {s t : CSys} {ls : List (Option (impl M0 p0 h).Label)}
     (hp : Path (impl M0 p0 h) (unitPred h 0) s ls t) (hu : P0Inv s)
     (hmem : ∀ l ∈ ls.filter (impl M0 p0 h).shown,
       l = some sendLabel ∨ l = some (noiseLabel 0 1)) :
@@ -199,7 +199,7 @@ theorem seg_steps {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
 /-- A unit segment of context `0` at `p0` from program counter `0` with at most one visible
     step is the send alone (ending at `1`) or the send with its jump (ending at `0`). -/
 theorem seg_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {s t : CSys} {ls : List (Option (CEv × Bool))}
+    {s t : CSys} {ls : List (Option (impl M0 p0 h).Label)}
     (hp : Path (impl M0 p0 h) (unitPred h 0) s ls t) (hu : P0Inv s)
     (hpc : (s.ctl 0).pc = 0) (hne : ls ≠ [])
     (hvc : (ls.filter (impl M0 p0 h).visible).length ≤ 1)
@@ -222,7 +222,7 @@ theorem seg_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     subst hl1s
     have hpcu1 : (u1.ctl 0).pc = 1 := (hsendPc1 rfl).2
     have hu1 : P0Inv u1 := (implStep_p0_class hf hc hu hstep1).1
-    rcases Path.inv hrest1 with ⟨-, rfl⟩ | ⟨l2, u2, ms2, rfl, hstep2, -, hrest2⟩
+    rcases Path.inv hrest1 with ⟨rfl, rfl⟩ | ⟨l2, u2, ms2, rfl, hstep2, -, hrest2⟩
     · exact Or.inl ⟨rfl, hpcu1, hinv2⟩
     · have hl2 := hmemls _ (List.mem_cons_of_mem _ List.mem_cons_self)
       obtain ⟨-, -, hsendPc2, hjumpPc2, -, -, -⟩ := implStep_p0_class hf hc hu1 hstep2
@@ -235,7 +235,7 @@ theorem seg_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       subst hl2j
       have hpcu2 : (u2.ctl 0).pc = 0 := (hjumpPc2 rfl).2
       have hu2 : P0Inv u2 := (implStep_p0_class hf hc hu1 hstep2).1
-      rcases Path.inv hrest2 with ⟨-, rfl⟩ | ⟨l3, u3, ms3, rfl, hstep3, -, -⟩
+      rcases Path.inv hrest2 with ⟨rfl, rfl⟩ | ⟨l3, u3, ms3, rfl, hstep3, -, -⟩
       · exact Or.inr ⟨rfl, hpcu2, hinv2⟩
       · have hl3 := hmemls _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
         obtain ⟨-, -, hsendPc3, hjumpPc3, -, -, -⟩ := implStep_p0_class hf hc hu2 hstep3
@@ -268,7 +268,7 @@ theorem releases_false {h : Hw} {o : List (Option (impl M0 p0 h).Label)}
 /-- A suspended context `0` whose segment labels are only sends and the chosen noise is never
     released: an ideal run with `0` suspended cannot end in a state that is `Done` for `0`. -/
 theorem susp_zero_false {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
-    ∀ {susp : List Nat} {s : CSys} {obs : List (Option (CEv × Bool))} {t' : CSys},
+    ∀ {susp : List Nat} {s : CSys} {obs : List (Option (impl M0 p0 h).Label)} {t' : CSys},
     IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t') susp s obs t' →
     0 ∈ susp → P0Inv s →
     (∀ l ∈ obs, l = some sendLabel ∨ l = some (noiseLabel 0 1)) →
