@@ -421,9 +421,27 @@ def askClash : Ev → Ev → Bool
   | _, _ => false
 
 theorem askOnce_of (h : noClash askClash evs = true) : AskOnce (Execution.ofList evs dom) := by
-  intro i j c q hi hj hne
-  have := noClash_spec h hi hj hne
-  simp only [askClash, decide_true, Bool.true_eq_false] at this
+  intro j c q hj
+  have hz : (Execution.ofList evs dom).askCount j c q = 0 := by
+    unfold Execution.askCount
+    rw [List.countP_eq_zero]
+    intro k hk htrue
+    have hklt : k < j := List.mem_range.mp hk
+    cases hek : (Execution.ofList evs dom).event k with
+    | none => simp only [hek, reduceCtorEq] at htrue
+    | some e =>
+      cases e with
+      | ask c' q' =>
+        have hcc : c' = c ∧ q' = q := by
+          have h2 := htrue
+          simp only [hek, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h2
+          exact h2.1
+        obtain ⟨rfl, rfl⟩ := hcc
+        have hclash := noClash_spec h hek hj (by omega)
+        simp only [askClash, decide_true, Bool.true_eq_false] at hclash
+      | _ => simp only [hek, reduceCtorEq] at htrue
+  rw [hz]
+  exact Nat.zero_le _
 
 /-- Two spawns of one context. -/
 def spawnClash : Ev → Ev → Bool

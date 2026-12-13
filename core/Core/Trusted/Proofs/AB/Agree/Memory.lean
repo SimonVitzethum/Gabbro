@@ -229,13 +229,14 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
     · obtain ⟨hai, hil, _, hst, cell, hc, hl, ho, hsz⟩ := member_facts hR he hlv hnc
       exact ⟨c, base, size, gen, lb, kind, purpose, dur, ly, he, Nat.le_of_lt hai, hil, hnc,
         fun τ h1 h2 => hst τ h1 h2, cell, hc, hl, ho, hsz, hsince1⟩
-    · subst hai2
+    · subst a
       have hfirst : ((State.empty dom dR).after (run.take (i + 1))).cells base = some ⟨size,
           ((State.empty dom dR).after (run.take i)).dom c,
           (((State.empty dom dR).after (run.take i)).cells base).elim 0 (fun cell => cell.gen + 1),
           lb, kd, purpose, .live, ly, ex⟩ := by
         rw [after_succ _ run hal]
-        rw [hra, apply_alloc_cells, if_pos rfl]
+        rw [List.getElem?_eq_getElem hal] at hra
+        rw [Option.some.inj hra, apply_alloc_cells, if_pos rfl]
       refine ⟨c, base, size, gen, lb, kind, purpose, dur, ly, he, Nat.le_refl i, hal, ?_,
         fun τ h1 h2 => absurd h2 (by omega), ⟨size,
           ((State.empty dom dR).after (run.take i)).dom c,
@@ -303,7 +304,7 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         rw [hs, hb, hc, ← hsz]
         rfl
     by_cases hcase : i ∈ a0 :: rest
-    · obtain ⟨c0, base0, _, _, _, _, _, _, _, he0, _, hil0, _, _, _, _, _, _, _, _, _⟩ := F i hcase
+    · obtain ⟨c0, base0, _, _, _, _, _, _, _, he0, _, hil0, _, _, _, _, _, _, _, _⟩ := F i hcase
       obtain ⟨kd0, ex0, hra0, _, _⟩ := run_alloc_of he0
       rw [List.getElem?_eq_getElem hil0] at hra0
       have hB1 := (allSteps_at hR.guar.boundsMet hil0).1 d lim hlim
@@ -335,10 +336,10 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
             exact two a i ha hcase hai'
               (by rw [(hbase _ _ _ _ _ _ _ _ _ _ he).1, (hbase _ _ _ _ _ _ _ _ _ _ he0).1, hb2])
           have hcell1 : ((State.empty dom dR).after (run.take (i + 1))).cells base = some cell := by
-            rw [after_succ _ run hil, hra0, apply_alloc_cells, if_neg hbeq, hst i hai' (Nat.le_refl i)]
+            rw [after_succ _ run hil, Option.some.inj hra0, apply_alloc_cells, if_neg hbeq, hst i hai' (Nat.le_refl i)]
             exact hc
           have hs1' : base ∈ ((State.empty dom dR).after (run.take (i + 1))).sinceStart := by
-            rw [after_succ _ run hil, hra0]
+            rw [after_succ _ run hil, Option.some.inj hra0]
             exact List.mem_cons_of_mem _ hsi
           exact ⟨c, base, size, gen, lb, kind, purpose, dur, ly, he, hs1', cell, hcell1, hl, ho, hsz⟩
       exact tail _ hB1 cellAt1
@@ -346,7 +347,8 @@ theorem agree_memoryWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
       have ha0i : a0 < i := by
         rcases Nat.lt_or_eq_of_le ha0le with h1 | h1
         · exact h1
-        · exact absurd (h1 ▸ List.mem_cons_self a0 rest) hcase
+        · subst a0
+          exact absurd (List.mem_cons_self ..) hcase
       have hkl : i - 1 < run.length := by omega
       have hB := (allSteps_at hR.guar.boundsMet hkl).1 d lim hlim
       rw [← after_succ _ run hkl, show i - 1 + 1 = i by omega] at hB
