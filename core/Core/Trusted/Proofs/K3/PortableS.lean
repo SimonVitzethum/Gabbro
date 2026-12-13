@@ -53,11 +53,10 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
           | none => none) ∘ Nat.succ) =
       S.behaviour img tr c := by
     show (List.range tr.length).filterMap _ = (List.range tr.length).filterMap _
-    congr 1
-    funext i
-    simp only [Function.comp_apply, STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord,
-      List.getElem?_cons_succ]
-  rw [hmap]
+    congr 1 <;> funext i <;>
+      simp only [Function.comp_apply, STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord,
+        List.getElem?_cons_succ]
+  simp only [hmap]
 
 /-- Transfer of a run of the image of `p0` across hardware agreeing on crashes: executions, the
     output call and crashes are kept, transient runs, samples, evictions and outside reads are
@@ -756,7 +755,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
             · intro j
               by_cases hj : j = 0
               · subst hj
-                simp only [S.callState, eq_self_iff_true, ↓reduceIte]
+                simp only [S.callState, eq_self_iff_true, ↓reduceIte, Option.isSome_some]
               · simp only [S.callState, hstop, hstop', hspawn_eq, hspawn_eq', hj, ↓reduceIte,
                   ↓reduceCtorEq, Option.map_none]
                 exact heq.2.1 j
@@ -780,7 +779,9 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
             have hreads1 : (M0.simage p0).io.reads 1 t.args =
                 some (t.args.getD 3 0, 0) := by
               rw [p0_io_one.2.2.2.2.2.2.2.1 t.args, hg4]
-            have hspawns1 : (M0.simage p0).io.spawns 1 = false := rfl
+            have hspawns1 : (M0.simage p0).io.spawns 1 = false := by
+              rw [p0_simage.2.2.1]
+              rfl
             rw [hc1, hc2, hbeh c]
             congr 1
             simp only [STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord, STrace.op, ht0', hk, hraax,
@@ -842,7 +843,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                 simp only [eq_self_iff_true, ↓reduceIte, Option.isSome_some]
               · simp only [hj, ↓reduceIte]
             · funext x
-              simp only [hpers x, ↓reduceIte]
+              simp only [hpers x, Bool.false_eq_true, ↓reduceIte]
             · rw [heq.2.2.2.1]
           obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
             ih hinv_mid hout_tail heq_next
@@ -928,9 +929,11 @@ theorem k3_s_portable {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     obtain ⟨st, ev⟩ := p
     constructor
     · intro party a v hev
+      change ev = SEv.outside party a v at hev
       rw [hev] at hi
       exact (s_no_outside (os := os) hkeep).1 i st party a v hi
     · intro party a hev
+      change ev = SEv.outsideRead party a at hev
       rw [hev] at hi
       exact (s_no_outside (os := os) hkeep).2 i st party a hi
   have hrefl : stateEqMod (S.SState.start os) (S.SState.start os) := by
