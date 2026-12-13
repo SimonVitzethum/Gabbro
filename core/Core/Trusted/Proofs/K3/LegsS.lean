@@ -31,7 +31,7 @@ theorem op_none_elim {tr : S.STrace} {i : Nat} {o : S.SOpV} (h : tr.op (M0.simag
 theorem no_givesWith {tr : S.STrace} {k base g : Nat} {w : Bool} :
     ¬ S.GivesWith tr (M0.simage p0) k base g w := by
   intro hg
-  rcases hg with ⟨-, -, halloc, -, -⟩ | ⟨-, -, hop, -⟩ | ⟨-, -, hop, -, -, -, -⟩
+  rcases hg with ⟨_, _, halloc, _, _⟩ | ⟨_, _, hop, _⟩ | ⟨_, _, hop, _, _, _, _⟩
   · exact tr_alloc_false halloc
   · exact op_none_elim hop
   · exact op_none_elim hop
@@ -42,12 +42,12 @@ theorem no_holdsWith {tr : S.STrace} {k base i : Nat} {w : Bool} :
   intro h
   induction h with
   | given _ _ hg _ _ => exact no_givesWith hg
-  | stopped _ _ _ _ _ ih _ => exact ih
+  | stopped _ _ _ _ _ _ ih => exact ih
 
 /-- No region is live at any step of any trace of the image of `p0`. -/
 theorem no_liveAt {tr : S.STrace} {c i : Nat} : ¬ S.LiveAt tr (M0.simage p0) c i := by
   intro h
-  obtain ⟨-, -, -, halloc, -, -, -⟩ := h
+  obtain ⟨_, _, _, halloc, _, _, _⟩ := h
   exact tr_alloc_false halloc
 
 /-- Memory safety for runs of the image of `p0`. -/
@@ -91,7 +91,7 @@ theorem k3_s_memSafe {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
     simp only [sClassP0] at hclass
   · intro f k b _ hends
     simp only [S.EndsRegion] at hends
-    rcases hends with ⟨-, hop⟩ | hop
+    rcases hends with ⟨_, hop⟩ | hop
     · exact (op_none_elim hop).elim
     · exact (op_none_elim hop).elim
   · intro i s k hi
@@ -221,7 +221,7 @@ theorem k3_s_confined {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) o
     cases hg
   · intro f base party hends
     simp only [S.EndsRegion] at hends
-    rcases hends with ⟨-, hop⟩ | hop
+    rcases hends with ⟨_, hop⟩ | hop
     · exact (op_none_elim hop).elim
     · exact (op_none_elim hop).elim
   · intro i k dst base keep w _ hop
