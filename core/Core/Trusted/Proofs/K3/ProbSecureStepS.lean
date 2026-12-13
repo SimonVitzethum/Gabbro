@@ -250,12 +250,13 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               | exec hk2 hdone2 hblocked2 hcode2 henc2 hexec2 _ _ _ =>
                   rename_i t2 t2' i2 m2'
                   rw [hk1] at hk2
-                  cases hk2
+                  simp only [Option.some.injEq] at hk2
+                  subst hk2
                   rw [hcode1] at hcode2
                   cases hcode2
                   obtain (⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ |
                     ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩) :=
-                    p0_simage_code_cases t1.rip _ hcode1
+                    p0_simage_code_cases _ _ hcode1
                   · cases hexec1
                     cases hexec2
                     exact ⟨rfl, rfl⟩
@@ -339,7 +340,6 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           obtain ⟨rfl, -, rfl, rfl⟩ := hv
           subst hk0
           subst hps
-          subst hps'
           cases hstep with
           | call hk1 hdone1 hcode1 _ _ _ _ _ _ _ =>
               rename_i t1 r1
@@ -347,7 +347,8 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               | call hk2 hdone2 hcode2 _ _ _ _ _ _ _ =>
                   rename_i t2 r2
                   rw [hk1] at hk2
-                  cases hk2
+                  simp only [Option.some.injEq] at hk2
+                  subst hk2
                   exact ⟨rfl, rfl⟩
       | spec k' sc' obs' =>
           obtain ⟨-, hn1, -, -, -, -, -⟩ := hclass
@@ -432,7 +433,8 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               | spec hk2 hdone2 hblocked2 htrans2 =>
                   rename_i t2 sc2 obs2
                   rw [hk1] at hk2
-                  cases hk2
+                  simp only [Option.some.injEq] at hk2
+                  subst hk2
                   have hobs : obs = obs' := transient_det htrans1 htrans2
                   subst hobs
                   exact ⟨rfl, rfl⟩
