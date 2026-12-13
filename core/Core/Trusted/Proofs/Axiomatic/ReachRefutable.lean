@@ -164,17 +164,17 @@ theorem po_pairwise_eq {x : Execution} {c : Ctx}
   | nil =>
     cases l2 with
     | nil => rfl
-    | cons b s => exact absurd ((hset b).mpr (List.mem_cons_self b s)) List.not_mem_nil
+    | cons b s => exact absurd ((hset b).mpr List.mem_cons_self) List.not_mem_nil
   | cons a t ih =>
     cases l2 with
-    | nil => exact absurd ((hset a).mp (List.mem_cons_self a t)) List.not_mem_nil
+    | nil => exact absurd ((hset a).mp List.mem_cons_self) List.not_mem_nil
     | cons b s =>
       have h1c := List.pairwise_cons.mp h1
       have h2c := List.pairwise_cons.mp h2
       have hab_eq : b = a := by
         by_contra hne
-        have hbmem : b ∈ a :: t := (hset b).mpr (List.mem_cons_self b s)
-        have hamem : a ∈ b :: s := (hset a).mp (List.mem_cons_self a t)
+        have hbmem : b ∈ a :: t := (hset b).mpr List.mem_cons_self
+        have hamem : a ∈ b :: s := (hset a).mp List.mem_cons_self
         have hbt : b ∈ t := by
           rcases List.mem_cons.mp hbmem with h | h
           · exact absurd h hne
@@ -219,7 +219,7 @@ theorem map_some_eq {α : Type} {l1 l2 : List α}
     cases l2 with
     | nil => cases h
     | cons b s =>
-      simp only [List.map_cons, Option.some.injEq] at h
+      simp only [List.map_cons, List.cons.injEq, Option.some.injEq] at h
       rw [h.1, ih h.2]
 
 /-- With no detection point, no step detects a fault. -/
@@ -239,6 +239,7 @@ theorem lastDetection_none (x : Execution) : x.lastDetection none = none := by
     cases ha
   unfold Execution.lastDetection
   rw [hfilter]
+  rfl
 
 /-- Masking with bound zero, over executions whose program order has the stated shape: an execution with at
     most zero fault locations has no fault at all, so it masks itself (the same environment steps, the same
