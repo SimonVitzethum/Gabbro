@@ -94,8 +94,8 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown)) [])
             s [] s :=
           IRun.nil s (by
-            intro c hc
-            have hc0 : c = 0 := List.mem_singleton.mp hc
+            intro c hcmem
+            have hc0 : c = 0 := List.mem_singleton.mp hcmem
             subst hc0
             exact not_done_p0 hf hc hu hpc1)
         refine ⟨s, _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _) (by intro hc; cases hc)
@@ -139,14 +139,15 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           have eL : (((some sendLabel :: acc) ++ [some jumpLabel]).filter
                 (impl M0 p0 h).shown) ++ obs' =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++ obs' := by
-            simp only [List.filter_append, List.filter_cons, impl_shown_send, impl_shown_jump,
-              ↓reduceIte, List.filter_nil, List.append_nil, List.cons_append]
+            rw [List.filter_cons_of_pos impl_shown_send, List.filter_cons_of_pos impl_shown_send,
+              List.filter_append, List.filter_cons_of_neg impl_shown_jump, List.filter_nil,
+              List.append_nil]
           have eR : (((some sendLabel :: acc) ++ (some jumpLabel :: ls)).filter
                 (impl M0 p0 h).shown) =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (ls.filter (impl M0 p0 h).shown) := by
-            simp only [List.filter_append, List.filter_cons, impl_shown_send, impl_shown_jump,
-              ↓reduceIte, List.filter_nil, List.nil_append, List.append_nil, List.cons_append]
+            rw [List.filter_cons_of_pos impl_shown_send, List.filter_cons_of_pos impl_shown_send,
+              List.filter_append, List.filter_cons_of_neg impl_shown_jump, List.cons_append]
           rw [eL, eR]
           exact hoist_append_left hhoist'
         · -- receive stands in the unit
@@ -174,8 +175,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           have heq : ((some sendLabel :: (acc ++ [some (.env (.recv 0 m), false)])) ++ ls) =
               ((some sendLabel :: acc) ++ (some (.env (.recv 0 m), false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
-          rw [heq] at hres
-          exact hres
+          exact heq ▸ hres
         · -- crash: suspended beginning, then the crash releases
           have hlenlt : ls.length < N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN
@@ -192,8 +192,10 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (([some (.env .crash, false)]).filter (impl M0 p0 h).shown ++
                   (ls.filter (impl M0 p0 h).shown)) := by
-            simp only [List.filter_append, List.filter_cons, impl_shown_send, impl_shown_crash,
-              ↓reduceIte, List.filter_nil, List.cons_append]
+            rw [List.filter_cons_of_pos impl_shown_send, List.filter_cons_of_pos impl_shown_send,
+              List.filter_append, List.filter_cons_of_pos impl_shown_crash,
+              List.filter_cons_of_pos impl_shown_crash, List.filter_nil, List.cons_append,
+              List.cons_append, List.nil_append]
           rw [eR]
           exact hoist_append_left (hoist_append_left hhoist')
         · -- write-back stands in the unit
@@ -224,8 +226,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           have heq : ((some sendLabel :: (acc ++ [some (.env (.writeBack x), false)])) ++ ls) =
               ((some sendLabel :: acc) ++ (some (.env (.writeBack x), false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
-          rw [heq] at hres
-          exact hres
+          exact heq ▸ hres
         · -- transient run stands in the unit as a probe
           have hcontrib : (if (impl M0 p0 h).visible
                 (some (.spec 0 pc n 0 0 sc ds, false)) &&
@@ -249,8 +250,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               (acc ++ [some (.spec 0 pc n 0 0 sc ds, false)])) ++ ls) =
               ((some sendLabel :: acc) ++ (some (.spec 0 pc n 0 0 sc ds, false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
-          rw [heq] at hres
-          exact hres
+          exact heq ▸ hres
         · -- noise stands in the unit
           have hmid0 : (impl M0 p0 h).mid s (some (noiseLabel cell w)) = some 0 :=
             impl_mid_noise_pc1 hf hc hu hpc1
@@ -278,8 +278,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           have heq : ((some sendLabel :: (acc ++ [some (noiseLabel cell w)])) ++ ls) =
               ((some sendLabel :: acc) ++ (some (noiseLabel cell w) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
-          rw [heq] at hres
-          exact hres
+          exact heq ▸ hres
 
 /-- Every run at `p0` from an invariant state groups into ideal units and environment steps. -/
 theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
