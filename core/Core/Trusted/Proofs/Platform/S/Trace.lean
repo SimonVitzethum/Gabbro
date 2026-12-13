@@ -271,7 +271,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
       have hinj : SEv.exec k rip = SEv.exec 0 i := he
       simp only [SEv.exec.injEq] at hinj
       exact hinj
-    subst hkr.1; subst hkr.2
+    obtain ⟨rfl, rfl⟩ := hkr
     interval_cases i
     · change (some (SInstr.movRI .rax 0)) = some (.mac d kr a) at hcode; cases hcode
     · change (some (SInstr.movRI .rax 0)) = some (.mac d kr a) at hcode; cases hcode
@@ -291,11 +291,11 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
     exact (Nat.lt_irrefl 0 hji).elim
   · intro i key dest hop
     obtain ⟨rfl, rfl, rfl⟩ := hopwrap hop
-    refine ⟨⟨0, 8, 0, 1, [(0, 8)], hop0, hlive0 (by omega) (by omega)⟩,
-      ⟨0, hthread 2 (by omega), hholdsKey⟩,
+    refine ⟨⟨0, 8, 0, 0, [(0, 8)], hop0, hlive0 (by omega) (by omega)⟩,
+      ⟨0, hthread (by omega), hholdsKey⟩,
       ⟨1, 0, 8192, 8, 0, ⟨8192, 8, 0, 0, [(0, 8)], hop1, le_rfl, by omega,
         hlive1 (by omega) (by omega)⟩, rfl, halloc1, le_rfl, by omega, ?_,
-        0, hthread 2 (by omega), hholdsDest⟩⟩
+        0, hthread (by omega), hholdsDest⟩⟩
     intro x _ _ h
     change (false = true) at h
     cases h
@@ -306,7 +306,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
       have hinj : SEv.exec k rip = SEv.exec 0 j := he
       simp only [SEv.exec.injEq] at hinj
       exact hinj
-    subst hkr.1; subst hkr.2
+    obtain ⟨rfl, rfl⟩ := hkr
     have ht_eq : t = { witWrapThread with rip := j } := by
       rw [hsj] at ht
       change (some { witWrapThread with rip := j }) = some t at ht
