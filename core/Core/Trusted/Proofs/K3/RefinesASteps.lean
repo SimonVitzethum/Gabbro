@@ -310,6 +310,7 @@ theorem hoist_perm {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b) :
 theorem impl_mid_noise_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) {cell w : Nat} :
     (impl M0 p0 h).mid u (some (noiseLabel cell w)) = some 0 := by
+  classical
   have hex : ∃ c, openUnitA (M0.code p0) (M0.decl p0) h u c :=
     ⟨0, openUnitA_p0_pc1 hf hc hu hpc⟩
   have h1 : (impl M0 p0 h).mid u (some (noiseLabel cell w)) =
@@ -325,13 +326,14 @@ theorem impl_mid_noise_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = 
 theorem impl_mid_recv_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) {m : Msg} :
     (impl M0 p0 h).mid u (some (recvLabel m)) = some 0 := by
-  have hrr : Instr.readsReceived ((M0.code p0).instr (u.ctl 0).pc).getD .stop = false := by
+  classical
+  have hrr : Instr.readsReceived (((M0.code p0).instr (u.ctl 0).pc).getD .stop) = false := by
     rw [hpc, p0_code_instr]
     simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte, Option.getD_some]
     rfl
   have h1 : (impl M0 p0 h).mid u (some (recvLabel m)) =
       (if openUnitA (M0.code p0) (M0.decl p0) h u 0 ∧
-          ¬ Instr.readsReceived ((M0.code p0).instr (u.ctl 0).pc).getD .stop then
+          ¬ Instr.readsReceived (((M0.code p0).instr (u.ctl 0).pc).getD .stop) then
         some 0 else none) := rfl
   rw [h1, if_pos ⟨openUnitA_p0_pc1 hf hc hu hpc, by rw [hrr]; exact Bool.false_ne_true⟩]
 
@@ -339,6 +341,7 @@ theorem impl_mid_recv_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
 theorem impl_mid_writeBack_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) {x : Nat} :
     (impl M0 p0 h).mid u (some (.env (.writeBack x), false)) = some 0 := by
+  classical
   have hex : ∃ c, openUnitA (M0.code p0) (M0.decl p0) h u c :=
     ⟨0, openUnitA_p0_pc1 hf hc hu hpc⟩
   have h1 : (impl M0 p0 h).mid u (some (.env (.writeBack x), false)) =
