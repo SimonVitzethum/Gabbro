@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Axiomatic.ThreadBase
 public import Core.Trusted.Axiomatic.OfEvents
+public import Core.Trusted.Code
 
 /- Machine B executes code too, without machine A. An execution of a program is an event graph whose every context follows the code from its entry: the events of a
    context, in program order, are the events its instructions produce, each instruction followed by its tick, which carries its duration as the state of its domain's
@@ -39,31 +40,31 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout)
-        { t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, pc := t.pc + 1 }
+        { t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 }
   | free (k : Reg) : Emits x hw dur c i t (.free k) (.free c (t.cap k) (dur (.free k))) t.next
   | load (r k off : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (v lb : Nat) :
       ReadValue x rf v → (∀ w, rf = some w → w < i) → x.CellLabel (t.cap k) lb →
       Emits x hw dur c i t (.load r k off order ty width)
         (.access (t.cap k) ⟨c, .read, t.addr k off, order, v, rf, width, ty, 0⟩ none
           (dur (.load r k off order ty width)))
-        (t.put r v (joinLabel lb (t.lab off))).next
+        (t.put r v (joinLabel (joinLabel lb (t.lab off)) (joinLabel (t.capLab k) t.ctlLab))).next
   | store (k off v : Reg) (order : Order) (ty width : Nat) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
       Emits x hw dur c i t (.store k off v order ty width auth)
-        (.access (t.cap k) ⟨c, .write, t.addr k off, order, t.reg v, none, width, ty, joinLabel (t.lab v) (t.lab off)⟩
+        (.access (t.cap k) ⟨c, .write, t.addr k off, order, t.reg v, none, width, ty, joinLabel (joinLabel (t.lab v) (t.lab off)) (joinLabel (t.capLab k) t.ctlLab)⟩
           ai (dur (.store k off v order ty width auth)))
         t.next
   | swap (r k off v : Reg) (order : Order) (ty width : Nat) (rf : Option Nat) (old lb : Nat) :
       ReadValue x rf old → (∀ w, rf = some w → w < i) → x.CellLabel (t.cap k) lb →
       Emits x hw dur c i t (.swap r k off v order ty width)
-        (.access (t.cap k) ⟨c, .rmw, t.addr k off, order, t.reg v, rf, width, ty, joinLabel (t.lab v) (t.lab off)⟩ none
+        (.access (t.cap k) ⟨c, .rmw, t.addr k off, order, t.reg v, rf, width, ty, joinLabel (joinLabel (t.lab v) (t.lab off)) (joinLabel (t.capLab k) t.ctlLab)⟩ none
           (dur (.swap r k off v order ty width)))
-        (t.put r old (joinLabel lb (t.lab off))).next
+        (t.put r old (joinLabel (joinLabel lb (t.lab off)) (joinLabel (t.capLab k) t.ctlLab))).next
   | fence (order : Order) : Emits x hw dur c i t (.fence order) (.fence c order) t.next
   | send (q p : Reg) (label channel : Nat) (released : Bool) (auth : Option Reg) (ai : Option Nat) :
       AuthIdx x c i t auth ai →
       Emits x hw dur c i t (.send q p label channel released auth)
-        (.send c ⟨t.reg q, joinLabel (joinLabel label (t.lab q)) (if released && t.rel p then 0 else t.lab p), t.reg p⟩
+        (.send c ⟨t.reg q, joinLabel (joinLabel (joinLabel label (t.lab q)) (if released && t.rel p then 0 else t.lab p)) t.ctlLab, t.reg p⟩
           channel (released && t.rel p) ai)
           t.next
   | ask (q : Reg) : Emits x hw dur c i t (.ask q) (.ask c (t.reg q)) t.next
@@ -82,7 +83,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (∃ dm, x.DomainAt c i dm ∧ (hw.isolated dm = false → v = hw.wall (x.timelineBefore i)) ∧
         (hw.isolated dm = true → ∃ f : Nat → Nat,
           (∀ k c' d, k < i → x.event k = some (.tick c' d) → x.DomainAt c' k (f k)) ∧ v = x.elapsedWith f dm i)) →
-      Emits x hw dur c i t (.clock r) (.clockRead c v) (t.put r v 0).next
+      Emits x hw dur c i t (.clock r) (.clockRead c v) (t.put r v (joinLabel (1 <<< 64) t.ctlLab)).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) (nv : Option (Loc × Nat))
       (ai : Option Nat) (nf : Option Nat) : AuthIdx x c i t algo ai →
       (match nonce, nv with
@@ -99,7 +100,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       x.CellLabel (t.cap a) la → x.CellLabel (t.cap b) lb →
       ReadsAt x i (t.cap a).base fa va → ReadsAt x i (t.cap b).base fb vb →
       Emits x hw dur c i t (.ctEq r a b) (.ctEq c (t.cap a) (t.cap b) (dur (.ctEq r a b)) fa fb)
-        (t.putRel r (if va = vb then 1 else 0) (joinLabel la lb)).next
+        (t.putRel r (if va = vb then 1 else 0) (joinLabel (joinLabel (joinLabel la lb) (joinLabel (t.capLab a) (t.capLab b))) t.ctlLab)).next
   | mark (p : Nat) : Emits x hw dur c i t (.mark p) (.mark c p) t.next
   | require (p : Nat) : Emits x hw dur c i t (.require p) (.require c p) t.next
   | assert (r : Reg) : Emits x hw dur c i t (.assert r) (.clause c (decide (t.reg r ≠ 0))) t.next
@@ -107,13 +108,13 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
   | mac (r key data : Reg) (purpose : Nat) :
       Emits x hw dur c i t (.mac r key data purpose)
         (.crypto c (t.cap key) none purpose none (dur (.mac r key data purpose)) none)
-        (t.putRel r (hw.mac (hw.keyOf (t.cap key).base (t.cap key).gen) (t.reg data)) (t.lab data)).next
+        (t.putRel r (hw.mac (hw.keyOf (t.cap key).base (t.cap key).gen) (t.reg data)) (joinLabel (joinLabel (t.lab data) (t.capLab key)) t.ctlLab)).next
   /-- The handles that pass are those the context forced out holds there; a context that still holds a lock or a ticket in the folded record is not forced out. The fold clears a lock only on a release by the context the fold names as its holder, so a release by another context leaves the victim's entry standing, as `HoldsLock` and `NoLeak` read holding on the legs that judge the same point; on runs that keep lock discipline and lock exclusivity the folded record and those readings name the same holder. -/
   | preempt (r : Reg) : t.reg r ≠ c → (t.reg r = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ (t.reg r) d) ∧ s < i ∧ ∀ k, s < k → k < i → x.event k ≠ some .crash) →
       (∀ e, e < i → (x.event e = some (.endCtx (t.reg r)) ∨ ∃ c₀ hs, x.event e = some (.preempt c₀ (t.reg r) hs)) → ∃ k, e ≤ k ∧ k < i ∧ x.event k = some .crash) →
       (∀ l rk, (x.locksAt i) l ≠ some (t.reg r, rk)) ∧ (∀ l, (x.ticketsAt i).1 (t.reg r) l = none) →
       Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
-        (t.put r (distinct (x.heldList (t.reg r) i)).length 0).next
+        (t.put r (distinct (x.heldList (t.reg r) i)).length (joinLabel (1 <<< 64) t.ctlLab)).next
     /-- An allocation no base admits at `i`: every aligned base within the address word overlaps a
       blocked cell there or holds one; or one that claims size zero. Nothing is created; the handle
       register receives the empty handle. -/
@@ -127,7 +128,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout exec)
-        { t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }
+        { t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 }
   /-- An allocation a base admits, reporting success in register `st`. -/
   | allocS (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool)
       (base gen owner : Nat) :
@@ -139,7 +140,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout)
-        (({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, pc := t.pc + 1 }).put st 1 0)
+        (({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 }).put st 1 (joinLabel (1 <<< 64) t.ctlLab))
   /-- An allocation no base admits, or one that claims size zero, reporting failure in register `st`. -/
   | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       (t.reg size = 0 ∨ (¬ ∃ base, (0 < t.reg size → t.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
@@ -151,7 +152,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout exec)
-        (({ t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }).put st 0 0)
+        (({ t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 }).put st 0 (joinLabel (1 <<< 64) t.ctlLab))
 
 inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) :
     List (Ctx × Nat) → List (Nat × Nat) → Nat → TCtl → Nat → Nat → Nat → List TChoice → Prop where
@@ -255,7 +256,7 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
   | done (t : TCtl) : Thread x code hw c t []
     /-- An instruction without an event; it owes its tick and its touch of the timing cell `hw.timingCell dm` of its domain, which it finds in state `w`. -/
   | silent {t t' : TCtl} {ins : Instr} {evs : List (Nat × Ev)} (dm w : Nat) :
-      t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) t ins t' →
+      t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) (t.atJoin code.joinAt) ins t' →
       x.DomainAt c (nextIndex x evs) dm →
       Thread x code hw c
         { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } evs →
@@ -263,7 +264,7 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
   /-- An instruction with an event; it owes its tick and its touch. -/
   | emit {t t' : TCtl} {ins : Instr} {i : Nat} {e : Ev} {evs : List (Nat × Ev)} (dm w : Nat) :
       t.owed = none → code.instr t.pc = some ins →
-      Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i t ins e t' → x.DomainAt c i dm →
+      Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i (t.atJoin code.joinAt) ins e t' → x.DomainAt c i dm →
       Thread x code hw c
         { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } evs →
       Thread x code hw c t ((i, e) :: evs)

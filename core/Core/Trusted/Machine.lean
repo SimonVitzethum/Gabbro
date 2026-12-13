@@ -169,8 +169,9 @@ structure State where
   askedBy : List (Ctx × Nat) := []
   /-- The rank each lock was first acquired at; a crash keeps it, so a lock keeps one rank in every start. -/
   lockRank : Lock → Option Nat := fun _ => none
-    /-- The writes of secret data (a label above zero) not yet erased: the domain of the writer, the word, and the base and generation of the cell written through;
-      only an erasure of that cell removes them. -/
+    /-- The writes of secret data (a label above zero) not yet erased: the domain of the writer, the word,
+      and the base and generation of the cell written through; an erasure covering the word, a creation
+      covering it that does not keep its contents, or a fault writing zero to it removes them. -/
   secretWrites : List (Domain × Loc × Loc × Nat) := []
   written : List (Ctx × Loc)
   /-- The contexts that run: context 0 from the start, every other one from its spawn on. -/
@@ -270,11 +271,14 @@ def Step.archDur : Step → Nat
 def State.charge (s : State) (c : Ctx) (dur : Nat) : State :=
   { s with elapsed := upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + dur) }
 
-/-- The state after one step. A new allocation starts with all its words zero, in memory and in their durable contents, so no data of an earlier owner of the same
-    addresses is visible through it, not even after a crash; only the durable cell created again keeps its contents (`State.keeps`), and a secret written into the
-    earlier cell is then still owed its erasure. An erasure of a cell covering a word discharges every secret written there, whichever cell it was written through
-    (so the durable cell created again can erase what was written into the earlier one, as in B and S); a new creation does not (the program erases its secrets
-    itself). An erasure clears the durable contents too. -/
+/-- The state after one step. A new allocation starts with all its words zero, in memory and in their
+    durable contents, so no data of an earlier owner of the same addresses is visible through it, not
+    even after a crash; only the durable cell created again keeps its contents (`State.keeps`), and a
+    secret written into the earlier cell is then still owed its erasure. An erasure of a cell covering a
+    word discharges every secret written there, whichever cell it was written through (so the durable
+    cell created again can erase what was written into the earlier one, as in B and S), and a creation
+    covering a word that does not keep its contents discharges the secrets written there, as it zeroes
+    the word, just as a fault writing zero to a word does. An erasure clears the durable contents too. -/
 def Step.apply (s : State) : Step → State
   | .alloc c base size label kind purpose dur layout exec =>
       let gen : Nat := (s.cells base).elim 0 fun cell => cell.gen + 1
@@ -290,6 +294,7 @@ def Step.apply (s : State) : Step → State
         word := fun l => if keep = false ∧ base ≤ l ∧ l < base + size then 0 else s.word l
         durable := fun l => if keep = false ∧ base ≤ l ∧ l < base + size then 0 else s.durable l
         dirty := s.dirty.filter fun p => keep || !decide (base ≤ p.1 ∧ p.1 < base + size)
+        secretWrites := s.secretWrites.filter fun p => keep || !decide (base ≤ p.2.1 ∧ p.2.1 < base + size)
         written := s.written.filter fun p => keep || !decide (base ≤ p.2 ∧ p.2 < base + size)
         held := upd s.held c ({ loc := base, gen := gen, write := true } :: s.held c) })
   | .free c via dur =>
@@ -405,6 +410,7 @@ def Step.apply (s : State) : Step → State
         word := upd s.word l v
         durable := upd s.durable l v
         dirty := s.dirty.filter fun p => !decide (p.1 = l)
+        secretWrites := if v = 0 then s.secretWrites.filter fun p => !decide (p.2.1 = l) else s.secretWrites
         written := if v = 0 then s.written.filter fun p => !decide (p.2 = l) else s.written }
   | .tick c dur => { s.charge c dur with
       archElapsed := upd s.archElapsed (s.dom c) (s.archElapsed (s.dom c) + dur) }

@@ -16,7 +16,7 @@ theorem Emits.allocFail_erfuellbar :
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout exec)
-        { t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 } := by
+        { t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 } := by
   refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0),
     hwZero,
     fun _ => 0, 0, 1,
@@ -36,7 +36,7 @@ theorem Emits.allocS_erfuellbar :
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.alloc c base (t.reg size) gen owner label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout)
-        (({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, pc := t.pc + 1 }).put st 1 0) := by
+        (({ t with cap := fun r => if r = k then ⟨base, gen, true⟩ else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 }).put st 1 (joinLabel (1 <<< 64) t.ctlLab)) := by
   refine ⟨Execution.ofList [] (fun _ => 0),
     hwZero,
     fun _ => 0, 0, 0,
@@ -65,7 +65,7 @@ theorem Emits.allocSFail_erfuellbar :
       Emits x hw dur c i t (.allocS k st size label kind purpose layout exec)
         (.allocFail c (t.reg size) label ((cellKindOf kind).withExec exec) purpose
           (dur (.allocS k st size label kind purpose layout exec)) layout exec)
-        (({ t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }).put st 0 0) := by
+        (({ t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 }).put st 0 (joinLabel (1 <<< 64) t.ctlLab)) := by
   refine ⟨Execution.ofList [.alloc 0 0 (2 ^ 64) 0 0 0 .data 0 0 (fun _ => none)] (fun _ => 0),
     hwZero,
     fun _ => 0, 0, 1,
@@ -85,7 +85,7 @@ theorem Emits.allocFail_zero_erfuellbar :
       Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
         (.allocFail c 0 label ((cellKindOf kind).withExec exec) purpose
           (dur (.alloc k size label kind purpose layout exec)) layout exec)
-        { t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 } ∧
+        { t with cap := fun r => if r = k then noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab size) t.ctlLab else t.capLab r, pc := t.pc + 1 } ∧
       t.reg size = 0 := by
   refine ⟨Execution.ofList [] (fun _ => 0), hwZero, fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 0 },
@@ -96,7 +96,7 @@ theorem Emits.allocFail_zero_erfuellbar :
 theorem Emits.preempt_erfuellbar :
     ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (r : Reg),
       Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
-        (t.put r (distinct (x.heldList (t.reg r) i)).length 0).next := by
+        (t.put r (distinct (x.heldList (t.reg r) i)).length (joinLabel (1 <<< 64) t.ctlLab)).next := by
   refine ⟨Execution.ofList [.spawn 0 1 0] (fun _ => 0), hwZero, fun _ => 0, 0, 1,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, ?_⟩
   refine Emits.preempt 0 (by decide) (Or.inr ⟨0, 0, 0, rfl, by omega, fun k hk1 hk2 _ => by omega⟩)

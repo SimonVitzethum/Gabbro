@@ -29,6 +29,9 @@ structure TCtl where
   msg : Reg → Option (Nat × Message)
   /-- The label of the value in each number register. -/
   lab : Reg → Nat
+  capLab : Reg → Nat := fun _ => 0
+  msgLab : Reg → Nat := fun _ => 0
+  ctl : List (Nat × Nat) := []
   /-- The number register holds the direct result of a release function. -/
   rel : Reg → Bool
   /-- What the last instruction owes while its tick or its touch has not come yet. -/
@@ -37,10 +40,12 @@ structure TCtl where
 def noHandle : Handle := ⟨0, 0, false⟩
 /-- The control after a domain switch, as A's `Ctl.cleared`: the next instruction, with every register empty. -/
 def TCtl.cleared (t : TCtl) : TCtl :=
-  ⟨t.pc + 1, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => false, t.owed⟩
+  ⟨t.pc + 1, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => 0, fun _ => 0, [],
+    fun _ => false, t.owed⟩
 /-- The control of context `c` at its entry. -/
 def TCtl.init (code : Code) (c : Ctx) : TCtl :=
-  ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => false, none⟩
+  ⟨code.entry c, fun _ => 0, fun _ => noHandle, fun _ => none, fun _ => 0, fun _ => 0, fun _ => 0, [],
+    fun _ => false, none⟩
 /-- The address an access through handle register `k` and offset register `off` names, modulo `2 ^ 64`, as
     in A. -/
 def TCtl.addr (t : TCtl) (k off : Reg) : Nat := wrapLoc ((t.cap k).base + t.reg off)
@@ -83,6 +88,17 @@ def TCtl.put (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
 /-- Put the result `v` of a release function into a number register. -/
 def TCtl.putRel (t : TCtl) (r : Reg) (v lb : Nat) : TCtl :=
   { t.put r v lb with rel := fun q => if q = r then true else t.rel q }
+
+/-- The label of the open control: every branch not yet joined. -/
+def TCtl.ctlLab (t : TCtl) : Nat := t.ctl.foldl (fun a e => a ||| e.1) 0
+
+/-- The control after a branch on `r` to `k`: the branch's label opens on the control. -/
+def TCtl.branched (t : TCtl) (r : Reg) (k : Nat) : TCtl :=
+  { t with pc := k, ctl := (t.lab r ||| ((t.ctl.find? fun e => e.2 == t.pc).map Prod.fst).getD 0, t.pc) ::
+      t.ctl.filter fun e => e.2 != t.pc }
+
+/-- The control at its address with the branches that join there closed. -/
+def TCtl.atJoin (joinAt : Nat → Option Nat) (t : TCtl) : TCtl := { t with ctl := t.ctl.filter fun e => joinAt e.2 != some t.pc }
 /-- The cell kind of an allocation from its number. -/
 def cellKindOf : Nat → CellKind
   | 0 => .data
@@ -90,8 +106,10 @@ def cellKindOf : Nat → CellKind
   | _ => .nonce
 /-- The answer index an event at `i` of context `c` names for the authorising question register `a`: none when
     no register is named; otherwise the newest answer to the question in `a` that `c` received before `i`
-    since the last crash, taken by the event itself, or none when there is no such answer. An answer is used
-    where it is read, never kept for a later decision. -/
+    since the last crash, taken by the event itself, or the phantom index `x.size + 1` (past the last event,
+    so no receipt stands there) when there is no such answer, so an effect citing a missing answer fails
+    currency visibly instead of passing unauthorised. An answer is used where it is read, never kept for a
+    later decision. -/
 def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j : Option Nat) : Prop :=
   match a with
   | none => j = none
@@ -99,7 +117,8 @@ def AuthIdx (x : Execution) (c : Ctx) (i : Nat) (t : TCtl) (a : Option Reg) (j :
     (∃ k msg, j = some k ∧ x.event k = some (.recv c msg) ∧ msg.qid = t.reg q ∧ Hb x k i ∧ ¬ x.CrashBetween k i ∧
       ∀ k' msg', x.event k' = some (.recv c msg') → msg'.qid = t.reg q → Hb x k' i → ¬ x.CrashBetween k' i →
         k' = k ∨ Hb x k' k) ∨
-    (j = none ∧ ∀ k msg, x.event k = some (.recv c msg) → msg.qid = t.reg q → Hb x k i → x.CrashBetween k i)
+    (j = some (x.size + 1) ∧ ∀ k msg, x.event k = some (.recv c msg) → msg.qid = t.reg q → Hb x k i →
+      x.CrashBetween k i)
 /-- The value a read event returns: the value of the update it reads from (zero for an allocation or
     erasure), or zero when it names none. -/
 def ReadValue (x : Execution) (rf : Option Nat) (v : Nat) : Prop :=
@@ -270,28 +289,28 @@ def Ev.RfVisible (dur : Option (Nat × Nat)) (pre : List Ev) : Ev → Prop
 /-- An instruction step of context `c` that produces no event but its tick; `n` is the index of the
     context's next event, which is that tick in a run of A (or the size of the run). -/
 inductive Silent (x : Execution) (hashf : Nat → Nat → Nat) (c : Ctx) (n : Nat) (t : TCtl) : Instr → TCtl → Prop where
-  | const (r : Reg) (v : Nat) : Silent x hashf c n t (.const r v) (t.put r v 0).next
-  | arith (o : ArithOp) (r a b : Reg) : Silent x hashf c n t (.arith o r a b) (t.put r (o.eval (t.reg a) (t.reg b)) (joinLabel (t.lab a) (t.lab b))).next
+  | const (r : Reg) (v : Nat) : Silent x hashf c n t (.const r v) (t.put r v t.ctlLab).next
+  | arith (o : ArithOp) (r a b : Reg) : Silent x hashf c n t (.arith o r a b) (t.put r (o.eval (t.reg a) (t.reg b)) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab)).next
   | jump (k : Nat) : Silent x hashf c n t (.jump k) { t with pc := k }
-  | branchTaken (r : Reg) (k : Nat) : t.reg r ≠ 0 → Silent x hashf c n t (.branch r k) { t with pc := k }
-  | branchNext (r : Reg) (k : Nat) : t.reg r = 0 → Silent x hashf c n t (.branch r k) t.next
+  | branchTaken (r : Reg) (k : Nat) : t.reg r ≠ 0 → Silent x hashf c n t (.branch r k) (t.branched r k)
+  | branchNext (r : Reg) (k : Nat) : t.reg r = 0 → Silent x hashf c n t (.branch r k) (t.branched r (t.pc + 1))
   | take (m q : Reg) (j : Nat) (msg : Message) :
       x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → ¬ x.CrashBetween j n →
       (∀ j' msg', x.event j' = some (.recv c msg') → msg'.qid = t.reg q → Hb x j' n → ¬ x.CrashBetween j' n →
         j' = j ∨ Hb x j' j) →
-      Silent x hashf c n t (.take m q) { t with msg := fun r => if r = m then some (j, msg) else t.msg r, pc := t.pc + 1 }
+      Silent x hashf c n t (.take m q) { t with msg := fun r => if r = m then some (j, msg) else t.msg r, msgLab := fun r => if r = m then joinLabel (t.lab q) t.ctlLab else t.msgLab r, pc := t.pc + 1 }
   | takeNone (m q : Reg) :
       (∀ j msg, x.event j = some (.recv c msg) → msg.qid = t.reg q → Hb x j n → x.CrashBetween j n) →
-      Silent x hashf c n t (.take m q) { t with msg := fun r => if r = m then none else t.msg r, pc := t.pc + 1 }
+      Silent x hashf c n t (.take m q) { t with msg := fun r => if r = m then none else t.msg r, msgLab := fun r => if r = m then joinLabel (t.lab q) t.ctlLab else t.msgLab r, pc := t.pc + 1 }
   | hash (r a b : Reg) :
-      Silent x hashf c n t (.hash r a b) (t.put r (hashf (t.reg a) (t.reg b)) (joinLabel (t.lab a) (t.lab b))).next
+      Silent x hashf c n t (.hash r a b) (t.put r (hashf (t.reg a) (t.reg b)) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab)).next
   | msgPresent (r m : Reg) :
-      Silent x hashf c n t (.msgPresent r m) (t.put r (if (t.msg m).isSome then 1 else 0) 0).next
+      Silent x hashf c n t (.msgPresent r m) (t.put r (if (t.msg m).isSome then 1 else 0) (joinLabel (t.msgLab m) t.ctlLab)).next
   | msgPayload (r m : Reg) :
-      Silent x hashf c n t (.msgPayload r m) (t.put r ((t.msg m).elim 0 fun p => p.2.payload) ((t.msg m).elim 0 fun p => p.2.label)).next
+      Silent x hashf c n t (.msgPayload r m) (t.put r ((t.msg m).elim 0 fun p => p.2.payload) (joinLabel (joinLabel ((t.msg m).elim 0 fun p => p.2.label) (t.msgLab m)) t.ctlLab)).next
   | pick (k i : Reg) :
       Silent x hashf c n t (.pick k i)
-        { t with cap := fun r => if r = k then ((x.heldList c n)[t.reg i]?).getD noHandle else t.cap r, pc := t.pc + 1 }
+        { t with cap := fun r => if r = k then ((x.heldList c n)[t.reg i]?).getD noHandle else t.cap r, capLab := fun r => if r = k then joinLabel (t.lab i) t.ctlLab else t.capLab r, pc := t.pc + 1 }
   | flushTiming : Silent x hashf c n t .flushTiming t.next
 /-- The index of the next event of a list, or the size of the run when there is none. -/
 def nextIndex (x : Execution) : List (Nat × Ev) → Nat

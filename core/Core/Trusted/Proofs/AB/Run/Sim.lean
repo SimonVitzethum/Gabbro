@@ -108,6 +108,7 @@ theorem simInv_glitch {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     exact ⟨hrel'.pc, by funext q; show (if q = r then v % 2 ^ 64 else (u.ctl c).reg q) = _; rw [hrel'.reg]; rfl,
       by funext q; show (if q = r then (u.ctl c).lab r else (u.ctl c).lab q) = (if q = r then t.lab r else t.lab q)
          rw [hrel'.lab],
+      hrel'.capLab, hrel'.msgLab, hrel'.ctl,
       fun k => by
         show toHandle (if k = r then cap else (u.ctl c).cap k) = (if k = r then toHandle cap else t.cap k)
         split
