@@ -202,7 +202,7 @@ def afterOutside (code : Code) (r : Step) (ctl : Ctx → Ctl) : Ctx → Ctl :=
 depends on the state of its domain's timing
     cell, which the instruction then changes; a started, not ended context of the program executes the instruction at
     its address, and its tick charges the duration
-    to the context's domain, or the outside acts. -/
+    to the context's domain, or the outside acts (answers also after the end). -/
 inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → CSys → Prop where
   | act {u : CSys} {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
@@ -220,7 +220,8 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
           u.timeline ++ [(c, (applyOpt u.ref r).dom c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl
             c) i))]⟩
   | env {u : CSys} {r : Step} :
-      (¬ CodeFinal decl u ∨ r = .crash) → OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref r →
+      (¬ CodeFinal decl u ∨ r = .crash ∨ ∃ c m, r = .recv c m) →
+      OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref r →
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch, u.timeline⟩
   | spec {u : CSys} {c : Ctx} {pc n w ds : Nat} {sc : List TChoice} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
