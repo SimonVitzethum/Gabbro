@@ -241,9 +241,16 @@ def lineRegNames : LineForm → List (List Char)
 def maxRegNum (text : String) : Nat :=
   ((lineForms text).flatMap lineRegNums).foldl max 0
 
+/-- The register names of a text above every numeric register it names: the allocation a named
+    register elaborates under, so a name and a number never denote the same register. The dummy
+    word `[' ']` cannot occur in `regNames` (its words hold no separator), so a name's index in
+    this list is `maxRegNum text + 1` plus its index in `regNames text`. -/
+def namedRegs (text : String) : List (List Char) :=
+  ((List.range (maxRegNum text + 1)).map fun _ => [' ']) ++ regNames text
+
 /-- The first register above every register named in register position: expression scratch lies here. -/
 def tempBase (text : String) : Reg :=
-  (regNames text).length + 1 + maxRegNum text
+  (namedRegs text).length + 1
 
 /-- The index of the line that closes the block opened before `j` (`d` blocks deep): the first `} else {` or
     `}` at depth zero. -/
@@ -317,20 +324,20 @@ def lineFragment (text : String) (fs : List LineForm) (addr : Nat → Nat) (i : 
     LineForm → List (Option Instr × Option Nat)
   | .empty => []
   | .bad => [(none, none)]
-  | .atom s => [(some (elaborateStmt (regNames text) (s.relocate addr)), some i)]
+  | .atom s => [(some (elaborateStmt (namedRegs text) (s.relocate addr)), some i)]
   | .assign r e =>
-    (compileExpr (regNames text) e (elaborateOperand (regNames text) r) (tempBase text)).map fun x => (some x, none)
+    (compileExpr (namedRegs text) e (elaborateOperand (namedRegs text) r) (tempBase text)).map fun x => (some x, none)
   | .ifL r => match (closeOf fs i).bind fun j => (fs[j]?).map (j, ·) with
-    | some (j, .elseL) => [(some (.branch (elaborateOperand (regNames text) r) (addr i + 2)), none),
+    | some (j, .elseL) => [(some (.branch (elaborateOperand (namedRegs text) r) (addr i + 2)), none),
         (some (.jump (addr j + 1)), none)]
-    | some (j, .endL) => [(some (.branch (elaborateOperand (regNames text) r) (addr i + 2)), none),
+    | some (j, .endL) => [(some (.branch (elaborateOperand (namedRegs text) r) (addr i + 2)), none),
         (some (.jump (addr j + 1)), none)]
     | _ => [(none, none), (none, none)]
   | .elseL => match (closeOf fs i).bind fun k => (fs[k]?).map (k, ·) with
     | some (k, .endL) => [(some (.jump (addr k)), none)]
     | _ => [(none, none)]
   | .whileL r => match (closeOf fs i).bind fun k => (fs[k]?).map (k, ·) with
-    | some (k, .endL) => [(some (.branch (elaborateOperand (regNames text) r) (addr i + 2)), none),
+    | some (k, .endL) => [(some (.branch (elaborateOperand (namedRegs text) r) (addr i + 2)), none),
         (some (.jump (addr k + 1)), none)]
     | _ => [(none, none), (none, none)]
   | .endL => match (openerOf fs i).bind fun j => (fs[j]?).map (j, ·) with
@@ -341,24 +348,28 @@ def lineFragment (text : String) (fs : List LineForm) (addr : Nat → Nat) (i : 
 /-- The placed program of a text: the fragments of its lines in order, each instruction with its site. -/
 def placed (text : String) : List (Option Instr × Option Nat) :=
   let fs := lineForms text
-  let sizes := fs.map (LineForm.size (regNames text) (tempBase text))
+  let sizes := fs.map (LineForm.size (namedRegs text) (tempBase text))
   (List.range fs.length).flatMap fun i => (fs[i]?.map (lineFragment text fs (addrIn sizes) i)).getD []
 
 /-- The address of line `l` of a text. -/
 def addrOfText (text : String) (l : Nat) : Nat :=
-  addrIn ((lineForms text).map (LineForm.size (regNames text) (tempBase text))) l
+  addrIn ((lineForms text).map (LineForm.size (namedRegs text) (tempBase text))) l
 
 /-- The line whose instruction form the instruction at address `pc` is, if it is one. -/
 def lineOfAddr (text : String) (pc : Nat) : Option Nat := ((placed text)[pc]?).bind Prod.snd
 
 /-- A line is read completely: empty, or a form whose fragment has every instruction (a bad or unclosed
-    line has none); a jump/branch only where its target reaches an instruction. -/
+    line has none); a jump/branch only where its target reaches an instruction, or the end of the placed
+    program: the halt address just past the last line (a fall-through reaches it too, and a target on a
+    trailing empty line is that address), where execution stands still with no instruction. -/
 def lineReads (text : String) (fs : List LineForm) (sizes : List Nat) (i : Nat) (f : LineForm) : Bool :=
   match f with
   | .empty => true
   | .bad => false
-  | .atom (.jump t) => ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome
-  | .atom (.branch _ t) => ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome
+  | .atom (.jump t) => ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome ∨
+      addrIn sizes t = (placed text).length
+  | .atom (.branch _ t) => ((placed text)[addrIn sizes t]?.bind Prod.fst).isSome ∨
+      addrIn sizes t = (placed text).length
   | .atom _ => true
   | .assign _ _ => true
   | .ifL _ => (lineFragment text fs (addrIn sizes) i f).all (·.1.isSome)
@@ -367,14 +378,16 @@ def lineReads (text : String) (fs : List LineForm) (sizes : List Nat) (i : Nat) 
   | .endL => (lineFragment text fs (addrIn sizes) i f).all (·.1.isSome)
 
 /-- A text is well formed: it strips, its declarations are well formed, every line past the header is read
-    completely, every declared entry reaches an instruction, and named/numeric registers are disjoint. -/
+    completely, and every declared entry reaches an instruction or the halt address at the end of the
+    placed program. Named registers elaborate above every numeric register (`namedRegs`), so the two
+    never collide and no text is refused for the collision. -/
 def WellFormedText (text : String) : Prop :=
   (stripText? 0 text.toList).isSome ∧ DeclsWellFormed text ∧
   (∀ i f, (lineForms text)[i]? = some f → i < headerLen text ∨
-    lineReads text (lineForms text) ((lineForms text).map (LineForm.size (regNames text) (tempBase text))) i f = true) ∧
-  (∀ c l, (c, l) ∈ entriesOfText text →
-    ((placed text)[addrOfText text l]?.bind Prod.fst).isSome = true) ∧
-  ∀ w ∈ (lineForms text).flatMap lineRegNames, ∀ n ∈ (lineForms text).flatMap lineRegNums,
-    elaborateOperand (regNames text) (.name w) ≠ n
+    lineReads text (lineForms text)
+      ((lineForms text).map (LineForm.size (namedRegs text) (tempBase text))) i f = true) ∧
+  ∀ c l, (c, l) ∈ entriesOfText text →
+    ((placed text)[addrOfText text l]?.bind Prod.fst).isSome = true ∨
+      addrOfText text l = (placed text).length
 
 end Gabbro.Core.Ref

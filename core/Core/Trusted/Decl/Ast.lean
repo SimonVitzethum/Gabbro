@@ -27,8 +27,8 @@ def natWord (w : List Char) : Option Nat :=
 
 /-- The register names of a program text in order of first appearance: the allocation a register word
     draws its index from. Every word of every program line is a candidate name, so distinct non-decimal
-    names get distinct indices and the same name the same index, which is all the skeleton reading needs
-    (a decimal word in a register position is that index itself, by convention). -/
+    names get distinct indices and the same name the same index, which is all the skeleton reading needs;
+    the text elaboration shifts these indices above every numeric register (`Form.namedRegs`). -/
 def regNames (text : String) : List (List Char) :=
   (((splitChars (· == '\n') (stripText 0 text.toList)).dropWhile headerLine).flatMap fun line =>
     splitChars (fun ch => !(ch.isAlphanum || ch == '_' || (127 < ch.toNat && ch.toNat ≠ 160))) line).foldl
