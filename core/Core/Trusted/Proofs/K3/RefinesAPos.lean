@@ -130,7 +130,9 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             ⟨(by intro hcon; cases hcon),
               ⟨1, hup1, le_refl 1⟩, done_p0 hf hc hu' hpcu⟩
           have hlenlt : ls.length < N := by
-            simp only [List.length_append, List.length_cons, List.length_nil] at hlenN
+            have e1 : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ (some jumpLabel :: ls)).length =
+                (acc.length + 1) + (ls.length + 1)) := by
+              rw [List.length_append, List.length_cons, List.length_cons]
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ihmain ls hlenlt hu' hpathrest
@@ -147,7 +149,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             have stepB : ([some jumpLabel].filter (impl M0 p0 h).shown) = [] :=
               List.filter_cons_of_neg (fun hh => by have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
             rw [stepA, stepB, List.append_nil]
-          have eR : (((some sendLabel :: acc) ++ (some jumpLabel :: ls)).filter
+          have eR : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ (some jumpLabel :: ls)).filter
                 (impl M0 p0 h).shown) =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (ls.filter (impl M0 p0 h).shown) := by
@@ -180,20 +182,23 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             have hk := hpcKeep (Or.inl ⟨m, rfl⟩)
             rw [hk]
             exact hpc1
-          have hlenN' : ((some sendLabel :: (acc ++ [some (CEv.env (.recv 0 m), false)])) ++ ls).length = N := by
+          have hlenN' : (((some sendLabel :: (acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls).length = N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hu0 hu' hpcu hlenN' hpathrest
-          have heq : ((some sendLabel :: (acc ++ [some (CEv.env (.recv 0 m), false)])) ++ ls) =
-              ((some sendLabel :: acc) ++ (some (CEv.env (.recv 0 m), false) :: ls)) := by
+          have heq : (((some sendLabel :: (acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls) =
+              (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ (some (CEv.env (.recv 0 m), false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           rw [← heq]
           exact hhoist'
         · -- crash: suspended beginning, then the crash releases
           have hlenlt : ls.length < N := by
-            simp only [List.length_append, List.length_cons, List.length_nil] at hlenN
+            have e1 : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++
+                (some (CEv.env .crash, false) :: ls)).length =
+                (acc.length + 1) + (ls.length + 1)) := by
+              rw [List.length_append, List.length_cons, List.length_cons]
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ihmain ls hlenlt hu' hpathrest
@@ -202,7 +207,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             IRun.cons (IStep.env hstep impl_actor_crash) (fun c hc => by cases hc) hrun'
           refine ⟨t', _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _)
             (by intro hc; cases hc) hcrashstep, hequiv', ?_, hinv'⟩
-          have eR : (((some sendLabel :: acc)++(some (CEv.env .crash, false) :: ls)).filter
+          have eR : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label))++(some (CEv.env .crash, false) :: ls)).filter
                 (impl M0 p0 h).shown) =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (([some (CEv.env .crash, false)]).filter (impl M0 p0 h).shown ++
@@ -242,14 +247,14 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             have hk := hpcKeep (Or.inr (Or.inl ⟨x, rfl⟩))
             rw [hk]
             exact hpc1
-          have hlenN' : ((some sendLabel :: (acc ++ [some (CEv.env (.writeBack x), false)])) ++
+          have hlenN' : (((some sendLabel :: (acc ++ ([some (CEv.env (.writeBack x), false)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++
               ls).length = N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hu0 hu' hpcu hlenN' hpathrest
-          have heq : ((some sendLabel :: (acc ++ [some (CEv.env (.writeBack x), false)])) ++ ls) =
-              ((some sendLabel :: acc) ++ (some (CEv.env (.writeBack x), false) :: ls)) := by
+          have heq : (((some sendLabel :: (acc ++ ([some (CEv.env (.writeBack x), false)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls) =
+              (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ (some (CEv.env (.writeBack x), false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           rw [← heq]
@@ -268,15 +273,15 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             have hk := hpcKeep (Or.inr (Or.inr (Or.inl ⟨pc, n, sc, ds, rfl⟩)))
             rw [hk]
             exact hpc1
-          have hlenN' : ((some sendLabel ::
-              (acc ++ [some (CEv.spec 0 pc n 0 0 sc ds, false)])) ++ ls).length = N := by
+          have hlenN' : (((some sendLabel ::
+              (acc ++ ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls).length = N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hu0 hu' hpcu hlenN' hpathrest
-          have heq : ((some sendLabel ::
-              (acc ++ [some (CEv.spec 0 pc n 0 0 sc ds, false)])) ++ ls) =
-              ((some sendLabel :: acc) ++ (some (CEv.spec 0 pc n 0 0 sc ds, false) :: ls)) := by
+          have heq : (((some sendLabel ::
+              (acc ++ ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls) =
+              (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ (some (CEv.spec 0 pc n 0 0 sc ds, false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           rw [← heq]
@@ -299,14 +304,14 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             have hk := hpcKeep (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩)))
             rw [hk]
             exact hpc1
-          have hlenN' : ((some sendLabel :: (acc ++ [some (noiseLabel cell w)])) ++
+          have hlenN' : (((some sendLabel :: (acc ++ ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++
               ls).length = N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hu0 hu' hpcu hlenN' hpathrest
-          have heq : ((some sendLabel :: (acc ++ [some (noiseLabel cell w)])) ++ ls) =
-              ((some sendLabel :: acc) ++ (some (noiseLabel cell w) :: ls)) := by
+          have heq : (((some sendLabel :: (acc ++ ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls) =
+              (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ (some (noiseLabel cell w) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           rw [← heq]
