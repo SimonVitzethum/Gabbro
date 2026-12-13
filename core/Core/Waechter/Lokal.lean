@@ -25,8 +25,12 @@ elab "#check_decisions " mods:ident* : command => do
         | some m => if wanted.contains m then acc.push n else acc
         | none => acc
     | none => acc
-  let errs ← liftTermElabM (proofErrors names)
+  let known := wanted.filter fun m => env.header.moduleNames.contains m
+  for m in wanted do
+    unless env.header.moduleNames.contains m do
+      logError m!"unknown module {m} in #check_decisions"
+  let errs ← liftTermElabM (proofErrors names false)
   for e in errs do logError e
-  logInfo m!"decision guard: {names.size} declarations in {wanted.size} modules, {errs.size} errors"
+  logInfo m!"decision guard: {names.size} declarations in {known.size} of {wanted.size} modules, {errs.size} errors"
 
 end Gabbro.Core.Waechter
