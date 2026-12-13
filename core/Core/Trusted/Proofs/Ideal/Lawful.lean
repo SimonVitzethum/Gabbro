@@ -85,7 +85,9 @@ theorem implOf_lawful {code : Code} {decl : Decl} {hw : Hw} :
       | spec c pc n cell w sc => cases h
       | noise cell w => cases h
       | glitch c pc r v cap => cases h
-  · intro s l c h; cases h
+  · intro s l c h; cases l with
+    | none => cases h
+    | some p => obtain ⟨e, v⟩ := p; cases e <;> first | cases h | rfl
 
 /-- The implementation machine of program `p` is lawful, as `implOf` at its code and declarations. -/
 theorem impl_lawful {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} :

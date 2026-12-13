@@ -5,8 +5,7 @@ public import Core.Trusted.Platform.Start
 namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-/-- The code of program `p`: its elaboration, with the program of every device the text declares placed by
-    the trusted base from the declared device base on (`LibAB.withDevices`), each run by its context. -/
+/-- The code of program `p`: its elaboration, with declared devices placed by the trusted base. -/
 def CodeModel.code (M : CodeModel) (p : String) : Code :=
   Gabbro.Core.LibAB.withDevices (M.elaborate p) (deviceBaseOfText p) (devicesOfText p)
 /-- The declarations of program `p`, read from its text. -/
@@ -15,12 +14,8 @@ def CodeModel.decl (_ : CodeModel) (p : String) : Decl := Decl.ofText p
 def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOfText p
 
 open Classical in
-/-- The rows of the catalogue program `p` selects, read from its text, and those every keyed operation or
-    constant-time comparison anywhere in its code selects: a transient run can reach any instruction of the
-    code, dead ones too, so an instruction selects its rows wherever it lies. Every program also selects
-    row 7 (`reliableCompute`), and a program that declares no fault envelope selects row 3 (`reliable`), so
-    `rowsHold` discharges the legs' fault premises for accepted programs and only a declaring program
-    (`FaultsMasked`) may run on faulting memory. -/
+/-- The catalogue rows program `p` selects from its text and code; every program selects row `7`, and one
+    declaring no fault envelope also row `3`. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p ++ (if (∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
@@ -31,10 +26,7 @@ noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
     (if ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b) then [5, 15] else []) ++
     (if ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false = true then [5, 15] else []) ++
     [7] ++ (if (M.decl p).faults = none then [3] else [])
-/-- The selected rows hold of `h`, and its host takes a send blindly exactly when the selected host
-    contract states a blind path. No row bounds a transient run against a budget: an instruction
-    count is no time bound, and the hardware may repeat a run without bound, so speculative
-    durations charge the timeline and observation time but no budget or hold limit. -/
+/-- The selected rows hold of `h`, and its blind host matches the selected host contract. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
   (∀ i ∈ M.rowsOf p, (catalogue i).holds h) ∧ h.PlatformOk ∧
     h.blindHost = ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false
@@ -46,10 +38,7 @@ def CodeModel.start (M : CodeModel) (p : String) : State := State.empty (M.initD
 /-- The start of program `p` on machine A. -/
 def CodeModel.init (M : CodeModel) (p : String) : CSys := codeInit (M.code p) (M.initDom p) (durableOfText p)
 
-/-- Every declared entry names an instruction below the device base, no two declared contexts share an entry
-    address, every context of the program starts below the device base and at an instruction, a context
-    without a declared entry starts at the first program line, and every declared entry line is a form-start
-    line. -/
+/-- Every declared entry is usable: below the device base, distinct, at an instruction, a form start. -/
 def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
   (∀ c l, (c, l) ∈ entriesOfText p → (M.decl p).device c = false →
     (M.code p).entry c = addrOfText p l ∧ addrOfText p l < deviceBaseOfText p ∧
@@ -89,10 +78,7 @@ def CodeModel.readOf (M : CodeModel) (p : String) (tr : List (Option CEv × CSys
   Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst))) (M.initDom p)
     (durableOfText p)
 
-/-- Noninterference over A at `ℓ`: every run is matched by a secret-free one with the same timed inputs,
-    timing-cell changes, register faults and transient starts; steps are not compared, only enabled changes.
-    Every extension of a run is matched by a secret-free extension of its match, and conversely every
-    extension of the secret-free match by an extension of the run. -/
+/-- Noninterference over A at `ℓ`, with secret-free matches for every extension, both ways. -/
 def CodeModel.SecureA (M : CodeModel) (p : String) (h : Hw) (ℓ : Nat) : Prop :=
   ∀ tr, Trace (M.step p h) (M.init p) tr → ∃ tr', Trace (M.step p h) (M.init p) tr' ∧
     (M.readOf p tr').SecretsZero (M.decl p).outside ℓ ∧
@@ -144,8 +130,7 @@ noncomputable def CodeModel.lowObsB (M : CodeModel) (p : String) (h : Hw) (ℓ :
 
 /-- The contexts program `p` declares as devices: their liveness is the device's named assumption. -/
 def deviceCtx (p : String) (c : Ctx) : Bool := (devicesOfText p).any fun dv => dv.2.1 == c
-/-- The guarantees of the A run taking `es`: every guarantee of A and of B stated separately, declared
-    releases, channel protocols and reach, crash scoping. -/
+/-- The guarantees of the A run taking `es`. -/
 def CodeModel.AGuarantees (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CEv)) : Prop :=
   RunGuarantees (M.decl p) (M.start p) (emitted CEv.emit es) hw ∧
     RunGuaranteesExtra (M.start p) (emitted CEv.emit es) ∧
@@ -155,9 +140,7 @@ def CodeModel.AGuarantees (M : CodeModel) (p : String) (hw : Hw) (es : List (Opt
       (emitted CEv.emit es) ∧
     CrashScoped (durableOfText p) (M.decl p).outside (M.start p) (emitted CEv.emit es) ∧
     SwitchesDeclared (M.decl p) (M.start p) (emitted CEv.emit es)
-/-- The guarantees of the B execution `x` of program `p`: every guarantee of B and the declared limits,
-    labels, clauses, clearances, confinements, holds, releases, typing, channel protocols and reach,
-    asked-once and spawned-once contexts, lock ranks, ordered erasures, crash scoping and declared switches. -/
+/-- The guarantees of the B execution `x` of program `p`. -/
 def CodeModel.BGuarantees (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : Prop :=
   Consistent x (M.decl p).constDuration (M.decl p).budget (M.decl p).recover (M.decl p).outside ∧ MemoryWithin x (M.decl
     p).memLimit ∧
@@ -182,16 +165,9 @@ def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CE
    ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept { d with
      outside := fun c => d.outside c || deviceCtx p c } i r,
    Gabbro.Core.Ref.CrashScoped (durableOfText p) d.outside i r, Gabbro.Core.Ref.SwitchesDeclared d i r]
-/-- The legs of A that hold by the construction of the machine: constant time (9, the `compare` row),
-    faithful events and real reads-from (17, 26), disjointness (19, as B's 3) and exclusive locks
-    (20, as B's 17: an acquisition needs a free lock). Newest-answer (1, as B's 5) is not among them:
-    an effect citing a question with no answer received cites the phantom (`authMsg`, payload
-    `2 ^ 64`), which no receipt carries, so a refused program whose effect names an unanswered
-    question breaks leg 1 (and B's leg 5 at the phantom index) visibly. -/
+/-- Legs of A holding by construction: `9, 17, 19, 20, 26` (newest-answer is not among them). -/
 def aBuiltIn : List Nat := [9, 17, 19, 20, 26]
-/-- The legs of B that hold by `ExecutionOf`: well-formedness, disjoint cells, exclusive locks and real
-    reads-from (0, 3, 17, 18), constant time (10, the `compare` row). Newest answer (5) is not among
-    them, as A's leg 1 (see `aBuiltIn`). -/
+/-- Legs of B holding by `ExecutionOf`: `0, 3, 10, 17, 18`. -/
 def bBuiltIn : List Nat := [0, 3, 10, 17, 18]
 /-- The legs of B for program `p` on the execution `x`, one by one. -/
 def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : List Prop :=
@@ -311,11 +287,7 @@ def transportOptCEv (la lb : List (Ctx × Loc × Nat × Bool)) : Option CEv → 
   | none, some e' => False
   | some e, none => False
   | some e, some e' => transportCEv la lb e e'
-/-- Two reference states agree on every field a later step depends on by value or by index (cells and
-    generations, words, durable contents, held handles, domains, locks and tickets, answers received
-    and questions asked), while the pure history lists (events up to their `rf` indices, bypass entries,
-    written and dirty words, nonce and key uses, secret writes, allocations since the start, revocations,
-    shared cells and forced-out contexts) agree as multisets. -/
+/-- Two reference states agree on every field a later step depends on; history lists as multisets. -/
 def coreEquivState (a b : State) : Prop :=
   a.cells = b.cells ∧ a.word = b.word ∧ a.durable = b.durable ∧ a.held = b.held ∧ a.dom = b.dom ∧
   a.startDom = b.startDom ∧ a.ended = b.ended ∧ a.started = b.started ∧ a.elapsed = b.elapsed ∧
@@ -333,9 +305,23 @@ def coreEquivState (a b : State) : Prop :=
     with the program timeline as a multiset. -/
 def coreEquivCSys (a b : CSys) : Prop :=
   coreEquivState a.ref b.ref ∧ a.ctl = b.ctl ∧ a.uarch = b.uarch ∧ a.timeline.Perm b.timeline
-/-- The implementation machine of `(code, decl, hw)`: context steps are their context's, outside steps the
-    environment's; visible is `visibleTo` or `readsOthers` (a preempt always); faults and glitches are error
-    steps and transient runs are probes, taken inside a unit. -/
+/-- `c` has an open unit in `s`: a silent step of `c` stands there, so a visible step is behind it. -/
+def openUnitA (code : Code) (decl : Decl) (hw : Hw) (s : CSys) (c : Nat) : Prop :=
+  ∃ (e' : Option CEv) (w : Nat) (v : CSys),
+    CStep code decl { hw with isolated := fun _ => false, wall := w } s e' v ∧
+      ∃ r vis d cell wt, e' = some (.act c r vis d cell wt) ∧
+        (vis || readsOthers code s (.act c r vis d cell wt)) = false
+open Classical in
+/-- Outside noise on `c`'s timing cell while its unit is open stands inside that unit (it is shown,
+    counts not, and changes no control, register or reference state of `c`). -/
+noncomputable def midA (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
+    (l : Option (CEv × Bool)) : Option Nat :=
+  match l with
+  | some (.noise cell _, _) =>
+      if h : ∃ c, hw.timingCell (s.ref.dom c) = cell ∧ openUnitA code decl hw s c then
+        some (Classical.choose h) else none
+  | _ => none
+/-- The implementation machine of `(code, decl, hw)` for the ideal construction. -/
 def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
   State := CSys
   Label := CEv × Bool
@@ -391,6 +377,7 @@ def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
   endsAll e := match e with
     | some (.env .crash, _) => true
     | _ => false
+  mid := midA code decl hw
 /-- The implementation machine of program `p` as the ideal construction reads it (`implOf`). -/
 def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl := implOf (M.code p) (M.decl p) h
 end Gabbro.Core.Goal
