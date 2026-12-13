@@ -322,7 +322,7 @@ noncomputable def midA (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
         some (Classical.choose h) else none
   | _ => none
 /-- The implementation machine of `(code, decl, hw)` for the ideal construction. -/
-def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
+noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
   State := CSys
   Label := CEv × Bool
   step u e v := ∃ e' w, CStep code decl { hw with isolated := fun _ => false, wall := w } u e' v ∧
@@ -379,5 +379,5 @@ def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
     | _ => false
   mid := midA code decl hw
 /-- The implementation machine of program `p` as the ideal construction reads it (`implOf`). -/
-def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl := implOf (M.code p) (M.decl p) h
+noncomputable def impl (M : CodeModel) (p : String) (h : Hw) : IdealRun.Impl := implOf (M.code p) (M.decl p) h
 end Gabbro.Core.Goal
