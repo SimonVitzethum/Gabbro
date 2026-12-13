@@ -105,9 +105,9 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
       | .spec .. | .crash => true
     | _ => false
   | _ => false
+open Classical in
 /-- Executions `E` as a machine: a step adds the next event; faults are errors, transient runs probes,
 a preempt forces its context out, a crash ends every context. -/
-open Classical in
 noncomputable def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
