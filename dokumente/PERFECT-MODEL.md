@@ -529,14 +529,17 @@ names:
   two-run formulation; `ToctouFree` implies that no effect depends on an answer older than its commit. Each is a
   proved theorem over the pinned definitions.
 - **Every conjunct is used.** For every conjunct of every safety property, every leg of `GoalLegs` that a program
-  can break (in the built goal: the refuters of `CodeModel.NonVacuous`, each over a well-formed text, the
-  `DeclsWellFormed` refuter and the text-leg refuter excepted) and every part of `NI`, `Erasure` and
-  `TimeIsolation`, `ConjunctNonEmpty` exhibits a program whose run — for the structural legs, whose code or text —
+  can break and every part of `NI`, `Erasure` and `TimeIsolation`, `ConjunctNonEmpty` exhibits a program whose run
   violates exactly that conjunct and which `Local` refuses; replacing any such conjunct by `True` makes one of these
-  theorems false, so no part of a definition is decoration. Two classes have no program refuter: definitional
-  conjuncts (the unconditional elaboration and site-map pinning and the unconditional `Splits` of the program
-  rules, whose templates the reference rules pin only at M0.2), and the clause kinds, whose refusers remain open
-  (the G2 row above).
+  theorems false, so no part of a definition is decoration. In the built goal the refuters stand as conjuncts of
+  `CodeModel.NonVacuous`, each over a well-formed text (the `DeclsWellFormed` refuter and the text-leg refuter
+  excepted): for the A/B legs executed independence theorems in `Proofs/` exhibit them, while for the structural
+  legs (entry bound, boundedness, closedness, the device tail, the text leg) the refuter conjuncts are asserted
+  there and no executed independence theorem exists yet — that remainder is open work, like the clause kinds below,
+  and `ConjunctNonEmpty` claims nothing about it beyond the asserted refuter. Two further classes have no program
+  refuter: definitional conjuncts (the unconditional elaboration and site-map pinning and the unconditional
+  `Splits` of the program rules, whose templates the reference rules pin only at M0.2), and the clause kinds,
+  whose refusers remain open (the G2 row above).
 
 ## 3. The definitions
 

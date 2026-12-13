@@ -162,7 +162,7 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
         some "export command or attribute in a tier-1 module: tier 1 contains no runnable code (PERFECT-MODEL §7.1)"
       else if isTier1 && !mention && ["theorem", "lemma", "example"].contains nt then
         some s!"{nt} command in a tier-1 module: tier 1 holds definitions and statements only (its proofs live in Core/Trusted/Proofs/)"
-      else if nt == "set_option" && !inWaechter then
+      else if !mention && nt == "set_option" && !inWaechter then
         some s!"set_option {after} in a Core source file: options are set by the package (PERFECT-MODEL §6.8); the guard modules need none"
       else if nt == "decide" && after == "+" && afterNextN == "kernel" then
         some "forbidden kernel decision tactic"

@@ -40,8 +40,8 @@ def KeyOf (i key : Nat) : Prop := ∃ nonce p, tr.op img i = some (.crypto key n
 
 /-- Step `m` overwrites the whole word at `dest` in memory as the reading thread `own` (when it has one) sees it, after the wrap step `w`: by a store
     of that thread (which its own loads read through its buffer), by a drain of a store issued strictly after `w` (the drain of the wrap's own
-    buffered store, or of a call's stores made at `w`, overwrites nothing new and is no healing), or by a locked exchange or successful
-    compare-exchange writing memory directly. -/
+    buffered store, or of a call's stores made at `w`, overwrites nothing new and is no healing), by a stop draining the issuing thread's buffered
+    call store at its exit, or by a locked exchange or successful compare-exchange writing memory directly. -/
 def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
   (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ own = some k₂ ∧ s₂.threads k₂ = some t₂ ∧
     (∃ r, img.code rip₂ = some (.store o₂ r)) ∧ t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8) ∨
@@ -50,6 +50,10 @@ def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
       (∃ o s₃ n args r ps pre suf a, tr[o]? = some (s₃, SEv.call k₂ n args r ps) ∧ ps = pre ++ p :: suf ∧
         w < o ∧ a ≤ o ∧ (a = 0 ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crash)) ∧
         ¬ CrashBetween tr (a - 1) (m + 1) ∧ tr.storesIn img k₂ a o + pre.length = tr.drainsIn k₂ a m))) ∨
+  (∃ j₂ u p o s₃ n args r ps pre suf a, tr.stopDrains img m j₂ u ∧ p ∈ u.buf ∧
+    p.addr ≤ dest ∧ dest + 8 ≤ p.addr + p.bytes.length ∧
+    tr[o]? = some (s₃, SEv.call j₂ n args r ps) ∧ ps = pre ++ p :: suf ∧ w < o ∧ o < m ∧ a ≤ o ∧
+    (a = 0 ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crash)) ∧ ¬ CrashBetween tr (a - 1) (m + 1)) ∨
   (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ s₂.threads k₂ = some t₂ ∧
     ((∃ r, img.code rip₂ = some (.xchg o₂ r)) ∨
       (∃ r, img.code rip₂ = some (.cmpxchg o₂ r) ∧

@@ -95,8 +95,9 @@ public import Core.Trusted.Axiomatic.FlowB
   every unkeyed hash, the arguments of every system call (the payload of every output under a blind contract
   aside, a declared release included only there) with the bytes the host reads for it and, under a contract
   that is not blind, every other register and the flags of the caller, and, unless the rows
-  `dataIndependent` and `bufferSamplingOff` are both selected, every arithmetic and comparison operand, every
-  value a register move or `setcc` writes and every word a load, a store or a locked instruction moves, with
+  `dataIndependent` (which `hwOkS` ties to a fixed frequency and no value-following prefetch, row 5) and
+  `bufferSamplingOff` are both selected, every arithmetic and comparison operand, every value a register
+  move or `setcc` writes and every word a load, a store or a locked instruction moves, with
   the words of its line; a device
   the text declares acts as the program of its kind in the catalogue, `Platform.Devices`, which is part of its
   row, and on S is part of the host, confined to the windows given to it where the row `confined` names it;
