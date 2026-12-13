@@ -187,9 +187,11 @@ def pollAskState (code : Code) : CSys :=
 theorem waiting_pollAsked_erfuellbar :
     ∃ (code : Code) (u : CSys), Waiting code (fun c => c == 1) u 0 := by
   refine ⟨pollAskCode false, pollAskState (pollAskCode false), ?_⟩
-  refine Waiting.pollAsked (d := 1) (q := 7) (cap := ⟨0, 0, true⟩) rfl rfl (by decide) rfl
+  refine Waiting.pollAsked (d := 1) (q := 7) (cap := ⟨0, 0, true⟩) rfl rfl
+    (by intro h; cases h) rfl
     List.mem_cons_self (List.mem_cons_of_mem _ List.mem_cons_self) rfl rfl rfl
-    ⟨⟨1, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩, rfl, rfl, rfl, by decide⟩ (by decide) rfl rfl ?_ ?_ ?_
+    ⟨⟨1, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩, rfl, rfl, rfl,
+      by show (0 : Nat) < 1; omega⟩ (by show (1 : Nat) < 2; omega) rfl rfl ?_ ?_ ?_
   · intro lk rk h
     injection h with hcontra
     cases hcontra
@@ -229,7 +231,8 @@ theorem stepsWithoutEnd_blocked_erfuellbar :
       cases hexec with
       | join r hended => exact Bool.false_ne_true hended
   exact ⟨joinCode, probDecl [], plainHw, joinState, 0, 3, [],
-    ⟨Or.inr (Or.inr hblocked), fun ch hch => absurd hch List.not_mem_nil⟩, hblocked, by decide, rfl, rfl⟩
+    ⟨Or.inr (Or.inr hblocked), fun ch hch => absurd hch List.not_mem_nil⟩, hblocked,
+    by show (0 : Nat) < 3; omega, rfl, rfl⟩
 
 /-- Satisfiable: after crashes of both ends with no delivery between the later crash and the stretch, the
     session walks from its start state (the restarted messages are the session's first three steps). -/
