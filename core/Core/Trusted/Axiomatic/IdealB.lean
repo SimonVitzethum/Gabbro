@@ -125,9 +125,11 @@ noncomputable def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur :
   mid evs l := match l with
     | some (.recv c _, _) => if openInstr outside evs c then some c else none
     | some (.noise _ _, _) =>
-        if h : ∃ c, openInstr outside evs c = true then some (Classical.choose h) else none
+        if openInstr outside evs 0 then some 0
+        else if h : ∃ c, openInstr outside evs c = true then some (Classical.choose h) else none
     | some (.writeBack _, _) =>
-        if h : ∃ c, openInstr outside evs c = true then some (Classical.choose h) else none
+        if openInstr outside evs 0 then some 0
+        else if h : ∃ c, openInstr outside evs c = true then some (Classical.choose h) else none
     | _ => none
   equiv a b := (a.map Ev.untimed).Perm (b.map Ev.untimed) ∧
     (∀ c, (a.filter fun e => e.ctx == c).map Ev.untimed =
