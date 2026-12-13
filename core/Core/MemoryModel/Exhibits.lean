@@ -158,7 +158,7 @@ theorem sbEx_hb_cases {i j : Nat} (h : Hb sbEx i j) :
           | inr h2 => exact Or.inr ⟨h1.1, h2.2⟩
 
 theorem sbEx_wellFormed : sbEx.WellFormed := by
-  refine ⟨sbEx_domain, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨sbEx_domain, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i j e1 e2 hpo hev1 hev2
     cases sbEx_po_cases hpo with
     | inl hp =>
@@ -224,6 +224,10 @@ theorem sbEx_wellFormed : sbEx.WellFormed := by
               | inr hc => cases hc.2; rfl
   · intro i j h
     exact h.elim
+  · intro k i hk _
+    rcases sbEx_event_cases hk with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
+  · intro k j hk _ _
+    rcases sbEx_event_cases hk with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h2
   · intro i j h
     induction h with
     | po hpo =>

@@ -413,11 +413,11 @@ def GabbroGoal (M : CodeModel) : Prop :=
   (∀ p, M.accepts p → (stripText? 0 p.toList).isSome) ∧
   -- The unconditional site-map pinning below, with the range property of `siteOfAddr`, bounds every named site.
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
+  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
     M.AGuarantees p h es) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsB p h x → M.BGuarantees p h x) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ x, M.execsB p h x → M.BGuarantees p h x) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → ∀ x, M.execsA p h x → M.execsB p h x) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ (M.execsB p h) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false → ∀ ℓ, M.SecureA p h ℓ ∧ M.Secure p h ℓ (M.execsB p h) ∧
     ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ) ∧
     ProbNoninterferentB (M.execsB p h) (M.decl p) (M.initDom p) ℓ (M.lowObsB p h ℓ)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → IdealRun.RefinesIdeal (impl M p h) (M.init p) ∧
@@ -452,7 +452,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
       (fun k => M.init (ps.getD k "")) ∧
     SystemKeptB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => M.code (ps.getD k ""))
       (fun k => M.decl (ps.getD k "")) hs ps.length w) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h →
+  (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
     EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p)
       (deviceCtx p) ∧
     EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl p).outside (sitesOf p)

@@ -99,8 +99,8 @@ theorem agree_typed {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.em
     obtain ⟨⟨_, cell, hcell, _, hgen⟩, cell', hcell', hlo, _, _, hly, hexec, hfit⟩ := hms
     rw [hcell] at hcell'
     cases hcell'
-    obtain ⟨n, c', du, _, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
-    refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, ?_, hlo,
+    obtain ⟨n, c', du, hnlt, hev⟩ := cells_created_kind dom run i (Nat.le_of_lt hk) via.loc cell hcell
+    refine ⟨n, c', cell.size, cell.owner, cell.label, toCellKind cell.kind cell.exec, cell.purpose, du, cell.layout, ?_, hnlt, hlo,
       hly, hfit, fun hw => ?_⟩
     · show (readRun (State.empty dom dR) [] run)[n]? = _
       rw [hev]
@@ -127,8 +127,8 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
       obtain ⟨⟨_, cell, hcell, _, hgen⟩, cell', hcell', hlo, hhi, hw, _, _, _⟩ := hms
       rw [hcell] at hcell'
       cases hcell'
-      obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) via.loc cell hcell
-      refine ⟨hw, n, cell.size, o, cell.label, k, p, ⟨c', du, cell.layout, ?_⟩, hlo, hhi⟩
+      obtain ⟨n, c', o, k, p, du, hnlt, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) via.loc cell hcell
+      refine ⟨hw, n, cell.size, o, cell.label, k, p, ⟨c', du, cell.layout, ?_⟩, hlo, hhi, hnlt⟩
       show (readRun (State.empty dom dR) [] run)[n]? = _
       rw [hev]
       show some (Ev.alloc c' via.loc cell.size cell.gen o cell.label k p du cell.layout) =
@@ -140,14 +140,14 @@ theorem agree_spatial {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.
     have sized : ∀ x : Cap, Usable ((State.empty dom dR).after (run.take i)) c x →
         (∃ cell, ((State.empty dom dR).after (run.take i)).cells x.loc = some cell ∧ 0 < cell.size) →
         ∃ n size owner label kind purpose, (readX dom dR run).Created n (toHandle x).base size (toHandle x).gen
-          owner label kind purpose ∧ 0 < size := by
+          owner label kind purpose ∧ 0 < size ∧ n < i := by
       intro x hu hpos
       obtain ⟨_, cell, hcell, _, hgen⟩ := hu
       obtain ⟨cell', hcell', hpos'⟩ := hpos
       rw [hcell] at hcell'
       cases hcell'
-      obtain ⟨n, c', o, k, p, du, _, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) x.loc cell hcell
-      refine ⟨n, cell.size, o, cell.label, k, p, ⟨c', du, cell.layout, ?_⟩, hpos'⟩
+      obtain ⟨n, c', o, k, p, du, hnlt, hev⟩ := cells_created dom run i (Nat.le_of_lt hk) x.loc cell hcell
+      refine ⟨n, cell.size, o, cell.label, k, p, ⟨c', du, cell.layout, ?_⟩, hpos', hnlt⟩
       show (readRun (State.empty dom dR) [] run)[n]? = _
       rw [hev]
       show some (Ev.alloc c' x.loc cell.size cell.gen o cell.label k p du cell.layout) =

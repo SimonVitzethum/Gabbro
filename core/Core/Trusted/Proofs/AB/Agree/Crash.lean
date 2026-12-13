@@ -285,12 +285,12 @@ theorem image_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     obtain ⟨r, hr, _⟩ := id hu'
     have huS := isSome_of_run (dR := dR) (dom := dom) hr
     refine ⟨u, r, hr, hu', value_BA hr hv, huk', ?_, fun u' hu'' hs hu'k hm => ?_⟩
-    · rcases hmay with hz | hf | ⟨p, hp, hpu, hpk, hnc⟩ | hw
+    · rcases hmay with hz | hf | ⟨p, hp, hpu, hpk, hnc, hup⟩ | hw
       · exact Or.inl ((sets_iff hR u l).mp (Or.inl hz))
       · exact Or.inl ((sets_iff hR u l).mp (Or.inr hf))
       · obtain ⟨rp, hrp, _⟩ := (persists_iff hR p l).mp hp
         exact Or.inr (Or.inl ⟨p, (persists_iff hR p l).mp hp, fun hs => hpu (stepHb_read hR hs), hR.hb _ _ hpk,
-          (noCrash_iff hR huS (isSome_of_run hrp)).mp hnc⟩)
+          (noCrash_iff hR huS (isSome_of_run hrp)).mp hnc, hup⟩)
       · obtain ⟨⟨hh, e, a, d, he, hw1, hw2⟩, hnck⟩ := hw
         obtain ⟨c, v, E, a', d', hrr, hl', _, hk', _⟩ := run_access_of he
         rw [hr] at hrr

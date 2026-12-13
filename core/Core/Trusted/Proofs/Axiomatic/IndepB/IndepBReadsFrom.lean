@@ -112,7 +112,17 @@ theorem xRf_spatial : Spatial xRf := by
     constructor
     · intro hw
       cases hw
-    · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega)⟩
+    · refine ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, ?_, ?_⟩
+      · show (0:ℕ) < 1; omega
+      · omega
+
+/-- Spatial safety of accesses with the creation bound is satisfiable. -/
+theorem spatialAccess_erfuellbar : ∃ x : Execution, SpatialAccess x :=
+  ⟨xRf, xRf_spatial.1⟩
+
+/-- Spatial safety of comparisons with the creation bound is satisfiable. -/
+theorem spatialCompare_erfuellbar : ∃ x : Execution, SpatialCompare x :=
+  ⟨xRf, xRf_spatial.2⟩
 
 /-- The reads-from run is temporally safe. -/
 theorem xRf_temporal : Temporal xRf := by
