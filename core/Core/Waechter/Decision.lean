@@ -115,36 +115,69 @@ private meta def fvarBinderIndex : Nat → List Expr → Expr → Option Nat
     if bid == fid then some i else fvarBinderIndex (i + 1) rest (.fvar fid)
   | i, _ :: rest, goal => fvarBinderIndex (i + 1) rest goal
 
-/-- The argument position through which the constant `c` decides: `some k` when `c`'s body decides
-    its `k`-th binder (directly, or through a decide-through helper applied to that binder, a few
-    wrappers deep), so a closed proposition supplied there is a closed data decision of the caller.
-    `fuel` bounds the wrapper chain (a recursive helper does not loop the search). -/
-private meta def decideThrough (fuel : Nat) (c : Name) : MetaM (Option Nat) := do
+/-- One step of the decide-through search: the argument position through which `c` decides,
+    directly (its body decides one of its binders) or through a helper already marked in
+    `through` applied to one of its binders. A decide-through helper is a small wrapper; a large
+    body (a schema, a table) is not scanned, which keeps the search inside the heartbeat budget. -/
+private meta def decideThroughStep (through : Std.HashMap Name Nat) (c : Name) :
+    MetaM (Option Nat) := do
   let env ← getEnv
   let some (.defnInfo d) := env.find? c | return none
-  -- A decide-through helper is a small wrapper; a large body (a schema, a table) is scanned
-  -- neither here nor at its uses, which keeps this search inside the heartbeat budget.
   if 500 < (dataDecisionApps d.value).size then return none
-  let body := d.value
   let viaTelescope ← Lean.Meta.forallTelescope d.type fun binders _ => do
-      for goal in dataDecisionGoals body do
-        match fvarBinderIndex 0 binders.toList goal with
-        | some k => return some k
-        | none => pure ()
-      if 0 < fuel then
-        for (head, args) in dataDecisionApps body do
-          if !isCoreConstant env head then continue
-          match ← decideThrough (fuel - 1) head with
-          | some j =>
-            match args[j]? with
-            | some arg =>
-              match fvarBinderIndex 0 binders.toList arg with
-              | some k => return some k
-              | none => pure ()
-            | none => pure ()
+    for goal in dataDecisionGoals d.value do
+      match fvarBinderIndex 0 binders.toList goal with
+      | some k => return some k
+      | none => pure ()
+    for (head, args) in dataDecisionApps d.value do
+      match through[head]? with
+      | some j =>
+        match args[j]? with
+        | some arg =>
+          match fvarBinderIndex 0 binders.toList arg with
+          | some k => return some k
           | none => pure ()
-      return none
-    return viaTelescope
+        | none => pure ()
+      | none => pure ()
+    return none
+  return viaTelescope
+
+/-- The decide-through table for the constants in `heads` (and the core constants their bodies
+    apply): the argument position each decides through, by fixpoint over the wrapper steps above.
+    Every candidate body is scanned a bounded number of times (the closure once, then at most
+    eight marking passes), so the search costs stay linear in the scanned bodies. -/
+private meta def decideThroughTable (heads : Std.HashSet Name) :
+    MetaM (Std.HashMap Name Nat) := do
+  let env ← getEnv
+  let mut seen := heads
+  let mut frontier := heads.fold (init := #[]) fun acc h => acc.push h
+  while !frontier.isEmpty do
+    let mut next : Array Name := #[]
+    for c in frontier do
+      match env.find? c with
+      | some (.defnInfo d) =>
+        if (dataDecisionApps d.value).size ≤ 500 then
+          for (head, _) in dataDecisionApps d.value do
+            if isCoreConstant env head && !seen.contains head then
+              seen := seen.insert head
+              next := next.push head
+      | _ => pure ()
+    frontier := next
+  let mut through : Std.HashMap Name Nat := {}
+  let mut pending := seen.fold (init := #[]) fun acc h => acc.push h
+  for _pass in [:8] do
+    if pending.isEmpty then break
+    let mut next : Array Name := #[]
+    let mut changed := false
+    for c in pending do
+      match ← decideThroughStep through c with
+      | some k =>
+        through := through.insert c k
+        changed := true
+      | none => next := next.push c
+    pending := next
+    if !changed then break
+  return through
 
 /-- Data decisions over closed propositions must lie in the small finite fragment, like
     decision proofs; a `decide p` whose proposition mentions a bound or free variable of the
@@ -224,7 +257,7 @@ public meta def proofErrors (names : Array Name) (full : Bool := true) : MetaM (
     let (errors, bodies) ← declarationAudit names
     let proofs := bodies.map fun (name, body) => (name, decisionGoals body)
     let env ← getEnv
-    -- The decide-through helpers among the constants these bodies apply (`decideThrough`):
+    -- The decide-through helpers among the constants these bodies apply (`decideThroughTable`):
     -- their closed instantiations are closed data decisions of the applying declaration.
     -- Computed per batch, like the decisions themselves, inside the batch's own budget.
     let mut heads : Std.HashSet Name := {}
@@ -235,11 +268,7 @@ public meta def proofErrors (names : Array Name) (full : Bool := true) : MetaM (
           if isCoreConstant env head then
             heads := heads.insert head
       | none => pure ()
-    let mut through : Std.HashMap Name Nat := {}
-    for head in heads do
-      match ← decideThrough 3 head with
-      | some k => through := through.insert head k
-      | none => pure ()
+    let through ← decideThroughTable heads
     let dataProofs := names.filterMap fun n =>
       ((env.find? n).bind fun info => info.value? true).map fun body =>
         (n, dataDecisionGoals body ++
