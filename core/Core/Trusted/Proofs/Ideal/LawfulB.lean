@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Axiomatic.IdealB
+import Mathlib.Tactic.IntervalCases
 
 /- The laws of machine B under its untimed end-state equivalence: permutation and per-context
    equality of untimed events, with continuations transported event for event. -/
@@ -88,21 +89,41 @@ theorem takeWhile_any_eq_of_map_untimed {p q : Ev → Bool}
             have hpt' : p e' = false := by rw [hpe]; exact hpe2
             simp only [List.takeWhile_cons, hpe2, hpt', Bool.false_eq_true, ↓reduceIte, List.any_nil]
 
+/-- One step of the backward scan reads only the untimed event. -/
+theorem arrivedStep_untimed (c : Ctx) (st : Nat × Bool × Bool) (e : Ev) :
+    arrivedStep c st e = arrivedStep c st e.untimed := by
+  obtain ⟨m, a, b⟩ := st
+  cases e <;> rcases m with _ | _ | _ | m <;> rfl
+
+/-- A fold of `arrivedStep` agrees on lists with equal untimed readings. -/
+theorem foldl_arrivedStep_eq (c : Ctx) : ∀ {l l' : List Ev},
+    l.map Ev.untimed = l'.map Ev.untimed → ∀ st,
+      l.foldl (arrivedStep c) st = l'.foldl (arrivedStep c) st := by
+  intro l
+  induction l with
+  | nil =>
+      intro l' h st
+      cases l' with
+      | nil => rfl
+      | cons e' l' => simp only [List.map_cons, List.map_nil] at h; cases h
+  | cons e l ih =>
+      intro l' h st
+      cases l' with
+      | nil => simp only [List.map_cons, List.map_nil] at h; cases h
+      | cons e' l' =>
+          simp only [List.map_cons, List.cons.injEq] at h
+          obtain ⟨he, ht⟩ := h
+          have hstep : arrivedStep c st e = arrivedStep c st e' := by
+            rw [arrivedStep_untimed c st e, arrivedStep_untimed c st e', he]
+          simp only [List.foldl_cons, hstep, ih ht]
+
 /-- `arrivedSince` depends only on the untimed lists. -/
 theorem arrivedSince_eq_of_map_untimed {l l' : List Ev}
     (h : l.map Ev.untimed = l'.map Ev.untimed) (c : Ctx) :
     arrivedSince l c = arrivedSince l' c := by
   have hrev : l.reverse.map Ev.untimed = l'.reverse.map Ev.untimed := by
     rw [List.map_reverse, List.map_reverse, h]
-  exact takeWhile_any_eq_of_map_untimed (p := fun e => match e with
-      | .tick c' _ => c' != c | _ => true)
-    (q := fun e => match e with
-      | .recv c' _ => c' == c
-      | .grant _ d _ _ => d == c
-      | .share _ d _ => d == c
-      | .preempt c₀ _ _ => c₀ == c
-      | _ => false)
-    (fun e => by cases e <;> rfl) (fun e => by cases e <;> rfl) hrev
+  exact congrArg Prod.fst (congrArg Prod.snd (foldl_arrivedStep_eq c hrev (0, false, false)))
 
 /-- Visibility after a list depends only on the untimed lists and the untimed event. -/
 theorem visibleAfter_eq_of_map_untimed {l l' : List Ev} {e e' : Ev}
@@ -473,5 +494,89 @@ theorem implB_lawful {E : Execution → Prop} {outside : Ctx → Bool} {dur : Op
   · intro l h; cases l with
     | none => cases h
     | some p => obtain ⟨e, v⟩ := p; cases e <;> first | rfl | cases h
+
+/-- Satisfiable: an answer arriving while an instruction is open stands in its unit — the send, the
+answer after its effect, its tick and its touch group as one unit with the send as its visible step. -/
+theorem implB_mid_grouping_erfuellbar :
+    ∃ (x : Execution) (ls : List (Option (Ev × Bool))),
+      IsUnit (implB (fun y => y = x) (fun _ => false) none) 0 [] ls
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩,
+          Ev.touch 0 0 0] := by
+  refine ⟨Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩,
+      Ev.touch 0 0 0] (fun _ => 0) none,
+    [some ((Ev.send 0 ⟨0, 0, 0⟩ 0 false none).untimed,
+        (Ev.send 0 ⟨0, 0, 0⟩ 0 false none).shown (fun _ => false) none []),
+     some ((Ev.tick 0 1).untimed, (Ev.tick 0 1).shown (fun _ => false) none
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]),
+     some ((Ev.recv 0 ⟨0, 0, 0⟩).untimed, (Ev.recv 0 ⟨0, 0, 0⟩).shown (fun _ => false) none
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1]),
+     some ((Ev.touch 0 0 0).untimed, (Ev.touch 0 0 0).shown (fun _ => false) none
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩])], ?_⟩
+  have h1 : (implB (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
+        Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
+      (fun _ => false) none).step []
+      (some ((Ev.send 0 ⟨0, 0, 0⟩ 0 false none).untimed,
+        (Ev.send 0 ⟨0, 0, 0⟩ 0 false none).shown (fun _ => false) none []))
+      [Ev.send 0 ⟨0, 0, 0⟩ 0 false none] :=
+    ⟨Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
+      Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none, rfl,
+      fun i hi => by
+        simp only [List.length_append, List.length_singleton, List.length_nil] at hi
+        interval_cases i <;> rfl, rfl, rfl⟩
+  have h2 : (implB (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
+        Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
+      (fun _ => false) none).step [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]
+      (some ((Ev.tick 0 1).untimed, (Ev.tick 0 1).shown (fun _ => false) none
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]))
+      [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1] :=
+    ⟨Ev.tick 0 1, Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
+      Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none, rfl,
+      fun i hi => by
+        simp only [List.length_append, List.length_singleton] at hi
+        interval_cases i <;> rfl, rfl, rfl⟩
+  have h3 : (implB (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
+        Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
+      (fun _ => false) none).step [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1]
+      (some ((Ev.recv 0 ⟨0, 0, 0⟩).untimed, (Ev.recv 0 ⟨0, 0, 0⟩).shown (fun _ => false) none
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1]))
+      [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩] :=
+    ⟨Ev.recv 0 ⟨0, 0, 0⟩, Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
+      Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none, rfl,
+      fun i hi => by
+        simp only [List.length_append, List.length_singleton] at hi
+        interval_cases i <;> rfl, rfl, rfl⟩
+  have h4 : (implB (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
+        Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
+      (fun _ => false) none).step [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1,
+        Ev.recv 0 ⟨0, 0, 0⟩]
+      (some ((Ev.touch 0 0 0).untimed, (Ev.touch 0 0 0).shown (fun _ => false) none
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩]))
+      [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩,
+        Ev.touch 0 0 0] :=
+    ⟨Ev.touch 0 0 0, Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
+      Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none, rfl,
+      fun i hi => by
+        simp only [List.length_append, List.length_singleton] at hi
+        interval_cases i <;> rfl, rfl, rfl⟩
+  refine ⟨.cons h1 (Or.inl ⟨rfl, rfl⟩) (.cons h2 (Or.inl ⟨rfl, rfl⟩)
+    (.cons h3 (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr rfl))⟩)
+    (.cons h4 (Or.inl ⟨rfl, rfl⟩) (.nil _)))), List.cons_ne_nil _ _,
+    ⟨1, VisCount.cons h1 (VisCount.cons h2 (VisCount.cons h3
+      (VisCount.cons h4 (VisCount.nil _)))), Nat.le_refl _⟩, ?_⟩
+  intro l u hs _
+  obtain ⟨e, y, hy, hst, rfl, rfl⟩ := hs
+  subst hy
+  have h4i := hst 4 (by
+    simp only [List.length_append, List.length_singleton]
+    omega)
+  have hget : ([Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩,
+        Ev.touch 0 0 0] ++ [e])[4]? = some e := by
+    rw [List.getElem?_append_right (l₁ := [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1,
+      Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0]) (i := 4) (by decide)]
+    simp only [Nat.sub_self, List.getElem?_cons_zero]
+  rw [hget] at h4i
+  dsimp only [Execution.ofList] at h4i
+  simp only [Option.map_none, Option.map_some] at h4i
+  cases h4i
 
 end Gabbro.Core.IdealRun
