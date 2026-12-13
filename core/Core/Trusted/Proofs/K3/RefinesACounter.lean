@@ -24,8 +24,8 @@ open Gabbro.Core.IdealRun
 /-- An environment step from an invariant state whose label occurs in an observation containing
     only the sending and the chosen noise label is that noise label, and it is shown. -/
 theorem env_noise_label {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u : CSys} (hu : P0Inv u) {l : Option (CEv × Bool)} {v : CSys}
-    {obs : List (Option (CEv × Bool))}
+    {u : CSys} (hu : P0Inv u) {l : Option (impl M0 p0 h).Label} {v : CSys}
+    {obs : List (Option (impl M0 p0 h).Label)}
     (hstep : (impl M0 p0 h).step u l v) (hactor : (impl M0 p0 h).actor u l = none)
     (hlobs : (impl M0 p0 h).shown l = true → l ∈ obs)
     (hmem : ∀ x ∈ obs, x = some sendLabel ∨ x = some (noiseLabel 0 1)) :
@@ -164,11 +164,12 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
       obtain ⟨hshownL, hlEq⟩ := env_noise_label hf hc hinv0 hstepE hactorE
         (fun hs => List.mem_append_left _ (List.mem_filter.mpr ⟨List.mem_cons_self, hs⟩)) hmem
       subst hlEq
-      have e1 : (([some (noiseLabel 0 1)] : List (Option (impl M0 p0 h).Label)).filter
-            (impl M0 p0 h).shown ++ os) =
-          [some (noiseLabel 0 1)] ++ os := by
+      have e1 : ((([some (noiseLabel 0 1) : Option (impl M0 p0 h).Label]).filter
+            (impl M0 p0 h).shown) ++ os) =
+          [some (noiseLabel 0 1) : Option (impl M0 p0 h).Label] ++ os := by
         rw [hshownLn]
-      have hvis2 : (([some (noiseLabel 0 1)] ++ os).filter (impl M0 p0 h).visible) =
+      have hvis2 : ((([some (noiseLabel 0 1) : Option (impl M0 p0 h).Label] ++ os).filter
+            (impl M0 p0 h).visible)) =
           [some sendLabel, some (noiseLabel 0 1)] := e1 ▸ hvis
       simp only [List.filter_append, hfilterLn] at hvis2
       injection hvis2 with h1 _
