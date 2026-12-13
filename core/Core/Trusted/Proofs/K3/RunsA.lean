@@ -376,10 +376,18 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             exact haj.2.2.2.2.2.2
         · simp only [upd, hc0', ↓reduceIte]
           exact hctlInv c r
-      · refine Or.inr (Or.inl ⟨_, _, _, ?_⟩)
+      · refine Or.inr (Or.inl ⟨h.dur (.jump 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.jump 0)), h.timingCell (u.ref.dom 0),
+          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 0)
+            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0)),
+          ?_⟩)
         simp only [visibleTo]
       · apply allowed_emit
-        refine Or.inr (Or.inl ⟨_, _, _, ?_⟩)
+        refine Or.inr (Or.inl ⟨h.dur (.jump 0) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.jump 0)), h.timingCell (u.ref.dom 0),
+          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump 0)
+            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0)),
+          ?_⟩)
         simp only [visibleTo]
   | env hfin houtStep =>
     rcases outsideStep_p0_class hf href houtStep with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)
