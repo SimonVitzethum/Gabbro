@@ -124,7 +124,7 @@ structure Flags where
   pf : Bool
   af : Bool
   sf : Bool
-  of : Bool
+  ov : Bool
 
 /-- Parity of the low byte: an even number of set bits, as `PF` holds it. -/
 def parityEven (n : Nat) : Bool :=
@@ -134,7 +134,7 @@ def parityEven (n : Nat) : Bool :=
 /-- The `rflags` word of the flags, with its fixed bit `1` set: the architectural flags and nothing else. -/
 def Flags.rflagsWord (f : Flags) : Nat :=
   2 + (if f.cf then 1 else 0) + (if f.pf then 4 else 0) + (if f.af then 16 else 0) +
-    (if f.zf then 64 else 0) + (if f.sf then 128 else 0) + (if f.of then 2048 else 0)
+    (if f.zf then 64 else 0) + (if f.sf then 128 else 0) + (if f.ov then 2048 else 0)
 
 /-- The flags of `cmp a, b` (and of `sub a, b`). -/
 def cmpFlags (a b : Nat) : Flags :=
@@ -163,7 +163,7 @@ def aluFlags (undef : Nat → Nat → Flags) : AluOp → Nat → Nat → Flags
   | .or, a, b => logicFlags undef 3 a b (Nat.lor (word a) (word b))
   | .xor, a, b => logicFlags undef 4 a b (Nat.xor (word a) (word b))
   | .imul, a, b => { undef a b with cf := decide (signed (a * b) ≠ signed a * signed b),
-      of := decide (signed (a * b) ≠ signed a * signed b) }
+      ov := decide (signed (a * b) ≠ signed a * signed b) }
 
 /-- Whether a condition holds under the flags. -/
 def Cond.holds : Cond → Flags → Bool
