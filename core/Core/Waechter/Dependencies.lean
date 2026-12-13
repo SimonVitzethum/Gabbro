@@ -252,34 +252,70 @@ private meta def proofValuedType (env : Environment) (type : Expr) : MetaM Bool 
     if result.isSort then return false
     tryCatchRuntimeEx (Lean.Meta.isProp result) fun _ => return false
 
-/-- Whether the parent definition of a `_proof_` auxiliary is a well-founded recursion:
-    its value runs through a `WellFounded.*` fixpoint, so its auxiliary is a termination
-    proof. -/
-private meta def parentIsWellFounded (env : Environment) (name : Name) : Bool :=
-  let parent := match name with | .str p _ => p | _ => name
-  [parent, privateToUserName parent].any fun p =>
-    (env.find? p).any fun info =>
-      (info.value? true).any fun v =>
-        v.getUsedConstants.toList.any (fun c => (`WellFounded).isPrefixOf c)
+/-- The head constant of an auxiliary's type after stripping binders, looking through one
+    projection: a decreasing proof of a well-founded recursion can have the form
+    `(invImage r wf).1 x y`, whose head is a projection, not a constant. -/
+private meta def auxTypeHead (type : Expr) : Option Name :=
+  let body := type.getForallBody
+  match body.getAppFn.constName? with
+  | some head => some head
+  | none =>
+    match body.getAppFn with
+    | .proj _ _ target => target.getAppFn.constName?
+    | _ => none
 
-/-- Whether the parent of a `_proof_` auxiliary is apparatus of a tier-1 definition itself:
-    a well-founded recursion (termination proof), a `DecidableEq` definition (the
-    `deriving DecidableEq` apparatus: `decEq` components and `instDecidable*` instances),
-    or a definition extracting data by `Classical.choose` (its auxiliary is the unfolding
-    apparatus of the choice pattern). A user tactic proof in an ordinary tier-1 definition
-    has an ordinary parent and counts. -/
-private meta def parentIsApparatus (env : Environment) (name : Name) : Bool :=
-  if parentIsWellFounded env name then true
+/-- Whether `e` contains an application headed by `head` with an argument headed by `argHead`,
+    at fuel-bounded depth. -/
+private meta def containsHeadedApp (head argHead : Name) : Nat → Expr → Bool
+  | 0, _ => false
+  | fuel + 1, e =>
+    (e.getAppFn.constName? == some head &&
+      e.getAppArgs.any (fun a => a.getAppFn.constName? == some argHead)) ||
+    (match e with
+     | .app f a => containsHeadedApp head argHead fuel f || containsHeadedApp head argHead fuel a
+     | .lam _ t b _ =>
+       containsHeadedApp head argHead fuel t || containsHeadedApp head argHead fuel b
+     | .forallE _ t b _ =>
+       containsHeadedApp head argHead fuel t || containsHeadedApp head argHead fuel b
+     | .letE _ t v b _ =>
+       containsHeadedApp head argHead fuel t || containsHeadedApp head argHead fuel v ||
+         containsHeadedApp head argHead fuel b
+     | .mdata _ b => containsHeadedApp head argHead fuel b
+     | .proj _ _ b => containsHeadedApp head argHead fuel b
+     | _ => false)
+
+/-- The values of the parent definition of an auxiliary, under both its stored and its
+    user-visible name. -/
+private meta def parentValues (env : Environment) (name : Name) : List Expr :=
+  let parent := match name with | .str p _ => p | _ => name
+  [parent, privateToUserName parent].filterMap fun p =>
+    (env.find? p).bind fun info => info.value? true
+
+/-- Whether the parent of a `_proof_` auxiliary is apparatus of a tier-1 definition itself,
+    judged by the auxiliary's own type, not by constants the parent merely uses somewhere:
+    a `DecidableEq` derivation (`decEq` components and `instDecidable*` instances), a
+    termination argument (type headed by `Acc`, `WellFounded` or `InvImage`, or the decreasing
+    `LT.lt` proof of a well-founded parent), or the existential (resp. non-emptiness) statement
+    that the parent's `Classical.choose` (resp. `Classical.choice`) actually consumes. A tactic
+    proof of any other proposition in a `choose`/well-founded parent counts, as does every
+    auxiliary of an ordinary parent. -/
+private meta def parentIsApparatus (env : Environment) (name : Name) (auxType : Expr) : Bool :=
+  let parent := match name with | .str p _ => p | _ => name
+  let parentLast := match parent with | .str _ s => s | _ => ""
+  if parentLast == "decEq" || parentLast.startsWith "instDecidable" then true
   else
-    let parent := match name with | .str p _ => p | _ => name
-    let parentLast := match parent with | .str _ s => s | _ => ""
-    if parentLast == "decEq" || parentLast.startsWith "instDecidable" then true
-    else
-      [parent, privateToUserName parent].any fun p =>
-        (env.find? p).any fun info =>
-          (info.value? true).any fun v =>
-            v.getUsedConstants.toList.any (fun c =>
-              c == ``Classical.choose || c == ``Classical.choice)
+    match auxTypeHead auxType with
+    | some `Acc | some `WellFounded | some `InvImage | some `invImage => true
+    | some `Exists =>
+      (parentValues env name).any fun v =>
+        containsHeadedApp ``Classical.choose name (v.approxDepth.toNat + 2) v
+    | some `Nonempty =>
+      (parentValues env name).any fun v =>
+        containsHeadedApp ``Classical.choice name (v.approxDepth.toNat + 2) v
+    | some `LT.lt =>
+      (parentValues env name).any fun v =>
+        v.getUsedConstants.toList.any (fun c => (`WellFounded).isPrefixOf c)
+    | _ => false
 
 
 /-- One embedded proof term: a `Prop`-typed argument (or `let` value) that is elaborated
@@ -327,7 +363,7 @@ private meta def embeddedProofs (env : Environment) (inDecidableInstance : Bool)
           let proofAuxExempt := match arg.getAppFn.constName? with
             | some h =>
               (match h with | .str _ s => auxNumbered "_proof_" s | _ => false) &&
-                parentIsApparatus env h
+                (env.find? h).any (fun info => parentIsApparatus env h info.type)
             | none => false
           out := out ++ (← proofTermFinding arg (exemptParent || proofAuxExempt))
           out := out ++ (← embeddedProofs env inDecidableInstance fuel arg)
@@ -362,7 +398,8 @@ private meta def tier1RunnableError (name : Name) (type : Expr) : Option String 
     proof term, no `main`/`IO`, in a tier-1 module, whatever its source spelling. Names Lean
     generates itself (`registeredGeneratedName`, equation lemmas over a source-range-free
     registration, generated-looking names without source ranges) are exempt; a `_proof_`
-    auxiliary counts unless it is the termination proof of a well-founded tier-1 definition.
+    auxiliary counts unless its type is apparatus of its parent (`parentIsApparatus`:
+    termination argument, choice-consumed existential, DecidableEq derivation).
     This is the backstop behind the lexical `declaresProof` rule in `Package.lean`.
     `instance` and `abbrev` elaborate to definitions, so a proof-valued instance is caught. -/
 public meta def tier1ProofErrors (trusted : List Name) : MetaM (Array String) := do
@@ -387,7 +424,7 @@ public meta def tier1ProofErrors (trusted : List Name) : MetaM (Array String) :=
             | .defnInfo d => proofValuedType env d.type
             | .opaqueInfo d => proofValuedType env d.type
             | _ => pure false
-          if proofValued && !parentIsApparatus env name &&
+          if proofValued && !parentIsApparatus env name info.type &&
               info.type.getForallBody.getAppFn.constName? != some `LawfulBEq then
             errors := errors.push s!"tier-1 module {modName} contains the proof helper {name} of a proposition: a proof in tier 1 (its proofs live in Core/Trusted/Proofs/)"
           continue
