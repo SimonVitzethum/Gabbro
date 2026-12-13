@@ -421,7 +421,7 @@ def askClash : Ev → Ev → Bool
   | _, _ => false
 
 theorem askOnce_of (h : noClash askClash evs = true) : AskOnce (Execution.ofList evs dom) := by
-  intro i j c c' q hi hj hne
+  intro i j c q hi hj hne
   have := noClash_spec h hi hj hne
   simp only [askClash, decide_true, Bool.true_eq_false] at this
 

@@ -64,10 +64,13 @@ def Execution.SwitchesDeclared (x : Execution) (sw : Nat → Nat → Bool) : Pro
   (∀ i c d, x.event i = some (.switchDomain c d) → ∀ d0, x.DomainAt c i d0 → sw d0 d = true) ∧
   ∀ i c c' d, x.event i = some (.spawn c c' d) → d = x.domain0 c'
 
-/-- Every question is asked once per start: two asks of one question have a crash between them (as A's
-    `AskProvenance`, which asks every question once). -/
+/-- A question is asked again only once an answer to it has arrived since: between two asks of one context
+    to one question lies an answer to that question (or a crash, which forgets every question and answer),
+    as A's `AskProvenance` counts asks against received answers per context and question. -/
 def AskOnce (x : Execution) : Prop :=
-  ∀ i j c c' q, x.event i = some (.ask c q) → x.event j = some (.ask c' q) → i ≠ j →
+  ∀ i j c q, x.event i = some (.ask c q) → x.event j = some (.ask c q) → i ≠ j →
+    (∃ r m, x.event r = some (.recv c m) ∧ m.qid = q ∧ Hb x i r ∧ Hb x r j ∧ ¬ x.CrashBetween i r) ∨
+    (∃ r m, x.event r = some (.recv c m) ∧ m.qid = q ∧ Hb x j r ∧ Hb x r i ∧ ¬ x.CrashBetween j r) ∨
     x.CrashBetween i j ∨ x.CrashBetween j i
 
 /-- Spawns are confined: every context is spawned once per start and context `0` never (two spawns of one

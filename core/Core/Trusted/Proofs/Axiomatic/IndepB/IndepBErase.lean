@@ -335,12 +335,9 @@ theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
       · omega), Or.inr ⟨fun s c0 d' hs _ => (by
       rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
   rcases h.1 2 0 5 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) hdom1
-    (by omega) with ⟨z, _, _, _, _, h1z, hz2⟩ | ⟨hcr, _⟩
-  swap
+    (by omega) with ⟨z, _, h1z, hz2⟩ | ⟨hcr, _⟩
+  · omega
   · exact noCrashBetween_ofList rfl hcr
-  have := xErase_hb _ _ h1z
-  have := xErase_hb _ _ hz2
-  omega
 
 /-- Erasure is independent: the erasure run satisfies every other guarantee. -/
 theorem erasure_independent_core :

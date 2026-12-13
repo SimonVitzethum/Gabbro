@@ -4,9 +4,10 @@ public import Core.Trusted.Proofs.AB.Agree.Crypto
 public import Core.Trusted.Proofs.Ref.RaceSteps
 
 /-
-  A and B agree on erasure. A write of secret data by a context of a domain is recorded by A until an erasure
-  of a cell covering the written word; A lets no context leave the domain while such a record remains. So
-  between the write and the switch an erasure comes that zeroes the written word; A orders it after the write
+  A and B agree on erasure. A write of secret data by a context of a domain is recorded by A until a step
+  zeroes the written word (an erasure of a cell covering it, a creation covering it that does not keep its
+  contents, or a fault writing zero to it); A lets no context leave the domain while such a record remains. So
+  between the write and the switch a step zeroing the word comes in between; A orders an erasure after the write
   (an erasure does not overtake an earlier write of a word it covers in the same start; across a crash every
   step is ordered) and before the switch. A word a context of the program wrote into a secret cell of the
   domain is recorded until a creation or an erasure covering it, a fault zeroing it or a crash outside the
@@ -23,11 +24,15 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)}
 
-/-- A step keeps a record of a secret write unless it erases a cell covering the written word, or it is a
-    crash and the word lies outside the durable region. -/
+/-- A step keeps a record of a secret write unless it erases a cell covering the written word, creates
+    a cell covering the word without keeping its contents, faults zero to the word, or it is a crash and
+    the word lies outside the durable region. -/
 theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Nat} (h : x ∈ s.secretWrites) :
     x ∈ (Step.apply s r).secretWrites ∨
       (∃ cz e, r = .erase cz e ∧ e.loc ≤ x.2.1 ∧ x.2.1 < e.loc + (s.cells e.loc).elim 1 Cell.size) ∨
+      (∃ c b sz lb kd p du ly ex, r = .alloc c b sz lb kd p du ly ex ∧
+        s.keeps c b sz lb kd ex = false ∧ b ≤ x.2.1 ∧ x.2.1 < b + sz) ∨
+      (∃ l, r = .fault l 0 ∧ l = x.2.1) ∨
       (r = .crash ∧ s.inDurable x.2.1 = false) := by
   cases r with
   | access c via ev a dur =>
@@ -44,31 +49,73 @@ theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Na
       show (!decide (e.loc ≤ x.2.1 ∧ x.2.1 < e.loc + (s.cells e.loc).elim 1 Cell.size)) = true
       rw [decide_eq_false hm]
       rfl
+  | alloc c b sz lb kd p du ly ex =>
+    by_cases hm : b ≤ x.2.1 ∧ x.2.1 < b + sz
+    · by_cases hk : s.keeps c b sz lb kd ex = false
+      · exact Or.inr (Or.inr (Or.inl ⟨c, b, sz, lb, kd, p, du, ly, ex, rfl, hk, hm.1, hm.2⟩))
+      · left
+        have hkt : s.keeps c b sz lb kd ex = true := by
+          cases hkeeps : s.keeps c b sz lb kd ex with
+          | false => exact absurd hkeeps hk
+          | true => rfl
+        refine List.mem_filter.mpr ⟨h, ?_⟩
+        show (s.keeps c b sz lb kd ex || !decide (b ≤ x.2.1 ∧ x.2.1 < b + sz)) = true
+        rw [hkt]
+    · left
+      refine List.mem_filter.mpr ⟨h, ?_⟩
+      show (s.keeps c b sz lb kd ex || !decide (b ≤ x.2.1 ∧ x.2.1 < b + sz)) = true
+      rw [decide_eq_false hm]
+      cases s.keeps c b sz lb kd ex <;> rfl
+  | fault l v =>
+    by_cases hv : v = 0 ∧ l = x.2.1
+    · subst hv.1
+      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl, hv.2⟩)))
+    · left
+      by_cases hv0 : v = 0
+      · subst hv0
+        refine List.mem_filter.mpr ⟨h, ?_⟩
+        show (!decide (x.2.1 = l)) = true
+        rw [decide_eq_false (fun he => hv ⟨rfl, he.symm⟩)]
+        rfl
+      · show x ∈ (if v = 0 then _ else s.secretWrites)
+        rw [if_neg hv0]
+        exact h
   | crash =>
     cases hd : s.inDurable x.2.1 with
     | true => exact Or.inl (List.mem_filter.mpr ⟨h, hd⟩)
-    | false => exact Or.inr (Or.inr ⟨rfl, rfl⟩)
+    | false => exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
   | _ => exact Or.inl h
 
-/-- A record of a secret write stays until an erasure of a cell covering its word. -/
+/-- A record of a secret write stays until the word is zeroed or a crash outside the durable region
+    intervenes. -/
 theorem secret_stays {dom : Ctx → Domain} {run : Run} {x : Domain × Loc × Loc × Nat} {m : Nat} :
     ∀ d, m + d ≤ run.length → x ∈ ((State.empty dom dR).after (run.take m)).secretWrites →
       (∀ k, m ≤ k → k < m + d → ∀ cz e, run[k]? = some (.erase cz e) → e.loc ≤ x.2.1 →
         x.2.1 < e.loc + (((State.empty dom dR).after (run.take k)).cells e.loc).elim 1 Cell.size → False) →
+      (∀ k, m ≤ k → k < m + d → ∀ c b sz lb kd p du ly ex, run[k]? = some (.alloc c b sz lb kd p du ly ex) →
+        ((State.empty dom dR).after (run.take k)).keeps c b sz lb kd ex = false → b ≤ x.2.1 →
+        x.2.1 < b + sz → False) →
+      (∀ k, m ≤ k → k < m + d → ∀ l, run[k]? = some (.fault l 0) → l = x.2.1 → False) →
       (∀ k, m ≤ k → k < m + d → run[k]? = some .crash → ((State.empty dom dR).after (run.take k)).inDurable x.2.1 =
         false → False) →
       x ∈ ((State.empty dom dR).after (run.take (m + d))).secretWrites := by
   intro d
   induction d with
-  | zero => intro _ h _ _; exact h
+  | zero => intro _ h _ _ _ _; exact h
   | succ d ih =>
-    intro hd h hno hnc
+    intro hd h hno hnoa hnof hnc
     have hk : m + d < run.length := by omega
     rw [show m + (d + 1) = m + d + 1 from rfl, after_succ _ run hk]
     rcases apply_secret_keep _ run[m + d] (ih (by omega) h (fun k h1 h2 => hno k h1 (by omega))
-        (fun k h1 h2 => hnc k h1 (by omega))) with h' | ⟨cz, e, he, h1, h2⟩ | ⟨he, hd'⟩
+        (fun k h1 h2 => hnoa k h1 (by omega)) (fun k h1 h2 => hnof k h1 (by omega))
+        (fun k h1 h2 => hnc k h1 (by omega))) with
+      h' | ⟨cz, e, he, h1, h2⟩ | ⟨c, b, sz, lb, kd, p, du, ly, ex, he, hkeep, h1, h2⟩ |
+      ⟨l, he, hl⟩ | ⟨he, hd'⟩
     · exact h'
     · exact (hno (m + d) (by omega) (by omega) cz e (by rw [List.getElem?_eq_getElem hk, he]) h1 h2).elim
+    · exact (hnoa (m + d) (by omega) (by omega) c b sz lb kd p du ly ex
+        (by rw [List.getElem?_eq_getElem hk, he]) hkeep h1 h2).elim
+    · exact (hnof (m + d) (by omega) (by omega) l (by rw [List.getElem?_eq_getElem hk, he]) hl).elim
     · exact (hnc (m + d) (by omega) (by omega) (by rw [List.getElem?_eq_getElem hk, he]) hd').elim
 
 theorem run_switch_of {dom : Ctx → Domain} {run : Run} {k : Nat} {c : Ctx} {d : Nat}
@@ -132,14 +179,38 @@ theorem switch_dom {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     · cases hT
   exact dom_agree hR he rfl rfl hsti hdi
 
+/-- B reads an allocation of A as the durable cell created again exactly when A keeps its contents. -/
+theorem keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {u : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
+    (hr : run[u]? = some (.alloc c base size lb kd p du ly ex)) :
+    (readX dom dR run).KeepsAt u ↔ ((State.empty dom dR).after (run.take u)).keeps c base size lb kd ex = true := by
+  have hu : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
+  have hru : run[u] = .alloc c base size lb kd p du ly ex := by
+    rw [List.getElem?_eq_getElem hu] at hr
+    exact Option.some.inj hr
+  have hlen := readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hu)
+  have hlen1 := readRun_take_length (State.empty dom dR) run (Nat.succ_le_of_lt hu)
+  have hpre : ∀ i, i < (readRun (State.empty dom dR) [] (run.take (u + 1))).length →
+      (readRun (State.empty dom dR) [] run)[i]? = (readRun (State.empty dom dR) [] (run.take (u + 1)))[i]? :=
+    fun i hi => reading_get_prefix _ run (by rw [hlen1] at hi; exact hi) (Nat.succ_le_of_lt hu)
+  have hk := keepsAt_iff (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
+  rw [hk, take_succ_get hu, readRun_snoc, hru]
+  have hv := (vis_run dom run hR.guar.memorySafe u (Nat.le_of_lt hu)).1
+  have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _
+  have := keepsIn_alloc hv.labels c base size lb kd p du ly ex
+  rw [hd, hlen] at this
+  rw [this]
+
+
+
 /-- When a context of the reading of a run of A leaves a domain, every secret its domain wrote before has
     been erased between the write and the switch. -/
 theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     ∀ i c d', (readX dom dR run).event i = some (.switchDomain c d') → ∀ d, (readX dom dR run).DomainAt c i d →
     ∀ w h e a dur, (readX dom dR run).event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
       (readX dom dR run).DomainAt e.ctx w d → w < i →
-        (∃ z c' h', (readX dom dR run).event z = some (.erase c' h') ∧ (readX dom dR run).Covers h' e.loc ∧
-          Hb (readX dom dR run) w z ∧ Hb (readX dom dR run) z i) ∨
+        (∃ z, ((readX dom dR run).Zeroes z e.loc ∨
+            ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
         ((readX dom dR run).CrashBetween w i ∧
           ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
   intro i c d' he d hdi w h e a dur hew hwr hlab hdw hwi
@@ -199,67 +270,45 @@ theorem agree_erasure_labels {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run
         exact decide_eq_true hin
       rw [hin'] at hnd
       cases hnd
-    -- the record is gone at the switch, so an erasure of the cell comes in between
+    -- the record is gone at the switch, so a step zeroing the word comes in between
     have hgone : (d, E.loc, v.loc, v.gen) ∉ ((State.empty dom dR).after (run.take i)).secretWrites := by
       intro hin
       have her := allSteps_at hR.guar.erasure hil
       rw [List.getElem?_eq_getElem hil] at hri
       rw [Option.some.inj hri] at her
       exact her.2 _ hin hdc.symm
-    have hex : ∃ k, w < k ∧ k ≤ i - 1 ∧ ∃ cz e', run[k]? = some (.erase cz e') ∧ e'.loc ≤ E.loc ∧
-        E.loc < e'.loc + (((State.empty dom dR).after (run.take k)).cells e'.loc).elim 1 Cell.size := by
+    have hex : ∃ k, w < k ∧ k < i ∧
+        ((∃ cz e', run[k]? = some (.erase cz e') ∧ e'.loc ≤ E.loc ∧
+            E.loc < e'.loc + (((State.empty dom dR).after (run.take k)).cells e'.loc).elim 1 Cell.size) ∨
+         (∃ c b sz lb kd p du ly ex, run[k]? = some (.alloc c b sz lb kd p du ly ex) ∧
+            ((State.empty dom dR).after (run.take k)).keeps c b sz lb kd ex = false ∧
+            b ≤ E.loc ∧ E.loc < b + sz) ∨
+         (∃ l, run[k]? = some (.fault l 0) ∧ l = E.loc)) := by
       apply Classical.byContradiction
       intro hne
       apply hgone
       have := secret_stays (dR := dR) (dom := dom) (m := w + 1) (i - (w + 1)) (by omega) hrec
-        (fun k h1 h2 cz e' hk hl hg => hne ⟨k, by omega, by omega, cz, e', hk, hl, hg⟩)
+        (fun k h1 h2 cz e' hk hl hg => hne ⟨k, by omega, by omega, Or.inl ⟨cz, e', hk, hl, hg⟩⟩)
+        (fun k h1 h2 c b sz lb kd p du ly ex hk hkeep hb1 hb2 =>
+          hne ⟨k, by omega, by omega, Or.inr (Or.inl ⟨c, b, sz, lb, kd, p, du, ly, ex, hk, hkeep, hb1, hb2⟩)⟩)
+        (fun k h1 h2 l hk hl => hne ⟨k, by omega, by omega, Or.inr (Or.inr ⟨l, hk, hl⟩)⟩)
         (fun k h1 h2 hk hnd => hcr ⟨k, by omega, by omega, hk, hnd⟩)
       rwa [show w + 1 + (i - (w + 1)) = i by omega] at this
-    obtain ⟨z, hwz, hzi, ⟨cz, e', hrz, hzl, hzh⟩, hfirst⟩ := exists_first
-      (fun k => ∃ cz e', run[k]? = some (.erase cz e') ∧ e'.loc ≤ E.loc ∧
-        E.loc < e'.loc + (((State.empty dom dR).after (run.take k)).cells e'.loc).elim 1 Cell.size) w (i - 1) hex
-    have hrecz : (d, E.loc, v.loc, v.gen) ∈ ((State.empty dom dR).after (run.take z)).secretWrites := by
-      have := secret_stays (dR := dR) (dom := dom) (m := w + 1) (z - (w + 1)) (by omega) hrec
-        (fun k h1 h2 cz' e'' hk hl hg => hfirst k (by omega) (by omega) ⟨cz', e'', hk, hl, hg⟩)
-        (fun k h1 h2 hk hnd => hcr ⟨k, by omega, by omega, hk, hnd⟩)
-      rwa [show w + 1 + (z - (w + 1)) = z by omega] at this
-    have hzl' : z < run.length := (List.getElem?_eq_some_iff.mp hrz).1
-    -- the erasure comes after the write (through a crash, or as A orders it) and before the switch
-    have hwzB : Hb (readX dom dR run) w z := by
-      by_cases hc : ∃ k, w < k ∧ k < z ∧ run[k]? = some .crash
-      · obtain ⟨k, h1, h2, hk⟩ := hc
-        have hkB := (crash_reading (dR := dR) (dom := dom)).mp hk
-        exact Hb.trans (hb_to_crash h1 (hsome w hwl) hkB) (hb_from_crash h2 hkB (hsome z hzl'))
-      · exact stepHb_read hR (hR.guar.raceFree.2.2.2 w z cw v E a' du' cz e' hgetw (show E.kind.writes = true from hwr) hrz hwz hzl hzh
-          fun k h1 h2 hk => hc ⟨k, h1, h2, hk⟩)
-    have hzi' : StepHb run z i := hR.guar.raceFree.2.2.1 i c d' z cz e' hri hrz (by omega)
-      ⟨E.loc, v.loc, v.gen, by rw [hdc]; exact hrecz, hzl, hzh⟩
-    exact Or.inl ⟨z, cz, toHandle e', ev_of_run (dom := dom) (dR := dR) hrz, covers_of_erase hR hrz hzl hzh, hwzB,
-      stepHb_read hR hzi'⟩
+    obtain ⟨z, hwz, hzi, hzP⟩ := hex
+    rcases hzP with ⟨cz, e', hrz, hzl, hzh⟩ |
+      ⟨c, b, sz, lb, kd, p, du, ly, ex, hrz, hkeep, hb1, hb2⟩ | ⟨l, hrz, hl⟩
+    · exact Or.inl ⟨z, Or.inl (Or.inr ⟨cz, toHandle e', ev_of_run (dom := dom) (dR := dR) hrz,
+        covers_of_erase hR hrz hzl hzh⟩), hwz, hzi⟩
+    · have hnk : ¬ (readX dom dR run).KeepsAt z := by
+        intro hk
+        have hk2 := (keepsAt_run hR hrz).mp hk
+        rw [hk2] at hkeep
+        cases hkeep
+      exact Or.inl ⟨z, Or.inl (Or.inl ⟨c, b, sz, _, _, lb, _, p, du, ly,
+        ev_of_run (dom := dom) (dR := dR) hrz, hb1, hb2, hnk⟩), hwz, hzi⟩
+    · subst hl
+      exact Or.inl ⟨z, Or.inr ⟨0, ev_of_run (dom := dom) (dR := dR) hrz, rfl⟩, hwz, hzi⟩
   | _ => cases hs
-
-/-- B reads an allocation of A as the durable cell created again exactly when A keeps its contents. -/
-theorem keepsAt_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {u : Nat} {c : Ctx} {base size lb : Nat} {kd : Kind} {p du : Nat} {ly : Nat → Option (Nat × Nat)} {ex : Bool}
-    (hr : run[u]? = some (.alloc c base size lb kd p du ly ex)) :
-    (readX dom dR run).KeepsAt u ↔ ((State.empty dom dR).after (run.take u)).keeps c base size lb kd ex = true := by
-  have hu : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
-  have hru : run[u] = .alloc c base size lb kd p du ly ex := by
-    rw [List.getElem?_eq_getElem hu] at hr
-    exact Option.some.inj hr
-  have hlen := readRun_take_length (State.empty dom dR) run (Nat.le_of_lt hu)
-  have hlen1 := readRun_take_length (State.empty dom dR) run (Nat.succ_le_of_lt hu)
-  have hpre : ∀ i, i < (readRun (State.empty dom dR) [] (run.take (u + 1))).length →
-      (readRun (State.empty dom dR) [] run)[i]? = (readRun (State.empty dom dR) [] (run.take (u + 1)))[i]? :=
-    fun i hi => reading_get_prefix _ run (by rw [hlen1] at hi; exact hi) (Nat.succ_le_of_lt hu)
-  have hk := keepsAt_iff (dom := dom) (dR := dR) hpre (u := u) (by rw [hlen1]; omega)
-  rw [hk, take_succ_get hu, readRun_snoc, hru]
-  have hv := (vis_run dom run hR.guar.memorySafe u (Nat.le_of_lt hu)).1
-  have hd : ((State.empty dom dR).after (run.take u)).durRegion = dR := empty_after_durRegion _ _ _
-  have := keepsIn_alloc hv.labels c base size lb kd p du ly ex
-  rw [hd, hlen] at this
-  rw [this]
-
 
 /-- With only creations at the base that keep their contents and cover `l` (and `l` in the cell at `m`), the
     cell recorded at the base keeps its owner, its label flows into the new label, and it still covers `l`. -/

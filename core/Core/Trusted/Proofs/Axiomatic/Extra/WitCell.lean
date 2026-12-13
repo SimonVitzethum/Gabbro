@@ -44,7 +44,7 @@ theorem indepMem : (∀ j, j < bLegCount → j ≠ 19 → (bFullList (xCell 0 0 
   have := h' 1 0 0 rfl [0] (List.pairwise_singleton _ 0) (fun a ha => by
     rw [List.mem_singleton] at ha
     subst ha
-    exact ⟨0, 0, 1, 0, 0, .data, 0, 0, _, rfl, hd, hl, hnc⟩)
+    exact ⟨0, 0, 1, 0, 0, .data, 0, 0, _, rfl, hd, Or.inl hl, hnc⟩)
   have h1 : ([0].map (xCell 0 0 (fun _ => some (0, 1))).allocSize).sum = 1 := rfl
   omega
 
