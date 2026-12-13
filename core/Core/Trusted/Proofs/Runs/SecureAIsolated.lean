@@ -46,8 +46,8 @@ namespace Gabbro.Core.Ref
 /-- The hardware with every domain except `0` time-partitioned, every other field as in `aHw`. -/
 @[reducible] def hwIso : Hw where
   dur := aHw.dur
-  timingCell := hwIso.timingCell
-  touch := hwIso.touch
+  timingCell := aHw.timingCell
+  touch := aHw.touch
   wall := aHw.wall
   isolated := fun d => if d = 0 then false else true
   hash := aHw.hash
