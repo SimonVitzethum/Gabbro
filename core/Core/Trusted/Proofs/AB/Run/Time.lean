@@ -19,7 +19,7 @@ variable {dR : Option (Nat × Nat)}
 
 /-- At point `τ` of the run, the reading has A's timing in `u`. -/
 def TimeInv (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (τ : Nat) (u : CSys) : Prop :=
-  (∀ cell, (readX dom dR run).uarchAt τ cell = u.uarch cell) ∧ (readX dom dR run).timelineBefore τ = u.timeline
+  (∀ cell, (readX dom dR run).uarchAt τ cell = u.uarch cell) ∧ (readX dom dR run).timelineBefore τ = u.wallTimeline
 
 theorem timeInv_init (code : Code) (dom : Ctx → Domain) (run : Run) : TimeInv dom dR run 0 (codeInit code dom dR) :=
   ⟨fun _ => rfl, rfl⟩
@@ -40,17 +40,20 @@ theorem timeInv_untimed {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CS
   refine ⟨fun cell => ?_, ?_⟩
   · rw [uarchAt_succ_none he hs, hua]
     exact h.1 cell
-  · rw [timelineBefore_succ_none he ht, htl]
+  · rw [timelineBefore_succ_none he ht]
+    show (readX dom dR run).timelineBefore τ = u'.timeline.map fun p => (p.1, p.2.2)
+    rw [htl]
     exact h.2
 
-theorem timeInv_tick {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} {c : Ctx} {d : Nat}
+theorem timeInv_tick {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} {c : Ctx} {dm d : Nat}
     (hτl : τ < run.length) (hrun : run[τ] = .tick c d) (hua : u'.uarch = u.uarch)
-    (htl : u'.timeline = u.timeline ++ [(c, d)]) (h : TimeInv dom dR run τ u) : TimeInv dom dR run (τ + 1) u' := by
+    (htl : u'.timeline = u.timeline ++ [(c, dm, d)]) (h : TimeInv dom dR run τ u) : TimeInv dom dR run (τ + 1) u' := by
   have he : (readX dom dR run).event τ = some (.tick c d) := readX_at hτl hrun
   refine ⟨fun cell => ?_, ?_⟩
   · rw [uarchAt_succ_none he rfl, hua]
     exact h.1 cell
-  · rw [timelineBefore_succ_tick he, htl, h.2]
+  · rw [timelineBefore_succ_tick he, h.2]
+    simp only [CSys.wallTimeline, htl, List.map_append, List.map_cons, List.map_nil]
 
 theorem timeInv_set {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} {r : Step} {cl w : Nat}
     (hτl : τ < run.length) (hrun : run[τ] = r)
@@ -68,7 +71,9 @@ theorem timeInv_set {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} 
       rw [if_pos rfl, if_pos rfl]
     · rw [if_neg (fun h' => hc h'.symm), if_neg hc]
       exact h.1 cell
-  · rw [timelineBefore_succ_none he ht, htl]
+  · rw [timelineBefore_succ_none he ht]
+    show (readX dom dR run).timelineBefore τ = u'.timeline.map fun p => (p.1, p.2.2)
+    rw [htl]
     exact h.2
 
 /-- The domain A charges the tick at step `k` of the run to: its context's domain there. -/

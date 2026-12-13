@@ -45,7 +45,8 @@ open Classical in
 theorem probGuarantees_refutable :
     ¬ ProbGuarantees emptyCode (probDecl [(0, 0, 1, 1)]) plainHw (codeInit emptyCode fun _ => 0) 0 := by
   intro h
-  obtain ⟨h1, -⟩ := h (fun q ws hq hne => absurd hq.symm hne) (waitAdversary _) (waitAdversary_valid _ _ _ _) (waitAdversary_once _ _)
+  obtain ⟨-, hpos⟩ := h
+  obtain ⟨h1, -⟩ := hpos (waitAdversary _) (waitAdversary_valid _ _ _ _) (waitAdversary_once _ _)
   have hb := h1 0 0 1 1 (List.mem_singleton_self _) 0
   have hp : probOf (probDecl [(0, 0, 1, 1)]) (codeInit emptyCode fun _ => 0) (waitAdversary (codeInit emptyCode fun _ => 0))
       (fun h => StepsWithoutEnd (codeInit emptyCode fun _ => 0) 0 0 (beforeHw h)) 0 = 1 := by
@@ -57,11 +58,13 @@ theorem probGuarantees_refutable :
 /-- The probabilistic guarantees hold of a program that declares no probabilistic bound. -/
 theorem probGuarantees_satisfiable (code : Code) (hw : Hw) (u₀ : CSys) (ℓ : Nat) :
     ProbGuarantees code (probDecl []) hw u₀ ℓ := by
-  intro _ A _ _
-  refine ⟨fun c n p r hm => ?_, fun c hc => ?_, fun c b hb => ?_, fun q p r A' hq => ?_, fun q p r b hq => ?_⟩
+  refine ⟨fun q ws hq hne => absurd hq.symm hne, fun A _ _ => ?_⟩
+  refine ⟨fun c n p r hm => ?_, fun c hc => ?_, fun c b hb => ?_, fun q p r A' hq => ?_, fun q p r A' hq => ?_,
+    fun q p r b hq => ?_⟩
   · cases hm
   · cases hc
   · cases hb
+  · cases hq
   · cases hq
   · cases hq
 

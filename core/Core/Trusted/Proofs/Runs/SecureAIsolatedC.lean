@@ -33,14 +33,14 @@ theorem aReadIsoZ_secretsZero : (aReadOf aTrZ).SecretsZero declIso.outside 0 :=
 /-- The shared timing cells never change in the secret run under the isolated hardware. -/
 theorem aSharedSeenIsoS : sharedSeen hwIso aTrS = [(fun _ => none, 1)] := by
   unfold sharedSeen
-  show changesOf [(sharedView hwIso aSU1, hwIso.wall aSU1.timeline), (sharedView hwIso aSU2, hwIso.wall aSU2.timeline), (sharedView hwIso aSU3, hwIso.wall aSU3.timeline), (sharedView hwIso aSU4, hwIso.wall aSU4.timeline), (sharedView hwIso aSU5, hwIso.wall aSU5.timeline), (sharedView hwIso aSU6, hwIso.wall aSU6.timeline), (sharedView hwIso aSU7, hwIso.wall aSU7.timeline)] = [(fun _ => none, 1)]
+  show changesOf [(sharedView hwIso aSU1, hwIso.wall aSU1.wallTimeline), (sharedView hwIso aSU2, hwIso.wall aSU2.wallTimeline), (sharedView hwIso aSU3, hwIso.wall aSU3.wallTimeline), (sharedView hwIso aSU4, hwIso.wall aSU4.wallTimeline), (sharedView hwIso aSU5, hwIso.wall aSU5.wallTimeline), (sharedView hwIso aSU6, hwIso.wall aSU6.wallTimeline), (sharedView hwIso aSU7, hwIso.wall aSU7.wallTimeline)] = [(fun _ => none, 1)]
   rw [changesOf_const_head _ _ (fun x hx => by fin_cases hx <;> rfl)]
   rfl
 
 /-- The same in the zeroed run under the isolated hardware. -/
 theorem aSharedSeenIsoZ : sharedSeen hwIso aTrZ = [(fun _ => none, 1)] := by
   unfold sharedSeen
-  show changesOf [(sharedView hwIso aZU1, hwIso.wall aZU1.timeline), (sharedView hwIso aZU2, hwIso.wall aZU2.timeline), (sharedView hwIso aZU3, hwIso.wall aZU3.timeline), (sharedView hwIso aZU4, hwIso.wall aZU4.timeline), (sharedView hwIso aZU5, hwIso.wall aZU5.timeline), (sharedView hwIso aZU6, hwIso.wall aZU6.timeline), (sharedView hwIso aZU7, hwIso.wall aZU7.timeline), (sharedView hwIso aZU8, hwIso.wall aZU8.timeline), (sharedView hwIso aZU9, hwIso.wall aZU9.timeline), (sharedView hwIso aZU10, hwIso.wall aZU10.timeline)] = [(fun _ => none, 1)]
+  show changesOf [(sharedView hwIso aZU1, hwIso.wall aZU1.wallTimeline), (sharedView hwIso aZU2, hwIso.wall aZU2.wallTimeline), (sharedView hwIso aZU3, hwIso.wall aZU3.wallTimeline), (sharedView hwIso aZU4, hwIso.wall aZU4.wallTimeline), (sharedView hwIso aZU5, hwIso.wall aZU5.wallTimeline), (sharedView hwIso aZU6, hwIso.wall aZU6.wallTimeline), (sharedView hwIso aZU7, hwIso.wall aZU7.wallTimeline), (sharedView hwIso aZU8, hwIso.wall aZU8.wallTimeline), (sharedView hwIso aZU9, hwIso.wall aZU9.wallTimeline), (sharedView hwIso aZU10, hwIso.wall aZU10.wallTimeline)] = [(fun _ => none, 1)]
   rw [changesOf_const_head _ _ (fun x hx => by fin_cases hx <;> rfl)]
   rfl
 
@@ -71,7 +71,7 @@ theorem secureA_isolatedSteps_erfuellbar :
       ¬ enabledSeen aCode declIso hwIso aU0 0 tr' = enabledSeen aCode declIso hwIso aU0 0 tr ∧
       tr'.length ≠ tr.length ∧
       sendTimes hwIso tr' = sendTimes hwIso tr ∧
-      hwIso.wall (lastState aU0 (tr.take 6)).timeline ≠ hwIso.wall (lastState aU0 (tr'.take 6)).timeline :=
+      hwIso.wall (lastState aU0 (tr.take 6)).wallTimeline ≠ hwIso.wall (lastState aU0 (tr'.take 6)).wallTimeline :=
   ⟨aTrS, aTrZ, isoTraceS, isoTraceZ, aReadIsoZ_secretsZero,
     by rw [aReadIsoZ_lowInputs, aReadIsoS_lowInputs], by rw [aTrZ_noise, aTrS_noise], aReadIso_lowOutputs_eq,
     by rw [aSharedSeenIsoZ, aSharedSeenIsoS], by rw [aEnabledChangesIsoZ, aEnabledChangesIsoS], aNotEnabledSeenIso,

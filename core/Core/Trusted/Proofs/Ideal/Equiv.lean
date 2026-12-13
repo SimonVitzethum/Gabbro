@@ -32,7 +32,7 @@ theorem cstep_exists_congr {code : Code} {decl : Decl} {hw : Hw} {a b : CSys}
   cases hst with
   | act hfin hout hstart hend hinstr hexec hclock =>
       rw [href, hctl, hu]
-      refine ⟨_, ⟨fun _ => w a.timeline, CStep.act ?_ hout ?_ ?_ ?_ ?_ ?_⟩, rfl, rfl, rfl, List.Perm.append hperm.symm (List.Perm.refl _)⟩
+      refine ⟨_, ⟨fun _ => w a.wallTimeline, CStep.act ?_ hout ?_ ?_ ?_ ?_ ?_⟩, rfl, rfl, rfl, List.Perm.append hperm.symm (List.Perm.refl _)⟩
       · intro h; apply hfin; unfold CodeFinal at h ⊢; rwa [← href] at h
       · rw [← href]; exact hstart
       · rw [← href]; exact hend
@@ -41,7 +41,7 @@ theorem cstep_exists_congr {code : Code} {decl : Decl} {hw : Hw} {a b : CSys}
       · exact fun v hv _ => hclock v hv rfl
   | env hfin houtside =>
       rw [href, hctl, hu]
-      refine ⟨_, ⟨fun _ => w a.timeline, CStep.env ?_ ?_⟩, rfl, rfl, rfl, hperm.symm⟩
+      refine ⟨_, ⟨fun _ => w a.wallTimeline, CStep.env ?_ ?_⟩, rfl, rfl, rfl, hperm.symm⟩
       · rcases hfin with h | h
         · exact Or.inl (by intro hb; apply h; unfold CodeFinal at hb ⊢; rwa [← href] at hb)
         · exact Or.inr h
@@ -49,15 +49,15 @@ theorem cstep_exists_congr {code : Code} {decl : Decl} {hw : Hw} {a b : CSys}
   | spec hfin hout hstart hend hpc htrans =>
       rename_i cc pcc nn ww scc
       rw [href, hctl, hu]
-      refine ⟨_, ⟨fun _ => w a.timeline, CStep.spec ?_ hout ?_ ?_ ?_ ?_⟩, rfl, rfl, rfl, hperm.symm⟩
+      refine ⟨_, ⟨fun _ => w a.wallTimeline, CStep.spec ?_ hout ?_ ?_ ?_ ?_⟩, rfl, rfl, rfl, hperm.symm⟩
       · intro h; apply hfin; unfold CodeFinal at h ⊢; rwa [← href] at h
       · rw [← href]; exact hstart
       · rw [← href]; exact hend
       · rw [← hctl]; exact hpc
       · have key : ∀ {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w0 w' : Nat} {sc : List TChoice},
-            Transient code { hw with isolated := fun _ => false, wall := w } a.ref cc a.timeline fw n l w0 w' sc →
-            Transient code { hw with isolated := fun _ => false, wall := fun _ => w a.timeline }
-              a.ref cc b.timeline fw n l w0 w' sc := by
+            Transient code { hw with isolated := fun _ => false, wall := w } a.ref cc a.wallTimeline fw n l w0 w' sc →
+            Transient code { hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline }
+              a.ref cc b.wallTimeline fw n l w0 w' sc := by
           intro fw n l w0 w' sc ht
           induction ht with
           | stop => exact .stop
@@ -76,11 +76,11 @@ theorem cstep_exists_congr {code : Code} {decl : Decl} {hw : Hw} {a b : CSys}
         exact key htrans
   | noise hfin htouch =>
       rw [href, hctl, hu]
-      refine ⟨_, ⟨fun _ => w a.timeline, CStep.noise ?_ htouch⟩, rfl, rfl, rfl, hperm.symm⟩
+      refine ⟨_, ⟨fun _ => w a.wallTimeline, CStep.noise ?_ htouch⟩, rfl, rfl, rfl, hperm.symm⟩
       intro h; apply hfin; unfold CodeFinal at h ⊢; rwa [← href] at h
   | glitch hfin hcpu hout hstart hend =>
       rw [href, hctl, hu]
-      refine ⟨_, ⟨fun _ => w a.timeline, CStep.glitch ?_ hcpu hout ?_ ?_⟩, rfl, rfl, rfl, hperm.symm⟩
+      refine ⟨_, ⟨fun _ => w a.wallTimeline, CStep.glitch ?_ hcpu hout ?_ ?_⟩, rfl, rfl, rfl, hperm.symm⟩
       · intro h; apply hfin; unfold CodeFinal at h ⊢; rwa [← href] at h
       · rw [← href]; exact hstart
       · rw [← href]; exact hend
