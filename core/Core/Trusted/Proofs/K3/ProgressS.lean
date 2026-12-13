@@ -388,7 +388,6 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
     obtain ⟨t, ht⟩ := hthread_exists n'
     exact ⟨n', Nat.le_refl n', enabled0_of_inv hos hhw (hinv_all n') (by rw [ht]; exact Option.isSome_some)⟩)
   have hthread_exists_cnt : ∀ v, ∃ m, a ≤ m ∧ (lb m).thread = some 0 ∧ cntSteps lb a m = v := by
-    classical
     intro v
     induction v with
     | zero =>
