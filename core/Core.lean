@@ -301,5 +301,7 @@ public import Core.Trusted.Proofs.K3.Text
 public import Core.Trusted.Proofs.K3.TextCode
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
+public import Core.Trusted.Proofs.K3.NoiseExec
+public import Core.Trusted.Proofs.K3.NoiseB
 
 #check_core
