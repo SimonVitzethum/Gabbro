@@ -401,15 +401,19 @@ noncomputable def toldIn (θ : Nat → Nat) (tr : STrace) (c n : Nat) :
 def STrace.DoneIn (tr : STrace) (n : Nat) : Prop :=
   tr.startOf (tr.length - 1) = n ∧ ∀ s e, tr.getLast? = some (s, e) → ∀ k t, s.threads k = some t → t.done = true
 
-/-- Determinism on S: with the same telling in a start under some injective renaming of its addresses,
-    every context does the same in that start under it (a prefix of the other until one stops; the same
-    when both end the start with every thread done). A requested mapping's success, failure and size are
-    behaviour; the base the host chose is neither told nor behaviour as a number. -/
+/-- Under the injective renaming `θ` of the addresses of `tr₁`, the telling in the start `n` of both runs
+    agrees as far as both go. -/
+def ToldAgree (tr₁ tr₂ : STrace) (n : Nat) (θ : Nat → Nat) : Prop :=
+  Function.Injective θ ∧ ∀ c', toldIn img θ tr₁ c' n <+: toldIn img (fun a => a) tr₂ c' n ∨
+    toldIn img (fun a => a) tr₂ c' n <+: toldIn img θ tr₁ c' n
+
+/-- Determinism on S: when some injective renaming of a start's addresses makes the telling agree, some
+    such renaming also makes every context do the same in that start (a prefix of the other until one
+    stops; the same when both end the start with every thread done). A requested mapping's success,
+    failure and size are behaviour; the base the host chose is neither told nor behaviour as a number. -/
 def Deterministic (os : Os) (hw : SHw) : Prop :=
   img.decl.deterministic = true → hw.cpuFaults = false → ∀ tr₁ tr₂, Runs img os hw tr₁ → Runs img os hw tr₂ →
-    ∀ n, ∃ θ : Nat → Nat, Function.Injective θ ∧
-      (∀ c', toldIn img θ tr₁ c' n <+: toldIn img (fun a => a) tr₂ c' n ∨
-        toldIn img (fun a => a) tr₂ c' n <+: toldIn img θ tr₁ c' n) →
+    ∀ n, (∃ θ, ToldAgree img tr₁ tr₂ n θ) → ∃ θ, ToldAgree img tr₁ tr₂ n θ ∧
       (∀ c, behaviourIn img θ tr₁ c n <+: behaviourIn img (fun a => a) tr₂ c n ∨
         behaviourIn img (fun a => a) tr₂ c n <+: behaviourIn img θ tr₁ c n) ∧
       ((∀ c', toldIn img θ tr₁ c' n = toldIn img (fun a => a) tr₂ c' n) → tr₁.DoneIn n → tr₂.DoneIn n →
