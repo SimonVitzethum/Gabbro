@@ -27,7 +27,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
     P0Inv v ∧ P0LabelForm l ∧
     (l = some sendLabel → (u.ctl 0).pc = 0 ∧ (v.ctl 0).pc = 1) ∧
     (l = some jumpLabel → (u.ctl 0).pc = 1 ∧ (v.ctl 0).pc = 0) ∧
-    (∃ cell w, l = some (noiseLabel cell w) ∧
+    (∀ cell w, l = some (noiseLabel cell w) →
       v = ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩) ∧
     (((∃ m, l = some (.env (.recv 0 m), false)) ∨ (∃ x, l = some (.env (.writeBack x), false)) ∨
       (∃ pc n sc ds, l = some (.spec 0 pc n 0 0 sc ds, false)) ∨
@@ -64,8 +64,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         rw [hsend] at hj
         simp only [sendLabel, jumpLabel, Option.some.injEq, Prod.mk.injEq] at hj
         cases hj.1
-      · intro hn
-        obtain ⟨cell, w, hln, -⟩ := hn
+      · intro cell w hln
         rw [hsend] at hln
         simp only [sendLabel, noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
         cases hln.1
@@ -103,8 +102,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         refine ⟨hpc1, ?_⟩
         show (upd u.ctl 0 ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) 0).pc = 0
         rw [updAtSelf]
-      · intro hn
-        obtain ⟨cell, w, hln, -⟩ := hn
+      · intro cell w hln
         rw [hjump] at hln
         simp only [jumpLabel, noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
         cases hln.1
@@ -121,10 +119,10 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
     rcases outsideStep_p0_class hf' hu.1 hout with (⟨c, m, rfl, hc0, hl2, hp2⟩ | rfl | ⟨x, rfl⟩)
     · subst hc0
       have hrecv : l = some (.env (.recv 0 m), false) := by
-        rw [hl]
-        simp only [Option.map_some]
+        have hun : CEv.untimed (.env (.recv 0 m)) = .env (.recv 0 m) := rfl
         have hro : readsOthers (M0.code p0) u (.env (.recv 0 m)) = false := rfl
-        rw [hro]
+        rw [hl]
+        simp only [Option.map_some, hun, hro]
       have hpcnext : ((⟨Step.apply u.ref (.recv 0 m), afterOutside (M0.code p0) (.recv 0 m) u.ctl,
           u.uarch, u.timeline⟩ : CSys).ctl 0).pc = (u.ctl 0).pc := rfl
       refine ⟨hinv, Or.inr (Or.inr (Or.inl ⟨m, hrecv⟩)), ?_, ?_, ?_, ?_, ?_⟩
@@ -136,14 +134,13 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         rw [hrecv] at hj
         simp only [jumpLabel, Option.some.injEq, Prod.mk.injEq] at hj
         cases hj.1
-      · intro hn
-        obtain ⟨cell, w, hln, -⟩ := hn
+      · intro cell w hln
         rw [hrecv] at hln
         simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
         cases hln.1
       · intro he
         rcases he with (⟨m', hm⟩ | ⟨x', hm⟩ | ⟨pc, n, sc, ds, hm⟩ | ⟨cell, w, hm⟩)
-        · exact fun _ => hpcnext
+        · exact hpcnext
         · rw [hrecv] at hm
           simp only [Option.some.injEq, Prod.mk.injEq] at hm
           cases hm.1
@@ -158,10 +155,10 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         simp only [Option.some.injEq, Prod.mk.injEq] at hcr
         cases hcr.1
     · have hcrash : l = some (.env .crash, false) := by
-        rw [hl]
-        simp only [Option.map_some]
+        have hun : CEv.untimed (.env .crash) = .env .crash := rfl
         have hro : readsOthers (M0.code p0) u (.env .crash) = false := rfl
-        rw [hro]
+        rw [hl]
+        simp only [Option.map_some, hun, hro]
       have hpcnext : ((⟨Step.apply u.ref .crash, afterOutside (M0.code p0) .crash u.ctl,
           u.uarch, u.timeline⟩ : CSys).ctl 0).pc = 0 := by
         show (Ctl.init (M0.code p0) 0).pc = 0
@@ -175,8 +172,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         rw [hcrash] at hj
         simp only [jumpLabel, Option.some.injEq, Prod.mk.injEq] at hj
         cases hj.1
-      · intro hn
-        obtain ⟨cell, w, hln, -⟩ := hn
+      · intro cell w hln
         rw [hcrash] at hln
         simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
         cases hln.1
@@ -186,10 +182,10 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
           simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hm <;>
           cases hm.1
     · have hwb : l = some (.env (.writeBack x), false) := by
-        rw [hl]
-        simp only [Option.map_some]
+        have hun : CEv.untimed (.env (.writeBack x)) = .env (.writeBack x) := rfl
         have hro : readsOthers (M0.code p0) u (.env (.writeBack x)) = false := rfl
-        rw [hro]
+        rw [hl]
+        simp only [Option.map_some, hun, hro]
       have hpcnext : ((⟨Step.apply u.ref (.writeBack x),
           afterOutside (M0.code p0) (.writeBack x) u.ctl, u.uarch, u.timeline⟩ : CSys).ctl 0).pc =
           (u.ctl 0).pc := rfl
@@ -202,8 +198,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         rw [hwb] at hj
         simp only [jumpLabel, Option.some.injEq, Prod.mk.injEq] at hj
         cases hj.1
-      · intro hn
-        obtain ⟨cell, w, hln, -⟩ := hn
+      · intro cell w hln
         rw [hwb] at hln
         simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
         cases hln.1
@@ -212,7 +207,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         · rw [hwb] at hm
           simp only [Option.some.injEq, Prod.mk.injEq] at hm
           cases hm.1
-        · exact fun _ => hpcnext
+        · exact hpcnext
         · rw [hwb] at hm
           simp only [Option.some.injEq, Prod.mk.injEq] at hm
           cases hm.1
@@ -228,11 +223,12 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
     subst hc0
     rename_i pcS nS wS dsS scS
     have hspec : l = some (.spec 0 pcS nS 0 0 scS dsS, false) := by
-      rw [hl]
-      simp only [Option.map_some]
+      have hun : CEv.untimed (.spec 0 pcS nS (hw'.timingCell (u.ref.dom 0)) wS scS dsS) =
+          .spec 0 pcS nS 0 0 scS dsS := rfl
       have hro : readsOthers (M0.code p0) u (.spec 0 pcS nS
           (hw'.timingCell (u.ref.dom 0)) wS scS dsS) = false := rfl
-      rw [hro]
+      rw [hl]
+      simp only [Option.map_some, hun, hro]
     refine ⟨hinv, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, scS, dsS, hspec⟩))))),
       ?_, ?_, ?_, ?_, ?_⟩
     · intro hs2
@@ -243,8 +239,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
       rw [hspec] at hj
       simp only [jumpLabel, Option.some.injEq, Prod.mk.injEq] at hj
       cases hj.1
-    · intro hn
-      obtain ⟨cell, w, hln, -⟩ := hn
+    · intro cell w hln
       rw [hspec] at hln
       simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
       cases hln.1
@@ -256,7 +251,7 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
       · rw [hspec] at hm
         simp only [Option.some.injEq, Prod.mk.injEq] at hm
         cases hm.1
-      · exact fun _ => rfl
+      · exact rfl
       · rw [hspec] at hm
         simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hm
         cases hm.1
@@ -267,12 +262,12 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
   | noise hfin htouches =>
     rename_i cell w
     have hnoise : l = some (noiseLabel cell w) := by
-      rw [hl]
-      simp only [Option.map_some, noiseLabel]
+      have hun : CEv.untimed (.noise cell w) = .noise cell w := rfl
       have hro : readsOthers (M0.code p0) u (.noise cell w) = false := rfl
-      rw [hro]
+      rw [hl]
+      simp only [Option.map_some, hun, hro, noiseLabel]
     refine ⟨hinv, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, hnoise⟩))))),
-      ?_, ?_, fun _ => ⟨cell, w, hnoise, rfl⟩, fun _ => rfl, ?_⟩
+      ?_, ?_, ?_, fun _ => rfl, ?_⟩
     · intro hs2
       rw [hnoise] at hs2
       simp only [sendLabel, noiseLabel, Option.some.injEq, Prod.mk.injEq] at hs2
@@ -281,6 +276,11 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
       rw [hnoise] at hj
       simp only [jumpLabel, noiseLabel, Option.some.injEq, Prod.mk.injEq] at hj
       cases hj.1
+    · intro cell' w' hln
+      rw [hnoise] at hln
+      simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq, CEv.noise.injEq] at hln
+      obtain ⟨⟨rfl, rfl⟩, -⟩ := hln
+      rfl
     · intro hcr
       rw [hnoise] at hcr
       simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hcr
