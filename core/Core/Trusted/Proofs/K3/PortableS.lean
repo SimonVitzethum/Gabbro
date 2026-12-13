@@ -38,8 +38,8 @@ def stateEqMod (s s' : S.SState) : Prop :=
 /-- Behaviour of a cons trace, head term first. -/
 theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrace} {c : Nat} :
     S.behaviour img ((s, e) :: tr) c =
-    (match ((s, e) :: tr).thread 0 with
-     | some k => if ((s, e) :: tr).ctx img 0 k = some c then
+    (match S.STrace.thread ((s, e) :: tr) 0 with
+     | some k => if S.STrace.ctx ((s, e) :: tr) img 0 k = some c then
          S.stepRecord img ((s, e) :: tr) 0 else none
      | none => none).toList ++ S.behaviour img tr c := by
   show (List.range (((s, e) :: tr).length)).filterMap _ = _
@@ -48,7 +48,7 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
   · rfl
   · congr 1
     funext i
-    simp only [Function.comp_apply, STrace.thread, STrace.ctx, S.stepRecord,
+    simp only [Function.comp_apply, STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord,
       List.getElem?_cons_succ]
 
 /-- Transfer of a run of the image of `p0` across hardware agreeing on crashes: executions, the
@@ -70,7 +70,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
   induction hrun with
   | nil s =>
       intro hinv _ s0' heq
-      exact ⟨[], s0', S.SRun.nil s0', heq, fun e he => by cases he, fun c => rfl, rfl⟩
+      exact ⟨[], s0', S.SRun.nil s0', heq, fun e he => (List.not_mem_nil he).elim, fun c => rfl, rfl⟩
   | cons hstep hrun ih =>
       rename_i s s_mid s1 e rest
       intro hinv hout s0' heq
@@ -146,7 +146,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               · intro j
                 by_cases hj : j = 0
                 · subst hj
-                  simp only [eq_self_iff_true, ↓reduceIte]
+                  simp only [eq_self_iff_true, ↓reduceIte, Option.isSome_some]
                 · simp only [hj, ↓reduceIte]
                   exact heq.2.1 j
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
@@ -167,8 +167,11 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hcode,
                 hcode', p0_simage_ann_none, hteq.2.1, Option.bind_none, Option.map_none,
                 List.getElem?_cons_zero]
-            · simp only [S.envSeq, List.filterMap_cons]
-              rw [henv]
+            · have h1 : S.envSeq ((s0', .exec 0 t0'.rip) :: tr') = S.envSeq tr' := by
+                simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+              have h2 : S.envSeq ((s, .exec 0 t.rip) :: rest) = S.envSeq rest := by
+                simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+              rw [h1, h2, henv]
           · cases hexec
             have hcode' : (M0.simage p0).code t0'.rip = some (.movRI .rdi 0) := by
               rw [← hteq.1]
@@ -216,7 +219,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               · intro j
                 by_cases hj : j = 0
                 · subst hj
-                  simp only [eq_self_iff_true, ↓reduceIte]
+                  simp only [eq_self_iff_true, ↓reduceIte, Option.isSome_some]
                 · simp only [hj, ↓reduceIte]
                   exact heq.2.1 j
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
@@ -237,8 +240,11 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hcode,
                 hcode', p0_simage_ann_none, hteq.2.1, Option.bind_none, Option.map_none,
                 List.getElem?_cons_zero]
-            · simp only [S.envSeq, List.filterMap_cons]
-              rw [henv]
+            · have h1 : S.envSeq ((s0', .exec 0 t0'.rip) :: tr') = S.envSeq tr' := by
+                simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+              have h2 : S.envSeq ((s, .exec 0 t.rip) :: rest) = S.envSeq rest := by
+                simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+              rw [h1, h2, henv]
           · cases hexec
             have hcode' : (M0.simage p0).code t0'.rip = some (.movRI .rsi 0) := by
               rw [← hteq.1]
@@ -286,7 +292,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               · intro j
                 by_cases hj : j = 0
                 · subst hj
-                  simp only [eq_self_iff_true, ↓reduceIte]
+                  simp only [eq_self_iff_true, ↓reduceIte, Option.isSome_some]
                 · simp only [hj, ↓reduceIte]
                   exact heq.2.1 j
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
@@ -307,8 +313,11 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hcode,
                 hcode', p0_simage_ann_none, hteq.2.1, Option.bind_none, Option.map_none,
                 List.getElem?_cons_zero]
-            · simp only [S.envSeq, List.filterMap_cons]
-              rw [henv]
+            · have h1 : S.envSeq ((s0', .exec 0 t0'.rip) :: tr') = S.envSeq tr' := by
+                simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+              have h2 : S.envSeq ((s, .exec 0 t.rip) :: rest) = S.envSeq rest := by
+                simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+              rw [h1, h2, henv]
           · cases hexec
             have hcode' : (M0.simage p0).code t0'.rip = some (.movRI .rcx 0) := by
               rw [← hteq.1]
@@ -356,7 +365,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               · intro j
                 by_cases hj : j = 0
                 · subst hj
-                  simp only [eq_self_iff_true, ↓reduceIte]
+                  simp only [eq_self_iff_true, ↓reduceIte, Option.isSome_some]
                 · simp only [hj, ↓reduceIte]
                   exact heq.2.1 j
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
@@ -377,8 +386,11 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hcode,
                 hcode', p0_simage_ann_none, hteq.2.1, Option.bind_none, Option.map_none,
                 List.getElem?_cons_zero]
-            · simp only [S.envSeq, List.filterMap_cons]
-              rw [henv]
+            · have h1 : S.envSeq ((s0', .exec 0 t0'.rip) :: tr') = S.envSeq tr' := by
+                simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+              have h2 : S.envSeq ((s, .exec 0 t.rip) :: rest) = S.envSeq rest := by
+                simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+              rw [h1, h2, henv]
           · cases hexec
             have hcode' : (M0.simage p0).code t0'.rip = some (.movRI .r8 0) := by
               rw [← hteq.1]
@@ -426,7 +438,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               · intro j
                 by_cases hj : j = 0
                 · subst hj
-                  simp only [eq_self_iff_true, ↓reduceIte]
+                  simp only [eq_self_iff_true, ↓reduceIte, Option.isSome_some]
                 · simp only [hj, ↓reduceIte]
                   exact heq.2.1 j
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
@@ -447,8 +459,11 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hcode,
                 hcode', p0_simage_ann_none, hteq.2.1, Option.bind_none, Option.map_none,
                 List.getElem?_cons_zero]
-            · simp only [S.envSeq, List.filterMap_cons]
-              rw [henv]
+            · have h1 : S.envSeq ((s0', .exec 0 t0'.rip) :: tr') = S.envSeq tr' := by
+                simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+              have h2 : S.envSeq ((s, .exec 0 t.rip) :: rest) = S.envSeq rest := by
+                simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+              rw [h1, h2, henv]
           · cases hexec
             have hcode' : (M0.simage p0).code t0'.rip = some (.movRI .rax 1) := by
               rw [← hteq.1]
@@ -496,7 +511,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               · intro j
                 by_cases hj : j = 0
                 · subst hj
-                  simp only [eq_self_iff_true, ↓reduceIte]
+                  simp only [eq_self_iff_true, ↓reduceIte, Option.isSome_some]
                 · simp only [hj, ↓reduceIte]
                   exact heq.2.1 j
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
@@ -517,8 +532,11 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hcode,
                 hcode', p0_simage_ann_none, hteq.2.1, Option.bind_none, Option.map_none,
                 List.getElem?_cons_zero]
-            · simp only [S.envSeq, List.filterMap_cons]
-              rw [henv]
+            · have h1 : S.envSeq ((s0', .exec 0 t0'.rip) :: tr') = S.envSeq tr' := by
+                simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+              have h2 : S.envSeq ((s, .exec 0 t.rip) :: rest) = S.envSeq rest := by
+                simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+              rw [h1, h2, henv]
           · cases hexec
           · cases hexec
             have hcode' : (M0.simage p0).code t0'.rip = some (.jmp 0) := by
@@ -559,7 +577,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               · intro j
                 by_cases hj : j = 0
                 · subst hj
-                  simp only [eq_self_iff_true, ↓reduceIte]
+                  simp only [eq_self_iff_true, ↓reduceIte, Option.isSome_some]
                 · simp only [hj, ↓reduceIte]
                   exact heq.2.1 j
             obtain ⟨tr', s1', hrun', heq1, hform, hbeh, henv⟩ :=
@@ -580,8 +598,11 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               simp only [STrace.thread, STrace.ctx, S.stepRecord, STrace.op, ht0', hk, hcode,
                 hcode', p0_simage_ann_none, hteq.2.1, Option.bind_none, Option.map_none,
                 List.getElem?_cons_zero]
-            · simp only [S.envSeq, List.filterMap_cons]
-              rw [henv]
+            · have h1 : S.envSeq ((s0', .exec 0 t0'.rip) :: tr') = S.envSeq tr' := by
+                simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+              have h2 : S.envSeq ((s, .exec 0 t.rip) :: rest) = S.envSeq rest := by
+                simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+              rw [h1, h2, henv]
       | drain hk _ =>
           simp only [sClassP0] at hclass
       | call hk hdone hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans =>
@@ -758,8 +779,13 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               hargs, hrax1, hreads1, hspawns1, Bool.false_eq_true, ↓reduceIte, sentBytes,
               p0_simage_ann_none, hteq.2.1, option_bind_none_const, Option.map_none,
               List.getElem?_cons_zero, List.range_zero, List.map_nil]
-          · simp only [S.envSeq, List.filterMap_cons]
-            rw [henv]
+          · have h1 : S.envSeq ((s0', .call 0 (t0'.reg .rax) t0'.args r []) :: tr') =
+                S.envSeq tr' := by
+              simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+            have h2 : S.envSeq ((s, .call 0 (t.reg .rax) t.args r []) :: rest) =
+                S.envSeq rest := by
+              simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
+            rw [h1, h2, henv]
       | flush _ _ _ _ _ =>
           simp only [sClassP0] at hclass
       | evict =>
@@ -772,7 +798,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
             simp only [STrace.thread, List.getElem?_cons_zero, Option.toList_none,
               List.nil_append]
             exact hbeh c
-          · simp only [S.envSeq, List.filterMap_cons, List.nil_append]
+          · simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
             exact henv
       | crash hcr =>
           have hcr' : hw'.crashes = true := by
@@ -805,7 +831,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
             · intro j
               by_cases hj : j = 0
               · subst hj
-                simp only [eq_self_iff_true, ↓reduceIte]
+                simp only [eq_self_iff_true, ↓reduceIte, Option.isSome_some]
               · simp only [hj, ↓reduceIte]
             · funext x
               simp only [hpers x, ↓reduceIte]
@@ -830,8 +856,11 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               hbeh c]
             simp only [STrace.thread, List.getElem?_cons_zero, Option.toList_none,
               List.nil_append]
-          · simp only [S.envSeq, List.filterMap_cons]
-            rw [henv]
+          · have h1 : S.envSeq ((s0', .crash) :: tr') = .crash :: S.envSeq tr' := by
+              simp only [S.envSeq, List.filterMap_cons, Option.toList_some]
+            have h2 : S.envSeq ((s, .crash) :: rest) = .crash :: S.envSeq rest := by
+              simp only [S.envSeq, List.filterMap_cons, Option.toList_some]
+            rw [h1, h2, henv]
       | fault _ _ =>
           simp only [sClassP0] at hclass
       | glitch _ _ _ _ _ =>
@@ -847,7 +876,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
             simp only [STrace.thread, List.getElem?_cons_zero, Option.toList_none,
               List.nil_append]
             exact hbeh c
-          · simp only [S.envSeq, List.filterMap_cons, List.nil_append]
+          · simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
             exact henv
       | outside _ =>
           exact (hout_head.1 _ _ _ rfl).elim
@@ -864,7 +893,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
             simp only [STrace.thread, List.getElem?_cons_zero, Option.toList_none,
               List.nil_append]
             exact hbeh c
-          · simp only [S.envSeq, List.filterMap_cons, List.nil_append]
+          · simp only [S.envSeq, List.filterMap_cons, Option.toList_none, List.nil_append]
             exact henv
       | trap _ _ _ _ _ =>
           simp only [sClassP0] at hclass
