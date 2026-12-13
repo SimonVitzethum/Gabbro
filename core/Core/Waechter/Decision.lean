@@ -220,26 +220,26 @@ public meta def proofErrors (names : Array Name) (full : Bool := true) : MetaM (
   let mut batches : Array (Array Name) := Array.replicate batchCount #[]
   for i in [:names.size] do
     batches := batches.modify (i % batchCount) (·.push names[i]!)
-  -- The decide-through helpers among the constants the audited bodies apply (`decideThrough`):
-  -- their closed instantiations are closed data decisions of the applying declaration.
-  let env0 ← getEnv
-  let mut heads : Std.HashSet Name := {}
-  for n in names do
-    match (env0.find? n).bind (fun info => info.value? true) with
-    | some body =>
-      for (head, _) in dataDecisionApps body do
-        if isCoreConstant env0 head then
-          heads := heads.insert head
-    | none => pure ()
-  let mut through : Std.HashMap Name Nat := {}
-  for head in heads do
-    match ← decideThrough 3 head with
-    | some k => through := through.insert head k
-    | none => pure ()
   let tasks ← (batches.filter (!·.isEmpty)).mapM fun names => MetaM.asTask' do
     let (errors, bodies) ← declarationAudit names
     let proofs := bodies.map fun (name, body) => (name, decisionGoals body)
     let env ← getEnv
+    -- The decide-through helpers among the constants these bodies apply (`decideThrough`):
+    -- their closed instantiations are closed data decisions of the applying declaration.
+    -- Computed per batch, like the decisions themselves, inside the batch's own budget.
+    let mut heads : Std.HashSet Name := {}
+    for n in names do
+      match (env.find? n).bind (fun info => info.value? true) with
+      | some body =>
+        for (head, _) in dataDecisionApps body do
+          if isCoreConstant env head then
+            heads := heads.insert head
+      | none => pure ()
+    let mut through : Std.HashMap Name Nat := {}
+    for head in heads do
+      match ← decideThrough 3 head with
+      | some k => through := through.insert head k
+      | none => pure ()
     let dataProofs := names.filterMap fun n =>
       ((env.find? n).bind fun info => info.value? true).map fun body =>
         (n, dataDecisionGoals body ++
