@@ -152,6 +152,8 @@ theorem implS_lawful {img : Gabbro.Core.S.SImage} {os : Gabbro.Core.S.Os} {hw : 
   · intro l h; cases l with
     | none => cases h
     | some p => obtain ⟨e, ws⟩ := p; cases e <;> first | rfl | cases h
-  · intro s l c h; cases h
+  · intro s l c h; cases l with
+    | none => cases h
+    | some p => obtain ⟨e, ws⟩ := p; cases e <;> first | cases h | rfl
 
 end Gabbro.Core.IdealRun
