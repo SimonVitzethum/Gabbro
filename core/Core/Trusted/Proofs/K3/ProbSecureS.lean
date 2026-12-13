@@ -96,14 +96,14 @@ theorem coupling {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
   · rw [hwait1, hevent2] at hview
     have hsome : ∃ x, S.viewS (M0.simage p0) ℓ (some e') = some x := by
       clear hview
-      cases e' <;> simp only [S.viewS] <;> try split <;> exact ⟨_, rfl⟩
+      cases e' <;> simp only [S.viewS] <;> try split <;> refine ⟨_, ?_⟩ <;> rfl
     obtain ⟨x, hx⟩ := hsome
     rw [hx] at hview
     cases hview
   · rw [hevent1, hwait2] at hview
     have hsome : ∃ x, S.viewS (M0.simage p0) ℓ (some e) = some x := by
       clear hview
-      cases e <;> simp only [S.viewS] <;> try split <;> exact ⟨_, rfl⟩
+      cases e <;> simp only [S.viewS] <;> try split <;> refine ⟨_, ?_⟩ <;> rfl
     obtain ⟨x, hx⟩ := hsome
     rw [hx] at hview
     cases hview
