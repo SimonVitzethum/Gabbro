@@ -59,25 +59,21 @@ def deviceQuestionsDisjoint (ps₁ ps₂ : List Nat) : Prop :=
   (paramsOf ps₁).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride) ≠
     (paramsOf ps₂).qbase % Nat.gcd (max 1 (paramsOf ps₁).stride) (max 1 (paramsOf ps₂).stride)
 
-/-- The declarations of the text are well formed: every `declare` line of the header has a listed form, no
-    device is declared for context `0` (which it would replace), no device context is an outside party or an
-    entry, context `0` is no outside party, every bound `p / r` is non-degenerate (an ending bound has `0 < p ≤ r`, a privacy factor has `0 < r ≤ p`, a
-guessing bound has `p < r` with `0 < k`, a declared share is above zero), a bound on the time
-    to end counts at least one step (none is no bound, and A, B and S read it alike), the
-    weights of every random question add up to more than zero and number at most `2 ^ 64` (every draw a word),
-    a guessing bound is declared only of a random question and a privacy bound only of one that is not
-    random (whose answer the outside gives), no entry names an outside party (whose code
-    runs outside the program), two contexts share no entry line, no item is declared twice (`DeclLine.key`), the answers of a question with a
-    declared privacy or guessing bound carry a label above the lowest and one no outside party may read (so
-    noninterference at the lowest level keeps them out of the time of every step and the shared cells a
-    co-resident party probes, and at each party's clearance out of the memory that party reads: neither of
-    which the privacy bound measures), a recovery condition stands only with a declared durable region of
-    positive size holding every atom's words, an asking device declares its queue base explicitly and two
-    asking devices ask disjoint question progressions, a monitor device's secure domain differs from its
-    normal domain, no device parameter the trusted base would correct (stride, size, width, period) is
-    written zero, the device base is above zero, every declared word fits below `2 ^ 64` (a durable
-    region fits the address word), and no line after the header looks
-    like a declaration (`declareLine`, look-alike letters included). -/
+/-- The declarations of the text are well formed: every `declare` line of the header has a listed form, no device is declared for context `0` (which
+    it would replace), no device context is an outside party or an entry, context `0` is no outside party, every bound `p / r` is non-degenerate (an
+    ending bound has `0 < p ≤ r`, a privacy factor has `0 < r ≤ p`, a guessing bound has `p < r` with `0 < k`, a declared share is above zero), a
+    bound on the time to end counts at least one step (none is no bound, and A, B and S read it alike), the weights of every random question add up to
+    more than zero and number at most `2 ^ 64` (every draw a word), a guessing bound is declared only of a random question and a privacy bound only of
+    one that is not random (whose answer the outside gives), no entry names an outside party (whose code runs outside the program), two contexts share
+    no entry line, no item is declared twice (`DeclLine.key`), the answers of a question with a declared privacy or guessing bound carry a label above
+    the lowest and one no outside party may read (so noninterference at the lowest level keeps them out of the time of every step and the shared cells
+    a co-resident party probes, and at each party's clearance out of the memory that party reads: neither of which the privacy bound measures), a
+    recovery condition stands only with a declared durable region of positive size holding every atom's words, an asking device declares its queue
+    base explicitly and two asking devices ask disjoint question progressions, a monitor device's secure domain differs from its normal domain, no
+    device parameter the trusted base would correct (stride, size, width, period) is written zero, the device base is above zero, every declared word
+    fits below `2 ^ 64`, and a durable region is mappable as the catalogue contracts map it (in words: `0 < n`, `512 ∣ b` for the 4 KiB page alignment
+    of its byte base `8 * b`, `2 ^ 29 ≤ b` for the byte floor `2 ^ 32`, and `b + n ≤ 2 ^ 44` for the byte ceiling `2 ^ 47`), and no line after the
+    header looks like a declaration (`declareLine`, look-alike letters included). -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
     (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (deviceAsks dv = true → ps ≠ []) ∧ (∀ k, some (DeclLine.outside c k) ∉ declsOf text) ∧
@@ -139,7 +135,7 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ k pt, some (DeclLine.faults k pt) ∈ declsOf text → k < 2 ^ 64 ∧ ∀ o, pt = some o → o < 2 ^ 64) ∧
     (∀ n, some (DeclLine.os n) ∈ declsOf text → n < 2 ^ 64) ∧
     (∀ q n, some (DeclLine.label q n) ∈ declsOf text → q < 2 ^ 64 ∧ n < 2 ^ 64) ∧
-    (∀ b n, some (DeclLine.durable b n) ∈ declsOf text → b < 2 ^ 64 ∧ n < 2 ^ 64 ∧ b + n ≤ 2 ^ 64) ∧
+    (∀ b n, some (DeclLine.durable b n) ∈ declsOf text → 0 < n ∧ 512 ∣ b ∧ 2 ^ 29 ≤ b ∧ b + n ≤ 2 ^ 44) ∧
     (∀ as, some (DeclLine.recover as) ∈ declsOf text → ∀ a ∈ as, match a with
       | .eq l n => l < 2 ^ 64 ∧ n < 2 ^ 64
       | .ne l n => l < 2 ^ 64 ∧ n < 2 ^ 64

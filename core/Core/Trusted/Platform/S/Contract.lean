@@ -96,17 +96,16 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
   disjointMaps : ∀ n args view mapped r ps a len a' len', os.answer n args view mapped r ps →
     os.maps n args r = some (a, len) → (a', len') ∈ mapped → os.fixed n = true ∨ a + len ≤ a' ∨ a' + len' ≤ a
 
-/-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends
-    `rdx` on channel `rdi` as an answer to question `rsi`, with the memory `[r10, r10 + r8)`; call `2` maps
-    `rdi` bytes at the address it returns; call `3` starts a thread at `rdi` with the stack `rsi`; call `4`
-    ends the calling thread; call `5` maps `rsi` bytes at the address `rdi`; call `6` opens to party `rdi` a
-    window onto `rdx` bytes at `rsi`, writable when `r10` is not zero, and call `7` closes the window of party
-    `rdi` at `rsi`; call `8` forces out the thread `rdi` before it returns (a stop of the calling thread has
-    no step; S blocks per thread, A per context, so a program whose threads share a context and stop each
-    other does not run on S as on A, `SRealises`). Every call keeps every register but `rax`, `rcx` and
-    `r11`, and the flags (as Linux keeps them on x86-64). A mapping succeeds only with a 4 KiB-aligned result inside the user range
-    `[2 ^ 32, 2 ^ 47)` (the image lies below it) — 4 KiB ranges by definition of this contract, a host with larger pages keeping another contract — and a fixed mapping never replaces an earlier one (overlap is refused, `MemSafe`); any other result is a failure, which maps nothing. Every
-    other call is no call of the contract (which `S.EffectsFaithful` refuses). -/
+/-- The generic contract: call `0` asks the question `rdi` and returns the answer in `rax`; call `1` sends `rdx` on channel `rdi` as an answer to
+    question `rsi`, with the memory `[r10, r10 + r8)`; call `2` maps `rdi` bytes at the address it returns; call `3` starts a thread at `rdi` with the
+    stack `rsi`; call `4` ends the calling thread; call `5` maps `rsi` bytes at the address `rdi`; call `6` opens to party `rdi` a window onto `rdx`
+    bytes at `rsi`, writable when `r10` is not zero, and call `7` closes the window of party `rdi` at `rsi`; call `8` forces out the thread `rdi`
+    before it returns (a stop of the calling thread has no step; S blocks per thread, A per context, so a program whose threads share a context and
+    stop each other does not run on S as on A, `SRealises`). Every call keeps every register but `rax`, `rcx` and `r11`, and the flags (as Linux keeps
+    them on x86-64). A mapping succeeds only with a 4 KiB-aligned result inside the user range `[2 ^ 32, 2 ^ 47)` (the image lies below it) — 4 KiB
+    ranges by definition of this contract, a host with larger pages keeping another contract — and a fixed mapping never replaces an earlier one
+    (overlap is refused, `MemSafe`); any other result is a failure, which maps nothing. Every other call is no call of the contract (which
+    `S.EffectsFaithful` refuses). -/
 def genericContract : OsContract where
   io :=
     { output := fun n args => if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none
@@ -140,20 +139,22 @@ def osCatalogue : Nat → Option OsContract
   | 1 => some blindContract
   | _ => none
 
-/-- The host the generic contract describes, concretely: it answers input calls freely (call `0` blocks until
-    an outside act), output calls from their arguments (payload argument excluded) and the bytes of the range
-    it reads, spawn calls with any word, fixed-mapping calls with the requested address when it maps and with
-    the error `-22` (or `-12` at that address, so no failure reads as success) when it does not, and every
-    other call with zero;
-    it never stores, starts a thread exactly for the start call at the passed entry and stack, exits exactly
-    for the exit call, stops exactly for the stop call naming its first argument, and backs no persistent
-    memory. It keeps the generic contract, blind output path included: its output answer never reads the
-    payload argument. -/
+/-- The host the generic contract describes, concretely: it answers input calls freely (call `0` blocks until an outside act), output calls from their
+    arguments (payload argument excluded) and the bytes of the range it reads, mapping calls `2` with a 4 KiB-aligned address at or above `2 ^ 32`
+    ending by `2 ^ 47` that lies apart from every mapped range when one exists (the contract maps it), else with zero, spawn calls with any word,
+    fixed-mapping calls with the requested address when it maps and with the error `-22` (or `-12` at that address, so no failure reads as success)
+    when it does not, and every other call with zero; it never stores, starts a thread exactly for the start call at the passed entry and stack, exits
+    exactly for the exit call, stops exactly for the stop call naming its first argument, and backs no persistent memory. It keeps the generic
+    contract, blind output path included: its output answer never reads the payload argument. -/
 def genericOs : Os where
-  answer := fun n args view _mapped r ps => ps = [] ∧
+  answer := fun n args view mapped r ps => ps = [] ∧
     if n = 0 then r < 2 ^ 64
     else if n = 1 then r = (args.getD 0 0 + args.getD 1 0 +
         ((List.range (args.getD 4 0)).map (fun i => view (args.getD 3 0 + i))).sum) % 2 ^ 64
+    else if n = 2 then (∃ a, 2 ^ 32 ≤ a ∧ a % 4096 = 0 ∧ a + args.getD 0 0 ≤ 2 ^ 47 ∧
+        (∀ a' len', (a', len') ∈ mapped → a + args.getD 0 0 ≤ a' ∨ a' + len' ≤ a) ∧ r = a) ∨
+      (r = 0 ∧ ¬ ∃ a, 2 ^ 32 ≤ a ∧ a % 4096 = 0 ∧ a + args.getD 0 0 ≤ 2 ^ 47 ∧
+        ∀ a' len', (a', len') ∈ mapped → a + args.getD 0 0 ≤ a' ∨ a' + len' ≤ a)
     else if n = 3 then r < 2 ^ 64
     else if n = 5 then r = if (args.getD 0 0 % 4096 = 0 ∧ 2 ^ 32 ≤ args.getD 0 0 ∧
         args.getD 0 0 + args.getD 1 0 ≤ 2 ^ 47) then args.getD 0 0 % 2 ^ 64

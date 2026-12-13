@@ -38,37 +38,37 @@ def NonceAt (i v : Nat) : Prop :=
 /-- The cryptographic operation at `i` uses the key region at `key`. -/
 def KeyOf (i key : Nat) : Prop := ∃ nonce p, tr.op img i = some (.crypto key nonce p)
 
-/-- Step `m` overwrites the whole word at `dest` in memory as the reading thread `own` (when it has one)
-    sees it: by a store of that thread (which its own loads read through its buffer), by a drain, or by a
-    locked exchange or successful compare-exchange writing memory directly. -/
-def WrapHealed (m dest : Nat) (own : Option Nat) : Prop :=
+/-- Step `m` overwrites the whole word at `dest` in memory as the reading thread `own` (when it has one) sees it, after the wrap step `w`: by a store
+    of that thread (which its own loads read through its buffer), by a drain of a store issued strictly after `w` (the drain of the wrap's own
+    buffered store, or of a call's stores made at `w`, overwrites nothing new and is no healing), or by a locked exchange or successful
+    compare-exchange writing memory directly. -/
+def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
   (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ own = some k₂ ∧ s₂.threads k₂ = some t₂ ∧
     (∃ r, img.code rip₂ = some (.store o₂ r)) ∧ t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8) ∨
-  (∃ s₂ k₂ p, tr[m]? = some (s₂, SEv.drain k₂ p) ∧ p.addr ≤ dest ∧ dest + 8 ≤ p.addr + p.bytes.length) ∨
+  (∃ s₂ k₂ p, tr[m]? = some (s₂, SEv.drain k₂ p) ∧ p.addr ≤ dest ∧ dest + 8 ≤ p.addr + p.bytes.length ∧
+    ((∃ o, w < o ∧ tr.DrainOf img o m) ∨
+      (∃ o s₃ n args r ps pre suf a, tr[o]? = some (s₃, SEv.call k₂ n args r ps) ∧ ps = pre ++ p :: suf ∧
+        w < o ∧ a ≤ o ∧ (a = 0 ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crash)) ∧
+        ¬ CrashBetween tr (a - 1) (m + 1) ∧ tr.storesIn img k₂ a o + pre.length = tr.drainsIn k₂ a m))) ∨
   (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ s₂.threads k₂ = some t₂ ∧
     ((∃ r, img.code rip₂ = some (.xchg o₂ r)) ∨
       (∃ r, img.code rip₂ = some (.cmpxchg o₂ r) ∧
         read64 s₂.mem (t₂.addr o₂) % wordMod = t₂.reg .rax % wordMod)) ∧
     t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8)
 
-/-- Cryptographic hygiene on S (kind `1` is a key region, kind `2` a nonce region): no access reaches a live
-    key region; a cryptographic operation uses a live key region of its own purpose that its thread holds and a
-    nonce from a live nonce region its thread holds, whose value no other operation with the same key region
-    uses, or no nonce and then a key region no other operation uses (a keyed hash is deterministic, so two
-    results under one key compare their inputs); a wrap takes a live key region its thread holds and writes
-    into a live region outside the durable range that is no key region, which its thread holds with the right
-    to write; every keyed hash is such an operation on its key register (as A's
-    `mac` is a cryptographic step without a nonce). Nonces are unique per key region in a start, and a key region
-    used without a nonce serves one operation in a start: a key region is created at most once at an address in
-    a start, and the key store gives each start its own keys (`SHw.keyOf`), so each creation has its own key.
-    A key leaves only by wrap, as in A and B: no window the host opens to a party outside the image covers a
-    byte of a live key region, and no system call sends or reads a byte of one. And as in A and B, no step
-    reads a wrap's destination word back — by a load, a locked exchange or a locked compare-exchange
-    overlapping it, a system call reading it, or a party outside reading it — before a store of the reading
-    thread, a drain, or a locked exchange or successful compare-exchange has overwritten the whole word with
-    no crash between the overwrite and the read; a comparison reads registers, so the load covers a
-    comparison's read-back too, and
-    transient reads are not steps of the run and are not covered here, as in A and B. -/
+/-- Cryptographic hygiene on S (kind `1` is a key region, kind `2` a nonce region): no access reaches a live key region; a cryptographic operation
+    uses a live key region of its own purpose that its thread holds and a nonce from a live nonce region its thread holds, whose value no other
+    operation with the same key region uses, or no nonce and then a key region no other operation uses (a keyed hash is deterministic, so two results
+    under one key compare their inputs); a wrap takes a live key region its thread holds and writes into a live region outside the durable range that
+    is no key region, which its thread holds with the right to write; every keyed hash is such an operation on its key register (as A's `mac` is a
+    cryptographic step without a nonce). Nonces are unique per key region in a start, and a key region used without a nonce serves one operation in a
+    start: a key region is created at most once at an address in a start, and the key store gives each start its own keys (`SHw.keyOf`), so each
+    creation has its own key. A key leaves only by wrap, as in A and B: no window the host opens to a party outside the image covers a byte of a live
+    key region, and no system call sends or reads a byte of one. And as in A and B, no step reads a wrap's destination word back — by a load, a locked
+    exchange or a locked compare-exchange overlapping it, a system call reading it, or a party outside reading it — before a store of the reading
+    thread, a drain of a store issued after the wrap, or a locked exchange or successful compare-exchange has overwritten the whole word with no crash
+    between the overwrite and the read (the drain of the wrap's own store is no such overwrite); a comparison reads registers, so the load covers a
+    comparison's read-back too, and transient reads are not steps of the run and are not covered here, as in A and B. -/
 def CryptoHygiene : Prop :=
   (∀ i a c, tr.access img i = some a → ¬ LiveKindAt tr img c i 1 a.addr) ∧
   (∀ i (s : SState) k n args r ps to base size w, tr[i]? = some (s, SEv.call k n args r ps) →
@@ -99,19 +99,19 @@ def CryptoHygiene : Prop :=
     ((∃ d, img.code rip = some (.load d o)) ∨ (∃ r, img.code rip = some (.xchg o r)) ∨
       (∃ r, img.code rip = some (.cmpxchg o r))) →
     t.addr o < dest + 8 → dest < t.addr o + 8 →
-    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img m dest (some k)) ∧
+    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img i m dest (some k)) ∧
   (∀ i key dest j s k n args r ps a len, tr.op img i = some (.wrap key dest) →
     tr[j]? = some (s, SEv.call k n args r ps) → img.io.reads n args = some (a, len) →
     i < j → a < dest + 8 → dest < a + len →
-    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img m dest (some k)) ∧
+    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img i m dest (some k)) ∧
   (∀ i key dest j s party ad, tr.op img i = some (.wrap key dest) →
     tr[j]? = some (s, SEv.outsideRead party ad) → i < j →
     dest ≤ ad → ad < dest + 8 →
-    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img m dest none) ∧
+    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img i m dest none) ∧
   (∀ i key dest j s k n args r ps to base size w, tr.op img i = some (.wrap key dest) →
     tr[j]? = some (s, SEv.call k n args r ps) → img.io.grants n args = some (to, base, size, w) →
     i < j → base < dest + 8 → dest < base + size →
-    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img m dest none)
+    ∃ m, i < m ∧ m < j ∧ ¬ CrashBetween tr m j ∧ WrapHealed tr img i m dest none)
 
 /-- The instructions, system calls and flushes of thread `k` strictly between `i` and `j`. -/
 def stepsOf (k i j : Nat) : Nat := ((List.range (j - (i + 1))).filter fun m => tr.thread (i + 1 + m) == some k).length
@@ -242,12 +242,11 @@ def SOp.effectRegs : SOp → List GReg
   | .revoke b => [b]
   | _ => []
 
-/-- Current answers on S, as on A and B: an answer stored to memory and loaded back is followed through
-    memory (`Taint.memAns`, buffered stores included). Every input that an effect of a thread depends on,
-    through registers, flags, control or memory, is the thread's last input to its question (a thread a
-    call starts takes over its parent's): a system call by its number and arguments, a write by its value
-    and address, a load by the answers of the bytes it reads, an operation of the language by its register,
-    a lock or a change of domain by its control; an operation of the language by every register it reads. -/
+/-- Current answers on S, as on A and B: an answer stored to memory and loaded back is followed through memory (`Taint.memAns`, buffered stores
+    included). Every input that an effect of a thread depends on, through registers, flags, control or memory, is the thread's last input to its
+    question (a thread a call starts takes over its parent's): a system call by its number and arguments, a write by its value and address, a load by
+    the answers of the bytes it reads, an operation of the language by its register, a lock or a change of domain by its control; an operation of the
+    language by every register it reads. -/
 def AnswersCurrent : Prop :=
   ∀ i k, tr.thread i = some k →
     ∀ q j, (q, j) ∈ (match tr[i]? with
@@ -297,11 +296,9 @@ def AnswersCurrent : Prop :=
          | _ => [])
       | _ => []) → (tr.taint img i).taken k q = some j
 
-/-- Accesses others can see are marked: a plain load or store of a word that another thread also accesses in the
-    run, that a party outside the image writes or reads, or that lies in a window open to a party (which reads it),
-    carries the mark `shared` (or is atomic), so S's ideal run
-    shows it, as A shows an access to a shared cell; a thread that polls a window reaches the end of a unit at
-    each poll. -/
+/-- Accesses others can see are marked: a plain load or store of a word that another thread also accesses in the run, that a party outside the image
+    writes or reads, or that lies in a window open to a party (which reads it), carries the mark `shared` (or is atomic), so S's ideal run shows it,
+    as A shows an access to a shared cell; a thread that polls a window reaches the end of a unit at each poll. -/
 def SharedMarked : Prop :=
   ∀ (i : Nat) (acc : SAccess) (s : SState) (k rip : Nat), tr.access img i = some acc →
     tr[i]? = some (s, SEv.exec k rip) → acc.locked = false →
