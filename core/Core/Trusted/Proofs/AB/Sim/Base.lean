@@ -23,18 +23,23 @@ def MsgRel (evs : List Ev) (c : Ctx) (τ : Nat) (am : Option Msg) (bm : Option (
     ∃ msg j, am = some msg ∧ bm = some (j, toMessage msg) ∧ j < τ ∧ evs[j]? = some (.recv c (toMessage msg)) ∧
       ∀ k, j < k → k < τ → evs[k]? ≠ some .crash
 
-/-- A's control `l` of context `c` and B's control `t` agree at the point `τ` of the reading `evs`. -/
+/-- A's control `l` of context `c` and B's control `t` agree at the point `τ` of the reading `evs`:
+    address, registers and labels, handle and message labels and open branches, handles read as B
+    handles, and a message register holds in B the answer it holds in A with the index of a receipt. -/
 structure CtlRel (evs : List Ev) (c : Ctx) (τ : Nat) (l : Ctl) (t : TCtl) : Prop where
   pc : l.pc = t.pc
   reg : l.reg = t.reg
   lab : l.lab = t.lab
+  capLab : l.capLab = t.capLab
+  msgLab : l.msgLab = t.msgLab
+  ctl : l.ctl = t.ctl
   cap : ∀ k, toHandle (l.cap k) = t.cap k
   msg : ∀ m, MsgRel evs c τ (l.msg m) (t.msg m)
   rel : l.rel = t.rel
 
 theorem CtlRel.mono {evs : List Ev} {c : Ctx} {τ τ' : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (hle : τ ≤ τ') (hnc : ∀ k, τ ≤ k → k < τ' → evs[k]? ≠ some .crash) : CtlRel evs c τ' l t := by
-  refine ⟨h.pc, h.reg, h.lab, h.cap, fun m => ?_, h.rel⟩
+  refine ⟨h.pc, h.reg, h.lab, h.capLab, h.msgLab, h.ctl, h.cap, fun m => ?_, h.rel⟩
   rcases h.msg m with hn | ⟨msg, j, h1, h2, h3, h4, h5⟩
   · exact Or.inl hn
   · refine Or.inr ⟨msg, j, h1, h2, by omega, h4, fun k hk1 hk2 => ?_⟩
@@ -44,13 +49,16 @@ theorem CtlRel.mono {evs : List Ev} {c : Ctx} {τ τ' : Nat} {l : Ctl} {t : TCtl
 
 theorem CtlRel.owed_irrel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (o : Option Pending) : CtlRel evs c τ l { t with owed := o } :=
-  ⟨h.pc, h.reg, h.lab, h.cap, h.msg, h.rel⟩
+  ⟨h.pc, h.reg, h.lab, h.capLab, h.msgLab, h.ctl, h.cap, h.msg, h.rel⟩
 
 /-- B's control may carry any labels when it agrees with A's in everything else. -/
 theorem CtlRel.relabel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     {t' : TCtl} (hpc : t'.pc = t.pc) (hreg : t'.reg = t.reg) (hcap : t'.cap = t.cap) (hmsg : t'.msg = t.msg)
-    (hrl : t'.rel = t.rel) : CtlRel evs c τ l { t' with lab := l.lab } :=
-  ⟨h.pc.trans hpc.symm, h.reg.trans hreg.symm, rfl, fun k => (h.cap k).trans (congrFun hcap k).symm,
+    (hrl : t'.rel = t.rel) (hcl : t'.capLab = t.capLab) (hml : t'.msgLab = t.msgLab) (hctl : t'.ctl = t.ctl) :
+    CtlRel evs c τ l { t' with lab := l.lab } :=
+  ⟨h.pc.trans hpc.symm, h.reg.trans hreg.symm, rfl, h.capLab.trans hcl.symm, h.msgLab.trans hml.symm,
+    h.ctl.trans hctl.symm,
+    fun k => (h.cap k).trans (congrFun hcap k).symm,
     fun m => by
       show MsgRel evs c τ (l.msg m) (t'.msg m)
       rw [hmsg]
@@ -60,19 +68,19 @@ theorem CtlRel.relabel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl}
 /-- A control agreeing with A's keeps agreeing with A's labels set. -/
 theorem CtlRel.lab' {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
     CtlRel evs c τ l { t with lab := l.lab } :=
-  h.relabel rfl rfl rfl rfl rfl
+  h.relabel rfl rfl rfl rfl rfl rfl rfl rfl
 
 theorem CtlRel.next {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
     CtlRel evs c τ l.next t.next :=
-  ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.cap, h.msg, h.rel⟩
+  ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, h.msgLab, h.ctl, h.cap, h.msg, h.rel⟩
 
 theorem CtlRel.cleared {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
     CtlRel evs c τ l.cleared t.cleared :=
-  ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
+  ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
 
 theorem CtlRel.set {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (r : Reg) (v lb : Nat) : CtlRel evs c τ (l.set r v lb) (t.put r v lb) := by
-  refine ⟨h.pc, ?_, ?_, h.cap, h.msg, ?_⟩
+  refine ⟨h.pc, ?_, ?_, h.capLab, h.msgLab, h.ctl, h.cap, h.msg, ?_⟩
   · funext q
     show (if q = r then v % 2 ^ 64 else l.reg q) = (if q = r then v % 2 ^ 64 else t.reg q)
     rw [h.reg]
@@ -86,41 +94,76 @@ theorem CtlRel.set {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h 
 theorem CtlRel.setRel {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (r : Reg) (v lb : Nat) : CtlRel evs c τ (l.setRel r v lb) (t.putRel r v lb) := by
   have hs := h.set r v lb
-  refine ⟨hs.pc, hs.reg, hs.lab, hs.cap, hs.msg, ?_⟩
+  refine ⟨hs.pc, hs.reg, hs.lab, hs.capLab, hs.msgLab, hs.ctl, hs.cap, hs.msg, ?_⟩
   funext q
   show (if q = r then true else l.rel q) = (if q = r then true else t.rel q)
   rw [h.rel]
 
 theorem CtlRel.jump {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (k : Nat) : CtlRel evs c τ { l with pc := k } { t with pc := k } :=
-  ⟨rfl, h.reg, h.lab, h.cap, h.msg, h.rel⟩
+  ⟨rfl, h.reg, h.lab, h.capLab, h.msgLab, h.ctl, h.cap, h.msg, h.rel⟩
 
 theorem CtlRel.withCap {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
     (k : Reg) (cap : Cap) :
     CtlRel evs c τ (l.withCap k cap) { t with cap := fun r => if r = k then toHandle cap else t.cap r, pc := t.pc + 1 } := by
-  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, fun r => ?_, h.msg, h.rel⟩
+  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, h.msgLab, h.ctl, fun r => ?_, h.msg, h.rel⟩
   show toHandle (if r = k then cap else l.cap r) = (if r = k then toHandle cap else t.cap r)
   split
   · rfl
   · exact h.cap r
 
+theorem CtlRel.ctlLab {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t) :
+    l.ctlLab = t.ctlLab := by
+  simp only [Ctl.ctlLab, TCtl.ctlLab, h.ctl]
+
 theorem CtlRel.take {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} {n : Nat} (h : CtlRel evs c τ l t)
-    (m : Reg) (am : Option Msg) (bm : Option (Nat × Message)) (hm : MsgRel evs c τ am bm) :
-    CtlRel evs c τ { l with msg := upd l.msg m am, taken := upd l.taken m n, pc := l.pc + 1 }
-      { t with msg := fun r => if r = m then bm else t.msg r, pc := t.pc + 1 } := by
-  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.cap, fun r => ?_, h.rel⟩
-  show MsgRel evs c τ (if r = m then am else l.msg r) (if r = m then bm else t.msg r)
-  by_cases hr : r = m
-  · rw [if_pos hr, if_pos hr]
-    exact hm
-  · rw [if_neg hr, if_neg hr]
-    exact h.msg r
+    (m q : Reg) (am : Option Msg) (bm : Option (Nat × Message)) (hm : MsgRel evs c τ am bm) :
+    CtlRel evs c τ { l with msg := upd l.msg m am, msgLab := upd l.msgLab m (joinLabel (l.lab q) l.ctlLab), taken := upd l.taken m n, pc := l.pc + 1 }
+      { t with msg := fun r => if r = m then bm else t.msg r, msgLab := fun r => if r = m then joinLabel (t.lab q) t.ctlLab else t.msgLab r, pc := t.pc + 1 } := by
+  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, h.capLab, ?_, h.ctl, h.cap, fun r => ?_, h.rel⟩
+  · funext r
+    show (if r = m then joinLabel (l.lab q) l.ctlLab else l.msgLab r) =
+      (if r = m then joinLabel (t.lab q) t.ctlLab else t.msgLab r)
+    by_cases hr : r = m
+    · rw [if_pos hr, if_pos hr, h.lab, h.ctlLab]
+    · rw [if_neg hr, if_neg hr, h.msgLab]
+  · show MsgRel evs c τ (if r = m then am else l.msg r) (if r = m then bm else t.msg r)
+    by_cases hr : r = m
+    · rw [if_pos hr, if_pos hr]
+      exact hm
+    · rw [if_neg hr, if_neg hr]
+      exact h.msg r
+
+theorem CtlRel.withCapLab {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+    (k : Reg) (cap : Cap) (cl : Nat) :
+    CtlRel evs c τ ((l.withCap k cap).withCapLab k cl)
+      { t with cap := fun r => if r = k then toHandle cap else t.cap r, capLab := fun r => if r = k then cl else t.capLab r, pc := t.pc + 1 } := by
+  refine ⟨by show l.pc + 1 = t.pc + 1; rw [h.pc], h.reg, h.lab, ?_, h.msgLab, h.ctl, fun r => ?_, h.msg, h.rel⟩
+  · funext r
+    show (if r = k then cl else l.capLab r) = (if r = k then cl else t.capLab r)
+    by_cases hr : r = k
+    · rw [if_pos hr, if_pos hr]
+    · rw [if_neg hr, if_neg hr, h.capLab]
+  · show toHandle (if r = k then cap else l.cap r) = (if r = k then toHandle cap else t.cap r)
+    split
+    · rfl
+    · exact h.cap r
+
+theorem CtlRel.atJoin {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+    (code : Code) : CtlRel evs c τ (l.atJoin code) (t.atJoin code.joinAt) := by
+  refine ⟨h.pc, h.reg, h.lab, h.capLab, h.msgLab, ?_, h.cap, h.msg, h.rel⟩
+  simp only [Ctl.atJoin, TCtl.atJoin, h.ctl, h.pc]
+
+theorem CtlRel.branched {evs : List Ev} {c : Ctx} {τ : Nat} {l : Ctl} {t : TCtl} (h : CtlRel evs c τ l t)
+    (r : Reg) (k : Nat) : CtlRel evs c τ (l.branched r k) (t.branched r k) := by
+  refine ⟨rfl, h.reg, h.lab, h.capLab, h.msgLab, ?_, h.cap, h.msg, h.rel⟩
+  simp only [Ctl.branched, TCtl.branched, h.lab, h.ctl, h.pc]
 
 theorem toHandle_noCap : toHandle noCap = noHandle := rfl
 
 theorem ctlRel_init (evs : List Ev) (code : Code) (c : Ctx) (τ : Nat) :
     CtlRel evs c τ (Ctl.init code c) (TCtl.init code c) :=
-  ⟨rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, fun _ => Or.inl ⟨rfl, rfl⟩, rfl⟩
 
 theorem toCellKind_kindOf (k : Nat) (exec : Bool) :
     toCellKind (kindOf k) exec = (cellKindOf k).withExec exec := by

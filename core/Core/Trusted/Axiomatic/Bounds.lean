@@ -19,11 +19,10 @@ def Execution.allocSize (x : Execution) (a : Nat) : Nat :=
   | some (.alloc _ _ size _ _ _ _ _ _ _) => size
   | _ => 0
 
-/-- Memory limits: at every event `i`, every duplicate-free list of creation events of cells
-    owned by a domain with a declared limit, made since the machine last started and alive at
-    `i` (the creation event itself counts, as in A, where the bound is read in the state after
-    the step), has sizes summing to at most that limit (a crash restarts the machine, so each
-    start has the whole limit). -/
+/-- Memory limits: at every event `i`, every duplicate-free list of creation events of cells owned by a
+    domain with a declared limit, made since the machine last started and alive at `i` (the creation
+    event itself counts, as in A, where the bound is read in the state after the step), has sizes
+    summing to at most that limit (a crash restarts the machine, so each start has the whole limit). -/
 def MemoryWithin (x : Execution) (limit : Nat → Option Nat) : Prop :=
   ∀ i d lim, limit d = some lim → ∀ cs : List Nat, cs.Nodup →
     (∀ a ∈ cs, ∃ c base size gen label kind purpose dur ly,

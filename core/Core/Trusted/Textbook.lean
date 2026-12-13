@@ -11,10 +11,9 @@ public import Core.Trusted.Properties2
 
 namespace Gabbro.Core.Ref
 
-/-! Spatial safety: every access lies in the extent of the live cell of its handle's generation, at a
-    slot of the cell's layout whose width ends inside the cell, a write goes through a handle with the
-    write right and never to executable memory; a comparison compares two such live cells of positive
-    size. -/
+/-! Spatial safety: every access lies in the extent of the live cell of its handle's generation, at a slot
+    of the cell's layout whose width ends inside the cell, a write goes through a handle with the write
+    right and never to executable memory; a comparison compares two such live cells of positive size. -/
 
 def spatialSafeAt (s : State) : Step → Prop
   | .access _ via ev _ _ =>
