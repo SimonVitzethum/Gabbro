@@ -95,7 +95,7 @@ private meta def probeBigWrapDecl : Declaration :=
 /-- Regression probe for helper deciders (`Decision.lean`): in a temporary environment,
     the open helper `probeDecide` and its wrapper must stay free, while applying them to
     the closed large proposition must be refused as a data decision. -/
-private meta def decisionHelperProbeRun : MetaM Unit := do
+private meta def decisionHelperProbeCheck : MetaM Unit := do
   let env ← getEnv
   withEnv env do
     for decl in [probeDecideDecl, probeWrapDecl, probeBigDecl, probeBigWrapDecl] do
@@ -115,9 +115,9 @@ private meta def decisionHelperProbeRun : MetaM Unit := do
     logInfo (m!"decision helper probe: {errs.size} errors, direct and wrapped helper " ++
       m!"decisions refused, open helper free")
 
-/-- Runs the helper-decider regression probe described at `decisionHelperProbeRun`. -/
+/-- Runs the helper-decider regression probe described at `decisionHelperProbeCheck`. -/
 elab "#check_decision_helper_probe" : command => do
-  liftTermElabM decisionHelperProbeRun
+  liftTermElabM decisionHelperProbeCheck
 
 end Gabbro.Core.Waechter
 
