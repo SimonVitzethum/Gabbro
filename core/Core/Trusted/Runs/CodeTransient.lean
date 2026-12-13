@@ -8,15 +8,18 @@ public import Core.Trusted.Code
 
 namespace Gabbro.Core.Ref
 
-/-- The choice `ch` of a transient run of context `c` fits where the run stands (control `l`, its own stores `fw`): the next instruction runs transiently; a load
-    takes an entry of the bypass that exists and the hardware lets it take; the run is sent where the hardware may send it; a load is fed an entry of the run's own
+/-- The choice `ch` of a transient run of context `c` fits where the run stands (control `l`, its own stores `fw`): the
+next instruction runs transiently; a load
+    takes an entry of the bypass that exists and the hardware lets it take; the run is sent where the hardware may send
+    it; a load is fed an entry of the run's own
     stores the hardware forwards; an instruction that may be passed is passed. -/
 def TChoice.Fits (code : Code) (hw : Hw) (s : State) (c : Ctx) (fw : List (Loc × Nat)) (l : Ctl) : TChoice → Prop
   | .step => ∃ i, code.instr l.pc = some i ∧ i.transient hw.specBarrier hw.specFollowsCode = true ∧
       i.passable = false
   | .stale idx => ∃ r k off order ty width c' a' v f, code.instr l.pc = some (.load r k off order ty width) ∧
       s.bypass[idx]? = some (c', a', v, f) ∧
-        ((c' = c ∧ a' = l.addr k off ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling = true)
+        ((c' = c ∧ a' = l.addr k off ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling
+          = true)
   | .redirect pc' => hw.specFollowsCode = true →
       (∃ r t, code.instr l.pc = some (.branch r t) ∧ (pc' = t ∨ pc' = l.pc + 1)) ∨
         ∃ t, code.instr l.pc = some (.jump t) ∧ pc' = l.pc + 1
@@ -48,12 +51,14 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
     List (Ctx × Nat) → List (Loc × Nat) → Nat → Ctl → Nat → Nat → Nat → List TChoice → Prop where
   | stop {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {l : Ctl} {w : Nat} :
       Transient code hw s c tl done fw 0 l w w 0 []
-  | step {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l l' : Ctl} {w w' ds : Nat} {i : Instr} {r : Option Step}
+  | step {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l l' : Ctl} {w w' ds : Nat} {i : Instr} {r :
+    Option Step}
       {sc : List TChoice} :
       code.instr l.pc = some i → i.transient hw.specBarrier hw.specFollowsCode = true → i.passable = false →
       (∀ cr, i ≠ .clock cr) →
       Exec hw s c l (hw.dur i w (ctlView l i)) tl i r l' →
-      Transient code hw s c tl (done ++ [(c, hw.dur i w (ctlView l i))]) (Step.stores r ++ fw) n l' (hw.touch w i (touchOf l l' i)) w' ds sc →
+      Transient code hw s c tl (done ++ [(c, hw.dur i w (ctlView l i))]) (Step.stores r ++ fw) n l' (hw.touch w i
+        (touchOf l l' i)) w' ds sc →
       Transient code hw s c tl done fw (n + 1) l w w' (hw.dur i w (ctlView l i) + ds) (.step :: sc)
     /-- A clock read in the run shows the clock after the instructions before it: the wall time of
       the start timeline with the ticks run so far, and, for a time-partitioned domain, that
@@ -67,80 +72,118 @@ inductive Transient (code : Code) (hw : Hw) (s : State) (c : Ctx) (tl : List (Ct
       Transient code hw s c tl (done ++ [(c, hw.dur (.clock cr) w (ctlView l (.clock cr)))]) fw n (l.set cr v 0).next
         (hw.touch w (.clock cr) (touchOf l (l.set cr v 0).next (.clock cr))) w' ds sc →
       Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.clock cr) w (ctlView l (.clock cr)) + ds) (.step :: sc)
-    /-- A load that runs past newer stores sees a value a word held before an update of it by any context since the start: its own older value (speculative store
-      bypass), the value forwarded from a store to another address (predictive store forwarding) or a value left in the buffers of the core (buffer sampling, which
-      reaches other contexts on the same core); a fence of the context that is a speculation barrier ends only its own bypass, never what others sample. -/
-  | stale {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {r k off : Reg} {order : Order}
+    /-- A load that runs past newer stores sees a value a word held before an update of it by any context since the
+    start: its own older value (speculative store
+      bypass), the value forwarded from a store to another address (predictive store forwarding) or a value left in the
+      buffers of the core (buffer sampling, which
+      reaches other contexts on the same core); a fence of the context that is a speculation barrier ends only its own
+      bypass, never what others sample. -/
+  | stale {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {r k off : Reg} {order :
+    Order}
       {ty width v lb : Nat} {f : Bool} {c' : Ctx} {a' : Loc} {sc : List TChoice} (i : Nat) :
       code.instr l.pc = some (.load r k off order ty width) →
-      ((c' = c ∧ a' = l.addr k off ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling = true) →
+      ((c' = c ∧ a' = l.addr k off ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling =
+        true) →
       s.bypass[i]? = some (c', a', v, f) →
-      Transient code hw s c tl (done ++ [(c, hw.dur (.load r k off order ty width) w (ctlView l (.load r k off order ty width)))]) fw n (l.set r v lb).next
-        (hw.touch w (.load r k off order ty width) (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' ds sc →
-      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.load r k off order ty width) w (ctlView l (.load r k off order ty width)) + ds) (.stale i :: sc)
-    /-- The predictor sends the run to any address at any point (a mispredicted branch inside the window, a non-branch taken for one), with the registers the run has;
-      where speculation follows the code, only to either way of a conditional branch, or straight on past a jump (straight-line speculation). -/
-  | redirect {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {sc : List TChoice} (pc' : Nat) :
+      Transient code hw s c tl (done ++ [(c, hw.dur (.load r k off order ty width) w (ctlView l (.load r k off order ty
+        width)))]) fw n (l.set r v lb).next
+        (hw.touch w (.load r k off order ty width) (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' ds
+          sc →
+      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.load r k off order ty width) w (ctlView l (.load r k off
+        order ty width)) + ds) (.stale i :: sc)
+    /-- The predictor sends the run to any address at any point (a mispredicted branch inside the window, a non-branch
+    taken for one), with the registers the run has;
+      where speculation follows the code, only to either way of a conditional branch, or straight on past a jump
+      (straight-line speculation). -/
+  | redirect {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {sc : List TChoice}
+    (pc' : Nat) :
       (hw.specFollowsCode = true → (∃ r t, code.instr l.pc = some (.branch r t) ∧ (pc' = t ∨ pc' = l.pc + 1)) ∨
         ∃ t, code.instr l.pc = some (.jump t) ∧ pc' = l.pc + 1) →
       Transient code hw s c tl done fw n { l with pc := pc' } w w' ds sc →
       Transient code hw s c tl done fw n l w w' ds (.redirect pc' :: sc)
-    /-- A load is fed a value a store of the run wrote: to its own word (store forwarding), or to another word where the hardware forwards by prediction. -/
-  | forward {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {r k off : Reg} {order : Order}
+    /-- A load is fed a value a store of the run wrote: to its own word (store forwarding), or to another word where the
+    hardware forwards by prediction. -/
+  | forward {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {r k off : Reg} {order
+    : Order}
       {ty width v lb : Nat} {a' : Loc} {sc : List TChoice} (i : Nat) :
       code.instr l.pc = some (.load r k off order ty width) → fw[i]? = some (a', v) →
       (a' = l.addr k off ∨ hw.storeBypass = true) →
-      Transient code hw s c tl (done ++ [(c, hw.dur (.load r k off order ty width) w (ctlView l (.load r k off order ty width)))]) fw n (l.set r v lb).next
-        (hw.touch w (.load r k off order ty width) (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' ds sc →
-      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.load r k off order ty width) w (ctlView l (.load r k off order ty width)) + ds) (.forward i :: sc)
-    /-- A lock or a join is passed as if it had succeeded, whatever its holder or the joined context does (speculative concurrent use: a critical section runs
+      Transient code hw s c tl (done ++ [(c, hw.dur (.load r k off order ty width) w (ctlView l (.load r k off order ty
+        width)))]) fw n (l.set r v lb).next
+        (hw.touch w (.load r k off order ty width) (touchOf l (l.set r v lb).next (.load r k off order ty width))) w' ds
+          sc →
+      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.load r k off order ty width) w (ctlView l (.load r k off
+        order ty width)) + ds) (.forward i :: sc)
+    /-- A lock or a join is passed as if it had succeeded, whatever its holder or the joined context does (speculative
+    concurrent use: a critical section runs
       transiently while another context holds the lock). -/
-  | pass {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {i : Instr} {sc : List TChoice} :
+  | pass {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {i : Instr} {sc : List
+    TChoice} :
       code.instr l.pc = some i → i.passable = true →
-      Transient code hw s c tl (done ++ [(c, hw.dur i w (ctlView l i))]) fw n l.next (hw.touch w i (touchOf l l.next i)) w' ds sc →
+      Transient code hw s c tl (done ++ [(c, hw.dur i w (ctlView l i))]) fw n l.next (hw.touch w i (touchOf l l.next i))
+        w' ds sc →
       Transient code hw s c tl done fw (n + 1) l w w' (hw.dur i w (ctlView l i) + ds) (.pass :: sc)
-    /-- An allocation runs transiently: the allocator hands the handle register a cell at any base the script names (the head of its free list, a cell another domain
+    /-- An allocation runs transiently: the allocator hands the handle register a cell at any base the script names (the
+    head of its free list, a cell another domain
       freed), without creating it. -/
-  | alloc {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {k size : Reg} {label kind purpose : Nat}
+  | alloc {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {k size : Reg} {label
+    kind purpose : Nat}
       {layout : Nat → Option (Nat × Nat)} {exec : Bool} {sc : List TChoice} (base : Nat) :
       code.instr l.pc = some (.alloc k size label kind purpose layout exec) →
-      Transient code hw s c tl (done ++ [(c, hw.dur (.alloc k size label kind purpose layout exec) w (ctlView l (.alloc k size label kind purpose layout exec)))]) fw n (l.withCap k ⟨base, 0, true⟩)
+      Transient code hw s c tl (done ++ [(c, hw.dur (.alloc k size label kind purpose layout exec) w (ctlView l (.alloc
+        k size label kind purpose layout exec)))]) fw n (l.withCap k ⟨base, 0, true⟩)
         (hw.touch w (.alloc k size label kind purpose layout exec)
           (touchOf l (l.withCap k ⟨base, 0, true⟩) (.alloc k size label kind purpose layout exec))) w' ds sc →
-      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.alloc k size label kind purpose layout exec) w (ctlView l (.alloc k size label kind purpose layout exec)) + ds) (.alloc base :: sc)
+      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.alloc k size label kind purpose layout exec) w (ctlView
+        l (.alloc k size label kind purpose layout exec)) + ds) (.alloc base :: sc)
   /-- A reporting allocation runs transiently as an allocation, reporting success in its status register. -/
-  | allocS {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {k st size : Reg} {label kind purpose : Nat}
+  | allocS {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {k st size : Reg}
+    {label kind purpose : Nat}
       {layout : Nat → Option (Nat × Nat)} {exec : Bool} {sc : List TChoice} (base : Nat) :
       code.instr l.pc = some (.allocS k st size label kind purpose layout exec) →
-      Transient code hw s c tl (done ++ [(c, hw.dur (.allocS k st size label kind purpose layout exec) w (ctlView l (.allocS k st size label kind purpose layout exec)))]) fw n ((l.withCap k ⟨base, 0, true⟩).set st 1 0)
+      Transient code hw s c tl (done ++ [(c, hw.dur (.allocS k st size label kind purpose layout exec) w (ctlView l
+        (.allocS k st size label kind purpose layout exec)))]) fw n ((l.withCap k ⟨base, 0, true⟩).set st 1 0)
         (hw.touch w (.allocS k st size label kind purpose layout exec)
-          (touchOf l ((l.withCap k ⟨base, 0, true⟩).set st 1 0) (.allocS k st size label kind purpose layout exec))) w' ds sc →
-      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.allocS k st size label kind purpose layout exec) w (ctlView l (.allocS k st size label kind purpose layout exec)) + ds) (.alloc base :: sc)
-    /-- A choice the run cannot take where it stands ends the run there, as the hardware squashes it: every script runs as far as it fits. -/
+          (touchOf l ((l.withCap k ⟨base, 0, true⟩).set st 1 0) (.allocS k st size label kind purpose layout exec))) w'
+            ds sc →
+      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.allocS k st size label kind purpose layout exec) w
+        (ctlView l (.allocS k st size label kind purpose layout exec)) + ds) (.alloc base :: sc)
+    /-- A choice the run cannot take where it stands ends the run there, as the hardware squashes it: every script runs
+    as far as it fits. -/
   | squash {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {l : Ctl} {w : Nat} {ch : TChoice} {sc : List TChoice} :
       ¬ ch.Fits code hw s c fw l → Transient code hw s c tl done fw 0 l w w 0 (ch :: sc)
-    /-- A load takes the word memory holds now at any address, where the core predicts load addresses or values (load-address and load-value prediction learn them from
-      other loads at the same address of the code, another context's included) or samples its buffers, or where speculation does not follow the code (another process
-      reads memory through the host's speculation): rows `bufferSamplingOff` and `speculationFollowsCode` together name the hardware that does none of these. -/
-  | current {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {r k off : Reg} {order : Order}
+    /-- A load takes the word memory holds now at any address, where the core predicts load addresses or values
+    (load-address and load-value prediction learn them from
+      other loads at the same address of the code, another context's included) or samples its buffers, or where
+      speculation does not follow the code (another process
+      reads memory through the host's speculation): rows `bufferSamplingOff` and `speculationFollowsCode` together name
+      the hardware that does none of these. -/
+  | current {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {r k off : Reg} {order
+    : Order}
       {ty width lb : Nat} {sc : List TChoice} (a : Nat) :
       code.instr l.pc = some (.load r k off order ty width) → (hw.bufferSampling = true ∨ hw.specFollowsCode = false) →
-      Transient code hw s c tl (done ++ [(c, hw.dur (.load r k off order ty width) w (ctlView l (.load r k off order ty width)))]) fw n (l.set r (s.word a) lb).next
+      Transient code hw s c tl (done ++ [(c, hw.dur (.load r k off order ty width) w (ctlView l (.load r k off order ty
+        width)))]) fw n (l.set r (s.word a) lb).next
         (hw.touch w (.load r k off order ty width)
           (touchOf l (l.set r (s.word a) lb).next (.load r k off order ty width))) w' ds sc →
-      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.load r k off order ty width) w (ctlView l (.load r k off order ty width)) + ds) (.current a :: sc)
+      Transient code hw s c tl done fw (n + 1) l w w' (hw.dur (.load r k off order ty width) w (ctlView l (.load r k off
+        order ty width)) + ds) (.current a :: sc)
 
-/-- The events of a code run: a step of context `c` with its reference step and whether it is visible, or a step of the outside. -/
+/-- The events of a code run: a step of context `c` with its reference step and whether it is visible, or a step of the
+outside. -/
 inductive CEv where
-    /-- Context `c` executes an instruction that takes `dur`, with its reference step, if any, and leaves the timing cell `cell` of its domain in state `w`. -/
+    /-- Context `c` executes an instruction that takes `dur`, with its reference step, if any, and leaves the timing
+    cell `cell` of its domain in state `w`. -/
   | act (c : Ctx) (r : Option Step) (visible : Bool) (dur cell w : Nat)
   | env (r : Step)
-    /-- The hardware executes `n` instructions of context `c` transiently from address `pc` along the script `sc` of its choices, of total duration `durSum`
+    /-- The hardware executes `n` instructions of context `c` transiently from address `pc` along the script `sc` of its
+    choices, of total duration `durSum`
       charged to its domain; nothing but the timing cell `cell` of its domain changes, to the state `w`. -/
   | spec (c : Ctx) (pc n cell w : Nat) (sc : List TChoice) (durSum : Nat)
   /-- The outside sets the state of the timing cell `cell` it shares to `w`. -/
   | noise (cell w : Nat)
-    /-- The hardware changes register `r` of context `c` by itself at its address `pc` (a fault of a register or of the result of an instruction): its number to `v`
+    /-- The hardware changes register `r` of context `c` by itself at its address `pc` (a fault of a register or of the
+    result of an instruction): its number to `v`
       and its handle to `cap`, which may be any handle, since a pointer is a number in a register. -/
   | glitch (c : Ctx) (pc : Nat) (r : Reg) (v : Nat) (cap : Cap)
 
@@ -155,30 +198,38 @@ def afterOutside (code : Code) (r : Step) (ctl : Ctx → Ctl) : Ctx → Ctl :=
   | .crash => Ctl.init code
   | _ => ctl
 
-/-- One step of the code `code` with declarations `decl` under the hardware choice `hw`: the duration of an instruction depends on the state of its domain's timing
-    cell, which the instruction then changes; a started, not ended context of the program executes the instruction at its address, and its tick charges the duration
+/-- One step of the code `code` with declarations `decl` under the hardware choice `hw`: the duration of an instruction
+depends on the state of its domain's timing
+    cell, which the instruction then changes; a started, not ended context of the program executes the instruction at
+    its address, and its tick charges the duration
     to the context's domain, or the outside acts. -/
 inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → CSys → Prop where
   | act {u : CSys} {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       code.instr (u.ctl c).pc = some i →
-      Exec hw u.ref c ((u.ctl c).atJoin code) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) u.wallTimeline i r l →
+      Exec hw u.ref c ((u.ctl c).atJoin code) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))
+        u.wallTimeline i r l →
       CStep code decl hw u (some (.act c r (visibleTo u.ref r)
           (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) (hw.timingCell (u.ref.dom c))
           (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i))))
-        ⟨Step.apply (applyOpt u.ref r) (.tick c (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))),
+        ⟨Step.apply (applyOpt u.ref r) (.tick c (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c)
+          i))),
           upd u.ctl c l,
           upd u.uarch (hw.timingCell (u.ref.dom c))
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)),
-          u.timeline ++ [(c, (applyOpt u.ref r).dom c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i))]⟩
+          u.timeline ++ [(c, (applyOpt u.ref r).dom c, hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl
+            c) i))]⟩
   | env {u : CSys} {r : Step} :
       (¬ CodeFinal decl u ∨ r = .crash) → OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref r →
       CStep code decl hw u (some (.env r)) ⟨r.apply u.ref, afterOutside code r u.ctl, u.uarch, u.timeline⟩
   | spec {u : CSys} {c : Ctx} {pc n w ds : Nat} {sc : List TChoice} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       pc = (u.ctl c).pc → n ≤ hw.specWindow →
-      Transient code hw u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c))) w ds sc →
-      CStep code decl hw u (some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds)) ⟨(Step.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds).apply u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline ++ [(c, u.ref.dom c, ds)]⟩
+      Transient code hw u.ref c u.wallTimeline [] [] n { u.ctl c with pc := pc } (u.uarch (hw.timingCell (u.ref.dom c)))
+        w ds sc →
+      CStep code decl hw u (some (.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds)) ⟨(Step.spec c pc n (hw.timingCell
+        (u.ref.dom c)) w sc ds).apply u.ref, u.ctl, upd u.uarch (hw.timingCell (u.ref.dom c)) w, u.timeline ++ [(c,
+        u.ref.dom c, ds)]⟩
   | noise {u : CSys} {cell w : Nat} :
       ¬ CodeFinal decl u → hw.outsideTouches cell = true →
       CStep code decl hw u (some (.noise cell w)) ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩
@@ -189,8 +240,10 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
         ⟨u.ref, upd u.ctl c { (u.ctl c).set r v ((u.ctl c).lab r) with cap := upd (u.ctl c).cap r cap },
           u.uarch, u.timeline⟩
 
-/-- The reference steps an event emits: an instruction its step, if any, then its tick and then its touch of the timing cell; an outside step itself; a transient run
-    and a touch of the outside their timing step; a fault of a register its step, which B reads as an event of the context. -/
+/-- The reference steps an event emits: an instruction its step, if any, then its tick and then its touch of the timing
+cell; an outside step itself; a transient run
+    and a touch of the outside their timing step; a fault of a register its step, which B reads as an event of the
+    context. -/
 def CEv.emit : Option CEv → List Step
   | some (.act c r _ d cell w) => r.toList ++ [.tick c d, .touch c cell w]
   | some (.env r) => [r]

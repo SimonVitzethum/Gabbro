@@ -107,7 +107,8 @@ def Execution.Runs (x : Execution) (c : Ctx) : Prop :=
   c = 0 ∨ ∃ s c₀ d, x.event s = some (.spawn c₀ c d)
 
 /-- The effects of the executions `E` of the code follow the sites of the text, as over machine A: every site
-    is mapped to an address, and to one only, and wherever a started context of the program that runs no device comes, in an
+    is mapped to an address, and to one only, and wherever a started context of the program that runs no device comes,
+    in an
     execution in `E`, to an instruction, every event the instruction emits there that has an effect comes from
     an address mapped to a site naming that effect, and at a mapped address the instruction is neither silent
     nor the end of the context, and every event it emits there has an effect its site names. -/

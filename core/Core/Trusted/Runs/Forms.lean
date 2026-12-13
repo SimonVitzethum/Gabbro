@@ -9,7 +9,8 @@ public import Core.Trusted.Decl.Form
 /-
   The form skeleton of a program text, read by the trusted base. Every concept with a lifetime, an
   authority or a synchronisation is an instruction with its own reference step; the text names it by a word
-  (`alloc`, `new`, `insert`, `free`, `remove`, `drop`, `grant`, `lock`, `send`, …). The trusted base reads every such word after the header as
+  (`alloc`, `new`, `insert`, `free`, `remove`, `drop`, `grant`, `lock`, `send`, …). The trusted base reads every such
+  word after the header as
   a site of its effects, and the model maps each site to the code addresses that perform them. The goal then
   asks that every step with such an effect comes from an address mapped to a site of that effect, and that
   every mapped address performs an effect of its site: no effect can appear that the text does not name.
@@ -30,7 +31,8 @@ namespace Gabbro.Core.Ref
     else. -/
 def effectsOfWord (w : List Char) : List Effect :=
   ([("alloc", [Effect.alloc]), ("new", [.alloc]), ("insert", [.alloc]), ("free", [.free]),
-    ("remove", [.free]), ("drop", [.free]), ("delete", [.free]), ("reset", [.free]), ("region", [.alloc]), ("table", [.alloc]),
+    ("remove", [.free]), ("drop", [.free]), ("delete", [.free]), ("reset", [.free]), ("region", [.alloc]), ("table",
+      [.alloc]),
     ("arena", [.alloc]), ("grant", [.grant]), ("share", [.share]), ("quarantine", [.quarantine]),
     ("revoke", [.revoke]), ("protect", [.protect]), ("erase", [.erase]), ("persist", [.persist]),
     ("wrap", [.wrap]), ("encrypt", [.crypto]), ("decrypt", [.crypto]), ("sign", [.crypto]),

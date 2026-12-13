@@ -23,6 +23,7 @@ namespace Gabbro.Core.Ref
     at the address of its declared entry line, or of the first program line where none is declared. -/
 def elaborateText (text : String) : Code where
   instr := fun pc => ((placed text)[pc]?).bind Prod.fst
-  entry := fun c => addrOfText text (((entriesOfText text).find? (fun e => e.1 == c)).map Prod.snd |>.getD (headerLen text))
+  entry := fun c => addrOfText text (((entriesOfText text).find? (fun e => e.1 == c)).map Prod.snd |>.getD (headerLen
+    text))
 
 end Gabbro.Core.Ref

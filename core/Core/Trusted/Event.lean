@@ -87,7 +87,8 @@ structure Event where
     `State.bypass`, B reads them off its events in `Execution.bypassAt`, newest first), send the run to an
     address, feed a load from the entry `i` of the run's own stores, pass a lock another context holds or a
     join of a context that has not ended as if it had succeeded, or let an allocation hand over a cell at any
-    base (the allocator runs transiently and returns the head of its free list, a cell another domain freed). A script of these names every choice of a run
+    base (the allocator runs transiently and returns the head of its free list, a cell another domain freed). A script
+    of these names every choice of a run
     and no value. -/
 inductive TChoice where
   | step

@@ -21,7 +21,8 @@ namespace Gabbro.Core.S
     hold limits per lock; the reach and releases of each context; the protocol of each channel and the
     session of each linked channel; the duration of a constant-time comparison; the recovery invariant over
     durable memory; whether the program is deterministic; the faults it masks; the weights of the random
-    questions; the bounds on ending, almost-sure ending, expected steps, privacy and guessing; the label of the answers to each question (`declare label Q N`); and the durable region
+    questions; the bounds on ending, almost-sure ending, expected steps, privacy and guessing; the label of the answers
+    to each question (`declare label Q N`); and the durable region
     (`declare durable B N`: the words from word address `B`, so the bytes from `8 * B`). -/
 structure SDecl where
   ctxOf : Nat → Option Nat
@@ -61,7 +62,8 @@ def SDecl.partyLabel (d : SDecl) (p : Nat) : Nat := if d.device p then d.level (
     send `(channel, question, payload)` to the outside and which range of memory they send with it, which ask
     the outside a question, which map memory into the program (the range, from the arguments and the result),
     and which of them at an address the program passes, and which range of memory the operating system may
-    store into; and, of an output call, the argument that carries its payload. The label of an answer is the one the program text declares for its question
+    store into; and, of an output call, the argument that carries its payload. The label of an answer is the one the
+    program text declares for its question
     (`SDecl.qlabel`), never a value the code passes. -/
 structure SysIO where
   output : Nat → List Nat → Option (Nat × Nat × Nat)
@@ -98,7 +100,8 @@ structure SysIO where
   keeps : GReg → Bool := fun _ => true
   /-- Whether a call keeps the flags; otherwise the host may set them as it sets a register it does not keep. -/
   keepsFlags : Bool := true
-  /-- The calls that block before they answer (a blocking input or output): the thread waits until an outside act makes exactly this call ready (`SStep.outsideOffer`); the host keeps this classification (`OsOk.blocksAgree`). -/
+  /-- The calls that block before they answer (a blocking input or output): the thread waits until an outside act makes
+  exactly this call ready (`SStep.outsideOffer`); the host keeps this classification (`OsOk.blocksAgree`). -/
   blocks : Nat → List Nat → Bool := fun _ _ => false
 
 /-- Labels are sets of compartments, one per bit: data of label `a` may flow to a party of label `b` when every

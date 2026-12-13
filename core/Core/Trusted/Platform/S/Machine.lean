@@ -17,7 +17,8 @@ def Thread.start (r : GReg → Nat) (f : Flags) : Thread := ⟨0, fun q => word 
 /-- The state a program starts in under `os`: thread `0` at address `0` with the registers the operating system
     chose, memory and durable memory zero. -/
 def SState.start (os : Os) : SState :=
-  ⟨fun j => if j = 0 then some (Thread.start os.startRegs os.startFlags) else none, fun _ => 0, fun _ => 0, [], 0, (0, 0), [], [], []⟩
+  ⟨fun j => if j = 0 then some (Thread.start os.startRegs os.startFlags) else none, fun _ => 0, fun _ => 0, [], 0, (0,
+    0), [], [], []⟩
 
 /-- The bytes `b` with the byte at `a` set to `v`. -/
 def setByte (b : Bytes) (a v : Nat) : Bytes := fun x => if x = a then v % 256 else b x
@@ -41,11 +42,16 @@ def drainAll (j : Nat) (bs : List Pending) (m : Bytes) (st : List (Option Nat ×
     Bytes × List (Option Nat × Nat × Nat × List Nat) :=
   bs.foldl (fun acc p => (p.apply acc.1, staleOf j p acc.1 ++ acc.2)) (m, st)
 
-/-- The state after thread `k` (as `t`) made a system call answered with `r` and the stores `ps`: the caller unblocked (`blocked := false`: its answer
-    came, so a further blocking call waits again), its registers and flags as the host leaves them, the result in `rax`, the return address in `rcx`
-    and the flags in `r11`, the thread ended when the call exits, the thread it forces out ended with its buffer drained (the forced exit serialises
-    its processor), and a new thread started at the least free index where the call spawns one. A call that maps memory drains the caller's buffer and
-    `ps` into memory before the fresh range is zeroed, so no buffered store shows past the nulling in any thread's view; fixed ranges are recorded in
+/-- The state after thread `k` (as `t`) made a system call answered with `r` and the stores `ps`: the caller unblocked
+(`blocked := false`: its answer
+    came, so a further blocking call waits again), its registers and flags as the host leaves them, the result in `rax`,
+    the return address in `rcx`
+    and the flags in `r11`, the thread ended when the call exits, the thread it forces out ended with its buffer drained
+    (the forced exit serialises
+    its processor), and a new thread started at the least free index where the call spawns one. A call that maps memory
+    drains the caller's buffer and
+    `ps` into memory before the fresh range is zeroed, so no buffered store shows past the nulling in any thread's view;
+    fixed ranges are recorded in
     `mapped` like host-chosen ones, so a later host-chosen range is kept apart from them. -/
 def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat) (ps : List Pending) : SState :=
   let dm := match s.stopped os k t with
@@ -64,15 +70,19 @@ def callState (os : Os) (hw : SHw) (s : SState) (k : Nat) (t : Thread) (r : Nat)
   let tc : Thread := { t with
     reg := fun q => word (os.callRegs (t.reg .rax) t.args t.reg t.flags q),
     flags := os.callFlags (t.reg .rax) t.args t.reg t.flags }
-  ⟨fun j => if j = k then some { (((tc.set .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
+  ⟨fun j => if j = k then some { (((tc.set .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next
+    with
       buf := (match rng with | some _ => [] | none => t.buf ++ ps), done := os.exits (t.reg .rax), blocked := false }
-    else if (s.stopped os k t).map Prod.fst = some j then (s.threads j).map fun u => { u with done := true, buf := [], reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }
+    else if (s.stopped os k t).map Prod.fst = some j then (s.threads j).map fun u => { u with
+      done := true, buf := [], reg := fun q => if q = .rsp then u.reg q else 0,
+      flags := cmpFlags 0 0 }
     else match os.spawn (t.reg .rax) t.args with
       | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
           some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
             os.spawnFlags (t.reg .rax) t.args t.reg t.flags, [], false, entry, false⟩
         else s.threads j
-      | none => s.threads j, mem0, s.durable, dm'.2, s.starts, s.quot, s.flushing, mapped', s.offer.erase (k, t.reg .rax)⟩
+      | none => s.threads j, mem0, s.durable, dm'.2, s.starts, s.quot, s.flushing, mapped', s.offer.erase (k, t.reg
+        .rax)⟩
 
 /-- The quotient and remainder of the last division a transient run completed (a division whose quotient
     fits), from what the run shows of it: the divider keeps it after the run is undone. -/
@@ -85,11 +95,16 @@ def lastQuot (obs : List (Nat × Nat × Nat)) : Option (Nat × Nat) :=
 def touchesWord (addr : Option Nat) (w : Nat) : Bool :=
   addr.any fun a => decide (a / 8 = w) || decide ((a + 7) / 8 = w)
 
-/-- The word a transient load of thread `k` at `addr` (none: a faulting division) takes from a source, if the core may forward one: under buffer
-    sampling any stale entry, buffered store, register or key, a value a party planted, the last quotient and remainder for a division, and any word
-    memory holds now; otherwise a stale entry of a word it reads (unless a fence since bars it where `lfence` is a barrier), a store of its own buffer
-    it may bypass, zero, and (where speculation does not follow the code) any word and register. A buffered store is sampled from its thread dead or
-    alive until the store has drained (a buffer exists physically until then, and a trap keeps foreign buffers draining on); registers and flags only
+/-- The word a transient load of thread `k` at `addr` (none: a faulting division) takes from a source, if the core may
+forward one: under buffer
+    sampling any stale entry, buffered store, register or key, a value a party planted, the last quotient and remainder
+    for a division, and any word
+    memory holds now; otherwise a stale entry of a word it reads (unless a fence since bars it where `lfence` is a
+    barrier), a store of its own buffer
+    it may bypass, zero, and (where speculation does not follow the code) any word and register. A buffered store is
+    sampled from its thread dead or
+    alive until the store has drained (a buffer exists physically until then, and a trap keeps foreign buffers draining
+    on); registers and flags only
     of a live thread. -/
 def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src → Option Nat
   | .stale i => (s.stale[i]?).bind fun e =>
@@ -101,7 +116,8 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
           if hw.sampling = true ∨ hw.doit = false ∨ touchesWord addr (w / 8) = true then
             some (read64 (q.apply s.mem) w) else none
     else none
-  | .reg j r => if hw.sampling = true ∨ hw.specFollowsCode = false then (s.threads j).bind fun u => if u.done then none else some (u.reg r)
+  | .reg j r => if hw.sampling = true ∨ hw.specFollowsCode = false then (s.threads j).bind fun u => if u.done then none
+    else some (u.reg r)
       else none
   | .key a st => if hw.sampling = true then some (hw.keyOf a st) else none
   | .zero => some 0
@@ -112,11 +128,16 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
   | .flags j => if hw.sampling = true ∨ hw.specFollowsCode = false then
       (s.threads j).bind fun u => if u.done then none else some (hw.rflags u.flags) else none
 
-/-- One step of S: a thread executes an instruction or speculates, the oldest buffered store of a thread reaches memory (also of a blocked thread),
-    the outside makes a blocking call ready (`outsideOffer`), a thread makes a system call the host answers within its contract (a blocked thread only
-    the call an offer made ready), a thread issues a flush completing word by word, the cache writes eight aligned bytes to durable memory by itself
-    (a line may tear), the machine crashes, a fault sets a byte or a register. A store buffer holds at most the hardware's depth. A trap (`#DE`, a
-    split-locked instruction under `split_lock_detect`, or a fetch the image does not hold or cannot encode: `trap`, `splitTrap`, `udTrap`) ends the
+/-- One step of S: a thread executes an instruction or speculates, the oldest buffered store of a thread reaches memory
+(also of a blocked thread),
+    the outside makes a blocking call ready (`outsideOffer`), a thread makes a system call the host answers within its
+    contract (a blocked thread only
+    the call an offer made ready), a thread issues a flush completing word by word, the cache writes eight aligned bytes
+    to durable memory by itself
+    (a line may tear), the machine crashes, a fault sets a byte or a register. A store buffer holds at most the
+    hardware's depth. A trap (`#DE`, a
+    split-locked instruction under `split_lock_detect`, or a fetch the image does not hold or cannot encode: `trap`,
+    `splitTrap`, `udTrap`) ends the
     whole program under the default host disposition. -/
 
 inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState → SEv → SState → Prop where
@@ -169,9 +190,11 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
           (none, a / 8 * 8, read64 s.mem (a / 8 * 8), []) :: s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer⟩
   | glitch {s : SState} {k : Nat} {t : Thread} {r : GReg} {v : Nat} :
       hw.cpuFaults = true → v < 2 ^ 64 → s.threads k = some t → t.done = false → t.blocked = false →
-      SStep code os hw s (.glitch k r v) ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable, s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer⟩
+      SStep code os hw s (.glitch k r v) ⟨fun j => if j = k then some (t.set r v) else s.threads j, s.mem, s.durable,
+        s.stale, s.starts, s.quot, s.flushing, s.mapped, s.offer⟩
   | spec {s : SState} {k : Nat} {t : Thread} {sc : List SpecStep} {obs : List (Nat × Nat × Nat)} :
-      s.threads k = some t → t.done = false → t.blocked = false → Transient code hw (s.sampleOf hw k) s.starts t s.mem sc obs →
+      s.threads k = some t → t.done = false → t.blocked = false → Transient code hw (s.sampleOf hw k) s.starts t s.mem
+        sc obs →
       SStep code os hw s (.spec k sc obs) { s with quot := (lastQuot obs).getD s.quot }
   | outside {s : SState} {party a v : Nat} :
       v < 256 → SStep code os hw s (.outside party a v)
@@ -184,7 +207,8 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
   | sampled {s : SState} {src : Src} {v : Nat} :
       (hw.sampling = true ∨ (hw.specFollowsCode = false ∧
         ((∃ a, src = .mem a) ∨ (∃ j r, src = .reg j r) ∨ ∃ j, src = .flags j))) →
-      ((∀ j r, src = .reg j r → ∃ t, s.threads j = some t ∧ t.done = false) ∧ ∀ j, src = .flags j → ∃ t, s.threads j = some t ∧ t.done = false) →
+      ((∀ j r, src = .reg j r → ∃ t, s.threads j = some t ∧ t.done = false) ∧ ∀ j, src = .flags j → ∃ t, s.threads j =
+        some t ∧ t.done = false) →
       v < 2 ^ 64 → s.sampleOf hw 0 none src = some v →
       SStep code os hw s (.sampled src v) s
 
@@ -197,7 +221,9 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) →
       SStep code os hw s (.trap k)
         (let dm := drainAll k t.buf s.mem s.stale
-         ⟨fun j => (s.threads j).map fun u => { u with done := true, buf := if j = k then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
+         ⟨fun j => (s.threads j).map fun u => { u with
+            done := true, buf := if j = k then [] else u.buf,
+            reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
            dm.2, s.starts, (0, 0), s.flushing, s.mapped, []⟩)
   /-- An issued flush completes one word of its line: the eight aligned bytes at `a`, as memory holds them
       now, are written back to durable memory (a crash during a write-back may tear the line between words). -/
@@ -225,23 +251,31 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       (code t.rip = some (.xchg o r) ∨ code t.rip = some (.cmpxchg o r)) → 56 < t.addr o % 64 →
       SStep code os hw s (.trap k)
         (let dm := drainAll k t.buf s.mem s.stale
-         ⟨fun j => (s.threads j).map fun u => { u with done := true, buf := if j = k then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
+         ⟨fun j => (s.threads j).map fun u => { u with
+            done := true, buf := if j = k then [] else u.buf,
+            reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
            dm.2, s.starts, (0, 0), s.flushing, s.mapped, []⟩)
   | outsideOffer {s : SState} {k : Nat} {t : Thread} :
       s.threads k = some t → t.done = false → code t.rip = some .syscall →
       os.blocks (t.reg .rax) t.args = true →
       SStep code os hw s (.offer k (t.reg .rax)) { s with offer := (k, t.reg .rax) :: s.offer }
-  /-- Fetching at an address the image does not hold, or an instruction with no encoding on x86-64, traps as a faulting division does (`#UD`/`#PF`
-      under the default disposition: the trapping thread's older stores drained, every other thread's buffer kept, all registers but `rsp`, the flags
-      and the quotient cleared). For the fetching thread no `exec`, `flush`, transient or call step applies there (they demand an encodable
-      instruction or `syscall` at `rip`); steps of other threads and whole-machine steps (crash, fault, a register glitch where the hardware faults)
+  /-- Fetching at an address the image does not hold, or an instruction with no encoding on x86-64, traps as a faulting
+  division does (`#UD`/`#PF`
+      under the default disposition: the trapping thread's older stores drained, every other thread's buffer kept, all
+      registers but `rsp`, the flags
+      and the quotient cleared). For the fetching thread no `exec`, `flush`, transient or call step applies there (they
+      demand an encodable
+      instruction or `syscall` at `rip`); steps of other threads and whole-machine steps (crash, fault, a register
+      glitch where the hardware faults)
       still apply. -/
   | udTrap {s : SState} {k : Nat} {t : Thread} :
       s.threads k = some t → t.done = false → t.blocked = false →
       (code t.rip = none ∨ ∃ i, code t.rip = some i ∧ i.encodable = false) →
       SStep code os hw s (.trap k)
         (let dm := drainAll k t.buf s.mem s.stale
-         ⟨fun j => (s.threads j).map fun u => { u with done := true, buf := if j = k then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
+         ⟨fun j => (s.threads j).map fun u => { u with
+            done := true, buf := if j = k then [] else u.buf,
+            reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }, dm.1, s.durable,
            dm.2, s.starts, (0, 0), s.flushing, s.mapped, []⟩)
 
 end Gabbro.Core.S

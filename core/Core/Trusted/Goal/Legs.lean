@@ -35,7 +35,8 @@ public import Core.Trusted.Axiomatic.FlowB
   (a crash ends every cell and handle in A, B and S; the durable cell created again by the same domain, of the
   same kind and with a label the old one flows into, keeps its contents), the code each context begins with
   on S (`declare entry C L`) and the
-  domain changes the program may make (a switch clears every register). The language runs on both base machines itself: machine A executes the code operationally,
+  domain changes the program may make (a switch clears every register). The language runs on both base machines itself:
+  machine A executes the code operationally,
   machine B executes the same code as a set of event graphs, without A. Every leg is stated twice, once
   over A and once over B, so that an error in either machine shows against the other. The goal says, for every accepted
   program and every hardware choice the selected rows of the one catalogue (`catalogue`) admit: every run of A
@@ -55,7 +56,8 @@ public import Core.Trusted.Axiomatic.FlowB
   crash or a fault to one in which it takes a synchronising step, and on every fair chain of executions it
   synchronises, waits for the outside or ends; a program whose
   atomics are sequentially consistent and that reads no clock behaves in B as in A when the outside writes no
-  memory or the hardware is multi-copy atomic (sequential consistency); a program that reads no clock behaves the same on every hardware choice
+  memory or the hardware is multi-copy atomic (sequential consistency); a program that reads no clock behaves the same
+  on every hardware choice
   of the same confinement, hash, keyed hash, key store, crashes and kinds of faults (only durations and
   transient behaviour differ), in A and in B (in B unless only the
   new choice is multi-copy atomic, which every run of A is anyway); and a program that declares itself deterministic
@@ -129,14 +131,16 @@ public import Core.Trusted.Axiomatic.FlowB
   current reading of the processor, its package or its memory to another party; no other party changes a
   thread's registers, flags or instruction pointer, runs a handler in it, or ends one thread while the others
   run (a signal ends the whole program, which is a crash, `Hw.crashes`, that row 8 excludes, or is ignored;
-  threads end by the exit and stop calls, a trap or a crash); and its handling of a page takes time and leaves a footprint that
+  threads end by the exit and stop calls, a trap or a crash); and its handling of a page takes time and leaves a
+  footprint that
   depend on the page's address only; its time and its footprint in the
   caches on a call depend only on the call's number, the ranges it reads and fills and the addresses it stores
   to, its arguments and, under a contract that is not blind, every register of the caller (the host saves them
   on entry; a blind host saves and handles them in time and footprint independent of their values), the
   bytes it reads and,
   of an input, the answer and the bytes it stores, which S shows
-  a co-resident party, but not on the payload of an output nor on the answer of an input under a contract that states a blind path (`S.SysIO.blind`, contract
+  a co-resident party, but not on the payload of an output nor on the answer of an input under a contract that states a
+  blind path (`S.SysIO.blind`, contract
   `1` of the catalogue), where it also answers an output alike whatever its payload in the arguments, at
   the same view;
   the host backs the durable region with storage that reads zero at the program's first start and that
@@ -145,19 +149,24 @@ public import Core.Trusted.Axiomatic.FlowB
   domain, as ADR or eADR provide) (a store edited offline is no store of this contract);
   a call keeps the registers and the flags the contract says it keeps (`S.SysIO.keeps`; the generic contract
   keeps all but `rax`, `rcx` and `r11`, as Linux does on x86-64); a stop call completes before it
-  returns, and a revoke call closes its window before it returns zero; a fault of a division ends the program; a grant or share of an outside party is ordered after
+  returns, and a revoke call closes its window before it returns zero; a fault of a division ends the program; a grant
+  or share of an outside party is ordered after
   everything that party did before, as a host's mapping with its shootdown is), that every party reaching the
   program's memory is one the text declares (an outside party or a device: the platform has no other bus
-  master that reaches it), that a crash ends every window the host gave an outside party (the platform resets its memory protection and its devices with the program, and non-durable memory reads zero at every start, as a loader zeroes recycled pages), that a fault of the processor hits data only (the
+  master that reaches it), that a crash ends every window the host gave an outside party (the platform resets its memory
+  protection and its devices with the program, and non-durable memory reads zero at every start, as a loader zeroes
+  recycled pages), that a fault of the processor hits data only (the
   instruction pointer, the flags and the fetched code keep their values, `Hw.cpuFaults`), and on S that the
   processor's registers do not fault at all (`hwOkS` selects row 7, `reliableCompute`, for every program,
   `rowsOfS`: on S every access and every call goes through a register, so a fault there breaks memory safety
   against which no code defends; lockstep cores or hardened logic), that a fault of memory never changes the
-  code (the platform keeps the image intact, `Hw.faults`, and no party outside, confined or not, reaches it), and that it never changes the runtime's own
+  code (the platform keeps the image intact, `Hw.faults`, and no party outside, confined or not, reaches it), and that
+  it never changes the runtime's own
   bookkeeping either: which cells exist with which extent, generation, kind and label, which handles a context
   holds, which locks are held, and the return addresses of calls (the model keeps these outside of memory, so
   a memory fault hits only the data words of cells; the platform keeps them in memory a fault does not reach,
-  such as memory with error correction), that no party observes the platform physically beyond what the machines show (power
+  such as memory with error correction), that no party observes the platform physically beyond what the machines show
+  (power
   draw, electromagnetic emanation, probing of buses or memory, remanence of memory after power-off), that a
   device the text declares
   reaches memory coherently with the processors (a platform without coherent DMA is no platform of these rows),
@@ -165,12 +174,14 @@ public import Core.Trusted.Axiomatic.FlowB
   progress legs; the outside is otherwise free in all three machines. The legs
   treat the hardware's release functions as functions and nothing more: a declared release sends their value,
   and the one cryptographic assumption is that a keyed hash the hardware computes (`Hw.mac`, the same on A, B
-  and S, where it is a row of the target table: the processor's key store or the host's key service) reveals nothing of its data to the outside, whose keys the hardware generates and holds in its key
+  and S, where it is a row of the target table: the processor's key store or the host's key service) reveals nothing of
+  its data to the outside, whose keys the hardware generates and holds in its key
   store (`Hw.keyOf`) out of reach of every program, access and system call, and each of which hashes one data
   only (`CryptoHygiene`: an operation without a nonce is the one use of its key, so no released result is
   compared against another); a wrap (`wrap`, a row of the target table as well) puts the key under another
   key into its destination, and that the wrapped key reveals nothing of either key is an instantiation
-  duty of the platform (named with `PlatformOk`), not a predicate on `Hw`: A and B leave the destination's words as they are, as if the wrapped key were a value
+  duty of the platform (named with `PlatformOk`), not a predicate on `Hw`: A and B leave the destination's words as they
+  are, as if the wrapped key were a value
   independent of the key (a modelling choice, not part of the assumption: A and B leave the destination's
   words as they are, and no wrap goes into the durable range, so the hygiene legs forbid reading or
   read-modifying the destination's words back, or comparing such a word against a different word,
@@ -185,8 +196,10 @@ public import Core.Trusted.Axiomatic.FlowB
   verifier learns the attestation key of each start (as a TPM certifies a fresh attestation key under its
   persistent endorsement key, which no program reaches and which certifies only keys) is assumed of the
   platform that declares such a unit. A crash closes every channel to the outside, so a peer begins a new
-  session with the restarted program (the protocol legs walk each start anew). A microcode update a unit installs during a run changes no row: the
-  selected rows hold of the hardware before and after every update. The source that answers a declared random question (an entropy device
+  session with the restarted program (the protocol legs walk each start anew). A microcode update a unit installs during
+  a run changes no row: the
+  selected rows hold of the hardware before and after every update. The source that answers a declared random question
+  (an entropy device
   of the catalogue or the host's random service, under the host contract) draws each answer anew, independent
   of every earlier draw and of everything the outside chooses, with the weights the text declares for the
   question, answers each ask at most once (no second answer to an ask arrives), and shows the draw to no

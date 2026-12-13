@@ -61,13 +61,15 @@ def deviceQuestionsDisjoint (ps₁ ps₂ : List Nat) : Prop :=
 
 /-- The declarations of the text are well formed: every `declare` line of the header has a listed form, no
     device is declared for context `0` (which it would replace), no device context is an outside party or an
-    entry, context `0` is no outside party, every bound `p / r` is non-degenerate (an ending bound has `0 < p ≤ r`, a privacy factor has `0 < r ≤ p`, a
+    entry, context `0` is no outside party, every bound `p / r` is non-degenerate (an ending bound has `0 < p ≤ r`, a
+    privacy factor has `0 < r ≤ p`, a
 guessing bound has `p < r` with `0 < k`, a declared share is above zero), a bound on the time
     to end counts at least one step (none is no bound, and A, B and S read it alike), the
     weights of every random question add up to more than zero and number at most `2 ^ 64` (every draw a word),
     a guessing bound is declared only of a random question and a privacy bound only of one that is not
     random (whose answer the outside gives), no entry names an outside party (whose code
-    runs outside the program), two contexts share no entry line, no item is declared twice (`DeclLine.key`), the answers of a question with a
+    runs outside the program), two contexts share no entry line, no item is declared twice (`DeclLine.key`), the answers
+    of a question with a
     declared privacy or guessing bound carry a label above the lowest and one no outside party may read (so
     noninterference at the lowest level keeps them out of the time of every step and the shared cells a
     co-resident party probes, and at each party's clearance out of the memory that party reads: neither of
@@ -80,7 +82,8 @@ guessing bound has `p < r` with `0 < k`, a declared share is above zero), a boun
     after the header looks like a declaration (`declareLine`), except an assignment head. -/
 def DeclsWellFormed (text : String) : Prop :=
   (∀ d ∈ declsOf text, d.isSome = true) ∧
-    (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (deviceAsks dv = true → ps ≠ []) ∧ (∀ k, some (DeclLine.outside c k) ∉ declsOf text) ∧
+    (∀ dv c ps, some (DeclLine.device dv c ps) ∈ declsOf text → c ≠ 0 ∧ (deviceAsks dv = true → ps ≠ []) ∧ (∀ k, some
+      (DeclLine.outside c k) ∉ declsOf text) ∧
       ∀ l, some (DeclLine.entry c l) ∉ declsOf text) ∧
     (∀ dv₁ c₁ ps₁ dv₂ c₂ ps₂, some (DeclLine.device dv₁ c₁ ps₁) ∈ declsOf text →
       some (DeclLine.device dv₂ c₂ ps₂) ∈ declsOf text → (dv₁ ≠ dv₂ ∨ c₁ ≠ c₂) →

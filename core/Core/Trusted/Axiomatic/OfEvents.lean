@@ -6,7 +6,8 @@ public import Core.Trusted.Axiomatic.Consistent
   The event graph of a sequential interleaving. A run of a machine that executes one step at a time
   is a list of events; machine B reads it as a graph: events of one context are ordered by their
   position, a lock is handed from each release to the next acquire of the same lock a marked point to every later
-  requirement of it and a granted handle to every later event of its receiver, every event to a later crash and a crash to every later event, a free
+  requirement of it and a granted handle to every later event of its receiver, every event to a later crash and a crash
+  to every later event, a free
   to every later allocation that reuses its memory, a question to every later answer to it, a wait for a
   lock to every later wait for it (taking a ticket is an atomic read-modify-write of the ticket counter), and
   every other
@@ -35,7 +36,8 @@ def canonicalHandoff (event : Nat → Option Ev) : Nat → Nat → Prop :=
     (∃ c d h a e, event i = some (.grant c d h a) ∧ event j = some e ∧ e.ctx = d) ∨
     ((∃ e, event i = some e) ∧ event j = some .crash) ∨
     (∃ c d h e, event i = some (.share c d h) ∧ event j = some e ∧ e.ctx = d) ∨
-    (∃ (c : Ctx) (h : Handle) (d sz a : Nat) (c2 : Ctx) (b s g o l : Nat) (k : CellKind) (p du : Nat) (ly : (Nat → Option (Nat × Nat))),
+    (∃ (c : Ctx) (h : Handle) (d sz a : Nat) (c2 : Ctx) (b s g o l : Nat) (k : CellKind) (p du : Nat) (ly : (Nat →
+      Option (Nat × Nat))),
       event i = some (.free c h d) ∧ a < i ∧
       (∃ (c' : Ctx) (o' l' : Nat) (k' : CellKind) (p' d' : Nat) (ly' : (Nat → Option (Nat × Nat))),
         event a = some (.alloc c' h.base sz h.gen o' l' k' p' d' ly') ∧

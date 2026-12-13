@@ -78,7 +78,8 @@ def Shadow.applyFaults (x : Execution) (upto : Nat) (sh : Shadow Nat) : Shadow N
 
 /-- `clearFor` at an emitting step: an allocation that failed zeroes nothing, so only an event that
     allocates or erases clears. -/
-noncomputable def ShadowVisits.clearForEv (x : Execution) (idx dm : Nat) (sh : Shadow Nat) (e : Ev) (ins : Instr) (t t' : TCtl) :
+noncomputable def ShadowVisits.clearForEv (x : Execution) (idx dm : Nat) (sh : Shadow Nat) (e : Ev) (ins : Instr) (t t'
+  : TCtl) :
     Shadow Nat :=
   match e with
   | .alloc .. => ShadowVisits.clearFor x idx dm sh ins t t'
@@ -95,7 +96,8 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       t.owed = none → code.instr t.pc = some ins → Silent x hw.hash c (nextIndex x evs) (t.atJoin code.joinAt) ins t' →
       x.DomainAt c (nextIndex x evs) dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
-        (ShadowVisits.clearFor x (nextIndex x evs) dm ((Shadow.applyFaults x (nextIndex x evs) sh).step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
+        (ShadowVisits.clearFor x (nextIndex x evs) dm ((Shadow.applyFaults x (nextIndex x evs) sh).step t.pc ins
+          (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
           (ins.memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64)) ins t t')
         evs u sh' rest →
       ShadowVisits x code hw c t sh evs u sh' rest
@@ -104,7 +106,8 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       t.owed = none → code.instr t.pc = some ins →
       Emits x hw (fun ins' => hw.dur ins' w (t.view ins')) c i (t.atJoin code.joinAt) ins e t' → x.DomainAt c i dm →
       ShadowVisits x code hw c { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
-        (ShadowVisits.clearForEv x i dm ((Shadow.applyFaults x i sh).step t.pc ins (code.joinAt t.pc) t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
+        (ShadowVisits.clearForEv x i dm ((Shadow.applyFaults x i sh).step t.pc ins (code.joinAt t.pc) t'.lab (fun m =>
+          ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
           (ins.memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64)) e ins t t')
         evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, e) :: evs) u sh' rest
@@ -114,7 +117,8 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       ShadowVisits x code hw c t sh ((i, .tick c (hw.dur p.ins p.w p.view)) :: evs) u sh' rest
   | touch {t u : TCtl} {sh sh' : Shadow Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
       t.owed = some p → p.ticked = true → ShadowVisits x code hw c { t with owed := none } sh evs u sh' rest →
-      ShadowVisits x code hw c t sh ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) u sh' rest
+      ShadowVisits x code hw c t sh ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) u sh'
+        rest
   | spec {t u : TCtl} {sh sh' : Shadow Nat} {i pc n w ds : Nat} {sc : List TChoice} {evs rest : List (Nat × Ev)}
       (dm : Nat) :
       t.owed = none → x.DomainAt c i dm → pc = t.pc →
@@ -152,7 +156,8 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
     ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, e) :: rest) → u.owed = none →
     code.instr u.pc = some ins → Emits x hw (fun ins' => hw.dur ins' w (u.view ins')) c i u ins e t' →
     match ins with
-    | .send qid payload label ch released _ => Flows ((sh.at u.pc).sendLab qid payload label released (u.rel payload)) ch
+    | .send qid payload label ch released _ => Flows ((sh.at u.pc).sendLab qid payload label released (u.rel payload))
+      ch
     | .ask _ => ((sh.at u.pc).course ||| (sh.at u.pc).inLab ins) = 0
     | .alloc _ _ label .. => Flows ((sh.at u.pc).inLab ins) label
     | .allocS _ _ _ label .. => Flows ((sh.at u.pc).inLab ins) label

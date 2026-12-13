@@ -6,17 +6,28 @@ public import Core.Trusted.Axiomatic.Liveness
 public import Core.Trusted.Platform.Hardware
 
 /-
-  Noninterference over machine B, for every observer level `ℓ`. The observer at level `ℓ` is all outside parties whose clearance is
-  at most `ℓ`, together. It sees, each with the time at which it happens: every send on a channel up to `ℓ` that is not a declared
-  release (declared for a context and a channel; a merely marked send is seen), every question to the outside, every change to a
-  cell it can read, or to memory it can read later before it is overwritten (a write, a creation, an erasure, the end of its life, a
-  making read-only, a wrap into it, which leaves the cell's words as they are, the wrapped key revealing nothing of the key), every
-  word of such a cell the program reads, and every handle passed to one of its parties. Its contexts in domains of level at most `ℓ`
-  belong to it too: it sees every value and clock they read. It can read a cell when one of its parties holds a handle to it at some
-  event, and every cell when one is unconfined. An observation or input is timed by the wall clock, since every domain may delay
-  every other and an outside party times an arrival by its own clock; a read or clock of a context is timed in its domain.
-  What enters from outside is an answer, a write of an outside party, and a crash or fault of memory; an answer above `ℓ` and a
-  write into a cell above `ℓ` are secret at `ℓ`. A set of executions is noninterferent at `ℓ` when every execution is matched by one
+  Noninterference over machine B, for every observer level `ℓ`. The observer at level `ℓ` is all outside parties whose
+  clearance is
+  at most `ℓ`, together. It sees, each with the time at which it happens: every send on a channel up to `ℓ` that is not
+  a declared
+  release (declared for a context and a channel; a merely marked send is seen), every question to the outside, every
+  change to a
+  cell it can read, or to memory it can read later before it is overwritten (a write, a creation, an erasure, the end of
+  its life, a
+  making read-only, a wrap into it, which leaves the cell's words as they are, the wrapped key revealing nothing of the
+  key), every
+  word of such a cell the program reads, and every handle passed to one of its parties. Its contexts in domains of level
+  at most `ℓ`
+  belong to it too: it sees every value and clock they read. It can read a cell when one of its parties holds a handle
+  to it at some
+  event, and every cell when one is unconfined. An observation or input is timed by the wall clock, since every domain
+  may delay
+  every other and an outside party times an arrival by its own clock; a read or clock of a context is timed in its
+  domain.
+  What enters from outside is an answer, a write of an outside party, and a crash or fault of memory; an answer above
+  `ℓ` and a
+  write into a cell above `ℓ` are secret at `ℓ`. A set of executions is noninterferent at `ℓ` when every execution is
+  matched by one
   whose secrets are all zero, with the same inputs, touches, timed observations and shared cells, as over A.
 -/
 
@@ -110,13 +121,16 @@ def Execution.LocAbove (x : Execution) (i l ℓ : Nat) : Prop :=
 open Classical in
 /-- The time of event `i` in its own domain: the durations of ticks up to its tick charged to its domain
     (`domainAtDet`) when time-partitioned (`isolated`), else the wall time. -/
-noncomputable def Execution.timeAt (x : Execution) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (i : Nat) : Nat :=
+noncomputable def Execution.timeAt (x : Execution) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (i : Nat) :
+  Nat :=
   match x.event i with
   | none => 0
   | some e =>
-    let m := if e.hasTick then (((List.range x.size).filter fun j => i ≤ j ∧ ((x.event j).bind Ev.tickOf).any fun p => p.1 = e.ctx).head?.map (· + 1)).getD i else i
+    let m := if e.hasTick then (((List.range x.size).filter fun j => i ≤ j ∧ ((x.event j).bind Ev.tickOf).any fun p =>
+      p.1 = e.ctx).head?.map (· + 1)).getD i else i
     if isolated (x.domainAtDet e.ctx i) = false then wall (x.timelineBefore m)
-    else (((List.range m).filter fun j => decide (∃ f, x.event j = some f ∧ x.domainAtDet f.ctx j = x.domainAtDet e.ctx i)).map x.durAt).sum
+    else (((List.range m).filter fun j => decide (∃ f, x.event j = some f ∧ x.domainAtDet f.ctx j = x.domainAtDet e.ctx
+      i)).map x.durAt).sum
 
 open Classical in
 /-- What the observer at `ℓ` sees of an event, under the declared releases: a write is seen where the
@@ -214,7 +228,8 @@ noncomputable def Execution.lowOutputs (x : Execution) (hw : Hw) (outside conf :
 
 /-- The inputs at level `ℓ` with their times, in the order of the events: a matching run must let them
     arrive when they arrived, so it cannot hide a timing leak behind a later input. -/
-noncomputable def Execution.lowInputs (x : Execution) (outside : Ctx → Bool) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (ℓ : Nat) :
+noncomputable def Execution.lowInputs (x : Execution) (outside : Ctx → Bool) (wall : List (Ctx × Nat) → Nat) (isolated :
+  Nat → Bool) (ℓ : Nat) :
     List (Input × Nat) :=
   (List.range x.size).filterMap fun i => (x.inputOf outside ℓ i (x.event i)).map fun o => (o, x.wallAt wall i)
 
@@ -231,8 +246,10 @@ def Execution.truncate (x : Execution) (j : Nat) : Execution := { x with size :=
 open Classical in
 /-- What a scheduler sees of `x` over `E`: changes of the contexts that can add an event, with the times the
     observer at `ℓ` sees, as `sharedSeen` counts timing-cell changes; stretches with no change are single entries. -/
-noncomputable def Execution.enabledChangesB (x : Execution) (E : Execution → Prop) (outside : Ctx → Bool) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (level : Nat → Nat) (ℓ : Nat) : List ((Ctx → Prop) × Nat) :=
-  changesB ((List.range (x.size + 1)).map fun j => ((fun c => outside c = false ∧ EnabledB E (x.truncate j) c), x.obsTime wall isolated level ℓ j))
+noncomputable def Execution.enabledChangesB (x : Execution) (E : Execution → Prop) (outside : Ctx → Bool) (wall : List
+  (Ctx × Nat) → Nat) (isolated : Nat → Bool) (level : Nat → Nat) (ℓ : Nat) : List ((Ctx → Prop) × Nat) :=
+  changesB ((List.range (x.size + 1)).map fun j => ((fun c => outside c = false ∧ EnabledB E (x.truncate j) c),
+    x.obsTime wall isolated level ℓ j))
 
 /-- `E` is noninterferent at `ℓ`: every execution is matched by a secret-free one with the same timed inputs,
     touches, transient starts, observations, shared cells and enabled changes, with no event-count condition;
@@ -240,15 +257,24 @@ noncomputable def Execution.enabledChangesB (x : Execution) (E : Execution → P
 def NoninterferentAt (E : Execution → Prop) (hw : Hw) (outside conf : Ctx → Bool) (clearance : Ctx → Nat)
     (release : Ctx → Nat → Bool) (level : Nat → Nat) (isolated shared : Nat → Bool)
     (wall : List (Ctx × Nat) → Nat) (ℓ : Nat) : Prop :=
-  ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside ℓ ∧ x'.lowInputs outside wall isolated ℓ = x.lowInputs outside wall isolated ℓ ∧ x'.noiseList = x.noiseList ∧
-    x'.lowOutputs hw outside conf clearance release level isolated ℓ = x.lowOutputs hw outside conf clearance release level isolated ℓ ∧
-    x'.sharedSeen shared wall = x.sharedSeen shared wall ∧ x'.enabledChangesB E outside wall isolated level ℓ = x.enabledChangesB E outside wall isolated level ℓ ∧
-    (∀ z, E z → x.Extends z → ∃ z', E z' ∧ x'.Extends z' ∧ z'.SecretsZero outside ℓ ∧ z'.lowInputs outside wall isolated ℓ = z.lowInputs outside wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
-      z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release level isolated ℓ ∧
-      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall isolated level ℓ = z.enabledChangesB E outside wall isolated level ℓ) ∧
-    (∀ z', E z' → x'.Extends z' → ∃ z, E z ∧ x.Extends z ∧ z'.lowInputs outside wall isolated ℓ = z.lowInputs outside wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
-      z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release level isolated ℓ ∧
-      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall isolated level ℓ = z.enabledChangesB E outside wall isolated level ℓ)
+  ∀ x, E x → ∃ x', E x' ∧ x'.SecretsZero outside ℓ ∧ x'.lowInputs outside wall isolated ℓ = x.lowInputs outside wall
+    isolated ℓ ∧ x'.noiseList = x.noiseList ∧
+    x'.lowOutputs hw outside conf clearance release level isolated ℓ = x.lowOutputs hw outside conf clearance release
+      level isolated ℓ ∧
+    x'.sharedSeen shared wall = x.sharedSeen shared wall ∧ x'.enabledChangesB E outside wall isolated level ℓ =
+      x.enabledChangesB E outside wall isolated level ℓ ∧
+    (∀ z, E z → x.Extends z → ∃ z', E z' ∧ x'.Extends z' ∧ z'.SecretsZero outside ℓ ∧ z'.lowInputs outside wall isolated
+      ℓ = z.lowInputs outside wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
+      z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release
+        level isolated ℓ ∧
+      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall isolated level ℓ =
+        z.enabledChangesB E outside wall isolated level ℓ) ∧
+    (∀ z', E z' → x'.Extends z' → ∃ z, E z ∧ x.Extends z ∧ z'.lowInputs outside wall isolated ℓ = z.lowInputs outside
+      wall isolated ℓ ∧ z'.noiseList = z.noiseList ∧
+      z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release
+        level isolated ℓ ∧
+      z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall isolated level ℓ =
+        z.enabledChangesB E outside wall isolated level ℓ)
 
 /-- Releases are declared: every send marked as a release goes on a channel on which its context may release. -/
 def Execution.ReleasesDeclared (x : Execution) (release : Ctx → Nat → Bool) : Prop :=

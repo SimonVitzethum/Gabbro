@@ -6,6 +6,7 @@
 module
 public import Core.Waechter.RootImports
 public import Core.Trusted.Event
+public import Core.Trusted.Ref.MachineBase
 public import Core.Trusted.Machine
 public import Core.Trusted.Decl.StepEffect
 public import Core.Trusted.Decl.Form
@@ -166,6 +167,8 @@ public import Core.Trusted.Runs.OnS
 public import Core.Trusted.Goal.Legs
 public import Core.Trusted.Goal.Legs2
 public import Core.Trusted.Goal.LegsS
+public import Core.Trusted.Goal.StatementBase
+public import Core.Trusted.Goal.StatementNonVacuous
 public import Core.Trusted.Goal.Statement
 public import Core.Trusted.Platform.S.Machine
 public import Core.Trusted.Platform.S.Trace
@@ -225,7 +228,7 @@ public import Core.Trusted.Decl.Inventory
 public import Core.Trusted.Decl.WellFormed
 
 
-public import Core.Trusted.Reach
+public import Core.Trusted.Ref.Reach
 public import Core.Trusted.RunGuarantees
 public import Core.Trusted.Proofs.Ref.TextbookProofs
 public import Core.Trusted.Proofs.Ref.TextbookSatisfiable

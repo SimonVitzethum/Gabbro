@@ -181,7 +181,8 @@ def monitorProgram (normalDom secureDom : Nat) : List Instr :=
     interrupt, read with acquire order), clears it, forces the guest out (`preempt`: the guest ends between two
     of its instructions, whatever it runs, and its handles pass to this unit), waits for the exit to complete,
     grants every handle it took back to the driver's context (word `1`), so no cell of the guest is parked in
-    a unit that never ends, and reports the exit (word `0` set to three). A guest that ended by itself is forced out as well, which
+    a unit that never ends, and reports the exit (word `0` set to three). A guest that ended by itself is forced out as
+    well, which
     changes nothing. A context starts at most once per start of the machine, so each entry starts a fresh
     context the driver names, which resumes from the guest state saved in memory, as an entry loads the guest
     state a hypervisor saved. The unit holds one handle of its own, its descriptor (index `0`): the row of the
