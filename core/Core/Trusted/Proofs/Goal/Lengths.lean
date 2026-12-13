@@ -48,7 +48,8 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
-    faults := false, crashes := false } with hhdef
+    faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
+    persistAtomic8 := true } with hhdef
   set hw : S.SHw := { S.shwZero with
     hash := h.hash, mac := h.mac, keyOf := h.keyOf,
     retAddr := fun i => i % 2 ^ 32, doit := true, fixedFreq := true, valPrefetch := false,
@@ -61,11 +62,17 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
       (S.SInstr.movRI .rax 1, none)]⟩ } with hMdef
   have htext : rowsOfText "declare dataindependent\n" = [5] := rfl
   have hcode0 : (M.code "declare dataindependent\n").instr = fun _ => none := rfl
-  have hmac : ¬ ∃ pc r k d pu, (M.code "declare dataindependent\n").instr pc =
-      some (.mac r k d pu) := by
-    rintro ⟨pc, r, k, d, pu, hpc⟩
-    rw [hcode0] at hpc
-    cases hpc
+  have hmac : ¬ ((∃ pc r k d pu, (M.code "declare dataindependent\n").instr pc =
+        some (.mac r k d pu)) ∨
+      (∃ pc k n pu al, (M.code "declare dataindependent\n").instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code "declare dataindependent\n").instr pc = some (.wrap k d)) ∨
+      (∃ pc k sz lb pu ly ex, (M.code "declare dataindependent\n").instr pc =
+        some (.alloc k sz lb 1 pu ly ex)) ∨
+      ∃ pc k st sz lb pu ly ex, (M.code "declare dataindependent\n").instr pc =
+        some (.allocS k st sz lb 1 pu ly ex)) := by
+    rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
+      ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
+      rw [hcode0] at hpc <;> cases hpc
   have hct : ¬ ∃ pc r a b, (M.code "declare dataindependent\n").instr pc =
       some (.ctEq r a b) := by
     rintro ⟨pc, r, a, b, hpc⟩
@@ -97,7 +104,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
   refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i hi
     rw [hrowsS] at hi
-    simp only [List.mem_cons, List.mem_singleton] at hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl
     · show h.cpuFaults = false
       rfl
@@ -158,7 +165,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     · intro hc
       obtain ⟨i, hi, hm, -⟩ := hc
       rw [hrowsS] at hi
-      simp only [List.mem_cons, List.mem_singleton] at hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl <;> exact absurd hm (by omega)
 
 end Gabbro.Core.Goal
