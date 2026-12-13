@@ -182,13 +182,17 @@ def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CE
    ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept { d with
      outside := fun c => d.outside c || deviceCtx p c } i r,
    Gabbro.Core.Ref.CrashScoped (durableOfText p) d.outside i r, Gabbro.Core.Ref.SwitchesDeclared d i r]
-/-- The legs of A that hold by the construction of the machine: newest-answer (1, as B's 5), constant time
-    (9, the `compare` row), faithful events and real reads-from (17, 26), disjointness (19, as B's 3) and
-    exclusive locks (20, as B's 17: an acquisition needs a free lock). -/
-def aBuiltIn : List Nat := [1, 9, 17, 19, 20, 26]
+/-- The legs of A that hold by the construction of the machine: constant time (9, the `compare` row),
+    faithful events and real reads-from (17, 26), disjointness (19, as B's 3) and exclusive locks
+    (20, as B's 17: an acquisition needs a free lock). Newest-answer (1, as B's 5) is not among them:
+    an effect citing a question with no answer received cites the phantom (`authMsg`, payload
+    `2 ^ 64`), which no receipt carries, so a refused program whose effect names an unanswered
+    question breaks leg 1 (and B's leg 5 at the phantom index) visibly. -/
+def aBuiltIn : List Nat := [9, 17, 19, 20, 26]
 /-- The legs of B that hold by `ExecutionOf`: well-formedness, disjoint cells, exclusive locks and real
-    reads-from (0, 3, 17, 18), constant time (10, the `compare` row), newest answer (5). -/
-def bBuiltIn : List Nat := [0, 3, 5, 10, 17, 18]
+    reads-from (0, 3, 17, 18), constant time (10, the `compare` row). Newest answer (5) is not among
+    them, as A's leg 1 (see `aBuiltIn`). -/
+def bBuiltIn : List Nat := [0, 3, 10, 17, 18]
 /-- The legs of B for program `p` on the execution `x`, one by one. -/
 def CodeModel.BList (M : CodeModel) (p : String) (hw : Hw) (x : Execution) : List Prop :=
   let d := M.decl p
