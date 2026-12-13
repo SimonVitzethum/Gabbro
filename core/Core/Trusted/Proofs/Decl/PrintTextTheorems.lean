@@ -245,13 +245,31 @@ theorem contains_printStmt_false {t : Stmt} (ht : StmtTextOk t) {c : Char} (hc :
     · exact absurd h hsp
     · exact absurd hc ((ht.2 w hw).2 c hcw)
 
+/-- Every character of a printed line is a word character or a separator. -/
+theorem all_wordSep_printStmt {t : Stmt} (ht : StmtTextOk t) :
+    (joinWords (printStmt t)).all (fun ch => isWordChar ch || isSepChar ch) = true := by
+  rw [List.all_eq_true]
+  intro c hc
+  rcases mem_joinWords hc with rfl | ⟨w, hw, hcw⟩
+  · rfl
+  · have hword : isWordChar c = true := by
+      cases h : isWordChar c with
+      | true => rfl
+      | false =>
+        have hwsep : wordSep c = true := by
+          show (!isWordChar c) = true
+          simp only [h, Bool.not_false]
+        exact absurd hwsep ((ht.2 w hw).2 c hcw)
+    simp only [hword, Bool.true_or]
+
 /-- A printed line reads as its instruction form: it has no brace and no `=`. -/
 theorem classifyLine_printStmt {t : Stmt} (ht : StmtTextOk t) :
     classifyLine (joinWords (printStmt t)) = .atom t := by
   have h1 := contains_printStmt_false ht (c := '{') rfl (char_ne_of_toNat_ne (by decide))
   have h2 := contains_printStmt_false ht (c := '}') rfl (char_ne_of_toNat_ne (by decide))
   have h3 := contains_printStmt_false ht (c := '=') rfl (char_ne_of_toNat_ne (by decide))
-  simp only [classifyLine, h1, h2, h3, Bool.or_false, Bool.false_eq_true, ↓reduceIte,
+  have hall := all_wordSep_printStmt ht
+  simp only [classifyLine, h1, h2, h3, hall, Bool.or_false, Bool.false_eq_true, ↓reduceIte,
     parseLine_printStmt ht]
 
 /-- A prefix of a list of ones sums to its length. -/
@@ -372,10 +390,10 @@ theorem elaborateText_printText_instr {ss : List Stmt} (hss : ∀ s ∈ ss, Stmt
   subst hseq
   exact elaborateText_atoms hforms hs
 
-/-- Decoding a printed line elaborates its form. -/
-theorem decodeLine_printStmt {s : Stmt} (hs : StmtTextOk s) (names : List (List Char)) :
-    decodeLine names (joinWords (printStmt s)) = some (elaborateStmt names s) := by
-  simp only [decodeLine, parseLine_printStmt hs, Option.map_some]
+/-- Parsing and elaborating a printed line, without placement, gives the instruction of its form. -/
+theorem parseElaborate_printStmt {s : Stmt} (hs : StmtTextOk s) (names : List (List Char)) :
+    (parseLine (joinWords (printStmt s))).map (elaborateStmt names) = some (elaborateStmt names s) := by
+  simp only [parseLine_printStmt hs, Option.map_some]
 
 
 end Gabbro.Core.Ref
