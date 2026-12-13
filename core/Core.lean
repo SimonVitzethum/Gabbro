@@ -153,6 +153,7 @@ public import Core.Trusted.Proofs.Ideal.TransportA
 public import Core.Trusted.Proofs.Ideal.TransportStep
 public import Core.Trusted.Proofs.Ideal.TransportStep2
 public import Core.Trusted.Proofs.Ideal.LawfulB
+public import Core.Trusted.Proofs.Ideal.LawfulBMid
 public import Core.Trusted.Proofs.Ideal.LawfulS
 public import Core.Trusted.Proofs.Ideal.LawfulS2
 public import Core.Trusted.Proofs.Ideal.Equiv
@@ -292,6 +293,9 @@ public import Core.Trusted.Proofs.Runs.SecureAIsolatedC
 public import Core.Trusted.Proofs.Runs.SecureAEndReach
 public import Core.Trusted.Proofs.Runs.SecureAEndSteps
 public import Core.Trusted.Proofs.Runs.SecureAEndEnabled
+public import Core.Trusted.Proofs.Runs.SecureAEndEvents
+public import Core.Trusted.Proofs.Runs.SecureAEndTail
+public import Core.Trusted.Proofs.Runs.SecureAEndObs
 public import Core.Trusted.Proofs.Runs.SecureAEnd
 public import Core.Trusted.Proofs.K3.Text
 public import Core.Trusted.Proofs.K3.TextCode
@@ -300,5 +304,7 @@ public import Core.Trusted.Proofs.K3.Witnesses
 public import Core.Trusted.Proofs.K3.ImageS
 public import Core.Trusted.Proofs.K3.RunsS
 public import Core.Trusted.Proofs.K3.RunsLegsS
+public import Core.Trusted.Proofs.K3.TaintS
+public import Core.Trusted.Proofs.K3.FlowS
 
 #check_core
