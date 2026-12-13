@@ -64,6 +64,38 @@ theorem reached_inv {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
         exact hw1
       · exact (s_step_class hos hhw hw1 hstep).1
 
+/-- The view of a present event is present. -/
+theorem viewS_some_exists (img : S.SImage) (ℓ : Nat) (e : S.SEv) :
+    ∃ x, S.viewS img ℓ (some e) = some x := by
+  cases e with
+  | exec k _ => exact ⟨SEv.exec k 0, rfl⟩
+  | drain k _ => exact ⟨SEv.drain k ⟨0, []⟩, rfl⟩
+  | call k n args r ps =>
+      simp only [S.viewS]
+      split
+      · exact ⟨SEv.call k 0 [] r ps, rfl⟩
+      · split
+        · exact ⟨SEv.call k 0 ((img.io.input n args).toList) r ps, rfl⟩
+        · exact ⟨SEv.call k 0 ((img.io.input n args).toList) 0
+            (ps.map fun p => ⟨p.addr, []⟩), rfl⟩
+  | flush k _ => exact ⟨SEv.flush k 0, rfl⟩
+  | evict w => exact ⟨SEv.evict w, rfl⟩
+  | crash => exact ⟨SEv.crash, rfl⟩
+  | fault a v => exact ⟨SEv.fault a v, rfl⟩
+  | glitch k r v => exact ⟨SEv.glitch k r v, rfl⟩
+  | spec k sc _ => exact ⟨SEv.spec k sc [], rfl⟩
+  | outside party a v =>
+      simp only [S.viewS]
+      split
+      · exact ⟨SEv.outside party a v, rfl⟩
+      · exact ⟨SEv.outside party a 0, rfl⟩
+  | outsideRead party a => exact ⟨SEv.outsideRead party a, rfl⟩
+  | sampled src _ => exact ⟨SEv.sampled src 0, rfl⟩
+  | trap k => exact ⟨SEv.exec k 0, rfl⟩
+  | flushDone k _ => exact ⟨SEv.flushDone k 0, rfl⟩
+  | wait k => exact ⟨SEv.wait k, rfl⟩
+  | offer k n => exact ⟨SEv.offer k n, rfl⟩
+
 /-- Two valid adversaries blind to each other pick literally alike on a common reached history. -/
 theorem coupling {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     (hhw : M0.hwOkS p0 hw) {ℓ : Nat} {A A' : S.SAdversary}
@@ -94,19 +126,14 @@ theorem coupling {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     rcases hstep'_cases with ⟨hwait2, hstate2⟩ | ⟨e', hevent2, hstep2⟩
   · exact Prod.ext (hwait1.trans hwait2.symm) (hstate1.trans hstate2.symm)
   · rw [hwait1, hevent2] at hview
-    have hsome : ∃ x, S.viewS (M0.simage p0) ℓ (some e') = some x := by
-      clear hview
-      cases e' <;> simp only [S.viewS] <;> try split <;>
-        exact ⟨(S.viewS (M0.simage p0) ℓ (some e')).getD SEv.crash, rfl⟩
-    obtain ⟨x, hx⟩ := hsome
-    rw [hx] at hview
+    obtain ⟨x, hx⟩ := viewS_some_exists (M0.simage p0) ℓ e'
+    have hnone : S.viewS (M0.simage p0) ℓ none = none := rfl
+    rw [hnone, hx] at hview
     cases hview
   · rw [hevent1, hwait2] at hview
-    have hsome : ∃ x, S.viewS (M0.simage p0) ℓ (some e) = some x := by
-      clear hview
-      cases e <;> simp only [S.viewS] <;> try split <;> refine ⟨_, ?_⟩ <;> rfl
-    obtain ⟨x, hx⟩ := hsome
-    rw [hx] at hview
+    obtain ⟨x, hx⟩ := viewS_some_exists (M0.simage p0) ℓ e
+    have hnone : S.viewS (M0.simage p0) ℓ none = none := rfl
+    rw [hx, hnone] at hview
     cases hview
   · rw [hevent1, hevent2] at hview
     have hveq := viewS_inj hos hhw hinv hstep1 hstep2 hview
