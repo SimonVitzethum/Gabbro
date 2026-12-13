@@ -93,7 +93,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             (0 :: List.filter (fun d => !Releases (impl M0 p0 h) d
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown)) [])
             s [] s :=
-          IRun.nil s (by
+          IRun.nil (M := impl M0 p0 h) (E := fun c => ¬ Done (impl M0 p0 h) c s) s (by
             intro c hcmem
             have hc0 : c = 0 := List.mem_singleton.mp hcmem
             subst hc0
@@ -140,32 +140,27 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           have eL : (((some sendLabel :: acc) ++ [some jumpLabel]).filter
                 (impl M0 p0 h).shown) ++ obs' =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++ obs' := by
-            have step1 : ((some sendLabel :: (acc ++ [some jumpLabel])).filter
+            have stepA : (((some sendLabel :: acc) ++ [some jumpLabel]).filter
                   (impl M0 p0 h).shown) =
-                some sendLabel :: ((acc ++ [some jumpLabel]).filter (impl M0 p0 h).shown) :=
-              List.filter_cons_of_pos impl_shown_send
-            have step2 : ((some sendLabel :: acc).filter (impl M0 p0 h).shown) =
-                some sendLabel :: (acc.filter (impl M0 p0 h).shown) :=
-              List.filter_cons_of_pos impl_shown_send
-            have step3 : ((some jumpLabel :: []).filter (impl M0 p0 h).shown) = [] :=
-              List.filter_cons_of_neg impl_shown_jump
-            rw [step1, step2, List.filter_append, step3, List.append_nil]
+                ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
+                  ([some jumpLabel].filter (impl M0 p0 h).shown) :=
+              List.filter_append
+            have stepB : ([some jumpLabel].filter (impl M0 p0 h).shown) = [] :=
+              List.filter_cons_of_neg (by rw [impl_shown_jump]; exact Bool.false_ne_true)
+            rw [stepA, stepB, List.append_nil]
           have eR : (((some sendLabel :: acc) ++ (some jumpLabel :: ls)).filter
                 (impl M0 p0 h).shown) =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (ls.filter (impl M0 p0 h).shown) := by
-            have step1 : ((some sendLabel :: (acc ++ (some jumpLabel :: ls))).filter
+            have stepA : (((some sendLabel :: acc) ++ (some jumpLabel :: ls)).filter
                   (impl M0 p0 h).shown) =
-                some sendLabel :: ((acc ++ (some jumpLabel :: ls)).filter
-                  (impl M0 p0 h).shown) :=
-              List.filter_cons_of_pos impl_shown_send
-            have step2 : ((some sendLabel :: acc).filter (impl M0 p0 h).shown) =
-                some sendLabel :: (acc.filter (impl M0 p0 h).shown) :=
-              List.filter_cons_of_pos impl_shown_send
-            have step3 : ((some jumpLabel :: ls).filter (impl M0 p0 h).shown) =
+                ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
+                  ((some jumpLabel :: ls).filter (impl M0 p0 h).shown) :=
+              List.filter_append
+            have stepB : ((some jumpLabel :: ls).filter (impl M0 p0 h).shown) =
                 (ls.filter (impl M0 p0 h).shown) :=
-              List.filter_cons_of_neg impl_shown_jump
-            rw [step1, step2, List.filter_append, step3, List.cons_append]
+              List.filter_cons_of_neg (by rw [impl_shown_jump]; exact Bool.false_ne_true)
+            rw [stepA, stepB]
           rw [eL, eR]
           exact hoist_append_left hhoist'
         · -- receive stands in the unit
@@ -189,11 +184,14 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           have hlenN' : ((some sendLabel :: (acc ++ [some (.env (.recv 0 m), false)])) ++ ls).length = N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
-          have hres := ih hup1 hu0 hu' hpcu hlenN' hpathrest
+          obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+            ih hup1 hu0 hu' hpcu hlenN' hpathrest
           have heq : ((some sendLabel :: (acc ++ [some (.env (.recv 0 m), false)])) ++ ls) =
               ((some sendLabel :: acc) ++ (some (.env (.recv 0 m), false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
-          exact heq ▸ hres
+          refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
+          rw [← heq]
+          exact hhoist'
         · -- crash: suspended beginning, then the crash releases
           have hlenlt : ls.length < N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN
@@ -210,22 +208,18 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (([some (.env .crash, false)]).filter (impl M0 p0 h).shown ++
                   (ls.filter (impl M0 p0 h).shown)) := by
-            have step1 : ((some sendLabel ::
-                (acc ++ (some (.env .crash, false) :: ls))).filter (impl M0 p0 h).shown) =
-                some sendLabel :: ((acc ++ (some (.env .crash, false) :: ls)).filter
-                  (impl M0 p0 h).shown) :=
-              List.filter_cons_of_pos impl_shown_send
-            have step2 : ((some sendLabel :: acc).filter (impl M0 p0 h).shown) =
-                some sendLabel :: (acc.filter (impl M0 p0 h).shown) :=
-              List.filter_cons_of_pos impl_shown_send
-            have step3 : ((some (.env .crash, false) :: ls).filter (impl M0 p0 h).shown) =
+            have stepA : (((some sendLabel :: acc) ++
+                  (some (.env .crash, false) :: ls)).filter (impl M0 p0 h).shown) =
+                ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
+                  ((some (.env .crash, false) :: ls).filter (impl M0 p0 h).shown) :=
+              List.filter_append
+            have stepB : ((some (.env .crash, false) :: ls).filter (impl M0 p0 h).shown) =
                 some (.env .crash, false) :: (ls.filter (impl M0 p0 h).shown) :=
               List.filter_cons_of_pos impl_shown_crash
-            have step4 : (([some (.env .crash, false)]).filter (impl M0 p0 h).shown) =
+            have stepC : (([some (.env .crash, false)]).filter (impl M0 p0 h).shown) =
                 [some (.env .crash, false)] :=
               List.filter_cons_of_pos impl_shown_crash
-            rw [step1, step2, List.filter_append, step3, step4, List.cons_append,
-              List.cons_append]
+            rw [stepA, stepB, stepC, List.cons_append, List.nil_append]
           rw [eR]
           exact hoist_append_left (hoist_append_left hhoist')
         · -- write-back stands in the unit
@@ -252,11 +246,14 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               ls).length = N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
-          have hres := ih hup1 hu0 hu' hpcu hlenN' hpathrest
+          obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+            ih hup1 hu0 hu' hpcu hlenN' hpathrest
           have heq : ((some sendLabel :: (acc ++ [some (.env (.writeBack x), false)])) ++ ls) =
               ((some sendLabel :: acc) ++ (some (.env (.writeBack x), false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
-          exact heq ▸ hres
+          refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
+          rw [← heq]
+          exact hhoist'
         · -- transient run stands in the unit as a probe
           have hcontrib : (if (impl M0 p0 h).visible
                 (some (.spec 0 pc n 0 0 sc ds, false)) &&
@@ -275,12 +272,15 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               (acc ++ [some (.spec 0 pc n 0 0 sc ds, false)])) ++ ls).length = N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
-          have hres := ih hup1 hu0 hu' hpcu hlenN' hpathrest
+          obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+            ih hup1 hu0 hu' hpcu hlenN' hpathrest
           have heq : ((some sendLabel ::
               (acc ++ [some (.spec 0 pc n 0 0 sc ds, false)])) ++ ls) =
               ((some sendLabel :: acc) ++ (some (.spec 0 pc n 0 0 sc ds, false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
-          exact heq ▸ hres
+          refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
+          rw [← heq]
+          exact hhoist'
         · -- noise stands in the unit
           have hmid0 : (impl M0 p0 h).mid s (some (noiseLabel cell w)) = some 0 :=
             impl_mid_noise_pc1 hf hc hu hpc1
@@ -290,7 +290,6 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               rw [hmid0]
               rfl
             rw [impl_visible_noise, hm0]
-    rfl
             rfl
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some (noiseLabel cell w)) from
@@ -304,11 +303,14 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               ls).length = N := by
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
-          have hres := ih hup1 hu0 hu' hpcu hlenN' hpathrest
+          obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
+            ih hup1 hu0 hu' hpcu hlenN' hpathrest
           have heq : ((some sendLabel :: (acc ++ [some (noiseLabel cell w)])) ++ ls) =
               ((some sendLabel :: acc) ++ (some (noiseLabel cell w) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
-          exact heq ▸ hres
+          refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
+          rw [← heq]
+          exact hhoist'
 
 /-- Every run at `p0` from an invariant state groups into ideal units and environment steps. -/
 theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
