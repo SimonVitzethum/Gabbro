@@ -246,10 +246,11 @@ theorem crashConsistent_of_images {decl : Decl} {dom : Ctx → Domain} {run : Ru
         · rcases hs with hs | ⟨hw, _⟩
           · exact ⟨r0, hu, Or.inr hs⟩
           · exact ⟨r0, hu, Or.inl hw⟩
-        · rcases hs with hs | ⟨p, hp, h1, h2, h3, h4⟩ | ⟨r1, hr1, hw1, hnc1⟩
+        · rcases hs with hs | hs
           · exact Or.inl ⟨r0, hu, hs⟩
-          · exact Or.inr (Or.inl ⟨p, hp, fun hb => absurd (stepHb_lt hb) (by omega), h2, h3, h4⟩)
-          · exact Or.inr (Or.inr ⟨r1, hr1, hw1, hnc1⟩)
+          · rcases hs with ⟨p, hp⟩ | ⟨r1, hr1, hw1, hnc1⟩
+            · exact Or.inr (Or.inl ⟨p, hp.1, fun hb => absurd (stepHb_lt hb) (by omega), hp.2.2.1, hp.2.2.2.1, hp.2.2.2.2⟩)
+            · exact Or.inr (Or.inr ⟨r1, hr1, hw1, hnc1⟩)
       · exact Or.inr (Or.inl ⟨by rw [e]; exact h0, fun u hu hlt hmp => hsup u hlt hu hmp⟩)
     · obtain ⟨w, r0, hw0, hwk, hww, hval, hnc, hno⟩ := hy (img l) e
       refine Or.inl ⟨w, r0, hw0, ⟨r0, hw0, Or.inl hww⟩, hval, hwk, Or.inr (Or.inr ⟨r0, hw0, hww, fun k' hk' h1 h2 => hnc k' hk' h1 h2⟩),
