@@ -148,7 +148,8 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
     have hlaw := IdealRun.impl_lawful (M := M0) (p := p0) (h := h)
     exact hlaw.2.2.2.1 0 (hlaw.2.1 hequiv) hdone3
   have huarch : t'.uarch 0 = s3.uarch 0 := congrFun hequiv.1.2.2.1 0
-  have hLnFilt : some (noiseLabel 0 1) ∈ obs.filter (impl M0 p0 h).visible := by
+  have hLnFilt : (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) ∈
+      obs.filter (impl M0 p0 h).visible := by
     rw [hvis]
     exact List.mem_cons_of_mem _ List.mem_cons_self
   match hrun with
@@ -326,7 +327,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
               have h12 : Nat.succ (Nat.succ (os2.filter (impl M0 p0 h).visible).length) = 2 :=
                 hcalc.symm.trans hlen2
               have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
-              have hLnFilt2 : some (noiseLabel 0 1) ∈
+              have hLnFilt2 : (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) ∈
                   os2.filter (impl M0 p0 h).visible := by
                 have hcalc2 : ((([some sendLabel, some jumpLabel] :
                         List (Option (impl M0 p0 h).Label)).filter
@@ -337,11 +338,11 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                     (impl M0 p0 h).visible =
                     ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                       os2.filter (impl M0 p0 h).visible) := rfl
-                have h2 : some (noiseLabel 0 1) ∈
+                have h2 : (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) ∈
                     ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                       os2.filter (impl M0 p0 h).visible :=
                   Eq.mp (congrArg (fun l : List (Option (impl M0 p0 h).Label) =>
-                    some (noiseLabel 0 1) ∈ l) hcalc2) hLnFilt
+                    (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) ∈ l) hcalc2) hLnFilt
                 rcases List.mem_append.mp h2 with h2 | h2
                 · simp only [List.mem_cons, List.mem_singleton] at h2
                   rcases h2 with h2 | h2
@@ -378,7 +379,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
             have h12 : Nat.succ (Nat.succ (os2.filter (impl M0 p0 h).visible).length) = 2 :=
               hcalc.symm.trans hlen2
             have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
-            have hLnFilt2 : some (noiseLabel 0 1) ∈
+            have hLnFilt2 : (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) ∈
                 os2.filter (impl M0 p0 h).visible := by
               have hcalc2 : ((([some sendLabel, some jumpLabel] :
                       List (Option (impl M0 p0 h).Label)).filter
@@ -388,11 +389,11 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   (impl M0 p0 h).visible =
                   ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                     os2.filter (impl M0 p0 h).visible) := rfl
-              have h2 : some (noiseLabel 0 1) ∈
+              have h2 : (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) ∈
                   ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                     os2.filter (impl M0 p0 h).visible :=
                 Eq.mp (congrArg (fun l : List (Option (impl M0 p0 h).Label) =>
-                  some (noiseLabel 0 1) ∈ l) hcalc2) hLnFilt
+                  (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) ∈ l) hcalc2) hLnFilt
               rcases List.mem_append.mp h2 with h2 | h2
               · simp only [List.mem_cons, List.mem_singleton] at h2
                 rcases h2 with h2 | h2
@@ -417,7 +418,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
             have h12 : Nat.succ (Nat.succ (os2.filter (impl M0 p0 h).visible).length) = 2 :=
               hcalc.symm.trans hlen2
             have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
-            have hLnFilt2 : some (noiseLabel 0 1) ∈
+            have hLnFilt2 : (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) ∈
                 os2.filter (impl M0 p0 h).visible := by
               have hcalc2 : ((([some sendLabel, some jumpLabel] :
                       List (Option (impl M0 p0 h).Label)).filter
@@ -428,11 +429,11 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   (impl M0 p0 h).visible =
                   ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                     os2.filter (impl M0 p0 h).visible) := rfl
-              have h2 : some (noiseLabel 0 1) ∈
+              have h2 : (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) ∈
                   ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                     os2.filter (impl M0 p0 h).visible :=
                 Eq.mp (congrArg (fun l : List (Option (impl M0 p0 h).Label) =>
-                  some (noiseLabel 0 1) ∈ l) hcalc2) hLnFilt
+                  (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) ∈ l) hcalc2) hLnFilt
               rcases List.mem_append.mp h2 with h2 | h2
               · simp only [List.mem_cons, List.mem_singleton] at h2
                 rcases h2 with h2 | h2
