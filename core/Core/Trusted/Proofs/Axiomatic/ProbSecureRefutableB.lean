@@ -166,6 +166,30 @@ theorem pickMatchB_mac_erfuellbar :
     have hg : (3 : Nat) = 99 := hm.2.2.1 3 99 rfl rfl
     omega
 
+/-- Satisfiable and sharp: a noise or a write-back with the same cell and value, or the same line, is the
+    same choice at level `0`, but noise values `1` and `0` and write-back lines `1` and `0` are different
+    choices, so an adversary that lets a secret choose the noise value or the written-back line is not
+    blind at level `0`. -/
+theorem pickMatchB_noise_erfuellbar :
+    PickMatchB (probDecl []) 0 (Execution.ofList [] (fun _ => 0)) (Execution.ofList [] (fun _ => 0))
+        (some (.noise 0 1)) (some (.noise 0 1)) ∧
+      ¬ PickMatchB (probDecl []) 0 (Execution.ofList [] (fun _ => 0)) (Execution.ofList [] (fun _ => 0))
+        (some (.noise 0 1)) (some (.noise 0 0)) ∧
+      PickMatchB (probDecl []) 0 (Execution.ofList [] (fun _ => 0)) (Execution.ofList [] (fun _ => 0))
+        (some (.writeBack 1)) (some (.writeBack 1)) ∧
+      ¬ PickMatchB (probDecl []) 0 (Execution.ofList [] (fun _ => 0)) (Execution.ofList [] (fun _ => 0))
+        (some (.writeBack 1)) (some (.writeBack 0)) := by
+  refine ⟨⟨rfl, fun p q hp => by cases hp, fun p q hp => by cases hp, rfl, fun _ _ => rfl⟩, ?_,
+    ⟨rfl, fun p q hp => by cases hp, fun p q hp => by cases hp, rfl, fun _ _ => rfl⟩, ?_⟩
+  · intro hm
+    have hp := hm.2.2.2.2 rfl rfl
+    change (some (.noise 0 1) : Option Ev) = some (.noise 0 0) at hp
+    cases hp
+  · intro hm
+    have hp := hm.2.2.2.2 rfl rfl
+    change (some (.writeBack 1) : Option Ev) = some (.writeBack 0) at hp
+    cases hp
+
 open Classical in
 theorem advB_prob (v : Nat) (P : List Execution → Prop) :
     probB (probDecl []) (fun _ => 0) (advB v) P 1 = if P ([] ++ [advB v []]) then 1 else 0 := by
