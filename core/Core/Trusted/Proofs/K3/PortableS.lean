@@ -63,8 +63,6 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
     | some b => rfl
   rw [hcons, List.filterMap_map]
   congr 1
-  · rfl
-  · exact hmap
 /-- Transfer of a run of the image of `p0` across hardware agreeing on crashes: executions, the
     dropped, and behaviour and environment steps are unchanged. -/
 theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
