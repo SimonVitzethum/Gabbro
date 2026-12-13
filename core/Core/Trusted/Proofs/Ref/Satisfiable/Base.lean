@@ -19,32 +19,105 @@ namespace Gabbro.Core.Ref
     (`RunGuaranteesExtra`), declared releases, protocols and reach. The goal states two further conjuncts
     for a run of A (`CrashScoped` and `SwitchesDeclared`, in `CodeModel.AGuarantees`), which this bundle
     does not claim; `aGuaranteesForm_erfuellbar` below witnesses the abstract conjunct form of that bundle
-    jointly satisfiable (on the empty run, with a plain instead of the device-extended decl for reach). -/
+    jointly satisfiable (on the one-step allocation run below, with a plain instead of the device-extended decl
+    for reach). -/
 def ABundle (decl : Decl) (hw : Hw) (init : State) (run : Run) : Prop :=
   RunGuarantees decl init run hw ∧ RunGuaranteesExtra init run ∧ ReleasesDeclared decl init run ∧
     Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol run ∧ ReachKept decl init run
 
+/-- A layout fitting one word: word `0` has type `0` and width `1`, and every other word has no layout. -/
+def oneWordLayout : Nat → Option (Nat × Nat) := fun off => if off < 1 then some (0, 1) else none
+
+theorem oneWordLayout_fits : ∀ off ty w, oneWordLayout off = some (ty, w) → off + w ≤ 1 := by
+  intro off ty w hl
+  simp only [oneWordLayout] at hl
+  split at hl
+  · cases hl
+    omega
+  · cases hl
+
+/-- Allocate one word of label `1` in context `0`: a nonempty run in which a cell really is created. -/
+def allocRun : Run := [.alloc 0 1 1 1 .data 0 0 oneWordLayout false]
+
+theorem allocRun_memorySafe : MemorySafe (State.empty fun _ => 0) allocRun := by
+  unfold MemorySafe allocRun
+  exact allSteps_step ⟨fun _ _ h => (by cases h), fun _ h => (by cases h), oneWordLayout_fits,
+    fun h => (by cases h), fun _ _ hd => (by first | cases hd | (rw [durRegion_after] at hd; cases hd))⟩
+    (allSteps_done _)
+
+theorem allocRun_crypto : CryptoHygienic (State.empty fun _ => 0) allocRun := by
+  unfold CryptoHygienic allocRun
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · exact allSteps_step True.intro (allSteps_done _)
+  · intro i j _ _ dest _ _ ev _ _ hi
+    have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+    cases i with
+    | zero => cases hi
+    | succ i =>
+      change [Step.alloc 0 1 1 1 .data 0 0 oneWordLayout false][i + 1]? = some _ at hi
+      rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
+      cases hi
+  · intro i j _ _ dest _ a b _ hi
+    have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+    cases i with
+    | zero => cases hi
+    | succ i =>
+      change [Step.alloc 0 1 1 1 .data 0 0 oneWordLayout false][i + 1]? = some _ at hi
+      rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
+      cases hi
+  · intro i j _ _ dest _ via hi
+    have hlt : i < 1 := (List.getElem?_eq_some_iff.mp hi).1
+    cases i with
+    | zero => cases hi
+    | succ i =>
+      change [Step.alloc 0 1 1 1 .data 0 0 oneWordLayout false][i + 1]? = some _ at hi
+      rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
+      cases hi
+
+theorem allocRun_faithful : Faithful (State.empty fun _ => 0) allocRun := by
+  unfold Faithful allocRun
+  exact allSteps_step ⟨rfl, fun _ _ h => (by cases h), fun _ h => by cases h⟩ (allSteps_done _)
+
+/-- The allocation run, with no declared durable region, keeps crash scoping: its only step uses no handle
+    and creates no cell overlapping a durable region that was not declared. -/
+theorem allocRun_crashScoped :
+    CrashScoped none trivialDecl.outside (State.empty fun _ => 0) allocRun := by
+  unfold CrashScoped allocRun
+  refine allSteps_step ?_ (allSteps_done _)
+  refine ⟨fun _ cap hcap => ?_, fun c base size label kind purpose d ly ex b n _ hd _ _ => ?_⟩
+  · cases hcap
+  · cases hd
+
+/-- The one-step allocation run keeps the whole bundle of guarantees of A in the form the goal states them,
+    together with crash scoping (for no durable region) and declared switches (it switches nothing). -/
+theorem allocRun_form :
+    RunGuarantees trivialDecl (State.empty fun _ => 0) allocRun hwZero ∧
+      RunGuaranteesExtra (State.empty fun _ => 0) allocRun ∧
+      ReleasesDeclared trivialDecl (State.empty fun _ => 0) allocRun ∧
+      Gabbro.Core.Axiomatic.ProtocolsKept trivialDecl.protocol allocRun ∧
+      ReachKept trivialDecl (State.empty fun _ => 0) allocRun ∧
+      CrashScoped none trivialDecl.outside (State.empty fun _ => 0) allocRun ∧
+      SwitchesDeclared trivialDecl (State.empty fun _ => 0) allocRun := by
+  have hctx : ∀ r ∈ allocRun, r.ctx = 0 := oneCtx_of_all rfl
+  refine ⟨⟨allocRun_memorySafe, ?_, ?_, ?_, allocRun_crypto, ?_, ?_, ?_, ?_, ?_,
+      raceFree_of_oneCtx hctx, budgetsMet_none, ⟨?_, requiredOrdered_of_all rfl⟩, ?_,
+      crashImages_of_noCrash (noCrash_of_all rfl), ?_, boundsMet_trivial, allocRun_faithful, ?_⟩,
+    ⟨disjointRun_of_small rfl (fun _ _ h => by cases h), lockExclusive_of_noAcquire (noAcquire_of_all rfl),
+      typedRun_of_memorySafe allocRun_memorySafe, ?_, ?_,
+      allSteps_step True.intro (allSteps_done _), ?_,
+      allSteps_step (fun _ _ h => by cases h) (allSteps_done _)⟩, ?_, protocolsKept_none, ?_,
+    allocRun_crashScoped, ?_⟩
+  all_goals (repeat' (first | exact allSteps_done _ | refine allSteps_step ?_ ?_))
+  all_goals exact True.intro
+
+/-- The abstract conjunct form of the guarantees of A, with crash scoping and declared switches, is jointly
+    satisfiable on a run in which the form really occurs: the one-step allocation run above. -/
 theorem aGuaranteesForm_erfuellbar :
-    ∃ decl hw init dur, RunGuarantees decl init [] hw ∧ RunGuaranteesExtra init [] ∧
-      ReleasesDeclared decl init [] ∧ Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol [] ∧
-      ReachKept decl init [] ∧ CrashScoped dur decl.outside init [] ∧
-      SwitchesDeclared decl init [] := by
-  refine ⟨trivialDecl, hwZero, State.empty (fun _ => 0) none, none, emptyRun_guarantees (fun _ => rfl),
-    ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro n _ b b' cell cell' hcell; cases n <;> cases hcell
-    · intro i j _ _ _ _ _ _ hi; cases hi
-    · intro k st hk; cases hk
-    · intro k st hk; cases hk
-    · intro k st hk; cases hk
-    · intro k st hk; cases hk
-    · intro k st hk; cases hk
-    · intro k st hk; cases hk
-  · intro k st hk; cases hk
-  · intro ch ts hproto; cases hproto
-  · intro k st hk; cases hk
-  · intro k st hk; cases hk
-  · intro k st hk; cases hk
+    ∃ decl hw init dur, RunGuarantees decl init allocRun hw ∧ RunGuaranteesExtra init allocRun ∧
+      ReleasesDeclared decl init allocRun ∧ Gabbro.Core.Axiomatic.ProtocolsKept decl.protocol allocRun ∧
+      ReachKept decl init allocRun ∧ CrashScoped dur decl.outside init allocRun ∧
+      SwitchesDeclared decl init allocRun :=
+  ⟨trivialDecl, hwZero, State.empty (fun _ => 0), none, allocRun_form⟩
 
 theorem allSteps_done {P : State → Step → Prop} (s : State) : AllSteps s [] P := by
   intro k st hk

@@ -63,46 +63,88 @@ theorem faultsMasked_refutable : ¬ FaultsMasked (fun x => x = faultOnly) (fun _
 def noEventExec : Execution := ⟨0, fun _ => none, fun _ _ => False, fun _ _ => False, fun _ => 0, none⟩
 
 /-- The widened `FaultsMasked` (authority and control effects compared before a detection, and the grants,
-    shares and creations of outside parties fixed in `envUpTo`) is satisfiable: on the singleton set of the
-    empty execution the only faulty candidate is the empty execution itself, which is fault-free and masks
-    itself. -/
-theorem FaultsMasked_erfuellbar : FaultsMasked (fun x => x = noEventExec) (fun _ => false) 0 none := by
+    shares and creations of outside parties fixed in `envUpTo`) is satisfiable with a bound of one fault and
+    a genuinely faulty candidate: on the two-element set of the execution whose only event is a fault of the
+    memory and the empty execution, the faulty execution is masked by the empty one (a memory fault is no
+    event of `envUpTo` and carries no effect or course of any context, since it is the hardware's), and the
+    empty execution masks itself. -/
+theorem FaultsMasked_erfuellbar :
+    FaultsMasked (fun x => x = faultOnly ∨ x = noEventExec) (fun _ => false) 1 none := by
+  have hclean : ∀ i l v, noEventExec.event i ≠ some (.fault l v) := fun i l v hi => by cases hi
+  have hnil : ∀ c es es', noEventExec.BeforeDetection Ev.untimed c none es →
+      noEventExec.ThreadIs Ev.untimed c es' → es = [] ∧ es' = [] := by
+    intro c es es' hbd hti
+    constructor
+    · obtain ⟨is, _, his, hmap⟩ := hbd
+      cases is with
+      | nil =>
+        cases es with
+        | nil => rfl
+        | cons e es => cases hmap
+      | cons a tl =>
+        have ha := (his a).mp List.mem_cons_self
+        obtain ⟨e, he, -⟩ := ha
+        cases he
+    · obtain ⟨is, _, his, hmap⟩ := hti
+      cases is with
+      | nil =>
+        cases es' with
+        | nil => rfl
+        | cons e es' => cases hmap
+      | cons a tl =>
+        have ha := (his a).mp List.mem_cons_self
+        obtain ⟨e, he, -⟩ := ha
+        cases he
   refine ⟨?_, ?_⟩
   · intro pt hp
     cases hp
   · intro x hx _
-    have hx' : x = noEventExec := hx
-    subst hx'
-    refine ⟨noEventExec, rfl, ?_, ?_, ?_⟩
-    · intro i l v hi
-      cases hi
-    · have hd : noEventExec.lastDetection none = none := rfl
-      rw [hd]
-    · intro c es es' hbd hti
-      have hes : es = [] := by
-        obtain ⟨is, _, his, hmap⟩ := hbd
-        cases is with
-        | nil =>
-          cases es with
-          | nil => rfl
-          | cons e es => cases hmap
-        | cons a tl =>
-          have ha := (his a).mp List.mem_cons_self
-          obtain ⟨e, he, -⟩ := ha
-          cases he
-      have hes' : es' = [] := by
-        obtain ⟨is, _, his, hmap⟩ := hti
-        cases is with
-        | nil =>
-          cases es' with
-          | nil => rfl
-          | cons e es' => cases hmap
-        | cons a tl =>
-          have ha := (his a).mp List.mem_cons_self
-          obtain ⟨e, he, -⟩ := ha
-          cases he
-      subst hes
-      subst hes'
-      refine ⟨⟨[], rfl⟩, fun _ => rfl⟩
+    rcases hx with rfl | rfl
+    · refine ⟨noEventExec, Or.inr rfl, hclean, ?_, ?_⟩
+      · have hd : faultOnly.lastDetection none = none := rfl
+        rw [hd]
+      · intro c es es' hbd hti
+        have hes : es = [] := by
+          obtain ⟨is, _, his, hmap⟩ := hbd
+          cases is with
+          | nil =>
+            cases es with
+            | nil => rfl
+            | cons e es => cases hmap
+          | cons a tl =>
+            have ha := (his a).mp List.mem_cons_self
+            obtain ⟨e, he, hctx, hof, -⟩ := ha
+            cases a with
+            | zero =>
+              change [Ev.fault 0 1][0]? = some e at he
+              rw [List.getElem?_cons_zero] at he
+              cases he
+              cases hof
+            | succ a =>
+              change [Ev.fault 0 1][a + 1]? = some _ at he
+              rw [List.getElem?_cons_succ, List.getElem?_nil] at he
+              cases he
+        have hes' : es' = [] := by
+          obtain ⟨is, _, his, hmap⟩ := hti
+          cases is with
+          | nil =>
+            cases es' with
+            | nil => rfl
+            | cons e es' => cases hmap
+          | cons a tl =>
+            have ha := (his a).mp List.mem_cons_self
+            obtain ⟨e, he, -⟩ := ha
+            cases he
+        subst hes
+        subst hes'
+        refine ⟨⟨[], rfl⟩, fun _ => rfl⟩
+    · refine ⟨noEventExec, Or.inr rfl, hclean, ?_, ?_⟩
+      · have hd : noEventExec.lastDetection none = none := rfl
+        rw [hd]
+      · intro c es es' hbd hti
+        obtain ⟨hes, hes'⟩ := hnil c es es' hbd hti
+        subst hes
+        subst hes'
+        refine ⟨⟨[], rfl⟩, fun _ => rfl⟩
 
 end Gabbro.Core.Axiomatic
