@@ -194,7 +194,7 @@ theorem refSatisfyingRunNonTrivial :
   let dataCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
-  refine ⟨pinnedDecl, fun _ => 0, none, steps, ?_, ?_, ?_, rfl, rfl, rfl, ⟨2, rfl⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨pinnedDecl, fun _ => 0, none, steps, ?_, ?_, ?_, fun _ => rfl, rfl, rfl, ⟨2, rfl⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
     change [allocStep, accessStep, Step.crash] = [] at h
     cases h

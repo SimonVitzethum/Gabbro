@@ -72,7 +72,7 @@ theorem refSatisfyingRunAll :
   let dataCell : Cell :=
     { size := 1, owner := 0, gen := 0, label := 0, kind := .data, purpose := 0, state := .live,
       layout := fun off => if off < 1 then some (0, 1) else none, exec := false }
-  refine ⟨pinnedDecl, fun _ => 0, none, steps, ?_, ?_, ?_, rfl, rfl, rfl, ⟨5, rfl⟩, ⟨3, 4, 0, 1, 0, rfl, rfl, by omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨pinnedDecl, fun _ => 0, none, steps, ?_, ?_, ?_, fun _ => rfl, rfl, rfl, ⟨5, rfl⟩, ⟨3, 4, 0, 1, 0, rfl, rfl, by omega⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
     change [allocStep, accessStep, Step.lockWait 0 1, Step.lockAcquire 0 1 0, Step.lockRelease 0 1, Step.crash] = [] at h
     cases h
