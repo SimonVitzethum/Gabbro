@@ -65,10 +65,18 @@ theorem probGuarantees_satisfiable (code : Code) (hw : Hw) (u₀ : CSys) (ℓ : 
   · cases hq
   · cases hq
 
-/-- The weights premise of `ProbGuarantees` (and of `ProbGuaranteesB`, over the same `decl.random`) holds
-    of a declaration whose random questions all carry the empty weight list. -/
+/-- Declarations whose every random question carries the single weight `1`. -/
+def probDeclWeighted (es : List (Ctx × Nat × Nat × Nat)) : Decl :=
+  { probDecl es with random := fun _ => [1] }
+
+/-- The weights premise of `ProbGuarantees` (and of `ProbGuaranteesB`, over the same `decl.random`) has a
+    witness in which the premise is met non-trivially: a declaration whose every random question carries the
+    nonempty weight list `[1]`, whose weights sum to one. -/
 theorem probDecl_weights_erfuellbar (es : List (Ctx × Nat × Nat × Nat)) :
-    ∀ q ws, (probDecl es).random q = ws → ws ≠ [] → 0 < ws.sum :=
-  fun q ws hq hne => absurd hq.symm hne
+    ∀ q ws, (probDeclWeighted es).random q = ws → ws ≠ [] → 0 < ws.sum := by
+  intro q ws hq _
+  rw [← hq]
+  show 0 < [1].sum
+  exact Nat.zero_lt_one
 
 end Gabbro.Core.Ref

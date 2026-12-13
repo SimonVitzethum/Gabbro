@@ -78,7 +78,7 @@ less than an item it covers. The coverage, measured on `dev`:
 | determinism, composition, portability, sequential consistency, masked faults, probabilistic bounds and privacy budgets | `DeterministicRuns`, `SystemKept(B)`, `SameThreads` legs, `FaultsMasked`, `ProbGuarantees(B)` | stated |
 | effects only where the text names them | `EffectsFaithful(B)`, `SiteReached(B)` | stated |
 | the meaning of the text is the meaning of the language's forms | `M.elaborate p = elaborateText p` over instruction forms, assignments of expressions and `if`/`else`/`while` blocks, placed by address (K1.2) | **partial: §8.7 (calls K1.3, the forms of the inventory M₀.1)** |
-| `WellFormedText ↔ ∃ E, Denotes`, unique denotation, round trip of the text | `DeclsWellFormed`, `stripText?` only | **open: §8.7** |
+| `WellFormedText ↔ ∃ E, Denotes`, unique denotation, round trip of the text | `DeclsWellFormed`, `stripText?`, `WellFormedText` only | **open: §8.7** |
 | every form of the inventory occurs in an accepted program whose run performs it | every step kind and transient choice only | **open: §8.7** |
 | every clause kind can be refused | — | **open: G2** |
 | `Erasure` over pairs of runs (no trace of an ended secret in the state) | cell erasure legs of A and B, timed noninterference | **partial: G3** |
@@ -528,10 +528,15 @@ names:
   data-race freedom in the C11 sense; `NI` implies termination-insensitive noninterference in the standard
   two-run formulation; `ToctouFree` implies that no effect depends on an answer older than its commit. Each is a
   proved theorem over the pinned definitions.
-- **Every conjunct is used.** For every conjunct of every safety property, every leg of `GoalLegs`, every part of
-  `NI`, `Erasure` and `TimeIsolation`, and every clause kind, `ConjunctNonEmpty` exhibits a program whose run
-  violates exactly that conjunct and which `Local` refuses. Replacing any conjunct by `True` makes one of these
-  theorems false, so no part of a definition is decoration.
+- **Every conjunct is used.** For every conjunct of every safety property, every leg of `GoalLegs` that a program
+  can break (in the built goal: the refuters of `CodeModel.NonVacuous`, each over a well-formed text, the
+  `DeclsWellFormed` refuter and the text-leg refuter excepted) and every part of `NI`, `Erasure` and
+  `TimeIsolation`, `ConjunctNonEmpty` exhibits a program whose run — for the structural legs, whose code or text —
+  violates exactly that conjunct and which `Local` refuses; replacing any such conjunct by `True` makes one of these
+  theorems false, so no part of a definition is decoration. Two classes have no program refuter: definitional
+  conjuncts (the unconditional elaboration and site-map pinning and the unconditional `Splits` of the program
+  rules, whose templates the reference rules pin only at M0.2), and the clause kinds, whose refusers remain open
+  (the G2 row above).
 
 ## 3. The definitions
 
