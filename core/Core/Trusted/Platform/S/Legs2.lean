@@ -44,7 +44,8 @@ the wrap step `w`: by a store
     drain of the wrap's own
     buffered store, or of a     call's stores made at `w`, overwrites nothing new and is no healing), by a stop draining
     the issuing thread's buffered
-    call store at its exit, by a locked exchange or successful compare-exchange writing memory directly, or
+    call store at its exit or an ordinary buffered store of the stopped thread (both drained into memory
+    by the stop), by a locked exchange or successful compare-exchange writing memory directly, or
     silently drained by a mapping call of its thread (its buffer and the answer's stores). -/
 def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
   (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ own = some k₂ ∧ s₂.threads k₂ = some t₂ ∧
@@ -58,6 +59,11 @@ def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
     p.addr ≤ dest ∧ dest + 8 ≤ p.addr + p.bytes.length ∧
     tr[o]? = some (s₃, SEv.call j₂ n args r ps) ∧ ps = pre ++ p :: suf ∧ w < o ∧ o < m ∧ a ≤ o ∧
     (a = 0 ∨ ∃ sc, tr[a - 1]? = some (sc, SEv.crash)) ∧ ¬ CrashBetween tr (a - 1) (m + 1)) ∨
+  (∃ j₂ u p o s₃ rip₃ t₃ o₃ r₃, tr.stopDrains img m j₂ u ∧ p ∈ u.buf ∧
+    p.addr ≤ dest ∧ dest + 8 ≤ p.addr + p.bytes.length ∧
+    tr[o]? = some (s₃, SEv.exec j₂ rip₃) ∧ img.code rip₃ = some (.store o₃ r₃) ∧
+    s₃.threads j₂ = some t₃ ∧ p = ⟨t₃.addr o₃, bytesOf (t₃.reg r₃)⟩ ∧
+    w < o ∧ o < m ∧ ¬ CrashBetween tr o m) ∨
   (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ s₂.threads k₂ = some t₂ ∧
     ((∃ r, img.code rip₂ = some (.xchg o₂ r)) ∨
       (∃ r, img.code rip₂ = some (.cmpxchg o₂ r) ∧
