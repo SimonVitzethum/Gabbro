@@ -40,9 +40,9 @@ theorem transient_fits_or_nil {hw : S.SHw} {samp : Option Nat → S.Src → Opti
   | pastCall hcode _ => exact Or.inl hcode
   | squash _ => exact Or.inr rfl
   | xchgSample src v hcode henc hv hsamp _ =>
-      exact Or.inl (Or.inr (Or.inl ⟨_, _, v, hcode, henc, hv, hsamp⟩))
+      exact Or.inl (Or.inr ⟨_, _, v, Or.inl hcode, henc, hv, hsamp⟩)
   | cmpxchgSample src v hcode henc hv hsamp _ =>
-      exact Or.inl (Or.inr (Or.inr ⟨_, _, v, hcode, henc, hv, hsamp⟩))
+      exact Or.inl (Or.inr ⟨_, _, v, Or.inr hcode, henc, hv, hsamp⟩)
 
 /-- Transient runs of the image of `p0` along one script show one observation. -/
 theorem transient_det {hw : S.SHw} {samp : Option Nat → S.Src → Option Nat} {start : Nat}
@@ -65,7 +65,7 @@ theorem transient_det {hw : S.SHw} {samp : Option Nat → S.Src → Option Nat} 
           rw [hcode] at hcode2
           cases hcode2
           obtain (⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ |
-            ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩) := p0_simage_code_cases t.rip _ hcode
+            ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩ | ⟨hrip, rfl⟩) := p0_simage_code_cases _ _ hcode
           · cases hexec
             cases hexec2
             rw [ih h2rest]
@@ -147,9 +147,6 @@ theorem transient_det {hw : S.SHw} {samp : Option Nat → S.Src → Option Nat} 
           rw [hcode] at hcode2
           cases hcode2
           rw [ih h2rest]
-      | xchgSample src2 v2 hcode2 henc2 hv2 hsamp2 h2rest =>
-          rw [hcode] at hcode2
-          cases hcode2
       | squash hnot => exact (hnot ⟨_, _, hcode, henc⟩).elim
   | cmpxchgBuf hcode henc _ ih =>
       rename_i t1 o1 r1 sc1 rest1
@@ -159,9 +156,6 @@ theorem transient_det {hw : S.SHw} {samp : Option Nat → S.Src → Option Nat} 
           rw [hcode] at hcode2
           cases hcode2
           rw [ih h2rest]
-      | cmpxchgSample src2 v2 hcode2 henc2 hv2 hsamp2 h2rest =>
-          rw [hcode] at hcode2
-          cases hcode2
       | squash hnot => exact (hnot ⟨_, _, hcode, henc⟩).elim
   | clflush hcode henc _ ih =>
       rename_i t1 o1 sc1 rest1
@@ -208,7 +202,10 @@ theorem transient_det {hw : S.SHw} {samp : Option Nat → S.Src → Option Nat} 
           rw [hsamp] at hsamp2
           cases hsamp2
           rw [ih h2rest]
-      | squash hnot => exact (hnot (Or.inr (Or.inl ⟨_, _, v, hcode, henc, hv, hsamp⟩))).elim
+      | cmpxchgSample src2 v2 hcode2 henc2 hv2 hsamp2 h2rest =>
+          rw [hcode] at hcode2
+          cases hcode2
+      | squash hnot => exact (hnot (Or.inr ⟨_, _, v, Or.inl hcode, henc, hv, hsamp⟩)).elim
   | cmpxchgSample src v hcode henc hv hsamp _ ih =>
       rename_i t1 o1 r1 sc1 rest1
       intro obs' h2
@@ -222,7 +219,10 @@ theorem transient_det {hw : S.SHw} {samp : Option Nat → S.Src → Option Nat} 
           rw [hsamp] at hsamp2
           cases hsamp2
           rw [ih h2rest]
-      | squash hnot => exact (hnot (Or.inr (Or.inr ⟨_, _, v, hcode, henc, hv, hsamp⟩))).elim
+      | xchgSample src2 v2 hcode2 henc2 hv2 hsamp2 h2rest =>
+          rw [hcode] at hcode2
+          cases hcode2
+      | squash hnot => exact (hnot (Or.inr ⟨_, _, v, Or.inr hcode, henc, hv, hsamp⟩)).elim
 
 /-- Two steps of the image of `p0` from one invariant state with the same view at any level are
     the same step to the same successor. -/
@@ -243,7 +243,6 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           simp only [S.viewS, Option.some.injEq, Prod.mk.injEq] at hv
           obtain ⟨rfl, -⟩ := hv
           subst hk0
-          subst hk0'
           cases hstep with
           | exec hk1 hdone1 hblocked1 hcode1 henc1 hexec1 _ _ _ =>
               rename_i t1 t1' i1 m1'
@@ -339,7 +338,6 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
             Prod.mk.injEq] at hv
           obtain ⟨rfl, -, rfl, rfl⟩ := hv
           subst hk0
-          subst hk0'
           subst hps
           subst hps'
           cases hstep with
@@ -427,7 +425,6 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           simp only [S.viewS, Option.some.injEq, Prod.mk.injEq] at hv
           obtain ⟨rfl, rfl⟩ := hv
           subst hk0
-          subst hk0'
           cases hstep with
           | spec hk1 hdone1 hblocked1 htrans1 =>
               rename_i t1 sc1 obs1
@@ -544,7 +541,10 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           simp only [S.viewS, Option.some.injEq, Prod.mk.injEq] at hv
           cases hv
       | crash =>
-          exact ⟨rfl, rfl⟩
+          cases hstep with
+          | crash hcr1 =>
+              cases hstep' with
+              | crash hcr2 => exact ⟨rfl, rfl⟩
       | outside party' a' v' =>
           simp only [S.viewS, p0_partyLabel_zero, Nat.zero_and, ↓reduceIte,
             Option.some.injEq, Prod.mk.injEq] at hv
@@ -600,7 +600,10 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           simp only [S.viewS, p0_partyLabel_zero, Nat.zero_and, ↓reduceIte,
             Option.some.injEq, Prod.mk.injEq] at hv
           obtain ⟨rfl, rfl, rfl⟩ := hv
-          exact ⟨rfl, rfl⟩
+          cases hstep with
+          | outside hv1 =>
+              cases hstep' with
+              | outside hv2 => exact ⟨rfl, rfl⟩
       | outsideRead party' a' =>
           simp only [S.viewS, p0_partyLabel_zero, Nat.zero_and, ↓reduceIte,
             Option.some.injEq, Prod.mk.injEq] at hv
@@ -653,7 +656,10 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       | outsideRead party' a' =>
           simp only [S.viewS, Option.some.injEq, Prod.mk.injEq] at hv
           obtain ⟨rfl, rfl⟩ := hv
-          exact ⟨rfl, rfl⟩
+          cases hstep with
+          | outsideRead =>
+              cases hstep' with
+              | outsideRead => exact ⟨rfl, rfl⟩
       | evict w' =>
           simp only [S.viewS, Option.some.injEq, Prod.mk.injEq] at hv
           cases hv
@@ -704,7 +710,10 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
       | evict w' =>
           simp only [S.viewS, Option.some.injEq, Prod.mk.injEq] at hv
           obtain ⟨rfl⟩ := hv
-          exact ⟨rfl, rfl⟩
+          cases hstep with
+          | evict =>
+              cases hstep' with
+              | evict => exact ⟨rfl, rfl⟩
       | drain k' p' =>
           simp only [sClassP0] at hclass'
       | flush k' a' =>
