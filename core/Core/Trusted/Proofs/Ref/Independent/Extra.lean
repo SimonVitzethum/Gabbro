@@ -169,11 +169,11 @@ theorem locks_keep {s : State} {st : Step} {c : Ctx} {l : Lock} {r : Nat} (hl : 
       cases hl
     · exact hl
   | lockRelease c' l' =>
-    show upd s.locks l' none l = some (c, r)
-    simp only [upd]
+    show (if l = l' ∧ (s.locks l').map Prod.fst = some c' then none else s.locks l) = some (c, r)
     split
     · next h =>
-      subst h
+      obtain ⟨hll, -⟩ := h
+      subst hll
       obtain ⟨r', hr'⟩ := hd
       rw [hl] at hr'
       cases hr'
