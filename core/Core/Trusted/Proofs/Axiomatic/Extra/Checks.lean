@@ -205,7 +205,7 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     case alloc c b size g owner label kind purpose dur ly =>
       rw [hfg] at hfit hfn
       simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
-      obtain ⟨⟨⟨⟨⟨hb, hg⟩, hlo⟩, hly⟩, hsz⟩, hwpos⟩, hcode⟩ := hfit
+      obtain ⟨⟨⟨⟨⟨⟨hb, hg⟩, hlo⟩, hly⟩, hsz⟩, hwpos⟩, hcode⟩ := hfit
       rw [hb, hg] at hfn
       refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, hfn, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
       rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
