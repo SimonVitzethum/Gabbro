@@ -43,10 +43,11 @@ theorem reached_inv {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     ∀ {h : List S.SChoice}, S.ReachedS (M0.simage p0) os hw A h →
       p0Inv (S.lastS os h) ∧ S.drawS (M0.simage p0) (A h) = none := by
   intro h hreach
-  induction hreach generalizing h with
+  induction hreach with
   | nil =>
       exact ⟨p0_inv_start os, drawS_none _⟩
   | step d hd hreach_h ih =>
+      rename_i h
       obtain ⟨hw1, hw2⟩ := ih
       have hpick : S.pickS (M0.simage p0) os hw A h d = A h := by
         simp only [S.pickS, hw2]
@@ -99,11 +100,12 @@ theorem coupling {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     cases e <;> cases hview
   · rw [hevent1, hevent2] at hview
     have hveq := viewS_inj hos hhw hinv hstep1 hstep2 hview
-    exact Prod.ext (by rw [hveq.1]) hveq.2
+    exact Prod.ext (hevent1.trans ((congrArg some hveq.1).trans hevent2.symm)) hveq.2
 
 /-- Probabilistic noninterference on S for the image of `p0`. -/
 theorem k3_s_probSecure {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     (hhw : M0.hwOkS p0 hw) (ℓ : Nat) : S.ProbSecure (M0.simage p0) os hw ℓ := by
+  classical
   intro A A' hvalid hvalid' _ _ hblind k T
   have key : ∀ (n : Nat) (h : List S.SChoice),
       S.ReachedS (M0.simage p0) os hw A h → S.ReachedS (M0.simage p0) os hw A' h →
