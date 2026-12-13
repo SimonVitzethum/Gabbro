@@ -56,7 +56,8 @@ def durableMappableS (p : String) : Prop :=
   ∀ b n, some (DeclLine.durable b n) ∈ declsOf p → 0 < n ∧ 512 ∣ b ∧ 2 ^ 29 ≤ b ∧ b + n ≤ 2 ^ 44
 
 /-- A hardware of S that the selected rows of program `p` admit: it computes the release function of a hardware choice the rows of S (`rowsOfS`)
-    admit, maps pages of 4096 bytes as both catalogue contracts do, loads the image below `2 ^ 32` with strictly increasing instruction addresses
+    admit, maps pages of 4096 bytes as both catalogue contracts do (4096 = 8·512, so `h.pageWords = 512`),
+    loads the image below `2 ^ 32` with strictly increasing instruction addresses
     (every x86-64 instruction takes a byte at least; the generic contract maps above), crashes, faults in memory or faults in the processor only where
     that choice does, runs its arithmetic in time independent of the data where the row `dataIndependent` is selected, and then also at a fixed
     frequency and with no value-following prefetch (data-independent cycles alone exclude neither channel), stops transient execution at `lfence`

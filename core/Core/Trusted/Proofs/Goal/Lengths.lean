@@ -83,9 +83,11 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     intro hh
     change (false = true) at hh
     cases hh
-  have hrows : M.rowsOf "declare dataindependent\n" = [5] := by
-    simp only [CodeModel.rowsOf, htext, if_neg hmac, if_neg hct, if_neg hblind, List.append_nil]
-  have hrowsS : M.rowsOfS "declare dataindependent\n" = [7, 5] := by
+  have hfault : (M.decl "declare dataindependent\n").faults = none := rfl
+  have hrows : M.rowsOf "declare dataindependent\n" = [5, 7, 3] := by
+    simp only [CodeModel.rowsOf, htext, if_neg hmac, if_neg hct, if_neg hblind, if_pos hfault,
+      List.append_nil]
+  have hrowsS : M.rowsOfS "declare dataindependent\n" = [7, 5, 7, 3] := by
     simp only [CodeModel.rowsOfS, hrows]
   have hlen : (M.srules.code "declare dataindependent\n").length = 2 := rfl
   have hcode2 : ∀ a, 2 ≤ a → (M.simage "declare dataindependent\n").code a = none := by
@@ -105,7 +107,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
   · intro i hi
     rw [hrowsS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
+    rcases hi with rfl | rfl | rfl | rfl
     · show h.cpuFaults = false
       rfl
     · refine ⟨?_, ?_, rfl⟩
@@ -113,6 +115,10 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
         rfl
       · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _
         rfl
+    · show h.cpuFaults = false
+      rfl
+    · show h.faults = false
+      rfl
   · refine ⟨hh0, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
     intro tl x
     show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
@@ -166,6 +172,159 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
       obtain ⟨i, hi, hm, -⟩ := hc
       rw [hrowsS] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl <;> exact absurd hm (by omega)
+      rcases hi with rfl | rfl | rfl | rfl <;> exact absurd hm (by omega)
+
+/-- Every program selects row 7 (`reliableCompute`): its registers and execution units do not fault. -/
+theorem CodeModel.rowsOf_mem_seven (M : CodeModel) (p : String) : 7 ∈ M.rowsOf p := by
+  simp only [CodeModel.rowsOf, List.mem_append, List.mem_singleton]
+  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+
+/-- A program that declares no fault envelope also selects row 3 (`reliable`): its memory holds what was
+    written. -/
+theorem CodeModel.rowsOf_mem_three (M : CodeModel) (p : String)
+    (hf : (M.decl p).faults = none) : 3 ∈ M.rowsOf p := by
+  simp only [CodeModel.rowsOf, if_pos hf, List.mem_append, List.mem_singleton]
+  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+
+/-- `rowsHold` discharges the legs' register-fault premise for every program. -/
+theorem CodeModel.rowsHold_cpuFaults (M : CodeModel) (p : String) (h : Hw)
+    (hh : M.rowsHold p h) : h.cpuFaults = false :=
+  hh.1 7 (M.rowsOf_mem_seven p)
+
+/-- `rowsHold` discharges the legs' memory-fault premise for a program with no fault envelope. -/
+theorem CodeModel.rowsHold_faults (M : CodeModel) (p : String) (h : Hw)
+    (hf : (M.decl p).faults = none) (hh : M.rowsHold p h) : h.faults = false :=
+  hh.1 3 (M.rowsOf_mem_three p hf)
+
+/-- Satisfiable: `rowsHold` holds jointly with a fault-free hardware choice, for a program that declares no
+    fault envelope (its forced rows 3 and 7 included) — the fault premises of the legs are discharged, not
+    vacuous. -/
+theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsHold p h ∧
+    (M.decl p).faults = none ∧ h.faults = false ∧ h.cpuFaults = false := by
+  obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
+  set h : Hw := { h0 with
+    pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
+    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
+    bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
+    faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
+    persistAtomic8 := true, blindHost := false } with hhdef
+  set M : CodeModel := {
+    elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
+    accepts := fun _ => true, siteOf := fun _ _ => none,
+    srules := ⟨fun _ => [""], fun _ => []⟩ } with hMdef
+  have htext : rowsOfText "declare dataindependent\n" = [5] := rfl
+  have hcode0 : (M.code "declare dataindependent\n").instr = fun _ => none := rfl
+  have hmac : ¬ ((∃ pc r k d pu, (M.code "declare dataindependent\n").instr pc =
+        some (.mac r k d pu)) ∨
+      (∃ pc k n pu al, (M.code "declare dataindependent\n").instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code "declare dataindependent\n").instr pc = some (.wrap k d)) ∨
+      (∃ pc k sz lb pu ly ex, (M.code "declare dataindependent\n").instr pc =
+        some (.alloc k sz lb 1 pu ly ex)) ∨
+      ∃ pc k st sz lb pu ly ex, (M.code "declare dataindependent\n").instr pc =
+        some (.allocS k st sz lb 1 pu ly ex)) := by
+    rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
+      ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
+      rw [hcode0] at hpc <;> cases hpc
+  have hct : ¬ ∃ pc r a b, (M.code "declare dataindependent\n").instr pc =
+      some (.ctEq r a b) := by
+    rintro ⟨pc, r, a, b, hpc⟩
+    rw [hcode0] at hpc
+    cases hpc
+  have hblind : ¬ ((S.osCatalogue (osOfText "declare dataindependent\n")).map
+      fun c => c.io.blind).getD false = true := by
+    intro hh
+    change (false = true) at hh
+    cases hh
+  have hfault : (M.decl "declare dataindependent\n").faults = none := rfl
+  have hrows : M.rowsOf "declare dataindependent\n" = [5, 7, 3] := by
+    simp only [CodeModel.rowsOf, htext, if_neg hmac, if_neg hct, if_neg hblind, if_pos hfault,
+      List.append_nil]
+  refine ⟨M, "declare dataindependent\n", h, ⟨?_, ?_, rfl⟩, hfault, rfl, rfl⟩
+  · intro i hi
+    rw [hrows] at hi
+    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl | rfl
+    · refine ⟨?_, ?_, rfl⟩
+      · intro ins w v v' _ _ _ _ _ _ _ _ _
+        rfl
+      · intro _ ins w t t' _ _ _ _ _ _ _ _ _
+        rfl
+    · show h.cpuFaults = false
+      rfl
+    · show h.faults = false
+      rfl
+  · refine ⟨hh0, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
+    intro tl x
+    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
+    rw [List.foldl_append]
+    exact Nat.le_refl _
+
+/-- Satisfiable: `rowsHold` holds jointly with faulting memory and reliable registers, for a program that
+    declares a fault envelope (row 3 not forced) — the premise bundle of `FaultsMasked`, with the
+    register-fault premise discharged by row 7. -/
+theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsHold p h ∧
+    (∃ k pt, (M.decl p).faults = some (k, pt)) ∧ h.faults = true ∧ h.cpuFaults = false := by
+  obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
+  set h : Hw := { h0 with
+    pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
+    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
+    bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
+    faults := true, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
+    persistAtomic8 := true, blindHost := false } with hhdef
+  set M : CodeModel := {
+    elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
+    accepts := fun _ => true, siteOf := fun _ _ => none,
+    srules := ⟨fun _ => [""], fun _ => []⟩ } with hMdef
+  have hcode0 : (M.code "declare faults 1\n").instr = fun _ => none := rfl
+  have hmac : ¬ ((∃ pc r k d pu, (M.code "declare faults 1\n").instr pc =
+        some (.mac r k d pu)) ∨
+      (∃ pc k n pu al, (M.code "declare faults 1\n").instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code "declare faults 1\n").instr pc = some (.wrap k d)) ∨
+      (∃ pc k sz lb pu ly ex, (M.code "declare faults 1\n").instr pc =
+        some (.alloc k sz lb 1 pu ly ex)) ∨
+      ∃ pc k st sz lb pu ly ex, (M.code "declare faults 1\n").instr pc =
+        some (.allocS k st sz lb 1 pu ly ex)) := by
+    rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
+      ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
+      rw [hcode0] at hpc <;> cases hpc
+  have hct : ¬ ∃ pc r a b, (M.code "declare faults 1\n").instr pc =
+      some (.ctEq r a b) := by
+    rintro ⟨pc, r, a, b, hpc⟩
+    rw [hcode0] at hpc
+    cases hpc
+  have hblind : ¬ ((S.osCatalogue (osOfText "declare faults 1\n")).map
+      fun c => c.io.blind).getD false = true := by
+    intro hh
+    change (false = true) at hh
+    cases hh
+  have hf : (M.decl "declare faults 1\n").faults = some (1, none) := rfl
+  have hfne : ¬ (M.decl "declare faults 1\n").faults = none := by rw [hf]; intro hh; cases hh
+  have htext0 : rowsOfText "declare faults 1\n" = [] := rfl
+  have hrows : M.rowsOf "declare faults 1\n" = [7] := by
+    simp only [CodeModel.rowsOf, htext0, if_neg hmac, if_neg hct, if_neg hblind, if_neg hfne,
+      List.append_nil, List.nil_append]
+  refine ⟨M, "declare faults 1\n", h, ⟨?_, ?_, rfl⟩, ⟨1, none, hf⟩, rfl, rfl⟩
+  · intro i hi
+    rw [hrows] at hi
+    simp only [List.mem_singleton] at hi
+    subst hi
+    show h.cpuFaults = false
+    rfl
+  · refine ⟨hh0, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
+    intro tl x
+    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
+    rw [List.foldl_append]
+    exact Nat.le_refl _
+
+/-- Satisfiable: an accepted program whose S code (two instructions) meets the length bound the return
+    addresses of `hwOkS` need. -/
+theorem srulesCode_length_erfuellbar : ∃ (M : CodeModel) (p : String), M.accepts p ∧
+    (M.srules.code p).length ≤ 2 ^ 32 := by
+  refine ⟨{ elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
+    accepts := fun _ => true, siteOf := fun _ _ => none,
+    srules := ⟨fun _ => [""], fun _ => [(S.SInstr.movRI .rax 0, none),
+      (S.SInstr.movRI .rax 1, none)]⟩ }, "", rfl, ?_⟩
+  show (2 : Nat) ≤ 2 ^ 32
+  omega
 
 end Gabbro.Core.Goal
