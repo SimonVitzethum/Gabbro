@@ -228,7 +228,7 @@ public meta def trustedClosureErrors (env : Environment) (trusted pure : List Na
 private meta def proofValuedType (env : Environment) (type : Expr) : MetaM Bool :=
   Lean.Meta.forallTelescope type fun _ result => do
     if result.isSort then return false
-    tryCatchRuntimeEx (Lean.Meta.isProp result) fun _ => return false
+    tryCatchRuntimeEx (Lean.Meta.isProp result) fun _ => return true
 
 /-- The head constant of an auxiliary's type after stripping binders, looking through one
     projection: a decreasing proof of a well-founded recursion can have the form
@@ -268,6 +268,32 @@ private meta def parentValues (env : Environment) (name : Name) : List Expr :=
   let parent := match name with | .str p _ => p | _ => name
   [parent, privateToUserName parent].filterMap fun p =>
     (env.find? p).bind fun info => info.value? true
+
+/-- Origin evidence for a generated auxiliary: it carries no source range and its parent
+    definition stands in the same module (under the stored or the user-visible name).
+    A user-written helper of that name carries a range and fails here. -/
+private meta def sameModuleParentDef (env : Environment) (name : Name) : Bool :=
+  let parent := match name with | .str p _ => p | _ => name
+  let parentModule := (env.getModuleIdxFor? parent).or
+    (env.getModuleIdxFor? (privateToUserName parent))
+  match env.getModuleIdxFor? name, parentModule with
+  | some a, some b =>
+    a == b && ((env.find? parent).or (env.find? (privateToUserName parent))).any
+      (fun info => match info with | .defnInfo _ => true | _ => false)
+  | _, _ => false
+
+/-- Whether a `_proof_` auxiliary genuinely originates from the compiler: no source
+    range of its own and a parent definition in its own module. -/
+private meta def proofAuxOriginOk (env : Environment) (name : Name) : MetaM Bool := do
+  if (← findDeclarationRanges? name).isSome then return false
+  return sameModuleParentDef env name
+
+/-- Whether a `match_` head genuinely is the compiler-generated matcher of a definition
+    in its own module: the constant table shows the parent definition in the same module
+    (`matcherParentDef`) and the matcher itself carries no source range. -/
+private meta def genuineMatcherHead (env : Environment) (head : Name) : MetaM Bool := do
+  if !matcherParentDef env head then return false
+  return (← findDeclarationRanges? head).isNone
 
 /-- Whether the parent of a `_proof_` auxiliary is apparatus of a tier-1 definition itself,
     judged by the auxiliary's own type, not by constants the parent merely uses somewhere:
@@ -317,8 +343,8 @@ private meta def proofTermFinding (arg : Expr) (exempt : Bool) : MetaM (Array St
     | _ => false
   if exemptShape then return #[]
   let some ty ← tryCatchRuntimeEx (some <$> Lean.Meta.inferType arg) fun _ => pure none
-    | return #[]
-  if ← tryCatchRuntimeEx (Lean.Meta.isProp ty) fun _ => pure false then
+    | return #[s!"proof term headed by {(arg.getAppFn.constName?.map (·.toString)).getD "?"} whose type could not be determined (fail-closed)"]
+  if ← tryCatchRuntimeEx (Lean.Meta.isProp ty) fun _ => pure true then
     return #[s!"proof term of type {(ty.getAppFn.constName?.map (·.toString)).getD "?"} headed by {(arg.getAppFn.constName?.map (·.toString)).getD "?"}"]
   return #[]
 
@@ -329,13 +355,17 @@ private meta def embeddedProofs (env : Environment) (inDecidableInstance : Bool)
     match e with
     | .app _ _ =>
       let headName := e.getAppFn.constName?
-      let matcherHead := headName.any fun h =>
-        match h with | .str _ s => auxNumbered "match_" s | _ => false
+      let matcherHead ← match headName with
+        | some h => genuineMatcherHead env h
+        | none => pure false
       let machineryHead := headName.any fun h =>
         [``Eq.mpr, ``Eq.mp, ``cast, `GetElem.getElem, `Fin.mk,
          ``Classical.choose, ``Classical.choice].contains h
+      let machineryListed := headName.any fun h =>
+        (embeddedProofAllowlist.filterMap fun (d, hd, _) =>
+          if d == declName then some hd else none).contains h
       let exemptParent := matcherHead ||
-        (machineryHead && embeddedProofAllowlist.contains declName) ||
+        (machineryHead && machineryListed) ||
         (inDecidableInstance && headName.any fun h =>
           [``Decidable.isTrue, ``Decidable.isFalse].contains h)
       let mut out ← embeddedProofs env inDecidableInstance declName fuel e.getAppFn
@@ -349,11 +379,13 @@ private meta def embeddedProofs (env : Environment) (inDecidableInstance : Bool)
           -- A proof by reference to a generated `_proof_` helper is judged at the helper
           -- declaration (tier1ProofErrors): exempt here only when that helper's parent is
           -- itself apparatus, so a tactic proof in an ordinary definition is caught twice.
-          let proofAuxExempt := match arg.getAppFn.constName? with
+          let proofAuxExempt ← match arg.getAppFn.constName? with
             | some h =>
-              (match h with | .str _ s => auxNumbered "_proof_" s | _ => false) &&
-                (env.find? h).any (fun info => parentIsApparatus env h info.type)
-            | none => false
+              if (match h with | .str _ s => auxNumbered "_proof_" s | _ => false) &&
+                  (env.find? h).any (fun info => parentIsApparatus env h info.type) then
+                proofAuxOriginOk env h
+              else pure false
+            | none => pure false
           out := out ++ (← proofTermFinding arg (exemptParent || proofAuxExempt))
           out := out ++ (← embeddedProofs env inDecidableInstance declName fuel arg)
       return out
@@ -374,6 +406,69 @@ private meta def embeddedProofs (env : Environment) (inDecidableInstance : Bool)
     | .mdata _ b => embeddedProofs env inDecidableInstance declName fuel b
     | .proj _ _ b => embeddedProofs env inDecidableInstance declName fuel b
     | _ => pure #[]
+
+/-- The head constants of the cast-machinery applications in `e` that carry a proof term
+    in an argument: one entry per measured proof position, counted exactly as
+    `embeddedProofs` judges them. The tier-1 audit compares these counts against
+    `embeddedProofAllowlist` (`Table/EmbeddedProofs.lean`). -/
+public meta def machineryProofHeads (env : Environment) : Nat → Expr → MetaM (Array Name)
+  | 0, _ => pure #[]
+  | fuel + 1, e => do
+    match e with
+    | .app _ _ =>
+      let headName := e.getAppFn.constName?
+      let machineryHead := headName.any fun h =>
+        [``Eq.mpr, ``Eq.mp, ``cast, `GetElem.getElem, `Fin.mk,
+         ``Classical.choose, ``Classical.choice].contains h
+      let mut out ← machineryProofHeads env fuel e.getAppFn
+      for arg in e.getAppArgs do
+        if machineryHead && !(← proofTermFinding arg false).isEmpty then
+          out := out.push (headName.getD ``Eq.mpr)
+        out := out ++ (← machineryProofHeads env fuel arg)
+      return out
+    | .lam n t b bi =>
+      let inDomain ← machineryProofHeads env fuel t
+      let inBody ← Lean.Meta.withLocalDecl n bi t fun x =>
+        machineryProofHeads env fuel (b.instantiate1 x)
+      return inDomain ++ inBody
+    | .forallE n t b bi =>
+      let inDomain ← machineryProofHeads env fuel t
+      let inBody ← Lean.Meta.withLocalDecl n bi t fun x =>
+        machineryProofHeads env fuel (b.instantiate1 x)
+      return inDomain ++ inBody
+    | .letE _n t v b _ =>
+      let inType ← machineryProofHeads env fuel t
+      let inValue ← machineryProofHeads env fuel v
+      let inBody ← Lean.Meta.withLocalDecl _n .default t fun x =>
+        machineryProofHeads env fuel (b.instantiate1 x)
+      return inType ++ inValue ++ inBody
+    | .mdata _ b => machineryProofHeads env fuel b
+    | .proj _ _ b => machineryProofHeads env fuel b
+    | _ => pure #[]
+
+/-- Every `embeddedProofAllowlist` entry must name an existing definition and cover
+    exactly the machinery proof positions that definition carries today: an entry for a
+    missing definition, a duplicate entry, or a budget the definition does not use up
+    (a position added or removed) fails the audit. -/
+private meta def embeddedAllowanceErrors (env : Environment) : MetaM (Array String) := do
+  let mut errors := #[]
+  let mut seen : Std.HashSet (Name × Name) := {}
+  for (decl, head, budget) in embeddedProofAllowlist do
+    if seen.contains (decl, head) then
+      errors := errors.push s!"duplicate embedded-proof exemption for {decl} under {head}"
+    seen := seen.insert (decl, head)
+    match env.find? decl with
+    | none =>
+      errors := errors.push s!"embedded-proof exemption names {decl}, which does not exist"
+    | some (.defnInfo d) =>
+      let heads ← machineryProofHeads env (d.value.approxDepth.toNat + 2) d.value
+      let actual := (heads.filter (· == head)).size
+      if actual != budget then
+        errors := errors.push
+          s!"embedded-proof exemption for {decl} under {head} covers {budget} position(s) but the definition carries {actual}: re-measure the exemption (Table/EmbeddedProofs.lean)"
+    | some _ =>
+      errors := errors.push s!"embedded-proof exemption {decl} is not a definition"
+  return errors
 
 private meta def tier1RunnableError (name : Name) (type : Expr) : Option String :=
   let last := match name with | .str _ s => s | _ => ""
@@ -397,7 +492,7 @@ private meta def tier1RunnableError (name : Name) (type : Expr) : Option String 
     `instance` and `abbrev` elaborate to definitions, so a proof-valued instance is caught. -/
 public meta def tier1ProofErrors (trusted : List Name) : MetaM (Array String) := do
   let env ← getEnv
-  let mut errors := #[]
+  let mut errors := ← embeddedAllowanceErrors env
   for modName in trusted do
     match env.getModuleIdx? modName with
     | none =>
@@ -416,8 +511,10 @@ public meta def tier1ProofErrors (trusted : List Name) : MetaM (Array String) :=
             | .defnInfo d => proofValuedType env d.type
             | .opaqueInfo d => proofValuedType env d.type
             | _ => pure false
-          if proofValued && !parentIsApparatus env name info.type &&
-              info.type.getForallBody.getAppFn.constName? != some `LawfulBEq then
+          let originOk ← proofAuxOriginOk env name
+          if proofValued && !originOk then
+            errors := errors.push s!"tier-1 module {modName} contains the proof helper {name} of a proposition (type head {(info.type.getForallBody.getAppFn.constName?.map (·.toString)).getD "?"}), which carries a source range or has no parent definition in its own module: a proof in tier 1 (its proofs live in Core/Trusted/Proofs/)"
+          else if proofValued && !parentIsApparatus env name info.type then
             errors := errors.push s!"tier-1 module {modName} contains the proof helper {name} of a proposition (type head {(info.type.getForallBody.getAppFn.constName?.map (·.toString)).getD "?"}): a proof in tier 1 (its proofs live in Core/Trusted/Proofs/)"
           continue
         if (← findDeclarationRanges? name).isNone && verifiedGenerated env name info then continue
