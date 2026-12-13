@@ -53,7 +53,7 @@ theorem apply_acquire_locks (s : State) (c : Ctx) (l : Lock) (rank : Nat) :
 theorem apply_release_locks (s : State) (c : Ctx) (l : Lock) {r : Nat} (h : s.locks l = some (c, r)) :
     (Step.apply s (.lockRelease c l)).locks l = none := by
   show (if l = l ∧ (s.locks l).map Prod.fst = some c then none else s.locks l) = none
-  rw [if_pos ⟨rfl, by rw [h]⟩]
+  rw [if_pos ⟨rfl, by rw [h]; rfl⟩]
 
 theorem apply_release_locks_other (s : State) (c : Ctx) (l : Lock)
     (h : (s.locks l).map Prod.fst ≠ some c) :
