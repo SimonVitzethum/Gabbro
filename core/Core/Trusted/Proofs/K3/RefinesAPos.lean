@@ -35,7 +35,7 @@ theorem UnitPath.append_step {M : IdealRun.Impl} {c : Nat}
   induction hup with
   | nil s =>
       intro hstep hp
-      exact UnitPath.cons hstep hp (.nil s)
+      exact UnitPath.cons hstep hp (.nil _)
   | cons hs hp' hrest ih =>
       rename_i s₀ u₀ t₀ l₀ ls₀ n₀
       intro hstep hp
@@ -75,7 +75,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
         (impl M0 p0 h).equiv t' t ∧ Hoist (impl M0 p0 h) obs (ls'.filter (impl M0 p0 h).shown) ∧
         P0Inv t') :
     ∀ (ls : List (Option (impl M0 p0 h).Label)) {s0 s t : CSys}
-      {acc : List (Option (impl M0 p0 h).Label)},
+      {acc : List (Option (CEv × Bool))},
       UnitPath (impl M0 p0 h) 0 (unitPred h 0) s0 (some sendLabel :: acc) s 1 →
       P0Inv s0 → P0Inv s → (s.ctl 0).pc = 1 →
       ((some sendLabel :: acc) ++ ls).length = N →
@@ -89,7 +89,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
   | nil =>
       intro s0 s t acc hup _ hu hpc1 _ hpath
       rcases Path.inv hpath with ⟨-, rfl⟩ | ⟨l', u', ms, hls, -, -, -⟩
-      · refine ⟨s, _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _) (List.not_mem_nil 0)
+      · refine ⟨s, _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _) (by intro hc; cases hc)
           (IRun.nil s ?_), impl_lawful.1 s, ?_, hu⟩
         · intro c hc
           simp only [List.filter_nil, List.mem_cons, List.mem_nil_iff, or_false] at hc
@@ -114,8 +114,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
         · -- jump closes the unit
           have hpcu : (u.ctl 0).pc = 0 := (hjumpPc rfl).2
           have hcontrib : (if (impl M0 p0 h).visible (some jumpLabel) &&
-              !((impl M0 p0 h).mid s (some jumpLabel) == some 0) then 1 else 0) = 0 := by
-            simp only [impl_visible_jump, Bool.false_and, ↓reduceIte]
+              !((impl M0 p0 h).mid s (some jumpLabel) == some 0) then 1 else 0) = 0 := rfl
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some jumpLabel) from
               Or.inl ⟨impl_actor_jump, impl_error_jump⟩)
@@ -141,7 +140,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             have hm0 : ((impl M0 p0 h).mid s (some (.env (.recv 0 m), false)) == some 0) = true := by
               rw [hmid0]
               rfl
-            simp only [impl_visible_recv, hm0, Bool.not_true, Bool.and_false, ↓reduceIte]
+            rw [impl_visible_recv, hm0]
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some (.env (.recv 0 m), false)) from
               Or.inr ⟨impl_actor_recv, Or.inr (Or.inr (Or.inr hmid0))⟩)
@@ -169,7 +168,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               [0] u (([some (.env .crash, false)]).filter (impl M0 p0 h).shown ++ obs') t' :=
             IRun.cons (IStep.env hstep impl_actor_crash) (fun c hc => by cases hc) hrun'
           refine ⟨t', _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _)
-            (List.not_mem_nil 0) hcrashstep, hequiv', ?_, hinv'⟩
+            (by intro hc; cases hc) hcrashstep, hequiv', ?_, hinv'⟩
           simp only [List.filter_append, List.filter_cons, impl_shown_crash,
             ↓reduceIte, List.filter_nil]
           exact hoist_append_left (hoist_append_left hhoist')
@@ -183,7 +182,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                 true := by
               rw [hmid0]
               rfl
-            simp only [impl_visible_writeBack, hm0, Bool.not_true, Bool.and_false, ↓reduceIte]
+            rw [impl_visible_writeBack, hm0]
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some (.env (.writeBack x), false)) from
               Or.inr ⟨impl_actor_writeBack, Or.inr (Or.inr (Or.inr hmid0))⟩)
@@ -207,7 +206,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                 (some (.spec 0 pc n 0 0 sc ds, false)) &&
               !((impl M0 p0 h).mid s (some (.spec 0 pc n 0 0 sc ds, false)) == some 0) then
               1 else 0) = 0 := by
-            simp only [impl_visible_spec, Bool.false_and, ↓reduceIte]
+            rfl
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some (.spec 0 pc n 0 0 sc ds, false)) from
               Or.inr ⟨impl_actor_spec, Or.inr (Or.inr (Or.inl impl_probe_spec))⟩)
@@ -235,7 +234,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             have hm0 : ((impl M0 p0 h).mid s (some (noiseLabel cell w)) == some 0) = true := by
               rw [hmid0]
               rfl
-            simp only [impl_visible_noise, hm0, Bool.not_true, Bool.and_false, ↓reduceIte]
+            rw [impl_visible_noise, hm0]
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some (noiseLabel cell w)) from
               Or.inr ⟨impl_actor_noise, Or.inr (Or.inr (Or.inr hmid0))⟩)
@@ -410,15 +409,14 @@ theorem impl_mid_noise_unit_erfuellbar :
     have hm0 : ((impl M0 p0 h).mid s1 (some (noiseLabel 0 1)) == some 0) = true := by
       rw [impl_mid_noise_pc1 hf hc hinv1 hpc1]
       rfl
-    simp only [impl_visible_noise, hm0, Bool.not_true, Bool.and_false, ↓reduceIte]
+    rw [impl_visible_noise, hm0]
   have hup2 := UnitPath.append_step hup1 hstep2
     (show unitPred h 0 s1 (some (noiseLabel 0 1)) from
       Or.inr ⟨impl_actor_noise,
         Or.inr (Or.inr (Or.inr (impl_mid_noise_pc1 hf hc hinv1 hpc1)))⟩)
   rw [hcontribNoise] at hup2
   have hcontribJump : (if (impl M0 p0 h).visible (some jumpLabel) &&
-      !((impl M0 p0 h).mid s2 (some jumpLabel) == some 0) then 1 else 0) = 0 := by
-    simp only [impl_visible_jump, Bool.false_and, ↓reduceIte]
+      !((impl M0 p0 h).mid s2 (some jumpLabel) == some 0) then 1 else 0) = 0 := rfl
   have hup3 := UnitPath.append_step hup2 hstep3
     (show unitPred h 0 s2 (some jumpLabel) from
       Or.inl ⟨impl_actor_jump, impl_error_jump⟩)
