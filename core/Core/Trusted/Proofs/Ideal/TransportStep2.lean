@@ -325,7 +325,10 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
             refine Or.inl ?_
             intro hfin2; apply hf
             simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
-        | inr hr => exact Or.inr hr
+        | inr hr =>
+            cases hr with
+            | inl hr => exact Or.inr (Or.inl hr)
+            | inr hr => exact Or.inr (Or.inr hr)
       · refine ⟨state_coreEquiv_symm (apply_coreEquiv hcore rfl htickr), ?_, huarch.symm,
           htimeline.symm⟩
         simp only [afterOutside]
