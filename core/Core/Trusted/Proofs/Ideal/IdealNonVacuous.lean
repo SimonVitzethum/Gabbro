@@ -31,7 +31,8 @@ theorem oneStep_lawful : oneStep.Lawful := by
   · intro l h; cases h
 
 theorem oneStep_unit : IsUnit oneStep 0 (0 : Nat) [some ()] (1 : Nat) := by
-  refine ⟨.cons ⟨rfl, rfl, rfl⟩ (Or.inl ⟨rfl, rfl⟩) (.nil _), List.cons_ne_nil _ _, Nat.le_refl _, ?_⟩
+  refine ⟨.cons ⟨rfl, rfl, rfl⟩ (Or.inl ⟨rfl, rfl⟩) (.nil _), List.cons_ne_nil _ _,
+    ⟨1, VisCount.cons ⟨rfl, rfl, rfl⟩ (VisCount.nil _), Nat.le_refl _⟩, ?_⟩
   intro l u hs _
   obtain ⟨h10, _, _⟩ := hs
   cases h10

@@ -27,13 +27,13 @@ def Ev.touchOf (c : Ctx) : Ev → Bool | .touch c' _ _ => c' == c | _ => false
 arrivals after the previous instruction's tick, mode `3` holds arrivals past that tick until the previous
 effect decides, mode `2` is done. -/
 def arrivedStep (c : Ctx) : (Nat × Bool × Bool) → Ev → (Nat × Bool × Bool)
-  | (2, a, b), _ => (2, a, b)
-  | (_, a, b), .crash => (2, a, b)
+  | (2, a, b), e => (2, a, b)
+  | (m, a, b), .crash => (2, a, b)
   | (0, a, _), e => if e.effectsOf c then (1, false, false)
     else if e.touchOf c then (1, a, false) else if e.arrivesTo c then (0, true, false) else (0, a, false)
   | (1, a, _), e => if e.effectsOf c then (2, a, false)
     else if e.tickFor c then (3, a, false) else if e.arrivesTo c then (1, true, false) else (1, a, false)
-  | (_, a, b), e => if e.effectsOf c then (2, a || b, b)
+  | (m, a, b), e => if e.effectsOf c then (2, a || b, b)
     else if e.touchOf c then (2, a, b) else if e.arrivesTo c then (3, a, true) else (3, a, b)
 /-- Since the reading point of `c`'s previous instruction an answer, grant, share or forced-out handles
 reached `c` before the running instruction's effect, or before its tick for a silent one. -/
@@ -42,12 +42,12 @@ def arrivedSince (evs : List Ev) (c : Ctx) : Bool :=
 /-- `c` has an instruction open in `evs`: its effect or tick stands there, its touch does not; a crash
 closes every open instruction, answers and transient runs pass. -/
 def openInstr (outside : Ctx → Bool) (evs : List Ev) (c : Ctx) : Bool :=
-  evs.foldl (fun open e => match e with
-    | .touch c' _ _ => if c' == c then false else open
-    | .tick c' _ => if c' == c && !outside c then true else open
+  evs.foldl (fun st e => match e with
+    | .touch c' _ _ => if c' == c then false else st
+    | .tick c' _ => if c' == c && !outside c then true else st
     | .crash => false
-    | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => open
-    | _ => if e.ctx == c && !e.ofEnv outside then true else open) false
+    | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => st
+    | _ => if e.ctx == c && !e.ofEnv outside then true else st) false
 /-- The word `l` lies in the durable region `dur`, as A's `State.inDurable`. -/
 def inDurableB (dur : Option (Nat × Nat)) (l : Nat) : Bool :=
   match dur with
