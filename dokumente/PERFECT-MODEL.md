@@ -640,7 +640,12 @@ of the compiler and the image.
   effect, or after its tick for a silent instruction, and before its touch — may stand inside that context's unit:
   it is shown, it is not the unit's visible step, and the running instruction cannot read it (its reading point has
   passed, which over B the tick's visibility also records: an arrival counts for a tick only before the running
-  instruction's reading point, since the previous instruction's). Handlers and NMIs are cut by the same rule and are movers against the steps
+  instruction's reading point, since the previous instruction's). Outside noise and a cache write-back while an
+  instruction is open may stand inside its unit likewise: shown, not the unit's visible step, changing no control,
+  register or reference state of any context, and over B they are no arrivals, so they make no tick visible. On A,
+  an answer arriving while the context's next step is silent may stand inside its unit likewise when that silent
+  instruction reads no answer. On S, the drain of a thread's buffered store and a sample of the last quotient or
+  remainder while its next step is silent may stand inside its unit likewise. Handlers and NMIs are cut by the same rule and are movers against the steps
   of the unit they interrupt; their exclusion from a context is proved from the concrete mask, ownership and NMI
   semantics, never assumed from a local mask. Every `Impl` rule names its units and their mover proofs (registry,
   §3.1).
