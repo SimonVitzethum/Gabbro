@@ -137,8 +137,21 @@ theorem indepAsk : (∀ j, j < bLegCount → j ≠ 29 → (bFullList xAsk PAsk).
     ¬ (bFullList xAsk PAsk).getD 29 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraAsk, fun h => ?_⟩
   have h' : AskOnce xAsk := h
-  rcases h' 0 1 0 0 5 rfl rfl (by decide) with ⟨k, hk, _⟩ | ⟨k, hk, _⟩ <;>
-    (have := List.all_eq_true.mp (show noCrash evsAsk = true from rfl) _ (mem_of_event hk); cases this)
+  rcases h' 0 1 0 5 rfl rfl (by decide) with h1 | h1 | h1 | h1
+  · obtain ⟨k, m, hk, _⟩ := h1
+    have hm := List.mem_of_getElem? hk
+    simp only [evsAsk, List.mem_cons, List.not_mem_nil, or_false] at hm
+    rcases hm with h2 | h2 <;> cases h2
+  · obtain ⟨k, m, hk, _⟩ := h1
+    have hm := List.mem_of_getElem? hk
+    simp only [evsAsk, List.mem_cons, List.not_mem_nil, or_false] at hm
+    rcases hm with h2 | h2 <;> cases h2
+  · obtain ⟨k, hk, _⟩ := h1
+    have := List.all_eq_true.mp (show noCrash evsAsk = true from rfl) _ (mem_of_event hk)
+    cases this
+  · obtain ⟨k, hk, _⟩ := h1
+    have := List.all_eq_true.mp (show noCrash evsAsk = true from rfl) _ (mem_of_event hk)
+    cases this
 
 /-- A spawn of context `0`. -/
 def evsSpawn : List Ev := [.spawn 1 0 0]

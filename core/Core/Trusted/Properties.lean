@@ -301,9 +301,12 @@ def toctouFreeAt (s : State) : Step → Prop
 /-- TOCTOU freedom of a run: every step satisfies `toctouFreeAt` in the state before it. -/
 def ToctouFree (init : State) (steps : Run) : Prop := AllSteps init steps toctouFreeAt
 
-/-- Leak freedom of linear resources: when a context ends (or is forced out) it holds no handle to a live allocation a context of the program created (one that is
-    started: an outside party is never started; memory the outside provided is the outside's to take back), no lock and no outstanding ticket, so every such
-    allocation was freed, quarantined or granted away and no successor waits on the dead context. -/
+/-- Leak freedom of linear resources: when a context ends it holds no handle to a live allocation
+    a context of the program created (one that is started: an outside party is never started;
+    memory the outside provided is the outside's to take back), no lock and no outstanding ticket,
+    so every such allocation was freed, quarantined or granted away and no successor waits on the
+    dead context. When a context is forced out, its handles pass to the context forcing it out;
+    the clause checks only that it holds no lock and no outstanding ticket. -/
 def leakFreeAt (s : State) : Step → Prop
   | .endCtx c =>
       (∀ cap ∈ s.held c, ∀ cell, s.cells cap.loc = some cell → cap.gen = cell.gen →
@@ -326,9 +329,12 @@ def noDownFlowAt (s : State) : Step → Prop
 /-- No downward flow in a run: every step satisfies `noDownFlowAt`. -/
 def NoDownFlow (init : State) (steps : Run) : Prop := AllSteps init steps noDownFlowAt
 
-/-- Cryptographic hygiene: a key cell is not read or written as data, and a constant-time comparison reads no key cell (its bit would be an equality oracle on the
-    key word); a key serves only its purpose, the algorithm is not chosen by an outside answer, a nonce value is never used twice with the same key, a key used
-    without a nonce serves no other step, a key leaves only by `wrap` into a data cell outside the durable region, and key and nonce cells have positive size. -/
+/-- Cryptographic hygiene: a key cell is not read or written as data, and a constant-time comparison
+    reads no key cell (its bit would be an equality oracle on the key word); a key serves only its
+    purpose, the algorithm is not chosen by an outside answer, a nonce value is never used twice
+    with the same key, a key serves either only with nonces, or exactly once without a nonce and
+    for nothing else, a key leaves only by `wrap` into a data cell outside the durable region, and
+    key and nonce cells have positive size. -/
 def cryptoHygienicAt (s : State) : Step → Prop
   | .access _ via .. => ∀ cell, s.cells via.loc = some cell → cell.kind ≠ .key
   | .crypto _ key nonce purpose algoFrom _ =>
@@ -352,9 +358,13 @@ def Step.writeConverges (s : State) (l : Loc) : Step → Prop
   | .fault l' _ => l' = l
   | _ => False
 
-/-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it, and no read, read-modify-write, comparison or persist reaches the
-    destination word of an earlier wrap before the word has converged again (`Step.writeConverges`), since the machines leave that word as it is at a wrap. A
-    write-back needs no clause: a wrap destination lies outside the durable region, which no other creation covers. -/
+/-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it,
+    and no read, read-modify-write or persist reaches the destination word of an earlier wrap
+    before the word has converged again (`Step.writeConverges`), nor does a comparison that
+    compares that word against a different word, since the machines leave that word as it is at a
+    wrap; a comparison of the destination word against itself is excepted, as it reads the same
+    word twice. A write-back needs no clause: a wrap destination lies outside the durable region,
+    which no other creation covers. -/
 def CryptoHygienic (init : State) (steps : Run) : Prop :=
   AllSteps init steps cryptoHygienicAt ∧
   (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₁ : Ctx) (via₀ : Cap) (ev : Event)

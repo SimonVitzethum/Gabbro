@@ -263,14 +263,18 @@ def CSys.wallTimeline (u : CSys) : List (Ctx × Nat) := u.timeline.map fun p => 
 def CodeFinal (decl : Decl) (u : CSys) : Prop :=
   ∀ c, u.ref.started c = true → decl.outside c = false → u.ref.ended c = true
 
-/-- Whether another context or the outside can see a step of a context: an access to a cell that was ever shared, or an atomic access, and every step that
-    synchronises, talks to the outside, passes authority, starts or ends a context or makes memory durable. A plain access to a cell only its context holds, the
-    creation and the release of such a cell, the erasure, quarantining, revoking or protecting of such a cell, a cryptographic step and the check of a clause are
+/-- Whether another context or the outside can see a step of a context: an access to a cell that
+    was ever shared, an atomic access, or a write of a durable word, the creation of a cell at a
+    base that was ever shared, and every step that synchronises, talks to the outside, passes
+    authority, starts or ends a context or makes memory durable. A plain access to a cell only its
+    context holds, the creation and the release of such a cell, the erasure, quarantining,
+    revoking or protecting of such a cell, a cryptographic step and the check of a clause are
     private. -/
 def visibleTo (s : State) : Option Step → Bool
   | none => false
-  | some (.access _ cap ev _ _) => ev.order.atomic || s.sharedCells.contains cap.loc
-  | some (.alloc ..) => false
+  | some (.access _ cap ev _ _) =>
+      ev.order.atomic || s.sharedCells.contains cap.loc || (ev.kind.writes && s.inDurable ev.loc)
+  | some (.alloc _ base ..) => s.sharedCells.contains base
   | some (.allocFail ..) => false
   | some (.free _ via _) => s.sharedCells.contains via.loc
   | some (.erase _ via) => s.sharedCells.contains via.loc

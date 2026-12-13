@@ -3,10 +3,11 @@ module
 public import Core.Trusted.Proofs.AB.Agree.Simple
 
 /-
-  A and B agree that a question is asked and a context spawned once per start: in a run of A an asked question
-  and a started context stay so until a crash, and A asks only a question not asked and spawns only a context
-  not started, so between two asks of one question and between two spawns of one context of the reading lies
-  a crash. Context `0` is started at every point, so it is never spawned.
+  A and B agree on asking a question and spawning a context: in a run of A a started context stays started
+  until a crash, and A spawns only a context not started, so between two spawns of one context of the
+  reading lies a crash; A asks a question only when no question of the same context to the same question
+  is still unanswered, so between two asks of one context to one question of the reading lies an answer
+  to it or a crash. Context `0` is started at every point, so it is never spawned.
 -/
 
 @[expose] public section
@@ -49,9 +50,84 @@ theorem crash_between_of {dom : Ctx → Domain} {run : Run} {i j : Nat} (hij : i
     rfl
   exact ⟨k, hk3, hb_to_crash h1 hi hk3, hb_from_crash h2 hk3 hj⟩
 
-theorem ask_crash {dom : Ctx → Domain} {run : Run} (h : AskProvenance (State.empty dom dR) run) {i j : Nat}
-    {c c' : Ctx} {q : Nat} (hi : (readX dom dR run).event i = some (.ask c q))
-    (hj : (readX dom dR run).event j = some (.ask c' q)) (hij : i < j) : (readX dom dR run).CrashBetween i j := by
+/-- The step is an ask of context `c` to question `q`. -/
+def askPred (c : Ctx) (q : Nat) : Step → Bool
+  | .ask c' q' => c' == c && q' == q
+  | _ => false
+
+/-- The step is a receipt of context `c` to question `q`. -/
+def recvPred (c : Ctx) (q : Nat) : Step → Bool
+  | .recv c' m => c' == c && m.qid == q
+  | _ => false
+
+theorem askedBy_count_apply {s : State} {r : Step} (hr : r ≠ .crash) (c : Ctx) (q : Nat) :
+    ((Step.apply s r).askedBy).count (c, q) =
+      s.askedBy.count (c, q) + (if askPred c q r then 1 else 0) := by
+  cases r <;> first | exact absurd rfl hr | simp [Step.apply, askPred, List.count_append, Prod.mk.injEq]
+
+theorem received_countP_apply {s : State} {r : Step} (hr : r ≠ .crash) (c : Ctx) (q : Nat) :
+    ((Step.apply s r).received).countP (fun p => p.1 == c && p.2.qid == q) =
+      s.received.countP (fun p => p.1 == c && p.2.qid == q) + (if recvPred c q r then 1 else 0) := by
+  cases r <;> first | exact absurd rfl hr | simp [Step.apply, recvPred, List.countP_append]
+
+/-- The counts of asks and receipts of one context and question over a crash-free stretch of a run. -/
+theorem counts_segment {s₀ : State} {run : Run} {a : Nat} (c : Ctx) (q : Nat) :
+    ∀ k, a + k ≤ run.length → (∀ m, a ≤ m → m < a + k → run[m]? ≠ some .crash) →
+      (((s₀.after (run.take (a + k))).askedBy).count (c, q) =
+        ((s₀.after (run.take a)).askedBy).count (c, q) +
+          ((List.range k).filterMap (fun t => run[a + t]?)).countP (askPred c q)) ∧
+      (((s₀.after (run.take (a + k))).received).countP (fun p => p.1 == c && p.2.qid == q) =
+        ((s₀.after (run.take a)).received).countP (fun p => p.1 == c && p.2.qid == q) +
+          ((List.range k).filterMap (fun t => run[a + t]?)).countP (recvPred c q)) := by
+  intro k
+  induction k with
+  | zero => intro _ _; simp
+  | succ k ih =>
+    intro hk hnc
+    obtain ⟨hA, hR⟩ := ih (by omega) (fun m h1 h2 => hnc m h1 (by omega))
+    have hne : run[a + k] ≠ .crash := by
+      have h1 := hnc (a + k) (by omega) (by omega)
+      rw [List.getElem?_eq_getElem (by omega)] at h1
+      exact fun hc => h1 (by rw [hc])
+    have hsucc : a + (k + 1) = a + k + 1 := by omega
+    rw [hsucc, after_succ _ run (by omega)]
+    have hseg : (List.range (k + 1)).filterMap (fun t => run[a + t]?) =
+        (List.range k).filterMap (fun t => run[a + t]?) ++ [run[a + k]] := by
+      rw [List.range_succ, List.filterMap_append, List.getElem?_eq_getElem (by omega)]
+      simp
+    rw [hseg, List.countP_append, List.countP_append]
+    constructor
+    · rw [askedBy_count_apply hne c q, hA]
+      simp only [List.countP_cons, List.countP_nil]
+      omega
+    · rw [received_countP_apply hne c q, hR]
+      simp only [List.countP_cons, List.countP_nil]
+      omega
+
+theorem hb_lt_readX {dom : Ctx → Domain} {run : Run} {a b : Nat} (h : Hb (readX dom dR run) a b) :
+    a < b := by
+  induction h with
+  | po hp => exact hp.1
+  | sw hs =>
+    rcases hs with h | hs | h | h | h
+    · exact h.2.2.2.2.2.2.2.2
+    · exact hs.1
+    · obtain ⟨_, _, _, _, h, _⟩ := h
+      exact h
+    · obtain ⟨_, _, _, h⟩ := h
+      exact h
+    · exact h.1
+  | trans _ _ h1 h2 => omega
+
+/-- Between two asks of one context to one question of the reading of a run with answer provenance
+    lies an answer to the question with no crash between the first ask and the answer, or a crash. -/
+theorem ask_recv_or_crash {dom : Ctx → Domain} {run : Run} (h : AskProvenance (State.empty dom dR) run)
+    {i j : Nat} {c : Ctx} {q : Nat} (hi : (readX dom dR run).event i = some (.ask c q))
+    (hj : (readX dom dR run).event j = some (.ask c q)) (hij : i < j) :
+    (∃ r m, (readX dom dR run).event r = some (.recv c m) ∧ m.qid = q ∧
+      Hb (readX dom dR run) i r ∧ Hb (readX dom dR run) r j ∧
+        ¬ (readX dom dR run).CrashBetween i r) ∨
+    (readX dom dR run).CrashBetween i j := by
   obtain ⟨hki, hsi⟩ := reading_at (hi : (readRun (State.empty dom dR) [] run)[i]? = _)
   obtain ⟨hkj, hsj⟩ := reading_at (hj : (readRun (State.empty dom dR) [] run)[j]? = _)
   have hri : run[i] = .ask c q := by
@@ -60,7 +136,7 @@ theorem ask_crash {dom : Ctx → Domain} {run : Run} (h : AskProvenance (State.e
     intro hsi
     cases r <;> cases hsi
     rfl
-  have hrj : run[j] = .ask c' q := by
+  have hrj : run[j] = .ask c q := by
     revert hsj
     generalize run[j] = r
     intro hsj
@@ -73,26 +149,90 @@ theorem ask_crash {dom : Ctx → Domain} {run : Run} (h : AskProvenance (State.e
     rw [show (readRun (State.empty dom dR) [] run)[j]? = _ from hj]
     rfl
   by_cases hc : ∃ k, i < k ∧ k < j ∧ run[k]? = some .crash
-  · exact crash_between_of hij hiS hjS hc
-  · exfalso
-    have hin : q ∈ ((State.empty dom dR).after (run.take (i + 1))).asked := by
-      rw [after_succ _ run hki, hri]
-      exact List.mem_append_right _ (List.mem_singleton_self q)
-    have hst := keeps_until_crash _ run (fun s => q ∈ s.asked) (fun s r hr h => apply_asked_mono s r hr h) hin
-      (j - (i + 1)) (by omega) (fun m h1 h2 h3 => hc ⟨m, by omega, by omega, h3⟩)
-    rw [show i + 1 + (j - (i + 1)) = j by omega] at hst
-    have hap := allSteps_at h hkj
-    rw [hrj] at hap
-    exact hap hst
+  · exact Or.inr (crash_between_of hij hiS hjS hc)
+  · left
+    have hnc : ∀ m, i ≤ m → m < j → run[m]? ≠ some .crash := by
+      intro m hm1 hm2 hm3
+      rcases Nat.eq_or_gt_of_le hm1 with hmm | hmm
+      · subst hmm
+        rw [List.getElem?_eq_getElem (by omega), hri] at hm3
+        cases hm3
+      · exact hc ⟨m, hmm, hm2, hm3⟩
+    obtain ⟨hA, hR⟩ := counts_segment (s₀ := State.empty dom dR) (run := run) (a := i) c q (j - i)
+      (by omega) (fun m h1 h2 => hnc m h1 (by omega))
+    rw [show i + (j - i) = j by omega] at hA hR
+    have hapi := allSteps_at h hki
+    rw [hri] at hapi
+    change (((State.empty dom dR).after (run.take i)).askedBy).count (c, q) ≤
+      (((State.empty dom dR).after (run.take i)).received).countP
+        (fun p => p.1 == c && p.2.qid == q) at hapi
+    have hapj := allSteps_at h hkj
+    rw [hrj] at hapj
+    change (((State.empty dom dR).after (run.take j)).askedBy).count (c, q) ≤
+      (((State.empty dom dR).after (run.take j)).received).countP
+        (fun p => p.1 == c && p.2.qid == q) at hapj
+    set seg := (List.range (j - i)).filterMap (fun t => run[i + t]?) with hsegdef
+    have hmem : Step.ask c q ∈ seg := by
+      rw [hsegdef, List.mem_filterMap]
+      exact ⟨0, by simp [hij], by rw [List.getElem?_eq_getElem (by omega), hri]⟩
+    have asksPos : 1 ≤ seg.countP (askPred c q) := by
+      rw [List.countP_eq_length_filter]
+      have h1 : Step.ask c q ∈ seg.filter (askPred c q) := List.mem_filter.mpr ⟨hmem, by simp [askPred]⟩
+      exact List.length_pos_of_mem h1
+    have recvsPos : 1 ≤ seg.countP (recvPred c q) := by
+      by_contra hcon
+      push_neg at hcon
+      omega
+    obtain ⟨st, hstmem, hstpred⟩ : ∃ st ∈ seg, recvPred c q st = true := by
+      by_contra hcon
+      push_neg at hcon
+      have hz : seg.countP (recvPred c q) = 0 := by
+        rw [List.countP_eq_zero_iff]
+        exact hcon
+      omega
+    obtain ⟨t, htmem, htrun⟩ := List.mem_filterMap.mp hstmem
+    have htlt : t < j - i := List.mem_range.mp htmem
+    have htne : t ≠ 0 := by
+      rintro rfl
+      rw [Nat.add_zero, List.getElem?_eq_getElem (by omega), hri] at htrun
+      cases htrun
+      simp [recvPred] at hstpred
+    set r := i + t with hrdef
+    have hstform : ∃ c' m, st = Step.recv c' m ∧ c' = c ∧ m.qid = q := by
+      cases st with
+      | recv c' m =>
+        refine ⟨c', m, rfl, ?_, ?_⟩ <;> simpa [recvPred] using hstpred
+      | _ => simp [recvPred] at hstpred
+    obtain ⟨c', m, rfl, rfl, rfl⟩ := hstform
+    have hrev : (readX dom dR run).event r = some (.recv c (toMessage m)) := by
+      have h1 := reading_at_step (s₀ := State.empty dom dR) (run := run) (k := r)
+        (r := Step.recv c m) htrun
+      rw [show (readX dom dR run).event r =
+          (readRun (State.empty dom dR) [] run)[r]? from rfl, h1]
+      rfl
+    have hir : i < r := by omega
+    have hrj' : r < j := by omega
+    refine ⟨r, toMessage m, hrev, rfl, ?_, ?_, ?_⟩
+    · exact Hb.po ⟨hir, .ask c q, .recv c (toMessage m), hi, hrev, rfl, rfl, rfl⟩
+    · exact Hb.po ⟨hrj', .recv c (toMessage m), .ask c q, hrev, hj, rfl, rfl, rfl⟩
+    · rintro ⟨k, hk, hik, hkr⟩
+      have hk1 : i < k := hb_lt_readX hik
+      have hk2 : k < r := hb_lt_readX hkr
+      have hkm : run[k]? = some .crash := (crash_reading (dom := dom) (run := run)).mpr hk
+      exact hnc k (by omega) (by omega) hkm
 
-/-- Every question of the reading of a run that asks each question once per start is asked once per
-    start. -/
+/-- Between two asks of one context to one question of the reading of a run with answer provenance
+    lies an answer to the question or a crash. -/
 theorem agree_askOnce {dom : Ctx → Domain} {run : Run} (h : AskProvenance (State.empty dom dR) run) :
     AskOnce (readX dom dR run) := by
-  intro i j c c' q hi hj hne
+  intro i j c q hi hj hne
   rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
-  · exact Or.inl (ask_crash h hi hj hlt)
-  · exact Or.inr (ask_crash h hj hi hlt)
+  · rcases ask_recv_or_crash h hi hj hlt with h1 | h2
+    · exact Or.inl h1
+    · exact Or.inr (Or.inr (Or.inl h2))
+  · rcases ask_recv_or_crash h hj hi hlt with h1 | h2
+    · exact Or.inr (Or.inl h1)
+    · exact Or.inr (Or.inr (Or.inr h2))
 
 theorem started_zero (dom : Ctx → Domain) (run : Run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).started 0 = true := by
