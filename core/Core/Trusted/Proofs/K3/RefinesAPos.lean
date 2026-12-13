@@ -78,7 +78,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
       {acc : List (Option (impl M0 p0 h).Label)},
       UnitPath (impl M0 p0 h) 0 (unitPred h 0) s0 (some sendLabel :: acc) s 1 →
       P0Inv s0 → P0Inv s → (s.ctl 0).pc = 1 →
-      (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ls).length = N →
+      acc.length + ls.length + 1 = N →
       Path (impl M0 p0 h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t') [] s0 obs t' ∧
         (impl M0 p0 h).equiv t' t ∧
@@ -130,9 +130,8 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             ⟨(by intro hcon; cases hcon),
               ⟨1, hup1, le_refl 1⟩, done_p0 hf hc hu' hpcu⟩
           have hlenlt : ls.length < N := by
-            have e1 : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ (some jumpLabel :: ls)).length =
-                (acc.length + 1) + (ls.length + 1)) := by
-              rw [List.length_append, List.length_cons, List.length_cons]
+            have e1 : (some jumpLabel :: ls).length = ls.length + 1 :=
+              @List.length_cons _ (some jumpLabel) ls
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ihmain ls hlenlt hu' hpathrest
@@ -182,11 +181,13 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             have hk := hpcKeep (Or.inl ⟨m, rfl⟩)
             rw [hk]
             exact hpc1
-          have hlenN' : (((some sendLabel :: (acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls).length = N := by
-            simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
-            omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
-            ih hup1 hu0 hu' hpcu hlenN' hpathrest
+            ih hup1 hu0 hu' hpcu (by
+              have e1 := @List.length_append _ acc ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))
+              have e2 : ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
+              have e3 : (some (CEv.env (.recv 0 m), false) :: ls).length = ls.length + 1 :=
+                @List.length_cons _ (some (CEv.env (.recv 0 m), false)) ls
+              omega) hpathrest
           have heq : (((some sendLabel :: (acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls) =
               (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ (some (CEv.env (.recv 0 m), false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
@@ -195,10 +196,8 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           exact hhoist'
         · -- crash: suspended beginning, then the crash releases
           have hlenlt : ls.length < N := by
-            have e1 : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++
-                (some (CEv.env .crash, false) :: ls)).length =
-                (acc.length + 1) + (ls.length + 1)) := by
-              rw [List.length_append, List.length_cons, List.length_cons]
+            have e1 : (some (CEv.env .crash, false) :: ls).length = ls.length + 1 :=
+              @List.length_cons _ (some (CEv.env .crash, false)) ls
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ihmain ls hlenlt hu' hpathrest
@@ -252,7 +251,12 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
-            ih hup1 hu0 hu' hpcu hlenN' hpathrest
+            ih hup1 hu0 hu' hpcu (by
+              have e1 := @List.length_append _ acc ([some (CEv.env (.writeBack x), false)] : List (Option (impl M0 p0 h).Label))
+              have e2 : ([some (CEv.env (.writeBack x), false)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
+              have e3 : (some (CEv.env (.writeBack x), false) :: ls).length = ls.length + 1 :=
+                @List.length_cons _ (some (CEv.env (.writeBack x), false)) ls
+              omega) hpathrest
           have heq : (((some sendLabel :: (acc ++ ([some (CEv.env (.writeBack x), false)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls) =
               (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ (some (CEv.env (.writeBack x), false) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
@@ -278,7 +282,12 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
-            ih hup1 hu0 hu' hpcu hlenN' hpathrest
+            ih hup1 hu0 hu' hpcu (by
+              have e1 := @List.length_append _ acc ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M0 p0 h).Label))
+              have e2 : ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
+              have e3 : (some (CEv.spec 0 pc n 0 0 sc ds, false) :: ls).length = ls.length + 1 :=
+                @List.length_cons _ (some (CEv.spec 0 pc n 0 0 sc ds, false)) ls
+              omega) hpathrest
           have heq : (((some sendLabel ::
               (acc ++ ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls) =
               (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ (some (CEv.spec 0 pc n 0 0 sc ds, false) :: ls)) := by
@@ -309,7 +318,12 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             simp only [List.length_append, List.length_cons, List.length_nil] at hlenN ⊢
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
-            ih hup1 hu0 hu' hpcu hlenN' hpathrest
+            ih hup1 hu0 hu' hpcu (by
+              have e1 := @List.length_append _ acc ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label))
+              have e2 : ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
+              have e3 : (some (noiseLabel cell w) :: ls).length = ls.length + 1 :=
+                @List.length_cons _ (some (noiseLabel cell w)) ls
+              omega) hpathrest
           have heq : (((some sendLabel :: (acc ++ ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls) =
               (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ (some (noiseLabel cell w) :: ls)) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
@@ -334,13 +348,14 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     | _ N ihN =>
         intro ls s t hlen hu hpath
         rcases Path.inv hpath with ⟨rfl, rfl⟩ | ⟨l', u, ls', hls, hstep, -, hpathrest⟩
-        · exact ⟨s, [], IRun.nil s (by intro c hc; exact absurd hc List.not_mem_nil), impl_lawful.1 s, Hoist.refl [],
+        · exact ⟨s, [], IRun.nil (M := impl M0 p0 h) (E := fun c => ¬ Done (impl M0 p0 h) c s) s (by intro c hc; exact absurd hc List.not_mem_nil), impl_lawful.1 s, Hoist.refl [],
             hu⟩
         · subst hls
           obtain ⟨hu', hform, hsendPc, hjumpPc, -, -, -⟩ :=
             implStep_p0_class hf hc hu hstep
           have hlen' : ls'.length < N := by
-            simp only [List.length_cons] at hlen
+            have e1 : (some sendLabel :: ls').length = ls'.length + 1 :=
+              @List.length_cons _ (some sendLabel) ls'
             omega
           have ihmain : ∀ (ls'' : List (Option (impl M0 p0 h).Label)) {s' t' : CSys},
               ls''.length < N → P0Inv s' →
@@ -355,7 +370,9 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             have hup0 : UnitPath (impl M0 p0 h) 0 (unitPred h 0) s [some sendLabel] u 1 :=
               UnitPath.cons hstep (Or.inl ⟨impl_actor_send, impl_error_send⟩) (.nil u)
             exact seg_aux hf hc ihmain ls' hup0 hu hu' (hsendPc rfl).2 (by
-              simp only [List.length_append, List.length_cons] at hlen ⊢
+              have e1 : (some sendLabel :: ls').length = ls'.length + 1 :=
+                @List.length_cons _ (some sendLabel) ls'
+              simp only [List.length_nil]
               omega) hpathrest
           · -- jump alone is a unit
             have hunit : IsUnit (impl M0 p0 h) 0 s [some jumpLabel] u :=
