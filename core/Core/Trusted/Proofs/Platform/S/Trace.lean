@@ -85,21 +85,21 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
     interval_cases i
     · rw [hs0] at h
       simp only [Option.some.injEq, Prod.mk.injEq] at h
-      exact ⟨by omega, h.1, h.2⟩
+      exact ⟨by omega, h.1.symm, h.2.symm⟩
     · rw [hs1] at h
       simp only [Option.some.injEq, Prod.mk.injEq] at h
-      exact ⟨by omega, h.1, h.2⟩
+      exact ⟨by omega, h.1.symm, h.2.symm⟩
     · rw [hs2] at h
       simp only [Option.some.injEq, Prod.mk.injEq] at h
-      exact ⟨by omega, h.1, h.2⟩
+      exact ⟨by omega, h.1.symm, h.2.symm⟩
     · rw [hs3] at h
       simp only [Option.some.injEq, Prod.mk.injEq] at h
-      exact ⟨by omega, h.1, h.2⟩
+      exact ⟨by omega, h.1.symm, h.2.symm⟩
     · rw [hs4] at h
       simp only [Option.some.injEq, Prod.mk.injEq] at h
-      exact ⟨by omega, h.1, h.2⟩
+      exact ⟨by omega, h.1.symm, h.2.symm⟩
   have hcrash : ∀ a b, ¬ CrashBetween witWrapTrace a b := by
-    rintro ⟨k, s, -, -, h⟩
+    rintro a b ⟨k, s, -, -, h⟩
     obtain ⟨-, -, he⟩ := hevent h
     cases he
   have hop0 : witWrapTrace.op witWrapImg 0 = some (.alloc 4096 8 0 1 0 [(0, 8)]) := rfl
@@ -174,22 +174,22 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
         · rw [hop4] at hh; cases hh
       · rw [hopnone hf] at hh; cases hh
   have hb : ∀ {x y : Nat}, x < y → y < 5 → SHb witWrapTrace witWrapImg x y :=
-    fun hxy hy => SHb.po hxy (hthread (by omega)) (hthread hy) hcrash
-  have halloc0 : Allocates witWrapTrace witWrapImg 0 4096 8 0 := ⟨0, 0, [(0, 8)], hop0⟩
+    fun hxy hy => SHb.po hxy (hthread (by omega)) (hthread hy) (hcrash _ _)
+  have halloc0 : Allocates witWrapTrace witWrapImg 0 4096 8 0 := ⟨1, 0, [(0, 8)], hop0⟩
   have halloc1 : Allocates witWrapTrace witWrapImg 1 8192 8 0 := ⟨0, 0, [(0, 8)], hop1⟩
   have hlive0 : ∀ {i : Nat}, 0 < i → i ≤ 4 → LiveAt witWrapTrace witWrapImg 0 i := by
     intro i h1 h2
-    refine ⟨4096, 8, 0, halloc0, hb h1 (by omega), hcrash, ?_⟩
+    refine ⟨4096, 8, 0, halloc0, hb h1 (by omega), hcrash _ _, ?_⟩
     intro f _ hend _
     exact (hendsNever f 4096 hend).elim
   have hlive1 : ∀ {i : Nat}, 1 < i → i ≤ 4 → LiveAt witWrapTrace witWrapImg 1 i := by
     intro i h1 h2
-    refine ⟨8192, 8, 0, halloc1, hb h1 (by omega), hcrash, ?_⟩
+    refine ⟨8192, 8, 0, halloc1, hb h1 (by omega), hcrash _ _, ?_⟩
     intro f _ hend _
     exact (hendsNever f 8192 hend).elim
   have hlos1 : ∀ k base, ¬ LosesAt witWrapTrace witWrapImg k base 1 := by
     intro k base h
-    rcases h with ⟨-, to, w, hop⟩ | hE | ⟨k', c, -, hop, -, -⟩ | hop | hends | ⟨d, -, hop⟩
+    rcases h with ⟨-, dst, w, hop⟩ | hE | ⟨k', c, -, hop, -, -⟩ | hop | hends | ⟨d, -, hop⟩
     · rw [hop1] at hop; cases hop
     · exact hendsNever 1 base hE
     · rw [hop1] at hop; cases hop
@@ -201,7 +201,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
   have hthread0 : witWrapTrace.thread 0 = some 0 := rfl
   have hthread1 : witWrapTrace.thread 1 = some 0 := rfl
   have hholdsKey : HoldsAt witWrapTrace witWrapImg 0 4096 2 := by
-    refine HoldsWith.given (w' := true) (hb (by omega) (by omega)) hcrash ?_
+    refine HoldsWith.given (w' := true) (hb (by omega) (by omega)) (hcrash _ _) ?_
       (fun h => by cases h) ?_
     · exact Or.inl ⟨8, 0, halloc0, hthread0, rfl⟩
     · intro l hl1 hl2 hlos
@@ -212,7 +212,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
       subst hl
       exact hlos1 0 4096 hlos
   have hholdsDest : HoldsWith witWrapTrace witWrapImg 0 8192 2 true := by
-    refine HoldsWith.given (w' := true) (hb (by omega) (by omega)) hcrash ?_
+    refine HoldsWith.given (w' := true) (hb (by omega) (by omega)) (hcrash _ _) ?_
       (fun h => h) ?_
     · exact Or.inl ⟨8, 0, halloc1, hthread1, rfl⟩
     · intro l hl1 hl2 _
@@ -316,7 +316,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
       · change (some (SInstr.store ⟨.rbx, 0⟩ .rax)) = _ at hc; cases hc
       · change (some (SInstr.store ⟨.rbx, 0⟩ .rax)) = _ at hc; cases hc
       · change (some (SInstr.store ⟨.rbx, 0⟩ .rax)) = _ at hc; cases hc
-    · exact ⟨3, by omega, by omega, hcrash, hheal⟩
+    · exact ⟨3, by omega, by omega, hcrash _ _, hheal⟩
   · intro i key dest j s k n args r ps a len _ htr _ _ _ _
     obtain ⟨-, -, he⟩ := hevent htr
     cases he
