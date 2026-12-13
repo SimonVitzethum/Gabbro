@@ -344,12 +344,12 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           subst hps
           cases hstep with
           | call hk1 hdone1 hcode1 hstops1 hspawn1 hbuflim1 hblocks1 hrword1 hbytes1 hans1 =>
-              rename_i r1 t1 ps1
+              rename_i r1 t1
               generalize hrax2 : t1.reg .rax = rax2
               rw [hrax2] at hstep'
               cases hstep' with
               | call hk2 hdone2 hcode2 hstops2 hspawn2 hbuflim2 hblocks2 hrword2 hbytes2 hans2 =>
-                  rename_i r2 t2 ps2
+                  rename_i r2 t2
                   rw [hk1] at hk2
                   simp only [Option.some.injEq] at hk2
                   subst hk2
