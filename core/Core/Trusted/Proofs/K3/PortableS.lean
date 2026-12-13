@@ -54,23 +54,7 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
     congr 1 <;> funext i <;>
       simp only [Function.comp_apply, STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord,
         List.getElem?_cons_succ]
-  have hbeta : ((fun i => match S.STrace.thread ((s, e) :: tr) i with
-      | some k => if S.STrace.ctx ((s, e) :: tr) img i k = some c then
-          S.stepRecord img ((s, e) :: tr) i else none
-      | none => none) 0) =
-      (match S.STrace.thread ((s, e) :: tr) 0 with
-       | some k => if S.STrace.ctx ((s, e) :: tr) img 0 k = some c then
-           S.stepRecord img ((s, e) :: tr) 0 else none
-       | none => none) := rfl
-  rw [hbeta]
-  cases h0 : (match S.STrace.thread ((s, e) :: tr) 0 with
-    | some k => if S.STrace.ctx ((s, e) :: tr) img 0 k = some c then
-        S.stepRecord img ((s, e) :: tr) 0 else none
-    | none => none) with
-  | none => simp only [hmap, Option.toList_none, List.nil_append]
-  | some b => simp only [hmap, Option.toList_some]
-
-/-- Transfer of a run of the image of `p0` across hardware agreeing on crashes: executions, the
+  split <;> simp only [hmap] <;> first | rfl | (congr 1; exact hmap)
 /-- Transfer of a run of the image of `p0` across hardware agreeing on crashes: executions, the
     dropped, and behaviour and environment steps are unchanged. -/
 theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
