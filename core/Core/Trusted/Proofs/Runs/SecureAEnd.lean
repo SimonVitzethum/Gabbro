@@ -249,4 +249,69 @@ theorem secureAEnd_extension_erfuellbar :
       by rw [List.append_nil, aSharedSeenEndZ, aSharedSeenEndS],
       by rw [List.append_nil, aEnabledChangesEndZ, aEnabledChangesEndS]⟩
 
+/-- Satisfiable, with a real extension: the clauses of `SecureA` hold between the ending secret run and
+    its zeroed counter-run already at their proper non-final prefixes (the secret prefix of seven steps,
+    whose context has not ended, and the zeroed prefix of ten steps), matched by their canonical nonempty
+    extensions to the full runs, with the same timed inputs, noise, timed observations, shared cells and
+    enabled changes, and the full zeroed run secret-free. This exhibits the extension clauses at a
+    non-final prefix with a genuine extension; that every extension of the prefix is matched is the
+    `SecureA` theorem for this code, as over B (there witnessed over the ten prefixes). -/
+theorem secureAEnd_realExtension_erfuellbar :
+    ∃ suf suf', suf ≠ [] ∧ suf' ≠ [] ∧
+      aTrEndS.take 7 ++ suf = aTrEndS ∧ aTrEndZ.take 10 ++ suf' = aTrEndZ ∧
+      (lastState aU0 (aTrEndS.take 7)).ref.ended 0 = false ∧
+      (lastState aU0 (aTrEndZ.take 10)).ref.ended 0 = false ∧
+      Trace (CStep aEndCode declIso hwEnd) aU0 (aTrEndS.take 7 ++ suf) ∧
+      Trace (CStep aEndCode declIso hwEnd) aU0 (aTrEndZ.take 10 ++ suf') ∧
+      (aReadOf (aTrEndS.take 7 ++ suf)).lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 =
+        (aReadOf (aTrEndZ.take 10 ++ suf')).lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 ∧
+      noiseOf (aTrEndS.take 7 ++ suf) = noiseOf (aTrEndZ.take 10 ++ suf') ∧
+      (aReadOf (aTrEndS.take 7 ++ suf)).lowOutputs hwEnd declIso.outside hwEnd.confined
+          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 =
+        (aReadOf (aTrEndZ.take 10 ++ suf')).lowOutputs hwEnd declIso.outside hwEnd.confined
+          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 ∧
+      sharedSeen hwEnd (aTrEndS.take 7 ++ suf) = sharedSeen hwEnd (aTrEndZ.take 10 ++ suf') ∧
+      enabledChanges aEndCode declIso hwEnd aU0 0 (aTrEndS.take 7 ++ suf) =
+        enabledChanges aEndCode declIso hwEnd aU0 0 (aTrEndZ.take 10 ++ suf') ∧
+      (aReadOf (aTrEndZ.take 10 ++ suf')).SecretsZero declIso.outside 0 := by
+  have hlenS : aTrEndS.length = 8 := rfl
+  have hlenZ : aTrEndZ.length = 11 := rfl
+  have hdS : aTrEndS.drop 7 ≠ [] := by
+    intro h
+    have h2 := congrArg List.length h
+    rw [List.length_drop, hlenS] at h2
+    simp only [List.length_nil] at h2
+    omega
+  have hdZ : aTrEndZ.drop 10 ≠ [] := by
+    intro h
+    have h2 := congrArg List.length h
+    rw [List.length_drop, hlenZ] at h2
+    simp only [List.length_nil] at h2
+    omega
+  refine ⟨aTrEndS.drop 7, aTrEndZ.drop 10, hdS, hdZ, List.take_append_drop 7 aTrEndS,
+    List.take_append_drop 10 aTrEndZ, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [lastState_aTrEndS 7 (by omega)]
+    rfl
+  · rw [lastState_aTrEndZ 10 (by omega)]
+    rfl
+  · rw [List.take_append_drop]
+    exact endTraceS
+  · rw [List.take_append_drop]
+    exact endTraceZ
+  · rw [List.take_append_drop, List.take_append_drop, aReadEndS_lowInputs, aReadEndZ_lowInputs]
+  · rw [List.take_append_drop, List.take_append_drop, aTrEndS_noise, aTrEndZ_noise]
+  · rw [List.take_append_drop, List.take_append_drop, aReadEndS_lowOutputs, aReadEndZ_lowOutputs]
+  · rw [List.take_append_drop, List.take_append_drop, aSharedSeenEndS, aSharedSeenEndZ]
+  · rw [List.take_append_drop, List.take_append_drop, aEnabledChangesEndS, aEnabledChangesEndZ]
+  · rw [List.take_append_drop]
+    exact aReadEndZ_secretsZero
+
+/-- Satisfiable: two transient runs of the same script length at different addresses (different `pc`)
+    have the same `noiseOf`: the address is hidden, the length and the script are kept, as in B's
+    `Ev.noiseOf`. -/
+theorem noiseOf_spec_pc_erfuellbar :
+    ∃ (pc₁ pc₂ n : Nat), pc₁ ≠ pc₂ ∧
+      noiseOf [(some (.spec 0 pc₁ n 0 0 []), aU0)] = noiseOf [(some (.spec 0 pc₂ n 0 0 []), aU0)] :=
+  ⟨0, 1, 2, by decide, rfl⟩
+
 end Gabbro.Core.Ref

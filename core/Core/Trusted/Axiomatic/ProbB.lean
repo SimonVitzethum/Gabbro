@@ -73,18 +73,24 @@ open Classical in
 noncomputable def Execution.actsOf (x : Execution) (c : Ctx) : Nat :=
   ((List.range x.size).filter fun i => decide (∃ d, x.event i = some (.tick c d))).length
 
-/-- Context `c` can progress after `x` in `E`: some execution of `E` extends `x` by one progressing act of
-    `c`, not a lock wait or an owed touch, so a join, a lock ticket that is not served and a forced exit
-    whose victim holds a lock or a ticket block it. -/
-def ProgressEnabledB (E : Execution → Prop) (x : Execution) (c : Ctx) : Prop :=
-  ∃ y e, E y ∧ x.Extends y ∧ y.size = x.size + 1 ∧ y.event x.size = some e ∧ e.ctx = c ∧
-    e.acts = true ∧ ∀ lk, e ≠ .lockWait c lk
+/-- Context `c` can progress after `x` in `E`: some execution of `E` extending `x` without a crash, fault
+    or glitch reaches a synchronising event of `c`, or the touch its last instruction still owes (an
+    instruction is done only with its touch, as `EnabledB` counts), as A's `ProgressEnabled`. A context
+    merely stalled behind another that can run on to unblock it is not blocked; only a context in a
+    deadlock cycle, from which no such extension exists, is. -/
+def ProgressEnabledB (E : Execution → Prop) (outside : Ctx → Bool) (x : Execution) (c : Ctx) : Prop :=
+  ∃ y, E y ∧ x.Extends y ∧
+    (∀ i, x.size ≤ i → y.event i ≠ some .crash ∧ (∀ l v, y.event i ≠ some (.fault l v)) ∧
+      ∀ c' pc r v h, y.event i ≠ some (.glitch c' pc r v h)) ∧
+    ((∃ i, x.size ≤ i ∧ y.AdvancesIn outside c i) ∨
+      ∃ i cell w, x.size ≤ i ∧ y.event i = some (.touch c cell w))
 
 /-- Context `c` has not ended in the reached execution and is counted as not ended: it has `n` acts, was
-    forced out, or is blocked with no progressing step, and has not stopped by itself. -/
-def StepsWithoutEndB (E : Execution → Prop) (dom0 : Ctx → Nat) (c : Ctx) (n : Nat) (h : List Execution) : Prop :=
+    forced out, or is deadlocked in it, and has not stopped by itself. -/
+def StepsWithoutEndB (E : Execution → Prop) (outside : Ctx → Bool) (dom0 : Ctx → Nat) (c : Ctx) (n : Nat)
+    (h : List Execution) : Prop :=
   (n ≤ (lastExec dom0 h).actsOf c ∨ (∃ i c₀ hs, (lastExec dom0 h).event i = some (.preempt c₀ c hs)) ∨
-    ¬ ProgressEnabledB E (lastExec dom0 h) c) ∧
+    ¬ ProgressEnabledB E outside (lastExec dom0 h) c) ∧
     ∀ i, (lastExec dom0 h).event i ≠ some (.endCtx c)
 
 /-- The messages sent in an execution, in the order of its events. -/
@@ -118,13 +124,14 @@ def Execution.firstAnswer (x : Execution) (q : Nat) : Option Nat :=
     | _ => none
 
 /-- What the adversary sees of an event: an outside or hardware event as it is; a program event only as its
-    context and kind (an access kind, a question identifier, a transient run's script, never its start or
-    length); an answer to a random or private question without its payload. -/
+    context and kind (an access kind, a question identifier, the base of an allocation it makes, whose
+    generation it does not see as A's `viewOf`, a transient run's script, never its start or length); an
+    answer to a random or private question without its payload. -/
 def shapeOf (decl : Decl) : Ev → Ev
   | .recv c m =>
     if decl.random m.qid ≠ [] ∨ (decl.privacy m.qid).isSome then .recv c { m with payload := 0 } else .recv c m
   | .access h e a d => if decl.outside e.ctx = true then .access h e a d else .mark e.ctx (1000 + (match e.kind with | .read => 1 | .write => 2 | .rmw => 3))
-  | .alloc c base _ gen _ _ kind _ _ _ => .alloc c base 0 gen 0 0 kind 0 0 (fun _ => none)
+  | .alloc c base _ _ _ _ kind _ _ _ => .alloc c base 0 0 0 0 kind 0 0 (fun _ => none)
   | .crash => .crash
   | .fault l v => .fault l v
   | .noise cell w => .noise cell w
@@ -212,16 +219,13 @@ def glitchOfB : Ev → Option (Ctx × Nat × Nat × Handle)
   | _ => none
 
 /-- Two events an adversary adds are the same at level `ℓ`, as A's `PickMatch`: an event of the program is the
-    choice of its context (of the base when both allocate, of the values read when both read, compare or
-    take a nonce), never of what the program does there and never of an event index; a fault of a register
-    the choice of the register and its contents, not of the address it strikes at; every other event as
+    choice of its context (of the base when both allocate), never of what the program does there, of a value
+    it reads, compares or takes as a nonce there, and never of an event index; a fault of a register the
+    choice of the register and its contents, not of the address it strikes at; every other event as
     `pickB` shows it. -/
 def PickMatchB (decl : Decl) (ℓ : Nat) (x x' : Execution) (a b : Option Ev) : Prop :=
   a.bind (progCtx decl) = b.bind (progCtx decl) ∧
     (∀ p q, a.bind allocBaseB = some p → b.bind allocBaseB = some q → p = q) ∧
-    (∀ p q, a.bind readValueB = some p → b.bind readValueB = some q → p = q) ∧
-    (∀ p q, a.bind (ctEqValuesB x) = some p → b.bind (ctEqValuesB x') = some q → p = q) ∧
-    (∀ p q, a.bind nonceValueB = some p → b.bind nonceValueB = some q → p = q) ∧
     a.bind glitchOfB = b.bind glitchOfB ∧
     (a.bind (progCtx decl) = none → a.bind glitchOfB = none → a.map (pickB decl ℓ x) = b.map (pickB decl ℓ x'))
 
@@ -272,12 +276,6 @@ def AdversaryB.Blind (E : Execution → Prop) (decl : Decl) (shared : Nat → Bo
     (newEvent dom0 h (A h)).bind (progCtx decl) = (newEvent dom0 h' (A h')).bind (progCtx decl) ∧
     (∀ p q, (newEvent dom0 h (A h)).bind allocBaseB = some p → (newEvent dom0 h' (A h')).bind allocBaseB = some q →
       p = q) ∧
-    (∀ p q, (newEvent dom0 h (A h)).bind readValueB = some p → (newEvent dom0 h' (A h')).bind readValueB = some q →
-      p = q) ∧
-    (∀ p q, (newEvent dom0 h (A h)).bind (ctEqValuesB (A h)) = some p → (newEvent dom0 h' (A h')).bind (ctEqValuesB (A h')) = some q →
-      p = q) ∧
-    (∀ p q, (newEvent dom0 h (A h)).bind nonceValueB = some p → (newEvent dom0 h' (A h')).bind nonceValueB = some q →
-      p = q) ∧
     (newEvent dom0 h (A h)).bind glitchOfB = (newEvent dom0 h' (A h')).bind glitchOfB ∧
     ((newEvent dom0 h (A h)).bind (progCtx decl) = none → (newEvent dom0 h (A h)).bind glitchOfB = none →
       (newEvent dom0 h (A h)).map (shapeOf decl) = (newEvent dom0 h' (A h')).map (shapeOf decl)) ∧
@@ -308,9 +306,9 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
     (dom0 : Ctx → Nat) : Prop :=
   (∀ q ws, decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A : AdversaryB, A.Valid E decl dom0 → A.OncePerAsk decl dom0 →
     (∀ c n p r, (c, n, p, r) ∈ decl.ends → ∀ k,
-      probB decl dom0 A (fun h => StepsWithoutEndB E dom0 c n (beforeHwB h)) k ≤ 1 - (p : ℚ) / r) ∧
+      probB decl dom0 A (fun h => StepsWithoutEndB E decl.outside dom0 c n (beforeHwB h)) k ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
-      probB decl dom0 A (fun h => StepsWithoutEndB E dom0 c n (beforeHwB h)) k ≤ ε) ∧
+      probB decl dom0 A (fun h => StepsWithoutEndB E decl.outside dom0 c n (beforeHwB h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k,
       expB decl dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind E decl shared wall isolated ℓ dom0 → A'.Valid E decl dom0 → A'.OncePerAsk decl dom0 →
@@ -319,9 +317,14 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
         probB decl dom0 A (fun h => T ((lastExec dom0 h).sends, (lastExec dom0 h).sendTimes wall isolated)) k ≤
           (p : ℚ) / r * probB decl dom0 A' (fun h => T ((lastExec dom0 h).sends, (lastExec dom0 h).sendTimes wall isolated)) k) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind E decl shared wall isolated ℓ dom0 → A'.Valid E decl dom0 → A'.OncePerAsk decl dom0 →
-      A'.Blind E decl shared wall isolated ℓ dom0 → NeighbourB dom0 q A A' → ∀ k (T : List (List (Option (Ev × Bool)) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat) × List ((Ctx → Prop) × Nat) → Prop),
-        probB decl dom0 A (fun h => T ((h.map (viewB decl shared wall isolated)), enabledChangesB E decl wall isolated ℓ dom0 h)) k ≤
-          (p : ℚ) / r * probB decl dom0 A' (fun h => T ((h.map (viewB decl shared wall isolated)), enabledChangesB E decl wall isolated ℓ dom0 h)) k) ∧
+      A'.Blind E decl shared wall isolated ℓ dom0 → NeighbourB dom0 q A A' →
+      ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
+        List ((Ctx → Prop) × Nat) → Prop),
+        probB decl dom0 A (fun h => T ((lastExec dom0 h).sends, (lastExec dom0 h).sendTimes wall isolated,
+          (lastExec dom0 h).sharedSeen shared wall, enabledChangesB E decl wall isolated ℓ dom0 h)) k ≤
+          (p : ℚ) / r * probB decl dom0 A' (fun h => T ((lastExec dom0 h).sends,
+            (lastExec dom0 h).sendTimes wall isolated, (lastExec dom0 h).sharedSeen shared wall,
+            enabledChangesB E decl wall isolated ℓ dom0 h)) k) ∧
     (∀ q p r b, decl.guess q = some (p, r, b) → decl.random q ≠ [] → A.Blind E decl shared wall isolated ℓ dom0 →
       ∀ (G : List (List (Option (Ev × Bool)) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) ×
           List Nat) × List ((Ctx → Prop) × Nat) → Nat) k,

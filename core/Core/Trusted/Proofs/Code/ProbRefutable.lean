@@ -287,7 +287,7 @@ theorem expOf_eq_of_idle (A A' : Adversary)
 
 /-- The probabilistic guarantees hold of a declaration whose only bound is a unit privacy factor, over
     the whole run: from the idle start every valid adversary only waits, so neighbour adversaries give
-    every event over the whole history and over the view the same probability. -/
+    every event over sends, times, shared cells and enabled changes the same probability. -/
 theorem probGuarantees_privacyFull_erfuellbar :
     ProbGuarantees emptyCode privacyDecl plainHw idleStart 0 := by
   refine ⟨fun q ws hq hne => absurd hq.symm hne, fun A hA _ => ⟨?_, ?_, ?_, ?_, ?_, ?_⟩⟩
@@ -321,9 +321,11 @@ theorem probGuarantees_privacyFull_erfuellbar :
       exact ⟨hp.symm, hr.symm⟩
     obtain ⟨rfl, rfl⟩ := hpr
     have hprob : probOf privacyDecl idleStart A
-          (fun h => T (advView privacyDecl plainHw h, enabledChanges emptyCode privacyDecl plainHw idleStart 0 h)) k =
+          (fun h => T (sendsOf h, sendTimes plainHw h, sharedSeen plainHw h,
+            enabledChanges emptyCode privacyDecl plainHw idleStart 0 h)) k =
         probOf privacyDecl idleStart A'
-          (fun h => T (advView privacyDecl plainHw h, enabledChanges emptyCode privacyDecl plainHw idleStart 0 h)) k := by
+          (fun h => T (sendsOf h, sendTimes plainHw h, sharedSeen plainHw h,
+            enabledChanges emptyCode privacyDecl plainHw idleStart 0 h)) k := by
       unfold probOf
       exact expOf_eq_of_idle A A' hA hA'Valid _ k [] ReachedG.nil ReachedG.nil
     rw [hprob]

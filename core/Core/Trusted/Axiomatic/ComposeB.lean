@@ -38,15 +38,21 @@ def sendWire (w : Wiring) (xs : Nat → Execution) (k i : Nat) : Option Wire :=
 /-- The executions `xs` of `n` programs run together over the links `w`, the linked send at event `i` of
     program `k` arriving at event `dlv k i` of the program its wire leads to: each is an execution of its
     program (`E k`); a send arrives as an answer of its wire's question at its wire's context, which has not
-    ended, with its payload and the label the receiver declares (as any answer); two sends of one program over one wire arrive in the order sent; an arrival is the arrival
-    of one send; every answer on a question that a link feeds is an arrival; and the system ran in one causal
-    order (`rank`): each program's events in the order of their indices, and every send before its arrival
-    (as the global runs of A are), so no arrival answers a send its own program makes only later. -/
+    ended nor been forced out before the arrival (it may end after it), with its payload and the label the
+    receiver declares (as any answer); two sends of one program over one wire arrive in the order sent; an
+    arrival is the arrival of one send; every answer on a question that a link feeds is an arrival; and the
+    system ran in one causal order (`rank`): each program's events in the order of their indices, and every
+    send before its arrival (as the global runs of A are), so no arrival answers a send its own program
+    makes only later. -/
 def SysExecB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (n : Nat) (w : Wiring) (xs : Nat → Execution)
     (dlv : Nat → Nat → Option Nat) : Prop :=
   (∀ k, k < n → E k (xs k)) ∧
   (∀ k i j, dlv k i = some j → k < n ∧ ∃ c m ch r a x, (xs k).event i = some (.send c m ch r a) ∧
-    wireOf w k ch = some x ∧ (xs x.prog).NotEnded x.dst ∧ (xs x.prog).event j = some (.recv x.dst { m with qid := x.qid, label := qlabel x.prog x.qid })) ∧
+    wireOf w k ch = some x ∧
+    (∀ i', i' < j → ((xs x.prog).event i' = some (.endCtx x.dst) ∨
+      ∃ c₀ hs, (xs x.prog).event i' = some (.preempt c₀ x.dst hs)) →
+      ∃ k', i' < k' ∧ k' < j ∧ (xs x.prog).event k' = some .crash) ∧
+    (xs x.prog).event j = some (.recv x.dst { m with qid := x.qid, label := qlabel x.prog x.qid })) ∧
   (∀ k i i' j j', dlv k i = some j → dlv k i' = some j' → sendWire w xs k i = sendWire w xs k i' → i < i' →
     j < j') ∧
   (∀ k k' i i' j, dlv k i = some j → dlv k' i' = some j →

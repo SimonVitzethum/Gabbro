@@ -1,7 +1,9 @@
 module
 
 public import Core.Trusted.Axiomatic.ProbB
+public import Core.Trusted.Proofs.Axiomatic.LegsRefutableB
 public import Core.Trusted.Proofs.Code.ProbRefutable
+import Mathlib.Tactic.IntervalCases
 
 /-
   Noninterference in probability over B is not degenerate: an outside that lets a secret answer arrive, `5`
@@ -96,12 +98,8 @@ theorem advB_match (v w : Nat) {h h' : List Execution} (hr : ReachedB (probDecl 
     (hr' : ReachedB (probDecl []) (fun _ => 0) (advB w) h') :
     PickMatchB (probDecl []) 0 (advB v h) (advB w h') (newEvent (fun _ => 0) h (advB v h))
       (newEvent (fun _ => 0) h' (advB w h')) := by
-  refine ⟨?_, fun p q hp => ?_, fun p q hp => ?_, fun p q hp => ?_, fun p q hp => ?_, ?_,
-    fun _ _ => by rw [advB_pick v hr, advB_pick w hr']⟩
+  refine ⟨?_, fun p q hp => ?_, ?_, fun _ _ => by rw [advB_pick v hr, advB_pick w hr']⟩
   · rw [advB_new v hr, advB_new w hr']; rfl
-  · rw [advB_new v hr] at hp; cases hp
-  · rw [advB_new v hr] at hp; cases hp
-  · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr, advB_new w hr']; rfl
 
@@ -115,8 +113,8 @@ def shiftRead0 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 0
 def shiftRead1 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0⟩ none 0
 
 /-- Two reads of the same value from the same write are the same choice at level `0` although an
-    invisible tick shifts every event index between them: `PickMatchB` compares the values read, not
-    the indices `rf`. -/
+    invisible tick shifts every event index between them: `PickMatchB` compares neither the values
+    read nor the indices `rf` (the values read agree here, the indices do not). -/
 theorem pickMatchB_shiftedRf_erfuellbar :
     PickMatchB (probDecl []) 0
         (Execution.ofList [shiftWrite, shiftRead0] (fun _ => 0))
@@ -126,8 +124,7 @@ theorem pickMatchB_shiftedRf_erfuellbar :
       ((some shiftRead0).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) ≠
         ((some shiftRead1).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) := by
   refine ⟨?_, rfl, rfl, ?_⟩
-  · refine ⟨rfl, fun p q hp => (by cases hp), fun p q hp hq => (Option.some.inj hp).symm.trans (Option.some.inj hq),
-      fun p q hp => (by cases hp), fun p q hp => (by cases hp), rfl, ?_⟩
+  · refine ⟨rfl, fun p q hp => (by cases hp), rfl, ?_⟩
     intro hn _
     have hact : (some shiftRead0).bind (progCtx (probDecl [])) = some 0 := rfl
     rw [hact] at hn
@@ -161,5 +158,160 @@ theorem probNoninterferentB_refutable :
     cases hc'
   rw [if_pos h5, if_neg h0] at he
   exact one_ne_zero he
+
+/-- A main context `0` spawns worker `1`; the worker ends, the main joins it and ends. -/
+def joinExecB : Execution := Execution.ofList [.spawn 0 1 0, .endCtx 1, .join 0 1, .endCtx 0] (fun _ => 0)
+
+/-- The start of the join run, where the main stands at its join of the unended worker. -/
+def joinStartB : Execution := Execution.ofList [.spawn 0 1 0] (fun _ => 0)
+
+theorem joinExecB_clean : ∀ i, 1 ≤ i → (joinExecB.event i ≠ some .crash ∧
+    (∀ l v, joinExecB.event i ≠ some (.fault l v)) ∧
+      ∀ c' pc r v h, joinExecB.event i ≠ some (.glitch c' pc r v h)) := by
+  intro i _
+  have hmem : ∀ e, joinExecB.event i = some e →
+      e ∈ ([.spawn 0 1 0, .endCtx 1, .join 0 1, .endCtx 0] : List Ev) :=
+    fun e he => List.mem_of_getElem? he
+  refine ⟨fun hc => ?_, fun l v hf => ?_, fun c' pc r v h hg => ?_⟩ <;>
+    · have hm := hmem _ (by assumption)
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+      rcases hm with hm | hm | hm | hm <;> cases hm
+
+/-- Satisfiable: a main waiting at a join of a worker that can end is not deadlocked: the execution in
+    which the worker ends and the main joins and ends is in its set, so the main can progress, and with
+    fewer than `n` acts and no forced exit it is not counted by `StepsWithoutEndB`. -/
+theorem stepsWithoutEndB_joinNotBlocked_erfuellbar :
+    ∃ (E : Execution → Prop) (dom0 : Ctx → Nat) (c : Ctx) (n : Nat) (h : List Execution),
+      ¬ StepsWithoutEndB E (fun _ => false) dom0 c n h ∧
+        ProgressEnabledB E (fun _ => false) (lastExec dom0 h) c ∧
+        (lastExec dom0 h).event 0 = some (.spawn 0 1 0) ∧ (lastExec dom0 h).actsOf c < n := by
+  have hprog : ProgressEnabledB (fun y => y = joinExecB ∨ y = joinStartB) (fun _ => false) joinStartB 0 := by
+    refine ⟨joinExecB, Or.inl rfl, ⟨by decide, rfl, fun i hi => by
+        have hi1 : i < 1 := hi
+        interval_cases i
+        rfl, fun i j hi hj => by
+        have hi1 : i < 1 := hi
+        have hj1 : j < 1 := hj
+        interval_cases i <;> interval_cases j
+        exact ⟨⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩,
+          ⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩⟩⟩, fun i hi => joinExecB_clean i hi,
+      Or.inl ⟨3, by decide, .endCtx 0, rfl, rfl, rfl, fun d h hh => by
+        rcases hh with ⟨a, ha⟩ | ha <;> cases ha⟩⟩
+  have hle : joinStartB.actsOf 0 ≤ 1 := by
+    unfold Execution.actsOf
+    calc ((List.range joinStartB.size).filter fun i =>
+          @Decidable.decide (∃ d, joinStartB.event i = some (Ev.tick 0 d))
+            (Classical.propDecidable _)).length
+        ≤ (List.range joinStartB.size).length := List.length_filter_le _ _
+      _ = 1 := rfl
+  have hpre : ¬ ∃ i c₀ hs, joinStartB.event i = some (.preempt c₀ 0 hs) := by
+    rintro ⟨i, c₀, hs, hi⟩
+    have hm := List.mem_of_getElem? hi
+    simp only [joinStartB, Execution.ofList, List.mem_cons, List.not_mem_nil, or_false] at hm
+    cases hm
+  refine ⟨fun y => y = joinExecB ∨ y = joinStartB, fun _ => 0, 0, 3, [joinStartB], ?_, hprog, rfl,
+    by show joinStartB.actsOf 0 < 3; omega⟩
+  rintro ⟨hdisj, -⟩
+  have hl : lastExec (fun _ => (0 : Nat)) [joinStartB] = joinStartB := rfl
+  rw [hl] at hdisj
+  rcases hdisj with h | h | h
+  · omega
+  · exact hpre h
+  · exact h hprog
+
+/-- A context whose tick stands and whose touch is owed next. -/
+def touchExecB : Execution := Execution.ofList [.tick 0 1, .touch 0 0 0, .endCtx 0] (fun _ => 0)
+
+/-- The start of the touch run, just after the tick. -/
+def touchStartB : Execution := Execution.ofList [.tick 0 1] (fun _ => 0)
+
+/-- Satisfiable: after the tick of its instruction, with the touch still owed, a context counts as able
+    to progress (the touch is its next event in the set), as `EnabledB` counts it. -/
+theorem touchProgressB_erfuellbar :
+    ∃ (E : Execution → Prop) (x : Execution),
+      ProgressEnabledB E (fun _ => false) x 0 ∧ x.event 0 = some (.tick 0 1) ∧ x.size = 1 := by
+  have hclean : ∀ i, 1 ≤ i → (touchExecB.event i ≠ some .crash ∧
+      (∀ l v, touchExecB.event i ≠ some (.fault l v)) ∧
+        ∀ c' pc r v h, touchExecB.event i ≠ some (.glitch c' pc r v h)) := by
+    intro i _
+    have hmem : ∀ e, touchExecB.event i = some e →
+        e ∈ ([.tick 0 1, .touch 0 0 0, .endCtx 0] : List Ev) :=
+      fun e he => List.mem_of_getElem? he
+    refine ⟨fun hc => ?_, fun l v hf => ?_, fun c' pc r v h hg => ?_⟩ <;>
+      · have hm := hmem _ (by assumption)
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+        rcases hm with hm | hm | hm <;> cases hm
+  exact ⟨fun y => y = touchExecB ∨ y = touchStartB, touchStartB,
+    ⟨touchExecB, Or.inl rfl, ⟨by decide, rfl, fun i hi => by
+        have hi1 : i < 1 := hi
+        interval_cases i
+        rfl, fun i j hi hj => by
+        have hi1 : i < 1 := hi
+        have hj1 : j < 1 := hj
+        interval_cases i <;> interval_cases j
+        exact ⟨⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩,
+          ⟨fun h => absurd h.1 (Nat.lt_irrefl 0), fun h => absurd h.1 (Nat.lt_irrefl 0)⟩⟩⟩, fun i hi => hclean i hi,
+      Or.inr ⟨1, 0, 0, by decide, rfl⟩⟩, rfl, rfl⟩
+
+/-- Program `0` sends one message on the link; program `1` receives it and then ends. -/
+def endingExecs (k : Nat) : Execution :=
+  if k = 0 then Execution.ofList [.send 0 ⟨1, 0, 0⟩ 7 false none] fun _ => 0
+  else Execution.ofList [.recv 0 ⟨4, 0, 0⟩, .endCtx 0] fun _ => 0
+
+/-- Satisfiable: a receiver that ends after the delivery is a system execution of B: the arrival
+    needed it alive at the arrival (it had not ended before, which is vacuous at the first event),
+    though the whole execution has ended, so no whole-execution `NotEnded` holds of it. -/
+theorem endingReceiver_sysExecB_erfuellbar :
+    ∃ (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (n : Nat) (w : Wiring)
+      (xs : Nat → Execution) (dlv : Nat → Nat → Option Nat),
+      SysExecB E qlabel n w xs dlv ∧ (xs 1).event 1 = some (.endCtx 0) ∧
+        ¬ (xs 1).NotEnded 0 ∧ dlv 0 0 = some 0 := by
+  have hnot : ¬ (endingExecs 1).NotEnded 0 := by
+    intro h
+    obtain ⟨k, hk1, hk2⟩ := h 1 (Or.inl rfl)
+    change ([Ev.recv 0 ⟨4, 0, 0⟩, Ev.endCtx 0] : List Ev)[k]? = some Ev.crash at hk2
+    have hklt : k < 2 := (List.getElem?_eq_some_iff.mp hk2).1
+    omega
+  have hsys : SysExecB (fun k x => x = endingExecs k) (fun _ _ => 0) 2 [oneLink] endingExecs linkedDlv := by
+    refine ⟨fun k _ => rfl, fun k i j h => ?_, fun k i i' j j' h h' _ hi => ?_,
+      fun k k' i i' j h h' _ => ?_, fun j idx c m hj he _ => ?_, fun k i => k + i,
+      fun k i j _ hij _ => by show k + i < k + j; omega, fun k i j x h hx => ?_⟩
+    · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
+      exact ⟨Nat.zero_lt_two, 0, ⟨1, 0, 0⟩, 7, false, none, ⟨7, 1, 0, 4⟩, rfl, rfl,
+        fun i' hi' => absurd hi' (Nat.not_lt_zero i'), rfl⟩
+    · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
+      obtain ⟨_, rfl, rfl⟩ := linkedDlv_eq h'
+      exact absurd hi (Nat.lt_irrefl 0)
+    · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
+      obtain ⟨rfl, rfl, _⟩ := linkedDlv_eq h'
+      exact ⟨rfl, rfl⟩
+    · match j, idx, hj, he with
+      | 0, i, _, he =>
+        exfalso
+        cases i with
+        | zero => cases he
+        | succ i =>
+          change [Ev.send 0 ⟨1, 0, 0⟩ 7 false none][i + 1]? = _ at he
+          rw [List.getElem?_cons_succ, List.getElem?_nil] at he
+          cases he
+      | 1, 0, _, _ => exact ⟨0, 0, rfl, rfl⟩
+      | 1, 1, _, he =>
+        exfalso
+        change (some (Ev.endCtx 0) : Option Ev) = some (.recv c m) at he
+        cases he
+      | 1, i + 2, _, he =>
+        exfalso
+        change ([Ev.recv 0 ⟨4, 0, 0⟩, Ev.endCtx 0] : List Ev)[i + 2]? = _ at he
+        rw [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_nil] at he
+        cases he
+      | j + 2, _, hj, _ => omega
+    · obtain ⟨rfl, rfl, rfl⟩ := linkedDlv_eq h
+      have hw : sendWire [oneLink] endingExecs 0 0 = some ⟨7, 1, 0, 4⟩ := rfl
+      rw [hw] at hx
+      cases hx
+      show (0 : Nat) + 0 < 1 + 0
+      omega
+  exact ⟨fun k x => x = endingExecs k, fun _ _ => 0, 2, [oneLink], endingExecs, linkedDlv, hsys,
+    rfl, hnot, rfl⟩
 
 end Gabbro.Core.Axiomatic
