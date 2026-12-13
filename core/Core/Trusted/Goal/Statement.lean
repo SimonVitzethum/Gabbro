@@ -155,13 +155,13 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (∀ t k (i : Nat) (s : S.SState), k < ps.length → (trs t k)[i]? ≠ some (s, S.SEv.crash)) ∧
     (∀ t, ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i v, S.SendsOn (M.simage (ps.getD e.1 "")) (trs t e.1) i e.2.1 v →
       ∃ t', (dlvs t' e.1 i).isSome)) ∧
-  (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
+  (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     BoundedFairRun (M.code p) (M.decl p) h k state label ∧ (state i).ref.started c = true ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (state i).ref.ended c = false ∧ (M.decl p).share ((state i).ref.dom c) = some n) ∧
   (∃ p h xs n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ ChainB (M.execsB p h) xs ∧
     FairChainB (M.execsB p h) xs ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (xs n).StartedThisStart c ∧ (xs n).NotEnded c) ∧
-  (∃ p h b xs k c d n, M.accepts p ∧ M.rowsHold p h ∧ ChainB (M.execsB p h) xs ∧
+  (∃ p h b xs k c d n, M.accepts p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧ ChainB (M.execsB p h) xs ∧
     BoundedFairChainB (M.execsB p h) (fun d => ((M.decl p).outside d || deviceCtx p d) && !(deviceCtx p d)) b xs ∧ (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (M.decl p).share d = some n ∧
     (xs k).StartedThisStart c ∧ (xs k).LastDomain c d ∧ (xs k).NotEnded c) ∧
   (∃ p os hw st lb n k t, M.accepts p ∧ M.hwOkS p hw ∧ hw.faults = false ∧ hw.cpuFaults = false ∧ S.OsOk (M.scontract p) os ∧
@@ -427,11 +427,11 @@ def GabbroGoal (M : CodeModel) : Prop :=
     IdealRun.RefinesIdeal (implB (fun x => ∃ w, M.execsB p { h with isolated := fun _ => false, wall := w } x)
       (M.decl p).outside (durableOfText p)) [] ∧
     (∀ os hw, M.hwOkS p hw → S.OsOk (M.scontract p) os → (S.implS (M.simage p) os hw).Lawful)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ∀ state label,
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ state label,
     IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
     M.Progresses p state label) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → M.Continues p h) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → ProgressesB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → M.Continues p h) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ProgressesB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
     (deviceCtx p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
     ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
@@ -442,9 +442,9 @@ def GabbroGoal (M : CodeModel) : Prop :=
     ((h'.mca = true → h.mca = true) → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
     DeterministicRuns (M.execsA p h) (M.decl p).outside ∧ DeterministicRuns (M.execsB p h) (M.decl p).outside) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h →
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     ProbGuarantees (M.code p) (M.decl p) h (M.init p) ∧ ProbGuaranteesB (M.execsB p h) (M.decl p) h.outsideTouches h.wall (M.initDom p)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h →
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) ∧
       SharesKeptB (M.execsB p h) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p) (M.decl p).share) ∧

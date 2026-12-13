@@ -77,7 +77,7 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
       (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧ label m ≠ some (.env .crash)) →
       ∀ n c, (state n).ref.started c = true → decl.outside c = false → dev c = false → (state n).ref.ended c = false →
         ∃ m, n ≤ m ∧ (AdvancesAt code dev decl.outside state label m c ∨
-          (state m).ref.ended c = true))
+          (state m).ref.ended c = true ∨ ∃ t, n ≤ t ∧ t ≤ m ∧ label t = some (.env .crash)))
     (hreach : Reaches (CStep code decl hw) u₀ s) (c : Ctx) (hst : s.ref.started c = true)
     (ho : decl.outside c = false) (hd : dev c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (CStep code decl hw) s es t ∧
@@ -134,7 +134,7 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
     (by rw [hsk]; exact hen)
   obtain ⟨es0, hr0⟩ := waits_reachesBy (m - k) 0 (fun i _ _ => hrun i)
   rw [Nat.zero_add, hst0] at hr0
-  rcases hadv with (⟨st', v, d, cell, w, hl, _⟩ | hwait) | hend
+  rcases hadv with (⟨st', v, d, cell, w, hl, _⟩ | hwait) | hend | ⟨t, ht1, -, htcr⟩
   · rw [hlabel_ge m hkm] at hl
     have hlast : CStep code decl hw (st (m - k)) (lb (m - k)) (st (m - k + 1)) := by
       rcases hrun (m - k) with hs | ⟨hn, _⟩
@@ -148,6 +148,8 @@ theorem progress_possible {code : Code} {decl : Decl} {hw : Hw} {u₀ s : CSys} 
     exact ⟨es0, _, hr0, Or.inr (Or.inl hwait)⟩
   · rw [hstate_ge m hkm] at hend
     exact ⟨es0, _, hr0, Or.inr (Or.inr hend)⟩
+  · rw [hlabel_ge t ht1] at htcr
+    rcases hkind (t - k) with hn | ⟨_, _, _, _, _, _, hn⟩ <;> rw [hn] at htcr <;> cases htcr
 
 end Gabbro.Core.Ref
 
@@ -159,12 +161,12 @@ open Gabbro.Core.Ref
     context of the program (no device) that has not ended can act again, comes to wait for the outside, or is
     forced out. -/
 theorem goal_progress_possible {M : CodeModel} (hg : GabbroGoal M) {p : String} {h : Hw}
-    (hacc : M.accepts p) (hrows : M.rowsHold p h) {s : CSys} (hreach : Reaches (M.step p h) (M.init p) s)
+    (hacc : M.accepts p) (hrows : M.rowsHold p h) (hcpu : h.cpuFaults = false) {s : CSys} (hreach : Reaches (M.step p h) (M.init p) s)
     (c : Ctx) (hst : s.ref.started c = true) (ho : (M.decl p).outside c = false)
     (hd : deviceCtx p c = false) (hen : s.ref.ended c = false) :
     ∃ es t, ReachesBy (M.step p h) s es t ∧ ((∃ r v d cell w, some (CEv.act c r v d cell w) ∈ es) ∨
       Waiting (M.code p) (deviceCtx p) t c ∨ t.ref.ended c = true) :=
   have hprog := hg.2.2.2.2.2.2.2.2.2.2.1
-  progress_possible (dev := deviceCtx p) (fun state label hi hf hfin => hprog p h hacc hrows state label hi hf hfin) hreach c hst ho hd hen
+  progress_possible (dev := deviceCtx p) (fun state label hi hf hfin => hprog p h hacc hrows hcpu state label hi hf hfin) hreach c hst ho hd hen
 
 end Gabbro.Core.Goal
