@@ -40,8 +40,8 @@ theorem apply_locks_other {l : Lock} (s : State) (r : Step) (h : isLockOp l r = 
     rw [if_neg hne]
   | lockRelease c l' =>
     have hne : l ≠ l' := fun he => by subst he; rw [isLockOp_rel] at h; cases h
-    show (if l = l' then _ else s.locks l) = _
-    rw [if_neg hne]
+    show (if l = l' ∧ (s.locks l').map Prod.fst = some c then none else s.locks l) = s.locks l
+    rw [if_neg (fun hh => hne hh.1)]
   | crash => cases h
   | _ => rfl
 
@@ -50,10 +50,16 @@ theorem apply_acquire_locks (s : State) (c : Ctx) (l : Lock) (rank : Nat) :
   show (if l = l then _ else s.locks l) = _
   rw [if_pos rfl]
 
-theorem apply_release_locks (s : State) (c : Ctx) (l : Lock) :
+theorem apply_release_locks (s : State) (c : Ctx) (l : Lock) {r : Nat} (h : s.locks l = some (c, r)) :
     (Step.apply s (.lockRelease c l)).locks l = none := by
-  show (if l = l then _ else s.locks l) = _
-  rw [if_pos rfl]
+  show (if l = l ∧ (s.locks l).map Prod.fst = some c then none else s.locks l) = none
+  rw [if_pos ⟨rfl, by rw [h]; rfl⟩]
+
+theorem apply_release_locks_other (s : State) (c : Ctx) (l : Lock)
+    (h : (s.locks l).map Prod.fst ≠ some c) :
+    (Step.apply s (.lockRelease c l)).locks l = s.locks l := by
+  show (if l = l ∧ (s.locks l).map Prod.fst = some c then none else s.locks l) = s.locks l
+  rw [if_neg (fun hh => h hh.2)]
 
 /-- A lock operation on `l` takes or releases `l`. -/
 theorem isLockOp_true {l : Lock} {r : Step} (h : isLockOp l r = true) :
@@ -85,7 +91,8 @@ theorem locks_stable (s₀ : State) (run : Run) (l : Lock) (m : Nat) :
     exact ih (by omega) fun k hk h1 h2 => hnone k hk h1 (by omega)
 
 /-- Whoever holds a lock took it by the last operation on it. -/
-theorem holder_origin (dom : Ctx → Domain) (run : Run) (l : Lock) :
+theorem holder_origin (dom : Ctx → Domain) (run : Run) (l : Lock)
+    (hld : LockDiscipline (State.empty dom dR) run) :
     ∀ n, n ≤ run.length → ∀ c rank, ((State.empty dom dR).after (run.take n)).locks l = some (c, rank) →
       ∃ a, a < n ∧ run[a]? = some (.lockAcquire c l rank) ∧
         ∀ k (hk : k < run.length), a < k → k < n → isLockOp l run[k] = false := by
@@ -112,7 +119,11 @@ theorem holder_origin (dom : Ctx → Domain) (run : Run) (l : Lock) :
       · rw [hr, apply_acquire_locks] at h
         cases h
         exact ⟨n, by omega, by rw [List.getElem?_eq_getElem hnl, hr], fun k hk h1 h2 => absurd h2 (by omega)⟩
-      · rw [hr, apply_release_locks] at h
+      · rw [hr] at h
+        have hdn := allSteps_at hld hnl
+        rw [hr] at hdn
+        obtain ⟨rk, hheldn⟩ := hdn
+        rw [apply_release_locks _ _ _ hheldn] at h
         cases h
       · rw [hr] at h
         cases h
@@ -266,7 +277,7 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
         have hdt := allSteps_at hld ht'l
         rw [hrr] at hdt
         obtain ⟨rk, hheld⟩ := hdt
-        obtain ⟨a, hat', hacq, hnone⟩ := holder_origin dom run l t' (by omega) cr rk hheld
+        obtain ⟨a, hat', hacq, hnone⟩ := holder_origin dom run l hld t' (by omega) cr rk hheld
         have hta : t < a := by
           rcases Nat.lt_or_ge t a with h | h
           · exact h

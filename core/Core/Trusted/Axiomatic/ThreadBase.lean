@@ -174,10 +174,10 @@ def heldStep (c : Ctx) (hs : List Handle) : Ev → List Handle
     their indices, the order in which the run takes them. A `pick` reads its handle from this list. -/
 def Execution.heldList (x : Execution) (c : Ctx) (n : Nat) : List Handle := ((List.range n).filterMap x.event).foldl (heldStep c) []
 
-/-- How an event changes the locks held (the first fold) and the tickets with their next numbers (the second), as A records them. -/
+/-- How an event changes the locks held (the first fold) and the tickets with their next numbers (the second), as A records them. A release clears a lock only when the releasing context is the one the fold holds for that lock. -/
 def lockStep (lk : Nat → Option (Ctx × Nat)) : Ev → Nat → Option (Ctx × Nat)
   | .lockAcquire c l rank => fun l' => if l' = l then some (c, rank) else lk l'
-  | .lockRelease _ l => fun l' => if l' = l then none else lk l'
+  | .lockRelease c l => fun l' => if l' = l ∧ (lk l).map Prod.fst = some c then none else lk l'
   | .crash => fun _ => none
   | _ => lk
 def ticketStep (tk : (Ctx → Nat → Option Nat) × (Nat → Nat)) : Ev → (Ctx → Nat → Option Nat) × (Nat → Nat)

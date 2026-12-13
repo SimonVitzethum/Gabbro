@@ -358,11 +358,17 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       (∃ n size label kind purpose, (readX dom dR run).Created n h.base size h.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly', w < u → u < i →
         (readX dom dR run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly') →
-          (readX dom dR run).KeepsAt u ∧ e.loc < h.base + size') →
+          e.loc < h.base + size' → (readX dom dR run).KeepsAt u) →
+      (∃ u c' size' gen' o' l' k' p' d'' ly', w < u ∧ u < i ∧
+        (readX dom dR run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly') ∧
+        e.loc < h.base + size' ∧ o' = d ∧ 0 < l' ∧
+        ∀ u' c'' size'' gen'' o'' l'' k'' p'' d''' ly'', u < u' → u' < i →
+          (readX dom dR run).event u' ≠ some (.alloc c'' h.base size'' gen'' o'' l'' k'' p'' d''' ly'')) →
       (∃ z, ((readX dom dR run).Zeroes z e.loc ∨ ∃ v, (readX dom dR run).Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
       ((∃ k, (readX dom dR run).event k = some .crash ∧ w < k ∧ k < i) ∧
         ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
-  intro i c d' he d hdi w h e a dur hew hwr hout hwi ⟨n, size, label, kind, purpose, ⟨cn, dn, lyn, hn⟩, hlab⟩ hnoalloc
+  intro i c d' he d hdi w h e a dur hew hwr hout hwi ⟨n, size, label, kind, purpose, ⟨cn, dn, lyn, hn⟩, hlab⟩ hnoalloc hnewest
+  obtain ⟨u', c', size', gen', o', l', k', p', d'', ly', hwu', hu'i, heu', hcov', hown', hlab', hnonew⟩ := hnewest
   have hri := run_switch_of he
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
   have hdc := switch_dom hR he hdi
@@ -381,33 +387,34 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     obtain ⟨⟨_, cu, hcu, _, hgu⟩, cellw, hcw, hlo, hhi, _⟩ := hmsw
     rw [hcu] at hcw
     cases hcw
-    -- the cell written through is the one B created with owner `d` and a label above zero
-    obtain ⟨a0, ca, da, _, hea⟩ := cells_created_kind dom run w (Nat.le_of_lt hwl) v.loc cu hcu
-    have hea' : (readX dom dR run).event a0 = some (.alloc ca v.loc cu.size v.gen cu.owner cu.label
-        (toCellKind cu.kind cu.exec) cu.purpose da cu.layout) := by
-      rw [hgu]
-      exact hea
-    have han : a0 = n := by
-      apply Classical.byContradiction
-      intro hne
-      exact reading_freshGen _ run dom a0 n _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hne hea' hn
-    subst han
-    rw [hea'] at hn
-    have hinj := Ev.alloc.inj (Option.some.inj hn)
-    have hown : cu.owner = d := hinj.2.2.2.2.1
-    have hlb : cu.label = label := hinj.2.2.2.2.2.1
-    -- the cell is still the newest at its base when the switch comes
-    obtain ⟨cell', hc', ho', hl', hcov'⟩ := cell_fields_keeps (dom := dom) (dR := dR) (m := w) hlo hhi (i - w)
-      (by omega) hcu
-      (fun k h1 h2 c0 size0 lb0 kd0 p0 du0 ly0 ex0 hk => by
-        by_cases hkw : k = w
-        · subst hkw
-          rw [hgetw] at hk
-          cases hk
-        · have hkeepB : (readX dom dR run).KeepsAt k ∧ E.loc < v.loc + size0 :=
-            hnoalloc k _ _ _ _ _ _ _ _ _ (by omega) (by omega) (ev_of_run (dom := dom) (dR := dR) hk)
-          exact ⟨(keepsAt_run hR hk).mp hkeepB.1, hkeepB.2⟩)
-    rw [show w + (i - w) = i by omega] at hc'
+    -- the newest creation at the base before the switch covers the word, is the domain's and is secret;
+    -- no creation at the base follows it before the switch, so its cell is still the cell at the base then
+    obtain ⟨hu'l, hsu'⟩ := reading_at (heu' : (readRun (State.empty dom dR) [] run)[u']? = _)
+    have hcellu : ∃ cellu, ((State.empty dom dR).after (run.take (u' + 1))).cells v.loc = some cellu ∧
+        cellu.size = size' ∧ cellu.owner = o' ∧ cellu.label = l' := by
+      have hgetu' : run[u']? = some run[u'] := List.getElem?_eq_getElem hu'l
+      revert hsu' hgetu'
+      generalize run[u'] = stu
+      intro hsu' hgetu'
+      cases stu with
+      | alloc cₐ bₐ szₐ lb kdₐ pp duₐ lay exₐ =>
+        simp only [readStep] at hsu'
+        injection hsu' with hcc hbb hss _ hoo hll _ _ _ _
+        subst hcc hbb hss hll
+        have hstepu : run[u'] = .alloc c' (toHandle v).base size' l' kdₐ pp duₐ lay exₐ :=
+          Option.some.inj ((List.getElem?_eq_getElem hu'l).symm.trans hgetu')
+        rw [after_succ _ run hu'l, hstepu, apply_alloc_cells]
+        exact ⟨_, if_pos rfl, rfl, hoo.symm, rfl⟩
+      | _ =>
+        simp only [readStep] at hsu'
+        cases hsu'
+    obtain ⟨cellu, hcellu, hszu, hownu, hlabu⟩ := hcellu
+    obtain ⟨cell'', hc'', ho'', hl'', hcov''⟩ := cell_fields_keeps (dom := dom) (dR := dR) (m := u' + 1)
+      hlo (by rw [hszu]; exact hcov') (i - (u' + 1)) (by omega) hcellu
+      (fun k h1 h2 c0 size0 lb0 kd0 p0 du0 ly0 ex0 hk =>
+        (hnonew k c0 size0 _ _ lb0 _ p0 du0 ly0 (by omega) (by omega)
+          (ev_of_run (dom := dom) (dR := dR) hk)).elim)
+    rw [show u' + 1 + (i - (u' + 1)) = i by omega] at hc''
     -- A records the write
     have hrec : (cw, E.loc) ∈ ((State.empty dom dR).after (run.take (w + 1))).written := by
       rw [after_succ _ run hwl]
@@ -422,15 +429,15 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       have her := allSteps_at hR.guar.erasure hil
       rw [List.getElem?_eq_getElem hil] at hri
       rw [Option.some.inj hri] at her
-      have hpos : 0 < cell'.label := by
+      have hpos : 0 < cell''.label := by
         by_contra hz
-        have hz0 : cell'.label = 0 := Nat.eq_zero_of_not_pos hz
-        rw [hz0] at hl'
-        unfold Flows at hl'
-        simp only [Nat.and_zero] at hl'
-        rw [hlb] at hl'
+        have hz0 : cell''.label = 0 := Nat.eq_zero_of_not_pos hz
+        rw [hz0] at hl''
+        unfold Flows at hl''
+        simp only [Nat.and_zero] at hl''
+        rw [hlabu] at hl''
         omega
-      have := her.1 v.loc cell' hc' (by rw [ho', hown, hdc]) hpos cw E.loc hin hlo hcov'
+      have := her.1 v.loc cell'' hc'' (by rw [ho'', hownu, hown', hdc]) hpos cw E.loc hin hlo hcov''
       rw [← hctxw] at this
       rw [this] at hout
       cases hout
