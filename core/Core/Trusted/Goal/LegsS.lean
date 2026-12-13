@@ -81,6 +81,59 @@ def CodeModel.hwOkS (M : CodeModel) (p : String) (hw : S.SHw) : Prop :=
     (∀ c, hw.confined c = true ↔ ∃ i ∈ M.rowsOfS p, i % 16 = 0 ∧ i / 16 = c) ∧
     hw.rflags = S.Flags.rflagsWord
 
+/-- A waiting group over a ranked wiring on A: the premise bundle of the group-extension conjunct of
+    `SystemKept` (`Compose.lean`), witnessed by accepted linked programs in a system run that reaches a
+    state in which every member of a non-empty group waits on a message from another member, after the
+    last loss or crash. The two waiting contexts of one link wait on each other over the bidirectional
+    wire (`Wiring.out` feeds both directions), so the ranking of the link does not exclude the group. -/
+def CodeModel.WaitsGroupWitnessA (M : CodeModel) : Prop :=
+  ∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (state : Nat → Nat → CSys)
+    (label : Nat → Nat → Option CEv) (m t0 : Nat) (g : List (Nat × Ctx)),
+    w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
+    (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
+    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
+    state 0 = (fun k => M.init (ps.getD k "")) ∧
+    (∀ t, SysStep (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs
+      ps.length w (state t) (label t) (state (t + 1))) ∧
+    (∀ s, t0 ≤ s → s < m → ¬ Broken w ps.length label s) ∧
+    (∀ s, s < m → Broken w ps.length label s → s < t0) ∧
+    (t0 = 0 ∨ Broken w ps.length label (t0 - 1)) ∧ g ≠ [] ∧
+    ∀ p ∈ g, p.1 < ps.length ∧ ∃ p' ∈ g,
+      WaitsOn w (M.code (ps.getD p.1 "")) p.1 p'.1 (state m p.1) p.2
+
+/-- A waiting group over a ranked wiring in B: the premise bundle of the group-extension conjunct of
+    `SystemKeptB` (`ComposeB.lean`), witnessed by accepted linked programs whose executions form a
+    system execution without a crash in which every member of a non-empty group waits on a message
+    from another member (`WaitsOnB`). -/
+def CodeModel.WaitsGroupWitnessB (M : CodeModel) : Prop :=
+  ∃ (ps : List String) (hs : Nat → Hw) (w : Wiring) (xs : Nat → Execution)
+    (dlv : Nat → Nat → Option Nat) (g : List (Nat × Ctx)),
+    w ≠ [] ∧ w.Ranked ∧ (∀ p ∈ ps, M.accepts p) ∧
+    (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
+    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
+    SysExecB (fun k => M.execsB (ps.getD k "") (hs k))
+      (fun k => (M.decl (ps.getD k "")).qlabel) ps.length w xs dlv ∧
+    (∀ k i, k < ps.length → (xs k).event i ≠ some .crash) ∧ g ≠ [] ∧
+    ∀ p ∈ g, p.1 < ps.length ∧ ∃ p' ∈ g,
+      WaitsOnB w (M.code (ps.getD p.1 "")) (hs p.1) p.1 p'.1 (xs p.1) p.2
+
+/-- A waiting group over links that go up on S: the premise bundle of the group-extension conjunct
+    of `S.SystemKept` (`System.lean`), witnessed by accepted linked programs in a crash-free system
+    run in which every member of a non-empty group waits on a link from another member (`WaitsOnS`,
+    every send of the peer on that link already delivered). -/
+def CodeModel.WaitsGroupWitnessS (M : CodeModel) : Prop :=
+  ∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink)
+    (trs : Nat → S.STrace) (dlv : Nat → Nat → Option Nat) (g : List (Nat × Nat)),
+    w ≠ [] ∧ (∀ p ∈ ps, M.accepts p) ∧
+    (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧
+      S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
+    (∀ l ∈ w, S.DualLink (fun k => M.simage (ps.getD k "")) l) ∧
+    S.SysRun (fun k => M.simage (ps.getD k "")) oss hws ps.length w trs dlv ∧
+    (∀ k (i : Nat) (s : S.SState), (trs k)[i]? ≠ some (s, S.SEv.crash)) ∧
+    S.CallersBelow (fun k => M.simage (ps.getD k "")) w ∧ g ≠ [] ∧
+    ∀ p ∈ g, p.1 < ps.length ∧ ∃ p' ∈ g,
+      S.WaitsOnS (fun k => M.simage (ps.getD k "")) oss hws w trs dlv p.1 p'.1 p.2
+
 /-- The ends of an S run and the A run that explains it agree on which contexts started, which ended and in which domain each running thread stands:
     every S thread attributed to a context of the program matches that context's started and ended state and domain at the end, and every started
     context besides context `0` (whose S thread the start attributes only when no entry line says otherwise) has its thread. Registers, program
