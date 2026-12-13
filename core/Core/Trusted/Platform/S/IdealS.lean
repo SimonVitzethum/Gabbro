@@ -11,11 +11,7 @@ def isSharedMark : Option SOp → Bool
 /-- The bytes a buffered store writes, as `(0, address, byte)` records. -/
 def Pending.toWords (p : Pending) : List (Nat × Nat × Nat) :=
   (List.range p.bytes.length).map fun i => (0, p.addr + i, p.bytes.getD i 0)
-/-- The words step `e` from `u` touches, as `(kind, address, value)` records: per byte for a `drain`'s store,
-    a `call`'s drained stores (the caller's buffer and the answer's stores when the call maps, the stopped
-    thread's), the zeroed fresh range of a mapping call, a `trap`'s buffer, a sampled buffer or stale entry,
-    the word an `outsideRead` reads and the bytes a `flushDone` or an `evict` writes back; an `exec` gives
-    the micro words of its instruction. -/
+/-- The words step `e` from `u` touches, as `(kind, address, value)` records. -/
 def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × Nat × Nat) :=
   match e with
   | .exec k rip => ((u.threads k).bind fun t => (img.code rip).map fun i => i.micro t u.mem).getD []
@@ -83,10 +79,7 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
   | .trap _ => true
   | .crash => true
   | .sampled .. | .outsideRead .. | .flush _ _ | .offer .. => false
-/-- Machine S's end-state equivalence: every field equal except `stale`, which agrees as a multiset
-    (its order is the order steps prepended entries; a fault hoisted over a drain permutes it, and
-    no later step's effect depends on that order except through the indices a sample or a transient
-    choice names, which `labelEq` transports). -/
+/-- Machine S's end-state equivalence: all fields equal except `stale` as a multiset. -/
 def equivS (a b : SState) : Prop :=
   a.threads = b.threads ∧ a.mem = b.mem ∧ a.durable = b.durable ∧ a.starts = b.starts ∧
   a.quot = b.quot ∧ a.flushing = b.flushing ∧ a.mapped = b.mapped ∧ a.offer = b.offer ∧ a.stale.Perm b.stale
@@ -140,15 +133,33 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
   | .flushDone k addr => .flushDone k addr
   | .wait k => .wait k
   | .offer k n => .offer k n
-/-- The implementation machine S for the ideal run: steps are S steps with their touched words; drains,
-    evictions, crashes, faults, transient runs, outside writes and reads and samples are the environment's.
-    Visible: a system call, a flush, a store reaching memory, a locked instruction, an atomic or shared
-    access (`SharedMarked`), a write-back, a crash, and a sample of a key, of zero, of a planted value, or
-    of the last quotient or remainder (a wait entering a blocking call and the offer that releases it are not). Peeks:
-    samples of memory and stale entries (shared state changes only
-    through visible steps and faults). Probes of a thread: samples of its registers, flags and buffer, and
-    its transient runs. A call stopping another thread forces it out; a crash or a trap ends every thread. -/
-def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
+/-- Whether a step event of S is visible, as in `implS.visible`. -/
+def SEv.visibleB (img : SImage) : SEv → Bool
+  | .exec _ rip => match img.code rip with
+    | some (.xchg ..) => true
+    | some (.cmpxchg ..) => true
+    | some (.load ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
+    | some (.store ..) => isAtomicMark (img.ann rip) || isSharedMark (img.ann rip)
+    | _ => false
+  | .sampled (.key ..) _ | .sampled (.env _) _ | .sampled .zero _ | .sampled .quot _ |
+      .sampled .rem _ => true
+  | .fault .. | .glitch .. | .spec .. | .sampled .. | .wait _ | .offer .. => false
+  | _ => true
+/-- Thread `k` has an open unit in `s`: a silent step of it stands there. -/
+def openUnitS (img : SImage) (os : Os) (hw : SHw) (s : SState) (k : Nat) : Prop :=
+  ∃ e v, SStep img.code os hw s e v ∧ e.thread = some k ∧ SEv.visibleB img e = false
+open Classical in
+/-- The drain of `k`'s buffered store, and a sample of the last quotient or remainder, while a unit
+    is open stand inside that unit (shown, not counted). -/
+noncomputable def midS (img : SImage) (os : Os) (hw : SHw) (s : SState)
+    (l : Option (SEv × List (Nat × Nat × Nat))) : Option Nat :=
+  match l with
+  | some (.drain k _, _) => if openUnitS img os hw s k then some k else none
+  | some (.sampled (.quot _) _, _) | some (.sampled (.rem _) _, _) =>
+      if h : ∃ k, openUnitS img os hw s k then some (Classical.choose h) else none
+  | _ => none
+/-- The implementation machine S for the ideal run. -/
+noncomputable def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   State := SState
   Label := SEv × List (Nat × Nat × Nat)
   step u l v := ∃ e, l = some (e, touchedWords img os u e) ∧ SStep img.code os hw u e v
@@ -220,6 +231,7 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   peek l := match l with
     | some (.sampled (.mem _) _, _) | some (.sampled (.stale _) _, _) => true
     | _ => false
+  mid := midS img os hw
 /-- Refinement on S: every run from the start along which the outside keeps what it was given (`OutsideKeeps`) shows the
 visible steps of an ideal run that ends in the run's. -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
