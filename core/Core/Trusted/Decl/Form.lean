@@ -211,15 +211,6 @@ def stmtOperands : Stmt → List Operand
 def operandNum : Operand → Option Nat
   | .num n => some n
   | .name _ => none
-def operandName : Operand → Option (List Char)
-  | .name w => some w
-  | .num _ => none
-
-/-- The registers an expression names. -/
-def exprRegs : Expr → List (List Char)
-  | .lit _ => []
-  | .reg w => [w]
-  | .bin _ a b => exprRegs a ++ exprRegs b
 
 /-- The register operands a line names (an assignment contributes its target). -/
 def lineOperands : LineForm → List Operand
@@ -231,11 +222,6 @@ def lineOperands : LineForm → List Operand
 
 /-- The numeric registers a line names in register position. -/
 def lineRegNums (f : LineForm) : List Nat := (lineOperands f).filterMap operandNum
-
-/-- The registers a line names by name in register position (operands and expression registers). -/
-def lineRegNames : LineForm → List (List Char)
-  | .assign r e => (operandName r).toList ++ exprRegs e
-  | f => (lineOperands f).filterMap operandName
 
 /-- The greatest numeric register the text names in register position. -/
 def maxRegNum (text : String) : Nat :=
