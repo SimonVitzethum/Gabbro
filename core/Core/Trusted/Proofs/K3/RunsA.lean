@@ -415,13 +415,14 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := p0_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
     subst hc0
+    rename_i pcS nS wS dsS scS
     refine ⟨⟨?_, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
-    · apply p0RefInv_spec href
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, rfl,
-        hpcEq.symm ▸ hpcInv⟩)))))
+    · exact p0RefInv_spec href 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
+        wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩)))))
     · apply allowed_emit
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, rfl,
-        hpcEq.symm ▸ hpcInv⟩)))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, h.timingCell (u.ref.dom 0),
+        wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩)))))
   | noise hfin htouches =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩)))))
