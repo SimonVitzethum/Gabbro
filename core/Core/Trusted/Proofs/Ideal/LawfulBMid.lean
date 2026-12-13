@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Axiomatic.IdealB
 public import Core.Trusted.Axiomatic.OfEvents
+public import Core.Trusted.Proofs.Ideal.IdealSound
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.List.Sort
 
@@ -259,7 +260,7 @@ theorem trailingRecv_erfuellbar :
       rcases h with ⟨c, m, he1⟩ | ⟨c, v, he1⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, he1, -⟩ |
         ⟨c, s, l, k, p, d, ly, ex, he1, -⟩ | ⟨e', he1, -, -, hgiv⟩ | ⟨e', j, he1, hread, -⟩ <;>
       rw [he] at he1 <;>
-      first | (cases he1; change False at hgiv; cases hgiv) |
+      first | (cases he1; simp only [Ev.GivesTo] at hgiv) |
         (cases he1; simp only [Ev.ReadsFrom] at hread) | cases he1
   have hinpx : ∀ i, x.InputAt (fun _ => false) i ↔ i = 3 := by
     intro i
