@@ -194,7 +194,7 @@ def typedOk (evs : List Ev) : Bool :=
     | _ => true
 
 theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
-  refine ⟨?_, ?_, ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
+  refine ⟨?_, ?_, ?_, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd => by cases hd⟩
   · intro i hh e a d he
     have he' : evs[i]? = some (.access hh e a d) := he
     have hi : i < evs.length := (List.getElem_of_getElem? he').1
@@ -214,7 +214,7 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     cases f
     case alloc c b size g owner label kind purpose dur ly =>
       simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
-      obtain ⟨⟨⟨⟨hb, hg⟩, hlo⟩, hly⟩, hsz⟩, hcode⟩ := hfit
+      obtain ⟨hb, hg, hlo, hly, hsz, hcode⟩ := hfit
       subst hb
       subst hg
       refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, hfn, hnl, hlo, hly, hsz, fun hw hk => ?_⟩
