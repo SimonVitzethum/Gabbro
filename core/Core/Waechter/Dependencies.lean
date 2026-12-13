@@ -434,7 +434,8 @@ public meta def tier1ProofErrors (trusted : List Name) : MetaM (Array String) :=
             errors := errors.push
               (s!"tier-1 module {modName} contains the proof helper {name} of a " ++
                 s!"proposition (type head {(info.type.getForallBody.getAppFn.constName?.map (·.toString)).getD "?"})" ++
-                s!", which carries a source range or has no parent definition in its own module: a proof in tier 1 (its proofs live in Core/Trusted/Proofs/)")
+                s!", which carries a source range or has no parent definition in its own module" ++
+                s!": a proof in tier 1 (its proofs live in Core/Trusted/Proofs/)")
           else if proofValued && !parentIsApparatus env name info.type then
             errors := errors.push s!"tier-1 module {modName} contains the proof helper {name} of a proposition (type head {(info.type.getForallBody.getAppFn.constName?.map (·.toString)).getD "?"}): a proof in tier 1 (its proofs live in Core/Trusted/Proofs/)"
           continue

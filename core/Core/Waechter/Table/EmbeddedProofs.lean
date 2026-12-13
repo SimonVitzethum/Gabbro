@@ -41,7 +41,8 @@ public meta def proofTermFinding (arg : Expr) (exempt : Bool) : MetaM (Array Str
     | return #[s!"proof term headed by {(arg.getAppFn.constName?.map (·.toString)).getD "?"} " ++
         s!"whose type could not be determined (fail-closed)"]
   if ← tryCatchRuntimeEx (Lean.Meta.isProp ty) fun _ => pure true then
-    return #[s!"proof term of type {(ty.getAppFn.constName?.map (·.toString)).getD "?"} headed by {(arg.getAppFn.constName?.map (·.toString)).getD "?"}"]
+    return #[s!"proof term of type {(ty.getAppFn.constName?.map (·.toString)).getD "?"} " ++
+      s!"headed by {(arg.getAppFn.constName?.map (·.toString)).getD "?"}"]
   return #[]
 
 /-- The head constants of the cast-machinery applications in `e` that carry a proof term
