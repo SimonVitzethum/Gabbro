@@ -94,7 +94,7 @@ theorem emptyEx_hb_false {i j : Nat} (h : Hb emptyEx i j) : False := by
     vacuously. -/
 theorem drf_sc_satisfiable : ∃ (x : Execution) (co : Nat → Nat → Prop),
     Rc11ConsistentB x co ∧ OnlyScB x ∧ RaceFreeR x := by
-  refine ⟨emptyEx, fun _ _ => False, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨emptyEx, fun _ _ => False, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro i
       constructor
