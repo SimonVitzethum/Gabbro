@@ -242,7 +242,7 @@ theorem xBudget_viol : ¬ BudgetsMet xBudget (fun _ => some 0) := by
     (fun i j k hi hj h1 h2 => by
       simp only [List.mem_singleton] at hi hj
       omega) hall
-  have heq : (([0].filterMap fun i => (xBudget.event i).map Ev.duration)).sum = 1 := rfl
+  have heq : (([0].filterMap fun i => (xBudget.event i).map Ev.archDuration)).sum = 1 := rfl
   rw [heq] at hsum
   omega
 
@@ -397,7 +397,7 @@ theorem xWfBad_rest : Spatial xWfBad ∧ Temporal xWfBad ∧ Disjoint xWfBad ∧
       rw [xWfBad_event] at hi
       cases hi
   · intro d b hb is hnodup _ hall
-    have hzero : (is.filterMap fun i => (xWfBad.event i).map Ev.duration).sum = 0 := by
+    have hzero : (is.filterMap fun i => (xWfBad.event i).map Ev.archDuration).sum = 0 := by
       rw [List.sum_eq_zero_iff_forall_eq_nat]
       intro x hx
       obtain ⟨i, hi, hxi⟩ := List.mem_filterMap.mp hx
