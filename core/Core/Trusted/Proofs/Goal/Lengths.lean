@@ -207,7 +207,7 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := false, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false } with hhdef
+    persistAtomic8 := true, blindHost := false, specWindow := 0 } with hhdef
   set M : CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => true, siteOf := fun _ _ => none,
@@ -239,7 +239,7 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
   have hrows : M.rowsOf "declare dataindependent\n" = [5, 7, 3] := by
     simp only [CodeModel.rowsOf, htext, if_neg hmac, if_neg hct, if_neg hblind, if_pos hfault,
       List.append_nil, List.cons_append, List.nil_append]
-  refine ⟨M, "declare dataindependent\n", h, ⟨?_, ?_, fun _ _ _ => Nat.zero_le _, rfl⟩, hfault, rfl, rfl⟩
+  refine ⟨M, "declare dataindependent\n", h, ⟨?_, ?_, fun _ _ _ => by rw [hhdef]; exact Nat.zero_le _, rfl⟩, hfault, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
@@ -270,7 +270,7 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, cpuFaults := false,
     faults := true, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false } with hhdef
+    persistAtomic8 := true, blindHost := false, specWindow := 0 } with hhdef
   set M : CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => true, siteOf := fun _ _ => none,
@@ -303,7 +303,7 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
   have hrows : M.rowsOf "declare faults 1\n" = [7] := by
     simp only [CodeModel.rowsOf, htext0, if_neg hmac, if_neg hct, if_neg hblind, if_neg hfne,
       List.append_nil, List.nil_append]
-  refine ⟨M, "declare faults 1\n", h, ⟨?_, ?_, fun _ _ _ => Nat.zero_le _, rfl⟩, ⟨1, none, hf⟩, rfl, rfl⟩
+  refine ⟨M, "declare faults 1\n", h, ⟨?_, ?_, fun _ _ _ => by rw [hhdef]; exact Nat.zero_le _, rfl⟩, ⟨1, none, hf⟩, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
     simp only [List.mem_singleton] at hi
