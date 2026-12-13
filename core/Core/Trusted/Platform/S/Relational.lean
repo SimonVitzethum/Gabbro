@@ -363,6 +363,25 @@ def mappedAddr (tr : STrace) (n a : Nat) : Bool :=
     | some other => false
     | none => false
 
+/-- The ranges a successful mapping call of the start `n` mapped in `tr`, in order. -/
+def mappedRanges (tr : STrace) (n : Nat) : List (Nat × Nat) :=
+  (List.range tr.length).filterMap fun j => if tr.startOf j = n then match tr[j]? with
+    | some (_, SEv.call _ m args r _) => img.io.maps m args r
+    | _ => none
+    else none
+
+/-- `θ` renames the addresses of `tr₁` to those of `tr₂` as a range translation of the mapped ranges
+    of the start `n`: corresponding ranges have equal length, `θ (b + k) = b' + k` inside them (and
+    `θ b = b'` at the base of a length-`0` range), and `θ` is the identity outside them. -/
+def RangeRenaming (tr₁ tr₂ : STrace) (n : Nat) (θ : Nat → Nat) : Prop :=
+  Function.Injective θ ∧
+  (mappedRanges img tr₁ n).length = (mappedRanges img tr₂ n).length ∧
+  (∀ i b len b' len', (mappedRanges img tr₁ n)[i]? = some (b, len) →
+    (mappedRanges img tr₂ n)[i]? = some (b', len') → len = len' ∧ θ b = b' ∧
+      ∀ k, k < len → θ (b + k) = b' + k) ∧
+  ∀ a, (∀ b len, (b, len) ∈ mappedRanges img tr₁ n →
+      ¬ (b ≤ a ∧ a < b + len) ∧ ¬ (len = 0 ∧ a = b)) → θ a = a
+
 open Classical in
 /-- What context `c` does in the start `n`, under the determinism renaming `θ`: load addresses and call
     arguments lying in a mapped range are renamed (the payload argument of an output stays); a mapping
@@ -418,13 +437,13 @@ noncomputable def toldIn (θ : Nat → Nat) (tr : STrace) (c n : Nat) :
 def STrace.DoneIn (tr : STrace) (n : Nat) : Prop :=
   tr.startOf (tr.length - 1) = n ∧ ∀ s e, tr.getLast? = some (s, e) → ∀ k t, s.threads k = some t → t.done = true
 
-/-- Under the injective renaming `θ` of the addresses of `tr₁`, the telling in the start `n` of both runs
+/-- Under the range renaming `θ` of the addresses of `tr₁`, the telling in the start `n` of both runs
     agrees as far as both go. -/
 def ToldAgree (tr₁ tr₂ : STrace) (n : Nat) (θ : Nat → Nat) : Prop :=
-  Function.Injective θ ∧ ∀ c', toldIn img θ tr₁ c' n <+: toldIn img (fun a => a) tr₂ c' n ∨
+  RangeRenaming img tr₁ tr₂ n θ ∧ ∀ c', toldIn img θ tr₁ c' n <+: toldIn img (fun a => a) tr₂ c' n ∨
     toldIn img (fun a => a) tr₂ c' n <+: toldIn img θ tr₁ c' n
 
-/-- Determinism on S: when some injective renaming of a start's addresses makes the telling agree, some
+/-- Determinism on S: when some range renaming of a start's addresses makes the telling agree, some
     such renaming also makes every context do the same in that start (a prefix of the other until one
     stops; the same when both end the start with every thread done). A requested mapping's success,
     failure and size are behaviour; the base the host chose is neither told nor behaviour as a number. -/

@@ -131,8 +131,8 @@ def Progresses (os : Os) (hw : SHw) : Prop :=
     without a crash or a fault, to an advancing step; and on an infinite run under a scheduler fair with
     bound `b`, a thread of a domain with a share of `sh` that has not exited advances, or waits for the
     outside, within `sh * b` steps, unless the machine crashes first. The premise asks only finitely many
-    crashes, on A, B and S alike: faults and glitches may occur at any step and count within the bound, so
-    no fault-free tail is assumed. -/
+    crashes and a fault- and glitch-free tail, on A, B and S alike: unbounded faults could keep setting
+    back the word a thread waits on, so no share is promised through them. -/
 def SharesKept (os : Os) (hw : SHw) : Prop :=
   (∀ tr s k t d sh, SRun img os hw (SState.start os) tr s → Runs img os hw tr → s.threads k = some t → t.done = false →
     img.decl.share d = some sh → DomainAtEnd tr img k t d →
@@ -143,7 +143,8 @@ def SharesKept (os : Os) (hw : SHw) : Prop :=
       tr.length ≤ m ∧ m < tr.length + tr'.length ∧
       Advances img os hw (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
         m k) ∧
-  ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb → (∃ N, ∀ m, N ≤ m → lb m ≠ .crash) → ∀ n k t d sh,
+  ∀ b st lb, InfRun img os hw st lb → BoundedFair img os hw b st lb → (∃ N, ∀ m, N ≤ m → lb m ≠ .crash) →
+    (∃ N, ∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v)) → ∀ n k t d sh,
     (st n).threads k = some t →
     t.done = false → img.decl.share d = some sh → DomainAt (prefixOf st lb (n + 1)) img k n d →
     ∃ m, n ≤ m ∧ m < n + sh * b ∧ (Advances img os hw st lb m k ∨ WaitsOutside img (st m) k ∨
