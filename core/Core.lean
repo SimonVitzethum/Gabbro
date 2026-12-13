@@ -153,6 +153,7 @@ public import Core.Trusted.Proofs.Ideal.TransportA
 public import Core.Trusted.Proofs.Ideal.TransportStep
 public import Core.Trusted.Proofs.Ideal.TransportStep2
 public import Core.Trusted.Proofs.Ideal.LawfulB
+public import Core.Trusted.Proofs.Ideal.LawfulBMid
 public import Core.Trusted.Proofs.Ideal.LawfulS
 public import Core.Trusted.Proofs.Ideal.LawfulS2
 public import Core.Trusted.Proofs.Ideal.Equiv

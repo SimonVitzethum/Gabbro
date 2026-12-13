@@ -213,7 +213,7 @@ theorem secureAEnd_extension_erfuellbar :
         enabledChanges aEndCode declIso hwEnd aU0 0 aTrEndZ :=
       enabledChanges_append_final obsTimeA_endZ codeFinal_endZ lastState_aTrEndZ_end
         (fun p hp => by
-          obtain ⟨-, -, -, -, hfin, htl, -, -, -⟩ := hsuf'prop p hp
+          obtain ⟨-, -, -, -, -, hfin, htl, -, -, -⟩ := hsuf'prop p hp
           exact ⟨hfin, htl⟩)
     refine ⟨aTrEndZ ++ suf', ?_, ⟨suf', rfl⟩, hsec, by rw [hlowZ, hlowS], ?_,
       by rw [houtZ, houtS, aReadEndZ_lowOutputs, aReadEndS_lowOutputs],
@@ -322,7 +322,7 @@ theorem secureAEnd_extension_erfuellbar :
         enabledChanges aEndCode declIso hwEnd aU0 0 aTrEndS :=
       enabledChanges_append_final obsTimeA_endS codeFinal_endS lastState_aTrEndS_end
         (fun p hp => by
-          obtain ⟨-, -, -, -, hfin, htl, -, -, -⟩ := hsufprop p hp
+          obtain ⟨-, -, -, -, -, hfin, htl, -, -, -⟩ := hsufprop p hp
           exact ⟨hfin, htl⟩)
     have henZ : enabledChanges aEndCode declIso hwEnd aU0 0 (aTrEndZ ++ suf') =
         enabledChanges aEndCode declIso hwEnd aU0 0 aTrEndZ :=
