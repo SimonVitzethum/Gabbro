@@ -437,7 +437,9 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                   rw [hk1] at hk2
                   simp only [Option.some.injEq] at hk2
                   subst hk2
-                  have hobs : obs = obs' := transient_det htrans1 htrans2
+                  have hobs : obs = obs' :=
+                    transient_det (t := t1) (m := s.mem) (sc := sc) (obs := obs) (obs' := obs')
+                      htrans1 htrans2
                   subst hobs
                   exact ⟨rfl, rfl⟩
       | sampled src' v' =>
