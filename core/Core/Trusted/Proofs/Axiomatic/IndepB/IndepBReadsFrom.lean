@@ -112,7 +112,9 @@ theorem xRf_spatial : Spatial xRf := by
     constructor
     · intro hw
       cases hw
-    · exact ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega)⟩
+    · refine ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, le_rfl, ?_, ?_⟩
+      · show (0:ℕ) < 1; omega
+      · omega
 
 /-- The reads-from run is temporally safe. -/
 theorem xRf_temporal : Temporal xRf := by
