@@ -106,7 +106,7 @@ theorem implOf_equiv_erfuellbar {code : Code} {decl : Decl} {hw : Hw} :
     cases hw2.1.2
   · apply implOf_equiv_of_coreEquiv
     refine ⟨?_, rfl, rfl, List.Perm.refl _⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first | rfl | exact List.Perm.refl _ | exact List.Perm.swap _ _ []
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first | rfl | exact List.Perm.refl _ | exact List.Perm.swap _ _ []
 
 /-- Machine S is lawful: its equivalence (`equivS`, equality on every field except `stale` as a
     multiset) is reflexive, symmetric and transitive; it preserves being at the end of a unit (a
