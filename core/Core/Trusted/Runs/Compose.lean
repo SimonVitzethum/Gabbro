@@ -3,15 +3,7 @@ module
 public import Core.Trusted.Runs.Fair
 
 /-
-  Programs running together, each on its own machine A, connected by links. A link between programs `a`
-  and `b` carries what `a` sends on a channel to a context of `b` as messages of a fixed question, and back;
-  a link is authentic (a named property of it): no one else sends on its questions, while every other
-  message and write of the outside, and every crash of the hardware or the host, stays free. A send on a linked channel is delivered at once, or lost when the receiver cannot receive (it has not started or has ended). Each link carries one session
-  that both ends declare, `a` as side `false` and `b` as side `true`: transitions
-  `(state, direction, question, next state)` from state `0`. Over every stretch between successive crashes
-  of one of its ends (a lost message ends a stretch), the messages over every link walk its session from
-  the   start state; and, when the links go up a ranking of the programs (no cycle of callers, `Wiring.Ranked`), on fair runs no group of contexts waits for ever, each for a linked
-  message from another member of the group (no cycle of waits across programs).
+  Programs running together, each on its own machine A, connected by links. A link between programs `a` and `b` carries what `a` sends on a channel to a context of `b` as messages of a fixed question, and back; a link is authentic (a named property of it): no one else sends on its questions to the context the wire names, while every other message and write of the outside, and every crash, stays free. A send on a linked channel is delivered at once to a context that has not ended, or lost when the receiver cannot receive (it has not started or has ended). Each link carries one session that both ends declare, `a` as side `false` and `b` as side `true`, from state `0`. Over every stretch that begins when both ends have crashed since the stretch before (a lost message ends a stretch), the messages over every link walk its session from the start state; a stretch after a crash of one end alone is no session stretch, since the surviving end cannot see the crash. And, when the links go up a ranking (`Wiring.Ranked`), on fair runs no group of contexts waits for ever after the last lost message or crash, each for a linked message from another member, or from a program whose receiving context has ended for ever (no cycle of waits across programs).
 -/
 
 @[expose] public section
@@ -58,9 +50,10 @@ def deliver (ws : List Wire) : Option CEv → Option (Nat × Ctx × Msg)
     (ws.find? fun x => x.channel == ch).map fun x => (x.prog, x.dst, { m with qid := x.qid })
   | _ => none
 
-/-- The step of program `k` is no outside message on any question a link feeds program `k` (at any of its contexts). -/
+/-- The step of program `k` is no outside message on any question a link feeds to the very context it
+    receives at: a forged answer to a fed question at another context of `k` stays an outside step. -/
 def NotLinkedRecv (w : Wiring) (k : Nat) (e : Option CEv) : Prop :=
-  ∀ c m, e = some (.env (.recv c m)) → ∀ k' x, x ∈ w.out k' → x.prog = k → x.qid ≠ m.qid
+  ∀ c m, e = some (.env (.recv c m)) → ∀ k' x, x ∈ w.out k' → x.prog = k → x.dst = c → x.qid ≠ m.qid
 
 /-- Only program `k` steps, with label `e`. -/
 def only (k : Nat) (e : Option CEv) : Nat → Option CEv := fun k' => if k' = k then e else none
@@ -74,22 +67,24 @@ inductive SysStep (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → H
       SysStep codes decls hws n w u (only k e) (upd u k v)
   | send {u : Nat → CSys} {k j : Nat} {e : Option CEv} {v v' : CSys} {c : Ctx} {m : Msg} :
       k < n → j < n → j ≠ k → CStep (codes k) (decls k) (hws k) (u k) e v → deliver (w.out k) e = some (j, c, m) →
+      (u j).ref.ended c = false →
       CStep (codes j) (decls j) (hws j) (u j) (some (.env (.recv c { m with label := (decls j).qlabel m.qid }))) v' →
       SysStep codes decls hws n w u (fun k' => if k' = k then e else if k' = j then
           some (.env (.recv c { m with label := (decls j).qlabel m.qid })) else none)
         (upd (upd u k v) j v')
   | drop {u : Nat → CSys} {k j : Nat} {e : Option CEv} {v : CSys} {c : Ctx} {m : Msg} :
       k < n → CStep (codes k) (decls k) (hws k) (u k) e v → deliver (w.out k) e = some (j, c, m) →
-      (j = k ∨ ∀ v', ¬ CStep (codes j) (decls j) (hws j) (u j)
+      (j = k ∨ (u j).ref.ended c = true ∨ ∀ v', ¬ CStep (codes j) (decls j) (hws j) (u j)
         (some (.env (.recv c { m with label := (decls j).qlabel m.qid }))) v') →
       SysStep codes decls hws n w u (only k e) (upd u k v)
   | wait {u : Nat → CSys} : SysStep codes decls hws n w u (fun _ => none) u
 
-/-- Context `c` of program `k` waits for a linked message from program `k'`: it has started and its next instruction takes a
+/-- Context `c` of program `k` waits for a linked message from program `k'`: it has started, has not ended
+    (as every context of A's `Waiting` has not), and its next instruction takes a
     question a link from `k'` feeds to `c` (`Feeds`, context-exact, as `deliver` addresses only `dst`) with no
     message it has not taken yet (none at all, or only the one it took last, as A's `Waiting`), in any round of the session. -/
 def WaitsOn (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c : Ctx) : Prop :=
-  ∃ m q, u.ref.started c = true ∧ code.instr (u.ctl c).pc = some (.take m q) ∧ (newestReceived u.ref c ((u.ctl c).reg q) = none ∨
+  ∃ m q, u.ref.started c = true ∧ u.ref.ended c = false ∧ code.instr (u.ctl c).pc = some (.take m q) ∧ (newestReceived u.ref c ((u.ctl c).reg q) = none ∨
     (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) ∧ w.Feeds k' k c ((u.ctl c).reg q)
 
 /-- From step `t₀` on, context `c` of program `k` waits for ever for a linked message from program `k'`: no
@@ -148,49 +143,44 @@ def LinksFlow (decls : Nat → Decl) (w : Wiring) : Prop :=
 def Wiring.Ranked (w : Wiring) : Prop :=
   ∃ rank : Nat → Nat, ∀ l ∈ w, rank l.a < rank l.b
 
-/-- A system of `n` programs running together over links whose sessions they declare dually: on every
-    run from `u₀`, when the links respect labels, every message a link delivers has a label that flows into
-    the label it arrives with (a link launders no secret); over every stretch of the run between successive crashes of one of
-    its ends (a lost message ends a stretch), the messages over every link walk its session from the
-    start state at the stretch's beginning; and, when the links go up a ranking of the programs, on every such run on which hardware
-    and host are fair to every program and nothing is lost or crashes, there is no group of contexts that
-    from some step on all wait for ever (`StuckOn`), each for a linked message from the program of another
-    member of the group that no longer comes, in whatever round of their sessions; and, as in B and S, wherever such a group waits after an unbroken stretch of the run,
-    the run extends without a loss, a crash, a fault or a glitch to one in which a member takes a synchronising
-    step. -/
+/-- A system of `n` programs running together over links whose sessions they declare dually: on every run from `u₀`, every message a link delivers has a label that flows into the label it arrives with (a link launders no secret); over every stretch that begins when both ends of a link have crashed since the stretch before and no message was delivered between the later crash and the stretch (a lost message ends a stretch, and a stretch after a crash of one end alone is none, since the surviving end cannot see it), the messages over the link walk its session from the start state; and, when the links go up a ranking, on every such fair run no group of contexts waits for ever from some step after the last loss or crash (`StuckOn`), each for a linked message from another member's program that no longer comes or whose receiving context has ended for ever; and, as in B and S, wherever such a group waits after the last loss or crash before a step, the run extends without a loss, a crash, a fault or a glitch to a synchronising step of a member. A single loss or crash ends only its own stretch. -/
 def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) (n : Nat) (w : Wiring)
     (u₀ : Nat → CSys) : Prop :=
   ∀ (state : Nat → Nat → CSys) (label : Nat → Nat → Option CEv),
     state 0 = u₀ → (∀ t, SysStep codes decls hws n w (state t) (label t) (state (t + 1))) →
-    (LinksFlow decls w → ∀ t k j c m, k < n → deliver (w.out k) (label t k) = some (j, c, m) →
+    (∀ t k j c m, k < n → deliver (w.out k) (label t k) = some (j, c, m) →
       Flows m.label ((decls j).qlabel m.qid)) ∧
     (∀ l ∈ w, ∀ q ts t0 t, (decls l.a).session l.ch₁ = some (q, false, ts) → t0 ≤ t →
-      (t0 = 0 ∨ label (t0 - 1) l.a = some (.env .crash) ∨ label (t0 - 1) l.b = some (.env .crash)) →
+      (t0 = 0 ∨ ∃ sa sb, sa < t0 ∧ sb < t0 ∧ label sa l.a = some (.env .crash) ∧
+        label sb l.b = some (.env .crash) ∧ ∀ s, Nat.max sa sb ≤ s → s < t0 → linkStep l (label s) = []) →
       (∀ s, t0 ≤ s → s < t → label s l.a ≠ some (.env .crash) ∧ label s l.b ≠ some (.env .crash) ∧
         ¬ (∃ j c m, deliver (w.out l.a) (label s l.a) = some (j, c, m) ∧ j = l.b ∧ label s l.b = none) ∧
         ¬ (∃ j c m, deliver (w.out l.b) (label s l.b) = some (j, c, m) ∧ j = l.a ∧ label s l.a = none)) →
       walksSession ts 0 ((linkTrace l label t).drop (linkTrace l label t0).length) = true) ∧
     (w.Ranked → (∀ k, k < n → FairRun (codes k) (decls k) (hws k) (fun t => state t k) (fun t => label t k)) →
-      (∀ t, ¬ Broken w n label t) →
-      ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ ∀ p ∈ g,
-        ∃ p' ∈ g, StuckOn w (codes p.1) p.1 p'.1 state label t₀ p.2) ∧
-    (w.Ranked → ∀ m, (∀ s, s < m → ¬ Broken w n label s) → ∀ g : List (Nat × Ctx), g ≠ [] →
+      ¬ ∃ (t₀ : Nat) (g : List (Nat × Ctx)), g ≠ [] ∧ (∀ s, t₀ ≤ s → ¬ Broken w n label s) ∧ ∀ p ∈ g,
+        (∃ p' ∈ g, StuckOn w (codes p.1) p.1 p'.1 state label t₀ p.2) ∨
+        (∃ p', StuckOn w (codes p.1) p.1 p' state label t₀ p.2 ∧
+          ∃ x ∈ w.out p.1, x.prog = p' ∧ ∀ t, t₀ ≤ t → (state t p').ref.ended x.dst = true)) ∧
+    (w.Ranked → ∀ m t0, t0 ≤ m → (∀ s, t0 ≤ s → s < m → ¬ Broken w n label s) →
+      (∀ s, s < m → Broken w n label s → s < t0) → (t0 = 0 ∨ Broken w n label (t0 - 1)) → ∀ g : List (Nat × Ctx), g ≠ [] →
       (∀ p ∈ g, p.1 < n ∧ ∃ p' ∈ g, WaitsOn w (codes p.1) p.1 p'.1 (state m p.1) p.2) →
       ∃ (state' : Nat → Nat → CSys) (label' : Nat → Nat → Option CEv) (m' : Nat), m ≤ m' ∧
         (∀ t, t ≤ m → state' t = state t) ∧ (∀ t, t < m → label' t = label t) ∧
         (∀ t, t < m' → SysStep codes decls hws n w (state' t) (label' t) (state' (t + 1))) ∧
-        (∀ s, s < m' → ¬ Broken w n label' s) ∧
+        (∀ s, m ≤ s → s < m' → ¬ Broken w n label' s) ∧
         (∀ t k, m ≤ t → t < m' → (∀ l v, label' t k ≠ some (.env (.fault l v))) ∧
           ∀ c pc r v cap, label' t k ≠ some (.glitch c pc r v cap)) ∧
         ∃ p ∈ g, ∃ t st v d cell w', m ≤ t ∧ t < m' ∧ label' t p.1 = some (.act p.2 (some st) v d cell w') ∧
           st.synchronizes (decls p.1).outside = true ∧ st.givesFresh (state' t p.1).ref)
 
-/-- The links connect dual session declarations of distinct programs among the `n`, with at most one wire out of each program on each channel, a deterministic session (one next state per state, direction and question), and at most one wire into each fed question `(program, context, question)` over all programs: a message arriving as an answer on a fed question is a message of the one link that feeds it, never of another peer's link to the same question. -/
+/-- The links connect dual session declarations of distinct programs among the `n` whose receiving contexts are no outside parties, with at most one wire out of each program on each channel, a deterministic session (one next state per state, direction and question), and at most one wire into each fed question `(program, context, question)` over all programs: a message arriving as an answer on a fed question is a message of the one link that feeds it, never of another peer's link to the same question; and the links respect labels (`LinksFlow`), so no link launders a secret into the label its receiver declares. -/
 def DualSessions (decls : Nat → Decl) (n : Nat) (w : Wiring) : Prop :=
-  (∀ l ∈ w, l.a < n ∧ l.b < n ∧ l.a ≠ l.b ∧
+  (∀ l ∈ w, l.a < n ∧ l.b < n ∧ l.a ≠ l.b ∧ (decls l.a).outside l.c₁ = false ∧ (decls l.b).outside l.c₂ = false ∧
     ∃ ts, (decls l.a).session l.ch₁ = some (l.q₁, false, ts) ∧ (decls l.b).session l.ch₂ = some (l.q₂, true, ts)) ∧
   (∀ k x y, x ∈ w.out k → y ∈ w.out k → x.channel = y.channel → x = y) ∧
   (∀ l ∈ w, ∀ ts, (decls l.a).session l.ch₁ = some (l.q₁, false, ts) → ∀ t ∈ ts, ∀ t' ∈ ts, t.1 = t'.1 → t.2.1 = t'.2.1 → t.2.2.1 = t'.2.2.1 → t.2.2.2 = t'.2.2.2) ∧
-  (∀ k₁ k₂ x y, x ∈ w.out k₁ → y ∈ w.out k₂ → x.prog = y.prog → x.dst = y.dst → x.qid = y.qid → k₁ = k₂ ∧ x = y)
+  (∀ k₁ k₂ x y, x ∈ w.out k₁ → y ∈ w.out k₂ → x.prog = y.prog → x.dst = y.dst → x.qid = y.qid → k₁ = k₂ ∧ x = y) ∧
+  LinksFlow decls w
 
 end Gabbro.Core.Ref
