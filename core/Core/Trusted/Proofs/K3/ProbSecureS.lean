@@ -71,17 +71,19 @@ theorem viewS_some_exists (img : S.SImage) (ℓ : Nat) (e : S.SEv) :
   | exec k _ => exact ⟨SEv.exec k 0, rfl⟩
   | drain k _ => exact ⟨SEv.drain k ⟨0, []⟩, rfl⟩
   | call k n args r ps =>
-      simp only [S.viewS]
-      split
-      · exact ⟨SEv.call k 0 [] r ps, rfl⟩
-      · split
-        · rename_i houter hcond
-          simp only [hcond, ↓reduceIte]
-          exact ⟨SEv.call k 0 ((img.io.input n args).toList) r ps, rfl⟩
-        · rename_i houter hcond
-          simp only [hcond, ↓reduceIte]
-          exact ⟨SEv.call k 0 ((img.io.input n args).toList) 0
-            (ps.map fun p => ⟨p.addr, []⟩), rfl⟩
+      cases hinput : img.io.input n args with
+      | none =>
+          exact ⟨SEv.call k 0 [] r ps, by
+            simp only [S.viewS, hinput, Option.isNone_none, ↓reduceIte]⟩
+      | some q =>
+          simp only [S.viewS, hinput, Option.isNone_some, ↓reduceIte]
+          split
+          · rename_i hcond
+            simp only [hcond, ↓reduceIte, Option.toList_some]
+            exact ⟨SEv.call k 0 [q] r ps, rfl⟩
+          · rename_i hcond
+            simp only [hcond, ↓reduceIte, Option.toList_some]
+            exact ⟨SEv.call k 0 [q] 0 (ps.map fun p => ⟨p.addr, []⟩), rfl⟩
   | flush k _ => exact ⟨SEv.flush k 0, rfl⟩
   | evict w => exact ⟨SEv.evict w, rfl⟩
   | crash => exact ⟨SEv.crash, rfl⟩
