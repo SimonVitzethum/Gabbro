@@ -144,13 +144,12 @@ theorem k3_sgoal_system :
                 simp only [eq_self_iff_true, ↓reduceIte]
                 exact ⟨tr', rfl⟩
               · simp only [hkk, ↓reduceIte]
-                exact List.IsPrefix.refl _
+                exact ⟨[], List.append_nil _⟩
             · intro k' i j hij
               exact hij
             · intro k' i s hi
               by_cases hkk : k' = k
-              · subst hkk
-                simp only [eq_self_iff_true, ↓reduceIte] at hi
+              · simp only [hkk, eq_self_iff_true, ↓reduceIte] at hi
                 by_cases hlt : i < (trs k).length
                 · rw [List.getElem?_append_left hlt] at hi
                   exact hnocrash k i s hi
@@ -164,8 +163,7 @@ theorem k3_sgoal_system :
                 exact hnocrash k' i s hi
             · intro k' i s a v hk' hlen hi
               by_cases hkk : k' = k
-              · subst hkk
-                simp only [eq_self_iff_true, ↓reduceIte] at hi
+              · simp only [hkk, eq_self_iff_true, ↓reduceIte] at hi
                 have h : (trs k ++ tr')[i]? = tr'[i - (trs k).length]? :=
                   List.getElem?_append_right hlen
                 rw [h] at hi
@@ -177,8 +175,7 @@ theorem k3_sgoal_system :
                 cases hi
             · intro k' i s q r v hk' hlen hi
               by_cases hkk : k' = k
-              · subst hkk
-                simp only [eq_self_iff_true, ↓reduceIte] at hi
+              · simp only [hkk, eq_self_iff_true, ↓reduceIte] at hi
                 have h : (trs k ++ tr')[i]? = tr'[i - (trs k).length]? :=
                   List.getElem?_append_right hlen
                 rw [h] at hi
@@ -206,12 +203,12 @@ theorem k3_sgoal_system :
                       rw [hget2] at hlb
                       simp only [Option.elim_none] at hlb
                       cases hlb
-                | some p =>
-                    obtain ⟨s0, e0⟩ := p
-                    rw [hget2] at hlb
-                    simp only [Option.elim_some] at hlb
-                    simp only [eq_self_iff_true, ↓reduceIte]
-                    rw [hget2, hlb]
+                  | some p =>
+                      obtain ⟨s0, e0⟩ := p
+                      rw [hget2] at hlb
+                      simp only [Option.elim_some] at hlb
+                      simp only [eq_self_iff_true, ↓reduceIte]
+                      rw [hget2, hlb]
               · rw [p0_simage_ann_none t0.rip] at hann
                 cases hann
         · intro _ g hg_ne hg
