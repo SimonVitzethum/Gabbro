@@ -234,10 +234,11 @@ theorem wordsOf_printDeclWords (d : DeclLine) :
 theorem headerLine_joinWords_printDeclWords (d : DeclLine) :
     headerLine (joinWords (printDeclWords d)) = true := by
   show (match wordsOf (joinWords (printDeclWords d)) with
-    | w :: tail => w == "declare".toList
+    | w :: r :: _ => w == "declare".toList && !(r == "=".toList)
+    | w :: _ => w == "declare".toList
     | [] => true) = true
   rw [wordsOf_printDeclWords, printDeclWords]
-  rfl
+  cases d <;> first | rfl | (cases ‹Option Nat› <;> rfl)
 
 theorem takeWhile_all_true {p : List Char → Bool} {ls : List (List Char)}
     (h : ∀ l ∈ ls, p l = true) : ls.takeWhile p = ls := by
