@@ -52,7 +52,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List 
     {evs pre : List Ev} {domB : Ctx → Nat} {τ w : Nat} {t : TCtl}
     (hx : Exec hw s c l d tl i (some r) l') (hd : d = hw.dur i w (ctlView l i)) (hstop : i ≠ .stop)
     (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB dR τ)
-    (hτ : evs[τ]? = some (readStep s pre r)) (hms : memorySafeAt s r)
+    (hτ : evs[τ]? = some (readStep s pre r)) (hms : memorySafeAt s r) (hto : toctouFreeAt s r) (hch : cryptoHygienicAt s r)
     (htl : (Execution.ofList evs domB dR).timelineBefore τ = tl)
     {F : Nat → Nat}
     (hF : ∀ k c' d, k < τ → (Execution.ofList evs domB dR).event k = some (.tick c' d) →
@@ -108,7 +108,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List 
           rw [hrel.reg]
           exact hdurB b n (E.durEq.symm.trans hd)
   | allocS k st size label kind purpose layout exec base hpos halign _ _ hbnd hdur =>
-    refine ⟨_, ?_, ((hrel.withCap k _).set st 1 0).mono (Nat.le_succ τ) hnc1⟩
+    refine ⟨_, ?_, ((hrel.withCap k _).set st 1 (1 <<< 64)).mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.allocS (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t) k st size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
       E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd) (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
@@ -116,7 +116,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List 
     rw [hrel.reg]
     exact hE
   | allocSFail k st size label kind purpose layout exec hfail =>
-    refine ⟨_, ?_, ((hrel.withCap k noCap).set st 0 0).mono (Nat.le_succ τ) hnc1⟩
+    refine ⟨_, ?_, ((hrel.withCap k noCap).set st 0 (1 <<< 64)).mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.allocSFail (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t) k st size label kind purpose layout exec ?_
     · rw [← toCellKind_kindOf] at hE
@@ -169,9 +169,13 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List 
       rw [← hrel.cap k, ← hrel.reg]
       rfl
     refine ⟨t.next, ?_, hnext⟩
+    have hreal : ∀ q, auth = some q → ∃ m, newestReceived s c (l.reg q) = some m := by
+      intro q hq
+      subst hq
+      exact newestReceived_some_of rfl hto.1
     have hE := Emits.store (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
-      (t := t) k off v order ty width auth ((auth.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c))
-      (authIdx_take hrel E hτ rfl rfl auth)
+      (t := t) k off v order ty width auth ((authMsg s c l auth).bind (answerIndex pre c))
+      (authIdx_take hrel E hτ rfl rfl auth hreal)
     rw [hloc, ← hrel.cap k, ← hrel.reg, ← hrel.lab] at hE
     exact hE
   | swap r k off v order ty width =>
@@ -192,9 +196,13 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List 
   | fence order => exact ⟨_, Emits.fence order, hnext⟩
   | send qid payload label channel released auth =>
     refine ⟨t.next, ?_, hnext⟩
+    have hreal : ∀ q, auth = some q → ∃ m, newestReceived s c (l.reg q) = some m := by
+      intro q hq
+      subst hq
+      exact newestReceived_some_of rfl hto.1
     have hE := Emits.send (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
-      (t := t) qid payload label channel released auth ((auth.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c))
-      (authIdx_take hrel E hτ rfl rfl auth)
+      (t := t) qid payload label channel released auth ((authMsg s c l auth).bind (answerIndex pre c))
+      (authIdx_take hrel E hτ rfl rfl auth hreal)
     rw [← hrel.reg, ← hrel.lab, ← hrel.rel] at hE
     exact hE
   | ask qid =>
@@ -203,8 +211,12 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List 
     exact Emits.ask qid
   | grant k dst auth =>
     refine ⟨t.next, ?_, hnext⟩
+    have hreal : ∀ q, auth = some q → ∃ m, newestReceived s c (l.reg q) = some m := by
+      intro q hq
+      subst hq
+      exact newestReceived_some_of rfl hto.1
     have hE := Emits.grant (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
-      (t := t) k dst auth ((auth.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) (authIdx_take hrel E hτ rfl rfl auth)
+      (t := t) k dst auth ((authMsg s c l auth).bind (answerIndex pre c)) (authIdx_take hrel E hτ rfl rfl auth hreal)
     rw [← hrel.reg, ← hrel.cap k] at hE
     exact hE
   | quarantine k =>
@@ -246,7 +258,7 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List 
     rw [hrel.reg]
     exact Emits.join r
   | preempt r hne =>
-    refine ⟨_, ?_, (hrel.set r (distinct (s.held (l.reg r))).length 0).next.mono (Nat.le_succ τ) hnc1⟩
+    refine ⟨_, ?_, (hrel.set r (distinct (s.held (l.reg r))).length (1 <<< 64)).next.mono (Nat.le_succ τ) hnc1⟩
     have hE := Emits.preempt (x := Execution.ofList evs domB dR) (hw := hw)
       (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ) (t := t) r (by rw [← hrel.reg]; exact hne.1)
       (by rw [← hrel.reg]; simp only [Execution.ofList]; exact E.startedB (l.reg r) hne.2.1)
@@ -269,18 +281,27 @@ theorem sim_emit {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List 
       (hrel.set r v 0).next.mono (Nat.le_succ τ) hnc1⟩
   | crypto key nonce purpose algo =>
     refine ⟨t.next, ?_, hnext⟩
+    have halgo : authMsg s c l algo = none := hch.2.1
+    have hreal : ∀ q, algo = some q → ∃ m, newestReceived s c (l.reg q) = some m := by
+      intro q hq
+      subst hq
+      exfalso
+      have hne : authMsg s c l (some q) ≠ none := by
+        intro hcon
+        cases hn : newestReceived s c (l.reg q) <;> simp only [authMsg, hn, Option.getD, reduceCtorEq] at hcon
+      exact hne halgo
     cases nonce with
     | none =>
       have hE := Emits.crypto (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c)
-        (i := τ) (t := t) key none purpose algo none ((algo.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c)) none
-        (authIdx_take hrel E hτ rfl rfl algo) rfl
+        (i := τ) (t := t) key none purpose algo none ((authMsg s c l algo).bind (answerIndex pre c)) none
+        (authIdx_take hrel E hτ rfl rfl algo hreal) rfl
       rw [← hrel.cap key] at hE
       exact hE
     | some nr =>
       have hE := Emits.crypto (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c)
         (i := τ) (t := t) key (some nr) purpose algo (some (l.reg nr, s.word (l.reg nr)))
-        ((algo.bind fun q => newestReceived s c (l.reg q)).bind (answerIndex pre c))
-        (visibleUpdate s.durRegion pre (l.reg nr)) (authIdx_take hrel E hτ rfl rfl algo)
+        ((authMsg s c l algo).bind (answerIndex pre c))
+        (visibleUpdate s.durRegion pre (l.reg nr)) (authIdx_take hrel E hτ rfl rfl algo hreal)
         ⟨by rw [hrel.reg], readsAt_of E _⟩
       rw [← hrel.cap key] at hE
       exact hE

@@ -88,6 +88,15 @@ def readsFrom (s : State) (l : Loc) : Option Nat :=
 def newestReceived (s : State) (c : Ctx) (q : Nat) : Option Msg :=
   ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = q)).getLast?).map Prod.snd
 
+/-- The answer an effect cites as its authority: the newest answer to the question in the register
+    `q` that context `c` received, or, when the instruction names a question register (`some q`) but
+    no answer to it has arrived, a phantom answer no receipt carries (payload `2 ^ 64`, which no
+    receipt bears), so an effect citing a missing answer fails provenance and currency visibly
+    instead of passing unauthorised. -/
+def authMsg (s : State) (c : Ctx) (l : Ctl) : Option Reg → Option Msg
+  | none => none
+  | some q => (newestReceived s c (l.reg q)).getD ⟨l.reg q, 0, 2 ^ 64⟩
+
 /-- The address an access through handle register `k` and offset register `off` names, modulo `2 ^ 64`. -/
 def Ctl.addr (l : Ctl) (k off : Reg) : Loc := wrapLoc ((l.cap k).loc + l.reg off)
 
@@ -117,7 +126,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
   | store (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) (auth : Option Reg) :
       Exec hw s c l d tl (.store k off v order ty width auth)
         (some (.access c (l.cap k) ⟨c, .write, l.addr k off, order, l.reg v, none, width, ty, joinLabel (l.lab v) (l.lab off)⟩
-          (auth.bind fun q => newestReceived s c (l.reg q)) d))
+          (authMsg s c l auth) d))
         l.next
   | swap (r : Reg) (k : Reg) (off : Reg) (v : Reg) (order : Order) (ty : Nat) (width : Nat) :
       Exec hw s c l d tl (.swap r k off v order ty width)
@@ -130,14 +139,14 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
         (some (.send c ⟨l.reg qid, joinLabel (joinLabel label (l.lab qid))
             (if released && l.rel payload then 0 else l.lab payload), l.reg payload⟩ channel
           (released && l.rel payload)
-          (auth.bind fun q => newestReceived s c (l.reg q)))) l.next
+          (authMsg s c l auth))) l.next
   | ask (qid : Reg) : Exec hw s c l d tl (.ask qid) (some (.ask c (l.reg qid))) l.next
   | take (m : Reg) (qid : Reg) :
       Exec hw s c l d tl (.take m qid) none { l with
         msg := upd l.msg m (newestReceived s c (l.reg qid)),
         taken := upd l.taken m s.received.length,
         pc := l.pc + 1 }
-  | grant (k : Reg) (dst : Reg) (auth : Option Reg) : Exec hw s c l d tl (.grant k dst auth) (some (.grant c (l.reg dst) (l.cap k) (auth.bind fun q => newestReceived s c (l.reg q)))) l.next
+  | grant (k : Reg) (dst : Reg) (auth : Option Reg) : Exec hw s c l d tl (.grant k dst auth) (some (.grant c (l.reg dst) (l.cap k) (authMsg s c l auth))) l.next
   | pick (k : Reg) (i : Reg) :
       Exec hw s c l d tl (.pick k i) none (l.withCap k (((s.held c)[l.reg i]?).getD noCap))
   | quarantine (k : Reg) : Exec hw s c l d tl (.quarantine k) (some (.quarantine c (l.cap k))) l.next
@@ -155,7 +164,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       Exec hw s c l d tl (.hash r a b) none (l.set r (hw.hash (l.reg a) (l.reg b)) (joinLabel (l.lab a) (l.lab b))).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) :
       Exec hw s c l d tl (.crypto key nonce purpose algo)
-        (some (.crypto c (l.cap key) (nonce.map l.reg) purpose (algo.bind fun q => newestReceived s c (l.reg q)) d)) l.next
+        (some (.crypto c (l.cap key) (nonce.map l.reg) purpose (authMsg s c l algo) d)) l.next
   | wrap (key : Reg) (dest : Reg) : Exec hw s c l d tl (.wrap key dest) (some (.wrap c (l.cap key) (l.reg dest))) l.next
   | lock (lk : Nat) (rank : Nat) : s.locks lk = none → s.ticket c lk = some (s.serving lk) →
       Exec hw s c l d tl (.lock lk rank) (some (.lockAcquire c lk rank)) l.next
@@ -178,7 +187,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
         (l.setRel r (hw.mac (hw.keyOf (l.cap key).loc (l.cap key).gen) (l.reg data)) (l.lab data)).next
   | flushTiming : Exec hw s c l d tl .flushTiming none l.next
   | preempt (r : Reg) : l.reg r ≠ c ∧ s.started (l.reg r) = true ∧ s.ended (l.reg r) = false ∧ (∀ lk rk, s.locks lk ≠ some (l.reg r, rk)) ∧ (∀ lk, s.ticket (l.reg r) lk = none) →
-      Exec hw s c l d tl (.preempt r) (some (.preempt c (l.reg r))) (l.set r (distinct (s.held (l.reg r))).length 0).next
+      Exec hw s c l d tl (.preempt r) (some (.preempt c (l.reg r))) (l.set r (distinct (s.held (l.reg r))).length (1 <<< 64)).next
     /-- An allocation no base admits (every aligned base overlaps a live cell, holds one, runs past the address word, or meets the durable region without being exactly
       it), or one that claims size zero: the instruction still runs, creates nothing, and the handle
       register gets `noCap`. -/
@@ -199,7 +208,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
       (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) →
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec))
-        ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).set st 1 0)
+        ((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).set st 1 (1 <<< 64))
   /-- An allocation no base admits, or one that claims size zero, reporting failure in register `st`. -/
   | allocSFail (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       (l.reg size = 0 ∨ (¬ ∃ base, (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
@@ -208,7 +217,7 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
         (∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)))) →
       Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
         (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec))
-        ((l.withCap k noCap).set st 0 0)
+        ((l.withCap k noCap).set st 0 (1 <<< 64))
 
 /-- The outside steps in state `s`: a message to any running context, with any question and any payload that is a word (asked or not) and the label the text declares
     for answers to its question (`Decl.qlabel`), a relaxed write of an outside party, a crash when the hardware or the host may stop the machine, and a fault of the

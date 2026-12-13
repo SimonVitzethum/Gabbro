@@ -61,6 +61,7 @@ theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Na
         refine List.mem_filter.mpr ⟨h, ?_⟩
         show (s.keeps c b sz lb kd ex || !decide (b ≤ x.2.1 ∧ x.2.1 < b + sz)) = true
         rw [hkt]
+        rfl
     · left
       refine List.mem_filter.mpr ⟨h, ?_⟩
       show (s.keeps c b sz lb kd ex || !decide (b ≤ x.2.1 ∧ x.2.1 < b + sz)) = true
@@ -68,8 +69,8 @@ theorem apply_secret_keep (s : State) (r : Step) {x : Domain × Loc × Loc × Na
       cases s.keeps c b sz lb kd ex <;> rfl
   | fault l v =>
     by_cases hv : v = 0 ∧ l = x.2.1
-    · subst hv.1
-      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl, hv.2⟩)))
+    · obtain ⟨rfl, hl⟩ := hv
+      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl, hl⟩)))
     · left
       by_cases hv0 : v = 0
       · subst hv0

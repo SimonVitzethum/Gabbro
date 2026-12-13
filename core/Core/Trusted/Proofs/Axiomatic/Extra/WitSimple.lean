@@ -133,25 +133,34 @@ theorem extraAsk : ∀ j, j < 16 → j + 19 ≠ 29 → (bExtraList xAsk PAsk).ge
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
+theorem askCount_one {x : Execution} {c q : Nat}
+    (h0 : x.event 0 = some (.ask c q)) (hnc : ¬ x.CrashBetween 0 1) :
+    x.askCount 1 c q = 1 := by
+  classical
+  unfold Execution.askCount
+  simp only [List.range_one, List.countP_cons, List.countP_nil, h0, decide_eq_false hnc,
+    Bool.not_false, Bool.and_true, Bool.true_and, beq_self_eq_true, eq_self_iff_true, if_true,
+    Nat.add_zero]
+
+theorem recvCount_one {x : Execution} {c q : Nat} (h0 : x.event 0 = some (.ask c q)) :
+    x.recvCount 1 c q = 0 := by
+  unfold Execution.recvCount
+  simp only [List.range_one, List.countP_cons, List.countP_nil, h0, reduceCtorEq,
+    Bool.false_eq_true, if_false, Nat.add_zero]
+
 theorem indepAsk : (∀ j, j < bLegCount → j ≠ 29 → (bFullList xAsk PAsk).getD j True) ∧
     ¬ (bFullList xAsk PAsk).getD 29 True := by
   refine ⟨bFull_of (fun j hj _ => simple_guarantees rfl _ _ rfl j hj) extraAsk, fun h => ?_⟩
   have h' : AskOnce xAsk := h
-  rcases h' 0 1 0 5 rfl rfl (by decide) with h1 | h1 | h1 | h1
-  · obtain ⟨k, m, hk, _⟩ := h1
+  have hnc : ¬ xAsk.CrashBetween 0 1 := by
+    rintro ⟨k, hk, _, _⟩
     have hm := List.mem_of_getElem? hk
-    simp only [evsAsk, List.mem_cons, List.not_mem_nil, or_false] at hm
+    simp only [xAsk, Execution.ofList, evsAsk, List.mem_cons, List.not_mem_nil, or_false] at hm
     rcases hm with h2 | h2 <;> cases h2
-  · obtain ⟨k, m, hk, _⟩ := h1
-    have hm := List.mem_of_getElem? hk
-    simp only [evsAsk, List.mem_cons, List.not_mem_nil, or_false] at hm
-    rcases hm with h2 | h2 <;> cases h2
-  · obtain ⟨k, hk, _⟩ := h1
-    have := List.all_eq_true.mp (show noCrash evsAsk = true from rfl) _ (mem_of_event hk)
-    cases this
-  · obtain ⟨k, hk, _⟩ := h1
-    have := List.all_eq_true.mp (show noCrash evsAsk = true from rfl) _ (mem_of_event hk)
-    cases this
+  have hev0 : xAsk.event 0 = some (.ask 0 5) := rfl
+  have h01 := h' 1 0 5 rfl
+  rw [askCount_one hev0 hnc, recvCount_one hev0] at h01
+  omega
 
 /-- A spawn of context `0`. -/
 def evsSpawn : List Ev := [.spawn 1 0 0]

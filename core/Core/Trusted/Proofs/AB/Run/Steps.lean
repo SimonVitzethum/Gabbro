@@ -214,7 +214,11 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       rw [if_pos rfl]
     · have hms := allSteps_at hR.guar.memorySafe hτl0
       rw [hrun] at hms
-      obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop hrel (emitCtx_of hR hτl0 he hctx hhw hst) he hms htime.2
+      have hto := allSteps_at hR.guar.toctouFree hτl0
+      rw [hrun] at hto
+      have hch := allSteps_at hR.guar.cryptoHygienic.1 hτl0
+      rw [hrun] at hch
+      obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop hrel (emitCtx_of hR hτl0 he hctx hhw hst) he hms hto hch htime.2
         (fun k c' d _ hk => tickDom_domainAt hR k c' d hk)
         (elapsed_read dom run τ (by omega) _)
       rw [← hu] at hem he hctx

@@ -367,7 +367,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
         have h1 := ih t hrel
         rw [touchOf_rel hrel hrel .stop] at h1
         exact h1
-      · obtain ⟨t', hem, hrel'⟩ := sim_emitT (fun ins' => hw.dur ins' w (t.view ins')) hx
+      · obtain ⟨t', e, hem, hsteq, hreads, hvisE, hrel'⟩ := sim_emitT (fun ins' => hw.dur ins' w (t.view ins')) hx
           (congrArg (hw.dur i w) (view_rel hrel i)) hstop hrel E he hctx hhw htl
           hF (elapsed_read dom run τ (Nat.le_of_lt hτl) _)
         have hvis : (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ))
@@ -378,10 +378,11 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
           rw [upTo_readX dom run (Nat.le_of_lt hτl)]
           exact this
         refine TransientB.emit l'.lab hins' htrans hpass hem
-          (fun w hw => by have hl := readStep_from_lt hw; rw [E.hlen] at hl; exact hl) hvis ?_
+          (fun w hw => by have hl := readStep_from_lt ((hreads w).mp hw); rw [E.hlen] at hl; exact hl)
+          ((hvisE _ _).mpr hvis) ?_
         · have h1 := ih _ hrel'
           rw [touchOf_rel hrel hrel' i, ← stores_read (s := (State.empty dom dR).after (run.take τ))
-            (pre := readRun (State.empty dom dR) [] (run.take τ))] at h1
+            (pre := readRun (State.empty dom dR) [] (run.take τ)), ← hsteq] at h1
           exact h1
 
 end Gabbro.Core.AB

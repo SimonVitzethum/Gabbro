@@ -64,14 +64,29 @@ def Execution.SwitchesDeclared (x : Execution) (sw : Nat → Nat → Bool) : Pro
   (∀ i c d, x.event i = some (.switchDomain c d) → ∀ d0, x.DomainAt c i d0 → sw d0 d = true) ∧
   ∀ i c c' d, x.event i = some (.spawn c c' d) → d = x.domain0 c'
 
-/-- A question is asked again only once an answer to it has arrived since: between two asks of one context
-    to one question lies an answer to that question (or a crash, which forgets every question and answer),
-    as A's `AskProvenance` counts asks against received answers per context and question. -/
+open Classical in
+/-- The asks of context `c` to question `q` among the first `j` events with no crash between the ask
+    and `j`. -/
+noncomputable def Execution.askCount (x : Execution) (j c q : Nat) : Nat :=
+  ((List.range j).countP fun k => match x.event k with
+    | some (.ask c' q') => (c' == c && q' == q) && !(decide (x.CrashBetween k j))
+    | _ => false)
+
+open Classical in
+/-- The answers to question `q` that context `c` received among the first `j` events with no crash
+    between the receipt and `j`. -/
+noncomputable def Execution.recvCount (x : Execution) (j c q : Nat) : Nat :=
+  ((List.range j).countP fun k => match x.event k with
+    | some (.recv c' m) => (c' == c && m.qid == q) && !(decide (x.CrashBetween k j))
+    | _ => false)
+
+/-- A question is asked only when no question of the same context to the same question is still
+    unanswered in this start: at every ask, the asks of the context to the question before it with no
+    crash between them are no more than the answers to the question it received before it with no
+    crash between them, as A's `AskProvenance` counts asks against received answers per context and
+    question since the last crash. -/
 def AskOnce (x : Execution) : Prop :=
-  ∀ i j c q, x.event i = some (.ask c q) → x.event j = some (.ask c q) → i ≠ j →
-    (∃ r m, x.event r = some (.recv c m) ∧ m.qid = q ∧ Hb x i r ∧ Hb x r j ∧ ¬ x.CrashBetween i r) ∨
-    (∃ r m, x.event r = some (.recv c m) ∧ m.qid = q ∧ Hb x j r ∧ Hb x r i ∧ ¬ x.CrashBetween j r) ∨
-    x.CrashBetween i j ∨ x.CrashBetween j i
+  ∀ j c q, x.event j = some (.ask c q) → x.askCount j c q ≤ x.recvCount j c q
 
 /-- Spawns are confined: every context is spawned once per start and context `0` never (two spawns of one
     context have a crash between them), and a context forces out only a context it spawned in the same start
