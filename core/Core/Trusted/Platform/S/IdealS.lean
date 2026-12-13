@@ -1,13 +1,8 @@
 module
-
 public import Core.Trusted.Platform.S.Live
-
 /- Machine S read as an implementation of the ideal run; a label is the event with the words it touched. -/
-
 @[expose] public section
-
 namespace Gabbro.Core.S
-
 /-- Whether a mark makes a plain access shared. -/
 def isSharedMark : Option SOp → Bool
   | some .shared => true
@@ -16,16 +11,20 @@ def isSharedMark : Option SOp → Bool
 /-- The bytes a buffered store writes, as `(0, address, byte)` records. -/
 def Pending.toWords (p : Pending) : List (Nat × Nat × Nat) :=
   (List.range p.bytes.length).map fun i => (0, p.addr + i, p.bytes.getD i 0)
-
 /-- The words step `e` from `u` touches, as `(kind, address, value)` records: per byte for a `drain`'s store,
-    a `call`'s drained stores (the caller's when it maps, and the stopped thread's), a `trap`'s buffer and a
-    sampled buffer or stale entry; an `exec` gives the micro words of its instruction. -/
+    a `call`'s drained stores (the caller's buffer and the answer's stores when the call maps, the stopped
+    thread's), the zeroed fresh range of a mapping call, a `trap`'s buffer, a sampled buffer or stale entry,
+    the word an `outsideRead` reads and the bytes a `flushDone` or an `evict` writes back; an `exec` gives
+    the micro words of its instruction. -/
 def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × Nat × Nat) :=
   match e with
   | .exec k rip => ((u.threads k).bind fun t => (img.code rip).map fun i => i.micro t u.mem).getD []
   | .drain _ p => p.toWords
   | .call k n args r ps => ps.flatMap Pending.toWords ++
-      (match os.maps n args r with | some _ => ((u.threads k).map fun t => t.buf.flatMap Pending.toWords).getD [] | none => []) ++
+      (match os.maps n args r with
+      | some (aa, len) => (((u.threads k).map fun t => t.buf.flatMap Pending.toWords).getD [] ++
+          (List.range len).map fun i => (0, aa + i, 0))
+      | none => []) ++
       match os.stops n args with
       | some j => if j = k then [] else ((u.threads j).map fun t => t.buf.flatMap Pending.toWords).getD []
       | none => []
@@ -34,8 +33,10 @@ def touchedWords (img : SImage) (os : Os) (u : SState) (e : SEv) : List (Nat × 
   | .sampled (.stale i) _ => match u.stale[i]? with
     | some e => [(0, e.2.1, e.2.2.1)]
     | none => []
+  | .outsideRead _ aa => [(0, aa, u.mem aa)]
+  | .flushDone _ addr => (List.range 64).map fun i => (0, addr / 64 * 64 + i, u.mem (addr / 64 * 64 + i))
+  | .evict w => (List.range 8).map fun i => (0, w * 8 + i, u.mem (w * 8 + i))
   | _ => []
-
 /-- The thread a probe of S reads, if it reads a thread's. -/
 def SEv.probeCtx : SEv → Option Nat
   | .spec k .. => some k
@@ -43,7 +44,6 @@ def SEv.probeCtx : SEv → Option Nat
   | .sampled (.buf j _ _) _ => some j
   | .sampled (.flags j) _ => some j
   | _ => none
-
 /-- A step `x` changes the state the probe `p` of S reads. -/
 def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
   match x with
@@ -51,6 +51,7 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
     | .spec k _ _ => j == k || match img.code rip with
       | some (.xchg ..) => true
       | some (.cmpxchg ..) => true
+      | some (.div ..) => true
       | _ => false
     | .sampled (.buf ..) _ => match img.code rip with
       | some (.xchg ..) => true
@@ -83,7 +84,63 @@ def probeTouchesEv (img : SImage) (os : Os) (p x : SEv) : Bool :=
   | .trap _ => true
   | .crash => true
   | .sampled .. | .outsideRead .. | .flush _ _ | .offer .. => false
-
+/-- Machine S's end-state equivalence: every field equal except `stale`, which agrees as a multiset
+    (its order is the order steps prepended entries; a fault hoisted over a drain permutes it, and
+    no later step's effect depends on that order except through the indices a sample or a transient
+    choice names, which `labelEq` transports). -/
+def equivS (a b : SState) : Prop :=
+  a.threads = b.threads ∧ a.mem = b.mem ∧ a.durable = b.durable ∧ a.starts = b.starts ∧
+  a.quot = b.quot ∧ a.flushing = b.flushing ∧ a.mapped = b.mapped ∧ a.offer = b.offer ∧ a.stale.Perm b.stale
+open Classical in
+/-- The index in `b.stale` of the entry `a.stale[i]` holds, for renumbering a stale sample or
+    choice between two equivalent states whose stale lists are permutations of each other. -/
+noncomputable def staleIdxS (a b : SState) (i : Nat) : Nat :=
+  if h : ∃ j, b.stale[j]? = a.stale[i]? then Classical.choose h else i
+/-- A sampling source with its stale index renumbered from `a.stale` to `b.stale`. -/
+noncomputable def renumberSrcS (a b : SState) : Src → Src
+  | .stale i => .stale (staleIdxS a b i)
+  | .buf j p o => .buf j p o
+  | .reg j r => .reg j r
+  | .key aa st => .key aa st
+  | .zero => .zero
+  | .env v => .env v
+  | .quot => .quot
+  | .rem => .rem
+  | .mem aa => .mem aa
+  | .flags j => .flags j
+/-- A transient choice with its stale indices renumbered from `a.stale` to `b.stale`. -/
+noncomputable def renumberSpecStepS (a b : SState) : SpecStep → SpecStep
+  | .exec => .exec
+  | .redirect target => .redirect target
+  | .sls => .sls
+  | .branch target => .branch target
+  | .bypass nb => .bypass nb
+  | .skip => .skip
+  | .sample src => .sample (renumberSrcS a b src)
+  | .xchg => .xchg
+  | .cmpxchg => .cmpxchg
+  | .clflush => .clflush
+  | .divFault qs vs => .divFault (renumberSrcS a b qs) (renumberSrcS a b vs)
+  | .pastCall => .pastCall
+/-- A step event of S transported from `a` to `b`: stale indices renumbered, transient scripts
+    renumbered choice by choice, everything else unchanged. -/
+noncomputable def transportSEvS (a b : SState) : SEv → SEv
+  | .exec k rip => .exec k rip
+  | .drain k p => .drain k p
+  | .call k n args r ps => .call k n args r ps
+  | .flush k addr => .flush k addr
+  | .evict w => .evict w
+  | .crash => .crash
+  | .fault addr v => .fault addr v
+  | .glitch k r v => .glitch k r v
+  | .spec k sc obs => .spec k (sc.map (renumberSpecStepS a b)) obs
+  | .outside party aa v => .outside party aa v
+  | .outsideRead party aa => .outsideRead party aa
+  | .sampled src v => .sampled (renumberSrcS a b src) v
+  | .trap k => .trap k
+  | .flushDone k addr => .flushDone k addr
+  | .wait k => .wait k
+  | .offer k n args => .offer k n args
 /-- The implementation machine S for the ideal run: steps are S steps with their touched words; drains,
     evictions, crashes, faults, transient runs, outside writes and reads and samples are the environment's.
     Visible: a system call, a flush, a store reaching memory, a locked instruction, an atomic or shared
@@ -118,6 +175,11 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     | some (.sampled (.buf j _ _) _, _) => some j
     | some (.sampled (.flags j) _, _) => some j
     | _ => none
+  equiv := equivS
+  labelEq a b l l' := match l, l' with
+    | some (e, ws), some (e', ws') => e' = transportSEvS a b e ∧ ws = ws'
+    | none, none => True
+    | _, _ => False
   faultLoc l := match l with
     | some (.fault a _, _) => some a
     | _ => none
@@ -130,6 +192,7 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
         (match os.maps n args r with | some (b, len) => decide (b ≤ a ∧ a < b + len ∧ os.persistent a = false) | none => false)
     | some (.exec _ rip, ws) => match img.code rip with
       | some (.mac ..) => false
+      | some (.lfence) => true
       | _ => ws.any fun w => w.1 == 0 && decide (w.2.1 ≤ a ∧ a < w.2.1 + 8)
     | some (.spec .., _) => true
     | some (.sampled (.mem b) _, _) => decide (b ≤ a ∧ a < b + 8)
@@ -156,7 +219,6 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   peek l := match l with
     | some (.sampled (.mem _) _, _) | some (.sampled (.stale _) _, _) => true
     | _ => false
-
 /-- Refinement on S: every run from the start along which the outside keeps what it was given (`OutsideKeeps`) shows the visible steps of an ideal run that ends in the run's. -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
   (implS img os hw).Lawful ∧ ∀ tr s, SRun img os hw (SState.start os) tr s → OutsideKeeps tr img hw hw.confined →
@@ -164,5 +226,4 @@ def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
         (SState.start os) obs t' ∧ (implS img os hw).equiv t' s ∧
       IdealRun.Hoist (implS img os hw) obs
         ((tr.map fun p => some (p.2, touchedWords img os p.1 p.2)).filter (implS img os hw).shown)
-
 end Gabbro.Core.S

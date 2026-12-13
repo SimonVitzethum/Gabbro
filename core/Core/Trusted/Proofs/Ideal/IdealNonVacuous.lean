@@ -26,7 +26,7 @@ abbrev oneStep : Impl where
 theorem oneStep_lawful : oneStep.Lawful := by
   refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_⟩
   · intro a b c h hd l u hs ha; cases h; exact hd l u hs ha
-  · intro a b l h u hs; cases h; exact ⟨u, hs, rfl, rfl⟩
+  · intro a b l h u hs; cases h; exact ⟨l, u, rfl, hs, rfl, rfl⟩
   · intro l c h; cases h
   · intro l h; cases h
 
@@ -83,7 +83,7 @@ abbrev race : Impl where
 theorem race_lawful : race.Lawful := by
   refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_⟩
   · intro a b c h hd l u hs ha; cases h; exact hd l u hs ha
-  · intro a b l h u hs; cases h; exact ⟨u, hs, rfl, rfl⟩
+  · intro a b l h u hs; cases h; exact ⟨l, u, rfl, hs, rfl, rfl⟩
   · intro l c h; cases h
   · intro l h; cases h
 
@@ -228,13 +228,5 @@ theorem race_not_refines : ¬ RefinesIdeal race ((0, 0, 0) : Nat × Nat × Nat) 
   subst heq
   exact race_no_stale (fun c hc => hc (hdone c)) ht ((Hoist.visible hh).trans rfl)
 
-
-/-- The ideal run is not degenerate. -/
-theorem idealNonVacuous : IdealNonVacuous :=
-  ⟨⟨oneStep, (0 : Nat), (1 : Nat), [some ()], oneStep_refines, oneStep_run _, by
-      intro h
-      change ([some ()] : List (Option Unit)) = [] at h
-      cases h⟩,
-    race, ((0, 0, 0) : Nat × Nat × Nat), race_lawful, race_not_refines⟩
 
 end Gabbro.Core.IdealRun

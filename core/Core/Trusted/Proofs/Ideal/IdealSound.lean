@@ -117,8 +117,8 @@ theorem Hoist.visible {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b)
     a.filter M.visible = b.filter M.visible := by
   induction h with
   | refl => rfl
-  | swap _ hv _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
-  | late _ hv _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
+  | swap _ hv _ _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
+  | late _ hv _ _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
   | probe _ hv _ _ _ _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
   | probe' _ hv _ _ _ _ _ _ => simp only [List.filter_append, List.filter_cons, hv, Bool.false_eq_true, ↓reduceIte]
   | trans _ _ ih1 ih2 => exact ih1.trans ih2
@@ -146,7 +146,7 @@ abbrev hoistMachine : Impl where
 theorem hoistMachine_lawful : hoistMachine.Lawful := by
   refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_⟩
   · intro a b c h hd l u hs ha; cases h; exact hd l u hs ha
-  · intro a b l h u hs; cases h; exact ⟨u, hs, rfl, rfl⟩
+  · intro a b l h u hs; cases h; exact ⟨l, u, rfl, hs, rfl, rfl⟩
   · intro l c h; cases h
   · intro l h; cases h
 
@@ -174,7 +174,10 @@ theorem faultHoist_erfuellbar : ∃ (M : Impl) (e x : Option M.Label),
       (∀ s, hoistMachine.actor s (some HoistLabel.other) ≠ some c) ∧
       hoistMachine.forces (some HoistLabel.other) ≠ some c := fun c h => by
     change (none : Option Nat) = some c at h; cases h
+  have hprobe : ∀ c, hoistMachine.strikes (some HoistLabel.faultL) = some c →
+      hoistMachine.probe (some HoistLabel.other) ≠ some c := fun c h => by
+    change (none : Option Nat) = some c at h; cases h
   exact ⟨hoistMachine, some .faultL, some .other, rfl, rfl, rfl, hstrikes, fun a _ => rfl,
-    Hoist.swap (a := []) (b := []) rfl rfl rfl hstrikes (fun a _ => rfl)⟩
+    Hoist.swap (a := []) (b := []) rfl rfl rfl hstrikes (fun a _ => rfl) hprobe⟩
 
 end Gabbro.Core.IdealRun
