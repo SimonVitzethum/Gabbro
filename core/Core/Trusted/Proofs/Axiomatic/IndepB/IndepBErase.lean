@@ -346,8 +346,10 @@ theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
       · omega), Or.inr ⟨fun s c0 d' hs _ => (by
       rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
   rcases h.1 2 0 5 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) hdom1
-    (by omega) with ⟨z, _, h1z, hz2⟩ | ⟨hcr, _⟩
-  · omega
+    (by omega) with ⟨z, hzdisj⟩ | ⟨hcr, _⟩
+  · rcases hzdisj with ⟨⟨c, h, hev, -⟩, -, -⟩ | ⟨-, h1z, hz2⟩
+    · rcases xErase_cases z _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
+    · omega
   · exact noCrashBetween_ofList rfl hcr
 
 /-- Erasure is independent: the erasure run satisfies every other guarantee. -/
