@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Axiomatic.IdealB
 public import Core.Trusted.Axiomatic.OfEvents
 import Mathlib.Tactic.IntervalCases
+import Mathlib.Data.List.Sort
 
 /- The mid grouping witness for machine B, split out of `LawfulB` for size. -/
 namespace Gabbro.Core.IdealRun
@@ -109,6 +110,7 @@ theorem courseIn_unique {x : Execution} {outside : Ctx → Bool} {c n : Nat} {es
 /-- An execution without a crash is all in start `0`. -/
 theorem startOf_eq_zero {x : Execution} (hcr : ∀ k, x.event k ≠ some .crash) (i : Nat) :
     x.startOf i = 0 := by
+  classical
   have hf : (List.range x.size).filter (fun k => decide (x.event k = some .crash ∧ Hb x k i)) =
       [] := by
     apply List.eq_nil_iff_forall_not_mem.mpr
@@ -252,7 +254,9 @@ theorem trailingRecv_erfuellbar :
     constructor
     · rintro ⟨hcand, hend⟩
       have hc := (hcandx c n i).mp hcand
-      refine ⟨hc.1, hc.2.1, ?_⟩
+      subst hc.1
+      subst hc.2.1
+      refine ⟨rfl, rfl, ?_⟩
       rcases hc.2.2 with rfl | rfl | rfl
       · rfl
       · exact absurd he0 (hend 0 (by omega))
@@ -264,7 +268,9 @@ theorem trailingRecv_erfuellbar :
     constructor
     · rintro ⟨hcand, hend⟩
       have hc := (hcandy c n i).mp hcand
-      refine ⟨hc.1, hc.2.1, ?_⟩
+      subst hc.1
+      subst hc.2.1
+      refine ⟨rfl, rfl, ?_⟩
       rcases hc.2.2 with rfl | rfl
       · rfl
       · exact absurd hf0 (hend 0 (by omega))
@@ -278,7 +284,8 @@ theorem trailingRecv_erfuellbar :
       rcases h with ⟨c, m, he1⟩ | ⟨c, v, he1⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, he1, -⟩ |
         ⟨c, s, l, k, p, d, ly, ex, he1, -⟩ | ⟨e', he1, -, -, hgiv⟩ | ⟨e', j, he1, hread, -⟩ <;>
       rw [he] at he1 <;>
-      first | (cases he1; cases hgiv) | (cases he1; cases hread) | cases he1
+      first | (cases he1; cases hgiv) | (cases he1; simp only [Ev.ReadsFrom] at hread) |
+        cases he1
   have hinpx : ∀ i, x.InputAt (fun _ => false) i ↔ i = 3 := by
     intro i
     by_cases hi : i < 4
@@ -345,8 +352,7 @@ theorem trailingRecv_erfuellbar :
       rw [his] at hmap
       rw [← hmap]
       simp only [List.map_cons, List.map_nil]
-      rw [if_neg (fun h => absurd ((hinpx 0).mp h) (by omega)), if_pos ((hinpx 3).mpr rfl), he0, he3]
-      rfl
+      rw [if_neg (fun h => absurd ((hinpx 0).mp h) (by omega)), if_pos ((hinpx 3).mpr rfl), he3]
     · have his : is = [] := by
         apply List.eq_nil_iff_forall_not_mem.mpr
         intro a ha
@@ -356,7 +362,8 @@ theorem trailingRecv_erfuellbar :
         · have h3 := (hinpx a).mp hinput
           subst h3
           exact hc ⟨((hcandx c n 3).mp ha'.1).1, ((hcandx c n 3).mp ha'.1).2.1⟩
-      rw [if_neg hc, his] at hmap ⊢
+      rw [if_neg hc]
+      rw [his] at hmap
       exact hmap.symm
   have hviewy : ∀ c n vs, y.InputViewIn (fun _ => false) c n vs →
       vs = if c = 0 ∧ n = 0 then [none] else [] := by
@@ -378,7 +385,8 @@ theorem trailingRecv_erfuellbar :
           subst ha
           exact (hm 0).mpr ⟨(hcandy c n 0).mpr ⟨hc.1, hc.2, Or.inl rfl⟩,
             Or.inl ((hincy c n 0).mpr ⟨hc.1, hc.2, rfl⟩)⟩
-      rw [if_pos hc, his] at hmap ⊢
+      rw [if_pos hc]
+      rw [his] at hmap
       rw [← hmap]
       simp only [List.map_cons, List.map_nil]
       rw [if_neg (hinpy 0)]
@@ -389,7 +397,8 @@ theorem trailingRecv_erfuellbar :
         rcases ha'.2 with hinc | hinput
         · exact hc ⟨((hincy c n a).mp hinc).1, ((hincy c n a).mp hinc).2.1⟩
         · exact absurd hinput (hinpy a)
-      rw [if_neg hc, his] at hmap ⊢
+      rw [if_neg hc]
+      rw [his] at hmap
       exact hmap.symm
   have hagree_all : ∀ (a b : Execution), (a = x ∨ a = y) → (b = x ∨ b = y) → ∀ n,
       InputsAgree (fun _ => false) a b n id := by
@@ -398,7 +407,11 @@ theorem trailingRecv_erfuellbar :
     intro c vs vs' hva hvb
     rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
     · rw [hviewx c n vs hva, hviewx c n vs' hvb]
-      exact Or.inl ⟨[], List.append_nil _⟩
+      by_cases hc : c = 0 ∧ n = 0
+      · rw [if_pos hc, if_pos hc]
+        exact Or.inl ⟨[], by rw [List.append_nil]⟩
+      · rw [if_neg hc, if_neg hc]
+        exact Or.inl ⟨[], by rw [List.append_nil]⟩
     · rw [hviewx c n vs hva, hviewy c n vs' hvb]
       by_cases hc : c = 0 ∧ n = 0
       · rw [if_pos hc, if_pos hc]
@@ -412,7 +425,11 @@ theorem trailingRecv_erfuellbar :
       · rw [if_neg hc, if_neg hc]
         exact Or.inl ⟨[], List.append_nil _⟩
     · rw [hviewy c n vs hva, hviewy c n vs' hvb]
-      exact Or.inl ⟨[], List.append_nil _⟩
+      by_cases hc : c = 0 ∧ n = 0
+      · rw [if_pos hc, if_pos hc]
+        exact Or.inl ⟨[], by rw [List.append_nil]⟩
+      · rw [if_neg hc, if_neg hc]
+        exact Or.inl ⟨[], by rw [List.append_nil]⟩
   have hagree : ∀ n, InputsAgree (fun _ => false) x y n id :=
     fun n => hagree_all x y (Or.inl rfl) (Or.inr rfl) n
   have hcompx : x.Complete (fun _ => false) := by
@@ -464,17 +481,19 @@ theorem trailingRecv_erfuellbar :
         es.map (Ev.renamed id) = es := by
     intro z hinc hz c n es hc
     obtain ⟨is, hp, hm, hmap⟩ := hc
-    apply List.map_congr_left
-    intro e he
-    have hsome : some e ∈ is.map (fun i => (z.event i).map Ev.untimed) := by
-      rw [hmap]; exact List.mem_map.mpr ⟨e, he, rfl⟩
-    obtain ⟨i, hi, hie⟩ := List.mem_map.mp hsome
-    have h0 := ((hinc c n i).mp ((hm i).mp hi)).2.2
-    subst h0
-    rw [hz] at hie
-    have hrfl : e = Ev.endCtx 0 := Option.some.inj hie.symm
-    rw [hrfl]
-    rfl
+    have hcong : es.map (Ev.renamed id) = es.map id := by
+      apply List.map_congr_left
+      intro e he
+      have hsome : some e ∈ is.map (fun i => (z.event i).map Ev.untimed) := by
+        rw [hmap]; exact List.mem_map.mpr ⟨e, he, rfl⟩
+      obtain ⟨i, hi, hie⟩ := List.mem_map.mp hsome
+      have h0 := ((hinc c n i).mp ((hm i).mp hi)).2.2
+      subst h0
+      rw [hz] at hie
+      have hrfl : e = Ev.endCtx 0 := Option.some.inj hie.symm
+      rw [hrfl]
+      rfl
+    rw [hcong, List.map_id]
   have hrenx : ∀ (c n : Nat) (es : List Ev), x.CourseIn (fun _ => false) c n es →
       es.map (Ev.renamed id) = es := hren x hincx he0
   have hreny : ∀ (c n : Nat) (es : List Ev), y.CourseIn (fun _ => false) c n es →
