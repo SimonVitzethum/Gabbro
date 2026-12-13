@@ -12,9 +12,10 @@ public import Core.Trusted.Axiomatic.OfEvents
    ended starts again from its entry in its starting domain, every word falls back to its durable contents, every lock is free, and every earlier question and answer
    is forgotten. Outside parties write any word of any cell they hold and touch any timing cell they share. The hardware may run instructions transiently between two
    of a context; that changes only the timing cell of its domain. A clock shows the wall clock of the ticks before it, and in a time-partitioned domain the time of
-the ticks charged to that domain, each tick to the domain its context is in there. The runtime of the language is part of what an execution is: allocations take
-fresh ranges and the next generation at their base, as A gives it, a read returns an update of its word that every crash since may have kept (zero when there
-is none) and none that a later update,
+the ticks charged to that domain, each tick to the domain its context is in there. The runtime of
+the language is part of what an execution is: allocations take fresh ranges and the next generation
+at their base, as A gives it, a read returns an update of its word that every crash since may have
+kept (zero when there is none) and none that a later update,
    which certainly holds at the read, replaced along happens-before (writes to a word have no order beyond happens-before and the one order of sequentially
    consistent accesses; the rest is in `Runtime`), and a lock is held by one context at a time. Answers may arrive unasked, as in A; only an answer an effect cites
    is bound: `AuthIdx` gives it the newest answer to its question the context received since the last crash, and `AskProvenance` with `Current` check the cited
