@@ -168,6 +168,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
             (impl M0 p0 h).shown) ++ os) =
           [(some (noiseLabel 0 1) : Option (impl M0 p0 h).Label)] ++ os := by
         rw [hshownLn]
+        rfl
       have hvis2 : ((([(some (noiseLabel 0 1) : Option (impl M0 p0 h).Label)] ++ os).filter
             (impl M0 p0 h).visible)) =
           [some sendLabel, some (noiseLabel 0 1)] := e1 ▸ hvis
@@ -193,10 +194,11 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
       · subst hls
         exact match rest with
         | .nil s hn => by
-          simp only [hshownLsLj] at hlen2
-          simp only [List.filter_append, hfilterLs, List.length_append, List.length_cons,
-            List.length_nil, List.filter_nil] at hlen2
-          omega
+          have hcalc : ((([some sendLabel, some jumpLabel].filter
+                (impl M0 p0 h).shown) ++ []).filter
+              (impl M0 p0 h).visible).length = 1 := rfl
+          have h12 : (1 : Nat) = 2 := hcalc.symm.trans hlen2
+          cases h12
         | .cons hs2 hk2 rest2 => by
           rename_i k2 u2 o2 os2
           cases hs2 with
@@ -205,7 +207,6 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
               (fun hs => List.mem_append_right _
                 (List.mem_append_left _ (List.mem_filter.mpr ⟨List.mem_cons_self, hs⟩))) hmem
             subst hlEq
-            simp only [hshownLsLj, hshownLn] at hlen2
             exact match rest2 with
             | .nil s hn => by
               have hu2eq : u2 = ⟨u.ref, u.ctl, upd u.uarch 0 1, u.timeline⟩ :=
@@ -230,9 +231,14 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                       (List.mem_append_left _ (List.mem_filter.mpr ⟨List.mem_cons_self, hs⟩))))
                   hmem
                 subst hlEq3
-                simp only [hshownLn] at hlen2
-                simp only [List.filter_append, hfilterLs, hfilterLn, List.length_append,
-                  List.length_cons, List.length_nil] at hlen2
+                have hcalc : ((([some sendLabel, some jumpLabel].filter
+                      (impl M0 p0 h).shown) ++
+                    (([some (noiseLabel 0 1)].filter (impl M0 p0 h).shown) ++
+                      (([some (noiseLabel 0 1)].filter (impl M0 p0 h).shown) ++ os3))).filter
+                    (impl M0 p0 h).visible).length =
+                    3 + (os3.filter (impl M0 p0 h).visible).length := rfl
+                have h12 : 3 + (os3.filter (impl M0 p0 h).visible).length = 2 :=
+                  hcalc.symm.trans hlen2
                 omega
               | unit hunit3 =>
                 rename_i c3 ls3
@@ -249,9 +255,15 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   ⟨hls3, hpcu3, hu3⟩ | ⟨hls3, hpcu3, hu3⟩
                 · exact not_done_p0 hf hc hu3 hpcu3 hdoneU3
                 · subst hls3
-                  simp only [hshownLsLj] at hlen2
-                  simp only [List.filter_append, hfilterLs, hfilterLn, List.length_append,
-                    List.length_cons, List.length_nil] at hlen2
+                  have hcalc : ((([some sendLabel, some jumpLabel].filter
+                        (impl M0 p0 h).shown) ++
+                      (([some (noiseLabel 0 1)].filter (impl M0 p0 h).shown) ++
+                        (([some sendLabel, some jumpLabel].filter
+                          (impl M0 p0 h).shown) ++ os3))).filter
+                      (impl M0 p0 h).visible).length =
+                      3 + (os3.filter (impl M0 p0 h).visible).length := rfl
+                  have h12 : 3 + (os3.filter (impl M0 p0 h).visible).length = 2 :=
+                    hcalc.symm.trans hlen2
                   omega
             | .part hunits3 hne3 hc3 rest3 => by
               rename_i c3 u3 ls3 os3
@@ -272,14 +284,25 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
               rcases seg_cases hf hc hup.path hu2inv hpcu2 hne3 hvc13 hmemSeg3 with
                 ⟨hls3, hpcu3, hu3⟩ | ⟨hls3, hpcu3, hu3⟩
               · subst hls3
-                simp only [hshownLs] at hlen2
-                simp only [List.filter_append, hfilterLs, hfilterLn, List.length_append,
-                  List.length_cons, List.length_nil] at hlen2
+                have hcalc : ((([some sendLabel, some jumpLabel].filter
+                      (impl M0 p0 h).shown) ++
+                    (([some (noiseLabel 0 1)].filter (impl M0 p0 h).shown) ++
+                      (([some sendLabel].filter (impl M0 p0 h).shown) ++ os3))).filter
+                    (impl M0 p0 h).visible).length =
+                    3 + (os3.filter (impl M0 p0 h).visible).length := rfl
+                have h12 : 3 + (os3.filter (impl M0 p0 h).visible).length = 2 :=
+                  hcalc.symm.trans hlen2
                 omega
               · subst hls3
-                simp only [hshownLsLj] at hlen2
-                simp only [List.filter_append, hfilterLs, hfilterLn, List.length_append,
-                  List.length_cons, List.length_nil] at hlen2
+                have hcalc : ((([some sendLabel, some jumpLabel].filter
+                      (impl M0 p0 h).shown) ++
+                    (([some (noiseLabel 0 1)].filter (impl M0 p0 h).shown) ++
+                      (([some sendLabel, some jumpLabel].filter
+                        (impl M0 p0 h).shown) ++ os3))).filter
+                    (impl M0 p0 h).visible).length =
+                    3 + (os3.filter (impl M0 p0 h).visible).length := rfl
+                have h12 : 3 + (os3.filter (impl M0 p0 h).visible).length = 2 :=
+                  hcalc.symm.trans hlen2
                 omega
           | unit hunit2 =>
             rename_i c2 ls2
@@ -296,9 +319,14 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
               ⟨hls2, hpcu2, hu3⟩ | ⟨hls2, hpcu2, hu3⟩
             · exact not_done_p0 hf hc hu3 hpcu2 hdoneU2
             · subst hls2
-              simp only [hshownLsLj] at hlen2
-              simp only [List.filter_append, hfilterLs, List.length_append,
-                List.length_cons, List.length_nil] at hlen2
+              have hcalc : ((([some sendLabel, some jumpLabel].filter
+                    (impl M0 p0 h).shown) ++
+                  (([some sendLabel, some jumpLabel].filter
+                    (impl M0 p0 h).shown) ++ os2)).filter
+                  (impl M0 p0 h).visible).length =
+                  2 + (os2.filter (impl M0 p0 h).visible).length := rfl
+              have h12 : 2 + (os2.filter (impl M0 p0 h).visible).length = 2 :=
+                hcalc.symm.trans hlen2
               have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
               have hLnOs2 : some (noiseLabel 0 1) ∈ os2 := by
                 have h1 : some (noiseLabel 0 1) ∈ obs := hLnObs
@@ -332,9 +360,13 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
           rcases seg_cases hf hc hup.path hu2 hpcu hne2 hvc12 hmemSeg2 with
             ⟨hls2, hpcu2, hu3⟩ | ⟨hls2, hpcu2, hu3⟩
           · subst hls2
-            simp only [hshownLsLj, hshownLs] at hlen2
-            simp only [List.filter_append, hfilterLs, List.length_append,
-              List.length_cons, List.length_nil] at hlen2
+            have hcalc : ((([some sendLabel, some jumpLabel].filter
+                  (impl M0 p0 h).shown) ++
+                (([some sendLabel].filter (impl M0 p0 h).shown) ++ os2)).filter
+                (impl M0 p0 h).visible).length =
+                2 + (os2.filter (impl M0 p0 h).visible).length := rfl
+            have h12 : 2 + (os2.filter (impl M0 p0 h).visible).length = 2 :=
+              hcalc.symm.trans hlen2
             have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
             have hLnOs2 : some (noiseLabel 0 1) ∈ os2 := by
               have h1 : some (noiseLabel 0 1) ∈ obs := hLnObs
@@ -355,9 +387,14 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
             have hpos := List.length_pos_of_mem hmem3
             omega
           · subst hls2
-            simp only [hshownLsLj] at hlen2
-            simp only [List.filter_append, hfilterLs, List.length_append,
-              List.length_cons, List.length_nil] at hlen2
+            have hcalc : ((([some sendLabel, some jumpLabel].filter
+                  (impl M0 p0 h).shown) ++
+                (([some sendLabel, some jumpLabel].filter
+                  (impl M0 p0 h).shown) ++ os2)).filter
+                (impl M0 p0 h).visible).length =
+                2 + (os2.filter (impl M0 p0 h).visible).length := rfl
+            have h12 : 2 + (os2.filter (impl M0 p0 h).visible).length = 2 :=
+              hcalc.symm.trans hlen2
             have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
             have hLnOs2 : some (noiseLabel 0 1) ∈ os2 := by
               have h1 : some (noiseLabel 0 1) ∈ obs := hLnObs
