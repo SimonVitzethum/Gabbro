@@ -54,7 +54,7 @@ open Classical in
 noncomputable def Execution.obsTime (x : Execution) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool)
     (level : Nat → Nat) (ℓ j : Nat) : Nat :=
   if ∀ d, Flows (level d) ℓ → isolated d = true then
-    ((List.range j).filter fun k => decide (∃ e, x.event k = some e ∧ Flows (level (x.domainAtDet e.ctx k)) ℓ)).map x.durAt).sum
+    ((List.range j).filter fun k => decide (∃ e, x.event k = some e ∧ Flows (level (x.domainAtDet e.ctx k)) ℓ))).map x.durAt).sum
   else wall (x.timelineBefore j)
 
 open Classical in

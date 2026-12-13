@@ -181,7 +181,7 @@ noncomputable def obsTimeA (decl : Decl) (hw : Hw) (ℓ : Nat) (u : CSys) : Nat 
 
 /-- The contexts that can act after each prefix of the history, with the time the observer at `ℓ` sees
     there: what every scheduler sees, since it never runs a context that cannot act. -/
-def enabledSeen (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (h : List Choice) : List ((Ctx → Prop) × Nat) :=
+noncomputable def enabledSeen (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (h : List Choice) : List ((Ctx → Prop) × Nat) :=
   (List.range (h.length + 1)).map fun j => ((fun c => Enabled code decl hw (lastState u₀ (h.take j)) c), obsTimeA decl hw ℓ (lastState u₀ (h.take j)))
 
 open Classical in
