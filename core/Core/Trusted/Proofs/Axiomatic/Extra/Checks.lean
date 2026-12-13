@@ -203,7 +203,7 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     obtain ⟨n, hnmem, hfit⟩ := List.any_eq_true.mp hc
     have hnl : n < i := List.mem_range.mp hnmem
     have hle : n < evs.length := by omega
-    have hfn : evs[n]? = some evs[n] := List.getElem?_eq_some_getElem hle
+    have hfn : evs[n]? = some evs[n] := List.getElem?_eq_getElem hle
     rw [hfn] at hfit
     cases hfg : evs[n] with
     | alloc c b size g owner label kind purpose dur ly =>
