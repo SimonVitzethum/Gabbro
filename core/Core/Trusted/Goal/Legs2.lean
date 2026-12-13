@@ -159,8 +159,9 @@ def CodeModel.AList (M : CodeModel) (p : String) (hw : Hw) (es : List (Option CE
    ReleasesDeclared d i r, Gabbro.Core.Axiomatic.ProtocolsKept d.protocol r, Gabbro.Core.Ref.ReachKept { d with outside := fun c => d.outside c || deviceCtx p c } i r,
    Gabbro.Core.Ref.CrashScoped (durableOfText p) d.outside i r, Gabbro.Core.Ref.SwitchesDeclared d i r]
 /-- The legs of A that hold by the construction of the machine: newest-answer (1, as B's 5), constant time
-    (9, the `compare` row), faithful events and real reads-from (17, 26), and disjointness (19, as B's 3). -/
-def aBuiltIn : List Nat := [1, 9, 17, 19, 26]
+    (9, the `compare` row), faithful events and real reads-from (17, 26), disjointness (19, as B's 3) and
+    exclusive locks (20, as B's 17: an acquisition needs a free lock). -/
+def aBuiltIn : List Nat := [1, 9, 17, 19, 20, 26]
 /-- The legs of B that hold by `ExecutionOf`: well-formedness, disjoint cells, exclusive locks and real
     reads-from (0, 3, 17, 18), constant time (10, the `compare` row), newest answer (5). -/
 def bBuiltIn : List Nat := [0, 3, 5, 10, 17, 18]
