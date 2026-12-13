@@ -60,11 +60,6 @@ def Execution.AdvancesIn (x : Execution) (outside : Ctx → Bool) (c i : Nat) : 
   ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.synchronizes outside = true ∧
     ∀ d h, ((∃ a, e = .grant c d h a) ∨ e = .share c d h) → ¬ x.Holds d h i
 
-/-- Context `c` has acted in `x` since the last crash: an action of `c` with no crash after it (a crash
-    restarts the machine, and a context other than `0` acts again only once it is spawned again). -/
-def Execution.ActedThisStart (x : Execution) (c : Ctx) : Prop :=
-  ∃ i, x.ActsIn c i ∧ ∀ k, i < k → x.event k ≠ some .crash
-
 /-- Context `c` is started in `x` since the last crash, as A's `started`: it is context `0`, which every start
     begins with, or a spawn of it comes after the last crash. A context started is owed progress whether or not
     it has acted yet. -/

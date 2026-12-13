@@ -237,8 +237,7 @@ def NoninterferentAt (E : Execution → Prop) (hw : Hw) (outside conf : Ctx → 
       z'.lowOutputs hw outside conf clearance release level isolated ℓ = z.lowOutputs hw outside conf clearance release level isolated ℓ ∧
       z'.sharedSeen shared wall = z.sharedSeen shared wall ∧ z'.enabledChangesB E outside wall = z.enabledChangesB E outside wall)
 
-/-- Releases are declared: every send marked as a release goes on a channel on which its context may
-    release. -/
+/-- Releases are declared: every send marked as a release goes on a channel on which its context may release. -/
 def Execution.ReleasesDeclared (x : Execution) (release : Ctx → Nat → Bool) : Prop :=
   ∀ i c m ch a, x.event i = some (.send c m ch true a) → release c ch = true
 

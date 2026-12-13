@@ -16,11 +16,6 @@ namespace Gabbro.Core.Ref
 
 open Gabbro.Core.Text
 
-/-- The line and column of the scalar offset `offset` in `text`: how many newlines precede it, and
-    the characters since the last one. -/
-def lineColAt (text : RawText) (offset : Nat) : Nat × Nat :=
-  (text.take offset).foldl (fun a ch => if ch == '\n' then (a.1 + 1, 0) else (a.1, a.2 + 1)) (0, 0)
-
 /-- The semantic tokens of a piece list, trivia dropped: what a parse reads. -/
 def tokensOf (pieces : List Piece) : List Token :=
   (semanticTokens pieces).map LocatedToken.value

@@ -111,17 +111,12 @@ def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src 
       (s.threads j).bind fun u => if u.done then none else some (hw.rflags u.flags) else none
 
 /-- One step of S: a thread executes an instruction or speculates, the oldest buffered store of a thread
-    reaches memory (hardware draining, also of a blocked thread's buffer), the outside makes a blocking call
-    ready (`SStep.outsideOffer`), a thread makes a system call the host answers within its contract (a blocked
-    thread only answers the call an offer made ready, `SStep.call`), a thread issues a flush completing word
-    by word later, the cache writes a word to durable memory by itself (eight aligned bytes at once, so a line
-    may tear), the machine crashes where the hardware does so, a fault sets a byte or a register. A store
-    buffer holds at most the hardware's depth. A trap (a faulting division `#DE`, or a locked instruction whose
-    word crosses a cache line, `SStep.splitTrap`: hardware runs it as a bus lock or refuses it,
-    `split_lock_detect`) ends the whole program under the default host disposition (SIGFPE/SIGBUS without a
-    handler kill the process; handlers are no part of S's host contract): every thread ends, the trapping
-    thread's older buffered stores drained, every other thread's buffer kept (its retired stores drain on, as
-    after the death of a process, not lost as at a crash), and every register but `rsp` and the flags cleared. -/
+    reaches memory (also of a blocked thread), the outside makes a blocking call ready (`outsideOffer`), a
+    thread makes a system call the host answers within its contract (a blocked thread only the call an offer
+    made ready), a thread issues a flush completing word by word, the cache writes eight aligned bytes to
+    durable memory by itself (a line may tear), the machine crashes, a fault sets a byte or a register. A store
+    buffer holds at most the hardware's depth. A trap (`#DE`, or a split-locked instruction under
+    `split_lock_detect`) ends the whole program under the default host disposition (`trap`, `splitTrap`). -/
 
 inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState → SEv → SState → Prop where
   | exec {s : SState} {k : Nat} {t t' : Thread} {i : SInstr} {m' : Bytes} :
@@ -192,10 +187,10 @@ inductive SStep (code : Nat → Option SInstr) (os : Os) (hw : SHw) : SState →
       v < 2 ^ 64 → s.sampleOf hw 0 none src = some v →
       SStep code os hw s (.sampled src v) s
 
-  /-- A division that faults (by zero, or a quotient too wide, `#DE`: SIGFPE) ends the whole program under
-      the default host disposition: every thread ends (the trapping thread's older stores drained, every
-      other thread's buffer kept, as its retired stores drain on after the death of a process), its registers
-      but `rsp` and its flags cleared, and its last quotient cleared, as the host discards the dead task. -/
+  /-- A division that faults (by zero, or a quotient too wide, `#DE`: SIGFPE, which without a handler kills the
+      process) ends every thread: the trapping thread's older stores drained, every other thread's buffer kept
+      (retired stores drain on after the death of a process, unlike at a crash), all registers but `rsp`, the
+      flags and the last quotient cleared. -/
   | trap {s : SState} {k : Nat} {t : Thread} {r : GReg} :
       s.threads k = some t → t.done = false → t.blocked = false → code t.rip = some (.div r) →
       ¬ (t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) →

@@ -171,8 +171,7 @@ def SObs.untimed : SObs → SObs
     under a contract whose path is blind, `SysIO.blind`, as zero, a declared release too only there, since
     a declared release is declassified to its channel, not to the host's footprint; of an input
     under any other contract also the answer and the bytes the host stores with it, as the host's work on an
-    input may follow its value), and
-    every byte a party within `ℓ` reads from memory. -/
+    input may follow its value), and every byte a party within `ℓ` reads from memory. -/
 def observations (ℓ : Nat) (tr : STrace) : List SObs :=
   (List.range tr.length).flatMap fun i =>
     let time := ((List.range i).filter fun m => (tr.thread m).isSome).length
