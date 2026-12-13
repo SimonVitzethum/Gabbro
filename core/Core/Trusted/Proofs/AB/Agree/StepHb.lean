@@ -249,10 +249,12 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
           have hinj := Option.some.inj hstep
           cases hr : run[a'] with
           | alloc cₐ bₐ szₐ lb kd pp du lay ex =>
+            rw [hr] at hinj
             simp only [readStep] at hinj
             injection hinj with hcc hbb hss _ _ _ _ _ _ _
             exact hno a' haa' hai' sz'' (by rw [List.getElem?_eq_getElem ha'l, hr, hbb, hss])
           | _ =>
+            rw [hr] at hinj
             simp only [readStep] at hinj
             cases hinj
         | _ => cases hJ
