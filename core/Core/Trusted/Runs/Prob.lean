@@ -9,9 +9,12 @@ public import Core.Trusted.Runs.Shared
   checker ahead of time: it holds whatever the scheduler and the outside do. A run is driven by an
   adversary, an arbitrary function of the history so far, that picks the next step (a context step, an
   outside step, a crash or fault when the hardware has them, or waiting); ending and expected bounds are
-  claimed up to the first crash or fault of memory. Only answers to declared random questions are drawn, with the declared
+  claimed up to the first crash or fault of memory. Only answers to declared random questions are drawn, with the
+  declared
   weights, independently of everything before, and probabilities are finite sums over the rationals. The
-  legs: every declared bound on ending, almost-sure ending and expected steps (for every adversary), and, for adversaries that decide from their view only, differential privacy of the declared private sources and bounds on guessing a random secret.
+  legs: every declared bound on ending, almost-sure ending and expected steps (for every adversary), and, for
+  adversaries that decide from their view only, differential privacy of the declared private sources and bounds on
+  guessing a random secret.
 -/
 
 @[expose] public section
@@ -37,7 +40,8 @@ def randomDraw (decl : Decl) : Option CEv → Option (Ctx × Msg × List Nat)
 def withDraw (decl : Decl) (u : CSys) (ch : Choice) (d : Nat) : Choice :=
   match randomDraw decl ch.1 with
   | some (c, m, _) =>
-    (some (.env (.recv c { m with payload := d })), ⟨(Step.recv c { m with payload := d }).apply u.ref, u.ctl, u.uarch, u.timeline⟩)
+    (some (.env (.recv c { m with payload := d })), ⟨(Step.recv c { m with payload := d }).apply u.ref, u.ctl, u.uarch,
+      u.timeline⟩)
   | none => ch
 
 /-- The histories the adversary `A` reaches from `u₀`. -/
@@ -47,7 +51,8 @@ def Reached (decl : Decl) (u₀ : CSys) (A : Adversary) : List Choice → Prop :
 /-- The adversary makes only steps of A from `code`: on every history it reaches, whatever the draw, the step
     is a step of A or waiting; it also plays hardware and host, crashing or faulting exactly when allowed. -/
 def Adversary.Valid (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (A : Adversary) : Prop :=
-  ∀ h d, Reached decl u₀ A h → Drawable ((randomDraw decl (A h).1).map fun r => r.2.2) d → CStepOrWait code decl hw (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
+  ∀ h d, Reached decl u₀ A h → Drawable ((randomDraw decl (A h).1).map fun r => r.2.2) d → CStepOrWait code decl hw
+    (lastState u₀ h) (withDraw decl (lastState u₀ h) (A h) d).1
     (withDraw decl (lastState u₀ h) (A h) d).2
 
 /-- The questions `q` context `c` asked in the history. -/
@@ -180,13 +185,16 @@ noncomputable def obsTimeA (decl : Decl) (hw : Hw) (ℓ : Nat) (u : CSys) : Nat 
 
 /-- The contexts that can act after each prefix of the history, with the time the observer at `ℓ` sees
     there: what every scheduler sees, since it never runs a context that cannot act. -/
-noncomputable def enabledSeen (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (h : List Choice) : List ((Ctx → Prop) × Nat) :=
-  (List.range (h.length + 1)).map fun j => ((fun c => Enabled code decl hw (lastState u₀ (h.take j)) c), obsTimeA decl hw ℓ (lastState u₀ (h.take j)))
+noncomputable def enabledSeen (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (h : List Choice) : List ((Ctx
+  → Prop) × Nat) :=
+  (List.range (h.length + 1)).map fun j => ((fun c => Enabled code decl hw (lastState u₀ (h.take j)) c), obsTimeA decl
+    hw ℓ (lastState u₀ (h.take j)))
 
 open Classical in
 /-- The changes of the contexts that can act along the history, with observer times, as `sharedSeen` counts
     timing-cell changes; stretches with no change are single entries and steps are not counted. -/
-noncomputable def enabledChanges (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (h : List Choice) : List ((Ctx → Prop) × Nat) :=
+noncomputable def enabledChanges (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Nat) (h : List Choice) : List
+  ((Ctx → Prop) × Nat) :=
   changesOf (enabledSeen code decl hw u₀ ℓ h)
 
 /-- The adversary decides from its view only: on histories it cannot tell apart it makes the same decisions,
@@ -254,7 +262,8 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Na
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
       probOf decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ)) k [] ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ ℓ → A'.Valid code decl hw u₀ → A'.OncePerAsk decl u₀ →
+    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ ℓ → A'.Valid code decl hw u₀ → A'.OncePerAsk
+      decl u₀ →
       A'.Blind code decl hw u₀ ℓ → Neighbour u₀ q A A' →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
         List ((Ctx → Prop) × Nat) → Prop),

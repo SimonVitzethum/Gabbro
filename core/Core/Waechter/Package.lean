@@ -56,34 +56,54 @@ public meta def readCoreSources (root : FilePath) : IO (Array Source × Array St
 
 /-- Tier 1 of the trusted base (PERFECT-MODEL §7): the reference machine `Ref`, its properties, the textbook
     formulations, the simulation statements that say what it means to implement `Ref`, and the declaration reader `Decl.Text`.
-    Every guarantee is trusted only through these files; they must stay below `trustedBaseLimit` lines in
-    total and import nothing but each other and the libraries (the base is standalone). Tier-1-ness is
+    Every guarantee is trusted only through these files; they must stay below `trustedBaseLimit` weighted
+    lines in total and import nothing but each other and the libraries (the base is standalone). Tier-1-ness is
     this list, not a directory: a module is tier 1 iff it is listed here. A module that belongs to tier 1
     is listed here, so that growing the trusted text is a visible change of this file. Proof-only files
     stay outside the list (they live in `Core/Trusted/Proofs/`). -/
-public meta def trustedBaseModules : List Name :=
-  [`Core.Trusted.Event, `Core.Trusted.Axiomatic.Vocabulary, `Core.Trusted.Axiomatic.Execution,
+public meta def trustedBaseModules : List Name := [
+   `Core.Trusted.Event, `Core.Trusted.Axiomatic.Vocabulary, `Core.Trusted.Axiomatic.Execution,
    `Core.Trusted.Axiomatic.Memory, `Core.Trusted.Axiomatic.Control, `Core.Trusted.Axiomatic.Flow,
-   `Core.Trusted.Axiomatic.Consistent, `Core.Trusted.Axiomatic.OfEvents,
-   `Core.Trusted.Axiomatic,
-   `Core.Trusted.Machine, `Core.Trusted.Decl.StepEffect, `Core.Trusted.Decl, `Core.Trusted.Properties, `Core.Trusted.Properties2,
-   `Core.Trusted.Textbook, `Core.Trusted.Reach, `Core.Trusted.RunGuarantees, `Core.Trusted.Decl.Text, `Core.Trusted.Decl.TextWords, `Core.Trusted.Decl.Elaborate, `Core.Trusted.Decl.Form, `Core.Trusted.Decl.Ast, `Core.Trusted.Decl.Print, `Core.Trusted.Decl.PrintText, `Core.Trusted.Decl.DeviceNames, `Core.Trusted.Decl.PrintDecl, `Core.Trusted.Decl.Tokens, `Core.Trusted.Decl.Inventory, `Core.Trusted.Decl.Lexeme, `Core.Trusted.Decl.Lexed, `Core.Trusted.Decl.WellFormed, `Core.Trusted.Reading,
-   `Core.Trusted.Token, `Core.Trusted.Ideal,
-   `Core.Trusted.Instr, `Core.Trusted.Platform.Hardware,  `Core.Trusted.Platform.Start,     `Core.Trusted.Platform.BaseImpl.Base, `Core.Trusted.Platform.BaseImpl.ImplA,      `Core.Trusted.Platform.DevicesIo,
-   `Core.Trusted.Platform.DevicesSoc, `Core.Trusted.Platform.DevicesAccel, `Core.Trusted.Platform.DevicesStd, `Core.Trusted.Platform.Devices, `Core.Trusted.Platform.S.Core, `Core.Trusted.Platform.S.Steps, `Core.Trusted.Platform.S.Machine, `Core.Trusted.Platform.S.Ops, `Core.Trusted.Platform.S.Trace, `Core.Trusted.Platform.S.Taint, `Core.Trusted.Platform.S.TraceOut, `Core.Trusted.Platform.S.Legs, `Core.Trusted.Platform.S.Legs2, `Core.Trusted.Platform.S.Relational, `Core.Trusted.Platform.S.Live, `Core.Trusted.Platform.S.IdealS, `Core.Trusted.Platform.S.Prob, `Core.Trusted.Platform.S.System, `Core.Trusted.Platform.S.Contract, `Core.Trusted.Platform.S.Rules, `Core.Trusted.Code, `Core.Trusted.Runs.CodeTransient, `Core.Trusted.Axiomatic.ThreadBase, `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Axiomatic.Bounds, `Core.Trusted.Axiomatic.Secrecy, `Core.Trusted.Axiomatic.Liveness,
-   `Core.Trusted.Axiomatic.Behaviour,
-   `Core.Trusted.Runs.Fair, `Core.Trusted.Runs.Draws, `Core.Trusted.Runs.Prob, `Core.Trusted.Runs.Compose, `Core.Trusted.Runs.Shared, `Core.Trusted.Runs.Forms, `Core.Trusted.Runs.ProbSecure, `Core.Trusted.Runs.OnS, `Core.Trusted.Runs.Flow, `Core.Trusted.Axiomatic.FlowB, `Core.Trusted.Axiomatic.Reach, `Core.Trusted.Axiomatic.ProbB, `Core.Trusted.Axiomatic.Timing, `Core.Trusted.Axiomatic.Sites, `Core.Trusted.Axiomatic.ComposeB, `Core.Trusted.Axiomatic.IdealB, `Core.Trusted.Goal.Legs, `Core.Trusted.Goal.Legs2, `Core.Trusted.Goal.LegsS, `Core.Trusted.Goal.Statement]
+   `Core.Trusted.Axiomatic.Consistent, `Core.Trusted.Axiomatic.OfEvents, `Core.Trusted.Axiomatic,
+   `Core.Trusted.Ref.MachineBase, `Core.Trusted.Machine, `Core.Trusted.Decl.StepEffect, `Core.Trusted.Decl,
+   `Core.Trusted.Properties, `Core.Trusted.Properties2, `Core.Trusted.Textbook, `Core.Trusted.Ref.Reach,
+   `Core.Trusted.RunGuarantees, `Core.Trusted.Decl.Text, `Core.Trusted.Decl.TextWords, `Core.Trusted.Decl.Elaborate,
+   `Core.Trusted.Decl.Form, `Core.Trusted.Decl.Ast, `Core.Trusted.Decl.Print, `Core.Trusted.Decl.PrintText,
+   `Core.Trusted.Decl.DeviceNames, `Core.Trusted.Decl.PrintDecl, `Core.Trusted.Decl.Tokens,
+   `Core.Trusted.Decl.Inventory, `Core.Trusted.Decl.Lexeme, `Core.Trusted.Decl.Lexed, `Core.Trusted.Decl.WellFormed,
+   `Core.Trusted.Reading, `Core.Trusted.Token, `Core.Trusted.Ideal, `Core.Trusted.Instr,
+   `Core.Trusted.Platform.Hardware, `Core.Trusted.Platform.Start, `Core.Trusted.Platform.BaseImpl.Base,
+   `Core.Trusted.Platform.BaseImpl.ImplA, `Core.Trusted.Platform.DevicesIo, `Core.Trusted.Platform.DevicesSoc,
+   `Core.Trusted.Platform.DevicesAccel, `Core.Trusted.Platform.DevicesStd, `Core.Trusted.Platform.Devices,
+   `Core.Trusted.Platform.S.Core, `Core.Trusted.Platform.S.Steps, `Core.Trusted.Platform.S.Machine,
+   `Core.Trusted.Platform.S.Ops, `Core.Trusted.Platform.S.Trace, `Core.Trusted.Platform.S.Taint,
+   `Core.Trusted.Platform.S.TraceOut, `Core.Trusted.Platform.S.Legs, `Core.Trusted.Platform.S.Legs2,
+   `Core.Trusted.Platform.S.Relational, `Core.Trusted.Platform.S.Live, `Core.Trusted.Platform.S.IdealS,
+   `Core.Trusted.Platform.S.Prob, `Core.Trusted.Platform.S.System, `Core.Trusted.Platform.S.Contract,
+   `Core.Trusted.Platform.S.Rules, `Core.Trusted.Code, `Core.Trusted.Runs.CodeTransient,
+   `Core.Trusted.Axiomatic.ThreadBase, `Core.Trusted.Axiomatic.Thread, `Core.Trusted.Axiomatic.Bounds,
+   `Core.Trusted.Axiomatic.Secrecy, `Core.Trusted.Axiomatic.Liveness, `Core.Trusted.Axiomatic.Behaviour,
+   `Core.Trusted.Runs.Fair, `Core.Trusted.Runs.Draws, `Core.Trusted.Runs.Prob, `Core.Trusted.Runs.Compose,
+   `Core.Trusted.Runs.Shared, `Core.Trusted.Runs.Forms, `Core.Trusted.Runs.ProbSecure, `Core.Trusted.Runs.OnS,
+   `Core.Trusted.Runs.Flow, `Core.Trusted.Axiomatic.FlowB, `Core.Trusted.Axiomatic.Reach,
+   `Core.Trusted.Axiomatic.ProbB, `Core.Trusted.Axiomatic.Timing, `Core.Trusted.Axiomatic.Sites,
+   `Core.Trusted.Axiomatic.ComposeB, `Core.Trusted.Axiomatic.IdealB, `Core.Trusted.Goal.Legs,
+   `Core.Trusted.Goal.Legs2, `Core.Trusted.Goal.LegsS, `Core.Trusted.Goal.StatementBase, `Core.Trusted.Goal.StatementNonVacuous,
+   `Core.Trusted.Goal.Statement]
 
 /-- All of tier 1 is self-contained: its definitions and statements depend only on tier 1 itself (theorems
     are leaves, a proof may live anywhere). The guard rejects a trusted definition hidden in a module
     outside the counted text. -/
 public meta def trustedPureModules : List Name := trustedBaseModules
 
-/-- The size limit of tier 1, in lines of Lean: the measured size once every proof left tier 1 and the
-    compositional elaboration entered it (17 377), rounded up. It only falls: the modules of
-    `trustedOutsideGoal` leave tier 1 next, and machine S with the hardware and device rows is counted as
-    tier 3 (PERFECT-MODEL §7). -/
-public meta def trustedBaseLimit : Nat := 17400
+/-- The size limit of tier 1, in weighted lines: every physical line counts
+    `max(1, ⌈codepoints/120⌉)`, so a long line cannot hide trusted text, and a tier-1 line over
+    120 codepoints is itself an error (the width rule in `packageErrors`). The value is the size
+    measured after every tier-1 line was broken to at most 120 codepoints (18 841 weighted
+    lines), rounded up to the next multiple of 50 plus a reserve of 50. It only falls: the modules
+    of `trustedOutsideGoal` leave tier 1 next, and machine S with the hardware and device rows is
+    counted as tier 3 (PERFECT-MODEL §7). -/
+public meta def trustedBaseLimit : Nat := 18900
 
 /-- The module of the goal statement: every guarantee is read from its import closure. -/
 public meta def goalModule : Name := `Core.Trusted.Goal.Statement
@@ -116,6 +136,21 @@ private meta def normalizedLines (input : String) : String :=
 private meta def lineCount (input : String) : Nat :=
   let text := normalizedLines input
   (text.splitOn "\n").length - (if text.endsWith "\n" then 1 else 0)
+
+/-- The width limit of a tier-1 line, in codepoints. -/
+private meta def tier1LineWidth : Nat := 120
+
+/-- The weighted size of one source line: `max(1, ⌈codepoints/120⌉)`, so an overlong line
+    counts as the lines it would take broken at the width limit, and an empty line counts 1. -/
+private meta def weightedLine (line : String) : Nat :=
+  max 1 ((line.toList.length + (tier1LineWidth - 1)) / tier1LineWidth)
+
+/-- The lines of a source text under the size rules, counting every line-ending form and
+    dropping the empty segment after a final newline, as `lineCount` does. -/
+private meta def weightedLines (input : String) : List String :=
+  let text := normalizedLines input
+  let ls := text.splitOn "\n"
+  if text.endsWith "\n" then ls.dropLast else ls
 
 /-- Strips `/- … -/` block comments (nested) and, at depth 0, a `--` line comment from a
     character list; `depth` is the block-comment nesting. The token audit in `Source.lean`
@@ -252,10 +287,16 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
   let mut trusted := 0
   for name in trustedBaseModules do
     match sources.find? (·.moduleName == name) with
-    | some source => trusted := trusted + lineCount source.input
+    | some source =>
+      let mut lineNo := 0
+      for line in weightedLines source.input do
+        lineNo := lineNo + 1
+        trusted := trusted + weightedLine line
+        if tier1LineWidth < line.toList.length then
+          errors := errors.push s!"trusted module {name} line {lineNo} has {line.toList.length} codepoints (limit {tier1LineWidth}): tier-1 lines stay within the width limit, so no trusted text hides in an overlong line"
     | none => errors := errors.push s!"trusted base module {name} has no source in this package"
   if trusted > trustedBaseLimit then
-    errors := errors.push s!"the trusted base (tier 1) has {trusted} lines (limit {trustedBaseLimit})"
+    errors := errors.push s!"the trusted base (tier 1) has {trusted} weighted lines (limit {trustedBaseLimit})"
   let mut goalClosure : NameSet := {}
   let mut todo : List Name := [goalModule]
   while let name :: rest := todo do

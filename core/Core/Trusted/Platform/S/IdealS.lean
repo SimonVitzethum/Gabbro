@@ -144,7 +144,8 @@ noncomputable def transportSEvS (a b : SState) : SEv → SEv
     evictions, crashes, faults, transient runs, outside writes and reads and samples are the environment's.
     Visible: a system call, a flush, a store reaching memory, a locked instruction, an atomic or shared
     access (`SharedMarked`), a write-back, a crash, and a sample of a key, of zero, of a planted value, or
-    of the last quotient or remainder (a wait entering a blocking call and the offer that releases it are not). Peeks: samples of memory and stale entries (shared state changes only
+    of the last quotient or remainder (a wait entering a blocking call and the offer that releases it are not). Peeks:
+    samples of memory and stale entries (shared state changes only
     through visible steps and faults). Probes of a thread: samples of its registers, flags and buffer, and
     its transient runs. A call stopping another thread forces it out; a crash or a trap ends every thread. -/
 def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
@@ -188,7 +189,8 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
     | some (.outsideRead _ b, _) => b == a
     | some (.drain _ p, _) => decide (p.addr ≤ a ∧ a < p.addr + p.bytes.length)
     | some (.call _ n args r _, ws) => ws.any (fun w => w.1 == 0 && w.2.1 == a) ||
-        (match os.maps n args r with | some (b, len) => decide (b ≤ a ∧ a < b + len ∧ os.persistent a = false) | none => false)
+           (match os.maps n args r with
+             | some (b, len) => decide (b ≤ a ∧ a < b + len ∧ os.persistent a = false) | none => false)
     | some (.exec _ rip, ws) => match img.code rip with
       | some (.mac ..) => false
       | some (.lfence) => true
@@ -218,7 +220,8 @@ def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
   peek l := match l with
     | some (.sampled (.mem _) _, _) | some (.sampled (.stale _) _, _) => true
     | _ => false
-/-- Refinement on S: every run from the start along which the outside keeps what it was given (`OutsideKeeps`) shows the visible steps of an ideal run that ends in the run's. -/
+/-- Refinement on S: every run from the start along which the outside keeps what it was given (`OutsideKeeps`) shows the
+visible steps of an ideal run that ends in the run's. -/
 def RefinesIdealS (img : SImage) (os : Os) (hw : SHw) : Prop :=
   (implS img os hw).Lawful ∧ ∀ tr s, SRun img os hw (SState.start os) tr s → OutsideKeeps tr img hw hw.confined →
     ∃ t' obs, IdealRun.IRun (implS img os hw) (fun c => ¬ IdealRun.Done (implS img os hw) c t') []
