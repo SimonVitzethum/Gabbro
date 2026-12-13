@@ -77,9 +77,10 @@ def stripText? : Nat → List Char → Option (List Char)
 def wordsOf (line : List Char) : List (List Char) :=
   splitChars (fun ch => ch == ' ' || ch == '\t' || ch == '\r') line
 
-/-- The line is empty or a `declare` line: it belongs to the header. -/
+/-- The line is empty or a `declare` line whose second word is not `=` (so an assignment to a register named `declare` is code, not a declaration): it belongs to the header. -/
 def headerLine (line : List Char) : Bool :=
   match wordsOf line with
+  | w :: r :: _ => w == "declare".toList && !(r == "=".toList)
   | w :: _ => w == "declare".toList
   | [] => true
 
