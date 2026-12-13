@@ -22,10 +22,12 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
             by_cases hex : ∃ a, 2 ^ 32 ≤ a ∧ a % 4096 = 0 ∧ a + args.getD 0 0 ≤ 2 ^ 47 ∧
                 ∀ a' len', (a', len') ∈ mapped → a + args.getD 0 0 ≤ a' ∨ a' + len' ≤ a
             · obtain ⟨a, ha⟩ := hex
-              exact ⟨a, [], rfl, by rw [if_neg h0, if_neg h1, if_pos rfl];
-                exact Or.inl ⟨a, ha, rfl⟩⟩
-            · exact ⟨0, [], rfl, by rw [if_neg h0, if_neg h1, if_pos rfl];
-                exact Or.inr ⟨rfl, hex⟩⟩
+              refine ⟨a, [], rfl, ?_⟩
+              rw [if_neg h0, if_neg h1, if_pos rfl]
+              exact Or.inl ⟨a, ha, rfl⟩
+            · refine ⟨0, [], rfl, ?_⟩
+              rw [if_neg h0, if_neg h1, if_pos rfl]
+              exact Or.inr ⟨rfl, hex⟩
           · by_cases h3 : n = 3
             · exact ⟨0, [], rfl, by rw [if_neg h0, if_neg h1, if_neg h2, if_pos h3]; exact hpos⟩
             · by_cases h5 : n = 5
@@ -419,9 +421,7 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
         t.done = true ∧ (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 := by
     intro code s s' k hstep j t hj
     cases hstep <;>
-      (change ((s.threads j).map fun u => { u with done := true,
-          buf := if j = k then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0,
-          flags := cmpFlags 0 0 }) = some t at hj;
+      (change ((s.threads j).map fun u => { u with done := true, buf := if j = k then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj;
         cases h : s.threads j with
         | none => rw [h] at hj; cases hj
         | some u =>
