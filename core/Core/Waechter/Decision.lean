@@ -100,13 +100,20 @@ private meta def dataDecisionGoals (body : Expr) : Array Expr := runST fun world
     enclosing definition is open and stays free (its cost is the caller's). The exemption
     list (`Table/DataDecisions.lean`) is per goal, not per declaration: only the measured
     goal propositions are skipped, every entry must name an existing declaration, and an
-    entry that frees no closed decision of an audited declaration fails the audit. -/
-private meta def dataDecisionErrors (proofs : Array (Name × Array Expr)) : MetaM (Array String) := do
+    entry that frees no closed decision of an audited declaration fails the audit. The
+    existence part runs only in the full audit (`full`, the `#check_core` path): a subset
+    run (`#check_decisions`) cannot judge declarations of modules it did not load. -/
+private meta def dataDecisionErrors (full : Bool)
+    (proofs : Array (Name × Array Expr)) : MetaM (Array String) := do
   let env ← getEnv
   let mut errors := #[]
-  for (name, _) in dataDecisionAllowlist do
-    unless env.contains name do
-      errors := errors.push s!"data-decision exemption names {name}, which does not exist"
+  if full then
+    let mut named : Std.HashSet Name := {}
+    for (name, _) in dataDecisionAllowlist do
+      if named.contains name then continue
+      named := named.insert name
+      unless env.contains name do
+        errors := errors.push s!"data-decision exemption names {name}, which does not exist"
   let present := proofs.map (·.1)
   let mut exempted : Std.HashSet (Name × UInt64) := {}
   let mut tested : Std.HashMap Expr Bool := {}
@@ -154,7 +161,7 @@ private meta def decisionErrors (proofs : Array (Name × Array Expr)) : MetaM (A
     Batches run in declaration order internally. If a batch refuses a goal, repeat the
     ordered check with the package-wide cache of verdicts (reductions themselves are not
     cached across batches). -/
-public meta def proofErrors (names : Array Name) : MetaM (Array String) := do
+public meta def proofErrors (names : Array Name) (full : Bool := true) : MetaM (Array String) := do
   -- Adjacent names often share a module and a proof style. Interleave the batches
   -- to spread expensive proof families while preserving relative order within each batch.
   let batchCount := 12
@@ -167,7 +174,7 @@ public meta def proofErrors (names : Array Name) : MetaM (Array String) := do
     let env ← getEnv
     let dataProofs := names.filterMap fun n =>
       ((env.find? n).bind fun info => info.value? true).map fun body => (n, dataDecisionGoals body)
-    let refused := !(← decisionErrors proofs).isEmpty || !(← dataDecisionErrors dataProofs).isEmpty
+    let refused := !(← decisionErrors proofs).isEmpty || !(← dataDecisionErrors full dataProofs).isEmpty
     return (errors, proofs, dataProofs, refused)
   let mut declarationErrors := #[]
   let mut proofs := #[]
@@ -182,7 +189,7 @@ public meta def proofErrors (names : Array Name) : MetaM (Array String) := do
   if refused then
     let ordered := proofs.qsort fun (left, _) (right, _) => Name.lt left right
     let orderedData := dataProofs.qsort fun (left, _) (right, _) => Name.lt left right
-    return declarationErrors ++ (← decisionErrors ordered) ++ (← dataDecisionErrors orderedData)
+    return declarationErrors ++ (← decisionErrors ordered) ++ (← dataDecisionErrors full orderedData)
   return declarationErrors
 
 end Gabbro.Core.Waechter
