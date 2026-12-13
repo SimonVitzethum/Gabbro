@@ -32,11 +32,11 @@ private meta def istAussagenTypSyn : Expr → Bool
 /-- Proposition test with bounded cost: the syntactic shape first (no heartbeat cost), then
     the elaborator test only for types within the depth bound — equation-stated fields such as
     `lesen none = none` hide there. The test is an option: `none` when it cannot decide within its
-    bound (type deeper than 2000, or the elaborator test fails). Callers turn `none` into a
+    bound (type deeper than 200, or the elaborator test fails). Callers turn `none` into a
     finding; a too-deep type is never silently treated as a non-proposition. -/
 private meta def istPropTyp (type : Expr) : MetaM (Option Bool) := do
   if istAussagenTypSyn type then return some true
-  if type.approxDepth.toNat > 2000 then return none
+  if type.approxDepth.toNat > 200 then return none
   tryCatchRuntimeEx (some <$> isProp type) fun _ => return none
 
 /-- Every constant any Core proof (`theorem`) refers to. A Prop-valued field or an unnamed
@@ -67,6 +67,25 @@ private meta def strukturFeldTypen (env : Environment) (s : Name) :
       out := out.push (decl.userName, decl.type)
     return out
 
+/-- The fields of a structure with the verdict of the proposition test on each, taken inside the
+    constructor's telescope so that a field type mentioning the parameters or earlier fields is tested in a
+    context that binds them. -/
+private meta def strukturFeldUrteile (env : Environment) (s : Name) :
+    MetaM (Array (Name × Option Bool)) := do
+  let some (.inductInfo ival) := env.find? s
+    | throwError "not an inductive type"
+  unless ival.ctors.length == 1 do throwError "not a single-constructor type"
+  let some (.ctorInfo cval) := env.find? ival.ctors[0]!
+    | throwError "missing constructor"
+  forallTelescope cval.type fun xs _ => do
+    let mut out := #[]
+    for i in [ival.numParams:xs.size] do
+      let decl ← xs[i]!.fvarId!.getDecl
+      let t := decl.type
+      let urteil ← if enthaeltPropFunktion t then pure (some true) else istPropTyp t
+      out := out.push (decl.userName, urteil)
+    return out
+
 /-- Scan one structure for Prop-valued fields, with its own heartbeat budget. `grund` names why
     the structure is in scope. -/
 private meta def strukturScan (env : Environment) (erlaubt : Std.HashSet (Name × Name))
@@ -74,8 +93,7 @@ private meta def strukturScan (env : Environment) (erlaubt : Std.HashSet (Name �
   tryCatchRuntimeEx
     (Core.withCurrHeartbeats do
         let mut found : Array String := #[]
-        for (f, t) in (← strukturFeldTypen env s) do
-          let propWertig ← if enthaeltPropFunktion t then pure (some true) else istPropTyp t
+        for (f, propWertig) in (← strukturFeldUrteile env s) do
           match propWertig with
           | none =>
             found := found.push
