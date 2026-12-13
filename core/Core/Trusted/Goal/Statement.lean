@@ -38,23 +38,25 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     faults on hardware that faults, over A and on S; an infinite fair run of A with a context that has started
     and not ended, eventually free of faults, register faults and crashes; an infinite run of A fair with a
     bound and a started context of a domain with a declared share, eventually free of crashes, faults and
-    register faults; fair chains of executions in B, strongly and with a bound, with a context of the program
-    that acted and has not ended (of a domain with a share), eventually free of faults, glitches and crashes
-    along the chain; fair infinite runs on S, strongly and with
-    a bound, with a thread that has not exited (of a domain with a share); a program with sequentially
+    register faults; fair chains of executions in B, strongly and with a bound, with a context of the program that has
+    started (whether or not it has acted) and has not ended, of a domain with a share in the bounded case, eventually
+    free of faults, glitches and crashes along the chain; fair infinite runs on S, strongly and with a bound, with a
+    thread that has not exited (of a domain with a share in the bounded case); a program with sequentially
     consistent atomics and no clock with an execution in B in which the outside writes no memory, and one on
     multi-copy atomic hardware in which the outside writes; two
     different admitted hardware choices of the same kinds; accepted programs linked by dual sessions over a
     ranked wiring, with a fair system run of A that no link breaks, an intact system execution of B, a
     system run on S over links that go up with a thread that has not exited, and a run of A that asked and
-    received an answer with no outside grant or share (the backward premise of running on S as meant). Every kind of event of S and every marked operation occurs in a run
-    of an accepted program's code on S along which the operating system maps fresh memory and the outside
-    writes only what it was given (`S.Runs`), every kind of transient step runs there (it fits where the
-    thread stands, it is not squashed) but a faulting division (where it would fit, the division faults for
-    real, which no run of an accepted program on S does: S could not realise the trap on A; deeper in a run,
-    behind a mispredicted check, a division by zero does run transiently), every kind of source gives a sampled or transiently loaded word, and
-    every kind of observation is seen but a host read (an accepted program's call makes the host read no
-    memory: A sends none with an output) and a trap; and so does an output, and an output that is no declared
+    received an answer with no outside grant or share (the backward premise of running on S as meant), premise witnesses for
+    the three group-extension conjuncts (a waiting group, after the last loss or crash on A, crash-free on B and on S).
+    Every kind of event of S and every marked operation occurs in an `S.Runs` run of an accepted program (the host maps
+    fresh memory, the outside writes only what it was given), every kind of transient step runs there (its head choice
+    fits where the thread stands, so that choice is not squashed) but a faulting division (where it would fit, the
+    division faults for real, which no run of an accepted program on S does: S could not realise the trap on A; deeper
+    in a run a division by zero does run transiently, as a sampled zero word at a division, which no architectural
+    division of an accepted program produces), every kind of source gives a sampled or transiently loaded word, and every
+    kind of observation is seen but a host read (an accepted program's call makes the host read no memory: A sends none
+    with an output) and a trap; and so does an output, and an output that is no declared
     release and sends data above the lowest label (under a contract whose output path is blind,
     `S.SysIO.blind`), so the clearances of channels are not vacuous on S. The legs listed here that a program can break are each broken by some refused program: each
     guarantee of A (`AList`) and of B (`BList`) but those that hold by the construction of the machines
@@ -66,13 +68,12 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     meet that choose differently on a history both reach; well-formed declarations and a host contract of the catalogue; progress on a fair run of A and in B and continuing on A; sequential
     consistency; determinism over A and over B; the probabilistic guarantees, shares, effects, flows and current answers and masked
     faults over A and B (portability holds by the construction of A and B: a run of code that reads no clock
-    depends on no field of the hardware that the premise leaves free, so no program breaks it); site reaching over A and over B; the entry, boundedness and closedness legs, the device tail and the text leg, each broken by a refused well-formed text (the text leg by a text that does not strip); the definitional conjuncts (the unconditional elaboration and site-map pinning and the unconditional `Splits` of the rules) carry no program refuter, and pinning the rules' templates to reference rules is M0.2; every refuter here is over a well-formed text except the `DeclsWellFormed` refuter and the text-leg refuter; the `WaitsOn`/`StuckOn`
+    depends on no field of the hardware that the premise leaves free, so no program breaks it); site reaching over A and over B; the entry, boundedness and closedness legs, the device tail and the text leg, each broken by a refused well-formed text (the text leg by a text that does not strip); durable mappability on S, broken by a refused well-formed text that declares an empty durable region; the definitional conjuncts (the unconditional elaboration and site-map pinning, the unconditional `Splits` of the rules and the image length bound, which depends on the rules' templates rather than on a text alone) carry no program refuter, and pinning the rules' templates to reference rules is M0.2; every refuter here is over a well-formed text except the `DeclsWellFormed` refuter and the text-leg refuter; the `WaitsOn`/`StuckOn`
     extension conjuncts are sub-conjuncts of the system legs and are refuted with them; an accepted program with a secret above a level that sends at that level
     with its time, over A and over B, so noninterference speaks of programs that hold secrets; the systems of linked programs, among them one whose links respect labels and
-    deliver a message, over A and over B; and running on S as meant. The refinement of the ideal run has
-    satisfiable premises: an accepted program has a run that takes a unit of two steps (its context inside the
-    unit between them) and ends where no
-    context is inside a unit, over A and in B, and on S one on hardware that samples, with a sample of a
+    deliver a message, over A and over B; and running on S as meant. The refinement of the ideal run has satisfiable
+    premises: an accepted program has a run that takes a unit of two steps (its context inside the unit between them)
+    and ends where no context is inside a unit, over A and in B, and on S one on hardware that samples, with a sample of a
     register taken inside a unit of its thread, between an invisible step of it and the next. Each declared
     probabilistic bound has satisfiable premises that are not met trivially, over A and in B, under an adversary
     that lets each random answer arrive once per ask: an accepted program declares a bound on ending above
@@ -91,8 +92,8 @@ def ProbOnly (d : Decl) (k : Nat) : Prop :=
     reference step is taken, and every kind of event of a code run of A occurs, in some run of an accepted
     program on A, and every kind of event occurs in some execution of an accepted program in B, a fault of a
     register aside (every program selects row 7, reliable compute); every kind of
-    transient choice occurs in a transient run that takes its whole script, over A and in B; on S a fault of a
-    register and a fault of a division aside: S assumes reliable registers, and a division of an accepted program
+    transient choice occurs in a transient run that takes its whole script, over A and in B; on S a fault of a register,
+    a fault of a division and a trap aside: S assumes reliable registers, and a division of an accepted program
     never faults (S could not realise it on A). -/
 def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, M.accepts p) ∧
@@ -162,6 +163,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (∀ t k (i : Nat) (s : S.SState), k < ps.length → (trs t k)[i]? ≠ some (s, S.SEv.crash)) ∧
     (∀ t, ∀ l ∈ w, ∀ e ∈ l.ends, ∀ i v, S.SendsOn (M.simage (ps.getD e.1 "")) (trs t e.1) i e.2.1 v →
       ∃ t', (dlvs t' e.1 i).isSome)) ∧
+  M.WaitsGroupWitnessA ∧ M.WaitsGroupWitnessB ∧ M.WaitsGroupWitnessS ∧
   (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.crashes = false ∧ h.cpuFaults = false ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     0 < k ∧ BoundedFairRun (M.code p) (M.decl p) h k state label ∧ (∃ N', ∀ m, N' ≤ m → label m ≠ some (.env .crash)) ∧
     (∀ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ ∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧ (state i).ref.started c = true ∧
@@ -285,6 +287,9 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     ¬ SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
     ¬ SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p)
       (deviceCtx p) s) ∧
+  (∃ p h s, M.accepts p ∧ M.rowsHold p h ∧ s < (sitesOf p).length ∧
+    SiteReached (M.step p h) (M.init p) (M.siteOf p) (deviceCtx p) s ∧
+    SiteReachedB (M.execsB p h) (M.code p) h (M.decl p).outside (M.siteOf p) (deviceCtx p) s) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ M.EntryBound p) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ Code.Bounded (M.code p)) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ Code.Closed (M.elaborate p)) ∧
@@ -292,6 +297,7 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ (∀ pc t, pc < deviceBaseOfText p → (M.code p).instr pc = some (.jump t) → t < deviceBaseOfText p)) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ (∀ pc r t, pc < deviceBaseOfText p → (M.code p).instr pc = some (.branch r t) → t < deviceBaseOfText p)) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ (∀ pc i, pc + 1 = deviceBaseOfText p → (M.code p).instr pc = some i → (∃ t, i = .jump t) ∨ i = .stop)) ∧
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ durableMappableS p) ∧
   (∃ p, ¬ M.accepts p ∧ (stripText? 0 p.toList) = none) ∧
   (∀ p, M.accepts p → ∃ h, M.rowsHold p h) ∧
   (∀ p, M.accepts p → ∃ hw os, M.hwOkS p hw ∧ S.OsOk (M.scontract p) os) ∧
@@ -300,16 +306,20 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     (∀ c d cap a, (M.decl p).outside c = true → Step.grant c d cap a ∉ emitted CEv.emit es) ∧
     (∀ c d cap, (M.decl p).outside c = true → Step.share c d cap ∉ emitted CEv.emit es)) ∧
   (∃ p h c n pr r, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
-    A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧
+    (pr : ℚ) < (r : ℚ) ∧ A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧
     (∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs)) ∧
     ∃ k, 0 < probOf (M.decl p) (M.init p) A (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p) c n (beforeHw hh)) k ∧
       probOf (M.decl p) (M.init p) A (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p) c n (beforeHw hh)) k < 1) ∧
   (∃ p h c, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).terminates c = true ∧
     A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧
-    ∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs)) ∧
+    ∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs) ∧
+    (∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probOf (M.decl p) (M.init p) A
+      (fun hh => StepsWithoutEnd (M.code p) (M.decl p) h (M.init p) c n (beforeHw hh)) k ≤ ε)) ∧
   (∃ p h c b, ∃ A : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).expected c = some b ∧
     A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧
-    ∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs)) ∧
+    ∃ hs, Reached (M.decl p) (M.init p) A hs ∧ 0 < actsCount c (beforeHw hs) ∧
+    ∃ k, 0 < expOf (M.decl p) (M.init p) A (fun hh => (actsCount c (beforeHw hh) : ℚ)) k [] ∧
+      expOf (M.decl p) (M.init p) A (fun hh => (actsCount c (beforeHw hh) : ℚ)) k [] ≤ b) ∧
   (∃ p h q pr r ℓ, ∃ A A' : Adversary, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
     (M.decl p).random q = [] ∧
     A.Valid (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAsk (M.decl p) (M.init p) ∧ A.Blind (M.code p) (M.decl p) h (M.init p) ℓ ∧
@@ -325,16 +335,20 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
       hs.length = hs'.length ∧ firstAnswer q (beforeHw hs) = some a ∧ firstAnswer q (beforeHw hs') = some a' ∧
       a ≠ a' ∧ answersBut q (beforeHw hs) = answersBut q (beforeHw hs') ∧ advView (M.decl p) h (beforeHw hs) ≠ advView (M.decl p) h (beforeHw hs')) ∧
   (∃ p h c n pr r, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
-    A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
+    (pr : ℚ) < (r : ℚ) ∧ A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
     (∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c) ∧
     ∃ k, 0 < probB (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h) (M.decl p).outside (M.initDom p) c n (beforeHwB hh)) k ∧
       probB (M.decl p) (M.initDom p) A (fun hh => StepsWithoutEndB (M.execsB p h) (M.decl p).outside (M.initDom p) c n (beforeHwB hh)) k < 1) ∧
   (∃ p h c, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).terminates c = true ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
-    ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c) ∧
+    ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c ∧
+    (∀ ε : ℚ, 0 < ε → ∃ n, ∀ k, probB (M.decl p) (M.initDom p) A
+      (fun hh => StepsWithoutEndB (M.execsB p h) (M.decl p).outside (M.initDom p) c n (beforeHwB hh)) k ≤ ε)) ∧
   (∃ p h c b, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).expected c = some b ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧
-    ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c) ∧
+    ∃ hs, ReachedB (M.decl p) (M.initDom p) A hs ∧ 0 < (lastExec (M.initDom p) (beforeHwB hs)).actsOf c ∧
+    ∃ k, 0 < expB (M.decl p) (M.initDom p) A (fun hh => ((lastExec (M.initDom p) (beforeHwB hh)).actsOf c : ℚ)) k ∧
+      expB (M.decl p) (M.initDom p) A (fun hh => ((lastExec (M.initDom p) (beforeHwB hh)).actsOf c : ℚ)) k ≤ b) ∧
   (∃ p h q pr r ℓ, ∃ A A' : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).privacy q = some (pr, r) ∧
     (M.decl p).random q = [] ∧
     A.Valid (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAsk (M.decl p) (M.initDom p) ∧ A.Blind (M.execsB p h) (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
@@ -358,15 +372,19 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     S.BlindS (M.simage p) os hw ℓ A' A' ∧ S.BlindS (M.simage p) os hw ℓ A A' ∧
     ∃ h, S.ReachedS (M.simage p) os hw A h ∧ S.ReachedS (M.simage p) os hw A' h ∧ A h ≠ A' h) ∧
   (∃ p os hw c n pr r, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    (c, n, pr, r) ∈ (M.simage p).decl.ends ∧ 0 < pr ∧ S.ValidS (M.simage p) os hw A ∧
+    (c, n, pr, r) ∈ (M.simage p).decl.ends ∧ 0 < pr ∧ (pr : ℚ) < (r : ℚ) ∧ S.ValidS (M.simage p) os hw A ∧
     ∃ m, 0 < S.probS (M.simage p) os hw A (fun h => S.WithoutEndS (M.simage p) os c n (S.beforeHwS h)) m ∧
       S.probS (M.simage p) os hw A (fun h => S.WithoutEndS (M.simage p) os c n (S.beforeHwS h)) m < 1) ∧
   (∃ p os hw c, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (M.simage p).decl.terminates c = true ∧ S.ValidS (M.simage p) os hw A ∧
-    ∃ h, S.ReachedS (M.simage p) os hw A h ∧ 0 < S.stepsOfS (M.simage p) os c (S.beforeHwS h)) ∧
+    ∃ h, S.ReachedS (M.simage p) os hw A h ∧ 0 < S.stepsOfS (M.simage p) os c (S.beforeHwS h) ∧
+    (∀ ε : ℚ, 0 < ε → ∃ n, ∀ m, S.probS (M.simage p) os hw A
+      (fun hh => S.WithoutEndS (M.simage p) os c n (S.beforeHwS hh)) m ≤ ε)) ∧
   (∃ p os hw c b, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (M.simage p).decl.expected c = some b ∧ S.ValidS (M.simage p) os hw A ∧
-    ∃ h, S.ReachedS (M.simage p) os hw A h ∧ 0 < S.stepsOfS (M.simage p) os c (S.beforeHwS h)) ∧
+    ∃ h, S.ReachedS (M.simage p) os hw A h ∧ 0 < S.stepsOfS (M.simage p) os c (S.beforeHwS h) ∧
+    ∃ m, 0 < S.expS (M.simage p) os hw A (fun hh => (S.stepsOfS (M.simage p) os c (S.beforeHwS hh) : ℚ)) m ∧
+      S.expS (M.simage p) os hw A (fun hh => (S.stepsOfS (M.simage p) os c (S.beforeHwS hh) : ℚ)) m ≤ b) ∧
   (∃ p os hw q pr r ℓ, ∃ A A' : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (M.simage p).decl.privacy q = some (pr, r) ∧ (M.simage p).decl.random q = [] ∧
     S.ValidS (M.simage p) os hw A ∧ S.ValidS (M.simage p) os hw A' ∧ S.NeighbourS (M.simage p) q A A' ∧
