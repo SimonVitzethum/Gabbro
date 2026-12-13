@@ -173,14 +173,10 @@ def privPayload (decl : Decl) : Option CEv → Option Nat
   | some (.env (.recv _ m)) => if decl.random m.qid = [] ∧ (decl.privacy m.qid).isSome then some m.payload else none
   | _ => none
 
-open Classical in
-/-- The time a state shows the observer at level `ℓ`: the durations of its timeline ticks charged, at their
-    tick, to a domain of the observer when every domain of the observer that occurs among those ticks is
-    time-partitioned, else the wall time. -/
+/-- The time a state shows an outside observer: the wall time of its timeline, since outside
+    observations are timed by the wall clock, at every level. -/
 noncomputable def obsTimeA (decl : Decl) (hw : Hw) (ℓ : Nat) (u : CSys) : Nat :=
-  if ∀ p ∈ u.timeline, Flows (decl.level p.2.1) ℓ → hw.isolated p.2.1 = true then
-    ((u.timeline.filter fun p => Flows (decl.level p.2.1) ℓ).map fun p => p.2.2).sum
-  else hw.wall u.wallTimeline
+  hw.wall u.wallTimeline
 
 /-- The contexts that can act after each prefix of the history, with the time the observer at `ℓ` sees
     there: what every scheduler sees, since it never runs a context that cannot act. -/
@@ -258,11 +254,6 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Na
     (∀ c, decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ k,
       probOf decl u₀ A (fun h => StepsWithoutEnd code decl hw u₀ c n (beforeHw h)) k ≤ ε) ∧
     (∀ c b, decl.expected c = some b → ∀ k, expOf decl u₀ A (fun h => (actsCount c (beforeHw h) : ℚ)) k [] ≤ b) ∧
-    (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ ℓ → A'.Valid code decl hw u₀ → A'.OncePerAsk decl u₀ →
-      A'.Blind code decl hw u₀ ℓ →
-      Neighbour u₀ q A A' → ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat → Prop),
-        probOf decl u₀ A (fun h => T (sendsOf h, sendTimes hw h)) k ≤
-          (p : ℚ) / r * probOf decl u₀ A' (fun h => T (sendsOf h, sendTimes hw h)) k) ∧
     (∀ q p r A', decl.privacy q = some (p, r) → A.Blind code decl hw u₀ ℓ → A'.Valid code decl hw u₀ → A'.OncePerAsk decl u₀ →
       A'.Blind code decl hw u₀ ℓ → Neighbour u₀ q A A' →
       ∀ k (T : List (Ctx × Nat × Nat × Nat) × List Nat × List ((Nat → Option Nat) × Nat) ×
