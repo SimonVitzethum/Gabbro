@@ -314,7 +314,8 @@ theorem visCount_filter_aux {h : Hw} :
   | [], _, _, .nil _ => rfl
   | l :: ls, _, _, .cons _ hrest => by
       have ih := visCount_filter_aux ls hrest
-      have hmid : ∀ (x : CSys) (y : Option (CEv × Bool)), (impl M0 p0 h).mid x y = none :=
+      have hmid : ∀ (x : CSys) (y : Option (impl M0 p0 h).Label),
+          (impl M0 p0 h).mid x y = none :=
         fun x y => rfl
       have hbeq : ((none : Option Nat) == some 0) = false := rfl
       simp only [hmid, hbeq]
