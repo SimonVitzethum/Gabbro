@@ -35,6 +35,7 @@ public import Core.Trusted.Properties2
 public import Core.Trusted.Proofs.Ref.NonEmptyPinned
 public import Core.Trusted.Proofs.Ref.NonEmpty
 public import Core.Trusted.Proofs.Ref.NonEmpty2
+public import Core.Trusted.Proofs.Ref.Satisfiable.BaseCore
 public import Core.Trusted.Proofs.Ref.Satisfiable.Base
 public import Core.Trusted.Proofs.Ref.Satisfiable.Lock
 public import Core.Trusted.Proofs.Ref.Satisfiable.Secret
@@ -262,6 +263,7 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.Assemble
 public import Core.Trusted.Proofs.Axiomatic.Extra.WitSimple
 public import Core.Trusted.Proofs.Axiomatic.Extra.Cell
 public import Core.Trusted.Proofs.Axiomatic.Extra.WitCell
+public import Core.Trusted.Proofs.Axiomatic.Extra.PassCore
 public import Core.Trusted.Proofs.Axiomatic.Extra.Pass
 public import Core.Trusted.Proofs.Axiomatic.Extra.Lock
 public import Core.Trusted.Proofs.Axiomatic.Extra.Erase

@@ -195,7 +195,7 @@ theorem waiting_pollAsked_erfuellbar :
     (by intro h; cases h) rfl
     List.mem_cons_self (List.mem_cons_of_mem _ List.mem_cons_self) rfl rfl rfl
     ⟨⟨1, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩, rfl, rfl, rfl,
-      by show (0 : Nat) < 1; omega⟩ rfl rfl rfl List.mem_cons_self (by decide) ?_
+      by show (0 : Nat) < 1; omega⟩ rfl rfl rfl List.mem_cons_self (show (1 : Nat) < 2 by omega) ?_
   intro k msg hk _
   have hk' : ([(1, ⟨7, 0, 0⟩)] : List (Ctx × Msg))[k]? = some (1, msg) := hk
   cases k with
