@@ -30,6 +30,26 @@ theorem Path.inv {M : Impl} {P : M.State → Option M.Label → Prop} {s ls t} (
   | nil => exact Or.inl ⟨rfl, rfl⟩
   | cons hs hp rest => exact Or.inr ⟨_, _, _, rfl, hs, hp, rest⟩
 
+/-- A counted path is a path for the same step condition. -/
+theorem UnitPath.path {M : Impl} {c : Nat} {P : M.State → Option M.Label → Prop} :
+    ∀ {s ls t n}, UnitPath M c P s ls t n → Path M P s ls t
+  | _, _, _, _, .nil s => .nil s
+  | _, _, _, _, .cons hs hp rest => .cons hs hp rest.path
+
+/-- Without mid steps the count along a path is the number of its visible labels (the old condition). -/
+theorem UnitPath.count_eq_filter_length {M : Impl} {c : Nat}
+    {P : M.State → Option M.Label → Prop} (hmid : ∀ a l, M.mid a l = none)
+    {s : M.State} {ls : List (Option M.Label)} {t : M.State} {n : Nat}
+    (h : UnitPath M c P s ls t n) : n = (ls.filter M.visible).length := by
+  induction h with
+  | nil => rfl
+  | cons hs hp rest ih =>
+      rename_i s' u' t' l' ls' n'
+      have hb : ∀ a x, (M.mid a x == some c) = false := fun a x => by rw [hmid]; rfl
+      cases hv : M.visible l' <;>
+        simp only [hv, hb, Bool.not_false, Bool.and_true, Bool.false_and, List.filter_cons,
+          ↓reduceIte, List.length_cons, ih, Nat.add_zero]
+
 /-- Inversion of an ideal step. -/
 theorem IStep.inv {M : Impl} {k s o t} (h : IStep M k s o t) :
     (∃ (c : Nat) (ls : List (Option M.Label)), k = some c ∧ o = ls.filter M.shown ∧ IsUnit M c s ls t) ∨
@@ -56,8 +76,8 @@ theorem IStep.sound {M : Impl} {k s o t} (h : IStep M k s o t) :
     ∃ ls, Path M (fun _ _ => True) s ls t ∧ ls.filter M.shown = o := by
   cases h with
   | unit hu =>
-      obtain ⟨hp, _, _, _⟩ := hu
-      exact ⟨_, Path.mono (fun _ _ _ => trivial) hp, rfl⟩
+      obtain ⟨_, ⟨n, hp, _⟩, _⟩ := hu
+      exact ⟨_, Path.mono (fun _ _ _ => trivial) hp.path, rfl⟩
   | env hs _ => exact ⟨_, .cons hs trivial (.nil _), rfl⟩
 
 /-- Every ideal run is a run of the implementation with the same shown labels. -/
@@ -69,9 +89,10 @@ theorem IRun.sound {M : Impl} {E : Nat → Prop} : ∀ {susp s obs t}, IRun M E 
       obtain ⟨ms, hq, hos⟩ := IRun.sound rest
       refine ⟨ls ++ ms, Path.append hp hq, ?_⟩
       rw [List.filter_append, ho, hos]
-  | _, _, _, _, .part hp _ _ _ rest => by
+  | _, _, _, _, .part hp _ _ rest => by
+      obtain ⟨n, hu, _⟩ := hp
       obtain ⟨ms, hq, hos⟩ := IRun.sound rest
-      refine ⟨_ ++ ms, Path.append (Path.mono (fun _ _ _ => trivial) hp) hq, ?_⟩
+      refine ⟨_ ++ ms, Path.append (Path.mono (fun _ _ _ => trivial) hu.path) hq, ?_⟩
       rw [List.filter_append, hos]
 
 /-- Every label of a path is the label of a step. -/
@@ -108,7 +129,7 @@ theorem IRun.susp_nil {M : Impl} {E : Nat → Prop} (hE : ∀ c, ¬ E c)
         rfl
       rw [hkeep] at ih
       exact ih
-  | _, _, _, _, .part _ _ _ _ rest => by
+  | _, _, _, _, .part _ _ _ rest => by
       have ih := IRun.susp_nil hE hr rest
       exact absurd ih (List.cons_ne_nil _ _)
 
@@ -144,11 +165,12 @@ abbrev hoistMachine : Impl where
 
 /-- The hoist machine is lawful: its equivalence is equality and it never forces or ends. -/
 theorem hoistMachine_lawful : hoistMachine.Lawful := by
-  refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_, ?_⟩
   · intro a b c h hd l u hs ha; cases h; exact hd l u hs ha
   · intro a b l h u hs; cases h; exact ⟨l, u, rfl, hs, rfl, rfl⟩
   · intro l c h; cases h
   · intro l h; cases h
+  · intro s l c h; cases h
 
 /-- Satisfiable: the lawful bundle holds, witnessed by the hoist machine. -/
 theorem lawful_erfuellbar : ∃ M : Impl, M.Lawful := ⟨hoistMachine, hoistMachine_lawful⟩
