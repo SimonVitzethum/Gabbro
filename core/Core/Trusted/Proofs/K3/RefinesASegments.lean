@@ -313,9 +313,10 @@ theorem susp_zero_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
       have hu2 : P0Inv u := (path_p0_class hf hc hpath hu).1
       exact susp_zero_aux hf hc rest h0mem hu2
         (fun l hl => hmem l (List.mem_append_right o hl)) hE0 hdone
-  | susp, s, _, t', .part hp hvc hne hcnot rest => by
+  | susp, s, _, t', .part hunits hne hcnot rest => by
       intro hsusp hu hmem hE0 hdone
       rename_i c u ls os
+      obtain ⟨n, hup, -⟩ := hunits
       have hrel : ∀ d, Releases (impl M0 p0 h) d (ls.filter (impl M0 p0 h).shown) = false :=
         fun d => releases_false (fun l hl => hmem l (List.mem_append_left os hl)) d
       have hfilter : susp.filter
@@ -330,7 +331,7 @@ theorem susp_zero_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
         rw [hfilter]
         exact hsusp
       have hu2 : P0Inv u :=
-        (path_p0_class hf hc (Path.mono (fun _ _ _ => True.intro) hp) hu).1
+        (path_p0_class hf hc (Path.mono (fun _ _ _ => True.intro) hup.path) hu).1
       exact susp_zero_aux hf hc rest h0mem hu2
         (fun l hl => hmem l (List.mem_append_right (ls.filter (impl M0 p0 h).shown) hl))
         hE0 hdone

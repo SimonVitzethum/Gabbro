@@ -306,34 +306,14 @@ theorem hoist_perm {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b) :
   | probe' _ _ _ _ _ _ _ _ => exact List.Perm.append_left _ (List.Perm.swap _ _ _)
   | trans _ _ ih1 ih2 => exact List.Perm.trans ih1 ih2
 
-/-- The visible count of a unit path at `p0` is the number of visible labels on it (the middle
-    step field of machine A is constantly `none`). -/
-theorem visCount_filter_aux {h : Hw} :
-    ∀ (ls : List (Option (impl M0 p0 h).Label)) {s : CSys} {n : Nat},
-    VisCount (impl M0 p0 h) 0 s ls n → n = (ls.filter (impl M0 p0 h).visible).length
-  | [], _, _, .nil _ => rfl
-  | l :: ls, _, _, .cons _ hrest => by
-      have ih := visCount_filter_aux ls hrest
-      have hmid : ∀ (x : (impl M0 p0 h).State) (y : Option (impl M0 p0 h).Label),
-          (impl M0 p0 h).mid x y = none :=
-        fun x y => rfl
-      have hbeq : ((none : Option Nat) == some 0) = false := rfl
-      cases hvis : (impl M0 p0 h).visible l with
-      | true =>
-        rw [hmid, hbeq]
-        simp only [Bool.true_and, Bool.not_false, ↓reduceIte, List.filter_cons, hvis,
-          ↓reduceIte, List.length_cons, ih]
-      | false =>
-        rw [hmid, hbeq]
-        simp only [Bool.false_and, ↓reduceIte, List.filter_cons, hvis,
-          Bool.false_eq_true, ↓reduceIte, ih, Nat.add_zero]
-
-/-- The visible count of a unit path at `p0` is the number of visible labels on it (the middle
-    step field of machine A is constantly `none`). -/
-theorem visCount_filter {h : Hw} {s : CSys} {ls : List (Option (impl M0 p0 h).Label)}
-    {n : Nat} (hv : VisCount (impl M0 p0 h) 0 s ls n) :
+/-- The count of a unit path at `p0` is the number of visible labels on it (the middle step
+    field of machine A is constantly `none`). -/
+theorem unitPath_filter {h : Hw} {c : Nat}
+    {P : (impl M0 p0 h).State → Option (impl M0 p0 h).Label → Prop}
+    {s t : (impl M0 p0 h).State} {ls : List (Option (impl M0 p0 h).Label)} {n : Nat}
+    (hv : UnitPath (impl M0 p0 h) c P s ls t n) :
     n = (ls.filter (impl M0 p0 h).visible).length :=
-  visCount_filter_aux ls hv
+  UnitPath.count_eq_filter_length (fun a l => impl_mid_form) hv
 
 /-- At program counter `0` of an invariant state, context `0` is at the end of a unit: its only
     step there is the visible send. -/
