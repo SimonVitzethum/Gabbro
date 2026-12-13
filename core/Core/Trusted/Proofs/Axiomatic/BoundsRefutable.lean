@@ -106,7 +106,7 @@ theorem holdWithin_refutable : ∃ x holdLimit, ¬ HoldWithin x holdLimit := by
       rcases hm with h1 | h1 <;> cases h1
     exact ⟨⟨_, _, rfl, domainAt_plain hsw hsp 0 0, domainAt_plain hsw hsp 0 1⟩, Nat.zero_lt_one,
       noCrashBetween_ofList rfl, fun j hj1 hj2 => by omega⟩)
-  have h1 : xHold.durAt 1 = 5 := rfl
+  have h1 : (xHold.event 1).elim 0 Ev.archDuration = 5 := rfl
   simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h1] at hw
   omega
 

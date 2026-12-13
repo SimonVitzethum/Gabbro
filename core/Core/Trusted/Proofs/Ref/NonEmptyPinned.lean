@@ -336,7 +336,7 @@ theorem refSatisfyingRunNonTrivial :
     · exact True.intro
 
 
-/-- A transient run charging its summed duration meets a budget of exactly that duration. -/
+/-- A transient run meets a budget of exactly its summed duration: it charges no architectural time. -/
 theorem budgetsMet_spec : BudgetsMet (fun _ => some 5) (State.empty fun _ => 0) ([.spec 0 0 0 0 0 [] 5] : Run) := by
   intro d b hb j k _ _
   have hb5 : b = 5 := by
@@ -344,7 +344,7 @@ theorem budgetsMet_spec : BudgetsMet (fun _ => some 5) (State.empty fun _ => 0) 
     injection h with h5
     exact h5.symm
   subst hb5
-  have hle : ∀ n, ((State.empty fun _ => 0).after (List.take n ([.spec 0 0 0 0 0 [] 5] : Run))).elapsed d ≤ 5 := by
+  have hle : ∀ n, ((State.empty fun _ => 0).after (List.take n ([.spec 0 0 0 0 0 [] 5] : Run))).archElapsed d ≤ 5 := by
     intro n
     cases n with
     | zero => exact Nat.zero_le 5
@@ -352,14 +352,7 @@ theorem budgetsMet_spec : BudgetsMet (fun _ => some 5) (State.empty fun _ => 0) 
         have ht : List.take (n + 1) ([.spec 0 0 0 0 0 [] 5] : Run) = [.spec 0 0 0 0 0 [] 5] := by
           cases n <;> rfl
         rw [ht]
-        show (upd (fun _ => 0) ((State.empty fun _ => 0).dom 0)
-          ((State.empty fun _ => 0).elapsed ((State.empty fun _ => 0).dom 0) + 5)) d ≤ 5
-        unfold upd
-        by_cases hd : d = (State.empty fun _ => 0).dom 0
-        · rw [if_pos hd]
-          exact Nat.le_refl 5
-        · rw [if_neg hd]
-          exact Nat.zero_le 5
+        exact Nat.zero_le 5
   have hk5 := hle k
   omega
 
