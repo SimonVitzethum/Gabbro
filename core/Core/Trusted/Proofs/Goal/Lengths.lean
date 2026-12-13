@@ -98,7 +98,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     rw [hnone]
     rfl
   refine ⟨M, "declare dataindependent\n", hw, ?_, rfl, rfl, rfl,
-    ⟨5, by rw [hrowsS]; exact List.mem_cons_of_mem _ (List.mem_cons_self _ _), rfl⟩,
+    ⟨5, by rw [hrowsS]; exact List.mem_cons_of_mem _ List.mem_cons_self, rfl⟩,
     ⟨0, 1, by omega, rfl, rfl, by
       show (0 : Nat) % 2 ^ 32 < 1 % 2 ^ 32
       rw [Nat.zero_mod, Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 32 by omega)]
@@ -177,16 +177,14 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
 /-- Every program selects row 7 (`reliableCompute`): its registers and execution units do not fault. -/
 theorem CodeModel.rowsOf_mem_seven (M : CodeModel) (p : String) : 7 ∈ M.rowsOf p := by
   simp only [CodeModel.rowsOf]
-  exact List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
-    (List.mem_append_right _ (List.mem_append_left _ (List.mem_singleton_self 7)))))
+  exact List.mem_append_left _ (List.mem_append_right _ (List.mem_singleton_self 7))
 
 /-- A program that declares no fault envelope also selects row 3 (`reliable`): its memory holds what was
     written. -/
 theorem CodeModel.rowsOf_mem_three (M : CodeModel) (p : String)
     (hf : (M.decl p).faults = none) : 3 ∈ M.rowsOf p := by
   simp only [CodeModel.rowsOf, if_pos hf]
-  exact List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
-    (List.mem_append_right _ (List.mem_append_right _ (List.mem_singleton_self 3)))))
+  exact List.mem_append_right _ (List.mem_singleton_self 3)
 
 /-- `rowsHold` discharges the legs' register-fault premise for every program. -/
 theorem CodeModel.rowsHold_cpuFaults (M : CodeModel) (p : String) (h : Hw)
