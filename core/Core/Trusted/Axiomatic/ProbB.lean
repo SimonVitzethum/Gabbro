@@ -252,7 +252,7 @@ def privPayloadB (decl : Decl) : Ev → Option Nat
 
 /-- The contexts that can act after each prefix of the chain (`EnabledB`), with the time the observer at
     `ℓ` sees there, as A's `enabledSeen`. -/
-def enabledSeenB (E : Execution → Prop) (decl : Decl) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (ℓ : Nat) (dom0 : Ctx → Nat) (h : List Execution) : List ((Ctx → Prop) × Nat) :=
+noncomputable def enabledSeenB (E : Execution → Prop) (decl : Decl) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) (ℓ : Nat) (dom0 : Ctx → Nat) (h : List Execution) : List ((Ctx → Prop) × Nat) :=
   (List.range (h.length + 1)).map fun j => ((fun c => EnabledB E (lastExec dom0 (h.take j)) c), (lastExec dom0 (h.take j)).obsTime wall isolated decl.level ℓ (lastExec dom0 (h.take j)).size)
 
 open Classical in
