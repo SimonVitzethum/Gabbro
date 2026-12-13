@@ -209,9 +209,8 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
             subst hlEq
             exact match rest2 with
             | .nil s hn => by
-              have hu2eq : u2 = ⟨u.ref, u.ctl, upd u.uarch 0 1, u.timeline⟩ :=
-                (implStep_p0_class hf hc hu2 hstepE2).2.2.2.2.1 0 1 rfl
-              have hu2val : u2.uarch 0 = 1 := by
+              have hu2eq := (implStep_p0_class hf hc hu2 hstepE2).2.2.2.2.1 0 1 rfl
+              have hu2val : s.uarch 0 = 1 := by
                 rw [hu2eq]
                 exact updAtSelf _ _ _
               rw [hu2val, hs3uarch0] at huarch
@@ -236,7 +235,10 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                     (([some (noiseLabel 0 1)].filter (impl M0 p0 h).shown) ++
                       (([some (noiseLabel 0 1)].filter (impl M0 p0 h).shown) ++ os3))).filter
                     (impl M0 p0 h).visible).length =
-                    3 + (os3.filter (impl M0 p0 h).visible).length := rfl
+                    3 + (os3.filter (impl M0 p0 h).visible).length := by
+                  simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
+                    hfilterLn, List.length_append, List.length_cons, List.length_nil]
+                  omega
                 have h12 : 3 + (os3.filter (impl M0 p0 h).visible).length = 2 :=
                   hcalc.symm.trans hlen2
                 omega
@@ -261,13 +263,21 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                         (([some sendLabel, some jumpLabel].filter
                           (impl M0 p0 h).shown) ++ os3))).filter
                       (impl M0 p0 h).visible).length =
-                      3 + (os3.filter (impl M0 p0 h).visible).length := rfl
+                      3 + (os3.filter (impl M0 p0 h).visible).length := by
+                  simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
+                    hfilterLn, List.length_append, List.length_cons, List.length_nil]
+                  omega
                   have h12 : 3 + (os3.filter (impl M0 p0 h).visible).length = 2 :=
                     hcalc.symm.trans hlen2
                   omega
             | .part hunits3 hne3 hc3 rest3 => by
               rename_i c3 u3 ls3 os3
               obtain ⟨n, hup, hnle⟩ := hunits3
+              have hu2inv : P0Inv u2 := (implStep_p0_class hf hc hu2 hstepE2).1
+              have hsucc := (implStep_p0_class hf hc hu2 hstepE2).2.2.2.2.1 0 1 rfl
+              have hpcu2 : (u2.ctl 0).pc = 0 := by
+                rw [hsucc]
+                exact hpcu
               have hc03 : c3 = 0 := seg_c0 hf hc hup.path hne3 hu2inv
               subst hc03
               have hvc13 : (ls3.filter (impl M0 p0 h).visible).length ≤ 1 :=
@@ -276,11 +286,6 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   l = some sendLabel ∨ l = some (noiseLabel 0 1) :=
                 fun l hl => hmem l (List.mem_append_right _
                   (List.mem_append_right _ (List.mem_append_left _ hl)))
-              have hsucc := (implStep_p0_class hf hc hu2 hstepE2).2.2.2.2.1 0 1 rfl
-              have hpcu2 : (u2.ctl 0).pc = 0 := by
-                rw [hsucc]
-                exact hpcu
-              have hu2inv : P0Inv u2 := (implStep_p0_class hf hc hu2 hstepE2).1
               rcases seg_cases hf hc hup.path hu2inv hpcu2 hne3 hvc13 hmemSeg3 with
                 ⟨hls3, hpcu3, hu3⟩ | ⟨hls3, hpcu3, hu3⟩
               · subst hls3
@@ -289,7 +294,10 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                     (([some (noiseLabel 0 1)].filter (impl M0 p0 h).shown) ++
                       (([some sendLabel].filter (impl M0 p0 h).shown) ++ os3))).filter
                     (impl M0 p0 h).visible).length =
-                    3 + (os3.filter (impl M0 p0 h).visible).length := rfl
+                    3 + (os3.filter (impl M0 p0 h).visible).length := by
+                  simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
+                    hfilterLn, List.length_append, List.length_cons, List.length_nil]
+                  omega
                 have h12 : 3 + (os3.filter (impl M0 p0 h).visible).length = 2 :=
                   hcalc.symm.trans hlen2
                 omega
@@ -300,7 +308,10 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                       (([some sendLabel, some jumpLabel].filter
                         (impl M0 p0 h).shown) ++ os3))).filter
                     (impl M0 p0 h).visible).length =
-                    3 + (os3.filter (impl M0 p0 h).visible).length := rfl
+                    3 + (os3.filter (impl M0 p0 h).visible).length := by
+                  simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
+                    hfilterLn, List.length_append, List.length_cons, List.length_nil]
+                  omega
                 have h12 : 3 + (os3.filter (impl M0 p0 h).visible).length = 2 :=
                   hcalc.symm.trans hlen2
                 omega
@@ -324,7 +335,10 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   (([some sendLabel, some jumpLabel].filter
                     (impl M0 p0 h).shown) ++ os2)).filter
                   (impl M0 p0 h).visible).length =
-                  2 + (os2.filter (impl M0 p0 h).visible).length := rfl
+                  2 + (os2.filter (impl M0 p0 h).visible).length := by
+                simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
+                  hfilterLn, List.length_append, List.length_cons, List.length_nil]
+                omega
               have h12 : 2 + (os2.filter (impl M0 p0 h).visible).length = 2 :=
                 hcalc.symm.trans hlen2
               have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
@@ -364,7 +378,10 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   (impl M0 p0 h).shown) ++
                 (([some sendLabel].filter (impl M0 p0 h).shown) ++ os2)).filter
                 (impl M0 p0 h).visible).length =
-                2 + (os2.filter (impl M0 p0 h).visible).length := rfl
+                2 + (os2.filter (impl M0 p0 h).visible).length := by
+              simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
+                hfilterLn, List.length_append, List.length_cons, List.length_nil]
+              omega
             have h12 : 2 + (os2.filter (impl M0 p0 h).visible).length = 2 :=
               hcalc.symm.trans hlen2
             have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
@@ -392,7 +409,10 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                 (([some sendLabel, some jumpLabel].filter
                   (impl M0 p0 h).shown) ++ os2)).filter
                 (impl M0 p0 h).visible).length =
-                2 + (os2.filter (impl M0 p0 h).visible).length := rfl
+                2 + (os2.filter (impl M0 p0 h).visible).length := by
+              simp only [List.filter_append, hshownLsLj, hshownLn, hshownLs, hfilterLs,
+                hfilterLn, List.length_append, List.length_cons, List.length_nil]
+              omega
             have h12 : 2 + (os2.filter (impl M0 p0 h).visible).length = 2 :=
               hcalc.symm.trans hlen2
             have hlenOs2 : (os2.filter (impl M0 p0 h).visible).length = 0 := by omega
