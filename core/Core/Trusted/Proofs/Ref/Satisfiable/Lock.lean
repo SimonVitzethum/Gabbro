@@ -38,10 +38,12 @@ theorem lockRun_discipline : LockDiscipline (State.empty fun _ => 0) lockRun := 
   all_goals
     refine And.intro (fun l' r' h => ?_) (And.intro rfl (fun r h => ?_)) <;>
       simp only [Step.apply, State.empty, State.charge, upd, Option.map_some, Option.map_none] at h <;> (repeat' split at h) <;>
+      simp only [Option.map_some, Option.map_none, eq_self_iff_true, and_true] at * <;>
       first
       | omega
       | (cases h <;> omega)
       | (rename_i hh; cases hh)
+      | (rename_i hh; exact absurd True.intro hh)
 
 /-- The lock run keeps every guarantee of A. -/
 theorem lockRun_erfuellbar : ABundle lockDecl hwZero (State.empty fun _ => 0) lockRun := by

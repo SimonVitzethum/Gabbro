@@ -316,9 +316,8 @@ theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
     · cases heq2
     · cases heq2
     · exact absurd hs2 (Nat.ne_of_lt hlt)
-  have hnosp : ∀ s c0 d', xErase.event s = some (.spawn c0 0 d') →
-      ¬ Hb xErase s 2 ∨ xErase.CrashBetween s 2 := by
-    intro s c0 d' hs
+  have hnosp : ∀ s c0 d', xErase.event s = some (.spawn c0 0 d') → ¬ Hb xErase s 2 := by
+    intro s c0 d' hs _
     rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq
   have hdom : xErase.DomainAt 0 2 0 := Or.inr ⟨fun s d' hpo hev => absurd hev (hno s d' hpo), Or.inr ⟨hnosp, rfl⟩⟩
   have hdom1 : xErase.DomainAt 0 1 0 :=
@@ -327,7 +326,7 @@ theorem xErase_viol : ¬ Erasure xErase (fun _ => false) := by
       rcases xErase_cases s _ hev with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨hs2, _⟩
       · cases heq
       · cases heq
-      · omega), Or.inr ⟨fun s c0 d' hs => (by
+      · omega), Or.inr ⟨fun s c0 d' hs _ => (by
       rcases xErase_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
   rcases h.1 2 0 5 rfl 0 hdom 1 hE eWrE none 0 rfl rfl (by show (0 : Nat) < 1; omega) hdom1
     (by omega) with ⟨z, _, _, _, _, h1z, hz2⟩ | ⟨hcr, _⟩

@@ -156,11 +156,11 @@ def Execution.Gives (x : Execution) (c : Ctx) (h : Handle) (s : Nat) : Prop :=
 def Execution.Holds (x : Execution) (c : Ctx) (h : Handle) (i : Nat) : Prop :=
   ∃ s, Hb x s i ∧ x.Gives c h s ∧ ∀ l, Hb x s l → Hb x l i → ¬ x.Loses c h l
 
-/-- Context `c` starts in domain `d` as seen at event `i` in the start of `i`: the last spawn of `c` before `i` in happens-before with no crash between names `d`, or there is none in this start and `d` is its starting domain (a crash puts every context back into the domain it started in, and a spawn before the crash does not carry into the next start). -/
+/-- Context `c` starts in domain `d` as seen at event `i`: the last spawn of `c` before `i` in happens-before names `d`, or there is none and `d` is its starting domain. Happens-before crosses crashes, so a spawn before a crash still names the starting domain after it, as A's `startDom` does; the guarantees that need a spawn of the current start (such as `ExecutionOf`'s) carry their own `CrashBetween` condition, and on executions whose switches are declared every spawn names the starting domain, so the two readings coincide there. -/
 def Execution.StartDomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
-  (∃ s c0, x.event s = some (.spawn c0 c d) ∧ Hb x s i ∧ ¬ x.CrashBetween s i ∧
+  (∃ s c0, x.event s = some (.spawn c0 c d) ∧ Hb x s i ∧
       ∀ t c1 d', x.event t = some (.spawn c1 c d') → Hb x s t → ¬ Hb x t i) ∨
-  ((∀ s c0 d', x.event s = some (.spawn c0 c d') → ¬ Hb x s i ∨ x.CrashBetween s i) ∧ x.domain0 c = d)
+  ((∀ s c0 d', x.event s = some (.spawn c0 c d') → ¬ Hb x s i) ∧ x.domain0 c = d)
 
 /-- The domain of context `c` at event `i` is `d`: the last domain switch of `c` before `i` in program
     order since the last crash names `d`, or there is none and `c` started in `d` (a crash puts every context
@@ -171,7 +171,7 @@ def Execution.DomainAt (x : Execution) (c : Ctx) (i d : Nat) : Prop :=
   ((∀ s d', x.po s i → x.event s = some (.switchDomain c d') → x.CrashBetween s i) ∧ x.StartDomainAt c i d)
 
 open Classical in
-/-- A fixed domain of context `c` at event `i`: the domain of the last switch of `c` in program order before `i` since the last crash, else of the last spawn of `c` before `i` in happens-before with no crash between (by index, which is then happens-before maximal; a spawn before a crash does not name the domain after it), else the starting domain. Where `DomainAt` admits several domains (incomparable spawns), this picks the index-last one: a candidate observer time, never an intersection. -/
+/-- A fixed domain of context `c` at event `i`: the domain of the last switch of `c` in program order before `i` since the last crash, else of the last spawn of `c` before `i` in happens-before (by index, which is then happens-before maximal; a spawn before a crash is read across it, as A's `startDom` is, and on executions whose switches are declared it names the starting domain), else the starting domain. Where `DomainAt` admits several domains (incomparable spawns), this picks the index-last one: a candidate observer time, never an intersection. -/
 noncomputable def Execution.domainAtDet (x : Execution) (c : Ctx) (i : Nat) : Nat :=
   let sws := (List.range i).filterMap fun s => match x.event s with
     | some (.switchDomain c' d) =>
@@ -181,7 +181,7 @@ noncomputable def Execution.domainAtDet (x : Execution) (c : Ctx) (i : Nat) : Na
   | some (_, d) => d
   | none =>
     let sps := (List.range i).filterMap fun s => match x.event s with
-      | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) && decide (¬ x.CrashBetween s i) then some (s, d) else none
+      | some (.spawn c0 c' d) => if c' == c && decide (Hb x s i) then some (s, d) else none
       | _ => none
     match sps.getLast? with
     | some (_, d) => d
