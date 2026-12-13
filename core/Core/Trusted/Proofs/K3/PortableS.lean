@@ -56,7 +56,11 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
     congr 1 <;> funext i <;>
       simp only [Function.comp_apply, STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord,
         List.getElem?_cons_succ]
-  simp only [hmap]
+  congr 1
+  · rfl
+  · exact hmap
+  · congr 1
+    exact hmap
 
 /-- Transfer of a run of the image of `p0` across hardware agreeing on crashes: executions, the
     output call and crashes are kept, transient runs, samples, evictions and outside reads are
@@ -637,7 +641,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               ← hteq.2.2.2.2.2.2 .r8 (by decide) (by decide),
               ← hteq.2.2.2.2.2.2 .r9 (by decide) (by decide)]
           have hraax : t0'.reg .rax = t.reg .rax :=
-            hteq.2.2.2.2.2.2 .rax (by decide) (by decide)
+            (hteq.2.2.2.2.2.2 .rax (by decide) (by decide)).symm
           have hview : t0'.view s0'.mem = t.view s.mem := by
             simp only [Thread.view, ← hteq.2.2.1, ← heq.2.2.1]
           have hstops_none : os.stops 1 t.args = none := by
@@ -653,7 +657,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
             show (match os.stops (t0'.reg .rax) t0'.args with
               | some j => if j = 0 then none else (s0'.threads j).map (fun u => (j, u))
               | none => none) = none
-            rw [hraax, hargs, hraax1, hstops_none]
+            rw [hraax, hargs, hrax1, hstops_none]
           have hspawn_none : os.spawn 1 t.args = none := (p0_os_call1 hos).1 t.args
           have hspawn_eq : os.spawn (t.reg .rax) t.args = none := by
             rw [hrax1]
@@ -704,7 +708,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
               rw [← hteq.2.2.1, hbuf0]
               exact Nat.zero_le _
             · intro hb
-              rw [hraax, hargs, hraax1] at hb
+              rw [hraax, hargs, hrax1] at hb
               have hblocks1 : os.blocks 1 t.args = false := (p0_os_call1 hos).2.2.2.1 t.args
               rw [hblocks1] at hb
               cases hb
@@ -746,8 +750,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
                       show ¬ (GReg.rax = GReg.rcx) by decide, eq_self_iff_true, ↓reduceIte]
                   · simp only [Thread.next, Thread.set, hqrax, hq1, hq2, ↓reduceIte]
                     rw [hos.keepsRegs (t.reg .rax) t.args t.reg t.flags q (hkeeps q),
-                      hos.keepsRegs (t0'.reg .rax) t0'.args t0'.reg t0'.flags q (hkeeps q),
-                      hraax, hargs]
+                      hos.keepsRegs (t0'.reg .rax) t0'.args t0'.reg t0'.flags q (hkeeps q)]
                     exact congrArg word (hteq.2.2.2.2.2.2 q hq1 hq2)
               · simp only [S.callState, hstop, hstop', hspawn_eq, hspawn_eq', hj, ↓reduceIte,
                   ↓reduceCtorEq, Option.map_none] at hu1 hu2
