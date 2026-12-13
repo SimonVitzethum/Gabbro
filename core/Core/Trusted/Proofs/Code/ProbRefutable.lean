@@ -66,7 +66,6 @@ theorem probGuarantees_satisfiable (code : Code) (hw : Hw) (u₀ : CSys) (ℓ : 
   · cases hb
   · cases hq
   · cases hq
-  · cases hq
 
 /-- Declarations whose every random question carries the single weight `1`. -/
 def probDeclWeighted (es : List (Ctx × Nat × Nat × Nat)) : Decl :=
