@@ -232,21 +232,26 @@ theorem fits_of_renumber {code : Code} {hw : Hw} {a b : State}
   | alloc base => exact hfit
   | current a => exact hfit
 
-/-- Transient-run transport between core-equivalent states (the wall read is taken constant). -/
+/-- Transient-run transport between core-equivalent states (the wall read on the second side is
+    that on the first, with the ticks run so far appended). -/
 theorem transient_transport {code : Code} {hw : Hw} {a b : CSys} (h : coreEquivCSys a b)
     {w : List (Ctx × Nat) → Nat} :
-    ∀ {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w0 w' ds : Nat} {sc : List TChoice} {c : Ctx},
-      Transient code { hw with isolated := fun _ => false, wall := w } a.ref c a.wallTimeline fw n l w0 w' ds sc →
-      Transient code { hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline } b.ref c
-        b.wallTimeline fw n l w0 w' ds (sc.map (renumberChoice a.ref.bypass b.ref.bypass)) := by
-  intro fw n l w0 w' ds sc c htr
+    ∀ {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w0 w' ds : Nat} {sc : List TChoice} {c : Ctx},
+      Transient code { hw with isolated := fun _ => false, wall := w } a.ref c a.wallTimeline done fw n l w0 w' ds sc →
+      Transient code { hw with isolated := fun _ => false, wall := fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length) } b.ref c
+        b.wallTimeline done fw n l w0 w' ds (sc.map (renumberChoice a.ref.bypass b.ref.bypass)) := by
+  intro done fw n l w0 w' ds sc c htr
   induction htr with
   | stop => exact Transient.stop
-  | step hinstr htransient hpass hexec _tail ih =>
-      obtain ⟨r', hexec', huntimed, -, -, -, -⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline }) (tl := a.wallTimeline) (tl' := b.wallTimeline) rfl rfl rfl rfl rfl rfl h.1 hexec
+  | step hinstr htransient hpass hnc hexec _tail ih =>
+      obtain ⟨r', hexec', huntimed, -, -, -, -⟩ := exec_congr (hw := { hw with isolated := fun _ => false, wall := w }) (hw' := { hw with isolated := fun _ => false, wall := fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length) }) (tl := a.wallTimeline) (tl' := b.wallTimeline) rfl rfl rfl rfl rfl (by simp only [List.drop_length, List.append_nil]) h.1 hexec
       have hstores := stores_congr huntimed
       rw [← hstores] at ih
-      exact Transient.step hinstr htransient hpass hexec' ih
+      exact Transient.step hinstr htransient hpass hnc hexec' ih
+  | clock hinstr htransient hpass hv _tail ih =>
+      refine Transient.clock hinstr htransient hpass ⟨fun hh => (Bool.false_ne_true hh).elim, fun _ => ?_⟩ ih
+      simp only [List.drop_left]
+      exact hv.2 rfl
   | stale i hinstr hcond hbypass _tail ih =>
       have hb' := staleIdx_spec (coreEquiv_bypass h.1) hbypass
       exact Transient.stale _ hinstr hcond hb' ih
@@ -332,11 +337,11 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
       rw [hl] at htrans'
       have hw0 : a.uarch (({ hw with isolated := fun _ => false, wall := w } : Hw).timingCell
             (a.ref.dom c0)) =
-          b.uarch (({ hw with isolated := fun _ => false, wall := fun _ => w a.wallTimeline } : Hw).timingCell
+          b.uarch (({ hw with isolated := fun _ => false, wall := fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length) } : Hw).timingCell
             (b.ref.dom c0)) := by
         simp only [← huarch, hcell]
       rw [hw0] at htrans'
-      refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.spec ?_ hout ?_ ?_ ?_ hbound htrans'⟩, ?_, ?_⟩
+      refine ⟨_, _, ⟨fun t => w (a.wallTimeline ++ t.drop b.wallTimeline.length), CStep.spec ?_ hout ?_ ?_ ?_ hbound htrans'⟩, ?_, ?_⟩
       · intro hfin2; apply hfin
         simp only [CodeFinal, ← hstarted, ← hended] at hfin2; exact hfin2
       · rw [← hstarted]; exact hstart

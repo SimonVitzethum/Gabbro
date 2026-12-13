@@ -205,16 +205,16 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     (htl : (readX dom dR run).timelineBefore τ = tl)
     (hF : ∀ k c' d, k < τ → (readX dom dR run).event k = some (.tick c' d) →
       (readX dom dR run).DomainAt c' k (tickDom dom dR run k)) :
-    ∀ {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {sc : List TChoice},
-      Transient code hw ((State.empty dom dR).after (run.take τ)) c tl fw n l w w' ds sc →
-      ∀ t, CtlRel (readRun (State.empty dom dR) [] run) c τ l t → TransientB (readX dom dR run) code hw c τ fw n t w w' ds sc := by
-  intro fw n l w w' ds sc htr
+    ∀ {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {sc : List TChoice},
+      Transient code hw ((State.empty dom dR).after (run.take τ)) c tl done fw n l w w' ds sc →
+      ∀ t, CtlRel (readRun (State.empty dom dR) [] run) c τ l t → TransientB (readX dom dR run) code hw c τ done fw n t w w' ds sc := by
+  intro done fw n l w w' ds sc htr
   have hτs : τ < (readX dom dR run).size := by rw [readX_size]; exact hτl
   have hev := evsFrom_mine (c := c) hτs he hctx hhw
   have E := emitCtx_of hR hτl he hctx hhw hst
   induction htr with
   | stop => exact fun _ _ => TransientB.done
-  | @stale fw n l w w' ds r k off order ty width v lb f c' a' sc i hins hsb hmem _ ih =>
+  | @stale done fw n l w w' ds r k off order ty width v lb f c' a' sc i hins hsb hmem _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
     rw [bypass_read hR τ (Nat.le_of_lt hτl), List.getElem?_map] at hmem
@@ -239,15 +239,15 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     refine TransientB.stale (lb := lb) i hins' hsb' hp hrv ?_
     have hrel' := (hrel.set r v lb).next
     have h1 := ih _ hrel'
-    rw [touchOf_rel hrel hrel' _] at h1
+    rw [touchOf_rel hrel hrel' _, view_rel hrel (.load r k off order ty width)] at h1
     exact h1
-  | @redirect fw n l w w' ds sc pc' hfc _ ih =>
+  | @redirect done fw n l w w' ds sc pc' hfc _ ih =>
     intro t hrel
     refine TransientB.redirect pc' (fun h => ?_) (ih _ (hrel.jump pc'))
     rcases hfc h with ⟨r, tg, hins, htg⟩ | ⟨tg, hins, htg⟩
     · exact Or.inl ⟨r, tg, by rw [← hrel.pc]; exact hins, by rw [← hrel.pc]; exact htg⟩
     · exact Or.inr ⟨tg, by rw [← hrel.pc]; exact hins, by rw [← hrel.pc]; exact htg⟩
-  | @forward fw n l w w' ds r k off order ty width v lb a' sc i hins hfw haddr _ ih =>
+  | @forward done fw n l w w' ds r k off order ty width v lb a' sc i hins hfw haddr _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
     have hloc : l.addr k off = t.addr k off := by
@@ -258,18 +258,18 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     refine TransientB.forward (lb := lb) i hins' hfw (by rw [← hloc]; exact haddr) ?_
     have hrel' := (hrel.set r v lb).next
     have h1 := ih _ hrel'
-    rw [touchOf_rel hrel hrel' _] at h1
+    rw [touchOf_rel hrel hrel' _, view_rel hrel (.load r k off order ty width)] at h1
     exact h1
-  | @pass fw n l w w' ds i sc hins hkind _ ih =>
+  | @pass done fw n l w w' ds i sc hins hkind _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some i := by rw [← hrel.pc]; exact hins
     rw [congrArg (hw.dur i w) (view_rel hrel i)]
     refine TransientB.pass hins' hkind ?_
     have hrel' := hrel.next
     have h1 := ih _ hrel'
-    rw [touchOf_rel hrel hrel' i] at h1
+    rw [touchOf_rel hrel hrel' i, view_rel hrel i] at h1
     exact h1
-  | @squash fw l w ch sc hnf =>
+  | @squash done fw l w ch sc hnf =>
     intro t hrel
     refine TransientB.squash fun hB => hnf ?_
     cases ch with
@@ -313,7 +313,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     | current a =>
       obtain ⟨⟨r, k, off, order, ty, width, hins⟩, hs⟩ := hB
       exact ⟨⟨r, k, off, order, ty, width, by rw [hrel.pc]; exact hins⟩, hs⟩
-  | @current fw n l w w' ds r k off order ty width lb sc a hins hsamp _ ih =>
+  | @current done fw n l w w' ds r k off order ty width lb sc a hins hsamp _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.load r k off order ty width) := by rw [← hrel.pc]; exact hins
     have hτl' : τ ≤ run.length := Nat.le_of_lt hτl
@@ -325,9 +325,9 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     refine TransientB.current (lb := lb) a hins' hsamp hrv ?_
     have hrel' := (hrel.set r (((State.empty dom dR).after (run.take τ)).word a) lb).next
     have h1 := ih _ hrel'
-    rw [touchOf_rel hrel hrel' _] at h1
+    rw [touchOf_rel hrel hrel' _, view_rel hrel (.load r k off order ty width)] at h1
     exact h1
-  | @alloc fw n l w w' ds k size label kind purpose layout exec sc base hins _ ih =>
+  | @alloc done fw n l w w' ds k size label kind purpose layout exec sc base hins _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.alloc k size label kind purpose layout exec) := by
       rw [← hrel.pc]; exact hins
@@ -335,9 +335,9 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     refine TransientB.alloc base hins' ?_
     have hrel' := hrel.withCap k ⟨base, 0, true⟩
     have h1 := ih _ hrel'
-    rw [touchOf_rel hrel hrel' _] at h1
+    rw [touchOf_rel hrel hrel' _, view_rel hrel (.alloc k size label kind purpose layout exec)] at h1
     exact h1
-  | @allocS fw n l w w' ds k st size label kind purpose layout exec sc base hins _ ih =>
+  | @allocS done fw n l w w' ds k st size label kind purpose layout exec sc base hins _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some (.allocS k st size label kind purpose layout exec) := by
       rw [← hrel.pc]; exact hins
@@ -345,9 +345,9 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     refine TransientB.allocS base hins' ?_
     have hrel' := (hrel.withCap k ⟨base, 0, true⟩).set st 1 0
     have h1 := ih _ hrel'
-    rw [touchOf_rel hrel hrel' _] at h1
+    rw [touchOf_rel hrel hrel' _, view_rel hrel (.allocS k st size label kind purpose layout exec)] at h1
     exact h1
-  | @step fw n l l' w w' ds i r sc hins htrans hpass hx _ ih =>
+  | @step done fw n l l' w w' ds i r sc hins htrans hpass hnc hx _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some i := by rw [← hrel.pc]; exact hins
     rw [congrArg (hw.dur i w) (view_rel hrel i)]
@@ -357,7 +357,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
         (heldList_read dom dom run c (Nat.le_of_lt hτl))
       refine TransientB.silent l'.lab hins' htrans hpass hs ?_
       have h1 := ih _ hrel'.lab'
-      rw [touchOf_rel hrel hrel' i] at h1
+      rw [touchOf_rel hrel hrel' i, view_rel hrel i] at h1
       exact h1
     | some st =>
       by_cases hstop : i = .stop
@@ -365,7 +365,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
         cases hx
         refine TransientB.halt hins' ?_
         have h1 := ih t hrel
-        rw [touchOf_rel hrel hrel .stop] at h1
+        rw [touchOf_rel hrel hrel .stop, view_rel hrel .stop] at h1
         exact h1
       · obtain ⟨t', hem, hrel'⟩ := sim_emitT (fun ins' => hw.dur ins' w (t.view ins')) hx
           (congrArg (hw.dur i w) (view_rel hrel i)) hstop hrel E he hctx hhw htl
@@ -377,11 +377,24 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
           rw [empty_after_durRegion] at this
           rw [upTo_readX dom run (Nat.le_of_lt hτl)]
           exact this
-        refine TransientB.emit l'.lab hins' htrans hpass hem
+        refine TransientB.emit l'.lab hins' htrans hpass hnc hem
           (fun w hw => by have hl := readStep_from_lt hw; rw [E.hlen] at hl; exact hl) hvis ?_
         · have h1 := ih _ hrel'
-          rw [touchOf_rel hrel hrel' i, ← stores_read (s := (State.empty dom dR).after (run.take τ))
+          rw [touchOf_rel hrel hrel' i, view_rel hrel i, ← stores_read (s := (State.empty dom dR).after (run.take τ))
             (pre := readRun (State.empty dom dR) [] (run.take τ))] at h1
           exact h1
+  | @clock done fw n l w w' ds cr v sc hins htrans hpass hv _ ih =>
+    intro t hrel
+    have hins' : code.instr t.pc = some (.clock cr) := by rw [← hrel.pc]; exact hins
+    rw [congrArg (hw.dur (.clock cr) w) (view_rel hrel (.clock cr))]
+    refine TransientB.clock _ hins' htrans hpass ?_ ?_
+    · refine ⟨((State.empty dom dR).after (run.take τ)).dom c, E.dom,
+        fun hiso => by rw [htl]; exact hv.2 hiso,
+        fun hiso => ⟨tickDom dom dR run, hF, by
+          rw [elapsed_read dom run τ (Nat.le_of_lt hτl) _]; exact hv.1 hiso⟩⟩
+    · have h1 := ih _ ((hrel.set cr v 0).next.lab')
+      rw [touchOf_rel hrel ((hrel.set cr v 0).next.lab') (.clock cr),
+        view_rel hrel (.clock cr)] at h1
+      exact h1
 
 end Gabbro.Core.AB
