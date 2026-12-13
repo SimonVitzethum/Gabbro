@@ -79,8 +79,8 @@ def parseOptOperand (w : List Char) : Option Operand :=
   if w == "none".toList then none else some (parseOperand w)
 
 /-- One form of the language at skeleton depth: an instruction with its operands as written.
-    Allocation layouts are not written in the form; the elaboration assigns `rawLayout` of the size
-    operand's index as the extent (see `Elaborate`). -/
+    Allocation layouts are not written in the form; the elaboration gives every allocation the total
+    layout of one word of type `0` at every offset, so only the runtime size bounds its accesses. -/
 inductive Stmt where
   | const (r : Operand) (n : Nat)
   | arith (o : ArithOp) (r a b : Operand)
@@ -133,10 +133,10 @@ def elaborateStmt (names : List (List Char)) : Stmt → Instr
   | .branch r t => .branch (elaborateOperand names r) t
   | .alloc k size label kind purpose exec =>
     .alloc (elaborateOperand names k) (elaborateOperand names size) label kind purpose
-      (rawLayout (elaborateOperand names size)) exec
+      (fun _ => some (0, 1)) exec
   | .allocS k st size label kind purpose exec =>
     .allocS (elaborateOperand names k) (elaborateOperand names st) (elaborateOperand names size) label kind
-      purpose (rawLayout (elaborateOperand names size)) exec
+      purpose (fun _ => some (0, 1)) exec
   | .free k => .free (elaborateOperand names k)
   | .load r k off order ty width =>
     .load (elaborateOperand names r) (elaborateOperand names k) (elaborateOperand names off) order ty width

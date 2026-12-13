@@ -104,8 +104,7 @@ def CodeModel.EndRel (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState)
     `EntryBound` and the entry uniqueness of well-formed declarations securing the entry lines on the A
     side — not by this relation. A declared entry line is a form-start line of the rules' partition
     (`EntryBound`), so `ctxOf` attributes the form beginning there to its context — the first declared at
-    that address where empty templates collide, a collision `ImageKept`/`SRealises` refuse; address
-    uniqueness is not claimed. In the forward direction the values of outside steps and the stores of host calls
+    that address where empty templates collide; two declared entries at one address are refused by `EntryBound` (its pairwise clause over `addrOfText` in `Goal/Legs2`), not by `ImageKept` or by this relation, and no S-side address uniqueness is claimed (whether entries are taken by name is decided with the elaboration of §8.7). In the forward direction the values of outside steps and the stores of host calls
     are likewise not tied to the explaining A run (only the backward direction demands byte equality of
     outside steps); a trap on S has no A image, so the exchange equality forbids traps in forward runs.
     The catalogue has no clock call, and join and give targets are immediates in the marks: a program that
