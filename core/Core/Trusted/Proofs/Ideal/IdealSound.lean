@@ -1,6 +1,8 @@
 module
 
 public import Core.Trusted.Ideal
+public import Core.Trusted.Axiomatic.Behaviour
+import Mathlib.Data.List.Sort
 
 /-
   The ideal run adds no behaviour: every ideal run is a run of the implementation that shows the same visible
@@ -10,6 +12,8 @@ public import Core.Trusted.Ideal
 @[expose] public section
 
 namespace Gabbro.Core.IdealRun
+
+open Gabbro.Core.Axiomatic
 
 /-- A path for a stronger step condition is a path for a weaker one. -/
 theorem Path.mono {M : Impl} {P Q : M.State → Option M.Label → Prop} (hPQ : ∀ s l, P s l → Q s l) :
@@ -201,5 +205,28 @@ theorem faultHoist_erfuellbar : ∃ (M : Impl) (e x : Option M.Label),
     change (none : Option Nat) = some c at h; cases h
   exact ⟨hoistMachine, some .faultL, some .other, rfl, rfl, rfl, hstrikes, fun a _ => rfl,
     Hoist.swap (a := []) (b := []) rfl rfl rfl hstrikes (fun a _ => rfl) hprobe⟩
+
+/-- A course is determined by its execution, context and start: two index lists with the same members
+in increasing order are equal, and the untimed events then agree. -/
+theorem courseIn_unique {x : Execution} {outside : Ctx → Bool} {c n : Nat} {es es' : List Ev}
+    (h₁ : x.CourseIn outside c n es) (h₂ : x.CourseIn outside c n es') : es = es' := by
+  obtain ⟨is, hp1, hm1, hmap1⟩ := h₁
+  obtain ⟨js, hp2, hm2, hmap2⟩ := h₂
+  have hij : is = js := hp1.eq_of_mem_iff hp2 (fun a => (hm1 a).trans (hm2 a).symm)
+  apply Function.Injective.list_map (fun a b h => Option.some.inj h)
+  rw [← hmap1, hij, hmap2]
+
+/-- An execution without a crash is all in start `0`. -/
+theorem startOf_eq_zero {x : Execution} (hcr : ∀ k, x.event k ≠ some .crash) (i : Nat) :
+    x.startOf i = 0 := by
+  classical
+  have hf : (List.range x.size).filter (fun k => decide (x.event k = some .crash ∧ Hb x k i)) =
+      [] := by
+    apply List.eq_nil_iff_forall_not_mem.mpr
+    intro k hk
+    simp only [List.mem_filter, List.mem_range] at hk
+    exact hcr k (of_decide_eq_true hk.2).1
+  simp only [Execution.startOf, hf, List.length_nil]
+
 
 end Gabbro.Core.IdealRun
