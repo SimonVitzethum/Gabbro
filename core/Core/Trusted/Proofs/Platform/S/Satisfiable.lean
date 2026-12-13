@@ -346,8 +346,7 @@ theorem exec_erfuellbar : ∃ s e s', SStep (fun _ => some (.cmp .rax .rax)) gen
   obtain ⟨s', hs'⟩ := hstep
   exact ⟨SState.start genericOs, .exec 0 0, s', hs', rfl⟩
 
-/-- Satisfiable: `movRI` with a 64-bit immediate is encodable and runs transiently in a real step of S
-    (`SStep.spec` with the script `[.exec]`), where `Transient.exec` demands `encodable` too. -/
+/-- Satisfiable: `movRI` runs transiently in a real step of S (`SStep.spec`, script `[.exec]`). -/
 theorem transient_movRI_erfuellbar : ∃ s s' obs,
     SStep (fun _ => some (.movRI .rax 5)) genericOs shwZero s (.spec 0 [.exec] obs) s' ∧
       (SInstr.movRI .rax 5).encodable = true ∧ 5 < 2 ^ 64 := by
@@ -462,8 +461,7 @@ theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
       rw [hop0] at hop
       cases hop
 
-/-- Satisfiable: under split-lock detection, a locked instruction crossing a cache line traps
-    (`SStep.splitTrap`, step `.trap 0`). -/
+/-- Satisfiable: a line-crossing locked instruction traps under split-lock detection. -/
 theorem splitTrap_erfuellbar : ∃ s s', SStep
     (fun a => if a = 0 then some (.xchg ⟨.rax, 60⟩ .rax) else none) genericOs
     { shwZero with splitDetect := true } s (.trap 0) s' := by
