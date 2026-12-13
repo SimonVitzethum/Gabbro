@@ -203,11 +203,16 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     obtain ⟨n, hnmem, hfit⟩ := List.any_eq_true.mp hc
     have hnl : n < i := List.mem_range.mp hnmem
     have hle : n < evs.length := by omega
-    have hfn : evs[n]? = some evs[n] := List.getElem?_eq_getElem hle
+    obtain ⟨f, hfn⟩ : ∃ f, evs[n]? = some f := by
+      cases hfn : evs[n]? with
+      | none =>
+        rw [List.getElem?_eq_none_iff.mpr (show evs.length ≤ n by omega)] at hfn
+        cases hfn
+      | some f =>
+        exact ⟨f, rfl⟩
     rw [hfn] at hfit
-    cases hfg : evs[n] with
+    cases f with
     | alloc c b size g owner label kind purpose dur ly =>
-      rw [hfg] at hfit hfn
       simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
       obtain ⟨⟨⟨⟨hb, hg⟩, hlo⟩, hly⟩, hsz⟩, hcode⟩ := hfit
       subst hb
@@ -215,9 +220,7 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
       refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, hfn, hnl, hlo, hly, hsz, fun hw hk => ?_⟩
       rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode
       cases hcode
-    | _ =>
-      rw [hfg] at hfit
-      cases hfit
+    | _ => cases hfit
   · intro i c hh d he
     have he' : evs[i]? = some (.free c hh d) := he
     have hi : i < evs.length := (List.getElem_of_getElem? he').1
