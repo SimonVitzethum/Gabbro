@@ -190,7 +190,7 @@ def typedOk (evs : List Ev) : Bool :=
         | some f => allocFits h ev f
         | none => false
     | some (.free _ h _) => h.write
-    | some (.erase _ h _) => h.write
+    | some (.erase _ h) => h.write
     | _ => true
 
 theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := by
