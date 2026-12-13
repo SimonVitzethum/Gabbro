@@ -317,5 +317,11 @@ public import Core.Trusted.Proofs.K3.ProgressS
 public import Core.Trusted.Proofs.K3.ProbSecureStepS
 public import Core.Trusted.Proofs.K3.ViewStepS
 public import Core.Trusted.Proofs.K3.ProbSecureS
+public import Core.Trusted.Proofs.K3.RunsA
+public import Core.Trusted.Proofs.K3.GuaranteesA
+public import Core.Trusted.Proofs.K3.RefinesA
+public import Core.Trusted.Proofs.K3.RefinesASteps
+public import Core.Trusted.Proofs.K3.RefinesASegments
+public import Core.Trusted.Proofs.K3.RefinesACounter
 
 #check_core

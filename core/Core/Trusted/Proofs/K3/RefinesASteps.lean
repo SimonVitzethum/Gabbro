@@ -1,0 +1,349 @@
+module
+
+public import Core.Trusted.Proofs.K3.RefinesA
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+open Gabbro.Core.IdealRun
+
+/-!
+  Steps of the ideal-construction machine at `p0`: classification of labels and program counters
+  (`implStep_p0_class`), of paths, the steps that exist at the two program counters, being at
+  the end of a unit, and the permutation and visible-count facts about hoists and units.
+-/
+
+/-- Classification of a step of the ideal-construction machine at `p0` from an invariant state:
+    the successor keeps the invariant, the label is a classified label, a send stands at program
+    counter `0` and moves to `1`, a jump stands at `1` and moves to `0`, a noise step has the
+    constructor successor, the environment, transient and noise steps keep the program counter,
+    and a crash resets it to `0`. -/
+theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) {l : Option (CEv × Bool)} {v : CSys}
+    (hstep : (impl M0 p0 h).step u l v) :
+    P0Inv v ∧ P0LabelForm l ∧
+    (l = some sendLabel → (u.ctl 0).pc = 0 ∧ (v.ctl 0).pc = 1) ∧
+    (l = some jumpLabel → (u.ctl 0).pc = 1 ∧ (v.ctl 0).pc = 0) ∧
+    (∀ cell w, l = some (noiseLabel cell w) →
+      v = ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩) ∧
+    (((∃ m, l = some (.env (.recv 0 m), false)) ∨ (∃ x, l = some (.env (.writeBack x), false)) ∨
+      (∃ pc n sc ds, l = some (.spec 0 pc n 0 0 sc ds, false)) ∨
+      (∃ cell w, l = some (noiseLabel cell w))) → (v.ctl 0).pc = (u.ctl 0).pc) ∧
+    (l = some (.env .crash, false) → (v.ctl 0).pc = 0) := by
+  obtain ⟨e', w, hcstep, hl⟩ := hstep
+  set hw' : Hw := { h with isolated := fun _ => false, wall := w } with hw'def
+  have hf' : hw'.faults = false := hf
+  have hc' : hw'.cpuFaults = false := hc
+  obtain ⟨hinv, -, -⟩ := cstep_p0_class hf' hc' hu hcstep
+  cases hcstep with
+  | act hfin hout hstarted hended hinstr hexec =>
+    have hc0 := p0_ctx_eq_zero hu hstarted
+    subst hc0
+    obtain ⟨hregA, hlabA, hctlLabA⟩ := atJoin_reg0 hu
+    have haj := ctl_atJoin_fields (hu.2.2.2 0 0).2.2.2.2.2.2.2.2 (M0.code p0)
+    obtain (⟨hpc0, rfl⟩ | ⟨hpc1, rfl⟩) := p0_code_instr_cases _ _ hinstr
+    · cases hexec
+      have hro : ∀ (m : Msg) (au : Option Msg) (rel vv : Bool) (d cell w : Nat),
+          readsOthers (M0.code p0) u (.act 0 (some (.send 0 m 0 rel au)) vv d cell w) = false :=
+        fun m au rel vv d cell w => rfl
+      have hsend : l = some sendLabel := by
+        rw [hl]
+        simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed, sendLabel, hro]
+        simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel_zero_zero,
+          authMsg, visibleTo, Bool.false_eq_true, ite_false]
+      refine ⟨hinv, Or.inl hsend, ?_, ?_, ?_, ?_, ?_⟩
+      · intro _
+        refine ⟨hpc0, ?_⟩
+        simp only [upd, ↓reduceIte]
+        show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 1
+        rw [haj.1, hpc0]
+      · intro hj
+        rw [hsend] at hj
+        simp only [sendLabel, jumpLabel, Option.some.injEq, Prod.mk.injEq] at hj
+        cases hj.1
+      · intro cell w hln
+        rw [hsend] at hln
+        simp only [sendLabel, noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
+        cases hln.1
+      · intro he
+        rcases he with (⟨m, hm⟩ | ⟨x, hm⟩ | ⟨pc, n, sc, ds, hm⟩ | ⟨cell, w, hm⟩) <;>
+          rw [hsend] at hm <;>
+          simp only [sendLabel, noiseLabel, Option.some.injEq, Prod.mk.injEq] at hm <;>
+          cases hm.1
+      · intro hcr
+        rw [hsend] at hcr
+        simp only [sendLabel, Option.some.injEq, Prod.mk.injEq] at hcr
+        cases hcr.1
+    · cases hexec
+      have hjump : l = some jumpLabel := by
+        rw [hl]
+        simp only [Option.map_some, CEv.untimed, Option.map_none, jumpLabel]
+        simp only [visibleTo]
+        have hinstr1 : (M0.code p0).instr 1 = some (.jump 0) := by
+          rw [p0_code_instr]
+          simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte]
+        have hro : readsOthers (M0.code p0) u (.act 0 none false
+            (hw'.dur (.jump 0) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+              (ctlView (u.ctl 0) (.jump 0))) (hw'.timingCell (u.ref.dom 0))
+            (hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 0)
+              (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0)))) =
+            false := by
+          simp only [readsOthers, hpc1, hinstr1]
+        rw [hro]
+      refine ⟨hinv, Or.inr (Or.inl hjump), ?_, ?_, ?_, ?_, ?_⟩
+      · intro hs2
+        rw [hjump] at hs2
+        simp only [sendLabel, jumpLabel, Option.some.injEq, Prod.mk.injEq] at hs2
+        cases hs2.1
+      · intro _
+        refine ⟨hpc1, ?_⟩
+        show (upd u.ctl 0 ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) 0).pc = 0
+        rw [updAtSelf]
+      · intro cell w hln
+        rw [hjump] at hln
+        simp only [jumpLabel, noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
+        cases hln.1
+      · intro he
+        rcases he with (⟨m, hm⟩ | ⟨x, hm⟩ | ⟨pc, n, sc, ds, hm⟩ | ⟨cell, w, hm⟩) <;>
+          rw [hjump] at hm <;>
+          simp only [jumpLabel, noiseLabel, Option.some.injEq, Prod.mk.injEq] at hm <;>
+          cases hm.1
+      · intro hcr
+        rw [hjump] at hcr
+        simp only [jumpLabel, Option.some.injEq, Prod.mk.injEq] at hcr
+        cases hcr.1
+  | env hfin hout =>
+    rcases outsideStep_p0_class hf' hu.1 hout with (⟨c, m, rfl, hc0, hl2, hp2⟩ | rfl | ⟨x, rfl⟩)
+    · subst hc0
+      have hrecv : l = some (.env (.recv 0 m), false) := by
+        have hun : CEv.untimed (.env (.recv 0 m)) = .env (.recv 0 m) := rfl
+        have hro : readsOthers (M0.code p0) u (.env (.recv 0 m)) = false := rfl
+        rw [hl]
+        simp only [Option.map_some, hun, hro]
+      have hpcnext : ((⟨Step.apply u.ref (.recv 0 m), afterOutside (M0.code p0) (.recv 0 m) u.ctl,
+          u.uarch, u.timeline⟩ : CSys).ctl 0).pc = (u.ctl 0).pc := rfl
+      refine ⟨hinv, Or.inr (Or.inr (Or.inl ⟨m, hrecv⟩)), ?_, ?_, ?_, ?_, ?_⟩
+      · intro hs2
+        rw [hrecv] at hs2
+        simp only [sendLabel, Option.some.injEq, Prod.mk.injEq] at hs2
+        cases hs2.1
+      · intro hj
+        rw [hrecv] at hj
+        simp only [jumpLabel, Option.some.injEq, Prod.mk.injEq] at hj
+        cases hj.1
+      · intro cell w hln
+        rw [hrecv] at hln
+        simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
+        cases hln.1
+      · intro _
+        exact hpcnext
+      · intro hcr
+        rw [hrecv] at hcr
+        simp only [Option.some.injEq, Prod.mk.injEq] at hcr
+        cases hcr.1
+    · have hcrash : l = some (.env .crash, false) := by
+        have hun : CEv.untimed (.env .crash) = .env .crash := rfl
+        have hro : readsOthers (M0.code p0) u (.env .crash) = false := rfl
+        rw [hl]
+        simp only [Option.map_some, hun, hro]
+      have hpcnext : ((⟨Step.apply u.ref .crash, afterOutside (M0.code p0) .crash u.ctl,
+          u.uarch, u.timeline⟩ : CSys).ctl 0).pc = 0 := by
+        show (Ctl.init (M0.code p0) 0).pc = 0
+        simp only [Ctl.init, p0_code_entry]
+      refine ⟨hinv, Or.inr (Or.inr (Or.inr (Or.inl hcrash))), ?_, ?_, ?_, ?_, fun _ => hpcnext⟩
+      · intro hs2
+        rw [hcrash] at hs2
+        simp only [sendLabel, Option.some.injEq, Prod.mk.injEq] at hs2
+        cases hs2.1
+      · intro hj
+        rw [hcrash] at hj
+        simp only [jumpLabel, Option.some.injEq, Prod.mk.injEq] at hj
+        cases hj.1
+      · intro cell w hln
+        rw [hcrash] at hln
+        simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
+        cases hln.1
+      · intro he
+        rcases he with (⟨m, hm⟩ | ⟨x, hm⟩ | ⟨pc, n, sc, ds, hm⟩ | ⟨cell, w, hm⟩) <;>
+          rw [hcrash] at hm <;>
+          simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hm <;>
+          cases hm.1
+    · have hwb : l = some (.env (.writeBack x), false) := by
+        have hun : CEv.untimed (.env (.writeBack x)) = .env (.writeBack x) := rfl
+        have hro : readsOthers (M0.code p0) u (.env (.writeBack x)) = false := rfl
+        rw [hl]
+        simp only [Option.map_some, hun, hro]
+      have hpcnext : ((⟨Step.apply u.ref (.writeBack x),
+          afterOutside (M0.code p0) (.writeBack x) u.ctl, u.uarch, u.timeline⟩ : CSys).ctl 0).pc =
+          (u.ctl 0).pc := rfl
+      refine ⟨hinv, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨x, hwb⟩)))), ?_, ?_, ?_, ?_, ?_⟩
+      · intro hs2
+        rw [hwb] at hs2
+        simp only [sendLabel, Option.some.injEq, Prod.mk.injEq] at hs2
+        cases hs2.1
+      · intro hj
+        rw [hwb] at hj
+        simp only [jumpLabel, Option.some.injEq, Prod.mk.injEq] at hj
+        cases hj.1
+      · intro cell w hln
+        rw [hwb] at hln
+        simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
+        cases hln.1
+      · intro _
+        exact hpcnext
+      · intro hcr
+        rw [hwb] at hcr
+        simp only [Option.some.injEq, Prod.mk.injEq] at hcr
+        cases hcr.1
+  | spec hfin hout hstarted hended hpcEq hwin htrans =>
+    have hc0 := p0_ctx_eq_zero hu hstarted
+    subst hc0
+    rename_i pcS nS wS dsS scS
+    have hspec : l = some (.spec 0 pcS nS 0 0 scS dsS, false) := by
+      have hun : CEv.untimed (.spec 0 pcS nS (hw'.timingCell (u.ref.dom 0)) wS scS dsS) =
+          .spec 0 pcS nS 0 0 scS dsS := rfl
+      have hro : readsOthers (M0.code p0) u (.spec 0 pcS nS
+          (hw'.timingCell (u.ref.dom 0)) wS scS dsS) = false := rfl
+      rw [hl]
+      simp only [Option.map_some, hun, hro]
+    refine ⟨hinv, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS, scS, dsS, hspec⟩))))),
+      ?_, ?_, ?_, ?_, ?_⟩
+    · intro hs2
+      rw [hspec] at hs2
+      simp only [sendLabel, Option.some.injEq, Prod.mk.injEq] at hs2
+      cases hs2.1
+    · intro hj
+      rw [hspec] at hj
+      simp only [jumpLabel, Option.some.injEq, Prod.mk.injEq] at hj
+      cases hj.1
+    · intro cell w hln
+      rw [hspec] at hln
+      simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
+      cases hln.1
+    · intro _
+      rfl
+    · intro hcr
+      rw [hspec] at hcr
+      simp only [Option.some.injEq, Prod.mk.injEq] at hcr
+      cases hcr.1
+  | noise hfin htouches =>
+    rename_i cell w
+    have hnoise : l = some (noiseLabel cell w) := by
+      have hun : CEv.untimed (.noise cell w) = .noise cell w := rfl
+      have hro : readsOthers (M0.code p0) u (.noise cell w) = false := rfl
+      rw [hl]
+      simp only [Option.map_some, hun, hro, noiseLabel]
+    refine ⟨hinv, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, hnoise⟩))))),
+      ?_, ?_, ?_, fun _ => rfl, ?_⟩
+    · intro hs2
+      rw [hnoise] at hs2
+      simp only [sendLabel, noiseLabel, Option.some.injEq, Prod.mk.injEq] at hs2
+      cases hs2.1
+    · intro hj
+      rw [hnoise] at hj
+      simp only [jumpLabel, noiseLabel, Option.some.injEq, Prod.mk.injEq] at hj
+      cases hj.1
+    · intro cell' w' hln
+      rw [hnoise] at hln
+      simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq, CEv.noise.injEq] at hln
+      obtain ⟨⟨rfl, rfl⟩, -⟩ := hln
+      rfl
+    · intro hcr
+      rw [hnoise] at hcr
+      simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hcr
+      cases hcr.1
+  | glitch hfin hcpu hout hstarted hended =>
+    rw [hc'] at hcpu
+    cases hcpu
+
+/-- Paths of machine A at `p0` from an invariant state keep the invariant and carry only
+    classified labels. -/
+theorem path_p0_class_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+    ∀ (ls : List (Option (CEv × Bool))) {s t : CSys},
+    Path (impl M0 p0 h) (fun _ _ => True) s ls t → P0Inv s →
+    P0Inv t ∧ ∀ l ∈ ls, P0LabelForm l := by
+  intro ls
+  induction ls with
+  | nil =>
+    intro s t hp hu
+    rcases Path.inv hp with ⟨-, rfl⟩ | ⟨l', u, ms, hls, -, -, -⟩
+    · exact ⟨hu, fun l hl => by cases hl⟩
+    · cases hls
+  | cons l ls ih =>
+    intro s t hp hu
+    rcases Path.inv hp with ⟨h1, -⟩ | ⟨l', u, ms, hls, hstep, -, hrest⟩
+    · cases h1
+    · injection hls with hl1 hls2
+      subst hl1
+      subst hls2
+      obtain ⟨h1, hf1, -, -, -, -, -⟩ := implStep_p0_class hf hc hu hstep
+      obtain ⟨h2, hf2⟩ := ih hrest h1
+      refine ⟨h2, fun l' hl' => ?_⟩
+      simp only [List.mem_cons] at hl'
+      rcases hl' with rfl | hl'
+      · exact hf1
+      · exact hf2 l' hl'
+
+/-- Paths of machine A at `p0` from an invariant state keep the invariant and carry only
+    classified labels. -/
+theorem path_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {s : CSys} {ls : List (Option (CEv × Bool))} {t : CSys}
+    (hp : Path (impl M0 p0 h) (fun _ _ => True) s ls t) (hu : P0Inv s) :
+    P0Inv t ∧ ∀ l ∈ ls, P0LabelForm l :=
+  path_p0_class_aux hf hc ls hp hu
+
+/-- A hoist preserves membership of labels. -/
+theorem hoist_perm {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b) :
+    a.Perm b := by
+  induction h with
+  | refl l => exact List.Perm.refl l
+  | swap _ _ _ _ _ _ => exact List.Perm.append_left _ (List.Perm.swap _ _ _)
+  | late _ _ _ _ _ _ => exact List.Perm.append_left _ (List.Perm.swap _ _ _)
+  | probe _ _ _ _ _ _ _ _ => exact List.Perm.append_left _ (List.Perm.swap _ _ _)
+  | probe' _ _ _ _ _ _ _ _ => exact List.Perm.append_left _ (List.Perm.swap _ _ _)
+  | trans _ _ ih1 ih2 => exact List.Perm.trans ih1 ih2
+
+/-- The count of a unit path at `p0` is the number of visible labels on it (the middle step
+    field of machine A is constantly `none`). -/
+theorem unitPath_filter {h : Hw} {c : Nat}
+    {P : (impl M0 p0 h).State → Option (impl M0 p0 h).Label → Prop}
+    {s t : (impl M0 p0 h).State} {ls : List (Option (impl M0 p0 h).Label)} {n : Nat}
+    (hv : UnitPath (impl M0 p0 h) c P s ls t n) :
+    n = (ls.filter (impl M0 p0 h).visible).length :=
+  UnitPath.count_eq_filter_length (fun a l => impl_mid_form) hv
+
+/-- At program counter `0` of an invariant state, context `0` is at the end of a unit: its only
+    step there is the visible send. -/
+theorem done_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 0) :
+    Done (impl M0 p0 h) 0 u := by
+  intro l v hstep hactor
+  obtain ⟨-, hform, -, hjumpPc, -, -, -⟩ := implStep_p0_class hf hc hu hstep
+  rcases hform with rfl | rfl | ⟨m, rfl⟩ | rfl | ⟨x, rfl⟩ | ⟨pc, n, sc, ds, rfl⟩ |
+    ⟨cell, w, rfl⟩
+  · exact impl_visible_send
+  · have hpc1 := (hjumpPc rfl).1
+    rw [hpc] at hpc1
+    cases hpc1
+  · cases (impl_actor_recv (h := h) (u := u) (m := m)).symm.trans hactor
+  · cases (impl_actor_crash (h := h) (u := u)).symm.trans hactor
+  · cases (impl_actor_writeBack (h := h) (u := u) (x := x)).symm.trans hactor
+  · cases (impl_actor_spec (h := h) (u := u) (pc := pc) (n := n) (sc := sc) (ds := ds)).symm.trans
+      hactor
+  · cases (impl_actor_noise (h := h) (u := u) (cell := cell) (w := w)).symm.trans hactor
+
+/-- At program counter `1` of an invariant state, context `0` is not at the end of a unit: its
+    jump step there is invisible. -/
+theorem not_done_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) :
+    ¬ Done (impl M0 p0 h) 0 u := by
+  intro hd
+  obtain ⟨v, hstep, -, -, -⟩ := jump_step_exists hf hc hu hpc
+  have hvis := hd (some jumpLabel) v hstep impl_actor_jump
+  rw [impl_visible_jump] at hvis
+  cases hvis
+
+end Gabbro.Core.Goal
