@@ -7,8 +7,8 @@ import Mathlib.Tactic.IntervalCases
 /-
   The isolated counterpart of `SecrecySatisfiableB` and `SecrecySatisfiableC`: over the ten prefixes of
   `SecrecyIsolated` (secret context in domain `1`, observer at level `0` in domain `0`, every domain
-  time-partitioned), the enabled-change lists carry only observer time `0` although the wall totals are
-  `96` and `30`, timed inputs and observations are empty, and extensions match prefix by prefix.
+  time-partitioned), the enabled-change lists carry the wall times (`96` at the end in both runs),
+  timed inputs and observations are empty, and extensions match prefix by prefix.
 -/
 
 @[expose] public section
@@ -65,33 +65,9 @@ theorem isoEnEntry_zero_top (k : Nat) :
   funext fun c => propext ⟨fun h => (Nat.lt_irrefl 3 (enabledB_isoZeroExec.mp h.2).1.2).elim,
     fun h => (Nat.lt_irrefl 0 (enabledB_isoSecExec.mp h).1.1).elim⟩
 
-/-- The observer time of every isolated prefix is `0`: every observer domain is time-partitioned, and the
-    ticks before each prefix stand in domain `1`, whose identity level does not flow to `0`. -/
+/-- The observer time of every isolated prefix is its wall time. -/
 theorem obsTime_isoE {x : Execution} (hx : isoE x) (j : Nat) (hj : j ≤ 5) :
-    x.obsTime secWall (fun _ => true) (fun d => d) 0 j = 0 := by
-  have hfalse : ∀ k ∈ List.range j,
-      decide (∃ e, x.event k = some e ∧ Flows ((fun d => d) (x.domainAtDet e.ctx k)) 0) = false := by
-    intro k hk
-    rw [List.mem_range] at hk
-    have hk5 : k < 5 := by omega
-    rw [decide_eq_false_iff_not]
-    rintro ⟨e, hev, hfl⟩
-    simp only [isoE] at hx
-    interval_cases k <;>
-      rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      first
-        | (injection hev with hev_eq; subst hev_eq; exact absurd hfl (show ¬ Flows (1 : Nat) 0 from by decide))
-        | cases hev
-  unfold Execution.obsTime
-  rw [if_pos (fun k _ e _ _ => rfl)]
-  have hnil : (List.range j).filter
-      (fun k => decide (∃ e, x.event k = some e ∧ Flows ((fun d => d) (x.domainAtDet e.ctx k)) 0)) = [] := by
-    rw [List.eq_nil_iff_forall_not_mem]
-    intro k hk
-    rw [List.mem_filter] at hk
-    rw [hfalse k hk.1] at hk
-    cases hk.2
-  rw [hnil]
+    x.obsTime secWall (fun _ => true) (fun d => d) 0 j = secWall (x.timelineBefore j) :=
   rfl
 
 /-- The change list of the empty secret prefix. -/
@@ -103,6 +79,8 @@ theorem enabledChangesB_isoSecExec_zero :
     subst hj0
     exact isoEnEntry_sec_zero 0)]
   rw [obsTime_isoE (isoSecExec_mem 0 (by omega)) 0 (by omega)]
+  show [(isoEnF, 0)] = [(isoEnF, 0)]
+  rfl
 
 /-- The change list of an interior secret prefix: the enabled set is constant throughout. -/
 theorem enabledChangesB_isoSecExec_mid {j : Nat} (h0 : 1 ≤ j) (h4 : j ≤ 4) :
@@ -111,15 +89,20 @@ theorem enabledChangesB_isoSecExec_mid {j : Nat} (h0 : 1 ≤ j) (h4 : j ≤ 4) :
   rw [changesB_range_mid h0 (isoEnEntry_sec_zero j)
     (fun t ht1 ht2 => isoEnEntry_sec_mid ht1 (by have ht2' : t ≤ j := ht2; omega)) isoEnT_ne_isoEnF]
   rw [obsTime_isoE (isoSecExec_mem j (by omega)) 0 (by omega), obsTime_isoE (isoSecExec_mem j (by omega)) 1 (by omega)]
+  show [(isoEnF, 0), (isoEnT, 0)] = [(isoEnF, 0), (isoEnT, 0)]
+  rfl
 
-/-- The change list of the longest secret prefix: at its end no further prefix is offered, at observer time `0`. -/
+/-- The change list of the longest secret prefix: at its end no further prefix is offered, at
+    wall time `96`. -/
 theorem enabledChangesB_isoSecExec_top :
-    (isoSecExec 5).enabledChangesB isoE (fun _ => false) secWall (fun _ => true) (fun d => d) 0 = [(isoEnF, 0), (isoEnT, 0), (isoEnF, 0)] := by
-  show changesB ((List.range (5 + 1)).map _) = [(isoEnF, 0), (isoEnT, 0), (isoEnF, 0)]
+    (isoSecExec 5).enabledChangesB isoE (fun _ => false) secWall (fun _ => true) (fun d => d) 0 = [(isoEnF, 0), (isoEnT, 0), (isoEnF, 96)] := by
+  show changesB ((List.range (5 + 1)).map _) = [(isoEnF, 0), (isoEnT, 0), (isoEnF, 96)]
   rw [changesB_range_top (by omega : (2 : Nat) ≤ 5) (isoEnEntry_sec_zero 5)
     (fun t ht1 ht2 => isoEnEntry_sec_mid ht1 (by omega)) (isoEnEntry_sec_top 5) isoEnT_ne_isoEnF]
   rw [obsTime_isoE (isoSecExec_mem 5 (by omega)) 0 (by omega), obsTime_isoE (isoSecExec_mem 5 (by omega)) 1 (by omega),
     obsTime_isoE (isoSecExec_mem 5 (by omega)) 5 (by omega)]
+  show [(isoEnF, 0), (isoEnT, 0), (isoEnF, 96)] = [(isoEnF, 0), (isoEnT, 0), (isoEnF, 96)]
+  rfl
 
 /-- The change list of the empty zeroed prefix. -/
 theorem enabledChangesB_isoZeroExec_zero :
@@ -130,6 +113,8 @@ theorem enabledChangesB_isoZeroExec_zero :
     subst hj0
     exact isoEnEntry_zero_zero 0)]
   rw [obsTime_isoE (isoZeroExec_mem 0 (by omega)) 0 (by omega)]
+  show [(isoEnF, 0)] = [(isoEnF, 0)]
+  rfl
 
 /-- The change list of an interior zeroed prefix. -/
 theorem enabledChangesB_isoZeroExec_mid {j : Nat} (h0 : 1 ≤ j) (h2 : j ≤ 2) :
@@ -138,15 +123,19 @@ theorem enabledChangesB_isoZeroExec_mid {j : Nat} (h0 : 1 ≤ j) (h2 : j ≤ 2) 
   rw [changesB_range_mid h0 (isoEnEntry_zero_zero j)
     (fun t ht1 ht2 => isoEnEntry_zero_mid ht1 (by have ht2' : t ≤ j := ht2; omega)) isoEnT_ne_isoEnF]
   rw [obsTime_isoE (isoZeroExec_mem j (by omega)) 0 (by omega), obsTime_isoE (isoZeroExec_mem j (by omega)) 1 (by omega)]
+  show [(isoEnF, 0), (isoEnT, 0)] = [(isoEnF, 0), (isoEnT, 0)]
+  rfl
 
-/-- The change list of the longest zeroed prefix, at observer time `0` as the secret one. -/
+/-- The change list of the longest zeroed prefix, at wall time `96` as the secret one. -/
 theorem enabledChangesB_isoZeroExec_top :
-    (isoZeroExec 3).enabledChangesB isoE (fun _ => false) secWall (fun _ => true) (fun d => d) 0 = [(isoEnF, 0), (isoEnT, 0), (isoEnF, 0)] := by
-  show changesB ((List.range (3 + 1)).map _) = [(isoEnF, 0), (isoEnT, 0), (isoEnF, 0)]
+    (isoZeroExec 3).enabledChangesB isoE (fun _ => false) secWall (fun _ => true) (fun d => d) 0 = [(isoEnF, 0), (isoEnT, 0), (isoEnF, 96)] := by
+  show changesB ((List.range (3 + 1)).map _) = [(isoEnF, 0), (isoEnT, 0), (isoEnF, 96)]
   rw [changesB_range_top (by omega : (2 : Nat) ≤ 3) (isoEnEntry_zero_zero 3)
     (fun t ht1 ht2 => isoEnEntry_zero_mid ht1 (by omega)) (isoEnEntry_zero_top 3) isoEnT_ne_isoEnF]
   rw [obsTime_isoE (isoZeroExec_mem 3 (by omega)) 0 (by omega), obsTime_isoE (isoZeroExec_mem 3 (by omega)) 1 (by omega),
     obsTime_isoE (isoZeroExec_mem 3 (by omega)) 3 (by omega)]
+  show [(isoEnF, 0), (isoEnT, 0), (isoEnF, 96)] = [(isoEnF, 0), (isoEnT, 0), (isoEnF, 96)]
+  rfl
 
 /-- Every zeroed prefix has all its secrets zero: its only answer carries payload `0`, and it has no write
     of an outside party. -/
@@ -155,14 +144,16 @@ theorem isoZeroExec_secretsZero (j : Nat) : (isoZeroExec j).SecretsZero (fun _ =
   · intro i c m hi _
     change isoZeroEvs[i]? = some (Ev.recv c m) at hi
     obtain ⟨hlt, _⟩ := List.getElem?_eq_some_iff.mp hi
-    have hlt3 : i < 3 := hlt
+    have hlt3 : i < 4 := hlt
     interval_cases i
     · change some (Ev.recv 0 ⟨0, 1, 0⟩) = some (Ev.recv c m) at hi
       have hm := Option.some.inj hi
       injection hm with _ hm
       cases hm
       rfl
-    · change some (Ev.tick 0 30) = some (Ev.recv c m) at hi
+    · change some (Ev.tick 0 40) = some (Ev.recv c m) at hi
+      cases Option.some.inj hi
+    · change some (Ev.tick 0 56) = some (Ev.recv c m) at hi
       cases Option.some.inj hi
     · change some (Ev.tick 0 0) = some (Ev.recv c m) at hi
       cases Option.some.inj hi
@@ -317,16 +308,16 @@ theorem isoZeroMatch {j : Nat} (hj : j ≤ 3) : ∀ w, isoE w → (isoZeroExec j
 /-- Noninterference over the ten isolated prefixes: the secret changes only the durations of private ticks
     in domain `1`, the observer at level `0` stands in domain `0`, and every domain is time-partitioned.
     The secret prefix of length `4` and its zeroed match of length `2` have the same timed inputs, transient
-    starts, timed observations, shared timing cells and enabled-change list at observer time `0`, while
-    their wall totals (`96` and `30` at the longest prefixes) and lengths differ and the secret prefix is
-    not itself secret-free. So the leg holds of this set exactly as the isolation promises. -/
+    starts, timed observations, shared timing cells and enabled-change list, and their wall totals at the
+    longest prefixes agree (`96` in both) while their lengths differ and the secret prefix is not itself
+    secret-free. So the leg holds of this set. -/
 theorem noninterferentAt_isolatedSteps_erfuellbar :
     NoninterferentAt isoE hwZero (fun _ => false) (fun _ => true) (fun _ => 0) (fun _ _ => false)
         (fun d => d) (fun _ => true) (fun _ => false) secWall 0 ∧
       (isoSecExec 4).size ≠ (isoZeroExec 2).size ∧ ¬ (isoSecExec 4).SecretsZero (fun _ => false) 0 ∧
       (isoSecExec 4).enabledChangesB isoE (fun _ => false) secWall (fun _ => true) (fun d => d) 0 =
         (isoZeroExec 2).enabledChangesB isoE (fun _ => false) secWall (fun _ => true) (fun d => d) 0 ∧
-      secWall ((isoSecExec 5).timelineBefore 5) ≠ secWall ((isoZeroExec 3).timelineBefore 3) := by
+      secWall ((isoSecExec 5).timelineBefore 5) = secWall ((isoZeroExec 3).timelineBefore 3) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro x hx
     simp only [isoE] at hx
@@ -357,7 +348,6 @@ theorem noninterferentAt_isolatedSteps_erfuellbar :
     cases hp
   · exact (enabledChangesB_isoSecExec_mid (j := 4) (by omega) (by omega)).trans
       (enabledChangesB_isoZeroExec_mid (j := 2) (by omega) (by omega)).symm
-  · show (96 : Nat) ≠ 30
-    omega
+  · rfl
 
 end Gabbro.Core.Axiomatic
