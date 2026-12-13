@@ -42,7 +42,7 @@ def FairRun (code : Code) (decl : Decl) (hw : Hw) (state : Nat → CSys) (label 
   ∀ c, (∀ n, ∃ m, n ≤ m ∧ Enabled code decl hw (state m) c) → ∀ n, ∃ m, n ≤ m ∧ ActsAt label m c
 
 /-- Context `c` waits for the outside in `u`: its next instruction takes a message of a question it asked in this start more often than answers to it have arrived, and of which it has received none since it last took into that register (by position of receipt; a question never asked is no waiting); or it waits for a lock whose holder waits for the outside; or it waits for the end of a context that waits
-    for the outside; or its next instruction loads from a cell a declared device (`device`) holds a handle to and may write, while the device waits for the outside or has a question outstanding (more asks than answers in this start) and is not itself blocked at a lock, a join or a forced exit, so a question the device merely asked while waiting on the program excuses no poller; or it is at a forced exit whose victim holds a lock or a ticket for one and itself waits for the outside, so the guard
+    for the outside; or its next instruction loads from a cell a declared device (`device`) holds a handle to and may write, while the device itself waits for the outside at a take of a question it asked in this start (more asks than answers to it, and none untaken since it last took into that register), so a device that merely asked a question and then waits on the program over memory excuses no poller; or it is at a forced exit whose victim holds a lock or a ticket for one and itself waits for the outside, so the guard
     of the exit blocks it. Every context of the chain runs (has not ended). A cycle of waits is no waiting for the outside: it is a deadlock. -/
 inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Prop where
   | answer {c : Ctx} {m q : Reg} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.take m q) →
@@ -65,17 +65,20 @@ inductive Waiting (code : Code) (device : Ctx → Bool) (u : CSys) : Ctx → Pro
         ((u.ctl c).cap k).loc + (u.ctl c).reg off < cap.loc + cell.size) →
       Waiting code device u d →
       Waiting code device u c
-  | pollAsked {c d : Ctx} {r k off : Reg} {order : Order} {ty width q : Nat} {cap : Cap} :
+  | pollAsked {c d : Ctx} {r k off : Reg} {order : Order} {ty width : Nat} {tm tq : Reg} {cap : Cap} :
       u.ref.ended c = false → code.instr (u.ctl c).pc = some (.load r k off order ty width) → d ≠ c → device d = true →
       (u.ctl c).cap k ∈ u.ref.held c →
       cap ∈ u.ref.held d → cap.write = true → cap.loc = ((u.ctl c).cap k).loc →
       cap.gen = ((u.ctl c).cap k).gen →
       (∃ cell, u.ref.cells cap.loc = some cell ∧ cell.gen = cap.gen ∧ cell.state = .live ∧
         ((u.ctl c).cap k).loc + (u.ctl c).reg off < cap.loc + cell.size) →
-      (u.ref.askedBy.count (d, q) > (u.ref.received.countP fun cm => cm.1 == d && cm.2.qid == q)) →
       u.ref.ended d = false → u.ref.started d = true →
-      (∀ lk rk, code.instr (u.ctl d).pc ≠ some (.lock lk rk)) → (∀ r, code.instr (u.ctl d).pc ≠ some (.join r)) →
-      (∀ r, code.instr (u.ctl d).pc ≠ some (.preempt r)) → Waiting code device u c
+      code.instr (u.ctl d).pc = some (.take tm tq) →
+      (d, (u.ctl d).reg tq) ∈ u.ref.askedBy →
+      (u.ref.askedBy.count (d, (u.ctl d).reg tq) >
+        (u.ref.received.countP fun cm => cm.1 == d && cm.2.qid == (u.ctl d).reg tq)) →
+      (∀ k msg, u.ref.received[k]? = some (d, msg) → msg.qid = (u.ctl d).reg tq →
+        k < (u.ctl d).taken tm) → Waiting code device u c
   | preempt {c : Ctx} {r : Reg} : u.ref.ended c = false → code.instr (u.ctl c).pc = some (.preempt r) →
       ((∃ lk rk, u.ref.locks lk = some ((u.ctl c).reg r, rk)) ∨ ∃ lk, u.ref.ticket ((u.ctl c).reg r) lk ≠ none) →
       Waiting code device u ((u.ctl c).reg r) → Waiting code device u c
