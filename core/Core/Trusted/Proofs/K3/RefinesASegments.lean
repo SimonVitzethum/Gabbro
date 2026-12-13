@@ -256,7 +256,8 @@ theorem seg_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
             (impl M0 p0 h).visible).length ≤ 1 := hvc
         have hlen : ((some sendLabel :: some jumpLabel :: some sendLabel :: ms3).filter
             (impl M0 p0 h).visible) =
-            [some sendLabel, some sendLabel] ++ ms3.filter (impl M0 p0 h).visible := rfl
+            ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
+              ms3.filter (impl M0 p0 h).visible := rfl
         rw [hlen] at hvc2
         simp only [List.length_append, List.length_cons, List.length_nil] at hvc2
         exact absurd hvc2 (by omega)
@@ -269,16 +270,16 @@ theorem releases_false {h : Hw} {o : List (Option (impl M0 p0 h).Label)}
   apply List.any_eq_false.mpr
   intro l hl
   rcases hmem l hl with rfl | rfl
-  · have hf1 : (impl M0 p0 h).forces (some sendLabel : Option (impl M0 p0 h).Label) = none :=
-      impl_forces_send
-    have hf2 : (impl M0 p0 h).endsAll (some sendLabel : Option (impl M0 p0 h).Label) = false :=
-      impl_endsAll_send
-    rw [hf1, hf2, hbeq]
-  · have hf1 : (impl M0 p0 h).forces (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) =
-        none := impl_forces_noise
-    have hf2 : (impl M0 p0 h).endsAll (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) =
-        false := impl_endsAll_noise
-    rw [hf1, hf2, hbeq]
+  · have e1 : ((impl M0 p0 h).forces (some sendLabel : Option (impl M0 p0 h).Label) == some d ||
+        (impl M0 p0 h).endsAll (some sendLabel : Option (impl M0 p0 h).Label)) = false := by
+      rw [impl_forces_send, impl_endsAll_send, hbeq]
+    exact e1
+  · have e1 : ((impl M0 p0 h).forces (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label) ==
+        some d ||
+        (impl M0 p0 h).endsAll (some (noiseLabel 0 1) : Option (impl M0 p0 h).Label)) =
+        false := by
+      rw [impl_forces_noise, impl_endsAll_noise, hbeq]
+    exact e1
 
 /-- A suspended context `0` whose segment labels are only sends and the chosen noise is never
     released: an ideal run with `0` suspended cannot end in a state that is `Done` for `0`. -/
@@ -289,9 +290,9 @@ theorem susp_zero_false {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     (∀ l ∈ obs, l = some sendLabel ∨ l = some (noiseLabel 0 1)) →
     Done (impl M0 p0 h) 0 t' → False
   | _, _, _, _, .nil _ hn => fun hsusp _ _ hdone => (hn 0 hsusp) hdone
-  | susp, s, obs, t', .cons hs _ rest => by
+  | _, _, _, _, .cons hs _ rest => by
       intro hsusp hu hmem hdone
-      rename_i k u o os
+      rename_i susp s t' k u o os
       have hrel : ∀ d, Releases (impl M0 p0 h) d o = false :=
         fun d => releases_false (fun l hl => hmem l (List.mem_append_left os hl)) d
       have hfilter : susp.filter (fun d => !Releases (impl M0 p0 h) d o) = susp := by
@@ -305,9 +306,9 @@ theorem susp_zero_false {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       have hu2 : P0Inv u := (path_p0_class hf hc hpath hu).1
       exact susp_zero_false hf hc rest h0mem hu2
         (fun l hl => hmem l (List.mem_append_right o hl)) hdone
-  | susp, s, obs, t', .part hp _ _ _ rest => by
+  | _, _, _, _, .part hp _ _ _ rest => by
       intro hsusp hu hmem hdone
-      rename_i c u ls os
+      rename_i susp s t' c u ls os
       have hrel : ∀ d, Releases (impl M0 p0 h) d (ls.filter (impl M0 p0 h).shown) = false :=
         fun d => releases_false (fun l hl => hmem l (List.mem_append_left os hl)) d
       have hfilter : susp.filter
