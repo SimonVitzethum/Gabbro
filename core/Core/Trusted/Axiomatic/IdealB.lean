@@ -39,15 +39,6 @@ def arrivedStep (c : Ctx) : (Nat × Bool × Bool) → Ev → (Nat × Bool × Boo
 reached `c` before the running instruction's effect, or before its tick for a silent one. -/
 def arrivedSince (evs : List Ev) (c : Ctx) : Bool :=
   (evs.reverse.foldl (arrivedStep c) (0, false, false)).2.1
-/-- `c` has an instruction open in `evs`: its effect or tick stands there, its touch does not; a crash
-closes every open instruction, answers and transient runs pass. -/
-def openInstr (outside : Ctx → Bool) (evs : List Ev) (c : Ctx) : Bool :=
-  evs.foldl (fun st e => match e with
-    | .touch c' _ _ => if c' == c then false else st
-    | .tick c' _ => if c' == c && !outside c then true else st
-    | .crash => false
-    | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => st
-    | _ => if e.ctx == c && !e.ofEnv outside then true else st) false
 /-- The word `l` lies in the durable region `dur`, as A's `State.inDurable`. -/
 def inDurableB (dur : Option (Nat × Nat)) (l : Nat) : Bool :=
   match dur with
@@ -77,6 +68,16 @@ def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
 def Ev.shown (outside : Ctx → Bool) (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .spec .. => false
   | e => e.ofEnv outside || visibleAfter dur evs e
+
+/-- `c` has an instruction open in `evs`: its effect or tick stands there, its touch does not; a crash
+closes every open instruction, answers and transient runs pass. -/
+def openInstr (outside : Ctx → Bool) (evs : List Ev) (c : Ctx) : Bool :=
+  evs.foldl (fun st e => match e with
+    | .touch c' _ _ => if c' == c then false else st
+    | .tick c' _ => if c' == c && !outside c then true else st
+    | .crash => false
+    | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => st
+    | _ => if e.ctx == c && !e.ofEnv outside then true else st) false
 /-- The first events of `x`, read untimed, are `evs` read untimed. -/
 def Execution.StartsWithUntimed (x : Execution) (evs : List Ev) : Prop :=
   ∀ i, i < evs.length → (x.event i).map Ev.untimed = (evs[i]?.map Ev.untimed)
