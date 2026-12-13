@@ -56,7 +56,20 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
     congr 1 <;> funext i <;>
       simp only [Function.comp_apply, STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord,
         List.getElem?_cons_succ]
-  simp only []
+  show (match (match S.STrace.thread ((s, e) :: tr) 0 with
+    | some k => if S.STrace.ctx ((s, e) :: tr) img 0 k = some c then
+        S.stepRecord img ((s, e) :: tr) 0 else none
+    | none => none) with
+    | none => (List.range tr.length).filterMap
+        ((fun j => match S.STrace.thread ((s, e) :: tr) j with
+          | some k => if S.STrace.ctx ((s, e) :: tr) img j k = some c then
+              S.stepRecord img ((s, e) :: tr) j else none
+          | none => none) ∘ Nat.succ)
+    | some b => b :: (List.range tr.length).filterMap
+        ((fun j => match S.STrace.thread ((s, e) :: tr) j with
+          | some k => if S.STrace.ctx ((s, e) :: tr) img j k = some c then
+              S.stepRecord img ((s, e) :: tr) j else none
+          | none => none) ∘ Nat.succ)) = _
   generalize h0 : (match S.STrace.thread ((s, e) :: tr) 0 with
     | some k => if S.STrace.ctx ((s, e) :: tr) img 0 k = some c then
         S.stepRecord img ((s, e) :: tr) 0 else none
