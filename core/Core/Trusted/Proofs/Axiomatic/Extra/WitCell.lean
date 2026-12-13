@@ -34,7 +34,7 @@ theorem indepMem : (∀ j, j < bLegCount → j ≠ 19 → (bFullList (xCell 0 0 
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraMem, fun h => ?_⟩
   have h' : MemoryWithin (xCell 0 0 (fun _ => some (0, 1))) (fun _ => some 0) := h
   have hd : (xCell 0 0 (fun _ => some (0, 1))).DomainAt 0 0 0 :=
-    Or.inr ⟨fun s _ hpo _ => absurd hpo.1 (Nat.not_lt_zero s), Or.inr ⟨fun s c0 d' hs _ => (by
+    Or.inr ⟨fun s _ hpo _ => absurd hpo.1 (Nat.not_lt_zero s), Or.inr ⟨fun s c0 d' hs => (by
       rcases xCell_cases s _ hs with ⟨_, heq⟩ | ⟨_, heq⟩ <;> cases heq), rfl⟩⟩
   have hl : (xCell 0 0 (fun _ => some (0, 1))).LiveAt 1 0 0 :=
     ⟨0, 1, 0, 0, .data, 0, ⟨0, 0, _, rfl⟩, Hb.po xCell_po01, noCrashBetween_ofList rfl, fun f hf => (xCell_noEndsLoses.1 f 0 0 hf).elim⟩
