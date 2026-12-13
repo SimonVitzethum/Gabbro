@@ -158,7 +158,7 @@ theorem lockish_sw_lt (h : lockishOk evs = true) (hsp : noSpawn evs = true) :
 /-- Without a switch or a spawn, every context is in domain `0` at every event. -/
 theorem domainAt_zero (h : lockishOk evs = true) (hsp : noSpawn evs = true) (c i : Nat) :
     (Execution.ofList evs dom).DomainAt c i (dom c) := by
-  refine Or.inr ⟨fun s d' _ hs => ?_, Or.inr ⟨fun s c0 d' hs => ?_, rfl⟩⟩
+  refine Or.inr ⟨fun s d' _ hs => ?_, Or.inr ⟨fun s c0 d' hs _ => ?_, rfl⟩⟩
   · have := lockish_of h hs
     cases this
   · have := List.all_eq_true.mp hsp _ (mem_of_event hs)
