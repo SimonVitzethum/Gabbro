@@ -161,7 +161,9 @@ def Handle.renamed (θ : Nat → Nat) (h : Handle) : Handle :=
   ⟨instBase θ h.base h.gen, instGen θ h.base h.gen, h.write⟩
 def addrRenamed (θ : Nat → Nat) (a : Nat) : Nat := instBase θ a 0
 /-- The event with every instance renamed by `θ` (an address in a cell keeps its offset; every value
-    a message carries is unchanged, so depending on a numeric base breaks the leg). -/
+    a message carries is unchanged, so a received base or generation is payload, hence input under
+    `InputAt`: two runs receiving different ones do not meet `InputsAgree` at all. Depending on a
+    numeric base the program allocated itself does break the leg, by the renaming in the course). -/
 def Ev.renamed (θ : Nat → Nat) : Ev → Ev
   | .alloc c b s g o l k p d ly => .alloc c (instBase θ b g) s (instGen θ b g) o l k p d ly
   | .free c h d => .free c (h.renamed θ) d
@@ -194,8 +196,10 @@ def InputsAgree (outside : Ctx → Bool) (x y : Execution) (n : Nat) (θ : Nat �
     instances makes the inputs from outside agree (as far as both go), some such renaming also makes
     every context run the same course (one a prefix of the other until a crash cuts one short; the same
     when both end every context without a crash). A clock value is input; a received base or generation
-    is neither input nor course; a program allocation's success or failure is course, an outside
-    allocation's is input. Interleaving, crash points and where memory fails change nothing else. -/
+    is payload of a `recv` input (`InputAt` holds the whole message, and `Ev.renamed` leaves message
+    values unchanged), so runs receiving different bases fail the premise rather than the conclusion;
+    a program allocation's success or failure is course, an outside allocation's is input.
+    Interleaving, crash points and where memory fails change nothing else. -/
 def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
   ∀ x y, E x → E y → ∀ n, (∃ θ, InputsAgree outside x y n θ) → ∃ θ, InputsAgree outside x y n θ ∧
     ∀ c es es', x.CourseIn outside c n es → y.CourseIn outside c n es' →

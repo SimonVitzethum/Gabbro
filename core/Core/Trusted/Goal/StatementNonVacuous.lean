@@ -22,9 +22,9 @@ open Gabbro.Core.Axiomatic
     eventually clauses): a deterministic program on hardware whose registers do not fault; a program that masks
     faults on hardware that faults, over A and on S; an infinite fair run of A with a context that has started
     and not ended, eventually free of faults, register faults and crashes; an infinite run of A fair with a bound and a
-    started context of a domain with a declared share, eventually free of crashes only (faults count, as on S); fair
-    chains in B, strongly (eventually free of faults, glitches and crashes) and with a bound (eventually free of crashes
-    only, as on S), with a context of the program that has started (whether or not it has acted) and has not ended, of a
+    started context of a domain with a declared share, eventually free of faults, register faults and crashes; fair
+    chains in B, strongly and with a bound, in both cases eventually free of faults, register faults and crashes,
+    with a context of the program that has started (whether or not it has acted) and has not ended, of a
     domain with a share in the bounded case; fair infinite runs on S, strongly and with a bound, with a thread that has
     not exited (of a domain with a share in the bounded case); a program with sequentially
     consistent atomics and no clock with an execution in B in which the outside writes no memory, and one on
@@ -172,6 +172,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.crashes = false ∧ h.cpuFaults = false
     ∧ IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     0 < k ∧ BoundedFairRun (M.code p) (M.decl p) h k state label ∧ (∃ N', ∀ m, N' ≤ m → label m ≠ some (.env .crash)) ∧
+    (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧ (∀ c pc r v cap, label m ≠ some (.glitch c pc r
+      v cap))) ∧
     (state i).ref.started c = true ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (state i).ref.ended c = false ∧ (M.decl p).share ((state
       i).ref.dom c) = some n ∧ 0 < n) ∧
@@ -183,7 +185,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
   (∃ p h b xs k c d n, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.crashes = false ∧ h.cpuFaults = false ∧
     ChainB (M.execsB p h) xs ∧
     0 < b ∧ BoundedFairChainB (M.execsB p h) (fun d => ((M.decl p).outside d || deviceCtx p d) && !(deviceCtx p d)) b xs
-      ∧ (∃ N', ∀ m, N' ≤ m → chainEvent xs m ≠ some .crash) ∧
+      ∧ (∃ N', ∀ m, N' ≤ m → chainEvent xs m ≠ some .crash) ∧ (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some
+        (.fault l v)) ∧ (∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h))) ∧
     (M.decl p).outside c = false ∧ deviceCtx p c = false ∧ (M.decl p).share d = some n ∧ 0 < n ∧
     (xs k).StartedThisStart c ∧ (xs k).LastDomain c d ∧ (xs k).NotEnded c) ∧
   (∃ p os hw st lb n k t, M.accepts p ∧ M.hwOkS p hw ∧ hw.faults = false ∧ hw.cpuFaults = false ∧ S.OsOk (M.scontract p)

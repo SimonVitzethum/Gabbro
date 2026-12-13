@@ -35,11 +35,17 @@ def toCellKind (k : Kind) (exec : Bool) : CellKind :=
   | .key => .key
   | .nonce => .nonce).withExec exec
 
-/-- The B index of the newest receipt of the message `m` by context `c` among the events read so far. -/
+/-- The B index of the newest receipt of the message `m` by context `c` among the events read so far;
+    for the phantom answer (payload `2 ^ 64`, which no receipt bears) the index just past the events
+    read so far, which `AuthIdx` accepts at any index past the citing event (see there), so the reading
+    of a phantom-citing step is an event of B, as the phantom itself is in A. -/
 def answerIndex (evs : List Ev) (c : Ctx) (m : Msg) : Option Nat :=
-  (List.range evs.length).reverse.find? fun k => match evs[k]? with
+  let found : Option Nat := (List.range evs.length).reverse.find? fun k => match evs[k]? with
     | some (.recv c' m') => decide (c' = c) && decide (m' = toMessage m)
     | _ => false
+  match found with
+  | some k => some k
+  | none => if m.payload = 2 ^ 64 then some (evs.length + 1) else none
 
 /-- The label, owner and kind A records for a cell, as B reads them. -/
 def cellKey (cell : Cell) : Nat × Nat × CellKind := (cell.label, cell.owner, toCellKind cell.kind cell.exec)
