@@ -23,7 +23,7 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
     exact hd
   have hdl : declLines "declare durable 536870912 512\n" = [.durable 536870912 512] := rfl
   refine ⟨"declare durable 536870912 512\n", ?_, 536870912, 512, ?_, by omega,
-    ⟨1048576, by decide⟩, by omega, by omega⟩
+    ⟨1048576, by omega⟩, by omega, by omega⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -80,7 +80,7 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
       have hd2 := hmem h
       injection hd2 with hb hn
       subst hb; subst hn
-      exact ⟨by omega, ⟨1048576, by decide⟩, by omega, by omega⟩
+      exact ⟨by omega, ⟨1048576, by omega⟩, by omega, by omega⟩
     · intro as h; cases hmem h
     · intro c l h; cases hmem h
     · intro d e h; cases hmem h

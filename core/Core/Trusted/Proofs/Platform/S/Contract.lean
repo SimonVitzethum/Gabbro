@@ -385,10 +385,10 @@ theorem call_offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) g
     ranges, ends by `2 ^ 47`, and the contract maps it. -/
 theorem genericOs_call2_erfuellbar : ∃ args r ps, genericOs.answer 2 args (fun _ => 0) [] r ps ∧
     r ≠ 0 ∧ ps = [] ∧ genericOs.maps 2 args r = some (r, args.getD 0 0) := by
-  refine ⟨[2 ^ 32, 4096], 2 ^ 32, [], ?_, by decide, rfl, ?_⟩
+  refine ⟨[2 ^ 32, 4096], 2 ^ 32, [], ?_, by omega, rfl, ?_⟩
   · refine ⟨rfl, by rw [if_neg (by decide : ¬ ((2 : Nat) = 0)),
       if_neg (by decide : ¬ ((2 : Nat) = 1)), if_pos rfl]⟩
-    refine Or.inl ⟨2 ^ 32, le_rfl, by decide, by decide, ?_, rfl⟩
+    refine Or.inl ⟨2 ^ 32, le_rfl, by omega, by show (2 : Nat) ^ 32 + 2 ^ 32 ≤ 2 ^ 47; omega, ?_, rfl⟩
     intro a' len' hmem
     exact (List.not_mem_nil hmem).elim
   · show (if (2 = 2 ∨ 2 = 5 ∧ (2 : Nat) ^ 32 = [2 ^ 32, 4096].getD 0 0) ∧ 2 ^ 32 ≤ (2 : Nat) ^ 32 ∧
@@ -398,7 +398,8 @@ theorem genericOs_call2_erfuellbar : ∃ args r ps, genericOs.answer 2 args (fun
       some ((2 : Nat) ^ 32, [2 ^ 32, 4096].getD 0 0)
     rw [if_pos, if_pos rfl]
     · rfl
-    · exact ⟨Or.inl rfl, le_rfl, by decide, by decide⟩
+    · exact ⟨Or.inl rfl, le_rfl, by omega,
+        by show (2 : Nat) ^ 32 + 2 ^ 32 ≤ 2 ^ 47; omega⟩
 
 /-- Satisfiable: a thread fetching where the image holds nothing, or an instruction with no encoding on
     x86-64 (a displacement of `2 ^ 63`), traps and ends every thread (`SStep.udTrap`, step `.trap 0`),
@@ -437,7 +438,9 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
         show (if r = .rsp then u.reg r else 0) = 0; rw [if_neg hr], rfl⟩
   refine ⟨SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inl rfl),
     fun j t hj => htail _ j t hj rfl, SState.start genericOs, _,
-    SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, by decide⟩), fun j t hj => (htail _ j t hj rfl).2⟩
+    SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, by
+      simp only [SInstr.encodable, Mem.encodable, decide_eq_false_iff_not]; omega⟩),
+    fun j t hj => (htail _ j t hj rfl).2⟩
 
 /-- The end-state legs at the trace end are satisfiable on the empty trace, with any final state. -/
 theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s ∧ Erasure [] img s := by
