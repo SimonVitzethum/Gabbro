@@ -69,7 +69,10 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     rw [hcode0] at hpc
     cases hpc
   have hblind : ¬ ((S.osCatalogue (osOfText "declare dataindependent\n")).map
-      fun c => c.io.blind).getD false = true := by decide
+      fun c => c.io.blind).getD false = true := by
+    intro hh
+    change (false = true) at hh
+    cases hh
   have hrows : M.rowsOf "declare dataindependent\n" = [5] := by
     simp only [CodeModel.rowsOf, htext, if_neg hmac, if_neg hct, if_neg hblind, List.append_nil]
   have hrowsS : M.rowsOfS "declare dataindependent\n" = [7, 5] := by
@@ -83,8 +86,11 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     rw [hnone]
     rfl
   refine ⟨M, "declare dataindependent\n", hw, ?_, rfl, rfl, rfl,
-    ⟨5, by rw [hrowsS]; decide, rfl⟩,
-    ⟨0, 1, by omega, rfl, rfl, by decide⟩⟩
+    ⟨5, by rw [hrowsS]; exact List.mem_cons_of_mem _ (List.mem_singleton_self _), rfl⟩,
+    ⟨0, 1, by omega, rfl, rfl, by
+      show (0 : Nat) % 2 ^ 32 < 1 % 2 ^ 32
+      rw [Nat.zero_mod, Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 32 by omega)]
+      omega⟩⟩
   refine ⟨h, ?_, ?_, rfl, rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i hi
     rw [hrowsS] at hi
@@ -129,7 +135,8 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     have hj1 : j = 1 := by omega
     subst hi0; subst hj1
     show (0 : Nat) % 2 ^ 32 < 1 % 2 ^ 32
-    decide
+    rw [Nat.zero_mod, Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 32 by omega)]
+    omega
   · intro _
     exact ⟨rfl, rfl, rfl⟩
   · intro _
@@ -149,6 +156,6 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
       obtain ⟨i, hi, hm, -⟩ := hc
       rw [hrowsS] at hi
       simp only [List.mem_cons, List.mem_singleton] at hi
-      rcases hi with rfl | rfl <;> exact absurd hm (by decide)
+      rcases hi with rfl | rfl <;> exact absurd hm (by omega)
 
 end Gabbro.Core.Goal
