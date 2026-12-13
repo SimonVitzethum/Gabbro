@@ -81,11 +81,15 @@ theorem extraTyped : ∀ j, j < 16 → j + 19 ≠ 26 → (bExtraList (xCell 0 0 
     | exact lockRanked_of rfl | exact erasesOrdered_of rfl rfl rfl rfl | exact crashScoped_noCrash rfl
     | exact switchesDeclared_of rfl | exact (hne rfl).elim
 
+theorem typed_erfuellbar : ∃ x : Execution, Typed x :=
+  ⟨Execution.ofList [.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)),
+    .access ⟨0, 0, true⟩ ⟨0, .read, 0, .na, 0, none, 1, 0, 0⟩ none 0] (fun _ => 0), typed_of rfl⟩
+
 theorem indepTyped : (∀ j, j < bLegCount → j ≠ 26 → (bFullList (xCell 0 0 (fun _ => none)) PTyped).getD j True) ∧
     ¬ (bFullList (xCell 0 0 (fun _ => none)) PTyped).getD 26 True := by
   refine ⟨bFull_of (fun j hj _ => xCell_guarantees j hj) extraTyped, fun h => ?_⟩
   have h' : Typed (xCell 0 0 (fun _ => none)) := h
-  obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, _, hly, _⟩ := h'.1 1 hC (eW 0) none 0 rfl
+  obtain ⟨n, c, size, owner, label, kind, purpose, dur, ly, hn, _, _, hly, _⟩ := h'.1 1 hC (eW 0) none 0 rfl
   rcases xCell_cases n _ hn with ⟨_, heq⟩ | ⟨_, heq⟩
   · cases heq
     cases hly

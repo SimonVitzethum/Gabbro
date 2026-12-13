@@ -45,6 +45,16 @@ theorem runCrashImg_consistent : CrashConsistent crash6Decl (State.empty fun _ =
     rfl
   · cases h1
 
+/-- The persist alternative of `MayPersistStep` is satisfiable with the update before the persist: the third
+    step writes the word the fifth step persists, with no crash between them, before the crash at the sixth. -/
+theorem mayPersistStep_erfuellbar :
+    MayPersistStep (State.empty fun _ => 0) runCrashImg 3 1 6 := by
+  refine Or.inr (Or.inl ⟨5, ⟨_, rfl, _, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩,
+    fun h => absurd (stepHb_lt h) (by omega), by omega, ?_, by omega⟩)
+  intro k hk h1 h2
+  obtain rfl : k = 4 := by omega
+  cases hk
+
 /-- The first write may reach durable memory after the persist of the second: a crash image holds `5`. -/
 theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashImg 6 crashImg5 := by
   intro l
@@ -52,7 +62,7 @@ theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashIm
   · subst hl
     refine Or.inl ⟨3, _, rfl, ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩, rfl, by omega,
       Or.inr (Or.inl ⟨5, ⟨_, rfl, _, rfl, Nat.le_refl _, Nat.lt_succ_self _⟩,
-        fun h => absurd (stepHb_lt h) (by omega), by omega, ?_⟩), ?_⟩
+        fun h => absurd (stepHb_lt h) (by omega), by omega, ?_, by omega⟩), ?_⟩
     · intro k hk h1 h2
       obtain rfl : k = 4 := by omega
       cases hk

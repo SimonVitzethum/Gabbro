@@ -279,7 +279,7 @@ theorem xSpatial_rest :
 /-- The spatial run violates spatial safety: the write lies outside its cell. -/
 theorem xSpatial_viol : ¬ Spatial xSpatial := by
   intro h
-  obtain ⟨_, n, size, owner, label, kind, purpose, hc, _, hlt⟩ :=
+  obtain ⟨_, n, size, owner, label, kind, purpose, hc, _, hlt, _⟩ :=
     h.1 1 hS eOut none 0 rfl
   obtain ⟨c, dur, ly, heq⟩ := hc
   have hn : n = 0 := by

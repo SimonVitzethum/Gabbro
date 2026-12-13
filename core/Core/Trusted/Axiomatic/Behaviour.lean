@@ -69,7 +69,7 @@ def Code.ScOnly (code : Code) : Prop :=
     by DMA) may be seen in different orders by different contexts on hardware that is not multi-copy
     atomic, so sequential consistency is claimed only without them. -/
 def Execution.NoOutsideWrites (x : Execution) (outside : Ctx → Bool) : Prop :=
-  ∀ i h e a d, x.event i = some (.access h e a d) → outside e.ctx = false
+  ∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → outside e.ctx = false
 
 /-- The code reads no clock, so its behaviour does not depend on durations. (Unbounded, like `ScOnly`:
     a device program that reads the clock and hands the value on makes the whole behaviour clock-dependent,

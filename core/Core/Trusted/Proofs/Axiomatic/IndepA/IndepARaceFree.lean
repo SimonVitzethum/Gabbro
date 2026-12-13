@@ -294,7 +294,7 @@ theorem runRaceFree_spatial : Spatial runRaceFree := by
       · exact ⟨0, 0, _, rfl⟩
       · have hb1 : (0 : Nat) ≤ 5 := by omega
         have hb2 : (5 : Nat) < 0 + 10 := by omega
-        exact ⟨hb1, hb2⟩
+        exact ⟨hb1, hb2, by omega⟩
   · cases heq
     refine ⟨?_, ?_⟩
     · intro hw
@@ -303,7 +303,7 @@ theorem runRaceFree_spatial : Spatial runRaceFree := by
       · exact ⟨0, 0, _, rfl⟩
       · have hb1 : (0 : Nat) ≤ 5 := by omega
         have hb2 : (5 : Nat) < 0 + 10 := by omega
-        exact ⟨hb1, hb2⟩
+        exact ⟨hb1, hb2, by omega⟩
 
 theorem runRaceFree_temporal : Temporal runRaceFree := by
   refine ⟨?_, ?_, ?_⟩
