@@ -24,7 +24,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
             · obtain ⟨a, ha⟩ := hex
               refine ⟨a, [], rfl, ?_⟩
               rw [if_neg h0, if_neg h1, if_pos rfl]
-              exact Or.inl ⟨a, ha, rfl⟩
+              exact Or.inl ⟨a, ha.1, ha.2.1, ha.2.2.1, ha.2.2.2, rfl⟩
             · refine ⟨0, [], rfl, ?_⟩
               rw [if_neg h0, if_neg h1, if_pos rfl]
               exact Or.inr ⟨rfl, hex⟩
@@ -43,8 +43,9 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
           · subst h2
             rw [if_neg h0, if_neg h1, if_pos rfl] at hcond
             have h47 : (2 : Nat) ^ 47 < 2 ^ 64 := by omega
-            rcases hcond with ⟨a, ⟨-, -, hle, -⟩, rfl⟩ | ⟨rfl, -⟩
-            · omega
+            rcases hcond with ⟨a, hgood, rfl⟩ | ⟨rfl, -⟩
+            · have hle := hgood.2.2.1
+              omega
             · exact hpos
           · by_cases h3 : n = 3
             · rwa [if_neg h0, if_neg h1, if_neg h2, if_pos h3] at hcond
@@ -57,7 +58,7 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
                   by_cases he : args.getD 0 0 = 2 ^ 64 - 22
                   · rw [if_pos he] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
                   · rw [if_neg he] at hcond; rw [hcond]; exact Nat.sub_lt hpos (by decide)
-            · rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h5] at hcond; rw [hcond]; exact hpos
+              · rw [if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h5] at hcond; rw [hcond]; exact hpos
     · intro n args view view' mapped r r' ps ps' hinput hanswer hr' hps'
       have hn0 : n = 0 := by
         by_contra hn
@@ -230,8 +231,8 @@ theorem osOk_genericOs : OsOk genericContract genericOs ∧ OsOk blindContract g
           obtain ⟨rfl, rfl⟩ := hmaps
           rw [if_neg (by decide : ¬ ((2 : Nat) = 0)), if_neg (by decide : ¬ ((2 : Nat) = 1)),
             if_pos rfl] at hcond
-          rcases hcond with ⟨a, ⟨-, -, -, hdisj⟩, rfl⟩ | ⟨rfl, -⟩
-          · exact Or.inr (hdisj a' len' hmem)
+          rcases hcond with ⟨a, hgood, rfl⟩ | ⟨rfl, -⟩
+          · exact Or.inr (hgood.2.2.2 a' len' hmem)
           · exact absurd hc.2.1 (by omega)
         · subst h5
           exact Or.inl rfl
@@ -416,28 +417,42 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
         t.flags = cmpFlags 0 0) ∧
     ∃ s s', SStep (fun _ => some (.load .rax ⟨.rax, 2 ^ 63⟩)) genericOs shwZero s (.trap 0) s' ∧
       ∀ j t, s'.threads j = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 := by
-  have htail : ∀ {code : Nat → Option SInstr} {s s' : SState} {k : Nat},
-      SStep code genericOs shwZero s (.trap k) s' → ∀ j t, s'.threads j = some t →
-        t.done = true ∧ (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 := by
-    intro code s s' k hstep j t hj
-    cases hstep <;>
-      (change ((s.threads j).map fun u => { u with done := true, buf := if j = k then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj;
-        cases h : s.threads j with
-        | none => rw [h] at hj; cases hj
-        | some u =>
-          rw [h, Option.map_some] at hj
-          injection hj with hj'
-          rw [← hj']
-          exact ⟨rfl, fun r hr => by
-            show (if r = .rsp then u.reg r else 0) = 0; rw [if_neg hr], rfl⟩)
+  have henc : SInstr.encodable (.load .rax ⟨.rax, 2 ^ 63⟩) = false := by
+    change decide ((2 : Nat) ^ 63 < 2 ^ 31 ∨ (2 ^ 64 - 2 ^ 31 ≤ 2 ^ 63 ∧ (2 : Nat) ^ 63 < 2 ^ 64)) = false
+    rw [decide_eq_false_iff_not]
+    omega
   refine ⟨SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inl rfl), ?_,
-    SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, by
-      simp only [SInstr.encodable, Mem.encodable, decide_eq_false_iff_not]; omega⟩), ?_⟩
+    SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, henc⟩), ?_⟩
   · intro j t hj
-    exact htail (SStep.udTrap rfl rfl rfl (Or.inl rfl)) j t hj
+    change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
+    cases h : (SState.start genericOs).threads j with
+    | none => rw [h] at hj; cases hj
+    | some u =>
+      have hj0 : j = 0 := by
+        by_contra hj0
+        change (if j = 0 then some (Thread.start genericOs.startRegs genericOs.startFlags)
+          else none) = some u at h
+        rw [if_neg hj0] at h; cases h
+      rw [h, Option.map_some] at hj
+      injection hj with hj'
+      rw [← hj']
+      exact ⟨rfl, fun r hr => by
+        show (if r = .rsp then u.reg r else 0) = 0; rw [if_neg hr], rfl⟩
   · intro j t hj
-    exact (htail (SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, by
-      simp only [SInstr.encodable, Mem.encodable, decide_eq_false_iff_not]; omega⟩)) j t hj).2
+    change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at hj
+    cases h : (SState.start genericOs).threads j with
+    | none => rw [h] at hj; cases hj
+    | some u =>
+      have hj0 : j = 0 := by
+        by_contra hj0
+        change (if j = 0 then some (Thread.start genericOs.startRegs genericOs.startFlags)
+          else none) = some u at h
+        rw [if_neg hj0] at h; cases h
+      rw [h, Option.map_some] at hj
+      injection hj with hj'
+      rw [← hj']
+      exact ⟨fun r hr => by
+        show (if r = .rsp then u.reg r else 0) = 0; rw [if_neg hr], rfl⟩
 
 /-- The end-state legs at the trace end are satisfiable on the empty trace, with any final state. -/
 theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s ∧ Erasure [] img s := by

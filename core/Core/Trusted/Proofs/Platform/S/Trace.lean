@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Platform.S.Trace
 public import Core.Trusted.Platform.S.Legs2
+public import Core.Trusted.Proofs.Platform.S.Satisfiable
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
@@ -140,7 +141,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
       · rw [hop3] at h; cases h
       · rw [hop4] at h; cases h
     · rw [hopnone hi] at h; cases h
-  have hopnotcrypto : ∀ {i k n p : Nat},
+  have hopnotcrypto : ∀ {i k p : Nat} {n : Option Nat},
       witWrapTrace.op witWrapImg i ≠ some (.crypto k n p) := by
     intro i k n p h
     by_cases hi : i < 5
@@ -201,7 +202,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
   have hthread0 : witWrapTrace.thread 0 = some 0 := rfl
   have hthread1 : witWrapTrace.thread 1 = some 0 := rfl
   have hholdsKey : HoldsAt witWrapTrace witWrapImg 0 4096 2 := by
-    refine HoldsWith.given (w' := true) (hb (by omega) (by omega)) (hcrash _ _) ?_
+    refine HoldsWith.given (w' := true) (hb (x := 0) (y := 2) (by omega) (by omega)) (hcrash _ _) ?_
       (fun h => by cases h) ?_
     · exact Or.inl ⟨8, 0, halloc0, hthread0, rfl⟩
     · intro l hl1 hl2 hlos
@@ -212,7 +213,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
       subst hl
       exact hlos1 0 4096 hlos
   have hholdsDest : HoldsWith witWrapTrace witWrapImg 0 8192 2 true := by
-    refine HoldsWith.given (w' := true) (hb (by omega) (by omega)) (hcrash _ _) ?_
+    refine HoldsWith.given (w' := true) (hb (x := 1) (y := 2) (by omega) (by omega)) (hcrash _ _) ?_
       (fun h => h) ?_
     · exact Or.inl ⟨8, 0, halloc1, hthread1, rfl⟩
     · intro l hl1 hl2 _
@@ -256,7 +257,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
     rcases hopalloc hop with ⟨-, rfl, rfl, -⟩ | ⟨-, rfl, rfl, hk⟩
     · omega
     · cases hk
-  · intro i s k n args r ps to base size w htr _ c x _ _ hlk
+  · intro i s k n args r ps party base size w htr _ c x _ _ hlk
     obtain ⟨-, -, he⟩ := hevent htr
     cases he
   · intro i s k n args r ps a len htr _ x c _ _ hlk
@@ -323,7 +324,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
   · intro i key dest j s party ad _ htr _ _ _
     obtain ⟨-, -, he⟩ := hevent htr
     cases he
-  · intro i key dest j s k n args r ps to base size w _ htr _ _ _ _
+  · intro i key dest j s k n args r ps party base size w _ htr _ _ _ _
     obtain ⟨-, -, he⟩ := hevent htr
     cases he
 
