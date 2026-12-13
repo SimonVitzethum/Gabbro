@@ -106,7 +106,7 @@ theorem implOf_equiv_erfuellbar {code : Code} {decl : Decl} {hw : Hw} :
     cases hw2.1.2
   · apply implOf_equiv_of_coreEquiv
     refine ⟨?_, rfl, rfl, List.Perm.refl _⟩
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first | rfl | exact List.Perm.refl _ | exact List.Perm.swap _ _ []
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first | rfl | exact List.Perm.refl _ | exact List.Perm.swap _ _ []
 
 /-- Machine S is lawful: its equivalence (`equivS`, equality on every field except `stale` as a
     multiset) is reflexive, symmetric and transitive; it preserves being at the end of a unit (a
@@ -116,7 +116,7 @@ theorem implOf_equiv_erfuellbar {code : Code} {decl : Decl} {hw : Hw} :
     and crashes are visible. -/
 theorem implS_lawful {img : Gabbro.Core.S.SImage} {os : Gabbro.Core.S.Os} {hw : Gabbro.Core.S.SHw} :
     (Gabbro.Core.S.implS img os hw).Lawful := by
-  refine ⟨fun a => ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun a => ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a b h
     exact equivS_symm h
   · intro a b c h₁ h₂
