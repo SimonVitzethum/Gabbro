@@ -115,7 +115,10 @@ private meta def mentionToken (text : String) : Bool :=
     backtick mentions), `sorryAx`, `ofReduceBool`, `of_decide_eq_true`, `opaque`, `extern` and
     `implemented_by` are forbidden in every module, guard modules included (the elaborated
     audit in `Dependencies.lean` is the backstop). In tier-1 modules, runnable commands
-    (`#eval`, `#reduce`, `#print`) and the `export` attribute are refused as well. An Aesop
+    (`#eval`, `#reduce`, `#print`), every `export` command or attribute, and every
+    `theorem`/`lemma`/`example` token are refused as well, and `set_option` is refused in
+    every module outside `Core.Waechter` (the package sets the budget options in its
+    lakefile, pinned by guardian 1; there is no allowed source option). An Aesop
     call requires an initial literal config with positive rule-application and normalization
     bounds (at most 10000 each). Outside `Core.Waechter`, declaration commands
     (`syntax`, `notation`, `macro`, `elab`, `initialize`, and the rest) are refused at any
@@ -129,7 +132,6 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
   let mut wildcardArms := #[]
   let mut examplePosition : Option Position := none
   let excluded := ["sorry", "admit", "native_decide", "axiom", "unsafe", "partial", "of_decide_eq_true"]
-  let budgets := ["maxHeartbeats", "synthInstance.maxHeartbeats", "maxRecDepth"]
   let witnessName := source.moduleName.toString.toLower
   if witnessName.contains "witness" || witnessName.contains "zeuge" then
     errors := errors.push s!"{source.path}: forbidden witness module name"
@@ -141,13 +143,8 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
     let afterNext := (ts[i+2]?.map (·.text)).getD ""
     let nt := normalizedToken t.text
     let mention := mentionToken t.text
-    let prevText := if i == 0 then "" else (ts[i-1]?.map (·.text)).getD ""
     let afterN := normalizedToken after
     let afterNextN := normalizedToken afterNext
-    if let some start := examplePosition then
-      let pos := input.fileMap.toPosition t.pos
-      if pos.line > start.line && pos.column ≤ start.column then
-        examplePosition := none
     if nt == "example" then
       examplePosition := some (input.fileMap.toPosition t.pos)
     let message :=
@@ -160,11 +157,13 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
         some s!"forbidden Lean token {t.text}"
       else if isTier1 && !mention &&
           (nt == "#eval" || nt == "#reduce" || nt == "#print") then
-        some s!"runnable command {nt} in a tier-1 module: tier 1 contains no runnable code (PERFECT-MODEL §7.1)"
-      else if isTier1 && !mention && nt == "export" && prevText == "[" then
-        some "export attribute in a tier-1 module: tier 1 contains no runnable code (PERFECT-MODEL §7.1)"
-      else if nt == "set_option" && budgets.contains afterN then
-        some s!"setting {after} overrides the elaboration budget"
+        some s!"runnable command {nt} in a tier-1 module: tier 1 contains no runnable code     (PERFECT-MODEL §7.1)"
+      else if isTier1 && !mention && nt == "export" then
+        some "export command or attribute in a tier-1 module: tier 1 contains no runnable code (PERFECT-MODEL §7.1)"
+      else if isTier1 && !mention && ["theorem", "lemma", "example"].contains nt then
+        some s!"{nt} command in a tier-1 module: tier 1 holds definitions and statements only (its proofs live in Core/Trusted/Proofs/)"
+      else if nt == "set_option" && !inWaechter then
+        some s!"set_option {after} in a Core source file: options are set by the package (PERFECT-MODEL §6.8); the guard modules need none"
       else if nt == "decide" && after == "+" && afterNextN == "kernel" then
         some "forbidden kernel decision tactic"
       else if nt == "decide" &&
@@ -185,6 +184,14 @@ public meta def auditSource (env : Environment) (source : Source) : SourceAudit 
         unless localTacticMacro input ts i (lineLead input ts i) do
           let pos := input.fileMap.toPosition t.pos
           errors := errors.push s!"{source.path}:{pos.line}: forbidden declaration command {word} in a Core source file"
+    -- An `example` context ends only at the next command keyword, never at a dedent: a
+    -- `decide` tactic at column 0 still belongs to the example it follows.
+    if nt != "example" &&
+        ["theorem", "lemma", "def", "inductive", "structure", "class", "instance", "abbrev",
+         "namespace", "section", "end", "open", "attribute", "variable", "set_option",
+         "import", "module", "public", "private", "protected", "noncomputable", "unsafe",
+         "partial", "#check_core", "#check_decisions"].contains nt then
+      examplePosition := none
     if t.text == "_" && (after == "=>" || after == "↦") then
       wildcardArms := wildcardArms.push (input.fileMap.toPosition t.pos)
   return ⟨errors, wildcardArms⟩
