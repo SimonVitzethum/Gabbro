@@ -246,11 +246,12 @@ def Step.touchesAt (r : Step) (a : Nat) : Bool :=
   | .endCtx _ | .preempt _ _ | .spec .. | .switchDomain .. => true
   | _ => false
 
-/-- A reference step of another context writes memory or ends a cell (`Step.touchesAt` in substance). -/
+/-- A reference step of another context writes memory, ends a cell or spawns a context
+    (whose domain a probe reads). -/
 def Step.writesOrEnds : Step → Bool
   | .access _ _ ev _ _ => ev.kind.writes
   | .alloc .. | .free .. | .erase .. | .persist .. | .quarantine .. | .revoke .. | .protect ..
-    | .grant .. | .share .. | .crypto .. | .wrap .. | .endCtx _ | .preempt .. => true
+    | .grant .. | .share .. | .crypto .. | .wrap .. | .endCtx _ | .preempt .. | .spawn .. => true
   | _ => false
 
 /-- A step `x` changes the state machine A's transient run `e` reads. -/
@@ -267,6 +268,57 @@ def probeTouchesA : CEv → CEv → Bool
   | .spec c _ _ cell _ _, .glitch d .. => d == c
   | .spec _ _ _ cell _ _, .noise cell' _ => cell == cell'
   | _, _ => true
+
+/-- The index in `lb` of the entry `la[i]` holds, for renumbering a stale read between two equivalent
+    states whose bypass lists are permutations of each other. -/
+noncomputable def staleIdx (la lb : List (Ctx × Loc × Nat × Bool)) (i : Nat) : Nat :=
+  match la[i]? with
+  | some en => if h : ∃ j, lb[j]? = some en then Classical.choose h else i
+  | none => i
+
+/-- A transient choice with its stale index renumbered from bypass list `la` to `lb`. -/
+noncomputable def TChoice.renumber (la lb : List (Ctx × Loc × Nat × Bool)) : TChoice → TChoice
+  | .stale i => .stale (staleIdx la lb i)
+  | .step => .step | .pass => .pass
+  | .redirect pc => .redirect pc | .forward i => .forward i
+  | .alloc base => .alloc base | .current a => .current a
+
+/-- `e'` is `e` transported from bypass list `la` to `lb`: the two events are equal untimed, or both are
+    transient runs of the same context, address, length, cell and final timing state whose second script
+    is the first renumbered. -/
+def CEv.transport (la lb : List (Ctx × Loc × Nat × Bool)) (e e' : CEv) : Prop :=
+  e.untimed = e'.untimed ∨ ∃ c pc n cell w sc sc', e = .spec c pc n cell w sc ∧
+    e' = .spec c pc n cell w sc' ∧ sc' = sc.map (TChoice.renumber la lb)
+
+/-- Transport of an optional code label between two bypass lists. -/
+def CEv.transportOpt (la lb : List (Ctx × Loc × Nat × Bool)) : Option CEv → Option CEv → Prop
+  | none, none => True
+  | none, some e' => False
+  | some e, none => False
+  | some e, some e' => e.transport la lb e'
+
+/-- Two reference states agree on every field a later step depends on by value or by index (cells and
+    generations, words, durable contents, held handles, domains, locks and tickets, answers received
+    and questions asked), while the pure history lists (events up to their `rf` indices, bypass entries,
+    written and dirty words, nonce and key uses, secret writes, allocations since the start, revocations,
+    shared cells and forced-out contexts) agree as multisets. -/
+def State.coreEquiv (a b : State) : Prop :=
+  a.cells = b.cells ∧ a.word = b.word ∧ a.durable = b.durable ∧ a.held = b.held ∧ a.dom = b.dom ∧
+  a.startDom = b.startDom ∧ a.ended = b.ended ∧ a.started = b.started ∧ a.elapsed = b.elapsed ∧
+  a.locks = b.locks ∧ a.lockRank = b.lockRank ∧ a.acquiredAt = b.acquiredAt ∧ a.acquiredDom = b.acquiredDom ∧
+  a.nextTicket = b.nextTicket ∧ a.serving = b.serving ∧ a.ticket = b.ticket ∧ a.durRegion = b.durRegion ∧
+  a.creator = b.creator ∧ a.spawner = b.spawner ∧ a.received = b.received ∧ a.answered = b.answered ∧
+  a.prompted = b.prompted ∧ a.asked = b.asked ∧ a.askedBy = b.askedBy ∧ a.marked = b.marked ∧
+  (a.events.map fun ev => { ev with rf := none }).Perm (b.events.map fun ev => { ev with rf := none }) ∧
+  a.noncesSeen.Perm b.noncesSeen ∧ a.keysUsed.Perm b.keysUsed ∧ a.keysOnce.Perm b.keysOnce ∧
+  a.written.Perm b.written ∧ a.dirty.Perm b.dirty ∧ a.secretWrites.Perm b.secretWrites ∧
+  a.bypass.Perm b.bypass ∧ a.sinceStart.Perm b.sinceStart ∧ a.revoked.Perm b.revoked ∧
+  a.sharedCells.Perm b.sharedCells ∧ a.forced.Perm b.forced
+
+/-- Two code states agree on the reference core, on every context's control and on the timing cells,
+    with the program timeline as a multiset. -/
+def CSys.coreEquiv (a b : CSys) : Prop :=
+  a.ref.coreEquiv b.ref ∧ a.ctl = b.ctl ∧ a.uarch = b.uarch ∧ a.timeline.Perm b.timeline
 
 /-- The implementation machine of `(code, decl, hw)`: context steps are their context's, outside steps the
     environment's; visible is `visibleTo` or `readsOthers` (a preempt always); faults and glitches are error
@@ -294,13 +346,18 @@ def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl where
   probe e := match e with
     | some (.spec c .., _) => some c
     | _ => none
-  equiv a b := a.ref = b.ref ∧ a.ctl = b.ctl ∧ a.uarch = b.uarch ∧ a.timeline.Perm b.timeline ∧
+  equiv a b := a.coreEquiv b ∧
     (∀ (e' : Option CEv) (u : CSys), (∃ w, CStep code decl { hw with isolated := fun _ => false, wall := w } a e' u) →
-      ∃ v, (∃ w, CStep code decl { hw with isolated := fun _ => false, wall := w } b e' v) ∧
-        v.ref = u.ref ∧ v.ctl = u.ctl ∧ v.uarch = u.uarch ∧ v.timeline.Perm u.timeline) ∧
+      ∃ e'' v, (∃ w, CStep code decl { hw with isolated := fun _ => false, wall := w } b e'' v) ∧
+        e'.transportOpt a.ref.bypass b.ref.bypass e'' ∧ v.coreEquiv u) ∧
     (∀ (e' : Option CEv) (u : CSys), (∃ w, CStep code decl { hw with isolated := fun _ => false, wall := w } b e' u) →
-      ∃ v, (∃ w, CStep code decl { hw with isolated := fun _ => false, wall := w } a e' v) ∧
-        v.ref = u.ref ∧ v.ctl = u.ctl ∧ v.uarch = u.uarch ∧ v.timeline.Perm u.timeline)
+      ∃ e'' v, (∃ w, CStep code decl { hw with isolated := fun _ => false, wall := w } a e'' v) ∧
+        e'.transportOpt b.ref.bypass a.ref.bypass e'' ∧ v.coreEquiv u)
+  labelEq a b l l' := match l, l' with
+    | some (e, vb), some (e', vb') => vb = vb' ∧ e.transport a.ref.bypass b.ref.bypass e'
+    | none, none => True
+    | none, some p => False
+    | some p, none => False
   faultLoc e := match e with
     | some (.env (.fault l _), _) => some l
     | _ => none
