@@ -103,6 +103,8 @@ theorem FaultsMasked_erfuellbar :
     · refine ⟨noEventExec, Or.inr rfl, hclean, ?_, ?_⟩
       · have hd : faultOnly.lastDetection none = none := rfl
         rw [hd]
+        show noEventExec.envUpTo (fun _ => false) none = faultOnly.envUpTo (fun _ => false) none
+        rfl
       · intro c es es' hbd hti
         have hes : es = [] := by
           obtain ⟨is, _, his, hmap⟩ := hbd
@@ -141,6 +143,8 @@ theorem FaultsMasked_erfuellbar :
     · refine ⟨noEventExec, Or.inr rfl, hclean, ?_, ?_⟩
       · have hd : noEventExec.lastDetection none = none := rfl
         rw [hd]
+        show noEventExec.envUpTo (fun _ => false) none = noEventExec.envUpTo (fun _ => false) none
+        rfl
       · intro c es es' hbd hti
         obtain ⟨hes, hes'⟩ := hnil c es es' hbd hti
         subst hes
