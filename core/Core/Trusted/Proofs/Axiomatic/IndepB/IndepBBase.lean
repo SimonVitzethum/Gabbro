@@ -200,7 +200,7 @@ theorem budgetsMetB_spec_erfuellbar :
     have hev : e ∈ ([.spec 0 0 1 0 0 [] 100, .tick 0 3] : List Ev) := List.mem_of_getElem? he'
     rw [he] at hxi
     simp only [Option.map_some, Option.some.injEq] at hxi
-    rw [hxi]
+    rw [← hxi]
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hev
     rcases hev with rfl | rfl
     · exact Nat.zero_le _
