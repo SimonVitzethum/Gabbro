@@ -284,8 +284,12 @@ public meta def auditEnvironment (imported : Environment) (sources : Array Sourc
   let load (artifacts : NameMap ImportArtifacts) := withImporting do
     let (_, state) ← (importModulesCore imports (globalLevel := .exported) (arts := artifacts)).run
     -- The command only queries the private audit view. The original environment retains its public view.
+    -- Load at server level so the server extension entries (which carry the declaration
+    -- ranges `findDeclarationRanges?` falls back to; the exported entries of the range
+    -- extension are empty by design) are present in the audit environment even where a
+    -- module's private part is not the main imported part.
     finalizeImport state imports {} (leakEnv := false) (loadExts := false)
-      (level := .exported) (isModule := false)
+      (level := .server) (isModule := false)
   try
     load (← foreignInterfaces imported sources)
   catch _ =>
