@@ -401,10 +401,10 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         simp only [readStep] at hsu'
         injection hsu' with hcc hbb hss _ hoo hll _ _ _ _
         subst hcc hbb hss hll
-        have hstepu : run[u'] = .alloc c' v.loc size' l' kdₐ pp d'' lay exₐ :=
+        have hstepu : run[u'] = .alloc c' (toHandle v).base size' l' kdₐ pp duₐ lay exₐ :=
           Option.some.inj ((List.getElem?_eq_getElem hu'l).symm.trans hgetu')
         rw [after_succ _ run hu'l, hstepu, apply_alloc_cells]
-        exact ⟨_, if_pos rfl, rfl, hoo, rfl⟩
+        exact ⟨_, if_pos rfl, rfl, hoo.symm, rfl⟩
       | _ =>
         simp only [readStep] at hsu'
         cases hsu'
