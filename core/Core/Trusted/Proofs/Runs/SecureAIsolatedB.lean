@@ -190,7 +190,7 @@ theorem enabledIso_aZState (j : Nat) (hj : j ≤ 10) (c : Ctx) :
 /-- Every domain occurring in a timeline and flowing to level `0` is time-partitioned under `hwIso`:
     the flowing domains are exactly those other than `0`, and those are partitioned. -/
 theorem obsTimeA_iso_cond (u : CSys) : ∀ p ∈ u.timeline, Flows (declIso.level p.2.1) 0 → hwIso.isolated p.2.1 = true := by
-  intro u p _ hd
+  intro p _ hd
   by_cases hd0 : p.2.1 = 0
   · rw [hd0] at hd
     exact absurd hd (show ¬ Flows (declIso.level 0) 0 from by decide)
