@@ -84,14 +84,219 @@ private meta def decisionGoals (body : Expr) : Array Expr := runST fun world => 
     return true
   goals.get
 
-/-- The propositions of the `Decidable.decide` data terms in a body: `decide p` as a term
-    (not the tactic) creates no `of_decide_eq_true`, so the proof check above never sees it. -/
-private meta def dataDecisionGoals (body : Expr) : Array Expr := runST fun world => do
-  let goals ← ST.mkRef (σ := world) (#[] : Array Expr)
+/-- Per-candidate node budget for the helper-decider scan below: a candidate body larger
+    than this contributes only the binder goals found within the budget. -/
+private meta def helperDeciderScanBudget : Nat := 20000
+
+/-- Total node budget for helper-decider discovery over all round candidates. -/
+private meta def helperDeciderTotalBudget : Nat := 4000000
+
+/-- Distinct candidate budget for helper-decider discovery. -/
+private meta def helperDeciderCandidateBudget : Nat := 12000
+
+/-- Transitivity depth: a helper calling a helper calling a helper calling `decide`. -/
+private meta def helperDeciderDepth : Nat := 4
+
+private meta def leadingLambdaDomains (e : Expr) : Array Expr := Id.run do
+  let mut domains := #[]
+  let mut cur := e
+  for _ in [:64] do
+    match cur with
+    | .lam _ domain body _ =>
+        domains := domains.push domain
+        cur := body
+    | .mdata _ body => cur := body
+    | _ => return domains
+  return domains
+
+private meta def isSortExpr (e : Expr) : Bool := Id.run do
+  let mut cur := e
+  for _ in [:4] do
+    match cur with
+    | .sort _ => return true
+    | .mdata _ body => cur := body
+    | _ => return false
+  return false
+
+/-- The index of the binder variable `goal` denotes after removing metadata and head
+    β-redexes, or `none` when the goal is not exactly one of the fresh binder variables. -/
+private meta def binderPosition (binders : Array Expr) (goal : Expr) : Option Nat := Id.run do
+  let mut e := goal
+  for _ in [:16] do
+    match e with
+    | .mdata _ inner => e := inner
+    | .mvar id =>
+        for i in [:binders.size] do
+          if let .mvar bid := binders[i]! then
+            if bid == id then return some i
+        return none
+    | _ =>
+        if e.isHeadBetaTarget then
+          e := e.headBeta
+        else
+          return none
+  return none
+
+/-- Binder positions at which an instantiated candidate body decides: a direct
+    `Decidable.decide` whose goal is exactly a binder variable, or an application of a
+    known helper decider whose argument at a known goal position is exactly a binder
+    variable. Goals are compared after head β-reduction only, so a position is recorded
+    only when the body passes that binder itself (up to β) to the decision. -/
+private meta def scanDeciderBody (body : Expr) (binders : Array Expr)
+    (deciders : Std.HashMap Name (Array Nat)) : Array Nat × Nat := runST fun world => do
+  let positions ← ST.mkRef (σ := world) (#[] : Array Nat)
+  let nodes ← ST.mkRef (σ := world) 0
+  let over ← ST.mkRef (σ := world) false
   body.forEach' (ω := world) fun expr => do
-    if let .app (.app (.const name _) goal) _ := expr then
-      if name == ``Decidable.decide then
-        goals.modify (·.push goal)
+    if ← over.get then return false
+    nodes.modify (· + 1)
+    if (← nodes.get) > helperDeciderScanBudget then
+      over.set true
+      return false
+    if expr.isApp then
+      if let some cname := expr.getAppFn.constName? then
+        let args := expr.getAppArgs
+        if cname == ``Decidable.decide then
+          if h : 0 < args.size then
+            if let some i := binderPosition binders args[0] then
+              positions.modify (·.push i)
+        else if let some ps := deciders[cname]? then
+          for q in ps do
+            if h : q < args.size then
+              if let some i := binderPosition binders args[q] then
+                positions.modify (·.push i)
+    return true
+  return (← positions.get, ← nodes.get)
+
+/-- Whether a constant's type, after its binders, is `Bool`: a data decider returns the
+    decision itself. Instance combinators (result `Decidable _`) and conditionals
+    (result a bound type variable) also pass binder propositions to `decide` internally,
+    but their applications are instance and conditional machinery present throughout
+    proof terms; at a genuine decision site the enclosing `Decidable.decide` goal is
+    already collected directly. Bool-valued helpers are the data-decision shape. -/
+private meta def resultIsBool (e : Expr) : Bool := Id.run do
+  let mut cur := e
+  for _ in [:128] do
+    match cur with
+    | .forallE _ _ body _ => cur := body
+    | .mdata _ body => cur := body
+    | _ => return cur.isConstOf ``Bool
+  return false
+
+/-- Classifies one candidate constant: the constants used in its body (for the reachable
+    closure), the binder positions at which it decides (see `scanDeciderBody`), and the
+    scan nodes spent. A candidate without leading binders, or without any direct decision
+    or known-decider application in its body, decides at no position in this round. -/
+private meta def classifyHelperCandidate (name : Name)
+    (deciders : Std.HashMap Name (Array Nat)) :
+    MetaM (Array Name × Array Nat × Nat) := do
+  if name == ``Decidable.decide then return (#[] , #[], 0)
+  let env ← getEnv
+  let some info := env.find? name | return (#[] , #[], 0)
+  let (body, btype) ← match info with
+    | .defnInfo dinfo => pure (dinfo.value, dinfo.type)
+    | _ => return (#[] , #[], 0)
+  unless resultIsBool btype do return (#[] , #[], 0)
+  let domains := leadingLambdaDomains body
+  if domains.isEmpty then return (#[] , #[], 0)
+  let heads := body.getUsedConstants
+  let plausible := (body.find? fun e =>
+    match e.getAppFn.constName? with
+    | some nm => nm == ``Decidable.decide || deciders.contains nm
+    | none => false).isSome
+  unless plausible do return (heads, #[], 0)
+  let binders ← (Array.range domains.size).mapM fun _ => mkFreshExprMVar none
+  let start ← IO.getNumHeartbeats
+  let inst ← tryCatchRuntimeEx
+      (withTheReader Core.Context (fun ctx =>
+        { ctx with initHeartbeats := start, maxHeartbeats := 20000 }) <| do
+        let e ← instantiateLambda body binders
+        pure (some e))
+      fun _ => pure (none : Option Expr)
+  let some inst := inst |
+    return (heads, #[], 0)
+  let (positions, nodes) := scanDeciderBody inst binders deciders
+  let kept := positions.filter fun i =>
+    i < domains.size && isSortExpr domains[i]!
+  return (heads, kept, nodes)
+
+/-- The helper deciders reachable from the audited bodies: constants whose body, after
+    `instantiateLambda` with fresh variables for the leading binders, decides a binder
+    variable directly or through a known helper decider, by fixpoint over at most
+    `helperDeciderDepth` rounds. The closure follows the constants used in examined
+    bodies (one `getUsedConstants` per candidate, cached), and every budget above bounds
+    the work: candidates examined, nodes scanned per candidate and in total. A position
+    is recorded only for a goal that is exactly a binder variable (up to β), so a helper
+    that transforms its proposition is not a decider at that position. -/
+private meta def deciderMapForBodies (bodies : Array (Name × Expr)) :
+    MetaM (Std.HashMap Name (Array Nat)) := do
+  let started ← IO.monoMsNow
+  let mut candidates : Std.HashSet Name := {}
+  for (_, body) in bodies do
+    for h in body.getUsedConstants do
+      candidates := candidates.insert h
+  let mut deciders : Std.HashMap Name (Array Nat) := {}
+  let mut headsCache : Std.HashMap Name (Array Name) := {}
+  let mut totalNodes := 0
+  let mut examined : Std.HashSet Name := {}
+  let mut exhausted := false
+  let mut active := true
+  for _depth in [:helperDeciderDepth] do
+    if active then
+      let mut changed := false
+      for name in candidates.toArray do
+        unless exhausted do
+          if totalNodes ≥ helperDeciderTotalBudget ||
+              examined.size ≥ helperDeciderCandidateBudget then
+            exhausted := true
+          else
+            examined := examined.insert name
+            let (heads, positions, nodes) ← classifyHelperCandidate name deciders
+            totalNodes := totalNodes + nodes
+            match headsCache[name]? with
+            | some _ => pure ()
+            | none =>
+                headsCache := headsCache.insert name heads
+                for h in heads do
+                  candidates := candidates.insert h
+            let existing := deciders[name]?.getD #[]
+            let fresh := positions.filter fun i => !existing.contains i
+            unless fresh.isEmpty do
+              deciders := deciders.insert name (existing ++ fresh)
+              changed := true
+      unless changed do
+        active := false
+  logInfo (m!"decision helpers: {deciders.size} deciders, {candidates.size} reachable " ++
+    m!"constants, {examined.size} examined, {totalNodes} scan nodes, " ++
+    m!"exhausted={exhausted}, {(← IO.monoMsNow) - started} ms")
+  return deciders
+
+/-- The propositions of the `Decidable.decide` data terms in a body, direct or behind a
+    helper decider: `decide p` as a term (not the tactic) creates no
+    `of_decide_eq_true`, so the proof check above never sees it. A helper application
+    contributes its argument at the goal position of the helper. Goals are collected as
+    written in this body; the caller refuses only closed goals, so an argument that
+    still mentions a bound or free variable of this body stays free. -/
+private meta def dataDecisionGoals (body : Expr)
+    (deciders : Std.HashMap Name (Array Nat)) : Array Expr := runST fun world => do
+  let goals ← ST.mkRef (σ := world) (#[] : Array Expr)
+  let seen ← ST.mkRef (σ := world) ({} : Std.HashSet Expr)
+  body.forEach' (ω := world) fun expr => do
+    if expr.isApp then
+      if let some name := expr.getAppFn.constName? then
+        let args := expr.getAppArgs
+        let pushGoal (goal : Expr) := do
+          if (← seen.get).contains goal then pure ()
+          else
+            seen.modify (·.insert goal)
+            goals.modify (·.push goal)
+        if name == ``Decidable.decide then
+          if h : 0 < args.size then
+            pushGoal args[0]
+        else if let some ps := deciders[name]? then
+          for q in ps do
+            if h : q < args.size then
+              pushGoal args[q]
     return true
   goals.get
 
@@ -157,11 +362,16 @@ private meta def decisionErrors (proofs : Array (Name × Array Expr)) : MetaM (A
   return errors
 
 /-- Checks retained decision proofs and closed data decisions (`Decidable.decide` terms over
-    closed propositions in definition values) with the original per-goal reduction budget.
+    closed propositions in definition values, direct or behind a helper decider found by
+    `deciderMapForBodies`) with the original per-goal reduction budget.
     Batches run in declaration order internally. If a batch refuses a goal, repeat the
     ordered check with the package-wide cache of verdicts (reductions themselves are not
     cached across batches). -/
 public meta def proofErrors (names : Array Name) (full : Bool := true) : MetaM (Array String) := do
+  let env0 ← getEnv
+  let seedBodies := names.filterMap fun n =>
+    ((env0.find? n).bind fun info => info.value? true).map fun body => (n, body)
+  let deciders ← deciderMapForBodies seedBodies
   -- Adjacent names often share a module and a proof style. Interleave the batches
   -- to spread expensive proof families while preserving relative order within each batch.
   let batchCount := 12
@@ -173,7 +383,8 @@ public meta def proofErrors (names : Array Name) (full : Bool := true) : MetaM (
     let proofs := bodies.map fun (name, body) => (name, decisionGoals body)
     let env ← getEnv
     let dataProofs := names.filterMap fun n =>
-      ((env.find? n).bind fun info => info.value? true).map fun body => (n, dataDecisionGoals body)
+      ((env.find? n).bind fun info => info.value? true).map fun body =>
+        (n, dataDecisionGoals body deciders)
     let refused := !(← decisionErrors proofs).isEmpty || !(← dataDecisionErrors full dataProofs).isEmpty
     return (errors, proofs, dataProofs, refused)
   let mut declarationErrors := #[]
