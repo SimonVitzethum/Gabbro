@@ -304,5 +304,6 @@ public import Core.Trusted.Proofs.K3.Witnesses
 public import Core.Trusted.Proofs.K3.RunsA
 public import Core.Trusted.Proofs.K3.GuaranteesA
 public import Core.Trusted.Proofs.K3.RefinesA
+public import Core.Trusted.Proofs.K3.RefinesASteps
 
 #check_core
