@@ -76,9 +76,9 @@ theorem timeInv_set {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} 
     rw [htl]
     exact h.2
 
-theorem timeInv_spec {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} {c pc n cell w ds : Nat}
+theorem timeInv_spec {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys} {c pc n cell w dm ds : Nat}
     {sc : List TChoice} (hτl : τ < run.length) (hrun : run[τ] = .spec c pc n cell w sc ds)
-    (hua : u'.uarch = upd u.uarch cell w) (htl : u'.timeline = u.timeline ++ [(c, ds)])
+    (hua : u'.uarch = upd u.uarch cell w) (htl : u'.timeline = u.timeline ++ [(c, dm, ds)])
     (h : TimeInv dom dR run τ u) : TimeInv dom dR run (τ + 1) u' := by
   have he : (readX dom dR run).event τ = some (.spec c pc n cell w sc ds) := readX_at hτl hrun
   refine ⟨fun cell' => ?_, ?_⟩
@@ -89,7 +89,8 @@ theorem timeInv_spec {dom : Ctx → Domain} {run : Run} {τ : Nat} {u u' : CSys}
       rw [if_pos rfl, if_pos rfl]
     · rw [if_neg (fun h' => hc h'.symm), if_neg hc]
       exact h.1 cell'
-  · rw [timelineBefore_succ_spec he, htl, h.2]
+  · rw [timelineBefore_succ_spec he, h.2]
+    simp only [CSys.wallTimeline, htl, List.map_append, List.map_cons, List.map_nil]
 
 /-- The domain A charges the tick at step `k` of the run to: its context's domain there. -/
 def tickDom (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) (k : Nat) : Nat :=
