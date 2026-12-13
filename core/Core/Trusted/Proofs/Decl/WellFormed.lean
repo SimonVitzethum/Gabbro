@@ -80,7 +80,7 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
       have hd2 := hmem h
       injection hd2 with hb hn
       subst hb; subst hn
-      exact ⟨by omega, ⟨1048576, by omega⟩, by omega, by omega⟩
+      exact ⟨by omega, by omega, by omega⟩
     · intro as h; cases hmem h
     · intro c l h; cases hmem h
     · intro d e h; cases hmem h
