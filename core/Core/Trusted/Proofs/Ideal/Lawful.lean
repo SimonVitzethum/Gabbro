@@ -2,6 +2,8 @@ module
 
 public import Core.Trusted.Proofs.Ideal.Equiv
 public import Core.Trusted.Proofs.Ideal.TransportStep
+public import Core.Trusted.Proofs.Ideal.TransportStep2
+public import Core.Trusted.Proofs.Ideal.LawfulS2
 
 /- The laws of the three implementation machines. Tier 1 carries the instances as data only
   (`implOf`, `implB`, `implS` without proof fields); the `Impl.Lawful` bundle that
@@ -27,25 +29,44 @@ theorem implOf_lawful {code : Code} {decl : Decl} {hw : Hw} :
   · intro a b c h hd l u hs ha
     obtain ⟨e', w, hst, rfl⟩ := hs
     obtain ⟨e'', v, ⟨w2, hst2⟩, htrans, hcore2⟩ := h.2.2 _ u ⟨w, hst⟩
-    have hstepa : (Gabbro.Core.Goal.implOf code decl hw).step a
-        (some (e''.untimed, Gabbro.Core.Goal.readsOthers code a e'')) v := ⟨e'', w2, hst2, rfl⟩
-    have hactor : (Gabbro.Core.Goal.implOf code decl hw).actor a
-        (some (e''.untimed, Gabbro.Core.Goal.readsOthers code a e'')) = some c :=
-      (implOf_actor_congr htrans).trans ha
-    have hvis : (Gabbro.Core.Goal.implOf code decl hw).visible
-        (some (e'.untimed, Gabbro.Core.Goal.readsOthers code b e')) =
-        (Gabbro.Core.Goal.implOf code decl hw).visible
-          (some (e''.untimed, Gabbro.Core.Goal.readsOthers code a e'')) :=
-      implOf_visible_congr htrans (readsOthers_congr (csys_coreEquiv_symm h.1) htrans)
-    rw [hvis]
-    exact hd _ v hstepa hactor
+    cases e' with
+    | none =>
+        cases e'' with
+        | none => simp only [Gabbro.Core.Goal.implOf, Option.map_none, ↓reduceCtorEq] at ha
+        | some e2 => cases htrans
+    | some e' =>
+        cases e'' with
+        | none => cases htrans
+        | some e'' =>
+            have hstepa : (Gabbro.Core.Goal.implOf code decl hw).step a
+                (some (Gabbro.Core.Goal.CEv.untimed e'', Gabbro.Core.Goal.readsOthers code a e'')) v :=
+              ⟨some e'', w2, hst2, rfl⟩
+            have hactor : (Gabbro.Core.Goal.implOf code decl hw).actor a
+                (some (Gabbro.Core.Goal.CEv.untimed e'', Gabbro.Core.Goal.readsOthers code a e'')) = some c :=
+              (implOf_actor_congr htrans).trans ha
+            have hvis : (Gabbro.Core.Goal.implOf code decl hw).visible
+                (some (Gabbro.Core.Goal.CEv.untimed e', Gabbro.Core.Goal.readsOthers code b e')) =
+                (Gabbro.Core.Goal.implOf code decl hw).visible
+                  (some (Gabbro.Core.Goal.CEv.untimed e'', Gabbro.Core.Goal.readsOthers code a e'')) :=
+              implOf_visible_congr htrans (readsOthers_congr (csys_coreEquiv_symm h.1) htrans)
+            exact hvis.trans (hd _ v hstepa hactor)
   · intro a b l h u hs
     obtain ⟨e', w, hst, rfl⟩ := hs
     obtain ⟨e'', v, ⟨w2, hst2⟩, htrans, hcore2⟩ := h.2.1 _ u ⟨w, hst⟩
-    refine ⟨some (e''.untimed, Gabbro.Core.Goal.readsOthers code b e''), v, ?_,
-      ⟨e'', w2, hst2, rfl⟩, implOf_equiv_of_coreEquiv hcore2, ?_⟩
-    · exact ⟨readsOthers_congr h.1 htrans, transport_untimed htrans⟩
-    · exact implOf_actor_congr htrans
+    cases e' with
+    | none =>
+        cases e'' with
+        | none =>
+            exact ⟨none, v, True.intro, ⟨none, w2, hst2, rfl⟩, implOf_equiv_of_coreEquiv hcore2, rfl⟩
+        | some e2 => cases htrans
+    | some e' =>
+        cases e'' with
+        | none => cases htrans
+        | some e'' =>
+            refine ⟨some (Gabbro.Core.Goal.CEv.untimed e'', Gabbro.Core.Goal.readsOthers code b e''), v, ?_,
+              ⟨some e'', w2, hst2, rfl⟩, implOf_equiv_of_coreEquiv hcore2, ?_⟩
+            · exact ⟨readsOthers_congr h.1 htrans, transport_untimed htrans⟩
+            · exact implOf_actor_congr htrans
   · intro l c h; cases l with
     | none => cases h
     | some p => obtain ⟨e, v⟩ := p; cases e with
@@ -70,82 +91,57 @@ theorem impl_lawful {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} :
     (Gabbro.Core.Goal.impl M p h).Lawful :=
   implOf_lawful
 
-/-- Machine B is lawful: its equivalence (permutation with continuability and shownness for
-    every continuation) is reflexive, symmetric and transitive, it preserves being at the end
-    of a unit and continues to an equivalent successor, and forced exits and crashes are visible. -/
-theorem implB_lawful {E : Gabbro.Core.Axiomatic.Execution → Prop}
-    {outside : Ctx → Bool} {dur : Option (Nat × Nat)} :
-    (Gabbro.Core.Axiomatic.implB E outside dur).Lawful := by
-  refine ⟨fun _ => ⟨List.Perm.refl _, fun _ _ h => ⟨h, rfl⟩, fun _ _ h => ⟨h, rfl⟩⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro a b h
-    exact ⟨h.1.symm, h.2.2, h.2.1⟩
-  · intro a b c h₁ h₂
-    refine ⟨h₁.1.trans h₂.1, ?_, ?_⟩
-    · intro es e he
-      obtain ⟨hb, hs1⟩ := h₁.2.1 es e he
-      obtain ⟨hc, hs2⟩ := h₂.2.1 es e hb
-      exact ⟨hc, hs1.trans hs2⟩
-    · intro es e he
-      obtain ⟨hb, hs1⟩ := h₂.2.2 es e he
-      obtain ⟨ha, hs2⟩ := h₁.2.2 es e hb
-      exact ⟨ha, hs1.trans hs2⟩
-  · show ∀ {a b : List Gabbro.Core.Axiomatic.Ev} (c : Nat),
-      (Gabbro.Core.Axiomatic.implB E outside dur).equiv a b →
-      (∀ l u, (Gabbro.Core.Axiomatic.implB E outside dur).step a l u →
-        (Gabbro.Core.Axiomatic.implB E outside dur).actor a l = some c →
-        (Gabbro.Core.Axiomatic.implB E outside dur).visible l = true) →
-      ∀ l u, (Gabbro.Core.Axiomatic.implB E outside dur).step b l u →
-        (Gabbro.Core.Axiomatic.implB E outside dur).actor b l = some c →
-        (Gabbro.Core.Axiomatic.implB E outside dur).visible l = true
-    intro a b c h hd l u hs ha
-    obtain ⟨e, x, hx, hst, rfl, rfl⟩ := hs
-    have hst' : x.StartsWith (b ++ [] ++ [e]) := by simpa only [List.append_nil] using hst
-    obtain ⟨hx2, hs2⟩ := h.2.2 [] e ⟨x, hx, hst'⟩
-    obtain ⟨x2, hx3, hst3⟩ := hx2
-    have hs2' : e.shown outside dur b = e.shown outside dur a := by
-      simpa only [List.append_nil] using hs2
-    have hst3' : x2.StartsWith (a ++ [e]) := by simpa only [List.append_nil] using hst3
-    exact hd _ _ ⟨e, x2, hx3, hst3', rfl, by rw [hs2']⟩ ha
-  · show ∀ {a b : List Gabbro.Core.Axiomatic.Ev} (l : Option (Gabbro.Core.Axiomatic.implB E outside dur).Label),
-      (Gabbro.Core.Axiomatic.implB E outside dur).equiv a b →
-      ∀ u, (Gabbro.Core.Axiomatic.implB E outside dur).step a l u →
-      ∃ l' v, (Gabbro.Core.Axiomatic.implB E outside dur).labelEq a b l l' ∧
-        (Gabbro.Core.Axiomatic.implB E outside dur).step b l' v ∧
-        (Gabbro.Core.Axiomatic.implB E outside dur).equiv v u ∧
-        (Gabbro.Core.Axiomatic.implB E outside dur).actor b l' =
-          (Gabbro.Core.Axiomatic.implB E outside dur).actor a l
-    intro a b l h u hs
-    obtain ⟨e, x, hx, hst, rfl, rfl⟩ := hs
-    have hst' : x.StartsWith (a ++ [] ++ [e]) := by simpa only [List.append_nil] using hst
-    obtain ⟨hx2, hs2⟩ := h.2.1 [] e ⟨x, hx, hst'⟩
-    obtain ⟨x2, hx3, hst3⟩ := hx2
-    have hs2' : e.shown outside dur a = e.shown outside dur b := by
-      simpa only [List.append_nil] using hs2
-    have hst3' : x2.StartsWith (b ++ [e]) := by simpa only [List.append_nil] using hst3
-    refine ⟨_, b ++ [e], rfl, ⟨e, x2, hx3, hst3', rfl, by rw [hs2']⟩, ?_, rfl⟩
-    refine ⟨List.Perm.append h.1.symm (List.Perm.refl _), ?_, ?_⟩
-    · intro es e2 he
-      obtain ⟨hx2, hs2⟩ := h.2.2 ([e] ++ es) e2 (by simpa only [List.append_assoc] using he)
-      refine ⟨by simpa only [List.append_assoc] using hx2,
-        by simpa only [List.append_assoc] using hs2⟩
-    · intro es e2 he
-      obtain ⟨hx2, hs2⟩ := h.2.1 ([e] ++ es) e2 (by simpa only [List.append_assoc] using he)
-      refine ⟨by simpa only [List.append_assoc] using hx2,
-        by simpa only [List.append_assoc] using hs2⟩
-  · intro l c h; cases l with
-    | none => cases h
-    | some p => obtain ⟨e, v⟩ := p; cases e <;> first | rfl | cases h
-  · intro l h; cases l with
-    | none => cases h
-    | some p => obtain ⟨e, v⟩ := p; cases e <;> first | rfl | cases h
+/-- Machine A's equivalence holds of two distinct states: the start state with the two private
+    writes' history entries in either order (the `written` list is a multiset in
+    `coreEquivState`, everything else literally equal), as an interleaved and a grouped run end. -/
+theorem implOf_equiv_erfuellbar {code : Code} {decl : Decl} {hw : Hw} :
+    ∃ a b : CSys, a ≠ b ∧ (Gabbro.Core.Goal.implOf code decl hw).equiv a b := by
+  set s0 := codeInit code (fun _ => 0) with hs0
+  refine ⟨{ s0 with ref := { s0.ref with written := [(0, 1), (0, 0)] } },
+    { s0 with ref := { s0.ref with written := [(0, 0), (0, 1)] } }, ?_, ?_⟩
+  · intro h
+    have hw2 := congrArg (fun s : CSys => s.ref.written) h
+    dsimp only [] at hw2
+    simp only [List.cons.injEq, Prod.mk.injEq] at hw2
+    cases hw2.1.2
+  · apply implOf_equiv_of_coreEquiv
+    refine ⟨?_, rfl, rfl, List.Perm.refl _⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first | rfl | exact List.Perm.refl _ | exact List.Perm.swap _ _ []
 
-/-- Machine S is lawful: its equivalence is equality, so congruence is substitution, and
-    forced exits and traps and crashes are visible. -/
+/-- Machine S is lawful: its equivalence (`equivS`, equality on every field except `stale` as a
+    multiset) is reflexive, symmetric and transitive; it preserves being at the end of a unit (a
+    step of the equivalent state is the transport back of a step, with the same thread and the same
+    visibility); it continues to an equivalent successor under the renumbered label
+    (`sstep_transport`, with touched words agreeing by `touchedWords_transport`); and forced exits
+    and crashes are visible. -/
 theorem implS_lawful {img : Gabbro.Core.S.SImage} {os : Gabbro.Core.S.Os} {hw : Gabbro.Core.S.SHw} :
     (Gabbro.Core.S.implS img os hw).Lawful := by
-  refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_⟩
-  · intro a b c h hd l u hs ha; cases h; exact hd l u hs ha
-  · intro a b l h u hs; cases h; exact ⟨l, u, rfl, hs, rfl, rfl⟩
+  refine ⟨fun a => ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, List.Perm.refl _⟩, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro a b h
+    exact equivS_symm h
+  · intro a b c h₁ h₂
+    exact ⟨h₁.1.trans h₂.1, h₁.2.1.trans h₂.2.1, h₁.2.2.1.trans h₂.2.2.1, h₁.2.2.2.1.trans h₂.2.2.2.1,
+      h₁.2.2.2.2.1.trans h₂.2.2.2.2.1, h₁.2.2.2.2.2.1.trans h₂.2.2.2.2.2.1,
+      h₁.2.2.2.2.2.2.1.trans h₂.2.2.2.2.2.2.1, h₁.2.2.2.2.2.2.2.trans h₂.2.2.2.2.2.2.2⟩
+  · intro a b c h hd l u hs ha
+    obtain ⟨e, rfl, hstep⟩ := hs
+    obtain ⟨e₀, v₀, he₀, hstep₀, -⟩ := sstep_transport (equivS_symm h) hstep
+    have hthr_e : e.thread = some c := ha
+    have hactor₀ : (Gabbro.Core.S.implS img os hw).actor a
+        (some (e₀, Gabbro.Core.S.touchedWords img os a e₀)) = some c := by
+      show e₀.thread = some c
+      rw [he₀]; exact (transportSEvS_thread e).trans hthr_e
+    have hvis := hd (some (e₀, Gabbro.Core.S.touchedWords img os a e₀)) v₀ ⟨e₀, rfl, hstep₀⟩ hactor₀
+    rw [he₀] at hvis
+    exact (visible_transport e _ _).symm.trans hvis
+  · intro a b l h u hs
+    obtain ⟨e, rfl, hstep⟩ := hs
+    obtain ⟨e', v, he', hstep', hequiv⟩ := sstep_transport h hstep
+    refine ⟨some (e', Gabbro.Core.S.touchedWords img os b e'), v, ⟨he', ?_⟩, ⟨e', rfl, hstep'⟩,
+      hequiv, ?_⟩
+    · rw [he']; exact touchedWords_transport h e
+    · show e'.thread = e.thread
+      rw [he']; exact transportSEvS_thread e
   · intro l c h; cases l with
     | none => cases h
     | some p => obtain ⟨e, ws⟩ := p; cases e <;> first | rfl | cases h
