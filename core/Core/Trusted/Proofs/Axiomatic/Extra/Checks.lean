@@ -214,7 +214,12 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
     cases f
     case alloc c b size g owner label kind purpose dur ly =>
       simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
-      obtain ⟨⟨⟨⟨hb, hg⟩, hlo⟩, hly⟩, hsz⟩, hcode⟩ := hfit
+      have hb : b = hh.base := hfit.1.1.1.1.1
+      have hg : g = hh.gen := hfit.1.1.1.1.2
+      have hlo : hh.base ≤ e.loc := hfit.1.1.1.2
+      have hly : ly (e.loc - hh.base) = some (e.ty, e.width) := hfit.1.1.2
+      have hsz : e.loc - hh.base + e.width ≤ size := hfit.1.2
+      have hcode := hfit.2
       subst hb
       subst hg
       refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, hfn, hnl, hlo, hly, hsz, fun hw hk => ?_⟩
