@@ -29,7 +29,7 @@ public meta def safetyErrors (env : Environment) (index : DependencyIndex) (root
   let allowed := #[`Core.Trusted]
   let forbidden := #[`I, `Sim, `Refines, `Refine, `Accepted, `Accept]
   let forbiddenPrefixes := ["Refines", "Refine", "Accepted", "Accept", "Simulat"]
-  let simComponent := fun (c : Name) : Bool =>
+  let simComponent : Name → Bool := fun c =>
     let s := c.toString
     s.startsWith "Sim" && match (s.drop 3).toString.toList with
       | ch :: _ => ch.isUpper || ('0' ≤ ch && ch ≤ '9')
