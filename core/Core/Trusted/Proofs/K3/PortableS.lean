@@ -56,12 +56,11 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
     congr 1 <;> funext i <;>
       simp only [Function.comp_apply, STrace.thread, STrace.ctx, STrace.threadAt, S.stepRecord,
         List.getElem?_cons_succ]
-  exact congrArg (fun l => match (match S.STrace.thread ((s, e) :: tr) 0 with
-    | some k => if S.STrace.ctx ((s, e) :: tr) img 0 k = some c then
-        S.stepRecord img ((s, e) :: tr) 0 else none
-    | none => none) with
-    | none => l
-    | some b => b :: l) hmap
+  cases e <;>
+    simp only [STrace.thread, List.getElem?_cons_zero, Option.bind_some] <;>
+    first
+      | exact hmap
+      | (congr 1 <;> first | exact hmap | (congr 1; exact hmap) | rfl)
 
 /-- Transfer of a run of the image of `p0` across hardware agreeing on crashes: executions, the
     output call and crashes are kept, transient runs, samples, evictions and outside reads are
