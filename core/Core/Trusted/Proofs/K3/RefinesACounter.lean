@@ -353,7 +353,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                     · injection h2 with h2a
                       have hfst := congrArg Prod.fst h2a
                       cases hfst
-                    · exact absurd h2 (List.not_mem_nil _)
+                    · cases h2
                 · exact h2
               have hpos := List.length_pos_of_mem hLnFilt2
               omega
@@ -404,7 +404,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   · injection h2 with h2a
                     have hfst := congrArg Prod.fst h2a
                     cases hfst
-                  · exact absurd h2 (List.not_mem_nil _)
+                  · cases h2
               · exact h2
             have hpos := List.length_pos_of_mem hLnFilt2
             omega
@@ -444,7 +444,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   · injection h2 with h2a
                     have hfst := congrArg Prod.fst h2a
                     cases hfst
-                  · exact absurd h2 (List.not_mem_nil _)
+                  · cases h2
               · exact h2
             have hpos := List.length_pos_of_mem hLnFilt2
             omega
