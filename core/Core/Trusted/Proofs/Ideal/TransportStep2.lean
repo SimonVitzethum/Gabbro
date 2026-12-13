@@ -83,8 +83,8 @@ theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivSt
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
   cases r <;> unfold OutsideStep at hout ⊢
-  · obtain ⟨hdecl, hdur, hkind, hexec, hlabel, hreg, hdisj, hfree, hrange, hlayout, hpage, hbound⟩ := hout
-    refine ⟨hdecl, hdur, hkind, hexec, hlabel, ?_, ?_, ?_, hrange, hlayout, hpage, hbound⟩
+  · obtain ⟨hdecl, hdur, hkind, hpos, hexec, hlabel, hreg, hdisj, hfree, hrange, hlayout, hpage, hbound⟩ := hout
+    refine ⟨hdecl, hdur, hkind, hpos, hexec, hlabel, ?_, ?_, ?_, hrange, hlayout, hpage, hbound⟩
     · intro bb nn hb; rw [← hdurRegion] at hb; exact hreg bb nn hb
     · intro bb cell hb; rw [← hcells] at hb; exact hdisj bb cell hb
     · intro cell hc1; rw [← hcells] at hc1; exact hfree cell hc1
