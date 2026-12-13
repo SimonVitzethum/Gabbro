@@ -74,14 +74,26 @@ theorem Emits.allocSFail_erfuellbar :
   dsimp only at h1 hle
   omega
 
-/-- The forced exit is inhabited on B too: in the empty execution the victim holds no lock and no ticket. -/
+/-- The forced exit is inhabited on B too: after a spawn in the execution the victim holds no lock and no ticket. -/
 theorem Emits.preempt_erfuellbar :
     ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (r : Reg),
       Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))
         (t.put r (distinct (x.heldList (t.reg r) i)).length 0).next := by
-  refine ⟨Execution.ofList [] (fun _ => 0), hwZero, fun _ => 0, 0, 0,
+  refine ⟨Execution.ofList [.spawn 0 1 0] (fun _ => 0), hwZero, fun _ => 0, 0, 1,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, ?_⟩
-  refine Emits.preempt 0 (by decide) ⟨fun l rk hl => ?_, fun l => rfl⟩
+  refine Emits.preempt 0 (by decide) (Or.inr ⟨0, 0, 0, rfl, by omega, fun k hk1 hk2 _ => by omega⟩)
+    (fun e he hEnd => by
+      have he0 : e = 0 := by omega
+      subst he0
+      have e0 : (Execution.ofList [Ev.spawn 0 1 0] (fun _ => 0)).event 0 =
+          some (.spawn 0 1 0) := rfl
+      rcases hEnd with h | h
+      · rw [e0] at h
+        cases h
+      · obtain ⟨c0, hs, hsp⟩ := h
+        rw [e0] at hsp
+        cases hsp)
+    ⟨fun l rk hl => ?_, fun l => rfl⟩
   change (none : Option (Ctx × Nat)) = some (1, rk) at hl
   cases hl
 

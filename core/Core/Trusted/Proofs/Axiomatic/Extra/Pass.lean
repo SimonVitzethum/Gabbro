@@ -105,11 +105,15 @@ theorem xShB_spatial : Spatial xShB := by
 
 /-- The unheld share run is temporally safe: it uses no handle, ends no cell and creates one. -/
 theorem xShB_temporal : Temporal xShB := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     rcases xShB_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩
     · exact (hu : False).elim
     · exact (hu : False).elim
+  · intro i c key dest hev
+    rcases xShB_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c key nl v purpose algo dur nf hev
+    rcases xShB_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf _
     exact (xShB_noEndsLoses.1 f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb
@@ -314,11 +318,15 @@ theorem xGr_spatial : Spatial xGr := by
 
 /-- The grant run is temporally safe: it uses no handle, ends no cell and creates one. -/
 theorem xGr_temporal : Temporal xGr := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     rcases xGr_cases i _ hi with ⟨_, rfl⟩ | ⟨_, rfl⟩
     · exact (hu : False).elim
     · exact (hu : False).elim
+  · intro i c key dest hev
+    rcases xGr_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c key nl v purpose algo dur nf hev
+    rcases xGr_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf _
     exact (xGr_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb

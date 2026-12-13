@@ -95,7 +95,7 @@ theorem xTime_live : xTime.LiveAt 1 hT.base hT.gen :=
 
 /-- The time run is temporally safe. -/
 theorem xTime_temporal : Temporal xTime := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hi hu
     rcases xTime_cases i _ hi with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact (hu : False).elim
@@ -103,6 +103,10 @@ theorem xTime_temporal : Temporal xTime := by
       have hh' : h = hT := by rcases hh with hh | hh <;> exact hh
       subst hh'
       exact ⟨xTime_holds, xTime_live⟩
+  · intro i c key dest hev
+    rcases xTime_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c key nl v purpose algo dur nf hev
+    rcases xTime_cases i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
     exact (xTime_noEnds f base gen hf).elim
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 hca hcb

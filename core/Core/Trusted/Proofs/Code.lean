@@ -72,9 +72,9 @@ theorem Exec.preempt_erfuellbar :
     ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (r : Reg),
       Exec hw s c l d (.preempt r) (some (.preempt c (l.reg r)))
         (l.set r (distinct (s.held (l.reg r))).length 0).next := by
-  refine ⟨hwZero, State.empty (fun _ => 0) none, 0,
+  refine ⟨hwZero, { State.empty (fun _ => 0) none with started := fun _ => true }, 0,
     { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, 0, ?_⟩
-  refine Exec.preempt 0 ⟨by decide, fun l rk hl => ?_, fun l => rfl⟩
+  refine Exec.preempt 0 ⟨by decide, rfl, rfl, fun l rk hl => ?_, fun l => rfl⟩
   change (none : Option (Ctx × Nat)) = some (1, rk) at hl
   cases hl
 

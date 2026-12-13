@@ -168,17 +168,19 @@ theorem runCurrent_spatial : Spatial runCurrent := by
   · cases heq
   · cases heq
   · cases heq
-    refine ⟨?_, ?_⟩
+    refine ⟨?_, ?_, ?_⟩
     · intro hw
       cases hw
+    · show (5 : Nat) < 2 ^ 64
+      omega
     · refine ⟨0, 10, 0, 0, CellKind.data, 0, ?_, ?_⟩
       · exact ⟨0, 0, _, rfl⟩
       · have hb1 : (0 : Nat) ≤ 5 := by omega
         have hb2 : (5 : Nat) < 0 + 10 := by omega
-        exact ⟨hb1, hb2⟩
+        exact ⟨hb1, hb2, by show (0 : Nat) + 10 ≤ 2 ^ 64; omega, fun _ h => by cases h⟩
 
 theorem runCurrent_temporal : Temporal runCurrent := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i ev c h hev huses
     rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
       ⟨rfl, heq⟩ | ⟨rfl, heq⟩
@@ -220,6 +222,10 @@ theorem runCurrent_temporal : Temporal runCurrent := by
         refine ⟨0, 10, 0, 0, CellKind.data, 0, hc, runCurrent_hb04, noCrashBetween_ofList rfl, ?_⟩
         intro f hf
         exact False.elim (runCurrent_noEnds f 0 0 hf)
+  · intro i c key dest hev
+    rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
+  · intro i c key nl v purpose algo dur nf hev
+    rcases runCurrent_event i _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ <;> cases heq
   · intro f g base gen hf hg
     exact False.elim (runCurrent_noEnds f base gen hf)
   · intro a b base size1 size2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb

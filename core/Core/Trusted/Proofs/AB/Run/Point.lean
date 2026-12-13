@@ -144,6 +144,40 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
   locksAt := locksAt_read dom dom run (Nat.le_of_lt hτ)
   ticketsAt := ticketsAt_read dom dom run (Nat.le_of_lt hτ)
   cells := fun b => cellsAt_after dom dom run τ (Nat.le_of_lt hτ) b
+  startedB := by
+    intro c' hc'
+    by_cases hc0 : c' = 0
+    · exact Or.inl hc0
+    · obtain ⟨k, c0, d, hkτ, hrk, hnk⟩ := started_origin dom run c' hc0 τ (Nat.le_of_lt hτ) hc'
+      refine Or.inr ⟨k, c0, d, ?_, hkτ, ?_⟩
+      · exact reading_at_step hrk
+      · intro m hm1 hm2 hev
+        obtain ⟨_, heq⟩ := reading_at hev
+        have hcr : run[m] = .crash := readStep_crash_inv heq.symm
+        exact hnk m hm1 hm2 (by rw [List.getElem?_eq_getElem (by omega), hcr])
+  endedB := by
+    intro c' hc' e heτ hev
+    have hrun : run[e]? = some (.endCtx c') ∨ ∃ c0, run[e]? = some (.preempt c0 c') := by
+      rcases hev with hev | ⟨c0, hs, hev⟩
+      · obtain ⟨hel, heq⟩ := reading_at hev
+        left
+        cases hr : run[e] with
+        | endCtx c'' =>
+            simp only [readStep] at heq
+            cases heq
+            rw [List.getElem?_eq_getElem hel, hr]
+        | _ => simp only [readStep] at heq <;> cases heq
+      · obtain ⟨hel, heq⟩ := reading_at hev
+        right
+        cases hr : run[e] with
+        | preempt c1 c2 =>
+            simp only [readStep] at heq
+            simp only [Ev.preempt.injEq] at heq
+            obtain ⟨rfl, rfl, _⟩ := heq
+            exact ⟨c1, by rw [List.getElem?_eq_getElem hel, hr]⟩
+        | _ => simp only [readStep] at heq <;> cases heq
+    obtain ⟨k, hek, hkτ, hrk⟩ := ended_crash_origin dom run c' τ (Nat.le_of_lt hτ) hc' e heτ hrun
+    exact ⟨k, hek, hkτ, reading_at_step hrk⟩
 
 /-- The nonce value a crypto step of a reading uses is the value of the update the reading names for its
     word (zero, with no certainly surviving update, when it names none). -/
