@@ -297,5 +297,7 @@ public import Core.Trusted.Proofs.K3.Text
 public import Core.Trusted.Proofs.K3.TextCode
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.Witnesses
+public import Core.Trusted.Proofs.K3.RunsA
+public import Core.Trusted.Proofs.K3.GuaranteesA
 
 #check_core
