@@ -136,13 +136,9 @@ theorem created_preempt {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   have hsl : s < run.length := (List.getElem?_eq_some_iff.mp hrs).1
   obtain ⟨g, hgs, hgive, hnone⟩ := held_inv' dom run dom s (Nat.le_of_lt hsl) c'' cap hcap
   have hes := reading_at_step (s₀ := State.empty dom dR) hrs
-  have hnoc : ¬ ∃ k, (readX dom dR run).event k = some .crash ∧ (readX dom dR run).handoff g k ∧
-      (readX dom dR run).handoff k s := by
-    rintro ⟨k, hk, h1, h2⟩
-    exact hnone k h1.1 h2.1 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hk)))))))
   have hsw : ∀ e, (readX dom dR run).event g = some e → (e.ctx = c'' ∧ e.ofHw = false) →
       Hb (readX dom dR run) g s := fun e he hc =>
-    Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hgs, Or.inl ⟨c₀, c'', _, e, hes, he, Or.inl hc, hnoc⟩⟩))))
+    Hb.sw (Or.inr (Or.inr (Or.inr (Or.inr ⟨hgs, Or.inl ⟨c₀, c'', _, e, hes, he, Or.inl hc⟩⟩))))
   -- a grant or share to the context synchronises with its forced exit
   have hord : ∀ r, run[g]? = some r → ((∃ d h a, r = .grant d c'' h a) ∨ (∃ d h, r = .share d c'' h)) →
       Hb (readX dom dR run) g s := by
