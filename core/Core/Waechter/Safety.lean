@@ -29,9 +29,15 @@ public meta def safetyErrors (env : Environment) (index : DependencyIndex) (root
   let allowed := #[`Core.Trusted]
   let forbidden := #[`I, `Sim, `Refines, `Refine, `Accepted, `Accept]
   let forbiddenPrefixes := ["Refines", "Refine", "Accepted", "Accept", "Simulat"]
+  let simComponent := fun (c : Name) : Bool =>
+    let s := c.toString
+    s.startsWith "Sim" && match (s.drop 3).toString.toList with
+      | ch :: _ => ch.isUpper || ('0' ≤ ch && ch ≤ '9')
+      | [] => false
   let forbiddenName := fun (name : Name) =>
     name.components.any fun c =>
-      forbidden.contains c || forbiddenPrefixes.any (c.toString.startsWith ·)
+      forbidden.contains c || forbiddenPrefixes.any (c.toString.startsWith ·) ||
+        simComponent c
   let mut errors := #[]
   for name in safetyPropertyNames do
     if (env.find? name).isSome && !roots.contains name then

@@ -277,6 +277,8 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
   for (name, reason) in trustedOutsideGoal do
     unless trustedBaseModules.contains name do
       errors := errors.push s!"trustedOutsideGoal names {name}, which is not a tier-1 module"
+    -- Form only (length, word count, full stop): the truth of a reason is review
+    -- convention, not a decidable property, and no guard claims otherwise.
     let reasonTrimmed := trimWhitespace reason
     let reasonWords := (reasonTrimmed.splitOn " ").filter (· ≠ "")
     if reasonTrimmed.length < 20 || !reasonTrimmed.endsWith "." || reasonWords.length < 3 then
