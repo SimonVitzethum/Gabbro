@@ -138,18 +138,8 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         rw [hrecv] at hln
         simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
         cases hln.1
-      · intro he
-        rcases he with (⟨m', hm⟩ | ⟨x', hm⟩ | ⟨pc, n, sc, ds, hm⟩ | ⟨cell, w, hm⟩)
-        · exact hpcnext
-        · rw [hrecv] at hm
-          simp only [Option.some.injEq, Prod.mk.injEq] at hm
-          cases hm.1
-        · rw [hrecv] at hm
-          simp only [Option.some.injEq, Prod.mk.injEq] at hm
-          cases hm.1
-        · rw [hrecv] at hm
-          simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hm
-          cases hm.1
+      · intro _
+        exact hpcnext
       · intro hcr
         rw [hrecv] at hcr
         simp only [Option.some.injEq, Prod.mk.injEq] at hcr
@@ -202,18 +192,8 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
         rw [hwb] at hln
         simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
         cases hln.1
-      · intro he
-        rcases he with (⟨m, hm⟩ | ⟨x', hm⟩ | ⟨pc, n, sc, ds, hm⟩ | ⟨cell, w, hm⟩)
-        · rw [hwb] at hm
-          simp only [Option.some.injEq, Prod.mk.injEq] at hm
-          cases hm.1
-        · exact hpcnext
-        · rw [hwb] at hm
-          simp only [Option.some.injEq, Prod.mk.injEq] at hm
-          cases hm.1
-        · rw [hwb] at hm
-          simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hm
-          cases hm.1
+      · intro _
+        exact hpcnext
       · intro hcr
         rw [hwb] at hcr
         simp only [Option.some.injEq, Prod.mk.injEq] at hcr
@@ -243,18 +223,8 @@ theorem implStep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
       rw [hspec] at hln
       simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hln
       cases hln.1
-    · intro he
-      rcases he with (⟨m, hm⟩ | ⟨x, hm⟩ | ⟨pc, n, sc, ds, hm⟩ | ⟨cell, w, hm⟩)
-      · rw [hspec] at hm
-        simp only [Option.some.injEq, Prod.mk.injEq] at hm
-        cases hm.1
-      · rw [hspec] at hm
-        simp only [Option.some.injEq, Prod.mk.injEq] at hm
-        cases hm.1
-      · exact rfl
-      · rw [hspec] at hm
-        simp only [noiseLabel, Option.some.injEq, Prod.mk.injEq] at hm
-        cases hm.1
+    · intro _
+      rfl
     · intro hcr
       rw [hspec] at hcr
       simp only [Option.some.injEq, Prod.mk.injEq] at hcr
@@ -340,29 +310,21 @@ theorem hoist_perm {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b) :
     step field of machine A is constantly `none`). -/
 theorem visCount_filter_aux {h : Hw} :
     ∀ (ls : List (Option (CEv × Bool))) {s : CSys} {n : Nat},
-    VisCount (impl M0 p0 h) 0 s ls n → n = (ls.filter (impl M0 p0 h).visible).length := by
-  intro ls
-  induction ls with
-  | nil =>
-    intro s n hv
-    cases hv
-    rfl
-  | cons l ls ih =>
-    intro s n hv
-    cases hv with
-    | cons hstep hrest =>
-      rename_i u n'
-      have hmid : (impl M0 p0 h).mid s l = none := rfl
+    VisCount (impl M0 p0 h) 0 s ls n → n = (ls.filter (impl M0 p0 h).visible).length
+  | [], _, _, .nil _ => rfl
+  | l :: ls, _, _, .cons _ hrest => by
+      have ih := visCount_filter_aux ls hrest
+      have hmid : ∀ (x : CSys) (y : Option (CEv × Bool)), (impl M0 p0 h).mid x y = none :=
+        fun x y => rfl
       have hbeq : ((none : Option Nat) == some 0) = false := rfl
-      have hih : n' = (ls.filter (impl M0 p0 h).visible).length := ih hrest
-      rw [hmid]
+      simp only [hmid, hbeq]
       cases hvis : (impl M0 p0 h).visible l with
       | true =>
-        simp only [hbeq, hvis, Bool.true_and, Bool.not_false, ↓reduceIte, List.filter_cons, hvis,
-          ↓reduceIte, List.length_cons, hih]
+        simp only [hvis, Bool.true_and, Bool.not_false, ↓reduceIte, List.filter_cons, hvis,
+          ↓reduceIte, List.length_cons, ih]
       | false =>
-        simp only [hbeq, hvis, Bool.false_and, ↓reduceIte, List.filter_cons, hvis,
-          Bool.false_eq_true, ↓reduceIte, hih]
+        simp only [hvis, Bool.false_and, ↓reduceIte, List.filter_cons, hvis,
+          Bool.false_eq_true, ↓reduceIte, ih]
 
 /-- The visible count of a unit path at `p0` is the number of visible labels on it (the middle
     step field of machine A is constantly `none`). -/
