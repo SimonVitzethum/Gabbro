@@ -20,7 +20,7 @@ theorem apply_access_coreEquiv {s s' : State} (h : coreEquivState s s') {c c' : 
     coreEquivState ((Step.access c via ev auth dur).apply s) ((Step.access c' via' ev' auth' dur').apply s') := by
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
-    hspawner, hreceived, hanswered, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
   injection hproj with hc1 hc2 hloc hord hval hrf hw hty hlabel
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -124,7 +124,7 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
   have hcore := h
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
-    hspawner, hreceived, hanswered, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
@@ -161,7 +161,7 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
             | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                 ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
                 ← hnextTicket, ← hserving, ← hticket, ← hdurRegion, ← hcreator, ← hspawner,
-                ← hreceived, ← hanswered, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
+                ← hreceived, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
             | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
                 | rfl
                 | exact List.Perm.refl _
@@ -191,7 +191,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
   have hcore := h
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
-    hspawner, hreceived, hanswered, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
@@ -228,7 +228,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
             | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                 ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
                 ← hnextTicket, ← hserving, ← hticket, ← hdurRegion, ← hcreator, ← hspawner,
-                ← hreceived, ← hanswered, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
+                ← hreceived, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
             | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
                 | rfl
                 | exact List.Perm.refl _
@@ -248,7 +248,7 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
   have hcore := h
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
-    hspawner, hreceived, hanswered, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
@@ -285,7 +285,7 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
             | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                 ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
                 ← hnextTicket, ← hserving, ← hticket, ← hdurRegion, ← hcreator, ← hspawner,
-                ← hreceived, ← hanswered, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
+                ← hreceived, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
             | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
                 | rfl
                 | exact List.Perm.refl _
@@ -306,7 +306,7 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
   have hcore := h
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
-    hspawner, hreceived, hanswered, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
@@ -342,7 +342,7 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
               | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                   ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
                   ← hnextTicket, ← hserving, ← hticket, ← hdurRegion, ← hcreator, ← hspawner,
-                  ← hreceived, ← hanswered, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
+                  ← hreceived, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
               | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
                   | rfl
                   | exact List.Perm.refl _
@@ -362,7 +362,7 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
   have hcore := h
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
-    hspawner, hreceived, hanswered, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
@@ -398,7 +398,7 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
               | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                   ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
                   ← hnextTicket, ← hserving, ← hticket, ← hdurRegion, ← hcreator, ← hspawner,
-                  ← hreceived, ← hanswered, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
+                  ← hreceived, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
               | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
                   | rfl
                   | exact List.Perm.refl _
@@ -418,7 +418,7 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
   have hcore := h
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
-    hspawner, hreceived, hanswered, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
     hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
   have hkeeps : ∀ (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (exec : Bool),
       s.keeps c base size label kind exec = s'.keeps c base size label kind exec :=
@@ -454,7 +454,7 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
               | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                   ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
                   ← hnextTicket, ← hserving, ← hticket, ← hdurRegion, ← hcreator, ← hspawner,
-                  ← hreceived, ← hanswered, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
+                  ← hreceived, ← hprompted, ← hasked, ← haskedBy, ← hmarked, hkeeps])
               | ((try simp only [hkeeps]); (try split) <;> (try split) <;> (try dsimp only [↓reduceIte]) <;> first
                   | rfl
                   | exact List.Perm.refl _
