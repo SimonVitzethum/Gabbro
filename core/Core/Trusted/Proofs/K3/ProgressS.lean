@@ -122,7 +122,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
       cases ht
   subst hk0
   set a := max n N with ha_def
-  have han : n ≤ a := by omega
+  have han : n ≤ a := Nat.le_max_left n N
   obtain ⟨t_a, ht_a⟩ := hthread_exists a
   have hrip_a : t_a.rip ≤ 7 := (hinv_all a).2.1 t_a ht_a |>.2.2.2.2.1
   have hrip_all : ∀ m, a ≤ m → ∃ t, (st m).threads 0 = some t ∧
@@ -132,15 +132,15 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
     | base =>
         refine ⟨t_a, ht_a, ?_⟩
         have hcnt0 : cntSteps lb a a = 0 :=
-          cntSteps_eq_zero (fun j hj1 hj2 _ => by omega)
+          cntSteps_eq_zero (fun j hj1 hj2 _ => Nat.lt_irrefl a (Nat.lt_of_le_of_lt hj1 hj2))
         rw [hcnt0, Nat.add_zero]
-        exact (Nat.mod_eq_of_lt (by omega)).symm
+        exact (Nat.mod_eq_of_lt (Nat.lt_succ_of_le hrip_a)).symm
     | succ m hm ih =>
         obtain ⟨t, ht, hri⟩ := ih
         obtain ⟨t2, ht2⟩ := hthread_exists (m + 1)
         have hinv_m := hinv_all m
         obtain ⟨-, hclass⟩ := s_step_class hos hhw hinv_m (hsteps m)
-        have hNm : N ≤ m := by omega
+        have hNm : N ≤ m := Nat.le_trans (Nat.le_max_right n N) hm
         set em := lb m with hem_def
         set sm := st m with hsm_def
         set sm1 := st (m + 1) with hsm1_def
@@ -164,7 +164,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                 simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
-              omega
+              rw [Nat.add_succ, Nat.add_mod, ← hri, hrip, Nat.mod_eq_of_lt (by decide)]
             · cases hexec
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
@@ -172,7 +172,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                 simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
-              omega
+              rw [Nat.add_succ, Nat.add_mod, ← hri, hrip, Nat.mod_eq_of_lt (by decide)]
             · cases hexec
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
@@ -180,7 +180,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                 simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
-              omega
+              rw [Nat.add_succ, Nat.add_mod, ← hri, hrip, Nat.mod_eq_of_lt (by decide)]
             · cases hexec
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
@@ -188,7 +188,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                 simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
-              omega
+              rw [Nat.add_succ, Nat.add_mod, ← hri, hrip, Nat.mod_eq_of_lt (by decide)]
             · cases hexec
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
@@ -196,7 +196,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                 simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
-              omega
+              rw [Nat.add_succ, Nat.add_mod, ← hri, hrip, Nat.mod_eq_of_lt (by decide)]
             · cases hexec
               refine ⟨_, rfl, ?_⟩
               have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
@@ -204,7 +204,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                 simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
               rw [hcnt]
               show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
-              omega
+              rw [Nat.add_succ, Nat.add_mod, ← hri, hrip, Nat.mod_eq_of_lt (by decide)]
             · cases hexec
             · cases hexec
               refine ⟨_, rfl, ?_⟩
@@ -213,7 +213,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                 simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
               rw [hcnt]
               show 0 = (t_a.rip + (cntSteps lb a m + 1)) % 8
-              omega
+              rw [Nat.add_succ, Nat.add_mod, ← hri, hrip]
         | drain hk _ =>
             simp only [sClassP0] at hclass
         | call hk hdone0 hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans =>
@@ -260,7 +260,10 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
                                 Option.some.injEq] at htab
                               cases htab
                             · have hle : t.rip ≤ 7 := (hinv_m.2.1 t ht).2.2.2.2.1
-                              omega
+                              interval_cases t.rip <;> first
+                                | exact absurd rfl h0 | exact absurd rfl h1 | exact absurd rfl h2 |
+                                  exact absurd rfl h3 | exact absurd rfl h4 | exact absurd rfl h5 |
+                                  exact absurd rfl h6 | exact absurd rfl h7 | rfl
             have hstop : (st m).stopped os 0 t = none := by
               show (match os.stops (t.reg .rax) t.args with
                 | some j => if j = 0 then none else ((st m).threads j).map (fun u => (j, u))
@@ -304,7 +307,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
               rw [cntSteps_succ]
               simp only [← hem_def, hm, SEv.thread, eq_self_iff_true, and_true, ↓reduceIte]
             rw [hcnt]
-            omega
+            rw [Nat.add_succ, Nat.add_mod, ← hri, hrip6, Nat.mod_eq_of_lt (by decide)]
         | flush _ _ _ _ _ =>
             simp only [sClassP0] at hclass
         | evict =>
@@ -341,13 +344,13 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             have hmem : (st m, S.SEv.outside party a v) ∈ S.prefixOf st lb (m + 1) := by
               have hget : (S.prefixOf st lb (m + 1))[m]? = some (st m, S.SEv.outside party a v) := by
                 simp only [S.prefixOf, List.getElem?_map, List.getElem?_range,
-                  show m < m + 1 by omega, ↓reduceIte, Option.map_some]
+                  show m < m + 1 from Nat.lt_succ_self m, ↓reduceIte, Option.map_some]
                 rw [← hem_def]
               exact List.mem_iff_getElem?.2 ⟨m, hget⟩
             exact ((s_no_outside (os := os) hkeep).1 m (st m) party a v (by
               have hget : (S.prefixOf st lb (m + 1))[m]? = some (st m, S.SEv.outside party a v) := by
                 simp only [S.prefixOf, List.getElem?_map, List.getElem?_range,
-                  show m < m + 1 by omega, ↓reduceIte, Option.map_some]
+                  show m < m + 1 from Nat.lt_succ_self m, ↓reduceIte, Option.map_some]
                 rw [← hem_def]
               exact hget)).elim
         | outsideRead =>
@@ -395,7 +398,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
           obtain ⟨m, hm1, hm2⟩ := hFair1 a
           rcases hm2 with hthread | hcrash
           · exact ⟨m, hm1, hthread⟩
-          · exact ((hN m (by omega)).2.2 hcrash).elim
+          · exact ((hN m (Nat.le_trans (Nat.le_max_right n N) hm1)).2.2 hcrash).elim
         set m0' := Nat.find hex with hm0'_def
         have hm0' : a ≤ m0' ∧ (lb m0').thread = some 0 := Nat.find_spec hex
         refine ⟨m0', hm0'.1, hm0'.2, ?_⟩
@@ -408,10 +411,11 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
           obtain ⟨m, hm1, hm2⟩ := hFair1 (mv + 1)
           rcases hm2 with hthread | hcrash
           · exact ⟨m, hm1, hthread⟩
-          · exact ((hN m (by omega)).2.2 hcrash).elim
+          · exact ((hN m (Nat.le_trans (Nat.le_trans (Nat.le_max_right n N) hmv_ge) hm1)).2.2
+              hcrash).elim
         set m1' := Nat.find hex with hm1'_def
         have hm1' : mv + 1 ≤ m1' ∧ (lb m1').thread = some 0 := Nat.find_spec hex
-        refine ⟨m1', by omega, hm1'.2, ?_⟩
+        refine ⟨m1', Nat.le_trans hmv_ge hm1'.1, hm1'.2, ?_⟩
         have hcnt1 : cntSteps lb a (mv + 1) = v + 1 := by
           rw [cntSteps_succ]
           simp only [hmv_ge, hmv_thread, and_true, ↓reduceIte, hmv_cnt]
@@ -419,16 +423,31 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
           apply cntSteps_eq_zero
           intro j hj1 hj2 hthread
           exact Nat.find_min hex hj2 ⟨hj1, hthread⟩
-        have hadd := cntSteps_add (lb := lb) (a := a) (b := mv + 1) (m := m1') (by omega) hm1'.1
+        have hadd := cntSteps_add (lb := lb) (a := a) (b := mv + 1) (m := m1')
+          (Nat.le_trans hmv_ge (Nat.le_succ mv)) hm1'.1
         rw [hcnt2, hcnt1] at hadd
-        omega
-  have hv : (t_a.rip + (6 + 8 - t_a.rip % 8) % 8) % 8 = 6 := by omega
+        rw [hadd, Nat.add_zero]
+  have hv : (t_a.rip + (6 + 8 - t_a.rip % 8) % 8) % 8 = 6 := by
+    have hx : t_a.rip % 8 < 8 := Nat.mod_lt _ (by decide)
+    by_cases hx6 : t_a.rip % 8 ≤ 6
+    · have hv1 : (6 + 8 - t_a.rip % 8) % 8 = 6 - t_a.rip % 8 := by
+        have h1 : 6 + 8 - t_a.rip % 8 = (6 - t_a.rip % 8) + 8 :=
+          Nat.add_sub_assoc (Nat.le_trans hx6 (by decide : (6 : Nat) ≤ 8))
+        rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by decide))]
+      rw [Nat.add_mod, Nat.mod_mod, hv1, Nat.add_sub_cancel' hx6]
+    · have hx7 : t_a.rip % 8 = 7 :=
+        Nat.le_antisymm (Nat.le_of_lt_succ hx) (Nat.lt_of_not_le hx6)
+      have hv1 : (6 + 8 - t_a.rip % 8) % 8 = 7 := by
+        rw [hx7]
+      rw [Nat.add_mod, Nat.mod_mod, hv1, hx7]
   obtain ⟨m, hm_ge, hm_thread, hm_cnt⟩ := hthread_exists_cnt ((6 + 8 - t_a.rip % 8) % 8)
   obtain ⟨tm, htm, hripm⟩ := hrip_all m hm_ge
-  have hrip6 : tm.rip = 6 := by rw [hm_cnt] at hripm; omega
+  have hrip6 : tm.rip = 6 := by
+    rw [hm_cnt] at hripm
+    exact hripm.trans hv
   obtain ⟨hinv_m, hclass⟩ := s_step_class hos hhw (hinv_all m) (hsteps m)
-  refine ⟨m, by omega, Or.inl ?_⟩
-  have hNm : N ≤ m := by omega
+  refine ⟨m, Nat.le_trans han hm_ge, Or.inl ?_⟩
+  have hNm : N ≤ m := Nat.le_trans (Nat.le_max_right n N) hm_ge
   set em := lb m with hem_def
   set sm := st m with hsm_def
   set sm1 := st (m + 1) with hsm1_def
@@ -445,14 +464,14 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
       cases hk
       obtain (⟨h1, rfl⟩ | ⟨h2, rfl⟩ | ⟨h3, rfl⟩ | ⟨h4, rfl⟩ | ⟨h5, rfl⟩ | ⟨h6v, rfl⟩ |
         ⟨h7v, rfl⟩ | ⟨h8, rfl⟩) := p0_simage_code_cases tm.rip i hcode
-      · exact absurd hrip6 (by omega)
-      · exact absurd hrip6 (by omega)
-      · exact absurd hrip6 (by omega)
-      · exact absurd hrip6 (by omega)
-      · exact absurd hrip6 (by omega)
-      · exact absurd hrip6 (by omega)
+      · exact absurd hrip6 (by rw [h1]; decide)
+      · exact absurd hrip6 (by rw [h2]; decide)
+      · exact absurd hrip6 (by rw [h3]; decide)
+      · exact absurd hrip6 (by rw [h4]; decide)
+      · exact absurd hrip6 (by rw [h5]; decide)
+      · exact absurd hrip6 (by rw [h6v]; decide)
       · cases hexec
-      · exact absurd hrip6 (by omega)
+      · exact absurd hrip6 (by rw [h8]; decide)
   | drain hk _ =>
       simp only [sClassP0] at hclass
   | call hk hdone0 hcode hstops hspawncond hbuflim hblockscond hrword hbytes hans =>
@@ -489,7 +508,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
       have hkeep := hkeepPref (m + 1)
       have hget : (S.prefixOf st lb (m + 1))[m]? = some (st m, S.SEv.outside party a v) := by
         simp only [S.prefixOf, List.getElem?_map, List.getElem?_range,
-          show m < m + 1 by omega, ↓reduceIte, Option.map_some]
+          show m < m + 1 from Nat.lt_succ_self m, ↓reduceIte, Option.map_some]
         rw [← hem_def]
       exact ((s_no_outside (os := os) hkeep).1 m (st m) party a v hget).elim
   | outsideRead =>
