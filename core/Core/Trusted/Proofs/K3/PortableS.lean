@@ -61,7 +61,8 @@ theorem behaviour_cons {img : S.SImage} {s : S.SState} {e : S.SEv} {tr : S.STrac
     cases f a with
     | none => rfl
     | some b => rfl
-  rw [hcons, List.filterMap_map, hmap]
+  rw [hcons, List.filterMap_map]
+  simp only [hmap]
   congr 1
 /-- Transfer of a run of the image of `p0` across hardware agreeing on crashes: executions, the
     dropped, and behaviour and environment steps are unchanged. -/
