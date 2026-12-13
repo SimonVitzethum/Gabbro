@@ -329,7 +329,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M0.code p0)).next)
               (.send 0 0 0 0 false none)), ?_⟩
         simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel_zero_zero,
-          authMsg, visibleTo]
+          authMsg, visibleTo, Bool.false_eq_true, ite_false]
       · apply allowed_emit
         refine Or.inl ⟨h.dur (.send 0 0 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.send 0 0 0 0 false none)), h.timingCell (u.ref.dom 0),
@@ -337,7 +337,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M0.code p0)).next)
               (.send 0 0 0 0 false none)), ?_⟩
         simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel_zero_zero,
-          authMsg, visibleTo]
+          authMsg, visibleTo, Bool.false_eq_true, ite_false]
     · cases hexec
       refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_⟩
       · exact p0RefInv_tick href _ _
