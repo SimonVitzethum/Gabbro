@@ -344,8 +344,8 @@ theorem viewS_inj {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           subst hps
           cases hstep with
           | call hk1 hdone1 hcode1 _ _ _ _ _ _ _ =>
-              rename_i t1 r1
-              generalize hrax2 : r1.reg .rax = rax2
+              obtain ⟨t1, ht1⟩ : ∃ t1, s.threads 0 = some t1 := ⟨_, hk1⟩
+              generalize hrax2 : t1.reg .rax = rax2
               rw [hrax2] at hstep'
               cases hstep' with
               | call hk2 hdone2 hcode2 _ _ _ _ _ _ _ =>
