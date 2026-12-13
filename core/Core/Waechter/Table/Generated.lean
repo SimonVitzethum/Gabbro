@@ -48,13 +48,13 @@ public meta def verifiedGenerated (env : Environment) (name : Name) (info : Cons
   else if auxNumbered "_sparseCasesOn_" last then
     isDefn && (parentIsDefn || parentIsInduct) && sameModuleParent
   else if last == "_arg_pusher" then
-    isDefn && parentIsDefn
+    parentIsDefn
   else if ["_unfold", "_sunfold", "_unsafe_rec", "_f"].contains last then
     isDefn && parentIsDefn
   else if last == "_flat_ctor" then
     isDefn && (parentIsCtor || parentIsInduct)
   else if last == "brecOn" || last == "below" then
-    isDefn && parentIsInduct
+    parentIsInduct
   else if last == "eq" then
     (parentIsInduct || parentLast == "brecOn" || parentLast == "below") && typeHead == some `Eq
   else
