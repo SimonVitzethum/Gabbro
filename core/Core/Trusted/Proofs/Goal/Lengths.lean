@@ -86,7 +86,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
   have hfault : (M.decl "declare dataindependent\n").faults = none := rfl
   have hrows : M.rowsOf "declare dataindependent\n" = [5, 7, 3] := by
     simp only [CodeModel.rowsOf, htext, if_neg hmac, if_neg hct, if_neg hblind, if_pos hfault,
-      List.append_nil]
+      List.append_nil, List.cons_append, List.nil_append]
   have hrowsS : M.rowsOfS "declare dataindependent\n" = [7, 5, 7, 3] := by
     simp only [CodeModel.rowsOfS, hrows]
   have hlen : (M.srules.code "declare dataindependent\n").length = 2 := rfl
@@ -98,7 +98,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
     rw [hnone]
     rfl
   refine ⟨M, "declare dataindependent\n", hw, ?_, rfl, rfl, rfl,
-    ⟨5, by rw [hrowsS]; exact List.mem_cons_of_mem _ (List.mem_singleton_self _), rfl⟩,
+    ⟨5, by rw [hrowsS]; exact List.mem_cons_of_mem _ (List.mem_cons_self _ _), rfl⟩,
     ⟨0, 1, by omega, rfl, rfl, by
       show (0 : Nat) % 2 ^ 32 < 1 % 2 ^ 32
       rw [Nat.zero_mod, Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 32 by omega)]
@@ -176,15 +176,17 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
 
 /-- Every program selects row 7 (`reliableCompute`): its registers and execution units do not fault. -/
 theorem CodeModel.rowsOf_mem_seven (M : CodeModel) (p : String) : 7 ∈ M.rowsOf p := by
-  simp only [CodeModel.rowsOf, List.mem_append, List.mem_singleton]
-  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+  simp only [CodeModel.rowsOf]
+  exact List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
+    (List.mem_append_right _ (List.mem_append_left _ (List.mem_singleton_self 7)))))
 
 /-- A program that declares no fault envelope also selects row 3 (`reliable`): its memory holds what was
     written. -/
 theorem CodeModel.rowsOf_mem_three (M : CodeModel) (p : String)
     (hf : (M.decl p).faults = none) : 3 ∈ M.rowsOf p := by
-  simp only [CodeModel.rowsOf, if_pos hf, List.mem_append, List.mem_singleton]
-  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr rfl))))
+  simp only [CodeModel.rowsOf, if_pos hf]
+  exact List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
+    (List.mem_append_right _ (List.mem_append_right _ (List.mem_singleton_self 3)))))
 
 /-- `rowsHold` discharges the legs' register-fault premise for every program. -/
 theorem CodeModel.rowsHold_cpuFaults (M : CodeModel) (p : String) (h : Hw)
@@ -238,7 +240,7 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
   have hfault : (M.decl "declare dataindependent\n").faults = none := rfl
   have hrows : M.rowsOf "declare dataindependent\n" = [5, 7, 3] := by
     simp only [CodeModel.rowsOf, htext, if_neg hmac, if_neg hct, if_neg hblind, if_pos hfault,
-      List.append_nil]
+      List.append_nil, List.cons_append, List.nil_append]
   refine ⟨M, "declare dataindependent\n", h, ⟨?_, ?_, rfl⟩, hfault, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
@@ -247,7 +249,7 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
     · refine ⟨?_, ?_, rfl⟩
       · intro ins w v v' _ _ _ _ _ _ _ _ _
         rfl
-      · intro _ ins w t t' _ _ _ _ _ _ _ _ _
+      · intro _ ins w t t' _ _ _ _ _ _ _ _ _ _
         rfl
     · show h.cpuFaults = false
       rfl
@@ -320,10 +322,12 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
     addresses of `hwOkS` need. -/
 theorem srulesCode_length_erfuellbar : ∃ (M : CodeModel) (p : String), M.accepts p ∧
     (M.srules.code p).length ≤ 2 ^ 32 := by
-  refine ⟨{ elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
+  set M : CodeModel := {
+    elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => true, siteOf := fun _ _ => none,
     srules := ⟨fun _ => [""], fun _ => [(S.SInstr.movRI .rax 0, none),
-      (S.SInstr.movRI .rax 1, none)]⟩ }, "", rfl, ?_⟩
+      (S.SInstr.movRI .rax 1, none)]⟩ } with hMdef
+  refine ⟨M, "", rfl, ?_⟩
   show (2 : Nat) ≤ 2 ^ 32
   omega
 
