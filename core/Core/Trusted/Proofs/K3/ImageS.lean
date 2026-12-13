@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.Witnesses
+public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Platform.S.Rules
 public import Core.Trusted.Platform.S.Relational
 public import Core.Trusted.Platform.S.Live
