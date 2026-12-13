@@ -337,30 +337,62 @@ def behaviour (tr : STrace) (c : Nat) : List (Option SOpV × Nat × List Nat × 
     | some k => if tr.ctx img i k = some c then stepRecord img tr i else none
     | none => none
 
-/-- What context `c` does in the start `n`, in order. -/
-def behaviourIn (tr : STrace) (c n : Nat) : List (Option SOpV × Nat × List Nat × Nat × List Nat) :=
+/-- The address `a` lies in a range a successful mapping call of the start `n` mapped in `tr`. -/
+def mappedAddr (tr : STrace) (n a : Nat) : Bool :=
+  (List.range tr.length).any fun j => tr.startOf j == n && match tr[j]? with
+    | some (st, SEv.call kk m args r pps) => match img.io.maps m args r with
+      | some (b, len) => decide (b ≤ a ∧ a < b + len)
+      | none => false
+    | some other => false
+    | none => false
+
+open Classical in
+/-- What context `c` does in the start `n`, under the determinism renaming `θ`: load addresses and call
+    arguments lying in a mapped range are renamed (the payload argument of an output stays); a mapping
+    answer is the renamed base on success, `0` on failure; every other answer, loaded and sent word stays. -/
+noncomputable def behaviourIn (θ : Nat → Nat) (tr : STrace) (c n : Nat) :
+    List (Option SOpV × Nat × List Nat × Nat × List Nat) :=
   (List.range tr.length).filterMap fun i => if tr.startOf i = n then match tr.thread i with
-    | some k => if tr.ctx img i k = some c then stepRecord img tr i else none
+    | some k => if tr.ctx img i k = some c then match tr[i]? with
+      | some (s, SEv.call kk m args r pps) => some (tr.op img i, m,
+          args.mapIdx fun j a => if (img.io.output m args).isSome ∧ img.io.payloadArg m = some j then a
+            else if mappedAddr img tr n a then θ a else a,
+          if img.io.spawns m = true then 0 else if img.io.mapsKind m args then
+            match img.io.maps m args r with | some _ => θ r + 1 | none => 0
+          else r,
+          sentBytes img s k m args)
+      | some (s, SEv.exec k' rip) => match s.threads k', img.code rip with
+        | some t, some (.load _ o) =>
+          some (tr.op img i, θ (t.addr o), [], read64 (t.view s.mem) (t.addr o), [])
+        | some t, some (.xchg o _) | some t, some (.cmpxchg o _) =>
+          some (tr.op img i, θ (t.addr o), [], read64 s.mem (t.addr o), [])
+        | tOpt, insOpt => some (tr.op img i, 0, [], 0, [])
+      | some other => none
+      | none => none
+      else none
     | none => none
     else none
 
 open Classical in
-/-- What context `c` is told in the start `n`, in order: of every system call its answer and the stores the
-    operating system makes (not the call itself, which the context chose), and every word it loads with a byte
-    that came into the start from outside it, with the word as it reads it. -/
-noncomputable def toldIn (tr : STrace) (c n : Nat) : List (Nat × List Nat × Nat × List Pending) :=
+/-- What context `c` is told in the start `n` under `θ`: call answers and the operating system's stores
+    (addresses renamed), and words loaded with a byte from outside the start (address renamed, word as
+    read). A mapping call that brings no input tells `0`: its base is no input, its success is course. -/
+noncomputable def toldIn (θ : Nat → Nat) (tr : STrace) (c n : Nat) :
+    List (Nat × List Nat × Nat × List Pending) :=
   (List.range tr.length).filterMap fun i => if tr.startOf i = n then match tr[i]? with
     | some (s, SEv.call k m args r ps) =>
       if (s.threads k).bind (fun t => img.decl.ctxOf t.entry) = some c then
-        some (0, [], if img.io.spawns m = true then 0 else r, ps) else none
+        some (0, [], if img.io.spawns m = true then 0
+          else if (img.io.input m args).isNone ∧ img.io.mapsKind m args then 0 else r,
+          ps.map fun p => ⟨θ p.addr, p.bytes⟩) else none
     | some (s, SEv.exec k rip) => match s.threads k, img.code rip with
       | some t, some (.load _ o) =>
         if img.decl.ctxOf t.entry = some c ∧ ∃ x, t.addr o ≤ x ∧ x < t.addr o + 8 ∧
             (∀ p ∈ t.buf, ¬ (p.addr ≤ x ∧ x < p.addr + p.bytes.length)) ∧ tr.ByteFromOutside img i x
-        then some (t.addr o, [], read64 (t.view s.mem) (t.addr o), []) else none
+        then some (θ (t.addr o), [], read64 (t.view s.mem) (t.addr o), []) else none
       | some t, some (.xchg o _) | some t, some (.cmpxchg o _) =>
         if img.decl.ctxOf t.entry = some c ∧ ∃ x, t.addr o ≤ x ∧ x < t.addr o + 8 ∧ tr.ByteFromOutside img i x
-        then some (t.addr o, [], read64 s.mem (t.addr o), []) else none
+        then some (θ (t.addr o), [], read64 s.mem (t.addr o), []) else none
       | _, _ => none
     | _ => none
     else none
@@ -369,16 +401,19 @@ noncomputable def toldIn (tr : STrace) (c n : Nat) : List (Nat × List Nat × Na
 def STrace.DoneIn (tr : STrace) (n : Nat) : Prop :=
   tr.startOf (tr.length - 1) = n ∧ ∀ s e, tr.getLast? = some (s, e) → ∀ k t, s.threads k = some t → t.done = true
 
-/-- Determinism on S: for a program declared deterministic, on a processor without faults, in two runs in
-    which every context is told the same in one start, up to where one run stops every context does the same
-    in that start (one a prefix of the other), and the same where both runs end in that start with every
-    thread done. -/
+/-- Determinism on S: with the same telling in a start under some injective renaming of its addresses,
+    every context does the same in that start under it (a prefix of the other until one stops; the same
+    when both end the start with every thread done). A requested mapping's success, failure and size are
+    behaviour; the base the host chose is neither told nor behaviour as a number. -/
 def Deterministic (os : Os) (hw : SHw) : Prop :=
   img.decl.deterministic = true → hw.cpuFaults = false → ∀ tr₁ tr₂, Runs img os hw tr₁ → Runs img os hw tr₂ →
-    ∀ n, (∀ c', toldIn img tr₁ c' n <+: toldIn img tr₂ c' n ∨ toldIn img tr₂ c' n <+: toldIn img tr₁ c' n) →
-      (∀ c, behaviourIn img tr₁ c n <+: behaviourIn img tr₂ c n ∨ behaviourIn img tr₂ c n <+: behaviourIn img tr₁ c n) ∧
-      ((∀ c', toldIn img tr₁ c' n = toldIn img tr₂ c' n) → tr₁.DoneIn n → tr₂.DoneIn n →
-        ∀ c, behaviourIn img tr₁ c n = behaviourIn img tr₂ c n)
+    ∀ n, ∃ θ : Nat → Nat, Function.Injective θ ∧
+      (∀ c', toldIn img θ tr₁ c' n <+: toldIn img (fun a => a) tr₂ c' n ∨
+        toldIn img (fun a => a) tr₂ c' n <+: toldIn img θ tr₁ c' n) →
+      (∀ c, behaviourIn img θ tr₁ c n <+: behaviourIn img (fun a => a) tr₂ c n ∨
+        behaviourIn img (fun a => a) tr₂ c n <+: behaviourIn img θ tr₁ c n) ∧
+      ((∀ c', toldIn img θ tr₁ c' n = toldIn img (fun a => a) tr₂ c' n) → tr₁.DoneIn n → tr₂.DoneIn n →
+        ∀ c, behaviourIn img θ tr₁ c n = behaviourIn img (fun a => a) tr₂ c n)
 
 /-- The steps of the environment and the hardware along a run, in order: writes of outside parties, crashes,
     faults of memory and faults of the processor; a run that stands for another takes the same ones, so it

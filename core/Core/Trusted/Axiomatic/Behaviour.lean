@@ -98,14 +98,14 @@ def Ev.GivesTo (c : Ctx) : Ev → Prop
   | .share _ d _ => d = c
   | _ => False
 
-/-- Event `i` brings data into its context from outside its own start: an answer, a cell whose place the
-    environment chose (an allocation: the address an allocator or a host picks, as address-space layout
-    randomisation does, differs between runs), a handle an outside party gives, a read of a word an outside
-    party wrote or the memory changed by a fault, or a read of a word written before the last crash (what an
-    earlier start left in durable memory), or a clock reading (the time it observes comes from the hardware). -/
+/-- Event `i` brings data from outside its start: an answer, a cell an outside party allocates (success or
+    failure, without base and generation), a handle an outside party gives, a read of an outside-written,
+    fault-changed or pre-crash word, or a clock reading (its value is an input). A program allocation,
+    success or failure, is course, not input. -/
 def Execution.InputAt (x : Execution) (outside : Ctx → Bool) (i : Nat) : Prop :=
   (∃ c m, x.event i = some (.recv c m)) ∨ (∃ c v, x.event i = some (.clockRead c v)) ∨
-  (∃ c base size gen o l k p d ly, x.event i = some (.alloc c base size gen o l k p d ly)) ∨
+  (∃ c base size gen o l k p d ly, x.event i = some (.alloc c base size gen o l k p d ly) ∧ outside c = true) ∨
+  (∃ c size l k p d ly ex, x.event i = some (.allocFail c size l k p d ly ex) ∧ outside c = true) ∨
   (∃ e, x.event i = some e ∧ outside e.ctx = true ∧ ∃ c, e.GivesTo c) ∨
     ∃ e j, x.event i = some e ∧ e.ReadsFrom j ∧
       ((∃ h' e' a' d', x.event j = some (.access h' e' a' d') ∧ outside e'.ctx = true) ∨
@@ -150,19 +150,52 @@ def Ev.isEffect : Ev → Bool
   | .crypto .. | .ctEq .. => true
   | _ => false
 
-/-- Determinism, across crashes and faults, as the same course: in two executions of `E` in which every
-    context takes in the same data from outside each start at the same places of its course (as far as both
-    go; the places of its cells and the handles outside parties give it among them), every context runs the same course in each start, event for event, until one of the two is cut
-    short by a crash (one course is a prefix of the other), and exactly the same when both executions end
-    every context without a crash. How the contexts interleave, when the hardware crashes and where the
-    memory fails change nothing else. -/
+/-- Base and generation of the instance `(base, gen)` under the renaming `θ` of instance codes. -/
+def instBase (θ : Nat → Nat) (base gen : Nat) : Nat := (Nat.unpair (θ (Nat.pair base gen))).1
+def instGen (θ : Nat → Nat) (base gen : Nat) : Nat := (Nat.unpair (θ (Nat.pair base gen))).2
+/-- The handle naming the instance renamed by `θ`, with its right kept; an address `a` renamed by `θ`
+    is the base of the instance `(a, 0)`. -/
+def Handle.renamed (θ : Nat → Nat) (h : Handle) : Handle :=
+  ⟨instBase θ h.base h.gen, instGen θ h.base h.gen, h.write⟩
+def addrRenamed (θ : Nat → Nat) (a : Nat) : Nat := instBase θ a 0
+/-- The event with every instance renamed by `θ` (an address in a cell keeps its offset; every value
+    a message carries is unchanged, so depending on a numeric base breaks the leg). -/
+def Ev.renamed (θ : Nat → Nat) : Ev → Ev
+  | .alloc c b s g o l k p d ly => .alloc c (instBase θ b g) s (instGen θ b g) o l k p d ly
+  | .free c h d => .free c (h.renamed θ) d
+  | .access h e a d => .access (h.renamed θ)
+      { e with loc := if h.base ≤ e.loc then instBase θ h.base h.gen + (e.loc - h.base)
+        else addrRenamed θ e.loc } a d
+  | .grant c d' h a => .grant c d' (h.renamed θ) a
+  | .quarantine c h => .quarantine c (h.renamed θ)
+  | .crypto c k n p a d f => .crypto c (k.renamed θ) (n.map fun q => (addrRenamed θ q.1, q.2)) p a d f
+  | .wrap c k dest => .wrap c (k.renamed θ) (addrRenamed θ dest)
+  | .ctEq c a b d x y => .ctEq c (a.renamed θ) (b.renamed θ) d x y
+  | .protect c h => .protect c (h.renamed θ)
+  | .revoke c h => .revoke c (h.renamed θ)
+  | .erase c h => .erase c (h.renamed θ)
+  | .persist c h => .persist c (h.renamed θ)
+  | .share c d' h => .share c d' (h.renamed θ)
+  | .fault l v => .fault (addrRenamed θ l) v
+  | .writeBack l => .writeBack (addrRenamed θ l)
+  | .glitch c pc r v h => .glitch c pc r v (h.renamed θ)
+  | .preempt c c' hs => .preempt c c' (hs.map (Handle.renamed θ))
+  | e => e
+
+/-- Determinism up to renaming of allocation instances: with the same inputs from outside each start
+    (as far as both go), some injective renaming of the start's instances makes every context run the
+    same course (one a prefix of the other until a crash cuts one short; the same under the renaming
+    when both end every context without a crash). A clock value is input; a received base or generation
+    is neither input nor course; a program allocation's success or failure is course, an outside
+    allocation's is input. Interleaving, crash points and where memory fails change nothing else. -/
 def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
-  ∀ x y, E x → E y →
-    (∀ c n vs vs', x.InputViewIn outside c n vs → y.InputViewIn outside c n vs' → vs <+: vs' ∨ vs' <+: vs) →
-    ∀ c n es es', x.CourseIn outside c n es → y.CourseIn outside c n es' →
-      (es <+: es' ∨ es' <+: es) ∧
-      (x.Complete outside → y.Complete outside → (∀ i, x.event i ≠ some .crash) → (∀ i, y.event i ≠ some .crash) →
-        es = es')
+  ∀ x y, E x → E y → ∀ n, ∃ θ : Nat → Nat, Function.Injective θ ∧
+    (∀ c vs vs', x.InputViewIn outside c n vs → y.InputViewIn outside c n vs' →
+      (vs.map (Option.map (Ev.renamed θ))) <+: vs' ∨ vs' <+: (vs.map (Option.map (Ev.renamed θ)))) ∧
+    ∀ c es es', x.CourseIn outside c n es → y.CourseIn outside c n es' →
+      ((es.map (Ev.renamed θ)) <+: es' ∨ es' <+: (es.map (Ev.renamed θ))) ∧
+      (x.Complete outside → y.Complete outside → (∀ i, x.event i ≠ some .crash) →
+        (∀ i, y.event i ≠ some .crash) → (es.map (Ev.renamed θ)) = es')
 
 /-- The questions walk the protocol `ts` from state `s`, starting again from state `0` at every crash (`none`):
     every question has a transition. The walk is existential: a state and question with several transitions
