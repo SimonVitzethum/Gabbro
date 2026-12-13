@@ -156,12 +156,14 @@ private meta def verifiedGenerated (env : Environment) (name : Name) (info : Con
     (parentIsCtor || parentIsInduct) && typeHead == some `Eq
   else if last == "ofNat_ctorIdx" then
     parentIsInduct && typeHead == some `Eq
-  else if auxNumbered "match_" last || auxNumbered "_sparseCasesOn_" last then
+  else if auxNumbered "match_" last then
     isDefn && parentIsDefn && sameModuleParent
+  else if auxNumbered "_sparseCasesOn_" last then
+    isDefn && (parentIsDefn || parentIsInduct) && sameModuleParent
   else if ["_unfold", "_sunfold", "_arg_pusher", "_unsafe_rec", "_f"].contains last then
     isDefn && parentIsDefn
   else if last == "_flat_ctor" then
-    isDefn && parentIsInduct
+    isDefn && (parentIsCtor || parentIsInduct)
   else if last == "eq" then
     parentInfo.isSome && typeHead == some `Eq
   else
@@ -485,8 +487,7 @@ public meta def tier1ProofErrors (trusted : List Name) : MetaM (Array String) :=
               info.type.getForallBody.getAppFn.constName? != some `LawfulBEq then
             errors := errors.push s!"tier-1 module {modName} contains the proof helper {name} of a proposition: a proof in tier 1 (its proofs live in Core/Trusted/Proofs/)"
           continue
-        if generatedLookingName name && (← findDeclarationRanges? name).isNone &&
-            verifiedGenerated env name info then continue
+        if (← findDeclarationRanges? name).isNone && verifiedGenerated env name info then continue
         match info with
         | .thmInfo _ =>
           errors := errors.push s!"tier-1 module {modName} proves {name}: tier 1 holds definitions and statements only (its proofs live in Core/Trusted/Proofs/)"
