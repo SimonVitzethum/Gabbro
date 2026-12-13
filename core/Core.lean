@@ -306,7 +306,7 @@ public import Core.Trusted.Proofs.K3.GuaranteesA
 public import Core.Trusted.Proofs.K3.RefinesA
 public import Core.Trusted.Proofs.K3.RefinesASteps
 public import Core.Trusted.Proofs.K3.RefinesASegments
-public import Core.Trusted.Proofs.K3.RefinesACounter
+public import Core.Trusted.Proofs.K3.RefinesAPos
 public import Core.Trusted.Proofs.K3.NoiseExec
 public import Core.Trusted.Proofs.K3.NoiseB
 public import Core.Trusted.Proofs.K3.GateB
