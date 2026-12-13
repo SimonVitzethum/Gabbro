@@ -59,9 +59,10 @@ public import Core.Trusted.Axiomatic.FlowB
   of the same confinement, hash, keyed hash, key store, crashes and kinds of faults (only durations and
   transient behaviour differ), in A and in B (in B unless only the
   new choice is multi-copy atomic, which every run of A is anyway); and a program that declares itself deterministic
-  takes the same course for the same answers on hardware whose registers do not fault, in A and in B (a
-  fault of a register is no answer; so the checker refuses the declaration where
-  the course depends on the schedule or on the value a clock shows); and under every valid adversary that lets
+  takes the same course for the same answers, up to renaming the instances allocations receive, on hardware
+  whose registers do not fault, in A and in B (a fault of a register is no answer; a clock value read is an
+  answer, so at the same clock values a course may depend on it, and the checker refuses the declaration where
+  the course depends on the schedule or on a numeric base or generation); and under every valid adversary that lets
   each answer to a declared random question arrive once per ask, drawn by its declared weights, every
   declared bound on ending, on almost-sure ending and on the expected number of steps holds, and every
   declared private source is differentially private with its declared factor against every adversary that
