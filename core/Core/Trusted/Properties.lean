@@ -359,31 +359,39 @@ def cryptoHygienicAt (s : State) : Step → Prop
       (∀ cell, s.cells b.loc = some cell → cell.kind ≠ .key)
   | _ => True
 
-/-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it, and no
-    step reads back (by a read, a read-modify-write or a comparison) the destination word of an earlier
-    wrap, and no persist of its cell makes memory durable, before a write to that word intervenes (the
-    machines leave the destination's words as they are, where the hardware writes the wrapped key, so a
-    read back or a persistence would observe the divergence). -/
+/-- In the state `s` before it, the step makes word `l` and its durable contents agree again: a write of `l`, an allocation
+    covering `l` that does not keep its contents, an erasure of a cell covering it, or a fault of `l`. -/
+def Step.writeConverges (s : State) (l : Loc) : Step → Prop
+  | .access _ _ ev _ _ => ev.kind.writes = true ∧ ev.loc = l
+  | .alloc c base size label kind _ _ _ exec => s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size
+  | .erase _ via => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ l ∧ l < via.loc + cell.size
+  | .fault l' _ => l' = l
+  | _ => False
+
+/-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it, and no step reads back
+    (by a read, a read-modify-write or a comparison) the destination word of an earlier wrap, and no persist of its cell makes
+    memory durable, before the word has converged again (`Step.writeConverges`: a write, a zeroing allocation, an erasure or a
+    fault settles word and durable contents at once, where the machines leave the destination's words as they are at a wrap, so a
+    read back or a persistence would observe the divergence). A write-back needs no clause here: a wrap destination lies outside
+    the durable region (`cryptoHygienicAt`), a keeping creation is exactly the durable cell so none covers it, and every other
+    creation zeroes the word before any usable access to it. -/
 def CryptoHygienic (init : State) (steps : Run) : Prop :=
   AllSteps init steps cryptoHygienicAt ∧
   (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₁ : Ctx) (via₀ : Cap) (ev : Event)
       (authBy₀ : Option Msg) (dur₀ : Nat),
     steps[i]? = some (Step.wrap c₀ key₀ dest) → steps[j]? = some (Step.access c₁ via₀ ev authBy₀ dur₀) →
     i < j → ev.loc = dest → ev.kind ≠ .write →
-    ∃ (k : Nat) (c₂ : Ctx) (via₂ : Cap) (w' : Event) (authBy₂ : Option Msg) (dur₂ : Nat),
-      i < k ∧ k < j ∧ steps[k]? = some (Step.access c₂ via₂ w' authBy₂ dur₂) ∧
-        w'.kind.writes = true ∧ w'.loc = dest) ∧
+    ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ steps[k]? = some r ∧
+      r.writeConverges (init.after (steps.take k)) dest) ∧
   (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₂ : Ctx) (a b : Cap) (dur₁ : Nat),
     steps[i]? = some (Step.wrap c₀ key₀ dest) → steps[j]? = some (Step.ctEq c₂ a b dur₁) →
     i < j → ((a.loc = dest ∧ b.loc ≠ dest) ∨ (b.loc = dest ∧ a.loc ≠ dest)) →
-    ∃ (k : Nat) (c₃ : Ctx) (via₂ : Cap) (w' : Event) (authBy₂ : Option Msg) (dur₂ : Nat),
-      i < k ∧ k < j ∧ steps[k]? = some (Step.access c₃ via₂ w' authBy₂ dur₂) ∧
-        w'.kind.writes = true ∧ w'.loc = dest) ∧
+    ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ steps[k]? = some r ∧
+      r.writeConverges (init.after (steps.take k)) dest) ∧
   (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₂ : Ctx) (via : Cap),
     steps[i]? = some (Step.wrap c₀ key₀ dest) → steps[j]? = some (Step.persist c₂ via) →
     i < j → via.loc = dest →
-    ∃ (k : Nat) (c₃ : Ctx) (via₂ : Cap) (w' : Event) (authBy₂ : Option Msg) (dur₂ : Nat),
-      i < k ∧ k < j ∧ steps[k]? = some (Step.access c₃ via₂ w' authBy₂ dur₂) ∧
-        w'.kind.writes = true ∧ w'.loc = dest)
+    ∃ (k : Nat) (r : Step), i < k ∧ k < j ∧ steps[k]? = some r ∧
+      r.writeConverges (init.after (steps.take k)) dest)
 
 end Gabbro.Core.Ref
