@@ -28,10 +28,9 @@ def erasureAt (outside : Ctx → Bool) (s : State) : Step → Prop
 /-- Erasure in a run: every step satisfies `erasureAt` in the state before it. -/
 def Erasure (outside : Ctx → Bool) (init : State) (steps : Run) : Prop := AllSteps init steps (erasureAt outside)
 
-/-- Confinement: a grant or a share passes only a handle that the giving context can use, and a spawn starts
-    only a context not started in this start (a crash leaves only context `0` started, so every other context
-    is spawned once per start), a context forces out only a context it spawned in this start, and a context
-    joins only a context that has ended (by its own end or by a forced exit, both of which set `ended`). -/
+/-- Confinement: a grant or a share passes only a handle that the giving context can use, a spawn starts only a context not
+    started in this start (a crash leaves only context `0` started), a context forces out only a context it spawned in this
+    start, and a context joins only a context that has ended (by its own end or a forced exit, both setting `ended`). -/
 def confinementAt (s : State) : Step → Prop
   | .grant c _ cap _ => Usable s c cap
   | .share c _ cap => Usable s c cap
@@ -138,10 +137,9 @@ def RefNonEmptyStatement : Prop :=
     Confinement (State.empty dom dur) steps ∧ ClausesHold (State.empty dom dur) steps ∧
     BoundsMet decl (State.empty dom dur) steps ∧ Faithful (State.empty dom dur) steps)
 
-/-- Lock discipline: a lock is acquired only when it is free, at a rank above every rank the context
-    already holds and at the one rank the lock keeps, and in ticket order (the context's ticket is the one
-    the lock serves next, so no later waiter overtakes an earlier one); a context waits for a lock only
-    while it holds no ticket for it, and a lock is released only by its owner. -/
+/-- Lock discipline: a lock is acquired only when it is free, at a rank above every rank the context already holds and at the
+    one rank the lock keeps, and in ticket order (the context's ticket is the one serving next); a context waits for a lock
+    only while it holds no ticket for it, and a lock is released only by its owner. -/
 def lockDisciplineAt (s : State) : Step → Prop
   | .lockAcquire c l rank =>
       (∀ l' r', s.locks l' = some (c, r') → r' < rank) ∧ s.locks l = none ∧
@@ -204,9 +202,8 @@ def crashConsistentAt (decl : Decl) (s : State) : Step → Prop
 def CrashConsistent (decl : Decl) (init : State) (steps : Run) : Prop :=
   AllSteps init steps (crashConsistentAt decl)
 
-/-- No conjunct is decoration: every new property is violated by some run, and one non-empty run
-    satisfies the original and the new guarantees together, its run containing an access or an
-    allocation step. Kept beside the original so that each file stays below the size limit. -/
+/-- No conjunct is decoration: every new property is violated by some run, and one non-empty run satisfies the original and
+    the new guarantees together, its run containing an access or an allocation step. Kept beside the original for file size. -/
 def RefNonEmptyStatement2 : Prop :=
   (∃ init steps, ¬ LockDiscipline init steps) ∧
   (∃ init steps, ¬ AskProvenance init steps) ∧

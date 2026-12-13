@@ -359,9 +359,8 @@ def cryptoHygienicAt (s : State) : Step → Prop
       (∀ cell, s.cells b.loc = some cell → cell.kind ≠ .key)
   | _ => True
 
-/-- In the state `s` before it, the step makes the word `l` and its durable contents agree again: a write
-    of `l`, an allocation covering `l` that does not keep its contents, an erasure of a cell covering `l`,
-    or a fault of `l`. -/
+/-- In the state `s` before it, the step makes word `l` and its durable contents agree again: a write of `l`, an allocation
+    covering `l` that does not keep its contents, an erasure of a cell covering it, or a fault of `l`. -/
 def Step.writeConverges (s : State) (l : Loc) : Step → Prop
   | .access _ _ ev _ _ => ev.kind.writes = true ∧ ev.loc = l
   | .alloc c base size label kind _ _ _ exec => s.keeps c base size label kind exec = false ∧ base ≤ l ∧ l < base + size
@@ -369,14 +368,13 @@ def Step.writeConverges (s : State) (l : Loc) : Step → Prop
   | .fault l' _ => l' = l
   | _ => False
 
-/-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it, and no
-    step reads back (by a read, a read-modify-write or a comparison) the destination word of an earlier
-    wrap, and no persist of its cell makes memory durable, before the word has converged again (`Step.writeConverges`:
-    a write, a zeroing allocation, an erasure or a fault settles word and durable contents at once, where the
-    machines leave the destination's words as they are at a wrap, so a read back or a persistence would observe
-    the divergence). A write-back needs no clause here: a wrap destination lies outside the durable region
-    (`cryptoHygienicAt`), a creation that keeps contents is exactly the durable cell, so no keeping creation
-    covers it, and every other creation zeroes the word before any usable access to it. -/
+/-- Cryptographic hygiene of a run: every step satisfies `cryptoHygienicAt` in the state before it, and no step reads back
+    (by a read, a read-modify-write or a comparison) the destination word of an earlier wrap, and no persist of its cell makes
+    memory durable, before the word has converged again (`Step.writeConverges`: a write, a zeroing allocation, an erasure or a
+    fault settles word and durable contents at once, where the machines leave the destination's words as they are at a wrap, so a
+    read back or a persistence would observe the divergence). A write-back needs no clause here: a wrap destination lies outside
+    the durable region (`cryptoHygienicAt`), a keeping creation is exactly the durable cell so none covers it, and every other
+    creation zeroes the word before any usable access to it. -/
 def CryptoHygienic (init : State) (steps : Run) : Prop :=
   AllSteps init steps cryptoHygienicAt ∧
   (∀ (i j : Nat) (c₀ : Ctx) (key₀ : Cap) (dest : Loc) (c₁ : Ctx) (via₀ : Cap) (ev : Event)

@@ -25,9 +25,8 @@ def NoDownFlow (x : Execution) : Prop :=
     names for that word (zero when it names none, with no certainly surviving update); a wrap takes a key cell
     and writes at the base of a live data cell outside the durable region (not code, no key and no nonce cell),
   through a writable handle the context holds; the key leaves only by wrap; a constant-time comparison reads
-  no key cell on either side; key and nonce cells, and the cell a wrap writes, have positive size; and no read,
-  comparison or persist touches a wrap destination before an update of that word (a write, a zeroing allocation
-  or erasure, or a fault) intervenes between the wrap and it. -/
+  no key cell on either side; key and nonce cells, and the cell a wrap writes, have positive size; and no read, comparison or
+  persist touches a wrap destination before an update of that word (a write, a zeroing allocation or erasure, or a fault). -/
 def CryptoHygiene (x : Execution) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) →
     ∀ n size owner label purpose, x.Created n h.base size h.gen owner label .key purpose → False) ∧

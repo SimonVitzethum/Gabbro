@@ -181,9 +181,8 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) : Instr → O
   | flushTiming : Exec hw s c l d .flushTiming none l.next
   | preempt (r : Reg) : l.reg r ≠ c ∧ (∀ lk rk, s.locks lk ≠ some (l.reg r, rk)) ∧ (∀ lk, s.ticket (l.reg r) lk = none) →
       Exec hw s c l d (.preempt r) (some (.preempt c (l.reg r))) (l.set r (distinct (s.held (l.reg r))).length 0).next
-  /-- An allocation no base admits (every aligned base overlaps a live cell, holds one, runs past the
-      address word, or meets the durable region without being exactly it): the instruction still runs,
-      creates nothing, and the handle register gets `noCap`. -/
+  /-- An allocation no base admits (every aligned base overlaps a live cell, holds one, runs past the address word, or meets
+      the durable region without being exactly it): the instruction still runs, creates nothing, and the handle register gets `noCap`. -/
   | allocFail (k size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) :
       (¬ ∃ base, (0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0) ∧
         (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b) ∧
