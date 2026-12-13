@@ -96,8 +96,11 @@ def stufe_sorry():
     erlaubt = {l.split()[1] for l in (W / "instrumente/teile/kein-sorry-allowlist.txt").read_text().splitlines()
                if l.strip() and not l.startswith("#")}
     n, befunde = 0, []
-    # RN and NF lie inside S0 and G: the set keeps each nested file once
-    for f in sorted(set(G.rglob("*.lean")) | set(S0.rglob("*.lean"))):
+    # RN and NF lie inside S0 and G: the set keeps each nested file once.
+    # core/ joins the scan except Core/Waechter: the guard modules mention the forbidden
+    # names themselves (their forbidden-token lists), and the Lean guard audits them.
+    core_files = {f for f in (W / "core").rglob("*.lean") if "Waechter" not in f.parts}
+    for f in sorted(set(G.rglob("*.lean")) | set(S0.rglob("*.lean")) | core_files):
         if ".lake" in f.parts: continue
         code = ohne_kommentare(f.read_text(encoding="utf-8"))
         n += 1
@@ -122,13 +125,13 @@ def stufe_module():
 
 WURZELN = ["Grammatik", "Grammatik.Gen.Abdeckung.Lauf", "Nachpruefung", "NachpruefungZiel",
            "Stage0", "Stage0.Haupt", "Nachpruefung.Teil1", "Nachpruefung.Teil2",
-           "Runner", "Runner.Haupt", "NativeFloat"]
-PAKETE = ["grammatik", "stage0", "stage0/runner", "grammatik/nativefloat"]
+           "Runner", "Runner.Haupt", "NativeFloat", "Core"]
+PAKETE = ["grammatik", "stage0", "stage0/runner", "grammatik/nativefloat", "core"]
 IMPORT = re.compile(r"^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?(.+)$", re.M)
 
 
 def stufe_wurzeln():
-    """Every tracked Lean file of the four packages is reached from a root that the package build or this guardian
+    """Every tracked Lean file of the bundled packages (grammatik, stage0, core) is reached from a root that the package build or this guardian
     compiles (finding 2026-11-15: unreached modules are never built). A tool entry point with a `main` is listed,
     not failed: it is run, not imported."""
     def datei(m, paket=None):
