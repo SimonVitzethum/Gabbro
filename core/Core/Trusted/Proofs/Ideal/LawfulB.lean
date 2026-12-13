@@ -235,7 +235,7 @@ theorem continuesUntimed_trans {E : Execution → Prop} {outside : Ctx → Bool}
     exits and crashes are visible. -/
 theorem implB_lawful {E : Execution → Prop} {outside : Ctx → Bool} {dur : Option (Nat × Nat)} :
     (implB E outside dur).Lawful := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a
     exact ⟨List.Perm.refl _, fun c => rfl,
       fun x hx h => ⟨x, hx, h, fun k => rfl, fun k e e' h1 h2 => by
@@ -493,6 +493,7 @@ theorem implB_lawful {E : Execution → Prop} {outside : Ctx → Bool} {dur : Op
   · intro l h; cases l with
     | none => cases h
     | some p => obtain ⟨e, v⟩ := p; cases e <;> first | rfl | cases h
-
-
+  · intro evs l c h; cases l with
+    | none => cases h
+    | some p => obtain ⟨e, v⟩ := p; cases e <;> first | cases h | rfl
 end Gabbro.Core.IdealRun

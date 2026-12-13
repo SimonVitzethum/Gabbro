@@ -1,6 +1,8 @@
 module
 
 public import Core.Trusted.Ideal
+public import Core.Trusted.Axiomatic.Behaviour
+import Mathlib.Data.List.Sort
 
 /-
   The ideal run adds no behaviour: every ideal run is a run of the implementation that shows the same visible
@@ -10,6 +12,8 @@ public import Core.Trusted.Ideal
 @[expose] public section
 
 namespace Gabbro.Core.IdealRun
+
+open Gabbro.Core.Axiomatic
 
 /-- A path for a stronger step condition is a path for a weaker one. -/
 theorem Path.mono {M : Impl} {P Q : M.State → Option M.Label → Prop} (hPQ : ∀ s l, P s l → Q s l) :
@@ -30,6 +34,26 @@ theorem Path.inv {M : Impl} {P : M.State → Option M.Label → Prop} {s ls t} (
   | nil => exact Or.inl ⟨rfl, rfl⟩
   | cons hs hp rest => exact Or.inr ⟨_, _, _, rfl, hs, hp, rest⟩
 
+/-- A counted path is a path for the same step condition. -/
+theorem UnitPath.path {M : Impl} {c : Nat} {P : M.State → Option M.Label → Prop} :
+    ∀ {s ls t n}, UnitPath M c P s ls t n → Path M P s ls t
+  | _, _, _, _, .nil s => .nil s
+  | _, _, _, _, .cons hs hp rest => .cons hs hp rest.path
+
+/-- Without mid steps the count along a path is the number of its visible labels (the old condition). -/
+theorem UnitPath.count_eq_filter_length {M : Impl} {c : Nat}
+    {P : M.State → Option M.Label → Prop} (hmid : ∀ a l, M.mid a l = none)
+    {s : M.State} {ls : List (Option M.Label)} {t : M.State} {n : Nat}
+    (h : UnitPath M c P s ls t n) : n = (ls.filter M.visible).length := by
+  induction h with
+  | nil => rfl
+  | cons hs hp rest ih =>
+      rename_i s' u' t' l' ls' n'
+      have hb : ∀ a x, (M.mid a x == some c) = false := fun a x => by rw [hmid]; rfl
+      cases hv : M.visible l' <;>
+        simp only [hv, hb, Bool.not_false, Bool.and_true, Bool.false_and, Bool.false_eq_true,
+          List.filter_cons, ↓reduceIte, List.length_cons, ih, Nat.add_zero]
+
 /-- Inversion of an ideal step. -/
 theorem IStep.inv {M : Impl} {k s o t} (h : IStep M k s o t) :
     (∃ (c : Nat) (ls : List (Option M.Label)), k = some c ∧ o = ls.filter M.shown ∧ IsUnit M c s ls t) ∨
@@ -49,15 +73,15 @@ theorem IRun.inv {M : Impl} {E susp s obs t} (h : IRun M E susp s obs t) :
   cases h with
   | nil _ hn => exact Or.inl ⟨hn, rfl, rfl⟩
   | cons hs hk rest => exact Or.inr (Or.inl ⟨_, _, _, _, rfl, hs, hk, rest⟩)
-  | part _ _ _ hc rest => exact Or.inr (Or.inr ⟨_, _, _, _, rfl, hc, rest⟩)
+  | part _ _ hc rest => exact Or.inr (Or.inr ⟨_, _, _, _, rfl, hc, rest⟩)
 
 /-- Every ideal step is a stretch of the implementation with the same shown labels. -/
 theorem IStep.sound {M : Impl} {k s o t} (h : IStep M k s o t) :
     ∃ ls, Path M (fun _ _ => True) s ls t ∧ ls.filter M.shown = o := by
   cases h with
   | unit hu =>
-      obtain ⟨hp, _, _, _⟩ := hu
-      exact ⟨_, Path.mono (fun _ _ _ => trivial) hp, rfl⟩
+      obtain ⟨_, ⟨n, hp, _⟩, _⟩ := hu
+      exact ⟨_, Path.mono (fun _ _ _ => trivial) hp.path, rfl⟩
   | env hs _ => exact ⟨_, .cons hs trivial (.nil _), rfl⟩
 
 /-- Every ideal run is a run of the implementation with the same shown labels. -/
@@ -69,9 +93,10 @@ theorem IRun.sound {M : Impl} {E : Nat → Prop} : ∀ {susp s obs t}, IRun M E 
       obtain ⟨ms, hq, hos⟩ := IRun.sound rest
       refine ⟨ls ++ ms, Path.append hp hq, ?_⟩
       rw [List.filter_append, ho, hos]
-  | _, _, _, _, .part hp _ _ _ rest => by
+  | _, _, _, _, .part hp _ _ rest => by
+      obtain ⟨n, hu, _⟩ := hp
       obtain ⟨ms, hq, hos⟩ := IRun.sound rest
-      refine ⟨_ ++ ms, Path.append (Path.mono (fun _ _ _ => trivial) hp) hq, ?_⟩
+      refine ⟨_ ++ ms, Path.append (Path.mono (fun _ _ _ => trivial) hu.path) hq, ?_⟩
       rw [List.filter_append, hos]
 
 /-- Every label of a path is the label of a step. -/
@@ -108,7 +133,7 @@ theorem IRun.susp_nil {M : Impl} {E : Nat → Prop} (hE : ∀ c, ¬ E c)
         rfl
       rw [hkeep] at ih
       exact ih
-  | _, _, _, _, .part _ _ _ _ rest => by
+  | _, _, _, _, .part _ _ _ rest => by
       have ih := IRun.susp_nil hE hr rest
       exact absurd ih (List.cons_ne_nil _ _)
 
@@ -144,11 +169,12 @@ abbrev hoistMachine : Impl where
 
 /-- The hoist machine is lawful: its equivalence is equality and it never forces or ends. -/
 theorem hoistMachine_lawful : hoistMachine.Lawful := by
-  refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun _ => rfl, fun h => h.symm, fun h₁ h₂ => h₁.trans h₂, ?_, ?_, ?_, ?_, ?_⟩
   · intro a b c h hd l u hs ha; cases h; exact hd l u hs ha
   · intro a b l h u hs; cases h; exact ⟨l, u, rfl, hs, rfl, rfl⟩
   · intro l c h; cases h
   · intro l h; cases h
+  · intro s l c h; cases h
 
 /-- Satisfiable: the lawful bundle holds, witnessed by the hoist machine. -/
 theorem lawful_erfuellbar : ∃ M : Impl, M.Lawful := ⟨hoistMachine, hoistMachine_lawful⟩
@@ -179,5 +205,31 @@ theorem faultHoist_erfuellbar : ∃ (M : Impl) (e x : Option M.Label),
     change (none : Option Nat) = some c at h; cases h
   exact ⟨hoistMachine, some .faultL, some .other, rfl, rfl, rfl, hstrikes, fun a _ => rfl,
     Hoist.swap (a := []) (b := []) rfl rfl rfl hstrikes (fun a _ => rfl) hprobe⟩
+
+/-- A course is determined by its execution, context and start: two index lists with the same members
+in increasing order are equal, and the untimed events then agree. -/
+theorem courseIn_unique {x : Execution} {outside : Gabbro.Core.Ref.Ctx → Bool}
+    {c : Gabbro.Core.Ref.Ctx} {n : Nat} {es es' : List Ev}
+    (h₁ : x.CourseIn outside c n es) (h₂ : x.CourseIn outside c n es') : es = es' := by
+  obtain ⟨is, hp1, hm1, hmap1⟩ := h₁
+  obtain ⟨js, hp2, hm2, hmap2⟩ := h₂
+  have hij : is = js := hp1.eq_of_mem_iff hp2 (fun a => (hm1 a).trans (hm2 a).symm)
+  apply Function.Injective.list_map (fun a b h => Option.some.inj h)
+  rw [← hmap1, hij, hmap2]
+
+/-- An execution without a crash is all in start `0`. -/
+theorem startOf_eq_zero {x : Execution} (hcr : ∀ k, x.event k ≠ some .crash) (i : Nat) :
+    x.startOf i = 0 := by
+  classical
+  have hf : (List.range x.size).filter (fun k => decide (x.event k = some .crash ∧ Hb x k i)) =
+      [] := by
+    apply List.eq_nil_iff_forall_not_mem.mpr
+    intro k hk
+    simp only [List.mem_filter, List.mem_range] at hk
+    have hk2 : x.event k = some .crash ∧ Hb x k i := by
+      simpa only [decide_eq_true_eq] using hk.2
+    exact hcr k hk2.1
+  simp only [Execution.startOf, hf, List.length_nil]
+
 
 end Gabbro.Core.IdealRun

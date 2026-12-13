@@ -486,6 +486,8 @@ theorem gabbro_confined :                       -- dependencies act only with gr
 - `ParallelBlock E` ranges over the `parallel for`, `parallel … and …` and `reduce` blocks of `E`; the checker
   decides that their branches write disjoint places, use no atomics and make no outside choice, so their end state
   is the same on every schedule and every target.
+- A context's course ends with its end (`endCtx`); an answer arriving afterwards is input to the run without
+  course effect, since the ended context takes no further program step.
 - `compile a` is the image the verified compiler makes from `a` (C10); `Verifies q h` checks a quote against a
   hash, `RunsImage m i` says machine `m` runs image `i` from its measured boot on. With the image gate, the
   attested machine has the whole promise of `gabbro_goal` for `E`.
@@ -718,8 +720,9 @@ the legs of `GoalLegs` name. The step that ends the lifetime of a high value (sc
 region, `take back`) overwrites its storage in registers, stack slots and memory as part of that step;
 this is what `Erasure` (§2.1) needs. From `Local` it is proved that no run takes an error step;
 `I` (§3.4) is `Impl` without them and with whole units. The environment of A answers a started context also after
-every started context of the program has ended, as B already allows; such answers change no context state, and no
-program step follows them except by a crash. After B6/C9, the emitted image refines `Impl`, and through `Sim` `I`.
+every started context of the program has ended, as B already allows; such answers change no context control
+state; the answer is recorded and forgotten at a crash, and no program step follows it except by a crash.
+After B6/C9, the emitted image refines `Impl`, and through `Sim` `I`.
 
 **Two independent semantics of the base calculus.** Every base construct is defined a second time, independently
 of `Impl`: a denotational semantics `Den` that maps a base program to its set of event structures over the memory
