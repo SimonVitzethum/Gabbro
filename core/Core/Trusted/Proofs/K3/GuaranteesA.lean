@@ -119,7 +119,8 @@ theorem cells_none_after {init : State} (hinit : ∀ l, init.cells l = none) {ru
         first
           | exact hinit x
           | (show (init.cells x).map (fun cell => { cell with state := CellState.freed }) = none
-             rw [hinit x])
+             rw [hinit x]
+             rfl)
     exact ih hcells' (fun r' hr' => hallowed r' (List.mem_cons_of_mem _ hr')) l
 
 /-- The A guarantees conjunct of `GabbroGoal` for `M0` at `p0`: every run keeps every
@@ -167,9 +168,9 @@ theorem k3_aGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
        fun i j c₀ key₀ dest c₁ via₀ ev authBy₀ dur₀ hi _ _ _ _ =>
         absurd rfl (allowed_ne_wrap (hallowed _ (List.mem_of_getElem? hi))),
-       fun i j c₀ key₀ dest c₂ a b dur₁ hi _ _ _ _ =>
+       fun i j c₀ key₀ dest c₂ a b dur₁ hi _ _ _ =>
         absurd rfl (allowed_ne_wrap (hallowed _ (List.mem_of_getElem? hi))),
-       fun i j c₀ key₀ dest c₂ via hi _ _ _ _ =>
+       fun i j c₀ key₀ dest c₂ via hi _ _ _ =>
         absurd rfl (allowed_ne_wrap (hallowed _ (List.mem_of_getElem? hi)))⟩,
       allSteps_allowed hallowed (by
         intro s r hr
@@ -187,7 +188,7 @@ theorem k3_aGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
         intro s r hr
         rcases hr with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
           ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro),
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · refine ⟨fun i j hrace => ?_, fun i f c cap e hi _ _ _ _ _ =>
         absurd rfl (allowed_ne_endCtx (hallowed _ (List.mem_of_getElem? hi))),
         fun i c d' z cz e hi _ _ =>
@@ -236,6 +237,10 @@ theorem k3_aGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
           exact ⟨fun d lim hlim => by rw [hmem d] at hlim; cases hlim,
             fun l lim c rank hlim _ => by rw [hhold l] at hlim; cases hlim,
             fun c d hsw => by cases hsw⟩)
+    · allSteps_allowed hallowed (by
+        intro s r hr
+        rcases hr with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> exact True.intro)
     · allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
