@@ -346,8 +346,12 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                 rcases List.mem_append.mp h2 with h2 | h2
                 · simp only [List.mem_cons, List.mem_singleton] at h2
                   rcases h2 with h2 | h2
-                  · cases h2
-                  · cases h2
+                  · injection h2 with h2a
+                    have hfst := congrArg Prod.fst h2a
+                    cases hfst
+                  · injection h2 with h2a
+                    have hfst := congrArg Prod.fst h2a
+                    cases hfst
                 · exact h2
               have hpos := List.length_pos_of_mem hLnFilt2
               omega
@@ -391,8 +395,12 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
               rcases List.mem_append.mp h2 with h2 | h2
               · simp only [List.mem_cons, List.mem_singleton] at h2
                 rcases h2 with h2 | h2
-                · cases h2
-                · cases h2
+                · injection h2 with h2a
+                  have hfst := congrArg Prod.fst h2a
+                  cases hfst
+                · injection h2 with h2a
+                  have hfst := congrArg Prod.fst h2a
+                  cases hfst
               · exact h2
             have hpos := List.length_pos_of_mem hLnFilt2
             omega
@@ -425,8 +433,12 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
               rcases List.mem_append.mp h2 with h2 | h2
               · simp only [List.mem_cons, List.mem_singleton] at h2
                 rcases h2 with h2 | h2
-                · cases h2
-                · cases h2
+                · injection h2 with h2a
+                  have hfst := congrArg Prod.fst h2a
+                  cases hfst
+                · injection h2 with h2a
+                  have hfst := congrArg Prod.fst h2a
+                  cases hfst
               · exact h2
             have hpos := List.length_pos_of_mem hLnFilt2
             omega
