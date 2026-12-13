@@ -152,11 +152,11 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                 (impl M0 p0 h).shown) =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (ls.filter (impl M0 p0 h).shown) := by
-            have stepA : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ (some jumpLabel :: ls)).filter
+            have stepA : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ((some jumpLabel :: ls) : List (Option (impl M0 p0 h).Label))).filter
                   (impl M0 p0 h).shown) =
                 ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                   ((some jumpLabel :: ls).filter (impl M0 p0 h).shown) :=
-              @List.filter_append _ (impl M0 p0 h).shown (some sendLabel :: acc) ((some jumpLabel :: ls) : List (Option (impl M0 p0 h).Label))
+              @List.filter_append _ (impl M0 p0 h).shown ((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ((some jumpLabel :: ls) : List (Option (impl M0 p0 h).Label))
             have stepB : ((some jumpLabel :: ls).filter (impl M0 p0 h).shown) =
                 (ls.filter (impl M0 p0 h).shown) :=
               List.filter_cons_of_neg (fun hh => by have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
@@ -183,7 +183,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             exact hpc1
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hu0 hu' hpcu (by
-              have e1 : (acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))).length = acc.length + 1 :=
+              have e1 : (acc.append ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))).length = acc.length + 1 :=
                 @List.length_append (Option (impl M0 p0 h).Label) acc ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))
               have e2 : ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
               have e3 : ((some (CEv.env (.recv 0 m), false) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
@@ -214,8 +214,8 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             have stepA : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++
                   (some (CEv.env .crash, false) :: ls)).filter (impl M0 p0 h).shown) =
                 ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
-                  ((some (CEv.env .crash, false) :: ls).filter (impl M0 p0 h).shown) :=
-              @List.filter_append _ (impl M0 p0 h).shown (some sendLabel :: acc) ((some (CEv.env .crash, false) :: ls) : List (Option (impl M0 p0 h).Label))
+                  (((some (CEv.env .crash, false) :: ls) : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) :=
+              @List.filter_append _ (impl M0 p0 h).shown ((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ((some (CEv.env .crash, false) :: ls) : List (Option (impl M0 p0 h).Label))
             have stepB : ((some (CEv.env .crash, false) :: ls).filter (impl M0 p0 h).shown) =
                 some (CEv.env .crash, false) :: (ls.filter (impl M0 p0 h).shown) :=
               List.filter_cons_of_pos impl_shown_crash
@@ -339,8 +339,8 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           obtain ⟨hu', hform, hsendPc, hjumpPc, -, -, -⟩ :=
             implStep_p0_class hf hc hu hstep
           have hlen' : ls'.length < N := by
-            have e1 : ((some sendLabel :: ls') : List (Option (impl M0 p0 h).Label)).length = ls'.length + 1 :=
-              @List.length_cons (Option (impl M0 p0 h).Label) (some sendLabel) ls'
+            have e1 : (l' :: ls').length = ls'.length + 1 :=
+              @List.length_cons _ l' ls'
             omega
           have ihmain : ∀ (ls'' : List (Option (impl M0 p0 h).Label)) {s' t' : CSys},
               ls''.length < N → P0Inv s' →
