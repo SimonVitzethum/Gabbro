@@ -105,7 +105,7 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)))
     (hu : u.ref = (State.empty dom dR).after (run.take τ)) (hst : u.ref.started c = true)
     (hend : u.ref.ended c = false) (hins : code.instr (u.ctl c).pc = some i)
-    (hx : Exec hw u.ref c (u.ctl c) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) u.wallTimeline i none l)
+    (hx : Exec hw u.ref c ((u.ctl c).atJoin code) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) u.wallTimeline i none l)
     (htime : TimeInv dom dR run τ u)
     (hendu : u'.ref.ended c = u.ref.ended c) (hctl : u'.ctl c = l)
     (h : SimInv code hw dom dR run c τ u) : SimInv code hw dom dR run c (τ + 1 + 1) u' := by
@@ -119,7 +119,7 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
   rcases h with ⟨t, hup, hown, ⟨_, hrel⟩ | hdone | hpre⟩ | ⟨he', _⟩
   · have hx' := hx
     rw [hu] at hx'
-    obtain ⟨t', hs, hrel'⟩ := sim_silent hx' hrel (takeFacts_of hR (Nat.le_of_lt hτl0) hev)
+    obtain ⟨t', hs, hrel'⟩ := sim_silent hx' (hrel.atJoin code) (takeFacts_of hR (Nat.le_of_lt hτl0) hev)
       (heldList_read dom dom run c (Nat.le_of_lt hτl0))
     have hup1 := Upto.silent (u.ref.dom c) (u.uarch (hw.timingCell (u.ref.dom c))) hup hown
       (by rw [← hrel.pc]; exact hins) (by rw [hev]; exact hs) (by rw [hev]; exact hdm)
@@ -137,7 +137,7 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       rw [hw1, touchOf_rel hrel hrel' i])
     refine Or.inl ⟨_, hup3, rfl, Or.inl ⟨by rw [hendu]; exact hend, ?_⟩⟩
     rw [hctl]
-    refine CtlRel.owed_irrel (hrel'.mono (by omega) fun k h1 h2 hk => ?_) none
+    refine CtlRel.owed_irrel (hrel'.mono (show τ ≤ τ + 1 + 1 from by omega) fun k h1 h2 hk => ?_) none
     have he2 : (readRun (State.empty dom dR) [] run)[τ]? = some (.tick c _) := he
     have he3 : (readRun (State.empty dom dR) [] run)[τ + 1]? = some (.touch c _ _) := he1
     rcases Nat.lt_or_ge k (τ + 1) with hk1 | hk1
@@ -164,7 +164,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)))
     (hu : u.ref = (State.empty dom dR).after (run.take τ))
     (hst : u.ref.started c = true) (hend : u.ref.ended c = false) (hins : code.instr (u.ctl c).pc = some i)
-    (hx : Exec hw u.ref c (u.ctl c) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) u.wallTimeline i (some r) l)
+    (hx : Exec hw u.ref c ((u.ctl c).atJoin code) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) u.wallTimeline i (some r) l)
     (htime : TimeInv dom dR run τ u)
     (hendu : u'.ref.ended c = (Step.apply u.ref r).ended c) (hctl : u'.ctl c = l)
     (h : SimInv code hw dom dR run c τ u) :
@@ -208,7 +208,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       cases hx'
       refine Or.inr ⟨?_, τ, t, u.ref.dom c, by omega, hup,
         ⟨hown, by rw [← hrel.pc]; exact hins, hdm, he, by rw [htk, hw1, dur_rel hrel],
-          by rw [htc, hw2, touchOf_rel hrel hrel .stop], Stopped.refl⟩⟩
+          by rw [htc, hw2, touchOf_rel hrel (hrel.atJoin code) .stop]; rfl, Stopped.refl⟩⟩
       rw [hendu]
       show (if c = c then true else _) = true
       rw [if_pos rfl]
@@ -218,7 +218,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       rw [hrun] at hto
       have hch := allSteps_at hR.guar.cryptoHygienic.1 hτl0
       rw [hrun] at hch
-      obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop hrel (emitCtx_of hR hτl0 he hctx hhw hst) he hms hto hch htime.2
+      obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop (hrel.atJoin code) (emitCtx_of hR hτl0 he hctx hhw hst) he hms hto hch htime.2
         (fun k c' d _ hk => tickDom_domainAt hR k c' d hk)
         (elapsed_read dom run τ (by omega) _)
       rw [← hu] at hem he hctx
@@ -243,7 +243,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
           (exec_not_preempt_self hx'), ← hu]
         exact hend
       · rw [hctl]
-        refine CtlRel.owed_irrel (hrel'.mono (by omega) fun k h1 h2 hk => ?_) none
+        refine CtlRel.owed_irrel (hrel'.mono (show τ + 1 ≤ τ + 1 + 1 + 1 from by omega) fun k h1 h2 hk => ?_) none
         have he2 : (readRun (State.empty dom dR) [] run)[τ + 1]? = some (.tick c _) := htk
         have he3 : (readRun (State.empty dom dR) [] run)[τ + 1 + 1]? = some (.touch c _ _) := htc
         rcases Nat.lt_or_ge k (τ + 1 + 1) with hk1 | hk1

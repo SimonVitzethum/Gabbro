@@ -145,7 +145,7 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
   | act {u : CSys} {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} :
       ¬ CodeFinal decl u → decl.outside c = false → u.ref.started c = true → u.ref.ended c = false →
       code.instr (u.ctl c).pc = some i →
-      Exec hw u.ref c (u.ctl c) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) u.wallTimeline i r l →
+      Exec hw u.ref c ((u.ctl c).atJoin code) (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) u.wallTimeline i r l →
       CStep code decl hw u (some (.act c r (visibleTo u.ref r)
           (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) (hw.timingCell (u.ref.dom c))
           (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i))))

@@ -34,26 +34,33 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
     (htake : TakeFacts evs domB dR c τ n (newestReceived s c))
     (hpick : (Execution.ofList evs domB dR).heldList c n = (s.held c).map toHandle) :
     ∃ t', Silent (Execution.ofList evs domB dR) hw.hash c n t i t' ∧ CtlRel evs c τ l' t' := by
+  have hctl : l.ctlLab = t.ctlLab := hrel.ctlLab
   cases hx with
-  | const r v => exact ⟨_, Silent.const r v, (hrel.set r v 0).next⟩
+  | const r v =>
+    refine ⟨_, Silent.const r v, ?_⟩
+    rw [← hctl]
+    exact (hrel.set r v l.ctlLab).next
   | arith o r a b =>
     refine ⟨_, Silent.arith o r a b, ?_⟩
-    rw [← hrel.reg, ← hrel.lab]
+    rw [← hrel.reg, ← hrel.lab, ← hctl]
     exact (hrel.set _ _ _).next
   | jump k => exact ⟨_, Silent.jump k, hrel.jump k⟩
-  | branchTaken r k h => exact ⟨_, Silent.branchTaken r k (by rw [← hrel.reg]; exact h), hrel.jump k⟩
-  | branchNext r k h => exact ⟨_, Silent.branchNext r k (by rw [← hrel.reg]; exact h), hrel.next⟩
+  | branchTaken r k h => exact ⟨_, Silent.branchTaken r k (by rw [← hrel.reg]; exact h), hrel.branched r k⟩
+  | branchNext r k h =>
+    refine ⟨_, Silent.branchNext r k (by rw [← hrel.reg]; exact h), ?_⟩
+    rw [← hrel.pc]
+    exact hrel.branched r (l.pc + 1)
   | take m q =>
     obtain ⟨hsome, hnone⟩ := htake (l.reg q)
     cases hn : newestReceived s c (l.reg q) with
     | none =>
       refine ⟨_, Silent.takeNone m q (fun j msg he hq hb => hnone hn j msg he (by rw [hrel.reg]; exact hq) hb), ?_⟩
-      exact hrel.take m none none (Or.inl ⟨rfl, rfl⟩)
+      exact hrel.take m q none none (Or.inl ⟨rfl, rfl⟩)
     | some m0 =>
       obtain ⟨j, hj, hev, hq, hnc, hb, hncb, hmax⟩ := hsome m0 hn
       refine ⟨_, Silent.take m q j (toMessage m0) hev (by rw [← hrel.reg]; exact hq) hb hncb
         (fun j' msg' he hq' hb' hnc' => hmax j' msg' he (by rw [hrel.reg]; exact hq') hb' hnc'), ?_⟩
-      exact hrel.take m (some m0) (some (j, toMessage m0)) (Or.inr ⟨m0, j, rfl, rfl, hj, hev, hnc⟩)
+      exact hrel.take m q (some m0) (some (j, toMessage m0)) (Or.inr ⟨m0, j, rfl, rfl, hj, hev, hnc⟩)
   | pick k i =>
     refine ⟨_, Silent.pick k i, ?_⟩
     have hh : ((Execution.ofList evs domB dR).heldList c n)[t.reg i]?.getD noHandle =
@@ -61,10 +68,22 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
       rw [hpick, ← hrel.reg, List.getElem?_map]
       cases (s.held c)[l.reg i]? <;> rfl
     rw [hh]
-    exact hrel.withCap k _
+    refine ⟨by show l.pc + 1 = t.pc + 1; rw [hrel.pc], hrel.reg, hrel.lab, ?_, hrel.msgLab, hrel.ctl,
+      fun r => ?_, hrel.msg, hrel.rel⟩
+    · funext r
+      show (if r = k then joinLabel (l.lab i) l.ctlLab else l.capLab r) =
+        (if r = k then joinLabel (t.lab i) t.ctlLab else t.capLab r)
+      by_cases hr : r = k
+      · rw [if_pos hr, if_pos hr, hrel.lab, hrel.ctlLab]
+      · rw [if_neg hr, if_neg hr, hrel.capLab]
+    · show toHandle (if r = k then ((s.held c)[l.reg i]?).getD noCap else l.cap r) =
+        (if r = k then toHandle (((s.held c)[l.reg i]?).getD noCap) else t.cap r)
+      split
+      · rfl
+      · exact hrel.cap r
   | hash r a b =>
     refine ⟨_, Silent.hash r a b, ?_⟩
-    rw [← hrel.reg, ← hrel.lab]
+    rw [← hrel.reg, ← hrel.lab, ← hctl]
     exact (hrel.set _ _ _).next
   | msgPayload r m =>
     refine ⟨_, Silent.msgPayload r m, ?_⟩
@@ -75,7 +94,7 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
         exact ⟨rfl, rfl⟩
       · rw [h1, h2]
         exact ⟨rfl, rfl⟩
-    rw [hv.1, hv.2]
+    rw [hv.1, hv.2, ← hrel.msgLab, ← hctl]
     exact (hrel.set _ _ _).next
   | msgPresent r m =>
     refine ⟨_, Silent.msgPresent r m, ?_⟩
@@ -85,7 +104,7 @@ theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : Lis
         rfl
       · rw [h1, h2]
         rfl
-    rw [hv]
+    rw [hv, ← hrel.msgLab, ← hctl]
     exact (hrel.set _ _ _).next
   | flushTiming => exact ⟨_, Silent.flushTiming, hrel.next⟩
 

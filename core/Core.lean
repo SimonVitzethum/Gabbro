@@ -108,6 +108,7 @@ public import Core.Trusted.Proofs.AB.Run.Induct
 public import Core.Trusted.Proofs.AB.Run.Between
 public import Core.Trusted.Proofs.AB.Run.Theorem
 public import Core.Trusted.Proofs.AB.Agree.Simple
+public import Core.Trusted.Proofs.AB.OnceCounts
 public import Core.Trusted.Proofs.AB.Agree.Once
 public import Core.Trusted.Proofs.AB.Agree.Labels
 public import Core.Trusted.Proofs.AB.Agree.Ask
@@ -125,6 +126,7 @@ public import Core.Trusted.Proofs.AB.Agree.NoLeak
 public import Core.Trusted.Proofs.AB.Agree.CryptoFacts
 public import Core.Trusted.Proofs.AB.Agree.Crypto
 public import Core.Trusted.Proofs.AB.TemporalCrypto
+public import Core.Trusted.Proofs.AB.ErasureLabels
 public import Core.Trusted.Proofs.AB.Agree.Erasure
 public import Core.Trusted.Proofs.AB.Agree.Crash
 public import Core.Trusted.Proofs.AB.Agree.All
@@ -255,6 +257,7 @@ public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursConsistent
 public import Core.Trusted.Proofs.Axiomatic.Occurs.OccursEvery
 public import Core.Trusted.Proofs.Axiomatic.Independence
 public import Core.Trusted.Proofs.Axiomatic.Extra.Defs
+public import Core.Trusted.Proofs.Axiomatic.Extra.ChecksBase
 public import Core.Trusted.Proofs.Axiomatic.Extra.Checks
 public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
 public import Core.Trusted.Proofs.Axiomatic.Extra.Old
@@ -274,11 +277,13 @@ public import Core.Trusted.Proofs.Platform.S.Satisfiable
 public import Core.Trusted.Proofs.Runs.Forms
 public import Core.Trusted.Proofs.Runs.SecureAStates
 public import Core.Trusted.Proofs.Runs.SecureARead
+public import Core.Trusted.Proofs.Runs.SecureAReadReach
 public import Core.Trusted.Proofs.Runs.SecrecyIsolated
 public import Core.Trusted.Proofs.Runs.SecrecyIsolatedB
 public import Core.Trusted.Proofs.Runs.SecureAIsolated
 public import Core.Trusted.Proofs.Runs.SecureAIsolatedB
 public import Core.Trusted.Proofs.Runs.SecureAIsolatedC
+public import Core.Trusted.Proofs.Runs.SecureAEndReach
 public import Core.Trusted.Proofs.Runs.SecureAEndSteps
 public import Core.Trusted.Proofs.Runs.SecureAEndEnabled
 public import Core.Trusted.Proofs.Runs.SecureAEnd
