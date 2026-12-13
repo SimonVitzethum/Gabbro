@@ -144,7 +144,7 @@ private meta def hasDeletingTrue : Nat → Bool → Expr → MetaM Bool
           if ← hasDeletingTrue fuel true arg then found := true
         return found
       | some ``Exists =>
-        let args := w.getAppArgs
+        let args := w.getAppArgs.toList
         let mut found := false
         for arg in args.dropLast do
           if ← hasDeletingTrue fuel false arg then found := true
