@@ -69,13 +69,13 @@ theorem hoist_append_left {M : IdealRun.Impl} {a x y : List (Option M.Label)}
     a suspended beginning followed by the crash, the end of the run likewise, and the jump closes
     it. The result is continued by the main induction hypothesis (`ihmain`) for shorter runs. -/
 theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N : Nat}
-    (ihmain : ∀ (ls' : List (Option (CEv × Bool))) {s t : CSys}, ls'.length < N →
+    (ihmain : ∀ (ls' : List (Option (impl M0 p0 h).Label)) {s t : CSys}, ls'.length < N →
       P0Inv s → Path (impl M0 p0 h) (fun _ _ => True) s ls' t →
       ∃ t' obs, IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c t') [] s obs t' ∧
         (impl M0 p0 h).equiv t' t ∧ Hoist (impl M0 p0 h) obs (ls'.filter (impl M0 p0 h).shown) ∧
         P0Inv t') :
-    ∀ (ls : List (Option (CEv × Bool))) {s0 s t : CSys}
-      {acc : List (Option (CEv × Bool))},
+    ∀ (ls : List (Option (impl M0 p0 h).Label)) {s0 s t : CSys}
+      {acc : List (Option (impl M0 p0 h).Label)},
       UnitPath (impl M0 p0 h) 0 (unitPred h 0) s0 (some sendLabel :: acc) s 1 →
       P0Inv s0 → P0Inv s → (s.ctl 0).pc = 1 →
       ((some sendLabel :: acc) ++ ls).length = N →
@@ -329,7 +329,7 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     | _ N ihN =>
         intro ls s t hlen hu hpath
         rcases Path.inv hpath with ⟨rfl, rfl⟩ | ⟨l', u, ls', hls, hstep, -, hpathrest⟩
-        · exact ⟨s, [], IRun.nil s (by intro c hc; simp only [List.not_mem_nil] at hc; cases hc), impl_lawful.1 s, Hoist.refl [],
+        · exact ⟨s, [], IRun.nil s (by intro c hc; exact absurd hc List.not_mem_nil), impl_lawful.1 s, Hoist.refl [],
             hu⟩
         · subst hls
           obtain ⟨hu', hform, hsendPc, hjumpPc, -, -, -⟩ :=
@@ -361,7 +361,7 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.unit hunit) (fun c _ hc => by cases hc) hrun',
               hequiv', ?_, hinv'⟩
-            have e1 : ([some jumpLabel].filter (impl M0 p0 h).shown) = [] :=
+            have e1 : (([some jumpLabel] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) = [] :=
               List.filter_cons_of_neg (fun hh => by
                 have hcontra := (impl_shown_jump (h := h)).symm.trans hh
                 cases hcontra)
@@ -377,7 +377,7 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_recv)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            have e1 : ([(some (.env (.recv 0 m), false))].filter (impl M0 p0 h).shown) = [(some (.env (.recv 0 m), false))] :=
+            have e1 : (([(some (.env (.recv 0 m), false))] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) = [(some (.env (.recv 0 m), false))] :=
               List.filter_cons_of_pos impl_shown_recv
             have e2 : (((some (.env (.recv 0 m), false)) :: ls').filter (impl M0 p0 h).shown) =
                 (some (.env (.recv 0 m), false)) :: (ls'.filter (impl M0 p0 h).shown) :=
@@ -389,7 +389,7 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_crash)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            have e1 : ([(some (.env .crash, false))].filter (impl M0 p0 h).shown) = [(some (.env .crash, false))] :=
+            have e1 : (([(some (.env .crash, false))] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) = [(some (.env .crash, false))] :=
               List.filter_cons_of_pos impl_shown_crash
             have e2 : (((some (.env .crash, false)) :: ls').filter (impl M0 p0 h).shown) =
                 (some (.env .crash, false)) :: (ls'.filter (impl M0 p0 h).shown) :=
@@ -401,7 +401,7 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_writeBack)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            have e1 : ([(some (.env (.writeBack x), false))].filter (impl M0 p0 h).shown) = [(some (.env (.writeBack x), false))] :=
+            have e1 : (([(some (.env (.writeBack x), false))] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) = [(some (.env (.writeBack x), false))] :=
               List.filter_cons_of_pos impl_shown_writeBack
             have e2 : (((some (.env (.writeBack x), false)) :: ls').filter (impl M0 p0 h).shown) =
                 (some (.env (.writeBack x), false)) :: (ls'.filter (impl M0 p0 h).shown) :=
@@ -413,7 +413,7 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_spec)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            have e1 : ([(some (.spec 0 pc n 0 0 sc ds, false))].filter (impl M0 p0 h).shown) = [(some (.spec 0 pc n 0 0 sc ds, false))] :=
+            have e1 : (([(some (.spec 0 pc n 0 0 sc ds, false))] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) = [(some (.spec 0 pc n 0 0 sc ds, false))] :=
               List.filter_cons_of_pos impl_shown_spec
             have e2 : (((some (.spec 0 pc n 0 0 sc ds, false)) :: ls').filter (impl M0 p0 h).shown) =
                 (some (.spec 0 pc n 0 0 sc ds, false)) :: (ls'.filter (impl M0 p0 h).shown) :=
@@ -425,7 +425,7 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
               ihmain ls' hlen' hu' hpathrest
             refine ⟨t', _, IRun.cons (IStep.env hstep impl_actor_noise)
               (fun c hc => by cases hc) hrun', hequiv', ?_, hinv'⟩
-            have e1 : ([(some (noiseLabel cell w))].filter (impl M0 p0 h).shown) = [(some (noiseLabel cell w))] :=
+            have e1 : (([(some (noiseLabel cell w))] : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) = [(some (noiseLabel cell w))] :=
               List.filter_cons_of_pos impl_shown_noise
             have e2 : (((some (noiseLabel cell w)) :: ls').filter (impl M0 p0 h).shown) =
                 (some (noiseLabel cell w)) :: (ls'.filter (impl M0 p0 h).shown) :=
