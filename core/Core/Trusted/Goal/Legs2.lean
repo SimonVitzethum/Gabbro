@@ -294,7 +294,7 @@ def coreEquivCSys (a b : CSys) : Prop :=
   coreEquivState a.ref b.ref ∧ a.ctl = b.ctl ∧ a.uarch = b.uarch ∧ a.timeline.Perm b.timeline
 /-- `c` has an open unit in `s`: a silent step of `c` stands there, so a visible step is behind it. -/
 def openUnitA (code : Code) (decl : Decl) (hw : Hw) (s : CSys) (c : Nat) : Prop :=
-  ∃ (e' : Option CEv) (w : Nat) (v : CSys),
+  ∃ (e' : Option CEv) (w : List (Nat × Nat) → Nat) (v : CSys),
     CStep code decl { hw with isolated := fun _ => false, wall := w } s e' v ∧
       ∃ r vis d cell wt, e' = some (.act c r vis d cell wt) ∧
         (vis || readsOthers code s (.act c r vis d cell wt)) = false
