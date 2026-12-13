@@ -140,6 +140,12 @@ theorem impl_probe_recv {h : Hw} {m : Msg} :
 theorem impl_probe_spec {h : Hw} {pc n : Nat} {sc : List TChoice} {ds : Nat} :
     (impl M0 p0 h).probe (some (.spec 0 pc n 0 0 sc ds, false)) = some 0 := rfl
 
+theorem impl_probe_crash {h : Hw} :
+    (impl M0 p0 h).probe (some (.env .crash, false)) = none := rfl
+
+theorem impl_probe_writeBack {h : Hw} {x : Nat} :
+    (impl M0 p0 h).probe (some (.env (.writeBack x), false)) = none := rfl
+
 theorem impl_shown_send {h : Hw} : (impl M0 p0 h).shown (some sendLabel) = true := rfl
 
 theorem impl_shown_jump {h : Hw} : (impl M0 p0 h).shown (some jumpLabel) = false := rfl
