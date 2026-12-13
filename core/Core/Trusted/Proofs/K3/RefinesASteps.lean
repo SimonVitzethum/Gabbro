@@ -318,13 +318,14 @@ theorem visCount_filter_aux {h : Hw} :
           (impl M0 p0 h).mid x y = none :=
         fun x y => rfl
       have hbeq : ((none : Option Nat) == some 0) = false := rfl
-      simp only [hmid, hbeq]
       cases hvis : (impl M0 p0 h).visible l with
       | true =>
-        simp only [hvis, Bool.true_and, Bool.not_false, ↓reduceIte, List.filter_cons, hvis,
+        rw [hmid, hbeq, hvis]
+        simp only [Bool.true_and, Bool.not_false, ↓reduceIte, List.filter_cons, hvis,
           ↓reduceIte, List.length_cons, ih]
       | false =>
-        simp only [hvis, Bool.false_and, ↓reduceIte, List.filter_cons, hvis,
+        rw [hmid, hbeq, hvis]
+        simp only [Bool.false_and, ↓reduceIte, List.filter_cons, hvis,
           Bool.false_eq_true, ↓reduceIte, ih]
 
 /-- The visible count of a unit path at `p0` is the number of visible labels on it (the middle
