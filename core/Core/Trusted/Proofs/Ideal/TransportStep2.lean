@@ -73,6 +73,23 @@ theorem tick_coreEquiv {s s' : State} (h : coreEquivState s s') (c : Ctx) (d : N
       | exact ⟨hshared, hforced⟩
       | (apply upd_congr helapsed (congrFun hdom c); rw [congrFun hdom c, congrFun helapsed])
 
+/-- Applying a tick to core-equivalent states preserves core equivalence. -/
+theorem tickApply_coreEquiv {s s' : State} (h : coreEquivState s s') (c : Ctx) (d : Nat) :
+    coreEquivState ((Step.tick c d).apply s) ((Step.tick c d).apply s') := by
+  obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
+    hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
+    hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
+    hkeysUsed, hkeysOnce, hwritten, hdirty, hsecret, hbypass, hsince, hrevoked, hshared, hforced⟩ := h
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    (try dsimp only [Step.apply, State.charge]) <;>
+    first
+      | rfl
+      | exact List.Perm.refl _
+      | assumption
+      | exact ⟨hshared, hforced⟩
+      | (apply upd_congr helapsed (congrFun hdom c); rw [congrFun hdom c, congrFun helapsed])
+      | (apply upd_congr harchElapsed (congrFun hdom c); rw [congrFun hdom c, congrFun harchElapsed])
+
 /-- The outside steps transport between core-equivalent states. -/
 theorem outsideStep_congr {decl : Decl} {hw : Hw} {a b : State} (h : coreEquivState a b)
     {conf : Ctx → Bool} {faults crashes : Bool} {r : Step}
@@ -284,7 +301,7 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
       · refine ⟨?_, upd_congr hctl.symm rfl rfl, ?_, ?_⟩
         · simp only [Step.apply]
           rw [hdurEq, ← hctl]
-          exact tick_coreEquiv (state_coreEquiv_symm happ) c0 _
+          exact tickApply_coreEquiv (state_coreEquiv_symm happ) c0 _
         · exact upd_congr huarch.symm (by simp only [hcell]) (by simp only [← huarch, ← hctl, hcell])
         · exact List.Perm.append htimeline.symm (by
             apply List.singleton_perm_singleton.mpr
