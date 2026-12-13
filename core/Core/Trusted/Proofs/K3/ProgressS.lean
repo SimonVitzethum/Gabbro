@@ -412,11 +412,11 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
           obtain ⟨m, hm1, hm2⟩ := hFair1 (mv + 1)
           rcases hm2 with hthread | hcrash
           · exact ⟨m, hm1, hthread⟩
-          · exact ((hN m (Nat.le_trans (Nat.le_trans (Nat.le_max_right n N) hmv_ge) hm1)).2.2
-              hcrash).elim
+          · exact ((hN m (Nat.le_trans (Nat.le_trans (Nat.le_max_right n N) hmv_ge)
+              (Nat.le_trans (Nat.le_succ mv) hm1))).2.2 hcrash).elim
         set m1' := Nat.find hex with hm1'_def
         have hm1' : mv + 1 ≤ m1' ∧ (lb m1').thread = some 0 := Nat.find_spec hex
-        refine ⟨m1', Nat.le_trans hmv_ge hm1'.1, hm1'.2, ?_⟩
+        refine ⟨m1', Nat.le_trans hmv_ge (Nat.le_trans (Nat.le_succ mv) hm1'.1), hm1'.2, ?_⟩
         have hcnt1 : cntSteps lb a (mv + 1) = v + 1 := by
           rw [cntSteps_succ]
           simp only [hmv_ge, hmv_thread, and_true, ↓reduceIte, hmv_cnt]
@@ -432,8 +432,12 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
     have hx : t_a.rip % 8 < 8 := Nat.mod_lt _ (by decide)
     by_cases hx6 : t_a.rip % 8 ≤ 6
     · have hv1 : (6 + 8 - t_a.rip % 8) % 8 = 6 - t_a.rip % 8 := by
-        have h1 : 6 + 8 - t_a.rip % 8 = (6 - t_a.rip % 8) + 8 :=
-          Nat.add_sub_assoc (Nat.le_trans hx6 (by decide : (6 : Nat) ≤ 8))
+        have h1 : 6 + 8 - t_a.rip % 8 = (6 - t_a.rip % 8) + 8 := by
+          have h2 : 6 + 8 - t_a.rip % 8 = 6 + (8 - t_a.rip % 8) :=
+            Nat.add_sub_assoc (Nat.le_trans hx6 (by decide : (6 : Nat) ≤ 8)) 6
+          rw [h2, show 8 - t_a.rip % 8 = 2 + (6 - t_a.rip % 8) from Nat.add_sub_assoc hx6 2,
+            ← Nat.add_assoc]
+          exact Nat.add_comm 8 (6 - t_a.rip % 8)
         rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Nat.sub_le _ _) (by decide))]
       rw [Nat.add_mod, Nat.mod_mod, hv1, Nat.add_sub_cancel' hx6]
     · have hx7 : t_a.rip % 8 = 7 :=
