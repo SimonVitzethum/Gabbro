@@ -4,6 +4,7 @@ public meta import Core.Waechter.Table.PinTableAlt
 public meta import Core.Waechter.Table.PinTableMid
 public meta import Core.Waechter.Table.PinTableMid2
 public meta import Core.Waechter.Table.PinTableMid3
+public meta import Core.Waechter.Table.RegistryPinRoot
 
 open Lean
 
@@ -26,6 +27,9 @@ public meta def pinTable : Array (Name × UInt64) := pinTableAlt ++ pinTableMid 
   (`Gabbro.Core.Ref.RefNonEmptyStatement, 15312383807626998554),
   (`Gabbro.Core.Ref.RefNonEmptyStatement2, 7379146476807805338),
   (`Gabbro.Core.AB.ARunsAreBExecutionsAussage, 2237587030819103600),
+  (`Gabbro.Core.Ref.stmtSchema, 0),
+  (`Gabbro.Core.Waechter.registryPinRoot, 0),
+  (`Gabbro.Core.Waechter.waechterConfigPinRoot, 0),
 ]
 
 end Gabbro.Core.Waechter
