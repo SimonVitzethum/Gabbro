@@ -260,7 +260,7 @@ theorem trailingRecv_erfuellbar :
       rcases h with ⟨c, m, he1⟩ | ⟨c, v, he1⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, he1, -⟩ |
         ⟨c, s, l, k, p, d, ly, ex, he1, -⟩ | ⟨e', he1, -, -, hgiv⟩ | ⟨e', j, he1, hread, -⟩ <;>
       rw [he] at he1 <;>
-      first | (cases he1; simp only [Ev.GivesTo] at hgiv) |
+      first | (cases he1; exact False.elim hgiv) |
         (cases he1; simp only [Ev.ReadsFrom] at hread) | cases he1
   have hinpx : ∀ i, x.InputAt (fun _ => false) i ↔ i = 3 := by
     intro i
@@ -486,7 +486,7 @@ theorem trailingRecv_erfuellbar :
       rcases hx' with rfl | rfl
       · rcases hy' with rfl | rfl
         · rw [hrenx c n es hc1]; exact courseIn_unique hc1 hc2
-        · rw [hrenx c n es hc1]; exact courseIn_unique hc1 (hcoursexy c n es hc1)
+        · rw [hrenx c n es hc1]; exact courseIn_unique hc1 (hcourseyx c n es' hc2)
       · rcases hy' with rfl | rfl
         · rw [hreny c n es hc1]; exact courseIn_unique (hcourseyx c n es hc1) hc2
         · rw [hreny c n es hc1]; exact courseIn_unique hc1 hc2
