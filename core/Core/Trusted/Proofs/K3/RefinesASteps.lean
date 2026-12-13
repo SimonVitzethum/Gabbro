@@ -309,7 +309,7 @@ theorem hoist_perm {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b) :
 /-- The visible count of a unit path at `p0` is the number of visible labels on it (the middle
     step field of machine A is constantly `none`). -/
 theorem visCount_filter_aux {h : Hw} :
-    ∀ (ls : List (Option (CEv × Bool))) {s : CSys} {n : Nat},
+    ∀ (ls : List (Option (impl M0 p0 h).Label)) {s : CSys} {n : Nat},
     VisCount (impl M0 p0 h) 0 s ls n → n = (ls.filter (impl M0 p0 h).visible).length
   | [], _, _, .nil _ => rfl
   | l :: ls, _, _, .cons _ hrest => by
@@ -328,8 +328,8 @@ theorem visCount_filter_aux {h : Hw} :
 
 /-- The visible count of a unit path at `p0` is the number of visible labels on it (the middle
     step field of machine A is constantly `none`). -/
-theorem visCount_filter {h : Hw} {s : CSys} {ls : List (Option (CEv × Bool))} {n : Nat}
-    (hv : VisCount (impl M0 p0 h) 0 s ls n) :
+theorem visCount_filter {h : Hw} {s : CSys} {ls : List (Option (impl M0 p0 h).Label)}
+    {n : Nat} (hv : VisCount (impl M0 p0 h) 0 s ls n) :
     n = (ls.filter (impl M0 p0 h).visible).length :=
   visCount_filter_aux ls hv
 
