@@ -267,11 +267,13 @@ theorem faultsMasked_zero {E : Execution → Prop} {outside : Ctx → Bool}
     · intro c es es' hbd hti
       obtain ⟨is, his1, his2, his3⟩ := hbd
       obtain ⟨is', his'1, his'2, his'3⟩ := hti
-      have htw : is.takeWhile (fun i => !x.detects none i) = is := by
-        induction is with
+      have htw_all : ∀ l : List Nat, l.takeWhile (fun i => !x.detects none i) = l := by
+        intro l
+        induction l with
         | nil => rfl
         | cons a t ih =>
           rw [List.takeWhile_cons_of_pos (by rw [detects_none x a]), ih]
+      have htw : is.takeWhile (fun i => !x.detects none i) = is := htw_all is
       rw [htw] at his3
       have hset : ∀ i, i ∈ is ↔ i ∈ is' := fun i => Iff.trans (his2 i) (his'2 i).symm
       have hmem : ∀ i, i ∈ is →
