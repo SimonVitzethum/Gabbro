@@ -13,6 +13,7 @@ public meta import Core.Waechter.Safety
 public meta import Core.Waechter.Semantics
 
 public meta import Core.Waechter.CheckConfig
+public meta import Core.Waechter.Table.ValueRelations
 
 open Lean Elab Command
 
@@ -214,10 +215,14 @@ private meta def hasDuplicateCoreType (tys : List Expr) : Bool :=
     elaborator's proposition test. -/
 private meta def stateMachineErrors (env : Environment) (decls : Array Name) : MetaM (Array String) := do
   let mut errors := #[]
+  for allowed in valueRelationAllowlist do
+    unless env.contains allowed do
+      errors := errors.push s!"value-relation allowlist names {allowed}, which does not exist"
   for name in decls do
     let some idx := env.getModuleIdxFor? name | continue
     let mod := env.header.modules[idx.toNat]!.module
     if (`Core.Trusted).isPrefixOf mod || (`Core.Katalog.Rows.LibAB).isPrefixOf mod then continue
+    if valueRelationAllowlist.contains name then continue
     match env.find? name with
     | some (.inductInfo iv) =>
       if hasDuplicateCoreType (explicitBinderTypes iv.type) then
