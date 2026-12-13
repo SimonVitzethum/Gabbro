@@ -269,5 +269,8 @@ public import Core.Trusted.Proofs.Runs.SecrecyIsolatedB
 public import Core.Trusted.Proofs.Runs.SecureAIsolated
 public import Core.Trusted.Proofs.Runs.SecureAIsolatedB
 public import Core.Trusted.Proofs.Runs.SecureAIsolatedC
+public import Core.Trusted.Proofs.Runs.SecureAEndSteps
+public import Core.Trusted.Proofs.Runs.SecureAEndEnabled
+public import Core.Trusted.Proofs.Runs.SecureAEnd
 
 #check_core
