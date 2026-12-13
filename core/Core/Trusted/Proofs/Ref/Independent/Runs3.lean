@@ -45,8 +45,6 @@ theorem runCrashImg_consistent : CrashConsistent crash6Decl (State.empty fun _ =
     rfl
   · cases h1
 
-/-- The first write may reach durable memory after the persist of the second: a crash image holds `5`. -/
-
 /-- The persist alternative of `MayPersistStep` is satisfiable with the update before the persist: the third
     step writes the word the fifth step persists, with no crash between them, before the crash at the sixth. -/
 theorem mayPersistStep_erfuellbar :
@@ -57,6 +55,7 @@ theorem mayPersistStep_erfuellbar :
   obtain rfl : k = 4 := by omega
   cases hk
 
+/-- The first write may reach durable memory after the persist of the second: a crash image holds `5`. -/
 theorem runCrashImg_image : DurableImageStep (State.empty fun _ => 0) runCrashImg 6 crashImg5 := by
   intro l
   by_cases hl : l = 1
