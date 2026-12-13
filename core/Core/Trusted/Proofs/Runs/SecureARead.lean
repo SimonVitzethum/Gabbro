@@ -54,7 +54,7 @@ theorem started_of_act {u : CSys} {c : Ctx} {r : Option Step} {v : Bool} {d cell
 
 /-- The take action available from the state after the ask (for enabledness there; the traces take
     the answer first). -/
-def aSTake1 : CSys := ⟨Step.apply (applyOpt aSU1.ref none) (.tick 0 (aDur (.take 0 0) aSU1)), upd aSU1.ctl 0 { (aSU1.ctl 0) with msg := upd (aSU1.ctl 0).msg 0 (newestReceived aSU1.ref 0 ((aSU1.ctl 0).reg 0)), taken := upd (aSU1.ctl 0).taken 0 aSU1.ref.received.length, pc := (aSU1.ctl 0).pc + 1 }, upd aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0)) (aHw.touch (aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { (aSU1.ctl 0) with msg := upd (aSU1.ctl 0).msg 0 (newestReceived aSU1.ref 0 ((aSU1.ctl 0).reg 0)), taken := upd (aSU1.ctl 0).taken 0 aSU1.ref.received.length, pc := (aSU1.ctl 0).pc + 1 } (.take 0 0))), aSU1.timeline ++ [(0, aDur (.take 0 0) aSU1)]⟩
+def aSTake1 : CSys := ⟨Step.apply (applyOpt aSU1.ref none) (.tick 0 (aDur (.take 0 0) aSU1)), upd aSU1.ctl 0 { (aSU1.ctl 0) with msg := upd (aSU1.ctl 0).msg 0 (newestReceived aSU1.ref 0 ((aSU1.ctl 0).reg 0)), taken := upd (aSU1.ctl 0).taken 0 aSU1.ref.received.length, pc := (aSU1.ctl 0).pc + 1 }, upd aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0)) (aHw.touch (aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { (aSU1.ctl 0) with msg := upd (aSU1.ctl 0).msg 0 (newestReceived aSU1.ref 0 ((aSU1.ctl 0).reg 0)), taken := upd (aSU1.ctl 0).taken 0 aSU1.ref.received.length, pc := (aSU1.ctl 0).pc + 1 } (.take 0 0))), aSU1.timeline ++ [(0, 0, aDur (.take 0 0) aSU1)]⟩
 
 theorem aStepSTake1 : CStep aCode aDecl aHw aSU1 (some (.act 0 none (visibleTo aSU1.ref none) (aDur (.take 0 0) aSU1) (aHw.timingCell (aSU1.ref.dom 0)) (aHw.touch (aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { (aSU1.ctl 0) with msg := upd (aSU1.ctl 0).msg 0 (newestReceived aSU1.ref 0 ((aSU1.ctl 0).reg 0)), taken := upd (aSU1.ctl 0).taken 0 aSU1.ref.received.length, pc := (aSU1.ctl 0).pc + 1 } (.take 0 0))))) aSTake1 := by
   refine CStep.act ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -72,7 +72,7 @@ theorem aStepSTake1 : CStep aCode aDecl aHw aSU1 (some (.act 0 none (visibleTo a
 
 /-- The take action available from the state after the ask (for enabledness there; the traces take
     the answer first). -/
-def aZTake1 : CSys := ⟨Step.apply (applyOpt aZU1.ref none) (.tick 0 (aDur (.take 0 0) aZU1)), upd aZU1.ctl 0 { (aZU1.ctl 0) with msg := upd (aZU1.ctl 0).msg 0 (newestReceived aZU1.ref 0 ((aZU1.ctl 0).reg 0)), taken := upd (aZU1.ctl 0).taken 0 aZU1.ref.received.length, pc := (aZU1.ctl 0).pc + 1 }, upd aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0)) (aHw.touch (aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { (aZU1.ctl 0) with msg := upd (aZU1.ctl 0).msg 0 (newestReceived aZU1.ref 0 ((aZU1.ctl 0).reg 0)), taken := upd (aZU1.ctl 0).taken 0 aZU1.ref.received.length, pc := (aZU1.ctl 0).pc + 1 } (.take 0 0))), aZU1.timeline ++ [(0, aDur (.take 0 0) aZU1)]⟩
+def aZTake1 : CSys := ⟨Step.apply (applyOpt aZU1.ref none) (.tick 0 (aDur (.take 0 0) aZU1)), upd aZU1.ctl 0 { (aZU1.ctl 0) with msg := upd (aZU1.ctl 0).msg 0 (newestReceived aZU1.ref 0 ((aZU1.ctl 0).reg 0)), taken := upd (aZU1.ctl 0).taken 0 aZU1.ref.received.length, pc := (aZU1.ctl 0).pc + 1 }, upd aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0)) (aHw.touch (aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { (aZU1.ctl 0) with msg := upd (aZU1.ctl 0).msg 0 (newestReceived aZU1.ref 0 ((aZU1.ctl 0).reg 0)), taken := upd (aZU1.ctl 0).taken 0 aZU1.ref.received.length, pc := (aZU1.ctl 0).pc + 1 } (.take 0 0))), aZU1.timeline ++ [(0, 0, aDur (.take 0 0) aZU1)]⟩
 
 theorem aStepZTake1 : CStep aCode aDecl aHw aZU1 (some (.act 0 none (visibleTo aZU1.ref none) (aDur (.take 0 0) aZU1) (aHw.timingCell (aZU1.ref.dom 0)) (aHw.touch (aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { (aZU1.ctl 0) with msg := upd (aZU1.ctl 0).msg 0 (newestReceived aZU1.ref 0 ((aZU1.ctl 0).reg 0)), taken := upd (aZU1.ctl 0).taken 0 aZU1.ref.received.length, pc := (aZU1.ctl 0).pc + 1 } (.take 0 0))))) aZTake1 := by
   refine CStep.act ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -393,30 +393,35 @@ theorem aReadZ_secretsZero : (aReadOf aTrZ).SecretsZero aDecl.outside 0 := by
     time `1`. -/
 theorem aSharedSeenS : sharedSeen aHw aTrS = [(fun _ => none, 1)] := by
   unfold sharedSeen
-  show changesOf [(sharedView aHw aSU1, aHw.wall aSU1.timeline), (sharedView aHw aSU2, aHw.wall aSU2.timeline), (sharedView aHw aSU3, aHw.wall aSU3.timeline), (sharedView aHw aSU4, aHw.wall aSU4.timeline), (sharedView aHw aSU5, aHw.wall aSU5.timeline), (sharedView aHw aSU6, aHw.wall aSU6.timeline), (sharedView aHw aSU7, aHw.wall aSU7.timeline)] = [(fun _ => none, 1)]
+  show changesOf [(sharedView aHw aSU1, aHw.wall aSU1.wallTimeline), (sharedView aHw aSU2, aHw.wall aSU2.wallTimeline), (sharedView aHw aSU3, aHw.wall aSU3.wallTimeline), (sharedView aHw aSU4, aHw.wall aSU4.wallTimeline), (sharedView aHw aSU5, aHw.wall aSU5.wallTimeline), (sharedView aHw aSU6, aHw.wall aSU6.wallTimeline), (sharedView aHw aSU7, aHw.wall aSU7.wallTimeline)] = [(fun _ => none, 1)]
   rw [changesOf_const_head _ _ (fun x hx => by fin_cases hx <;> rfl)]
   rfl
 
 /-- The same in the zeroed run. -/
 theorem aSharedSeenZ : sharedSeen aHw aTrZ = [(fun _ => none, 1)] := by
   unfold sharedSeen
-  show changesOf [(sharedView aHw aZU1, aHw.wall aZU1.timeline), (sharedView aHw aZU2, aHw.wall aZU2.timeline), (sharedView aHw aZU3, aHw.wall aZU3.timeline), (sharedView aHw aZU4, aHw.wall aZU4.timeline), (sharedView aHw aZU5, aHw.wall aZU5.timeline), (sharedView aHw aZU6, aHw.wall aZU6.timeline), (sharedView aHw aZU7, aHw.wall aZU7.timeline), (sharedView aHw aZU8, aHw.wall aZU8.timeline), (sharedView aHw aZU9, aHw.wall aZU9.timeline), (sharedView aHw aZU10, aHw.wall aZU10.timeline)] = [(fun _ => none, 1)]
+  show changesOf [(sharedView aHw aZU1, aHw.wall aZU1.wallTimeline), (sharedView aHw aZU2, aHw.wall aZU2.wallTimeline), (sharedView aHw aZU3, aHw.wall aZU3.wallTimeline), (sharedView aHw aZU4, aHw.wall aZU4.wallTimeline), (sharedView aHw aZU5, aHw.wall aZU5.wallTimeline), (sharedView aHw aZU6, aHw.wall aZU6.wallTimeline), (sharedView aHw aZU7, aHw.wall aZU7.wallTimeline), (sharedView aHw aZU8, aHw.wall aZU8.wallTimeline), (sharedView aHw aZU9, aHw.wall aZU9.wallTimeline), (sharedView aHw aZU10, aHw.wall aZU10.wallTimeline)] = [(fun _ => none, 1)]
   rw [changesOf_const_head _ _ (fun x hx => by fin_cases hx <;> rfl)]
   rfl
 
-/-- The observer time of `aHw` at level `0` is the wall time: domain `0` of the observer is not isolated. -/
-theorem obsTimeA_aHw (u : CSys) : obsTimeA aDecl aHw 0 u = aHw.wall u.timeline := by
-  unfold obsTimeA
-  rw [if_neg]
-  intro h
-  exact Bool.false_ne_true (h 0 rfl)
+/-- The observer time of `aHw` at level `0` is the wall time: no domain is isolated under `aHw`, so an
+    occurring tick's domain already defeats the domain-relative branch, and an empty timeline sums to the
+    wall time of the empty timeline. -/
+theorem obsTimeA_aHw (u : CSys) : obsTimeA aDecl aHw 0 u = aHw.wall u.wallTimeline := by
+  unfold obsTimeA CSys.wallTimeline
+  cases ht : u.timeline with
+  | nil =>
+    rw [if_pos (fun p hp _ => by cases hp)]
+    rfl
+  | cons a as =>
+    rw [if_neg (fun h => Bool.false_ne_true (h a List.mem_cons_self (show Flows (0 : Nat) 0 from by decide)))]
 
 /-- The change list of the secret run: context `0` can act at every prefix, from time `0`. -/
 theorem aEnabledChangesS :
     enabledChanges aCode aDecl aHw aU0 0 aTrS = [((fun c => c = 0), 0)] := by
   have hmem : ∀ j, j ≤ 7 →
       ((fun c => Enabled aCode aDecl aHw (lastState aU0 (aTrS.take j)) c),
-        aHw.wall (lastState aU0 (aTrS.take j)).timeline).1 = (fun c => c = 0) := by
+        aHw.wall (lastState aU0 (aTrS.take j)).wallTimeline).1 = (fun c => c = 0) := by
     intro j hj
     funext c
     show Enabled aCode aDecl aHw (lastState aU0 (aTrS.take j)) c = (c = 0)
@@ -426,7 +431,7 @@ theorem aEnabledChangesS :
   simp only [obsTimeA_aHw]
   show changesOf ((List.range (7 + 1)).map
       fun j => ((fun c => Enabled aCode aDecl aHw (lastState aU0 (aTrS.take j)) c),
-        aHw.wall (lastState aU0 (aTrS.take j)).timeline)) = [((fun c => c = 0), 0)]
+        aHw.wall (lastState aU0 (aTrS.take j)).wallTimeline)) = [((fun c => c = 0), 0)]
   rw [changesOf_map_range_const_le _ hmem]
   rfl
 
@@ -435,7 +440,7 @@ theorem aEnabledChangesZ :
     enabledChanges aCode aDecl aHw aU0 0 aTrZ = [((fun c => c = 0), 0)] := by
   have hmem : ∀ j, j ≤ 10 →
       ((fun c => Enabled aCode aDecl aHw (lastState aU0 (aTrZ.take j)) c),
-        aHw.wall (lastState aU0 (aTrZ.take j)).timeline).1 = (fun c => c = 0) := by
+        aHw.wall (lastState aU0 (aTrZ.take j)).wallTimeline).1 = (fun c => c = 0) := by
     intro j hj
     funext c
     show Enabled aCode aDecl aHw (lastState aU0 (aTrZ.take j)) c = (c = 0)
@@ -445,7 +450,7 @@ theorem aEnabledChangesZ :
   simp only [obsTimeA_aHw]
   show changesOf ((List.range (10 + 1)).map
       fun j => ((fun c => Enabled aCode aDecl aHw (lastState aU0 (aTrZ.take j)) c),
-        aHw.wall (lastState aU0 (aTrZ.take j)).timeline)) = [((fun c => c = 0), 0)]
+        aHw.wall (lastState aU0 (aTrZ.take j)).wallTimeline)) = [((fun c => c = 0), 0)]
   rw [changesOf_map_range_const_le _ hmem]
   rfl
 

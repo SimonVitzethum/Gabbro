@@ -1201,7 +1201,9 @@ only assumptions are the rows of the one catalogue of the trusted base (`catalog
 row); clauses are code (`assert`), evaluated identically and independently by A and B from registers;
 noninterference is part of the goal at every observer level `ℓ`, over the runs of A and over the executions
 of B (`Axiomatic/Secrecy`): the observer is every outside party of clearance at most `ℓ`; it sees, each with
-the time its domain has spent before it, the sends on channels up to `ℓ` that are not declared releases (a
+the wall time at which it happens (an outside party times an arrival by its own clock, so a wait on another
+domain shows; only the reads and clocks of its own domain contexts are timed in that domain, whose contexts
+belong to the observer there), the sends on channels up to `ℓ` that are not declared releases (a
 release is declared in the text for a context and a channel, `declare release C CH`, and a send marked as a
 release elsewhere breaks the release leg of A and B and is seen), the questions to the outside, every change
 the program makes to a cell one of its parties holds at some event (any cell if one of them is unconfined):

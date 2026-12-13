@@ -70,7 +70,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             · rw [touch_at hτl hrun1] at he'
               rw [← Option.some.inj he']
               exact not_mine hcc rfl
-        · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _)]⟩) hτl hrun1 rfl rfl rfl rfl
+        · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _, _)]⟩) hτl hrun1 rfl rfl rfl rfl
             (timeInv_tick (u := u) hτl0 hrun rfl rfl htime)
       | some r =>
         obtain ⟨hτl0, hrun, hdrop1⟩ :=
@@ -110,7 +110,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             refine simInv_other3 hm0 hm1 hm2
               (upd_other _ _ (fun h => hcc h.symm))
               (apply_ended_ne _ _ _ (by rw [hrc]; exact hcc) (exec_not_crash hx) (fun c₀ h => hp ⟨c₀, h⟩)) hinv
-        · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _)]⟩) hτl hrun2 rfl rfl rfl rfl
+        · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _, _)]⟩) hτl hrun2 rfl rfl rfl rfl
             (timeInv_tick (u := u) hτl1 hrun1 rfl rfl (timeInv_untimed (u' := u) hτl0 hrun hnt rfl rfl htime))
     | @env r _ ho =>
       obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = r :: emitted CEv.emit es)

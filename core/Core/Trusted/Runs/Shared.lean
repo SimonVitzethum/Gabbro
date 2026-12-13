@@ -3,13 +3,9 @@ module
 public import Core.Trusted.Code
 public import Core.Trusted.Runs.CodeTransient
 
-/-
-  What other software on the same hardware sees. A timing cell the outside shares (`Hw.outsideTouches`) is
-  read by the outside as well as written: a co-resident party probes its state (cache lines, predictor
-  entries) at any time. A run of A is therefore seen with every change of the states of the shared
-  timing cells and the wall-clock time at which it showed (a probe has a clock), and with the outside's own
-  changes to them.
--/
+/- What other software on the same hardware sees: a timing cell the outside shares (`Hw.outsideTouches`) is
+  probed by a co-resident party at any time, so a run of A is seen with every change of the shared timing
+  cells, the wall-clock time at which it showed, and the outside's own changes to them. -/
 
 @[expose] public section
 
@@ -37,18 +33,18 @@ def sharedView (hw : Hw) (u : CSys) : Nat → Option Nat :=
     wall-clock time it showed, as a co-resident party with a clock probes them (Prime+Probe measures when a
     line changed, not only that it did). -/
 noncomputable def sharedSeen (hw : Hw) (tr : List (Option CEv × CSys)) : List ((Nat → Option Nat) × Nat) :=
-  changesOf (tr.map fun p => (sharedView hw p.2, hw.wall p.2.timeline))
+  changesOf (tr.map fun p => (sharedView hw p.2, hw.wall p.2.wallTimeline))
 
 /-- What the environment chooses along a run, in order: the outside's own changes to the timing cells it shares,
     the faults of registers (which register of which context, and its new contents; never the address the context
-    stands at, which may depend on a secret), and the script of the choices of every transient run (the
-    predictor is trained by the environment; a run starts where its context stands and goes where its script
-    sends it). -/
+    stands at, which may depend on a secret), and the script of the choices of every transient run with its
+    length (the predictor is trained by the environment; a run starts where its context stands and goes
+    where its script sends it). -/
 def noiseOf (tr : List (Option CEv × CSys)) : List CEv :=
   tr.filterMap fun p => match p.1 with
     | some (.noise cell w) => some (.noise cell w)
     | some (.glitch c _ r v cap) => some (.glitch c 0 r v cap)
-    | some (.spec c _ _ _ _ sc) => some (.spec c 0 0 0 0 sc)
+    | some (.spec c _ n _ _ sc) => some (.spec c 0 n 0 0 sc)
     | _ => none
 
 end Gabbro.Core.Ref

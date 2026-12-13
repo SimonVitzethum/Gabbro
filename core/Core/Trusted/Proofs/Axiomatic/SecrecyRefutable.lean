@@ -36,32 +36,56 @@ theorem noninterferent_satisfiable (hw : Hw) :
       rfl
     · intro i j _ _
       exact ⟨Iff.rfl, Iff.rfl⟩
-  refine ⟨⟨_, rfl⟩, fun x hx => ⟨x, hx, ⟨?_, ?_⟩, rfl, rfl, rfl, rfl, rfl,
-    fun z hz _ => by subst hz; subst hx; exact ⟨secretAnswer 0, rfl, hrefl, rfl, rfl, rfl, rfl, rfl⟩,
-    fun z hz _ => by subst hz; subst hx; exact ⟨secretAnswer 0, rfl, hrefl, rfl, rfl, rfl, rfl, rfl⟩⟩⟩
-  · intro i c m hi _
-    subst hx
-    cases i with
-    | zero =>
-      change [Ev.recv 0 ⟨0, 1, 0⟩][0]? = some _ at hi
-      rw [List.getElem?_cons_zero] at hi
-      have hm : (Ev.recv 0 ⟨0, 1, 0⟩) = Ev.recv c m := Option.some.inj hi
-      cases hm
-      rfl
-    | succ i =>
-      change [Ev.recv 0 ⟨0, 1, 0⟩][i + 1]? = some _ at hi
-      rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
-      cases hi
-  · intro i h e a d hi _ _ _
-    subst hx
-    cases i with
-    | zero =>
-      change [Ev.recv 0 ⟨0, 1, 0⟩][0]? = some _ at hi
-      rw [List.getElem?_cons_zero] at hi
-      cases hi
-    | succ i =>
-      change [Ev.recv 0 ⟨0, 1, 0⟩][i + 1]? = some _ at hi
-      rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
-      cases hi
+  have hzero : (secretAnswer 0).SecretsZero (fun _ => false) 0 := by
+    refine ⟨?_, ?_⟩
+    · intro i c m hi _
+      cases i with
+      | zero =>
+        change [Ev.recv 0 ⟨0, 1, 0⟩][0]? = some _ at hi
+        rw [List.getElem?_cons_zero] at hi
+        have hm : (Ev.recv 0 ⟨0, 1, 0⟩) = Ev.recv c m := Option.some.inj hi
+        cases hm
+        rfl
+      | succ i =>
+        change [Ev.recv 0 ⟨0, 1, 0⟩][i + 1]? = some _ at hi
+        rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
+        cases hi
+    · intro i h e a d hi hout
+      cases hout
+  refine ⟨⟨_, rfl⟩, fun x hx => ?_⟩
+  subst hx
+  exact ⟨secretAnswer 0, rfl, hzero, rfl, rfl, rfl, rfl, rfl,
+    fun z hz _ => by subst hz; exact ⟨secretAnswer 0, rfl, hrefl, hzero, rfl, rfl, rfl, rfl, rfl⟩,
+    fun z hz _ => by subst hz; exact ⟨secretAnswer 0, rfl, hrefl, rfl, rfl, rfl, rfl, rfl⟩⟩
+
+/-- An execution whose only event is a transient run of length `3` with the empty script. -/
+def specExec : Execution := Execution.ofList [.spec 0 0 3 0 0 []] (fun _ => 0)
+
+/-- Noninterference of the singleton set `{specExec}`: the transient length stands in its noise record,
+    so a secret-dependent transient length would have to be matched by its secret-free counterpart. -/
+theorem specDuration_erfuellbar :
+    NoninterferentAt (fun x => x = specExec) hwZero (fun _ => false) (fun _ => true) (fun _ => 0)
+        (fun _ _ => false) (fun _ => 0) (fun _ => false) (fun _ => false) (fun _ => 0) 0 ∧
+      specExec.noiseList = [.spec 0 0 3 0 0 []] := by
+  have hz : specExec.SecretsZero (fun _ => false) 0 := by
+    refine ⟨?_, ?_⟩
+    · intro i c m hi _
+      change [Ev.spec 0 0 3 0 0 []][i]? = some _ at hi
+      cases i with
+      | zero =>
+        rw [List.getElem?_cons_zero] at hi
+        cases hi
+      | succ i =>
+        rw [List.getElem?_cons_succ, List.getElem?_nil] at hi
+        cases hi
+    · intro i h e a d hi hout
+      cases hout
+  have hrefl : specExec.Extends specExec :=
+    ⟨Nat.le_refl _, rfl, fun i _ => rfl, fun i j _ _ => ⟨Iff.rfl, Iff.rfl⟩⟩
+  refine ⟨fun x hx => ?_, rfl⟩
+  subst hx
+  exact ⟨specExec, rfl, hz, rfl, rfl, rfl, rfl, rfl,
+    fun z hzE _ => by subst hzE; exact ⟨specExec, rfl, hrefl, hz, rfl, rfl, rfl, rfl, rfl⟩,
+    fun z hzE _ => by subst hzE; exact ⟨specExec, rfl, hrefl, rfl, rfl, rfl, rfl, rfl⟩⟩
 
 end Gabbro.Core.Axiomatic
