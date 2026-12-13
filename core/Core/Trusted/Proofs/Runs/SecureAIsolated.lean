@@ -78,8 +78,7 @@ theorem isoStepSTake1 : CStep aCode declIso hwIso aSU1 (some (.act 0 none (visib
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.take 0 0
     · intro v hv _
       exact hclock v hv rfl
 
@@ -89,8 +88,7 @@ theorem isoStepZTake1 : CStep aCode declIso hwIso aZU1 (some (.act 0 none (visib
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.take 0 0
     · intro v hv _
       exact hclock v hv rfl
 
@@ -100,8 +98,7 @@ theorem isoStepS1 : CStep aCode declIso hwIso aU0 (some (.act 0 (some (.ask 0 ((
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.ask 0
     · intro v hv _
       exact hclock v hv rfl
 
@@ -111,8 +108,7 @@ theorem isoStepS3 : CStep aCode declIso hwIso aSU2 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.take 0 0
     · intro v hv _
       exact hclock v hv rfl
 
@@ -122,8 +118,7 @@ theorem isoStepS4 : CStep aCode declIso hwIso aSU3 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.msgPayload 1 0
     · intro v hv _
       exact hclock v hv rfl
 
@@ -133,8 +128,7 @@ theorem isoStepS5 : CStep aCode declIso hwIso aSU4 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.branchTaken 1 8 (by show (1 : Nat) ≠ 0; omega)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -144,8 +138,7 @@ theorem isoStepS6 : CStep aCode declIso hwIso aSU5 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.arith .add 5 6 6
     · intro v hv _
       exact hclock v hv rfl
 
@@ -155,8 +148,7 @@ theorem isoStepS7 : CStep aCode declIso hwIso aSU6 (some (.act 0 (some (.send 0 
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.send 0 7 0 0 false none
     · intro v hv _
       exact hclock v hv rfl
 
@@ -166,8 +158,7 @@ theorem isoStepSFin : CStep aCode declIso hwIso aSU7 (some (.act 0 none (visible
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.jump 9
     · intro v hv _
       exact hclock v hv rfl
 
@@ -177,8 +168,7 @@ theorem isoStepZ1 : CStep aCode declIso hwIso aU0 (some (.act 0 (some (.ask 0 ((
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.ask 0
     · intro v hv _
       exact hclock v hv rfl
 
@@ -188,8 +178,7 @@ theorem isoStepZ3 : CStep aCode declIso hwIso aZU2 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.take 0 0
     · intro v hv _
       exact hclock v hv rfl
 
@@ -199,8 +188,7 @@ theorem isoStepZ4 : CStep aCode declIso hwIso aZU3 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.msgPayload 1 0
     · intro v hv _
       exact hclock v hv rfl
 
@@ -210,8 +198,7 @@ theorem isoStepZ5 : CStep aCode declIso hwIso aZU4 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.branchNext 1 8 (by show (0 : Nat) = 0; rfl)
     · intro v hv _
       exact hclock v hv rfl
 
@@ -221,8 +208,7 @@ theorem isoStepZ6 : CStep aCode declIso hwIso aZU5 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.arith .add 2 6 6
     · intro v hv _
       exact hclock v hv rfl
 
@@ -232,8 +218,7 @@ theorem isoStepZ7 : CStep aCode declIso hwIso aZU6 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.arith .add 3 6 6
     · intro v hv _
       exact hclock v hv rfl
 
@@ -243,8 +228,7 @@ theorem isoStepZ8 : CStep aCode declIso hwIso aZU7 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.arith .add 4 6 6
     · intro v hv _
       exact hclock v hv rfl
 
@@ -254,8 +238,7 @@ theorem isoStepZ9 : CStep aCode declIso hwIso aZU8 (some (.act 0 none (visibleTo
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.jump 9
     · intro v hv _
       exact hclock v hv rfl
 
@@ -265,8 +248,7 @@ theorem isoStepZ10 : CStep aCode declIso hwIso aZU9 (some (.act 0 (some (.send 0
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.send 0 7 0 0 false none
     · intro v hv _
       exact hclock v hv rfl
 
@@ -276,8 +258,7 @@ theorem isoStepZFin : CStep aCode declIso hwIso aZU10 (some (.act 0 none (visibl
   cases h with
   | act hfin hout hstarted hend hinstr hex hclock =>
     refine CStep.act hfin hout hstarted hend hinstr ?_ ?_
-    · generalize hdi : aHw.dur i (u.uarch (aHw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i) = d at hex
-      cases hex <;> constructor <;> first | assumption | (intro hcon; exact (Bool.false_ne_true hcon).elim)
+      exact Exec.jump 9
     · intro v hv _
       exact hclock v hv rfl
 
