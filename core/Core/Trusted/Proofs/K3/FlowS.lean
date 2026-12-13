@@ -35,15 +35,14 @@ theorem k3_s_noDownFlow {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
     rw [hout1] at houteq
     simp only [Option.some.injEq, Prod.mk.injEq] at houteq
     obtain ⟨hch, -, -⟩ := houteq
-    have hch0 : ch = 0 := by rw [hch]; exact hg0
+    have hch0 : ch = 0 := by rw [← hch]; exact hg0
     have hreads1 : (M0.simage p0).io.reads 1 args =
         some (args.getD 3 0, args.getD 4 0) := p0_io_one.2.2.2.2.2.2.2.1 args
-    obtain ⟨hreg, -, -, -, -, -, -, -, -, -, -, -⟩ := hτ 0
     obtain ⟨hregi, -, -, -, -, -, -, -, -, -, -, -⟩ := hτ i
     have hargs0 : (tr.taint (M0.simage p0) i).args 0 = 0 :=
       (taintInv_args (hτ i) 0).1
     have hargsBut0 : (tr.taint (M0.simage p0) i).argsBut 0
-        (M0.simage p0).io.payloadArg 1 = 0 := by
+        ((M0.simage p0).io.payloadArg 1) = 0 := by
       show ((([GReg.rdi, .rsi, .rdx, .r10, .r8, .r9].zip (List.range 6)).filter
         fun p => decide (some p.2 ≠ (M0.simage p0).io.payloadArg 1)).foldl
         (fun l p => l ||| (tr.taint (M0.simage p0) i).reg 0 p.1)
@@ -92,7 +91,7 @@ theorem k3_s_answersCurrent {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract
     | some p =>
         obtain ⟨st, e⟩ := p
         obtain ⟨hinvst, hclass⟩ := (s_trace_class hos hhw hrun).2 i st e hi
-        exact ⟨st, e, hi, hinvst, hclass⟩
+        exact ⟨st, e, rfl, hinvst, hclass⟩
   obtain ⟨st, e, hi, hinvst, hclass⟩ := hexists
   have hτ := taintInv_take hos hhw hrun i
   cases e with
