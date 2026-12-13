@@ -176,14 +176,8 @@ theorem impl_mid_send {h : Hw} {u : CSys} :
 theorem impl_mid_jump {h : Hw} {u : CSys} :
     (impl M0 p0 h).mid u (some jumpLabel) = none := rfl
 
-theorem impl_mid_recv {h : Hw} {u : CSys} {m : Msg} :
-    (impl M0 p0 h).mid u (some (recvLabel m)) = none := rfl
-
 theorem impl_mid_crash {h : Hw} {u : CSys} :
     (impl M0 p0 h).mid u (some (.env .crash, false)) = none := rfl
-
-theorem impl_mid_writeBack {h : Hw} {u : CSys} {x : Nat} :
-    (impl M0 p0 h).mid u (some (.env (.writeBack x), false)) = none := rfl
 
 theorem impl_mid_spec {h : Hw} {u : CSys} {pc n : Nat} {sc : List TChoice} {ds : Nat} :
     (impl M0 p0 h).mid u (some (.spec 0 pc n 0 0 sc ds, false)) = none := rfl
@@ -360,7 +354,7 @@ theorem openUnitA_p0_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
   have hinstr1 : (M0.code p0).instr 1 = some (.jump 0) := by
     rw [p0_code_instr]
     simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte]
-  refine ⟨some _, fun _ => 0, _, hstepC, none, visibleTo u.ref none,
+  refine ⟨some _, fun _ => 0, _, hstepC, none, false,
     hw'.dur (.jump 0) (u.uarch (hw'.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (.jump 0)),
     hw'.timingCell (u.ref.dom 0),
     hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 0)
@@ -372,7 +366,7 @@ theorem openUnitA_p0_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
         (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0)))) =
       false := by
     simp only [readsOthers, hpc, hinstr1]
-  simp only [visibleTo, hro, Bool.false_or]
+  simp only [hro, Bool.false_or]
 
 /-- The receive step of context `0` exists in the ideal construction, with its constructor successor. -/
 theorem recv_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
@@ -414,30 +408,48 @@ theorem recv_step_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         have hro : readsOthers (M0.code p0) u (.env (.recv 0 m')) = false := rfl
         have h2 : (some (recvLabel m) : Option (CEv × Bool)) =
             some (.env (.recv 0 m'), false) := by
-          simp only [hl, Option.map_some, hun, hro]
+          rw [hl]
+          simp only [Option.map_some, hun, hro]
         simp only [recvLabel, Option.some.injEq, Prod.mk.injEq, CEv.env.injEq, Step.recv.injEq] at h2
         obtain ⟨⟨-, rfl⟩, -⟩ := h2
         rfl
       · have hun : CEv.untimed (.env .crash) = .env .crash := rfl
-        have hro : readsOthers (M0.code p0) u (.env .crash) = false := rfl
-        simp only [hl, Option.map_some, hun, hro, recvLabel, Option.some.injEq, Prod.mk.injEq] at hl
-        cases hl.1
+        simp only [Option.map_some, hun] at hl
+        have hfst := congrArg Prod.fst (Option.some.inj hl)
+        simp only [recvLabel] at hfst
+        rw [hun] at hfst
+        cases hfst
       · have hun : CEv.untimed (.env (.writeBack x)) = .env (.writeBack x) := rfl
-        have hro : readsOthers (M0.code p0) u (.env (.writeBack x)) = false := rfl
-        simp only [hl, Option.map_some, hun, hro, recvLabel, Option.some.injEq, Prod.mk.injEq] at hl
-        cases hl.1
+        simp only [Option.map_some, hun] at hl
+        have hfst := congrArg Prod.fst (Option.some.inj hl)
+        simp only [recvLabel] at hfst
+        rw [hun] at hfst
+        cases hfst
   | act hfin hout hstarted hended hinstr hexec =>
-      simp only [CEv.untimed, recvLabel, Option.some.injEq, Prod.mk.injEq] at hl
-      cases hl.1
+      rename_i c r vis d cell wt
+      have hun : CEv.untimed (.act c r vis d cell wt) =
+          .act c (r.map Step.untimed) vis 0 0 0 := rfl
+      simp only [Option.map_some, hun] at hl
+      have hfst := congrArg Prod.fst (Option.some.inj hl)
+      simp only [recvLabel] at hfst
+      rw [hun] at hfst
+      cases hfst
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
-      simp only [CEv.untimed, recvLabel, Option.some.injEq, Prod.mk.injEq] at hl
-      cases hl.1
+      rename_i c pc n cell wt sc ds
+      have hun : CEv.untimed (.spec c pc n cell wt sc ds) = .spec c pc n 0 0 sc ds := rfl
+      simp only [Option.map_some, hun] at hl
+      have hfst := congrArg Prod.fst (Option.some.inj hl)
+      simp only [recvLabel] at hfst
+      rw [hun] at hfst
+      cases hfst
   | noise hfin htouches =>
-      rename_i cell w
-      have hun : CEv.untimed (.noise cell w) = .noise cell w := rfl
-      have hro : readsOthers (M0.code p0) u (.noise cell w) = false := rfl
-      simp only [hl, Option.map_some, hun, hro, recvLabel, Option.some.injEq, Prod.mk.injEq] at hl
-      cases hl.1
+      rename_i cell wt
+      have hun : CEv.untimed (.noise cell wt) = .noise cell wt := rfl
+      simp only [Option.map_some, hun] at hl
+      have hfst := congrArg Prod.fst (Option.some.inj hl)
+      simp only [recvLabel] at hfst
+      rw [hun] at hfst
+      cases hfst
   | glitch hfin hcpu hout hstarted hended =>
       rw [hc'] at hcpu
       cases hcpu
