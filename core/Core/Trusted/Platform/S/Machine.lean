@@ -87,14 +87,16 @@ def touchesWord (addr : Option Nat) (w : Nat) : Bool :=
 
 /-- The word a transient load of thread `k` at `addr` (none: a faulting division) takes from a source, if
     the core may forward one: under buffer sampling any stale entry, buffered store, register or key, a value
-    a party planted, the last quotient and remainder for a division, and any word memory holds now; otherwise a stale entry of a word it reads (unless a fence since bars it where `lfence` is a barrier), a store of its
-    own buffer it may bypass, zero, and (where speculation does not follow the code) any word and register. -/
+    a party planted, the last quotient and remainder for a division, and any word memory holds now; otherwise a stale entry of a word it reads (unless a fence since bars it where `lfence` is a barrier), a store of
+    its own buffer it may bypass, zero, and (where speculation does not follow the code) any word and register.
+    A buffered store is sampled from its thread dead or alive until the store has drained (a buffer exists
+    physically until then, and a trap keeps foreign buffers draining on); registers and flags only of a live thread. -/
 def SState.sampleOf (s : SState) (hw : SHw) (k : Nat) (addr : Option Nat) : Src → Option Nat
   | .stale i => (s.stale[i]?).bind fun e =>
       if hw.sampling = true ∨ (touchesWord addr (e.2.1 / 8) = true ∧ ¬ (hw.specBarrier = true ∧ k ∈ e.2.2.2))
       then some e.2.2.1 else none
   | .buf j p o => if hw.sampling = true ∨ j = k then
-      ((s.threads j).bind fun u => if u.done then none else u.buf.reverse[p]?).bind fun q =>
+      ((s.threads j).bind fun u => u.buf.reverse[p]?).bind fun q =>
         ((wordsOf q.addr q.bytes.length)[o]?).bind fun w =>
           if hw.sampling = true ∨ hw.doit = false ∨ touchesWord addr (w / 8) = true then
             some (read64 (q.apply s.mem) w) else none

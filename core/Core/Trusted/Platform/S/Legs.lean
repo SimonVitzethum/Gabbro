@@ -132,7 +132,7 @@ def DomainAtEnd (k : Nat) (t : Thread) (d : Nat) : Prop :=
     fault hit it in this start (as A's fresh cells, and no buffered store of another thread into the fresh
     range stands past its mapping); every region and mapping overlapping the durable region is that
     region, and its allocations keep kind, domain and a flowing label (`CrashScoped` as in A and B); no
-    mapping overlaps an earlier mapping of the same start; a region ends only by a holding thread
+    mapping overlaps an earlier mapping of the same start (S has no unmap: `mapped` only grows within a start and resets at a crash, and a revoke closes a window only, so even a fixed remap after a revoke overlaps the earlier mapping and is refused); a region ends only by a holding thread
     while live, a free needs the write right; and no step is a trap (a faulting division or split lock
     ends the program, unreachable for accepted programs: the checker decides divisor and alignment). -/
 def MemSafe : Prop :=
@@ -257,11 +257,14 @@ def InDurable (a : Nat) : Prop := ∃ b n, img.decl.durable = some (b, n) ∧ 8 
 /-- Erasure on S: at a domain leaving (buffer empty; after it, or in final state `s` at the trace's end,
     registers but `rsp` zero, flags dataless, `rsp`/quotient taints within the new level; secret words
     stored before overwritten with zero in happens-before, durably where applicable) and at a trap ending
-    every thread (likewise registers but `rsp`, flags, the trapping thread's buffer and the `rsp` and quotient taints at level zero, in `s` at the trace's end; other buffers survive a trap). -/
+    every thread (likewise registers but `rsp`, flags, the trapping thread's buffer and the `rsp` and quotient taints at level zero, in `s` at the trace's end; a trap keeps foreign buffers, which stay sampleable until
+    drained, so by the end state every buffer is drained and every secret word stored before the trap reads zero in memory, and in durable memory where it lies). -/
 def Erasure (s : SState) : Prop :=
   (∀ i k kt st, tr[i]? = some (st, SEv.trap kt) →
     (∀ t, tr.threadAt (i + 1) k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 ∧ (k = kt → t.buf = [])) ∧
     (∀ t, i + 1 = tr.length → s.threads k = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 ∧ (k = kt → t.buf = [])) ∧
+    (∀ j t, s.threads j = some t → t.buf = []) ∧
+    (∀ w k' a, w < i → StoresSecret tr img w k' a → ∀ x, a ≤ x → x < a + 8 → s.mem x = 0 ∧ (InDurable tr img x → s.durable x = 0)) ∧
     LFlows ((tr.taint img (i + 1)).reg k .rsp) 0 ∧ LFlows (tr.taint img (i + 1)).quot 0) ∧
   ∀ i k d', tr.thread i = some k → tr.op img i = some (.switchDomain d') →
     (∀ t, tr.threadAt i k = some t → t.buf = []) ∧

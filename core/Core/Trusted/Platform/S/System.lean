@@ -175,22 +175,14 @@ def SysRun (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : N
       rank e.1 i < rank e.2.2.1 j
 
 /-- The session steps `ss` (direction, question) walk the transitions `ts` (state, direction, question, next
-    state) from state `s`. -/
-def sessionWalk (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Bool × Nat) → Bool
-  | _, [] => true
-  | s, (d, q) :: rest =>
-    match ts.find? fun t => t.1 == s && t.2.1 == d && t.2.2.1 == q with
-    | some t => sessionWalk ts t.2.2.2 rest
-    | none => false
-
-/-- The session steps walk `ts` from state `s`, starting again from state `0` at every crash (`none`). -/
-def sessionWalkStarts (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Option (Bool × Nat)) → Bool
-  | _, [] => true
-  | _, none :: rest => sessionWalkStarts ts 0 rest
-  | s, some (d, q) :: rest =>
-    match ts.find? fun t => t.1 == s && t.2.1 == d && t.2.2.1 == q with
-    | some t => sessionWalkStarts ts t.2.2.2 rest
-    | none => false
+    state) from state `s`, starting again from state `0` at every crash (`none`): existential, as `WalksStarts`
+    in A and B, so a state and question with several transitions may continue by any of them. -/
+inductive SessionWalksStarts (ts : List (Nat × Bool × Nat × Nat)) : Nat → List (Option (Bool × Nat)) → Prop where
+  | nil (s : Nat) : SessionWalksStarts ts s []
+  | crash {s : Nat} {rest : List (Option (Bool × Nat))} :
+      SessionWalksStarts ts 0 rest → SessionWalksStarts ts s (none :: rest)
+  | step {s : Nat} {d : Bool} {q s' : Nat} {rest : List (Option (Bool × Nat))} :
+      (s, d, q, s') ∈ ts → SessionWalksStarts ts s' rest → SessionWalksStarts ts s (some (d, q) :: rest)
 
 open Classical in
 /-- The session steps of the end `e`, segmented at the crashes that restart a session: its own program's
@@ -297,7 +289,7 @@ def FairSysS (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n :
 def SystemKept (imgs : Nat → SImage) (oss : Nat → Os) (hws : Nat → SHw) (n : Nat) (w : List SLink) : Prop :=
   ((∀ l ∈ w, DualLink imgs l) → ∀ trs dlv, SysRun imgs oss hws n w trs dlv →
     (∀ l ∈ w, ∀ e ∈ l.ends, ∀ q side ts, (imgs e.1).decl.session e.2.1 = some (q, side, ts) →
-      sessionWalkStarts ts 0 (endViewSegS imgs trs dlv e side) = true) ∧
+      SessionWalksStarts ts 0 (endViewSegS imgs trs dlv e side)) ∧
     ((∀ k (i : Nat) (s : SState), (trs k)[i]? ≠ some (s, SEv.crash)) →
     (CallersBelow imgs w → ∀ k t th s, k < n → SRun (imgs k) (oss k) (hws k) (SState.start (oss k)) (trs k) s →
       s.threads t = some th → th.done = false →

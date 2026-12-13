@@ -47,9 +47,10 @@ def Wiring.out (w : Wiring) (k : Nat) : List Wire :=
   w.filterMap (fun l => if l.a = k then some ⟨l.ch₁, l.b, l.c₂, l.q₂⟩ else none) ++
     w.filterMap fun l => if l.b = k then some ⟨l.ch₂, l.a, l.c₁, l.q₁⟩ else none
 
-/-- The question `q` of program `k` is fed by a link from `k'`, at whichever context (successors included). -/
+/-- The question `q` of program `k` is fed by a link from `k'` to context `c`: `deliver` addresses only
+    the wire's `dst`, so a wire to another context feeds no question of `c`. -/
 def Wiring.Feeds (w : Wiring) (k' k : Nat) (c : Ctx) (q : Nat) : Prop :=
-  ∃ x ∈ w.out k', x.prog = k ∧ x.qid = q
+  ∃ x ∈ w.out k', x.prog = k ∧ x.dst = c ∧ x.qid = q
 
 /-- The message a step of a program delivers over its wires `ws`: a send on a linked channel, readdressed. -/
 def deliver (ws : List Wire) : Option CEv → Option (Nat × Ctx × Msg)
@@ -85,11 +86,13 @@ inductive SysStep (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → H
   | wait {u : Nat → CSys} : SysStep codes decls hws n w u (fun _ => none) u
 
 /-- Context `c` of program `k` waits for a linked message from program `k'`: it has started and its next instruction takes a
-    question fed by a link from `k'` that has no message it has not taken yet (none at all, or only the one it
-    took last, as A's `Waiting`), in any round of the session. -/
+    question a link from `k'` feeds to `c` (`Feeds`, context-exact, as `deliver` addresses only `dst`), or to a
+    context that spawned `c` in this start (`spawner`), which polls the same question in its place; in either case with no
+    message it has not taken yet (none at all, or only the one it took last, as A's `Waiting`), in any round of the session. -/
 def WaitsOn (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c : Ctx) : Prop :=
   ∃ m q, u.ref.started c = true ∧ code.instr (u.ctl c).pc = some (.take m q) ∧ (newestReceived u.ref c ((u.ctl c).reg q) = none ∨
-    (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) ∧ w.Feeds k' k c ((u.ctl c).reg q)
+    (u.ctl c).msg m = newestReceived u.ref c ((u.ctl c).reg q)) ∧ (w.Feeds k' k c ((u.ctl c).reg q) ∨
+    ∃ x ∈ w.out k', x.prog = k ∧ x.qid = (u.ctl c).reg q ∧ u.ref.spawner c = some x.dst)
 
 /-- From step `t₀` on, context `c` of program `k` waits for ever for a linked message from program `k'`: no
     message from `k'` reaches it any more, and, since a take never blocks and a waiting context polls, it comes

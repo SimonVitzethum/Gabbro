@@ -380,6 +380,88 @@ theorem trap_erfuellbar : ∃ s s', SStep (fun a => if a = 0 then some (.div .ra
       show (if r = .rsp then u.reg r else 0) = 0
       rw [if_neg hr]
 
+/-- Satisfiable: a dead thread's buffered store is sampleable until it has drained, and a live thread's is too. -/
+theorem sampleBufDead_erfuellbar : ∃ (s : SState) (hw : SHw),
+    (s.sampleOf hw 0 none (.buf 0 0 0)).isSome = true ∧
+    ∃ t, s.threads 0 = some t ∧ t.done = true ∧ t.buf ≠ [] := by
+  refine ⟨{ SState.start genericOs with threads := fun j => if j = 0 then
+      some { Thread.start genericOs.startRegs genericOs.startFlags with done := true, buf := [⟨0, [7]⟩] }
+      else none }, { shwZero with sampling := true }, by decide, _, rfl, rfl, ?_⟩
+  intro h
+  cases h
+
+/-- Satisfiable: a session walk on S is existential: from state `0` the second of two transitions on the
+    same question may continue the walk, and a crash marker restarts it from `0`. -/
+theorem sessionWalksStarts_erfuellbar :
+    SessionWalksStarts [(0, false, 0, 1), (0, false, 0, 2)] 0 [none, some (false, 0)] ∧
+    SessionWalksStarts [(0, false, 0, 1), (0, false, 0, 2)] 0 [some (false, 0)] :=
+  ⟨.crash (.step (by decide) (.nil 2)), .step (by decide) (.nil 1)⟩
+
+/-- Satisfiable: `Erasure` holds on a one-step trap trace from the start state: the trap drains the only
+    thread's buffer, every buffer is empty in the end state, no secret was stored before the trap, and the
+    `rsp` and quotient taints after it are zero. -/
+theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
+    SStep (fun a => if a = 0 then some (.div .rax) else none) genericOs shwZero s (.trap 0) s' ∧
+    Erasure [(s, SEv.trap 0)] witImg s' := by
+  refine ⟨SState.start genericOs, _, SStep.trap rfl rfl rfl rfl (fun h => h.1 rfl), ⟨?_, ?_⟩⟩
+  · intro i k kt st htr
+    cases i with
+    | succ n =>
+      rw [List.getElem?_cons_succ, List.getElem?_nil] at htr
+      cases htr
+    | zero =>
+      cases htr
+      refine ⟨?_, ?_, ?_, ?_, rfl, rfl⟩
+      · intro t ht
+        cases ht
+      · intro t _ ht
+        change ((SState.start genericOs).threads k).map (fun u => { u with done := true,
+          buf := if k = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0,
+          flags := cmpFlags 0 0 }) = some t at ht
+        cases h : (SState.start genericOs).threads k with
+        | none => rw [h] at ht; cases ht
+        | some u =>
+          have hk0 : k = 0 := by
+            by_contra hk0
+            change (if k = 0 then some (Thread.start genericOs.startRegs genericOs.startFlags)
+              else none) = some u at h
+            rw [if_neg hk0] at h; cases h
+          rw [h, Option.map_some] at ht
+          injection ht with ht'
+          rw [← ht']
+          refine ⟨?_, rfl, fun _ => ?_⟩
+          · intro r hr
+            show (if r = .rsp then u.reg r else 0) = 0
+            rw [if_neg hr]
+          · show (if k = 0 then ([] : List Pending) else u.buf) = []
+            rw [if_pos hk0]
+      · intro j t ht
+        change ((SState.start genericOs).threads j).map (fun u => { u with done := true,
+          buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0,
+          flags := cmpFlags 0 0 }) = some t at ht
+        cases h : (SState.start genericOs).threads j with
+        | none => rw [h] at ht; cases ht
+        | some u =>
+          have hj0 : j = 0 := by
+            by_contra hj0
+            change (if j = 0 then some (Thread.start genericOs.startRegs genericOs.startFlags)
+              else none) = some u at h
+            rw [if_neg hj0] at h; cases h
+          rw [h, Option.map_some] at ht
+          injection ht with ht'
+          rw [← ht']
+          show (if j = 0 then ([] : List Pending) else u.buf) = []
+          rw [if_pos hj0]
+      · intro w _ _ hw
+        exact absurd hw (Nat.not_lt_zero w)
+  · intro i k d' hthread hop
+    cases i with
+    | succ n => cases hthread
+    | zero =>
+      have hop0 : ([(SState.start genericOs, SEv.trap 0)]).op witImg 0 = none := rfl
+      rw [hop0] at hop
+      cases hop
+
 /-- Satisfiable: a locked instruction crossing a cache line traps (`SStep.splitTrap`, step `.trap 0`). -/
 theorem splitTrap_erfuellbar : ∃ s s', SStep
     (fun a => if a = 0 then some (.xchg ⟨.rax, 60⟩ .rax) else none) genericOs shwZero s (.trap 0) s' := by

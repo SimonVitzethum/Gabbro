@@ -82,6 +82,34 @@ theorem dualSessions_erfuellbar :
     · exact absurd hp (by decide)
     · exact ⟨rfl, rfl⟩
 
+/-- A wire feeds its question only at its own `dst`: the other context of the same program is not fed. -/
+theorem feeds_dst_refutable : ¬ Wiring.Feeds [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 1 1 0 := by
+  rintro ⟨x, hx, -, hdst, -⟩
+  have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 = [⟨0, 1, 0, 0⟩] := rfl
+  rw [ho, List.mem_singleton] at hx
+  subst hx
+  exact absurd hdst (by decide)
+
+/-- Satisfiable: a context waits on the question a wire feeds to it (`dst` itself), with nothing new to take. -/
+theorem waitsOn_erfuellbar : ∃ (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c : Ctx),
+    WaitsOn w code k k' u c := by
+  have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 = [⟨0, 1, 0, 0⟩] := rfl
+  refine ⟨[⟨0, 1, 0, 0, 0, 0, 0, 0⟩], { instr := fun _ => some (.take 0 0), entry := fun _ => 0 }, 1, 0,
+    { ref := { State.empty (fun _ => 0) with started := fun _ => true },
+      ctl := fun _ => Ctl.init { instr := fun _ => some (.take 0 0), entry := fun _ => 0 } 0,
+      uarch := fun _ => 0, timeline := [] }, 0, ?_⟩
+  exact ⟨0, 0, rfl, rfl, Or.inl rfl, Or.inl ⟨⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self _ _, rfl, rfl, rfl⟩⟩
+
+/-- Satisfiable: a context the wire's `dst` spawned in this start polls the same question and waits on it. -/
+theorem waitsOnSpawn_erfuellbar : ∃ (w : Wiring) (code : Code) (k k' : Nat) (u : CSys) (c : Ctx),
+    WaitsOn w code k k' u c := by
+  have ho : Wiring.out [⟨0, 1, 0, 0, 0, 0, 0, 0⟩] 0 = [⟨0, 1, 0, 0⟩] := rfl
+  refine ⟨[⟨0, 1, 0, 0, 0, 0, 0, 0⟩], { instr := fun _ => some (.take 0 0), entry := fun _ => 0 }, 1, 0,
+    { ref := { State.empty (fun _ => 0) with started := fun _ => true, spawner := fun _ => some 0 },
+      ctl := fun _ => Ctl.init { instr := fun _ => some (.take 0 0), entry := fun _ => 0 } 1,
+      uarch := fun _ => 0, timeline := [] }, 1, ?_⟩
+  exact ⟨0, 0, rfl, rfl, Or.inl rfl, Or.inr ⟨⟨0, 1, 0, 0⟩, by rw [ho]; exact List.mem_cons_self _ _, rfl, rfl, rfl⟩⟩
+
 /-- A message the session does not allow breaks the walk: side `true` may not speak first. -/
 theorem walksSession_refutable : walksSession [(0, false, 0, 1)] 0 [(true, 0)] = false := rfl
 
@@ -98,10 +126,10 @@ theorem systemKept_unlinked (codes : Nat → Code) (decls : Nat → Decl) (hws :
   · obtain ⟨t₀, g, hg, h⟩ := hex
     obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
     obtain ⟨_, _, hst⟩ := h p hp
-    obtain ⟨_, _, _, _, _, _, _, x, hx, _⟩ := hst.2 t₀ (Nat.le_refl _)
-    cases hx
+    obtain ⟨_, _, _, _, _, _, _, hfeed⟩ := hst.2 t₀ (Nat.le_refl _)
+    rcases hfeed with ⟨x, hx, _⟩ | ⟨x, hx, _⟩ <;> cases hx
   · obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
-    obtain ⟨_, _, _, _, _, _, _, _, x, hx, _⟩ := hwait p hp
-    cases hx
+    obtain ⟨_, _, _, _, _, _, _, _, hfeed⟩ := hwait p hp
+    rcases hfeed with ⟨x, hx, _⟩ | ⟨x, hx, _⟩ <;> cases hx
 
 end Gabbro.Core.Ref
