@@ -272,7 +272,7 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
       simp only [SEv.exec.injEq] at hinj
       exact hinj
     obtain ⟨rfl, rfl⟩ := hkr
-    interval_cases i
+    interval_cases rip
     · change (some (SInstr.movRI .rax 0)) = some (.mac d kr a) at hcode; cases hcode
     · change (some (SInstr.movRI .rax 0)) = some (.mac d kr a) at hcode; cases hcode
     · change (some (SInstr.movRI .rax 0)) = some (.mac d kr a) at hcode; cases hcode
@@ -307,12 +307,12 @@ theorem cryptoHygiene_wrap_erfuellbar : ∃ img tr, CryptoHygiene tr img ∧
       simp only [SEv.exec.injEq] at hinj
       exact hinj
     obtain ⟨rfl, rfl⟩ := hkr
-    have ht_eq : t = { witWrapThread with rip := j } := by
+    have ht_eq : t = { witWrapThread with rip := rip } := by
       rw [hsj] at ht
-      change (some { witWrapThread with rip := j }) = some t at ht
+      change (some { witWrapThread with rip := rip }) = some t at ht
       exact (Option.some.inj ht).symm
     subst ht_eq
-    interval_cases j
+    interval_cases rip
     · rcases hread with ⟨d, hc⟩ | ⟨r, hc⟩ | ⟨r, hc⟩
       · change (some (SInstr.store ⟨.rbx, 0⟩ .rax)) = _ at hc; cases hc
       · change (some (SInstr.store ⟨.rbx, 0⟩ .rax)) = _ at hc; cases hc
