@@ -129,7 +129,7 @@ def shapeOf (decl : Decl) : Ev → Ev
   | e => if decl.outside e.ctx = true then e else .mark e.ctx (e.ctorIdx + 1)
 
 /-- The time each message was sent at, in order, as `timeAt` times it: in the sender domain's elapsed time when partitioned, else the wall time. -/
-def Execution.sendTimes (x : Execution) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) : List Nat :=
+noncomputable def Execution.sendTimes (x : Execution) (wall : List (Ctx × Nat) → Nat) (isolated : Nat → Bool) : List Nat :=
   (List.range x.size).filterMap fun i => match x.event i with
     | some (.send c ..) =>
       let m := (((List.range x.size).filter fun j => i ≤ j ∧ ((x.event j).bind Ev.tickOf).any fun p => p.1 = c).head?.map (· + 1)).getD i
