@@ -105,6 +105,36 @@ theorem advB_match (v w : Nat) {h h' : List Execution} (hr : ReachedB (probDecl 
   · rw [advB_new v hr] at hp; cases hp
   · rw [advB_new v hr, advB_new w hr']; rfl
 
+/-- A write of `7` to location `0` by context `0`. -/
+def shiftWrite : Ev := .access ⟨0, 0, true⟩ ⟨0, .write, 0, .rlx, 7, none, 0, 0⟩ none 0
+
+/-- A read of `7` at location `0` reading from a write at index `0`. -/
+def shiftRead0 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 0, 0, 0⟩ none 0
+
+/-- The same read, reading from the write at index `1` after one invisible tick. -/
+def shiftRead1 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 1, 0, 0⟩ none 0
+
+/-- Two reads of the same value from the same write are the same choice at level `0` although an
+    invisible tick shifts every event index between them: `PickMatchB` compares the values read, not
+    the indices `rf`. -/
+theorem pickMatchB_shiftedRf_erfuellbar :
+    PickMatchB (probDecl []) 0
+        (Execution.ofList [shiftWrite, shiftRead0] (fun _ => 0))
+        (Execution.ofList [.tick 0 5, shiftWrite, shiftRead1] (fun _ => 0))
+        (some shiftRead0) (some shiftRead1) ∧
+      (some shiftRead0).bind readValueB = some 7 ∧ (some shiftRead1).bind readValueB = some 7 ∧
+      ((some shiftRead0).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) ≠
+        ((some shiftRead1).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) := by
+  refine ⟨?_, rfl, rfl, ?_⟩
+  · refine ⟨rfl, fun p q hp => by cases hp, fun p q hp hq => (Option.some.inj hp).symm.trans (Option.some.inj hq),
+      fun p q hp => by cases hp, fun p q hp => by cases hp, rfl, ?_⟩
+    intro hn _
+    have hact : (some shiftRead0).bind (progCtx (probDecl [])) = some 0 := rfl
+    rw [hact] at hn
+    cases hn
+  · intro h
+    exact absurd h (by decide)
+
 open Classical in
 theorem advB_prob (v : Nat) (P : List Execution → Prop) :
     probB (probDecl []) (fun _ => 0) (advB v) P 1 = if P ([] ++ [advB v []]) then 1 else 0 := by
