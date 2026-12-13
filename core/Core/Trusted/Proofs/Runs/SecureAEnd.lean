@@ -1,6 +1,9 @@
 module
 
 public import Core.Trusted.Proofs.Runs.SecureAEndEnabled
+public import Core.Trusted.Proofs.Runs.SecureAEndEvents
+public import Core.Trusted.Proofs.Runs.SecureAEndTail
+public import Core.Trusted.Proofs.Runs.SecureAEndObs
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.FinCases
 
@@ -9,124 +12,6 @@ import Mathlib.Tactic.FinCases
 namespace Gabbro.Core.Ref
 
 open Gabbro.Core.Axiomatic
-
-/-- The events of the ending secret run, read as B reads them. -/
-theorem aReadEndS_events :
-    AB.readRun (State.empty (fun _ => 0) none) [] (emitted CEv.emit (aTrEndS.map Prod.fst)) =
-      [.ask 0 0, .tick 0 1, .touch 0 0 0, .recv 0 ⟨0, 1, 1⟩, .tick 0 1, .touch 0 0 0, .tick 0 1,
-        .touch 0 0 0, .tick 0 1, .touch 0 0 0, .tick 0 96, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none,
-        .tick 0 1, .touch 0 0 0, .endCtx 0, .tick 0 1, .touch 0 0 0] := by
-  have h6 : ((aSU6.ctl 0).atJoin aCode).ctlLab = 0 := by
-    have he0 : aCode.entry 0 = 0 := rfl
-    have hd89 : ((some 9 : Option Nat) != some 8) = true := rfl
-    have hd99 : ((some 9 : Option Nat) != some 9) = false := rfl
-    simp only [aSU6, aSU5, aSU4, aSU3, aSU2, aSU1, aU0, aCtlFun, aCtlF, aPreset, Ctl.init,
-      Ctl.atJoin, Ctl.branched, Ctl.set, Ctl.next, upd, List.filter_cons, List.filter_nil,
-      joinAt_aCode_3, bne_self_eq_false, Bool.false_eq_true, if_false, Ctl.ctlLab, List.foldl_cons, List.foldl_nil,
-      eq_self_iff_true, if_true, he0, Nat.reduceAdd, hd89, hd99]
-  unfold aTrEndS aTrS
-  rw [h6]
-  rfl
-
-/-- The events of the ending zeroed run. -/
-theorem aReadEndZ_events :
-    AB.readRun (State.empty (fun _ => 0) none) [] (emitted CEv.emit (aTrEndZ.map Prod.fst)) =
-      [.ask 0 0, .tick 0 1, .touch 0 0 0, .recv 0 ⟨0, 1, 0⟩, .tick 0 1, .touch 0 0 0, .tick 0 1,
-        .touch 0 0 0, .tick 0 1, .touch 0 0 0, .tick 0 40, .touch 0 0 0, .tick 0 30, .touch 0 0 0,
-        .tick 0 26, .touch 0 0 0, .tick 0 0, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none, .tick 0 1,
-        .touch 0 0 0, .endCtx 0, .tick 0 1, .touch 0 0 0] := by
-  have h9 : ((aZU9.ctl 0).atJoin aCode).ctlLab = 0 := by
-    have he0 : aCode.entry 0 = 0 := rfl
-    have hd49 : ((some 9 : Option Nat) != some 4) = true := rfl
-    have hd59 : ((some 9 : Option Nat) != some 5) = true := rfl
-    have hd69 : ((some 9 : Option Nat) != some 6) = true := rfl
-    have hd79 : ((some 9 : Option Nat) != some 7) = true := rfl
-    have hd89 : ((some 9 : Option Nat) != some 8) = true := rfl
-    have hd99 : ((some 9 : Option Nat) != some 9) = false := rfl
-    simp only [aZU9, aZU8, aZU7, aZU6, aZU5, aZU4, aZU3, aZU2, aZU1, aU0, aCtlFun, aCtlF, aPreset,
-      Ctl.init, Ctl.atJoin, Ctl.branched, Ctl.set, Ctl.next, upd, List.filter_cons, List.filter_nil,
-      joinAt_aCode_3, bne_self_eq_false, Bool.false_eq_true, if_false, Ctl.ctlLab, List.foldl_cons, List.foldl_nil,
-      eq_self_iff_true, if_true, he0, Nat.reduceAdd, hd49, hd59, hd69, hd79, hd89, hd99]
-  unfold aTrEndZ aTrZ
-  rw [h9]
-  rfl
-
-/-- No timed input at level `0` in the ending secret run. -/
-theorem aReadEndS_lowInputs :
-    (aReadOf aTrEndS).lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 = [] := by
-  unfold aReadOf
-  rw [aReadEndS_events]
-  rfl
-
-/-- No timed input at level `0` in the ending zeroed run. -/
-theorem aReadEndZ_lowInputs :
-    (aReadOf aTrEndZ).lowInputs declIso.outside hwEnd.wall hwEnd.isolated 0 = [] := by
-  unfold aReadOf
-  rw [aReadEndZ_events]
-  rfl
-
-/-- The timed observations of the ending secret run at level `0`: the question at `1`, the send at `101`
-    and the end at `102`, all at wall times. -/
-theorem aReadEndS_lowOutputs :
-    (aReadOf aTrEndS).lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release
-        declIso.level hwEnd.isolated 0 =
-      [(Gabbro.Core.Axiomatic.Obs.asked 0 0, 1), (Gabbro.Core.Axiomatic.Obs.sent 0 0 0 0, 101),
-        (Gabbro.Core.Axiomatic.Obs.ctxEnded 0, 102)] := by
-  unfold aReadOf
-  rw [aReadEndS_events]
-  rfl
-
-/-- The same timed observations of the ending zeroed run. -/
-theorem aReadEndZ_lowOutputs :
-    (aReadOf aTrEndZ).lowOutputs hwEnd declIso.outside hwEnd.confined declIso.clearance declIso.release
-        declIso.level hwEnd.isolated 0 =
-      [(Gabbro.Core.Axiomatic.Obs.asked 0 0, 1), (Gabbro.Core.Axiomatic.Obs.sent 0 0 0 0, 101),
-        (Gabbro.Core.Axiomatic.Obs.ctxEnded 0, 102)] := by
-  unfold aReadOf
-  rw [aReadEndZ_events]
-  rfl
-
-/-- The zeroed ending run has zero secrets at level `0`. -/
-theorem aReadEndZ_secretsZero : (aReadOf aTrEndZ).SecretsZero declIso.outside 0 := by
-  refine ⟨?_, ?_⟩
-  · intro i c m hi _
-    unfold aReadOf at hi
-    rw [aReadEndZ_events] at hi
-    obtain ⟨hlt, _⟩ := List.getElem?_eq_some_iff.mp hi
-    have hlt24 : i < 24 := hlt
-    interval_cases i <;> cases hi <;> rfl
-  · intro i h e a d _ hout
-    exact (Bool.false_ne_true hout).elim
-
-/-- No transient start or register fault in the ending secret run. -/
-theorem aTrEndS_noise : noiseOf aTrEndS = [] := rfl
-
-/-- No transient start or register fault in the ending zeroed run. -/
-theorem aTrEndZ_noise : noiseOf aTrEndZ = [] := rfl
-
-/-- The shared timing cells never change in the ending secret run. -/
-theorem aSharedSeenEndS : sharedSeen hwEnd aTrEndS = [(fun _ => none, 1)] := by
-  unfold sharedSeen
-  show changesOf [(sharedView hwEnd aSU1, hwEnd.wall aSU1.wallTimeline),
-    (sharedView hwEnd aSU2, hwEnd.wall aSU2.wallTimeline), (sharedView hwEnd aSU3, hwEnd.wall aSU3.wallTimeline),
-    (sharedView hwEnd aSU4, hwEnd.wall aSU4.wallTimeline), (sharedView hwEnd aSU5, hwEnd.wall aSU5.wallTimeline),
-    (sharedView hwEnd aSU6, hwEnd.wall aSU6.wallTimeline), (sharedView hwEnd aSU7, hwEnd.wall aSU7.wallTimeline),
-    (sharedView hwEnd aEndS, hwEnd.wall aEndS.wallTimeline)] = [(fun _ => none, 1)]
-  rw [changesOf_const_head _ _ (fun x hx => by fin_cases hx <;> rfl)]
-  rfl
-
-/-- The same in the ending zeroed run. -/
-theorem aSharedSeenEndZ : sharedSeen hwEnd aTrEndZ = [(fun _ => none, 1)] := by
-  unfold sharedSeen
-  show changesOf [(sharedView hwEnd aZU1, hwEnd.wall aZU1.wallTimeline),
-    (sharedView hwEnd aZU2, hwEnd.wall aZU2.wallTimeline), (sharedView hwEnd aZU3, hwEnd.wall aZU3.wallTimeline),
-    (sharedView hwEnd aZU4, hwEnd.wall aZU4.wallTimeline), (sharedView hwEnd aZU5, hwEnd.wall aZU5.wallTimeline),
-    (sharedView hwEnd aZU6, hwEnd.wall aZU6.wallTimeline), (sharedView hwEnd aZU7, hwEnd.wall aZU7.wallTimeline),
-    (sharedView hwEnd aZU8, hwEnd.wall aZU8.wallTimeline), (sharedView hwEnd aZU9, hwEnd.wall aZU9.wallTimeline),
-    (sharedView hwEnd aZU10, hwEnd.wall aZU10.wallTimeline), (sharedView hwEnd aEndZ, hwEnd.wall aEndZ.wallTimeline)] =
-      [(fun _ => none, 1)]
-  rw [changesOf_const_head _ _ (fun x hx => by fin_cases hx <;> rfl)]
-  rfl
 
 /-- The ending secret run is final. -/
 theorem codeFinal_endS : CodeFinal declIso aEndS := by
@@ -164,37 +49,6 @@ theorem trace_append_suffix {Sys Ev : Type} {step : Sys → Option Ev → Sys �
         rw [hcons]
         exact ih htr hsuf'
 
-/-- From a final state of `aEndCode` under `hwEnd` no step is possible: acting and transient contexts
-    are ended, noise needs a non-final run, a fault or a crash the hardware does not have, and every
-    other outside step is by a party the declarations do not have or to a context that is not started. -/
-theorem trace_final_nil {u : CSys} (hfin : CodeFinal declIso u) :
-    ∀ suf, Trace (CStep aEndCode declIso hwEnd) u suf → suf = [] := by
-  intro suf htr
-  cases htr with
-  | nil => rfl
-  | cons hstep _ =>
-    exfalso
-    cases hstep with
-    | act _ hout hstart hend _ _ =>
-      have hend' := hfin _ hstart hout
-      rw [hend] at hend'
-      cases hend'
-    | env hcond ho =>
-      rcases hcond with h | h
-      · exact h hfin
-      · subst h
-        simp only [hwEnd, hwIso, aHw, hwZero] at ho
-        cases ho
-    | spec _ hout hstart hend _ _ _ =>
-      have hend' := hfin _ hstart hout
-      rw [hend] at hend'
-      cases hend'
-    | noise hfin' _ => exact hfin' hfin
-    | glitch _ _ hout hstart hend =>
-      have hend' := hfin _ hstart hout
-      rw [hend] at hend'
-      cases hend'
-
 /-- The last state of the ending secret run is its stopped state. -/
 theorem lastState_aTrEndS_end : (aTrEndS.getLast?.map Prod.snd).getD aU0 = aEndS := by
   have h := lastState_aTrEndS 8 (by omega)
@@ -206,7 +60,8 @@ theorem lastState_aTrEndZ_end : (aTrEndZ.getLast?.map Prod.snd).getD aU0 = aEndZ
   rwa [List.take_of_length_le (Nat.le_refl 11)] at h
 
 /-- The premises of `SecureA` hold of the ending pair, with both extension clauses: every extension of
-    either run is the run itself, since its last state is final and the hardware has no crashes. -/
+    either run past its end consists of answers arriving (payloads matched at `0`, which level `0`
+    cannot see), since its last state is final and the hardware has no crashes. -/
 theorem secureAEnd_extension_erfuellbar :
     ∃ tr tr', Trace (CStep aEndCode declIso hwEnd) aU0 tr ∧ Trace (CStep aEndCode declIso hwEnd) aU0 tr' ∧
       (aReadOf tr').SecretsZero declIso.outside 0 ∧
@@ -251,27 +106,243 @@ theorem secureAEnd_extension_erfuellbar :
     have hsuf : Trace (CStep aEndCode declIso hwEnd) aEndS suf := by
       have h := trace_append_suffix endTraceS hztr
       rwa [lastState_aTrEndS_end] at h
-    have hsufnil : suf = [] := trace_final_nil codeFinal_endS suf hsuf
-    subst hsufnil
-    refine ⟨aTrEndZ, endTraceZ, ⟨[], rfl⟩, aReadEndZ_secretsZero,
-      by rw [List.append_nil, aReadEndZ_lowInputs, aReadEndS_lowInputs],
-      by rw [List.append_nil, aTrEndZ_noise, aTrEndS_noise],
-      by rw [List.append_nil, aReadEndZ_lowOutputs, aReadEndS_lowOutputs],
-      by rw [List.append_nil, aSharedSeenEndZ, aSharedSeenEndS],
-      by rw [List.append_nil, aEnabledChangesEndZ, aEnabledChangesEndS]⟩
+    have hclass := trace_final_classify hsuf codeFinal_endS
+    have hstartSZ : aEndZ.ref.started = aEndS.ref.started := by
+      funext c
+      cases c with
+      | zero => rfl
+      | succ n => rfl
+    obtain ⟨suf', hsuf'tr, hsuf'prop, -⟩ :=
+      trace_final_replay hsuf codeFinal_endS codeFinal_endZ hstartSZ
+    have hsec : (aReadOf (aTrEndZ ++ suf')).SecretsZero declIso.outside 0 := by
+      obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndZ) (suf := suf')
+        (P := fun m => m.label = 1 ∧ m.payload = 0) (fun p hp => by
+          obtain ⟨c, m, h1, h2, h3, -⟩ := hsuf'prop p hp
+          exact ⟨c, m, h1, h2, h3⟩)
+      rw [hEv, aReadEndZ_events]
+      apply secretsZero_ofList_append_recv
+      · intro e he
+        fin_cases he <;> first | exact True.intro | exact ⟨rfl, rfl⟩
+      · intro e he
+        obtain ⟨c, m, rfl, hlabel, hpayload⟩ := hE' e he
+        exact ⟨c, AB.toMessage m, rfl, hlabel, hpayload⟩
+    have hlowZ : (aReadOf (aTrEndZ ++ suf')).lowInputs declIso.outside hwEnd.wall
+        hwEnd.isolated 0 = [] := by
+      obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndZ) (suf := suf')
+        (P := fun m => m.label = 1) (fun p hp => by
+          obtain ⟨c, m, h1, h2, -⟩ := hsuf'prop p hp
+          exact ⟨c, m, h1, h2⟩)
+      rw [hEv, aReadEndZ_events]
+      apply lowInputs_ofList_append_recv
+      · intro e he
+        fin_cases he <;> first | exact True.intro | rfl
+      · intro e he
+        obtain ⟨c, m, rfl, hlabel⟩ := hE' e he
+        exact ⟨c, AB.toMessage m, rfl, hlabel⟩
+    have hlowS : (aReadOf (aTrEndS ++ suf)).lowInputs declIso.outside hwEnd.wall
+        hwEnd.isolated 0 = [] := by
+      obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndS) (suf := suf)
+        (P := fun m => m.label = 1) (fun p hp => by
+          obtain ⟨c, m, h1, h2, -⟩ := hclass p hp
+          exact ⟨c, m, h1, h2⟩)
+      rw [hEv, aReadEndS_events]
+      apply lowInputs_ofList_append_recv
+      · intro e he
+        fin_cases he <;> first | exact True.intro | rfl
+      · intro e he
+        obtain ⟨c, m, rfl, hlabel⟩ := hE' e he
+        exact ⟨c, AB.toMessage m, rfl, hlabel⟩
+    have houtZ : (aReadOf (aTrEndZ ++ suf')).lowOutputs hwEnd declIso.outside hwEnd.confined
+          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 =
+        (aReadOf aTrEndZ).lowOutputs hwEnd declIso.outside hwEnd.confined
+          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 := by
+      obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndZ) (suf := suf')
+        (P := fun m => m.label = 1) (fun p hp => by
+          obtain ⟨c, m, h1, h2, -⟩ := hsuf'prop p hp
+          exact ⟨c, m, h1, h2⟩)
+      have hpre : aReadOf aTrEndZ =
+          Execution.ofList [Ev.ask 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 1, 0⟩,
+            Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1,
+            Ev.touch 0 0 0, Ev.tick 0 40, Ev.touch 0 0 0, Ev.tick 0 30, Ev.touch 0 0 0,
+            Ev.tick 0 26, Ev.touch 0 0 0, Ev.tick 0 0, Ev.touch 0 0 0,
+            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.touch 0 0 0, Ev.endCtx 0,
+            Ev.tick 0 1, Ev.touch 0 0 0] (fun _ => 0) none := by
+        unfold aReadOf
+        rw [aReadEndZ_events]
+      rw [hEv, aReadEndZ_events, hpre]
+      apply lowOutputs_ofList_append_recv
+      · intro e he
+        fin_cases he <;> exact True.intro
+      · intro e he
+        obtain ⟨c, m, rfl, hlabel⟩ := hE' e he
+        exact ⟨c, AB.toMessage m, rfl, hlabel⟩
+    have houtS : (aReadOf (aTrEndS ++ suf)).lowOutputs hwEnd declIso.outside hwEnd.confined
+          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 =
+        (aReadOf aTrEndS).lowOutputs hwEnd declIso.outside hwEnd.confined
+          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 := by
+      obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndS) (suf := suf)
+        (P := fun m => m.label = 1) (fun p hp => by
+          obtain ⟨c, m, h1, h2, -⟩ := hclass p hp
+          exact ⟨c, m, h1, h2⟩)
+      have hpre : aReadOf aTrEndS =
+          Execution.ofList [Ev.ask 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 1, 1⟩,
+            Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1,
+            Ev.touch 0 0 0, Ev.tick 0 96, Ev.touch 0 0 0,
+            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.touch 0 0 0, Ev.endCtx 0,
+            Ev.tick 0 1, Ev.touch 0 0 0] (fun _ => 0) none := by
+        unfold aReadOf
+        rw [aReadEndS_events]
+      rw [hEv, aReadEndS_events, hpre]
+      apply lowOutputs_ofList_append_recv
+      · intro e he
+        fin_cases he <;> exact True.intro
+      · intro e he
+        obtain ⟨c, m, rfl, hlabel⟩ := hE' e he
+        exact ⟨c, AB.toMessage m, rfl, hlabel⟩
+    have hshS : sharedSeen hwEnd (aTrEndS ++ suf) = [(fun _ => none, 1)] :=
+      sharedSeen_append_recv rfl
+    have hshZ : sharedSeen hwEnd (aTrEndZ ++ suf') = [(fun _ => none, 1)] :=
+      sharedSeen_append_recv rfl
+    have henS : enabledChanges aEndCode declIso hwEnd aU0 0 (aTrEndS ++ suf) =
+        enabledChanges aEndCode declIso hwEnd aU0 0 aTrEndS :=
+      enabledChanges_append_final obsTimeA_endS codeFinal_endS lastState_aTrEndS_end
+        (fun p hp => by
+          obtain ⟨-, -, -, -, hfin, htl, -, -, -⟩ := hclass p hp
+          exact ⟨hfin, htl⟩)
+    have henZ : enabledChanges aEndCode declIso hwEnd aU0 0 (aTrEndZ ++ suf') =
+        enabledChanges aEndCode declIso hwEnd aU0 0 aTrEndZ :=
+      enabledChanges_append_final obsTimeA_endZ codeFinal_endZ lastState_aTrEndZ_end
+        (fun p hp => by
+          obtain ⟨-, -, -, -, -, hfin, htl, -, -, -⟩ := hsuf'prop p hp
+          exact ⟨hfin, htl⟩)
+    refine ⟨aTrEndZ ++ suf', ?_, ⟨suf', rfl⟩, hsec, by rw [hlowZ, hlowS], ?_,
+      by rw [houtZ, houtS, aReadEndZ_lowOutputs, aReadEndS_lowOutputs],
+      by rw [hshZ, hshS], by rw [henZ, henS, aEnabledChangesEndZ, aEnabledChangesEndS]⟩
+    · exact trace_append_last endTraceZ (by
+        rw [lastState_aTrEndZ_end]
+        exact hsuf'tr)
+    · rw [noiseOf_append_recv (fun p hp => by
+          obtain ⟨c, m, h1, -⟩ := hsuf'prop p hp
+          exact ⟨c, m, h1⟩),
+        noiseOf_append_recv (fun p hp => by
+          obtain ⟨c, m, h1, -⟩ := hclass p hp
+          exact ⟨c, m, h1⟩),
+        aTrEndZ_noise, aTrEndS_noise]
   · intro z' hztr hpre
-    obtain ⟨suf, rfl⟩ := hpre
-    have hsuf : Trace (CStep aEndCode declIso hwEnd) aEndZ suf := by
+    obtain ⟨suf', rfl⟩ := hpre
+    have hsuf' : Trace (CStep aEndCode declIso hwEnd) aEndZ suf' := by
       have h := trace_append_suffix endTraceZ hztr
       rwa [lastState_aTrEndZ_end] at h
-    have hsufnil : suf = [] := trace_final_nil codeFinal_endZ suf hsuf
-    subst hsufnil
-    refine ⟨aTrEndS, endTraceS, ⟨[], rfl⟩,
-      by rw [List.append_nil, aReadEndZ_lowInputs, aReadEndS_lowInputs],
-      by rw [List.append_nil, aTrEndZ_noise, aTrEndS_noise],
-      by rw [List.append_nil, aReadEndZ_lowOutputs, aReadEndS_lowOutputs],
-      by rw [List.append_nil, aSharedSeenEndZ, aSharedSeenEndS],
-      by rw [List.append_nil, aEnabledChangesEndZ, aEnabledChangesEndS]⟩
+    have hclass' := trace_final_classify hsuf' codeFinal_endZ
+    have hstartSZ : aEndZ.ref.started = aEndS.ref.started := by
+      funext c
+      cases c with
+      | zero => rfl
+      | succ n => rfl
+    obtain ⟨suf, hsuftr, hsufprop, -⟩ :=
+      trace_final_replay hsuf' codeFinal_endZ codeFinal_endS hstartSZ.symm
+    have hlowZ : (aReadOf (aTrEndZ ++ suf')).lowInputs declIso.outside hwEnd.wall
+        hwEnd.isolated 0 = [] := by
+      obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndZ) (suf := suf')
+        (P := fun m => m.label = 1) (fun p hp => by
+          obtain ⟨c, m, h1, h2, -⟩ := hclass' p hp
+          exact ⟨c, m, h1, h2⟩)
+      rw [hEv, aReadEndZ_events]
+      apply lowInputs_ofList_append_recv
+      · intro e he
+        fin_cases he <;> first | exact True.intro | rfl
+      · intro e he
+        obtain ⟨c, m, rfl, hlabel⟩ := hE' e he
+        exact ⟨c, AB.toMessage m, rfl, hlabel⟩
+    have hlowS : (aReadOf (aTrEndS ++ suf)).lowInputs declIso.outside hwEnd.wall
+        hwEnd.isolated 0 = [] := by
+      obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndS) (suf := suf)
+        (P := fun m => m.label = 1) (fun p hp => by
+          obtain ⟨c, m, h1, h2, -⟩ := hsufprop p hp
+          exact ⟨c, m, h1, h2⟩)
+      rw [hEv, aReadEndS_events]
+      apply lowInputs_ofList_append_recv
+      · intro e he
+        fin_cases he <;> first | exact True.intro | rfl
+      · intro e he
+        obtain ⟨c, m, rfl, hlabel⟩ := hE' e he
+        exact ⟨c, AB.toMessage m, rfl, hlabel⟩
+    have houtZ : (aReadOf (aTrEndZ ++ suf')).lowOutputs hwEnd declIso.outside hwEnd.confined
+          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 =
+        (aReadOf aTrEndZ).lowOutputs hwEnd declIso.outside hwEnd.confined
+          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 := by
+      obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndZ) (suf := suf')
+        (P := fun m => m.label = 1) (fun p hp => by
+          obtain ⟨c, m, h1, h2, -⟩ := hclass' p hp
+          exact ⟨c, m, h1, h2⟩)
+      have hpre : aReadOf aTrEndZ =
+          Execution.ofList [Ev.ask 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 1, 0⟩,
+            Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1,
+            Ev.touch 0 0 0, Ev.tick 0 40, Ev.touch 0 0 0, Ev.tick 0 30, Ev.touch 0 0 0,
+            Ev.tick 0 26, Ev.touch 0 0 0, Ev.tick 0 0, Ev.touch 0 0 0,
+            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.touch 0 0 0, Ev.endCtx 0,
+            Ev.tick 0 1, Ev.touch 0 0 0] (fun _ => 0) none := by
+        unfold aReadOf
+        rw [aReadEndZ_events]
+      rw [hEv, aReadEndZ_events, hpre]
+      apply lowOutputs_ofList_append_recv
+      · intro e he
+        fin_cases he <;> exact True.intro
+      · intro e he
+        obtain ⟨c, m, rfl, hlabel⟩ := hE' e he
+        exact ⟨c, AB.toMessage m, rfl, hlabel⟩
+    have houtS : (aReadOf (aTrEndS ++ suf)).lowOutputs hwEnd declIso.outside hwEnd.confined
+          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 =
+        (aReadOf aTrEndS).lowOutputs hwEnd declIso.outside hwEnd.confined
+          declIso.clearance declIso.release declIso.level hwEnd.isolated 0 := by
+      obtain ⟨E', hEv, hE'⟩ := aReadOf_append (tr := aTrEndS) (suf := suf)
+        (P := fun m => m.label = 1) (fun p hp => by
+          obtain ⟨c, m, h1, h2, -⟩ := hsufprop p hp
+          exact ⟨c, m, h1, h2⟩)
+      have hpre : aReadOf aTrEndS =
+          Execution.ofList [Ev.ask 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 1, 1⟩,
+            Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1,
+            Ev.touch 0 0 0, Ev.tick 0 96, Ev.touch 0 0 0,
+            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.touch 0 0 0, Ev.endCtx 0,
+            Ev.tick 0 1, Ev.touch 0 0 0] (fun _ => 0) none := by
+        unfold aReadOf
+        rw [aReadEndS_events]
+      rw [hEv, aReadEndS_events, hpre]
+      apply lowOutputs_ofList_append_recv
+      · intro e he
+        fin_cases he <;> exact True.intro
+      · intro e he
+        obtain ⟨c, m, rfl, hlabel⟩ := hE' e he
+        exact ⟨c, AB.toMessage m, rfl, hlabel⟩
+    have hshS : sharedSeen hwEnd (aTrEndS ++ suf) = [(fun _ => none, 1)] :=
+      sharedSeen_append_recv rfl
+    have hshZ : sharedSeen hwEnd (aTrEndZ ++ suf') = [(fun _ => none, 1)] :=
+      sharedSeen_append_recv rfl
+    have henS : enabledChanges aEndCode declIso hwEnd aU0 0 (aTrEndS ++ suf) =
+        enabledChanges aEndCode declIso hwEnd aU0 0 aTrEndS :=
+      enabledChanges_append_final obsTimeA_endS codeFinal_endS lastState_aTrEndS_end
+        (fun p hp => by
+          obtain ⟨-, -, -, -, -, hfin, htl, -, -, -⟩ := hsufprop p hp
+          exact ⟨hfin, htl⟩)
+    have henZ : enabledChanges aEndCode declIso hwEnd aU0 0 (aTrEndZ ++ suf') =
+        enabledChanges aEndCode declIso hwEnd aU0 0 aTrEndZ :=
+      enabledChanges_append_final obsTimeA_endZ codeFinal_endZ lastState_aTrEndZ_end
+        (fun p hp => by
+          obtain ⟨-, -, -, -, hfin, htl, -, -, -⟩ := hclass' p hp
+          exact ⟨hfin, htl⟩)
+    refine ⟨aTrEndS ++ suf, ?_, ⟨suf, rfl⟩, by rw [hlowZ, hlowS], ?_,
+      by rw [houtZ, houtS, aReadEndZ_lowOutputs, aReadEndS_lowOutputs],
+      by rw [hshZ, hshS], by rw [henZ, henS, aEnabledChangesEndZ, aEnabledChangesEndS]⟩
+    · exact trace_append_last endTraceS (by
+        rw [lastState_aTrEndS_end]
+        exact hsuftr)
+    · rw [noiseOf_append_recv (fun p hp => by
+          obtain ⟨c, m, h1, -⟩ := hclass' p hp
+          exact ⟨c, m, h1⟩),
+        noiseOf_append_recv (fun p hp => by
+          obtain ⟨c, m, h1, -⟩ := hsufprop p hp
+          exact ⟨c, m, h1⟩),
+        aTrEndZ_noise, aTrEndS_noise]
 
 /-- Satisfiable, with a real extension: the clauses of `SecureA` hold between the ending secret run and
     its zeroed counter-run already at their proper non-final prefixes (the secret prefix of seven steps,

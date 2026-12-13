@@ -12,48 +12,60 @@ def sharedIn (evs : List Ev) (loc : Nat) : Bool :=
     | .grant _ _ h _ => h.base == loc
     | .preempt _ _ hs => hs.any fun h => h.base == loc
     | _ => false
-/-- Since `c`'s last tick an answer, grant, share or forced-out handles reached `c` (what take/pick reads). -/
+/-- An answer, grant, share or forced exit reaches `c`. -/
+def Ev.arrivesTo (c : Ctx) : Ev → Bool
+  | .recv c' _ => c' == c | .grant _ d _ _ => d == c | .share _ d _ => d == c
+  | .preempt c₀ _ _ => c₀ == c | _ => false
+/-- `e` is the effect of an instruction of `c`: no tick, touch, answer, transient run or hardware event. -/
+def Ev.effectsOf (c : Ctx) : Ev → Bool
+  | .tick .. | .touch .. | .recv .. | .spec .. | .glitch .. => false | e => e.ctx == c && !e.ofHw
+/-- `e` is `c`'s tick. -/
+def Ev.tickFor (c : Ctx) : Ev → Bool | .tick c' _ => c' == c | _ => false
+/-- `e` is `c`'s touch. -/
+def Ev.touchOf (c : Ctx) : Ev → Bool | .touch c' _ _ => c' == c | _ => false
+/-- Backward scan for `arrivedSince`: mode 0 skips the open instruction's middle, mode 1 counts since the
+previous tick, mode 3 holds arrivals past it until the previous effect decides, mode 2 is done. -/
+def arrivedStep (c : Ctx) : (Nat × Bool × Bool) → Ev → (Nat × Bool × Bool)
+  | (2, a, b), e => (2, a, b)
+  | (m, a, b), .crash => (2, a, b)
+  | (0, a, _), e => if e.effectsOf c then (1, false, false)
+    else if e.touchOf c then (1, a, false) else if e.arrivesTo c then (0, true, false) else (0, a, false)
+  | (1, a, _), e => if e.effectsOf c then (2, a, false)
+    else if e.tickFor c then (3, a, false) else if e.arrivesTo c then (1, true, false) else (1, a, false)
+  | (m, a, b), e => if e.effectsOf c then (2, a || b, b)
+    else if e.touchOf c then (2, a, b) else if e.arrivesTo c then (3, a, true) else (3, a, b)
+/-- Since `c`'s previous reading point, an answer/grant/share/forced exit reached `c` before the running effect/tick. -/
 def arrivedSince (evs : List Ev) (c : Ctx) : Bool :=
-  (evs.reverse.takeWhile fun e => match e with
-    | .tick c' _ => c' != c
-    | _ => true).any fun e => match e with
-    | .recv c' _ => c' == c
-    | .grant _ d _ _ => d == c
-    | .share _ d _ => d == c
-    | .preempt c₀ _ _ => c₀ == c
-    | _ => false
+  (evs.reverse.foldl (arrivedStep c) (0, false, false)).2.1
 /-- The word `l` lies in the durable region `dur`, as A's `State.inDurable`. -/
 def inDurableB (dur : Option (Nat × Nat)) (l : Nat) : Bool :=
   match dur with
   | some (b, n) => decide (b ≤ l ∧ l < b + n)
   | none => false
-/-- Another context or the outside can see the event after `evs`, as A's `visibleTo` (a durable store counts,
-    as A's `readsOthers`); the tick of `c` is visible when an answer, grant, share or forced-out handles
-    reached `c` since its last tick. -/
+/-- As A's `visibleTo` after `evs` (durable stores count); a tick counts arrivals before the reading point. -/
 def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .access h e _ _ => e.order.atomic || sharedIn evs h.base || (e.kind.writes && inDurableB dur e.loc)
-  | .clause .. => false
-  | .glitch .. => false
   | .tick c _ => arrivedSince evs c
-  | .touch .. => false
-  | .spec .. => false
+  | .clause .. | .glitch .. | .touch .. | .spec .. => false
   | _ => true
-/-- The event is the environment's: answer, fault, crash, transient run, outside touch, write-back, or an
-    outside party's event. -/
+/-- The event is the environment's: answer, fault, crash, transient run, noise, write-back or outside party. -/
 def Ev.ofEnv (outside : Ctx → Bool) : Ev → Bool
-  | .recv .. => true
-  | .fault .. => true
-  | .crash => true
-  | .spec .. => true
-  | .noise .. => true
-  | .writeBack .. => true
-  | .glitch .. => true
+  | .recv .. | .fault .. | .crash | .spec .. => true
+  | .noise .. | .writeBack .. | .glitch .. => true
   | e => outside e.ctx
-/-- The step adding the event after `evs` is shown, as in A (transient runs and faults hidden here;
-    `implB` shows transient runs as probes). -/
+/-- Shown after `evs`, as in A (transient runs hidden here; `implB` shows them as probes). -/
 def Ev.shown (outside : Ctx → Bool) (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .spec .. => false
   | e => e.ofEnv outside || visibleAfter dur evs e
+
+/-- `c` has an instruction open in `evs` (effect/tick present, touch absent); crash closes, answers pass. -/
+def openInstr (outside : Ctx → Bool) (evs : List Ev) (c : Ctx) : Bool :=
+  evs.foldl (fun st e => match e with
+    | .touch c' _ _ => if c' == c then false else st
+    | .tick c' _ => if c' == c && !outside c then true else st
+    | .crash => false
+    | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => st
+    | _ => if e.ctx == c && !e.ofEnv outside then true else st) false
 /-- The first events of `x`, read untimed, are `evs` read untimed. -/
 def Execution.StartsWithUntimed (x : Execution) (evs : List Ev) : Prop :=
   ∀ i, i < evs.length → (x.event i).map Ev.untimed = (evs[i]?.map Ev.untimed)
@@ -66,8 +78,7 @@ def ContinuesUntimed (E : Execution → Prop) (outside : Ctx → Bool) (dur : Op
     (∀ k e e', x.event (a.length + k) = some e → y.event (b.length + k) = some e' →
       e'.shown outside dur (b ++ (List.range k).filterMap (fun j => y.event (b.length + j))) =
         e.shown outside dur (a ++ (List.range k).filterMap (fun j => x.event (a.length + j))))
-/-- An event creates, ends or accesses the cell or word at `a`. A whole-cell event names only its base
-    (`Handle` carries no extent): it touches every `a` from its base up. -/
+/-- An event creates, ends or accesses the cell or word at `a`; a whole-cell event touches from its base up. -/
 def Ev.touchesAt (e : Ev) (a : Nat) : Bool :=
   match e with
   | .alloc _ base size .. => decide (base ≤ a ∧ a < base + size)
@@ -94,9 +105,8 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
       | .spec .. | .crash => true
     | _ => false
   | _ => false
-/-- Executions `E` as an implementation machine: a step adds the next event of an execution whose
-    untimed prefix is the events so far; faults are error steps, transient runs are probes, a preempt
-    forces its context out and a crash ends every context. -/
+/-- Executions `E` as a machine: a step adds the next event; faults are errors, transient runs probes,
+a preempt forces its context out, a crash ends every context. -/
 def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
@@ -106,39 +116,23 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
     | some (e, _) => if e.ofEnv outside then none else some e.ctx
     | none => none
   visible l := match l with
-    | some (.fault .., _) => false
-    | some (.glitch .., _) => false
-    | some (.preempt .., _) => true
-    | some (.crash, _) => true
-    | some (_, v) => v
-    | none => false
-  error l := match l with
-    | some (.fault .., _) => true
-    | some (.glitch .., _) => true
-    | _ => false
-  probe l := match l with
-    | some (.spec c .., _) => some c
+    | some (.fault .., _) | some (.glitch .., _) => false
+    | some (.preempt .., _) | some (.crash, _) => true
+    | some (_, v) => v | none => false
+  error l := match l with | some (.fault .., _) | some (.glitch .., _) => true | _ => false
+  probe l := match l with | some (.spec c .., _) => some c | _ => none
+  mid evs l := match l with
+    | some (.recv c _, _) => if openInstr outside evs c then some c else none
     | _ => none
   equiv a b := (a.map Ev.untimed).Perm (b.map Ev.untimed) ∧
     (∀ c, (a.filter fun e => e.ctx == c).map Ev.untimed =
       (b.filter fun e => e.ctx == c).map Ev.untimed) ∧
     ContinuesUntimed E outside dur a b ∧ ContinuesUntimed E outside dur b a
-  faultLoc l := match l with
-    | some (.fault a _, _) => some a
-    | _ => none
-  touches l a := match l with
-    | some (e, _) => e.touchesAt a
-    | none => false
+  faultLoc l := match l with | some (.fault a _, _) => some a | _ => none
+  touches l a := match l with | some (e, _) => e.touchesAt a | none => false
   probeTouches e x := match e, x with
-    | some (pe, _), some (xe, _) => pe.probeTouchesEv xe
-    | _, _ => true
-  strikes l := match l with
-    | some (.glitch c .., _) => some c
-    | _ => none
-  forces l := match l with
-    | some (.preempt _ c' _, _) => some c'
-    | _ => none
-  endsAll l := match l with
-    | some (.crash, _) => true
-    | _ => false
+    | some (pe, _), some (xe, _) => pe.probeTouchesEv xe | _, _ => true
+  strikes l := match l with | some (.glitch c .., _) => some c | _ => none
+  forces l := match l with | some (.preempt _ c' _, _) => some c' | _ => none
+  endsAll l := match l with | some (.crash, _) => true | _ => false
 end Gabbro.Core.Axiomatic
