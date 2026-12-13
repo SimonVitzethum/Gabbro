@@ -165,7 +165,6 @@ theorem lockStep_read {s : State} {evs : List Ev} {lk : Nat → Option (Ctx × N
     rfl
   | lockRelease c l =>
     simp only [readStep, lockStep, Step.apply, h]
-    rfl
   | crash =>
     simp only [readStep, lockStep, Step.apply]
   | _ =>

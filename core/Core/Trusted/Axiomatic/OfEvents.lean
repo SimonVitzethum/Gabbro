@@ -23,7 +23,8 @@ open Gabbro.Core.Ref
 /-- The handoff edges of an event function: a lock handed from each release to the next acquire of the
     same lock, a marked point to every later requirement of it, a granted or shared handle to every later
     event of its receiver, every event to a later crash and a crash to every later event, a free to every
-    later allocation that reuses its memory, a question to every later answer to it, a wait for a lock to
+    later allocation that reuses its memory (the extent the free releases is the one the last creation of
+    the freed cell before the free gave it, as in A), a question to every later answer to it, a wait for a lock to
     every later wait for it. This is the one handoff relation `ExecutionOf` admits: an execution may not
     carry additional handoff edges (they would manufacture happens-before the events do not justify). -/
 def canonicalHandoff (event : Nat → Option Ev) : Nat → Nat → Prop :=
@@ -35,9 +36,12 @@ def canonicalHandoff (event : Nat → Option Ev) : Nat → Nat → Prop :=
     ((∃ e, event i = some e) ∧ event j = some .crash) ∨
     (∃ c d h e, event i = some (.share c d h) ∧ event j = some e ∧ e.ctx = d) ∨
     (∃ (c : Ctx) (h : Handle) (d sz a : Nat) (c2 : Ctx) (b s g o l : Nat) (k : CellKind) (p du : Nat) (ly : (Nat → Option (Nat × Nat))),
-      event i = some (.free c h d) ∧
+      event i = some (.free c h d) ∧ a < i ∧
       (∃ (c' : Ctx) (o' l' : Nat) (k' : CellKind) (p' d' : Nat) (ly' : (Nat → Option (Nat × Nat))),
-        event a = some (.alloc c' h.base sz h.gen o' l' k' p' d' ly')) ∧
+        event a = some (.alloc c' h.base sz h.gen o' l' k' p' d' ly') ∧
+        ∀ (a' : Nat) (c'' : Ctx) (sz'' o'' l'' : Nat) (k'' : CellKind) (p'' d'' : Nat)
+          (ly'' : (Nat → Option (Nat × Nat))),
+          a < a' → a' < i → event a' ≠ some (.alloc c'' h.base sz'' h.gen o'' l'' k'' p'' d'' ly'')) ∧
       event j = some (.alloc c2 b s g o l k p du ly) ∧ b < h.base + sz ∧ h.base < b + s) ∨
     (∃ c q m, event i = some (.ask c q) ∧ event j = some (.recv c m) ∧ m.qid = q) ∨
     (event i = some .crash ∧ ∃ e, event j = some e) ∨

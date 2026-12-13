@@ -133,8 +133,10 @@ judged only through it. Proofs sit beside it and are not trusted.
 - **Machine A** is a state machine whose steps carry per-step guarantees; `Realization.Correct` is what a
   realisation must show (every run keeps every guarantee, clean start, no error and no stuck state for accepted
   programs, every step kind occurs). **Machine B** is an event graph with program order and happens-before;
-  `Consistent` is 16 independent guarantees over it. A and B are written independently; neither imports the
-  other.
+  `Consistent` is 19 independent guarantees over it. The cores of A and B are written independently and
+  neither core imports the other; B's comparison modules (`Behaviour`, `FlowB`, `Sites`, `ComposeB`, `ProbB`)
+  do import A (`Machine`, `Properties`) and `Runs.*` modules, and `Event`, `Instr` and `Platform/Hardware`
+  are shared (PERFECT-MODEL §7.1).
 - **Two bridges** relate the machine of `core/` to A and B: every run of an accepted program, abstracted to the
   reference steps it performs, is a run of A and, read as events, a consistent execution of B. The abstraction
   is total on memory, authority and outside effects, so no error can be mapped to nothing.

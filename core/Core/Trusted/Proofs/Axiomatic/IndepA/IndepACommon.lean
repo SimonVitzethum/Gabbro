@@ -59,12 +59,11 @@ theorem created_of {x : Execution} {a base size gen owner label : Nat} {kind : C
     x.Created a base size gen owner label kind purpose :=
   Exists.intro c (Exists.intro dur (Exists.intro ly hev))
 
-/-- A spawn synchronises with every later non-hardware event of the spawned context in its start. -/
+/-- A spawn synchronises with every later non-hardware event of the spawned context. -/
 theorem sw_spawn_of {x : Execution} {i j c c' d : Nat} {e : Ev} (hij : i < j)
     (hi : x.event i = some (.spawn c c' d)) (hj : x.event j = some e)
-    (hctx : e.ctx = c') (hno : ¬ ∃ k, x.event k = some .crash ∧ x.handoff i k ∧ x.handoff k j)
-    (hof : e.ofHw = false) : Sw x i j :=
-  Or.inr (Or.inr (Or.inl ⟨c, c', d, e, hij, hi, hj, hctx, hno, hof⟩))
+    (hctx : e.ctx = c') (hof : e.ofHw = false) : Sw x i j :=
+  Or.inr (Or.inr (Or.inl ⟨c, c', d, e, hij, hi, hj, hctx, hof⟩))
 
 /-- An event that occurs in an event-list run lies below the length of the list. -/
 theorem ofList_some_bound {evs : List Ev} {dom0 : Ctx → Nat}
@@ -142,7 +141,7 @@ theorem ofList_wf (evs : List Ev) (dom0 : Ctx → Nat)
     exact ⟨hfa, hfb⟩
   · intro i j h
     rcases h with ⟨_, ⟨c, c', l, rank, hi, hj, _⟩ | ⟨c, c', p, hi, hj⟩ | ⟨c, d, h, a, e, hi, hj, he⟩ | ⟨⟨e, hi⟩, hj⟩ | ⟨c, d, h, e, hi, hj, he⟩ |
-      ⟨c, h, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, hi, _, hj, _⟩ | ⟨c, q, m, hi, hj, hq⟩ | ⟨hi, e, hj⟩ | ⟨c, c', lw, hi, hj⟩⟩
+      ⟨c, h, d, sz, a, c2, b, s, g, o, l, k, p, du, ly, hi, _, ⟨_, _, _, _, _, _, _, _, _⟩, hj, _, _⟩ | ⟨c, q, m, hi, hj, hq⟩ | ⟨hi, e, hj⟩ | ⟨c, c', lw, hi, hj⟩⟩
     · exact Or.inl ⟨c, c', l, rank, hi, hj⟩
     · exact Or.inr (Or.inl ⟨c, c', p, hi, hj⟩)
     · exact Or.inr (Or.inr (Or.inl ⟨c, d, h, a, e, hi, hj, he⟩))

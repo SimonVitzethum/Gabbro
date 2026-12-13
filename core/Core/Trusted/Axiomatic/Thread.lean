@@ -111,7 +111,7 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       Emits x hw dur c i t (.mac r key data purpose)
         (.crypto c (t.cap key) none purpose none (dur (.mac r key data purpose)) none)
         (t.putRel r (hw.mac (hw.keyOf (t.cap key).base (t.cap key).gen) (t.reg data)) (t.lab data)).next
-  /-- The handles that pass are those the context forced out holds there; a context that still holds a lock or a ticket is not forced out. -/
+  /-- The handles that pass are those the context forced out holds there; a context that still holds a lock or a ticket in the folded record is not forced out. The fold clears a lock only on a release by the context the fold names as its holder, so a release by another context leaves the victim's entry standing, as `HoldsLock` and `NoLeak` read holding on the legs that judge the same point; on runs that keep lock discipline and lock exclusivity the folded record and those readings name the same holder. -/
   | preempt (r : Reg) : t.reg r ≠ c → (∀ l rk, (x.locksAt i) l ≠ some (t.reg r, rk)) ∧
       (∀ l, (x.ticketsAt i).1 (t.reg r) l = none) →
       Emits x hw dur c i t (.preempt r) (.preempt c (t.reg r) (x.heldList (t.reg r) i))

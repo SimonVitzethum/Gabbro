@@ -144,6 +144,13 @@ def Ev.isAccessWrite : Ev → Bool
   | .access _ ev _ _ => ev.kind.writes
   | _ => false
 
+/-- An authority or control effect whose occurrence `FaultsMasked` compares before a detection: passing or receiving a handle, creating, ending or erasing a cell, persisting, spawning, joining, forcing a context out, switching a domain, ending a context, wrapping, a cryptographic operation or a comparison. -/
+def Ev.isEffect : Ev → Bool
+  | .grant .. | .share .. | .alloc .. | .allocFail .. | .free .. | .quarantine .. | .revoke .. | .erase ..
+  | .persist .. | .spawn .. | .join .. | .preempt .. | .switchDomain .. | .endCtx .. | .wrap ..
+  | .crypto .. | .ctEq .. => true
+  | _ => false
+
 /-- Determinism, across crashes and faults, as the same course: in two executions of `E` in which every
     context takes in the same data from outside each start at the same places of its course (as far as both
     go; the places of its cells and the handles outside parties give it among them), every context runs the same course in each start, event for event, until one of the two is cut
