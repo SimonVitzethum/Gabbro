@@ -46,8 +46,8 @@ theorem secMatch1 {j : Nat} (hj : j ≤ 5) : ∀ z, secZeroE z → (secExec j).E
   intro z hz hzext
   interval_cases j <;> simp only [secZeroE] at hz <;>
     rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    try (exfalso; have hle := hzext.1; simp only [secExec, zeroExec, Execution.prefix, zeroCounter] at hle; omega) <;>
-    try (exfalso; have h0 := hzext.2.2.1 0 (by dsimp only [secExec, zeroExec, Execution.prefix, zeroCounter]; omega);
+    try (exfalso; have hle := hzext.1; simp only [secExec, zeroExec, Execution.truncate, zeroCounter] at hle; omega) <;>
+    try (exfalso; have h0 := hzext.2.2.1 0 (by dsimp only [secExec, zeroExec, Execution.truncate, zeroCounter]; omega);
          first
            | change some (Ev.recv 0 ⟨0, 1, 1⟩) = some (Ev.recv 0 ⟨0, 1, 0⟩) at h0
            | change some (Ev.recv 0 ⟨0, 1, 0⟩) = some (Ev.recv 0 ⟨0, 1, 1⟩) at h0
@@ -89,8 +89,8 @@ theorem secMatch2 {j : Nat} (hj : j ≤ 5) : ∀ z', secZeroE z' → (zeroCounte
   intro z' hz hzext
   interval_cases j <;> simp only [secZeroE] at hz <;>
     rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals try (exfalso; have hle := hzext.1; simp only [secExec, zeroExec, Execution.prefix, zeroCounter] at hle; omega)
-  all_goals try (exact absurd hzext (not_extends_of_event0 rfl rfl (by simp only [zeroCounter, zeroExec, secExec, Execution.prefix]; omega)))
+  all_goals try (exfalso; have hle := hzext.1; simp only [secExec, zeroExec, Execution.truncate, zeroCounter] at hle; omega)
+  all_goals try (exact absurd hzext (not_extends_of_event0 rfl rfl (by simp only [zeroCounter, zeroExec, secExec, Execution.truncate]; omega)))
   all_goals first
     | exact ⟨secExec 0, (secExec_mem 0 (by omega)), secExec_extends (by omega), secZeroE_lowInputs_eq (secExec_mem 0 (by omega)) (secExec_mem 0 (by omega)), secZeroE_noiseList_eq (secExec_mem 0 (by omega)) (secExec_mem 0 (by omega)), secZeroE_lowOutputs_eq (secExec_mem 0 (by omega)) (secExec_mem 0 (by omega)), (secZeroE_sharedSeen (secExec_mem 0 (by omega))).trans (secZeroE_sharedSeen (secExec_mem 0 (by omega))).symm, rfl⟩
     | exact ⟨secExec 1, (secExec_mem 1 (by omega)), secExec_extends (by omega), secZeroE_lowInputs_eq (secExec_mem 1 (by omega)) (secExec_mem 1 (by omega)), secZeroE_noiseList_eq (secExec_mem 1 (by omega)) (secExec_mem 1 (by omega)), secZeroE_lowOutputs_eq (secExec_mem 1 (by omega)) (secExec_mem 1 (by omega)), (secZeroE_sharedSeen (secExec_mem 1 (by omega))).trans (secZeroE_sharedSeen (secExec_mem 1 (by omega))).symm, rfl⟩
@@ -124,8 +124,8 @@ theorem zeroMatch {j : Nat} (hj : j ≤ 3) : ∀ w, secZeroE w → (zeroExec j).
   intro w hw hwext
   interval_cases j <;> simp only [secZeroE] at hw <;>
     rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals try (exfalso; have hle := hwext.1; simp only [secExec, zeroExec, Execution.prefix, zeroCounter] at hle; omega)
-  all_goals try (exact absurd hwext (not_extends_of_event0 rfl rfl (by simp only [zeroExec, Execution.prefix]; omega)))
+  all_goals try (exfalso; have hle := hwext.1; simp only [secExec, zeroExec, Execution.truncate, zeroCounter] at hle; omega)
+  all_goals try (exact absurd hwext (not_extends_of_event0 rfl rfl (by simp only [zeroExec, Execution.truncate]; omega)))
   all_goals first
     | exact ⟨secExec 0, (secExec_mem 0 (by omega)), zeroExec_zero_extends rfl, secZeroE_lowInputs_eq (secExec_mem 0 (by omega)) (secExec_mem 0 (by omega)), secZeroE_noiseList_eq (secExec_mem 0 (by omega)) (secExec_mem 0 (by omega)), secZeroE_lowOutputs_eq (secExec_mem 0 (by omega)) (secExec_mem 0 (by omega)), (secZeroE_sharedSeen (secExec_mem 0 (by omega))).trans (secZeroE_sharedSeen (secExec_mem 0 (by omega))).symm, rfl⟩
     | exact ⟨secExec 1, (secExec_mem 1 (by omega)), zeroExec_zero_extends rfl, secZeroE_lowInputs_eq (secExec_mem 1 (by omega)) (secExec_mem 1 (by omega)), secZeroE_noiseList_eq (secExec_mem 1 (by omega)) (secExec_mem 1 (by omega)), secZeroE_lowOutputs_eq (secExec_mem 1 (by omega)) (secExec_mem 1 (by omega)), (secZeroE_sharedSeen (secExec_mem 1 (by omega))).trans (secZeroE_sharedSeen (secExec_mem 1 (by omega))).symm, rfl⟩

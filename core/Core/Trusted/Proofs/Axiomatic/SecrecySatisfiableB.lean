@@ -32,36 +32,36 @@ theorem enT_ne_enF : enT ≠ enF := by
 
 /-- The entry function at prefix `0` of a secret prefix is `enF`. -/
 theorem enEntry_sec_zero (k : Nat) :
-    (fun c => (fun _ => false) c = false ∧ EnabledB secZeroE ((secExec k).prefix 0) c) = enF :=
+    (fun c => (fun _ => false) c = false ∧ EnabledB secZeroE ((secExec k).truncate 0) c) = enF :=
   funext fun c => propext ⟨fun h => h.2, fun h => ⟨rfl, h⟩⟩
 
 /-- The entry function at an interior prefix of a secret prefix is `enT`. -/
 theorem enEntry_sec_mid {t k : Nat} (h0 : 0 < t) (h5 : t < 5) :
-    (fun c => (fun _ => false) c = false ∧ EnabledB secZeroE ((secExec k).prefix t) c) = enT :=
+    (fun c => (fun _ => false) c = false ∧ EnabledB secZeroE ((secExec k).truncate t) c) = enT :=
   funext fun c => propext ⟨fun h => (enabledB_secExec.mp h.2).2,
     fun h => ⟨rfl, enabledB_secExec.mpr ⟨⟨h0, h5⟩, h⟩⟩⟩
 
 /-- The entry function at prefix `5` of a secret prefix is `enF`: no sixth prefix is offered. -/
 theorem enEntry_sec_top (k : Nat) :
-    (fun c => (fun _ => false) c = false ∧ EnabledB secZeroE ((secExec k).prefix 5) c) = enF :=
+    (fun c => (fun _ => false) c = false ∧ EnabledB secZeroE ((secExec k).truncate 5) c) = enF :=
   funext fun c => propext ⟨fun h => (Nat.lt_irrefl 5 (enabledB_secExec.mp h.2).1.2).elim,
     fun h => (Nat.lt_irrefl 0 (enabledB_secExec.mp h).1.1).elim⟩
 
 /-- The entry function at prefix `0` of a zeroed prefix is `enF`. -/
 theorem enEntry_zero_zero (k : Nat) :
-    (fun c => (fun _ => false) c = false ∧ EnabledB secZeroE ((zeroExec k).prefix 0) c) = enF :=
+    (fun c => (fun _ => false) c = false ∧ EnabledB secZeroE ((zeroExec k).truncate 0) c) = enF :=
   funext fun c => propext ⟨fun h => (Nat.lt_irrefl 0 (enabledB_zeroExec.mp h.2).1.1).elim,
     fun h => (Nat.lt_irrefl 0 (enabledB_secExec.mp h).1.1).elim⟩
 
 /-- The entry function at an interior prefix of a zeroed prefix is `enT`. -/
 theorem enEntry_zero_mid {t k : Nat} (h0 : 0 < t) (h3 : t < 3) :
-    (fun c => (fun _ => false) c = false ∧ EnabledB secZeroE ((zeroExec k).prefix t) c) = enT :=
+    (fun c => (fun _ => false) c = false ∧ EnabledB secZeroE ((zeroExec k).truncate t) c) = enT :=
   funext fun c => propext ⟨fun h => (enabledB_zeroExec.mp h.2).2,
     fun h => ⟨rfl, enabledB_zeroExec.mpr ⟨⟨h0, h3⟩, h⟩⟩⟩
 
 /-- The entry function at prefix `3` of a zeroed prefix is `enF`: no fourth prefix is offered. -/
 theorem enEntry_zero_top (k : Nat) :
-    (fun c => (fun _ => false) c = false ∧ EnabledB secZeroE ((zeroExec k).prefix 3) c) = enF :=
+    (fun c => (fun _ => false) c = false ∧ EnabledB secZeroE ((zeroExec k).truncate 3) c) = enF :=
   funext fun c => propext ⟨fun h => (Nat.lt_irrefl 3 (enabledB_zeroExec.mp h.2).1.2).elim,
     fun h => (Nat.lt_irrefl 0 (enabledB_secExec.mp h).1.1).elim⟩
 

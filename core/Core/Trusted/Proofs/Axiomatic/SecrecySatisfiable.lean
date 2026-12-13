@@ -125,10 +125,10 @@ def secEvs : List Ev := [.recv 0 ⟨0, 1, 1⟩, .tick 0 40, .tick 0 30, .tick 0 
 def zeroEvs : List Ev := [.recv 0 ⟨0, 1, 0⟩, .tick 0 96, .tick 0 0]
 
 /-- The prefix of length `j` of the secret run. -/
-def secExec (j : Nat) : Execution := (Execution.ofList secEvs (fun _ => 0)).prefix j
+def secExec (j : Nat) : Execution := (Execution.ofList secEvs (fun _ => 0)).truncate j
 
 /-- The prefix of length `j` of the zeroed run. -/
-def zeroExec (j : Nat) : Execution := (Execution.ofList zeroEvs (fun _ => 0)).prefix j
+def zeroExec (j : Nat) : Execution := (Execution.ofList zeroEvs (fun _ => 0)).truncate j
 
 /-- The ten prefixes of the two runs. -/
 def secZeroE : Execution → Prop := fun y =>
