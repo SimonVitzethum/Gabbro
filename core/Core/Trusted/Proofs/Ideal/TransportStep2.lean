@@ -188,8 +188,8 @@ theorem fits_of_renumber {code : Code} {hw : Hw} {a b : State}
   cases ch with
   | stale i =>
       simp only [renumberChoice, TChoice.Fits] at hfit ⊢
-      obtain ⟨hload, c', a', v, f, hentryb, hcond⟩ := hfit
-      refine ⟨hload, c', a', v, f, ?_, hcond⟩
+      obtain ⟨r, k, off, order, ty, width, c', a', v, f, hload, hentryb, hcond⟩ := hfit
+      refine ⟨r, k, off, order, ty, width, c', a', v, f, hload, ?_, hcond⟩
       by_cases hex : ∃ en, a.bypass[i]? = some en
       · obtain ⟨en, hen⟩ := hex
         have htup : en = (c', a', v, f) :=
