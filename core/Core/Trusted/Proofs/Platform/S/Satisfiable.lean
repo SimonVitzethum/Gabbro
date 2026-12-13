@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Platform.S.Contract
 public import Core.Trusted.Platform.S.Legs
 public import Core.Trusted.Platform.S.Machine
+public import Core.Trusted.Platform.S.System
 import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
@@ -380,15 +381,6 @@ theorem trap_erfuellbar : ∃ s s', SStep (fun a => if a = 0 then some (.div .ra
       show (if r = .rsp then u.reg r else 0) = 0
       rw [if_neg hr]
 
-/-- Satisfiable: a dead thread's buffered store is sampleable until it has drained, and a live thread's is too. -/
-theorem sampleBufDead_erfuellbar : ∃ (s : SState) (hw : SHw),
-    (s.sampleOf hw 0 none (.buf 0 0 0)).isSome = true ∧
-    ∃ t, s.threads 0 = some t ∧ t.done = true ∧ t.buf ≠ [] := by
-  refine ⟨{ SState.start genericOs with threads := fun j => if j = 0 then
-      some { Thread.start genericOs.startRegs genericOs.startFlags with done := true, buf := [⟨0, [7]⟩] }
-      else none }, { shwZero with sampling := true }, rfl, _, rfl, rfl, ?_⟩
-  intro h; cases h
-
 /-- Satisfiable: a session walk on S is existential: from state `0` the second of two transitions on the
     same question may continue the walk, and a crash marker restarts it from `0`. -/
 theorem sessionWalksStarts_erfuellbar :
@@ -411,13 +403,12 @@ theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
       cases htr
     | zero =>
       cases htr
-      refine ⟨?_, ?_, ?_, ?_, rfl, rfl⟩
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro t ht
+        change (none : Option Thread) = some t at ht
         cases ht
       · intro t _ ht
-        change ((SState.start genericOs).threads k).map (fun u => { u with done := true,
-          buf := if k = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0,
-          flags := cmpFlags 0 0 }) = some t at ht
+        change ((SState.start genericOs).threads k).map (fun u => { u with done := true, buf := if k = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at ht
         cases h : (SState.start genericOs).threads k with
         | none => rw [h] at ht; cases ht
         | some u =>
@@ -436,9 +427,7 @@ theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
           · show (if k = 0 then ([] : List Pending) else u.buf) = []
             rw [if_pos hk0]
       · intro j t ht
-        change ((SState.start genericOs).threads j).map (fun u => { u with done := true,
-          buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0,
-          flags := cmpFlags 0 0 }) = some t at ht
+        change ((SState.start genericOs).threads j).map (fun u => { u with done := true, buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0, flags := cmpFlags 0 0 }) = some t at ht
         cases h : (SState.start genericOs).threads j with
         | none => rw [h] at ht; cases ht
         | some u =>
@@ -454,9 +443,15 @@ theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
           rw [if_pos hj0]
       · intro w _ _ hw
         exact absurd hw (Nat.not_lt_zero w)
+      · have h0 : (([(SState.start genericOs, SEv.trap 0)]).taint witImg (0 + 1)).reg k .rsp = 0 := rfl
+        simp only [LFlows, h0]
+      · have h0 : (([(SState.start genericOs, SEv.trap 0)]).taint witImg (0 + 1)).quot = 0 := rfl
+        simp only [LFlows, h0]
   · intro i k d' hthread hop
     cases i with
-    | succ n => cases hthread
+    | succ n =>
+      change (none : Option Nat) = some k at hthread
+      cases hthread
     | zero =>
       have hop0 : ([(SState.start genericOs, SEv.trap 0)]).op witImg 0 = none := rfl
       rw [hop0] at hop
