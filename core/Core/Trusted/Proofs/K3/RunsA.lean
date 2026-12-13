@@ -76,7 +76,7 @@ def AllowedStep (r : Step) : Prop :=
 /-- An event of a step at `p0`: the send or jump of context `0`, an environment receive of
     context `0` at label `0` with a word payload, a crash, a write-back, a transient run of
     context `0` standing at `0` or `1`, or noise. -/
-def P0EvForm (u : CSys) (e : Option CEv) : Prop :=
+def P0EvForm {u : CSys} (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w) ∧
     (u.ctl 0).pc = 0) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w) ∧ (u.ctl 0).pc = 1) ∨
@@ -220,7 +220,7 @@ theorem p0RefInv_writeBack {s : State} (hs : P0RefInv s) (l : Loc) :
     rfl
 
 /-- The steps a classified event emits are allowed steps. -/
-theorem allowed_emit {u : CSys} {e : Option CEv} (he : P0EvForm u e) :
+theorem allowed_emit {u : CSys} {e : Option CEv} (he : @P0EvForm u e) :
     ∀ st ∈ CEv.emit e, AllowedStep st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
@@ -271,7 +271,7 @@ theorem outsideStep_p0_class {h : Hw} (hf : h.faults = false) {s : State} (hs : 
 theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : P0Inv u) {e : Option CEv} {v : CSys}
     (hstep : CStep (M0.code p0) (M0.decl p0) h u e v) :
-    P0Inv v ∧ P0EvForm u e ∧ (∀ st ∈ CEv.emit e, AllowedStep st) := by
+    P0Inv v ∧ @P0EvForm u e ∧ (∀ st ∈ CEv.emit e, AllowedStep st) := by
   obtain ⟨href, hpcInv, hpcOther, hctlInv⟩ := hu
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec =>
@@ -439,7 +439,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
 theorem a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, P0Inv s →
     ReachesBy (CStep (M0.code p0) (M0.decl p0) h) s es u →
-    P0Inv u ∧ (∀ e ∈ es, ∃ s, P0EvForm s e) ∧ (∀ st ∈ emitted CEv.emit es, AllowedStep st) := by
+    P0Inv u ∧ (∀ e ∈ es, ∃ s, @P0EvForm s e) ∧ (∀ st ∈ emitted CEv.emit es, AllowedStep st) := by
   intro s es u hs hr
   induction hr with
   | refl s =>
@@ -466,7 +466,7 @@ theorem a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
 /-- The reachable states and steps of `M0` at `p0` under hardware satisfying its rows. -/
 theorem a_class_p0 {h : Hw} (hrows : M0.rowsHold p0 h) {es : List (Option CEv)} {u : CSys}
     (hr : ReachesBy (M0.step p0 h) (M0.init p0) es u) :
-    P0Inv u ∧ (∀ e ∈ es, ∃ s, P0EvForm s e) ∧ (∀ st ∈ emitted CEv.emit es, AllowedStep st) := by
+    P0Inv u ∧ (∀ e ∈ es, ∃ s, @P0EvForm s e) ∧ (∀ st ∈ emitted CEv.emit es, AllowedStep st) := by
   obtain ⟨hf, hc⟩ := p0_rowsHold_faultfree hrows
   exact a_class hf hc p0Inv_init hr
 
