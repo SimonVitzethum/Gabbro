@@ -161,8 +161,8 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                 (ls.filter (impl M0 p0 h).shown) :=
               List.filter_cons_of_neg (fun hh => by have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
             rw [stepA, stepB]
-          rw [eL, eR]
-          exact hoist_append_left hhoist'
+          rw [eL]
+          exact eR ▸ hoist_append_left hhoist'
         · -- receive stands in the unit
           have hmid0 : (impl M0 p0 h).mid s (some (CEv.env (.recv 0 m), false)) = some 0 :=
             impl_mid_recv_pc1 hf hc hu hpc1
@@ -183,11 +183,12 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             exact hpc1
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
             ih hup1 hu0 hu' hpcu (by
-              have e1 : (acc.append ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))).length = acc.length + 1 :=
-                @List.length_append (Option (impl M0 p0 h).Label) acc ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label))
-              have e2 : ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
-              have e3 : ((some (CEv.env (.recv 0 m), false) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
-                @List.length_cons (Option (impl M0 p0 h).Label) (some (CEv.env (.recv 0 m), false)) ls
+              show (acc.append ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N
+              rw [List.length_append]
+              have e2 : ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
+              have e3 : ((some (CEv.spec 0 pc n 0 0 sc ds, false) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
+                @List.length_cons (Option (impl M0 p0 h).Label) (some (CEv.spec 0 pc n 0 0 sc ds, false)) ls
+              rw [e2]
               omega) hpathrest
           have heq : (((some sendLabel :: (acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M0 p0 h).Label)))) : List (Option (impl M0 p0 h).Label)) ++ ls) =
               (((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ ((some (CEv.env (.recv 0 m), false) :: ls) : List (Option (impl M0 p0 h).Label))) := by
@@ -212,7 +213,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                 (([some (CEv.env .crash, false)]).filter (impl M0 p0 h).shown ++
                   (ls.filter (impl M0 p0 h).shown)) := by
             have stepA : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++
-                  (some (CEv.env .crash, false) :: ls)).filter (impl M0 p0 h).shown) =
+                  ((some (CEv.env .crash, false) :: ls) : List (Option (impl M0 p0 h).Label))).filter (impl M0 p0 h).shown) =
                 ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                   (((some (CEv.env .crash, false) :: ls) : List (Option (impl M0 p0 h).Label)).filter (impl M0 p0 h).shown) :=
               @List.filter_append _ (impl M0 p0 h).shown ((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ((some (CEv.env .crash, false) :: ls) : List (Option (impl M0 p0 h).Label))
@@ -224,8 +225,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               List.filter_cons_of_pos impl_shown_crash
             rw [stepA, stepB, stepC]
             rfl
-          rw [eR]
-          exact hoist_append_left (hoist_append_left hhoist')
+          exact eR ▸ hoist_append_left (hoist_append_left hhoist')
         · -- write-back stands in the unit
           have hmid0 : (impl M0 p0 h).mid s (some (CEv.env (.writeBack x), false)) = some 0 :=
             impl_mid_writeBack_pc1 hf hc hu hpc1
@@ -355,9 +355,12 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             have hup0 : UnitPath (impl M0 p0 h) 0 (unitPred h 0) s [some sendLabel] u 1 :=
               UnitPath.cons hstep (Or.inl ⟨impl_actor_send, impl_error_send⟩) (.nil u)
             exact seg_aux hf hc ihmain ls' hup0 hu hu' (hsendPc rfl).2 (by
-              have e1 : ((some sendLabel :: ls') : List (Option (impl M0 p0 h).Label)).length = ls'.length + 1 :=
-                @List.length_cons (Option (impl M0 p0 h).Label) (some sendLabel) ls'
-              simp only [List.length_nil]
+              show (acc.append ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label))).length + ls.length + 1 = N
+              rw [List.length_append]
+              have e2 : ([some (noiseLabel cell w)] : List (Option (impl M0 p0 h).Label)).length = 1 := rfl
+              have e3 : ((some (noiseLabel cell w) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
+                @List.length_cons (Option (impl M0 p0 h).Label) (some (noiseLabel cell w)) ls
+              rw [e2]
               omega) hpathrest
           · -- jump alone is a unit
             have hunit : IsUnit (impl M0 p0 h) 0 s [some jumpLabel] u :=
