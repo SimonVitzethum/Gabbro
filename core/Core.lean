@@ -292,6 +292,9 @@ public import Core.Trusted.Proofs.Runs.SecureAIsolatedC
 public import Core.Trusted.Proofs.Runs.SecureAEndReach
 public import Core.Trusted.Proofs.Runs.SecureAEndSteps
 public import Core.Trusted.Proofs.Runs.SecureAEndEnabled
+public import Core.Trusted.Proofs.Runs.SecureAEndEvents
+public import Core.Trusted.Proofs.Runs.SecureAEndTail
+public import Core.Trusted.Proofs.Runs.SecureAEndObs
 public import Core.Trusted.Proofs.Runs.SecureAEnd
 
 #check_core
