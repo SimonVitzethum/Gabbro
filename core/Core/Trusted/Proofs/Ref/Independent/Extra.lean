@@ -138,6 +138,80 @@ theorem cellsApart_step {s : State} {r : Step} (hs : CellsApart s.cells) (hm : m
       exact absurd rfl hf
   | _ => exact hs
 
+/-- A memory-safe step keeps recorded cells positive in size within the address word, and a cell it
+    creates is so by its own safety clause. -/
+theorem cells_ok_step {s : State} {r : Step} (hm : memorySafeAt s r)
+    (hs : ∀ b cell, s.cells b = some cell → 0 < cell.size ∧ b + cell.size ≤ 2 ^ 64) :
+    ∀ b cell, (r.apply s).cells b = some cell → 0 < cell.size ∧ b + cell.size ≤ 2 ^ 64 := by
+  intro b cell hb
+  cases r with
+  | alloc c base size label kind purpose dur layout exec =>
+    obtain ⟨_, _, _, hpos, hbnd, _, _⟩ := hm
+    simp only [Step.apply, upd] at hb
+    by_cases hbeq : b = base
+    · rw [if_pos hbeq] at hb
+      cases hb
+      subst hbeq
+      exact ⟨hpos, hbnd⟩
+    · rw [if_neg hbeq] at hb
+      exact hs b cell hb
+  | free c via dur =>
+    simp only [Step.apply, upd] at hb
+    by_cases hbeq : b = via.loc
+    · rw [if_pos hbeq] at hb
+      cases h : s.cells via.loc with
+      | none =>
+        rw [h] at hb
+        cases hb
+      | some x =>
+        rw [h] at hb
+        cases hb
+        subst hbeq
+        exact hs _ x h
+    · rw [if_neg hbeq] at hb
+      exact hs b cell hb
+  | quarantine c via =>
+    simp only [Step.apply, upd] at hb
+    by_cases hbeq : b = via.loc
+    · rw [if_pos hbeq] at hb
+      cases h : s.cells via.loc with
+      | none =>
+        rw [h] at hb
+        cases hb
+      | some x =>
+        rw [h] at hb
+        cases hb
+        subst hbeq
+        exact hs _ x h
+    · rw [if_neg hbeq] at hb
+      exact hs b cell hb
+  | revoke c via =>
+    simp only [Step.apply, upd] at hb
+    by_cases hbeq : b = via.loc
+    · rw [if_pos hbeq] at hb
+      cases h : s.cells via.loc with
+      | none =>
+        rw [h] at hb
+        cases hb
+      | some x =>
+        rw [h] at hb
+        cases hb
+        subst hbeq
+        exact hs _ x h
+    · rw [if_neg hbeq] at hb
+      exact hs b cell hb
+  | crash =>
+    simp only [Step.apply] at hb
+    cases h : s.cells b with
+    | none =>
+      rw [h] at hb
+      cases hb
+    | some x =>
+      rw [h] at hb
+      cases hb
+      exact hs _ x h
+  | _ => exact hs b cell hb
+
 /-- In a memory-safe run from the start, cells not freed never overlap. -/
 theorem disjointRun_of_memorySafe {dom : Ctx → Domain} {run : Run} (h : MemorySafe (State.empty dom) run) :
     DisjointRun (State.empty dom) run := by
@@ -150,8 +224,22 @@ theorem disjointRun_of_memorySafe {dom : Ctx → Domain} {run : Run} (h : Memory
       have hst : run[n]? = some run[n] := List.getElem?_eq_getElem (by omega)
       rw [← after_take_succ hst]
       exact cellsApart_step (ih (by omega)) (h n _ hst)
-  intro n hn b b' cell cell' hb hb' hne hf hf'
-  exact key n hn b b' cell cell' hb hb' hne hf hf'
+  have keyOk : ∀ n, n ≤ run.length → ∀ b cell,
+      ((State.empty dom).after (run.take n)).cells b = some cell →
+      0 < cell.size ∧ b + cell.size ≤ 2 ^ 64 := by
+    intro n
+    induction n with
+    | zero => intro _ b cell hb; cases hb
+    | succ n ih =>
+      intro hn b cell hb
+      have hst : run[n]? = some run[n] := List.getElem?_eq_getElem (by omega)
+      rw [← after_take_succ hst] at hb
+      exact cells_ok_step (h n _ hst) (ih (by omega)) b cell hb
+  refine ⟨?_, ?_⟩
+  · intro n hn b cell hb
+    exact keyOk n hn b cell hb
+  · intro n hn b b' cell cell' hb hb' hne hf hf'
+    exact key n hn b b' cell cell' hb hb' hne hf hf'
 
 /-- A lock held by `c` stays held by it over a step that keeps lock discipline, unless `c` releases it or the
     machine crashes. -/

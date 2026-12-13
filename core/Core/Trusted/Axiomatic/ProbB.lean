@@ -74,8 +74,9 @@ noncomputable def Execution.actsOf (x : Execution) (c : Ctx) : Nat :=
   ((List.range x.size).filter fun i => decide (∃ d, x.event i = some (.tick c d))).length
 
 /-- Context `c` can progress after `x` in `E`: some execution of `E` extending `x` without a crash, fault
-    or glitch reaches a synchronising event of `c`, or the touch its last instruction still owes (an
-    instruction is done only with its touch, as `EnabledB` counts), as A's `ProgressEnabled`. A context
+    or glitch reaches a synchronising event of `c`, or the touch of its last instruction whose synchronising
+    effect already lies in `x` (that touch alone completes the synchronising step, as A's `ProgressEnabled`
+    counts the step; the touch of a merely pending non-synchronising instruction does not). A context
     merely stalled behind another that can run on to unblock it is not blocked; only a context in a
     deadlock cycle, from which no such extension exists, is. -/
 def ProgressEnabledB (E : Execution → Prop) (outside : Ctx → Bool) (x : Execution) (c : Ctx) : Prop :=
@@ -83,7 +84,8 @@ def ProgressEnabledB (E : Execution → Prop) (outside : Ctx → Bool) (x : Exec
     (∀ i, x.size ≤ i → y.event i ≠ some .crash ∧ (∀ l v, y.event i ≠ some (.fault l v)) ∧
       ∀ c' pc r v h, y.event i ≠ some (.glitch c' pc r v h)) ∧
     ((∃ i, x.size ≤ i ∧ y.AdvancesIn outside c i) ∨
-      ∃ i cell w, x.size ≤ i ∧ y.event i = some (.touch c cell w))
+      ∃ i cell w j, x.size ≤ i ∧ y.event i = some (.touch c cell w) ∧
+        j < x.size ∧ x.AdvancesIn outside c j)
 
 /-- Context `c` has not ended in the reached execution and is counted as not ended: it has `n` acts, was
     forced out, or is deadlocked in it, and has not stopped by itself. -/

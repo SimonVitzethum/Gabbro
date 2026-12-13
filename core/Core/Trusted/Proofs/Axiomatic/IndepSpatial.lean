@@ -185,8 +185,19 @@ theorem xSpatial_temporal : Temporal xSpatial := by
 
 /-- The spatial run is disjoint and race free. -/
 theorem xSpatial_disjointRace : Disjoint xSpatial ∧ RaceFree xSpatial := by
+  have hsize : ∀ a b s g o l k p, xSpatial.Created a b s g o l k p →
+      0 < s ∧ b + s ≤ 2 ^ 64 := by
+    intro a b s g o l k p ha
+    obtain ⟨c, dur, _, heq⟩ := ha
+    have hc := xSpatial_cases a _ heq
+    rcases hc with ⟨_, heq2⟩ | ⟨_, heq2⟩ | ⟨_, heq2⟩
+    · cases heq2
+      exact ⟨by omega, by omega⟩
+    · cases heq2
+    · cases heq2
   refine ⟨?_, ?_⟩
-  · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
+  · refine ⟨hsize, ?_⟩
+    intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     obtain ⟨c, dur, _, heq⟩ := ha
     obtain ⟨c', dur', _, heq'⟩ := hb
     have ha0 : a = 0 := by

@@ -69,9 +69,11 @@ def Temporal (x : Execution) : Prop :=
 def Execution.Frees (x : Execution) (f base gen : Nat) : Prop :=
   ∃ c h d, x.event f = some (.free c h d) ∧ h.base = base ∧ h.gen = gen
 
-/-- Allocations do not overlap: of two cells with overlapping extents, one is freed before the other is created, or a crash, which ends every cell, lies between
-    them; a quarantined or revoked cell is never reused in its start. -/
+/-- Allocations do not overlap: every created cell has positive size within the address word, and of two
+    cells with overlapping extents, one is freed before the other is created, or a crash, which ends every
+    cell, lies between them; a quarantined or revoked cell is never reused in its start. -/
 def Disjoint (x : Execution) : Prop :=
+  (∀ a b s g o l k p, x.Created a b s g o l k p → 0 < s ∧ b + s ≤ 2 ^ 64) ∧
   ∀ a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2,
     x.Created a b1 s1 g1 o1 l1 k1 p1 → x.Created b b2 s2 g2 o2 l2 k2 p2 → a ≠ b →
     b1 < b2 + s2 → b2 < b1 + s1 →

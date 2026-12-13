@@ -317,7 +317,7 @@ theorem stepsWithoutEndB_blocked_erfuellbar :
       | succ i =>
         show ([Ev.ask 0 7] : List Ev)[i + 1]? = none
         rw [List.getElem?_cons_succ, List.getElem?_nil]
-    rcases hdisj with ⟨i, hi, hadv⟩ | ⟨i, cell, w, hi, htev⟩
+    rcases hdisj with ⟨i, hi, hadv⟩ | ⟨i, cell, w, -, hi, htev, -, -⟩
     · obtain ⟨e, he, -, -, -⟩ := hadv
       rw [hnone i hi] at he
       cases he
