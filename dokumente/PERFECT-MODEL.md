@@ -308,8 +308,15 @@ on EVERY run, fair or not, and follow from `Local` alone:
   integer becomes an address. Every releasable slot, frame and scope region is an allocation of its own (§8.3).
 - `InvariantsPreserved`: every declared invariant (type, lock-protected, module, loop) holds at every cut at which
   no context is inside a writer of it, at every release and at every acquisition of its lock.
-- `RaceFree`: in the run's RC11 graph every two conflicting accesses (same location, one a write, one
-  non-atomic) are ordered by happens-before; device registers only under linear device authority.
+- `RaceFree`: in the run's happens-before over the base machines (`StepHb` in A, `Hb` in B) every two
+  conflicting accesses (same location, one a write, one non-atomic) are ordered by happens-before; device
+  registers only under linear device authority. This happens-before is **not** the RC11 graph: it has no
+  fence edges and no release sequences (a releasing write synchronises only with an acquiring read that reads
+  it directly, so it is narrower than RC11 there and race freedom over it is stronger, and the checker refuses
+  programs that would synchronise only by a fence or a release sequence), and B adds the language's own
+  hand-over edges (a grant or share received, a marked point required) that RC11 and A's `StepHb` do not have,
+  so B's order and the RC11 graph are incomparable in general; on code runs they agree wherever the checker
+  admits the synchronisation (locks, directly read release-acquire pairs, spawns and joins).
 - `ToctouFree`: every committed outside effect is `ValidAtCommit` under every outside history the selected
   rows admit; no effect is authorised by an earlier answer.
 - `LeakFree`: at every cut at which a context has ended, it holds no linear resource — region, handle, device
@@ -891,8 +898,15 @@ imports nothing but itself and Mathlib/Init, uses only Lean's three standard axi
 - **base machine B**, axiomatic (`Axiomatic/`): a run is a finite event graph with program order and
   synchronisation, and every guarantee is a statement over that graph (memory, control, information and time
   guarantees; noninterference and time isolation over pairs of runs; `Consistent`, `NonVacuousB`);
-- the **shared event type** `Event.lean`, the only text A and B have in common; neither imports the other.
-A and B are written independently so that a mistake in one is not repeated in the other.
+- the **shared texts** `Event.lean` (the shared event type), `Instr` and `Platform/Hardware`, which A and B
+  have in common. The core of B (`Execution`, `Memory`, `Control`, `Flow`, `Consistent`, `ThreadBase`,
+  `Thread`, over `Vocabulary`, which imports `Event`) imports no module of A, and A imports no module of B.
+  B's comparison modules do import A and `Runs.*` modules: `Behaviour` imports A's `Machine` and `Properties`
+  (its `ProtocolsKept` states the A form beside B's), `FlowB` imports `Runs.Flow` and `Sites` imports
+  `Runs.Forms`, `ComposeB` imports `Runs.Compose`, and `ProbB` imports `Runs.Draws` and `Behaviour`.
+  So the two cores are written independently, but B's comparison legs read A's definitions; a mistake in
+  `Machine` or `Properties` can reach those legs, and the independence claim covers the cores, not the
+  comparison modules.
 A and B are small, safe abstractions — at most an abstract CPU (contexts, cells with handles, accesses and fences,
 locks, questions and answers, domains, a clock, durations, keys and nonces) — with nothing low-level and nothing
 that is program logic in them. The machine of the language is the model of `core/`; it carries the reference state and every step emits
