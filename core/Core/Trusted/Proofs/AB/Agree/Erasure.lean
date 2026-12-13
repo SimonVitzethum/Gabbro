@@ -359,7 +359,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       (∀ u c' size' gen' o' l' k' p' d'' ly', w < u → u < i →
         (readX dom dR run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly') →
           e.loc < h.base + size' → (readX dom dR run).KeepsAt u) →
-      (∃ u c' size' gen' o' l' k' p' d'' ly', w < u ∧ u < i ∧
+      (∃ u c' size' gen' o' l' k' p' d'' ly', u < i ∧
         (readX dom dR run).event u = some (.alloc c' h.base size' gen' o' l' k' p' d'' ly') ∧
         e.loc < h.base + size' ∧ o' = d ∧ 0 < l' ∧
         ∀ u' c'' size'' gen'' o'' l'' k'' p'' d''' ly'', u < u' → u' < i →
@@ -368,7 +368,7 @@ theorem agree_erasure_cells {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       ((∃ k, (readX dom dR run).event k = some .crash ∧ w < k ∧ k < i) ∧
         ∀ b n, (readX dom dR run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
   intro i c d' he d hdi w h e a dur hew hwr hout hwi ⟨n, size, label, kind, purpose, ⟨cn, dn, lyn, hn⟩, hlab⟩ hnoalloc hnewest
-  obtain ⟨u', c', size', gen', o', l', k', p', d'', ly', hwu', hu'i, heu', hcov', hown', hlab', hnonew⟩ := hnewest
+  obtain ⟨u', c', size', gen', o', l', k', p', d'', ly', hu'i, heu', hcov', hown', hlab', hnonew⟩ := hnewest
   have hri := run_switch_of he
   have hil : i < run.length := (List.getElem?_eq_some_iff.mp hri).1
   have hdc := switch_dom hR he hdi
