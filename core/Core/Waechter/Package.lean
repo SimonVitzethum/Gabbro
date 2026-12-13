@@ -118,10 +118,30 @@ private meta def lineCount (input : String) : Nat :=
   let text := normalizedLines input
   (text.splitOn "\n").length - (if text.endsWith "\n" then 1 else 0)
 
+/-- Strips `/- … -/` block comments (nested) and, at depth 0, a `--` line comment from a
+    character list; `depth` is the block-comment nesting. The token audit in `Source.lean`
+    is the primary lexical rule (it uses Lean's own whitespace parser); this is the
+    line-based second check of `declaresProof` and the whole-file root check below. -/
+private meta def stripComments : Nat → List Char → List Char
+  | _, [] => []
+  | 0, '-' :: '-' :: _ => []
+  | 0, '/' :: '-' :: rest => stripComments 1 rest
+  | depth + 1, '/' :: '-' :: rest => stripComments (depth + 2) rest
+  | depth + 1, '-' :: '/' :: rest => stripComments depth rest
+  | depth + 1, _ :: rest => stripComments (depth + 1) rest
+  | 0, c :: rest => c :: stripComments 0 rest
+
+/-- The text with leading and trailing whitespace (space, tab, carriage return, newline)
+    removed. -/
+private meta def trimWhitespace (s : String) : String :=
+  let isWs : Char → Bool := fun c => c == ' ' || c == '\t' || c == '\r' || c == '\n'
+  String.ofList ((s.toList.dropWhile isWs).reverse.dropWhile isWs).reverse
+
 /-- Splits a line into words at spaces, tabs and block-comment separators (Lean treats all of them
-    as token separators, so the lexical rules must too). -/
+    as token separators, so the lexical rules must too); comment text never becomes a word. -/
 private meta def lineWords (line : String) : List String :=
-  (((line.replace "\t" " ").replace "/*" " ").replace "*/" " ").splitOn " " |>.filter (· ≠ "")
+  let cleaned := String.ofList (stripComments 0 line.toList)
+  (((cleaned.replace "\t" " ").replace "/*" " ").replace "*/" " ").splitOn " " |>.filter (· ≠ "")
 
 /-- Skips the remainder of an `@[…]` attribute whose opening token was already consumed. -/
 private meta def skipAttribute : Nat → List String → List String
@@ -137,7 +157,7 @@ private meta def dropModifiersFuel : Nat → List String → List String
   | _, [] => []
   | fuel + 1, w :: rest =>
     if w == "private" || w == "protected" || w == "noncomputable" || w == "nonrec" ||
-        w == "public" || w == "meta" || w == "scoped" || w == "local" then
+        w == "public" || w == "meta" || w == "scoped" || w == "local" || w == "unsafe" then
       dropModifiersFuel fuel rest
     else if w.startsWith "@[" && w.endsWith "]" && w.length > 2 then dropModifiersFuel fuel rest
     else if w.startsWith "@[" then dropModifiersFuel fuel (skipAttribute 1 rest)
@@ -195,6 +215,16 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
         if let some n := declaredName? line then
           if stateWords.any (n.endsWith ·) then
             errors := errors.push s!"{source.path} declares {n}: states and steps live only on A, B and libAB"
+    if source.moduleName == `Core then
+      -- The package root is outside the audit environment (it is the module being audited),
+      -- so it may hold only the module line, imports and `#check_core`, comments aside:
+      -- a declaration written here before `#check_core` would escape the elaborated audit.
+      let cleanedRoot := String.ofList (stripComments 0 (normalizedLines source.input).toList)
+      for line in cleanedRoot.splitOn "\n" do
+        let t := trimWhitespace line
+        unless t == "" || t == "module" || t.startsWith "import " || t.startsWith "public import" ||
+            t.startsWith "meta import" || t.startsWith "public meta import" || t.startsWith "#check_core" do
+          errors := errors.push s!"{source.path}: {t} in the package root: Core.lean holds only the module line, imports and #check_core, so that every declaration stands in an audited module"
     for imp in source.header.imports do
       unless allowedImport imp.module do
         errors := errors.push s!"{source.moduleName} imports {imp.module}, outside the package boundary"
@@ -243,8 +273,10 @@ public meta def packageErrors (sources : Array Source) : Array String × NameSet
   for (name, reason) in trustedOutsideGoal do
     unless trustedBaseModules.contains name do
       errors := errors.push s!"trustedOutsideGoal names {name}, which is not a tier-1 module"
-    if (reason.splitOn " ").all (· == "") then
-      errors := errors.push s!"trustedOutsideGoal entry {name} has no reason: each entry carries why it is still counted as trusted text"
+    let reasonTrimmed := trimWhitespace reason
+    let reasonWords := (reasonTrimmed.splitOn " ").filter (· ≠ "")
+    if reasonTrimmed.length < 20 || !reasonTrimmed.endsWith "." || reasonWords.length < 3 then
+      errors := errors.push s!"trustedOutsideGoal entry {name} has no complete-sentence reason (at least 20 characters, at least three words, ending in a full stop): each entry carries why it is still counted as trusted text"
     if seenOutside.contains name then
       errors := errors.push s!"duplicate trustedOutsideGoal entry {name}"
     seenOutside := seenOutside.insert name
@@ -306,6 +338,9 @@ public meta def compiledImportErrors (env : Environment) : Array String := Id.ru
       for imp in data.imports do
         unless allowedImport imp.module do
           errors := errors.push s!"compiled module {moduleInfo.module} imports {imp.module} outside the package boundary"
+        if trustedBaseModules.contains moduleInfo.module &&
+            !(trustedBaseModules.contains imp.module || trustedLibraryRoots.contains imp.module.getRoot) then
+          errors := errors.push s!"compiled tier-1 module {moduleInfo.module} imports {imp.module}; the trusted base imports only itself and the libraries (checked on the serialized imports, not only on the source header)"
   return errors
 
 public meta def isCoreConstant (env : Environment) (name : Name) : Bool :=

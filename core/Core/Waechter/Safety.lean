@@ -21,14 +21,14 @@ public meta def safetyPropertyNames : Array Name := #[
 /-- The machine shares some modules with the ideal meaning. Check their declaration names
     as well as the module boundaries, including the names of private Core helpers. The six
     safety properties are defined over `Ref` only: their closure stays in `Core.Trusted`
-    outside the goal modules and never reaches `I`, `Sim`, a `Refines*` or an `Accepted*`
-    declaration (PERFECT-MODEL §6.3). The refinement and acceptance names are forbidden by
-    prefix, not only by exact component equality, so `RefinesIdeal` or `AcceptedFoo` cannot
-    slip through inside `Core.Trusted`. -/
+    outside the goal modules and never reaches `I`, `Sim`, a `Refine*`, a `Simulat*` or an
+    `Accept*` declaration (PERFECT-MODEL §6.3). The refinement, acceptance and simulation
+    names are forbidden by prefix, not only by exact component equality, so `RefineFoo`,
+    `SimulateBar` or `AcceptedFoo` cannot slip through inside `Core.Trusted`. -/
 public meta def safetyErrors (env : Environment) (index : DependencyIndex) (roots : Array Name) : Array String := Id.run do
   let allowed := #[`Core.Trusted]
-  let forbidden := #[`I, `Sim, `Refines, `Accepted]
-  let forbiddenPrefixes := ["Refines", "Accepted"]
+  let forbidden := #[`I, `Sim, `Refines, `Refine, `Accepted, `Accept]
+  let forbiddenPrefixes := ["Refines", "Refine", "Accepted", "Accept", "Simulat"]
   let forbiddenName := fun (name : Name) =>
     name.components.any fun c =>
       forbidden.contains c || forbiddenPrefixes.any (c.toString.startsWith ·)
