@@ -38,7 +38,8 @@ theorem lockRun_discipline : LockDiscipline (State.empty fun _ => 0) lockRun := 
   all_goals
     refine And.intro (fun l' r' h => ?_) (And.intro rfl (fun r h => ?_)) <;>
       simp only [Step.apply, State.empty, State.charge, upd, Option.map_some, Option.map_none] at h <;> (repeat' split at h) <;>
-      (try simp only [Option.map_some, Option.map_none, eq_self_iff_true, and_true] at *) <;>
+      (try simp only [Option.map_some, Option.map_none, eq_self_iff_true, and_true, and_false,
+        not_true_eq_false, reduceCtorEq] at *) <;>
       first
       | omega
       | (cases h <;> omega)
