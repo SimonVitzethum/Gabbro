@@ -81,7 +81,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
         (fun hs => ⟨(hspawn hs).1, fun j hj1 hj2 => (hspawn hs).2 j
           (by rwa [← congrFun hthr j] at hj1)
           (fun j' hjlt => by have h2 := hj2 j' hjlt; rwa [← congrFun hthr j'] at h2)⟩)
-        hbuflim hblocks hrbound hbytes
+        hbuflim (fun hb => ⟨(hblocks hb).1, by have h2 := (hblocks hb).2; rwa [hoffer] at h2⟩) hrbound hbytes
         (by rw [hmapped] at hanswer; rwa [hmem] at hanswer), equivS_symm (callState_equiv h)⟩
   | flush hk hdone hblocked hcode henc hbuf =>
       refine ⟨_, _, rfl, SStep.flush (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode henc hbuf, ?_⟩
