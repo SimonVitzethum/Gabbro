@@ -224,9 +224,11 @@ def ProgressesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
 
 /-- Availability in B, counted in steps of A, as A's `SharesKept` and S's `SharesKept`: a context started
     since the last crash in a domain with share `n > 0` extends by at most `n` steps to a synchronising
-    event, and on `b`-fair chains with finitely many crashes advances or waits within `n * b` steps,
-    unless the machine crashes within that window or the context can never act again. Faults and register
-    faults may occur at any step and count within the bound: only the crashes end eventually, as on S. -/
+    event, and on `b`-fair chains with finitely many faults, register faults and crashes advances or
+    waits within `n * b` steps, unless the machine crashes within that window or the context can never
+    act again. Faults and register faults may occur at any step of the window and count within the bound;
+    only their eventual end (and the crashes') is assumed, as in `ProgressesB`, so a fault rewriting the
+    word a context waits on at every load does not excuse it for ever. -/
 def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device : Ctx → Bool) (share : Nat → Option Nat)
   :
     Prop :=
@@ -239,6 +241,8 @@ def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
       ∃ i, y.size ≤ i ∧ z.AdvancesIn (fun d => outside d && !device d) c i) ∧
   ∀ b xs, ChainB E xs → BoundedFairChainB E (fun d => outside d && !device d) b xs → 0 < b →
     (∃ N', ∀ m, N' ≤ m → chainEvent xs m ≠ some .crash) →
+    (∃ N, ∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
+      ∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) →
     ∀ k c d n, outside c = false → share d = some n → 0 < n →
     (xs k).CurrentDomain c d → (xs k).NotEnded c →
     ∃ m, k ≤ m ∧ chainSteps xs (fun d => outside d && !device d) k m < n * b ∧
