@@ -89,12 +89,17 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
   | nil =>
       intro s0 s t acc hup _ hu hpc1 _ hpath
       rcases Path.inv hpath with ⟨-, rfl⟩ | ⟨l', u', ms, hls, -, -, -⟩
-      · refine ⟨s, _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _) (by intro hc; cases hc)
-          (IRun.nil (susp := [0]) s ?_), impl_lawful.1 s, ?_, hu⟩
-        · intro c hc
-          have hc0 : c = 0 := List.mem_singleton.mp hc
-          subst hc0
-          exact not_done_p0 hf hc hu hpc1
+      · have htail : IRun (impl M0 p0 h) (fun c => ¬ Done (impl M0 p0 h) c s)
+            (0 :: List.filter (fun d => !Releases (impl M0 p0 h) d
+              ((some sendLabel :: acc).filter (impl M0 p0 h).shown)) [])
+            s [] s :=
+          IRun.nil s (by
+            intro c hc
+            simp only [List.filter_nil, List.mem_cons, List.mem_nil_iff, or_false] at hc
+            subst hc
+            exact not_done_p0 hf hc hu hpc1)
+        refine ⟨s, _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _) (by intro hc; cases hc)
+          htail, impl_lawful.1 s, ?_, hu⟩
         · simp only [List.append_nil, List.filter_append, List.filter_nil]
           exact Hoist.refl _
       · cases hls
@@ -121,7 +126,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           have hup1 : UnitPath (impl M0 p0 h) 0 (unitPred h 0) s0
               ((some sendLabel :: acc) ++ [some jumpLabel]) u 1 := hcontrib ▸ hup'
           have hunit : IsUnit (impl M0 p0 h) 0 s0 ((some sendLabel :: acc) ++ [some jumpLabel]) u :=
-            ⟨by intro hcon; cases hcon,
+            ⟨(by intro hcon; cases hcon),
               ⟨1, hup1, le_refl 1⟩, done_p0 hf hc hu' hpcu⟩
           have hlenlt : ls.length < N := by
             simp only [List.length_append, List.length_cons] at hlenN
@@ -148,7 +153,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               Or.inr ⟨impl_actor_recv, Or.inr (Or.inr (Or.inr hmid0))⟩)
           have hup1 := hcontrib ▸ hup'
           have hpcu : (u.ctl 0).pc = 1 := by
-            have hk := (hpcKeep (Or.inl ⟨m, rfl⟩)).symm
+            have hk := hpcKeep (Or.inl ⟨m, rfl⟩)
             rw [hk]
             exact hpc1
           have hlenN' : ((some sendLabel :: (acc ++ [some (.env (.recv 0 m), false)])) ++ ls).length = N := by
@@ -191,7 +196,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               Or.inr ⟨impl_actor_writeBack, Or.inr (Or.inr (Or.inr hmid0))⟩)
           have hup1 := hcontrib ▸ hup'
           have hpcu : (u.ctl 0).pc = 1 := by
-            have hk := (hpcKeep (Or.inr (Or.inl ⟨x, rfl⟩))).symm
+            have hk := hpcKeep (Or.inr (Or.inl ⟨x, rfl⟩))
             rw [hk]
             exact hpc1
           have hlenN' : ((some sendLabel :: (acc ++ [some (.env (.writeBack x), false)])) ++
@@ -215,7 +220,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               Or.inr ⟨impl_actor_spec, Or.inr (Or.inr (Or.inl impl_probe_spec))⟩)
           have hup1 := hcontrib ▸ hup'
           have hpcu : (u.ctl 0).pc = 1 := by
-            have hk := (hpcKeep (Or.inr (Or.inr (Or.inl ⟨pc, n, sc, ds, rfl⟩)))).symm
+            have hk := hpcKeep (Or.inr (Or.inr (Or.inl ⟨pc, n, sc, ds, rfl⟩)))
             rw [hk]
             exact hpc1
           have hlenN' : ((some sendLabel ::
@@ -245,7 +250,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               Or.inr ⟨impl_actor_noise, Or.inr (Or.inr (Or.inr hmid0))⟩)
           have hup1 := hcontrib ▸ hup'
           have hpcu : (u.ctl 0).pc = 1 := by
-            have hk := (hpcKeep (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩)))).symm
+            have hk := hpcKeep (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩)))
             rw [hk]
             exact hpc1
           have hlenN' : ((some sendLabel :: (acc ++ [some (noiseLabel cell w)])) ++
