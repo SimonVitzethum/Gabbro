@@ -76,14 +76,13 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
           | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
-  | call hk hdone hcode hstops hspawn hbuflim hblocks hmaps hanswer =>
+  | call hk hdone hcode hstops hspawn hbuflim hblocks hrbound hbytes hanswer =>
       refine ⟨_, _, rfl, SStep.call (by rw [← congrFun hthr _]; exact hk) hdone hcode hstops
         (fun hs => ⟨(hspawn hs).1, fun j hj1 hj2 => (hspawn hs).2 j
           (by rwa [← congrFun hthr j] at hj1)
-          (fun j' hjlt => by rw [congrFun hthr j']; exact hj2 j' hjlt)⟩)
-        hbuflim hblocks
-        (fun x1 x2 x3 x4 hm hf hmem2 => hmaps x1 x2 x3 x4 hm hf (by rwa [← hmapped] at hmem2))
-        (by rwa [hmem] at hanswer), equivS_symm (callState_equiv h)⟩
+          (fun j' hjlt => by rw [← congrFun hthr j']; exact hj2 j' hjlt)⟩)
+        hbuflim hblocks hrbound hbytes
+        (by rw [hmapped] at hanswer; rwa [hmem] at hanswer), equivS_symm (callState_equiv h)⟩
   | flush hk hdone hblocked hcode henc hbuf =>
       refine ⟨_, _, rfl, SStep.flush (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode henc hbuf, ?_⟩
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -200,8 +199,8 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
           | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
-  | glitch hgl hv hk =>
-      refine ⟨_, _, rfl, SStep.glitch hgl hv (by rw [← congrFun hthr _]; exact hk), ?_⟩
+  | glitch hgl hv hk hdone hblocked =>
+      refine ⟨_, _, rfl, SStep.glitch hgl hv (by rw [← congrFun hthr _]; exact hk) hdone hblocked, ?_⟩
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
           | rfl
@@ -292,11 +291,11 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       refine ⟨_, _, rfl, ?_, equivS_symm h⟩
       simp only [transportSEvS]
       exact SStep.outsideRead
-  | sampled hcond1 hcond2 hsamp =>
+  | sampled hcond1 hcond2 hvb hsamp =>
       rename_i src v
       refine ⟨_, _, rfl, ?_, equivS_symm h⟩
       · simp only [transportSEvS]
-        refine SStep.sampled ?_ ?_ ?_
+        refine SStep.sampled ?_ ?_ hvb ?_
         · rcases hcond1 with h1 | ⟨h2, h3⟩
           · exact Or.inl h1
           · refine Or.inr ⟨h2, ?_⟩
