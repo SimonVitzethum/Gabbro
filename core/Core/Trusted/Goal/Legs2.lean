@@ -17,7 +17,10 @@ def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOf
 open Classical in
 /-- The rows of the catalogue program `p` selects, read from its text, and those every keyed operation or
     constant-time comparison anywhere in its code selects: a transient run can reach any instruction of the
-    code, dead ones too, so an instruction selects its rows wherever it lies. -/
+    code, dead ones too, so an instruction selects its rows wherever it lies. Every program also selects
+    row 7 (`reliableCompute`), and a program that declares no fault envelope selects row 3 (`reliable`), so
+    `rowsHold` discharges the legs' fault premises for accepted programs and only a declaring program
+    (`FaultsMasked`) may run on faulting memory. -/
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p ++ (if (∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
       (∃ pc k n pu al, (M.code p).instr pc = some (.crypto k n pu al)) ∨
@@ -25,7 +28,8 @@ noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
       (∃ pc k sz lb pu ly ex, (M.code p).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
       ∃ pc k st sz lb pu ly ex, (M.code p).instr pc = some (.allocS k st sz lb 1 pu ly ex) then [5, 10, 12, 15] else []) ++
     (if ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b) then [5, 15] else []) ++
-    (if ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false = true then [5, 15] else [])
+    (if ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false = true then [5, 15] else []) ++
+    [7] ++ (if (M.decl p).faults = none then [3] else [])
 /-- The selected rows hold of `h`, and its host takes a send blindly exactly when the selected host
     contract states a blind path. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
