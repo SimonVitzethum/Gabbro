@@ -234,6 +234,7 @@ theorem send_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
   · simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed, sendLabel, hro]
     simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel_zero_zero,
       authMsg, visibleTo, Bool.false_eq_true, ite_false]
+    rfl
   · simp only [upd, ↓reduceIte]
     show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 1
     rw [haj.1, hpc]
@@ -277,6 +278,7 @@ theorem jump_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
         false := by
       simp only [readsOthers, hpc, hinstr1]
     rw [hro]
+    rfl
   · show (upd u.ctl 0 ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) 0).pc = 0
     rw [updAtSelf]
   · exact (cstep_p0_class hf' hc' hu hstepC).1
@@ -297,6 +299,7 @@ theorem noise_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
   · have hun : CEv.untimed (.noise cell w) = .noise cell w := rfl
     have hro : readsOthers (M0.code p0) u (.noise cell w) = false := rfl
     simp only [Option.map_some, hun, hro, noiseLabel]
+    rfl
   · exact (cstep_p0_class hf' hc' hu hstepC).1
 
 end Gabbro.Core.Goal
