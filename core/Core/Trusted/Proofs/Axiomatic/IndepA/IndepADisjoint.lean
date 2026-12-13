@@ -116,7 +116,7 @@ theorem runDisjoint_not_disjoint : ¬ Disjoint runDisjoint := by
   intro h
   have ha0 : runDisjoint.Created 0 0 10 0 0 0 CellKind.data 0 := ⟨0, 0, _, rfl⟩
   have ha1 : runDisjoint.Created 1 5 10 0 0 0 CellKind.data 0 := ⟨0, 0, _, rfl⟩
-  have hdisj := h 0 1 0 10 0 0 0 CellKind.data 0 5 10 0 0 0 CellKind.data 0 ha0 ha1
+  have hdisj := h.2 0 1 0 10 0 0 0 CellKind.data 0 5 10 0 0 0 CellKind.data 0 ha0 ha1
     (by omega) (by omega) (by omega)
   obtain ⟨_, _, hdisj⟩ := hdisj
   rcases hdisj with ⟨f, hends, _⟩ | ⟨f, hends, _⟩ | hcr | hcr

@@ -251,6 +251,16 @@ theorem occursCreatedOnce : ∀ a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2,
 
 /-- Allocations of the witness run never overlap. -/
 theorem occursDisjoint : Disjoint occursX := by
+  have hsize : ∀ a b s g o l k p, occursX.Created a b s g o l k p →
+      0 < s ∧ b + s ≤ 2 ^ 64 := by
+    intro a b s g o l k p ha
+    obtain ⟨c, dur, _, hae⟩ := ha
+    have ha10 := allocCases a c b s g o l k p dur _ hae
+    obtain ⟨_, hs, _, _, _, _, haOr⟩ := ha10
+    subst hs
+    rcases haOr with h | h | h | h | h | h | h | h | h | h <;>
+      obtain ⟨rfl, hB, _, _⟩ := h <;> subst hB <;> exact ⟨by omega, by omega⟩
+  refine ⟨hsize, ?_⟩
   intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h12 h21
   obtain ⟨c, dur, _, hae⟩ := ha
   obtain ⟨c', dur', _, hbe⟩ := hb

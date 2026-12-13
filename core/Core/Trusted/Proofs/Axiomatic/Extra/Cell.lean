@@ -160,8 +160,17 @@ theorem xCell_temporal : Temporal (xCell lbl wl ly) := by
 
 /-- The cell run is disjoint and race free. -/
 theorem xCell_disjointRace : Disjoint (xCell lbl wl ly) ∧ RaceFree (xCell lbl wl ly) := by
+  have hsize : ∀ a b s g o l k p, (xCell lbl wl ly).Created a b s g o l k p →
+      0 < s ∧ b + s ≤ 2 ^ 64 := by
+    intro a b s g o l k p ha
+    obtain ⟨c, dur, _, heq⟩ := ha
+    rcases xCell_cases a _ heq with ⟨_, heq2⟩ | ⟨_, heq2⟩
+    · cases heq2
+      exact ⟨by omega, by omega⟩
+    · cases heq2
   refine ⟨?_, ?_⟩
-  · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
+  · refine ⟨hsize, ?_⟩
+    intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne h1 h2
     obtain ⟨c, dur, _, heq⟩ := ha
     obtain ⟨c', dur', _, heq'⟩ := hb
     have ha0 : a = 0 := by

@@ -133,55 +133,72 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
 
 /-- The step creates a cell of at most one word, or creates none. -/
 def Step.smallCells : Step → Bool
-  | .alloc _ _ size .. => Nat.ble size 1
+  | .alloc _ base size .. => Nat.ble size 1 && Nat.ble 1 size && Nat.ble (base + size) (2 ^ 64)
   | _ => true
 
 theorem cells_small_step {s : State} {r : Step} (hr : r.smallCells = true)
-    (hs : ∀ b cell, s.cells b = some cell → cell.size ≤ 1) : ∀ b cell, (r.apply s).cells b = some cell → cell.size ≤ 1 := by
+    (hs : ∀ b cell, s.cells b = some cell → 0 < cell.size ∧ cell.size ≤ 1 ∧ b + cell.size ≤ 2 ^ 64) :
+    ∀ b cell, (r.apply s).cells b = some cell → 0 < cell.size ∧ cell.size ≤ 1 ∧ b + cell.size ≤ 2 ^ 64 := by
   intro b cell hb
   cases r with
   | alloc c base size label kind purpose dur layout exec =>
     simp only [Step.apply, upd] at hb
-    split at hb
-    · cases hb
-      exact Nat.le_of_ble_eq_true hr
-    · exact hs b cell hb
+    by_cases hbeq : b = base
+    · rw [if_pos hbeq] at hb
+      cases hb
+      subst hbeq
+      show 0 < size ∧ size ≤ 1 ∧ b + size ≤ 2 ^ 64
+      simp only [Step.smallCells, Bool.and_eq_true] at hr
+      obtain ⟨⟨hleB, hgeB⟩, hbndB⟩ := hr
+      exact ⟨by have hge := Nat.le_of_ble_eq_true hgeB; omega,
+        Nat.le_of_ble_eq_true hleB, Nat.le_of_ble_eq_true hbndB⟩
+    · rw [if_neg hbeq] at hb
+      exact hs b cell hb
   | free c via dur =>
     simp only [Step.apply, upd] at hb
-    split at hb
-    · cases h : s.cells via.loc with
+    by_cases hbeq : b = via.loc
+    · rw [if_pos hbeq] at hb
+      cases h : s.cells via.loc with
       | none =>
         rw [h] at hb
         cases hb
       | some x =>
         rw [h] at hb
         cases hb
+        subst hbeq
         exact hs _ x h
-    · exact hs b cell hb
+    · rw [if_neg hbeq] at hb
+      exact hs b cell hb
   | quarantine c via =>
     simp only [Step.apply, upd] at hb
-    split at hb
-    · cases h : s.cells via.loc with
+    by_cases hbeq : b = via.loc
+    · rw [if_pos hbeq] at hb
+      cases h : s.cells via.loc with
       | none =>
         rw [h] at hb
         cases hb
       | some x =>
         rw [h] at hb
         cases hb
+        subst hbeq
         exact hs _ x h
-    · exact hs b cell hb
+    · rw [if_neg hbeq] at hb
+      exact hs b cell hb
   | revoke c via =>
     simp only [Step.apply, upd] at hb
-    split at hb
-    · cases h : s.cells via.loc with
+    by_cases hbeq : b = via.loc
+    · rw [if_pos hbeq] at hb
+      cases h : s.cells via.loc with
       | none =>
         rw [h] at hb
         cases hb
       | some x =>
         rw [h] at hb
         cases hb
+        subst hbeq
         exact hs _ x h
-    · exact hs b cell hb
+    · rw [if_neg hbeq] at hb
+      exact hs b cell hb
   | crash =>
     simp only [Step.apply] at hb
     cases h : s.cells b with
@@ -195,8 +212,9 @@ theorem cells_small_step {s : State} {r : Step} (hr : r.smallCells = true)
   | _ => exact hs b cell hb
 
 theorem cells_small_after {s : State} {run : Run} (hr : run.all Step.smallCells = true)
-    (hs : ∀ b cell, s.cells b = some cell → cell.size ≤ 1) :
-    ∀ b cell, (s.after run).cells b = some cell → cell.size ≤ 1 := by
+    (hs : ∀ b cell, s.cells b = some cell → 0 < cell.size ∧ cell.size ≤ 1 ∧ b + cell.size ≤ 2 ^ 64) :
+    ∀ b cell, (s.after run).cells b = some cell →
+      0 < cell.size ∧ cell.size ≤ 1 ∧ b + cell.size ≤ 2 ^ 64 := by
   induction run generalizing s with
   | nil => exact hs
   | cons r rest ih =>
@@ -205,15 +223,20 @@ theorem cells_small_after {s : State} {run : Run} (hr : run.all Step.smallCells 
 
 /-- In a run whose cells have at most one word, distinct cells never overlap. -/
 theorem disjointRun_of_small {init : State} {run : Run} (hr : run.all Step.smallCells = true)
-    (hs : ∀ b cell, init.cells b = some cell → cell.size ≤ 1) : DisjointRun init run := by
-  intro n _ b b' cell cell' hb hb' hne _ _
-  have ht : (run.take n).all Step.smallCells = true :=
+    (hs : ∀ b cell, init.cells b = some cell → 0 < cell.size ∧ cell.size ≤ 1 ∧ b + cell.size ≤ 2 ^ 64) :
+    DisjointRun init run := by
+  have ht : ∀ n, (run.take n).all Step.smallCells = true := fun n =>
     List.all_eq_true.mpr fun x hx => List.all_eq_true.mp hr x (List.mem_of_mem_take hx)
-  have h1 := cells_small_after ht hs b cell hb
-  have h2 := cells_small_after ht hs b' cell' hb'
-  rcases Nat.lt_or_gt_of_ne hne with h | h
-  · exact Or.inl (Nat.le_trans (Nat.add_le_add_left h1 b) (Nat.succ_le_of_lt h))
-  · exact Or.inr (Nat.le_trans (Nat.add_le_add_left h2 b') (Nat.succ_le_of_lt h))
+  refine ⟨?_, ?_⟩
+  · intro n _ b cell hb
+    have hcell := cells_small_after (ht n) hs b cell hb
+    exact ⟨hcell.1, hcell.2.2⟩
+  · intro n _ b b' cell cell' hb hb' hne _ _
+    have h1 := (cells_small_after (ht n) hs b cell hb).2.1
+    have h2 := (cells_small_after (ht n) hs b' cell' hb').2.1
+    rcases Nat.lt_or_gt_of_ne hne with h | h
+    · exact Or.inl (Nat.le_trans (Nat.add_le_add_left h1 b) (Nat.succ_le_of_lt h))
+    · exact Or.inr (Nat.le_trans (Nat.add_le_add_left h2 b') (Nat.succ_le_of_lt h))
 
 /-- A run without a crash has no crash image to check. -/
 theorem crashImages_of_noCrash {decl : Decl} {init : State} {run : Run} (h : ∀ k : Nat, run[k]? ≠ some Step.crash) :

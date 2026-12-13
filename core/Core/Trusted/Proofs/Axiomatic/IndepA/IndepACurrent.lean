@@ -233,10 +233,21 @@ theorem runCurrent_temporal : Temporal runCurrent := by
     obtain ⟨rfl, _, _⟩ := runCurrent_allocAt b base size2 gen o2 l2 k2 p2 hb
     rfl
 theorem runCurrent_disjoint : Disjoint runCurrent := by
-  intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne _ _
-  obtain ⟨rfl, _, _⟩ := runCurrent_allocAt a b1 s1 g1 o1 l1 k1 p1 ha
-  obtain ⟨rfl, _, _⟩ := runCurrent_allocAt b b2 s2 g2 o2 l2 k2 p2 hb
-  exact absurd rfl hne
+  refine ⟨?_, ?_⟩
+  · intro a b s g o l k p ha
+    obtain ⟨c, dur, _, hev⟩ := ha
+    rcases runCurrent_event a _ hev with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ |
+      ⟨rfl, heq⟩ | ⟨rfl, heq⟩
+    · cases heq
+      exact ⟨by omega, by omega⟩
+    · cases heq
+    · cases heq
+    · cases heq
+    · cases heq
+  · intro a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 ha hb hne _ _
+    obtain ⟨rfl, _, _⟩ := runCurrent_allocAt a b1 s1 g1 o1 l1 k1 p1 ha
+    obtain ⟨rfl, _, _⟩ := runCurrent_allocAt b b2 s2 g2 o2 l2 k2 p2 hb
+    exact absurd rfl hne
 
 theorem runCurrent_not_current : ¬ Current runCurrent := by
   intro h
