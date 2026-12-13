@@ -277,6 +277,7 @@ theorem portable_transfer {os : S.Os} {hw hw' : S.SHw} (hos : S.OsOk (M0.scontra
             rw [behaviour_cons (img := M0.simage p0) (s := s0') (e := .crash) (tr := tr') (c := c),
               behaviour_cons (img := M0.simage p0) (s := s) (e := .crash) (tr := rest) (c := c),
               hbeh c]
+            congr 1
           · have h1 : S.envSeq ((s0', .crash) :: tr') = .crash :: S.envSeq tr' := by
               simp only [S.envSeq, List.filterMap_cons, Option.toList_some]
             have h2 : S.envSeq ((s, .crash) :: rest) = .crash :: S.envSeq rest := by
