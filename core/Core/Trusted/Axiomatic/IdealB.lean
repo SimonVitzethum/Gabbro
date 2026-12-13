@@ -105,10 +105,9 @@ def Ev.probeTouchesEv (p x : Ev) : Bool :=
       | .spec .. | .crash => true
     | _ => false
   | _ => false
-open Classical in
 /-- Executions `E` as a machine: a step adds the next event; faults are errors, transient runs probes,
 a preempt forces its context out, a crash ends every context. -/
-noncomputable def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
+def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat)) : IdealRun.Impl where
   State := List Ev
   Label := Ev × Bool
   step evs l evs' := ∃ e x, E x ∧ x.StartsWithUntimed (evs ++ [e]) ∧ evs' = evs ++ [e] ∧
@@ -122,15 +121,11 @@ noncomputable def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur :
     | some (_, v) => v | none => false
   error l := match l with | some (.fault .., _) | some (.glitch .., _) => true | _ => false
   probe l := match l with | some (.spec c .., _) => some c | _ => none
-  mid evs l := match l with
-    | some (.recv c _, _) => if openInstr outside evs c then some c else none
-    | some (.noise _ _, _) =>
-        if openInstr outside evs 0 then some 0
-        else if h : ∃ c, openInstr outside evs c = true then some (Classical.choose h) else none
-    | some (.writeBack _, _) =>
-        if openInstr outside evs 0 then some 0
-        else if h : ∃ c, openInstr outside evs c = true then some (Classical.choose h) else none
-    | _ => none
+  midCan evs l c := match l with
+    | some (.recv c' _, _) => c' == c && openInstr outside evs c
+    | some (.noise _ _, _) => openInstr outside evs c
+    | some (.writeBack _, _) => openInstr outside evs c
+    | _ => false
   equiv a b := (a.map Ev.untimed).Perm (b.map Ev.untimed) ∧
     (∀ c, (a.filter fun e => e.ctx == c).map Ev.untimed =
       (b.filter fun e => e.ctx == c).map Ev.untimed) ∧

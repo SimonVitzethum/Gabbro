@@ -29,8 +29,8 @@ structure Impl where
   /-- A peek reads shared state (memory) without changing anything and shows what it read; shared state
       changes inside a unit only through its visible step and error steps, so a peek shows nothing private. -/
   peek : Option Label → Bool := fun _ => false
-  /-- An environment step that may stand inside a unit of the context it names, while its instruction is open. -/
-  mid : State → Option Label → Option Nat := fun _ _ => none
+  /-- An environment step that may stand inside a unit of context `c` while its instruction is open. -/
+  midCan : State → Option Label → Nat → Bool := fun _ _ _ => false
   /-- States an ideal run may end in instead of the run's end: equal up to unshown components. -/
   equiv : State → State → Prop := fun a b => a = b
   /-- Two labels from equivalent states name the same step up to renumbering of state indices. -/
@@ -54,7 +54,7 @@ def Impl.Lawful (M : Impl) : Prop :=
   (∀ {a b : M.State} (l : Option M.Label), M.equiv a b → ∀ u, M.step a l u →
     ∃ l' v, M.labelEq a b l l' ∧ M.step b l' v ∧ M.equiv v u ∧ M.actor b l' = M.actor a l) ∧
   (∀ (l : Option M.Label) (c : Nat), M.forces l = some c → M.visible l = true) ∧
-  (∀ l, M.endsAll l = true → M.visible l = true) ∧ (∀ s l c, M.mid s l = some c → M.actor s l = none)
+  (∀ l, M.endsAll l = true → M.visible l = true) ∧ (∀ s l c, M.midCan s l c = true → M.actor s l = none)
 /-- What a step shows: a visible step, an error step, a probe or a peek. -/
 def Impl.shown (M : Impl) (l : Option M.Label) : Bool :=
   M.visible l || M.error l || (M.probe l).isSome || M.peek l
@@ -75,13 +75,13 @@ inductive UnitPath (M : Impl) (c : Nat) (P : M.State → Option M.Label → Prop
   | nil (s : M.State) : UnitPath M c P s [] s 0
   | cons {s u t : M.State} {l : Option M.Label} {ls : List (Option M.Label)} {n : Nat} :
       M.step s l u → P s l → UnitPath M c P u ls t n →
-      UnitPath M c P s (l :: ls) t (n + (if M.visible l && !(M.mid s l == some c) then 1 else 0))
+      UnitPath M c P s (l :: ls) t (n + (if M.visible l && !M.midCan s l c then 1 else 0))
 /-- A unit of `c`: one counted path of its steps, errors, probes/peeks/mid steps, at most one counted
 visible step, ending at a unit end. -/
 def IsUnit (M : Impl) (c : Nat) (s : M.State) (ls : List (Option M.Label)) (t : M.State) : Prop :=
   ls ≠ [] ∧ (∃ n, UnitPath M c (fun s l => M.actor s l = some c ∧ M.error l = false ∨
     M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c ∨ M.peek l = true ∨
-      M.mid s l = some c)) s ls t n ∧ n ≤ 1) ∧ Done M c t
+      M.midCan s l c = true)) s ls t n ∧ n ≤ 1) ∧ Done M c t
 /-- One step of the ideal run with the labels it shows, and the context whose unit it is: a whole unit of one
     context, or one step of the environment. -/
 inductive IStep (M : Impl) : Option Nat → M.State → List (Option M.Label) → M.State → Prop
@@ -107,7 +107,7 @@ inductive IRun (M : Impl) (E : Nat → Prop) : List Nat → M.State → List (Op
   | part {c : Nat} {susp : List Nat} {s u t : M.State} {ls os : List (Option M.Label)} :
       (∃ n, UnitPath M c (fun s l => M.actor s l = some c ∧ M.error l = false ∨
         M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c ∨ M.peek l = true ∨
-          M.mid s l = some c)) s ls u n ∧ n ≤ 1) → ls ≠ [] → c ∉ susp →
+          M.midCan s l c = true)) s ls u n ∧ n ≤ 1) → ls ≠ [] → c ∉ susp →
       IRun M E (c :: susp.filter fun d => !Releases M d (ls.filter M.shown)) u os t →
       IRun M E susp s (ls.filter M.shown ++ os) t
 /-- `a` is `b` with invisible errors or probes moved past one neighbour, never past a step of the context

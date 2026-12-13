@@ -42,14 +42,14 @@ theorem UnitPath.path {M : Impl} {c : Nat} {P : M.State → Option M.Label → P
 
 /-- Without mid steps the count along a path is the number of its visible labels (the old condition). -/
 theorem UnitPath.count_eq_filter_length {M : Impl} {c : Nat}
-    {P : M.State → Option M.Label → Prop} (hmid : ∀ a l, M.mid a l = none)
+    {P : M.State → Option M.Label → Prop} (hmid : ∀ a l c, M.midCan a l c = false)
     {s : M.State} {ls : List (Option M.Label)} {t : M.State} {n : Nat}
     (h : UnitPath M c P s ls t n) : n = (ls.filter M.visible).length := by
   induction h with
   | nil => rfl
   | cons hs hp rest ih =>
       rename_i s' u' t' l' ls' n'
-      have hb : ∀ a x, (M.mid a x == some c) = false := fun a x => by rw [hmid]; rfl
+      have hb : ∀ a x, M.midCan a x c = false := fun a x => hmid a x c
       cases hv : M.visible l' <;>
         simp only [hv, hb, Bool.not_false, Bool.and_true, Bool.false_and, Bool.false_eq_true,
           List.filter_cons, ↓reduceIte, List.length_cons, ih, Nat.add_zero]

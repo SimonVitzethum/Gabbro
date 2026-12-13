@@ -22,7 +22,7 @@ def unitPred (h : Hw) (c : Nat) : CSys → Option (impl M0 p0 h).Label → Prop 
   fun s l => (impl M0 p0 h).actor s l = some c ∧ (impl M0 p0 h).error l = false ∨
     (impl M0 p0 h).actor s l = none ∧ ((impl M0 p0 h).error l = true ∨
       (impl M0 p0 h).probe l = some c ∨ (impl M0 p0 h).peek l = true ∨
-      (impl M0 p0 h).mid s l = some c)
+      (impl M0 p0 h).midCan s l c = true)
 
 /-- Appending one step to a unit path. -/
 theorem UnitPath.append_step {M : IdealRun.Impl} {c : Nat}
@@ -30,7 +30,7 @@ theorem UnitPath.append_step {M : IdealRun.Impl} {c : Nat}
     {ls : List (Option M.Label)} {n : Nat} (hup : UnitPath M c P s ls t n)
     {t' : M.State} {l : Option M.Label} (hstep : M.step t l t') (hp : P t l) :
     UnitPath M c P s (ls ++ [l]) t'
-      (n + (if M.visible l && !(M.mid t l == some c) then 1 else 0)) := by
+      (n + (if M.visible l && !M.midCan t l c then 1 else 0)) := by
   revert hstep hp
   induction hup with
   | nil s =>
@@ -39,10 +39,10 @@ theorem UnitPath.append_step {M : IdealRun.Impl} {c : Nat}
   | cons hs hp' hrest ih =>
       rename_i s₀ u₀ t₀ l₀ ls₀ n₀
       intro hstep hp
-      have e : n₀ + (if M.visible l && !(M.mid t₀ l == some c) then 1 else 0) +
-            (if M.visible l₀ && !(M.mid s₀ l₀ == some c) then 1 else 0) =
-          n₀ + (if M.visible l₀ && !(M.mid s₀ l₀ == some c) then 1 else 0) +
-            (if M.visible l && !(M.mid t₀ l == some c) then 1 else 0) := by omega
+      have e : n₀ + (if M.visible l && !M.midCan t₀ l c then 1 else 0) +
+            (if M.visible l₀ && !M.midCan s₀ l₀ c then 1 else 0) =
+          n₀ + (if M.visible l₀ && !M.midCan s₀ l₀ c then 1 else 0) +
+            (if M.visible l && !M.midCan t₀ l c then 1 else 0) := by omega
       exact e ▸ UnitPath.cons hs hp' (ih hstep hp)
 
 /-- Hoisting commutes with a prefix. -/
@@ -120,7 +120,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
         · -- jump closes the unit
           have hpcu : (u.ctl 0).pc = 0 := (hjumpPc rfl).2
           have hcontrib : (if (impl M0 p0 h).visible (some jumpLabel) &&
-              !((impl M0 p0 h).mid s (some jumpLabel) == some 0) then 1 else 0) = 0 := rfl
+              !((impl M0 p0 h).midCan s (some jumpLabel) 0) then 1 else 0) = 0 := rfl
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some jumpLabel) from
               Or.inl ⟨impl_actor_jump, impl_error_jump⟩)
@@ -164,14 +164,11 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           rw [eL]
           exact eR ▸ hoist_append_left hhoist'
         · -- receive stands in the unit
-          have hmid0 : (impl M0 p0 h).mid s (some (CEv.env (.recv 0 m), false)) = some 0 :=
+          have hmid0 : (impl M0 p0 h).midCan s (some (CEv.env (.recv 0 m), false)) 0 = true :=
             impl_mid_recv_pc1 hf hc hu hpc1
           have hcontrib : (if (impl M0 p0 h).visible (some (CEv.env (.recv 0 m), false)) &&
-              !((impl M0 p0 h).mid s (some (CEv.env (.recv 0 m), false)) == some 0) then 1 else 0) = 0 := by
-            have hm0 : ((impl M0 p0 h).mid s (some (CEv.env (.recv 0 m), false)) == some 0) = true := by
-              rw [hmid0]
-              rfl
-            rw [impl_visible_recv, hm0]
+              !((impl M0 p0 h).midCan s (some (CEv.env (.recv 0 m), false)) 0) then 1 else 0) = 0 := by
+            rw [impl_visible_recv, hmid0]
             rfl
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some (CEv.env (.recv 0 m), false)) from
@@ -227,16 +224,12 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             rfl
           exact eR ▸ hoist_append_left (hoist_append_left hhoist')
         · -- write-back stands in the unit
-          have hmid0 : (impl M0 p0 h).mid s (some (CEv.env (.writeBack x), false)) = some 0 :=
+          have hmid0 : (impl M0 p0 h).midCan s (some (CEv.env (.writeBack x), false)) 0 = true :=
             impl_mid_writeBack_pc1 hf hc hu hpc1
           have hcontrib : (if (impl M0 p0 h).visible (some (CEv.env (.writeBack x), false)) &&
-              !((impl M0 p0 h).mid s (some (CEv.env (.writeBack x), false)) == some 0) then
+              !((impl M0 p0 h).midCan s (some (CEv.env (.writeBack x), false)) 0) then
               1 else 0) = 0 := by
-            have hm0 : ((impl M0 p0 h).mid s (some (CEv.env (.writeBack x), false)) == some 0) =
-                true := by
-              rw [hmid0]
-              rfl
-            rw [impl_visible_writeBack, hm0]
+            rw [impl_visible_writeBack, hmid0]
             rfl
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some (CEv.env (.writeBack x), false)) from
@@ -263,7 +256,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
         · -- transient run stands in the unit as a probe
           have hcontrib : (if (impl M0 p0 h).visible
                 (some (CEv.spec 0 pc n 0 0 sc ds, false)) &&
-              !((impl M0 p0 h).mid s (some (CEv.spec 0 pc n 0 0 sc ds, false)) == some 0) then
+              !((impl M0 p0 h).midCan s (some (CEv.spec 0 pc n 0 0 sc ds, false)) 0) then
               1 else 0) = 0 := by
             rfl
           have hup' := UnitPath.append_step hup hstep
@@ -290,14 +283,11 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           exact heq ▸ hhoist'
         · -- noise stands in the unit
-          have hmid0 : (impl M0 p0 h).mid s (some (noiseLabel cell w)) = some 0 :=
+          have hmid0 : (impl M0 p0 h).midCan s (some (noiseLabel cell w)) 0 = true :=
             impl_mid_noise_pc1 hf hc hu hpc1
           have hcontrib : (if (impl M0 p0 h).visible (some (noiseLabel cell w)) &&
-              !((impl M0 p0 h).mid s (some (noiseLabel cell w)) == some 0) then 1 else 0) = 0 := by
-            have hm0 : ((impl M0 p0 h).mid s (some (noiseLabel cell w)) == some 0) = true := by
-              rw [hmid0]
-              rfl
-            rw [impl_visible_noise, hm0]
+              !((impl M0 p0 h).midCan s (some (noiseLabel cell w)) 0) then 1 else 0) = 0 := by
+            rw [impl_visible_noise, hmid0]
             rfl
           have hup' := UnitPath.append_step hup hstep
             (show unitPred h 0 s (some (noiseLabel cell w)) from
@@ -443,11 +433,8 @@ theorem impl_mid_noise_unit_erfuellbar :
   have hup1 : UnitPath (impl M0 p0 h) 0 (unitPred h 0) (M0.init p0) [some sendLabel] s1 1 :=
     UnitPath.cons hstep1 (Or.inl ⟨impl_actor_send, impl_error_send⟩) (.nil s1)
   have hcontribNoise : (if (impl M0 p0 h).visible (some (noiseLabel 0 1)) &&
-      !((impl M0 p0 h).mid s1 (some (noiseLabel 0 1)) == some 0) then 1 else 0) = 0 := by
-    have hm0 : ((impl M0 p0 h).mid s1 (some (noiseLabel 0 1)) == some 0) = true := by
-      rw [impl_mid_noise_pc1 hf hc hinv1 hpc1]
-      rfl
-    rw [impl_visible_noise, hm0]
+      !((impl M0 p0 h).midCan s1 (some (noiseLabel 0 1)) 0) then 1 else 0) = 0 := by
+    rw [impl_visible_noise, impl_mid_noise_pc1 hf hc hinv1 hpc1]
     rfl
   have hup2 := UnitPath.append_step hup1 hstep2
     (show unitPred h 0 s1 (some (noiseLabel 0 1)) from
@@ -455,7 +442,7 @@ theorem impl_mid_noise_unit_erfuellbar :
         Or.inr (Or.inr (Or.inr (impl_mid_noise_pc1 hf hc hinv1 hpc1)))⟩)
   have hup2 := hcontribNoise ▸ hup2
   have hcontribJump : (if (impl M0 p0 h).visible (some jumpLabel) &&
-      !((impl M0 p0 h).mid s2 (some jumpLabel) == some 0) then 1 else 0) = 0 := rfl
+      !((impl M0 p0 h).midCan s2 (some jumpLabel) 0) then 1 else 0) = 0 := rfl
   have hup3 := UnitPath.append_step hup2 hstep3
     (show unitPred h 0 s2 (some jumpLabel) from
       Or.inl ⟨impl_actor_jump, impl_error_jump⟩)

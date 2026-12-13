@@ -170,17 +170,17 @@ theorem impl_shown_spec {h : Hw} {pc n : Nat} {sc : List TChoice} {ds : Nat} :
 theorem impl_peek_form {h : Hw} {l : Option (CEv × Bool)} :
     (impl M0 p0 h).peek l = false := rfl
 
-theorem impl_mid_send {h : Hw} {u : CSys} :
-    (impl M0 p0 h).mid u (some sendLabel) = none := rfl
+theorem impl_mid_send {h : Hw} {u : CSys} {c : Nat} :
+    (impl M0 p0 h).midCan u (some sendLabel) c = false := rfl
 
-theorem impl_mid_jump {h : Hw} {u : CSys} :
-    (impl M0 p0 h).mid u (some jumpLabel) = none := rfl
+theorem impl_mid_jump {h : Hw} {u : CSys} {c : Nat} :
+    (impl M0 p0 h).midCan u (some jumpLabel) c = false := rfl
 
-theorem impl_mid_crash {h : Hw} {u : CSys} :
-    (impl M0 p0 h).mid u (some (.env .crash, false)) = none := rfl
+theorem impl_mid_crash {h : Hw} {u : CSys} {c : Nat} :
+    (impl M0 p0 h).midCan u (some (.env .crash, false)) c = false := rfl
 
-theorem impl_mid_spec {h : Hw} {u : CSys} {pc n : Nat} {sc : List TChoice} {ds : Nat} :
-    (impl M0 p0 h).mid u (some (.spec 0 pc n 0 0 sc ds, false)) = none := rfl
+theorem impl_mid_spec {h : Hw} {u : CSys} {pc n : Nat} {sc : List TChoice} {ds : Nat} {c : Nat} :
+    (impl M0 p0 h).midCan u (some (.spec 0 pc n 0 0 sc ds, false)) c = false := rfl
 
 theorem impl_forces_recv {h : Hw} {m : Msg} :
     (impl M0 p0 h).forces (some (recvLabel m)) = none := rfl
