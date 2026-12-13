@@ -70,9 +70,11 @@ def CryptoHygiene (x : Execution) : Prop :=
     ∃ k, x.Updates k dest ∧ i < k ∧ k < j)
 
 /-- Erasure: when a context switches out of a domain, every write of secret data (a label above zero) that any context
-of that domain made before the switch has been erased before the switch: the word was zeroed after the write (by an
-erasure of a cell covering it, by a creation covering it that does not keep its contents, or by a fault writing zero to
-it), or a crash lies between and the word lies outside the durable region. And, as in A (`SecretsErased`), every word a
+of that domain made before the switch has been erased before the switch: the word was zeroed after the write and
+happens-before the switch (by an erasure of a cell covering it, as in A where race freedom orders an erasure after
+the write and before the switch; by a creation covering it that does not keep its contents, or by a fault writing
+zero to it, counted by their order in the execution, as A counts them when it clears its record), or a crash lies
+between and the word lies outside the durable region. And, as in A (`SecretsErased`), every word a
 context of the program wrote into a secret cell of that domain still reached by the newest creation at its base, which
 covers the word and is a secret cell of that domain, and every creation at that base since the write that covers the
 word keeps its contents, for a creation that does not cover the word neither erases nor keeps it and a creation that
@@ -83,7 +85,10 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
   (∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
       x.DomainAt e.ctx w d → w < i →
-        (∃ z, (x.Zeroes z e.loc ∨ ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i) ∨
+        (∃ z, ((∃ c h, x.event z = some (.erase c h) ∧ x.Covers h e.loc) ∧ Hb x w z ∧ Hb x z i) ∨
+          (((∃ c base size gen owner label kind purpose d ly, x.event z = some (.alloc c base size gen owner label
+              kind purpose d ly) ∧ base ≤ e.loc ∧ e.loc < base + size ∧ ¬ x.KeepsAt z) ∨
+            ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
         (x.CrashBetween w i ∧ ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))) ∧
   ∀ i c d', x.event i = some (.switchDomain c d') → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → outside e.ctx = false → w < i →
