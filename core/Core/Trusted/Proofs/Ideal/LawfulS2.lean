@@ -33,7 +33,8 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
       rename_i k t t' i m'
       refine ⟨_, _, rfl, SStep.exec (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode henc
         (by rwa [hstart, hmem] at hexec) hbuflim
-        (fun hcond aa haa => hflcond hcond aa (by rwa [← hflush] at haa)) hsplitcond, ?_⟩
+        (fun hcond aa haa => hflcond (Or.inl hcond) aa (by rwa [← hflush] at haa))
+        (fun o r h => Or.inr (hsplitcond o r h)), ?_⟩
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · funext j; rw [hthr]
         · rfl
@@ -83,8 +84,8 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
           (fun j' hjlt => by have h2 := hj2 j' hjlt; rwa [← congrFun hthr j'] at h2)⟩)
         hbuflim (fun hb => ⟨(hblocks hb).1, by have h2 := (hblocks hb).2; rwa [hoffer] at h2⟩) hrbound hbytes
         (by rw [hmapped] at hanswer; rwa [hmem] at hanswer), equivS_symm (callState_equiv h)⟩
-  | flush hk hdone hblocked hcode henc hbuf =>
-      refine ⟨_, _, rfl, SStep.flush (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode henc hbuf, ?_⟩
+  | flush hk hdone hblocked hcode henc =>
+      refine ⟨_, _, rfl, SStep.flush (by rw [← congrFun hthr _]; exact hk) hdone hblocked hcode henc, ?_⟩
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
           | rfl
@@ -431,9 +432,9 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
           | exact (drainAll_congr _ hmem.symm hstale.symm).2
           | (cases hq : lastQuot _ <;> simp only [Option.getD] <;> first | rfl | exact hquot.symm)
           | exact hstale.symm.map _
-  | splitTrap hk hdone hblocked henc hfl hcodeor hgt =>
+  | splitTrap hk hdone hblocked henc hdet hcodeor hgt =>
       refine ⟨_, _, rfl, SStep.splitTrap (by rw [← congrFun hthr _]; exact hk) hdone hblocked henc
-        (fun aa haa => hfl aa (by rwa [← hflush] at haa)) hcodeor hgt, ?_⟩
+        hdet hcodeor hgt, ?_⟩
       · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
         first
           | rfl
@@ -475,6 +476,7 @@ theorem sstep_transport {img : SImage} {os : Os} {hw : SHw} {a b : SState} (h : 
           | exact hflush.symm
           | exact hmapped.symm
           | exact hoffer.symm
+          | (rw [hoffer])
           | exact hstale.symm
           | (funext j; rw [hthr] <;> rfl)
           | (funext x; dsimp only [] <;> split <;> first | rfl | exact congrFun hmem.symm x | exact congrFun hdur.symm x)
