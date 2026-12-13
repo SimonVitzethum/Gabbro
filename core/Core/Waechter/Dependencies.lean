@@ -1,6 +1,7 @@
 module
 public meta import Lean
 public meta import Core.Waechter.Package
+public meta import Core.Waechter.Table.EqnLemma
 meta import all Lean.Util.CollectAxioms
 
 open Lean
@@ -88,83 +89,6 @@ public meta def coreDeclarations (env : Environment) : Array Name := Id.run do
     if isCoreModule imp.module then
       names := names ++ data.constNames
   return names.qsort Name.lt
-
-/-- Whether Lean itself knows `name` as a generated equation lemma. Shape alone is not
-    registration (a user can declare `base.eq_1` before `base`, where Lean's reserved-name
-    predicate is still false): the name must be the theorem Lean generates for a safe parent
-    definition (exact `mkEqLikeNameFor` spelling, the whole `eq_1 … eq_n` sequence present as
-    theorems, or a registered matcher equation of a core matcher), its type must be an
-    equality over that parent, it must follow the parent in its module, and (checked by the
-    caller) it carries no source range. -/
-private meta def eqnLikeSuffix (s : String) : Bool :=
-  s == "eq_def" || s == "eq_unfold" || (s.startsWith "eq_" && (s.drop 3).isNat)
-
-private meta def equationTypeOver (type : Expr) (parents : List Name) : Bool :=
-  let body := type.getForallBody
-  let lhs? := match body.getAppFn.constName?, body.getAppArgs with
-    | some `Eq, #[_, lhs, _] => some lhs
-    | some `HEq, #[_, lhs, _, _] => some lhs
-    | _, _ => none
-  lhs?.any fun lhs => parents.any (fun p => lhs.getAppFn.constName? == some p)
-
-/-- The spellings Lean may store an equation lemma under for one parent: the plain name
-    and the exposed/private name of `mkEqLikeNameFor`. The audit environment's exposed-body
-    view need not reproduce the spelling of the module that generated the lemma, so both
-    count (the remaining conditions — equality type over the parent, the whole sequence,
-    order, no source range — are what a forgery cannot satisfy together). -/
-private meta def eqnNameVariants (env : Environment) (parent : Name) (suffix : String) :
-    List Name :=
-  [Name.str parent suffix, Lean.Meta.mkEqLikeNameFor env parent suffix]
-
-private meta def eqnSequenceOk (env : Environment) (parents : List Name) (suffix : String)
-    (matcher : Bool) : Bool :=
-  if suffix == "eq_def" || suffix == "eq_unfold" then !matcher
-  else if !(suffix.startsWith "eq_" && (suffix.drop 3).isNat) then false
-  else
-    match (suffix.drop 3).toNat? with
-    | none => false
-    | some n => (List.range' 1 n).all fun i =>
-      parents.any fun parent =>
-        (eqnNameVariants env parent s!"eq_{i}").any fun cand =>
-          (env.find? cand).any (· matches .thmInfo _)
-
-private meta def eqnAfterParent (env : Environment) (name parent : Name) : Bool :=
-  match env.getModuleIdxFor? name with
-  | none => true
-  | some idx =>
-    let consts := env.header.moduleData[idx.toNat]!.constNames
-    match consts.findIdx? (· == parent) with
-    | none => true
-    | some pi => (consts.findIdx? (· == name)).any (· > pi)
-
-private meta def equationLemmaShape (env : Environment) (name : Name) : Bool :=
-  match env.find? name, name with
-  | some (.thmInfo ci), .str p suffix =>
-    let parents := [p, privateToUserName p]
-    let matcherCase :=
-      (Lean.Meta.isMatcherCore env p || Lean.Meta.isMatcherCore env (privateToUserName p)) &&
-      (Lean.Meta.Match.isMatchEqnTheorem env name ||
-        eqnSequenceOk env parents suffix true) &&
-      parents.any (eqnAfterParent env name)
-    let plainCase := parents.any fun parent =>
-      (env.setExporting false).isSafeDefinition parent &&
-        (eqnNameVariants env parent suffix).any (· == name) &&
-        eqnSequenceOk env parents suffix false && eqnAfterParent env name parent
-    eqnLikeSuffix suffix && equationTypeOver ci.type parents && (matcherCase || plainCase)
-  | _, _ => false
-
-/-- A generated equation lemma of the audit environment: Lean-registered shape (above) and
-    no source range of its own. A forged equation-shaped theorem carries the range of the
-    line that wrote it. -/
-private meta def isGeneratedEquationLemma {m : Type → Type} [Monad m] [MonadEnv m]
-    [MonadLiftT BaseIO m] (env : Environment) (name : Name) : m Bool := do
-  if !equationLemmaShape env name then return false
-  return (← findDeclarationRanges? name).isNone
-
-/-- Lean's auxiliary-declaration naming (`CoreM.mkAuxDeclName`): `<infix>_<n>[_<m>]`, the
-    numeric components appended by `Name.appendIndexAfter`. -/
-private meta def auxNumbered (pfx p : String) : Bool :=
-  p.startsWith pfx && ((p.drop pfx.length).toString.splitOn "_").all String.isNat
 
 /-- The last components Lean itself generates: the auxiliary declarations of `mkAuxDeclName`
     (`_proof_<n>`, `_aux_<n>`), the unfold helpers (`_unfold`, the smart-unfolding `_sunfold`,
