@@ -157,7 +157,7 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
                 | assumption
                 | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hticket, ← hdurRegion,
                     ← hreceived, ← harchElapsed, newestReceived]; first | rfl | assumption))
-            | (simp only [hacquiredAt, harchElapsed, hdom])
+            | (simp only [hacquiredAt, hacquiredDom, harchElapsed, hdom] <;> rfl)
             | (simpa only [hkeeps, ← hword])
             | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                 ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
@@ -225,7 +225,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
                 | assumption
                 | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hticket, ← hdurRegion,
                     ← hreceived, ← harchElapsed, newestReceived]; first | rfl | assumption))
-            | (simp only [hacquiredAt, harchElapsed, hdom])
+            | (simp only [hacquiredAt, hacquiredDom, harchElapsed, hdom] <;> rfl)
             | (simpa only [hkeeps, ← hword])
             | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                 ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
@@ -283,7 +283,7 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
                 | assumption
                 | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hticket, ← hdurRegion,
                     ← hreceived, ← harchElapsed, newestReceived]; first | rfl | assumption))
-            | (simp only [hacquiredAt, harchElapsed, hdom])
+            | (simp only [hacquiredAt, hacquiredDom, harchElapsed, hdom] <;> rfl)
             | (simpa only [hkeeps, ← hword])
             | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                 ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
@@ -341,7 +341,7 @@ theorem apply_canon_b1 {s s' : State} (h : coreEquivState s s') {t : Step}
                   | assumption
                   | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hticket, ← hdurRegion,
                       ← hreceived, ← harchElapsed, newestReceived]; first | rfl | assumption))
-              | (simp only [hacquiredAt, harchElapsed, hdom])
+              | (simp only [hacquiredAt, hacquiredDom, harchElapsed, hdom] <;> rfl)
               | (simpa only [hkeeps, ← hword])
               | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                   ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
@@ -398,7 +398,7 @@ theorem apply_canon_b2a {s s' : State} (h : coreEquivState s s') {t : Step}
                   | assumption
                   | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hticket, ← hdurRegion,
                       ← hreceived, ← harchElapsed, newestReceived]; first | rfl | assumption))
-              | (simp only [hacquiredAt, harchElapsed, hdom])
+              | (simp only [hacquiredAt, hacquiredDom, harchElapsed, hdom] <;> rfl)
               | (simpa only [hkeeps, ← hword])
               | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                   ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
@@ -455,7 +455,7 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
                   | assumption
                   | (simp only [← hcells, ← hword, ← hheld, ← hdom, ← hticket, ← hdurRegion,
                       ← hreceived, ← harchElapsed, newestReceived]; first | rfl | assumption))
-              | (simp only [hacquiredAt, harchElapsed, hdom])
+              | (simp only [hacquiredAt, hacquiredDom, harchElapsed, hdom] <;> rfl)
               | (simpa only [hkeeps, ← hword])
               | (simpa only [← hcells, ← hword, ← hdurable, ← hheld, ← hdom, ← hstartDom, ← hended,
                   ← hstarted, ← helapsed, ← hlocks, ← hlockRank, ← hacquiredAt, ← hacquiredDom,
