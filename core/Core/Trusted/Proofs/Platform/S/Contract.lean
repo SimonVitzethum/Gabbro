@@ -386,20 +386,25 @@ theorem call_offer_erfuellbar : ∃ s s', SStep (fun _ => some SInstr.syscall) g
 theorem genericOs_call2_erfuellbar : ∃ args r ps, genericOs.answer 2 args (fun _ => 0) [] r ps ∧
     r ≠ 0 ∧ ps = [] ∧ genericOs.maps 2 args r = some (r, args.getD 0 0) := by
   refine ⟨[2 ^ 32, 4096], 2 ^ 32, [], ?_, by omega, rfl, ?_⟩
-  · refine ⟨rfl, by rw [if_neg (by decide : ¬ ((2 : Nat) = 0)),
-      if_neg (by decide : ¬ ((2 : Nat) = 1)), if_pos rfl]⟩
-    refine Or.inl ⟨2 ^ 32, le_rfl, by omega, by show (2 : Nat) ^ 32 + 2 ^ 32 ≤ 2 ^ 47; omega, ?_, rfl⟩
-    intro a' len' hmem
-    exact (List.not_mem_nil hmem).elim
-  · show (if (2 = 2 ∨ 2 = 5 ∧ (2 : Nat) ^ 32 = [2 ^ 32, 4096].getD 0 0) ∧ 2 ^ 32 ≤ (2 : Nat) ^ 32 ∧
+  · refine ⟨rfl, ?_⟩
+    rw [if_neg (by decide : ¬ ((2 : Nat) = 0)), if_neg (by decide : ¬ ((2 : Nat) = 1)), if_pos rfl]
+    have hle : (2 : Nat) ^ 32 + [2 ^ 32, 4096].getD 0 0 ≤ 2 ^ 47 := by
+      show (2 : Nat) ^ 32 + (2 : Nat) ^ 32 ≤ 2 ^ 47
+      omega
+    exact Or.inl ⟨2 ^ 32, le_rfl, by omega, hle,
+      fun a' len' hmem => (List.not_mem_nil hmem).elim, rfl⟩
+  · have hc : (2 = 2 ∨ 2 = 5 ∧ (2 : Nat) ^ 32 = [2 ^ 32, 4096].getD 0 0) ∧
+        2 ^ 32 ≤ (2 : Nat) ^ 32 ∧ (2 : Nat) ^ 32 % 4096 = 0 ∧
+        (2 : Nat) ^ 32 + [2 ^ 32, 4096].getD (if (2 : Nat) = 2 then 0 else 1) 0 ≤ 2 ^ 47 := by
+      refine ⟨Or.inl rfl, le_rfl, by omega, ?_⟩
+      show (2 : Nat) ^ 32 + (2 : Nat) ^ 32 ≤ 2 ^ 47
+      omega
+    show (if (2 = 2 ∨ 2 = 5 ∧ (2 : Nat) ^ 32 = [2 ^ 32, 4096].getD 0 0) ∧ 2 ^ 32 ≤ (2 : Nat) ^ 32 ∧
         (2 : Nat) ^ 32 % 4096 = 0 ∧
         (2 : Nat) ^ 32 + [2 ^ 32, 4096].getD (if (2 : Nat) = 2 then 0 else 1) 0 ≤ 2 ^ 47
       then some ((2 : Nat) ^ 32, [2 ^ 32, 4096].getD (if (2 : Nat) = 2 then 0 else 1) 0) else none) =
       some ((2 : Nat) ^ 32, [2 ^ 32, 4096].getD 0 0)
-    rw [if_pos, if_pos rfl]
-    · rfl
-    · exact ⟨Or.inl rfl, le_rfl, by omega,
-        by show (2 : Nat) ^ 32 + 2 ^ 32 ≤ 2 ^ 47; omega⟩
+    rw [if_pos hc, if_pos rfl]
 
 /-- Satisfiable: a thread fetching where the image holds nothing, or an instruction with no encoding on
     x86-64 (a displacement of `2 ^ 63`), traps and ends every thread (`SStep.udTrap`, step `.trap 0`),
@@ -409,38 +414,30 @@ theorem udTrap_erfuellbar : ∃ s s', SStep (fun _ => none) genericOs shwZero s 
         t.flags = cmpFlags 0 0) ∧
     ∃ s s', SStep (fun _ => some (.load .rax ⟨.rax, 2 ^ 63⟩)) genericOs shwZero s (.trap 0) s' ∧
       ∀ j t, s'.threads j = some t → (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 := by
-  have htail : ∀ (s' : SState) (j : Nat) (t : Thread), s'.threads j = some t →
-      s' = (let dm := drainAll 0 (Thread.start genericOs.startRegs genericOs.startFlags).buf
-          (SState.start genericOs).mem (SState.start genericOs).stale
-        ⟨fun j => ((SState.start genericOs).threads j).map fun u => { u with done := true,
-            buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0,
-            flags := cmpFlags 0 0 }, dm.1, (SState.start genericOs).durable,
-          dm.2, (SState.start genericOs).starts, (0, 0), (SState.start genericOs).flushing,
-          (SState.start genericOs).mapped, none⟩) →
-      t.done = true ∧ (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 := by
-    intro s' j t hj hs'
-    rw [hs'] at hj
-    change ((SState.start genericOs).threads j).map (fun u => { u with done := true,
-      buf := if j = 0 then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0,
-      flags := cmpFlags 0 0 }) = some t at hj
-    cases h : (SState.start genericOs).threads j with
-    | none => rw [h] at hj; cases hj
-    | some u =>
-      have hj0 : j = 0 := by
-        by_contra hj0
-        change (if j = 0 then some (Thread.start genericOs.startRegs genericOs.startFlags)
-          else none) = some u at h
-        rw [if_neg hj0] at h; cases h
-      rw [h, Option.map_some] at hj
-      injection hj with hj'
-      rw [← hj']
-      exact ⟨rfl, fun r hr => by
-        show (if r = .rsp then u.reg r else 0) = 0; rw [if_neg hr], rfl⟩
-  refine ⟨SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inl rfl),
-    fun j t hj => htail _ j t hj rfl, SState.start genericOs, _,
-    SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, by
-      simp only [SInstr.encodable, Mem.encodable, decide_eq_false_iff_not]; omega⟩),
-    fun j t hj => (htail _ j t hj rfl).2⟩
+  have htail : ∀ {code : Nat → Option SInstr} {s s' : SState} {k : Nat},
+      SStep code genericOs shwZero s (.trap k) s' → ∀ j t, s'.threads j = some t →
+        t.done = true ∧ (∀ r, r ≠ .rsp → t.reg r = 0) ∧ t.flags = cmpFlags 0 0 := by
+    intro code s s' k hstep j t hj
+    cases hstep <;>
+      (change ((s.threads j).map fun u => { u with done := true,
+          buf := if j = k then [] else u.buf, reg := fun q => if q = .rsp then u.reg q else 0,
+          flags := cmpFlags 0 0 }) = some t at hj;
+        cases h : s.threads j with
+        | none => rw [h] at hj; cases hj
+        | some u =>
+          rw [h, Option.map_some] at hj
+          injection hj with hj'
+          rw [← hj']
+          exact ⟨rfl, fun r hr => by
+            show (if r = .rsp then u.reg r else 0) = 0; rw [if_neg hr], rfl⟩)
+  refine ⟨SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inl rfl), ?_,
+    SState.start genericOs, _, SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, by
+      simp only [SInstr.encodable, Mem.encodable, decide_eq_false_iff_not]; omega⟩), ?_⟩
+  · intro j t hj
+    exact htail (SStep.udTrap rfl rfl rfl (Or.inl rfl)) j t hj
+  · intro j t hj
+    exact (htail (SStep.udTrap rfl rfl rfl (Or.inr ⟨_, rfl, by
+      simp only [SInstr.encodable, Mem.encodable, decide_eq_false_iff_not]; omega⟩)) j t hj).2
 
 /-- The end-state legs at the trace end are satisfiable on the empty trace, with any final state. -/
 theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s ∧ Erasure [] img s := by
