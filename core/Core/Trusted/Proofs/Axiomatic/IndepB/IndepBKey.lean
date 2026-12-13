@@ -112,7 +112,9 @@ theorem xKey_spatial : Spatial xKey := by
     constructor
     · intro hw
       cases hw
-    · exact ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, _, rfl⟩, le_rfl, (by show (0:ℕ) < 1; omega)⟩
+    · refine ⟨0, 1, 0, 0, .key, 0, ⟨0, 0, _, rfl⟩, le_rfl, ?_, ?_⟩
+      · show (0:ℕ) < 1; omega
+      · omega
 
 /-- The key run is temporally safe. -/
 theorem xKey_temporal : Temporal xKey := by
