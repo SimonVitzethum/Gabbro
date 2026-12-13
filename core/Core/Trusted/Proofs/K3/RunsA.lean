@@ -321,7 +321,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             exact (hctlInv 0 r).2.2.2.2.2.2.2.1
           · show ((u.ctl 0).atJoin (M0.code p0)).ctl = []
             exact haj.2.2.2.2.2.2
-        ·           simp only [upd, hc0', ↓reduceIte]
+        · simp only [upd, hc0', ↓reduceIte]
           exact hctlInv c r
       · refine Or.inl ⟨_, _, _, ?_⟩
         simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel_zero_zero,
@@ -367,7 +367,7 @@ theorem cstep_p0_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             exact (hctlInv 0 r).2.2.2.2.2.2.2.1
           · show ((u.ctl 0).atJoin (M0.code p0)).ctl = []
             exact haj.2.2.2.2.2.2
-        ·           simp only [upd, hc0', ↓reduceIte]
+        · simp only [upd, hc0', ↓reduceIte]
           exact hctlInv c r
       · refine Or.inr (Or.inl ⟨_, _, _, ?_⟩)
         simp only [visibleTo]
@@ -427,7 +427,12 @@ theorem a_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     P0Inv u ∧ (∀ e ∈ es, P0EvForm e) ∧ (∀ st ∈ emitted CEv.emit es, AllowedStep st) := by
   intro s es u hs hr
   induction hr with
-  | refl s => exact ⟨hs, fun e he => by cases he, fun st hst => by cases hst⟩
+  | refl s =>
+    refine ⟨hs, ?_, ?_⟩
+    · intro e he
+      cases he
+    · intro st hst
+      cases hst
   | cons e hstep _ ih =>
     obtain ⟨hinv, hev, hemit⟩ := cstep_p0_class hf hc hs hstep
     obtain ⟨ihinv, ihevs, ihsteps⟩ := ih hinv
