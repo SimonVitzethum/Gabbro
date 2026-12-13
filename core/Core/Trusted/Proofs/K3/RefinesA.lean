@@ -66,7 +66,7 @@ def P0LabelForm (l : Option (CEv × Bool)) : Prop :=
   l = some sendLabel ∨ l = some jumpLabel ∨ (∃ m, l = some (.env (.recv 0 m), false)) ∨
   l = some (.env .crash, false) ∨ (∃ x, l = some (.env (.writeBack x), false)) ∨
   (∃ pc n sc ds, l = some (.spec 0 pc n 0 0 sc ds, false)) ∨
-  ∃ cell w, l = some noiseLabel cell w
+  ∃ cell w, l = some (noiseLabel cell w)
 
 theorem impl_actor_send {h : Hw} {u : CSys} :
     (impl M0 p0 h).actor u (some sendLabel) = some 0 := rfl
@@ -186,7 +186,7 @@ theorem not_codeFinal_p0 {u : CSys} (hu : P0Inv u) : ¬ CodeFinal (M0.decl p0) u
   have hst : u.ref.started 0 = true := by
     rw [hu.1.1 0]
     rfl
-  have hend := hfin 0 hst p0_declAt.1
+  have hend := hfin 0 hst (p0_declAt.1 0)
   rw [hu.1.2.1 0] at hend
   cases hend
 
