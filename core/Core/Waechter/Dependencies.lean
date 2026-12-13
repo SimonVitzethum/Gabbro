@@ -436,7 +436,10 @@ public meta def tier1ProofErrors (trusted : List Name) : MetaM (Array String) :=
                 s!"proposition (type head {(info.type.getForallBody.getAppFn.constName?.map (·.toString)).getD "?"})" ++
                 s!", which carries a source range or has no parent definition in its own module" ++
                 s!": a proof in tier 1 (its proofs live in Core/Trusted/Proofs/)")
-          else if proofValued && !parentIsApparatus env name info.type then
+          -- A compiler-generated `LawfulBEq` instance argument (as `List.erase` or `==` on a
+          -- decidable type ask for one) only says that a library `BEq` is lawful.
+          else if proofValued && !parentIsApparatus env name info.type &&
+              info.type.getForallBody.getAppFn.constName? != some `LawfulBEq then
             errors := errors.push s!"tier-1 module {modName} contains the proof helper {name} of a proposition (type head {(info.type.getForallBody.getAppFn.constName?.map (·.toString)).getD "?"}): a proof in tier 1 (its proofs live in Core/Trusted/Proofs/)"
           continue
         if (← findDeclarationRanges? name).isNone && verifiedGenerated env name info then continue
