@@ -258,9 +258,9 @@ theorem trailingRecv_erfuellbar :
     intro z i e he hi h
     rcases hi with rfl | rfl | rfl <;>
       rcases h with ⟨c, m, he1⟩ | ⟨c, v, he1⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, he1, -⟩ |
-        ⟨c, s, l, k, p, d, ly, ex, he1, -⟩ | ⟨e', he1, -, -, hgiv⟩ | ⟨e', j, he1, hread, -⟩ <;>
+        ⟨c, s, l, k, p, d, ly, ex, he1, -⟩ | ⟨e', he1, -, hg⟩ | ⟨e', j, he1, hread, -⟩ <;>
       rw [he] at he1 <;>
-      first | (have hrfl := Option.some.inj he1.symm; subst hrfl; cases hgiv) |
+      first | (have hrfl := Option.some.inj he1.symm; subst hrfl; cases hg) |
         (cases he1; simp only [Ev.ReadsFrom] at hread) | cases he1
   have hinpx : ∀ i, x.InputAt (fun _ => false) i ↔ i = 3 := by
     intro i
