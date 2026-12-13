@@ -388,7 +388,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
         p.2 = .crash ∨
       (∃ base size gen owner label purpose, p.2 = .alloc c base size gen owner label .data purpose 0 (rawLayout size) ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
-        base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64) ∨
+        0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64) ∨
       (∃ d h, p.2 = .grant c d h none ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
         x.LiveAt p.1 h.base h.gen) ∨
       (∃ d h, p.2 = .share c d h ∧ outside d = false ∧ device d = false ∧ x.Holds c h p.1 ∧
