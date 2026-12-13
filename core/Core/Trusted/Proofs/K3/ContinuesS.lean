@@ -173,9 +173,29 @@ theorem ext_event_ok {e : S.SEv} (h : (∃ k rip, e = .exec k rip) ∨
     ∃ k n args r ps, e = .call k n args r ps) :
     e ≠ .crash ∧ (∀ a v, e ≠ .fault a v) ∧ (∀ k r v, e ≠ .glitch k r v) ∧
       (∀ party a v, e ≠ .outside party a v) ∧ ∀ party a, e ≠ .outsideRead party a := by
-  rcases h with ⟨k, rip, rfl⟩ | ⟨k, n, args, r, ps, rfl⟩ <;>
-    exact ⟨fun h => nomatch h, fun _ _ h => nomatch h, fun _ _ _ h => nomatch h,
-      fun _ _ _ h => nomatch h, fun _ _ h => nomatch h⟩
+  rcases h with ⟨k, rip, rfl⟩ | ⟨k, n, args, r, ps, rfl⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro h1
+      cases h1
+    · intro a v h1
+      cases h1
+    · intro k r v h1
+      cases h1
+    · intro party a v h1
+      cases h1
+    · intro party a h1
+      cases h1
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro h1
+      cases h1
+    · intro a v h1
+      cases h1
+    · intro k r v h1
+      cases h1
+    · intro party a v h1
+      cases h1
+    · intro party a h1
+      cases h1
 
 /-- From an invariant state at address at most `6`, execution of the remaining moves and the output
     call is a run with no crash, fault, glitch or outside step, whose last-but-call steps are moves
