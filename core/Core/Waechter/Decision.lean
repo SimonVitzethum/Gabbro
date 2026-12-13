@@ -97,14 +97,26 @@ private meta def dataDecisionGoals (body : Expr) : Array Expr := runST fun world
 
 /-- Data decisions over closed propositions must lie in the small finite fragment, like
     decision proofs; a `decide p` whose proposition mentions a bound or free variable of the
-    enclosing definition is open and stays free (its cost is the caller's). -/
+    enclosing definition is open and stays free (its cost is the caller's). The exemption
+    list (`Table/DataDecisions.lean`) is per goal, not per declaration: only the measured
+    goal propositions are skipped, every entry must name an existing declaration, and an
+    entry that frees no closed decision of an audited declaration fails the audit. -/
 private meta def dataDecisionErrors (proofs : Array (Name × Array Expr)) : MetaM (Array String) := do
+  let env ← getEnv
   let mut errors := #[]
+  for (name, _) in dataDecisionAllowlist do
+    unless env.contains name do
+      errors := errors.push s!"data-decision exemption names {name}, which does not exist"
+  let present := proofs.map (·.1)
+  let mut exempted : Std.HashSet (Name × UInt64) := {}
   let mut tested : Std.HashMap Expr Bool := {}
   for (name, goals) in proofs do
-    if dataDecisionAllowlist.contains name then continue
     for goal in goals do
       if goal.hasLooseBVars || goal.hasFVar || goal.hasMVar then continue
+      let key := (name, hash goal)
+      if dataDecisionAllowlist.contains key then
+        exempted := exempted.insert key
+        continue
       let allowed ← match tested[goal]? with
         | some result => pure result
         | none => do
@@ -114,6 +126,9 @@ private meta def dataDecisionErrors (proofs : Array (Name × Array Expr)) : Meta
       unless allowed do
         errors := errors.push s!"data decision in {name} decides a proposition outside the small finite fragment"
         break
+  for key in dataDecisionAllowlist do
+    if present.contains key.1 && !exempted.contains key then
+      errors := errors.push s!"data-decision exemption {key.1} (goal hash {key.2}) frees no closed decision in the audited declarations: drop it or re-measure it (Table/DataDecisions.lean)"
   return errors
 
 private meta def decisionErrors (proofs : Array (Name × Array Expr)) : MetaM (Array String) := do
