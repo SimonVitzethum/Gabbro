@@ -352,7 +352,8 @@ theorem transient_movRI_erfuellbar : ∃ s s' obs,
     SStep (fun _ => some (.movRI .rax 5)) genericOs shwZero s (.spec 0 [.exec] obs) s' ∧
       (SInstr.movRI .rax 5).encodable = true ∧ 5 < 2 ^ 64 := by
   refine ⟨SState.start genericOs,
-    { (SState.start genericOs) with quot := (lastQuot []).getD (SState.start genericOs).quot }, [], ?_, ?_, by omega⟩
+    { (SState.start genericOs) with quot := (lastQuot [(2, 5, 0)]).getD (SState.start genericOs).quot },
+    [(2, 5, 0)], ?_, ?_, by omega⟩
   · refine SStep.spec rfl rfl rfl ?_
     exact Transient.exec rfl (by simp only [SInstr.encodable, decide_eq_true_eq]; omega)
       (fun h => by cases h) (fun h => by cases h) (fun d k a h => by cases h)
