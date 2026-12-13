@@ -135,7 +135,6 @@ theorem p0RefInv_init : P0RefInv (M0.init p0).ref := by
   · show durableOfText p0 = none
     exact hdurable
   · intro p hp
-    simp only [List.not_mem_nil] at hp
     cases hp
 
 /-- The start state of `M0` at `p0` keeps the invariant. -/
@@ -183,6 +182,7 @@ theorem p0RefInv_recv {s : State} (hs : P0RefInv s) {m : Msg} (hl : m.label = 0)
     simp only [List.not_mem_nil, ↓reduceIte]
     exact h11
   · intro p hp
+    change p ∈ s.received ++ [(0, m)] at hp
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with hp | rfl
     · exact h13 p hp
@@ -200,7 +200,6 @@ theorem p0RefInv_crash {s : State} (hs : P0RefInv s) :
     rw [h5 l]
     rfl
   · intro p hp
-    simp only [List.not_mem_nil] at hp
     cases hp
 
 /-- A write-back keeps the reference invariant: the word written back is `0`. -/
@@ -211,8 +210,7 @@ theorem p0RefInv_writeBack {s : State} (hs : P0RefInv s) (l : Loc) :
   · intro x
     show upd s.durable l (s.word l) x = 0
     by_cases hx : x = l
-    · subst hx
-      rw [updAtSelf]
+    · rw [hx, updAtSelf]
       exact h6 l
     · rw [updAtOther _ _ hx]
       exact h7 x
@@ -226,8 +224,8 @@ theorem allowed_emit {e : Option CEv} (he : P0EvForm e) :
   intro st hst
   rcases he with (⟨d, cell, w, rfl⟩ | ⟨d, cell, w, rfl⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
     ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
-    simp only [CEv.emit, Option.toList_some, List.cons_append, List.nil_append, List.mem_cons,
-      List.not_mem_nil, or_false] at hst
+    simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
+      List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
   · rcases hst with rfl | rfl | rfl
     · exact Or.inl rfl
     · exact Or.inr (Or.inl ⟨d, rfl⟩)
