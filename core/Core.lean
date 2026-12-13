@@ -293,5 +293,9 @@ public import Core.Trusted.Proofs.Runs.SecureAEndReach
 public import Core.Trusted.Proofs.Runs.SecureAEndSteps
 public import Core.Trusted.Proofs.Runs.SecureAEndEnabled
 public import Core.Trusted.Proofs.Runs.SecureAEnd
+public import Core.Trusted.Proofs.K3.Text
+public import Core.Trusted.Proofs.K3.TextCode
+public import Core.Trusted.Proofs.K3.Model
+public import Core.Trusted.Proofs.K3.Witnesses
 
 #check_core
