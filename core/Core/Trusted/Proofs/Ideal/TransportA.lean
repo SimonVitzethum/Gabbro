@@ -82,31 +82,31 @@ theorem coreEquiv_word {a b : State} (h : coreEquivState a b) : a.word = b.word 
 /-- The durable-region component of a core equivalence. -/
 theorem coreEquiv_durRegion {a b : State} (h : coreEquivState a b) : a.durRegion = b.durRegion := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19,
-    h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36, h37⟩ := h
+    h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36⟩ := h
   exact h17
 
 /-- The bypass component of a core equivalence. -/
 theorem coreEquiv_bypass {a b : State} (h : coreEquivState a b) : a.bypass.Perm b.bypass := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19,
-    h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36, h37⟩ := h
-  exact h33
+    h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36⟩ := h
+  exact h32
 
 /-- The ended component of a core equivalence. -/
 theorem coreEquiv_ended {a b : State} (h : coreEquivState a b) : a.ended = b.ended := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19,
-    h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36, h37⟩ := h
+    h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36⟩ := h
   exact h7
 
 /-- The started component of a core equivalence. -/
 theorem coreEquiv_started {a b : State} (h : coreEquivState a b) : a.started = b.started := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19,
-    h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36, h37⟩ := h
+    h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36⟩ := h
   exact h8
 
 /-- The domain component of a core equivalence. -/
 theorem coreEquiv_dom {a b : State} (h : coreEquivState a b) : a.dom = b.dom := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19,
-    h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36, h37⟩ := h
+    h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36⟩ := h
   exact h5
 
 /-- The renumbered index in `lb` holds the entry `la[i]` holds, when the lists are permutations. -/
@@ -193,8 +193,7 @@ theorem exec_congr {hw hw' : Hw} (hiso : hw'.isolated = hw.isolated)
     ∃ r', Exec hw' b c l d i r' l' ∧ r'.map Step.untimed = r.map Step.untimed ∧
       visibleTo b r' = visibleTo a r ∧ (∀ v, r' = some (.clockRead c v) → r = some (.clockRead c v)) ∧
       (∀ cc dd, r ≠ some (.tick cc dd)) ∧ (∀ cc dd, r' ≠ some (.tick cc dd)) := by
-  obtain ⟨hcells, hword, -, hheld, hdom, -, hended, -, helapsed, hlocks, -, -, -, -, hserving,
-    hticket, hdurRegion, -, -, hreceived, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hshared, -⟩ := h
+  obtain ⟨hcells, hword, -, hheld, hdom, -, hended, -, helapsed, hlocks, -, -, -, -, hserving, hticket, hdurRegion, -, -, hreceived, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hshared, -⟩ := h
   have hcellLabel : ∀ cap : Cap, cellLabel a cap = cellLabel b cap := fun cap => by
     simp only [cellLabel, hcells]
   cases hexec with
