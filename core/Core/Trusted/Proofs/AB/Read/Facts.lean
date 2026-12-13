@@ -137,8 +137,8 @@ theorem apply_started {s : State} {c : Ctx} (r : Step) (hr : r ≠ .crash) (h : 
   | _ => exact h
 
 
-theorem exec_progStep {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
-    (h : Exec hw s c l d i (some r) l') : ProgStep s r := by
+theorem exec_progStep {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
+    (h : Exec hw s c l d tl i (some r) l') : ProgStep s r := by
   cases h with
   | join _ hj => exact hj
   | load => exact fun _ => rfl
@@ -149,8 +149,8 @@ theorem exec_progStep {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : I
   | _ => exact True.intro
 
 /-- An instruction makes no fault of the memory. -/
-theorem exec_not_fault {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
-    (h : Exec hw s c l d i (some r) l') : ∀ a v, r ≠ .fault a v := by
+theorem exec_not_fault {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
+    (h : Exec hw s c l d tl i (some r) l') : ∀ a v, r ≠ .fault a v := by
   intro a v hr
   subst hr
   cases h
@@ -189,8 +189,8 @@ theorem notForced_apply {s : State} {c : Ctx} (r : Step) (hr : ∀ c₀, r ≠ .
   | crash => exact List.not_mem_nil
   | _ => exact hc
 
-theorem exec_preempt_other {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
-    (hx : Exec hw s c l d i (some r) l') : ∀ c₀, r ≠ .preempt c₀ c := by
+theorem exec_preempt_other {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
+    (hx : Exec hw s c l d tl i (some r) l') : ∀ c₀, r ≠ .preempt c₀ c := by
   intro c₀ he
   cases hx with
   | preempt q hne =>
@@ -201,9 +201,8 @@ theorem exec_preempt_other {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {
 theorem cstep_forcedEnded {code : Code} {decl : Decl} {hw : Hw} {u t : CSys} {e : Option CEv}
     (hst : CStep code decl hw u e t) (h : ForcedEnded u.ref) : ForcedEnded t.ref := by
   cases hst with
-  | act =>
+  | @act c i r l _ _ _ _ _ _ =>
     apply apply_forcedEnded
-    rename_i r _ _ _ _ _ _ _ _
     cases r with
     | none => exact h
     | some r => exact apply_forcedEnded _ r h
@@ -253,7 +252,7 @@ theorem reaches_origin {code : Code} {decl : Decl} {hw : Hw} {u₀ u : CSys} {es
               exact hnf', fun _ _ h => by cases h⟩), hall⟩⟩⟩⟩
     | @env r _ ho =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inl ho), hall⟩⟩
-    | @spec c _ _ _ _ _ hout hs hend _ _ =>
+    | @spec c _ _ _ _ _ _ hout hs hend _ _ =>
       exact ⟨hu, (allSteps_cons _ _ _).mpr ⟨Or.inr (Or.inr ⟨rfl, fun c' hc' => by
         cases hc'
         exact ⟨hs, hout⟩, fun c' hc' => by

@@ -28,9 +28,9 @@ def TakeFacts (evs : List Ev) (domB : Ctx → Nat) (dR : Option (Nat × Nat)) (c
     (newest q = none → ∀ j msg, (Execution.ofList evs domB dR).event j = some (.recv c msg) → msg.qid = q →
       Hb (Execution.ofList evs domB dR) j n → (Execution.ofList evs domB dR).CrashBetween j n)
 
-theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {l' : Ctl}
+theorem sim_silent {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {l' : Ctl}
     {evs : List Ev} {domB : Ctx → Nat} {τ n : Nat} {t : TCtl}
-    (hx : Exec hw s c l d i none l') (hrel : CtlRel evs c τ l t)
+    (hx : Exec hw s c l d tl i none l') (hrel : CtlRel evs c τ l t)
     (htake : TakeFacts evs domB dR c τ n (newestReceived s c))
     (hpick : (Execution.ofList evs domB dR).heldList c n = (s.held c).map toHandle) :
     ∃ t', Silent (Execution.ofList evs domB dR) hw.hash c n t i t' ∧ CtlRel evs c τ l' t' := by

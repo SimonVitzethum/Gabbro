@@ -182,36 +182,6 @@ theorem end_used {dom : Ctx → Domain} {run : Run} {f base g : Nat} (h : (readX
   refine ⟨run[f], via, List.getElem?_eq_getElem hfl, ?_, hb, hg⟩
   rcases hr with ⟨d, hr⟩ | hr | hr <;> rw [hr] <;> rfl
 
-/-- The reading of a run of A is temporally safe. -/
-theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
-    Gabbro.Core.Axiomatic.Temporal (readX dom dR run) := by
-  refine ⟨fun i ev c h he hu => ?_, fun f g base gen hf hg => ?_, fun a b base s1 s2 gen o1 o2 l1 l2 k1 k2 p1 p2 ha hb => ?_⟩
-  · by_cases hct : ∃ c' a b d fa fb, ev = .ctEq c' a b d fa fb
-    · obtain ⟨c', a, b, d, fa, fb, rfl⟩ := hct
-      obtain ⟨rfl, hh⟩ := hu
-      exact ctEq_use hR he hh
-    · have hne : ∀ c' a b d fa fb, ev ≠ .ctEq c' a b d fa fb :=
-        fun c' a b d fa fb h => hct ⟨c', a, b, d, fa, fb, h⟩
-      obtain ⟨r, cap, hr, hcu, hcap, hc⟩ := use_of_ev hR he hu hne
-      subst hcap hc
-      exact ⟨holds_of_use hR hr hcu, live_of_use hR hr hcu⟩
-  · have once : ∀ f g, f < g → (readX dom dR run).Ends f base gen → (readX dom dR run).Ends g base gen → False := by
-      intro f g hfg hf hg
-      obtain ⟨r, cap, hr, hcu, hl, hgn⟩ := end_used hg
-      have hgl : g < run.length := (List.getElem?_eq_some_iff.mp hr).1
-      obtain ⟨_, cell, hcell, hlive, hgen⟩ := usable_of_use hR hr hcu
-      rw [hl] at hcell
-      exact noEnds dom run hR.guar.memorySafe (Nat.le_of_lt hgl) hcell (hgen.symm.trans hgn) hlive f hfg hf
-    rcases Nat.lt_trichotomy f g with h | h | h
-    · exact (once f g h hf hg).elim
-    · exact h
-    · exact (once g f h hg hf).elim
-  · by_cases hab : a = b
-    · exact hab
-    · obtain ⟨c1, d1, y1, ha'⟩ := ha
-      obtain ⟨c2, d2, y2, hb'⟩ := hb
-      exact (reading_freshGen _ run dom a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hab ha' hb').elim
-
 /-- Every grant of the reading of a run of A passes a handle its context holds, of a live cell. -/
 theorem agree_confined {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
     Gabbro.Core.Axiomatic.Confined (readX dom dR run) := by

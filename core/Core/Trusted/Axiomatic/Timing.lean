@@ -16,13 +16,14 @@ open Gabbro.Core.Ref
     outside. -/
 def Ev.setsCell : Ev → Option (Nat × Nat)
   | .touch _ cell w => some (cell, w)
-  | .spec _ _ _ cell w _ => some (cell, w)
+  | .spec _ _ _ cell w _ _ => some (cell, w)
   | .noise cell w => some (cell, w)
   | _ => none
 
 /-- The context and duration of a tick. -/
 def Ev.tickOf : Ev → Option (Ctx × Nat)
   | .tick c d => some (c, d)
+  | .spec c _ _ _ _ _ ds => some (c, ds)
   | _ => none
 
 /-- A choice of the environment: a touch of the outside (cell and state), the script of the choices of a
@@ -30,7 +31,7 @@ def Ev.tickOf : Ev → Option (Ctx × Nat)
     secret). -/
 def Ev.noiseOf : Ev → Option Ev
   | .noise cell w => some (.noise cell w)
-  | .spec c _ _ _ _ sc => some (.spec c 0 0 0 0 sc)
+  | .spec c _ _ _ _ sc ds => some (.spec c 0 0 0 0 sc ds)
   | .glitch c _ r v h => some (.glitch c 0 r v h)
   | _ => none
 

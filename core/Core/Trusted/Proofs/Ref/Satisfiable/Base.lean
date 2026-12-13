@@ -273,6 +273,14 @@ theorem elapsed_step (s : State) (r : Step) (d : Domain) : (r.apply s).elapsed d
       subst h
       exact Nat.le_refl _
     · exact Nat.le_add_right _ _
+  | spec c _ _ _ _ _ durSum =>
+    show (upd s.elapsed (s.dom c) (s.elapsed (s.dom c) + durSum)) d ≤ s.elapsed d + durSum
+    simp only [upd]
+    split
+    · next h =>
+      subst h
+      exact Nat.le_refl _
+    · exact Nat.le_add_right _ _
   | _ => exact Nat.le_add_right _ _
 
 theorem elapsed_after (s : State) (run : Run) (d : Domain) :

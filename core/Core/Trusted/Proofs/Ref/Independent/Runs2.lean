@@ -69,10 +69,10 @@ theorem indep_race : IndependentLeg 10 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
@@ -109,10 +109,10 @@ theorem indep_budget : IndependentLeg 11 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
@@ -148,10 +148,10 @@ theorem indep_required : IndependentLeg 12 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
@@ -187,10 +187,10 @@ theorem indep_clause : IndependentLeg 15 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
@@ -228,10 +228,10 @@ theorem indep_hold : IndependentLeg 16 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
@@ -267,10 +267,10 @@ theorem indep_faithful : IndependentLeg 17 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
@@ -306,10 +306,10 @@ theorem indep_outside : IndependentLeg 18 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
@@ -345,10 +345,10 @@ theorem indep_release : IndependentLeg 19 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
@@ -385,10 +385,10 @@ theorem indep_protocol : IndependentLeg 20 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)
@@ -424,10 +424,10 @@ theorem indep_reach : IndependentLeg 21 := by
       | rfl
       | (intro _ h; cases h; done)
       | (intro h; cases h; done)
-      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl
+      | exact allocAt_safe (B := 1) (fun _ => 0) [] rfl (by omega)
       | exact ⟨List.Mem.head _, _, rfl, rfl, rfl⟩
       | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, ⟨List.Mem.head _, _, rfl, rfl, rfl⟩⟩
-      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
+      | exact ⟨⟨List.Mem.head _, _, rfl, rfl, rfl⟩, by show (1 : Nat) < 2 ^ 64; omega, _, rfl, Nat.le_refl _, Nat.lt_succ_self _, fun _ => rfl, rfl,
           fun _ => rfl⟩
       | (refine ⟨rfl, ?_, ?_⟩ <;> intro _ h <;> first | (cases h; done) | rfl)
       | (intro cell h; cases h; intro hk; cases hk; done)

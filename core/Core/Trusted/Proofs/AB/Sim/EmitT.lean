@@ -24,13 +24,13 @@ theorem cellLabel_ex (x : Execution) (h : Handle) : ∃ lb, x.CellLabel h lb := 
     exact ⟨lb, Or.inl ⟨a, size, owner, kind, purpose, hcr⟩⟩
   · exact ⟨0, Or.inr ⟨fun a size owner l kind purpose hcr => hc ⟨a, size, owner, l, kind, purpose, hcr⟩, rfl⟩⟩
 
-theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr} {r : Step} {l' : Ctl}
+theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Step} {l' : Ctl}
     {evs pre : List Ev} {domB : Ctx → Nat} {τ : Nat} {t : TCtl} {e₀ : Ev} (dur : Instr → Nat)
-    (hx : Exec hw s c l d i (some r) l') (hd : d = dur i) (hstop : i ≠ .stop)
+    (hx : Exec hw s c l d tl i (some r) l') (hd : d = dur i) (hstop : i ≠ .stop)
     (hrel : CtlRel evs c τ l t) (E : EmitCtx s c evs pre domB dR τ)
-    (hτ : evs[τ]? = some e₀) (hctx₀ : e₀.ctx = c) (hhw₀ : e₀.ofHw = false) {tl : List (Ctx × Nat)}
+    (hτ : evs[τ]? = some e₀) (hctx₀ : e₀.ctx = c) (hhw₀ : e₀.ofHw = false)
     (htl : (Execution.ofList evs domB dR).timelineBefore τ = tl)
-    (hclock : ∀ v, r = .clockRead c v → hw.isolated (s.dom c) = false → v = hw.wall tl) {F : Nat → Nat}
+    {F : Nat → Nat}
     (hF : ∀ k c' d, k < τ → (Execution.ofList evs domB dR).event k = some (.tick c' d) →
       (Execution.ofList evs domB dR).DomainAt c' k (F k))
     (hel : (Execution.ofList evs domB dR).elapsedWith F (s.dom c) τ = s.elapsed (s.dom c)) :
@@ -226,8 +226,8 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {i : Instr
   | stop => exact absurd rfl hstop
   | switchDomain dom => exact ⟨_, Emits.switchDomain dom, hrel.cleared.lab'⟩
   | clock r v hiv =>
-    exact ⟨_, Emits.clock r v ⟨s.dom c, E.dom, fun hiso => by rw [htl]; exact hclock v rfl hiso,
-        fun hiso => ⟨F, hF, by rw [hel]; exact hiv hiso⟩⟩,
+    exact ⟨_, Emits.clock r v ⟨s.dom c, E.dom, fun hiso => by rw [htl]; exact hiv.2 hiso,
+        fun hiso => ⟨F, hF, by rw [hel]; exact hiv.1 hiso⟩⟩,
       (hrel.set r v 0).next.lab'⟩
   | crypto key nonce purpose algo =>
     refine ⟨t.next, ?_, hnext.lab'⟩

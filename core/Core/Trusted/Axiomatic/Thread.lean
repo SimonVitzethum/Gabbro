@@ -147,84 +147,85 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
         (({ t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 }).put st 0 0)
 
 inductive TransientB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (i : Nat) :
-    List (Nat × Nat) → Nat → TCtl → Nat → Nat → List TChoice → Prop where
-  | done {fw : List (Nat × Nat)} {t : TCtl} {w : Nat} : TransientB x code hw c i fw 0 t w w []
-  | silent {fw : List (Nat × Nat)} {n : Nat} {t t' : TCtl} {ins : Instr} {w w' : Nat} {sc : List TChoice}
-      (lab : Reg → Nat) :
+    List (Nat × Nat) → Nat → TCtl → Nat → Nat → Nat → List TChoice → Prop where
+  | done {fw : List (Nat × Nat)} {t : TCtl} {w : Nat} : TransientB x code hw c i fw 0 t w w 0 []
+  | silent {fw : List (Nat × Nat)} {n : Nat} {t t' : TCtl} {ins : Instr} {w w' ds : Nat} {sc : List TChoice}
+      (dur : Instr → Nat) (lab : Reg → Nat) :
       code.instr t.pc = some ins → ins.transient hw.specBarrier hw.specFollowsCode = true → ins.passable = false →
       Silent x hw.hash c i t ins t' →
-      TransientB x code hw c i fw n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' sc →
-      TransientB x code hw c i fw (n + 1) t w w' (.step :: sc)
-  | emit {fw : List (Nat × Nat)} {n : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} {w w' : Nat} {sc : List TChoice}
+      TransientB x code hw c i fw n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' ds sc →
+      TransientB x code hw c i fw (n + 1) t w w' (dur ins + ds) (.step :: sc)
+  | emit {fw : List (Nat × Nat)} {n : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} {w w' ds : Nat} {sc : List TChoice}
       (dur : Instr → Nat) (lab : Reg → Nat) :
       code.instr t.pc = some ins → ins.transient hw.specBarrier hw.specFollowsCode = true → ins.passable = false →
       Emits x hw dur c i t ins e t' →
       (∀ w, e.ReadsFrom w → w < i) → e.RfVisible x.durRegion (x.upTo i) →
-      TransientB x code hw c i (e.stores ++ fw) n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' sc →
-      TransientB x code hw c i fw (n + 1) t w w' (.step :: sc)
+      TransientB x code hw c i (e.stores ++ fw) n { t' with lab := lab } (hw.touch w ins (t.touchOf t' ins)) w' ds sc →
+      TransientB x code hw c i fw (n + 1) t w w' (dur ins + ds) (.step :: sc)
     /-- A load that runs past newer stores sees the value a word held before an update of it by any context (a write, or a zeroing by an allocation or an erasure), the
       entry `idx` of the bypass (`Execution.bypassAt`): store bypass, forwarding to another address and buffer sampling, as in A; for the context's own bypass where
       fences are speculation barriers, only while no fence of it came since. -/
-  | stale {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order} {ty width v lb j : Nat}
+  | stale {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {r k off : Reg} {order : Order} {ty width v lb j : Nat}
       {f : Bool} {c' : Ctx} {l' : Nat} {sc : List TChoice} (idx : Nat) :
       code.instr t.pc = some (.load r k off order ty width) →
       ((c' = c ∧ l' = t.addr k off ∧ hw.storeBypass = true ∧ (f = true → hw.specBarrier = false)) ∨ hw.bufferSampling = true) →
       (x.bypassAt i)[idx]? = some (c', l', j, f) → ReadValue x (visibleUpdate x.durRegion (x.upTo j) l') v →
       TransientB x code hw c i fw n (t.put r v lb).next
-        (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' sc →
-      TransientB x code hw c i fw (n + 1) t w w' (.stale idx :: sc)
-  | halt {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {sc : List TChoice} :
+        (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' ds sc →
+      TransientB x code hw c i fw (n + 1) t w w' (hw.dur (.load r k off order ty width) w (t.view (.load r k off order ty width)) + ds) (.stale idx :: sc)
+  | halt {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {sc : List TChoice}
+      (dur : Instr → Nat) :
       code.instr t.pc = some .stop →
-      TransientB x code hw c i fw n t (hw.touch w .stop (t.touchOf t .stop)) w' sc →
-      TransientB x code hw c i fw (n + 1) t w w' (.step :: sc)
+      TransientB x code hw c i fw n t (hw.touch w .stop (t.touchOf t .stop)) w' ds sc →
+      TransientB x code hw c i fw (n + 1) t w w' (dur .stop + ds) (.step :: sc)
   /-- The predictor sends the run to any address at any point, with the registers the run has, as in A. -/
-  | redirect {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {sc : List TChoice} (pc' : Nat) :
+  | redirect {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {sc : List TChoice} (pc' : Nat) :
       (hw.specFollowsCode = true → (∃ r tg, code.instr t.pc = some (.branch r tg) ∧ (pc' = tg ∨ pc' = t.pc + 1)) ∨
         ∃ tg, code.instr t.pc = some (.jump tg) ∧ pc' = t.pc + 1) →
-      TransientB x code hw c i fw n { t with pc := pc' } w w' sc →
-      TransientB x code hw c i fw n t w w' (.redirect pc' :: sc)
+      TransientB x code hw c i fw n { t with pc := pc' } w w' ds sc →
+      TransientB x code hw c i fw n t w w' ds (.redirect pc' :: sc)
     /-- A load is fed a value a store of the run wrote, its entry `idx`: to its own word, or to another word where the hardware forwards by prediction, as in A. -/
-  | forward {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order}
+  | forward {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {r k off : Reg} {order : Order}
       {ty width v lb a' : Nat} {sc : List TChoice} (idx : Nat) :
       code.instr t.pc = some (.load r k off order ty width) → fw[idx]? = some (a', v) →
       (a' = t.addr k off ∨ hw.storeBypass = true) →
       TransientB x code hw c i fw n (t.put r v lb).next
-        (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' sc →
-      TransientB x code hw c i fw (n + 1) t w w' (.forward idx :: sc)
+        (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' ds sc →
+      TransientB x code hw c i fw (n + 1) t w w' (hw.dur (.load r k off order ty width) w (t.view (.load r k off order ty width)) + ds) (.forward idx :: sc)
   /-- A lock or a join is passed as if it had succeeded, as in A. -/
-  | pass {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {ins : Instr} {sc : List TChoice} :
+  | pass {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {ins : Instr} {sc : List TChoice} :
       code.instr t.pc = some ins → ins.passable = true →
-      TransientB x code hw c i fw n t.next (hw.touch w ins (t.touchOf t.next ins)) w' sc →
-      TransientB x code hw c i fw (n + 1) t w w' (.pass :: sc)
+      TransientB x code hw c i fw n t.next (hw.touch w ins (t.touchOf t.next ins)) w' ds sc →
+      TransientB x code hw c i fw (n + 1) t w w' (hw.dur ins w (t.view ins) + ds) (.pass :: sc)
   /-- An allocation runs transiently and hands the handle register a cell at any base the script names, as in A. -/
-  | alloc {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {k size : Reg} {label kind purpose : Nat}
+  | alloc {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {k size : Reg} {label kind purpose : Nat}
       {layout : Nat → Option (Nat × Nat)} {exec : Bool} {sc : List TChoice} (base : Nat) :
       code.instr t.pc = some (.alloc k size label kind purpose layout exec) →
       TransientB x code hw c i fw n { t with cap := fun r => if r = k then ⟨base, 0, true⟩ else t.cap r, pc := t.pc + 1 }
         (hw.touch w (.alloc k size label kind purpose layout exec)
           (t.touchOf { t with cap := fun r => if r = k then ⟨base, 0, true⟩ else t.cap r, pc := t.pc + 1 }
-            (.alloc k size label kind purpose layout exec))) w' sc →
-      TransientB x code hw c i fw (n + 1) t w w' (.alloc base :: sc)
+            (.alloc k size label kind purpose layout exec))) w' ds sc →
+      TransientB x code hw c i fw (n + 1) t w w' (hw.dur (.alloc k size label kind purpose layout exec) w (t.view (.alloc k size label kind purpose layout exec)) + ds) (.alloc base :: sc)
   /-- A reporting allocation runs transiently as an allocation, reporting success in its status register. -/
-  | allocS {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {k st size : Reg} {label kind purpose : Nat}
+  | allocS {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {k st size : Reg} {label kind purpose : Nat}
       {layout : Nat → Option (Nat × Nat)} {exec : Bool} {sc : List TChoice} (base : Nat) :
       code.instr t.pc = some (.allocS k st size label kind purpose layout exec) →
       TransientB x code hw c i fw n (({ t with cap := fun r => if r = k then ⟨base, 0, true⟩ else t.cap r, pc := t.pc + 1 }).put st 1 0)
         (hw.touch w (.allocS k st size label kind purpose layout exec)
           (t.touchOf (({ t with cap := fun r => if r = k then ⟨base, 0, true⟩ else t.cap r, pc := t.pc + 1 }).put st 1 0)
-            (.allocS k st size label kind purpose layout exec))) w' sc →
-      TransientB x code hw c i fw (n + 1) t w w' (.alloc base :: sc)
+            (.allocS k st size label kind purpose layout exec))) w' ds sc →
+      TransientB x code hw c i fw (n + 1) t w w' (hw.dur (.allocS k st size label kind purpose layout exec) w (t.view (.allocS k st size label kind purpose layout exec)) + ds) (.alloc base :: sc)
   /-- A choice the run cannot take where it stands ends the run there, as in A. -/
   | squash {fw : List (Nat × Nat)} {t : TCtl} {w : Nat} {ch : TChoice} {sc : List TChoice} :
-      ¬ ch.FitsB x code hw c i fw t → TransientB x code hw c i fw 0 t w w (ch :: sc)
+      ¬ ch.FitsB x code hw c i fw t → TransientB x code hw c i fw 0 t w w 0 (ch :: sc)
   /-- A load takes the word memory holds now at any address, as in A. -/
-  | current {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' : Nat} {r k off : Reg} {order : Order}
+  | current {fw : List (Nat × Nat)} {n : Nat} {t : TCtl} {w w' ds : Nat} {r k off : Reg} {order : Order}
       {ty width v lb : Nat} {sc : List TChoice} (a : Nat) :
       code.instr t.pc = some (.load r k off order ty width) → (hw.bufferSampling = true ∨ hw.specFollowsCode = false) →
       ReadValue x (visibleUpdate x.durRegion (x.upTo i) a) v →
       TransientB x code hw c i fw n (t.put r v lb).next
-        (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' sc →
-      TransientB x code hw c i fw (n + 1) t w w' (.current a :: sc)
+        (hw.touch w (.load r k off order ty width) (t.touchOf (t.put r v lb).next (.load r k off order ty width))) w' ds sc →
+      TransientB x code hw c i fw (n + 1) t w w' (hw.dur (.load r k off order ty width) w (t.view (.load r k off order ty width)) + ds) (.current a :: sc)
 
 inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → List (Nat × Ev) → Prop where
   /-- A context may stop producing events at any point. -/
@@ -253,10 +254,10 @@ inductive Thread (x : Execution) (code : Code) (hw : Hw) (c : Ctx) : TCtl → Li
       t.owed = some p → p.ticked = true → Thread x code hw c { t with owed := none } evs →
       Thread x code hw c t ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs)
     /-- A transient run between two instructions, from where the context stands (the script sends it elsewhere), of the timing cell of its domain. -/
-  | spec {t : TCtl} {i pc n w : Nat} {sc : List TChoice} {evs : List (Nat × Ev)} (dm : Nat) :
-      t.owed = none → x.DomainAt c i dm → pc = t.pc →
-      TransientB x code hw c i [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w sc →
-      Thread x code hw c t evs → Thread x code hw c t ((i, .spec c pc n (hw.timingCell dm) w sc) :: evs)
+  | spec {t : TCtl} {i pc n w ds : Nat} {sc : List TChoice} {evs : List (Nat × Ev)} (dm : Nat) :
+      t.owed = none → x.DomainAt c i dm → pc = t.pc → n ≤ hw.specWindow →
+      TransientB x code hw c i [] n { t with pc := pc } (x.uarchAt i (hw.timingCell dm)) w ds sc →
+      Thread x code hw c t evs → Thread x code hw c t ((i, .spec c pc n (hw.timingCell dm) w sc ds) :: evs)
     /-- The context ends; nothing of it follows but the tick and the touch of its stop and answers that still arrive, and no crash. -/
   | stop {t : TCtl} {i : Nat} {evs : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → StopTail x hw c dm t evs →
@@ -375,7 +376,7 @@ def ExecutionOf (code : Code) (hw : Hw) (outside device : Ctx → Bool) (dom0 : 
       ∀ j c₀ hs, x.event j = some (.preempt c₀ c hs) → ∀ p ∈ evs, p.1 < j →
         (∀ q ∈ evs, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
         (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
-        (∃ pc n cell w sc, p.2 = .spec c pc n cell w sc) ∨ ∃ pc r v h, p.2 = .glitch c pc r v h) ∧
+        (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨ ∃ pc r v h, p.2 = .glitch c pc r v h) ∧
     (outside c = true → ∀ p ∈ evs, (∃ m, p.2 = .recv c m) ∨ (∃ h e, p.2 = .access h e none 0 ∧
       e.kind = .write ∧ e.order = .rlx ∧ e.label = 0 ∧ (hw.confined c = true → x.Holds c h p.1 ∧ h.write = true ∧
         (∀ r c' h', r < p.1 → x.event r = some (.revoke c' h') → ¬ (h'.base = h.base ∧ h'.gen = h.gen)) ∧

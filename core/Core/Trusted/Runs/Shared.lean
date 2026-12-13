@@ -48,7 +48,7 @@ def noiseOf (tr : List (Option CEv × CSys)) : List CEv :=
   tr.filterMap fun p => match p.1 with
     | some (.noise cell w) => some (.noise cell w)
     | some (.glitch c _ r v cap) => some (.glitch c 0 r v cap)
-    | some (.spec c _ _ _ _ sc) => some (.spec c 0 0 0 0 sc)
+    | some (.spec c _ _ _ _ sc ds) => some (.spec c 0 0 0 0 sc ds)
     | _ => none
 
 end Gabbro.Core.Ref

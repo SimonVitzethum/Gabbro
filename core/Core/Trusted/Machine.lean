@@ -124,7 +124,7 @@ inductive Step where
   | touch (c : Ctx) (cell w : Nat)
     /-- The hardware runs `n` instructions of context `c` transiently from address `pc`; they leave the timing cell `cell` of its domain in state `w`; the reference
       state does not change. -/
-  | spec (c : Ctx) (pc n cell w : Nat) (sc : List TChoice)
+  | spec (c : Ctx) (pc n cell w : Nat) (sc : List TChoice) (durSum : Nat)
     /-- The outside sets the state of the timing cell `cell` it shares to `w`; the reference state does not change. -/
   | noise (cell w : Nat)
     /-- The cache writes the word `l` back to durable memory by itself, at any time: its durable contents become its current contents. -/
@@ -255,6 +255,7 @@ def State.keeps (s : State) (c : Ctx) (base size : Nat) (label : Label) (kind : 
     record the duration of their instruction. -/
 def Step.dur : Step → Nat
   | .tick _ d => d
+  | .spec _ _ _ _ _ _ d => d
   | _ => 0
 
 /-- Charge the duration of a step to the domain of its context. -/
@@ -399,7 +400,7 @@ def Step.apply (s : State) : Step → State
         written := if v = 0 then s.written.filter fun p => !decide (p.2 = l) else s.written }
   | .tick c dur => s.charge c dur
   | .touch .. => s
-  | .spec .. => s
+  | .spec c _ _ _ _ _ durSum => s.charge c durSum
   | .noise .. => s
   | .writeBack l =>
       { s with durable := upd s.durable l (s.word l), dirty := s.dirty.filter fun p => !decide (p.1 = l) }

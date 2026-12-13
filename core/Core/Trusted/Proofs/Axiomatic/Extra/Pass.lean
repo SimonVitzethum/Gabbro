@@ -6,11 +6,8 @@ public import Core.Trusted.Proofs.Axiomatic.Extra.CrashChecks
 import Init.Omega
 import Mathlib.Tactic.IntervalCases
 
-/-
-  Two legs of B beyond the nineteen guarantees, each broken by a run that creates one cell and passes it on,
-  keeping every other leg: a share by a context that does not hold the handle, and a grant of a cell of
-  label one to an outside party of clearance zero.
--/
+/- Two legs of B beyond the nineteen guarantees, each broken by a run that creates one cell and passes it on, keeping every other leg: a share by a context that does
+   not hold the handle, and a grant of a cell of label one to an outside party of clearance zero. -/
 
 @[expose] public section
 

@@ -134,7 +134,8 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
                 exact hended
               rw [if_neg hcc] at h2
               exact h2
-            exact ih (by omega) hprev e hen hstep
+            obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hprev e hen hstep
+            exact ⟨k, hk1, by omega, hk3⟩
       | preempt c0 c' =>
           by_cases hcc : c = c'
           · subst hcc
@@ -149,12 +150,14 @@ theorem ended_crash_origin (dom : Ctx → Domain) (run : Run) (c : Ctx) :
                 exact hended
               rw [if_neg hcc] at h2
               exact h2
-            exact ih (by omega) hprev e hen hstep
+            obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hprev e hen hstep
+            exact ⟨k, hk1, by omega, hk3⟩
       | _ =>
           rw [hr] at hended
-          exact ih (by omega) hended e hen hstep
+          obtain ⟨k, hk1, hk2, hk3⟩ := ih (by omega) hended e hen hstep
+          exact ⟨k, hk1, by omega, hk3⟩
     · have hen2 : e = n := by omega
-      subst hen2
+      rw [hen2] at hstep
       rw [List.getElem?_eq_getElem hnl] at hstep
       rcases hstep with hstep | ⟨c0, hstep⟩
       · have hr : run[n] = .endCtx c := Option.some.inj hstep
