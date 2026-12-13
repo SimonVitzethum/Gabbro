@@ -130,7 +130,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
             ⟨(by intro hcon; cases hcon),
               ⟨1, hup1, le_refl 1⟩, done_p0 hf hc hu' hpcu⟩
           have hlenlt : ls.length < N := by
-            have e1 : (some jumpLabel :: ls).length = ls.length + 1 :=
+            have e1 : ((some jumpLabel :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
               @List.length_cons (Option (impl M0 p0 h).Label) (some jumpLabel) ls
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
@@ -152,7 +152,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
                 (impl M0 p0 h).shown) =
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (ls.filter (impl M0 p0 h).shown) := by
-            have stepA : (((some sendLabel :: acc) ++ (some jumpLabel :: ls)).filter
+            have stepA : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++ (some jumpLabel :: ls)).filter
                   (impl M0 p0 h).shown) =
                 ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                   ((some jumpLabel :: ls).filter (impl M0 p0 h).shown) :=
@@ -196,7 +196,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
           exact heq ▸ hhoist'
         · -- crash: suspended beginning, then the crash releases
           have hlenlt : ls.length < N := by
-            have e1 : (some (CEv.env .crash, false) :: ls).length = ls.length + 1 :=
+            have e1 : ((some (CEv.env .crash, false) :: ls) : List (Option (impl M0 p0 h).Label)).length = ls.length + 1 :=
               @List.length_cons (Option (impl M0 p0 h).Label) (some (CEv.env .crash, false)) ls
             omega
           obtain ⟨t', obs', hrun', hequiv', hhoist', hinv'⟩ :=
@@ -211,7 +211,7 @@ theorem seg_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) {N :
               ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                 (([some (CEv.env .crash, false)]).filter (impl M0 p0 h).shown ++
                   (ls.filter (impl M0 p0 h).shown)) := by
-            have stepA : (((some sendLabel :: acc) ++
+            have stepA : ((((some sendLabel :: acc) : List (Option (impl M0 p0 h).Label)) ++
                   (some (CEv.env .crash, false) :: ls)).filter (impl M0 p0 h).shown) =
                 ((some sendLabel :: acc).filter (impl M0 p0 h).shown) ++
                   ((some (CEv.env .crash, false) :: ls).filter (impl M0 p0 h).shown) :=
@@ -339,7 +339,7 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           obtain ⟨hu', hform, hsendPc, hjumpPc, -, -, -⟩ :=
             implStep_p0_class hf hc hu hstep
           have hlen' : ls'.length < N := by
-            have e1 : (some sendLabel :: ls').length = ls'.length + 1 :=
+            have e1 : ((some sendLabel :: ls') : List (Option (impl M0 p0 h).Label)).length = ls'.length + 1 :=
               @List.length_cons (Option (impl M0 p0 h).Label) (some sendLabel) ls'
             omega
           have ihmain : ∀ (ls'' : List (Option (impl M0 p0 h).Label)) {s' t' : CSys},
@@ -355,7 +355,7 @@ theorem refines_p0_aux {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             have hup0 : UnitPath (impl M0 p0 h) 0 (unitPred h 0) s [some sendLabel] u 1 :=
               UnitPath.cons hstep (Or.inl ⟨impl_actor_send, impl_error_send⟩) (.nil u)
             exact seg_aux hf hc ihmain ls' hup0 hu hu' (hsendPc rfl).2 (by
-              have e1 : (some sendLabel :: ls').length = ls'.length + 1 :=
+              have e1 : ((some sendLabel :: ls') : List (Option (impl M0 p0 h).Label)).length = ls'.length + 1 :=
                 @List.length_cons (Option (impl M0 p0 h).Label) (some sendLabel) ls'
               simp only [List.length_nil]
               omega) hpathrest
