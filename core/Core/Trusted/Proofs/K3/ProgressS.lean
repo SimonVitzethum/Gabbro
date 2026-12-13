@@ -28,9 +28,9 @@ theorem cntSteps_succ {lb : Nat → S.SEv} {a m : Nat} :
       cntSteps lb a m + (if a ≤ m ∧ (lb m).thread = some 0 then 1 else 0) := by
   simp only [cntSteps, List.range_succ, List.filter_append, List.length_append]
   by_cases h : a ≤ m ∧ (lb m).thread = some 0
-  · simp only [h, ↓reduceIte, List.filter_cons, List.filter_nil, List.length_cons,
+  · simp only [h, decide_eq_true_eq, ↓reduceIte, List.filter_cons, List.filter_nil, List.length_cons,
       List.length_nil, Nat.zero_add, and_true]
-  · simp only [h, ↓reduceIte, List.filter_cons, List.filter_nil, List.length_nil, Nat.add_zero]
+  · simp only [h, decide_eq_true_eq, ↓reduceIte, List.filter_cons, List.filter_nil, List.length_nil, Nat.add_zero]
 
 /-- No counted step in the interval means a zero count. -/
 theorem cntSteps_eq_zero {lb : Nat → S.SEv} {a m : Nat}
@@ -46,7 +46,7 @@ theorem cntSteps_add {lb : Nat → S.SEv} {a b m : Nat} (hab : a ≤ b) (hbm : b
     cntSteps lb a m = cntSteps lb a b + cntSteps lb b m := by
   induction m, hbm using Nat.le_induction with
   | base =>
-      rw [cntSteps_eq_zero (a := b) (m := b) (fun j hj1 hj2 _ => by omega)]
+      rw [cntSteps_eq_zero (a := b) (m := b) (fun j hj1 hj2 _ => by omega), Nat.add_zero]
   | succ m hm ih =>
       rw [cntSteps_succ, cntSteps_succ (a := b), ih]
       by_cases hc : (lb m).thread = some 0
@@ -124,6 +124,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
       cases ht
   subst hk0
   set a := max n N with ha_def
+  have han : n ≤ a := by omega
   obtain ⟨t_a, ht_a⟩ := hthread_exists a
   have hrip_a : t_a.rip ≤ 7 := (hinv_all a).2.1 t_a ht_a |>.2.2.2.2.1
   have hrip_all : ∀ m, a ≤ m → ∃ t, (st m).threads 0 = some t ∧
@@ -138,6 +139,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
         exact (Nat.mod_eq_of_lt (by omega)).symm
     | succ m hm ih =>
         obtain ⟨t, ht, hri⟩ := ih
+        obtain ⟨t2, ht2⟩ := hthread_exists (m + 1)
         have hinv_m := hinv_all m
         obtain ⟨-, hclass⟩ := s_step_class hos hhw hinv_m (hsteps m)
         have hNm : N ≤ m := by omega
@@ -145,6 +147,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
         set sm := st m with hsm_def
         set sm1 := st (m + 1) with hsm1_def
         have hstepm := hsteps m
+        rw [← hem_def, ← hsm_def, ← hsm1_def] at hstepm
         cases hstepm with
         | exec hk hdone0 hblocked hcode henc hexec hbuflim hflcond hsplitcond =>
             rename_i k t0 t' i m'
@@ -275,21 +278,33 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
             have hrng : os.maps (t.reg .rax) t.args r = none := by
               rw [hrax1]
               exact hmaps_none
-            have ht2' : (S.callState os hw sm 0 t r ps).threads 0 =
-                some { ((({ t with reg := fun q => word (os.callRegs (t.reg .rax) t.args t.reg
-                    t.flags q), flags := os.callFlags (t.reg .rax) t.args t.reg t.flags } : S.Thread).set
-                    .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
-                  buf := t.buf ++ ps, done := os.exits (t.reg .rax), blocked := false } := by
+            have ht2' : ∃ u2, (S.callState os hw sm 0 t r ps).threads 0 = some u2 ∧
+                u2.rip = t.rip + 1 ∧ u2.entry = t.entry ∧ u2.buf = t.buf ++ ps ∧
+                u2.done = os.exits (t.reg .rax) ∧ u2.blocked = false ∧
+                u2.flags = os.callFlags (t.reg .rax) t.args t.reg t.flags ∧
+                ∀ q, q ≠ GReg.rcx → q ≠ GReg.r11 →
+                  u2.reg q = (if q = GReg.rax then word r else
+                    word (os.callRegs (t.reg .rax) t.args t.reg t.flags q)) := by
               simp only [S.callState, hstop, hspawn_eq, hrng, eq_self_iff_true, ↓reduceIte,
                 Option.map_none]
-            rw [ht2'] at ht2
+              refine ⟨_, rfl, rfl, rfl, ?_, rfl, rfl, rfl, ?_⟩
+              · simp only [hrng]
+              · intro q hq1 hq2
+                by_cases hq : q = GReg.rax
+                · subst hq
+                  simp only [Thread.next, Thread.set, eq_self_iff_true, ↓reduceIte,
+                    show ¬ (GReg.rax = GReg.r11) by decide,
+                    show ¬ (GReg.rax = GReg.rcx) by decide]
+                · simp only [Thread.next, Thread.set, hq, hq1, hq2, ↓reduceIte]
+            obtain ⟨u2, ht2eq, hrip2, -, -, -, -, -, -⟩ := ht2'
+            rw [ht2eq] at ht2
             cases ht2
             refine ⟨_, rfl, ?_⟩
+            rw [hrip2]
             have hcnt : cntSteps lb a (m + 1) = cntSteps lb a m + 1 := by
               rw [cntSteps_succ]
               simp only [← hem_def, hm, show em.thread = some 0 from rfl, and_true, ↓reduceIte]
             rw [hcnt]
-            show t.rip + 1 = (t_a.rip + (cntSteps lb a m + 1)) % 8
             omega
         | flush _ _ _ _ _ =>
             simp only [sClassP0] at hclass
@@ -407,6 +422,7 @@ theorem k3_s_progresses {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0)
   set sm := st m with hsm_def
   set sm1 := st (m + 1) with hsm1_def
   have hstepm := hsteps m
+  rw [← hem_def, ← hsm_def, ← hsm1_def] at hstepm
   cases hstepm with
   | exec hk hdone0 hblocked hcode henc hexec hbuflim hflcond hsplitcond =>
       rename_i k t0 t' i m'
