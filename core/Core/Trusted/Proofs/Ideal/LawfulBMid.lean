@@ -9,6 +9,7 @@ import Mathlib.Data.List.Sort
 namespace Gabbro.Core.IdealRun
 
 open Gabbro.Core.Ref
+open Gabbro.Core.IdealRun
 open Gabbro.Core.Axiomatic
 
 /-- Satisfiable: an answer arriving while an instruction is open stands in its unit — the send, the
@@ -96,28 +97,6 @@ end Gabbro.Core.IdealRun
 namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
-
-/-- A course is determined by its execution, context and start: two index lists with the same members
-in increasing order are equal, and the untimed events then agree. -/
-theorem courseIn_unique {x : Execution} {outside : Ctx → Bool} {c n : Nat} {es es' : List Ev}
-    (h₁ : x.CourseIn outside c n es) (h₂ : x.CourseIn outside c n es') : es = es' := by
-  obtain ⟨is, hp1, hm1, hmap1⟩ := h₁
-  obtain ⟨js, hp2, hm2, hmap2⟩ := h₂
-  have hij : is = js := hp1.eq_of_mem_iff hp2 (fun a => (hm1 a).trans (hm2 a).symm)
-  apply Function.Injective.list_map (fun a b h => Option.some.inj h)
-  rw [← hmap1, hij, hmap2]
-
-/-- An execution without a crash is all in start `0`. -/
-theorem startOf_eq_zero {x : Execution} (hcr : ∀ k, x.event k ≠ some .crash) (i : Nat) :
-    x.startOf i = 0 := by
-  classical
-  have hf : (List.range x.size).filter (fun k => decide (x.event k = some .crash ∧ Hb x k i)) =
-      [] := by
-    apply List.eq_nil_iff_forall_not_mem.mpr
-    intro k hk
-    simp only [List.mem_filter, List.mem_range] at hk
-    exact hcr k (of_decide_eq_true hk.2).1
-  simp only [Execution.startOf, hf, List.length_nil]
 
 /-- Satisfiable: the pair of executions `[endCtx 0, tick, touch, recv 0 m]` and `[endCtx 0, tick, touch]`
 both are complete and crash-free, their inputs agree (`θ = id`, the trailing answer is an input at the
@@ -253,11 +232,9 @@ theorem trailingRecv_erfuellbar :
     intro c n i
     constructor
     · rintro ⟨hcand, hend⟩
-      have hc := (hcandx c n i).mp hcand
-      subst hc.1
-      subst hc.2.1
+      obtain ⟨rfl, rfl, hdisj⟩ := (hcandx c n i).mp hcand
       refine ⟨rfl, rfl, ?_⟩
-      rcases hc.2.2 with rfl | rfl | rfl
+      rcases hdisj with rfl | rfl | rfl
       · rfl
       · exact absurd he0 (hend 0 (by omega))
       · exact absurd he0 (hend 0 (by omega))
@@ -267,11 +244,9 @@ theorem trailingRecv_erfuellbar :
     intro c n i
     constructor
     · rintro ⟨hcand, hend⟩
-      have hc := (hcandy c n i).mp hcand
-      subst hc.1
-      subst hc.2.1
+      obtain ⟨rfl, rfl, hdisj⟩ := (hcandy c n i).mp hcand
       refine ⟨rfl, rfl, ?_⟩
-      rcases hc.2.2 with rfl | rfl
+      rcases hdisj with rfl | rfl
       · rfl
       · exact absurd hf0 (hend 0 (by omega))
     · rintro ⟨rfl, rfl, rfl⟩
@@ -284,8 +259,8 @@ theorem trailingRecv_erfuellbar :
       rcases h with ⟨c, m, he1⟩ | ⟨c, v, he1⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, he1, -⟩ |
         ⟨c, s, l, k, p, d, ly, ex, he1, -⟩ | ⟨e', he1, -, -, hgiv⟩ | ⟨e', j, he1, hread, -⟩ <;>
       rw [he] at he1 <;>
-      first | (cases he1; cases hgiv) | (cases he1; simp only [Ev.ReadsFrom] at hread) |
-        cases he1
+      first | (cases he1; unfold Ev.GivesTo at hgiv; cases hgiv) |
+        (cases he1; simp only [Ev.ReadsFrom] at hread) | cases he1
   have hinpx : ∀ i, x.InputAt (fun _ => false) i ↔ i = 3 := by
     intro i
     by_cases hi : i < 4
@@ -337,22 +312,26 @@ theorem trailingRecv_erfuellbar :
           have ha' := h1.mp ha
           rcases ha'.2 with hinc | hinput
           · have h0 := ((hincx c n a).mp hinc).2.2
-            simp only [List.mem_cons, List.mem_singleton, h0]
+            simp only [List.mem_cons]
+            exact Or.inl h0
           · have h3 := (hinpx a).mp hinput
-            simp only [List.mem_cons, List.mem_singleton, h3]
+            simp only [List.mem_cons]
+            exact Or.inr (Or.inl h3)
         · intro ha
-          simp only [List.mem_cons, List.mem_singleton] at ha
+          simp only [List.mem_cons] at ha
           apply h1.mpr
-          rcases ha with rfl | rfl
+          rcases ha with rfl | rfl | ha
           · exact ⟨(hcandx c n 0).mpr ⟨hc.1, hc.2, Or.inl rfl⟩,
               Or.inl ((hincx c n 0).mpr ⟨hc.1, hc.2, rfl⟩)⟩
           · exact ⟨(hcandx c n 3).mpr ⟨hc.1, hc.2, Or.inr (Or.inr rfl)⟩,
               Or.inr ((hinpx 3).mpr rfl)⟩
+          · exact absurd ha List.not_mem_nil
       rw [if_pos hc]
       rw [his] at hmap
       rw [← hmap]
       simp only [List.map_cons, List.map_nil]
       rw [if_neg (fun h => absurd ((hinpx 0).mp h) (by omega)), if_pos ((hinpx 3).mpr rfl), he3]
+      rfl
     · have his : is = [] := by
         apply List.eq_nil_iff_forall_not_mem.mpr
         intro a ha
@@ -408,9 +387,9 @@ theorem trailingRecv_erfuellbar :
     rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
     · rw [hviewx c n vs hva, hviewx c n vs' hvb]
       by_cases hc : c = 0 ∧ n = 0
-      · rw [if_pos hc, if_pos hc]
+      · rw [if_pos hc]
         exact Or.inl ⟨[], by rw [List.append_nil]⟩
-      · rw [if_neg hc, if_neg hc]
+      · rw [if_neg hc]
         exact Or.inl ⟨[], by rw [List.append_nil]⟩
     · rw [hviewx c n vs hva, hviewy c n vs' hvb]
       by_cases hc : c = 0 ∧ n = 0
@@ -426,9 +405,9 @@ theorem trailingRecv_erfuellbar :
         exact Or.inl ⟨[], List.append_nil _⟩
     · rw [hviewy c n vs hva, hviewy c n vs' hvb]
       by_cases hc : c = 0 ∧ n = 0
-      · rw [if_pos hc, if_pos hc]
+      · rw [if_pos hc]
         exact Or.inl ⟨[], by rw [List.append_nil]⟩
-      · rw [if_neg hc, if_neg hc]
+      · rw [if_neg hc]
         exact Or.inl ⟨[], by rw [List.append_nil]⟩
   have hagree : ∀ n, InputsAgree (fun _ => false) x y n id :=
     fun n => hagree_all x y (Or.inl rfl) (Or.inr rfl) n
