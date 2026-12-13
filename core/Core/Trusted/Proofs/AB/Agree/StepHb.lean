@@ -252,7 +252,7 @@ theorem freeAlloc_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
             rw [hr] at hinj
             simp only [readStep] at hinj
             injection hinj with hcc hbb hss _ _ _ _ _ _ _
-            exact hno a' haa' hai' sz'' (by rw [List.getElem?_eq_getElem ha'l, hr, hbb, hss])
+            exact hno a' haa' hai' sz'' (by rw [List.getElem?_eq_getElem ha'l, hr, hbb, hss]; rfl)
           | _ =>
             rw [hr] at hinj
             simp only [readStep] at hinj
