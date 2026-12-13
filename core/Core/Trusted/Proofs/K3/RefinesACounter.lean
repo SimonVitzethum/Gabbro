@@ -341,7 +341,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                     ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                       os2.filter (impl M0 p0 h).visible :=
                   Eq.mp (congrArg (fun l : List (Option (impl M0 p0 h).Label) =>
-                    some (noiseLabel 0 1) ∈ l.filter (impl M0 p0 h).visible) hcalc2) hLnFilt
+                    some (noiseLabel 0 1) ∈ l) hcalc2) hLnFilt
                 rcases List.mem_append.mp h2 with h2 | h2
                 · simp only [List.mem_cons, List.mem_singleton] at h2
                   rcases h2 with h2 | h2
@@ -392,7 +392,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                     os2.filter (impl M0 p0 h).visible :=
                 Eq.mp (congrArg (fun l : List (Option (impl M0 p0 h).Label) =>
-                  some (noiseLabel 0 1) ∈ l.filter (impl M0 p0 h).visible) hcalc2) hLnFilt
+                  some (noiseLabel 0 1) ∈ l) hcalc2) hLnFilt
               rcases List.mem_append.mp h2 with h2 | h2
               · simp only [List.mem_cons, List.mem_singleton] at h2
                 rcases h2 with h2 | h2
@@ -432,7 +432,7 @@ theorem counter_not_refines {h : Hw} (hrows : M0.rowsHold p0 h) (hcrash : h.cras
                   ([some sendLabel, some sendLabel] : List (Option (impl M0 p0 h).Label)) ++
                     os2.filter (impl M0 p0 h).visible :=
                 Eq.mp (congrArg (fun l : List (Option (impl M0 p0 h).Label) =>
-                  some (noiseLabel 0 1) ∈ l.filter (impl M0 p0 h).visible) hcalc2) hLnFilt
+                  some (noiseLabel 0 1) ∈ l) hcalc2) hLnFilt
               rcases List.mem_append.mp h2 with h2 | h2
               · simp only [List.mem_cons, List.mem_singleton] at h2
                 rcases h2 with h2 | h2
