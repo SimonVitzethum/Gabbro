@@ -39,11 +39,11 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
   subst hd
   have hnext := hrel.next
   cases hx with
-  | alloc k size label kind purpose layout exec base halign _ _ hbnd hdur =>
+  | alloc k size label kind purpose layout exec base hpos halign _ _ hbnd hdur =>
     refine ⟨_, ?_, (hrel.withCap k _).lab'⟩
     have hE := Emits.alloc (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
-      E.dom (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd) (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
+      E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd) (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg]
     exact hE
@@ -55,28 +55,31 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     · rw [← toCellKind_kindOf] at hE
       rw [hrel.reg]
       exact hE
-    · rintro ⟨base, halign, hle, hdisj, hfree, hdurB⟩
-      apply hfail
-      refine ⟨base, ?_, ?_, ?_, ?_, ?_⟩
-      · intro h1 h2
-        rw [hrel.reg] at h1 h2
-        exact halign h1 h2
-      · intro b cell hcell hne
-        rw [hrel.reg]
-        exact hdisj b cell.size cell.gen cell.state (by simp only [E.cells b, hcell, Option.map_some]) hne
-      · intro cell hcell
-        by_contra hne
-        exact hfree cell.gen ⟨cell.size, cell.state, by simp only [E.cells base, hcell, Option.map_some], hne⟩
-      · rw [hrel.reg]
-        exact hle
-      · intro b n hd
-        rw [hrel.reg]
-        exact hdurB b n (E.durEq.symm.trans hd)
-  | allocS k st size label kind purpose layout exec base halign _ _ hbnd hdur =>
+    · rcases hfail with h0 | hfail
+      · exact Or.inl (by rw [← hrel.reg]; exact h0)
+      · refine Or.inr ?_
+        rintro ⟨base, halign, hle, hdisj, hfree, hdurB⟩
+        apply hfail
+        refine ⟨base, ?_, ?_, ?_, ?_, ?_⟩
+        · intro h1 h2
+          rw [hrel.reg] at h1 h2
+          exact halign h1 h2
+        · intro b cell hcell hne
+          rw [hrel.reg]
+          exact hdisj b cell.size cell.gen cell.state (by simp only [E.cells b, hcell, Option.map_some]) hne
+        · intro cell hcell
+          by_contra hne
+          exact hfree cell.gen ⟨cell.size, cell.state, by simp only [E.cells base, hcell, Option.map_some], hne⟩
+        · rw [hrel.reg]
+          exact hle
+        · intro b n hd
+          rw [hrel.reg]
+          exact hdurB b n (E.durEq.symm.trans hd)
+  | allocS k st size label kind purpose layout exec base hpos halign _ _ hbnd hdur =>
     refine ⟨_, ?_, ((hrel.withCap k _).set st 1 0).lab'⟩
     have hE := Emits.allocS (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) k st size label kind purpose layout exec base ((s.cells base).elim 0 fun cell => cell.gen + 1) (s.dom c)
-      E.dom (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd) (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
+      E.dom (by rw [← hrel.reg]; exact hpos) (by rw [← hrel.reg]; exact halign) (by rw [← hrel.reg]; exact hbnd) (fun b n h => by rw [← hrel.reg]; exact hdur b n (E.durEq.trans h))
     rw [← toCellKind_kindOf] at hE
     rw [hrel.reg]
     exact hE
@@ -87,23 +90,26 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     · rw [← toCellKind_kindOf] at hE
       rw [hrel.reg]
       exact hE
-    · rintro ⟨base, halign, hle, hdisj, hfree, hdurB⟩
-      apply hfail
-      refine ⟨base, ?_, ?_, ?_, ?_, ?_⟩
-      · intro h1 h2
-        rw [hrel.reg] at h1 h2
-        exact halign h1 h2
-      · intro b cell hcell hne
-        rw [hrel.reg]
-        exact hdisj b cell.size cell.gen cell.state (by simp only [E.cells b, hcell, Option.map_some]) hne
-      · intro cell hcell
-        by_contra hne
-        exact hfree cell.gen ⟨cell.size, cell.state, by simp only [E.cells base, hcell, Option.map_some], hne⟩
-      · rw [hrel.reg]
-        exact hle
-      · intro b n hd
-        rw [hrel.reg]
-        exact hdurB b n (E.durEq.symm.trans hd)
+    · rcases hfail with h0 | hfail
+      · exact Or.inl (by rw [← hrel.reg]; exact h0)
+      · refine Or.inr ?_
+        rintro ⟨base, halign, hle, hdisj, hfree, hdurB⟩
+        apply hfail
+        refine ⟨base, ?_, ?_, ?_, ?_, ?_⟩
+        · intro h1 h2
+          rw [hrel.reg] at h1 h2
+          exact halign h1 h2
+        · intro b cell hcell hne
+          rw [hrel.reg]
+          exact hdisj b cell.size cell.gen cell.state (by simp only [E.cells b, hcell, Option.map_some]) hne
+        · intro cell hcell
+          by_contra hne
+          exact hfree cell.gen ⟨cell.size, cell.state, by simp only [E.cells base, hcell, Option.map_some], hne⟩
+        · rw [hrel.reg]
+          exact hle
+        · intro b n hd
+          rw [hrel.reg]
+          exact hdurB b n (E.durEq.symm.trans hd)
   | free k =>
     refine ⟨t.next, ?_, hnext.lab'⟩
     have hE := Emits.free (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)

@@ -272,8 +272,38 @@ theorem elapsed_after (s : State) (run : Run) (d : Domain) :
     simp only [List.map_cons, List.sum_cons]
     exact Nat.le_trans h1 (by omega)
 
+/-- A step adds at most its architectural duration to the architectural elapsed time of a domain. -/
+theorem archElapsed_step (s : State) (r : Step) (d : Domain) :
+    (r.apply s).archElapsed d ≤ s.archElapsed d + r.archDur := by
+  cases r with
+  | tick c dur =>
+    show (upd s.archElapsed (s.dom c) (s.archElapsed (s.dom c) + dur)) d ≤ s.archElapsed d + dur
+    simp only [upd]
+    split
+    · next h =>
+      subst h
+      exact Nat.le_refl _
+    · exact Nat.le_add_right _ _
+  | _ => exact Nat.le_add_right _ _
+
+theorem archElapsed_after (s : State) (run : Run) (d : Domain) :
+    (s.after run).archElapsed d ≤ s.archElapsed d + (run.map Step.archDur).sum := by
+  induction run generalizing s with
+  | nil => exact Nat.le_add_right _ _
+  | cons r rest ih =>
+    have h1 := ih (r.apply s)
+    have h2 := archElapsed_step s r d
+    simp only [List.map_cons, List.sum_cons]
+    exact Nat.le_trans h1 (by omega)
+
 theorem sum_take_le (run : Run) (k : Nat) : ((run.take k).map Step.dur).sum ≤ (run.map Step.dur).sum := by
   have h := congrArg (fun l : Run => (l.map Step.dur).sum) (List.take_append_drop k run)
+  simp only [List.map_append, List.sum_append] at h
+  omega
+
+theorem sum_take_le_arch (run : Run) (k : Nat) :
+    ((run.take k).map Step.archDur).sum ≤ (run.map Step.archDur).sum := by
+  have h := congrArg (fun l : Run => (l.map Step.archDur).sum) (List.take_append_drop k run)
   simp only [List.map_append, List.sum_append] at h
   omega
 
@@ -284,14 +314,15 @@ theorem after_take_succ {init : State} {run : Run} {k : Nat} {st : Step} (hk : r
 
 /-- A run whose ticks add up to at most every declared budget meets its budgets. -/
 theorem budgetsMet_of_total {budget : Domain → Option Nat} {init : State} {run : Run}
-    (h0 : ∀ d, init.elapsed d = 0) (hb : ∀ d b, budget d = some b → (run.map Step.dur).sum ≤ b) :
+    (h0 : ∀ d, init.archElapsed d = 0) (hb : ∀ d b, budget d = some b → (run.map Step.archDur).sum ≤ b) :
     BudgetsMet budget init run := by
   intro d b hd j k _ _
-  have h1 := elapsed_after init (run.take k) d
-  have h2 := sum_take_le run k
+  have h1 := archElapsed_after init (run.take k) d
+  have h2 := sum_take_le_arch run k
   have h3 := hb d b hd
   rw [h0 d] at h1
   omega
+
 
 /-- No step changes the durable region a state records. -/
 theorem durRegion_after (s : State) (run : Run) : (s.after run).durRegion = s.durRegion := by
@@ -322,7 +353,7 @@ def Step.isSwitch : Step → Bool
 
 /-- Without memory limits, a run whose ticks add up to at most every declared hold limit meets its bounds. -/
 theorem boundsMet_of_total {decl : Decl} {init : State} {run : Run} (hm : ∀ d, decl.memLimit d = none)
-    (h0 : ∀ d, init.elapsed d = 0) (hh : ∀ l lim, decl.holdLimit l = some lim → (run.map Step.dur).sum ≤ lim)
+    (h0 : ∀ d, init.archElapsed d = 0) (hh : ∀ l lim, decl.holdLimit l = some lim → (run.map Step.archDur).sum ≤ lim)
     (hsw : (run.all fun r => !r.isSwitch) = true) :
     BoundsMet decl init run := by
   intro k st hk
@@ -334,9 +365,9 @@ theorem boundsMet_of_total {decl : Decl} {init : State} {run : Run} (hm : ∀ d,
   · rw [hm d] at hd
     cases hd
   · rw [after_take_succ hk]
-    have h1 := elapsed_after init (run.take (k + 1)) ((init.after (run.take (k + 1))).dom c)
-    have h1' := elapsed_after init (run.take (k + 1)) ((init.after (run.take (k + 1))).acquiredDom l)
-    have h2 := sum_take_le run (k + 1)
+    have h1 := archElapsed_after init (run.take (k + 1)) ((init.after (run.take (k + 1))).dom c)
+    have h1' := archElapsed_after init (run.take (k + 1)) ((init.after (run.take (k + 1))).acquiredDom l)
+    have h2 := sum_take_le_arch run (k + 1)
     have h3 := hh l lim hl
     rw [h0] at h1 h1'
     exact ⟨by omega, by omega⟩

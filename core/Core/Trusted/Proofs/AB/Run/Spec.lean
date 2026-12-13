@@ -347,14 +347,15 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     have h1 := ih _ hrel'
     rw [touchOf_rel hrel hrel' _] at h1
     exact h1
-  | @step fw n l l' w w' d ds i r sc hins htrans hpass hx _ ih =>
+  | @step fw n l l' w w' ds i r sc hins htrans hpass hx _ ih =>
     intro t hrel
     have hins' : code.instr t.pc = some i := by rw [← hrel.pc]; exact hins
+    rw [congrArg (hw.dur i w) (view_rel hrel i)]
     cases r with
     | none =>
       obtain ⟨t', hs, hrel'⟩ := sim_silent hx hrel (takeFacts_of hR (Nat.le_of_lt hτl) hev)
         (heldList_read dom dom run c (Nat.le_of_lt hτl))
-      refine TransientB.silent (fun _ => d) l'.lab hins' htrans hpass hs ?_
+      refine TransientB.silent l'.lab hins' htrans hpass hs ?_
       have h1 := ih _ hrel'.lab'
       rw [touchOf_rel hrel hrel' i] at h1
       exact h1
@@ -362,11 +363,12 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
       by_cases hstop : i = .stop
       · subst hstop
         cases hx
-        refine TransientB.halt (fun _ => d) hins' ?_
+        refine TransientB.halt hins' ?_
         have h1 := ih t hrel
         rw [touchOf_rel hrel hrel .stop] at h1
         exact h1
-      · obtain ⟨t', hem, hrel'⟩ := sim_emitT (fun _ => d) hx rfl hstop hrel E he hctx hhw htl
+      · obtain ⟨t', hem, hrel'⟩ := sim_emitT (fun ins' => hw.dur ins' w (t.view ins')) hx
+          (congrArg (hw.dur i w) (view_rel hrel i)) hstop hrel E he hctx hhw htl
           hF (elapsed_read dom run τ (Nat.le_of_lt hτl) _)
         have hvis : (readStep ((State.empty dom dR).after (run.take τ)) (readRun (State.empty dom dR) [] (run.take τ))
             st).RfVisible (readX dom dR run).durRegion ((readX dom dR run).upTo τ) := by
@@ -375,7 +377,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
           rw [empty_after_durRegion] at this
           rw [upTo_readX dom run (Nat.le_of_lt hτl)]
           exact this
-        refine TransientB.emit (fun _ => d) l'.lab hins' htrans hpass hem
+        refine TransientB.emit l'.lab hins' htrans hpass hem
           (fun w hw => by have hl := readStep_from_lt hw; rw [E.hlen] at hl; exact hl) hvis ?_
         · have h1 := ih _ hrel'
           rw [touchOf_rel hrel hrel' i, ← stores_read (s := (State.empty dom dR).after (run.take τ))

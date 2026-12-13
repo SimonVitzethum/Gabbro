@@ -98,9 +98,13 @@ theorem advB_match (v w : Nat) {h h' : List Execution} (hr : ReachedB (probDecl 
     (hr' : ReachedB (probDecl []) (fun _ => 0) (advB w) h') :
     PickMatchB (probDecl []) 0 (advB v h) (advB w h') (newEvent (fun _ => 0) h (advB v h))
       (newEvent (fun _ => 0) h' (advB w h')) := by
-  refine ⟨?_, fun p q hp => ?_, ?_, fun _ _ => by rw [advB_pick v hr, advB_pick w hr']⟩
+  refine ⟨?_, fun p q hp => ?_, ?_, ?_, ?_, ?_, ?_, fun _ _ => by rw [advB_pick v hr, advB_pick w hr']⟩
   · rw [advB_new v hr, advB_new w hr']; rfl
   · rw [advB_new v hr] at hp; cases hp
+  · rw [advB_new v hr, advB_new w hr']; rfl
+  · rw [advB_new v hr, advB_new w hr']; rfl
+  · rw [advB_new v hr, advB_new w hr']; rfl
+  · rw [advB_new v hr, advB_new w hr']; rfl
   · rw [advB_new v hr, advB_new w hr']; rfl
 
 /-- A write of `7` to location `0` by context `0`. -/
@@ -113,8 +117,8 @@ def shiftRead0 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 0
 def shiftRead1 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 1, 0, 0, 0⟩ none 0
 
 /-- Two reads of the same value from the same write are the same choice at level `0` although an
-    invisible tick shifts every event index between them: `PickMatchB` compares neither the values
-    read nor the indices `rf` (the values read agree here, the indices do not). -/
+    invisible tick shifts every event index between them: `PickMatchB` compares the values read
+    (which agree here) but never the indices `rf` (which do not). -/
 theorem pickMatchB_shiftedRf_erfuellbar :
     PickMatchB (probDecl []) 0
         (Execution.ofList [shiftWrite, shiftRead0] (fun _ => 0))
@@ -124,7 +128,7 @@ theorem pickMatchB_shiftedRf_erfuellbar :
       ((some shiftRead0).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) ≠
         ((some shiftRead1).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) := by
   refine ⟨?_, rfl, rfl, ?_⟩
-  · refine ⟨rfl, fun p q hp => (by cases hp), rfl, ?_⟩
+  · refine ⟨rfl, fun p q hp => (by cases hp), rfl, rfl, rfl, rfl, rfl, ?_⟩
     intro hn _
     have hact : (some shiftRead0).bind (progCtx (probDecl [])) = some 0 := rfl
     rw [hact] at hn
@@ -132,6 +136,42 @@ theorem pickMatchB_shiftedRf_erfuellbar :
   · intro h
     change (some (0 : Nat) : Option Nat) = some 1 at h
     cases h
+
+/-- Satisfiable: a key cell allocated at base `100` in generation `3`, and a `mac` over that key
+    cell, are the same choice at level `0` in both runs (the generation agrees, so the key `keyOf`
+    reads agrees); allocated in generation `99` the allocation is a different choice. -/
+theorem pickMatchB_mac_erfuellbar :
+    PickMatchB (probDecl []) 0
+        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)] (fun _ => 0))
+        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)] (fun _ => 0))
+        (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)))
+        (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none))) ∧
+      PickMatchB (probDecl []) 0
+        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)] (fun _ => 0))
+        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)] (fun _ => 0))
+        (some (.crypto 0 ⟨100, 3, true⟩ none 0 none 0 none))
+        (some (.crypto 0 ⟨100, 3, true⟩ none 0 none 0 none)) ∧
+      (⟨100, 3, true⟩ : Handle).gen = 3 ∧
+      ¬ PickMatchB (probDecl []) 0
+        (Execution.ofList [.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)] (fun _ => 0))
+        (Execution.ofList [.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none)] (fun _ => 0))
+        (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none)))
+        (some (.alloc 0 100 1 99 0 0 .key 0 0 (fun _ => none))) := by
+  refine ⟨⟨rfl, fun p q hp hq => by cases hp; cases hq; rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩,
+    ⟨rfl, fun p q hp => (by cases hp), rfl, rfl, rfl, rfl, rfl, ?_⟩, rfl, ?_⟩
+  · intro hn _
+    have hact : (some (.alloc 0 100 1 3 0 0 .key 0 0 (fun _ => none))).bind
+        (progCtx (probDecl [])) = some 0 := rfl
+    rw [hact] at hn
+    cases hn
+  · intro hn _
+    have hact : (some (.crypto 0 ⟨100, 3, true⟩ none 0 none 0 none)).bind
+        (progCtx (probDecl [])) = some 0 := rfl
+    rw [hact] at hn
+    cases hn
+  · intro hm
+    have hg : (3 : Nat) = 99 := Option.some.inj hm.2.2.1
+    omega
 
 open Classical in
 theorem advB_prob (v : Nat) (P : List Execution → Prop) :

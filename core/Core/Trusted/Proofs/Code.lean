@@ -18,6 +18,7 @@ theorem Exec.allocFail_erfuellbar :
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
     0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Exec.allocFail 0 0 0 0 0 (fun _ => none) false ?_
+  refine Or.inr ?_
   rintro ⟨base, -, hdisj, -, hle, -⟩
   have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
   have h1' : 2 ^ 64 ≤ base ∨ base + 1 ≤ 0 := h1
@@ -35,7 +36,9 @@ theorem Exec.allocS_erfuellbar :
     State.empty (fun _ => 0) none,
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
     0, 0, 0, 0, 0, 0, fun _ => none, false, 0, ?_⟩
-  refine Exec.allocS 0 0 0 0 0 0 (fun _ => none) false 0 ?_ ?_ ?_ ?_ ?_
+  refine Exec.allocS 0 0 0 0 0 0 (fun _ => none) false 0 ?_ ?_ ?_ ?_ ?_ ?_
+  · show (0 : Nat) < 1
+    omega
   · intro _ h2
     exact absurd h2 (fun hmod => by change (1 : Nat) % 512 = 0 at hmod; omega)
   · intro b cell hcell _
@@ -61,11 +64,24 @@ theorem Exec.allocSFail_erfuellbar :
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
     0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Exec.allocSFail 0 0 0 0 0 0 (fun _ => none) false ?_
+  refine Or.inr ?_
   rintro ⟨base, -, hdisj, -, hle, -⟩
   have h1 := hdisj 0 ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ rfl (by decide)
   have h1' : 2 ^ 64 ≤ base ∨ base + 1 ≤ 0 := h1
   have hle' : base + 1 ≤ 2 ^ 64 := hle
   omega
+
+/-- An allocation claiming size zero fails in A, with the empty handle, rather than creating a cell. -/
+theorem Exec.allocFail_zero_erfuellbar :
+    ∃ (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (k size : Reg) (label kind purpose : Nat)
+      (layout : Nat → Option (Nat × Nat)) (exec : Bool),
+      Exec hw s c l d tl (.alloc k size label kind purpose layout exec)
+        (some (.allocFail c 0 label (kindOf kind) purpose d layout exec)) (l.withCap k noCap) ∧
+      l.reg size = 0 := by
+  refine ⟨hwZero, State.empty (fun _ => 0) none, 0,
+    { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 0 }, 0, [],
+    0, 0, 0, 0, 0, fun _ => none, false, ?_, rfl⟩
+  exact Exec.allocFail 0 0 0 0 0 (fun _ => none) false (Or.inl rfl)
 
 /-- The forced exit is inhabited: in the empty state the victim holds no lock and no ticket. -/
 theorem Exec.preempt_erfuellbar :

@@ -122,6 +122,20 @@ theorem apply_elapsed_notick (s : State) (r : Step) (h : ∀ c dur, r ≠ .tick 
     (r.apply s).elapsed = s.elapsed := by
   cases r <;> first | rfl | exact absurd rfl (h _ _) | exact absurd rfl (hspec _ _ _ _ _ _ _)
 
+theorem apply_archElapsed_tick (s : State) (c : Ctx) (dur d : Nat) :
+    (Step.apply s (.tick c dur)).archElapsed d =
+      s.archElapsed d + (if s.dom c = d then dur else 0) := by
+  show (upd s.archElapsed (s.dom c) (s.archElapsed (s.dom c) + dur)) d = _
+  unfold upd
+  by_cases h : s.dom c = d
+  · subst h
+    rw [if_pos rfl, if_pos rfl]
+  · rw [if_neg (fun e => h e.symm), if_neg h, Nat.add_zero]
+
+theorem apply_archElapsed_notick (s : State) (r : Step) (h : ∀ c dur, r ≠ .tick c dur) :
+    (r.apply s).archElapsed = s.archElapsed := by
+  cases r <;> first | rfl | exact absurd rfl (h _ _)
+
 theorem readStep_tickOf {s : State} {evs : List Ev} {r : Step} (h : ∀ c dur, r ≠ .tick c dur)
     (hspec : ∀ c pc n cell w sc ds, r ≠ .spec c pc n cell w sc ds) :
     (readStep s evs r).tickOf = none := by

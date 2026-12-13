@@ -101,11 +101,11 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       (he : (readRun (State.empty dom dR) [] run)[i]? = _) rfl rfl hst
     let dm0 := ((State.empty dom dR).after (run.take i)).dom c
     let g := chargeOf (readX dom dR run) (tickDom dom dR run) dm0
-    have hmap : ∀ k ∈ ks, (readX dom dR run).durAt k = g k := by
+    have hmap : ∀ k ∈ ks, ((readX dom dR run).event k).elim 0 Ev.archDuration = g k := by
       intro k hk
       obtain ⟨⟨e, dm, hek, hdc, hdk⟩, _, _, _⟩ := hks k hk
       have hdm : dm0 = dm := domainAt_unique hR.wf hso hdi hdc
-      show ((readX dom dR run).event k).elim 0 Ev.duration = chargeOf (readX dom dR run) (tickDom dom dR run) dm0 k
+      show ((readX dom dR run).event k).elim 0 Ev.archDuration = chargeOf (readX dom dR run) (tickDom dom dR run) dm0 k
       unfold chargeOf
       rw [hek]
       cases e with
@@ -113,10 +113,7 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
         have htd := domainAt_unique hR.wf hso (tickDom_domainAt hR k c' dd hek) hdk
         show dd = if tickDom dom dR run k = dm0 then dd else 0
         rw [if_pos (htd.trans hdm.symm)]
-      | spec c' pc n cell w sc ds =>
-        have htd := domainAt_unique hR.wf hso (specDom_domainAt hR k c' pc n cell w ds sc hek) hdk
-        show ds = if tickDom dom dR run k = dm0 then ds else 0
-        rw [if_pos (htd.trans hdm.symm)]
+      | spec c' pc n cell w sc ds => rfl
       | _ => rfl
     rw [map_eq_on ks hmap]
     let p : Nat → Bool := fun i => (((readX dom dR run).event i).bind Ev.tickOf).isSome
@@ -125,9 +122,12 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       unfold chargeOf
       revert hp
       show (((readX dom dR run).event k).bind Ev.tickOf).isSome = false → _
-      cases (((readX dom dR run).event k).bind Ev.tickOf) with
+      cases hev : (readX dom dR run).event k with
       | none => intro _; rfl
-      | some q => intro h; cases h)]
+      | some e =>
+        cases e with
+        | tick c' dd => intro h; cases h
+        | _ => intro _; rfl)]
     by_cases hT0 : ks.filter p = []
     · rw [hT0]
       exact Nat.zero_le _
@@ -182,7 +182,7 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hstab := acquired_stable (State.empty dom dR) run l (i + 1) (K - i) (by omega) hnoacq
     rw [show i + 1 + (K - i) = K + 1 by omega] at hstab
     have hacq : ((State.empty dom dR).after (run.take (i + 1))).acquiredAt l =
-          ((State.empty dom dR).after (run.take i)).elapsed dm0 ∧
+          ((State.empty dom dR).after (run.take i)).archElapsed dm0 ∧
         ((State.empty dom dR).after (run.take (i + 1))).acquiredDom l = dm0 := by
       rw [after_succ _ run hil]
       rw [List.getElem?_eq_getElem hil] at hri
@@ -195,13 +195,15 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     have hB := (allSteps_at hR.guar.boundsMet hKl).2.1 l lim c rank hlim
     rw [← after_succ _ run hKl] at hB
     have hA := (hB hheld).2
-    rw [hstab.1, hstab.2, hacq.1, hacq.2, ← elapsed_read dom run (K + 1) (by omega) dm0,
-      ← elapsed_read dom run i (by omega) dm0] at hA
+    rw [hstab.1, hstab.2, hacq.1, hacq.2, arch_read dom run (K + 1) (by omega) dm0,
+      arch_read dom run i (by omega) dm0] at hA
     have hs := sum_le_range g i (K + 1) (by omega) (ks.filter p) (hnd.filter p)
       (fun x hx => ⟨by have := (hks x (List.mem_filter.mp hx).1).2.1; omega,
         by have := (hbound x hx).2; omega⟩)
-    have e1 : (readX dom dR run).elapsedWith (tickDom dom dR run) dm0 (K + 1) = ((List.range (K + 1)).map g).sum := rfl
-    have e2 : (readX dom dR run).elapsedWith (tickDom dom dR run) dm0 i = ((List.range i).map g).sum := rfl
+    have e1 : ((List.range (K + 1)).map (chargeOf (readX dom dR run) (tickDom dom dR run) dm0)).sum =
+        ((List.range (K + 1)).map g).sum := rfl
+    have e2 : ((List.range i).map (chargeOf (readX dom dR run) (tickDom dom dR run) dm0)).sum =
+        ((List.range i).map g).sum := rfl
     rw [e1, e2] at hA
     omega
 

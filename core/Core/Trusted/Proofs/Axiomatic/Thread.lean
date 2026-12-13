@@ -23,6 +23,7 @@ theorem Emits.allocFail_erfuellbar :
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Emits.allocFail 0 0 0 0 0 (fun _ => none) false ?_
+  refine Or.inr ?_
   rintro ⟨base, -, hle, hdisj, -, -⟩
   have h1 := hdisj 0 (2 ^ 64) 0 .live rfl (by decide)
   dsimp only at h1 hle
@@ -41,12 +42,14 @@ theorem Emits.allocS_erfuellbar :
     fun _ => 0, 0, 0,
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, 0, fun _ => none, false, 0, 0, 0, ?_⟩
-  refine Emits.allocS 0 0 0 0 0 0 (fun _ => none) false 0 0 0 ?_ ?_ ?_ ?_
+  refine Emits.allocS 0 0 0 0 0 0 (fun _ => none) false 0 0 0 ?_ ?_ ?_ ?_ ?_
   · refine Or.inr ⟨?_, Or.inr ⟨?_, rfl⟩⟩
     · intro s c0 d' he
       cases he
     · intro s c0 d' he
       cases he
+  · show (0 : Nat) < 1
+    omega
   · intro _ h2
     exact absurd h2 (fun hmod => by change (1 : Nat) % 512 = 0 at hmod; omega)
   · show (0 : Nat) + 1 ≤ 2 ^ 64
@@ -69,10 +72,25 @@ theorem Emits.allocSFail_erfuellbar :
     { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 },
     0, 0, 0, 0, 0, 0, fun _ => none, false, ?_⟩
   refine Emits.allocSFail 0 0 0 0 0 0 (fun _ => none) false ?_
+  refine Or.inr ?_
   rintro ⟨base, -, hle, hdisj, -, -⟩
   have h1 := hdisj 0 (2 ^ 64) 0 .live rfl (by decide)
   dsimp only at h1 hle
   omega
+
+/-- An allocation claiming size zero fails in B, with the empty handle, rather than creating a cell. -/
+theorem Emits.allocFail_zero_erfuellbar :
+    ∃ (x : Execution) (hw : Hw) (dur : Instr → Nat) (c i : Nat) (t : TCtl) (k size : Reg)
+      (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool),
+      Emits x hw dur c i t (.alloc k size label kind purpose layout exec)
+        (.allocFail c 0 label ((cellKindOf kind).withExec exec) purpose
+          (dur (.alloc k size label kind purpose layout exec)) layout exec)
+        { t with cap := fun r => if r = k then noHandle else t.cap r, pc := t.pc + 1 } ∧
+      t.reg size = 0 := by
+  refine ⟨Execution.ofList [] (fun _ => 0), hwZero, fun _ => 0, 0, 0,
+    { TCtl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 0 },
+    0, 0, 0, 0, 0, fun _ => none, false, ?_, rfl⟩
+  exact Emits.allocFail 0 0 0 0 0 (fun _ => none) false (Or.inl rfl)
 
 /-- The forced exit is inhabited on B too: after a spawn in the execution the victim holds no lock and no ticket. -/
 theorem Emits.preempt_erfuellbar :
