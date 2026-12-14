@@ -415,4 +415,23 @@ theorem couple_stop {hw : Hw} {z z' : Execution} {N i : Nat} {e : Ev}
   · intro p hp _
     exact hp
 
+/-- Agreement below `N` restricts to the tails after a consumed head. -/
+theorem mem_tail_map1 {N i : Nat} {e : Ev} {evs evs' : List (Nat × Ev)}
+    {rest' : List (Nat × Ev)}
+    (hmem1 : ∀ p ∈ (i, e) :: evs, p.1 < N → p ∈ evs') (hev' : evs' = (i, e) :: rest')
+    (hpair1 : ((i, e) :: evs).Pairwise (fun p q => p.1 < q.1)) :
+    ∀ p ∈ evs, p.1 < N → p ∈ rest' :=
+  fun p hp hpN => mem_tail_of_pairwise (hev' ▸ hmem1 p (List.mem_cons_of_mem _ hp) hpN)
+    ((List.pairwise_cons.mp hpair1).1 p hp)
+
+/-- Agreement below `N` restricts to the tails after a consumed head, other side. -/
+theorem mem_tail_map2 {N i : Nat} {e : Ev} {evs evs' : List (Nat × Ev)}
+    {rest' : List (Nat × Ev)}
+    (hmem2 : ∀ p ∈ evs', p.1 < N → p ∈ (i, e) :: evs) (hev' : evs' = (i, e) :: rest')
+    (hpair2 : evs'.Pairwise (fun p q => p.1 < q.1)) :
+    ∀ p ∈ rest', p.1 < N → p ∈ evs :=
+  fun p hp hpN => mem_tail_of_pairwise
+    (hmem2 p (hev'.symm ▸ List.mem_cons_of_mem _ hp) hpN)
+    ((List.pairwise_cons.mp (hev' ▸ hpair2)).1 p hp)
+
 end Gabbro.Core.Goal
