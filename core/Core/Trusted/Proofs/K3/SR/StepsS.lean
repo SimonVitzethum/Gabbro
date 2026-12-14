@@ -76,7 +76,7 @@ theorem shownS_true_of_probe {M : IdealRun.Impl} {l : Option M.Label} {c : Nat}
     (hp : M.probe l = some c) : M.shown l = true := by
   show (M.visible l || M.error l || (M.probe l).isSome || M.peek l) = true
   rw [hp]
-  simp only [Option.isSome_some, Bool.or_true]
+  simp only [Option.isSome_some, Bool.or_true, Bool.true_or]
 
 /-- The visibility of an execution of a register move is false. -/
 theorem visibleB_exec_movS {img : SImage} {k r : Nat} {d : GReg} {imm : Nat}
@@ -110,7 +110,7 @@ theorem s_step_cases_s {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
       · exact Or.inr (Or.inl ⟨rfl, hc⟩)
   | drain k p => cases hclass
   | call k n args rr ps =>
-      obtain ⟨rfl, rfl, hps, ha0, ha1, ha2, ha4⟩ := hclass
+      obtain ⟨rfl, rfl, rfl, ha0, ha1, ha2, ha4⟩ := hclass
       exact Or.inr (Or.inr (Or.inl ⟨1, args, rr, [], rfl, rfl, rfl, ha0, ha1, ha2, ha4⟩))
   | flush k addr => cases hclass
   | evict w => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨w, rfl⟩))))))
@@ -250,19 +250,30 @@ theorem call_rip6S {os : S.Os} {hw : S.SHw} {s u : S.SState} {n rr : Nat}
           ⟨-, hcontra⟩ | ⟨h, -⟩ | ⟨-, hcontra⟩) <;> first | exact h | cases hcontra
       exact ⟨t, hk, htrip⟩
 
+/-- The caller thread after a call, with its program counter one past the call address. -/
+theorem callState_threadS {os : S.Os} {hw : S.SHw} {s : S.SState} {k rr : Nat}
+    {t : S.Thread} {ps : List S.Pending} :
+    ∃ x, (S.callState os hw s k t rr ps).threads k = some x ∧ x.rip = t.rip + 1 := by
+  refine ⟨{ (((( { t with
+      reg := fun q => word (os.callRegs (t.reg .rax) t.args t.reg t.flags q),
+      flags := os.callFlags (t.reg .rax) t.args t.reg t.flags }.set .rax rr).set .rcx
+      (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
+    buf := (match os.maps (t.reg .rax) t.args rr with
+      | some _ => [] | none => t.buf ++ ps),
+    done := os.exits (t.reg .rax), blocked := false }, ?_, rfl⟩
+  simp only [S.callState]
+  rw [if_pos rfl]
+
 /-- The thread of a caller after its call stands one past the call address. -/
 theorem callState_ripS {os : S.Os} {hw : S.SHw} {s : S.SState} {k rr : Nat}
     {t t' : S.Thread} {ps : List S.Pending}
     (h : (S.callState os hw s k t rr ps).threads k = some t') : t'.rip = t.rip + 1 := by
-  have hex : ∃ x, (S.callState os hw s k t rr ps).threads k = some x := by
-    refine ⟨_, ?_⟩
-    simp only [S.callState]
-    rw [if_pos rfl]
-  obtain ⟨x, hx⟩ := hex
+  obtain ⟨x, hx, hxrip⟩ := callState_threadS (os := os) (hw := hw) (s := s) (k := k)
+    (rr := rr) (t := t) (ps := ps)
   rw [hx] at h
   have hxt : x = t' := Option.some.inj h
   subst hxt
-  rfl
+  exact hxrip
 
 /-- After the output call of thread `0`, thread `0` stands at address `7`. -/
 theorem call_succ_ripS {os : S.Os} {hw : S.SHw} {s u : S.SState} {n rr : Nat}
@@ -275,17 +286,9 @@ theorem call_succ_ripS {os : S.Os} {hw : S.SHw} {s u : S.SState} {n rr : Nat}
       rename_i t
       have htt : t = t0 := Option.some.inj (hk.symm.trans ht0)
       subst htt
-      have hrip : ∀ {t' : S.Thread},
-          (S.callState os hw s 0 t rr ps).threads 0 = some t' → t'.rip = 7 := by
-        intro t' ht'
-        have h1 := callState_ripS ht'
-        omega
-      have hex : ∃ x, (S.callState os hw s 0 t rr ps).threads 0 = some x := by
-        refine ⟨_, ?_⟩
-        simp only [S.callState]
-        rw [if_pos rfl]
-      obtain ⟨x, hx⟩ := hex
-      exact ⟨x, hx, hrip hx⟩
+      obtain ⟨x, hx, hxrip⟩ := callState_threadS (os := os) (hw := hw) (s := s) (k := 0)
+        (rr := rr) (t := t) (ps := ps)
+      exact ⟨x, hx, by omega⟩
 
 /-- A transient run leaves the threads unchanged. -/
 theorem spec_threadsS {os : S.Os} {hw : S.SHw} {s u : S.SState} {sc : List S.SpecStep}
@@ -309,7 +312,7 @@ theorem openUnitS_of_execS {os : S.Os} {hw : S.SHw} {s : S.SState} {t t' : S.Thr
     (hcode : (M0.simage p0).code t.rip = some i)
     (henc : i.encodable = true)
     (hexec : S.Exec hw s.starts s.mem t i t' m') (hmf : i ≠ .mfence)
-    (hsplit : ∀ o r, i ≠ .xchg o r ∧ i ≠ .cmpxchg o r)
+    (hsplit1 : ∀ o r, i ≠ .xchg o r) (hsplit2 : ∀ o r, i ≠ .cmpxchg o r)
     (hvis : SEv.visibleB (M0.simage p0) (.exec 0 t.rip) = false) :
     openUnitS (M0.simage p0) os hw s 0 := by
   refine ⟨t.rip, _, @SStep.exec (M0.simage p0).code os hw s 0 t t' i m' ht hdone hblocked
@@ -321,8 +324,8 @@ theorem openUnitS_of_execS {os : S.Os} {hw : S.SHw} {s : S.SState} {t t' : S.Thr
     exact absurd h hmf
   · intro o r h
     rcases h with h | h
-    · exact absurd h (hsplit o r).1
-    · exact absurd h (hsplit o r).2
+    · exact absurd h (hsplit1 o r)
+    · exact absurd h (hsplit2 o r)
 
 /-- Thread `0` has an open unit in every `p0Inv` state away from the call address: the move or
     jump there is silent. -/
@@ -338,26 +341,26 @@ theorem openUnitS_of_ne6S {os : S.Os} {hw : S.SHw} {s : S.SState} (hinv : p0Inv 
     ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨hrip6, -⟩ | ⟨-, rfl⟩
   · exact openUnitS_of_execS (t' := (t.set .rdx 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rdx 0) (by intro h; cases h)
-      (fun o r => ⟨by intro h; cases h, by intro h; cases h⟩) (visibleB_exec_movS hi)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi)
   · exact openUnitS_of_execS (t' := (t.set .rdi 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rdi 0) (by intro h; cases h)
-      (fun o r => ⟨by intro h; cases h, by intro h; cases h⟩) (visibleB_exec_movS hi)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi)
   · exact openUnitS_of_execS (t' := (t.set .rsi 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rsi 0) (by intro h; cases h)
-      (fun o r => ⟨by intro h; cases h, by intro h; cases h⟩) (visibleB_exec_movS hi)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi)
   · exact openUnitS_of_execS (t' := (t.set .rcx 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rcx 0) (by intro h; cases h)
-      (fun o r => ⟨by intro h; cases h, by intro h; cases h⟩) (visibleB_exec_movS hi)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi)
   · exact openUnitS_of_execS (t' := (t.set .r8 0).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .r8 0) (by intro h; cases h)
-      (fun o r => ⟨by intro h; cases h, by intro h; cases h⟩) (visibleB_exec_movS hi)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi)
   · exact openUnitS_of_execS (t' := (t.set .rax 1).next) ht hdone hblocked hbuf0 hi henc
       (S.Exec.movRI .rax 1) (by intro h; cases h)
-      (fun o r => ⟨by intro h; cases h, by intro h; cases h⟩) (visibleB_exec_movS hi)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_movS hi)
   · exact absurd hrip6 hripne
   · exact openUnitS_of_execS (t' := { t with rip := 0 }) ht hdone hblocked hbuf0 hi henc
       (S.Exec.jmp 0) (by intro h; cases h)
-      (fun o r => ⟨by intro h; cases h, by intro h; cases h⟩) (visibleB_exec_jmpS hi)
+      (fun o r h => by cases h) (fun o r h => by cases h) (visibleB_exec_jmpS hi)
 
 /-- At the call address, thread `0` is at a unit end in a `p0Inv` state: its only step there is
     the visible output call. -/
