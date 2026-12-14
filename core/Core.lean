@@ -327,6 +327,7 @@ public import Core.Trusted.Proofs.K3.M1.FamB.RefinesASteps
 public import Core.Trusted.Proofs.K3.M1.FamB.RefinesAPos
 public import Core.Trusted.Proofs.K3.M1.FamB.PartnerB
 public import Core.Trusted.Proofs.K3.M1.FamB.PartnerHandB
+public import Core.Trusted.Proofs.K3.M1.FamB.ThreadPartnerB
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
