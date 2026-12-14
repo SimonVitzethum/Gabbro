@@ -40,39 +40,39 @@ theorem declsWF_recoverDurable : DeclsWellFormed (rText [.durable 0 1, .recover 
           exact ⟨by omega, fun o ho => by cases ho⟩)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
           first
-            | (cases hd
+            | (skip; cases hd
               exact ⟨0, 1, (mem_declsOf_rText hprint).mpr List.mem_cons_self, by omega,
                 fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
                   exact ⟨by omega, by omega⟩⟩)
             | exact nomatch hd)
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
           first
-            | (cases hd
+            | (skip; cases hd
               have h64 := pow64_pair.1; have h65 := pow64_pair.2;
               exact ⟨by omega, by omega, by omega⟩)
             | exact nomatch hd)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
           first
-            | (cases hd
+            | (skip; cases hd
               have h64 := pow64_pair.1; have h65 := pow64_pair.2; intro t ht;
               simp only [List.mem_singleton] at ht; subst ht; exact ⟨by omega, by omega⟩)
             | exact nomatch hd)
       | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> have hd := hmem h <;>
           rcases hd with hd | hd <;> first
-            | (cases hd
+            | (skip; cases hd
               exact ⟨[], (mem_declsOf_rText hprint).mpr (by
                 simp only [List.mem_cons, List.mem_singleton, eq_self_iff_true, or_true,
                   true_or])⟩)
-            | (cases hd
+            | (skip; cases hd
               exact ⟨[], (mem_declsOf_rText hprint).mpr (by
                 simp only [List.mem_cons, List.mem_singleton, eq_self_iff_true, or_true,
                   true_or])⟩))
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
           first
-            | (cases hd
+            | (skip; cases hd
               have h64 := pow64_pair.1;
               exact ⟨by omega, fun t ht => by cases ht⟩)
-            | (cases hd
+            | (skip; cases hd
               have h64 := pow64_pair.1;
               exact ⟨by omega, fun t ht => by cases ht⟩))
       | (intro d hd; rw [rText_declsOf hprint] at hd; simp only [List.mem_map] at hd;
@@ -145,39 +145,39 @@ theorem declsWF_reach : DeclsWellFormed (rText [.sends 0 [], .asks 0 []]) := by
           exact ⟨by omega, fun o ho => by cases ho⟩)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
           first
-            | (cases hd
+            | (skip; cases hd
               exact ⟨0, 1, (mem_declsOf_rText hprint).mpr List.mem_cons_self, by omega,
                 fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
                   exact ⟨by omega, by omega⟩⟩)
             | exact nomatch hd)
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
           first
-            | (cases hd
+            | (skip; cases hd
               have h64 := pow64_pair.1; have h65 := pow64_pair.2;
               exact ⟨by omega, by omega, by omega⟩)
             | exact nomatch hd)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
           first
-            | (cases hd
+            | (skip; cases hd
               have h64 := pow64_pair.1; have h65 := pow64_pair.2; intro t ht;
               simp only [List.mem_singleton] at ht; subst ht; exact ⟨by omega, by omega⟩)
             | exact nomatch hd)
       | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> have hd := hmem h <;>
           rcases hd with hd | hd <;> first
-            | (cases hd
+            | (skip; cases hd
               exact ⟨[], (mem_declsOf_rText hprint).mpr (by
                 simp only [List.mem_cons, List.mem_singleton, eq_self_iff_true, or_true,
                   true_or])⟩)
-            | (cases hd
+            | (skip; cases hd
               exact ⟨[], (mem_declsOf_rText hprint).mpr (by
                 simp only [List.mem_cons, List.mem_singleton, eq_self_iff_true, or_true,
                   true_or])⟩))
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
           first
-            | (cases hd
+            | (skip; cases hd
               have h64 := pow64_pair.1;
               exact ⟨by omega, fun t ht => by cases ht⟩)
-            | (cases hd
+            | (skip; cases hd
               have h64 := pow64_pair.1;
               exact ⟨by omega, fun t ht => by cases ht⟩))
       | (intro d hd; rw [rText_declsOf hprint] at hd; simp only [List.mem_map] at hd;
