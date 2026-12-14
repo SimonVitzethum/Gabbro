@@ -10,232 +10,87 @@
 **A systems programming language whose safety guarantees are theorems.**
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20addendum-blue)](LICENSE-ADDENDUM.md)
-[![Lean 4.35.0](https://img.shields.io/badge/Lean-4.35.0-informational)](grammatik/lean-toolchain)
-[![Axioms](https://img.shields.io/badge/gabbro__ziel-3%20standard%20axioms%2C%20no%20sorry-informational)](#check-the-proof-yourself)
-[![Status](https://img.shields.io/badge/status-research%2C%20no%20release%20compiler-orange)](#status)
+[![Lean 4.35.0](https://img.shields.io/badge/Lean-4.35.0-informational)](core/lean-toolchain)
+[![Status](https://img.shields.io/badge/status-research%2C%20model%20under%20construction-orange)](#status)
 
-[Example](#a-first-program) · [Getting started](#getting-started) · [Status](#status) · [How it works](#how-it-works) ·
+[Idea](#the-idea) · [Status](#status) · [How it works](#how-it-works) · [Check it yourself](#check-it-yourself) ·
 [Roadmap](#roadmap) · [FAQ](#faq) · [Docs](#documentation) · [Contribute](#get-involved)
 
 </div>
 
-In most languages you write a program and hope your tests catch what's wrong with it. Gabbro asks for a little more up
-front — what each function reads and writes, which locks it needs, which range each number lives in — and in return the
-checker either accepts your program or tells you why it won't.
+## The idea
 
-For every program the language's checker accepts, one theorem proved in Lean, the *goal theorem*, says what holds: no
-memory errors, no data races, no lock deadlocks, contracts and cost bounds kept. You prove only what is specific to your
-program and name the hardware assumptions you rely on. Today the theorem is about the language as defined in Lean;
-between your source text and the theorem stands the Lean parser and elaborator, whose faithfulness is trusted, not
-yet proved. [What is and is not claimed](#what-is-and-is-not-claimed) says exactly how far it reaches.
+A Gabbro user writes only the logic of their own program and selects named catalogue rows about hardware and
+environment. Everything else is carried by the language: memory safety, race freedom, lock discipline, declared
+contracts and invariants, time and memory bounds, isolation and information flow — in concurrent runs too, on every
+supported target.
 
-- **Prove less.** The language carries memory, races, locks, ranges and costs. You prove what your program is
-  *supposed* to compute — today in GabbroV, later in GabbroProve.
-- **As fast as C.** The target is at least the speed of the faster of `gcc -O3` and `clang -O3` on equivalent C, per
-  workload and architecture. Nothing is measured yet, so nothing is claimed yet.
-- **No checks you don't need.** Inside a program every index, size and range is proved by the checker, so by design
-  the compiled code carries no bounds or size checks. Data from outside — program arguments, system calls, devices,
-  foreign code — is checked once, where it comes in.
-- **No `unsafe`.** No integer → pointer casts either. Code from outside the language (`extern fn`) enters only behind a
-  named assumption, and the old inline-`asm` form is being replaced by language constructs for every machine-level
-  concept (boot from 16 bit on, address spaces, interrupts, cores, devices), so that low-level code is checked
-  authority too and the same kernel source compiles for every architecture.
-- **Refuse, never warn.** What the checker can decide, it decides at compile time. What it can't decide, it refuses.
+The checker decides everything that can be written: every clause lies in a decidable clause language and is decided
+completely — true, and the program is accepted; false, and it is refused with a counterexample. There are no run-time
+checks of clauses, no `unsafe`, no integer → pointer casts and no assembly; memory from outside comes as a region,
+never from a number.
+
+What acceptance means is one statement in Lean, the **goal theorem** `GabbroGoal`: for every program text the checker
+accepts and every run of it, on every machine of the model, every guarantee holds. Any run of an accepted program that
+breaks a guarantee is a defect of the model, the checker or the compiler — never "intended behaviour" and never the
+program's own logic.
 
 > [!IMPORTANT]
-> **There is no usable Gabbro compiler yet, and that is intended at this stage.** Today there is the language, defined
-> in Lean with its goal theorem proved, and **Stage 0**, a bootstrap compiler written in Lean whose only job is to build
-> Gabbro's real compiler, which is to be written in Gabbro. Stage 0 is not meant for writing software: it emits an
-> intermediate representation for a test runner, not native executables.
-
-## A first program
-
-Four counters behind a lock, each of which must never go past 100. (The syntax looks like Rust, but ranges differ:
-`a .. b` *includes* `b`, and `a ..< b` excludes it.)
-
-```rust
-// The README example: a lock-protected counter with a range-checked increment; exits 42.
-module counter {
-
-table hits count 4 { slot { n : u32 in 0 .. 100, } }   // four slots, each value from 0 to 100
-lock L protects { hits } rank 0;                          // hits may only be touched under L
-
-impl fn bump(i : u32 in 0 ..< 4)
-    effects { reads hits.slots, writes hits.slots }       // every access is declared
-    requires Held(L)                                      // callers must hold L
-{
-    let c : u32 in 0 .. 100 = hits.slots[i].n;
-    if c < 100 {
-        hits.slots[i].n = c + 1;                          // the checker proves c + 1 <= 100
-    }
-}
-
-impl fn main() -> u32 in 0 .. 255
-    effects { reads hits.slots, writes hits.slots, locks L }
-{
-    locks L {
-        bump(2);
-        bump(2);
-        return hits.slots[2].n + 40;                      // exit code 42
-    }
-}
-
-}
-```
-
-This one is accepted and exits with `42`. Now break it in two small ways: call `bump` outside `locks L { … }`, or
-loosen the guard to `if c <= 100`, so that `c + 1` could reach 101. Both are refused before anything runs. This is the
-bootstrap compiler's real output, unedited (run from `stage0/`). Stage 0's checker is meant to be exactly the
-theorem's checker; proving that is [gate R1](#roadmap).
-
-```console
-$ .lake/build/bin/stage0 --ir proben-ir/readme-counter-unlocked.gab out.img
-stage0: call without held guard
-stage0: note: elaboration: function main: call without held guard (statement 1 of 2: call bump) [declared at proben-ir/readme-counter-unlocked.gab:17] [statement at proben-ir/readme-counter-unlocked.gab:20]
-
-$ .lake/build/bin/stage0 --ir proben-ir/readme-counter-overflow.gab out.img
-stage0: value outside range
-stage0: note: function bump: value outside range [declared at proben-ir/readme-counter-overflow.gab:7]
-```
-
-Stage 0's messages are terse — the second one points at `bump`'s declaration (line 7), not at the `c + 1` on line 13.
-
-In Rust you would get the first guarantee by putting the counters in a `Mutex`. For the second, Rust has no built-in
-compile-time check: `c <= 100` compiles, and the counter that was meant to stop at 100 holds 101. In Gabbro both mistakes are
-refused.
-
-All three versions live in [`stage0/proben-ir/`](stage0/proben-ir/) (`readme-counter*.gab`), so the repository's
-acceptance check confirms that the first exits with 42 and the other two are refused with these two errors. There's more to read in
-[`examples/`](examples/) (177 programs), [`examples/poison/`](examples/poison/) (829 programs written to be refused)
-and the grammar in [SYNTAX.md](dokumente/SYNTAX.md).
-
-## Getting started
-
-**What you need:**
-
-- [elan](https://github.com/leanprover/elan), or `nix develop` with the repository's flake. Checking the proof works
-  wherever Lean runs; running Stage 0's output needs x86-64 Linux.
-- About 20 GB of disk (measured: Mathlib 7.4 GB, the language model 8.9 GB, Stage 0 1.6 GB).
-- 32 GB of RAM recommended. The build caps each Lean process at 16 GB; with less RAM use `LEAN_NUM_THREADS=1` and
-  expect that it may not fit.
-- Time: there are no prebuilt binaries. The full language model takes about 30 minutes at 3 threads (measured);
-  Stage 0 takes by our estimate another 1–2 hours. Later builds are incremental.
-
-We clone `dev`, the working branch, because the example above lives there. `dev` is pushed without a build gate and
-may occasionally be red; `master` only moves to a commit on which every package builds and both guardians pass (last
-time on 2026-11-13, before this example existed).
-
-### Check the proof yourself
-
-This is the heart of the project, so start here. You don't have to take this README's word for anything: rebuild the
-goal theorem and print the axioms it rests on.
-
-```bash
-git clone -b dev https://github.com/SimonVitzethum/Gabbro && cd Gabbro/grammatik
-lake exe cache get                                   # precompiled Mathlib, ~7 GB
-LEAN_NUM_THREADS=3 lake build \
-  Grammatik.Zielsatz.Kern.Beweis Grammatik.Zielsatz.Kern.Erfuellbarkeit \
-  Grammatik.Zielsatz.Atomar.BeweisAtomar Grammatik.Zielsatz.Atomar.Erfuellbarkeit \
-  Grammatik.Zielsatz.Atomar.BeweisTerminierung Grammatik.Zielsatz.Atomar.BeweisWarten
-lake env lean NachpruefungZiel.lean
-```
-
-After three long `#check` signatures you should see 14 lines like this one, each listing at most these three axioms:
-
-```text
-'Gabbro.Grammatik.Zielsatz.gabbro_ziel' depends on axioms: [propext, Classical.choice, Quot.sound]
-```
-
-A `sorryAx` in that list would mean something isn't proved. What the axiom list can't tell you is whether the
-*statement* is the right one. That's [`Spec.lean`](grammatik/Grammatik/Zielsatz/Kern/Spec.lean): its header is the
-single list of named assumptions and of what is **not** claimed, and it wins wherever any other text, this README
-included, disagrees.
-
-### Optional: watch the bootstrap toolchain at work
-
-To see the example accepted, refused and run,
-build Stage 0 and its runner (from `Gabbro/grammatik`, where the previous step ended):
-
-```bash
-cd ../stage0
-LEAN_NUM_THREADS=3 lake build stage0                 # first time: 1–2 h
-mkdir -p .lake/ir && (cd runner && lake exe runner ../.lake/ir)
-chmod +x .lake/ir/runner
-
-.lake/build/bin/stage0 --ir proben-ir/readme-counter.gab counter.img
-.lake/ir/runner counter.img; echo $?                 # → 42
-```
-
-`counter.img` is an S0IR image, not a native executable; the runner executes it. On a refusal, `stage0` exits with `1`
-and prints the reason. Stage 0 is tested on the 542 programs in `stage0/proben-ir/`; the programs in `examples/`
-exercise the whole language, and many of them are not accepted by Stage 0 yet.
+> **There is no Gabbro compiler today, and nothing here compiles or runs a Gabbro program.** The repository holds the
+> Lean model of the language and its goal theorem, under construction. The goal theorem is not proved yet for the
+> language as a whole; [Status](#status) says exactly what is proved.
 
 ## Status
 
-*As of 2026-11-20, branch `dev`. Last fully gated state: `master` at `4355d5b0b` (2026-11-13).*
+The whole project is one Lean 4 package, [`core/`](core/) (590 Lean files, about 133 000 lines, on Mathlib).
 
-| Component | Directory | State |
+| Part | Where | State |
 |---|---|---|
-| **Language model and goal theorem** | [`grammatik/`](grammatik/) | Proved on the three standard axioms. Its premises are proved satisfiable, so it is not vacuously true. |
-| **Stage 0** — bootstrap compiler | [`stage0/`](stage0/) | Written in Lean and kept as the permanent bootstrap, it compiles most of the userspace language to S0IR so that Gabbro's own compiler can be built. 506 of 542 IR probes behave as expected (2026-11-20); the other 36 are valid programs whose contracts Stage 0's checker cannot decide yet, and none is miscompiled. |
-| **Runner** — bootstrap executor | [`stage0/runner/`](stage0/runner/) | Executes S0IR images on x86-64. Its bytes are generated by Lean and proved against a Lean model of x86-TSO; that the model matches real CPUs is tested, not proved. `runner.s` is a listing Lean writes from those bytes, not handwritten source. |
-| **Native floats** | [`grammatik/nativefloat/`](grammatik/nativefloat/) | `f32`/`f64` run on CPU instructions under one named hardware assumption. |
-| **GabbroV** — bootstrap program logic | [`programmlogik/`](programmlogik/) | Written in Lean; proves the passes of the Gabbro compiler and, until GabbroProve exists, your own program's logic. It states the model's certificate -- exactly premise (b) -- over the program Stage 0 lowers, so every Stage-0 form is covered by one theorem; proof support is in progress. Stays in use as the bootstrap. |
-| **GabbroProve** | — | **Planned.** The program logic written natively in Gabbro and formally verified, for fast proofs of your program's logic. GabbroV stays as its bootstrap. |
-| **The Gabbro compiler** | — | **Not started.** Written in Gabbro, always built through Stage 0; native code for x86-64, AArch64 and RISC-V 64 through target tables, formally verified with every optimisation pass proved, with the speed of `gcc -O3`/`clang -O3` as the target. It begins once the gates below are met. |
-
-Also not there yet: a checker you can run that is identical to the one in the theorem; a proved bridge that carries
-cost bounds, ownership and the concurrent guarantees down to the bytes; a standard library (programs bring their own
-`syscall` bindings); full source-to-IR coverage in Stage 0.
+| **The trusted base** — everything a reader must trust | [`core/Core/Trusted/`](core/Core/Trusted/) without `Proofs/` | About 18 900 lines, capped by a size guard. Machines A (a state machine with per-step guarantees), B (an event graph with happens-before, independent of A) and S (x86-64, for fuzzing and the seed proof), the declaration semantics, and the goal statement `GabbroGoal`. Imports only Mathlib. |
+| **The goal statement** | [`Goal/Statement.lean`](core/Core/Trusted/Goal/Statement.lean), [`Goal/StatementNonVacuous.lean`](core/Core/Trusted/Goal/StatementNonVacuous.lean) | Stated: refinement of the ideal run, the safety legs over A and B, noninterference (timed and probabilistic), progress, determinism, portability, sequential consistency, faithful effects. `NonVacuous` requires every leg to be exercised and every refusal to happen, so the goal cannot hold trivially. Open items are listed in [PERFECT-MODEL §2](dokumente/PERFECT-MODEL.md). |
+| **Every leg for one program** | `core/Core/Trusted/Proofs/K3/` | Proved: `k3_goal_legs : GabbroGoalLegs M0`, every leg of the goal for a model whose checker accepts one program, on the three standard axioms. |
+| **The goal is satisfiable (K3)** | `core/Core/Trusted/Proofs/K3/M1/` | In progress: `goal_satisfiable : ∃ M, GabbroGoal M` with a model `M1` of 18 programs that exercises every part of `NonVacuous`. |
+| **The language forms** | `core/Core/Lang/` (planned) | Open (M₀.1): blocks, loops, regions and calls are translated into core text outside the trusted base, with one proved theorem per form. |
+| **The checker** | — | Open (M₀.3): `accepts` as a computed function of the text that decides every clause or refuses. |
+| **The compiler** | — | Not started: a seed chain proved down to machine bytes, then the compiler written in Gabbro, for x86-64, AArch64 and RISC-V 64 through target tables. |
 
 ## How it works
 
-A `.gab` file can go either way: straight into the native Gabbro compiler, or through Stage 0. Each has its own checker,
-and both checkers follow the same language model. The Gabbro compiler, written in Gabbro, is what is being built. It is always bootstrapped from the Lean side: **Stage 0**
-builds it and **GabbroV** proves its passes, and both stay in use for every build instead of being retired, so that a
-random error in one compiler generation can never carry over into the next. The compiler and **GabbroProve** are both
-formally verified. Your own program logic is proved in GabbroProve, written natively in Gabbro so that logic proofs run
-fast.
+**One definition.** [PERFECT-MODEL.md](dokumente/PERFECT-MODEL.md) is the only definition of the goal theorem, the
+model it speaks about and the way there. Nothing else — this README, the plans, commit messages — restates or softens
+it.
 
-The **goal theorem** reads: if **(a)** the checker accepts the program, **(b)** the program keeps its own contracts,
-**(c)** the named hardware assumptions hold and **(d)** the runtime starts what is declared, then every reachable machine
-state is safe — memory, ownership, races, locks, contracts, invariants and cost bounds.
+**Small machines that catch errors.** Machines A and B are small, safe abstractions — at most an abstract CPU:
+contexts, memory cells with handles and generations, accesses and fences, locks, questions and answers to the outside,
+domains, a clock, budgets, keys and nonces. Almost every error the full machine could make — an out-of-bounds or stale
+access, a race, leaked or forged authority, a downward flow, a secret left behind, a reused nonce, an exceeded budget —
+has a visible image in A or B. Every leg of the goal is stated over A and again over B, written independently, so one
+machine's blind spot is not the goal's.
 
-(b) is not something you have to prove: for the checker in the theorem it follows from (a)
-(`gabbro_ziel_ohne_nutzerpflicht`). Whatever the checker cannot prove, it refuses, and values from outside are checked
-once where they enter. The one exception left today is code declared as foreign software, whose call duties still sit in
-(b) until they become named assumptions with checked boundaries (plan item A6). You choose (c); (d) is today an
-assumption about the loader and the runtime, to be proved once Gabbro has its own runtime (R5). Next to it stand separate theorems for linking, liveness, termination and waiting bounds.
+**Core text and forms.** The goal fixes only the *core text* of a program: one instruction, declaration or clause per
+line. The richer language forms (blocks, loops, regions, calls) live outside the trusted base and are translated into
+core text with a proved theorem per form. A wrong translation can change what a program computes, never break a
+guarantee: every leg holds over the core text the checker and compiler actually read.
 
-Every guarantee comes from a theorem about *all* programs. Nothing rests on a proof about one particular program or on
-checking one compiler run after the fact. There is no `sorry` and no `native_decide`, and the project's rule is that
-no unverified fast path is ever added.
+**Four assumptions, nothing else.** The goal assumes the user's program logic, the Lean kernel, the hardware rows a
+program selects, and the declared contract of the host operating system of a hosted program. Every other limit is open
+work of the model, not an accepted gap.
 
-**The bootstrap chain.** Stage 0 compiles the Gabbro compiler, and it keeps doing so for every build rather than
-handing over to a self-compiled predecessor. Stage 0 is being proved too, so that no build of the real compiler rests on an
-unchecked tool. Its lowering already has a generic theorem: for every image Stage 0 emits, the runner model ends with
-the result of the program's sequential run in the language model, or with the same stop code, given stated conditions
-on the runner and the image. Gate R3 extends this to the whole goal theorem on every image — race freedom, invariants, ownership and cost bounds — and gate R1 proves Stage 0's checker equal to the
-one in the theorem.
+**No witnesses, no shortcuts.** Guarantees come from theorems about all programs. There is no `sorry`, no
+`native_decide`, no `axiom`; every premise bundle that could be contradictory carries a proved satisfiability lemma.
 
 <details>
 <summary><b>Glossary</b></summary>
 
 | Term | Meaning |
 |---|---|
-| **Machine G / GX** | The formal semantics of Gabbro in Lean: G for one thread, GX for concurrent runs. |
-| **Goal theorem** (`gabbro_ziel`) | The single statement of what the language promises. |
-| **Checker** | The acceptance rules of the language; in the theorem, the Lean function `AkzeptiertX`. |
-| **Stage 0** | The bootstrap compiler, written in Lean. |
-| **S0IR** | Stage 0's intermediate representation, executed by the runner. |
-| **Program logic** | What your program is supposed to compute beyond the contracts the checker decides — optional, proved in GabbroV today and in GabbroProve later. |
-| **GabbroV / GabbroProve** | The program logic: GabbroV is the permanent bootstrap in Lean, GabbroProve the fast native version in Gabbro. |
-| **Named assumption** | A premise nobody can prove (for example, that the CPU behaves like its model), listed in `Spec.lean`. |
-| **Probe** | A test program with an expected exit code or an expected refusal. |
-
-Several directory and module names are German: `Zielsatz` = goal theorem, `Beweis` = proof, `Nachpruefung` =
-re-check, `proben` = probes, `programmlogik` = program logic, `bruecke` = bridge. The file names of the example programs
-are still German too (`0001-tabelle.gab` = table, `0004-schleifen.gab` = loops, …).
+| **Goal theorem** (`GabbroGoal`) | The single statement of what the language promises, over every accepted program and every run. |
+| **Leg** | One conjunct of the goal: a safety, flow, progress or refinement property over machine A, B or S. |
+| **Machine A / B / S** | A: an operational state machine. B: an axiomatic event graph. S: x86-64 for fuzzing and the seed proof. |
+| **Trusted base** | `core/Core/Trusted/` without its `Proofs/`: what a reader must trust. |
+| **`NonVacuous`** | The part of the goal that forces every leg to be exercised and every refusal to occur. |
+| **Catalogue row** | A named assumption about hardware or a host OS that a program selects, never writes. |
+| **Core text** | One instruction, declaration or clause per line; what the goal and the checker read. |
 
 </details>
 
@@ -243,80 +98,87 @@ are still German too (`0001-tabelle.gab` = table, `0004-schleifen.gab` = loops, 
 
 | ✅ True today | ❌ Not true yet |
 |---|---|
-| "The goal theorem is proved over the Lean model, with its non-degeneracy proved." | "Gabbro is verified." |
-| "For every image Stage 0 emits, a generic theorem carries the result of the sequential run to the runner model." | "This binary is verified." |
-| "The runner's bytes are proved against a Lean model of x86-TSO." | "The compiler is verified end to end." |
-| | "The parser and elaborator are proved to preserve the meaning of the source." |
+| "Every leg of the goal is proved for a model with one accepted program, on the standard axioms." | "The goal theorem is proved for the language." |
+| "The trusted base is small, standalone and size-capped." | "Gabbro is verified." |
+| | "This binary is verified." / "The compiler is verified." |
 
-The right-hand column becomes true only when the checker and compiler in the theorem are the ones you actually run and
-the bridge down to the bytes is complete. Calling a Gabbro artifact verified comes with a condition; see
-[License](#license).
+## Check it yourself
+
+You need [elan](https://github.com/leanprover/elan) (or `nix develop` with the repository's flake), about 15 GB of
+disk (Mathlib about 7 GB, the build of `core/` about 4 GB) and 16–32 GB of RAM. The build caps each Lean process at
+4 GiB, the root audit at 8 GiB.
+
+```bash
+git clone -b dev https://github.com/SimonVitzethum/Gabbro && cd Gabbro/core
+lake exe cache get                      # precompiled Mathlib
+LEAN_NUM_THREADS=4 lake build           # the whole model, with its package guard
+mkdir -p .lake/check && printf 'import Core\n#print axioms Gabbro.Core.Goal.k3_goal_legs\n' > .lake/check/Axioms.lean
+lake env lean .lake/check/Axioms.lean
+```
+
+The last command should print exactly the three standard axioms:
+
+```text
+'Gabbro.Core.Goal.k3_goal_legs' depends on axioms: [propext, Classical.choice, Quot.sound]
+```
+
+The full acceptance — build, axioms, forbidden tokens, module layout, the pinned elaboration budget and an independent
+recheck of the whole export by the verified checker con-leche — is `./instrumente/abnahme.py`.
+
+What the axiom list can't tell you is whether the *statement* is the right one. That is the part worth reading:
+[`Goal/Statement.lean`](core/Core/Trusted/Goal/Statement.lean) and the coverage table in
+[PERFECT-MODEL §2](dokumente/PERFECT-MODEL.md).
 
 ## Roadmap
 
-| Gate | Goal | State |
-|---|---|---|
-| **R1** Bootstrap complete | every form the sources of GabbroV and of the compiler need compiles through Stage 0 with a generic theorem; the IR corpus is green; Stage 0's checker is proved equal to the theorem's | in progress — 506 of 542 IR probes pass |
-| **R2** GabbroV ready | proof duties generated for every Stage-0 form | in progress |
-| **R3** Trusted bootstrap output | the goal holds on every image Stage 0 emits | in progress |
-| **R4** Low-level model | addresses, device registers, privileged operations, interrupts — **no assembly, no `unsafe`** | in progress |
-| **R5** Kernel ready | the compiler emits freestanding images; a kernel written in Gabbro boots on x86-64 | not started |
+The order of [PERFECT-MODEL §8](dokumente/PERFECT-MODEL.md); each step is merged on its own after a green build.
 
-Work on the Gabbro compiler itself starts once R1–R3 and the syntax of R4 are done. The details and the critical path
-are in [PLAN-COMPILER-READY.md](dokumente/PLAN-COMPILER-READY.md); the longer horizon — information flow, constant
-time, isolation, real time, probabilistic guarantees — is in [PLAN-LONG-RANGE.md](dokumente/PLAN-LONG-RANGE.md).
+| Step | Goal | State |
+|---|---|---|
+| **H** Hygiene | tier 1 holds definitions and statements only | done |
+| **K3** The goal is satisfiable | `goal_satisfiable : ∃ M, GabbroGoal M` | in progress (one program done, 18-program model under way) |
+| **M₀.1** Syntax | the forms in `Lang/`, outside the trusted base, with a proved translation per form | open |
+| **M₀.2** Fragments | every form elaborates into a fragment of instructions with its interface | open |
+| **M₀.3** Checker | `accepts` decides every clause or refuses | open |
+| **M₀.4** Preservation | one invariant kept by every instruction, outside step, crash and fault | open |
+| **M₀.5** Relational and liveness legs | noninterference, refinement, progress, determinism, probability for all programs | open |
+| **G2–G6** | clause kinds, erasure and time isolation, stack and cost bounds, the ideal run, modules and attestation | open |
+| **M12** Closing | every promise item stated and proved | open |
+
+After the model: the seed chain to machine bytes, then the compiler written in Gabbro, then a kernel written in Gabbro
+— with no assembly anywhere.
 
 ## FAQ
 
 <details>
 <summary><b>Can I use Gabbro today?</b></summary>
 
-Not for real work. There's no release compiler, no standard library, and the guarantees reach a compiled image only
-in part. What you can do today is read the language, check the proof, and run small programs through the bootstrap
-toolchain to see what gets accepted and what gets refused.
+No. There is no compiler and no checker you can run on a program. What you can do today is read the goal statement,
+rebuild the model and check what is proved.
 </details>
 
 <details>
-<summary><b>Why not just use Stage 0 as the compiler?</b></summary>
+<summary><b>Where did the earlier bootstrap compiler go?</b></summary>
 
-Because it was never meant to be one. Stage 0 is written in Lean so that its lowering can be proved, it emits an IR
-for a test runner rather than native code, and it is deliberately simple. The compiler Gabbro will ship is written in
-Gabbro, optimises to the speed of `gcc -O3`/`clang -O3`, targets three architectures, and has every pass proved. Stage 0 stays
-the starting point of every build of that compiler, and it will be proved: the goal theorem is to hold on
-every image it emits.
+The earlier packages — an interim language model, a bootstrap compiler written in Lean ("Stage 0") with its x86-64
+runner, and a program logic ("GabbroV") — were removed on 2026-12-14. The model is now built fresh in `core/`, and the
+compiler path will be a seed chain proved down to the bytes. The old packages remain in git history.
 </details>
 
 <details>
 <summary><b>How does it differ from Rust, Dafny, F* or Verus?</b></summary>
 
-Rust's type system gives you memory safety but stops at `unsafe` and says nothing about contracts or cost. Dafny, F\*
-and Verus can prove far more than Gabbro's checker decides, at the price of writing specifications and proofs
-yourself. Gabbro sits between them: a fixed, decidable set of properties — memory, races, locks, ranges, contracts in a
-decidable fragment, costs — that the checker decides for every program, so you owe no proof for them; one theorem that
-says what acceptance means; and a separate program logic (GabbroV today, GabbroProve later) for what is specific to your program.
-</details>
-
-<details>
-<summary><b>Why Lean 4?</b></summary>
-
-The language model, the checker in the theorem, Stage 0 and the runner's bytes all live in one proof assistant, so the
-proofs connect without translating between tools. Mathlib supplies the mathematics.
+Rust's type system gives memory safety but stops at `unsafe` and says nothing about contracts or cost. Dafny, F\* and
+Verus can prove far more than Gabbro's checker decides, at the price of writing specifications and proofs yourself.
+Gabbro sits between them: a fixed, decidable set of properties that the checker decides for every program, so you owe
+no proof for them, and one theorem that says what acceptance means.
 </details>
 
 <details>
 <summary><b>What is a "named assumption"?</b></summary>
 
-Something nobody can prove: that a CPU behaves like its model, that firmware or a host OS keeps its declared contract,
-that a random source is random. Gabbro never hides these. Each one has a name, appears in the `Spec.lean` header,
-and the contracts of foreign code and devices are in force only for a program that declares such items (the
-native-float assumption is currently a premise for every program).
-</details>
-
-<details>
-<summary><b>Which platforms?</b></summary>
-
-The bootstrap toolchain runs on x86-64 Linux. The Gabbro compiler is planned for x86-64, AArch64 and RISC-V 64 from the
-start: a new target is a target table and a binding, never a change to sources, IR, passes or proofs.
+Something nobody can prove: that a CPU behaves like its model, that a host OS keeps its declared contract. Each one is a
+catalogue row with a name; a program selects rows and never writes its own.
 </details>
 
 <details>
@@ -330,46 +192,24 @@ meant to sit underneath kernels and compilers should be made of something like i
 
 | Read this | To learn |
 |---|---|
-| [LANGUAGE.md](dokumente/LANGUAGE.md) | the language and its guarantees |
-| [SYNTAX.md](dokumente/SYNTAX.md) | the grammar, form by form |
-| [Spec.lean](grammatik/Grammatik/Zielsatz/Kern/Spec.lean) | the exact goal statement and its named assumptions |
-| [THEOREM-MAP.md](dokumente/THEOREM-MAP.md) | where each guarantee is proved |
-| [IR-COMPILATION-LANES.md](dokumente/IR-COMPILATION-LANES.md) | which forms Stage 0 compiles |
-| [GABBROV.md](dokumente/GABBROV.md) | how you prove your own program's logic |
+| [PERFECT-MODEL.md](dokumente/PERFECT-MODEL.md) | the goal theorem, the model and the way there (binding) |
+| [PLAN-TRUSTED-BASE.md](dokumente/PLAN-TRUSTED-BASE.md) | the architecture of the trusted base and its legs |
+| [PLAN-COMPILER-READY.md](dokumente/PLAN-COMPILER-READY.md) | the way from the model to a kernel written in Gabbro |
+| [LANGUAGE.md](dokumente/LANGUAGE.md) | the language and its guarantees (design) |
+| [SYNTAX.md](dokumente/SYNTAX.md) | the grammar, form by form (design) |
 | [LOW-LEVEL-SYNTAX-PLAN.md](dokumente/LOW-LEVEL-SYNTAX-PLAN.md) | kernels and drivers without assembly |
-
-<details>
-<summary><b>Repository layout</b></summary>
-
-```text
-grammatik/              Lean model of the language, goal theorem (Zielsatz/), parser and elaborator
-  nativefloat/          native floating-point boundary
-stage0/                 Stage 0, the bootstrap compiler (Lean), and its probes (proben/, proben-ir/)
-  runner/               the proved x86-64 runner that executes S0IR
-programmlogik/          GabbroV: the bootstrap program logic
-  bruecke/              bridge from GabbroV to machine G
-examples/               example programs
-  poison/               programs written to be refused
-dokumente/              language reference, syntax, plans, theorem map
-instrumente/            the two guardians that gate the master branch
-```
-</details>
+| [AGENTS.md](AGENTS.md) | the rules for working on the repository |
 
 ## Get involved
 
 - **Questions, ideas, bugs:** open an [issue](https://github.com/SimonVitzethum/Gabbro/issues).
-- **Soundness bugs are the most valuable thing you can report:** a program the checker accepts although it breaks a
-  guarantee, a statement in `Spec.lean` that says less than its name or comment claims, or premises that can't hold
-  together. The smallest `.gab` file or Lean snippet that shows it helps most.
-- **Contributing code:**
-  1. A language change starts in the Lean model, then moves to the checker, the compiler and the docs.
-  2. No guarantee is ever weakened to make a build green; no `sorry`, `native_decide` or `unsafe`, and no `axiom` outside the reviewed
-     allow-list.
-  3. Lean files stay below 500 lines, and every new module is imported from a package root.
-  4. Commits follow [Conventional Commits](https://www.conventionalcommits.org/). Work lands on `dev`; `master` moves
-     only when both guardians (`instrumente/abnahme.py`) are green.
-
-  The full rules are in [AGENTS.md](AGENTS.md) §1–§5 and §8.
+- **Statement bugs are the most valuable thing you can report:** a leg in `Goal/Statement.lean` that says less than its
+  name or comment claims, a premise bundle that can't hold together, or a way an accepted program could break a
+  guarantee without the goal noticing. The smallest Lean snippet that shows it helps most.
+- **Contributing code:** a change starts in the Lean model; no guarantee is ever weakened to make a build green; no
+  `sorry`, `native_decide`, `axiom` or `unsafe`; Lean files stay below 500 lines; commits follow
+  [Conventional Commits](https://www.conventionalcommits.org/). Work lands on `dev`; `master` moves only when the
+  guardian (`instrumente/abnahme.py`) is green. The full rules are in [AGENTS.md](AGENTS.md).
 
 ## License
 

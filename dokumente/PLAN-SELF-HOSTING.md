@@ -590,7 +590,7 @@ the runner wrote; estimated +20 000 - 35 000 lines, so it fits under the hard li
 #### 2.1.9 Reboot checkpoint and compilation lanes
 
 The active reboot checkpoint, scope and complete fourteen-lane work plan are in
-[IR-COMPILATION-LANES.md](IR-COMPILATION-LANES.md). Work remains paused until explicit resume.
+IR-COMPILATION-LANES.md (removed 2026-12-14, in git history). Work remains paused until explicit resume.
 
 ### 2.2 The verified x86-64 runner (2026-10-28)
 

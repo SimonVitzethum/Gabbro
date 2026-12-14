@@ -24,19 +24,19 @@ open Gabbro.Core.IdealRun
     counter `0` and moves to `1`, a jump stands at `1` and moves to `0`, a noise step has the
     constructor successor, the environment, transient and noise steps keep the program counter,
     and a crash resets it to `0`. -/
-theorem implStep_f1_class {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem implStep_f1_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstrF : ∀ pc, (M.code p).instr pc =
-      if pc = head then some (.send 0 0 lbl 0 false none)
+      if pc = head then some (.send 0 0 lbl ch false none)
       else if pc = head + 1 then some (.jump head) else none)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (houtD : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     {u : CSys} (hu : f1AInv head qlab u) {l : Option (CEv × Bool)} {v : CSys}
     (hstep : (impl M p h).step u l v) :
-    f1AInv head qlab v ∧ f1LabelForm lbl l ∧
-    (l = some (f1SendLabel lbl) → (u.ctl 0).pc = head ∧ (v.ctl 0).pc = head + 1) ∧
+    f1AInv head qlab v ∧ f1LabelForm lbl ch l ∧
+    (l = some (f1SendLabel lbl ch) → (u.ctl 0).pc = head ∧ (v.ctl 0).pc = head + 1) ∧
     (l = some f1JumpLabel → (u.ctl 0).pc = head + 1 ∧ (v.ctl 0).pc = head) ∧
     (∀ cell w, l = some (f1NoiseLabel cell w) →
       v = ⟨u.ref, u.ctl, upd u.uarch cell w, u.timeline⟩) ∧
@@ -58,9 +58,9 @@ theorem implStep_f1_class {M : CodeModel} {p : String} {head lbl : Nat} {qlab : 
     obtain (⟨hpc0, rfl⟩ | ⟨hpc1, rfl⟩) := hInstr _ _ hinstr
     · cases hexec
       have hro : ∀ (m : Msg) (au : Option Msg) (rel vv : Bool) (d cell w : Nat) (rd : Bool),
-          readsOthers (M.code p) u (.act 0 (some (.send 0 m 0 rel au)) vv d cell w rd) = false :=
+          readsOthers (M.code p) u (.act 0 (some (.send 0 m ch rel au)) vv d cell w rd) = false :=
         fun m au rel vv d cell w rd => rfl
-      have hsend : l = some (f1SendLabel lbl) := by
+      have hsend : l = some (f1SendLabel lbl ch) := by
         rw [hl]
         simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed, f1SendLabel, hro, Instr.readsArrival]
         simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel, Nat.or_zero,
@@ -298,18 +298,18 @@ theorem implStep_f1_class {M : CodeModel} {p : String} {head lbl : Nat} {qlab : 
 
 /-- Paths of machine A at `p0` from an invariant state keep the invariant and carry only
     classified labels. -/
-theorem f1_path_class_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_path_class_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstrF : ∀ pc, (M.code p).instr pc =
-      if pc = head then some (.send 0 0 lbl 0 false none)
+      if pc = head then some (.send 0 0 lbl ch false none)
       else if pc = head + 1 then some (.jump head) else none)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q) :
     ∀ (ls : List (Option (CEv × Bool))) {s t : CSys},
     Path (impl M p h) (fun _ _ => True) s ls t → f1AInv head qlab s →
-    f1AInv head qlab t ∧ ∀ l ∈ ls, f1LabelForm lbl l := by
+    f1AInv head qlab t ∧ ∀ l ∈ ls, f1LabelForm lbl ch l := by
   intro ls
   induction ls with
   | nil =>
@@ -334,18 +334,18 @@ theorem f1_path_class_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : 
 
 /-- Paths of machine A at `p0` from an invariant state keep the invariant and carry only
     classified labels. -/
-theorem f1_path_class {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_path_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstrF : ∀ pc, (M.code p).instr pc =
-      if pc = head then some (.send 0 0 lbl 0 false none)
+      if pc = head then some (.send 0 0 lbl ch false none)
       else if pc = head + 1 then some (.jump head) else none)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     {s : CSys} {ls : List (Option (CEv × Bool))} {t : CSys}
     (hp : Path (impl M p h) (fun _ _ => True) s ls t) (hu : f1AInv head qlab s) :
-    f1AInv head qlab t ∧ ∀ l ∈ ls, f1LabelForm lbl l :=
+    f1AInv head qlab t ∧ ∀ l ∈ ls, f1LabelForm lbl ch l :=
   f1_path_class_aux hc hInstrF hInstr hentry hout hqlab ls hp hu
 
 /-- A hoist preserves membership of labels. -/
@@ -361,9 +361,9 @@ theorem hoist_perm {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b) :
 
 /-- At `p0` no answer-reading instruction is reachable over successors: only the send (no answer
     cited) and the jump stand in the code. -/
-theorem f1_not_reachReads {C : Code} {head lbl : Nat}
+theorem f1_not_reachReads {C : Code} {head lbl ch : Nat}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     {pc : Nat} (h : InstrReachReads C pc) : False := by
   induction h with
   | here hi hr =>
@@ -372,13 +372,13 @@ theorem f1_not_reachReads {C : Code} {head lbl : Nat}
   | stepT _ _ ih => exact ih
 
 /-- Noise at program counter `1` of an invariant state is a middle step of context `0`. -/
-theorem f1_impl_mid_noise_pc1 {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_impl_mid_noise_pc1 {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstrF : ∀ pc, (M.code p).instr pc =
-      if pc = head then some (.send 0 0 lbl 0 false none)
+      if pc = head then some (.send 0 0 lbl ch false none)
       else if pc = head + 1 then some (.jump head) else none)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     {u : CSys} (hu : f1AInv head qlab u) (hpc : (u.ctl 0).pc = head + 1) {cell w : Nat} :
@@ -391,13 +391,13 @@ theorem f1_impl_mid_noise_pc1 {M : CodeModel} {p : String} {head lbl : Nat} {qla
 
 /-- The chosen receive at program counter `1` is a middle step of context `0`: from the silent jump
     there no answer-reading instruction is reachable over successors. -/
-theorem f1_impl_mid_recv_pc1 {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_impl_mid_recv_pc1 {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstrF : ∀ pc, (M.code p).instr pc =
-      if pc = head then some (.send 0 0 lbl 0 false none)
+      if pc = head then some (.send 0 0 lbl ch false none)
       else if pc = head + 1 then some (.jump head) else none)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     {u : CSys} (hu : f1AInv head qlab u) (hpc : (u.ctl 0).pc = head + 1) {m : Msg} :
@@ -410,13 +410,13 @@ theorem f1_impl_mid_recv_pc1 {M : CodeModel} {p : String} {head lbl : Nat} {qlab
   exact ⟨rfl, f1_openUnitA_pc1 hc hInstrF hInstr hentry hout hqlab hu hpc, fun hr => f1_not_reachReads hInstr hr⟩
 
 /-- The chosen write-back at program counter `1` is a middle step of context `0`. -/
-theorem f1_impl_mid_writeBack_pc1 {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_impl_mid_writeBack_pc1 {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstrF : ∀ pc, (M.code p).instr pc =
-      if pc = head then some (.send 0 0 lbl 0 false none)
+      if pc = head then some (.send 0 0 lbl ch false none)
       else if pc = head + 1 then some (.jump head) else none)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     {u : CSys} (hu : f1AInv head qlab u) (hpc : (u.ctl 0).pc = head + 1) {x : Nat} :
@@ -429,13 +429,13 @@ theorem f1_impl_mid_writeBack_pc1 {M : CodeModel} {p : String} {head lbl : Nat} 
 
 /-- At program counter `0` of an invariant state, context `0` is at the end of a unit: its only
     step there is the visible send. -/
-theorem f1_done {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_done {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstrF : ∀ pc, (M.code p).instr pc =
-      if pc = head then some (.send 0 0 lbl 0 false none)
+      if pc = head then some (.send 0 0 lbl ch false none)
       else if pc = head + 1 then some (.jump head) else none)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     {u : CSys} (hu : f1AInv head qlab u) (hpc : (u.ctl 0).pc = head) :
@@ -457,13 +457,13 @@ theorem f1_done {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Na
 
 /-- At program counter `1` of an invariant state, context `0` is not at the end of a unit: its
     jump step there is invisible. -/
-theorem f1_not_done {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_not_done {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstrF : ∀ pc, (M.code p).instr pc =
-      if pc = head then some (.send 0 0 lbl 0 false none)
+      if pc = head then some (.send 0 0 lbl ch false none)
       else if pc = head + 1 then some (.jump head) else none)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     {u : CSys} (hu : f1AInv head qlab u) (hpc : (u.ctl 0).pc = head + 1) :

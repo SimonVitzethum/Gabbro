@@ -5,7 +5,7 @@
   #                        package's `lean-toolchain`, so Lean and Mathlib stay pinned by the repository,
   #                        not by Nix), Python, git
   #
-  # Lean is deliberately NOT taken from nixpkgs: `grammatik/`, `stage0/` and the other Lake packages pin their
+  # Lean is deliberately NOT taken from nixpkgs: the Lake package `core/` pins its
   # exact toolchain and Mathlib revision, and one shared read-only Mathlib store serves every worktree.
   description = "Gabbro: a systems language whose safety guarantees are proved in Lean";
 

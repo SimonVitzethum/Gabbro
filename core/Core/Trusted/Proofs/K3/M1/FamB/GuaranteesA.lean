@@ -14,77 +14,77 @@ open Gabbro.Core.Axiomatic
   every guarantee, because every step it emits is allowed (`f1_a_class`), no allowed step
   is an access, a wrap, a comparison, a cryptographic step, an erasure, a lock acquisition,
   an end, a domain switch or a requirement, and the declarations carry no budgets or
-  limits, recovery everywhere, and no protocol or reach. The send step owes `Flows lbl 0`
+  limits, recovery everywhere, and no protocol or reach. The send step owes `Flows lbl ch`
   (its label flows to its channel), which is the hypothesis `hndf`; it fails at `p_blind`.
   This is the `p0` proof (`GuaranteesA.lean`) over the classified steps.
 -/
 
 /-- An allowed step is no access. -/
-theorem allowed_ne_access {lbl : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl qlab r) {c : Ctx} {cap : Cap} {ev : Event}
+theorem allowed_ne_access {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl ch qlab r) {c : Ctx} {cap : Cap} {ev : Event}
     {a : Option Msg} {d : Nat} : r ≠ .access c cap ev a d := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no wrap. -/
-theorem allowed_ne_wrap {lbl : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl qlab r) {c : Ctx} {key : Cap} {dest : Loc} :
+theorem allowed_ne_wrap {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl ch qlab r) {c : Ctx} {key : Cap} {dest : Loc} :
     r ≠ .wrap c key dest := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no constant-time comparison. -/
-theorem allowed_ne_ctEq {lbl : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl qlab r) {c : Ctx} {a b : Cap} {d : Nat} :
+theorem allowed_ne_ctEq {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl ch qlab r) {c : Ctx} {a b : Cap} {d : Nat} :
     r ≠ .ctEq c a b d := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no cryptographic step. -/
-theorem allowed_ne_crypto {lbl : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl qlab r) {c : Ctx} {key : Cap} {n : Option Loc}
+theorem allowed_ne_crypto {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl ch qlab r) {c : Ctx} {key : Cap} {n : Option Loc}
     {p : Nat} {al : Option Msg} {d : Nat} : r ≠ .crypto c key n p al d := by
   rcases hr with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, nn, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no erasure. -/
-theorem allowed_ne_erase {lbl : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl qlab r) {c : Ctx} {via : Cap} :
+theorem allowed_ne_erase {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl ch qlab r) {c : Ctx} {via : Cap} :
     r ≠ .erase c via := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no lock acquisition. -/
-theorem allowed_ne_lockAcquire {lbl : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl qlab r) {c : Ctx} {l : Nat} {rk : Nat} :
+theorem allowed_ne_lockAcquire {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl ch qlab r) {c : Ctx} {l : Nat} {rk : Nat} :
     r ≠ .lockAcquire c l rk := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> intro h <;> cases h
 
 /-- An allowed step ends no context. -/
-theorem allowed_ne_endCtx {lbl : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl qlab r) {c : Ctx} : r ≠ .endCtx c := by
+theorem allowed_ne_endCtx {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl ch qlab r) {c : Ctx} : r ≠ .endCtx c := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> intro h <;> cases h
 
 /-- An allowed step switches no domain. -/
-theorem allowed_ne_switchDomain {lbl : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl qlab r) {c : Ctx} {d : Domain} :
+theorem allowed_ne_switchDomain {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl ch qlab r) {c : Ctx} {d : Domain} :
     r ≠ .switchDomain c d := by
   rcases hr with rfl | ⟨dd, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> intro h <;> cases h
 
 /-- An allowed step requires no point. -/
-theorem allowed_ne_require {lbl : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl qlab r) {c : Ctx} {p : Nat} :
+theorem allowed_ne_require {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl ch qlab r) {c : Ctx} {p : Nat} :
     r ≠ .require c p := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> intro h <;> cases h
 
 /-- An allowed step uses no handle. -/
-theorem allowed_capUsed_none {lbl : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl qlab r) : r.capUsed = none := by
+theorem allowed_capUsed_none {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl ch qlab r) : r.capUsed = none := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> rfl
 
 /-- An allowed step writes no word by wrapping. -/
-theorem allowed_not_writesMem {lbl : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl qlab r) {l : Loc} :
+theorem allowed_not_writesMem {lbl ch : Nat} {qlab : Nat → Nat} {r : Step} (hr : f1AllowedStep lbl ch qlab r) {l : Loc} :
     ¬ r.WritesMem l := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, -⟩ <;> intro h <;> exact h
 
 /-- No step of an allowed run uses a handle: a `capUsed` citation in such a run is impossible. -/
-theorem allowed_bind_capUsed_false {lbl : Nat} {qlab : Nat → Nat} {run : Run} (hallowed : ∀ r ∈ run, f1AllowedStep lbl qlab r) {i : Nat}
+theorem allowed_bind_capUsed_false {lbl ch : Nat} {qlab : Nat → Nat} {run : Run} (hallowed : ∀ r ∈ run, f1AllowedStep lbl ch qlab r) {i : Nat}
     {u : Cap} (h : (run[i]?).bind Step.capUsed = some u) : False := by
   cases hri : run[i]? with
   | none =>
@@ -99,15 +99,15 @@ theorem allowed_bind_capUsed_false {lbl : Nat} {qlab : Nat → Nat} {run : Run} 
 
 /-- Every step of a run satisfying a per-step predicate at every allowed step satisfies it in
     the run. -/
-theorem allSteps_allowed {lbl : Nat} {qlab : Nat → Nat} {init : State} {run : Run} (hallowed : ∀ r ∈ run, f1AllowedStep lbl qlab r)
-    {P : State → Step → Prop} (hP : ∀ s r, f1AllowedStep lbl qlab r → P s r) : AllSteps init run P := by
+theorem allSteps_allowed {lbl ch : Nat} {qlab : Nat → Nat} {init : State} {run : Run} (hallowed : ∀ r ∈ run, f1AllowedStep lbl ch qlab r)
+    {P : State → Step → Prop} (hP : ∀ s r, f1AllowedStep lbl ch qlab r → P s r) : AllSteps init run P := by
   intro k st hk
   exact hP _ st (hallowed st (List.mem_of_getElem? hk))
 
 /-- No allowed step creates a cell, and a crash maps no cell into being: after any allowed run
     from a cell-free state every cell is still absent. -/
-theorem cells_none_after {lbl : Nat} {qlab : Nat → Nat} {init : State} (hinit : ∀ l, init.cells l = none) {run : Run}
-    (hallowed : ∀ r ∈ run, f1AllowedStep lbl qlab r) : ∀ l, (init.after run).cells l = none := by
+theorem cells_none_after {lbl ch : Nat} {qlab : Nat → Nat} {init : State} (hinit : ∀ l, init.cells l = none) {run : Run}
+    (hallowed : ∀ r ∈ run, f1AllowedStep lbl ch qlab r) : ∀ l, (init.after run).cells l = none := by
   induction run generalizing init with
   | nil => exact hinit
   | cons r run ih =>
@@ -125,9 +125,9 @@ theorem cells_none_after {lbl : Nat} {qlab : Nat → Nat} {init : State} (hinit 
     exact ih hcells' (fun r' hr' => hallowed r' (List.mem_cons_of_mem _ hr')) l
 
 /-- The A guarantees of a family program: every run keeps every guarantee. -/
-theorem f1_aGuarantees {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_aGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     (hproto : ∀ ch, (M.decl p).protocol ch = none)
@@ -137,7 +137,7 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat
     (hhold : ∀ l, (M.decl p).holdLimit l = none)
     (hrecover : ∀ w, (M.decl p).recover w = true)
     (hdomains : ∀ c, domainsOfText p c = 0) (hdurable : durableOfText p = none)
-    (hndf : Flows lbl 0) {h : Hw} (hc : h.cpuFaults = false)
+    (hndf : Flows lbl ch) {h : Hw} (hc : h.cpuFaults = false)
     {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p h) (M.init p) es u) :
     M.AGuarantees p h es := by
   obtain ⟨-, -, hallowed⟩ := f1_a_class hc hInstr hentry hout hqlab (f1AInv_init hentry hdomains hdurable) hr
