@@ -333,6 +333,7 @@ public import Core.Trusted.Proofs.K3.M1.RefS.RunsD4
 public import Core.Trusted.Proofs.K3.M1.RefS.ImagesA
 public import Core.Trusted.Proofs.K3.M1.RefS.ImagesB
 public import Core.Trusted.Proofs.K3.M1.RefS.ImagesC
+public import Core.Trusted.Proofs.K3.M1.RefS.ImagesD
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
