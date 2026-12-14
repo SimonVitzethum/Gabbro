@@ -223,11 +223,11 @@ theorem pmRegs_next2 {u : CSys} (hu : PmInv u) :
       exact hold1
     · rw [updAtSelf]
       show ((u.ctl 2).atJoin (elaborateText p_preempt)).rel r = false
-      rw [haj2.2.2.1 r]
+      rw [haj2.2.2.2.1 r]
       exact holdr.2.2.1
     · rw [updAtSelf]
       show ((u.ctl 2).atJoin (elaborateText p_preempt)).cap r = noCap
-      rw [haj2.2.2.2.1 r]
+      rw [haj2.2.2.2.2.1 r]
       exact holdr.2.2.2.1
     · rw [updAtSelf]
       show ((u.ctl 2).atJoin (elaborateText p_preempt)).msg r = none
