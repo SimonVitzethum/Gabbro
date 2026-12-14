@@ -19,7 +19,7 @@ low RAM, reused until the next language change.
   GitHub (100 MB file limit, ~5 GB advice): use an own server, a local bare repository, or git-annex/LFS with own storage. Keep the
   submodule WITHOUT history (every language version a fresh repository, the main repo holds only its id), otherwise every
   regeneration adds another 30 GiB to history.
-- The manifest carries the hash of the Lean model in `core/` (syntax and `Akzeptiert`): a changed language makes the
+- The manifest carries the hash of the Lean model in `core/` (syntax and `accepts`): a changed language makes the
   corpus stale.
 - Stored are G terms, not source text, until a G-to-source printer exists (measurement needs source text, not G terms).
 - This leaves the rule "no regenerable generated files in the repo" in place, because generating is expensive; the
@@ -33,7 +33,7 @@ low RAM, reused until the next language change.
 **Design A, not B.** `async fn` is sugar, a VERIFIED transformation into a state machine (a record with a state field and the locals
 that live across a `.await`, plus a `poll` function with `match` over the state), built only from existing forms (sums, `match`,
 tables, atomics). Machine G stays untouched (layer approach, as for the interrupt mask and the
-reader/writer lock). Option B (a suspension step in machine G) is NOT chosen: a saved `GRest` is not a finite data value in memory, so
+reader/writer lock). Option B (a suspension step in the model) is NOT chosen: a saved `GRest` is not a finite data value in memory, so
 a future would have to encode it, which is the transformation of A, and B changes the goal.
 
 **To prove in Lean:**
