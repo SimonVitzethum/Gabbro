@@ -31,9 +31,10 @@ theorem act_branch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   have hs : pBigS[0]? = some (.const (.num 5) 1) := by
     rw [pBigS_branch (show (0 : Nat) < 4 by omega)]
     rfl
-  have hi : (M.code p_big).instr 3 = some (.const 5 1) := by
+  have hi : (elaborateText p_big).instr 3 = some (.const 5 1) := by
     have hh := pBig_instr_at hM hs
-    simpa only [elaborateStmt, elaborateOperand] using hh
+    simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
+    exact hh
   rw [hi] at hinstr
   simp only [Option.some.injEq] at hinstr
   subst hinstr
@@ -267,9 +268,10 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   have hs : pBigS[1]? = some (.branch (.num 5) 6) := by
     rw [pBigS_branch (show (1 : Nat) < 4 by omega)]
     simp only [pBigBranchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (M.code p_big).instr 4 = some (.branch 5 6) := by
+  have hi : (elaborateText p_big).instr 4 = some (.branch 5 6) := by
     have hh := pBig_instr_at hM hs
-    simpa only [elaborateStmt, elaborateOperand] using hh
+    simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
+    exact hh
   rw [hi] at hinstr
   simp only [Option.some.injEq] at hinstr
   subst hinstr
