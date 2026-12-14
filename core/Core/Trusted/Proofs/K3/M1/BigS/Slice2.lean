@@ -276,38 +276,31 @@ theorem big_slice_share (k : Nat) (hk : k < 19) :
     bigAssertSegT_length, bigSwitchSegT_length, bigAuthSegT_length, bigTailSegT_length, eoff] <;>
     omega
 
+/-- The slice of a middle list in an append chain: the entry `off + k` of `pre ++ seg ++ post`
+    is entry `k` of `seg`, when `pre` has length `off`. -/
+theorem big_slice_of_pre {pre seg post : List (S.SInstr × Option S.SOp)} {off : Nat}
+    (hpre : pre.length = off) {k : Nat} (hk : k < seg.length) :
+    (pre ++ seg ++ post)[off + k]? = seg[k]? := by
+  erw [List.getElem?_append_right (l₁ := pre) (by omega),
+    List.getElem?_append_left (l₁ := seg) (by omega)]
+  congr 1
+  omega
+
 /-- Slice of the `CtEq` segment. -/
 theorem big_slice_ctEq (k : Nat) (hk : k < 65) :
     bigTemplate[bigOffCtEq + k]? = (bigCtEqSegT bigOffCtEq)[k]? := by
-  have eoff : bigOffCtEq = 248 := rfl
-  simp only [bigTemplate]
-  erw [List.getElem?_append_right (l₁ := bigBranchSegT bigOffBranch),
-    List.getElem?_append_right (l₁ := bigAllocFreeSegT bigOffAllocFree1),
-    List.getElem?_append_right (l₁ := bigAllocFailSegT bigOffAllocFail),
-    List.getElem?_append_right (l₁ := bigAccessSegT bigOffAccess),
-    List.getElem?_append_right (l₁ := bigSwapSegT bigOffSwap),
-    List.getElem?_append_right (l₁ := bigAllocFreeSegT bigOffAllocFree2),
-    List.getElem?_append_right (l₁ := bigQuarantineSegT bigOffQuarantine),
-    List.getElem?_append_right (l₁ := bigEraseSegT bigOffErase),
-    List.getElem?_append_right (l₁ := bigPersistSegT bigOffPersist),
-    List.getElem?_append_right (l₁ := bigProtectSegT bigOffProtect),
-    List.getElem?_append_right (l₁ := bigRevokeSegT bigOffRevoke),
-    List.getElem?_append_right (l₁ := bigGrantSegT bigOffGrant),
-    List.getElem?_append_right (l₁ := bigShareSegT bigOffShare),
-    List.getElem?_append_left (l₁ := bigCtEqSegT bigOffCtEq)]
-  · congr 1 <;> simp only [bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
-      bigAccessSegT_length, bigSwapSegT_length, bigQuarantineSegT_length, bigEraseSegT_length,
-      bigPersistSegT_length, bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
-      bigShareSegT_length, bigCtEqSegT_length, bigReleasedSegT_length, bigHashSegT_length,
-      bigMacSegT_length, bigFenceSegT_length, bigLockSegT_length, bigMarkSegT_length,
-      bigAssertSegT_length, bigSwitchSegT_length, bigAuthSegT_length, bigTailSegT_length, eoff] <;>
-      omega
-  all_goals simp only [bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
-    bigAccessSegT_length, bigSwapSegT_length, bigQuarantineSegT_length, bigEraseSegT_length,
-    bigPersistSegT_length, bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
-    bigShareSegT_length, bigCtEqSegT_length, bigReleasedSegT_length, bigHashSegT_length,
-    bigMacSegT_length, bigFenceSegT_length, bigLockSegT_length, bigMarkSegT_length,
-    bigAssertSegT_length, bigSwitchSegT_length, bigAuthSegT_length, bigTailSegT_length, eoff] <;>
-    omega
+  have hpre : (bigBranchSegT bigOffBranch ++ bigAllocFreeSegT bigOffAllocFree1 ++
+      bigAllocFailSegT bigOffAllocFail ++ bigAccessSegT bigOffAccess ++
+      bigSwapSegT bigOffSwap ++ bigAllocFreeSegT bigOffAllocFree2 ++
+      bigQuarantineSegT bigOffQuarantine ++ bigEraseSegT bigOffErase ++
+      bigPersistSegT bigOffPersist ++ bigProtectSegT bigOffProtect ++
+      bigRevokeSegT bigOffRevoke ++ bigGrantSegT bigOffGrant ++
+      bigShareSegT bigOffShare).length = bigOffCtEq := by
+    simp only [List.length_append, bigBranchSegT_length, bigAllocFreeSegT_length,
+      bigAllocFailSegT_length, bigAccessSegT_length, bigSwapSegT_length,
+      bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
+      bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
+      bigShareSegT_length, bigOffCtEq]
+  exact big_slice_of_pre hpre (by rw [bigCtEqSegT_length]; exact hk)
 
 end Gabbro.Core.Goal.M1
