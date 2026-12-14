@@ -56,6 +56,13 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
     (hpcge : (u.ctl 0).pc ≤ (l0.next).pc)
     (hcells : ∀ b, (Step.apply u.ref st).cells b = upd u.ref.cells (l0.cap k).loc
       ((u.ref.cells (l0.cap k).loc).map fun cell => { cell with state := .quarantined }) b)
+    (hfstarted : (Step.apply u.ref st).started = u.ref.started)
+    (hfstartDom : (Step.apply u.ref st).startDom = u.ref.startDom)
+    (hfdur : (Step.apply u.ref st).durRegion = u.ref.durRegion)
+    (hfnonces : (Step.apply u.ref st).noncesSeen = u.ref.noncesSeen)
+    (hfkeysU : (Step.apply u.ref st).keysUsed = u.ref.keysUsed)
+    (hfkeysO : (Step.apply u.ref st).keysOnce = u.ref.keysOnce)
+    (hfreceived : (Step.apply u.ref st).received = u.ref.received)
     (hlive : ∃ c0, u.ref.cells (l0.cap k).loc = some c0 ∧ c0.state = .live)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref st) (.tick c d rd),
       upd u.ctl c (l0.next), upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
@@ -107,11 +114,24 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
     · refine ⟨c0, ?_, hgen⟩
       rw [hcells, updAtOther _ _ hx1]
       exact hc0
-  refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, ?_, ?_, hu.durRegion, ?_, ?_,
-    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
-    ?_, hKeysOS, hTicket, hu.received, ?_⟩
-  · intro c'
+  have hstartedT : ∀ c', (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).started c' =
+      decide (c' = 0) := by
+    intro c'
+    show (Step.apply u.ref st).started c' = decide (c' = 0)
+    rw [hfstarted]
     exact hu.started c'
+  have hstartDomT : ∀ c', (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).startDom c' = 0 := by
+    intro c'
+    show (Step.apply u.ref st).startDom c' = 0
+    rw [hfstartDom]
+    exact hu.startDom c'
+  have hdurT : (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).durRegion = none := by
+    show (Step.apply u.ref st).durRegion = none
+    rw [hfdur]
+    exact hu.durRegion
+  refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS,
+    ?_, hKeysOS, hTicket, ?_, ?_⟩
   · intro b cell hb
     have hb' : (Step.apply u.ref st).cells b = some cell := hb
     rw [hcells] at hb'
@@ -202,11 +222,21 @@ theorem inv_stateStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} 
     · simp only [updAtOther _ _ hc']
       exact hu.rel.1 c' r hr6
   · intro x hx
-    exact hweakN x hx
+    have hx' : x ∈ (Step.apply u.ref st).noncesSeen := hx
+    rw [hfnonces] at hx'
+    exact hweakN x hx'
   · intro x hx
-    exact hweakKU x hx
+    have hx' : x ∈ (Step.apply u.ref st).keysUsed := hx
+    rw [hfkeysU] at hx'
+    exact hweakKU x hx'
   · intro x hx
-    exact hweakKO x hx
+    have hx' : x ∈ (Step.apply u.ref st).keysOnce := hx
+    rw [hfkeysO] at hx'
+    exact hweakKO x hx'
+  · intro p hp
+    have hp' : p ∈ (Step.apply u.ref st).received := hp
+    rw [hfreceived] at hp'
+    exact hu.received p hp'
   · intro m hm
     apply hu.msgFacts m
     rw [hl0] at hm
