@@ -138,7 +138,7 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
               (unitPredS (M0.simage p0) os hw 0) s
               ([some (SEv.call 0 ncall args rr ps,
                 S.touchedWords (M0.simage p0) os s (SEv.call 0 ncall args rr ps))] : List (Option (labS os hw))) u 1 :=
-            unitPath_append_stepS (IdealRun.UnitPath.nil s) ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩)
+            unitPath_append_stepS (IdealRun.UnitPath.nil (M := implS (M0.simage p0) os hw) s) ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩)
           obtain ⟨obs', hrun', hobs', hinv'⟩ := s_seg_auxS hos hhw ihmain ms hup0
             (le_refl 1) (by simp only [List.length_cons, List.length_nil]; omega)
             hu ⟨t', ht', by omega⟩ hout_tail
