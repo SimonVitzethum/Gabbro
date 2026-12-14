@@ -383,21 +383,21 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         rw [htr0] at ha
         cases ha
       · obtain ⟨s, -, -, hdrain, -⟩ := h
-        obtain ⟨-, -, -, -, -, -, -, -, -, -, hsd, -, -, -⟩ := hdrain
+        obtain ⟨-, -, -, -, -, -, -, -, -, -, -, hsd, -, -, -⟩ := hdrain
         omega
-      · obtain ⟨-, -, hacc0, -⟩ := h
+      · obtain ⟨a, b, hacc0, -⟩ := h
         simp only [S.STrace.access, htr0, ↓reduceCtorEq] at hacc0
-      · obtain ⟨-, -, -, -, -, hstarts, -, -⟩ := h
+      · obtain ⟨k, t, th, -, -, -, hstarts, -, -⟩ := h
         obtain ⟨-, -, -, -, -, -, hi, -, -⟩ := hstarts
         rw [htr0] at hi
         cases hi
-      · obtain ⟨-, -, -, -, hends, -, -, -, -, -, -⟩ := h
+      · obtain ⟨t, th, th', c, hends, -, -, -, -, -, -⟩ := h
         rcases hends with ⟨- , -, -, -, -, -, hi, -, -⟩ | ⟨-, -, hi, -, -⟩
         · rw [htr0] at hi
           cases hi
         · rw [htr0] at hi
           cases hi
-      · obtain ⟨-, hstops, -⟩ := h
+      · obtain ⟨t, hstops, -⟩ := h
         obtain ⟨-, -, -, -, -, -, -, hi, -, -, -, -, -⟩ := hstops
         rw [htr1] at hi
         cases hi
