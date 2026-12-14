@@ -73,6 +73,10 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       cases hrnd : randomDraw (Decl.ofText p_ends) (A h).1 with
       | none =>
         have hrnext : Reached (M.decl p_ends) (M.init p_ends) A (h ++ [A h]) := by
+          have hd0 : Drawable ((randomDraw (M.decl p_ends) (A h).1).map (fun r => r.2.2)) 0 := by
+            intro ws hw'
+            simp only [CodeModel.decl, hrnd, Option.map_none] at hw'
+            cases hw'
           have hst := ReachedG.step 0 hd0 hr
           simp only [CodeModel.decl, hrnd, Option.map_none, withDraw] at hst
           exact hst
@@ -290,7 +294,12 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
         have hrndM : randomDraw (M.decl p_ends) (A h).1 = some (c, m, [1, 1]) := by
           rw [← hws]
           exact hrnd
-        exact ends_expOf_le_draw hE hf hc hValid hOnce ih hr hby hA1 hmq hrndM d hd
+        have hd0 : Drawable ((randomDraw (M.decl p_ends) (A h).1).map (fun r => r.2.2)) 0 := by
+          intro ws' hw'
+          simp only [hrndM, Option.map_some, Option.some.injEq] at hw'
+          subst hw'
+          exact ⟨Nat.zero_lt_two, Nat.zero_lt_one⟩
+        exact ends_expOf_le_draw hE hf hc hValid hOnce ih hr hby hA1 hmq hrndM 0 hd0
 open Classical in
 /-- The probabilistic guarantees of `p_ends`. -/
 theorem k3m1_ends_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateText)
