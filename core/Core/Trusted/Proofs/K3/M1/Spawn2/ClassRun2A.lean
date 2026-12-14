@@ -154,7 +154,7 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
         h.touch (u.uarch (h.timingCell (u.ref.dom 2))) (.jump 8)
         (touchOf (u.ctl 2) ({ ((u.ctl 2).atJoin (elaborateText p_preempt))
           with pc := 8 }) (.jump 8)), by
-        simp only [visibleTo, Instr.readsArrival], hpc⟩)))))))
+        simp only [visibleTo, Instr.readsArrival], hpc⟩))))))))
 
 /-- The environment steps at `p_preempt` keep the invariant, are classified, and emit
     allowed steps. -/
@@ -177,7 +177,7 @@ theorem pm_env_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : PmInv u) 
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
   · refine ⟨⟨pmRefInv_writeBack href l, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d,
       hpcOther, hctlInv⟩, ?_, ?_⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))))))
     · exact pm_allowed_emit (u := u)
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))))
 
