@@ -381,7 +381,8 @@ def CodeFinal (decl : Decl) (u : CSys) : Prop :=
     was ever shared, and every step that synchronises, talks to the outside, passes authority, starts
     or ends a context or makes memory durable. A plain access to a cell only its context holds, the
     creation and the release of such a cell, the erasure, quarantining, revoking or protecting of such
-    a cell, a cryptographic step and the check of a clause are private. -/
+    a cell, a cryptographic step on cells only its context holds and the check of a clause are
+    private. -/
 def visibleTo (s : State) : Option Step → Bool
   | none => false
   | some (.access _ cap ev _ _) =>
@@ -395,7 +396,8 @@ def visibleTo (s : State) : Option Step → Bool
   | some (.protect _ via) => s.sharedCells.contains via.loc
   | some (.wrap _ _ dest) => s.sharedCells.contains dest
   | some (.ctEq _ a b _) => s.sharedCells.contains a.loc || s.sharedCells.contains b.loc
-  | some (.crypto ..) => false
+  | some (.crypto _ key nonce ..) =>
+      s.sharedCells.contains key.loc || (match nonce with | some l => s.sharedCells.contains l | none => false)
   | some (.clause ..) => false
   | some (.tick ..) => false
   | some (.touch ..) => false

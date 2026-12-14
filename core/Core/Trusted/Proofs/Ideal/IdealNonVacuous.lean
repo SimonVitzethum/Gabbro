@@ -3,10 +3,10 @@ module
 public import Core.Trusted.Proofs.Ideal.IdealSound
 
 /-
-  The ideal run is not degenerate. A machine with one visible step refines it. A machine with a race does
-  not: context 0 shows `a` and then sets `x` silently, context 1 shows the value of `x`; the implementation
-  can show `a` followed by the old value, which no ideal run shows, because the ideal run takes the unit of
-  context 0 (its visible step and the silent step after it) indivisibly.
+  The ideal run is not degenerate. A machine with one visible step refines it. The race machine shows why
+  a split unit may not hide a shared effect: context 0 shows `a` and then sets `x` silently, context 1
+  shows the value of `x`; the run showing `a` followed by the old value is no ideal run, and the race
+  machine does not refine the ideal run (`race_no_stale` and `race_not_refines` in `RacePaths`).
 -/
 
 @[expose] public section
@@ -80,6 +80,10 @@ abbrev race : Impl where
   actor _ l := raceActor l
   visible l := l.isSome
   error _ := false
+  touches l a := match l with
+    | none => a == 0
+    | some (.b v) => a == 0
+    | some .a => false
 
 /-- The race machine is lawful: its equivalence is equality and it never forces or ends. -/
 theorem race_lawful : race.Lawful := by
@@ -196,46 +200,5 @@ theorem race_istep_done {k o u} (h : IStep race k ((1, 2, 0) : Nat × Nat × Nat
 /-- No step of the race machine forces a context out or ends every context. -/
 theorem race_noRelease : ∀ a l b, race.step a l b → race.forces l = none ∧ race.endsAll l = false :=
   fun _ _ _ _ => ⟨rfl, rfl⟩
-
-/-- No ideal run of the race machine shows `a` followed by the old value of `x`. -/
-theorem race_no_stale {E : Nat → Prop} (hE : ∀ c, ¬ E c) {t obs} (h : IRun race E [] ((0, 0, 0) : Nat × Nat × Nat) obs t)
-    (hv : obs.filter race.visible = [some .a, some (.b 0)]) : False := by
-  rcases IRun.inv h with ⟨_, rfl, _⟩ | ⟨k, u, o, os, rfl, hs, _, rest⟩ | ⟨c, ls, u, os, _, _, rest⟩
-  · cases hv
-  · rcases race_istep rfl hs with ⟨rfl, rfl⟩ | ⟨rfl, _⟩
-    · rw [List.filter_append] at hv
-      change some .a :: os.filter race.visible = [some .a, some (.b 0)] at hv
-      injection hv with _ hv2
-      rcases IRun.inv rest with ⟨_, rfl, _⟩ | ⟨k2, u2, o2, os2, rfl, hs2, _, _⟩ | ⟨c2, ls2, u2, os2, _, _, rest2⟩
-      · cases hv2
-      · have ho := race_istep_done hs2
-        subst ho
-        rw [List.filter_append] at hv2
-        change some (.b 1) :: os2.filter race.visible = [some (.b 0)] at hv2
-        injection hv2 with h5
-        injection h5 with h6
-        injection h6 with h7
-        cases h7
-      · exact absurd (IRun.susp_nil hE race_noRelease rest2) (List.cons_ne_nil _ _)
-    · rw [List.filter_append] at hv
-      change some (.b 0) :: os.filter race.visible = [some .a, some (.b 0)] at hv
-      injection hv with h1
-      injection h1 with h2
-      cases h2
-  · exact absurd (IRun.susp_nil hE race_noRelease rest) (List.cons_ne_nil _ _)
-
-theorem race_not_refines : ¬ RefinesIdeal race ((0, 0, 0) : Nat × Nat × Nat) := by
-  intro h
-  have hp : Path race (fun _ _ => True) ((0, 0, 0) : Nat × Nat × Nat)
-      [some .a, some (.b 0), none] ((1, 2, 1) : Nat × Nat × Nat) :=
-    .cons (Or.inl ⟨rfl, rfl, rfl⟩) ⟨⟩ (.cons (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)) ⟨⟩
-      (.cons (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)) ⟨⟩ (.nil _)))
-  have hdone : ∀ c, Done race c ((1, 2, 1) : Nat × Nat × Nat) := by
-    intro c l u hs _
-    rcases hs with ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩ <;> cases h1
-  obtain ⟨t, obs, ht, heq, hh⟩ := h.2 _ _ hp
-  subst heq
-  exact race_no_stale (fun c hc => hc (hdone c)) ht ((Hoist.visible hh).trans rfl)
-
 
 end Gabbro.Core.IdealRun
