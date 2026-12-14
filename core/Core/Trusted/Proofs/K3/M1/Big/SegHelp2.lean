@@ -37,7 +37,7 @@ theorem inv_cryptoStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {d cell w
   obtain ⟨⟨-, cellk, hcellk, hlivek, hgenk⟩, -, cellk2, hcellk2, hkindk, hpurpk, hsizek⟩ := hcapkey
   obtain ⟨husableN, -, celln, hcelln, hkindn, -, hsizen⟩ := hcapnonce
   have hcellkk : cellk2 = cellk := Option.some.inj (hcellk2.symm.trans hcellk)
-  subst hcellkk
+  rw [hcellkk] at hcellk2 hkindk hpurpk hsizek
   have hfresh : (((l0.cap 1).loc, (l0.cap 1).gen), u.ref.word ((l0.cap 2).loc)) ∉
       u.ref.noncesSeen := by
     intro hmem
@@ -99,10 +99,6 @@ theorem inv_cryptoStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {d cell w
       exact hu.rel.1 0 r hr6
     · simp only [updAtOther _ _ hc']
       exact hu.rel.1 c' r hr6
-  · intro m hm
-    apply hu.msgFacts m
-    rw [hl0] at hm
-    exact hm
   · intro x hx
     have hx' : x ∈ (((l0.cap 1).loc, (l0.cap 1).gen), u.ref.word ((l0.cap 2).loc)) ::
         u.ref.noncesSeen := hx
@@ -122,6 +118,10 @@ theorem inv_cryptoStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {d cell w
         exact hcellk
       · rw [hcapEq 1, hgenk]
     · exact hu.keysUsedWeak x hxold
+  · intro m hm
+    apply hu.msgFacts m
+    rw [hl0] at hm
+    exact hm
   · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))))
     refine ⟨l0.cap 1, (l0.cap 2).loc, 3, none, d, cellk, celln, (u.ctl 0).cap 2, rfl, rfl, rfl,
@@ -163,9 +163,9 @@ theorem inv_freeStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k d0 d cel
     intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.noncesWeak x hx
     by_cases hx1 : x.1.1 = (l0.cap k).loc
-    · refine ⟨{ c0 with state := .freed }, ?_, hgen⟩
+    · rw [hx1] at hc0
+      refine ⟨{ c0 with state := .freed }, ?_, hgen⟩
       rw [hcells, hx1, updAtSelf, hc0]
-      rfl
     · refine ⟨c0, ?_, hgen⟩
       rw [hcells, updAtOther _ _ hx1]
       exact hc0
@@ -175,9 +175,9 @@ theorem inv_freeStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k d0 d cel
     intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.keysUsedWeak x hx
     by_cases hx1 : x.1 = (l0.cap k).loc
-    · refine ⟨{ c0 with state := .freed }, ?_, hgen⟩
+    · rw [hx1] at hc0
+      refine ⟨{ c0 with state := .freed }, ?_, hgen⟩
       rw [hcells, hx1, updAtSelf, hc0]
-      rfl
     · refine ⟨c0, ?_, hgen⟩
       rw [hcells, updAtOther _ _ hx1]
       exact hc0
@@ -187,9 +187,9 @@ theorem inv_freeStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k d0 d cel
     intro x hx
     obtain ⟨c0, hc0, hgen⟩ := hu.keysOnceWeak x hx
     by_cases hx1 : x.1 = (l0.cap k).loc
-    · refine ⟨{ c0 with state := .freed }, ?_, hgen⟩
+    · rw [hx1] at hc0
+      refine ⟨{ c0 with state := .freed }, ?_, hgen⟩
       rw [hcells, hx1, updAtSelf, hc0]
-      rfl
     · refine ⟨c0, ?_, hgen⟩
       rw [hcells, updAtOther _ _ hx1]
       exact hc0
