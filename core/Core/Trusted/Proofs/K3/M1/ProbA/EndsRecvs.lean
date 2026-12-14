@@ -206,6 +206,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                   simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                     Bool.false_eq_true, add_zero]
                   rw [ih]
+                  congr 1
               | noise cell w =>
                 cases hCStep with
                 | noise hfin htouches =>
@@ -213,6 +214,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                   simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                     Bool.false_eq_true, add_zero]
                   rw [ih]
+                  congr 1
               | glitch c pc r' v cap =>
                 cases hCStep with
                 | glitch hfin hcpu hout hstarted hended =>
