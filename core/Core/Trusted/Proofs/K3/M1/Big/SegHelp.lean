@@ -88,7 +88,7 @@ def PBigPhase (u : CSys) : Prop :=
 /-- The phase bundle of an invariant state. -/
 theorem pBigPhase_of_inv {u : CSys} (hu : PBigInv u) : PBigPhase u :=
   ⟨hu.ended, hu.pcRange, hu.dom, hu.reg0.1, hu.reg0.2.1, hu.reg0.2.2,
-    hu.regVals.1, hu.regVals.2.1, hu.regVals.2.2.1, hu.regVals.2.2.2,
+    ⟨hu.regVals.1, hu.regVals.2.1, hu.regVals.2.2.1⟩, hu.regVals.2.2.2,
     hu.capLive1.1, hu.capLive1.2.1, hu.capLive1.2.2.1, hu.capLive1.2.2.2.1,
     hu.capLive1.2.2.2.2, hu.capDistinct, hu.content, hu.marked, hu.askedCount, hu.rel.2,
     hu.noncesStrict, hu.keysUsedStrict, hu.keysOnceStrict, hu.ticketLocks, hu.support⟩
