@@ -11,9 +11,11 @@ open Gabbro.Core.Axiomatic
 
 /-!
   Code and declaration facts for `p_mem` (assignment K3-W2): the body elaborates at
-  addresses `0` to `7` to `const 0 512; alloc 1 0 0 0 0; const 2 7; store 1 0 2 sc;
-  load 3 1 0 sc; arith add 3 3 2; send 0 0 0 0; jump 6`, every context enters at `0`,
-  no device is declared, and the declarations are those of an empty header.
+  addresses `0` to `8` to `const 0 512; alloc 1 0 0 0 0; const 2 7;
+  const 4 0; store 1 4 2 sc; load 3 1 4 sc; arith add 3 3 2; send 0 0 0 0; jump 7`,
+  every context enters at `0`, no device is declared, and the declarations are those
+  of an empty header. The offset register `4` holds `0`, so store and load stay
+  inside the 512-word cell (register `0` holds the size).
 -/
 
 /-- The facts about a code model at `p_mem` that the A/B legs read. -/
@@ -24,21 +26,23 @@ structure MemFacts (M : CodeModel) (txt : String) (base : Nat) : Prop where
   instrAlloc : (M.code txt).instr (base + 1) =
     some (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)
   instrConst2 : (M.code txt).instr (base + 2) = some (.const 2 7)
-  instrStore : (M.code txt).instr (base + 3) = some (.store 1 0 2 .sc 0 0 none)
-  instrLoad : (M.code txt).instr (base + 4) = some (.load 3 1 0 .sc 0 0)
-  instrArith : (M.code txt).instr (base + 5) = some (.arith .add 3 3 2)
-  instrSend : (M.code txt).instr (base + 6) = some (.send 0 0 0 0 false none)
-  instrJump : (M.code txt).instr (base + 7) = some (.jump (base + 6))
+  instrConst4 : (M.code txt).instr (base + 3) = some (.const 4 0)
+  instrStore : (M.code txt).instr (base + 4) = some (.store 1 4 2 .sc 0 0 none)
+  instrLoad : (M.code txt).instr (base + 5) = some (.load 3 1 4 .sc 0 0)
+  instrArith : (M.code txt).instr (base + 6) = some (.arith .add 3 3 2)
+  instrSend : (M.code txt).instr (base + 7) = some (.send 0 0 0 0 false none)
+  instrJump : (M.code txt).instr (base + 8) = some (.jump (base + 7))
   instrCases : ∀ pc i, (M.code txt).instr pc = some i →
     (pc = base ∧ i = .const 0 512) ∨
     (pc = base + 1 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
     (pc = base + 2 ∧ i = .const 2 7) ∨
-    (pc = base + 3 ∧ i = .store 1 0 2 .sc 0 0 none) ∨
-    (pc = base + 4 ∧ i = .load 3 1 0 .sc 0 0) ∨
-    (pc = base + 5 ∧ i = .arith .add 3 3 2) ∨
-    (pc = base + 6 ∧ i = .send 0 0 0 0 false none) ∨
-    (pc = base + 7 ∧ i = .jump (base + 6))
-  instrNoneAbove : ∀ pc, base + 8 ≤ pc → (M.code txt).instr pc = none
+    (pc = base + 3 ∧ i = .const 4 0) ∨
+    (pc = base + 4 ∧ i = .store 1 4 2 .sc 0 0 none) ∨
+    (pc = base + 5 ∧ i = .load 3 1 4 .sc 0 0) ∨
+    (pc = base + 6 ∧ i = .arith .add 3 3 2) ∨
+    (pc = base + 7 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = base + 8 ∧ i = .jump (base + 7))
+  instrNoneAbove : ∀ pc, base + 9 ≤ pc → (M.code txt).instr pc = none
   outsideF : ∀ c, (M.decl txt).outside c = false
   qlabelF : ∀ q, (M.decl txt).qlabel q = 0
   protocolF : ∀ ch, (M.decl txt).protocol ch = none
@@ -62,36 +66,37 @@ structure MemFacts (M : CodeModel) (txt : String) (base : Nat) : Prop where
   devicesF : devicesOfText txt = []
   rowsFF : ∀ h, M.rowsHold txt h → h.faults = false ∧ h.cpuFaults = false
 
-/-- Every instruction of `p_mem` is one of its eight body forms. -/
+/-- Every instruction of `p_mem` is one of its nine body forms. -/
 theorem mem_elaborate_instr_cases {pc : Nat} {i : Instr}
     (hi : (elaborateText p_mem).instr pc = some i) :
     (pc = 0 ∧ i = .const 0 512) ∨
     (pc = 1 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
     (pc = 2 ∧ i = .const 2 7) ∨
-    (pc = 3 ∧ i = .store 1 0 2 .sc 0 0 none) ∨
-    (pc = 4 ∧ i = .load 3 1 0 .sc 0 0) ∨
-    (pc = 5 ∧ i = .arith .add 3 3 2) ∨
-    (pc = 6 ∧ i = .send 0 0 0 0 false none) ∨
-    (pc = 7 ∧ i = .jump 6) := by
+    (pc = 3 ∧ i = .const 4 0) ∨
+    (pc = 4 ∧ i = .store 1 4 2 .sc 0 0 none) ∨
+    (pc = 5 ∧ i = .load 3 1 4 .sc 0 0) ∨
+    (pc = 6 ∧ i = .arith .add 3 3 2) ∨
+    (pc = 7 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = 8 ∧ i = .jump 7) := by
   have hpcases : pc = 0 ∨ pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨
-      pc = 7 := by
+      pc = 7 ∨ pc = 8 := by
     by_contra hcon
     push_neg at hcon
     have hnone : (elaborateText p_mem).instr pc = none := by
       have hplaced := placed_printTextOf (ds := pMemD) (ss := pMemS)
         pMem_textOk pMem_ne
-      have hplen : (placed p_mem).length = 8 := by
-        show (placed (printTextOf pMemD pMemS)).length = 8
+      have hplen : (placed p_mem).length = 9 := by
+        show (placed (printTextOf pMemD pMemS)).length = 9
         rw [hplaced]
         simp only [pMemD, pMemS, List.length_map, List.length_range,
           List.length_cons, List.length_nil]
-      have hpc8 : 8 ≤ pc := by omega
+      have hpc8 : 9 ≤ pc := by omega
       simp only [elaborateText]
       rw [List.getElem?_eq_none_iff.mpr (by omega)]
       rfl
     rw [hnone] at hi
     cases hi
-  rcases hpcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hpcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · have h := pMem_code 0 (.const (.num 0) 512) rfl
     simp only [pMemD, List.length_nil, Nat.add_zero, elaborateStmt, elaborateOperand]
       at h
@@ -104,38 +109,43 @@ theorem mem_elaborate_instr_cases {pc : Nat} {i : Instr}
     simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
       at h
     exact Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩))
-  · have h := pMem_code 3 (.store (.num 1) (.num 0) (.num 2) .sc 0 0 none) rfl
+  · have h := pMem_code 3 (.const (.num 4) 0) rfl
+    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+    at h
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)))
+  · have h := pMem_code 4 (.store (.num 1) (.num 4) (.num 2) .sc 0 0 none) rfl
     simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add,
       Option.map_none] at h
-    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)))
-  · have h := pMem_code 4 (.load (.num 3) (.num 1) (.num 0) .sc 0 0) rfl
-    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
-      at h
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
       Option.some.inj (hi.symm.trans h)⟩))))
-  · have h := pMem_code 5 (.arith .add (.num 3) (.num 3) (.num 2)) rfl
+  · have h := pMem_code 5 (.load (.num 3) (.num 1) (.num 4) .sc 0 0) rfl
     simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
-      at h
+    at h
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
       Option.some.inj (hi.symm.trans h)⟩)))))
-  · have h := pMem_code 6 (.send (.num 0) (.num 0) 0 0 false none) rfl
-    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add,
-      Option.map_none] at h
+  · have h := pMem_code 6 (.arith .add (.num 3) (.num 3) (.num 2)) rfl
+    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+    at h
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
       Option.some.inj (hi.symm.trans h)⟩))))))
-  · have h := pMem_code 7 (.jump 6) rfl
+  · have h := pMem_code 7 (.send (.num 0) (.num 0) 0 0 false none) rfl
+    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add,
+      Option.map_none] at h
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
+      Option.some.inj (hi.symm.trans h)⟩)))))))
+  · have h := pMem_code 8 (.jump 7) rfl
     simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
-      at h
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl,
-      Option.some.inj (hi.symm.trans h)⟩))))))
+    at h
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl,
+      Option.some.inj (hi.symm.trans h)⟩)))))))
 
-/-- No instruction of `p_mem` stands at or above `8`. -/
-theorem mem_elaborate_instr_none_above {pc : Nat} (hpc : 8 ≤ pc) :
+/-- No instruction of `p_mem` stands at or above `9`. -/
+theorem mem_elaborate_instr_none_above {pc : Nat} (hpc : 9 ≤ pc) :
     (elaborateText p_mem).instr pc = none := by
   have hplaced := placed_printTextOf (ds := pMemD) (ss := pMemS)
     pMem_textOk pMem_ne
-  have hplen : (placed p_mem).length = 8 := by
-    show (placed (printTextOf pMemD pMemS)).length = 8
+  have hplen : (placed p_mem).length = 9 := by
+    show (placed (printTextOf pMemD pMemS)).length = 9
     rw [hplaced]
     simp only [pMemD, pMemS, List.length_map, List.length_range, List.length_cons,
       List.length_nil]
@@ -161,11 +171,12 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
       (pc = 0 ∧ i = .const 0 512) ∨
       (pc = 1 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
       (pc = 2 ∧ i = .const 2 7) ∨
-      (pc = 3 ∧ i = .store 1 0 2 .sc 0 0 none) ∨
-      (pc = 4 ∧ i = .load 3 1 0 .sc 0 0) ∨
-      (pc = 5 ∧ i = .arith .add 3 3 2) ∨
-      (pc = 6 ∧ i = .send 0 0 0 0 false none) ∨
-      (pc = 7 ∧ i = .jump 6) :=
+      (pc = 3 ∧ i = .const 4 0) ∨
+      (pc = 4 ∧ i = .store 1 4 2 .sc 0 0 none) ∨
+      (pc = 5 ∧ i = .load 3 1 4 .sc 0 0) ∨
+      (pc = 6 ∧ i = .arith .add 3 3 2) ∨
+      (pc = 7 ∧ i = .send 0 0 0 0 false none) ∨
+      (pc = 8 ∧ i = .jump 7) :=
     fun pc i hi => mem_elaborate_instr_cases hi
   have hrows : M.rowsOf p_mem = [7, 3] := by
     have hno : ¬ ((∃ pc r k d pu, (M.code p_mem).instr pc = some (.mac r k d pu)) ∨
@@ -178,13 +189,13 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
       rw [hcode]
       rintro (⟨pc, r, k, d, pu, hi⟩ | ⟨pc, k, n, pu, al, hi⟩ | ⟨pc, k, d, hi⟩ |
         ⟨pc, k, sz, lb, pu, ly, ex, hi⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hi⟩) <;>
-        rcases hcases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
-          ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
+        rcases hcases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
+          ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
     have hnoct : ¬ ∃ pc r a b, (M.code p_mem).instr pc = some (.ctEq r a b) := by
       rw [hcode]
       rintro ⟨pc, r, a, b, hi⟩
-      rcases hcases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
-        ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
+      rcases hcases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
+        ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
     have hblind : ((S.osCatalogue (osOfText p_mem)).map fun c => c.io.blind).getD
         false = false := by
       rw [pMem_text.2.2.1]
@@ -206,31 +217,35 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
     have h := pMem_code 2 (.const (.num 2) 7) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
-  have hi3 : (elaborateText p_mem).instr 3 = some (.store 1 0 2 .sc 0 0 none) := by
-    have h := pMem_code 3 (.store (.num 1) (.num 0) (.num 2) .sc 0 0 none) rfl
-    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand,
-      Option.map_none] using h
-  have hi4 : (elaborateText p_mem).instr 4 = some (.load 3 1 0 .sc 0 0) := by
-    have h := pMem_code 4 (.load (.num 3) (.num 1) (.num 0) .sc 0 0) rfl
+  have hi3 : (elaborateText p_mem).instr 3 = some (.const 4 0) := by
+    have h := pMem_code 3 (.const (.num 4) 0) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
-  have hi5 : (elaborateText p_mem).instr 5 = some (.arith .add 3 3 2) := by
-    have h := pMem_code 5 (.arith .add (.num 3) (.num 3) (.num 2)) rfl
-    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
-      using h
-  have hi6 : (elaborateText p_mem).instr 6 = some (.send 0 0 0 0 false none) := by
-    have h := pMem_code 6 (.send (.num 0) (.num 0) 0 0 false none) rfl
+  have hi4 : (elaborateText p_mem).instr 4 = some (.store 1 4 2 .sc 0 0 none) := by
+    have h := pMem_code 4 (.store (.num 1) (.num 4) (.num 2) .sc 0 0 none) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand,
       Option.map_none] using h
-  have hi7 : (elaborateText p_mem).instr 7 = some (.jump 6) := by
-    have h := pMem_code 7 (.jump 6) rfl
+  have hi5 : (elaborateText p_mem).instr 5 = some (.load 3 1 4 .sc 0 0) := by
+    have h := pMem_code 5 (.load (.num 3) (.num 1) (.num 4) .sc 0 0) rfl
+    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+      using h
+  have hi6 : (elaborateText p_mem).instr 6 = some (.arith .add 3 3 2) := by
+    have h := pMem_code 6 (.arith .add (.num 3) (.num 3) (.num 2)) rfl
+    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+      using h
+  have hi7 : (elaborateText p_mem).instr 7 = some (.send 0 0 0 0 false none) := by
+    have h := pMem_code 7 (.send (.num 0) (.num 0) 0 0 false none) rfl
+    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand,
+      Option.map_none] using h
+  have hi8 : (elaborateText p_mem).instr 8 = some (.jump 7) := by
+    have h := pMem_code 8 (.jump 7) rfl
     simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
       using h
   refine ⟨hcode, fun c => by rw [hcode]; exact hentry c, by rw [hcode]; exact hi0,
     by rw [hcode]; exact hi1, by rw [hcode]; exact hi2, by rw [hcode]; exact hi3,
     by rw [hcode]; exact hi4, by rw [hcode]; exact hi5, by rw [hcode]; exact hi6,
-    by rw [hcode]; exact hi7, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    by rw [hcode]; exact hi7, by rw [hcode]; exact hi8, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro pc i hi
     rw [hcode] at hi
     exact hcases pc i hi
