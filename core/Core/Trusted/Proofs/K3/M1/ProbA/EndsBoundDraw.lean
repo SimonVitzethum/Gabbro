@@ -71,6 +71,22 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
     · simp only [recvChoice] at hve1
       cases hve1
   subst hc0
+  have hendOfPc3 : ((lastState (M.init p_ends) h).ctl 0).pc = 3 →
+      (lastState (M.init p_ends) h).ref.ended 0 = false := by
+    intro h3
+    rcases hinv0'.2.2.2.2.2 with ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hend, -⟩ |
+      ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
+      ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
+      ⟨hpc, -, -, -, -⟩
+    · exact absurd (hpc.symm.trans h3) (by omega)
+    · exact hend
+    · exact absurd (hpc.symm.trans h3) (by omega)
+    · exact absurd (hpc.symm.trans h3) (by omega)
+    · exact absurd (hpc.symm.trans h3) (by omega)
+    · exact absurd (hpc.symm.trans h3) (by omega)
+    · exact absurd (hpc.symm.trans h3) (by omega)
+    · exact absurd (hpc.symm.trans h3) (by omega)
+    · exact absurd (hpc.symm.trans h3) (by omega)
   have hBh : ∀ dd : Nat, dd < 2 →
       endsBh hw (M.init p_ends)
         (h ++ [recvChoice (lastState (M.init p_ends) h) 0 { m with payload := dd }]) =
@@ -119,7 +135,8 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       exact hidx ▸ h1
     by_cases hpc3 : ((lastState (M.init p_ends) h).ctl 0).pc = 3
     · simp only [hpc3, if_true, endsBh, if_neg hnot, happend, hlast, endsB, hendEq, hpcEq,
-        hnewestEq, hendPred, ↓reduceIte, Bool.false_eq_true, Nat.cast_zero, Nat.cast_one]
+        hnewestEq, hendOfPc3 hpc3, ↓reduceIte, Bool.false_eq_true, Nat.cast_zero,
+        Nat.cast_one]
       interval_cases dd <;> simp only [↓reduceIte, Bool.false_eq_true, Nat.cast_zero, Nat.cast_one]
     · simp only [hpc3, if_false, endsBh, if_neg hnot, happend, hlast, endsB, hendEq, hpcEq,
         hmsgEq, hregEq, ↓reduceIte, Bool.false_eq_true]
@@ -132,16 +149,15 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       simp only [CodeModel.decl, hrndMap, Option.some.injEq] at hw'
       subst hw'
       interval_cases dd <;> exact ⟨by omega, Nat.zero_lt_one⟩
-    have hst := ReachedG.step (rnd := fun (_ : List Choice) (ch : Choice) =>
-      (randomDraw (M.decl p_ends) ch.1).map (fun r => r.2.2))
-      (fill := fun (hh : List Choice) (ch : Choice) (d : Nat) =>
-        withDraw (M.decl p_ends) (lastState (M.init p_ends) hh) ch d)
-      (A := A) dd hd_d hr
-    simp only [CodeModel.decl, hrndMap] at hst
-    rw [hchEq] at hst
+    have hst : Reached (M.decl p_ends) (M.init p_ends) A
+        (h ++ [match (randomDraw (M.decl p_ends) (A h).1).map (fun r => r.2.2) with
+          | some _ => withDraw (M.decl p_ends) (lastState (M.init p_ends) h) (A h) dd
+          | none => A h]) :=
+      ReachedG.step dd hd_d hr
+    simp only [CodeModel.decl, hrndMap, hchEq dd] at hst
     exact hst
   have hphase0 := hinv0'.2.2.2.2.2
-  rcases hphase0 with ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
+  rcases hphase0 with ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, -, -⟩ |
     ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
     ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩
   · -- pc `2`: both draws give `1/2`
@@ -196,7 +212,8 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
             exact mul_le_mul_of_nonneg_left (le_trans (ih _ (hrnext_d dd hdd))
               (le_of_eq hBhd)) (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
         _ = 1 / 2 := by
-            simp only [show List.range 2 = [0, 1] from rfl, List.map_cons, List.map_nil,
+            simp only [show ([1, 1] : List Nat).length = 2 from rfl,
+              show List.range 2 = [0, 1] from rfl, List.map_cons, List.map_nil,
               List.sum_cons, List.sum_nil, hc0, hc1]
             norm_num
     cases hnew : newestReceived (lastState (M.init p_ends) h).ref 0 0 with
@@ -210,7 +227,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
     | some m0 =>
       by_cases hp0 : m0.payload = 0
       · have hcontra : False := by
-          have hrecvsEq := recvsBy_beforeHw_eq hE hf hc hValid' hOnce hr
+          have hrecvsEq := recvsBy_beforeHw_eq hE hf hc hValid hOnce hr
           rw [hseg0] at hrecvsEq
           have hmem : (0, m0) ∈ (lastState (M.init p_ends) h).ref.received :=
             (newestReceived_some_mem hnew).1
@@ -218,7 +235,9 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
           have hmemF : (0, m0) ∈ (lastState (M.init p_ends) h).ref.received.filter
               (fun p => p.2.qid == 0) := by
             apply List.mem_filter.mpr
-            exact ⟨hmem, by rw [hmq0]⟩
+            exact ⟨hmem, by
+              show (m0.qid == 0) = true
+              rw [hmq0]⟩
           have hpos : 0 < ((lastState (M.init p_ends) h).ref.received.filter
               (fun p => p.2.qid == 0)).length := List.length_pos_of_mem hmemF
           have hrndEq : randomDraw (Decl.ofText p_ends) (A h).1 = some (0, m, [1, 1]) := by
