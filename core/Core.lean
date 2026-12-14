@@ -365,6 +365,9 @@ public import Core.Trusted.Proofs.K3.A.SecureA
 public import Core.Trusted.Proofs.K3.A.ProbA
 public import Core.Trusted.Proofs.K3.A.ProbSecureA
 public import Core.Trusted.Proofs.K3.A.MidA
+public import Core.Trusted.Proofs.K3.SC.ThreadC
+public import Core.Trusted.Proofs.K3.SC.Steps
+public import Core.Trusted.Proofs.K3.SC.Sim
 public import Core.Trusted.Proofs.K3.S.MidS
 public import Core.Trusted.Proofs.K3.S.GoalSAssembly
 public import Core.Trusted.Proofs.K3.SR.StepsS
