@@ -58,14 +58,19 @@ theorem act_form_inout {M : CodeModel} {txt : String} {base : Nat}
     exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, hr, hvv⟩)))⟩
   · obtain ⟨_, h1, -, -⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
+    cases h1
   · obtain ⟨_, h1, -, -⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
+    cases h1
   · obtain ⟨_, h1, -⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
+    cases h1
   · obtain ⟨_, _, _, _, _, _, h1, -⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
+    cases h1
   · obtain ⟨_, _, h1⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
+    cases h1
 
 /-- The address after an acting step of context `0` in the ask-once family. -/
 theorem act_pc_next_inout {M : CodeModel} {txt : String} {base : Nat}
@@ -183,6 +188,7 @@ theorem next_act_pc_inout {M : CodeModel} {txt : String} {base : Nat}
   refine ⟨m, hm.1, hm.2, ?_⟩
   symm
   have hle : a ≤ m := hm.1
+  clear_value m
   induction m, hle using Nat.le_induction with
   | base => rfl
   | succ b hab ih =>
@@ -332,7 +338,7 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
       rw [hpc1]
       exact hpcA
     have hpcB : ((state m2).ctl 0).pc = base + 1 := by
-      rw [hpc2, hpcnext1.2.2.2.2.1 hpcA1]
+      rw [hpc2, hpcnext1.2.2.2.2 hpcA1]
     obtain ⟨m3, ham3, hact3, hpc3⟩ :=
       next_act_pc_inout F hf hcpu hinf hfair hinv_all henabled hcrash (m2 + 1) (by omega)
     obtain ⟨r3, vv3, d3, cell3, w3, _rd3, hlab3⟩ := hact3
