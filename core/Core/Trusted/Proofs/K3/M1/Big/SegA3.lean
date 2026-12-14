@@ -30,11 +30,11 @@ theorem act_branch6 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hinstr
   cases hexec
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-    (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel
-    (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5))
-    (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next).pc = (u.ctl 0).pc + 1 := rfl
+      (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel
+      (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5))
+      (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next).pc = (u.ctl 0).pc + 1 := rfl
   have hlab : (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
-    (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 0 := by
+      (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab) = 0 := by
     have h1r : (((u.ctl 0).atJoin (elaborateText p_big))).lab 5 = 0 := (hu.labs 0 5).1
     have h2r : ((((u.ctl 0).atJoin (elaborateText p_big)))).ctlLab = 0 :=
       ctlLab_eq_zero_of_all_zero
@@ -43,56 +43,58 @@ theorem act_branch6 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl hlab ?_ ?_
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl
-    0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-    (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab
-    5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next).pc
+      0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+      (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+      p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next).pc
     omega
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+  · unfold PBigPhase
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_⟩
       · show ∀ c, u.ref.ended c = decide (c = 0 ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6
-        (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText
-        p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl
-        0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc
-        = 112)
+          (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin
+          (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab
+          5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText
+          p_big))).ctlLab)).next.pc = 112)
         exact ended_convert hu.ended (by omega) (by omega)
       · refine ⟨?_, ?_, fun c' hc' => ?_⟩
         · show 3 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-          (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-          (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
-          p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc
+            (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+            (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+            p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc
           omega
         · show ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-          (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-          (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
-          p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 112
+            (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+            (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+            p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 112
           omega
         · change ((upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl
-          0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))
-          (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
-          (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next) c').pc = 3
+            0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))
+            (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
+            (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next) c').pc =
+            3
           rw [updAtOther _ _ hc']
           exact hu.pcRange.2.2 c' hc'
       · show ∀ c, u.ref.dom c = if c = 0 then (if ((((u.ctl 0).atJoin (elaborateText p_big))).set 6
-        (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText
-        p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl
-        0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc
-        ≤ 106 then 0 else if ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl
-        0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-        (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
-        p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 107 then 1 else 0) else
-        0
+          (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin
+          (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab
+          5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText
+          p_big))).ctlLab)).next.pc ≤ 106 then 0 else if ((((u.ctl 0).atJoin (elaborateText p_big))).set 6
+          (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin
+          (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab
+          5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText
+          p_big))).ctlLab)).next.pc ≤ 107 then 1 else 0) else 0
         exact dom_convert hu.dom (by omega) (by omega)
       · intro h
         have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-          (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-          (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
-          p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 7) := h
+            (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+            (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+            p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 7) := h
         show ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-          (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-          (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
-          p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.reg 0 = 0
+            (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+            (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+            p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.reg 0 = 0
         change upd (((u.ctl 0).atJoin (elaborateText p_big)).reg) 6 ((ArithOp.add.eval (((u.ctl 0).atJoin
-          (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))) 0 = 0
+            (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))) 0 = 0
         rw [updAtOther _ _ (by omega)]
         exact hu.reg0.1 (by omega)
       · intro h
@@ -242,23 +244,23 @@ theorem act_branch6 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           exact absurd h2 (by omega)
         · intro h
           change (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval
-          (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))
-          (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
-          (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 73 ∨
-          ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-          (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-          (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
-          p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 77) at h
-          exact absurd h (by omega)
+            (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg
+            5)) (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
+            (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 73 ∨
+            ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
+            (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+            (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+            p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 77) at h
+            exact absurd h (by omega)
       · intro h
         have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-          (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-          (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
-          p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 4 ∨ ((((u.ctl
-          0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText
-          p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl
-          0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
-          0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 105) := h
+            (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+            (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+            p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 4 ∨ ((((u.ctl
+            0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText
+            p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl
+            0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5))
+            (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 105) := h
         exact absurd h (by omega)
       · intro h
         change (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
@@ -397,138 +399,138 @@ theorem act_branch6 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · refine ⟨?_, ?_, ?_, ?_⟩
         · intro h
           change (10 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-            (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-            (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
-            p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ∧ ((((u.ctl 0).atJoin
-            (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)
-            (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
-            (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
-            0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 13) at h
+              (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+              (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+              p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ∧ ((((u.ctl
+              0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText
+              p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl
+              0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5))
+              (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 13) at h
           exact absurd h2 (by omega)
         · intro h
           change (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-            (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-            (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
-            p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ∧ ((((u.ctl 0).atJoin
-            (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)
-            (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
-            (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
-            0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 13) at h
+              (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+              (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+              p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ∧ ((((u.ctl
+              0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText
+              p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl
+              0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5))
+              (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 13) at h
           exact absurd h2 (by omega)
         · intro h
           change (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-            (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-            (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
-            p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ∧ ((((u.ctl 0).atJoin
-            (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)
-            (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
-            (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
-            0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 14) at h
+              (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+              (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+              p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ∧ ((((u.ctl
+              0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText
+              p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl
+              0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5))
+              (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 14) at h
           exact absurd h2 (by omega)
         · intro h
           change (82 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-            (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-            (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
-            p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ∧ ((((u.ctl 0).atJoin
-            (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)
-            (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
-            (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
-            0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 87) at h
+              (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+              (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+              p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ∧ ((((u.ctl
+              0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText
+              p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl
+              0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5))
+              (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 87) at h
           exact absurd h2 (by omega)
       · refine ⟨?_, ?_⟩
         · intro h
           change ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval
-          (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))
-          (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
-          (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 86 at
-          h
+            (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg
+            5)) (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
+            (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 86
+            at h
           exact absurd h (by omega)
         · have h2 : ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-          (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-          (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
-          p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 11 := h
-          exact absurd h2 (by omega)
+            (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+            (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+            p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 11 := h
+            exact absurd h2 (by omega)
       · intro h
         have h2 : (103 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval
-        (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))
-        (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
-        (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc) := h
-           exact absurd h2 (by omega)
+          (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))
+          (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
+          (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc) := h
+               exact absurd h2 (by omega)
       · intro h
         exact hu.askedCount (by omega)
       · intro h
         have h2 : (87 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval
-        (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))
-        (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
-        (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ∧
-        ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText
-        p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl
-        0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
-        0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 89) := h
-        exact absurd h2 (by omega)
+          (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))
+          (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
+          (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ∧
+          ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
+          (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+          (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+          p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 89) := h
+          exact absurd h2 (by omega)
       · show ∀ x ∈ u.ref.noncesSeen, ∀ cell, u.ref.cells x.1.1 = some cell →
           x.1.2 < cell.gen ∨ cell.state ≠ .live ∨
             (x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ (((((u.ctl 0).atJoin (elaborateText
-              p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl
-              0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
-              (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
-              0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 12 ∨ ((((u.ctl 0).atJoin (elaborateText
-              p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl
-              0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
-              (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
-              0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 13))
+                p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl
+                0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
+                (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
+                0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 12 ∨ ((((u.ctl 0).atJoin (elaborateText
+                p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl
+                0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
+                (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
+                0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 13))
         exact noncesStrict_convert hu.noncesStrict (by omega) (by omega)
       · show ∀ x ∈ u.ref.keysUsed, ∀ cell, u.ref.cells x.1 = some cell →
           x.2 < cell.gen ∨ cell.state ≠ .live ∨
             (x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ (((((u.ctl 0).atJoin (elaborateText
-              p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl
-              0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
-              (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
-              0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 12 ∨ ((((u.ctl 0).atJoin (elaborateText
-              p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl
-              0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
-              (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
-              0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 13 ∨ ((((u.ctl 0).atJoin (elaborateText
-              p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl
-              0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
-              (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
-              0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 97))
+                p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl
+                0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
+                (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
+                0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 12 ∨ ((((u.ctl 0).atJoin (elaborateText
+                p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl
+                0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
+                (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
+                0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 13 ∨ ((((u.ctl 0).atJoin (elaborateText
+                p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl
+                0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
+                (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
+                0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 97))
         exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
       · show ∀ x ∈ u.ref.keysOnce, ∀ cell, u.ref.cells x.1 = some cell →
           x.2 < cell.gen ∨ cell.state ≠ .live ∨
             (x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ ((((u.ctl 0).atJoin (elaborateText
+                p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl
+                0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
+                (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
+                0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 97)
+        exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
+      · show (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
+          (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+          (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+          p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 99 → u.ref.ticket 0 0
+          = none) ∧ (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
+          (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+          (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+          p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 99 → u.ref.nextTicket
+          0 = u.ref.serving 0) ∧
+          (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
+              (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+              (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+              p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 100 →
+              u.ref.ticket 0 0 = some (u.ref.serving 0)) ∧ (101 ≤ ((((u.ctl 0).atJoin (elaborateText
               p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl
               0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin
               (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
-              0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 97)
-        exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
-      · show (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel
-        (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5))
-        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 99 → u.ref.ticket 0 0 = none) ∧
-        (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-        (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel (joinLabel
-        (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5))
-        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 99 → u.ref.nextTicket 0 = u.ref.serving
-        0) ∧
+              0).atJoin (elaborateText p_big))).ctlLab)).next.pc → u.ref.ticket 0 0 = none) ∧
           (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-            (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-            (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
-            p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 100 → u.ref.ticket
-            0 0 = some (u.ref.serving 0)) ∧ (101 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6
-            (ArithOp.add.eval (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin
-            (elaborateText p_big)).reg 5)) (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText
-            p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin
-            (elaborateText p_big))).ctlLab)).next.pc → u.ref.ticket 0 0 = none) ∧
-          (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl 0).atJoin
-            (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
-            (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
-            p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 101 → u.ref.locks 0
-            = some (0, 0)) ∧ (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval (((u.ctl
-            0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))
-            (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
-            (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≠ 101
-            → u.ref.locks 0 = none)
+              (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
+              (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
+              p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc = 101 → u.ref.locks
+              0 = some (0, 0)) ∧ (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.add.eval
+              (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg
+              5)) (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
+              (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≠
+              101 → u.ref.locks 0 = none)
         exact ticket_convert hu.ticketLocks (by omega) (by omega) (by omega) (by omega)
 /-- Act classification at the branch segment of `p_big`. -/
 theorem act_branch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
