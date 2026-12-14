@@ -312,6 +312,7 @@ public import Core.Trusted.Proofs.K3.M1.FamB.Code
 public import Core.Trusted.Proofs.K3.M1.FamB.Decl
 public import Core.Trusted.Proofs.K3.M1.FamB.Rows
 public import Core.Trusted.Proofs.K3.M1.FamB.RunsB
+public import Core.Trusted.Proofs.K3.M1.FamB.GuaranteesB
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
