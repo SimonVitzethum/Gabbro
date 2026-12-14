@@ -203,4 +203,164 @@ theorem pc_preserved_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     rw [hc] at hcpu
     cases hcpu
 
+/-- The state before a step of a consed trace: the successor state before the same index of the
+    tail. -/
+theorem preState_cons_succ (u0 : CSys) (e : Option CEv) (v : CSys)
+    (tr : List (Option CEv × CSys)) (k : Nat) :
+    preState u0 ((e, v) :: tr) (k + 1) = preState v tr k := by
+  cases k with
+  | zero =>
+    simp only [preState, List.getElem?_cons_zero, Option.map_some, Option.getD_some]
+  | succ j =>
+    cases hget : tr[j]? with
+    | none =>
+      simp only [preState, hget, List.getElem?_cons_succ, Option.map_none, Option.getD_none]
+      cases hg : tr.getLast? with
+      | none =>
+        have hnil : tr = [] := List.getLast?_eq_none_iff.mp hg
+        subst hnil
+        simp only [List.getLast?_cons_cons, List.getLast?_nil, Option.map_none, Option.getD_none,
+          List.getLast?_singleton, Option.map_some, Option.getD_some]
+      | some p =>
+        have hcons : ((e, v) :: tr).getLast? = some p := by
+          cases tr with
+          | nil =>
+            rw [hg] at *
+            simp only [List.getLast?_nil] at hg
+          | cons x xs =>
+            rw [List.getLast?_cons_cons]
+            exact hg
+        simp only [hcons, hg, Option.map_some, Option.getD_some]
+    | some q =>
+      simp only [preState, hget, List.getElem?_cons_succ, Option.map_some, Option.getD_some]
+
+/-- The step at index `k` of a trace of `p0` starts in the state before it, and the invariant
+    holds before it and after it. -/
+theorem trace_step_at_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
+    ∀ {u0 : CSys} {tr : List (Option CEv × CSys)},
+      Trace (M0.step p0 h) u0 tr → P0Inv u0 → ∀ k e v, tr[k]? = some (e, v) →
+        M0.step p0 h (preState u0 tr k) e v ∧ P0Inv (preState u0 tr k) ∧ P0Inv v := by
+  intro u0 tr htr
+  induction htr with
+  | nil s =>
+    intro _ k e v hk
+    simp only [List.getElem?_nil] at hk
+    cases hk
+  | cons hstep _ ih =>
+    rename_i s0 v0 e0 tr'
+    intro hu k e v hk
+    have hv0 : P0Inv v0 := (cstep_p0_class hf hc hu hstep).1
+    cases k with
+    | zero =>
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
+      obtain ⟨rfl, rfl⟩ := hk
+      exact ⟨hstep, hu, hv0⟩
+    | succ j =>
+      rw [List.getElem?_cons_succ] at hk
+      have hpre : preState s0 ((e0, v0) :: tr') (j + 1) = preState v0 tr' j :=
+        preState_cons_succ s0 e0 v0 tr' j
+      obtain ⟨hstep', hpreInv, hv⟩ := ih hv0 j e v hk
+      rw [hpre]
+      exact ⟨hstep', hpreInv, hv⟩
+
+/-- A shadow with no taint: every register label and answer list is empty, no handle register is
+    tainted and no branch is open. -/
+def ShadowInv (sh : Shadow Msg) : Prop :=
+  (∀ r, sh.lab r = 0) ∧ (∀ r, sh.capLab r = 0) ∧ (∀ r, sh.ans r = []) ∧
+    (∀ r, sh.capAns r = []) ∧ sh.ctl = []
+
+/-- The empty shadow is untainted. -/
+theorem shadowInv_empty : ShadowInv Shadow.empty :=
+  ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl⟩
+
+/-- Closing the branches at an address keeps a shadow untainted. -/
+theorem shadowInv_at {sh : Shadow Msg} (h : ShadowInv sh) (pc : Nat) :
+    ShadowInv (sh.at pc) := by
+  obtain ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ := h
+  exact ⟨hlab, hcapLab, hans, hcapAns, by simp only [Shadow.at, hctl, List.filter_nil]⟩
+
+/-- The shadow a crash leaves of an untainted shadow is untainted. -/
+theorem shadowInv_keepDur {sh : Shadow Msg} (h : ShadowInv sh) (inDur : Nat → Bool) :
+    ShadowInv (sh.keepDur inDur) :=
+  ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl⟩
+
+/-- A send or a jump step of the shadow: neither instruction writes a register, a handle register
+    or an open branch, so an untainted shadow stays untainted. -/
+theorem shadowInv_step_p0 {sh : Shadow Msg} (h : ShadowInv sh) {pc : Nat}
+    {ins : Instr} (hins : ins = .send 0 0 0 0 false none ∨ ins = .jump 0)
+    (join : Option Nat) (post : Reg → Nat) (msgAns : Reg → List Msg)
+    (took : Option (Nat × Option Msg)) (words : List Nat) (ph : Msg) (phQ : Nat) :
+    ShadowInv (sh.step pc ins join post msgAns took words ph phQ) := by
+  obtain ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ := h
+  have hat := shadowInv_at ⟨hlab, hcapLab, hans, hcapAns, hctl⟩ pc
+  rcases hins with rfl | rfl <;>
+    simp only [Shadow.step, Shadow.at, hctl, List.filter_nil, Instr.flow, List.mem_nil_iff,
+      Bool.false_eq_true, ↓reduceIte] <;>
+    exact ⟨hat.1, hat.2.1, hat.2.2.1, hat.2.2.2.1, hat.2.2.2.2⟩
+
+/-- Along a trace of `p0`, the invariant holds before every step and the shadow of every context
+    stays untainted: the only instructions are the send and the jump, which write no register,
+    and a crash restarts every shadow from the empty one; faults and register faults do not
+    occur on fault-free hardware. -/
+theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {tr : List (Option CEv × CSys)} (htr : Trace (M0.step p0 h) (M0.init p0) tr) :
+    ∀ k, k ≤ tr.length →
+      P0Inv (preState (M0.init p0) tr k) ∧
+        ∀ c, ShadowInv (shadowOf (M0.code p0) (M0.init p0) tr k c) := by
+  intro k
+  induction k with
+  | zero =>
+    intro _
+    exact ⟨p0Inv_init, fun _ => shadowInv_empty⟩
+  | succ k ih =>
+    intro hlen
+    have hkle : k ≤ tr.length := Nat.le_trans (Nat.le_succ k) hlen
+    obtain ⟨hinvk, hshadowk⟩ := ih hkle
+    have hklt : k < tr.length := hlen
+    obtain ⟨e, v, hk⟩ : ∃ e v, tr[k]? = some (e, v) := by
+      cases hget : tr[k]? with
+      | none =>
+        rw [List.getElem?_eq_none_iff] at hget
+        omega
+      | some p =>
+        exact ⟨p.1, p.2, by rw [hget]; simp only [Prod.exists]⟩
+    obtain ⟨hstepk, -, hinvv⟩ := trace_step_at_p0 hf hc htr p0Inv_init k e v hk
+    have hpre : P0Inv (preState (M0.init p0) tr (k + 1)) := by
+      have hdef : preState (M0.init p0) tr (k + 1) = v := by
+        simp only [preState, hk, Option.map_some, Option.getD_some]
+      rw [hdef]
+      exact hinvv
+    refine ⟨hpre, fun c => ?_⟩
+    obtain ⟨-, hform, -⟩ := cstep_p0_class hf hc hinvk hstepk
+    simp only [shadowOf, hk, Option.map_some]
+    rcases hform with ⟨d, cell, w, rfl, hpc0⟩ | ⟨d, cell, w, rfl, hpc1⟩ |
+      ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
+    · by_cases hc0 : c = 0
+      · subst hc0
+        have hinstr : (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
+            some (.send 0 0 0 0 false none) := by
+          rw [hpc0, p0_code_instr]
+          simp only [↓reduceIte]
+        simp only [hinstr]
+        exact shadowInv_step_p0 (hshadowk 0) (Or.inl rfl) _ _ _ _ _ _ _
+      · have hne : ¬ ((0 : Ctx) = c) := fun hh => hc0 hh.symm
+        simp only [hne, ↓reduceIte]
+        exact hshadowk c
+    · by_cases hc0 : c = 0
+      · subst hc0
+        have hinstr : (M0.code p0).instr ((preState (M0.init p0) tr k).ctl 0).pc =
+            some (.jump 0) := by
+          rw [hpc1, p0_code_instr]
+          simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte, ↓reduceIte]
+        simp only [hinstr]
+        exact shadowInv_step_p0 (hshadowk 0) (Or.inr rfl) _ _ _ _ _ _ _
+      · have hne : ¬ ((0 : Ctx) = c) := fun hh => hc0 hh.symm
+        simp only [hne, ↓reduceIte]
+        exact hshadowk c
+    · exact hshadowk c
+    · exact shadowInv_keepDur (hshadowk c) _
+    · exact hshadowk c
+    · exact hshadowk c
+    · exact hshadowk c
+
 end Gabbro.Core.Goal
