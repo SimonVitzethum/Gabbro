@@ -335,13 +335,13 @@ theorem invTerm_of_ctl_received {u v : CSys} (hu : TermInv u) (hctl : v.ctl = u.
         by rw [hended 0]; exact hend, by rw [hctl0]; exact h3,
         by rw [hctl0]; exact h4, by rw [hctl0]; exact h5,
         by rw [hctl0]; exact h6⟩)))))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inl ⟨by rw [hctl0]; exact hpc, True.intro, hfrozen hmsg,
-        by rw [hended 0]; exact hend, by rw [hctl0]; exact h3,
-        by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, True.intro⟩))))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-        (Or.inr ⟨by rw [hctl0]; exact hpc, True.intro, hfrozen hmsg,
-        by rw [hended 0]; exact hend, by rw [hctl0]; exact h3,
-        by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, True.intro⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc, True.intro, hfrozen hmsg, by rw [hended 0]; exact hend, by rw [hctl0]; exact h3, by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, True.intro⟩))))))))))
+    · exact Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (Or.inr (
+        Or.inr (Or.inr (⟨by rw [hctl0]; exact hpc, True.intro, hfrozen hmsg, by rw [hended 0]; exact hend, by rw [hctl0]; exact h3, by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, True.intro⟩)))))))))))
 
 end Gabbro.Core.Goal.M1
