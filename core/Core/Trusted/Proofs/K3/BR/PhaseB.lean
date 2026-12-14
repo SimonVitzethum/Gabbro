@@ -276,10 +276,14 @@ theorem foldl_openInstr_true : ∀ (l : List Ev), (∀ e ∈ l, e ≠ .crash) �
         | .crash => false
         | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => true
         | _ => if e.ctx == 0 && !e.ofEnv (fun _ => false) then true else true) = true := by
-      cases e <;> first
-        | exact absurd rfl he
-        | rfl
-        | (split <;> rfl)
+      by_cases heq : e = .crash
+      · exact absurd heq he
+      · cases e <;> first
+          | exact absurd rfl he
+          | exact absurd rfl heq
+          | rfl
+          | (split <;> rfl)
+          | (split <;> split <;> rfl)
     rw [hstep]
     exact ih hl
 
