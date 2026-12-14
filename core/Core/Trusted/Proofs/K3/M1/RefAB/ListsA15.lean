@@ -227,11 +227,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         (ctl_atJoin_fields hctlv4 (M.code r5)).2.2.1 3 |>.trans (by
           have e1 : (v4.ctl 0).lab 3 = (v3.ctl 0).lab 3 :=
             congrArg (fun l : Ctl => l.lab 3) (congrFun hctl4eq 0)
-          rw [e1, hvctl3]
-          exact (ctl_atJoin_fields hctl2 (M.code r5)).2.2.1 3 |>.trans (by
-            rw [hlab2all 3]
-            exact (ctl_atJoin_fields hctl1 (M.code r5)).2.2.1 3 |>.trans
-              (hlab1 3))),
+          rw [e1, hvctl3]),
         (ctl_atJoin_fields hctlv4 (M.code r5)).2.2.2.2.2.2.2.2.2.2,
         joinLabel_zero_right]
     have hctlLab5 : (v5.ctl 0).ctlLab = 0 := by
@@ -282,6 +278,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         rw [updAtSelf, hmsgL, hmsgLabL,
           (ctl_atJoin_fields hctl5 (M.code r5)).2.2.2.2.2.2.2.2.2.2,
           joinLabel_zero_right, joinLabel_zero_right]
+        rfl
       have hreg26 : (v6.ctl 0).reg 2 = 7 := by
         rw [hvctl6]
         show upd ((v5.ctl 0).atJoin (M.code r5)).reg 2
@@ -420,7 +417,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))
           (.tick 0 _ _)).secretWrites = [(0, 7, 0, 0)]
         rw [apply_tick_secretWrites]
-        show (v6.ref.dom 0, 0, 0, 0) :: v6.ref.secretWrites = [(0, 7, 0, 0)]
+        show (v6.ref.dom 0, 7, 0, 0) :: v6.ref.secretWrites = [(0, 7, 0, 0)]
         rw [hdom6, hsw6]
       have hstate16 : (M.start r5).after (List.take 16 (emitted CEv.emit
           (r5Evs _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _))) = v7.ref := by

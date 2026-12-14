@@ -461,7 +461,13 @@ theorem r24_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
           fun _ => none
         rw [(apply_tick_fields _ 0 _ _).1, href2]
         show (Step.apply v1.ref (.recv 0 (⟨0, 1, 7⟩ : Msg))).cells = fun _ => none
-        rw [href1, (apply_tick_fields _ 0 _ _).1]
+        rw [href1]
+        show (Step.apply (applyOpt (M.init r24).ref (some (.ask 0 0)))
+            (.tick 0 (h.dur (.ask 0) ((M.init r24).uarch (h.timingCell ((M.init r24).ref.dom 0)))
+              (ctlView ((M.init r24).ctl 0) (.ask 0))) (Instr.ask 0).readsArrival)).cells =
+          fun _ => none
+        rw [(apply_tick_fields _ 0 _ _).1]
+        show (M.init r24).ref.cells = fun _ => none
         rfl
       have hcells8 : ((M.start r24).after (List.take 8 (emitted CEv.emit _))).cells =
           fun _ => none := by
@@ -501,7 +507,7 @@ theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r24_wellFormed, hrowsH, es, u, hreach, ?_⟩
   intro hg
   have h24 : StoresWithinLabelRun (M.start r24) (emitted CEv.emit _) := hg
-  have h0 : Flows 1 (((M.start r24).after (List.take 8 (emitted CEv.emit es))).cells 0).elim 0 Cell.label :=
+  have h0 : Flows 1 ((((M.start r24).after (List.take 8 (emitted CEv.emit es))).cells 0).elim 0 Cell.label) :=
     h24 8 (.access 0 noCap ⟨0, .write, 0, .sc, 7, none, 1, 0, 1⟩ none d4) hidx rfl
   rw [hcells8] at h0
   exact absurd h0 (fun hh => Nat.zero_ne_one hh)
