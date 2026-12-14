@@ -24,8 +24,9 @@ def PBigPhase (u : CSys) : Prop :=
   (∀ c, u.ref.dom c =
     if c = 0 then (if (u.ctl 0).pc ≤ 106 then 0 else if (u.ctl 0).pc ≤ 107 then 1 else 0)
     else 0) ∧
-  ((u.ctl 0).pc ≤ 7 → (u.ctl 0).reg 0 = 0) ∧
-  (8 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 106 → (u.ctl 0).reg 0 = 512) ∧
+  (((u.ctl 0).pc ≤ 7 ∨ (u.ctl 0).pc = 20 ∨ (u.ctl 0).pc = 21) → (u.ctl 0).reg 0 = 0) ∧
+  (((8 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 19) ∨ (22 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 106)) →
+    (u.ctl 0).reg 0 = 512) ∧
   (107 ≤ (u.ctl 0).pc → (u.ctl 0).reg 0 = 0) ∧
   (((24 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 27) ∨ (31 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 34) ∨
       (41 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 43) ∨ (47 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 50) ∨
@@ -63,7 +64,7 @@ def PBigPhase (u : CSys) : Prop :=
     (((u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11) → u.ref.word ((u.ctl 0).cap 2).loc = 0)) ∧
   (103 ≤ (u.ctl 0).pc → 0 ∈ u.ref.marked) ∧
   ((u.ctl 0).pc ≤ 108 → u.ref.askedBy.count (0, 0) = 0) ∧
-  (87 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 89 → (u.ctl 0).rel 6 = true) ∧
+  (87 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 89 → (u.ctl 0).rel 6 = true ∧ (u.ctl 0).reg 6 < 2 ^ 64) ∧
   (∀ x ∈ u.ref.noncesSeen, ∀ cell, u.ref.cells x.1.1 = some cell →
     x.1.2 < cell.gen ∨ cell.state ≠ .live ∨
       (x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧
@@ -393,8 +394,9 @@ theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
     (hpcRange : 3 ≤ q ∧ q ≤ 112 ∧ ∀ c, c ≠ 0 → (v.ctl c).pc = 3)
     (hdom : ∀ c, v.ref.dom c =
       if c = 0 then (if q ≤ 106 then 0 else if q ≤ 107 then 1 else 0) else 0)
-    (hreg0 : (q ≤ 7 → (v.ctl 0).reg 0 = 0) ∧
-      (8 ≤ q ∧ q ≤ 106 → (v.ctl 0).reg 0 = 512) ∧ (107 ≤ q → (v.ctl 0).reg 0 = 0))
+    (hreg0 : ((q ≤ 7 ∨ q = 20 ∨ q = 21) → (v.ctl 0).reg 0 = 0) ∧
+      (((8 ≤ q ∧ q ≤ 19) ∨ (22 ≤ q ∧ q ≤ 106)) → (v.ctl 0).reg 0 = 512) ∧
+      (107 ≤ q → (v.ctl 0).reg 0 = 0))
     (hregVals : ((24 ≤ q ∧ q ≤ 27) ∨ (31 ≤ q ∧ q ≤ 34) ∨ (41 ≤ q ∧ q ≤ 43) ∨
         (47 ≤ q ∧ q ≤ 50) ∨ (54 ≤ q ∧ q ≤ 57) ∨ (61 ≤ q ∧ q ≤ 63) ∨
         (67 ≤ q ∧ q ≤ 69) ∨ (83 ≤ q ∧ q ≤ 88) ∨ (96 ≤ q ∧ q ≤ 97) →
@@ -421,7 +423,7 @@ theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
       ((q = 10 ∨ q = 11) → v.ref.word ((v.ctl 0).cap 2).loc = 0))
     (hmarked : 103 ≤ q → 0 ∈ v.ref.marked)
     (hasked : q ≤ 108 → v.ref.askedBy.count (0, 0) = 0)
-    (hrel6 : 87 ≤ q ∧ q ≤ 89 → (v.ctl 0).rel 6 = true)
+    (hrel6 : 87 ≤ q ∧ q ≤ 89 → (v.ctl 0).rel 6 = true ∧ (v.ctl 0).reg 6 < 2 ^ 64)
     (hnonces : ∀ x ∈ v.ref.noncesSeen, ∀ cell, v.ref.cells x.1.1 = some cell →
       x.1.2 < cell.gen ∨ cell.state ≠ .live ∨
         (x.1 = (((v.ctl 0).cap 1).loc, ((v.ctl 0).cap 1).gen) ∧ (q = 12 ∨ q = 13)))
