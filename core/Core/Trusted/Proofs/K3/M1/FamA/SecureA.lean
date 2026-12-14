@@ -223,6 +223,19 @@ theorem f1_pairTrace_lowObs {M : CodeModel} {p : String} {K Ls : Nat} {ψ φ : M
   simp only [CodeModel.lowObs]
   exact Prod.ext hobs.1 (Prod.ext hshared.symm (Prod.ext henabled hobs.2))
 
+/-- Zeroing twice is zeroing. -/
+theorem f1_zeroMsg_idem (ℓ : Nat) (m : Msg) :
+    F1ZeroMsg ℓ (F1ZeroMsg ℓ m) = F1ZeroMsg ℓ m := by
+  by_cases hfl : Flows m.label ℓ
+  · have h1 : F1ZeroMsg ℓ m = m := by simp only [F1ZeroMsg, if_pos hfl]
+    calc F1ZeroMsg ℓ (F1ZeroMsg ℓ m) = F1ZeroMsg ℓ m := by rw [h1]
+    _ = F1ZeroMsg ℓ m := rfl
+  · have h1 : F1ZeroMsg ℓ m = { m with payload := 0 } := by
+      simp only [F1ZeroMsg, if_neg hfl]
+    rw [h1]
+    have hfl2 : ¬ Flows ({ m with payload := 0 }).label ℓ := hfl
+    simp only [F1ZeroMsg, if_neg hfl2]
+
 /-- Pairing is symmetric. -/
 theorem f1Pair_symm {ψ : Msg → Msg} {decl : Decl} {K : Nat} {u v : CSys}
     (h : F1Pair ψ decl K u v) : F1Pair ψ decl K v u := by
@@ -253,7 +266,7 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls : Nat}
     have hcorrEvList : F1EvCorrList (F1ZeroMsg ℓ)
         (AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst)))
         (AB.readRun (M.start p) [] (emitted CEv.emit (tr'.map Prod.fst))) :=
-      f1_readRun_corr hF hc f1ZeroMsg_label f1ZeroMsg_qid f1ZeroMsg_payload_lt hp'
+      f1_readRun_corr hF hc (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m)) (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m)) (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp) hp'
         (M.start p) (M.start p) [] [] F1EvCorrList.nil
     have hallow' : ∀ st ∈ emitted CEv.emit (tr'.map Prod.fst), F1Allowed (M.decl p) Ls st := by
       intro st hst
@@ -261,7 +274,7 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls : Nat}
       rw [heq] at hst
       simp only [List.mem_map] at hst
       obtain ⟨s, hs, rfl⟩ := hst
-      exact f1_allowed_zeroStep f1ZeroMsg_label f1ZeroMsg_qid f1ZeroMsg_payload_lt
+      exact f1_allowed_zeroStep (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m)) (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m)) (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp)
         (hp'.emitted_allowed hF hc s hs)
     refine f1_secretsZero_corr hcorrEvList ?_ _
     intro i hh e aa d hev
@@ -271,7 +284,7 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls : Nat}
       rfl
   intro tr htr
   obtain ⟨tr', hp'⟩ := f1_trace_transform hF hc hf (ψ := F1ZeroMsg ℓ) (φ := F1ZeroMsg ℓ)
-    (f1_zeroMsg_idem ℓ) f1ZeroMsg_label f1ZeroMsg_qid f1ZeroMsg_payload_lt hpair0 htr
+    (f1_zeroMsg_idem ℓ) (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m)) (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m)) (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp) hpair0 htr
   have hObs := f1_pairTrace_lowObs hF hdom hdur hc (ℓ := ℓ) (ψ := F1ZeroMsg ℓ)
     (φ := F1ZeroMsg ℓ) (fun m hm => by simp only [F1ZeroMsg, if_pos hm]) f1ZeroMsg_label
     f1ZeroMsg_qid f1ZeroMsg_payload_lt hp'
@@ -303,7 +316,7 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls : Nat}
     have hpzProb : F1PairTraceProb (M.code p) (M.decl p) h K ℓ (M.init p) (M.init p)
         (tr ++ suf'') (tr' ++ suf') :=
       (F1PairTraceProb.of_uniform_zeroMsg hF hc hp').append
-        (F1PairTraceProb.of_uniform_id hF hc hpsuf)
+        (F1PairTraceProb.symm hF hc (F1PairTraceProb.of_uniform_id hF hc hpsuf))
     have hObsZ := f1_pairTraceProb_lowObs hF hdom hdur hc hpzProb
     exact ⟨tr ++ suf'', hpzProb.trace_left, ⟨suf'', rfl⟩,
       (congrArg (fun x => x.2.2.2) hObsZ).symm, f1_noiseOf_corrProb hpzProb,
