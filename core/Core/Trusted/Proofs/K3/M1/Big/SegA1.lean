@@ -48,6 +48,7 @@ theorem act_branch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   · show (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin
     (elaborateText p_big))).ctlLab).next).pc
     omega
+  · unfold PBigPhase
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_⟩
       · show ∀ c, u.ref.ended c = decide (c = 0 ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1
@@ -87,6 +88,7 @@ theorem act_branch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           (elaborateText p_big))).ctlLab).next.pc) := h
         exact absurd h2 (by omega)
       · refine ⟨?_, ?_, ?_⟩
+        · intro h
           have h2 : (24 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin
             (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1
             (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 27 ∨ 31 ≤ ((((u.ctl 0).atJoin
@@ -112,6 +114,7 @@ theorem act_branch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
             (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 97)
             := h
           exact absurd h2 (by omega)
+        · intro h
           have h2 : (25 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin
             (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1
             (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 26 ∨ 32 ≤ ((((u.ctl 0).atJoin
@@ -201,18 +204,22 @@ theorem act_branch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           (elaborateText p_big))).ctlLab).next.pc ≤ 15) at h
         exact absurd h2 (by omega)
       · refine ⟨?_, ?_, ?_, ?_⟩
+        · intro h
           change (10 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin (elaborateText
             p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin
             (elaborateText p_big))).ctlLab).next.pc ≤ 13) at h
           exact absurd h2 (by omega)
+        · intro h
           change (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin (elaborateText
             p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin
             (elaborateText p_big))).ctlLab).next.pc ≤ 13) at h
           exact absurd h2 (by omega)
+        · intro h
           change (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin (elaborateText
             p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin
             (elaborateText p_big))).ctlLab).next.pc ≤ 14) at h
           exact absurd h2 (by omega)
+        · intro h
           change (82 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin (elaborateText
             p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin
             (elaborateText p_big))).ctlLab).next.pc ≤ 87) at h
@@ -308,6 +315,7 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     refine inv_branch hu rfl rfl ?_ ?_
     · show (u.ctl 0).pc ≤ 6
       omega
+    · unfold PBigPhase
     · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
         ?_, ?_⟩
       · show ∀ c, u.ref.ended c = decide (c = 0 ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5
@@ -337,6 +345,7 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         have h2 : (107 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc) := h
         exact absurd h2 (by omega)
       · refine ⟨?_, ?_, ?_⟩
+        · intro h
           have h2 : (24 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc ∧ ((((u.ctl 0).atJoin
             (elaborateText p_big))).branched 5 6).pc ≤ 27 ∨ 31 ≤ ((((u.ctl 0).atJoin (elaborateText
             p_big))).branched 5 6).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc ≤ 34 ∨
@@ -352,6 +361,7 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
             96 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc ∧ ((((u.ctl 0).atJoin
             (elaborateText p_big))).branched 5 6).pc ≤ 97) := h
           exact absurd h2 (by omega)
+        · intro h
           have h2 : (25 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc ∧ ((((u.ctl 0).atJoin
             (elaborateText p_big))).branched 5 6).pc ≤ 26 ∨ 32 ≤ ((((u.ctl 0).atJoin (elaborateText
             p_big))).branched 5 6).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc ≤ 33 ∨
@@ -408,15 +418,19 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           (elaborateText p_big))).branched 5 6).pc ≤ 15) at h
         exact absurd h2 (by omega)
       · refine ⟨?_, ?_, ?_, ?_⟩
+        · intro h
           change (10 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc ∧ ((((u.ctl 0).atJoin
             (elaborateText p_big))).branched 5 6).pc ≤ 13) at h
           exact absurd h2 (by omega)
+        · intro h
           change (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc ∧ ((((u.ctl 0).atJoin
             (elaborateText p_big))).branched 5 6).pc ≤ 13) at h
           exact absurd h2 (by omega)
+        · intro h
           change (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc ∧ ((((u.ctl 0).atJoin
             (elaborateText p_big))).branched 5 6).pc ≤ 14) at h
           exact absurd h2 (by omega)
+        · intro h
           change (82 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc ∧ ((((u.ctl 0).atJoin
             (elaborateText p_big))).branched 5 6).pc ≤ 87) at h
           exact absurd h2 (by omega)

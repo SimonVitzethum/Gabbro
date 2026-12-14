@@ -57,6 +57,7 @@ theorem act_branch5 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab
     5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next).pc
     omega
+  · unfold PBigPhase
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_⟩
       · show ∀ c, u.ref.ended c = decide (c = 0 ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6
@@ -122,6 +123,7 @@ theorem act_branch5 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc) := h
         exact absurd h2 (by omega)
       · refine ⟨?_, ?_, ?_⟩
+        · intro h
           have h2 : (24 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.div.eval (((u.ctl
             0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))
             (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
@@ -195,6 +197,7 @@ theorem act_branch5 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
             p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin
             (elaborateText p_big))).ctlLab)).next.pc ≤ 97) := h
           exact absurd h2 (by omega)
+        · intro h
           have h2 : (25 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.div.eval (((u.ctl
             0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))
             (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
@@ -404,6 +407,7 @@ theorem act_branch5 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           (elaborateText p_big))).ctlLab)).next.pc ≤ 15) at h
         exact absurd h2 (by omega)
       · refine ⟨?_, ?_, ?_, ?_⟩
+        · intro h
           change (10 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.div.eval (((u.ctl 0).atJoin
             (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
             (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
@@ -413,6 +417,7 @@ theorem act_branch5 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
             (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
             0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 13) at h
           exact absurd h2 (by omega)
+        · intro h
           change (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.div.eval (((u.ctl 0).atJoin
             (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
             (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
@@ -422,6 +427,7 @@ theorem act_branch5 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
             (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
             0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 13) at h
           exact absurd h2 (by omega)
+        · intro h
           change (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.div.eval (((u.ctl 0).atJoin
             (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
             (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
@@ -431,6 +437,7 @@ theorem act_branch5 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
             (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText p_big)).lab 5)) (((u.ctl
             0).atJoin (elaborateText p_big))).ctlLab)).next.pc ≤ 14) at h
           exact absurd h2 (by omega)
+        · intro h
           change (82 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.div.eval (((u.ctl 0).atJoin
             (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
             (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin (elaborateText
