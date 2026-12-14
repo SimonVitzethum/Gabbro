@@ -336,6 +336,7 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls : Nat} (hF : F1Facts cod
             rw [hpUarch, hpDom0, hpCtl0]
           refine Or.inr ⟨_, _, CStep.act hf' ho' hs' he' hi' (Exec.send 0 0 Ls 0 false none), ?_,
             ?_, ?_⟩
+          · simp only [authMsg, ← hpCtl0, ← hpUarch, ← hpDom, visibleTo]
           · refine ⟨hinvW, hinv', ?_, ?_, ?_, ?_, huSec, huWri, hvSec, hvWri⟩
             · rw [hlEq, hpCtl]
             · have hcellEq : h.timingCell (u.ref.dom 0) = h.timingCell (v.ref.dom 0) := by
@@ -352,7 +353,6 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls : Nat} (hF : F1Facts cod
                 rw [hdEq, hpElapsed, hpDom]
               · simp only [Step.apply, applyOpt, apply_send_eq, State.charge]
                 rw [hdEq, hpArchElapsed, hpDom]
-          · simp only [authMsg, ← hpCtl0, ← hpUarch, ← hpDom, visibleTo]
           · intro st hst
             obtain ⟨hctlReg0, hctlLab0, -, -, -, -, -, -, hctl0⟩ := huInv.2.2.2 0 0
             have haj := ctl_atJoin_fields hctl0 code
@@ -403,6 +403,7 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls : Nat} (hF : F1Facts cod
               (ctlView (v.ctl 0) (.jump K)) := by
             rw [hpUarch, hpDom0, hpCtl0]
           refine Or.inr ⟨_, _, CStep.act hf' ho' hs' he' hi' (Exec.jump K), ?_, ?_, ?_⟩
+          · simp only [← hpCtl0, ← hpUarch, ← hpDom, visibleTo]
           · refine ⟨hinvW, hinv', ?_, ?_, ?_, ?_, huSec, huWri, hvSec, hvWri⟩
             · rw [hlEq, hpCtl]
             · have hcellEq : h.timingCell (u.ref.dom 0) = h.timingCell (v.ref.dom 0) := by
@@ -419,7 +420,6 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls : Nat} (hF : F1Facts cod
                 rw [hdEq, hpElapsed, hpDom]
               · simp only [Step.apply, applyOpt, State.charge]
                 rw [hdEq, hpArchElapsed, hpDom]
-          · simp only [← hpCtl0, ← hpUarch, ← hpDom, visibleTo]
           · intro st hst
             simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
               List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
