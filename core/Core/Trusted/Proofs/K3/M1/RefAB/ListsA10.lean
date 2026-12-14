@@ -66,7 +66,8 @@ theorem r18_decls : DeclsWellFormed r18 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.outside.injEq] <;>
-      first | omega | exact Iff.rfl | (have h22 := pow64_ge_22; omega))
+      first | omega | exact Iff.rfl | exact ⟨by omega, by omega⟩ |
+      (have h22 := pow64_ge_22; exact ⟨by omega, by omega, by omega⟩))
 
 theorem r18_wellFormed : WellFormedText r18 := by
   refine wellFormedText_printTextOf r18_declPrintable r18_textOk r18_ne r18_decls ?_ ?_

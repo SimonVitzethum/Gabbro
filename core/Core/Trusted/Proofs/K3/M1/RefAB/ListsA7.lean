@@ -59,7 +59,8 @@ theorem r11_decls : DeclsWellFormed r11 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.budget.injEq] <;>
-      first | omega | exact Iff.rfl | (have h22 := pow64_ge_22; omega))
+      first | omega | exact Iff.rfl | exact ⟨by omega, by omega⟩ |
+      (have h22 := pow64_ge_22; exact ⟨by omega, by omega, by omega⟩))
 
 theorem r11_wellFormed : WellFormedText r11 := by
   refine wellFormedText_printTextOf r11_declPrintable r11_textOk r11_ne r11_decls ?_ ?_
@@ -302,26 +303,5 @@ theorem k3m1_nv228_j11 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ((M.start r11).after (List.take 0 (emitted CEv.emit _))).archElapsed 0 ≤ 1 := h0
   rw [hstate, harch] at h0'
   exact absurd h0' (show ¬ ((3 : Nat) - 0 ≤ 1) from by omega)
-
-theorem probeX : (0 : Nat) < 2 ^ 64 ∧ 1 < 2 ^ 64 := by
-  have h22 := pow64_ge_22
-  omega
-
-theorem probeY : (0 : Nat) < 2 ^ 64 ∧ 1 < 2 ^ 64 := by omega
-
-theorem probeZ2 : ∀ c n, DeclLine.budget c n ∈ r11D → c < 2 ^ 64 ∧ n < 2 ^ 64 := by
-  intro c n h
-  simp_all only [r11D, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
-    false_or, exists_false, and_true, true_and, and_false, false_and, reduceCtorEq,
-    eq_self_iff_true, or_true, true_or, DeclLine.budget.injEq]
-  show (0 : Nat) < 2 ^ 64 ∧ 1 < 2 ^ 64
-  omega
-
-theorem probeZ3 : ∀ c n, DeclLine.budget c n ∈ r11D → c < 2 ^ 64 ∧ n < 2 ^ 64 := by
-  intro c n h
-  simp_all only [r11D, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
-    false_or, exists_false, and_true, true_and, and_false, false_and, reduceCtorEq,
-    eq_self_iff_true, or_true, true_or, DeclLine.budget.injEq]
-  exact ⟨by omega, by omega⟩
 
 end Gabbro.Core.Goal.M1.RefAB
