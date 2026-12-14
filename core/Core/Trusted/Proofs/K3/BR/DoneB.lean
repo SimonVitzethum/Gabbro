@@ -73,8 +73,9 @@ theorem nextForm_untimed {φ : BPhaseL} {e : Ev} (h : NextForm φ e) : NextForm 
     either it is a context-`0` or crash event with the head form of the phase of the prefix, or it
     is noise or a write-back. -/
 theorem mb0_step_cases {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {s : List Ev} {l : Option (Ev × Bool)} {u : List Ev} (hstep : (MB0 h).step s l u) :
-    ∃ e x w, u = s ++ [e] ∧ l = some (e.untimed, e.shown (fun _ => false) none s) ∧
+    {s : List Ev} {l : Option (MB0 h).Label} {u : List Ev} (hstep : (MB0 h).step s l u) :
+    ∃ e x w, u = s ++ [e] ∧
+      l = (some (e.untimed, e.shown (fun _ => false) none s) : Option (MB0 h).Label) ∧
       M0.execsB p0 {h with isolated := fun _ => false, wall := w} x ∧
       x.StartsWithUntimed (s ++ [e]) ∧ BEventForm e.untimed ∧
       (NextForm (phaseOf s) e.untimed ∨ (∃ cell wv, e.untimed = .noise cell wv) ∨
