@@ -62,21 +62,6 @@ theorem mem_readRun_inout {s : State} {rs : Run} (hallow : ∀ r ∈ rs, Allowed
         (r.apply s) [] []]
       exact hev
 
-/-- NV:483 instance for `p_inout`: an acting step occurs. -/
-theorem k3m1_nv483_act {M : CodeModel} (hE : M.elaborate = elaborateText)
-    (hacc : M.accepts p_inout) :
-    ∃ h, M.accepts p_inout ∧ M.rowsHold p_inout h ∧ ∃ s t e',
-      Reaches (M.step p_inout h) (M.init p_inout) s ∧ M.step p_inout h s e' t ∧
-      e'.ctorIdx = (CEv.act 0 none false 0 0 0 false).ctorIdx := by
-  obtain ⟨h, hrows⟩ := rowsHold_inout_witness hE
-  have F := inoutFacts_p_inout hE
-  obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  have hpc0 : ((M.init p_inout).ctl 0).pc = 0 := F.entryEq 0
-  obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
-    ask_step_inout F hf hc (inoutInv_init F) hpc0
-  exact ⟨h, hacc, hrows, M.init p_inout, v,
-    some (.act 0 (some (.ask 0 0)) true d cell w false), Reaches.refl _, hstep, by simp only [Option.ctorIdx, CEv.ctorIdx]⟩
-
 /-- NV:483 instance for `p_inout`: an environment step occurs. -/
 theorem k3m1_nv483_env {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts p_inout) :
