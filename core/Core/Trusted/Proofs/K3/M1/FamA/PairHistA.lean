@@ -357,7 +357,12 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
         (CEv.emit e0).map f1ReadEv ++ AB.readRun σ0 [] (emitted CEv.emit (tr0.map Prod.fst)) := by
       have hcons : emitted CEv.emit (List.map Prod.fst ((e0, w0) :: tr0)) =
           CEv.emit e0 ++ emitted CEv.emit (tr0.map Prod.fst) := rfl
-      rw [hcons, f1_readRun_map hemith σ0 [], f1_readRun_map ihallow σ0 []]
+      have hemith2 : ∀ st ∈ CEv.emit e0 ++ emitted CEv.emit (tr0.map Prod.fst),
+          F1Allowed decl Ls st := by
+        intro st hst
+        rw [← hcons] at hst
+        exact hemith st hst
+      rw [hcons, f1_readRun_map hemith2 σ0 [], f1_readRun_map ihallow σ0 []]
       simp only [List.map_append, List.nil_append]
     have hformstail : ∀ e ∈ AB.readRun σ0 [] (emitted CEv.emit (tr0.map Prod.fst)),
         F1EvForm2' decl Ls e := ihforms
@@ -367,13 +372,15 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
     · -- send act
       have hpcw : (w0.ctl 0).pc = K + 1 := by
         cases hs with
-        | act _ _ _ _ _ hexec =>
-          cases hexec
-          obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2 0 0
-          have haj := ctl_atJoin_fields hctl0 code
-          simp only [upd, ↓reduceIte]
-          show ((s0.ctl 0).atJoin code).pc + 1 = K + 1
-          rw [haj.1, hpcu]
+        | act _ _ _ _ hinstr hexec =>
+          obtain (⟨hpc, rfl⟩ | ⟨hpcbad, -⟩) := hF.cases _ _ hinstr
+          · cases hexec
+            obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2 0 0
+            have haj := ctl_atJoin_fields hctl0 code
+            simp only [upd, ↓reduceIte]
+            show ((s0.ctl 0).atJoin code).pc + 1 = K + 1
+            rw [haj.1, hpcu]
+          · exact absurd hpcbad (by rw [hpcu]; omega)
       rw [hpcw] at ihpat
       simp only [show ¬ (K + 1 = K) by omega, ↓reduceIte, ite_false] at ihpat
       have hhead : (CEv.emit (some (.act 0 (some (.send 0 ⟨0, Ls, 0⟩ 0 false none)) true d cell w
@@ -383,20 +390,22 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
       · intro e he
         rw [hevseq, hhead] at he
         simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at he
-        rcases he with rfl | rfl | rfl | he
+        rcases he with (rfl | rfl | rfl) | he
         · exact Or.inl rfl
         · exact Or.inr (Or.inl ⟨d, rfl⟩)
         · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
         · exact hformstail e he
       · rw [hevseq, hhead, if_pos hpcu]
-        simp only [f1EvsPat]
+        simp only [List.cons_append, List.nil_append, f1EvsPat]
         exact ⟨rfl, Or.inl ⟨rfl, ihpat⟩⟩
     · -- jump act
       have hpcw : (w0.ctl 0).pc = K := by
         cases hs with
-        | act _ _ _ _ _ hexec =>
-          cases hexec
-          simp only [upd, ↓reduceIte]
+        | act _ _ _ _ hinstr hexec =>
+          obtain (⟨hpcbad, -⟩ | ⟨hpc, rfl⟩) := hF.cases _ _ hinstr
+          · exact absurd hpcbad (by rw [hpcu]; omega)
+          · cases hexec
+            simp only [upd, ↓reduceIte]
       rw [hpcw] at ihpat
       simp only [↓reduceIte] at ihpat
       have hhead : (CEv.emit (some (.act 0 none false d cell w false))).map f1ReadEv =
@@ -405,12 +414,12 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
       · intro e he
         rw [hevseq, hhead] at he
         simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at he
-        rcases he with rfl | rfl | he
+        rcases he with (rfl | rfl) | he
         · exact Or.inr (Or.inl ⟨d, rfl⟩)
         · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
         · exact hformstail e he
       · rw [hevseq, hhead, if_neg (show ¬ ((s0.ctl 0).pc = K) by rw [hpcu]; omega)]
-        simp only [f1EvsPat]
+        simp only [List.cons_append, List.nil_append, f1EvsPat]
         exact Or.inr ⟨rfl, ihpat⟩
     · -- receive
       have hpcw : (w0.ctl 0).pc = (s0.ctl 0).pc := by
@@ -428,7 +437,7 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
         · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
         · exact hformstail e he
       · rw [hevseq, hhead]
-        simp only [f1EvsPat]
+        simp only [List.cons_append, List.nil_append, f1EvsPat]
         exact ihpat
     · -- crash
       have hpcw : (w0.ctl 0).pc = K := by
@@ -448,7 +457,7 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
         · exact hformstail e he
       · rw [hevseq, hhead]
-        simp only [f1EvsPat]
+        simp only [List.cons_append, List.nil_append, f1EvsPat]
         exact ihpat
     · -- write-back
       have hpcw : (w0.ctl 0).pc = (s0.ctl 0).pc := by
@@ -465,7 +474,7 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
         · exact hformstail e he
       · rw [hevseq, hhead]
-        simp only [f1EvsPat]
+        simp only [List.cons_append, List.nil_append, f1EvsPat]
         exact ihpat
     · -- memory fault: only on faulting hardware
       have hcontra : (false : Bool) = true := hf.symm.trans hftrue
@@ -487,7 +496,7 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
             ⟨pc, n, cell, w, sc, ds, rfl⟩))))))
         · exact hformstail e he
       · rw [hevseq, hhead]
-        simp only [f1EvsPat]
+        simp only [List.cons_append, List.nil_append, f1EvsPat]
         exact ihpat
     · -- noise
       have hpcw : (w0.ctl 0).pc = (s0.ctl 0).pc := by
@@ -504,7 +513,7 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))))))
         · exact hformstail e he
       · rw [hevseq, hhead]
-        simp only [f1EvsPat]
+        simp only [List.cons_append, List.nil_append, f1EvsPat]
         exact ihpat
 
 end Gabbro.Core.Goal.M1.FamA
