@@ -121,8 +121,10 @@ theorem alloc_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
     exact (ctl_atJoin_fields hctl (M.code p)).2.2.2.2.2.2.2.2.2.1
   · intro r
     rw [hvctl]
+    rfl
   · intro r
     rw [hvctl]
+    rfl
   · rw [hvctl]
     show upd (((u.ctl 0).atJoin (M.code p)).withCap 1
         ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩).capLab 1
