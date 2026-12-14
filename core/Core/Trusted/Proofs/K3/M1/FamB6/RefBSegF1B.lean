@@ -24,7 +24,7 @@ open Gabbro.Core.IdealRun
   -/
 
 /-- The result shape of the segment induction at a family program. -/
-def f1SegResultB {lbl ch : Nat} (M : CodeModel) (p : String) (h : Hw) (s0 s : List Ev)
+def f1SegResultB (lbl ch : Nat) (M : CodeModel) (p : String) (h : Hw) (s0 s : List Ev)
     (acc : List (Option (f1MB M p h).Label)) (e : Ev)
     (ls : List (Option (f1MB M p h).Label)) (t : List Ev) : Prop :=
   ∃ t' obs, IRun (f1MB M p h) (fun c => ¬ Done (f1MB M p h) c t') [] s0 obs t' ∧
@@ -143,7 +143,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
           (f1MB M p h).actor s ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) = none →
           (f1MB M p h).midCan s ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) 0 = true →
           phaseOf (s ++ [e]) = φ' → φ' ≠ .p0 → e ≠ .crash →
-          f1SegResultB M p h s0 s acc e ls t := by
+          f1SegResultB lbl ch M p h s0 s acc e ls t := by
         intro φ' hactor hmid hφ' hne' hcr'
         have hup1 := unitPath_append_zero hup hstep
           (show unitPredB (f1MB M p h) 0 s
@@ -179,7 +179,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
             rw [hvis] at hh2
             simp only [Bool.false_and, Bool.false_eq_true] at hh2))
       have tick_case : ∀ {φ' : BPhaseL}, (∃ d, e.untimed = .tick 0 d false) →
-          phaseOf (s ++ [e]) = φ' → φ' ≠ .p0 → f1SegResultB M p h s0 s acc e ls t := by
+          phaseOf (s ++ [e]) = φ' → φ' ≠ .p0 → f1SegResultB lbl ch M p h s0 s acc e ls t := by
         intro φ' ⟨d, htick⟩ hφ' hne'
         have hv : e.shown (fun _ => false) none s = false := hv_of_form htick (shown_tick_false s d)
         have hup1 := append_ctx htick (actor_some htick rfl rfl)
@@ -191,7 +191,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
               intro hcontra; cases hcontra))) hlen' hpathrest
         exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
       have touch_case : ∀ {φ' : BPhaseL}, (∃ cell wv, e.untimed = .touch 0 cell wv) →
-          phaseOf (s ++ [e]) = φ' → φ' ≠ .p0 → f1SegResultB M p h s0 s acc e ls t := by
+          phaseOf (s ++ [e]) = φ' → φ' ≠ .p0 → f1SegResultB lbl ch M p h s0 s acc e ls t := by
         intro φ' ⟨cell, wv, htouch⟩ hφ' hne'
         have hv : e.shown (fun _ => false) none s = false := hv_of_form htouch (shown_touch s cell wv)
         have hup1 := append_ctx htouch (actor_some htouch rfl rfl)
@@ -203,7 +203,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
               intro hcontra; cases hcontra))) hlen' hpathrest
         exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
       have fault_case : ∀ {l v : Nat}, e.untimed = .fault l v →
-          phaseOf (s ++ [e]) = φ → f1SegResultB M p h s0 s acc e ls t := by
+          phaseOf (s ++ [e]) = φ → f1SegResultB lbl ch M p h s0 s acc e ls t := by
         intro l v hfault hφu'
         have hv : e.shown (fun _ => false) none s = true := hv_of_form hfault (f1_shown_fault s l v)
         have hactor := actor_none hfault rfl
@@ -235,7 +235,7 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
               intro hcontra; cases hcontra))) hlen' hpathrest
         exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
       have crash_case : e.untimed = .crash → phaseOf (s ++ [e]) = .p0 →
-          f1SegResultB M p h s0 s acc e ls t := by
+          f1SegResultB lbl ch M p h s0 s acc e ls t := by
         intro hcrash hφu0
         obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ := ihmain ls hlenlt hφu0 hpathrest
         have hv : e.shown (fun _ => false) none s = true := hv_of_form hcrash (shown_crash s)
