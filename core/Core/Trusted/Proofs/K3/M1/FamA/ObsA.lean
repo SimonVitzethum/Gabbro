@@ -278,11 +278,24 @@ theorem f1_obs_corr {φ : Msg → Msg} {ℓ : Nat}
       rcases hcorr with ⟨c, m, rfl, rfl⟩ | ⟨rfl, hnot⟩
       · by_cases hfl : Flows m.label ℓ
         · have e1 : (φ m).payload = m.payload := hφflows m hfl
-          simp only [Execution.inputOf, AB.toMessage, hφlabel, hφqid, if_pos hfl, e1]
-        · have hfl' : ¬ Flows (φ m).label ℓ := by
-            rw [hφlabel]
-            exact hfl
-          simp only [Execution.inputOf, AB.toMessage, hφlabel, if_neg hfl]
+          simp only [Execution.inputOf, AB.toMessage, hφlabel, hφqid, e1]
+          split
+          · split
+            · rfl
+            · rename_i hneg
+              rw [hφlabel] at hneg
+              exact absurd hfl hneg
+          · rename_i hpos
+            rw [hφlabel] at hpos
+            exact absurd hpos hfl
+        · simp only [Execution.inputOf, AB.toMessage, hφlabel]
+          split
+          · rename_i hpos
+            exact absurd hpos hfl
+          · split
+            · rename_i hpos2
+              exact absurd hpos2 hfl
+            · rfl
       · rcases hform with ⟨c0, m0, ch, rel, aa, rfl⟩ | ⟨c0, d0, rd, rfl⟩ | ⟨c0, cell, w, rfl⟩ |
           ⟨c0, m0, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨l, v, rfl⟩ | ⟨c0, pc, r0, v0, cap, rfl⟩
@@ -331,7 +344,7 @@ theorem f1_secretsZero_corr {ℓ : Nat} {evs evs' : List Ev} {dom : Ctx → Nat}
         rwa [h3] at hnot
       show (F1ZeroMsg ℓ m0).payload = 0
       simp only [F1ZeroMsg, if_neg hnot']
-    · exact absurd rfl (hnot2 c ⟨m'.qid, m'.label, m'.payload⟩)
+    · exact ((hnot2 c ⟨m'.qid, m'.label, m'.payload⟩) h2.symm).elim
   · intro i hh e a d hev _ _ _
     exact absurd hev (hacc i hh e a d)
 
