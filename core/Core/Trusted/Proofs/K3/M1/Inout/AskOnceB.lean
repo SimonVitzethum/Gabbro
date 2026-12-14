@@ -238,7 +238,171 @@ theorem pairwise_hb_append {x : Execution} {evs : List (Nat × Ev)}
     exact (List.pairwise_cons.mp hpair).1 b hb
   | cons y l1 ih =>
     rw [hdecomp] at hpair
-    exact ih (List.pairwise_cons.mp hpair).2 rfl hb
+    exact ih (List.pairwise_cons.mp hpair).2 rfl
+
+/-- Two asks of a context in one thread are separated by a crash. -/
+theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
+    (F : InoutFacts M txt base) {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
+    {c : Ctx} :
+    ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x (M.code txt) hw c t evs →
+      PcInv base t →
+      (∀ p ∈ evs, x.event p.1 = some p.2) →
+      evs.Pairwise (fun p q => Hb x p.1 q.1) →
+      ∀ i i', (i, .ask c 0) ∈ evs → (i', .ask c 0) ∈ evs → i ≠ i' →
+      x.CrashBetween i i' ∨ x.CrashBetween i' i := by
+  intro t evs hth
+  induction hth with
+  | @done t =>
+    intro _ _ _ i i' hi _ _
+    cases hi
+  | @silent t t' ins evs dm w hown hins hs hdm _ ih =>
+    intro ht hev hpair i i' hi hi' hne
+    exact ih (pcInv_silent F ht hown hins hs) hev
+      hpair i i' hi hi' hne
+  | @emit t t' ins i0 e evs dm w hown hins hem hdm htail ih =>
+    intro ht hev hpair i i' hi hi' hne
+    have ht' : PcInv base { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+        hw.timingCell dm, w, false⟩ } :=
+      pcInv_emit F ht hown hins hem
+    have hnb' : ¬ (({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+        hw.timingCell dm, w, false⟩ }).owed = none ∧
+        ({ t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
+          hw.timingCell dm, w, false⟩ }).pc = base) := by
+      intro hbad
+      cases hbad.1
+    have hpair' : evs.Pairwise (fun p q => Hb x p.1 q.1) :=
+      List.Pairwise.of_cons hpair
+    have hev' : ∀ p ∈ evs, x.event p.1 = some p.2 :=
+      fun p hp => hev p (List.mem_cons_of_mem _ hp)
+    simp only [List.mem_cons, Prod.mk.injEq] at hi hi'
+    obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) :=
+      F.instrCases _ _ hins
+    · rcases hi with ⟨rfl, _⟩ | hi <;> rcases hi' with ⟨rfl, _⟩ | hi'
+      · exact absurd rfl hne
+      · obtain ⟨k, pre, post, hdecomp, hpost⟩ :=
+          thread_ask_after_crash F hc htail ht' hnb' i' hi'
+        refine Or.inl ⟨k, ?_, ?_, ?_⟩
+        · exact hev (k, .crash) (by
+            simp only [List.mem_cons]
+            exact Or.inr (by
+              rw [hdecomp]
+              exact List.mem_append_right _ List.mem_cons_self))
+        · exact pairwise_hb_append (l1 := ([] : List (Nat × Ev)))
+            (l2 := pre ++ (k, .crash) :: post) hpair (by rw [hdecomp])
+            (List.mem_append_right _ List.mem_cons_self)
+        · exact pairwise_hb_append (l1 := (i0, .ask c 0) :: pre) (l2 := post) hpair
+            (by rw [hdecomp]; simp only [List.cons_append]) hpost
+      · obtain ⟨k, pre, post, hdecomp, hpost⟩ :=
+          thread_ask_after_crash F hc htail ht' hnb' i hi
+        refine Or.inr ⟨k, ?_, ?_, ?_⟩
+        · exact hev (k, .crash) (by
+            simp only [List.mem_cons]
+            exact Or.inr (by
+              rw [hdecomp]
+              exact List.mem_append_right _ List.mem_cons_self))
+        · exact pairwise_hb_append (l1 := ([] : List (Nat × Ev)))
+            (l2 := pre ++ (k, .crash) :: post) hpair (by rw [hdecomp])
+            (List.mem_append_right _ List.mem_cons_self)
+        · exact pairwise_hb_append (l1 := (i0, .ask c 0) :: pre) (l2 := post) hpair
+            (by rw [hdecomp]; simp only [List.cons_append]) hpost
+      · exact ih ht' hev' hpair' i i' hi hi' hne
+    · cases hem
+    · cases hem
+    · cases hem
+    · cases hem
+  | @tick t p i evs hown htk hu _ ih =>
+    intro ht hnotbase j hj
+    rcases ht with ⟨h0, -⟩ | ⟨p0, h0, hcorr⟩
+    · rw [h0] at hown
+      cases hown
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      have ht' : PcInv base { t with owed := some { p0 with ticked := true } } :=
+        Or.inr ⟨_, rfl, hcorr⟩
+      have hnb' : ¬ (({ t with owed := some { p0 with ticked := true } }).owed = none ∧
+          ({ t with owed := some { p0 with ticked := true } }).pc = base) := by
+        intro hbad
+        cases hbad.1
+      simp only [List.mem_cons, Prod.mk.injEq] at hj
+      rcases hj with ⟨rfl, hev2⟩ | hj
+      · cases hev2
+      · obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht' hnb' j hj
+        exact ⟨k, (i, .tick c (hw.dur p0.ins p0.w p0.view) p0.ins.readsArrival) :: pre,
+          post, by rw [hdecomp]; simp only [List.cons_append], hpost⟩
+  | @touch t p i evs hown htk _ ih =>
+    intro ht hnotbase j hj
+    rcases ht with ⟨h0, -⟩ | ⟨p0, h0, hcorr⟩
+    · rw [h0] at hown
+      cases hown
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+      subst hpp
+      have ht' : PcInv base { t with owed := none } := by
+        refine Or.inl ⟨rfl, ?_⟩
+        rcases hcorr with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩
+        · exact Or.inr (Or.inl hpc)
+        · exact Or.inr (Or.inr (Or.inl hpc))
+        · exact Or.inr (Or.inr (Or.inr (Or.inl hpc)))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr hpc)))
+        · exact Or.inr (Or.inl hpc)
+      have hnb' : ¬ (({ t with owed := none }).owed = none ∧
+          ({ t with owed := none }).pc = base) := by
+        intro hbad
+        have hpcbase : t.pc = base := hbad.2
+        rcases hcorr with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ <;>
+          omega
+      simp only [List.mem_cons, Prod.mk.injEq] at hj
+      rcases hj with ⟨rfl, hev2⟩ | hj
+      · cases hev2
+      · obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht' hnb' j hj
+        exact ⟨k, (i, .touch c p0.cell (hw.touch (x.uarchAt i p0.cell) p0.ins
+          p0.touch)) :: pre, post, by rw [hdecomp]; simp only [List.cons_append], hpost⟩
+  | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
+    intro ht hnotbase j hj
+    simp only [List.mem_cons, Prod.mk.injEq] at hj
+    rcases hj with ⟨rfl, hev2⟩ | hj
+    · cases hev2
+    · obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht hnotbase j hj
+      exact ⟨k, (i, .spec c pc n (hw.timingCell dm) w sc ds) :: pre, post,
+        by rw [hdecomp]; simp only [List.cons_append], hpost⟩
+  | @stop t i evs dm hown hins hdom htail =>
+    intro _ _ _ _
+    obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) :=
+      F.instrCases _ _ hins <;> cases heq
+  | @stopCrash t i k evs rest dm hown hins hdom htail _ ih =>
+    intro _ _ _ _
+    obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) :=
+      F.instrCases _ _ hins <;> cases heq
+  | @answer t i m evs _ ih =>
+    intro ht hnotbase j hj
+    simp only [List.mem_cons, Prod.mk.injEq] at hj
+    rcases hj with ⟨rfl, hev2⟩ | hj
+    · cases hev2
+    · obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht hnotbase j hj
+      exact ⟨k, (i, .recv c m) :: pre, post, by rw [hdecomp]; simp only [List.cons_append],
+        hpost⟩
+  | @crash t i evs _ ih =>
+    intro _ _ j hj
+    simp only [List.mem_cons, Prod.mk.injEq] at hj
+    rcases hj with ⟨rfl, hev2⟩ | hj
+    · cases hev2
+    · exact ⟨i, [], evs, by simp only [List.nil_append, List.cons_append], hj⟩
+  | @glitch t i r v h evs hg hown _ ih =>
+    intro _ _ _ _
+    rw [hc] at hg
+    cases hg
+
+/-- Happens-before across a list decomposition, for a pairwise happens-before list. -/
+theorem pairwise_hb_append {x : Execution} {evs : List (Nat × Ev)}
+    (hpair : evs.Pairwise (fun p q => Hb x p.1 q.1))
+    {l1 l2 : List (Nat × Ev)} {a b : Nat × Ev}
+    (hdecomp : evs = l1 ++ a :: l2) (hb : b ∈ l2) : Hb x a.1 b.1 := by
+  induction l1 generalizing evs with
+  | nil =>
+    rw [hdecomp] at hpair
+    exact (List.pairwise_cons.mp hpair).1 b hb
+  | cons y l1 ih =>
+    rw [hdecomp] at hpair
+    exact ih (List.pairwise_cons.mp hpair).2 rfl
 
 /-- Two asks of a context in one thread are separated by a crash. -/
 theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
@@ -385,9 +549,9 @@ theorem askOnceB_inout {M : CodeModel} {txt : String} {base : Nat}
     (F : InoutFacts M txt base) {h : Hw} (hrows : M.rowsHold txt h) {x : Execution}
     (hx : M.execsB txt h x) : AskOnce x := by
   obtain ⟨hfaults, hcpu⟩ := F.rowsFF h hrows
-  obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
-  obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
-  have hwf : x.WellFormed := hexec.1
+  have hx2 := hx
+  obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx2
+  obtain ⟨hwf, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hrecv0 : ∀ i c m, x.event i = some (.recv c m) → m.label = 0 ∧
       m.payload < 2 ^ 64 := by
     intro i c m hi
@@ -401,6 +565,7 @@ theorem askOnceB_inout {M : CodeModel} {txt : String} {base : Nat}
   · obtain ⟨rfl, rfl⟩ : c = 0 ∧ q = 0 := by
       simp only [Ev.ask.injEq] at heq
       exact heq
+    classical
     have hcount : x.askCount j 0 0 = 0 := by
       unfold Execution.askCount
       rw [List.countP_eq_zero]
@@ -414,7 +579,7 @@ theorem askOnceB_inout {M : CodeModel} {txt : String} {base : Nat}
         have hjmem : (j, Ev.ask 0 0) ∈ evs :=
           hevOf.1 j _ hj (Or.inl ⟨rfl, rfl⟩)
         have hev : ∀ p ∈ evs, x.event p.1 = some p.2 :=
-          fun p hp => (hevOf.2 p hp).1
+          fun p hp => (hevOf.2.1 p hp).1
         have hcrash := thread_ask_sep F hcpu hth (pcInv_init F 0) hev hevOf.2.2
           k j hkmem hjmem (by omega)
         intro hcontra
