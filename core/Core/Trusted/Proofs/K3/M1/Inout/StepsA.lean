@@ -393,8 +393,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · intro c hcne
         simp only [upd, hcne, ↓reduceIte]
         exact hpcOther c hcne
-      · exact ctlInv_atJoin ⟨hregInv, hreg2Inv, hlabInv, hrelInv, hcapInv, hcapLabInv,
-          hmsgLabInv, hctlInv0, hmsgInv, hmsg1Inv, htakenInv⟩ (M.code txt)
+      · exact ctlInv_atJoin (base := base) hctlInvFull (M.code txt)
       · intro hbad
         change base + 1 = base at hbad
         omega
