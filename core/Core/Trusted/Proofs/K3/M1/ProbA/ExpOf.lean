@@ -65,6 +65,7 @@ theorem sum_draw_coeff (ws : List Nat) :
     calc ((List.range ws.length).map fun d => (ws.getD d 0 : ℚ)).sum
         = (((List.range ws.length).map fun d => ws.getD d 0).map fun n : Nat => (n : ℚ)).sum := by
           rw [List.map_map]
+          exact congrArg List.sum (List.map_congr_left (fun d _ => rfl))
       _ = (((List.range ws.length).map fun d => ws.getD d 0).sum : ℚ) := hcastgen _
       _ = (ws.sum : ℚ) := by rw [sum_range_getD]
   have hdiv : ∀ l : List ℚ, (l.map fun x => x / (ws.sum : ℚ)).sum =
@@ -80,8 +81,7 @@ theorem sum_draw_coeff (ws : List Nat) :
     (List.map_congr_left (l := List.range ws.length)
       (f := fun d => (ws.getD d 0 : ℚ) / (ws.sum : ℚ))
       (g := (fun x => x / (ws.sum : ℚ)) ∘ (fun d => (ws.getD d 0 : ℚ))) (fun d _ => rfl)).trans
-      (List.map_map (fun x => x / (ws.sum : ℚ)) (fun d => (ws.getD d 0 : ℚ))
-        (List.range ws.length)).symm
+      (List.map_map).symm
   rw [hmap, hdiv, hcast]
 
 /-- Monotonicity of list sums over the rationals. -/
@@ -160,7 +160,6 @@ theorem expOfG_le_of_reached {X : Type} {rnd : List X → X → Option (List Nat
             | succ m =>
               rw [div_self]
               · exact Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m)
-              · exact le_rfl
         _ = B := one_mul B
 
 /-- The generic expectation is a constant `c` when every reached history gives `c`
@@ -214,8 +213,8 @@ theorem expOfG_eq_of_const {X : Type} {rnd : List X → X → Option (List Nat)}
           rw [ih _ hr']
       rw [List.map_congr_left hterm, sum_map_mul_const, sum_draw_coeff]
       have hsne : (ws.sum : ℚ) ≠ 0 := by
-        have : (0 : ℚ) < (ws.sum : ℚ) := by exact_mod_cast hpos
-        omega
+        have hgt : (0 : ℚ) < (ws.sum : ℚ) := by exact_mod_cast hpos
+        exact ne_of_gt hgt
       rw [div_self hsne, one_mul]
 
 /-- A prefix of a reached history is reached. -/
