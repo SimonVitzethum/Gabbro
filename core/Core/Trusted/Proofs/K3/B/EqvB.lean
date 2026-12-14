@@ -197,7 +197,7 @@ theorem filterMap_congr_mem {α β : Type} {f g : α → Option β} (l : List α
 theorem timelineBefore_agree {x x' : Execution} (hev : ∀ i, x.event i = x'.event i)
     (j : Nat) : x.timelineBefore j = x'.timelineBefore j := by
   simp only [Execution.timelineBefore]
-  apply List.filterMap_congr_mem
+  apply filterMap_congr_mem
   intro k _
   rw [hev k]
 
@@ -256,14 +256,14 @@ theorem enabledB_agree {x x' : Execution} (heqv : ExecEqv x x')
       rw [hev i]
       exact hExt.2.2.1 i (by rw [← hsize]; exact hi)
     · intro i j hi hj
-      exact ⟨⟨fun h => (hExt.2.2.2 i j (by rw [← hsize]; exact hi)
-        (by rw [← hsize]; exact hj)).1.mpr ((hpoeq i j hi hj).mp h),
-        fun h => (hpoeq i j hi hj).mpr
-        ((hExt.2.2.2 i j (by rw [← hsize]; exact hi) (by rw [← hsize]; exact hj)).1.mp h)⟩,
-        ⟨fun h => (hExt.2.2.2 i j (by rw [← hsize]; exact hi)
-        (by rw [← hsize]; exact hj)).2.mpr ((hhandEq i j).mp h),
-        fun h => (hhandEq i j).mpr
-        ((hExt.2.2.2 i j (by rw [← hsize]; exact hi) (by rw [← hsize]; exact hj)).2.mp h)⟩⟩
+      exact ⟨⟨fun h => (hpoeq i j hi hj).mpr
+        ((hExt.2.2.2 i j (by rw [← hsize]; exact hi) (by rw [← hsize]; exact hj)).1.mp h),
+        fun h => (hExt.2.2.2 i j (by rw [← hsize]; exact hi)
+        (by rw [← hsize]; exact hj)).1.mpr ((hpoeq i j hi hj).mp h)⟩,
+        ⟨fun h => (hhandEq i j).mpr
+        ((hExt.2.2.2 i j (by rw [← hsize]; exact hi) (by rw [← hsize]; exact hj)).2.mp h),
+        fun h => (hExt.2.2.2 i j (by rw [← hsize]; exact hi)
+        (by rw [← hsize]; exact hj)).2.mpr ((hhandEq i j).mp h)⟩⟩
     · rw [hsize]
       exact hev1
 
