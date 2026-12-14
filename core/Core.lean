@@ -312,6 +312,7 @@ public import Core.Trusted.Proofs.K3.M1.RefS.Base
 public import Core.Trusted.Proofs.K3.M1.RefS.Steps
 public import Core.Trusted.Proofs.K3.M1.RefS.Heads
 public import Core.Trusted.Proofs.K3.M1.RefS.RunsA1
+public import Core.Trusted.Proofs.K3.M1.RefS.RunsA2
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
