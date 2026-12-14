@@ -18,8 +18,8 @@ theorem act_crypto13 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
   have hs : pBigS[10]? = some (.free (.num 1)) := by
-    rw [pBigS_branch (show (10 : Nat) < 4 by omega)]
-    simp only [pBigBranchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
+    rw [pBigS_cryptoWrap (show (6 : Nat) < 9 by omega)]
+    simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
   have hi : (elaborateText p_big).instr 13 = some (.free 1) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
@@ -309,8 +309,8 @@ theorem act_crypto14 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
   have hs : pBigS[11]? = some (.free (.num 2)) := by
-    rw [pBigS_branch (show (11 : Nat) < 4 by omega)]
-    simp only [pBigBranchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
+    rw [pBigS_cryptoWrap (show (7 : Nat) < 9 by omega)]
+    simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
   have hi : (elaborateText p_big).instr 14 = some (.free 2) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
@@ -585,8 +585,8 @@ theorem act_crypto15 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
   have hs : pBigS[12]? = some (.free (.num 3)) := by
-    rw [pBigS_branch (show (12 : Nat) < 4 by omega)]
-    simp only [pBigBranchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
+    rw [pBigS_cryptoWrap (show (8 : Nat) < 9 by omega)]
+    simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
   have hi : (elaborateText p_big).instr 15 = some (.free 3) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
