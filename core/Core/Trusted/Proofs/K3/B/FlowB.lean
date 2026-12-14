@@ -59,8 +59,9 @@ theorem bShadowInv_foldlFaults {x : Execution} :
     ∀ (l : List Nat) {sh : Shadow Nat}, BShadowInv sh → BShadowInv (l.foldl (fun sh j =>
       if sh.faultsTo ≤ j then
         (match x.event j with
-        | some (.fault l _) => { sh with memAns := fun w => if w = l then [x.size] else sh.memAns w,
-            faultsTo := j + 1 }
+        | some (.fault l _) =>
+            { sh with memAns := fun w => if w = l then [x.size] else sh.memAns w,
+              faultsTo := j + 1 }
         | _ => { sh with faultsTo := j + 1 })
       else sh) sh) := by
   intro l
@@ -107,7 +108,7 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
       · rw [rins] at hs
         cases hs
-      ·         have hsuccInv : BInv { t' with owed :=
+      · have hsuccInv : BInv { t' with owed :=
             some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } := by
           rw [rins] at hs
           cases hs with
