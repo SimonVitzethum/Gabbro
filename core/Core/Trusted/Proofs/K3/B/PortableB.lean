@@ -198,7 +198,8 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
   subst hp
   have hxB := hx
   obtain ⟨hexec, -, hrecvExec, -, -, -⟩ := hx
-  obtain ⟨-, -, -, -, hcrashCl, -, -, -, hctxs, -⟩ := hexec
+  have hcrashCl := hexec.2.2.2.2.1
+  have hctxs := hexec.2.2.2.2.2.2.2.2.1
   obtain ⟨evs0, hev0, hres0⟩ := hctxs 0
   have hth0 : Thread x (M0.code p0) h 0 (TCtl.init (M0.code p0) 0) evs0 :=
     (hres0.1 (p0_declAt.1 0)).1
