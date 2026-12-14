@@ -342,21 +342,27 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       rw [hcell1, hw1, hcell2, hw3, hcell, hw2, hcell', hw2',
         uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
   · have hpickeq := hpick (progCtx_p0_touch cell w)
+    rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     try split at hpickeq <;> cases hpickeq
   · have hpickeq := hpick (progCtx_p0_touch cell w)
+    rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     try split at hpickeq <;> cases hpickeq
   · have hpickeq := hpick (progCtx_p0_touch cell w)
+    rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     try split at hpickeq <;> cases hpickeq
   · have hpickeq := hpick (progCtx_p0_touch cell w)
+    rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     try split at hpickeq <;> cases hpickeq
   · have hpickeq := hpick (progCtx_p0_touch cell w)
+    rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     try split at hpickeq <;> cases hpickeq
   · have hpickeq := hpick (progCtx_p0_recv m)
+    rw [pickB_touch_p0] at hpickeq
     simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     try split at hpickeq <;> cases hpickeq
   · have hpickeq := hpick (progCtx_p0_recv m)
@@ -373,6 +379,7 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     try split at hpickeq <;> cases hpickeq
   · have hpickeq := hpick progCtx_p0_crash
+    rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     try split at hpickeq <;> cases hpickeq
   · have hpickeq := hpick progCtx_p0_crash
