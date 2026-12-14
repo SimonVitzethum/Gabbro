@@ -45,7 +45,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       haj.2.2.2.2.2.1
     have hregA0 : ((u.ctl 0).atJoin (M.code txt)).reg 0 = 0 := by
       rw [hregA 0]
-      exact hregInv 0 (by omega)
+      exact hregInv 0 (fun h => Nat.zero_ne_succ 0 (Nat.succ.inj h))
     have hlabA0 : ((u.ctl 0).atJoin (M.code txt)).lab 0 = 0 := by
       rw [hlabA 0]
       exact hlabInv 0
@@ -447,7 +447,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       rw [hpcEq]
       exact hpcInv
   | noise hfin htouches =>
-    refine ⟨hu, ?_, allowed_emit_inout (u := u) ?_⟩
+    refine ⟨hu0, ?_, allowed_emit_inout (u := u) ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         ⟨_, _, rfl⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
