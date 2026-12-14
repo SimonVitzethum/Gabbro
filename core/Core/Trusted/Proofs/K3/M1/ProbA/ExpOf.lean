@@ -21,8 +21,12 @@ theorem range_succ_comm' (n : Nat) : List.range (n + 1) = 0 :: (List.range n).ma
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [List.range_succ, ih]
-    simp only [List.map_append, List.map_cons, List.map_nil, List.append_cons, List.append_nil]
+    calc List.range (n + 1 + 1) = List.range (n + 1) ++ [n + 1] := List.range_succ
+      _ = (0 :: (List.range n).map Nat.succ) ++ [n + 1] := by rw [ih]
+      _ = 0 :: (List.range (n + 1)).map Nat.succ := by
+        rw [List.range_succ, List.map_append]
+        simp only [List.map_cons, List.map_nil, List.cons_append, List.append_nil]
+        rfl
 
 /-- The weights of a list, read off at every index below its length, sum to its sum. -/
 theorem sum_range_getD : ∀ ws : List Nat,
@@ -51,9 +55,17 @@ theorem sum_map_mul_const {α : Type} (l : List α) (f : α → ℚ) (b : ℚ) :
 theorem sum_draw_coeff (ws : List Nat) :
     ((List.range ws.length).map fun d => (ws.getD d 0 : ℚ) / (ws.sum : ℚ)).sum =
       (ws.sum : ℚ) / (ws.sum : ℚ) := by
+  have hcastgen : ∀ l : List Nat, (l.map fun n => (n : ℚ)).sum = (l.sum : ℚ) := by
+    intro l
+    induction l with
+    | nil => simp only [List.map_nil, List.sum_nil, Nat.cast_zero]
+    | cons a as ih => simp only [List.map_cons, List.sum_cons, Nat.cast_add, ih]
   have hcast : ((List.range ws.length).map fun d => (ws.getD d 0 : ℚ)).sum = (ws.sum : ℚ) := by
-    rw [← Nat.cast_sum, sum_range_getD]
-    rfl
+    calc ((List.range ws.length).map fun d => (ws.getD d 0 : ℚ)).sum
+        = (((List.range ws.length).map fun d => ws.getD d 0).map fun n => (n : ℚ)).sum := by
+          rw [List.map_map]
+      _ = (((List.range ws.length).map fun d => ws.getD d 0).sum : ℚ) := hcastgen _
+      _ = (ws.sum : ℚ) := by rw [sum_range_getD]
   have hdiv : ∀ l : List ℚ, (l.map fun x => x / (ws.sum : ℚ)).sum =
       l.sum / (ws.sum : ℚ) := by
     intro l
@@ -61,10 +73,13 @@ theorem sum_draw_coeff (ws : List Nat) :
     | nil => simp only [List.map_nil, List.sum_nil, zero_div]
     | cons x xs ih =>
       simp only [List.map_cons, List.sum_cons, ih, add_div]
-  rw [List.map_map]
-  rw [hdiv]
-  congr 1
-  exact hcast
+  calc ((List.range ws.length).map fun d => (ws.getD d 0 : ℚ) / (ws.sum : ℚ)).sum
+      = (((List.range ws.length).map fun d => (ws.getD d 0 : ℚ)).map
+          fun x => x / (ws.sum : ℚ)).sum := by
+        rw [List.map_map]
+    _ = ((List.range ws.length).map fun d => (ws.getD d 0 : ℚ)).sum / (ws.sum : ℚ) :=
+        hdiv _
+    _ = (ws.sum : ℚ) / (ws.sum : ℚ) := by rw [hcast]
 
 /-- The generic expectation is at most `B` when every reached history satisfies the bound. -/
 theorem expOfG_le_of_reached {X : Type} {rnd : List X → X → Option (List Nat)}
@@ -82,7 +97,6 @@ theorem expOfG_le_of_reached {X : Type} {rnd : List X → X → Option (List Nat
     simp only [expOfG]
     cases hrnd : rnd h (A h) with
     | none =>
-      rw [hrnd]
       apply ih
       have hd : Drawable (rnd h (A h)) 0 := by
         intro ws hw
@@ -92,7 +106,6 @@ theorem expOfG_le_of_reached {X : Type} {rnd : List X → X → Option (List Nat
       rw [hrnd] at hs
       exact hs
     | some ws =>
-      rw [hrnd]
       have hterm : ∀ d ∈ List.range ws.length,
           ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) *
             expOfG rnd fill A f n (h ++ [fill h (A h) d]) ≤
@@ -153,7 +166,6 @@ theorem expOfG_eq_of_const {X : Type} {rnd : List X → X → Option (List Nat)}
     simp only [expOfG]
     cases hrnd : rnd h (A h) with
     | none =>
-      rw [hrnd]
       apply ih
       have hd : Drawable (rnd h (A h)) 0 := by
         intro ws hw
@@ -163,7 +175,6 @@ theorem expOfG_eq_of_const {X : Type} {rnd : List X → X → Option (List Nat)}
       rw [hrnd] at hs
       exact hs
     | some ws =>
-      rw [hrnd]
       show ((List.range ws.length).map fun d =>
           ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) *
             expOfG rnd fill A f n (h ++ [fill h (A h) d])).sum = c
@@ -217,29 +228,26 @@ theorem reachedG_of_prefix {X : Type} {rnd : List X → X → Option (List Nat)}
       omega
     by_cases hle : pre.length ≤ h0.length
     · have hpre_eq : pre = h0.take pre.length := by
-        have ht : (pre ++ t).take pre.length = pre := List.take_left' pre t
+        have ht : (pre ++ t).take pre.length = pre := List.take_left
         rw [← heq] at ht
         rw [List.take_append_of_le_length hle] at ht
-        have hdrop : pre.length - h0.length = 0 := by omega
-        rw [hdrop] at ht
         simpa using ht.symm
-      have hpre : h0 = pre ++ (h0.drop pre.length) := by
-        rw [hpre_eq]
-        exact (List.take_append_drop pre.length h0).symm
+      have hpre : h0 = pre ++ (h0.drop pre.length) :=
+        (List.take_append_drop pre.length h0).symm.trans
+          (congrArg (· ++ h0.drop pre.length) hpre_eq.symm)
       exact ih hpre
     · have hprelen : pre.length = h0.length + 1 := by omega
       have hpre : pre = h0 ++ [match rnd h0 (A h0) with
           | some _ => fill h0 (A h0) d
           | none => A h0] := by
-        have ht : (pre ++ t).take pre.length = pre := List.take_left' pre t
+        have ht : (pre ++ t).take pre.length = pre := List.take_left
         rw [← heq] at ht
         rw [hprelen] at ht
         have hlenle : (h0 ++ [match rnd h0 (A h0) with
             | some _ => fill h0 (A h0) d
             | none => A h0]).length ≤ h0.length + 1 := by
           simp only [List.length_append, List.length_singleton]; omega
-        rw [List.take_of_length_le hlenle] at ht
-        exact ht.symm
+        exact ht.symm.trans (List.take_of_length_le hlenle)
       rw [hpre]
       exact ReachedG.step d hd hr
 
