@@ -45,7 +45,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       haj.2.2.2.2.2.1
     have hregA0 : ((u.ctl 0).atJoin (M.code txt)).reg 0 = 0 := by
       rw [hregA 0]
-      exact hregInv 0 (fun h => Nat.zero_ne_succ 0 (Nat.succ.inj h))
+      exact hregInv 0 (fun h => Nat.succ_ne_zero 1 h.symm)
     have hlabA0 : ((u.ctl 0).atJoin (M.code txt)).lab 0 = 0 := by
       rw [hlabA 0]
       exact hlabInv 0
