@@ -134,22 +134,27 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                 rw [hfi, hgj, hgi] at hcl
                 rw [hgi] at ⊢
                 rcases hcl with hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl
-                · have he2 := hcl.2.2.2.2.2.1
-                · have he2 := hcl.2.2.2.2
-                · have he2 := hcl.2.2.2.2.2.2.1
-                  exact Or.inr (Or.inr (Or.inl ⟨hcl.1, hcl.2.1, hcl.2.2.1, hcl.2.2.2.1,
-                    Ev.recv c m, hcl.2.2.2.2.2.1, rfl, hcl.2.2.2.2.2.2.2⟩))
-                · have he2 := hcl.2.2.2
-                · have he2 := hcl.2.2.2.2.2.1
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hcl.1, hcl.2.1, hcl.2.2.1,
-                    Ev.recv c m, hcl.2.2.2.2.1, rfl, hcl.2.2.2.2.2.2⟩))))
-                · have he2 := hcl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-                · have he2 := hcl.2.2.2.2.1
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hcl.1, hcl.2.1,
-                    m, hcl.2.2.2.1, rfl, hcl.2.2.2.2.2⟩))))))
-                · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-                    ⟨hcl.2.1, Ev.recv c m, rfl⟩)))))))
-                · have he2 := hcl.2.2.2.2
+                · obtain ⟨-, -, -, -, -, he2, -⟩ := hcl
+                  cases he2
+                · obtain ⟨-, -, -, he2, -⟩ := hcl
+                  cases he2
+                · obtain ⟨c1, d1, hh, a1, e1, he1, he2, hctx⟩ := hcl
+                  exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, a1, Ev.recv c m, he1, rfl, hctx⟩))
+                · obtain ⟨e1, he1, he2⟩ := hcl
+                  cases he2
+                · obtain ⟨c1, d1, hh, e1, he1, he2, hctx⟩ := hcl
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, Ev.recv c m, he1,
+                    rfl, hctx⟩))))
+                · obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, he2, -, -⟩ := hcl
+                  cases he2
+                · obtain ⟨c1, q, m1, he1, he2, hqid⟩ := hcl
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, q, m, he1,
+                    rfl, hqid⟩))))))
+                · obtain ⟨he1, e1, he2⟩ := hcl
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+                    ⟨he1, Ev.recv c m, rfl⟩)))))))
+                · obtain ⟨-, -, -, he2, -⟩ := hcl
+                  cases he2
               · refine ⟨hij, ?_⟩
                 rw [← hfi, hgi] at hcl
                 rw [hfi, hgj, hgi] at ⊢
