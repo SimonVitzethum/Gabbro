@@ -338,8 +338,7 @@ theorem f1_readRun_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
   | nil hp0 =>
     intro σ σ' evs evs' hcorr
     exact hcorr
-  | cons hp0 hs _ he _ _ ih =>
-    rename_i _ _ _ _ e1' _ _ _
+  | cons u1 v1 e1 e1' w1 w1' tr1 tr1' hp0 hs _ he _ _ ih =>
     intro σ σ' evs evs' hcorr
     have hform := (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
     have hallowE := fun r hr => f1_allowed_emit hform r hr
