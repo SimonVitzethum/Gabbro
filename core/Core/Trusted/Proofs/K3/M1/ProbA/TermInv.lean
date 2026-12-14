@@ -250,4 +250,98 @@ theorem termInv_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ⟨rfl, rfl, rfl, rfl⟩⟩⟩
   show (Ctl.init (elaborateText p_term) 0).pc = 3
   simp only [Ctl.init, term_entry_elab]
+/-- The frozen message register is transported by a control-equal successor
+    with at least the same received answers. -/
+theorem termMsgFrozen_of_ctl_received {u v : CSys} (h : TermMsgFrozen u)
+    (hctl0 : v.ctl 0 = u.ctl 0)
+    (hrcv : ∀ p, p ∈ u.ref.received → p ∈ v.ref.received) :
+    TermMsgFrozen v := by
+  show (v.ctl 0).msg 1 = none ∨ _
+  rcases h with h | ⟨m, hm, hmem, hqid⟩
+  · exact Or.inl (by rw [hctl0]; exact h)
+  · exact Or.inr ⟨m, by rw [hctl0]; exact hm, hrcv _ hmem, hqid⟩
+
+/-- The invariant is preserved by a successor with the same control and ended
+    flags and at least the same received answers, over a core reference state. -/
+theorem invTerm_of_ctl_received {u v : CSys} (hu : TermInv u) (hctl : v.ctl = u.ctl)
+    (hended : ∀ c, v.ref.ended c = u.ref.ended c)
+    (hrcv : ∀ p, p ∈ u.ref.received → p ∈ v.ref.received) (hcore : RefCore v.ref) :
+    TermInv v := by
+  obtain ⟨_, hctlOther, hendedOther, hreg0, hreg1, hphase⟩ := hu
+  have hctl0 : v.ctl 0 = u.ctl 0 := congrFun hctl 0
+  have hfrozen : TermMsgFrozen u → TermMsgFrozen v :=
+    fun h => termMsgFrozen_of_ctl_received h hctl0 hrcv
+  refine ⟨hcore, ?_, ?_, ?_, ?_, ?_⟩
+  · intro c hc
+    rw [hctl]
+    exact hctlOther c hc
+  · intro c hc
+    rw [hended]
+    exact hendedOther c hc
+  · rw [hctl0]
+    exact hreg0
+  · rw [hctl0]
+    exact hreg1
+  · rcases hphase with ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, h6⟩ |
+      ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, h6⟩ |
+      ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, h6⟩ |
+      ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, h6⟩ |
+      ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, -⟩ |
+      ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, -⟩ |
+      ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, -⟩ |
+      ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, -⟩ |
+      ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, -⟩ |
+      ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, h6⟩ |
+      ⟨hpc, -, hmsg, hend, h3, h4, h5, -⟩ |
+      ⟨hpc, -, hmsg, hend, h3, h4, h5, -⟩
+    · exact Or.inl ⟨by rw [hctl0]; exact hpc, by rw [hctl0]; exact hreg2,
+        by rw [hctl0]; exact hmsg, by rw [hended 0]; exact hend,
+        by rw [hctl0]; exact h3, by rw [hctl0]; exact h4,
+        by rw [hctl0]; exact h5, by rw [hctl0]; exact h6⟩
+    · exact Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc, by rw [hctl0]; exact hreg2,
+        by rw [hctl0]; exact hmsg, by rw [hended 0]; exact hend,
+        by rw [hctl0]; exact h3, by rw [hctl0]; exact h4,
+        by rw [hctl0]; exact h5, by rw [hctl0]; exact h6⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc, by rw [hctl0]; exact hreg2,
+        by rw [hctl0]; exact hmsg, by rw [hended 0]; exact hend,
+        by rw [hctl0]; exact h3, by rw [hctl0]; exact h4,
+        by rw [hctl0]; exact h5, by rw [hctl0]; exact h6⟩))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc,
+        by rw [hctl0]; exact hreg2, by rw [hctl0]; exact hmsg, by rw [hended 0]; exact hend,
+        by rw [hctl0]; exact h3, by rw [hctl0]; exact h4,
+        by rw [hctl0]; exact h5, by rw [hctl0]; exact h6⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc,
+        by rw [hctl0]; exact hreg2, hfrozen hmsg, by rw [hended 0]; exact hend,
+        by rw [hctl0]; exact h3, by rw [hctl0]; exact h4,
+        by rw [hctl0]; exact h5, True.intro⟩))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc,
+        by rw [hctl0]; exact hreg2, hfrozen hmsg, by rw [hended 0]; exact hend,
+        by rw [hctl0]; exact h3, by rw [hctl0]; exact h4,
+        by rw [hctl0]; exact h5, True.intro⟩)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by rw [hctl0]; exact hpc,
+        by rw [hctl0]; exact hreg2, hfrozen hmsg, by rw [hended 0]; exact hend,
+        by rw [hctl0]; exact h3, by rw [hctl0]; exact h4,
+        by rw [hctl0]; exact h5, True.intro⟩))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by rw [hctl0]; exact hpc, by rw [hctl0]; exact hreg2, hfrozen hmsg,
+        by rw [hended 0]; exact hend, by rw [hctl0]; exact h3,
+        by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, True.intro⟩)))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by rw [hctl0]; exact hpc, by rw [hctl0]; exact hreg2, hfrozen hmsg,
+        by rw [hended 0]; exact hend, by rw [hctl0]; exact h3,
+        by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, True.intro⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+        ⟨by rw [hctl0]; exact hpc, by rw [hctl0]; exact hreg2, hfrozen hmsg,
+        by rw [hended 0]; exact hend, by rw [hctl0]; exact h3,
+        by rw [hctl0]; exact h4, by rw [hctl0]; exact h5,
+        by rw [hctl0]; exact h6⟩)))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inl ⟨by rw [hctl0]; exact hpc, True.intro, hfrozen hmsg,
+        by rw [hended 0]; exact hend, by rw [hctl0]; exact h3,
+        by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, True.intro⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr ⟨by rw [hctl0]; exact hpc, True.intro, hfrozen hmsg,
+        by rw [hended 0]; exact hend, by rw [hctl0]; exact h3,
+        by rw [hctl0]; exact h4, by rw [hctl0]; exact h5, True.intro⟩))))))))
+
 end Gabbro.Core.Goal.M1
