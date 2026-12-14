@@ -126,7 +126,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               rw [hBeq, hBeqPred]
         · -- message payload
           have hpcSucc := hfacts.2.2.2.1 hpc
-          have hmsgEq := by
+          have hmsgEq : (v.ctl 0).msg 1 = (u.ctl 0).msg 1 := by
             rcases hclause.2.2.2 with h | hpc37
             · exact h
             · cases hpc37 with
@@ -172,13 +172,19 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
           by_cases hreg0 : (u.ctl 0).reg 2 = 0
           · have hpcSucc := (hfacts.2.2.2.2.1 hpc).1 hreg0
             simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hreg0, hregEq,
-              ↓reduceIte, Bool.false_eq_true]
+              ↓reduceIte, Bool.false_eq_true,
+              show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
+              show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega,
+              show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
+              show ¬((5 : Nat) = 4) by omega]
           · have hpcSucc := (hfacts.2.2.2.2.1 hpc).2 hreg0
             simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hreg0, hregEq,
               ↓reduceIte, Bool.false_eq_true,
               show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
               show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
-              show ¬((7 : Nat) = 6) by omega]
+              show ¬((7 : Nat) = 6) by omega,
+              show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
+              show ¬((5 : Nat) = 4) by omega]
         · -- stop
           have hendSuccT : v.ref.ended 0 = true := by
             cases hCStep with
@@ -246,6 +252,11 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
               show ¬((9 : Nat) = 8) by omega]
           rw [hBeqPred, hBeq]
+        · -- ended at the stop: no acting step
+          cases hCStep with
+          | act _ _ _ hended _ _ =>
+            rw [hendPred] at hended
+            cases hended
       | env r =>
         cases r with
         | recv c m =>
@@ -257,13 +268,12 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             have hclause := hclass.2.2.1 m rfl
             have hq : m.qid ≠ 0 := by
               intro hq0
-              have hrw : (Decl.ofText p_ends).random m.qid = [] := by
-                by_contra hrw
+              have hrnd2 : randomDraw (Decl.ofText p_ends)
+                  (some (.env (.recv 0 m))) = some (0, m, [1, 1]) := by
                 simp only [randomDraw, hq0, ends_decl_random_cases, ↓reduceIte,
-                  show ¬(([1, 1] : List Nat) = []) from List.cons_ne_nil 1 [1]] at hrnd
-              rw [hq0, ends_decl_random_cases] at hrw
-              simp only [if_true] at hrw
-              cases hrw
+                  show ¬(([1, 1] : List Nat) = []) from List.cons_ne_nil 1 [1]]
+              rw [hrnd2] at hrnd
+              cases hrnd
             have hpcEq := congrArg (fun u => (u.ctl 0).pc) hclause.1
             have hmsgEq := congrArg (fun u => (u.ctl 0).msg 1) hclause.1
             have hregEq := congrArg (fun u => (u.ctl 0).reg 2) hclause.1
