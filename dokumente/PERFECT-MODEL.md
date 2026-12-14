@@ -649,7 +649,10 @@ of the compiler and the image.
   tick visible, and the tick's visibility carries the reading-point justification there. On A, an answer arriving
   while the context's next step is silent may stand inside its unit likewise only when no instruction reachable
   from its current address over successors reads an answer. On S, the drain of a thread's buffered store and a sample of the last quotient or
-  remainder while its next step is silent may stand inside its unit likewise. Handlers and NMIs are cut by the same rule and are movers against the steps
+  remainder while its next step is silent may stand inside its unit likewise. An eviction on S
+  stays an outside step: it changes only the durable copy of its word, which no silent step
+  reads (a load reads memory, and a later crash or fault meets the same durable word either
+  way), so it may stand before the unit. Handlers and NMIs are cut by the same rule and are movers against the steps
   of the unit they interrupt; their exclusion from a context is proved from the concrete mask, ownership and NMI
   semantics, never assumed from a local mask. Every `Impl` rule names its units and their mover proofs (registry,
   §3.1).
