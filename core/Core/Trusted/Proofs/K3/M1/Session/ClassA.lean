@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Session.StepsA
+public import Core.Trusted.Proofs.K3.M1.Session.Rows
 
 @[expose] public section
 
