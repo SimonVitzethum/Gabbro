@@ -38,6 +38,8 @@ def SjInv (u : CSys) : Prop :=
   ((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 → u.ref.started 1 = false) ∧
   ((u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 →
     u.ref.ended 1 = true) ∧
+  ((u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7 ∨
+    (u.ctl 0).pc = 9 ∨ (u.ctl 0).pc = 10 → u.ref.started 1 = true) ∧
   (u.ctl 1).pc = 8 ∧ (∀ c, c ≠ 0 ∧ c ≠ 1 → (u.ctl c).pc = 1) ∧
   ∀ c r, (u.ctl c).reg r = (if c = 0 ∧ r = 0 ∧ (u.ctl 0).pc ≠ 1 then 1 else 0) ∧
     (u.ctl c).lab r = 0 ∧ (u.ctl c).rel r = false ∧ (u.ctl c).cap r = noCap ∧
@@ -69,7 +71,7 @@ def SjEvForm (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 (some (.spawn 0 1 0)) true d cell w false) ∧
     (u.ctl 0).pc = 3 ∧ u.ref.started 1 = false) ∨
   (∃ d cell w, e = some (.act 0 (some (.join 0 1)) true d cell w false) ∧
-    (u.ctl 0).pc = 5) ∨
+    (u.ctl 0).pc = 5 ∧ u.ref.ended 1 = true) ∨
   (∃ d cell w, e = some (.act 1 (some (.endCtx 1)) true d cell w false) ∧
     (u.ctl 1).pc = 8) ∨
   (∃ c m, e = some (.env (.recv c m)) ∧ (c = 0 ∨ c = 1) ∧ m.label = 0 ∧
@@ -103,7 +105,7 @@ theorem sjInv_init : SjInv (codeInit (elaborateText p_spawnjoin)
     simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
   have hpc1 : (Ctl.init (elaborateText p_spawnjoin) 1).pc = 8 := by
     simp only [Ctl.init, pSpawnJoin_entry_all, ↓reduceIte]
-  refine ⟨?_, ?_, ?_, ?_, hpc1, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, hpc1, ?_, ?_⟩
   · show SJRefInv (State.empty (domainsOfText p_spawnjoin) none)
     exact sjRefInv_init hdomains
   · refine Or.inl ?_
@@ -116,6 +118,12 @@ theorem sjInv_init : SjInv (codeInit (elaborateText p_spawnjoin)
         none).ctl 0).pc = 1 := hpc0
     rw [hpc0'] at h
     rcases h with h | h | h | h <;> omega
+  · intro h
+    exfalso
+    have hpc0' : ((codeInit (elaborateText p_spawnjoin) (domainsOfText p_spawnjoin)
+        none).ctl 0).pc = 1 := hpc0
+    rw [hpc0'] at h
+    rcases h with h | h | h | h | h | h <;> omega
   · intro c hc
     show (Ctl.init (elaborateText p_spawnjoin) c).pc = 1
     simp only [Ctl.init, pSpawnJoin_entry_all, hc.2, ↓reduceIte]
@@ -246,7 +254,7 @@ theorem sj_allowed_emit {u : CSys} {e : Option CEv} (he : SjEvForm u e) :
     ∀ st ∈ CEv.emit e, SjAllowedStep st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, -⟩ |
-    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, hc, hl, hp⟩ | rfl | ⟨l, rfl⟩ |
+    ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, hc, hl, hp⟩ | rfl | ⟨l, rfl⟩ |
     ⟨c, pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨cell, w, rfl⟩) <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
       List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst

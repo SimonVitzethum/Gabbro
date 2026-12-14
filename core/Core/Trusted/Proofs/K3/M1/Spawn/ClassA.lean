@@ -19,7 +19,7 @@ open Gabbro.Core.Ref
 /-- In an invariant state at address `1`, context `0`'s register `0` is `0`; elsewhere it is `1`. -/
 theorem sj_reg_zero {u : CSys} (hu : SjInv u) :
     (u.ctl 0).reg 0 = if (u.ctl 0).pc = 1 then 0 else 1 := by
-  have h := (hu.2.2.2.2.2.2 0 0).1
+  have h := (hu.2.2.2.2.2.2.2 0 0).1
   rw [h]
   by_cases hcond : (0 : Ctx) = 0 ∧ (0 : Reg) = 0 ∧ (u.ctl 0).pc ≠ 1
   · have h1 : ¬ (u.ctl 0).pc = 1 := hcond.2.2
@@ -45,7 +45,7 @@ theorem sjRegs_next {u : CSys} (hu : SjInv u) (hold : (u.ctl 0).pc ≠ 1) :
     ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) c).msgLab r = 0 ∧
     ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) c).taken r = 0 ∧
     ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) c).ctl = [] := by
-  obtain ⟨-, hpcDisj, -, -, -, -, hctlInv⟩ := hu
+  obtain ⟨-, hpcDisj, -, -, -, -, -, hctlInv⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
   have hpcnext : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next.pc ≠ 1 := by
     have hdisj := hpcDisj
@@ -131,7 +131,7 @@ theorem sjRegs_jump {u : CSys} (hu : SjInv u) {t : Nat} (ht : t ≠ 1)
     (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) c).msgLab r = 0 ∧
     (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) c).taken r = 0 ∧
     (upd u.ctl 0 ({ ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := t }) c).ctl = [] := by
-  obtain ⟨-, hpcDisj, -, -, -, -, hctlInv⟩ := hu
+  obtain ⟨-, hpcDisj, -, -, -, -, -, hctlInv⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
   intro c r
   by_cases hc0 : c = 0
@@ -215,7 +215,7 @@ theorem sjRegs_stop {u : CSys} (hu : SjInv u) :
     (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) c).msgLab r = 0 ∧
     (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) c).taken r = 0 ∧
     (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) c).ctl = [] := by
-  obtain ⟨-, -, -, -, -, -, hctlInv⟩ := hu
+  obtain ⟨-, -, -, -, -, -, -, hctlInv⟩ := hu
   have haj1 := ctl_atJoin_fields (hctlInv 1 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
   have hpc0eq : (upd u.ctl 1 ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) 0).pc =
       (u.ctl 0).pc := by
@@ -329,7 +329,7 @@ theorem sjRegs_const {u : CSys} (hu : SjInv u) (hpc : (u.ctl 0).pc = 1) :
     ((upd u.ctl 0
       (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
         ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) c).ctl = [] := by
-  obtain ⟨-, -, -, -, -, -, hctlInv⟩ := hu
+  obtain ⟨-, -, -, -, -, -, -, hctlInv⟩ := hu
   have haj := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
   have hctlLabA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab = 0 := by
     simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
@@ -435,7 +435,7 @@ theorem sjRegs_const {u : CSys} (hu : SjInv u) (hpc : (u.ctl 0).pc = 1) :
 theorem sjInv_after_crash {u : CSys} (hu : SjInv u) :
     SjInv (⟨Step.apply u.ref .crash, Ctl.init (elaborateText p_spawnjoin), u.uarch,
       u.timeline⟩ : CSys) := by
-  refine ⟨sjRefInv_crash hu.1, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨sjRefInv_crash hu.1, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine Or.inl ?_
     show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1
     simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
@@ -448,6 +448,12 @@ theorem sjInv_after_crash {u : CSys} (hu : SjInv u) :
       simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
     rw [hpc0] at h
     rcases h with h | h | h | h <;> omega
+  · intro h
+    exfalso
+    have hpc0 : (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1 := by
+      simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
+    rw [hpc0] at h
+    rcases h with h | h | h | h | h | h <;> omega
   · show (Ctl.init (elaborateText p_spawnjoin) 1).pc = 8
     simp only [Ctl.init, pSpawnJoin_entry_all, ↓reduceIte]
   · intro c hc
