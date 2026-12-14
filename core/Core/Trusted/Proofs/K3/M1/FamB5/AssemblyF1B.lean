@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.FamB5.TransferF1B
+public import Core.Trusted.Proofs.K3.M1.FamB4.PortableMainB
 
 @[expose] public section
 
@@ -93,7 +94,11 @@ theorem f1_execsB_append {M : CodeModel} {p : String} {head lbl ch : Nat}
       (fun hh => f1Y_to_f1B (htail e hh))
   obtain ⟨hExec, hDurY, hRecvY, -, hFaultValY, -⟩ := hyE
   obtain ⟨hWF, hDom0, -, hFaultY, hCrashY, -, hNoiseY, hWbY, -, hHoffY⟩ := hExec
+  set dom0 : Ctx → Nat := M.initDom p with hdom0def
   have hlen : (evList y).length = y.size := length_evList hWF
+  have hsizeZ : (Execution.ofList (evList y ++ tail) (M.initDom p) none).size =
+      y.size + tail.length := by
+    rw [ofList_size, List.length_append, length_evList hWF]
   have hevZ : ∀ k, k < y.size →
       (Execution.ofList (evList y ++ tail) (M.initDom p) none).event k = y.event k :=
     fun k hk => ofList_append_event hWF tail hk
@@ -124,7 +129,7 @@ theorem f1_execsB_append {M : CodeModel} {p : String} {head lbl ch : Nat}
       · obtain ⟨k, hik, hk⟩ := mem_idxList.mp hp
         have hform : f1YEvForm lbl ch qlab p.2 := htail p.2 (List.mem_of_getElem? hk)
         refine ⟨?_, ?_⟩
-        · show (Execution.ofList (evList y ++ tail) (M.initDom p) none).event p.1 = some p.2
+        · show (Execution.ofList (evList y ++ tail) dom0 none).event p.1 = some p.2
           rw [hik, ofList_event, List.getElem?_append_right (Nat.le_add_right _ _),
             Nat.add_sub_cancel_left]
           exact hk
@@ -140,7 +145,7 @@ theorem f1_execsB_append {M : CodeModel} {p : String} {head lbl ch : Nat}
           · exact Or.inr h1
     · refine List.pairwise_append.mpr ⟨?_, ?_, ?_⟩
       · exact hEvOf0.2.2.imp_of_mem (fun {p} {q} hp hq hHb =>
-          f1_hb_append hWF hcls hHoffY (M.initDom p) tail (hltOfMem p hp) (hltOfMem q hq) hHb)
+          f1_hb_append hWF hcls hHoffY dom0 tail (hltOfMem p hp) (hltOfMem q hq) hHb)
       · exact f1_idxList_pairwise_lt.imp_of_mem (fun {p} {q} hp hq hlt => by
           obtain ⟨k, hik, hk⟩ := mem_idxList.mp hp
           obtain ⟨k', hik', hk'⟩ := mem_idxList.mp hq
@@ -170,7 +175,7 @@ theorem f1_execsB_append {M : CodeModel} {p : String} {head lbl ch : Nat}
           omega
         have hevp : (evList y ++ tail)[p.1]? = some p.2 := by
           have hev := (hEvOf0.2.1 p hp).1
-          have h2 : (Execution.ofList (evList y ++ tail) (M.initDom p) none).event p.1 =
+          have h2 : (Execution.ofList (evList y ++ tail) dom0 none).event p.1 =
               some p.2 := by
             rw [hevZ p.1 (hltOfMem p hp)]
             exact hev
@@ -195,7 +200,7 @@ theorem f1_execsB_append {M : CodeModel} {p : String} {head lbl ch : Nat}
       (Execution.ofList (evList y ++ tail) (M.initDom p) none).event j =
         some (.preempt c₀ c hs) → ∀ p ∈ l, j < p.1 →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
-        (Execution.ofList (evList y ++ tail) (M.initDom p) none).event k = some .crash := by
+        (Execution.ofList (evList y ++ tail) dom0 none).event k = some .crash := by
     intro c j c₀ hs l hj
     exact (f1B_not_preempt (hformsZ _ (List.mem_of_getElem? hj)) rfl).elim
   have hpre2 : ∀ (c : Ctx) (j : Nat) (c₀ : Ctx) (hs : List Handle) (l : List (Nat × Ev)),
@@ -305,7 +310,7 @@ theorem f1_execsB_append {M : CodeModel} {p : String} {head lbl ch : Nat}
       · simp only [reduceCtorEq] at hcase
   have hExtendsZ : y.Extends (Execution.ofList (evList y ++ tail) (M.initDom p) none) := by
     refine ⟨?_, hDom0.symm, fun i hi => hevZ i hi, fun i j hi hj => ?_⟩
-    · rw [ofList_append_size hWF tail]
+    · rw [hsizeZ]
       exact Nat.le_add_right _ _
     · refine ⟨po_append_iff hWF tail hi hj, ?_⟩
       show canonicalHandoff
@@ -345,7 +350,7 @@ theorem f1_execsB_append {M : CodeModel} {p : String} {head lbl ch : Nat}
       hFaultValZ,
       fun i c base size gen owner label kind purpose du ly hi =>
         (f1B_not_alloc (hformsZ _ (List.mem_of_getElem? hi)) rfl).elim⟩, hExtendsZ,
-    hNoBadZ, ofList_append_size hWF tail⟩
+    hNoBadZ, hsizeZ⟩
   intro c
   by_cases hc0 : c = 0
   · subst hc0
