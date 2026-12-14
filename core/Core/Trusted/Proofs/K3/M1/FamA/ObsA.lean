@@ -108,7 +108,7 @@ theorem f1_flatMap_congr {α β : Type} {f g : α → List β} {l : List α}
       ih (fun b hb => h b (List.mem_cons_of_mem _ hb))]
 
 /-- A literal-form event is no access and no clock read on either side of a correspondence. -/
-theorem f1EvForm2_ne_access {ev : Ev} (h : F1EvForm2 ev) {hh : Handle} {e : Event} {a : Option Msg}
+theorem f1EvForm2_ne_access {ev : Ev} (h : F1EvForm2 ev) {hh : Handle} {e : Event} {a : Option Nat}
     {d : Nat} : ev ≠ .access hh e a d := by
   rcases h with ⟨c, m, ch, rel, aa, rfl⟩ | ⟨c, d0, rd, rfl⟩ | ⟨c, cell, w, rfl⟩ |
     ⟨c, m, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
@@ -265,27 +265,24 @@ theorem f1_obs_corr {φ : Msg → Msg} {ℓ : Nat}
       have hvn : ∀ {z : Execution} {a0 : Ev}, z.event i = some a0 → F1EvForm2 a0 →
           z.viewOf outside level ℓ i = none := by
         intro z a0 hz0 hform0
-        rw [hz0]
+        simp only [Execution.viewOf, hz0]
         rcases hform0 with ⟨c0, m0, ch, rel, aa, rfl⟩ | ⟨c0, d0, rd, rfl⟩ | ⟨c0, cell, w, rfl⟩ |
           ⟨c0, m0, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨l, v, rfl⟩ | ⟨c0, pc, r0, v0, cap, rfl⟩ <;> simp only [Execution.viewOf]
       refine ⟨hvn ha hform, hvn ha' ?_⟩
       rcases hcorr with ⟨c0, m0, rfl, rfl⟩ | ⟨rfl, -⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c0, _, rfl⟩)))
-      · rwa [ha] at hform
+      · exact hform
     have hinput : x.inputOf outside ℓ i (x.event i) = y.inputOf outside ℓ i (y.event i) := by
       rw [ha, ha']
       rcases hcorr with ⟨c, m, rfl, rfl⟩ | ⟨rfl, hnot⟩
       · by_cases hfl : Flows m.label ℓ
-        · have e1 : (AB.toMessage (φ m)).payload = m.payload := hφflows m hfl
-          have e2 : (AB.toMessage (φ m)).qid = m.qid := hφqid m
-          have e3 : (AB.toMessage (φ m)).label = m.label := hφlabel m
-          simp only [Execution.inputOf, AB.toMessage, if_pos hfl, e1, e2, e3]
+        · have e1 : (φ m).payload = m.payload := hφflows m hfl
+          simp only [Execution.inputOf, AB.toMessage, hφlabel, hφqid, if_pos hfl, e1]
         · have hfl' : ¬ Flows (φ m).label ℓ := by
             rw [hφlabel]
             exact hfl
-          simp only [Execution.inputOf, AB.toMessage, hφlabel]
-          rw [if_neg hfl]
+          simp only [Execution.inputOf, AB.toMessage, hφlabel, if_neg hfl]
       · rcases hform with ⟨c0, m0, ch, rel, aa, rfl⟩ | ⟨c0, d0, rd, rfl⟩ | ⟨c0, cell, w, rfl⟩ |
           ⟨c0, m0, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨l, v, rfl⟩ | ⟨c0, pc, r0, v0, cap, rfl⟩
@@ -299,18 +296,18 @@ theorem f1_obs_corr {φ : Msg → Msg} {ℓ : Nat}
         · simp only [Execution.inputOf]
         · simp only [Execution.inputOf]
         · simp only [Execution.inputOf]
-    exact ⟨by rw [hobs, hview.1, hview.2, hwall i], by rw [hinput, hwall i]⟩
+    exact ⟨by simp only [hobs, hview.1, hview.2, hwall i, Option.toList_none, List.map_nil, List.append_nil], by rw [hinput, hwall i]⟩
   constructor
   · simp only [Execution.lowOutputs, hsize]
-    exact f1_flatMap_congr (fun i hi => (hper i (List.mem_range.mp hi)).1)
+    exact f1_flatMap_congr (fun i hi => (hper i (by have hi2 := List.mem_range.mp hi; omega)).1)
   · simp only [Execution.lowInputs, hsize]
-    exact f1_filterMap_congr (fun i hi => (hper i (List.mem_range.mp hi)).2)
+    exact f1_filterMap_congr (fun i hi => (hper i (by have hi2 := List.mem_range.mp hi; omega)).2)
 
 /-- The mate execution in a correspondence with the zeroing payload map is secret-free at
     `ℓ`, given it holds no access event. -/
 theorem f1_secretsZero_corr {ℓ : Nat} {evs evs' : List Ev} {dom : Ctx → Nat}
     {dur : Option (Nat × Nat)} (h : F1EvCorrList (F1ZeroMsg ℓ) evs evs')
-    (hacc : ∀ (i : Nat) (hh : Handle) (e : Event) (a : Option Msg) (d : Nat),
+    (hacc : ∀ (i : Nat) (hh : Handle) (e : Event) (a : Option Nat) (d : Nat),
       (Execution.ofList evs' dom dur).event i ≠ some (.access hh e a d))
     (outside : Ctx → Bool) :
     (Execution.ofList evs' dom dur).SecretsZero outside ℓ := by
