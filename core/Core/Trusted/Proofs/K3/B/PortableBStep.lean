@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.K3.B.PortableBSim
 public import Core.Trusted.Proofs.K3.B.NoiseB
 public import Core.Trusted.Proofs.K3.A.PortableA
+public import Core.Trusted.Proofs.K3.A.ReplayA
 
 @[expose] public section
 
@@ -227,8 +228,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           List.append_assoc lst [sendEvN] tail'
         rw [heq, List.length_append, List.length_singleton] at hth'
         rw [heq] at hpendEnd
-        rw [heq] at hsurv'
-        rw [heq] at hsurv'
+        rw [heq] at hsurv\'
         refine ⟨sendEvN :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd, ?_, ?_⟩
         · have hforms : ∀ e ∈ lst ++ sendEvN :: tail', YEvForm e := by
             intro e he
@@ -333,7 +333,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       rw [heq] at hpendEnd
       rw [heq] at hsurv'
       have hsurv : threadSurvEvs (lst ++ tickEv :: tail') 0 =
-          threadSurvEvs lst 0 ++ ((i, .tick 0 d) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
+          threadSurvEvs lst 0 ++ ((i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
         have hsingle : threadSurvEvs [tickEv] 0 = [.tick 0 0] := by
           rw [htickEvDef]
           simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
@@ -343,12 +343,12 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         have happend : threadSurvEvs (lst ++ [tickEv]) 0 =
             threadSurvEvs lst 0 ++ [.tick 0 0] := by
           rw [threadSurvEvs_append, hsingle]
-        have hhead : threadSurvEv 0 (.tick 0 d) = some (.tick 0 0) := by
+        have hhead : threadSurvEv 0 (.tick 0 (h.dur pp.ins pp.w pp.view)) = some (.tick 0 0) := by
           simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true,
             ite_false, Bool.true_eq_false, and_true, true_and]
         rw [hsurv', happend, List.filterMap_cons, hhead]
         simp only [Option.toList_some, List.append_assoc]
-      have hcrashCorr : ∀ e ∈ tickEv :: tail', e = .crash → ∃ p ∈ (i, .tick 0 d) :: evs, p.2 = .crash := by
+      have hcrashCorr : ∀ e ∈ tickEv :: tail', e = .crash → ∃ p ∈ (i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs, p.2 = .crash := by
         intro e he hcrash
         cases he with
         | head =>
@@ -426,7 +426,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       rw [heq] at hpendEnd
       rw [heq] at hsurv'
       have hsurv : threadSurvEvs (lst ++ tickEv :: tail') 0 =
-          threadSurvEvs lst 0 ++ ((i, .tick 0 d) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
+          threadSurvEvs lst 0 ++ ((i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
         have hsingle : threadSurvEvs [tickEv] 0 = [.tick 0 0] := by
           rw [htickEvDef]
           simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
@@ -436,12 +436,12 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         have happend : threadSurvEvs (lst ++ [tickEv]) 0 =
             threadSurvEvs lst 0 ++ [.tick 0 0] := by
           rw [threadSurvEvs_append, hsingle]
-        have hhead : threadSurvEv 0 (.tick 0 d) = some (.tick 0 0) := by
+        have hhead : threadSurvEv 0 (.tick 0 (h.dur pp.ins pp.w pp.view)) = some (.tick 0 0) := by
           simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true,
             ite_false, Bool.true_eq_false, and_true, true_and]
         rw [hsurv', happend, List.filterMap_cons, hhead]
         simp only [Option.toList_some, List.append_assoc]
-      have hcrashCorr : ∀ e ∈ tickEv :: tail', e = .crash → ∃ p ∈ (i, .tick 0 d) :: evs, p.2 = .crash := by
+      have hcrashCorr : ∀ e ∈ tickEv :: tail', e = .crash → ∃ p ∈ (i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs, p.2 = .crash := by
         intro e he hcrash
         cases he with
         | head =>
