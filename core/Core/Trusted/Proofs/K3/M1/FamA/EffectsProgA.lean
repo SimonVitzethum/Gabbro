@@ -282,40 +282,29 @@ theorem p_blind_flowsA_false {M : CodeModel}
     show (Ctl.init (M.code p_blind) 0).pc = 2
     simp only [Ctl.init, hF.entry 0]
   obtain ⟨d, cell, w, v, hstep, -, -⟩ := f1_send_step hF hc hu hpc
-  have htr : Trace (M.step p_blind h) (M.init p_blind)
-      [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v)] :=
+  set tr0 : List (Option CEv × CSys) :=
+    [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v)] with htr0def
+  have htr : Trace (M.step p_blind h) (M.init p_blind) tr0 :=
     Trace.cons hstep (Trace.nil v)
-  have hins : (M.code p_blind).instr
-      ((preState (M.init p_blind)
-        [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v)] 0).ctl 0).pc =
+  have hins : (M.code p_blind).instr ((preState (M.init p_blind) tr0 0).ctl 0).pc =
       some (.send 0 0 1 0 false none) := by
     show (M.code p_blind).instr ((M.init p_blind).ctl 0).pc = some (.send 0 0 1 0 false none)
     rw [hpc, hF.formula]
     simp only [↓reduceIte]
-  have hres := hall hrows hf hc
-    [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v)] htr 0 0
+  have hres := hall hrows hf hc tr0 htr 0 0
     (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false (.send 0 0 1 0 false none) rfl hins
   have hrel : ((M.init p_blind).ctl 0).rel 0 = false := (hu.2.2.2 0 0).2.2.1
-  have hsend : ((shadowOf (M.code p_blind) (M.init p_blind)
-      [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v)] 0 0).at
-      ((preState (M.init p_blind)
-        [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v] 0).ctl 0).pc).sendLab
-      0 0 1 false
-      (((preState (M.init p_blind)
-        [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v] 0).ctl 0).rel 0) =
-      1 := by
+  have hsend : ((shadowOf (M.code p_blind) (M.init p_blind) tr0 0 0).at
+      ((preState (M.init p_blind) tr0 0).ctl 0).pc).sendLab 0 0 1 false
+      (((preState (M.init p_blind) tr0 0).ctl 0).rel 0) = 1 := by
     show (Shadow.empty.at ((M.init p_blind).ctl 0).pc).sendLab 0 0 1 false
       ((M.init p_blind).ctl 0).rel 0 = 1
     rw [hrel]
     simp only [Shadow.sendLab, Shadow.at, Shadow.ctlLab, Shadow.empty, List.foldl_nil,
       Bool.false_and, Nat.or_zero]
-  have hres2 : Flows (((shadowOf (M.code p_blind) (M.init p_blind)
-      [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v)] 0 0).at
-      ((preState (M.init p_blind)
-        [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v] 0).ctl 0).pc).sendLab
-      0 0 1 false
-      (((preState (M.init p_blind)
-        [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v] 0).ctl 0).rel 0)) 0 :=
+  have hres2 : Flows (((shadowOf (M.code p_blind) (M.init p_blind) tr0 0 0).at
+      ((preState (M.init p_blind) tr0 0).ctl 0).pc).sendLab 0 0 1 false
+      (((preState (M.init p_blind) tr0 0).ctl 0).rel 0)) 0 :=
     hres
   rw [hsend] at hres2
   simp only [Flows] at hres2
