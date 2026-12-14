@@ -63,18 +63,13 @@ theorem act_branch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         1 else 0) else 0
       exact dom_convert hu.dom (by omega) (by omega)
     · intro h
-      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin (elaborateText
-          p_big))).ctlLab).next.pc ≤ 7) := h
       show ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin (elaborateText
           p_big))).ctlLab).next.reg 0 = 0
       change upd (((u.ctl 0).atJoin (elaborateText p_big)).reg) 5 (1 % 2 ^ 64) 0 = 0
       rw [updAtOther _ _ (show (0 : Nat) ≠ 5 by omega)]
       exact hu.reg0.1 (by omega)
     · intro h
-      have h2 : (8 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin (elaborateText
-        p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin
-        (elaborateText p_big))).ctlLab).next.pc ≤ 106) := h
-      exact absurd h2 (by omega)
+      exact absurd h (by omega)
     · intro h
       have h2 : (107 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin
         (elaborateText p_big))).ctlLab).next.pc) := h
@@ -326,13 +321,10 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           1 else 0) else 0
         exact dom_convert hu.dom (by omega) (by omega)
       · intro h
-        have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc ≤ 7) := h
         show ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).reg 0 = 0
         exact hu.reg0.1 (by omega)
       · intro h
-        have h2 : (8 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc ∧ ((((u.ctl 0).atJoin
-          (elaborateText p_big))).branched 5 6).pc ≤ 106) := h
-        exact absurd h2 (by omega)
+        exact absurd h (by omega)
       · intro h
         have h2 : (107 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc) := h
         exact absurd h2 (by omega)

@@ -48,9 +48,10 @@ structure PBigInv (u : CSys) : Prop where
   labs : ∀ c r, (u.ctl c).lab r = 0 ∧ (u.ctl c).capLab r = 0 ∧ (u.ctl c).msgLab r = 0 ∧
     ∀ e ∈ (u.ctl c).ctl, e.1 = 0
   rel : (∀ c r, r ≠ 6 → (u.ctl c).rel r = false) ∧
-    (87 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 89 → (u.ctl 0).rel 6 = true)
-  reg0 : ((u.ctl 0).pc ≤ 7 → (u.ctl 0).reg 0 = 0) ∧
-    (8 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 106 → (u.ctl 0).reg 0 = 512) ∧
+    (87 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 89 → (u.ctl 0).rel 6 = true ∧ (u.ctl 0).reg 6 < 2 ^ 64)
+  reg0 : (((u.ctl 0).pc ≤ 7 ∨ (u.ctl 0).pc = 20 ∨ (u.ctl 0).pc = 21) → (u.ctl 0).reg 0 = 0) ∧
+    (((8 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 19) ∨ (22 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 106)) →
+      (u.ctl 0).reg 0 = 512) ∧
     (107 ≤ (u.ctl 0).pc → (u.ctl 0).reg 0 = 0)
   regVals : ((24 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 27) ∨ (31 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 34) ∨
       (41 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 43) ∨ (47 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 50) ∨
