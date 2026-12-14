@@ -240,6 +240,12 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
               ← hpDom]
             simp only [visibleTo]
         · omega
+      | env hfin2 hout2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
+      | spec hfin2 hout2 hs2 he2 hpc2 hwin2 htr2 =>
+        simp only [Option.some.injEq, reduceCtorEq] at he0e
+      | noise hfin2 ht2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
+      | glitch hfin2 hcpu2 hout2 hs2 he2 =>
+        simp only [Option.some.injEq, reduceCtorEq] at he0e
     · -- jump
       have hpcV : (v.ctl 0).pc = K + 1 := by
         rw [← hpCtl0]
@@ -292,6 +298,12 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
                 rw [hdEq, hpArchElapsed, hpDom]
           · simp only [F1ZeroEvOpt, F1ZeroEv, Option.map_some, ← hpCtl0, ← hpUarch, ← hpDom,
               visibleTo]
+      | env hfin2 hout2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
+      | spec hfin2 hout2 hs2 he2 hpc2 hwin2 htr2 =>
+        simp only [Option.some.injEq, reduceCtorEq] at he0e
+      | noise hfin2 ht2 => simp only [Option.some.injEq, reduceCtorEq] at he0e
+      | glitch hfin2 hcpu2 hout2 hs2 he2 =>
+        simp only [Option.some.injEq, reduceCtorEq] at he0e
   | env hfin hout =>
     rcases outsideStep_f1_class hF.outside huInv.1 hout with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, vv, rfl, hv⟩)
@@ -331,9 +343,9 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
         · simp only [Step.apply]
           rw [hpCells]
         · simp only [Step.apply, State.inDurable, hpDurRegion]
-          rw [hpWritten]
-        · simp only [Step.apply, State.inDurable, hpDurRegion]
           rw [hpSecretW]
+        · simp only [Step.apply, State.inDurable, hpDurRegion]
+          rw [hpWritten]
     · -- writeBack
       have hinvW : F1Inv decl K _ :=
         (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
