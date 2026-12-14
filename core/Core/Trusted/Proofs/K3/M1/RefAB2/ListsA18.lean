@@ -10,6 +10,14 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 open Gabbro.Core.Goal.M1.RefAB
 
+theorem cStep_act_ctl_other {code : Code} {decl : Decl} {hw : Hw} {u v : CSys} {c : Ctx}
+    {r : Option Step} {vis : Bool} {d cell w : Nat} {rd : Bool}
+    (hstep : CStep code decl hw u (some (.act c r vis d cell w rd)) v) :
+    ∀ c', c' ≠ c → v.ctl c' = u.ctl c' := by
+  intro c' hc'
+  cases hstep
+  exact updAtOther _ _ hc'
+
 /-- The first half of the race run (context `0` through its second constant),
     reaching state `a7` with context `1` started and holding the handle. -/
 theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
@@ -419,8 +427,9 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     rw [href7, href6, href5, href4, href3, href2, href1]
     rfl
   have hctl1a2 : (a2.ctl 1) = Ctl.init (M.code r10) 1 := by
-    cases hstep2
-    cases hstep1
+    have h1 := cStep_act_ctl_other hstep2 1 (show (1 : Nat) ≠ 0 by omega)
+    have h2 := cStep_act_ctl_other hstep1 1 (show (1 : Nat) ≠ 0 by omega)
+    rw [h1, h2]
     rfl
   have hctl1a7 : (a7.ctl 1) = Ctl.init (M.code r10) 1 :=
     (hoth7 1 (show (1 : Nat) ≠ 0 by omega)).trans ((hoth6 1 (show (1 : Nat) ≠ 0 by omega)).trans
@@ -492,7 +501,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     repeat (rw [apply_touch])
     rw [← href1', ← href2, ← href3', ← href4', ← href5', ← href6', ← href7']
   refine ⟨r10Evs1 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _,
-    _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, a7,
+    _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, a7,
     ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2 (ReachesBy.cons _ hstep3
       (ReachesBy.cons _ hstep4 (ReachesBy.cons _ hstep5 (ReachesBy.cons _ hstep6
         (ReachesBy.cons _ hstep7 (ReachesBy.refl a7))))))), rfl, by rfl, hafter _ rfl, hpc7,
