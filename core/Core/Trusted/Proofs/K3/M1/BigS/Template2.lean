@@ -268,12 +268,27 @@ theorem k3m1_big_splits {M : CodeModel} (hS : M.srules.forms p_big = [p_big]) :
   show p_big.toList ++ [] = p_big.toList
   exact List.append_nil _
 
+/-- Relocating by `0` is the identity on every instruction. -/
+theorem reloc_zero_apply (i : S.SInstr) : i.reloc 0 = i := by
+  cases i <;> simp only [S.SInstr.reloc, Nat.add_zero]
+
+/-- Relocating a list by `0` is the identity. -/
+theorem reloc_zero_map (l : List (S.SInstr × Option S.SOp)) :
+    l.map (fun p => (p.1.reloc 0, p.2)) = l := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih =>
+      simp only [List.map_cons, ih]
+      cases x with
+      | mk i o => simp only [reloc_zero_apply]
+
 /-- The code list `S.Rules.code` produces for `p_big` under the (S) assumptions is
     `bigTemplate`. -/
 theorem k3m1_big_code_list {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
     (hT : M.srules.template p_big = bigTemplate) : M.srules.code p_big = bigTemplate := by
-  simp only [S.Rules.code, hS, hT, S.layout, S.SInstr.reloc, Nat.add_zero, List.map_cons,
-    List.map_nil, List.append_nil]
+  simp only [S.Rules.code, hS, hT, S.layout, List.map_cons, List.map_nil, List.append_nil,
+    Nat.add_zero]
+  exact reloc_zero_map bigTemplate
 
 /-- The instruction of the image of `p_big` at each address, under the (S) assumptions. -/
 theorem k3m1_big_image_code {M : CodeModel} (hS : M.srules.forms p_big = [p_big])
