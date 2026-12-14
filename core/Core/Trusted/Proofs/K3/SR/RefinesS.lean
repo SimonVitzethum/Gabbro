@@ -44,8 +44,9 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         fun ls' _ _ hlt hs' hout' hp' => ihN ls'.length hlt ls' rfl hs' hout' hp'
       rcases IdealRun.Path.inv hpath with ⟨hls0, hst⟩ |
         ⟨l', u, ms, hls, hstep, -, hpathrest⟩
-      · subst hst
-        exact ⟨[], IdealRun.IRun.nil s (by intro c hc; cases hc), by rw [hls0], hs⟩
+      · refine ⟨[], ?_, by rw [hls0], ?_⟩
+        · exact hst.symm ▸ IdealRun.IRun.nil s (by intro c hc; cases hc)
+        · exact hst.symm ▸ hs
       · subst hls
         obtain ⟨e, rfl, hS⟩ := hstep
         obtain ⟨hu, hform⟩ := s_step_cases_s hos hhw hs hS
