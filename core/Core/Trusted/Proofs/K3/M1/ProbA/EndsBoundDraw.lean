@@ -1,6 +1,9 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.ProbA.EndsSeg
+public import Core.Trusted.Proofs.K3.M1.ProbA.EndsSegMain
+public import Core.Trusted.Proofs.K3.M1.ProbA.EndsRecvs
+public import Core.Trusted.Proofs.K3.M1.ProbA.EndsGuarantees
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
