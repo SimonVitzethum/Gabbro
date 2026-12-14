@@ -119,7 +119,7 @@ theorem f1B_not_endCtx {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
 
 /-- A classified family event is no register fault. -/
 theorem f1B_not_glitch {head lbl ch : Nat} {qlab : Nat → Nat} {e : Ev}
-    (h : f1BEventForm head lbl ch qlab e) {c pc r v hh : Nat} :
+    (h : f1BEventForm head lbl ch qlab e) {c pc r v : Nat} {hh : Handle} :
     e ≠ .glitch c pc r v hh := by
   intro heq
   subst heq
@@ -375,7 +375,7 @@ theorem f1BInv_tick {head lbl ch : Nat} {t : TCtl} {p : Pending}
     f1BInv head lbl ch { t with owed := some { p with ticked := true } } := by
   obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
   refine ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, ?_⟩
-  rcases howed with ⟨-, -⟩ | ⟨qd, h0, hins, -, hpc⟩ | ⟨qd, h0, -, htk0, -⟩ |
+  rcases howed with ⟨h0, -⟩ | ⟨qd, h0, hins, -, hpc⟩ | ⟨qd, h0, -, htk0, -⟩ |
     ⟨qd, h0, hins, -, hpc⟩ | ⟨qd, h0, -, htk0, -⟩
   · rw [h0] at hown
     cases hown
