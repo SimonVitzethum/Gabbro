@@ -31,12 +31,13 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
       (∀ n, x.InputViewIn (M.decl p).outside 0 n ((courseSeg evs n).map blanksMap)) ∧
       (∀ i c, x.event i ≠ some (.endCtx c)) ∧
       ∀ i c₀ c hs, x.event i ≠ some (.preempt c₀ c hs) := by
+  have hx0 := hx
   obtain ⟨hEx, -, -, -, -, -⟩ := hx
   obtain ⟨hwf, -, -, -, -, -, -, -, hctxs, -⟩ := hEx
   obtain ⟨evs, hevOf, hinfo⟩ := hctxs 0
   obtain ⟨hth, -, -, -⟩ := hinfo.1 (hout 0)
   have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
-    f1_b_class hInstr hentry hout hlabel hcpu hx
+    f1_b_class hInstr hentry hout hlabel hcpu hx0
   have hallowed : ∀ q ∈ evs, f1AllowedBEv head lbl ch 0 q.2 :=
     fun q hq => thread_f1_class hInstr hentry hcpu hth (f1BInv_init hentry 0) q hq
   have hseg_ev : ∀ {n : Nat} {q : Nat × Ev}, q ∈ segPairs evs n → q ∈ evs :=
@@ -199,8 +200,10 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
       ⟨pc, n0, cell, w, sc, ds, rfl, -⟩
     · rw [courseEv_send] at hce
       rw [(Option.some.inj hce).symm]
+      rfl
     · rw [courseEv_tick] at hce
       rw [(Option.some.inj hce).symm]
+      rfl
     · rw [courseEv_touch] at hce
       cases hce
     · rw [courseEv_recv] at hce
@@ -226,7 +229,8 @@ theorem f1_course_eq {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Na
         cases is with
         | nil => rfl
         | cons a is => exact (hnocand hc0 n a ((hmem a).mp List.mem_cons_self).1).elim
-      rw [if_neg hc0, his_nil] at hmap ⊢
+      rw [his_nil] at hmap
+      rw [if_neg hc0]
       cases es with
       | nil => rfl
       | cons e es =>
