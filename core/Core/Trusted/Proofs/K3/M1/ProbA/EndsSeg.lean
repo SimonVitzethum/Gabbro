@@ -284,4 +284,159 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · rw [hend8] at hended
       cases hended
 
+
+/-- A choice that is not by hardware has positive predicate for `beforeHw`. -/
+theorem notByHardware_pos {ch : Choice} (h : ¬ ch.byHardware) : (!ch.byHardware) = true := by
+  cases hb : ch.byHardware with
+  | false => rfl
+  | true => exact absurd hb h
+
+/-- A choice that is by hardware has negative predicate for `beforeHw`. -/
+theorem byHardware_neg {ch : Choice} (h : ch.byHardware) : ¬ ((!ch.byHardware) = true) := by
+  rw [h]
+  intro hcon
+  cases hcon
+
+/-- With no hardware choice in the history, `beforeHw` is the history. -/
+theorem beforeHw_eq_of_none {h : List Choice} (hh : ∀ ch ∈ h, ¬ ch.byHardware) :
+    beforeHw h = h := by
+  have hpos : ∀ ch ∈ h, (!ch.byHardware) = true :=
+    fun ch hch => notByHardware_pos (hh ch hch)
+  have htw := List.takeWhile_append_of_pos (p := fun ch => !ch.byHardware) (l₁ := h)
+    (l₂ := []) hpos
+  simp only [List.append_nil, List.takeWhile_nil, List.append_nil] at htw
+  exact htw
+
+/-- Appending a non-hardware choice to a history without one extends `beforeHw`. -/
+theorem beforeHw_append_of_none {h : List Choice} {c : Choice}
+    (hh : ∀ ch ∈ h, ¬ ch.byHardware) (hc : ¬ c.byHardware) :
+    beforeHw (h ++ [c]) = beforeHw h ++ [c] := by
+  have hpos : ∀ ch ∈ h, (!ch.byHardware) = true :=
+    fun ch hch => notByHardware_pos (hh ch hch)
+  have htw := List.takeWhile_append_of_pos (p := fun ch => !ch.byHardware) (l₁ := h)
+    (l₂ := [c]) hpos
+  rw [beforeHw_eq_of_none hh]
+  show (h ++ [c]).takeWhile (fun ch => !ch.byHardware) = h ++ [c]
+  rw [htw]
+  simp only [List.takeWhile_cons_of_pos (notByHardware_pos hc), List.takeWhile_nil,
+    List.cons_append, List.append_nil]
+
+/-- Appending a hardware choice to a history without one does not extend
+    `beforeHw`. -/
+theorem beforeHw_append_of_byHw_choice {h : List Choice} {c : Choice}
+    (hh : ∀ ch ∈ h, ¬ ch.byHardware) (hc : c.byHardware) :
+    beforeHw (h ++ [c]) = beforeHw h := by
+  have hlen : ((h.takeWhile fun ch => !ch.byHardware).length) = h.length := by
+    have heq := beforeHw_eq_of_none hh
+    unfold beforeHw at heq
+    rw [heq]
+  show (h ++ [c]).takeWhile (fun ch => !ch.byHardware) =
+    h.takeWhile (fun ch => !ch.byHardware)
+  rw [List.takeWhile_append, if_pos hlen]
+  simp only [List.takeWhile_cons_of_neg (byHardware_neg hc), List.takeWhile_nil,
+    List.append_nil]
+
+/-- Appending to a history that already has a hardware choice does not extend
+    `beforeHw`. -/
+theorem beforeHw_append_of_byHw_mem {h : List Choice} {c : Choice}
+    (hh : ∃ ch ∈ h, ch.byHardware) :
+    beforeHw (h ++ [c]) = beforeHw h := by
+  have hnotlen : ¬ ((h.takeWhile fun ch => !ch.byHardware).length = h.length) := by
+    intro hlen
+    obtain ⟨ch, hchmem, hchby⟩ := hh
+    have hEq := List.takeWhile_append_dropWhile (p := fun ch => !ch.byHardware) (l := h)
+    have hdrop0 : (h.dropWhile fun ch => !ch.byHardware).length = 0 := by
+      have hl := congrArg List.length hEq
+      simp only [List.length_append] at hl
+      omega
+    have hdrop : h.dropWhile (fun ch => !ch.byHardware) = [] :=
+      List.length_eq_zero_iff.mp hdrop0
+    have htake : h.takeWhile (fun ch => !ch.byHardware) = h := by
+      rw [hdrop, List.append_nil] at hEq
+      exact hEq
+    have hmem : ch ∈ h.takeWhile (fun ch => !ch.byHardware) := by
+      rw [htake]
+      exact hchmem
+    have hpos := List.mem_takeWhile hmem
+    rw [hchby] at hpos
+    cases hpos
+  show (h ++ [c]).takeWhile (fun ch => !ch.byHardware) =
+    h.takeWhile (fun ch => !ch.byHardware)
+  rw [List.takeWhile_append, if_neg hnotlen]
+
+/-- Acting steps in an appended acting choice. -/
+theorem actsCount_append (h : List Choice) (ch : Choice) (c : Ctx) :
+    actsCount c (h ++ [ch]) = actsCount c h +
+      (match ch.1 with
+        | some (.act c' ..) => if c' = c then 1 else 0
+        | _ => 0) := by
+  obtain ⟨e, s⟩ := ch
+  cases e with
+  | none => simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
+      List.filter_nil, List.length_cons, List.length_nil]
+  | some ev =>
+    cases ev with
+    | act c' r vv d cell w rd =>
+      by_cases hc : c' = c
+      · subst hc
+        simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
+          List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte]
+      · simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
+          List.filter_nil, List.length_cons, List.length_nil, hc, ↓reduceIte]
+    | env r => simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
+        List.filter_nil, List.length_cons, List.length_nil]
+    | spec c' pc n cell w sc ds =>
+      simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
+        List.filter_nil, List.length_cons, List.length_nil]
+    | noise cell w =>
+      simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
+        List.filter_nil, List.length_cons, List.length_nil]
+    | glitch c' pc r' v cap =>
+      simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
+        List.filter_nil, List.length_cons, List.length_nil]
+
+/-- Asked questions in an appended choice. -/
+theorem asksBy_append (h : List Choice) (ch : Choice) (c : Ctx) (q : Nat) :
+    asksBy c q (h ++ [ch]) = asksBy c q h +
+      (CEv.emit ch.1).countP fun st => match st with
+        | .ask c' q' => c' == c && q' == q
+        | _ => false := by
+  obtain ⟨e, s⟩ := ch
+  simp only [asksBy, List.flatMap_append, List.countP_append, List.flatMap_cons,
+    List.flatMap_nil, List.append_nil]
+
+/-- Received answers in an appended choice. -/
+theorem recvsBy_append (h : List Choice) (ch : Choice) (c : Ctx) (q : Nat) :
+    recvsBy c q (h ++ [ch]) = recvsBy c q h +
+      (CEv.emit ch.1).countP fun st => match st with
+        | .recv c' m => c' == c && m.qid == q
+        | _ => false := by
+  obtain ⟨e, s⟩ := ch
+  simp only [recvsBy, List.flatMap_append, List.countP_append, List.flatMap_cons,
+    List.flatMap_nil, List.append_nil]
+
+/-- The segment invariant of `p_ends` along a history: the invariant at the
+    state before the first hardware choice, the address-wise acting-step
+    bounds, the asked/received counters, no forced exit in the segment, and
+    an end witness exactly when the segment state has ended. -/
+def EndsSegInv (u0 : CSys) (h : List Choice) : Prop :=
+  InvEnds (lastState u0 (beforeHw h)) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = 2 → actsCount 0 (beforeHw h) = 0) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = 3 → actsCount 0 (beforeHw h) ≤ 1) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = 4 → actsCount 0 (beforeHw h) ≤ 2) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = 5 → actsCount 0 (beforeHw h) ≤ 3) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = 6 ∧
+      (lastState u0 (beforeHw h)).ref.ended 0 = false → actsCount 0 (beforeHw h) ≤ 4) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = 6 ∧
+      (lastState u0 (beforeHw h)).ref.ended 0 = true → actsCount 0 (beforeHw h) ≤ 5) ∧
+  (((lastState u0 (beforeHw h)).ctl 0).pc = 2 →
+    newestReceived (lastState u0 (beforeHw h)).ref 0 0 = none ∧
+      asksBy 0 0 (beforeHw h) = 0) ∧
+  ((lastState u0 (beforeHw h)).ref.ended 0 = true →
+    ∃ ch ∈ beforeHw h, ∃ vv d cell w rd,
+      ch.1 = some (.act 0 (some (.endCtx 0)) vv d cell w rd)) ∧
+  (∀ ch ∈ beforeHw h, ∀ x y vv d cell w rd,
+    ch.1 ≠ some (.act x (some (.preempt x y)) vv d cell w rd)) ∧
+  asksBy 0 0 (beforeHw h) ≤ 1 ∧ recvsBy 0 0 (beforeHw h) ≤ 1
+
 end Gabbro.Core.Goal.M1
