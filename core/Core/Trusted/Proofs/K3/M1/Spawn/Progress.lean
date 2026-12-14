@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Spawn.Secure
+public import Core.Trusted.Proofs.K3.M1.Spawn.StepsA
 public import Mathlib.Data.Nat.Find
 
 @[expose] public section
@@ -27,12 +28,12 @@ theorem sj_act_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (hs : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u e v)
     {c : Ctx} {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
     (he : e = some (.act c r vv d cell w rd)) :
-    (c = 0 ∧ (((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 10) ∧ r = none ∧
+    (c = 0 ∧ ((((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 10) ∧ r = none ∧
         vv = false) ∨
       (((u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 4 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 9) ∧
         r = some (.send 0 ⟨1, 0, 1⟩ 0 false none) ∧ vv = true) ∨
       ((u.ctl 0).pc = 3 ∧ r = some (.spawn 0 1 0) ∧ vv = true) ∨
-      ((u.ctl 0).pc = 5 ∧ r = some (.join 0 1) ∧ vv = true)) ∨
+      ((u.ctl 0).pc = 5 ∧ r = some (.join 0 1) ∧ vv = true))) ∨
     (c = 1 ∧ (u.ctl 1).pc = 8 ∧ r = some (.endCtx 1) ∧ vv = true) := by
   obtain ⟨-, hev, -⟩ := cstep_sj_class hf hc hu hs
   rw [he] at hev
@@ -133,8 +134,10 @@ theorem sj_act_const_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     (hpc : (u.ctl 0).pc = 1) : (v.ctl 0).pc = 2 := by
   obtain ⟨-, hform⟩ := sj_act_form hf hc hu hs rfl
   rcases hform with ⟨-, (⟨-, hr, -⟩ | ⟨-, hr, -⟩ | ⟨-, hr, -⟩ | ⟨-, hr, -⟩)⟩ | ⟨-, -, hr, -⟩
-  · cases hs with
+  · revert hpc
+    cases hs with
     | act hfin hout hstarted hended hinstr hexec =>
+      intro hpc
       obtain ⟨-, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2.2.2.2.2 0 0
       have haj := ctl_atJoin_fields hctl0 (elaborateText p_spawnjoin)
       obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
@@ -166,8 +169,10 @@ theorem sj_act_jump_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     (hpc : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 10) : (v.ctl 0).pc = 9 := by
   obtain ⟨-, hform⟩ := sj_act_form hf hc hu hs rfl
   rcases hform with ⟨-, (⟨-, hr, -⟩ | ⟨-, hr, -⟩ | ⟨-, hr, -⟩ | ⟨-, hr, -⟩)⟩ | ⟨-, -, hr, -⟩
-  · cases hs with
+  · revert hpc
+    cases hs with
     | act hfin hout hstarted hended hinstr hexec =>
+      intro hpc
       obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
         ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
         pSpawnJoin_instr_cases _ _ hinstr
@@ -198,8 +203,10 @@ theorem sj_act_join_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
   · cases hr
   · cases hr
   · cases hr
-  · cases hs with
+  · revert hpc5
+    cases hs with
     | act hfin hout hstarted hended hinstr hexec =>
+      intro hpc5
       obtain ⟨-, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2.2.2.2.2 0 0
       have haj := ctl_atJoin_fields hctl0 (elaborateText p_spawnjoin)
       cases hexec
@@ -219,9 +226,8 @@ theorem k3m1_spawnjoin_continues {M : CodeModel} (hE : M.elaborate = elaborateTe
     M.Continues p_spawnjoin h := by
   obtain ⟨hf, -⟩ := pSpawnJoin_rowsHold_faultfree hE hrows
   intro es u c hr hstarted _ _ hended
-  rw [sj_step_of hE] at hr
   have hinv : SjInv u := (sj_a_class_of hE hrows hr).1
-  rw [sj_init_of hE] at hinv
+  rw [sj_step_of hE]
   rcases sj_ctx_started hinv hstarted with rfl | rfl
   · rcases hinv.2.1 with hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc | hpc
     · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1, -⟩ := const_step_sj hf hcpu hinv hpc
