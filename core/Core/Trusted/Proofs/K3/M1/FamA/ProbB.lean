@@ -301,7 +301,7 @@ theorem F1PairTraceProb.symm {code : Code} {decl : Decl} {K Ls ℓ : Nat}
   induction hp with
   | nil hp0 => exact F1PairTraceProb.nil (f1Pair_symm hp0)
   | cons hp0 hs hs' he hp' _ ih =>
-    refine F1PairTraceProb.cons (f1Pair_symm hp') hs' hs ?_ (f1Pair_symm hp0) ih
+    refine F1PairTraceProb.cons (f1Pair_symm hp0) hs' hs ?_ (f1Pair_symm hp') ih
     have hform := (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
     rcases he with ⟨c, m, mv, rfl, rfl, hqid, hlabel, hflows, hpay⟩ | ⟨rfl, hnot⟩
     · refine Or.inl ⟨c, mv, m, rfl, rfl, hqid.symm, hlabel.symm, ?_, ?_⟩
@@ -312,7 +312,7 @@ theorem F1PairTraceProb.symm {code : Code} {decl : Decl} {K Ls ℓ : Nat}
           ⟨l, h1⟩ | ⟨l, v, h1, -, -⟩ | ⟨pc, n, cell, w, sc, ds, h1, -⟩ | ⟨cell, w, h1⟩
         · cases h1
         · cases h1
-        · simp only [Step.recv.injEq] at h1
+        · simp only [Option.some.injEq, Step.recv.injEq] at h1
           obtain ⟨rfl, rfl⟩ := h1
           exact hp2
         · cases h1
