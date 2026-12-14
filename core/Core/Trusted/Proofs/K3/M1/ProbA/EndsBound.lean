@@ -52,6 +52,7 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
   | succ k ih =>
     intro h hr
     have hsegAll := ends_segInv hE hf hc hValid hOnce hr
+    have hsegH0 := hsegAll
     obtain ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts, hpc6actsF, hpc6actsT, hpc2new,
       hendMem, hnoPre, hasksLe, hrecvsLe⟩ := hsegAll
     by_cases hby : ∃ ch ∈ h, ch.byHardware
@@ -60,8 +61,9 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
           (if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends) 0
             100 (beforeHw h) then (1 : ℚ) else 0) := by
         intro ch
-        obtain ⟨ch0, hch0mem, hch0by⟩ := hby
-        simp only [endsBh, if_pos (show ∃ ch ∈ h ++ [ch], ch.byHardware from
+        have hby2 := hby
+        obtain ⟨ch0, hch0mem, hch0by⟩ := hby2
+        simp only [endsBh, if_pos (show ∃ ch' ∈ h ++ [ch], ch'.byHardware from
           ⟨ch0, List.mem_append_left _ hch0mem, hch0by⟩), beforeHw_append_of_byHw_mem ⟨ch0, hch0mem, hch0by⟩]
       have hBh0 : endsBh hw (M.init p_ends) h =
           (if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends) 0
@@ -71,10 +73,6 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       cases hrnd : randomDraw (Decl.ofText p_ends) (A h).1 with
       | none =>
         have hrnext : Reached (M.decl p_ends) (M.init p_ends) A (h ++ [A h]) := by
-          have hd0 : Drawable ((randomDraw (M.decl p_ends) (A h).1).map (fun r => r.2.2)) 0 := by
-            intro ws hw'
-            simp only [CodeModel.decl, hrnd, Option.map_none] at hw'
-            cases hw'
           have hst := ReachedG.step 0 hd0 hr
           simp only [CodeModel.decl, hrnd, Option.map_none, withDraw] at hst
           exact hst
@@ -144,7 +142,6 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
                     (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k
                   (h ++ [withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) d])).sum := by
           simp only [expOf, expOfG, CodeModel.decl, hrndMap, hws]
-          rfl
         rw [hexp]
         have hterm : ∀ d ∈ List.range [1, 1].length,
             (((([1, 1].getD d 0 : ℕ) : ℚ)) / ((([1, 1].sum : ℕ) : ℚ))) *
@@ -194,8 +191,12 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       rw [hBh0]
       cases hrnd : randomDraw (Decl.ofText p_ends) (A h).1 with
       | none =>
-        have hstep0 := hValid' h d hr hd
-        have hwd : withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) d = A h := by
+        have hd0 : Drawable ((randomDraw (M.decl p_ends) (A h).1).map (fun r => r.2.2)) 0 := by
+          intro ws hw'
+          simp only [CodeModel.decl, hrnd, Option.map_none] at hw'
+          cases hw'
+        have hstep0 := hValid' h 0 hr hd0
+        have hwd : withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) 0 = A h := by
           simp only [withDraw, hrnd]
         rw [hwd] at hstep0
         have hexp : expOf (M.decl p_ends) (M.init p_ends) A
@@ -223,9 +224,7 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
             simp only [endsBh, if_pos hmem, beforeHw_append_of_byHw_choice hnone hbych, hseg0]
           refine le_trans (ih _ hrnext) ?_
           rw [hBhNext]
-          have hsegH : EndsSegInv (M.init p_ends) h := ⟨hinv0, hpc2acts, hpc3acts, hpc4acts,
-            hpc5acts, hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩
-          have hle := endsB_ind_le hf hc hsegH
+          have hle := endsB_ind_le hf hc hsegH0
           rwa [hseg0] at hle
         · have hBhNext : endsBh hw (M.init p_ends) (h ++ [A h]) =
               endsB (lastState (M.init p_ends) (h ++ [A h])) := by
@@ -245,6 +244,7 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
               Option.map_some, Option.getD_some]
           rw [hlast]
           exact endsB_le_of_step_nondraw hf hc hinv0 (fun hpc => (hpc2new hpc).1) hstep0 hrnd hbych
+      | some x =>
         obtain ⟨c, m, ws⟩ := x
         have hform : (A h).1 = some (.env (.recv c m)) ∧ m.qid = 0 ∧ ws = [1, 1] := by
           cases h1 : (A h).1 with
@@ -338,7 +338,7 @@ theorem k3m1_ends_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
         · exact absurd (hpc0.symm.trans hpc) (by omega)
         · exact absurd (hpc0.symm.trans hpc) (by omega)
       change endsBh h (M.init p_ends) [] = 1 / 2
-      simp only [endsBh, List.not_mem_nil, exists_false, ↓reduceIte, beforeHw, List.takeWhile_nil,
+      simp only [endsBh, List.not_mem_nil, false_and, exists_false, ↓reduceIte, beforeHw, List.takeWhile_nil,
         lastState, List.getLast?_nil, Option.map_none, Option.getD_none, endsB, hend0, hpc0,
         Bool.false_eq_true]
     have hValidM : A.Valid (M.code p_ends) (M.decl p_ends) h (M.init p_ends) := by
