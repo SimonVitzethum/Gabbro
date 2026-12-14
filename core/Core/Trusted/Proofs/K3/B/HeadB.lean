@@ -106,7 +106,7 @@ theorem thread_head_form {hw : Hw} (hc : hw.cpuFaults = false) {z : Execution}
             have hreg0 : (t.atJoin (M0.code p0).joinAt).reg 0 = 0 := ht.1.1 0
             have hlab0 : (t.atJoin (M0.code p0).joinAt).lab 0 = 0 := ht.1.2.1 0
             have hrel0 : (t.atJoin (M0.code p0).joinAt).rel 0 = false := ht.1.2.2.1 0
-            have hctl : t.ctl = [] := ht.1.2.2.2.2.2.2.1
+            have hctl : t.ctl = [] := ht.1.2.2.2.2.2.2.2.1
             have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := by
               simp only [TCtl.atJoin, hctl, List.filter_nil]
             have hctlLab : (t.atJoin (M0.code p0).joinAt).ctlLab = 0 := by
@@ -171,8 +171,8 @@ theorem thread_head_form {hw : Hw} (hc : hw.cpuFaults = false) {z : Execution}
       · obtain ⟨p0, h0b, hins, -, hpcb, hphb⟩ := h1
         have hpp : p0 = p := Option.some.inj (h0b.symm.trans hown)
         subst hpp
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl, hpin.1, ?_,
-          hphb⟩))))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl, hpin.1, ?_,
+          hphb⟩)))))))
         rw [hins, hpin.1, (hpin.2.2 hins).2]
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ =>
       have hdm0 : dm = 0 := hDom N dm hdom
