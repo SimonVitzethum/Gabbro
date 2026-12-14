@@ -75,7 +75,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
       by_cases hiN : i < N
       · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
           (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
-          subst hev'
+      subst hev'
         have hmem1' : ∀ p ∈ evs, p.1 < N → p ∈ rest' :=
           fun p hp hpN => mem_tail_of_pairwise (hmem1 p (List.mem_cons_of_mem _ hp) hpN)
             ((List.pairwise_cons.mp hpair1).1 p hp)
@@ -175,15 +175,15 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                               (List.pairwise_cons.mp hpair1).2
                               (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                           exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2
-        | @done _ => cases hev'
-        | @emit _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @touch _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @spec _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @stop _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @stopCrash _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @answer _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @crash _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @glitch _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+                  | @done _ => cases hev'
+                  | @emit _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+                  | @touch _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+                  | @spec _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+                  | @stop _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+                  | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+                  | @answer _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+                  | @crash _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+                  | @glitch _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @tick t2 p2 i2 evs2 hown2 htk2 hu2 htail2 =>
             have hev'' := hev'
             simp only [List.cons.injEq] at hev'
@@ -223,7 +223,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
         | @touch _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @spec _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @stop _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @stopCrash _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+        | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @answer _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @crash _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @glitch _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
@@ -292,7 +292,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
         | @tick _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @spec _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @stop _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @stopCrash _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+        | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @answer _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @crash _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @glitch _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
@@ -324,7 +324,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
         | @tick _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @touch _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @stop _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @stopCrash _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+        | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @answer _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @crash _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @glitch _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
@@ -356,7 +356,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
         | @tick _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @touch _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @stop _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @stopCrash _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+        | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @answer _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @crash _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @glitch _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
@@ -371,7 +371,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
       by_cases hiN : i < N
       · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
           (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
-          subst hev'
+      subst hev'
         have hmem1' : ∀ p ∈ evs, p.1 < N → p ∈ rest' :=
           fun p hp hpN => mem_tail_of_pairwise (hmem1 p (List.mem_cons_of_mem _ hp) hpN)
             ((List.pairwise_cons.mp hpair1).1 p hp)
@@ -434,7 +434,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
       by_cases hiN : i < N
       · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
           (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
-          subst hev'
+      subst hev'
         have hmem1' : ∀ p ∈ evs, p.1 < N → p ∈ rest' :=
           fun p hp hpN => mem_tail_of_pairwise (hmem1 p (List.mem_cons_of_mem _ hp) hpN)
             ((List.pairwise_cons.mp hpair1).1 p hp)
