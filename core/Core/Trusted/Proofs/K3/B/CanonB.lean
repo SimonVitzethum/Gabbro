@@ -103,7 +103,7 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                   cases he1
                 · have he1 := hcl.2.2.2.1
                   cases he1
-                · have he1 := hcl.2.1
+                · have he1 := hcl.1
                   cases he1
                 · have he1 := hcl.2.2.2.1
                   cases he1
@@ -112,29 +112,21 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                 rw [hfi, hgi] at ⊢
                 rcases hcl with hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl
                 · have he1 := hcl.2.2.2.2.1
-                  rw [hgi] at he1
                   cases he1
                 · have he1 := hcl.2.2.2.1
-                  rw [hgi] at he1
                   cases he1
                 · have he1 := hcl.2.2.2.2.2.1
-                  rw [hgi] at he1
                   cases he1
                 · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨Ev.recv c { m with payload := d }, rfl⟩, hgj.trans hcl.2⟩)))
                 · have he1 := hcl.2.2.2.2.1
-                  rw [hgi] at he1
                   cases he1
                 · have he1 := hcl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-                  rw [hgi] at he1
                   cases he1
                 · have he1 := hcl.2.2.2.1
-                  rw [hgi] at he1
                   cases he1
-                · have he1 := hcl.2.1
-                  rw [hgi] at he1
+                · have he1 := hcl.1
                   cases he1
                 · have he1 := hcl.2.2.2.1
-                  rw [hgi] at he1
                   cases he1
           | _ => simp only [canonicalHandoff, hfi, hgi, hgj]
   · by_cases hj : j = x.size - 1
