@@ -163,13 +163,10 @@ theorem r305_rowsHold {M : CodeModel} (hE : M.elaborate = elaborateText) :
     rw [r305_rowsOf hE] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl
-    · have hmem7 : (7 : Nat) ∈ [3, 5, 7, 10, 12, 15] := by
-        simp only [List.mem_cons, List.not_mem_nil, or_false]
-        exact Or.inr (Or.inr (Or.inl rfl))
+    · have hmem7 : (7 : Nat) ∈ [3, 5, 7, 10, 12, 15] :=
+        List.mem_cons_of_mem 3 (List.mem_cons_of_mem 5 List.mem_cons_self)
       exact hholds 7 hmem7
-    · have hmem3 : (3 : Nat) ∈ [3, 5, 7, 10, 12, 15] := by
-        simp only [List.mem_cons, List.not_mem_nil, or_false]
-        exact Or.inl rfl
+    · have hmem3 : (3 : Nat) ∈ [3, 5, 7, 10, 12, 15] := List.mem_cons_self
       exact hholds 3 hmem3
   · have hos : osOfText r305 = 0 := by
       show osOfText (printTextOf [] r305S) = 0
