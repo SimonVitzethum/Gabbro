@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Inout.ContinuesA
+public import Core.Trusted.Proofs.K3.M1.Inout.SecureProbA
 public import Core.Trusted.Proofs.K3.HardwareChoice
 
 @[expose] public section
@@ -74,7 +75,7 @@ theorem k3m1_nv483_act {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
     ask_step_inout F hf hc (inoutInv_init F) hpc0
   exact ⟨h, hacc, hrows, M.init p_inout, v,
-    some (.act 0 (some (.ask 0 0)) true d cell w false), Reaches.refl _, hstep, rfl⟩
+    some (.act 0 (some (.ask 0 0)) true d cell w false), Reaches.refl _, hstep, by simp only [CEv.ctorIdx]⟩
 
 /-- NV:483 instance for `p_inout`: an environment step occurs. -/
 theorem k3m1_nv483_env {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -88,9 +89,9 @@ theorem k3m1_nv483_env {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hpc0 : ((M.init p_inout).ctl 0).pc = 0 := F.entryEq 0
   obtain ⟨d, cell, w, v, hstep, hinv, -⟩ := ask_step_inout F hf hc (inoutInv_init F) hpc0
   obtain ⟨v2, hstep2, -, -⟩ :=
-    recv_step_inout F hf hc hinv (m := ⟨0, 0, 7⟩) rfl (by omega)
+    recv_step_inout F hf hc hinv (m := ⟨0, 0, 7⟩) rfl (by show (7 : Nat) < 2 ^ 64; omega)
   exact ⟨h, hacc, hrows, v, v2, some (.env (.recv 0 ⟨0, 0, 7⟩)),
-    Reaches.cons _ hstep (Reaches.refl _), hstep2, rfl⟩
+    Reaches.cons _ hstep (Reaches.refl _), hstep2, by simp only [CEv.ctorIdx]⟩
 
 /-- NV:485 instance for `p_inout`: an ask step occurs. -/
 theorem k3m1_nv485_ask {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -106,7 +107,7 @@ theorem k3m1_nv485_ask {M : CodeModel} (hE : M.elaborate = elaborateText)
     ask_step_inout F hf hc (inoutInv_init F) hpc0
   exact ⟨h, hacc, hrows, M.init p_inout,
     some (.act 0 (some (.ask 0 0)) true d cell w false), v, .ask 0 0,
-    Reaches.refl _, hstep, List.mem_cons_self _ _, rfl⟩
+    Reaches.refl _, hstep, List.mem_cons_self, by simp only [Step.ctorIdx]⟩
 
 /-- NV:485 instance for `p_inout`: a receive step occurs. -/
 theorem k3m1_nv485_recv {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -121,10 +122,10 @@ theorem k3m1_nv485_recv {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨d, cell, w, v, hstep, hinv, -⟩ :=
     ask_step_inout F hf hc (inoutInv_init F) hpc0
   obtain ⟨v2, hstep2, -, -⟩ :=
-    recv_step_inout F hf hc hinv (m := ⟨0, 0, 7⟩) rfl (by omega)
+    recv_step_inout F hf hc hinv (m := ⟨0, 0, 7⟩) rfl (by show (7 : Nat) < 2 ^ 64; omega)
   exact ⟨h, hacc, hrows, v, some (.env (.recv 0 ⟨0, 0, 7⟩)), v2,
     .recv 0 ⟨0, 0, 7⟩, Reaches.cons _ hstep (Reaches.refl _), hstep2,
-    List.mem_cons_self _ _, rfl⟩
+    List.mem_cons_self, by simp only [Step.ctorIdx]⟩
 
 /-- NV:485 instance for `p_inout`: a send step occurs. -/
 theorem k3m1_nv485_send {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -139,7 +140,7 @@ theorem k3m1_nv485_send {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     ask_step_inout F hf hc (inoutInv_init F) hpc0
   obtain ⟨v2, hstep2, hinv2, hpc2⟩ :=
-    recv_step_inout F hf hc hinv1 (m := ⟨0, 0, 7⟩) rfl (by omega)
+    recv_step_inout F hf hc hinv1 (m := ⟨0, 0, 7⟩) rfl (by show (7 : Nat) < 2 ^ 64; omega)
   obtain ⟨d3, cell3, w3, v3, hstep3, hinv3, hpc3⟩ :=
     take_step_inout F hf hc hinv2 (by rw [hpc2]; exact hpc1)
   obtain ⟨d4, cell4, w4, v4, hstep4, hinv4, hpc4⟩ :=
@@ -151,7 +152,7 @@ theorem k3m1_nv485_send {M : CodeModel} (hE : M.elaborate = elaborateText)
     .send 0 ⟨0, 0, vv⟩ 0 false none,
     Reaches.cons _ hstep1 (Reaches.cons _ hstep2 (Reaches.cons _ hstep3
       (Reaches.cons _ hstep4 (Reaches.refl _)))),
-    hstep5, List.mem_cons_self _ _, rfl⟩
+    hstep5, List.mem_cons_self, by simp only [Step.ctorIdx]⟩
 
 /-- NV:488 instance for `p_inout`: an ask event occurs in B. -/
 theorem k3m1_nv488_ask {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -178,9 +179,9 @@ theorem k3m1_nv488_ask {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hmem : Ev.ask 0 0 ∈ AB.readRun (M.start p_inout) []
       (emitted CEv.emit [some (.act 0 (some (.ask 0 0)) true d cell w false)]) := by
     apply mem_readRun_inout hallowed
-    exact ⟨.ask 0 0, List.mem_cons_self _ _, by simp only [AB.readStep]⟩
+    exact ⟨.ask 0 0, List.mem_cons_self, by simp only [AB.readStep, AB.toMessage]⟩
   obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hmem
-  exact ⟨h, hacc, hrows, _, i, .ask 0 0, hxB, hi, rfl⟩
+  exact ⟨h, hacc, hrows, _, i, .ask 0 0, hxB, hi, by simp only [Ev.ctorIdx]⟩
 
 /-- NV:488 instance for `p_inout`: a receive event occurs in B. -/
 theorem k3m1_nv488_recv {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -195,7 +196,7 @@ theorem k3m1_nv488_recv {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨d, cell, w, v, hstep, hinv, -⟩ :=
     ask_step_inout F hf hc (inoutInv_init F) hpc0
   obtain ⟨v2, hstep2, -, -⟩ :=
-    recv_step_inout F hf hc hinv (m := ⟨0, 0, 7⟩) rfl (by omega)
+    recv_step_inout F hf hc hinv (m := ⟨0, 0, 7⟩) rfl (by show (7 : Nat) < 2 ^ 64; omega)
   have hr : ReachesBy (M.step p_inout h) (M.init p_inout)
       [some (.act 0 (some (.ask 0 0)) true d cell w false),
         some (.env (.recv 0 ⟨0, 0, 7⟩))] v2 :=
@@ -213,9 +214,9 @@ theorem k3m1_nv488_recv {M : CodeModel} (hE : M.elaborate = elaborateText)
         some (.env (.recv 0 ⟨0, 0, 7⟩))]) := by
     apply mem_readRun_inout hallowed
     exact ⟨.recv 0 ⟨0, 0, 7⟩, List.mem_append_right _ List.mem_cons_self, by
-      simp only [AB.readStep]⟩
+      simp only [AB.readStep, AB.toMessage]⟩
   obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hmem
-  exact ⟨h, hacc, hrows, _, i, .recv 0 ⟨0, 0, 7⟩, hxB, hi, rfl⟩
+  exact ⟨h, hacc, hrows, _, i, .recv 0 ⟨0, 0, 7⟩, hxB, hi, by simp only [Ev.ctorIdx]⟩
 
 /-- NV:488 instance for `p_inout`: a send event occurs in B. -/
 theorem k3m1_nv488_send {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -230,7 +231,7 @@ theorem k3m1_nv488_send {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
     ask_step_inout F hf hc (inoutInv_init F) hpc0
   obtain ⟨v2, hstep2, hinv2, hpc2⟩ :=
-    recv_step_inout F hf hc hinv1 (m := ⟨0, 0, 7⟩) rfl (by omega)
+    recv_step_inout F hf hc hinv1 (m := ⟨0, 0, 7⟩) rfl (by show (7 : Nat) < 2 ^ 64; omega)
   obtain ⟨d3, cell3, w3, v3, hstep3, hinv3, hpc3⟩ :=
     take_step_inout F hf hc hinv2 (by rw [hpc2]; exact hpc1)
   obtain ⟨d4, cell4, w4, v4, hstep4, hinv4, hpc4⟩ :=
@@ -267,8 +268,8 @@ theorem k3m1_nv488_send {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine ⟨.send 0 ⟨0, 0, vv⟩ 0 false none, ?_, ?_⟩
     · exact List.mem_append_right _ (List.mem_append_right _ (List.mem_append_right _
         (List.mem_append_right _ List.mem_cons_self)))
-    · simp only [AB.readStep, authMsg]
+    · simp only [AB.readStep, AB.toMessage, authMsg, Option.bind]
   obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hmem
-  exact ⟨h, hacc, hrows, _, i, .send 0 ⟨0, 0, vv⟩ 0 false none, hxB, hi, rfl⟩
+  exact ⟨h, hacc, hrows, _, i, .send 0 ⟨0, 0, vv⟩ 0 false none, hxB, hi, by simp only [Ev.ctorIdx]⟩
 
 end Gabbro.Core.Goal.M1.Inout
