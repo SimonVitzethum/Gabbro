@@ -255,7 +255,7 @@ theorem callState_threadS {os : S.Os} {hw : S.SHw} {s : S.SState} {k rr : Nat}
     {t : S.Thread} {ps : List S.Pending} :
     ∃ x, (S.callState os hw s k t rr ps).threads k = some x ∧ x.rip = t.rip + 1 := by
   simp only [S.callState]
-  rw [if_pos rfl]
+  rw [if_pos True.intro]
   exact ⟨_, rfl, rfl⟩
 
 /-- The thread of a caller after its call stands one past the call address. -/
