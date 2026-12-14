@@ -70,11 +70,14 @@ theorem enabledB_recvMap_truncate {M : CodeModel} {p : String} {head lbl ch : Na
             simp only [restoreEv, hi, ↓reduceIte, hxi]
           · rcases hφ i (.recv 0 m) with h1 | ⟨c0, m0, m2, he, h2, hqid, hlab, -⟩
             · simp only [Option.map_some, h1, restoreEv, hxi]
-              rw [if_pos hi]
-              split <;> rfl
+              split
+              · split <;> rfl
+              · contradiction
             · cases he
               simp only [Option.map_some, h2, restoreEv, hxi]
-              rw [if_pos hi, if_pos ⟨rfl, hqid.symm, hlab.symm⟩]
+              split
+              · rw [if_pos ⟨trivial, hqid.symm, hlab.symm⟩]
+              · contradiction
           · simp only [Option.map_some]
             rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
             simp only [restoreEv, hi, ↓reduceIte, hxi]
