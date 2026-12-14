@@ -349,7 +349,6 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     cases hpickeq
   · have hpickeq := hpick (progCtx_p0_touch cell w)
-    rw [pickB_recv_p0 hl'] at hpickeq
     simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     cases hpickeq
   · have hpickeq := hpick (progCtx_p0_touch cell w)
