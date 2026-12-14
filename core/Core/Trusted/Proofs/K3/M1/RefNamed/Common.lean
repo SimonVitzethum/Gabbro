@@ -29,13 +29,14 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     h.wall = (fun tl => tl.foldl (fun acc p => acc + p.2) 0) ∧
     ∀ i ∈ ([3, 5, 7, 10, 12, 15] : List Nat), (catalogue i).holds h := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
-  refine ⟨{ h0 with pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
-      wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
-      bufferSampling := false, specBarrier := true, specFollowsCode := true,
-      cpuFaults := false, faults := false, crashes := false, dmaCoherent := true,
-      iommuFlushOnRevoke := true, persistAtomic8 := true, blindHost := false,
-      specWindow := 0 }, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-    rfl, ?_⟩
+  set h : Hw := { h0 with
+    pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
+    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
+    bufferSampling := false, specBarrier := true, specFollowsCode := true,
+    cpuFaults := false, faults := false, crashes := false, dmaCoherent := true,
+    iommuFlushOnRevoke := true, persistAtomic8 := true, blindHost := false,
+    specWindow := 0 } with hhdef
+  refine ⟨h, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
   · refine ⟨hh0, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
     intro tl x
     show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
@@ -56,8 +57,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     hardware choice keeps its platform duties. -/
 theorem platformOk_with {h : Hw} (hp : h.PlatformOk) (f cf cr mc bh : Bool)
     (conf : Ctx → Bool) :
-    ({ h with faults := f, cpuFaults := cf, crashes := cr, mca := mc, blindHost := bh,
-      confined := conf }).PlatformOk := by
+    ({ h with faults := f, cpuFaults := cf, crashes := cr, mca := mc, blindHost := bh, confined := conf }).PlatformOk := by
   obtain ⟨hc, hpage, hdur, hwall0, hwall, hdma, hflush, hpersist⟩ := hp
   exact ⟨hc, hpage, hdur, hwall0, hwall, hdma, hflush, hpersist⟩
 
@@ -74,9 +74,10 @@ theorem elaborateText_instr_none_ge {ds : List DeclLine} {ss : List Stmt}
     (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ds.length + ss.length ≠ 0) {pc : Nat}
     (hpc : ds.length + ss.length ≤ pc) :
     (elaborateText (printTextOf ds ss)).instr pc = none := by
-  have hnot : ¬ pc < ds.length + ss.length := by omega
-  simp only [elaborateText, placed_printTextOf hss hne, List.getElem?_map,
-    List.getElem?_range hnot, Option.map_none, Option.bind_none]
+  have hr : (List.range (ds.length + ss.length))[pc]? = none :=
+    List.getElem?_eq_none_iff.mpr (by simp only [List.length_range]; exact hpc)
+  simp only [elaborateText, placed_printTextOf hss hne, List.getElem?_map, hr,
+    Option.map_none, Option.bind_none]
 
 /-- Every instruction of a printed header/body text is the elaboration of one of its
     body forms, at that form's line. -/
@@ -92,7 +93,7 @@ theorem elaborateText_instr_cases {ds : List DeclLine} {ss : List Stmt}
     · rw [elaborateText_instr_none_ge hss hne hge] at hi
       cases hi
     · have hj : pc - ds.length < ss.length := by omega
-      obtain ⟨s, hs⟩ := List.getElem?_eq_some_iff.mpr ⟨hj, ss[pc - ds.length]⟩
+      obtain ⟨s, hs⟩ : ∃ s, ss[pc - ds.length]? = some s := ⟨ss[pc - ds.length], List.getElem?_eq_getElem hj⟩
       refine ⟨pc - ds.length, s, hj, by omega, hs, ?_⟩
       have h := elaborateText_printTextOf_instr hss hne hs
       rw [show ds.length + (pc - ds.length) = pc by omega] at h
@@ -208,9 +209,10 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
       obtain ⟨d', -, rfl⟩ := List.mem_map.mp hd
       rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro dv c ps h
-    exact h2 dv c ps (hmem h)
+    obtain ⟨h1, h2a, h3a, h4a⟩ := h2 dv c ps (hmem h)
+    exact ⟨h1, h2a, fun k hk => h3a k (hmem hk), fun l hl => h4a l (hmem hl)⟩
   · intro dv₁ c₁ ps₁ dv₂ c₂ ps₂ h₁ h₂ hne h₁asks h₂asks
     exact h3 dv₁ c₁ ps₁ dv₂ c₂ ps₂ (hmem h₁) (hmem h₂) hne h₁asks h₂asks
   · intro dv c ps h hdv
@@ -221,8 +223,8 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
     exact h6 b (hmem h)
   · intro c₁ l c₂ h₁ h₂
     exact h7 c₁ l c₂ (hmem h₁) (hmem h₂)
-  · intro k h
-    exact h8 k (fun hd => h (hmem' hd))
+  · intro k hk
+    exact h8 k (hmem hk)
   · intro c n p r h
     exact h9 c n p r (hmem h)
   · intro q p r h
@@ -245,14 +247,17 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
     exact h17 c l k (hmem h) (hmem hcontra)
   · intro c l h
     have hlen := h18 c l (hmem h)
-    have hhl : headerLen (printTextOf ds ss) = ds.length :=
+    have hhl : ((splitCharsAll (· == '\n') (stripText 0 (printTextOf ds ss).toList)).takeWhile
+        headerLine).length = ds.length :=
       headerLen_printTextOf hss hne
-    have htot : (rawLines (printTextOf ds ss)).length = ds.length + ss.length := by
-      rw [rawLines_printTextOf hss hne, List.length_append, List.length_map,
-        List.length_map]
-    constructor
-    · exact hhl ▸ hlen.1
-    · exact htot ▸ hlen.2
+    have htot : (splitCharsAll (· == '\n') (stripText 0 (printTextOf ds ss).toList)).length =
+        ds.length + ss.length := by
+      have h2 : (rawLines (printTextOf ds ss)).length = ds.length + ss.length := by
+        rw [rawLines_printTextOf hss hne, List.length_append, List.length_map,
+          List.length_map]
+      exact h2
+    rw [hhl, htot]
+    exact hlen
   · intro n h
     exact h19 n (hmem h)
   · intro i h
@@ -368,6 +373,40 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
     addrIn_ones (lineFormSizes_printTextOf_ones hss hne)
   have hplacedlen : (placed (printTextOf ds ss)).length = ds.length + ss.length :=
     placed_length_printTextOf hss hne
+  have hreads_atom : ∀ (s : Stmt) (i : Nat), s ∈ ss →
+      lineReads (printTextOf ds ss) (lineForms (printTextOf ds ss))
+        ((lineForms (printTextOf ds ss)).map
+          (LineForm.size (namedRegs (printTextOf ds ss))
+            (tempBase (printTextOf ds ss)))) i (.atom s) = true := by
+    intro s i hs
+    cases s with
+    | jump t =>
+      have htgt := htargets t ⟨_, hs, Or.inl rfl⟩
+      simp only [lineReads, hadrin, decide_eq_true_eq]
+      rcases htgt with ⟨hlo, hhi⟩ | hend
+      · refine Or.inl ?_
+        have hj : t - ds.length < ss.length := by omega
+        obtain ⟨s', hs'⟩ : ∃ s, ss[t - ds.length]? = some s :=
+          ⟨ss[t - ds.length], List.getElem?_eq_getElem hj⟩
+        have hinstr := elaborateText_printTextOf_instr hss hne hs'
+        rw [show ds.length + (t - ds.length) = t by omega] at hinstr
+        simp only [elaborateText] at hinstr
+        simp only [hinstr, Option.isSome_some]
+      · exact Or.inr (by rw [hend, hplacedlen])
+    | branch r t =>
+      have htgt := htargets t ⟨_, hs, Or.inr ⟨r, rfl⟩⟩
+      simp only [lineReads, hadrin, decide_eq_true_eq]
+      rcases htgt with ⟨hlo, hhi⟩ | hend
+      · refine Or.inl ?_
+        have hj : t - ds.length < ss.length := by omega
+        obtain ⟨s', hs'⟩ : ∃ s, ss[t - ds.length]? = some s :=
+          ⟨ss[t - ds.length], List.getElem?_eq_getElem hj⟩
+        have hinstr := elaborateText_printTextOf_instr hss hne hs'
+        rw [show ds.length + (t - ds.length) = t by omega] at hinstr
+        simp only [elaborateText] at hinstr
+        simp only [hinstr, Option.isSome_some]
+      · exact Or.inr (by rw [hend, hplacedlen])
+    | _ => rfl
   have hreads : ∀ i f, (lineForms (printTextOf ds ss))[i]? = some f →
       i < headerLen (printTextOf ds ss) ∨
         lineReads (printTextOf ds ss) (lineForms (printTextOf ds ss))
@@ -375,9 +414,13 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
             (LineForm.size (namedRegs (printTextOf ds ss))
               (tempBase (printTextOf ds ss)))) i f = true := by
     intro i f hi
-    rw [lineForms_printTextOf hss hne, headerLen_printTextOf hss hne] at hi ⊢
+    rw [lineForms_printTextOf hss hne] at hi
+    have hhl : headerLen (printTextOf ds ss) = ds.length :=
+      headerLen_printTextOf hss hne
     by_cases hhead : i < ds.length
-    · exact Or.inl hhead
+    · refine Or.inl ?_
+      rw [hhl]
+      exact hhead
     · have hi2 : i - ds.length < ss.length := by
         have hlen := (List.getElem?_eq_some_iff.mp hi).1
         simp only [List.length_append, List.length_map] at hlen
@@ -395,35 +438,7 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
         rw [List.getElem?_eq_getElem hi2]
         simp only [Option.getD_some]
         exact List.getElem_mem ..
-      refine Or.inr ?_
-      cases hs : (ss[i - ds.length]?.getD .stop) with
-      | jump t =>
-        have htgt := htargets t ⟨_, hmem, Or.inl hs⟩
-        simp only [lineReads, hadrin]
-        rcases htgt with ⟨hlo, hhi⟩ | hend
-        · refine Or.inl ?_
-          have hj : t - ds.length < ss.length := by omega
-          obtain ⟨s', hs'⟩ := List.getElem?_eq_some_iff.mpr ⟨hj, ss[t - ds.length]⟩
-          have hinstr := elaborateText_printTextOf_instr hss hne hs'
-          rw [show ds.length + (t - ds.length) = t by omega] at hinstr
-          simp only [elaborateText] at hinstr
-          rw [hinstr]
-          rfl
-        · exact Or.inr (by rw [hend, hplacedlen])
-      | branch r t =>
-        have htgt := htargets t ⟨_, hmem, Or.inr ⟨r, hs⟩⟩
-        simp only [lineReads, hadrin]
-        rcases htgt with ⟨hlo, hhi⟩ | hend
-        · refine Or.inl ?_
-          have hj : t - ds.length < ss.length := by omega
-          obtain ⟨s', hs'⟩ := List.getElem?_eq_some_iff.mpr ⟨hj, ss[t - ds.length]⟩
-          have hinstr := elaborateText_printTextOf_instr hss hne hs'
-          rw [show ds.length + (t - ds.length) = t by omega] at hinstr
-          simp only [elaborateText] at hinstr
-          rw [hinstr]
-          rfl
-        · exact Or.inr (by rw [hend, hplacedlen])
-      | _ => rfl
+      exact Or.inr (hreads_atom _ i hmem)
   refine ⟨hstrip, hdecls, hreads, ?_⟩
   intro c l hl
   rw [entriesOfText_printTextOf hds hss hne] at hl
@@ -438,12 +453,11 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
     | _ => simp only [] at hdd; cases hdd
   obtain ⟨hlo, hhi⟩ := hentries c l hmem
   have hj : l - ds.length < ss.length := by omega
-  obtain ⟨s', hs'⟩ := List.getElem?_eq_some_iff.mpr ⟨hj, ss[l - ds.length]⟩
+  obtain ⟨s', hs'⟩ : ∃ s, ss[l - ds.length]? = some s := ⟨ss[l - ds.length], List.getElem?_eq_getElem hj⟩
   have hinstr := elaborateText_printTextOf_instr hss hne hs'
   rw [show ds.length + (l - ds.length) = l by omega] at hinstr
   simp only [elaborateText] at hinstr
   refine Or.inl ?_
-  rw [haddr, hinstr]
-  rfl
+  simp only [haddr, hinstr, Option.isSome_some]
 
 end Gabbro.Core.Goal.M1.RefNamed
