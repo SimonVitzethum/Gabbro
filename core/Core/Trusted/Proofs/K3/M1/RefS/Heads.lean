@@ -160,4 +160,18 @@ theorem hw_nil {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (image_code_lt hforms hT) hN (fun _ => rfl)
   exact ⟨hw, hhw, hbuf, hcrash, hfault, hcpu, hsamp⟩
 
+/-- Hardware for a refuter text whose selected rows are among `7`, `3`, `22`. -/
+theorem hw_of_rows {M : CodeModel} {ds : List DeclLine} {rows : List Nat}
+    (hrows : M.rowsOfS (rText ds) = rows)
+    (hsub : ∀ i ∈ rows, i = 7 ∨ i = 3 ∨ i = 22)
+    (hconf : ∀ c, ¬ ∃ i ∈ rows, i % 16 = 0 ∧ i / 16 = c)
+    {T : List (S.SInstr × Option S.SOp)} (hforms : M.srules.forms (rText ds) = [rText ds])
+    (hT : M.srules.template (rText ds) = T) (hN : T.length ≤ 2 ^ 32) :
+    ∃ hw, M.hwOkS (rText ds) hw ∧ hw.bufLimit = some 0 ∧ hw.crashes = false ∧
+      hw.faults = false ∧ hw.cpuFaults = false ∧ hw.sampling = false := by
+  obtain ⟨hw, hhw, hcrash, hfault, hbuf, hcpu, hsamp, -, -, -, -, -, -, -, -⟩ :=
+    exists_hwOkS_rText (crashes := false) (faults := false) hrows hsub hconf
+      (image_code_lt hforms hT) hN (fun _ => rfl)
+  exact ⟨hw, hhw, hbuf, hcrash, hfault, hcpu, hsamp⟩
+
 end Gabbro.Core.Goal.M1.RefS
