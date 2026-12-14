@@ -345,6 +345,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       Nat.zero_add, List.range_succ, List.range_zero, List.filterMap_append, List.filterMap_cons,
       List.filterMap_nil, Option.toList_some, Option.toList_none, List.append_nil, ↓reduceIte,
       List.getElem?_cons_succ, List.getElem?_cons_zero, List.getD_cons_zero, List.getD_cons_succ]
+    rfl
   have hNoCrash : ¬ S.CrashBetween [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1),
       (s2, S.SEv.exec 0 2), (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
       (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6),
