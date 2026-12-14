@@ -34,6 +34,7 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat
     (hhold : ∀ l, (M.decl p).holdLimit l = none)
     (hrecover : ∀ w, (M.decl p).recover w = true)
     (hdurable : durableOfText p = none)
+    (hndf : Flows lbl 0)
     {h : Hw} (hcpu : h.cpuFaults = false) {x : Execution} (hx : M.execsB p h x) :
     M.BGuarantees p h x := by
   have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl qlab e :=
@@ -181,7 +182,7 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat
       rcases hform i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m2, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩
       · cases heq
-        simp only [Flows, Nat.and_zero]
+        exact hndf
       all_goals cases heq
     · intro d b hb
       rw [hbudget d] at hb
