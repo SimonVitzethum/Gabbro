@@ -279,37 +279,22 @@ theorem lowOutputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qla
       rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
       · simp only [Execution.viewOf, hz]
-        rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
       · simp only [Execution.viewOf, hz]
-        rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
       · simp only [Execution.viewOf, hz]
-        rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
       · rcases hφ i (.recv 0 m) with h1 | ⟨c0, m0, m2, he, h2, -, -, -⟩
         · simp only [Execution.viewOf, hz, h1]
         · cases he
           simp only [Execution.viewOf, hz, h2]
       · simp only [Execution.viewOf, hz]
-        rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
       · simp only [Execution.viewOf, hz]
-        rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
       · simp only [Execution.viewOf, hz]
-        rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
       · simp only [Execution.viewOf, hz]
-        rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
       · simp only [Execution.viewOf, hz]
-        rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
   simp only [Execution.lowOutputs]
   apply flatMap_congr_mem
   intro i _
   rw [hobs i, hview1 i, hview2 i, wallAt_recvMap hφ x h.wall i]
+  simp only [Option.toList_none, List.map_nil, List.append_nil]
 
 /-- The noise list of a partner execution agrees with the original: noise and transient
     events are fixed, every other classified event carries no noise. -/
@@ -341,6 +326,7 @@ theorem noiseList_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
       · rw [hz, h1]
       · cases he
         rw [hz, h2]
+        simp only [Ev.noiseOf]
     · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
     · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
     · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
@@ -359,6 +345,6 @@ theorem sharedSeen_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Exe
   congr 1
   · funext cell
     simp only [Execution.sharedViewAt, uarchAt_recvMap hφ x]
-  · exact timelineBefore_recvMap hφ x (j + 1)
+  · exact congrArg wall (timelineBefore_recvMap hφ x (j + 1))
 
 end Gabbro.Core.Goal.M1.FamB
