@@ -71,9 +71,9 @@ noncomputable def r290LabJump {M : CodeModel} {t : String} (hw : Hw) (u : CSys) 
 noncomputable def actAdv290 {M : CodeModel} {t : String} (hw : Hw) (u0 : CSys) : Adversary :=
   fun h =>
     if ((lastState u0 h).ctl 0).pc = 1 then
-      (r290LabConst hw (lastState u0 h), r290SuccConst hw (lastState u0 h))
+      (r290LabConst (M := M) (t := t) hw (lastState u0 h), r290SuccConst (M := M) (t := t) hw (lastState u0 h))
     else if ((lastState u0 h).ctl 0).pc = 2 then
-      (r290LabJump hw (lastState u0 h), r290SuccJump hw (lastState u0 h))
+      (r290LabJump (M := M) (t := t) hw (lastState u0 h), r290SuccJump (M := M) (t := t) hw (lastState u0 h))
     else (none, lastState u0 h)
 
 theorem r290SuccConst_pc {M : CodeModel} {t : String} {hw : Hw} {u : CSys} :
@@ -130,8 +130,27 @@ theorem inv290r_succJump {M : CodeModel} {t : String} {hw : Hw} {u : CSys}
 theorem actAdv290_draw {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
     (decl : Decl) (h : List Choice) :
     randomDraw decl ((actAdv290 (M := M) (t := t) hw u0) h).1 = none := by
-  unfold actAdv290
-  split <;> try split <;> rfl
+  by_cases hpc1 : ((lastState u0 h).ctl 0).pc = 1
+  · have hc : (actAdv290 (M := M) (t := t) hw u0) h =
+        (r290LabConst (M := M) (t := t) hw (lastState u0 h),
+          r290SuccConst (M := M) (t := t) hw (lastState u0 h)) := by
+      unfold actAdv290
+      rw [if_pos hpc1]
+    rw [hc]
+    rfl
+  · by_cases hpc2 : ((lastState u0 h).ctl 0).pc = 2
+    · have hc : (actAdv290 (M := M) (t := t) hw u0) h =
+          (r290LabJump (M := M) (t := t) hw (lastState u0 h),
+            r290SuccJump (M := M) (t := t) hw (lastState u0 h)) := by
+        unfold actAdv290
+        rw [if_neg hpc1, if_pos hpc2]
+      rw [hc]
+      rfl
+    · have hc : (actAdv290 (M := M) (t := t) hw u0) h = (none, lastState u0 h) := by
+        unfold actAdv290
+        rw [if_neg hpc1, if_neg hpc2]
+      rw [hc]
+      rfl
 
 /-- Every history the acting adversary reaches is invariant. -/
 theorem inv290r_reached_actAdv {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
@@ -152,8 +171,8 @@ theorem inv290r_reached_actAdv {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys
     simp only [hd, hsnoc]
     obtain ⟨-, -, -, hpc⟩ := ih
     have hchoice : ((actAdv290 (M := M) (t := t) hw u0) hh).2 =
-        if ((lastState u0 hh).ctl 0).pc = 1 then r290SuccConst hw (lastState u0 hh)
-        else if ((lastState u0 hh).ctl 0).pc = 2 then r290SuccJump hw (lastState u0 hh)
+        if ((lastState u0 hh).ctl 0).pc = 1 then r290SuccConst (M := M) (t := t) hw (lastState u0 hh)
+        else if ((lastState u0 hh).ctl 0).pc = 2 then r290SuccJump (M := M) (t := t) hw (lastState u0 hh)
         else lastState u0 hh := rfl
     rw [hchoice]
     rcases hpc with hpc | hpc
@@ -185,9 +204,9 @@ theorem actAdv290_valid {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
     cases hended0
   have hchoice : (actAdv290 (M := M) (t := t) hw u0) h =
       if ((lastState u0 h).ctl 0).pc = 1 then
-        (r290LabConst hw (lastState u0 h), r290SuccConst hw (lastState u0 h))
+        (r290LabConst (M := M) (t := t) hw (lastState u0 h), r290SuccConst (M := M) (t := t) hw (lastState u0 h))
       else if ((lastState u0 h).ctl 0).pc = 2 then
-        (r290LabJump hw (lastState u0 h), r290SuccJump hw (lastState u0 h))
+        (r290LabJump (M := M) (t := t) hw (lastState u0 h), r290SuccJump (M := M) (t := t) hw (lastState u0 h))
       else (none, lastState u0 h) := rfl
   rw [hchoice]
   rcases hpc with hpc | hpc
@@ -216,9 +235,9 @@ theorem actAdv290_label {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys} {h : 
       some (.act 0 none v d cell w rd) := by
   have hchoice : (actAdv290 (M := M) (t := t) hw u0) h =
       if ((lastState u0 h).ctl 0).pc = 1 then
-        (r290LabConst hw (lastState u0 h), r290SuccConst hw (lastState u0 h))
+        (r290LabConst (M := M) (t := t) hw (lastState u0 h), r290SuccConst (M := M) (t := t) hw (lastState u0 h))
       else if ((lastState u0 h).ctl 0).pc = 2 then
-        (r290LabJump hw (lastState u0 h), r290SuccJump hw (lastState u0 h))
+        (r290LabJump (M := M) (t := t) hw (lastState u0 h), r290SuccJump (M := M) (t := t) hw (lastState u0 h))
       else (none, lastState u0 h) := rfl
   rw [hchoice]
   rcases hpc with hpc | hpc
@@ -237,16 +256,16 @@ theorem actAdv290_exp3 {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
     simp only [lastState, List.getLast?_singleton, Option.map_some, Option.getD_some]
   have hls2 : ∀ x y : Choice, lastState u0 [x, y] = y.2 := by
     intro x y
-    simp only [lastState, List.getLast?_cons_cons, Option.map_some, Option.getD_some]
+    simp only [lastState, List.getLast?_cons_cons, List.getLast?_singleton, Option.map_some, Option.getD_some]
   have hA0 : (actAdv290 (M := M) (t := t) hw u0) [] =
-      (r290LabConst hw u0, r290SuccConst hw u0) := by
+      (r290LabConst (M := M) (t := t) hw u0, r290SuccConst (M := M) (t := t) hw u0) := by
     unfold actAdv290
     rw [if_pos hpcInit]
   have hpc1 : ((lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]).ctl 0).pc = 2 := by
     rw [hls1, hA0]
     simp only [r290SuccConst_pc, hpcInit]
   have hA1 : (actAdv290 (M := M) (t := t) hw u0) [(actAdv290 (M := M) (t := t) hw u0) []] =
-      (r290LabJump hw (r290SuccConst hw u0), r290SuccJump hw (r290SuccConst hw u0)) := by
+      (r290LabJump (M := M) (t := t) hw (r290SuccConst (M := M) (t := t) hw u0), r290SuccJump (M := M) (t := t) hw (r290SuccConst (M := M) (t := t) hw u0)) := by
     unfold actAdv290
     rw [if_neg (by omega : ¬ ((lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]).ctl 0).pc = 1),
       if_pos hpc1, hls1, hA0]
