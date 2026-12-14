@@ -62,7 +62,7 @@ theorem r24_decls : DeclsWellFormed r24 := by
     ((repeat intro) <;> simp_all only [r24D, r24S, List.mem_cons, List.mem_singleton,
       List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and, and_false, false_and,
       reduceCtorEq, eq_self_iff_true, DeclLine.label.injEq] <;>
-      first | omega | exact Iff.rfl | (dsimp only []; omega))
+      first | omega | exact Iff.rfl | exact ⟨by omega, by omega⟩)
 
 theorem r24_wellFormed : WellFormedText r24 := by
   refine wellFormedText_printTextOf r24_declPrintable r24_textOk r24_ne r24_decls ?_ ?_
