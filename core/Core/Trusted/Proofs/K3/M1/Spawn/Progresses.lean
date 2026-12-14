@@ -28,7 +28,7 @@ theorem sj_started1_step {h : Hw} (hc : h.cpuFaults = false)
     (hstarted : u.ref.started 1 = true) (hcrash : e ≠ some (.env .crash)) :
     v.ref.started 1 = true := by
   cases hstep with
-  | act _ _ _ _ _ _ =>
+  | act _ _ _ _ _ hexec =>
     cases ‹Option Step› with
     | none => exact hstarted
     | some r =>
@@ -38,12 +38,12 @@ theorem sj_started1_step {h : Hw} (hc : h.cpuFaults = false)
         · subst hb1
           rfl
         · show upd u.ref.started c1 true 1 = true
-          rw [updAtOther _ _ hb1]
+          rw [updAtOther _ _ (Ne.symm hb1)]
           exact hstarted
+      | crash => cases hexec
       | _ => exact hstarted
   | env _ _ =>
-    rename_i r
-    cases r with
+    cases ‹Step› with
     | crash => exact (hcrash rfl).elim
     | _ => exact hstarted
   | spec _ _ _ _ _ _ _ => exact hstarted
@@ -88,7 +88,7 @@ theorem sj_join_ended {h : Hw} {u v : CSys} {vv : Bool} {d cell w : Nat} {rd : B
       ↓reduceIte, Option.some.injEq] at hinstr
     subst hinstr
     have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
-    have haj := ctl_atJoin_fields (hu.2.2.2.2.2.2.2 0 0).2.2.2.2.2.2.2
+    have haj := ctl_atJoin_fields (hu.2.2.2.2.2.2.2 0 0).2.2.2.2.2.2.2.2
       (elaborateText p_spawnjoin)
     have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
       have hreg := sj_reg_zero hu
@@ -184,21 +184,33 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
                     · rw [hwait] at hlab
                       cases hlab
                   obtain ⟨-, hform⟩ := sj_act_form hf hcpu (hinv_all m) hstepm rfl
-                  rcases hform with ⟨-, hform0⟩ | ⟨hc1, -, -, -⟩
-                  · rcases hform0 with ⟨hpc1, -, -⟩ | hform1
-                    · trace_state
+                  cases hform with
+                  | inl hL =>
+                    cases hL.2 with
+                    | inl hA =>
+                      have hpc1 := hA.1
                       rw [ihpc] at hpc1
-                      rcases hpc1 with h1 | h1 | h1 <;> omega
-                    · rcases hform1 with ⟨hpc1, -, -⟩ | hform2
-                      · rw [ihpc] at hpc1
-                        rcases hpc1 with h1 | h1 | h1 | h1 <;> omega
-                      · rcases hform2 with ⟨hpc1, -, -⟩ | ⟨hpc1, hr, -⟩
-                        · omega
-                        · subst hr
+                      omega
+                    | inr hB =>
+                      cases hB with
+                      | inl hB1 =>
+                        have hpc1 := hB1.1
+                        rw [ihpc] at hpc1
+                        omega
+                      | inr hC =>
+                        cases hC with
+                        | inl hC1 =>
+                          have hpc1 := hC1.1
+                          rw [ihpc] at hpc1
+                          omega
+                        | inr hD =>
+                          have hr := hD.2.1
+                          subst hr
                           have hended1 := sj_join_ended (hinv_all m) ihpc hstepm
                           rw [ihend] at hended1
                           cases hended1
-                  · cases hc1
+                  | inr hR =>
+                    cases hR.1
                 · have hnoact : ∀ r vv d cell w rd, label m ≠ some (.act 0 r vv d cell w rd) :=
                     fun r vv d cell w rd heq => hact0 ⟨r, vv, d, cell, w, rd, heq⟩
                   rcases hinf.2 m with hstep | ⟨-, hstate⟩
@@ -230,9 +242,11 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
             · rw [hwait] at hlab1
               cases hlab1
           obtain ⟨-, hform⟩ := sj_act_form hf hcpu (hinv_all m1) hstep1 rfl
-          rcases hform with ⟨hc0, hform0⟩ | ⟨-, -, hr1, -⟩
-          · cases hc0
-          · subst hr1
+          cases hform with
+          | inl hL => cases hL.1
+          | inr hR =>
+            have hr1 := hR.2.2.1
+            subst hr1
             exact hended (m1 + 1) (by omega) (sj_ended1_after_endctx hstep1)
         · exact ⟨max n0 a, Nat.le_max_left n0 a,
             sj_enabled_zero hf hcpu (hinv_all _) hpc5⟩
@@ -278,49 +292,80 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
         · rw [hwait] at hlab2
           cases hlab2
       obtain ⟨-, hform2⟩ := sj_act_form hf hcpu (hinv_all m2) hstep2 rfl
-      rcases hform2 with ⟨-, hform20⟩ | ⟨hc1, -, -, -⟩
-      · rcases hform20 with ⟨hpc1, -, -⟩ | hform21
-        · exfalso
+      cases hform2 with
+      | inl hL =>
+        cases hL.2 with
+        | inl hA =>
+          exfalso
+          have hpc1 := hA.1
           rw [hpc2] at hpc1
-          rcases hpc1 with h1 | h1 | h1 <;> rcases hp with hp | hp | hp <;> omega
-        · rcases hform21 with ⟨hpc1, hr2, hvv2⟩ | hform22
-          · subst hr2
+          omega
+        | inr hB =>
+          cases hB with
+          | inl hB1 =>
+            have hr2 := hB1.2.1
+            subst hr2
             exact ⟨m2, by omega, Or.inl (Or.inl ⟨.send 0 ⟨1, 0, 1⟩ 0 false none, vv2, d2,
               cell2, w2, rd2, hlab2, rfl, True.intro⟩)⟩
-          · rcases hform22 with ⟨hpc1, -, -⟩ | ⟨hpc1, -, -⟩
-            · exfalso
+          | inr hC =>
+            cases hC with
+            | inl hC1 =>
+              exfalso
+              have hpc1 := hC1.1
               rw [hpc2] at hpc1
-              rcases hp with hp | hp | hp <;> omega
-            · exfalso
+              omega
+            | inr hD =>
+              exfalso
+              have hpc1 := hD.1
               rw [hpc2] at hpc1
-              rcases hp with hp | hp | hp <;> omega
-      · cases hc1
+              omega
+      | inr hR =>
+        cases hR.1
     obtain ⟨-, hform1⟩ := sj_act_form hf hcpu (hinv_all m1) hstep1 rfl
-    rcases hform1 with ⟨-, hform10⟩ | ⟨hc1, -, -, -⟩
-    · rcases hform10 with ⟨hpc1, hr1, hvv1⟩ | hform11
-      · rcases hpc1 with h1 | h1 | h1
-        · subst hr1
+    cases hform1 with
+    | inl hL =>
+      cases hL.2 with
+      | inl hA =>
+        have hpc1 := hA.1
+        have hr1 := hA.2.1
+        have hvv1 := hA.2.2
+        cases hpc1 with
+        | inl h1 =>
+          subst hr1
           subst hvv1
           exact hsecond 2 (sj_act_const_pc hf hcpu (hinv_all m1) hstep1 h1) (Or.inl rfl)
-        · subst hr1
-          subst hvv1
-          exact hsecond 9 (sj_act_jump_pc hf hcpu (hinv_all m1) hstep1 (Or.inl h1))
-            (Or.inr (Or.inr rfl))
-        · subst hr1
-          subst hvv1
-          exact hsecond 9 (sj_act_jump_pc hf hcpu (hinv_all m1) hstep1 (Or.inr h1))
-            (Or.inr (Or.inr rfl))
-      · rcases hform11 with ⟨hpc1, hr1, hvv1⟩ | hform12
-        · subst hr1
+        | inr hpc1' =>
+          cases hpc1' with
+          | inl h1 =>
+            subst hr1
+            subst hvv1
+            exact hsecond 9 (sj_act_jump_pc hf hcpu (hinv_all m1) hstep1 (Or.inl h1))
+              (Or.inr (Or.inr rfl))
+          | inr h1 =>
+            subst hr1
+            subst hvv1
+            exact hsecond 9 (sj_act_jump_pc hf hcpu (hinv_all m1) hstep1 (Or.inr h1))
+              (Or.inr (Or.inr rfl))
+      | inr hB =>
+        cases hB with
+        | inl hB1 =>
+          have hr1 := hB1.2.1
+          subst hr1
           exact ⟨m1, by omega, Or.inl (Or.inl ⟨.send 0 ⟨1, 0, 1⟩ 0 false none, vv1, d1, cell1,
             w1, rd1, hlab1, rfl, True.intro⟩)⟩
-        · rcases hform12 with ⟨hpc1, hr1, hvv1⟩ | ⟨hpc1, hr1, hvv1⟩
-          · subst hr1
+        | inr hC =>
+          cases hC with
+          | inl hC1 =>
+            have hr1 := hC1.2.1
+            subst hr1
             exact ⟨m1, by omega, Or.inl (Or.inl ⟨.spawn 0 1 0, vv1, d1, cell1, w1, rd1, hlab1,
               rfl, True.intro⟩)⟩
-          · subst hr1
+          | inr hD =>
+            have hr1 := hD.2.1
+            subst hr1
             exact hsecond 6 (sj_act_join_pc hf hcpu (hinv_all m1) hstep1) (Or.inr (Or.inl rfl))
-    · cases hc1
+    | inr hR =>
+      cases hR.1
   · -- context 1
     by_cases hcrash : ∃ t, n ≤ t ∧ t < a ∧ label t = some (.env .crash)
     · obtain ⟨t, ht1, ht2, ht3⟩ := hcrash
@@ -351,9 +396,11 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
           · rw [hwait] at hlab1
             cases hlab1
         obtain ⟨-, hform⟩ := sj_act_form hf hcpu (hinv_all m1) hstep1 rfl
-        rcases hform with ⟨hc0, hform0⟩ | ⟨-, -, hr1, -⟩
-        · cases hc0
-        · subst hr1
+        cases hform with
+        | inl hL => cases hL.1
+        | inr hR =>
+          have hr1 := hR.2.2.1
+          subst hr1
           exact ⟨m1, by omega, Or.inl (Or.inl ⟨.endCtx 1, vv1, d1, cell1, w1, rd1, hlab1, rfl,
             True.intro⟩)⟩
 
