@@ -279,14 +279,8 @@ theorem f1_obs_corr {φ : Msg → Msg} {ℓ : Nat}
       · simp only [Execution.inputOf, AB.toMessage, hφlabel, hφqid]
         split_ifs with h1
         · simp only [hφflows m h1]
-          split
-          · rfl
-          · rename_i h2
-            exact absurd h1 h2
-        · split
-          · rename_i h2
-            exact absurd h2 h1
-          · rfl
+          rw [@if_pos _ (Classical.propDecidable _) h1]
+        · rw [@if_neg _ (Classical.propDecidable _) h1]
       · rcases hform with ⟨c0, m0, ch, rel, aa, rfl⟩ | ⟨c0, d0, rd, rfl⟩ | ⟨c0, cell, w, rfl⟩ |
           ⟨c0, m0, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨l, v, rfl⟩ | ⟨c0, pc, r0, v0, cap, rfl⟩
