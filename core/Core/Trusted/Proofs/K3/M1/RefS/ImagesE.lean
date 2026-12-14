@@ -97,12 +97,18 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     intro k he
     obtain ⟨e, s', hstepk, heth⟩ := he
     cases hstepk with
-    | exec hk _ _ _ _ _ _ _ _ => exact hk0_of hk
+    | exec hk _ _ _ _ _ _ _ _ => have hkk := hk0_of hk
+        rw [← Option.some.inj heth]
+        exact hkk
     | drain hk _ =>
         change (none : Option Nat) = some k at heth
         cases heth
-    | call hk _ _ _ _ _ _ _ _ _ => exact hk0_of hk
-    | flush hk _ _ _ _ => exact hk0_of hk
+    | call hk _ _ _ _ _ _ _ _ _ => have hkk := hk0_of hk
+        rw [← Option.some.inj heth]
+        exact hkk
+    | flush hk _ _ _ _ => have hkk := hk0_of hk
+        rw [← Option.some.inj heth]
+        exact hkk
     | evict =>
         change (none : Option Nat) = some k at heth
         cases heth
@@ -112,8 +118,12 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     | fault _ _ =>
         change (none : Option Nat) = some k at heth
         cases heth
-    | glitch _ _ hk _ _ => exact hk0_of hk
-    | spec hk _ _ _ => exact hk0_of hk
+    | glitch _ _ hk _ _ => have hkk := hk0_of hk
+        rw [← Option.some.inj heth]
+        exact hkk
+    | spec hk _ _ _ => have hkk := hk0_of hk
+        rw [← Option.some.inj heth]
+        exact hkk
     | outside _ =>
         change (none : Option Nat) = some k at heth
         cases heth
@@ -123,16 +133,24 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     | sampled _ _ _ _ =>
         change (none : Option Nat) = some k at heth
         cases heth
-    | trap hk _ _ _ _ => exact hk0_of hk
+    | trap hk _ _ _ _ => have hkk := hk0_of hk
+        rw [← Option.some.inj heth]
+        exact hkk
     | flushDone _ =>
         change (none : Option Nat) = some k at heth
         cases heth
-    | wait hk _ _ _ _ => exact hk0_of hk
-    | splitTrap hk _ _ _ _ _ _ => exact hk0_of hk
+    | wait hk _ _ _ _ => have hkk := hk0_of hk
+        rw [← Option.some.inj heth]
+        exact hkk
+    | splitTrap hk _ _ _ _ _ _ => have hkk := hk0_of hk
+        rw [← Option.some.inj heth]
+        exact hkk
     | outsideOffer _ _ _ _ =>
         change (none : Option Nat) = some k at heth
         cases heth
-    | udTrap hk _ _ _ => exact hk0_of hk
+    | udTrap hk _ _ _ => have hkk := hk0_of hk
+        rw [← Option.some.inj heth]
+        exact hkk
   have hFair : S.Fair (M.simage (rText [])) S.genericOs hw st lb := by
     refine ⟨?_, ?_, ?_⟩
     · intro k hk n
@@ -181,7 +199,7 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   · obtain ⟨-, -, tr', s', i, j, hrun', -, -, -, hm1, hm2, hm3, -, -, hadvi⟩ := hspin
     have hprelen : (S.prefixOf st lb m).length = m := by
       simp only [S.prefixOf, List.length_map, List.length_range]
-    have hmi : m ≤ i := le_trans hm1 hm2
+    have hmi : m ≤ i := by omega
     have hlt : i - m < tr'.length := by omega
     have hne : tr'[i - m]? ≠ none := by
       intro hn
@@ -197,16 +215,12 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rcases hadvi with ⟨n, args, r, ps, hlb, -⟩ | ⟨t, o, -, ht, hann, -, -⟩
     · have hlb' : (fun j' => (((S.prefixOf st lb m) ++ tr')[j]?).elim S.SEv.crash
           Prod.snd) i = e_i := by
-        show (((S.prefixOf st lb m) ++ tr')[i]?).elim S.SEv.crash Prod.snd = e_i
-        rw [hx2]
-        rfl
+        simp only [hx2]
       rw [hlb'] at hlb
       exact hnotcall n args r ps hlb
     · have hstFun : (fun j' => (((S.prefixOf st lb m) ++ tr')[j]?).elim s' Prod.fst) i =
           st_i := by
-        show (((S.prefixOf st lb m) ++ tr')[i]?).elim s' Prod.fst = st_i
-        rw [hx2]
-        rfl
+        simp only [hx2]
       rw [hstFun] at ht
       have ht0eq : t = t0 := by
         have h0 := hPinv 0
