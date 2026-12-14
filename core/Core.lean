@@ -367,6 +367,9 @@ public import Core.Trusted.Proofs.K3.PG.TransferB
 public import Core.Trusted.Proofs.K3.PG.AssemblyB
 public import Core.Trusted.Proofs.K3.PG.ProgressB
 public import Core.Trusted.Proofs.K3.PG.AfterB
+public import Core.Trusted.Proofs.K3.PG.AfterFactB
+public import Core.Trusted.Proofs.K3.PG.PhaseB
+public import Core.Trusted.Proofs.K3.PG.ChainB
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Core.Trusted.Proofs.K3.A.ProgressA
 public import Core.Trusted.Proofs.K3.A.EffectsA
