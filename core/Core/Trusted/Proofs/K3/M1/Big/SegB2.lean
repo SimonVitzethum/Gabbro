@@ -312,8 +312,8 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
   have hs : pBigS[6]? = some (.alloc (.num 2) (.num 0) 0 2 0 false) := by
-    rw [pBigS_branch (show (6 : Nat) < 4 by omega)]
-    simp only [pBigBranchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
+    rw [pBigS_cryptoWrap (show (2 : Nat) < 9 by omega)]
+    simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
   have hi : (elaborateText p_big).instr 9 = some (.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
