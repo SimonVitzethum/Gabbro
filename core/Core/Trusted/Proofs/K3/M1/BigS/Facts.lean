@@ -47,6 +47,12 @@ theorem big_syscall_at {a : Nat} (h : (bigTemplate[a]?).map Prod.fst = some S.SI
       | (refine absurd h ?_
          intro hh
          injection hh with hh'
-         cases hh')
+         cases hh'
+         try
+           (apply hc
+            simp [bigCallTable, bigOffAllocFree1, bigOffAllocFail, bigOffAccess, bigOffSwap,
+              bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist, bigOffProtect,
+              bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased, bigOffMac,
+              bigOffAuth, bigOffTail]))
 
 end Gabbro.Core.Goal.M1
