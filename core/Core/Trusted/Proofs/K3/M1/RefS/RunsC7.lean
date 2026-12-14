@@ -190,7 +190,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hlt2 := shb_lt h2
       omega
     subst hl
-    rcases hloses with ⟨-, to, w, hop1⟩ | hends | ⟨-, -, -, hop3, -, -⟩ | hoprev |
+    rcases hloses with ⟨-, to2, w2, hop1⟩ | hends | ⟨-, -, -, hop3, -, -⟩ | hoprev |
       hendsThread | ⟨d, -, hop6⟩
     · rw [hop1none] at hop1
       cases hop1
