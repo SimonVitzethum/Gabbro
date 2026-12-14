@@ -44,7 +44,7 @@ def f1BInv (head lbl ch : Nat) (t : TCtl) : Prop :=
     that context, an answer to it, a crash, or a transient run of it standing at the head or
     after it. -/
 def f1AllowedBEv (head lbl ch : Nat) (c : Ctx) (e : Ev) : Prop :=
-  e = .send c ⟨0, lbl, 0⟩ 0 false none ∨
+  e = .send c ⟨0, lbl, 0⟩ ch false none ∨
   (∃ d rd, e = .tick c d rd) ∨
   (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨
@@ -56,7 +56,7 @@ def f1AllowedBEv (head lbl ch : Nat) (c : Ctx) (e : Ev) : Prop :=
     a transient run of it standing at the head or after it, a crash, a fault, or a hardware
     noise or write-back. -/
 def f1BEventForm (head lbl ch : Nat) (qlab : Nat → Nat) (e : Ev) : Prop :=
-  e = .send 0 ⟨0, lbl, 0⟩ 0 false none ∨
+  e = .send 0 ⟨0, lbl, 0⟩ ch false none ∨
   (∃ d rd, e = .tick 0 d rd) ∨
   (∃ cell w, e = .touch 0 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨
@@ -299,7 +299,7 @@ theorem f1_b_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat 
     by_cases hc0 : e.ctx = 0
     · rcases hform with hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
         ⟨pc, n, cell, w, sc, ds, hh, hpc⟩
-      · have hh' : e = .send e.ctx ⟨0, lbl, 0⟩ 0 false none := hh
+      · have hh' : e = .send e.ctx ⟨0, lbl, 0⟩ ch false none := hh
         rw [hh', hc0]
         exact Or.inl rfl
       · have hh' : e = .tick e.ctx dd _rd := hh
