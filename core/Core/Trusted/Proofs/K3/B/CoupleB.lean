@@ -98,7 +98,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                   · have hph2 : bPhase t2 = 1 := by
                       simp only [bPhase, hown2, hpc2] <;> rfl
                     simp only [BRel, hph1, hph2] at hrel
-                    rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
+                    exact absurd hrel (by omega)
               | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
                   have hev'' := hev'
                   simp only [List.cons.injEq] at hev'
@@ -177,7 +177,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                       have ht2post := bInvD_tick ht2s hown3 htk3
                       rcases bPhase_tick_pre ht hown htk with ⟨hph1, hpc1v⟩ | ⟨hph1, hpc1v⟩
                       · simp only [BRel, hph1, hph2] at hrel
-                        rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
+                        exact absurd hrel (by omega)
                       · simp only [BRel, hph1, hph2] at hrel
                         rcases hrel with h | ⟨h, -⟩ | ⟨-, -⟩
                         · cases h
@@ -219,12 +219,12 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                 · cases h
                 · cases h
               · simp only [BRel, hph1, hph2] at hrel
-                rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
+                exact absurd hrel (by omega)
             · rcases bPhase_tick_pre ht2 hown2 htk2 with ⟨hph2, hpc2v⟩ | ⟨hph2, hpc2v⟩
               · simp only [BRel, hph1, hph2] at hrel
-                rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
+                exact absurd hrel (by omega)
               · simp only [BRel, hph1, hph2] at hrel
-                rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩
+                rcases hrel with h | ⟨h, -⟩ | ⟨-, h⟩
                 · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
                       hm2⟩ :=
                     ih htail2 ht1post ht2post
@@ -269,7 +269,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                 simp only [bPhase, hown2, hpc2] <;> rfl
               rcases bPhase_touch_pre ht hown htk with ⟨hph1, -⟩ | ⟨hph1, -⟩ <;>
                 simp only [BRel, hph1, hph2] at hrel <;>
-                rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
+                exact absurd hrel (by omega)
         | @touch t2 p2 i2 evs2 hown2 htk2 htail2 =>
             have hev'' := hev'
             simp only [List.cons.injEq] at hev'
@@ -290,10 +290,10 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                 · cases h
                 · cases h
               · simp only [BRel, hph1, hph2] at hrel
-                rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
+                exact absurd hrel (by omega)
             · rcases bPhase_touch_pre ht2 hown2 htk2 with ⟨hph2, hpc2v⟩ | ⟨hph2, hpc2v⟩
               · simp only [BRel, hph1, hph2] at hrel
-                rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
+                exact absurd hrel (by omega)
               · simp only [BRel, hph1, hph2] at hrel
                 rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩
                 · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
@@ -340,18 +340,18 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                   cases hown3
               | @spec t2s i3 pc3 n3 w3 ds3 sc3 evs3 dm3 hown3 _ _ _ _ _ =>
                   cases hown3
-        | @done _ => cases hev'
-        | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
-            simp only [List.cons.injEq, Prod.mk.injEq] at hev'
-            obtain ⟨⟨-, rfl⟩, -⟩ := hev'
-            cases hem2
-        | @tick _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @touch _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @stop _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
-        | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @answer _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @crash _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @glitch _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+              | @done _ => cases hev'
+              | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
+              simp only [List.cons.injEq, Prod.mk.injEq] at hev'
+              obtain ⟨⟨-, rfl⟩, -⟩ := hev'
+              cases hem2
+              | @tick _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+              | @touch _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+              | @stop _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+              | @stopCrash _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @spec t2 i2 pc2 n2 w2 ds2 sc2 evs2 dm2 hown2 hdom2 hpcEq2 hn2 htr2 htail2 =>
             have hev'' := hev'
             simp only [List.cons.injEq] at hev'
@@ -364,7 +364,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                     (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                 exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2
               · simp only [BRel, hph1, hph2] at hrel
-                rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
+                exact absurd hrel (by omega)
             · rcases bPhase_none_pre ht2 hown2 with ⟨hph2, -⟩ | ⟨hph2, -⟩
               · simp only [BRel, hph1, hph2] at hrel
                 rcases hrel with h | ⟨-, h⟩ | ⟨h, -⟩
@@ -450,11 +450,15 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                             (List.pairwise_cons.mp hpair1).2
                             (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                         exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2
+                  | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
+                      cases hown3
         | @answer t2 i2 m2 evs2 htail2 =>
             obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1, hm2⟩ :=
               ih htail2 ht ht2 hrel (List.pairwise_cons.mp hpair1).2
                 (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
             exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2
+        | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
+            cases hem2
       · exact couple_stop hiN (Thread.answer htail) h2 ht ht2 hrel hpair1 hmem2
   | @crash t i evs htail ih =>
       intro t2 evs' h2 ht ht2 hrel hpair1 hpair2 hmem1 hmem2
@@ -491,6 +495,8 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                           (List.pairwise_cons.mp hpair1).2
                           (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                       exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2
+                  | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
+                      cases hown3
         | @crash t2 i2 evs2 htail2 =>
             obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1, hm2⟩ :=
               ih htail2 (bInvD_init hw 0) (bInvD_init hw 0)
@@ -498,6 +504,8 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                 (List.pairwise_cons.mp hpair1).2 (List.pairwise_cons.mp hpair2).2
                 hmem1' hmem2'
             exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2
+        | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
+            cases hem2
       · exact couple_stop hiN (Thread.crash htail) h2 ht ht2 hrel hpair1 hmem2
   | @glitch t i r v h evs hg hown _ ih =>
       rw [hc] at hg
