@@ -68,6 +68,7 @@ theorem uarchAt_append_take {L tail : List Ev} {cell : Nat} :
   have htake : (L ++ tail).take L.length = L := by
     rw [List.take_append_of_le_length (Nat.le_refl _), List.take_length]
   rw [htake]
+  rfl
 
 /-- The portability simulation over machine B at `p0`. -/
 theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
@@ -102,7 +103,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       · subst rins
         have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := hctlA
         have hownTu : tu.owed = none := by
-          rcases hpend with ⟨-, h2⟩ | ⟨-, p', h1, -, -⟩
+          rcases hpend with ⟨-, h2⟩ | ⟨-, p', h1, -, -, -, -, -⟩
           · exact h2
           · rw [hown] at h1
             cases h1
@@ -162,7 +163,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
     · obtain (⟨hpcx, rins⟩ | ⟨hpcx, rins⟩) := p0_code_instr_cases t.pc ins hins
       · subst rins
         have hownTu : tu.owed = none := by
-          rcases hpend with ⟨-, h2⟩ | ⟨-, p', h1, -, -⟩
+          rcases hpend with ⟨-, h2⟩ | ⟨-, p', h1, -, -, -, -, -⟩
           · exact h2
           · rw [hown] at h1
             cases h1
@@ -170,33 +171,8 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         have hinstrTu : (M0.code p0).instr tu.pc = some (.send 0 0 0 0 false none) := by
           rw [hpcTu, p0_code_instr]
           simp only [↓reduceIte]
-        have hsuccInvX : BInv { t' with owed :=
-            some ⟨.send 0 0 0 0 false none, t.view (.send 0 0 0 0 false none),
-              t.touchOf t' (.send 0 0 0 0 false none), h.timingCell dm, w, false⟩ } := by
-          cases hem with
-          | send q0 p0 lb ch rel auth ai hA =>
-            exact ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA,
-              Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by rw [hpcx]⟩)⟩
         have hatu := bInv_atJoin hu (M0.code p0).joinAt
         obtain ⟨hregTu, hlabTu, hrelTu, hcapTu, hcapLabTu, hmsgTu, hmsgLabTu, hctlTu, -⟩ := hatu
-        have hsuccInv : BInv { (tu.atJoin (M0.code p0).joinAt).next with owed :=
-            some ⟨.send 0 0 0 0 false none,
-              tu.view (.send 0 0 0 0 false none),
-              tu.touchOf (tu.atJoin (M0.code p0).joinAt).next (.send 0 0 0 0 false none),
-              h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } :=
-          ⟨hregTu, hlabTu, hrelTu, hcapTu, hcapLabTu, hmsgTu, hmsgLabTu, hctlTu,
-            Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by rw [hpc, hpcx]⟩)⟩
-        have hpend' : PendCorr (h'.timingCell 0)
-            { t' with owed := some ⟨.send 0 0 0 0 false none,
-              t.view (.send 0 0 0 0 false none), t.touchOf t' (.send 0 0 0 0 false none),
-              h.timingCell dm, w, false⟩ }
-            { (tu.atJoin (M0.code p0).joinAt).next with owed :=
-              some ⟨.send 0 0 0 0 false none, tu.view (.send 0 0 0 0 false none),
-                tu.touchOf (tu.atJoin (M0.code p0).joinAt).next (.send 0 0 0 0 false none),
-                h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } (lst ++ [sendEvN]) :=
-          Or.inr ⟨_, _, rfl, rfl, rfl, rfl,
-            (cellFold_append_single_none (cell := h'.timingCell 0) (l := lst) (e := sendEvN)
-              rfl).symm, rfl⟩
         have hlst' : ∀ e ∈ lst ++ [sendEvN], YEvForm e := by
           intro e he
           rcases List.mem_append.mp he with he | he
@@ -205,8 +181,23 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
             subst he
             exact Or.inl rfl
         obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd⟩ :=
-          ih hsuccInvX (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [sendEvN])
-            hsuccInv (by show tu.pc + 1 = t.pc + 1; rw [hpc]) hlst' hpend'
+          ih (by
+              cases hem with
+              | send q0 p0 lb ch rel auth ai hA =>
+                exact ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA,
+                  Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 1; rw [hpcx]⟩)⟩)
+            (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [sendEvN])
+            ⟨hregTu, hlabTu, hrelTu, hcapTu, hcapLabTu, hmsgTu, hmsgLabTu, hctlTu,
+              Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show tu.pc + 1 = 1; rw [hpc, hpcx]⟩)⟩
+            (by
+              cases hem with
+              | send q0 p0 lb ch rel auth ai hA =>
+                show tu.pc + 1 = t.pc + 1
+                rw [hpc])
+            hlst'
+            (Or.inr ⟨_, _, rfl, rfl, rfl, rfl,
+              (cellFold_append_single_none (cell := h'.timingCell 0) (l := lst) (e := sendEvN)
+                rfl).symm, rfl⟩)
         have heq : (lst ++ [sendEvN]) ++ tail' = lst ++ sendEvN :: tail' :=
           List.append_assoc lst [sendEvN] tail'
         rw [heq, List.length_append, List.length_singleton] at hth'
