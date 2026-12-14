@@ -22,30 +22,22 @@ def bigJumpTargets : List Nat :=
   [9, 28, 53, 55, 78, 80, 97, 116, 117, 137, 138, 158, 159, 178, 179, 199, 200, 222, 246,
    264, 265, 280, 281, 287, 288, 293, 294, 300, 301, 306, 307, 343, 345]
 
-/-- The first components of the call table, as a disjunction of numerals. -/
-theorem bigCallTable_fst_cases {p : Nat × Nat} (hp : p ∈ bigCallTable) :
-    p.1 = 15 ∨ p.1 = 32 ∨ p.1 = 37 ∨ p.1 = 59 ∨ p.1 = 84 ∨ p.1 = 101 ∨ p.1 = 122 ∨
-    p.1 = 142 ∨ p.1 = 163 ∨ p.1 = 184 ∨ p.1 = 208 ∨ p.1 = 232 ∨ p.1 = 251 ∨ p.1 = 267 ∨
-    p.1 = 227 ∨ p.1 = 203 ∨ p.1 = 319 ∨ p.1 = 326 ∨ p.1 = 374 ∨ p.1 = 383 ∨ p.1 = 385 := by
+/-- No call site is a jump target. -/
+theorem bigCallTable_avoid {a n : Nat} (hp : (a, n) ∈ bigCallTable) :
+    ∀ t ∈ bigJumpTargets, a ≠ t := by
+  intro t ht
   simp only [bigCallTable, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;>
+  simp only [bigJumpTargets, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ht
+  rcases hp with hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp |
+    hp | hp | hp | hp | hp | hp <;> injection hp with h1 h2 <;> subst h1 <;>
+    rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [bigOffBranch, bigOffAllocFree1, bigOffAllocFail, bigOffAccess, bigOffSwap,
       bigOffAllocFree2, bigOffQuarantine, bigOffErase, bigOffPersist, bigOffProtect,
       bigOffRevoke, bigOffGrant, bigOffShare, bigOffCtEq, bigOffReleased, bigOffHash,
       bigOffMac, bigOffFence, bigOffLock, bigOffMark, bigOffAssert, bigOffSwitch,
       bigOffAuth, bigOffTail] <;> omega
-
-/-- No call site is a jump target. -/
-theorem bigCallTable_avoid : ∀ p ∈ bigCallTable, ∀ t ∈ bigJumpTargets, p.1 ≠ t := by
-  intro p hp t ht
-  have hp' := bigCallTable_fst_cases hp
-  simp only [bigJumpTargets, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ht
-  rcases hp' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega
 
 /-- The guard instructions are encodable. -/
 theorem bigGuard_encodable {f : Nat} {x : S.SInstr × Option S.SOp}
