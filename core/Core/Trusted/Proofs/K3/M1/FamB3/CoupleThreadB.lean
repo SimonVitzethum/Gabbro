@@ -436,7 +436,7 @@ theorem thread_couple {C : Code} {head lbl ch : Nat}
                       · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
                             hm1, hm2, hsub1, hsub2⟩ :=
                           ih htail3 ht ht2s
-                            (by exact Or.inl h)
+                            (by simp only [BRel, bPhase, ↓reduceIte, Bool.false_eq_true, h])
                             (List.pairwise_cons.mp hpair1).2
                             (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                         exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
