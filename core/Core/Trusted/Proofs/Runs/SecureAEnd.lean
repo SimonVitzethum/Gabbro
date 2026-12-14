@@ -161,12 +161,12 @@ theorem secureAEnd_extension_erfuellbar :
           obtain ⟨c, m, h1, h2, -⟩ := hsuf'prop p hp
           exact ⟨c, m, h1, h2⟩)
       have hpre : aReadOf aTrEndZ =
-          Execution.ofList [Ev.ask 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 1, 0⟩,
-            Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1,
-            Ev.touch 0 0 0, Ev.tick 0 40, Ev.touch 0 0 0, Ev.tick 0 30, Ev.touch 0 0 0,
-            Ev.tick 0 26, Ev.touch 0 0 0, Ev.tick 0 0, Ev.touch 0 0 0,
-            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.touch 0 0 0, Ev.endCtx 0,
-            Ev.tick 0 1, Ev.touch 0 0 0] (fun _ => 0) none := by
+          Execution.ofList [Ev.ask 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 1, 0⟩,
+            Ev.tick 0 1 true, Ev.touch 0 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.tick 0 1 false,
+            Ev.touch 0 0 0, Ev.tick 0 40 false, Ev.touch 0 0 0, Ev.tick 0 30 false, Ev.touch 0 0 0,
+            Ev.tick 0 26 false, Ev.touch 0 0 0, Ev.tick 0 0 false, Ev.touch 0 0 0,
+            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.endCtx 0,
+            Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) none := by
         unfold aReadOf
         rw [aReadEndZ_events]
       rw [hEv, aReadEndZ_events, hpre]
@@ -185,11 +185,11 @@ theorem secureAEnd_extension_erfuellbar :
           obtain ⟨c, m, h1, h2, -⟩ := hclass p hp
           exact ⟨c, m, h1, h2⟩)
       have hpre : aReadOf aTrEndS =
-          Execution.ofList [Ev.ask 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 1, 1⟩,
-            Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1,
-            Ev.touch 0 0 0, Ev.tick 0 96, Ev.touch 0 0 0,
-            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.touch 0 0 0, Ev.endCtx 0,
-            Ev.tick 0 1, Ev.touch 0 0 0] (fun _ => 0) none := by
+          Execution.ofList [Ev.ask 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 1, 1⟩,
+            Ev.tick 0 1 true, Ev.touch 0 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.tick 0 1 false,
+            Ev.touch 0 0 0, Ev.tick 0 96 false, Ev.touch 0 0 0,
+            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.endCtx 0,
+            Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) none := by
         unfold aReadOf
         rw [aReadEndS_events]
       rw [hEv, aReadEndS_events, hpre]
@@ -276,12 +276,12 @@ theorem secureAEnd_extension_erfuellbar :
           obtain ⟨c, m, h1, h2, -⟩ := hclass' p hp
           exact ⟨c, m, h1, h2⟩)
       have hpre : aReadOf aTrEndZ =
-          Execution.ofList [Ev.ask 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 1, 0⟩,
-            Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1,
-            Ev.touch 0 0 0, Ev.tick 0 40, Ev.touch 0 0 0, Ev.tick 0 30, Ev.touch 0 0 0,
-            Ev.tick 0 26, Ev.touch 0 0 0, Ev.tick 0 0, Ev.touch 0 0 0,
-            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.touch 0 0 0, Ev.endCtx 0,
-            Ev.tick 0 1, Ev.touch 0 0 0] (fun _ => 0) none := by
+          Execution.ofList [Ev.ask 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 1, 0⟩,
+            Ev.tick 0 1 true, Ev.touch 0 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.tick 0 1 false,
+            Ev.touch 0 0 0, Ev.tick 0 40 false, Ev.touch 0 0 0, Ev.tick 0 30 false, Ev.touch 0 0 0,
+            Ev.tick 0 26 false, Ev.touch 0 0 0, Ev.tick 0 0 false, Ev.touch 0 0 0,
+            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.endCtx 0,
+            Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) none := by
         unfold aReadOf
         rw [aReadEndZ_events]
       rw [hEv, aReadEndZ_events, hpre]
@@ -300,11 +300,11 @@ theorem secureAEnd_extension_erfuellbar :
           obtain ⟨c, m, h1, h2, -⟩ := hsufprop p hp
           exact ⟨c, m, h1, h2⟩)
       have hpre : aReadOf aTrEndS =
-          Execution.ofList [Ev.ask 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 1, 1⟩,
-            Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.tick 0 1,
-            Ev.touch 0 0 0, Ev.tick 0 96, Ev.touch 0 0 0,
-            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.touch 0 0 0, Ev.endCtx 0,
-            Ev.tick 0 1, Ev.touch 0 0 0] (fun _ => 0) none := by
+          Execution.ofList [Ev.ask 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 1, 1⟩,
+            Ev.tick 0 1 true, Ev.touch 0 0 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.tick 0 1 false,
+            Ev.touch 0 0 0, Ev.tick 0 96 false, Ev.touch 0 0 0,
+            Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.endCtx 0,
+            Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) none := by
         unfold aReadOf
         rw [aReadEndS_events]
       rw [hEv, aReadEndS_events, hpre]

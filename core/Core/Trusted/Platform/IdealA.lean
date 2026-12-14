@@ -27,8 +27,8 @@ noncomputable def implA (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl :=
     a held, generation-live handle of the acting context, inside the cell's extent for an access (`Exec`
     is unguarded, so this is the path condition). -/
 def UsableCapStep (u : CSys) (l : Option (CEv × Bool)) : Prop :=
-  ∀ (c : Ctx) (r : Option Step) (vis : Bool) (d cell w : Nat) (b : Bool),
-    l = some (.act c r vis d cell w, b) →
+  ∀ (c : Ctx) (r : Option Step) (vis : Bool) (d cell w : Nat) (rd b : Bool),
+    l = some (.act c r vis d cell w rd, b) →
     (∀ (cap : Cap) (ev : Event) (a : Option Msg) (du : Nat),
       r = some (.access c cap ev a du) →
       cap ∈ u.ref.held c ∧ ∃ cell, u.ref.cells cap.loc = some cell ∧ cell.gen = cap.gen ∧

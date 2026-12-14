@@ -118,7 +118,7 @@ def shiftRead1 : Ev := .access ⟨0, 0, false⟩ ⟨0, .read, 0, .rlx, 7, some 1
 theorem pickMatchB_shiftedRf_erfuellbar :
     PickMatchB (probDecl []) 0
         (Execution.ofList [shiftWrite, shiftRead0] (fun _ => 0))
-        (Execution.ofList [.tick 0 5, shiftWrite, shiftRead1] (fun _ => 0))
+        (Execution.ofList [.tick 0 5 false, shiftWrite, shiftRead1] (fun _ => 0))
         (some shiftRead0) (some shiftRead1) ∧
       ((some shiftRead0).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) ≠
         ((some shiftRead1).bind (fun e => match e with | .access _ ev _ _ => ev.rf | _ => none)) := by
@@ -257,7 +257,7 @@ theorem stepsWithoutEndB_joinNotBlocked_erfuellbar :
   have hle : joinStartB.actsOf 0 ≤ 1 := by
     unfold Execution.actsOf
     calc ((List.range joinStartB.size).filter fun i =>
-          @Decidable.decide (∃ d, joinStartB.event i = some (Ev.tick 0 d))
+          @Decidable.decide (∃ d _rd, joinStartB.event i = some (Ev.tick 0 d _rd))
             (Classical.propDecidable _)).length
         ≤ (List.range joinStartB.size).length := List.length_filter_le _ _
       _ = 1 := rfl

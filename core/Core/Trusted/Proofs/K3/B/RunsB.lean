@@ -37,7 +37,7 @@ def BInv (t : TCtl) : Prop :=
     answer to it, a crash, or a transient run of it standing at `0` or `1`. -/
 def AllowedBEv (c : Ctx) (e : Ev) : Prop :=
   e = .send c ⟨0, 0, 0⟩ 0 false none ∨
-  (∃ d, e = .tick c d) ∨
+  (∃ d _rd, e = .tick c d _rd) ∨
   (∃ cell w, e = .touch c cell w) ∨
   (∃ m, e = .recv c m) ∨
   e = .crash ∨
@@ -48,7 +48,7 @@ def AllowedBEv (c : Ctx) (e : Ev) : Prop :=
     crash, or a hardware noise or write-back. -/
 def BEventForm (e : Ev) : Prop :=
   e = .send 0 ⟨0, 0, 0⟩ 0 false none ∨
-  (∃ d, e = .tick 0 d) ∨
+  (∃ d _rd, e = .tick 0 d _rd) ∨
   (∃ cell w, e = .touch 0 cell w) ∨
   (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
   e = .crash ∨
@@ -167,7 +167,7 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
           Or.inr (Or.inr (Or.inl ⟨_, rfl, hins, rfl, hpc⟩))⟩
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
-      · exact Or.inr (Or.inl ⟨hw.dur p0.ins p0.w p0.view, rfl⟩)
+      · exact Or.inr (Or.inl ⟨hw.dur p0.ins p0.w p0.view, p0.ins.readsArrival, rfl⟩)
       · exact ih hsucc q hq
     · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
@@ -180,7 +180,7 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
           Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))⟩
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
-      · exact Or.inr (Or.inl ⟨hw.dur p0.ins p0.w p0.view, rfl⟩)
+      · exact Or.inr (Or.inl ⟨hw.dur p0.ins p0.w p0.view, p0.ins.readsArrival, rfl⟩)
       · exact ih hsucc q hq
     · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
@@ -279,7 +279,7 @@ theorem b_class {h : Hw} (hrows : M0.rowsHold p0 h) {x : Execution}
       hevOf.1 s (.spawn c₀ c' d) hs (Or.inl ⟨rfl, rfl⟩)
     have hform := thread_p0_class hcpu (hcInfo.1 (hout c₀)).1 (bInv_init c₀)
       (s, .spawn c₀ c' d) hmem
-    rcases hform with hh | ⟨dd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
+    rcases hform with hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
       ⟨pc, n, cell, w, sc, ds, hh, -⟩ <;> cases hh
   intro i e hi
   by_cases hof : e.ofHw = true
@@ -297,14 +297,14 @@ theorem b_class {h : Hw} (hrows : M0.rowsHold p0 h) {x : Execution}
     have hform := thread_p0_class hcpu (hcInfo.1 (hout e.ctx)).1 (bInv_init e.ctx)
       (i, e) hmem
     by_cases hc0 : e.ctx = 0
-    · rcases hform with hh | ⟨dd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
+    · rcases hform with hh | ⟨dd, _rd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
         ⟨pc, n, cell, w, sc, ds, hh, hpc⟩
       · have hh' : e = .send e.ctx ⟨0, 0, 0⟩ 0 false none := hh
         rw [hh', hc0]
         exact Or.inl rfl
-      · have hh' : e = .tick e.ctx dd := hh
+      · have hh' : e = .tick e.ctx dd _rd := hh
         rw [hh', hc0]
-        exact Or.inr (Or.inl ⟨dd, rfl⟩)
+        exact Or.inr (Or.inl ⟨dd, _rd, rfl⟩)
       · have hh' : e = .touch e.ctx cell w := hh
         rw [hh', hc0]
         exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))

@@ -24,7 +24,7 @@ theorem forms_no_access {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
     False := by
   have hi' : evs[i]? = some (.access hh e a d) := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
-  rcases hc with hcase | ⟨dd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
+  rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
     simp only [sendEvN, reduceCtorEq] at hcase
 
 /-- No allocation stands in a list of built events. -/
@@ -35,7 +35,7 @@ theorem forms_no_alloc {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat ×
     False := by
   have hi' : evs[i]? = some (.alloc c b s g o l k p du ly) := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
-  rcases hc with hcase | ⟨dd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
+  rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
     simp only [sendEvN, reduceCtorEq] at hcase
 
 /-- No fault stands in a list of built events. -/
@@ -44,7 +44,7 @@ theorem forms_no_fault {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat ×
     (hi : (Execution.ofList evs dom dur).event i = some (.fault l v)) : False := by
   have hi' : evs[i]? = some (.fault l v) := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
-  rcases hc with hcase | ⟨dd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
+  rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
     simp only [sendEvN, reduceCtorEq] at hcase
 
 /-- No lock wait stands in a list of built events. -/
@@ -53,7 +53,7 @@ theorem forms_no_lockWait {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat
     (hi : (Execution.ofList evs dom dur).event i = some (.lockWait c l)) : False := by
   have hi' : evs[i]? = some (.lockWait c l) := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
-  rcases hc with hcase | ⟨dd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
+  rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
     simp only [sendEvN, reduceCtorEq] at hcase
 
 /-- No lock acquisition stands in a list of built events. -/
@@ -62,7 +62,7 @@ theorem forms_no_lockAcquire {evs : List Ev} {dom : Ctx → Nat} {dur : Option (
     (hi : (Execution.ofList evs dom dur).event i = some (.lockAcquire c l r)) : False := by
   have hi' : evs[i]? = some (.lockAcquire c l r) := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
-  rcases hc with hcase | ⟨dd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
+  rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
     simp only [sendEvN, reduceCtorEq] at hcase
 
 /-- No join stands in a list of built events. -/
@@ -71,7 +71,7 @@ theorem forms_no_join {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × 
     (hi : (Execution.ofList evs dom dur).event i = some (.join c c')) : False := by
   have hi' : evs[i]? = some (.join c c') := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
-  rcases hc with hcase | ⟨dd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
+  rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
     simp only [sendEvN, reduceCtorEq] at hcase
 
 /-- No spawn stands in a list of built events. -/
@@ -80,7 +80,7 @@ theorem forms_no_spawn {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat ×
     (hi : (Execution.ofList evs dom dur).event i = some (.spawn c c' d)) : False := by
   have hi' : evs[i]? = some (.spawn c c' d) := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
-  rcases hc with hcase | ⟨dd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
+  rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
     simp only [sendEvN, reduceCtorEq] at hcase
 
 /-- No forced exit stands in a list of built events. -/
@@ -89,7 +89,7 @@ theorem forms_no_preempt {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat 
     (hi : (Execution.ofList evs dom dur).event i = some (.preempt c c' hs)) : False := by
   have hi' : evs[i]? = some (.preempt c c' hs) := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
-  rcases hc with hcase | ⟨dd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
+  rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
     simp only [sendEvN, reduceCtorEq] at hcase
 
 /-- No domain switch stands in a list of built events. -/
@@ -98,7 +98,7 @@ theorem forms_no_switch {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
     (hi : (Execution.ofList evs dom dur).event i = some (.switchDomain c d)) : False := by
   have hi' : evs[i]? = some (.switchDomain c d) := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
-  rcases hc with hcase | ⟨dd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
+  rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
     simp only [sendEvN, reduceCtorEq] at hcase
 
 /-- No write-back stands in a list of built events. -/
@@ -107,7 +107,7 @@ theorem forms_no_writeBack {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Na
     (hi : (Execution.ofList evs dom dur).event i = some (.writeBack l)) : False := by
   have hi' : evs[i]? = some (.writeBack l) := hi
   have hc := hforms _ (List.mem_of_getElem? hi')
-  rcases hc with hcase | ⟨dd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
+  rcases hc with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
     simp only [sendEvN, reduceCtorEq] at hcase
 
 /-- An execution from a list of built events is well formed. -/

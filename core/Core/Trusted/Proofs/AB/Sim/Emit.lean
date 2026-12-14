@@ -55,7 +55,7 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     (hτ : evs[τ]? = some (readStep s pre r)) (hms : memorySafeAt s r) (hto : toctouFreeAt s r) (hch : cryptoHygienicAt s r)
     (htl : (Execution.ofList evs domB dR).timelineBefore τ = tl)
     {F : Nat → Nat}
-    (hF : ∀ k c' d, k < τ → (Execution.ofList evs domB dR).event k = some (.tick c' d) →
+    (hF : ∀ k c' d _rd, k < τ → (Execution.ofList evs domB dR).event k = some (.tick c' d _rd) →
       (Execution.ofList evs domB dR).DomainAt c' k (F k))
     (hel : (Execution.ofList evs domB dR).elapsedWith F (s.dom c) τ = s.elapsed (s.dom c)) :
     ∃ t', Emits (Execution.ofList evs domB dR) hw (fun ins => hw.dur ins w (ctlView l ins)) c τ (t.atJoin code.joinAt) i (readStep s pre r) t' ∧

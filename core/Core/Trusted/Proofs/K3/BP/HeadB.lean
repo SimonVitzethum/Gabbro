@@ -44,9 +44,9 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     · exact hm
     · rw [hf] at hm
       cases hm
-  rcases hform with heq | ⟨d, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, hl, hpl⟩ | heq |
+  rcases hform with heq | ⟨d, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, hl, hpl⟩ | heq |
     ⟨pc, n, cell, w, sc, ds, heq, hpc01⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
-  rcases hform' with heq' | ⟨d', heq'⟩ | ⟨cell', w', heq'⟩ | ⟨m', heq', hl', hpl'⟩ | heq' |
+  rcases hform' with heq' | ⟨d', _rd', heq'⟩ | ⟨cell', w', heq'⟩ | ⟨m', heq', hl', hpl'⟩ | heq' |
     ⟨pc', n', cell', w', sc', ds', heq', hpc01'⟩ | ⟨cell', w', heq'⟩ | ⟨l', heq'⟩ <;>
   subst_vars <;>
   simp only [progCtx_p0_send, progCtx_p0_tick, progCtx_p0_touch, progCtx_p0_spec,
@@ -100,9 +100,9 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       have hev2 := hrest2.1
       have hd2 := hrest2.2.1
       simp only [Ev.tick.injEq] at hev1 hev2
-      obtain ⟨-, hd_eq1⟩ := hev1
-      obtain ⟨-, hd_eq2⟩ := hev2
-      rw [hd_eq1, hd1, hd_eq2, hd2, uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
+      obtain ⟨_, hd_eq1, hrd1⟩ := hev1
+      obtain ⟨_, hd_eq2, hrd2⟩ := hev2
+      rw [hd_eq1, hd1, hd_eq2, hd2, hrd1, hrd2, uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
     · obtain ⟨-, -, -, hph1⟩ := hf1d
       obtain ⟨-, -, -, hph2⟩ := hf2d
       rcases hph2 with hph2 | hph2 <;>
@@ -118,9 +118,9 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       have hev2 := hrest2.1
       have hd2 := hrest2.2.1
       simp only [Ev.tick.injEq] at hev1 hev2
-      obtain ⟨-, hd_eq1⟩ := hev1
-      obtain ⟨-, hd_eq2⟩ := hev2
-      rw [hd_eq1, hd1, hd_eq2, hd2, uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
+      obtain ⟨_, hd_eq1, hrd1⟩ := hev1
+      obtain ⟨_, hd_eq2, hrd2⟩ := hev2
+      rw [hd_eq1, hd1, hd_eq2, hd2, hrd1, hrd2, uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
   · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
     rcases hf1 with hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d <;>

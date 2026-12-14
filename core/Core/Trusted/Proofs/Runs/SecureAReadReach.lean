@@ -122,9 +122,9 @@ theorem joinAt_aCode_3 : aCode.joinAt 3 = some 9 := by
     the send of `0` last. -/
 theorem aReadS_events :
     AB.readRun (State.empty (fun _ => 0) none) [] (emitted CEv.emit (aTrS.map Prod.fst)) =
-      [.ask 0 0, .tick 0 1, .touch 0 0 0, .recv 0 ⟨0, 1, 1⟩, .tick 0 1, .touch 0 0 0, .tick 0 1,
-        .touch 0 0 0, .tick 0 1, .touch 0 0 0, .tick 0 96, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none,
-        .tick 0 1, .touch 0 0 0] := by
+      [.ask 0 0, .tick 0 1 false, .touch 0 0 0, .recv 0 ⟨0, 1, 1⟩, .tick 0 1 true, .touch 0 0 0, .tick 0 1 false,
+        .touch 0 0 0, .tick 0 1 false, .touch 0 0 0, .tick 0 96 false, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none,
+        .tick 0 1 false, .touch 0 0 0] := by
   have h6 : ((aSU6.ctl 0).atJoin aCode).ctlLab = 0 := by
     have he0 : aCode.entry 0 = 0 := rfl
     have hd89 : ((some 9 : Option Nat) != some 8) = true := rfl
@@ -140,9 +140,9 @@ theorem aReadS_events :
 /-- The events of the zeroed run: the same wall times, more ticks. -/
 theorem aReadZ_events :
     AB.readRun (State.empty (fun _ => 0) none) [] (emitted CEv.emit (aTrZ.map Prod.fst)) =
-      [.ask 0 0, .tick 0 1, .touch 0 0 0, .recv 0 ⟨0, 1, 0⟩, .tick 0 1, .touch 0 0 0, .tick 0 1,
-        .touch 0 0 0, .tick 0 1, .touch 0 0 0, .tick 0 40, .touch 0 0 0, .tick 0 30, .touch 0 0 0,
-        .tick 0 26, .touch 0 0 0, .tick 0 0, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none, .tick 0 1,
+      [.ask 0 0, .tick 0 1 false, .touch 0 0 0, .recv 0 ⟨0, 1, 0⟩, .tick 0 1 true, .touch 0 0 0, .tick 0 1 false,
+        .touch 0 0 0, .tick 0 1 false, .touch 0 0 0, .tick 0 40 false, .touch 0 0 0, .tick 0 30 false, .touch 0 0 0,
+        .tick 0 26 false, .touch 0 0 0, .tick 0 0 false, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none, .tick 0 1 false,
         .touch 0 0 0] := by
   have h9 : ((aZU9.ctl 0).atJoin aCode).ctlLab = 0 := by
     have he0 : aCode.entry 0 = 0 := rfl

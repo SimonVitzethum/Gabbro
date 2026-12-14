@@ -119,10 +119,10 @@ theorem changesB_map_range_const {α : Type} {f : α} (g : Nat → α × Nat) (h
       exact h (j + 1)
 
 /-- The secret run: an answer of label `1` and payload `1`, then ticks of lengths `40`, `30`, `26`, `0`. -/
-def secEvs : List Ev := [.recv 0 ⟨0, 1, 1⟩, .tick 0 40, .tick 0 30, .tick 0 26, .tick 0 0]
+def secEvs : List Ev := [.recv 0 ⟨0, 1, 1⟩, .tick 0 40 false, .tick 0 30 false, .tick 0 26 false, .tick 0 0 false]
 
 /-- The zeroed run: the same answer zeroed, then ticks of lengths `96`, `0`: the same wall times. -/
-def zeroEvs : List Ev := [.recv 0 ⟨0, 1, 0⟩, .tick 0 96, .tick 0 0]
+def zeroEvs : List Ev := [.recv 0 ⟨0, 1, 0⟩, .tick 0 96 false, .tick 0 0 false]
 
 /-- The prefix of length `j` of the secret run. -/
 def secExec (j : Nat) : Execution := (Execution.ofList secEvs (fun _ => 0)).truncate j
@@ -193,8 +193,8 @@ theorem enabledB_secExec {j c : Nat} : EnabledB secZeroE (secExec j) c ↔ (0 < 
         have h1 : (2 : Nat) = j + 1 := hsize
         omega
       subst hj
-      change some (.tick 0 40) = some e at hev
-      have he : e = .tick 0 40 := (Option.some.inj hev).symm
+      change some (.tick 0 40 false) = some e at hev
+      have he : e = .tick 0 40 false := (Option.some.inj hev).symm
       have hc : c = 0 := by
         rw [he] at hctx
         exact hctx.symm
@@ -203,8 +203,8 @@ theorem enabledB_secExec {j c : Nat} : EnabledB secZeroE (secExec j) c ↔ (0 < 
         have h1 : (3 : Nat) = j + 1 := hsize
         omega
       subst hj
-      change some (.tick 0 30) = some e at hev
-      have he : e = .tick 0 30 := (Option.some.inj hev).symm
+      change some (.tick 0 30 false) = some e at hev
+      have he : e = .tick 0 30 false := (Option.some.inj hev).symm
       have hc : c = 0 := by
         rw [he] at hctx
         exact hctx.symm
@@ -213,8 +213,8 @@ theorem enabledB_secExec {j c : Nat} : EnabledB secZeroE (secExec j) c ↔ (0 < 
         have h1 : (4 : Nat) = j + 1 := hsize
         omega
       subst hj
-      change some (.tick 0 26) = some e at hev
-      have he : e = .tick 0 26 := (Option.some.inj hev).symm
+      change some (.tick 0 26 false) = some e at hev
+      have he : e = .tick 0 26 false := (Option.some.inj hev).symm
       have hc : c = 0 := by
         rw [he] at hctx
         exact hctx.symm
@@ -223,8 +223,8 @@ theorem enabledB_secExec {j c : Nat} : EnabledB secZeroE (secExec j) c ↔ (0 < 
         have h1 : (5 : Nat) = j + 1 := hsize
         omega
       subst hj
-      change some (.tick 0 0) = some e at hev
-      have he : e = .tick 0 0 := (Option.some.inj hev).symm
+      change some (.tick 0 0 false) = some e at hev
+      have he : e = .tick 0 0 false := (Option.some.inj hev).symm
       have hc : c = 0 := by
         rw [he] at hctx
         exact hctx.symm
@@ -268,10 +268,10 @@ theorem enabledB_secExec {j c : Nat} : EnabledB secZeroE (secExec j) c ↔ (0 < 
   · intro h
     obtain ⟨⟨hj1, hj2⟩, rfl⟩ := h
     interval_cases j
-    · exact ⟨secExec 2, .tick 0 40, Or.inr (Or.inr (Or.inl rfl)), secExec_extends (Nat.le_succ 1), rfl, rfl, rfl, Or.inl rfl⟩
-    · exact ⟨secExec 3, .tick 0 30, Or.inr (Or.inr (Or.inr (Or.inl rfl))), secExec_extends (Nat.le_succ 2), rfl, rfl, rfl, Or.inl rfl⟩
-    · exact ⟨secExec 4, .tick 0 26, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))), secExec_extends (Nat.le_succ 3), rfl, rfl, rfl, Or.inl rfl⟩
-    · exact ⟨secExec 5, .tick 0 0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))), secExec_extends (Nat.le_succ 4), rfl, rfl, rfl, Or.inl rfl⟩
+    · exact ⟨secExec 2, .tick 0 40 false, Or.inr (Or.inr (Or.inl rfl)), secExec_extends (Nat.le_succ 1), rfl, rfl, rfl, Or.inl rfl⟩
+    · exact ⟨secExec 3, .tick 0 30 false, Or.inr (Or.inr (Or.inr (Or.inl rfl))), secExec_extends (Nat.le_succ 2), rfl, rfl, rfl, Or.inl rfl⟩
+    · exact ⟨secExec 4, .tick 0 26 false, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))), secExec_extends (Nat.le_succ 3), rfl, rfl, rfl, Or.inl rfl⟩
+    · exact ⟨secExec 5, .tick 0 0 false, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))), secExec_extends (Nat.le_succ 4), rfl, rfl, rfl, Or.inl rfl⟩
 
 /-- Over the ten prefixes, a zeroed prefix `j` (with `0 < j < 3`) can be extended by an action of context
     `0`, and no other prefix or context can. -/
@@ -357,8 +357,8 @@ theorem enabledB_zeroExec {j c : Nat} : EnabledB secZeroE (zeroExec j) c ↔ (0 
         have h1 : (2 : Nat) = j + 1 := hsize
         omega
       subst hj
-      change some (.tick 0 96) = some e at hev
-      have he : e = .tick 0 96 := (Option.some.inj hev).symm
+      change some (.tick 0 96 false) = some e at hev
+      have he : e = .tick 0 96 false := (Option.some.inj hev).symm
       have hc : c = 0 := by
         rw [he] at hctx
         exact hctx.symm
@@ -367,8 +367,8 @@ theorem enabledB_zeroExec {j c : Nat} : EnabledB secZeroE (zeroExec j) c ↔ (0 
         have h1 : (3 : Nat) = j + 1 := hsize
         omega
       subst hj
-      change some (.tick 0 0) = some e at hev
-      have he : e = .tick 0 0 := (Option.some.inj hev).symm
+      change some (.tick 0 0 false) = some e at hev
+      have he : e = .tick 0 0 false := (Option.some.inj hev).symm
       have hc : c = 0 := by
         rw [he] at hctx
         exact hctx.symm
@@ -376,8 +376,8 @@ theorem enabledB_zeroExec {j c : Nat} : EnabledB secZeroE (zeroExec j) c ↔ (0 
   · intro h
     obtain ⟨⟨hj1, hj2⟩, rfl⟩ := h
     interval_cases j
-    · exact ⟨zeroExec 2, .tick 0 96, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))), zeroExec_extends (Nat.le_succ 1), rfl, rfl, rfl, Or.inl rfl⟩
-    · exact ⟨zeroExec 3, .tick 0 0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))), zeroExec_extends (Nat.le_succ 2), rfl, rfl, rfl, Or.inl rfl⟩
+    · exact ⟨zeroExec 2, .tick 0 96 false, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))), zeroExec_extends (Nat.le_succ 1), rfl, rfl, rfl, Or.inl rfl⟩
+    · exact ⟨zeroExec 3, .tick 0 0 false, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))), zeroExec_extends (Nat.le_succ 2), rfl, rfl, rfl, Or.inl rfl⟩
 
 
 /-- The wall clock of the two runs: total duration. -/

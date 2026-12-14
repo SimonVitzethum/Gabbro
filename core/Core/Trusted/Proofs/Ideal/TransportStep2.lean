@@ -25,15 +25,15 @@ theorem apply_canon_self {s s' : State} (h : coreEquivState s s') {t : Step}
 /-- Application congruence: untimed-equal steps (never a tick on the source side) applied to
     core-equivalent states give core-equivalent states. -/
 theorem apply_coreEquiv {s s' : State} (h : coreEquivState s s') {r r' : Step}
-    (hU : Step.untimed r' = Step.untimed r) (htick : ∀ c d, r ≠ .tick c d) :
+    (hU : Step.untimed r' = Step.untimed r) (htick : ∀ c d rd, r ≠ .tick c d rd) :
     coreEquivState (r.apply s) (r'.apply s') := by
-  have htick' : ∀ c d, r' ≠ .tick c d := by
-    intro c d hd
+  have htick' : ∀ c d rd, r' ≠ .tick c d rd := by
+    intro c d rd hd
     subst hd
     dsimp only [Step.untimed] at hU
     cases r <;> dsimp only [Step.untimed] at hU <;>
       first
-        | (injection hU with hc; exact htick _ _ (by rw [← hc]))
+        | (injection hU with hc; exact htick _ _ _ (by rw [← hc]))
         | (injection hU)
   have hcanon : Step.ofUntimed (Step.untimed r) = Step.ofUntimed (Step.untimed r') :=
     congrArg Step.ofUntimed hU.symm
@@ -46,12 +46,12 @@ theorem apply_coreEquiv {s s' : State} (h : coreEquivState s s') {r r' : Step}
 
 /-- Application of an optional step between core-equivalent states. -/
 theorem applyOpt_coreEquiv {s s' : State} (h : coreEquivState s s') {r r' : Option Step}
-    (hU : r'.map Step.untimed = r.map Step.untimed) (htick : ∀ c d, r ≠ some (.tick c d)) :
+    (hU : r'.map Step.untimed = r.map Step.untimed) (htick : ∀ c d rd, r ≠ some (.tick c d rd)) :
     coreEquivState (applyOpt s r) (applyOpt s' r') := by
   cases r <;> cases r' <;> simp only [applyOpt, Option.map_none, Option.map_some] at hU ⊢ <;>
     first
       | exact h
-      | exact apply_coreEquiv h (Option.some.inj hU) (fun c d hd => htick c d (by rw [hd]))
+      | exact apply_coreEquiv h (Option.some.inj hU) (fun c d rd hd => htick c d rd (by rw [hd]))
       | (injection hU)
 
 
@@ -74,8 +74,8 @@ theorem tick_coreEquiv {s s' : State} (h : coreEquivState s s') (c : Ctx) (d : N
       | (apply upd_congr helapsed (congrFun hdom c); rw [congrFun hdom c, congrFun helapsed])
 
 /-- Applying a tick to core-equivalent states preserves core equivalence. -/
-theorem tickApply_coreEquiv {s s' : State} (h : coreEquivState s s') (c : Ctx) (d : Nat) :
-    coreEquivState ((Step.tick c d).apply s) ((Step.tick c d).apply s') := by
+theorem tickApply_coreEquiv {s s' : State} (h : coreEquivState s s') (c : Ctx) (d : Nat) (rd : Bool) :
+    coreEquivState ((Step.tick c d rd).apply s) ((Step.tick c d rd).apply s') := by
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
     hlockRank, hacquiredAt, hacquiredDom, hnextTicket, hserving, hticket, hdurRegion, hcreator,
     hspawner, hreceived, hprompted, hasked, haskedBy, hmarked, hevents, hnonces,
@@ -306,7 +306,7 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
       · refine ⟨?_, upd_congr hctl.symm rfl rfl, ?_, ?_⟩
         · simp only [Step.apply]
           rw [hdurEq, ← hctl]
-          exact tickApply_coreEquiv (state_coreEquiv_symm happ) c0 _
+          exact tickApply_coreEquiv (state_coreEquiv_symm happ) c0 _ i0.readsArrival
         · exact upd_congr huarch.symm (by simp only [hcell]) (by simp only [← huarch, ← hctl, hcell])
         · exact List.Perm.append htimeline.symm (by
             apply List.singleton_perm_singleton.mpr
@@ -317,7 +317,7 @@ theorem cstep_transport {code : Code} {decl : Decl} {hw : Hw} {a b : CSys} (h : 
   | env hfin houtside =>
       rename_i r0
       have hout' := outsideStep_congr hcore houtside
-      have htickr : ∀ c d, r0 ≠ .tick c d := fun c d hd => by
+      have htickr : ∀ c d rd, r0 ≠ .tick c d rd := fun c d _rd hd => by
         rw [hd] at houtside; simp only [OutsideStep] at houtside
       refine ⟨_, _, ⟨fun _ => w a.wallTimeline, CStep.env ?_ hout'⟩, Or.inl rfl, ?_⟩
       · cases hfin with

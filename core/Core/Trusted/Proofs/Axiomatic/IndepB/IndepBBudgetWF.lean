@@ -20,23 +20,23 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- The event list for budget independence: one instruction whose tick charges one unit. -/
-def evsBg : List Ev := [.tick 0 1]
+def evsBg : List Ev := [.tick 0 1 false]
 
 /-- The run for budget independence. -/
 def xBudget : Execution := Execution.ofList evsBg (fun _ => 0)
 
 /-- The only event of the budget run is its tick. -/
 theorem xBudget_cases : ∀ i (e : Ev), xBudget.event i = some e →
-    i = 0 ∧ e = .tick 0 1 := by
+    i = 0 ∧ e = .tick 0 1 false := by
   intro i e h
-  have h' : ([.tick 0 1] : List Ev)[i]? = some e := h
+  have h' : ([.tick 0 1 false] : List Ev)[i]? = some e := h
   have hlt : i < 1 := (List.getElem?_eq_some_iff.mp h').1
   interval_cases i
   simp only [List.getElem?_cons_zero, Option.some.injEq] at h'
   exact ⟨rfl, h'.symm⟩
 
 /-- Membership in the budget list is the tick. -/
-theorem xBudget_mem_cases : ∀ {e : Ev}, e ∈ evsBg → e = .tick 0 1 := by
+theorem xBudget_mem_cases : ∀ {e : Ev}, e ∈ evsBg → e = .tick 0 1 false := by
   intro e he
   simp only [evsBg, List.mem_cons, List.not_mem_nil, or_false] at he
   exact he

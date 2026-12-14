@@ -16,7 +16,7 @@ namespace Gabbro.Core.Ref
 /-- Two nested locks waited for and taken in rank and ticket order, time passing while both are held,
     both released, and the first one waited for and taken again at its rank. -/
 def lockRun : Run :=
-  [.lockWait 0 1, .lockAcquire 0 1 1, .lockWait 0 2, .lockAcquire 0 2 2, .tick 0 2, .lockRelease 0 2,
+  [.lockWait 0 1, .lockAcquire 0 1 1, .lockWait 0 2, .lockAcquire 0 2 2, .tick 0 2 false, .lockRelease 0 2,
    .lockRelease 0 1, .lockWait 0 1, .lockAcquire 0 1 1, .lockRelease 0 1]
 
 /-- A hold limit and a budget of two everywhere. -/

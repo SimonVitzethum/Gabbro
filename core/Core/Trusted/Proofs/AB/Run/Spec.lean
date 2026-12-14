@@ -203,7 +203,7 @@ theorem sim_transient {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     (he : (readRun (State.empty dom dR) [] run)[τ]? = some e₀) (hctx : e₀.ctx = c) (hhw : e₀.ofHw = false)
     (hst : ((State.empty dom dR).after (run.take τ)).started c = true) {tl : List (Ctx × Nat)}
     (htl : (readX dom dR run).timelineBefore τ = tl)
-    (hF : ∀ k c' d, k < τ → (readX dom dR run).event k = some (.tick c' d) →
+    (hF : ∀ k c' d _rd, k < τ → (readX dom dR run).event k = some (.tick c' d _rd) →
       (readX dom dR run).DomainAt c' k (tickDom dom dR run k)) :
     ∀ {done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl} {w w' ds : Nat} {sc : List TChoice},
       Transient code hw ((State.empty dom dR).after (run.take τ)) c tl done fw n l w w' ds sc →

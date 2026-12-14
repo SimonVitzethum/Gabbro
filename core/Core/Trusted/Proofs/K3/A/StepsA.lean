@@ -36,7 +36,7 @@ theorem p0_started_zero {u : CSys} (hu : P0Inv u) : u.ref.started 0 = true :=
 theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 0) :
     ∃ d cell w v, CStep (M0.code p0) (M0.decl p0) h u
-        (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w)) v ∧
+        (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)) v ∧
       P0Inv v ∧ (v.ctl 0).pc = 1 := by
   obtain ⟨href, hpcInv, hpcOther, hctlInv⟩ := hu
   obtain ⟨hctlReg0, hctlLab0, -, -, -, -, -, -, hctl0⟩ := hctlInv 0 0
@@ -96,7 +96,7 @@ theorem send_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
 theorem jump_step_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) :
     ∃ d cell w v, CStep (M0.code p0) (M0.decl p0) h u
-        (some (.act 0 none false d cell w)) v ∧
+        (some (.act 0 none false d cell w false)) v ∧
       P0Inv v ∧ (v.ctl 0).pc = 0 := by
   obtain ⟨href, hpcInv, hpcOther, hctlInv⟩ := hu
   obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hctlInv 0 0
@@ -122,17 +122,17 @@ theorem p0_enabled_zero {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     {u : CSys} (hu : P0Inv u) : Enabled (M0.code p0) (M0.decl p0) h u 0 := by
   obtain (hpc | hpc) := hu.2.1
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hc hu hpc
-    exact ⟨some (.send 0 ⟨0, 0, 0⟩ 0 false none), true, d, cell, w, v, hstep⟩
+    exact ⟨some (.send 0 ⟨0, 0, 0⟩ 0 false none), true, d, cell, w, false, v, hstep⟩
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := jump_step_p0 hf hc hu hpc
-    exact ⟨none, false, d, cell, w, v, hstep⟩
+    exact ⟨none, false, d, cell, w, false, v, hstep⟩
 
 /-- An acting step from an invariant state at `p0` is the send of context `0` at address `0`
     (visible) or the jump of context `0` at address `1` (control only). -/
 theorem act_form_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u : CSys} (hu : P0Inv u) {e : Option CEv} {v : CSys}
     (hs : CStep (M0.code p0) (M0.decl p0) h u e v)
-    {c : Ctx} {r : Option Step} {vv : Bool} {d cell w : Nat}
-    (he : e = some (.act c r vv d cell w)) :
+    {c : Ctx} {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
+    (he : e = some (.act c r vv d cell w rd)) :
     c = 0 ∧ (((u.ctl 0).pc = 0 ∧ r = some (.send 0 ⟨0, 0, 0⟩ 0 false none) ∧ vv = true) ∨
       ((u.ctl 0).pc = 1 ∧ r = none ∧ vv = false)) := by
   obtain ⟨-, hev, -⟩ := cstep_p0_class hf hc hu hs
@@ -140,11 +140,11 @@ theorem act_form_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase
   · obtain ⟨_, _, _, h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
-    obtain ⟨hc0, hr, hvv, -, -, -⟩ := h1
+    obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact ⟨hc0, Or.inl ⟨hpc, hr, hvv⟩⟩
   · obtain ⟨_, _, _, h1, hpc⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
-    obtain ⟨hc0, hr, hvv, -, -, -⟩ := h1
+    obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact ⟨hc0, Or.inr ⟨hpc, hr, hvv⟩⟩
   · obtain ⟨_, h1, -, -⟩ := hcase
     cases h1
@@ -159,8 +159,8 @@ theorem act_form_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
 /-- The jump back: an acting step of context `0` at address `1` (control only) lands at
     address `0`. -/
 theorem act_jump_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
-    {u v : CSys} (hu : P0Inv u) {d cell w : Nat}
-    (hs : CStep (M0.code p0) (M0.decl p0) h u (some (.act 0 none false d cell w)) v)
+    {u v : CSys} (hu : P0Inv u) {d cell w : Nat} {rd : Bool}
+    (hs : CStep (M0.code p0) (M0.decl p0) h u (some (.act 0 none false d cell w rd)) v)
     : (v.ctl 0).pc = 0 := by
   obtain ⟨-, hform⟩ := act_form_p0 hf hc hu hs rfl
   rcases hform with ⟨-, hr, -⟩ | ⟨-, -, -⟩
@@ -178,7 +178,7 @@ theorem act_jump_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
 theorem pc_preserved_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u v : CSys} (hu : P0Inv u) {e : Option CEv}
     (hs : CStep (M0.code p0) (M0.decl p0) h u e v)
-    (hnoact : ∀ r vv d cell w, e ≠ some (.act 0 r vv d cell w))
+    (hnoact : ∀ r vv d cell w rd, e ≠ some (.act 0 r vv d cell w rd))
     (hnocrash : e ≠ some (.env .crash)) :
     (v.ctl 0).pc = (u.ctl 0).pc := by
   obtain ⟨href, hpcInv, hpcOther, hctlInv⟩ := hu
@@ -186,7 +186,7 @@ theorem pc_preserved_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
   | act hfin hout hstarted hended hinstr hexec =>
     have hc0 := p0_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
     subst hc0
-    exact (hnoact _ _ _ _ _ rfl).elim
+    exact (hnoact _ _ _ _ _ _ rfl).elim
   | env hfin hout =>
     rename_i r
     rcases outsideStep_p0_class hf href hout with (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩)

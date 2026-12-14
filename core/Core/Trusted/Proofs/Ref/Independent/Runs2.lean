@@ -28,10 +28,10 @@ def reachDecl : Decl := { trivialDecl with reach := fun _ => some ([], []) }
 def runRace : Run :=
   [.alloc 0 1 1 0 .data 0 0 secretLayout false, .spawn 0 1 0, .share 0 1 (capAt 1),
    .access 0 (capAt 1) w5 none 0, .access 1 (capAt 1) w6 none 0]
-def runBudget : Run := [.tick 0 1]
+def runBudget : Run := [.tick 0 1 false]
 def runRequired : Run := [.require 0 1]
 def runClause : Run := [.clause 0 false]
-def runHold : Run := [.lockWait 0 1, .lockAcquire 0 1 1, .tick 0 1]
+def runHold : Run := [.lockWait 0 1, .lockAcquire 0 1 1, .tick 0 1 false]
 def runFaithful : Run := [.alloc 0 1 1 0 .data 0 0 secretLayout false, .access 0 (capAt 1) badRead none 0]
 def runOutside : Run := [.spawn 0 1 0]
 def runRelease : Run := [.send 0 pubMsg 0 true none]

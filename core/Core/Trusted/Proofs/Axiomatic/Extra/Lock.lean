@@ -175,12 +175,12 @@ theorem domainAt_zero (h : lockishOk evs = true) (hsp : noSpawn evs = true) (c i
     cases this
 
 /-- A lock held for a tick of duration five. -/
-def evsHoldLong : List Ev := [.lockAcquire 0 7 1, .tick 0 5, .lockRelease 0 7]
+def evsHoldLong : List Ev := [.lockAcquire 0 7 1, .tick 0 5 false, .lockRelease 0 7]
 
 def xHoldLong : Execution := Execution.ofList evsHoldLong (fun _ => 0)
 
 theorem xHoldLong_cases : ∀ i (e : Ev), xHoldLong.event i = some e →
-    (i = 0 ∧ e = .lockAcquire 0 7 1) ∨ (i = 1 ∧ e = .tick 0 5) ∨ (i = 2 ∧ e = .lockRelease 0 7) := by
+    (i = 0 ∧ e = .lockAcquire 0 7 1) ∨ (i = 1 ∧ e = .tick 0 5 false) ∨ (i = 2 ∧ e = .lockRelease 0 7) := by
   intro i e h
   have h' : evsHoldLong[i]? = some e := h
   have hlt : i < 3 := (List.getElem?_eq_some_iff.mp h').1

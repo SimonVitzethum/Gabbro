@@ -17,61 +17,61 @@ answer after its effect, its tick and its touch group as one unit with the send 
 theorem implB_mid_grouping_erfuellbar :
     ∃ (x : Execution) (ls : List (Option (Ev × Bool))),
       IsUnit (implB (fun y => y = x) (fun _ => false) none) 0 [] ls
-        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩,
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩,
           Ev.touch 0 0 0] := by
-  refine ⟨Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩,
+  refine ⟨Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩,
       Ev.touch 0 0 0] (fun _ => 0) none,
     [some ((Ev.send 0 ⟨0, 0, 0⟩ 0 false none).untimed,
         (Ev.send 0 ⟨0, 0, 0⟩ 0 false none).shown (fun _ => false) none []),
-     some ((Ev.tick 0 1).untimed, (Ev.tick 0 1).shown (fun _ => false) none
+     some ((Ev.tick 0 1 false).untimed, (Ev.tick 0 1 false).shown (fun _ => false) none
         [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]),
      some ((Ev.recv 0 ⟨0, 0, 0⟩).untimed, (Ev.recv 0 ⟨0, 0, 0⟩).shown (fun _ => false) none
-        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1]),
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false]),
      some ((Ev.touch 0 0 0).untimed, (Ev.touch 0 0 0).shown (fun _ => false) none
-        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩])], ?_⟩
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩])], ?_⟩
   have h1 : (implB (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
-        Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
+        Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
       (fun _ => false) none).step []
       (some ((Ev.send 0 ⟨0, 0, 0⟩ 0 false none).untimed,
         (Ev.send 0 ⟨0, 0, 0⟩ 0 false none).shown (fun _ => false) none []))
       [Ev.send 0 ⟨0, 0, 0⟩ 0 false none] :=
     ⟨Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
-      Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none, rfl,
+      Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none, rfl,
       fun i hi => by
         have hi' : i < 1 := hi
         interval_cases i <;> rfl, rfl, rfl⟩
   have h2 : (implB (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
-        Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
+        Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
       (fun _ => false) none).step [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]
-      (some ((Ev.tick 0 1).untimed, (Ev.tick 0 1).shown (fun _ => false) none
+      (some ((Ev.tick 0 1 false).untimed, (Ev.tick 0 1 false).shown (fun _ => false) none
         [Ev.send 0 ⟨0, 0, 0⟩ 0 false none]))
-      [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1] :=
-    ⟨Ev.tick 0 1, Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
-      Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none, rfl,
+      [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false] :=
+    ⟨Ev.tick 0 1 false, Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
+      Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none, rfl,
       fun i hi => by
         have hi' : i < 2 := hi
         interval_cases i <;> rfl, rfl, rfl⟩
   have h3 : (implB (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
-        Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
-      (fun _ => false) none).step [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1]
+        Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
+      (fun _ => false) none).step [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false]
       (some ((Ev.recv 0 ⟨0, 0, 0⟩).untimed, (Ev.recv 0 ⟨0, 0, 0⟩).shown (fun _ => false) none
-        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1]))
-      [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩] :=
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false]))
+      [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩] :=
     ⟨Ev.recv 0 ⟨0, 0, 0⟩, Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
-      Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none, rfl,
+      Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none, rfl,
       fun i hi => by
         have hi' : i < 3 := hi
         interval_cases i <;> rfl, rfl, rfl⟩
   have h4 : (implB (fun y => y = Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
-        Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
-      (fun _ => false) none).step [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1,
+        Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none)
+      (fun _ => false) none).step [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false,
         Ev.recv 0 ⟨0, 0, 0⟩]
       (some ((Ev.touch 0 0 0).untimed, (Ev.touch 0 0 0).shown (fun _ => false) none
-        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩]))
-      [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩,
+        [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩]))
+      [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩,
         Ev.touch 0 0 0] :=
     ⟨Ev.touch 0 0 0, Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none,
-      Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none, rfl,
+      Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none, rfl,
       fun i hi => by
         have hi' : i < 4 := hi
         interval_cases i <;> rfl, rfl, rfl⟩
@@ -82,10 +82,10 @@ theorem implB_mid_grouping_erfuellbar :
   obtain ⟨e, y, hy, hst, rfl, rfl⟩ := hs
   subst hy
   have h4i := hst 4 (show (4 : Nat) < 5 by omega)
-  have hget : ([Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1, Ev.recv 0 ⟨0, 0, 0⟩,
+  have hget : ([Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false, Ev.recv 0 ⟨0, 0, 0⟩,
         Ev.touch 0 0 0] ++ [e])[4]? = some e := rfl
   rw [hget] at h4i
-  have hev : (Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1,
+  have hev : (Execution.ofList [Ev.send 0 ⟨0, 0, 0⟩ 0 false none, Ev.tick 0 1 false,
       Ev.recv 0 ⟨0, 0, 0⟩, Ev.touch 0 0 0] (fun _ => 0) none).event 4 = none := rfl
   rw [hev] at h4i
   simp only [Option.map_none, Option.map_some] at h4i
@@ -106,23 +106,23 @@ end of the view), and as a two-run execution set they satisfy `DeterministicRuns
 effect. -/
 theorem trailingRecv_erfuellbar :
     ∃ x y : Execution,
-      x = Execution.ofList [Ev.endCtx 0, Ev.tick 0 1, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 0, 0⟩]
+      x = Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0, Ev.recv 0 ⟨0, 0, 0⟩]
           (fun _ => 0) ∧
-      y = Execution.ofList [Ev.endCtx 0, Ev.tick 0 1, Ev.touch 0 0 0] (fun _ => 0) ∧
+      y = Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0] (fun _ => 0) ∧
       x.Complete (fun _ => false) ∧ y.Complete (fun _ => false) ∧
       (∀ i, x.event i ≠ some .crash) ∧ (∀ i, y.event i ≠ some .crash) ∧
       InputsAgree (fun _ => false) x y 0 id ∧
       DeterministicRuns (fun z => z = x ∨ z = y) (fun _ => false) := by
-  set x : Execution := Execution.ofList [Ev.endCtx 0, Ev.tick 0 1, Ev.touch 0 0 0,
+  set x : Execution := Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0,
     Ev.recv 0 ⟨0, 0, 0⟩] (fun _ => 0) with hxdef
-  set y : Execution := Execution.ofList [Ev.endCtx 0, Ev.tick 0 1, Ev.touch 0 0 0]
+  set y : Execution := Execution.ofList [Ev.endCtx 0, Ev.tick 0 1 false, Ev.touch 0 0 0]
     (fun _ => 0) with hydef
   have he0 : x.event 0 = some (Ev.endCtx 0) := rfl
-  have he1 : x.event 1 = some (Ev.tick 0 1) := rfl
+  have he1 : x.event 1 = some (Ev.tick 0 1 false) := rfl
   have he2 : x.event 2 = some (Ev.touch 0 0 0) := rfl
   have he3 : x.event 3 = some (Ev.recv 0 ⟨0, 0, 0⟩) := rfl
   have hf0 : y.event 0 = some (Ev.endCtx 0) := rfl
-  have hf1 : y.event 1 = some (Ev.tick 0 1) := rfl
+  have hf1 : y.event 1 = some (Ev.tick 0 1 false) := rfl
   have hf2 : y.event 2 = some (Ev.touch 0 0 0) := rfl
   have henx : ∀ i, 4 ≤ i → x.event i = none := fun i hi =>
     List.getElem?_eq_none (by simp only [List.length_cons, List.length_nil]; omega)
@@ -160,7 +160,7 @@ theorem trailingRecv_erfuellbar :
       · constructor
         · rintro ⟨e, he, hctx, -, -, hs⟩
           rw [hf1] at he
-          have hrfl : e = Ev.tick 0 1 := Option.some.inj he.symm
+          have hrfl : e = Ev.tick 0 1 false := Option.some.inj he.symm
           subst hrfl
           refine ⟨?_, ?_, Or.inr rfl⟩
           · rcases hctx with h | h
@@ -168,7 +168,7 @@ theorem trailingRecv_erfuellbar :
             · cases h.2
           · rw [hsy 1] at hs; exact hs.symm
         · rintro ⟨rfl, rfl, -⟩
-          exact ⟨Ev.tick 0 1, hf1, Or.inl rfl, rfl, rfl, hsy 1⟩
+          exact ⟨Ev.tick 0 1 false, hf1, Or.inl rfl, rfl, rfl, hsy 1⟩
       · constructor
         · rintro ⟨e, he, -, -, ht, -⟩
           rw [hf2] at he
@@ -253,7 +253,7 @@ theorem trailingRecv_erfuellbar :
     · rintro ⟨rfl, rfl, rfl⟩
       exact ⟨(hcandy 0 0 0).mpr ⟨rfl, rfl, Or.inl rfl⟩, fun j hj => absurd hj (Nat.not_lt_zero j)⟩
   have hnoinput : ∀ (z : Execution) (i : Nat) (e : Ev), z.event i = some e →
-      (e = Ev.endCtx 0 ∨ e = Ev.tick 0 1 ∨ e = Ev.touch 0 0 0) →
+      (e = Ev.endCtx 0 ∨ e = Ev.tick 0 1 false ∨ e = Ev.touch 0 0 0) →
       ¬ z.InputAt (fun _ => false) i := by
     intro z i e he hi h
     rcases hi with rfl | rfl | rfl <;>
@@ -272,7 +272,7 @@ theorem trailingRecv_erfuellbar :
         · intro h; omega
       · constructor
         · intro h
-          exact absurd h (hnoinput x 1 (Ev.tick 0 1) he1 (Or.inr (Or.inl rfl)))
+          exact absurd h (hnoinput x 1 (Ev.tick 0 1 false) he1 (Or.inr (Or.inl rfl)))
         · intro h; omega
       · constructor
         · intro h
@@ -294,7 +294,7 @@ theorem trailingRecv_erfuellbar :
     by_cases hi : i < 3
     · interval_cases i
       · exact hnoinput y 0 (Ev.endCtx 0) hf0 (Or.inl rfl) h
-      · exact hnoinput y 1 (Ev.tick 0 1) hf1 (Or.inr (Or.inl rfl)) h
+      · exact hnoinput y 1 (Ev.tick 0 1 false) hf1 (Or.inr (Or.inl rfl)) h
       · exact hnoinput y 2 (Ev.touch 0 0 0) hf2 (Or.inr (Or.inr rfl)) h
     · rcases h with ⟨c, m, he⟩ | ⟨c, v, he⟩ | ⟨c, b, s, g, o, l, k, p, d, ly, he, -⟩ |
         ⟨c, s, l, k, p, d, ly, ex, he, -⟩ | ⟨e, he, -, -, hread⟩ | ⟨e, j, he, hread, -⟩ <;>

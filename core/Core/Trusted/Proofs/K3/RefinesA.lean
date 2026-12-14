@@ -53,10 +53,10 @@ theorem p0_counter_hw : ∃ h, M0.rowsHold p0 h ∧ h.crashes = false ∧
     rfl
 
 /-- The label of the sending step of context `0` at `p0` in the ideal construction. -/
-def sendLabel : CEv × Bool := (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true 0 0 0, false)
+def sendLabel : CEv × Bool := (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true 0 0 0 false, false)
 
 /-- The label of the jumping step of context `0` at `p0` in the ideal construction. -/
-def jumpLabel : CEv × Bool := (.act 0 none false 0 0 0, false)
+def jumpLabel : CEv × Bool := (.act 0 none false 0 0 0 false, false)
 
 /-- The label of a receive of context `0` in the ideal construction. -/
 def recvLabel (m : Msg) : CEv × Bool := (.env (.recv 0 m), false)
@@ -191,7 +191,7 @@ theorem impl_endsAll_recv {h : Hw} {m : Msg} :
 /-- A context with an open unit is started. -/
 theorem openUnitA_started {code : Code} {decl : Decl} {hw : Hw} {s : CSys} {c : Nat}
     (hopen : openUnitA code decl hw s c) : s.ref.started c = true := by
-  obtain ⟨e', w, v, hstep, r, vis, d, cell, wt, rfl, -⟩ := hopen
+  obtain ⟨e', w, v, hstep, r, vis, d, cell, wt, _rd, rfl, -⟩ := hopen
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec => exact hstarted
 
@@ -257,9 +257,9 @@ theorem send_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     (not_codeFinal_p0 hu) (p0_declAt.1 0) hstarted (hu.1.2.1 0) hinstr hexec
   obtain ⟨hregA, hlabA, hctlLabA⟩ := atJoin_reg0 hu
   have haj := ctl_atJoin_fields (hu.2.2.2 0 0).2.2.2.2.2.2.2.2 (M0.code p0)
-  have hro : ∀ (m : Msg) (au : Option Msg) (rel vv : Bool) (d cell w : Nat),
-      readsOthers (M0.code p0) u (.act 0 (some (.send 0 m 0 rel au)) vv d cell w) = false :=
-    fun m au rel vv d cell w => rfl
+  have hro : ∀ (m : Msg) (au : Option Msg) (rel vv : Bool) (d cell w : Nat) (rd : Bool),
+      readsOthers (M0.code p0) u (.act 0 (some (.send 0 m 0 rel au)) vv d cell w rd) = false :=
+    fun m au rel vv d cell w rd => rfl
   refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, ?_, ?_, ?_⟩
   · simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed, sendLabel, hro]
     simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel_zero_zero,
@@ -298,13 +298,13 @@ theorem jump_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     rw [p0_code_instr]
     simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte]
   refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, ?_, ?_, ?_⟩
-  · simp only [Option.map_some, CEv.untimed, Option.map_none, jumpLabel]
+  · simp only [Option.map_some, CEv.untimed, Option.map_none, jumpLabel, Instr.readsArrival]
     simp only [visibleTo]
     have hro : readsOthers (M0.code p0) u (.act 0 none false
         (hw'.dur (.jump 0) (u.uarch (hw'.timingCell (u.ref.dom 0)))
           (ctlView (u.ctl 0) (.jump 0))) (hw'.timingCell (u.ref.dom 0))
         (hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 0)
-          (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0)))) =
+          (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0))) false) =
         false := by
       simp only [readsOthers, hpc, hinstr1]
     rw [hro]
@@ -358,12 +358,12 @@ theorem openUnitA_p0_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     hw'.dur (.jump 0) (u.uarch (hw'.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (.jump 0)),
     hw'.timingCell (u.ref.dom 0),
     hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 0)
-      (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0)), rfl, ?_⟩
+      (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0)), false, rfl, ?_⟩
   have hro : readsOthers (M0.code p0) u (.act 0 none false
       (hw'.dur (.jump 0) (u.uarch (hw'.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.jump 0))) (hw'.timingCell (u.ref.dom 0))
       (hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 0)
-        (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0)))) =
+        (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0))) false) =
       false := by
     simp only [readsOthers, hpc, hinstr1]
   simp only [hro, Bool.false_or]

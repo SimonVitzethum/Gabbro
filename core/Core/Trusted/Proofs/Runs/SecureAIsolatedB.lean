@@ -11,181 +11,181 @@ theorem enabledIso_aSState (j : Nat) (hj : j ≤ 7) (c : Ctx) :
     Enabled aCode declIso hwIso (aSState j) c ↔ c = 0 := by
   interval_cases j
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepS1⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepS1⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepSTake1⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepSTake1⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepS3⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepS3⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepS4⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepS4⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepS5⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepS5⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepS6⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepS6⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepS7⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepS7⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepSFin⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepSFin⟩
 /-- At every state of the aZState run, context `0` and no other can act: the next instruction is
     always there, and no other context is started. -/
 theorem enabledIso_aZState (j : Nat) (hj : j ≤ 10) (c : Ctx) :
     Enabled aCode declIso hwIso (aZState j) c ↔ c = 0 := by
   interval_cases j
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepZ1⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepZ1⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepZTake1⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepZTake1⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepZ3⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepZ3⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepZ4⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepZ4⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepZ5⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepZ5⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepZ6⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepZ6⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepZ7⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepZ7⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepZ8⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepZ8⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepZ9⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepZ9⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepZ10⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepZ10⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_iso hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, isoStepZFin⟩
+      exact ⟨_, _, _, _, _, _, _, isoStepZFin⟩
 
 /-- Every domain occurring in a timeline and flowing to level `0` is time-partitioned under `hwIso`:
     the flowing domains are exactly those other than `0`, and those are partitioned. -/

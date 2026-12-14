@@ -35,7 +35,7 @@ theorem hb_crash_right {L : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × N
 /-- A built event that is no crash acts for context `0` and is no hardware event. -/
 theorem ctx0_of_yform_ne {e : Ev} (h : YEvForm e) (hne : e ≠ .crash) :
     e.ctx = 0 ∧ e.ofHw = false := by
-  rcases h with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl
+  rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl
   · exact ⟨rfl, rfl⟩
   · exact ⟨rfl, rfl⟩
   · exact ⟨rfl, rfl⟩
@@ -167,7 +167,7 @@ theorem thread_crashPairs {dom : Ctx → Nat} {dur : Option (Nat × Nat)} {h' : 
       rw [hfilter]
       exact Thread.crash ih'
     · have hbeq : (match e with | .crash => true | _ => false) = false := by
-        rcases hformE with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | hcase
+        rcases hformE with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | hcase
         · rfl
         · rfl
         · rfl
@@ -253,7 +253,7 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
     · intro i cell w hi
       have hi' : tail[i]? = some (.noise cell w) := hi
       have hcf := hforms' _ (List.mem_of_getElem? hi')
-      rcases hcf with hcase | ⟨dd, hcase⟩ | ⟨cell', w', hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
+      rcases hcf with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell', w', hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
         simp only [sendEvN, reduceCtorEq] at hcase
     · intro c
       by_cases hc0 : c = 0
@@ -273,7 +273,7 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
     · intro i c m hi
       have hi' : tail[i]? = some (.recv c m) := hi
       have hcf := hforms' _ (List.mem_of_getElem? hi')
-      rcases hcf with hcase | ⟨dd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m', hcase, hlab, hpay⟩ | hcase
+      rcases hcf with hcase | ⟨dd, _rd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m', hcase, hlab, hpay⟩ | hcase
       · simp only [sendEvN, reduceCtorEq] at hcase
       · simp only [reduceCtorEq] at hcase
       · simp only [reduceCtorEq] at hcase

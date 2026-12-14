@@ -54,10 +54,10 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
     | @act c' i ro l _ _ hst' hend hins hx =>
       cases ro with
       | none =>
-        obtain ⟨hτl0, hrun, hdrop1⟩ := drop_cons (hdrop : run.drop τ = .tick c' _ :: .touch c' _ _ :: emitted CEv.emit es)
+        obtain ⟨hτl0, hrun, hdrop1⟩ := drop_cons (hdrop : run.drop τ = .tick c' _ _ :: .touch c' _ _ :: emitted CEv.emit es)
         obtain ⟨hτl, hrun1, hdrop'⟩ := drop_cons hdrop1
         refine ih (τ + 1 + 1) hτl hdrop' ?_ ?_ ?_
-        · show Step.apply u.ref (.tick c' _) = _
+        · show Step.apply u.ref (.tick c' (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c'))) (ctlView (u.ctl c') i)) i.readsArrival) = _
           rw [after_succ _ run hτl, hrun1, after_succ _ run hτl0, hrun, hu]
           rfl
         · by_cases hcc : c' = c
@@ -74,12 +74,12 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             (timeInv_tick (u := u) hτl0 hrun rfl rfl htime)
       | some r =>
         obtain ⟨hτl0, hrun, hdrop1⟩ :=
-          drop_cons (hdrop : run.drop τ = r :: .tick c' _ :: .touch c' _ _ :: emitted CEv.emit es)
+          drop_cons (hdrop : run.drop τ = r :: .tick c' _ _ :: .touch c' _ _ :: emitted CEv.emit es)
         obtain ⟨hτl1, hrun1, hdrop2⟩ := drop_cons hdrop1
         obtain ⟨hτl, hrun2, hdrop'⟩ := drop_cons hdrop2
         have hnt : r.isTime = false := by cases hx <;> rfl
         refine ih (τ + 1 + 1 + 1) hτl hdrop' ?_ ?_ ?_
-        · show Step.apply (Step.apply u.ref r) (.tick c' _) = _
+        · show Step.apply (Step.apply u.ref r) (.tick c' (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c'))) (ctlView (u.ctl c') i)) i.readsArrival) = _
           rw [after_succ _ run hτl, hrun2, after_succ _ run hτl1, hrun1, after_succ _ run hτl0, hrun, hu]
           rfl
         · by_cases hcc : c' = c

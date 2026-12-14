@@ -92,7 +92,7 @@ def privacyDecl : Decl := { probDecl [] with privacy := fun _ => some (1, 1), ql
     so its next base depends on its own past choices, which its view shows. -/
 def allocAdv (u₀ : CSys) : Adversary := fun h =>
   (some (.act 0 (some (.alloc 0 (h.countP fun ch => (allocBase ch.1).isSome) 1 0 .data 0 0 (fun _ => none) false))
-    true 1 0 0), u₀)
+    true 1 0 0 false), u₀)
 
 /-- `viewOf` shows an allocation's base exactly where the step allocates: the projected allocation step
     carries the base, and every other step's view allocates nothing. -/
@@ -103,7 +103,7 @@ theorem viewOf_alloc_isSome (decl : Decl) (ch : Choice) :
   | none => rfl
   | some ev =>
     cases ev with
-    | act c r v d cell w =>
+    | act c r v d cell w rd =>
       cases r with
       | none => rfl
       | some st => cases st <;> rfl
@@ -176,7 +176,7 @@ theorem randomDraw_privacyDecl_none (ch : Choice) : randomDraw privacyDecl ch.1 
   | some ev =>
     cases ev with
     | env r => cases r <;> rfl
-    | act c r v d cell w => rfl
+    | act c r v d cell w rd => rfl
     | spec c pc n cell w sc => rfl
     | noise cell w => rfl
     | glitch c pc r' v cap => rfl

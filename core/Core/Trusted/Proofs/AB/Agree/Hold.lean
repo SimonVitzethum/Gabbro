@@ -109,8 +109,8 @@ theorem agree_holdWithin {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       unfold chargeOf
       rw [hek]
       cases e with
-      | tick c' dd =>
-        have htd := domainAt_unique hR.wf hso (tickDom_domainAt hR k c' dd hek) hdk
+      | tick c' dd rd =>
+        have htd := domainAt_unique hR.wf hso (tickDom_domainAt hR k c' dd rd hek) hdk
         show dd = if tickDom dom dR run k = dm0 then dd else 0
         rw [if_pos (htd.trans hdm.symm)]
       | spec c' pc n cell w sc ds => rfl

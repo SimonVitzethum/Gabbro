@@ -11,185 +11,185 @@ theorem enabledEnd_aSState (j : Nat) (hj : j ≤ 7) (c : Ctx) :
     Enabled aEndCode declIso hwEnd (aSState j) c ↔ c = 0 := by
   interval_cases j
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepS1⟩
+      exact ⟨_, _, _, _, _, _, _, endStepS1⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepSTake1⟩
+      exact ⟨_, _, _, _, _, _, _, endStepSTake1⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepS3⟩
+      exact ⟨_, _, _, _, _, _, _, endStepS3⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepS4⟩
+      exact ⟨_, _, _, _, _, _, _, endStepS4⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepS5⟩
+      exact ⟨_, _, _, _, _, _, _, endStepS5⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepS6⟩
+      exact ⟨_, _, _, _, _, _, _, endStepS6⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepS7⟩
+      exact ⟨_, _, _, _, _, _, _, endStepS7⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepS⟩
+      exact ⟨_, _, _, _, _, _, _, endStepS⟩
 
 theorem enabledEnd_aZState (j : Nat) (hj : j ≤ 10) (c : Ctx) :
     Enabled aEndCode declIso hwEnd (aZState j) c ↔ c = 0 := by
   interval_cases j
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepZ1⟩
+      exact ⟨_, _, _, _, _, _, _, endStepZ1⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepZTake1⟩
+      exact ⟨_, _, _, _, _, _, _, endStepZTake1⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepZ3⟩
+      exact ⟨_, _, _, _, _, _, _, endStepZ3⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepZ4⟩
+      exact ⟨_, _, _, _, _, _, _, endStepZ4⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepZ5⟩
+      exact ⟨_, _, _, _, _, _, _, endStepZ5⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepZ6⟩
+      exact ⟨_, _, _, _, _, _, _, endStepZ6⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepZ7⟩
+      exact ⟨_, _, _, _, _, _, _, endStepZ7⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepZ8⟩
+      exact ⟨_, _, _, _, _, _, _, endStepZ8⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepZ9⟩
+      exact ⟨_, _, _, _, _, _, _, endStepZ9⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepZ10⟩
+      exact ⟨_, _, _, _, _, _, _, endStepZ10⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act_end hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, endStepZ⟩
+      exact ⟨_, _, _, _, _, _, _, endStepZ⟩
 open Classical in
 
 /-- No context can act in the stopped secret state: its context has ended, and no other is started. -/
 theorem notEnabled_endS (c : Ctx) : ¬ Enabled aEndCode declIso hwEnd aEndS c := by
-  rintro ⟨r, v, d, cell, w, t, hstep⟩
+  rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
   have hs := started_of_act_end hstep
   cases c with
   | zero =>
@@ -200,7 +200,7 @@ theorem notEnabled_endS (c : Ctx) : ¬ Enabled aEndCode declIso hwEnd aEndS c :=
 
 /-- No context can act in the stopped zeroed state. -/
 theorem notEnabled_endZ (c : Ctx) : ¬ Enabled aEndCode declIso hwEnd aEndZ c := by
-  rintro ⟨r, v, d, cell, w, t, hstep⟩
+  rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
   have hs := started_of_act_end hstep
   cases c with
   | zero =>

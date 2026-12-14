@@ -46,7 +46,7 @@ theorem final_step_recv {u v : CSys} {e : Option CEv} (hfin : CodeFinal declIso 
 /-- No context can act in a final state. -/
 theorem final_notEnabled {u : CSys} (hfin : CodeFinal declIso u) (c : Ctx) :
     ¬ Enabled aEndCode declIso hwEnd u c := by
-  rintro ⟨r, v, d, cell, w, t, hstep⟩
+  rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
   cases hstep with
   | act _ hout hstart hend _ _ =>
       have hend' := hfin c hstart hout

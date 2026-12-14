@@ -278,7 +278,7 @@ theorem flatMap_congr_mem {α β : Type} {f g : α → List β} (l : List α)
 
 /-- The classified events of `p0`, with answer payloads unrestricted. -/
 def P0EventForm (e : Ev) : Prop :=
-  e = .send 0 ⟨0, 0, 0⟩ 0 false none ∨ (∃ d, e = .tick 0 d) ∨
+  e = .send 0 ⟨0, 0, 0⟩ 0 false none ∨ (∃ d _rd, e = .tick 0 d _rd) ∨
   (∃ cell w, e = .touch 0 cell w) ∨ (∃ m, e = .recv 0 m ∧ m.label = 0) ∨ e = .crash ∨
   (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ (pc = 0 ∨ pc = 1)) ∨
   (∃ cell w, e = .noise cell w) ∨ ∃ l, e = .writeBack l
@@ -301,7 +301,7 @@ theorem lowOutputs_agree_p0 {x x' : Execution} (heqv : ExecEqv x x')
       simp only [Execution.obsOf, Execution.viewOf, hev, hxi, ↓reduceCtorEq, Option.toList_none, List.map_nil, List.nil_append]
   | some e =>
       have hfe : P0EventForm e := hform i e (by rw [hev i]; exact hxi)
-      rcases hfe with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -⟩ | rfl |
+      rcases hfe with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -⟩ | rfl |
         ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
       · simp only [Execution.obsOf, Execution.viewOf, hev, hxi, ↓reduceCtorEq, Option.toList_none, List.map_nil, List.nil_append,
           wallAt_agree heqv]
@@ -323,7 +323,7 @@ theorem lowInputs_agree_p0 {x x' : Execution} (heqv : ExecEqv x x')
   | none => simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
   | some e =>
       have hfe : P0EventForm e := hform i e (by rw [hev i]; exact hxi)
-      rcases hfe with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl⟩ | rfl |
+      rcases hfe with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl⟩ | rfl |
         ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
       · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
       · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]

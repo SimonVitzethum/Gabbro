@@ -48,16 +48,16 @@ noncomputable def aZState : Nat → CSys
 
 /-- A step labelled by an action of `c` starts from a state in which `c` is started: only `CStep.act`
     produces such a label. -/
-theorem started_of_act {u : CSys} {c : Ctx} {r : Option Step} {v : Bool} {d cell w : Nat} {t : CSys}
-    (h : CStep aCode aDecl aHw u (some (.act c r v d cell w)) t) : u.ref.started c = true := by
+theorem started_of_act {u : CSys} {c : Ctx} {r : Option Step} {v : Bool} {d cell w : Nat} {rd : Bool} {t : CSys}
+    (h : CStep aCode aDecl aHw u (some (.act c r v d cell w rd)) t) : u.ref.started c = true := by
   cases h with
   | act hfin hout hstarted hend hinstr hex => exact hstarted
 
 /-- The take action available from the state after the ask (for enabledness there; the traces take
     the answer first). -/
-noncomputable def aSTake1 : CSys := ⟨Step.apply (applyOpt aSU1.ref none) (.tick 0 (aDur (.take 0 0) aSU1)), upd aSU1.ctl 0 { ((aSU1.ctl 0).atJoin aCode) with msg := upd ((aSU1.ctl 0).atJoin aCode).msg 0 (newestReceived aSU1.ref 0 (((aSU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aSU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aSU1.ctl 0).atJoin aCode).lab 0) ((aSU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aSU1.ctl 0).atJoin aCode).taken 0 aSU1.ref.received.length, pc := ((aSU1.ctl 0).atJoin aCode).pc + 1 }, upd aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0)) (aHw.touch (aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { ((aSU1.ctl 0).atJoin aCode) with msg := upd ((aSU1.ctl 0).atJoin aCode).msg 0 (newestReceived aSU1.ref 0 (((aSU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aSU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aSU1.ctl 0).atJoin aCode).lab 0) ((aSU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aSU1.ctl 0).atJoin aCode).taken 0 aSU1.ref.received.length, pc := ((aSU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))), aSU1.timeline ++ [(0, 0, aDur (.take 0 0) aSU1)]⟩
+noncomputable def aSTake1 : CSys := ⟨Step.apply (applyOpt aSU1.ref none) (.tick 0 (aDur (.take 0 0) aSU1) true), upd aSU1.ctl 0 { ((aSU1.ctl 0).atJoin aCode) with msg := upd ((aSU1.ctl 0).atJoin aCode).msg 0 (newestReceived aSU1.ref 0 (((aSU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aSU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aSU1.ctl 0).atJoin aCode).lab 0) ((aSU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aSU1.ctl 0).atJoin aCode).taken 0 aSU1.ref.received.length, pc := ((aSU1.ctl 0).atJoin aCode).pc + 1 }, upd aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0)) (aHw.touch (aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { ((aSU1.ctl 0).atJoin aCode) with msg := upd ((aSU1.ctl 0).atJoin aCode).msg 0 (newestReceived aSU1.ref 0 (((aSU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aSU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aSU1.ctl 0).atJoin aCode).lab 0) ((aSU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aSU1.ctl 0).atJoin aCode).taken 0 aSU1.ref.received.length, pc := ((aSU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))), aSU1.timeline ++ [(0, 0, aDur (.take 0 0) aSU1)]⟩
 
-theorem aStepSTake1 : CStep aCode aDecl aHw aSU1 (some (.act 0 none (visibleTo aSU1.ref none) (aDur (.take 0 0) aSU1) (aHw.timingCell (aSU1.ref.dom 0)) (aHw.touch (aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { ((aSU1.ctl 0).atJoin aCode) with msg := upd ((aSU1.ctl 0).atJoin aCode).msg 0 (newestReceived aSU1.ref 0 (((aSU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aSU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aSU1.ctl 0).atJoin aCode).lab 0) ((aSU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aSU1.ctl 0).atJoin aCode).taken 0 aSU1.ref.received.length, pc := ((aSU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))))) aSTake1 := by
+theorem aStepSTake1 : CStep aCode aDecl aHw aSU1 (some (.act 0 none (visibleTo aSU1.ref none) (aDur (.take 0 0) aSU1) (aHw.timingCell (aSU1.ref.dom 0)) (aHw.touch (aSU1.uarch (aHw.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { ((aSU1.ctl 0).atJoin aCode) with msg := upd ((aSU1.ctl 0).atJoin aCode).msg 0 (newestReceived aSU1.ref 0 (((aSU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aSU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aSU1.ctl 0).atJoin aCode).lab 0) ((aSU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aSU1.ctl 0).atJoin aCode).taken 0 aSU1.ref.received.length, pc := ((aSU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))) true)) aSTake1 := by
   refine CStep.act ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -71,9 +71,9 @@ theorem aStepSTake1 : CStep aCode aDecl aHw aSU1 (some (.act 0 none (visibleTo a
 
 /-- The take action available from the state after the ask (for enabledness there; the traces take
     the answer first). -/
-noncomputable def aZTake1 : CSys := ⟨Step.apply (applyOpt aZU1.ref none) (.tick 0 (aDur (.take 0 0) aZU1)), upd aZU1.ctl 0 { ((aZU1.ctl 0).atJoin aCode) with msg := upd ((aZU1.ctl 0).atJoin aCode).msg 0 (newestReceived aZU1.ref 0 (((aZU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU1.ctl 0).atJoin aCode).lab 0) ((aZU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU1.ctl 0).atJoin aCode).taken 0 aZU1.ref.received.length, pc := ((aZU1.ctl 0).atJoin aCode).pc + 1 }, upd aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0)) (aHw.touch (aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { ((aZU1.ctl 0).atJoin aCode) with msg := upd ((aZU1.ctl 0).atJoin aCode).msg 0 (newestReceived aZU1.ref 0 (((aZU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU1.ctl 0).atJoin aCode).lab 0) ((aZU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU1.ctl 0).atJoin aCode).taken 0 aZU1.ref.received.length, pc := ((aZU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))), aZU1.timeline ++ [(0, 0, aDur (.take 0 0) aZU1)]⟩
+noncomputable def aZTake1 : CSys := ⟨Step.apply (applyOpt aZU1.ref none) (.tick 0 (aDur (.take 0 0) aZU1) true), upd aZU1.ctl 0 { ((aZU1.ctl 0).atJoin aCode) with msg := upd ((aZU1.ctl 0).atJoin aCode).msg 0 (newestReceived aZU1.ref 0 (((aZU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU1.ctl 0).atJoin aCode).lab 0) ((aZU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU1.ctl 0).atJoin aCode).taken 0 aZU1.ref.received.length, pc := ((aZU1.ctl 0).atJoin aCode).pc + 1 }, upd aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0)) (aHw.touch (aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { ((aZU1.ctl 0).atJoin aCode) with msg := upd ((aZU1.ctl 0).atJoin aCode).msg 0 (newestReceived aZU1.ref 0 (((aZU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU1.ctl 0).atJoin aCode).lab 0) ((aZU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU1.ctl 0).atJoin aCode).taken 0 aZU1.ref.received.length, pc := ((aZU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))), aZU1.timeline ++ [(0, 0, aDur (.take 0 0) aZU1)]⟩
 
-theorem aStepZTake1 : CStep aCode aDecl aHw aZU1 (some (.act 0 none (visibleTo aZU1.ref none) (aDur (.take 0 0) aZU1) (aHw.timingCell (aZU1.ref.dom 0)) (aHw.touch (aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { ((aZU1.ctl 0).atJoin aCode) with msg := upd ((aZU1.ctl 0).atJoin aCode).msg 0 (newestReceived aZU1.ref 0 (((aZU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU1.ctl 0).atJoin aCode).lab 0) ((aZU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU1.ctl 0).atJoin aCode).taken 0 aZU1.ref.received.length, pc := ((aZU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))))) aZTake1 := by
+theorem aStepZTake1 : CStep aCode aDecl aHw aZU1 (some (.act 0 none (visibleTo aZU1.ref none) (aDur (.take 0 0) aZU1) (aHw.timingCell (aZU1.ref.dom 0)) (aHw.touch (aZU1.uarch (aHw.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { ((aZU1.ctl 0).atJoin aCode) with msg := upd ((aZU1.ctl 0).atJoin aCode).msg 0 (newestReceived aZU1.ref 0 (((aZU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU1.ctl 0).atJoin aCode).lab 0) ((aZU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU1.ctl 0).atJoin aCode).taken 0 aZU1.ref.received.length, pc := ((aZU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))) true)) aZTake1 := by
   refine CStep.act ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -91,181 +91,181 @@ theorem enabled_aSState (j : Nat) (hj : j ≤ 7) (c : Ctx) :
     Enabled aCode aDecl aHw (aSState j) c ↔ c = 0 := by
   interval_cases j
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepS1⟩
+      exact ⟨_, _, _, _, _, _, _, aStepS1⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepSTake1⟩
+      exact ⟨_, _, _, _, _, _, _, aStepSTake1⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepS3⟩
+      exact ⟨_, _, _, _, _, _, _, aStepS3⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepS4⟩
+      exact ⟨_, _, _, _, _, _, _, aStepS4⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepS5⟩
+      exact ⟨_, _, _, _, _, _, _, aStepS5⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepS6⟩
+      exact ⟨_, _, _, _, _, _, _, aStepS6⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepS7⟩
+      exact ⟨_, _, _, _, _, _, _, aStepS7⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepSFin⟩
+      exact ⟨_, _, _, _, _, _, _, aStepSFin⟩
 /-- At every state of the aZState run, context `0` and no other can act: the next instruction is
     always there, and no other context is started. -/
 theorem enabled_aZState (j : Nat) (hj : j ≤ 10) (c : Ctx) :
     Enabled aCode aDecl aHw (aZState j) c ↔ c = 0 := by
   interval_cases j
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepZ1⟩
+      exact ⟨_, _, _, _, _, _, _, aStepZ1⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepZTake1⟩
+      exact ⟨_, _, _, _, _, _, _, aStepZTake1⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepZ3⟩
+      exact ⟨_, _, _, _, _, _, _, aStepZ3⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepZ4⟩
+      exact ⟨_, _, _, _, _, _, _, aStepZ4⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepZ5⟩
+      exact ⟨_, _, _, _, _, _, _, aStepZ5⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepZ6⟩
+      exact ⟨_, _, _, _, _, _, _, aStepZ6⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepZ7⟩
+      exact ⟨_, _, _, _, _, _, _, aStepZ7⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepZ8⟩
+      exact ⟨_, _, _, _, _, _, _, aStepZ8⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepZ9⟩
+      exact ⟨_, _, _, _, _, _, _, aStepZ9⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepZ10⟩
+      exact ⟨_, _, _, _, _, _, _, aStepZ10⟩
   · constructor
-    · rintro ⟨r, v, d, cell, w, t, hstep⟩
+    · rintro ⟨r, v, d, cell, w, _rd, t, hstep⟩
       have hs := started_of_act hstep
       cases c with
       | zero => rfl
       | succ n => cases hs
     · intro hc
       subst hc
-      exact ⟨_, _, _, _, _, _, aStepZFin⟩
+      exact ⟨_, _, _, _, _, _, _, aStepZFin⟩
 open Classical in
 /-- One unfolding of `changesOf`, as `changesB_cons_step` over B. -/
 theorem changesOf_cons_step {α : Type} (a : α × Nat) (l : List (α × Nat)) :

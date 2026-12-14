@@ -177,7 +177,7 @@ theorem ofList_budgetsMet (evs : List Ev) (D B : Nat)
 
 /-- Satisfiable: a transient run of summed duration 100 and one tick of 3 meet budget 10 in B. -/
 theorem budgetsMetB_spec_erfuellbar :
-    BudgetsMet (Execution.ofList [.spec 0 0 1 0 0 [] 100, .tick 0 3] (fun _ => 0)) (fun _ => some 10) := by
+    BudgetsMet (Execution.ofList [.spec 0 0 1 0 0 [] 100, .tick 0 3 false] (fun _ => 0)) (fun _ => some 10) := by
   intro d b hb is hnodup _ hall
   have hb10 : b = 10 := (Option.some_inj.mp hb).symm
   subst hb10
@@ -186,18 +186,18 @@ theorem budgetsMetB_spec_erfuellbar :
       intro i hi
       have hmem : i ∈ is := List.mem_toFinset.mp hi
       obtain ⟨e, he, _⟩ := hall i hmem
-      have he' : ([.spec 0 0 1 0 0 [] 100, .tick 0 3] : List Ev)[i]? = some e := he
+      have he' : ([.spec 0 0 1 0 0 [] 100, .tick 0 3 false] : List Ev)[i]? = some e := he
       exact Finset.mem_range.mpr (List.getElem?_eq_some_iff.mp he').1
     have hcard := Finset.card_le_card hsub
     rw [Finset.card_range, List.toFinset_card_of_nodup hnodup] at hcard
     exact hcard
-  have hmem : ∀ x ∈ is.filterMap (fun i => ((Execution.ofList [.spec 0 0 1 0 0 [] 100, .tick 0 3]
+  have hmem : ∀ x ∈ is.filterMap (fun i => ((Execution.ofList [.spec 0 0 1 0 0 [] 100, .tick 0 3 false]
       (fun _ => 0)).event i).map Ev.archDuration), x ≤ 3 := by
     intro x hx
     obtain ⟨i, hi, hxi⟩ := List.mem_filterMap.mp hx
     obtain ⟨e, he, _⟩ := hall i hi
-    have he' : ([.spec 0 0 1 0 0 [] 100, .tick 0 3] : List Ev)[i]? = some e := he
-    have hev : e ∈ ([.spec 0 0 1 0 0 [] 100, .tick 0 3] : List Ev) := List.mem_of_getElem? he'
+    have he' : ([.spec 0 0 1 0 0 [] 100, .tick 0 3 false] : List Ev)[i]? = some e := he
+    have hev : e ∈ ([.spec 0 0 1 0 0 [] 100, .tick 0 3 false] : List Ev) := List.mem_of_getElem? he'
     rw [he] at hxi
     simp only [Option.map_some, Option.some.injEq] at hxi
     rw [← hxi]
@@ -207,7 +207,7 @@ theorem budgetsMetB_spec_erfuellbar :
     · exact Nat.le_refl _
   have h4 := List.sum_le_length_nsmul _ _ hmem
   simp only [nsmul_eq_mul] at h4
-  have h5 : (is.filterMap (fun i => ((Execution.ofList [.spec 0 0 1 0 0 [] 100, .tick 0 3]
+  have h5 : (is.filterMap (fun i => ((Execution.ofList [.spec 0 0 1 0 0 [] 100, .tick 0 3 false]
       (fun _ => 0)).event i).map Ev.archDuration)).length ≤ is.length :=
     List.length_filterMap_le _ _
   exact Nat.le_trans h4 (Nat.le_trans (Nat.mul_le_mul h5 le_rfl)

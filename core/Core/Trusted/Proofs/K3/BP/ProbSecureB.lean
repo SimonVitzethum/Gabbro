@@ -100,10 +100,10 @@ theorem event_none_of_le_size {x : Execution} (hx : x.WellFormed) {i : Nat}
 
 /-- The classified events of `p0` have the weaker form `EqvB` reads. -/
 theorem p0EventForm_of_bEventForm {e : Ev} (h : BEventForm e) : P0EventForm e := by
-  rcases h with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, -⟩ | rfl |
+  rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, -⟩ | rfl |
     ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
   · exact Or.inl rfl
-  · exact Or.inr (Or.inl ⟨d, rfl⟩)
+  · exact Or.inr (Or.inl ⟨d, _rd, rfl⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl⟩)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
@@ -113,7 +113,7 @@ theorem p0EventForm_of_bEventForm {e : Ev} (h : BEventForm e) : P0EventForm e :=
 
 /-- No classified event of `p0` is a register glitch. -/
 theorem glitchOfB_none_of_bEventForm {e : Ev} (h : BEventForm e) : glitchOfB e = none := by
-  rcases h with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
+  rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
     ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;> rfl
 
 /-- The thread of context `0` of an execution of `p0`, with its well-formedness facts. -/
@@ -240,7 +240,7 @@ theorem mem_coupled_of_bEventForm {x : Execution} {evs eh : List (Nat × Ev)} {N
       | true => exact absurd h2 hof
     refine Or.inl (hpres (N, e) ?_ (le_refl N))
     refine hevOf.1 N e he (Or.inl ⟨?_, hofF⟩)
-    rcases hform with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
+    rcases hform with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
       ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
     · rfl
     · rfl
