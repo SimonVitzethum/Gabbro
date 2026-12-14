@@ -193,7 +193,7 @@ theorem f1_shown_label_send {M : CodeModel} {p : String} {h : Hw} {lbl ch : Nat}
 /-- The shown flag of a fault label is true: a fault is shown, but invisible. -/
 theorem f1_shown_label_fault {M : CodeModel} {p : String} {h : Hw} (l v : Nat) (b : Bool) :
     (f1MB M p h).shown (some (.fault l v, b)) = true := by
-  show (b || true || false || false) = true
+  show (false || true || false || false) = true
   simp only [Bool.or_false, Bool.or_true]
 
 /-- The visibility of a fault label is false: a fault forms no counted visible step. -/
