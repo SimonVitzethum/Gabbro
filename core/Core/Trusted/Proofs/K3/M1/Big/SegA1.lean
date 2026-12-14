@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Big.SegHelp3
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
