@@ -639,24 +639,31 @@ of the compiler and the image.
   those obligations, is several units. An answer arriving while an instruction of the context is open — after its
   effect, or after its tick for a silent instruction, and before its touch — may stand inside that context's unit:
   it is shown, it is not the unit's visible step, and the running instruction cannot read it (its reading point has
-  passed, which over B the tick's visibility also records: an arrival counts for a tick only before the running
-instruction's reading point, since the previous instruction's). Outside noise while an instruction is open may
+  passed; over B a tick is visible exactly when its instruction reads an arrival — a `take` or a `pick` — and then
+  unconditionally, whether or not an arrival stands before it, while the tick of a non-reading instruction is never
+  visible for an arrival). Outside noise while an instruction is open may
 stand inside the unit of any context whose instruction is open, likewise a cache write-back: shown, not the
 unit's visible step. Noise changes no control or register state of any context; on A it changes only the one
 uarch cell it names, and where that is the timing cell of a domain, its duration effect belongs to the next
 instruction of that domain, not necessarily to the unit the noise stands in. A write-back changes the
 durable word and the dirty mark, and stands at its own place in the unit, so the order against a later persist
 of the same word and against a crash cut is kept. Over B, noise and write-back are no arrivals, so they make no
-tick visible, and the tick's visibility carries the reading-point justification there. On A, an answer arriving
+tick visible and do not change a tick's visibility, which the tick's reading flag alone carries there. An
+instruction stays open past its touch until a crash closes it (the next visible step closes the unit, not the
+instruction), so an answer, noise or a write-back may stand inside a unit even after the touch of the instruction
+that opened it. On A, an answer arriving
 while the context's next step is silent may stand inside its unit likewise only when no instruction reachable
 from its current address — over successors and over the transient fall-through past a jump — reads an answer.
 It may stand there because a noise step on the timing cell can follow it inside the same unit, and then
 neither the shown order nor the closing instruction's duration, read from the timing cell after the noise,
 permits the answer to stand after the unit. On S, the drain of a thread's buffered store and a sample of the
-last quotient or remainder while its next step is silent may stand inside its unit likewise. An eviction on S
-  stays an outside step: it changes only the durable copy of its word, which no silent step
-  reads (a load reads memory, and a later crash or fault meets the same durable word either
-  way), so it may stand before the unit. Handlers and NMIs are cut by the same rule and are movers against the steps
+last quotient or remainder while its next step is silent may stand inside its unit likewise. An eviction on S may
+stand inside a unit while it is open, like the drain and the samples above: a transient probe of that unit reads
+the cache state the eviction changes, so the probe cannot be moved past it, and the eviction's change of the
+durable copy is met by a later crash or fault at the same place. Sequential consistency over B compares the
+threads of two executions up to moving an answer arrival within an epoch — between two crashes — across a
+non-reading tick or touch of its context; its order against every reading tick and every effect is unchanged.
+Handlers and NMIs are cut by the same rule and are movers against the steps
   of the unit they interrupt; their exclusion from a context is proved from the concrete mask, ownership and NMI
   semantics, never assumed from a local mask. Every `Impl` rule names its units and their mover proofs (registry,
   §3.1).
