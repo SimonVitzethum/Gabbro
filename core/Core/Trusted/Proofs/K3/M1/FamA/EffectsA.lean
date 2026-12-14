@@ -356,6 +356,7 @@ theorem f1_siteReached {M : CodeModel} {p : String} {K Ls : Nat}
 -/
 
 /-- The number of crashes strictly before index `i` of an event list. -/
+open Classical in
 def f1CrashesBefore (evs : List Ev) (i : Nat) : Nat :=
   ((List.range i).filter (fun k => decide (evs[k]? = some .crash))).length
 
@@ -366,7 +367,7 @@ theorem f1_hb_lt_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
   | po h => exact h.1
   | sw h =>
     rcases h with ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ | hh |
-      ⟨_, _, _, _, hij, -, -, -, -⟩ | ⟨_, _, _, hij⟩ | ⟨hij, -⟩
+      ⟨_, _, _, _, hij, -, -, -, -⟩ | ⟨_, _, _, _, hij⟩ | ⟨hij, -⟩
     · exact hij
     · exact hh.1
     · exact hij
@@ -378,6 +379,7 @@ theorem f1_hb_lt_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
 theorem f1_startOf_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
     {i : Nat} (hi : evs[i]? ≠ none) :
     (Execution.ofList evs dom dur).startOf i = f1CrashesBefore evs i := by
+  classical
   have hsize : i < evs.length := by
     by_contra hle
     have hle2 : evs.length ≤ i := by omega
