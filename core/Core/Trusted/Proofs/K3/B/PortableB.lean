@@ -45,7 +45,7 @@ theorem ctx0_of_yform_ne {e : Ev} (h : YEvForm e) (hne : e ≠ .crash) :
 /-- The indexed events of a suffix of a built execution are pairwise in happens-before. -/
 theorem idxList_pairwise_hb {dom : Ctx → Nat} {dur : Option (Nat × Nat)} :
     ∀ {pre evs : List Ev}, (∀ e ∈ pre ++ evs, YEvForm e) →
-      (idxList pre.length evs).Pairwise (Hb (Execution.ofList (pre ++ evs) dom dur)) := by
+      (idxList pre.length evs).Pairwise (fun p q => Hb (Execution.ofList (pre ++ evs) dom dur) p.1 q.1) := by
   intro pre evs
   induction evs generalizing pre with
   | nil =>
@@ -85,7 +85,12 @@ theorem idxList_pairwise_hb {dom : Ctx → Nat} {dur : Option (Nat × Nat)} :
 
 /-- The crash events of a list with their indices. -/
 def crashPairs (n : Nat) (l : List Ev) : List (Nat × Ev) :=
-  (idxList n l).filter (fun p => p.2 == .crash)
+  (idxList n l).filter (fun p => match p.2 with | .crash => true | _ => false)
+
+/-- The crash predicate of `crashPairs` holds exactly at crashes. -/
+theorem match_crash_eq_true {e : Ev} :
+    (match e with | .crash => true | _ => false) = true ↔ e = .crash := by
+  cases e <;> constructor <;> intro h <;> first | rfl | cases h
 
 /-- The indexed events of a built execution are its events of context `0`. -/
 theorem eventsOf_zero_forms {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
@@ -96,9 +101,10 @@ theorem eventsOf_zero_forms {evs : List Ev} {dom : Ctx → Nat} {dur : Option (N
     have hi' : evs[i]? = some e := hi
     exact mem_idxList.mpr ⟨i, by omega, hi'⟩
   · intro p hp
-    obtain ⟨k, rfl, hk⟩ := mem_idxList.mp hp
+    obtain ⟨k, hik, hk⟩ := mem_idxList.mp hp
     refine ⟨?_, ?_⟩
-    · show (Execution.ofList evs dom dur).event (0 + k) = some p.2
+    · show (Execution.ofList evs dom dur).event p.1 = some p.2
+      rw [hik]
       simp only [Nat.zero_add, ofList_event]
       exact hk
     · have hform := hforms p.2 (List.mem_of_getElem? hk)
@@ -125,10 +131,11 @@ theorem eventsOf_ne_forms {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat
       exact List.mem_filter.mpr ⟨mem_idxList.mpr ⟨i, by omega, hi'⟩, rfl⟩
   · intro p hp
     obtain ⟨hpIdx, hpBeq⟩ := List.mem_filter.mp hp
-    obtain ⟨k, rfl, hk⟩ := mem_idxList.mp hpIdx
-    have hcrash : p.2 = .crash := beq_iff_eq.mp hpBeq
+    obtain ⟨k, hik, hk⟩ := mem_idxList.mp hpIdx
+    have hcrash : p.2 = .crash := match_crash_eq_true.mp hpBeq
     refine ⟨?_, Or.inr hcrash⟩
-    show (Execution.ofList evs dom dur).event (0 + k) = some p.2
+    show (Execution.ofList evs dom dur).event p.1 = some p.2
+    rw [hik]
     simp only [Nat.zero_add, ofList_event]
     exact hk
   · exact (idxList_pairwise_hb (pre := ([] : List Ev)) hforms).filter _
@@ -148,15 +155,18 @@ theorem thread_crashPairs {dom : Ctx → Nat} {dur : Option (Nat × Nat)} {h' : 
     have hformE := hforms e (List.mem_append_right _ List.mem_cons_self)
     by_cases hcrash : e = .crash
     · subst hcrash
-      have hbeq : ((.crash : Ev) == .crash) = true := rfl
+      have hbeq : (match (.crash : Ev) with | .crash => true | _ => false) = true := rfl
       have ih' := ih (pre := pre ++ [.crash]) (fun e' he' => hforms e' (by
-        rwa [List.append_assoc] at he')) (TCtl.init (M0.code p0) c)
+        rwa [List.append_assoc] at he')) (TCtl.init (M0.code p0) c) c
       rw [List.append_assoc, List.length_append, List.length_singleton] at ih'
+      have hfilter : crashPairs pre.length (.crash :: evs) =
+          (pre.length, .crash) :: crashPairs (pre.length + 1) evs := by
+        simp only [crashPairs, idxList, List.filter_cons, hbeq, ↓reduceIte, ite_true]
       show Thread (Execution.ofList (pre ++ .crash :: evs) dom dur) (M0.code p0) h' c t
         (crashPairs pre.length (.crash :: evs))
-      simp only [crashPairs, idxList, List.filter_cons, hbeq, ↓reduceIte]
+      rw [hfilter]
       exact Thread.crash ih'
-    · have hbeq : (e == .crash) = false := by
+    · have hbeq : (match e with | .crash => true | _ => false) = false := by
         rcases hformE with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | hcase
         · rfl
         · rfl
@@ -164,11 +174,14 @@ theorem thread_crashPairs {dom : Ctx → Nat} {dur : Option (Nat × Nat)} {h' : 
         · rfl
         · exact absurd hcase hcrash
       have ih' := ih (pre := pre ++ [e]) (fun e' he' => hforms e' (by
-        rwa [List.append_assoc] at he')) t
+        rwa [List.append_assoc] at he')) t c
       rw [List.append_assoc, List.length_append, List.length_singleton] at ih'
+      have hfilter : crashPairs pre.length (e :: evs) = crashPairs (pre.length + 1) evs := by
+        simp only [crashPairs, idxList, List.filter_cons, hbeq, ↓reduceIte, Bool.false_eq_true,
+          ite_false]
       show Thread (Execution.ofList (pre ++ e :: evs) dom dur) (M0.code p0) h' c t
         (crashPairs pre.length (e :: evs))
-      simp only [crashPairs, idxList, List.filter_cons, hbeq, ↓reduceIte]
+      rw [hfilter]
       exact ih'
 
 /-- Portability over B for `p0`: every execution of `p0` in B under one hardware choice
@@ -252,7 +265,7 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
           fun ht => absurd ht (by rw [p0_declAt.1 c]; exact Bool.false_ne_true)⟩
         intro p hp hne
         obtain ⟨-, hpBeq⟩ := List.mem_filter.mp hp
-        exact (hne (beq_iff_eq.mp hpBeq)).elim
+        exact (hne (match_crash_eq_true.mp hpBeq)).elim
     · intro i c m hi
       have hi' : tail[i]? = some (.recv c m) := hi
       have hcf := hforms' _ (List.mem_of_getElem? hi')
