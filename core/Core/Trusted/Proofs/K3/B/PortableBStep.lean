@@ -82,14 +82,19 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           Thread (Execution.ofList (lst ++ tail) (M0.initDom p0) none) (M0.code p0) h' 0 tu
             (idxList lst.length tail) ∧
           (∀ e ∈ tail, YEvForm e) ∧ BInv tu' ∧ BInv tEnd ∧ tu'.pc = tEnd.pc ∧
-          PendCorr (h'.timingCell 0) tEnd tu' (lst ++ tail) := by
+          PendCorr (h'.timingCell 0) tEnd tu' (lst ++ tail) ∧
+          threadSurvEvs (lst ++ tail) 0 =
+            threadSurvEvs lst 0 ++ evs.filterMap (fun p => threadSurvEv 0 p.2) ∧
+          ∀ e ∈ tail, e = .crash → ∃ p ∈ evs, p.2 = .crash := by
   intro t evs hth
   induction hth with
   | @done t =>
     intro ht _ tu lst hu hpc _ hpend
-    refine ⟨[], tu, t, Thread.done tu, fun e he => absurd he List.not_mem_nil, hu, ht, hpc, ?_⟩
-    rw [List.append_nil]
-    exact hpend
+    refine ⟨[], tu, t, Thread.done tu, fun e he => absurd he List.not_mem_nil, hu, ht, hpc, ?_,
+      ?_, fun e he => absurd he List.not_mem_nil⟩
+    · rw [List.append_nil]
+      exact hpend
+    · simp only [threadSurvEvs, List.filterMap_append, List.filterMap_nil, List.append_nil]
   | @silent t t' ins evs dm w hown hins hs hdm hsub ih =>
     intro ht hev tu lst hu hpc hlst hpend
     have hat := bInv_atJoin ht (M0.code p0).joinAt
@@ -132,11 +137,13 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
                   tu.touchOf { tu.atJoin (M0.code p0).joinAt with pc := 0 } (.jump 0),
                   h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } lst :=
             Or.inr ⟨_, _, rfl, rfl, rfl, rfl, rfl, rfl⟩
-          obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd⟩ :=
+          obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
+            hcrash'⟩ :=
             ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl',
               Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))⟩ hev _ lst hsuccInv rfl
               hlst hpend'
-          refine ⟨tail', tu'', tEnd, ?_, hforms', hu'', htEnd, hpcEnd, hpendEnd⟩
+          refine ⟨tail', tu'', tEnd, ?_, hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
+            hcrash'⟩
           have hforms : ∀ e ∈ lst ++ tail', YEvForm e :=
             fun e he => (List.mem_append.mp he).elim (hlst e) (hforms' e)
           have hdom : (Execution.ofList (lst ++ tail') (M0.initDom p0) none).DomainAt 0
@@ -207,7 +214,8 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           · simp only [List.mem_singleton] at he
             subst he
             exact Or.inl rfl
-        obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd⟩ :=
+        obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
+          hcrash'⟩ :=
           ih hsuccInvX (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [sendEvN])
             hsuccInv (by
               cases hem with
@@ -218,7 +226,9 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           List.append_assoc lst [sendEvN] tail'
         rw [heq, List.length_append, List.length_singleton] at hth'
         rw [heq] at hpendEnd
-        refine ⟨sendEvN :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd⟩
+        rw [heq] at hsurv\'
+        rw [heq] at hsurv'
+        refine ⟨sendEvN :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd, ?_, ?_⟩
         · have hforms : ∀ e ∈ lst ++ sendEvN :: tail', YEvForm e := by
             intro e he
             rcases List.mem_append.mp he with he | he
@@ -237,6 +247,32 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           cases he with
           | head => exact Or.inl rfl
           | tail _ he => exact hforms' e he
+        · have hevEq : threadSurvEv 0 e = some sendEvN := by
+            cases hem with
+            | send q0 p0 lb ch rel auth ai hA =>
+              have hai : ai = none := hA
+              have hctlLabA : (t.atJoin (M0.code p0).joinAt).ctlLab = 0 := by
+                simp only [TCtl.ctlLab, hctlA, List.foldl_nil]
+              simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, Ev.untimed, hregA 0, hlabA 0,
+                hctlLabA, hrelA 0, hai, Bool.false_and, Bool.false_eq_true, ↓reduceIte, ite_false,
+                joinLabel, Nat.or_zero, Nat.zero_or, sendEvN, and_true, true_and]
+          have hsingle : threadSurvEvs [sendEvN] 0 = [sendEvN] := by
+            simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil,
+              Ev.ctx, Ev.ofHw, Ev.timing, Ev.untimed, sendEvN, ↓reduceIte, ite_true, ite_false,
+              Bool.true_eq_false, List.nil_append, Option.toList_some, Option.toList_none,
+              and_true, true_and]
+          have happend : threadSurvEvs (lst ++ [sendEvN]) 0 =
+              threadSurvEvs lst 0 ++ [sendEvN] := by
+            rw [threadSurvEvs_append, hsingle]
+          rw [hsurv', happend, List.filterMap_cons, hevEq]
+          simp only [Option.toList_some, List.append_assoc]
+        · intro e he hcrash
+          cases he with
+          | head =>
+            simp only [sendEvN, reduceCtorEq] at hcrash
+          | tail _ he =>
+            obtain ⟨p, hp, hp2⟩ := hcrash' e he hcrash
+            exact ⟨p, List.mem_cons_of_mem _ hp, hp2⟩
       · rw [rins] at hem
         cases hem
     · rw [h0] at hown
@@ -286,14 +322,41 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         · simp only [List.mem_singleton] at he
           subst he
           exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
-      obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd⟩ :=
+      obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
+        hcrash'⟩ :=
         ih hsuccInvX (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [tickEv])
           hsuccInv hpc hlst' hpend'
       have heq : (lst ++ [tickEv]) ++ tail' = lst ++ tickEv :: tail' :=
         List.append_assoc lst [tickEv] tail'
       rw [heq, List.length_append, List.length_singleton] at hth'
       rw [heq] at hpendEnd
-      refine ⟨tickEv :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd⟩
+      rw [heq] at hsurv\'
+      have hsurv : threadSurvEvs (lst ++ tickEv :: tail') 0 =
+          threadSurvEvs lst 0 ++ ((i, .tick 0 d) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
+        have hsingle : threadSurvEvs [tickEv] 0 = [.tick 0 0] := by
+          rw [htickEvDef]
+          simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
+            Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true, ite_false, Bool.true_eq_false,
+            List.nil_append, List.cons_append, List.append_nil, Option.toList_some,
+            Option.toList_none, and_true, true_and]
+        have happend : threadSurvEvs (lst ++ [tickEv]) 0 =
+            threadSurvEvs lst 0 ++ [.tick 0 0] := by
+          rw [threadSurvEvs_append, hsingle]
+        have hhead : threadSurvEv 0 (.tick 0 d) = some (.tick 0 0) := by
+          simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true,
+            ite_false, Bool.true_eq_false, and_true, true_and]
+        rw [hsurv', happend, List.filterMap_cons, hhead]
+        simp only [Option.toList_some, List.append_assoc]
+      have hcrashCorr : ∀ e ∈ tickEv :: tail', e = .crash → ∃ p ∈ (i, .tick 0 d) :: evs, p.2 = .crash := by
+        intro e he hcrash
+        cases he with
+        | head =>
+          rw [htickEvDef] at hcrash
+          cases hcrash
+        | tail _ he =>
+          obtain ⟨p, hp, hp2⟩ := hcrash' e he hcrash
+          exact ⟨p, List.mem_cons_of_mem _ hp, hp2⟩
+      refine ⟨tickEv :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd, hsurv, hcrashCorr⟩
       · have hforms : ∀ e ∈ lst ++ tickEv :: tail', YEvForm e := by
           intro e he
           rcases List.mem_append.mp he with he | he
@@ -352,14 +415,41 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         · simp only [List.mem_singleton] at he
           subst he
           exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
-      obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd⟩ :=
+      obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
+        hcrash'⟩ :=
         ih hsuccInvX (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [tickEv])
           hsuccInv hpc hlst' hpend'
       have heq : (lst ++ [tickEv]) ++ tail' = lst ++ tickEv :: tail' :=
         List.append_assoc lst [tickEv] tail'
       rw [heq, List.length_append, List.length_singleton] at hth'
       rw [heq] at hpendEnd
-      refine ⟨tickEv :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd⟩
+      rw [heq] at hsurv\'
+      have hsurv : threadSurvEvs (lst ++ tickEv :: tail') 0 =
+          threadSurvEvs lst 0 ++ ((i, .tick 0 d) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
+        have hsingle : threadSurvEvs [tickEv] 0 = [.tick 0 0] := by
+          rw [htickEvDef]
+          simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
+            Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true, ite_false, Bool.true_eq_false,
+            List.nil_append, List.cons_append, List.append_nil, Option.toList_some,
+            Option.toList_none, and_true, true_and]
+        have happend : threadSurvEvs (lst ++ [tickEv]) 0 =
+            threadSurvEvs lst 0 ++ [.tick 0 0] := by
+          rw [threadSurvEvs_append, hsingle]
+        have hhead : threadSurvEv 0 (.tick 0 d) = some (.tick 0 0) := by
+          simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true,
+            ite_false, Bool.true_eq_false, and_true, true_and]
+        rw [hsurv', happend, List.filterMap_cons, hhead]
+        simp only [Option.toList_some, List.append_assoc]
+      have hcrashCorr : ∀ e ∈ tickEv :: tail', e = .crash → ∃ p ∈ (i, .tick 0 d) :: evs, p.2 = .crash := by
+        intro e he hcrash
+        cases he with
+        | head =>
+          rw [htickEvDef] at hcrash
+          cases hcrash
+        | tail _ he =>
+          obtain ⟨p, hp, hp2⟩ := hcrash' e he hcrash
+          exact ⟨p, List.mem_cons_of_mem _ hp, hp2⟩
+      refine ⟨tickEv :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd, hsurv, hcrashCorr⟩
       · have hforms : ∀ e ∈ lst ++ tickEv :: tail', YEvForm e := by
           intro e he
           rcases List.mem_append.mp he with he | he
@@ -428,14 +518,46 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           subst he
           refine Or.inr (Or.inr (Or.inl ⟨h'.timingCell 0,
             h'.touch (cellFold (h'.timingCell 0) lst) p'.ins p'.touch, rfl⟩))
-      obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd⟩ :=
+      obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
+        hcrash'⟩ :=
         ih hsuccInvX (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [touchEv])
           hsuccInv hpc hlst' hpend'
       have heq : (lst ++ [touchEv]) ++ tail' = lst ++ touchEv :: tail' :=
         List.append_assoc lst [touchEv] tail'
       rw [heq, List.length_append, List.length_singleton] at hth'
       rw [heq] at hpendEnd
-      refine ⟨touchEv :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd⟩
+      rw [heq] at hsurv\'
+      have hsurv : threadSurvEvs (lst ++ touchEv :: tail') 0 =
+          threadSurvEvs lst 0 ++ ((i, .touch 0 pp.cell
+            (h.touch (x.uarchAt i pp.cell) pp.ins pp.touch)) :: evs).filterMap
+            (fun p => threadSurvEv 0 p.2) := by
+        have hsingle : threadSurvEvs [touchEv] 0 = [] := by
+          rw [htouchEvDef]
+          simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
+            Ev.ofHw, Ev.timing, ↓reduceIte, ite_true, ite_false, Bool.true_eq_false, and_false,
+            and_true, true_and, List.nil_append, List.append_nil, Option.toList_some,
+            Option.toList_none]
+        have happend : threadSurvEvs (lst ++ [touchEv]) 0 = threadSurvEvs lst 0 := by
+          rw [threadSurvEvs_append, hsingle]
+          simp only [List.append_nil]
+        have hhead : threadSurvEv 0 (.touch 0 pp.cell
+            (h.touch (x.uarchAt i pp.cell) pp.ins pp.touch)) = none := by
+          simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, ↓reduceIte, ite_true, ite_false,
+            Bool.true_eq_false, and_false, and_true, true_and]
+        rw [hsurv', happend, List.filterMap_cons, hhead]
+        simp only [Option.toList_none, List.append_nil]
+      have hcrashCorr : ∀ e ∈ touchEv :: tail', e = .crash →
+          ∃ p ∈ (i, .touch 0 pp.cell (h.touch (x.uarchAt i pp.cell) pp.ins pp.touch)) :: evs,
+            p.2 = .crash := by
+        intro e he hcrash
+        cases he with
+        | head =>
+          rw [htouchEvDef] at hcrash
+          cases hcrash
+        | tail _ he =>
+          obtain ⟨p, hp, hp2⟩ := hcrash' e he hcrash
+          exact ⟨p, List.mem_cons_of_mem _ hp, hp2⟩
+      refine ⟨touchEv :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd, hsurv, hcrashCorr⟩
       · have hforms : ∀ e ∈ lst ++ touchEv :: tail', YEvForm e := by
           intro e he
           rcases List.mem_append.mp he with he | he
@@ -501,14 +623,46 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           subst he
           refine Or.inr (Or.inr (Or.inl ⟨h'.timingCell 0,
             h'.touch (cellFold (h'.timingCell 0) lst) p'.ins p'.touch, rfl⟩))
-      obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd⟩ :=
+      obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
+        hcrash'⟩ :=
         ih hsuccInvX (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [touchEv])
           hsuccInv hpc hlst' hpend'
       have heq : (lst ++ [touchEv]) ++ tail' = lst ++ touchEv :: tail' :=
         List.append_assoc lst [touchEv] tail'
       rw [heq, List.length_append, List.length_singleton] at hth'
       rw [heq] at hpendEnd
-      refine ⟨touchEv :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd⟩
+      rw [heq] at hsurv\'
+      have hsurv : threadSurvEvs (lst ++ touchEv :: tail') 0 =
+          threadSurvEvs lst 0 ++ ((i, .touch 0 pp.cell
+            (h.touch (x.uarchAt i pp.cell) pp.ins pp.touch)) :: evs).filterMap
+            (fun p => threadSurvEv 0 p.2) := by
+        have hsingle : threadSurvEvs [touchEv] 0 = [] := by
+          rw [htouchEvDef]
+          simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
+            Ev.ofHw, Ev.timing, ↓reduceIte, ite_true, ite_false, Bool.true_eq_false, and_false,
+            and_true, true_and, List.nil_append, List.append_nil, Option.toList_some,
+            Option.toList_none]
+        have happend : threadSurvEvs (lst ++ [touchEv]) 0 = threadSurvEvs lst 0 := by
+          rw [threadSurvEvs_append, hsingle]
+          simp only [List.append_nil]
+        have hhead : threadSurvEv 0 (.touch 0 pp.cell
+            (h.touch (x.uarchAt i pp.cell) pp.ins pp.touch)) = none := by
+          simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, ↓reduceIte, ite_true, ite_false,
+            Bool.true_eq_false, and_false, and_true, true_and]
+        rw [hsurv', happend, List.filterMap_cons, hhead]
+        simp only [Option.toList_none, List.append_nil]
+      have hcrashCorr : ∀ e ∈ touchEv :: tail', e = .crash →
+          ∃ p ∈ (i, .touch 0 pp.cell (h.touch (x.uarchAt i pp.cell) pp.ins pp.touch)) :: evs,
+            p.2 = .crash := by
+        intro e he hcrash
+        cases he with
+        | head =>
+          rw [htouchEvDef] at hcrash
+          cases hcrash
+        | tail _ he =>
+          obtain ⟨p, hp, hp2⟩ := hcrash' e he hcrash
+          exact ⟨p, List.mem_cons_of_mem _ hp, hp2⟩
+      refine ⟨touchEv :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd, hsurv, hcrashCorr⟩
       · have hforms : ∀ e ∈ lst ++ touchEv :: tail', YEvForm e := by
           intro e he
           rcases List.mem_append.mp he with he | he
@@ -541,7 +695,18 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         | tail _ he => exact hforms' e he
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr hsub ih =>
     intro ht hev tu lst hu hpc hlst hpend
-    exact ih ht (fun p hp => hev p (List.mem_cons_of_mem _ hp)) tu lst hu hpc hlst hpend
+    obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
+      hcrash'⟩ :=
+      ih ht (fun p hp => hev p (List.mem_cons_of_mem _ hp)) tu lst hu hpc hlst hpend
+    refine ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd, ?_, ?_⟩
+    · have hhead : threadSurvEv 0 (.spec 0 pc n (h.timingCell dm) w sc ds) = none := by
+        simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, ↓reduceIte, ite_true, ite_false,
+          Bool.true_eq_false, and_false, and_true, true_and]
+      rw [hsurv', List.filterMap_cons, hhead]
+      simp only [Option.toList_none, List.append_nil]
+    · intro e he hcrash
+      obtain ⟨p, hp, hp2⟩ := hcrash' e he hcrash
+      exact ⟨p, List.mem_cons_of_mem _ hp, hp2⟩
   | @stop t i evs dm hown hins hdom htail =>
     intro ht _ _ _ _ _ _ _
     obtain (hpc | hpc) := bInv_pc ht
@@ -577,14 +742,39 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       · simp only [List.mem_singleton] at he
         subst he
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hmrecv.1, hmrecv.2⟩)))
-    obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd⟩ :=
+    obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
+      hcrash'⟩ :=
       ih ht (fun p hp => hev p (List.mem_cons_of_mem _ hp)) tu (lst ++ [.recv 0 m]) hu hpc
         hlst' hpend'
     have heq : (lst ++ [.recv 0 m]) ++ tail' = lst ++ .recv 0 m :: tail' :=
       List.append_assoc lst [.recv 0 m] tail'
     rw [heq, List.length_append, List.length_singleton] at hth'
     rw [heq] at hpendEnd
-    refine ⟨.recv 0 m :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd⟩
+    rw [heq] at hsurv\'
+    have hsurv : threadSurvEvs (lst ++ .recv 0 m :: tail') 0 =
+        threadSurvEvs lst 0 ++ ((i, .recv 0 m) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
+      have hsingle : threadSurvEvs [.recv 0 m] 0 = [.recv 0 m] := by
+        simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
+          Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true, ite_false, Bool.true_eq_false,
+          List.nil_append, List.cons_append, List.append_nil, Option.toList_some,
+          Option.toList_none, and_true, true_and]
+      have happend : threadSurvEvs (lst ++ [.recv 0 m]) 0 =
+          threadSurvEvs lst 0 ++ [.recv 0 m] := by
+        rw [threadSurvEvs_append, hsingle]
+      have hhead : threadSurvEv 0 (.recv 0 m) = some (.recv 0 m) := by
+        simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true,
+          ite_false, Bool.true_eq_false, and_true, true_and]
+      rw [hsurv', happend, List.filterMap_cons, hhead]
+      simp only [Option.toList_some, List.append_assoc]
+    have hcrashCorr : ∀ e ∈ .recv 0 m :: tail', e = .crash →
+        ∃ p ∈ (i, .recv 0 m) :: evs, p.2 = .crash := by
+      intro e he hcrash
+      cases he with
+      | head => cases hcrash
+      | tail _ he =>
+        obtain ⟨p, hp, hp2⟩ := hcrash' e he hcrash
+        exact ⟨p, List.mem_cons_of_mem _ hp, hp2⟩
+    refine ⟨.recv 0 m :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd, hsurv, hcrashCorr⟩
     · exact @Thread.answer (Execution.ofList (lst ++ .recv 0 m :: tail') (M0.initDom p0) none)
         (M0.code p0) h' 0 tu lst.length m (idxList (lst.length + 1) tail') hth'
     · intro e he
@@ -600,7 +790,8 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       · simp only [List.mem_singleton] at he
         subst he
         exact Or.inr (Or.inr (Or.inr (Or.inr rfl)))
-    obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd⟩ :=
+    obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
+      hcrash'⟩ :=
       ih (bInv_init 0) (fun p hp => hev p (List.mem_cons_of_mem _ hp))
         (TCtl.init (M0.code p0) 0) (lst ++ [.crash]) (bInv_init 0) rfl hlst'
         (Or.inl ⟨rfl, rfl⟩)
@@ -608,7 +799,31 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       List.append_assoc lst [.crash] tail'
     rw [heq, List.length_append, List.length_singleton] at hth'
     rw [heq] at hpendEnd
-    refine ⟨.crash :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd⟩
+    rw [heq] at hsurv\'
+    have hsurv : threadSurvEvs (lst ++ .crash :: tail') 0 =
+        threadSurvEvs lst 0 ++ ((i, .crash) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
+      have hsingle : threadSurvEvs [.crash] 0 = [] := by
+        simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
+          Ev.ofHw, Ev.timing, ↓reduceIte, ite_true, ite_false, Bool.true_eq_false, and_false,
+          and_true, true_and, List.nil_append, List.append_nil, Option.toList_some,
+          Option.toList_none]
+      have happend : threadSurvEvs (lst ++ [.crash]) 0 = threadSurvEvs lst 0 := by
+        rw [threadSurvEvs_append, hsingle]
+        simp only [List.append_nil]
+      have hhead : threadSurvEv 0 (.crash) = none := by
+        simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, ↓reduceIte, ite_true, ite_false,
+          Bool.true_eq_false, and_false, and_true, true_and, Bool.false_and, false_and]
+      rw [hsurv', happend, List.filterMap_cons, hhead]
+      simp only [Option.toList_none, List.append_nil]
+    have hcrashCorr : ∀ e ∈ .crash :: tail', e = .crash →
+        ∃ p ∈ (i, .crash) :: evs, p.2 = .crash := by
+      intro e he hcrash
+      cases he with
+      | head => exact ⟨(i, .crash), List.mem_cons_self, rfl⟩
+      | tail _ he =>
+        obtain ⟨p, hp, hp2⟩ := hcrash' e he hcrash
+        exact ⟨p, List.mem_cons_of_mem _ hp, hp2⟩
+    refine ⟨.crash :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd, hsurv, hcrashCorr⟩
     · exact @Thread.crash (Execution.ofList (lst ++ .crash :: tail') (M0.initDom p0) none)
         (M0.code p0) h' 0 tu lst.length (idxList (lst.length + 1) tail') hth'
     · intro e he
