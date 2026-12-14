@@ -98,37 +98,37 @@ theorem r286raceA_course : r286raceXA.CourseIn r286raceOutside 1 0 r286raceEsA :
         interval_cases j <;>
           simp only [r286raceA_event, r286raceEvsA, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
-            Option.some.injEq, reduceCtorEq] at hjev
+            Option.some.injEq, Ev.endCtx.injEq, reduceCtorEq] at hjev <;> omega
       · intro j hj _ hjev
         have hj12 : j < 12 := by omega
         interval_cases j <;>
           simp only [r286raceA_event, r286raceEvsA, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
-            Option.some.injEq, reduceCtorEq] at hjev
+            Option.some.injEq, Ev.endCtx.injEq, reduceCtorEq] at hjev <;> omega
       · intro j hj _ hjev
         have hj12 : j < 12 := by omega
         interval_cases j <;>
           simp only [r286raceA_event, r286raceEvsA, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
-            Option.some.injEq, reduceCtorEq] at hjev
+            Option.some.injEq, Ev.endCtx.injEq, reduceCtorEq] at hjev <;> omega
       · intro j hj _ hjev
         have hj12 : j < 12 := by omega
         interval_cases j <;>
           simp only [r286raceA_event, r286raceEvsA, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
-            Option.some.injEq, reduceCtorEq] at hjev
+            Option.some.injEq, Ev.endCtx.injEq, reduceCtorEq] at hjev <;> omega
       · intro j hj _ hjev
         have hj12 : j < 12 := by omega
         interval_cases j <;>
           simp only [r286raceA_event, r286raceEvsA, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
-            Option.some.injEq, reduceCtorEq] at hjev
+            Option.some.injEq, Ev.endCtx.injEq, reduceCtorEq] at hjev <;> omega
       · intro j hj _ hjev
         have hj12 : j < 12 := by omega
         interval_cases j <;>
           simp only [r286raceA_event, r286raceEvsA, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
-            Option.some.injEq, reduceCtorEq] at hjev
+            Option.some.injEq, Ev.endCtx.injEq, reduceCtorEq] at hjev <;> omega
     · intro hIn
       obtain ⟨⟨e, hev, hctx, -, -, -⟩, -⟩ := hIn
       rcases hctx with h1 | ⟨h2, -⟩
@@ -140,7 +140,8 @@ theorem r286raceA_course : r286raceXA.CourseIn r286raceOutside 1 0 r286raceEsA :
             simp only [Ev.ctx] at h1 <;>
             first
               | omega
-              | (simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)
+              | (simp only [List.mem_cons, List.not_mem_nil, or_false];
+               repeat (first | exact rfl | apply Or.inr))
         · have hnone : r286raceEvsA[i]? = none :=
             List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
           rw [r286raceA_event, hnone] at hev
@@ -168,25 +169,25 @@ theorem r286raceB_course : r286raceXB.CourseIn r286raceOutside 1 0 r286raceEsB :
         interval_cases j <;>
           simp only [r286raceB_event, r286raceEvsB, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
-            Option.some.injEq, reduceCtorEq] at hjev
+            Option.some.injEq, Ev.endCtx.injEq, reduceCtorEq] at hjev <;> omega
       · intro j hj _ hjev
         have hj12 : j < 10 := by omega
         interval_cases j <;>
           simp only [r286raceB_event, r286raceEvsB, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
-            Option.some.injEq, reduceCtorEq] at hjev
+            Option.some.injEq, Ev.endCtx.injEq, reduceCtorEq] at hjev <;> omega
       · intro j hj _ hjev
         have hj12 : j < 10 := by omega
         interval_cases j <;>
           simp only [r286raceB_event, r286raceEvsB, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
-            Option.some.injEq, reduceCtorEq] at hjev
+            Option.some.injEq, Ev.endCtx.injEq, reduceCtorEq] at hjev <;> omega
       · intro j hj _ hjev
         have hj12 : j < 10 := by omega
         interval_cases j <;>
           simp only [r286raceB_event, r286raceEvsB, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
-            Option.some.injEq, reduceCtorEq] at hjev
+            Option.some.injEq, Ev.endCtx.injEq, reduceCtorEq] at hjev <;> omega
     · intro hIn
       obtain ⟨⟨e, hev, hctx, -, -, -⟩, -⟩ := hIn
       rcases hctx with h1 | ⟨h2, -⟩
@@ -198,7 +199,8 @@ theorem r286raceB_course : r286raceXB.CourseIn r286raceOutside 1 0 r286raceEsB :
             simp only [Ev.ctx] at h1 <;>
             first
               | omega
-              | (simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)
+              | (simp only [List.mem_cons, List.not_mem_nil, or_false];
+               repeat (first | exact rfl | apply Or.inr))
         · have hnone : r286raceEvsB[i]? = none :=
             List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
           rw [r286raceB_event, hnone] at hev
