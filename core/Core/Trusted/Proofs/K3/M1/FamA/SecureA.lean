@@ -31,7 +31,7 @@ theorem F1PairTrace.trace_right {ψ φ : Msg → Msg} {code : Code} {decl : Decl
     (hp : F1PairTrace ψ φ code decl h K u v tr tr') : Trace (CStep code decl h) v tr' := by
   induction hp with
   | nil => exact Trace.nil _
-  | cons _ _ hs' _ _ ih => exact Trace.cons hs' ih
+  | cons _ _ hs' _ _ _ ih => exact Trace.cons hs' ih
 
 /-- The left trace of a paired trace is a trace. -/
 theorem F1PairTrace.trace_left {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : Hw} {K : Nat}
@@ -39,7 +39,7 @@ theorem F1PairTrace.trace_left {ψ φ : Msg → Msg} {code : Code} {decl : Decl}
     (hp : F1PairTrace ψ φ code decl h K u v tr tr') : Trace (CStep code decl h) u tr := by
   induction hp with
   | nil => exact Trace.nil _
-  | cons _ hs _ _ _ ih => exact Trace.cons hs ih
+  | cons _ hs _ _ _ _ ih => exact Trace.cons hs ih
 
 /-- The noise of paired traces agrees: zeroing changes no transient, noise or glitch
     label, and receipts are not noise. -/
@@ -49,7 +49,7 @@ theorem f1_noiseOf_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : H
   induction hp with
   | nil => rfl
   | cons _ _ _ he _ _ ih =>
-    rename_i e1 e1' w1 w1' tr1 tr1'
+    next u1 v1 e1 _ w1 _ _ _ _ _ _ _ _ _ _ =>
     simp only [noiseOf, List.filterMap_cons, he, ih]
     cases e1 with
     | none => rfl
@@ -71,16 +71,12 @@ theorem f1_sharedSeen_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h 
     induction hp with
     | nil => rfl
     | cons hp0 _ _ _ _ _ ih =>
-      rename_i e1 e1' w1 w1' tr1 tr1'
       simp only [List.map_cons, ih]
-      congr 1
-      have h1 : sharedView h w1'.2 = sharedView h w1.2 := by
-        funext cell
+      apply Prod.ext
+      · funext cell
         simp only [sharedView, hp0.2.2.2.1]
-      have h2 : h.wall w1'.2.wallTimeline = h.wall w1.2.wallTimeline := by
-        congr 1
+      · congr 1
         simp only [CSys.wallTimeline, hp0.2.2.2.2.1]
-      exact Prod.ext h1 h2
   simp only [sharedSeen, hmap]
 
 /-- The last state of a history is its end state. -/
@@ -95,6 +91,11 @@ theorem f1_lastState_endState (u : CSys) :
     | cons c tr =>
       have h1 : lastState u (b :: c :: tr) = lastState b.2 (c :: tr) := by
         simp only [lastState, List.getLast?_cons_cons]
+        cases hgl : (c :: tr).getLast? with
+        | none =>
+          have hnil : (c :: tr) = [] := List.getLast?_eq_none_iff.mp hgl
+          cases hnil
+        | some x => simp only [hgl, Option.map_some, Option.getD_some]
       rw [h1, ih]
       rfl
 
@@ -165,9 +166,9 @@ theorem f1_enabledChanges_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl}
       apply propext
       constructor
       · intro h1
-        exact (f1_enabled_iff_zero hF hc hpair.2).mpr ((f1_enabled_iff_zero hF hc hpair.1).mp h1)
+        exact (f1_enabled_iff_zero hF hc hpair.2.1).mpr ((f1_enabled_iff_zero hF hc hpair.1).mp h1)
       · intro h1
-        exact (f1_enabled_iff_zero hF hc hpair.1).mpr ((f1_enabled_iff_zero hF hc hpair.2).mp h1)
+        exact (f1_enabled_iff_zero hF hc hpair.1).mpr ((f1_enabled_iff_zero hF hc hpair.2.1).mp h1)
     · simp only [obsTimeA, CSys.wallTimeline, hpair.2.2.2.2.1]
   simp only [enabledChanges, hseen]
 
@@ -176,14 +177,14 @@ theorem F1PairTrace.emitted_allowed {ψ φ : Msg → Msg} {code : Code} {decl : 
     (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false)
     {u v : CSys} {tr tr' : List (Option CEv × CSys)}
     (hp : F1PairTrace ψ φ code decl h K u v tr tr') :
-    ∀ st ∈ emitted CEv.emit tr, F1Allowed decl Ls st := by
+    ∀ st ∈ emitted CEv.emit (tr.map Prod.fst), F1Allowed decl Ls st := by
   induction hp with
   | nil =>
     intro st hst
     cases hst
   | cons hp0 hs _ _ _ _ ih =>
     intro st hst
-    simp only [emitted, List.flatMap_cons, List.mem_append] at hst
+    simp only [emitted, List.map_cons, List.flatMap_cons, List.mem_append] at hst
     rcases hst with hst | hst
     · exact f1_allowed_emit (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1 st hst
     · exact ih st hst
