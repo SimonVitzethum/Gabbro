@@ -274,7 +274,7 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     · simp only [List.filter_nil]
     · simp only [List.getElem?_cons_zero, Option.bind_some, S.SEv.thread, S.lastS,
         List.take_zero, List.getLast?_nil, Option.map_none, Option.getD_none, ht0,
-        thread_start_facts.2.2.2.2, hctx,
+        ht0def, thread_start_facts.2.2.2.2, hctx,
         show ((some (0 : Nat)) == some 0) = true from rfl]
   have hbefore : S.beforeHwS [(some (S.SEv.exec 0 0), S.SState.start S.genericOs)] =
       [(some (S.SEv.exec 0 0), S.SState.start S.genericOs)] := rfl
@@ -282,7 +282,9 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (fun h => (S.stepsOfS (M.simage (rText [.expected 0 0])) S.genericOs 0
         (S.beforeHwS h) : ℚ)) 1 = 1 := by
     simp only [S.expS, Ref.expOfG, hdrawA, hAdef, List.nil_append, hbefore, hsteps,
-      Nat.cast_one]
+      Nat.cast_one,
+      show S.drawS (M.simage (rText [.expected 0 0]))
+        (some (S.SEv.exec 0 0), S.SState.start S.genericOs) = none from rfl]
   rw [hexp1] at hle
   have hleNat : (1 : Nat) ≤ 0 := by exact_mod_cast hle
   omega
