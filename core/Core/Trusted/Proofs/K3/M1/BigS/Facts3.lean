@@ -387,6 +387,7 @@ theorem bigTemplate_facts {x : S.SInstr × Option S.SOp} (hx : x ∈ bigTemplate
   have lPairFail : bigPairFail.length = 1 := rfl
   have lMacMem : bigMacMem.length = 4 := rfl
   have lMacFail : bigMacFail.length = 2 := rfl
+  have lNil : ([] : List (S.SInstr × Option S.SOp)).length = 0 := rfl
   simp only [bigTemplate, bigSegList, List.flatten_cons, List.mem_append, or_assoc] at hx
   rcases hx with hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx |
     hx | hx | hx | hx | hx | hx | hx | hx | hx
@@ -405,137 +406,137 @@ theorem bigTemplate_facts {x : S.SInstr × Option S.SOp} (hx : x ∈ bigTemplate
   · exact ⟨(bigAllocFreeSegT_facts hx).1, fun t ht => by
       have h := (bigAllocFreeSegT_facts hx).2.1 t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffAllocFree1, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, List.length_nil] <;> omega,
     fun cc t ht => by
       have h := (bigAllocFreeSegT_facts hx).2.2 cc t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffAllocFree1, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, List.length_nil] <;> omega⟩
   · exact ⟨(bigAllocFailSegT_facts hx).1, fun t ht => ((bigAllocFailSegT_facts hx).2.1 t ht).elim,
       fun cc t ht => ((bigAllocFailSegT_facts hx).2.2 cc t ht).elim⟩
   · exact ⟨(bigAccessSegT_facts hx).1, fun t ht => by
       have h := (bigAccessSegT_facts hx).2.1 t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffAccess, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigAccessMem, bigAccessFail, List.length_cons,
         List.length_nil] <;> omega,
     fun cc t ht => by
       have h := (bigAccessSegT_facts hx).2.2 cc t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffAccess, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigAccessMem, List.length_cons, List.length_nil] <;>
         omega⟩
   · exact ⟨(bigSwapSegT_facts hx).1, fun t ht => by
       have h := (bigSwapSegT_facts hx).2.1 t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffSwap, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigSwapMem, bigSwapFail, List.length_cons,
         List.length_nil] <;> omega,
     fun cc t ht => by
       have h := (bigSwapSegT_facts hx).2.2 cc t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffSwap, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigSwapMem, List.length_cons, List.length_nil] <;>
         omega⟩
   · exact ⟨(bigAllocFreeSegT_facts hx).1, fun t ht => by
       have h := (bigAllocFreeSegT_facts hx).2.1 t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffAllocFree2, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, List.length_nil] <;> omega,
     fun cc t ht => by
       have h := (bigAllocFreeSegT_facts hx).2.2 cc t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffAllocFree2, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, List.length_nil] <;> omega⟩
   · exact ⟨(bigQuarantineSegT_facts hx).1, fun t ht => by
       have h := (bigQuarantineSegT_facts hx).2.1 t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffQuarantine, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigPairStore, bigPairFail, List.length_cons,
         List.length_nil] <;> omega,
     fun cc t ht => by
       have h := (bigQuarantineSegT_facts hx).2.2 cc t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffQuarantine, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigPairStore, List.length_cons, List.length_nil] <;>
         omega⟩
   · exact ⟨(bigEraseSegT_facts hx).1, fun t ht => by
       have h := (bigEraseSegT_facts hx).2.1 t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffErase, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigPairStore, bigPairFail, List.length_cons,
         List.length_nil] <;> omega,
     fun cc t ht => by
       have h := (bigEraseSegT_facts hx).2.2 cc t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffErase, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigPairStore, List.length_cons, List.length_nil] <;>
         omega⟩
   · exact ⟨(bigPersistSegT_facts hx).1, fun t ht => by
       have h := (bigPersistSegT_facts hx).2.1 t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffPersist, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigPairFail, List.length_cons, List.length_nil] <;>
         omega,
     fun cc t ht => by
       have h := (bigPersistSegT_facts hx).2.2 cc t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffPersist, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false] <;> omega⟩
   · exact ⟨(bigProtectSegT_facts hx).1, fun t ht => by
       have h := (bigProtectSegT_facts hx).2.1 t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffProtect, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigPairStore, bigPairFail, List.length_cons,
         List.length_nil] <;> omega,
     fun cc t ht => by
       have h := (bigProtectSegT_facts hx).2.2 cc t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffProtect, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigPairStore, List.length_cons, List.length_nil] <;>
         omega⟩
   · exact ⟨(bigRevokeSegT_facts hx).1, fun t ht => by
       have h := (bigRevokeSegT_facts hx).2.1 t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffRevoke, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigPairStore, bigPairFail, List.length_cons,
         List.length_nil] <;> omega,
     fun cc t ht => by
       have h := (bigRevokeSegT_facts hx).2.2 cc t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffRevoke, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigPairStore, List.length_cons, List.length_nil] <;>
         omega⟩
   · exact ⟨(bigGrantSegT_facts hx).1, fun t ht => by
       have h := (bigGrantSegT_facts hx).2.1 t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffGrant, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false] <;> omega,
     fun cc t ht => by
       have h := (bigGrantSegT_facts hx).2.2 cc t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffGrant, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false] <;> omega⟩
   · exact ⟨(bigShareSegT_facts hx).1, fun t ht => by
       have h := (bigShareSegT_facts hx).2.1 t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffShare, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false] <;> omega,
     fun cc t ht => by
       have h := (bigShareSegT_facts hx).2.2 cc t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffShare, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false] <;> omega⟩
   · exact ⟨(bigCtEqSegT_facts hx).1, fun t ht => by
       have h := (bigCtEqSegT_facts hx).2.1 t ht
       rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;>
-        simp only [bigJumpTargets, bigOffCtEq, List.mem_cons, List.mem_singleton,
+        simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
           List.not_mem_nil, or_false] <;> omega,
     fun cc t ht => by
       have h := (bigCtEqSegT_facts hx).2.2 cc t ht
       rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;>
-        simp only [bigJumpTargets, bigOffCtEq, List.mem_cons, List.mem_singleton,
+        simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
           List.not_mem_nil, or_false] <;> omega⟩
   · exact ⟨(bigReleasedSegT_facts hx).1,
       fun t ht => ((bigReleasedSegT_facts hx).2.1 t ht).elim,
@@ -545,13 +546,13 @@ theorem bigTemplate_facts {x : S.SInstr × Option S.SOp} (hx : x ∈ bigTemplate
   · exact ⟨(bigMacSegT_facts hx).1, fun t ht => by
       have h := (bigMacSegT_facts hx).2.1 t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffMac, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigMacMem, bigMacFail, List.length_cons,
         List.length_nil] <;> omega,
     fun cc t ht => by
       have h := (bigMacSegT_facts hx).2.2 cc t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffMac, List.mem_cons, List.mem_singleton,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton,
         List.not_mem_nil, or_false, bigMacMem, List.length_cons, List.length_nil] <;>
         omega⟩
   · exact ⟨(bigFenceSegT_facts hx).1, fun t ht => ((bigFenceSegT_facts hx).2.1 t ht).elim,
