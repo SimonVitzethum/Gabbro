@@ -314,6 +314,7 @@ public import Core.Trusted.Proofs.K3.M1.RefS.Heads
 public import Core.Trusted.Proofs.K3.M1.RefS.RunsA1
 public import Core.Trusted.Proofs.K3.M1.RefS.RunsA2
 public import Core.Trusted.Proofs.K3.M1.RefS.RunsA3
+public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
