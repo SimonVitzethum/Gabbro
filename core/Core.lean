@@ -324,6 +324,10 @@ public import Core.Trusted.Proofs.K3.M1.ProbA.EndsBoundStep
 public import Core.Trusted.Proofs.K3.M1.ProbA.EndsBoundDraw
 public import Core.Trusted.Proofs.K3.M1.ProbA.EndsBound
 public import Core.Trusted.Proofs.K3.M1.ProbA.TermInv
+public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermActA
+public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermActB
+public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermActC
+public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermClass
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
