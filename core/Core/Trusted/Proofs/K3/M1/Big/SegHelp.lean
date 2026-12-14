@@ -106,7 +106,7 @@ theorem atJoin_ctl_subset {l : Ctl} {code : Code} {e : Nat × Nat}
 /-- Preservation by a set-shaped silent instruction (`const`, `arith`, `hash`,
     `msgPayload`): the control is `l0.set rn val lb` advanced by one, the reference state
     only ticks, and the phase bundle at the new state is supplied by the segment lemma. -/
-theorem inv_setStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d cell w : Nat}
+theorem inv_setStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d w : Nat}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin (M.code p_big))
     (hlb : lb = 0) (hpcge : (u.ctl 0).pc ≤ ((l0.set rn val lb).next).pc)
     (hphase : PBigPhase ⟨Step.apply u.ref (.tick c d rd),
@@ -185,7 +185,7 @@ theorem inv_setStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d
 
 /-- Preservation by a branch: the control opens a branch label and jumps, the reference
     state only ticks, and the phase bundle at the new state is supplied by the caller. -/
-theorem inv_branch {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d cell w : Nat}
+theorem inv_branch {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : Nat}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin (M.code p_big))
     (hpcge : (u.ctl 0).pc ≤ t)
     (hphase : PBigPhase ⟨Step.apply u.ref (.tick c d rd), upd u.ctl c (l0.branched rn t),
