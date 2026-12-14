@@ -13,7 +13,7 @@ open Gabbro.Core.Ref
   the classification at `p_preempt` (assignment K3-W6), factored out of `cstep_pm_class`.
 -/
 
-"/-- The acting steps of context `2` at `p_preempt` (its send at `8` and jump at `9`) keep
+/-- The acting steps of context `2` at `p_preempt` (its send at `8` and jump at `9`) keep
     the invariant, are classified, and emit allowed steps. -/
 theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option Step} {l : Ctl}
     (hinstr : (elaborateText p_preempt).instr (u.ctl 2).pc = some i)
@@ -83,14 +83,15 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
       pmRegs_next2 hu'⟩, ?_, ?_⟩
     · rwa [hpc0eq]
     · intro h
-      rwa [hpc0eq] at h
+      exact hstF (hpc0eq ▸ h)
     · intro h
-      rwa [hpc0eq] at h
+      exact hendT (hpc0eq ▸ h)
     · intro h
-      rwa [hpc0eq] at h
+      exact hendF (hpc0eq ▸ h)
     · intro h
-      rwa [hpc0eq] at h
-    · rwa [hpc0eq]
+      exact hstT (hpc0eq ▸ h)
+    · rw [hpc0eq]
+      exact hend0d
     · exact Or.inr hvpc
     · intro c hc
       have hc2 : c ≠ 2 := hc.2
@@ -113,7 +114,7 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
           (.send 0 0 0 0 false none)), by
         rw [hregA2, hlabA2, hrelA2, hctlLabA2]
         simp only [authMsg, visibleTo, Instr.readsArrival, Bool.false_and, ↓reduceIte,
-          joinLabel_zero_zero, Bool.false_eq_true, ite_false], hpc⟩))))))
+          joinLabel_zero_zero, Bool.false_eq_true, ite_false], hpc⟩)))))))
   · -- jump at 9 for context 2
     cases hexec
     have hvpc : (upd u.ctl 2 ({ ((u.ctl 2).atJoin (elaborateText p_preempt))
@@ -126,14 +127,15 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
       pmRegs_jump2 hu'⟩, ?_, ?_⟩
     · rwa [hpc0eq]
     · intro h
-      rwa [hpc0eq] at h
+      exact hstF (hpc0eq ▸ h)
     · intro h
-      rwa [hpc0eq] at h
+      exact hendT (hpc0eq ▸ h)
     · intro h
-      rwa [hpc0eq] at h
+      exact hendF (hpc0eq ▸ h)
     · intro h
-      rwa [hpc0eq] at h
-    · rwa [hpc0eq]
+      exact hstT (hpc0eq ▸ h)
+    · rw [hpc0eq]
+      exact hend0d
     · exact Or.inl hvpc
     · intro c hc
       have hc2 : c ≠ 2 := hc.2
