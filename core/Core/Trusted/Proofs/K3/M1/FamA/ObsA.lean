@@ -92,10 +92,10 @@ theorem f1_filter_congr {α : Type} {p q : α → Prop} [DecidablePred p] [Decid
   | nil => rfl
   | cons a l ih =>
     by_cases ha : p a
-    · simp only [List.filter_cons, if_pos ha, if_pos ((h a List.mem_cons_self).mp ha),
+    · simp only [List.filter_cons, ha, (h a List.mem_cons_self).mp ha, decide_true,
         ih (fun b hb => h b (List.mem_cons_of_mem _ hb))]
     · have hqa : ¬ q a := fun hq => ha ((h a List.mem_cons_self).mpr hq)
-      simp only [List.filter_cons, if_neg ha, if_neg hqa,
+      simp only [List.filter_cons, ha, hqa, decide_false,
         ih (fun b hb => h b (List.mem_cons_of_mem _ hb))]
 
 /-- Flat-map congruence on a list. -/
@@ -169,14 +169,12 @@ theorem f1_ofList_corr {φ : Msg → Msg} {evs evs' : List Ev} {dom : Ctx → Na
       show (evs[i]?).elim 0 Ev.ctx = (evs'[i]?).elim 0 Ev.ctx
       rw [hnone, hnone']
   · intro i a a' ha ha'
-    exact F1EvCorrList.getElem_corr h i ha |>.elim fun b hb => by
-      obtain ⟨hb2, hcorr⟩ := hb
-      rw [ha] at hb2
-      simp only [Option.some.injEq] at hb2
-      subst hb2
-      rw [ha'] at hb2
-      cases hb2
-      exact hcorr
+    obtain ⟨b, hb, hcorr⟩ := F1EvCorrList.getElem_corr h i ha
+    have ha2 : evs'[i]? = some a' := ha'
+    rw [hb] at ha2
+    simp only [Option.some.injEq] at ha2
+    subst ha2
+    exact hcorr
 
 /-- Corresponding executions show the same wall time at every event. -/
 theorem f1_wallAt_corr {x y : Execution} (hsize : x.size = y.size)
@@ -263,33 +261,31 @@ theorem f1_obs_corr {φ : Msg → Msg} {ℓ : Nat}
         · simp only [Execution.obsOf]
         · simp only [Execution.obsOf]
         · simp only [Execution.obsOf]
-    have hview : x.viewOf outside level ℓ i = y.viewOf outside level ℓ i := by
-      rw [ha, ha']
-      rcases hcorr with ⟨c, m, rfl, rfl⟩ | ⟨rfl, hnot⟩
-      · simp only [Execution.viewOf]
-      · rcases hform with ⟨c0, m0, ch, rel, aa, rfl⟩ | ⟨c0, d0, rd, rfl⟩ | ⟨c0, cell, w, rfl⟩ |
+    have hview : x.viewOf outside level ℓ i = none ∧ y.viewOf outside level ℓ i = none := by
+      have hvn : ∀ {z : Execution} {a0 : Ev}, z.event i = some a0 → F1EvForm2 a0 →
+          z.viewOf outside level ℓ i = none := by
+        intro z a0 hz0 hform0
+        rw [hz0]
+        rcases hform0 with ⟨c0, m0, ch, rel, aa, rfl⟩ | ⟨c0, d0, rd, rfl⟩ | ⟨c0, cell, w, rfl⟩ |
           ⟨c0, m0, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
-          ⟨l, v, rfl⟩ | ⟨c0, pc, r0, v0, cap, rfl⟩
-        · simp only [Execution.viewOf]
-        · simp only [Execution.viewOf]
-        · simp only [Execution.viewOf]
-        · exact ((hnot c0 ⟨m0.qid, m0.label, m0.payload⟩) rfl).elim
-        · simp only [Execution.viewOf]
-        · simp only [Execution.viewOf]
-        · simp only [Execution.viewOf]
-        · simp only [Execution.viewOf]
-        · simp only [Execution.viewOf]
-        · simp only [Execution.viewOf]
+          ⟨l, v, rfl⟩ | ⟨c0, pc, r0, v0, cap, rfl⟩ <;> simp only [Execution.viewOf]
+      refine ⟨hvn ha hform, hvn ha' ?_⟩
+      rcases hcorr with ⟨c0, m0, rfl, rfl⟩ | ⟨rfl, -⟩
+      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c0, _, rfl⟩)))
+      · rwa [ha] at hform
     have hinput : x.inputOf outside ℓ i (x.event i) = y.inputOf outside ℓ i (y.event i) := by
       rw [ha, ha']
       rcases hcorr with ⟨c, m, rfl, rfl⟩ | ⟨rfl, hnot⟩
       · by_cases hfl : Flows m.label ℓ
-        · simp only [Execution.inputOf, AB.toMessage, hfl, ↓reduceIte, hφflows m hfl, hφqid,
-            hφlabel]
+        · have e1 : (AB.toMessage (φ m)).payload = m.payload := hφflows m hfl
+          have e2 : (AB.toMessage (φ m)).qid = m.qid := hφqid m
+          have e3 : (AB.toMessage (φ m)).label = m.label := hφlabel m
+          simp only [Execution.inputOf, AB.toMessage, if_pos hfl, e1, e2, e3]
         · have hfl' : ¬ Flows (φ m).label ℓ := by
             rw [hφlabel]
             exact hfl
-          simp only [Execution.inputOf, AB.toMessage, hφlabel, if_neg hfl, if_neg hfl']
+          simp only [Execution.inputOf, AB.toMessage, hφlabel]
+          rw [if_neg hfl]
       · rcases hform with ⟨c0, m0, ch, rel, aa, rfl⟩ | ⟨c0, d0, rd, rfl⟩ | ⟨c0, cell, w, rfl⟩ |
           ⟨c0, m0, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨l, v, rfl⟩ | ⟨c0, pc, r0, v0, cap, rfl⟩
@@ -303,7 +299,7 @@ theorem f1_obs_corr {φ : Msg → Msg} {ℓ : Nat}
         · simp only [Execution.inputOf]
         · simp only [Execution.inputOf]
         · simp only [Execution.inputOf]
-    exact ⟨by rw [hobs, hview, hwall i], by rw [hinput, hwall i]⟩
+    exact ⟨by rw [hobs, hview.1, hview.2, hwall i], by rw [hinput, hwall i]⟩
   constructor
   · simp only [Execution.lowOutputs, hsize]
     exact f1_flatMap_congr (fun i hi => (hper i (List.mem_range.mp hi)).1)
@@ -314,7 +310,7 @@ theorem f1_obs_corr {φ : Msg → Msg} {ℓ : Nat}
     `ℓ`, given it holds no access event. -/
 theorem f1_secretsZero_corr {ℓ : Nat} {evs evs' : List Ev} {dom : Ctx → Nat}
     {dur : Option (Nat × Nat)} (h : F1EvCorrList (F1ZeroMsg ℓ) evs evs')
-    (hacc : ∀ (i : Nat) (hh : ℕ) (e : Event) (a : Option Msg) (d : Nat),
+    (hacc : ∀ (i : Nat) (hh : Handle) (e : Event) (a : Option Msg) (d : Nat),
       (Execution.ofList evs' dom dur).event i ≠ some (.access hh e a d))
     (outside : Ctx → Bool) :
     (Execution.ofList evs' dom dur).SecretsZero outside ℓ := by
