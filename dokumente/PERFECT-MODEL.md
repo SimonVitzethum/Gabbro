@@ -637,7 +637,10 @@ of the compiler and the image.
   access, a durability event); `I` takes the whole unit at that point, its linearisation point. The order of
   source effects (internal effects included) is pinned by the `Impl` rules and preserved by the derivation; where
   mapping a whole unit at one point would reverse a recorded effect against another context's effect, the unit is
-  split there. Every unit has PROVED mover obligations (§3.6). A stretch with several visible points, or without
+  split there. In the built form this is `IRun.split`: a beginning segment of the unit, units and environment
+  steps of other contexts while this context is suspended and takes no step, then the completing segment; the
+  counted visible steps of both segments are at most one and the completing segment ends at a unit end. Nothing
+  is reordered across a split, so `equiv` compares timing state in full. Every unit has PROVED mover obligations (§3.6). A stretch with several visible points, or without
   those obligations, is several units. An answer arriving while an instruction of the context is open — after its
   effect, or after its tick for a silent instruction, and before its touch — may stand inside that context's unit:
   it is shown, it is not the unit's visible step, and the running instruction cannot read it (its reading point has
@@ -761,7 +764,9 @@ primitives, are checked against both.
 
 **3.6 Refinement `Sim`.** `Sim` is proved by reduction. Mover obligations of every unit: its steps before the
 linearisation point are right movers and its steps after it left movers against every step of every other context
-and of every handler; the steps after the linearisation point never block and have no visible effect. Then every
+and of every handler, except at a split (§3.4): a private step that changes only its domain's timing cell need
+not commute with a foreign visible step on a shared cell; there the unit is split instead of moved. Every other
+shared effect of a private step is absent by visibility; the steps after the linearisation point never block and have no visible effect. Then every
 `Impl` run without error steps is equivalent to a run that executes whole units — an `I` run. A run that ends inside
 a unit (stuck, an unfair hardware delay, a crash) maps to the ideal run with that unit taken
 when its linearisation point has passed and without it otherwise. A new surface form adds only its translation; a new base construct adds its rule, its error steps, its unit
