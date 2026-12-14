@@ -110,19 +110,6 @@ theorem filterMap_session {α : Type} {ds : List DeclLine}
     simp only [List.filterMap_cons, hf, Option.toList_none, List.nil_append]
     exact ih (fun d hd => h d (List.mem_cons_of_mem _ hd))
 
-/-- The elaboration of an ask-once body line under numeric operands is its numeric
-    instruction, under every register-name allocation. -/
-theorem elaborateStmt_inout {names : List (List Char)} {s : Stmt} {base : Nat}
-    (hs : s = .ask (.num 0) ∨ s = .take (.num 1) (.num 0) ∨
-      s = .msgPayload (.num 2) (.num 1) ∨ s = .send (.num 0) (.num 2) 0 0 false none ∨
-      s = .jump (base + 1)) :
-    elaborateStmt names s = .ask 0 ∨ elaborateStmt names s = .take 1 0 ∨
-      elaborateStmt names s = .msgPayload 2 1 ∨
-      elaborateStmt names s = .send 0 2 0 0 false none ∨
-      elaborateStmt names s = .jump (base + 1) := by
-  rcases hs with rfl | rfl | rfl | rfl | rfl <;>
-    simp only [elaborateStmt, elaborateOperand]
-
 /-- No instruction of an ask-once text stands at or above `ds.length + 5`, and every
     instruction there is one of the five body forms (the `instrCases` field). -/
 theorem inout_elaborate_instr_cases {ds : List DeclLine}
@@ -142,9 +129,12 @@ theorem inout_elaborate_instr_cases {ds : List DeclLine}
   by_cases habove : ds.length + 5 ≤ pc
   · have hnone : (elaborateText (printTextOf ds (inoutBody ds.length))).instr pc = none := by
       have hplaced := placed_printTextOf (ds := ds) (ss := inoutBody ds.length) hok hne
-      simp only [elaborateText, hplaced, hlen]
-      rw [List.getElem?_eq_none_iff.mpr (by simp only [List.length_map, List.length_range];
-        omega)]
+      have hplen : (placed (printTextOf ds (inoutBody ds.length))).length =
+          ds.length + 5 := by
+        rw [hplaced]
+        simp only [List.length_map, List.length_range, hlen]
+      simp only [elaborateText]
+      rw [List.getElem?_eq_none_iff.mpr (by omega)]
       rfl
     rw [hnone] at hi
     cases hi
@@ -180,9 +170,13 @@ theorem inout_elaborate_instr_none_above {ds : List DeclLine}
   have hne : ds.length + (inoutBody ds.length).length ≠ 0 := by
     simp only [inoutBody, List.length_cons, List.length_nil]; omega
   have hplaced := placed_printTextOf (ds := ds) (ss := inoutBody ds.length) hok hne
-  simp only [elaborateText, hplaced, inoutBody, List.length_cons, List.length_nil]
-  rw [List.getElem?_eq_none_iff.mpr (by
-    simp only [List.length_map, List.length_range]; omega)]
+  have hplen : (placed (printTextOf ds (inoutBody ds.length))).length =
+      ds.length + 5 := by
+    rw [hplaced]
+    simp only [List.length_map, List.length_range, inoutBody, List.length_cons,
+      List.length_nil]
+  simp only [elaborateText]
+  rw [List.getElem?_eq_none_iff.mpr (by omega)]
   rfl
 
 /-- The device list of an ask-once text over session lines only is empty. -/
@@ -197,7 +191,7 @@ theorem devicesOfText_inout {ds : List DeclLine}
   have hf : ds.filterMap (fun d => match d with
       | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none) = [] :=
     filterMap_session hsess _ (fun ch q side ts => rfl)
-  simp only [hf]
+  rw [hf]
 
 /-- The rows of an ask-once text over session lines only are rows `7` and `3`, under any
     model elaborating by `elaborateText`: no instruction selects another row, the host
@@ -255,6 +249,7 @@ theorem rowsOf_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
     exact foldl_session hsess _ (fun a ch q side ts => rfl) none
   simp only [CodeModel.rowsOf, hrowstext, hno, hnoct, hblind, hfaults, Bool.false_eq_true,
     ↓reduceIte, List.nil_append, List.append_nil]
+  rfl
 
 /-- Rows `7` and `3` hold only of fault-free hardware, at an ask-once text. -/
 theorem rowsHold_inout_faultfree {M : CodeModel} (hE : M.elaborate = elaborateText)
@@ -288,7 +283,11 @@ theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hf : ds.filterMap (fun d => match d with
         | .entry c l => some (c, l) | _ => none) = [] :=
       filterMap_session hsess _ (fun ch q side ts => rfl)
-    simp only [hf, List.find?_nil]
+    have h2 : (ds.filterMap (fun d => match d with
+        | .entry c l => some (c, l) | _ => none)).find? (fun e => e.1 == c) = none := by
+      rw [hf]
+      rfl
+    exact h2
   refine ⟨hcode, fun c => by rw [hcode]; exact hentry c, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_⟩
@@ -339,7 +338,16 @@ theorem inoutFacts_print {M : CodeModel} (hE : M.elaborate = elaborateText)
     have h2 : (ds.any fun d => match d with
         | .sends c' _ => c' == c | .asks c' _ => c' == c | _ => false) = false :=
       any_session hsess _ (fun ch q side ts => rfl)
-    simp only [h2, Bool.false_eq_true, ↓reduceIte]
+    have hgoal : (if (ds.any fun d => match d with
+        | .sends c' _ => c' == c | .asks c' _ => c' == c | _ => false) = true
+        then some ((ds.foldl (fun o d => match d with
+          | .sends c' chs => if c' = c then chs else o | _ => o) [],
+          ds.foldl (fun o d => match d with
+            | .asks c' qs => if c' = c then qs else o | _ => o) []))
+        else none) = none := by
+      rw [h2]
+      rfl
+    exact hgoal
   · intro d
     show (Decl.ofText (printTextOf ds (inoutBody ds.length))).budget d = none
     rw [decl_budget_printTextOf hds hok hne]
