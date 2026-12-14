@@ -68,7 +68,7 @@ theorem act_branch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       show ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin (elaborateText
           p_big))).ctlLab).next.reg 0 = 0
       change upd (((u.ctl 0).atJoin (elaborateText p_big)).reg) 5 (1 % 2 ^ 64) 0 = 0
-      rw [updAtOther _ _ (by omega)]
+      rw [updAtOther _ _ (show (0 : Nat) ≠ 5 by omega)]
       exact hu.reg0.1 (by omega)
     · intro h
       have h2 : (8 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin (elaborateText
@@ -137,7 +137,6 @@ theorem act_branch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           p_big))).ctlLab).next.reg 5 = 1
         change upd (((u.ctl 0).atJoin (elaborateText p_big)).reg) 5 (1 % 2 ^ 64) 5 = 1
         rw [updAtSelf]
-        exact mod_two_pow64_of_lt512 (by omega)
       · omega
     · intro h
       have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 5 1 (((u.ctl 0).atJoin (elaborateText
@@ -429,15 +428,12 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           omega)
       · intro h
         have h2 : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc = 86 := h
-    
              exact absurd h2 (by omega)
       · intro h
         have h2 : ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc = 11 := h
-    
              exact absurd h2 (by omega)
       · intro h
         have h2 : (103 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc) := h
- 
                 exact absurd h2 (by omega)
       · intro h
         exact hu.askedCount (by omega)
@@ -465,23 +461,18 @@ theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         exact keysOnceStrict_convert hu.keysOnceStrict (by omega) (by omega)
       · intro h
         have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc ≤ 99) := h
-  
                exact hu.ticketLocks.1 (by omega)
       · intro h
         have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc ≤ 99) := h
-  
                exact hu.ticketLocks.2.1 (by omega)
       · intro h
         have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc = 100) := h
- 
                 exact absurd h2 (by omega)
       · intro h
         have h2 : (101 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc) := h
- 
                 exact absurd h2 (by omega)
       · intro h
         have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).branched 5 6).pc = 101) := h
- 
                 exact absurd h2 (by omega)
       · intro h
         exact hu.ticketLocks.2.2.2.2.2 (by omega)
