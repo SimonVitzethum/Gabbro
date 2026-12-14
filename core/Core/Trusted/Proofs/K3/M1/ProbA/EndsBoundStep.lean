@@ -81,7 +81,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
                 (by rw [hpc]; omega)
             have hn0 : newestReceived u.ref 0 0 = none :=
-              (hpc2new hpc).1
+              hpc2new hpc
             simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hnsucc, hn0,
               ↓reduceIte, Bool.false_eq_true]
           · -- take
