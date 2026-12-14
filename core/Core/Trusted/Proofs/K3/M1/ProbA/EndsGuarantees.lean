@@ -65,6 +65,7 @@ theorem ends_instr_cases : ∀ pc i, (elaborateText p_ends).instr pc = some i �
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi.symm⟩))))))
+        | norm_num at hi
         | cases hi
   · have n2 : ¬ pc = 2 := by omega
     have n3 : ¬ pc = 3 := by omega
@@ -176,7 +177,7 @@ theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fal
           ((lastState u0 (beforeHw h)).ctl 0).pc = 9 := by
         obtain ⟨-, -, -, -, -, hphase⟩ := hinv
         rcases hphase with ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
-          ⟨hpc, -, -, -, -⟩ | ⟨hpc, hendseg, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
+          ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hendseg, -⟩ | ⟨hpc, -, -, -, -⟩ |
           ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hendseg, -⟩
         · have hb := hpc2acts hpc
           omega
@@ -191,7 +192,7 @@ theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fal
         · exact Or.inl hpc
         · exact Or.inr (Or.inl hpc)
         · exact Or.inr (Or.inr hpc)
-        · exact absurd hendseg hnotended
+        · exact absurd hendseg (fun hcon => by rw [hcon] at hnotended; cases hnotended)
       have hBeq : endsB (lastState u0 (beforeHw h)) = 1 := by
         simp only [endsB, hnotended, Bool.false_eq_true, ↓reduceIte]
         rcases hpcases with hpc | hpc | hpc <;>
