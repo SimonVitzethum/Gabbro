@@ -84,7 +84,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             hpc2new hpc
           have hBeq : endsB v = 1 / 2 := by
             simp only [endsB, hendSucc, hendPred, hpcSucc, hnsucc, hn0,
-              ↓reduceIte, Bool.false_eq_true]
+              ↓reduceIte, Bool.false_eq_true, show ¬((3 : Nat) = 2) by omega]
           have hBeqPred : endsB u = 1 / 2 := by
             simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true]
           rw [hBeq, hBeqPred]
@@ -99,26 +99,30 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
           | none =>
             have hBeq : endsB v = 0 := by
               simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
-                Option.elim_none, ↓reduceIte, Bool.false_eq_true]
+                Option.elim_none, ↓reduceIte, Bool.false_eq_true,
+                show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega]
             have hBeqPred : endsB u = 1 / 2 := by
-              simp only [endsB, hendPred, hpc, hnew, ↓reduceIte, Bool.false_eq_true]
+              simp only [endsB, hendPred, hpc, hnew, ↓reduceIte, Bool.false_eq_true,
+                show ¬((3 : Nat) = 2) by omega]
             rw [hBeq, hBeqPred]
             norm_num
           | some m =>
             by_cases hp0 : m.payload = 0
             · have hBeq : endsB v = 0 := by
                 simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
-                  Option.elim_some, hp0, ↓reduceIte, Bool.false_eq_true]
+                  Option.elim_some, hp0, ↓reduceIte, Bool.false_eq_true,
+                  show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega]
               have hBeqPred : endsB u = 0 := by
                 simp only [endsB, hendPred, hpc, hnew, hp0, ↓reduceIte,
-                  Bool.false_eq_true]
+                  Bool.false_eq_true, show ¬((3 : Nat) = 2) by omega]
               rw [hBeq, hBeqPred]
             · have hBeq : endsB v = 1 := by
                 simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
-                  Option.elim_some, hp0, ↓reduceIte, Bool.false_eq_true]
+                  Option.elim_some, hp0, ↓reduceIte, Bool.false_eq_true,
+                  show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega]
               have hBeqPred : endsB u = 1 := by
                 simp only [endsB, hendPred, hpc, hnew, hp0, ↓reduceIte,
-                  Bool.false_eq_true]
+                  Bool.false_eq_true, show ¬((3 : Nat) = 2) by omega]
               rw [hBeq, hBeqPred]
         · -- message payload
           have hpcSucc := hfacts.2.2.2.1 hpc
