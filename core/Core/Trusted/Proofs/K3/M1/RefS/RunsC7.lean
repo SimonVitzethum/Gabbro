@@ -88,6 +88,9 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hspawnS : S.genericOs.spawn (t2.reg .rax) t2.args = none := by
     rw [hrax2, hargs2]
     rfl
+  have hexits : S.genericOs.exits (t2.reg .rax) = true := by
+    rw [hrax2]
+    rfl
   have hstep2 := step_call (os := S.genericOs) (hw := hw) ht2 ht2facts.2.1 (by
     rw [ht2facts.1]
     exact hcode2)
@@ -149,9 +152,6 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hthread0 : S.STrace.thread [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] 0 = some 0 := by
     simp only [S.STrace.thread, htr0, Option.bind_some]
-  have hthread1 : S.STrace.thread [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
-      (s2, .call 0 (t2.reg .rax) t2.args 0 [])] 1 = some 0 := by
-    simp only [S.STrace.thread, htr1, Option.bind_some]
   have hthread2 : S.STrace.thread [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] 2 = some 0 := by
     simp only [S.STrace.thread, htr2, Option.bind_some]
@@ -163,7 +163,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hop1none : S.STrace.op [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 1 = none :=
     op_eq_none_of_ann_none htr1 hann1
-  have hop2none : S.STrace.op [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
+  have hop2none : S.STrace.op [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 2 = none := by
     simp only [S.STrace.op, htr2, ht2, show (M.simage (rText [])).ann t2.rip = none from by
       rw [ht2facts.1]
@@ -182,7 +182,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 0 l →
       S.SHb [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
         (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) l 2 →
-      ¬ S.LosesAt [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
+      ¬ S.LosesAt [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
         (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 0 0 l := by
     intro l h1 h2 hloses
     have hl : l = 1 := by
@@ -210,9 +210,6 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 0 0 2 :=
     S.HoldsWith.given (S.SHb.po (by omega) hthread0 hthread2 hNoCrash02) hNoCrash02
       (Or.inl ⟨0, 0, haloc, hthread0, rfl⟩) (fun h => by cases h) hNoLoses
-  have hexits : S.genericOs.exits (t2.reg .rax) = true := by
-    rw [hrax2]
-    rfl
   have hendsEnd : S.STrace.endsEnd [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] s3 2 0 :=
     Or.inl ⟨0, t2.reg .rax, t2.args, 0, [], s2, htr2, by
