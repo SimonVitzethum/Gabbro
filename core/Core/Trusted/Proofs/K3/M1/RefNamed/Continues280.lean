@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Common
+public import Core.Trusted.Proofs.K3.RunsA
 
 @[expose] public section
 
@@ -218,7 +219,7 @@ theorem inv280_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   cases hstep with
   | act _ _ hstarted _ hinstr hexec =>
     exfalso
-    rename_i c
+    rename_i _ _ _ _ _ _ c
     have hc : c = 0 := hstartedAll c hstarted
     subst hc
     rw [hpc0] at hinstr
@@ -305,7 +306,7 @@ theorem inv280_notWaiting {M : CodeModel} (hE : M.elaborate = elaborateText)
   intro hw
   induction hw with
   | answer _ hinstr _ _ _ =>
-    rename_i c
+    rename_i _ _ _ _ _ _ c
     by_cases hc : c = 0
     · subst hc
       rw [hpc0, hcode1] at hinstr
@@ -316,7 +317,7 @@ theorem inv280_notWaiting {M : CodeModel} (hE : M.elaborate = elaborateText)
   | join _ _ _ _ ih => exact ih
   | poll _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
   | pollAsked _ hinstr _ _ _ _ _ _ _ _ _ _ _ _ _ =>
-    rename_i c
+    rename_i _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ c
     by_cases hc : c = 0
     · subst hc
       rw [hpc0, hcode1] at hinstr
@@ -361,29 +362,30 @@ theorem k3m1_nv280 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨r0, l0, hexec⟩ := hexec
   have hstep0 := CStep.act hnotfinalInit houtInit hstartedInit hendedInit
     hinstrInit hexec
-  obtain ⟨e1, u1, hstep1⟩ :
+  obtain ⟨e1, u1, hstep1, -, -, -, -, -, -, -⟩ :
       ∃ e u1, M.step r280 h (M.init r280) e u1 ∧
         ∃ r v d cell w rd, e = some (.act 0 r v d cell w rd) :=
     ⟨_, _, hstep0, _, _, _, _, _, _, rfl⟩
   have hinv1 : Inv280 h u1 := by
-    cases hexec with
-    | const r n =>
-      have hpcAJ : (((M.init r280).ctl 0).atJoin (M.code r280)).pc = 0 := hpcInit
-      have hctlAJ : (((M.init r280).ctl 0).atJoin (M.code r280)).ctl = [] := by
-        simp only [Ctl.atJoin]
-        rfl
-      refine ⟨?_, hstartedInit, hendedInit, ?_, ?_, ?_, ?_⟩
-      · intro c hc
-        have hdec : decide (c = 0) = true := hc
-        simp only [decide_eq_true_eq] at hdec
-        exact hdec
-      · simp only [upd, ↓reduceIte, Ctl.next, Ctl.set, hpcAJ]
-      · simp only [upd, ↓reduceIte, Ctl.next, Ctl.set]
-      · intro c hc0
-        show ((M.init r280).ctl c).pc = 0
-        show (Ctl.init (M.code r280) c).pc = 0
-        simp only [Ctl.init, r280_entry_all hE c]
-      · simp only [upd, ↓reduceIte, Ctl.next, Ctl.set, hctlAJ]
+    cases hstep0 with
+    | act _ _ _ _ _ hexec0 =>
+      cases hexec0 with
+      | const r n =>
+        have hpcAJ : (((M.init r280).ctl 0).atJoin (M.code r280)).pc = 0 := hpcInit
+        have hctlAJ : (((M.init r280).ctl 0).atJoin (M.code r280)).ctl = [] := by
+          simp only [Ctl.atJoin, Ctl.init, List.filter_nil]
+        refine ⟨?_, hstartedInit, hendedInit, ?_, ?_, ?_, ?_⟩
+        · intro c hc
+          have hdec : decide (c = 0) = true := hc
+          simp only [decide_eq_true_eq] at hdec
+          exact hdec
+        · simp only [upd, ↓reduceIte, Ctl.next, Ctl.set, hpcAJ]
+        · simp only [upd, ↓reduceIte, Ctl.next, Ctl.set]
+        · intro c hc0
+          simp only [upd, hc0, ↓reduceIte]
+          show (Ctl.init (M.code r280) c).pc = 0
+          simp only [Ctl.init, r280_entry_all hE c]
+        · simp only [upd, ↓reduceIte, Ctl.next, Ctl.set, hctlAJ]
   have hreach1 : ReachesBy (M.step r280 h) (M.init r280) [e1] u1 :=
     ReachesBy.cons _ hstep1 (ReachesBy.refl _)
   have hdev0 : deviceCtx r280 0 = false := by
