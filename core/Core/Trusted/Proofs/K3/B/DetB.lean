@@ -175,4 +175,130 @@ theorem touchOf_eq_of_reg_zero {t t2 t' t2' : TCtl} {ins : Instr} (hpc : t.pc = 
   simp only [TCtl.touchOf, hpc, hpc', hf1, hf2, hf1', hf2', touchAddr_p0 _ hins,
     cellBases_p0 _ hins, takenPayload_p0 _ hins]
 
+/-- The starting control keeps the strengthened invariant: it owes nothing. -/
+theorem bInvD_init (hw : Hw) (c : Ctx) : BInvD hw (TCtl.init (M0.code p0) c) := by
+  refine ⟨bInv_init c, ?_⟩
+  intro p hp
+  cases hp
+
+/-- Ticking an owed instruction keeps the strengthened invariant. -/
+theorem bInvD_tick {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
+    (h0 : t.owed = some p) (htk : p.ticked = false) :
+    BInvD hw { t with owed := some { p with ticked := true } } := by
+  obtain ⟨hB, hpin⟩ := ht
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, howed⟩ := hB
+  have hpinp := hpin p h0
+  rcases howed with ⟨hn, -⟩ | ⟨p0, h0b, hins, -, hpc⟩ | ⟨p0, h0b, -, htkb, -⟩ |
+    ⟨p0, h0b, hins, -, hpc⟩ | ⟨p0, h0b, -, htkb, -⟩
+  · rw [h0] at hn
+    cases hn
+  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
+    subst hpp
+    refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_⟩, ?_⟩
+    · exact Or.inr (Or.inr (Or.inl ⟨{ p with ticked := true }, rfl, hins, rfl, hpc⟩))
+    · intro p' hp'
+      have hpe : p' = { p with ticked := true } := (Option.some.inj hp').symm
+      subst hpe
+      exact ⟨hpinp.1, hpinp.2.1, hpinp.2.2⟩
+  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
+    subst hpp
+    rw [htk] at htkb
+    cases htkb
+  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
+    subst hpp
+    refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_⟩, ?_⟩
+    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨{ p with ticked := true }, rfl, hins, rfl, hpc⟩)))
+    · intro p' hp'
+      have hpe : p' = { p with ticked := true } := (Option.some.inj hp').symm
+      subst hpe
+      exact ⟨hpinp.1, hpinp.2.1, hpinp.2.2⟩
+  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
+    subst hpp
+    rw [htk] at htkb
+    cases htkb
+
+/-- Touching a ticked instruction keeps the strengthened invariant: nothing is owed. -/
+theorem bInvD_touch {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
+    (h0 : t.owed = some p) (htk : p.ticked = true) :
+    BInvD hw { t with owed := none } := by
+  obtain ⟨hB, -⟩ := ht
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, howed⟩ := hB
+  rcases howed with ⟨hn, -⟩ | ⟨p0, h0b, -, htkb, -⟩ | ⟨p0, h0b, -, -, hpc⟩ |
+    ⟨p0, h0b, -, htkb, -⟩ | ⟨p0, h0b, -, -, hpc⟩
+  · rw [h0] at hn
+    cases hn
+  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
+    subst hpp
+    rw [htk] at htkb
+    cases htkb
+  · refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_⟩, ?_⟩
+    · exact Or.inl ⟨rfl, Or.inr hpc⟩
+    · intro p' hp'
+      cases hp'
+  · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
+    subst hpp
+    rw [htk] at htkb
+    cases htkb
+  · refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_⟩, ?_⟩
+    · exact Or.inl ⟨rfl, Or.inl hpc⟩
+    · intro p' hp'
+      cases hp'
+
+/-- Emitting the send from an invariant control at `0` leaves the strengthened invariant,
+    with the send's view and touch from the all-zero control. -/
+theorem bInvD_emit_send {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 0)
+    {dm w : Nat} (hdm : dm = 0) :
+    BInvD hw { t.next with owed := some
+      ⟨.send 0 0 0 0 false none, t.view (.send 0 0 0 0 false none),
+        t.touchOf t.next (.send 0 0 0 0 false none), hw.timingCell dm, w, false⟩ } := by
+  obtain ⟨hB, -⟩ := ht
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := hB
+  have hfreg : t.reg = fun _ => 0 := funext h1
+  have hpcnext : t.next.pc = 1 := by
+    show t.pc + 1 = 1
+    rw [hpc]
+  refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_⟩, ?_⟩
+  · exact Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpcnext⟩)
+  · intro p' hp'
+    have hpe : p' = ⟨.send 0 0 0 0 false none, t.view (.send 0 0 0 0 false none),
+        t.touchOf t.next (.send 0 0 0 0 false none), hw.timingCell dm, w, false⟩ :=
+      (Option.some.inj hp').symm
+    subst hpe
+    refine ⟨congrArg hw.timingCell hdm, ?_, ?_⟩
+    · intro _
+      constructor
+      · simp only [TCtl.view, hpc, hfreg, touchAddr_p0 _ (Or.inl rfl),
+          cellBases_p0 _ (Or.inl rfl)]
+      · simp only [TCtl.touchOf, hpc, hpcnext, hfreg, touchAddr_p0 _ (Or.inl rfl),
+          cellBases_p0 _ (Or.inl rfl), takenPayload_p0 _ (Or.inl rfl)]
+    · intro hins
+      cases hins
+
+/-- The silent jump from an invariant control at `1` leaves the strengthened invariant, with
+    the jump's view and touch from the all-zero control. -/
+theorem bInvD_silent_jump {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 1)
+    {dm w : Nat} (hdm : dm = 0) :
+    BInvD hw { { t with pc := 0 } with owed := some
+      ⟨.jump 0, t.view (.jump 0), t.touchOf { t with pc := 0 } (.jump 0),
+        hw.timingCell dm, w, false⟩ } := by
+  obtain ⟨hB, -⟩ := ht
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := hB
+  have hfreg : t.reg = fun _ => 0 := funext h1
+  refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_⟩, ?_⟩
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))
+  · intro p' hp'
+    have hpe : p' = ⟨.jump 0, t.view (.jump 0), t.touchOf { t with pc := 0 } (.jump 0),
+        hw.timingCell dm, w, false⟩ :=
+      (Option.some.inj hp').symm
+    subst hpe
+    refine ⟨congrArg hw.timingCell hdm, ?_, ?_⟩
+    · intro hins
+      cases hins
+    · intro _
+      constructor
+      · simp only [TCtl.view, hpc, hfreg, touchAddr_p0 _ (Or.inr rfl),
+          cellBases_p0 _ (Or.inr rfl)]
+      · simp only [TCtl.touchOf, hpc, hfreg, touchAddr_p0 _ (Or.inr rfl),
+          cellBases_p0 _ (Or.inr rfl), takenPayload_p0 _ (Or.inr rfl)]
+
 end Gabbro.Core.Goal
