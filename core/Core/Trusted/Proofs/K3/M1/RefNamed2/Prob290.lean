@@ -35,9 +35,9 @@ theorem rowsHold_r290 {M : CodeModel} {t : String} {h : Hw}
   · rw [hos]
     exact hblind
 
+open Classical in
 /-- NV:290, kind `0`: a refused well-formed text with an `ends` bound only, breaking
     the probabilistic guarantees over A. -/
-open Classical in
 theorem k3m1_nv290_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r290e = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 0 ∧
@@ -89,9 +89,9 @@ theorem k3m1_nv290_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
   rw [hp] at hb
   norm_num at hb
 
+open Classical in
 /-- NV:290, kind `1`: a refused well-formed text with a `terminates` bound only, breaking
     the probabilistic guarantees over A. -/
-open Classical in
 theorem k3m1_nv290_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts r290t = false) :
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) 1 ∧
