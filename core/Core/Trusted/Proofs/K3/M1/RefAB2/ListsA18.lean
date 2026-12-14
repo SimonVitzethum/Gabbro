@@ -435,64 +435,47 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     (hoth7 1 (show (1 : Nat) ≠ 0 by omega)).trans ((hoth6 1 (show (1 : Nat) ≠ 0 by omega)).trans
       ((hoth5 1 (show (1 : Nat) ≠ 0 by omega)).trans ((hoth4 1 (show (1 : Nat) ≠ 0 by omega)).trans
         ((hoth3 1 (show (1 : Nat) ≠ 0 by omega)).trans hctl1a2))))
-  have href1' : a1.ref = Step.apply (M.start r10)
-      (.tick 0 (h.dur (.const 0 512) ((M.init r10).uarch
-        (h.timingCell ((M.init r10).ref.dom 0)))
-        (ctlView ((M.init r10).ctl 0) (.const 0 512))) false) := href1
-  have href3' : a3.ref = Step.apply a2.ref
-      (.tick 0 (h.dur (.const 3 1) (a2.uarch (h.timingCell (a2.ref.dom 0)))
+  have href1' : a1.ref = Step.apply (M.start r10) (.tick 0 (h.dur (.const 0 512) ((M.init r10).uarch
+        (h.timingCell ((M.init r10).ref.dom 0))) (ctlView ((M.init r10).ctl 0) (.const 0 512))) false) := href1
+  have href3' : a3.ref = Step.apply a2.ref (.tick 0 (h.dur (.const 3 1) (a2.uarch (h.timingCell (a2.ref.dom 0)))
         (ctlView (a2.ctl 0) (.const 3 1))) (Instr.const 3 1).readsArrival) := href3
   have href4' : a4.ref = Step.apply (Step.apply a3.ref (.spawn 0 1 0))
       (.tick 0 (h.dur (.spawn 3 0) (a3.uarch (h.timingCell (a3.ref.dom 0)))
         (ctlView (a3.ctl 0) (.spawn 3 0))) (Instr.spawn 3 0).readsArrival) := href4
-  have href5' : a5.ref = Step.apply a4.ref
-      (.tick 0 (h.dur (.const 4 1) (a4.uarch (h.timingCell (a4.ref.dom 0)))
+  have href5' : a5.ref = Step.apply a4.ref (.tick 0 (h.dur (.const 4 1) (a4.uarch (h.timingCell (a4.ref.dom 0)))
         (ctlView (a4.ctl 0) (.const 4 1))) (Instr.const 4 1).readsArrival) := href5
   have href6' : a6.ref = Step.apply (Step.apply a5.ref (.grant 0 1 ⟨0, 0, true⟩ none))
       (.tick 0 (h.dur (.grant 1 4 none) (a5.uarch (h.timingCell (a5.ref.dom 0)))
         (ctlView (a5.ctl 0) (.grant 1 4 none))) (Instr.grant 1 4 none).readsArrival) := href6
-  have href7' : a7.ref = Step.apply a6.ref
-      (.tick 0 (h.dur (.const 2 1) (a6.uarch (h.timingCell (a6.ref.dom 0)))
+  have href7' : a7.ref = Step.apply a6.ref (.tick 0 (h.dur (.const 2 1) (a6.uarch (h.timingCell (a6.ref.dom 0)))
         (ctlView (a6.ctl 0) (.const 2 1))) (Instr.const 2 1).readsArrival) := href7
-  have hafter : ∀ es : List (Option CEv),
-      emitted CEv.emit es =
+  have hafter : ∀ es : List (Option CEv), emitted CEv.emit es =
         [            (.tick 0 (h.dur (.const 0 512) ((M.init r10).uarch (h.timingCell ((M.init r10).ref.dom 0)))
               (ctlView ((M.init r10).ctl 0) (.const 0 512))) false),
             (.touch 0 cellC wC), (.alloc 0 0 512 0 .data 0 dA (fun _ => some (0, 1)) false),
-            (.tick 0 dA (Instr.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival),
-            (.touch 0 cellA wA),
+            (.tick 0 dA (Instr.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival), (.touch 0 cellA wA),
             (.tick 0 (h.dur (.const 3 1) (a2.uarch (h.timingCell (a2.ref.dom 0)))
               (ctlView (a2.ctl 0) (.const 3 1))) (Instr.const 3 1).readsArrival),
-            (.touch 0 (h.timingCell (a2.ref.dom 0))
-              (h.touch (a2.uarch (h.timingCell (a2.ref.dom 0))) (.const 3 1)
-                (touchOf (a2.ctl 0)
-                  ((((a2.ctl 0).atJoin (M.code r10)).set 3 1
-                      (((a2.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 3 1)))),
-            (.spawn 0 1 0),
+            (.touch 0 (h.timingCell (a2.ref.dom 0)) (h.touch (a2.uarch (h.timingCell (a2.ref.dom 0))) (.const 3 1)
+                (touchOf (a2.ctl 0) ((((a2.ctl 0).atJoin (M.code r10)).set 3 1
+                      (((a2.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 3 1)))), (.spawn 0 1 0),
             (.tick 0 (h.dur (.spawn 3 0) (a3.uarch (h.timingCell (a3.ref.dom 0)))
               (ctlView (a3.ctl 0) (.spawn 3 0))) (Instr.spawn 3 0).readsArrival),
-            (.touch 0 (h.timingCell (a3.ref.dom 0))
-              (h.touch (a3.uarch (h.timingCell (a3.ref.dom 0))) (.spawn 3 0)
+            (.touch 0 (h.timingCell (a3.ref.dom 0)) (h.touch (a3.uarch (h.timingCell (a3.ref.dom 0))) (.spawn 3 0)
                 (touchOf (a3.ctl 0) (((a3.ctl 0).atJoin (M.code r10)).next) (.spawn 3 0)))),
             (.tick 0 (h.dur (.const 4 1) (a4.uarch (h.timingCell (a4.ref.dom 0)))
               (ctlView (a4.ctl 0) (.const 4 1))) (Instr.const 4 1).readsArrival),
-            (.touch 0 (h.timingCell (a4.ref.dom 0))
-              (h.touch (a4.uarch (h.timingCell (a4.ref.dom 0))) (.const 4 1)
-                (touchOf (a4.ctl 0)
-                  ((((a4.ctl 0).atJoin (M.code r10)).set 4 1
-                      (((a4.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 4 1)))),
-            (.grant 0 1 ⟨0, 0, true⟩ none),
+            (.touch 0 (h.timingCell (a4.ref.dom 0)) (h.touch (a4.uarch (h.timingCell (a4.ref.dom 0))) (.const 4 1)
+                (touchOf (a4.ctl 0) ((((a4.ctl 0).atJoin (M.code r10)).set 4 1
+                      (((a4.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 4 1)))), (.grant 0 1 ⟨0, 0, true⟩ none),
             (.tick 0 (h.dur (.grant 1 4 none) (a5.uarch (h.timingCell (a5.ref.dom 0)))
               (ctlView (a5.ctl 0) (.grant 1 4 none))) (Instr.grant 1 4 none).readsArrival),
-            (.touch 0 (h.timingCell (a5.ref.dom 0))
-              (h.touch (a5.uarch (h.timingCell (a5.ref.dom 0))) (.grant 1 4 none)
+            (.touch 0 (h.timingCell (a5.ref.dom 0)) (h.touch (a5.uarch (h.timingCell (a5.ref.dom 0))) (.grant 1 4 none)
                 (touchOf (a5.ctl 0) (((a5.ctl 0).atJoin (M.code r10)).next) (.grant 1 4 none)))),
             (.tick 0 (h.dur (.const 2 1) (a6.uarch (h.timingCell (a6.ref.dom 0)))
               (ctlView (a6.ctl 0) (.const 2 1))) (Instr.const 2 1).readsArrival),
-            (.touch 0 (h.timingCell (a6.ref.dom 0))
-              (h.touch (a6.uarch (h.timingCell (a6.ref.dom 0))) (.const 2 1)
-                (touchOf (a6.ctl 0)
-                  ((((a6.ctl 0).atJoin (M.code r10)).set 2 1
+            (.touch 0 (h.timingCell (a6.ref.dom 0)) (h.touch (a6.uarch (h.timingCell (a6.ref.dom 0))) (.const 2 1)
+                (touchOf (a6.ctl 0) ((((a6.ctl 0).atJoin (M.code r10)).set 2 1
                       (((a6.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 2 1))))] →
       (M.start r10).after (emitted CEv.emit es) = a7.ref := by
     intro es hes
