@@ -155,9 +155,9 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
         rw [heq] at huses <;> cases huses
     · intro f g base gen hf _
       rcases hf with ⟨c, hh, d, he⟩ | ⟨c, hh, he⟩ | ⟨c, hh, he⟩
-      · exact (hno_free f c hh d he).elim
-      · exact (hno_quarantine f c hh he).elim
-      · exact (hno_revoke f c hh he).elim
+      · exact (hno_free f c hh d he.1).elim
+      · exact (hno_quarantine f c hh he.1).elim
+      · exact (hno_revoke f c hh he.1).elim
     · intro a b base sz1 _sz2 gen o1 o2 l1 l2 k1 k2 p1 _p2 h1 _
       obtain ⟨c, dur, ly, ha⟩ := h1
       exact (hno_alloc a c base sz1 gen o1 l1 k1 p1 dur ly ha).elim
@@ -228,15 +228,17 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     · intro i j e l _ _ _ _ hi hlm
       rcases hform i e hi with heq | ⟨dd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ <;>
-        rw [heq] at hlm <;> cases hlm
+        rw [heq] at hlm <;> rcases hlm with hu | hu <;>
+        simp only [Ev.ReadsMem, Ev.WritesMem] at hu
     · intro i j e e' l hi _ hwm _
       rcases hform i e hi with heq | ⟨dd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ <;>
-        rw [heq] at hwm <;> cases hwm
+        rw [heq] at hwm <;> simp only [Ev.WritesMem] at hwm
     · intro i j e l c hh hi hlm _
       rcases hform i e hi with heq | ⟨dd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l2, heq⟩ <;>
-        rw [heq] at hlm <;> cases hlm
+        rw [heq] at hlm <;> rcases hlm with hu | hu <;>
+        simp only [Ev.ReadsMem, Ev.WritesMem] at hu
   · refine ⟨?_, ?_⟩
     · intro i e c hh hi huse
       rcases hform i e hi with heq | ⟨dd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
