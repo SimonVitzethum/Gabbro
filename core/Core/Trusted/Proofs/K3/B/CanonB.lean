@@ -115,7 +115,7 @@ theorem x_event_of_fillB_nonrecv {dom0 : Ctx → Nat} {hh : List Execution} {x :
         | _ =>
             simp only [hxi, Option.some.injEq] at hf
             cases hf
-            exact hxi
+            rfl
   · exact (fillB_event_ne hk).symm.trans hf
 
 /-- Canonical hand-overs do not see a filled payload: filling a pick changes no hand-over. -/
@@ -215,9 +215,10 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                     hfi.symm.trans he1, hgi, hctx⟩))))
                 · simp only [hgj, hgi, Option.some.injEq, ↓reduceCtorEq] at he2
                 · simp only [hgj, hgi, Option.some.injEq] at he2
-                  injection he2 with _ hm
+                  injection he2 with hc hm
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, q, m,
-                    hfi.symm.trans he1, hgi, (congrArg Message.qid hm).trans hqid⟩))))))
+                    hfi.symm.trans he1, by rw [← hc]; exact hgi,
+                    (congrArg Message.qid hm).trans hqid⟩))))))
                 · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                     ⟨hfi.symm.trans he1, Ev.recv c m, hgi⟩)))))))
                 · simp only [hgj, hgi, Option.some.injEq, ↓reduceCtorEq] at he2
@@ -303,7 +304,7 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
             ⟨hfi.symm.trans he1, e1, hgj.symm.trans he2⟩)))))))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            ⟨c1, c2, l, hfi.symm.trans he1, hgj.symm.trans he2⟩))))))))
+            ⟨c1, c2, l, hfi.symm.trans he1, hgj.symm.trans he2⟩)))))))
       · refine ⟨hij, ?_⟩
         rcases hcl with ⟨c1, c2, l, rk, he1, he2, h3⟩ | ⟨c1, c2, p, he1, he2⟩ |
           ⟨c1, d1, hh1, a1, e1, he1, he2, hctx⟩ | ⟨⟨e1, he1⟩, he2⟩ |
@@ -337,6 +338,6 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
             ⟨hfi.trans he1, e1, hgj.trans he2⟩)))))))
         · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-            ⟨c1, c2, l, hfi.trans he1, hgj.trans he2⟩))))))))
+            ⟨c1, c2, l, hfi.trans he1, hgj.trans he2⟩)))))))
 
 end Gabbro.Core.Goal
