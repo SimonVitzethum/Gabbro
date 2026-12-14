@@ -401,9 +401,10 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
         rw [hpElapsed, hpDom]
     · simp only [F1ZeroEvOpt, F1ZeroEv, Option.map_some, ← hpDom]
   | noise hfin htouches =>
+    rename_i cellS wS
     have hinvW : F1Inv decl K _ :=
       (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.noise hfin htouches)).1
-    refine ⟨_, _, CStep.noise (f1_not_codeFinal hF.outside hvInv) htouches, ?_, rfl⟩
+    refine ⟨some (.noise cellS wS), _, CStep.noise (f1_not_codeFinal hF.outside hvInv) htouches, ?_, rfl⟩
     refine ⟨hinvW, ?_, hpCtl, ?_, hpTimeline, hpState⟩
     · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
         (CStep.noise (f1_not_codeFinal hF.outside hvInv) htouches)).1
