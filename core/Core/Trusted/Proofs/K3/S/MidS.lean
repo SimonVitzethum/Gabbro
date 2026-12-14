@@ -61,16 +61,16 @@ theorem bufState_exec_cmp :
 /-- Thread `0` has an open unit in the buffered start state: its `cmp` there is silent. -/
 theorem openUnitS_bufState :
     openUnitS cmpImg genericOs sampHw bufState 0 :=
-  ⟨.exec 0 0, cmpSucc, bufState_exec_cmp, rfl, rfl⟩
+  ⟨0, cmpSucc, bufState_exec_cmp, rfl⟩
 
 /-- Thread `0` still has an open unit in the successor state: the next `cmp` is silent. -/
 theorem openUnitS_cmpSucc :
     openUnitS cmpImg genericOs sampHw cmpSucc 0 :=
-  ⟨.exec 0 1, _, @SStep.exec cmpImg.code genericOs sampHw cmpSucc 0 cmpThread _ (.cmp .rax .rax)
+  ⟨1, _, @SStep.exec cmpImg.code genericOs sampHw cmpSucc 0 cmpThread _ (.cmp .rax .rax)
     _ rfl rfl rfl rfl rfl (Exec.cmp .rax .rax)
     (fun n h => by change (none : Option Nat) = some n at h; cases h)
     (by intro h; cases h)
-    (by intro o r h; rcases h with h | h <;> cases h), rfl, rfl⟩
+    (by intro o r h; rcases h with h | h <;> cases h), rfl⟩
 
 /-- Satisfiable: a unit path on S whose silent `cmp` of thread `0` is followed by the drain of
     its buffered store standing inside the path (shown, counting not). -/
