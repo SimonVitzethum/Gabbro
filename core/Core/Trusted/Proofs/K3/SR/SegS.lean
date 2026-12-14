@@ -90,6 +90,11 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           simp only [List.append_assoc, List.cons_append, List.nil_append]
         have hlen1 : ∀ x : Option (labS os hw), (acc ++ [x]).length + ls.length = N := by
           intro x
+          have h2 : (acc ++ [x]).length = acc.length + 1 := by
+            rw [List.length_append, List.length_cons, List.length_nil]
+          have h3 : ((some (e, S.touchedWords (M0.simage p0) os s e) :
+              Option (labS os hw)) :: ls).length = ls.length + 1 :=
+            List.length_cons
           omega
         rcases hform with ⟨d, imm, r, rfl, hcode⟩ | ⟨rfl, hcode⟩ |
           ⟨ncall, args, rr, ps, rfl, hn1, hps, ha0, ha1, ha2, ha4⟩ |
@@ -426,7 +431,9 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
         · -- a crash: suspended beginning, then the crash releases
           have hlenlt : ls.length < N := by
-            have hlen2 := hlen
+            have h3 : ((some (SEv.crash, S.touchedWords (M0.simage p0) os s SEv.crash) :
+                Option (labS os hw)) :: ls).length = ls.length + 1 :=
+              List.length_cons
             omega
           obtain ⟨obs', hrun', hobs', hinv'⟩ := ihmain ls hlenlt hu hout_tail hpathrest
           have hcrash : IdealRun.IRun (implS (M0.simage p0) os hw)
@@ -437,7 +444,17 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               (fun c _ hc => by cases hc) hrun'
           refine ⟨_, IdealRun.IRun.part ⟨n, hup, hn⟩ hacc_ne (by intro hc; cases hc) hcrash,
             ?_, hinv'⟩
-          rw [← heq_list, List.filter_append, List.filter_append, hobs', List.append_assoc]
+          have e1 : (acc.filter (implS (M0.simage p0) os hw).shown ++
+                (([some (SEv.crash, S.touchedWords (M0.simage p0) os s SEv.crash)] :
+                  List (Option (labS os hw))).filter
+                  (implS (M0.simage p0) os hw).shown ++ obs')) =
+              (((acc ++ ([some (SEv.crash,
+                  S.touchedWords (M0.simage p0) os s SEv.crash)] :
+                  List (Option (labS os hw)))) ++ ls).filter
+                (implS (M0.simage p0) os hw).shown) := by
+            rw [hobs', List.filter_append, List.filter_append, List.append_assoc]
+          exact e1.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown)
+            heq_list)
         · -- an eviction stands in the open unit as a middle step
           have hmid : (implS (M0.simage p0) os hw).midCan s
               (some (SEv.evict w, S.touchedWords (M0.simage p0) os s (SEv.evict w))) 0 = true := by
