@@ -49,7 +49,6 @@ theorem endsSegInv_recv {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults
     rw [asksBy_append]
     simp only [recvChoice, CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
       Bool.false_eq_true, add_zero]
-    rfl
   have hrecvsEq0 : m.qid ≠ 0 → recvsBy 0 0 (h0 ++ [recvChoice (lastState u0 h0) 0 m]) =
       recvsBy 0 0 h0 := by
     intro hq
