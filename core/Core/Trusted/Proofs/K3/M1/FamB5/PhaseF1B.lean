@@ -52,7 +52,8 @@ theorem f1RemB_bounds {head lbl ch : Nat} {t : TCtl} (ht : f1BInv head lbl ch t)
   · have hr : f1RemB head t = 5 := by
       simp only [f1RemB, h0, htk, hpc, show ¬ (head + 1 = head) by omega, ↓reduceIte, ite_true]
     omega
-  · have hr : f1RemB head t = 3 := by simp only [f1RemB, h0, htk, hpc, ↓reduceIte]
+  · have hr : f1RemB head t = 3 := by
+      simp only [f1RemB, h0, htk, hpc, ↓reduceIte, Bool.false_eq_true, ite_false]
     omega
   · have hr : f1RemB head t = 2 := by simp only [f1RemB, h0, htk, hpc, ↓reduceIte, ite_true]
     omega
@@ -96,7 +97,7 @@ theorem f1_ttCount_add_one_le {C : Code} {head lbl ch : Nat}
             owed := some ⟨.jump head, t.view (.jump head),
             t.touchOf {t.atJoin C.joinAt with pc := head} (.jump head),
             hw.timingCell 0, w, false⟩} = 3 := by
-          simp only [f1RemB, ↓reduceIte]
+          simp only [f1RemB, ↓reduceIte, Bool.false_eq_true, ite_false]
         rw [hrt]
         exact le_trans hbound (le_of_eq hrs)
   | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
@@ -146,7 +147,8 @@ theorem f1_ttCount_add_one_le {C : Code} {head lbl ch : Nat}
       subst hpp
       rw [htk0] at htk
       cases htk
-    · have hrt : f1RemB head t = 3 := by simp only [f1RemB, h0, htk, hpc, ↓reduceIte]
+    · have hrt : f1RemB head t = 3 := by
+        simp only [f1RemB, h0, htk, hpc, ↓reduceIte, Bool.false_eq_true, ite_false]
       have hrs : f1RemB head {t with owed := some {pd with ticked := true}} = 2 := by
         have hpp : qd = pd := Option.some.inj (hown.trans h0.symm)
         subst hpp
