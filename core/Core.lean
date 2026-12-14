@@ -334,6 +334,7 @@ public import Core.Trusted.Proofs.K3.M1.RefNamed2.Deterministic312Inv
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Deterministic312Mem
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Deterministic312
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Prob290Text
+public import Core.Trusted.Proofs.K3.M1.RefNamed2.Prob290TextX
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Prob290Inv
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Prob290
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Prob290Adv

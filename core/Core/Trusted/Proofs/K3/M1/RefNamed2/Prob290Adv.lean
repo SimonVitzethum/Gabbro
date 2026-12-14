@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Prob290Inv
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Prob290
+public import Core.Trusted.Proofs.K3.M1.RefNamed2.Prob290TextX
 public import Core.Trusted.Proofs.Code.ProbRefutable
 import Mathlib.Tactic.NormNum
 
