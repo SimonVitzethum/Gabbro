@@ -128,7 +128,14 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                   cases he1
                 · have he1 := hcl.2.2.2.1
                   cases he1
-          | _ => simp only [canonicalHandoff, hfi, hgi, hgj]
+          | _ =>
+              have hfun : (fillB dom0 hh x d).event = x.event := by
+                funext k
+                by_cases hk : k = x.size - 1
+                · subst hk
+                  simp only [hfi, hgi]
+                · exact fillB_event_ne hk
+              rw [hfun]
   · by_cases hj : j = x.size - 1
     · subst hj
       have hfi : (fillB dom0 hh x d).event i = x.event i := fillB_event_ne hi
@@ -202,7 +209,14 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                     ⟨by rw [hfi] at ⊢; exact hcl.2.1, Ev.recv c { m with payload := d }, rfl⟩)))))))
                 · have he2 := hcl.2.2.2.2
                                     cases he2
-          | _ => simp only [canonicalHandoff, hfi, hgj, hgi]
+          | _ =>
+              have hfun : (fillB dom0 hh x d).event = x.event := by
+                funext k
+                by_cases hk : k = x.size - 1
+                · subst hk
+                  simp only [hgj, hgi]
+                · exact fillB_event_ne hk
+              rw [hfun]
     · have hfi : (fillB dom0 hh x d).event i = x.event i := fillB_event_ne hi
       have hgj : (fillB dom0 hh x d).event j = x.event j := fillB_event_ne hj
       simp only [canonicalHandoff, hfi, hgj]
