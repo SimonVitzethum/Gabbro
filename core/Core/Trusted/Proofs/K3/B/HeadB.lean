@@ -194,5 +194,312 @@ theorem thread_head_form {hw : Hw} (hc : hw.cpuFaults = false) {z : Execution}
       rw [hc] at hg
       cases hg
 
+/-- Two coupled threads at `p0` produce the same event at their common index whenever their
+    picks there match: program events by phase and timeline state, the rest by their pick. -/
+theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N : Nat}
+    (hDom : ∀ i d, z.DomainAt 0 i d → d = 0) (hDom' : ∀ i d, z'.DomainAt 0 i d → d = 0)
+    (hEv : ∀ i, i < N → z.event i = z'.event i)
+    {t t2 : TCtl} {eh eh' : List (Nat × Ev)}
+    (h1 : Thread z (M0.code p0) hw 0 t eh) (h2 : Thread z' (M0.code p0) hw 0 t2 eh')
+    (ht : BInvD hw t) (ht2 : BInvD hw t2) (hrel : BRel t t2)
+    (hpair : eh.Pairwise (fun p q => p.1 < q.1))
+    (hpair' : eh'.Pairwise (fun p q => p.1 < q.1))
+    (hmin : ∀ p ∈ eh, N ≤ p.1) (hmin' : ∀ p ∈ eh', N ≤ p.1)
+    {e e' : Ev} (he : z.event N = some e) (he' : z'.event N = some e')
+    (hform : BEventForm e) (hform' : BEventForm e')
+    (hmem : (N, e) ∈ eh ∨ e.ofHw = true) (hmem' : (N, e') ∈ eh' ∨ e'.ofHw = true)
+    (hprog : progCtx (M0.decl p0) e = progCtx (M0.decl p0) e') {ℓ : Nat}
+    (hpick : progCtx (M0.decl p0) e = none →
+      pickB (M0.decl p0) ℓ z e = pickB (M0.decl p0) ℓ z' e') :
+    e = e' := by
+  have hmem_e : e.ofHw = false → (N, e) ∈ eh := fun hf => by
+    rcases hmem with hm | hm
+    · exact hm
+    · rw [hf] at hm
+      cases hm
+  have hmem_e' : e'.ofHw = false → (N, e') ∈ eh' := fun hf => by
+    rcases hmem' with hm | hm
+    · exact hm
+    · rw [hf] at hm
+      cases hm
+  rcases hform with heq | ⟨d, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, hl, hpl⟩ | heq |
+    ⟨pc, n, cell, w, sc, ds, heq, hpc01⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
+  rcases hform' with heq' | ⟨d', heq'⟩ | ⟨cell', w', heq'⟩ | ⟨m', heq', hl', hpl'⟩ | heq' |
+    ⟨pc', n', cell', w', sc', ds', heq', hpc01'⟩ | ⟨cell', w', heq'⟩ | ⟨l', heq'⟩ <;>
+  subst_vars <;>
+  simp only [progCtx_p0_send, progCtx_p0_tick, progCtx_p0_touch, progCtx_p0_spec,
+    progCtx_p0_recv, progCtx_p0_crash, progCtx_p0_noise, progCtx_p0_writeBack] at hprog
+  · rfl
+  · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
+    have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
+    rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
+    rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
+    solve
+      | (obtain ⟨-, heq2⟩ := h1; cases heq2)
+      | (cases h1)
+      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2⟩ := h2; cases heq2)
+      | (cases h2)
+      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, heq2, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, heq2, -, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, -, heq2, -, -, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h2; cases heq2)
+    · obtain ⟨-, -, -, hph1⟩ := h1
+      obtain ⟨-, -, -, hph2⟩ := h2
+      simp only [BRel, hph1, hph2] at hrel
+      exact absurd hrel (by omega)
+    · obtain ⟨-, -, -, hph1⟩ := h1
+      obtain ⟨-, -, -, hph2⟩ := h2
+      rcases hph2 with hph2 | hph2 <;>
+        simp only [BRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega)
+  · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
+    have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
+    rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
+    rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
+    solve
+      | (obtain ⟨-, heq2⟩ := h1; cases heq2)
+      | (cases h1)
+      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2⟩ := h2; cases heq2)
+      | (cases h2)
+      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, heq2, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, heq2, -, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, -, heq2, -, -, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h2; cases heq2)
+    · obtain ⟨-, -, -, hph1⟩ := h1
+      obtain ⟨-, hph2⟩ := h2
+      simp only [BRel, hph1, hph2] at hrel
+      exact absurd hrel (by omega)
+    · obtain ⟨-, -, -, hph1⟩ := h1
+      obtain ⟨-, hph2⟩ := h2
+      rcases hph1 with hph1 | hph1 <;>
+        simp only [BRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega)
+  · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
+    have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
+    rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
+    rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
+    solve
+      | (obtain ⟨-, heq2⟩ := h1; cases heq2)
+      | (cases h1)
+      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2⟩ := h2; cases heq2)
+      | (cases h2)
+      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, heq2, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, heq2, -, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, -, heq2, -, -, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h2; cases heq2)
+    · obtain ⟨-, -, hd1, -⟩ := h1
+      obtain ⟨-, -, hd2, -⟩ := h2
+      rw [hd1, hd2, uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
+    · obtain ⟨-, -, -, hph1⟩ := h1
+      obtain ⟨-, -, -, hph2⟩ := h2
+      rcases hph2 with hph2 | hph2 <;>
+        simp only [BRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega)
+    · obtain ⟨-, -, -, hph1⟩ := h1
+      obtain ⟨-, -, -, hph2⟩ := h2
+      rcases hph1 with hph1 | hph1 <;>
+        simp only [BRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega)
+    · obtain ⟨-, -, hd1, -⟩ := h1
+      obtain ⟨-, -, hd2, -⟩ := h2
+      rw [hd1, hd2, uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
+  · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
+    have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
+    rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
+    rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
+    solve
+      | (obtain ⟨-, heq2⟩ := h1; cases heq2)
+      | (cases h1)
+      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2⟩ := h2; cases heq2)
+      | (cases h2)
+      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, heq2, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, heq2, -, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, -, heq2, -, -, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h2; cases heq2)
+    · obtain ⟨-, heq2, hcell, hw2, -⟩ := h1
+      obtain ⟨-, heq2', hcell', hw2', -⟩ := h2
+      cases heq2
+      cases heq2'
+      rw [hcell, hw2, hcell', hw2', uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
+    · obtain ⟨-, -, -, -, -, hph1⟩ := h1
+      obtain ⟨-, -, -, -, -, hph2⟩ := h2
+      simp only [BRel, hph1, hph2] at hrel
+      exact absurd hrel (by omega)
+    · obtain ⟨-, -, -, -, -, hph1⟩ := h1
+      obtain ⟨-, -, -, -, -, hph2⟩ := h2
+      simp only [BRel, hph1, hph2] at hrel
+      exact absurd hrel (by omega)
+    · obtain ⟨-, heq2, hcell, hw2, -⟩ := h1
+      obtain ⟨-, heq2', hcell', hw2', -⟩ := h2
+      cases heq2
+      cases heq2'
+      rw [hcell, hw2, hcell', hw2', uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
+  · have hpickeq := hpick (progCtx_p0_touch cell w)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_touch cell w)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_touch cell w)
+    rw [pickB_recv_p0 hl'] at hpickeq
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_touch cell w)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_touch cell w)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_recv m)
+    rw [pickB_recv_p0 hl] at hpickeq
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_recv m)
+    rw [pickB_recv_p0 hl, pickB_recv_p0 hl'] at hpickeq
+    cases hpickeq
+    rfl
+  · have hpickeq := hpick (progCtx_p0_recv m)
+    rw [pickB_recv_p0 hl] at hpickeq
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_recv m)
+    rw [pickB_recv_p0 hl] at hpickeq
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_recv m)
+    rw [pickB_recv_p0 hl] at hpickeq
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick progCtx_p0_crash
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick progCtx_p0_crash
+    rw [pickB_recv_p0 hl'] at hpickeq
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · rfl
+  · have hpickeq := hpick progCtx_p0_crash
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick progCtx_p0_crash
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick progCtx_p0_crash
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
+    rw [pickB_recv_p0 hl'] at hpickeq
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
+    have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
+    rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
+    rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
+    solve
+      | (obtain ⟨-, heq2⟩ := h1; cases heq2)
+      | (cases h1)
+      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨-, heq2⟩ := h2; cases heq2)
+      | (cases h2)
+      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, heq2, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, heq2, -, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, -, heq2, -, -, -⟩ := h2; cases heq2)
+      | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h2; cases heq2)
+    obtain ⟨pc1, n1, w1, sc1, ds1, heq2, hpc1, hph1, htr1⟩ := h1
+    obtain ⟨pc2, n2, w2, sc2, ds2, heq2', hpc2, hph2, htr2⟩ := h2
+    cases heq2
+    cases heq2'
+    have hpcEq : pc = pc' := by
+      rcases hph1 with hph1 | hph1 <;> rcases hph2 with hph2 | hph2
+      · rw [hpc1, hpc2, pc_eq_zero_of_bPhase_zero ht hph1,
+          pc_eq_zero_of_bPhase_zero ht2 hph2]
+      · simp only [BRel, hph1, hph2] at hrel
+        exact absurd hrel (by omega)
+      · simp only [BRel, hph1, hph2] at hrel
+        exact absurd hrel (by omega)
+      · rw [hpc1, hpc2, pc_eq_one_of_bPhase_one ht hph1,
+          pc_eq_one_of_bPhase_one ht2 hph2]
+    have hpickeq := hpick (progCtx_p0_spec pc n (hw.timingCell 0) w sc ds)
+    simp only [pickB] at hpickeq
+    simp only [Ev.spec.injEq] at hpickeq
+    obtain ⟨-, -, -, -, -, hsc, -⟩ := hpickeq
+    obtain ⟨hn, hw2, hd⟩ := transientB_det_p0 htr1 htr2 hpcEq ht.1.1 ht2.1.1
+      ht.1.2.2.2.2.2.2.2.1 ht2.1.2.2.2.2.2.2.2.1
+    rw [hpcEq, hn, hw2, hd, hsc]
+  · have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_noise cell w)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_noise cell w)
+    rw [pickB_recv_p0 hl'] at hpickeq
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_noise cell w)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_noise cell w)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_noise cell w)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+    rfl
+  · have hpickeq := hpick (progCtx_p0_writeBack l)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_writeBack l)
+    rw [pickB_recv_p0 hl'] at hpickeq
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_writeBack l)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_writeBack l)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_writeBack l)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_writeBack l)
+    simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    cases hpickeq
+    rfl
+
 end Gabbro.Core.Goal
 
