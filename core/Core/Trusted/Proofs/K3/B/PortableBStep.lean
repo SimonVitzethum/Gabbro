@@ -453,9 +453,9 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
             (h'.touch ((Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none).uarchAt
               lst.length p'.cell) p'.ins p'.touch) := by
           rw [htouchEvDef, hcellEq, huarch]
-        rw [hevEq]
-        exact @Thread.touch (Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none)
-          (M0.code p0) h' 0 tu p' lst.length (idxList (lst.length + 1) tail') hoTu htkTu hth'
+        convert @Thread.touch (Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none)
+          (M0.code p0) h' 0 tu p' lst.length (idxList (lst.length + 1) tail') hoTu htkTu hth' using 2
+        exact hevEq
       · intro e he
         cases he with
         | head =>
@@ -522,9 +522,9 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
             (h'.touch ((Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none).uarchAt
               lst.length p'.cell) p'.ins p'.touch) := by
           rw [htouchEvDef, hcellEq, huarch]
-        rw [hevEq]
-        exact @Thread.touch (Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none)
-          (M0.code p0) h' 0 tu p' lst.length (idxList (lst.length + 1) tail') hoTu htkTu hth'
+        convert @Thread.touch (Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none)
+          (M0.code p0) h' 0 tu p' lst.length (idxList (lst.length + 1) tail') hoTu htkTu hth' using 2
+        exact hevEq
       · intro e he
         cases he with
         | head =>
@@ -533,7 +533,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         | tail _ he => exact hforms' e he
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr hsub ih =>
     intro ht hev tu lst hu hpc hlst hpend
-    exact ih ht hev tu lst hu hpc hlst hpend
+    exact ih ht (fun p hp => hev p (List.mem_cons_of_mem _ hp)) tu lst hu hpc hlst hpend
   | @stop t i evs dm hown hins hdom htail =>
     intro ht _ _ _ _ _ _ _
     obtain (hpc | hpc) := bInv_pc ht
