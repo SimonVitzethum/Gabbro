@@ -43,14 +43,14 @@ theorem F1PairTrace.trace_left {ψ φ : Msg → Msg} {code : Code} {decl : Decl}
 
 theorem f1_noiseOf_fun {φ : Msg → Msg} (e : Option CEv) (w w' : CSys) :
     (fun p : Option CEv × CSys => match p.1 with
-      | some (.noise cell w) => some (.noise cell w)
-      | some (.glitch c pc r v cap) => some (.glitch c 0 r v cap)
-      | some (.spec c pc n cell w sc ds) => some (.spec c 0 n 0 0 sc ds)
+      | some (CEv.noise cell w) => some (CEv.noise cell w)
+      | some (CEv.glitch c pc r v cap) => some (CEv.glitch c 0 r v cap)
+      | some (CEv.spec c pc n cell w sc ds) => some (CEv.spec c 0 n 0 0 sc ds)
       | _ => none) (F1ZeroEvOpt φ e, w') =
     (fun p : Option CEv × CSys => match p.1 with
-      | some (.noise cell w) => some (.noise cell w)
-      | some (.glitch c pc r v cap) => some (.glitch c 0 r v cap)
-      | some (.spec c pc n cell w sc ds) => some (.spec c 0 n 0 0 sc ds)
+      | some (CEv.noise cell w) => some (CEv.noise cell w)
+      | some (CEv.glitch c pc r v cap) => some (CEv.glitch c 0 r v cap)
+      | some (CEv.spec c pc n cell w sc ds) => some (CEv.spec c 0 n 0 0 sc ds)
       | _ => none) (e, w) := by
   cases e with
   | none => rfl
