@@ -63,6 +63,7 @@ theorem jmp_inv {img : S.SImage} {hw : S.SHw}
           by_cases hj : j = 0
           · subst hj
             simp only [↓reduceIte]
+            rfl
           · simp only [hj, ↓reduceIte]
             have hPj := hP j
             simp only [if_neg hj] at hPj
@@ -184,18 +185,18 @@ theorem ref235_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.getElem?_cons_zero, Option.map_some]
   have hann0 : (M.simage (rText [])).ann 0 = none := by
     rw [(image_code_of hforms hT 0).2]
-    simp only [List.getElem?_cons_zero, Option.bind_none]
+    simp only [List.getElem?_cons_zero, Option.bind_some]
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
   have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
   have ht0rip : t0.rip = 0 := rfl
   have hPstart : ∀ j, (S.SState.start S.genericOs).threads j =
       if j = 0 then some t0 else none := by
     intro j
+    show (if j = 0 then some t0 else none) = if j = 0 then some t0 else none
     by_cases hj : j = 0
     · subst hj
-      simp only [↓reduceIte]
-      exact ht0
-    · simp only [if_neg hj, S.SState.start]
+      rfl
+    · simp only [if_neg hj]
   have hrunsNil : S.Runs (M.simage (rText [])) S.genericOs hw [] :=
     ⟨⟨S.SState.start S.genericOs, S.SRun.nil _⟩,
       outsideKeeps_none (fun p hp => absurd hp List.not_mem_nil)⟩
@@ -205,17 +206,19 @@ theorem ref235_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   change S.Continues (M.simage (rText [])) S.genericOs hw at hget
   have hdone0 : t0.done = false := thread_start_facts.2.1
   rcases hget [] (S.SState.start S.genericOs) 0 t0 (S.SRun.nil _) hrunsNil ht0 hdone0 with
-    hwait | ⟨tr', s', m, hrun', -, -, -, -, hm1, hm2, hadv⟩
+    hwait | ⟨tr', s', m, hrun', -, -, -, -, hm2, hadv⟩
   · obtain ⟨t, ht, -, hcode, -⟩ := hwait
     rw [ht0] at ht
-    obtain rfl : t = t0 := Option.some.inj ht
+    obtain rfl : t = t0 := (Option.some.inj ht).symm
     rw [ht0rip, hcode0] at hcode
     cases hcode
   · have hm2' : m < tr'.length := by
       simp only [List.length_nil, Nat.zero_add] at hm2
       exact hm2
-    have hne : tr'[m]? ≠ none :=
-      List.getElem?_ne_none_iff.mpr hm2'
+    have hne : tr'[m]? ≠ none := by
+      intro hn
+      rw [List.getElem?_eq_none_iff] at hn
+      omega
     obtain ⟨x, hx⟩ := Option.ne_none_iff_exists.mp hne
     obtain ⟨st_m, e_m⟩ := x
     have htrm : tr'[m]? = some (st_m, e_m) := hx.symm
@@ -229,11 +232,13 @@ theorem ref235_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
           e_m := by
         show ((([] : S.STrace) ++ tr')[m]?).elim S.SEv.crash Prod.snd = e_m
         rw [hx2]
+        rfl
       rw [hlb'] at hlb
       exact hnotcall n args r ps hlb
     · have hstFun : (fun j => ((([] : S.STrace) ++ tr')[j]?).elim s' Prod.fst) m = st_m := by
         show ((([] : S.STrace) ++ tr')[m]?).elim s' Prod.fst = st_m
         rw [hx2]
+        rfl
       rw [hstFun] at ht
       have ht0eq : t = t0 := by
         have h0 := hPinv 0
