@@ -322,8 +322,7 @@ public import Core.Trusted.Proofs.K3.RunsA
 public import Core.Trusted.Proofs.K3.GuaranteesA
 public import Core.Trusted.Proofs.K3.RefinesA
 public import Core.Trusted.Proofs.K3.RefinesASteps
-public import Core.Trusted.Proofs.K3.RefinesASegments
-public import Core.Trusted.Proofs.K3.RefinesACounter
+public import Core.Trusted.Proofs.K3.RefinesAPos
 public import Core.Trusted.Proofs.K3.B.NoiseExec
 public import Core.Trusted.Proofs.K3.B.NoiseB
 public import Core.Trusted.Proofs.K3.B.RunsB
@@ -339,6 +338,19 @@ public import Core.Trusted.Proofs.K3.B.HeadB
 public import Core.Trusted.Proofs.K3.B.EqvB
 public import Core.Trusted.Proofs.K3.B.CanonB
 public import Core.Trusted.Proofs.K3.B.ProbSecureB
+public import Core.Trusted.Proofs.K3.B.MidBExec
+public import Core.Trusted.Proofs.K3.B.MidBExec2
+public import Core.Trusted.Proofs.K3.B.MidB
+public import Core.Trusted.Proofs.K3.B.EffectsB
+public import Core.Trusted.Proofs.K3.B.FlowB
+public import Core.Trusted.Proofs.K3.B.SiteB
+public import Core.Trusted.Proofs.K3.B.SystemB
+public import Core.Trusted.Proofs.K3.B.PortableBSim
+public import Core.Trusted.Proofs.K3.B.PortableBForms
+public import Core.Trusted.Proofs.K3.B.PortableBThread
+public import Core.Trusted.Proofs.K3.B.PortableBStep
+public import Core.Trusted.Proofs.K3.B.PortableBSteps
+public import Core.Trusted.Proofs.K3.B.PortableB
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Core.Trusted.Proofs.K3.A.ProgressA
 public import Core.Trusted.Proofs.K3.A.EffectsA
@@ -347,5 +359,7 @@ public import Core.Trusted.Proofs.K3.A.ReplayA
 public import Core.Trusted.Proofs.K3.A.SecureA
 public import Core.Trusted.Proofs.K3.A.ProbA
 public import Core.Trusted.Proofs.K3.A.ProbSecureA
+public import Core.Trusted.Proofs.K3.A.MidA
+public import Core.Trusted.Proofs.K3.S.MidS
 
 #check_core
