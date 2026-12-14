@@ -301,7 +301,7 @@ theorem ref235_12 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (by
         intro hm
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hm
-        rcases hm with rfl | rfl <;> rfl)
+        rcases hm with h | h <;> exact absurd h (show ¬ ((3 : Nat) = 7) by omega))
   have hcode0 : (M.simage (rText [.faults 1 (some 0)])).code 0 = some (.movRI .rax 0) := by
     rw [(image_code_of hforms hT 0).1]
     simp only [List.getElem?_cons_zero, Option.map_some]
@@ -376,13 +376,11 @@ theorem ref235_10 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [S.SEv.visibleB, hcode0]
   have hmid : S.midSCan (M.simage (rText [])) S.genericOs hw (S.SState.start S.genericOs)
       (some (S.SEv.drain 0 ⟨0, []⟩, [])) 0 = true := by
-    show decide ((0 : Nat) = 0 ∧
-        S.openUnitS (M.simage (rText [])) S.genericOs hw (S.SState.start S.genericOs)
-          0) = true
-    simp only [decide_eq_true_eq]
+    simp only [S.midSCan, decide_eq_true_eq]
     exact ⟨rfl, hopen⟩
   have hactor : (S.implS (M.simage (rText [])) S.genericOs hw).actor
-      (S.SState.start S.genericOs) (some (S.SEv.drain 0 ⟨0, []⟩, [])) = some 0 := rfl
+      (S.SState.start S.genericOs) (some (S.SEv.drain 0 ⟨0, []⟩, [])) = some 0 := by
+    simp only [S.implS]
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, wellFormed_rText_nil,
     hhw, osOk_nil, ?_⟩
   intro hget
