@@ -109,16 +109,16 @@ theorem pairSegT_facts {off label kind purpose : Nat}
     · exact (bigGuard_jumps hxg).2 cc t ht
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
-  · exact ⟨(hmem x hxm).1, fun t ht => (hmem x hxm).2.1 t ht,
-      fun cc t ht => (hmem x hxm).2.2 cc t ht⟩
+  · exact ⟨(hmem x hxm).1, fun t ht => ((hmem x hxm).2.1 t ht).elim,
+      fun cc t ht => ((hmem x hxm).2.2 cc t ht).elim⟩
   · refine ⟨?_, fun t ht => ?_, fun cc t ht => by injection ht⟩
     · simp only [S.SInstr.encodable]
     · injection ht with ht'
       exact ht'.symm
-  · exact ⟨(hfail x hxf).1, fun t ht => (hfail x hxf).2.1 t ht,
-      fun cc t ht => (hfail x hxf).2.2 cc t ht⟩
-  · exact ⟨(htail x hxt).1, fun t ht => (htail x hxt).2.1 t ht,
-      fun cc t ht => (htail x hxt).2.2 cc t ht⟩
+  · exact ⟨(hfail x hxf).1, fun t ht => ((hfail x hxf).2.1 t ht).elim,
+      fun cc t ht => ((hfail x hxf).2.2 cc t ht).elim⟩
+  · exact ⟨(htail x hxt).1, fun t ht => ((htail x hxt).2.1 t ht).elim,
+      fun cc t ht => ((htail x hxt).2.2 cc t ht).elim⟩
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
     omega
