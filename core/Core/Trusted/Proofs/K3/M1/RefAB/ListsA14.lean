@@ -85,7 +85,8 @@ theorem r5_decls : DeclsWellFormed r5 := by
       first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
         (refine ⟨?_, ?_⟩ <;> (repeat intro) <;>
-          first | omega | (subst_vars; omega)) |
+          first | omega | (subst_vars; simp only [domain_eq_nat, ctx_eq_nat]; omega) |
+          (simp only [domain_eq_nat, ctx_eq_nat]; omega)) |
         exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512,
           by have h512 := pow64_ge_512; omega⟩ |
