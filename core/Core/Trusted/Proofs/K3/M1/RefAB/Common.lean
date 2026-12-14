@@ -270,10 +270,9 @@ theorem not_allSteps_at {init : State} {steps : Run} {P : State → Step → Pro
     ¬ AllSteps init steps P :=
   fun h => hbad (h k st hk)
 
-/-- `512` is below `2 ^ 64`, for the bounded declaration goals over Domain literals. -/
-/-- The domain type is the natural numbers (for rewriting Domain-typed goals). -/
 theorem domain_eq_nat : Domain = Nat := rfl
 
+/-- `512` is below `2 ^ 64`, for the bounded declaration goals over Domain literals. -/
 theorem pow64_ge_512 : 512 ≤ 2 ^ 64 := by
   have h : (2 : Nat) ^ 9 ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)
   omega
