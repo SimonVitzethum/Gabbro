@@ -160,17 +160,11 @@ theorem F1PairHistProb.emitted_allowed {code : Code} {decl : Decl} {K Ls ℓ : N
       subst hwa'
       constructor
       · intro st hst
-        simp only [emitted, List.map_cons, List.flatMap_cons, CEv.emit, List.nil_append,
-          List.mem_append] at hst
-        rcases hst with hst | hst
-        · cases hst
-        · exact ih1 st hst
+        simp only [emitted, List.map_cons, List.flatMap_cons, CEv.emit, List.nil_append] at hst
+        exact ih1 st hst
       · intro st hst
-        simp only [emitted, List.map_cons, List.flatMap_cons, CEv.emit, List.nil_append,
-          List.mem_append] at hst
-        rcases hst with hst | hst
-        · cases hst
-        · exact ih2 st hst
+        simp only [emitted, List.map_cons, List.flatMap_cons, CEv.emit, List.nil_append] at hst
+        exact ih2 st hst
 
 /-- The shared timing cells along probabilistically paired histories agree. -/
 theorem f1_sharedSeen_corrProbHist {code : Code} {decl : Decl} {h : Hw} {K ℓ : Nat}
@@ -228,9 +222,9 @@ theorem f1_pairHistProb_lowObs {M : CodeModel} {p : String} {K Ls ℓ : Nat}
     f1_readRun_corrProbHist hF hc hp (M.start p) (M.start p) [] [] F1ProbEvCorrList.nil
   have hpo : ∀ i, ((Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst))) (M.initDom p) (durableOfText p)).event i).bind Ev.tickOf =
       ((Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit (tr'.map Prod.fst))) (M.initDom p) (durableOfText p)).event i).bind Ev.tickOf ∧
-      ((Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit (tr'.map Prod.fst))) (M.initDom p) (durableOfText p)).event i).any Ev.hasTick =
+      ((Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst))) (M.initDom p) (durableOfText p)).event i).any Ev.hasTick =
       ((Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit (tr'.map Prod.fst))) (M.initDom p) (durableOfText p)).event i).any Ev.hasTick ∧
-      ((Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit (tr'.map Prod.fst))) (M.initDom p) (durableOfText p)).event i).elim 0 Ev.ctx =
+      ((Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst))) (M.initDom p) (durableOfText p)).event i).elim 0 Ev.ctx =
       ((Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit (tr'.map Prod.fst))) (M.initDom p) (durableOfText p)).event i).elim 0 Ev.ctx := by
     intro i
     by_cases hi : i < (AB.readRun (M.start p) [] (emitted CEv.emit (tr.map Prod.fst))).length
