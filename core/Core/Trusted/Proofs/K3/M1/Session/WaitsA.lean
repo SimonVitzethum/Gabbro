@@ -214,20 +214,20 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
   obtain ⟨cA, hcA⟩ := hdA
   obtain ⟨wA, hwA⟩ := hcA
   obtain ⟨vA, hvA⟩ := hwA
-  have hstepA := hvA.1
-  have hinvA := hvA.2.1
-  have hpcA := hvA.2.2.1
-  have hrecA := hvA.2.2.2.1
-  have hregA := hvA.2.2.2.2.1
+  have hstepA := And.left hvA
+  have hinvA := And.left (And.right hvA)
+  have hpcA := And.left (And.right (And.right hvA))
+  have hrecA := And.left (And.right (And.right (And.right hvA)))
+  have hregA := And.left (And.right (And.right (And.right (And.right hvA))))
   obtain ⟨dB, hdB⟩ := ask_step_pSessB hE (sessInv_init FB) (FB.entryEq 0)
   obtain ⟨cB, hcB⟩ := hdB
   obtain ⟨wB, hwB⟩ := hcB
   obtain ⟨vB, hvB⟩ := hwB
-  have hstepB := hvB.1
-  have hinvB := hvB.2.1
-  have hpcB := hvB.2.2.1
-  have hrecB := hvB.2.2.2.1
-  have hregB := hvB.2.2.2.2.1
+  have hstepB := And.left hvB
+  have hinvB := And.left (And.right hvB)
+  have hpcB := And.left (And.right (And.right hvB))
+  have hrecB := And.left (And.right (And.right (And.right hvB)))
+  have hregB := And.left (And.right (And.right (And.right (And.right hvB))))
   have hrecA' : vA.ref.received = (M.init p_sessA).ref.received := hrecA
   have hrecB' : vB.ref.received = (M.init p_sessB).ref.received := hrecB
   have hnotBroken : ∀ s, s < 2 → ∀ k, k < 2 →
