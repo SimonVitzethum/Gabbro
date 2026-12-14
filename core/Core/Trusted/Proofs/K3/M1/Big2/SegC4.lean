@@ -39,7 +39,8 @@ theorem act_access25 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   obtain ⟨-, hlabel, hexecf, hlayout, hfit, -⟩ := hu.cells _ cell hcell
   have hreg2 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 2 = 7 := hu.regVals.1 (by omega)
   have hreg3 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 3 = 0 := hu.regVals.2.1 (by omega)
-  have hloclt : ((u.ctl 0).cap 1).loc < 2 ^ 64 := by omega
+  have hloclt : ((u.ctl 0).cap 1).loc < 2 ^ 64 :=
+    Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (show (0 : Nat) < 512 by omega)) hfit
   have haddr : (((u.ctl 0).atJoin (elaborateText p_big))).addr 1 3 =
       (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc := by
     show wrapLoc ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc +
@@ -138,7 +139,8 @@ theorem act_access26 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   obtain ⟨husable, hwrite, cell, hcell, hkind, hpurp, hsize⟩ := hcapdata
   obtain ⟨-, hlabel, hexecf, hlayout, hfit, -⟩ := hu.cells _ cell hcell
   have hreg3 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 3 = 0 := hu.regVals.2.1 (by omega)
-  have hloclt : ((u.ctl 0).cap 1).loc < 2 ^ 64 := by omega
+  have hloclt : ((u.ctl 0).cap 1).loc < 2 ^ 64 :=
+    Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (show (0 : Nat) < 512 by omega)) hfit
   have haddr : (((u.ctl 0).atJoin (elaborateText p_big))).addr 1 3 =
       (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc := by
     show wrapLoc ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc +
