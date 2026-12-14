@@ -76,7 +76,7 @@ theorem shownS_true_of_probe {M : IdealRun.Impl} {l : Option M.Label} {c : Nat}
     (hp : M.probe l = some c) : M.shown l = true := by
   show (M.visible l || M.error l || (M.probe l).isSome || M.peek l) = true
   rw [hp]
-  rfl
+  simp only [Option.isSome_some, Bool.or_true]
 
 /-- The visibility of an execution of a register move is false. -/
 theorem visibleB_exec_movS {img : SImage} {k r : Nat} {d : GReg} {imm : Nat}
@@ -111,15 +111,15 @@ theorem s_step_cases_s {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) 
   | drain k p => cases hclass
   | call k n args rr ps =>
       obtain ⟨rfl, rfl, hps, ha0, ha1, ha2, ha4⟩ := hclass
-      exact Or.inr (Or.inr (Or.inl ⟨n, args, rr, ps, rfl, rfl, hps, ha0, ha1, ha2, ha4⟩))
+      exact Or.inr (Or.inr (Or.inl ⟨1, args, rr, [], rfl, rfl, rfl, ha0, ha1, ha2, ha4⟩))
   | flush k addr => cases hclass
   | evict w => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨w, rfl⟩))))))
-  | crash => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+  | crash => exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
   | fault a v => cases hclass
   | glitch k r v => cases hclass
   | spec k sc obs =>
       obtain rfl := hclass
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨sc, obs, rfl⟩)))))
+      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨sc, obs, rfl⟩)))
   | outside party a v =>
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨party, a, v, rfl⟩)))))))
   | outsideRead party a =>
@@ -155,7 +155,7 @@ theorem sampled_cases_s {os : S.Os} {hw : S.SHw} {s : S.SState} {src : S.Src} {v
                   S.touchesWord none (w / 8) = true then some (read64 (q.apply s.mem) w)
                   else none) = none := by
             cases hth : s.threads j with
-            | none => rw [hth]; rfl
+            | none => rfl
             | some t =>
                 have hj0 : j = 0 := by
                   by_cases hj : j = 0
@@ -165,7 +165,12 @@ theorem sampled_cases_s {os : S.Os} {hw : S.SHw} {s : S.SState} {src : S.Src} {v
                     cases hth
                 subst hj0
                 obtain ⟨-, -, -, hbuf, -, -, -, -, -, -, -⟩ := hinv0 t hth
-                rw [hth, hbuf]
+                show ((t.buf.reverse[p]?).bind
+                  (fun q => ((wordsOf q.addr q.bytes.length)[o]?).bind
+                    fun w => if hw.sampling = true ∨ hw.doit = false ∨
+                      S.touchesWord none (w / 8) = true then some (read64 (q.apply s.mem) w)
+                      else none)) = none
+                rw [hbuf]
                 cases p <;> rfl
           have hnone : s.sampleOf hw 0 none (.buf j p o) = none := by
             show (if hw.sampling = true ∨ j = 0 then
@@ -249,7 +254,10 @@ theorem call_rip6S {os : S.Os} {hw : S.SHw} {s u : S.SState} {n rr : Nat}
 theorem callState_ripS {os : S.Os} {hw : S.SHw} {s : S.SState} {k rr : Nat}
     {t t' : S.Thread} {ps : List S.Pending}
     (h : (S.callState os hw s k t rr ps).threads k = some t') : t'.rip = t.rip + 1 := by
-  have hex : ∃ x, (S.callState os hw s k t rr ps).threads k = some x := ⟨_, rfl⟩
+  have hex : ∃ x, (S.callState os hw s k t rr ps).threads k = some x := by
+    refine ⟨_, ?_⟩
+    simp only [S.callState]
+    rw [if_pos rfl]
   obtain ⟨x, hx⟩ := hex
   rw [hx] at h
   have hxt : x = t' := Option.some.inj h
@@ -268,11 +276,14 @@ theorem call_succ_ripS {os : S.Os} {hw : S.SHw} {s u : S.SState} {n rr : Nat}
       have htt : t = t0 := Option.some.inj (hk.symm.trans ht0)
       subst htt
       have hrip : ∀ {t' : S.Thread},
-          (S.callState os hw s 0 t0 rr ps).threads 0 = some t' → t'.rip = 7 := by
+          (S.callState os hw s 0 t rr ps).threads 0 = some t' → t'.rip = 7 := by
         intro t' ht'
         have h1 := callState_ripS ht'
         omega
-      have hex : ∃ x, (S.callState os hw s 0 t0 rr ps).threads 0 = some x := ⟨_, rfl⟩
+      have hex : ∃ x, (S.callState os hw s 0 t rr ps).threads 0 = some x := by
+        refine ⟨_, ?_⟩
+        simp only [S.callState]
+        rw [if_pos rfl]
       obtain ⟨x, hx⟩ := hex
       exact ⟨x, hx, hrip hx⟩
 
@@ -301,9 +312,8 @@ theorem openUnitS_of_execS {os : S.Os} {hw : S.SHw} {s : S.SState} {t t' : S.Thr
     (hsplit : ∀ o r, i ≠ .xchg o r ∧ i ≠ .cmpxchg o r)
     (hvis : SEv.visibleB (M0.simage p0) (.exec 0 t.rip) = false) :
     openUnitS (M0.simage p0) os hw s 0 := by
-  refine ⟨t.rip, _, ?_, hvis⟩
-  refine @SStep.exec (M0.simage p0).code os hw s 0 t t' i m' ht hdone hblocked hcode henc
-    hexec ?_ ?_ ?_
+  refine ⟨t.rip, _, @SStep.exec (M0.simage p0).code os hw s 0 t t' i m' ht hdone hblocked
+    hcode henc hexec ?_ ?_ ?_, hvis⟩
   · intro n _
     rw [hbuf]
     exact Nat.zero_le _
@@ -326,21 +336,28 @@ theorem openUnitS_of_ne6S {os : S.Os} {hw : S.SHw} {s : S.SState} (hinv : p0Inv 
   have henc : i.encodable = true := p0_simage_encodable t.rip i hi
   rcases p0_simage_code_cases t.rip i hi with ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ |
     ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨hrip6, -⟩ | ⟨-, rfl⟩
-  · exact openUnitS_of_execS ht hdone hblocked hbuf0 hi henc (S.Exec.movRI .rdx 0)
-      (by decide) (fun o r => ⟨by decide, by decide⟩) (visibleB_exec_movS hi)
-  · exact openUnitS_of_execS ht hdone hblocked hbuf0 hi henc (S.Exec.movRI .rdi 0)
-      (by decide) (fun o r => ⟨by decide, by decide⟩) (visibleB_exec_movS hi)
-  · exact openUnitS_of_execS ht hdone hblocked hbuf0 hi henc (S.Exec.movRI .rsi 0)
-      (by decide) (fun o r => ⟨by decide, by decide⟩) (visibleB_exec_movS hi)
-  · exact openUnitS_of_execS ht hdone hblocked hbuf0 hi henc (S.Exec.movRI .rcx 0)
-      (by decide) (fun o r => ⟨by decide, by decide⟩) (visibleB_exec_movS hi)
-  · exact openUnitS_of_execS ht hdone hblocked hbuf0 hi henc (S.Exec.movRI .r8 0)
-      (by decide) (fun o r => ⟨by decide, by decide⟩) (visibleB_exec_movS hi)
-  · exact openUnitS_of_execS ht hdone hblocked hbuf0 hi henc (S.Exec.movRI .rax 1)
-      (by decide) (fun o r => ⟨by decide, by decide⟩) (visibleB_exec_movS hi)
+  · exact openUnitS_of_execS (t' := (t.set .rdx 0).next) ht hdone hblocked hbuf0 hi henc
+      (S.Exec.movRI .rdx 0) (by intro h; cases h)
+      (fun o r => ⟨by intro h; cases h, by intro h; cases h⟩) (visibleB_exec_movS hi)
+  · exact openUnitS_of_execS (t' := (t.set .rdi 0).next) ht hdone hblocked hbuf0 hi henc
+      (S.Exec.movRI .rdi 0) (by intro h; cases h)
+      (fun o r => ⟨by intro h; cases h, by intro h; cases h⟩) (visibleB_exec_movS hi)
+  · exact openUnitS_of_execS (t' := (t.set .rsi 0).next) ht hdone hblocked hbuf0 hi henc
+      (S.Exec.movRI .rsi 0) (by intro h; cases h)
+      (fun o r => ⟨by intro h; cases h, by intro h; cases h⟩) (visibleB_exec_movS hi)
+  · exact openUnitS_of_execS (t' := (t.set .rcx 0).next) ht hdone hblocked hbuf0 hi henc
+      (S.Exec.movRI .rcx 0) (by intro h; cases h)
+      (fun o r => ⟨by intro h; cases h, by intro h; cases h⟩) (visibleB_exec_movS hi)
+  · exact openUnitS_of_execS (t' := (t.set .r8 0).next) ht hdone hblocked hbuf0 hi henc
+      (S.Exec.movRI .r8 0) (by intro h; cases h)
+      (fun o r => ⟨by intro h; cases h, by intro h; cases h⟩) (visibleB_exec_movS hi)
+  · exact openUnitS_of_execS (t' := (t.set .rax 1).next) ht hdone hblocked hbuf0 hi henc
+      (S.Exec.movRI .rax 1) (by intro h; cases h)
+      (fun o r => ⟨by intro h; cases h, by intro h; cases h⟩) (visibleB_exec_movS hi)
   · exact absurd hrip6 hripne
-  · exact openUnitS_of_execS ht hdone hblocked hbuf0 hi henc (S.Exec.jmp 0)
-      (by decide) (fun o r => ⟨by decide, by decide⟩) (visibleB_exec_jmpS hi)
+  · exact openUnitS_of_execS (t' := { t with rip := 0 }) ht hdone hblocked hbuf0 hi henc
+      (S.Exec.jmp 0) (by intro h; cases h)
+      (fun o r => ⟨by intro h; cases h, by intro h; cases h⟩) (visibleB_exec_jmpS hi)
 
 /-- At the call address, thread `0` is at a unit end in a `p0Inv` state: its only step there is
     the visible output call. -/
@@ -405,8 +422,9 @@ theorem not_doneS_of_open {os : S.Os} {hw : S.SHw} {s : S.SState}
       (some (.exec 0 rip, S.touchedWords (M0.simage p0) os s (.exec 0 rip))) v :=
     ⟨.exec 0 rip, rfl, hS⟩
   have hvis2 := hdone _ v hstep rfl
-  rw [hvis] at hvis2
-  cases hvis2
+  have h2 : SEv.visibleB (M0.simage p0) (.exec 0 rip) = true := hvis2
+  rw [hvis] at h2
+  cases h2
 
 /-- A label list of machine S contains no step of the outside. -/
 def sNoOutsideS (ls : List (Option (S.SEv × List (Nat × Nat × Nat)))) : Prop :=
@@ -419,7 +437,7 @@ def sNoOutsideS (ls : List (Option (S.SEv × List (Nat × Nat × Nat)))) : Prop 
 theorem sNoOutsideS_of_run {os : S.Os} {hw : S.SHw} {tr : S.STrace}
     (hkeep : S.OutsideKeeps tr (M0.simage p0) hw hw.confined) :
     sNoOutsideS (tr.map fun p => some (p.2, S.touchedWords (M0.simage p0) os p.1 p.2)) := by
-  obtain ⟨hno1, hno2⟩ := s_no_outside hkeep
+  obtain ⟨hno1, hno2⟩ := s_no_outside (os := os) hkeep
   intro e ws hmem
   rw [List.mem_map] at hmem
   obtain ⟨⟨st, e'⟩, hmemtr, hlabel⟩ := hmem
@@ -437,7 +455,7 @@ theorem srun_pathS {img : SImage} {os : S.Os} {hw : S.SHw} :
         (tr.map fun p => some (p.2, S.touchedWords img os p.1 p.2)) s1 := by
   intro s0 tr s1 hrun
   induction hrun with
-  | nil s => exact IdealRun.Path.nil s
+  | nil s => exact IdealRun.Path.nil (M := implS img os hw) s
   | cons hstep hrun ih =>
       rename_i s1 s2 e rest
       exact IdealRun.Path.cons ⟨e, rfl, hstep⟩ True.intro ih
