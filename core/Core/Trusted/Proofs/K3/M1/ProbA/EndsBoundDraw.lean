@@ -119,8 +119,8 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       exact hidx ▸ h1
     by_cases hpc3 : ((lastState (M.init p_ends) h).ctl 0).pc = 3
     · simp only [hpc3, if_true, endsBh, if_neg hnot, happend, hlast, endsB, hendEq, hpcEq,
-        hnewestEq, ↓reduceIte, Bool.false_eq_true]
-      interval_cases dd <;> exact rfl
+        hnewestEq, hendPred, ↓reduceIte, Bool.false_eq_true, Nat.cast_zero, Nat.cast_one]
+      interval_cases dd <;> simp only [↓reduceIte, Bool.false_eq_true, Nat.cast_zero, Nat.cast_one]
     · simp only [hpc3, if_false, endsBh, if_neg hnot, happend, hlast, endsB, hendEq, hpcEq,
         hmsgEq, hregEq, ↓reduceIte, Bool.false_eq_true]
   have hrnext_d : ∀ dd : Nat, dd < 2 →
@@ -132,15 +132,16 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       simp only [CodeModel.decl, hrndMap, Option.some.injEq] at hw'
       subst hw'
       interval_cases dd <;> exact ⟨by omega, Nat.zero_lt_one⟩
-    have hst := ReachedG.step (rnd := fun _ ch =>
+    have hst := ReachedG.step (rnd := fun (_ : List Choice) (ch : Choice) =>
       (randomDraw (M.decl p_ends) ch.1).map (fun r => r.2.2))
-      (fill := fun hh ch d => withDraw (M.decl p_ends) (lastState (M.init p_ends) hh) ch d)
+      (fill := fun (hh : List Choice) (ch : Choice) (d : Nat) =>
+        withDraw (M.decl p_ends) (lastState (M.init p_ends) hh) ch d)
       (A := A) dd hd_d hr
     simp only [CodeModel.decl, hrndMap] at hst
     rw [hchEq] at hst
     exact hst
   have hphase0 := hinv0'.2.2.2.2.2
-  rcases hphase0 with ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
+  rcases hphase0 with ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
     ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
     ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩
   · -- pc `2`: both draws give `1/2`
@@ -167,7 +168,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       have h1 := hBh 1 (by omega)
       rwa [if_pos hpc] at h1
     have hsum : ((List.range [1, 1].length).map fun dd =>
-          (([1, 1].getD dd 0 : ℚ) / (([1, 1].sum : ℕ) : ℚ)) *
+          ((([1, 1].getD dd 0 : ℕ) : ℚ) / (([1, 1].sum : ℕ) : ℚ)) *
             expOf (M.decl p_ends) (M.init p_ends) A
               (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
                 (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k
@@ -176,13 +177,13 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       have hc0 : (([1, 1].getD 0 0 : ℕ) : ℚ) = 1 := rfl
       have hc1 : (([1, 1].getD 1 0 : ℕ) : ℚ) = 1 := rfl
       calc ((List.range [1, 1].length).map fun dd =>
-              (([1, 1].getD dd 0 : ℚ) / (([1, 1].sum : ℕ) : ℚ)) *
+              ((([1, 1].getD dd 0 : ℕ) : ℚ) / (([1, 1].sum : ℕ) : ℚ)) *
                 expOf (M.decl p_ends) (M.init p_ends) A
                   (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
                     (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k
                   (h ++ [recvChoice (lastState (M.init p_ends) h) 0 { m with payload := dd }])).sum
           ≤ ((List.range [1, 1].length).map fun dd =>
-              (([1, 1].getD dd 0 : ℚ) / (([1, 1].sum : ℕ) : ℚ)) *
+              ((([1, 1].getD dd 0 : ℕ) : ℚ) / (([1, 1].sum : ℕ) : ℚ)) *
                 (dd : ℚ)).sum := by
             apply sum_le_sum_rat
             intro dd hdmem
