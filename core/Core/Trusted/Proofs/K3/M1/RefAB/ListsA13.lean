@@ -60,7 +60,7 @@ theorem r24_decls : DeclsWellFormed r24 := by
     (by exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩) ?_ ?_ ?_
     (fun s hs => declareLine_printStmt (r24_textOk s hs)) <;>
     ((repeat intro) <;> simp_all only [r24D, r24S, List.mem_cons, List.mem_singleton,
-      List.not_mem_nil, or_false, false_or, and_true, true_and, and_false, false_and,
+      List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and, and_false, false_and,
       reduceCtorEq, eq_self_iff_true, DeclLine.label.injEq] <;> omega)
 
 theorem r24_wellFormed : WellFormedText r24 := by

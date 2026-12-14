@@ -62,7 +62,7 @@ theorem r18_decls : DeclsWellFormed r18 := by
     (by exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩) ?_ ?_ ?_
     (fun s hs => declareLine_printStmt (r18_textOk s hs)) <;>
     ((repeat intro) <;> simp_all only [r18D, r18S,
-      List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or,
+      List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or, exists_false,
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.outside.injEq] <;> omega)
