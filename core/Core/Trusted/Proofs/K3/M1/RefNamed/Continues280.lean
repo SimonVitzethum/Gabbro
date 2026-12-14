@@ -221,7 +221,6 @@ theorem inv280_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     exfalso
     rename_i c _ _ _ _ _ _
     have hc : c = 0 := hstartedAll c hstarted
-    subst hc
     rw [hpc0] at hinstr
     obtain (⟨h1eq, -⟩ | ⟨-, hcontra⟩) := r280_code_cases hE hinstr
     · omega
@@ -375,8 +374,6 @@ theorem k3m1_nv280 {M : CodeModel} (hE : M.elaborate = elaborateText)
     simp only [CodeModel.step] at hstep1
     cases hstep1 with
     | act _ _ hstarted _ hinstrf hexecf =>
-      have hc := of_decide_eq_true hstarted
-      subst hc
       rw [hpcInit] at hinstrf
       obtain (⟨-, hi⟩ | ⟨h1eq, -⟩) := r280_code_cases hE hinstrf
       · rw [hi] at hexecf
