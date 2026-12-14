@@ -312,7 +312,11 @@ theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
       · exact ih ht' hev' hpair' i i' hi hi' hne
     · cases hem
     · cases hem
-    · cases hem
+    · rcases hi with ⟨-, hev2⟩ | hi <;> rcases hi' with ⟨-, hev2'⟩ | hi'
+      · cases hev2
+      · cases hev2
+      · cases hev2'
+      · exact ih ht' hev' hpair' i i' hi hi' hne
     · cases hem
   | @tick t p i evs hown htk hu _ ih =>
     intro ht hev hpair j j' hj hj' hne
