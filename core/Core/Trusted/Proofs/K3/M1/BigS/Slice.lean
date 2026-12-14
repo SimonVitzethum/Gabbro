@@ -23,8 +23,7 @@ theorem big_slice_branch (k : Nat) (hk : k < 12) :
     bigTemplate[bigOffBranch + k]? = (bigBranchSegT bigOffBranch)[k]? := by
   have eoff : bigOffBranch = 0 := rfl
   simp only [bigTemplate]
-  conv_lhs =>
-    erw [List.getElem?_append_left (l₁ := bigBranchSegT bigOffBranch)]
+  erw [List.getElem?_append_left (l₁ := bigBranchSegT bigOffBranch)]
   · congr 1 <;> simp only [bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigQuarantineSegT_length, bigEraseSegT_length,
       bigPersistSegT_length, bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
@@ -45,7 +44,7 @@ theorem big_slice_allocFree1 (k : Nat) (hk : k < 17) :
     bigTemplate[bigOffAllocFree1 + k]? = (bigAllocFreeSegT bigOffAllocFree1)[k]? := by
   have eoff : bigOffAllocFree1 = 12 := rfl
   simp only [bigTemplate]
-  rw [List.getElem?_append_right (l₁ := bigBranchSegT bigOffBranch),
+  erw [List.getElem?_append_right (l₁ := bigBranchSegT bigOffBranch),
     List.getElem?_append_left (l₁ := bigAllocFreeSegT bigOffAllocFree1)]
   · congr 1 <;> simp only [bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigQuarantineSegT_length, bigEraseSegT_length,
@@ -67,7 +66,7 @@ theorem big_slice_allocFail (k : Nat) (hk : k < 5) :
     bigTemplate[bigOffAllocFail + k]? = (bigAllocFailSegT bigOffAllocFail)[k]? := by
   have eoff : bigOffAllocFail = 29 := rfl
   simp only [bigTemplate]
-  rw [List.getElem?_append_right (l₁ := bigBranchSegT bigOffBranch),
+  erw [List.getElem?_append_right (l₁ := bigBranchSegT bigOffBranch),
     List.getElem?_append_right (l₁ := bigAllocFreeSegT bigOffAllocFree1),
     List.getElem?_append_left (l₁ := bigAllocFailSegT bigOffAllocFail)]
   · congr 1 <;> simp only [bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
@@ -90,7 +89,7 @@ theorem big_slice_access (k : Nat) (hk : k < 22) :
     bigTemplate[bigOffAccess + k]? = (bigAccessSegT bigOffAccess)[k]? := by
   have eoff : bigOffAccess = 34 := rfl
   simp only [bigTemplate]
-  rw [List.getElem?_append_right (l₁ := bigBranchSegT bigOffBranch),
+  erw [List.getElem?_append_right (l₁ := bigBranchSegT bigOffBranch),
     List.getElem?_append_right (l₁ := bigAllocFreeSegT bigOffAllocFree1),
     List.getElem?_append_right (l₁ := bigAllocFailSegT bigOffAllocFail),
     List.getElem?_append_left (l₁ := bigAccessSegT bigOffAccess)]
