@@ -418,4 +418,17 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
     cases hcpu
 
 
+/-- Pairing is symmetric. -/
+theorem f1Pair_symm {ψ : Msg → Msg} {decl : Decl} {K : Nat} {u v : CSys}
+    (h : F1Pair ψ decl K u v) : F1Pair ψ decl K v u := by
+  obtain ⟨hu, hv, hctl, huarch, htimeline, hpstate⟩ := h
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18,
+    h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36,
+    h37⟩ := hpstate
+  exact ⟨hv, hu, hctl.symm, huarch.symm, htimeline.symm, h1.symm, h2.symm, h3.symm, h4.symm,
+    h5.symm, h6.symm, h7.symm, h8.symm, h9.symm, h10.symm, h11.symm, h12.symm, h13.symm, h14.symm,
+    h15.symm, h16.symm, h17.symm, h18.symm, h19.symm, h20.symm, h21.symm, h22.symm, h23.symm,
+    h24.symm, h25.symm, h26.symm, h27.symm, h28.symm, h29.symm, h30.symm, h31.symm, h32.symm,
+    h33.symm, h34.symm, h35.symm, h36.symm, h37.symm⟩
+
 end Gabbro.Core.Goal.M1.FamA
