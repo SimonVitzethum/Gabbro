@@ -455,7 +455,11 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           rw [htouchEvDef, hcellEq, huarch]
         convert @Thread.touch (Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none)
           (M0.code p0) h' 0 tu p' lst.length (idxList (lst.length + 1) tail') hoTu htkTu hth' using 2
-        exact hevEq
+        show (lst.length, touchEv) :: idxList (lst.length + 1) tail' =
+          (lst.length, .touch 0 p'.cell
+            (h'.touch ((Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none).uarchAt
+              lst.length p'.cell) p'.ins p'.touch)) :: idxList (lst.length + 1) tail'
+        conv_lhs => rw [hevEq]
       · intro e he
         cases he with
         | head =>
@@ -524,7 +528,11 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           rw [htouchEvDef, hcellEq, huarch]
         convert @Thread.touch (Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none)
           (M0.code p0) h' 0 tu p' lst.length (idxList (lst.length + 1) tail') hoTu htkTu hth' using 2
-        exact hevEq
+        show (lst.length, touchEv) :: idxList (lst.length + 1) tail' =
+          (lst.length, .touch 0 p'.cell
+            (h'.touch ((Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none).uarchAt
+              lst.length p'.cell) p'.ins p'.touch)) :: idxList (lst.length + 1) tail'
+        conv_lhs => rw [hevEq]
       · intro e he
         cases he with
         | head =>
