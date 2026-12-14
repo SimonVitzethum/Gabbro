@@ -216,8 +216,7 @@ theorem ref232_5 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       rfl
     exact h1
   obtain ⟨-, -, hout⟩ := hconf1 0 0 1 0 false false hthread0 hop0
-  obtain ⟨-, -, hcall, -⟩ := (hout (Or.inl houtside1)).2
-  obtain ⟨s, n, args, r, ps, c, size, l, hcall2, -⟩ := hcall
+  obtain ⟨s, n, args, r, ps, c, size, l, hcall2, -⟩ := (hout (Or.inl houtside1)).2
   rw [htr0] at hcall2
   cases hcall2
 
