@@ -278,7 +278,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls : Nat}
               (.send 0 0 Ls 0 false none)), ?_, hpc0⟩
         rw [hvis, h1]
         simp only [Instr.readsArrival]
-      · refine f1_allowed_emit (u := u) ?_
+      · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
         refine Or.inl ⟨h.dur (.send 0 0 Ls 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.send 0 0 Ls 0 false none)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 Ls 0 false none)
@@ -330,7 +330,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls : Nat}
             (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin code) with pc := K }) (.jump K)),
           ?_, hpc1⟩)
         simp only [visibleTo, Instr.readsArrival]
-      · refine f1_allowed_emit (u := u) ?_
+      · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
         refine Or.inr (Or.inl ⟨h.dur (.jump K) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.jump K)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump K)
@@ -343,7 +343,7 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls : Nat}
     · subst hc0
       refine ⟨⟨f1RefInv_recv href hl hp, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
-      · refine f1_allowed_emit (u := u) ?_
+      · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
         refine Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))
     · refine ⟨⟨f1RefInv_crash href, ?_, ?_, ?_⟩, ?_, ?_⟩
       · refine Or.inl ?_
@@ -355,18 +355,18 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls : Nat}
       · intro c r
         refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-      · refine f1_allowed_emit (u := u) ?_
+      · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inl rfl)))
     · refine ⟨⟨f1RefInv_writeBack href l, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
-      · refine f1_allowed_emit (u := u) ?_
+      · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))
     · have hftrue : h.faults = true := by
         simp only [OutsideStep] at houtStep
         exact houtStep.1
       refine ⟨⟨f1RefInv_fault href l v, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv, hftrue⟩)))))
-      · refine f1_allowed_emit (u := u) ?_
+      · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
         refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv, hftrue⟩)))))
   | spec hfin hout' hstarted hended hpcEq hwin htrans =>
     have hc0 := f1_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv⟩ hstarted
@@ -376,13 +376,13 @@ theorem cstep_f1_class {code : Code} {decl : Decl} {K Ls : Nat}
     · exact f1RefInv_spec href 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS,
         h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩))))))
-    · refine f1_allowed_emit (u := u) ?_
+    · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pcS, nS,
         h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, hpcEq.symm ▸ hpcInv⟩))))))
   | noise hfin htouches =>
     refine ⟨⟨href, hpcInv, hpcOther, hctlInv⟩, ?_, ?_⟩
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))
-    · refine f1_allowed_emit (u := u) ?_
+    · refine f1_allowed_emit (h := h) (K := K) (u := u) ?_
       refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, rfl⟩))))))
   | glitch hfin hcpu hout' hstarted hended =>
     rw [hc] at hcpu
@@ -458,7 +458,6 @@ theorem f1_allowedNF_emit {decl : Decl} {K Ls : Nat} {h : Hw} (hf : h.faults = f
     rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))))))
 
-/-- The reference invariant at the start state of an F1 program. -/
 theorem f1RefInv_init {p : String} (hdom : ∀ c, domainsOfText p c = 0)
     (hdur : durableOfText p = none) (M : CodeModel) :
     F1RefInv (M.decl p) (M.start p) := by
@@ -471,7 +470,6 @@ theorem f1RefInv_init {p : String} (hdom : ∀ c, domainsOfText p c = 0)
   · show durableOfText p = none
     exact hdur
 
-/-- The start state of an F1 program keeps the invariant. -/
 theorem f1Inv_init {M : CodeModel} {p : String} {K : Nat}
     (hentry : ∀ c, (M.code p).entry c = K) (hdom : ∀ c, domainsOfText p c = 0)
     (hdur : durableOfText p = none) :
