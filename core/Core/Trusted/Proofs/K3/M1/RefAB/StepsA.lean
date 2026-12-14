@@ -217,4 +217,115 @@ theorem ctl_init_fields (code : Code) (c : Ctx) :
   ⟨rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl⟩
 
+/-- The control of context `0` at the start is its initial control. -/
+theorem init_ctl_zero {M : CodeModel} {p : String} :
+    (M.init p).ctl 0 = Ctl.init (M.code p) 0 := rfl
+
+/-- The reference state at the start is the empty state in the program's starting
+    domains and durable region: no cell, word, handle, question, answer, mark, lock
+    or charge. -/
+theorem init_ref_fields {M : CodeModel} {p : String} :
+    (M.init p).ref.cells = fun _ => none ∧ (M.init p).ref.word = fun _ => 0 ∧
+    (M.init p).ref.held = fun _ => [] ∧ (M.init p).ref.dom = M.initDom p ∧
+    (M.init p).ref.started = fun c => decide (c = 0) ∧
+    (M.init p).ref.ended = fun _ => false ∧
+    (M.init p).ref.events = [] ∧ (M.init p).ref.elapsed = fun _ => 0 ∧
+    (M.init p).ref.askedBy = [] ∧ (M.init p).ref.received = [] ∧
+    (M.init p).ref.prompted = [] ∧ (M.init p).ref.marked = [] ∧
+    (M.init p).ref.durable = fun _ => 0 ∧ (M.init p).ref.locks = fun _ => none ∧
+    (M.init p).ref.lockRank = fun _ => none ∧ (M.init p).ref.ticket = fun _ _ => none ∧
+    (M.init p).ref.serving = fun _ => 0 ∧ (M.init p).ref.nextTicket = fun _ => 0 ∧
+    (M.init p).ref.sinceStart = [] ∧ (M.init p).ref.secretWrites = [] ∧
+    (M.init p).ref.written = [] ∧ (M.init p).ref.archElapsed = fun _ => 0 ∧
+    (M.init p).ref.durRegion = durableOfText p :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The fields of the start control of context `0` under branch joining: at its entry,
+    registers, labels, handles and messages empty. -/
+theorem init_atJoin_fields {M : CodeModel} {p : String} (r : Reg) :
+    (((M.init p).ctl 0).atJoin (M.code p)).pc = (M.code p).entry 0 ∧
+    (((M.init p).ctl 0).atJoin (M.code p)).reg r = 0 ∧
+    (((M.init p).ctl 0).atJoin (M.code p)).cap r = noCap ∧
+    (((M.init p).ctl 0).atJoin (M.code p)).msg r = none ∧
+    (((M.init p).ctl 0).atJoin (M.code p)).lab r = 0 ∧
+    (((M.init p).ctl 0).atJoin (M.code p)).rel r = false ∧
+    (((M.init p).ctl 0).atJoin (M.code p)).capLab r = 0 ∧
+    (((M.init p).ctl 0).atJoin (M.code p)).msgLab r = 0 ∧
+    (((M.init p).ctl 0).atJoin (M.code p)).ctlLab = 0 ∧
+    (((M.init p).ctl 0).atJoin (M.code p)).ctl = [] := by
+  have hctl : (Ctl.init (M.code p) 0).ctl = [] :=
+    (ctl_init_fields (M.code p) 0).2.2.2.2.2.2.2.2.2
+  have haj := ctl_atJoin_fields hctl (M.code p)
+  refine ⟨?_, (haj.2.1 r).trans ((ctl_init_fields (M.code p) 0).2.1 r),
+    (haj.2.2.2.1 r).trans ((ctl_init_fields (M.code p) 0).2.2.1 r),
+    (haj.2.2.2.2.1 r).trans ((ctl_init_fields (M.code p) 0).2.2.2.1 r),
+    (haj.2.2.1 r).trans ((ctl_init_fields (M.code p) 0).2.2.2.2.1 r),
+    (haj.2.2.2.2.2.1 r).trans ((ctl_init_fields (M.code p) 0).2.2.2.2.2.1 r),
+    (haj.2.2.2.2.2.2.1 r).trans ((ctl_init_fields (M.code p) 0).2.2.2.2.2.2.1 r),
+    (haj.2.2.2.2.2.2.2.1 r).trans ((ctl_init_fields (M.code p) 0).2.2.2.2.2.2.2.1 r),
+    haj.2.2.2.2.2.2.2.2.2.2, haj.2.2.2.2.2.2.2.2.2.1⟩
+  exact haj.1
+
+/-- The declarations of a printed text with empty header are well formed when no body
+    line reads as a declaration. -/
+theorem declsWellFormed_printNil {ss : List Stmt}
+    (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ([] : List DeclLine).length + ss.length ≠ 0)
+    (h54 : ∀ s ∈ ss, declareLine (joinWords (printStmt s)) = false) :
+    DeclsWellFormed (printTextOf [] ss) := by
+  refine declsWellFormed_printTextOf (fun d hd => absurd hd (List.not_mem_nil d)) hss hne
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ h54 <;>
+    (repeat intro <;> simp_all <;> omega)
+
+/-- A printed text with empty header is well formed when its jump and branch targets
+    land on body lines or at its end. -/
+theorem wellFormed_printNil {ss : List Stmt}
+    (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ([] : List DeclLine).length + ss.length ≠ 0)
+    (htargets : ∀ t, (∃ s ∈ ss, s = .jump t ∨ ∃ r, s = .branch r t) →
+      (t < ss.length) ∨ t = ss.length) :
+    WellFormedText (printTextOf [] ss) := by
+  refine wellFormedText_printTextOf (fun d hd => absurd hd (List.not_mem_nil d)) hss hne
+    (declsWellFormed_printNil hss hne fun s hs => declareLine_printStmt (hss s hs)) ?_ ?_
+  · intro t ht
+    rcases htargets t ht with h | h
+    · exact Or.inl ⟨Nat.zero_le t, by simpa using h⟩
+    · exact Or.inr (by simpa using h)
+  · intro c l hl
+    cases hl
+
+/-- The selected rows of a printed text with empty header hold of the reference
+    hardware (fault-free, blind host matching the default contract). -/
+theorem rowsHold_printNil {M : CodeModel} (hE : M.elaborate = elaborateText)
+    {ss : List Stmt} (hss : ∀ s ∈ ss, StmtTextOk s)
+    (hne : ([] : List DeclLine).length + ss.length ≠ 0)
+    {h : Hw} (hplat : h.PlatformOk) (hblind : h.blindHost = false)
+    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 16] : List Nat), (catalogue i).holds h) :
+    M.rowsHold (printTextOf [] ss) h := by
+  refine rowsHold_of ?_ hplat ?_
+  · intro i hi
+    refine rowsOf_mem_cases hE (fun d hd => absurd hd (List.not_mem_nil d)) hss hne
+      hholds ?_ hi
+    intro j hj
+    rw [rowsOfText_printTextOf (fun d hd => absurd hd (List.not_mem_nil d)) hss hne] at hj
+    simp only [List.filterMap_nil, List.not_mem_nil] at hj
+    cases hj
+  · have hos : osOfText (printTextOf [] ss) = 0 := by
+      rw [osOfText_printTextOf (fun d hd => absurd hd (List.not_mem_nil d)) hss hne]
+    rw [hos, blind_osZero, hblind]
+
+/-- Context `0` is no outside party of a printed text whose header declares none. -/
+theorem outside_zero_printNil {ss : List Stmt}
+    (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ([] : List DeclLine).length + ss.length ≠ 0) :
+    (Decl.ofText (printTextOf [] ss)).outside 0 = false := by
+  rw [decl_outside_printTextOf (fun d hd => absurd hd (List.not_mem_nil d)) hss hne]
+  rfl
+
+/-- No device is declared by a printed text with empty header. -/
+theorem devices_printNil {ss : List Stmt}
+    (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ([] : List DeclLine).length + ss.length ≠ 0) :
+    devicesOfText (printTextOf [] ss) = [] := by
+  rw [devicesOfText_printTextOf (fun d hd => absurd hd (List.not_mem_nil d)) hss hne]
+  rfl
+
 end Gabbro.Core.Goal.M1.RefAB
