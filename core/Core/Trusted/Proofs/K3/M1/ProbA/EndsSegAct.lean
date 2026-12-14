@@ -25,11 +25,12 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
   have hactsEq : actsCount 0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) =
       actsCount 0 h0 + 1 := by
     rw [actsCount_append]
+    rfl
   have hrecvsEq : recvsBy 0 0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) =
       recvsBy 0 0 h0 := by
     rw [recvsBy_append]
     rcases hfacts.1 with rfl | ⟨q, rfl⟩ | ⟨m, ch', rel', au, rfl⟩ | rfl <;>
-      simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
+      simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte, Bool.false_eq_true, add_zero,
         Option.toList_none, Option.toList_some, List.cons_append, List.nil_append,
         List.append_nil]
   have hnone : ∀ ch ∈ h0, ¬ ch.byHardware := by
