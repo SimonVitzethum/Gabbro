@@ -176,22 +176,27 @@ theorem choice_eq_of_pickMatch_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFa
           cases cpu1
     · change eb = none at heb
       change vb = u at hvb
-      have hacta : actOf ea = none := by rw [hact1, heb]
-      have hgl : glitchOf ea = none := by rw [hgl1, heb]
+      have hacta : actOf ea = none := by
+        rw [hact1, heb]
+        rfl
+      have hgl : glitchOf ea = none := by
+        rw [hgl1, heb]
+        rfl
       have hpe := hpick1 hacta hgl
-      exact (pickOf_ne_none_of_cstep_p0 hf hc hu hstepa ℓ (by rw [hpe, heb])).elim
+      have hpa : pickOf ℓ (ea, va) = none := by
+        rw [hpe, heb]
+        rfl
+      exact (pickOf_ne_none_of_cstep_p0 hf hc hu hstepa ℓ hpa).elim
   · change ea = none at hea
     change va = u at hva
     subst hea
-    subst hva
     rcases hb with hstepb | ⟨heb, hvb⟩
     · have hpe := hpick1 rfl rfl
       exact (pickOf_ne_none_of_cstep_p0 hf hc hu hstepb ℓ hpe.symm).elim
     · change eb = none at heb
       change vb = u at hvb
       subst heb
-      subst hvb
-      rfl
+      rw [hva, hvb]
 
 /-- Two valid adversaries for `p0` that make the same choices at every level pick literally
     alike on a common reached history. -/
@@ -224,6 +229,7 @@ theorem coupling_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
 theorem k3_probNoninterferent {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     (ℓ : Nat) :
     ProbNoninterferent (M0.code p0) (M0.decl p0) h (M0.init p0) ℓ (M0.lowObs p0 h ℓ) := by
+  classical
   intro A A' hvalid hvalid' _ _ hsame k T
   have key : ∀ (n : Nat) (hist : List Choice),
       Reached (M0.decl p0) (M0.init p0) A hist → Reached (M0.decl p0) (M0.init p0) A' hist →
@@ -243,8 +249,10 @@ theorem k3_probNoninterferent {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
         have hA : A hist = A' hist := coupling_p0 hf hc hvalid hvalid' hsame hr hr'
         have hrnd : (randomDraw (M0.decl p0) (A hist).1).map (fun r => r.2.2) = none := by
           rw [randomDraw_p0_none]
+          rfl
         have hrnd' : (randomDraw (M0.decl p0) (A' hist).1).map (fun r => r.2.2) = none := by
           rw [randomDraw_p0_none]
+          rfl
         have hstep_reach : Reached (M0.decl p0) (M0.init p0) A (hist ++ [A hist]) := by
           have h1 : (hist ++ [match (randomDraw (M0.decl p0) (A hist).1).map (fun r => r.2.2) with
               | some _ => withDraw (M0.decl p0) (lastState (M0.init p0) hist) (A hist) 0
