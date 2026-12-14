@@ -89,8 +89,8 @@ def PmEvForm (u : CSys) (e : Option CEv) : Prop :=
     m.payload < 2 ^ 64) ∨
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ c pc n cell w sc ds, e = some (.spec c pc n cell w sc ds) ∧
-    ((c = 0 ∧ ((u.ctl 0).pc = 1 ∨ (u.ctl 0).pc = 2 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 4 ∨
-      (u.ctl 0).pc = 5 ∨ (u.ctl 0).pc = 6 ∨ (u.ctl 0).pc = 7)) ∨ (c = 2 ∧ pc = 8))) ∨
+    ((c = 0 ∧ (pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7)) ∨
+      (c = 2 ∧ pc = 8))) ∨
   ∃ cell w, e = some (.noise cell w)
 
 /-- The reference invariant at the start state of `p_preempt`. -/
@@ -144,19 +144,20 @@ theorem pmInv_init : PmInv (codeInit (elaborateText p_preempt)
     simp only [Ctl.init, pPreempt_entry_all, hc.2, ↓reduceIte]
   · intro c r
     have hreg : (Ctl.init (elaborateText p_preempt) c).reg r = 0 := rfl
-    refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩ <;>
-      · show (0 : Nat) = _
-        by_cases hcond : c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 2 ∨
-            (Ctl.init (elaborateText p_preempt) 0).pc = 3 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 4)
-        · exfalso
-          rw [hpc0] at hcond
-          rcases hcond.2.2 with h1 | h1 | h1 <;> omega
-        · simp only [hcond, ↓reduceIte]
-      · by_cases hcond : c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_preempt) 0).pc = 5
-        · exfalso
-          rw [hpc0] at hcond
-          omega
-        · simp only [hcond, ↓reduceIte]
+    refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    · show (0 : Nat) = _
+      by_cases hcond : c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 2 ∨
+          (Ctl.init (elaborateText p_preempt) 0).pc = 3 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 4)
+      · exfalso
+        rw [hpc0] at hcond
+        rcases hcond.2.2 with h1 | h1 | h1 <;> omega
+      · simp only [hcond, ↓reduceIte]
+    · show (0 : Nat) = _
+      by_cases hcond : c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_preempt) 0).pc = 5
+      · exfalso
+        rw [hpc0] at hcond
+        omega
+      · simp only [hcond, ↓reduceIte]
 
 /-- A tick keeps the reference invariant. -/
 theorem pmRefInv_tick {s : State} (hs : PMRefInv s) (c : Ctx) (d : Nat) (rd : Bool) :
@@ -221,7 +222,7 @@ theorem pmRefInv_writeBack {s : State} (hs : PMRefInv s) (l : Loc) :
 theorem pmRefInv_spawn {s : State} (hs : PMRefInv s) :
     PMRefInv (Step.apply s (.spawn 0 2 0)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩ := hs
-  have h02 : (0 : Ctx) ≠ 2 := by omega
+  have h02 : (0 : Ctx) ≠ 2 := by decide
   refine ⟨?_, ?_, h3, ?_, ?_, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17⟩
   · show upd s.started 2 true 0 = true
     rw [updAtOther _ _ h02]
