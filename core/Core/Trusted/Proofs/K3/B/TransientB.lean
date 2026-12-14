@@ -378,17 +378,17 @@ theorem head_min_of_pairwise {N i : Nat} {e : Ev} {evs evs' : List (Nat × Ev)}
 /-- Lifting a coupled remainder below `N` to the lists with their consumed heads. -/
 theorem couple_lift {hw : Hw} {z z' : Execution} {N i : Nat} {e : Ev}
     {evs evs2 : List (Nat × Ev)} (hiN : i < N)
-    {t̂ t̂2 : TCtl} {ê ê' : List (Nat × Ev)}
-    (hth1 : Thread z (M0.code p0) hw 0 t̂ ê) (hth2 : Thread z' (M0.code p0) hw 0 t̂2 ê')
-    (hB1 : BInvD hw t̂) (hB2 : BInvD hw t̂2) (hrel' : BRel t̂ t̂2)
-    (hb1 : ∀ p ∈ ê, N ≤ p.1) (hb2 : ∀ p ∈ ê', N ≤ p.1)
-    (hm1 : ∀ p ∈ evs, N ≤ p.1 → p ∈ ê) (hm2 : ∀ p ∈ evs2, N ≤ p.1 → p ∈ ê') :
-    ∃ t̂ t̂2 ê ê', Thread z (M0.code p0) hw 0 t̂ ê ∧ Thread z' (M0.code p0) hw 0 t̂2 ê' ∧
-      BInvD hw t̂ ∧ BInvD hw t̂2 ∧ BRel t̂ t̂2 ∧
-      (∀ p ∈ ê, N ≤ p.1) ∧ (∀ p ∈ ê', N ≤ p.1) ∧
-      (∀ p ∈ (i, e) :: evs, N ≤ p.1 → p ∈ ê) ∧
-      ∀ p ∈ (i, e) :: evs2, N ≤ p.1 → p ∈ ê' := by
-  refine ⟨t̂, t̂2, ê, ê', hth1, hth2, hB1, hB2, hrel', hb1, hb2, ?_, ?_⟩
+    {th th2 : TCtl} {eh eh' : List (Nat × Ev)}
+    (hth1 : Thread z (M0.code p0) hw 0 th eh) (hth2 : Thread z' (M0.code p0) hw 0 th2 eh')
+    (hB1 : BInvD hw th) (hB2 : BInvD hw th2) (hrel' : BRel th th2)
+    (hb1 : ∀ p ∈ eh, N ≤ p.1) (hb2 : ∀ p ∈ eh', N ≤ p.1)
+    (hm1 : ∀ p ∈ evs, N ≤ p.1 → p ∈ eh) (hm2 : ∀ p ∈ evs2, N ≤ p.1 → p ∈ eh') :
+    ∃ th th2 eh eh', Thread z (M0.code p0) hw 0 th eh ∧ Thread z' (M0.code p0) hw 0 th2 eh' ∧
+      BInvD hw th ∧ BInvD hw th2 ∧ BRel th th2 ∧
+      (∀ p ∈ eh, N ≤ p.1) ∧ (∀ p ∈ eh', N ≤ p.1) ∧
+      (∀ p ∈ (i, e) :: evs, N ≤ p.1 → p ∈ eh) ∧
+      ∀ p ∈ (i, e) :: evs2, N ≤ p.1 → p ∈ eh' := by
+  refine ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, ?_, ?_⟩
   · intro p hp hge
     exact hm1 p (mem_tail_of_cons_ge hp hge hiN) hge
   · intro p hp hge
@@ -402,11 +402,11 @@ theorem couple_stop {hw : Hw} {z z' : Execution} {N i : Nat} {e : Ev}
     (h2 : Thread z' (M0.code p0) hw 0 t2 evs') (ht : BInvD hw t) (ht2 : BInvD hw t2)
     (hrel : BRel t t2) (hpair1 : ((i, e) :: evs).Pairwise (fun p q => p.1 < q.1))
     (hmem2 : ∀ p ∈ evs', p.1 < N → p ∈ (i, e) :: evs) :
-    ∃ t̂ t̂2 ê ê', Thread z (M0.code p0) hw 0 t̂ ê ∧ Thread z' (M0.code p0) hw 0 t̂2 ê' ∧
-      BInvD hw t̂ ∧ BInvD hw t̂2 ∧ BRel t̂ t̂2 ∧
-      (∀ p ∈ ê, N ≤ p.1) ∧ (∀ p ∈ ê', N ≤ p.1) ∧
-      (∀ p ∈ (i, e) :: evs, N ≤ p.1 → p ∈ ê) ∧
-      ∀ p ∈ evs', N ≤ p.1 → p ∈ ê' := by
+    ∃ th th2 eh eh', Thread z (M0.code p0) hw 0 th eh ∧ Thread z' (M0.code p0) hw 0 th2 eh' ∧
+      BInvD hw th ∧ BInvD hw th2 ∧ BRel th th2 ∧
+      (∀ p ∈ eh, N ≤ p.1) ∧ (∀ p ∈ eh', N ≤ p.1) ∧
+      (∀ p ∈ (i, e) :: evs, N ≤ p.1 → p ∈ eh) ∧
+      ∀ p ∈ evs', N ≤ p.1 → p ∈ eh' := by
   have hb1 : ∀ p ∈ (i, e) :: evs, N ≤ p.1 := mem_ge_cons (by omega) hpair1
   refine ⟨t, t2, (i, e) :: evs, evs', hth, h2, ht, ht2, hrel, hb1,
     mem_ge_trans hb1 hmem2, ?_, ?_⟩
