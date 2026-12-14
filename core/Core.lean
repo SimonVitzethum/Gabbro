@@ -313,6 +313,7 @@ public import Core.Trusted.Proofs.K3.M1.Programs2
 public import Core.Trusted.Proofs.K3.M1.Big
 public import Core.Trusted.Proofs.K3.M1.Inout.Code
 public import Core.Trusted.Proofs.K3.M1.Inout.RunsA
+public import Core.Trusted.Proofs.K3.M1.Inout2.StepsActA
 public import Core.Trusted.Proofs.K3.M1.Inout.StepsA
 public import Core.Trusted.Proofs.K3.M1.Inout.ClassA
 public import Core.Trusted.Proofs.K3.M1.Inout.AllStepsA
@@ -323,6 +324,7 @@ public import Core.Trusted.Proofs.K3.M1.Inout.ProbSecureA
 public import Core.Trusted.Proofs.K3.M1.Inout.RunsB
 public import Core.Trusted.Proofs.K3.M1.Inout.RunsBClass
 public import Core.Trusted.Proofs.K3.M1.Inout.AskOnceB
+public import Core.Trusted.Proofs.K3.M1.Inout2.AskOnceB2
 public import Core.Trusted.Proofs.K3.M1.Inout.GuaranteesB
 public import Core.Trusted.Proofs.K3.M1.Inout.SecureProbB
 public import Core.Trusted.Proofs.K3.M1.Inout.StepsExistA

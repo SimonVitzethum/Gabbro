@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Inout.AskOnceB
+public import Core.Trusted.Proofs.K3.M1.Inout2.AskOnceB2
 
 @[expose] public section
 
