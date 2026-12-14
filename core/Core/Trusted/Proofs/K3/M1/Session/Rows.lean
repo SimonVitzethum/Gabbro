@@ -116,7 +116,7 @@ theorem sess_rowsHold_exists {M : CodeModel} (hE : M.elaborate = elaborateText) 
       h.storeBypass = false ∧ h.bufferSampling = false ∧ h.specBarrier = true ∧
       h.specFollowsCode = true ∧ h.dur = (fun _ _ _ => 1) ∧ h.touch = (fun _ _ _ => 0) := by
   obtain ⟨h, hplat, hf, hcf, hcr, hbh, hpage, hspec, hbypass, hbsamp, hbar, hsf, hdur,
-    htch, -, -, -, hholds⟩ := Gabbro.Core.Goal.M1.RefNamed.refHwExists
+    htch, -, -, hholds⟩ := Gabbro.Core.Goal.M1.RefNamed.refHwExists
   have hA : M.rowsHold p_sessA h := by
     refine ⟨fun i hi => ?_, hplat, ?_⟩
     · rw [pSessA_rowsOf hE] at hi
