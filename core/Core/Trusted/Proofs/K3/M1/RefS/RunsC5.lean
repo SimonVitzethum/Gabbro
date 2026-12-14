@@ -388,17 +388,17 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       · obtain ⟨a, b, hacc0, -⟩ := h
         simp only [S.STrace.access, htr0, ↓reduceCtorEq] at hacc0
       · obtain ⟨k, t, th, -, -, -, hstarts, -, -⟩ := h
-        obtain ⟨-, -, -, -, -, -, hi, -, -⟩ := hstarts
+        obtain ⟨s, k2, n, args, r, ps, hi, -, -⟩ := hstarts
         rw [htr0] at hi
         cases hi
       · obtain ⟨t, th, th', c, hends, -, -, -, -, -, -⟩ := h
-        rcases hends with ⟨- , -, -, -, -, -, hi, -, -⟩ | ⟨-, -, hi, -, -⟩
+        rcases hends with ⟨s, k2, n, args, r, ps, hi, -, -⟩ | ⟨s, k2, hi, -, -⟩
         · rw [htr0] at hi
           cases hi
         · rw [htr0] at hi
           cases hi
       · obtain ⟨t, hstops, -⟩ := h
-        obtain ⟨-, -, -, -, -, -, -, hi, -, -, -, -, -⟩ := hstops
+        obtain ⟨s, k2, n, args, r, ps, t2, hi, -, -, -, -, -⟩ := hstops
         rw [htr1] at hi
         cases hi
       · obtain ⟨-, hi⟩ := h
