@@ -165,7 +165,7 @@ theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨v2, hstep2, href2, hctl2eq, -⟩ := env_from (M := M) (p := r24) (h := h)
     (u := v1) (r := .recv 0 ⟨0, 1, 7⟩)
     (Or.inr (Or.inr ⟨0, ⟨0, 1, 7⟩, rfl⟩))
-    ⟨hstart1, hqlabel.symm, show (7 : Nat) < 2 ^ 64 from by omega⟩
+    ⟨hstart1, hqlabel.symm, show (7 : Nat) < 2 ^ 64 from by have h22 := pow64_ge_22; omega⟩
   have hpc1 : (v1.ctl 0).pc = 2 := by
     rw [hvctl1]
     show (((M.init r24).ctl 0).atJoin (M.code r24)).pc + 1 = 2
