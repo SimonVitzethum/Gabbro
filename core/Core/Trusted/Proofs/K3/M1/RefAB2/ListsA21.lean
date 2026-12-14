@@ -393,8 +393,9 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     _, _, _, _, _, _, _, _, _, _, _, _, _, _, b, hreach1, hes1, hlen17,
     ReachesBy.cons _ hstepP (ReachesBy.cons _ hstepS1 (ReachesBy.cons _ hstepJ
       (ReachesBy.cons _ hstepS0 (ReachesBy.refl b)))), by
-      simp only [emitted, List.flatMap_append]
-      rw [happ, hafter1]
+      rw [show emitted CEv.emit (es1 ++ (r10Evs2 _ _ _ _ _ _ _ _ _ _ _ _ _ _)) =
+          emitted CEv.emit es1 ++ emitted CEv.emit (r10Evs2 _ _ _ _ _ _ _ _ _ _ _ _ _ _)
+        from List.flatMap_append .., happ, hafter1]
       exact hafter2 _ rfl⟩
 
 end Gabbro.Core.Goal.M1.RefAB2
