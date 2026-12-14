@@ -55,6 +55,7 @@ theorem ends_instr_cases : ∀ pc i, (elaborateText p_ends).instr pc = some i �
   rw [ends_instr_elab] at hi
   by_cases hlt : pc < 10
   · interval_cases pc <;>
+      try simp only [↓reduceIte, Option.some.injEq] at hi <;>
       first
         | exact Or.inl ⟨rfl, hi.symm⟩
         | exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
@@ -146,6 +147,7 @@ theorem endsB_le_one {u : CSys} : endsB u ≤ 1 := by
   unfold endsB
   repeat' split <;> first | exact le_rfl | norm_num
 
+open Classical in
 /-- The ending indicator of a segment is at most its phase bound. -/
 theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
     {u0 : CSys} {h : List Choice} (hseg : EndsSegInv u0 h) :
