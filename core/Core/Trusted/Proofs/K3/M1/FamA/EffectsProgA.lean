@@ -262,4 +262,99 @@ theorem k3m1_p_blind_siteReached {M : CodeModel} (hE : ∀ q, M.elaborate q = el
     (fun pc => by rw [hSi]; exact pBlind_siteOfAddr pc) pBlind_sites (f1_not_device pBlind_devices)
     (pBlind_rowsHold_witness hE)
 
+/-- Non-vacuity witness: a run of `p_secret` whose first answer carries secret payload `1`
+    at label `1` (not zero at level `0`), followed by its send, which the observer at level
+    `0` sees. -/
+theorem k3m1_nv_secret {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
+    (hacc : M.accepts p_secret) :
+    ∃ p h ℓ tr, M.accepts p ∧ M.rowsHold p h ∧ Trace (M.step p h) (M.init p) tr ∧
+      ¬ (M.readOf p tr).SecretsZero (M.decl p).outside ℓ ∧
+      ∃ c ch q v t, (Obs.sent c ch q v, t) ∈ (M.readOf p tr).lowOutputs h (M.decl p).outside
+        h.confined (M.decl p).clearance (M.decl p).release (M.decl p).level h.isolated ℓ := by
+  have hF : F1Facts (M.code p_secret) (M.decl p_secret) 1 0 :=
+    f1Facts_mk hE pSecret_devices pSecret_instr pSecret_entry pSecret_declFacts.1
+  have hu0 : F1Inv (M.decl p_secret) 1 (M.init p_secret) :=
+    f1Inv_init hF.entry pSecret_domains pSecret_text.2.2.2.2
+  obtain ⟨h, hrows, hf, hc⟩ := pSecret_rowsHold_witness hE
+  have hstarted : (M.init p_secret).ref.started 0 = true := (hu0.1.1 0).trans rfl
+  have hlabel : (⟨0, 1, 1⟩ : Msg).label = (M.decl p_secret).qlabel (⟨0, 1, 1⟩ : Msg).qid :=
+    (pSecret_declFacts.2.1 0).symm
+  have hpayload : (1 : Nat) < 2 ^ 64 :=
+    Nat.lt_of_lt_of_le (by decide : (1 : Nat) < 2 ^ 3) (Nat.pow_le_pow_right (by decide) (by decide))
+  have hstep1 : CStep (M.code p_secret) (M.decl p_secret) h (M.init p_secret)
+      (some (.env (.recv 0 ⟨0, 1, 1⟩)))
+      ⟨(Step.recv 0 ⟨0, 1, 1⟩).apply (M.init p_secret).ref,
+        afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,
+        (M.init p_secret).uarch, (M.init p_secret).timeline⟩ :=
+    CStep.env (Or.inr (Or.inr ⟨0, ⟨0, 1, 1⟩, rfl⟩)) ⟨hstarted, hlabel, hpayload⟩
+  have hinv1 : F1Inv (M.decl p_secret) 1
+      ⟨(Step.recv 0 ⟨0, 1, 1⟩).apply (M.init p_secret).ref,
+        afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,
+        (M.init p_secret).uarch, (M.init p_secret).timeline⟩ :=
+    (cstep_f1_class hF.cases hF.entry hF.outside hc hu0 hstep1).1
+  have hpc1 : ((afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩)
+      (M.init p_secret).ctl) 0).pc = 1 := by
+    show ((M.init p_secret).ctl 0).pc = 1
+    show (Ctl.init (M.code p_secret) 0).pc = 1
+    simp only [Ctl.init, hF.entry]
+  obtain ⟨d, cell, w, v2, hstep2, -, -⟩ := f1_send_step hF hc hinv1 hpc1
+  refine ⟨p_secret, h, 0,
+    [(some (.env (.recv 0 ⟨0, 1, 1⟩)),
+      ⟨(Step.recv 0 ⟨0, 1, 1⟩).apply (M.init p_secret).ref,
+        afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,
+        (M.init p_secret).uarch, (M.init p_secret).timeline⟩),
+     (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false), v2)],
+    hacc, hrows, Trace.cons hstep1 (Trace.cons hstep2 (Trace.nil v2)), ?_, ?_⟩
+  · intro hsz
+    have hev0 : (M.readOf p_secret
+        [(some (.env (.recv 0 ⟨0, 1, 1⟩)),
+          ⟨(Step.recv 0 ⟨0, 1, 1⟩).apply (M.init p_secret).ref,
+            afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,
+            (M.init p_secret).uarch, (M.init p_secret).timeline⟩),
+         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false), v2)]).event 0 =
+        some (.recv 0 (AB.toMessage ⟨0, 1, 1⟩)) := rfl
+    have hpay := hsz.1 0 0 (AB.toMessage ⟨0, 1, 1⟩) hev0 (by decide)
+    exact absurd hpay (by decide)
+  · have hev1 : (M.readOf p_secret
+        [(some (.env (.recv 0 ⟨0, 1, 1⟩)),
+          ⟨(Step.recv 0 ⟨0, 1, 1⟩).apply (M.init p_secret).ref,
+            afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,
+            (M.init p_secret).uarch, (M.init p_secret).timeline⟩),
+         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false), v2)]).event 1 =
+        some (.send 0 (AB.toMessage ⟨0, 0, 0⟩) 0 false none) := rfl
+    have hsize : (M.readOf p_secret
+        [(some (.env (.recv 0 ⟨0, 1, 1⟩)),
+          ⟨(Step.recv 0 ⟨0, 1, 1⟩).apply (M.init p_secret).ref,
+            afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,
+            (M.init p_secret).uarch, (M.init p_secret).timeline⟩),
+         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false), v2)]).size = 4 :=
+      rfl
+    have hout0 : (M.decl p_secret).outside 0 = false := pSecret_declFacts.1 0
+    have hobs1 : (M.readOf p_secret
+        [(some (.env (.recv 0 ⟨0, 1, 1⟩)),
+          ⟨(Step.recv 0 ⟨0, 1, 1⟩).apply (M.init p_secret).ref,
+            afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,
+            (M.init p_secret).uarch, (M.init p_secret).timeline⟩),
+         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false), v2)]).obsOf h
+        (M.decl p_secret).outside h.confined (M.decl p_secret).clearance
+        (M.decl p_secret).release 0 1
+        (some (.send 0 (AB.toMessage ⟨0, 0, 0⟩) 0 false none)) = some (.sent 0 0 0 0) := by
+      simp only [Execution.obsOf, hout0]
+      rw [if_pos ⟨rfl, rfl⟩,
+        if_neg (show ¬ (false = true ∧ (M.decl p_secret).release 0 0 = true) from
+          fun hc => by cases hc.1)]
+      rfl
+    refine ⟨0, 0, 0, 0, (M.readOf p_secret
+        [(some (.env (.recv 0 ⟨0, 1, 1⟩)),
+          ⟨(Step.recv 0 ⟨0, 1, 1⟩).apply (M.init p_secret).ref,
+            afterOutside (M.code p_secret) (.recv 0 ⟨0, 1, 1⟩) (M.init p_secret).ctl,
+            (M.init p_secret).uarch, (M.init p_secret).timeline⟩),
+         (some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false), v2)]).wallAt
+          h.wall 1, ?_⟩
+    simp only [Execution.lowOutputs, List.mem_flatMap, List.mem_range, hsize]
+    refine ⟨1, by omega, ?_⟩
+    rw [hev1, hobs1]
+    simp only [Option.toList_some, List.map_cons, List.map_nil, List.cons_append]
+    exact List.mem_cons_self _ _
+
 end Gabbro.Core.Goal.M1.FamA
