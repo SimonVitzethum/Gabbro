@@ -128,4 +128,14 @@ theorem k3m1_pDet_deterministicB {M : CodeModel} (hE : M.elaborate = elaborateTe
   refine deterministicRunsB_f1 (head := 1) (lbl := 0) (ch := 0) (qlab := fun _ => 0)
     (fun pc i hi => pDet_instr_cases hE hi) (pDet_entry hE) ho (fun q => hlab q) hc
 
+/-- The determinism leg over A (LegsGoal:58-59, A part) at `p_det`: determinism over B
+    restricts to A runs by the A-to-B bridge. -/
+theorem k3m1_pDet_deterministicA {M : CodeModel} (hE : M.elaborate = elaborateText)
+    {h : Hw} (hrows : M.rowsHold p_det h)
+    (hdet : (M.decl p_det).deterministic = true) (hc : h.cpuFaults = false) :
+    DeterministicRuns (M.execsA p_det h) (M.decl p_det).outside := by
+  intro x y hx hy n hpre
+  exact k3m1_pDet_deterministicB hE hrows hdet hc x y
+    (k3m1_pDet_execsAB hE hrows hx) (k3m1_pDet_execsAB hE hrows hy) n hpre
+
 end Gabbro.Core.Goal.M1.FamB2
