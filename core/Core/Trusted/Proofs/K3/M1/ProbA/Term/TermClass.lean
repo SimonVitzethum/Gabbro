@@ -87,69 +87,113 @@ theorem term_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
       ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
       ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
-      ⟨hpc, -, -, -, -⟩
+      ⟨hpc, -, -, hend, -⟩
     · have h := term_act_ask hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
-      refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
+      refine ⟨h.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact h.2 _ _ _ _ _ _ rfl
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
     · have h := term_act_const3 hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
-      refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
+      refine ⟨h.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact h.2 _ _ _ _ _ _ rfl
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
     · have h := term_act_const4 hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
-      refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
+      refine ⟨h.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact h.2 _ _ _ _ _ _ rfl
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
     · have h := term_act_const5 hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
-      refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
+      refine ⟨h.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact h.2 _ _ _ _ _ _ rfl
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
     · have h := term_act_take hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
-      refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
+      refine ⟨h.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact h.2 _ _ _ _ _ _ rfl
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
-    · have h := term_act_msgPayload hu hpc (CStep.act hfin hout hstarted hended hinstr hexec)
-      refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
+    · have h := term_act_msgPayload hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
+      refine ⟨h.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact h.2 _ _ _ _ _ _ rfl
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
     · have h := term_act_branch9 hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
-      refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
+      refine ⟨h.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact h.2 _ _ _ _ _ _ rfl
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
     · have h := term_act_add hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
-      refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
+      refine ⟨h.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact h.2 _ _ _ _ _ _ rfl
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
     · have h := term_act_sub hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
-      refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
+      refine ⟨h.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact h.2 _ _ _ _ _ _ rfl
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
     · have h := term_act_branch12 hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
-      refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
+      refine ⟨h.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact h.2 _ _ _ _ _ _ rfl
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
       · intro cell w heq; cases heq
     · have h := term_act_stop hu' hpc (CStep.act hfin hout hstarted hended hinstr hexec)
-      refine ⟨h.1, h.2, ?_, ?_, ?_, ?_⟩
+      refine ⟨h.1, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd heq
+        simp only [Option.some.injEq, CEv.act.injEq] at heq
+        obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
+        exact h.2 _ _ _ _ _ _ rfl
       · intro m heq; cases heq
       · intro l heq; cases heq
       · intro c pc n cell w sc ds heq; cases heq
