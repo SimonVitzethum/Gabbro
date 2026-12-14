@@ -1,0 +1,397 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.FamA.ProbNI
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.FamA
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  The choice correspondence for probabilistic noninterference over machine A for the F1
+  family (assignment K3-W1a): choices that pick alike from paired states correspond
+  probabilistically and their successors are paired.
+-/
+
+/-- Two choices from paired states that pick alike at `ℓ` correspond probabilistically,
+    and their successors are paired. -/
+theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
+    (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false) (hf : h.faults = false)
+    {u u' : CSys} (hpair : F1Pair (F1ZeroMsg ℓ) decl K u u') {a a' : Choice}
+    (ha : CStepOrWait code decl h u a.1 a.2) (ha' : CStepOrWait code decl h u' a'.1 a'.2)
+    (hpm : PickMatch ℓ a a') :
+    F1ProbEvCorrOpt ℓ a.1 a'.1 ∧ F1Pair (F1ZeroMsg ℓ) decl K a.2 a'.2 := by
+  obtain ⟨ea, wa⟩ := a
+  obtain ⟨ea', wa'⟩ := a'
+  obtain ⟨huInv, hvInv, hpCtl, hpUarch, hpTimeline, hpState⟩ := hpair
+  obtain ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces, hpKeysU,
+    hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, hpPrompted, hpAskedBy,
+    hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared, hpStartDom,
+    hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked, hpCreator, hpSpawner,
+    hpForced, hpDurRegion, hpArchElapsed, hpReceived⟩ := hpState
+  have hpCtl0 : (u.ctl 0) = (u'.ctl 0) := congrFun hpCtl 0
+  have hpDom0 : u.ref.dom 0 = u'.ref.dom 0 := congrFun hpDom 0
+  have hpWall : u.wallTimeline = u'.wallTimeline := by
+    simp only [CSys.wallTimeline, hpTimeline]
+  obtain ⟨-, -, -, -, -, -, -, huAB, huPrompted, -, -⟩ := huInv.1
+  obtain ⟨-, -, -, -, -, -, -, hvAB, hvPrompted, -, -⟩ := hvInv.1
+  obtain ⟨hact, -, hglitch, hpick⟩ := hpm
+  rcases ha with hs | ⟨hea, hwa⟩
+  · rcases ha' with hs' | ⟨hea', hwa'⟩
+    · have hinvW := (cstep_f1_class hF.cases hF.entry hF.outside hc huInv hs).1
+      have hinvW' := (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv hs').1
+      obtain ⟨e'', w'', hstep'', hpair'', he''⟩ :=
+        f1_step_transform hF hc hf (ψ := F1ZeroMsg ℓ) (φ := F1ZeroMsg ℓ) (f1_zeroMsg_idem ℓ)
+          (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m)) (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m))
+          (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp) hpair hs
+      cases hs with
+      | act hf1 ho1 hs1 he1 hi1 hx1 =>
+        have hc1 := f1_ctx_eq_zero huInv hs1
+        subst hc1
+        cases hs' with
+        | act hf2 ho2 hs2 he2 hi2 hx2 =>
+          have hc2 := f1_ctx_eq_zero hvInv hs2
+          subst hc2
+          obtain (⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩) := hF.cases _ _ hi1
+          · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) := hF.cases _ _ hi2
+            · obtain ⟨e0, v0, hs0, he0, hv0⟩ : ∃ e0 v0, CStep code decl h u' e0 v0 ∧
+                  e0 = some (.act 0 (some (.send 0 ⟨0, Ls, 0⟩ 0 false none)) true _ _ _ false) ∧
+                  v0 = w'' := ⟨_, w'', hstep'', rfl, rfl⟩
+              cases hs0 with
+              | act hf3 ho3 hs3 he3 hi3 hx3 =>
+                have hc3 := f1_ctx_eq_zero hvInv hs3
+                subst hc3
+                obtain (⟨hpc3, rfl⟩ | ⟨hpc3, rfl⟩) := hF.cases _ _ hi3
+                · cases hx1
+                  cases hx2
+                  cases hx3
+                  have hea'eq : ea' = e'' := rfl
+                  refine ⟨?_, ?_⟩
+                  · refine Or.inr ⟨?_, ?_⟩
+                    · exact hea'eq.trans he''
+                    · intro c m hcontra
+                      cases hcontra
+                  · rw [← hv0]
+                    exact hpair''
+                · have hpcEq : (u'.ctl 0).pc = K := by rw [← hpCtl0]; exact hpc1
+                  omega
+            · have hpcEq : (u'.ctl 0).pc = K + 1 := by rw [← hpCtl0]; exact hpc1
+              omega
+          · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) := hF.cases _ _ hi2
+            · have hpcEq : (u.ctl 0).pc = K := by rw [hpCtl0]; exact hpc2
+              omega
+            · obtain ⟨e0, v0, hs0, he0, hv0⟩ : ∃ e0 v0, CStep code decl h u' e0 v0 ∧
+                  e0 = some (.act 0 none false _ _ _ false) ∧ v0 = w'' :=
+                ⟨_, w'', hstep'', rfl, rfl⟩
+              cases hs0 with
+              | act hf3 ho3 hs3 he3 hi3 hx3 =>
+                have hc3 := f1_ctx_eq_zero hvInv hs3
+                subst hc3
+                obtain (⟨hpc3, rfl⟩ | ⟨hpc3, rfl⟩) := hF.cases _ _ hi3
+                · have hpcEq : (u'.ctl 0).pc = K := by rw [← hpCtl0]; exact hpc1
+                  omega
+                · cases hx1
+                  cases hx2
+                  cases hx3
+                  have hea'eq : ea' = e'' := rfl
+                  refine ⟨?_, ?_⟩
+                  · refine Or.inr ⟨?_, ?_⟩
+                    · exact hea'eq.trans he''
+                    · intro c m hcontra
+                      cases hcontra
+                  · rw [← hv0]
+                    exact hpair''
+        | env hf2 hout2 =>
+          simp only [actOf] at hact
+          cases hact
+        | spec hf2 ho2 hs2 he2 hpc2 hwin2 htrans2 =>
+          have hpick2 := hpick rfl rfl
+          simp only [pickOf] at hpick2
+          simp only [Option.some.injEq, CEv.spec.injEq] at hpick2
+          obtain ⟨hcEq, -, -, -, -, hscEq, -⟩ := hpick2
+          subst hcEq
+          subst hscEq
+          have htrans2' : Transient code h u.ref 0 u.wallTimeline [] []
+              _ {(u.ctl 0) with pc := _} (u.uarch (h.timingCell (u.ref.dom 0))) _ _ _ := by
+            rw [show ({(u'.ctl 0) with pc := _} : Ctl) = {(u.ctl 0) with pc := _} from by
+              rw [← hpCtl0, hpc2, ← hpCtl0, ← hpc1]] at htrans2
+            rw [← hpCtl0, ← hpUarch, ← hpDom, ← hpWall] at htrans2
+            exact htrans2
+          obtain ⟨hnEq, hwEq, hdsEq⟩ := f1_transient_det hF htrans1 htrans2'
+          subst hnEq
+          subst hwEq
+          subst hdsEq
+          have hcellEq : h.timingCell (u.ref.dom 0) = h.timingCell (u'.ref.dom 0) := by
+            rw [hpDom0]
+          refine ⟨?_, ?_⟩
+          · refine Or.inr ⟨?_, ?_⟩
+            · rw [hpc2, ← hpCtl0, ← hpc1, hcellEq]
+            · intro c m hcontra
+              cases hcontra
+          · refine ⟨hinvW, hinvW', hpCtl, ?_, ?_, ?_⟩
+            · rw [hpUarch, hcellEq]
+            · rw [hpTimeline, hpDom0]
+            · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, ?_, hpNonces, hpKeysU,
+                hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, hpPrompted, hpAskedBy,
+                hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared,
+                hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked,
+                hpCreator, hpSpawner, hpForced, hpDurRegion, hpArchElapsed, hpReceived⟩
+              simp only [Step.apply, State.charge]
+              rw [hpElapsed, hpDom]
+        | noise hf2 ht2 =>
+          simp only [actOf] at hact
+          cases hact
+        | glitch hf2 hcpu2 ho2 hs2 he2 =>
+          rw [hc] at hcpu2
+          cases hcpu2
+      | env hf1 hout1 =>
+        cases hs' with
+        | act hf2 ho2 hs2 he2 hi2 hx2 =>
+          simp only [actOf] at hact
+          cases hact
+        | env hf2 hout2 =>
+          rcases outsideStep_f1_class hF.outside huInv.1 hout1 with
+            (⟨c, m, rfl, hc1, hl1, hp1⟩ | rfl | ⟨l, rfl⟩ | ⟨l, vv, rfl, hv1⟩)
+          · subst hc1
+            rcases outsideStep_f1_class hF.outside hvInv.1 hout2 with
+              (⟨c', mv, rfl, hc2, hl2, hp2⟩ | rfl | ⟨l', rfl⟩ | ⟨l', vv, rfl, hv2⟩)
+            · subst hc2
+              have hpick2 := hpick rfl rfl
+              simp only [pickOf] at hpick2
+              split_ifs at hpick2 with hf1 hf2
+              · simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpick2
+                obtain ⟨rfl, rfl, rfl⟩ := hpick2
+                refine ⟨Or.inl ⟨0, m, mv, rfl, rfl, rfl, rfl, fun _ => rfl, hp2⟩, ?_⟩
+                refine ⟨hinvW, hinvW', ?_, hpUarch, hpTimeline, ?_⟩
+                · simp only [afterOutside, hpCtl]
+                · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces,
+                    hpKeysU, hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, ?_,
+                    hpAskedBy, hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom,
+                    hpShared, hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince,
+                    hpRevoked, hpCreator, hpSpawner, hpForced, hpDurRegion, hpArchElapsed, ?_⟩
+                  · simp only [Step.apply, huAB, hvAB, List.not_mem_nil, ↓reduceIte, huPrompted,
+                      hvPrompted]
+                  · simp only [Step.apply, List.map_append, List.map_cons, List.map_nil,
+                      hpReceived]
+              · simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpick2
+                obtain ⟨rfl, hlabel2, -⟩ := hpick2
+                have hpos : Flows mv.label ℓ := by
+                  rw [← hlabel2]
+                  exact hf1
+                exact absurd hpos hf2
+              · simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpick2
+                obtain ⟨rfl, hlabel2, -⟩ := hpick2
+                have hpos : Flows m.label ℓ := by
+                  rw [hlabel2]
+                  exact hf2
+                exact absurd hpos hf1
+              · simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpick2
+                obtain ⟨rfl, hqid2, hlabel2⟩ := hpick2
+                refine ⟨Or.inl ⟨0, m, mv, rfl, rfl, hqid2, hlabel2, fun hf => absurd hf hf1,
+                  hp2⟩, ?_⟩
+                have hz : F1ZeroMsg ℓ mv = F1ZeroMsg ℓ m := by
+                  have hnot1 : ¬ Flows mv.label ℓ := by
+                    rw [hlabel2]
+                    exact hf1
+                  simp only [F1ZeroMsg, if_neg hf1, if_neg hnot1]
+                  cases mv with
+                  | mk q1 l1 p1 =>
+                    cases m with
+                    | mk q2 l2 p2 =>
+                      simp only [] at hqid2 hlabel2 ⊢
+                      rw [hqid2, hlabel2]
+                refine ⟨hinvW, hinvW', ?_, hpUarch, hpTimeline, ?_⟩
+                · simp only [afterOutside, hpCtl]
+                · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces,
+                    hpKeysU, hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, ?_,
+                    hpAskedBy, hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom,
+                    hpShared, hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince,
+                    hpRevoked, hpCreator, hpSpawner, hpForced, hpDurRegion, hpArchElapsed, ?_⟩
+                  · simp only [Step.apply, huAB, hvAB, List.not_mem_nil, ↓reduceIte, huPrompted,
+                      hvPrompted]
+                  · simp only [Step.apply, List.map_append, List.map_cons, List.map_nil,
+                      hpReceived, hz]
+            · have hpick2 := hpick rfl rfl
+              simp only [pickOf] at hpick2
+              split_ifs at hpick2 <;>
+                simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
+            · have hpick2 := hpick rfl rfl
+              simp only [pickOf] at hpick2
+              split_ifs at hpick2 <;>
+                simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
+            · have hftrue : h.faults = true := by
+                simp only [OutsideStep] at hout2
+                exact hout2.1
+              have hcontra : (false : Bool) = true := hf.symm.trans hftrue
+              cases hcontra
+          · rcases outsideStep_f1_class hF.outside hvInv.1 hout2 with
+              (⟨c', mv, rfl, hc2, hl2, hp2⟩ | rfl | ⟨l', rfl⟩ | ⟨l', vv, rfl, hv2⟩)
+            · have hpick2 := hpick rfl rfl
+              simp only [pickOf] at hpick2
+              split_ifs at hpick2 <;>
+                simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
+            · obtain ⟨e0, v0, hs0, he0, hv0⟩ : ∃ e0 v0, CStep code decl h u' e0 v0 ∧
+                  e0 = some (.env .crash) ∧ v0 = w'' := ⟨_, w'', hstep'', rfl, rfl⟩
+              cases hs0 with
+              | env hf3 hout3 =>
+                refine ⟨?_, ?_⟩
+                · refine Or.inr ⟨?_, ?_⟩
+                  · rfl
+                  · intro c m hcontra
+                    cases hcontra
+                · rw [hv0]
+                  exact hpair''
+            · have hpick2 := hpick rfl rfl
+              simp only [pickOf] at hpick2
+              split_ifs at hpick2 <;>
+                simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
+            · have hftrue : h.faults = true := by
+                simp only [OutsideStep] at hout2
+                exact hout2.1
+              have hcontra : (false : Bool) = true := hf.symm.trans hftrue
+              cases hcontra
+          · rcases outsideStep_f1_class hF.outside hvInv.1 hout2 with
+              (⟨c', mv, rfl, hc2, hl2, hp2⟩ | rfl | ⟨l', rfl⟩ | ⟨l', vv, rfl, hv2⟩)
+            · have hpick2 := hpick rfl rfl
+              simp only [pickOf] at hpick2
+              split_ifs at hpick2 <;>
+                simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
+            · have hpick2 := hpick rfl rfl
+              simp only [pickOf] at hpick2
+              split_ifs at hpick2 <;>
+                simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
+            · obtain ⟨e0, v0, hs0, he0, hv0⟩ : ∃ e0 v0, CStep code decl h u' e0 v0 ∧
+                  e0 = some (.env (.writeBack l)) ∧ v0 = w'' := ⟨_, w'', hstep'', rfl, rfl⟩
+              cases hs0 with
+              | env hf3 hout3 =>
+                have hpick2 := hpick rfl rfl
+                simp only [pickOf] at hpick2
+                simp only [Option.some.injEq, CEv.env.injEq, Step.writeBack.injEq] at hpick2
+                subst hpick2
+                refine ⟨?_, ?_⟩
+                · refine Or.inr ⟨?_, ?_⟩
+                  · rfl
+                  · intro c m hcontra
+                    cases hcontra
+                · rw [hv0]
+                  exact hpair''
+            · have hftrue : h.faults = true := by
+                simp only [OutsideStep] at hout2
+                exact hout2.1
+              have hcontra : (false : Bool) = true := hf.symm.trans hftrue
+              cases hcontra
+          · have hftrue : h.faults = true := by
+              simp only [OutsideStep] at hout1
+              exact hout1.1
+            have hcontra : (false : Bool) = true := hf.symm.trans hftrue
+            cases hcontra
+        | spec hf2 ho2 hs2 he2 hpc2 hwin2 htrans2 =>
+          have hpick2 := hpick rfl rfl
+          simp only [pickOf] at hpick2
+          cases r <;> simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
+        | noise hf2 ht2 =>
+          have hpick2 := hpick rfl rfl
+          simp only [pickOf] at hpick2
+          cases r <;> simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
+        | glitch hf2 hcpu2 ho2 hs2 he2 =>
+          rw [hc] at hcpu2
+          cases hcpu2
+      | spec hf1 ho1 hs1 he1 hpc1 hwin1 htrans1 =>
+        have hc1 := f1_ctx_eq_zero huInv hs1
+        subst hc1
+        cases hs' with
+        | act hf2 ho2 hs2 he2 hi2 hx2 =>
+          simp only [actOf] at hact
+          cases hact
+        | env hf2 hout2 =>
+          have hpick2 := hpick rfl rfl
+          simp only [pickOf] at hpick2
+          cases r <;> simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
+        | spec hf2 ho2 hs2 he2 hpc2 hwin2 htrans2 =>
+          have hc2 := f1_ctx_eq_zero hvInv hs2
+          subst hc2
+          have hpick2 := hpick rfl rfl
+          simp only [pickOf] at hpick2
+          simp only [Option.some.injEq, CEv.spec.injEq] at hpick2
+          obtain ⟨rfl, -, -, -, -, hscEq, -⟩ := hpick2
+          have htrans2' : Transient code h u.ref 0 u.wallTimeline [] []
+              _ {(u.ctl 0) with pc := _} (u.uarch (h.timingCell (u.ref.dom 0))) _ _ _ := by
+            rw [show ({(u'.ctl 0) with pc := _} : Ctl) = {(u.ctl 0) with pc := _} from by
+              rw [← hpCtl0, hpc2, ← hpCtl0, ← hpc1]] at htrans2
+            rw [← hpCtl0, ← hpUarch, ← hpDom, ← hpWall] at htrans2
+            exact htrans2
+          obtain ⟨hnEq, hwEq, hdsEq⟩ := f1_transient_det hF htrans1 htrans2'
+          subst hnEq
+          subst hwEq
+          subst hdsEq
+          have hcellEq : h.timingCell (u.ref.dom 0) = h.timingCell (u'.ref.dom 0) := by
+            rw [hpDom0]
+          have hpcEq : _ = _ := by rw [hpc2, hpc1, hpCtl0]
+          subst hpcEq
+          refine ⟨?_, ?_⟩
+          · refine Or.inr ⟨?_, ?_⟩
+            · rw [hcellEq]
+            · intro c m hcontra
+              cases hcontra
+          · refine ⟨hinvW, hinvW', hpCtl, ?_, ?_, ?_⟩
+            · rw [hpUarch, hcellEq]
+            · rw [hpTimeline, hpDom0]
+            · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, ?_, hpNonces, hpKeysU,
+                hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, hpPrompted, hpAskedBy,
+                hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared,
+                hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked,
+                hpCreator, hpSpawner, hpForced, hpDurRegion, hpArchElapsed, hpReceived⟩
+              simp only [Step.apply, State.charge]
+              rw [hpElapsed, hpDom]
+        | noise hf2 ht2 =>
+          have hpick2 := hpick rfl rfl
+          simp only [pickOf] at hpick2
+          cases hact
+        | glitch hf2 hcpu2 ho2 hs2 he2 =>
+          rw [hc] at hcpu2
+          cases hcpu2
+      | noise hf1 ht1 =>
+        cases hs' with
+        | act hf2 ho2 hs2 he2 hi2 hx2 =>
+          simp only [actOf] at hact
+          cases hact
+        | env hf2 hout2 =>
+          have hpick2 := hpick rfl rfl
+          simp only [pickOf] at hpick2
+          cases r <;> simp only [Option.some.injEq, CEv.env.injEq, reduceCtorEq] at hpick2
+        | spec hf2 ho2 hs2 he2 hpc2 hwin2 htrans2 =>
+          have hpick2 := hpick rfl rfl
+          simp only [pickOf] at hpick2
+          cases hact
+        | noise hf2 ht2 =>
+          have hpick2 := hpick rfl rfl
+          simp only [pickOf] at hpick2
+          simp only [Option.some.injEq, CEv.noise.injEq] at hpick2
+          obtain ⟨hcell, hw_eq⟩ := hpick2
+          subst hcell
+          subst hw_eq
+          refine ⟨?_, ?_⟩
+          · refine Or.inr ⟨rfl, ?_⟩
+            intro c m hcontra
+            cases hcontra
+          · refine ⟨hinvW, hinvW', hpCtl, ?_, hpTimeline, hpState⟩
+            rw [hpUarch]
+        | glitch hf2 hcpu2 ho2 hs2 he2 =>
+          rw [hc] at hcpu2
+          cases hcpu2
+      | glitch hf1 hcpu1 ho1 hs1 he1 =>
+        rw [hc] at hcpu1
+        cases hcpu1
+  · subst hea
+    subst hwa
+    rcases ha' with hs' | ⟨hea', hwa'⟩
+    · have hpe := hpick rfl rfl
+      exact (f1_pickOf_ne_none hF hc hvInv hs' ℓ hpe.symm).elim
+    · subst hea'
+      subst hwa'
+      exact ⟨Or.inr ⟨rfl, fun c m hcontra => by cases hcontra⟩, hpair⟩
+
+
+end Gabbro.Core.Goal.M1.FamA
