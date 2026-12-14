@@ -299,7 +299,8 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
           simp only [hrndM, Option.map_some, Option.some.injEq] at hw'
           subst hw'
           exact ⟨Nat.zero_lt_two, Nat.zero_lt_one⟩
-        exact ends_expOf_le_draw hE hf hc hValid hOnce ih hr hby hA1 hmq hrndM 0 hd0
+        have hdraw := ends_expOf_le_draw hE hf hc hValid hOnce ih hr hby hA1 hmq hrndM 0 hd0
+        rwa [hBh0] at hdraw
 open Classical in
 /-- The probabilistic guarantees of `p_ends`. -/
 theorem k3m1_ends_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateText)
