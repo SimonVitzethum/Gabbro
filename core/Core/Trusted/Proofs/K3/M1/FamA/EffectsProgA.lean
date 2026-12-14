@@ -287,7 +287,7 @@ theorem p_blind_flowsA_false {M : CodeModel}
     Trace.cons hstep (Trace.nil v)
   have hins : (M.code p_blind).instr
       ((preState (M.init p_blind)
-        [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v] 0).ctl 0).pc =
+        [(some (.act 0 (some (.send 0 ⟨0, 1, 0⟩ 0 false none)) true d cell w false), v)] 0).ctl 0).pc =
       some (.send 0 0 1 0 false none) := by
     show (M.code p_blind).instr ((M.init p_blind).ctl 0).pc = some (.send 0 0 1 0 false none)
     rw [hpc, hF.formula]
