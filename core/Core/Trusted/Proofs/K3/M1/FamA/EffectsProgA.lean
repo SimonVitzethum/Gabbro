@@ -340,7 +340,7 @@ theorem k3m1_nv_secret {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTex
         (M.decl p_secret).release 0 1
         (some (.send 0 (AB.toMessage ⟨0, 0, 0⟩) 0 false none)) = some (.sent 0 0 0 0) := by
       simp only [Execution.obsOf, hout0]
-      rw [if_pos ⟨rfl, rfl⟩,
+      rw [if_pos ⟨True.intro, rfl⟩,
         if_neg (show ¬ (false = true ∧ (M.decl p_secret).release 0 0 = true) from
           fun hc => by cases hc.1)]
       rfl
@@ -355,6 +355,6 @@ theorem k3m1_nv_secret {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateTex
     refine ⟨1, by omega, ?_⟩
     rw [hev1, hobs1]
     simp only [Option.toList_some, List.map_cons, List.map_nil, List.cons_append]
-    exact List.mem_cons_self _ _
+    exact List.mem_cons_self
 
 end Gabbro.Core.Goal.M1.FamA
