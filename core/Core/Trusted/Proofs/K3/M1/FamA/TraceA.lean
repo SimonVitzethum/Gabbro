@@ -95,7 +95,7 @@ theorem F1PairTrace.prefix {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h 
     intro suf tr2 h2
     cases h2 with
     | cons _ _ _ _ _ ht2 =>
-      obtain ⟨suf2, hsuf2⟩ := ih ht2
+      obtain ⟨suf2, hsuf2⟩ := ih (suf := suf) ht2
       exact ⟨(_, _) :: suf2, by simp only [List.cons_append, hsuf2]⟩
 
 /-- A step with its receipt payload mapped by `φ`; the identity elsewhere. -/
@@ -123,21 +123,21 @@ theorem f1_emitted_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
     (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false)
     {u v : CSys} {tr tr' : List (Option CEv × CSys)}
     (hp : F1PairTrace ψ φ code decl h K u v tr tr') :
-    emitted CEv.emit tr' = (emitted CEv.emit tr).map (f1ZeroStep φ) := by
+    emitted CEv.emit (tr'.map Prod.fst) = (emitted CEv.emit (tr.map Prod.fst)).map (f1ZeroStep φ) := by
   induction hp with
   | nil => rfl
   | cons hp0 hs _ he _ _ ih =>
-    rename_i e1 e1' w1 w1' tr1 tr1'
+    rename_i u1 v1 e1 e1' w1 w1' tr1 tr1'
     have hform : @F1EvForm decl K Ls h _ e1 :=
       (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
     have hemit := f1_emit_corr_elem (φ := φ) hform
-    simp only [emitted, List.flatMap_cons, he, hemit, ih, List.map_append]
+    simp only [emitted, List.map_cons, List.flatMap_cons, ih, List.map_append, he, hemit]
 
 /-- Two read events correspond when the second is the first with a receipt payload mapped
     by `φ`, or they are equal and not a receipt. -/
 def F1EvCorr (φ : Msg → Msg) (ev ev' : Ev) : Prop :=
-  (∃ c m, ev = .recv c (toMessage m) ∧ ev' = .recv c (toMessage (φ m))) ∨
-  (ev' = ev ∧ ∀ c (m : Msg), ev ≠ .recv c (toMessage m))
+  (∃ c m, ev = .recv c (AB.toMessage m) ∧ ev' = .recv c (AB.toMessage (φ m))) ∨
+  (ev' = ev ∧ ∀ c (m : Msg), ev ≠ .recv c (AB.toMessage m))
 
 /-- Reading a step and its mate (receipt payload mapped by `φ`) gives corresponding
     events: allowed steps read independently of the state and of the events read so far. -/
@@ -150,21 +150,21 @@ theorem f1_readStep_corr {φ : Msg → Msg} {Ls : Nat} {decl : Decl} {r r' : Ste
     · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
       · cases h1
       · subst h2
-        refine Or.inr ⟨rfl, ?_⟩
+        refine Or.inr (And.intro rfl ?_)
         intro c m hcontra
         simp only [AB.readStep] at hcontra
         cases hcontra
     · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
       · cases h1
       · subst h2
-        refine Or.inr ⟨rfl, ?_⟩
+        refine Or.inr (And.intro rfl ?_)
         intro c m hcontra
         simp only [AB.readStep] at hcontra
         cases hcontra
     · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
       · cases h1
       · subst h2
-        refine Or.inr ⟨rfl, ?_⟩
+        refine Or.inr (And.intro rfl ?_)
         intro c m hcontra
         simp only [AB.readStep] at hcontra
         cases hcontra
@@ -172,40 +172,40 @@ theorem f1_readStep_corr {φ : Msg → Msg} {Ls : Nat} {decl : Decl} {r r' : Ste
       · simp only [Step.recv.injEq] at h1 h2
         obtain ⟨rfl, rfl⟩ := h1
         subst h2
-        exact Or.inl ⟨0, m, rfl, rfl⟩
+        exact Or.inl (Exists.intro 0 (Exists.intro m (And.intro rfl rfl)))
       · exact (hnot 0 m rfl).elim
     · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
       · cases h1
       · subst h2
-        refine Or.inr ⟨rfl, ?_⟩
+        refine Or.inr (And.intro rfl ?_)
         intro c m hcontra
         simp only [AB.readStep] at hcontra
         cases hcontra
     · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
       · cases h1
       · subst h2
-        refine Or.inr ⟨rfl, ?_⟩
+        refine Or.inr (And.intro rfl ?_)
         intro c m hcontra
         simp only [AB.readStep] at hcontra
         cases hcontra
     · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
       · cases h1
       · subst h2
-        refine Or.inr ⟨rfl, ?_⟩
+        refine Or.inr (And.intro rfl ?_)
         intro c m hcontra
         simp only [AB.readStep] at hcontra
         cases hcontra
     · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
       · cases h1
       · subst h2
-        refine Or.inr ⟨rfl, ?_⟩
+        refine Or.inr (And.intro rfl ?_)
         intro c m hcontra
         simp only [AB.readStep] at hcontra
         cases hcontra
   · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
     · cases h1
     · subst h2
-      refine Or.inr ⟨rfl, ?_⟩
+      refine Or.inr (And.intro rfl ?_)
       intro c m hcontra
       simp only [AB.readStep] at hcontra
       cases hcontra
@@ -222,7 +222,7 @@ theorem F1EvCorrList.append {φ : Msg → Msg} {l1 l1' l2 l2' : List Ev}
     F1EvCorrList φ (l1 ++ l2) (l1' ++ l2') := by
   induction h1 with
   | nil => exact h2
-  | cons h _ ih => exact F1EvCorrList.cons h (ih h2)
+  | cons h _ ih => exact F1EvCorrList.cons h ih
 
 /-- Corresponding event lists have the same length. -/
 theorem F1EvCorrList.length_eq {φ : Msg → Msg} {l l' : List Ev}
@@ -264,7 +264,7 @@ theorem f1_readRun_append {Ls : Nat} {decl : Decl} :
     rcases hr with hNF | ⟨l, vv, rfl, -⟩
     · rcases hNF with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
         ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> simp only [AB.readStep]
-    · simp only [AB.readStep]
+    · simp only [AB.readStep, Option.bind_none]
   have happ : ∀ {rs : Run} (hallow : ∀ r ∈ rs, F1Allowed decl Ls r) (σ : State)
       (evs ds : List Ev), AB.readRun σ (evs ++ ds) rs = evs ++ AB.readRun σ ds rs := by
     intro rs hallow σ evs ds
@@ -327,14 +327,14 @@ theorem f1_readRun_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
     {u v : CSys} {tr tr' : List (Option CEv × CSys)}
     (hp : F1PairTrace ψ φ code decl h K u v tr tr') :
     ∀ (σ σ' : State) (evs evs' : List Ev), F1EvCorrList φ evs evs' →
-      F1EvCorrList φ (AB.readRun σ evs (emitted CEv.emit tr))
-        (AB.readRun σ' evs' (emitted CEv.emit tr')) := by
+      F1EvCorrList φ (AB.readRun σ evs (emitted CEv.emit (tr.map Prod.fst)))
+        (AB.readRun σ' evs' (emitted CEv.emit (tr'.map Prod.fst))) := by
   induction hp with
   | nil hp0 =>
     intro σ σ' evs evs' hcorr
     exact hcorr
   | cons hp0 hs _ he _ _ ih =>
-    rename_i e1 e1' w1 w1' tr1 tr1'
+    rename_i u1 v1 e1 e1' w1 w1' tr1 tr1'
     intro σ σ' evs evs' hcorr
     have hform : @F1EvForm decl K Ls h _ e1 :=
       (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
@@ -366,7 +366,7 @@ theorem f1_readRun_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
         · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
             ⟨cell, w, rfl⟩)))))))
       · exact Or.inr ⟨l, vv, rfl, hv⟩
-    simp only [emitted, List.flatMap_cons]
+    simp only [emitted, List.map_cons, List.flatMap_cons]
     rw [f1_readRun_append hallowE, f1_readRun_append hallowE']
     apply ih
     apply F1EvCorrList.append hcorr
