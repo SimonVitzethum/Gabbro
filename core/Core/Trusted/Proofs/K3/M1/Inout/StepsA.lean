@@ -179,24 +179,27 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
             exact hmsgInv r hr,
           fun m hm => by
             have hm2 : newestReceived u.ref 0
-                (((u.ctl 0).atJoin (M.code txt)).reg 0) = some m := by
-              have := hm
-              rwa [updAtSelf] at this
+                (((u.ctl 0).atJoin (M.code txt)).reg 0) = some m :=
+              hm
             exact ⟨(hnew m hm2).1, (hnew m hm2).2.1, (hnew m hm2).2.2.1⟩,
           fun r hr => by
             show upd ((u.ctl 0).atJoin (M.code txt)).taken 1 u.ref.received.length r = 0
             rw [updAtOther _ _ hr]
             exact htakenInv r hr⟩
-      · intro _
+      · intro hbad
+        change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base at hbad
+        rw [haj.1, hpc] at hbad
         omega
-      · intro _
+      · intro hle
+        have hle2 : base + 1 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
+        rw [haj.1] at hle2
         exact haftInv (by omega)
       · show u.ref.received.length ≤ u.ref.received.length
         exact Nat.le_refl _
       · intro m hm
         have hm2 : newestReceived u.ref 0
-            (((u.ctl 0).atJoin (M.code txt)).reg 0) = some m := by
-          rwa [updAtSelf] at hm
+            (((u.ctl 0).atJoin (M.code txt)).reg 0) = some m :=
+          hm
         exact (hnew m hm2).2.2.2
       · intro hbad
         rcases hbad with hbad | hbad
@@ -277,14 +280,22 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
             · show upd ((u.ctl 0).atJoin (M.code txt)).rel 2 false r = false
               rw [updAtOther _ _ hr2, hrelA r]
               exact hrelInv r,
-          fun r => by rw [haj.2.2.2.2.1 r]; exact hcapInv r,
+          fun r => by
+            show ((u.ctl 0).atJoin (M.code txt)).cap r = noCap
+            rw [haj.2.2.2.2.1 r]; exact hcapInv r,
           fun r => hcapLabInv r, fun r => hmsgLabInv r, haj.2.2.2.2.2.2,
-          fun r hr => by rw [hmsgA r]; exact hmsgInv r hr,
+          fun r hr => by
+            show ((u.ctl 0).atJoin (M.code txt)).msg r = none
+            rw [hmsgA r]; exact hmsgInv r hr,
           fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
           fun r hr => htakenInv r hr⟩
-      · intro _
+      · intro hbad
+        change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base at hbad
+        rw [haj.1, hpc] at hbad
         omega
-      · intro _
+      · intro hle
+        have hle2 : base + 1 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
+        rw [haj.1] at hle2
         exact haftInv (by omega)
       · exact htakenLe
       · exact hmsgMem
@@ -338,9 +349,13 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
                          rw [hmsgA r]; exact hmsgInv r hr,
           fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
           fun r hr => htakenInv r hr⟩
-      · intro _
+      · intro hbad
+        change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base at hbad
+        rw [haj.1, hpc] at hbad
         omega
-      · intro _
+      · intro hle
+        have hle2 : base + 1 ≤ ((u.ctl 0).atJoin (M.code txt)).pc + 1 := hle
+        rw [haj.1] at hle2
         exact haftInv (by omega)
       · exact htakenLe
       · exact hmsgMem
@@ -380,9 +395,11 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         exact hpcOther c hcne
       · exact ctlInv_atJoin ⟨hregInv, hreg2Inv, hlabInv, hrelInv, hcapInv, hcapLabInv,
           hmsgLabInv, hctlInv0, hmsgInv, hmsg1Inv, htakenInv⟩ (M.code txt)
-      · intro _
+      · intro hbad
+        change base + 1 = base at hbad
         omega
-      · intro _
+      · intro hle
+        have hle2 : base + 1 ≤ base + 1 := hle
         exact haftInv (by omega)
       · exact htakenLe
       · exact hmsgMem
