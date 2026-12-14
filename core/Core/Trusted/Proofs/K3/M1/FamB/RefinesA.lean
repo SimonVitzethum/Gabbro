@@ -258,7 +258,7 @@ theorem f1_send_step_exists {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
   obtain ⟨hregA, hlabA, hctlLabA⟩ := f1_atJoin_reg0 (C := M.code p) hu
   have haj := ctl_atJoin_fields (hu.2.2.2 0 0).2.2.2.2.2.2.2.2 (M.code p)
   have hro : ∀ (m : Msg) (au : Option Msg) (rel vv : Bool) (d cell w : Nat) (rd : Bool),
-      readsOthers (M.code p) u (.act 0 (some (.send 0 m 0 rel au)) vv d cell w rd) = false :=
+      readsOthers (M.code p) u (.act 0 (some (.send 0 m ch rel au)) vv d cell w rd) = false :=
     fun m au rel vv d cell w rd => rfl
   refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, ?_, ?_, ?_⟩
   · simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed, f1SendLabel, hro]

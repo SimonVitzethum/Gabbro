@@ -58,7 +58,7 @@ theorem implStep_f1_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
     obtain (⟨hpc0, rfl⟩ | ⟨hpc1, rfl⟩) := hInstr _ _ hinstr
     · cases hexec
       have hro : ∀ (m : Msg) (au : Option Msg) (rel vv : Bool) (d cell w : Nat) (rd : Bool),
-          readsOthers (M.code p) u (.act 0 (some (.send 0 m 0 rel au)) vv d cell w rd) = false :=
+          readsOthers (M.code p) u (.act 0 (some (.send 0 m ch rel au)) vv d cell w rd) = false :=
         fun m au rel vv d cell w rd => rfl
       have hsend : l = some (f1SendLabel lbl ch) := by
         rw [hl]
