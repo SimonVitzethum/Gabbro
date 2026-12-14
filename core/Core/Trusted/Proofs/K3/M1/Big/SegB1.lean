@@ -39,7 +39,7 @@ theorem act_crypto7 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   simp only [Option.some.injEq] at hinstr
   subst hinstr
   cases hexec
-  have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big)).set 0 512
+  have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
       (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
