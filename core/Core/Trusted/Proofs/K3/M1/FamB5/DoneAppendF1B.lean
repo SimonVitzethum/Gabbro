@@ -205,7 +205,8 @@ theorem f1_thread_append_jump {M : CodeModel} {p : String} {head lbl ch : Nat}
       f1SendEv lbl ch]) (M.initDom p) none).uarchAt (L.length + 1) (hw.timingCell 0))
         (Instr.jump head) (u.touchOf {u.atJoin (M.code p).joinAt with pc := head}
           (Instr.jump head))))) :: idxList (L.length + 2) [f1SendEv lbl ch]) :=
-    Thread.touch (t := { {u.atJoin (M.code p).joinAt with pc := head} with owed := some ⟨.jump head, u.view (Instr.jump head),
+    Thread.touch (t := { {u.atJoin (M.code p).joinAt with pc := head} with owed := some ⟨.jump head,
+        u.view (Instr.jump head),
           u.touchOf {u.atJoin (M.code p).joinAt with pc := head} (Instr.jump head),
           hw.timingCell 0, cellFold (hw.timingCell 0) L, true⟩ })
       (p := ⟨.jump head, u.view (Instr.jump head),
