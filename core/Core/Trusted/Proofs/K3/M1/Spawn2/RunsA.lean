@@ -145,14 +145,17 @@ theorem pmInv_init : PmInv (codeInit (elaborateText p_preempt)
   · intro c r
     have hreg : (Ctl.init (elaborateText p_preempt) c).reg r = 0 := rfl
     refine ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    · show (0 : Nat) = _
+    · show (0 : Nat) = if c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 2 ∨
+          (Ctl.init (elaborateText p_preempt) 0).pc = 3 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 4)
+        then 2 else 0
       by_cases hcond : c = 0 ∧ r = 0 ∧ ((Ctl.init (elaborateText p_preempt) 0).pc = 2 ∨
           (Ctl.init (elaborateText p_preempt) 0).pc = 3 ∨ (Ctl.init (elaborateText p_preempt) 0).pc = 4)
       · exfalso
         rw [hpc0] at hcond
         rcases hcond.2.2 with h1 | h1 | h1 <;> omega
       · simp only [hcond, ↓reduceIte]
-    · show (0 : Nat) = _
+    · show (0 : Nat) = if c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_preempt) 0).pc = 5
+        then 1 <<< 64 else 0
       by_cases hcond : c = 0 ∧ r = 0 ∧ (Ctl.init (elaborateText p_preempt) 0).pc = 5
       · exfalso
         rw [hpc0] at hcond
