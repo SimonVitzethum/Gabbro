@@ -160,13 +160,10 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [S.Taint.wordAns, show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl,
       List.flatMap_cons, List.flatMap_nil, List.mem_append, List.mem_singleton, hbyte,
       Nat.zero_add]
-    exact Or.inl rfl
+    exact Or.inl True.intro
   have hcon := hget 1 0 hthread1 0 0 (by
     simp only [htr1, hcode0, hann0, ht1, Option.bind_some, List.mem_append]
-    right
-    right
-    left
-    exact hword)
+    exact Or.inr (Or.inr (Or.inl hword)))
   rw [htaken] at hcon
   cases hcon
 
