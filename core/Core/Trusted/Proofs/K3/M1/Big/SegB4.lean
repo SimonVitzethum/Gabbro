@@ -34,7 +34,7 @@ theorem act_crypto11 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       p_big)).cap 1) (some ((((u.ctl 0).atJoin (elaborateText p_big)).cap 2).loc)) 3 none d)) (.tick 0 d rd),
       upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    refine pBigPhase_intro (q := 12) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := 12) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -62,18 +62,14 @@ theorem act_crypto11 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     · exact fun _ => hu.askedCount (by omega)
     · exact fun h => absurd h (by omega)
     · intro x hx cell hcell
-      have hx' : x ∈ ((((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc, (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen), u.ref.word (((u.ctl 0).atJoin (elaborateText p_big)).cap 2).loc) :: u.ref.noncesSeen := hx
-      simp only [List.mem_cons] at hx'
-      rcases hx' with rfl | hxold
+      rcases List.mem_cons.mp hx with rfl | hxold
       · exact Or.inr (Or.inr ⟨rfl, Or.inl (by omega)⟩)
       · rcases hu.noncesStrict x hxold cell hcell with h | h | ⟨-, hpcx⟩
         · exact Or.inl h
         · exact Or.inr (Or.inl h)
         · exact absurd hpcx (by omega)
     · intro x hx cell hcell
-      have hx' : x ∈ (((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc, (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).gen)) :: u.ref.keysUsed := hx
-      simp only [List.mem_cons] at hx'
-      rcases hx' with rfl | hxold
+      rcases List.mem_cons.mp hx with rfl | hxold
       · exact Or.inr (Or.inr ⟨rfl, Or.inl (by omega)⟩)
       · rcases hu.keysUsedStrict x hxold cell hcell with h | h | ⟨-, hpcx⟩
         · exact Or.inl h
@@ -122,7 +118,7 @@ theorem act_crypto12 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   have hphase : PBigPhase ⟨Step.apply u.ref (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText
       p_big))).next), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    refine pBigPhase_intro (q := 13) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    refine pBigPhase_intro (q := 13) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     · exact hpcnew.trans (by omega)
     · exact ended_convert hu.ended (by omega) (by omega)
     · refine ⟨by omega, by omega, ?_⟩
@@ -176,7 +172,7 @@ theorem act_crypto12 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     have hcapdata := hu.capLive1.2.2.2.2 ⟨by omega, by omega⟩
     obtain ⟨husablek, -, cellk, hcellk, hkindk, -, hsizek⟩ := hcapkey
     obtain ⟨husable3, hwrite3, cell3, hcell3, hkind3, -, hsize3⟩ := hcapdata
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))))))))))))))
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))))))))))))
     refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 1, (((u.ctl 0).atJoin (elaborateText p_big)).cap 3).loc, cell3, ((u.ctl 0).atJoin (elaborateText p_big)).cap 3, rfl, ⟨cellk, hcellk, hkindk, hsizek⟩, hcell3, hkind3, hsize3, ?_, husable3, rfl, hwrite3⟩
     simp only [State.inDurable, hu.durRegion]
 end Gabbro.Core.Goal.M1
