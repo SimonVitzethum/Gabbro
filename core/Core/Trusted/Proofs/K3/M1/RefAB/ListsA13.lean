@@ -206,6 +206,7 @@ theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (tl := v2.wallTimeline) 1 0
     exact ⟨_, h0⟩
   obtain ⟨l3, hexec2⟩ := hexec2
+  set l3s : Ctl := l3 with hl3s
   have hexec2' := hexec2
   cases hexec2' with
   | take m q =>
@@ -269,6 +270,7 @@ theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
         (tl := v3.wallTimeline) 2 1
       exact ⟨_, h0⟩
     obtain ⟨l4, hexec3⟩ := hexec3
+    set l4s : Ctl := l4 with hl4s
     have hexec3' := hexec3
     cases hexec3' with
     | msgPayload r m =>
@@ -395,18 +397,18 @@ theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
                 rw [hvctl1]
                 exact (init_atJoin_fields (M := M) (p := r24) 0).2.2.2.2.1)))
         have hcapLab0L : ((v4.ctl 0).atJoin (M.code r24)).capLab 0 = 0 :=
-          (ctl_atJoin_fields hctl4 (M.code r24)).2.2.2.2.2.2.2.1 0 |>.trans (by
+          (ctl_atJoin_fields hctl4 (M.code r24)).2.2.2.2.2.2.1 0 |>.trans (by
             rw [hvctl4]
-            exact (ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.2.2.2.1 0 |>.trans (by
+            exact (ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.2.2.1 0 |>.trans (by
               rw [hvctl3]
-              exact (ctl_atJoin_fields hctlv2 (M.code r24)).2.2.2.2.2.2.2.1 0 |>.trans (by
+              exact (ctl_atJoin_fields hctlv2 (M.code r24)).2.2.2.2.2.2.1 0 |>.trans (by
                 rw [hctl2eq]
                 show (v1.ctl 0).capLab 0 = 0
                 rw [hvctl1]
-                exact (init_atJoin_fields (M := M) (p := r24) 0).2.2.2.2.2.2.2.1)))
+                exact (init_atJoin_fields (M := M) (p := r24) 0).2.2.2.2.2.2.1)))
         have hctlLabL : ((v4.ctl 0).atJoin (M.code r24)).ctlLab = 0 := by
           simp only [Ctl.ctlLab, hctl4, List.foldl_nil]
-        simp only [Ctl.addr, hcapL, hreg2L, hreg0L, hlabL, hlab0L, hcapLab0L, hctlLabL,
+        simp only [Ctl.addr, hcapL, hreg2L, hreg0L, hlabL, hlab0L, hcapLab0L, hctlLabL, noCap,
           authMsg, joinLabel_zero_right, joinLabel_zero_left, Nat.zero_add,
           Nat.zero_mod] at h0
         exact h0
@@ -433,7 +435,7 @@ theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
             (ReachesBy.cons _ hstep5 (ReachesBy.refl v5))))), ?_⟩
       intro hg
       have h24 : StoresWithinLabelRun (M.start r24) (emitted CEv.emit _) := hg
-      have href1' : v1.ref = Step.apply (M.start r24)
+      have href1' : v1.ref = Step.apply (Step.apply (M.start r24) (.ask 0 0))
           (.tick 0 (h.dur (.ask 0) ((M.init r24).uarch (h.timingCell ((M.init r24).ref.dom 0)))
             (ctlView ((M.init r24).ctl 0) (.ask 0))) (Instr.ask 0).readsArrival) := href1
       have href3' : v3.ref = Step.apply v2.ref
@@ -447,34 +449,38 @@ theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
           [.ask 0 0,
             .tick 0 (h.dur (.ask 0) ((M.init r24).uarch (h.timingCell ((M.init r24).ref.dom 0)))
               (ctlView ((M.init r24).ctl 0) (.ask 0))) (Instr.ask 0).readsArrival,
-            .touch 0 cell1 w1,
+            .touch 0 (h.timingCell ((M.init r24).ref.dom 0)) (h.touch ((M.init r24).uarch (h.timingCell ((M.init r24).ref.dom 0))) (.ask 0)
+                (touchOf ((M.init r24).ctl 0) (((M.init r24).ctl 0).atJoin (M.code r24)).next
+                  (.ask 0))),
             .recv 0 ⟨0, 1, 7⟩,
             .tick 0 (h.dur (.take 1 0) (v2.uarch (h.timingCell (v2.ref.dom 0)))
               (ctlView (v2.ctl 0) (.take 1 0))) (Instr.take 1 0).readsArrival,
             .touch 0 (h.timingCell (v2.ref.dom 0))
               (h.touch (v2.uarch (h.timingCell (v2.ref.dom 0))) (.take 1 0)
-                (touchOf (v2.ctl 0) l3 (.take 1 0))),
+                (touchOf (v2.ctl 0) l3s (.take 1 0))),
             .tick 0 (h.dur (.msgPayload 2 1) (v3.uarch (h.timingCell (v3.ref.dom 0)))
               (ctlView (v3.ctl 0) (.msgPayload 2 1))) (Instr.msgPayload 2 1).readsArrival,
             .touch 0 (h.timingCell (v3.ref.dom 0))
               (h.touch (v3.uarch (h.timingCell (v3.ref.dom 0))) (.msgPayload 2 1)
-                (touchOf (v3.ctl 0) l4 (.msgPayload 2 1)))] = v4.ref := by
+                (touchOf (v3.ctl 0) l4s (.msgPayload 2 1)))] = v4.ref := by
         show Step.apply (Step.apply (Step.apply (Step.apply (Step.apply (Step.apply
             (Step.apply (M.start r24) (.ask 0 0))
             (.tick 0 (h.dur (.ask 0) ((M.init r24).uarch (h.timingCell ((M.init r24).ref.dom 0)))
               (ctlView ((M.init r24).ctl 0) (.ask 0))) (Instr.ask 0).readsArrival))
-            (.touch 0 cell1 w1))
+            (.touch 0 (h.timingCell ((M.init r24).ref.dom 0)) (h.touch ((M.init r24).uarch (h.timingCell ((M.init r24).ref.dom 0))) (.ask 0)
+                (touchOf ((M.init r24).ctl 0) (((M.init r24).ctl 0).atJoin (M.code r24)).next
+                  (.ask 0)))))
             (.recv 0 (⟨0, 1, 7⟩ : Msg)))
             (.tick 0 (h.dur (.take 1 0) (v2.uarch (h.timingCell (v2.ref.dom 0)))
               (ctlView (v2.ctl 0) (.take 1 0))) (Instr.take 1 0).readsArrival))
             (.touch 0 (h.timingCell (v2.ref.dom 0))
               (h.touch (v2.uarch (h.timingCell (v2.ref.dom 0))) (.take 1 0)
-                (touchOf (v2.ctl 0) l3 (.take 1 0)))))
+                (touchOf (v2.ctl 0) l3s (.take 1 0)))))
             (.tick 0 (h.dur (.msgPayload 2 1) (v3.uarch (h.timingCell (v3.ref.dom 0)))
               (ctlView (v3.ctl 0) (.msgPayload 2 1))) (Instr.msgPayload 2 1).readsArrival))
             (.touch 0 (h.timingCell (v3.ref.dom 0))
               (h.touch (v3.uarch (h.timingCell (v3.ref.dom 0))) (.msgPayload 2 1)
-                (touchOf (v3.ctl 0) l4 (.msgPayload 2 1)))) = v4.ref
+                (touchOf (v3.ctl 0) l4s (.msgPayload 2 1)))) = v4.ref
         repeat (rw [apply_touch])
         rw [← href1', ← href2, ← href3', ← href4']
       have h0 : Flows 1 ((v4.ref.cells 0).elim 0 Cell.label) := by
@@ -482,18 +488,20 @@ theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
             [.ask 0 0,
               .tick 0 (h.dur (.ask 0) ((M.init r24).uarch (h.timingCell ((M.init r24).ref.dom 0)))
                 (ctlView ((M.init r24).ctl 0) (.ask 0))) (Instr.ask 0).readsArrival,
-              .touch 0 cell1 w1,
+              .touch 0 (h.timingCell ((M.init r24).ref.dom 0)) (h.touch ((M.init r24).uarch (h.timingCell ((M.init r24).ref.dom 0))) (.ask 0)
+                (touchOf ((M.init r24).ctl 0) (((M.init r24).ctl 0).atJoin (M.code r24)).next
+                  (.ask 0))),
               .recv 0 ⟨0, 1, 7⟩,
               .tick 0 (h.dur (.take 1 0) (v2.uarch (h.timingCell (v2.ref.dom 0)))
                 (ctlView (v2.ctl 0) (.take 1 0))) (Instr.take 1 0).readsArrival,
               .touch 0 (h.timingCell (v2.ref.dom 0))
                 (h.touch (v2.uarch (h.timingCell (v2.ref.dom 0))) (.take 1 0)
-                  (touchOf (v2.ctl 0) l3 (.take 1 0))),
+                  (touchOf (v2.ctl 0) l3s (.take 1 0))),
               .tick 0 (h.dur (.msgPayload 2 1) (v3.uarch (h.timingCell (v3.ref.dom 0)))
                 (ctlView (v3.ctl 0) (.msgPayload 2 1))) (Instr.msgPayload 2 1).readsArrival,
               .touch 0 (h.timingCell (v3.ref.dom 0))
                 (h.touch (v3.uarch (h.timingCell (v3.ref.dom 0))) (.msgPayload 2 1)
-                  (touchOf (v3.ctl 0) l4 (.msgPayload 2 1)))]).cells 0).elim 0 Cell.label) :=
+                  (touchOf (v3.ctl 0) l4s (.msgPayload 2 1)))]).cells 0).elim 0 Cell.label) :=
           h24 8 (.access 0 noCap ⟨0, .write, 0, .sc, 0, none, 1, 0, 1⟩ none d4) (by rfl)
         rw [hstate4] at h0list
         exact h0list
