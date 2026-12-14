@@ -151,25 +151,25 @@ theorem act_access26 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   have hcapLab1 : (((u.ctl 0).atJoin (elaborateText p_big))).capLab 1 = 0 := (hu.labs 0 1).2.1
   have hctlLab0 : (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab = 0 :=
     ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
-  have hcellLabel : cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big))).cap 1 = 0 := by
+  have hcellLabel : cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1) = 0 := by
     have hcell' : u.ref.cells ((u.ctl 0).cap 1).loc = some cell := hcell
     show ((u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big))).cap 1).loc).elim 0 Cell.label = 0
     rw [show u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc = some cell from hcell']
     exact hlabel
-  have hlb : (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big))).cap 1)
+  have hlb : (joinLabel (joinLabel (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1))
       ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3)) (joinLabel
       ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1)
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))) = 0 := by
     simp only [hcellLabel, hl3, hcapLab1, hctlLab0, joinLabel_zero_zero]
   have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).set 3
       (u.ref.word ((((u.ctl 0).atJoin (elaborateText p_big))).addr 1 3))
-      (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big))).cap 1)
+      (joinLabel (joinLabel (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1))
       ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3)) (joinLabel
       ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1)
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).next).pc = (u.ctl 0).pc + 1 := rfl
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).set 3
       (u.ref.word ((((u.ctl 0).atJoin (elaborateText p_big))).addr 1 3))
-      (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big))).cap 1)
+      (joinLabel (joinLabel (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1))
       ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3)) (joinLabel
       ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1)
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).next).pc := by omega
@@ -180,7 +180,7 @@ theorem act_access26 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       (.tick 0 d rd),
       upd u.ctl 0 (((((u.ctl 0).atJoin (elaborateText p_big))).set 3
       (u.ref.word ((((u.ctl 0).atJoin (elaborateText p_big))).addr 1 3))
-      (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big))).cap 1)
+      (joinLabel (joinLabel (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1))
       ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3)) (joinLabel
       ((((u.ctl 0).atJoin (elaborateText p_big))).capLab 1)
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))).next), upd u.uarch 0 w,
