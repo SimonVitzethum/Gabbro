@@ -342,7 +342,7 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       hstart1 0 (by omega), hstart1 1 (by omega), htr10, htr11, hs1m_threads, ht0rip,
       hcode0, Option.toList_none, Option.toList_some, List.nil_append, List.append_nil]
     rw [if_pos hcond1]
-    simp only [hread5', haddr0, id_eq]
+    simp only [hread5', haddr0, id_eq, ↓reduceIte]
   have htold2 : S.toldIn (M.simage (rText [.outside 1 0, .deterministic]))
       (fun a : Nat => a) tr2 0 0 =
       [] := by
@@ -449,7 +449,7 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hbeh0 := hbeh 0
   rw [hbeh1 θ hθid, hbeh2] at hbeh0
   rcases hbeh0 with ⟨t, ht⟩ | ⟨t, ht⟩ <;>
-    simp only [List.cons_append, List.nil_append, List.cons_injEq] at ht
+    simp only [List.cons_append, List.nil_append, List.cons.injEq] at ht
   · have h50 : (5 : Nat) = 0 := congrArg (fun r => r.2.2.2.1) ht.1
     omega
   · have h05 : (0 : Nat) = 5 := congrArg (fun r => r.2.2.2.1) ht.1
