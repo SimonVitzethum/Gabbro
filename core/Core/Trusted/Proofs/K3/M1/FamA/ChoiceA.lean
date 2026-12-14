@@ -310,8 +310,7 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
           have hpick2 := hpick rfl rfl
           simp only [pickOf] at hpick2
           simp only [Option.some.injEq, CEv.spec.injEq] at hpick2
-          obtain ⟨hcEq, -, -, -, -, hscEq, -⟩ := hpick2
-          subst hcEq
+          obtain ⟨-, -, -, -, -, hscEq, -⟩ := hpick2
           subst hscEq
           have htrans2' : Transient code h u.ref 0 u.wallTimeline [] []
               _ {(u.ctl 0) with pc := _} (u.uarch (h.timingCell (u.ref.dom 0))) _ _ _ := by
@@ -342,8 +341,8 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
               rw [hpElapsed, hpDom]
         | noise hf2 ht2 =>
           have hpick2 := hpick rfl rfl
-          simp only [pickOf] at hpick2
-          cases hact
+          simp only [pickOf, Option.some.injEq] at hpick2
+          cases hpick2
         | glitch hf2 hcpu2 ho2 hs2 he2 =>
           rw [hc] at hcpu2
           cases hcpu2
@@ -356,7 +355,8 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
           simp only [pickOf] at hpick2
           rcases outsideStep_f1_class hF.outside hvInv.1 hout2 with
             (⟨c', mv, rfl, hc2, hl2, hp2⟩ | rfl | ⟨l', rfl⟩ | ⟨l', vv, rfl, hv2⟩)
-          · try split_ifs at hpick2 <;>
+          · simp only [pickOf] at hpick2
+            try split_ifs at hpick2 <;>
               simp only [Option.some.injEq, reduceCtorEq] at hpick2
           · simp only [Option.some.injEq, reduceCtorEq] at hpick2
           · simp only [Option.some.injEq, reduceCtorEq] at hpick2
@@ -367,8 +367,8 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
             cases hcontra
         | spec hf2 ho2 hs2 he2 hpc2 hwin2 htrans2 =>
           have hpick2 := hpick rfl rfl
-          simp only [pickOf] at hpick2
-          cases hact
+          simp only [pickOf, Option.some.injEq] at hpick2
+          cases hpick2
         | noise hf2 ht2 =>
           have hpick2 := hpick rfl rfl
           simp only [pickOf] at hpick2
