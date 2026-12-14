@@ -132,37 +132,28 @@ theorem sj_act_const_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     (hs : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
       (some (.act 0 none false d cell w rd)) v)
     (hpc : (u.ctl 0).pc = 1) : (v.ctl 0).pc = 2 := by
-  obtain ⟨-, hform⟩ := sj_act_form hf hc hu hs rfl
-  rcases hform with ⟨-, hform0⟩ | ⟨-, -, hr, -⟩
-  · rcases hform0 with ⟨-, hr, -⟩ | hform1
-    · revert hpc
-      cases hs with
-      | act hfin hout hstarted hended hinstr hexec =>
-        intro hpc
-        obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2.2.2.2.2 0 0
-        have haj := ctl_atJoin_fields hctl0 (elaborateText p_spawnjoin)
-        obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
-          ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
-          pSpawnJoin_instr_cases _ _ hinstr
-        · cases hexec
-          simp only [upd, ↓reduceIte]
-          show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 2
-          rw [haj.1, hpc]
-        · omega
-        · omega
-        · omega
-        · omega
-        · omega
-        · omega
-        · omega
-        · omega
-        · omega
-    · rcases hform1 with ⟨-, hr, -⟩ | hform2
-      · cases hr
-      · rcases hform2 with ⟨-, hr, -⟩ | ⟨-, hr, -⟩
-        · cases hr
-        · cases hr
-  · cases hr
+  revert hpc
+  cases hs with
+  | act hfin hout hstarted hended hinstr hexec =>
+    intro hpc
+    obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2.2.2.2.2 0 0
+    have haj := ctl_atJoin_fields hctl0 (elaborateText p_spawnjoin)
+    obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
+      ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
+      pSpawnJoin_instr_cases _ _ hinstr
+    · cases hexec
+      simp only [upd, ↓reduceIte]
+      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 2
+      rw [haj.1, hpc]
+    · omega
+    · omega
+    · omega
+    · omega
+    · omega
+    · omega
+    · omega
+    · omega
+    · omega
 
 /-- The address after a control-only acting step of context `0` at the jump addresses is `9`. -/
 theorem sj_act_jump_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
@@ -170,59 +161,51 @@ theorem sj_act_jump_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     (hs : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
       (some (.act 0 none false d cell w rd)) v)
     (hpc : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 10) : (v.ctl 0).pc = 9 := by
-  obtain ⟨-, hform⟩ := sj_act_form hf hc hu hs rfl
-  rcases hform with ⟨-, hform0⟩ | ⟨-, -, hr, -⟩
-  · rcases hform0 with ⟨-, hr, -⟩ | hform1
-    · revert hpc
-      cases hs with
-      | act hfin hout hstarted hended hinstr hexec =>
-        intro hpc
-        obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
-          ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
-          pSpawnJoin_instr_cases _ _ hinstr
-        · omega
-        · omega
-        · omega
-        · omega
-        · omega
-        · omega
-        · cases hexec
-          simp only [upd, ↓reduceIte]
-        · omega
-        · omega
-        · cases hexec
-          simp only [upd, ↓reduceIte]
-    · rcases hform1 with ⟨-, hr, -⟩ | hform2
-      · cases hr
-      · rcases hform2 with ⟨-, hr, -⟩ | ⟨-, hr, -⟩
-        · cases hr
-        · cases hr
-  · cases hr
+  revert hpc
+  cases hs with
+  | act hfin hout hstarted hended hinstr hexec =>
+    intro hpc
+    obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
+      ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
+      pSpawnJoin_instr_cases _ _ hinstr
+    · omega
+    · omega
+    · omega
+    · omega
+    · omega
+    · omega
+    · cases hexec
+      simp only [upd, ↓reduceIte]
+    · omega
+    · omega
+    · cases hexec
+      simp only [upd, ↓reduceIte]
 
 /-- The address after a join step of context `0` is `6`. -/
 theorem sj_act_join_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {u v : CSys} (hu : SjInv u) {d cell w : Nat} {rd : Bool}
     (hs : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
       (some (.act 0 (some (.join 0 1)) true d cell w rd)) v) : (v.ctl 0).pc = 6 := by
-  obtain ⟨-, hform⟩ := sj_act_form hf hc hu hs rfl
-  rcases hform with ⟨-, hform0⟩ | ⟨-, -, hr, -⟩
-  · rcases hform0 with ⟨-, hr, -⟩ | hform1
-    · cases hr
-    · rcases hform1 with ⟨-, hr, -⟩ | hform2
-      · cases hr
-      · rcases hform2 with ⟨-, hr, -⟩ | ⟨hpc5, hr, -⟩
-        · cases hr
-        · revert hpc5
-          cases hs with
-          | act hfin hout hstarted hended hinstr hexec =>
-            intro hpc5
-            obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2.2.2.2.2 0 0
-            have haj := ctl_atJoin_fields hctl0 (elaborateText p_spawnjoin)
-            cases hexec
-            simp only [upd, ↓reduceIte]
-            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 6
-            rw [haj.1, hpc5]
-  · cases hr
+  cases hs with
+  | act hfin hout hstarted hended hinstr hexec =>
+    obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2.2.2.2.2 0 0
+    have haj := ctl_atJoin_fields hctl0 (elaborateText p_spawnjoin)
+    obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
+      ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
+      pSpawnJoin_instr_cases _ _ hinstr
+    · cases hexec
+    · cases hexec
+    · cases hexec
+    · cases hexec
+    · cases hexec
+      simp only [upd, ↓reduceIte]
+      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 6
+      rw [haj.1, hpc']
+    · cases hexec
+    · cases hexec
+    · cases hexec
+    · cases hexec
+    · cases hexec
 
 /-- Continuation over A at `p_spawnjoin`: every reached, started, unended context reaches a
     synchronising step within at most three extension steps, with no crash, fault or register
