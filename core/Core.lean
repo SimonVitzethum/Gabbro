@@ -332,6 +332,8 @@ public import Core.Trusted.Proofs.K3.M1.Inout.ContinuesA
 public import Core.Trusted.Proofs.K3.M1.Inout.OccursAB
 public import Core.Trusted.Proofs.K3.M1.Inout.ProgressA
 public import Core.Trusted.Proofs.K3.M1.Inout.MemCode
+public import Core.Trusted.Proofs.K3.M1.Inout2.MemRunsA
+public import Core.Trusted.Proofs.K3.M1.Inout2.MemAuxA
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Common
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2a

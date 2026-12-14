@@ -1,0 +1,382 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.Inout.MemCode
+public import Core.Trusted.Proofs.K3.M1.Inout.RunsA
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.Inout
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  Machine-A invariant for `p_mem` (assignment K3-W2b): context `0` alone started, at one
+  of the nine body addresses. Register `0` holds the size `512` from the second line,
+  register `2` the value `7` from the fourth, register `4` always `0`, register `3`
+  `0`, then `7` after the load and `14` after the addition. From the third line the
+  handle register `1` holds a writable handle of the one live cell (512 words, label
+  `0`, data kind, total layout), generation matching the cell and held by context `0`;
+  before the allocation no cell is live. The word at the cell base is `0` up to the
+  store and `7` from the store on. Every stored word and durable word is `0` or `7`;
+  secret writes never occur (the stored label is `0`).
+-/
+
+/-- The reference invariant of `p_mem`. -/
+def MemRefInv (s : State) : Prop :=
+  (∀ c, s.started c = decide (c = 0)) ∧ (∀ c, s.ended c = false) ∧
+  (∀ c, s.dom c = 0) ∧ (∀ c, s.startDom c = 0) ∧ s.durRegion = none ∧
+  (∀ l cell, s.cells l = some cell → cell.size = 512 ∧ cell.owner = 0 ∧
+    cell.label = 0 ∧ cell.kind = .data ∧ cell.purpose = 0 ∧
+    cell.layout = (fun _ => some (0, 1)) ∧ cell.exec = false ∧
+    l + 512 ≤ 2 ^ 64 ∧ (cell.state = .live ∨ cell.state = .freed)) ∧
+  (∀ l₁ l₂ c₁ c₂, s.cells l₁ = some c₁ → c₁.state = .live → s.cells l₂ = some c₂ →
+    c₂.state = .live → l₁ = l₂) ∧
+  (∀ l, s.word l = 0 ∨ s.word l = 7) ∧ (∀ l, s.durable l = 0 ∨ s.durable l = 7) ∧
+  (∀ p ∈ s.dirty, p.2 = 7) ∧ (∀ p ∈ s.written, p.1 = 0) ∧ s.secretWrites = [] ∧
+  (∀ p ∈ s.received, p.1 = 0 ∧ p.2.label = 0 ∧ p.2.payload < 2 ^ 64) ∧
+  s.prompted = [] ∧ s.asked = [] ∧ s.askedBy = [] ∧ s.marked = [] ∧
+  (∀ c, c ≠ 0 → s.held c = []) ∧ (∀ l ∈ s.sinceStart, l + 512 ≤ 2 ^ 64) ∧
+  (∀ p ∈ s.bypass, p.1 = 0 ∧ p.2.2.1 ≤ 7) ∧
+  (∀ ev ∈ s.events, ev.ctx = 0 ∧ ev.label = 0 ∧ ev.ty = 0 ∧ ev.width = 1 ∧
+    ev.value ≤ 7 ∧ ev.loc < 2 ^ 64) ∧
+  s.noncesSeen = [] ∧ s.keysUsed = [] ∧ s.keysOnce = [] ∧ s.sharedCells = [] ∧
+  s.revoked = [] ∧ s.forced = [] ∧ (∀ l, s.locks l = none) ∧
+  (∀ c l, s.ticket c l = none) ∧ (∀ l, s.lockRank l = none) ∧
+  (∀ c, s.spawner c = none) ∧ ∀ l g, s.creator l g = 0
+
+/-- The control invariant of context `0` for `p_mem`, apart from the registers and the
+    handle correlated with the address in `MemInv`. -/
+def MemCtlInv (l : Ctl) : Prop :=
+  (∀ r, l.lab r = 0) ∧ (∀ r, l.rel r = false) ∧ (∀ r, l.msg r = none) ∧
+  (∀ r, l.msgLab r = 0) ∧ (∀ r, l.taken r = 0) ∧ l.ctl = [] ∧
+  (∀ r, r ≠ 1 → l.cap r = noCap) ∧ (∀ r, l.capLab r = 0) ∧
+  l.reg 4 = 0 ∧ l.reg 1 = 0 ∧ ∀ r, r ≠ 0 → r ≠ 1 → r ≠ 2 → r ≠ 3 → r ≠ 4 → l.reg r = 0
+
+/-- The invariant of `p_mem` over machine A. -/
+def MemInv (base : Nat) (u : CSys) : Prop :=
+  MemRefInv u.ref ∧
+  ((u.ctl 0).pc = base ∨ (u.ctl 0).pc = base + 1 ∨ (u.ctl 0).pc = base + 2 ∨
+    (u.ctl 0).pc = base + 3 ∨ (u.ctl 0).pc = base + 4 ∨ (u.ctl 0).pc = base + 5 ∨
+    (u.ctl 0).pc = base + 6 ∨ (u.ctl 0).pc = base + 7 ∨ (u.ctl 0).pc = base + 8) ∧
+  (∀ c, c ≠ 0 → (u.ctl c).pc = base ∧ CtlZeroInv (u.ctl c)) ∧
+  MemCtlInv (u.ctl 0) ∧
+  ((u.ctl 0).pc = base → (u.ctl 0).reg 0 = 0 ∧ (u.ctl 0).reg 2 = 0 ∧
+    (u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).cap 1 = noCap) ∧
+  (base + 1 ≤ (u.ctl 0).pc → (u.ctl 0).reg 0 = 512) ∧
+  ((u.ctl 0).pc = base ∨ (u.ctl 0).pc = base + 1 ∨ (u.ctl 0).pc = base + 2 →
+    (u.ctl 0).reg 2 = 0) ∧
+  (base + 3 ≤ (u.ctl 0).pc → (u.ctl 0).reg 2 = 7) ∧
+  ((u.ctl 0).pc ≤ base + 5 → (u.ctl 0).reg 3 = 0) ∧
+  ((u.ctl 0).pc = base + 6 → (u.ctl 0).reg 3 = 7) ∧
+  (base + 7 ≤ (u.ctl 0).pc → (u.ctl 0).reg 3 = 14) ∧
+  ((u.ctl 0).pc = base ∨ (u.ctl 0).pc = base + 1 →
+    ∀ l cell, u.ref.cells l = some cell → cell.state = .freed) ∧
+  (base + 2 ≤ (u.ctl 0).pc → ∃ b g, (u.ctl 0).cap 1 = ⟨b, g, true⟩ ∧
+    (∃ cell, u.ref.cells b = some cell ∧ cell.state = .live ∧ cell.gen = g ∧
+      cell.size = 512) ∧
+    (⟨b, g, true⟩ : Cap) ∈ u.ref.held 0 ∧ b + 512 ≤ 2 ^ 64 ∧
+    ((u.ctl 0).pc ≤ base + 4 → u.ref.word b = 0) ∧
+    (base + 5 ≤ (u.ctl 0).pc → u.ref.word b = 7))
+
+/-- The reference invariant at the start of `p_mem`. -/
+theorem memRefInv_init {M : CodeModel} {txt : String} {base : Nat}
+    (F : MemFacts M txt base) : MemRefInv (M.start txt) := by
+  refine ⟨fun c => rfl, fun c => rfl, fun c => F.domainsF c, fun c => F.domainsF c,
+    F.durableF, ?_, ?_, fun l => Or.inl rfl, fun l => Or.inl rfl, ?_, ?_, rfl, ?_,
+    rfl, rfl, rfl, rfl, fun c _ => rfl, ?_, ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl,
+    fun l => rfl, fun c l => rfl, fun l => rfl, fun c => rfl, fun l g => rfl⟩
+  · intro l cell hl
+    cases hl
+  · intro l₁ l₂ c₁ c₂ h1 _ h2 _
+    rw [show M.start txt = State.empty (M.initDom txt) (durableOfText txt) from rfl] at h1 h2
+    cases h1
+  · intro p hp
+    cases hp
+  · intro p hp
+    cases hp
+  · intro p hp
+    cases hp
+  · intro l hl
+    cases hl
+  · intro p hp
+    cases hp
+  · intro ev hev
+    cases hev
+
+/-- The start state of `p_mem` keeps the invariant. -/
+theorem memInv_init {M : CodeModel} {txt : String} {base : Nat}
+    (F : MemFacts M txt base) : MemInv base (M.init txt) := by
+  have hpcinit : ((M.init txt).ctl 0).pc = base := F.entryEq 0
+  refine ⟨memRefInv_init F, Or.inl hpcinit, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro c _
+    refine ⟨?_, ctlZeroInv_init⟩
+    show (Ctl.init (M.code txt) c).pc = base
+    simp only [Ctl.init, F.entryEq c]
+  · refine ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl,
+      fun r _ => rfl, fun _ => rfl, rfl, rfl, fun r _ _ _ _ _ => rfl⟩
+  · intro _
+    exact ⟨rfl, rfl, rfl, rfl⟩
+  · intro hle
+    rw [hpcinit] at hle
+    omega
+  · intro _
+    rfl
+  · intro hle
+    rw [hpcinit] at hle
+    omega
+  · intro _
+    rfl
+  · intro hle
+    rw [hpcinit] at hle
+    omega
+  · intro hle
+    rw [hpcinit] at hle
+    omega
+  · intro hpc l cell hl
+    have hnone : ((M.init txt).ref).cells l = none := rfl
+    rw [hnone] at hl
+    cases hl
+  · intro hle
+    omega
+
+/-- The context starting in an invariant state of `p_mem` is `0`. -/
+theorem mem_ctx_eq_zero {base : Nat} {u : CSys} (hu : MemInv base u) {c : Ctx}
+    (hst : u.ref.started c = true) : c = 0 := by
+  have hdec : decide (c = 0) = true := by
+    rw [← hu.1.1 c]
+    exact hst
+  simp only [decide_eq_true_eq] at hdec
+  exact hdec
+
+/-- A tick keeps the reference invariant of `p_mem`. -/
+theorem memRefInv_tick {s : State} (hs : MemRefInv s) (c : Ctx) (d : Nat) (rd : Bool) :
+    MemRefInv (Step.apply s (.tick c d rd)) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩
+
+/-- A transient run keeps the reference invariant of `p_mem`. -/
+theorem memRefInv_spec {s : State} (hs : MemRefInv s) (c : Ctx) (pc n cell w : Nat)
+    (sc : List TChoice) (ds : Nat) :
+    MemRefInv (Step.apply s (.spec c pc n cell w sc ds)) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩
+
+/-- A receive of context `0` at label `0` with a word payload keeps the reference
+    invariant of `p_mem` (no question was asked, so nothing is prompted). -/
+theorem memRefInv_recv {s : State} (hs : MemRefInv s) {m : Msg} (hl : m.label = 0)
+    (hp : m.payload < 2 ^ 64) :
+    MemRefInv (Step.apply s (.recv 0 m)) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, ?_, ?_, h15, h16, h17,
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩
+  · intro p hpmem
+    change p ∈ s.received ++ [(0, m)] at hpmem
+    simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hpmem
+    rcases hpmem with hp' | rfl
+    · exact h13 p hp'
+    · exact ⟨rfl, hl, hp⟩
+  · show (if (0, m.qid) ∈ s.askedBy then s.prompted ++ [(0, m)] else s.prompted) = []
+    rw [h16]
+    simp only [List.not_mem_nil, ↓reduceIte]
+    exact h14
+
+/-- A crash keeps the reference invariant of `p_mem`, with every cell freed. -/
+theorem memRefInv_crash {s : State} (hs : MemRefInv s) :
+    MemRefInv (Step.apply s .crash) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
+  refine ⟨fun c => rfl, fun c => rfl, fun c => h4 c, h4, h5, ?_, ?_, h9, h9, ?_, ?_,
+    ?_, ?_, rfl, rfl, rfl, rfl, fun c _ => rfl, ?_, h20, h21, h22, h23, h24, h25,
+    h26, rfl, fun l => rfl, fun c l => rfl, h30, fun c => rfl, h32⟩
+  · intro l cell hl
+    change (s.cells l).map (fun cell => { cell with state := CellState.freed }) =
+      some cell at hl
+    cases hcl : s.cells l with
+    | none =>
+      simp only [hcl, Option.map_none] at hl
+      cases hl
+    | some cell0 =>
+      simp only [hcl, Option.map_some, Option.some_inj] at hl
+      subst hl
+      obtain ⟨hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, -⟩ := h6 l cell0 hcl
+      exact ⟨hs1, hs2, hs3, hs4, hs5, hs6, hs7, hs8, Or.inr rfl⟩
+  · intro l₁ l₂ c₁ c₂ h1 hc1 h2 hc2
+    change (s.cells l₁).map (fun cell => { cell with state := CellState.freed }) =
+      some c₁ at h1
+    cases hcl : s.cells l₁ with
+    | none =>
+      simp only [hcl, Option.map_none] at h1
+      cases h1
+    | some cell0 =>
+      simp only [hcl, Option.map_some, Option.some_inj] at h1
+      subst h1
+      cases hc1
+  · intro p hp
+    cases hp
+  · intro p hp
+    have hmem := List.mem_filter.mp hp
+    have h2 : s.inDurable p.2 = true := hmem.2
+    have hfalse : s.inDurable p.2 = false := by
+      simp only [State.inDurable, h5]
+    rw [hfalse] at h2
+    cases h2
+  · show s.secretWrites.filter (fun w => s.inDurable w.2.1) = []
+    simp only [h12, List.filter_nil]
+  · intro p hp
+    cases hp
+  · intro l hl
+    cases hl
+
+/-- A write-back keeps the reference invariant of `p_mem`. -/
+theorem memRefInv_writeBack {s : State} (hs : MemRefInv s) (l : Loc) :
+    MemRefInv (Step.apply s (.writeBack l)) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
+  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_, ?_, h11, h12, h13, h14, h15, h16, h17,
+    h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩
+  · intro x
+    show upd s.durable l (s.word l) x = 0 ∨ upd s.durable l (s.word l) x = 7
+    by_cases hx : x = l
+    · rw [hx, updAtSelf]
+      exact h8 l
+    · rw [updAtOther _ _ hx]
+      exact h9 x
+  · intro p hp
+    exact h10 p (List.mem_filter.mp hp).1
+
+/-- An outside step at `p_mem` is a receive of context `0` at label `0`, a crash, or a
+    write-back. -/
+theorem outsideStep_mem_class {M : CodeModel} {txt : String} {base : Nat}
+    (F : MemFacts M txt base) {h : Hw} (hf : h.faults = false) {s : State}
+    (hs : MemRefInv s) {r : Step}
+    (hOut : OutsideStep (M.decl txt) h h.confined h.faults h.crashes s r) :
+    (∃ c m, r = .recv c m ∧ c = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
+    ∃ l, r = .writeBack l := by
+  cases r <;> simp only [OutsideStep, F.outsideF, hf, Bool.false_eq_true, false_and] at hOut
+  · refine Or.inl ⟨_, _, rfl, ?_, ?_, hOut.2.2⟩
+    · have hst := hOut.1
+      rw [hs.1] at hst
+      simp only [decide_eq_true_eq] at hst
+      exact hst
+    · have hl := hOut.2.1
+      rw [F.qlabelF] at hl
+      exact hl
+  · exact Or.inr (Or.inl rfl)
+  · exact Or.inr (Or.inr ⟨_, rfl⟩)
+
+/-- The steps a classified event of `p_mem` emits are allowed steps. -/
+def AllowedStepMem (r : Step) : Prop :=
+  (∃ b d, r = .alloc 0 b 512 0 .data 0 d (fun _ => some (0, 1)) false ∧
+    b + 512 ≤ 2 ^ 64) ∨
+  (∃ b g d, r = .access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 0, 1, 0⟩ none d) ∨
+  (∃ b g d rf, r = .access 0 ⟨b, g, true⟩ ⟨0, .read, b, .sc, 7, rf, 0, 1, 0⟩ none d) ∨
+  (∃ d _rd, r = .tick 0 d _rd) ∨ (∃ cell w, r = .touch 0 cell w) ∨
+  r = .send 0 ⟨512, 0, 512⟩ 0 false none ∨
+  (∃ m, r = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
+  (∃ l, r = .writeBack l) ∨ (∃ pc n cell w sc ds, r = .spec 0 pc n cell w sc ds) ∨
+  ∃ cell w, r = .noise cell w
+
+/-- An event of a step of `p_mem`. -/
+def MemEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
+    (u.ctl 0).pc = base) ∨
+  (∃ b d cell w, e = some (.act 0 (some (.alloc 0 b 512 0 .data 0 d
+      (fun _ => some (0, 1)) false)) false d cell w false) ∧
+    (u.ctl 0).pc = base + 1 ∧ b + 512 ≤ 2 ^ 64) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
+    (u.ctl 0).pc = base + 2) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
+    (u.ctl 0).pc = base + 3) ∨
+  (∃ b g d cell w, e = some (.act 0 (some (.access 0 ⟨b, g, true⟩
+      ⟨0, .write, b, .sc, 7, none, 0, 1, 0⟩ none d)) true d cell w false) ∧
+    (u.ctl 0).pc = base + 4) ∨
+  (∃ b g d rf cell w, e = some (.act 0 (some (.access 0 ⟨b, g, true⟩
+      ⟨0, .read, b, .sc, 7, rf, 0, 1, 0⟩ none d)) true d cell w false) ∧
+    (u.ctl 0).pc = base + 5) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
+    (u.ctl 0).pc = base + 6) ∨
+  (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨512, 0, 512⟩ 0 false none))
+      false d cell w false) ∧ (u.ctl 0).pc = base + 7) ∨
+  (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
+    (u.ctl 0).pc = base + 8) ∨
+  (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
+  e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
+  (∃ pc n cell w sc ds, e = some (.spec 0 pc n cell w sc ds) ∧
+    (pc = base ∨ pc = base + 1 ∨ pc = base + 2 ∨ pc = base + 3 ∨ pc = base + 4 ∨
+      pc = base + 5 ∨ pc = base + 6 ∨ pc = base + 7 ∨ pc = base + 8)) ∨
+  ∃ cell w, e = some (.noise cell w)
+
+/-- The steps a classified event emits are allowed steps. -/
+theorem allowed_emit_mem {base : Nat} {u : CSys} {e : Option CEv}
+    (he : @MemEvForm base u e) :
+    ∀ st ∈ CEv.emit e, AllowedStepMem st := by
+  intro st hst
+  rcases he with ⟨d, cell, w, rfl, -⟩ | ⟨b, d, cell, w, rfl, -, hb⟩ |
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨b, g, d, cell, w, rfl, -⟩ |
+    ⟨b, g, d, rf, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
+    ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ <;>
+    simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
+      List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
+  · rcases hst with rfl | rfl
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
+  · rcases hst with rfl | rfl | rfl
+    · exact Or.inl ⟨b, d, rfl, hb⟩
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
+  · rcases hst with rfl | rfl
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
+  · rcases hst with rfl | rfl
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
+  · rcases hst with rfl | rfl | rfl
+    · exact Or.inr (Or.inl ⟨b, g, d, rfl⟩)
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
+  · rcases hst with rfl | rfl | rfl
+    · exact Or.inr (Or.inr (Or.inl ⟨b, g, d, rf, rfl⟩))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
+  · rcases hst with rfl | rfl
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
+  · rcases hst with rfl | rfl | rfl
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
+  · rcases hst with rfl | rfl
+    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩))))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))))
+  · rcases hst with rfl
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨cell, w, rfl⟩))))))))))
+
+/-- Closing the branches of an invariant control of `p_mem` keeps the invariant. -/
+theorem memCtlInv_atJoin {l : Ctl} (hl : MemCtlInv l) (code : Code) :
+    MemCtlInv (l.atJoin code) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := hl
+  have haj := ctl_atJoin_fields h6 code
+  refine ⟨fun r => by rw [haj.2.2.1 r]; exact h1 r,
+    fun r => by rw [haj.2.2.2.1 r]; exact h2 r,
+    fun r => by rw [haj.2.2.2.2.2.1 r]; exact h3 r, h4, h5, haj.2.2.2.2.2.2,
+    fun r hr => by rw [haj.2.2.2.2.1 r]; exact h7 r hr,
+    h8,
+    by rw [haj.2.1 4]; exact h9, by rw [haj.2.1 1]; exact h10,
+    fun r hr1 hr2 hr3 hr4 hr5 => by rw [haj.2.1 r]; exact h11 r hr1 hr2 hr3 hr4 hr5⟩
+
+end Gabbro.Core.Goal.M1.Inout
