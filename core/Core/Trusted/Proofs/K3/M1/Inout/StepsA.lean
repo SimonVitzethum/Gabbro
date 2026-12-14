@@ -301,7 +301,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · exact hmsgMem
       · intro _
         show (((u.ctl 0).atJoin (M.code txt)).msg 1).elim 0 Msg.payload % 2 ^ 64 =
-          ((u.ctl 0).atJoin (M.code txt)).msg 1 |>.elim 0 Msg.payload
+          (((u.ctl 0).atJoin (M.code txt)).msg 1).elim 0 Msg.payload
         cases hm1 : ((u.ctl 0).atJoin (M.code txt)).msg 1 with
         | none =>
           simp only [hm1, Option.elim_none]
@@ -368,15 +368,15 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
           rw [hlabA 2]; exact hlabInv 2
         have hrelA2 : ((u.ctl 0).atJoin (M.code txt)).rel 2 = false := by
           rw [hrelA 2]; exact hrelInv 2
-        simp only [hregA0, hlabA0, hlabA2, hrelA2, hctlLabA, Bool.false_and, authMsg,
-          ↓reduceIte, joinLabel_zero_zero, hregA 2, visibleTo, Instr.readsArrival]
+        simp only [hregA0, hlabA0, hlabA2, hrelA2, hctlLabA, Bool.false_and, Bool.false_eq_true,
+          authMsg, ↓reduceIte, joinLabel_zero_zero, hregA 2, visibleTo, Instr.readsArrival]
       · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨(u.ctl 0).reg 2, d, cell, w, ?_, hpc, hreg2Inv⟩)))
         have hlabA2 : ((u.ctl 0).atJoin (M.code txt)).lab 2 = 0 := by
           rw [hlabA 2]; exact hlabInv 2
         have hrelA2 : ((u.ctl 0).atJoin (M.code txt)).rel 2 = false := by
           rw [hrelA 2]; exact hrelInv 2
-        simp only [hregA0, hlabA0, hlabA2, hrelA2, hctlLabA, Bool.false_and, authMsg,
-          ↓reduceIte, joinLabel_zero_zero, hregA 2, visibleTo, Instr.readsArrival]
+        simp only [hregA0, hlabA0, hlabA2, hrelA2, hctlLabA, Bool.false_and, Bool.false_eq_true,
+          authMsg, ↓reduceIte, joinLabel_zero_zero, hregA 2, visibleTo, Instr.readsArrival]
     · cases hexec
       set d := h.dur (.jump (base + 1)) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.jump (base + 1))) with hd
