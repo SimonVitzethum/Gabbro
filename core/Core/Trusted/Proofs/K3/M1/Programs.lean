@@ -236,8 +236,8 @@ theorem pSecret_sites : sitesOf p_secret = [[Effect.send]] := by
 /-- The header of `p_blind`: the blind host contract `1`, domain `0` at level `1`. -/
 def pBlindD : List DeclLine := [.os 1, .level 0 1]
 
-/-- The body of `p_blind`: a sending loop whose send carries label `1`, head at line `2`. -/
-def pBlindS : List Stmt := [.send (.num 0) (.num 0) 1 0 false none, .jump 2]
+/-- The body of `p_blind`: a sending loop whose send carries label `1` on channel `1`, head at line `2`. -/
+def pBlindS : List Stmt := [.send (.num 0) (.num 0) 1 1 false none, .jump 2]
 
 /-- The blind sending-loop program. -/
 def p_blind : String := printTextOf pBlindD pBlindS

@@ -21,9 +21,9 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- Every execution of a family program keeps every B guarantee. -/
-theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q)
@@ -34,10 +34,10 @@ theorem f1_bGuarantees {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat
     (hhold : ∀ l, (M.decl p).holdLimit l = none)
     (hrecover : ∀ w, (M.decl p).recover w = true)
     (hdurable : durableOfText p = none)
-    (hndf : Flows lbl 0)
+    (hndf : Flows lbl ch)
     {h : Hw} (hcpu : h.cpuFaults = false) {x : Execution} (hx : M.execsB p h x) :
     M.BGuarantees p h x := by
-  have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl qlab e :=
+  have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
     f1_b_class hInstr hentry hout hlabel hcpu hx
   have hno_access : ∀ i hh e a d, x.event i ≠ some (.access hh e a d) := by
     intro i hh e a d hi
