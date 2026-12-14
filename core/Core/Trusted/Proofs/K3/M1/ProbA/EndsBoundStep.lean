@@ -82,9 +82,12 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
                 (by rw [hpc]; omega)
             have hn0 : newestReceived u.ref 0 0 = none :=
               hpc2new hpc
-            simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hnsucc, hn0,
-              ↓reduceIte, Bool.false_eq_true]
-            exact le_rfl
+            have hBeq : endsB v = 1 / 2 := by
+              simp only [endsB, hendSucc, hendPred, hpcSucc, hnsucc, hn0,
+                ↓reduceIte, Bool.false_eq_true]
+            have hBeqPred : endsB u = 1 / 2 := by
+              simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true]
+            rw [hBeq, hBeqPred]
           · -- take
             have hpcSucc := hfacts.2.2.1 hpc
             have hmsgSucc :=
@@ -94,15 +97,29 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
                 (by rw [hpc]; omega)
             cases hnew : newestReceived u.ref 0 0 with
             | none =>
-              simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hmsgSucc, hnew,
-                ↓reduceIte, Bool.false_eq_true]
+              have hBeq : endsB v = 0 := by
+                simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
+                  Option.elim_none, ↓reduceIte, Bool.false_eq_true]
+              have hBeqPred : endsB u = 1 / 2 := by
+                simp only [endsB, hendPred, hpc, hnew, ↓reduceIte, Bool.false_eq_true]
+              rw [hBeq, hBeqPred]
               norm_num
             | some m =>
               by_cases hp0 : m.payload = 0
-              · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hmsgSucc, hnew, hp0,
-                  ↓reduceIte, Bool.false_eq_true]
-              · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hmsgSucc, hnew, hp0,
-                  ↓reduceIte, Bool.false_eq_true]
+              · have hBeq : endsB v = 0 := by
+                  simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
+                    Option.elim_some, hp0, ↓reduceIte, Bool.false_eq_true]
+                have hBeqPred : endsB u = 0 := by
+                  simp only [endsB, hendPred, hpc, hnew, hp0, ↓reduceIte,
+                    Bool.false_eq_true]
+                rw [hBeq, hBeqPred]
+              · have hBeq : endsB v = 1 := by
+                  simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
+                    Option.elim_some, hp0, ↓reduceIte, Bool.false_eq_true]
+                have hBeqPred : endsB u = 1 := by
+                  simp only [endsB, hendPred, hpc, hnew, hp0, ↓reduceIte,
+                    Bool.false_eq_true]
+                rw [hBeq, hBeqPred]
           · -- message payload
             have hpcSucc := hfacts.2.2.2.1 hpc
             have hmsgEq := by
@@ -159,18 +176,20 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
                 show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
                 show ¬((7 : Nat) = 6) by omega]
           · -- stop
-            have hendSuccT := by
-                      cases (CStep.act hfin hout hstarted hended hinstr hexec) with
-                      | act hfin2 hout2 hstarted2 hended2 hinstr2 hexec2 =>
-                        rw [hpc, ends_instr_elab] at hinstr2
-                        simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
-                          show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega,
-                          ↓reduceIte, Option.some.injEq] at hinstr2
-                        subst hinstr2
-                        cases hexec2
-                        show upd u.ref.ended 0 true 0 = true
-                        exact updAtSelf _ _ _
-                    simp only [endsB, hendSuccT, ↓reduceIte]
+            have hendSuccT : v.ref.ended 0 = true := by
+              cases (CStep.act hfin hout hstarted hended hinstr hexec) with
+              | act hfin2 hout2 hstarted2 hended2 hinstr2 hexec2 =>
+                rw [hpc, ends_instr_elab] at hinstr2
+                simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
+                  show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega,
+                  ↓reduceIte, Option.some.injEq] at hinstr2
+                subst hinstr2
+                cases hexec2
+                show upd u.ref.ended 0 true 0 = true
+                exact updAtSelf _ _ _
+            have hBeq : endsB v = 0 := by
+              simp only [endsB, hendSuccT, ↓reduceIte]
+            rw [hBeq]
             exact endsB_nonneg
           · -- loop take `7 → 8`
             have hBeq : endsB v = 1 := by
@@ -246,8 +265,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             have hregEq := congrArg (fun u => (u.ctl 0).reg 2) hclause.1
             simp only [endsB, hclause.2.1, hpcEq, hmsgEq, hregEq, hclause.2.2.2 hq]
         | crash =>
-          have hbych' : ¬ Choice.byHardware (some (.env .crash), v) := hbych
-          exact absurd (rfl : Choice.byHardware (some (.env .crash), v) = true) hbych'
+          exact absurd (rfl : Choice.byHardware (some (.env .crash), v) = true) hby
         | writeBack l =>
           cases hCStep with
           | env hfin hout =>
