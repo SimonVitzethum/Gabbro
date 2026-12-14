@@ -186,7 +186,8 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
                   obtain ⟨-, hform⟩ := sj_act_form hf hcpu (hinv_all m) hstepm rfl
                   rcases hform with ⟨-, hform0⟩ | ⟨hc1, -, -, -⟩
                   · rcases hform0 with ⟨hpc1, -, -⟩ | hform1
-                    · rw [ihpc] at hpc1
+                    · trace_state
+                      rw [ihpc] at hpc1
                       rcases hpc1 with h1 | h1 | h1 <;> omega
                     · rcases hform1 with ⟨hpc1, -, -⟩ | hform2
                       · rw [ihpc] at hpc1
