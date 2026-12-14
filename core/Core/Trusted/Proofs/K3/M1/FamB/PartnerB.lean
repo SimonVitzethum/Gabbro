@@ -363,21 +363,17 @@ theorem wallAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Executi
     (recvMap φ x).wallAt wall i = x.wallAt wall i := by
   have htick : ∀ k, ((recvMap φ x).event k).bind Ev.tickOf = (x.event k).bind Ev.tickOf := by
     intro k
-    obtain ⟨e, hxi, he⟩ | hxi : ∃ e, x.event k = some e := by
-      cases hxk : x.event k with
-      | none => exact Or.inr hxk
-      | some e => exact Or.inl ⟨e, hxk⟩
-    · simp only [recvMap, hxi, Option.map_some, Option.bind_some]
+    cases hxi : x.event k with
+    | none => simp only [recvMap, hxi, Option.map_none, Option.bind_none]
+    | some e =>
+      simp only [recvMap, hxi, Option.map_some, Option.bind_some]
       rw [recvOnly_tickOf hφ k e]
-    · simp only [recvMap, hxi, Option.map_none, Option.bind_none]
   have hctxi : ((recvMap φ x).event i).elim 0 Ev.ctx = (x.event i).elim 0 Ev.ctx := by
-    obtain ⟨e, hxi, he⟩ | hxi : ∃ e, x.event i = some e := by
-      cases hxi2 : x.event i with
-      | none => exact Or.inr hxi2
-      | some e => exact Or.inl ⟨e, hxi2⟩
-    · simp only [recvMap, hxi, Option.map_some, Option.elim_some]
+    cases hxi : x.event i with
+    | none => simp only [recvMap, hxi, Option.map_none, Option.elim_none]
+    | some e =>
+      simp only [recvMap, hxi, Option.map_some, Option.elim_some]
       rw [recvOnly_ctx hφ i e]
-    · simp only [recvMap, hxi, Option.map_none, Option.elim_none]
   have hhas : ((recvMap φ x).event i).any Ev.hasTick = (x.event i).any Ev.hasTick := by
     cases hxi : x.event i with
     | none => simp only [recvMap, hxi, Option.map_none, Option.any_none]
