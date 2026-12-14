@@ -93,7 +93,7 @@ def openLevel : List OpenForm :=
   [
     ⟨"surface.SAnw.emit", "Emit", "Stmt", .level, "Assign an atomic value with a written publication payload."⟩
   ]
-/-- 150 entries. -/
+/-- 157 entries. -/
 def openDraft : List OpenForm :=
   [
     ⟨"surface.XKind.all", "All", "Predicate (new)", .draft, "Universal quantification over the named domain."⟩,
