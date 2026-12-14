@@ -332,7 +332,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       have href2 : InoutRefInv (Step.apply u.ref (.tick 0 _ _)) :=
         inoutRefInv_tick href _ _ _
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩))))),
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩)))),
         allowed_emit_inout (u := u) ?_⟩
       · refine Or.inr (Or.inl ?_)
         rfl
@@ -354,7 +354,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         · change base + 1 = base + 4 at hbad
           omega
       · simp only [visibleTo, Instr.readsArrival]
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩)))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩))))
         simp only [visibleTo, Instr.readsArrival]
   | env hfin houtStep =>
     rcases outsideStep_inout_class F hf href houtStep with
