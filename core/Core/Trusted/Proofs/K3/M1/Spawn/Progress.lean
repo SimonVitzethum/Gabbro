@@ -133,32 +133,35 @@ theorem sj_act_const_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
       (some (.act 0 none false d cell w rd)) v)
     (hpc : (u.ctl 0).pc = 1) : (v.ctl 0).pc = 2 := by
   obtain ⟨-, hform⟩ := sj_act_form hf hc hu hs rfl
-  rcases hform with ⟨-, (⟨-, hr, -⟩ | ⟨-, hr, -⟩ | ⟨-, hr, -⟩ | ⟨-, hr, -⟩)⟩ | ⟨-, -, hr, -⟩
-  · revert hpc
-    cases hs with
-    | act hfin hout hstarted hended hinstr hexec =>
-      intro hpc
-      obtain ⟨-, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2.2.2.2.2 0 0
-      have haj := ctl_atJoin_fields hctl0 (elaborateText p_spawnjoin)
-      obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
-        ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
-        pSpawnJoin_instr_cases _ _ hinstr
-      · cases hexec
-        simp only [upd, ↓reduceIte]
-        show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 2
-        rw [haj.1, hpc]
-      · omega
-      · omega
-      · omega
-      · omega
-      · omega
-      · omega
-      · omega
-      · omega
-      · omega
-  · cases hr
-  · cases hr
-  · cases hr
+  rcases hform with ⟨-, hform0⟩ | ⟨-, -, hr, -⟩
+  · rcases hform0 with ⟨-, hr, -⟩ | hform1
+    · revert hpc
+      cases hs with
+      | act hfin hout hstarted hended hinstr hexec =>
+        intro hpc
+        obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2.2.2.2.2 0 0
+        have haj := ctl_atJoin_fields hctl0 (elaborateText p_spawnjoin)
+        obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
+          ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
+          pSpawnJoin_instr_cases _ _ hinstr
+        · cases hexec
+          simp only [upd, ↓reduceIte]
+          show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 2
+          rw [haj.1, hpc]
+        · omega
+        · omega
+        · omega
+        · omega
+        · omega
+        · omega
+        · omega
+        · omega
+        · omega
+    · rcases hform1 with ⟨-, hr, -⟩ | hform2
+      · cases hr
+      · rcases hform2 with ⟨-, hr, -⟩ | ⟨-, hr, -⟩
+        · cases hr
+        · cases hr
   · cases hr
 
 /-- The address after a control-only acting step of context `0` at the jump addresses is `9`. -/
@@ -168,29 +171,32 @@ theorem sj_act_jump_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       (some (.act 0 none false d cell w rd)) v)
     (hpc : (u.ctl 0).pc = 7 ∨ (u.ctl 0).pc = 10) : (v.ctl 0).pc = 9 := by
   obtain ⟨-, hform⟩ := sj_act_form hf hc hu hs rfl
-  rcases hform with ⟨-, (⟨-, hr, -⟩ | ⟨-, hr, -⟩ | ⟨-, hr, -⟩ | ⟨-, hr, -⟩)⟩ | ⟨-, -, hr, -⟩
-  · revert hpc
-    cases hs with
-    | act hfin hout hstarted hended hinstr hexec =>
-      intro hpc
-      obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
-        ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
-        pSpawnJoin_instr_cases _ _ hinstr
-      · omega
-      · omega
-      · omega
-      · omega
-      · omega
-      · omega
-      · cases hexec
-        simp only [upd, ↓reduceIte]
-      · omega
-      · omega
-      · cases hexec
-        simp only [upd, ↓reduceIte]
-  · cases hr
-  · cases hr
-  · cases hr
+  rcases hform with ⟨-, hform0⟩ | ⟨-, -, hr, -⟩
+  · rcases hform0 with ⟨-, hr, -⟩ | hform1
+    · revert hpc
+      cases hs with
+      | act hfin hout hstarted hended hinstr hexec =>
+        intro hpc
+        obtain (⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ |
+          ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩ | ⟨hpc', rfl⟩) :=
+          pSpawnJoin_instr_cases _ _ hinstr
+        · omega
+        · omega
+        · omega
+        · omega
+        · omega
+        · omega
+        · cases hexec
+          simp only [upd, ↓reduceIte]
+        · omega
+        · omega
+        · cases hexec
+          simp only [upd, ↓reduceIte]
+    · rcases hform1 with ⟨-, hr, -⟩ | hform2
+      · cases hr
+      · rcases hform2 with ⟨-, hr, -⟩ | ⟨-, hr, -⟩
+        · cases hr
+        · cases hr
   · cases hr
 
 /-- The address after a join step of context `0` is `6`. -/
@@ -199,20 +205,23 @@ theorem sj_act_join_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     (hs : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
       (some (.act 0 (some (.join 0 1)) true d cell w rd)) v) : (v.ctl 0).pc = 6 := by
   obtain ⟨-, hform⟩ := sj_act_form hf hc hu hs rfl
-  rcases hform with ⟨-, (⟨-, hr, -⟩ | ⟨-, hr, -⟩ | ⟨-, hr, -⟩ | ⟨hpc5, hr, -⟩)⟩ | ⟨-, -, hr, -⟩
-  · cases hr
-  · cases hr
-  · cases hr
-  · revert hpc5
-    cases hs with
-    | act hfin hout hstarted hended hinstr hexec =>
-      intro hpc5
-      obtain ⟨-, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2.2.2.2.2 0 0
-      have haj := ctl_atJoin_fields hctl0 (elaborateText p_spawnjoin)
-      cases hexec
-      simp only [upd, ↓reduceIte]
-      show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 6
-      rw [haj.1, hpc5]
+  rcases hform with ⟨-, hform0⟩ | ⟨-, -, hr, -⟩
+  · rcases hform0 with ⟨-, hr, -⟩ | hform1
+    · cases hr
+    · rcases hform1 with ⟨-, hr, -⟩ | hform2
+      · cases hr
+      · rcases hform2 with ⟨-, hr, -⟩ | ⟨hpc5, hr, -⟩
+        · cases hr
+        · revert hpc5
+          cases hs with
+          | act hfin hout hstarted hended hinstr hexec =>
+            intro hpc5
+            obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2.2.2.2.2 0 0
+            have haj := ctl_atJoin_fields hctl0 (elaborateText p_spawnjoin)
+            cases hexec
+            simp only [upd, ↓reduceIte]
+            show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 6
+            rw [haj.1, hpc5]
   · cases hr
 
 /-- Continuation over A at `p_spawnjoin`: every reached, started, unended context reaches a
@@ -257,7 +266,7 @@ theorem k3m1_spawnjoin_continues {M : CodeModel} (hE : M.elaborate = elaborateTe
         ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
         fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
     · by_cases hend1 : u.ref.ended 1 = true
-      · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1, -⟩ :=
+      · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1⟩ :=
           join_step_sj hf hcpu hinv hpc hend1
         obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
           send_step_sj hf hcpu hinv1 (Or.inr (Or.inr (Or.inl hpc1)))
@@ -278,10 +287,11 @@ theorem k3m1_spawnjoin_continues {M : CodeModel} (hE : M.elaborate = elaborateTe
           | false => rfl
           | true => exact absurd h1 hend1
         have hst1 : u.ref.started 1 = true := hinv.2.2.2.2.1 (Or.inr (Or.inl hpc))
-        obtain ⟨d1, cell1, w1, v1, hs1, hinv1, -, hend1'⟩ :=
+        obtain ⟨d1, cell1, w1, v1, hs1, hinv1, -, hend1', hctl01⟩ :=
           stop_step_sj hf hcpu hinv hst1 hend1f
-        obtain ⟨d2, cell2, w2, v2, hs2, hinv2, hpc2, -⟩ :=
-          join_step_sj hf hcpu hinv1 hpc hend1'
+        have hpc5v1 : (v1.ctl 0).pc = 5 := (congrArg Ctl.pc hctl01).trans hpc
+        obtain ⟨d2, cell2, w2, v2, hs2, hinv2, hpc2⟩ :=
+          join_step_sj hf hcpu hinv1 hpc5v1 hend1'
         obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
           send_step_sj hf hcpu hinv2 (Or.inr (Or.inr (Or.inl hpc2)))
         refine Or.inr ⟨[some (.act 1 (some (.endCtx 1)) true d1 cell1 w1 false),
@@ -303,7 +313,7 @@ theorem k3m1_spawnjoin_continues {M : CodeModel} (hE : M.elaborate = elaborateTe
       refine Or.inr ⟨[], u, .send 0 ⟨1, 0, 1⟩ 0 false none, true, d, cell, w, false, v,
         ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
         fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
-    · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1, -⟩ := jump_step_sj hf hcpu hinv (Or.inl hpc)
+    · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1⟩ := jump_step_sj hf hcpu hinv (Or.inl hpc)
       obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
         send_step_sj hf hcpu hinv1 (Or.inr (Or.inr (Or.inr hpc1)))
       refine Or.inr ⟨[some (.act 0 none false d1 cell1 w1 false)], v1,
@@ -323,7 +333,7 @@ theorem k3m1_spawnjoin_continues {M : CodeModel} (hE : M.elaborate = elaborateTe
       refine Or.inr ⟨[], u, .send 0 ⟨1, 0, 1⟩ 0 false none, true, d, cell, w, false, v,
         ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
         fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
-    · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1, -⟩ := jump_step_sj hf hcpu hinv (Or.inr hpc)
+    · obtain ⟨d1, cell1, w1, v1, hs1, hinv1, hpc1⟩ := jump_step_sj hf hcpu hinv (Or.inr hpc)
       obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
         send_step_sj hf hcpu hinv1 (Or.inr (Or.inr (Or.inr hpc1)))
       refine Or.inr ⟨[some (.act 0 none false d1 cell1 w1 false)], v1,
@@ -338,7 +348,7 @@ theorem k3m1_spawnjoin_continues {M : CodeModel} (hE : M.elaborate = elaborateTe
       · intro c' pc r' vv cap hh
         simp only [List.mem_singleton] at hh
         cases hh
-  · obtain ⟨d, cell, w, v, hstep, -, -⟩ := stop_step_sj hf hcpu hinv hstarted hended
+  · obtain ⟨d, cell, w, v, hstep, -, -, -, -⟩ := stop_step_sj hf hcpu hinv hstarted hended
     refine Or.inr ⟨[], u, .endCtx 1, true, d, cell, w, false, v,
       ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
       fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
