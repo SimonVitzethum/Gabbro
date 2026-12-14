@@ -48,7 +48,7 @@ def GabbroGoal (M : CodeModel) : Prop :=
     (deviceCtx p)) ∧
   (∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (M.code p) → Code.ClockFree (M.code p) →
     ∀ x, M.execsB p h x → (x.NoOutsideWrites (M.decl p).outside ∨ h.mca = true) →
-      ∃ y, M.execsA p h y ∧ SameThreads Ev.untimed x y) ∧
+      ∃ y, M.execsA p h y ∧ SameThreadsComm x y) ∧
   (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → h.confined = h'.confined → h.hash = h'.hash → h.mac =
     h'.mac → h.keyOf = h'.keyOf →
     h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → h.crashes = h'.crashes → h.pageWords = h'.pageWords →

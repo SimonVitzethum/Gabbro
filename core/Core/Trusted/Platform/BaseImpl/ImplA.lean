@@ -88,10 +88,10 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
           (hw.dur .stop (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) .stop))
           (hw.timingCell (u.ref.dom c))
           (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) .stop
-            (touchOf (u.ctl c) (u.ctl c) .stop))))
+            (touchOf (u.ctl c) (u.ctl c) .stop)) false))
         ⟨⟨Step.apply (applyOpt u.ref (some (.endCtx c)))
             (.tick c (hw.dur .stop (u.uarch (hw.timingCell (u.ref.dom c)))
-              (ctlView (u.ctl c) .stop))),
+              (ctlView (u.ctl c) .stop)) false),
           upd u.ctl c (u.ctl c),
           upd u.uarch (hw.timingCell (u.ref.dom c))
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) .stop
@@ -112,9 +112,9 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.free k) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl
           c) (.free k)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.free k) (touchOf (u.ctl c)
-            l' (.free k)))))
+            l' (.free k))) false))
         ⟨⟨Step.apply (applyOpt u.ref r') (.tick c (hw.dur (.free k) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView
-          (u.ctl c) (.free k)))),
+          (u.ctl c) (.free k))) false),
           upd u.ctl c l',
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.free k) (touchOf
             (u.ctl c) l' (.free k))),
@@ -133,9 +133,9 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.load r k off order ty width) (u.uarch (hw.timingCell (u.ref.dom
           c))) (ctlView (u.ctl c) (.load r k off order ty width)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.load r k off order ty width)
-            (touchOf (u.ctl c) l' (.load r k off order ty width)))))
+            (touchOf (u.ctl c) l' (.load r k off order ty width))) false))
         ⟨⟨Step.apply (applyOpt u.ref r') (.tick c (hw.dur (.load r k off order ty width) (u.uarch (hw.timingCell
-          (u.ref.dom c))) (ctlView (u.ctl c) (.load r k off order ty width)))),
+          (u.ref.dom c))) (ctlView (u.ctl c) (.load r k off order ty width))) false),
           upd u.ctl c l',
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.load r k off
             order ty width) (touchOf (u.ctl c) l' (.load r k off order ty width))),
@@ -156,9 +156,9 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.store k off v order ty width auth) (u.uarch (hw.timingCell
           (u.ref.dom c))) (ctlView (u.ctl c) (.store k off v order ty width auth)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.store k off v order ty width
-            auth) (touchOf (u.ctl c) l' (.store k off v order ty width auth)))))
+            auth) (touchOf (u.ctl c) l' (.store k off v order ty width auth))) false))
         ⟨⟨Step.apply (applyOpt u.ref r') (.tick c (hw.dur (.store k off v order ty width auth) (u.uarch (hw.timingCell
-          (u.ref.dom c))) (ctlView (u.ctl c) (.store k off v order ty width auth)))),
+          (u.ref.dom c))) (ctlView (u.ctl c) (.store k off v order ty width auth))) false),
           upd u.ctl c l',
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.store k off v
             order ty width auth) (touchOf (u.ctl c) l' (.store k off v order ty width auth))),
@@ -176,9 +176,9 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
         (some (.act c (some (.lockWait c l)) (visibleTo u.ref (some (.lockWait c l))) (hw.dur (.lock l rank) (u.uarch
           (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.lock l rank) (touchOf (u.ctl
-            c) (u.ctl c) (.lock l rank)))))
+            c) (u.ctl c) (.lock l rank))) false))
         ⟨⟨Step.apply (applyOpt u.ref (some (.lockWait c l))) (.tick c (hw.dur (.lock l rank) (u.uarch (hw.timingCell
-          (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank)))),
+          (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank))) false),
           upd u.ctl c (u.ctl c),
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.lock l rank)
             (touchOf (u.ctl c) (u.ctl c) (.lock l rank))),
@@ -196,9 +196,9 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
         (some (.act c (some (.lockAcquire c l rank)) (visibleTo u.ref (some (.lockAcquire c l rank))) (hw.dur (.lock l
           rank) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.lock l rank) (touchOf (u.ctl
-            c) l' (.lock l rank)))))
+            c) l' (.lock l rank))) false))
         ⟨⟨Step.apply (applyOpt u.ref (some (.lockAcquire c l rank))) (.tick c (hw.dur (.lock l rank) (u.uarch
-          (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank)))),
+          (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.lock l rank))) false),
           upd u.ctl c l',
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.lock l rank)
             (touchOf (u.ctl c) l' (.lock l rank))),
@@ -216,9 +216,9 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.unlock l) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView
           (u.ctl c) (.unlock l)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.unlock l) (touchOf (u.ctl c)
-            l' (.unlock l)))))
+            l' (.unlock l))) false))
         ⟨⟨Step.apply (applyOpt u.ref r') (.tick c (hw.dur (.unlock l) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView
-          (u.ctl c) (.unlock l)))),
+          (u.ctl c) (.unlock l))) false),
           upd u.ctl c l',
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.unlock l)
             (touchOf (u.ctl c) l' (.unlock l))),
@@ -236,9 +236,9 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.spawn cr dom) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView
           (u.ctl c) (.spawn cr dom)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.spawn cr dom) (touchOf
-            (u.ctl c) l' (.spawn cr dom)))))
+            (u.ctl c) l' (.spawn cr dom))) false))
         ⟨⟨Step.apply (applyOpt u.ref r') (.tick c (hw.dur (.spawn cr dom) (u.uarch (hw.timingCell (u.ref.dom c)))
-          (ctlView (u.ctl c) (.spawn cr dom)))),
+          (ctlView (u.ctl c) (.spawn cr dom))) false),
           upd u.ctl c l',
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.spawn cr dom)
             (touchOf (u.ctl c) l' (.spawn cr dom))),
@@ -256,9 +256,9 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.join cr) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl
           c) (.join cr)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.join cr) (touchOf (u.ctl c)
-            l' (.join cr)))))
+            l' (.join cr))) false))
         ⟨⟨Step.apply (applyOpt u.ref r') (.tick c (hw.dur (.join cr) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView
-          (u.ctl c) (.join cr)))),
+          (u.ctl c) (.join cr))) false),
           upd u.ctl c l',
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.join cr)
             (touchOf (u.ctl c) l' (.join cr))),
@@ -278,9 +278,9 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.send qid payload label channel released auth) (u.uarch
           (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.send qid payload label channel released auth)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.send qid payload label
-            channel released auth) (touchOf (u.ctl c) l' (.send qid payload label channel released auth)))))
+            channel released auth) (touchOf (u.ctl c) l' (.send qid payload label channel released auth))) false))
         ⟨⟨Step.apply (applyOpt u.ref r') (.tick c (hw.dur (.send qid payload label channel released auth) (u.uarch
-          (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.send qid payload label channel released auth)))),
+          (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.send qid payload label channel released auth))) false),
           upd u.ctl c l',
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.send qid payload
             label channel released auth) (touchOf (u.ctl c) l' (.send qid payload label channel released auth))),
@@ -298,9 +298,9 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.ask qid) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl
           c) (.ask qid)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.ask qid) (touchOf (u.ctl c)
-            l' (.ask qid)))))
+            l' (.ask qid))) false))
         ⟨⟨Step.apply (applyOpt u.ref r') (.tick c (hw.dur (.ask qid) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView
-          (u.ctl c) (.ask qid)))),
+          (u.ctl c) (.ask qid))) false),
           upd u.ctl c l',
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.ask qid)
             (touchOf (u.ctl c) l' (.ask qid))),
@@ -318,9 +318,9 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.take m qid) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView
           (u.ctl c) (.take m qid)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.take m qid) (touchOf (u.ctl
-            c) l' (.take m qid)))))
+            c) l' (.take m qid))) true))
         ⟨⟨Step.apply (applyOpt u.ref r') (.tick c (hw.dur (.take m qid) (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView
-          (u.ctl c) (.take m qid)))),
+          (u.ctl c) (.take m qid))) true),
           upd u.ctl c l',
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.take m qid)
             (touchOf (u.ctl c) l' (.take m qid))),
@@ -340,9 +340,9 @@ inductive ImplStepA (decl : Decl) (hw : Hw) : ImplStateA → Option CEv → Impl
         (some (.act c r' (visibleTo u.ref r') (hw.dur (.alloc k size label kind purpose layout exec) (u.uarch
           (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.alloc k size label kind purpose layout exec)))
           (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.alloc k size label kind
-            purpose layout exec) (touchOf (u.ctl c) l' (.alloc k size label kind purpose layout exec)))))
+            purpose layout exec) (touchOf (u.ctl c) l' (.alloc k size label kind purpose layout exec))) false))
         ⟨⟨Step.apply (applyOpt u.ref r') (.tick c (hw.dur (.alloc k size label kind purpose layout exec) (u.uarch
-          (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.alloc k size label kind purpose layout exec)))),
+          (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) (.alloc k size label kind purpose layout exec))) false),
           upd u.ctl c l',
           upd u.uarch (hw.timingCell (u.ref.dom c)) (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) (.alloc k size
             label kind purpose layout exec) (touchOf (u.ctl c) l' (.alloc k size label kind purpose layout exec))),

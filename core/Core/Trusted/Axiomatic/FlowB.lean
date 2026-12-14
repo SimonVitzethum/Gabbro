@@ -114,7 +114,7 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
   | tick {t u : TCtl} {sh sh' : Shadow Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
       t.owed = some p → p.ticked = false → x.uarchAt i p.cell = p.w →
       ShadowVisits x code hw c { t with owed := some { p with ticked := true } } sh evs u sh' rest →
-      ShadowVisits x code hw c t sh ((i, .tick c (hw.dur p.ins p.w p.view)) :: evs) u sh' rest
+      ShadowVisits x code hw c t sh ((i, .tick c (hw.dur p.ins p.w p.view) p.ins.readsArrival) :: evs) u sh' rest
   | touch {t u : TCtl} {sh sh' : Shadow Nat} {p : Pending} {i : Nat} {evs rest : List (Nat × Ev)} :
       t.owed = some p → p.ticked = true → ShadowVisits x code hw c { t with owed := none } sh evs u sh' rest →
       ShadowVisits x code hw c t sh ((i, .touch c p.cell (hw.touch (x.uarchAt i p.cell) p.ins p.touch)) :: evs) u sh'

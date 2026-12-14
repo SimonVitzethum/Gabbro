@@ -116,7 +116,7 @@ inductive Ev where
   /-- Context `c` starts waiting for lock `l`. -/
   | lockWait (c : Ctx) (l : Nat)
   /-- An instruction of context `c` has taken `dur`: every instruction is followed by its tick. -/
-  | tick (c : Ctx) (dur : Nat)
+  | tick (c : Ctx) (dur : Nat) (reads : Bool)
   /-- The instruction of context `c` leaves the timing cell `cell` of its domain in state `w`: every tick is
       followed by its touch. -/
   | touch (c : Ctx) (cell w : Nat)
@@ -191,13 +191,13 @@ def Ev.ctx : Ev → Ctx
 /-- The duration an event charges to its context's domain: a tick charges the duration of its instruction;
     the duration fields of other events record the duration of their instruction, which its tick charges. -/
 def Ev.duration : Ev → Nat
-  | .tick _ d => d
+  | .tick _ d _ => d
   | .spec _ _ _ _ _ _ d => d
   | _ => 0
 
 /-- The duration an event charges to a budget or hold limit: only a tick charges. -/
 def Ev.archDuration : Ev → Nat
-  | .tick _ d => d
+  | .tick _ d _ => d
   | _ => 0
 
 end Gabbro.Core.Axiomatic

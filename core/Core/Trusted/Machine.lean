@@ -149,7 +149,7 @@ def Step.apply (s : State) : Step → State
         dirty := s.dirty.filter fun p => !decide (p.1 = l)
         secretWrites := if v = 0 then s.secretWrites.filter fun p => !decide (p.2.1 = l) else s.secretWrites
         written := if v = 0 then s.written.filter fun p => !decide (p.2 = l) else s.written }
-  | .tick c dur => { s.charge c dur with
+  | .tick c dur _ => { s.charge c dur with
       archElapsed := upd s.archElapsed (s.dom c) (s.archElapsed (s.dom c) + dur) }
   | .touch .. => s
   | .spec c _ _ _ _ _ durSum => s.charge c durSum

@@ -26,7 +26,7 @@ namespace Gabbro.Core.Ref
     write, the label of its cell) does not flow to `ℓ`; never the program's data. -/
 def pickOf (ℓ : Nat) (ch : Choice) : Option CEv :=
   match ch.1 with
-  | some (.act c _ v _ _ _) => some (.act c none v 0 0 0)
+  | some (.act c _ v _ _ _ rd) => some (.act c none v 0 0 0 rd)
   | some (.spec c _ _ _ _ sc _) => some (.spec c 0 0 0 0 sc 0)
   | some (.env (.recv c m)) => if Flows m.label ℓ then ch.1 else some (.env (.recv c { m with payload := 0 }))
   | some (.env (.access c via ev a d)) =>

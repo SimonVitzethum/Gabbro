@@ -156,7 +156,7 @@ noncomputable def midSCan (img : SImage) (os : Os) (hw : SHw) (s : SState)
   match l with
   | some (.drain k' _, _) => decide (k' = k ∧ openUnitS img os hw s k)
   | some (.sampled Src.quot _, _) => decide (openUnitS img os hw s k)
-  | some (.sampled Src.rem _, _) => decide (openUnitS img os hw s k)
+  | some (.sampled Src.rem _, _) | some (.evict _, _) => decide (openUnitS img os hw s k)
   | _ => false
 /-- The implementation machine S for the ideal run. -/
 noncomputable def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where

@@ -56,7 +56,7 @@ def Wiring.Feeds (w : Wiring) (k' k : Nat) (c : Ctx) (q : Nat) : Prop :=
 
 /-- The message a step of a program delivers over its wires `ws`: a send on a linked channel, readdressed. -/
 def deliver (ws : List Wire) : Option CEv → Option (Nat × Ctx × Msg)
-  | some (.act _ (some (.send _ m ch _ _)) _ _ _ _) =>
+  | some (.act _ (some (.send _ m ch _ _)) _ _ _ _ _) =>
     (ws.find? fun x => x.channel == ch).map fun x => (x.prog, x.dst, { m with qid := x.qid })
   | _ => none
 
@@ -116,9 +116,9 @@ def Broken (w : Wiring) (n : Nat) (label : Nat → Nat → Option CEv) (t : Nat)
     `false`) or of `b` on `ch₂` (direction `true`), with the question its sender gave. -/
 def linkStep (l : Link) (e : Nat → Option CEv) : List (Bool × Nat) :=
   match e l.a, e l.b with
-  | some (.act _ (some (.send _ m ch _ _)) _ _ _ _), some (.env (.recv ..)) => if ch = l.ch₁ then [(false, m.qid)] else
+  | some (.act _ (some (.send _ m ch _ _)) ..), some (.env (.recv ..)) => if ch = l.ch₁ then [(false, m.qid)] else
     []
-  | some (.env (.recv ..)), some (.act _ (some (.send _ m ch _ _)) _ _ _ _) => if ch = l.ch₂ then [(true, m.qid)] else
+  | some (.env (.recv ..)), some (.act _ (some (.send _ m ch _ _)) _ _ _ _ _) => if ch = l.ch₂ then [(true, m.qid)] else
     []
   | _, _ => []
 
@@ -195,7 +195,7 @@ def SystemKept (codes : Nat → Code) (decls : Nat → Decl) (hws : Nat → Hw) 
         (∀ s, m ≤ s → s < m' → ¬ Broken w n label' s) ∧
         (∀ t k, m ≤ t → t < m' → (∀ l v, label' t k ≠ some (.env (.fault l v))) ∧
           ∀ c pc r v cap, label' t k ≠ some (.glitch c pc r v cap)) ∧
-        ∃ p ∈ g, ∃ t st v d cell w', m ≤ t ∧ t < m' ∧ label' t p.1 = some (.act p.2 (some st) v d cell w') ∧
+        ∃ p ∈ g, ∃ t st v d cell w' rd, m ≤ t ∧ t < m' ∧ label' t p.1 = some (.act p.2 (some st) v d cell w' rd) ∧
           st.synchronizes (decls p.1).outside = true ∧ st.givesFresh (state' t p.1).ref)
 
 /-- The links connect dual session declarations of distinct programs among the `n` whose receiving contexts are no

@@ -134,7 +134,7 @@ inductive Step where
     /-- An instruction of context `c` has taken `dur`: every instruction, whether it computes in registers only or has
     an effect, is followed by its tick, which
       charges its duration to the domain of its context. -/
-  | tick (c : Ctx) (dur : Nat)
+  | tick (c : Ctx) (dur : Nat) (reads : Bool)
     /-- The instruction of context `c` leaves the timing cell `cell` of its domain in state `w`; the reference state
     does not change. -/
   | touch (c : Ctx) (cell w : Nat)
@@ -299,13 +299,13 @@ def State.keeps (s : State) (c : Ctx) (base size : Nat) (label : Label) (kind : 
 before it; the duration fields of other steps
     record the duration of their instruction. -/
 def Step.dur : Step → Nat
-  | .tick _ d => d
+  | .tick _ d _ => d
   | .spec _ _ _ _ _ _ d => d
   | _ => 0
 
 /-- The duration a step charges to a budget or hold limit: only a tick charges. -/
 def Step.archDur : Step → Nat
-  | .tick _ d => d
+  | .tick _ d _ => d
   | _ => 0
 
 /-- Charge the duration of a step to the domain of its context. -/

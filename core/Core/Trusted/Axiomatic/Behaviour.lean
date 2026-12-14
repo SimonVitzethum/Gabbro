@@ -27,7 +27,7 @@ def Ev.untimed : Ev → Ev
   | .grant c d h _ => .grant c d h none
   | .crypto c k n p _ _ _ => .crypto c k n p none 0 none
   | .ctEq c a b _ _ _ => .ctEq c a b 0 none none
-  | .tick c _ => .tick c 0
+  | .tick c _ rd => .tick c 0 rd
   | .spec c pc n _ _ sc ds => .spec c pc n 0 0 sc ds
   | e => e
 
@@ -50,6 +50,30 @@ def Execution.ThreadIs (x : Execution) (f : Ev → Ev) (c : Ctx) (es : List Ev) 
 /-- Every context does the same in `x` and in `y`, read through `f`. -/
 def SameThreads (f : Ev → Ev) (x y : Execution) : Prop :=
   ∀ c es, x.ThreadIs f c es ↔ y.ThreadIs f c es
+
+/-- The thread of `c` in `x`, with a crash as a marker of its epoch (touches excluded, as in `ThreadIs`). -/
+def Execution.ThreadIsC (x : Execution) (f : Ev → Ev) (c : Ctx) (es : List Ev) : Prop :=
+  ∃ is : List Nat, is.Pairwise (· < ·) ∧
+    (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.timing = false ∧
+      (e = .crash ∨ (e.ctx = c ∧ e.ofHw = false))) ∧
+    is.map (fun i => (x.event i).map f) = es.map some
+
+/-- An answer stands immediately before a step it may cross: a non-reading tick or a touch of its context. -/
+def CanSwap : Ev → Ev → Prop
+  | .recv c _, .tick c' _ false => c' = c
+  | .recv c _, .touch c' _ _ => c' = c
+  | _, _ => False
+
+/-- Two thread lists agree up to moving answers across such steps, within one epoch. -/
+inductive RecvComm : List Ev → List Ev → Prop where
+  | refl (l : List Ev) : RecvComm l l
+  | swap {pre rest : List Ev} {a b : Ev} (h : CanSwap a b) : RecvComm (pre ++ a :: b :: rest) (pre ++ b :: a :: rest)
+  | trans {x y z : List Ev} : RecvComm x y → RecvComm y z → RecvComm x z
+
+/-- Every context does the same in `x` and `y`, up to `RecvComm` in each epoch. -/
+def SameThreadsComm (x y : Execution) : Prop :=
+  ∀ c es, (∃ es0, x.ThreadIsC Ev.untimed c es0 ∧ RecvComm es0 es) ↔
+    (∃ es0, y.ThreadIsC Ev.untimed c es0 ∧ RecvComm es0 es)
 
 /-- An instruction accesses memory plainly or sequentially consistently, and is no fence. -/
 def Instr.scOnly : Instr → Bool

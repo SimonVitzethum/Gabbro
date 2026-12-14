@@ -94,7 +94,7 @@ def readStep (s : State) (evs : List Ev) : Step → Ev
   | .crash => .crash
   | .clause c holds => .clause c holds
   | .share c d cap => .share c d (toHandle cap)
-  | .tick c d => .tick c d
+  | .tick c d rd => .tick c d rd
   | .touch c cell w => .touch c cell w
   | .spec c pc n cell w sc ds => .spec c pc n cell w sc ds
   | .noise cell w => .noise cell w

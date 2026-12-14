@@ -12,40 +12,15 @@ def sharedIn (evs : List Ev) (loc : Nat) : Bool :=
     | .grant _ _ h _ => h.base == loc
     | .preempt _ _ hs => hs.any fun h => h.base == loc
     | _ => false
-/-- An answer, grant, share or forced exit reaches `c`. -/
-def Ev.arrivesTo (c : Ctx) : Ev → Bool
-  | .recv c' _ => c' == c | .grant _ d _ _ => d == c | .share _ d _ => d == c
-  | .preempt c₀ _ _ => c₀ == c | _ => false
-/-- `e` is the effect of an instruction of `c`: no tick, touch, answer, transient run or hardware event. -/
-def Ev.effectsOf (c : Ctx) : Ev → Bool
-  | .tick .. | .touch .. | .recv .. | .spec .. | .glitch .. => false | e => e.ctx == c && !e.ofHw
-/-- `e` is `c`'s tick. -/
-def Ev.tickFor (c : Ctx) : Ev → Bool | .tick c' _ => c' == c | _ => false
-/-- `e` is `c`'s touch. -/
-def Ev.touchOf (c : Ctx) : Ev → Bool | .touch c' _ _ => c' == c | _ => false
-/-- Backward scan for `arrivedSince`: mode 0 skips the open instruction's middle, mode 1 counts since the
-previous tick, mode 3 holds arrivals past it until the previous effect decides, mode 2 is done. -/
-def arrivedStep (c : Ctx) : (Nat × Bool × Bool) → Ev → (Nat × Bool × Bool)
-  | (2, a, b), e => (2, a, b)
-  | (m, a, b), .crash => (2, a, b)
-  | (0, a, _), e => if e.effectsOf c then (1, false, false)
-    else if e.touchOf c then (1, a, false) else if e.arrivesTo c then (0, true, false) else (0, a, false)
-  | (1, a, _), e => if e.effectsOf c then (2, a, false)
-    else if e.tickFor c then (3, a, false) else if e.arrivesTo c then (1, true, false) else (1, a, false)
-  | (m, a, b), e => if e.effectsOf c then (2, a || b, b)
-    else if e.touchOf c then (2, a, b) else if e.arrivesTo c then (3, a, true) else (3, a, b)
-/-- Since `c`'s previous reading point, an answer/grant/share/forced exit reached `c` before the running effect/tick. -/
-def arrivedSince (evs : List Ev) (c : Ctx) : Bool :=
-  (evs.reverse.foldl (arrivedStep c) (0, false, false)).2.1
 /-- The word `l` lies in the durable region `dur`, as A's `State.inDurable`. -/
 def inDurableB (dur : Option (Nat × Nat)) (l : Nat) : Bool :=
   match dur with
   | some (b, n) => decide (b ≤ l ∧ l < b + n)
   | none => false
-/-- As A's `visibleTo` after `evs` (durable stores count); a tick counts arrivals before the reading point. -/
+/-- As A's `visibleTo` after `evs` (durable stores count); a tick is visible exactly when its instruction reads. -/
 def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .access h e _ _ => e.order.atomic || sharedIn evs h.base || (e.kind.writes && inDurableB dur e.loc)
-  | .tick c _ => arrivedSince evs c
+  | .tick _ _ rd => rd
   | .clause .. | .glitch .. | .touch .. | .spec .. => false
   | _ => true
 /-- The event is the environment's: answer, fault, crash, transient run, noise, write-back or outside party. -/
@@ -58,11 +33,11 @@ def Ev.shown (outside : Ctx → Bool) (dur : Option (Nat × Nat)) (evs : List Ev
   | .spec .. => false
   | e => e.ofEnv outside || visibleAfter dur evs e
 
-/-- `c` has an instruction open in `evs` (effect/tick present, touch absent); crash closes, answers pass. -/
+/-- `c` has an instruction open in `evs` (effect/tick present); only a crash closes it, a touch does not. -/
 def openInstr (outside : Ctx → Bool) (evs : List Ev) (c : Ctx) : Bool :=
   evs.foldl (fun st e => match e with
-    | .touch c' _ _ => if c' == c then false else st
-    | .tick c' _ => if c' == c && !outside c then true else st
+    | .touch .. => st
+    | .tick c' _ _ => if c' == c && !outside c then true else st
     | .crash => false
     | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => st
     | _ => if e.ctx == c && !e.ofEnv outside then true else st) false

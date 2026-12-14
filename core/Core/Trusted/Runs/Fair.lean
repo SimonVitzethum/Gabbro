@@ -31,11 +31,11 @@ def IsInfRun (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (state : Nat �
 
 /-- Context `c` can act in state `u`. -/
 def Enabled (code : Code) (decl : Decl) (hw : Hw) (u : CSys) (c : Ctx) : Prop :=
-  ∃ r v d cell w t, CStep code decl hw u (some (.act c r v d cell w)) t
+  ∃ r v d cell w rd t, CStep code decl hw u (some (.act c r v d cell w rd)) t
 
 /-- Context `c` acts in step `n`. -/
 def ActsAt (label : Nat → Option CEv) (n : Nat) (c : Ctx) : Prop :=
-  ∃ r v d cell w, label n = some (.act c r v d cell w)
+  ∃ r v d cell w rd, label n = some (.act c r v d cell w rd)
 
 /-- Hardware and host are fair on the run: every context that is enabled at infinitely many steps acts at
     infinitely many steps. -/
@@ -121,7 +121,7 @@ def Step.givesFresh (s : State) : Step → Prop
     receiver does not hold yet, or it waits for the outside. -/
 def AdvancesAt (code : Code) (device outside : Ctx → Bool) (state : Nat → CSys) (label : Nat → Option CEv) (n : Nat)
     (c : Ctx) : Prop :=
-  (∃ st v d cell w, label n = some (.act c (some st) v d cell w) ∧ st.synchronizes outside = true ∧
+  (∃ st v d cell w rd, label n = some (.act c (some st) v d cell w rd) ∧ st.synchronizes outside = true ∧
     st.givesFresh (state n).ref) ∨
     Waiting code device (state n) c
 
@@ -140,10 +140,10 @@ def BoundedFairRun (code : Code) (decl : Decl) (hw : Hw) (k : Nat) (state : Nat 
 def SharesKept (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (device : Ctx → Bool) : Prop :=
   (∀ es u c n, ReachesBy (CStep code decl hw) u₀ es u → u.ref.started c = true → decl.outside c = false →
     device c = false → u.ref.ended c = false → decl.share (u.ref.dom c) = some n → 0 < n →
-    Waiting code device u c ∨ ∃ es' u' st v d cell w t, ReachesBy (CStep code decl hw) u es' u' ∧ es'.length < n ∧
+    Waiting code device u c ∨ ∃ es' u' st v d cell w rd t, ReachesBy (CStep code decl hw) u es' u' ∧ es'.length < n ∧
       (∀ e ∈ es', e ≠ some (.env .crash) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
         ∀ c' pc r v cap, e ≠ some (.glitch c' pc r v cap)) ∧
-      CStep code decl hw u' (some (CEv.act c (some st) v d cell w)) t ∧ st.synchronizes decl.outside = true ∧
+      CStep code decl hw u' (some (CEv.act c (some st) v d cell w rd)) t ∧ st.synchronizes decl.outside = true ∧
       st.givesFresh u'.ref) ∧
   ∀ k state label, IsInfRun code decl hw u₀ state label → BoundedFairRun code decl hw k state label → 0 < k →
     (∃ N', ∀ m, N' ≤ m → label m ≠ some (.env .crash)) →

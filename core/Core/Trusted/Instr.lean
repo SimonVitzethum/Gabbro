@@ -206,6 +206,9 @@ def Instr.transient (barrier followsCode : Bool) : Instr → Bool
   | .preempt _ => false
   | _ => true
 
+/-- A silent instruction that reads an arrival: its tick is visible unconditionally. -/
+def Instr.readsArrival : Instr → Bool | .take .. => true | .pick .. => true | _ => false
+
 /-- A transient run may pass the instruction as if it had succeeded, whatever its preconditions: a lock another context
 holds, a join of a context that has not
     ended. -/

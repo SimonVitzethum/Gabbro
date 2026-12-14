@@ -189,9 +189,9 @@ def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (la
 /-- Every reached, started, unended non-device context waits or synchronises, crash- and fault-free. -/
 def CodeModel.Continues (M : CodeModel) (p : String) (h : Hw) : Prop :=
   ∀ es u c, ReachesBy (M.step p h) (M.init p) es u → u.ref.started c = true → (M.decl p).outside c = false →
-    deviceCtx p c = false → u.ref.ended c = false → Waiting (M.code p) (deviceCtx p) u c ∨ ∃ es' u' r v d cell w t,
+    deviceCtx p c = false → u.ref.ended c = false → Waiting (M.code p) (deviceCtx p) u c ∨ ∃ es' u' r v d cell w rd t,
       ReachesBy (M.step p h) u es' u' ∧ some (.env .crash) ∉ es' ∧ (∀ l v, some (.env (.fault l v)) ∉ es') ∧
-      (∀ c' pc r' v' cap, some (.glitch c' pc r' v' cap) ∉ es') ∧ M.step p h u' (some (CEv.act c (some r) v d cell w)) t
+      (∀ c' pc r' v' cap, some (.glitch c' pc r' v' cap) ∉ es') ∧ M.step p h u' (some (.act c (some r) v d cell w rd)) t
         ∧
       r.synchronizes (M.decl p).outside = true ∧ r.givesFresh u'.ref
 /-- A reference step without duration and the indices of other events it names (the ideal run reorders). -/
@@ -202,11 +202,11 @@ def Step.untimed : Step → Step
   | .access c via ev a _ => .access c via { ev with rf := none } a 0
   | .crypto c key nonce purpose algo _ => .crypto c key nonce purpose algo 0
   | .ctEq c a b _ => .ctEq c a b 0
-  | .tick c _ => .tick c 0
+  | .tick c _ rd => .tick c 0 rd
   | r => r
 /-- An event of a code run without durations and clock values. -/
 def CEv.untimed : CEv → CEv
-  | .act c r v _ _ _ => .act c (r.map Step.untimed) v 0 0 0
+  | .act c r v _ _ _ rd => .act c (r.map Step.untimed) v 0 0 0 rd
   | .spec c pc n _ _ sc ds => .spec c pc n 0 0 sc ds
   | e => e
 /-- A step in `u` reads what others write or others read what it writes: take/pick, allocation/release,
@@ -296,8 +296,8 @@ def coreEquivCSys (a b : CSys) : Prop :=
 def openUnitA (code : Code) (decl : Decl) (hw : Hw) (s : CSys) (c : Nat) : Prop :=
   ∃ (e' : Option CEv) (w : List (Nat × Nat) → Nat) (v : CSys),
     CStep code decl { hw with isolated := fun _ => false, wall := w } s e' v ∧
-      ∃ r vis d cell wt, e' = some (.act c r vis d cell wt) ∧
-        (vis || readsOthers code s (.act c r vis d cell wt)) = false
+      ∃ r vis d cell wt rd, e' = some (.act c r vis d cell wt rd) ∧
+        (vis || readsOthers code s (.act c r vis d cell wt rd)) = false
 /-- Instruction `i` reads an answer `c` received (a `take`, or an effect citing one). -/
 def Instr.readsReceived : Instr → Bool
   | .take .. => true
@@ -336,7 +336,7 @@ noncomputable def implOf (code : Code) (decl : Decl) (hw : Hw) : IdealRun.Impl w
     | _ => none
   visible e := match e with
     | some (.act _ (some (.preempt ..)) .., _) => true
-    | some (.act _ _ v _ _ _, b) => v || b
+    | some (.act _ _ v _ _ _ _, b) => v || b
     | some (.env (.fault ..), _) => false
     | some (.env _, _) => true
     | some (.spec .., _) => false

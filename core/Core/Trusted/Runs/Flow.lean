@@ -207,7 +207,7 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
   | 0, _ => Shadow.empty
   | k + 1, c =>
     match (tr[k]?).map Prod.fst with
-    | some (some (.act c' r _ _ _ _)) =>
+    | some (some (.act c' r _ _ _ _ _)) =>
       if c' = c then
         let l := (preState u₀ tr k).ctl c
         let l' := (preState u₀ tr (k + 1)).ctl c
@@ -265,7 +265,7 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
     decide which contexts can act, and when, which every scheduler sees (it never runs a context that cannot
     act). -/
 def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (level : Nat → Nat) (u₀ : CSys) : Prop :=
-  ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) →
+  ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w rd ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w rd)) →
     code.instr ((preState u₀ tr k).ctl c).pc = some ins →
     let u := preState u₀ tr k
     let l := u.ctl c
@@ -290,7 +290,7 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
     control, is the answer the context took last for its question: no decision rests on a copy a newer take
     replaced. -/
 def AnswersCurrent (step : CSys → Option CEv → CSys → Prop) (code : Code) (u₀ : CSys) : Prop :=
-  ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w)) →
+  ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w rd ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w rd)) →
     code.instr ((preState u₀ tr k).ctl c).pc = some ins →
     ∀ m ∈ ((shadowOf code u₀ tr k c).at ((preState u₀ tr k).ctl c).pc).deps ins
       (fun r => (((preState u₀ tr k).ctl c).msg r).toList), (shadowOf code u₀ tr k c).taken m.qid = some m

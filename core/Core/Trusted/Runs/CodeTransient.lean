@@ -174,7 +174,7 @@ outside. -/
 inductive CEv where
     /-- Context `c` executes an instruction that takes `dur`, with its reference step, if any, and leaves the timing
     cell `cell` of its domain in state `w`. -/
-  | act (c : Ctx) (r : Option Step) (visible : Bool) (dur cell w : Nat)
+  | act (c : Ctx) (r : Option Step) (visible : Bool) (dur cell w : Nat) (reads : Bool)
   | env (r : Step)
     /-- The hardware executes `n` instructions of context `c` transiently from address `pc` along the script `sc` of its
     choices, of total duration `durSum`
@@ -211,9 +211,9 @@ inductive CStep (code : Code) (decl : Decl) (hw : Hw) : CSys → Option CEv → 
         u.wallTimeline i r l →
       CStep code decl hw u (some (.act c r (visibleTo u.ref r)
           (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c) i)) (hw.timingCell (u.ref.dom c))
-          (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i))))
+          (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)) i.readsArrival))
         ⟨Step.apply (applyOpt u.ref r) (.tick c (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView (u.ctl c)
-          i))),
+          i)) i.readsArrival),
           upd u.ctl c l,
           upd u.uarch (hw.timingCell (u.ref.dom c))
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf (u.ctl c) l i)),
@@ -246,7 +246,7 @@ cell; an outside step itself; a transient run
     and a touch of the outside their timing step; a fault of a register its step, which B reads as an event of the
     context. -/
 def CEv.emit : Option CEv → List Step
-  | some (.act c r _ d cell w) => r.toList ++ [.tick c d, .touch c cell w]
+  | some (.act c r _ d cell w rd) => r.toList ++ [.tick c d rd, .touch c cell w]
   | some (.env r) => [r]
   | some (.spec c pc n cell w sc ds) => [.spec c pc n cell w sc ds]
   | some (.noise cell w) => [.noise cell w]
