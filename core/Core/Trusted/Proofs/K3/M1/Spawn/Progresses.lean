@@ -20,47 +20,96 @@ open Gabbro.Core.Axiomatic
   while no crash occurs), so fairness acts it and ends it.
 -/
 
-/-- Startedness of context `1` is kept along a crash-free stretch of an infinite run: every
-    step but a crash leaves the started field unchanged or sets it. -/
-theorem sj_started1_mono {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+/-- A single step at `p_spawnjoin` that is no crash keeps the startedness of context `1`:
+    every step but a crash leaves the started field unchanged or sets it. -/
+theorem sj_started1_step {h : Hw} (hc : h.cpuFaults = false)
+    {u v : CSys} {e : Option CEv}
+    (hstep : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u e v)
+    (hstarted : u.ref.started 1 = true) (hcrash : e ≠ some (.env .crash)) :
+    v.ref.started 1 = true := by
+  cases hstep with
+  | act _ _ _ _ _ _ =>
+    cases ‹Option Step› with
+    | none => exact hstarted
+    | some r =>
+      cases r with
+      | spawn c0 c1 d0 =>
+        by_cases hb1 : c1 = 1
+        · subst hb1
+          rfl
+        · show upd u.ref.started c1 true 1 = true
+          rw [updAtOther _ _ hb1]
+          exact hstarted
+      | _ => exact hstarted
+  | env _ _ =>
+    rename_i r
+    cases r with
+    | crash => exact (hcrash rfl).elim
+    | _ => exact hstarted
+  | spec _ _ _ _ _ _ _ => exact hstarted
+  | noise _ _ => exact hstarted
+  | glitch _ hcpu _ _ _ =>
+    rw [hc] at hcpu
+    cases hcpu
+
+/-- Startedness of context `1` is kept along a crash-free stretch of an infinite run. -/
+theorem sj_started1_mono {h : Hw} (hc : h.cpuFaults = false)
     {state : Nat → CSys} {label : Nat → Option CEv}
     {u0 : CSys} (hinf : IsInfRun (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h
       u0 state label)
-    (hinv_all : ∀ m, SjInv (state m)) {b : Nat}
-    (hb : (state b).ref.started 1 = true)
-    (hcrashb : ∀ t, b ≤ t → ∀ m, t < m → label t ≠ some (.env .crash)) :
-    ∀ m, b ≤ m → (state m).ref.started 1 = true := by
+    {b : Nat}
+    (hb : (state b).ref.started 1 = true) :
+    ∀ m, b ≤ m → (∀ t, b ≤ t → t < m → label t ≠ some (.env .crash)) →
+      (state m).ref.started 1 = true := by
   intro m hm
   induction m, hm using Nat.le_induction with
-  | base => exact hb
+  | base =>
+    intro _
+    exact hb
   | succ k hk ih =>
+    intro hfree
+    have ih' := ih (fun t ht1 ht2 => hfree t ht1 (by omega))
     rcases hinf.2 k with hstep | ⟨-, hwait⟩
-    · cases hstep with
-      | act _ _ _ _ _ _ =>
-        cases ‹Option Step› with
-        | none => exact ih
-        | some r =>
-          cases r with
-          | spawn c0 c1 d0 =>
-            by_cases hb1 : c1 = 1
-            · subst hb1
-              rfl
-            · show upd (state k).ref.started c1 true 1 = true
-              rw [updAtOther _ _ hb1]
-              exact ih
-          | _ => exact ih
-      | env _ hout =>
-        rename_i r
-        cases r with
-        | crash => exact (hcrashb k hk _ (Nat.lt_succ_self k) rfl).elim
-        | _ => exact ih
-      | spec _ _ _ _ _ _ _ => exact ih
-      | noise _ _ => exact ih
-      | glitch _ hcpu _ _ _ =>
-        rw [hc] at hcpu
-        cases hcpu
+    · exact sj_started1_step hc hstep ih' (hfree k hk (Nat.lt_succ_self k))
     · rw [hwait]
-      exact ih
+      exact ih'
+
+/-- A join step of context `0` at `p_spawnjoin` requires context `1` to have ended. -/
+theorem sj_join_ended {h : Hw} {u v : CSys} {vv : Bool} {d cell w : Nat} {rd : Bool}
+    (hu : SjInv u) (hpc : (u.ctl 0).pc = 5)
+    (hstep : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
+      (some (.act 0 (some (.join 0 1)) vv d cell w rd)) v) :
+    u.ref.ended 1 = true := by
+  cases hstep with
+  | act _ _ _ _ hinstr hexec =>
+    rw [hpc, pSpawnJoin_instr] at hinstr
+    simp only [show ¬ ((5 : Nat) = 1) by omega, show ¬ ((5 : Nat) = 2) by omega,
+      show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega,
+      ↓reduceIte, Option.some.injEq] at hinstr
+    subst hinstr
+    have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
+    have haj := ctl_atJoin_fields (hu.2.2.2.2.2.2.2 0 0).2.2.2.2.2.2.2
+      (elaborateText p_spawnjoin)
+    have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
+      have hreg := sj_reg_zero hu
+      rw [if_neg hpcne] at hreg
+      exact (haj.2.1 0).trans hreg
+    rw [← hregA] at hexec
+    cases hexec with
+    | join r hj =>
+      rw [hregA] at hj
+      exact hj
+
+/-- An ending step of context `1` at `p_spawnjoin` marks context `1` as ended. -/
+theorem sj_ended1_after_endctx {h : Hw} {u v : CSys} {vv : Bool} {d cell w : Nat} {rd : Bool}
+    (hstep : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
+      (some (.act 1 (some (.endCtx 1)) vv d cell w rd)) v) :
+    v.ref.ended 1 = true := by
+  cases hstep with
+  | act _ _ _ _ _ hexec =>
+    cases hexec
+    show upd u.ref.ended 1 true 1 = true
+    rw [updAtSelf]
 
 /-- Progress over A at `p_spawnjoin`: on a fair infinite run, after the last fault, glitch
     and crash, both contexts advance forever (context `0` by sends and spawns, context `1` by
@@ -135,42 +184,28 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
                     · rw [hwait] at hlab
                       cases hlab
                   obtain ⟨-, hform⟩ := sj_act_form hf hcpu (hinv_all m) hstepm rfl
-                  rcases hform with ⟨-, (⟨hpc1, -, -⟩ | ⟨hpc1, -, -⟩ | ⟨hpc1, -, -⟩ |
-                    ⟨hpc1, hr, -⟩)⟩ | ⟨hc1, -, -, -⟩
-                  · rw [ihpc] at hpc1
-                    rcases hpc1 with h1 | h1 | h1 <;> omega
-                  · rw [ihpc] at hpc1
-                    rcases hpc1 with h1 | h1 | h1 | h1 <;> omega
-                  · omega
-                  · subst hr
-                    cases hstepm with
-                    | act _ _ _ _ hinstr hexec =>
-                      rw [ihpc, pSpawnJoin_instr] at hinstr
-                      simp only [show ¬ ((5 : Nat) = 1) by omega, show ¬ ((5 : Nat) = 2) by omega,
-                        show ¬ ((5 : Nat) = 3) by omega, show ¬ ((5 : Nat) = 4) by omega,
-                        ↓reduceIte, Option.some.injEq] at hinstr
-                      subst hinstr
-                      cases hexec with
-                      | join r hj =>
-                        have hregA : ((state m).ctl 0).reg 0 = 1 := by
-                          have hreg := sj_reg_zero (hinv_all m)
-                          rw [if_neg (by rw [ihpc]; omega)] at hreg
-                          have haj := ctl_atJoin_fields
-                            (hinv_all m).2.2.2.2.2.2.2 0 0 (elaborateText p_spawnjoin)
-                          rw [haj.2.1 0]
-                          exact hreg
-                        rw [hregA] at hj
-                        rw [ihend] at hj
-                        cases hj
+                  rcases hform with ⟨-, hform0⟩ | ⟨hc1, -, -, -⟩
+                  · rcases hform0 with ⟨hpc1, -, -⟩ | hform1
+                    · rw [ihpc] at hpc1
+                      rcases hpc1 with h1 | h1 | h1 <;> omega
+                    · rcases hform1 with ⟨hpc1, -, -⟩ | hform2
+                      · rw [ihpc] at hpc1
+                        rcases hpc1 with h1 | h1 | h1 | h1 <;> omega
+                      · rcases hform2 with ⟨hpc1, -, -⟩ | ⟨hpc1, hr, -⟩
+                        · omega
+                        · subst hr
+                          have hended1 := sj_join_ended (hinv_all m) ihpc hstepm
+                          rw [ihend] at hended1
+                          cases hended1
                   · cases hc1
                 · have hnoact : ∀ r vv d cell w rd, label m ≠ some (.act 0 r vv d cell w rd) :=
                     fun r vv d cell w rd heq => hact0 ⟨r, vv, d, cell, w, rd, heq⟩
-                  rcases hinf.2 m with hstep | ⟨hwait, -⟩
+                  rcases hinf.2 m with hstep | ⟨-, hstate⟩
                   · have hpres := sj_pc_preserved_zero hf hcpu (hinv_all m) hstep hnoact
                       (hnocras m hmge)
                     rw [hpres]
                     exact ihpc
-                  · rw [hwait]
+                  · rw [hstate]
                     exact ihpc
               have hend_next : (state (m + 1)).ref.ended 1 = false := by
                 cases h1 : (state (m + 1)).ref.ended 1 with
@@ -179,10 +214,11 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
               exact ⟨hpc_next, hend_next⟩
           have henabled1 : ∀ n0, ∃ m, n0 ≤ m ∧
               Enabled (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h (state m) 1 := by
-            intro n0
-            refine ⟨max n0 a, Nat.le_max_left n0 a, ?_⟩
-            have hpres0 := hpres (max n0 a - max n0 a)
-            simp only [Nat.sub_self, Nat.add_zero] at hpres0
+            intro n0'
+            refine ⟨max n0' (max n0 a), Nat.le_max_left n0' _, ?_⟩
+            have hmge : max n0 a ≤ max n0' (max n0 a) := Nat.le_max_right _ _
+            have hpres0 := hpres (max n0' (max n0 a) - max n0 a)
+            rw [Nat.add_sub_cancel' hmge] at hpres0
             exact sj_enabled_one hf hcpu (hinv_all _) ((hinv_all _).2.2.2.2.1
               (Or.inr (Or.inl hpres0.1))) hpres0.2
           obtain ⟨m1, hm1, r1, vv1, d1, cell1, w1, rd1, hlab1⟩ := hfair 1 henabled1 (max n0 a)
@@ -193,15 +229,10 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
             · rw [hwait] at hlab1
               cases hlab1
           obtain ⟨-, hform⟩ := sj_act_form hf hcpu (hinv_all m1) hstep1 rfl
-          rcases hform with ⟨hc0, -⟩ | ⟨-, -, hr1, -⟩
+          rcases hform with ⟨hc0, hform0⟩ | ⟨-, -, hr1, -⟩
           · cases hc0
           · subst hr1
-            have hendnext : (state (m1 + 1)).ref.ended 1 = true := by
-              cases hstep1 with
-              | act _ _ _ _ hinstr hexec =>
-                cases hexec
-                rfl
-            exact hended (m1 + 1) (by omega) hendnext
+            exact hended (m1 + 1) (by omega) (sj_ended1_after_endctx hstep1)
         · exact ⟨max n0 a, Nat.le_max_left n0 a,
             sj_enabled_zero hf hcpu (hinv_all _) hpc5⟩
     obtain ⟨m1, hm1, r1, vv1, d1, cell1, w1, rd1, hlab1⟩ := hfair 0 henabled0 a
@@ -218,6 +249,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
           ∃ t, n ≤ t ∧ t ≤ m ∧ label t = some (.env .crash)) := by
       intro p hpcnext hp
       have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 := hfair 0 henabled0 (m1 + 1)
+      classical
       set m2 := Nat.find hex2 with hm2def
       have hm2 : m1 + 1 ≤ m2 ∧ ActsAt label m2 0 := Nat.find_spec hex2
       obtain ⟨r2, vv2, d2, cell2, w2, rd2, hlab2⟩ := hm2.2
@@ -245,44 +277,48 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
         · rw [hwait] at hlab2
           cases hlab2
       obtain ⟨-, hform2⟩ := sj_act_form hf hcpu (hinv_all m2) hstep2 rfl
-      rcases hform2 with ⟨-, (⟨hpc1, -, -⟩ | ⟨hpc1, hr2, hvv2⟩ | ⟨hpc1, -, -⟩ | ⟨hpc1, -, -⟩)⟩ |
-        ⟨hc1, -, -, -⟩
-      · exfalso
-        rw [hpc2] at hpc1
-        rcases hpc1 with h1 | h1 | h1 <;> rcases hp with hp | hp | hp <;> omega
-      · subst hr2
-        exact ⟨m2, by omega, Or.inl (Or.inl ⟨.send 0 ⟨1, 0, 1⟩ 0 false none, vv2, d2, cell2, w2,
-          rd2, hlab2, rfl, True.intro⟩)⟩
-      · exfalso
-        rw [hpc2] at hpc1
-        rcases hp with hp | hp | hp <;> omega
-      · exfalso
-        rw [hpc2] at hpc1
-        rcases hp with hp | hp | hp <;> omega
+      rcases hform2 with ⟨-, hform20⟩ | ⟨hc1, -, -, -⟩
+      · rcases hform20 with ⟨hpc1, -, -⟩ | hform21
+        · exfalso
+          rw [hpc2] at hpc1
+          rcases hpc1 with h1 | h1 | h1 <;> rcases hp with hp | hp | hp <;> omega
+        · rcases hform21 with ⟨hpc1, hr2, hvv2⟩ | hform22
+          · subst hr2
+            exact ⟨m2, by omega, Or.inl (Or.inl ⟨.send 0 ⟨1, 0, 1⟩ 0 false none, vv2, d2,
+              cell2, w2, rd2, hlab2, rfl, True.intro⟩)⟩
+          · rcases hform22 with ⟨hpc1, -, -⟩ | ⟨hpc1, -, -⟩
+            · exfalso
+              rw [hpc2] at hpc1
+              rcases hp with hp | hp | hp <;> omega
+            · exfalso
+              rw [hpc2] at hpc1
+              rcases hp with hp | hp | hp <;> omega
       · cases hc1
     obtain ⟨-, hform1⟩ := sj_act_form hf hcpu (hinv_all m1) hstep1 rfl
-    rcases hform1 with ⟨-, (⟨hpc1, hr1, hvv1⟩ | ⟨hpc1, hr1, hvv1⟩ | ⟨hpc1, hr1, hvv1⟩ |
-      ⟨hpc1, hr1, hvv1⟩)⟩ | ⟨hc1, -, -, -⟩
-    · rcases hpc1 with h1 | h1 | h1
-      · subst hr1
-        subst hvv1
-        exact hsecond 2 (sj_act_const_pc hf hcpu (hinv_all m1) hstep1 h1) (Or.inl rfl)
-      · subst hr1
-        subst hvv1
-        exact hsecond 9 (sj_act_jump_pc hf hcpu (hinv_all m1) hstep1 (Or.inl h1))
-          (Or.inr (Or.inr rfl))
-      · subst hr1
-        subst hvv1
-        exact hsecond 9 (sj_act_jump_pc hf hcpu (hinv_all m1) hstep1 (Or.inr h1))
-          (Or.inr (Or.inr rfl))
-    · subst hr1
-      exact ⟨m1, by omega, Or.inl (Or.inl ⟨.send 0 ⟨1, 0, 1⟩ 0 false none, vv1, d1, cell1, w1,
-        rd1, hlab1, rfl, True.intro⟩)⟩
-    · subst hr1
-      exact ⟨m1, by omega, Or.inl (Or.inl ⟨.spawn 0 1 0, vv1, d1, cell1, w1, rd1, hlab1, rfl,
-        True.intro⟩)⟩
-    · subst hr1
-      exact hsecond 6 (sj_act_join_pc hf hcpu (hinv_all m1) hstep1) (Or.inr (Or.inl rfl))
+    rcases hform1 with ⟨-, hform10⟩ | ⟨hc1, -, -, -⟩
+    · rcases hform10 with ⟨hpc1, hr1, hvv1⟩ | hform11
+      · rcases hpc1 with h1 | h1 | h1
+        · subst hr1
+          subst hvv1
+          exact hsecond 2 (sj_act_const_pc hf hcpu (hinv_all m1) hstep1 h1) (Or.inl rfl)
+        · subst hr1
+          subst hvv1
+          exact hsecond 9 (sj_act_jump_pc hf hcpu (hinv_all m1) hstep1 (Or.inl h1))
+            (Or.inr (Or.inr rfl))
+        · subst hr1
+          subst hvv1
+          exact hsecond 9 (sj_act_jump_pc hf hcpu (hinv_all m1) hstep1 (Or.inr h1))
+            (Or.inr (Or.inr rfl))
+      · rcases hform11 with ⟨hpc1, hr1, hvv1⟩ | hform12
+        · subst hr1
+          exact ⟨m1, by omega, Or.inl (Or.inl ⟨.send 0 ⟨1, 0, 1⟩ 0 false none, vv1, d1, cell1,
+            w1, rd1, hlab1, rfl, True.intro⟩)⟩
+        · rcases hform12 with ⟨hpc1, hr1, hvv1⟩ | ⟨hpc1, hr1, hvv1⟩
+          · subst hr1
+            exact ⟨m1, by omega, Or.inl (Or.inl ⟨.spawn 0 1 0, vv1, d1, cell1, w1, rd1, hlab1,
+              rfl, True.intro⟩)⟩
+          · subst hr1
+            exact hsecond 6 (sj_act_join_pc hf hcpu (hinv_all m1) hstep1) (Or.inr (Or.inl rfl))
     · cases hc1
   · -- context 1
     by_cases hcrash : ∃ t, n ≤ t ∧ t < a ∧ label t = some (.env .crash)
@@ -290,11 +326,10 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
       exact ⟨a, hna, Or.inr (Or.inr ⟨t, ht1, Nat.le_of_lt ht2, ht3⟩)⟩
     · push_neg at hcrash
       have hstarted1_a : (state a).ref.started 1 = true :=
-        sj_started1_mono hf hcpu hinf hinv_all hstarted
-          (fun t ht1 m ht2 => hcrash t ht1 (by omega)) a hna
+        sj_started1_mono hcpu hinf hstarted a hna (fun t ht1 ht2 => hcrash t ht1 ht2)
       have hstarted1_all : ∀ m, a ≤ m → (state m).ref.started 1 = true :=
-        fun m hm => sj_started1_mono hf hcpu hinf hinv_all hstarted1_a
-          (fun t ht1 _ _ => hnocras t (Nat.le_trans hNa ht1)) m hm
+        fun m hm => sj_started1_mono hcpu hinf hstarted1_a m hm
+          (fun t ht1 _ => hnocras t ht1)
       by_cases hended : ∃ m, a ≤ m ∧ (state m).ref.ended 1 = true
       · obtain ⟨m, hm1, hm2⟩ := hended
         exact ⟨m, Nat.le_trans hna hm1, Or.inr (Or.inl hm2)⟩
@@ -315,7 +350,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
           · rw [hwait] at hlab1
             cases hlab1
         obtain ⟨-, hform⟩ := sj_act_form hf hcpu (hinv_all m1) hstep1 rfl
-        rcases hform with ⟨hc0, -⟩ | ⟨-, -, hr1, -⟩
+        rcases hform with ⟨hc0, hform0⟩ | ⟨-, -, hr1, -⟩
         · cases hc0
         · subst hr1
           exact ⟨m1, by omega, Or.inl (Or.inl ⟨.endCtx 1, vv1, d1, cell1, w1, rd1, hlab1, rfl,
