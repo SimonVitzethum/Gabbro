@@ -97,21 +97,21 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
             (9 = 12 ∨ 9 = 13))
           (fun b => hcells8 b) hu.noncesWeak hu.noncesStrict
           (fun x _ hPx => absurd hPx.2 (by omega))
-          (fun cell0 hc0 => by simp only [hc0, Option.elim_some]) hx hcell
+          (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
             (9 = 12 ∨ 9 = 13 ∨ 9 = 97))
           (fun b => hcells8 b) hu.keysUsedWeak hu.keysUsedStrict
           (fun x _ hPx => absurd hPx.2 (by omega))
-          (fun cell0 hc0 => by simp only [hc0, Option.elim_some]) hx hcell
+          (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
             9 = 97)
           (fun b => hcells8 b) hu.keysOnceWeak hu.keysOnceStrict
           (fun x _ hPx => absurd hPx.2 (by omega))
-          (fun cell0 hc0 => by simp only [hc0, Option.elim_some]) hx hcell
+          (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
