@@ -139,8 +139,8 @@ theorem r286raceA_course : r286raceXA.CourseIn r286raceOutside 1 0 r286raceEsA :
               Option.some.injEq] at hev <;> subst hev <;>
             dsimp only [Ev.ctx] at h1 <;>
             first
-              | omega
-              | (simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact rfl | apply Or.inr))
+              | exact absurd h1 (by omega)
+              | (simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))
         · have hnone : r286raceEvsA[i]? = none :=
             List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
           rw [r286raceA_event, hnone] at hev
@@ -197,8 +197,8 @@ theorem r286raceB_course : r286raceXB.CourseIn r286raceOutside 1 0 r286raceEsB :
               Option.some.injEq] at hev <;> subst hev <;>
             dsimp only [Ev.ctx] at h1 <;>
             first
-              | omega
-              | (simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact rfl | apply Or.inr))
+              | exact absurd h1 (by omega)
+              | (simp only [List.mem_cons, List.not_mem_nil, or_false]; repeat (first | exact Or.inl rfl | apply Or.inr))
         · have hnone : r286raceEvsB[i]? = none :=
             List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
           rw [r286raceB_event, hnone] at hev
@@ -227,7 +227,7 @@ theorem r286raceA_complete : r286raceXA.Complete r286raceOutside := by
           simp only [r286raceA_event, r286raceEvsA, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
             Option.some.injEq] at hi <;> subst hi <;>
-          dsimp only [Ev.ctx] at hctx <;> omega
+          dsimp only [Ev.ctx] at hctx <;> exact absurd hctx (by omega)
       · have hnone : r286raceEvsA[i]? = none :=
           List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
         rw [r286raceA_event, hnone] at hi
@@ -248,7 +248,7 @@ theorem r286raceB_complete : r286raceXB.Complete r286raceOutside := by
           simp only [r286raceB_event, r286raceEvsB, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
             Option.some.injEq] at hi <;> subst hi <;>
-          dsimp only [Ev.ctx] at hctx <;> omega
+          dsimp only [Ev.ctx] at hctx <;> exact absurd hctx (by omega)
       · have hnone : r286raceEvsB[i]? = none :=
           List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
         rw [r286raceB_event, hnone] at hi
