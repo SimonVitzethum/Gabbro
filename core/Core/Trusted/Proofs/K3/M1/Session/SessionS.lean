@@ -68,15 +68,11 @@ theorem sess_simage_code_none {M : CodeModel} {p : String}
     (hf : M.srules.forms p = [p]) (ht : M.srules.template p = sessTemplate) {a : Nat}
     (ha : 11 ≤ a) : (M.simage p).code a = none := by
   rw [sess_simage_code hf ht]
-  have hnone : (sessTemplate[a]?).isNone = true := by
-    simp only [Option.isNone_iff_eq_none]
-    exact List.getElem?_eq_none_iff.mpr (by simp only [sessTemplate, List.length_cons,
-      List.length_nil]; omega)
-  cases h : sessTemplate[a]? with
-  | none => rfl
-  | some x =>
-    rw [h] at hnone
-    simp only [Option.isNone_some, Bool.false_eq_true] at hnone
+  have hlen : sessTemplate.length = 11 := rfl
+  have hnone : sessTemplate[a]? = none :=
+    List.getElem?_eq_none_iff.mpr (by rw [hlen]; exact ha)
+  rw [hnone]
+  rfl
 
 /-- The session declaration of the image of a text is its text declaration. -/
 theorem sess_simage_decl_session {M : CodeModel} {p : String} :
@@ -86,17 +82,19 @@ theorem sess_simage_decl_session {M : CodeModel} {p : String} :
 theorem pSessA_scontract {M : CodeModel} : M.scontract p_sessA = S.genericContract := by
   simp only [CodeModel.scontract, pSessA_text.2.2.1, pSessA_text.2.2.2.2, S.osCatalogue,
     Option.getD_some]
+  rfl
 
 /-- The host contract of `p_sessB`: the generic contract. -/
 theorem pSessB_scontract {M : CodeModel} : M.scontract p_sessB = S.genericContract := by
   simp only [CodeModel.scontract, pSessB_text.2.2.1, pSessB_text.2.2.2.2, S.osCatalogue,
     Option.getD_some]
+  rfl
 
 /-- The generic host keeps the contract of both session texts. -/
 theorem sess_osOk {M : CodeModel} :
     S.OsOk (M.scontract p_sessA) S.genericOs ∧ S.OsOk (M.scontract p_sessB) S.genericOs := by
   rw [pSessA_scontract, pSessB_scontract]
-  exact ⟨S.osOk_genericOs.1, S.osOk_genericOs.1⟩
+  exact ⟨Gabbro.Core.S.osOk_genericOs.1, Gabbro.Core.S.osOk_genericOs.1⟩
 
 /-- One S hardware choice admitted by the rows `[7,7,3]` of both session texts, with a
     one-store buffer bound and no faults, crashes or cpu faults. -/
@@ -115,8 +113,8 @@ theorem sess_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
   have key : ∀ {txt : String}, M.rowsOfS txt = [7, 7, 3] →
       (∀ a, 11 ≤ a → (M.simage txt).code a = none) → M.hwOkS txt hw := by
     intro txt hrowsS hcode11
-    refine ⟨h, fun i hi => ?_, hplat, rfl, rfl, rfl, ?_, rfl, fun hc => by cases hc,
-      fun hc => by cases hc, fun hc => by cases hc,
+    refine ⟨h, fun i hi => ?_, hplat, rfl, rfl, rfl, ?_, rfl, (fun hc => by cases hc),
+      (fun hc => by cases hc), (fun hc => by cases hc),
       fun i => Nat.mod_lt i (by omega), fun i j hi hj hij => ?_,
       fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, fun hcon => ?_, rfl, ⟨0, rfl⟩,
       fun c => ?_, rfl⟩
@@ -296,6 +294,39 @@ theorem sessTrace_noRecvs {img : S.SImage} (j ch v : Nat) :
     outside it. -/
 def sessPairTrace (k : Nat) : S.STrace := if k < 2 then sessTrace else []
 
+/-- The two-move trace has no outside step, so it keeps every window. -/
+theorem sessOutsideKeeps {img : S.SImage} {hw : S.SHw} :
+    S.OutsideKeeps sessTrace img hw hw.confined := by
+  refine ⟨fun i s party a v hi => ?_, fun i s party a hi => ?_⟩
+  · by_cases hi0 : i = 0
+    · subst hi0
+      simp only [sessTrace, List.getElem?_cons_zero] at hi
+      cases hi
+    · by_cases hi1 : i = 1
+      · subst hi1
+        simp only [sessTrace, List.getElem?_cons_succ, List.getElem?_cons_zero] at hi
+        cases hi
+      · have hnone : sessTrace[i]? = none :=
+          List.getElem?_eq_none_iff.mpr (by
+            have hlen : sessTrace.length = 2 := rfl
+            rw [hlen]; omega)
+        rw [hnone] at hi
+        cases hi
+  · by_cases hi0 : i = 0
+    · subst hi0
+      simp only [sessTrace, List.getElem?_cons_zero] at hi
+      cases hi
+    · by_cases hi1 : i = 1
+      · subst hi1
+        simp only [sessTrace, List.getElem?_cons_succ, List.getElem?_cons_zero] at hi
+        cases hi
+      · have hnone : sessTrace[i]? = none :=
+          List.getElem?_eq_none_iff.mpr (by
+            have hlen : sessTrace.length = 2 := rfl
+            rw [hlen]; omega)
+        rw [hnone] at hi
+        cases hi
+
 /-- A system run of the session pair over the two-move traces, with no deliveries. -/
 theorem sessSysRun {M : CodeModel}
     (hfA : M.srules.forms p_sessA = [p_sessA]) (htA : M.srules.template p_sessA = sessTemplate)
@@ -309,8 +340,8 @@ theorem sessSysRun {M : CodeModel}
     ⟨fun k i => i, fun k i j _ hij _ => hij, fun l _ e _ i j _ hd _ => by cases hd⟩⟩
   · have hk2 : k < 2 := hk
     rcases (by omega : k = 0 ∨ k = 1) with rfl | rfl
-    · exact ⟨sessState2, sess_run hbuf hA0 hA1⟩
-    · exact ⟨sessState2, sess_run hbuf hB0 hB1⟩
+    · exact ⟨⟨sessState2, sess_run hbuf hA0 hA1⟩, sessOutsideKeeps⟩
+    · exact ⟨⟨sessState2, sess_run hbuf hB0 hB1⟩, sessOutsideKeeps⟩
   · simp only [sessPairTrace]
     have h2 : ¬ (k < 2) := by omega
     simp only [h2, ↓reduceIte, if_false]
@@ -319,6 +350,8 @@ theorem sessSysRun {M : CodeModel}
   · intro i i' j' v v' _ _ _ hd
     cases hd
   · intro j v hrec
+    rw [List.mem_singleton] at hl
+    subst hl
     simp only [sessSLink, S.SLink.ends, List.mem_cons, List.mem_singleton, List.not_mem_nil,
       or_false] at he
     rcases he with rfl | rfl
@@ -383,7 +416,7 @@ theorem sessWaitsGroupWitnessS {M : CodeModel} (hE : M.elaborate = elaborateText
       simp only [↓reduceIte, if_true]
     · show (M.simage p_sessB).decl.session 0 = _
       rw [sess_simage_decl_session, pSessB_sessionIf]
-      simp only [↓reduceIte, if_true]
+      simp only [↓reduceIte, if_true, Bool.not_false]
   have hcallers : S.CallersBelow (fun k => M.simage (sessPair.getD k "")) [sessSLink] := by
     intro l hl
     rw [List.mem_singleton] at hl
@@ -438,9 +471,10 @@ theorem sessWaitsGroupWitnessS {M : CodeModel} (hE : M.elaborate = elaborateText
   · intro p hp
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl
-    · refine ⟨by omega, (1, 0), List.mem_cons_of_mem _ (List.mem_singleton_self _),
+    · refine ⟨by show (0 : Nat) < 2; omega, (1, 0),
+        List.mem_cons_of_mem _ (List.mem_singleton_self _),
         sessWaitsOnS hfA htA hfB htB hbuf (Or.inl ⟨rfl, rfl⟩)⟩
-    · refine ⟨by omega, (0, 0), List.mem_cons_self,
+    · refine ⟨by show (1 : Nat) < 2; omega, (0, 0), List.mem_cons_self,
         sessWaitsOnS hfA htA hfB htB hbuf (Or.inr ⟨rfl, rfl⟩)⟩
 
 end Gabbro.Core.Goal.M1.Session
