@@ -361,5 +361,6 @@ public import Core.Trusted.Proofs.K3.A.ProbA
 public import Core.Trusted.Proofs.K3.A.ProbSecureA
 public import Core.Trusted.Proofs.K3.A.MidA
 public import Core.Trusted.Proofs.K3.S.MidS
+public import Core.Trusted.Proofs.K3.S.GoalSAssembly
 
 #check_core
