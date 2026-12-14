@@ -148,7 +148,8 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         have h1 := (List.getElem?_eq_some_iff.mp hi).1
         simp only [List.length_cons, List.length_nil] at h1
         omega
-      interval_cases i
+      have hi012 : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+      rcases hi012 with rfl | rfl | rfl
       · rw [htr0] at hi
         cases hi
       · rw [htr1] at hi
@@ -160,7 +161,8 @@ theorem ref232_28 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         have h1 := (List.getElem?_eq_some_iff.mp hi).1
         simp only [List.length_cons, List.length_nil] at h1
         omega
-      interval_cases i
+      have hi012 : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+      rcases hi012 with rfl | rfl | rfl
       · rw [htr0] at hi
         cases hi
         exact ⟨Or.inl houtside1, fun hconf => by rw [hhwconf] at hconf; cases hconf⟩
@@ -318,7 +320,8 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         have h1 := (List.getElem?_eq_some_iff.mp hi).1
         simp only [List.length_cons, List.length_nil] at h1
         omega
-      interval_cases i
+      have hi01 : i = 0 ∨ i = 1 := by omega
+      rcases hi01 with rfl | rfl
       · rw [htr0] at hi
         cases hi
         exact ⟨Or.inl houtside1, fun hconf => by
@@ -331,7 +334,8 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         have h1 := (List.getElem?_eq_some_iff.mp hi).1
         simp only [List.length_cons, List.length_nil] at h1
         omega
-      interval_cases i
+      have hi01 : i = 0 ∨ i = 1 := by omega
+      rcases hi01 with rfl | rfl
       · rw [htr0] at hi
         cases hi
       · rw [htr1] at hi
