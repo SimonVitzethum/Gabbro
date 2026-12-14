@@ -55,8 +55,12 @@ theorem r28_decls : DeclsWellFormed r28 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.protocol.injEq] <;>
-      first | omega | exact Iff.rfl | exact ⟨by omega, by omega⟩ |
-      (have h22 := pow64_ge_22; exact ⟨by omega, by omega, by omega⟩))
+      first | omega | exact Iff.rfl | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+          lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
+        exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+          lt_of_lt_of_le (by omega) pow64_ge_512,
+          by have h512 := pow64_ge_512; omega⟩ |
+        (have h512 := pow64_ge_512; omega))
 
 theorem r28_wellFormed : WellFormedText r28 := by
   refine wellFormedText_printTextOf r28_declPrintable r28_textOk r28_ne r28_decls ?_ ?_
@@ -283,8 +287,12 @@ theorem r29_decls : DeclsWellFormed r29 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.sends.injEq, DeclLine.asks.injEq] <;>
-      first | omega | exact Iff.rfl | exact ⟨by omega, by omega⟩ |
-      (have h22 := pow64_ge_22; exact ⟨by omega, by omega, by omega⟩))
+      first | omega | exact Iff.rfl | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+          lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
+        exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+          lt_of_lt_of_le (by omega) pow64_ge_512,
+          by have h512 := pow64_ge_512; omega⟩ |
+        (have h512 := pow64_ge_512; omega))
 
 theorem r29_wellFormed : WellFormedText r29 := by
   refine wellFormedText_printTextOf r29_declPrintable r29_textOk r29_ne r29_decls ?_ ?_

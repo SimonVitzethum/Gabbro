@@ -82,8 +82,12 @@ theorem r5_decls : DeclsWellFormed r5 := by
       List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and,
       and_false, false_and, reduceCtorEq, eq_self_iff_true,
       DeclLine.label.injEq] <;>
-      first | omega | exact Iff.rfl | exact ⟨by omega, by omega⟩ |
-      (have h22 := pow64_ge_22; exact ⟨by omega, by omega, by omega⟩))
+      first | omega | exact Iff.rfl | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+          lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
+        exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+          lt_of_lt_of_le (by omega) pow64_ge_512,
+          by have h512 := pow64_ge_512; omega⟩ |
+        (have h512 := pow64_ge_512; omega))
 
 theorem r5_wellFormed : WellFormedText r5 := by
   refine wellFormedText_printTextOf r5_declPrintable r5_textOk r5_ne r5_decls ?_ ?_

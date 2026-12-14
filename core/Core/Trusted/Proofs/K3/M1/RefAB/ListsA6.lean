@@ -85,8 +85,12 @@ theorem r13_decls : DeclsWellFormed r13 := by
       true_or,
       DeclLine.durable.injEq, DeclLine.recover.injEq] <;>
       first | omega | exact Iff.rfl | exact (by omega : (0 : Nat) < 2 ^ 64 ∧ 7 < 2 ^ 64) |
-      exact ⟨by omega, by omega⟩ |
-      (have h22 := pow64_ge_22; exact ⟨by omega, by omega, by omega⟩))
+      exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+          lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
+        exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+          lt_of_lt_of_le (by omega) pow64_ge_512,
+          by have h512 := pow64_ge_512; omega⟩ |
+        (have h512 := pow64_ge_512; omega))
 
 theorem r13_wellFormed : WellFormedText r13 := by
   refine wellFormedText_printTextOf r13_declPrintable r13_textOk r13_ne r13_decls ?_ ?_

@@ -62,8 +62,12 @@ theorem r24_decls : DeclsWellFormed r24 := by
     ((repeat intro) <;> simp_all only [r24D, r24S, List.mem_cons, List.mem_singleton,
       List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and, and_false, false_and,
       reduceCtorEq, eq_self_iff_true, DeclLine.label.injEq] <;>
-      first | omega | exact Iff.rfl | exact ⟨by omega, by omega⟩ |
-      (have h22 := pow64_ge_22; exact ⟨by omega, by omega, by omega⟩))
+      first | omega | exact Iff.rfl | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+          lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
+        exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+          lt_of_lt_of_le (by omega) pow64_ge_512,
+          by have h512 := pow64_ge_512; omega⟩ |
+        (have h512 := pow64_ge_512; omega))
 
 theorem r24_wellFormed : WellFormedText r24 := by
   refine wellFormedText_printTextOf r24_declPrintable r24_textOk r24_ne r24_decls ?_ ?_

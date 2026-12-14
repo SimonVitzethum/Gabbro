@@ -271,6 +271,11 @@ theorem not_allSteps_at {init : State} {steps : Run} {P : State → Step → Pro
   fun h => hbad (h k st hk)
 
 /-- Twenty-two is below `2 ^ 64` (the pow atom needs the bound for omega). -/
+/-- `512` is below `2 ^ 64`, for the bounded declaration goals over Domain literals. -/
+theorem pow64_ge_512 : 512 ≤ 2 ^ 64 := by
+  have h : (2 : Nat) ^ 9 ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)
+  omega
+
 theorem pow64_ge_22 : 22 ≤ 2 ^ 64 := by
   have h63 : (1 : Nat) ≤ 2 ^ 63 := Nat.one_le_pow 63 2 (by omega)
   have h64 : (2 : Nat) ^ 64 = 2 ^ 63 * 2 := pow_succ 2 63
