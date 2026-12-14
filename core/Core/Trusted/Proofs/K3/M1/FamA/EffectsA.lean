@@ -348,7 +348,6 @@ theorem f1_siteReached {M : CodeModel} {p : String} {K Ls : Nat}
     Trace.cons hstep (Trace.nil v), rfl, hdev 0, ?_⟩
   show M.siteOf p ((M.init p).ctl 0).pc = some 0
   rw [hsite, hpcinit, if_pos rfl]
-
 /-!
   The start of an event in a list execution (assignment K3-W1a, determinism): every
   happens-before edge of a list execution goes forward, so the start of an event is the
