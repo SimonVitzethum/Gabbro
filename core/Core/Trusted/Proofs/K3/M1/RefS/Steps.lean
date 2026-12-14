@@ -108,6 +108,7 @@ theorem rText_scontract {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds
     M.scontract (rText ds) = S.genericContract := by
   have hos0 : osOfText (rText ds) = 0 := rText_osOfText hds hos
   have hdur0 : durableOfText (rText ds) = none := by
+    show durableOfText (printTextOf ds [p0Send]) = none
     rw [durableOfText_printTextOf hds rText_textOk (rText_ne ds)]
     have key : ∀ ds : List DeclLine, (∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n) →
         ds.foldl (fun o d => match d with | .durable b n => some (b, n) | _ => o) none = none := by
@@ -116,13 +117,11 @@ theorem rText_scontract {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds
       | nil => intro _; rfl
       | cons d ds ih =>
         intro hh
-        have hdinit : (match d with | .durable b n => some (b, n)
-            | _ => (none : Option (Nat × Nat))) = none := by
-          cases d with
-          | durable b n => exact absurd rfl (hh d List.mem_cons_self b n)
-          | _ => rfl
-        simp only [List.foldl_cons, hdinit]
-        exact ih (fun x hx => hh x (List.mem_cons_of_mem d hx))
+        cases d with
+        | durable b n => exact absurd rfl (hh _ List.mem_cons_self b n)
+        | _ =>
+          simp only [List.foldl_cons]
+          exact ih (fun x hx => hh x (List.mem_cons_of_mem _ hx))
     exact key ds hdur
   simp only [CodeModel.scontract, hos0, hdur0, S.osCatalogue, Option.getD_some]
   rfl
