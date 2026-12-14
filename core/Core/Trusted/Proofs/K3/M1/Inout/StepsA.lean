@@ -62,7 +62,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         allowed_emit_inout (base := base) (u := u) ?_⟩
       · rw [hregA0]
         exact inoutRefInv_tick (inoutRefInv_ask href
-          ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ _
+          ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
       · refine Or.inr (Or.inl ?_)
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 1
         rw [haj.1, hpc]
@@ -100,7 +100,13 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · exact htakenLe
       · exact hmsgMem
       · intro hbad
-        rcases hbad with hbad | hbad <;> omega
+        rcases hbad with hbad | hbad
+        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3 at hbad
+          rw [haj.1, hpc] at hbad
+          omega
+        · change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4 at hbad
+          rw [haj.1, hpc] at hbad
+          omega
       · simp only [hregA0, visibleTo, Instr.readsArrival]
       · refine Or.inl ⟨h.dur (.ask 0) (u.uarch (h.timingCell (u.ref.dom 0)))
           (ctlView (u.ctl 0) (.ask 0)), h.timingCell (u.ref.dom 0),
@@ -108,8 +114,8 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code txt)).next) (.ask 0)), ?_, hpc⟩
         simp only [hregA0, visibleTo, Instr.readsArrival]
     · cases hexec
-      have href2 : InoutRefInv (Step.apply u.ref (.tick 0 _ _)) :=
-        inoutRefInv_tick href _ _ _
+      have href2 : InoutRefInv (Step.apply u.ref (.tick 0 _ true)) :=
+        inoutRefInv_tick href _ _ true
       have hnew : ∀ m, newestReceived u.ref 0
           (((u.ctl 0).atJoin (M.code txt)).reg 0) = some m →
           m.qid = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64 ∧ (0, m) ∈ u.ref.received := by
@@ -191,8 +197,8 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · refine Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩)
         simp only [visibleTo, Instr.readsArrival]
     · cases hexec
-      have href2 : InoutRefInv (Step.apply u.ref (.tick 0 _ _)) :=
-        inoutRefInv_tick href _ _ _
+      have href2 : InoutRefInv (Step.apply u.ref (.tick 0 _ false)) :=
+        inoutRefInv_tick href _ _ false
       have hlab2 : joinLabel (joinLabel
           ((((u.ctl 0).atJoin (M.code txt)).msg 1).elim 0 Msg.label)
           (((u.ctl 0).atJoin (M.code txt)).msgLab 1))
@@ -274,11 +280,11 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         simp only [visibleTo, Instr.readsArrival]
     · cases hexec
       have href2 : InoutRefInv (Step.apply (Step.apply u.ref
-          (.send 0 ⟨0, 0, (u.ctl 0).reg 2⟩ 0 false none)) (.tick 0 _ _)) := by
+          (.send 0 ⟨0, 0, (u.ctl 0).reg 2⟩ 0 false none)) (.tick 0 _ false)) := by
         have hsend : Step.apply u.ref (.send 0 ⟨0, 0, (u.ctl 0).reg 2⟩ 0 false none) =
             u.ref := rfl
         rw [hsend]
-        exact inoutRefInv_tick href _ _ _
+        exact inoutRefInv_tick href _ _ false
       have hreg2eq : (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload :=
         hsendCorr (Or.inl hpc)
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
@@ -331,8 +337,8 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         simp only [hregA0, hlabA0, hlabA2, hrelA2, hctlLabA, Bool.false_and, authMsg,
           ↓reduceIte, joinLabel_zero_zero, hregA 2, visibleTo, Instr.readsArrival]
     · cases hexec
-      have href2 : InoutRefInv (Step.apply u.ref (.tick 0 _ _)) :=
-        inoutRefInv_tick href _ _ _
+      have href2 : InoutRefInv (Step.apply u.ref (.tick 0 _ false)) :=
+        inoutRefInv_tick href _ _ false
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩)))),
         allowed_emit_inout (base := base) (u := u) ?_⟩
@@ -373,18 +379,15 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
           exact hb.1, by
           show (Step.apply u.ref (.recv 0 m)).asked = []
           exact hb.2.1, hb.2.2.1, hb.2.2.2.1, hb.2.2.2.2⟩
-      · intro _
-        exact haftInv (by omega)
+      · intro hle
+        exact haftInv hle
       · have hlen : (Step.apply u.ref (.recv 0 m)).received.length =
             u.ref.received.length + 1 := by
           simp only [Step.apply, List.length_append, List.length_cons, List.length_nil]
+        show (u.ctl 0).taken 1 ≤ (Step.apply u.ref (.recv 0 m)).received.length
         omega
       · intro m' hm'
-        have hmem : (0, m') ∈ u.ref.received ++ [(0, m)] := hmsgMem m' hm'
-        simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hmem
-        rcases hmem with hmem | rfl
-        · exact List.mem_append_left _ hmem
-        · exact List.mem_append_right _ List.mem_cons_self
+        exact List.mem_append_left _ (hmsgMem m' hm')
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))))
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))))
     · have href2 : InoutRefInv (Step.apply u.ref .crash) := inoutRefInv_crash href
@@ -410,6 +413,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · intro _
         exact ⟨rfl, rfl, rfl, rfl, rfl⟩
       · intro hle
+        change base + 1 ≤ (Ctl.init (M.code txt) 0).pc at hle
         have hpcv : (Ctl.init (M.code txt) 0).pc = base := by
           simp only [Ctl.init, F.entryEq 0]
         omega
@@ -421,7 +425,11 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · intro hbad
         have hpcv : (Ctl.init (M.code txt) 0).pc = base := by
           simp only [Ctl.init, F.entryEq 0]
-        rcases hbad with hbad | hbad <;> omega
+        rcases hbad with hbad | hbad
+        · change (Ctl.init (M.code txt) 0).pc = base + 3 at hbad
+          omega
+        · change (Ctl.init (M.code txt) 0).pc = base + 4 at hbad
+          omega
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
     · have href2 : InoutRefInv (Step.apply u.ref (.writeBack l)) :=
         inoutRefInv_writeBack href l
