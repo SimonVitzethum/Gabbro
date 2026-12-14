@@ -395,4 +395,17 @@ theorem k3m1_nv228_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hmem := h0 ([1], [0]) hreach
   exact absurd hmem (by simp only [List.mem_singleton]; omega)
 
+theorem probeP28 : ∀ ch ts, DeclLine.protocol ch ts ∈ r28D →
+    ch < 2 ^ 64 ∧ ∀ t ∈ ts, t.1 < 2 ^ 64 ∧ t.2.1 < 2 ^ 64 ∧ t.2.2 < 2 ^ 64 := by
+  intro ch ts h
+  simp_all only [r28D, r28S, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+    or_false, false_or, exists_false, and_true, true_and, and_false, false_and,
+    reduceCtorEq, eq_self_iff_true, or_true, true_or, DeclLine.protocol.injEq]
+  refine ⟨?_, ?_⟩
+  · omega
+  · intro t ht
+    simp_all only [domain_eq_nat, List.mem_singleton, List.mem_cons,
+      List.not_mem_nil, or_false]
+    omega
+
 end Gabbro.Core.Goal.M1.RefAB
