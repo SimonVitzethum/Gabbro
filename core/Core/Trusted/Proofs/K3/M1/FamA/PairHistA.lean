@@ -297,4 +297,211 @@ theorem f1_pairHistProb_lowObs {M : CodeModel} {p : String} {K Ls ℓ : Nat}
   simp only [CodeModel.lowObs]
   exact Prod.ext hobs.1 (Prod.ext hshared.symm (Prod.ext henabled hobs.2))
 
+/-- The literal forms of the read events of the F1 family. -/
+def F1EvForm2' (decl : Decl) (Ls : Nat) (ev : Ev) : Prop :=
+  ev = .send 0 ⟨0, Ls, 0⟩ 0 false none ∨ (∃ d, ev = .tick 0 d false) ∨
+  (∃ cell w, ev = .touch 0 cell w) ∨
+  (∃ m, ev = .recv 0 (AB.toMessage m) ∧ m.label = decl.qlabel m.qid ∧
+    m.payload < 2 ^ 64) ∨
+  ev = .crash ∨ (∃ l, ev = .writeBack l) ∨
+  (∃ pc n cell w sc ds, ev = .spec 0 pc n cell w sc ds) ∨ (∃ cell w, ev = .noise cell w)
+
+/-- The send/tick pattern of a read event list, by segment phase: a crash resets the
+    phase, a send is forced at phase `0`, a tick at phases `1` and `2`, every other
+    event leaves the phase unchanged. -/
+def f1EvsPat : Nat → List Ev → Prop
+  | _, [] => True
+  | p, e :: l => match e with
+    | .crash => f1EvsPat 0 l
+    | .send _ _ _ _ _ => p = 0 ∧ f1EvsPat 1 l
+    | .tick _ _ _ => (p = 1 ∧ f1EvsPat 2 l) ∨ (p = 2 ∧ f1EvsPat 0 l)
+    | _ => f1EvsPat p l
+
+/-- Along a trace of the F1 family the emitted steps are allowed, the read events have
+    the literal forms, and the send/tick pattern holds with the phase of the address
+    context `0` stands at. -/
+theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
+    (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false) (hf : h.faults = false)
+    (σ0 : State) :
+    ∀ {u : CSys} {tr : List (Option CEv × CSys)}, F1Inv decl K u →
+      Trace (CStep code decl h) u tr →
+      (∀ st ∈ emitted CEv.emit (tr.map Prod.fst), F1Allowed decl Ls st) ∧
+      (∀ e ∈ AB.readRun σ0 [] (emitted CEv.emit (tr.map Prod.fst)), F1EvForm2' decl Ls e) ∧
+      f1EvsPat (if (u.ctl 0).pc = K then 0 else 2)
+        (AB.readRun σ0 [] (emitted CEv.emit (tr.map Prod.fst))) := by
+  intro u tr hu htr
+  induction htr generalizing u with
+  | nil s =>
+    refine ⟨?_, ?_, ?_⟩
+    · intro st hst
+      simp only [emitted, List.map_nil, List.flatMap_nil, List.not_mem_nil] at hst
+    · intro e he
+      simp only [emitted, List.map_nil, List.flatMap_nil, AB.readRun, List.not_mem_nil] at he
+    · exact True.intro
+  | cons hs htr ih =>
+    rename_i s0 w0 e0 tr0
+    obtain ⟨hinvw, hevform, hemit⟩ :=
+      cstep_f1_class hF.cases hF.entry hF.outside hc hu hs
+    obtain ⟨ihallow, ihforms, ihpat⟩ := ih hinvw
+    have hemith : ∀ st ∈ emitted CEv.emit ((e0, w0) :: tr0).map Prod.fst,
+        F1Allowed decl Ls st := by
+      intro st hst
+      simp only [List.map_cons, emitted, List.flatMap_cons, List.mem_append] at hst
+      rcases hst with hst | hst
+      · exact hemit st hst
+      · exact ihallow st hst
+    have hevseq : AB.readRun σ0 [] (emitted CEv.emit ((e0, w0) :: tr0).map Prod.fst) =
+        (CEv.emit e0).map f1ReadEv ++ AB.readRun σ0 [] (emitted CEv.emit (tr0.map Prod.fst)) := by
+      have hcons : emitted CEv.emit ((e0, w0) :: tr0).map Prod.fst =
+          CEv.emit e0 ++ emitted CEv.emit (tr0.map Prod.fst) := rfl
+      rw [hcons, f1_readRun_map hemith σ0 [], f1_readRun_map ihallow σ0 []]
+      simp only [List.map_append, List.nil_append]
+    have hformstail : ∀ e ∈ AB.readRun σ0 [] (emitted CEv.emit (tr0.map Prod.fst)),
+        F1EvForm2' decl Ls e := ihforms
+    rcases hevform with (⟨d, cell, w, rfl, hpcu⟩ | ⟨d, cell, w, rfl, hpcu⟩ |
+      ⟨m, rfl, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, vv, rfl, -, hftrue⟩ |
+      ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
+    · -- send act
+      have hpcw : (w0.ctl 0).pc = K + 1 := by
+        cases hs with
+        | act _ _ _ _ _ hexec =>
+          cases hexec
+          obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2 0 0
+          have haj := ctl_atJoin_fields hctl0 code
+          simp only [upd, ↓reduceIte]
+          show ((s0.ctl 0).atJoin code).pc + 1 = K + 1
+          rw [haj.1, hpcu]
+      rw [hpcw] at ihpat
+      simp only [show ¬ (K + 1 = K) by omega, ↓reduceIte, ite_false] at ihpat
+      have hhead : (CEv.emit (some (.act 0 (some (.send 0 ⟨0, Ls, 0⟩ 0 false none)) true d cell w
+          false))).map f1ReadEv =
+          [.send 0 ⟨0, Ls, 0⟩ 0 false none, .tick 0 d false, .touch 0 cell w] := rfl
+      refine ⟨hemith, ?_, ?_⟩
+      · intro e he
+        rw [hevseq, hhead] at he
+        simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | rfl | he
+        · exact Or.inl rfl
+        · exact Or.inr (Or.inl ⟨d, rfl⟩)
+        · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
+        · exact hformstail e he
+      · rw [hevseq, hhead, if_pos hpcu]
+        simp only [f1EvsPat]
+        exact ⟨rfl, Or.inl ⟨rfl, ihpat⟩⟩
+    · -- jump act
+      have hpcw : (w0.ctl 0).pc = K := by
+        cases hs with
+        | act _ _ _ _ _ hexec =>
+          cases hexec
+          simp only [upd, ↓reduceIte]
+      rw [hpcw] at ihpat
+      simp only [↓reduceIte] at ihpat
+      have hhead : (CEv.emit (some (.act 0 none false d cell w false))).map f1ReadEv =
+          [.tick 0 d false, .touch 0 cell w] := rfl
+      refine ⟨hemith, ?_, ?_⟩
+      · intro e he
+        rw [hevseq, hhead] at he
+        simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at he
+        rcases he with rfl | rfl | he
+        · exact Or.inr (Or.inl ⟨d, rfl⟩)
+        · exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
+        · exact hformstail e he
+      · rw [hevseq, hhead, if_neg (show ¬ ((s0.ctl 0).pc = K) by rw [hpcu]; omega)]
+        simp only [f1EvsPat]
+        exact Or.inr ⟨rfl, ihpat⟩
+    · -- receive
+      have hpcw : (w0.ctl 0).pc = (s0.ctl 0).pc := by
+        cases hs with
+        | env _ _ => rfl
+      rw [hpcw] at ihpat
+      have hhead : (CEv.emit (some (.env (.recv 0 m)))).map f1ReadEv =
+          [.recv 0 (AB.toMessage m)] := rfl
+      refine ⟨hemith, ?_, ?_⟩
+      · intro e he
+        rw [hevseq, hhead] at he
+        simp only [List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          or_false] at he
+        rcases he with rfl | he
+        · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
+        · exact hformstail e he
+      · rw [hevseq, hhead]
+        simp only [f1EvsPat]
+        exact ihpat
+    · -- crash
+      have hpcw : (w0.ctl 0).pc = K := by
+        cases hs with
+        | env _ _ =>
+          show (Ctl.init code 0).pc = K
+          simp only [Ctl.init, hF.entry]
+      rw [hpcw] at ihpat
+      simp only [↓reduceIte] at ihpat
+      have hhead : (CEv.emit (some (.env .crash))).map f1ReadEv = [.crash] := rfl
+      refine ⟨hemith, ?_, ?_⟩
+      · intro e he
+        rw [hevseq, hhead] at he
+        simp only [List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          or_false] at he
+        rcases he with rfl | he
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+        · exact hformstail e he
+      · rw [hevseq, hhead]
+        simp only [f1EvsPat]
+        exact ihpat
+    · -- write-back
+      have hpcw : (w0.ctl 0).pc = (s0.ctl 0).pc := by
+        cases hs with
+        | env _ _ => rfl
+      rw [hpcw] at ihpat
+      have hhead : (CEv.emit (some (.env (.writeBack l)))).map f1ReadEv = [.writeBack l] := rfl
+      refine ⟨hemith, ?_, ?_⟩
+      · intro e he
+        rw [hevseq, hhead] at he
+        simp only [List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          or_false] at he
+        rcases he with rfl | he
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
+        · exact hformstail e he
+      · rw [hevseq, hhead]
+        simp only [f1EvsPat]
+        exact ihpat
+    · -- memory fault: only on faulting hardware
+      have hcontra : (false : Bool) = true := hf.symm.trans hftrue
+      cases hcontra
+    · -- transient run
+      have hpcw : (w0.ctl 0).pc = (s0.ctl 0).pc := by
+        cases hs with
+        | spec _ _ _ _ _ _ _ => rfl
+      rw [hpcw] at ihpat
+      have hhead : (CEv.emit (some (.spec 0 pc n cell w sc ds))).map f1ReadEv =
+          [.spec 0 pc n cell w sc ds] := rfl
+      refine ⟨hemith, ?_, ?_⟩
+      · intro e he
+        rw [hevseq, hhead] at he
+        simp only [List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          or_false] at he
+        rcases he with rfl | he
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+            ⟨pc, n, cell, w, sc, ds, rfl⟩))))))
+        · exact hformstail e he
+      · rw [hevseq, hhead]
+        simp only [f1EvsPat]
+        exact ihpat
+    · -- noise
+      have hpcw : (w0.ctl 0).pc = (s0.ctl 0).pc := by
+        cases hs with
+        | noise _ _ => rfl
+      rw [hpcw] at ihpat
+      have hhead : (CEv.emit (some (.noise cell w))).map f1ReadEv = [.noise cell w] := rfl
+      refine ⟨hemith, ?_, ?_⟩
+      · intro e he
+        rw [hevseq, hhead] at he
+        simp only [List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+          or_false] at he
+        rcases he with rfl | he
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨cell, w, rfl⟩))))))
+        · exact hformstail e he
+      · rw [hevseq, hhead]
+        simp only [f1EvsPat]
+        exact ihpat
+
 end Gabbro.Core.Goal.M1.FamA
