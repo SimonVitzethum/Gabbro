@@ -18,8 +18,8 @@ open Gabbro.Core.Axiomatic
 
 /-- A trace and its mate: paired states at every step, steps of machine A on both sides,
     and every event in the mate trace the `φ`-image of the original event. -/
-inductive F1PairTrace (ψ φ : Msg → Msg) (code : Code) (decl : Decl) (h : Hw) (K : Nat)
-    (u v : CSys) : List (Option CEv × CSys) → List (Option CEv × CSys) → Prop where
+inductive F1PairTrace (ψ φ : Msg → Msg) (code : Code) (decl : Decl) (h : Hw) (K : Nat) :
+    CSys → CSys → List (Option CEv × CSys) → List (Option CEv × CSys) → Prop where
   | nil (hp : F1Pair ψ decl K u v) : F1PairTrace ψ φ code decl h K u v [] []
   | cons {e e' : Option CEv} {w w' : CSys} {tr tr' : List (Option CEv × CSys)}
       (hp : F1Pair ψ decl K u v)
@@ -118,4 +118,260 @@ theorem f1_emit_corr_elem {code : Code} {decl : Decl} {K Ls : Nat} {φ : Msg →
     ⟨l, rfl⟩ | ⟨l, v, rfl, -, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
     simp only [F1ZeroEvOpt, F1ZeroEv, CEv.emit, f1ZeroStep, Option.map_some, Option.toList_some,
       Option.toList_none, List.map_append, List.map_cons, List.map_nil, List.append_nil]
+/-- The emitted steps of a paired trace are the mapped emitted steps of the original. -/
+theorem f1_emitted_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls : Nat}
+    (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false)
+    {u v : CSys} {tr tr' : List (Option CEv × CSys)}
+    (hp : F1PairTrace ψ φ code decl h K u v tr tr') :
+    emitted CEv.emit tr' = (emitted CEv.emit tr).map (f1ZeroStep φ) := by
+  induction hp with
+  | nil => rfl
+  | cons hp0 hs _ he _ _ ih =>
+    rename_i e1 e1' w1 w1' tr1 tr1'
+    have hform : @F1EvForm decl K Ls h _ e1 :=
+      (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
+    have hemit := f1_emit_corr_elem (φ := φ) hform
+    simp only [emitted, List.flatMap_cons, he, hemit, ih, List.map_append]
 
+/-- Two read events correspond when the second is the first with a receipt payload mapped
+    by `φ`, or they are equal and not a receipt. -/
+def F1EvCorr (φ : Msg → Msg) (ev ev' : Ev) : Prop :=
+  (∃ c m, ev = .recv c (toMessage m) ∧ ev' = .recv c (toMessage (φ m))) ∨
+  (ev' = ev ∧ ∀ c (m : Msg), ev ≠ .recv c (toMessage m))
+
+/-- Reading a step and its mate (receipt payload mapped by `φ`) gives corresponding
+    events: allowed steps read independently of the state and of the events read so far. -/
+theorem f1_readStep_corr {φ : Msg → Msg} {Ls : Nat} {decl : Decl} {r r' : Step}
+    (hr : F1Allowed decl Ls r) (hcorr : F1StepCorr φ r r') (σ σ' : State) (evs evs' : List Ev) :
+    F1EvCorr φ (AB.readStep σ evs r) (AB.readStep σ' evs' r') := by
+  rcases hr with hr | ⟨l, vv, rfl, -⟩
+  · rcases hr with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, hp⟩ | rfl | ⟨l, rfl⟩ |
+      ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩
+    · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
+      · cases h1
+      · subst h2
+        refine Or.inr ⟨rfl, ?_⟩
+        intro c m hcontra
+        simp only [AB.readStep] at hcontra
+        cases hcontra
+    · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
+      · cases h1
+      · subst h2
+        refine Or.inr ⟨rfl, ?_⟩
+        intro c m hcontra
+        simp only [AB.readStep] at hcontra
+        cases hcontra
+    · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
+      · cases h1
+      · subst h2
+        refine Or.inr ⟨rfl, ?_⟩
+        intro c m hcontra
+        simp only [AB.readStep] at hcontra
+        cases hcontra
+    · rcases hcorr with ⟨c0, m0, h1, h2⟩ | ⟨h2, hnot⟩
+      · simp only [Step.recv.injEq] at h1 h2
+        obtain ⟨rfl, rfl⟩ := h1
+        subst h2
+        exact Or.inl ⟨0, m, rfl, rfl⟩
+      · exact (hnot 0 m rfl).elim
+    · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
+      · cases h1
+      · subst h2
+        refine Or.inr ⟨rfl, ?_⟩
+        intro c m hcontra
+        simp only [AB.readStep] at hcontra
+        cases hcontra
+    · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
+      · cases h1
+      · subst h2
+        refine Or.inr ⟨rfl, ?_⟩
+        intro c m hcontra
+        simp only [AB.readStep] at hcontra
+        cases hcontra
+    · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
+      · cases h1
+      · subst h2
+        refine Or.inr ⟨rfl, ?_⟩
+        intro c m hcontra
+        simp only [AB.readStep] at hcontra
+        cases hcontra
+    · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
+      · cases h1
+      · subst h2
+        refine Or.inr ⟨rfl, ?_⟩
+        intro c m hcontra
+        simp only [AB.readStep] at hcontra
+        cases hcontra
+  · rcases hcorr with ⟨c, m, h1, -⟩ | ⟨h2, -⟩
+    · cases h1
+    · subst h2
+      refine Or.inr ⟨rfl, ?_⟩
+      intro c m hcontra
+      simp only [AB.readStep] at hcontra
+      cases hcontra
+
+/-- Lists of events correspond pointwise. -/
+inductive F1EvCorrList (φ : Msg → Msg) : List Ev → List Ev → Prop where
+  | nil : F1EvCorrList φ [] []
+  | cons {a a' : Ev} {l l' : List Ev} (h : F1EvCorr φ a a') (t : F1EvCorrList φ l l') :
+      F1EvCorrList φ (a :: l) (a' :: l')
+
+/-- Correspondence of event lists appends. -/
+theorem F1EvCorrList.append {φ : Msg → Msg} {l1 l1' l2 l2' : List Ev}
+    (h1 : F1EvCorrList φ l1 l1') (h2 : F1EvCorrList φ l2 l2') :
+    F1EvCorrList φ (l1 ++ l2) (l1' ++ l2') := by
+  induction h1 with
+  | nil => exact h2
+  | cons h _ ih => exact F1EvCorrList.cons h (ih h2)
+
+/-- Corresponding event lists have the same length. -/
+theorem F1EvCorrList.length_eq {φ : Msg → Msg} {l l' : List Ev}
+    (h : F1EvCorrList φ l l') : l.length = l'.length := by
+  induction h with
+  | nil => rfl
+  | cons _ _ ih => simp only [List.length_cons, ih]
+
+/-- Corresponding events at an index correspond. -/
+theorem F1EvCorrList.getElem_corr {φ : Msg → Msg} {l l' : List Ev}
+    (h : F1EvCorrList φ l l') :
+    ∀ (i : Nat) {a : Ev}, l[i]? = some a → ∃ a', l'[i]? = some a' ∧ F1EvCorr φ a a' := by
+  induction h with
+  | nil =>
+    intro i a hi
+    simp only [List.getElem?_nil] at hi
+    cases hi
+  | cons hhead _ ih =>
+    intro i a hi
+    cases i with
+    | zero =>
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hi
+      subst hi
+      exact ⟨_, rfl, hhead⟩
+    | succ j =>
+      simp only [List.getElem?_cons_succ] at hi ⊢
+      exact ih j hi
+
+/-- Reading a run appends after the events already read, for allowed steps (whose reading
+    does not depend on the events read so far). -/
+theorem f1_readRun_append {Ls : Nat} {decl : Decl} :
+    ∀ {rs : Run} (hallow : ∀ r ∈ rs, F1Allowed decl Ls r) (σ : State) (evs : List Ev)
+      (rs2 : Run),
+      AB.readRun σ evs (rs ++ rs2) =
+        AB.readRun (σ.after rs) (evs ++ AB.readRun σ [] rs) rs2 := by
+  have hindep : ∀ (σ σ' : State) (evs evs' : List Ev) {r : Step},
+      F1Allowed decl Ls r → AB.readStep σ evs r = AB.readStep σ' evs' r := by
+    intro σ σ' evs evs' r hr
+    rcases hr with hNF | ⟨l, vv, rfl, -⟩
+    · rcases hNF with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> simp only [AB.readStep]
+    · simp only [AB.readStep]
+  have happ : ∀ {rs : Run} (hallow : ∀ r ∈ rs, F1Allowed decl Ls r) (σ : State)
+      (evs ds : List Ev), AB.readRun σ (evs ++ ds) rs = evs ++ AB.readRun σ ds rs := by
+    intro rs hallow σ evs ds
+    induction rs generalizing σ ds with
+    | nil => simp only [AB.readRun, List.append_nil]
+    | cons r rs ih =>
+      have hr : F1Allowed decl Ls r := hallow r List.mem_cons_self
+      have htail : ∀ r' ∈ rs, F1Allowed decl Ls r' :=
+        fun r' hr' => hallow r' (List.mem_cons_of_mem _ hr')
+      have h1 : AB.readRun σ (evs ++ ds) (r :: rs) =
+          AB.readRun (r.apply σ) ((evs ++ ds) ++ [AB.readStep σ (evs ++ ds) r]) rs := rfl
+      rw [h1, hindep σ σ (evs ++ ds) ds hr]
+      have h2 : (evs ++ ds) ++ [AB.readStep σ ds r] = evs ++ (ds ++ [AB.readStep σ ds r]) :=
+        List.append_assoc _ _ _
+      rw [h2, ih htail]
+      rfl
+  intro rs hallow σ evs rs2
+  induction rs generalizing σ evs with
+  | nil => simp only [State.after, List.foldl_nil, AB.readRun, List.append_nil]
+  | cons r rs ih =>
+    have hr : F1Allowed decl Ls r := hallow r List.mem_cons_self
+    have htail : ∀ r' ∈ rs, F1Allowed decl Ls r' :=
+      fun r' hr' => hallow r' (List.mem_cons_of_mem _ hr')
+    have h1 : AB.readRun σ evs ((r :: rs) ++ rs2) =
+        AB.readRun (r.apply σ) (evs ++ [AB.readStep σ evs r]) (rs ++ rs2) := rfl
+    rw [h1, ih htail]
+    have h2 : AB.readRun σ [] (r :: rs) =
+        AB.readRun (r.apply σ) [AB.readStep σ [] r] rs := rfl
+    rw [h2]
+    have h3 : (evs ++ [AB.readStep σ evs r]) ++ AB.readRun (r.apply σ) [] rs =
+        evs ++ AB.readRun (r.apply σ) [AB.readStep σ [] r] rs := by
+      rw [happ htail (r.apply σ)]
+      congr 1
+      rw [List.append_assoc, hindep σ σ evs [] hr]
+    rw [h3]
+    rfl
+
+/-- Reading a run and its mapped run gives corresponding events. -/
+theorem f1_readRun_corr_list {Ls : Nat} {decl : Decl} {φ : Msg → Msg} :
+    ∀ {rs : Run} (hallow : ∀ r ∈ rs, F1Allowed decl Ls r) (σ σ' : State) (evs evs' : List Ev),
+      F1EvCorrList φ evs evs' →
+      F1EvCorrList φ (AB.readRun σ evs rs) (AB.readRun σ' evs' (rs.map (f1ZeroStep φ))) := by
+  intro rs hallow σ σ' evs evs' hcorr
+  induction rs generalizing σ σ' evs evs' with
+  | nil => exact hcorr
+  | cons r rs ih =>
+    have hr : F1Allowed decl Ls r := hallow r List.mem_cons_self
+    have htail : ∀ r' ∈ rs, F1Allowed decl Ls r' :=
+      fun r' hr' => hallow r' (List.mem_cons_of_mem _ hr')
+    have hstep : F1EvCorr φ (AB.readStep σ evs r)
+        (AB.readStep σ' evs' (f1ZeroStep φ r)) :=
+      f1_readStep_corr hr (f1StepCorr_zeroStep r) σ σ' evs evs'
+    exact ih htail _ _ _ _ (F1EvCorrList.append hcorr (F1EvCorrList.cons hstep F1EvCorrList.nil))
+
+/-- Reading paired traces gives corresponding events. -/
+theorem f1_readRun_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls : Nat}
+    (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false)
+    (hφlabel : ∀ m, (φ m).label = m.label) (hφqid : ∀ m, (φ m).qid = m.qid)
+    (hφpay : ∀ m, m.payload < 2 ^ 64 → (φ m).payload < 2 ^ 64)
+    {u v : CSys} {tr tr' : List (Option CEv × CSys)}
+    (hp : F1PairTrace ψ φ code decl h K u v tr tr') :
+    ∀ (σ σ' : State) (evs evs' : List Ev), F1EvCorrList φ evs evs' →
+      F1EvCorrList φ (AB.readRun σ evs (emitted CEv.emit tr))
+        (AB.readRun σ' evs' (emitted CEv.emit tr')) := by
+  induction hp with
+  | nil hp0 =>
+    intro σ σ' evs evs' hcorr
+    exact hcorr
+  | cons hp0 hs _ he _ _ ih =>
+    rename_i e1 e1' w1 w1' tr1 tr1'
+    intro σ σ' evs evs' hcorr
+    have hform : @F1EvForm decl K Ls h _ e1 :=
+      (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
+    have hallowE : ∀ r ∈ CEv.emit e1, F1Allowed decl Ls r :=
+      fun r hr => f1_allowed_emit hform r hr
+    have hemit : CEv.emit e1' = (CEv.emit e1).map (f1ZeroStep φ) := by
+      rw [he]
+      exact f1_emit_corr_elem hform
+    have hallowE' : ∀ r ∈ CEv.emit e1', F1Allowed decl Ls r := by
+      intro r hr
+      rw [hemit] at hr
+      simp only [List.mem_map] at hr
+      obtain ⟨s, hs1, rfl⟩ := hr
+      have hsallow := hallowE s hs1
+      rcases hsallow with hNF | ⟨l, vv, rfl, hv⟩
+      · rcases hNF with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, hp2⟩ | rfl |
+          ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩
+        · exact Or.inl (Or.inl rfl)
+        · exact Or.inl (Or.inr (Or.inl ⟨d, rd, rfl⟩))
+        · exact Or.inl (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
+        · refine Or.inl (Or.inr (Or.inr (Or.inr (Or.inl ⟨φ m, ?_, ?_⟩))))
+          · rw [hφlabel, hφqid]
+            exact hl
+          · exact hφpay m hp2
+        · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
+        · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))
+        · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+            ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
+        · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            ⟨cell, w, rfl⟩)))))))
+      · exact Or.inr ⟨l, vv, rfl, hv⟩
+    simp only [emitted, List.flatMap_cons]
+    rw [f1_readRun_append hallowE, f1_readRun_append hallowE']
+    apply ih
+    apply F1EvCorrList.append hcorr
+    have h1 := f1_readRun_corr_list hallowE σ σ' [] [] F1EvCorrList.nil
+    rwa [ ← hemit] at h1
+
+
+end Gabbro.Core.Goal.M1.FamA
