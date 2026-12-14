@@ -1,0 +1,205 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.DeclOf
+public import Core.Trusted.Proofs.K3.M1.StmtOk
+public import Core.Trusted.Proofs.K3.TextCode
+public import Core.Trusted.Proofs.Platform.Hardware
+public import Core.Trusted.Goal.StatementNonVacuous
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.RefAB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  Common ground for the list refuters (NV:228/230): a hardware choice satisfying the
+  catalogue rows the refuter texts select, the code facts of a printed header/body text
+  under a model pinned to the trusted elaboration, and two small utilities (function
+  update at and away from its point, the branch-label join at zero).
+-/
+
+/-- Function update at its own point. -/
+theorem updAtSelf {α β : Type} [DecidableEq α] (f : α → β) (a : α) (b : β) :
+    upd f a b a = b := by
+  simp only [upd, ↓reduceIte]
+
+/-- Function update away from its point. -/
+theorem updAtOther {α β : Type} [DecidableEq α] (f : α → β) {a x : α} (b : β) (h : x ≠ a) :
+    upd f a b x = f x := by
+  simp only [upd, h, ↓reduceIte]
+
+/-- Joining a zero label changes nothing. -/
+theorem joinLabel_zero_right (a : Nat) : joinLabel a 0 = a := by
+  simp only [joinLabel, Nat.or_zero]
+
+/-- Joining a zero label on the left changes nothing. -/
+theorem joinLabel_zero_left (a : Nat) : joinLabel 0 a = a := by
+  simp only [joinLabel, Nat.zero_or]
+
+/-- A hardware choice whose platform duties hold, fault-free, with constant duration and
+    touch, satisfying rows `3, 5, 7, 10, 12, 15, 16`. -/
+theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFaults = false ∧
+    h.crashes = false ∧ h.blindHost = false ∧ h.pageWords = 512 ∧ h.specWindow = 0 ∧
+    h.storeBypass = false ∧ h.bufferSampling = false ∧ h.specBarrier = true ∧
+    h.specFollowsCode = true ∧ h.dur = (fun _ _ _ => 1) ∧ h.touch = (fun _ _ _ _ => 0) ∧
+    h.wall = (fun tl => tl.foldl (fun acc p => acc + p.2) 0) ∧
+    h.timingCell = (fun _ => 0) ∧ h.confined = (fun _ => true) ∧ h.mca = false ∧
+    ∀ i ∈ ([3, 5, 7, 10, 12, 15, 16] : List Nat), (catalogue i).holds h := by
+  obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
+  set h : Hw := { h0 with pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
+      wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, storeBypass := false,
+      bufferSampling := false, specBarrier := true, specFollowsCode := true,
+      cpuFaults := false, faults := false, crashes := false, dmaCoherent := true,
+      iommuFlushOnRevoke := true, persistAtomic8 := true, blindHost := false,
+      specWindow := 0, timingCell := fun _ => 0, confined := fun _ => true,
+      mca := false } with hhdef
+  refine ⟨h, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    rfl, ?_⟩
+  · refine ⟨hh0, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
+    intro tl x
+    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
+    rw [List.foldl_append]
+    exact Nat.le_refl _
+  · intro i hi
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact rfl
+    · refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl,
+        fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => rfl, rfl⟩
+    · exact rfl
+    · exact rfl
+    · exact rfl
+    · exact rfl
+    · exact ⟨rfl, by show (512 : Nat) ≠ 0; omega, rfl⟩
+
+/-- Overwriting the fault, crash, atomicity, confinement and blind-host fields of a
+    hardware choice keeps its platform duties. -/
+theorem platformOk_with {h : Hw} (hp : h.PlatformOk) (f cf cr mc bh : Bool)
+    (conf : Ctx → Bool) :
+    ({ h with faults := f, cpuFaults := cf, crashes := cr, mca := mc, blindHost := bh,
+      confined := conf }).PlatformOk := by
+  obtain ⟨hc, hpage, hdur, hwall0, hwall, hdma, hflush, hpersist⟩ := hp
+  exact ⟨hc, hpage, hdur, hwall0, hwall, hdma, hflush, hpersist⟩
+
+/-- The blind host of the default contract (host `0`, the generic contract) is false. -/
+theorem blind_osZero :
+    ((S.osCatalogue 0).map fun c => c.io.blind).getD false = false := rfl
+
+/-- Selected rows holding, platform duties and a matching blind host give `rowsHold`. -/
+theorem rowsHold_of {M : CodeModel} {p : String} {h : Hw}
+    (hrows : ∀ i ∈ M.rowsOf p, (catalogue i).holds h) (hplat : h.PlatformOk)
+    (hblind : h.blindHost =
+      ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false) :
+    M.rowsHold p h :=
+  ⟨hrows, hplat, hblind⟩
+
+/-- Every catalogue row selected by the trusted rows of a printed text without a host
+    line, on the reference hardware under any model pinned to the trusted elaboration,
+    holds whenever the rows the text itself selects hold: the extra rows a code shape
+    adds (`5, 10, 12, 15` for keyed shapes, `5, 15` for a comparison) and the standing
+    rows `7` and `3` are among the reference hardware's rows. -/
+theorem rowsOf_mem_cases {M : CodeModel} (hE : M.elaborate = elaborateText)
+    {ds : List DeclLine} {ss : List Stmt}
+    (hds : ∀ d ∈ ds, DeclPrintable d) (hss : ∀ s ∈ ss, StmtTextOk s)
+    (hne : ds.length + ss.length ≠ 0) {h : Hw}
+    (hholds : ∀ i ∈ ([3, 5, 7, 10, 12, 15, 16] : List Nat), (catalogue i).holds h)
+    (hrow : ∀ i ∈ rowsOfText (printTextOf ds ss), (catalogue i).holds h)
+    {i : Nat} (hi : i ∈ M.rowsOf (printTextOf ds ss)) :
+    (catalogue i).holds h := by
+  simp only [CodeModel.rowsOf, List.mem_append] at hi
+  rcases hi with h | h | h | h | h | h
+  · exact hrow i h
+  · split at h
+    · simp only [List.mem_cons, List.mem_singleton, or_false] at h
+      rcases h with rfl | rfl | rfl | rfl
+      · exact hholds 5 (List.mem_cons_of_mem _ (List.mem_cons_self _ _))
+      · exact hholds 10 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self _ _)))
+      · exact hholds 12 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_self _ _))))
+      · exact hholds 15 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self _ _)))))
+    · cases h
+  · split at h
+    · simp only [List.mem_cons, List.mem_singleton, or_false] at h
+      rcases h with rfl | rfl
+      · exact hholds 5 (List.mem_cons_of_mem _ (List.mem_cons_self _ _))
+      · exact hholds 15 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self _ _)))))
+    · cases h
+  · split at h
+    · simp only [List.mem_cons, List.mem_singleton, or_false] at h
+      rcases h with rfl | rfl
+      · exact hholds 5 (List.mem_cons_of_mem _ (List.mem_cons_self _ _))
+      · exact hholds 15 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+          (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self _ _)))))
+    · cases h
+  · simp only [List.mem_singleton] at h
+    subst h
+    exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self _ _)))
+  · split at h
+    · simp only [List.mem_singleton] at h
+      subst h
+      exact hholds 3 (List.mem_cons_self _ _)
+    · cases h
+
+/-- The code of a printed text under a pinned model, with no declared devices, is its
+    elaboration. -/
+theorem code_eq_elaborate {M : CodeModel} (hE : M.elaborate = elaborateText)
+    {ds : List DeclLine} {ss : List Stmt}
+    (hdev : devicesOfText (printTextOf ds ss) = []) :
+    M.code (printTextOf ds ss) = elaborateText (printTextOf ds ss) := by
+  simp only [CodeModel.code, hE, hdev, Gabbro.Core.LibAB.withDevices]
+
+/-- No instruction of a printed header/body text stands at or past its last line. -/
+theorem elaborateText_instr_none_ge {ds : List DeclLine} {ss : List Stmt}
+    (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ds.length + ss.length ≠ 0) {pc : Nat}
+    (hpc : ds.length + ss.length ≤ pc) :
+    (elaborateText (printTextOf ds ss)).instr pc = none := by
+  have hnone : (List.range (ds.length + ss.length))[pc]? = none :=
+    List.getElem?_eq_none_iff.mpr (by simp only [List.length_range]; exact hpc)
+  simp only [elaborateText, placed_printTextOf hss hne, List.getElem?_map, hnone,
+    Option.map_none, Option.bind_none]
+
+/-- Every instruction of a printed header/body text is the elaboration of one of its
+    body forms, at that form's line. -/
+theorem elaborateText_instr_cases {ds : List DeclLine} {ss : List Stmt}
+    (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ds.length + ss.length ≠ 0) {pc : Nat}
+    {i : Instr} (hi : (elaborateText (printTextOf ds ss)).instr pc = some i) :
+    ∃ j s, j < ss.length ∧ pc = ds.length + j ∧ ss[j]? = some s ∧
+      i = elaborateStmt (namedRegs (printTextOf ds ss)) s := by
+  by_cases hhead : pc < ds.length
+  · rw [elaborateText_printTextOf_instr_header hss hne hhead] at hi
+    cases hi
+  · by_cases hge : ds.length + ss.length ≤ pc
+    · rw [elaborateText_instr_none_ge hss hne hge] at hi
+      cases hi
+    · have hj : pc - ds.length < ss.length := by omega
+      have hs : ss[pc - ds.length]? = some (ss[pc - ds.length]'hj) :=
+        List.getElem?_eq_getElem hj
+      refine ⟨pc - ds.length, ss[pc - ds.length]'hj, hj, by omega, hs, ?_⟩
+      have h := elaborateText_printTextOf_instr hss hne hs
+      rw [show ds.length + (pc - ds.length) = pc by omega] at h
+      rw [h] at hi
+      exact Option.some.inj hi
+
+/-- The placed program of a printed header/body text has one fragment a line. -/
+theorem placed_length_printTextOf {ds : List DeclLine} {ss : List Stmt}
+    (hss : ∀ s ∈ ss, StmtTextOk s) (hne : ds.length + ss.length ≠ 0) :
+    (placed (printTextOf ds ss)).length = ds.length + ss.length := by
+  rw [placed_printTextOf hss hne, List.length_map, List.length_range]
+
+/-- Elaborating a numeral operand is the numeral itself, whatever the register names. -/
+theorem elaborateOperand_num (names : List (List Char)) (n : Nat) :
+    elaborateOperand names (.num n) = n := rfl
+
+/-- The elaboration of a form whose operands are all numerals, constructor by
+    constructor (the simp set the refuter bodies use). -/
+theorem not_allSteps_at {init : State} {steps : Run} {P : State → Step → Prop}
+    {k : Nat} {st : Step} (hk : steps[k]? = some st)
+    (hbad : ¬ P (init.after (steps.take k)) st) :
+    ¬ AllSteps init steps P :=
+  fun h => hbad (h k st hk)
+
+end Gabbro.Core.Goal.M1.RefAB

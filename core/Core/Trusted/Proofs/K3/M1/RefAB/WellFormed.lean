@@ -1,0 +1,371 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.RefAB.Common
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.RefAB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  Well-formedness of a printed header/body text, from conditions over its header list
+  and body list: the declarations are well formed, jump and branch targets land on body
+  lines or at the end, entries land on body lines, and no body line reads as a
+  declaration.
+-/
+
+/-- No printed body line reads as a declaration line. -/
+theorem declareLine_printStmt {s : Stmt} (hs : StmtTextOk s) :
+    declareLine (joinWords (printStmt s)) = false := by
+  cases s <;> simp only [declareLine, wordsOf_printStmt hs, printStmt] <;> rfl
+
+/-- The declarations of a printed header/body text are well formed, given the
+    declaration conditions over the header list itself and the body lines not declaring. -/
+theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
+    (hds : ∀ d ∈ ds, DeclPrintable d) (hss : ∀ s ∈ ss, StmtTextOk s)
+    (hne : ds.length + ss.length ≠ 0)
+    (h2 : ∀ dv c ps, DeclLine.device dv c ps ∈ ds → c ≠ 0 ∧
+      (deviceAsks dv = true → ps ≠ []) ∧ (∀ k, DeclLine.outside c k ∉ ds) ∧
+      ∀ l, DeclLine.entry c l ∉ ds)
+    (h3 : ∀ dv₁ c₁ ps₁ dv₂ c₂ ps₂, DeclLine.device dv₁ c₁ ps₁ ∈ ds →
+      DeclLine.device dv₂ c₂ ps₂ ∈ ds → (dv₁ ≠ dv₂ ∨ c₁ ≠ c₂) →
+      deviceAsks dv₁ = true → deviceAsks dv₂ = true →
+      deviceQuestionsDisjoint ps₁ ps₂)
+    (h4 : ∀ dv c ps, DeclLine.device dv c ps ∈ ds →
+      (dv = .monitor ∨ dv = .rme ∨ dv = .worldGuard ∨ dv = .tdx) →
+      (paramsOf ps).secureDom ≠ (paramsOf ps).normalDom)
+    (h5 : ∀ dv c ps, DeclLine.device dv c ps ∈ ds →
+      ps[1]? ≠ some 0 ∧ ps[6]? ≠ some 0 ∧ ps[7]? ≠ some 0 ∧ ps[10]? ≠ some 0)
+    (h6 : ∀ b, DeclLine.deviceBase b ∈ ds → b ≠ 0)
+    (h7 : ∀ c₁ l c₂, DeclLine.entry c₁ l ∈ ds → DeclLine.entry c₂ l ∈ ds → c₁ = c₂)
+    (h8 : ∀ k, DeclLine.outside 0 k ∉ ds)
+    (h9 : ∀ c n p r, DeclLine.ends c n p r ∈ ds → 0 < n ∧ 0 < r ∧ 0 < p ∧ p ≤ r)
+    (h10 : ∀ q p r, DeclLine.privacy q p r ∈ ds → 0 < r ∧ r ≤ p)
+    (h11 : ∀ q p r k, DeclLine.guess q p r k ∈ ds → 0 < r ∧ p < r ∧ 0 < k)
+    (h12 : ∀ d n, DeclLine.share d n ∈ ds → 0 < n)
+    (h13 : ∀ as, DeclLine.recover as ∈ ds →
+      ∃ b n, DeclLine.durable b n ∈ ds ∧ 0 < n ∧ ∀ a ∈ as, a.inRegion b n)
+    (h14 : ∀ q ws, DeclLine.random q ws ∈ ds → 0 < ws.sum ∧ ws.length ≤ 2 ^ 64)
+    (h15 : ∀ q p r g, DeclLine.guess q p r g ∈ ds →
+      ∃ ws, DeclLine.random q ws ∈ ds)
+    (h16 : ∀ q p r ws, DeclLine.privacy q p r ∈ ds → DeclLine.random q ws ∉ ds)
+    (h17 : ∀ c l k, DeclLine.entry c l ∈ ds → DeclLine.outside c k ∉ ds)
+    (h18 : ∀ c l, DeclLine.entry c l ∈ ds →
+      ds.length ≤ l ∧ l < ds.length + ss.length)
+    (h19 : ∀ n, DeclLine.constTime n ∈ ds → 0 < n ∧ n < 2 ^ 64)
+    (h20 : ∀ i, DeclLine.row i ∈ ds → i < 2 ^ 64 ∧
+      ((i % 16 = 4 ∨ i % 16 = 6) → 0 < i / 16))
+    (h21 : ∀ n i, DeclLine.constTime n ∈ ds → DeclLine.row i ∈ ds →
+      (i % 16 = 6 → i / 16 = n) ∧ (i % 16 = 4 → n ≤ i / 16))
+    (h22 : ∀ i j, DeclLine.row i ∈ ds → DeclLine.row j ∈ ds →
+      (i % 16 = 6 → j % 16 = 6 → i / 16 = j / 16) ∧
+      (i % 16 = 6 → j % 16 = 4 → i / 16 ≤ j / 16))
+    (h23 : ∀ c n, DeclLine.budget c n ∈ ds → c < 2 ^ 64 ∧ n < 2 ^ 64)
+    (h24 : ∀ d n, DeclLine.memLimit d n ∈ ds → d < 2 ^ 64 ∧ n < 2 ^ 64)
+    (h25 : ∀ l n, DeclLine.holdLimit l n ∈ ds → l < 2 ^ 64 ∧ n < 2 ^ 64)
+    (h26 : ∀ c n, DeclLine.outside c n ∈ ds → c < 2 ^ 64 ∧ n < 2 ^ 64)
+    (h27 : ∀ c d, DeclLine.domain c d ∈ ds → c < 2 ^ 64 ∧ d < 2 ^ 64)
+    (h28 : ∀ c ch, DeclLine.release c ch ∈ ds → c < 2 ^ 64 ∧ ch < 2 ^ 64)
+    (h29 : ∀ d n, DeclLine.level d n ∈ ds → d < 2 ^ 64 ∧ n < 2 ^ 64)
+    (h30 : ∀ q ws, DeclLine.random q ws ∈ ds → q < 2 ^ 64 ∧ ∀ w ∈ ws, w < 2 ^ 64)
+    (h31 : ∀ c n p r, DeclLine.ends c n p r ∈ ds → c < 2 ^ 64 ∧ n < 2 ^ 64 ∧ r < 2 ^ 64)
+    (h32 : ∀ c, DeclLine.terminates c ∈ ds → c < 2 ^ 64)
+    (h33 : ∀ c b, DeclLine.expected c b ∈ ds → c < 2 ^ 64 ∧ b < 2 ^ 64)
+    (h34 : ∀ q p r, DeclLine.privacy q p r ∈ ds → q < 2 ^ 64 ∧ p < 2 ^ 64 ∧ r < 2 ^ 64)
+    (h35 : ∀ q p r k, DeclLine.guess q p r k ∈ ds →
+      q < 2 ^ 64 ∧ r < 2 ^ 64 ∧ k < 2 ^ 64)
+    (h36 : ∀ ch ts, DeclLine.protocol ch ts ∈ ds → ch < 2 ^ 64 ∧
+      ∀ t ∈ ts, t.1 < 2 ^ 64 ∧ t.2.1 < 2 ^ 64 ∧ t.2.2 < 2 ^ 64)
+    (h37 : ∀ d n, DeclLine.share d n ∈ ds → d < 2 ^ 64 ∧ n < 2 ^ 64)
+    (h38 : ∀ dv c ps, DeclLine.device dv c ps ∈ ds →
+      c < 2 ^ 64 ∧ ∀ x ∈ ps, x < 2 ^ 64)
+    (h39 : ∀ b, DeclLine.deviceBase b ∈ ds → b < 2 ^ 64)
+    (h40 : ∀ ch q side ts, DeclLine.session ch q side ts ∈ ds → ch < 2 ^ 64 ∧ q < 2 ^ 64 ∧
+      ∀ t ∈ ts, t.1 < 2 ^ 64 ∧ t.2.2.1 < 2 ^ 64 ∧ t.2.2.2 < 2 ^ 64)
+    (h41 : ∀ c cs, DeclLine.sends c cs ∈ ds → c < 2 ^ 64 ∧ ∀ ch ∈ cs, ch < 2 ^ 64)
+    (h42 : ∀ c qs, DeclLine.asks c qs ∈ ds → c < 2 ^ 64 ∧ ∀ q ∈ qs, q < 2 ^ 64)
+    (h43 : ∀ k pt, DeclLine.faults k pt ∈ ds →
+      k < 2 ^ 64 ∧ ∀ o, pt = some o → o < 2 ^ 64)
+    (h44 : ∀ n, DeclLine.os n ∈ ds → n < 2 ^ 64)
+    (h45 : ∀ q n, DeclLine.label q n ∈ ds → q < 2 ^ 64 ∧ n < 2 ^ 64)
+    (h46 : ∀ b n, DeclLine.durable b n ∈ ds → b < 2 ^ 64 ∧ n < 2 ^ 64 ∧ b + n ≤ 2 ^ 64)
+    (h47 : ∀ as, DeclLine.recover as ∈ ds → ∀ a ∈ as, match a with
+      | .eq l n => l < 2 ^ 64 ∧ n < 2 ^ 64
+      | .ne l n => l < 2 ^ 64 ∧ n < 2 ^ 64
+      | .le l l' => l < 2 ^ 64 ∧ l' < 2 ^ 64)
+    (h48 : ∀ c l, DeclLine.entry c l ∈ ds → c < 2 ^ 64 ∧ l < 2 ^ 64)
+    (h49 : ∀ d e, DeclLine.switch d e ∈ ds → d < 2 ^ 64 ∧ e < 2 ^ 64)
+    (h50 : (ds.filterMap DeclLine.key).Nodup)
+    (h51 : ∀ q p r c k, (DeclLine.privacy q p r ∈ ds ∨
+        ∃ g, DeclLine.guess q p r g ∈ ds) → DeclLine.outside c k ∈ ds →
+      ¬ Flows (labelOfText (printTextOf ds ss) q) k)
+    (h52 : ∀ q p r, (DeclLine.privacy q p r ∈ ds ∨
+        ∃ g, DeclLine.guess q p r g ∈ ds) →
+      ¬ Flows (labelOfText (printTextOf ds ss) q) 0)
+    (h53 : ∀ c, (∃ cs, DeclLine.sends c cs ∈ ds) ↔ ∃ qs, DeclLine.asks c qs ∈ ds)
+    (h54 : ∀ s ∈ ss, declareLine (joinWords (printStmt s)) = false) :
+    DeclsWellFormed (printTextOf ds ss) := by
+  have hof : declsOf (printTextOf ds ss) = ds.map some :=
+    declsOf_printTextOf hds hss hne
+  have hmem : ∀ {d : DeclLine}, some d ∈ declsOf (printTextOf ds ss) → d ∈ ds := by
+    intro d hd
+    rw [hof] at hd
+    obtain ⟨d', hd', hdd⟩ := List.mem_map.mp hd
+    rw [Option.some.injEq] at hdd
+    exact hdd ▸ hd'
+  have hmem' : ∀ {d : DeclLine}, d ∈ ds → some d ∈ declsOf (printTextOf ds ss) := by
+    intro d hd
+    rw [hof]
+    exact List.mem_map.mpr ⟨d, hd, rfl⟩
+  refine ⟨fun d hd => by
+      rw [hof] at hd
+      obtain ⟨d', -, rfl⟩ := List.mem_map.mp hd
+      rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro dv c ps h
+    exact h2 dv c ps (hmem h)
+  · intro dv₁ c₁ ps₁ dv₂ c₂ ps₂ h₁ h₂ hne h₁asks h₂asks
+    exact h3 dv₁ c₁ ps₁ dv₂ c₂ ps₂ (hmem h₁) (hmem h₂) hne h₁asks h₂asks
+  · intro dv c ps h hdv
+    exact h4 dv c ps (hmem h) hdv
+  · intro dv c ps h
+    exact h5 dv c ps (hmem h)
+  · intro b h
+    exact h6 b (hmem h)
+  · intro c₁ l c₂ h₁ h₂
+    exact h7 c₁ l c₂ (hmem h₁) (hmem h₂)
+  · intro k h
+    exact h8 k (fun hd => h (hmem' hd))
+  · intro c n p r h
+    exact h9 c n p r (hmem h)
+  · intro q p r h
+    exact h10 q p r (hmem h)
+  · intro q p r k h
+    exact h11 q p r k (hmem h)
+  · intro d n h
+    exact h12 d n (hmem h)
+  · intro as h
+    obtain ⟨b, n, hb, hn, hin⟩ := h13 as (hmem h)
+    exact ⟨b, n, hmem' hb, hn, hin⟩
+  · intro q ws h
+    exact h14 q ws (hmem h)
+  · intro q p r g h
+    obtain ⟨ws, hws⟩ := h15 q p r g (hmem h)
+    exact ⟨ws, hmem' hws⟩
+  · intro q p r ws h hcontra
+    exact h16 q p r ws (hmem h) (hmem hcontra)
+  · intro c l k h hcontra
+    exact h17 c l k (hmem h) (hmem hcontra)
+  · intro c l h
+    have hlen := h18 c l (hmem h)
+    have hhl : headerLen (printTextOf ds ss) = ds.length :=
+      headerLen_printTextOf hss hne
+    have htot : (rawLines (printTextOf ds ss)).length = ds.length + ss.length := by
+      rw [rawLines_printTextOf hss hne, List.length_append, List.length_map,
+        List.length_map]
+    constructor
+    · exact hhl ▸ hlen.1
+    · exact htot ▸ hlen.2
+  · intro n h
+    exact h19 n (hmem h)
+  · intro i h
+    exact h20 i (hmem h)
+  · intro n i h₁ h₂
+    exact h21 n i (hmem h₁) (hmem h₂)
+  · intro i j h₁ h₂
+    exact h22 i j (hmem h₁) (hmem h₂)
+  · intro c n h
+    exact h23 c n (hmem h)
+  · intro d n h
+    exact h24 d n (hmem h)
+  · intro l n h
+    exact h25 l n (hmem h)
+  · intro c n h
+    exact h26 c n (hmem h)
+  · intro c d h
+    exact h27 c d (hmem h)
+  · intro c ch h
+    exact h28 c ch (hmem h)
+  · intro d n h
+    exact h29 d n (hmem h)
+  · intro q ws h
+    exact h30 q ws (hmem h)
+  · intro c n p r h
+    exact h31 c n p r (hmem h)
+  · intro c h
+    exact h32 c (hmem h)
+  · intro c b h
+    exact h33 c b (hmem h)
+  · intro q p r h
+    exact h34 q p r (hmem h)
+  · intro q p r k h
+    exact h35 q p r k (hmem h)
+  · intro ch ts h
+    exact h36 ch ts (hmem h)
+  · intro d n h
+    exact h37 d n (hmem h)
+  · intro dv c ps h
+    exact h38 dv c ps (hmem h)
+  · intro b h
+    exact h39 b (hmem h)
+  · intro ch q side ts h
+    exact h40 ch q side ts (hmem h)
+  · intro c cs h
+    exact h41 c cs (hmem h)
+  · intro c qs h
+    exact h42 c qs (hmem h)
+  · intro k pt h
+    exact h43 k pt (hmem h)
+  · intro n h
+    exact h44 n (hmem h)
+  · intro q n h
+    exact h45 q n (hmem h)
+  · intro b n h
+    exact h46 b n (hmem h)
+  · intro as h
+    exact h47 as (hmem h)
+  · intro c l h
+    exact h48 c l (hmem h)
+  · intro d e h
+    exact h49 d e (hmem h)
+  · rw [declLines_printTextOf hds hss hne]
+    exact h50
+  · intro q p r c k hpriv hout
+    have hpriv' : DeclLine.privacy q p r ∈ ds ∨ ∃ g, DeclLine.guess q p r g ∈ ds := by
+      rcases hpriv with h | ⟨g, hg⟩
+      · exact Or.inl (hmem h)
+      · exact Or.inr ⟨g, hmem hg⟩
+    exact h51 q p r c k hpriv' (hmem hout)
+  · intro q p r hpriv
+    have hpriv' : DeclLine.privacy q p r ∈ ds ∨ ∃ g, DeclLine.guess q p r g ∈ ds := by
+      rcases hpriv with h | ⟨g, hg⟩
+      · exact Or.inl (hmem h)
+      · exact Or.inr ⟨g, hmem hg⟩
+    exact h52 q p r hpriv'
+  · intro c
+    constructor
+    · rintro ⟨cs, hcs⟩
+      obtain ⟨qs, hqs⟩ := (h53 c).mp ⟨cs, hmem hcs⟩
+      exact ⟨qs, hmem' hqs⟩
+    · rintro ⟨qs, hqs⟩
+      obtain ⟨cs, hcs⟩ := (h53 c).mpr ⟨qs, hmem hqs⟩
+      exact ⟨cs, hmem' hcs⟩
+  · intro line hl
+    rw [splitLines_printTextOf hss hne, dropWhile_printTextOf_lines hss] at hl
+    obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hl
+    exact Or.inl (h54 s hs)
+
+/-- A printed header/body text is well formed when its declarations are, its jump and
+    branch targets land on body lines or at its end, and its entries land on body lines. -/
+theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
+    (hds : ∀ d ∈ ds, DeclPrintable d) (hss : ∀ s ∈ ss, StmtTextOk s)
+    (hne : ds.length + ss.length ≠ 0)
+    (hdecls : DeclsWellFormed (printTextOf ds ss))
+    (htargets : ∀ t, (∃ s ∈ ss, s = .jump t ∨ ∃ r, s = .branch r t) →
+      (ds.length ≤ t ∧ t < ds.length + ss.length) ∨ t = ds.length + ss.length)
+    (hentries : ∀ c l, DeclLine.entry c l ∈ ds →
+      ds.length ≤ l ∧ l < ds.length + ss.length) :
+    WellFormedText (printTextOf ds ss) := by
+  have hstrip : (stripText? 0 (printTextOf ds ss).toList).isSome = true := by
+    apply stripText?_zero_isSome
+    have hlist : (printTextOf ds ss).toList =
+        joinLines ((ds.map fun d => joinWords (printDeclWords d)) ++
+          (ss.map fun s => joinWords (printStmt s))) := String.toList_ofList
+    rw [hlist]
+    exact no_bad_chars_joinLines_printTextOf hss
+  have haddr : ∀ l, addrOfText (printTextOf ds ss) l = l :=
+    addrOfText_printTextOf hss hne
+  have hadrin : ∀ n, addrIn ((lineForms (printTextOf ds ss)).map
+      (LineForm.size (namedRegs (printTextOf ds ss))
+        (tempBase (printTextOf ds ss)))) n = n :=
+    addrIn_ones (lineFormSizes_printTextOf_ones hss hne)
+  have hplacedlen : (placed (printTextOf ds ss)).length = ds.length + ss.length :=
+    placed_length_printTextOf hss hne
+  have hreads : ∀ i f, (lineForms (printTextOf ds ss))[i]? = some f →
+      i < headerLen (printTextOf ds ss) ∨
+        lineReads (printTextOf ds ss) (lineForms (printTextOf ds ss))
+          ((lineForms (printTextOf ds ss)).map
+            (LineForm.size (namedRegs (printTextOf ds ss))
+              (tempBase (printTextOf ds ss)))) i f = true := by
+    intro i f hi
+    rw [lineForms_printTextOf hss hne, headerLen_printTextOf hss hne] at hi ⊢
+    by_cases hhead : i < ds.length
+    · exact Or.inl hhead
+    · have hi2 : i - ds.length < ss.length := by
+        have hlen := (List.getElem?_eq_some_iff.mp hi).1
+        simp only [List.length_append, List.length_map] at hlen
+        omega
+      have hi3 : ((ds.map fun _ => LineForm.bad) ++ (ss.map LineForm.atom))[i]? =
+          some (.atom (ss[i - ds.length]?.getD .stop)) := by
+        rw [List.getElem?_append_right (by simp only [List.length_map]; omega),
+          List.getElem?_map]
+        simp only [List.length_map, List.getElem?_eq_getElem hi2, Option.map_some,
+          Option.getD_some]
+      rw [hi3] at hi
+      have hf : f = .atom (ss[i - ds.length]?.getD .stop) := Option.some.inj hi
+      subst hf
+      have hmem : (ss[i - ds.length]?.getD .stop) ∈ ss := by
+        rw [List.getElem?_eq_getElem hi2]
+        simp only [Option.getD_some]
+        exact List.getElem_mem ..
+      refine Or.inr ?_
+      cases hs : (ss[i - ds.length]?.getD .stop) with
+      | jump t =>
+        have htgt := htargets t ⟨_, hmem, Or.inl hs⟩
+        simp only [lineReads, hadrin]
+        rcases htgt with ⟨hlo, hhi⟩ | hend
+        · refine Or.inl ?_
+          have hj : t - ds.length < ss.length := by omega
+          have hs' : ss[t - ds.length]? = some (ss[t - ds.length]'hj) :=
+            List.getElem?_eq_getElem hj
+          obtain ⟨s', hs'⟩ := ⟨ss[t - ds.length]'hj, hs'⟩
+          have hinstr := elaborateText_printTextOf_instr hss hne hs'
+          rw [show ds.length + (t - ds.length) = t by omega] at hinstr
+          simp only [elaborateText] at hinstr
+          rw [hinstr]
+          rfl
+        · exact Or.inr (by rw [hend, hplacedlen])
+      | branch r t =>
+        have htgt := htargets t ⟨_, hmem, Or.inr ⟨r, hs⟩⟩
+        simp only [lineReads, hadrin]
+        rcases htgt with ⟨hlo, hhi⟩ | hend
+        · refine Or.inl ?_
+          have hj : t - ds.length < ss.length := by omega
+          have hs' : ss[t - ds.length]? = some (ss[t - ds.length]'hj) :=
+            List.getElem?_eq_getElem hj
+          obtain ⟨s', hs'⟩ := ⟨ss[t - ds.length]'hj, hs'⟩
+          have hinstr := elaborateText_printTextOf_instr hss hne hs'
+          rw [show ds.length + (t - ds.length) = t by omega] at hinstr
+          simp only [elaborateText] at hinstr
+          rw [hinstr]
+          rfl
+        · exact Or.inr (by rw [hend, hplacedlen])
+      | _ => rfl
+  refine ⟨hstrip, hdecls, hreads, ?_⟩
+  intro c l hl
+  rw [entriesOfText_printTextOf hds hss hne] at hl
+  have hmem : DeclLine.entry c l ∈ ds := by
+    have h := List.mem_filterMap.mp hl
+    obtain ⟨d, hd, hdd⟩ := h
+    cases d with
+    | entry c' l' =>
+      simp only [Option.some.injEq] at hdd
+      obtain ⟨rfl, rfl⟩ := hdd
+      exact hd
+    | _ => simp only [] at hdd; cases hdd
+  obtain ⟨hlo, hhi⟩ := hentries c l hmem
+  have hj : l - ds.length < ss.length := by omega
+  have hs' : ss[l - ds.length]? = some (ss[l - ds.length]'hj) :=
+    List.getElem?_eq_getElem hj
+  obtain ⟨s', hs'⟩ := ⟨ss[l - ds.length]'hj, hs'⟩
+  have hinstr := elaborateText_printTextOf_instr hss hne hs'
+  rw [show ds.length + (l - ds.length) = l by omega] at hinstr
+  simp only [elaborateText] at hinstr
+  refine Or.inl ?_
+  rw [haddr, hinstr]
+  rfl
+
+end Gabbro.Core.Goal.M1.RefAB
