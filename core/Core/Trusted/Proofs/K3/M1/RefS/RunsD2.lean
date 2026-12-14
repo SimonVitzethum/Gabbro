@@ -211,12 +211,6 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     show S.word (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩)) = 1
     rw [hread]
     exact Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)
-  have ht6regs : t6.reg .rdi = 0 ∧ t6.reg .rsi = 0 ∧ t6.reg .rdx = 0 ∧ t6.reg .r8 = 0 ∧
-      t6.reg .r10 = 0 ∧ t6.reg .r9 = 0 := by
-    have ht6eq2 : s6.threads 0 = some t6 := ht6
-    simp only [hs6def, S.callState, hstopS, hrngS, hspawnS, ↓reduceIte, Option.some.injEq] at ht6eq2
-    cases ht6eq2
-    exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
   have hstep6 := step_movRI (os := S.genericOs) (hw := hw) ht6 ht6facts.2.1 ht6facts.2.2.1 (by
     rw [ht6facts.1]
     exact hcode5) (by omega)
