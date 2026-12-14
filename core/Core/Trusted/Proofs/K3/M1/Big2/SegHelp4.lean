@@ -13,9 +13,9 @@ open Gabbro.Core.Goal
   Preservation helpers for the later segments of `p_big` (assignment K3-W3, step 2): the
   invariant after one instruction step, for every step shape the remaining segments emit.
   Each lemma is general in the emitted step (`st`) and in the control shape: the caller
-  supplies the phase bundle at the new state and the facts the step's own effect needs
-  (its label, its address order); the remaining fields carry through by the definitions
-  of `Step.apply` on those steps.
+  supplies the phase bundle at the new state, the fields of the reference state the step
+  leaves unchanged, and the facts the step's own effect needs; the remaining fields
+  carry through by the definitions of `Step.apply` on those steps.
 -/
 
 /-- The other contexts keep program counter `3` after a control update at context `0`. -/
@@ -24,12 +24,21 @@ theorem pcRange_other {u : CSys} {X : Ctl} (hu : PBigInv u) {c : Ctx} (hc : c �
   rw [updAtOther _ _ hc]
   exact hu.pcRange.2.2 c hc
 
-/-- Preservation by an instruction whose reference step leaves every field the invariant
-    reads unchanged and whose control is the joined control advanced by one (`fence`,
-    `send`, `require`, `assert`, `erase`, `persist`, `protect`, `grant`, `share`, a
-    `store`): the phase bundle at the new state is supplied by the caller. -/
+/-- Preservation by an instruction whose reference step leaves the cells, started,
+    start domain, durable region, receipt list and the three key lists unchanged and
+    whose control is the joined control advanced by one (`fence`, `send`, `require`,
+    `assert`, `erase`, `persist`, `protect`, `grant`, `share`, a `store`): the phase
+    bundle at the new state is supplied by the caller. -/
 theorem inv_nextStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {d w : Nat}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
+    (hfcells : (Step.apply u.ref st).cells = u.ref.cells)
+    (hfstarted : (Step.apply u.ref st).started = u.ref.started)
+    (hfstartDom : (Step.apply u.ref st).startDom = u.ref.startDom)
+    (hfdur : (Step.apply u.ref st).durRegion = u.ref.durRegion)
+    (hfnonces : (Step.apply u.ref st).noncesSeen = u.ref.noncesSeen)
+    (hfkeysU : (Step.apply u.ref st).keysUsed = u.ref.keysUsed)
+    (hfkeysO : (Step.apply u.ref st).keysOnce = u.ref.keysOnce)
+    (hfreceived : (Step.apply u.ref st).received = u.ref.received)
     (hpcge : (u.ctl 0).pc ≤ (l0.next).pc)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref st) (.tick c d rd),
       upd u.ctl c (l0.next), upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
@@ -40,18 +49,71 @@ theorem inv_nextStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
-  refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
-    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_⟩
-  · intro c'
+  have hcellsT : ∀ b cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells b = some cell →
+      u.ref.cells b = some cell := by
+    intro b cell hb
+    have hb' : (Step.apply u.ref st).cells b = some cell := hb
+    rwa [hfcells] at hb'
+  have hstartedT : ∀ c', (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).started c' =
+      decide (c' = 0) := by
+    intro c'
+    show (Step.apply u.ref st).started c' = decide (c' = 0)
+    rw [hfstarted]
     exact hu.started c'
+  have hstartDomT : ∀ c', (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).startDom c' = 0 := by
+    intro c'
+    show (Step.apply u.ref st).startDom c' = 0
+    rw [hfstartDom]
+    exact hu.startDom c'
+  have hdurT : (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).durRegion = none := by
+    show (Step.apply u.ref st).durRegion = none
+    rw [hfdur]
+    exact hu.durRegion
+  have hweakNT : ∀ x ∈ (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).noncesSeen,
+      ∃ cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells x.1.1 = some cell ∧
+        x.1.2 ≤ cell.gen := by
+    intro x hx
+    have hx' : x ∈ (Step.apply u.ref st).noncesSeen := hx
+    rw [hfnonces] at hx'
+    obtain ⟨cell, hc0, hgen⟩ := hu.noncesWeak x hx'
+    refine ⟨cell, ?_, hgen⟩
+    show (Step.apply u.ref st).cells x.1.1 = some cell
+    rw [hfcells]
+    exact hc0
+  have hweakKUT : ∀ x ∈ (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).keysUsed,
+      ∃ cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells x.1 = some cell ∧
+        x.2 ≤ cell.gen := by
+    intro x hx
+    have hx' : x ∈ (Step.apply u.ref st).keysUsed := hx
+    rw [hfkeysU] at hx'
+    obtain ⟨cell, hc0, hgen⟩ := hu.keysUsedWeak x hx'
+    refine ⟨cell, ?_, hgen⟩
+    show (Step.apply u.ref st).cells x.1 = some cell
+    rw [hfcells]
+    exact hc0
+  have hweakKOT : ∀ x ∈ (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).keysOnce,
+      ∃ cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells x.1 = some cell ∧
+        x.2 ≤ cell.gen := by
+    intro x hx
+    have hx' : x ∈ (Step.apply u.ref st).keysOnce := hx
+    rw [hfkeysO] at hx'
+    obtain ⟨cell, hc0, hgen⟩ := hu.keysOnceWeak x hx'
+    refine ⟨cell, ?_, hgen⟩
+    show (Step.apply u.ref st).cells x.1 = some cell
+    rw [hfcells]
+    exact hc0
+  refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_⟩
   · intro b cell hb
-    exact hu.cells b cell hb
+    exact hu.cells b cell (hcellsT b cell hb)
+  · intro b b' cell cell' hb hb' hne hst hst'
+    exact hu.disjoint b b' cell cell' (hcellsT b cell hb) (hcellsT b' cell' hb') hne hst hst'
   · refine ⟨hSuppL, hSuppN, hSuppSz, ?_, ?_⟩
     · show hSuppL.length ≤ (l0.next).pc
       omega
     · intro b cell hb hst
-      exact hSuppLive b cell hb hst
+      exact hSuppLive b cell (hcellsT b cell hb) hst
   · intro c' r
     by_cases hc' : c' = 0
     · subst hc'
@@ -84,15 +146,27 @@ theorem inv_nextStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
       exact hu.rel.1 0 r hr6
     · simp only [updAtOther _ _ hc']
       exact hu.rel.1 c' r hr6
+  · intro p hp
+    have hp' : p ∈ (Step.apply u.ref st).received := hp
+    rw [hfreceived] at hp'
+    exact hu.received p hp'
   · intro m hm
     apply hu.msgFacts m
     rw [hl0] at hm
     exact hm
 
 /-- Preservation by an instruction whose control is the joined control itself (`stop`,
-    a lock wait): the reference step and the phase bundle are as in `inv_nextStep`. -/
+    a lock wait), with the same reference-field hypotheses as `inv_nextStep`. -/
 theorem inv_sameStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {d w : Nat}
     {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
+    (hfcells : (Step.apply u.ref st).cells = u.ref.cells)
+    (hfstarted : (Step.apply u.ref st).started = u.ref.started)
+    (hfstartDom : (Step.apply u.ref st).startDom = u.ref.startDom)
+    (hfdur : (Step.apply u.ref st).durRegion = u.ref.durRegion)
+    (hfnonces : (Step.apply u.ref st).noncesSeen = u.ref.noncesSeen)
+    (hfkeysU : (Step.apply u.ref st).keysUsed = u.ref.keysUsed)
+    (hfkeysO : (Step.apply u.ref st).keysOnce = u.ref.keysOnce)
+    (hfreceived : (Step.apply u.ref st).received = u.ref.received)
     (hpcge : (u.ctl 0).pc ≤ l0.pc)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref st) (.tick c d rd),
       upd u.ctl c l0, upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
@@ -103,18 +177,71 @@ theorem inv_sameStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
-  refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
-    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_⟩
-  · intro c'
+  have hcellsT : ∀ b cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells b = some cell →
+      u.ref.cells b = some cell := by
+    intro b cell hb
+    have hb' : (Step.apply u.ref st).cells b = some cell := hb
+    rwa [hfcells] at hb'
+  have hstartedT : ∀ c', (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).started c' =
+      decide (c' = 0) := by
+    intro c'
+    show (Step.apply u.ref st).started c' = decide (c' = 0)
+    rw [hfstarted]
     exact hu.started c'
+  have hstartDomT : ∀ c', (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).startDom c' = 0 := by
+    intro c'
+    show (Step.apply u.ref st).startDom c' = 0
+    rw [hfstartDom]
+    exact hu.startDom c'
+  have hdurT : (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).durRegion = none := by
+    show (Step.apply u.ref st).durRegion = none
+    rw [hfdur]
+    exact hu.durRegion
+  have hweakNT : ∀ x ∈ (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).noncesSeen,
+      ∃ cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells x.1.1 = some cell ∧
+        x.1.2 ≤ cell.gen := by
+    intro x hx
+    have hx' : x ∈ (Step.apply u.ref st).noncesSeen := hx
+    rw [hfnonces] at hx'
+    obtain ⟨cell, hc0, hgen⟩ := hu.noncesWeak x hx'
+    refine ⟨cell, ?_, hgen⟩
+    show (Step.apply u.ref st).cells x.1.1 = some cell
+    rw [hfcells]
+    exact hc0
+  have hweakKUT : ∀ x ∈ (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).keysUsed,
+      ∃ cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells x.1 = some cell ∧
+        x.2 ≤ cell.gen := by
+    intro x hx
+    have hx' : x ∈ (Step.apply u.ref st).keysUsed := hx
+    rw [hfkeysU] at hx'
+    obtain ⟨cell, hc0, hgen⟩ := hu.keysUsedWeak x hx'
+    refine ⟨cell, ?_, hgen⟩
+    show (Step.apply u.ref st).cells x.1 = some cell
+    rw [hfcells]
+    exact hc0
+  have hweakKOT : ∀ x ∈ (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).keysOnce,
+      ∃ cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells x.1 = some cell ∧
+        x.2 ≤ cell.gen := by
+    intro x hx
+    have hx' : x ∈ (Step.apply u.ref st).keysOnce := hx
+    rw [hfkeysO] at hx'
+    obtain ⟨cell, hc0, hgen⟩ := hu.keysOnceWeak x hx'
+    refine ⟨cell, ?_, hgen⟩
+    show (Step.apply u.ref st).cells x.1 = some cell
+    rw [hfcells]
+    exact hc0
+  refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_⟩
   · intro b cell hb
-    exact hu.cells b cell hb
+    exact hu.cells b cell (hcellsT b cell hb)
+  · intro b b' cell cell' hb hb' hne hst hst'
+    exact hu.disjoint b b' cell cell' (hcellsT b cell hb) (hcellsT b' cell' hb') hne hst hst'
   · refine ⟨hSuppL, hSuppN, hSuppSz, ?_, ?_⟩
     · show hSuppL.length ≤ l0.pc
       omega
     · intro b cell hb hst
-      exact hSuppLive b cell hb hst
+      exact hSuppLive b cell (hcellsT b cell hb) hst
   · intro c' r
     by_cases hc' : c' = 0
     · subst hc'
@@ -146,17 +273,29 @@ theorem inv_sameStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step} {
       exact hu.rel.1 0 r hr6
     · simp only [updAtOther _ _ hc']
       exact hu.rel.1 c' r hr6
+  · intro p hp
+    have hp' : p ∈ (Step.apply u.ref st).received := hp
+    rw [hfreceived] at hp'
+    exact hu.received p hp'
   · intro m hm
     apply hu.msgFacts m
     rw [hl0] at hm
     exact hm
 
 /-- Preservation by a set-shaped instruction with an emitted step (`load`, `swap`): the
-    control is `l0.set rn val lb` advanced by one, the reference step is `st`, and the
-    label of the stored value is `0`. -/
+    control is `l0.set rn val lb` advanced by one, the reference step is `st` leaving
+    the listed fields unchanged, and the stored label is `0`. -/
 theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     {rn val lb d w : Nat} {rd : Bool} (hu : PBigInv u) (hc0 : c = 0)
     (hl0 : l0 = (u.ctl c).atJoin code) (hlb : lb = 0)
+    (hfcells : (Step.apply u.ref st).cells = u.ref.cells)
+    (hfstarted : (Step.apply u.ref st).started = u.ref.started)
+    (hfstartDom : (Step.apply u.ref st).startDom = u.ref.startDom)
+    (hfdur : (Step.apply u.ref st).durRegion = u.ref.durRegion)
+    (hfnonces : (Step.apply u.ref st).noncesSeen = u.ref.noncesSeen)
+    (hfkeysU : (Step.apply u.ref st).keysUsed = u.ref.keysUsed)
+    (hfkeysO : (Step.apply u.ref st).keysOnce = u.ref.keysOnce)
+    (hfreceived : (Step.apply u.ref st).received = u.ref.received)
     (hpcge : (u.ctl 0).pc ≤ ((l0.set rn val lb).next).pc)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref st) (.tick c d rd),
       upd u.ctl c ((l0.set rn val lb).next), upd u.uarch c w,
@@ -169,6 +308,59 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
+  have hcellsT : ∀ b cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells b = some cell →
+      u.ref.cells b = some cell := by
+    intro b cell hb
+    have hb' : (Step.apply u.ref st).cells b = some cell := hb
+    rwa [hfcells] at hb'
+  have hstartedT : ∀ c', (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).started c' =
+      decide (c' = 0) := by
+    intro c'
+    show (Step.apply u.ref st).started c' = decide (c' = 0)
+    rw [hfstarted]
+    exact hu.started c'
+  have hstartDomT : ∀ c', (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).startDom c' = 0 := by
+    intro c'
+    show (Step.apply u.ref st).startDom c' = 0
+    rw [hfstartDom]
+    exact hu.startDom c'
+  have hdurT : (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).durRegion = none := by
+    show (Step.apply u.ref st).durRegion = none
+    rw [hfdur]
+    exact hu.durRegion
+  have hweakNT : ∀ x ∈ (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).noncesSeen,
+      ∃ cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells x.1.1 = some cell ∧
+        x.1.2 ≤ cell.gen := by
+    intro x hx
+    have hx' : x ∈ (Step.apply u.ref st).noncesSeen := hx
+    rw [hfnonces] at hx'
+    obtain ⟨cell, hc0, hgen⟩ := hu.noncesWeak x hx'
+    refine ⟨cell, ?_, hgen⟩
+    show (Step.apply u.ref st).cells x.1.1 = some cell
+    rw [hfcells]
+    exact hc0
+  have hweakKUT : ∀ x ∈ (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).keysUsed,
+      ∃ cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells x.1 = some cell ∧
+        x.2 ≤ cell.gen := by
+    intro x hx
+    have hx' : x ∈ (Step.apply u.ref st).keysUsed := hx
+    rw [hfkeysU] at hx'
+    obtain ⟨cell, hc0, hgen⟩ := hu.keysUsedWeak x hx'
+    refine ⟨cell, ?_, hgen⟩
+    show (Step.apply u.ref st).cells x.1 = some cell
+    rw [hfcells]
+    exact hc0
+  have hweakKOT : ∀ x ∈ (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).keysOnce,
+      ∃ cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells x.1 = some cell ∧
+        x.2 ≤ cell.gen := by
+    intro x hx
+    have hx' : x ∈ (Step.apply u.ref st).keysOnce := hx
+    rw [hfkeysO] at hx'
+    obtain ⟨cell, hc0, hgen⟩ := hu.keysOnceWeak x hx'
+    refine ⟨cell, ?_, hgen⟩
+    show (Step.apply u.ref st).cells x.1 = some cell
+    rw [hfcells]
+    exact hc0
   have hlab0 : ∀ r, ((l0.set rn val lb).next).lab r = 0 := by
     intro r
     by_cases hr : r = rn
@@ -195,18 +387,18 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     have he1 : e ∈ l0.ctl := he
     rw [hl0] at he1
     exact (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he1)
-  refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
-    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
-    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_⟩
-  · intro c'
-    exact hu.started c'
+  refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_⟩
   · intro b cell hb
-    exact hu.cells b cell hb
+    exact hu.cells b cell (hcellsT b cell hb)
+  · intro b b' cell cell' hb hb' hne hst hst'
+    exact hu.disjoint b b' cell cell' (hcellsT b cell hb) (hcellsT b' cell' hb') hne hst hst'
   · refine ⟨hSuppL, hSuppN, hSuppSz, ?_, ?_⟩
     · show hSuppL.length ≤ ((l0.set rn val lb).next).pc
       omega
     · intro b cell hb hst
-      exact hSuppLive b cell hb hst
+      exact hSuppLive b cell (hcellsT b cell hb) hst
   · intro c' r
     by_cases hc' : c' = 0
     · subst hc'
@@ -228,6 +420,10 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
       exact hrel0 r hr6
     · simp only [updAtOther _ _ hc']
       exact hu.rel.1 c' r hr6
+  · intro p hp
+    have hp' : p ∈ (Step.apply u.ref st).received := hp
+    rw [hfreceived] at hp'
+    exact hu.received p hp'
   · intro m hm
     apply hu.msgFacts m
     rw [hl0] at hm
@@ -235,18 +431,23 @@ theorem inv_setStepGen {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
 
 /-- Preservation by a releasing set-shaped instruction (`ctEq`, `mac`) into register `6`:
     the control is `l0.setRel rn val lb` with `rn = 6` advanced by one, the reference
-    step is `st`, the stored label is `0`, and the three weak list facts at the new
-    reference state are supplied by the caller. -/
+    step is `st` leaving the listed fields unchanged, the stored label is `0`, and the
+    three weak list facts at the named step state are supplied by the caller. -/
 theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     {rn val lb d w : Nat} {rd : Bool} (hu : PBigInv u) (hc0 : c = 0)
     (hl0 : l0 = (u.ctl c).atJoin code) (hlb : lb = 0) (hr6 : rn = 6)
-    (hpcge : (u.ctl 0).pc ≤ ((l0.setRel rn val lb).next).pc)
+    (hfcells : (Step.apply u.ref st).cells = u.ref.cells)
+    (hfstarted : (Step.apply u.ref st).started = u.ref.started)
+    (hfstartDom : (Step.apply u.ref st).startDom = u.ref.startDom)
+    (hfdur : (Step.apply u.ref st).durRegion = u.ref.durRegion)
+    (hfreceived : (Step.apply u.ref st).received = u.ref.received)
     (hweakN : ∀ x ∈ (Step.apply u.ref st).noncesSeen, ∃ cell,
       (Step.apply u.ref st).cells x.1.1 = some cell ∧ x.1.2 ≤ cell.gen)
     (hweakKU : ∀ x ∈ (Step.apply u.ref st).keysUsed, ∃ cell,
       (Step.apply u.ref st).cells x.1 = some cell ∧ x.2 ≤ cell.gen)
     (hweakKO : ∀ x ∈ (Step.apply u.ref st).keysOnce, ∃ cell,
       (Step.apply u.ref st).cells x.1 = some cell ∧ x.2 ≤ cell.gen)
+    (hpcge : (u.ctl 0).pc ≤ ((l0.setRel rn val lb).next).pc)
     (hphase : PBigPhase ⟨Step.apply (Step.apply u.ref st) (.tick c d rd),
       upd u.ctl c ((l0.setRel rn val lb).next), upd u.uarch c w,
       u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
@@ -258,6 +459,44 @@ theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
+  have hcellsT : ∀ b cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells b = some cell →
+      u.ref.cells b = some cell := by
+    intro b cell hb
+    have hb' : (Step.apply u.ref st).cells b = some cell := hb
+    rwa [hfcells] at hb'
+  have hstartedT : ∀ c', (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).started c' =
+      decide (c' = 0) := by
+    intro c'
+    show (Step.apply u.ref st).started c' = decide (c' = 0)
+    rw [hfstarted]
+    exact hu.started c'
+  have hstartDomT : ∀ c', (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).startDom c' = 0 := by
+    intro c'
+    show (Step.apply u.ref st).startDom c' = 0
+    rw [hfstartDom]
+    exact hu.startDom c'
+  have hdurT : (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).durRegion = none := by
+    show (Step.apply u.ref st).durRegion = none
+    rw [hfdur]
+    exact hu.durRegion
+  have hweakNT : ∀ x ∈ (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).noncesSeen,
+      ∃ cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells x.1.1 = some cell ∧
+        x.1.2 ≤ cell.gen := by
+    intro x hx
+    have hx' : x ∈ (Step.apply u.ref st).noncesSeen := hx
+    exact hweakN x hx'
+  have hweakKUT : ∀ x ∈ (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).keysUsed,
+      ∃ cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells x.1 = some cell ∧
+        x.2 ≤ cell.gen := by
+    intro x hx
+    have hx' : x ∈ (Step.apply u.ref st).keysUsed := hx
+    exact hweakKU x hx'
+  have hweakKOT : ∀ x ∈ (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).keysOnce,
+      ∃ cell, (Step.apply (Step.apply u.ref st) (.tick 0 d rd)).cells x.1 = some cell ∧
+        x.2 ≤ cell.gen := by
+    intro x hx
+    have hx' : x ∈ (Step.apply u.ref st).keysOnce := hx
+    exact hweakKO x hx'
   have hlab0 : ∀ r, ((l0.setRel rn val lb).next).lab r = 0 := by
     intro r
     by_cases hr : r = rn
@@ -282,18 +521,18 @@ theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
     have he1 : e ∈ l0.ctl := he
     rw [hl0] at he1
     exact (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he1)
-  refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
-    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, ?_, hNoncesS, ?_, hKeysUS, ?_, hKeysOS,
-    hTicket, hu.received, ?_⟩
-  · intro c'
-    exact hu.started c'
+  refine ⟨hstartedT, hEnded, hPc, hDom, hstartDomT, ?_, ?_, ?_, hdurT, ?_, ?_,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, hweakNT, hNoncesS,
+    hweakKUT, hKeysUS, hweakKOT, hKeysOS, hTicket, ?_, ?_⟩
   · intro b cell hb
-    exact hu.cells b cell hb
+    exact hu.cells b cell (hcellsT b cell hb)
+  · intro b b' cell cell' hb hb' hne hst hst'
+    exact hu.disjoint b b' cell cell' (hcellsT b cell hb) (hcellsT b' cell' hb') hne hst hst'
   · refine ⟨hSuppL, hSuppN, hSuppSz, ?_, ?_⟩
     · show hSuppL.length ≤ ((l0.setRel rn val lb).next).pc
       omega
     · intro b cell hb hst
-      exact hSuppLive b cell hb hst
+      exact hSuppLive b cell (hcellsT b cell hb) hst
   · intro c' r
     by_cases hc' : c' = 0
     · subst hc'
@@ -315,12 +554,10 @@ theorem inv_setRelStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {st : Step}
       exact hrel0 r hr6'
     · simp only [updAtOther _ _ hc']
       exact hu.rel.1 c' r hr6'
-  · intro x hx
-    exact hweakN x hx
-  · intro x hx
-    exact hweakKU x hx
-  · intro x hx
-    exact hweakKO x hx
+  · intro p hp
+    have hp' : p ∈ (Step.apply u.ref st).received := hp
+    rw [hfreceived] at hp'
+    exact hu.received p hp'
   · intro m hm
     apply hu.msgFacts m
     rw [hl0] at hm
