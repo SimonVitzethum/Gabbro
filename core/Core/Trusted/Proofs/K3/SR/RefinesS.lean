@@ -46,7 +46,7 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         ⟨l', u, ms, hls, hstep, -, hpathrest⟩
       · refine ⟨[], ?_, ?_, ?_⟩
         · rw [← hst]
-          exact IdealRun.IRun.nil s (by intro c hc; cases hc)
+          exact IdealRun.IRun.nil s (fun c hc => absurd hc List.not_mem_nil)
         · simp only [hls0, List.filter_nil]
         · rw [← hst]
           exact hs
