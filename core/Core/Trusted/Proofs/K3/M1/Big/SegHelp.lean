@@ -267,4 +267,110 @@ theorem inv_branch {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d cell 
     exact hm
 
 
+/-- The ended clause converts along a program-counter step that does not reach or
+    leave the stop address. -/
+theorem ended_convert {s : State} {old new : Nat}
+    (hs : ∀ c, s.ended c = decide (c = 0 ∧ old = 112)) (hnew : new = old + 1)
+    (h112 : old ≠ 112) (h112' : new ≠ 112) :
+    ∀ c, s.ended c = decide (c = 0 ∧ new = 112) := by
+  intro c'
+  rw [hs c']
+  congr 1
+  exact propext ⟨fun h => ⟨h.1, by omega⟩, fun h => ⟨h.1, by omega⟩⟩
+
+/-- The domain clause converts along a program-counter step that crosses neither
+    switch boundary. -/
+theorem dom_convert {s : State} {old new : Nat}
+    (hs : ∀ c, s.dom c = if c = 0 then (if old ≤ 106 then 0 else if old ≤ 107 then 1 else 0)
+      else 0)
+    (h106 : new ≤ 106 ↔ old ≤ 106) (h107 : new ≤ 107 ↔ old ≤ 107) :
+    ∀ c, s.dom c = if c = 0 then (if new ≤ 106 then 0 else if new ≤ 107 then 1 else 0)
+      else 0 := by
+  intro c'
+  rw [hs c']
+  by_cases hc' : c' = 0
+  · subst hc'
+    simp only [↓reduceIte]
+    by_cases h1 : new ≤ 106
+    · have h2 : old ≤ 106 := h106.mp h1
+      simp only [h1, h2, ↓reduceIte]
+    · by_cases h2 : new ≤ 107
+      · have hold2 : ¬old ≤ 106 := fun h => h1 (h106.mpr h)
+        have hold3 : old ≤ 107 := h107.mp h2
+        simp only [h1, h2, hold2, hold3, ↓reduceIte]
+      · have hold2 : ¬old ≤ 106 := fun h => h1 (h106.mpr h)
+        have hold3 : ¬old ≤ 107 := fun h => h2 (h107.mpr h)
+        simp only [h1, h2, hold2, hold3, ↓reduceIte]
+  · simp only [hc', ↓reduceIte]
+
+
+/-- The nonce strictness clause converts along a step that stays outside its window. -/
+theorem noncesStrict_convert {s : State} {old new : Nat} {capOld capNew : Nat × Nat}
+    (hold : ∀ x ∈ s.noncesSeen, ∀ cell, s.cells x.1.1 = some cell →
+      x.1.2 < cell.gen ∨ cell.state ≠ .live ∨ (x.1 = capOld ∧ (old = 12 ∨ old = 13)))
+    (holdwin : ¬(old = 12 ∨ old = 13)) (hnewin : ¬(new = 12 ∨ new = 13)) :
+    ∀ x ∈ s.noncesSeen, ∀ cell, s.cells x.1.1 = some cell →
+      x.1.2 < cell.gen ∨ cell.state ≠ .live ∨ (x.1 = capNew ∧ (new = 12 ∨ new = 13)) := by
+  intro x hx cell hcell
+  rcases hold x hx cell hcell with h | h | ⟨-, hpc⟩
+  · exact Or.inl h
+  · exact Or.inr (Or.inl h)
+  · exact (holdwin hpc).elim
+
+/-- The keys-used strictness clause converts along a step outside its window. -/
+theorem keysUsedStrict_convert {s : State} {old new : Nat} {capOld capNew : Nat × Nat}
+    (hold : ∀ x ∈ s.keysUsed, ∀ cell, s.cells x.1 = some cell →
+      x.2 < cell.gen ∨ cell.state ≠ .live ∨
+        (x = capOld ∧ (old = 12 ∨ old = 13 ∨ old = 97)))
+    (holdwin : ¬(old = 12 ∨ old = 13 ∨ old = 97))
+    (hnewin : ¬(new = 12 ∨ new = 13 ∨ new = 97)) :
+    ∀ x ∈ s.keysUsed, ∀ cell, s.cells x.1 = some cell →
+      x.2 < cell.gen ∨ cell.state ≠ .live ∨
+        (x = capNew ∧ (new = 12 ∨ new = 13 ∨ new = 97)) := by
+  intro x hx cell hcell
+  rcases hold x hx cell hcell with h | h | ⟨-, hpc⟩
+  · exact Or.inl h
+  · exact Or.inr (Or.inl h)
+  · exact (holdwin hpc).elim
+
+/-- The keys-once strictness clause converts along a step outside its window. -/
+theorem keysOnceStrict_convert {s : State} {old new : Nat} {capOld capNew : Nat × Nat}
+    (hold : ∀ x ∈ s.keysOnce, ∀ cell, s.cells x.1 = some cell →
+      x.2 < cell.gen ∨ cell.state ≠ .live ∨ (x = capOld ∧ old = 97))
+    (holdwin : ¬old = 97) (hnewin : ¬new = 97) :
+    ∀ x ∈ s.keysOnce, ∀ cell, s.cells x.1 = some cell →
+      x.2 < cell.gen ∨ cell.state ≠ .live ∨ (x = capNew ∧ new = 97) := by
+  intro x hx cell hcell
+  rcases hold x hx cell hcell with h | h | ⟨-, hpc⟩
+  · exact Or.inl h
+  · exact Or.inr (Or.inl h)
+  · exact (holdwin hpc).elim
+
+/-- The ticket and lock clauses convert along a step that crosses no lock boundary. -/
+theorem ticket_convert {s : State} {old new : Nat}
+    (hold : (old ≤ 99 → s.ticket 0 0 = none) ∧ (old ≤ 99 → s.nextTicket 0 = s.serving 0) ∧
+      (old = 100 → s.ticket 0 0 = some (s.serving 0)) ∧ (101 ≤ old → s.ticket 0 0 = none) ∧
+      (old = 101 → s.locks 0 = some (0, 0)) ∧ (old ≠ 101 → s.locks 0 = none))
+    (h99 : new ≤ 99 ↔ old ≤ 99) (h100 : new = 100 ↔ old = 100)
+    (h101 : 101 ≤ new ↔ 101 ≤ old) (h101' : new = 101 ↔ old = 101) :
+    (new ≤ 99 → s.ticket 0 0 = none) ∧ (new ≤ 99 → s.nextTicket 0 = s.serving 0) ∧
+      (new = 100 → s.ticket 0 0 = some (s.serving 0)) ∧ (101 ≤ new → s.ticket 0 0 = none) ∧
+      (new = 101 → s.locks 0 = some (0, 0)) ∧ (new ≠ 101 → s.locks 0 = none) :=
+  ⟨fun h => hold.1 (h99.mp h), fun h => hold.2.1 (h99.mp h), fun h => hold.2.2.1 (h100.mp h),
+    fun h => hold.2.2.2.1 (h101.mp h), fun h => hold.2.2.2.2.1 (h101'.mp h),
+    fun h => hold.2.2.2.2.2 (fun ho => h (h101'.mpr ho))⟩
+
+/-- A numeral below `512` is itself modulo `2 ^ 64`. -/
+theorem mod_two_pow64_of_lt512 {n : Nat} (h : n < 512) : n % 2 ^ 64 = n := by
+  have h512 : (512 : Nat) < 2 ^ 64 := by
+    have h1 : (512 : Nat) < 1024 := by
+      show (512 : Nat) < 512 + 512
+      exact Nat.lt_add_of_pos_right (Nat.succ_pos 511)
+    have h2 : (1024 : Nat) ≤ 2 ^ 64 := by
+      show (2 : Nat) ^ 10 ≤ 2 ^ 64
+      exact Nat.pow_le_pow_right (by omega) (by omega)
+    exact Nat.lt_of_lt_of_le h1 h2
+  exact Nat.mod_eq_of_lt (h.trans h512)
+
+
 end Gabbro.Core.Goal.M1
