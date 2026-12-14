@@ -315,6 +315,7 @@ public import Core.Trusted.Proofs.K3.M1.FamA.GuaranteesA
 public import Core.Trusted.Proofs.K3.M1.FamA.StepsA
 public import Core.Trusted.Proofs.K3.M1.FamA.ProgressA
 public import Core.Trusted.Proofs.K3.M1.FamA.PairA
+public import Core.Trusted.Proofs.K3.M1.FamA.TraceA
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
