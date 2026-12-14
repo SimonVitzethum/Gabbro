@@ -321,7 +321,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
           rw [hrelA 2]; exact hrelInv 2
         simp only [hregA0, hlabA0, hlabA2, hrelA2, hctlLabA, Bool.false_and, authMsg,
           ↓reduceIte, joinLabel_zero_zero, hregA 2, visibleTo, Instr.readsArrival]
-      · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨(u.ctl 0).reg 2, _, _, _, ?_, hpc, hreg2Inv⟩))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨(u.ctl 0).reg 2, _, _, _, ?_, hpc, hreg2Inv⟩)))
         have hlabA2 : ((u.ctl 0).atJoin (M.code txt)).lab 2 = 0 := by
           rw [hlabA 2]; exact hlabInv 2
         have hrelA2 : ((u.ctl 0).atJoin (M.code txt)).rel 2 = false := by
@@ -339,7 +339,8 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · intro c hcne
         simp only [upd, hcne, ↓reduceIte]
         exact hpcOther c hcne
-      · exact ctlInv_atJoin hctlInv (M.code txt)
+      · exact ctlInv_atJoin ⟨hregInv, hreg2Inv, hlabInv, hrelInv, hcapInv, hcapLabInv,
+          hmsgLabInv, hctlInv0, hmsgInv, hmsg1Inv, htakenInv⟩ (M.code txt)
       · intro _
         omega
       · intro _
