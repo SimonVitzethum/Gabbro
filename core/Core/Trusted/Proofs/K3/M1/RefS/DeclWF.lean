@@ -17,6 +17,11 @@ open Gabbro.Core.S
   naming the header line itself is arithmetic.
 -/
 
+theorem pow64_pair : (0 : Nat) < 2 ^ 64 ∧ (1 : Nat) < 2 ^ 64 := by
+  have h63 : (0 : Nat) < 2 ^ 63 := pow_pos (by omega) 63
+  have h64 : (2 : Nat) ^ 64 = 2 ^ 63 * 2 := pow_succ 2 63
+  exact ⟨by omega, by omega⟩
+
 /-- The declarations of the `budget` header text are well formed. -/
 theorem declsWF_budget : DeclsWellFormed (rText [.budget 0 1]) := by
   have hprint : ∀ d ∈ ([.budget 0 1] : List DeclLine), DeclPrintable d := by
