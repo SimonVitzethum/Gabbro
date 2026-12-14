@@ -71,8 +71,8 @@ theorem ends_instr_cases : ∀ pc i, (elaborateText p_ends).instr pc = some i �
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi⟩)))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi.symm⟩)))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi⟩))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi.symm⟩))))))
         | cases hi
   · have n2 : ¬ pc = 2 := by omega
     have n3 : ¬ pc = 3 := by omega
@@ -82,7 +82,7 @@ theorem ends_instr_cases : ∀ pc i, (elaborateText p_ends).instr pc = some i �
     have n7 : ¬ pc = 7 := by omega
     have n8 : ¬ pc = 8 := by omega
     have n9 : ¬ pc = 9 := by omega
-    simp only [n2, n3, n4, n5, n6, n7, n8, n9, ↓reduceIte] at hi
+    rw [if_neg n2, if_neg n3, if_neg n4, if_neg n5, if_neg n6, if_neg n7, if_neg n8, if_neg n9] at hi
     cases hi
 
 /-- The rows `p_ends` selects: the forced rows `7` and `3` only. -/
