@@ -40,22 +40,29 @@ theorem adjOK_last : ∀ {l : List Ev}, AdjOK l → ∀ {pre : List Ev} {a : Ev}
     exact hfalse.elim
   | cons x l ih =>
     intro hl pre a h
-    cases pre with
+    cases l with
     | nil =>
-      cases l with
+      cases pre with
       | nil =>
         simp only [List.nil_append, List.cons.injEq, List.not_mem_nil, and_true] at h
         subst h
         exact hl
-      | cons b l' =>
+      | cons c pre' =>
         have hlen := congrArg List.length h
         simp only [List.length_append, List.length_cons, List.length_nil] at hlen
         have hfalse : False := by omega
         exact hfalse.elim
-    | cons c pre' =>
-      simp only [List.cons_append, List.cons.injEq] at h
-      obtain ⟨-, h2⟩ := h
-      exact ih hl.2 h2
+    | cons b l' =>
+      cases pre with
+      | nil =>
+        have hlen := congrArg List.length h
+        simp only [List.length_append, List.length_cons, List.length_nil] at hlen
+        have hfalse : False := by omega
+        exact hfalse.elim
+      | cons c pre' =>
+        simp only [List.cons_append, List.cons.injEq] at h
+        obtain ⟨-, h2⟩ := h
+        exact ih hl.2 h2
 
 /-- Prepending a non-send event whose predecessor condition is met keeps `AdjOK`. -/
 theorem adjOK_prepend_single {x : Ev} (hx : x ≠ sendEvN) {l : List Ev} (hl : AdjOK l) :
@@ -77,13 +84,13 @@ theorem readRun_cons_allowed {σ : State} {r : Step} {rs : List Step}
     AB.readRun σ [] (r :: rs) = [AB.readStep σ [] r] ++ AB.readRun (r.apply σ) [] rs := by
   have h2 := readRun_append_allowed (σ := r.apply σ) (acc := [AB.readStep σ [] r])
     (rs := rs) h
-  simpa only [List.nil_append] using h2
+  exact h2
 
 /-- Reading two runs in succession reads the first, then the second from the state it leaves. -/
 theorem readRun_append_steps : ∀ {rs1 rs2 : List Step} {σ : State},
     (∀ st ∈ rs1 ++ rs2, AllowedStep st) →
     AB.readRun σ [] (rs1 ++ rs2) =
-      AB.readRun σ [] rs1 ++ AB.readRun (rs1.foldl (fun s r => Step.apply r s) σ) [] rs2 := by
+      AB.readRun σ [] rs1 ++ AB.readRun (rs1.foldl (fun s r => Step.apply s r) σ) [] rs2 := by
   intro rs1 rs2
   induction rs1 with
   | nil =>
@@ -102,13 +109,13 @@ theorem readRun_append_steps : ∀ {rs1 rs2 : List Step} {σ : State},
         readRun_cons_allowed h1
       _ = [AB.readStep σ [] r] ++
             (AB.readRun (r.apply σ) [] rs ++
-              AB.readRun (rs.foldl (fun s r => Step.apply r s) (r.apply σ)) [] rs2) := by
+              AB.readRun (rs.foldl (fun s r => Step.apply s r) (r.apply σ)) [] rs2) := by
         rw [ih h1]
       _ = ([AB.readStep σ [] r] ++ AB.readRun (r.apply σ) [] rs) ++
-            AB.readRun (rs.foldl (fun s r => Step.apply r s) (r.apply σ)) [] rs2 := by
+            AB.readRun (rs.foldl (fun s r => Step.apply s r) (r.apply σ)) [] rs2 := by
         rw [List.append_assoc]
       _ = AB.readRun σ [] (r :: rs) ++
-            AB.readRun ((r :: rs).foldl (fun s r => Step.apply r s) σ) [] rs2 := by
+            AB.readRun ((r :: rs).foldl (fun s r => Step.apply s r) σ) [] rs2 := by
         rw [readRun_cons_allowed h2]
 
 /-- Every run of A at `p0` reads, in context `0`'s surviving untimed thread, with every send
@@ -130,7 +137,7 @@ theorem adjOK_replay {h : Hw} (hrows : M0.rowsHold p0 h) :
     intro hinv σ
     obtain ⟨-, hevform, -⟩ := cstep_p0_class hf hc hinv hstep
     have hall : ∀ st ∈ emitted CEv.emit (e0 :: tr'), AllowedStep st :=
-      (a_class_p0 hrows (ReachesBy.cons _ hstep hr)).2.2
+      (a_class hf hc hinv (ReachesBy.cons _ hstep hr)).2.2
     have hseg : emitted CEv.emit (e0 :: tr') =
         CEv.emit e0 ++ emitted CEv.emit tr' := by
       simp only [emitted, List.flatMap_cons]
@@ -153,8 +160,7 @@ theorem adjOK_replay {h : Hw} (hrows : M0.rowsHold p0 h) :
         have ht1 : ∀ st ∈ ([.tick 0 d, .touch 0 cell w] : List Step), AllowedStep st :=
           fun st hst => hallow_emit st (by rw [hemit]; exact List.mem_cons_of_mem _ hst)
         have ht2 : ∀ st ∈ ([.touch 0 cell w] : List Step), AllowedStep st :=
-          fun st hst => hallow_emit st (by rw [hemit];
-            exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hst))
+          fun st hst => hallow_emit st (by rw [hemit]; exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hst))
         rw [hemit, readRun_cons_allowed ht1, readRun_cons_allowed ht2,
           readRun_cons_allowed (fun st hst => absurd hst List.not_mem_nil),
           threadSurvEvs_append, threadSurvEvs_append, threadSurvEvs_append]
