@@ -28,7 +28,12 @@ theorem act_send_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     (v.ctl 0).pc = 1 := by
   obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2 0 0
   have haj := ctl_atJoin_fields hctl0 (M0.code p0)
-  cases hs with
+  obtain ⟨r, d', cell', w', hs', heq⟩ : ∃ r d' cell' w',
+      CStep (M0.code p0) (M0.decl p0) h u (some (.act 0 r true d' cell' w')) v ∧
+        (some (.act 0 r true d' cell' w')) =
+          some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w) :=
+    ⟨_, d, cell, w, hs, rfl⟩
+  cases hs' with
   | act hfin hout hstarted hended hinstr hexec =>
     obtain (⟨-, rfl⟩ | ⟨-, rfl⟩) := p0_code_instr_cases _ _ hinstr
     · cases hexec
@@ -36,6 +41,9 @@ theorem act_send_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       show ((u.ctl 0).atJoin (M0.code p0)).pc + 1 = 1
       rw [haj.1, hpc]
     · cases hexec
+      simp only [Option.some.injEq, CEv.act.injEq] at heq
+      obtain ⟨-, hr, -⟩ := heq
+      cases hr
 
 /-- A reference step a replay drops: a transient run, noise, or a write-back. -/
 def DropStep (r : Step) : Prop :=
@@ -78,10 +86,8 @@ theorem readRun_append_allowed {σ : State} {acc : List Ev} {rs : List Step}
     AB.readRun σ acc rs = acc ++ AB.readRun σ [] rs := by
   induction rs generalizing σ acc with
   | nil =>
-    intro σ acc _
     simp only [AB.readRun, List.append_nil]
   | cons r rs ih =>
-    intro σ acc hallow
     have hr : AllowedStep r := hallow r List.mem_cons_self
     have htail : ∀ st ∈ rs, AllowedStep st :=
       fun st hst => hallow st (List.mem_cons_of_mem _ hst)
@@ -91,7 +97,7 @@ theorem readRun_append_allowed {σ : State} {acc : List Ev} {rs : List Step}
 /-- The surviving events of two concatenated lists concatenate. -/
 theorem threadSurvEvs_append {l1 l2 : List Ev} {c : Ctx} :
     threadSurvEvs (l1 ++ l2) c = threadSurvEvs l1 c ++ threadSurvEvs l2 c :=
-  List.filterMap_append _ _ _
+  List.filterMap_append
 
 /-- Reading a tick survives untimed, whatever the duration. -/
 theorem threadSurv_readStep_tick {c0 d d' : Nat} {σ σ' : State} {evs evs' : List Ev} {c : Ctx} :
@@ -102,7 +108,8 @@ theorem threadSurv_readStep_tick {c0 d d' : Nat} {σ σ' : State} {evs evs' : Li
     simp only [threadSurvEvs, threadSurvEv, AB.readStep, Ev.ctx, Ev.ofHw, Ev.timing, Ev.untimed,
       eq_self_iff_true, true_and, and_true, ↓reduceIte, List.filterMap_cons, List.filterMap_nil,
       Option.toList_some, List.append_nil, List.cons_append, List.nil_append]
-  · simp only [threadSurvEvs, threadSurvEv, AB.readStep, Ev.ctx, Ev.ofHw, Ev.timing, hc,
+  · have hc' : ¬ (c0 = c) := fun hh => hc hh.symm
+    simp only [threadSurvEvs, threadSurvEv, AB.readStep, Ev.ctx, Ev.ofHw, Ev.timing, hc',
       Bool.false_eq_true, false_and, ↓reduceIte, List.filterMap_cons, List.filterMap_nil,
       Option.toList_none, List.nil_append]
 
@@ -116,19 +123,20 @@ theorem threadSurv_readStep_drop {r : Step} (hr : DropStep r)
     by_cases htim : e.timing = true
     · simp only [threadSurvEv, htim, Bool.true_eq_false, and_false, ↓reduceIte, ite_false]
     · have hof : e.ofHw = true := hbad.resolve_left htim
-      simp only [threadSurvEv, hof, Bool.true_eq_false, and_false, ↓reduceIte, ite_false]
+      simp only [threadSurvEv, hof, Bool.true_eq_false, false_and, ↓reduceIte, ite_false]
   rcases hr with ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
-  · simp only [threadSurvEvs, hnone _ (Or.inl rfl), List.filterMap_cons, List.filterMap_nil,
-      Option.toList_none, List.nil_append]
-  · simp only [threadSurvEvs, hnone _ (Or.inr rfl), List.filterMap_cons, List.filterMap_nil,
-      Option.toList_none, List.nil_append]
-  · simp only [threadSurvEvs, hnone _ (Or.inr rfl), List.filterMap_cons, List.filterMap_nil,
-      Option.toList_none, List.nil_append]
+  · simp only [threadSurvEvs,
+      hnone (AB.readStep σ evs (.spec 0 pc n cell w sc ds)) (Or.inl rfl),
+      List.filterMap_cons, List.filterMap_nil, Option.toList_none, List.nil_append]
+  · simp only [threadSurvEvs, hnone (AB.readStep σ evs (.noise cell w)) (Or.inr rfl),
+      List.filterMap_cons, List.filterMap_nil, Option.toList_none, List.nil_append]
+  · simp only [threadSurvEvs, hnone (AB.readStep σ evs (.writeBack l)) (Or.inr rfl),
+      List.filterMap_cons, List.filterMap_nil, Option.toList_none, List.nil_append]
 
 /-- Corresponding runs read the same surviving events in every thread. -/
 theorem threadSurv_corr {rs rs' : List Step} (hcorr : CorrSteps rs rs') :
     ∀ (σ σ' : State) (c : Ctx), (∀ st ∈ rs, AllowedStep st) →
-      (∀ st ∈ rs', AllowedStep st') →
+      (∀ st ∈ rs', AllowedStep st) →
       threadSurvEvs (AB.readRun σ [] rs) c = threadSurvEvs (AB.readRun σ' [] rs') c := by
   induction hcorr with
   | nil =>
@@ -150,7 +158,7 @@ theorem threadSurv_corr {rs rs' : List Step} (hcorr : CorrSteps rs rs') :
     intro σ σ' c hallow0 hallow0'
     have htail : ∀ st ∈ rs0, AllowedStep st :=
       fun st hst => hallow0 st (List.mem_cons_of_mem _ hst)
-    have htail' : ∀ st ∈ rs0', AllowedStep st' :=
+    have htail' : ∀ st ∈ rs0', AllowedStep st :=
       fun st hst => hallow0' st (List.mem_cons_of_mem _ hst)
     have hhead : AllowedStep r := hallow0 r List.mem_cons_self
     have h1 : AB.readRun σ [] (r :: rs0) =
@@ -166,8 +174,8 @@ theorem threadSurv_corr {rs rs' : List Step} (hcorr : CorrSteps rs rs') :
       rcases hk with rfl | ⟨c0, d, d', rfl, rfl⟩
       · rw [readStep_eq_of_allowed hhead σ σ' [] []]
       · exact threadSurv_readStep_tick
-    rw [h1, h1', threadSurvEvs_append, threadSurvEvs_append, hsurvHead]
-    exact ih (r.apply σ) (r'.apply σ') c htail htail'
+    rw [h1, h1', threadSurvEvs_append, threadSurvEvs_append, hsurvHead,
+      ih (r.apply σ) (r'.apply σ') c htail htail']
 
 /-- Replay of a run of `p0` across hardware agreeing on crashes: the send, jump, receive and
     crash steps are kept under the new choice, transient runs, noise and write-backs are
@@ -185,8 +193,8 @@ theorem replay_p0 {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
   | refl s =>
     intro _ u' hu' hpc
     exact ⟨[], u', ReachesBy.refl u', hu', hpc, CorrSteps.nil⟩
-  | cons hstep hr ih =>
-    rename_i s0 v0 u0 e0 tr'
+  | cons e0 hstep hr ih =>
+    rename_i s0 v0 u0 tr'
     intro hu u' hu' hpcEq
     obtain ⟨hinvv, hevform, -⟩ := cstep_p0_class hf hc hu hstep
     have hseg : emitted CEv.emit (e0 :: tr') =
