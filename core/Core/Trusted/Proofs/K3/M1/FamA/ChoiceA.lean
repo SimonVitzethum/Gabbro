@@ -65,37 +65,37 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
                 · cases hx1
                   cases hx2
                   cases hx3
-                  have hea'eq : ea' = e'' := rfl
                   refine ⟨?_, ?_⟩
                   · refine Or.inr ⟨?_, ?_⟩
-                    · exact hea'eq.trans he''
+                    · exact he''
                     · intro c m hcontra
                       cases hcontra
-                  · have hwa'eq : wa' = w'' := rfl
-                    rw [hwa'eq]
-                    exact hpair''
+                  · exact hpair''
                 · have hpcEq : (u'.ctl 0).pc = K := by rw [← hpCtl0]; exact hpc1
-                  exact (Nat.ne_succ_self K (hpcEq.symm.trans hpc3)).elim
+                  exact absurd hpc3 (by rw [hpcEq]; omega)
               · have hpcEq : (u'.ctl 0).pc = K + 1 := by rw [← hpCtl0]; exact hpc1
-                exact (Nat.ne_succ_self K (hpcEq.symm.trans hpc2)).elim
+                exact absurd hpc2 (by rw [hpcEq]; omega)
             · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) := hF.cases _ _ hi2
               · have hpcEq : (u.ctl 0).pc = K := by rw [hpCtl0]; exact hpc2
-                exact (Nat.ne_succ_self K (hpcEq.symm.trans hpc1)).elim
+                exact absurd hpc1 (by rw [hpcEq]; omega)
               · obtain (⟨hpc3, rfl⟩ | ⟨hpc3, rfl⟩) := hF.cases _ _ hi3
                 · have hpcEq : (u'.ctl 0).pc = K := by rw [← hpCtl0]; exact hpc1
-                  exact (Nat.ne_succ_self K (hpcEq.symm.trans hpc3)).elim
+                  exact absurd hpc3 (by rw [hpcEq]; omega)
                 · cases hx1
                   cases hx2
                   cases hx3
-                  have hea'eq : ea' = e'' := rfl
                   refine ⟨?_, ?_⟩
                   · refine Or.inr ⟨?_, ?_⟩
-                    · exact hea'eq.trans he''
+                    · exact he''
                     · intro c m hcontra
                       cases hcontra
-                  · have hwa'eq : wa' = w'' := rfl
-                    rw [hwa'eq]
-                    exact hpair''
+                  · exact hpair''
+              | env hf3 hout3 => cases he''
+              | spec hf3 ho3 hs3 he3 hpc3 hwin3 htrans3 => cases he''
+              | noise hf3 ht3 => cases he''
+              | glitch hf3 hcpu3 ho3 hs3 he3 =>
+                rw [hc] at hcpu3
+                cases hcpu3
         | env hf2 hout2 =>
           simp only [actOf] at hact
           cases hact
@@ -160,12 +160,10 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
                     rw [hlabel2]
                     exact hf1
                   simp only [F1ZeroMsg, if_neg hf1, if_neg hnot1]
-                  cases mv with
-                  | mk q1 l1 p1 =>
-                    cases m with
-                    | mk q2 l2 p2 =>
-                      simp only [] at hqid2 hlabel2 ⊢
-                      rw [hqid2, hlabel2]
+                  obtain ⟨q1, l1, p1⟩ := mv
+                  obtain ⟨q2, l2, p2⟩ := m
+                  simp only [] at hqid2 hlabel2 ⊢
+                  rw [hqid2, hlabel2]
                 refine ⟨hinvW, hinvW', ?_, hpUarch, hpTimeline, ?_⟩
                 · simp only [afterOutside, hpCtl]
                 · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces,
