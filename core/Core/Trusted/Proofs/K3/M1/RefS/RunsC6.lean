@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF2
 public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF3
 
 @[expose] public section
@@ -246,8 +247,11 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       ht6facts.2.2.2.2⟩
   have hrax7 : t7.reg .rax = 1 := rfl
   have hargs7 : t7.args = [0, 0, 0, 0, 0, 0] := by
-    simp only [S.Thread.args, ht7def, set_reg, ↓reduceIte, ht6regs.1, ht6regs.2.1,
+    simp only [S.Thread.args, ht7def, S.Thread.next, set_reg, ↓reduceIte, ht6regs.1, ht6regs.2.1,
       ht6regs.2.2.1, ht6regs.2.2.2.1, ht6regs.2.2.2.2.1, ht6regs.2.2.2.2.2]
+  have ht7rdi : t7.reg .rdi = 0 := ht6regs.1
+  have ht7rsi : t7.reg .rsi = 0 := ht6regs.2.1
+  have ht7r8 : t7.reg .r8 = 0 := ht6regs.2.2.2.1
   have hstep7 := step_call (os := S.genericOs) (hw := hw) ht7 ht7facts.2.1 (by
     rw [ht7facts.1]
     exact hcode7)
@@ -262,7 +266,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       change false = true at h
       cases h)
     (fun n hn => by
-      have hb : t7.buf = [] := rfl
+      have hb : t7.buf = [] := ht6facts.2.2.2.1
       rw [hb]
       show (0 : Nat) ≤ n + 1
       omega)
@@ -271,15 +275,17 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (fun p hp => absurd hp List.not_mem_nil)
     (by
       rw [hrax7]
-      exact generic_answer_output_zero (args := t7.args) rfl rfl rfl)
+      exact generic_answer_output_zero (args := t7.args) ht7rdi ht7rsi ht7r8)
   set s8 := S.callState S.genericOs hw s7 0 t7 0 [] with hs8def
+  have hstep6' : S.SStep (M.simage (rText [.protocol 0 [(0, 0, 1)]])).code S.genericOs hw s6
+      (.exec 0 6) s7 := ht6facts.1 ▸ hstep6
   have hrun : S.SRun (M.simage (rText [.protocol 0 [(0, 0, 1)]])) S.genericOs hw
       (S.SState.start S.genericOs)
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
         (s3, .exec 0 3), (s4, .exec 0 4),
         (s5, .call 0 (t5.reg .rax) t5.args 0 []), (s6, .exec 0 6), (s7, .call 0 (t7.reg .rax) t7.args 0 [])] s8 :=
     S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.cons hstep2
-      (S.SRun.cons hstep3 (S.SRun.cons hstep4 (S.SRun.cons hstep5 (S.SRun.cons hstep6
+      (S.SRun.cons hstep3 (S.SRun.cons hstep4 (S.SRun.cons hstep5 (S.SRun.cons hstep6'
         (S.SRun.cons hstep7 (S.SRun.nil _))))))))
   have hkeep : S.OutsideKeeps
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
