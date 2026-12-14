@@ -247,7 +247,7 @@ theorem trace_step_at_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fa
     simp only [List.getElem?_nil] at hk
     cases hk
   | cons hstep _ ih =>
-    rename_i s0 e0 v0 tr'
+    rename_i s0 e0 tr' v0
     intro hu k e v hk
     have hv0 : P0Inv v0 := (cstep_p0_class hf hc hu hstep).1
     cases k with
@@ -323,7 +323,7 @@ theorem trace_preState_shadowInv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpu
         rw [List.getElem?_eq_none_iff] at hget
         omega
       | some p =>
-        exact ⟨p.1, p.2, hget⟩
+        exact ⟨p.1, p.2, rfl⟩
     obtain ⟨hstepk, -, hinvv⟩ := trace_step_at_p0 hf hc htr p0Inv_init k e v hk
     have hpre : P0Inv (preState (M0.init p0) tr (k + 1)) := by
       have hdef : preState (M0.init p0) tr (k + 1) = v := by
