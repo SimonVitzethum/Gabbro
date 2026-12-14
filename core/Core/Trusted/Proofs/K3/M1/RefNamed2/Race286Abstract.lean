@@ -81,16 +81,16 @@ theorem startOf_eq_zero_of_crashFree {evs : List Ev} {dom : Ctx → Nat}
       rw [hke] at hk
       exact hfree k e hke (Option.some.inj hk)
   simp only [Execution.startOf, decide_eq_false_iff_not, List.filter_eq_nil_iff,
-    List.length_eq_zero, not_and]
+    List.length_eq_zero_iff, not_and]
   exact fun k _ => hev k
 
 theorem r286raceA_crashFree : ∀ (i : Nat) (e : Ev), r286raceEvsA[i]? = some e → e ≠ Ev.crash := by
   intro i e hi
   by_cases hlt : i < 12
-  · interval_cases i <;> simp only [r286raceEvsA, List.getElem?_cons_succ,
-      List.getElem?_cons_zero] at hi <;>
-      simp only [Option.some.injEq, r286raceLoad, r286raceStore, r286raceSend,
-        reduceCtorEq, not_false_eq_true] at hi ⊢ <;> omega
+  · interval_cases i <;> intro hc <;> subst hc <;>
+      simp only [r286raceEvsA, r286raceLoad, r286raceStore, r286raceSend, r286raceH,
+        List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq,
+        reduceCtorEq] at hi
   · have hnone : r286raceEvsA[i]? = none :=
       List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
     rw [hnone] at hi
@@ -99,10 +99,10 @@ theorem r286raceA_crashFree : ∀ (i : Nat) (e : Ev), r286raceEvsA[i]? = some e 
 theorem r286raceB_crashFree : ∀ (i : Nat) (e : Ev), r286raceEvsB[i]? = some e → e ≠ Ev.crash := by
   intro i e hi
   by_cases hlt : i < 10
-  · interval_cases i <;> simp only [r286raceEvsB, List.getElem?_cons_succ,
-      List.getElem?_cons_zero] at hi <;>
-      simp only [Option.some.injEq, r286raceLoad, r286raceStore, r286raceSend,
-        reduceCtorEq, not_false_eq_true] at hi ⊢ <;> omega
+  · interval_cases i <;> intro hc <;> subst hc <;>
+      simp only [r286raceEvsB, r286raceLoad, r286raceStore, r286raceSend, r286raceH,
+        List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq,
+        reduceCtorEq] at hi
   · have hnone : r286raceEvsB[i]? = none :=
       List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
     rw [hnone] at hi
@@ -121,13 +121,24 @@ theorem r286raceB_startOf (i : Nat) : r286raceXB.startOf i = 0 :=
 /-- No event of trace A is an input: loads read from program stores of the same start. -/
 theorem r286raceA_not_input (i : Nat) : ¬ r286raceXA.InputAt r286raceOutside i := by
   by_cases hlt : i < 12
-  · interval_cases i <;>
-      simp only [Execution.InputAt, r286raceA_event, r286raceOutside,
-        r286raceEvsA, r286raceLoad, r286raceStore, r286raceSend, r286raceH,
-        List.getElem?_cons_succ, List.getElem?_cons_zero, Ev.GivesTo, Ev.ReadsFrom,
-        r286raceA_startOf, reduceCtorEq, Option.some.injEq, not_false_eq_true,
-        Bool.false_eq_true, lt_irrefl, and_true, and_false, false_and, or_false,
-        false_or, exists_false, not_exists, not_and]
+  · interval_cases i <;> intro h <;> simp only [Execution.InputAt] at h <;>
+      rcases h with ⟨c, m, hm⟩ | ⟨c, v, hm⟩ |
+        ⟨c, b, s, g, o, l, k, p, d, ly, hm, ho⟩ |
+        ⟨c, s, l, k, p, d, ly, ex, hm, ho⟩ | ⟨e, hm, ho, hg⟩ | ⟨e, j, hm, hrf, hsrc⟩ <;>
+      simp only [r286raceA_event, r286raceEvsA, r286raceLoad, r286raceStore,
+        r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
+        Option.some.injEq, reduceCtorEq] at hm <;>
+      first
+        | simp only [r286raceOutside, Bool.false_eq_true] at ho
+        | (subst hm; simp only [Ev.ReadsFrom, Option.some.injEq, reduceCtorEq] at hrf;
+           subst hrf;
+           rcases hsrc with ⟨h', e', a', d', hj, ho⟩ | ⟨l, v, hj⟩ | hlt <;>
+             first
+               | simp only [r286raceOutside, Bool.false_eq_true] at ho
+               | simp only [r286raceA_event, r286raceEvsA, r286raceLoad, r286raceStore,
+                   r286raceSend, r286raceH, List.getElem?_cons_succ,
+                   List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hj
+               | simp only [r286raceA_startOf, lt_irrefl] at hlt)
   · have hnone : r286raceXA.event i = none :=
       List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
     simp only [Execution.InputAt, hnone, reduceCtorEq, not_false_eq_true, not_exists,
@@ -136,13 +147,24 @@ theorem r286raceA_not_input (i : Nat) : ¬ r286raceXA.InputAt r286raceOutside i 
 /-- No event of trace B is an input. -/
 theorem r286raceB_not_input (i : Nat) : ¬ r286raceXB.InputAt r286raceOutside i := by
   by_cases hlt : i < 10
-  · interval_cases i <;>
-      simp only [Execution.InputAt, r286raceB_event, r286raceOutside,
-        r286raceEvsB, r286raceLoad, r286raceStore, r286raceSend, r286raceH,
-        List.getElem?_cons_succ, List.getElem?_cons_zero, Ev.GivesTo, Ev.ReadsFrom,
-        r286raceB_startOf, reduceCtorEq, Option.some.injEq, not_false_eq_true,
-        Bool.false_eq_true, lt_irrefl, and_true, and_false, false_and, or_false,
-        false_or, exists_false, not_exists, not_and]
+  · interval_cases i <;> intro h <;> simp only [Execution.InputAt] at h <;>
+      rcases h with ⟨c, m, hm⟩ | ⟨c, v, hm⟩ |
+        ⟨c, b, s, g, o, l, k, p, d, ly, hm, ho⟩ |
+        ⟨c, s, l, k, p, d, ly, ex, hm, ho⟩ | ⟨e, hm, ho, hg⟩ | ⟨e, j, hm, hrf, hsrc⟩ <;>
+      simp only [r286raceB_event, r286raceEvsB, r286raceLoad, r286raceStore,
+        r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
+        Option.some.injEq, reduceCtorEq] at hm <;>
+      first
+        | simp only [r286raceOutside, Bool.false_eq_true] at ho
+        | (subst hm; simp only [Ev.ReadsFrom, Option.some.injEq, reduceCtorEq] at hrf;
+           subst hrf;
+           rcases hsrc with ⟨h', e', a', d', hj, ho⟩ | ⟨l, v, hj⟩ | hlt <;>
+             first
+               | simp only [r286raceOutside, Bool.false_eq_true] at ho
+               | simp only [r286raceB_event, r286raceEvsB, r286raceLoad, r286raceStore,
+                   r286raceSend, r286raceH, List.getElem?_cons_succ,
+                   List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hj
+               | simp only [r286raceB_startOf, lt_irrefl] at hlt)
   · have hnone : r286raceXB.event i = none :=
       List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
     simp only [Execution.InputAt, hnone, reduceCtorEq, not_false_eq_true, not_exists,
