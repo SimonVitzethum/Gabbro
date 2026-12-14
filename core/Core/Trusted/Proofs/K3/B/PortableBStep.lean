@@ -230,7 +230,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
               0 lst.length 0 :=
             domainAt_ofForms hforms _
           have hemits := emits_send_binv (y :=
-            Execution.ofList (lst ++ sendEvN :: tail') (M0.initDom p0) none) hu
+            Execution.ofList (lst ++ sendEvN :: tail') (M0.initDom p0) none) (h' := h') hu
             (cellFold (h'.timingCell 0) lst) lst.length
           exact Thread.emit 0 (cellFold (h'.timingCell 0) lst) hownTu hinstrTu hemits hdom hth'
         · intro e he
@@ -250,23 +250,23 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
   | @tick t p i evs hown htk hu _ ih =>
     intro ht hev tu lst huTu hpc hlst hpend
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
-    rcases howed with ⟨h0, -⟩ | ⟨p0, h0, hins, -, hpcx⟩ | ⟨p0, h0, -, htk0, -⟩ |
-      ⟨p0, h0, hins, -, hpcx⟩ | ⟨p0, h0, -, htk0, -⟩
+    rcases howed with ⟨h0, -⟩ | ⟨pp, h0, hins, -, hpcx⟩ | ⟨pp, h0, -, htk0, -⟩ |
+      ⟨pp, h0, hins, -, hpcx⟩ | ⟨pp, h0, -, htk0, -⟩
     · rw [h0] at hown
       cases hown
-    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : pp = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       obtain ⟨p', hoTu, hinsEq, htkEq, hwEq, hcellEq⟩ : ∃ p',
-          tu.owed = some p' ∧ p0.ins = p'.ins ∧ p0.ticked = p'.ticked ∧
+          tu.owed = some p' ∧ pp.ins = p'.ins ∧ pp.ticked = p'.ticked ∧
             p'.w = cellFold (h'.timingCell 0) lst ∧ p'.cell = h'.timingCell 0 := by
         rcases hpend with ⟨h1, -⟩ | ⟨px, p', hox, hou, hie, hte, hwe, hce⟩
         · rw [h1] at hown
           cases hown
-        · have hpx : px = p0 := Option.some.inj (hox.symm.trans h0)
+        · have hpx : px = pp := Option.some.inj (hox.symm.trans h0)
           subst hpx
           exact ⟨p', hou, hie, hte, hwe, hce⟩
       set tickEv : Ev := .tick 0 (h'.dur p'.ins p'.w p'.view) with htickEvDef
-      have hsuccInvX : BInv { t with owed := some { p0 with ticked := true } } :=
+      have hsuccInvX : BInv { t with owed := some { pp with ticked := true } } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inr (Or.inr (Or.inl ⟨_, rfl, hins, rfl, hpcx⟩))⟩
       have hsuccInv : BInv { tu with owed := some { p' with ticked := true } } :=
@@ -274,7 +274,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           huTu.2.2.2.2.2.2.1, huTu.2.2.2.2.2.2.2.1,
           Or.inr (Or.inr (Or.inl ⟨_, rfl, by rw [← hinsEq]; exact hins, rfl,
             by rw [hpc, hpcx]⟩))⟩
-      have hpend' : PendCorr (h'.timingCell 0) { t with owed := some { p0 with ticked := true } }
+      have hpend' : PendCorr (h'.timingCell 0) { t with owed := some { pp with ticked := true } }
           { tu with owed := some { p' with ticked := true } } (lst ++ [tickEv]) :=
         Or.inr ⟨_, _, rfl, rfl, hinsEq, rfl,
           hwEq.trans (cellFold_append_single_none (cell := h'.timingCell 0) (l := lst)
@@ -302,37 +302,37 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
             | head => exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
             | tail _ he => exact hforms' e he
         have htkTu : p'.ticked = false := htkEq.symm.trans htk
-        have huarch : (Execution.ofList (lst ++ tickEv :: tail') (M0.initDom p0) none).uarchAt
+        have huarch : (Execution.ofList (lst ++ tickEv :: tail') (M0<INITDOM>pp) none).uarchAt
             lst.length p'.cell = p'.w := by
           rw [hcellEq]
-          show (Execution.ofList (lst ++ tickEv :: tail') (M0.initDom p0) none).uarchAt
+          show (Execution.ofList (lst ++ tickEv :: tail') (M0<INITDOM>pp) none).uarchAt
             lst.length (h'.timingCell 0) = p'.w
           rw [uarchAt_append_take, ← hwEq]
         rw [htickEvDef]
-        exact @Thread.tick (Execution.ofList (lst ++ tickEv :: tail') (M0.initDom p0) none)
-          (M0.code p0) h' 0 tu p' lst.length (idxList (lst.length + 1) tail') hoTu htkTu huarch
+        exact @Thread.tick (Execution.ofList (lst ++ tickEv :: tail') (M0<INITDOM>pp) none)
+          (M0<CODE>pp) h' 0 tu p' lst.length (idxList (lst.length + 1) tail') hoTu htkTu huarch
           hth'
       · intro e he
         cases he with
         | head => exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
         | tail _ he => exact hforms' e he
-    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : pp = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
-    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : pp = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       obtain ⟨p', hoTu, hinsEq, htkEq, hwEq, hcellEq⟩ : ∃ p',
-          tu.owed = some p' ∧ p0.ins = p'.ins ∧ p0.ticked = p'.ticked ∧
+          tu.owed = some p' ∧ pp.ins = p'.ins ∧ pp.ticked = p'.ticked ∧
             p'.w = cellFold (h'.timingCell 0) lst ∧ p'.cell = h'.timingCell 0 := by
         rcases hpend with ⟨h1, -⟩ | ⟨px, p', hox, hou, hie, hte, hwe, hce⟩
         · rw [h1] at hown
           cases hown
-        · have hpx : px = p0 := Option.some.inj (hox.symm.trans h0)
+        · have hpx : px = pp := Option.some.inj (hox.symm.trans h0)
           subst hpx
           exact ⟨p', hou, hie, hte, hwe, hce⟩
       set tickEv : Ev := .tick 0 (h'.dur p'.ins p'.w p'.view) with htickEvDef
-      have hsuccInvX : BInv { t with owed := some { p0 with ticked := true } } :=
+      have hsuccInvX : BInv { t with owed := some { pp with ticked := true } } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpcx⟩)))⟩
       have hsuccInv : BInv { tu with owed := some { p' with ticked := true } } :=
@@ -340,7 +340,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           huTu.2.2.2.2.2.2.1, huTu.2.2.2.2.2.2.2.1,
           Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, by rw [← hinsEq]; exact hins, rfl,
             by rw [hpc, hpcx]⟩)))⟩
-      have hpend' : PendCorr (h'.timingCell 0) { t with owed := some { p0 with ticked := true } }
+      have hpend' : PendCorr (h'.timingCell 0) { t with owed := some { pp with ticked := true } }
           { tu with owed := some { p' with ticked := true } } (lst ++ [tickEv]) :=
         Or.inr ⟨_, _, rfl, rfl, hinsEq, rfl,
           hwEq.trans (cellFold_append_single_none (cell := h'.timingCell 0) (l := lst)
@@ -368,44 +368,44 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
             | head => exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
             | tail _ he => exact hforms' e he
         have htkTu : p'.ticked = false := htkEq.symm.trans htk
-        have huarch : (Execution.ofList (lst ++ tickEv :: tail') (M0.initDom p0) none).uarchAt
+        have huarch : (Execution.ofList (lst ++ tickEv :: tail') (M0<INITDOM>pp) none).uarchAt
             lst.length p'.cell = p'.w := by
           rw [hcellEq]
-          show (Execution.ofList (lst ++ tickEv :: tail') (M0.initDom p0) none).uarchAt
+          show (Execution.ofList (lst ++ tickEv :: tail') (M0<INITDOM>pp) none).uarchAt
             lst.length (h'.timingCell 0) = p'.w
           rw [uarchAt_append_take, ← hwEq]
         rw [htickEvDef]
-        exact @Thread.tick (Execution.ofList (lst ++ tickEv :: tail') (M0.initDom p0) none)
-          (M0.code p0) h' 0 tu p' lst.length (idxList (lst.length + 1) tail') hoTu htkTu huarch
+        exact @Thread.tick (Execution.ofList (lst ++ tickEv :: tail') (M0<INITDOM>pp) none)
+          (M0<CODE>pp) h' 0 tu p' lst.length (idxList (lst.length + 1) tail') hoTu htkTu huarch
           hth'
       · intro e he
         cases he with
         | head => exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
         | tail _ he => exact hforms' e he
-    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : pp = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
   | @touch t p i evs hown htk _ ih =>
     intro ht hev tu lst huTu hpc hlst hpend
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
-    rcases howed with ⟨h0, -⟩ | ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, -, -, hpcx⟩ |
-      ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, -, -, hpcx⟩
+    rcases howed with ⟨h0, -⟩ | ⟨pp, h0, -, htk0, -⟩ | ⟨pp, h0, -, -, hpcx⟩ |
+      ⟨pp, h0, -, htk0, -⟩ | ⟨pp, h0, -, -, hpcx⟩
     · rw [h0] at hown
       cases hown
-    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : pp = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
-    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : pp = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       obtain ⟨p', hoTu, hinsEq, htkEq, hwEq, hcellEq⟩ : ∃ p',
-          tu.owed = some p' ∧ p0.ins = p'.ins ∧ p0.ticked = p'.ticked ∧
+          tu.owed = some p' ∧ pp.ins = p'.ins ∧ pp.ticked = p'.ticked ∧
             p'.w = cellFold (h'.timingCell 0) lst ∧ p'.cell = h'.timingCell 0 := by
         rcases hpend with ⟨h1, -⟩ | ⟨px, p', hox, hou, hie, hte, hwe, hce⟩
         · rw [h1] at hown
           cases hown
-        · have hpx : px = p0 := Option.some.inj (hox.symm.trans h0)
+        · have hpx : px = pp := Option.some.inj (hox.symm.trans h0)
           subst hpx
           exact ⟨p', hou, hie, hte, hwe, hce⟩
       set touchEv : Ev := .touch 0 (h'.timingCell 0)
@@ -446,35 +446,35 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
                 h'.touch (cellFold (h'.timingCell 0) lst) p'.ins p'.touch, rfl⟩))
             | tail _ he => exact hforms' e he
         have htkTu : p'.ticked = true := htkEq.symm.trans htk
-        have huarch : (Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none).uarchAt
+        have huarch : (Execution.ofList (lst ++ touchEv :: tail') (M0<INITDOM>pp) none).uarchAt
             lst.length (h'.timingCell 0) = cellFold (h'.timingCell 0) lst :=
           uarchAt_append_take
         have hevEq : touchEv = .touch 0 p'.cell
-            (h'.touch ((Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none).uarchAt
+            (h'.touch ((Execution.ofList (lst ++ touchEv :: tail') (M0<INITDOM>pp) none).uarchAt
               lst.length p'.cell) p'.ins p'.touch) := by
           rw [htouchEvDef, hcellEq, huarch]
         rw [hevEq]
-        exact @Thread.touch (Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none)
-          (M0.code p0) h' 0 tu p' lst.length (idxList (lst.length + 1) tail') hoTu htkTu hth'
+        exact @Thread.touch (Execution.ofList (lst ++ touchEv :: tail') (M0<INITDOM>pp) none)
+          (M0<CODE>pp) h' 0 tu p' lst.length (idxList (lst.length + 1) tail') hoTu htkTu hth'
       · intro e he
         cases he with
         | head =>
           refine Or.inr (Or.inr (Or.inl ⟨h'.timingCell 0,
             h'.touch (cellFold (h'.timingCell 0) lst) p'.ins p'.touch, rfl⟩))
         | tail _ he => exact hforms' e he
-    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : pp = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
-    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : pp = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       obtain ⟨p', hoTu, hinsEq, htkEq, hwEq, hcellEq⟩ : ∃ p',
-          tu.owed = some p' ∧ p0.ins = p'.ins ∧ p0.ticked = p'.ticked ∧
+          tu.owed = some p' ∧ pp.ins = p'.ins ∧ pp.ticked = p'.ticked ∧
             p'.w = cellFold (h'.timingCell 0) lst ∧ p'.cell = h'.timingCell 0 := by
         rcases hpend with ⟨h1, -⟩ | ⟨px, p', hox, hou, hie, hte, hwe, hce⟩
         · rw [h1] at hown
           cases hown
-        · have hpx : px = p0 := Option.some.inj (hox.symm.trans h0)
+        · have hpx : px = pp := Option.some.inj (hox.symm.trans h0)
           subst hpx
           exact ⟨p', hou, hie, hte, hwe, hce⟩
       set touchEv : Ev := .touch 0 (h'.timingCell 0)
@@ -515,16 +515,16 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
                 h'.touch (cellFold (h'.timingCell 0) lst) p'.ins p'.touch, rfl⟩))
             | tail _ he => exact hforms' e he
         have htkTu : p'.ticked = true := htkEq.symm.trans htk
-        have huarch : (Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none).uarchAt
+        have huarch : (Execution.ofList (lst ++ touchEv :: tail') (M0<INITDOM>pp) none).uarchAt
             lst.length (h'.timingCell 0) = cellFold (h'.timingCell 0) lst :=
           uarchAt_append_take
         have hevEq : touchEv = .touch 0 p'.cell
-            (h'.touch ((Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none).uarchAt
+            (h'.touch ((Execution.ofList (lst ++ touchEv :: tail') (M0<INITDOM>pp) none).uarchAt
               lst.length p'.cell) p'.ins p'.touch) := by
           rw [htouchEvDef, hcellEq, huarch]
         rw [hevEq]
-        exact @Thread.touch (Execution.ofList (lst ++ touchEv :: tail') (M0.initDom p0) none)
-          (M0.code p0) h' 0 tu p' lst.length (idxList (lst.length + 1) tail') hoTu htkTu hth'
+        exact @Thread.touch (Execution.ofList (lst ++ touchEv :: tail') (M0<INITDOM>pp) none)
+          (M0<CODE>pp) h' 0 tu p' lst.length (idxList (lst.length + 1) tail') hoTu htkTu hth'
       · intro e he
         cases he with
         | head =>
