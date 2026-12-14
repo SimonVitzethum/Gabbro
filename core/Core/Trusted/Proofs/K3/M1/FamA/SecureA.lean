@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.FamA.ObsA
+public import Core.Trusted.Proofs.K3.M1.FamA.ProbB
 
 @[expose] public section
 
@@ -49,7 +49,7 @@ theorem f1_noiseOf_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : H
   induction hp with
   | nil => rfl
   | cons _ _ _ he _ _ ih =>
-    next e1 e1' w1 w1' tr1 tr1' =>
+    next _ _ _ _ _ _ _ _ _ _ e1 =>
     simp only [noiseOf, List.filterMap_cons, he, ih]
     cases e1 with
     | none => rfl
@@ -71,6 +71,7 @@ theorem f1_sharedSeen_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h 
     induction hp with
     | nil => rfl
     | cons hp0 _ _ _ _ _ ih =>
+      simp only [CSys.wallTimeline] at ih
       simp only [List.map_cons, ih, sharedView, CSys.wallTimeline, hp0.2.2.2.1,
         hp0.2.2.2.2.1]
   simp only [sharedSeen, hmap]
@@ -87,6 +88,11 @@ theorem f1_lastState_endState (u : CSys) :
     | cons c tr =>
       have h1 : lastState u (b :: c :: tr) = lastState b.2 (c :: tr) := by
         simp only [lastState, List.getLast?_cons_cons]
+        cases hgl : (c :: tr).getLast? with
+        | none =>
+          have hnil : (c :: tr) = [] := List.getLast?_eq_none_iff.mp hgl
+          cases hnil
+        | some x => simp only [hgl, Option.map_some, Option.getD_some]
         cases hgl : (c :: tr).getLast? with
         | none =>
           have hnil : (c :: tr) = [] := List.getLast?_eq_none_iff.mp hgl
@@ -263,35 +269,18 @@ theorem f1_pairTrace_lowObs {M : CodeModel} {p : String} {K Ls : Nat} {ψ φ : M
   simp only [CodeModel.lowObs]
   exact Prod.ext hobs.1 (Prod.ext hshared.symm (Prod.ext henabled hobs.2))
 
-/-- A paired trace's right part prefixes a paired extension's left part, across payload
-    maps. -/
-theorem F1PairTrace.prefix_left {ψ φ1 φ2 : Msg → Msg} {code : Code} {decl : Decl} {h : Hw}
-    {K : Nat} {u v : CSys} {tr tr' : List (Option CEv × CSys)}
-    (h1 : F1PairTrace ψ φ1 code decl h K u v tr tr') :
-    ∀ {z suf : List (Option CEv × CSys)},
-      F1PairTrace ψ φ2 code decl h K u v z (tr' ++ suf) → ∃ suf2, tr ++ suf2 = z := by
-  induction h1 with
-  | nil =>
-    intro z suf _
-    exact ⟨z, rfl⟩
-  | cons _ _ _ _ _ _ ih =>
-    intro z suf h2
-    cases h2 with
-    | cons _ _ _ _ _ ht2 =>
-      obtain ⟨suf2, hsuf2⟩ := ih ht2
-      exact ⟨suf2, by simp only [List.cons_append, hsuf2]⟩
-
-/-- The identity payload map composed with zeroing is zeroing. -/
-theorem f1_zeroMsg_idem (ℓ : Nat) (m : Msg) :
-    F1ZeroMsg ℓ (F1ZeroMsg ℓ m) = F1ZeroMsg ℓ m := by
-  by_cases hfl : Flows m.label ℓ
-  · have h1 : F1ZeroMsg ℓ m = m := by simp only [F1ZeroMsg, if_pos hfl]
-    rw [h1]
-  · have h1 : F1ZeroMsg ℓ m = { m with payload := 0 } := by
-      simp only [F1ZeroMsg, if_neg hfl]
-    rw [h1]
-    have hfl2 : ¬ Flows ({ m with payload := 0 }).label ℓ := hfl
-    simp only [F1ZeroMsg, if_neg hfl2]
+/-- Pairing is symmetric. -/
+theorem f1Pair_symm {ψ : Msg → Msg} {decl : Decl} {K : Nat} {u v : CSys}
+    (h : F1Pair ψ decl K u v) : F1Pair ψ decl K v u := by
+  obtain ⟨hu, hv, hctl, huarch, htimeline, hpstate⟩ := h
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18,
+    h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35, h36,
+    h37⟩ := hpstate
+  exact ⟨hv, hu, hctl.symm, huarch.symm, htimeline.symm, h1.symm, h2.symm, h3.symm, h4.symm,
+    h5.symm, h6.symm, h7.symm, h8.symm, h9.symm, h10.symm, h11.symm, h12.symm, h13.symm, h14.symm,
+    h15.symm, h16.symm, h17.symm, h18.symm, h19.symm, h20.symm, h21.symm, h22.symm, h23.symm,
+    h24.symm, h25.symm, h26.symm, h27.symm, h28.symm, h29.symm, h30.symm, h31.symm, h32.symm,
+    h33.symm, h34.symm, h35.symm, h36.symm, h37.symm⟩
 
 /-- Secrecy over A for an F1 program: every trace has a secret-free mate with the same
     low observations, and both extension directions match. -/
@@ -327,33 +316,46 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls : Nat}
     exact f1EvForm2_ne_access (f1_readRun_form hallow' _ _ (fun ev hev2 => by cases hev2) hmem)
       rfl
   intro tr htr
-  obtain ⟨tr', hp'⟩ := f1_trace_transform hF hc hf (f1_zeroMsg_idem ℓ) f1ZeroMsg_label
-    f1ZeroMsg_qid f1ZeroMsg_payload_lt hpair0 htr
+  obtain ⟨tr', hp'⟩ := f1_trace_transform hF hc hf (ψ := F1ZeroMsg ℓ) (φ := F1ZeroMsg ℓ)
+    (f1_zeroMsg_idem ℓ) f1ZeroMsg_label f1ZeroMsg_qid f1ZeroMsg_payload_lt hpair0 htr
   have hObs := f1_pairTrace_lowObs hF hdom hdur hc (ℓ := ℓ) (ψ := F1ZeroMsg ℓ)
     (φ := F1ZeroMsg ℓ) (fun m hm => by simp only [F1ZeroMsg, if_pos hm]) f1ZeroMsg_label
     f1ZeroMsg_qid f1ZeroMsg_payload_lt hp'
-  refine ⟨tr', hp'.trace_right, hsec_of hp', hObs.2.2.2.symm, f1_noiseOf_corr hp', hObs.1.symm,
-    f1_sharedSeen_corr hp', hObs.2.2.1.symm, ?_, ?_⟩
+  refine ⟨tr', hp'.trace_right, hsec_of hp', (congrArg (fun x => x.2.2.2) hObs).symm,
+    f1_noiseOf_corr hp', (congrArg Prod.fst hObs).symm, f1_sharedSeen_corr hp',
+    (congrArg (fun x => x.2.2.1) hObs).symm, ?_, ?_⟩
   · intro z hz hzext
     obtain ⟨suf, rfl⟩ := hzext
-    obtain ⟨z', hpz⟩ := f1_trace_transform hF hc hf (f1_zeroMsg_idem ℓ) f1ZeroMsg_label
-      f1ZeroMsg_qid f1ZeroMsg_payload_lt hpair0 hz
-    obtain ⟨suf2, hsuf2⟩ := hp'.prefix hpz
+    have hsuftr : Trace (M.step p h) (F1EndState (M.init p) tr) suf :=
+      f1_trace_suffix htr hz
+    obtain ⟨suf'', hpsuf⟩ := f1_trace_transform hF hc hf (ψ := F1ZeroMsg ℓ)
+      (φ := F1ZeroMsg ℓ) (f1_zeroMsg_idem ℓ) f1ZeroMsg_label f1ZeroMsg_qid
+      f1ZeroMsg_payload_lt hp'.end_pair hsuftr
+    have hpz := hp'.append hpsuf
     have hObsz := f1_pairTrace_lowObs hF hdom hdur hc (ℓ := ℓ) (ψ := F1ZeroMsg ℓ)
       (φ := F1ZeroMsg ℓ) (fun m hm => by simp only [F1ZeroMsg, if_pos hm]) f1ZeroMsg_label
       f1ZeroMsg_qid f1ZeroMsg_payload_lt hpz
-    exact ⟨z', hpz.trace_right, ⟨suf2, hsuf2⟩, hsec_of hpz, hObsz.2.2.2.symm,
-      f1_noiseOf_corr hpz, hObsz.1.symm, f1_sharedSeen_corr hpz, hObsz.2.2.1.symm⟩
+    exact ⟨tr' ++ suf'', hpz.trace_right, ⟨suf'', rfl⟩, hsec_of hpz,
+      (congrArg (fun x => x.2.2.2) hObsz).symm, f1_noiseOf_corr hpz,
+      (congrArg Prod.fst hObsz).symm, f1_sharedSeen_corr hpz,
+      (congrArg (fun x => x.2.2.1) hObsz).symm⟩
   · intro z' hz' hz'ext
     obtain ⟨suf', rfl⟩ := hz'ext
-    obtain ⟨z, hpz⟩ := f1_trace_transform hF hc hf (ψ := F1ZeroMsg ℓ) (φ := fun m => m)
-      (fun m => rfl) (fun m => rfl) (fun m => rfl) (fun m hp => hp) hpair0 hz'
-    obtain ⟨suf2, hsuf2⟩ := hp'.prefix_left hpz
-    have hObsz := f1_pairTrace_lowObs hF hdom hdur hc (ℓ := ℓ) (ψ := F1ZeroMsg ℓ)
-      (φ := fun m => m) (fun m _ => rfl) (fun m => rfl) (fun m => rfl)
-      (fun m hp => hp) hpz
-    exact ⟨z, hpz.trace_left, ⟨suf2, hsuf2⟩, hObsz.2.2.2.symm, f1_noiseOf_corr hpz,
-      hObsz.1.symm, f1_sharedSeen_corr hpz, hObsz.2.2.1.symm⟩
+    have hsuf'tr : Trace (M.step p h) (F1EndState (M.init p) tr') suf' :=
+      f1_trace_suffix hp'.trace_right hz'
+    obtain ⟨suf'', hpsuf⟩ := f1_trace_transform hF hc hf (ψ := F1ZeroMsg ℓ)
+      (φ := fun m => m) (fun m => rfl) (fun m => rfl) (fun m => rfl) (fun m hp => hp)
+      (f1Pair_symm hp'.end_pair) hsuf'tr
+    have hpzProb : F1PairTraceProb (M.code p) (M.decl p) h K ℓ (M.init p) (M.init p)
+        (tr ++ suf'') (tr' ++ suf') :=
+      (F1PairTraceProb.of_uniform_zeroMsg hF hc hp').append
+        (F1PairTraceProb.of_uniform_id hF hc hpsuf)
+    have hObsZ := f1_pairTraceProb_lowObs hF hdom hdur hc hpzProb
+    exact ⟨tr ++ suf'', hpzProb.trace_left, ⟨suf'', rfl⟩,
+      (congrArg (fun x => x.2.2.2) hObsZ).symm, f1_noiseOf_corrProb hpzProb,
+      (congrArg Prod.fst hObsZ).symm, f1_sharedSeen_corrProb hpzProb,
+      (congrArg (fun x => x.2.2.1) hObsZ).symm⟩
+
 
 /-- The SecureA leg for `p_det`. -/
 theorem k3m1_p_det_secureA {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
