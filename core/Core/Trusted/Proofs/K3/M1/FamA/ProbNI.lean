@@ -189,7 +189,9 @@ theorem f1_mem_idxFrom (c : Ctx) :
     have happ0 : f1CrashesBefore (pre ++ e :: l) bias = f1CrashesBefore pre bias := by
       have h1 := f1CrashesBefore_append pre (e :: l) 0
       rw [← hbias] at h1
-      simpa using h1
+      simp only [f1CrashesBefore, List.range_zero, List.filter_nil, List.length_nil,
+        Nat.add_zero] at h1
+      exact h1
     cases hcrash : f1IsCrash e with
     | true =>
       have he : e = .crash := f1IsCrash_eq.mp hcrash
@@ -201,9 +203,8 @@ theorem f1_mem_idxFrom (c : Ctx) :
         by_cases hib : i = bias
         · subst hib
           have hev' : e' = .crash := by
-            have h1 : (pre ++ Ev.crash :: l)[bias]? = some .crash := by
-              rw [← hbias]
-              simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+            have h1 : (pre ++ Ev.crash :: l)[i]? = some .crash := by
+              simp only [hbias, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
                 List.getElem?_cons_zero]
             rw [h1] at hev
             exact Option.some.inj hev.symm
@@ -223,8 +224,8 @@ theorem f1_mem_idxFrom (c : Ctx) :
             rwa [← hbias] at h1
           have hpos : 0 < f1CrashesBefore (Ev.crash :: l) (j + 1) := by
             have h2 := f1CrashesBefore_cons Ev.crash l j
-            simp only [f1IsCrash, ↓reduceIte, ite_true] at h2
             rw [h2]
+            simp only [f1IsCrash, ↓reduceIte, ite_true]
             omega
           rw [hcount2] at hcount
           omega
@@ -285,9 +286,8 @@ theorem f1_mem_idxFrom (c : Ctx) :
             by_cases hib : i = bias
             · subst hib
               have hev' : e' = e := by
-                have h1 : (pre ++ e :: l)[bias]? = some e := by
-                  rw [← hbias]
-                  simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+                have h1 : (pre ++ e :: l)[i]? = some e := by
+                  simp only [hbias, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
                     List.getElem?_cons_zero]
                 rw [h1] at hev
                 exact Option.some.inj hev.symm
@@ -322,9 +322,8 @@ theorem f1_mem_idxFrom (c : Ctx) :
               have hib : i = bias := by omega
               subst hib
               have hev' : e' = e := by
-                have h1 : (pre ++ e :: l)[bias]? = some e := by
-                  rw [← hbias]
-                  simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+                have h1 : (pre ++ e :: l)[i]? = some e := by
+                  simp only [hbias, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
                     List.getElem?_cons_zero]
                 rw [h1] at hev
                 exact Option.some.inj hev.symm
@@ -400,15 +399,18 @@ theorem f1_courseIn_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
         · exact h1
         · rw [hout] at h1
           cases h1.1
+      have hev2 : evs[i]? = some e := hev
       have hne : evs[i]? ≠ none := by
-        rw [hev]
+        rw [hev2]
         intro hcontra
         cases hcontra
-      refine ⟨e, hev, ?_, ?_⟩
+      refine ⟨e, hev2, ?_, ?_⟩
       · simp only [f1CandEv, decide_eq_true_eq]
         exact ⟨hctxc, hof, htim⟩
-      · rw [← f1_startOf_ofList hne] at hstart
-        exact hstart
+      · have h1 : f1CrashesBefore evs i = n := by
+          rw [← f1_startOf_ofList hne]
+          exact hstart
+        exact h1
   have hsortedIdx : (f1IdxList evs c n).SortedLT := (f1_idxFrom_sorted c n 0 evs).sortedLT
   rw [f1SegCourse_eq_idxMap]
   constructor
@@ -428,7 +430,7 @@ theorem f1_courseIn_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
   · intro hes
     subst hes
     refine ⟨f1IdxList evs c n, hsortedIdx.pairwise, fun i => hmemiff i, ?_⟩
-    rw [f1SegCourse_eq_idxMap, List.map_map]
+    rw [List.map_map]
     apply List.map_congr_left
     intro i hi
     obtain ⟨⟨e, hev, -, -, -, -⟩, -⟩ := (hmemiff i).mp hi
