@@ -297,7 +297,7 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       some (s1, .exec 0 1) := rfl
   have hthread0 : S.STrace.thread [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1)] 0 =
       some 0 := by
-    simp only [S.STrace.thread, htr0]
+    simp only [S.STrace.thread, htr0, Option.bind_some]
   have hthread1 : S.STrace.thread [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1)] 1 =
       some 0 := by
     simp only [S.STrace.thread, htr1]
