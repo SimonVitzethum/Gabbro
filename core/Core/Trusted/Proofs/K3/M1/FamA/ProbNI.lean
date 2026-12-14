@@ -216,7 +216,7 @@ theorem f1_mem_idxFrom (c : Ctx) :
           simp only [Ev.ofHw] at hof
           cases hof
         · have hlt : bias < i := by omega
-          obtain ⟨j, hj⟩ : ∃ j, i = bias + (j + 1) := by omega
+          obtain ⟨j, hj⟩ : ∃ j, i = bias + (j + 1) := ⟨i - bias - 1, by omega⟩
           subst hj
           have hcount2 : f1CrashesBefore (pre ++ Ev.crash :: l) (bias + (j + 1)) =
               f1CrashesBefore pre bias + f1CrashesBefore (Ev.crash :: l) (j + 1) := by
@@ -434,8 +434,9 @@ theorem f1_courseIn_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
     apply List.map_congr_left
     intro i hi
     obtain ⟨⟨e, hev, -, -, -, -⟩, -⟩ := (hmemiff i).mp hi
+    have hev2 : evs[i]? = some e := hev
     show (evs[i]?).map Ev.untimed =
       some (((evs[i]?).map Ev.untimed).getD .crash)
-    simp only [hev, Option.map_some, Option.getD_some]
+    simp only [hev2, Option.map_some, Option.getD_some]
 
 end Gabbro.Core.Goal.M1.FamA
