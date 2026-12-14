@@ -45,6 +45,8 @@ theorem big_syscall_at {a : Nat} (h : (bigTemplate[a]?).map Prod.fst = some S.SI
       | (obtain ⟨⟨x, n⟩, hp, rfl⟩ := List.mem_map.mp hc
          exact ⟨n, hp⟩)
       | (refine absurd h ?_
-         decide)
+         intro hh
+         injection hh with hh'
+         cases hh')
 
 end Gabbro.Core.Goal.M1
