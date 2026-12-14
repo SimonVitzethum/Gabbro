@@ -319,6 +319,7 @@ public import Core.Trusted.Proofs.K3.M1.ProbA.EndsSegAct
 public import Core.Trusted.Proofs.K3.M1.ProbA.EndsSegRecv
 public import Core.Trusted.Proofs.K3.M1.ProbA.EndsSegMain
 public import Core.Trusted.Proofs.K3.M1.ProbA.EndsGuarantees
+public import Core.Trusted.Proofs.K3.M1.ProbA.EndsRecvs
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
