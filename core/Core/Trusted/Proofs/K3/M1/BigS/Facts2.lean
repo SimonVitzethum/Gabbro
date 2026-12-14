@@ -53,20 +53,20 @@ theorem bigGuard_jumps {f : Nat} {x : S.SInstr × Option S.SOp} (hx : x ∈ bigG
     (∀ t, x.1 = S.SInstr.jmp t → t = f) ∧ (∀ cc t, x.1 = S.SInstr.jcc cc t → t = f) := by
   simp only [bigGuard, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
-  · exact ⟨fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
-  · exact ⟨fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
-  · refine ⟨fun t ht => by injection ht with ht'; cases ht', fun cc t ht => ?_⟩
+  · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · refine ⟨fun t ht => by injection ht, fun cc t ht => ?_⟩
     injection ht with ht'
     exact ht'.symm
-  · exact ⟨fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
-  · exact ⟨fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
-  · refine ⟨fun t ht => by injection ht with ht'; cases ht', fun cc t ht => ?_⟩
+  · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · refine ⟨fun t ht => by injection ht, fun cc t ht => ?_⟩
     injection ht with ht'
     exact ht'.symm
-  · exact ⟨fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
-  · exact ⟨fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
-  · refine ⟨fun t ht => by injection ht with ht'; cases ht', fun cc t ht => ?_⟩
+  · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
+  · refine ⟨fun t ht => by injection ht, fun cc t ht => ?_⟩
     injection ht with ht'
     exact ht'.symm
 
@@ -91,27 +91,27 @@ theorem pairSegT_facts {off label kind purpose : Nat}
   simp only [pairSegT, List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | hxg | rfl | hxm | rfl | hxf | hxt | rfl
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
     omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
     omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
     omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
   · refine ⟨bigGuard_encodable hxg, fun t ht => ?_, fun cc t ht => ?_⟩
     · simp only [bigGuard, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hxg
       rcases hxg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        (injection ht with ht'; cases ht')
+        (injection ht)
     · exact (bigGuard_jumps hxg).2 cc t ht
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
   · exact ⟨(hmem x hxm).1, fun t ht => (hmem x hxm).2.1 t ht,
       fun cc t ht => (hmem x hxm).2.2 cc t ht⟩
-  · refine ⟨?_, fun t ht => ?_, fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => ?_, fun cc t ht => by injection ht⟩
     · simp only [S.SInstr.encodable]
     · injection ht with ht'
       exact ht'.symm
@@ -119,7 +119,7 @@ theorem pairSegT_facts {off label kind purpose : Nat}
       fun cc t ht => (hfail x hxf).2.2 cc t ht⟩
   · exact ⟨(htail x hxt).1, fun t ht => (htail x hxt).2.1 t ht,
       fun cc t ht => (htail x hxt).2.2 cc t ht⟩
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
     omega
 
@@ -129,11 +129,11 @@ theorem bigAccessMem_facts : PairListFacts bigAccessMem := by
   intro y hy
   simp only [bigAccessMem, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
   rcases hy with rfl | rfl | rfl
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, S.Mem.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, S.Mem.encodable, decide_eq_true_eq] <;> omega
 
 /-- Facts of the `Access` failure path. -/
@@ -142,9 +142,9 @@ theorem bigAccessFail_facts : PairListFacts bigAccessFail := by
   intro y hy
   simp only [bigAccessFail, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
   rcases hy with rfl | rfl
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
 
 /-- Facts of the `Swap` memory operations. -/
@@ -153,17 +153,17 @@ theorem bigSwapMem_facts : PairListFacts bigSwapMem := by
   intro y hy
   simp only [bigSwapMem, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
   rcases hy with rfl | rfl | rfl | rfl | rfl | rfl
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, S.Mem.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, S.Mem.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
 
 /-- Facts of the `Swap` failure path. -/
@@ -172,9 +172,9 @@ theorem bigSwapFail_facts : PairListFacts bigSwapFail := by
   intro y hy
   simp only [bigSwapFail, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
   rcases hy with rfl | rfl
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
 
 /-- Facts of the pair store. -/
@@ -183,9 +183,9 @@ theorem bigPairStore_facts : PairListFacts bigPairStore := by
   intro y hy
   simp only [bigPairStore, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
   rcases hy with rfl | rfl
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, S.Mem.encodable, decide_eq_true_eq] <;> omega
 
 /-- Facts of the pair failure path. -/
@@ -194,7 +194,7 @@ theorem bigPairFail_facts : PairListFacts bigPairFail := by
   intro y hy
   simp only [bigPairFail, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
   rcases hy with rfl
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
 
 /-- Facts of the `Mac` memory operations. -/
@@ -203,13 +203,13 @@ theorem bigMacMem_facts : PairListFacts bigMacMem := by
   intro y hy
   simp only [bigMacMem, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
   rcases hy with rfl | rfl | rfl | rfl
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, S.Mem.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, S.Mem.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
 
 /-- Facts of the `Mac` failure path. -/
@@ -218,9 +218,9 @@ theorem bigMacFail_facts : PairListFacts bigMacFail := by
   intro y hy
   simp only [bigMacFail, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
   rcases hy with rfl | rfl
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
 
 /-- Facts of the `Branch` segment: both jumps target `off + 9`. -/
@@ -232,33 +232,33 @@ theorem bigBranchSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
   have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
   simp only [bigBranchSegT, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => ?_⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => ?_⟩
     · simp only [S.SInstr.encodable]
     · injection ht with ht'
       exact ht'.symm
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => ?_, fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => ?_, fun cc t ht => by injection ht⟩
     · simp only [S.SInstr.encodable]
     · injection ht with ht'
       exact ht'.symm
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
-  · refine ⟨?_, fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
 
 /-- Facts of an `AllocFree` segment. -/
@@ -302,8 +302,8 @@ theorem bigQuarantineSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
     rcases hy with rfl
-    exact ⟨by simp only [S.SInstr.encodable], fun t ht => by injection ht with ht'; cases ht',
-      fun cc t ht => by injection ht with ht'; cases ht'⟩) hx
+    exact ⟨by simp only [S.SInstr.encodable], fun t ht => by injection ht,
+      fun cc t ht => by injection ht⟩) hx
 
 /-- Facts of the `Erase` segment. -/
 theorem bigEraseSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
@@ -326,11 +326,11 @@ theorem bigPersistSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
     rcases hy with rfl | rfl | rfl
     · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
-        fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     · exact ⟨by simp only [S.SInstr.encodable, S.Mem.encodable, decide_eq_true_eq] <;> omega,
-        fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     · exact ⟨by simp only [S.SInstr.encodable, S.Mem.encodable, decide_eq_true_eq] <;> omega,
-        fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩)
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩)
     bigPairFail_facts (by intro y hy; simp only [List.not_mem_nil] at hy) hx
 
 /-- Facts of the `Protect` segment. -/
@@ -344,8 +344,8 @@ theorem bigProtectSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
     rcases hy with rfl
-    exact ⟨by simp only [S.SInstr.encodable], fun t ht => by injection ht with ht'; cases ht',
-      fun cc t ht => by injection ht with ht'; cases ht'⟩) hx
+    exact ⟨by simp only [S.SInstr.encodable], fun t ht => by injection ht,
+      fun cc t ht => by injection ht⟩) hx
 
 /-- Facts of the `Revoke` segment. -/
 theorem bigRevokeSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
@@ -359,13 +359,13 @@ theorem bigRevokeSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
     rcases hy with rfl | rfl | rfl | rfl
     · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
-        fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     · exact ⟨by simp only [S.SInstr.encodable],
-        fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
-        fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     · exact ⟨by simp only [S.SInstr.encodable],
-        fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩) hx
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩) hx
 
 /-- Facts of the `Grant` segment. -/
 theorem bigGrantSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
@@ -379,24 +379,24 @@ theorem bigGrantSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
     rcases hy with rfl
     exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
-      fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩)
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩)
     (by intro y hy; simp only [List.not_mem_nil] at hy) (by
     intro y hy
     have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
     rcases hy with rfl | rfl | rfl | rfl | rfl | rfl
     · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
-        fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     · exact ⟨by simp only [S.SInstr.encodable],
-        fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
-        fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
-        fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     · exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
-        fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     · exact ⟨by simp only [S.SInstr.encodable],
-        fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩) hx
+        fun t ht => by injection ht, fun cc t ht => by injection ht⟩) hx
 
 /-- Facts of the `Share` segment. -/
 theorem bigShareSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
@@ -410,13 +410,13 @@ theorem bigShareSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
     rcases hy with rfl
     exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
-      fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩)
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩)
     (by intro y hy; simp only [List.not_mem_nil] at hy) (by
     intro y hy
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
     rcases hy with rfl
     exact ⟨by simp only [S.SInstr.encodable],
-      fun t ht => by injection ht with ht'; cases ht', fun cc t ht => by injection ht with ht'; cases ht'⟩) hx
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩) hx
 
 /-- Facts of the `Mac` segment. -/
 theorem bigMacSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
