@@ -114,10 +114,12 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
               Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpc1⟩)⟩, ?_⟩ 0)
             simp only [f1Phase, TCtl.next]
             simp only [show ¬ ((t.atJoin C.joinAt).pc + 1) = head by omega, ↓reduceIte]
+            rfl
           | succ n =>
             have hseg : courseSeg ((i, .send 0 ⟨(t.atJoin C.joinAt).reg 0, joinLabel (joinLabel (joinLabel lbl ((t.atJoin C.joinAt).lab 0)) (if false && ((t.atJoin C.joinAt).rel 0) then 0 else ((t.atJoin C.joinAt).lab 0))) (t.atJoin C.joinAt).ctlLab, (t.atJoin C.joinAt).reg 0⟩ ch (false && ((t.atJoin C.joinAt).rel 0)) none) :: evs) (n + 1) = courseSeg evs (n + 1) := by
               simp only [courseSeg, segPairs_cons_notcrash (a := (i, .send 0 ⟨(t.atJoin C.joinAt).reg 0, joinLabel (joinLabel (joinLabel lbl ((t.atJoin C.joinAt).lab 0)) (if false && ((t.atJoin C.joinAt).rel 0) then 0 else ((t.atJoin C.joinAt).lab 0))) (t.atJoin C.joinAt).ctlLab, (t.atJoin C.joinAt).reg 0⟩ ch (false && ((t.atJoin C.joinAt).rel 0)) none)) (by
                 simp only [Ev.ctorIdx]; omega), hcnt, ↓reduceIte]
+              rw [if_neg (by omega : ¬ (0 : Nat) = n + 1)]
             rw [hseg]
             have h1 := ih (List.Pairwise.of_cons hpair) 1 ⟨⟨hreg, hlab, hrel, hcap, hcapLab,
               hmsg, hmsgLab, hctl', Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpc1⟩)⟩, ?_⟩ (n + 1)
@@ -125,6 +127,7 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
               exact h1
             · simp only [f1Phase, TCtl.next]
               simp only [show ¬ ((t.atJoin C.joinAt).pc + 1) = head by omega, ↓reduceIte]
+              rfl
       · rw [rins] at hem
         cases hem
     · rw [h0] at hown
@@ -148,6 +151,7 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
       have hp1 : f1Phase head t = 1 := by
         simp only [f1Phase, h0, hpc, htkd]
         rw [if_neg (by omega : ¬ (head + 1) = head)]
+        rfl
       have hpEq : p = 1 := hphase.symm.trans hp1
       subst hpEq
       have hsucc : PhaseInv head lbl ch 2 { t with owed := some { qd with ticked := true } } := by
@@ -155,6 +159,7 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
           Or.inr (Or.inr (Or.inl ⟨_, rfl, hins, rfl, hpc⟩))⟩, ?_⟩
         show (if t.pc = head then (if true then 0 else 2) else (if true then 2 else 1)) = 2
         rw [if_neg (by omega : ¬ t.pc = head)]
+        rfl
       have hcnt : crashCountBefore evs i = 0 := by
         have hlt : ∀ q ∈ evs, i < q.1 := by
           intro q hq
