@@ -98,7 +98,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     href2⟩ :=
     alloc_act (M := M) (p := r10) (h := h) (u := a1) (entry := 2) (label := 0)
       hout0 (not_codeFinal_of hstart1 hend1 hout0) hstart1 hend1 hpc1' hctl1
-      (by rw [hpc1']; exact hinstr1) hreg01 hpage hcells1 hdurR1
+      hinstr1 hreg01 hpage hcells1 hdurR1
   have hpc2' : (a2.ctl 0).pc = 3 := by
     simpa only [show (2 : Nat) + 1 = 3 from rfl] using hpc2
   have hinstr2 : (M.code r10).instr 3 = some (.const 3 1) := by
@@ -359,17 +359,17 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl6 (M.code r10)).2.1 6 |>.trans (by
         rw [hvctl6, hvctl5]
         show upd ((a4.ctl 0).atJoin (M.code r10)).reg 4 (1 % 2 ^ 64) 6 = 0
-          rw [updAtOther _ _ (show (6 : Nat) ≠ 4 by omega)]
-          exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl4 (M.code r10)).2.1 6 |>.trans (by
-            rw [hvctl4, hvctl3]
-            show upd ((a2.ctl 0).atJoin (M.code r10)).reg 3 (1 % 2 ^ 64) 6 = 0
-              rw [updAtOther _ _ (show (6 : Nat) ≠ 3 by omega)]
-              exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl2 (M.code r10)).2.1 6 |>.trans (by
-                rw [hreg2all 6]
-                exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.1 6 |>.trans (by
-                  have h1 := hreg1 6
-                  simpa only [show ¬ ((6 : Nat) = 0) from by omega, ↓reduceIte]
-                    using h1)))))))
+        rw [updAtOther _ _ (show (6 : Nat) ≠ 4 by omega)]
+        exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl4 (M.code r10)).2.1 6 |>.trans (by
+          rw [hvctl4, hvctl3]
+          show upd ((a2.ctl 0).atJoin (M.code r10)).reg 3 (1 % 2 ^ 64) 6 = 0
+          rw [updAtOther _ _ (show (6 : Nat) ≠ 3 by omega)]
+          exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl2 (M.code r10)).2.1 6 |>.trans (by
+            rw [hreg2all 6]
+            exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.1 6 |>.trans (by
+              have h1 := hreg1 6
+              simpa only [show ¬ ((6 : Nat) = 0) from by omega, ↓reduceIte]
+                using h1)))))))
   have hlab2a7 : ((a7.ctl 0).atJoin (M.code r10)).lab 2 = 0 :=
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl7 (M.code r10)).2.2.1 2 |>.trans (by
       rw [hvctl7]
@@ -385,17 +385,17 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl6 (M.code r10)).2.2.1 6 |>.trans (by
         rw [hvctl6, hvctl5]
         show upd ((a4.ctl 0).atJoin (M.code r10)).lab 4
-              (((a4.ctl 0).atJoin (M.code r10)).ctlLab) 6 = 0
-          rw [updAtOther _ _ (show (6 : Nat) ≠ 4 by omega)]
-          exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl4 (M.code r10)).2.2.1 6 |>.trans (by
-            rw [hvctl4, hvctl3]
-            show upd ((a2.ctl 0).atJoin (M.code r10)).lab 3
-                  (((a2.ctl 0).atJoin (M.code r10)).ctlLab) 6 = 0
-              rw [updAtOther _ _ (show (6 : Nat) ≠ 3 by omega)]
-              exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl2 (M.code r10)).2.2.1 6 |>.trans (by
-                rw [hlab2all 6]
-                exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.1 6 |>.trans
-                  (hlab1 6)))))))
+            (((a4.ctl 0).atJoin (M.code r10)).ctlLab) 6 = 0
+        rw [updAtOther _ _ (show (6 : Nat) ≠ 4 by omega)]
+        exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl4 (M.code r10)).2.2.1 6 |>.trans (by
+          rw [hvctl4, hvctl3]
+          show upd ((a2.ctl 0).atJoin (M.code r10)).lab 3
+              (((a2.ctl 0).atJoin (M.code r10)).ctlLab) 6 = 0
+          rw [updAtOther _ _ (show (6 : Nat) ≠ 3 by omega)]
+          exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl2 (M.code r10)).2.2.1 6 |>.trans (by
+            rw [hlab2all 6]
+            exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.1 6 |>.trans
+              (hlab1 6)))))))
   have hcapLab1a7 : ((a7.ctl 0).atJoin (M.code r10)).capLab 1 = 0 :=
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl7 (M.code r10)).2.2.2.2.2.2.2.1 1 |>.trans (by
       rw [hvctl7, hvctl6]
