@@ -123,10 +123,9 @@ theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         have h1 := hjlt 1 (by omega)
         rw [hthreads1none] at h1
         cases h1
-      exact ⟨by omega, by
-        have h2le : (2 : Nat) ≤ 2 ^ 63 := Nat.pow_le_pow_right (by omega) (by omega)
-        have h64 : (2 : Nat) ^ 64 = 2 ^ 63 * 2 := pow_succ 2 63
-        omega⟩)
+      have h2le : (2 : Nat) ≤ 2 ^ 63 := Nat.pow_le_pow_right (by omega) (by omega)
+      have h64 : (2 : Nat) ^ 64 = 2 ^ 63 * 2 := pow_succ 2 63
+      exact ⟨by omega, by omega⟩)
     (fun n hn => by
       have hb : t3.buf = [] := rfl
       rw [hb]
@@ -301,10 +300,9 @@ theorem ref232_23 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         have h1 := hjlt 1 (by omega)
         rw [hthreads1none] at h1
         cases h1
-      exact ⟨by omega, by
-        have h2le : (2 : Nat) ≤ 2 ^ 63 := Nat.pow_le_pow_right (by omega) (by omega)
-        have h64 : (2 : Nat) ^ 64 = 2 ^ 63 * 2 := pow_succ 2 63
-        omega⟩)
+      have h2le : (2 : Nat) ≤ 2 ^ 63 := Nat.pow_le_pow_right (by omega) (by omega)
+      have h64 : (2 : Nat) ^ 64 = 2 ^ 63 * 2 := pow_succ 2 63
+      exact ⟨by omega, by omega⟩)
     (fun n hn => by
       have hb : t3.buf = [] := rfl
       rw [hb]
