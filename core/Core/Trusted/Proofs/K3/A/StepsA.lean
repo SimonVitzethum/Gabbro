@@ -167,7 +167,7 @@ theorem act_jump_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
   · cases hr
   · cases hs with
     | act hfin hout hstarted hended hinstr hexec =>
-      obtain (⟨-, hcontra⟩ | ⟨-, rfl⟩) := p0_code_instr_cases _ _ hinstr
+      obtain (⟨-, rfl⟩ | ⟨-, rfl⟩) := p0_code_instr_cases _ _ hinstr
       · cases hexec
       · cases hexec
         simp only [upd, ↓reduceIte]
