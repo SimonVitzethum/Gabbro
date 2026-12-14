@@ -91,9 +91,9 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
                 then 1 else 0) = 0 := by
               rw [hv]
               rfl
-            have hup2 := IdealRun.UnitPath.cons ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (.nil u)
-            have hup1 := hc ▸ hup2
-            exact hup1
+            have hup2 := unitPath_append_ncS (IdealRun.UnitPath.nil s) ⟨_, rfl, hS⟩
+              (Or.inl ⟨rfl, rfl⟩) hc
+            exact hup2
           by_cases hr5 : r = 5
           · have hunit : IdealRun.IsUnit (implS (M0.simage p0) os hw) 0 s
                 ([some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))]
@@ -125,9 +125,9 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
                 then 1 else 0) = 0 := by
               rw [hv]
               rfl
-            have hup2 := IdealRun.UnitPath.cons ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (.nil u)
-            have hup1 := hc ▸ hup2
-            exact hup1
+            have hup2 := unitPath_append_ncS (IdealRun.UnitPath.nil s) ⟨_, rfl, hS⟩
+              (Or.inl ⟨rfl, rfl⟩) hc
+            exact hup2
           obtain ⟨obs', hrun', hobs', hinv'⟩ := s_seg_auxS hos hhw ihmain ms hup0
             (Nat.zero_le 1) (by simp only [List.length_cons, List.length_nil]; omega)
             hu ⟨t', ht', by omega⟩ hout_tail
@@ -138,7 +138,7 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
               (unitPredS (M0.simage p0) os hw 0) s
               ([some (SEv.call 0 ncall args rr ps,
                 S.touchedWords (M0.simage p0) os s (SEv.call 0 ncall args rr ps))] : List (Option (labS os hw))) u 1 :=
-            IdealRun.UnitPath.cons ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (.nil u)
+            unitPath_append_stepS (IdealRun.UnitPath.nil s) ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩)
           obtain ⟨obs', hrun', hobs', hinv'⟩ := s_seg_auxS hos hhw ihmain ms hup0
             (le_refl 1) (by simp only [List.length_cons, List.length_nil]; omega)
             hu ⟨t', ht', by omega⟩ hout_tail
