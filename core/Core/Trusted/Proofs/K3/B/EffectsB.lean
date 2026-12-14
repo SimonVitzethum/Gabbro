@@ -194,7 +194,7 @@ theorem k3_effectsB : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults = f
           · rw [rins]
             intro hcontra
             cases hcontra
-          · intro w t' hs'
+          · intro t' hs'
             rw [rins] at hs'
             cases hs'
           · intro w i e t' hem
