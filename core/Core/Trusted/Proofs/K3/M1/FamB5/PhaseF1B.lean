@@ -134,7 +134,7 @@ theorem f1_ttCount_add_one_le {C : Code} {head lbl ch : Nat}
       ⟨qd, h0, hins, -, hpc⟩ | ⟨qd, h0, -, htk0, -⟩
     · rw [h0] at hown
       cases hown
-    · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
+    · have hpp : pd = qd := (Option.some.inj (h0.symm.trans hown)).symm
       subst hpp
       have hrt : f1RemB head t = 5 := by
         simp only [f1RemB, h0, htk, hpc, show ¬ (head + 1 = head) by omega, ↓reduceIte,
@@ -147,7 +147,7 @@ theorem f1_ttCount_add_one_le {C : Code} {head lbl ch : Nat}
       subst hpp
       rw [htk0] at htk
       cases htk
-    · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
+    · have hpp : pd = qd := (Option.some.inj (h0.symm.trans hown)).symm
       subst hpp
       have hrt : f1RemB head t = 3 := by
         simp only [f1RemB, h0, htk, hpc, ↓reduceIte, Bool.false_eq_true, ite_false]
