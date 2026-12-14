@@ -111,6 +111,7 @@ inductive IRun (M : Impl) : (Nat → Prop) → List Nat → M.State → List (Op
           M.midCan s l c = true)) s ls₁ u n₁ → ls₁ ≠ [] → c ∉ susp →
       IRun M (fun _ => True) (c :: susp.filter fun d => !Releases M d (ls₁.filter M.shown)) u om u' →
       Releases M c om = false →
+      (∀ l ∈ ls₁ ++ ls₂, M.visible l = false → ∀ x ∈ om, ∀ a, M.touches l a = true → M.touches x a = false) →
       UnitPath M c (fun s l => M.actor s l = some c ∧ M.error l = false ∨
         M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c ∨ M.peek l = true ∨
           M.midCan s l c = true)) u' ls₂ t n₂ → ls₂ ≠ [] → n₁ + n₂ ≤ 1 → Done M c t →

@@ -78,6 +78,7 @@ theorem IRun.inv {M : Impl} {E susp s obs t} (h : IRun M E susp s obs t) :
           M.midCan s l c = true)) s ls₁ u n₁ ∧ ls₁ ≠ [] ∧ n₁ + n₂ ≤ 1 ∧
       IRun M (fun _ => True) (c :: susp.filter fun d => !Releases M d (ls₁.filter M.shown)) u om u' ∧
       Releases M c om = false ∧
+      (∀ l ∈ ls₁ ++ ls₂, M.visible l = false → ∀ x ∈ om, ∀ a, M.touches l a = true → M.touches x a = false) ∧
       UnitPath M c (fun s l => M.actor s l = some c ∧ M.error l = false ∨
         M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c ∨ M.peek l = true ∨
           M.midCan s l c = true)) u' ls₂ v n₂ ∧ ls₂ ≠ [] ∧ Done M c v ∧
@@ -86,8 +87,8 @@ theorem IRun.inv {M : Impl} {E susp s obs t} (h : IRun M E susp s obs t) :
   | nil _ hn => exact Or.inl ⟨hn, rfl, rfl⟩
   | cons hs hk rest => exact Or.inr (Or.inl ⟨_, _, _, _, rfl, hs, hk, rest⟩)
   | part _ _ hc rest => exact Or.inr (Or.inr (Or.inl ⟨_, _, _, _, rfl, hc, rest⟩))
-  | split h1 hn1 hc hmid hrel h2 hn2 hsum hdone htail =>
-      exact Or.inr (Or.inr (Or.inr ⟨_, _, _, _, _, _, _, _, _, _, rfl, hc, h1, hn1, hsum, hmid, hrel, h2, hn2,
+  | split h1 hn1 hc hmid hrel hfp h2 hn2 hsum hdone htail =>
+      exact Or.inr (Or.inr (Or.inr ⟨_, _, _, _, _, _, _, _, _, _, rfl, hc, h1, hn1, hsum, hmid, hrel, hfp, h2, hn2,
         hdone, htail⟩))
 
 /-- Every ideal step is a stretch of the implementation with the same shown labels. -/
@@ -113,7 +114,7 @@ theorem IRun.sound {M : Impl} {E : Nat → Prop} : ∀ {susp s obs t}, IRun M E 
       obtain ⟨ms, hq, hos⟩ := IRun.sound rest
       refine ⟨_ ++ ms, Path.append (Path.mono (fun _ _ _ => trivial) hu.path) hq, ?_⟩
       rw [List.filter_append, hos]
-  | _, _, _, _, .split hup1 hne1 hnot1 hmid hrel1 hup2 hne2 hsum hdone htail => by
+  | _, _, _, _, .split hup1 hne1 hnot1 hmid hrel1 _ hup2 hne2 hsum hdone htail => by
       obtain ⟨ms, hq, hom⟩ := IRun.sound hmid
       obtain ⟨ts, ht, hos⟩ := IRun.sound htail
       refine ⟨_, Path.append (Path.append (Path.append
@@ -158,7 +159,7 @@ theorem IRun.susp_nil {M : Impl} {E : Nat → Prop} (hE : ∀ c, ¬ E c)
   | _, _, _, _, .part _ _ _ rest => by
       have ih := IRun.susp_nil hE hr rest
       exact absurd ih (List.cons_ne_nil _ _)
-  | susp, _, _, _, .split (ls₁ := ls₁) (ls₂ := ls₂) (om := om) hup1 hne1 hnot1 hmid hrel1 hup2 hne2
+  | susp, _, _, _, .split (ls₁ := ls₁) (ls₂ := ls₂) (om := om) hup1 hne1 hnot1 hmid hrel1 _ hup2 hne2
       hsum hdone htail => by
       have ih := IRun.susp_nil hE hr htail
       have hrel : ∀ (xs : List (Option M.Label)) (d : Nat),

@@ -99,7 +99,7 @@ theorem two_irun2 {E : Nat → Prop} (hE : ∀ c, ¬ E c) {susp : List Nat} {evs
     (hl : evs.length = 2) (h : IdealRun.IRun twoImpl E susp evs os t) : os = [] := by
   rcases IdealRun.IRun.inv h with ⟨_, rfl, _⟩ | ⟨k, u, o, os', _, hs, _, _⟩ |
     ⟨c, ls, u, os', _, _, rest⟩ |
-    ⟨c, ls, ls2, u, u', v, om, os', n1, n2, _, _, hup1, hne1, _, _, _, _, _, _, _⟩
+    ⟨c, ls, ls2, u, u', v, om, os', n1, n2, _, _, hup1, hne1, _, _, _, _, _, _, _, _⟩
   · rfl
   · exfalso
     rcases IdealRun.IStep.inv hs with ⟨c, ls, _, _, hne, ⟨n, hp0, _⟩, _⟩ | ⟨l, _, _, hst, _⟩
@@ -140,7 +140,7 @@ theorem implB_refutable : ¬ IdealRun.RefinesIdeal twoImpl [] := by
   rw [hfilt] at hv
   rcases IdealRun.IRun.inv hr with ⟨_, rfl, _⟩ | ⟨k, u, o, os, rfl, hs, _, hr'⟩ |
     ⟨c, ls, u, os, _, _, rest⟩ |
-    ⟨c, ls1, ls2, u, u', v, om, os, n1, n2, hobs, _, hup1, hne1, _, hmid, _, hup2, hne2, _, htail⟩
+    ⟨c, ls1, ls2, u, u', v, om, os, n1, n2, hobs, _, hup1, hne1, _, hmid, _, _, hup2, hne2, _, htail⟩
   · cases hv
   · rcases IdealRun.IStep.inv hs with ⟨c, ls, _, rfl, hne, ⟨n, hp0, _⟩, hdone⟩ | ⟨l, _, rfl, hst, hact⟩
     · rcases IdealRun.Path.inv hp0.path with ⟨rfl, _⟩ | ⟨l, u1, ms, rfl, hst, hP, hp'⟩

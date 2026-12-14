@@ -4,9 +4,9 @@ public import Core.Trusted.Proofs.Ideal.IdealSound
 
 /-
   The ideal run is not degenerate. A machine with one visible step refines it. The race machine shows why
-  units are split where needed (`IRun.split`): context 0 shows `a` and then sets `x` silently, context 1
-  shows the value of `x`; the run showing `a` followed by the old value is an ideal run only by splitting
-  context 0's unit around context 1's unit (`race_split`).
+  a split unit may not hide a shared effect: context 0 shows `a` and then sets `x` silently, context 1
+  shows the value of `x`; the run showing `a` followed by the old value is no ideal run, and the race
+  machine does not refine the ideal run (`race_no_stale` and `race_not_refines` in `RacePaths`).
 -/
 
 @[expose] public section
@@ -80,6 +80,10 @@ abbrev race : Impl where
   actor _ l := raceActor l
   visible l := l.isSome
   error _ := false
+  touches l a := match l with
+    | none => a == 0
+    | some (.b v) => a == 0
+    | some .a => false
 
 /-- The race machine is lawful: its equivalence is equality and it never forces or ends. -/
 theorem race_lawful : race.Lawful := by
@@ -196,42 +200,5 @@ theorem race_istep_done {k o u} (h : IStep race k ((1, 2, 0) : Nat × Nat × Nat
 /-- No step of the race machine forces a context out or ends every context. -/
 theorem race_noRelease : ∀ a l b, race.step a l b → race.forces l = none ∧ race.endsAll l = false :=
   fun _ _ _ _ => ⟨rfl, rfl⟩
-
-/-- The stale run of the race machine is an ideal run by splitting context `0`'s unit `[a, silent]` around
-    context `1`'s unit showing the old value: the beginning segment is `[a]`, the middle is context `1`'s
-    unit while context `0` is suspended, the completing segment is the silent step. -/
-theorem race_split : IRun race (fun c => ¬ Done race c ((1, 2, 1) : Nat × Nat × Nat)) []
-    ((0, 0, 0) : Nat × Nat × Nat) [some .a, some (.b 0)] ((1, 2, 1) : Nat × Nat × Nat) := by
-  have hunit1 : IsUnit race 1 ((0, 1, 0) : Nat × Nat × Nat) [some (.b 0)] ((0, 1, 1) : Nat × Nat × Nat) := by
-    refine ⟨List.cons_ne_nil _ _, ⟨1, ?_, Nat.le_refl _⟩, ?_⟩
-    · exact .cons (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)) (Or.inl ⟨rfl, rfl⟩) (.nil _)
-    · intro l u hs hactor
-      rcases hs with ⟨h1, _, _⟩ | ⟨h1, rfl, _⟩ | ⟨h1, _, _⟩
-      · cases h1
-      · change (some 0 : Option Nat) = some 1 at hactor
-        cases hactor
-      · cases h1
-  have hseg1 : UnitPath race 0 (fun s l => race.actor s l = some 0 ∧ race.error l = false ∨
-      race.actor s l = none ∧ (race.error l = true ∨ race.probe l = some 0 ∨ race.peek l = true ∨
-        race.midCan s l 0 = true)) ((0, 0, 0) : Nat × Nat × Nat) [some .a] ((0, 1, 0) : Nat × Nat × Nat) 1 :=
-    .cons (Or.inl ⟨rfl, rfl, rfl⟩) (Or.inl ⟨rfl, rfl⟩) (.nil _)
-  have hseg2 : UnitPath race 0 (fun s l => race.actor s l = some 0 ∧ race.error l = false ∨
-      race.actor s l = none ∧ (race.error l = true ∨ race.probe l = some 0 ∨ race.peek l = true ∨
-        race.midCan s l 0 = true)) ((0, 1, 1) : Nat × Nat × Nat) [none] ((1, 2, 1) : Nat × Nat × Nat) 0 :=
-    .cons (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)) (Or.inl ⟨rfl, rfl⟩) (.nil _)
-  have hmid : IRun race (fun _ => True) [0] ((0, 1, 0) : Nat × Nat × Nat) [some (.b 0)]
-      ((0, 1, 1) : Nat × Nat × Nat) :=
-    IRun.cons (.unit hunit1) (fun c hc hmem => by
-      simp only [List.mem_singleton] at hmem
-      subst hmem
-      change (some 1 : Option Nat) = some 0 at hc
-      cases hc) (.nil _ fun _ _ => True.intro)
-  have hdone0 : Done race 0 ((1, 2, 1) : Nat × Nat × Nat) := by
-    intro l u hs _
-    rcases hs with ⟨h1, _, _⟩ | ⟨h1, _, _⟩ | ⟨h1, _, _⟩ <;> cases h1
-  exact IRun.split hseg1 (List.cons_ne_nil _ _) List.not_mem_nil hmid rfl hseg2
-    (List.cons_ne_nil _ _) (Nat.le_refl 1) hdone0
-    (.nil _ fun c hc => absurd hc List.not_mem_nil)
-
 
 end Gabbro.Core.IdealRun
