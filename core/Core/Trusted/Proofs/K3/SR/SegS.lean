@@ -117,10 +117,11 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           ⟨party, a, vv, rfl⟩ | ⟨party, a, rfl⟩
         ·
           obtain ⟨t', ht', hripsucc⟩ := mov_succ_ripS hS hcode
-          have hv : (implS (M0.simage p0) os hw).visible (some (SEv.exec 0 r,
-              S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))) = false :=
+          have hv : (implS (M0.simage p0) os hw).visible
+              ((some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r)) :
+                Option (labS os hw))) = false :=
             visibleB_exec_movS (k := 0) hcode
-          have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (by rw [hv])
+          · have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (by rw [hv])
           by_cases hr5 : r = 5
           · have hunit : IdealRun.IsUnit (implS (M0.simage p0) os hw) 0 s0
                 (acc ++ ([some (SEv.exec 0 r,
@@ -163,10 +164,11 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
         ·
           obtain ⟨t', ht', hripsucc⟩ := jmp_succ_ripS hS hcode
-          have hv : (implS (M0.simage p0) os hw).visible (some (SEv.exec 0 7,
-              S.touchedWords (M0.simage p0) os s (SEv.exec 0 7))) = false :=
+          have hv : (implS (M0.simage p0) os hw).visible
+              ((some (SEv.exec 0 7, S.touchedWords (M0.simage p0) os s (SEv.exec 0 7)) :
+                Option (labS os hw))) = false :=
             visibleB_exec_jmpS (k := 0) hcode
-          have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (by rw [hv])
+          · have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (by rw [hv])
           obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
             (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
             hu ⟨t', ht', by omega⟩ hout_tail
@@ -179,7 +181,7 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           subst htt
           exact absurd hrip0 hrip1
         ·
-          have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inl rfl)⟩) rfl
+          · have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inl rfl)⟩) rfl
           obtain ⟨t1, ht1, hrip1⟩ := hripne
           have hth : u.threads = s.threads := spec_threadsS hS
           obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
@@ -193,14 +195,14 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           subst hu_eq'
           rcases hsrc with ⟨i, rfl⟩ | ⟨a, rfl⟩ | ⟨j, r, rfl, hj0⟩ | ⟨a, st, rfl⟩ |
             ⟨v0, rfl⟩ | rfl | rfl | rfl | ⟨j, rfl, hj0⟩
-          have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inl rfl))⟩) rfl
+          · have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inl rfl))⟩) rfl
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
               (hlen1 _) hpathrest
             exact ⟨obs', hrun',
               (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
-          have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inl rfl))⟩) rfl
+          · have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inl rfl))⟩) rfl
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -319,7 +321,7 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               (some (SEv.evict w, S.touchedWords (M0.simage p0) os s (SEv.evict w))) 0 = true := by
             classical
             exact decide_eq_true (openUnitS_of_ne6S hs hripne)
-          have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
+          · have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
             (by rw [hmid]; rfl)
           obtain ⟨t1, ht1, hrip1⟩ := hripne
           have hth : u.threads = s.threads := evict_threadsS hS
