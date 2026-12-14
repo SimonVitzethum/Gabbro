@@ -34,12 +34,16 @@ theorem zeroEv_of_not_recv {ℓ : Nat} {e : Ev} (h : ∀ c m, e ≠ .recv c m) :
 /-- Zeroing keeps an answer whose label flows to the level. -/
 theorem zeroEv_recv_of_flows {ℓ c : Nat} {m : Message} (h : Flows m.label ℓ) :
     zeroEv ℓ (.recv c m) = .recv c m := by
-  simp only [zeroEv, h, ↓reduceIte]
+  show (if Flows m.label ℓ then Ev.recv c m else Ev.recv c { m with payload := 0 }) =
+    Ev.recv c m
+  rw [if_pos h]
 
 /-- Zeroing zeroes an answer whose label does not flow to the level. -/
 theorem zeroEv_recv_of_not_flows {ℓ c : Nat} {m : Message} (h : ¬ Flows m.label ℓ) :
     zeroEv ℓ (.recv c m) = .recv c { m with payload := 0 } := by
-  simp only [zeroEv, h, ↓reduceIte]
+  show (if Flows m.label ℓ then Ev.recv c m else Ev.recv c { m with payload := 0 }) =
+    Ev.recv c { m with payload := 0 }
+  rw [if_neg h]
 
 /-- Zeroing is a `recvOnly` map. -/
 theorem zeroEv_recvOnly (ℓ : Nat) : recvOnly (fun _ e => zeroEv ℓ e) := by
@@ -49,7 +53,7 @@ theorem zeroEv_recvOnly (ℓ : Nat) : recvOnly (fun _ e => zeroEv ℓ e) := by
     by_cases hf : Flows m.label ℓ
     · exact Or.inl (zeroEv_recv_of_flows hf)
     · exact Or.inr ⟨c, m, { m with payload := 0 }, rfl, zeroEv_recv_of_not_flows hf, rfl, rfl,
-        by omega⟩
+        by show (0 : Nat) < 2 ^ 64; omega⟩
   · refine Or.inl ?_
     exact zeroEv_of_not_recv (fun c m hc => he ⟨c, m, hc⟩)
 
@@ -82,10 +86,8 @@ theorem restoreEv_recvOnly {M : CodeModel} {p : String} {x : Execution} {h : Hw}
         cases e0 with
         | recv c2 m2 =>
           by_cases hcond : c2 = c ∧ m2.qid = m.qid ∧ m2.label = m.label
-          · obtain ⟨rfl, hqid, hlab⟩ := hcond
-            refine Or.inr ⟨c, m, m2, rfl, ?_, hqid.symm, hlab.symm, ?_⟩
-            · simp only [restoreEv, hij, ↓reduceIte, hxi, hcond]
-            · exact (hrecv i c2 m2 hxi).2
+          · refine Or.inr ⟨c, m, m2, rfl, ?_, hcond.2.1, hcond.2.2, (hrecv i c2 m2 hxi).2⟩
+            simp only [restoreEv, hij, ↓reduceIte, hxi, if_pos hcond]
           · refine Or.inl ?_
             simp only [restoreEv, hij, ↓reduceIte, hxi, hcond]
         | _ =>
@@ -147,7 +149,7 @@ theorem flatMap_congr_mem {α β : Type} {f g : α → List β} (l : List α)
   induction l with
   | nil => rfl
   | cons a l ih =>
-    rw [h a List.mem_cons_self, List.flatMap_cons, List.flatMap_cons,
+    simp only [List.flatMap_cons, h a List.mem_cons_self,
       ih (fun x hx => h x (List.mem_cons_of_mem _ hx))]
 
 /-- The low inputs of a partner execution agree with the original when the partner map
@@ -177,31 +179,31 @@ theorem lowInputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
         rw [hxi, Option.map_some]
       rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
-      · rw [hz, hxi, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
         simp only [Execution.inputOf]
-      · rw [hz, hxi, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
         simp only [Execution.inputOf]
-      · rw [hz, hxi, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
         simp only [Execution.inputOf]
       · by_cases hf : Flows m.label ℓ
-        · rw [hz, hxi, hflows i 0 m hxi hf]
+        · rw [hz, hflows i 0 m hxi hf]
           simp only [Execution.inputOf, hf, ↓reduceIte]
         · rcases hφ i (.recv 0 m) with h1 | ⟨c0, m0, m2, he, h2, -, hlab, -⟩
-          · rw [hz, hxi, h1]
+          · rw [hz, h1]
             simp only [Execution.inputOf, hf, ↓reduceIte]
           · cases he
-            rw [hz, hxi, h2]
+            rw [hz, h2]
             have hnf : ¬ Flows m2.label ℓ := by rw [hlab]; exact hf
             simp only [Execution.inputOf, hnf, ↓reduceIte]
-      · rw [hz, hxi, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
         simp only [Execution.inputOf]
-      · rw [hz, hxi, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
         simp only [Execution.inputOf]
-      · rw [hz, hxi, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
         simp only [Execution.inputOf]
-      · rw [hz, hxi, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
         simp only [Execution.inputOf]
-      · rw [hz, hxi, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
         simp only [Execution.inputOf]
   simp only [Execution.lowInputs]
   apply filterMap_congr_mem
@@ -236,7 +238,7 @@ theorem lowOutputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qla
         rw [hxi, Option.map_some]
       rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
-        rw [hz, hxi, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
   have hview : ∀ i, (recvMap φ x).viewOf (M.decl p).outside (M.decl p).level ℓ i
         ((recvMap φ x).event i) =
       x.viewOf (M.decl p).outside (M.decl p).level ℓ i (x.event i) := by
@@ -249,7 +251,7 @@ theorem lowOutputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qla
         rw [hxi, Option.map_some]
       rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
-        rw [hz, hxi, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+        rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
   simp only [Execution.lowOutputs]
   apply flatMap_congr_mem
   intro i _
@@ -278,7 +280,7 @@ theorem noiseList_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab
       rw [hxi, Option.map_some]
     rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
       ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩ <;>
-      rw [hz, hxi, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
 
 /-- The shared timing cells seen along a partner execution agree with the original:
     timing-cell states and timelines agree pointwise. -/
