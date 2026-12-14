@@ -102,16 +102,17 @@ theorem crashBetween_agree {x x' : Execution} (heqv : ExecEqv x x')
     (hhand : ∀ a b, x.handoff a b → a < b) (hhand' : ∀ a b, x'.handoff a b → a < b)
     {a b : Nat} (ha : a < x.size) (hb : b < x.size) :
     x.CrashBetween a b ↔ x'.CrashBetween a b := by
-  obtain ⟨hsize, hev, -, -, -, -⟩ := heqv
+  have hsize := heqv.1
+  have hev := heqv.2.1
   constructor
   · rintro ⟨k, hk, h1, h2⟩
     have hk1 : k < x.size := by
       have hkk := hb_lt_of_bounds hpo hhand h2
       omega
     exact ⟨k, by rw [← hev k]; exact hk,
-      (hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1, heqv.2.2.2.2.2⟩
+      (hb_agree heqv
         hpo hpo' hhand hhand' ha hk1).mp h1,
-      (hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1, heqv.2.2.2.2.2⟩
+      (hb_agree heqv
         hpo hpo' hhand hhand' hk1 hb).mp h2⟩
   · rintro ⟨k, hk, h1, h2⟩
     have hb' : b < x'.size := by rw [← hsize]; exact hb
@@ -119,9 +120,9 @@ theorem crashBetween_agree {x x' : Execution} (heqv : ExecEqv x x')
       have hkk := hb_lt_of_bounds hpo' hhand' h2
       omega
     exact ⟨k, by rw [hev k]; exact hk,
-      (hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1, heqv.2.2.2.2.2⟩
+      (hb_agree heqv
         hpo hpo' hhand hhand' ha hk1).mpr h1,
-      (hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1, heqv.2.2.2.2.2⟩
+      (hb_agree heqv
         hpo hpo' hhand hhand' hk1 hb).mpr h2⟩
 
 /-- Transfer of the domain at an index along observational equivalence. -/
@@ -129,7 +130,10 @@ theorem domainAt_of_eqv {x x' : Execution} (heqv : ExecEqv x x')
     (hpo : ∀ a b, x.po a b → a < b) (hpo' : ∀ a b, x'.po a b → a < b)
     (hhand : ∀ a b, x.handoff a b → a < b) (hhand' : ∀ a b, x'.handoff a b → a < b)
     {c i d : Nat} (hi : i < x.size) : x.DomainAt c i d → x'.DomainAt c i d := by
-  obtain ⟨hsize, hev, hdom0, -, hpoeq, -⟩ := heqv
+  have hsize := heqv.1
+  have hev := heqv.2.1
+  have hdom0 := heqv.2.2.1
+  have hpoeq := heqv.2.2.2.2.1
   have hi' : i < x'.size := by rw [← hsize]; exact hi
   intro h
   rcases h with ⟨s, hs1, hs2, hs3, hs4⟩ | ⟨hsw, hstart⟩
@@ -147,7 +151,7 @@ theorem domainAt_of_eqv {x x' : Execution} (heqv : ExecEqv x x')
         (by rw [hev t]; exact ht3)
   · refine Or.inr ⟨?_, ?_⟩
     · intro s d' hs
-      have hsx : x.event s = some (.switchDomain c d') := (hev s).symm.trans hs
+      have hsx : x.event s = some (.switchDomain c d') := (hev s).trans hs
       have hcb := hsw s d' hsx
       obtain ⟨k, -, h1, h2⟩ := hcb
       have hsk : s < x.size := by
@@ -178,7 +182,7 @@ theorem domainAt_of_eqv {x x' : Execution} (heqv : ExecEqv x x')
           have hslt : s < x.size := by
             have hsi := hb_lt_of_bounds hpo' hhand' hsHb
             omega
-          exact hspawn s c0 d' ((hev s).symm.trans hsEv)
+          exact hspawn s c0 d' ((hev s).trans hsEv)
             ((hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1,
               heqv.2.2.2.2.2⟩ hpo hpo' hhand hhand' hslt hi).mpr hsHb)
         · rw [← hdom0]
