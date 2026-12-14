@@ -204,6 +204,38 @@ theorem r286raceB_course : r286raceXB.CourseIn r286raceOutside 1 0 r286raceEsB :
       r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
       List.map_cons, List.map_nil, Option.map_some, Ev.untimed]
 
+/-- Every event of trace A belongs to context `0` or `1`. -/
+theorem r286raceA_ctx (i : Nat) (e : Ev) (hi : r286raceXA.event i = some e) :
+    e.ctx = 0 ∨ e.ctx = 1 := by
+  by_cases hi12 : i < 12
+  · interval_cases i <;>
+      simp only [r286raceA_event, r286raceEvsA, r286raceLoad, r286raceStore,
+        r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
+        Option.some.injEq] at hi <;> subst hi <;>
+      first
+        | exact Or.inl rfl
+        | exact Or.inr rfl
+  · have hnone : r286raceEvsA[i]? = none :=
+      List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
+    rw [r286raceA_event, hnone] at hi
+    cases hi
+
+/-- Every event of trace B belongs to context `0` or `1`. -/
+theorem r286raceB_ctx (i : Nat) (e : Ev) (hi : r286raceXB.event i = some e) :
+    e.ctx = 0 ∨ e.ctx = 1 := by
+  by_cases hi10 : i < 10
+  · interval_cases i <;>
+      simp only [r286raceB_event, r286raceEvsB, r286raceLoad, r286raceStore,
+        r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
+        Option.some.injEq] at hi <;> subst hi <;>
+      first
+        | exact Or.inl rfl
+        | exact Or.inr rfl
+  · have hnone : r286raceEvsB[i]? = none :=
+      List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
+    rw [r286raceB_event, hnone] at hi
+    cases hi
+
 /-- Trace A is complete: contexts `0` and `1` end, no other context acts. -/
 theorem r286raceA_complete : r286raceXA.Complete r286raceOutside := by
   intro c _ hfrom
@@ -214,16 +246,7 @@ theorem r286raceA_complete : r286raceXA.Complete r286raceOutside := by
   · by_cases hc0 : c = 0
     · subst hc0
       exact ⟨11, Or.inl rfl⟩
-    · by_cases hi12 : i < 12
-      · interval_cases i <;>
-          simp only [r286raceA_event, r286raceEvsA, r286raceLoad, r286raceStore,
-            r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
-            Option.some.injEq] at hi <;> subst hi <;>
-          dsimp only [Ev.ctx] at hctx <;> (exfalso; omega)
-      · have hnone : r286raceEvsA[i]? = none :=
-          List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
-        rw [r286raceA_event, hnone] at hi
-        cases hi
+    · obtain h01 | h01 := r286raceA_ctx i e hi <;> (exfalso; omega)
 
 /-- Trace B is complete. -/
 theorem r286raceB_complete : r286raceXB.Complete r286raceOutside := by
@@ -235,16 +258,7 @@ theorem r286raceB_complete : r286raceXB.Complete r286raceOutside := by
   · by_cases hc0 : c = 0
     · subst hc0
       exact ⟨5, Or.inl rfl⟩
-    · by_cases hi10 : i < 10
-      · interval_cases i <;>
-          simp only [r286raceB_event, r286raceEvsB, r286raceLoad, r286raceStore,
-            r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
-            Option.some.injEq] at hi <;> subst hi <;>
-          dsimp only [Ev.ctx] at hctx <;> (exfalso; omega)
-      · have hnone : r286raceEvsB[i]? = none :=
-          List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
-        rw [r286raceB_event, hnone] at hi
-        cases hi
+    · obtain h01 | h01 := r286raceB_ctx i e hi <;> (exfalso; omega)
 
 /-- The two race traces refute determinism: the courses of context `1` differ in length
     while both traces are complete and crash-free and their inputs agree. -/
