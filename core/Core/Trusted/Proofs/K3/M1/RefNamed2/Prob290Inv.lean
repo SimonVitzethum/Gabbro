@@ -10,7 +10,7 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 
 /-!
-  The loop texts of NV:290 admit no synchronising step at all: context `0` alone has
+  The loop texts of NV:290 have no synchronising step at all: context `0` alone has
   started, nothing has ended, and the control stands at the constant or at the jump.
   Every continuation without crash, fault or register fault keeps that invariant, and
   the only acting steps are the silent constant and jump. Hence `ProgressEnabled`
