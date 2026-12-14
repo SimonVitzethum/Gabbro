@@ -451,33 +451,33 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega,
             ↓reduceIte, Option.some_ne_none, not_false_eq_true]
-            intro hcon; cases hcon
+          intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
             show ¬((5 : Nat) = 4) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
-            intro hcon; cases hcon
+          intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
             show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega, ↓reduceIte,
             Option.some_ne_none, not_false_eq_true]
-            intro hcon; cases hcon
+          intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
             show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
             show ¬((7 : Nat) = 6) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
-            intro hcon; cases hcon
+          intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((8 : Nat) = 2) by omega, show ¬((8 : Nat) = 3) by omega,
             show ¬((8 : Nat) = 4) by omega, show ¬((8 : Nat) = 5) by omega,
             show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega, ↓reduceIte,
             Option.some_ne_none, not_false_eq_true]
-            intro hcon; cases hcon
+          intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega,
             show ¬((9 : Nat) = 4) by omega, show ¬((9 : Nat) = 5) by omega,
             show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
             show ¬((9 : Nat) = 8) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
-            intro hcon; cases hcon
+          intro hcon; cases hcon
         · rw [hend8] at hend
           cases hend
       obtain ⟨i, hi2⟩ := Option.ne_none_iff_exists'.mp hi
