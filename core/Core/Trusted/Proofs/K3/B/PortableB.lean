@@ -259,11 +259,12 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
       by_cases hc0 : c = 0
       · subst hc0
         exact ⟨idxList 0 tail, eventsOf_zero_forms hforms',
-          fun _ => ⟨hth', fun hne => absurd rfl hne, hpre 0, hpre2 0⟩,
+          fun _ => ⟨hth', fun hne => absurd rfl hne, hpre 0 _ _ _ (idxList 0 tail),
+            hpre2 0 _ _ _ (idxList 0 tail)⟩,
           fun ht => absurd ht (by rw [p0_declAt.1 0]; exact Bool.false_ne_true)⟩
       · refine ⟨crashPairs 0 tail, eventsOf_ne_forms hc0 hforms',
-          fun _ => ⟨thread_crashPairs (pre := ([] : List Ev)) (evs := tail) hforms' (TCtl.init (M0.code p0) c) c, ?_, hpre c,
-            hpre2 c⟩,
+          fun _ => ⟨thread_crashPairs (pre := ([] : List Ev)) (evs := tail) hforms' (TCtl.init (M0.code p0) c) c, ?_,
+            hpre c _ _ _ (crashPairs 0 tail), hpre2 c _ _ _ (crashPairs 0 tail)⟩,
           fun ht => absurd ht (by rw [p0_declAt.1 c]; exact Bool.false_ne_true)⟩
         intro p hp hne
         obtain ⟨-, hpBeq⟩ := List.mem_filter.mp hp
