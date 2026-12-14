@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.FamA.ChoiceA
+public import Core.Trusted.Proofs.K3.M1.FamA.PairHistA
 
 @[expose] public section
 
@@ -22,10 +23,11 @@ theorem f1_probNoninterferent {M : CodeModel} {p : String} {K Ls : Nat}
     (hrandom : ∀ q, (M.decl p).random q = [])
     {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (ℓ : Nat) :
     ProbNoninterferent (M.code p) (M.decl p) h (M.init p) ℓ (M.lowObs p h ℓ) := by
+  classical
   intro A A' hvalid hvalid' _ _ hsame k T
   have key : ∀ (n : Nat) (hist hist' : List Choice),
       Reached (M.decl p) (M.init p) A hist → Reached (M.decl p) (M.init p) A' hist' →
-      F1PairTraceProb (M.code p) (M.decl p) h K ℓ (M.init p) (M.init p) hist hist' →
+      F1PairHistProb (M.code p) (M.decl p) h K ℓ (M.init p) (M.init p) hist hist' →
       expOfG (fun _ ch => (randomDraw (M.decl p) ch.1).map fun r => r.2.2)
           (fun hist ch d => withDraw (M.decl p) (lastState (M.init p) hist) ch d) A
           (fun hh => if T (M.lowObs p h ℓ hh) then 1 else 0) n hist =
@@ -35,16 +37,16 @@ theorem f1_probNoninterferent {M : CodeModel} {p : String} {K Ls : Nat}
     intro n
     induction n with
     | zero =>
-        intro hist hist' _ _ _
-        rfl
+        intro hist hist' _ _ hp'
+        simp only [expOfG, f1_pairHistProb_lowObs hF hdom hdur hc hp']
     | succ n ih =>
         intro hist hist' hr hr' hp'
         have hpair_end : F1Pair (F1ZeroMsg ℓ) (M.decl p) K
             (lastState (M.init p) hist) (lastState (M.init p) hist') := by
           rw [f1_lastState_endState, f1_lastState_endState]
-          exact F1PairTraceProb.end_pair hp'
+          exact F1PairHistProb.end_pair hp'
         have hObs : M.lowObs p h ℓ hist = M.lowObs p h ℓ hist' :=
-          f1_pairTraceProb_lowObs hF hdom hdur hc hp'
+          f1_pairHistProb_lowObs hF hdom hdur hc hp'
         have hpm := hsame hist hist' hr hr' hObs
         have hd : Drawable ((randomDraw (M.decl p) (A hist).1).map fun r => r.2.2) 0 := by
           rw [f1_randomDraw_none hrandom]
@@ -58,14 +60,15 @@ theorem f1_probNoninterferent {M : CodeModel} {p : String} {K Ls : Nat}
         have hs2 := hvalid' hist' 0 hr' hd'
         rw [f1_withDraw hrandom] at hs1 hs2
         obtain ⟨hprobEv, hpair2⟩ := f1_choice_corrProb hF hc hf hpair_end hs1 hs2 hpm
-        have hp'2 : F1PairTraceProb (M.code p) (M.decl p) h K ℓ (M.init p) (M.init p)
+        have hp'2 : F1PairHistProb (M.code p) (M.decl p) h K ℓ (M.init p) (M.init p)
             (hist ++ [A hist]) (hist' ++ [A' hist']) := by
-          have hcons : F1PairTraceProb (M.code p) (M.decl p) h K ℓ
+          have hcons : F1PairHistProb (M.code p) (M.decl p) h K ℓ
               (F1EndState (M.init p) hist) (F1EndState (M.init p) hist')
-              [(A hist).1, (A hist).2] [(A' hist').1, (A' hist').2] := by
-            rw [← f1_lastState_endState, ← f1_lastState_endState] at hpair_end
-            exact F1PairTraceProb.cons hpair_end hs1 hs2 hprobEv hpair2
-              (F1PairTraceProb.nil hpair2)
+              [A hist] [A' hist'] := by
+            rw [f1_lastState_endState] at hs1 hs2
+            rw [f1_lastState_endState, f1_lastState_endState] at hpair_end
+            exact F1PairHistProb.cons hpair_end hs1 hs2 hprobEv hpair2
+              (F1PairHistProb.nil hpair2)
           exact hp'.append hcons
         have hrnd : (randomDraw (M.decl p) (A hist).1).map (fun r => r.2.2) = none := by
           rw [f1_randomDraw_none hrandom]
@@ -98,7 +101,7 @@ theorem f1_probNoninterferent {M : CodeModel} {p : String} {K Ls : Nat}
         simp only [expOfG, hrnd, hrnd', f1_withDraw hrandom]
         exact ih _ _ hstep_reach hstep_reach' hp'2
   exact key k [] [] ReachedG.nil ReachedG.nil
-    (F1PairTraceProb.nil (f1Pair_self (f1Inv_init hF.entry hdom hdur)))
+    (F1PairHistProb.nil (f1Pair_self (f1Inv_init hF.entry hdom hdur)))
 
 /-- The ProbNoninterferent leg for `p_det`. -/
 theorem k3m1_p_det_probNoninterferent {M : CodeModel}
