@@ -390,7 +390,7 @@ theorem couple_lift {hw : Hw} {z z' : Execution} {N i : Nat} {e : Ev}
       (∀ p ∈ (i, e) :: evs, N ≤ p.1 → p ∈ eh) ∧
       (∀ p ∈ (i, e) :: evs2, N ≤ p.1 → p ∈ eh') ∧ List.Sublist eh ((i, e) :: evs) ∧ List.Sublist eh' ((i, e) :: evs2) := by
   refine ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, ?_, ?_,
-    List.Sublist.cons₂ _ hsub1, List.Sublist.cons₂ _ hsub2⟩
+    List.Sublist.cons _ hsub1, List.Sublist.cons _ hsub2⟩
   · intro p hp hge
     exact hm1 p (mem_tail_of_cons_ge hp hge hiN) hge
   · intro p hp hge
