@@ -59,7 +59,7 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
     simp only [withDraw, hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte,
       show ¬(([1, 1] : List Nat) = []) from List.cons_ne_nil 1 [1], recvChoice]
   have hstep0 := hValid' h d hr hd
-  simp only [CodeModel.decl, hrnd, Option.map_some] at ⊢
+  simp only [expOf, expOfG, CodeModel.decl, hrnd, Option.map_some] at ⊢
   rw [hchEq d] at hstep0
   rw [hchEq] at ⊢
   have hc0 : c = 0 := by
