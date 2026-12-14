@@ -325,7 +325,7 @@ theorem f1_trace_preState_shadowInv {code : Code} {decl : Decl} {K Ls : Nat}
           rw [hpc0, hF.formula]
           simp only [↓reduceIte]
         simp only [hinstr, ↓reduceIte]
-        exact f1_shadowInv_step (hshadowk 0) (Or.inl rfl) _ _ _ _ _ _ _
+        exact f1_shadowInv_step (K := K) (hshadowk 0) (Or.inl rfl) _ _ _ _ _ _ _
       · have hne : ¬ ((0 : Ctx) = c) := fun hh => hc0 hh.symm
         simp only [hne, ↓reduceIte]
         exact hshadowk c
