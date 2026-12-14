@@ -20,9 +20,10 @@ open Gabbro.Core.Axiomatic
     touch (`5`). -/
 def bPhase (t : TCtl) : Nat :=
   match t.owed with
-  | none => if t.pc = 0 then 0 else 1
-  | some p => if p.ins = .send 0 0 0 0 false none then (if p.ticked then 3 else 2)
-      else if p.ticked then 5 else 4
+  | none => match t.pc with | 0 => 0 | n + 1 => 1
+  | some p => match t.pc with
+      | 0 => if p.ticked then 5 else 4
+      | n + 1 => if p.ticked then 3 else 2
 
 /-- Two controls are phase-related when they stand in the same phase, or one stands after the
     send's touch (`1`) and the other has already taken the invisible silent jump step (`4`):
@@ -56,16 +57,16 @@ theorem bInvD_phase {hw : Hw} {t : TCtl} (ht : BInvD hw t) :
   rcases howed with ⟨h0, hpc⟩ | ⟨p, h0, hins, htk, hpc⟩ | ⟨p, h0, hins, htk, hpc⟩ |
     ⟨p, h0, hins, htk, hpc⟩ | ⟨p, h0, hins, htk, hpc⟩
   · rcases hpc with hpc | hpc
-    · exact Or.inl ⟨by simp only [bPhase, h0, hpc, ↓reduceIte], hpc, h0⟩
-    · exact Or.inr (Or.inl ⟨by simp only [bPhase, h0, hpc, ↓reduceIte], hpc, h0⟩)
+    · exact Or.inl ⟨by simp only [bPhase, h0, hpc] <;> rfl, hpc, h0⟩
+    · exact Or.inr (Or.inl ⟨by simp only [bPhase, h0, hpc] <;> rfl, hpc, h0⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨p, h0, hins, htk, hpc,
-      by simp only [bPhase, h0, hins, htk, ↓reduceIte]⟩))
+      by simp only [bPhase, h0, hpc, htk] <;> rfl⟩))
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨p, h0, hins, htk, hpc,
-      by simp only [bPhase, h0, hins, htk, ↓reduceIte]⟩)))
+      by simp only [bPhase, h0, hpc, htk] <;> rfl⟩)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, h0, hins, htk, hpc,
-      by simp only [bPhase, h0, hins, htk, ↓reduceIte]⟩))))
+      by simp only [bPhase, h0, hpc, htk] <;> rfl⟩))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨p, h0, hins, htk, hpc,
-      by simp only [bPhase, h0, hins, htk, ↓reduceIte]⟩))))
+      by simp only [bPhase, h0, hpc, htk] <;> rfl⟩))))
 
 /-- Context `0` is in domain `0` at every index of every execution of `p0`: no switch and no
     spawn occurs, and its starting domain is `0`. -/
@@ -99,8 +100,9 @@ theorem uarchAt_eq_of_event_eq {z z' : Execution} {N : Nat}
           fun p => if p.1 = cell then p.2 else w) w := by
     intro l
     induction l with
-    | nil => intro w cell _
-    rfl
+    | nil =>
+        intro w cell _
+        rfl
     | cons a l ih =>
         intro w cell hmem
         have ha : z.event a = z'.event a := hmem a List.mem_cons_self
