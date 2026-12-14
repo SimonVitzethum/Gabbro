@@ -14,6 +14,17 @@ open Gabbro.Core.Axiomatic
   which sets register `0` to `1`, stores it through the initial handle, loads it back,
   sends the loaded value and stops. A fault of the environment writing `9` to the loaded
   word between store and load changes the sent payload, while no input differs.
+
+  Finding (NV:286, fault gadget): the last claim does not hold in the current model.
+  `Execution.InputAt` counts a read whose `ReadsFrom` source is a `.fault` event as
+  data from outside its start, so the fault trace's load is an input carrying value
+  `9` while the fault-free trace's load is no input at all; the two input views differ
+  at that position (renaming leaves values unchanged), `InputsAgree` fails for the
+  pair, and `DeterministicRuns` is not refuted by it. The same applies to any pair of
+  traces whose loads read fault-changed words with different values. A refuter for
+  NV:286 therefore needs a course difference that is no input in either trace, for
+  instance a race between two contexts of the program on one word (each load then
+  reads from a program access). The text and traces here are used by NV:312 instead.
 -/
 
 /-- The header of the determinism refuter: deterministic, with one fault and no point. -/
