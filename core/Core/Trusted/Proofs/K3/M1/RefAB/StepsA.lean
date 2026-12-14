@@ -337,13 +337,17 @@ theorem const_act_from_init {M : CodeModel} {p : String} {h : Hw}
     {entry r n : Nat}
     (hpc : ((M.init p).ctl 0).pc = entry)
     (hinstr : (M.code p).instr entry = some (.const r n)) :
-    ∃ v d cell w, CStep (M.code p) (M.decl p) h (M.init p)
-        (some (.act 0 none false d cell w false)) v ∧
+    ∃ v cell w, CStep (M.code p) (M.decl p) h (M.init p)
+        (some (.act 0 none false
+          (h.dur (.const r n) ((M.init p).uarch (h.timingCell ((M.init p).ref.dom 0)))
+            (ctlView ((M.init p).ctl 0) (.const r n))) cell w false)) v ∧
       (v.ctl 0).pc = entry + 1 ∧
       (∀ k, (v.ctl 0).reg k = if k = r then n % 2 ^ 64 else 0) ∧
       (∀ k, (v.ctl 0).cap k = noCap) ∧ (∀ k, (v.ctl 0).lab k = 0) ∧
       (∀ k, (v.ctl 0).msg k = none) ∧ (v.ctl 0).ctl = [] ∧
-      v.ref = Step.apply (M.init p).ref (.tick 0 d false) := by
+      v.ref = Step.apply (M.init p).ref
+        (.tick 0 (h.dur (.const r n) ((M.init p).uarch (h.timingCell ((M.init p).ref.dom 0)))
+          (ctlView ((M.init p).ctl 0) (.const r n))) false) := by
   have hexec : Exec h (M.init p).ref 0 (((M.init p).ctl 0).atJoin (M.code p))
       (h.dur (.const r n) ((M.init p).uarch (h.timingCell ((M.init p).ref.dom 0)))
         (ctlView ((M.init p).ctl 0) (.const r n)))
@@ -356,7 +360,7 @@ theorem const_act_from_init {M : CodeModel} {p : String} {h : Hw}
     (l := ((((M.init p).ctl 0).atJoin (M.code p)).set r n
       ((((M.init p).ctl 0).atJoin (M.code p)).ctlLab)).next)
     hfin hout rfl rfl (by rw [hpc]; exact hinstr) hexec
-  refine ⟨v, _, _, _, hstep, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨v, _, _, hstep, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hvctl]
     show (((M.init p).ctl 0).atJoin (M.code p)).pc + 1 = entry + 1
     rw [(init_atJoin_fields (M := M) (p := p) 0).1]
