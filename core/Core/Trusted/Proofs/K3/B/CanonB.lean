@@ -23,7 +23,56 @@ theorem rndB_none_p0 (dom0 : Ctx → Nat) (hh : List Execution) (x : Execution) 
   | none => simp only [rndB, hne, ↓reduceCtorEq]
   | some e =>
       cases e with
-      | recv c m => simp only [rndB, hne, hrandom, ↓reduceIte]
+          | recv c m =>
+              apply propext
+              simp only [canonicalHandoff]
+              constructor <;> rintro ⟨hij, hcl⟩
+              · refine ⟨hij, ?_⟩
+                simp only [hfi, hgj, hgi] at hcl ⊢
+                rcases hcl with hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl
+                · have he1 := hcl.2.2.2.2.1
+                  cases he1
+                · have he1 := hcl.2.2.2.1
+                  cases he1
+                · have he1 := hcl.2.2.2.2.2.1
+                  cases he1
+                · obtain ⟨e1, he1, he2⟩ := hcl
+                  cases he1
+                  exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨Ev.recv c m, rfl⟩, he2⟩)))
+                · have he1 := hcl.2.2.2.2.1
+                  cases he1
+                · have he1 := hcl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+                  cases he1
+                · have he1 := hcl.2.2.2.1
+                  cases he1
+                · have he1 := hcl.1
+                  cases he1
+                · have he1 := hcl.2.2.2.1
+                  cases he1
+              · refine ⟨hij, ?_⟩
+                simp only [hgi] at hcl
+                simp only [hfi, hgj, hgi] at ⊢
+                rcases hcl with hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl
+                · have he1 := hcl.2.2.2.2.1
+                  cases he1
+                · have he1 := hcl.2.2.2.1
+                  cases he1
+                · have he1 := hcl.2.2.2.2.2.1
+                  cases he1
+                · obtain ⟨e1, he1, he2⟩ := hcl
+                  cases he1
+                  exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨Ev.recv c { m with payload := d },
+                    rfl⟩, he2⟩)))
+                · have he1 := hcl.2.2.2.2.1
+                  cases he1
+                · have he1 := hcl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+                  cases he1
+                · have he1 := hcl.2.2.2.1
+                  cases he1
+                · have he1 := hcl.1
+                  cases he1
+                · have he1 := hcl.2.2.2.1
+                  cases he1
       | _ => simp only [rndB, hne]
 
 /-- Filling a pick changes no size. -/
@@ -87,26 +136,63 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
               simp only [canonicalHandoff]
               constructor <;> rintro ⟨hij, hcl⟩
               · refine ⟨hij, ?_⟩
-                simp only [hfi, hgj, hgi, ↓reduceCtorEq, false_and, or_false, and_false] at hcl ⊢
-                rcases hcl with hcl | hcl | hcl | hcl
-                · have he1 := hcl.2.2
-                  cases he1
-                · obtain ⟨e1, he1, he2⟩ := hcl
-                  cases he1
-                  exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨Ev.recv c m, rfl⟩, he2⟩)))
-                · have he1 := hcl.2.1
-                  cases he1
+                simp only [hfi, hgj, hgi] at hcl ⊢
+                rcases hcl with hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl
+                · have he2 := hcl.2.2.2.2.2.1
+                  cases he2
+                · have he2 := hcl.2.2.2.2
+                  cases he2
+                · obtain ⟨c1, d1, hh, a1, e1, he1, he2, hctx⟩ := hcl
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, a1, Ev.recv c m, he1, rfl, hctx⟩))
+                · have he2 := hcl.2
+                  cases he2
+                · obtain ⟨c1, d1, hh, e1, he1, he2, hctx⟩ := hcl
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, Ev.recv c m, he1,
+                    rfl, hctx⟩))))
+                · have he2 := hcl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+                  cases he2
+                · obtain ⟨c1, q, m1, he1, he2, hqid⟩ := hcl
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, q, m, he1,
+                    rfl, hqid⟩))))))
+                · obtain ⟨he1, e1, he2⟩ := hcl
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+                    ⟨he1, Ev.recv c m, rfl⟩)))))))
+                · have he2 := hcl.2.2.2.2
+                  cases he2
               · refine ⟨hij, ?_⟩
-                simp only [hfi, hgj, hgi, ↓reduceCtorEq, false_and, or_false, and_false] at hcl ⊢
-                rcases hcl with hcl | hcl | hcl | hcl
-                · have he1 := hcl.2.2
-                  cases he1
-                · obtain ⟨e1, he1, he2⟩ := hcl
-                  cases he1
-                  exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨Ev.recv c { m with payload := d },
-                    rfl⟩, hgj.trans he2⟩)))
-                · have he1 := hcl.2.1
-                  cases he1
+                simp only [hgi] at hcl
+                simp only [hfi, hgj, hgi] at ⊢
+                rcases hcl with hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl
+                · have he2 := hcl.2.2.2.2.2.1
+                  cases he2
+                · have he2 := hcl.2.2.2.2
+                  cases he2
+                · obtain ⟨c1, d1, hh, a1, e1, he1, he2, hctx⟩ := hcl
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, a1, Ev.recv c { m with payload := d },
+                    he1, rfl, hctx⟩))
+                · have he2 := hcl.2
+                  cases he2
+                · obtain ⟨c1, d1, hh, e1, he1, he2, hctx⟩ := hcl
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh,
+                    Ev.recv c { m with payload := d }, he1, rfl, hctx⟩))))
+                · have he2 := hcl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+                  cases he2
+                · obtain ⟨c1, q, m1, he1, he2, hqid⟩ := hcl
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, q,
+                    { m with payload := d }, he1, rfl, hqid⟩))))))
+                · obtain ⟨he1, e1, he2⟩ := hcl
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+                    ⟨he1, Ev.recv c { m with payload := d }, rfl⟩)))))))
+                · have he2 := hcl.2.2.2.2
+                  cases he2
           | _ => simp only [canonicalHandoff, hfi, hgi, hgj]
   · by_cases hj : j = x.size - 1
     · subst hj
