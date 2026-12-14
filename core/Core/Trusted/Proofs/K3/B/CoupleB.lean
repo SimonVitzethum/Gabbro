@@ -203,7 +203,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
               · simp only [BRel, hph1, hph2] at hrel
                 rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩
                 · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
-                      hm2⟩ :=
+                      hm2, hsub1, hsub2⟩ :=
                     ih htail2 ht1post ht2post
                       (by simp only [BRel, bPhase, hpc1v, hpc2v] <;> exact Or.inl True.intro)
                       (List.pairwise_cons.mp hpair1).2
@@ -219,7 +219,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
               · simp only [BRel, hph1, hph2] at hrel
                 rcases hrel with h | ⟨h, -⟩ | ⟨-, h⟩
                 · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
-                      hm2⟩ :=
+                      hm2, hsub1, hsub2⟩ :=
                     ih htail2 ht1post ht2post
                       (by simp only [BRel, bPhase, hpc1v, hpc2v] <;> exact Or.inl True.intro)
                       (List.pairwise_cons.mp hpair1).2
@@ -270,7 +270,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
               · simp only [BRel, hph1, hph2] at hrel
                 rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩
                 · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
-                      hm2⟩ :=
+                      hm2, hsub1, hsub2⟩ :=
                     ih htail2 ht1post ht2post
                       (by simp only [BRel, bPhase, hpc1v, hpc2v] <;> exact Or.inl True.intro)
                       (List.pairwise_cons.mp hpair1).2
@@ -286,7 +286,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
               · simp only [BRel, hph1, hph2] at hrel
                 rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩
                 · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
-                      hm2⟩ :=
+                      hm2, hsub1, hsub2⟩ :=
                     ih htail2 ht1post ht2post
                       (by simp only [BRel, bPhase, hpc1v, hpc2v] <;> exact Or.inl True.intro)
                       (List.pairwise_cons.mp hpair1).2
@@ -464,7 +464,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                       cases hown3
                   | @crash t2s i3 evs3 htail3 =>
                       obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, hm1,
-                          hm2⟩ :=
+                          hm2, hsub1, hsub2⟩ :=
                         ih htail3 (bInvD_init hw 0) (bInvD_init hw 0)
                           (by simp only [BRel, hphinit]; exact Or.inl True.intro)
                           (List.pairwise_cons.mp hpair1).2
