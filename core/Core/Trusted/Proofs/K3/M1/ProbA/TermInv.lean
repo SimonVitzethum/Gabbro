@@ -1,0 +1,253 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.ProbA.CoreInv
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1
+
+open Gabbro.Core.Ref
+
+/-!
+  Code and declaration facts of `p_term`, and its reachable-state invariant:
+  context `0` walks its eight addresses, register `0` and `1` staying `0`,
+  register `2` holding the payload of the taken answer after the message
+  payload instruction, and the message register holding an answer that
+  arrived (or none). The long loop is reached exactly through the branch with
+  a nonzero register `2`.
+-/
+
+/-- The code of `p_term` under any model with the trusted elaboration: it
+    declares no device, so the code is its elaboration. -/
+theorem term_code_eq {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    M.code p_term = elaborateText p_term := by
+  have hdev : devicesOfText p_term = [] := by
+    simp only [devicesOfText, pTerm_text.1, pTermD]
+    rfl
+  simp only [CodeModel.code, hE, hdev, Gabbro.Core.LibAB.withDevices]
+
+/-- The instruction at each address of `p_term`. -/
+theorem term_instr_elab : ∀ pc, (elaborateText p_term).instr pc =
+    if pc = 3 then some (.ask 0)
+    else if pc = 4 then some (.const 3 0)
+    else if pc = 5 then some (.const 4 10)
+    else if pc = 6 then some (.const 5 1)
+    else if pc = 7 then some (.take 1 0)
+    else if pc = 8 then some (.msgPayload 2 1)
+    else if pc = 9 then some (.branch 2 13)
+    else if pc = 10 then some (.arith .add 3 3 5)
+    else if pc = 11 then some (.arith .sub 6 4 3)
+    else if pc = 12 then some (.branch 6 7)
+    else if pc = 13 then some .stop
+    else none := by
+  intro pc
+  by_cases h3 : pc = 3
+  · subst h3
+    have hs : pTermS[0]? = some (.ask (.num 0)) := by
+      simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
+    have h := pTerm_code 0 _ hs
+    have hlen : pTermD.length + 0 = 3 := rfl
+    rw [hlen] at h
+    simp only [↓reduceIte]
+    exact h
+    by_cases h4 : pc = 4
+    · subst h4
+      have hs : pTermS[1]? = some (.const (.num 3) 0) := by
+        simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
+      have h := pTerm_code 1 _ hs
+      have hlen : pTermD.length + 1 = 4 := rfl
+      rw [hlen] at h
+      simp only [h3, ↓reduceIte]
+      exact h
+      by_cases h5 : pc = 5
+      · subst h5
+        have hs : pTermS[2]? = some (.const (.num 4) 10) := by
+          simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
+        have h := pTerm_code 2 _ hs
+        have hlen : pTermD.length + 2 = 5 := rfl
+        rw [hlen] at h
+        simp only [h3, h4, ↓reduceIte]
+        exact h
+        by_cases h6 : pc = 6
+        · subst h6
+          have hs : pTermS[3]? = some (.const (.num 5) 1) := by
+            simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
+          have h := pTerm_code 3 _ hs
+          have hlen : pTermD.length + 3 = 6 := rfl
+          rw [hlen] at h
+          simp only [h3, h4, h5, ↓reduceIte]
+          exact h
+          by_cases h7 : pc = 7
+          · subst h7
+            have hs : pTermS[4]? = some (.take (.num 1) (.num 0)) := by
+              simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
+            have h := pTerm_code 4 _ hs
+            have hlen : pTermD.length + 4 = 7 := rfl
+            rw [hlen] at h
+            simp only [h3, h4, h5, h6, ↓reduceIte]
+            exact h
+            by_cases h8 : pc = 8
+            · subst h8
+              have hs : pTermS[5]? = some (.msgPayload (.num 2) (.num 1)) := by
+                simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
+              have h := pTerm_code 5 _ hs
+              have hlen : pTermD.length + 5 = 8 := rfl
+              rw [hlen] at h
+              simp only [h3, h4, h5, h6, h7, ↓reduceIte]
+              exact h
+              by_cases h9 : pc = 9
+              · subst h9
+                have hs : pTermS[6]? = some (.branch (.num 2) 13) := by
+                  simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
+                have h := pTerm_code 6 _ hs
+                have hlen : pTermD.length + 6 = 9 := rfl
+                rw [hlen] at h
+                simp only [h3, h4, h5, h6, h7, h8, ↓reduceIte]
+                exact h
+                by_cases h10 : pc = 10
+                · subst h10
+                  have hs : pTermS[7]? = some (.arith .add (.num 3) (.num 3) (.num 5)) := by
+                    simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
+                  have h := pTerm_code 7 _ hs
+                  have hlen : pTermD.length + 7 = 10 := rfl
+                  rw [hlen] at h
+                  simp only [h3, h4, h5, h6, h7, h8, h9, ↓reduceIte]
+                  exact h
+                  by_cases h11 : pc = 11
+                  · subst h11
+                    have hs : pTermS[8]? = some (.arith .sub (.num 6) (.num 4) (.num 3)) := by
+                      simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
+                    have h := pTerm_code 8 _ hs
+                    have hlen : pTermD.length + 8 = 11 := rfl
+                    rw [hlen] at h
+                    simp only [h3, h4, h5, h6, h7, h8, h9, h10, ↓reduceIte]
+                    exact h
+                    by_cases h12 : pc = 12
+                    · subst h12
+                      have hs : pTermS[9]? = some (.branch (.num 6) 7) := by
+                        simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
+                      have h := pTerm_code 9 _ hs
+                      have hlen : pTermD.length + 9 = 12 := rfl
+                      rw [hlen] at h
+                      simp only [h3, h4, h5, h6, h7, h8, h9, h10, h11, ↓reduceIte]
+                      exact h
+                      by_cases h13 : pc = 13
+                      · subst h13
+                        have hs : pTermS[10]? = some (.stop) := by
+                          simp only [pTermS, List.getElem?_cons_succ, List.getElem?_cons_zero]
+                        have h := pTerm_code 10 _ hs
+                        have hlen : pTermD.length + 10 = 13 := rfl
+                        rw [hlen] at h
+                        simp only [h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, ↓reduceIte]
+                        exact h
+                      simp only [h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, ↓reduceIte]
+                      by_cases hlt : pc < 3
+                        · have hdlen : pTermD.length = 3 := rfl
+                          have h := elaborateText_printTextOf_instr_header (ds := pTermD)
+                            (ss := pTermS) pTerm_textOk pTerm_ne (j := pc) (by
+                                rw [hdlen]; exact hlt)
+                          exact h
+                        · have hge : 14 ≤ pc := by omega
+                          have hlen : (placed p_term).length = 14 := by
+                            show (placed (printTextOf pTermD pTermS)).length = 14
+                            rw [placed_printTextOf pTerm_textOk pTerm_ne]
+                            simp only [List.length_map, List.length_range, pTermD, pTermS,
+                                  List.length_cons, List.length_nil]
+                          have hnone : (placed p_term)[pc]? = none :=
+                            List.getElem?_eq_none_iff.mpr (by rw [hlen]; omega)
+                          show ((placed p_term)[pc]?).bind Prod.fst = none
+                          rw [hnone]
+                          rfl
+theorem term_entry_elab : ∀ c, (elaborateText p_term).entry c = 3 := by
+  intro c
+  have h := entry_printTextOf_default pTerm_declPrintable pTerm_textOk pTerm_ne c (by rfl)
+  have hdlen : pTermD.length = 3 := rfl
+  rw [hdlen] at h
+  exact h
+
+/-- No context is outside in `p_term`. -/
+theorem term_decl_outside : ∀ c, (Decl.ofText p_term).outside c = false := by
+  intro c
+  simp only [p_term, decl_outside_printTextOf pTerm_declPrintable pTerm_textOk pTerm_ne]
+  simp only [pTermD]
+  rfl
+
+/-- Every answer to `p_term` carries label `0`. -/
+theorem term_decl_qlabel : ∀ q, (Decl.ofText p_term).qlabel q = 0 := by
+  intro q
+  simp only [p_term, decl_qlabel_printTextOf pTerm_declPrintable pTerm_textOk pTerm_ne]
+  simp only [pTermD]
+  rfl
+
+/-- The message register of `p_term` holds nothing or an answer to question `0`
+    that arrived. -/
+def MsgFrozen (u : CSys) : Prop :=
+  (u.ctl 0).msg 1 = none ∨
+    ∃ m, (u.ctl 0).msg 1 = some m ∧ (0, m) ∈ u.ref.received ∧ m.qid = 0
+
+/-- The reachable-state invariant of `p_term`: the core, every other context at
+    its entry control, registers `0` and `1` zero, and one of nine phases by
+    address. -/
+def TermInv (u : CSys) : Prop :=
+  RefCore u.ref ∧ (∀ c, c ≠ 0 → u.ctl c = Ctl.init (elaborateText p_term) c) ∧
+  (∀ c, c ≠ 0 → u.ref.ended c = false) ∧ (u.ctl 0).reg 0 = 0 ∧ (u.ctl 0).reg 1 = 0 ∧
+  (((u.ctl 0).pc = 3 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
+        u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧ (u.ctl 0).reg 5 = 0 ∧
+          (u.ctl 0).reg 6 = 0)) ∨
+    ((u.ctl 0).pc = 4 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
+        u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧ (u.ctl 0).reg 5 = 0 ∧
+          (u.ctl 0).reg 6 = 0)) ∨
+    ((u.ctl 0).pc = 5 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
+        u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 0 ∧
+          (u.ctl 0).reg 6 = 0)) ∨
+    ((u.ctl 0).pc = 6 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
+        u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧
+          (u.ctl 0).reg 6 = 0)) ∨
+    ((u.ctl 0).pc = 7 ∧ (u.ctl 0).reg 2 = 0 ∧ MsgFrozen u ∧
+        u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
+    ((u.ctl 0).pc = 8 ∧ (u.ctl 0).reg 2 = 0 ∧ MsgFrozen u ∧
+        u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
+    ((u.ctl 0).pc = 9 ∧ (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
+        MsgFrozen u ∧ u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
+    ((u.ctl 0).pc = 10 ∧ (u.ctl 0).reg 2 = 0 ∧ MsgFrozen u ∧
+        u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
+    ((u.ctl 0).pc = 11 ∧ (u.ctl 0).reg 2 = 0 ∧ MsgFrozen u ∧
+        u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 ≤ 10 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
+    ((u.ctl 0).pc = 12 ∧ (u.ctl 0).reg 2 = 0 ∧ MsgFrozen u ∧
+        u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 ≤ 10 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧
+          (u.ctl 0).reg 6 = 10 - (u.ctl 0).reg 3)) ∨
+    ((u.ctl 0).pc = 13 ∧ True ∧ MsgFrozen u ∧
+        u.ref.ended 0 = false ∧
+        ((u.ctl 0).reg 3 ≤ 10 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
+    ((u.ctl 0).pc = 13 ∧ True ∧ MsgFrozen u ∧
+        u.ref.ended 0 = true ∧
+        ((u.ctl 0).reg 3 ≤ 10 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)))
+
+/-- The start state of `p_term` keeps the invariant, at the ask. -/
+theorem termInv_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    TermInv (M.init p_term) := by
+  have hinit : M.init p_term =
+      codeInit (elaborateText p_term) (fun _ => 0) none := by
+    simp only [CodeModel.init, CodeModel.initDom, term_code_eq hE, pTerm_text.2.2.2.2]
+    have hdom : domainsOfText p_term = fun _ => 0 := by
+      funext c
+      simp only [p_term, domainsOfText_printTextOf pTerm_declPrintable pTerm_textOk pTerm_ne]
+      simp only [pTermD]
+      rfl
+    rw [hdom]
+  rw [hinit]
+  refine ⟨refCore_init, fun c _ => rfl, fun c _ => rfl, rfl, rfl, Or.inl ⟨?_, rfl, rfl, rfl,
+    ⟨rfl, rfl, rfl, rfl⟩⟩⟩
+  show (Ctl.init (elaborateText p_term) 0).pc = 3
+  simp only [Ctl.init, term_entry_elab]
+end Gabbro.Core.Goal.M1
