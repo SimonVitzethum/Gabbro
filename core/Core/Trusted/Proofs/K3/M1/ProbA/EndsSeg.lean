@@ -67,8 +67,9 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro hcon
-        rcases hcon with hcon | hcon <;>
-          exact absurd (hpc.symm.trans hcon) (by omega)
+        cases hcon with
+        | inl hcon => exact absurd (hpc.symm.trans hcon) (by omega)
+        | inr hcon => exact absurd (hpc.symm.trans hcon) (by omega)
     · -- take at `3`
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬((3 : Nat) = 2) by omega, ↓reduceIte, Option.some.injEq] at hinstr
@@ -85,10 +86,8 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
-      · intro hcon
-        exact absurd (hpc.symm.trans hcon) (by omega)
-      · show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 8
-        rw [hpcA, hpc]
+      · rename_i hcon7
+        exact absurd (hpc.symm.trans hcon7) (by omega)
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro _
@@ -119,8 +118,9 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro hcon
-        rcases hcon with hcon | hcon <;>
-          exact absurd (hpc.symm.trans hcon) (by omega)
+        cases hcon with
+        | inl hcon => exact absurd (hpc.symm.trans hcon) (by omega)
+        | inr hcon => exact absurd (hpc.symm.trans hcon) (by omega)
     · -- branch at `5`
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
@@ -195,8 +195,9 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro hcon
-        rcases hcon with hcon | hcon <;>
-          exact absurd (hpc.symm.trans hcon) (by omega)
+        cases hcon with
+        | inl hcon => exact absurd (hpc.symm.trans hcon) (by omega)
+        | inr hcon => exact absurd (hpc.symm.trans hcon) (by omega)
     · -- loop take at `7`
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
@@ -252,8 +253,9 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro hcon
-        rcases hcon with hcon | hcon <;>
-          exact absurd (hpc.symm.trans hcon) (by omega)
+        cases hcon with
+        | inl hcon => exact absurd (hpc.symm.trans hcon) (by omega)
+        | inr hcon => exact absurd (hpc.symm.trans hcon) (by omega)
     · -- jump at `9`
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega,
@@ -279,8 +281,9 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         exact absurd (hpc.symm.trans hcon) (by omega)
       · rfl
       · intro hcon
-        rcases hcon with hcon | hcon <;>
-          exact absurd (hpc.symm.trans hcon) (by omega)
+        cases hcon with
+        | inl hcon => exact absurd (hpc.symm.trans hcon) (by omega)
+        | inr hcon => exact absurd (hpc.symm.trans hcon) (by omega)
     · rw [hend8] at hended
       cases hended
 
@@ -317,7 +320,7 @@ theorem beforeHw_append_of_none {h : List Choice} {c : Choice}
     (l₂ := [c]) hpos
   rw [beforeHw_eq_of_none hh]
   show (h ++ [c]).takeWhile (fun ch => !ch.byHardware) = h ++ [c]
-  rw [htw, List.takeWhile_cons_of_pos (notByHardware_pos hc)]
+  rw [htw, List.takeWhile_cons_of_pos (p := fun ch => !ch.byHardware) (notByHardware_pos hc)]
   simp only [List.takeWhile_nil, List.cons_append, List.append_nil]
 
 /-- Appending a hardware choice to a history without one does not extend
@@ -333,7 +336,7 @@ theorem beforeHw_append_of_byHw_choice {h : List Choice} {c : Choice}
     h.takeWhile (fun ch => !ch.byHardware)
   have htake : h.takeWhile (fun ch => !ch.byHardware) = h := beforeHw_eq_of_none hh
   rw [List.takeWhile_append, if_pos hlen, htake,
-    List.takeWhile_cons_of_neg (byHardware_neg hc)]
+    List.takeWhile_cons_of_neg (p := fun ch => !ch.byHardware) (byHardware_neg hc)]
   simp only [List.takeWhile_nil, List.append_nil]
 
 /-- Appending to a history that already has a hardware choice does not extend
@@ -349,7 +352,6 @@ theorem pos_of_mem_takeWhile {α : Type} {p : α → Bool} {a : α} {l : List α
       · exact hx
       · exact ih h
     · simp only [List.takeWhile_cons_of_neg hx, List.not_mem_nil, or_false] at h
-      cases h
 
 theorem beforeHw_append_of_byHw_mem {h : List Choice} {c : Choice}
     (hh : ∃ ch ∈ h, ch.byHardware) :
@@ -386,27 +388,27 @@ theorem actsCount_append (h : List Choice) (ch : Choice) (c : Ctx) :
   obtain ⟨e, s⟩ := ch
   cases e with
   | none => simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
-      List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte]
+      List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte, Bool.false_eq_true, decide_eq_true_eq]
   | some ev =>
     cases ev with
     | act c' r vv d cell w rd =>
       by_cases hc : c' = c
       · subst hc
         simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
-          List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte]
+          List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte, Bool.false_eq_true, decide_eq_true_eq]
       · simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
           List.filter_nil, List.length_cons, List.length_nil, hc, ↓reduceIte]
     | env r => simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
-        List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte]
+        List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte, Bool.false_eq_true, decide_eq_true_eq]
     | spec c' pc n cell w sc ds =>
       simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
-        List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte]
+        List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte, Bool.false_eq_true, decide_eq_true_eq]
     | noise cell w =>
       simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
-        List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte]
+        List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte, Bool.false_eq_true, decide_eq_true_eq]
     | glitch c' pc r' v cap =>
       simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
-        List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte]
+        List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte, Bool.false_eq_true, decide_eq_true_eq]
 
 /-- Asked questions in an appended choice. -/
 theorem asksBy_append (h : List Choice) (ch : Choice) (c : Ctx) (q : Nat) :
