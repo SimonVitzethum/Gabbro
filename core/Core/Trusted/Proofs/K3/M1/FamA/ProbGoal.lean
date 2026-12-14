@@ -99,7 +99,9 @@ theorem f1_probNoninterferent {M : CodeModel} {p : String} {K Ls : Nat}
             intro ws hws
             cases hws) hr'
         simp only [expOfG, hrnd, hrnd', f1_withDraw hrandom]
-        exact ih _ _ hstep_reach hstep_reach' hp'2
+        have hih := ih _ _ hstep_reach hstep_reach' hp'2
+        simp only [f1_withDraw hrandom] at hih
+        exact hih
   exact key k [] [] ReachedG.nil ReachedG.nil
     (F1PairHistProb.nil (f1Pair_self (f1Inv_init hF.entry hdom hdur)))
 
