@@ -379,7 +379,7 @@ theorem k3m1_nv280 {M : CodeModel} (hE : M.elaborate = elaborateText)
       subst hc
       rw [hpcInit] at hinstrf
       obtain (⟨-, hi⟩ | ⟨h1eq, -⟩) := r280_code_cases hE hinstrf
-      · subst hi
+      · rw [hi] at hexecf
         cases hexecf with
         | const r n =>
           have hpcAJ : (((M.init r280).ctl 0).atJoin (M.code r280)).pc = 0 := hpcInit
