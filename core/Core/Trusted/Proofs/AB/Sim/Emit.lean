@@ -306,10 +306,10 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
       exact hE
     | some nr =>
       have hE := Emits.crypto (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c)
-        (i := τ) (t := t.atJoin code.joinAt) key (some nr) purpose algo (some (l.reg nr, s.word (l.reg nr)))
+        (i := τ) (t := t.atJoin code.joinAt) key (some nr) purpose algo (some ((l.cap nr).loc, s.word (l.cap nr).loc))
         ((authMsg s c l algo).bind (answerIndex pre c))
-        (visibleUpdate s.durRegion pre (l.reg nr)) (authIdx_take hrel E hτ rfl rfl algo hreal)
-        ⟨by show (l.atJoin code).reg nr = (t.atJoin code.joinAt).reg nr; rw [hrel.reg], readsAt_of E _⟩
+        (visibleUpdate s.durRegion pre (l.cap nr).loc) (authIdx_take hrel E hτ rfl rfl algo hreal)
+        ⟨by show (l.cap nr).loc = (t.cap nr).base; rw [← hrel.cap nr], readsAt_of E _⟩
       rw [← hrel.cap key] at hE
       exact hE
   | mac r key data purpose =>
@@ -323,7 +323,7 @@ theorem sim_emit {code : Code} {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Na
     refine ⟨(t.atJoin code.joinAt).next, ?_, hnext⟩
     have hE := Emits.wrap (x := Execution.ofList evs domB dR) (hw := hw) (dur := fun ins => hw.dur ins w (ctlView l ins)) (c := c) (i := τ)
       (t := t.atJoin code.joinAt) key dest
-    rw [← hrel.cap key, ← hrel.reg] at hE
+    rw [← hrel.cap key, ← hrel.cap dest] at hE
     exact hE
   | lock lk rank _ _ => exact ⟨_, Emits.lock lk rank, hnext⟩
   | lockWait lk rank _ => exact ⟨_, Emits.lockWait lk rank, hrel.mono (Nat.le_succ τ) hnc1⟩

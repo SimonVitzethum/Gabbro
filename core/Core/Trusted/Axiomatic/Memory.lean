@@ -65,7 +65,7 @@ there too; a cell is ended at most once, and a cell is created once. -/
 def Temporal (x : Execution) : Prop :=
   (∀ i ev c h, x.event i = some ev → ev.Uses c h → x.Holds c h i ∧ x.LiveAt i h.base h.gen) ∧
   (∀ i c key dest, x.event i = some (.wrap c key dest) →
-    ∃ hd, x.Holds c hd i ∧ hd.base = dest ∧ x.LiveAt i hd.base hd.gen) ∧
+    ∃ hd, x.Holds c hd i ∧ hd.base = dest ∧ hd.write = true ∧ x.LiveAt i hd.base hd.gen) ∧
   (∀ i c key nl v purpose algo dur nf, x.event i = some (.crypto c key (some (nl, v)) purpose algo dur nf) →
     ∃ hn, x.Holds c hn i ∧ hn.base = nl ∧ x.LiveAt i hn.base hn.gen) ∧
   (∀ f g base gen, x.Ends f base gen → x.Ends g base gen → f = g) ∧

@@ -47,7 +47,7 @@ def temporalSafeAt (s : State) (st : Step) : Prop :=
   (match st with
    | .ctEq c a b _ => (a ∈ s.held c ∧ ∃ cell, s.cells a.loc = some cell ∧ cell.state = .live ∧ a.gen = cell.gen) ∧
        (b ∈ s.held c ∧ ∃ cell, s.cells b.loc = some cell ∧ cell.state = .live ∧ b.gen = cell.gen)
-   | .wrap c _ dest => ∃ dcap, dcap ∈ s.held c ∧ dcap.loc = dest ∧
+   | .wrap c _ dest => ∃ dcap, dcap ∈ s.held c ∧ dcap.loc = dest ∧ dcap.write = true ∧
        ∃ cell, s.cells dest = some cell ∧ cell.state = .live ∧ dcap.gen = cell.gen
    | .crypto c _ (some n) _ _ _ => ∃ ncap, ncap ∈ s.held c ∧ ncap.loc = n ∧
        ∃ cell, s.cells n = some cell ∧ cell.state = .live ∧ ncap.gen = cell.gen

@@ -43,8 +43,8 @@ def Instr.flow : Instr → List Reg × List Reg × List Reg × List Reg
   | .spawn c _ => ([], [c], [], [])
   | .join c => ([], [c], [], [])
   | .clock r => ([r], [], [], [])
-  | .crypto key nonce _ algo => ([], nonce.toList ++ algo.toList, [], [key])
-  | .wrap key dest => ([], [dest], [], [key])
+  | .crypto key nonce _ algo => ([], algo.toList, [], [key] ++ nonce.toList)
+  | .wrap key dest => ([], [], [], [key, dest])
   | .ctEq r a b => ([r], [], [], [a, b])
   | .assert r => ([], [r], [], [])
   | .msgPayload r _ => ([r], [], [], [])
@@ -280,8 +280,10 @@ def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (leve
       (sh.ctlLab = 0 ∨ (u.ref.cells (l.cap h).loc).elim False fun cell =>
         cell.owner = u.ref.dom c ∧ cell.gen = (l.cap h).gen)
     | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h
-    | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. => Flows lb (cellLabel u.ref (l.cap h))
-    | .wrap h d => Flows lb (cellLabel u.ref (l.cap h)) ∧ Flows lb ((u.ref.cells (l.reg d)).elim 0 Cell.label)
+    | .grant h _ _ | .share h _ | .mac _ h .. => Flows lb (cellLabel u.ref (l.cap h))
+    | .crypto h (some n) .. => Flows lb (cellLabel u.ref (l.cap h)) ∧ Flows lb (cellLabel u.ref (l.cap n))
+    | .crypto h none .. => Flows lb (cellLabel u.ref (l.cap h))
+    | .wrap h d => Flows lb (cellLabel u.ref (l.cap h)) ∧ Flows lb (cellLabel u.ref (l.cap d))
     | .switchDomain dm => Flows lb (level dm)
     | .spawn .. | .join _ | .lock .. | .unlock _ | .stop | .preempt _ => (sh.course ||| lb) = 0
     | _ => True

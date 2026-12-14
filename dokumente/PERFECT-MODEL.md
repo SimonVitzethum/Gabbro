@@ -328,7 +328,9 @@ on EVERY run, fair or not, and follow from `Local` alone:
   every cut for the resources of its ended callees and scopes.
 - `CryptoHygienic`: no nonce value is used twice with the same key; a key is used only for the purpose of its
   type `key<purpose>`; every comparison of a MAC or signature takes the same steps for every secret value; no key
-  reaches low storage or an output except through `wrap`; no algorithm is chosen by an outside answer (B36).
+  reaches low storage or an output except through `wrap`; no algorithm is chosen by an outside answer (B36). The
+  destination cell of a `wrap` and the nonce cell of a `crypto` operation are named by a held handle, never by a
+  number: there is no number-to-address conversion for either.
 
 **2.3 Corollaries.** Two consequences of the theorems above are stated for users and pinned like them; they are
 proved from `gabbro_goal`, `I.Determined` and the memory model (M3), add no premise, and each premise bundle has its

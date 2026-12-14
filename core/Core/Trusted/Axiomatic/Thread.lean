@@ -104,11 +104,11 @@ inductive Emits (x : Execution) (hw : Hw) (dur : Instr → Nat) (c : Ctx) (i : N
       (ai : Option Nat) (nf : Option Nat) : AuthIdx x c i t algo ai →
       (match nonce, nv with
         | none, none => nf = none
-        | some r, some (l, v) => l = t.reg r ∧ ReadsAt x i l nf v
+        | some r, some (l, v) => l = (t.cap r).base ∧ ReadsAt x i l nf v
         | _, _ => False) →
       Emits x hw dur c i t (.crypto key nonce purpose algo)
         (.crypto c (t.cap key) nv purpose ai (dur (.crypto key nonce purpose algo)) nf) t.next
-  | wrap (key dest : Reg) : Emits x hw dur c i t (.wrap key dest) (.wrap c (t.cap key) (t.reg dest)) t.next
+  | wrap (key dest : Reg) : Emits x hw dur c i t (.wrap key dest) (.wrap c (t.cap key) (t.cap dest).base) t.next
   | lock (l rank : Nat) : Emits x hw dur c i t (.lock l rank) (.lockAcquire c l rank) t.next
   | lockWait (l rank : Nat) : Emits x hw dur c i t (.lock l rank) (.lockWait c l) t
   | unlock (l : Nat) : Emits x hw dur c i t (.unlock l) (.lockRelease c l) t.next

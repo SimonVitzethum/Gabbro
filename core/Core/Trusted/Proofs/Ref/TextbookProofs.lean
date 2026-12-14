@@ -144,11 +144,11 @@ theorem memorySafe_temporal : memorySafe_temporalAussage := by
         exact ⟨⟨hheldA, cellA, hcellA, hliveA, hgenA⟩, ⟨hheldB, cellB, hcellB, hliveB, hgenB⟩⟩
     | wrap c key dest =>
         simp only [memorySafeAt] at hms
-        rcases hms with ⟨_, _, _, _, _, _, dcap, husd, hlocd, _⟩
+        rcases hms with ⟨_, _, _, _, _, _, dcap, husd, hlocd, hwrd⟩
         simp only [Usable] at husd
         rcases husd with ⟨hheld, cellD, hcellD, hliveD, hgenD⟩
         rw [hlocd] at hcellD
-        exact ⟨dcap, hheld, hlocd, cellD, hcellD, hliveD, hgenD⟩
+        exact ⟨dcap, hheld, hlocd, hwrd, cellD, hcellD, hliveD, hgenD⟩
     | crypto c key nonce purpose algo dur =>
         cases nonce with
         | none => exact True.intro
