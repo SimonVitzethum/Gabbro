@@ -349,4 +349,85 @@ theorem f1_siteReached {M : CodeModel} {p : String} {K Ls : Nat}
   show M.siteOf p ((M.init p).ctl 0).pc = some 0
   rw [hsite, hpcinit, if_pos rfl]
 
+/-!
+  The start of an event in a list execution (assignment K3-W1a, determinism): every
+  happens-before edge of a list execution goes forward, so the start of an event is the
+  number of crashes before it.
+-/
+
+/-- The number of crashes strictly before index `i` of an event list. -/
+def f1CrashesBefore (evs : List Ev) (i : Nat) : Nat :=
+  ((List.range i).filter (fun k => decide (evs[k]? = some .crash))).length
+
+/-- Every happens-before edge of a list execution goes forward in the index order. -/
+theorem f1_hb_lt_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    {a b : Nat} (h : Hb (Execution.ofList evs dom dur) a b) : a < b := by
+  induction h with
+  | po h => exact h.1
+  | sw h =>
+    rcases h with ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hij⟩ | hh |
+      ⟨_, _, _, _, hij, -, -, -, -⟩ | ⟨_, _, _, hij⟩ | ⟨hij, -⟩
+    · exact hij
+    · exact hh.1
+    · exact hij
+    · exact hij
+    · exact hij
+  | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
+
+/-- The start of an event of a list execution is the number of crashes before it. -/
+theorem f1_startOf_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    {i : Nat} (hi : evs[i]? ≠ none) :
+    (Execution.ofList evs dom dur).startOf i = f1CrashesBefore evs i := by
+  have hsize : i < evs.length := by
+    by_contra hle
+    have hle2 : evs.length ≤ i := by omega
+    exact hi (List.getElem?_eq_none_iff.mpr hle2)
+  obtain ⟨ei, hei⟩ : ∃ e, evs[i]? = some e := by
+    cases hgi : evs[i]? with
+    | none => exact absurd hgi hi
+    | some e => exact ⟨e, rfl⟩
+  have hpred : ∀ k ∈ List.range evs.length,
+      decide (evs[k]? = some .crash ∧
+        Hb (Execution.ofList evs dom dur) k i) =
+      decide (evs[k]? = some .crash ∧ k < i) := by
+    intro k _
+    by_cases hc : evs[k]? = some .crash
+    · by_cases hki : k < i
+      · have hb : Hb (Execution.ofList evs dom dur) k i := by
+          apply Hb.sw
+          exact Or.inr (Or.inl ⟨hki, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+            (Or.inr (Or.inl ⟨hc, ei, hei⟩)))))))⟩)
+        simp only [decide_eq_decide]
+        exact ⟨fun _ => ⟨hc, hki⟩, fun _ => ⟨hc, hb⟩⟩
+      · simp only [decide_eq_decide]
+        exact ⟨fun h => (hki (f1_hb_lt_ofList h.2)).elim, fun h => (hki h.2).elim⟩
+    · simp only [decide_eq_decide]
+      exact ⟨fun h => absurd h.1 hc, fun h => absurd h.1 hc⟩
+  have hsplit : (List.range evs.length).filter
+        (fun k => decide (evs[k]? = some .crash ∧ k < i)) =
+      (List.range i).filter (fun k => decide (evs[k]? = some .crash)) := by
+    have hlen : evs.length = i + (evs.length - i) := by omega
+    conv_lhs => rw [hlen, List.range_add]
+    rw [List.filter_append]
+    have h1 : (List.range i).filter (fun k => decide (evs[k]? = some .crash ∧ k < i)) =
+        (List.range i).filter (fun k => decide (evs[k]? = some .crash)) := by
+      apply List.filter_congr
+      intro k hk
+      simp only [List.mem_range] at hk
+      simp only [decide_eq_decide]
+      exact ⟨fun h => h.1, fun h => ⟨h, hk⟩⟩
+    rw [h1]
+    have h2 : ((List.range (evs.length - i)).map (· + i)).filter
+        (fun k => decide (evs[k]? = some .crash ∧ k < i)) = [] := by
+      rw [List.filter_eq_nil_iff]
+      intro k hk hktrue
+      simp only [List.mem_map, List.mem_range] at hk
+      obtain ⟨j, -, rfl⟩ := hk
+      simp only [decide_eq_true_eq] at hktrue
+      exact absurd hktrue.2 (by omega)
+    rw [h2, List.append_nil]
+  show ((List.range evs.length).filter (fun k => decide (evs[k]? = some .crash ∧
+      Hb (Execution.ofList evs dom dur) k i))).length = _
+  rw [List.filter_congr hpred, hsplit]
+
 end Gabbro.Core.Goal.M1.FamA
