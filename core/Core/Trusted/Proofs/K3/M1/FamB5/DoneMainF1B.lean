@@ -374,7 +374,7 @@ theorem f1_thread_done_append {M : CodeModel} {p : String} {head lbl ch : Nat}
         · rw [hTouchJ2def]
           exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
     by_cases hm : sendMode = true
-    · have hH1 := f1_thread_append_send (M := M) (p := p) hInstrF hdom0
+    · have hH1 := f1_thread_append_send (M := M) (p := p) (hw := h) hInstrF hdom0
         (L := evList y ++ [tickJ2, touchJ2]) hL'' hu1 rfl hpc
       have hList4 : (evList y ++ [tickJ2, touchJ2]) ++ [f1SendEv lbl ch] =
           evList y ++ [tickJ2, touchJ2, f1SendEv lbl ch] :=
