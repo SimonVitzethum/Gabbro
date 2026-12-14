@@ -116,7 +116,12 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
           refine ih ?_ ?_
           · exact ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl',
               Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))⟩
-          · exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr rfl) _ _ _ _ _ (x.size + 1) (2 ^ 64)
+          · show BShadowInv ((Shadow.applyFaults x (nextIndex x evs) sh).step t.pc (.jump 0)
+                (M0.code p0).joinAt ({ t.atJoin (M0.code p0).joinAt with pc := 0 }).lab
+                (fun m => ((t.msg m).map Prod.fst).toList)
+                (tookB t { t.atJoin (M0.code p0).joinAt with pc := 0 } (.jump 0))
+                ((.jump 0).memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64))
+            exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr rfl) _ _ _ _ _ _ _
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
