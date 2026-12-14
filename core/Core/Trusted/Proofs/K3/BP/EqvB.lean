@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.B.HeadB
+public import Core.Trusted.Proofs.K3.BP.HeadB
 
 @[expose] public section
 

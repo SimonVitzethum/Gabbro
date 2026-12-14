@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.B.TransientB
+public import Core.Trusted.Proofs.K3.BP.TransientB
 
 @[expose] public section
 

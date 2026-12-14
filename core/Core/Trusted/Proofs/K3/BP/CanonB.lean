@@ -1,7 +1,7 @@
 module
 
-public import Core.Trusted.Proofs.K3.B.EqvB
-public import Core.Trusted.Proofs.K3.B.ProbB
+public import Core.Trusted.Proofs.K3.BP.EqvB
+public import Core.Trusted.Proofs.K3.BP.ProbB
 
 @[expose] public section
 

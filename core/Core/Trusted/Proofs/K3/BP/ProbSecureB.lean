@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.B.CanonB
+public import Core.Trusted.Proofs.K3.BP.CanonB
 public import Core.Trusted.Proofs.K3.B.RunsB
 
 @[expose] public section
