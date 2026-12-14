@@ -76,6 +76,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                     simp only [CEv.emit, hr, List.countP_cons, List.countP_nil, ↓reduceIte,
                       Bool.false_eq_true, add_zero, Option.toList_none, Option.toList_some,
                       List.cons_append, List.append_nil, List.nil_append]
+                  show recvsBy 0 0 h0 = _
                   rw [ih]
                   congr 1
                   cases hexec <;> rfl
