@@ -50,7 +50,11 @@ theorem r28_decls : DeclsWellFormed r28 := by
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (by exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩) ?_ ?_ ?_
     (fun s hs => declareLine_printStmt (r28_textOk s hs)) <;>
-    (repeat intro <;> simp_all [r28D, r28S] <;> omega)
+    (repeat intro <;> simp_all only [r28D, r28S,
+      List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or,
+      and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
+      true_or,
+      DeclLine.protocol.injEq] <;> omega)
 
 theorem r28_wellFormed : WellFormedText r28 := by
   refine wellFormedText_printTextOf r28_declPrintable r28_textOk r28_ne r28_decls ?_ ?_
@@ -254,7 +258,10 @@ theorem r29_decls : DeclsWellFormed r29 := by
         rcases h2 with h | h
         · injection h with hc _
           subst hc
-          exact ⟨[0], by simp_all [r29D]⟩
+          exact ⟨[0], by simp_all only [r29D,
+          List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or,
+          and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
+          true_or]⟩
         · have h3 := List.mem_singleton.mp h
           cases h3
       · rintro ⟨qs, hqs⟩
@@ -264,9 +271,16 @@ theorem r29_decls : DeclsWellFormed r29 := by
         · have h3 := List.mem_singleton.mp h
           injection h3 with hc _
           subst hc
-          exact ⟨[1], by simp_all [r29D]⟩)
+          exact ⟨[1], by simp_all only [r29D,
+          List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or,
+          and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
+          true_or]⟩)
     (fun s hs => declareLine_printStmt (r29_textOk s hs)) <;>
-    (repeat intro <;> simp_all [r29D, r29S] <;> omega)
+    (repeat intro <;> simp_all only [r29D, r29S,
+      List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or,
+      and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
+      true_or,
+      DeclLine.sends.injEq, DeclLine.asks.injEq] <;> omega)
 
 theorem r29_wellFormed : WellFormedText r29 := by
   refine wellFormedText_printTextOf r29_declPrintable r29_textOk r29_ne r29_decls ?_ ?_
