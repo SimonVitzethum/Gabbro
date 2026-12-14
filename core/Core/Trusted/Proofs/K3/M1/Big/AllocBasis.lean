@@ -46,7 +46,7 @@ theorem allocBasis_exists {s : State} {pw : Nat} {L : List (Nat × Nat)}
     refine ⟨1024 * j.val, ?_, ?_, ?_, ?_, ?_⟩
     · intro hdiv
       have hdvd : pw ∣ 512 := Nat.dvd_of_mod_eq_zero hdiv
-      have hdvd2 : pw ∣ 1024 * j.val := dvd_trans hdvd ⟨2 * j.val, by ring⟩
+      have hdvd2 : pw ∣ 1024 * j.val := hdvd.trans ⟨2 * j.val, by rw [← Nat.mul_assoc]⟩
       obtain ⟨k, hk⟩ := hdvd2
       rw [hk]
       exact Nat.mul_mod_right pw k
