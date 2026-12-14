@@ -229,9 +229,10 @@ theorem ref232_17 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     · rw [htr2] at hk
       cases hk
   have hle := hhold 0 0 0 0 1 hthread0 hop0 hholdLim [1, 2]
-    (by simp only [List.nodup_cons, List.nodup_singleton, List.mem_singleton, and_true]; omega)
+    (List.Nodup.cons (by simp only [List.mem_singleton]; omega)
+      (List.Nodup.cons (List.not_mem_nil _) List.nodup_nil))
     (fun m hm => by
-      simp only [List.mem_cons, List.mem_singleton, or_false] at hm
+      simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hm
       rcases hm with rfl | rfl
       · exact ⟨by omega, hNoCrash2, ⟨0, 0, hdomAt 0 (Or.inl rfl), hthread1,
           hdomAt 1 (Or.inr (Or.inl rfl))⟩, fun j hj1 hj2 => by omega⟩

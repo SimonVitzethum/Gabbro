@@ -94,7 +94,8 @@ theorem ref232_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
   have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
   have hreg0 : ∀ q, t0.reg q = 0 := fun q => start_reg q
-  have hword16 : S.word 16 = 16 := Nat.mod_eq_of_lt (by omega)
+  have hword16 : S.word 16 = 16 :=
+    Nat.mod_eq_of_lt (show (16 : Nat) < 2 ^ 64 by omega)
   have hstep0 := step_movRI (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
     thread_start_facts.2.2.1 hcode0 (by omega)
     (fun n hn => by
@@ -244,16 +245,12 @@ theorem ref232_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨0, 16, 0, haloc, S.SHb.po (by omega) hthread1 hthread2 not_crashBetween_succ,
       not_crashBetween_succ, fun f _ hf _ => absurd hf (hEndsFalse f)⟩
   have hle := hget 2 0 1 hmemLim [1]
-    (by simp only [List.nodup_singleton])
+    (List.Nodup.cons (List.not_mem_nil _) List.nodup_nil)
     (fun c hc => by
       simp only [List.mem_singleton] at hc
       subst hc
       exact ⟨0, 16, 0, 0, haloc, hthread1, hdom1, hlive⟩)
-  have hsum : ([1].map fun c => match S.STrace.op [(S.SState.start S.genericOs, .exec 0 0),
-      (s1, .exec 0 1), (s2, .exec 0 2)] (M.simage (rText [.memLimit 0 1])) c with
-        | some (.alloc _ size ..) => (size + 7) / 8 | _ => 0).sum = 2 := by
-    simp only [List.map_cons, List.map_nil, hop1, List.sum_cons, List.sum_nil]
-  rw [hsum] at hle
+  simp only [List.map_cons, List.map_nil, hop1, List.sum_cons, List.sum_nil] at hle
   omega
 
 /-- NV:232 index `16` (`BudgetsMet`): two steps of domain `0` under a budget of one. -/
@@ -416,13 +413,14 @@ theorem ref232_16 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rw [op_eq_none_of_ann_none htr0 hann0] at hop
     cases hop
   have hle := hget 0 1 hbudget [0, 1]
-    (by simp only [List.nodup_cons, List.nodup_singleton, List.mem_singleton, and_true]; omega)
+    (List.Nodup.cons (by simp only [List.mem_singleton]; omega)
+      (List.Nodup.cons (List.not_mem_nil _) List.nodup_nil))
     (fun i j hi hj => by
-      simp only [List.mem_cons, List.mem_singleton, or_false] at hi hj
+      simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hi hj
       rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;>
         exact not_crashBetween_of_event (by omega))
     (fun i hi => by
-      simp only [List.mem_cons, List.mem_singleton, or_false] at hi
+      simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hi
       rcases hi with rfl | rfl
       · exact ⟨0, hthread0, hdomAt0⟩
       · exact ⟨0, hthread1, hdomAt1⟩)
