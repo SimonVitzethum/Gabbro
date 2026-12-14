@@ -309,6 +309,13 @@ theorem probeZ4 : ∀ c n, DeclLine.budget c n ∈ r11D → c < 2 ^ 64 ∧ n < 2
   simp_all only [r11D, r11S, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false, false_or, exists_false, and_true, true_and, and_false, false_and,
     reduceCtorEq, eq_self_iff_true, or_true, true_or, DeclLine.budget.injEq]
-  refine ⟨True.intro, ?_⟩
+  exact ⟨by omega, by omega⟩
+
+theorem probeZ5 : ∀ c n, DeclLine.budget c n ∈ r11D → c < 2 ^ 64 ∧ n < 2 ^ 64 := by
+  intro c n h
+  simp_all only [r11D, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
+    false_or, exists_false, and_true, true_and, and_false, false_and, reduceCtorEq,
+    eq_self_iff_true, or_true, true_or, DeclLine.budget.injEq]
+  exact ⟨by omega, by omega⟩
 
 end Gabbro.Core.Goal.M1.RefAB
