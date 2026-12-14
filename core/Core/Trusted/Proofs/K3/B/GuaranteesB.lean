@@ -112,7 +112,8 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
     rcases hform i _ hi with heq | ⟨dd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · refine { wellFormed := hx.1.1
+  · refine {
+      wellFormed := hx.1.1
       spatial := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
         fun i c a b dd fa fb hi => (hno_ctEq i c a b dd fa fb hi).elim⟩
       temporal := ⟨?_, fun i c key dest hi => (hno_wrap i c key dest hi).elim,
