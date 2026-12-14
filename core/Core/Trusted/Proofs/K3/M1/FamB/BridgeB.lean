@@ -19,15 +19,15 @@ open Gabbro.Core.Axiomatic
 
 
 /-- An allowed step that is a fault carries a word value. -/
-theorem f1_allowed_fault_payload {lbl : Nat} {qlab : Nat → Nat} {r : Step}
-    (hr : f1AllowedStep lbl qlab r) {l v : Nat} (h : r = .fault l v) : v < 2 ^ 64 := by
+theorem f1_allowed_fault_payload {lbl ch : Nat} {qlab : Nat → Nat} {r : Step}
+    (hr : f1AllowedStep lbl ch qlab r) {l v : Nat} (h : r = .fault l v) : v < 2 ^ 64 := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l0, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l0, v0, rfl, hv⟩ <;> cases h
   exact hv
 
 /-- An allowed step is no allocation. -/
-theorem f1_allowed_ne_alloc {lbl : Nat} {qlab : Nat → Nat} {r : Step}
-    (hr : f1AllowedStep lbl qlab r) {c : Ctx} {base size purpose dur : Nat}
+theorem f1_allowed_ne_alloc {lbl ch : Nat} {qlab : Nat → Nat} {r : Step}
+    (hr : f1AllowedStep lbl ch qlab r) {c : Ctx} {base size purpose dur : Nat}
     {label : Label} {kind : Kind} {layout : Nat → Option (Nat × Nat)} {exec : Bool} :
     r ≠ .alloc c base size label kind purpose dur layout exec := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
@@ -49,9 +49,9 @@ theorem readStep_fault_inv {s : State} {evs : List Ev} {r : Step} {l v : Nat}
     discharged from the A classification (`f1_a_class`): a read answer is a receive step of
     context `0` at the declared label with a word payload, a read fault carries a word
     value, and no access or allocation step occurs. -/
-theorem f1_execsAB {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_execsAB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
@@ -62,7 +62,7 @@ theorem f1_execsAB {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
     (hhold : ∀ l, (M.decl p).holdLimit l = none)
     (hrecover : ∀ w, (M.decl p).recover w = true)
     (hdomains : ∀ c, domainsOfText p c = 0) (hdurable : durableOfText p = none)
-    (hndf : Flows lbl 0) {h : Hw} (hc : h.cpuFaults = false)
+    (hndf : Flows lbl ch) {h : Hw} (hc : h.cpuFaults = false)
     {x : Execution} (hx : M.execsA p h x) : M.execsB p h x := by
   obtain ⟨es, u, hr, hxeq⟩ := hx
   subst hxeq
@@ -83,7 +83,7 @@ theorem f1_execsAB {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
         some (.recv c m) := hi
     obtain ⟨hk, hstep⟩ := AB.reading_at hR
     obtain ⟨m', hrstep, hm⟩ := AB.readStep_recv_inv hstep.symm
-    have hall : f1AllowedStep lbl qlab (emitted CEv.emit es)[i] :=
+    have hall : f1AllowedStep lbl ch qlab (emitted CEv.emit es)[i] :=
       hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
     subst hm
     rcases hall with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m'', heq, hl, hpl⟩ | heq |
@@ -114,7 +114,7 @@ theorem f1_execsAB {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
         some (.access hh e a d) := hi
     obtain ⟨hk, hstep⟩ := AB.reading_at hR
     obtain ⟨c', via, ev, authBy, hrstep, -⟩ := AB.readStep_access_inv hstep.symm
-    have hall : f1AllowedStep lbl qlab (emitted CEv.emit es)[i] :=
+    have hall : f1AllowedStep lbl ch qlab (emitted CEv.emit es)[i] :=
       hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
     exact (allowed_ne_access hall hrstep).elim
   · intro i l v hi
@@ -122,7 +122,7 @@ theorem f1_execsAB {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
         some (.fault l v) := hi
     obtain ⟨hk, hstep⟩ := AB.reading_at hR
     have hrstep := readStep_fault_inv hstep.symm
-    have hall : f1AllowedStep lbl qlab (emitted CEv.emit es)[i] :=
+    have hall : f1AllowedStep lbl ch qlab (emitted CEv.emit es)[i] :=
       hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
     exact f1_allowed_fault_payload hall hrstep
   · intro i c base size gen owner label kind purpose dur ly hi _
@@ -130,7 +130,7 @@ theorem f1_execsAB {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
         some (.alloc c base size gen owner label kind purpose dur ly) := hi
     obtain ⟨hk, hstep⟩ := AB.reading_at hR
     obtain ⟨label', kind', layout, exec, hrstep, -⟩ := AB.readStep_alloc_inv hstep.symm
-    have hall : f1AllowedStep lbl qlab (emitted CEv.emit es)[i] :=
+    have hall : f1AllowedStep lbl ch qlab (emitted CEv.emit es)[i] :=
       hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
     exact (f1_allowed_ne_alloc hall hrstep).elim
 

@@ -50,7 +50,7 @@ def f1AInv (head : Nat) (qlab : Nat → Nat) (u : CSys) : Prop :=
     channel `0`, no release, no authority), its tick or touch, a receive of context `0` at
     the declared label with a word payload, a crash, a write-back, a transient run of
     context `0`, noise, or a fault with a word value. -/
-def f1AllowedStep (lbl : Nat) (qlab : Nat → Nat) (r : Step) : Prop :=
+def f1AllowedStep (lbl ch : Nat) (qlab : Nat → Nat) (r : Step) : Prop :=
   r = .send 0 ⟨0, lbl, 0⟩ 0 false none ∨ (∃ d rd, r = .tick 0 d rd) ∨
   (∃ cell w, r = .touch 0 cell w) ∨
   (∃ m, r = .recv 0 m ∧ m.label = qlab m.qid ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
@@ -60,7 +60,7 @@ def f1AllowedStep (lbl : Nat) (qlab : Nat → Nat) (r : Step) : Prop :=
 /-- An event of a step at a family program: the send or jump of context `0`, an environment
     receive of context `0` at the declared label with a word payload, a crash, a write-back,
     a transient run of context `0` standing at the head or after it, noise, or a fault. -/
-def f1EvForm (head lbl : Nat) (qlab : Nat → Nat) (u : CSys) (e : Option CEv) : Prop :=
+def f1EvForm (head lbl ch : Nat) (qlab : Nat → Nat) (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨0, lbl, 0⟩ 0 false none)) true d cell w false) ∧
     (u.ctl 0).pc = head) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧ (u.ctl 0).pc = head + 1) ∨
@@ -184,9 +184,9 @@ theorem f1RefInv_fault {qlab : Nat → Nat} {s : State} (hs : f1RefInv qlab s) (
   rfl
 
 /-- The steps a classified event emits are allowed steps. -/
-theorem f1_allowed_emit {head lbl : Nat} {qlab : Nat → Nat} {u : CSys} {e : Option CEv}
-    (he : @f1EvForm head lbl qlab u e) :
-    ∀ st ∈ CEv.emit e, f1AllowedStep lbl qlab st := by
+theorem f1_allowed_emit {head lbl ch : Nat} {qlab : Nat → Nat} {u : CSys} {e : Option CEv}
+    (he : @f1EvForm head lbl ch qlab u e) :
+    ∀ st ∈ CEv.emit e, f1AllowedStep lbl ch qlab st := by
   intro st hst
   rcases he with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
     ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, v, rfl, hv⟩) <;>
@@ -237,16 +237,16 @@ theorem outsideStep_f1_class {d : Decl} {h : Hw} {qlab : Nat → Nat}
 /-- Step classification at `p0`: from an invariant state, a step of machine A at `p0` under
     fault-free hardware keeps the invariant, its event is a send, a jump, a receive, a crash,
     a write-back, a transient run or noise, and the reference steps it emits are allowed. -/
-theorem cstep_f1_class {C : Code} {d : Decl} {head lbl : Nat} {qlab : Nat → Nat} {h : Hw}
+theorem cstep_f1_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat → Nat} {h : Hw}
     (hc : h.cpuFaults = false)
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, C.entry c = head)
     (hout : ∀ c, d.outside c = false) (hqlab : ∀ q, d.qlabel q = qlab q)
     {u : CSys} (hu : f1AInv head qlab u) {e : Option CEv} {v : CSys}
     (hstep : CStep C d h u e v) :
-    f1AInv head qlab v ∧ @f1EvForm head lbl qlab u e ∧
-      (∀ st ∈ CEv.emit e, f1AllowedStep lbl qlab st) := by
+    f1AInv head qlab v ∧ @f1EvForm head lbl ch qlab u e ∧
+      (∀ st ∈ CEv.emit e, f1AllowedStep lbl ch qlab st) := by
   obtain ⟨href, hpcInv, hpcOther, hctlInv⟩ := hu
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec =>
@@ -299,19 +299,19 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl : Nat} {qlab : Nat → Na
             exact haj.2.2.2.2.2.2
         · simp only [upd, hc0', ↓reduceIte]
           exact hctlInv c r
-      · refine Or.inl ⟨h.dur (.send 0 0 lbl 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
-            (ctlView (u.ctl 0) (.send 0 0 lbl 0 false none)), h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 lbl 0 false none)
+      · refine Or.inl ⟨h.dur (.send 0 0 lbl ch false none) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.send 0 0 lbl ch false none)), h.timingCell (u.ref.dom 0),
+          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 lbl ch false none)
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin C).next)
-              (.send 0 0 lbl 0 false none)), ?_, hpc0⟩
+              (.send 0 0 lbl ch false none)), ?_, hpc0⟩
         simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel, Nat.or_zero,
           authMsg, visibleTo, Bool.false_eq_true, ite_false, Instr.readsArrival]
       · refine f1_allowed_emit (head := head) (u := u) ?_
-        refine Or.inl ⟨h.dur (.send 0 0 lbl 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
-            (ctlView (u.ctl 0) (.send 0 0 lbl 0 false none)), h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 lbl 0 false none)
+        refine Or.inl ⟨h.dur (.send 0 0 lbl ch false none) (u.uarch (h.timingCell (u.ref.dom 0)))
+            (ctlView (u.ctl 0) (.send 0 0 lbl ch false none)), h.timingCell (u.ref.dom 0),
+          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 lbl ch false none)
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin C).next)
-              (.send 0 0 lbl 0 false none)), ?_, hpc0⟩
+              (.send 0 0 lbl ch false none)), ?_, hpc0⟩
         simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, joinLabel, Nat.or_zero,
           authMsg, visibleTo, Bool.false_eq_true, ite_false, Instr.readsArrival]
     · cases hexec
@@ -415,16 +415,16 @@ theorem cstep_f1_class {C : Code} {d : Decl} {head lbl : Nat} {qlab : Nat → Na
 /-- Reachable-state classification at `p0` (`a_class`): by induction on the run, the end state
     keeps the invariant, every event of the run is a classified event, and every reference step
     the run emits is allowed. -/
-theorem f1_a_class {C : Code} {d : Decl} {head lbl : Nat} {qlab : Nat → Nat} {h : Hw}
+theorem f1_a_class {C : Code} {d : Decl} {head lbl ch : Nat} {qlab : Nat → Nat} {h : Hw}
     (hc : h.cpuFaults = false)
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, C.entry c = head)
     (hout : ∀ c, d.outside c = false) (hqlab : ∀ q, d.qlabel q = qlab q) :
     ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, f1AInv head qlab s →
     ReachesBy (CStep C d h) s es u →
-    f1AInv head qlab u ∧ (∀ e ∈ es, ∃ s, @f1EvForm head lbl qlab s e) ∧
-      (∀ st ∈ emitted CEv.emit es, f1AllowedStep lbl qlab st) := by
+    f1AInv head qlab u ∧ (∀ e ∈ es, ∃ s, @f1EvForm head lbl ch qlab s e) ∧
+      (∀ st ∈ emitted CEv.emit es, f1AllowedStep lbl ch qlab st) := by
   intro s es u hs hr
   induction hr with
   | refl s =>

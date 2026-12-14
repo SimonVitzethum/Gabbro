@@ -28,14 +28,14 @@ open Gabbro.Core.Axiomatic
     flag, handle and message register empty and zero, no open branch, and the program counter
     and the owed tick and touch are those of the send at `head` or the jump at `head + 1`,
     before or after the tick. -/
-def f1BInv (head lbl : Nat) (t : TCtl) : Prop :=
+def f1BInv (head lbl ch : Nat) (t : TCtl) : Prop :=
   (∀ r, t.reg r = 0) ∧ (∀ r, t.lab r = 0) ∧ (∀ r, t.rel r = false) ∧
   (∀ r, t.cap r = noHandle) ∧ (∀ r, t.capLab r = 0) ∧
   (∀ r, t.msg r = none) ∧ (∀ r, t.msgLab r = 0) ∧ t.ctl = [] ∧
   ((t.owed = none ∧ (t.pc = head ∨ t.pc = head + 1)) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 lbl 0 false none ∧ p.ticked = false ∧
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 lbl ch false none ∧ p.ticked = false ∧
      t.pc = head + 1) ∨
-   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 lbl 0 false none ∧ p.ticked = true ∧
+   (∃ p, t.owed = some p ∧ p.ins = .send 0 0 lbl ch false none ∧ p.ticked = true ∧
      t.pc = head + 1) ∨
    (∃ p, t.owed = some p ∧ p.ins = .jump head ∧ p.ticked = false ∧ t.pc = head) ∨
    ∃ p, t.owed = some p ∧ p.ins = .jump head ∧ p.ticked = true ∧ t.pc = head)
@@ -43,7 +43,7 @@ def f1BInv (head lbl : Nat) (t : TCtl) : Prop :=
 /-- An event of a thread of a family program: the send of its context, a tick or a touch of
     that context, an answer to it, a crash, or a transient run of it standing at the head or
     after it. -/
-def f1AllowedBEv (head lbl : Nat) (c : Ctx) (e : Ev) : Prop :=
+def f1AllowedBEv (head lbl ch : Nat) (c : Ctx) (e : Ev) : Prop :=
   e = .send c ⟨0, lbl, 0⟩ 0 false none ∨
   (∃ d rd, e = .tick c d rd) ∨
   (∃ cell w, e = .touch c cell w) ∨
@@ -55,7 +55,7 @@ def f1AllowedBEv (head lbl : Nat) (c : Ctx) (e : Ev) : Prop :=
     of it, an answer to it at the label `qlab` declares for its question with a word payload,
     a transient run of it standing at the head or after it, a crash, a fault, or a hardware
     noise or write-back. -/
-def f1BEventForm (head lbl : Nat) (qlab : Nat → Nat) (e : Ev) : Prop :=
+def f1BEventForm (head lbl ch : Nat) (qlab : Nat → Nat) (e : Ev) : Prop :=
   e = .send 0 ⟨0, lbl, 0⟩ 0 false none ∨
   (∃ d rd, e = .tick 0 d rd) ∨
   (∃ cell w, e = .touch 0 cell w) ∨
@@ -68,8 +68,8 @@ def f1BEventForm (head lbl : Nat) (qlab : Nat → Nat) (e : Ev) : Prop :=
 
 /-- The starting control of every context of a family program keeps the invariant: it
     stands at the head entry with nothing owed. -/
-theorem f1BInv_init {C : Code} {head lbl : Nat}
-    (hentry : ∀ c, C.entry c = head) (c : Ctx) : f1BInv head lbl (TCtl.init C c) :=
+theorem f1BInv_init {C : Code} {head lbl ch : Nat}
+    (hentry : ∀ c, C.entry c = head) (c : Ctx) : f1BInv head lbl ch (TCtl.init C c) :=
   ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ => rfl, fun _ => rfl, rfl, Or.inl ⟨rfl, Or.inl (hentry c)⟩⟩
 
@@ -78,13 +78,13 @@ theorem f1BInv_init {C : Code} {head lbl : Nat}
     starts at the head) is allowed, under hardware whose registers do not fault. The send is
     the only emitting instruction and the jump the only silent one; a stop never stands at
     the head or after it. -/
-theorem thread_f1_class {head lbl : Nat} {C : Code}
+theorem thread_f1_class {head lbl ch : Nat} {C : Code}
     (hInstr : ∀ pc i, C.instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, C.entry c = head) {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     {c : Ctx} :
-    ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw c t evs → f1BInv head lbl t →
-      ∀ p ∈ evs, f1AllowedBEv head lbl c p.2 := by
+    ∀ {t : TCtl} {evs : List (Nat × Ev)}, Thread x C hw c t evs → f1BInv head lbl ch t →
+      ∀ p ∈ evs, f1AllowedBEv head lbl ch c p.2 := by
   intro t evs hth
   induction hth with
   | @done t =>
@@ -159,7 +159,7 @@ theorem thread_f1_class {head lbl : Nat} {C : Code}
       cases hown
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
-      have hsucc : f1BInv head lbl { t with owed := some { qd with ticked := true } } :=
+      have hsucc : f1BInv head lbl ch { t with owed := some { qd with ticked := true } } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inr (Or.inr (Or.inl ⟨_, rfl, hins, rfl, hpc⟩))⟩
       simp only [List.mem_cons] at hq
@@ -172,7 +172,7 @@ theorem thread_f1_class {head lbl : Nat} {C : Code}
       cases htk
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
-      have hsucc : f1BInv head lbl { t with owed := some { qd with ticked := true } } :=
+      have hsucc : f1BInv head lbl ch { t with owed := some { qd with ticked := true } } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))⟩
       simp only [List.mem_cons] at hq
@@ -194,7 +194,7 @@ theorem thread_f1_class {head lbl : Nat} {C : Code}
       subst hpp
       rw [htk0] at htk
       cases htk
-    · have hsucc : f1BInv head lbl { t with owed := none } :=
+    · have hsucc : f1BInv head lbl ch { t with owed := none } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inl ⟨rfl, Or.inr hpc⟩⟩
       simp only [List.mem_cons] at hq
@@ -206,7 +206,7 @@ theorem thread_f1_class {head lbl : Nat} {C : Code}
       subst hpp
       rw [htk0] at htk
       cases htk
-    · have hsucc : f1BInv head lbl { t with owed := none } :=
+    · have hsucc : f1BInv head lbl ch { t with owed := none } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inl ⟨rfl, Or.inl hpc⟩⟩
       simp only [List.mem_cons] at hq
@@ -262,14 +262,14 @@ theorem thread_f1_class {head lbl : Nat} {C : Code}
     of a family program has the classified form. A hardware event is a crash, a fault, a
     noise or a write-back; an event of a context other than `0` would need a spawn of it
     since the last crash, and no spawn occurs. -/
-theorem f1_b_class {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_b_class {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     {x : Execution} (hx : M.execsB p h x) :
-    ∀ i e, x.event i = some e → f1BEventForm head lbl qlab e := by
+    ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e := by
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
   obtain ⟨-, -, -, -, -, -, -, -, hctxs, -⟩ := hexec
   have hspawn : ∀ (s : Nat) (c₀ c' d : Nat), x.event s ≠ some (.spawn c₀ c' d) := by

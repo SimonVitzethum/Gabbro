@@ -17,8 +17,8 @@ open Gabbro.Core.Axiomatic
   The B legs of `GabbroGoal` (Goal/LegsGoal.lean:31-37, 60-62, and the vacuous part of
   58-59) at the five family programs, over an arbitrary model elaborating by
   `elaborateText` (assumption (E) of the K3.2/K3.3 frame; no site-map assumption is
-  needed). The `BGuarantees` leg does not hold at `p_blind` (its send carries label `1`
-  on channel `0`, against `NoDownFlow`), and the identity-pairing `Secure` leg does not
+  needed). At `p_blind` the send carries label `1` on channel `1`, so `NoDownFlow`
+  (`Flows 1 1`) holds; the identity-pairing `Secure` leg does not
   cover `p_secret` at level `0` (its answers to question `0` carry label `1`); both are
   reported in the assignment report, with the rest proved here.
 -/
@@ -58,6 +58,15 @@ theorem k3m1_pSecret_bGuarantees {M : CodeModel} (hE : M.elaborate = elaborateTe
     hrecover, -, -, -, hdurable, -, hlab⟩ := pSecret_declF1
   exact f1_bGuarantees (fun pc i hi => pSecret_instr_cases hE hi) (pSecret_entry hE) ho (fun q => hlab q) hproto
     hreach hbudget hmem hhold hrecover hdurable rfl hc hx
+
+/-- The `BGuarantees` leg (LegsGoal:31-32) at `p_blind`: label `1` flows to channel `1`. -/
+theorem k3m1_pBlind_bGuarantees {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+    (_hrows : M.rowsHold p_blind h) (_hf : h.faults = false) (hc : h.cpuFaults = false)
+    {x : Execution} (hx : M.execsB p_blind h x) : M.BGuarantees p_blind h x := by
+  obtain ⟨ho, -, -, -, -, -, -, -, -, -, -, -, hproto, -, hreach, -, hbudget, hmem, hhold, -,
+    hrecover, -, -, -, hdurable, -, hlab⟩ := pBlind_declF1
+  exact f1_bGuarantees (fun pc i hi => pBlind_instr_cases hE hi) (pBlind_entry hE) ho (fun q => hlab q) hproto hreach
+    hbudget hmem hhold hrecover hdurable rfl hc hx
 
 /-- The `Secure` leg over B (LegsGoal:34-35, B part) at `p_det`. -/
 theorem k3m1_pDet_secureB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
@@ -207,6 +216,16 @@ theorem k3m1_pSecret_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText) 
   exact f1_execsAB (fun pc i hi => pSecret_instr_cases hE hi) (pSecret_entry hE) ho
     (fun q => hlab q) (fun q => hq q) hproto hreach hbudget hmem hhold hrecover hdomains
     hdurable rfl (pSecret_rowsHold_faultfree hE hrows).2 hx
+
+/-- The A-to-B bridge leg (LegsGoal:33) at `p_blind`. -/
+theorem k3m1_pBlind_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+    (hrows : M.rowsHold p_blind h) {x : Execution} (hx : M.execsA p_blind h x) :
+    M.execsB p_blind h x := by
+  obtain ⟨ho, -, -, hq, -, -, -, -, -, -, -, -, hproto, -, hreach, -, hbudget, hmem, hhold, -,
+    hrecover, -, -, -, hdurable, hdomains, hlab⟩ := pBlind_declF1
+  exact f1_execsAB (fun pc i hi => pBlind_instr_cases hE hi) (pBlind_entry hE) ho (fun q => hlab q)
+    (fun q => hq q) hproto hreach hbudget hmem hhold hrecover hdomains hdurable rfl
+    (pBlind_rowsHold_faultfree hE hrows).2 hx
 
 /-- The `RefinesIdeal` leg over A (LegsGoal:38, first conjunct) at `p_det`. -/
 theorem k3m1_pDet_refinesIdealA {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
