@@ -77,7 +77,7 @@ theorem k3_goal_legs_of
     (hsr : ∀ p, M0.accepts p → M0.SRealises p) :
     GabbroGoalLegs M0 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_⟩
+    ?_, ?_⟩
   · intro p hp
     have hp0 : p = p0 := (m0_accepts_iff p).mp hp
     subst hp0
@@ -152,7 +152,7 @@ theorem k3_goal_legs_of
     subst hp0
     obtain ⟨hcat, hdur, hlen, hentry, hbdd, hcl, htail, hjump, hbranch, hlast⟩ :=
       p0_accepted_bundle
-    exact ⟨hcat, hdur, hlen, hsr p0 hp, hentry, hbdd, hcl, htail, hjump, hbranch, hlast⟩
-  · exact m0_site_pin
+    exact ⟨hcat, hdur, hlen, hsr p0 hp, hentry, hbdd, hcl, htail, hjump, hbranch, hlast,
+      m0_site_pin⟩
 
 end Gabbro.Core.Goal
