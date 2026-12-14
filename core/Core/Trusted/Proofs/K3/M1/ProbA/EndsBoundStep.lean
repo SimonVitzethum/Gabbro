@@ -132,7 +132,8 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             · cases hpc37 with
               | inl h37 => exact absurd (hpc.symm.trans h37) (by omega)
               | inr h37 => exact absurd (hpc.symm.trans h37) (by omega)
-          have hregSucc := by
+          have hregSucc : (v.ctl 0).reg 2 =
+              ((v.ctl 0).msg 1).elim 0 Msg.payload := by
             have hphase1 := hclass.1.2.2.2.2.2
             rcases hphase1 with ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
               ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, hregE, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
@@ -177,6 +178,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega,
               show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
               show ¬((5 : Nat) = 4) by omega]
+            exact le_rfl
           · have hpcSucc := (hfacts.2.2.2.2.1 hpc).2 hreg0
             simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hreg0, hregEq,
               ↓reduceIte, Bool.false_eq_true,
@@ -185,6 +187,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               show ¬((7 : Nat) = 6) by omega,
               show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
               show ¬((5 : Nat) = 4) by omega]
+            exact le_rfl
         · -- stop
           have hendSuccT : v.ref.ended 0 = true := by
             cases hCStep with
@@ -274,9 +277,9 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
                   show ¬(([1, 1] : List Nat) = []) from List.cons_ne_nil 1 [1]]
               rw [hrnd2] at hrnd
               cases hrnd
-            have hpcEq := congrArg (fun u => (u.ctl 0).pc) hclause.1
-            have hmsgEq := congrArg (fun u => (u.ctl 0).msg 1) hclause.1
-            have hregEq := congrArg (fun u => (u.ctl 0).reg 2) hclause.1
+            have hpcEq := congrArg (fun f => (f 0).pc) hclause.1
+            have hmsgEq := congrArg (fun f => (f 0).msg 1) hclause.1
+            have hregEq := congrArg (fun f => (f 0).reg 2) hclause.1
             simp only [endsB, hclause.2.1, hpcEq, hmsgEq, hregEq, hclause.2.2.2 hq]
         | crash =>
           exact absurd (rfl : Choice.byHardware (some (.env .crash), v) = true) hby
@@ -284,9 +287,9 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
           cases hCStep with
           | env hfin hout =>
             have hclause := hclass.2.2.2.1 l rfl
-            have hpcEq := congrArg (fun u => (u.ctl 0).pc) hclause.1
-            have hmsgEq := congrArg (fun u => (u.ctl 0).msg 1) hclause.1
-            have hregEq := congrArg (fun u => (u.ctl 0).reg 2) hclause.1
+            have hpcEq := congrArg (fun f => (f 0).pc) hclause.1
+            have hmsgEq := congrArg (fun f => (f 0).msg 1) hclause.1
+            have hregEq := congrArg (fun f => (f 0).reg 2) hclause.1
             simp only [endsB, hclause.2.1, hpcEq, hmsgEq, hregEq, hclause.2.2]
         | fault l v =>
           cases hCStep with
@@ -329,20 +332,16 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
           subst hc0
           have hclause := hclass.2.2.2.2.1 0 pc n
             (hw.timingCell (u.ref.dom 0)) w sc ds rfl
-          have hpcEq2 : (v.ctl 0).pc =
-              (u.ctl 0).pc := by
-            rw [hclause.1]
-          have hmsgEq := congrArg (fun u => (u.ctl 0).msg 1) hclause.1
-          have hregEq := congrArg (fun u => (u.ctl 0).reg 2) hclause.1
+          have hpcEq2 := congrArg (fun f => (f 0).pc) hclause.1
+          have hmsgEq := congrArg (fun f => (f 0).msg 1) hclause.1
+          have hregEq := congrArg (fun f => (f 0).reg 2) hclause.1
           simp only [endsB, hclause.2.1, hpcEq2, hmsgEq, hregEq, hclause.2.2]
       | noise cell w =>
-        cases hCStep with
-        | noise hfin htouches =>
-          have hclause := hclass.2.2.2.2.2 _ _ rfl
-          have hpcEq := congrArg (fun u => (u.ctl 0).pc) hclause.1
-          have hmsgEq := congrArg (fun u => (u.ctl 0).msg 1) hclause.1
-          have hregEq := congrArg (fun u => (u.ctl 0).reg 2) hclause.1
-          simp only [endsB, hclause.2.1, hpcEq, hmsgEq, hregEq, hclause.2.2]
+        have hclause := hclass.2.2.2.2.2 cell w rfl
+        have hpcEq := congrArg (fun f => (f 0).pc) hclause.1
+        have hmsgEq := congrArg (fun f => (f 0).msg 1) hclause.1
+        have hregEq := congrArg (fun f => (f 0).reg 2) hclause.1
+        simp only [endsB, hclause.2.1, hpcEq, hmsgEq, hregEq, hclause.2.2]
       | glitch c pc r' v cap =>
         cases hCStep with
         | glitch hfin hcpu hout hstarted hended =>
