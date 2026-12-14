@@ -228,6 +228,7 @@ theorem r286race_step_branchNext {M : CodeModel} {h : Hw}
   | branchNext r t hr =>
     simp only [hdurEq, htcellEq, htouchEq, visibleTo, Instr.readsArrival] at hstep0
     exact hstep0
+  | branchTaken r t hr => exact (hr hreg).elim
 
 /-- The taken branch step of `r286race` (register `1` is not `0`). -/
 theorem r286race_step_branchTaken {M : CodeModel} {h : Hw}
@@ -251,6 +252,7 @@ theorem r286race_step_branchTaken {M : CodeModel} {h : Hw}
   | branchTaken r t hr =>
     simp only [hdurEq, htcellEq, htouchEq, visibleTo, Instr.readsArrival] at hstep0
     exact hstep0
+  | branchNext r t hr => exact (hr hreg).elim
 
 /-- One `AllReach` step forward: the address is the target, or the next address reaches it. -/
 theorem r286race_allReach_next {code : Code} {j pc q : Nat} {i : Instr}
@@ -353,8 +355,8 @@ theorem r286race_joinAt_none {M : CodeModel} (hE : M.elaborate = elaborateText) 
         ↓reduceIte]
     rw [hi3] at hi
     cases hi
-    have h9 := hall 9 (List.mem_cons_self 9 [4])
-    have h4 := hall 4 (List.mem_cons_of_mem 9 List.mem_singleton_self)
+    have h9 := hall 9 (Or.inl rfl)
+    have h4 := hall 4 (Or.inr (Or.inl rfl))
     have e9 := r286race_allReach9 hE h9
     have e4 := r286race_allReach4 hE h4
     rcases e9 with rfl | rfl | rfl <;> rcases e4 with h | h | h | h | h <;> omega
