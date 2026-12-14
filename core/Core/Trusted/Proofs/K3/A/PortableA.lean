@@ -53,7 +53,9 @@ theorem filterMap_range_bind {β : Type} (evs : List Ev) (g : Ev → Option β) 
   | append_singleton evs e ih =>
     have hlast : (evs ++ [e])[evs.length]? = some e := by
       rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self, List.getElem?_cons_zero]
-    rw [List.filterMap_append, ih, List.range_succ, List.filterMap_append]
+    have hlen : (evs ++ [e]).length = evs.length + 1 := by
+      simp only [List.length_append, List.length_cons, List.length_nil]
+    rw [List.filterMap_append, ih, hlen, List.range_succ, List.filterMap_append]
     simp only [List.filterMap_cons, List.filterMap_nil, List.nil_append, hlast,
       Option.bind_some, List.append_assoc]
     congr 1
@@ -131,7 +133,7 @@ theorem threadIs_ofList_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (N
         rw [List.map_map]
         rfl
       rw [h2, hmap']
-      simp only [List.map_map, Option.getD_some, List.map_id']
+      simp only [List.map_map, Function.comp_def, Option.getD_some, List.map_id']
     rw [threadSurvEvs_eq_map, ← hidxEq, hval]
   · intro hes
     subst hes
