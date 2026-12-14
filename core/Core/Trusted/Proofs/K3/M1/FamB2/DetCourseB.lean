@@ -104,7 +104,7 @@ theorem startOf_eq {x : Execution} {evs : List (Nat × Ev)}
       refine ⟨hmem, ?_⟩
       simp only [decide_eq_true_eq]
       refine ⟨?_, hwf.hbForward k i hkhb⟩
-      rw [ctorIdx_eq_crash]
+      trivial
     · rintro ⟨q, hq, rfl⟩
       obtain ⟨hqev, hqpred⟩ := hq
       obtain ⟨hqcr, hqlt⟩ := of_decide_eq_true hqpred
@@ -169,7 +169,7 @@ theorem courseIn_eq_courseSeg {M : CodeModel} {p : String} {head lbl ch : Nat}
         refine ⟨hmem, ?_⟩
         simp only [decide_eq_true_eq]
         refine ⟨?_, ?_⟩
-        · simp only [Prod.snd, ctorIdx_eq_crash]
+        · show e.ctorIdx ≠ Ev.crash.ctorIdx
           intro hcr
           rcases hform i e hev with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m2, rfl, -, -⟩ |
             rfl | ⟨pc, n0, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
@@ -199,16 +199,7 @@ theorem courseIn_eq_courseSeg {M : CodeModel} {p : String} {head lbl ch : Nat}
     · intro hi
       obtain ⟨q, hqseg, hqeq⟩ := List.mem_filterMap.mp hi
       obtain ⟨hqevs, hqcr, hqcnt⟩ := List.mem_filter.mp hqseg
-      obtain ⟨e0, hc0, rfl⟩ : ∃ e0, courseEv q.2 = some e0 ∧ q.1 = i := by
-        cases hce : courseEv q.2 with
-        | none =>
-          rw [hce] at hqeq
-          simp only [Option.map_none] at hqeq
-          cases hqeq
-        | some e0 =>
-          rw [hce] at hqeq
-          simp only [Option.map_some] at hqeq
-          exact ⟨e0, rfl, hqeq.symm⟩
+      obtain ⟨e0, hc0, rfl⟩ := Option.map_eq_some_iff.mp hqeq
       have hqev : x.event q.1 = some q.2 := (hevOf.2.1 q hqevs).1
       have hq2 := (hevOf.2.1 q hqevs).2
       refine ⟨q.2, hqev, Or.inl ?_, ?_, ?_, ?_⟩
@@ -382,9 +373,7 @@ theorem inputView_eq_blanksMap {M : CodeModel} {p : String} {head lbl ch : Nat}
             (x.event i).map Ev.untimed else none))[k]?) =
           (if x.InputAt (M.decl p).outside (is[k]'hk) then (x.event (is[k]'hk)).map Ev.untimed
             else none) := by
-        rw [List.getElem?_map]
-        simp only [List.getElem?_eq_getElem hk]
-        rfl
+        simp only [List.getElem?_map, List.getElem?_eq_getElem hk, Option.map_some]
       have hcan : x.CourseCand (M.decl p).outside 0 n (is[k]'hk) := (hinc _).mp ((hmem _).mp (by
         exact List.getElem_mem hk))
       obtain ⟨e, hev, hctx, hof, htim, -⟩ := hcan
