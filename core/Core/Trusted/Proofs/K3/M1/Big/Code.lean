@@ -31,7 +31,8 @@ theorem pBigS_length : pBigS.length = 110 := by
 
 /-- `p_big` declares no device. -/
 theorem pBig_devices : devicesOfText p_big = [] := by
-  simp only [p_big, devicesOfText_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+  simp only [p_big, devicesOfText_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+  simp only [pBigD]
   rfl
 
 /-- Under the pinning `M.elaborate = elaborateText`, the code of `p_big` is its elaboration. -/
@@ -43,8 +44,8 @@ theorem pBig_code_eq {M : CodeModel} (hM : M.elaborate = elaborateText) :
 theorem pBig_entry {M : CodeModel} (hM : M.elaborate = elaborateText) (c : Ctx) :
     (M.code p_big).entry c = 3 := by
   rw [pBig_code_eq hM]
-  have hfind : (pBigD.filterMap fun d => match d with | .entry c l => some (c, l) | _ => none)
-      |>.find? (fun e => e.1 == c) = none := by
+  have hfind : (pBigD.filterMap fun d => match d with | .entry c l => some (c, l) | _ => none).find?
+      (fun e => e.1 == c) = none := by
     simp only [pBigD]
     rfl
   simp only [p_big, entry_printTextOf_default pBig_declPrintable pBig_textOk pBig_ne c hfind,
@@ -61,11 +62,12 @@ theorem pBig_instr_header {M : CodeModel} (hM : M.elaborate = elaborateText) {j 
 theorem pBig_instr_beyond {M : CodeModel} (hM : M.elaborate = elaborateText) {pc : Nat}
     (hpc : 113 ≤ pc) : (M.code p_big).instr pc = none := by
   rw [pBig_code_eq hM]
-  have hnot : ¬pc < pBigD.length + pBigS.length := by
-    rw [pBigD_length, pBigS_length]
-    omega
-  simp only [elaborateText, placed_printTextOf pBig_textOk pBig_ne, List.getElem?_map,
-    List.getElem?_range hnot, ↓reduceIte, Option.map_none, Option.bind_none]
+  have hlen : (placed p_big).length = 113 := by
+    simp only [p_big, placed_printTextOf pBig_textOk pBig_ne, List.length_map, List.length_range,
+      pBigD_length, pBigS_length]
+  simp only [elaborateText]
+  rw [List.getElem?_eq_none_iff.mpr (by omega : (placed p_big).length ≤ pc)]
+  simp only [Option.bind_none]
 
 /-- The instruction of `p_big` at a body address is the elaboration of its form there. -/
 theorem pBig_instr_at {M : CodeModel} (hM : M.elaborate = elaborateText) {i : Nat} {s : Stmt}
@@ -101,52 +103,69 @@ theorem pBig_declAt : (∀ c, (Decl.ofText p_big).outside c = false) ∧
     (∀ c, deviceCtx p_big c = false) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c
-    simp only [p_big, decl_outside_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+    simp only [p_big, decl_outside_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
   · intro q
-    simp only [p_big, decl_qlabel_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+    simp only [p_big, decl_qlabel_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
   · intro ch
-    simp only [p_big, decl_protocol_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+    simp only [p_big, decl_protocol_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
   · intro c
-    simp only [p_big, decl_reach_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+    simp only [p_big, decl_reach_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
   · intro d
-    simp only [p_big, decl_budget_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+    simp only [p_big, decl_budget_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
   · intro d
-    simp only [p_big, decl_memLimit_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+    simp only [p_big, decl_memLimit_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
   · intro l
-    simp only [p_big, decl_holdLimit_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+    simp only [p_big, decl_holdLimit_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
   · intro w
-    simp only [p_big, decl_recover_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+    simp only [p_big, decl_recover_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
-  · simp only [p_big, decl_constDuration_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+  · simp only [p_big, decl_constDuration_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
-  · simp only [p_big, decl_faults_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+  · simp only [p_big, decl_faults_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
-  · simp only [p_big, decl_deterministic_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+  · simp only [p_big, decl_deterministic_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
   · intro c
-    simp only [p_big, decl_share_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+    simp only [p_big, decl_share_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
   · intro ch
-    simp only [p_big, decl_level_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+    simp only [p_big, decl_level_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
   · intro c
-    simp only [p_big, decl_clearance_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+    simp only [p_big, decl_clearance_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
   · intro ch
-    simp only [p_big, decl_session_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+    simp only [p_big, decl_session_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
   · intro c
-    simp only [p_big, decl_device_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+    simp only [p_big, decl_device_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
   · intro c
-    simp only [p_big, domainsOfText_printTextOf pBig_declPrintable pBig_textOk pBig_ne, pBigD]
+    simp only [p_big, domainsOfText_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
     rfl
   · exact pBig_text.2.2.2.2
   · intro c
