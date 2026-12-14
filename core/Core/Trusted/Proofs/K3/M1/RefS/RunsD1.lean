@@ -109,8 +109,9 @@ theorem ref232_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hread : S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩) = 1 := by
     rw [haddr0]
     show S.read64 (S.setByte (S.SState.start S.genericOs).mem 0 1) 0 = 1
+    simp only [S.read64]
     rw [show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl]
-    simp only [S.read64, S.setByte, List.map_cons, List.map_nil, List.sum_cons,
+    simp only [S.setByte, List.map_cons, List.map_nil, List.sum_cons,
       List.sum_nil, Nat.zero_add, ↓reduceIte, Nat.mod_eq_of_lt (show (1 : Nat) < 256 by omega),
       Nat.zero_mod, zero_mul, pow_zero, mul_one, Nat.add_zero]
   have hstep1 := step_load (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 hcode0

@@ -65,8 +65,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.faults 1 none]) = [7, 7] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaults, ↓reduceIte, List.nil_append, List.cons_append]
-    rfl
+    simp only [CodeModel.decl, hfaults, show ¬ ((some (1, none) : Option (Nat × Option Nat)) = none) by decide, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, hfaultT, -, -, -, -, -, -, -, -, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := true) hrows
       (fun i hi => by
@@ -267,8 +266,9 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hread1 : S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩) = 1 := by
     rw [haddr0]
     show S.read64 (S.setByte (S.SState.start S.genericOs).mem 0 1) 0 = 1
+    simp only [S.read64]
     rw [show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl]
-    simp only [S.read64, S.setByte, List.map_cons, List.map_nil, List.sum_cons,
+    simp only [S.setByte, List.map_cons, List.map_nil, List.sum_cons,
       List.sum_nil, Nat.zero_add, ↓reduceIte, Nat.mod_eq_of_lt (show (1 : Nat) < 256 by omega),
       Nat.zero_mod, zero_mul, pow_zero, mul_one, Nat.add_zero]
   have hword4096 : S.word 4096 = 4096 :=
