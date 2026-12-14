@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Race286Abstract
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -47,7 +48,7 @@ theorem map_replicate_none (θ : Nat → Nat) (k : Nat) :
 theorem replicate_prefix {k k' : Nat} (h : k ≤ k') :
     (List.replicate k (none : Option Ev)) <+: List.replicate k' none := by
   refine ⟨List.replicate (k' - k) none, ?_⟩
-  rw [← List.replicate_add, Nat.add_sub_cancel' h]
+  rw [List.replicate_append_replicate, Nat.add_sub_cancel' h]
 
 /-- The two race traces agree on their (empty) inputs under the identity renaming. -/
 theorem r286race_inputsAgree :
@@ -89,7 +90,7 @@ theorem r286raceA_course : r286raceXA.CourseIn r286raceOutside 1 0 r286raceEsA :
   · intro i
     constructor
     · intro hi
-      simp only [List.mem_cons, List.mem_singleton] at hi
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;>
         refine ⟨⟨_, rfl, Or.inl rfl, rfl, rfl, r286raceA_startOf _⟩, ?_⟩
       · intro j hj _ hjev
@@ -139,7 +140,7 @@ theorem r286raceA_course : r286raceXA.CourseIn r286raceOutside 1 0 r286raceEsA :
             simp only [Ev.ctx] at h1 <;>
             first
               | omega
-              | (simp only [List.mem_cons, List.mem_singleton, or_false]; omega)
+              | (simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)
         · have hnone : r286raceEvsA[i]? = none :=
             List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
           rw [r286raceA_event, hnone] at hev
@@ -149,7 +150,9 @@ theorem r286raceA_course : r286raceXA.CourseIn r286raceOutside 1 0 r286raceEsA :
           List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
         rw [r286raceA_event, hnone] at hev
         cases hev
-  · rfl
+  · simp only [r286raceA_event, r286raceEvsA, r286raceEsA, r286raceLoad, r286raceStore,
+      r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
+      List.map_cons, List.map_nil, Option.map_some, Ev.untimed]
 
 /-- The course of context `1` in trace B (four events). -/
 theorem r286raceB_course : r286raceXB.CourseIn r286raceOutside 1 0 r286raceEsB := by
@@ -157,7 +160,7 @@ theorem r286raceB_course : r286raceXB.CourseIn r286raceOutside 1 0 r286raceEsB :
   · intro i
     constructor
     · intro hi
-      simp only [List.mem_cons, List.mem_singleton] at hi
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl | rfl <;>
         refine ⟨⟨_, rfl, Or.inl rfl, rfl, rfl, r286raceB_startOf _⟩, ?_⟩
       · intro j hj _ hjev
@@ -195,7 +198,7 @@ theorem r286raceB_course : r286raceXB.CourseIn r286raceOutside 1 0 r286raceEsB :
             simp only [Ev.ctx] at h1 <;>
             first
               | omega
-              | (simp only [List.mem_cons, List.mem_singleton, or_false]; omega)
+              | (simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)
         · have hnone : r286raceEvsB[i]? = none :=
             List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
           rw [r286raceB_event, hnone] at hev
@@ -205,11 +208,14 @@ theorem r286raceB_course : r286raceXB.CourseIn r286raceOutside 1 0 r286raceEsB :
           List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
         rw [r286raceB_event, hnone] at hev
         cases hev
-  · rfl
+  · simp only [r286raceB_event, r286raceEvsB, r286raceEsB, r286raceLoad, r286raceStore,
+      r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
+      List.map_cons, List.map_nil, Option.map_some, Ev.untimed]
 
 /-- Trace A is complete: contexts `0` and `1` end, no other context acts. -/
 theorem r286raceA_complete : r286raceXA.Complete r286raceOutside := by
-  intro c _ ⟨i, e, hi, hctx, -⟩
+  intro c _ hfrom
+  obtain ⟨i, e, hi, hctx, _hOfHw⟩ := hfrom
   by_cases hc1 : c = 1
   · subst hc1
     exact ⟨7, Or.inl rfl⟩
@@ -229,7 +235,8 @@ theorem r286raceA_complete : r286raceXA.Complete r286raceOutside := by
 
 /-- Trace B is complete. -/
 theorem r286raceB_complete : r286raceXB.Complete r286raceOutside := by
-  intro c _ ⟨i, e, hi, hctx, -⟩
+  intro c _ hfrom
+  obtain ⟨i, e, hi, hctx, _hOfHw⟩ := hfrom
   by_cases hc1 : c = 1
   · subst hc1
     exact ⟨9, Or.inl rfl⟩
@@ -252,9 +259,9 @@ theorem r286raceB_complete : r286raceXB.Complete r286raceOutside := by
 theorem r286race_not_det :
     ¬ DeterministicRuns (fun x => x = r286raceXA ∨ x = r286raceXB) r286raceOutside := by
   intro hdet
-  obtain ⟨-, -, hcourse⟩ := hdet r286raceXA r286raceXB (Or.inl rfl) (Or.inr rfl) 0
+  obtain ⟨_θ, _hagree, hcourse⟩ := hdet r286raceXA r286raceXB (Or.inl rfl) (Or.inr rfl) 0
     ⟨id, r286race_inputsAgree⟩
-  obtain ⟨-, heq⟩ := hcourse 1 r286raceEsA r286raceEsB r286raceA_course r286raceB_course
+  obtain ⟨_hpre, heq⟩ := hcourse 1 r286raceEsA r286raceEsB r286raceA_course r286raceB_course
     r286raceA_complete r286raceB_complete r286raceA_noCrash r286raceB_noCrash
   have hlen := congrArg List.length heq
   simp only [List.length_map, r286raceEsA, r286raceEsB, List.length_cons, List.length_nil] at hlen
