@@ -178,7 +178,9 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       show r5D.length + 3 = 4 from rfl] using h0
   have hreg3v4 : ((v4.ctl 0).atJoin (M.code r5)).reg 3 = 0 :=
     (ctl_atJoin_fields hctlv4 (M.code r5)).2.1 3 |>.trans (by
-      rw [hctl4eq, hvctl3]
+      rw [hctl4eq]
+      show (v3.ctl 0).reg 3 = 0
+      rw [hvctl3]
       exact hreg32)
   have hrecvlist : v4.ref.received = [(0, (⟨0, 1, 7⟩ : Msg))] := by
     rw [href4, href3, href2, href1]
@@ -200,7 +202,6 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     have hstart5 : v4.ref.started 0 = true := hstart4
     obtain ⟨v5, hstep5, hvctl5, -, href5⟩ := act_from (M := M) (p := r5) (h := h)
       (u := v4) (c := 0) (instr := .take 4 3) (r := none)
-      (l := l4)
       (not_codeFinal_of hstart4 hend4 hout0) hout0 hstart4 hend4 hinstr3 hexec3
     have hpc5 : (v5.ctl 0).pc = 5 := by
       rw [hvctl5]
@@ -224,15 +225,18 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             (((v4.ctl 0).atJoin (M.code r5)).ctlLab)) 4 = 0
       rw [updAtSelf,
         (ctl_atJoin_fields hctlv4 (M.code r5)).2.2.1 3 |>.trans (by
-          rw [hctl4eq, hvctl3]
+          rw [hctl4eq]
+          show (v3.ctl 0).lab 3 = 0
+          rw [hvctl3]
           exact (ctl_atJoin_fields hctl2 (M.code r5)).2.2.1 3 |>.trans (by
             rw [hlab2all 3]
             exact (ctl_atJoin_fields hctl1 (M.code r5)).2.2.1 3 |>.trans
               (hlab1 3))),
         (ctl_atJoin_fields hctlv4 (M.code r5)).2.2.2.2.2.2.2.2.2.2,
         joinLabel_zero_right]
-    have hctlLab5 : (v5.ctl 0).ctlLab = 0 :=
-      (ctl_atJoin_fields hctl5 (M.code r5)).2.2.2.2.2.2.2.2.2.2
+    have hctlLab5 : (v5.ctl 0).ctlLab = 0 := by
+      rw [hvctl5]
+      exact (ctl_atJoin_fields hctlv4 (M.code r5)).2.2.2.2.2.2.2.2.2.2
     have hstart5' : v5.ref.started 0 = true := by
       rw [href5]
       exact hstart4
@@ -263,7 +267,6 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
     | msgPayload r m =>
       obtain ⟨v6, hstep6, hvctl6, -, href6⟩ := act_from (M := M) (p := r5) (h := h)
         (u := v5) (c := 0) (instr := .msgPayload 2 4) (r := none)
-        (l := l5)
         (not_codeFinal_of hstart5' hend5 hout0) hout0 hstart5' hend5 hinstr4 hexec4
       have hmsgL : ((v5.ctl 0).atJoin (M.code r5)).msg 4 = some ⟨0, 1, 7⟩ :=
         (ctl_atJoin_fields hctl5 (M.code r5)).2.2.2.2.1 4 |>.trans hmsg5
@@ -328,7 +331,9 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             exact (ctl_atJoin_fields hctl5 (M.code r5)).2.2.2.1 1 |>.trans (by
               rw [hvctl5]
               exact (ctl_atJoin_fields hctlv4 (M.code r5)).2.2.2.1 1 |>.trans (by
-                rw [hctl4eq, hvctl3]
+                rw [hctl4eq]
+                show (v3.ctl 0).cap 1 = ⟨0, 0, true⟩
+                rw [hvctl3]
                 exact (ctl_atJoin_fields hctl2 (M.code r5)).2.2.2.1 1 |>.trans
                   hcap2)))
         have hreg2L : ((v6.ctl 0).atJoin (M.code r5)).reg 2 = 7 :=
@@ -336,13 +341,15 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         have hlab2L : ((v6.ctl 0).atJoin (M.code r5)).lab 2 = 1 :=
           (ctl_atJoin_fields hctl6 (M.code r5)).2.2.1 2 |>.trans hlab6
         have hcapLabL : ((v6.ctl 0).atJoin (M.code r5)).capLab 1 = 0 :=
-          (ctl_atJoin_fields hctl6 (M.code r5)).2.2.2.2.2.2.2.1 1 |>.trans (by
+          (ctl_atJoin_fields hctl6 (M.code r5)).2.2.2.2.2.2.1 1 |>.trans (by
             rw [hvctl6]
-            exact (ctl_atJoin_fields hctl5 (M.code r5)).2.2.2.2.2.2.2.1 1 |>.trans (by
+            exact (ctl_atJoin_fields hctl5 (M.code r5)).2.2.2.2.2.2.1 1 |>.trans (by
               rw [hvctl5]
-              exact (ctl_atJoin_fields hctlv4 (M.code r5)).2.2.2.2.2.2.2.1 1 |>.trans (by
-                rw [hctl4eq, hvctl3]
-                exact (ctl_atJoin_fields hctl2 (M.code r5)).2.2.2.2.2.2.2.1 1 |>.trans (by
+              exact (ctl_atJoin_fields hctlv4 (M.code r5)).2.2.2.2.2.2.1 1 |>.trans (by
+                rw [hctl4eq]
+                show (v3.ctl 0).capLab 1 = 0
+                rw [hvctl3]
+                exact (ctl_atJoin_fields hctl2 (M.code r5)).2.2.2.2.2.2.1 1 |>.trans (by
                   rw [hcapLab2,
                     (ctl_atJoin_fields hctl1 (M.code r5)).2.2.1 0 |>.trans (hlab1 0),
                     (ctl_atJoin_fields hctl1 (M.code r5)).2.2.2.2.2.2.2.2.2.2,
@@ -404,8 +411,9 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         show v6.ref.dom 0 = 0
         exact hdom6
       have hsw7 : v7.ref.secretWrites = [(0, 7, 0, 0)] := by
-        have hsw6 : v6.ref.secretWrites = [] := by
-          rw [href6, href5, href4, href3, href2, href1]
+      have hsw6 : v6.ref.secretWrites = [] := by
+        rw [href6, href5, href4, href3, href2, href1]
+        rfl
         rw [href7]
         show (Step.apply (Step.apply v6.ref
           (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))
@@ -461,14 +469,29 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
               (ctlView (v4.ctl 0) (.take 4 3))) (Instr.take 4 3).readsArrival))
             (.touch 0 (h.timingCell (v4.ref.dom 0))
               (h.touch (v4.uarch (h.timingCell (v4.ref.dom 0))) (.take 4 3)
-                (touchOf (v4.ctl 0) l4 (.take 4 3)))))
+                (touchOf (v4.ctl 0) { ((v4.ctl 0).atJoin (M.code r5)) with
+                  msg := upd ((v4.ctl 0).atJoin (M.code r5)).msg 4
+                    (newestReceived v4.ref 0 (((v4.ctl 0).atJoin (M.code r5)).reg 3)),
+                  msgLab := upd ((v4.ctl 0).atJoin (M.code r5)).msgLab 4
+                    (joinLabel (((v4.ctl 0).atJoin (M.code r5)).lab 3)
+                      (((v4.ctl 0).atJoin (M.code r5)).ctlLab)),
+                  taken := upd ((v4.ctl 0).atJoin (M.code r5)).taken 4
+                    v4.ref.received.length,
+                  pc := ((v4.ctl 0).atJoin (M.code r5)).pc + 1 } (.take 4 3)))))
             (.tick 0 (h.dur (.msgPayload 2 4) (v5.uarch
               (h.timingCell (v5.ref.dom 0)))
               (ctlView (v5.ctl 0) (.msgPayload 2 4)))
               (Instr.msgPayload 2 4).readsArrival))
             (.touch 0 (h.timingCell (v5.ref.dom 0))
               (h.touch (v5.uarch (h.timingCell (v5.ref.dom 0)))
-                (.msgPayload 2 4) (touchOf (v5.ctl 0) l5 (.msgPayload 2 4)))))
+                (.msgPayload 2 4) (touchOf (v5.ctl 0)
+                  ((((v5.ctl 0).atJoin (M.code r5))).set 2
+                    ((((v5.ctl 0).atJoin (M.code r5)).msg 4).elim 0 Msg.payload)
+                    (joinLabel (joinLabel
+                      ((((v5.ctl 0).atJoin (M.code r5)).msg 4).elim 0 Msg.label)
+                      (((v5.ctl 0).atJoin (M.code r5)).msgLab 4))
+                      (((v5.ctl 0).atJoin (M.code r5)).ctlLab))).next
+                  (.msgPayload 2 4)))))
             (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))
             (.tick 0 (h.dur (.store 1 2 2 .sc 0 1 none)
               (v6.uarch (h.timingCell (v6.ref.dom 0)))
