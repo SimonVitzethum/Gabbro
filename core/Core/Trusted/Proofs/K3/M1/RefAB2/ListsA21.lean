@@ -65,7 +65,9 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   have hpc1c : (a7.ctl 1).pc = 9 := by
     rw [hctl1a7]
     show (M.code r10).entry 1 = 9
-    rw [hcode, entry_printTextOf r10_declPrintable r10_textOk r10_ne]
+    rw [hcode]
+    show (elaborateText (printTextOf r10D r10S)).entry 1 = 9
+    rw [entry_printTextOf r10_declPrintable r10_textOk r10_ne]
     simp only [r10D, List.filterMap_cons, List.filterMap_nil, List.find?_cons,
       show ((1 : Nat) == 1) = true from rfl, ↓reduceIte, Option.map_some, Option.getD_some]
   have hinstrP : (M.code r10).instr 9 = some (.pick 1 5) := by
@@ -111,13 +113,18 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
           (((a7.ctl 1).atJoin (M.code r10)).ctlLab))) :=
     Exec.pick 1 5
+  have hfinP : ¬ CodeFinal (M.decl r10) a7 := by
+    intro hfin
+    have hended := hfin 1 hstart71 hout1
+    rw [hend71] at hended
+    cases hended
   obtain ⟨b1, hstepP, hvctlP, hothP, hrefP⟩ := act_from (M := M) (p := r10) (h := h)
     (u := a7) (c := 1) (instr := .pick 1 5) (r := none)
     (l := ((((a7.ctl 1).atJoin (M.code r10)).withCap 1
       (((a7.ref.held 1)[((a7.ctl 1).atJoin (M.code r10)).reg 5]?).getD noCap)).withCapLab 1
       (joinLabel (((a7.ctl 1).atJoin (M.code r10)).lab 5)
         (((a7.ctl 1).atJoin (M.code r10)).ctlLab))))
-    (not_codeFinal_of hstart71 hend71 hout1) hout1 hstart71 hend71
+    hfinP hout1 hstart71 hend71
     (by rw [hpc1c]; exact hinstrP) hexecP
   have hpcP : (b1.ctl 1).pc = 10 := by
     rw [hvctlP]
@@ -201,11 +208,16 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       hctlLabP, authMsg, joinLabel_zero_right, joinLabel_zero_left,
       Nat.zero_add, Nat.zero_mod] at h0
     exact h0
+  have hfinS1 : ¬ CodeFinal (M.decl r10) b1 := by
+    intro hfin
+    have hended := hfin 1 hstartP1 hout1
+    rw [hendP1] at hended
+    cases hended
   obtain ⟨b2, hstepS1, hvctlS1, hothS1, hrefS1⟩ := act_from (M := M) (p := r10) (h := h)
     (u := b1) (c := 1) (instr := .store 1 6 2 .na 0 1 none)
     (r := some (.access 1 ⟨0, 0, true⟩ ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩ none dS1))
     (l := ((((b1.ctl 1).atJoin (M.code r10)).next)))
-    (not_codeFinal_of hstartP1 hendP1 hout1) hout1 hstartP1 hendP1
+    hfinS1 hout1 hstartP1 hendP1
     (by rw [hpcP]; exact hinstrS1) hexecS1
   have hpcS1 : (b2.ctl 1).pc = 11 := by
     rw [hvctlS1]
