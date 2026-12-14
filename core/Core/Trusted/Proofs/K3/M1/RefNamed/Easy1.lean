@@ -201,7 +201,7 @@ theorem k3m1_nv344 {M : CodeModel} (_hE : M.elaborate = elaborateText)
     show some (DeclLine.durable 0 0) ∈ declsOf (printTextOf r344D r344S)
     rw [declsOf_printTextOf r344_declPrintable r344_textOk r344_ne]
     simp only [r344D, List.map_cons, List.map_nil]
-    exact List.mem_cons_self _ _
+    exact List.mem_cons_self
   have hpos := hmap 0 0 hmem
   omega
 
