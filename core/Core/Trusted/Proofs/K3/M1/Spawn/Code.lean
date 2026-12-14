@@ -380,7 +380,7 @@ theorem pPreempt_instr_cases : ∀ pc i, (elaborateText p_preempt).instr pc = so
                     simp only [h1, h2, h3, h4, h5, h6, h7, h8, ↓reduceIte,
                       Option.some.injEq] at hi
                     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-                      ⟨rfl, hi.symm⟩))))))))
+                      ⟨rfl, hi.symm⟩)))))))
                   · simp only [h1, h2, h3, h4, h5, h6, h7, h8, h9, ↓reduceIte] at hi
                     cases hi
 
