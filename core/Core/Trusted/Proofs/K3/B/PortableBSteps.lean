@@ -1,21 +1,15 @@
 module
-
 public import Core.Trusted.Proofs.K3.B.PortableBSim
 public import Core.Trusted.Proofs.K3.A.ReplayA
-
 @[expose] public section
-
 namespace Gabbro.Core.Goal
-
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-
 /-!
   Step lemmas for the portability replay simulation over machine B at `p0` (assignment K3-B5),
   extracted from `simThread` in `PortableBStep`: each takes the induction hypothesis for the
   continuation derivation as a hypothesis and performs one thread step.
 -/
-
 /-- The tick step of the portability simulation: a pending instruction of the original thread,
     ticked under `h`, is ticked under `h'` with the duration the new hardware charges, the
     timing cell still standing at the state the built list has reached. -/
