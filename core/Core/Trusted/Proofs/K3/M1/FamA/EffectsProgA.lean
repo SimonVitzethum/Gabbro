@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.FamA.EffectsA
+public import Core.Trusted.Proofs.K3.M1.FamA.DeclFacts
 
 @[expose] public section
 
