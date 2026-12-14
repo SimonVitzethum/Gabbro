@@ -23,6 +23,27 @@ noncomputable def termAdv (hw : Hw) (u0 : CSys) (h : List Choice) : Choice :=
     actChoice (elaborateText p_term) hw u 0
   else (none, u)
 
+/-- The acting adversary at a started, not ended state. -/
+theorem termAdv_act {hw : Hw} {u0 : CSys} {h : List Choice}
+    (hcond : (lastState u0 h).ref.started 0 = true ∧
+      (lastState u0 h).ref.ended 0 = false) :
+    termAdv hw u0 h = actChoice (elaborateText p_term) hw (lastState u0 h) 0 := by
+  show (if (lastState u0 h).ref.started 0 = true ∧ (lastState u0 h).ref.ended 0 = false
+    then actChoice (elaborateText p_term) hw (lastState u0 h) 0
+    else (none, lastState u0 h)) =
+    actChoice (elaborateText p_term) hw (lastState u0 h) 0
+  rw [if_pos hcond]
+
+/-- The acting adversary at a state that is not started and not ended. -/
+theorem termAdv_wait {hw : Hw} {u0 : CSys} {h : List Choice}
+    (hcond : ¬ ((lastState u0 h).ref.started 0 = true ∧
+      (lastState u0 h).ref.ended 0 = false)) :
+    termAdv hw u0 h = (none, lastState u0 h) := by
+  show (if (lastState u0 h).ref.started 0 = true ∧ (lastState u0 h).ref.ended 0 = false
+    then actChoice (elaborateText p_term) hw (lastState u0 h) 0
+    else (none, lastState u0 h)) = (none, lastState u0 h)
+  rw [if_neg hcond]
+
 /-- At an invariant state the address holds an instruction. -/
 theorem term_instr_exists_of_termInv {u : CSys} (hu : TermInv u) :
     ∃ i, (elaborateText p_term).instr (u.ctl 0).pc = some i := by
@@ -96,9 +117,7 @@ theorem termAdv_randomDraw_none {hw : Hw} {u0 : CSys} {h : List Choice} :
     randomDraw (Decl.ofText p_term) (termAdv hw u0 h).1 = none := by
   by_cases hcond : (lastState u0 h).ref.started 0 = true ∧
       (lastState u0 h).ref.ended 0 = false
-  · have hAdv : termAdv hw u0 h =
-        actChoice (elaborateText p_term) hw (lastState u0 h) 0 := by
-      simp only [termAdv, hcond, ↓reduceIte]
+  · have hAdv := termAdv_act hcond
     rw [hAdv]
     by_cases hi : ∃ i, (elaborateText p_term).instr ((lastState u0 h).ctl 0).pc = some i
     · obtain ⟨i, hi⟩ := hi
@@ -108,8 +127,7 @@ theorem termAdv_randomDraw_none {hw : Hw} {u0 : CSys} {h : List Choice} :
         | none => rfl
         | some i => exact absurd ⟨i, h3⟩ hi
       simp only [actChoice, hi2, randomDraw]
-  · have hAdv : termAdv hw u0 h = (none, lastState u0 h) := by
-      simp only [termAdv, hcond, ↓reduceIte]
+  · have hAdv := termAdv_wait hcond
     rw [hAdv]
     rfl
 
@@ -120,9 +138,7 @@ theorem termAdv_withDraw_act {hw : Hw} {u0 : CSys} {h : List Choice} {d : Nat}
       (lastState u0 h).ref.ended 0 = false) :
     withDraw (Decl.ofText p_term) (lastState u0 h) (termAdv hw u0 h) d =
       actChoice (elaborateText p_term) hw (lastState u0 h) 0 := by
-  have hAdv : termAdv hw u0 h =
-      actChoice (elaborateText p_term) hw (lastState u0 h) 0 := by
-    simp only [termAdv, hcond, ↓reduceIte]
+  have hAdv := termAdv_act hcond
   have hnone := termAdv_randomDraw_none (hw := hw) (u0 := u0) (h := h)
   simp only [withDraw, hAdv, hnone]
 
@@ -137,38 +153,30 @@ theorem termInv_of_reached_termAdv {M : CodeModel} (hE : M.elaborate = elaborate
     simp only [lastState, List.getLast?_nil, Option.map_none, Option.getD_none]
     exact termInv_init hE
   | @step h0 d hd hr ih =>
-    have hlast : lastState (M.init p_term)
-        (h0 ++ [withDraw (M.decl p_term) (lastState (M.init p_term) h0)
-          (termAdv hw (M.init p_term) h0) d]) =
-        (withDraw (M.decl p_term) (lastState (M.init p_term) h0)
-          (termAdv hw (M.init p_term) h0) d).2 := by
-      simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
-        Option.map_some, Option.getD_some]
-    by_cases hcond : (lastState (M.init p_term) h0).ref.started 0 = true ∧
-        (lastState (M.init p_term) h0).ref.ended 0 = false
-    · have hwd : withDraw (M.decl p_term) (lastState (M.init p_term) h0)
-          (termAdv hw (M.init p_term) h0) d =
-          actChoice (elaborateText p_term) hw (lastState (M.init p_term) h0) 0 :=
-        termAdv_withDraw_act hcond
-      rw [hlast, hwd]
-      exact (term_actChoice_step hf hc ih hcond.2).2
-    · have hAdv : termAdv hw (M.init p_term) h0 =
-          (none, lastState (M.init p_term) h0) := by
-        simp only [termAdv, hcond, ↓reduceIte]
-      have hnone := termAdv_randomDraw_none (hw := hw) (u0 := M.init p_term) (h := h0)
-      have hwd : withDraw (M.decl p_term) (lastState (M.init p_term) h0)
-          (termAdv hw (M.init p_term) h0) d =
-          (none, lastState (M.init p_term) h0) := by
-        simp only [withDraw, hAdv]
-        rfl
-      rw [hlast, hwd]
-      exact ih
+    cases hrnd : randomDraw (M.decl p_term) (termAdv hw (M.init p_term) h0).1 with
+    | none =>
+      simp only [CodeModel.decl, hrnd, Option.map_none]
+      have hlast : lastState (M.init p_term) (h0 ++ [termAdv hw (M.init p_term) h0]) =
+          (termAdv hw (M.init p_term) h0).2 := by
+        simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
+          Option.map_some, Option.getD_some]
+      by_cases hcond : (lastState (M.init p_term) h0).ref.started 0 = true ∧
+          (lastState (M.init p_term) h0).ref.ended 0 = false
+      · rw [hlast, termAdv_act hcond]
+        exact (term_actChoice_step hf hc ih hcond.2).2
+      · rw [hlast, termAdv_wait hcond]
+        exact ih
+    | some x =>
+      have hnone : randomDraw (M.decl p_term) (termAdv hw (M.init p_term) h0).1 = none :=
+        termAdv_randomDraw_none
+      rw [hnone] at hrnd
+      cases hrnd
 
 /-- The acting adversary at `p_term` is valid. -/
 theorem termAdv_valid {M : CodeModel} (hE : M.elaborate = elaborateText)
     {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) :
-    (termAdv hw (M.init p_term)).Valid (M.code p_term) (M.decl p_term) hw
-      (M.init p_term) := by
+    Adversary.Valid (M.code p_term) (M.decl p_term) hw (M.init p_term)
+      (termAdv hw (M.init p_term)) := by
   intro h d hr hd
   have hinv := termInv_of_reached_termAdv hE hf hc hr
   by_cases hcond : (lastState (M.init p_term) h).ref.started 0 = true ∧
@@ -180,9 +188,7 @@ theorem termAdv_valid {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine Or.inl ?_
     rw [hwd]
     exact (term_actChoice_step hf hc hinv hcond.2).1
-  · have hAdv : termAdv hw (M.init p_term) h =
-        (none, lastState (M.init p_term) h) := by
-      simp only [termAdv, hcond, ↓reduceIte]
+  · have hAdv := termAdv_wait hcond
     have hwd : withDraw (M.decl p_term) (lastState (M.init p_term) h)
         (termAdv hw (M.init p_term) h) d =
         (none, lastState (M.init p_term) h) := by
@@ -193,7 +199,7 @@ theorem termAdv_valid {M : CodeModel} (hE : M.elaborate = elaborateText)
 /-- The acting adversary at `p_term` draws no random answer, so it answers
     every ask at most once. -/
 theorem termAdv_once {M : CodeModel} {hw : Hw} :
-    (termAdv hw (M.init p_term)).OncePerAsk (M.decl p_term) (M.init p_term) := by
+    Adversary.OncePerAsk (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term)) := by
   intro h c m ws hr hrnd
   have hnone := termAdv_randomDraw_none (hw := hw) (u0 := M.init p_term) (h := h)
   have hrnd2 : randomDraw (Decl.ofText p_term) (termAdv hw (M.init p_term) h).1 =
@@ -253,8 +259,10 @@ theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     subst hmem
     simp only [Choice.byHardware, hev, Bool.false_eq_true, not_false_eq_true]
   have hacts : actsCount 0 [actChoice (elaborateText p_term) hw (M.init p_term) 0] = 1 := by
-    simp only [actsCount, hev, List.filter_cons, List.filter_nil, List.length_cons,
-      List.length_nil, show decide ((0 : Nat) = 0) = true from rfl, ↓reduceIte]
+    obtain ⟨r', vv', d', cell', w', rd', hch1⟩ := actChoice_event_some hi
+    rw [show ([actChoice (elaborateText p_term) hw (M.init p_term) 0] : List Choice) =
+      ([] ++ [actChoice (elaborateText p_term) hw (M.init p_term) 0]) from rfl,
+      actsCount_append, hch1]
   have hreach : Reached (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
       [termAdv hw (M.init p_term) []] := by
     have hd0 : Drawable ((randomDraw (M.decl p_term) (termAdv hw (M.init p_term) []).1).map
