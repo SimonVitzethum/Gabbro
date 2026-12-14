@@ -28,11 +28,11 @@ theorem act_send_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     (v.ctl 0).pc = 1 := by
   obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2 0 0
   have haj := ctl_atJoin_fields hctl0 (M0.code p0)
-  obtain ⟨r, d', cell', w', hs', heq⟩ : ∃ (r : Option Step) (d' cell' w' : Nat),
-      CStep (M0.code p0) (M0.decl p0) h u (some (CEv.act 0 r true d' cell' w')) v ∧
-        (some (CEv.act 0 r true d' cell' w')) =
+  obtain ⟨r, vv, d', cell', w', hs', heq⟩ : ∃ (r : Option Step) (vv : Bool) (d' cell' w' : Nat),
+      CStep (M0.code p0) (M0.decl p0) h u (some (CEv.act 0 r vv d' cell' w')) v ∧
+        (some (CEv.act 0 r vv d' cell' w')) =
           some (CEv.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w) :=
-    ⟨_, d, cell, w, hs, rfl⟩
+    ⟨_, _, d, cell, w, hs, rfl⟩
   cases hs' with
   | act hfin hout hstarted hended hinstr hexec =>
     obtain (⟨-, rfl⟩ | ⟨-, rfl⟩) := p0_code_instr_cases _ _ hinstr
@@ -42,7 +42,7 @@ theorem act_send_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       rw [haj.1, hpc]
     · cases hexec
       simp only [Option.some.injEq, CEv.act.injEq] at heq
-      obtain ⟨-, hr, -⟩ := heq
+      obtain ⟨-, hr, -, -, -, -⟩ := heq
       cases hr
 
 /-- A reference step a replay drops: a transient run, noise, or a write-back. -/
