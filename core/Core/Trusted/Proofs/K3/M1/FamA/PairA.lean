@@ -217,7 +217,7 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
                   (.send 0 0 Ls 0 false none)
                   (touchOf (v.ctl 0) (((v.ctl 0).atJoin code).next) (.send 0 0 Ls 0 false none)) := by
                 rw [hlEq, hpUarch, hpDom0, hpCtl0]
-              rw [hpUarch, hcellEq, hwEq]
+              rw [hlEq, hpCtl0, hpUarch, hcellEq]
             · have hdEq : h.dur (.send 0 0 Ls 0 false none)
                   (u.uarch (h.timingCell (u.ref.dom 0)))
                   (ctlView (u.ctl 0) (.send 0 0 Ls 0 false none)) =
@@ -272,7 +272,7 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
                 h.touch (v.uarch (h.timingCell (v.ref.dom 0))) (.jump K)
                   (touchOf (v.ctl 0) ({ ((v.ctl 0).atJoin code) with pc := K }) (.jump K)) := by
                 rw [hlEq, hpUarch, hpDom0, hpCtl0]
-              rw [hpUarch, hcellEq, hwEq]
+              rw [hlEq, hpCtl0, hpUarch, hcellEq]
             · have hdEq : h.dur (.jump K) (u.uarch (h.timingCell (u.ref.dom 0)))
                   (ctlView (u.ctl 0) (.jump K)) =
                 h.dur (.jump K) (v.uarch (h.timingCell (v.ref.dom 0)))
