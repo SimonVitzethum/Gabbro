@@ -47,7 +47,7 @@ theorem allocBasis_exists {s : State} {pw : Nat} {L : List (Nat × Nat)}
       have hdvd : pw ∣ 512 := Nat.dvd_of_mod_eq_zero hdiv
       have hdvd2 : pw ∣ 1024 * j.val := dvd_trans hdvd ⟨2 * j.val, by ring⟩
       obtain ⟨k, hk⟩ := hdvd2
-      rw [hk, Nat.mul_comm pw k]
+      rw [hk]
       exact Nat.mul_mod_right pw k
     · intro b cell hb hne
       exact hdisj (b, cell.size) (hL b cell hb hne)
@@ -73,10 +73,11 @@ theorem allocBasis_exists {s : State} {pw : Nat} {L : List (Nat × Nat)}
       obtain ⟨p, hp, h1, h2⟩ := hno
       exact ⟨p, hp, h1, h2⟩
     choose g hgL hg1 hg2 using hblock
-    have hmaps : Set.MapsTo g ↑Finset.univ ↑L.toFinset := by
+    have hmaps : Set.MapsTo g ↑(Finset.univ : Finset (Fin (L.length + 1))) ↑L.toFinset := by
       intro x _
       exact Finset.mem_coe.mpr (List.mem_toFinset.mpr (hgL x))
-    have hinj : (↑Finset.univ : Set (Fin (L.length + 1))).InjOn g := by
+    have hinj : (↑(Finset.univ : Finset (Fin (L.length + 1))) :
+        Set (Fin (L.length + 1))).InjOn g := by
       intro j1 _ j2 _ heq
       by_cases hval : j1.val = j2.val
       · exact Fin.ext hval
