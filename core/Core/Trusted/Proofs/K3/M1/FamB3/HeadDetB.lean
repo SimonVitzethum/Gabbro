@@ -211,11 +211,13 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
     · simp only [pickB, hfl, hfl', ↓reduceIte] at hpickeq
       simp only [zeroEv, hfl, hfl', ↓reduceIte]
       exact hpickeq
-    · simp only [pickB, hfl, hfl', ↓reduceIte, Ev.recv.injEq] at hpickeq
+    · rw [pickB_recv_of_flows hfl, pickB_recv_of_not_flows hfl'] at hpickeq
+      simp only [Ev.recv.injEq] at hpickeq
       obtain ⟨-, hm⟩ := hpickeq
       have hlab : m'.label = m.label := (congrArg Message.label hm).symm
       exact (hfl' (by rw [hlab]; exact hfl)).elim
-    · simp only [pickB, hfl, hfl', ↓reduceIte, Ev.recv.injEq] at hpickeq
+    · rw [pickB_recv_of_not_flows hfl, pickB_recv_of_flows hfl'] at hpickeq
+      simp only [Ev.recv.injEq] at hpickeq
       obtain ⟨-, hm⟩ := hpickeq
       have hlab : m.label = m'.label := congrArg Message.label hm
       rw [← hlab] at hfl'
