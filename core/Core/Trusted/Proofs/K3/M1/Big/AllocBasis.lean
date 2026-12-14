@@ -58,17 +58,17 @@ theorem allocBasis_exists {s : State} {pw : Nat} {L : List (Nat × Nat)}
       · exfalso
         have hmem := hL _ cell hcellbase hfr
         have hd2 := hdisj _ hmem
-          have hpos := (hsz _ hmem).1
-          rcases hd2 with hle | hle
-          · have hle0 : cell.size ≤ 0 := by
-              rw [← Nat.add_le_add_iff_left (1024 * j.val)]
-              rwa [Nat.add_zero]
-            rw [Nat.eq_zero_of_le_zero hle0] at hpos
-            exact Nat.lt_irrefl 0 hpos
-          · have hle0 : 512 ≤ 0 := by
-              rw [← Nat.add_le_add_iff_left (1024 * j.val)]
-              rwa [Nat.add_zero]
-            exact absurd (Nat.eq_zero_of_le_zero hle0) (Nat.succ_ne_zero 511)
+        have hpos := (hsz _ hmem).1
+        rcases hd2 with hle | hle
+        · have hle0 : cell.size ≤ 0 := by
+            rw [← Nat.add_le_add_iff_left (1024 * j.val)]
+            rwa [Nat.add_zero]
+          rw [Nat.eq_zero_of_le_zero hle0] at hpos
+          exact Nat.lt_irrefl 0 hpos
+        · have hle0 : 512 ≤ 0 := by
+            rw [← Nat.add_le_add_iff_left (1024 * j.val)]
+            rwa [Nat.add_zero]
+          exact absurd (Nat.eq_zero_of_le_zero hle0) (Nat.succ_ne_zero 511)
     · have hle1 : 2 * j.val + 1 ≤ 2 * L.length + 2 :=
         Nat.add_le_add (Nat.mul_le_mul (le_refl 2) hj) (Nat.succ_le_succ (Nat.zero_le 1))
       calc 1024 * j.val + 512 = (2 * j.val + 1) * 512 := by
