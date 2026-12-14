@@ -35,8 +35,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
       exact ih
     · have hnone : ∀ ch ∈ h0, ¬ ch.byHardware := fun ch hch hchby => hby ⟨ch, hch, hchby⟩
       have hseg0 : beforeHw h0 = h0 := beforeHw_eq_of_none hnone
-      have hinv0 : InvEnds (lastState (M.init p_ends) h0) :=
-        (ends_segInv hE hf hc hValid hOnce hr).1
+      have hinv0 := (ends_segInv hE hf hc hValid hOnce hr).1
       rw [hseg0] at hinv0
       cases hrnd : randomDraw (Decl.ofText p_ends) (A h0).1 with
       | none =>
