@@ -396,5 +396,5 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
       exact (f1_pickOf_ne_none hF hc hvInv hs' ℓ hpe.symm).elim
     · subst hea'
       subst hwa'
-      exact ⟨Or.inr ⟨rfl, fun c m hcontra => by cases hcontra⟩, hpair⟩
+      exact ⟨Or.inr ⟨rfl, fun c m hcontra => by cases hcontra⟩, hpair0⟩
 
