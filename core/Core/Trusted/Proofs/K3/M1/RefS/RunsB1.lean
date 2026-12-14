@@ -245,12 +245,13 @@ theorem ref232_8 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨0, 16, 0, haloc, S.SHb.po (by omega) hthread1 hthread2 not_crashBetween_succ,
       not_crashBetween_succ, fun f _ hf _ => absurd hf (hEndsFalse f)⟩
   have hle := hget 2 0 1 hmemLim [1]
-    (List.Nodup.cons (List.not_mem_nil _) List.nodup_nil)
+    (by simp only [List.nodup_cons, List.nodup_nil, List.not_mem_nil, not_false_eq_true, and_true])
     (fun c hc => by
       simp only [List.mem_singleton] at hc
       subst hc
       exact ⟨0, 16, 0, 0, haloc, hthread1, hdom1, hlive⟩)
   simp only [List.map_cons, List.map_nil, hop1, List.sum_cons, List.sum_nil] at hle
+  change (2 : Nat) ≤ 1 at hle
   omega
 
 /-- NV:232 index `16` (`BudgetsMet`): two steps of domain `0` under a budget of one. -/
@@ -413,8 +414,8 @@ theorem ref232_16 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rw [op_eq_none_of_ann_none htr0 hann0] at hop
     cases hop
   have hle := hget 0 1 hbudget [0, 1]
-    (List.Nodup.cons (by simp only [List.mem_singleton]; omega)
-      (List.Nodup.cons (List.not_mem_nil _) List.nodup_nil))
+    (by simp only [List.nodup_cons, List.mem_singleton, List.nodup_nil, List.not_mem_nil,
+      show ¬ ((0 : Nat) = 1) by omega, not_false_eq_true, and_true])
     (fun i j hi hj => by
       simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at hi hj
       rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;>
