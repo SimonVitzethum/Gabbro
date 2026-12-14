@@ -148,8 +148,6 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         · intro hcon
           exact absurd (hpc.symm.trans hcon) (by omega)
         · intro hcon
-          exact absurd (hpc.symm.trans hcon) (by omega)
-        · intro hcon
           exact hcon.elim (fun h3 => absurd (hpc.symm.trans h3) (by omega)) (fun h7 => absurd (hpc.symm.trans h7) (by omega))
       | branchNext _ _ hreg =>
         have hreg20 : (u.ctl 0).reg 2 = 0 := hreg
