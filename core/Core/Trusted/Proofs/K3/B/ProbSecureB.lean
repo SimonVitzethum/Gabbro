@@ -28,12 +28,12 @@ theorem pairwise_of_sublist {α : Type} {R : α → α → Prop} {l l' : List α
       exact List.Pairwise.nil
   | cons a hsub ih =>
       intro h
-      rw [List.pairwise_cons] at h ⊢
-      exact ⟨fun x hx => h.1 x (hsub.subset hx), ih h.2⟩
-  | cons_cons a hsub ih =>
-      intro h
       rw [List.pairwise_cons] at h
       exact ih h.2
+  | cons_cons a hsub ih =>
+      intro h
+      rw [List.pairwise_cons] at h ⊢
+      exact ⟨fun x hx => h.1 x (hsub.subset hx), ih h.2⟩
 
 /-- Some fill of a pick is the pick itself: fill with the payload the pick already carries
     (and nothing at all when the new event is no received answer). -/
