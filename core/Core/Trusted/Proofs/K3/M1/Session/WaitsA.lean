@@ -155,7 +155,7 @@ theorem sessWaitLabel_notBroken {dA cA wA dB cB wB : Nat} {s k : Nat}
 
 /-- The caller after its ask waits on the callee: at `take`, nothing received, register
     `0` holding the asked question `0`, fed by the wire out of program `1`. -/
-theorem sessWaitsOnA {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+theorem sessWaitsOnA {M : CodeModel} (hE : M.elaborate = elaborateText)
     {vA : CSys} (hinvA : SessInv vA) (hpcA : (vA.ctl 0).pc = 2)
     (hrecA : vA.ref.received = (M.init p_sessA).ref.received)
     (hregA : (vA.ctl 0).reg 0 = 0) :
@@ -179,7 +179,7 @@ theorem sessWaitsOnA {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       exact List.mem_singleton_self _, rfl, rfl, rfl⟩
 
 /-- The callee after its ask waits on the caller, dually. -/
-theorem sessWaitsOnB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+theorem sessWaitsOnB {M : CodeModel} (hE : M.elaborate = elaborateText)
     {vB : CSys} (hinvB : SessInv vB) (hpcB : (vB.ctl 0).pc = 2)
     (hrecB : vB.ref.received = (M.init p_sessB).ref.received)
     (hregB : (vB.ctl 0).reg 0 = 0) :
