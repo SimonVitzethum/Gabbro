@@ -551,7 +551,6 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, ↓reduceIte, ite_true, ite_false,
             Bool.true_eq_false, and_false, and_true, true_and]
         rw [hsurv', happend, List.filterMap_cons, hhead]
-        simp only [Option.toList_none, List.append_nil]
       have hcrashCorr : ∀ e ∈ touchEv :: tail', e = .crash →
           ∃ p ∈ (i, .touch 0 pp.cell (h.touch (x.uarchAt i pp.cell) pp.ins pp.touch)) :: evs,
             p.2 = .crash := by
@@ -656,7 +655,6 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, ↓reduceIte, ite_true, ite_false,
             Bool.true_eq_false, and_false, and_true, true_and]
         rw [hsurv', happend, List.filterMap_cons, hhead]
-        simp only [Option.toList_none, List.append_nil]
       have hcrashCorr : ∀ e ∈ touchEv :: tail', e = .crash →
           ∃ p ∈ (i, .touch 0 pp.cell (h.touch (x.uarchAt i pp.cell) pp.ins pp.touch)) :: evs,
             p.2 = .crash := by
@@ -709,7 +707,6 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, ↓reduceIte, ite_true, ite_false,
           Bool.true_eq_false, and_false, and_true, true_and]
       rw [hsurv', List.filterMap_cons, hhead]
-      simp only [Option.toList_none, List.append_nil]
     · intro e he hcrash
       obtain ⟨p, hp, hp2⟩ := hcrash' e he hcrash
       exact ⟨p, List.mem_cons_of_mem _ hp, hp2⟩
@@ -820,7 +817,6 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, ↓reduceIte, ite_true, ite_false,
           Bool.true_eq_false, and_false, and_true, true_and, Bool.false_and, false_and]
       rw [hsurv', happend, List.filterMap_cons, hhead]
-      simp only [Option.toList_none, List.append_nil]
     have hcrashCorr : ∀ e ∈ .crash :: tail', e = .crash →
         ∃ p ∈ (i, .crash) :: evs, p.2 = .crash := by
       intro e he hcrash
