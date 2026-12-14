@@ -56,14 +56,14 @@ theorem pcInv_silent {M : CodeModel} {txt : String} {base : Nat}
         refine Or.inr ⟨_, rfl, Or.inr (Or.inl ⟨rfl, ?_⟩)⟩
         show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 2
         rw [hpc]
-      · cases hs with
-        | @msgPayload _ _ =>
+    · cases hs with
+      | @msgPayload _ _ =>
           refine Or.inr ⟨_, rfl, Or.inr (Or.inr (Or.inl ⟨rfl, ?_⟩))⟩
           show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 3
           rw [hpc]
-      · cases hs
-      · cases hs with
-        | @jump _ =>
+    · cases hs
+    · cases hs with
+      | @jump _ =>
           exact Or.inr ⟨_, rfl, Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))⟩
   · rw [h0] at hown
     cases hown
@@ -145,7 +145,7 @@ theorem thread_ask_after_crash {M : CodeModel} {txt : String} {base : Nat}
       · cases hem
       · cases hem
     · obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht' hnb' i hi
-      exact ⟨k, (i0, e) :: pre, post, by rw [hdecomp]; simp only [List.cons_append]⟩
+      exact ⟨k, (i0, e) :: pre, post, by rw [hdecomp]; simp only [List.cons_append], hpost⟩
   | @tick t p i evs hown htk hu _ ih =>
     intro ht hnotbase j hj
     rcases ht with ⟨h0, -⟩ | ⟨p0, h0, hcorr⟩
@@ -160,10 +160,11 @@ theorem thread_ask_after_crash {M : CodeModel} {txt : String} {base : Nat}
         intro hbad
         cases hbad.1
       simp only [List.mem_cons, Prod.mk.injEq] at hj
-      rcases hj with ⟨rfl, rfl⟩ | hj
-      obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht' hnb' j hj
-      exact ⟨k, (i, .tick c (hw.dur p0.ins p0.w p0.view) p0.ins.readsArrival) :: pre,
-        post, by rw [hdecomp]; simp only [List.cons_append]⟩
+      rcases hj with ⟨rfl, hev2⟩ | hj
+      · cases hev2
+      · obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht' hnb' j hj
+        exact ⟨k, (i, .tick c (hw.dur p0.ins p0.w p0.view) p0.ins.readsArrival) :: pre,
+          post, by rw [hdecomp]; simp only [List.cons_append], hpost⟩
   | @touch t p i evs hown htk _ ih =>
     intro ht hnotbase j hj
     rcases ht with ⟨h0, -⟩ | ⟨p0, h0, hcorr⟩
@@ -186,17 +187,19 @@ theorem thread_ask_after_crash {M : CodeModel} {txt : String} {base : Nat}
         rcases hcorr with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ <;>
           omega
       simp only [List.mem_cons, Prod.mk.injEq] at hj
-      rcases hj with ⟨rfl, rfl⟩ | hj
-      obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht' hnb' j hj
-      exact ⟨k, (i, .touch c p0.cell (hw.touch (x.uarchAt i p0.cell) p0.ins
-        p0.touch)) :: pre, post, by rw [hdecomp]; simp only [List.cons_append]⟩
+      rcases hj with ⟨rfl, hev2⟩ | hj
+      · cases hev2
+      · obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht' hnb' j hj
+        exact ⟨k, (i, .touch c p0.cell (hw.touch (x.uarchAt i p0.cell) p0.ins
+          p0.touch)) :: pre, post, by rw [hdecomp]; simp only [List.cons_append], hpost⟩
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro ht hnotbase j hj
     simp only [List.mem_cons, Prod.mk.injEq] at hj
-    rcases hj with ⟨rfl, rfl⟩ | hj
-    obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht hnotbase j hj
-    exact ⟨k, (i, .spec c pc n (hw.timingCell dm) w sc ds) :: pre, post,
-      by rw [hdecomp]; simp only [List.cons_append]⟩
+    rcases hj with ⟨rfl, hev2⟩ | hj
+    · cases hev2
+    · obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht hnotbase j hj
+      exact ⟨k, (i, .spec c pc n (hw.timingCell dm) w sc ds) :: pre, post,
+        by rw [hdecomp]; simp only [List.cons_append], hpost⟩
   | @stop t i evs dm hown hins hdom htail =>
     intro _ _ _ _
     obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) :=
@@ -208,13 +211,16 @@ theorem thread_ask_after_crash {M : CodeModel} {txt : String} {base : Nat}
   | @answer t i m evs _ ih =>
     intro ht hnotbase j hj
     simp only [List.mem_cons, Prod.mk.injEq] at hj
-    rcases hj with ⟨rfl, rfl⟩ | hj
-    obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht hnotbase j hj
-    exact ⟨k, (i, .recv c m) :: pre, post, by rw [hdecomp]; simp only [List.cons_append]⟩
+    rcases hj with ⟨rfl, hev2⟩ | hj
+    · cases hev2
+    · obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht hnotbase j hj
+      exact ⟨k, (i, .recv c m) :: pre, post, by rw [hdecomp]; simp only [List.cons_append],
+        hpost⟩
   | @crash t i evs _ ih =>
     intro _ _ j hj
-    simp only [List.mem_cons] at hj
-    rcases hj with rfl | hj
+    simp only [List.mem_cons, Prod.mk.injEq] at hj
+    rcases hj with ⟨rfl, hev2⟩ | hj
+    · cases hev2
     · exact ⟨i, [], evs, by simp only [List.nil_append, List.cons_append], hj⟩
   | @glitch t i r v h evs hg hown _ ih =>
     intro _ _ _ _
@@ -228,11 +234,11 @@ theorem pairwise_hb_append {x : Execution} {evs : List (Nat × Ev)}
     (hdecomp : evs = l1 ++ a :: l2) (hb : b ∈ l2) : Hb x a.1 b.1 := by
   induction l1 generalizing evs with
   | nil =>
-    simp only [List.nil_append, List.pairwise_cons] at hpair
-    exact hpair.1 b hb
+    rw [hdecomp] at hpair
+    exact (List.pairwise_cons.mp hpair).1 b hb
   | cons y l1 ih =>
-    simp only [List.cons_append, List.pairwise_cons] at hpair
-    exact ih hpair.2 rfl hb
+    rw [hdecomp] at hpair
+    exact ih (List.pairwise_cons.mp hpair).2 rfl hb
 
 /-- Two asks of a context in one thread are separated by a crash. -/
 theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
@@ -252,7 +258,7 @@ theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
   | @silent t t' ins evs dm w hown hins hs hdm _ ih =>
     intro ht hev hpair i i' hi hi' hne
     exact ih (pcInv_silent F ht hown hins hs) hev
-      (List.Pairwise.of_cons hpair) i i' hi hi' hne
+      hpair i i' hi hi' hne
   | @emit t t' ins i0 e evs dm w hown hins hem hdm htail ih =>
     intro ht hev hpair i i' hi hi' hne
     have ht' : PcInv base { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins,
@@ -270,7 +276,7 @@ theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
       fun p hp => hev p (List.mem_cons_of_mem _ hp)
     simp only [List.mem_cons, Prod.mk.injEq] at hi hi'
     rcases hi with ⟨rfl, rfl⟩ | hi
-    · rcases hi' with ⟨rfl, rfl⟩ | hi'
+    · rcases hi' with ⟨rfl, _⟩ | hi'
       · exact absurd rfl hne
       · obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) :=
           F.instrCases _ _ hins
@@ -300,10 +306,13 @@ theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
       subst hpp
       have ht' : PcInv base { t with owed := some { p0 with ticked := true } } :=
         Or.inr ⟨_, rfl, hcorr⟩
-      simp only [List.mem_cons] at hj hj'
-      rcases hj with rfl | hj <;> rcases hj' with rfl | hj'
-      exact ih ht' (fun q hq => hev q (List.mem_cons_of_mem _ hq))
-        (List.Pairwise.of_cons hpair) j j' hj hj' hne
+      simp only [List.mem_cons, Prod.mk.injEq] at hj hj'
+      rcases hj with ⟨rfl, hev2⟩ | hj <;> rcases hj' with ⟨rfl, hev2'⟩ | hj'
+      · cases hev2
+      · cases hev2
+      · cases hev2'
+      · exact ih ht' (fun q hq => hev q (List.mem_cons_of_mem _ hq))
+          (List.Pairwise.of_cons hpair) j j' hj hj' hne
   | @touch t p i evs hown htk _ ih =>
     intro ht hev hpair j j' hj hj' hne
     rcases ht with ⟨h0, -⟩ | ⟨p0, h0, hcorr⟩
@@ -319,16 +328,22 @@ theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
         · exact Or.inr (Or.inr (Or.inr (Or.inl hpc)))
         · exact Or.inr (Or.inr (Or.inr (Or.inr hpc)))
         · exact Or.inr (Or.inl hpc)
-      simp only [List.mem_cons] at hj hj'
-      rcases hj with rfl | hj <;> rcases hj' with rfl | hj'
-      exact ih ht' (fun q hq => hev q (List.mem_cons_of_mem _ hq))
-        (List.Pairwise.of_cons hpair) j j' hj hj' hne
+      simp only [List.mem_cons, Prod.mk.injEq] at hj hj'
+      rcases hj with ⟨rfl, hev2⟩ | hj <;> rcases hj' with ⟨rfl, hev2'⟩ | hj'
+      · cases hev2
+      · cases hev2
+      · cases hev2'
+      · exact ih ht' (fun q hq => hev q (List.mem_cons_of_mem _ hq))
+          (List.Pairwise.of_cons hpair) j j' hj hj' hne
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro ht hev hpair j j' hj hj' hne
-    simp only [List.mem_cons] at hj hj'
-    rcases hj with rfl | hj <;> rcases hj' with rfl | hj'
-    exact ih ht (fun q hq => hev q (List.mem_cons_of_mem _ hq))
-      (List.Pairwise.of_cons hpair) j j' hj hj' hne
+    simp only [List.mem_cons, Prod.mk.injEq] at hj hj'
+    rcases hj with ⟨rfl, hev2⟩ | hj <;> rcases hj' with ⟨rfl, hev2'⟩ | hj'
+    · cases hev2
+    · cases hev2
+    · cases hev2'
+    · exact ih ht (fun q hq => hev q (List.mem_cons_of_mem _ hq))
+        (List.Pairwise.of_cons hpair) j j' hj hj' hne
   | @stop t i evs dm hown hins hdom htail =>
     intro _ _ _ _ _ _
     obtain (⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩ | ⟨-, heq⟩) :=
@@ -339,20 +354,26 @@ theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
       F.instrCases _ _ hins <;> cases heq
   | @answer t i m evs _ ih =>
     intro ht hev hpair j j' hj hj' hne
-    simp only [List.mem_cons] at hj hj'
-    rcases hj with rfl | hj <;> rcases hj' with rfl | hj'
-    exact ih ht (fun q hq => hev q (List.mem_cons_of_mem _ hq))
-      (List.Pairwise.of_cons hpair) j j' hj hj' hne
+    simp only [List.mem_cons, Prod.mk.injEq] at hj hj'
+    rcases hj with ⟨rfl, hev2⟩ | hj <;> rcases hj' with ⟨rfl, hev2'⟩ | hj'
+    · cases hev2
+    · cases hev2
+    · cases hev2'
+    · exact ih ht (fun q hq => hev q (List.mem_cons_of_mem _ hq))
+        (List.Pairwise.of_cons hpair) j j' hj hj' hne
   | @crash t i evs _ ih =>
     intro _ hev hpair j j' hj hj' hne
-    simp only [List.mem_cons] at hj hj'
-    rcases hj with rfl | hj <;> rcases hj' with rfl | hj'
-    have hsucc : PcInv base (TCtl.init (M.code txt) c) := pcInv_init F c
-    have hcrash := ih hsucc (fun q hq => hev q (List.mem_cons_of_mem _ hq))
-      (List.Pairwise.of_cons hpair) j j' hj hj' hne
-    rcases hcrash with ⟨k, hk1, hk2⟩ | ⟨k, hk1, hk2⟩
-    · exact Or.inl ⟨k, hk1, hk2⟩
-    · exact Or.inr ⟨k, hk1, hk2⟩
+    simp only [List.mem_cons, Prod.mk.injEq] at hj hj'
+    rcases hj with ⟨rfl, hev2⟩ | hj <;> rcases hj' with ⟨rfl, hev2'⟩ | hj'
+    · cases hev2
+    · cases hev2
+    · cases hev2'
+    · have hsucc : PcInv base (TCtl.init (M.code txt) c) := pcInv_init F c
+      have hcrash := ih hsucc (fun q hq => hev q (List.mem_cons_of_mem _ hq))
+        (List.Pairwise.of_cons hpair) j j' hj hj' hne
+      rcases hcrash with ⟨k, hk1, hk2⟩ | ⟨k, hk1, hk2⟩
+      · exact Or.inl ⟨k, hk1, hk2⟩
+      · exact Or.inr ⟨k, hk1, hk2⟩
   | @glitch t i r v h evs hg hown _ ih =>
     intro _ _ _ _ _ _
     rw [hc] at hg
