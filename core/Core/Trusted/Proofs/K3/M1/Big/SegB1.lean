@@ -58,18 +58,18 @@ theorem act_crypto7 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 107
         then 1 else 0) else 0
       exact dom_convert hu.dom (by omega) (by omega)
-  · intro h
-    have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc ≤ 7) := h
-    exact absurd h2 (by omega)
+    · intro h
+      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
+        p_big))).ctlLab).next.pc ≤ 7) := h
+      exact absurd h2 (by omega)
     · intro h
       show ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
           p_big))).ctlLab).next.reg 0 = 512
       exact hu.reg0.2.1 (by omega)
-  · intro h
-    have h2 : (107 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next.pc) := h
-    exact absurd h2 (by omega)
+    · intro h
+      have h2 : (107 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc) := h
+      exact absurd h2 (by omega)
     · intro h
       have h2 : (24 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
         (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
@@ -119,92 +119,93 @@ theorem act_crypto7 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         p_big))).ctlLab).next.pc = 73 ∨ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl
         0).atJoin (elaborateText p_big))).ctlLab).next.pc = 77) := h
       exact absurd h2 (by omega)
-  · intro h
-    have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc = 4 ∨ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl
-      0).atJoin (elaborateText p_big))).ctlLab).next.pc = 105) := h
-    exact absurd h2 (by omega)
-  · intro h
-    have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc = 18 ∨ 23 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl
-      0).atJoin (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0
-      512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 27 ∨ 30 ≤ ((((u.ctl 0).atJoin
-      (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ∧
-      ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc ≤ 34 ∨ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl
-      0).atJoin (elaborateText p_big))).ctlLab).next.pc = 37 ∨ 40 ≤ ((((u.ctl 0).atJoin (elaborateText
-      p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin
-      (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 43 ∨
-      46 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next.pc ≤ 50 ∨ 53 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0
-      512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText
-      p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 57 ∨ 60 ≤ ((((u.ctl
-      0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next.pc ≤ 63 ∨ 66 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0
-      512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText
-      p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 69 ∨ 72 ≤ ((((u.ctl
-      0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next.pc ≤ 73 ∨ 76 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0
-      512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText
-      p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 78 ∨ 81 ≤ ((((u.ctl
-      0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next.pc ≤ 87) := h
-    exact absurd h2 (by omega)
-  · intro h
-    have h2 : (9 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next.pc ≤ 13 ∨ 94 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0
-      512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText
-      p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 97) := h
-    exact absurd h2 (by omega)
-  · intro h
-    have h2 : (82 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next.pc ≤ 88) := h
-    exact absurd h2 (by omega)
-  · intro h
-    have h2 : (10 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next.pc ≤ 14) := h
-    exact absurd h2 (by omega)
-  · intro h
-    have h2 : (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next.pc ≤ 15) := h
-    exact absurd h2 (by omega)
-  · intro h
-    have h2 : (10 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next.pc ≤ 13) := h
-    exact absurd h2 (by omega)
-  · intro h
-    have h2 : (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next.pc ≤ 13) := h
-    exact absurd h2 (by omega)
-  · intro h
-    have h2 : (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next.pc ≤ 14) := h
-    exact absurd h2 (by omega)
-  · intro h
-    have h2 : (82 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
-      (elaborateText p_big))).ctlLab).next.pc ≤ 87) := h
-    exact absurd h2 (by omega)
+    · intro h
+      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
+        p_big))).ctlLab).next.pc = 4 ∨ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl
+        0).atJoin (elaborateText p_big))).ctlLab).next.pc = 105) := h
+      exact absurd h2 (by omega)
+    · intro h
+      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
+        p_big))).ctlLab).next.pc = 18 ∨ 23 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl
+        0).atJoin (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set
+        0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 27 ∨ 30 ≤ ((((u.ctl 0).atJoin
+        (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ∧
+        ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
+        p_big))).ctlLab).next.pc ≤ 34 ∨ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl
+        0).atJoin (elaborateText p_big))).ctlLab).next.pc = 37 ∨ 40 ≤ ((((u.ctl 0).atJoin (elaborateText
+        p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin
+        (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 43 ∨
+        46 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
+        p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc ≤ 50 ∨ 53 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set
+        0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin
+        (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 57 ∨
+        60 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
+        p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc ≤ 63 ∨ 66 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set
+        0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin
+        (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 69 ∨
+        72 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
+        p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc ≤ 73 ∨ 76 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set
+        0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin
+        (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 78 ∨
+        81 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
+        p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc ≤ 87) := h
+      exact absurd h2 (by omega)
+    · intro h
+      have h2 : (9 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
+        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 13 ∨ 94 ≤ ((((u.ctl 0).atJoin
+        (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ∧
+        ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
+        p_big))).ctlLab).next.pc ≤ 97) := h
+      exact absurd h2 (by omega)
+    · intro h
+      have h2 : (82 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
+        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 88) := h
+      exact absurd h2 (by omega)
+    · intro h
+      have h2 : (10 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
+        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 14) := h
+      exact absurd h2 (by omega)
+    · intro h
+      have h2 : (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
+        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 15) := h
+      exact absurd h2 (by omega)
+    · intro h
+      have h2 : (10 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
+        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 13) := h
+      exact absurd h2 (by omega)
+    · intro h
+      have h2 : (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
+        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 13) := h
+      exact absurd h2 (by omega)
+    · intro h
+      have h2 : (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
+        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 14) := h
+      exact absurd h2 (by omega)
+    · intro h
+      have h2 : (82 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+        (elaborateText p_big))).ctlLab).next.pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
+        (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 87) := h
+      exact absurd h2 (by omega)
     · intro h
       have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
           p_big))).ctlLab).next.pc = 86) := h
       exact absurd h2 (by omega)
-  · intro h
-    have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-      p_big))).ctlLab).next.pc = 10 ∨ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl
-      0).atJoin (elaborateText p_big))).ctlLab).next.pc = 11) := h
-    exact absurd h2 (by omega)
+    · intro h
+      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
+        p_big))).ctlLab).next.pc = 10 ∨ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl
+        0).atJoin (elaborateText p_big))).ctlLab).next.pc = 11) := h
+      exact absurd h2 (by omega)
     · intro h
       have h2 : (103 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
           (elaborateText p_big))).ctlLab).next.pc) := h
