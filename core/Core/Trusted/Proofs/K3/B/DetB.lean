@@ -193,28 +193,30 @@ theorem bInvD_tick {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
   · rw [h0] at hn
     cases hn
   · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    subst hpp
+    have hins' : p.ins = .send 0 0 0 0 false none := by
+      rw [← hpp]
+      exact hins
     refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_⟩, ?_⟩
-    · exact Or.inr (Or.inr (Or.inl ⟨{ p with ticked := true }, rfl, hins, rfl, hpc⟩))
+    · exact Or.inr (Or.inr (Or.inl ⟨{ p with ticked := true }, rfl, hins', rfl, hpc⟩))
     · intro p' hp'
       have hpe : p' = { p with ticked := true } := (Option.some.inj hp').symm
       subst hpe
       exact ⟨hpinp.1, hpinp.2.1, hpinp.2.2⟩
   · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    subst hpp
-    rw [htk] at htkb
+    rw [hpp, htk] at htkb
     cases htkb
   · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    subst hpp
+    have hins' : p.ins = .jump 0 := by
+      rw [← hpp]
+      exact hins
     refine ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_⟩, ?_⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨{ p with ticked := true }, rfl, hins, rfl, hpc⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨{ p with ticked := true }, rfl, hins', rfl, hpc⟩)))
     · intro p' hp'
       have hpe : p' = { p with ticked := true } := (Option.some.inj hp').symm
       subst hpe
       exact ⟨hpinp.1, hpinp.2.1, hpinp.2.2⟩
   · have hpp : p0 = p := Option.some.inj (h0b.symm.trans h0)
-    subst hpp
-    rw [htk] at htkb
+    rw [hpp, htk] at htkb
     cases htkb
 
 /-- Touching a ticked instruction keeps the strengthened invariant: nothing is owed. -/
@@ -248,9 +250,9 @@ theorem bInvD_touch {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
     with the send's view and touch from the all-zero control. -/
 theorem bInvD_emit_send {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 0)
     {dm w : Nat} (hdm : dm = 0) :
-    BInvD hw { t.next with owed := some
-      ⟨.send 0 0 0 0 false none, t.view (.send 0 0 0 0 false none),
-        t.touchOf t.next (.send 0 0 0 0 false none), hw.timingCell dm, w, false⟩ } := by
+    BInvD hw { t.next with owed := some (⟨.send 0 0 0 0 false none,
+      t.view (.send 0 0 0 0 false none),
+      t.touchOf t.next (.send 0 0 0 0 false none), hw.timingCell dm, w, false⟩ : Pending) } := by
   obtain ⟨hB, -⟩ := ht
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := hB
   have hfreg : t.reg = fun _ => 0 := funext h1
@@ -278,9 +280,9 @@ theorem bInvD_emit_send {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 0)
     the jump's view and touch from the all-zero control. -/
 theorem bInvD_silent_jump {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 1)
     {dm w : Nat} (hdm : dm = 0) :
-    BInvD hw { { t with pc := 0 } with owed := some
-      ⟨.jump 0, t.view (.jump 0), t.touchOf { t with pc := 0 } (.jump 0),
-        hw.timingCell dm, w, false⟩ } := by
+    BInvD hw { { t with pc := 0 } with owed := some (⟨.jump 0, t.view (.jump 0),
+      t.touchOf { t with pc := 0 } (.jump 0),
+      hw.timingCell dm, w, false⟩ : Pending) } := by
   obtain ⟨hB, -⟩ := ht
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := hB
   have hfreg : t.reg = fun _ => 0 := funext h1
