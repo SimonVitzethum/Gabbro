@@ -86,16 +86,16 @@ inductive IStep (M : Impl) : Option Nat → M.State → List (Option M.Label) �
 /-- The labels `o` force context `c` out or end every context. -/
 def Releases (M : Impl) (c : Nat) (o : List (Option M.Label)) : Bool :=
   o.any fun l => M.forces l == some c || M.endsAll l
-/-- An ideal run from `s` to `t` showing `obs`; `susp` contexts are inside a unit (no step until released). -/
-inductive IRun (M : Impl) (E : Nat → Prop) : List Nat → M.State → List (Option M.Label) → M.State → Prop
+/-- An ideal run from `s` to `t` showing `obs` at index `E`; `susp` contexts are inside a unit. -/
+inductive IRun (M : Impl) : (Nat → Prop) → List Nat → M.State → List (Option M.Label) → M.State → Prop
   /-- The empty run, with only contexts suspended that `E` admits. -/
-  | nil (s : M.State) {susp : List Nat} : (∀ c ∈ susp, E c) → IRun M E susp s [] s
+  | nil {E : Nat → Prop} (s : M.State) {susp : List Nat} : (∀ c ∈ susp, E c) → IRun M E susp s [] s
   /-- One ideal step, then a run; contexts the step forces out are no longer suspended. -/
-  | cons {k : Option Nat} {susp : List Nat} {s u t : M.State} {o os : List (Option M.Label)} :
+  | cons {E : Nat → Prop} {k : Option Nat} {susp : List Nat} {s u t : M.State} {o os : List (Option M.Label)} :
       IStep M k s o u → (∀ c, k = some c → c ∉ susp) →
       IRun M E (susp.filter fun d => !Releases M d o) u os t → IRun M E susp s (o ++ os) t
   /-- A unit beginning of `c` (not suspended), at most one visible step; then `c` suspended, an ideal run. -/
-  | part {c : Nat} {susp : List Nat} {s u t : M.State} {ls os : List (Option M.Label)} :
+  | part {E : Nat → Prop} {c : Nat} {susp : List Nat} {s u t : M.State} {ls os : List (Option M.Label)} :
       (∃ n, UnitPath M c (fun s l => M.actor s l = some c ∧ M.error l = false ∨
         M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c ∨ M.peek l = true ∨
           M.midCan s l c = true)) s ls u n ∧ n ≤ 1) → ls ≠ [] → c ∉ susp →
@@ -103,7 +103,8 @@ inductive IRun (M : Impl) (E : Nat → Prop) : List Nat → M.State → List (Op
       IRun M E susp s (ls.filter M.shown ++ os) t
   /-- A unit of `c` split at a foreign run (§3.4): beginning segment, others while `c` is suspended, then the
       completing segment ending `Done`; together at most one counted step. Nothing is reordered. -/
-  | split {c : Nat} {susp : List Nat} {s u u' t tfin : M.State} {ls₁ ls₂ om os : List (Option M.Label)}
+  | split {E : Nat → Prop} {c : Nat} {susp : List Nat} {s u u' t tfin : M.State}
+      {ls₁ ls₂ om os : List (Option M.Label)}
       {n₁ n₂ : Nat} :
       UnitPath M c (fun s l => M.actor s l = some c ∧ M.error l = false ∨
         M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c ∨ M.peek l = true ∨

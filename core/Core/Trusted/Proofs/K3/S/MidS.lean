@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Platform.S.Satisfiable
 public import Core.Trusted.Platform.S.IdealS
+public import Core.Trusted.Proofs.Ideal.IdealSound
 
 @[expose] public section
 
@@ -271,31 +272,8 @@ theorem UnitPath.path_true {M : IdealRun.Impl} {c : Nat}
 theorem irun_path {M : IdealRun.Impl} {E : Nat → Prop} {susp : List Nat}
     {s t : M.State} {obs : List (Option M.Label)} (h : IdealRun.IRun M E susp s obs t) :
     ∃ ls, IdealRun.Path M (fun _ _ => True) s ls t ∧ obs = ls.filter M.shown := by
-  induction h with
-  | nil s _ => exact ⟨[], IdealRun.Path.nil s, rfl⟩
-  | cons hstep _ _ ih =>
-      obtain ⟨ls₂, hpath₂, hobs₂⟩ := ih
-      cases hstep with
-      | unit hunit =>
-          obtain ⟨n, hup, -⟩ := hunit.2.1
-          refine ⟨_ ++ ls₂, Path.append_true (UnitPath.path_true hup) hpath₂, ?_⟩
-          rw [hobs₂, List.filter_append]
-      | env hstep' _ =>
-          refine ⟨_ :: ls₂, IdealRun.Path.cons hstep' True.intro hpath₂, ?_⟩
-          rw [hobs₂]
-          exact (List.filter_append _ _).symm
-  | part hex _ _ _ ih =>
-      obtain ⟨ls₂, hpath₂, hobs₂⟩ := ih
-      obtain ⟨n, hup, -⟩ := hex
-      refine ⟨_ ++ ls₂, Path.append_true (UnitPath.path_true hup) hpath₂, ?_⟩
-      rw [hobs₂, List.filter_append]
-  | split hup1 _ _ hmid _ hup2 _ _ _ _ htail ih1 ih2 =>
-      obtain ⟨ms, hpathm, hobsm⟩ := ih1
-      obtain ⟨ts, hpatht, hobst⟩ := ih2
-      refine ⟨_, Path.append_true (Path.append_true (Path.append_true
-        (UnitPath.path_true hup1) hpathm) (UnitPath.path_true hup2)) hpatht, ?_⟩
-      rw [hobsm, hobst, List.filter_append, List.filter_append, List.filter_append]
-      simp only [List.append_assoc]
+  obtain ⟨ls, hp, ho⟩ := IdealRun.IRun.sound h
+  exact ⟨ls, hp, ho.symm⟩
 
 /-- Hoisting preserves the length of the shown list. -/
 theorem hoist_length {M : IdealRun.Impl} {a b : List (Option M.Label)}
