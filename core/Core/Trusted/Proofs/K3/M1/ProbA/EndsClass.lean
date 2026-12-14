@@ -109,8 +109,7 @@ theorem invEnds_of_ctl_received {u v : CSys} (hu : InvEnds u) (hctl : v.ctl = u.
         · exact Or.inr ⟨m', by rw [hctl0]; exact hm', hrcv _ hmem, hqid⟩
       · obtain ⟨m', hmem, hqid, hpay⟩ := hextra
         exact ⟨m', hrcv _ hmem, hqid, by rw [hctl0]; exact hpay⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by rw [hctl0];
-        exact hpc, by rw [hctl0]; exact hreg2, by rw [hctl0]; exact hmsg,
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨by rw [hctl0]; exact hpc, by rw [hctl0]; exact hreg2, by rw [hctl0]; exact hmsg,
         by rw [hended]; exact hend, True.intro⟩)))))))
 
 /-- The invariant after a crash: the start phase. -/
@@ -163,7 +162,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
         fun c hc => (updAtOther _ _ hc).trans (hctlOther c hc),
         fun c hc => hendedOther c hc, hreg0, hreg1,
         Or.inr (Or.inl ⟨?_, hreg2, hmsg, hend, True.intro⟩)⟩, ?_, ?_, ?_, ?_, ?_⟩
-      · exact refCore_actRef hcore (Or.inr (Or.inl ⟨_, rfl⟩)) 0 _ _
+      · exact refCore_actRef hcore (Or.inr (Or.inl ⟨_, rfl⟩)) 0 _ false
       · exact congrArg (· + 1) hpc
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
@@ -179,23 +178,23 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       subst hinstr
       cases hexec
       have hreg0A : ((u.ctl 0).atJoin (elaborateText p_ends)).reg 0 = 0 := hreg0
-      have hmsgv : (v.ctl 0).msg 1 = newestReceived u.ref 0 0 := by
-        show upd ((u.ctl 0).atJoin (elaborateText p_ends)).msg 1
-          (newestReceived u.ref 0 (((u.ctl 0).atJoin (elaborateText p_ends)).reg 0)) 1 = _
+      refine ⟨⟨?_,
+        fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
+        fun c hc2 => hendedOther c hc2, hreg0, hreg1,
+        Or.inr (Or.inr (Or.inl ⟨?_, hreg2, ?_, hend, True.intro⟩))⟩, ?_, ?_, ?_, ?_, ?_⟩
+      · exact refCore_actRef hcore (Or.inl rfl) 0 _ true
+      · exact congrArg (· + 1) hpc
+      · show upd ((u.ctl 0).atJoin (elaborateText p_ends)).msg 1
+          (newestReceived u.ref 0 (((u.ctl 0).atJoin (elaborateText p_ends)).reg 0)) 1 = none ∨
+        ∃ m, upd ((u.ctl 0).atJoin (elaborateText p_ends)).msg 1
+          (newestReceived u.ref 0 (((u.ctl 0).atJoin (elaborateText p_ends)).reg 0)) 1 = some m ∧
+          (0, m) ∈ u.ref.received ∧ m.qid = 0
         rw [updAtSelf, hreg0A]
-      have hfrozen : MsgFrozen v := by
-        rw [hmsgv]
         cases hnew : newestReceived u.ref 0 0 with
         | none => exact Or.inl rfl
         | some m =>
           exact Or.inr ⟨m, rfl, (newestReceived_some_mem hnew).1,
             (newestReceived_some_mem hnew).2⟩
-      refine ⟨⟨?_,
-        fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
-        fun c hc2 => hendedOther c hc2, hreg0, hreg1,
-        Or.inr (Or.inr (Or.inl ⟨?_, hreg2, hfrozen, hend, True.intro⟩))⟩, ?_, ?_, ?_, ?_, ?_⟩
-      · exact refCore_actRef hcore (Or.inl rfl) 0 _ _
-      · exact congrArg (· + 1) hpc
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
@@ -209,9 +208,22 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       simp only [show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      have hreg2v : (v.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload := by
-        show upd ((u.ctl 0).atJoin (elaborateText p_ends)).reg 2
-          ((((u.ctl 0).atJoin (elaborateText p_ends)).msg 1).elim 0 Msg.payload % 2 ^ 64) 2 = _
+      refine ⟨⟨?_,
+        fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
+        fun c hc2 => hendedOther c hc2, ?_, ?_,
+        Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_, hmsg, hend, True.intro⟩)))⟩, ?_, ?_, ?_, ?_,
+        ?_⟩
+      · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
+      · show upd ((u.ctl 0).atJoin (elaborateText p_ends)).reg 2 _ 0 = 0
+        rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 2)]
+        exact hreg0
+      · show upd ((u.ctl 0).atJoin (elaborateText p_ends)).reg 2 _ 1 = 0
+        rw [updAtOther _ _ (by omega : (1 : Nat) ≠ 2)]
+        exact hreg1
+      · exact congrArg (· + 1) hpc
+      · show upd ((u.ctl 0).atJoin (elaborateText p_ends)).reg 2
+          ((((u.ctl 0).atJoin (elaborateText p_ends)).msg 1).elim 0 Msg.payload % 2 ^ 64) 2 =
+          ((u.ctl 0).msg 1).elim 0 Msg.payload
         rw [updAtSelf]
         show (((u.ctl 0).msg 1).elim 0 Msg.payload) % 2 ^ 64 =
           ((u.ctl 0).msg 1).elim 0 Msg.payload
@@ -227,19 +239,6 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
               simp only [Option.some.injEq] at hm'
               exact hm'.symm
             exact refCore_payload_lt hcore hmem
-      refine ⟨⟨?_,
-        fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
-        fun c hc2 => hendedOther c hc2, ?_, ?_,
-        Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, hreg2v, hmsg, hend, True.intro⟩)))⟩, ?_, ?_, ?_, ?_,
-        ?_⟩
-      · exact refCore_actRef hcore (Or.inl rfl) 0 _ _
-      · show upd ((u.ctl 0).atJoin (elaborateText p_ends)).reg 2 _ 0 = 0
-        rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 2)]
-        exact hreg0
-      · show upd ((u.ctl 0).atJoin (elaborateText p_ends)).reg 2 _ 1 = 0
-        rw [updAtOther _ _ (by omega : (1 : Nat) ≠ 2)]
-        exact hreg1
-      · exact congrArg (· + 1) hpc
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
@@ -266,7 +265,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
           fun c hc2 => hendedOther c hc2, hreg0, hreg1,
           Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hreg2ne, hmsg, hend,
             hextra'⟩))))))⟩, ?_, ?_, ?_, ?_, ?_⟩
-        · exact refCore_actRef hcore (Or.inl rfl) 0 _ _
+        · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
         · intro r vv d cell w rd heq
           simp only [Option.some.injEq, CEv.act.injEq] at heq
           obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
@@ -293,7 +292,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
           fun c hc2 => hendedOther c hc2, hreg0, hreg1,
           Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, hreg20, hmsg', hend,
             True.intro⟩))))⟩, ?_, ?_, ?_, ?_, ?_⟩
-        · exact refCore_actRef hcore (Or.inl rfl) 0 _ _
+        · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
         · exact congrArg (· + 1) hpc
         · intro r vv d cell w rd heq
           simp only [Option.some.injEq, CEv.act.injEq] at heq
@@ -317,7 +316,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
         ?_, hreg0, hreg1,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, hreg2, hmsg,
           ?_, True.intro⟩)))))))⟩, ?_, ?_, ?_, ?_, ?_⟩
-      · exact refCore_actRef hcore (Or.inr (Or.inr (Or.inr rfl))) 0 _ _
+      · exact refCore_actRef hcore (Or.inr (Or.inr (Or.inr rfl))) 0 _ false
       · intro c hc2
         show upd u.ref.ended 0 true c = false
         rw [updAtOther _ _ hc2]
@@ -340,24 +339,24 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       subst hinstr
       cases hexec
       have hreg0A : ((u.ctl 0).atJoin (elaborateText p_ends)).reg 0 = 0 := hreg0
-      have hmsgv : (v.ctl 0).msg 1 = newestReceived u.ref 0 0 := by
-        show upd ((u.ctl 0).atJoin (elaborateText p_ends)).msg 1
-          (newestReceived u.ref 0 (((u.ctl 0).atJoin (elaborateText p_ends)).reg 0)) 1 = _
+      refine ⟨⟨?_,
+        fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
+        fun c hc2 => hendedOther c hc2, hreg0, hreg1,
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, hreg2, ?_, hend,
+          hextra⟩))))))⟩, ?_, ?_, ?_, ?_, ?_⟩
+      · exact refCore_actRef hcore (Or.inl rfl) 0 _ true
+      · exact congrArg (· + 1) hpc
+      · show upd ((u.ctl 0).atJoin (elaborateText p_ends)).msg 1
+          (newestReceived u.ref 0 (((u.ctl 0).atJoin (elaborateText p_ends)).reg 0)) 1 = none ∨
+        ∃ m, upd ((u.ctl 0).atJoin (elaborateText p_ends)).msg 1
+          (newestReceived u.ref 0 (((u.ctl 0).atJoin (elaborateText p_ends)).reg 0)) 1 = some m ∧
+          (0, m) ∈ u.ref.received ∧ m.qid = 0
         rw [updAtSelf, hreg0A]
-      have hfrozen : MsgFrozen v := by
-        rw [hmsgv]
         cases hnew : newestReceived u.ref 0 0 with
         | none => exact Or.inl rfl
         | some m =>
           exact Or.inr ⟨m, rfl, (newestReceived_some_mem hnew).1,
             (newestReceived_some_mem hnew).2⟩
-      refine ⟨⟨?_,
-        fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
-        fun c hc2 => hendedOther c hc2, hreg0, hreg1,
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, hreg2, hfrozen, hend,
-          hextra⟩))))))⟩, ?_, ?_, ?_, ?_, ?_⟩
-      · exact refCore_actRef hcore (Or.inl rfl) 0 _ _
-      · exact congrArg (· + 1) hpc
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
@@ -376,7 +375,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
         fun c hc2 => hendedOther c hc2, hreg0, hreg1,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, hreg2, hmsg, hend,
           hextra⟩)))))))⟩, ?_, ?_, ?_, ?_, ?_⟩
-      · exact refCore_actRef hcore (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, rfl⟩))) 0 _ _
+      · exact refCore_actRef hcore (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, rfl⟩))) 0 _ false
       · exact congrArg (· + 1) hpc
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
@@ -396,7 +395,7 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
         fun c hc2 => hendedOther c hc2, hreg0, hreg1,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hreg2, hmsg, hend,
           hextra⟩)))))⟩, ?_, ?_, ?_, ?_, ?_⟩
-      · exact refCore_actRef hcore (Or.inl rfl) 0 _ _
+      · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
