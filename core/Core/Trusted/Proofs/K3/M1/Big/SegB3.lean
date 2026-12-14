@@ -37,12 +37,10 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         (fun b cell hb hst => hSuppLive b cell hb hst)
         (fun p hp => by have h512 := hSuppSz p hp; omega)
         (by calc (2 * hSuppL.length + 2) * 512 ≤ (2 * 8 + 2) * 512 := by
-              apply Nat.mul_le_mul _ (le_refl 512)
-              omega
+              exact Nat.mul_le_mul (by omega) (le_refl 512)
             _ = 18 * 512 := rfl
             _ ≤ 32 * 512 := by
-              apply Nat.mul_le_mul _ (le_refl 512)
-              omega
+              exact Nat.mul_le_mul (by omega) (le_refl 512)
             _ = 2 ^ 14 := rfl
             _ ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)) hu.durRegion
     rcases hfail with h0 | hnone
