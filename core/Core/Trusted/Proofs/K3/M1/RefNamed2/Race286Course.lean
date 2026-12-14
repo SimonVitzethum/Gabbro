@@ -247,8 +247,8 @@ theorem r286raceA_complete : r286raceXA.Complete r286raceOutside := by
     · subst hc0
       exact ⟨11, Or.inl rfl⟩
     · obtain h01 | h01 := r286raceA_ctx i e hi
-      · exact absurd (h01.symm.trans hctx) (by omega)
-      · exact absurd (h01.symm.trans hctx) (by omega)
+      · exact absurd (h01.symm.trans hctx) (fun h => hc0 h.symm)
+      · exact absurd (h01.symm.trans hctx) (fun h => hc1 h.symm)
 
 /-- Trace B is complete. -/
 theorem r286raceB_complete : r286raceXB.Complete r286raceOutside := by
@@ -261,8 +261,8 @@ theorem r286raceB_complete : r286raceXB.Complete r286raceOutside := by
     · subst hc0
       exact ⟨5, Or.inl rfl⟩
     · obtain h01 | h01 := r286raceB_ctx i e hi
-      · exact absurd (h01.symm.trans hctx) (by omega)
-      · exact absurd (h01.symm.trans hctx) (by omega)
+      · exact absurd (h01.symm.trans hctx) (fun h => hc0 h.symm)
+      · exact absurd (h01.symm.trans hctx) (fun h => hc1 h.symm)
 
 /-- The two race traces refute determinism: the courses of context `1` differ in length
     while both traces are complete and crash-free and their inputs agree. -/
