@@ -121,7 +121,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                   subst hc0
                   exact endsSegInv_act hf hc ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
                     hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
-                    hCStep
+                    (CStep.act hfin hout hstarted hended hinstr hexec)
               | env r =>
                 cases r with
                 | recv c m =>
@@ -141,7 +141,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                         List.cons_ne_nil] at hrnd
                     exact endsSegInv_recv hf hc ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
                       hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
-                      hl hp hCStep hOnceQ
+                      hl hp (CStep.env hfin hout) hOnceQ
                 | crash =>
                   exact absurd (show Choice.byHardware (some (.env .crash), s0) from by
                     simp only [Choice.byHardware]) hbych
@@ -149,12 +149,9 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                   cases hCStep with
                   | env hfin hout =>
                     have hclause := hclass.2.2.2.1 l rfl
-                    have happend : beforeHw (h0 ++ [(some (.env (.writeBack l)), s0)]) =
-                        h0 ++ [(some (.env (.writeBack l)), s0)] := by
-                      rw [beforeHw_append_of_none hnone hbych, hseg0]
                     refine endsSegInv_transport ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
                       hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
-                      hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ happend
+                      hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ (by rw [beforeHw_append_of_none hnone hbych, hseg0])
                     · rw [actsCount_append]
                       simp only [↓reduceIte, add_zero]
                     · rw [asksBy_append]
@@ -210,7 +207,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                     rw [beforeHw_append_of_none hnone hbych, hseg0]
                   refine endsSegInv_transport ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
                     hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
-                    hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ happend
+                    hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ (by rw [beforeHw_append_of_none hnone hbych, hseg0])
                   · rw [actsCount_append]
                     simp only [↓reduceIte, add_zero]
                   · rw [asksBy_append]
@@ -230,7 +227,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                     rw [beforeHw_append_of_none hnone hbych, hseg0]
                   refine endsSegInv_transport ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
                     hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
-                    hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ happend
+                    hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ (by rw [beforeHw_append_of_none hnone hbych, hseg0])
                   · rw [actsCount_append]
                     simp only [↓reduceIte, add_zero]
                   · rw [asksBy_append]
