@@ -14,6 +14,18 @@ open Gabbro.Core.Ref
   question-`0` answers in the segment state's received list.
 -/
 
+theorem countP_recv_emit_act {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
+    (hr : r = none ∨ (∃ q, r = some (.ask 0 q)) ∨
+      (∃ m ch rel au, r = some (.send 0 m ch rel au)) ∨ r = some (.endCtx 0)) :
+    (CEv.emit (some (.act 0 r vv d cell w rd))).countP (fun st =>
+      match st with
+      | .recv c' m' => c' == 0 && m'.qid == 0
+      | _ => false) = 0 := by
+  rcases hr with rfl | ⟨q, rfl⟩ | ⟨m, ch, rel, au, rfl⟩ | rfl <;>
+    simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte, Bool.false_eq_true,
+      add_zero, Option.toList_none, Option.toList_some, List.cons_append, List.append_nil,
+      List.nil_append]
+
 /-- The receive count of the segment equals its question-`0` answers. -/
 theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     (hf : hw.faults = false) (hc : hw.cpuFaults = false) {A : Adversary}
@@ -72,15 +84,15 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                   have hfacts := ends_act_facts hinv0 (CStep.act hfin hout hstarted hended
                     hinstr hexec)
                   rw [recvsBy_append]
-                  rcases hfacts.1 with hr | hr | hr | hr <;>
-                    simp only [CEv.emit, hr, List.countP_cons, List.countP_nil, ↓reduceIte,
-                      Bool.false_eq_true, add_zero, Option.toList_none, Option.toList_some,
-                      List.cons_append, List.append_nil, List.nil_append] <;>
-                    show recvsBy 0 0 h0 = _ <;>
-                    rw [ih] <;>
-                    apply congrArg List.length <;>
-                    congr 1 <;>
-                    cases hexec <;> exact rfl
+                  show recvsBy 0 0 h0 + (CEv.emit (some (.act 0 r
+                      (visibleTo (lastState (M.init p_ends) h0).ref r) (hw.dur _ _ _)
+                      (hw.timingCell _) (hw.touch _ _ _) _))).countP (fun st =>
+                      match st with
+                      | .recv c' m' => c' == 0 && m'.qid == 0
+                      | _ => false) = _
+                  rw [countP_recv_emit_act hfacts.1, add_zero, ih]
+                  congr 1
+                  cases hexec <;> exact rfl
               | env r =>
                 cases r with
                 | recv c m =>
@@ -196,7 +208,6 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                     Bool.false_eq_true, add_zero]
                   rw [ih]
                   congr 1
-                  rfl
               | noise cell w =>
                 cases hCStep with
                 | noise hfin htouches =>
@@ -205,7 +216,6 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                     Bool.false_eq_true, add_zero]
                   rw [ih]
                   congr 1
-                  rfl
               | glitch c pc r' v cap =>
                 cases hCStep with
                 | glitch hfin hcpu hout hstarted hended =>
@@ -302,11 +312,16 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
             simp only [CEv.emit, hmq, List.countP_cons, List.countP_nil, ↓reduceIte,
               decide_eq_true_eq]
             rfl
-          rw [hcount]
-          rw [← ih]
-          congr 1
-          · simp only [List.filter_append, List.length_append, List.filter_cons, hmq,
-              ↓reduceIte, List.filter_nil, List.length_cons, List.length_nil]
-          · rfl
+          show recvsBy 0 0 h0 + (CEv.emit (some (.env (.recv 0 { m with payload := d })))).countP (fun st =>
+              match st with
+              | .recv c' m' => c' == 0 && m'.qid == 0
+              | _ => false) = _
+          rw [hcount, ih]
+          show ((lastState (M.init p_ends) h0).ref.received.filter
+              (fun p => p.2.qid == 0)).length + 1 =
+            (((lastState (M.init p_ends) h0).ref.received ++ [(0, { m with payload := d })]).filter
+              (fun p => p.2.qid == 0)).length
+          simp only [List.filter_append, List.length_append, List.filter_cons, hmq,
+            ↓reduceIte, List.filter_nil, List.length_cons, List.length_nil]
 
 end Gabbro.Core.Goal.M1
