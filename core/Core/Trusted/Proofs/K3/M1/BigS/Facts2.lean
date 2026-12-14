@@ -302,8 +302,8 @@ theorem bigQuarantineSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
     rcases hy with rfl
-    exact ⟨by simp only [S.SInstr.encodable], fun t ht => by injection ht,
-      fun cc t ht => by injection ht⟩) hx
+    exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩) hx
 
 /-- Facts of the `Erase` segment. -/
 theorem bigEraseSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
@@ -344,8 +344,8 @@ theorem bigProtectSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
     rcases hy with rfl
-    exact ⟨by simp only [S.SInstr.encodable], fun t ht => by injection ht,
-      fun cc t ht => by injection ht⟩) hx
+    exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
+      fun t ht => by injection ht, fun cc t ht => by injection ht⟩) hx
 
 /-- Facts of the `Revoke` segment. -/
 theorem bigRevokeSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
@@ -413,9 +413,10 @@ theorem bigShareSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
       fun t ht => by injection ht, fun cc t ht => by injection ht⟩)
     (by intro y hy; simp only [List.not_mem_nil] at hy) (by
     intro y hy
+    have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hy
     rcases hy with rfl
-    exact ⟨by simp only [S.SInstr.encodable],
+    exact ⟨by simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega,
       fun t ht => by injection ht, fun cc t ht => by injection ht⟩) hx
 
 /-- Facts of the `Mac` segment. -/
