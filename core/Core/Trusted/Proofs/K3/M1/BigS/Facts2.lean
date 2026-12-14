@@ -57,17 +57,17 @@ theorem bigGuard_jumps {f : Nat} {x : S.SInstr × Option S.SOp} (hx : x ∈ bigG
   · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
   · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
   · refine ⟨fun t ht => by injection ht, fun cc t ht => ?_⟩
-    injection ht with ht'
+    injection ht with _ ht'
     exact ht'.symm
   · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
   · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
   · refine ⟨fun t ht => by injection ht, fun cc t ht => ?_⟩
-    injection ht with ht'
+    injection ht with _ ht'
     exact ht'.symm
   · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
   · exact ⟨fun t ht => by injection ht, fun cc t ht => by injection ht⟩
   · refine ⟨fun t ht => by injection ht, fun cc t ht => ?_⟩
-    injection ht with ht'
+    injection ht with _ ht'
     exact ht'.symm
 
 /-- The facts supplied for each operation list of a pair segment. -/
@@ -89,7 +89,7 @@ theorem pairSegT_facts {off label kind purpose : Nat}
   have hpos : (0 : Nat) < 2 ^ 64 := pow_pos (by omega) 64
   have e64 : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
   simp only [pairSegT, List.mem_append, List.mem_cons, List.mem_singleton, List.not_mem_nil,
-    or_false] at hx
+    or_false, or_assoc] at hx
   rcases hx with rfl | rfl | rfl | rfl | hxg | rfl | hxm | rfl | hxf | hxt | rfl
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq]
@@ -240,7 +240,7 @@ theorem bigBranchSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
     simp only [S.SInstr.encodable]
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => ?_⟩
     · simp only [S.SInstr.encodable]
-    · injection ht with ht'
+    · injection ht with _ ht'
       exact ht'.symm
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
