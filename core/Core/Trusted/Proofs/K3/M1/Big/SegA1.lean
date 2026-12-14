@@ -10,7 +10,7 @@ open Gabbro.Core.Goal
 -/
 /-- Act classification at program counter `3` of `p_big`: the constant. -/
 theorem act_branch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
-    {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d cell w : Nat} {rd : Bool}
+    {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
     (hpc : (u.ctl 0).pc = 3)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
@@ -274,7 +274,7 @@ theorem act_branch3 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       exact hu.ticketLocks.2.2.2.2.2 (by omega)
 /-- Act classification at program counter `4` of `p_big`: the taken branch. -/
 theorem act_branch4 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
-    {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d cell w : Nat} {rd : Bool}
+    {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
     {tl : List (Ctx × Nat)} (hu : PBigInv u) (hc0 : c = 0)
     (hpc : (u.ctl 0).pc = 4)
     (hinstr : (M.code p_big).instr (u.ctl c).pc = some i)
