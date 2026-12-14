@@ -22,6 +22,21 @@ open Gabbro.Core.IdealRun
   unit or a crash is the main induction hypothesis (`ihmain`) for shorter runs.
 -/
 
+/-- Appending a step that does not count to a unit path on S. -/
+theorem unitPath_append_ncS {os : S.Os} {hw : S.SHw} {s0 s u : S.SState}
+    {acc : List (Option (labS os hw))} {n : Nat} {l : Option (labS os hw)}
+    (hup : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
+      (unitPredS (M0.simage p0) os hw 0) s0 acc s n)
+    (hstep : (implS (M0.simage p0) os hw).step s l u)
+    (hp : unitPredS (M0.simage p0) os hw 0 s l)
+    (hc : (if (implS (M0.simage p0) os hw).visible l &&
+      !(implS (M0.simage p0) os hw).midCan s l 0 then 1 else 0) = 0) :
+    IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
+      (unitPredS (M0.simage p0) os hw 0) s0 (acc ++ [l]) u n := by
+  have h2 := unitPath_append_stepS hup hstep hp
+  have h3 := hc ▸ h2
+  exact h3
+
 /-- Continuing a unit in progress on S for the image of `p0` groups the rest of the run. -/
 theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
     (hhw : M0.hwOkS p0 hw) {N : Nat}
@@ -100,93 +115,71 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           ⟨ncall, args, rr, ps, rfl, hn1, hps, ha0, ha1, ha2, ha4⟩ |
           ⟨sc, obsS, rfl⟩ | ⟨src, v, rfl⟩ | rfl | ⟨w, rfl⟩ |
           ⟨party, a, vv, rfl⟩ | ⟨party, a, rfl⟩
-        · -- a move appends; a move at 5 lands at 6 and closes the unit
+        ·
           obtain ⟨t', ht', hripsucc⟩ := mov_succ_ripS hS hcode
-          have hv : (implS (M0.simage p0) os hw).visible
-              (some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))) = false :=
+          have hv : (implS (M0.simage p0) os hw).visible (some (SEv.exec 0 r,
+              S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))) = false :=
             visibleB_exec_movS (k := 0) hcode
-          have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
-              (unitPredS (M0.simage p0) os hw 0) s0
-              (acc ++ ([some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))]
-                  : List (Option (labS os hw)))) u n := by
-            have hc : (if (implS (M0.simage p0) os hw).visible
-                (some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))) &&
-                !(implS (M0.simage p0) os hw).midCan s
-                  (some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))) 0
-                then 1 else 0) = 0 := by
-              rw [hv]
-              rfl
-            have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩)
-            have hup1 := hc ▸ hup2
-            exact hup1
+          have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (by rw [hv])
           by_cases hr5 : r = 5
           · have hunit : IdealRun.IsUnit (implS (M0.simage p0) os hw) 0 s0
                 (acc ++ ([some (SEv.exec 0 r,
                   S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))] : List (Option (labS os hw)))) u :=
               ⟨by
                 intro hnil
-                have h2 := (List.append_eq_nil.mp hnil).2
-                cases h2,
+                have hlen0 : (acc ++ ([some (SEv.exec 0 r,
+                    S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))] :
+                    List (Option (labS os hw)))).length = 0 := by
+                  rw [hnil]
+                rw [List.length_append] at hlen0
+                simp only [List.length_cons, List.length_nil] at hlen0
+                omega,
                 ⟨n, hup1, hn⟩, doneS_rip6 hos hhw hu ht' (by omega)⟩
             have hlenlt : ls.length < N := by
-              have hlen2 := hlen
-              simp only [List.length_cons] at hlen2
+              have h3 : ((some (SEv.exec 0 r,
+                  S.touchedWords (M0.simage p0) os s (SEv.exec 0 r)) :
+                  Option (labS os hw)) :: ls).length = ls.length + 1 :=
+                List.length_cons
               omega
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ihmain ls hlenlt hu hout_tail hpathrest
             refine ⟨_, IdealRun.IRun.cons (IdealRun.IStep.unit hunit)
               (fun c _ hc => by cases hc) hrun', ?_, hinv'⟩
-            rw [← heq_list, List.filter_append, List.filter_append, hobs', List.append_assoc]
+            have e1 : ((acc ++ ([some (SEv.exec 0 r,
+                    S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))] :
+                    List (Option (labS os hw)))).filter
+                  (implS (M0.simage p0) os hw).shown ++ obs') =
+                (((acc ++ ([some (SEv.exec 0 r,
+                    S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))] :
+                    List (Option (labS os hw)))) ++ ls).filter
+                  (implS (M0.simage p0) os hw).shown) := by
+              rw [hobs', List.filter_append, List.filter_append, List.append_assoc]
+            exact e1.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown)
+              heq_list)
           · obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hu ⟨t', ht', by omega⟩ hout_tail
               (hlen1 _) hpathrest
             exact ⟨obs', hrun',
               (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
-        · -- the jump appends
+        ·
           obtain ⟨t', ht', hripsucc⟩ := jmp_succ_ripS hS hcode
-          have hv : (implS (M0.simage p0) os hw).visible
-              (some (SEv.exec 0 7, S.touchedWords (M0.simage p0) os s (SEv.exec 0 7))) = false :=
+          have hv : (implS (M0.simage p0) os hw).visible (some (SEv.exec 0 7,
+              S.touchedWords (M0.simage p0) os s (SEv.exec 0 7))) = false :=
             visibleB_exec_jmpS (k := 0) hcode
-          have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
-              (unitPredS (M0.simage p0) os hw 0) s0
-              (acc ++ ([some (SEv.exec 0 7, S.touchedWords (M0.simage p0) os s (SEv.exec 0 7))]
-                  : List (Option (labS os hw)))) u n := by
-            have hc : (if (implS (M0.simage p0) os hw).visible
-                (some (SEv.exec 0 7, S.touchedWords (M0.simage p0) os s (SEv.exec 0 7))) &&
-                !(implS (M0.simage p0) os hw).midCan s
-                  (some (SEv.exec 0 7, S.touchedWords (M0.simage p0) os s (SEv.exec 0 7))) 0
-                then 1 else 0) = 0 := by
-              rw [hv]
-              rfl
-            have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩)
-            have hup1 := hc ▸ hup2
-            exact hup1
+          have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (by rw [hv])
           obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
             (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
             hu ⟨t', ht', by omega⟩ hout_tail
             (hlen1 _) hpathrest
           exact ⟨obs', hrun', (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
-        · -- a call stands at 6, but the segment is away from 6
+        ·
           obtain ⟨t0, ht0, hrip0⟩ := call_rip6S hS
           obtain ⟨t1, ht1, hrip1⟩ := hripne
           have htt : t0 = t1 := Option.some.inj (ht0.symm.trans ht1)
           subst htt
           exact absurd hrip0 hrip1
-        · -- a transient run of thread 0 stands in the unit as a probe
-          have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
-              (unitPredS (M0.simage p0) os hw 0) s0
-              (acc ++ ([some (SEv.spec 0 sc obsS,
-                S.touchedWords (M0.simage p0) os s (SEv.spec 0 sc obsS))] : List (Option (labS os hw)))) u n := by
-            have hc : (if (implS (M0.simage p0) os hw).visible
-                (some (SEv.spec 0 sc obsS,
-                  S.touchedWords (M0.simage p0) os s (SEv.spec 0 sc obsS))) &&
-                !(implS (M0.simage p0) os hw).midCan s
-                  (some (SEv.spec 0 sc obsS,
-                    S.touchedWords (M0.simage p0) os s (SEv.spec 0 sc obsS))) 0
-                then 1 else 0) = 0 := rfl
-            have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inl rfl)⟩)
-            have hup1 := hc ▸ hup2
-            exact hup1
+        ·
+          have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inl rfl)⟩) rfl
           obtain ⟨t1, ht1, hrip1⟩ := hripne
           have hth : u.threads = s.threads := spec_threadsS hS
           obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
@@ -194,49 +187,20 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
             hu ⟨t1, by rw [hth]; exact ht1, hrip1⟩ hout_tail
             (hlen1 _) hpathrest
           exact ⟨obs', hrun', (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
-        · -- a sample stands in the unit: peek, probe, or middle step while the unit is open
+        ·
           obtain ⟨hu_eq, hsrc⟩ := sampled_cases_s hs hS
           have hu_eq' : s = u := hu_eq.symm
           subst hu_eq'
           rcases hsrc with ⟨i, rfl⟩ | ⟨a, rfl⟩ | ⟨j, r, rfl, hj0⟩ | ⟨a, st, rfl⟩ |
             ⟨v0, rfl⟩ | rfl | rfl | rfl | ⟨j, rfl, hj0⟩
-          · have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
-                (unitPredS (M0.simage p0) os hw 0) s0
-                (acc ++ ([some (SEv.sampled (.stale i) v,
-                  S.touchedWords (M0.simage p0) os s (SEv.sampled (.stale i) v))]
-                      : List (Option (labS os hw)))) s n := by
-              have hc : (if (implS (M0.simage p0) os hw).visible
-                  (some (SEv.sampled (.stale i) v,
-                    S.touchedWords (M0.simage p0) os s (SEv.sampled (.stale i) v))) &&
-                  !(implS (M0.simage p0) os hw).midCan s
-                    (some (SEv.sampled (.stale i) v,
-                      S.touchedWords (M0.simage p0) os s (SEv.sampled (.stale i) v))) 0
-                  then 1 else 0) = 0 := rfl
-              have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
-                (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inl rfl))⟩)
-              have hup1 := hc ▸ hup2
-              exact hup1
+          have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inl rfl))⟩) rfl
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
               (hlen1 _) hpathrest
             exact ⟨obs', hrun',
               (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
-          · have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
-                (unitPredS (M0.simage p0) os hw 0) s0
-                (acc ++ ([some (SEv.sampled (.mem a) v,
-                  S.touchedWords (M0.simage p0) os s (SEv.sampled (.mem a) v))] : List (Option (labS os hw)))) s n := by
-              have hc : (if (implS (M0.simage p0) os hw).visible
-                  (some (SEv.sampled (.mem a) v,
-                    S.touchedWords (M0.simage p0) os s (SEv.sampled (.mem a) v))) &&
-                  !(implS (M0.simage p0) os hw).midCan s
-                    (some (SEv.sampled (.mem a) v,
-                      S.touchedWords (M0.simage p0) os s (SEv.sampled (.mem a) v))) 0
-                  then 1 else 0) = 0 := rfl
-              have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
-                (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inl rfl))⟩)
-              have hup1 := hc ▸ hup2
-              exact hup1
+          have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inl rfl))⟩) rfl
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -244,21 +208,7 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
             exact ⟨obs', hrun',
               (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
           · subst hj0
-            have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
-                (unitPredS (M0.simage p0) os hw 0) s0
-                (acc ++ ([some (SEv.sampled (.reg 0 r) v,
-                  S.touchedWords (M0.simage p0) os s (SEv.sampled (.reg 0 r) v))]
-                      : List (Option (labS os hw)))) s n := by
-              have hc : (if (implS (M0.simage p0) os hw).visible
-                  (some (SEv.sampled (.reg 0 r) v,
-                    S.touchedWords (M0.simage p0) os s (SEv.sampled (.reg 0 r) v))) &&
-                  !(implS (M0.simage p0) os hw).midCan s
-                    (some (SEv.sampled (.reg 0 r) v,
-                      S.touchedWords (M0.simage p0) os s (SEv.sampled (.reg 0 r) v))) 0
-                  then 1 else 0) = 0 := rfl
-              have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inl rfl)⟩)
-              have hup1 := hc ▸ hup2
-              exact hup1
+            have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inl rfl)⟩) rfl
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -270,24 +220,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                   S.touchedWords (M0.simage p0) os s (SEv.sampled (.key a st) v))) 0 = true := by
               classical
               exact decide_eq_true (openUnitS_of_ne6S hs hripne)
-            have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
-                (unitPredS (M0.simage p0) os hw 0) s0
-                (acc ++ ([some (SEv.sampled (.key a st) v,
-                  S.touchedWords (M0.simage p0) os s (SEv.sampled (.key a st) v))]
-                      : List (Option (labS os hw)))) s n := by
-              have hc : (if (implS (M0.simage p0) os hw).visible
-                  (some (SEv.sampled (.key a st) v,
-                    S.touchedWords (M0.simage p0) os s (SEv.sampled (.key a st) v))) &&
-                  !(implS (M0.simage p0) os hw).midCan s
-                    (some (SEv.sampled (.key a st) v,
-                      S.touchedWords (M0.simage p0) os s (SEv.sampled (.key a st) v))) 0
-                  then 1 else 0) = 0 := by
-                rw [hmid]
-                rfl
-              have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
-                (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
-              have hup1 := hc ▸ hup2
-              exact hup1
+            have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
+              (by rw [hmid]; rfl)
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -299,24 +233,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                   S.touchedWords (M0.simage p0) os s (SEv.sampled (.env v0) v))) 0 = true := by
               classical
               exact decide_eq_true (openUnitS_of_ne6S hs hripne)
-            have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
-                (unitPredS (M0.simage p0) os hw 0) s0
-                (acc ++ ([some (SEv.sampled (.env v0) v,
-                  S.touchedWords (M0.simage p0) os s (SEv.sampled (.env v0) v))]
-                      : List (Option (labS os hw)))) s n := by
-              have hc : (if (implS (M0.simage p0) os hw).visible
-                  (some (SEv.sampled (.env v0) v,
-                    S.touchedWords (M0.simage p0) os s (SEv.sampled (.env v0) v))) &&
-                  !(implS (M0.simage p0) os hw).midCan s
-                    (some (SEv.sampled (.env v0) v,
-                      S.touchedWords (M0.simage p0) os s (SEv.sampled (.env v0) v))) 0
-                  then 1 else 0) = 0 := by
-                rw [hmid]
-                rfl
-              have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
-                (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
-              have hup1 := hc ▸ hup2
-              exact hup1
+            have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
+              (by rw [hmid]; rfl)
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -328,23 +246,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                   S.touchedWords (M0.simage p0) os s (SEv.sampled Src.zero v))) 0 = true := by
               classical
               exact decide_eq_true (openUnitS_of_ne6S hs hripne)
-            have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
-                (unitPredS (M0.simage p0) os hw 0) s0
-                (acc ++ ([some (SEv.sampled Src.zero v,
-                  S.touchedWords (M0.simage p0) os s (SEv.sampled Src.zero v))] : List (Option (labS os hw)))) s n := by
-              have hc : (if (implS (M0.simage p0) os hw).visible
-                  (some (SEv.sampled Src.zero v,
-                    S.touchedWords (M0.simage p0) os s (SEv.sampled Src.zero v))) &&
-                  !(implS (M0.simage p0) os hw).midCan s
-                    (some (SEv.sampled Src.zero v,
-                      S.touchedWords (M0.simage p0) os s (SEv.sampled Src.zero v))) 0
-                  then 1 else 0) = 0 := by
-                rw [hmid]
-                rfl
-              have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
-                (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
-              have hup1 := hc ▸ hup2
-              exact hup1
+            have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
+              (by rw [hmid]; rfl)
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -356,23 +259,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                   S.touchedWords (M0.simage p0) os s (SEv.sampled Src.quot v))) 0 = true := by
               classical
               exact decide_eq_true (openUnitS_of_ne6S hs hripne)
-            have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
-                (unitPredS (M0.simage p0) os hw 0) s0
-                (acc ++ ([some (SEv.sampled Src.quot v,
-                  S.touchedWords (M0.simage p0) os s (SEv.sampled Src.quot v))] : List (Option (labS os hw)))) s n := by
-              have hc : (if (implS (M0.simage p0) os hw).visible
-                  (some (SEv.sampled Src.quot v,
-                    S.touchedWords (M0.simage p0) os s (SEv.sampled Src.quot v))) &&
-                  !(implS (M0.simage p0) os hw).midCan s
-                    (some (SEv.sampled Src.quot v,
-                      S.touchedWords (M0.simage p0) os s (SEv.sampled Src.quot v))) 0
-                  then 1 else 0) = 0 := by
-                rw [hmid]
-                rfl
-              have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
-                (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
-              have hup1 := hc ▸ hup2
-              exact hup1
+            have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
+              (by rw [hmid]; rfl)
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -384,23 +272,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                   S.touchedWords (M0.simage p0) os s (SEv.sampled Src.rem v))) 0 = true := by
               classical
               exact decide_eq_true (openUnitS_of_ne6S hs hripne)
-            have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
-                (unitPredS (M0.simage p0) os hw 0) s0
-                (acc ++ ([some (SEv.sampled Src.rem v,
-                  S.touchedWords (M0.simage p0) os s (SEv.sampled Src.rem v))] : List (Option (labS os hw)))) s n := by
-              have hc : (if (implS (M0.simage p0) os hw).visible
-                  (some (SEv.sampled Src.rem v,
-                    S.touchedWords (M0.simage p0) os s (SEv.sampled Src.rem v))) &&
-                  !(implS (M0.simage p0) os hw).midCan s
-                    (some (SEv.sampled Src.rem v,
-                      S.touchedWords (M0.simage p0) os s (SEv.sampled Src.rem v))) 0
-                  then 1 else 0) = 0 := by
-                rw [hmid]
-                rfl
-              have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
-                (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
-              have hup1 := hc ▸ hup2
-              exact hup1
+            have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
+              (by rw [hmid]; rfl)
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
@@ -408,28 +281,14 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
             exact ⟨obs', hrun',
               (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
           · subst hj0
-            have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
-                (unitPredS (M0.simage p0) os hw 0) s0
-                (acc ++ ([some (SEv.sampled (.flags 0) v,
-                  S.touchedWords (M0.simage p0) os s (SEv.sampled (.flags 0) v))]
-                      : List (Option (labS os hw)))) s n := by
-              have hc : (if (implS (M0.simage p0) os hw).visible
-                  (some (SEv.sampled (.flags 0) v,
-                    S.touchedWords (M0.simage p0) os s (SEv.sampled (.flags 0) v))) &&
-                  !(implS (M0.simage p0) os hw).midCan s
-                    (some (SEv.sampled (.flags 0) v,
-                      S.touchedWords (M0.simage p0) os s (SEv.sampled (.flags 0) v))) 0
-                  then 1 else 0) = 0 := rfl
-              have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inl rfl)⟩)
-              have hup1 := hc ▸ hup2
-              exact hup1
+            have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inl rfl)⟩) rfl
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
               (hlen1 _) hpathrest
             exact ⟨obs', hrun',
               (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
-        · -- a crash: suspended beginning, then the crash releases
+        ·
           have hlenlt : ls.length < N := by
             have h3 : ((some (SEv.crash, S.touchedWords (M0.simage p0) os s SEv.crash) :
                 Option (labS os hw)) :: ls).length = ls.length + 1 :=
@@ -455,26 +314,13 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
             rw [hobs', List.filter_append, List.filter_append, List.append_assoc]
           exact e1.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown)
             heq_list)
-        · -- an eviction stands in the open unit as a middle step
+        ·
           have hmid : (implS (M0.simage p0) os hw).midCan s
               (some (SEv.evict w, S.touchedWords (M0.simage p0) os s (SEv.evict w))) 0 = true := by
             classical
             exact decide_eq_true (openUnitS_of_ne6S hs hripne)
-          have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
-              (unitPredS (M0.simage p0) os hw 0) s0
-              (acc ++ ([some (SEv.evict w, S.touchedWords (M0.simage p0) os s (SEv.evict w))]
-                  : List (Option (labS os hw)))) u n := by
-            have hc : (if (implS (M0.simage p0) os hw).visible
-                (some (SEv.evict w, S.touchedWords (M0.simage p0) os s (SEv.evict w))) &&
-                !(implS (M0.simage p0) os hw).midCan s
-                  (some (SEv.evict w, S.touchedWords (M0.simage p0) os s (SEv.evict w))) 0
-                then 1 else 0) = 0 := by
-              rw [hmid]
-              rfl
-            have hup2 := unitPath_append_stepS hup ⟨_, rfl, hS⟩
-              (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
-            have hup1 := hc ▸ hup2
-            exact hup1
+          have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩)
+            (by rw [hmid]; rfl)
           obtain ⟨t1, ht1, hrip1⟩ := hripne
           have hth : u.threads = s.threads := evict_threadsS hS
           obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
