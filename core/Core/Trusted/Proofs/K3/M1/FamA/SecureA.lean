@@ -267,4 +267,132 @@ theorem f1_pairTrace_lowObs {M : CodeModel} {p : String} {K Ls : Nat} {ψ φ : M
   simp only [CodeModel.lowObs]
   exact Prod.ext hobs.1 (Prod.ext hshared.symm (Prod.ext henabled hobs.2))
 
+/-- A paired trace's right part prefixes a paired extension's left part, across payload
+    maps. -/
+theorem F1PairTrace.prefix_left {ψ φ1 φ2 : Msg → Msg} {code : Code} {decl : Decl} {h : Hw}
+    {K : Nat} {u v : CSys} {tr tr' : List (Option CEv × CSys)}
+    (h1 : F1PairTrace ψ φ1 code decl h K u v tr tr') :
+    ∀ {z suf : List (Option CEv × CSys)},
+      F1PairTrace ψ φ2 code decl h K u v z (tr' ++ suf) → ∃ suf2, tr ++ suf2 = z := by
+  induction h1 with
+  | nil =>
+    intro z suf _
+    exact ⟨z, rfl⟩
+  | cons _ _ _ _ _ _ ih =>
+    intro z suf h2
+    cases h2 with
+    | cons _ _ _ _ _ ht2 =>
+      obtain ⟨suf2, hsuf2⟩ := ih ht2
+      exact ⟨suf2, by simp only [List.cons_append, hsuf2]⟩
+
+/-- The identity payload map composed with zeroing is zeroing. -/
+theorem f1_zeroMsg_idem (ℓ : Nat) (m : Msg) :
+    F1ZeroMsg ℓ (F1ZeroMsg ℓ m) = F1ZeroMsg ℓ m := by
+  by_cases hfl : Flows m.label ℓ
+  · have h1 : F1ZeroMsg ℓ m = m := by simp only [F1ZeroMsg, if_pos hfl]
+    rw [h1]
+  · have h1 : F1ZeroMsg ℓ m = { m with payload := 0 } := by
+      simp only [F1ZeroMsg, if_neg hfl]
+    rw [h1]
+    have hfl2 : ¬ Flows ({ m with payload := 0 }).label ℓ := hfl
+    simp only [F1ZeroMsg, if_neg hfl2]
+
+/-- Secrecy over A for an F1 program: every trace has a secret-free mate with the same
+    low observations, and both extension directions match. -/
+theorem f1_secureA {M : CodeModel} {p : String} {K Ls : Nat}
+    (hF : F1Facts (M.code p) (M.decl p) K Ls)
+    (hdom : ∀ c, domainsOfText p c = 0) (hdur : durableOfText p = none)
+    {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) (ℓ : Nat) :
+    M.SecureA p h ℓ := by
+  have hpair0 : F1Pair (F1ZeroMsg ℓ) (M.decl p) K (M.init p) (M.init p) :=
+    f1Pair_self (f1Inv_init hF.entry hdom hdur)
+  have hsec_of : ∀ {tr tr' : List (Option CEv × CSys)},
+      F1PairTrace (F1ZeroMsg ℓ) (F1ZeroMsg ℓ) (M.code p) (M.decl p) h K (M.init p) (M.init p)
+        tr tr' →
+      (M.readOf p tr').SecretsZero (M.decl p).outside ℓ := by
+    intro tr tr' hp'
+    have hcorrEvList : F1EvCorrList (F1ZeroMsg ℓ)
+        (AB.readRun (M.start p) [] (emitted CEv.emit tr))
+        (AB.readRun (M.start p) [] (emitted CEv.emit tr')) :=
+      f1_readRun_corr hF hc f1ZeroMsg_label f1ZeroMsg_qid f1ZeroMsg_payload_lt hp'
+        (M.start p) (M.start p) [] [] F1EvCorrList.nil
+    have hallow' : ∀ st ∈ emitted CEv.emit tr', F1Allowed (M.decl p) Ls st := by
+      intro st hst
+      have heq := f1_emitted_corr hF hc hp'
+      rw [heq] at hst
+      simp only [List.mem_map] at hst
+      obtain ⟨s, hs, rfl⟩ := hst
+      exact f1_allowed_zeroStep f1ZeroMsg_label f1ZeroMsg_qid f1ZeroMsg_payload_lt
+        (hp'.emitted_allowed hF hc s hs)
+    refine f1_secretsZero_corr hcorrEvList ?_ _
+    intro i hh e aa d hev
+    have hmem : (.access hh e aa d) ∈ AB.readRun (M.start p) [] (emitted CEv.emit tr') :=
+      List.mem_of_getElem? hev
+    exact f1EvForm2_ne_access (f1_readRun_form hallow' _ _ (fun ev hev2 => by cases hev2) hmem)
+      rfl
+  intro tr htr
+  obtain ⟨tr', hp'⟩ := f1_trace_transform hF hc hf (f1_zeroMsg_idem ℓ) f1ZeroMsg_label
+    f1ZeroMsg_qid f1ZeroMsg_payload_lt hpair0 htr
+  have hObs := f1_pairTrace_lowObs hF hdom hdur hc (ℓ := ℓ) (ψ := F1ZeroMsg ℓ)
+    (φ := F1ZeroMsg ℓ) (fun m hm => by simp only [F1ZeroMsg, if_pos hm]) f1ZeroMsg_label
+    f1ZeroMsg_qid f1ZeroMsg_payload_lt hp'
+  refine ⟨tr', hp'.trace_right, hsec_of hp', hObs.2.2.2.symm, f1_noiseOf_corr hp', hObs.1.symm,
+    f1_sharedSeen_corr hp', hObs.2.2.1.symm, ?_, ?_⟩
+  · intro z hz hzext
+    obtain ⟨suf, rfl⟩ := hzext
+    obtain ⟨z', hpz⟩ := f1_trace_transform hF hc hf (f1_zeroMsg_idem ℓ) f1ZeroMsg_label
+      f1ZeroMsg_qid f1ZeroMsg_payload_lt hpair0 hz
+    obtain ⟨suf2, hsuf2⟩ := hp'.prefix hpz
+    have hObsz := f1_pairTrace_lowObs hF hdom hdur hc (ℓ := ℓ) (ψ := F1ZeroMsg ℓ)
+      (φ := F1ZeroMsg ℓ) (fun m hm => by simp only [F1ZeroMsg, if_pos hm]) f1ZeroMsg_label
+      f1ZeroMsg_qid f1ZeroMsg_payload_lt hpz
+    exact ⟨z', hpz.trace_right, ⟨suf2, hsuf2⟩, hsec_of hpz, hObsz.2.2.2.symm,
+      f1_noiseOf_corr hpz, hObsz.1.symm, f1_sharedSeen_corr hpz, hObsz.2.2.1.symm⟩
+  · intro z' hz' hz'ext
+    obtain ⟨suf', rfl⟩ := hz'ext
+    obtain ⟨z, hpz⟩ := f1_trace_transform hF hc hf (ψ := F1ZeroMsg ℓ) (φ := fun m => m)
+      (fun m => rfl) (fun m => rfl) (fun m => rfl) (fun m hp => hp) hpair0 hz'
+    obtain ⟨suf2, hsuf2⟩ := hp'.prefix_left hpz
+    have hObsz := f1_pairTrace_lowObs hF hdom hdur hc (ℓ := ℓ) (ψ := F1ZeroMsg ℓ)
+      (φ := fun m => m) (fun m _ => rfl) (fun m => rfl) (fun m => rfl)
+      (fun m hp => hp) hpz
+    exact ⟨z, hpz.trace_left, ⟨suf2, hsuf2⟩, hObsz.2.2.2.symm, f1_noiseOf_corr hpz,
+      hObsz.1.symm, f1_sharedSeen_corr hpz, hObsz.2.2.1.symm⟩
+
+/-- The SecureA leg for `p_det`. -/
+theorem k3m1_p_det_secureA {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
+    {h : Hw} (_hrows : M.rowsHold p_det h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (ℓ : Nat) : M.SecureA p_det h ℓ :=
+  f1_secureA (f1Facts_mk hE pDet_devices pDet_instr pDet_entry pDet_declFacts.1)
+    pDet_domains pDet_text.2.2.2.2 hf hc ℓ
+
+/-- The SecureA leg for `p_fault`. -/
+theorem k3m1_p_fault_secureA {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
+    {h : Hw} (_hrows : M.rowsHold p_fault h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (ℓ : Nat) : M.SecureA p_fault h ℓ :=
+  f1_secureA (f1Facts_mk hE pFault_devices pFault_instr pFault_entry pFault_declFacts.1)
+    pFault_domains pFault_text.2.2.2.2 hf hc ℓ
+
+/-- The SecureA leg for `p_share`. -/
+theorem k3m1_p_share_secureA {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
+    {h : Hw} (_hrows : M.rowsHold p_share h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (ℓ : Nat) : M.SecureA p_share h ℓ :=
+  f1_secureA (f1Facts_mk hE pShare_devices pShare_instr pShare_entry pShare_declFacts.1)
+    pShare_domains pShare_text.2.2.2.2 hf hc ℓ
+
+/-- The SecureA leg for `p_secret`. -/
+theorem k3m1_p_secret_secureA {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
+    {h : Hw} (_hrows : M.rowsHold p_secret h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (ℓ : Nat) : M.SecureA p_secret h ℓ :=
+  f1_secureA (f1Facts_mk hE pSecret_devices pSecret_instr pSecret_entry pSecret_declFacts.1)
+    pSecret_domains pSecret_text.2.2.2.2 hf hc ℓ
+
+/-- The SecureA leg for `p_blind`. -/
+theorem k3m1_p_blind_secureA {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
+    {h : Hw} (_hrows : M.rowsHold p_blind h) (hf : h.faults = false) (hc : h.cpuFaults = false)
+    (ℓ : Nat) : M.SecureA p_blind h ℓ :=
+  f1_secureA (f1Facts_mk hE pBlind_devices pBlind_instr pBlind_entry pBlind_declFacts.1)
+    pBlind_domains pBlind_text.2.2.2.2 hf hc ℓ
+
+
 end Gabbro.Core.Goal.M1.FamA
