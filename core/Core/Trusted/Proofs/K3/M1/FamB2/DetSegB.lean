@@ -54,7 +54,7 @@ theorem crashCountBefore_cons_notcrash {a : Nat × Ev} {rest : List (Nat × Ev)}
     (ha : a.2.ctorIdx ≠ Ev.crash.ctorIdx) (i : Nat) :
     crashCountBefore (a :: rest) i = crashCountBefore rest i := by
   simp only [crashCountBefore, List.filter_cons]
-  rw [if_neg (fun h => ha h.1)]
+  rw [if_neg (fun h => ha (decide_eq_true_eq.mp h).1)]
 
 /-- The segment pairs of a cons with a non-crash head. -/
 theorem segPairs_cons_notcrash {a : Nat × Ev} {rest : List (Nat × Ev)} {n : Nat}
@@ -65,12 +65,13 @@ theorem segPairs_cons_notcrash {a : Nat × Ev} {rest : List (Nat × Ev)} {n : Na
     fun p => crashCountBefore_cons_notcrash ha p
   simp only [segPairs, List.filter_cons]
   by_cases hn : crashCountBefore rest a.1 = n
-  · rw [if_pos ⟨ha, by rw [hcount a.1]; exact hn⟩, if_pos hn]
+  · rw [if_pos (by simp only [decide_eq_true_eq]; exact ⟨ha, by rw [hcount a.1]; exact hn⟩),
+      if_pos hn]
     congr 1
     apply List.filter_congr
     intro p _
     rw [hcount p.1]
-  · rw [if_neg (fun h => hn (by rw [← hcount a.1]; exact h.2)), if_neg hn]
+  · rw [if_neg (fun h => hn (by rw [← hcount a.1]; exact (decide_eq_true_eq.mp h).2)), if_neg hn]
     apply List.filter_congr
     intro p _
     rw [hcount p.1]
@@ -82,10 +83,13 @@ theorem segPairs_cons_crash {a : Nat × Ev} {rest : List (Nat × Ev)} {n : Nat}
   have hac : a.2.ctorIdx = Ev.crash.ctorIdx := by rw [ha]
   have hcount : ∀ p ∈ rest, crashCountBefore (a :: rest) p.1 = crashCountBefore rest p.1 + 1 := by
     intro p hp
-    simp only [crashCountBefore, List.filter_cons, hac, hplt p hp, true_and, ↓reduceIte,
+    show ((a :: rest).filter (fun q => q.2.ctorIdx = Ev.crash.ctorIdx ∧ q.1 < p.1)).length =
+      (rest.filter (fun q => q.2.ctorIdx = Ev.crash.ctorIdx ∧ q.1 < p.1)).length + 1
+    rw [List.filter_cons, if_pos (by simp only [decide_eq_true_eq]; exact ⟨hac, hplt p hp⟩),
       List.length_cons]
   constructor
-  · simp only [segPairs, List.filter_cons, hac, ↓reduceIte]
+  · simp only [segPairs, List.filter_cons]
+    rw [if_neg (fun h => (decide_eq_true_eq.mp h).1 hac)]
     apply List.filter_congr
     intro p hp
     rw [hcount p hp]
@@ -94,14 +98,14 @@ theorem segPairs_cons_crash {a : Nat × Ev} {rest : List (Nat × Ev)} {n : Nat}
       exact ⟨h1, by omega⟩
     · rintro ⟨h1, h2⟩
       exact ⟨h1, by omega⟩
-  · simp only [segPairs, List.filter_cons, hac, ↓reduceIte]
-    rw [List.filter_eq_nil_iff]
-    intro p hp
-    rw [hcount p hp]
+  · simp only [segPairs, List.filter_cons]
+    rw [if_neg (fun h => (decide_eq_true_eq.mp h).1 hac), List.filter_eq_nil_iff]
+    intro p hp h
+    have h2 := (decide_eq_true_eq.mp h).2
+    rw [hcount p hp] at h2
     omega
 
-/-- The course events of the send, the ticks and an answer. -/
-theorem courseEv_send {c : Ctx} {m : Message} {ch : Nat} {r : Bool} {a : Option Msg} :
+theorem courseEv_send {c : Ctx} {m : Message} {ch : Nat} {r : Bool} {a : Option Nat} :
     courseEv (.send c m ch r a) = some (.send c m ch r none) := rfl
 
 /-- The course event of a tick is its untimed form. -/
