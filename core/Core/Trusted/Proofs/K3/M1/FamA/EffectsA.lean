@@ -115,8 +115,8 @@ theorem f1_siteOfText {ds : List DeclLine} {ss0 ss1 : Stmt}
     omega
   have hhead : siteOfText (printTextOf ds [ss0, ss1]) ds.length = some 0 := by
     simp only [siteOfText, hlines, hlen, lt_self_iff_false, ite_false, Nat.sub_self,
-      List.getElem?_cons_zero, hs0, List.isEmpty_cons, Bool.not_false, ite_true,
-      List.take_zero, List.flatMap_nil, List.length_nil]
+      List.getElem?_cons_zero, hs0, List.isEmpty_cons, Bool.not_false, Bool.false_eq_true,
+      ite_true, List.take_zero, List.flatMap_nil, List.length_nil]
   refine ⟨hhead, ?_⟩
   intro pc s h
   by_cases hlt : pc < ds.length
@@ -152,11 +152,10 @@ theorem f1_siteOfAddr {ds : List DeclLine} {ss0 ss1 : Stmt} {K : Nat}
   obtain ⟨hhead, huniq⟩ := f1_siteOfText hss hne hs0 hs1
   intro pc
   by_cases hpc : pc = K
-  · subst hpc
-    rw [if_pos rfl]
+  · rw [if_pos hpc]
     simp only [siteOfAddr, f1_lineOfAddr hss hne]
-    rw [if_neg (show ¬ (K < ds.length) by omega), if_pos (show K < ds.length + 2 by omega),
-      Option.bind_some, ← hK]
+    rw [if_neg (show ¬ (pc < ds.length) by omega), if_pos (show pc < ds.length + 2 by omega),
+      Option.bind_some, hpc, ← hK]
     exact hhead
   · rw [if_neg hpc]
     simp only [siteOfAddr]
