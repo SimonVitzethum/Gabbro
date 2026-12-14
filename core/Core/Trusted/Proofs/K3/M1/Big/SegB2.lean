@@ -74,15 +74,17 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · refine ⟨fun h => absurd h (by omega), ?_, fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
         intro _
-        refine ⟨⟨?_, _, ?_, ?_, ?_⟩, rfl, _, ?_, ?_, ?_, ?_⟩
+        obtain ⟨cell8, hcell8⟩ : ∃ cell, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 1) 3 d (fun _ => some (0, 1)) false))).cells base = some cell := ⟨_, hnewcell8⟩
+        have hcell8eq := Option.some.inj (hcell8.symm.trans hnewcell8)
+        refine ⟨⟨?_, cell8, ?_, ?_, ?_⟩, rfl, cell8, ?_, ?_, ?_, ?_⟩
         · exact List.mem_cons_self
-        · exact hnewcell8
-        · rfl
-        · rfl
-        · exact hnewcell8
-        · rfl
-        · rfl
-        · exact hsize
+        · exact hcell8
+        · exact congrArg Cell.state hcell8eq
+        · exact congrArg Cell.gen hcell8eq
+        · exact hcell8
+        · exact congrArg Cell.kind hcell8eq
+        · exact congrArg Cell.purpose hcell8eq
+        · exact (congrArg Cell.size hcell8eq).trans hsize
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
