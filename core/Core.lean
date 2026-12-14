@@ -324,5 +324,7 @@ public import Core.Trusted.Proofs.K3.RefinesA
 public import Core.Trusted.Proofs.K3.RefinesASteps
 public import Core.Trusted.Proofs.K3.RefinesASegments
 public import Core.Trusted.Proofs.K3.RefinesACounter
+public import Core.Trusted.Proofs.K3.B.NoiseExec
+public import Core.Trusted.Proofs.K3.B.NoiseB
 
 #check_core
