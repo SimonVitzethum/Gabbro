@@ -7,6 +7,7 @@ public import Core.Trusted.Proofs.K3.M1.FamB.PartnerSecureB
 namespace Gabbro.Core.Goal.M1.FamB2
 
 open Gabbro.Core.Ref
+open Gabbro.Core.Goal.M1.FamB
 open Gabbro.Core.Axiomatic
 
 /-!
@@ -195,5 +196,6 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
       rcases ih hl' hno_t hno_t' hpre' with ⟨t, ht⟩ | ⟨t, ht⟩
       · exact Or.inl ⟨t, by simp only [List.cons_append, ht]⟩
       · exact Or.inr ⟨t, by simp only [List.cons_append, ht]⟩
+
 
 end Gabbro.Core.Goal.M1.FamB2
