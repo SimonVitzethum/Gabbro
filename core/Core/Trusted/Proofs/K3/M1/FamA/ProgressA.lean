@@ -279,8 +279,14 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
     have hex0 : ∀ m, Enabled (M.code p_share) (M.decl p_share) h (state m) 0 :=
       fun m => f1_enabled_zero hF hc (hinv_all m)
     obtain ⟨m1, hm1ge, hm1lt, hact1⟩ := hbounded hk i 0 (fun m _ _ => hex0 m)
+    have hk3 : k ≤ 3 * k := by
+      rw [Nat.mul_comm]
+      exact Nat.le_mul_of_pos_right k (Nat.zero_lt_succ 2)
+    have hk3' : k + k ≤ 3 * k := by
+      rw [Nat.mul_comm]
+      exact Nat.le_mul_of_pos_right (k + k) (Nat.zero_lt_succ 2)
     have hb1 : m1 < i + 3 * k :=
-      Nat.lt_of_lt_of_le hm1lt (Nat.add_le_add_left (Nat.le_add_right k (k + k)) i)
+      Nat.lt_of_lt_of_le hm1lt (Nat.add_le_add_left hk3 i)
     obtain ⟨r1, vv1, d1, cell1, w1, _rd1, hlab1⟩ := hact1
     have hstep1 : CStep (M.code p_share) (M.decl p_share) h (state m1)
         (some (.act 0 r1 vv1 d1 cell1 w1 _rd1)) (state (m1 + 1)) := by
@@ -304,11 +310,12 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
       have hm2 : m1 + 1 ≤ m2 ∧ ActsAt label m2 0 := Nat.find_spec hex2
       have hm2le : m2 ≤ mb := Nat.find_min' hex2 ⟨hmbge, hactb⟩
       have hb2ge : i ≤ m2 := (hm1ge.trans (Nat.le_succ m1)).trans hm2.1
+      have hle2 : m1 + 1 + k ≤ i + 3 * k := by
+        calc m1 + 1 + k ≤ i + k + k := Nat.add_le_add_right (Nat.succ_le_of_lt hm1lt) k
+          _ = i + (k + k) := Nat.add_assoc i k k
+          _ ≤ i + 3 * k := Nat.add_le_add_left hk3' i
       have hb2lt : m2 < i + 3 * k :=
-        Nat.lt_of_le_of_lt hm2le
-          (Nat.lt_of_lt_of_le hmble
-            ((Nat.add_le_add_right (Nat.succ_le_of_lt hm1lt) k).trans
-              (Nat.add_le_add_left (Nat.le_add_right (k + k) k) i)))
+        Nat.lt_of_le_of_lt hm2le (Nat.lt_of_lt_of_le hmble hle2)
       have hpc_all : ∀ k1, m1 + 1 ≤ k1 → k1 ≤ m2 →
           ((state k1).ctl 0).pc = 1 ∨
             ∃ t, m1 + 1 ≤ t ∧ t < k1 ∧ label t = some (.env .crash) := by
