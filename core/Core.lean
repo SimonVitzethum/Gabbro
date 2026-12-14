@@ -358,6 +358,7 @@ public import Core.Trusted.Proofs.K3.M1.FamB4.PortableStepB
 public import Core.Trusted.Proofs.K3.M1.FamB4.PortableMainB
 public import Core.Trusted.Proofs.K3.M1.FamB4.LegsPortableB
 public import Core.Trusted.Proofs.K3.M1.FamB5.ProcFormsB
+public import Core.Trusted.Proofs.K3.M1.FamB5.DoneAppendF1B
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetCourseB
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetCourseEqB
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetLegB
