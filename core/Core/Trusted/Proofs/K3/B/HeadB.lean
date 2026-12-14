@@ -235,16 +235,16 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
     solve
+      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2⟩ := h1; cases heq2)
       | (cases h1)
-      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2, -, -⟩ := h1; cases heq2)
       | (obtain ⟨-, -, heq2, -, -, -⟩ := h1; cases heq2)
       | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2⟩ := h2; cases heq2)
       | (cases h2)
-      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2, -, -⟩ := h2; cases heq2)
       | (obtain ⟨-, -, heq2, -, -, -⟩ := h2; cases heq2)
@@ -262,16 +262,16 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
     solve
+      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2⟩ := h1; cases heq2)
       | (cases h1)
-      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2, -, -⟩ := h1; cases heq2)
       | (obtain ⟨-, -, heq2, -, -, -⟩ := h1; cases heq2)
       | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2⟩ := h2; cases heq2)
       | (cases h2)
-      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2, -, -⟩ := h2; cases heq2)
       | (obtain ⟨-, -, heq2, -, -, -⟩ := h2; cases heq2)
@@ -289,16 +289,16 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
     solve
+      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2⟩ := h1; cases heq2)
       | (cases h1)
-      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2, -, -⟩ := h1; cases heq2)
       | (obtain ⟨-, -, heq2, -, -, -⟩ := h1; cases heq2)
       | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2⟩ := h2; cases heq2)
       | (cases h2)
-      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2, -, -⟩ := h2; cases heq2)
       | (obtain ⟨-, -, heq2, -, -, -⟩ := h2; cases heq2)
@@ -322,16 +322,16 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
     solve
+      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2⟩ := h1; cases heq2)
       | (cases h1)
-      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2, -, -⟩ := h1; cases heq2)
       | (obtain ⟨-, -, heq2, -, -, -⟩ := h1; cases heq2)
       | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2⟩ := h2; cases heq2)
       | (cases h2)
-      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2, -, -⟩ := h2; cases heq2)
       | (obtain ⟨-, -, heq2, -, -, -⟩ := h2; cases heq2)
@@ -422,16 +422,16 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
     solve
+      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2⟩ := h1; cases heq2)
       | (cases h1)
-      | (obtain ⟨heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2, -⟩ := h1; cases heq2)
       | (obtain ⟨-, heq2, -, -⟩ := h1; cases heq2)
       | (obtain ⟨-, -, heq2, -, -, -⟩ := h1; cases heq2)
       | (obtain ⟨-, -, -, -, -, heq2, -, -, -⟩ := h1; cases heq2)
+      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2⟩ := h2; cases heq2)
       | (cases h2)
-      | (obtain ⟨heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2, -⟩ := h2; cases heq2)
       | (obtain ⟨-, heq2, -, -⟩ := h2; cases heq2)
       | (obtain ⟨-, -, heq2, -, -, -⟩ := h2; cases heq2)
