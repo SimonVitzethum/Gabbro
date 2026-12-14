@@ -68,12 +68,12 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     obtain ⟨husablek, hwritek, cellk, hcellk, hkindk, hpurpk, hsizek⟩ := hcapkey
     obtain ⟨hheldk, cellk2, hcellk2, hlivek, hgenk⟩ := husablek
     have hcellkk : cellk2 = cellk := Option.some.inj (hcellk2.symm.trans hcellk)
-    rw [hcellkk] at hcellk2 hkindk hpurpk hsizek hlivek hgenk
+    rw [hcellkk] at hcellk2 hlivek hgenk
     have hcapnonce := hu.capLive1.2.2.2.1 ⟨by omega, by omega⟩
     obtain ⟨husablen, hwriten, celln, hcelln, hkindn, hpurpn, hsizen⟩ := hcapnonce
     obtain ⟨hheldn, celln2, hcelln2, hliven, hgenn⟩ := husablen
     have hcellnn : celln2 = celln := Option.some.inj (hcelln2.symm.trans hcelln)
-    rw [hcellnn] at hcelln2 hkindn hpurpn hsizen hliven hgenn
+    rw [hcellnn] at hcelln2 hliven hgenn
     have hhlivekne : base ≠ ((u.ctl 0).cap 1).loc := by
       intro heq
       have hprem := hdisj ((u.ctl 0).cap 1).loc cellk hcellk (fun hs => by rw [hlivek] at hs; cases hs)
@@ -111,7 +111,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false)) (.tick 0 d rd), upd u.ctl 0 (((((u.ctl
         0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen
         + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
-        0).atJoin (elaborateText p_big))).ctlLab)), upd u.uarch 0 w,
+        0).atJoin (elaborateText p_big))).ctlLab))), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       refine pBigPhase_intro (q := 11) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · exact hpcnew.trans (by omega)
