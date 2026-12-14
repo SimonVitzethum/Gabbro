@@ -20,7 +20,7 @@ theorem ends_decl_random_cases : ∀ q, (Decl.ofText p_ends).random q =
   by_cases hq : q = 0
   · subst hq
     simp only [if_pos rfl]
-    exact pEnds_decl.2.2
+    exact pEnds_decl.2
   · simp only [if_neg hq]
     simp only [p_ends, decl_random_printTextOf pEnds_declPrintable pEnds_textOk pEnds_ne]
     simp only [pEndsD, List.foldl_cons, List.foldl_nil]
@@ -42,6 +42,9 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
   | nil =>
     have hinv0 := invEnds_init hE
     have hpc0 : ((M.init p_ends).ctl 0).pc = 2 := by
+      have h1 : (M.init p_ends).ctl 0 = Ctl.init (elaborateText p_ends) 0 := by
+        simp only [CodeModel.init, ends_code_eq hE, codeInit]
+      rw [h1]
       show (Ctl.init (elaborateText p_ends) 0).pc = 2
       simp only [Ctl.init, ends_entry_elab]
     refine ⟨hinv0, fun _ => rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -62,7 +65,8 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
       rcases hphase0 with ⟨-, -, -, hend0, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
         ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
         ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hend0, -⟩
-      · rw [hend0] at hend
+      · change (M.init p_ends).ref.ended 0 = true at hend
+        rw [hend0] at hend
         cases hend
       · exact absurd (hpc0.symm.trans hpc) (by omega)
       · exact absurd (hpc0.symm.trans hpc) (by omega)
@@ -71,8 +75,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
       · exact absurd (hpc0.symm.trans hpc) (by omega)
       · exact absurd (hpc0.symm.trans hpc) (by omega)
       · exact absurd (hpc0.symm.trans hpc) (by omega)
-      · rw [hend0] at hend
-        cases hend
+      · exact absurd (hpc0.symm.trans hpc) (by omega)
     · intro ch' hmem
       cases hmem
     · exact Nat.zero_le 1
@@ -95,7 +98,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
             A h0 := by
           simp only [withDraw, hrnd]
         rw [hwd] at hstep0
-        simp only [hrnd, Option.map_none]
+        simp only [CodeModel.decl, hrnd, Option.map_none]
         by_cases hbych : (A h0).byHardware
         · simp only [EndsSegInv, beforeHw_append_of_byHw_choice hnone hbych, hseg0]
           exact ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts, hpc6actsF, hpc6actsT, hpc2new,
@@ -399,7 +402,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                     have hrl : (Decl.ofText p_ends).random m'.qid = [] := by
                       rw [ends_decl_random_cases, if_neg hq]
                     exact hrw hrl
-                  refine ⟨h1, hmq, ?_⟩
+                  refine ⟨rfl, hmq, ?_⟩
                   rw [← hrw2, hmq, ends_decl_random_cases]
                   simp only [if_pos rfl]
               | _ =>
@@ -420,15 +423,15 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         obtain ⟨hA1, hmq, hws⟩ := hform
         have hrnd2 : (randomDraw (Decl.ofText p_ends) (A h0).1).map (fun r => r.2.2) =
             some [1, 1] := by
-          simp only [hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte, Option.map_some]
+          simp only [hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte, Option.map_some, List.cons_ne_nil]
         have hd1 : d < 2 := (hd [1, 1] hrnd2).1
         have hchEq : withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h0) (A h0) d =
             recvChoice (lastState (M.init p_ends) h0) c { m with payload := d } := by
           simp only [withDraw, hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte,
             recvChoice, hws]
         have hstep0 := hValid' h0 d hr hd
+        simp only [CodeModel.decl, hrnd, Option.map_some]
         rw [hchEq] at hstep0 ⊢
-        simp only [hrnd, Option.map_some]
         rcases hstep0 with hCStep | ⟨hve1, hve2⟩
         · cases hCStep with
           | env hfin hout =>
