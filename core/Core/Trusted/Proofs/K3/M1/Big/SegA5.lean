@@ -1,15 +1,10 @@
 module
-
 public import Core.Trusted.Proofs.K3.M1.Big.SegA4
 import Mathlib.Tactic.IntervalCases
-
 @[expose] public section
-
 namespace Gabbro.Core.Goal.M1
-
 open Gabbro.Core.Ref
 open Gabbro.Core.Goal
-
 /-- Act classification at program counter `6` of `p_big`: the add. -/
 theorem act_branch6 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d cell w : Nat} {rd : Bool}
