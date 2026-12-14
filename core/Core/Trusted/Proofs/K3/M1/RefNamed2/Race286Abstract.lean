@@ -69,26 +69,22 @@ theorem r286raceEvsB_length : r286raceEvsB.length = 10 := rfl
 
 /-- In a crash-free execution every event is in start `0`. -/
 theorem startOf_eq_zero_of_crashFree {evs : List Ev} {dom : Ctx → Nat}
-    (hfree : ∀ i e, evs[i]? = some e → e ≠ .crash) (i : Nat) :
+    (hfree : ∀ i e, evs[i]? = some e → e ≠ Ev.crash) (i : Nat) :
     (Execution.ofList evs dom).startOf i = 0 := by
-  have hev : ∀ k, (Execution.ofList evs dom).event k ≠ some .crash := by
+  have hev : ∀ k, (Execution.ofList evs dom).event k ≠ some Ev.crash := by
     intro k hk
+    have h1 : (Execution.ofList evs dom).event k = evs[k]? := rfl
+    rw [h1] at hk
     cases hke : evs[k]? with
-    | none => simp only [Execution.ofList, hke] at hk; cases hk
+    | none => rw [hke] at hk; cases hk
     | some e =>
-      have h1 : (Execution.ofList evs dom).event k = some e := hke
-      rw [h1] at hk
+      rw [hke] at hk
       exact hfree k e hke (Option.some.inj hk)
-  show ((List.range (Execution.ofList evs dom).size).filter
-    (fun k => decide ((Execution.ofList evs dom).event k = some .crash ∧
-      (Execution.ofList evs dom).Hb k i))).length = 0
-  rw [List.filter_eq_nil_iff]
-  · simp only [List.length_nil]
-  · intro k _
-    rw [decide_eq_false_iff_not]
-    exact fun h => hev k h.1
+  simp only [Execution.startOf, decide_eq_false_iff_not, List.filter_eq_nil_iff,
+    List.length_eq_zero, not_and]
+  exact fun k _ => hev k
 
-theorem r286raceA_crashFree : ∀ i e, r286raceEvsA[i]? = some e → e ≠ .crash := by
+theorem r286raceA_crashFree : ∀ i e, r286raceEvsA[i]? = some e → e ≠ Ev.crash := by
   intro i e hi
   by_cases hlt : i < 12
   · interval_cases i <;> simp only [r286raceEvsA, List.getElem?_cons_succ,
@@ -100,7 +96,7 @@ theorem r286raceA_crashFree : ∀ i e, r286raceEvsA[i]? = some e → e ≠ .cras
     rw [hnone] at hi
     cases hi
 
-theorem r286raceB_crashFree : ∀ i e, r286raceEvsB[i]? = some e → e ≠ .crash := by
+theorem r286raceB_crashFree : ∀ i e, r286raceEvsB[i]? = some e → e ≠ Ev.crash := by
   intro i e hi
   by_cases hlt : i < 10
   · interval_cases i <;> simp only [r286raceEvsB, List.getElem?_cons_succ,
@@ -112,6 +108,10 @@ theorem r286raceB_crashFree : ∀ i e, r286raceEvsB[i]? = some e → e ≠ .cras
     rw [hnone] at hi
     cases hi
 
+theorem r286raceA_event (i : Nat) : r286raceXA.event i = r286raceEvsA[i]? := rfl
+
+theorem r286raceB_event (i : Nat) : r286raceXB.event i = r286raceEvsB[i]? := rfl
+
 theorem r286raceA_startOf (i : Nat) : r286raceXA.startOf i = 0 :=
   startOf_eq_zero_of_crashFree r286raceA_crashFree i
 
@@ -122,11 +122,12 @@ theorem r286raceB_startOf (i : Nat) : r286raceXB.startOf i = 0 :=
 theorem r286raceA_not_input (i : Nat) : ¬ r286raceXA.InputAt r286raceOutside i := by
   by_cases hlt : i < 12
   · interval_cases i <;>
-      simp only [Execution.InputAt, r286raceXA, r286raceOutside, Execution.ofList,
+      simp only [Execution.InputAt, r286raceA_event, r286raceOutside,
         r286raceEvsA, r286raceLoad, r286raceStore, r286raceSend, r286raceH,
         List.getElem?_cons_succ, List.getElem?_cons_zero, Ev.GivesTo, Ev.ReadsFrom,
-        r286raceA_startOf, reduceCtorEq, not_false_eq_true, and_true, and_false,
-        false_and, or_false, false_or, exists_false, not_exists, not_and]
+        r286raceA_startOf, reduceCtorEq, not_false_eq_true, Bool.false_eq_true,
+        lt_irrefl, and_true, and_false, false_and, or_false, false_or, exists_false,
+        not_exists, not_and]
   · have hnone : r286raceXA.event i = none :=
       List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
     simp only [Execution.InputAt, hnone, reduceCtorEq, not_false_eq_true, not_exists,
@@ -136,11 +137,12 @@ theorem r286raceA_not_input (i : Nat) : ¬ r286raceXA.InputAt r286raceOutside i 
 theorem r286raceB_not_input (i : Nat) : ¬ r286raceXB.InputAt r286raceOutside i := by
   by_cases hlt : i < 10
   · interval_cases i <;>
-      simp only [Execution.InputAt, r286raceXB, r286raceOutside, Execution.ofList,
+      simp only [Execution.InputAt, r286raceB_event, r286raceOutside,
         r286raceEvsB, r286raceLoad, r286raceStore, r286raceSend, r286raceH,
         List.getElem?_cons_succ, List.getElem?_cons_zero, Ev.GivesTo, Ev.ReadsFrom,
-        r286raceB_startOf, reduceCtorEq, not_false_eq_true, and_true, and_false,
-        false_and, or_false, false_or, exists_false, not_exists, not_and]
+        r286raceB_startOf, reduceCtorEq, not_false_eq_true, Bool.false_eq_true,
+        lt_irrefl, and_true, and_false, false_and, or_false, false_or, exists_false,
+        not_exists, not_and]
   · have hnone : r286raceXB.event i = none :=
       List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
     simp only [Execution.InputAt, hnone, reduceCtorEq, not_false_eq_true, not_exists,
