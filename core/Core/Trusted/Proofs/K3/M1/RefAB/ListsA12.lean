@@ -404,8 +404,8 @@ theorem probeP28 : ∀ ch ts, DeclLine.protocol ch ts ∈ r28D →
   refine ⟨?_, ?_⟩
   · omega
   · intro t ht
-    simp_all only [domain_eq_nat, List.mem_singleton, List.mem_cons,
-      List.not_mem_nil, or_false]
+    simp only [List.mem_singleton] at ht
+    subst ht
     omega
 
 end Gabbro.Core.Goal.M1.RefAB
