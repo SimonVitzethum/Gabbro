@@ -60,13 +60,13 @@ theorem bypassAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl 
         exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, hl, hp⟩)))
       · cases he
         rw [h2]
-        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m', rfl, by rw [hlab]; exact hl, hpay⟩)))
+        exact Or.inr (Or.inr (Or.inr (Or.inl ⟨m', rfl, by rw [hlab, hqid]; exact hl, hpay⟩)))
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩)))))
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv⟩)))))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv⟩))))))
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
@@ -117,7 +117,7 @@ theorem transientB_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lb
     · subst rins
       cases hsil with
       | jump k =>
-        refine TransientB.silent lab hinstr htrans hpass (Silent.jump k) (ih ?_)
+        refine TransientB.silent lab hinstr htrans hpass (Silent.jump _) (ih ?_)
         intro r
         exact hreg r
   | @emit done fw n t t' ins e w w' ds sc lab hinstr htrans hpass hnc hem hrf hrfvis htail ih =>
@@ -127,7 +127,7 @@ theorem transientB_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lb
       cases hem with
       | send q0 p0 lb ch0 rel auth ai hA =>
         have hai : ai = none := hA
-        refine TransientB.emit lab hinstr htrans hpass hnc (Emits.send (auth := none) (ai := none) rfl)
+        refine TransientB.emit lab hinstr htrans hpass hnc (Emits.send 0 0 lbl ch false none none rfl)
           hrf hrfvis (ih ?_)
         intro r
         show t.next.reg r = 0
@@ -198,8 +198,17 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
           simp only [TCtl.atJoin, hctl, List.filter_nil]
         cases hs with
         | jump k =>
-          refine Thread.silent dm w hown hins (Silent.jump k)
-            ((domainAt_recvMap hφ x).mpr hdm) (ih ?_)
+          have hni : nextIndex (recvMap φ x) (evs.map fun p => (p.1, φ p.1 p.2)) =
+              nextIndex x evs := by
+            cases evs with
+            | nil => rfl
+            | cons a evs => rfl
+          have hdm' : (recvMap φ x).DomainAt c (nextIndex (recvMap φ x)
+              (evs.map fun p => (p.1, φ p.1 p.2))) dm := by
+            rw [hni]
+            exact (domainAt_recvMap hφ x).mpr hdm
+          refine Thread.silent dm w hown hins (Silent.jump _)
+            hdm' (ih ?_)
           refine ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl',
             Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rins, rfl, rfl⟩)))⟩
     · rw [h0] at hown
@@ -225,18 +234,19 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
         cases hem with
         | send q0 p0 lb ch0 rel auth ai hA =>
           have hai : ai = none := hA
-          have hfix : φ i (.send c ⟨(t.atJoin C.joinAt).reg q0,
-              joinLabel (joinLabel (joinLabel lb (t.atJoin C.joinAt).lab q0)
-                (if rel && (t.atJoin C.joinAt).rel p0 then 0 else (t.atJoin C.joinAt).lab p0))
-                (t.atJoin C.joinAt).ctlLab, (t.atJoin C.joinAt).reg p0⟩ ch0 (rel &&
-              (t.atJoin C.joinAt).rel p0) ai) =
-              .send c ⟨(t.atJoin C.joinAt).reg q0, joinLabel (joinLabel (joinLabel lb
-                (t.atJoin C.joinAt).lab q0) (if rel && (t.atJoin C.joinAt).rel p0 then 0 else
-                (t.atJoin C.joinAt).lab p0)) (t.atJoin C.joinAt).ctlLab,
-                (t.atJoin C.joinAt).reg p0⟩ ch0 (rel && (t.atJoin C.joinAt).rel p0) ai :=
+          have hfix : φ i (.send c ⟨(t.atJoin C.joinAt).reg 0,
+              joinLabel (joinLabel (joinLabel lbl (t.atJoin C.joinAt).lab 0)
+                (if false && (t.atJoin C.joinAt).rel 0 then 0 else (t.atJoin C.joinAt).lab 0))
+                (t.atJoin C.joinAt).ctlLab, (t.atJoin C.joinAt).reg 0⟩ ch
+              (false && (t.atJoin C.joinAt).rel 0) none) =
+              .send c ⟨(t.atJoin C.joinAt).reg 0, joinLabel (joinLabel (joinLabel lbl
+                (t.atJoin C.joinAt).lab 0) (if false && (t.atJoin C.joinAt).rel 0 then 0 else
+                (t.atJoin C.joinAt).lab 0)) (t.atJoin C.joinAt).ctlLab,
+                (t.atJoin C.joinAt).reg 0⟩ ch (false && (t.atJoin C.joinAt).rel 0) none :=
             recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)
+          rw [hai]
           simp only [List.map_cons, hfix]
-          refine Thread.emit dm w hown hins (Emits.send (auth := none) (ai := none) rfl)
+          refine Thread.emit dm w hown hins (Emits.send 0 0 lbl ch false none none rfl)
             ((domainAt_recvMap hφ x).mpr hdm) (ih ?_)
           refine ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl',
             Or.inr (Or.inl ⟨_, rfl, rins, rfl, hpc1⟩)⟩
@@ -262,8 +272,8 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
       have hsucc : f1BInv head lbl ch { t with owed := some { qd with ticked := true } } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inr (Or.inr (Or.inl ⟨_, rfl, hins, rfl, hpc⟩))⟩
-      have hu' : (recvMap φ x).uarchAt i pd.cell = pd.w := by
-        rw [uarchAt_recvMap hφ x i pd.cell]
+      have hu' : (recvMap φ x).uarchAt i qd.cell = qd.w := by
+        rw [uarchAt_recvMap hφ x i qd.cell]
         exact hu
       have hfix : φ i (.tick c (hw.dur qd.ins qd.w qd.view) qd.ins.readsArrival) =
           .tick c (hw.dur qd.ins qd.w qd.view) qd.ins.readsArrival :=
@@ -279,8 +289,8 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
       have hsucc : f1BInv head lbl ch { t with owed := some { qd with ticked := true } } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))⟩
-      have hu' : (recvMap φ x).uarchAt i pd.cell = pd.w := by
-        rw [uarchAt_recvMap hφ x i pd.cell]
+      have hu' : (recvMap φ x).uarchAt i qd.cell = qd.w := by
+        rw [uarchAt_recvMap hφ x i qd.cell]
         exact hu
       have hfix : φ i (.tick c (hw.dur qd.ins qd.w qd.view) qd.ins.readsArrival) =
           .tick c (hw.dur qd.ins qd.w qd.view) qd.ins.readsArrival :=
@@ -307,11 +317,11 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
       have hsucc : f1BInv head lbl ch { t with owed := none } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inl ⟨rfl, Or.inr hpc⟩⟩
-      have hfix : φ i (.touch c pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) =
-          .touch c pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch) :=
+      have hfix : φ i (.touch c qd.cell (hw.touch (x.uarchAt i qd.cell) qd.ins qd.touch)) =
+          .touch c qd.cell (hw.touch (x.uarchAt i qd.cell) qd.ins qd.touch) :=
         recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)
-      have hu' : (recvMap φ x).uarchAt i pd.cell = x.uarchAt i pd.cell :=
-        uarchAt_recvMap hφ x i pd.cell
+      have hu' : (recvMap φ x).uarchAt i qd.cell = x.uarchAt i qd.cell :=
+        uarchAt_recvMap hφ x i qd.cell
       simp only [List.map_cons, hfix, ← hu']
       refine Thread.touch hown htk (ih hsucc)
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
@@ -323,11 +333,11 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
       have hsucc : f1BInv head lbl ch { t with owed := none } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inl ⟨rfl, Or.inl hpc⟩⟩
-      have hfix : φ i (.touch c pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch)) =
-          .touch c pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins pd.touch) :=
+      have hfix : φ i (.touch c qd.cell (hw.touch (x.uarchAt i qd.cell) qd.ins qd.touch)) =
+          .touch c qd.cell (hw.touch (x.uarchAt i qd.cell) qd.ins qd.touch) :=
         recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)
-      have hu' : (recvMap φ x).uarchAt i pd.cell = x.uarchAt i pd.cell :=
-        uarchAt_recvMap hφ x i pd.cell
+      have hu' : (recvMap φ x).uarchAt i qd.cell = x.uarchAt i qd.cell :=
+        uarchAt_recvMap hφ x i qd.cell
       simp only [List.map_cons, hfix, ← hu']
       refine Thread.touch hown htk (ih hsucc)
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
