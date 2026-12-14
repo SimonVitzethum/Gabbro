@@ -220,9 +220,11 @@ theorem r286raceB10_reg1 {M : CodeModel} :
 theorem r286raceA5_started1 {M : CodeModel} :
     (r286raceA5 (M := M)).ref.started 1 = true := by
   simp only [r286raceA5, r286raceA4, r286raceA3, r286raceA2, r286raceA1, r286raceA0,
-    r286raceSucc, r286raceSpawnStep, r286raceConstCtl, r286raceLoadCtl, applyOpt,
+    r286raceSucc, r286raceSpawnStep, r286raceConstCtl, r286raceLoadCtl, r286raceLoadStep,
+    applyOpt,
     Step.apply, State.charge, Ctl.atJoin, Ctl.next, Ctl.set, Ctl.branched, upd,
-    ↓reduceIte, CodeModel.init, codeInit, Ctl.init, State.empty, joinLabel, cellLabel]
+    ↓reduceIte, CodeModel.init, codeInit, Ctl.init, State.empty, joinLabel, cellLabel,
+    show ¬ ((0 : Nat) = 1) by omega, show ((1 : Nat) % 2 ^ 64 = 1) by rfl]
 
 /-- Probe: the address of the first load of trace A is `0`. -/
 theorem r286raceA1_addr {M : CodeModel} :
