@@ -331,5 +331,6 @@ public import Core.Trusted.Proofs.K3.A.PortableA
 public import Core.Trusted.Proofs.K3.A.ReplayA
 public import Core.Trusted.Proofs.K3.A.SecureA
 public import Core.Trusted.Proofs.K3.A.ProbA
+public import Core.Trusted.Proofs.K3.A.ProbSecureA
 
 #check_core
