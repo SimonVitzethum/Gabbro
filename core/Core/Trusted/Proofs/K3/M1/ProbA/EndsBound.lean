@@ -1,0 +1,301 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.ProbA.EndsRecvs
+public import Core.Trusted.Proofs.K3.M1.ProbA.EndsBoundStep
+public import Core.Trusted.Proofs.K3.M1.ProbA.EndsBoundDraw
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1
+
+open Gabbro.Core.Ref
+
+/-!
+  The ending bound of `p_ends` over machine A: the expectation of not ending
+  within `100` steps is at most the phase bound, by induction on the remaining
+  steps, and the declared bound `1/2` at the start state.
+-/
+
+
+open Classical in
+/-- The expectation of not ending within `100` steps at `p_ends` is at most
+    the bound along the history, for every valid adversary that answers each
+    ask at most once. -/
+theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
+    (hf : hw.faults = false) (hc : hw.cpuFaults = false) {A : Adversary}
+    (hValid : A.Valid (M.code p_ends) (M.decl p_ends) hw (M.init p_ends))
+    (hOnce : A.OncePerAsk (M.decl p_ends) (M.init p_ends)) :
+    ∀ (k : Nat) (h : List Choice), Reached (M.decl p_ends) (M.init p_ends) A h →
+      expOf (M.decl p_ends) (M.init p_ends) A
+        (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
+          (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k h ≤
+        endsBh hw (M.init p_ends) h := by
+  have hValid' : A.Valid (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends) := by
+    rw [ends_code_eq hE] at hValid
+    exact hValid
+  intro k
+  induction k with
+  | zero =>
+    intro h hr
+    have hseg := ends_segInv hE hf hc hValid hOnce hr
+    show (if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends) 0
+        100 (beforeHw h) then (1 : ℚ) else 0) ≤ endsBh hw (M.init p_ends) h
+    by_cases hby : ∃ ch ∈ h, ch.byHardware
+    · simp only [endsBh, if_pos hby]
+    · have hnone : ∀ ch ∈ h, ¬ ch.byHardware := fun ch hch hchby => hby ⟨ch, hch, hchby⟩
+      have hseg0 : beforeHw h = h := beforeHw_eq_of_none hnone
+      simp only [endsBh, if_neg hby]
+      rw [hseg0] at hseg
+      exact endsB_ind_le hf hc hseg
+  | succ k ih =>
+    intro h hr
+    have hsegAll := ends_segInv hE hf hc hValid hOnce hr
+    obtain ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts, hpc6actsF, hpc6actsT, hpc2new,
+      hendMem, hnoPre, hasksLe, hrecvsLe⟩ := hsegAll
+    by_cases hby : ∃ ch ∈ h, ch.byHardware
+    · -- already past a hardware choice: the bound is the segment indicator
+      have hBhEq : ∀ ch : Choice, endsBh hw (M.init p_ends) (h ++ [ch]) =
+          (if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends) 0
+            100 (beforeHw h) then (1 : ℚ) else 0) := by
+        intro ch
+        obtain ⟨ch0, hch0mem, hch0by⟩ := hby
+        simp only [endsBh, if_pos (show ∃ ch ∈ h ++ [ch], ch.byHardware from
+          ⟨ch0, List.mem_append_left _ hch0mem, hch0by⟩), beforeHw_append_of_byHw_mem hby]
+      have hBh0 : endsBh hw (M.init p_ends) h =
+          (if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends) 0
+            100 (beforeHw h) then (1 : ℚ) else 0) := by
+        simp only [endsBh, if_pos hby]
+      rw [hBh0]
+      cases hrnd : randomDraw (Decl.ofText p_ends) (A h).1 with
+      | none =>
+        have hrnext : Reached (M.decl p_ends) (M.init p_ends) A (h ++ [A h]) := by
+          have hd0 : Drawable ((randomDraw (M.decl p_ends) (A h).1).map (fun r => r.2.2)) 0 := by
+            intro ws hw'
+            simp only [CodeModel.decl, hrnd, Option.map_none] at hw'
+            cases hw'
+          have hst := ReachedG.step (rnd := fun _ ch =>
+            (randomDraw (M.decl p_ends) ch.1).map (fun r => r.2.2))
+            (fill := fun hh ch d => withDraw (M.decl p_ends) (lastState (M.init p_ends) hh) ch d)
+            (A := A) 0 hd0 hr
+          simp only [CodeModel.decl, hrnd, Option.map_none] at hst
+          exact hst
+        have hexp : expOf (M.decl p_ends) (M.init p_ends) A
+            (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
+              (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) (k + 1) h =
+            expOf (M.decl p_ends) (M.init p_ends) A
+              (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
+                (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k (h ++ [A h]) := by
+          simp only [expOf, expOfG, CodeModel.decl, hrnd, Option.map_none]
+        rw [hexp]
+        exact le_trans (ih _ hrnext) (le_of_eq (hBhEq (A h)))
+      | some x =>
+        obtain ⟨c, m, ws⟩ := x
+        have hform : (A h).1 = some (.env (.recv c m)) ∧ m.qid = 0 ∧ ws = [1, 1] := by
+          cases h1 : (A h).1 with
+          | none =>
+            rw [h1] at hrnd
+            cases hrnd
+          | some ev =>
+            cases ev with
+            | env r =>
+              cases r with
+              | recv c' m' =>
+                simp only [h1, randomDraw] at hrnd
+                by_cases hrw : (Decl.ofText p_ends).random m'.qid = []
+                · rw [if_pos hrw] at hrnd
+                  cases hrnd
+                · rw [if_neg hrw] at hrnd
+                  simp only [Option.some.injEq, Prod.mk.injEq] at hrnd
+                  obtain ⟨rfl, rfl, hrw2⟩ := hrnd
+                  have hmq : m'.qid = 0 := by
+                    by_contra hq
+                    have hrl : (Decl.ofText p_ends).random m'.qid = [] := by
+                      rw [ends_decl_random_cases, if_neg hq]
+                    exact hrw hrl
+                  refine ⟨rfl, hmq, ?_⟩
+                  rw [← hrw2, hmq, ends_decl_random_cases]
+                  simp only [if_true]
+              | _ =>
+                simp only [h1, randomDraw] at hrnd
+                cases hrnd
+            | act c' r vv d' cell w rd =>
+              simp only [h1, randomDraw] at hrnd
+              cases hrnd
+            | spec c' pc n cell w sc ds =>
+              simp only [h1, randomDraw] at hrnd
+              cases hrnd
+            | noise cell w =>
+              simp only [h1, randomDraw] at hrnd
+              cases hrnd
+            | glitch c' pc r' v cap =>
+              simp only [h1, randomDraw] at hrnd
+              cases hrnd
+        obtain ⟨hA1, hmq, hws⟩ := hform
+        have hrndMap : (randomDraw (Decl.ofText p_ends) (A h).1).map (fun r => r.2.2) =
+            some [1, 1] := by
+          simp only [hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte, Option.map_some,
+            show ¬(([1, 1] : List Nat) = []) from List.cons_ne_nil 1 [1]]
+        have hexp : expOf (M.decl p_ends) (M.init p_ends) A
+            (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
+              (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) (k + 1) h =
+            ((List.range [1, 1].length).map fun d =>
+              (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+                expOf (M.decl p_ends) (M.init p_ends) A
+                  (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
+                    (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k
+                  (h ++ [withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) d])).sum := by
+          simp only [expOf, expOfG, CodeModel.decl, hrndMap, hws]
+          rfl
+        rw [hexp]
+        have hterm : ∀ d ∈ List.range [1, 1].length,
+            (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+              expOf (M.decl p_ends) (M.init p_ends) A
+                (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
+                  (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k
+                (h ++ [withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) d]) ≤
+            (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+              (if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends)
+                0 100 (beforeHw h) then (1 : ℚ) else 0) := by
+          intro d hdmem
+          have hdlt : d < 2 := List.mem_range.mp hdmem
+          have hd_d : Drawable ((randomDraw (M.decl p_ends) (A h).1).map (fun r => r.2.2)) d := by
+            intro ws' hw'
+            simp only [hrndMap, Option.some.injEq] at hw'
+            subst hw'
+            interval_cases d <;> exact ⟨by omega, Nat.zero_lt_one⟩
+          have hrnext : Reached (M.decl p_ends) (M.init p_ends) A
+              (h ++ [withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) d]) := by
+            have hst := ReachedG.step (rnd := fun _ ch =>
+              (randomDraw (M.decl p_ends) ch.1).map (fun r => r.2.2))
+              (fill := fun hh ch d => withDraw (M.decl p_ends) (lastState (M.init p_ends) hh) ch d)
+              (A := A) d hd_d hr
+            simp only [CodeModel.decl, hrndMap] at hst
+            exact hst
+          exact mul_le_mul_of_nonneg_left (le_trans (ih _ hrnext) (le_of_eq (hBhEq _)))
+            (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
+        calc ((List.range [1, 1].length).map fun d =>
+                (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+                  expOf (M.decl p_ends) (M.init p_ends) A
+                    (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
+                      (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k
+                    (h ++ [withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) d])).sum
+            ≤ ((List.range [1, 1].length).map fun d =>
+                (([1, 1].getD d 0 : ℚ) / ([1, 1].sum : ℚ)) *
+                  (if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
+                    (M.init p_ends) 0 100 (beforeHw h) then (1 : ℚ) else 0)).sum :=
+              sum_le_sum_rat _ hterm
+          _ = (if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
+                (M.init p_ends) 0 100 (beforeHw h) then (1 : ℚ) else 0) := by
+              rw [sum_map_mul_const, sum_draw_coeff]
+              norm_num
+    · -- no hardware choice yet: the phase bound
+      have hnone : ∀ ch ∈ h, ¬ ch.byHardware := fun ch hch hchby => hby ⟨ch, hch, hchby⟩
+      have hseg0 : beforeHw h = h := beforeHw_eq_of_none hnone
+      rw [hseg0] at hinv0 hpc2acts hpc3acts hpc4acts hpc5acts hpc6actsF hpc6actsT hpc2new hendMem hnoPre hasksLe hrecvsLe
+      have hinv0' : InvEnds (lastState (M.init p_ends) h) := hinv0
+      have hBh0 : endsBh hw (M.init p_ends) h = endsB (lastState (M.init p_ends) h) := by
+        simp only [endsBh, if_neg hby, hseg0]
+      rw [hBh0]
+      cases hrnd : randomDraw (Decl.ofText p_ends) (A h).1 with
+      | none =>
+        have hstep0 := hValid' h d hr hd
+        have hwd : withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h) (A h) d = A h := by
+          simp only [withDraw, hrnd]
+        rw [hwd] at hstep0
+        have hexp : expOf (M.decl p_ends) (M.init p_ends) A
+            (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
+              (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) (k + 1) h =
+            expOf (M.decl p_ends) (M.init p_ends) A
+              (fun hh => if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw
+                (M.init p_ends) 0 100 (beforeHw hh) then (1 : ℚ) else 0) k (h ++ [A h]) := by
+          simp only [expOf, expOfG, CodeModel.decl, hrnd, Option.map_none]
+        rw [hexp]
+        have hrnext : Reached (M.decl p_ends) (M.init p_ends) A (h ++ [A h]) := by
+          have hd0 : Drawable ((randomDraw (M.decl p_ends) (A h).1).map (fun r => r.2.2)) 0 := by
+            intro ws hw'
+            simp only [CodeModel.decl, hrnd, Option.map_none] at hw'
+            cases hw'
+          have hst := ReachedG.step (rnd := fun _ ch =>
+            (randomDraw (M.decl p_ends) ch.1).map (fun r => r.2.2))
+            (fill := fun hh ch d => withDraw (M.decl p_ends) (lastState (M.init p_ends) hh) ch d)
+            (A := A) 0 hd0 hr
+          simp only [CodeModel.decl, hrnd, Option.map_none] at hst
+          exact hst
+        by_cases hbych : (A h).byHardware
+        · have hBhNext : endsBh hw (M.init p_ends) (h ++ [A h]) =
+              (if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw (M.init p_ends)
+                0 100 h then (1 : ℚ) else 0) := by
+            have hmem : ∃ ch ∈ h ++ [A h], ch.byHardware :=
+              ⟨A h, List.mem_append_right _ (List.mem_singleton_self _), hbych⟩
+            simp only [endsBh, if_pos hmem, beforeHw_append_of_byHw_choice hnone hbych, hseg0]
+          refine le_trans (ih _ hrnext) ?_
+          rw [hBhNext]
+          have hsegH : EndsSegInv (M.init p_ends) h := ⟨hinv0, hpc2acts, hpc3acts, hpc4acts,
+            hpc5acts, hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩
+          have hle := endsB_ind_le hf hc hsegH
+          rwa [hseg0] at hle
+        · have hBhNext : endsBh hw (M.init p_ends) (h ++ [A h]) =
+              endsB (lastState (M.init p_ends) (h ++ [A h])) := by
+            have hnot : ¬ ∃ ch ∈ h ++ [A h], ch.byHardware := by
+              intro hcon
+              obtain ⟨ch', hmem, hchby⟩ := hcon
+              rcases List.mem_append.mp hmem with hmem | hmem
+              · exact hnone ch' hmem hchby
+              · simp only [List.mem_singleton] at hmem
+                subst hmem
+                exact hbych hchby
+            simp only [endsBh, if_neg hnot, beforeHw_append_of_none hnone hbych, hseg0]
+          refine le_trans (ih _ hrnext) ?_
+          rw [hBhNext]
+          have hlast : lastState (M.init p_ends) (h ++ [A h]) = (A h).2 := by
+            simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
+              Option.map_some, Option.getD_some]
+          rw [hlast]
+          exact endsB_le_of_step_nondraw hf hc hinv0 (fun hpc => (hpc2new hpc).1) hstep0 hrnd hbych
+        obtain ⟨c, m, ws⟩ := x
+        have hform : (A h).1 = some (.env (.recv c m)) ∧ m.qid = 0 ∧ ws = [1, 1] := by
+          cases h1 : (A h).1 with
+          | none =>
+            rw [h1] at hrnd
+            cases hrnd
+          | some ev =>
+            cases ev with
+            | env r =>
+              cases r with
+              | recv c' m' =>
+                simp only [h1, randomDraw] at hrnd
+                by_cases hrw : (Decl.ofText p_ends).random m'.qid = []
+                · rw [if_pos hrw] at hrnd
+                  cases hrnd
+                · rw [if_neg hrw] at hrnd
+                  simp only [Option.some.injEq, Prod.mk.injEq] at hrnd
+                  obtain ⟨rfl, rfl, hrw2⟩ := hrnd
+                  have hmq : m'.qid = 0 := by
+                    by_contra hq
+                    have hrl : (Decl.ofText p_ends).random m'.qid = [] := by
+                      rw [ends_decl_random_cases, if_neg hq]
+                    exact hrw hrl
+                  refine ⟨rfl, hmq, ?_⟩
+                  rw [← hrw2, hmq, ends_decl_random_cases]
+                  simp only [if_true]
+              | _ =>
+                simp only [h1, randomDraw] at hrnd
+                cases hrnd
+            | act c' r vv d' cell w rd =>
+              simp only [h1, randomDraw] at hrnd
+              cases hrnd
+            | spec c' pc n cell w sc ds =>
+              simp only [h1, randomDraw] at hrnd
+              cases hrnd
+            | noise cell w =>
+              simp only [h1, randomDraw] at hrnd
+              cases hrnd
+            | glitch c' pc r' v cap =>
+              simp only [h1, randomDraw] at hrnd
+              cases hrnd
+        obtain ⟨hA1, hmq, hws⟩ := hform
+        have hrndM : randomDraw (M.decl p_ends) (A h).1 = some (c, m, [1, 1]) := by
+          rw [← hws]
+          exact hrnd
+        exact ends_expOf_le_draw hE hf hc hValid hOnce ih hr hby hA1 hmq hrndM
+end Gabbro.Core.Goal.M1

@@ -219,4 +219,14 @@ theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fal
   · rw [if_neg hW]
     exact endsB_nonneg
 
+
+open Classical in
+/-- The bound along a history: after a hardware choice it is the indicator of
+    not having ended in the segment, before it the phase bound. -/
+def endsBh (hw : Hw) (u0 : CSys) (h : List Choice) : ℚ :=
+  if ∃ ch ∈ h, ch.byHardware then
+    (if StepsWithoutEnd (elaborateText p_ends) (Decl.ofText p_ends) hw u0 0 100 (beforeHw h)
+      then 1 else 0)
+  else endsB (lastState u0 (beforeHw h))
+
 end Gabbro.Core.Goal.M1
