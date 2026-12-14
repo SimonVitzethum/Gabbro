@@ -81,8 +81,8 @@ theorem r286race_h54 : ∀ s ∈ r286raceS, declareLine (joinWords (printStmt s)
 theorem r286race_decls : DeclsWellFormed r286race := by
   refine declsWellFormed_printTextOf (ds := r286raceD) (ss := r286raceS)
     r286race_declPrintable r286race_textOk r286race_ne
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r286race_h54 <;>
+    ?_     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r286race_h54 <;>
     ((repeat intro) <;> simp_all only [r286raceD, r286raceS, List.mem_cons, List.not_mem_nil,
       or_false, false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq,
       DeclLine.deviceBase.injEq, DeclLine.entry.injEq, DeclLine.share.injEq,
@@ -121,13 +121,13 @@ theorem r286race_wellFormed : WellFormedText r286race := by
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [Stmt.send.injEq, reduceCtorEq, or_false] at h
     · rcases hst with h | ⟨r, h⟩ <;>
-        simp only [Stmt.stop.injEq, reduceCtorEq, or_false] at h
+        simp only [reduceCtorEq, or_false] at h
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [Stmt.load.injEq, reduceCtorEq, or_false] at h
     · rcases hst with h | ⟨r, h⟩ <;>
         simp only [Stmt.send.injEq, reduceCtorEq, or_false] at h
     · rcases hst with h | ⟨r, h⟩ <;>
-        simp only [Stmt.stop.injEq, reduceCtorEq, or_false] at h
+        simp only [reduceCtorEq, or_false] at h
   · intro c l hl
     simp only [r286raceD, List.mem_cons, List.not_mem_nil, or_false] at hl
     rcases hl with h <;> simp only [DeclLine.entry.injEq, reduceCtorEq] at h
