@@ -243,8 +243,9 @@ inductive Exec (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (C
         (l.lab b)) l.ctlLab)).next
   | crypto (key : Reg) (nonce : Option Reg) (purpose : Nat) (algo : Option Reg) :
       Exec hw s c l d tl (.crypto key nonce purpose algo)
-        (some (.crypto c (l.cap key) (nonce.map l.reg) purpose (authMsg s c l algo) d)) l.next
-  | wrap (key : Reg) (dest : Reg) : Exec hw s c l d tl (.wrap key dest) (some (.wrap c (l.cap key) (l.reg dest))) l.next
+        (some (.crypto c (l.cap key) (nonce.map fun n => (l.cap n).loc) purpose (authMsg s c l algo) d)) l.next
+  | wrap (key : Reg) (dest : Reg) :
+      Exec hw s c l d tl (.wrap key dest) (some (.wrap c (l.cap key) (l.cap dest).loc)) l.next
   | lock (lk : Nat) (rank : Nat) : s.locks lk = none → s.ticket c lk = some (s.serving lk) →
       Exec hw s c l d tl (.lock lk rank) (some (.lockAcquire c lk rank)) l.next
   | lockWait (lk : Nat) (rank : Nat) : s.ticket c lk = none → Exec hw s c l d tl (.lock lk rank) (some (.lockWait c lk))
@@ -408,11 +409,8 @@ def touchAddr (l : Ctl) : Instr → Nat
   | .swap _ k off .. => l.addr k off
   | _ => 0
 
-/-- What an instruction reaches besides its memory access: the bases of the cells it names by handle register, the
-addresses it reads or writes from a number
-    register (a nonce, the destination of a wrap) and the entries of the runtime's bookkeeping it reaches by number (an
-    index into the held handles, a question, a
-    context): their lines are what it touches. -/
+/-- What an instruction reaches besides its access: the bases of cells named by handle register (a nonce cell and a
+wrap destination included) and bookkeeping entries by number: their lines are what it touches. -/
 def cellBases (l : Ctl) : Instr → List Nat
   | .free k | .quarantine k | .revoke k | .erase k | .persist k => [(l.cap k).loc]
   | .protect k => [(l.cap k).loc]
@@ -420,8 +418,8 @@ def cellBases (l : Ctl) : Instr → List Nat
   | .pick _ i => [l.reg i]
   | .load _ k .. | .store k .. | .swap _ k .. => [(l.cap k).loc]
   | .ctEq _ a b => [(l.cap a).loc, (l.cap b).loc]
-  | .crypto key nonce _ _ => (l.cap key).loc :: nonce.toList.map l.reg
-  | .wrap key dest => [(l.cap key).loc, l.reg dest]
+  | .crypto key nonce _ _ => (l.cap key).loc :: nonce.toList.map fun n => (l.cap n).loc
+  | .wrap key dest => [(l.cap key).loc, (l.cap dest).loc]
   | .mac _ key _ _ => [(l.cap key).loc]
   | .ask q | .take _ q => [l.reg q]
   | .spawn c _ | .join c | .preempt c => [l.reg c]

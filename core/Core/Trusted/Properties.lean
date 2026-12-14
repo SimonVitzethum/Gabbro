@@ -374,15 +374,16 @@ def NoDownFlow (init : State) (steps : Run) : Prop := AllSteps init steps noDown
     and nonce cells have positive size. -/
 def cryptoHygienicAt (s : State) : Step → Prop
   | .access _ via .. => ∀ cell, s.cells via.loc = some cell → cell.kind ≠ .key
-  | .crypto _ key nonce purpose algoFrom _ =>
+  | .crypto c key nonce purpose algoFrom _ =>
       (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ cell.purpose = purpose ∧ 0 < cell.size) ∧
         algoFrom = none ∧
       (∀ n, nonce = some n →
-        (∃ cell, s.cells n = some cell ∧ cell.kind = .nonce ∧ 0 < cell.size) ∧ ((key.loc, key.gen), s.word n) ∉
-          s.noncesSeen) ∧
+        (∃ cell, s.cells n = some cell ∧ cell.kind = .nonce ∧ 0 < cell.size) ∧
+        (∃ ncap, Usable s c ncap ∧ ncap.loc = n) ∧ ((key.loc, key.gen), s.word n) ∉ s.noncesSeen) ∧
       (key.loc, key.gen) ∉ s.keysOnce ∧ (nonce = none → (key.loc, key.gen) ∉ s.keysUsed)
-  | .wrap _ key dest => (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ 0 < cell.size) ∧
-      ∃ dcell, s.cells dest = some dcell ∧ dcell.kind = .data ∧ s.inDurable dest = false
+  | .wrap c key dest => (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ 0 < cell.size) ∧
+      ∃ dcell, s.cells dest = some dcell ∧ dcell.kind = .data ∧ s.inDurable dest = false ∧
+        ∃ dcap, Usable s c dcap ∧ dcap.loc = dest ∧ dcap.write = true
   | .ctEq _ a b _ => (∀ cell, s.cells a.loc = some cell → cell.kind ≠ .key) ∧
       (∀ cell, s.cells b.loc = some cell → cell.kind ≠ .key)
   | _ => True

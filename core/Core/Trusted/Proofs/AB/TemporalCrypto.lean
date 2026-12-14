@@ -33,8 +33,8 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       subst hcap hc
       exact ⟨holds_of_use hR hr hcu, live_of_use hR hr hcu⟩
   · have h := (agree_cryptoHygiene hR).2.2.1 i c key dest he
-    obtain ⟨_, ⟨b, size, gen, owner, label, kind, purpose, n, _, hb, _, hlive, _, hd, hholds, hdb, hdg, _⟩, _⟩ := h
-    exact ⟨hd, hholds, hdb.trans hb, by rw [hdb, hdg]; exact hlive⟩
+    obtain ⟨_, ⟨b, size, gen, owner, label, kind, purpose, n, _, hb, _, hlive, _, hd, hholds, hdb, hdg, hwr⟩, _⟩ := h
+    exact ⟨hd, hholds, hdb.trans hb, hwr, by rw [hdb, hdg]; exact hlive⟩
   · have h := (agree_cryptoHygiene hR).2.1 i c key (some (nl, v)) purpose algo dur nf he
     obtain ⟨_, _, _, hnc⟩ := h
     obtain ⟨hn, hh, hb, hl, _⟩ := (hnc nl v rfl).1

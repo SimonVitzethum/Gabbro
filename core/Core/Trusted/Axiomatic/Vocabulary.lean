@@ -80,7 +80,7 @@ inductive Ev where
       update, the word was zero). -/
   | crypto (c : Ctx) (key : Handle) (nonce : Option (Loc × Nat)) (purpose : Nat) (algoFrom : Option Nat) (dur : Nat)
       (nonceFrom : Option Nat)
-  /-- A key is wrapped into the cell at `dest`. -/
+  /-- A key is wrapped into the cell at `dest`, named by a held handle. -/
   | wrap (c : Ctx) (key : Handle) (dest : Loc)
   /-- A lock is acquired at a declared rank. -/
   | lockAcquire (c : Ctx) (l rank : Nat)

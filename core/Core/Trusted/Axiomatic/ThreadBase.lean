@@ -56,8 +56,8 @@ def TCtl.touchAddr (t : TCtl) : Instr → Nat
   | .store k off .. => t.addr k off
   | .swap _ k off .. => t.addr k off
   | _ => 0
-/-- What an instruction reaches besides its memory access, as in A: cell bases by handle, addresses from number
-    registers, entries of the bookkeeping by number. -/
+/-- What an instruction reaches besides its memory access, as in A: cell bases by handle (a nonce cell and a wrap
+destination included) and entries of the bookkeeping by number. -/
 def TCtl.cellBases (t : TCtl) : Instr → List Nat
   | .free k | .quarantine k | .revoke k | .erase k | .persist k => [(t.cap k).base]
   | .protect k => [(t.cap k).base]
@@ -65,8 +65,8 @@ def TCtl.cellBases (t : TCtl) : Instr → List Nat
   | .pick _ i => [t.reg i]
   | .load _ k .. | .store k .. | .swap _ k .. => [(t.cap k).base]
   | .ctEq _ a b => [(t.cap a).base, (t.cap b).base]
-  | .crypto key nonce _ _ => (t.cap key).base :: nonce.toList.map t.reg
-  | .wrap key dest => [(t.cap key).base, t.reg dest]
+  | .crypto key nonce _ _ => (t.cap key).base :: nonce.toList.map fun n => (t.cap n).base
+  | .wrap key dest => [(t.cap key).base, (t.cap dest).base]
   | .mac _ key _ _ => [(t.cap key).base]
   | .ask q | .take _ q => [t.reg q]
   | .spawn c _ | .join c | .preempt c => [t.reg c]

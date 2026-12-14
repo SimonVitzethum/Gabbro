@@ -145,12 +145,10 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
         | none => false) rest u sh' rest' →
       ShadowVisits x code hw c t sh ((i, .endCtx c) :: (evs ++ (k, .crash) :: rest)) u sh' rest'
 
-/-- Flows through control in B, as in A (a stop checked where its end event stands, as A checks the step that
-    ends the context): wherever a context of the program executes an effect in an execution
-    in `E`, the effect, with what it reads and its open control, stays within the level of those who see it
+/-- Flows through control in B, as in A: wherever a context of the program executes an effect in an execution in
+    `E`, the effect, with what it reads and its open control, stays within the level of those who see it
     (a start, a join, taking and releasing a lock, the end of a context and forcing one out only at level zero
-    with a course at level zero, as in A: they decide which contexts can act, and when, which every scheduler
-    sees). -/
+    with a course at level zero, as in A: they decide which contexts can act, and when). -/
 def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) (level : Nat → Nat) : Prop :=
   (∀ x, E x → ∀ c evs u sh i e rest ins w t', outside c = false → x.EventsOf c evs →
     ShadowVisits x code hw c (TCtl.init code c) Shadow.empty evs u sh ((i, e) :: rest) → u.owed = none →
@@ -168,13 +166,13 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
         ∀ a size o lb kind purpose d, x.Created a (u.cap h).base size (u.cap h).gen o lb kind purpose →
           x.DomainAt c i d → o = d)
     | .free h | .quarantine h | .revoke h | .erase h | .persist h | .protect h
-    | .grant h _ _ | .share h _ | .crypto h .. | .mac _ h .. =>
+    | .grant h _ _ | .share h _ | .mac _ h .. =>
       ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
+    | .crypto h (some n) .. => (∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
+      ∀ lb, x.CellLabel (u.cap n) lb → Flows ((sh.at u.pc).inLab ins) lb
+    | .crypto h none .. => ∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb
     | .wrap h d => (∀ lb, x.CellLabel (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb) ∧
-      (∀ a size g owner lb kind purpose, x.Created a (u.reg d) size g owner lb kind purpose →
-        Flows ((sh.at u.pc).inLab ins) lb) ∧
-      ((∀ a size g owner lb kind purpose, ¬ x.Created a (u.reg d) size g owner lb kind purpose) →
-        Flows ((sh.at u.pc).inLab ins) 0)
+      ∀ lb, x.CellLabel (u.cap d) lb → Flows ((sh.at u.pc).inLab ins) lb
     | .switchDomain dm => Flows ((sh.at u.pc).inLab ins) (level dm)
     | .spawn .. | .join _ | .lock .. | .unlock _ | .stop | .preempt _ =>
       ((sh.at u.pc).course ||| (sh.at u.pc).inLab ins) = 0

@@ -82,7 +82,7 @@ inductive Step where
     /-- A cryptographic operation with a key handle, an optional nonce cell, the purpose it is used for and the outside
     answer that chose its algorithm, if any. -/
   | crypto (c : Ctx) (key : Cap) (nonce : Option Loc) (purpose : Nat) (algoFrom : Option Msg) (dur : Nat)
-  /-- The sanctioned way for a key to leave: wrapped into the cell at `dest`. -/
+  /-- The sanctioned way for a key to leave: wrapped into the cell at `dest`, named by a held handle. -/
   | wrap (c : Ctx) (key : Cap) (dest : Loc)
   /-- Acquire the lock `l` at the declared rank; waiting for a held lock is no step. -/
   | lockAcquire (c : Ctx) (l : Lock) (rank : Nat)

@@ -80,7 +80,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         have hnv' : (nl0, ((State.empty dom dR).after (run.take i)).word nl0) = (nl, v) := Option.some.inj hnv
         injection hnv' with hnl hv
         subst hnl hv
-        obtain ⟨⟨ncell, hnc, hnk, hpos⟩, hnotseen⟩ := hnon nl0 rfl
+        obtain ⟨⟨ncell, hnc, hnk, hpos⟩, _, hnotseen⟩ := hnon nl0 rfl
         have hHolds : ∃ hn, (readX dom dR run).Holds c hn i ∧ hn.base = nl0 ∧
             (readX dom dR run).LiveAt i hn.base hn.gen ∧
             ∃ n size owner label p, (readX dom dR run).Created n nl0 size hn.gen owner label .nonce p ∧ 0 < size := by
@@ -151,7 +151,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
               rw [List.getElem?_eq_getElem hjl] at hrj
               rw [Option.some.inj hrj] at hcyj
               obtain ⟨_, _, hnj, _⟩ := hcyj
-              obtain ⟨_, hnotj⟩ := hnj nlj rfl
+              obtain ⟨_, _, hnotj⟩ := hnj nlj rfl
               have hs := nonce_seen (dR := dR) (dom := dom) hr (j - (i + 1)) (by omega)
               rw [show i + 1 + (j - (i + 1)) = j by omega] at hs
               rw [hKl, hKg, hw] at hnotj
@@ -163,7 +163,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     rw [List.getElem?_eq_getElem hil] at hr
     rw [Option.some.inj hr] at hcy hms
     rw [← List.getElem?_eq_getElem hil] at hr
-    obtain ⟨⟨cell, hcell, hkind, hkpos⟩, dcell2, hdc2, hdk, hdnd⟩ := hcy
+    obtain ⟨⟨cell, hcell, hkind, hkpos⟩, dcell2, hdc2, hdk, hdnd, _⟩ := hcy
     obtain ⟨_, dcell, hdc, hdl, hpos, hdex, dcap, hdU, hdloc, hdw⟩ := hms
     refine ⟨?_, ?_, ?_⟩
     · obtain ⟨n, size, owner, label, hc, hsz⟩ := key_created hR hr rfl hcell hkind hkpos

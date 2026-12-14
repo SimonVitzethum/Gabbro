@@ -53,7 +53,7 @@ handle's base plus the offset register. `auth` and
     register (`msgPayload`) are a checked copy,
     carrying the answer's label; every effect that depends on it, through data or control, must depend on the answer its
     context took last for that question
-    (`AnswersCurrent`), so no decision rests on a copy a newer take replaced. -/
+    (`AnswersCurrent`), so no decision rests on a stale copy; a nonce and a wrap destination are handle-named. -/
 inductive Instr where
   | const (r : Reg) (n : Nat)
   | arith (o : ArithOp) (r a b : Reg)

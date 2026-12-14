@@ -259,10 +259,10 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
       exact hE
     | some nr =>
       have hE := Emits.crypto (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c)
-        (i := τ) (t := t) key (some nr) purpose algo (some (l.reg nr, s.word (l.reg nr)))
+        (i := τ) (t := t) key (some nr) purpose algo (some ((l.cap nr).loc, s.word (l.cap nr).loc))
         (authIdxB (Execution.ofList evs domB dR) s c l pre algo)
-        (visibleUpdate s.durRegion pre (l.reg nr)) (authIdx_take_transient hrel E hτ hctx₀ hhw₀ algo)
-        ⟨by rw [hrel.reg], readsAt_of E _⟩
+        (visibleUpdate s.durRegion pre (l.cap nr).loc) (authIdx_take_transient hrel E hτ hctx₀ hhw₀ algo)
+        ⟨by rw [← hrel.cap nr], readsAt_of E _⟩
       rw [← hrel.cap key] at hE
       exact hE
   | mac r key data purpose =>
@@ -275,7 +275,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     refine ⟨t.next, readStep s pre _, ?_, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
     have hE := Emits.wrap (x := Execution.ofList evs domB dR) (hw := hw) (dur := dur) (c := c) (i := τ)
       (t := t) key dest
-    rw [← hrel.cap key, ← hrel.reg] at hE
+    rw [← hrel.cap key, ← hrel.cap dest] at hE
     exact hE
   | lock lk rank _ _ => exact ⟨_, readStep s pre _, Emits.lock lk rank, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hnext.lab'⟩
   | lockWait lk rank _ => exact ⟨_, readStep s pre _, Emits.lockWait lk rank, rfl, fun w => Iff.rfl, fun du pre' => Iff.rfl, hrel.lab'⟩
