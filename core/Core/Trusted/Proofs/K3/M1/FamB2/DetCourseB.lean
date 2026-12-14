@@ -100,9 +100,9 @@ theorem startOf_eq {x : Execution} {evs : List (Nat × Ev)}
       obtain ⟨hkev, hkhb⟩ := of_decide_eq_true hk2
       have hmem : (k, Ev.crash) ∈ evs :=
         hevOf.1 k .crash hkev (Or.inr rfl)
-      refine ⟨(k, Ev.crash), ⟨hmem, ?_, hwf.hbForward k i hkhb⟩, rfl⟩
+      refine ⟨(k, Ev.crash), ?_, rfl⟩
+      refine ⟨hmem, ?_, hwf.hbForward k i hkhb⟩
       rw [ctorIdx_eq_crash]
-      exact hkev
     · rintro ⟨q, hq, rfl⟩
       obtain ⟨hqev, hqpred⟩ := hq
       obtain ⟨hqcr, hqlt⟩ := of_decide_eq_true hqpred
@@ -164,7 +164,9 @@ theorem courseIn_eq_courseSeg {M : CodeModel} {p : String} {head lbl ch : Nat}
       have hmem : (i, e) ∈ evs := hevOf.1 i e hev (Or.inl ⟨hctx0, hof⟩)
       have hseg : (i, e) ∈ segPairs evs n := by
         simp only [segPairs, List.mem_filter]
-        refine ⟨hmem, ?_, ?_⟩
+        refine ⟨hmem, ?_⟩
+        simp only [decide_eq_true_eq]
+        refine ⟨?_, ?_⟩
         · simp only [ctorIdx_eq_crash]
           intro hcr
           rcases hform i e hev with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m2, rfl, -, -⟩ |
@@ -185,7 +187,7 @@ theorem courseIn_eq_courseSeg {M : CodeModel} {p : String} {head lbl ch : Nat}
         ⟨pc, n0, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
       · simp only [courseEv_send, Option.map_some]
       · simp only [courseEv_tick, Option.map_some]
-      · simp only [courseEv_touch, Option.map_none] at htim
+      · simp only [Ev.timing] at htim
       · simp only [courseEv_recv, Option.map_some]
       · simp only [Ev.ofHw] at hof
       · simp only [Ev.timing] at htim
@@ -236,14 +238,16 @@ theorem courseIn_eq_courseSeg {M : CodeModel} {p : String} {head lbl ch : Nat}
           rfl | ⟨pc, n0, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
         · rfl
         · rfl
-        · simp only [Ev.timing] at hc0
+        · rw [courseEv_touch] at hc0
+          cases hc0
         · rfl
         · rw [ctorIdx_eq_crash] at hqcr
           exact (hqcr rfl).elim
-        · simp only [Ev.timing] at hc0
-        · simp only [Ev.ofHw] at hc0
-        · simp only [Ev.ofHw] at hc0
-        · simp only [Ev.ofHw] at hc0
+        · rw [courseEv_spec] at hc0
+          cases hc0
+        · simp only [courseEv, Ev.ofHw, ↓reduceCtorEq, and_false, false_and, ↓reduceIte] at hc0
+        · simp only [courseEv, Ev.ofHw, ↓reduceCtorEq, and_false, false_and, ↓reduceIte] at hc0
+        · simp only [courseEv, Ev.ofHw, ↓reduceCtorEq, and_false, false_and, ↓reduceIte] at hc0
       · rw [startOf_eq hevOf hwf hqevs]
         exact hqcnt
   have hmap : es.map some = (courseSeg evs n).map some := by
