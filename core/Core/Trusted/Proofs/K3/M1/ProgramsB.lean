@@ -190,11 +190,12 @@ def pMemD : List DeclLine := []
 
 /-- The body of `p_mem`: allocate a 512-word cell, store `7` sequentially ordered at
     offset `0` (held in register `4`, not in register `0`, which holds the size `512`),
-    load it back, add, then send in a loop whose head is at body index `7`. -/
+    load it back, add, then send in a loop whose head is at body index `7`. The access
+    width is `1`, the width of the total layout elaboration gives every allocation. -/
 def pMemS : List Stmt :=
   [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .const (.num 2) 7,
-    .const (.num 4) 0, .store (.num 1) (.num 4) (.num 2) .sc 0 0 none,
-    .load (.num 3) (.num 1) (.num 4) .sc 0 0,
+    .const (.num 4) 0, .store (.num 1) (.num 4) (.num 2) .sc 0 1 none,
+    .load (.num 3) (.num 1) (.num 4) .sc 0 1,
     .arith .add (.num 3) (.num 3) (.num 2), .send (.num 0) (.num 0) 0 0 false none, .jump 7]
 
 /-- The memory program. -/
