@@ -79,10 +79,9 @@ inductive ScComm : List Ev → List Ev → Prop where
       ScComm (pre ++ e :: .tick c d false :: rest) (pre ++ e :: rest)
   | trans {x y z : List Ev} : ScComm x y → ScComm y z → ScComm x z
 
-/-- Every context does the same in `x` and `y`, up to `ScComm` in each epoch. -/
+/-- Every context does the same in `x` and `y`: their threads meet under `ScComm` (each epoch). -/
 def SameThreadsComm (x y : Execution) : Prop :=
-  ∀ c es, (∃ es0, x.ThreadIsC Ev.untimed c es0 ∧ ScComm es0 es) ↔
-    (∃ es0, y.ThreadIsC Ev.untimed c es0 ∧ ScComm es0 es)
+  ∀ c es es', x.ThreadIsC Ev.untimed c es → y.ThreadIsC Ev.untimed c es' → ∃ z, ScComm es z ∧ ScComm es' z
 
 /-- An instruction accesses memory plainly or sequentially consistently, and is no fence. -/
 def Instr.scOnly : Instr → Bool
