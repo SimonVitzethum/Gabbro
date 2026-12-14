@@ -61,12 +61,12 @@ theorem allocBasis_exists {s : State} {pw : Nat} {L : List (Nat × Nat)}
         have hpos := (hsz _ hmem).1
         rcases hd2 with hle | hle
         · have hle0 : cell.size ≤ 0 := by
-            rw [← Nat.add_le_add_iff_left (1024 * j.val)]
+            rw [← Nat.add_le_add_iff_left (n := 1024 * j.val)]
             rwa [Nat.add_zero]
           rw [Nat.eq_zero_of_le_zero hle0] at hpos
           exact Nat.lt_irrefl 0 hpos
         · have hle0 : 512 ≤ 0 := by
-            rw [← Nat.add_le_add_iff_left (1024 * j.val)]
+            rw [← Nat.add_le_add_iff_left (n := 1024 * j.val)]
             rwa [Nat.add_zero]
           exact absurd (Nat.eq_zero_of_le_zero hle0) (Nat.succ_ne_zero 511)
     · have hle1 : 2 * j.val + 1 ≤ 2 * L.length + 2 :=
@@ -107,14 +107,13 @@ theorem allocBasis_exists {s : State} {pw : Nat} {L : List (Nat × Nat)}
           have e4 := hg2 j2
           rw [← heq] at e3 e4
           have hle1024 : 1024 * j1.val + 1024 ≤ 1024 * j2.val := by
-            have h := Nat.mul_le_mul (le_refl 1024) (succ_le_of_lt hlt)
+            have h := Nat.mul_le_mul (le_refl 1024) (Nat.succ_le_of_lt hlt)
             rwa [Nat.mul_succ] at h
           have hlt2 : 1024 * j2.val < 1024 * j1.val + 1024 := by
             calc 1024 * j2.val < (g j1).1 + (g j1).2 := e3
               _ < (1024 * j1.val + 512) + 512 := add_lt_add_of_lt_of_le e2 hsz1
               _ ≤ 1024 * j1.val + 1024 := by
                   rw [Nat.add_assoc]
-                  exact Nat.add_le_add (le_refl _) (Nat.le_add_right 512 512)
           exact (not_lt.mpr hle1024) hlt2
         · have e1 := hg1 j2
           have e2 := hg2 j2
@@ -122,14 +121,13 @@ theorem allocBasis_exists {s : State} {pw : Nat} {L : List (Nat × Nat)}
           have e4 := hg2 j1
           rw [heq] at e3 e4
           have hle1024 : 1024 * j2.val + 1024 ≤ 1024 * j1.val := by
-            have h := Nat.mul_le_mul (le_refl 1024) (succ_le_of_lt hlt)
+            have h := Nat.mul_le_mul (le_refl 1024) (Nat.succ_le_of_lt hlt)
             rwa [Nat.mul_succ] at h
           have hlt2 : 1024 * j1.val < 1024 * j2.val + 1024 := by
             calc 1024 * j1.val < (g j2).1 + (g j2).2 := e3
               _ < (1024 * j2.val + 512) + 512 := add_lt_add_of_lt_of_le e2 hsz2
               _ ≤ 1024 * j2.val + 1024 := by
                   rw [Nat.add_assoc]
-                  exact Nat.add_le_add (le_refl _) (Nat.le_add_right 512 512)
           exact (not_lt.mpr hle1024) hlt2
     have hcard := Finset.card_le_card_of_injOn (s := Finset.univ) (t := L.toFinset) g hmaps hinj
     simp only [Finset.card_univ, Fintype.card_fin, List.toFinset_card_of_nodup hnd] at hcard
