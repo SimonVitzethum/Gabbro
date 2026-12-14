@@ -76,15 +76,14 @@ theorem k3_systemKeptB : ∀ (ps : List String) (hs : Nat → Hw) w,
   rw [hw0]
   refine ⟨?_, ?_, ?_⟩
   · intro xs dlv _
-    refine ⟨fun l hl => (List.not_mem_nil l hl).elim, ?_⟩
+    refine ⟨fun l hl => (List.not_mem_nil hl).elim, ?_⟩
     intro _ g hg hgw
     obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil g hg
     obtain ⟨hplt, hpw⟩ := hgw p hp
     obtain ⟨p', -, hwaits⟩ := hpw
     exact (hfalse p.1 p'.1 p.2 (xs p.1) hplt hwaits).elim
   · intro xs dlv _ k i j c m ch r a x _ _ hwiresome
-    simp only [wireOf, Wiring.out, List.filterMap_nil, List.nil_append, List.find?_nil] at
-      hwiresome
+    simp only [wireOf, Wiring.out, List.filterMap_nil, List.nil_append, List.find?_nil] at hwiresome
     cases hwiresome
   · intro _ xs dlvs _ _ _ hcontra
     obtain ⟨t₀, g, hg, -, hgwaits⟩ := hcontra
