@@ -163,7 +163,7 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     exact Or.inl True.intro
   have hcon := hget 1 0 hthread1 0 0 (by
     simp only [htr1, hcode0, hann0, ht1, Option.bind_some, List.mem_append]
-    exact Or.inr (Or.inr (Or.inl hword)))
+    exact Or.inl (Or.inr (Or.inr hword)))
   rw [htaken] at hcon
   cases hcon
 
