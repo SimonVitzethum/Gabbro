@@ -353,6 +353,7 @@ public import Core.Trusted.Proofs.K3.M1.Session.Rows
 public import Core.Trusted.Proofs.K3.M1.Session.Pair
 public import Core.Trusted.Proofs.K3.M1.Session.RunsA
 public import Core.Trusted.Proofs.K3.M1.Session.StepsExistA
+public import Core.Trusted.Proofs.K3.M1.Session.WaitsA
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
