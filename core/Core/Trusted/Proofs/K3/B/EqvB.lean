@@ -297,13 +297,17 @@ theorem lowOutputs_agree_p0 {x x' : Execution} (heqv : ExecEqv x x')
   intro i hi
   rw [hev i]
   cases hxi : x'.event i with
-  | none => simp only [Execution.obsOf, Execution.viewOf, ↓reduceCtorEq]
+  | none =>
+      simp only [Execution.obsOf, Execution.viewOf, ↓reduceCtorEq]
+      rw [hxi]
   | some e =>
       have hfe : P0EventForm e := hform i e (by rw [hev i]; exact hxi)
       rcases hfe with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -⟩ | rfl |
         ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
       · simp only [Execution.obsOf, Execution.viewOf, ↓reduceCtorEq, wallAt_agree heqv]
+      rw [hxi]
       all_goals simp only [Execution.obsOf, Execution.viewOf, ↓reduceCtorEq]
+      all_goals rw [hxi]
 
 /-- The timed inputs of an execution of `p0` agree under observational equivalence. -/
 theorem lowInputs_agree_p0 {x x' : Execution} (heqv : ExecEqv x x')
@@ -318,18 +322,25 @@ theorem lowInputs_agree_p0 {x x' : Execution} (heqv : ExecEqv x x')
   intro i hi
   rw [hev i]
   cases hxi : x'.event i with
-  | none => simp only [Execution.inputOf, ↓reduceCtorEq]
+  | none =>
+      simp only [Execution.inputOf, ↓reduceCtorEq]
+      rw [hxi]
   | some e =>
       have hfe : P0EventForm e := hform i e (by rw [hev i]; exact hxi)
       rcases hfe with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl⟩ | rfl |
         ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
       · simp only [Execution.inputOf, ↓reduceCtorEq]
+      rw [hxi]
       · simp only [Execution.inputOf, ↓reduceCtorEq]
+      rw [hxi]
       · simp only [Execution.inputOf, ↓reduceCtorEq]
+      rw [hxi]
       · simp only [Execution.inputOf, hl, Flows, Nat.zero_and, ↓reduceIte,
+      rw [hxi]
           wallAt_agree heqv]
       · simp only [Execution.inputOf,
           wallAt_agree heqv]
       all_goals simp only [Execution.inputOf, ↓reduceCtorEq]
+      rw [hxi]
 
 end Gabbro.Core.Goal
