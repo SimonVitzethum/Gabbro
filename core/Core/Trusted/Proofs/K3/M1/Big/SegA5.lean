@@ -60,8 +60,20 @@ theorem act_branch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
   subst hc0
   obtain ⟨hpc1, hpc2⟩ := hpc
   interval_cases h : (u.ctl 0).pc
-  · exact act_branch3 hM hu rfl h hinstr hexec
-  · exact act_branch4 hM hu rfl h hinstr hexec
-  · exact act_branch5 hM hu rfl h hinstr hexec
-  · exact act_branch6 hM hu rfl h hinstr hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
+    exact act_branch3 hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
+    exact act_branch4 hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
+    exact act_branch5 hM hu rfl h hinstr' hexec
+  · have hinstr' : (M.code p_big).instr ((u.ctl 0).pc) = some i := by
+      rw [h]
+      exact hinstr
+    exact act_branch6 hM hu rfl h hinstr' hexec
 end Gabbro.Core.Goal.M1
