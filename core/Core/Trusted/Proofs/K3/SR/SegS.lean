@@ -90,9 +90,6 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           simp only [List.append_assoc, List.cons_append, List.nil_append]
         have hlen1 : ∀ x : Option (labS os hw), (acc ++ [x]).length + ls.length = N := by
           intro x
-          have h1 := hlen
-          rw [List.length_cons] at h1
-          rw [List.length_append, List.length_cons, List.length_nil]
           omega
         rcases hform with ⟨d, imm, r, rfl, hcode⟩ | ⟨rfl, hcode⟩ |
           ⟨ncall, args, rr, ps, rfl, hn1, hps, ha0, ha1, ha2, ha4⟩ |
@@ -430,11 +427,10 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
         · -- a crash: suspended beginning, then the crash releases
           have hlenlt : ls.length < N := by
             have hlen2 := hlen
-            simp only [List.length_cons] at hlen2
             omega
           obtain ⟨obs', hrun', hobs', hinv'⟩ := ihmain ls hlenlt hu hout_tail hpathrest
           have hcrash : IdealRun.IRun (implS (M0.simage p0) os hw)
-              (fun c => ¬ IdealRun.Done (implS (M0.simage p0) os hw) c t) [0] u
+              (fun c => ¬ IdealRun.Done (implS (M0.simage p0) os hw) c t) [0] s
               ((([some (SEv.crash, S.touchedWords (M0.simage p0) os s SEv.crash)] : List (Option (labS os hw))).filter
                 (implS (M0.simage p0) os hw).shown) ++ obs') t :=
             IdealRun.IRun.cons (IdealRun.IStep.env ⟨_, rfl, hS⟩ rfl)
