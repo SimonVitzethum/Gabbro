@@ -61,187 +61,187 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
     | some ev =>
       cases ev with
       | act c r vv d' cell w rd =>
-        cases hCStep with
-        | act hfin hout hstarted hended hinstr hexec =>
-          have hc0 : c = 0 := started_eq_zero_core hu.1 hstarted
-          subst hc0
-          have hfacts := ends_act_facts hu (CStep.act hfin hout hstarted hended
-            hinstr hexec)
-          have hclause := hclass.2.1 _ _ _ _ _ _ rfl
-          have hphase0 := hu.2.2.2.2.2
-          rcases hphase0 with ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
-            ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, hend2, hmsg2, hendPred, -⟩ |
-            ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
-            ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
-            ⟨hpc, -, -, hendPred, -⟩
-          · -- ask
-            have hpcSucc := (hfacts.2.1 hpc).1
-            have hnsucc := hclause.1
-            have hendSucc :=
-              ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
-                (by rw [hpc]; omega)
-            have hn0 : newestReceived u.ref 0 0 = none :=
-              hpc2new hpc
-            have hBeq : endsB v = 1 / 2 := by
-              simp only [endsB, hendSucc, hendPred, hpcSucc, hnsucc, hn0,
-                ↓reduceIte, Bool.false_eq_true]
-            have hBeqPred : endsB u = 1 / 2 := by
-              simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true]
-            rw [hBeq, hBeqPred]
-          · -- take
-            have hpcSucc := hfacts.2.2.1 hpc
-            have hmsgSucc :=
-              hfacts.2.2.2.2.2.2.2.2.2 (Or.inl hpc)
-            have hendSucc :=
-              ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
-                (by rw [hpc]; omega)
-            cases hnew : newestReceived u.ref 0 0 with
-            | none =>
-              have hBeq : endsB v = 0 := by
-                simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
-                  Option.elim_none, ↓reduceIte, Bool.false_eq_true]
-              have hBeqPred : endsB u = 1 / 2 := by
-                simp only [endsB, hendPred, hpc, hnew, ↓reduceIte, Bool.false_eq_true]
-              rw [hBeq, hBeqPred]
-              norm_num
-            | some m =>
-              by_cases hp0 : m.payload = 0
-              · have hBeq : endsB v = 0 := by
-                  simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
-                    Option.elim_some, hp0, ↓reduceIte, Bool.false_eq_true]
-                have hBeqPred : endsB u = 0 := by
-                  simp only [endsB, hendPred, hpc, hnew, hp0, ↓reduceIte,
-                    Bool.false_eq_true]
-                rw [hBeq, hBeqPred]
-              · have hBeq : endsB v = 1 := by
-                  simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
-                    Option.elim_some, hp0, ↓reduceIte, Bool.false_eq_true]
-                have hBeqPred : endsB u = 1 := by
-                  simp only [endsB, hendPred, hpc, hnew, hp0, ↓reduceIte,
-                    Bool.false_eq_true]
-                rw [hBeq, hBeqPred]
-          · -- message payload
-            have hpcSucc := hfacts.2.2.2.1 hpc
-            have hmsgEq := by
-              rcases hclause.2.2.2 with h | hpc37
-              · exact h
-              · cases hpc37 with
-                | inl h37 => exact absurd (hpc.symm.trans h37) (by omega)
-                | inr h37 => exact absurd (hpc.symm.trans h37) (by omega)
-            have hregSucc := by
-              have hphase1 := hclass.1.2.2.2.2.2
-              rcases hphase1 with ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
-                ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, hregE, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
-                ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
-                ⟨hpcE, -, -, -, -⟩
-              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
-              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
-              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
-              · exact hregE.trans (congrArg (fun x => x.elim 0 Msg.payload) hmsgEq)
-              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
-              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
-              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
-              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
-              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
-            have hendSucc :=
-              ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
-                (by rw [hpc]; omega)
-            cases hmsg1 : (u.ctl 0).msg 1 with
-            | none =>
-              simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsg1,
-                ↓reduceIte, Bool.false_eq_true]
-            | some m =>
-              by_cases hp0 : m.payload = 0
-              · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsg1, hp0,
-                  ↓reduceIte, Bool.false_eq_true]
-              · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsg1, hp0,
-                  ↓reduceIte, Bool.false_eq_true]
-          · -- branch
-            have hendSucc :=
-              ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
-                (by rw [hpc]; omega)
-            have hregEq : (v.ctl 0).reg 2 =
-                (u.ctl 0).reg 2 := by
-              rcases hclause.2.2.1 with h | h
-              · exact h
-              · omega
-            by_cases hreg0 : (u.ctl 0).reg 2 = 0
-            · have hpcSucc := (hfacts.2.2.2.2.1 hpc).1 hreg0
-              simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hreg0, hregEq,
-                ↓reduceIte, Bool.false_eq_true]
-            · have hpcSucc := (hfacts.2.2.2.2.1 hpc).2 hreg0
-              simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hreg0, hregEq,
-                ↓reduceIte, Bool.false_eq_true,
-                show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
-                show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
-                show ¬((7 : Nat) = 6) by omega]
-          · -- stop
-            have hendSuccT : v.ref.ended 0 = true := by
-              cases (CStep.act hfin hout hstarted hended hinstr hexec) with
-              | act hfin2 hout2 hstarted2 hended2 hinstr2 hexec2 =>
-                rw [hpc, ends_instr_elab] at hinstr2
-                simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
-                  show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega,
-                  ↓reduceIte, Option.some.injEq] at hinstr2
-                subst hinstr2
-                cases hexec2
-                show upd u.ref.ended 0 true 0 = true
-                exact updAtSelf _ _ _
+        have hc0 : c = 0 := by
+          cases hCStep with
+          | act _ _ hstarted _ _ _ =>
+            exact started_eq_zero_core hu.1 hstarted
+        subst hc0
+        have hfacts := ends_act_facts hu hCStep
+        have hclause := hclass.2.1 _ _ _ _ _ _ rfl
+        have hphase0 := hu.2.2.2.2.2
+        rcases hphase0 with ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
+          ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, hend2, hmsg2, hendPred, -⟩ |
+          ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
+          ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
+          ⟨hpc, -, -, hendPred, -⟩
+        · -- ask
+          have hpcSucc := (hfacts.2.1 hpc).1
+          have hnsucc := hclause.1
+          have hendSucc :=
+            ends_act_ended hu hCStep
+              (by rw [hpc]; omega)
+          have hn0 : newestReceived u.ref 0 0 = none :=
+            hpc2new hpc
+          have hBeq : endsB v = 1 / 2 := by
+            simp only [endsB, hendSucc, hendPred, hpcSucc, hnsucc, hn0,
+              ↓reduceIte, Bool.false_eq_true]
+          have hBeqPred : endsB u = 1 / 2 := by
+            simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true]
+          rw [hBeq, hBeqPred]
+        · -- take
+          have hpcSucc := hfacts.2.2.1 hpc
+          have hmsgSucc :=
+            hfacts.2.2.2.2.2.2.2.2.2 (Or.inl hpc)
+          have hendSucc :=
+            ends_act_ended hu hCStep
+              (by rw [hpc]; omega)
+          cases hnew : newestReceived u.ref 0 0 with
+          | none =>
             have hBeq : endsB v = 0 := by
-              simp only [endsB, hendSuccT, ↓reduceIte]
-            rw [hBeq]
-            exact endsB_nonneg
-          · -- loop take `7 → 8`
-            have hBeq : endsB v = 1 := by
-              have hpcSucc := hfacts.2.2.2.2.2.2.1 hpc
-              have hendSucc :=
-                ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
-                  (by rw [hpc]; omega)
-              simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
-                Bool.false_eq_true, show ¬((8 : Nat) = 2) by omega,
-                show ¬((8 : Nat) = 3) by omega, show ¬((8 : Nat) = 4) by omega,
-                show ¬((8 : Nat) = 5) by omega, show ¬((8 : Nat) = 6) by omega,
-                show ¬((8 : Nat) = 7) by omega]
-            have hBeqPred : endsB u = 1 := by
-              simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true,
-                show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
-                show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
-                show ¬((7 : Nat) = 6) by omega]
-            rw [hBeqPred, hBeq]
-          · -- send `8 → 9`
-            have hBeq : endsB v = 1 := by
-              have hpcSucc := hfacts.2.2.2.2.2.2.2.1 hpc
-              have hendSucc :=
-                ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
-                  (by rw [hpc]; omega)
-              simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
-                Bool.false_eq_true, show ¬((9 : Nat) = 2) by omega,
-                show ¬((9 : Nat) = 3) by omega, show ¬((9 : Nat) = 4) by omega,
-                show ¬((9 : Nat) = 5) by omega, show ¬((9 : Nat) = 6) by omega,
-                show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega]
-            have hBeqPred : endsB u = 1 := by
-              simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true,
-                show ¬((8 : Nat) = 2) by omega, show ¬((8 : Nat) = 3) by omega,
-                show ¬((8 : Nat) = 4) by omega, show ¬((8 : Nat) = 5) by omega,
-                show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
-            rw [hBeqPred, hBeq]
-          · -- jump `9 → 7`
-            have hBeq : endsB v = 1 := by
-              have hpcSucc := hfacts.2.2.2.2.2.2.2.2.1 hpc
-              have hendSucc :=
-                ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
-                  (by rw [hpc]; omega)
-              simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
-                Bool.false_eq_true, show ¬((7 : Nat) = 2) by omega,
-                show ¬((7 : Nat) = 3) by omega, show ¬((7 : Nat) = 4) by omega,
-                show ¬((7 : Nat) = 5) by omega, show ¬((7 : Nat) = 6) by omega]
-            have hBeqPred : endsB u = 1 := by
-              simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true,
-                show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega,
-                show ¬((9 : Nat) = 4) by omega, show ¬((9 : Nat) = 5) by omega,
-                show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
-                show ¬((9 : Nat) = 8) by omega]
-            rw [hBeqPred, hBeq]
+              simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
+                Option.elim_none, ↓reduceIte, Bool.false_eq_true]
+            have hBeqPred : endsB u = 1 / 2 := by
+              simp only [endsB, hendPred, hpc, hnew, ↓reduceIte, Bool.false_eq_true]
+            rw [hBeq, hBeqPred]
+            norm_num
+          | some m =>
+            by_cases hp0 : m.payload = 0
+            · have hBeq : endsB v = 0 := by
+                simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
+                  Option.elim_some, hp0, ↓reduceIte, Bool.false_eq_true]
+              have hBeqPred : endsB u = 0 := by
+                simp only [endsB, hendPred, hpc, hnew, hp0, ↓reduceIte,
+                  Bool.false_eq_true]
+              rw [hBeq, hBeqPred]
+            · have hBeq : endsB v = 1 := by
+                simp only [endsB, hendSucc, hendPred, hpcSucc, hmsgSucc, hnew,
+                  Option.elim_some, hp0, ↓reduceIte, Bool.false_eq_true]
+              have hBeqPred : endsB u = 1 := by
+                simp only [endsB, hendPred, hpc, hnew, hp0, ↓reduceIte,
+                  Bool.false_eq_true]
+              rw [hBeq, hBeqPred]
+        · -- message payload
+          have hpcSucc := hfacts.2.2.2.1 hpc
+          have hmsgEq := by
+            rcases hclause.2.2.2 with h | hpc37
+            · exact h
+            · cases hpc37 with
+              | inl h37 => exact absurd (hpc.symm.trans h37) (by omega)
+              | inr h37 => exact absurd (hpc.symm.trans h37) (by omega)
+          have hregSucc := by
+            have hphase1 := hclass.1.2.2.2.2.2
+            rcases hphase1 with ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
+              ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, hregE, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
+              ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
+              ⟨hpcE, -, -, -, -⟩
+            · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+            · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+            · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+            · exact hregE.trans (congrArg (fun x => x.elim 0 Msg.payload) hmsgEq)
+            · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+            · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+            · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+            · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+            · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+          have hendSucc :=
+            ends_act_ended hu hCStep
+              (by rw [hpc]; omega)
+          cases hmsg1 : (u.ctl 0).msg 1 with
+          | none =>
+            simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsg1,
+              ↓reduceIte, Bool.false_eq_true]
+          | some m =>
+            by_cases hp0 : m.payload = 0
+            · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsg1, hp0,
+                ↓reduceIte, Bool.false_eq_true]
+            · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsg1, hp0,
+                ↓reduceIte, Bool.false_eq_true]
+        · -- branch
+          have hendSucc :=
+            ends_act_ended hu hCStep
+              (by rw [hpc]; omega)
+          have hregEq : (v.ctl 0).reg 2 =
+              (u.ctl 0).reg 2 := by
+            rcases hclause.2.2.1 with h | h
+            · exact h
+            · omega
+          by_cases hreg0 : (u.ctl 0).reg 2 = 0
+          · have hpcSucc := (hfacts.2.2.2.2.1 hpc).1 hreg0
+            simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hreg0, hregEq,
+              ↓reduceIte, Bool.false_eq_true]
+          · have hpcSucc := (hfacts.2.2.2.2.1 hpc).2 hreg0
+            simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hreg0, hregEq,
+              ↓reduceIte, Bool.false_eq_true,
+              show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
+              show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
+              show ¬((7 : Nat) = 6) by omega]
+        · -- stop
+          have hendSuccT : v.ref.ended 0 = true := by
+            cases hCStep with
+            | act hfin2 hout2 hstarted2 hended2 hinstr2 hexec2 =>
+              rw [hpc, ends_instr_elab] at hinstr2
+              simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
+                show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega,
+                ↓reduceIte, Option.some.injEq] at hinstr2
+              subst hinstr2
+              cases hexec2
+              show upd u.ref.ended 0 true 0 = true
+              exact updAtSelf _ _ _
+          have hBeq : endsB v = 0 := by
+            simp only [endsB, hendSuccT, ↓reduceIte]
+          rw [hBeq]
+          exact endsB_nonneg
+        · -- loop take `7 → 8`
+          have hBeq : endsB v = 1 := by
+            have hpcSucc := hfacts.2.2.2.2.2.2.1 hpc
+            have hendSucc :=
+              ends_act_ended hu hCStep
+                (by rw [hpc]; omega)
+            simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
+              Bool.false_eq_true, show ¬((8 : Nat) = 2) by omega,
+              show ¬((8 : Nat) = 3) by omega, show ¬((8 : Nat) = 4) by omega,
+              show ¬((8 : Nat) = 5) by omega, show ¬((8 : Nat) = 6) by omega,
+              show ¬((8 : Nat) = 7) by omega]
+          have hBeqPred : endsB u = 1 := by
+            simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true,
+              show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
+              show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
+              show ¬((7 : Nat) = 6) by omega]
+          rw [hBeqPred, hBeq]
+        · -- send `8 → 9`
+          have hBeq : endsB v = 1 := by
+            have hpcSucc := hfacts.2.2.2.2.2.2.2.1 hpc
+            have hendSucc :=
+              ends_act_ended hu hCStep
+                (by rw [hpc]; omega)
+            simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
+              Bool.false_eq_true, show ¬((9 : Nat) = 2) by omega,
+              show ¬((9 : Nat) = 3) by omega, show ¬((9 : Nat) = 4) by omega,
+              show ¬((9 : Nat) = 5) by omega, show ¬((9 : Nat) = 6) by omega,
+              show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega]
+          have hBeqPred : endsB u = 1 := by
+            simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true,
+              show ¬((8 : Nat) = 2) by omega, show ¬((8 : Nat) = 3) by omega,
+              show ¬((8 : Nat) = 4) by omega, show ¬((8 : Nat) = 5) by omega,
+              show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
+          rw [hBeqPred, hBeq]
+        · -- jump `9 → 7`
+          have hBeq : endsB v = 1 := by
+            have hpcSucc := hfacts.2.2.2.2.2.2.2.2.1 hpc
+            have hendSucc :=
+              ends_act_ended hu hCStep
+                (by rw [hpc]; omega)
+            simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
+              Bool.false_eq_true, show ¬((7 : Nat) = 2) by omega,
+              show ¬((7 : Nat) = 3) by omega, show ¬((7 : Nat) = 4) by omega,
+              show ¬((7 : Nat) = 5) by omega, show ¬((7 : Nat) = 6) by omega]
+          have hBeqPred : endsB u = 1 := by
+            simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true,
+              show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega,
+              show ¬((9 : Nat) = 4) by omega, show ¬((9 : Nat) = 5) by omega,
+              show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
+              show ¬((9 : Nat) = 8) by omega]
+          rw [hBeqPred, hBeq]
       | env r =>
         cases r with
         | recv c m =>

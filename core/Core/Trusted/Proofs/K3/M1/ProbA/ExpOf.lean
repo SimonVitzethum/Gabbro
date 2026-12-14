@@ -229,7 +229,7 @@ theorem reachedG_of_prefix {X : Type} {rnd : List X → X → Option (List Nat)}
     have hpre : pre = [] := by
       cases pre with
       | nil => rfl
-      | cons x xs => simp at heq
+      | cons x xs => cases heq
     rw [hpre]
     exact ReachedG.nil
   | step d hd hr ih =>
@@ -244,7 +244,7 @@ theorem reachedG_of_prefix {X : Type} {rnd : List X → X → Option (List Nat)}
         have ht : (pre ++ t).take pre.length = pre := List.take_left
         rw [← heq] at ht
         rw [List.take_append_of_le_length hle] at ht
-        simpa using ht.symm
+        exact ht.symm
       have hpre : h0 = pre ++ (h0.drop pre.length) :=
         (List.take_append_drop pre.length h0).symm.trans
           (congrArg (· ++ h0.drop pre.length) hpre_eq.symm)
