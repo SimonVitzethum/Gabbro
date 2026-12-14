@@ -202,7 +202,7 @@ theorem sj_act_join_pc {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         have hreg := sj_reg_zero hu
         rw [if_neg hpcne] at hreg
         exact (haj.2.1 0).trans hreg
-      rw [hregA] at hexec
+      rw [← hregA] at hexec
       cases hexec
       simp only [upd, ↓reduceIte]
       show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 6
