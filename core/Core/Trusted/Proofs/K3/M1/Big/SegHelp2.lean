@@ -24,7 +24,7 @@ theorem inv_cryptoStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {d cell w
       upd u.ctl c (l0.next), upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ ∧
     PBigForm u.ref (.crypto c (l0.cap 1) (some ((l0.cap 2).loc)) 3 none d) := by
   subst hc0
-  obtain ⟨hEnded, hPc, hDom, hR0a, hR0b, hR0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
+  obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
@@ -150,7 +150,7 @@ theorem inv_freeStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k d0 d cel
     PBigInv ⟨Step.apply (Step.apply u.ref (.free c (l0.cap k) d)) (.tick c d rd),
       upd u.ctl c (l0.next), upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
   subst hc0
-  obtain ⟨hEnded, hPc, hDom, hR0a, hR0b, hR0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
+  obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
@@ -323,7 +323,7 @@ theorem inv_wrapStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {key dest :
     PBigInv ⟨Step.apply u.ref (.tick c d rd), upd u.ctl c (l0.next), upd u.uarch c w,
       u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
   subst hc0
-  obtain ⟨hEnded, hPc, hDom, hR0a, hR0b, hR0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
+  obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support

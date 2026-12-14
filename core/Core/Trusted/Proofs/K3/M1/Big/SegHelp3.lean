@@ -39,7 +39,7 @@ theorem inv_allocStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR l
     PBigForm u.ref (.alloc c base (l0.reg sizeR) label (kindOf kind) purpose d layout
       execFlag) := by
   subst hc0
-  obtain ⟨hEnded, hPc, hDom, hR0a, hR0b, hR0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
+  obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support

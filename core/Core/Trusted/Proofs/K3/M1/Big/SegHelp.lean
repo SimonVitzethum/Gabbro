@@ -115,17 +115,16 @@ theorem inv_setStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d
     PBigInv ⟨Step.apply u.ref (.tick c d rd), upd u.ctl c ((l0.set rn val lb).next),
       upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
   subst hc0
-  obtain ⟨hEnded, hPc, hDom, hR0a, hR0b, hR0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
+  obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
   have hlab0 : ∀ r, ((l0.set rn val lb).next).lab r = 0 := by
     intro r
     by_cases hr : r = rn
-    · subst hr
-      show (l0.set rn val lb).lab rn = 0
+    · show (l0.set rn val lb).lab r = 0
       simp only [Ctl.set]
-      rw [updAtSelf]
+      rw [hr, updAtSelf]
       exact hlb
     · show (l0.set rn val lb).lab r = 0
       simp only [Ctl.set]
@@ -134,10 +133,9 @@ theorem inv_setStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d
   have hrel0 : ∀ r, r ≠ 6 → ((l0.set rn val lb).next).rel r = false := by
     intro r hr6
     by_cases hr : r = rn
-    · subst hr
-      show (l0.set rn val lb).rel rn = false
+    · show (l0.set rn val lb).rel r = false
       simp only [Ctl.set]
-      rw [updAtSelf]
+      rw [hr, updAtSelf]
     · show (l0.set rn val lb).rel r = false
       simp only [Ctl.set]
       rw [updAtOther _ _ hr, hl0]
@@ -196,7 +194,7 @@ theorem inv_branch {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d cell 
     PBigInv ⟨Step.apply u.ref (.tick c d rd), upd u.ctl c (l0.branched rn t),
       upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
   subst hc0
-  obtain ⟨hEnded, hPc, hDom, hR0a, hR0b, hR0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
+  obtain ⟨hEnded, hPc, hDom, hReg0a, hReg0b, hReg0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
     hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
     hTicket⟩ := hphase
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
@@ -212,7 +210,7 @@ theorem inv_branch {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d cell 
       have he0 : e0 ∈ (u.ctl 0).ctl := by
         rw [hl0] at hfind
         have hmem : e0 ∈ ((u.ctl 0).atJoin (M.code p_big)).ctl :=
-          (List.find?_eq_some_iff.mp hfind).1
+          List.mem_of_find?_eq_some hfind
         exact atJoin_ctl_subset hmem
       have he01 : e0.1 = 0 := (hu.labs 0 0).2.2.2 e0 he0
       simp only [hfind, Option.map_some, Option.getD_some, Nat.zero_or]
