@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.B.EqvB
+public import Core.Trusted.Proofs.K3.B.ProbB
 
 @[expose] public section
 
@@ -31,11 +32,11 @@ theorem rndB_none_p0 (dom0 : Ctx → Nat) (hh : List Execution) (x : Execution) 
 theorem fillB_size (dom0 : Ctx → Nat) (hh : List Execution) (x : Execution) (d : Nat) :
     (fillB dom0 hh x d).size = x.size := by
   cases hne : newEvent dom0 hh x with
-  | none => rfl
+  | none => simp only [fillB, hne, ↓reduceCtorEq]
   | some e =>
       cases e with
-      | recv c m => rfl
-      | _ => rfl
+      | recv c m => simp only [fillB, hne, ↓reduceCtorEq]
+      | _ => simp only [fillB, hne, ↓reduceCtorEq]
 
 /-- Filling a pick changes no event away from the filled index. -/
 theorem fillB_event_ne {dom0 : Ctx → Nat} {hh : List Execution} {x : Execution} {d i : Nat}
