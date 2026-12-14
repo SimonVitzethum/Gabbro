@@ -344,66 +344,84 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
   · have hpickeq := hpick (progCtx_p0_touch cell w)
     rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_touch cell w)
     rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_touch cell w)
     rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_touch cell w)
     rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_touch cell w)
     rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_recv m)
     rw [pickB_touch_p0] at hpickeq
     simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_recv m)
     simp only [pickB, hl, hl', Flows, Nat.zero_and, ↓reduceIte] at hpickeq
     cases hpickeq
     rfl
   · have hpickeq := hpick (progCtx_p0_recv m)
     simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_recv m)
     simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_recv m)
     simp only [pickB, hl, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick progCtx_p0_crash
     rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick progCtx_p0_crash
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · rfl
   · have hpickeq := hpick progCtx_p0_crash
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick progCtx_p0_crash
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick progCtx_p0_crash
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
+    rw [pickB_touch_p0] at hpickeq
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
-  · have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
     rcases hf1 with hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d <;>
@@ -445,44 +463,59 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       hn, hwdet, hddet, hscdet]
   · have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
+  · have hpickeq := hpick (progCtx_p0_noise cell w)
+    rw [pickB_touch_p0] at hpickeq
+    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_noise cell w)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_noise cell w)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_noise cell w)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_noise cell w)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
-  · have hpickeq := hpick (progCtx_p0_noise cell w)
-    simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
     rfl
   · have hpickeq := hpick (progCtx_p0_writeBack l)
+    rw [pickB_touch_p0] at hpickeq
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_writeBack l)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_writeBack l)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_writeBack l)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_writeBack l)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
   · have hpickeq := hpick (progCtx_p0_writeBack l)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
-    try split at hpickeq <;> cases hpickeq
+    try split at hpickeq
+    all_goals cases hpickeq
     rfl
 
 end Gabbro.Core.Goal
