@@ -22,10 +22,12 @@ theorem bPhase_tick_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
     (h0 : t.owed = some p) (htk : p.ticked = false) :
     (bPhase t = 2 ∧ t.pc = 1) ∨ (bPhase t = 4 ∧ t.pc = 0) := by
   rcases bInvD_phase ht with h | h | h | h | h | h
-  · rw [h0] at h.2.2
-    cases h.2.2
-  · rw [h0] at h.2.2
-    cases h.2.2
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
   · obtain ⟨p', -, -, -, hpc, hph⟩ := h
     exact Or.inl ⟨hph, hpc⟩
   · obtain ⟨p', h0', -, htk', -, -⟩ := h
@@ -44,10 +46,12 @@ theorem bPhase_touch_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
     (h0 : t.owed = some p) (htk : p.ticked = true) :
     (bPhase t = 3 ∧ t.pc = 1) ∨ (bPhase t = 5 ∧ t.pc = 0) := by
   rcases bInvD_phase ht with h | h | h | h | h | h
-  · rw [h0] at h.2.2
-    cases h.2.2
-  · rw [h0] at h.2.2
-    cases h.2.2
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
   · obtain ⟨p', h0', -, htk', -, -⟩ := h
     have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
     rw [hpp, htk] at htk'
