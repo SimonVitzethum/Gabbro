@@ -236,8 +236,8 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
     first
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h1
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h2
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h1; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h2; done
       | skip
     · obtain ⟨-, hph1⟩ := h1
       obtain ⟨-, -, -, hph2⟩ := h2
@@ -252,8 +252,8 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
     first
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h1
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h2
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h1; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h2; done
       | skip
     · obtain ⟨-, -, -, hph1⟩ := h1
       obtain ⟨-, hph2⟩ := h2
@@ -268,8 +268,8 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
     first
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h1
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h2
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h1; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h2; done
       | skip
     · obtain ⟨-, -, hd1, -⟩ := h1
       obtain ⟨-, -, hd2, -⟩ := h2
@@ -290,8 +290,8 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
     first
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h1
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h2
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h1; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h2; done
       | skip
     · obtain ⟨-, -, heq2, hcell, hw2, -⟩ := h1
       obtain ⟨-, -, heq2', hcell', hw2', -⟩ := h2
@@ -379,8 +379,8 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
     rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
     first
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h1
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h2
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h1; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at h2; done
       | skip
     obtain ⟨pc1, n1, w1, sc1, ds1, heq2, hpc1, hph1, htr1⟩ := h1
     obtain ⟨pc2, n2, w2, sc2, ds2, heq2', hpc2, hph2, htr2⟩ := h2
