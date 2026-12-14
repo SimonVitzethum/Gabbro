@@ -356,4 +356,87 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
       · exact ⟨m2, hb2ge, hb2lt, Or.inr (Or.inr
           ⟨t, (hm1ge.trans (Nat.le_succ m1)).trans ht1, Nat.le_of_lt ht2, htcrash⟩)⟩
 
+/-- Every offset segment index is at least the offset. -/
+theorem f1_idxFrom_ge (c : Ctx) : ∀ (seg bias : Nat) (l : List Ev) {i : Nat},
+    i ∈ f1IdxFrom c seg bias l → bias ≤ i := by
+  intro seg bias l
+  induction l generalizing seg bias with
+  | nil =>
+    intro i hi
+    cases hi
+  | cons e l ih =>
+    intro i hi
+    cases hcrash : f1IsCrash e with
+    | true =>
+      cases seg with
+      | zero =>
+        simp only [f1IdxFrom, hcrash, ↓reduceIte] at hi
+        cases hi
+      | succ m =>
+        simp only [f1IdxFrom, hcrash, ↓reduceIte] at hi
+        have hge := ih (seg := m) (bias := bias + 1) hi
+        omega
+    | false =>
+      cases seg with
+      | zero =>
+        cases hcand : f1CandEv c e with
+        | true =>
+          simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false,
+            List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
+          rcases hi with rfl | hi
+          · exact Nat.le_refl _
+          · have hge := ih (seg := 0) (bias := bias + 1) hi
+            omega
+        | false =>
+          simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false,
+            List.nil_append] at hi
+          have hge := ih (seg := 0) (bias := bias + 1) hi
+          omega
+      | succ m =>
+        simp only [f1IdxFrom, hcrash, ↓reduceIte, Bool.false_eq_true, ite_false,
+          show ¬ (m + 1 = 0) by omega, List.nil_append] at hi
+        have hge := ih (seg := m + 1) (bias := bias + 1) hi
+        omega
+
+/-- The offset segment indices are sorted. -/
+theorem f1_idxFrom_sorted (c : Ctx) : ∀ (seg bias : Nat) (l : List Ev),
+    (f1IdxFrom c seg bias l).SortedLT := by
+  intro seg bias l
+  induction l generalizing seg bias with
+  | nil => exact List.Pairwise.nil
+  | cons e l ih =>
+    cases hcrash : f1IsCrash e with
+    | true =>
+      cases seg with
+      | zero =>
+        simp only [f1IdxFrom, hcrash, ↓reduceIte]
+        exact List.Pairwise.nil
+      | succ m =>
+        simp only [f1IdxFrom, hcrash, ↓reduceIte]
+        exact ih
+    | false =>
+      cases seg with
+      | zero =>
+        cases hcand : f1CandEv c e with
+        | true =>
+          simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false]
+          apply List.Pairwise.sortedLT
+          apply List.Pairwise.append
+          · intro a ha b hb
+            simp only [List.mem_singleton] at ha
+            subst ha
+            have hge := f1_idxFrom_ge c 0 (bias + 1) l hb
+            omega
+          · exact List.Pairwise.cons (fun a ha => by cases ha) List.Pairwise.nil
+          · exact (ih (seg := 0) (bias := bias + 1)).pairwise
+        | false =>
+          simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false,
+            List.nil_append]
+          exact ih
+      | succ m =>
+        simp only [f1IdxFrom, hcrash, ↓reduceIte, Bool.false_eq_true, ite_false,
+          show ¬ (m + 1 = 0) by omega, List.nil_append]
+        exact ih
+
+
 end Gabbro.Core.Goal.M1.FamA

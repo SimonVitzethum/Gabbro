@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.FamA.SecureA
+public import Core.Trusted.Proofs.K3.M1.FamA.EffectsA
 
 @[expose] public section
 
@@ -156,4 +157,283 @@ theorem f1_transient_det {code : Code} {decl : Decl} {K Ls : Nat}
           obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
   | current a hinstr _ _ _ =>
       obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
+/-- Membership in the offset segment indices. -/
+theorem f1_mem_idxFrom (c : Ctx) :
+    ∀ (seg bias : Nat) (pre l : List Ev) {i : Nat}, bias = pre.length → bias ≤ i →
+      (i ∈ f1IdxFrom c seg bias l ↔
+        ∃ e, (pre ++ l)[i]? = some e ∧ f1CandEv c e = true ∧
+          f1CrashesBefore (pre ++ l) i = f1CrashesBefore pre bias + seg) := by
+  intro seg bias pre l
+  induction l generalizing seg bias pre with
+  | nil =>
+    intro i hbias hi
+    constructor
+    · intro h
+      cases h
+    · rintro ⟨e, he, -, -⟩
+      rw [List.append_nil] at he
+      have hle : pre.length ≤ i := by omega
+      rw [List.getElem?_eq_none_iff.mpr hle] at he
+      cases he
+  | cons e l ih =>
+    intro i hbias hi
+    have hcrash' : f1CrashesBefore (pre ++ [e]) (bias + 1) =
+        f1CrashesBefore pre bias + (if f1IsCrash e then 1 else 0) := by
+      have h1 := f1CrashesBefore_append pre [e] 1
+      rw [← hbias] at h1
+      have h2 := f1CrashesBefore_cons e [] 0
+      simp only [Nat.zero_add, List.length_singleton] at h2
+      rw [h1, h2]
+      simp only [f1CrashesBefore, List.range_zero, List.filter_nil, List.length_nil,
+        Nat.add_zero]
+    have happ0 : f1CrashesBefore (pre ++ e :: l) bias = f1CrashesBefore pre bias := by
+      have h1 := f1CrashesBefore_append pre (e :: l) 0
+      rw [← hbias] at h1
+      simpa using h1
+    cases hcrash : f1IsCrash e with
+    | true =>
+      have he : e = .crash := f1IsCrash_eq.mp hcrash
+      subst he
+      cases seg with
+      | zero =>
+        simp only [f1IdxFrom, hcrash, ↓reduceIte, List.not_mem_nil, false_iff]
+        rintro ⟨e', hev, hcand, hcount⟩
+        by_cases hib : i = bias
+        · subst hib
+          have hev' : e' = .crash := by
+            have h1 : (pre ++ Ev.crash :: l)[bias]? = some .crash := by
+              rw [← hbias]
+              simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+                List.getElem?_cons_zero]
+            rw [h1] at hev
+            exact Option.some.inj hev.symm
+          subst hev'
+          have hof : (Ev.crash).ofHw = false := by
+            have h1 : f1CandEv c Ev.crash = true := hcand
+            simp only [f1CandEv, decide_eq_true_eq] at h1
+            exact h1.2.1
+          simp only [Ev.ofHw] at hof
+          cases hof
+        · have hlt : bias < i := by omega
+          obtain ⟨j, hj⟩ : ∃ j, i = bias + (j + 1) := by omega
+          subst hj
+          have hcount2 : f1CrashesBefore (pre ++ Ev.crash :: l) (bias + (j + 1)) =
+              f1CrashesBefore pre bias + f1CrashesBefore (Ev.crash :: l) (j + 1) := by
+            have h1 := f1CrashesBefore_append pre (Ev.crash :: l) (j + 1)
+            rwa [← hbias] at h1
+          have hpos : 0 < f1CrashesBefore (Ev.crash :: l) (j + 1) := by
+            have h2 := f1CrashesBefore_cons Ev.crash l j
+            simp only [f1IsCrash, ↓reduceIte, ite_true] at h2
+            rw [h2]
+            omega
+          rw [hcount2] at hcount
+          omega
+      | succ m =>
+        simp only [f1IdxFrom, hcrash, ↓reduceIte]
+        have hstep := ih (seg := m) (bias := bias + 1) (pre := pre ++ [Ev.crash])
+          (by simp only [List.length_append, List.length_singleton, ← hbias])
+        rw [List.append_assoc] at hstep
+        have hk' : f1CrashesBefore (pre ++ [Ev.crash]) (bias + 1) =
+            f1CrashesBefore pre bias + 1 := by
+          rw [hcrash']
+          simp only [hcrash, ↓reduceIte, ite_true]
+        constructor
+        · intro hmem
+          obtain ⟨e', hev, hcand, hcount⟩ :=
+            (hstep (f1_idxFrom_ge c m (bias + 1) l hmem)).mp hmem
+          refine ⟨e', by rwa [List.append_assoc] at hev ⊢, hcand, ?_⟩
+          rw [hk'] at hcount
+          omega
+        · rintro ⟨e', hev, hcand, hcount⟩
+          have hge : bias + 1 ≤ i := by
+            by_contra hle
+            have hib : i = bias := by omega
+            subst hib
+            rw [happ0] at hcount
+            omega
+          refine (hstep hge).mpr ⟨e', by rwa [List.append_assoc] at hev ⊢, hcand, ?_⟩
+          rw [List.append_assoc, hk']
+          omega
+    | false =>
+      cases seg with
+      | zero =>
+        cases hcand : f1CandEv c e with
+        | true =>
+          simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false]
+          have hstep := ih (seg := 0) (bias := bias + 1) (pre := pre ++ [e])
+            (by simp only [List.length_append, List.length_singleton, ← hbias])
+          rw [List.append_assoc] at hstep
+          have hk' : f1CrashesBefore (pre ++ [e]) (bias + 1) =
+              f1CrashesBefore pre bias := by
+            rw [hcrash']
+            simp only [hcrash, ↓reduceIte, Bool.false_eq_true, ite_false, Nat.add_zero]
+          constructor
+          · intro hmem
+            simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hmem
+            rcases hmem with rfl | hmem
+            · refine ⟨e, ?_, hcand, ?_⟩
+              · rw [← hbias]
+                simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+                  List.getElem?_cons_zero]
+              · rw [happ0]
+            · obtain ⟨e', hev, hcand', hcount⟩ :=
+                (hstep (f1_idxFrom_ge c 0 (bias + 1) l hmem)).mp hmem
+              refine ⟨e', by rwa [List.append_assoc] at hev ⊢, hcand', ?_⟩
+              rw [hk'] at hcount
+              omega
+          · rintro ⟨e', hev, hcand', hcount⟩
+            by_cases hib : i = bias
+            · subst hib
+              have hev' : e' = e := by
+                have h1 : (pre ++ e :: l)[bias]? = some e := by
+                  rw [← hbias]
+                  simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+                    List.getElem?_cons_zero]
+                rw [h1] at hev
+                exact Option.some.inj hev.symm
+              subst hev'
+              simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false]
+              exact List.mem_cons_self _ _
+            · have hlt : bias + 1 ≤ i := by omega
+              refine List.mem_append_right _ ((hstep hlt).mpr ⟨e',
+                by rwa [List.append_assoc] at hev ⊢, hcand', ?_⟩)
+              rw [List.append_assoc, hk']
+              omega
+        | false =>
+          simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false,
+            List.nil_append]
+          have hstep := ih (seg := 0) (bias := bias + 1) (pre := pre ++ [e])
+            (by simp only [List.length_append, List.length_singleton, ← hbias])
+          rw [List.append_assoc] at hstep
+          have hk' : f1CrashesBefore (pre ++ [e]) (bias + 1) =
+              f1CrashesBefore pre bias := by
+            rw [hcrash']
+            simp only [hcrash, ↓reduceIte, Bool.false_eq_true, ite_false, Nat.add_zero]
+          constructor
+          · intro hmem
+            obtain ⟨e', hev, hcand', hcount⟩ :=
+              (hstep (f1_idxFrom_ge c 0 (bias + 1) l hmem)).mp hmem
+            refine ⟨e', by rwa [List.append_assoc] at hev ⊢, hcand', ?_⟩
+            rw [hk'] at hcount
+            omega
+          · rintro ⟨e', hev, hcand', hcount⟩
+            have hlt : bias + 1 ≤ i := by
+              by_contra hle
+              have hib : i = bias := by omega
+              subst hib
+              have hev' : e' = e := by
+                have h1 : (pre ++ e :: l)[bias]? = some e := by
+                  rw [← hbias]
+                  simp only [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+                    List.getElem?_cons_zero]
+                rw [h1] at hev
+                exact Option.some.inj hev.symm
+              subst hev'
+              rw [hcand] at hcand'
+              cases hcand'
+            refine (hstep hlt).mpr ⟨e', by rwa [List.append_assoc] at hev ⊢, hcand', ?_⟩
+            rw [List.append_assoc, hk']
+            omega
+      | succ m =>
+        simp only [f1IdxFrom, hcrash, ↓reduceIte, Bool.false_eq_true, ite_false,
+          show ¬ (m + 1 = 0) by omega, List.nil_append]
+        have hstep := ih (seg := m + 1) (bias := bias + 1) (pre := pre ++ [e])
+          (by simp only [List.length_append, List.length_singleton, ← hbias])
+        rw [List.append_assoc] at hstep
+        have hk' : f1CrashesBefore (pre ++ [e]) (bias + 1) =
+            f1CrashesBefore pre bias := by
+          rw [hcrash']
+          simp only [hcrash, ↓reduceIte, Bool.false_eq_true, ite_false, Nat.add_zero]
+        constructor
+        · intro hmem
+          obtain ⟨e', hev, hcand, hcount⟩ :=
+            (hstep (f1_idxFrom_ge c (m + 1) (bias + 1) l hmem)).mp hmem
+          refine ⟨e', by rwa [List.append_assoc] at hev ⊢, hcand, ?_⟩
+          rw [hk'] at hcount
+          omega
+        · rintro ⟨e', hev, hcand, hcount⟩
+          have hge : bias + 1 ≤ i := by
+            by_contra hle
+            have hib : i = bias := by omega
+            subst hib
+            rw [happ0] at hcount
+            omega
+          refine (hstep hge).mpr ⟨e', by rwa [List.append_assoc] at hev ⊢, hcand, ?_⟩
+          rw [List.append_assoc, hk']
+          omega
+
+/-- The course of a segment of a list execution. -/
+theorem f1_courseIn_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    {outside : Ctx → Bool} {c n : Nat} {es : List Ev}
+    (hout : ∀ c, outside c = false)
+    (hnoend : ∀ e ∈ evs, ∀ c, e ≠ .endCtx c) :
+    (Execution.ofList evs dom dur).CourseIn outside c n es ↔ es = f1SegCourse c n evs := by
+  classical
+  have hmemiff : ∀ i, i ∈ f1IdxList evs c n ↔
+      (Execution.ofList evs dom dur).InCourse outside c n i := by
+    intro i
+    show i ∈ f1IdxFrom c n 0 evs ↔ _
+    have hstep := f1_mem_idxFrom c n 0 [] evs rfl (Nat.zero_le i)
+    simp only [List.nil_append, f1CrashesBefore, List.range_zero, List.filter_nil,
+      List.length_nil, Nat.zero_add] at hstep
+    rw [hstep]
+    constructor
+    · rintro ⟨e, hev, hcand, hcount⟩
+      have hcand' : e.ctx = c ∧ e.ofHw = false ∧ e.timing = false := by
+        have h1 : f1CandEv c e = true := hcand
+        simp only [f1CandEv, decide_eq_true_eq] at h1
+        exact h1
+      have hne : evs[i]? ≠ none := by
+        rw [hev]
+        intro hcontra
+        cases hcontra
+      refine ⟨⟨e, hev, Or.inl hcand'.1, hcand'.2.1, hcand'.2.2, ?_⟩, ?_⟩
+      · rw [f1_startOf_ofList hne]
+        exact hcount
+      · intro j _ _ hje
+        have hmem : Ev.endCtx c ∈ evs := List.mem_of_getElem? hje
+        exact hnoend _ hmem c rfl
+    · intro hinc
+      obtain ⟨⟨e, hev, hctx, hof, htim, hstart⟩, -⟩ := hinc
+      have hctxc : e.ctx = c := by
+        rcases hctx with h1 | h1
+        · exact h1
+        · rw [hout] at h1
+          cases h1.1
+      have hne : evs[i]? ≠ none := by
+        rw [hev]
+        intro hcontra
+        cases hcontra
+      refine ⟨e, hev, ?_, ?_⟩
+      · simp only [f1CandEv, decide_eq_true_eq]
+        exact ⟨hctxc, hof, htim⟩
+      · rw [← f1_startOf_ofList hne] at hstart
+        exact hstart
+  have hsortedIdx : (f1IdxList evs c n).SortedLT := f1_idxFrom_sorted c n 0 evs
+  rw [f1SegCourse_eq_idxMap]
+  constructor
+  · rintro ⟨is, hpw, hmem, hmap⟩
+    have his : is = f1IdxList evs c n :=
+      List.SortedLT.eq_of_mem_iff hpw.sortedLT hsortedIdx
+        (fun i => (hmem i).trans (hmemiff i).symm)
+    have hval : is.map (fun i => ((evs[i]?).map Ev.untimed).getD .crash) = es := by
+      have hmap' : is.map (fun i => (evs[i]?).map Ev.untimed) = es.map some := hmap
+      have h2 : is.map (fun i => ((evs[i]?).map Ev.untimed).getD .crash) =
+          (is.map (fun i => (evs[i]?).map Ev.untimed)).map (fun o => o.getD .crash) := by
+        rw [List.map_map]
+        rfl
+      rw [h2, hmap']
+      simp only [List.map_map, Function.comp_def, Option.getD_some, List.map_id']
+    rw [← his, hval]
+  · intro hes
+    subst hes
+    refine ⟨f1IdxList evs c n, hsortedIdx.pairwise, fun i => hmemiff i, ?_⟩
+    rw [f1SegCourse_eq_idxMap, List.map_map]
+    apply List.map_congr_left
+    intro i hi
+    obtain ⟨⟨e, hev, -, -, -, -⟩, -⟩ := (hmemiff i).mp hi
+    show (evs[i]?).map Ev.untimed =
+      some (((evs[i]?).map Ev.untimed).getD .crash)
+    simp only [hev, Option.map_some, Option.getD_some]
+
 end Gabbro.Core.Goal.M1.FamA
