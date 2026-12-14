@@ -75,7 +75,7 @@ theorem mem_declsOf_rText {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintabl
     obtain ⟨x, hx, rfl⟩ := h
     exact hx
   · intro h
-    exact List.mem_map_of_mem some h
+    exact List.mem_map.2 ⟨d, h, rfl⟩
 
 /-- The marked operation of an execution step. -/
 theorem op_exec {tr : S.STrace} {img : S.SImage} {i : Nat} {s : S.SState} {k rip : Nat}
@@ -89,7 +89,7 @@ theorem op_call {tr : S.STrace} {img : S.SImage} {i k n r : Nat} {args : List Na
     {ps : List S.Pending} {s : S.SState} {t : S.Thread} {o : S.SOp}
     (hi : tr[i]? = some (s, .call k n args r ps)) (ht : s.threads k = some t)
     (hann : img.ann t.rip = some o) : tr.op img i = some (o.read t) := by
-  simp only [S.STrace.op, hi, ht, hann, Option.map_some]
+  simp only [S.STrace.op, hi, ht, hann, Option.bind_some, Option.map_some]
 
 /-- No marked operation at a step whose instruction carries no mark. -/
 theorem op_eq_none_of_ann_none {tr : S.STrace} {img : S.SImage} {i k rip : Nat}
