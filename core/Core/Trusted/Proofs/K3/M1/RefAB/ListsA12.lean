@@ -58,8 +58,7 @@ theorem r28_decls : DeclsWellFormed r28 := by
       first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
         (refine ⟨?_, ?_⟩ <;> (repeat intro) <;>
-          simp_all only [domain_eq_nat, List.mem_singleton, List.mem_cons,
-            List.not_mem_nil, or_false] <;> omega) |
+          first | omega | (subst_vars; omega)) |
         exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512,
           by have h512 := pow64_ge_512; omega⟩ |
@@ -293,8 +292,7 @@ theorem r29_decls : DeclsWellFormed r29 := by
       first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
         (refine ⟨?_, ?_⟩ <;> (repeat intro) <;>
-          simp_all only [domain_eq_nat, List.mem_singleton, List.mem_cons,
-            List.not_mem_nil, or_false] <;> omega) |
+          first | omega | (subst_vars; omega)) |
         exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512,
           by have h512 := pow64_ge_512; omega⟩ |
@@ -394,17 +392,5 @@ theorem k3m1_nv228_j29 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rfl
   have hmem := h0 ([1], [0]) hreach
   exact absurd hmem (by simp only [List.mem_singleton]; omega)
-
-theorem probeP28 : ∀ ch ts, DeclLine.protocol ch ts ∈ r28D →
-    ch < 2 ^ 64 ∧ ∀ t ∈ ts, t.1 < 2 ^ 64 ∧ t.2.1 < 2 ^ 64 ∧ t.2.2 < 2 ^ 64 := by
-  intro ch ts h
-  simp_all only [r28D, r28S, List.mem_cons, List.mem_singleton, List.not_mem_nil,
-    or_false, false_or, exists_false, and_true, true_and, and_false, false_and,
-    reduceCtorEq, eq_self_iff_true, or_true, true_or, DeclLine.protocol.injEq]
-  refine ⟨?_, ?_⟩
-  · omega
-  · intro t ht
-    subst ht
-    omega
 
 end Gabbro.Core.Goal.M1.RefAB

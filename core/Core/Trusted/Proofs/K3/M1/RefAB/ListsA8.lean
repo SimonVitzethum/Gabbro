@@ -178,8 +178,7 @@ theorem r16_decls : DeclsWellFormed r16 := by
       first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
         (refine ⟨?_, ?_⟩ <;> (repeat intro) <;>
-          simp_all only [domain_eq_nat, List.mem_singleton, List.mem_cons,
-            List.not_mem_nil, or_false] <;> omega) |
+          first | omega | (subst_vars; omega)) |
         exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512,
           by have h512 := pow64_ge_512; omega⟩ |
