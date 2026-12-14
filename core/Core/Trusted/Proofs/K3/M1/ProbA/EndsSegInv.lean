@@ -189,4 +189,78 @@ theorem ends_act_ended {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     · rw [hend8] at hended
       cases hended
 
+
+/-- Transport of the segment invariant when the appended choice changes
+    neither control, ended flag, newest answer nor the three counters. -/
+theorem endsSegInv_transport {u0 : CSys} {h0 : List Choice} {ch : Choice}
+    (ih : EndsSegInv u0 h0) (hseg0 : beforeHw h0 = h0)
+    (hctl : ch.2.ctl = (lastState u0 h0).ctl)
+    (hended : ch.2.ref.ended 0 = (lastState u0 h0).ref.ended 0)
+    (hnewest : newestReceived ch.2.ref 0 0 = newestReceived (lastState u0 h0).ref 0 0)
+    (hInv : InvEnds ch.2)
+    (hacts : actsCount 0 (h0 ++ [ch]) = actsCount 0 h0)
+    (hasks : asksBy 0 0 (h0 ++ [ch]) = asksBy 0 0 h0)
+    (hrecvs : recvsBy 0 0 (h0 ++ [ch]) = recvsBy 0 0 h0)
+    (hchform : ∀ x y vv d cell w rd, ch.1 ≠ some (.act x (some (.preempt x y)) vv d cell w rd))
+    (happend : beforeHw (h0 ++ [ch]) = h0 ++ [ch]) :
+    EndsSegInv u0 (h0 ++ [ch]) := by
+  obtain ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts, hpc6actsF, hpc6actsT, hpc2new,
+    hendMem, hnoPre, hasksLe, hrecvsLe⟩ := ih
+  rw [hseg0] at hinv0 hpc2acts hpc3acts hpc4acts hpc5acts hpc6actsF hpc6actsT hpc2new hendMem
+    hnoPre hasksLe hrecvsLe
+  have hlast : lastState u0 (h0 ++ [ch]) = ch.2 := by
+    simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
+      Option.map_some, Option.getD_some]
+  have hpcEq : (ch.2.ctl 0).pc = ((lastState u0 h0).ctl 0).pc :=
+    congrArg Ctl.pc (congrFun hctl 0)
+  simp only [EndsSegInv, happend, hlast]
+  refine ⟨hInv, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro hpc
+    rw [hpcEq] at hpc
+    rw [hacts]
+    exact hpc2acts hpc
+  · intro hpc
+    rw [hpcEq] at hpc
+    rw [hacts]
+    exact hpc3acts hpc
+  · intro hpc
+    rw [hpcEq] at hpc
+    rw [hacts]
+    exact hpc4acts hpc
+  · intro hpc
+    rw [hpcEq] at hpc
+    rw [hacts]
+    exact hpc5acts hpc
+  · intro hpc
+    obtain ⟨hpc1, hend1⟩ := hpc
+    rw [hpcEq] at hpc1
+    rw [hended] at hend1
+    rw [hacts]
+    exact hpc6actsF ⟨hpc1, hend1⟩
+  · intro hpc
+    obtain ⟨hpc1, hend1⟩ := hpc
+    rw [hpcEq] at hpc1
+    rw [hended] at hend1
+    rw [hacts]
+    exact hpc6actsT ⟨hpc1, hend1⟩
+  · intro hpc
+    rw [hpcEq] at hpc
+    obtain ⟨hnew1, hask1⟩ := hpc2new hpc
+    exact ⟨hnewest.trans hnew1, hasks ▸ hask1⟩
+  · intro hend
+    rw [hended] at hend
+    obtain ⟨ch', hmem, vv, d, cell, w, rd, hform⟩ := hendMem hend
+    exact ⟨ch', List.mem_append_left _ hmem, vv, d, cell, w, rd, hform⟩
+  · intro ch' hmem
+    rcases List.mem_append.mp hmem with hmem | hmem
+    · intro x y vv d cell w rd
+      exact hnoPre ch' hmem x y vv d cell w rd
+    · simp only [List.mem_singleton] at hmem
+      subst hmem
+      exact hchform
+  · rw [hasks]
+    exact hasksLe
+  · rw [hrecvs]
+    exact hrecvsLe
+
 end Gabbro.Core.Goal.M1
