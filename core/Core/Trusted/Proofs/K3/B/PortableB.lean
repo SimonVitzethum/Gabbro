@@ -205,7 +205,7 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
   have hth0 : Thread x (M0.code p0) h 0 (TCtl.init (M0.code p0) 0) evs0 :=
     (hres0.1 (p0_declAt.1 0)).1
   have hc : h.cpuFaults = false := (p0_rowsHold_faultfree hrows).2
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hlabel⟩ :=
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hlabel⟩ :=
     p0_decl
   have hrecv : ∀ m : Message, (∃ i, x.event i = some (.recv 0 m)) →
       m.label = 0 ∧ m.payload < 2 ^ 64 := by
@@ -214,14 +214,14 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
     exact ⟨h1.trans (hlabel m.qid), h2⟩
   have hxWF : x.WellFormed := hexec.1
   obtain ⟨tail, tu'', tEnd, hth', hforms', -, -, -, -, hsurv, hcrashCorr⟩ :=
-    simThread hc hrecv hth0 (bInv_init 0) hev0.2.1 (TCtl.init (M0.code p0) 0) []
+    simThread hc hrecv hth0 (bInv_init 0) (fun p hp => (hev0.2.1 p hp).1) (TCtl.init (M0.code p0) 0) []
       (bInv_init 0) rfl (fun e he => absurd he List.not_mem_nil) (Or.inl ⟨rfl, rfl⟩)
   have hpre : ∀ (c : Ctx) (j c₀ hs : Nat) (hs' : List Handle) (l : List (Nat × Ev)),
       (Execution.ofList tail (M0.initDom p0) none).event j =
         some (.preempt c₀ c hs') → ∀ p ∈ l, j < p.1 →
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
         (Execution.ofList tail (M0.initDom p0) none).event k = some .crash :=
-    fun c j c₀ hs hs' hj => (forms_no_preempt hforms' hj).elim
+    fun c j c₀ hs hs' l hj => (forms_no_preempt hforms' hj).elim
   have hpre2 : ∀ (c : Ctx) (j c₀ hs : Nat) (hs' : List Handle) (l : List (Nat × Ev)),
       (Execution.ofList tail (M0.initDom p0) none).event j =
         some (.preempt c₀ c hs') → ∀ p ∈ l, p.1 < j →
@@ -229,7 +229,7 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
       (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
         (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨
         ∃ pc r v hh, p.2 = .glitch c pc r v hh :=
-    fun c j c₀ hs hs' hj => (forms_no_preempt hforms' hj).elim
+    fun c j c₀ hs hs' l hj => (forms_no_preempt hforms' hj).elim
   refine ⟨Execution.ofList tail (M0.initDom p0) none, ?_, ?_⟩
   · refine ⟨⟨ofList_wellFormed_forms hforms', rfl, forms_runtime hforms',
       fun i l v hi => (forms_no_fault hforms' hi).elim, ?_,
@@ -244,7 +244,7 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
       have hi' : tail[i]? = some .crash := hi
       obtain ⟨p, hp, hp2⟩ := hcrashCorr .crash (List.mem_of_getElem? hi') rfl
       have hxcrash : x.event p.1 = some .crash := by
-        have h1 := hev0.2.1 p hp
+        have h1 := (hev0.2.1 p hp).1
         rw [hp2] at h1
         exact h1
       have hhcrash : h.crashes = true := hcrashCl p.1 hxcrash
