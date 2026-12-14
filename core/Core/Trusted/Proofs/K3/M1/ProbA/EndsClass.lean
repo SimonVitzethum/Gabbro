@@ -445,8 +445,9 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
     have hc0 := started_eq_zero_core hcore hstarted
     subst hc0
-    refine ⟨invEnds_of_ctl_received hu' rfl (fun c => rfl) (fun p hp => hp)
-      (refCore_spec hcore 0 _ _ _ _ _ _), ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨invEnds_of_ctl_received hu' rfl (fun c => rfl) (fun p hp => hp) ?_, ?_, ?_, ?_, ?_,
+      ?_⟩
+    · exact refCore_spec hcore 0 _ _ _ _ _ _
     · intro r vv d cell w rd heq
       cases heq
     · intro m heq; cases heq
