@@ -146,26 +146,28 @@ def twoCtxImpl : IdealRun.Impl where
 
 /-- Satisfiable, relationally: the same step stands in the unit of each of two open contexts. -/
 theorem twoCtx_mid_erfuellbar :
-    IsUnit twoCtxImpl 0 0 [some 0] 1 ∧ IsUnit twoCtxImpl 1 0 [some 0] 1 := by
-  have hdone : ∀ c, Done twoCtxImpl c 1 := by
+    IsUnit twoCtxImpl 0 (0 : Nat) [some (0 : Nat)] (1 : Nat) ∧
+      IsUnit twoCtxImpl 1 (0 : Nat) [some (0 : Nat)] (1 : Nat) := by
+  have hdone : ∀ c, Done twoCtxImpl c (1 : Nat) := by
     intro c l u hs _
     obtain ⟨h1, -, -⟩ := hs
     cases h1
-  have hunit : ∀ c, c = 0 ∨ c = 1 → IsUnit twoCtxImpl c 0 [some 0] 1 := by
+  have hunit : ∀ c, c = 0 ∨ c = 1 →
+      IsUnit twoCtxImpl c (0 : Nat) [some (0 : Nat)] (1 : Nat) := by
     intro c hc
-    have hmid : twoCtxImpl.midCan 0 (some 0) c = true := by
-      show decide (some 0 = some 0 ∧ (c = 0 ∨ c = 1)) = true
+    have hmid : twoCtxImpl.midCan (0 : Nat) (some (0 : Nat)) c = true := by
+      show decide (some (0 : Nat) = some (0 : Nat) ∧ (c = 0 ∨ c = 1)) = true
       rw [decide_eq_true_eq]
       exact ⟨rfl, hc⟩
-    have hcontrib : (if twoCtxImpl.visible (some 0) &&
-        !twoCtxImpl.midCan 0 (some 0) c then 1 else 0) = 0 := by
+    have hcontrib : (if twoCtxImpl.visible (some (0 : Nat)) &&
+        !twoCtxImpl.midCan (0 : Nat) (some (0 : Nat)) c then 1 else 0) = 0 := by
       rw [hmid]
       rfl
     have hup : UnitPath twoCtxImpl c
         (fun s l => twoCtxImpl.actor s l = some c ∧ twoCtxImpl.error l = false ∨
           twoCtxImpl.actor s l = none ∧ (twoCtxImpl.error l = true ∨
             twoCtxImpl.probe l = some c ∨ twoCtxImpl.peek l = true ∨
-            twoCtxImpl.midCan s l c = true)) 0 [some 0] 1 0 :=
+            twoCtxImpl.midCan s l c = true)) (0 : Nat) [some (0 : Nat)] (1 : Nat) 0 :=
       hcontrib ▸ UnitPath.cons ⟨rfl, rfl, rfl⟩
         (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩) (.nil 1)
     exact ⟨List.cons_ne_nil _ _, ⟨0, hup, Nat.le_refl 0⟩, hdone c⟩

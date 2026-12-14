@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.NoiseB
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -96,88 +97,6 @@ theorem xWB_eventsOf_zero :
         exact hpo (by omega) rfl rfl rfl rfl rfl
       · exact List.Pairwise.cons (fun a ha => absurd ha List.not_mem_nil) List.Pairwise.nil
 
-/-- The events of context `0` in the plain execution, with their indices. -/
-theorem xPlain_eventsOf_zero :
-    xPlain.EventsOf 0 [(0, sendEvN), (1, tickEvN), (2, touchEvN)] := by
-  have hpo : ∀ {a b : Nat} {ea eb : Ev}, a < b → evsPlain[a]? = some ea →
-      evsPlain[b]? = some eb → ea.ctx = eb.ctx → ea.ofHw = false → eb.ofHw = false →
-      Hb xPlain a b := by
-    intro a b ea eb hlt ha hb hctx hfa hfb
-    exact Hb.po ⟨hlt, ea, eb, ha, hb, hctx, hfa, hfb⟩
-  refine ⟨?_, ?_, ?_⟩
-  · intro i e hi hdisj
-    have hi3 : i < 3 := (List.getElem_of_getElem? hi).1
-    have hc := evsPlain_cases hi
-    rcases hc with rfl | rfl | rfl | rfl
-    · interval_cases i
-      · exact List.mem_cons_self
-      · rw [show xPlain.event 1 = some tickEvN from rfl] at hi
-        cases hi
-      · rw [show xPlain.event 2 = some touchEvN from rfl] at hi
-        cases hi
-    · rcases hdisj with ⟨-, hofw⟩ | hcr
-      · simp only [wbEvN, Ev.ofHw, reduceCtorEq] at hofw
-      · simp only [wbEvN, reduceCtorEq] at hcr
-    · interval_cases i
-      · rw [show xPlain.event 0 = some sendEvN from rfl] at hi
-        cases hi
-      · exact List.mem_cons_of_mem _ List.mem_cons_self
-      · rw [show xPlain.event 2 = some touchEvN from rfl] at hi
-        cases hi
-    · interval_cases i
-      · rw [show xPlain.event 0 = some sendEvN from rfl] at hi
-        cases hi
-      · rw [show xPlain.event 1 = some tickEvN from rfl] at hi
-        cases hi
-      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
-  · intro p hp
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl
-    · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
-    · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
-    · exact ⟨rfl, Or.inl ⟨rfl, rfl⟩⟩
-  · apply List.Pairwise.cons
-    · intro p hp
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
-      rcases hp with rfl | rfl
-      · exact hpo (by omega) rfl rfl rfl rfl rfl
-      · exact hpo (by omega) rfl rfl rfl rfl rfl
-    · apply List.Pairwise.cons
-      · intro p hp
-        simp only [List.mem_singleton, List.not_mem_nil, or_false] at hp
-        subst hp
-        exact hpo (by omega) rfl rfl rfl rfl rfl
-      · exact List.Pairwise.cons (fun a ha => absurd ha List.not_mem_nil) List.Pairwise.nil
-
-/-- A hardware choice satisfying the rows of `p0`, unit durations and touches, one timing cell,
-    and the outside touching every timing cell. -/
-theorem hwNoise_erfuellbar : ∃ h : Hw, M0.rowsHold p0 h ∧
-    (∀ ins w v, h.dur ins w v = 1) ∧ (∀ w ins t, h.touch w ins t = 0) ∧
-    (∀ d, h.timingCell d = 0) ∧ (∀ cell, h.outsideTouches cell = true) := by
-  obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
-  set h : Hw := { h0 with
-    pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
-    wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, timingCell := fun _ => 0,
-    storeBypass := false, bufferSampling := false, specBarrier := true,
-    specFollowsCode := true, cpuFaults := false, faults := false, crashes := false,
-    dmaCoherent := true, iommuFlushOnRevoke := true, persistAtomic8 := true,
-    blindHost := false, outsideTouches := fun _ => true, specWindow := 0 } with hhdef
-  refine ⟨h, ⟨?_, ?_, ?_⟩, fun _ _ _ => rfl, fun _ _ _ => rfl, fun _ => rfl, fun _ => rfl⟩
-  · intro i hi
-    rw [p0_rowsOf] at hi
-    simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-    rcases hi with rfl | rfl
-    · show h.cpuFaults = false
-      rfl
-    · show h.faults = false
-      rfl
-  · refine ⟨hh0, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
-    intro tl x
-    show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
-    rw [List.foldl_append]
-    exact Nat.le_refl _
-  · show h.blindHost = ((S.osCatalogue (osOfText p0)).map fun c => c.io.blind).getD false
-    rw [p0_blind_false]
 theorem memWB_no_access {evs : List Ev}
     (hmem : ∀ (i : Nat) (e : Ev), evs[i]? = some e → e = sendEvN ∨ e = wbEvN ∨ e = tickEvN ∨ e = touchEvN)
     {i : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Nat}
@@ -433,4 +352,3 @@ theorem memWB_eventsOf_ne_zero {evs : List Ev}
 
 end Gabbro.Core.Goal
 
-end Gabbro.Core.Goal
