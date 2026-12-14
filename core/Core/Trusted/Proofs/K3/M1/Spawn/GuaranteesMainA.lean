@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Spawn.GuaranteesA
+public import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -64,7 +65,7 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
     obtain ⟨-, hev, -⟩ := cstep_sj_class hf hc hu hstep
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, hlocks, htickets, hheld, -⟩ := hu.1
     rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, -⟩ |
-      ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
+      ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
       ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
       simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
         List.nil_append] at hk
@@ -88,11 +89,17 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
       simp only [List.length_cons, List.length_nil] at hlen
       interval_cases k <;> simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
         Option.some.injEq] at hk <;> subst hk
-      · exact ⟨fun cap hcap cell _ _ => by
+      · have hcap0 : ∀ cap ∈ u.ref.held 1, ∀ cell, u.ref.cells cap.loc = some cell →
+            cap.gen = cell.gen → u.ref.started (u.ref.creator cap.loc cap.gen) = true →
+            cell.state ≠ .live := by
+          intro cap hcap
           rw [hheld 1] at hcap
-          exact (List.not_mem_nil cap hcap).elim,
-        fun l r hlock => by rw [hlocks l] at hlock; cases hlock,
-        fun l => htickets 1 l⟩
+          exact (List.not_mem_nil hcap).elim
+        have hlock0 : ∀ l r, u.ref.locks l ≠ some (1, r) := by
+          intro l r hlock
+          rw [hlocks l] at hlock
+          cases hlock
+        exact ⟨hcap0, hlock0, fun l => htickets 1 l⟩
       · exact True.intro
       · exact True.intro
     · have hlen := (List.getElem?_eq_some_iff.mp hk).1
@@ -124,7 +131,7 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
     intro u hu e v hstep k st hk
     obtain ⟨-, hev, -⟩ := cstep_sj_class hf hc hu hstep
     rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, hst1⟩ |
-      ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
+      ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
       ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
       simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
         List.nil_append] at hk
@@ -178,7 +185,7 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
     intro u hu e v hstep k st hk
     obtain ⟨-, hev, -⟩ := cstep_sj_class hf hc hu hstep
     rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, -⟩ |
-      ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
+      ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
       ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
       simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
         List.nil_append] at hk
@@ -234,7 +241,7 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
     obtain ⟨-, hev, -⟩ := cstep_sj_class hf hc hu hstep
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hheld, -⟩ := hu.1
     rcases hev with (⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -, -⟩ |
-      ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
+      ⟨d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ |
       ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
       simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
         List.nil_append] at hk
@@ -260,8 +267,9 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
         Option.some.injEq] at hk <;> subst hk
       · intro c' cap hst hcap
         cases hst
-        rw [hheld 1] at hcap
-        exact (List.not_mem_nil cap hcap).elim
+        have hcap' : cap ∈ u.ref.held 1 := hcap
+        rw [hheld 1] at hcap'
+        exact (List.not_mem_nil hcap').elim
       · intro c' cap hst _; cases hst
       · intro c' cap hst _; cases hst
     · have hlen := (List.getElem?_eq_some_iff.mp hk).1
@@ -319,11 +327,8 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
         rcases hr with rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ <;> exact True.intro)
-    · exact sj_allSteps_allowed hallowed (by
-        intro s r hr
-        rcases hr with rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
-          ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-          ⟨cell, w, rfl⟩ <;> exact True.intro)
+    · rw [hstart]
+      exact sj_allSteps_transfer hf hc (sj_confinement_hP hf hc) sjInv_init hr'
     · exact sj_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
@@ -340,7 +345,7 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ <;> exact True.intro)
     · refine ⟨fun i j hrace => ?_, fun i f c cap e hi hcap _ _ _ _ =>
-        (sj_allSteps_transfer hf hc hPrace sjInv_init hr' i (.endCtx c) hi c cap rfl
+        (sj_allSteps_transfer (P := fun s r => ∀ c' cap, r = .endCtx c' → cap ∈ s.held c' → False) hf hc hPrace sjInv_init hr' i (.endCtx c) hi c cap rfl
           (by rwa [hstart] at hcap)).elim,
         fun i c d' z cz e hi _ _ =>
           absurd rfl (sj_allowed_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi))),
@@ -363,6 +368,7 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
       · exact sj_allowed_ne_crypto (hallowed _ (List.mem_of_getElem? hi)) rfl
       · exact sj_allowed_ne_erase (hallowed _ (List.mem_of_getElem? hj)) rfl
     · intro d b hb
+      change (Decl.ofText p_spawnjoin).budget d = some b at hb
       rw [hbudget d] at hb
       cases hb
     · refine ⟨sj_allSteps_allowed hallowed (by
@@ -390,8 +396,8 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ <;> refine ⟨?_, ?_, ?_⟩ <;>
           first
-            | (intro d lim hlim; rw [hmem d] at hlim; cases hlim)
-            | (intro l lim c rank hlim _; rw [hhold l] at hlim; cases hlim)
+            | (intro d lim hlim; change (Decl.ofText p_spawnjoin).memLimit d = some lim at hlim; rw [hmem d] at hlim; cases hlim)
+            | (intro l lim c rank hlim _; change (Decl.ofText p_spawnjoin).holdLimit l = some lim at hlim; rw [hhold l] at hlim; cases hlim)
             | (intro c d hsw; cases hsw))
     · exact sj_allSteps_allowed hallowed (by
         intro s r hr
@@ -438,6 +444,7 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
         ⟨cell, w, rfl⟩ <;>
         first | exact True.intro | exact fun hrel => by cases hrel)
   · intro ch ts hch
+    change (Decl.ofText p_spawnjoin).protocol ch = some ts at hch
     rw [hproto ch] at hch
     cases hch
   · exact sj_allSteps_allowed hallowed (by
@@ -450,12 +457,8 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
             change (Decl.ofText p_spawnjoin).reach 0 = some rr at hr'
             rw [hreach 0] at hr'
             cases hr')
-  · exact sj_allSteps_allowed hallowed (by
-      intro s r hr
-      rcases hr with rfl | rfl | rfl | rfl | ⟨c, d, rd, rfl, -⟩ | ⟨c, cell, w, rfl, -⟩ |
-        ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
-        ⟨cell, w, rfl⟩ <;>
-        exact ⟨fun _ cap hcap => by cases hcap, fun _ _ _ _ _ _ _ _ _ _ _ hst _ => by cases hst⟩)
+  · rw [hstart]
+    exact sj_allSteps_transfer hf hc (sj_crashScoped_hP hf hc) sjInv_init hr'
   · rw [hstart]
     exact sj_allSteps_transfer hf hc hPswitch sjInv_init hr'
 

@@ -33,7 +33,8 @@ theorem pm_const_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 1)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) (hctl : (u.ctl 0).ctl = []) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 none false d cell w false)) v ∧
-      (v.ctl 0).pc = 2 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧ (v.ctl 0).ctl = [] ∧
+      (v.ctl 0).pc = 2 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧
+      (v.ctl 0).rel 0 = false ∧ (v.ctl 0).ctl = [] ∧
       v.ref.ended = u.ref.ended ∧ v.ref.started = u.ref.started ∧
       v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
       v.ref.held = u.ref.held ∧ v.ref.dom = u.ref.dom := by
@@ -51,18 +52,20 @@ theorem pm_const_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 1)
   have hstep0 := CStep.act hfin (pPreempt_declAt.1 0) hst0 hend0 hinstr hexec
   have hvis : visibleTo u.ref (none : Option Step) = false := rfl
   rw [hvis] at hstep0
-  refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
     show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 2
     rw [haj.1, hpc]
   · simp only [upd, ↓reduceIte]
     show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 (2 % 2 ^ 64) 0 = 2
     rw [updAtSelf]
-    omega
   · simp only [upd, ↓reduceIte]
     show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0
       ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab 0 = 0
     rw [updAtSelf, hctlLab]
+  · simp only [upd, ↓reduceIte]
+    show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).rel 0 false 0 = false
+    rw [updAtSelf]
   · simp only [upd, ↓reduceIte]
     exact haj.2.2.2.2.2.2
   · rfl
@@ -81,9 +84,11 @@ theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 2)
     (hfin : ¬ CodeFinal (Decl.ofText p_preempt) u) :
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.send 0 ⟨2, 0, 2⟩ 0 false none)) true d cell w false)) v ∧
-      (v.ctl 0).pc = 3 ∧ v.ref.ended = u.ref.ended ∧ v.ref.started = u.ref.started ∧
+      (v.ctl 0).pc = 3 ∧ (v.ctl 0).lab 0 = 0 ∧ v.ref.ended = u.ref.ended ∧
+      v.ref.started = u.ref.started ∧
       v.ref.locks = u.ref.locks ∧ v.ref.ticket = u.ref.ticket ∧
-      v.ref.held = u.ref.held ∧ v.ref.dom = u.ref.dom := by
+      v.ref.held = u.ref.held ∧ v.ref.dom = u.ref.dom ∧
+      (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).ctl = [] := by
   have haj := ctl_atJoin_fields hctl (elaborateText p_preempt)
   have hregA : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2 := by
     rw [haj.2.1 0]; exact hreg
@@ -134,10 +139,18 @@ theorem pm_send_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 2)
           (authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt)) none))) = true := by
     simp only [hr, visibleTo]
   rw [hvis, hr] at hstep0
-  refine ⟨_, _, _, _, hstep0, ?_, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  simp only [upd, ↓reduceIte]
-  show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 3
-  rw [haj.1, hpc]
+  refine ⟨_, _, _, _, hstep0, ?_, ?_, rfl, rfl, rfl, rfl, rfl, rfl, ?_, ?_⟩
+  · simp only [upd, ↓reduceIte]
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 3
+    rw [haj.1, hpc]
+  · simp only [upd, ↓reduceIte]
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0 = 0
+    exact hlabA
+  · simp only [upd, ↓reduceIte]
+    show ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 = 2
+    exact hregA
+  · simp only [upd, ↓reduceIte]
+    exact haj.2.2.2.2.2.2
 
 /-- The spawn step of context `0` at address `3` of `p_preempt`: it spawns context `2` in
     domain `0`, preserving locks, tickets and held handles. -/
@@ -150,7 +163,7 @@ theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 3)
     ∃ d cell w v, CStep (elaborateText p_preempt) (Decl.ofText p_preempt) h u
         (some (.act 0 (some (.spawn 0 2 0)) true d cell w false)) v ∧
       (v.ctl 0).pc = 4 ∧ (v.ctl 0).reg 0 = 2 ∧ (v.ctl 0).lab 0 = 0 ∧ (v.ctl 0).ctl = [] ∧
-      v.ref.started 2 = true ∧ v.ref.ended = u.ref.ended ∧
+      v.ref.started 2 = true ∧ v.ref.started 0 = u.ref.started 0 ∧ v.ref.ended = u.ref.ended ∧
       (∀ lk, v.ref.locks lk = none) ∧ (∀ c lk, v.ref.ticket c lk = none) ∧
       (∀ c, v.ref.held c = u.ref.held c) ∧ v.ref.dom = u.ref.dom := by
   have haj := ctl_atJoin_fields hctl (elaborateText p_preempt)
@@ -176,7 +189,7 @@ theorem pm_spawn_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 3)
       (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) 0)) = true := by
     simp only [hr, visibleTo]
   rw [hvis, hr] at hstep0
-  refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, rfl, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, rfl, rfl, ?_, ?_, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
     show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 4
     rw [haj.1, hpc]
@@ -228,6 +241,18 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
     rw [hpc, pPreempt_instr]
     simp only [show ¬ ((4 : Nat) = 1) by omega, show ¬ ((4 : Nat) = 2) by omega,
       show ¬ ((4 : Nat) = 3) by omega, ↓reduceIte]
+  have hprem : ((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0 ≠ 0 ∧
+      u.ref.started (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) = true ∧
+      u.ref.ended (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) = false ∧
+      (∀ lk rk, u.ref.locks lk ≠
+        some (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0, rk)) ∧
+      (∀ lk, u.ref.ticket (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0) lk = none) := by
+    rw [hregA]
+    have hlocks2 : ∀ lk rk, u.ref.locks lk ≠ some (2, rk) := by
+      intro lk rk hlock
+      rw [hlocks lk] at hlock
+      cases hlock
+    exact ⟨by omega, hst2, hend2, hlocks2, fun lk => htickets lk⟩
   have hexec : Exec h u.ref 0 ((u.ctl 0).atJoin (elaborateText p_preempt))
       (h.dur (.preempt 0) (u.uarch (h.timingCell (u.ref.dom 0)))
         (ctlView (u.ctl 0) (.preempt 0))) u.wallTimeline
@@ -236,9 +261,7 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
       ((((u.ctl 0).atJoin (elaborateText p_preempt)).set 0
         (distinct (u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))).length
         (joinLabel (1 <<< 64) ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab)).next) :=
-    Exec.preempt 0 ⟨by rw [hregA]; omega, by rw [hregA]; exact hst2, by rw [hregA]; exact hend2,
-      fun lk rk hlock => by rw [hregA, hlocks lk] at hlock; cases hlock,
-      fun lk => by rw [hregA]; exact htickets lk⟩
+    Exec.preempt 0 hprem
   have hstep0 := CStep.act hfin (pPreempt_declAt.1 0) hst0 hend0 hinstr hexec
   have hr : (some (.preempt 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0)) :
       Option Step) = some (.preempt 0 2) := by
@@ -247,7 +270,7 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
       (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))) = true := by
     simp only [hr, visibleTo]
   rw [hvis, hr] at hstep0
-  refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, _, _, _, hstep0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [upd, ↓reduceIte]
     show ((u.ctl 0).atJoin (elaborateText p_preempt)).pc + 1 = 5
     rw [haj.1, hpc]
@@ -256,14 +279,12 @@ theorem pm_preempt_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 4)
       ((distinct (u.ref.held (((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0))).length
         % 2 ^ 64) 0 = 0
     rw [updAtSelf, hregA, hheld2]
-    simp only [distinct_nil, List.length_nil]
-    omega
+    simp only [distinct, List.length_nil]
   · simp only [upd, ↓reduceIte]
     show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0
       (joinLabel (1 <<< 64) ((u.ctl 0).atJoin (elaborateText p_preempt)).ctlLab) 0 = 1 <<< 64
     rw [updAtSelf, hctlLabA]
-    simp only [joinLabel]
-    omega
+    simp only [joinLabel, Nat.or_zero]
   · simp only [upd, ↓reduceIte]
     show upd ((u.ctl 0).atJoin (elaborateText p_preempt)).rel 0 false 0 = false
     rw [updAtSelf]
@@ -326,11 +347,7 @@ theorem pm_send_bad_step {h : Hw} {u : CSys} (hpc : (u.ctl 0).pc = 5)
     rw [hregA, hlabA, hrelA, hctlLabA]
     simp only [authMsg, Bool.false_and, ↓reduceIte, Bool.false_eq_true, ite_false,
       Option.some.injEq, reduceCtorEq]
-    congr 1
-    congr 1
-    congr 1
-    · omega
-    · omega
+    congr <;> omega
   have hvis : visibleTo u.ref (some (.send 0
         ⟨((u.ctl 0).atJoin (elaborateText p_preempt)).reg 0,
           joinLabel (joinLabel (joinLabel 0 (((u.ctl 0).atJoin (elaborateText p_preempt)).lab 0))

@@ -36,24 +36,6 @@ theorem sj_rowsHold_witness {M : CodeModel} (hE : M.elaborate = elaborateText) :
     · rw [hh.2.2, hos, hos0]
   exact ⟨h, hrows, p0_rowsHold_faultfree hh⟩
 
-/-- The step relation of `p_spawnjoin` under an elaboration pinning is the trusted `CStep`. -/
-theorem sj_step_of {M : CodeModel} (hE : M.elaborate = elaborateText) (h : Hw) :
-    M.step p_spawnjoin h = CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h := by
-  show CStep (M.code p_spawnjoin) (M.decl p_spawnjoin) h = _
-  rw [pSpawnJoin_code_of hE]
-  rfl
-
-/-- The start state of `p_spawnjoin` under an elaboration pinning. -/
-theorem sj_init_of {M : CodeModel} (hE : M.elaborate = elaborateText) :
-    M.init p_spawnjoin = codeInit (elaborateText p_spawnjoin)
-      (domainsOfText p_spawnjoin) none := by
-  have hdurable : durableOfText p_spawnjoin = none := by
-    obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hd⟩ :=
-      pSpawnJoin_declAt
-    exact hd
-  show codeInit (M.code p_spawnjoin) (domainsOfText p_spawnjoin) (durableOfText p_spawnjoin) = _
-  rw [pSpawnJoin_code_of hE, hdurable]
-
 /-- The spawn of context `1` occurs at `p_spawnjoin`: the constant, the first send, and the spawn
     itself, as a concrete run reaching the spawn step. -/
 theorem k3m1_nv485_spawnjoin_spawn {M : CodeModel} (hE : M.elaborate = elaborateText) :

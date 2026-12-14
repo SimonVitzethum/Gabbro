@@ -13,7 +13,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     {u : CSys} (hu : SjInv u) {e : Option CEv} {v : CSys}
     (hstep : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u e v) :
     SjInv v ∧ @SjEvForm u e ∧ (∀ st ∈ CEv.emit e, SjAllowedStep st) := by
-  obtain ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩ := hu
+  obtain ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ := hu
   have haj0 := ctl_atJoin_fields (hctlInv 0 0).2.2.2.2.2.2.2.2 (elaborateText p_spawnjoin)
   have hlabA0 : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).lab 0 = 0 :=
     (haj0.2.2.1 0).trans (hctlInv 0 0).2.1
@@ -22,11 +22,11 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
   have hregA0 : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 =
       if (u.ctl 0).pc = 1 then 0 else 1 := by
     rw [haj0.2.1 0]
-    have hreg := sj_reg_zero ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩
+    have hreg := sj_reg_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩
     rw [hreg]
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec =>
-    rcases sj_ctx_started ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩ hstarted
+    rcases sj_ctx_started ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hstarted
       with rfl | rfl
     · obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ |
         ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) :=
@@ -37,16 +37,19 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
               ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) 0).pc = 2 := by
           rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 2; rw [haj0.1, hpc]
-        refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_, ?_, ?_,
-          sjRegs_const ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩ hpc⟩, ?_, ?_⟩
-        · refine Or.inr (Or.inl ?_)
-          exact hvpc
+        refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_, ?_, ?_, ?_,
+          sjRegs_const ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hpc⟩, ?_, ?_⟩
+        · refine Or.inr (Or.inl ?_); exact hvpc
         · intro _
           exact hcorr1 (Or.inl hpc)
         · intro h
           exfalso
           rw [hvpc] at h
           rcases h with h | h | h | h <;> omega
+        · intro h
+          exfalso
+          rw [hvpc] at h
+          rcases h with h | h | h | h | h | h <;> omega
         · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
           exact hpc1
         · intro c hc
@@ -74,22 +77,23 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 3; rw [haj0.1, hpc]
         have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-          rw [hregA0]
-          simp only [hpc, show ¬ ((2 : Nat) = 1) by omega, ↓reduceIte]
-        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
-          (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
+          rw [hregA0]; simp only [hpc, show ¬ ((2 : Nat) = 1) by omega, ↓reduceIte]
+        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false := (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
         have hstar1 : u.ref.started 1 = false := hcorr1 (Or.inr (Or.inl hpc))
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
-          ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
+          ?_, ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
           ?_, ?_⟩
-        · refine Or.inr (Or.inr (Or.inl ?_))
-          exact hvpc
+        · refine Or.inr (Or.inr (Or.inl ?_)); exact hvpc
         · intro _
           exact hstar1
         · intro h
           exfalso
           rw [hvpc] at h
           rcases h with h | h | h | h <;> omega
+        · intro h
+          exfalso
+          rw [hvpc] at h
+          rcases h with h | h | h | h | h | h <;> omega
         · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
           exact hpc1
         · intro c hc
@@ -119,14 +123,12 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 4; rw [haj0.1, hpc]
         have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-          rw [hregA0]
-          simp only [hpc, show ¬ ((3 : Nat) = 1) by omega, ↓reduceIte]
+          rw [hregA0]; simp only [hpc, show ¬ ((3 : Nat) = 1) by omega, ↓reduceIte]
         have hstar1 : u.ref.started 1 = false := hcorr1 (Or.inr (Or.inr hpc))
         refine ⟨⟨sjRefInv_tick (sjRefInv_spawn_gen href hregA) _ _ false, ?_, ?_, ?_,
-          ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
+          ?_, ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
           ?_, ?_⟩
-        · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
-          exact hvpc
+        · refine Or.inr (Or.inr (Or.inr (Or.inl ?_))); exact hvpc
         · intro h
           exfalso
           rw [hvpc] at h
@@ -135,7 +137,9 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           exfalso
           rw [hvpc] at h
           rcases h with h | h | h | h <;> omega
-        · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
+        · intro _
+          rfl
+        · simp only [upd, ↓reduceIte]
           exact hpc1
         · intro c hc
           simp only [upd, hc.1, ↓reduceIte]
@@ -162,15 +166,12 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 5; rw [haj0.1, hpc]
         have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-          rw [hregA0]
-          simp only [hpc, show ¬ ((4 : Nat) = 1) by omega, ↓reduceIte]
-        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
-          (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
+          rw [hregA0]; simp only [hpc, show ¬ ((4 : Nat) = 1) by omega, ↓reduceIte]
+        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false := (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
-          ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
+          ?_, ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
           ?_, ?_⟩
-        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))
-          exact hvpc
+        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))); exact hvpc
         · intro h
           exfalso
           rw [hvpc] at h
@@ -179,7 +180,10 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           exfalso
           rw [hvpc] at h
           rcases h with h | h | h | h <;> omega
-        · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
+        · intro _
+          show u.ref.started 1 = true
+          exact hcorr3 (Or.inl hpc)
+        · simp only [upd, ↓reduceIte]
           exact hpc1
         · intro c hc
           simp only [upd, hc.1, ↓reduceIte]
@@ -208,24 +212,23 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 6; rw [haj0.1, hpc]
         have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-          rw [hregA0]
-          simp only [hpc, show ¬ ((5 : Nat) = 1) by omega, ↓reduceIte]
+          rw [hregA0]; simp only [hpc, show ¬ ((5 : Nat) = 1) by omega, ↓reduceIte]
         have hendedJ : u.ref.ended 1 = true := by
           have hJ : u.ref.ended (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0) = true := by
             assumption
           rw [hregA] at hJ
           exact hJ
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
-          ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
+          ?_, ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
           ?_, ?_⟩
-        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))
-          exact hvpc
+        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))); exact hvpc
         · intro h
           exfalso
           rw [hvpc] at h
           rcases h with h | h | h <;> omega
         · intro _
           exact hendedJ
+        · exact hcorr3 (Or.inr (Or.inl hpc))
         · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
           exact hpc1
         · intro c hc
@@ -238,7 +241,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next)
               (.join 0)), by
             rw [hregA]
-            simp only [visibleTo, Instr.readsArrival], hpc⟩)))
+            simp only [visibleTo, Instr.readsArrival], hpc, hendedJ⟩)))
         · exact sj_allowed_emit (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.join 0)
             (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.join 0)), h.timingCell (u.ref.dom 0),
@@ -246,28 +249,26 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next)
               (.join 0)), by
             rw [hregA]
-            simp only [visibleTo, Instr.readsArrival], hpc⟩))))
+            simp only [visibleTo, Instr.readsArrival], hpc, hendedJ⟩))))
       · -- send at 6
         cases hexec
         have hvpc : ((upd u.ctl 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) 0).pc = 7 := by
           rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 7; rw [haj0.1, hpc]
         have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-          rw [hregA0]
-          simp only [hpc, show ¬ ((6 : Nat) = 1) by omega, ↓reduceIte]
-        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
-          (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
+          rw [hregA0]; simp only [hpc, show ¬ ((6 : Nat) = 1) by omega, ↓reduceIte]
+        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false := (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
-          ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
+          ?_, ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
           ?_, ?_⟩
-        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))
-          exact hvpc
+        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))); exact hvpc
         · intro h
           exfalso
           rw [hvpc] at h
           rcases h with h | h | h <;> omega
         · intro _
           exact hcorr2 (Or.inl hpc)
+        · exact hcorr3 (Or.inr (Or.inr (Or.inl hpc)))
         · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
           exact hpc1
         · intro c hc
@@ -297,16 +298,16 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             with pc := 9 }) 0).pc = 9 := by
           rw [updAtSelf]
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
-          ?_, ?_, sjRegs_jump ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩
+          ?_, ?_, ?_, sjRegs_jump ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩
             (show (9 : Nat) ≠ 1 by omega) (by rw [hpc]; omega)⟩, ?_, ?_⟩
-        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))
-          exact hvpc
+        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))); exact hvpc
         · intro h
           exfalso
           rw [hvpc] at h
           rcases h with h | h | h <;> omega
         · intro _
           exact hcorr2 (Or.inr (Or.inl hpc))
+        · exact hcorr3 (Or.inr (Or.inr (Or.inr (Or.inl hpc))))
         · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
           exact hpc1
         · intro c hc
@@ -334,21 +335,19 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rw [updAtSelf]; show ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).pc + 1 = 10; rw [haj0.1, hpc]
         have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
-          rw [hregA0]
-          simp only [hpc, show ¬ ((9 : Nat) = 1) by omega, ↓reduceIte]
-        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
-          (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
+          rw [hregA0]; simp only [hpc, show ¬ ((9 : Nat) = 1) by omega, ↓reduceIte]
+        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false := (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
-          ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
+          ?_, ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
           ?_, ?_⟩
-        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ?_)))))))
-          exact hvpc
+        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ?_))))))); exact hvpc
         · intro h
           exfalso
           rw [hvpc] at h
           rcases h with h | h | h <;> omega
         · intro _
           exact hcorr2 (Or.inr (Or.inr (Or.inl hpc)))
+        · exact hcorr3 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))
         · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
           exact hpc1
         · intro c hc
@@ -378,16 +377,16 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
             with pc := 9 }) 0).pc = 9 := by
           rw [updAtSelf]
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
-          ?_, ?_, sjRegs_jump ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩
+          ?_, ?_, ?_, sjRegs_jump ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩
             (show (9 : Nat) ≠ 1 by omega) (by rw [hpc]; omega)⟩, ?_, ?_⟩
-        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_)))))))
-          exact hvpc
+        · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))); exact hvpc
         · intro h
           exfalso
           rw [hvpc] at h
           rcases h with h | h | h <;> omega
         · intro _
           exact hcorr2 (Or.inr (Or.inr (Or.inr hpc)))
+        · exact hcorr3 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hpc)))))
         · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
           exact hpc1
         · intro c hc
@@ -418,10 +417,12 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       simp only [Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨⟨sjRefInv_tick (sjRefInv_endCtx href) _ _ false, hpcDisj, hcorr1, ?_,
-        ?_, ?_, sjRegs_stop ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩⟩, ?_, ?_⟩
+      refine ⟨⟨sjRefInv_tick (sjRefInv_endCtx href) _ _ false, hpcDisj, hcorr1, ?_, ?_,
+        ?_, ?_, sjRegs_stop ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩⟩, ?_, ?_⟩
       · intro _
         rfl
+      · intro h
+        exact hcorr3 h
       · simp only [upd, ↓reduceIte]
         exact haj1.1.trans hpc1
       · intro c hc
@@ -441,28 +442,28 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           (touchOf (u.ctl 1) ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) .stop), by
           simp only [visibleTo, Instr.readsArrival], hpc1⟩)))))
   | env hfin houtStep =>
-    rcases sj_outside_class hf ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩ houtStep
+    rcases sj_outside_class hf ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ houtStep
       with (⟨c, m, rfl, hc, hl, hp⟩ | rfl | ⟨l, rfl⟩)
-    · refine ⟨⟨sjRefInv_recv href hc hl hp, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩,
+    · refine ⟨⟨sjRefInv_recv href hc hl hp, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩,
         ?_, ?_⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, m, rfl, hc, hl, hp⟩)))))
       · exact sj_allowed_emit (u := u)
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, m, rfl, hc, hl, hp⟩))))))
-    · refine ⟨sjInv_after_crash ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩, ?_, ?_⟩
+    · refine ⟨sjInv_after_crash ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩, ?_, ?_⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))
       · exact sj_allowed_emit (u := u)
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))
-    · refine ⟨⟨sjRefInv_writeBack href l, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩,
+    · refine ⟨⟨sjRefInv_writeBack href l, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩,
         ?_, ?_⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
       · exact sj_allowed_emit (u := u)
           (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
-    have hc01 := sj_ctx_started ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩ hstarted
+    have hc01 := sj_ctx_started ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hstarted
     rcases hc01 with rfl | rfl
     · rename_i pcS nS wS dsS scS
       refine ⟨⟨sjRefInv_spec href 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS, hpcDisj,
-        hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩, ?_, ?_⟩
+        hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩, ?_, ?_⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨0, pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl,
           Or.inl ⟨rfl, hpcEq.symm ▸ hpcDisj⟩⟩))))))))
@@ -471,7 +472,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           Or.inl ⟨rfl, hpcEq.symm ▸ hpcDisj⟩⟩)))))))))
     · rename_i pcS nS wS dsS scS
       refine ⟨⟨sjRefInv_spec href 1 pcS nS (h.timingCell (u.ref.dom 1)) wS scS dsS, hpcDisj,
-        hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩, ?_, ?_⟩
+        hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩, ?_, ?_⟩
       · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨1, pcS, nS, h.timingCell (u.ref.dom 1), wS, scS, dsS, rfl,
           Or.inr ⟨rfl, hpcEq.symm ▸ hpc1⟩⟩))))))))
@@ -479,7 +480,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           (Or.inr (Or.inl ⟨1, pcS, nS, h.timingCell (u.ref.dom 1), wS, scS, dsS, rfl,
           Or.inr ⟨rfl, hpcEq.symm ▸ hpc1⟩⟩)))))))))
   | noise hfin htouches =>
-    refine ⟨⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther, hctlInv⟩, ?_, ?_⟩
+    refine ⟨⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩, ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         ⟨_, _, rfl⟩))))))))
     · exact sj_allowed_emit (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
