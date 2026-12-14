@@ -68,15 +68,14 @@ theorem bInvD_phase {head lbl ch : Nat} {hw : Hw} {t : TCtl}
     · exact Or.inr (Or.inl ⟨by simp only [bPhase, h0, hpc,
         show ¬ (head + 1 = head) by omega, ↓reduceIte], hpc, h0⟩)
   · exact Or.inr (Or.inr (Or.inl ⟨p, h0, hins, htk, hpc,
-      by simp only [bPhase, h0, hpc, htk, show ¬ (head + 1 = head) by omega, ↓reduceIte]⟩))
+      by simp only [bPhase, h0, hpc, htk, show ¬ (head + 1 = head) by omega, ↓reduceIte,
+        Bool.false_eq_true]⟩))
   · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨p, h0, hins, htk, hpc,
       by simp only [bPhase, h0, hpc, htk, show ¬ (head + 1 = head) by omega, ↓reduceIte]⟩)))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨p, h0, hins, htk, hpc,
-      by simp only [bPhase, h0, hpc, htk, ↓reduceIte]⟩))))
+      by simp only [bPhase, h0, hpc, htk, ↓reduceIte, Bool.false_eq_true]⟩))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨p, h0, hins, htk, hpc,
       by simp only [bPhase, h0, hpc, htk, ↓reduceIte]⟩))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨p, h0, hins, htk, hpc,
-      by simp only [bPhase, h0, hpc, htk] <;> rfl⟩))))
 
 /-- Context `0` is in domain `0` at every index of every execution of a family program:
     no switch and no spawn occurs, and its starting domain is `0`. -/
@@ -351,7 +350,8 @@ theorem bInvD_silent_jump {head lbl ch : Nat} {hw : Hw} {t : TCtl} (ht : BInvD h
         have hcell : t.cellBases (.jump head) = [] := cellBases_f1 (head := head) (lbl := lbl) (ch := ch) t (Or.inr rfl)
         have htaken : ({ t with pc := head } : TCtl).takenPayload (.jump head) = 0 :=
           takenPayload_f1 (head := head) (lbl := lbl) (ch := ch) _ (Or.inr rfl)
-        simp only [TCtl.touchOf, hpc, hfreg, hfreg', htaddr, hcell, htaken]
+        simp only [TCtl.touchOf, htaken, htaddr, hcell]
+        simp only [hpc, hfreg, hfreg']
 
 /-- The send of a family program is a program event of context `0`. -/
 theorem progCtx_f1_send {decl : Decl} {lbl ch : Nat} (hout : decl.outside 0 = false) :
