@@ -278,28 +278,18 @@ theorem lowOutputs_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qla
         rw [hxi, Option.map_some]
       rcases hform i e hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
         ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
-      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
-      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
-      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
+      · simp only [Execution.viewOf, hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      · simp only [Execution.viewOf, hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      · simp only [Execution.viewOf, hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
       · rcases hφ i (.recv 0 m) with h1 | ⟨c0, m0, m2, he, h2, -, -, -⟩
-        · rw [hz, h1]
-          simp only [Execution.viewOf]
+        · simp only [Execution.viewOf, hz, h1]
         · cases he
-          rw [hz, h2]
-          simp only [Execution.viewOf]
-      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
-      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
-      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
-      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
-      · rw [hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-        simp only [Execution.viewOf]
+          simp only [Execution.viewOf, hz, h2]
+      · simp only [Execution.viewOf, hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      · simp only [Execution.viewOf, hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      · simp only [Execution.viewOf, hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      · simp only [Execution.viewOf, hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
+      · simp only [Execution.viewOf, hz, recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
   simp only [Execution.lowOutputs]
   apply flatMap_congr_mem
   intro i _
