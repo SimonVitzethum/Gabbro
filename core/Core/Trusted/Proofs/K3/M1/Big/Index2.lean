@@ -46,7 +46,6 @@ theorem pBigS_persist {k : Nat} (hk : k < 7) :
         pBigAllocFreeSeg_length,
         pBigQuarantineSeg_length,
         pBigEraseSeg_length]
-      omega)
     (by rw [pBigPersistSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `55 + k` is the `k`-th form of its segment. -/
@@ -82,7 +81,6 @@ theorem pBigS_protect {k : Nat} (hk : k < 6) :
         pBigQuarantineSeg_length,
         pBigEraseSeg_length,
         pBigPersistSeg_length]
-      omega)
     (by rw [pBigProtectSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `61 + k` is the `k`-th form of its segment. -/
@@ -118,7 +116,6 @@ theorem pBigS_revoke {k : Nat} (hk : k < 6) :
         pBigEraseSeg_length,
         pBigPersistSeg_length,
         pBigProtectSeg_length]
-      omega)
     (by rw [pBigRevokeSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `67 + k` is the `k`-th form of its segment. -/
@@ -154,7 +151,6 @@ theorem pBigS_grant {k : Nat} (hk : k < 4) :
         pBigPersistSeg_length,
         pBigProtectSeg_length,
         pBigRevokeSeg_length]
-      omega)
     (by rw [pBigGrantSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `71 + k` is the `k`-th form of its segment. -/
@@ -190,7 +186,6 @@ theorem pBigS_share {k : Nat} (hk : k < 5) :
         pBigProtectSeg_length,
         pBigRevokeSeg_length,
         pBigGrantSeg_length]
-      omega)
     (by rw [pBigShareSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `76 + k` is the `k`-th form of its segment. -/
@@ -227,7 +222,6 @@ theorem pBigS_ctEq {k : Nat} (hk : k < 10) :
         pBigRevokeSeg_length,
         pBigGrantSeg_length,
         pBigShareSeg_length]
-      omega)
     (by rw [pBigCtEqSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `86 + k` is the `k`-th form of its segment. -/
@@ -264,7 +258,6 @@ theorem pBigS_released {k : Nat} (hk : k < 1) :
         pBigGrantSeg_length,
         pBigShareSeg_length,
         pBigCtEqSeg_length]
-      omega)
     (by rw [pBigReleasedSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `87 + k` is the `k`-th form of its segment. -/
@@ -301,7 +294,6 @@ theorem pBigS_hash {k : Nat} (hk : k < 3) :
         pBigShareSeg_length,
         pBigCtEqSeg_length,
         pBigReleasedSeg_length]
-      omega)
     (by rw [pBigHashSeg_length]; exact hk)
 
 end Gabbro.Core.Goal.M1

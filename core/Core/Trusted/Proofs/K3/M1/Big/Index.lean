@@ -191,7 +191,6 @@ theorem pBigS_cryptoWrap {k : Nat} (hk : k < 9) :
     (by
       simp only [List.length_append,
         pBigBranchSeg_length]
-      omega)
     (by rw [pBigCryptoWrapSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `13 + k` is the `k`-th form of its segment. -/
@@ -225,7 +224,6 @@ theorem pBigS_allocFree1 {k : Nat} (hk : k < 3) :
       simp only [List.length_append,
         pBigBranchSeg_length,
         pBigCryptoWrapSeg_length]
-      omega)
     (by rw [pBigAllocFreeSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `16 + k` is the `k`-th form of its segment. -/
@@ -259,7 +257,6 @@ theorem pBigS_allocFail {k : Nat} (hk : k < 2) :
         pBigBranchSeg_length,
         pBigCryptoWrapSeg_length,
         pBigAllocFreeSeg_length]
-      omega)
     (by rw [pBigAllocFailSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `18 + k` is the `k`-th form of its segment. -/
@@ -294,7 +291,6 @@ theorem pBigS_access {k : Nat} (hk : k < 7) :
         pBigCryptoWrapSeg_length,
         pBigAllocFreeSeg_length,
         pBigAllocFailSeg_length]
-      omega)
     (by rw [pBigAccessSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `25 + k` is the `k`-th form of its segment. -/
@@ -329,7 +325,6 @@ theorem pBigS_swap {k : Nat} (hk : k < 7) :
         pBigAllocFreeSeg_length,
         pBigAllocFailSeg_length,
         pBigAccessSeg_length]
-      omega)
     (by rw [pBigSwapSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `32 + k` is the `k`-th form of its segment. -/
@@ -364,7 +359,6 @@ theorem pBigS_allocFree2 {k : Nat} (hk : k < 3) :
         pBigAllocFailSeg_length,
         pBigAccessSeg_length,
         pBigSwapSeg_length]
-      omega)
     (by rw [pBigAllocFreeSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `35 + k` is the `k`-th form of its segment. -/
@@ -399,7 +393,6 @@ theorem pBigS_quarantine {k : Nat} (hk : k < 6) :
         pBigAccessSeg_length,
         pBigSwapSeg_length,
         pBigAllocFreeSeg_length]
-      omega)
     (by rw [pBigQuarantineSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `41 + k` is the `k`-th form of its segment. -/
@@ -435,7 +428,6 @@ theorem pBigS_erase {k : Nat} (hk : k < 7) :
         pBigSwapSeg_length,
         pBigAllocFreeSeg_length,
         pBigQuarantineSeg_length]
-      omega)
     (by rw [pBigEraseSeg_length]; exact hk)
 
 end Gabbro.Core.Goal.M1

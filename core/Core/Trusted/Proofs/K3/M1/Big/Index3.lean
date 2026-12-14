@@ -41,7 +41,6 @@ theorem pBigS_mac {k : Nat} (hk : k < 5) :
         pBigCtEqSeg_length,
         pBigReleasedSeg_length,
         pBigHashSeg_length]
-      omega)
     (by rw [pBigMacSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `95 + k` is the `k`-th form of its segment. -/
@@ -73,7 +72,6 @@ theorem pBigS_fence {k : Nat} (hk : k < 1) :
         pBigReleasedSeg_length,
         pBigHashSeg_length,
         pBigMacSeg_length]
-      omega)
     (by rw [pBigFenceSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `96 + k` is the `k`-th form of its segment. -/
@@ -107,7 +105,6 @@ theorem pBigS_lock {k : Nat} (hk : k < 3) :
         pBigHashSeg_length,
         pBigMacSeg_length,
         pBigFenceSeg_length]
-      omega)
     (by rw [pBigLockSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `99 + k` is the `k`-th form of its segment. -/
@@ -142,7 +139,6 @@ theorem pBigS_mark {k : Nat} (hk : k < 2) :
         pBigMacSeg_length,
         pBigFenceSeg_length,
         pBigLockSeg_length]
-      omega)
     (by rw [pBigMarkSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `101 + k` is the `k`-th form of its segment. -/
@@ -178,7 +174,6 @@ theorem pBigS_assert {k : Nat} (hk : k < 2) :
         pBigFenceSeg_length,
         pBigLockSeg_length,
         pBigMarkSeg_length]
-      omega)
     (by rw [pBigAssertSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `103 + k` is the `k`-th form of its segment. -/
@@ -215,7 +210,6 @@ theorem pBigS_switch {k : Nat} (hk : k < 2) :
         pBigLockSeg_length,
         pBigMarkSeg_length,
         pBigAssertSeg_length]
-      omega)
     (by rw [pBigSwitchSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `105 + k` is the `k`-th form of its segment. -/
@@ -254,7 +248,6 @@ theorem pBigS_auth {k : Nat} (hk : k < 4) :
         pBigMarkSeg_length,
         pBigAssertSeg_length,
         pBigSwitchSeg_length]
-      omega)
     (by rw [pBigAuthSeg_length]; exact hk)
 
 /-- The form of `p_big` at body index `109 + k` is the `k`-th form of its segment. -/
@@ -294,7 +287,6 @@ theorem pBigS_tail {k : Nat} (hk : k < 1) :
         pBigAssertSeg_length,
         pBigSwitchSeg_length,
         pBigAuthSeg_length]
-      omega)
     (by rw [pBigTailSeg_length]; exact hk)
 
 end Gabbro.Core.Goal.M1
