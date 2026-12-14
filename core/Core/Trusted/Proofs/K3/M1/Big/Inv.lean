@@ -159,10 +159,21 @@ theorem ctlLab_eq_zero_of_all_zero {l : Ctl} (hl : ∀ e ∈ l.ctl, e.1 = 0) : l
 theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
     PBigInv (M.init p_big) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hdomains, hdurable, -⟩ := pBig_declAt
-  have hpcAll : ∀ c, ((M.init p_big).ctl c).pc = 3 := fun c => pBig_entry hM c
-  have hpc3 : ((M.init p_big).ctl 0).pc = 3 := hpcAll 0
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_⟩
+  have hentryElab : ∀ c, (elaborateText p_big).entry c = 3 := by
+    intro c
+    rw [← pBig_code_eq hM]
+    exact pBig_entry hM c
+  have hinit : M.init p_big =
+      codeInit (elaborateText p_big) (domainsOfText p_big) none := by
+    simp only [CodeModel.init, pBig_code_eq hM, CodeModel.initDom, hdurable]
+  rw [hinit]
+  have hpcAll : ∀ c, ((codeInit (elaborateText p_big) (domainsOfText p_big) none).ctl c).pc = 3 := by
+    intro c
+    simp only [codeInit, Ctl.init, hentryElab]
+  have hpc3 : ((codeInit (elaborateText p_big) (domainsOfText p_big) none).ctl 0).pc = 3 :=
+    hpcAll 0
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_⟩
   · intro c
     rfl
   · intro c
@@ -171,12 +182,15 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
   · refine ⟨?_, ?_, ?_⟩
     · rw [hpc3]
     · rw [hpc3]
+      omega
     · intro c _
       exact hpcAll c
   · intro c
     show domainsOfText p_big c =
-      if c = 0 then (if ((M.init p_big).ctl 0).pc ≤ 106 then 0
-        else if ((M.init p_big).ctl 0).pc ≤ 107 then 1 else 0) else 0
+      if c = 0 then (if ((codeInit (elaborateText p_big) (domainsOfText p_big) none).ctl 0).pc ≤ 106
+          then 0
+        else if ((codeInit (elaborateText p_big) (domainsOfText p_big) none).ctl 0).pc ≤ 107 then 1
+        else 0) else 0
     rw [hdomains c, hpc3]
     by_cases hc0 : c = 0
     · subst hc0
@@ -194,8 +208,7 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
     · exact Nat.zero_le _
     · intro b cell hb _
       cases hb
-  · show durableOfText p_big = none
-    exact hdurable
+  · rfl
   · intro c r
     refine ⟨rfl, rfl, rfl, ?_⟩
     intro e he
@@ -203,59 +216,60 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
   · refine ⟨?_, ?_⟩
     · intro c r _
       rfl
-    · intro _
-      rfl
+    · intro h
+      rw [hpc3] at h
+      exact absurd h (by omega)
   · refine ⟨?_, ?_, ?_⟩
     · intro _
       rfl
     · intro h
       rw [hpc3] at h
-      omega
+      exact absurd h (by omega)
     · intro _
       rfl
   · refine ⟨?_, ?_, ?_, ?_⟩
     · intro h
       rw [hpc3] at h
-      omega
+      exact absurd h (by omega)
     · intro h
       rw [hpc3] at h
-      omega
-    · intro h
-      rw [hpc3] at h
-      rcases h with h | h
-      · omega
-      · omega
+      exact absurd h (by omega)
     · intro h
       rw [hpc3] at h
       rcases h with h | h
-      · omega
-      · omega
+      · exact absurd h (by omega)
+      · exact absurd h (by omega)
+    · intro h
+      rw [hpc3] at h
+      rcases h with h | h
+      · exact absurd h (by omega)
+      · exact absurd h (by omega)
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro h
       rw [hpc3] at h
-      omega
+      exact absurd h (by omega)
     · intro h
       rw [hpc3] at h
-      omega
+      exact absurd h (by omega)
     · intro h
       rw [hpc3] at h
-      omega
+      exact absurd h (by omega)
     · intro h
       rw [hpc3] at h
-      omega
+      exact absurd h (by omega)
     · intro h
       rw [hpc3] at h
-      omega
+      exact absurd h (by omega)
   · refine ⟨?_, ?_⟩
     · intro h
       rw [hpc3] at h
-      omega
+      exact absurd h (by omega)
     · intro h
       rw [hpc3] at h
-      omega
-  · intro _
-    rw [hpc3]
-    omega
+      exact absurd h (by omega)
+  · intro h
+    rw [hpc3] at h
+    exact absurd h (by omega)
   · intro _
     rfl
   · intro x hx
@@ -277,12 +291,12 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
       rfl
     · intro h
       rw [hpc3] at h
-      omega
+      exact absurd h (by omega)
     · intro _
       rfl
     · intro h
       rw [hpc3] at h
-      omega
+      exact absurd h (by omega)
     · intro _
       rfl
   · intro p hp
