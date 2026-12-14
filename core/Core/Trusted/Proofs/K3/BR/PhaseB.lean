@@ -288,14 +288,14 @@ theorem openInstr_append (outside : Ctx → Bool) (c : Ctx) (s t : List Ev) :
         | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => st
         | _ => if e.ctx == c && !e.ofEnv outside then true else st) (openInstr outside s c) := by
   unfold openInstr
-  rw [List.foldl_append]
+  rw [List.foldl_append] <;> rfl
 
 /-- A list with a crash-free tail after a send of context `0` keeps the instruction open: the
     fold stands at `true` from the send on. -/
 theorem openInstr_append_send {s0 rest : List Ev}
     (hcrash : ∀ e ∈ rest, e ≠ .crash) :
     openInstr (fun _ => false) (s0 ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none] ++ rest) 0 = true := by
-  rw [← List.append_assoc, openInstr_append, openInstr_append]
+  rw [openInstr_append, openInstr_append]
   simp only [List.foldl_cons, List.foldl_nil]
   exact foldl_openInstr_true rest hcrash
 
