@@ -65,7 +65,8 @@ theorem ref232_10 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       some (.clause false) := by
     rw [op_exec htr0 ht0 hann0]
     simp only [S.SOp.read, hreg0]
-  exact absurd (hget 0 false hop0) (by omega)
+    rfl
+  exact absurd (hget 0 false hop0) Bool.false_ne_true
 
 /-- NV:232 index `11` (`Required`): a requirement never marked. -/
 theorem ref232_11 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
