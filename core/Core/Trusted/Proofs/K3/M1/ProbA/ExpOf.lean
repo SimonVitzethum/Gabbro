@@ -26,7 +26,6 @@ theorem range_succ_comm' (n : Nat) : List.range (n + 1) = 0 :: (List.range n).ma
       _ = 0 :: (List.range (n + 1)).map Nat.succ := by
         rw [List.range_succ, List.map_append]
         simp only [List.map_cons, List.map_nil, List.cons_append, List.append_nil]
-        rfl
 
 /-- The weights of a list, read off at every index below its length, sum to its sum. -/
 theorem sum_range_getD : ∀ ws : List Nat,
@@ -55,14 +54,16 @@ theorem sum_map_mul_const {α : Type} (l : List α) (f : α → ℚ) (b : ℚ) :
 theorem sum_draw_coeff (ws : List Nat) :
     ((List.range ws.length).map fun d => (ws.getD d 0 : ℚ) / (ws.sum : ℚ)).sum =
       (ws.sum : ℚ) / (ws.sum : ℚ) := by
-  have hcastgen : ∀ l : List Nat, (l.map fun n => (n : ℚ)).sum = (l.sum : ℚ) := by
+  have hcastgen : ∀ l : List Nat, (l.map fun n : Nat => (n : ℚ)).sum = (l.sum : ℚ) := by
     intro l
     induction l with
     | nil => simp only [List.map_nil, List.sum_nil, Nat.cast_zero]
-    | cons a as ih => simp only [List.map_cons, List.sum_cons, Nat.cast_add, ih]
+    | cons a as ih =>
+      simp only [List.map_cons, List.sum_cons]
+      rw [ih, Nat.cast_add]
   have hcast : ((List.range ws.length).map fun d => (ws.getD d 0 : ℚ)).sum = (ws.sum : ℚ) := by
     calc ((List.range ws.length).map fun d => (ws.getD d 0 : ℚ)).sum
-        = (((List.range ws.length).map fun d => ws.getD d 0).map fun n => (n : ℚ)).sum := by
+        = (((List.range ws.length).map fun d => ws.getD d 0).map fun n : Nat => (n : ℚ)).sum := by
           rw [List.map_map]
       _ = (((List.range ws.length).map fun d => ws.getD d 0).sum : ℚ) := hcastgen _
       _ = (ws.sum : ℚ) := by rw [sum_range_getD]
@@ -73,13 +74,27 @@ theorem sum_draw_coeff (ws : List Nat) :
     | nil => simp only [List.map_nil, List.sum_nil, zero_div]
     | cons x xs ih =>
       simp only [List.map_cons, List.sum_cons, ih, add_div]
-  calc ((List.range ws.length).map fun d => (ws.getD d 0 : ℚ) / (ws.sum : ℚ)).sum
-      = (((List.range ws.length).map fun d => (ws.getD d 0 : ℚ)).map
-          fun x => x / (ws.sum : ℚ)).sum := by
-        rw [List.map_map]
-    _ = ((List.range ws.length).map fun d => (ws.getD d 0 : ℚ)).sum / (ws.sum : ℚ) :=
-        hdiv _
-    _ = (ws.sum : ℚ) / (ws.sum : ℚ) := by rw [hcast]
+  have hmap : (List.range ws.length).map (fun d => (ws.getD d 0 : ℚ) / (ws.sum : ℚ)) =
+      ((List.range ws.length).map fun d => (ws.getD d 0 : ℚ)).map
+        fun x => x / (ws.sum : ℚ) :=
+    (List.map_congr_left (l := List.range ws.length)
+      (f := fun d => (ws.getD d 0 : ℚ) / (ws.sum : ℚ))
+      (g := (fun x => x / (ws.sum : ℚ)) ∘ (fun d => (ws.getD d 0 : ℚ))) (fun d _ => rfl)).trans
+      (List.map_map (fun x => x / (ws.sum : ℚ)) (fun d => (ws.getD d 0 : ℚ))
+        (List.range ws.length)).symm
+  rw [hmap, hdiv, hcast]
+
+/-- Monotonicity of list sums over the rationals. -/
+theorem sum_le_sum_rat {α : Type} (l : List α) {f g : α → ℚ} (h : ∀ x ∈ l, f x ≤ g x) :
+    (l.map f).sum ≤ (l.map g).sum := by
+  induction l with
+  | nil =>
+    simp only [List.map_nil, List.sum_nil]
+    exact le_rfl
+  | cons x xs ih =>
+    simp only [List.map_cons, List.sum_cons]
+    exact add_le_add (h x List.mem_cons_self)
+      (ih (fun y hy => h y (List.mem_cons_of_mem x hy)))
 
 /-- The generic expectation is at most `B` when every reached history satisfies the bound. -/
 theorem expOfG_le_of_reached {X : Type} {rnd : List X → X → Option (List Nat)}
@@ -116,7 +131,6 @@ theorem expOfG_le_of_reached {X : Type} {rnd : List X → X → Option (List Nat
           div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
         cases hwd : ws.getD d 0 with
         | zero =>
-          rw [hwd]
           simp only [Nat.cast_zero, zero_div, zero_mul]
           exact le_rfl
         | succ m =>
@@ -127,13 +141,14 @@ theorem expOfG_le_of_reached {X : Type} {rnd : List X → X → Option (List Nat
             exact ⟨hdlt, by rw [hwd]; exact Nat.succ_pos m⟩
           have hr' := ReachedG.step (rnd := rnd) (fill := fill) (A := A) d hd hr
           rw [hrnd] at hr'
+          rw [hwd] at hcoeff
           exact mul_le_mul_of_nonneg_left (ih _ hr') hcoeff
       calc ((List.range ws.length).map fun d =>
               ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) *
                 expOfG rnd fill A f n (h ++ [fill h (A h) d])).sum
           ≤ ((List.range ws.length).map fun d =>
               ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) * B).sum :=
-            List.sum_le_sum hterm
+            sum_le_sum_rat _ hterm
         _ = (((List.range ws.length).map fun d =>
               (ws.getD d 0 : ℚ) / (ws.sum : ℚ)).sum) * B :=
             sum_map_mul_const _ _ B
@@ -144,8 +159,8 @@ theorem expOfG_le_of_reached {X : Type} {rnd : List X → X → Option (List Nat
             | zero => simp only [Nat.cast_zero, zero_div]; exact zero_le_one
             | succ m =>
               rw [div_self]
-              · exact le_rfl
               · exact Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m)
+              · exact le_rfl
         _ = B := one_mul B
 
 /-- The generic expectation is a constant `c` when every reached history gives `c`
@@ -187,7 +202,6 @@ theorem expOfG_eq_of_const {X : Type} {rnd : List X → X → Option (List Nat)}
         have hdlt : d < ws.length := List.mem_range.mp hdmem
         cases hwd : ws.getD d 0 with
         | zero =>
-          rw [hwd]
           simp only [Nat.cast_zero, zero_div, zero_mul]
         | succ m =>
           have hd : Drawable (rnd h (A h)) d := by
@@ -198,7 +212,7 @@ theorem expOfG_eq_of_const {X : Type} {rnd : List X → X → Option (List Nat)}
           have hr' := ReachedG.step (rnd := rnd) (fill := fill) (A := A) d hd hr
           rw [hrnd] at hr'
           rw [ih _ hr']
-      rw [List.sum_congr rfl hterm, sum_map_mul_const, sum_draw_coeff]
+      rw [List.map_congr_left hterm, sum_map_mul_const, sum_draw_coeff]
       have hsne : (ws.sum : ℚ) ≠ 0 := by
         have : (0 : ℚ) < (ws.sum : ℚ) := by exact_mod_cast hpos
         omega
