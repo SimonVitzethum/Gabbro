@@ -44,7 +44,12 @@ theorem r305_decls : DeclsWellFormed r305 := by
     (fun d hd => by cases hd) r305_textOk r305_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r305_h54 <;>
-    (repeat intro <;> simp_all [r305S] <;> omega) <;>
+    ((repeat intro) <;> simp_all only [r305S, List.mem_cons, List.not_mem_nil, or_false, false_or,
+      reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq, DeclLine.entry.injEq,
+      DeclLine.share.injEq, List.length_cons, List.length_nil, exists_false, false_and, and_false, not_false_eq_true,
+      List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some, List.append_nil, List.nodup_cons,
+      List.nodup_nil, and_true] <;>
+      (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (simp only [List.filterMap_nil, List.nodup_nil])
 
 /-- `r305` is a well-formed text. -/
@@ -183,7 +188,7 @@ theorem r305_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
   rw [hcode]
   have h := entry_printTextOf_default (ds := ([] : List DeclLine))
     (fun d hd => by cases hd) r305_textOk r305_ne 0 (by rfl)
-  simpa using h
+  simpa only [List.length_nil] using h
 
 /-- NV:305: a refused well-formed text breaking the flow leg over A at its first step. -/
 theorem k3m1_nv305 {M : CodeModel} (hE : M.elaborate = elaborateText)

@@ -53,7 +53,12 @@ theorem r337_decls : DeclsWellFormed r337 := by
   refine declsWellFormed_printTextOf r337_declPrintable r337_textOk r337_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r337_h54 <;>
-    (repeat intro <;> simp_all [r337D, r337S] <;> omega) <;>
+    ((repeat intro) <;> simp_all only [r337D, r337S, List.mem_cons, List.not_mem_nil, or_false,
+      false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
+      DeclLine.entry.injEq, DeclLine.share.injEq, List.length_cons, List.length_nil, exists_false, false_and,
+      and_false, not_false_eq_true, List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
+      List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
+      (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (simp only [r337D, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
       Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil,
       List.not_mem_nil, not_false_eq_true, and_true])
@@ -139,7 +144,12 @@ theorem r338_decls : DeclsWellFormed r338 := by
   refine declsWellFormed_printTextOf r338_declPrintable r338_textOk r338_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r338_h54 <;>
-    (repeat intro <;> simp_all [r338D, r338S] <;> omega) <;>
+    ((repeat intro) <;> simp_all only [r338D, r338S, List.mem_cons, List.not_mem_nil, or_false,
+      false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
+      DeclLine.entry.injEq, DeclLine.share.injEq, List.length_cons, List.length_nil, exists_false, false_and,
+      and_false, not_false_eq_true, List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
+      List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
+      (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (simp only [r338D, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
       Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil,
       List.not_mem_nil, not_false_eq_true, and_true])
@@ -223,7 +233,12 @@ theorem r340_decls : DeclsWellFormed r340 := by
   refine declsWellFormed_printTextOf r338_declPrintable r340_textOk r340_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r340_h54 <;>
-    (repeat intro <;> simp_all [r338D, r340S] <;> omega) <;>
+    ((repeat intro) <;> simp_all only [r338D, r340S, List.mem_cons, List.not_mem_nil, or_false,
+      false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
+      DeclLine.entry.injEq, DeclLine.share.injEq, List.length_cons, List.length_nil, exists_false, false_and,
+      and_false, not_false_eq_true, List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
+      List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
+      (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (simp only [r338D, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
       Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil,
       List.not_mem_nil, not_false_eq_true, and_true])
@@ -312,7 +327,12 @@ theorem r342_decls : DeclsWellFormed r342 := by
   refine declsWellFormed_printTextOf r342_declPrintable r342_textOk r342_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r342_h54 <;>
-    (repeat intro <;> simp_all [r342D, r342S] <;> omega) <;>
+    ((repeat intro) <;> simp_all only [r342D, r342S, List.mem_cons, List.not_mem_nil, or_false,
+      false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
+      DeclLine.entry.injEq, DeclLine.share.injEq, List.length_cons, List.length_nil, exists_false, false_and,
+      and_false, not_false_eq_true, List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
+      List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
+      (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (simp only [r342D, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
       Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil,
       List.not_mem_nil, not_false_eq_true, and_true])

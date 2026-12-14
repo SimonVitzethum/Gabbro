@@ -49,7 +49,12 @@ theorem r280_decls : DeclsWellFormed r280 := by
     r280_declPrintable r280_textOk r280_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r280_h54 <;>
-    (repeat intro <;> simp_all [r280S] <;> omega) <;>
+    ((repeat intro) <;> simp_all only [r280S, List.mem_cons, List.not_mem_nil, or_false, false_or,
+      reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq, DeclLine.entry.injEq,
+      DeclLine.share.injEq, List.length_cons, List.length_nil, exists_false, false_and, and_false, not_false_eq_true,
+      List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some, List.append_nil, List.nodup_cons,
+      List.nodup_nil, and_true] <;>
+      (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (simp only [List.filterMap_nil, List.nodup_nil])
 
 /-- `r280` is a well-formed text. -/
@@ -184,7 +189,7 @@ theorem r280_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
   rw [hcode]
   have h := entry_printTextOf_default (ds := ([] : List DeclLine))
     r280_declPrintable r280_textOk r280_ne 0 (by rfl)
-  simpa using h
+  simpa only [List.length_nil] using h
 
 /-- Every context of `r280` starts at address `0`. -/
 theorem r280_entry_all {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -195,7 +200,7 @@ theorem r280_entry_all {M : CodeModel} (hE : M.elaborate = elaborateText) :
   rw [hcode]
   have h := entry_printTextOf_default (ds := ([] : List DeclLine))
     r280_declPrintable r280_textOk r280_ne c (by rfl)
-  simpa using h
+  simpa only [List.length_nil] using h
 
 /-- The invariant of the reached states of `r280` after its first step: only context
     `0` has started and not ended, it stands at its `join` with register `0` holding
