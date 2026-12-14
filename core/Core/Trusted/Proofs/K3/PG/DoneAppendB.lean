@@ -28,6 +28,7 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
       (sendMode = true → ∃ k : Nat, tail[k]? = some sendEvN) ∧
       (sendMode = false → ∃ e, tail = [e] ∧ e.ctx = 0 ∧
         (e.acts = true ∨ ∃ cell w, e = .touch 0 cell w)) ∧
+      (∀ e ∈ tail, e ≠ .crash) ∧
       Thread (Execution.ofList (evList y ++ tail) (M0.initDom p0) none) (M0.code p0) h 0 tu
         (idxList (evList y).length tail) := by
   have hWF : y.WellFormed := hyE.1.1
@@ -41,7 +42,7 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
     ⟨p, h0, hins, htk, hpc, -⟩ | ⟨p, h0, hins, htk, hpc, -⟩ |
     ⟨p, h0, hins, htk, hpc, -⟩ | ⟨p, h0, hins, htk, hpc, -⟩
   · -- At the send, owing nothing.
-    refine ⟨t, [sendEvN], Or.inl rfl, ?_, ?_, ?_,
+    refine ⟨t, [sendEvN], Or.inl rfl, ?_, ?_, ?_, ?_,
       thread_append_send hLforms ht.1 h0 hpc⟩
     · intro e he
       simp only [List.mem_singleton] at he
@@ -51,11 +52,15 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
       exact ⟨0, rfl⟩
     · intro _
       exact ⟨sendEvN, rfl, rfl, Or.inl acts_sendEvN_pg⟩
+    · intro e he hcr
+      subst hcr
+      simp only [List.mem_singleton] at he
+      simp only [sendEvN, reduceCtorEq] at he
   · -- At the jump, owing nothing.
     by_cases hm : sendMode = true
     · obtain ⟨tickJ, touchJ, hthJ, hTickJ, hTouchJ⟩ :=
         thread_append_jump (hw := h) hLforms ht.1 h0 hpc
-      refine ⟨t, [tickJ, touchJ, sendEvN], Or.inl rfl, ?_, ?_, ?_, hthJ⟩
+      refine ⟨t, [tickJ, touchJ, sendEvN], Or.inl rfl, ?_, ?_, ?_, ?_, hthJ⟩
       · intro e he
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
         rcases he with rfl | rfl | rfl
@@ -69,6 +74,11 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
       · intro hfalse
         rw [hm] at hfalse
         cases hfalse
+      · intro e he hcr
+        subst hcr
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
+        rw [hTickJ, hTouchJ] at he
+        simp only [sendEvN, reduceCtorEq] at he
     · have hmfalse : sendMode = false := by
         cases hsm : sendMode with
         | false => rfl
@@ -97,12 +107,16 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
           · exact Thread.done _
       refine ⟨t, [Ev.tick 0
           (h.dur (Instr.jump 0) (cellFold (h.timingCell 0) (evList y)) (t.view (Instr.jump 0)))
-          (Instr.jump 0).readsArrival], Or.inl rfl, hformsJ, ?_, ?_, hder⟩
+          (Instr.jump 0).readsArrival], Or.inl rfl, hformsJ, ?_, ?_, ?_, hder⟩
       · intro htrue
         rw [hmfalse] at htrue
         cases htrue
       · intro _
         exact ⟨_, rfl, rfl, Or.inl (acts_tick_pg _ _)⟩
+      · intro e he hcr
+        subst hcr
+        simp only [List.mem_singleton] at he
+        simp only [sendEvN, reduceCtorEq] at he
   · -- Owing the send's tick.
     have hcellp : p.cell = h.timingCell 0 := hcell p h0
     set tickS : Ev := .tick 0 (h.dur p.ins (cellFold p.cell (evList y)) p.view)
@@ -173,7 +187,7 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
         Thread.tick (t := {t with owed := some {p with w := cellFold p.cell (evList y)}})
           (p := {p with w := cellFold p.cell (evList y)}) rfl htk huarch0 hderTouch
       refine ⟨{t with owed := some {p with w := cellFold p.cell (evList y)}},
-        [tickS, touchS, tickJ, touchJ, sendEvN], hCtrlRel, ?_, ?_, ?_, hderTick⟩
+        [tickS, touchS, tickJ, touchJ, sendEvN], hCtrlRel, ?_, ?_, ?_, ?_, hderTick⟩
       · intro e he
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
         rcases he with rfl | rfl | rfl | rfl | rfl
@@ -191,6 +205,11 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
       · intro hfalse
         rw [hm] at hfalse
         cases hfalse
+      · intro e he hcr
+        subst hcr
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
+        rw [hTickSdef, hTouchSdef, hTickJ, hTouchJ] at he
+        simp only [sendEvN, reduceCtorEq] at he
     · have hmfalse : sendMode = false := by
         cases hsm : sendMode with
         | false => rfl
@@ -203,7 +222,7 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
         Thread.tick (t := {t with owed := some {p with w := cellFold p.cell (evList y)}})
           (p := {p with w := cellFold p.cell (evList y)}) rfl htk huarch0 (Thread.done _)
       refine ⟨{t with owed := some {p with w := cellFold p.cell (evList y)}}, [tickS],
-        hCtrlRel, ?_, ?_, ?_, hderTick⟩
+        hCtrlRel, ?_, ?_, ?_, ?_, hderTick⟩
       · intro e he
         simp only [List.mem_singleton] at he
         subst he
@@ -217,6 +236,11 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
         · rfl
         · rw [hTickSdef]
           exact acts_tick_pg _ _
+      · intro e he hcr
+        subst hcr
+        simp only [List.mem_singleton] at he
+        rw [hTickSdef] at he
+        simp only [sendEvN, reduceCtorEq] at he
   · -- Owing the send's touch.
     set touchS : Ev := .touch 0 p.cell (h.touch (cellFold p.cell (evList y))
       p.ins p.touch) with hTouchSdef
@@ -260,7 +284,7 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
             idxList ((evList y).length + 1) [tickJ, touchJ, sendEvN]) := by
         rw [huarch0, hTouchSdef]
       rw [hevEq] at hder
-      refine ⟨t, [touchS, tickJ, touchJ, sendEvN], Or.inl rfl, ?_, ?_, ?_, hder⟩
+      refine ⟨t, [touchS, tickJ, touchJ, sendEvN], Or.inl rfl, ?_, ?_, ?_, ?_, hder⟩
       · intro e he
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
         rcases he with rfl | rfl | rfl | rfl
@@ -276,6 +300,11 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
       · intro hfalse
         rw [hm] at hfalse
         cases hfalse
+      · intro e he hcr
+        subst hcr
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
+        rw [hTouchSdef, hTickJ, hTouchJ] at he
+        simp only [sendEvN, reduceCtorEq] at he
     · have hmfalse : sendMode = false := by
         cases hsm : sendMode with
         | false => rfl
@@ -298,7 +327,7 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
           (((evList y).length, touchS) :: [])
         rw [huarch0, hTouchSdef]
       rw [hevEq] at hder
-      refine ⟨t, [touchS], Or.inl rfl, ?_, ?_, ?_, hder⟩
+      refine ⟨t, [touchS], Or.inl rfl, ?_, ?_, ?_, ?_, hder⟩
       · intro e he
         simp only [List.mem_singleton] at he
         subst he
@@ -312,6 +341,11 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
         · rfl
         · exact ⟨p.cell, h.touch (cellFold p.cell (evList y)) p.ins p.touch,
             by rw [hTouchSdef]⟩
+      · intro e he hcr
+        subst hcr
+        simp only [List.mem_singleton] at he
+        rw [hTouchSdef] at he
+        simp only [sendEvN, reduceCtorEq] at he
   · -- Owing the jump's tick.
     set tickJ2 : Ev := .tick 0 (h.dur p.ins (cellFold p.cell (evList y)) p.view)
       p.ins.readsArrival with hTickJ2def
@@ -380,7 +414,7 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
         Thread.tick (t := {t with owed := some {p with w := cellFold p.cell (evList y)}})
           (p := {p with w := cellFold p.cell (evList y)}) rfl htk huarch0 hderTouch
       refine ⟨{t with owed := some {p with w := cellFold p.cell (evList y)}},
-        [tickJ2, touchJ2, sendEvN], hCtrlRel, ?_, ?_, ?_, hderTick⟩
+        [tickJ2, touchJ2, sendEvN], hCtrlRel, ?_, ?_, ?_, ?_, hderTick⟩
       · intro e he
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
         rcases he with rfl | rfl | rfl
@@ -394,6 +428,11 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
       · intro hfalse
         rw [hm] at hfalse
         cases hfalse
+      · intro e he hcr
+        subst hcr
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
+        rw [hTickJ2def, hTouchJ2def] at he
+        simp only [sendEvN, reduceCtorEq] at he
     · have hmfalse : sendMode = false := by
         cases hsm : sendMode with
         | false => rfl
@@ -406,7 +445,7 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
         Thread.tick (t := {t with owed := some {p with w := cellFold p.cell (evList y)}})
           (p := {p with w := cellFold p.cell (evList y)}) rfl htk huarch0 (Thread.done _)
       refine ⟨{t with owed := some {p with w := cellFold p.cell (evList y)}}, [tickJ2],
-        hCtrlRel, ?_, ?_, ?_, hderTick⟩
+        hCtrlRel, ?_, ?_, ?_, ?_, hderTick⟩
       · intro e he
         simp only [List.mem_singleton] at he
         subst he
@@ -420,6 +459,11 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
         · rfl
         · rw [hTickJ2def]
           exact acts_tick_pg _ _
+      · intro e he hcr
+        subst hcr
+        simp only [List.mem_singleton] at he
+        rw [hTickJ2def] at he
+        simp only [sendEvN, reduceCtorEq] at he
   · -- Owing the jump's touch.
     set touchJ2 : Ev := .touch 0 p.cell (h.touch (cellFold p.cell (evList y))
       p.ins p.touch) with hTouchJ2def
@@ -429,7 +473,7 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
       have hteq : touchJ2' = touchJ2 := by
         rw [hTouchJ2', hTouchJ2def, hins]
       subst hteq
-      refine ⟨t, [touchJ2, sendEvN], Or.inl rfl, ?_, ?_, ?_, hthJ⟩
+      refine ⟨t, [touchJ2, sendEvN], Or.inl rfl, ?_, ?_, ?_, ?_, hthJ⟩
       · intro e he
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
         rcases he with rfl | rfl
@@ -441,6 +485,11 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
       · intro hfalse
         rw [hm] at hfalse
         cases hfalse
+      · intro e he hcr
+        subst hcr
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at he
+        rw [hTouchJ2def] at he
+        simp only [sendEvN, reduceCtorEq] at he
     · have hmfalse : sendMode = false := by
         cases hsm : sendMode with
         | false => rfl
@@ -463,7 +512,7 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
           (((evList y).length, touchJ2) :: [])
         rw [huarch0, hTouchJ2def]
       rw [hevEq] at hder
-      refine ⟨t, [touchJ2], Or.inl rfl, ?_, ?_, ?_, hder⟩
+      refine ⟨t, [touchJ2], Or.inl rfl, ?_, ?_, ?_, ?_, hder⟩
       · intro e he
         simp only [List.mem_singleton] at he
         subst he
@@ -477,5 +526,8 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
         · rfl
         · exact ⟨p.cell, h.touch (cellFold p.cell (evList y)) p.ins p.touch,
             by rw [hTouchJ2def]⟩
-
-end Gabbro.Core.Goal
+      · intro e he hcr
+        subst hcr
+        simp only [List.mem_singleton] at he
+        rw [hTouchJ2def] at he
+        simp only [sendEvN, reduceCtorEq] at he
