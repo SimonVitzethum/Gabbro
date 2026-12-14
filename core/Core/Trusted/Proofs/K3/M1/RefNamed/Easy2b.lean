@@ -77,7 +77,6 @@ theorem r337_wellFormed : WellFormedText r337 := by
   · intro c l hl
     simp only [r337D, List.mem_cons, List.not_mem_nil, or_false] at hl
     simp only [DeclLine.entry.injEq, reduceCtorEq] at hl
-    cases hl
 
 /-- The device base of `r337` is `1`. -/
 theorem r337_base : deviceBaseOfText r337 = 1 := by
@@ -97,8 +96,10 @@ theorem k3m1_nv337 {M : CodeModel} (hE : M.elaborate = elaborateText)
     (i := 0) (s := p0Send) (by rfl)
   simp only [r337D, List.length_cons, List.length_nil, elaborateStmt_p0Send] at hinstr
   rw [hE] at hall
+  have hinstr' : (elaborateText r337).instr 1 = some (.send 0 0 0 0 false none) :=
+    hinstr
   have hnone := hall 1 (by rw [r337_base])
-  rw [hinstr] at hnone
+  rw [hinstr'] at hnone
   cases hnone
 
 /-- The jump-target refuter header: devices start at line `3`. -/
@@ -161,7 +162,6 @@ theorem r338_wellFormed : WellFormedText r338 := by
   · intro c l hl
     simp only [r338D, List.mem_cons, List.not_mem_nil, or_false] at hl
     simp only [DeclLine.entry.injEq, reduceCtorEq] at hl
-    cases hl
 
 /-- The device base of `r338` is `3`. -/
 theorem r338_base : deviceBaseOfText r338 = 3 := by
@@ -246,7 +246,6 @@ theorem r340_wellFormed : WellFormedText r340 := by
   · intro c l hl
     simp only [r338D, List.mem_cons, List.not_mem_nil, or_false] at hl
     simp only [DeclLine.entry.injEq, reduceCtorEq] at hl
-    cases hl
 
 /-- No devices are declared in `r340`. -/
 theorem r340_devices : devicesOfText r340 = [] := by
@@ -270,11 +269,11 @@ theorem k3m1_nv340 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (i := 0) (s := .branch (.num 0) 3) (by rfl)
     simp only [r338D, List.length_cons, List.length_nil] at h
     exact h
-  have hlt := hall 1 0 3 (by rw [r338_base]; omega) hinstr
   have hbase : deviceBaseOfText r340 = 3 := by
     show deviceBaseOfText (printTextOf r338D r340S) = 3
     rw [deviceBaseOfText_printTextOf r338_declPrintable r340_textOk r340_ne]
     rfl
+  have hlt := hall 1 0 3 (by rw [hbase]; omega) hinstr
   rw [hbase] at hlt
   omega
 
@@ -331,7 +330,6 @@ theorem r342_wellFormed : WellFormedText r342 := by
   · intro c l hl
     simp only [r342D, List.mem_cons, List.not_mem_nil, or_false] at hl
     simp only [DeclLine.entry.injEq, reduceCtorEq] at hl
-    cases hl
 
 /-- No devices are declared in `r342`. -/
 theorem r342_devices : devicesOfText r342 = [] := by

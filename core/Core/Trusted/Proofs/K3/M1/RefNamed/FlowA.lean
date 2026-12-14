@@ -156,17 +156,21 @@ theorem r305_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 /-- A hardware choice satisfying the rows of `r305`. -/
 theorem r305_rowsHold {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∃ h, M.rowsHold r305 h := by
-  obtain ⟨h, hplat, hfaults, -, -, hblindH, -, -, -, -, -, -, -, -, -, hholds⟩ :=
+  obtain ⟨h, hplat, hfaults, -, -, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ :=
     refHwExists
   refine ⟨h, ⟨?_, hplat, ?_⟩⟩
   · intro i hi
     rw [r305_rowsOf hE] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl
-    · exact hholds 7 (by simp only [List.mem_cons, List.not_mem_nil, or_false];
-        exact Or.inr (Or.inr (Or.inl rfl)))
-    · exact hholds 3 (by simp only [List.mem_cons, List.not_mem_nil, or_false];
-        exact Or.inl rfl)
+    · have hmem7 : (7 : Nat) ∈ [3, 5, 7, 10, 12, 15] := by
+        simp only [List.mem_cons, List.not_mem_nil, or_false]
+        exact Or.inr (Or.inr (Or.inl rfl))
+      exact hholds 7 hmem7
+    · have hmem3 : (3 : Nat) ∈ [3, 5, 7, 10, 12, 15] := by
+        simp only [List.mem_cons, List.not_mem_nil, or_false]
+        exact Or.inl rfl
+      exact hholds 3 hmem3
   · have hos : osOfText r305 = 0 := by
       show osOfText (printTextOf [] r305S) = 0
       rw [osOfText_printTextOf (fun d hd => by cases hd) r305_textOk r305_ne]
@@ -211,20 +215,18 @@ theorem k3m1_nv305 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hcont := hfin 0 hstarted hout
     rw [hended] at hcont
     cases hcont
-  have hexec : Exec h (M.init r305).ref 0 (((M.init r305).ctl 0).atJoin (M.code r305))
+  obtain ⟨r0, l0, hexec⟩ : ∃ r l, Exec h (M.init r305).ref 0
+      (((M.init r305).ctl 0).atJoin (M.code r305))
       (h.dur (.send 0 0 1 0 false none)
         ((M.init r305).uarch (h.timingCell ((M.init r305).ref.dom 0)))
         (ctlView ((M.init r305).ctl 0) (.send 0 0 1 0 false none)))
-      (M.init r305).wallTimeline (.send 0 0 1 0 false none)
-      (some (.send 0 ⟨0, 1, 0⟩ 1 false none))
-      ((((M.init r305).ctl 0).atJoin (M.code r305)).next) :=
-    Exec.send 0 0 1 0 false none
+      (M.init r305).wallTimeline (.send 0 0 1 0 false none) r l :=
+    ⟨_, _, Exec.send 0 0 1 0 false none⟩
   have hstep0 := CStep.act hnotfinal hout hstarted hended hinstr hexec
-  obtain ⟨e, u1, hstep, r, v, d, cell, w, rd, he, hr⟩ :
+  obtain ⟨e, u1, hstep, r, v, d, cell, w, rd, he⟩ :
       ∃ e u1, M.step r305 h (M.init r305) e u1 ∧
-        ∃ r v d cell w rd, e = some (.act 0 r v d cell w rd) ∧
-          r = some (.send 0 ⟨0, 1, 0⟩ 1 false none) :=
-    ⟨_, _, hstep0, _, _, _, _, _, _, rfl, rfl⟩
+        ∃ r v d cell w rd, e = some (.act 0 r v d cell w rd) :=
+    ⟨_, _, hstep0, _, _, _, _, _, _, rfl⟩
   have htr : Trace (M.step r305 h) (M.init r305) [(e, u1)] :=
     Trace.cons hstep (Trace.nil _)
   have hkact : (([(e, u1)] : List (Option CEv × CSys))[0]?).map Prod.fst =
