@@ -397,7 +397,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.1 6 |>.trans
               (hlab1 6)))))
   have hcapLab1a7 : ((a7.ctl 0).atJoin (M.code r10)).capLab 1 = 0 :=
-    (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl7 (M.code r10)).2.2.2.2.2.2.2.1 1 |>.trans (by
+    (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl7 (M.code r10)).2.2.2.2.2.2.1 1 |>.trans (by
       rw [hvctl7, hvctl6])
   have hctlLab7 : ((a7.ctl 0).atJoin (M.code r10)).ctlLab = 0 :=
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl7 (M.code r10)).2.2.2.2.2.2.2.2.2.2
@@ -440,7 +440,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             (.tick 0 dA (Instr.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival),
             (.touch 0 cellA wA),
             (.tick 0 (h.dur (.const 3 1) (a2.uarch (h.timingCell (a2.ref.dom 0)))
-              (ctlView (a2.ctl 0) (.const 3 1)) (Instr.const 3 1).readsArrival),
+              (ctlView (a2.ctl 0) (.const 3 1))) (Instr.const 3 1).readsArrival),
             (.touch 0 (h.timingCell (a2.ref.dom 0))
               (h.touch (a2.uarch (h.timingCell (a2.ref.dom 0))) (.const 3 1)
                 (touchOf (a2.ctl 0)
@@ -448,12 +448,12 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
                       (((a2.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 3 1)))),
             (.spawn 0 1 0),
             (.tick 0 (h.dur (.spawn 3 0) (a3.uarch (h.timingCell (a3.ref.dom 0)))
-              (ctlView (a3.ctl 0) (.spawn 3 0)) (Instr.spawn 3 0).readsArrival),
+              (ctlView (a3.ctl 0) (.spawn 3 0))) (Instr.spawn 3 0).readsArrival),
             (.touch 0 (h.timingCell (a3.ref.dom 0))
               (h.touch (a3.uarch (h.timingCell (a3.ref.dom 0))) (.spawn 3 0)
                 (touchOf (a3.ctl 0) (((a3.ctl 0).atJoin (M.code r10)).next) (.spawn 3 0)))),
             (.tick 0 (h.dur (.const 4 1) (a4.uarch (h.timingCell (a4.ref.dom 0)))
-              (ctlView (a4.ctl 0) (.const 4 1)) (Instr.const 4 1).readsArrival),
+              (ctlView (a4.ctl 0) (.const 4 1))) (Instr.const 4 1).readsArrival),
             (.touch 0 (h.timingCell (a4.ref.dom 0))
               (h.touch (a4.uarch (h.timingCell (a4.ref.dom 0))) (.const 4 1)
                 (touchOf (a4.ctl 0)
@@ -461,12 +461,12 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
                       (((a4.ctl 0).atJoin (M.code r10)).ctlLab)).next) (.const 4 1)))),
             (.grant 0 1 ⟨0, 0, true⟩ none),
             (.tick 0 (h.dur (.grant 1 4 none) (a5.uarch (h.timingCell (a5.ref.dom 0)))
-              (ctlView (a5.ctl 0) (.grant 1 4 none)) (Instr.grant 1 4 none).readsArrival),
+              (ctlView (a5.ctl 0) (.grant 1 4 none))) (Instr.grant 1 4 none).readsArrival),
             (.touch 0 (h.timingCell (a5.ref.dom 0))
               (h.touch (a5.uarch (h.timingCell (a5.ref.dom 0))) (.grant 1 4 none)
                 (touchOf (a5.ctl 0) (((a5.ctl 0).atJoin (M.code r10)).next) (.grant 1 4 none)))),
             (.tick 0 (h.dur (.const 2 1) (a6.uarch (h.timingCell (a6.ref.dom 0)))
-              (ctlView (a6.ctl 0) (.const 2 1)) (Instr.const 2 1).readsArrival),
+              (ctlView (a6.ctl 0) (.const 2 1))) (Instr.const 2 1).readsArrival),
             (.touch 0 (h.timingCell (a6.ref.dom 0))
               (h.touch (a6.uarch (h.timingCell (a6.ref.dom 0))) (.const 2 1)
                 (touchOf (a6.ctl 0)
