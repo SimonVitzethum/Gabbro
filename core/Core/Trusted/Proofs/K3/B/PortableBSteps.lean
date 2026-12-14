@@ -99,7 +99,8 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       rw [heq] at hpendEnd
       rw [heq] at hsurv'
       have hsurv : threadSurvEvs (lst ++ tickEv :: tail') 0 =
-          threadSurvEvs lst 0 ++ ((i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
+          threadSurvEvs lst 0 ++ ((i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs).filterMap
+            (fun p => threadSurvEv 0 p.2) := by
         have hsingle : threadSurvEvs [tickEv] 0 = [.tick 0 0] := by
           rw [htickEvDef]
           simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
@@ -114,7 +115,8 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
             ite_false, Bool.true_eq_false, and_true, true_and]
         rw [hsurv', happend, List.filterMap_cons, hhead]
         simp only [Option.toList_some, List.append_assoc] <;> rfl
-      have hcrashCorr : ∀ e ∈ tickEv :: tail', e = .crash → ∃ p ∈ (i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs, p.2 = .crash := by
+      have hcrashCorr : ∀ e ∈ tickEv :: tail', e = .crash →
+          ∃ p ∈ (i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs, p.2 = .crash := by
         intro e he hcrash
         cases he with
         | head =>
@@ -192,7 +194,8 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       rw [heq] at hpendEnd
       rw [heq] at hsurv'
       have hsurv : threadSurvEvs (lst ++ tickEv :: tail') 0 =
-          threadSurvEvs lst 0 ++ ((i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
+          threadSurvEvs lst 0 ++ ((i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs).filterMap
+            (fun p => threadSurvEv 0 p.2) := by
         have hsingle : threadSurvEvs [tickEv] 0 = [.tick 0 0] := by
           rw [htickEvDef]
           simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
@@ -207,7 +210,8 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
             ite_false, Bool.true_eq_false, and_true, true_and]
         rw [hsurv', happend, List.filterMap_cons, hhead]
         simp only [Option.toList_some, List.append_assoc] <;> rfl
-      have hcrashCorr : ∀ e ∈ tickEv :: tail', e = .crash → ∃ p ∈ (i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs, p.2 = .crash := by
+      have hcrashCorr : ∀ e ∈ tickEv :: tail', e = .crash →
+          ∃ p ∈ (i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs, p.2 = .crash := by
         intro e he hcrash
         cases he with
         | head =>
