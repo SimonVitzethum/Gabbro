@@ -371,8 +371,9 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
         (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).args 0 := by
-    simp only [S.STrace.outLabel, htr7, ht7, hrax7, hreads, S.Taint.range, List.range_zero,
-      List.foldl_nil, Nat.or_zero]
+    simp only [S.STrace.outLabel, htr7, ht7]
+    rw [hrax7, hreads]
+    simp only [S.Taint.range, List.range_zero, List.foldl_nil, Nat.or_zero]
   obtain ⟨hnd1, -⟩ := hget
   have hnotrel : ¬ S.DeclaredRelease [(S.SState.start S.genericOs, S.SEv.fault 0 1),
       (s1, .exec 0 0), (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4),
@@ -388,7 +389,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hpos : (0 : Nat) < 1 <<< 64 := by
     simp only [Nat.shiftLeft_eq, one_mul]
     exact pow64_pair.1
-  simp only [S.LFlows, Nat.land_zero] at hflows
+  simp only [S.LFlows, Nat.and_zero] at hflows
   omega
 
 end Gabbro.Core.Goal.M1.RefS
