@@ -25,7 +25,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       (some (.act 0 r vv d cell w rd)) v) :
     (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨
       (∃ m ch rel au, r = some (.send 0 m ch rel au)) ∨ r = some (.endCtx 0)) ∧
-    ((u.ctl 0).pc = 2 → (v.ctl 0).pc = 3 ∧ ∃ q, r = some (.ask 0 q)) ∧
+    ((u.ctl 0).pc = 2 → (v.ctl 0).pc = 3 ∧ ∃ q, r = some (.ask 0 q) ∧ q = (u.ctl 0).reg 0) ∧
     ((u.ctl 0).pc = 3 → (v.ctl 0).pc = 4) ∧
     ((u.ctl 0).pc = 4 → (v.ctl 0).pc = 5) ∧
     ((u.ctl 0).pc = 5 → ((u.ctl 0).reg 2 = 0 → (v.ctl 0).pc = 6) ∧
@@ -49,7 +49,7 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       simp only [↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec
-      refine ⟨Or.inr (Or.inl ⟨_, rfl⟩), fun _ => ⟨?_, ⟨_, rfl⟩⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨Or.inr (Or.inl ⟨_, rfl⟩), fun _ => ⟨?_, ⟨_, rfl, rfl⟩⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 3
         rw [hpcA, hpc]
       · intro hcon
