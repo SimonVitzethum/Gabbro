@@ -39,19 +39,22 @@ theorem declsWF_recoverDurable : DeclsWellFormed (rText [.durable 0 1, .recover 
             exact ⟨by omega, by omega, by omega⟩⟩)
       | (intro a b h; cases hmem h; have h65 := pow64_pair.2;
           exact ⟨by omega, fun o ho => by cases ho⟩)
-      | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
-          simp only [DeclLine.recover.injEq] at hd <;> obtain ⟨rfl⟩ := hd <;>
-          exact ⟨0, 1, (mem_declsOf_rText hprint).mpr List.mem_cons_self, by omega,
-            fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
-              exact ⟨by omega, by omega⟩⟩)
-      | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
-          simp only [DeclLine.durable.injEq] at hd <;> obtain ⟨rfl, rfl⟩ := hd <;>
-          have h64 := pow64_pair.1 <;> have h65 := pow64_pair.2 <;>
-          exact ⟨by omega, by omega, by omega⟩)
-      | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
-          simp only [DeclLine.recover.injEq] at hd <;> obtain ⟨rfl⟩ := hd <;>
-          have h64 := pow64_pair.1 <;> have h65 := pow64_pair.2 <;> intro t ht <;>
-          simp only [List.mem_singleton] at ht <;> subst ht <;> exact ⟨by omega, by omega⟩)
+      | (intro a h; have hd := hmem h; rcases hd with hd | hd <;> first
+          | (simp only [DeclLine.recover.injEq] at hd; obtain ⟨rfl⟩ := hd;
+            exact ⟨0, 1, (mem_declsOf_rText hprint).mpr List.mem_cons_self, by omega,
+              fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
+                exact ⟨by omega, by omega⟩⟩)
+          | exact nomatch hd)
+      | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;> first
+          | (simp only [DeclLine.durable.injEq] at hd; obtain ⟨rfl, rfl⟩ := hd;
+            have h64 := pow64_pair.1; have h65 := pow64_pair.2;
+            exact ⟨by omega, by omega, by omega⟩)
+          | exact nomatch hd)
+      | (intro a h; have hd := hmem h; rcases hd with hd | hd <;> first
+          | (simp only [DeclLine.recover.injEq] at hd; obtain ⟨rfl⟩ := hd;
+            have h64 := pow64_pair.1; have h65 := pow64_pair.2; intro t ht;
+            simp only [List.mem_singleton] at ht; subst ht; exact ⟨by omega, by omega⟩)
+          | exact nomatch hd)
       | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> have hd := hmem h <;>
           rcases hd with hd | hd <;>
           simp only [DeclLine.sends.injEq, DeclLine.asks.injEq] at hd <;> obtain ⟨rfl, rfl⟩ := hd <;>
@@ -62,45 +65,45 @@ theorem declsWF_recoverDurable : DeclsWellFormed (rText [.durable 0 1, .recover 
           have h64 := pow64_pair.1 <;> exact ⟨by omega, fun t ht => by cases ht⟩)
       | (intro d hd; rw [rText_declsOf hprint] at hd; simp only [List.mem_map] at hd;
           obtain ⟨x, -, rfl⟩ := hd; rfl)
-      | (intro a b c d e h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega, by omega, by omega⟩)
-      | (intro a b c h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega, by omega⟩)
-      | (intro a b h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega⟩)
-      | (intro a b c d h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega⟩)
-      | (intro a b c d e h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega⟩)
+      | (intro a b c d e h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega, by omega, by omega⟩)
+      | (intro a b c h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega, by omega⟩)
+      | (intro a b h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega⟩)
+      | (intro a b c d h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega⟩)
+      | (intro a b c d e h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega⟩)
       | (rw [rText_declLines hprint]; simp only [List.filterMap_cons, List.filterMap_nil,
           DeclLine.key, Option.toList_some, Option.toList_none, List.append_nil, List.nodup_cons,
           List.nodup_nil, List.not_mem_nil, not_false_eq_true, and_true])
-      | (intro a b h; (rcases hmem h with hd | hd <;> cases hd); have h64 := pow64_pair.1; have h65 := pow64_pair.2;
+      | (intro a b h; (rcases hmem h with hd | hd <;> exact nomatch hd); have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega⟩)
-      | (intro a b c d h; (rcases hmem h with hd | hd <;> cases hd); have h64 := pow64_pair.1; have h65 := pow64_pair.2;
+      | (intro a b c d h; (rcases hmem h with hd | hd <;> exact nomatch hd); have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega, by omega⟩)
-      | (intro a b c d h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega, by omega, by omega⟩)
-      | (intro a b c h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega⟩)
-      | (intro a b c d e h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega, by omega⟩)
-      | (intro a b c h; (rcases hmem h with hd | hd <;> cases hd); omega)
-      | (intro a b h; (rcases hmem h with hd | hd <;> cases hd); omega)
-      | (intro a b c d h; (rcases hmem h with hd | hd <;> cases hd); omega)
-      | (intro a b c d e h; (rcases hmem h with hd | hd <;> cases hd); omega)
-      | (intro a h; (rcases hmem h with hd | hd <;> cases hd); omega)
-      | (intro a b c d e h1 h2; (rcases hmem h2 with hd | hd <;> cases hd); rcases h1 with h1 | ⟨g, h1⟩ <;> (rcases hmem h1 with hd | hd <;> cases hd))
-      | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> (rcases hmem h1 with hd | hd <;> cases hd))
-      | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> (rcases hmem h with hd | hd <;> cases hd))
-      | (intro a b c d e f h1 h2; (rcases hmem h1 with hd | hd <;> cases hd))
-      | (intro a b c d e h1 h2; (rcases hmem h1 with hd | hd <;> cases hd))
-      | (intro a b c d h1 h2; (rcases hmem h1 with hd | hd <;> cases hd))
-      | (intro a b c h1 h2; (rcases hmem h1 with hd | hd <;> cases hd))
-      | (intro a b h1 h2; (rcases hmem h1 with hd | hd <;> cases hd))
-      | (intro a b c d e f h1 h2; (rcases hmem h2 with hd | hd <;> cases hd))
-      | (intro a b c d e h1 h2; (rcases hmem h2 with hd | hd <;> cases hd))
-      | (intro a b c d h1 h2; (rcases hmem h2 with hd | hd <;> cases hd))
-      | (intro a b c h1 h2; (rcases hmem h2 with hd | hd <;> cases hd))
-      | (intro a b h1 h2; (rcases hmem h2 with hd | hd <;> cases hd))
-      | (intro a b c d e f h; (rcases hmem h with hd | hd <;> cases hd))
-      | (intro a b c d e h; (rcases hmem h with hd | hd <;> cases hd))
-      | (intro a b c d h; (rcases hmem h with hd | hd <;> cases hd))
-      | (intro a b c h; (rcases hmem h with hd | hd <;> cases hd))
-      | (intro a b h; (rcases hmem h with hd | hd <;> cases hd))
-      | (intro a h; (rcases hmem h with hd | hd <;> cases hd))
+      | (intro a b c d h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega, by omega, by omega⟩)
+      | (intro a b c h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega⟩)
+      | (intro a b c d e h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega, by omega⟩)
+      | (intro a b c h; (rcases hmem h with hd | hd <;> exact nomatch hd); omega)
+      | (intro a b h; (rcases hmem h with hd | hd <;> exact nomatch hd); omega)
+      | (intro a b c d h; (rcases hmem h with hd | hd <;> exact nomatch hd); omega)
+      | (intro a b c d e h; (rcases hmem h with hd | hd <;> exact nomatch hd); omega)
+      | (intro a h; (rcases hmem h with hd | hd <;> exact nomatch hd); omega)
+      | (intro a b c d e h1 h2; (rcases hmem h2 with hd | hd <;> exact nomatch hd); rcases h1 with h1 | ⟨g, h1⟩ <;> (rcases hmem h1 with hd | hd <;> exact nomatch hd))
+      | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> (rcases hmem h1 with hd | hd <;> exact nomatch hd))
+      | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> (rcases hmem h with hd | hd <;> exact nomatch hd))
+      | (intro a b c d e f h1 h2; (rcases hmem h1 with hd | hd <;> exact nomatch hd))
+      | (intro a b c d e h1 h2; (rcases hmem h1 with hd | hd <;> exact nomatch hd))
+      | (intro a b c d h1 h2; (rcases hmem h1 with hd | hd <;> exact nomatch hd))
+      | (intro a b c h1 h2; (rcases hmem h1 with hd | hd <;> exact nomatch hd))
+      | (intro a b h1 h2; (rcases hmem h1 with hd | hd <;> exact nomatch hd))
+      | (intro a b c d e f h1 h2; (rcases hmem h2 with hd | hd <;> exact nomatch hd))
+      | (intro a b c d e h1 h2; (rcases hmem h2 with hd | hd <;> exact nomatch hd))
+      | (intro a b c d h1 h2; (rcases hmem h2 with hd | hd <;> exact nomatch hd))
+      | (intro a b c h1 h2; (rcases hmem h2 with hd | hd <;> exact nomatch hd))
+      | (intro a b h1 h2; (rcases hmem h2 with hd | hd <;> exact nomatch hd))
+      | (intro a b c d e f h; (rcases hmem h with hd | hd <;> exact nomatch hd))
+      | (intro a b c d e h; (rcases hmem h with hd | hd <;> exact nomatch hd))
+      | (intro a b c d h; (rcases hmem h with hd | hd <;> exact nomatch hd))
+      | (intro a b c h; (rcases hmem h with hd | hd <;> exact nomatch hd))
+      | (intro a b h; (rcases hmem h with hd | hd <;> exact nomatch hd))
+      | (intro a h; (rcases hmem h with hd | hd <;> exact nomatch hd))
 
 /-- The declarations of the `reach` header text are well formed. -/
 theorem declsWF_reach : DeclsWellFormed (rText [.sends 0 [], .asks 0 []]) := by
@@ -129,19 +132,22 @@ theorem declsWF_reach : DeclsWellFormed (rText [.sends 0 [], .asks 0 []]) := by
             exact ⟨by omega, by omega, by omega⟩⟩)
       | (intro a b h; cases hmem h; have h65 := pow64_pair.2;
           exact ⟨by omega, fun o ho => by cases ho⟩)
-      | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
-          simp only [DeclLine.recover.injEq] at hd <;> obtain ⟨rfl⟩ := hd <;>
-          exact ⟨0, 1, (mem_declsOf_rText hprint).mpr List.mem_cons_self, by omega,
-            fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
-              exact ⟨by omega, by omega⟩⟩)
-      | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
-          simp only [DeclLine.durable.injEq] at hd <;> obtain ⟨rfl, rfl⟩ := hd <;>
-          have h64 := pow64_pair.1 <;> have h65 := pow64_pair.2 <;>
-          exact ⟨by omega, by omega, by omega⟩)
-      | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
-          simp only [DeclLine.recover.injEq] at hd <;> obtain ⟨rfl⟩ := hd <;>
-          have h64 := pow64_pair.1 <;> have h65 := pow64_pair.2 <;> intro t ht <;>
-          simp only [List.mem_singleton] at ht <;> subst ht <;> exact ⟨by omega, by omega⟩)
+      | (intro a h; have hd := hmem h; rcases hd with hd | hd <;> first
+          | (simp only [DeclLine.recover.injEq] at hd; obtain ⟨rfl⟩ := hd;
+            exact ⟨0, 1, (mem_declsOf_rText hprint).mpr List.mem_cons_self, by omega,
+              fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
+                exact ⟨by omega, by omega⟩⟩)
+          | exact nomatch hd)
+      | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;> first
+          | (simp only [DeclLine.durable.injEq] at hd; obtain ⟨rfl, rfl⟩ := hd;
+            have h64 := pow64_pair.1; have h65 := pow64_pair.2;
+            exact ⟨by omega, by omega, by omega⟩)
+          | exact nomatch hd)
+      | (intro a h; have hd := hmem h; rcases hd with hd | hd <;> first
+          | (simp only [DeclLine.recover.injEq] at hd; obtain ⟨rfl⟩ := hd;
+            have h64 := pow64_pair.1; have h65 := pow64_pair.2; intro t ht;
+            simp only [List.mem_singleton] at ht; subst ht; exact ⟨by omega, by omega⟩)
+          | exact nomatch hd)
       | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> have hd := hmem h <;>
           rcases hd with hd | hd <;>
           simp only [DeclLine.sends.injEq, DeclLine.asks.injEq] at hd <;> obtain ⟨rfl, rfl⟩ := hd <;>
@@ -152,44 +158,44 @@ theorem declsWF_reach : DeclsWellFormed (rText [.sends 0 [], .asks 0 []]) := by
           have h64 := pow64_pair.1 <;> exact ⟨by omega, fun t ht => by cases ht⟩)
       | (intro d hd; rw [rText_declsOf hprint] at hd; simp only [List.mem_map] at hd;
           obtain ⟨x, -, rfl⟩ := hd; rfl)
-      | (intro a b c d e h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega, by omega, by omega⟩)
-      | (intro a b c h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega, by omega⟩)
-      | (intro a b h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega⟩)
-      | (intro a b c d h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega⟩)
-      | (intro a b c d e h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega⟩)
+      | (intro a b c d e h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega, by omega, by omega⟩)
+      | (intro a b c h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega, by omega⟩)
+      | (intro a b h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega⟩)
+      | (intro a b c d h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega⟩)
+      | (intro a b c d e h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega⟩)
       | (rw [rText_declLines hprint]; simp only [List.filterMap_cons, List.filterMap_nil,
           DeclLine.key, Option.toList_some, Option.toList_none, List.append_nil, List.nodup_cons,
           List.nodup_nil, List.not_mem_nil, not_false_eq_true, and_true])
-      | (intro a b h; (rcases hmem h with hd | hd <;> cases hd); have h64 := pow64_pair.1; have h65 := pow64_pair.2;
+      | (intro a b h; (rcases hmem h with hd | hd <;> exact nomatch hd); have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega⟩)
-      | (intro a b c d h; (rcases hmem h with hd | hd <;> cases hd); have h64 := pow64_pair.1; have h65 := pow64_pair.2;
+      | (intro a b c d h; (rcases hmem h with hd | hd <;> exact nomatch hd); have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega, by omega⟩)
-      | (intro a b c d h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega, by omega, by omega⟩)
-      | (intro a b c h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega⟩)
-      | (intro a b c d e h; (rcases hmem h with hd | hd <;> cases hd); exact ⟨by omega, by omega, by omega⟩)
-      | (intro a b c h; (rcases hmem h with hd | hd <;> cases hd); omega)
-      | (intro a b h; (rcases hmem h with hd | hd <;> cases hd); omega)
-      | (intro a b c d h; (rcases hmem h with hd | hd <;> cases hd); omega)
-      | (intro a b c d e h; (rcases hmem h with hd | hd <;> cases hd); omega)
-      | (intro a h; (rcases hmem h with hd | hd <;> cases hd); omega)
-      | (intro a b c d e h1 h2; (rcases hmem h2 with hd | hd <;> cases hd); rcases h1 with h1 | ⟨g, h1⟩ <;> (rcases hmem h1 with hd | hd <;> cases hd))
-      | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> (rcases hmem h1 with hd | hd <;> cases hd))
-      | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> (rcases hmem h with hd | hd <;> cases hd))
-      | (intro a b c d e f h1 h2; (rcases hmem h1 with hd | hd <;> cases hd))
-      | (intro a b c d e h1 h2; (rcases hmem h1 with hd | hd <;> cases hd))
-      | (intro a b c d h1 h2; (rcases hmem h1 with hd | hd <;> cases hd))
-      | (intro a b c h1 h2; (rcases hmem h1 with hd | hd <;> cases hd))
-      | (intro a b h1 h2; (rcases hmem h1 with hd | hd <;> cases hd))
-      | (intro a b c d e f h1 h2; (rcases hmem h2 with hd | hd <;> cases hd))
-      | (intro a b c d e h1 h2; (rcases hmem h2 with hd | hd <;> cases hd))
-      | (intro a b c d h1 h2; (rcases hmem h2 with hd | hd <;> cases hd))
-      | (intro a b c h1 h2; (rcases hmem h2 with hd | hd <;> cases hd))
-      | (intro a b h1 h2; (rcases hmem h2 with hd | hd <;> cases hd))
-      | (intro a b c d e f h; (rcases hmem h with hd | hd <;> cases hd))
-      | (intro a b c d e h; (rcases hmem h with hd | hd <;> cases hd))
-      | (intro a b c d h; (rcases hmem h with hd | hd <;> cases hd))
-      | (intro a b c h; (rcases hmem h with hd | hd <;> cases hd))
-      | (intro a b h; (rcases hmem h with hd | hd <;> cases hd))
-      | (intro a h; (rcases hmem h with hd | hd <;> cases hd))
+      | (intro a b c d h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega, by omega, by omega⟩)
+      | (intro a b c h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega⟩)
+      | (intro a b c d e h; (rcases hmem h with hd | hd <;> exact nomatch hd); exact ⟨by omega, by omega, by omega⟩)
+      | (intro a b c h; (rcases hmem h with hd | hd <;> exact nomatch hd); omega)
+      | (intro a b h; (rcases hmem h with hd | hd <;> exact nomatch hd); omega)
+      | (intro a b c d h; (rcases hmem h with hd | hd <;> exact nomatch hd); omega)
+      | (intro a b c d e h; (rcases hmem h with hd | hd <;> exact nomatch hd); omega)
+      | (intro a h; (rcases hmem h with hd | hd <;> exact nomatch hd); omega)
+      | (intro a b c d e h1 h2; (rcases hmem h2 with hd | hd <;> exact nomatch hd); rcases h1 with h1 | ⟨g, h1⟩ <;> (rcases hmem h1 with hd | hd <;> exact nomatch hd))
+      | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> (rcases hmem h1 with hd | hd <;> exact nomatch hd))
+      | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> (rcases hmem h with hd | hd <;> exact nomatch hd))
+      | (intro a b c d e f h1 h2; (rcases hmem h1 with hd | hd <;> exact nomatch hd))
+      | (intro a b c d e h1 h2; (rcases hmem h1 with hd | hd <;> exact nomatch hd))
+      | (intro a b c d h1 h2; (rcases hmem h1 with hd | hd <;> exact nomatch hd))
+      | (intro a b c h1 h2; (rcases hmem h1 with hd | hd <;> exact nomatch hd))
+      | (intro a b h1 h2; (rcases hmem h1 with hd | hd <;> exact nomatch hd))
+      | (intro a b c d e f h1 h2; (rcases hmem h2 with hd | hd <;> exact nomatch hd))
+      | (intro a b c d e h1 h2; (rcases hmem h2 with hd | hd <;> exact nomatch hd))
+      | (intro a b c d h1 h2; (rcases hmem h2 with hd | hd <;> exact nomatch hd))
+      | (intro a b c h1 h2; (rcases hmem h2 with hd | hd <;> exact nomatch hd))
+      | (intro a b h1 h2; (rcases hmem h2 with hd | hd <;> exact nomatch hd))
+      | (intro a b c d e f h; (rcases hmem h with hd | hd <;> exact nomatch hd))
+      | (intro a b c d e h; (rcases hmem h with hd | hd <;> exact nomatch hd))
+      | (intro a b c d h; (rcases hmem h with hd | hd <;> exact nomatch hd))
+      | (intro a b c h; (rcases hmem h with hd | hd <;> exact nomatch hd))
+      | (intro a b h; (rcases hmem h with hd | hd <;> exact nomatch hd))
+      | (intro a h; (rcases hmem h with hd | hd <;> exact nomatch hd))
 
 end Gabbro.Core.Goal.M1.RefS
