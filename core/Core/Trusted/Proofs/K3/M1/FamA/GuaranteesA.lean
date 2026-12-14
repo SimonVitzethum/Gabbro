@@ -396,7 +396,6 @@ theorem p_blind_aGuarantees_false {M : CodeModel}
   have hnd := hRG.noDownFlow 0 (.send 0 ⟨0, 1, 0⟩ 0 false none) (by rfl)
   simp only [noDownFlowAt] at hnd
   exact (by decide : ¬ ((1 : Nat) &&& 0 = 1)) hnd
-
 /-!
   Course indices of a segment over machine A (assignment K3-W1a, determinism): the
   course of context `c` in start `n` of a list execution is the untimed candidate
@@ -436,12 +435,14 @@ def f1IdxList (evs : List Ev) (c n : Nat) : List Nat := f1IdxFrom c n 0 evs
 
 /-- A crash event is a crash event. -/
 theorem f1IsCrash_eq {e : Ev} : f1IsCrash e = true ↔ e = .crash := by
-  constructor
-  · intro h
-    cases e <;> first | rfl | simp only [f1IsCrash, Bool.true_eq_false] at h
-  · intro h
-    subst h
-    rfl
+  cases e with
+  | crash => exact ⟨fun _ => rfl, fun _ => rfl⟩
+  | _ =>
+    constructor
+    · intro h
+      simp only [f1IsCrash, Bool.true_eq_false] at h
+    · intro h
+      cases h
 
 /-- The segment course is the untimed events at its indices. -/
 theorem f1SegCourse_eq_idxMap_aux (c : Ctx) :
@@ -497,5 +498,4 @@ theorem f1SegCourse_eq_idxMap (c n : Nat) (evs : List Ev) :
     f1SegCourse c n evs =
       (f1IdxList evs c n).map (fun i => ((evs[i]?).map Ev.untimed).getD .crash) :=
   f1SegCourse_eq_idxMap_aux c n 0 [] evs rfl
-
 end Gabbro.Core.Goal.M1.FamA
