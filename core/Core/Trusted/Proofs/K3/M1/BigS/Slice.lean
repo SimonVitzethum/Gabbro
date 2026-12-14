@@ -22,10 +22,9 @@ open Gabbro.Core.S
 theorem big_slice_of_pre {pre seg post : List (S.SInstr × Option S.SOp)} {off : Nat}
     (hpre : pre.length = off) {k : Nat} (hk : k < seg.length) :
     (pre ++ seg ++ post)[off + k]? = seg[k]? := by
-  erw [List.getElem?_append_right (l₁ := pre) (by omega),
-    List.getElem?_append_left (l₁ := seg) (by omega)]
-  congr 1
-  omega
+  rw [List.getElem?_append, List.getElem?_append]
+  simp only [hpre, Nat.add_sub_cancel_left]
+  rw [if_neg (by omega), if_pos hk]
 
 /-- The segment templates of `bigTemplate` in order. -/
 def bigSegList : List (List (S.SInstr × Option S.SOp)) :=
