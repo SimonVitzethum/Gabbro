@@ -116,8 +116,6 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                             | .recv c' m' => c' == 0 && m'.qid == 0
                             | _ => false) = _
                       rw [hcount]
-                      have hrecvEq : (s0).ref.received =
-                          (lastState (M.init p_ends) h0).ref.received ++ [(0, m)] := rfl
                       rw [ih]
                       show ((lastState (M.init p_ends) h0).ref.received.filter
                           (fun p => p.2.qid == 0)).length + 1 =
@@ -140,8 +138,6 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                             | .recv c' m' => c' == 0 && m'.qid == 0
                             | _ => false) = _
                       rw [hcount, add_zero]
-                      have hrecvEq : (s0).ref.received =
-                          (lastState (M.init p_ends) h0).ref.received ++ [(0, m)] := rfl
                       rw [ih]
                       show ((lastState (M.init p_ends) h0).ref.received.filter
                           (fun p => p.2.qid == 0)).length =
@@ -224,7 +220,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                   cases hcpu
           · rw [recvsBy_append, hve1]
             simp only [CEv.emit, List.countP_nil, add_zero]
-            rw [hve2, ih]
+            rw [show s0 = lastState (M.init p_ends) h0 from hve2, ih]
       | some x =>
         obtain ⟨c, m, ws⟩ := x
         have hform : (A h0).1 = some (.env (.recv c m)) ∧ m.qid = 0 ∧ ws = [1, 1] := by
@@ -319,9 +315,10 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
               | _ => false) = _
           rw [hcount, ih]
           show ((lastState (M.init p_ends) h0).ref.received.filter
-              (fun p => p.2.qid == 0)).length + 1 =
-            (((lastState (M.init p_ends) h0).ref.received ++ [(0, { m with payload := d })]).filter
-              (fun p => p.2.qid == 0)).length
+              (fun p : Ctx × Msg => p.2.qid == 0)).length + 1 =
+            (((lastState (M.init p_ends) h0).ref.received ++
+              [((0, { m with payload := d }) : Ctx × Msg)]).filter
+              (fun p : Ctx × Msg => p.2.qid == 0)).length
           simp only [List.filter_append, List.length_append, List.filter_cons, hmq,
             ↓reduceIte, List.filter_nil, List.length_cons, List.length_nil]
 
