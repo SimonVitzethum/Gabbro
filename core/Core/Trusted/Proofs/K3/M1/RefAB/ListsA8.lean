@@ -173,8 +173,12 @@ theorem r16_decls : DeclsWellFormed r16 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.memLimit.injEq] <;>
-      first | omega | exact Iff.rfl | exact ⟨by omega, by omega⟩ |
-      (have h22 := pow64_ge_22; exact ⟨by omega, by omega, by omega⟩))
+      first | omega | exact Iff.rfl | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+          lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
+        exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+          lt_of_lt_of_le (by omega) pow64_ge_512,
+          by have h512 := pow64_ge_512; omega⟩ |
+        (have h512 := pow64_ge_512; omega))
 
 theorem r16_wellFormed : WellFormedText r16 := by
   refine wellFormedText_printTextOf r16_declPrintable r16_textOk r16_ne r16_decls ?_ ?_
