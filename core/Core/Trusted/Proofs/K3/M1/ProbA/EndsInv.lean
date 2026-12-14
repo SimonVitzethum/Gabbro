@@ -117,9 +117,8 @@ theorem ends_instr_elab : ∀ pc, (elaborateText p_ends).instr pc =
                     exact h
                   · have hge : 10 ≤ pc := by omega
                     have hlen : (placed p_ends).length = 10 := by
-                      rw [placed_printTextOf pEnds_textOk pEnds_ne]
-                      simp only [pEndsD, pEndsS, List.length_cons, List.length_nil,
-                        List.length_map, List.length_range]
+                      simp only [p_ends, placed_printTextOf pEnds_textOk pEnds_ne, pEndsD, pEndsS,
+                        List.length_cons, List.length_nil, List.length_map, List.length_range]
                     have hnone : (placed p_ends)[pc]? = none :=
                       List.getElem?_eq_none_iff.mpr (by rw [hlen]; omega)
                     show ((placed p_ends)[pc]?).bind Prod.fst = none
@@ -129,8 +128,7 @@ theorem ends_instr_elab : ∀ pc, (elaborateText p_ends).instr pc =
 /-- Every context enters `p_ends` at its first body address `2`. -/
 theorem ends_entry_elab : ∀ c, (elaborateText p_ends).entry c = 2 := by
   intro c
-  have h := entry_printTextOf_default pEnds_declPrintable pEnds_textOk pEnds_ne c (by
-    simp only [pEndsD])
+  have h := entry_printTextOf_default pEnds_declPrintable pEnds_textOk pEnds_ne c (by rfl)
   have hdlen : pEndsD.length = 2 := rfl
   rw [hdlen] at h
   exact h
@@ -190,7 +188,7 @@ theorem invEnds_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
     InvEnds (M.init p_ends) := by
   have hinit : M.init p_ends =
       codeInit (elaborateText p_ends) (fun _ => 0) none := by
-    simp only [CodeModel.init, CodeModel.initDom, ends_code_eq hE, pEnds_text.2.2.2.2.2]
+    simp only [CodeModel.init, CodeModel.initDom, ends_code_eq hE, pEnds_text.2.2.2.2]
     have hdom : domainsOfText p_ends = fun _ => 0 := by
       funext c
       simp only [p_ends, domainsOfText_printTextOf pEnds_declPrintable pEnds_textOk pEnds_ne]
