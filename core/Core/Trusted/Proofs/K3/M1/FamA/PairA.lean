@@ -1,0 +1,377 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.FamA.ProgressA
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.FamA
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  The pairing of states used for secrecy over machine A for the F1 family (assignment
+  K3-W1a): a state and its mate whose received answers have every secret payload (one not
+  flowing to the observer level `ℓ`) replaced by `0`, and which agree on everything else.
+  The step transformation sends every step of a run to the mate's run with secret receipts
+  zeroed and every other step literally kept.  Transient runs are transported along the
+  pairing: at the send and the jump, the only instructions of the family, a transient run
+  depends on the starting state only through the receipt list, which it never reads.
+-/
+
+/-- A message with its payload zeroed when its label does not flow to `ℓ`. -/
+def F1ZeroMsg (ℓ : Nat) (m : Msg) : Msg :=
+  if Flows m.label ℓ then m else { m with payload := 0 }
+
+/-- An event with every secret receipt payload zeroed. -/
+def F1ZeroEv (ℓ : Nat) : CEv → CEv
+  | .env (.recv c m) => .env (.recv c (F1ZeroMsg ℓ m))
+  | .env r => .env r
+  | .act c r vv d cell w rd => .act c r vv d cell w rd
+  | .spec c pc n cell w sc ds => .spec c pc n cell w sc ds
+  | .noise cell w => .noise cell w
+  | .glitch c pc r vv cap => .glitch c pc r vv cap
+
+/-- The optional-event version of zeroing. -/
+def F1ZeroEvOpt (ℓ : Nat) (e : Option CEv) : Option CEv :=
+  e.map (F1ZeroEv ℓ)
+
+/-- A reference step with its receipt payload zeroed when secret; the identity elsewhere
+    is stated as a relation in `F1StepCorr`. -/
+def F1StepCorr (ℓ : Nat) (r r' : Step) : Prop :=
+  (∃ c m, r = .recv c m ∧ r' = .recv c (F1ZeroMsg ℓ m)) ∨
+  (r' = r ∧ ∀ c m, r ≠ .recv c m)
+
+/-- Two reference states agree on every field except the receipts, which agree after
+    zeroing the secret payloads of the first. -/
+def F1PairState (ℓ : Nat) (s t : State) : Prop :=
+  s.cells = t.cells ∧ s.word = t.word ∧ s.held = t.held ∧ s.dom = t.dom ∧
+  s.ended = t.ended ∧ s.events = t.events ∧ s.elapsed = t.elapsed ∧
+  s.noncesSeen = t.noncesSeen ∧ s.keysUsed = t.keysUsed ∧ s.keysOnce = t.keysOnce ∧
+  s.locks = t.locks ∧ s.asked = t.asked ∧ s.marked = t.marked ∧ s.durable = t.durable ∧
+  s.dirty = t.dirty ∧ s.prompted = t.prompted ∧ s.askedBy = t.askedBy ∧
+  s.lockRank = t.lockRank ∧ s.secretWrites = t.secretWrites ∧ s.written = t.written ∧
+  s.started = t.started ∧ s.acquiredAt = t.acquiredAt ∧ s.acquiredDom = t.acquiredDom ∧
+  s.sharedCells = t.sharedCells ∧ s.startDom = t.startDom ∧ s.nextTicket = t.nextTicket ∧
+  s.serving = t.serving ∧ s.ticket = t.ticket ∧ s.bypass = t.bypass ∧
+  s.sinceStart = t.sinceStart ∧ s.revoked = t.revoked ∧ s.creator = t.creator ∧
+  s.spawner = t.spawner ∧ s.forced = t.forced ∧ s.durRegion = t.durRegion ∧
+  s.archElapsed = t.archElapsed ∧
+  s.received.map (fun p => (p.1, F1ZeroMsg ℓ p.2)) = t.received
+
+/-- Two code states are paired at level `ℓ`: both keep the F1 invariant, and they agree on
+    control, timing cells, timeline and (up to secret receipt payloads) reference state. -/
+def F1Pair (ℓ : Nat) (decl : Decl) (K : Nat) (u v : CSys) : Prop :=
+  F1Inv decl K u ∧ F1Inv decl K v ∧ u.ctl = v.ctl ∧ u.uarch = v.uarch ∧
+  u.timeline = v.timeline ∧ F1PairState ℓ u.ref v.ref
+
+/-- Zeroing a message keeps its question and label. -/
+theorem f1ZeroMsg_qid {ℓ : Nat} {m : Msg} : (F1ZeroMsg ℓ m).qid = m.qid := by
+  simp only [F1ZeroMsg]
+  split
+  · rfl
+  · rfl
+
+theorem f1ZeroMsg_label {ℓ : Nat} {m : Msg} : (F1ZeroMsg ℓ m).label = m.label := by
+  simp only [F1ZeroMsg]
+  split
+  · rfl
+  · rfl
+
+theorem f1ZeroMsg_payload_lt {ℓ : Nat} {m : Msg} (hp : m.payload < 2 ^ 64) :
+    (F1ZeroMsg ℓ m).payload < 2 ^ 64 := by
+  simp only [F1ZeroMsg]
+  split
+  · exact hp
+  · omega
+
+/-- Choices fit where the run stands exactly when they fit at a mate state: fitting reads
+    the instruction at the address and, for a stale load, the bypass, and no load stands in
+    the family body. -/
+theorem f1_fits_equiv {code : Code} {decl : Decl} {K Ls : Nat} (hF : F1Facts code decl K Ls)
+    {h : Hw} {s s' : State} {c : Ctx} {fw : List (Loc × Nat)} {l : Ctl} {ch : TChoice} :
+    ch.Fits code h s c fw l ↔ ch.Fits code h s' c fw l := by
+  have key : ∀ {a b : State}, ch.Fits code h a c fw l → ch.Fits code h b c fw l := by
+    intro a b hf
+    cases ch with
+    | step =>
+      obtain ⟨i, hi1, hi2, hi3⟩ := hf
+      exact ⟨i, hi1, hi2, hi3⟩
+    | stale idx =>
+      obtain ⟨r, k, off, order, ty, width, c', a', v, f, hinstr, -, -⟩ := hf
+      obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases l.pc _ hinstr <;> cases hc
+    | redirect pc' =>
+      exact hf
+    | forward idx =>
+      obtain ⟨r, k, off, order, ty, width, a', v, hinstr, -, -⟩ := hf
+      obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases l.pc _ hinstr <;> cases hc
+    | pass =>
+      obtain ⟨i, hi1, hi2⟩ := hf
+      exact ⟨i, hi1, hi2⟩
+    | alloc base =>
+      rcases hf with ⟨k, size, label, kind, purpose, layout, exec, hinstr⟩ |
+        ⟨k, st, size, label, kind, purpose, layout, exec, hinstr⟩ <;>
+      (obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases l.pc _ hinstr <;> cases hc)
+    | current a =>
+      obtain ⟨⟨r, k, off, order, ty, width, hinstr⟩, -⟩ := hf
+      obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases l.pc _ hinstr <;> cases hc
+  exact ⟨key, key⟩
+
+/-- A transient run at the family body transports to any mate reference state: at the send
+    and the jump, the only instructions it can meet, the run reads the control only (the
+    receipt list differs, and transient execution never reads it). -/
+theorem f1_transient_transport {code : Code} {decl : Decl} {K Ls : Nat}
+    (hF : F1Facts code decl K Ls) {h : Hw} {s s' : State} :
+    ∀ {c : Ctx} {tl done : List (Ctx × Nat)} {fw : List (Loc × Nat)} {n : Nat} {l : Ctl}
+      {w w' ds : Nat} {sc : List TChoice},
+      Transient code h s c tl done fw n l w w' ds sc →
+      Transient code h s' c tl done fw n l w w' ds sc := by
+  intro c tl done fw n l w w' ds sc htr
+  induction htr with
+  | stop => exact Transient.stop
+  | step hinstr htrans hpass hnotclock hexec htail ih =>
+    obtain (⟨-, rfl⟩ | ⟨-, rfl⟩) := hF.cases _ _ hinstr
+    · cases hexec
+      exact Transient.step hinstr htrans hpass hnotclock (Exec.send 0 0 Ls 0 false none) ih
+    · cases hexec
+      exact Transient.step hinstr htrans hpass hnotclock (Exec.jump K) ih
+  | clock hinstr _ _ _ _ =>
+    obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
+  | stale idx hinstr _ _ _ _ =>
+    obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
+  | redirect pc' hcond htail ih =>
+    exact Transient.redirect pc' hcond ih
+  | forward idx hinstr _ _ _ _ =>
+    obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
+  | pass hinstr hpass _ _ =>
+    obtain (⟨-, rfl⟩ | ⟨-, rfl⟩) := hF.cases _ _ hinstr <;>
+      simp only [Instr.passable, Bool.false_eq_true] at hpass
+  | alloc base hinstr _ _ =>
+    obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
+  | allocS base hinstr _ _ =>
+    obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
+  | squash hnotfits =>
+    exact Transient.squash (fun hf' => hnotfits ((f1_fits_equiv hF).2 hf'))
+  | current a hinstr _ _ _ =>
+    obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
+
+/-- The step transformation: a step of machine A at F1 from a state transforms to a step
+    from the mate state, with secret receipt payloads zeroed and every other step kept;
+    the successors are again mates. -/
+theorem f1_step_transform {code : Code} {decl : Decl} {K Ls ℓ : Nat}
+    (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false) (hf : h.faults = false)
+    {u v : CSys} (hpair : F1Pair ℓ decl K u v) {e : Option CEv} {w : CSys}
+    (hs : CStep code decl h u e w) :
+    ∃ e' w', CStep code decl h v e' w' ∧ F1Pair ℓ decl K w w' ∧ e' = F1ZeroEvOpt ℓ e := by
+  obtain ⟨huInv, hvInv, hpCtl, hpUarch, hpTimeline, hpState⟩ := hpair
+  obtain ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces, hpKeysU,
+    hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, hpPrompted, hpAskedBy,
+    hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared, hpStartDom,
+    hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked, hpCreator, hpSpawner,
+    hpForced, hpDurRegion, hpArchElapsed, hpReceived⟩ := hpState
+  have hpCtl0 : (u.ctl 0) = (v.ctl 0) := congrFun hpCtl 0
+  have hpDom0 : u.ref.dom 0 = v.ref.dom 0 := congrFun hpDom 0
+  have hpWall : u.wallTimeline = v.wallTimeline := by
+    simp only [CSys.wallTimeline, hpTimeline]
+  obtain ⟨-, -, -, -, -, -, -, huAB, huPrompted, -, -⟩ := huInv.1
+  obtain ⟨-, -, -, -, -, -, -, hvAB, hvPrompted, -, -⟩ := hvInv.1
+  cases hs with
+  | act hfin hout' hstarted hended hinstr hexec =>
+    have hc0 := f1_ctx_eq_zero huInv hstarted
+    subst hc0
+    obtain (⟨hpcU, rfl⟩ | ⟨hpcU, rfl⟩) := hF.cases _ _ hinstr
+    · -- send
+      have hpcV : (v.ctl 0).pc = K := by
+        rw [← hpCtl0]
+        exact hpcU
+      obtain ⟨d', cell', w', v', hstep', hinv', hpc'⟩ := f1_send_step hF hc hvInv hpcV
+      have hinvW : F1Inv decl K _ :=
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv
+          (CStep.act hfin hout' hstarted hended hinstr hexec)).1
+      cases hexec
+      cases hstep' with
+      | act hf' ho' hs' he' hi' hx' =>
+        refine ⟨_, _, CStep.act hf' ho' hs' he' hi' hx', ?_, ?_⟩
+        · refine ⟨hinvW, hinv', ?_, ?_, ?_, ?_⟩
+          · have hlEq : (((u.ctl 0).atJoin code).next) = (((v.ctl 0).atJoin code).next) :=
+              congrArg (fun c : Ctl => (c.atJoin code).next) hpCtl0
+            rw [hpCtl, hlEq]
+          · have hcellEq : h.timingCell (u.ref.dom 0) = h.timingCell (v.ref.dom 0) := by
+              rw [hpDom0]
+            have hwEq : h.touch (u.uarch (h.timingCell (u.ref.dom 0)))
+                (.send 0 0 Ls 0 false none)
+                (touchOf (u.ctl 0) (((u.ctl 0).atJoin code).next) (.send 0 0 Ls 0 false none)) =
+              h.touch (v.uarch (h.timingCell (v.ref.dom 0)))
+                (.send 0 0 Ls 0 false none)
+                (touchOf (v.ctl 0) (((v.ctl 0).atJoin code).next) (.send 0 0 Ls 0 false none)) := by
+              rw [hpUarch, hpDom0, hpCtl0, hlEq]
+            rw [hpUarch, hcellEq, hwEq]
+          · have hdEq : h.dur (.send 0 0 Ls 0 false none)
+                (u.uarch (h.timingCell (u.ref.dom 0)))
+                (ctlView (u.ctl 0) (.send 0 0 Ls 0 false none)) =
+              h.dur (.send 0 0 Ls 0 false none)
+                (v.uarch (h.timingCell (v.ref.dom 0)))
+                (ctlView (v.ctl 0) (.send 0 0 Ls 0 false none)) := by
+              rw [hpUarch, hpDom0, hpCtl0]
+            simp only [applyOpt, apply_send_eq, hpTimeline, hpDom0, hdEq]
+          · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, ?_, hpNonces, hpKeysU,
+              hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, hpPrompted, hpAskedBy,
+              hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared,
+              hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked, hpCreator,
+              hpSpawner, hpForced, hpDurRegion, ?_, hpReceived⟩
+            · simp only [Step.apply, applyOpt, apply_send_eq, State.charge]
+              rw [hpElapsed, hpDom, hdEq]
+            · simp only [Step.apply, applyOpt, apply_send_eq, State.charge]
+              rw [hpArchElapsed, hpDom, hdEq]
+        · simp only [F1ZeroEvOpt, F1ZeroEv, Option.map_some, authMsg, ← hpCtl0, ← hpUarch,
+            ← hpDom]
+          simp only [visibleTo]
+    · -- jump
+      have hpcV : (v.ctl 0).pc = K + 1 := by
+        rw [← hpCtl0]
+        exact hpcU
+      obtain ⟨d', cell', w', v', hstep', hinv', hpc'⟩ := f1_jump_step hF hc hvInv hpcV
+      have hinvW : F1Inv decl K _ :=
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv
+          (CStep.act hfin hout' hstarted hended hinstr hexec)).1
+      cases hexec
+      cases hstep' with
+      | act hf' ho' hs' he' hi' hx' =>
+        refine ⟨_, _, CStep.act hf' ho' hs' he' hi' hx', ?_, ?_⟩
+        · refine ⟨hinvW, hinv', ?_, ?_, ?_, ?_⟩
+          · have hlEq : ({ ((u.ctl 0).atJoin code) with pc := K }) =
+                ({ ((v.ctl 0).atJoin code) with pc := K }) := by
+              rw [hpCtl0]
+            rw [hpCtl, hlEq]
+          · have hcellEq : h.timingCell (u.ref.dom 0) = h.timingCell (v.ref.dom 0) := by
+              rw [hpDom0]
+            have hwEq : h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump K)
+                (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin code) with pc := K }) (.jump K)) =
+              h.touch (v.uarch (h.timingCell (v.ref.dom 0))) (.jump K)
+                (touchOf (v.ctl 0) ({ ((v.ctl 0).atJoin code) with pc := K }) (.jump K)) := by
+              rw [hpUarch, hpDom0, hpCtl0, hlEq]
+            rw [hpUarch, hcellEq, hwEq]
+          · have hdEq : h.dur (.jump K) (u.uarch (h.timingCell (u.ref.dom 0)))
+                (ctlView (u.ctl 0) (.jump K)) =
+              h.dur (.jump K) (v.uarch (h.timingCell (v.ref.dom 0)))
+                (ctlView (v.ctl 0) (.jump K)) := by
+              rw [hpUarch, hpDom0, hpCtl0]
+            simp only [applyOpt, hpTimeline, hpDom0, hdEq]
+          · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, ?_, hpNonces, hpKeysU,
+              hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, hpPrompted, hpAskedBy,
+              hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared,
+              hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked, hpCreator,
+              hpSpawner, hpForced, hpDurRegion, ?_, hpReceived⟩
+            · simp only [Step.apply, applyOpt, State.charge]
+              rw [hpElapsed, hpDom, hdEq]
+            · simp only [Step.apply, applyOpt, State.charge]
+              rw [hpArchElapsed, hpDom, hdEq]
+        · simp only [F1ZeroEvOpt, F1ZeroEv, Option.map_some, ← hpCtl0, ← hpUarch, ← hpDom,
+            visibleTo]
+  | env hfin hout =>
+    rcases outsideStep_f1_class hF.outside huInv.1 hout with
+      (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, vv, rfl, hv⟩)
+    · subst hc0
+      have hout' : OutsideStep decl h h.confined h.faults h.crashes v.ref
+          (.recv 0 (F1ZeroMsg ℓ m)) :=
+        ⟨(hvInv.1.1 0).trans rfl, by
+          rw [f1ZeroMsg_label, f1ZeroMsg_qid]
+          exact hl, f1ZeroMsg_payload_lt hp⟩
+      have hinvW : F1Inv decl K _ :=
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
+      refine ⟨some (.env (.recv 0 (F1ZeroMsg ℓ m))), _,
+        CStep.env (Or.inl (f1_not_codeFinal hF.outside hvInv)) hout', ?_, rfl⟩
+      refine ⟨hinvW, ?_, ?_, hpUarch, hpTimeline, ?_⟩
+      · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
+          (CStep.env (Or.inl (f1_not_codeFinal hF.outside hvInv)) hout')).1
+      · simp only [afterOutside, hpCtl]
+      · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces, hpKeysU,
+          hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, ?_, hpAskedBy, hpLockRank,
+          hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared, hpStartDom, hpNextT,
+          hpServing, hpTicket, hpBypass, hpSince, hpRevoked, hpCreator, hpSpawner, hpForced,
+          hpDurRegion, hpArchElapsed, ?_⟩
+        · simp only [Step.apply, huAB, hvAB, List.not_mem_nil, ↓reduceIte, huPrompted,
+            hvPrompted]
+        · simp only [Step.apply, List.map_append, hpReceived]
+    · -- crash
+      have hinvW : F1Inv decl K _ :=
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
+      refine ⟨some (.env .crash), _, CStep.env (Or.inr (Or.inl rfl)) hout, ?_, rfl⟩
+      refine ⟨hinvW, ?_, rfl, hpUarch, hpTimeline, ?_⟩
+      · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
+          (CStep.env (Or.inr (Or.inl rfl)) hout)).1
+      · refine ⟨?_, hpDurable, rfl, hpStartDom, rfl, hpEvents, hpElapsed, hpNonces, hpKeysU,
+          hpKeysO, rfl, rfl, rfl, hpDurable, rfl, rfl, rfl, hpLockRank, ?_, ?_, rfl, hpAcqAt,
+          hpAcqDom, hpShared, hpStartDom, hpNextT, hpServing, rfl, hpBypass, rfl, hpRevoked,
+          hpCreator, rfl, rfl, hpDurRegion, hpArchElapsed, rfl⟩
+        · simp only [Step.apply]
+          rw [hpCells]
+        · simp only [Step.apply, State.inDurable, hpDurRegion, hpWritten]
+        · simp only [Step.apply, State.inDurable, hpDurRegion, hpSecretW]
+    · -- writeBack
+      have hinvW : F1Inv decl K _ :=
+        (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.env hfin hout)).1
+      refine ⟨some (.env (.writeBack l)), _,
+        CStep.env (Or.inl (f1_not_codeFinal hF.outside hvInv)) hout, ?_, rfl⟩
+      refine ⟨hinvW, ?_, ?_, hpUarch, hpTimeline, ?_⟩
+      · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
+          (CStep.env (Or.inl (f1_not_codeFinal hF.outside hvInv)) hout)).1
+      · simp only [afterOutside, hpCtl]
+      · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, hpElapsed, hpNonces, hpKeysU,
+          hpKeysO, hpLocks, hpAsked, hpMarked, ?_, ?_, hpPrompted, hpAskedBy, hpLockRank,
+          hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared, hpStartDom, hpNextT,
+          hpServing, hpTicket, hpBypass, hpSince, hpRevoked, hpCreator, hpSpawner, hpForced,
+          hpDurRegion, hpArchElapsed, hpReceived⟩
+        · simp only [Step.apply]
+          rw [hpDurable, hpWord]
+        · simp only [Step.apply]
+          rw [hpDirty]
+    · have hftrue : h.faults = true := by
+        simp only [OutsideStep] at hout
+        exact hout.1
+      have hcontra : (false : Bool) = true := hf.symm.trans hftrue
+      cases hcontra
+  | spec hfin hout' hstarted hended hpcEq hwin htrans =>
+    have hc0 := f1_ctx_eq_zero huInv hstarted
+    subst hc0
+    have hpcV : (u.ctl 0).pc = (v.ctl 0).pc := by
+      rw [hpCtl0]
+    have htransV : Transient code h v.ref 0 v.wallTimeline [] []
+        _ { (v.ctl 0) with pc := (u.ctl 0).pc }
+        (v.uarch (h.timingCell (v.ref.dom 0))) _ _ _ := by
+      rw [← hpCtl0, ← hpUarch, ← hpDom, ← hpWall]
+      exact f1_transient_transport hF htrans
+    have hinvW : F1Inv decl K _ :=
+      (cstep_f1_class hF.cases hF.entry hF.outside hc huInv
+        (CStep.spec hfin hout' hstarted hended hpcEq hwin htrans)).1
+    have hstepV : CStep code decl h v
+        (some (.spec 0 (u.ctl 0).pc _ (v.uarch (h.timingCell (v.ref.dom 0))) _ _ _)) _ :=
+      CStep.spec (f1_not_codeFinal hF.outside hvInv) (hF.outside 0)
+        ((hvInv.1.1 0).trans rfl) (hvInv.1.2.1 0) hpcV hwin htransV
+    refine ⟨_, _, hstepV, ?_, ?_⟩
+    · refine ⟨hinvW, ?_, hpCtl, ?_, ?_, ?_⟩
+      · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv hstepV).1
+      · rw [hpUarch, hpDom0]
+      · rw [hpTimeline, hpDom0]
+      · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, ?_, hpNonces, hpKeysU,
+          hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, hpPrompted, hpAskedBy,
+          hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared, hpStartDom,
+          hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked, hpCreator, hpSpawner,
+          hpForced, hpDurRegion, hpArchElapsed, hpReceived⟩
+        simp only [Step.apply, State.charge]
+        rw [hpElapsed, hpDom]
+    · simp only [F1ZeroEvOpt, F1ZeroEv, Option.map_some, ← hpDom]
+  | noise hfin htouches =>
+    have hinvW : F1Inv decl K _ :=
+      (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.noise hfin htouches)).1
+    refine ⟨_, _, CStep.noise (f1_not_codeFinal hF.outside hvInv) htouches, ?_, rfl⟩
+    refine ⟨hinvW, ?_, hpCtl, ?_, hpTimeline, hpState⟩
+    · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
+        (CStep.noise (f1_not_codeFinal hF.outside hvInv) htouches)).1
+    · rw [hpUarch]
+  | glitch hfin hcpu hout' hstarted hended =>
+    rw [hc] at hcpu
+    cases hcpu
+
+
+end Gabbro.Core.Goal.M1.FamA
