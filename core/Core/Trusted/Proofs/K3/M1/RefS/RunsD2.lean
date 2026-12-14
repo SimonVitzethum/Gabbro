@@ -212,10 +212,17 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have ht6regs : t6.reg .rdi = 0 ∧ t6.reg .rsi = 0 ∧ t6.reg .rdx = 1 ∧ t6.reg .r8 = 0 ∧
       t6.reg .r10 = 0 ∧ t6.reg .r9 = 0 := by
     refine ⟨rfl, rfl, ?_, rfl, rfl, rfl⟩
+    have hne8 : ¬ ((GReg.rdx : S.GReg) = GReg.r8) := by
+      intro hh
+      cases hh
+    have hnesi : ¬ ((GReg.rdx : S.GReg) = GReg.rsi) := by
+      intro hh
+      cases hh
+    have hnedi : ¬ ((GReg.rdx : S.GReg) = GReg.rdi) := by
+      intro hh
+      cases hh
     simp only [ht6def, ht5def, ht4def, ht3def, ht2def, S.Thread.next, set_reg, ↓reduceIte, hread,
-      show ¬ ((GReg.rdx : S.GReg) = GReg.r8) from fun h => nomatch h,
-      show ¬ ((GReg.rdx : S.GReg) = GReg.rsi) from fun h => nomatch h,
-      show ¬ ((GReg.rdx : S.GReg) = GReg.rdi) from fun h => nomatch h,
+      hne8, hnesi, hnedi,
       show S.word 1 = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega),
       show S.word (S.word 1) = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)]
   have hstep6 := step_movRI (os := S.genericOs) (hw := hw) ht6 ht6facts.2.1 ht6facts.2.2.1 (by
@@ -236,14 +243,27 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht6facts.2.1, ht6facts.2.2.1, rfl, ht6facts.2.2.2.2⟩
   have hrax7 : t7.reg .rax = 1 := rfl
   have hargs7 : t7.args = [0, 0, 1, 0, 0, 0] := by
+    have hndi : ¬ ((GReg.rdi : S.GReg) = GReg.rax) := by
+      intro hh
+      cases hh
+    have hnsi : ¬ ((GReg.rsi : S.GReg) = GReg.rax) := by
+      intro hh
+      cases hh
+    have hndx : ¬ ((GReg.rdx : S.GReg) = GReg.rax) := by
+      intro hh
+      cases hh
+    have hn10 : ¬ ((GReg.r10 : S.GReg) = GReg.rax) := by
+      intro hh
+      cases hh
+    have hn8 : ¬ ((GReg.r8 : S.GReg) = GReg.rax) := by
+      intro hh
+      cases hh
+    have hn9 : ¬ ((GReg.r9 : S.GReg) = GReg.rax) := by
+      intro hh
+      cases hh
     simp only [S.Thread.args, ht7def, S.Thread.next, set_reg, ↓reduceIte, ht6regs.1, ht6regs.2.1,
       ht6regs.2.2.1, ht6regs.2.2.2.1, ht6regs.2.2.2.2.1, ht6regs.2.2.2.2.2,
-      show ¬ ((GReg.rdi : S.GReg) = GReg.rax) from fun h => nomatch h,
-      show ¬ ((GReg.rsi : S.GReg) = GReg.rax) from fun h => nomatch h,
-      show ¬ ((GReg.rdx : S.GReg) = GReg.rax) from fun h => nomatch h,
-      show ¬ ((GReg.r10 : S.GReg) = GReg.rax) from fun h => nomatch h,
-      show ¬ ((GReg.r8 : S.GReg) = GReg.rax) from fun h => nomatch h,
-      show ¬ ((GReg.r9 : S.GReg) = GReg.rax) from fun h => nomatch h]
+      hndi, hnsi, hndx, hn10, hn8, hn9]
   have ht7rdi : t7.reg .rdi = 0 := ht6regs.1
   have ht7rsi : t7.reg .rsi = 0 := ht6regs.2.1
   have ht7r8 : t7.reg .r8 = 0 := ht6regs.2.2.2.1
