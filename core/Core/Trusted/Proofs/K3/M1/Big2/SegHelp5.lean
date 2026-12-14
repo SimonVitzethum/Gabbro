@@ -410,9 +410,8 @@ theorem inv_crash {u : CSys} {w : Nat}
       simp only [Option.map_some, Option.some.injEq] at hb
       subst hb
       exact ⟨c0, rfl, rfl⟩
-  refine ⟨?_, ?_, ?_, ?_, hu.startDom, ?_, ?_, ?_, hu.durRegion, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, hu.startDom, ?_, ?_, ?_, hu.durRegion, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c'
     rfl
   · intro c'
@@ -460,59 +459,67 @@ theorem inv_crash {u : CSys} {w : Nat}
     · intro h
       rw [hentry 0] at h
       exact absurd h (by omega)
-  · intro _
-    rfl
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
-  · intro _
-    rfl
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
-  · intro h
-    rw [hentry 0] at h
-    rcases h with h | h
-    · exact absurd h (by omega)
-    · exact absurd h (by omega)
-  · intro h
-    rw [hentry 0] at h
-    rcases h with h | h
-    · exact absurd h (by omega)
-    · exact absurd h (by omega)
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
-  · intro h
-    rw [hentry 0] at h
-    exact absurd h (by omega)
+  · refine ⟨?_, ?_, ?_⟩
+    · intro _
+      rfl
+    · intro h
+      rw [hentry 0] at h
+      exact absurd h (by omega)
+    · intro _
+      rfl
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · intro h
+      rw [hentry 0] at h
+      exact absurd h (by omega)
+    · intro h
+      rw [hentry 0] at h
+      exact absurd h (by omega)
+    · intro h
+      rw [hentry 0] at h
+      rcases h with h | h
+      · exact absurd h (by omega)
+      · exact absurd h (by omega)
+    · intro h
+      rw [hentry 0] at h
+      rcases h with h | h
+      · exact absurd h (by omega)
+      · exact absurd h (by omega)
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro h
+      rw [hentry 0] at h
+      exact absurd h (by omega)
+    · intro h
+      rw [hentry 0] at h
+      exact absurd h (by omega)
+    · intro h
+      rw [hentry 0] at h
+      exact absurd h (by omega)
+    · intro h
+      rw [hentry 0] at h
+      exact absurd h (by omega)
+    · intro h
+      rw [hentry 0] at h
+      exact absurd h (by omega)
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · intro h
+      rw [hentry 0] at h
+      exact absurd h (by omega)
+    · intro h
+      rw [hentry 0] at h
+      exact absurd h (by omega)
+    · intro h
+      rw [hentry 0] at h
+      exact absurd h (by omega)
+    · intro h
+      rw [hentry 0] at h
+      exact absurd h (by omega)
+  · refine ⟨?_, ?_⟩
+    · intro h
+      rw [hentry 0] at h
+      exact absurd h (by omega)
+    · intro h
+      rw [hentry 0] at h
+      exact absurd h (by omega)
   · intro h
     rw [hentry 0] at h
     exact absurd h (by omega)
