@@ -13,7 +13,7 @@ theorem term_act_sub {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     (hs : CStep (elaborateText p_term) (Decl.ofText p_term) hw u
       (some (.act 0 r vv d cell w rd)) v) :
         TermInv v ∧
-    (∀ r' vv' d' cell' w' rd', some (.act 0 r vv d cell w rd) =
+    (∀ r' vv' d' cell' w' rd', (some (.act 0 r vv d cell w rd) : Option CEv) =
       some (.act 0 r' vv' d' cell' w' rd') →
       (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨ r = some (.endCtx 0)) ∧
       u.ref.ended 0 = false ∧
@@ -123,7 +123,7 @@ theorem term_act_branch12 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     (hs : CStep (elaborateText p_term) (Decl.ofText p_term) hw u
       (some (.act 0 r vv d cell w rd)) v) :
         TermInv v ∧
-    (∀ r' vv' d' cell' w' rd', some (.act 0 r vv d cell w rd) =
+    (∀ r' vv' d' cell' w' rd', (some (.act 0 r vv d cell w rd) : Option CEv) =
       some (.act 0 r' vv' d' cell' w' rd') →
       (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨ r = some (.endCtx 0)) ∧
       u.ref.ended 0 = false ∧
@@ -216,7 +216,7 @@ theorem term_act_stop {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
     (hs : CStep (elaborateText p_term) (Decl.ofText p_term) hw u
       (some (.act 0 r vv d cell w rd)) v) :
         TermInv v ∧
-    (∀ r' vv' d' cell' w' rd', some (.act 0 r vv d cell w rd) =
+    (∀ r' vv' d' cell' w' rd', (some (.act 0 r vv d cell w rd) : Option CEv) =
       some (.act 0 r' vv' d' cell' w' rd') →
       (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨ r = some (.endCtx 0)) ∧
       u.ref.ended 0 = false ∧
