@@ -173,7 +173,7 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
     | @blank q' l' hl' =>
       rcases hpre with ⟨t, ht⟩ | ⟨t, ht⟩ <;>
         simp only [List.map_cons, blanksMap_blankAt, List.cons_append] at ht <;>
-        simp only [blanksMap, List.cons.injEq, ↓reduceCtorEq] at ht
+        simp only [blanksMap, List.cons.injEq, ↓reduceCtorEq, false_and] at ht
   | @blank q l hl ih =>
     intro es' hes' hno hno' hpre
     cases hes' with
@@ -183,7 +183,7 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
     | @recv q' c' m' l' hl' =>
       rcases hpre with ⟨t, ht⟩ | ⟨t, ht⟩ <;>
         simp only [List.map_cons, blanksMap_blankAt, List.cons_append] at ht <;>
-        simp only [blanksMap, List.cons.injEq, ↓reduceCtorEq] at ht
+        simp only [blanksMap, List.cons.injEq, ↓reduceCtorEq, false_and] at ht
     | @blank q' l' hl' =>
       have htail : (l.map blanksMap <+: l'.map blanksMap ∨
           l'.map blanksMap <+: l.map blanksMap) ∧
