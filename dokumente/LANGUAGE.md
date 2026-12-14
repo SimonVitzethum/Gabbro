@@ -6,19 +6,16 @@ kernels, drivers and ordinary programs.
 
 | For | Read |
 |---|---|
-| the notation (EBNF, closed vocabulary, one Lean constructor per production) | [`SYNTAX.md`](SYNTAX.md) — machine-read by guardians; **this file does not repeat it** |
-| what is proved, and the goal theorem | `THEOREM-MAP.md` (removed 2026-12-14, in git history) and the header of [`Spec.lean`](../grammatik/Grammatik/Zielsatz/Kern/Spec.lean) |
-| how Stage 0 compiles each form | `IR-COMPILATION-LANES.md` (removed 2026-12-14, in git history) |
+| the notation (EBNF, closed vocabulary, one Lean constructor per production) | [`SYNTAX.md`](SYNTAX.md) — machine-read; **this file does not repeat it** |
+| what is proved, and the goal theorem | [`PERFECT-MODEL.md`](PERFECT-MODEL.md) |
 | code generation in the Gabbro compiler (planned) | [`MACHINE-IR-PLAN.md`](MACHINE-IR-PLAN.md) |
 | kernels, drivers and hardware access | [`LOW-LEVEL-SYNTAX-PLAN.md`](LOW-LEVEL-SYNTAX-PLAN.md) |
 
-**Standing words.** *Checked* means a pass of the Lean checker (`Akzeptiert`,
-`grammatik/Grammatik/Zielsatz/Kern/Akzeptiert.lean`) refuses the opposite, by a
+**Standing words.** *Checked* means a pass of the Lean checker (`Akzeptiert`)
+refuses the opposite, by a
 diagnostic code. *Modelled* means the construct has semantics in the Lean model. *Not built* is
 said where a construct is only decided. A code cited without qualification names a Lean checker
-rule; codes of the deleted Rust checker (removed 2026-11-10, in git history only) are marked
-historical. What is proved, over which statement, is the subject of
-`THEOREM-MAP.md` (removed 2026-12-14, in git history).
+rule. What is proved, over which statement, is defined in [`PERFECT-MODEL.md`](PERFECT-MODEL.md).
 
 ---
 
@@ -47,7 +44,7 @@ does and does not carry.
 
 **What may be said:** the goal theorem is proved over the Lean model, with a witness. **What may
 not:** "Gabbro is verified" — the checker inside the statement is the Lean checker, and the
-bridge to the deployed checker and the emitted binary is open (`THEOREM-MAP.md` (removed 2026-12-14, in git history)).
+bridge to the deployed checker and the emitted binary is open.
 
 ---
 
@@ -86,7 +83,7 @@ reduction.
 | counters (`Refcount`) | M1 | the type does not leave its range |
 | `reason`, ground sets | D2 | exhaustive enumeration |
 | `bitfield`, `format` | D2 | complete layout |
-| typestate (`state`, stages of a mark) | M2 | a linear value whose type carries the state. A separate `phase` word was refused: it would lower the vocabulary by one word and give a lowering theorem about nothing (a ghost mark emits no code) |
+| typestate (`state`, stages of a mark) | M2 | a linear value whose type carries the state. There is no separate `phase` word: it would lower the vocabulary by one word and give a lowering theorem about nothing (a ghost mark emits no code) |
 | `lock` / `held(L)` | M2 | `linear ghost Held(L)` — an own token nobody else can mint |
 | lock **order** ⇒ deadlock freedom | M2 + M1 | the rank is a range type; taking requires a strictly smaller one |
 | `atomic` publication | M2 | `release` hands a ghost token over, `acquire` takes it |
@@ -95,9 +92,9 @@ reduction.
 | `traverse` | M4 | notation, not a mechanism |
 | `check` | M2 | a linear obligation (§13) |
 
-### 1.2 Four design rules — now derivations, kept for their sites
+### 1.2 Four design rules
 
-Each was a paid-for mistake in a real system; each now follows from the mechanisms.
+Each follows from the mechanisms.
 
 1. **Total by construction** (M4). There is no unbounded loop; "finite" is the *weakest*
    promise — a loop with a step bound terminates and can still index outside the table.
@@ -125,14 +122,11 @@ character literals and bounded string values (§3.3) are read by the Lean lexer.
 A character literal is an integer byte: `'a'` is `97`. It contains one printable ASCII byte other than quote/backslash, or
 `'\n'`, `'\t'`, `'\r'`, `'\0'`, `'\\'`, `'\''`. Empty, multi-character, non-ASCII and unknown-escape
 forms are refused. Strings decode `\n`, `\t`, `\r`, `\0`, `\\` and `\"`; unknown or incomplete escapes
-and raw newlines are refused. Bounds count decoded UTF-8 bytes, including zero bytes. These are the
-rules of `Parser/Lex/Lexer/Text.lean` and the character scanner in `Lexer/Teil1.lean`;
-`stage0/proben-ir/char-literal.gab` and `string-escape.gab` exercise their value uses.
+and raw newlines are refused. Bounds count decoded UTF-8 bytes, including zero bytes.
 
 **The vocabulary is a closed table** (`SYNTAX.md`; the word list `wortschatz` with the
-whole-table theorem `lex_keywords` in `grammatik/Grammatik/Parser/Lex/Lexer/Teil2a.lean`, checked by
-`instrumente/pruefe-lean.py`; the retired `pruefe-wortschatz` also compared EBNF
-terminals against table words, both readings). *A new word is a language change*: it needs an
+whole-table theorem `lex_keywords`, checked by
+`instrumente/pruefe-lean.py`). *A new word is a language change*: it needs an
 entry in the table and in the terminal count. Everything else is an identifier, and
 a word of the table is a keyword **only where the grammar expects one** — contextual words
 (`tree`, `parent`, `child`, `sibling`, `string`) stay identifiers elsewhere. A second word for an
@@ -191,9 +185,8 @@ the declaring module, the conversion in both directions (`D004`).
 
 ### 3.2 The three flow rules — closed, local, predictable
 
-Stage 0 enables `UCtx.narrow` in `Stage0/Frontend/Elaboration.lean`. The shared elaborator's
-`Kontext/GuardNarrowing.lean`, `GuardRelation.lean`, `GuardMutable.lean` and `Branches.lean`
-implement these local rules; they do not use a solver or infer a loop invariant.
+The elaborator enables `UCtx.narrow` and
+implements these local rules; they do not use a solver or infer a loop invariant.
 
 | | Rule | Example |
 |---|---|---|
@@ -210,16 +203,14 @@ after `if k == 0 { return 0; }`, `k : 0 .. 159` becomes `1 .. 159`; under `k != 
 `0 .. 158`. Excluding an interior value gives no interval bound. Negation reverses polarity;
 `&&` on the true path and `||` on the false path combine facts. Only nonempty, proper
 intersections count. Statics, slots, fields, registers, floats, options, index-kind bindings and
-locals whose range is unresolved do not supply these plain-number facts. See `guard-narrow.gab`
-and `guard-equality.gab` in `stage0/proben-ir/`.
+locals whose range is unresolved do not supply these plain-number facts.
 
 **Relations.** Direct comparisons of two distinct immutable number names retain facts of the
 form `p - q >= k`, including the reversed difference and the two zero bounds of equality.
 They apply on the same branch/continuation paths as V1. The elaborator binds each used
 difference once at block entry, intersecting its exact integer range with those facts, and
 rewrites reads only until a statement may rebind either operand or the generated name.
-Mutable operands and unresolved ranges are excluded. `guard-relation.gab` exercises `a >= b`,
-`a > b` and `i < n`; this is a difference rule, not arbitrary symbolic algebra.
+Mutable operands and unresolved ranges are excluded. This is a difference rule, not arbitrary symbolic algebra.
 Full-range `u64` operands use the same rule: their exact difference is a signed 65-bit
 intermediate, lowered through the existing multiword integer and total `eng` machinery.
 
@@ -230,8 +221,7 @@ range up to the first possible assignment or rebinding. The right-hand side of t
 mutable binding and its declared type. Nested blocks, loops and unhandled statements stop the
 rewrite. No outer mutable fact is passed into an `else if` chain, and none reaches the
 continuation, even after an always-ending then block: an else block could have assigned the
-local. `guard-mutable-counter.gab` is the increment/decrement form;
-`guard-mutable-continuation-refused.gab` checks that an old guard cannot justify a later singleton.
+local.
 
 The generated bindings use total range narrowing (`USide.eng`): the tested guard and unchanged
 operands put the original value inside the selected range, so the fallback is unreachable.
@@ -240,7 +230,7 @@ obligation. The canonical exporter and printed-program read-back use the
 switch off (`SInv.narrowOff`); their statements do not establish read-back with these bindings
 inserted. Where these rules give no sufficient bound, use `narrow x to lo .. hi else { … }`.
 
-**Explicit field narrowing.** Stage 0 also accepts `narrow entry.pos to 0 .. 63 else { … }`
+**Explicit field narrowing.** The elaborator also accepts `narrow entry.pos to 0 .. 63 else { … }`
 for a field chain rooted in a local record. It reads the field once into an immutable local
 and uses the ordinary checked `narrow` on that local. Successful subsequent field reads,
 including the enclosing block's final return, use the checked snapshot until a statement
@@ -261,16 +251,14 @@ table's index option; over anything else the writer spells a two-case `tagged` t
 option is read by `match` (`Some(i)`/`None`) or tested by `x.is_some()` (`Expr.istSome`, a `bool`; over
 anything but an option at a place `N593`).
 An option-index payload retains its type in a tagged arm: `Item(payload)` can contain a nested
-`match payload { Some(i) => { … } None => { … } }`, with `i` bounded by the table's count
-(`Branches.lean`; `tagged-option-payload.gab`).
+`match payload { Some(i) => { … } None => { … } }`, with `i` bounded by the table's count.
 
 Records are nominal product values: `type Flag = { ok : u32 in 0 .. 1, };` is a one-field record,
 and `Flag(ok: 1)` constructs it. Parameters, locals and results preserve its identity and ordered
 field types; missing, duplicate or unknown constructor fields and field metadata without a value
-rule are refused (`Uebersetze/Records/{Schema,Records}.lean`; `record-one-field.gab`). A `bool`
+rule are refused. A `bool`
 field stays a truth value through construction, projection, inference, calls and returns; `if r.ok`
-and `!r.ok` work, while a numeric field is not implicitly a predicate (`record-bool-field.gab`,
-`Records/TruthZeuge.lean`).
+and `!r.ok` work, while a numeric field is not implicitly a predicate.
 
 Tuples use those same records: `(u32, bool)` is a tuple type, `(value, ready)` constructs
 one, and `pair.0` / `pair.1` select its zero-based fields. The frontend generates one record
@@ -288,17 +276,17 @@ grouping, `(T)` is refused as a type, and `()` is no value or type. Empty and si
 and trailing commas are refused. A tuple annotation, function result or argument type supplies
 the element types; otherwise the frontend infers them and refuses an unknown element type.
 The ordinary record exporter checks the resulting constructions, projections and bindings;
-this sugar introduces no machine G or IR constructor (`Parser/Elab/Tuples/`).
+this sugar introduces no machine G or IR constructor.
 
 A direct `if a == b` or `if a != b` on tagged local names compares tags, then the payloads of
-equal tags. `Tagged/Equality.lean` expands it into exhaustive matches; different tagged types
+equal tags. The comparison expands into exhaustive matches; different tagged types
 and payload types without an ordinary equality form are refused. It does not add general
-structural equality for every aggregate (`tagged-equality.gab`).
+structural equality for every aggregate.
 
 `string max N` is a bounded string (one length word plus `N` bytes, no terminator). A named
 constant such as `const Q : string max 8 = "hi!";` retains its declared bound at `Q[0]`; a parameter
 or local named `Q` hides it. A literal longer than the bound is refused, and indexing still needs
-an in-range index (`Kontext/StringConstantsZeuge.lean`; `string-constant.gab`).
+an in-range index.
 
 ### 3.4 Bits, widths, shifts, overflow
 
@@ -354,8 +342,7 @@ impl fn klemme(a : Refcount, b : Refcount) -> Refcount
   `& ^ |` *above* the comparisons. Where the two tables disagree and the author wrote no
   parenthesis, **`M136` refuses** (9 of 25 operator pairs and 3 comparison forms compute a
   different value; the compilers' own warning is silent at six of the nine). Gabbro's table is
-  deliberately *not* aligned to C's: `&` below `==` is C's acknowledged mistake. A generated C
-  backend parenthesises the tree, so the product computes what the checker proved.
+  deliberately *not* aligned to C's: `&` below `==` is C's acknowledged mistake.
 * **Compile-time evaluation** is by certificate: the checker evaluates the total, effect-free
   fragment, and a Lean re-check validates a list of explicit entries, entry by entry — never a
   definitional comparison of whole tables (kernel reduction of a four-level walk is unusably
@@ -372,10 +359,9 @@ the NaN path; two comparisons whose intersection is finite carry the same fact. 
 tracks an interval plus "can be NaN / infinite"; it does **not** promise numerical accuracy.
 
 The semantics is a concrete kernel-computable IEEE-754 model with correspondence lemmas for the
-C forms ([`FLOATING-POINT.md`](FLOATING-POINT.md)). Contraction (fused multiply-add) changes results, so
+C forms. Contraction (fused multiply-add) changes results, so
 the program's hardware `profile` (§12.2) pins `fp_contract off`; a profile with another value
-contradicts the float rules. The legacy C backend pins `-std=c11 -ffp-contract=off` and asserts
-`FLT_EVAL_METHOD == 0`. `libm` functions are **not** in the language: each would be a shipped
+contradicts the float rules. `libm` functions are **not** in the language: each would be a shipped
 correctly rounded implementation in Gabbro or a named assumption.
 
 ---
@@ -417,7 +403,7 @@ stages; `advances a -> b` goes forward only, and the mark stands at its source s
 | progress / starvation | **nothing** — no mechanism addresses liveness, and that stays said |
 
 Phases and lock tokens being linear values means they stand in every signature that touches
-shared state — which is why this is in the language now and not a later retrofit.
+shared state.
 
 ---
 
@@ -497,8 +483,7 @@ carrier with generated `ops` is not placed in `dma` (`R001`).
   item 9); `noalias` is emitted only from decided facts.
 
 Lifetimes and a general borrow checker are not built on purpose; a fragment that needs one is
-booked as a fifth-mechanism finding rather than smuggled in. Design record:
-[`A1-OWN-PAPER.md`](A1-OWN-PAPER.md).
+booked as a fifth-mechanism finding rather than smuggled in.
 
 ### 5.2 Pointer arithmetic has exactly one form
 
@@ -566,11 +551,11 @@ no handle into a released region survives it (PERFECT-MODEL §8.3).
 
 `fn(…) -> T effects { … } costs <= n ops` is a type; the value is `&f` (the one `&` that takes a
 name, not an expression). At an indirect call there is no name to resolve, so what is known about
-the callee stands at the type (`N035` demands `effects` and `costs`). The type is STRUCTURAL
-(2026-10-21): `&f` fits wherever `f` conforms to the type -- equal parameters, result and reason
+the callee stands at the type (`N035` demands `effects` and `costs`). The type is STRUCTURAL:
+`&f` fits wherever `f` conforms to the type -- equal parameters, result and reason
 channel, `f`'s writes among the type's, no lock held or taken by `f`. A call through the pointer
 is checked against the type. A `requires` and an `ensures` at a pointer type are refused
-(`N589`): the model's signatures carry no contract yet (TODO O43).
+(`N589`): the model's signatures carry no contract yet.
 
 ```gabbro
 module sprache::fnptr {
@@ -629,10 +614,9 @@ impl fn ausgeben(t : ptr<normal, r> Treiber, b : u8)
 Conformance is decided (`Deklaration.passt`, `SigPasst` in the Lean model): effects `⊆`, arity
 and signature by the checker; a contract on the type would need a contravariant `requires` and a
 covariant `ensures` in the model first. **The honest gap:** lock order, interrupt context, linearity and pairing do
-not cross an indirect call — a program that would need that does not pass (measured need in the
-reference code: zero of four indirect call sites take a lock). A `let … else` over an indirect
+not cross an indirect call — a program that would need that does not pass. A `let … else` over an indirect
 call is refused by the emitter by name (the type has no `or R` channel). `entry fn(…)` is a
-separate type: code handed in by generated driver C, held by `N575`–`N577`.
+separate type: code handed in by generated driver code, held by `N575`–`N577`.
 
 ### 5.7 User memory
 
@@ -640,7 +624,7 @@ Bytes on the far side of a user/kernel boundary may be rewritten between a range
 copy. There are exactly two sides, a *user region* is declared with base and length, and a
 **validated copy** is one copy through a checked handle — the checked address is the copied
 address, and the value agrees under the single-copy-atomicity premise, named and satisfiable.
-Lean: `Adressraum.lean`. What stays open: a range check *inside* the run and a user partition in
+What stays open: a range check *inside* the run and a user partition in
 the world.
 
 ---
@@ -660,14 +644,14 @@ domains, it is **not formulable** — it migrates as a named `obligation` into t
 not into a comment.
 
 A predicate helper declares typed parameters, for example
-`spec fn small(x : u32 in 0 .. 100) -> bool = x < 10;`. `Folds/SpecArguments.lean`
-checks arity and each argument in the caller's scope before substitution: integer intervals must
+`spec fn small(x : u32 in 0 .. 100) -> bool = x < 10;`. Arity and each argument are
+checked in the caller's scope before substitution: integer intervals must
 fit the declared range, and `bool` parameters need Boolean arguments. Unresolved or non-scalar
-parameter checks refuse. `spec-parameter.gab` accepts a caller's `0 .. 9`; `spec-parameter-refused.gab`
-refuses `0 .. 101`, even though a particular call supplies `7`. An argument naming any binder of
+parameter checks refuse. A caller's `0 .. 9` is accepted; `0 .. 101` is
+refused, even though a particular call supplies `7`. An argument naming any binder of
 the helper's predicate is refused (`spec …: argument … names a binder of the predicate`), including
 binder names inside an argument; the elaborator does not silently capture or rename it.
-`Folds/Substitution.lean` leaves such a call uninlined, and exhausted expansion also refuses.
+Such a call is left uninlined, and exhausted expansion also refuses.
 
 **A domain binds the ADDRESS of an entry** — `slots of`, `elems of`, `descendants of`, `queue`
 bind an index or handle and the element is `p[i]` (from an index one gets the element, not the
@@ -676,7 +660,7 @@ a `walk`, including virtual address and level.
 
 **The cut for declared functions in domains.** A function that takes a value and delivers an
 `option` value without touching the world is a *declared step*: it may generate witnesses in a
-domain (the surface today is `chain(a, b) in place` and `reaches … via`; a chain over an
+domain (the surface is `chain(a, b) in place` and `reaches … via`; a chain over an
 arbitrary declared function is the decision's reach, not a built form). Quantifier stock begins where the same function appears in `requires`,
 `invariant` or `ensures` — there, not earlier, the line between language and prover migrates.
 (Precedent: the pure `update` body of `exchange`, §11.6.)
@@ -695,7 +679,7 @@ fndecl = [ "pub" ] [ "spec" | "impl" | "divergent" ]
          ( block | "=" pred ";" | ";" )
 ```
 
-**A contract holds only where the checker proves it (2026-11-22).** `requires`, `ensures`
+**A contract holds only where the checker proves it.** `requires`, `ensures`
 and invariants are accepted only when the checker (`checkUnitLogic`) proves them, at every call,
 every return and every owed place; a contract it cannot prove is refused by name, never weakened to
 a warning and never left to the user. A condition the checker cannot prove is written as a
@@ -722,12 +706,11 @@ prints the derived clause per routine.
 
 Effect places can be qualified: `effects { reads b::T.slots, writes b::T.slots }` names the
 same table carrier that `T.slots` names in module `b`. Qualification grants no write right;
-the caller of `b::set(...)` must claim that writer's table. Unknown write paths are refused
-(`module-write-qualified.gab`; the effect-place resolver and signature checks).
+the caller of `b::set(...)` must claim that writer's table. Unknown write paths are refused.
 
-Stage 0 refuses a function declared twice (`function declared twice: NAME`) and a function whose
-resolved name is also a tagged case (`function and case share a name: NAME`). These checks in
-`Stage0/Compiler.lean` prevent first-match function lookup and constructor rewriting from
+A function declared twice (`function declared twice: NAME`) and a function whose
+resolved name is also a tagged case (`function and case share a name: NAME`) are refused. This
+prevents first-match function lookup and constructor rewriting from
 assigning different meanings to the same call name.
 
 **`costs` counts operations, and the unit is defined: 1 op = one Gabbro primitive** (assignment,
@@ -757,11 +740,11 @@ assignment (not an expression), `if`, exhaustive `match`, `narrow … else`, `lo
 `return`. Operator precedence is §3.4.
 
 `return f(args);` works inside an `if` branch or a match arm as well as at the end of a body.
-`Modules/CallHoist/Expressions.lean` binds a branch-returned call once before returning its
+A branch-returned call is bound once before returning its
 result. Arguments can include record-field projections (`return nxt(r.node, r.pos);`),
 including fields of a local record. The ordinary argument types, effects and return type still
 apply; hoisting preserves evaluation order and refuses unsupported movements across mutable
-reads. See `branch-return-call.gab` and `branch-return-fields.gab`.
+reads.
 
 An integer `match` accepts integer literals, character literals and named integer constants
 as patterns, followed by a mandatory final `_ => { … }`. It expands to the existing ordered
@@ -770,12 +753,10 @@ over the integer range. Duplicate pattern values and binders are refused, and a 
 by a number constant and a tagged case is refused as ambiguous. A scrutinee is evaluated once:
 a plain local or parameter is reused, while every other expression receives a fresh local
 that cannot be spelled in source. Tagged case names keep the tagged path; an all-wildcard
-match cannot identify a numeric match and remains refused (`Modules/MatchNumber.lean`,
-`match-number.gab`).
+match cannot identify a numeric match and remains refused.
 
 A final binder-free `_ => { … }` after at least one named tagged arm expands to the remaining
-cases in declaration order, discarding their payloads (`Modules/MatchWildcard.lean`,
-`match-wildcard.gab`). Named arms must identify one unique tagged type. A lone, repeated,
+cases in declaration order, discarding their payloads. Named arms must identify one unique tagged type. A lone, repeated,
 non-final or binding wildcard, or one in an option/reason match, remains refused; exhaustiveness
 is still checked on the expanded arm list.
 
@@ -825,7 +806,7 @@ impl fn erzeuge(f : bool) -> u32 or Fehler
 }
 ```
 
-Three decisions sit in the lowering `bool f(T *_wert, R *_grund)`: success is the *return value*,
+Three decisions sit in the lowering: success is the *return value*,
 not a sentinel inside the result (a sentinel would narrow the type — `option index into T`
 already does that); the reason leaves through its **own out-parameter**, since `reason` values
 are given by the human and there is no free "no error" word; `bool`, not `int`, because there are
@@ -939,9 +920,8 @@ An ordinary `traverse i over slots of T by unvisited` body may call functions. T
 lifts calls within the body, checks their signature effects, and checks a written `touches`
 header either from the enclosing signature or from that body's writes and callees' declared
 effects. An effect outside the loop need not appear in the header when the body check suffices.
-`Export/Traversal/TraversalHeader.lean` refuses unknown callees or unsupported forms when the
-body check is needed. `traverse-call.gab` calls a writer, narrows a call-dependent sum and uses
-`next i` on failure; the traversal binder and local assignment ranges remain checked.
+Unknown callees or unsupported forms are refused when the
+body check is needed. The traversal binder and local assignment ranges remain checked.
 
 ### 9.2 `by consuming` — the witness order is part of the domain
 
@@ -984,8 +964,7 @@ resolution is compositional:
 
 A pure function at a boundary: bytes in, structure **or named refusal** out. Fixed set: fields
 with ranges, `where` conditions, `offset_into` against `lenof(Self)`, `endian`, `@version` with
-**refusal instead of migration** (measured: 0 of 11 format changes in the reference code were
-migrations). The reader checks the buffer length **once at entry** and everything after is a
+**refusal instead of migration**. The reader checks the buffer length **once at entry** and everything after is a
 proven access; the writer is the inverse; `read(write(x)) == x` is obligatory in the differential
 test. Generates reader, writer, fixed-width layout, and one code per refusal reason. *Open:*
 variable lengths, version evolution.
@@ -1013,15 +992,13 @@ spoke out is a mistake, one that carries the word is a design.
 Slot reads accept a computed index such as `T.slots[k - 1].v` when its inferred range lies
 within the table count, including a bound established by a guard. The index is evaluated at
 that read; hoisting cannot reorder it past an earlier mutable read. Binding, assignment-value,
-argument and return uses share this rule (`slot-computed-index.gab`,
-`Modules/CallHoist/Expressions.lean`). A store can use an array read directly
+argument and return uses share this rule. A store can use an array read directly
 (`src.slots[i].b = TEXT[i];`) or a nullary tagged case (`T.slots[i].k = Leaf;`); the compiler
-retains the array element range or case identity before the ordinary typed slot store
-(`slot-array-read.gab`, `slot-bare-case.gab`, `Modules/CallHoist.lean`).
+retains the array element range or case identity before the ordinary typed slot store.
 
 A tagged slot field can initialize a typed, inferred or mutable local; its declared tagged
 identity is retained. This match-based transport needs a payload-free case for its temporary's
-initial value. A call in the index executes once before the read, so later matching sees the captured value (`tagged-slot-read.gab`, `Modules/CallHoist.lean`). Every access still needs
+initial value. A call in the index executes once before the read, so later matching sees the captured value. Every access still needs
 an in-range index and the carrier's guards; every store needs the declared write effect and a
 value of the field's type. No raw-address or unchecked indexing form follows.
 
@@ -1059,7 +1036,7 @@ inside one is refused (no clause bounds its base inside sixteen bits).
 
 **Race freedom is a shape.** Every access to a carrier derives its guard (`Held(L)`,
 ownership mark, or atomic), every `locks` derives its rank, every publication its pairing — and
-`Wettlauf.lean` proves over *any interleaving* of such traces that two accesses of different
+the rules prove over *any interleaving* of such traces that two accesses of different
 threads to one carrier are ordered by happens-before, **or the carrier is `atomic`**, whose order
 is the memory model, a named hardware assumption. There is no third case.
 
@@ -1127,8 +1104,8 @@ release (`N275`–`N277`).
 
 #### 11.2.1 `locks shared`
 
-The hottest lock of a real kernel is a reader-writer lock and the hot path is the shared side
-(33 reader takings against 44 writer takings in the reference scheduler). **Holding shared means
+The hottest lock of a real kernel is a reader-writer lock and the hot path is the shared side.
+**Holding shared means
 reading the protected places, not writing them** — the same comparison as `E006`.
 
 | code | refusal |
@@ -1138,7 +1115,7 @@ reading the protected places, not writing them** — the same comparison as `E00
 | `H003` | upgrade: taking exclusively while the same lock is held shared (a deadlock on a spinlock) |
 | `H004` | `shared held` declared, but nowhere taken shared |
 | `E007` | declared **shared**, taken **exclusively** — the dangerous direction: declaring exclusive covers shared (more is safe); the other way the caller computes with concurrency that does not exist |
-| `H005` | a shared block calls a function with `requires Held(…)` — **interim and deliberately too strict**: a loud overstatement is cheaper than a silent exception; a shared witness will cover exactly `requires Held-shared` |
+| `H005` | a shared block calls a function with `requires Held(…)` — **deliberately too strict**: a loud overstatement is cheaper than a silent exception |
 
 `shared held` is not `held` under another name: the computed quantity is the **writer waiting
 time under reader pressure** (`K004`). `rcu D protects { T } reclaims p` with `observes D { … }`
@@ -1159,8 +1136,7 @@ device. The declaration may name a superset the compiler checks every store agai
 
 `accumulates A : T merge ( max | min | add | or | and ) per cpu N;` — **one cell per core**
 (`relaxed`), merged on reading over the `N`-bounded loop. No CAS, no unbounded loop: the
-contradiction "the compiler emits what the language forbids" is resolved, and the lowering is
-faster than the one it replaces. The merge set is closed (commutative monoids).
+contradiction "the compiler emits what the language forbids" is resolved. The merge set is closed (commutative monoids).
 
 ### 11.5 Ordering is paired, not declared — `awaits`
 
@@ -1181,8 +1157,7 @@ shared place is read; `V010`: a release of core 0 publishes the writes of core 0
 core 5, so a payload whose writer lies outside the publisher's call hull orders nothing;
 `V011`: an `awaits` read stays clean only until the place is revalidated. The *meaning* of
 release/acquire is the memory model — an axiom (§12.5). The pairing covers message passing
-(producer→consumer, ownership transfer, flags with payload); lowering is exactly the C11 atomics
-that stand there today, extra cost 0 — the gain is that a missing `acquire` is no longer
+(producer→consumer, ownership transfer, flags with payload); the gain is that a missing `acquire` is not
 writable.
 
 ### 11.6 Read-modify-write — the third form
@@ -1198,7 +1173,7 @@ let won = FP_OWNER[core] exchange my_tid when old == NOBODY returns old
 Rules: the `update` body is **pure** and M1-typed (an overflow in the RMW is a compile error);
 `publishes` forces at least release, `awaits` at least acquire, both acq_rel — derived; the
 visibility from `awaits` arises only in the **success** branch; the pairing holds over load,
-store and `exchange` together. Lowering: `atomic_fetch_*` where the body matches a closed
+store and `exchange` together. Lowering: a direct atomic operation where the body matches a closed
 pattern table (`t+1`, `t-1`, `t|m`, `t&m`), else a **bounded** CAS loop with its bound written
 at the construct in the same words a `retry` carries (`bounded NKERNE * 4 ops on_exceeded …`).
 Without the clauses the refusal stands — an unbounded CAS loop is exactly what the language
@@ -1212,8 +1187,8 @@ arguments it is started with (one value per parameter -- a literal in range, `tr
 `&T` for a pointer into `T` -- `N591`/`N592`); the checker holds them against
 each other over the transitive hulls — shared writes fall (`W001`), undeclared overlapping roots
 fall (`W002`), an incomplete hull refuses (`W003`). `start` creates real threads in the
-generated runtime. Per-form atomicity (which emitted forms are single accesses) is measured per
-backend and ruled in `SYNTAX.md` §11. *Not covered by the goal theorem:* per-core writes beyond
+generated runtime. Per-form atomicity (which emitted forms are single accesses) is
+ruled in `SYNTAX.md` §11. *Not covered by the goal theorem:* per-core writes beyond
 the payload rule, same-core interrupt preemption beyond `H102`, DMA (a checked space with no leg
 in the theorem).
 
@@ -1265,10 +1240,10 @@ proved under:  vtd_te_wirkt (falsified)
 
 (`gabbro annahmen`.) A library requires entries of the program's single `profile { … }` by
 reference (`N215`–`N219`), so linking adds no premise. The execution-image entry
-`environment linux` selects futex waiting and WAKE-all for Stage-0 ticket locks;
+`environment linux` selects futex waiting and WAKE-all for ticket locks;
 `environment freestanding` selects spin retry without lock syscalls. Ticket order and safety
-are the same. The image option `--environment` must agree with any source entry; the existing
-Linux runner image remains the default. This entry binds lock waiting, not unrelated image services.
+are the same. The image option `--environment` must agree with any source entry.
+This entry binds lock waiting, not unrelated image services.
 
 ### 12.2 Boot and checked machine access
 
@@ -1279,11 +1254,10 @@ ordinary Gabbro functions. Foreign code runs only outside the address space, att
 through a channel to a pinned catalogue row selected by name — a process or guest, a
 socket or pipe, or a lent region with a protocol. The selected row supplies the service
 contract; a program never writes one. A fault in foreign code delivers only wrong answers
-through the channel and never breaks a guarantee. The `extern fn` form of the frozen
-`grammatik/` package is history. Machine access uses the checked
+through the channel and never breaks a guarantee. Machine access uses the checked
 language constructs described in [LOW-LEVEL-SYNTAX-PLAN.md](LOW-LEVEL-SYNTAX-PLAN.md).
 
-| removed form | refusal | poison probe |
+| refused form | refusal | poison probe |
 |---|---|---|
 | `= asm { … }` | `N594` | `1488-assembly-refused.gab` |
 | `prim fn` | `N595` | `1489-prim-function-refused.gab` |
@@ -1326,15 +1300,13 @@ in `switch_to`/`resume` with a linear saved `Context`; a `regs out` register car
 result only through a declared encoding with non-overlapping ranges; FP state as an opaque save
 area saved eagerly in `switch_to` (the lazy variant is a known leak). **What does not fall,
 honestly:** entry has no downstream prover — the emission comes from one site, probes sit in the
-acceptance series; the LLVM backend lowers `entry` (x86_64 IDT stubs, aarch64 vector table) and refuses `boot` by name. Removed source forms are refused before lowering.
+acceptance series. The forms in §12.2 are refused before lowering.
 
 ### 12.4 Not built, named
 
-The detailed x86_64 assumption catalogue (25 entries measured against a reference kernel's
-`arch/x86_64` branch: MSR/CR/IDT/TLB instructions, TSO mapping, linker disjointness, VT-d
-activation) is in git history; **x86-64 hardware-model work has stopped** and the target is
-AArch64 on a Sail Arm model ([`PLAN-HARDWARE.md`](PLAN-HARDWARE.md), [`ARM-PLAN.md`](../ARM-PLAN.md)).
-The principle it taught stands: the forbidden transition is a *missing token*, an instruction
+The x86_64 assumption catalogue names its entries (MSR/CR/IDT/TLB instructions, TSO mapping,
+linker disjointness, VT-d activation).
+The rule stands: the forbidden transition is a *missing token*, an instruction
 without a line or a line without an instruction is an error, and the catalogue grows only with
 hardware surface.
 
@@ -1355,8 +1327,7 @@ consume it does not compile — a `check` that stands in no gate list is a mista
 falls out of M2 rather than a special rule. The speech test is a second obligation that only a
 *failed* run consumes; the lower bound is M1 (a measured quantity `in 1 ..` cannot report zero);
 "the measured path writes the quantity itself" is an M3 write right. `check` bodies compile only
-under `when TESTBUILD`: a gated item produces **no line of output** in the shipping build
-(`gabbro llvm --testbuild` or a build directory with `-Dbuildtype=testbuild` opens the gate); `G001` (ungated code calls a gated function), `G002`
+under `when TESTBUILD`: a gated item produces **no line of output** in the shipping build; `G001` (ungated code calls a gated function), `G002`
 (any other `when` condition), `G003` (`TESTBUILD` declared as a name). Invariant declarations
 and their return checks apply in both builds.
 
@@ -1364,16 +1335,14 @@ and their return checks apply in both builds.
 
 ## 14. Code generation
 
-**Two compilers, one of them for bootstrapping.** What the checker refused never reaches an emitter, and an unlowered
+**The seed chain comes first; the Gabbro compiler follows.** What the checker refused never reaches an emitter, and an unlowered
 form is refused **by name**, not guessed.
 
-* **Stage 0 — bootstrap only** (`stage0/`, written in Lean). It lowers checked Gabbro to the IR S0IR, which the
-  proved x86-64 runner executes; it builds the Gabbro compiler and stays its permanent bootstrap, so that an error in one
-  compiler generation cannot carry over into the next. Its generic lowering theorem and the forms it covers: `IR-COMPILATION-LANES.md` (removed 2026-12-14, in git history).
+* **Seed chain — bootstrap first.** It lowers checked Gabbro step by step to the next compiler generation, so that an error in one
+  compiler generation cannot carry over into the next.
 * **The Gabbro compiler — planned.** Written in Gabbro, lowering to the machine IR GIR and emitting native code through
-  target tables for x86-64, AArch64 and RISC-V 64, every pass proved with GabbroV, no translation validation:
-  [`MACHINE-IR-PLAN.md`](MACHINE-IR-PLAN.md). The earlier LLVM and C11 backends were deleted (C11 on 2026-10-17, the
-  rest with the Rust tools on 2026-11-10; history in git).
+  target tables for x86-64, AArch64 and RISC-V 64, every pass proved, no translation validation:
+  [`MACHINE-IR-PLAN.md`](MACHINE-IR-PLAN.md).
 
 **What is proved is not checked at run time.** Ranges, indices, leafness, phases, tokens —
 all M1/M2 material is **absent** from the output, not switched off. Runtime checks exist at
@@ -1392,8 +1361,7 @@ question goes through a handle the program owns with its preconditions checked i
 same question, and every answer arrives with an error channel; an old answer is
 historical data and never proves current authority, identity or a precondition. A fault
 in foreign code therefore delivers only wrong answers through the channel: memory safety,
-race freedom, invariants and contracts keep holding. The same-address-space `extern fn`
-form exists only in the frozen `grammatik/` package.
+race freedom, invariants and contracts keep holding.
 
 **The generator also emits the ANNOTATIONS** — contracts the downstream prover reads. A
 generator that accidentally emits *weakened* contracts delivers a green proof over a weaker
@@ -1409,7 +1377,7 @@ Per translation unit the compiler emits a manifest of three classes: **open logi
 (for the programmer or an external tool), **the assumption set** (names with class), and
 **closed amortised items with a site**. "Memory-safe under A1…An, functionally open at O1…Ok" is
 a sentence *in the product*. The ratchet runs over names; exchange is visible. `gabbro
-obligations`, `gabbro annahmen`, `GABBROV.md` (removed 2026-12-14, in git history) (the logic obligations as Lean).
+obligations`, `gabbro annahmen` (the logic obligations as Lean).
 
 ---
 
@@ -1420,10 +1388,7 @@ is known to the language, the checker, the Lean model or the compilers.** A syst
 is a *generic call whose contract the program or its binding library declares in Gabbro*; the
 instruction (`syscall`, `svc`, `int`) comes from the declaration, the number and registers from
 the program. Only hardware behaviour is a named assumption. Networking protocols (HTTP, TLS) are
-neither built in nor forbidden: they are ordinary Gabbro modules over gates (the standard
-library's scope is [`PLAN-STDLIB.md`](PLAN-STDLIB.md)). Handwritten C or assembly stays only where
-Gabbro cannot express the thing (a thread entry before any stack exists), each piece booked with
-its reason.
+neither built in nor forbidden: they are ordinary Gabbro modules over gates.
 
 A bare foreign call throws away what a system-call site knows — an ABI, a structured
 error channel, OS state, a counterpart, a class of assumption — so the user side has its own
@@ -1487,15 +1452,15 @@ impl fn schreibe(fd : u64, buf : u64, len : u64) -> u64
    a kernel that finds the end of its data by a terminator owes a named caller
   obligation, `N507`);
 * **a region answer** (`-> ptr<normal, …> u8 or R`, §5.5): the word zero is `hardware`; without the
-  `or R` channel the C emitter refuses (`C186`);
+  `or R` channel the emitter refuses by name;
 * **`stack r` + `child { … }`** — the checked clone handoff: the `stack` clause names the handed
   stack register (`N446`, `N447`), every stack-gate call hands to a `child` region (`N572`), the
   region never returns into the caller's frame (`N448`), never falls through (`N449`), is one per
   call (`N450`), is a thread of its own (no locks around it `N456`; every carrier it touches that
   anyone writes is guarded, atomic or per-core `N457`); the spill-read rule keeps it off unhanded
   caller slots (`N451`/`N452`), the stack parameter is a number (`N578`). The checker's reading
-  *assumes the lowering enters the child by jump at the region*; a lowering that lifts `C185`
-  keeps that or re-checks the gap.
+  *assumes the lowering enters the child by jump at the region*; a lowering that moves the
+  entry point keeps that assumption or re-checks the gap.
 
 **Targets — a gate's kernel is a binding, not its text.** `syscall V;` declares a variable; a gate
 written `via V` carries only the contract; each `target T abi A arch X { V = number … regs … errors
@@ -1585,7 +1550,7 @@ variable-length array tail, `libm`, a hidden OS.
 
 ## 19. The checker — pass order
 
-The checker is the Lean judgment `Akzeptiert` (`grammatik/Grammatik/Zielsatz/Kern/Akzeptiert.lean`),
+The checker is the Lean judgment `Akzeptiert`,
 decided with **no proof-tool dependency**; it reads the
 canonical grammar (handwritten Lean parser, no generator) and runs a **fixed pass order**. *The
 specification is the pass list*: a new pass is a change to this document, booked at this line or
@@ -1607,10 +1572,10 @@ not at all. The pass table names each pass with the sentence it owes.
 | 12 | Sperren | rank order, shared/exclusive, contexts, RCU | 11.2 |
 
 Every pass has a speech test in both directions (poison falls, clean passes) **plus a mutation
-probe on its emission**. Three of the twelve are fully built, nine *carried* — what a pass can say
+probe on its emission**. What a pass can say
 it says, and where the rest lies stands beside it with an address (axiom layer, template, or
-decision). Where each pass stops is listed in `Spec.lean` and `THEOREM-MAP.md` (removed 2026-12-14, in git history). The checker never
-verifies itself; the goal theorem names what it does and does not say (the header of `Spec.lean`).
+decision). The checker never
+verifies itself; the goal theorem names what it does and does not say ([`PERFECT-MODEL.md`](PERFECT-MODEL.md)).
 
 ---
 
@@ -1620,10 +1585,10 @@ verifies itself; the goal theorem names what it does and does not say (the heade
   compiler generated from the declaration (as a proof assistant derives one from a datatype): no
   lemma, no recursive `spec fn`, no heuristic; a named scheme that does not discharge an
   obligation says *which* and *where*. The declaration must name the invariant carrying
-  well-foundedness (`invariant acyclic …`), as a **precondition**. Three levels were weighed:
-  generated schemes (A — keeps the language), recursive `spec fn` with `decreases` (B — adds
-  termination obligations to the specification language), handwritten lemmas (C — that is
-  Verus/Dafny). Only A is in.
+  well-foundedness (`invariant acyclic …`), as a **precondition**. Generated schemes are in the
+  language. Recursive `spec fn` with `decreases` (adds
+  termination obligations to the specification language) and handwritten lemmas (the
+  Verus/Dafny path) are not.
 * **A promise the code MUST make may only be a statement about ONE step.** An enforced promise is
   either checked or an axiom, and a global one that is checked needs induction (circular) or
   becomes one axiom per operation (the axiom layer would grow). The way out is locality: a step
@@ -1638,23 +1603,3 @@ verifies itself; the goal theorem names what it does and does not say (the heade
 **The method behind every construct:** not "is that possible?" but **"what must minimally stand
 there, and can it be lowered?"** — both are conditions, and a clause that cannot be lowered is no
 answer. A report that names a hole without the minimal clause is incomplete.
-
----
-
-## Appendix — where the old citations went
-
-Code comments and tables cite this file by section; the numbers of the specification part were
-kept. Older spellings resolve as:
-
-| cited as | now |
-|---|---|
-| §M1 … §3 "core" | §1, §3 |
-| Part II §1 / "part II §1" (pairing) | §11.5 |
-| Part II §2 (entry) | §12.3 |
-| Part II §3, "§12" boot theorem, "§S2" | §12.2 (S1, S2, S3 rows) |
-| Part III §1 (RMW), "part III E5" | §11.6 |
-| Part III §6 (checker plan, pass list) | §19 |
-| Part IV (`port`, `Has`, catalogue, `boot`) | §10.3, §12.2–§12.4 |
-| Part V (induction), Part VI (step promises) | §20 |
-| "§9: `rank`, `held`, `protects`" (lock discipline) | §11.2 |
-| `LANGUAGE.md` § *the sixth address space* | §10.3 |
