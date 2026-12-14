@@ -170,9 +170,9 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
       19 ≤ i → i ≤ 21 → j ≤ 21 := by
     intro i j hij
     induction hij with
-    | po hlt hia hib hctx _ _ =>
+    | po ii jj aa bb hlt hia hib hctx _ _ =>
       intro hi19 hi21
-      rcases (show i = 19 ∨ i = 20 ∨ i = 21 by omega) with rfl | rfl | rfl
+      rcases (show ii = 19 ∨ ii = 20 ∨ ii = 21 by omega) with rfl | rfl | rfl
       · rw [h19] at hia
         cases hia
         exact hctxfull _ _ hib hctx.symm
@@ -183,6 +183,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
         cases hia
         exact hctxfull _ _ hib hctx.symm
     | sync hs =>
+      rename_i ii jj
       intro hi19 hi21
       obtain ⟨hlt, hs⟩ := hs
       rcases hs with
@@ -192,14 +193,14 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
         ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, -, hrel, -, -, -, -, -⟩ |
         ⟨c, c', s, hj, hi, -, -⟩ | ⟨c, c', c'', hi, hj, -⟩ <;>
         first
-          | (rcases (show i = 19 ∨ i = 20 ∨ i = 21 by omega) with rfl | rfl | rfl <;>
+          | (rcases (show ii = 19 ∨ ii = 20 ∨ ii = 21 by omega) with rfl | rfl | rfl <;>
               first
                 | (rw [h19] at hi; cases hi)
                 | (rw [h20] at hi; cases hi)
                 | (rw [h21] at hi; cases hi))
           | exact absurd hj (hnoCrash j)
           | exact absurd hj (hnoPreempt j _ _)
-          | (rcases (show i = 19 ∨ i = 20 ∨ i = 21 by omega) with rfl | rfl | rfl <;>
+          | (rcases (show ii = 19 ∨ ii = 20 ∨ ii = 21 by omega) with rfl | rfl | rfl <;>
               first
                 | (rw [h19] at hi; cases hi; cases hrel)
                 | (rw [h20] at hi; cases hi)
