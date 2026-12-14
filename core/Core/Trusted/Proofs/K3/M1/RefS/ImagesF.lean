@@ -36,9 +36,6 @@ theorem declsWF_outDet : DeclsWellFormed (rText [.outside 1 0, .deterministic]) 
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     first
       | exact rText_finalLine _
-      | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
-          simp only [DeclLine.outside.injEq] at hd;
-          exact absurd hd.1 (show ¬ ((0 : Nat) = 1) by omega))
       | (intro a b h; rcases hmem h with h1 | h1 <;> cases h1;
           have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega⟩)
