@@ -230,7 +230,7 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
     by rw [hcode]; exact hi1, by rw [hcode]; exact hi2, by rw [hcode]; exact hi3,
     by rw [hcode]; exact hi4, by rw [hcode]; exact hi5, by rw [hcode]; exact hi6,
     by rw [hcode]; exact hi7, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro pc i hi
     rw [hcode] at hi
     exact hcases pc i hi
