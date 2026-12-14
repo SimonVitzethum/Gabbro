@@ -306,14 +306,46 @@ theorem hoist_perm {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b) :
   | probe' _ _ _ _ _ _ _ _ => exact List.Perm.append_left _ (List.Perm.swap _ _ _)
   | trans _ _ ih1 ih2 => exact List.Perm.trans ih1 ih2
 
-/-- The count of a unit path at `p0` is the number of visible labels on it (the middle step
-    field of machine A is constantly `none`). -/
-theorem unitPath_filter {h : Hw} {c : Nat}
-    {P : (impl M0 p0 h).State → Option (impl M0 p0 h).Label → Prop}
-    {s t : (impl M0 p0 h).State} {ls : List (Option (impl M0 p0 h).Label)} {n : Nat}
-    (hv : UnitPath (impl M0 p0 h) c P s ls t n) :
-    n = (ls.filter (impl M0 p0 h).visible).length :=
-  UnitPath.count_eq_filter_length (fun a l => impl_mid_form) hv
+/-- At `p0` no answer-reading instruction is reachable over successors: only the send (no answer
+    cited) and the jump stand in the code. -/
+theorem p0_not_reachReads {pc : Nat} (h : InstrReachReads (M0.code p0) pc) : False := by
+  induction h with
+  | here hi hr =>
+      obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := p0_code_instr_cases _ _ hi <;> exact Bool.false_ne_true hr
+  | step _ _ _ ih => exact ih
+  | stepT _ _ ih => exact ih
+
+/-- Noise at program counter `1` of an invariant state is a middle step of context `0`. -/
+theorem impl_mid_noise_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) {cell w : Nat} :
+    (impl M0 p0 h).midCan u (some (noiseLabel cell w)) 0 = true := by
+  classical
+  have h1 : (impl M0 p0 h).midCan u (some (noiseLabel cell w)) 0 =
+      decide (openUnitA (M0.code p0) (M0.decl p0) h u 0) := rfl
+  rw [h1, decide_eq_true_eq]
+  exact openUnitA_p0_pc1 hf hc hu hpc
+
+/-- The chosen receive at program counter `1` is a middle step of context `0`: from the silent jump
+    there no answer-reading instruction is reachable over successors. -/
+theorem impl_mid_recv_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) {m : Msg} :
+    (impl M0 p0 h).midCan u (some (recvLabel m)) 0 = true := by
+  classical
+  have h1 : (impl M0 p0 h).midCan u (some (recvLabel m)) 0 =
+      decide (0 = 0 ∧ openUnitA (M0.code p0) (M0.decl p0) h u 0 ∧
+        ¬ InstrReachReads (M0.code p0) (u.ctl 0).pc) := rfl
+  rw [h1, decide_eq_true_eq]
+  exact ⟨rfl, openUnitA_p0_pc1 hf hc hu hpc, fun hr => by rw [hpc] at hr; exact p0_not_reachReads hr⟩
+
+/-- The chosen write-back at program counter `1` is a middle step of context `0`. -/
+theorem impl_mid_writeBack_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) {x : Nat} :
+    (impl M0 p0 h).midCan u (some (.env (.writeBack x), false)) 0 = true := by
+  classical
+  have h1 : (impl M0 p0 h).midCan u (some (.env (.writeBack x), false)) 0 =
+      decide (openUnitA (M0.code p0) (M0.decl p0) h u 0) := rfl
+  rw [h1, decide_eq_true_eq]
+  exact openUnitA_p0_pc1 hf hc hu hpc
 
 /-- At program counter `0` of an invariant state, context `0` is at the end of a unit: its only
     step there is the visible send. -/

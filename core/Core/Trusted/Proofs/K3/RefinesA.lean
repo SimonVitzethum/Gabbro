@@ -16,8 +16,8 @@ open Gabbro.Core.IdealRun
 /-!
   Machine A read through the ideal construction (`implOf`) at `p0`: the classification of the
   implementation steps (labels, program counters, timing-cell updates), the steps that exist at
-  the two program counters, being at the end of a unit, and the hoist/permutation facts. The
-  refutation of the A leg of `RefinesIdeal` for `M0` at `p0` is in `RefinesACounter`.
+  the two program counters, being at the end of a unit, and the hoist/permutation facts; the
+  A leg of `RefinesIdeal` for `M0` at `p0` is proved in `RefinesAPos`.
 -/
 
 /-- A hardware choice satisfying the rows of `p0` whose timing cell is constantly `0`, whose
@@ -58,6 +58,8 @@ def sendLabel : CEv × Bool := (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none
 /-- The label of the jumping step of context `0` at `p0` in the ideal construction. -/
 def jumpLabel : CEv × Bool := (.act 0 none false 0 0 0, false)
 
+/-- The label of a receive of context `0` in the ideal construction. -/
+def recvLabel (m : Msg) : CEv × Bool := (.env (.recv 0 m), false)
 /-- The label of a noise step in the ideal construction. -/
 def noiseLabel (cell w : Nat) : CEv × Bool := (.noise cell w, false)
 
@@ -168,8 +170,30 @@ theorem impl_shown_spec {h : Hw} {pc n : Nat} {sc : List TChoice} {ds : Nat} :
 theorem impl_peek_form {h : Hw} {l : Option (CEv × Bool)} :
     (impl M0 p0 h).peek l = false := rfl
 
-theorem impl_mid_form {h : Hw} {u : CSys} {l : Option (CEv × Bool)} :
-    (impl M0 p0 h).mid u l = none := rfl
+theorem impl_mid_send {h : Hw} {u : CSys} {c : Nat} :
+    (impl M0 p0 h).midCan u (some sendLabel) c = false := rfl
+
+theorem impl_mid_jump {h : Hw} {u : CSys} {c : Nat} :
+    (impl M0 p0 h).midCan u (some jumpLabel) c = false := rfl
+
+theorem impl_mid_crash {h : Hw} {u : CSys} {c : Nat} :
+    (impl M0 p0 h).midCan u (some (.env .crash, false)) c = false := rfl
+
+theorem impl_mid_spec {h : Hw} {u : CSys} {pc n : Nat} {sc : List TChoice} {ds : Nat} {c : Nat} :
+    (impl M0 p0 h).midCan u (some (.spec 0 pc n 0 0 sc ds, false)) c = false := rfl
+
+theorem impl_forces_recv {h : Hw} {m : Msg} :
+    (impl M0 p0 h).forces (some (recvLabel m)) = none := rfl
+
+theorem impl_endsAll_recv {h : Hw} {m : Msg} :
+    (impl M0 p0 h).endsAll (some (recvLabel m)) = false := rfl
+
+/-- A context with an open unit is started. -/
+theorem openUnitA_started {code : Code} {decl : Decl} {hw : Hw} {s : CSys} {c : Nat}
+    (hopen : openUnitA code decl hw s c) : s.ref.started c = true := by
+  obtain ⟨e', w, v, hstep, r, vis, d, cell, wt, rfl, -⟩ := hopen
+  cases hstep with
+  | act hfin hout hstarted hended hinstr hexec => exact hstarted
 
 theorem impl_forces_send {h : Hw} : (impl M0 p0 h).forces (some sendLabel) = none := rfl
 
@@ -307,5 +331,115 @@ theorem noise_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = f
     simp only [Option.map_some, hun, hro, noiseLabel]
     rfl
   · exact (cstep_p0_class hf' hc' hu hstepC).1
+
+/-- At program counter `1` of an invariant state, context `0` has an open unit: its jump step there
+    is silent. -/
+theorem openUnitA_p0_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) (hpc : (u.ctl 0).pc = 1) :
+    openUnitA (M0.code p0) (M0.decl p0) h u 0 := by
+  set hw' : Hw := { h with isolated := fun _ => false, wall := fun _ => 0 } with hw'def
+  have hstarted : u.ref.started 0 = true := by
+    rw [hu.1.1 0]
+    rfl
+  have hinstr : (M0.code p0).instr (u.ctl 0).pc = some (.jump 0) := by
+    rw [hpc, p0_code_instr]
+    simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte]
+  have hexec := Exec.jump (hw := hw') (s := u.ref) (c := (0 : Ctx))
+    (l := (u.ctl 0).atJoin (M0.code p0))
+    (d := hw'.dur (.jump 0) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.jump 0)))
+    (tl := u.wallTimeline) 0
+  have hstepC := CStep.act (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
+    (not_codeFinal_p0 hu) (p0_declAt.1 0) hstarted (hu.1.2.1 0) hinstr hexec
+  have hinstr1 : (M0.code p0).instr 1 = some (.jump 0) := by
+    rw [p0_code_instr]
+    simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte]
+  refine ⟨some _, fun _ => 0, _, hstepC, none, false,
+    hw'.dur (.jump 0) (u.uarch (hw'.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (.jump 0)),
+    hw'.timingCell (u.ref.dom 0),
+    hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 0)
+      (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0)), rfl, ?_⟩
+  have hro : readsOthers (M0.code p0) u (.act 0 none false
+      (hw'.dur (.jump 0) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+        (ctlView (u.ctl 0) (.jump 0))) (hw'.timingCell (u.ref.dom 0))
+      (hw'.touch (u.uarch (hw'.timingCell (u.ref.dom 0))) (.jump 0)
+        (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M0.code p0)) with pc := 0 }) (.jump 0)))) =
+      false := by
+    simp only [readsOthers, hpc, hinstr1]
+  simp only [hro, Bool.false_or]
+
+/-- The receive step of context `0` exists in the ideal construction, with its constructor successor. -/
+theorem recv_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) {m : Msg} (hl : m.label = 0) (hp : m.payload < 2 ^ 64) :
+    ∃ v, (impl M0 p0 h).step u (some (recvLabel m)) v ∧
+      v = ⟨Step.apply u.ref (.recv 0 m), u.ctl, u.uarch, u.timeline⟩ ∧ P0Inv v := by
+  set hw' : Hw := { h with isolated := fun _ => false, wall := fun _ => 0 } with hw'def
+  have hf' : hw'.faults = false := hf
+  have hc' : hw'.cpuFaults = false := hc
+  have hstarted : u.ref.started 0 = true := by
+    rw [hu.1.1 0]
+    rfl
+  have hqlab : ∀ q, (M0.decl p0).qlabel q = 0 := p0_declAt.2.1
+  have hOutside : OutsideStep (M0.decl p0) hw' hw'.confined hw'.faults hw'.crashes u.ref
+      (.recv 0 m) :=
+    ⟨hstarted, by rw [hqlab]; exact hl, hp⟩
+  have hstepC := CStep.env (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
+    (Or.inr (Or.inr ⟨0, m, rfl⟩)) hOutside
+  refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, rfl, ?_⟩
+  · have hun : CEv.untimed (.env (.recv 0 m)) = .env (.recv 0 m) := rfl
+    have hro : readsOthers (M0.code p0) u (.env (.recv 0 m)) = false := rfl
+    simp only [Option.map_some, hun, hro, recvLabel]
+    rfl
+  · exact (cstep_p0_class hf' hc' hu hstepC).1
+
+/-- A receive step in the ideal construction has its constructor successor. -/
+theorem recv_step_form {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
+    {u : CSys} (hu : P0Inv u) {m : Msg} {v : CSys}
+    (hstep : (impl M0 p0 h).step u (some (recvLabel m)) v) :
+    v = ⟨Step.apply u.ref (.recv 0 m), u.ctl, u.uarch, u.timeline⟩ := by
+  obtain ⟨e', w, hcstep, hl⟩ := hstep
+  set hw' : Hw := { h with isolated := fun _ => false, wall := w } with hw'def
+  have hf' : hw'.faults = false := hf
+  have hc' : hw'.cpuFaults = false := hc
+  cases hcstep with
+  | env hfin hout =>
+      rcases outsideStep_p0_class hf' hu.1 hout with (⟨c, m', rfl, hc0, -, -⟩ | rfl | ⟨x, rfl⟩)
+      · subst hc0
+        have hun : CEv.untimed (.env (.recv 0 m')) = .env (.recv 0 m') := rfl
+        have hro : readsOthers (M0.code p0) u (.env (.recv 0 m')) = false := rfl
+        have h2 : (some (recvLabel m) : Option (CEv × Bool)) =
+            some (.env (.recv 0 m'), false) :=
+          hl.trans (congrArg some (Prod.ext hun hro))
+        simp only [recvLabel, Option.some.injEq, Prod.mk.injEq, CEv.env.injEq, Step.recv.injEq] at h2
+        obtain ⟨⟨-, rfl⟩, -⟩ := h2
+        rfl
+      · have hun : CEv.untimed (.env .crash) = .env .crash := rfl
+        simp only [Option.map_some, hun] at hl
+        have hfst := congrArg Prod.fst (Option.some.inj hl)
+        simp only [recvLabel] at hfst
+        cases hfst
+      · have hun : CEv.untimed (.env (.writeBack x)) = .env (.writeBack x) := rfl
+        simp only [Option.map_some, hun] at hl
+        have hfst := congrArg Prod.fst (Option.some.inj hl)
+        simp only [recvLabel] at hfst
+        cases hfst
+  | act hfin hout hstarted hended hinstr hexec =>
+      simp only [Option.map_some, CEv.untimed] at hl
+      have hfst := congrArg Prod.fst (Option.some.inj hl)
+      simp only [recvLabel] at hfst
+      cases hfst
+  | spec hfin hout hstarted hended hpcEq hwin htrans =>
+      simp only [Option.map_some, CEv.untimed] at hl
+      have hfst := congrArg Prod.fst (Option.some.inj hl)
+      simp only [recvLabel] at hfst
+      cases hfst
+  | noise hfin htouches =>
+      simp only [Option.map_some, CEv.untimed] at hl
+      have hfst := congrArg Prod.fst (Option.some.inj hl)
+      simp only [recvLabel] at hfst
+      cases hfst
+  | glitch hfin hcpu hout hstarted hended =>
+      rw [hc'] at hcpu
+      cases hcpu
 
 end Gabbro.Core.Goal

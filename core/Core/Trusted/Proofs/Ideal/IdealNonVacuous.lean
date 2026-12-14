@@ -103,7 +103,7 @@ theorem race_actor (l : Option RaceLabel) : raceActor l = some 0 ∨ raceActor l
 theorem race_pred {s l c}
     (h : race.actor s l = some c ∧ race.error l = false ∨
       race.actor s l = none ∧ (race.error l = true ∨ race.probe l = some c ∨ race.peek l = true ∨
-        race.mid s l = some c)) :
+        race.midCan s l c = true)) :
     raceActor l = some c :=
   h.elim (·.1) (fun h => h.2.elim (fun e => Bool.noConfusion e)
     (fun e => e.elim (fun e => by cases e) (fun e => e.elim (fun e => by cases e) (fun e => by cases e))))
