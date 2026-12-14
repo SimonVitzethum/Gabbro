@@ -75,6 +75,14 @@ structure PBigInv (u : CSys) : Prop where
     (82 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 88 → CapLive u.ref ((u.ctl 0).cap 4) .data 0) ∧
     (10 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 14 → CapLive u.ref ((u.ctl 0).cap 2) .nonce 0) ∧
     (11 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 15 → CapLive u.ref ((u.ctl 0).cap 3) .data 0)
+  capDistinct : ((10 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 13 →
+      ((u.ctl 0).cap 1).loc ≠ ((u.ctl 0).cap 2).loc) ∧
+    (11 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 13 →
+      ((u.ctl 0).cap 1).loc ≠ ((u.ctl 0).cap 3).loc) ∧
+    (11 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 14 →
+      ((u.ctl 0).cap 2).loc ≠ ((u.ctl 0).cap 3).loc) ∧
+    (82 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 87 →
+      ((u.ctl 0).cap 1).loc ≠ ((u.ctl 0).cap 4).loc))
   content : ((u.ctl 0).pc = 86 → u.ref.word ((u.ctl 0).cap 1).loc = 7 ∧
       u.ref.word ((u.ctl 0).cap 4).loc = 7) ∧
     ((u.ctl 0).pc = 11 → u.ref.word ((u.ctl 0).cap 2).loc = 0)
@@ -173,7 +181,7 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
   have hpc3 : ((codeInit (elaborateText p_big) (domainsOfText p_big) none).ctl 0).pc = 3 :=
     hpcAll 0
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c
     rfl
   · intro c
@@ -249,6 +257,19 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
     · intro h
       rw [hpc3] at h
       exact absurd h (by omega)
+    · intro h
+      rw [hpc3] at h
+      exact absurd h (by omega)
+    · intro h
+      rw [hpc3] at h
+      exact absurd h (by omega)
+    · intro h
+      rw [hpc3] at h
+      exact absurd h (by omega)
+    · intro h
+      rw [hpc3] at h
+      exact absurd h (by omega)
+  · refine ⟨?_, ?_, ?_, ?_⟩
     · intro h
       rw [hpc3] at h
       exact absurd h (by omega)
