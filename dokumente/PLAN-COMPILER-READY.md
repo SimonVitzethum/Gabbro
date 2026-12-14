@@ -354,6 +354,7 @@ of a clause, and none lets a number become authority.
 | X3 | (moved: interrupts beyond `KernPlan` are L7, required for the kernel) | — |
 | X4 | counting `bild_ok_u` for instruction bounds per form | blocked by AGENTS.md (no timing projects) for Stage-0 images; for timed blocks on GIR it is part of L18 |
 | X5 | `bedingt` → `endet` through a user measure | language decision |
+| X6 | **`restart` as a program step.** A program may return on purpose to its durable state (crash-only design) by a construct with its own model rule, a step of the program, never the hardware crash: a crash stays an outside step allowed only by a hardware or host row (`Hw.crashes`), and no program form, failed check or adversary causes one; on rows without crashes every leg keeps seeing no crash | language decision; language changes are paused |
 
 ---
 
