@@ -97,16 +97,19 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     intro k he
     obtain ⟨e, s', hstepk, heth⟩ := he
     cases hstepk with
-    | exec hk _ _ _ _ _ _ _ _ => have hkk := hk0_of hk
+    | exec hk _ _ _ _ _ _ _ _ =>
+        have hkk := hk0_of hk
         rw [← Option.some.inj heth]
         exact hkk
     | drain hk _ =>
         change (none : Option Nat) = some k at heth
         cases heth
-    | call hk _ _ _ _ _ _ _ _ _ => have hkk := hk0_of hk
+    | call hk _ _ _ _ _ _ _ _ _ =>
+        have hkk := hk0_of hk
         rw [← Option.some.inj heth]
         exact hkk
-    | flush hk _ _ _ _ => have hkk := hk0_of hk
+    | flush hk _ _ _ _ =>
+        have hkk := hk0_of hk
         rw [← Option.some.inj heth]
         exact hkk
     | evict =>
@@ -118,10 +121,12 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     | fault _ _ =>
         change (none : Option Nat) = some k at heth
         cases heth
-    | glitch _ _ hk _ _ => have hkk := hk0_of hk
+    | glitch _ _ hk _ _ =>
+        have hkk := hk0_of hk
         rw [← Option.some.inj heth]
         exact hkk
-    | spec hk _ _ _ => have hkk := hk0_of hk
+    | spec hk _ _ _ =>
+        have hkk := hk0_of hk
         rw [← Option.some.inj heth]
         exact hkk
     | outside _ =>
@@ -133,22 +138,26 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     | sampled _ _ _ _ =>
         change (none : Option Nat) = some k at heth
         cases heth
-    | trap hk _ _ _ _ => have hkk := hk0_of hk
+    | trap hk _ _ _ _ =>
+        have hkk := hk0_of hk
         rw [← Option.some.inj heth]
         exact hkk
     | flushDone _ =>
         change (none : Option Nat) = some k at heth
         cases heth
-    | wait hk _ _ _ _ => have hkk := hk0_of hk
+    | wait hk _ _ _ _ =>
+        have hkk := hk0_of hk
         rw [← Option.some.inj heth]
         exact hkk
-    | splitTrap hk _ _ _ _ _ _ => have hkk := hk0_of hk
+    | splitTrap hk _ _ _ _ _ _ =>
+        have hkk := hk0_of hk
         rw [← Option.some.inj heth]
         exact hkk
     | outsideOffer _ _ _ _ =>
         change (none : Option Nat) = some k at heth
         cases heth
-    | udTrap hk _ _ _ => have hkk := hk0_of hk
+    | udTrap hk _ _ _ =>
+        have hkk := hk0_of hk
         rw [← Option.some.inj heth]
         exact hkk
   have hFair : S.Fair (M.simage (rText [])) S.genericOs hw st lb := by
