@@ -28,7 +28,7 @@ theorem act_send_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
     (v.ctl 0).pc = 1 := by
   obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2 0 0
   have haj := ctl_atJoin_fields hctl0 (M0.code p0)
-  obtain ⟨r, d', cell', w', hs', heq⟩ : ∃ r d' cell' w',
+  obtain ⟨r, d', cell', w', hs', heq⟩ : ∃ (r : Option Step) (d' cell' w' : Nat),
       CStep (M0.code p0) (M0.decl p0) h u (some (.act 0 r true d' cell' w')) v ∧
         (some (.act 0 r true d' cell' w')) =
           some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w) :=
@@ -53,7 +53,8 @@ def DropStep (r : Step) : Prop :=
 /-- A reference step a replay keeps: the same step, or a tick of the same context (its
     duration is the new choice's). -/
 def KeepStep (r r' : Step) : Prop :=
-  r = r' ∨ ∃ c d d', r = .tick c d ∧ r' = .tick c d'
+  r = r' ∨ (∃ c d d', r = .tick c d ∧ r' = .tick c d') ∨
+    ∃ c x y x' y', r = .touch c x y ∧ r' = .touch c x' y'
 
 /-- The steps of a replayed run correspond to the steps of the original: dropped steps are
     gone, kept steps are kept (ticks up to duration). -/
@@ -91,8 +92,14 @@ theorem readRun_append_allowed {σ : State} {acc : List Ev} {rs : List Step}
     have hr : AllowedStep r := hallow r List.mem_cons_self
     have htail : ∀ st ∈ rs, AllowedStep st :=
       fun st hst => hallow st (List.mem_cons_of_mem _ hst)
-    simp only [AB.readRun, List.nil_append]
-    rw [ih htail, ih htail, readStep_eq_of_allowed hr σ σ acc [], List.append_assoc]
+    calc AB.readRun σ acc (r :: rs) =
+          AB.readRun (r.apply σ) (acc ++ [AB.readStep σ acc r]) rs := rfl
+      _ = (acc ++ [AB.readStep σ acc r]) ++ AB.readRun (r.apply σ) [] rs := ih htail
+      _ = acc ++ ([AB.readStep σ [] r] ++ AB.readRun (r.apply σ) [] rs) := by
+          rw [readStep_eq_of_allowed hr σ σ acc [], List.append_assoc]
+      _ = acc ++ AB.readRun σ [] (r :: rs) := by
+          simp only [AB.readRun, List.nil_append]
+          rw [ih htail]
 
 /-- The surviving events of two concatenated lists concatenate. -/
 theorem threadSurvEvs_append {l1 l2 : List Ev} {c : Ctx} :
@@ -113,6 +120,12 @@ theorem threadSurv_readStep_tick {c0 d d' : Nat} {σ σ' : State} {evs evs' : Li
       Bool.false_eq_true, false_and, ↓reduceIte, List.filterMap_cons, List.filterMap_nil,
       Option.toList_none, List.nil_append]
 
+/-- Reading a touch survives nowhere, whatever its cell and state. -/
+theorem threadSurv_readStep_touch {c0 x y : Nat} {σ : State} {evs : List Ev} {c : Ctx} :
+    threadSurvEvs [AB.readStep σ evs (.touch c0 x y)] c = [] := by
+  simp only [threadSurvEvs, threadSurvEv, AB.readStep, Ev.timing, Bool.true_eq_false, and_false,
+    ↓reduceIte, List.filterMap_cons, List.filterMap_nil, Option.toList_none, List.nil_append]
+
 /-- Reading a dropped step survives nowhere. -/
 theorem threadSurv_readStep_drop {r : Step} (hr : DropStep r)
     {σ : State} {evs : List Ev} {c : Ctx} :
@@ -123,7 +136,8 @@ theorem threadSurv_readStep_drop {r : Step} (hr : DropStep r)
     by_cases htim : e.timing = true
     · simp only [threadSurvEv, htim, Bool.true_eq_false, and_false, ↓reduceIte, ite_false]
     · have hof : e.ofHw = true := hbad.resolve_left htim
-      simp only [threadSurvEv, hof, Bool.true_eq_false, false_and, ↓reduceIte, ite_false]
+      simp only [threadSurvEv, hof, Bool.true_eq_false, false_and, and_false, ↓reduceIte,
+        ite_false]
   rcases hr with ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
   · simp only [threadSurvEvs,
       hnone (AB.readStep σ evs (.spec 0 pc n cell w sc ds)) (Or.inl rfl),
@@ -171,9 +185,10 @@ theorem threadSurv_corr {rs rs' : List Step} (hcorr : CorrSteps rs rs') :
       exact readRun_append_allowed htail'
     have hsurvHead : threadSurvEvs [AB.readStep σ [] r] c =
         threadSurvEvs [AB.readStep σ' [] r'] c := by
-      rcases hk with rfl | ⟨c0, d, d', rfl, rfl⟩
+      rcases hk with rfl | ⟨c0, d, d', rfl, rfl⟩ | ⟨c0, x, y, x', y', rfl, rfl⟩
       · rw [readStep_eq_of_allowed hhead σ σ' [] []]
       · exact threadSurv_readStep_tick
+      · rw [threadSurv_readStep_touch, threadSurv_readStep_touch]
     rw [h1, h1', threadSurvEvs_append, threadSurvEvs_append, hsurvHead,
       ih (r.apply σ) (r'.apply σ') c htail htail']
 
@@ -219,8 +234,9 @@ theorem replay_p0 {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       rw [hseg, hseg']
       apply CorrSteps.append _ hcorr
       simp only [CEv.emit, Option.toList_some]
-      exact CorrSteps.keep rfl (CorrSteps.keep (Or.inr ⟨0, d, d', rfl, rfl⟩)
-        (CorrSteps.keep rfl CorrSteps.nil))
+      exact CorrSteps.keep (Or.inl rfl)
+        (CorrSteps.keep (Or.inr (Or.inl ⟨0, d, d', rfl, rfl⟩))
+          (CorrSteps.keep (Or.inr (Or.inr ⟨0, cell, w, cell', w', rfl, rfl⟩)) CorrSteps.nil))
     · have hpcval : (v0.ctl 0).pc = 0 := act_jump_pc_p0 hf hc hu hstep
       have hpc'1 : (u'.ctl 0).pc = 1 := by
         rw [← hpcEq]
@@ -236,7 +252,8 @@ theorem replay_p0 {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       rw [hseg, hseg']
       apply CorrSteps.append _ hcorr
       simp only [CEv.emit, Option.toList_none, List.nil_append]
-      exact CorrSteps.keep (Or.inr ⟨0, d, d', rfl, rfl⟩) (CorrSteps.keep rfl CorrSteps.nil)
+      exact CorrSteps.keep (Or.inr (Or.inl ⟨0, d, d', rfl, rfl⟩))
+        (CorrSteps.keep (Or.inr (Or.inr ⟨0, cell, w, cell', w', rfl, rfl⟩)) CorrSteps.nil)
     · have hout' : OutsideStep (M0.decl p0) h' h'.confined h'.faults h'.crashes u'.ref
           (.recv 0 m) :=
         ⟨p0_started_zero hu', by rw [hlab]; exact (p0_declAt.2.1 m.qid).symm, hpay⟩
@@ -258,7 +275,7 @@ theorem replay_p0 {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       rw [hseg, hseg']
       apply CorrSteps.append _ hcorr
       simp only [CEv.emit]
-      exact CorrSteps.keep rfl CorrSteps.nil
+      exact CorrSteps.keep (Or.inl rfl) CorrSteps.nil
     · have hcrashh : h.crashes = true := by
         cases hstep with
         | env _ hout => exact hout
@@ -285,7 +302,7 @@ theorem replay_p0 {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       rw [hseg, hseg']
       apply CorrSteps.append _ hcorr
       simp only [CEv.emit]
-      exact CorrSteps.keep rfl CorrSteps.nil
+      exact CorrSteps.keep (Or.inl rfl) CorrSteps.nil
     · have hpcEq1 : (v0.ctl 0).pc = (u'.ctl 0).pc := by
         have hp1 := pc_preserved_p0 hf hc hu hstep (fun _ _ _ _ _ heq => by cases heq)
           (fun heq => by cases heq)
@@ -293,9 +310,8 @@ theorem replay_p0 {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       obtain ⟨es'', v', hr', hinv', hpcEq', hcorr⟩ := ih hinvv hu' hpcEq1
       refine ⟨es'', v', hr', hinv', hpcEq', ?_⟩
       rw [hseg]
-      apply CorrSteps.append _ hcorr
       simp only [CEv.emit]
-      exact CorrSteps.drop (Or.inr (Or.inr ⟨l, rfl⟩)) CorrSteps.nil
+      exact CorrSteps.append (CorrSteps.drop (Or.inr (Or.inr ⟨l, rfl⟩)) CorrSteps.nil) hcorr
     · have hpcEq1 : (v0.ctl 0).pc = (u'.ctl 0).pc := by
         have hp1 := pc_preserved_p0 hf hc hu hstep (fun _ _ _ _ _ heq => by cases heq)
           (fun heq => by cases heq)
@@ -303,9 +319,9 @@ theorem replay_p0 {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       obtain ⟨es'', v', hr', hinv', hpcEq', hcorr⟩ := ih hinvv hu' hpcEq1
       refine ⟨es'', v', hr', hinv', hpcEq', ?_⟩
       rw [hseg]
-      apply CorrSteps.append _ hcorr
       simp only [CEv.emit]
-      exact CorrSteps.drop (Or.inl ⟨pc, n, cell, w, sc, ds, rfl⟩) CorrSteps.nil
+      exact CorrSteps.append
+        (CorrSteps.drop (Or.inl ⟨pc, n, cell, w, sc, ds, rfl⟩) CorrSteps.nil) hcorr
     · have hpcEq1 : (v0.ctl 0).pc = (u'.ctl 0).pc := by
         have hp1 := pc_preserved_p0 hf hc hu hstep (fun _ _ _ _ _ heq => by cases heq)
           (fun heq => by cases heq)
@@ -313,9 +329,9 @@ theorem replay_p0 {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       obtain ⟨es'', v', hr', hinv', hpcEq', hcorr⟩ := ih hinvv hu' hpcEq1
       refine ⟨es'', v', hr', hinv', hpcEq', ?_⟩
       rw [hseg]
-      apply CorrSteps.append _ hcorr
       simp only [CEv.emit]
-      exact CorrSteps.drop (Or.inr (Or.inl ⟨cell, w, rfl⟩)) CorrSteps.nil
+      exact CorrSteps.append
+        (CorrSteps.drop (Or.inr (Or.inl ⟨cell, w, rfl⟩)) CorrSteps.nil) hcorr
 
 /-- Portability over A for `p0`: every run of A under a hardware choice satisfying the rows
     of `p0` replays under every other such choice agreeing on crashes (and on the remaining
