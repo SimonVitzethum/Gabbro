@@ -193,7 +193,7 @@ theorem pm_spec2_class {h : Hw} {u : CSys} (hu : PmInv u) {pc n w ds : Nat} {sc 
   obtain ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩ := hu
   have hu' : PmInv u := ⟨href, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩
   have hc02 : (2 : Ctx) = 0 ∨ (2 : Ctx) = 2 := Or.inr rfl
-  refine ⟨⟨pmRefInv_spec href 2 pc (h.timingCell (u.ref.dom 2)) w sc ds, hpcDisj,
+  refine ⟨⟨pmRefInv_spec href 2 pc n (h.timingCell (u.ref.dom 2)) w sc ds, hpcDisj,
     hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩, ?_, ?_⟩
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨2, pc, n, h.timingCell (u.ref.dom 2), w, sc, ds, rfl,
