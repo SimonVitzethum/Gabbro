@@ -38,13 +38,15 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       allocBasis_exists (pw := h.pageWords) hSuppN
         (fun b cell hb hst => hSuppLive b cell hb hst)
         (fun p hp => by have h512 := hSuppSz p hp; omega)
-        (by calc (2 * hSuppL.length + 2) * 512 ≤ (2 * 8 + 2) * 512 := by
-              exact Nat.mul_le_mul (by omega) (le_refl 512)
-            _ = 18 * 512 := rfl
-            _ ≤ 32 * 512 := by
-              exact Nat.mul_le_mul (by omega) (le_refl 512)
-            _ = 2 ^ 14 := rfl
-            _ ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)) hu.durRegion
+        (by
+          have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 18 * 512 :=
+            Nat.mul_le_mul (by omega) (le_refl 512)
+          have hle2 : (18 : Nat) * 512 ≤ 32 * 512 :=
+            Nat.mul_le_mul (by omega) (le_refl 512)
+          have hle3 : (32 : Nat) * 512 ≤ 2 ^ 64 := by
+            rw [show (32 : Nat) * 512 = 2 ^ 14 from rfl]
+            exact Nat.pow_le_pow_right (by omega) (by omega)
+          exact le_trans hle1 (le_trans hle2 hle3)) hu.durRegion
     rcases hfail with h0 | hnone
     · exact absurd h0 (by omega)
     · exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
@@ -338,13 +340,15 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       allocBasis_exists (pw := h.pageWords) hSuppN
         (fun b cell hb hst => hSuppLive b cell hb hst)
         (fun p hp => by have h512 := hSuppSz p hp; omega)
-        (by calc (2 * hSuppL.length + 2) * 512 ≤ (2 * 8 + 2) * 512 := by
-              exact Nat.mul_le_mul (by omega) (le_refl 512)
-            _ = 18 * 512 := rfl
-            _ ≤ 32 * 512 := by
-              exact Nat.mul_le_mul (by omega) (le_refl 512)
-            _ = 2 ^ 14 := rfl
-            _ ≤ 2 ^ 64 := Nat.pow_le_pow_right (by omega) (by omega)) hu.durRegion
+        (by
+          have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 18 * 512 :=
+            Nat.mul_le_mul (by omega) (le_refl 512)
+          have hle2 : (18 : Nat) * 512 ≤ 32 * 512 :=
+            Nat.mul_le_mul (by omega) (le_refl 512)
+          have hle3 : (32 : Nat) * 512 ≤ 2 ^ 64 := by
+            rw [show (32 : Nat) * 512 = 2 ^ 14 from rfl]
+            exact Nat.pow_le_pow_right (by omega) (by omega)
+          exact le_trans hle1 (le_trans hle2 hle3)) hu.durRegion
     rcases hfail with h0 | hnone
     · exact absurd h0 (by omega)
     · exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
