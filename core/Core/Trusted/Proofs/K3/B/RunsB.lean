@@ -107,7 +107,7 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
         cases hs with
         | jump k =>
           exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl',
-            Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))⟩ q hq
+            Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rins, rfl, rfl⟩)))⟩ q hq
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
@@ -136,18 +136,13 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
         cases hem with
         | send q0 p0 lb ch rel auth ai hA =>
           have hai : ai = none := hA
-          have hsucc : BInv { (t.atJoin (M0.code p0).joinAt).next with
-              owed := some ⟨.send 0 0 0 0 false none, t.view (.send 0 0 0 0 false none),
-                t.touchOf (t.atJoin (M0.code p0).joinAt).next (.send 0 0 0 0 false none),
-                hw.timingCell dm, w, false⟩ } :=
-            ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl',
-              Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpc1⟩)⟩
           simp only [List.mem_cons] at hq
           rcases hq with rfl | hq
           · simp only [AllowedBEv, hreg0, hlab0, hrel0, hctlLab, hai, Bool.false_and,
               ↓reduceIte, joinLabel, Nat.or_zero]
             exact Or.inl rfl
-          · exact ih hsucc q hq
+          · exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl',
+              Or.inr (Or.inl ⟨_, rfl, rins, rfl, hpc1⟩)⟩ q hq
       · rw [rins] at hem
         cases hem
     · rw [h0] at hown
@@ -165,29 +160,29 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
       ⟨p0, h0, hins, -, hpc⟩ | ⟨p0, h0, -, htk0, -⟩
     · rw [h0] at hown
       cases hown
-    · have hpp : po = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
-      have hsucc : BInv { t with owed := some { p with ticked := true } } :=
+      have hsucc : BInv { t with owed := some { p0 with ticked := true } } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inr (Or.inr (Or.inl ⟨_, rfl, hins, rfl, hpc⟩))⟩
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
-      · exact Or.inr (Or.inl ⟨hw.dur p.ins p.w p.view, rfl⟩)
+      · exact Or.inr (Or.inl ⟨hw.dur p0.ins p0.w p0.view, rfl⟩)
       · exact ih hsucc q hq
-    · have hpp : po = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
-    · have hpp : po = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
-      have hsucc : BInv { t with owed := some { p with ticked := true } } :=
+      have hsucc : BInv { t with owed := some { p0 with ticked := true } } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))⟩
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
-      · exact Or.inr (Or.inl ⟨hw.dur p.ins p.w p.view, rfl⟩)
+      · exact Or.inr (Or.inl ⟨hw.dur p0.ins p0.w p0.view, rfl⟩)
       · exact ih hsucc q hq
-    · have hpp : po = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
@@ -198,7 +193,7 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
       ⟨p0, h0, -, htk0, -⟩ | ⟨p0, h0, -, -, hpc⟩
     · rw [h0] at hown
       cases hown
-    · have hpp : po = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
@@ -210,7 +205,7 @@ theorem thread_p0_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false) {c
       · exact Or.inr (Or.inr (Or.inl ⟨p.cell,
           hw.touch (x.uarchAt i p.cell) p.ins p.touch, rfl⟩))
       · exact ih hsucc q hq
-    · have hpp : po = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : p0 = p := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
@@ -282,7 +277,7 @@ theorem b_class {h : Hw} (hrows : M0.rowsHold p0 h) {x : Execution}
     obtain ⟨evs, hevOf, hcInfo⟩ := hctxs c₀
     have hmem : (s, .spawn c₀ c' d) ∈ evs :=
       hevOf.1 s (.spawn c₀ c' d) hs (Or.inl ⟨rfl, rfl⟩)
-    have hform := thread_p0_class hcpu (bInv_init c₀) (hcInfo.1 (hout c₀)).1
+    have hform := thread_p0_class hcpu (hcInfo.1 (hout c₀)).1 (bInv_init c₀)
       (s, .spawn c₀ c' d) hmem
     rcases hform with hh | ⟨dd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
       ⟨pc, n, cell, w, sc, ds, hh, -⟩ <;> cases hh
@@ -299,7 +294,7 @@ theorem b_class {h : Hw} (hrows : M0.rowsHold p0 h) {x : Execution}
       | true => exact absurd h2 hof
     obtain ⟨evs, hevOf, hcInfo⟩ := hctxs e.ctx
     have hmem : (i, e) ∈ evs := hevOf.1 i e hi (Or.inl ⟨rfl, hofF⟩)
-    have hform := thread_p0_class hcpu (bInv_init e.ctx) (hcInfo.1 (hout e.ctx)).1
+    have hform := thread_p0_class hcpu (hcInfo.1 (hout e.ctx)).1 (bInv_init e.ctx)
       (i, e) hmem
     by_cases hc0 : e.ctx = 0
     · rcases hform with hh | ⟨dd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
@@ -319,7 +314,7 @@ theorem b_class {h : Hw} (hrows : M0.rowsHold p0 h) {x : Execution}
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
       · rw [hh, hc0]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl,
-          hpc⟩))))))
+          hpc⟩)))))
     · by_cases hcr : e = .crash
       · rw [hcr]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
