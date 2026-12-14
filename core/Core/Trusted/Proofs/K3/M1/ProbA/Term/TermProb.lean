@@ -287,7 +287,7 @@ theorem term_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         · have hpc1 : (u1.ctl 0).pc = 10 := by
             rw [hu1def, actChoice_succ_pc hi]
             simp only [execCtlOf, hregA, h0, ↓reduceIte, Ctl.branched, hpcA, hpc]
-          have h6 : 6 * ((u.ctl 0).reg 3) ≤ 58 :=
+          have h6 : 6 * ((u.ctl 0).reg 3) ≤ 57 :=
             le_trans (Nat.mul_le_mul le_rfl h3le) (by omega)
           have heq : 58 - 6 * ((u.ctl 0).reg 3) = (57 - 6 * ((u.ctl 0).reg 3)) + 1 := by
             rw [Nat.add_comm (57 - 6 * ((u.ctl 0).reg 3)) 1, ← Nat.add_sub_assoc h6 1]
