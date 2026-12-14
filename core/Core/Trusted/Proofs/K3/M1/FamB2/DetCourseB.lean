@@ -101,7 +101,9 @@ theorem startOf_eq {x : Execution} {evs : List (Nat × Ev)}
       have hmem : (k, Ev.crash) ∈ evs :=
         hevOf.1 k .crash hkev (Or.inr rfl)
       refine ⟨(k, Ev.crash), ?_, rfl⟩
-      refine ⟨hmem, ?_, hwf.hbForward k i hkhb⟩
+      refine ⟨hmem, ?_⟩
+      simp only [decide_eq_true_eq]
+      refine ⟨?_, hwf.hbForward k i hkhb⟩
       rw [ctorIdx_eq_crash]
     · rintro ⟨q, hq, rfl⟩
       obtain ⟨hqev, hqpred⟩ := hq
@@ -167,7 +169,7 @@ theorem courseIn_eq_courseSeg {M : CodeModel} {p : String} {head lbl ch : Nat}
         refine ⟨hmem, ?_⟩
         simp only [decide_eq_true_eq]
         refine ⟨?_, ?_⟩
-        · simp only [ctorIdx_eq_crash]
+        · simp only [Prod.snd, ctorIdx_eq_crash]
           intro hcr
           rcases hform i e hev with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m2, rfl, -, -⟩ |
             rfl | ⟨pc, n0, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
@@ -187,13 +189,13 @@ theorem courseIn_eq_courseSeg {M : CodeModel} {p : String} {head lbl ch : Nat}
         ⟨pc, n0, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
       · simp only [courseEv_send, Option.map_some]
       · simp only [courseEv_tick, Option.map_some]
-      · simp only [Ev.timing] at htim
+      · simp only [Ev.timing, ↓reduceCtorEq] at htim
       · simp only [courseEv_recv, Option.map_some]
-      · simp only [Ev.ofHw] at hof
-      · simp only [Ev.timing] at htim
-      · simp only [Ev.ofHw] at hof
-      · simp only [Ev.ofHw] at hof
-      · simp only [Ev.ofHw] at hof
+      · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
+      · simp only [Ev.timing, ↓reduceCtorEq] at htim
+      · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
+      · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
+      · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
     · intro hi
       obtain ⟨q, hqseg, hqeq⟩ := List.mem_filterMap.mp hi
       obtain ⟨hqevs, hqcr, hqcnt⟩ := List.mem_filter.mp hqseg
@@ -354,10 +356,10 @@ theorem inputView_eq_blanksMap {M : CodeModel} {p : String} {head lbl ch : Nat}
     rw [hmem i, hinc i]
     constructor
     · intro h
-      exact ⟨h, Or.inl ((hinc i).mpr h)⟩
+      exact ⟨h, Or.inl h⟩
     · rintro ⟨h, (h2 | h2)⟩
       · exact h
-      · exact (hinc i).mpr h
+      · exact h
   · apply List.ext_getElem?
     intro k
     by_cases hk : k < is.length
