@@ -26,11 +26,8 @@ theorem pSessA_sessionIf : ∀ ch, (Decl.ofText p_sessA).session ch =
     exact pSessA_decl
   · simp only [hch, ↓reduceIte]
     have hdl : declLines p_sessA = pSessAD := pSessA_text.1
-    simp only [Decl.ofText, hdl, pSessAD, List.find?_cons, List.find?_nil]
-    have hne : ¬ ((0 : Nat) == ch) = true := by
-      simp only [beq_iff_eq]
-      omega
-    simp only [hne, ↓reduceIte]
+    simp only [Decl.ofText, hdl, pSessAD, List.foldl_cons, List.foldl_nil]
+    simp only [show ¬ ((0 : Nat) = ch) by omega, ↓reduceIte]
 
 /-- The session declaration of `p_sessB` at every channel. -/
 theorem pSessB_sessionIf : ∀ ch, (Decl.ofText p_sessB).session ch =
@@ -42,11 +39,8 @@ theorem pSessB_sessionIf : ∀ ch, (Decl.ofText p_sessB).session ch =
     exact pSessB_decl
   · simp only [hch, ↓reduceIte]
     have hdl : declLines p_sessB = pSessBD := pSessB_text.1
-    simp only [Decl.ofText, hdl, pSessBD, List.find?_cons, List.find?_nil]
-    have hne : ¬ ((0 : Nat) == ch) = true := by
-      simp only [beq_iff_eq]
-      omega
-    simp only [hne, ↓reduceIte]
+    simp only [Decl.ofText, hdl, pSessBD, List.foldl_cons, List.foldl_nil]
+    simp only [show ¬ ((0 : Nat) = ch) by omega, ↓reduceIte]
 
 /-- The declarations of `p_sessA`: every field at its default. -/
 theorem pSessA_declSess : (∀ c, (Decl.ofText p_sessA).outside c = false) ∧
