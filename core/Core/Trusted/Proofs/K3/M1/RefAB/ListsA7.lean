@@ -59,7 +59,7 @@ theorem r11_decls : DeclsWellFormed r11 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.budget.injEq] <;>
-      first | omega | exact Iff.rfl)
+      first | omega | exact Iff.rfl | (have h22 := pow64_ge_22; omega))
 
 theorem r11_wellFormed : WellFormedText r11 := by
   refine wellFormedText_printTextOf r11_declPrintable r11_textOk r11_ne r11_decls ?_ ?_
@@ -302,18 +302,5 @@ theorem k3m1_nv228_j11 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ((M.start r11).after (List.take 0 (emitted CEv.emit _))).archElapsed 0 ≤ 1 := h0
   rw [hstate, harch] at h0'
   exact absurd h0' (show ¬ ((3 : Nat) - 0 ≤ 1) from by omega)
-
-theorem probeA7a (c n : Nat) (h : c = 0 ∧ n = 1) :
-    (0 : Nat) < 2 ^ 64 ∧ 1 < 2 ^ 64 := by omega
-
-theorem probeA7b (c n : Nat) (h : c = 0 ∧ n = 1) :
-    c < 2 ^ 64 ∧ n < 2 ^ 64 := by omega
-
-theorem probeA7c : ∀ c n, DeclLine.budget c n ∈ [DeclLine.budget 0 1] →
-    c < 2 ^ 64 ∧ n < 2 ^ 64 := by
-  intro c n h
-  simp only [List.mem_singleton, DeclLine.budget.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
-  omega
 
 end Gabbro.Core.Goal.M1.RefAB
