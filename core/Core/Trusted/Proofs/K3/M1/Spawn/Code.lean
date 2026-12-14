@@ -37,9 +37,13 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
     fun i s hs => elaborateText_printTextOf_instr pSpawnJoin_textOk pSpawnJoin_ne hs
   by_cases h11 : 11 ≤ pc
   · have hnone : (elaborateText p_spawnjoin).instr pc = none := by
-      simp only [elaborateText, p_spawnjoin, placed_printTextOf pSpawnJoin_textOk pSpawnJoin_ne]
-      rw [List.getElem?_eq_none_iff.mpr (by simp only [pSpawnJoinD, pSpawnJoinS,
-        List.length_cons, List.length_nil]; omega)]
+      have hlen : (placed p_spawnjoin).length ≤ pc := by
+        simp only [p_spawnjoin, placed_printTextOf pSpawnJoin_textOk pSpawnJoin_ne,
+          List.length_map, List.length_range]
+        simp only [pSpawnJoinD, pSpawnJoinS, List.length_cons, List.length_nil]
+        omega
+      simp only [elaborateText]
+      rw [List.getElem?_eq_none_iff.mpr hlen]
       rfl
     rw [hnone]
     simp only [show pc ≠ 1 by omega, show pc ≠ 2 by omega, show pc ≠ 3 by omega,
@@ -50,33 +54,33 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
       have h := hbody 0 (.const (.num 0) 1) (by rfl)
       simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
       rw [h]
-      simp only [elaborateStmt, elaborateOperand, ↓reduceIte]
+      simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte]
     · by_cases h2 : pc = 2
       · subst h2
         have h := hbody 1 (.send (.num 0) (.num 0) 0 0 false none) (by rfl)
         simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
         rw [h]
-        simp only [elaborateStmt, elaborateOperand, ↓reduceIte, show ¬((2 : Nat) = 1) by omega]
+        simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte, show ¬((2 : Nat) = 1) by omega]
       · by_cases h3 : pc = 3
         · subst h3
           have h := hbody 2 (.spawn (.num 0) 0) (by rfl)
           simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
           rw [h]
-          simp only [elaborateStmt, elaborateOperand, ↓reduceIte, show ¬((3 : Nat) = 1) by omega,
+          simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte, show ¬((3 : Nat) = 1) by omega,
             show ¬((3 : Nat) = 2) by omega]
         · by_cases h4 : pc = 4
           · subst h4
             have h := hbody 3 (.send (.num 0) (.num 0) 0 0 false none) (by rfl)
             simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
             rw [h]
-            simp only [elaborateStmt, elaborateOperand, ↓reduceIte, show ¬((4 : Nat) = 1) by omega,
+            simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte, show ¬((4 : Nat) = 1) by omega,
               show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega]
           · by_cases h5 : pc = 5
             · subst h5
               have h := hbody 4 (.join (.num 0)) (by rfl)
               simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
               rw [h]
-              simp only [elaborateStmt, elaborateOperand, ↓reduceIte,
+              simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte,
                 show ¬((5 : Nat) = 1) by omega, show ¬((5 : Nat) = 2) by omega,
                 show ¬((5 : Nat) = 3) by omega, show ¬((5 : Nat) = 4) by omega]
             · by_cases h6 : pc = 6
@@ -84,7 +88,7 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
                 have h := hbody 5 (.send (.num 0) (.num 0) 0 0 false none) (by rfl)
                 simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
                 rw [h]
-                simp only [elaborateStmt, elaborateOperand, ↓reduceIte,
+                simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte,
                   show ¬((6 : Nat) = 1) by omega, show ¬((6 : Nat) = 2) by omega,
                   show ¬((6 : Nat) = 3) by omega, show ¬((6 : Nat) = 4) by omega,
                   show ¬((6 : Nat) = 5) by omega]
@@ -93,7 +97,7 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
                   have h := hbody 6 (.jump 9) (by rfl)
                   simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
                   rw [h]
-                  simp only [elaborateStmt, elaborateOperand, ↓reduceIte,
+                  simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte,
                     show ¬((7 : Nat) = 1) by omega, show ¬((7 : Nat) = 2) by omega,
                     show ¬((7 : Nat) = 3) by omega, show ¬((7 : Nat) = 4) by omega,
                     show ¬((7 : Nat) = 5) by omega, show ¬((7 : Nat) = 6) by omega]
@@ -102,7 +106,7 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
                     have h := hbody 7 .stop (by rfl)
                     simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
                     rw [h]
-                    simp only [elaborateStmt, elaborateOperand, ↓reduceIte,
+                    simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte,
                       show ¬((8 : Nat) = 1) by omega, show ¬((8 : Nat) = 2) by omega,
                       show ¬((8 : Nat) = 3) by omega, show ¬((8 : Nat) = 4) by omega,
                       show ¬((8 : Nat) = 5) by omega, show ¬((8 : Nat) = 6) by omega,
@@ -112,7 +116,7 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
                       have h := hbody 8 (.send (.num 0) (.num 0) 0 0 false none) (by rfl)
                       simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
                       rw [h]
-                      simp only [elaborateStmt, elaborateOperand, ↓reduceIte,
+                      simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte,
                         show ¬((9 : Nat) = 1) by omega, show ¬((9 : Nat) = 2) by omega,
                         show ¬((9 : Nat) = 3) by omega, show ¬((9 : Nat) = 4) by omega,
                         show ¬((9 : Nat) = 5) by omega, show ¬((9 : Nat) = 6) by omega,
@@ -122,7 +126,7 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
                         have h := hbody 9 (.jump 9) (by rfl)
                         simp only [pSpawnJoinD, List.length_cons, List.length_nil] at h
                         rw [h]
-                        simp only [elaborateStmt, elaborateOperand, ↓reduceIte,
+                        simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte,
                           show ¬((10 : Nat) = 1) by omega, show ¬((10 : Nat) = 2) by omega,
                           show ¬((10 : Nat) = 3) by omega, show ¬((10 : Nat) = 4) by omega,
                           show ¬((10 : Nat) = 5) by omega, show ¬((10 : Nat) = 6) by omega,
@@ -133,7 +137,7 @@ theorem pSpawnJoin_instr : ∀ pc, (elaborateText p_spawnjoin).instr pc =
                         have hhdr := elaborateText_printTextOf_instr_header pSpawnJoin_textOk
                           pSpawnJoin_ne (j := 0) (by simp only [pSpawnJoinD,
                             List.length_cons, List.length_nil]; omega)
-                        rw [hhdr]
+                        rw [show (elaborateText p_spawnjoin).instr 0 = none from hhdr]
                         simp only [show ¬((0 : Nat) = 1) by omega, show ¬((0 : Nat) = 2) by omega,
                           show ¬((0 : Nat) = 3) by omega, show ¬((0 : Nat) = 4) by omega,
                           show ¬((0 : Nat) = 5) by omega, show ¬((0 : Nat) = 6) by omega,
@@ -159,9 +163,13 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
     fun i s hs => elaborateText_printTextOf_instr pPreempt_textOk pPreempt_ne hs
   by_cases h9 : 9 ≤ pc
   · have hnone : (elaborateText p_preempt).instr pc = none := by
-      simp only [elaborateText, p_preempt, placed_printTextOf pPreempt_textOk pPreempt_ne]
-      rw [List.getElem?_eq_none_iff.mpr (by simp only [pPreemptD, pPreemptS, List.length_cons,
-        List.length_nil]; omega)]
+      have hlen : (placed p_preempt).length ≤ pc := by
+        simp only [p_preempt, placed_printTextOf pPreempt_textOk pPreempt_ne,
+          List.length_map, List.length_range]
+        simp only [pPreemptD, pPreemptS, List.length_cons, List.length_nil]
+        omega
+      simp only [elaborateText]
+      rw [List.getElem?_eq_none_iff.mpr hlen]
       rfl
     rw [hnone]
     simp only [show pc ≠ 1 by omega, show pc ≠ 2 by omega, show pc ≠ 3 by omega,
@@ -172,26 +180,26 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
       have h := hbody 0 (.const (.num 0) 2) (by rfl)
       simp only [pPreemptD, List.length_cons, List.length_nil] at h
       rw [h]
-      simp only [elaborateStmt, elaborateOperand, ↓reduceIte]
+      simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte]
     · by_cases h2 : pc = 2
       · subst h2
         have h := hbody 1 (.send (.num 0) (.num 0) 0 0 false none) (by rfl)
         simp only [pPreemptD, List.length_cons, List.length_nil] at h
         rw [h]
-        simp only [elaborateStmt, elaborateOperand, ↓reduceIte, show ¬((2 : Nat) = 1) by omega]
+        simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte, show ¬((2 : Nat) = 1) by omega]
       · by_cases h3 : pc = 3
         · subst h3
           have h := hbody 2 (.spawn (.num 0) 0) (by rfl)
           simp only [pPreemptD, List.length_cons, List.length_nil] at h
           rw [h]
-          simp only [elaborateStmt, elaborateOperand, ↓reduceIte, show ¬((3 : Nat) = 1) by omega,
+          simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte, show ¬((3 : Nat) = 1) by omega,
             show ¬((3 : Nat) = 2) by omega]
         · by_cases h4 : pc = 4
           · subst h4
             have h := hbody 3 (.preempt (.num 0)) (by rfl)
             simp only [pPreemptD, List.length_cons, List.length_nil] at h
             rw [h]
-            simp only [elaborateStmt, elaborateOperand, ↓reduceIte,
+            simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte,
               show ¬((4 : Nat) = 1) by omega, show ¬((4 : Nat) = 2) by omega,
               show ¬((4 : Nat) = 3) by omega]
           · by_cases h5 : pc = 5
@@ -199,7 +207,7 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
               have h := hbody 4 (.send (.num 0) (.num 0) 0 0 false none) (by rfl)
               simp only [pPreemptD, List.length_cons, List.length_nil] at h
               rw [h]
-              simp only [elaborateStmt, elaborateOperand, ↓reduceIte,
+              simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte,
                 show ¬((5 : Nat) = 1) by omega, show ¬((5 : Nat) = 2) by omega,
                 show ¬((5 : Nat) = 3) by omega, show ¬((5 : Nat) = 4) by omega]
             · by_cases h6 : pc = 6
@@ -207,7 +215,7 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
                 have h := hbody 5 .stop (by rfl)
                 simp only [pPreemptD, List.length_cons, List.length_nil] at h
                 rw [h]
-                simp only [elaborateStmt, elaborateOperand, ↓reduceIte,
+                simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte,
                   show ¬((6 : Nat) = 1) by omega, show ¬((6 : Nat) = 2) by omega,
                   show ¬((6 : Nat) = 3) by omega, show ¬((6 : Nat) = 4) by omega,
                   show ¬((6 : Nat) = 5) by omega]
@@ -216,7 +224,7 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
                   have h := hbody 6 (.send (.num 0) (.num 0) 0 0 false none) (by rfl)
                   simp only [pPreemptD, List.length_cons, List.length_nil] at h
                   rw [h]
-                  simp only [elaborateStmt, elaborateOperand, ↓reduceIte,
+                  simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte,
                     show ¬((7 : Nat) = 1) by omega, show ¬((7 : Nat) = 2) by omega,
                     show ¬((7 : Nat) = 3) by omega, show ¬((7 : Nat) = 4) by omega,
                     show ¬((7 : Nat) = 5) by omega, show ¬((7 : Nat) = 6) by omega]
@@ -225,7 +233,7 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
                     have h := hbody 7 (.jump 7) (by rfl)
                     simp only [pPreemptD, List.length_cons, List.length_nil] at h
                     rw [h]
-                    simp only [elaborateStmt, elaborateOperand, ↓reduceIte,
+                    simp only [elaborateStmt, elaborateOperand, Option.map_none, ↓reduceIte,
                       show ¬((8 : Nat) = 1) by omega, show ¬((8 : Nat) = 2) by omega,
                       show ¬((8 : Nat) = 3) by omega, show ¬((8 : Nat) = 4) by omega,
                       show ¬((8 : Nat) = 5) by omega, show ¬((8 : Nat) = 6) by omega,
@@ -233,9 +241,8 @@ theorem pPreempt_instr : ∀ pc, (elaborateText p_preempt).instr pc =
                   · have h0 : pc = 0 := by omega
                     subst h0
                     have hhdr := elaborateText_printTextOf_instr_header pPreempt_textOk
-                      pPreempt_ne (j := 0) (by simp only [pPreemptD, List.length_cons,
-                        List.length_nil]; omega)
-                    rw [hhdr]
+                      pPreempt_ne (j := 0) (by simp only [pPreemptD, List.length_cons, List.length_nil]; omega)
+                    rw [show (elaborateText p_preempt).instr 0 = none from hhdr]
                     simp only [show ¬((0 : Nat) = 1) by omega, show ¬((0 : Nat) = 2) by omega,
                       show ¬((0 : Nat) = 3) by omega, show ¬((0 : Nat) = 4) by omega,
                       show ¬((0 : Nat) = 5) by omega, show ¬((0 : Nat) = 6) by omega,
@@ -278,24 +285,20 @@ theorem pSpawnJoin_instr_cases : ∀ pc i, (elaborateText p_spawnjoin).instr pc 
             · by_cases h7 : pc = 7
               · subst h7
                 simp only [h1, h2, h3, h4, h5, h6, ↓reduceIte, Option.some.injEq] at hi
-                exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
-                  hi.symm⟩))))))
+                exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))
               · by_cases h8 : pc = 8
                 · subst h8
                   simp only [h1, h2, h3, h4, h5, h6, h7, ↓reduceIte, Option.some.injEq] at hi
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
-                    hi.symm⟩)))))))
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))))
                 · by_cases h9 : pc = 9
                   · subst h9
                     simp only [h1, h2, h3, h4, h5, h6, h7, h8, ↓reduceIte, Option.some.injEq] at hi
-                    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-                      (Or.inl ⟨rfl, hi.symm⟩))))))))
+                    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))))
                   · by_cases h10 : pc = 10
                     · subst h10
                       simp only [h1, h2, h3, h4, h5, h6, h7, h8, h9, ↓reduceIte,
                         Option.some.injEq] at hi
-                      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-                        (Or.inr ⟨rfl, hi.symm⟩))))))))
+                      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨rfl, hi.symm⟩)))))))))
                     · simp only [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ↓reduceIte] at hi
                       cases hi
 
@@ -326,22 +329,19 @@ theorem pPreempt_instr_cases : ∀ pc i, (elaborateText p_preempt).instr pc = so
         · by_cases h5 : pc = 5
           · subst h5
             simp only [h1, h2, h3, h4, ↓reduceIte, Option.some.injEq] at hi
-            exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))
+            exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))
           · by_cases h6 : pc = 6
             · subst h6
               simp only [h1, h2, h3, h4, h5, ↓reduceIte, Option.some.injEq] at hi
-              exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
-                hi.symm⟩))))))
+              exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))
             · by_cases h7 : pc = 7
               · subst h7
                 simp only [h1, h2, h3, h4, h5, h6, ↓reduceIte, Option.some.injEq] at hi
-                exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
-                  hi.symm⟩)))))))
+                exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))
               · by_cases h8 : pc = 8
                 · subst h8
                   simp only [h1, h2, h3, h4, h5, h6, h7, ↓reduceIte, Option.some.injEq] at hi
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-                    ⟨rfl, hi.symm⟩))))))))
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨rfl, hi.symm⟩)))))))
                 · simp only [h1, h2, h3, h4, h5, h6, h7, h8, ↓reduceIte] at hi
                   cases hi
 
@@ -354,10 +354,15 @@ theorem pSpawnJoin_entry_all : ∀ c, (elaborateText p_spawnjoin).entry c =
   · subst hc
     simp only [↓reduceIte]
     exact pSpawnJoin_entry
-  · have h := entry_printTextOf_default pSpawnJoin_declPrintable pSpawnJoin_textOk pSpawnJoin_ne c
-      (by simp only [pSpawnJoinD, hc]; rfl)
+  · have h := entry_printTextOf_default pSpawnJoin_declPrintable pSpawnJoin_textOk
+      pSpawnJoin_ne c (by
+        show List.find? (fun e : Ctx × Nat => e.1 == c) [(1, 8)] = none
+        have hbeq : ¬ ((1 : Ctx) == c) = true := by
+          simp only [beq_iff_eq]
+          exact fun h => hc h.symm
+        simp only [List.find?_cons, hbeq, ↓reduceIte, List.find?_nil])
     simp only [hc, ↓reduceIte]
-    rw [show p_spawnjoin = printTextOf pSpawnJoinD pSpawnJoinS from rfl] at h
+    show (elaborateText (printTextOf pSpawnJoinD pSpawnJoinS)).entry c = 1
     exact h
 
 /-- The entries of the elaborated `p_preempt`: context `2` at `7`, every other context at the
@@ -369,23 +374,26 @@ theorem pPreempt_entry_all : ∀ c, (elaborateText p_preempt).entry c =
   · subst hc
     simp only [↓reduceIte]
     exact pPreempt_entry
-  · have h := entry_printTextOf_default pPreempt_declPrintable pPreempt_textOk pPreempt_ne c
-      (by simp only [pPreemptD, hc]; rfl)
+  · have h := entry_printTextOf_default pPreempt_declPrintable pPreempt_textOk
+      pPreempt_ne c (by
+        show List.find? (fun e : Ctx × Nat => e.1 == c) [(2, 7)] = none
+        have hbeq : ¬ ((2 : Ctx) == c) = true := by
+          simp only [beq_iff_eq]
+          exact fun h => hc h.symm
+        simp only [List.find?_cons, hbeq, ↓reduceIte, List.find?_nil])
     simp only [hc, ↓reduceIte]
-    rw [show p_preempt = printTextOf pPreemptD pPreemptS from rfl] at h
+    show (elaborateText (printTextOf pPreemptD pPreemptS)).entry c = 1
     exact h
 
 /-- Under an elaboration pinning, the code of `p_spawnjoin` is its elaboration (no devices). -/
 theorem pSpawnJoin_code_of {M : CodeModel} (hE : M.elaborate = elaborateText) :
     M.code p_spawnjoin = elaborateText p_spawnjoin := by
   simp only [CodeModel.code, hE, pSpawnJoin_devices, Gabbro.Core.LibAB.withDevices]
-  rfl
 
 /-- Under an elaboration pinning, the code of `p_preempt` is its elaboration (no devices). -/
 theorem pPreempt_code_of {M : CodeModel} (hE : M.elaborate = elaborateText) :
     M.code p_preempt = elaborateText p_preempt := by
   simp only [CodeModel.code, hE, pPreempt_devices, Gabbro.Core.LibAB.withDevices]
-  rfl
 
 /-- The rows `p_spawnjoin` selects under an elaboration pinning: the forced rows `7` and `3`. -/
 theorem pSpawnJoin_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
@@ -401,12 +409,12 @@ theorem pSpawnJoin_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
       ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
       rw [hcode] at hpc <;>
       (obtain (⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
-        ⟨-, h⟩ := pSpawnJoin_instr_cases pc _ hpc <;> cases h)
+        ⟨-, h⟩) := pSpawnJoin_instr_cases pc _ hpc <;> cases h)
   have hct : ¬ ∃ pc r a b, (M.code p_spawnjoin).instr pc = some (.ctEq r a b) := by
     rintro ⟨pc, r, a, b, hpc⟩
     rw [hcode] at hpc
     obtain (⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
-      ⟨-, h⟩ := pSpawnJoin_instr_cases pc _ hpc <;> cases h
+      ⟨-, h⟩) := pSpawnJoin_instr_cases pc _ hpc <;> cases h
   have hblind : ¬ ((S.osCatalogue (osOfText p_spawnjoin)).map fun c => c.io.blind).getD false =
       true := by
     rw [pSpawnJoin_text.2.2.1]
@@ -429,13 +437,13 @@ theorem pPreempt_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
       ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
       rw [hcode] at hpc <;>
-      (obtain (⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
-        ⟨-, h⟩ := pPreempt_instr_cases pc _ hpc <;> cases h)
+      (obtain (⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
+        ⟨-, h⟩) := pPreempt_instr_cases pc _ hpc <;> cases h)
   have hct : ¬ ∃ pc r a b, (M.code p_preempt).instr pc = some (.ctEq r a b) := by
     rintro ⟨pc, r, a, b, hpc⟩
     rw [hcode] at hpc
-    obtain (⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
-      ⟨-, h⟩ := pPreempt_instr_cases pc _ hpc <;> cases h
+    obtain (⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
+      ⟨-, h⟩) := pPreempt_instr_cases pc _ hpc <;> cases h
   have hblind : ¬ ((S.osCatalogue (osOfText p_preempt)).map fun c => c.io.blind).getD false =
       true := by
     rw [pPreempt_text.2.2.1]
