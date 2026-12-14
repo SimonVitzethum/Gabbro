@@ -27,8 +27,8 @@ theorem reachesBy_append {Sys Ev : Type} {step : Sys → Option Ev → Sys → P
   induction h1 with
   | refl s =>
     simpa only [List.nil_append] using h2
-  | cons e hstep _ ih =>
-    exact ReachesBy.cons e hstep ih
+  | cons e hstep htail ih =>
+    exact ReachesBy.cons e hstep (ih htail)
 
 /-- The header of the race refuter: context `1` enters at body line `8`
     (address `9`). -/
@@ -124,7 +124,7 @@ theorem r10_decls : DeclsWellFormed r10 := by
     ((repeat intro) <;> simp_all only [r10D, r10S, List.mem_cons, List.mem_singleton,
       List.not_mem_nil, or_false, false_or, exists_false, and_true, true_and,
       and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true, true_or,
-      DeclLine.entry.injEq] <;>
+      DeclLine.entry.injEq, List.length_cons, List.length_nil] <;>
       first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
         (refine ⟨?_, ?_⟩ <;> (repeat intro) <;>
@@ -170,7 +170,9 @@ theorem r10_wellFormed : WellFormedText r10 := by
                 · have h9 := List.mem_cons.mp h
                   rcases h9 with h | h
                   · subst h
-                    rcases hst with h | ⟨r, h⟩ <;> cases h
+                    left
+                    constructor <;>
+                      simp only [r10D, r10S, List.length_cons, List.length_nil] <;> omega
                   · have h10 := List.mem_cons.mp h
                     rcases h10 with h | h
                     · subst h
@@ -189,7 +191,8 @@ theorem r10_wellFormed : WellFormedText r10 := by
   · intro c l hl
     simp only [r10D, List.mem_singleton, DeclLine.entry.injEq] at hl
     obtain ⟨rfl, rfl⟩ := hl
-    constructor <;> omega
+    constructor <;>
+      simp only [r10D, r10S, List.length_cons, List.length_nil] <;> omega
 
 /-- The event list of the first half of the race run (context `0` through its
     second constant), with duration, visibility, timing-cell and touch
