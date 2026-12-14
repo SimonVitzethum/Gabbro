@@ -191,7 +191,7 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have houtput : S.STrace.output [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
       (s5, .call 0 (t5.reg .rax) t5.args 0 [])] (M.simage (rText [])) 5 0 0 0 0 :=
-    ⟨s5, 1, t5.args, 0, [], htr5, by rw [hio, hargs5, hrax5]⟩
+    ⟨s5, 1, t5.args, 0, [], htr5, by rw [hio, hargs5]; rfl⟩
   have hop5 : S.STrace.op [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
       (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
       (s5, .call 0 (t5.reg .rax) t5.args 0 [])] (M.simage (rText [])) 5 = some .released := by
