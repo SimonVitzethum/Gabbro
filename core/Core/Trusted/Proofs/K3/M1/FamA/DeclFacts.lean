@@ -398,7 +398,7 @@ theorem pBlind_declFacts :
       simp only [p_blind, decl_level_printTextOf pBlind_declPrintable pBlind_textOk pBlind_ne]
       simp only [pBlindD]
       rfl
-    · have hnot : ¬ ((0 : Nat) = d) := by omega
+    · have hnot : ¬ ((0 : Nat) = d) := fun hh => hd hh.symm
       simp only [p_blind, decl_level_printTextOf pBlind_declPrintable pBlind_textOk pBlind_ne]
       simp only [pBlindD, List.foldl_cons, List.foldl_nil, hnot, ite_false, if_neg hd]
   · intro c
