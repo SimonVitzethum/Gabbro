@@ -24,7 +24,7 @@ theorem big_slice_branch (k : Nat) (hk : k < 12) :
   have eoff : bigOffBranch = 0 := rfl
   simp only [bigTemplate]
   conv_lhs =>
-    rw [List.getElem?_append_left (l₁ := bigBranchSegT bigOffBranch)]
+    erw [List.getElem?_append_left (l₁ := bigBranchSegT bigOffBranch)]
   · congr 1 <;> simp only [bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
       bigAccessSegT_length, bigSwapSegT_length, bigQuarantineSegT_length, bigEraseSegT_length,
       bigPersistSegT_length, bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
