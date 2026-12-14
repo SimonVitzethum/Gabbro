@@ -75,7 +75,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
       by_cases hiN : i < N
       · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
           (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
-      subst hev'
+        subst hev'
         have hmem1' : ∀ p ∈ evs, p.1 < N → p ∈ rest' :=
           fun p hp hpN => mem_tail_of_pairwise (hmem1 p (List.mem_cons_of_mem _ hp) hpN)
             ((List.pairwise_cons.mp hpair1).1 p hp)
@@ -371,7 +371,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
       by_cases hiN : i < N
       · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
           (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
-      subst hev'
+        subst hev'
         have hmem1' : ∀ p ∈ evs, p.1 < N → p ∈ rest' :=
           fun p hp hpN => mem_tail_of_pairwise (hmem1 p (List.mem_cons_of_mem _ hp) hpN)
             ((List.pairwise_cons.mp hpair1).1 p hp)
@@ -434,7 +434,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
       by_cases hiN : i < N
       · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
           (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
-      subst hev'
+        subst hev'
         have hmem1' : ∀ p ∈ evs, p.1 < N → p ∈ rest' :=
           fun p hp hpN => mem_tail_of_pairwise (hmem1 p (List.mem_cons_of_mem _ hp) hpN)
             ((List.pairwise_cons.mp hpair1).1 p hp)
