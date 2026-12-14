@@ -170,8 +170,7 @@ theorem sess_elaborate_entry {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrint
     (elaborateText (printTextOf ds (inoutBody ds.length))).entry c = ds.length := by
   apply entry_printTextOf_default hds (inoutBody_textOk ds.length)
     (by simp only [inoutBody, List.length_cons, List.length_nil]; omega) c
-  rw [hno]
-  rfl
+  simp only [hno, List.find?_nil]
 
 /-- The code of a device-free text under a model elaborating by `elaborateText` is its
     elaboration. -/
