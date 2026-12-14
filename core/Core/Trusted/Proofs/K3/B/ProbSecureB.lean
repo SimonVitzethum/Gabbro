@@ -89,29 +89,23 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
               simp only [canonicalHandoff]
               constructor <;> rintro ⟨hij, hcl⟩
               · refine ⟨hij, ?_⟩
-                rw [hfi, hgj, hgi] at hcl ⊢
+                rw [hfi, hgi] at hcl ⊢
                 rcases hcl with ⟨c1, c2, l, rk, he1, he2, -⟩ | ⟨c1, c2, p, he1, he2⟩ |
                   ⟨c1, d1, hh, a1, e1, he1, he2, hctx⟩ | ⟨e1, he1, he2⟩ |
                   ⟨c1, d1, hh, e1, he1, he2, hctx⟩ |
                   ⟨c1, hh, d1, sz1, a1, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, -, -,
                     he2, -, -⟩ | ⟨c1, q, m1, he1, he2, hqid⟩ | ⟨he1, e1, he2⟩ |
                   ⟨c1, c2, l, he1, he2⟩
-                · cases he2
-                · cases he2
-                · cases he2
-                  exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, a1, .recv c m, he1, rfl, hctx⟩))
-                · cases he2
-                · cases he2
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, .recv c m, he1,
-                    rfl, hctx⟩))))
-                · cases he2
-                · cases he2
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, q, m, he1,
-                    rfl, hqid⟩))))))
-                · cases he2
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-                    (Or.inl ⟨he1, .recv c m, rfl⟩)))))))
-                · cases he2
+                · cases he1
+                · cases he1
+                · cases he1
+                · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨.recv c m, rfl, by
+                    rw [hgj] at he2 ⊢; exact he2⟩)))
+                · cases he1
+                · cases he1
+                · cases he1
+                · cases he1
+                · cases he1
               · refine ⟨hij, ?_⟩
                 rw [← hfi, ← hgi] at hcl ⊢
                 rcases hcl with ⟨c1, c2, l, rk, he1, he2, -⟩ | ⟨c1, c2, p, he1, he2⟩ |
@@ -120,23 +114,16 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                   ⟨c1, hh, d1, sz1, a1, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, -, -,
                     he2, -, -⟩ | ⟨c1, q, m1, he1, he2, hqid⟩ | ⟨he1, e1, he2⟩ |
                   ⟨c1, c2, l, he1, he2⟩
-                · cases he2
-                · cases he2
-                · cases he2
-                  exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, a1, .recv c { m with payload := d },
-                    he1, rfl, hctx⟩))
-                · cases he2
-                · cases he2
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh,
-                    .recv c { m with payload := d }, he1, rfl, hctx⟩))))
-                · cases he2
-                · cases he2
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, q,
-                    { m with payload := d }, he1, rfl, hqid⟩))))))
-                · cases he2
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-                    (Or.inl ⟨he1, .recv c { m with payload := d }, rfl⟩)))))))
-                · cases he2
+                · rw [hgi] at he1; cases he1
+                · rw [hgi] at he1; cases he1
+                · rw [hgi] at he1; cases he1
+                · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨.recv c { m with payload := d },
+                    by rw [hfi, hgi], by rw [← hgj] at he2 ⊢; exact he2⟩)))
+                · rw [hgi] at he1; cases he1
+                · rw [hgi] at he1; cases he1
+                · rw [hgi] at he1; cases he1
+                · rw [hgi] at he1; cases he1
+                · rw [hgi] at he1; cases he1
           | _ => simp only [canonicalHandoff, hfi, hgj, hgi]
     · have hfi : (fillB dom0 hh x d).event i = x.event i := fillB_event_ne hi
       have hgj : (fillB dom0 hh x d).event j = x.event j := fillB_event_ne hj
