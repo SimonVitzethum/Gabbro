@@ -250,8 +250,8 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     · intro i s party a v hi
       have hmem : (s, S.SEv.outside party a v) ∈ tr1 :=
         List.mem_iff_getElem?.mpr ⟨i, hi⟩
-      simp only [htr1def, List.mem_cons, List.mem_singleton, Prod.mk.injEq,
-        SEv.outside.injEq] at hmem
+      simp only [htr1def, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
+        Prod.mk.injEq, SEv.outside.injEq] at hmem
       rcases hmem with ⟨rfl, rfl, rfl, rfl⟩ | ⟨-, h2⟩
       · exact ⟨Or.inl houtside1, fun hc => by
           rw [hconf] at hc
@@ -261,7 +261,8 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     · intro i s party a hi
       have hmem : (s, S.SEv.outsideRead party a) ∈ tr1 :=
         List.mem_iff_getElem?.mpr ⟨i, hi⟩
-      simp only [htr1def, List.mem_cons, List.mem_singleton, Prod.mk.injEq] at hmem
+      simp only [htr1def, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
+        Prod.mk.injEq] at hmem
       rcases hmem with ⟨-, h2⟩ | ⟨-, h2⟩ <;> cases h2
   have hruns1 : S.Runs (M.simage (rText [.outside 1 0, .deterministic])) S.genericOs hw
       tr1 :=
@@ -327,15 +328,23 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       fun p hp => absurd hp List.not_mem_nil, Or.inr ⟨0, S.SState.start S.genericOs,
         S.SEv.outside 1 0 5, le_refl 0, by omega, htr10, Or.inr ⟨1, 5, rfl⟩,
         fun m' hm1 hm2 => by omega⟩⟩
+  have hread5' : S.read64 (t0.view s1m.mem) 0 = 5 := by
+    rw [← haddr0]
+    exact hread5
+  have hread0' : S.read64 (t0.view (S.SState.start S.genericOs).mem) 0 = 0 := by
+    rw [← haddr0]
+    exact hread0
   have htold1 : S.toldIn (M.simage (rText [.outside 1 0, .deterministic])) id tr1 0 0 =
       [(0, [], 5, [])] := by
     have hlen2 : tr1.length = 2 := rfl
     have hrange2 : List.range tr1.length = [0, 1] := rfl
     simp only [S.toldIn, hrange2, List.filterMap_cons, List.filterMap_nil,
       hstart1 0 (by omega), hstart1 1 (by omega), htr10, htr11, hs1m_threads, ht0rip,
-      hcode0, hcond1, ↓reduceIte, id_eq, haddr0, hread5, Option.toList_none,
-      Option.toList_some, List.nil_append, List.append_nil]
-  have htold2 : S.toldIn (M.simage (rText [.outside 1 0, .deterministic])) id tr2 0 0 =
+      hcode0, Option.toList_none, Option.toList_some, List.nil_append, List.append_nil]
+    rw [if_pos hcond1]
+    simp only [hread5', haddr0, id_eq]
+  have htold2 : S.toldIn (M.simage (rText [.outside 1 0, .deterministic]))
+      (fun a : Nat => a) tr2 0 0 =
       [] := by
     have hrange1 : List.range tr2.length = [0] := rfl
     have hcond10 : ¬ ((M.simage (rText [.outside 1 0, .deterministic])).decl.ctxOf
@@ -360,8 +369,42 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     · intro a _
       rfl
   have htoldAgree : S.ToldAgree (M.simage (rText [.outside 1 0, .deterministic])) tr1 tr2
-      0 id :=
-    ⟨hrr, Or.inr (by rw [htold1, htold2]; exact List.nil_prefix)⟩
+      0 id := by
+    refine ⟨hrr, fun c' => ?_⟩
+    by_cases hc : c' = 0
+    · subst hc
+      exact Or.inr (by rw [htold1, htold2]; exact List.nil_prefix)
+    · have hcond1c : ¬ ((M.simage (rText [.outside 1 0, .deterministic])).decl.ctxOf
+            t0.entry = some c' ∧
+          ∃ x, t0.addr ⟨.rbx, 0⟩ ≤ x ∧ x < t0.addr ⟨.rbx, 0⟩ + 8 ∧
+            (∀ p ∈ t0.buf, ¬ (p.addr ≤ x ∧ x < p.addr + p.bytes.length)) ∧
+            tr1.ByteFromOutside (M.simage (rText [.outside 1 0, .deterministic])) 1 x) := by
+        rintro ⟨hctxeq, -⟩
+        rw [hctx0] at hctxeq
+        exact hc (Option.some.inj hctxeq).symm
+      have hcond2c : ¬ ((M.simage (rText [.outside 1 0, .deterministic])).decl.ctxOf
+            t0.entry = some c' ∧
+          ∃ x, t0.addr ⟨.rbx, 0⟩ ≤ x ∧ x < t0.addr ⟨.rbx, 0⟩ + 8 ∧
+            (∀ p ∈ t0.buf, ¬ (p.addr ≤ x ∧ x < p.addr + p.bytes.length)) ∧
+            tr2.ByteFromOutside (M.simage (rText [.outside 1 0, .deterministic])) 0 x) := by
+        rintro ⟨hctxeq, -⟩
+        rw [hctx0] at hctxeq
+        exact hc (Option.some.inj hctxeq).symm
+      have ht1c : S.toldIn (M.simage (rText [.outside 1 0, .deterministic])) id tr1 c' 0 =
+          [] := by
+        have hrange2 : List.range tr1.length = [0, 1] := rfl
+        simp only [S.toldIn, hrange2, List.filterMap_cons, List.filterMap_nil,
+          hstart1 0 (by omega), hstart1 1 (by omega), htr10, htr11, hs1m_threads, ht0rip,
+          hcode0, hcond1c, ↓reduceIte, Option.toList_none, List.nil_append,
+          List.append_nil]
+      have ht2c : S.toldIn (M.simage (rText [.outside 1 0, .deterministic]))
+          (fun a : Nat => a) tr2 c' 0 = [] := by
+        have hrange1 : List.range tr2.length = [0] := rfl
+        simp only [S.toldIn, hrange1, List.filterMap_cons, List.filterMap_nil,
+          hstart2 0 (by omega), htr20, ht0, ht0rip, hcode0, hcond2c, ↓reduceIte,
+          Option.toList_none, List.nil_append, List.append_nil]
+      rw [ht1c, ht2c]
+      exact Or.inl List.nil_prefix
   have hop1 : tr1.op (M.simage (rText [.outside 1 0, .deterministic])) 1 = none :=
     op_eq_none_of_ann_none htr11 hann0
   have hop2 : tr2.op (M.simage (rText [.outside 1 0, .deterministic])) 0 = none :=
@@ -381,15 +424,16 @@ theorem ref235_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     have hrange2 : List.range tr1.length = [0, 1] := rfl
     simp only [S.behaviourIn, hrange2, List.filterMap_cons, List.filterMap_nil,
       hstart1 0 (by omega), hstart1 1 (by omega), hthread10, hthread1, hctx1, htr10,
-      htr11, hs1m_threads, ht0rip, hcode0, hop1, haddr0, hread5, hθ 0, ↓reduceIte,
+      htr11, hs1m_threads, ht0rip, hcode0, hop1, haddr0, hread5', hθ 0, ↓reduceIte,
       Option.toList_none, Option.toList_some, List.nil_append, List.append_nil]
-  have hbeh2 : S.behaviourIn (M.simage (rText [.outside 1 0, .deterministic])) id tr2 0 0 =
+  have hbeh2 : S.behaviourIn (M.simage (rText [.outside 1 0, .deterministic]))
+      (fun a : Nat => a) tr2 0 0 =
       [(none, 0, [], 0, [])] := by
     have hrange1 : List.range tr2.length = [0] := rfl
     have hthread2 : tr2.thread 0 = some 0 := rfl
     simp only [S.behaviourIn, hrange1, List.filterMap_cons, List.filterMap_nil,
       hstart2 0 (by omega), hthread2, hctx2, htr20, ht0, ht0rip, hcode0, hop2, haddr0,
-      hread0, id_eq, ↓reduceIte, Option.toList_none, Option.toList_some, List.nil_append,
+      hread0', id_eq, ↓reduceIte, Option.toList_none, Option.toList_some, List.nil_append,
       List.append_nil]
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint declsWF_outDet (rText_entries hprint hentry), hhw,
