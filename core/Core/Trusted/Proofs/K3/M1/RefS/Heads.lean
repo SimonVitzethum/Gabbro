@@ -152,10 +152,7 @@ theorem hw_nil {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     exists_hwOkS_rText (crashes := false) (faults := false) (rowsOfS_rText_nil hE)
       (fun i hi => by
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-        rcases hi with rfl | rfl | rfl
-        · exact Or.inl rfl
-        · exact Or.inl rfl
-        · exact Or.inr (Or.inl rfl)))
+        rcases hi with rfl | rfl | rfl <;> first | exact Or.inl rfl | exact Or.inr (Or.inl rfl))
       (fun c hc => by
         obtain ⟨i, hi, hm, -⟩ := hc
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
