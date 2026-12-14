@@ -312,13 +312,9 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
           simp only [Option.some.injEq, CEv.spec.injEq] at hpick2
           obtain ⟨-, -, -, -, -, hscEq, -⟩ := hpick2
           subst hscEq
-          have htrans2' : Transient code h u.ref 0 u.wallTimeline [] []
-              _ {(u.ctl 0) with pc := _} (u.uarch (h.timingCell (u.ref.dom 0))) _ _ _ := by
-            rw [show ({(u'.ctl 0) with pc := _} : Ctl) = {(u.ctl 0) with pc := _} from by
-              rw [← hpCtl0, hpc2, ← hpCtl0, ← hpc1]] at htrans2
-            rw [← hpCtl0, ← hpUarch, ← hpDom, ← hpWall] at htrans2
-            exact htrans2
-          obtain ⟨hnEq, hwEq, hdsEq⟩ := f1_transient_det hF htrans1 htrans2'
+          rw [hpc1] at htrans1
+          rw [hpc2, ← hpCtl0, ← hpUarch, ← hpDom0, ← hpWall] at htrans2
+          obtain ⟨hnEq, hwEq, hdsEq⟩ := f1_transient_det hF htrans1 htrans2
           subst hnEq
           subst hwEq
           subst hdsEq
