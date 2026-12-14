@@ -41,7 +41,17 @@ theorem declsWF_budget : DeclsWellFormed (rText [.budget 0 1]) := by
       | (intro a b c d e h; cases hmem h; exact ⟨by omega, by omega⟩)
       | (rw [rText_declLines hprint]; simp only [List.filterMap_cons, List.filterMap_nil,
           DeclLine.key, Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil,
-          List.not_mem_nil, and_true])
+          List.not_mem_nil, not_false_eq_true, and_true])
+      | (intro a b c d e h; cases hmem h; have h64 : (0 : Nat) < 2 ^ 64 :=
+          pow_pos (by omega) 64; omega)
+      | (intro a b c d h; cases hmem h; have h64 : (0 : Nat) < 2 ^ 64 :=
+          pow_pos (by omega) 64; omega)
+      | (intro a b c h; cases hmem h; have h64 : (0 : Nat) < 2 ^ 64 :=
+          pow_pos (by omega) 64; omega)
+      | (intro a b h; cases hmem h; have h64 : (0 : Nat) < 2 ^ 64 :=
+          pow_pos (by omega) 64; omega)
+      | (intro a h; cases hmem h; have h64 : (0 : Nat) < 2 ^ 64 :=
+          pow_pos (by omega) 64; omega)
       | (intro a b c h; cases hmem h; omega)
       | (intro a b h; cases hmem h; omega)
       | (intro a b c d h; cases hmem h; omega)
