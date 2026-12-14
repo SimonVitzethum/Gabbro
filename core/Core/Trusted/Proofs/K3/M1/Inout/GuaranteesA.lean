@@ -183,8 +183,9 @@ theorem ref_after_emit {code : Code} {decl : Decl} {h : Hw} {u : CSys} {e : Opti
     | some r => rfl
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec =>
-    simp only [State.after, CEv.emit, List.foldl_append, List.foldl_cons, List.foldl_nil,
-      htoList]
+    simp only [State.after, CEv.emit, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    rw [show List.foldl Step.apply u.ref (Option.toList _) = applyOpt u.ref _ from
+      htoList _ _]
   | env hfin hout => rfl
   | spec hfin hout hstarted hended hpcEq hwin htrans => rfl
   | noise hfin htouches => rfl
@@ -286,8 +287,12 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
     ∀ h, M.rowsHold txt h → h.faults = false → h.cpuFaults = false →
     ∀ {es u}, ReachesBy (M.step txt h) (M.init txt) es u → M.AGuarantees txt h es := by
   intro h _ hf hc es u hr
-  obtain ⟨hproto, hreach, hbudget, hmem, hhold, hrecover⟩ :=
-    ⟨F.protocolF, F.reachF, F.budgetF, F.memLimitF, F.holdLimitF, F.recoverF⟩
+  have hproto := F.protocolF
+  have hreach := F.reachF
+  have hbudget := F.budgetF
+  have hmem := F.memLimitF
+  have hhold := F.holdLimitF
+  have hrecover := F.recoverF
   obtain ⟨-, -, hallowed⟩ := a_class_inout F hf hc (inoutInv_init F) hr
   have hask : AskOnceRun (M.start txt) (emitted CEv.emit es) :=
     askOnceRun_inout F hf hc hr
@@ -423,8 +428,8 @@ theorem k3m1_inoutFam_aGuarantees {M : CodeModel} {txt : String} {base : Nat}
         rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl⟩ |
           ⟨cell, w, rfl⟩ <;> exact True.intro)
-  · fun i j c c' l r r' _ hi =>
-      absurd rfl (allowed_ne_lockAcquire (hallowed _ (List.mem_of_getElem? hi)))
+  · intro i j c c' l r r' _ hi
+    exact absurd rfl (allowed_ne_lockAcquire (hallowed _ (List.mem_of_getElem? hi)))
   · exact allSteps_allowed_inout hallowed (by
       intro s r hr
       rcases hr with rfl | ⟨v, rfl, -⟩ | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ |
