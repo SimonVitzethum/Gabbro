@@ -447,8 +447,20 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     simp only [Ev.spec.injEq] at hev1 hev2
     obtain ⟨-, hpcEq1, hn1, hcell1, hw1, hsc1, hd1⟩ := hev1
     obtain ⟨-, hpcEq2, hn2, hcell2, hw3, hsc2, hd2⟩ := hev2
+    subst hpcEq1
+    subst hn1
+    subst hcell1
+    subst hw1
+    subst hsc1
+    subst hd1
+    subst hpcEq2
+    subst hn2
+    subst hcell2
+    subst hw3
+    subst hsc2
+    subst hd2
     have hpcEq : pc = pc' := by
-      rw [hpcEq1, hpcEq2, hpc1, hpc2]
+      rw [hpc1, hpc2]
       rcases hph1 with hph1 | hph1 <;> rcases hph2 with hph2 | hph2
       · rw [pc_eq_zero_of_bPhase_zero ht hph1, pc_eq_zero_of_bPhase_zero ht2 hph2]
       · simp only [BRel, hph1, hph2] at hrel
@@ -456,15 +468,14 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       · simp only [BRel, hph1, hph2] at hrel
         exact absurd hrel (by omega)
       · rw [pc_eq_one_of_bPhase_one ht hph1, pc_eq_one_of_bPhase_one ht2 hph2]
-    have hpc12 : pc1 = pc2 := hpcEq1.symm.trans (hpcEq.trans hpcEq2)
-    have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
+    have hpickeq := hpick (progCtx_p0_spec pc n (hw.timingCell 0) w sc ds)
     simp only [pickB] at hpickeq
     simp only [Ev.spec.injEq] at hpickeq
     obtain ⟨-, -, -, -, -, hscdet, -⟩ := hpickeq
-    obtain ⟨hn, hwdet, hddet⟩ := transientB_det_p0 htr1 htr2 (show pc1 = pc2 from hpc12) ht.1.1 ht2.1.1
+    subst hscdet
+    obtain ⟨hn, hwdet, hddet⟩ := transientB_det_p0 htr1 htr2 hpcEq ht.1.1 ht2.1.1
       ht.1.2.2.2.2.2.2.2.1 ht2.1.2.2.2.2.2.2.2.1
-    rw [hpcEq1, hn1, hcell1, hw1, hsc1, hd1, hpcEq2, hn2, hcell2, hw3, hsc2, hd2, hpc12,
-      hn, hwdet, hddet, hscdet]
+    rw [hpcEq, hn, hwdet, hddet]
   · have hpickeq := hpick (progCtx_p0_spec pc n cell w sc ds)
     simp only [pickB, Flows, Nat.zero_and, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     try split at hpickeq
