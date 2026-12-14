@@ -20,7 +20,7 @@ open Gabbro.Core.Ref
 /-- The acting choice at an address of `p_ends` steps to the successor address
     and with the reference step the instruction names. -/
 theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
-    {d cell w rd : Nat} (hu : InvEnds u)
+    {d cell w : Nat} {rd : Bool} (hu : InvEnds u)
     (hs : CStep (elaborateText p_ends) (Decl.ofText p_ends) hw u
       (some (.act 0 r vv d cell w rd)) v) :
     (r = none ∨ (∃ q, r = some (.ask 0 q)) ∨
@@ -317,9 +317,8 @@ theorem beforeHw_append_of_none {h : List Choice} {c : Choice}
     (l₂ := [c]) hpos
   rw [beforeHw_eq_of_none hh]
   show (h ++ [c]).takeWhile (fun ch => !ch.byHardware) = h ++ [c]
-  rw [htw]
-  simp only [List.takeWhile_cons_of_pos (notByHardware_pos hc), List.takeWhile_nil,
-    List.cons_append, List.append_nil]
+  rw [htw, List.takeWhile_cons_of_pos (notByHardware_pos hc)]
+  simp only [List.takeWhile_nil, List.cons_append, List.append_nil]
 
 /-- Appending a hardware choice to a history without one does not extend
     `beforeHw`. -/
@@ -332,12 +331,26 @@ theorem beforeHw_append_of_byHw_choice {h : List Choice} {c : Choice}
     rw [heq]
   show (h ++ [c]).takeWhile (fun ch => !ch.byHardware) =
     h.takeWhile (fun ch => !ch.byHardware)
-  rw [List.takeWhile_append, if_pos hlen]
-  simp only [List.takeWhile_cons_of_neg (byHardware_neg hc), List.takeWhile_nil,
-    List.append_nil]
+  have htake : h.takeWhile (fun ch => !ch.byHardware) = h := beforeHw_eq_of_none hh
+  rw [List.takeWhile_append, if_pos hlen, htake,
+    List.takeWhile_cons_of_neg (byHardware_neg hc)]
+  simp only [List.takeWhile_nil, List.append_nil]
 
 /-- Appending to a history that already has a hardware choice does not extend
     `beforeHw`. -/
+theorem pos_of_mem_takeWhile {α : Type} {p : α → Bool} {a : α} {l : List α}
+    (h : a ∈ l.takeWhile p) : p a = true := by
+  induction l with
+  | nil => cases h
+  | cons x xs ih =>
+    by_cases hx : p x
+    · simp only [List.takeWhile_cons_of_pos hx, List.mem_cons] at h
+      rcases h with rfl | h
+      · exact hx
+      · exact ih h
+    · simp only [List.takeWhile_cons_of_neg hx, List.not_mem_nil, or_false] at h
+      cases h
+
 theorem beforeHw_append_of_byHw_mem {h : List Choice} {c : Choice}
     (hh : ∃ ch ∈ h, ch.byHardware) :
     beforeHw (h ++ [c]) = beforeHw h := by
@@ -357,7 +370,7 @@ theorem beforeHw_append_of_byHw_mem {h : List Choice} {c : Choice}
     have hmem : ch ∈ h.takeWhile (fun ch => !ch.byHardware) := by
       rw [htake]
       exact hchmem
-    have hpos := List.mem_takeWhile hmem
+    have hpos := pos_of_mem_takeWhile hmem
     rw [hchby] at hpos
     cases hpos
   show (h ++ [c]).takeWhile (fun ch => !ch.byHardware) =
@@ -373,7 +386,7 @@ theorem actsCount_append (h : List Choice) (ch : Choice) (c : Ctx) :
   obtain ⟨e, s⟩ := ch
   cases e with
   | none => simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
-      List.filter_nil, List.length_cons, List.length_nil]
+      List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte]
   | some ev =>
     cases ev with
     | act c' r vv d cell w rd =>
@@ -384,16 +397,16 @@ theorem actsCount_append (h : List Choice) (ch : Choice) (c : Ctx) :
       · simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
           List.filter_nil, List.length_cons, List.length_nil, hc, ↓reduceIte]
     | env r => simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
-        List.filter_nil, List.length_cons, List.length_nil]
+        List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte]
     | spec c' pc n cell w sc ds =>
       simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
-        List.filter_nil, List.length_cons, List.length_nil]
+        List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte]
     | noise cell w =>
       simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
-        List.filter_nil, List.length_cons, List.length_nil]
+        List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte]
     | glitch c' pc r' v cap =>
       simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
-        List.filter_nil, List.length_cons, List.length_nil]
+        List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte]
 
 /-- Asked questions in an appended choice. -/
 theorem asksBy_append (h : List Choice) (ch : Choice) (c : Ctx) (q : Nat) :
