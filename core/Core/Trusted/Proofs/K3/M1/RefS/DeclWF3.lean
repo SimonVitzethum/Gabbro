@@ -34,6 +34,7 @@ theorem declsWF_recoverDurable : DeclsWellFormed (rText [.durable 0 1, .recover 
     · intro t ht
       simp only [List.mem_singleton] at ht
       subst ht
+      show (0 : Nat) ≤ 0 ∧ 0 < 0 + 1
       exact ⟨by omega, by omega⟩
   unfold DeclsWellFormed
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
@@ -51,8 +52,8 @@ theorem declsWF_recoverDurable : DeclsWellFormed (rText [.durable 0 1, .recover 
           exact ⟨by omega, fun o ho => by cases ho⟩)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
           first
-            | exact nomatch hd
-            | exact h13 a (by rw [DeclLine.recover.injEq] at hd; exact hd))
+            | exact h13 a (by rw [DeclLine.recover.injEq] at hd; exact hd)
+            | exact nomatch hd)
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
           (try rw [DeclLine.durable.injEq] at hd) <;> (try obtain ⟨rfl, rfl⟩ := hd) <;>
           (try have h64 := pow64_pair.1) <;> (try have h65 := pow64_pair.2) <;>
@@ -128,26 +129,26 @@ theorem declsWF_reach : DeclsWellFormed (rText [.sends 0 [], .asks 0 []]) := by
     have h2 := (mem_declsOf_rText hprint).mp hd
     simp only [List.mem_cons, List.mem_singleton, List.mem_nil_iff, or_false] at h2
     exact h2
-  have hsend : ∀ c cs, c = 0 → cs = [] →
+  have hsend : ∀ (c : Ctx) (cs : List Nat), c = 0 → cs = [] →
       ∃ qs, some (.asks c qs) ∈ declsOf (rText [.sends 0 [], .asks 0 []]) := by
     intro c cs hc hcs
     subst hc
     subst hcs
     exact ⟨[], (mem_declsOf_rText hprint).mpr (by
       simp only [List.mem_cons, List.mem_singleton, eq_self_iff_true, or_true, true_or])⟩
-  have hasks : ∀ c qs, c = 0 → qs = [] →
+  have hasks : ∀ (c : Ctx) (qs : List Nat), c = 0 → qs = [] →
       ∃ cs, some (.sends c cs) ∈ declsOf (rText [.sends 0 [], .asks 0 []]) := by
     intro c qs hc hqs
     subst hc
     subst hqs
     exact ⟨[], (mem_declsOf_rText hprint).mpr (by
       simp only [List.mem_cons, List.mem_singleton, eq_self_iff_true, or_true, true_or])⟩
-  have hsendsB : ∀ c cs, c = 0 → cs = [] → c < 2 ^ 64 ∧ ∀ t ∈ cs, t < 2 ^ 64 := by
+  have hsendsB : ∀ (c : Ctx) (cs : List Nat), c = 0 → cs = [] → c < 2 ^ 64 ∧ ∀ t ∈ cs, t < 2 ^ 64 := by
     intro c cs hc hcs
     subst hc
     subst hcs
     exact ⟨pow64_pair.1, fun t ht => by cases ht⟩
-  have hasksB : ∀ c qs, c = 0 → qs = [] → c < 2 ^ 64 ∧ ∀ t ∈ qs, t < 2 ^ 64 := by
+  have hasksB : ∀ (c : Ctx) (qs : List Nat), c = 0 → qs = [] → c < 2 ^ 64 ∧ ∀ t ∈ qs, t < 2 ^ 64 := by
     intro c qs hc hqs
     subst hc
     subst hqs
