@@ -319,6 +319,7 @@ public import Core.Trusted.Proofs.K3.M1.FamB.LegsB
 public import Core.Trusted.Proofs.K3.M1.FamB.RunsA
 public import Core.Trusted.Proofs.K3.M1.FamB.GuaranteesA
 public import Core.Trusted.Proofs.K3.M1.FamB.BridgeB
+public import Core.Trusted.Proofs.K3.M1.FamB.RefinesA
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
