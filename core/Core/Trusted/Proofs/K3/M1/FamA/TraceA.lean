@@ -357,10 +357,9 @@ theorem f1_readRun_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
           · exact Or.inl (Or.inl rfl)
           · exact Or.inl (Or.inr (Or.inl ⟨d, rd, rfl⟩))
           · exact Or.inl (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
-          · refine Or.inl (Or.inr (Or.inr (Or.inr (Or.inl ⟨φ m, ?_, ?_⟩))))
-            · rw [hφlabel, hφqid]
-              exact hl
-            · exact hφpay m hp2
+          · refine Or.inl (Or.inr (Or.inr (Or.inr (Or.inl ⟨φ m, rfl, ?_, hφpay m hp2⟩))))
+            rw [hφlabel, hφqid]
+            exact hl
           · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
           · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))
           · exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
