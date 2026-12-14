@@ -276,7 +276,7 @@ theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
     simp only [List.mem_cons, Prod.mk.injEq] at hi hi'
     obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) :=
       F.instrCases _ _ hins
-    · rcases hi with ⟨rfl, rfl⟩ | hi <;> rcases hi' with ⟨rfl, _⟩ | hi'
+    · rcases hi with ⟨rfl, rfl⟩ | hi <;> rcases hi' with ⟨rfl, hev2'⟩ | hi'
       · exact absurd rfl hne
       · obtain ⟨k, pre, post, hdecomp, hpost⟩ :=
           thread_ask_after_crash F hc htail ht' hnb' i' hi'
@@ -293,7 +293,8 @@ theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
         · exact pairwise_hb_append (a := (k, .crash)) (b := (i', .ask c 0))
             (l1 := (i, .ask c 0) :: pre) (l2 := post) hpair
             (by rw [hdecomp]; simp only [List.cons_append]) hpost
-      · obtain ⟨k, pre, post, hdecomp, hpost⟩ :=
+      · subst hev2'
+        obtain ⟨k, pre, post, hdecomp, hpost⟩ :=
           thread_ask_after_crash F hc htail ht' hnb' i hi
         refine Or.inr ⟨k, ?_, ?_, ?_⟩
         · exact hev (k, .crash) (by
