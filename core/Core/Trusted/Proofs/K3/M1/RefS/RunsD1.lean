@@ -112,7 +112,11 @@ theorem ref232_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [S.read64]
     rw [show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl]
     simp only [S.setByte, List.map_cons, List.map_nil, List.sum_cons,
-      List.sum_nil, Nat.zero_add, ↓reduceIte, Nat.mod_eq_of_lt (show (1 : Nat) < 256 by omega),
+      List.sum_nil, Nat.zero_add, S.SState.start, show ¬ ((1 : Nat) = 0) by omega,
+        show ¬ ((2 : Nat) = 0) by omega, show ¬ ((3 : Nat) = 0) by omega,
+        show ¬ ((4 : Nat) = 0) by omega, show ¬ ((5 : Nat) = 0) by omega,
+        show ¬ ((6 : Nat) = 0) by omega, show ¬ ((7 : Nat) = 0) by omega, ↓reduceIte,
+        Nat.mod_eq_of_lt (show (1 : Nat) < 256 by omega),
       Nat.zero_mod, zero_mul, pow_zero, mul_one, Nat.add_zero]
   have hstep1 := step_load (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 hcode0
     (by simp only [S.Mem.encodable, decide_eq_true_eq]; exact Or.inl (by omega))
