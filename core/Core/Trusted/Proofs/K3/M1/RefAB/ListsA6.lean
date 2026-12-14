@@ -87,6 +87,9 @@ theorem r13_decls : DeclsWellFormed r13 := by
       first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact (by omega : (0 : Nat) < 2 ^ 64 ∧ 7 < 2 ^ 64) |
       exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
+        (refine ⟨?_, ?_⟩ <;> (repeat intro) <;>
+          simp_all only [domain_eq_nat, List.mem_singleton, List.mem_cons,
+            List.not_mem_nil, or_false] <;> omega) |
         exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512,
           by have h512 := pow64_ge_512; omega⟩ |
