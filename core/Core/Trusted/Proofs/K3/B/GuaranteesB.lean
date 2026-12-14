@@ -118,7 +118,7 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
         fun i c a b dd fa fb hi => (hno_ctEq i c a b dd fa fb hi).elim⟩
       temporal := ⟨?_, fun i c key dest hi => (hno_wrap i c key dest hi).elim,
         fun i c key nl v purpose algo dur nf hi =>
-          (hno_crypto i c key nl v purpose algo dur nf hi).elim, ?_, ?_⟩
+          (hno_crypto i c key (some (nl, v)) purpose algo dur nf hi).elim, ?_, ?_⟩
       disjoint := hx.1.2.2.1.disjoint
       raceFree := fun i j h1 e1 a1 d1 h2 e2 a2 d2 hi =>
         (hno_access i h1 e1 a1 d1 hi).elim
@@ -130,7 +130,8 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
       confined := fun i c d hh a hi => (hno_grant i c d hh a hi).elim
       lockDiscipline := ⟨fun i c l r hi => (hno_lockAcquire i c l r hi).elim,
         fun i c l hi => (hno_lockRelease i c l hi).elim⟩
-      askProvenance := ?_ constTime := fun i c a b dur fa fb n hi =>
+      askProvenance := ?_
+      constTime := fun i c a b dur fa fb n hi =>
         (hno_ctEq i c a b dur fa fb hi).elim
       noDownFlow := ?_
       cryptoHygiene := ⟨fun i hh e a d hi => (hno_access i hh e a d hi).elim,
@@ -143,9 +144,11 @@ theorem k3_bGuarantees : ∀ p h, M0.accepts p → M0.rowsHold p h → h.faults 
         fun i c key dest j c' hh hi => (hno_wrap i c key dest hi).elim⟩
       erasure := ⟨fun i c d' hi => (hno_switch i c d' hi).elim,
         fun i c d' hi => (hno_switch i c d' hi).elim⟩
-      budgetsMet := ?_ required := fun i c p hi => (hno_require i c p hi).elim
+      budgetsMet := ?_
+      required := fun i c p hi => (hno_require i c p hi).elim
       crashConsistent := fun k _ img _ => hrecover img
-      lockExclusive := hx.1.2.2.1.lockExclusive readsFrom := hx.1.2.2.1.readsFrom }
+      lockExclusive := hx.1.2.2.1.lockExclusive
+      readsFrom := hx.1.2.2.1.readsFrom }
     · intro i ev c hh hi huses
       rcases hform i ev hi with heq | ⟨dd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
