@@ -313,7 +313,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     · intro _
       refine ⟨(some (.act 0 r vv d cell w rd), v), List.mem_append_right _ (List.mem_singleton_self _),
         vv, d, cell, w, rd, ?_⟩
-      show (some (.act 0 r vv d cell w rd)) = some (.act 0 (some (.endCtx 0)) vv d cell w rd)
+      show ((some (.act 0 r vv d cell w rd)) : Option CEv) = some (.act 0 (some (.endCtx 0)) vv d cell w rd)
       rw [hr6]
     · intro ch' hmem x y vv' d' cell' w' rd' hcon
       rcases List.mem_append.mp hmem with hmem | hmem
@@ -417,7 +417,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     have hasksEq : asksBy 0 0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) =
         asksBy 0 0 h0 := by
       rw [asksBy_append]
-      have hr0 : r = none := hrform.2.2.2.2.2.1 hpc
+      have hr0 : r = none := hrform.2.2.2.2.2 hpc
       simp only [CEv.emit, hr0, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.nil_append, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
         Option.toList_none]
     have hendSucc : v.ref.ended 0 = ((lastState u0 h0).ref.ended 0) :=
@@ -447,15 +447,16 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
         subst hmem
         simp only [Option.some.injEq, CEv.act.injEq] at hcon
         obtain ⟨-, hrEq, -⟩ := hcon
-        have hr0 : r = none := hrform.2.2.2.2.2.1 hpc
+        have hr0 : r = none := hrform.2.2.2.2.2 hpc
         rw [hr0] at hrEq
         cases hrEq
     · rw [hasksEq]
       exact hasksLe
     · rw [hrecvsEq]
       exact hrecvsLe
-  · rw [hendPred] at hend
-    cases hend
+  · have hcontra := (hclass.2.1 r vv d cell w rd rfl).2.1
+    rw [hendPred] at hcontra
+    cases hcontra
 
 
 end Gabbro.Core.Goal.M1
