@@ -1,0 +1,197 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.RefS.Heads
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.RefS
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+open Gabbro.Core.S
+
+/-!
+  `sRunList` refuters over a spawn call (NV:232, indices `22`, `23`): a second start
+  of context `0`, and a thread started at an address no context owns.
+-/
+
+/-- NV:232 index `22` (`OncePerStart`): the spawn call starts context `0` itself. -/
+theorem ref232_22 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
+    (hacc : M.accepts (rText []) = false)
+    (hforms : M.srules.forms (rText []) = [rText []])
+    (hT : M.srules.template (rText []) =
+      [(S.SInstr.movRI .rdi 0, none), (S.SInstr.movRI .rsi 0, none),
+        (S.SInstr.movRI .rax 3, none), (S.SInstr.syscall, none)]) :
+    ∃ os hw tr s, ¬ M.accepts (rText []) ∧ WellFormedText (rText []) ∧ M.hwOkS (rText []) hw ∧
+      S.OsOk (M.scontract (rText [])) os ∧ S.Runs (M.simage (rText [])) os hw tr ∧
+      S.SRun (M.simage (rText [])) os hw (S.SState.start os) tr s ∧
+      ¬ (sRunList tr (M.simage (rText [])) hw s).getD 22 True := by
+  obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_nil hE hforms hT
+    (by simp only [List.length_cons, List.length_nil]; omega)
+  have hcode0 : (M.simage (rText [])).code 0 = some (.movRI .rdi 0) := by
+    rw [(image_code_of hforms hT 0).1]
+    simp only [List.getElem?_cons_zero, Option.map_some]
+  have hcode1 : (M.simage (rText [])).code 1 = some (.movRI .rsi 0) := by
+    rw [(image_code_of hforms hT 1).1]
+    simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
+  have hcode2 : (M.simage (rText [])).code 2 = some (.movRI .rax 3) := by
+    rw [(image_code_of hforms hT 2).1]
+    simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
+  have hcode3 : (M.simage (rText [])).code 3 = some .syscall := by
+    rw [(image_code_of hforms hT 3).1]
+    simp only [List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
+  set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
+  have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
+  have hstep0 := step_movRI (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
+    thread_start_facts.2.2.1 hcode0 (by omega)
+    (fun n hn => by
+      have hb : ((t0.set .rdi 0).next).buf = [] := rfl
+      rw [hb]
+      simp only [List.length_nil]
+      omega)
+  set t1 : S.Thread := (t0.set .rdi 0).next with ht1def
+  set s1 := execSucc (S.SState.start S.genericOs) 0 t1 (S.SState.start S.genericOs).mem
+    with hs1def
+  have ht1 : s1.threads 0 = some t1 := by
+    rw [hs1def, execSucc_threads]
+    simp only [↓reduceIte]
+  have ht1facts : t1.rip = 1 ∧ t1.done = false ∧ t1.blocked = false ∧ t1.buf = [] ∧ t1.entry = 0 :=
+    ⟨rfl, thread_start_facts.2.1, thread_start_facts.2.2.1, rfl, thread_start_facts.2.2.2.2⟩
+  have hstep1 := step_movRI (os := S.genericOs) (hw := hw) ht1 ht1facts.2.1 ht1facts.2.2.1 (by
+    rw [ht1facts.1]
+    exact hcode1) (by omega)
+    (fun n hn => by
+      have hb : ((t1.set .rsi 0).next).buf = [] := rfl
+      rw [hb]
+      simp only [List.length_nil]
+      omega)
+  set t2 : S.Thread := (t1.set .rsi 0).next with ht2def
+  set s2 := execSucc s1 0 t2 s1.mem with hs2def
+  have ht2 : s2.threads 0 = some t2 := by
+    rw [hs2def, execSucc_threads]
+    simp only [↓reduceIte]
+  have ht2facts : t2.rip = 2 ∧ t2.done = false ∧ t2.blocked = false ∧ t2.buf = [] ∧ t2.entry = 0 :=
+    ⟨rfl, ht1facts.2.1, ht1facts.2.2.1, rfl, ht1facts.2.2.2.2⟩
+  have hstep2 := step_movRI (os := S.genericOs) (hw := hw) ht2 ht2facts.2.1 ht2facts.2.2.1 (by
+    rw [ht2facts.1]
+    exact hcode2) (by omega)
+    (fun n hn => by
+      have hb : ((t2.set .rax 3).next).buf = [] := rfl
+      rw [hb]
+      simp only [List.length_nil]
+      omega)
+  set t3 : S.Thread := (t2.set .rax 3).next with ht3def
+  set s3 := execSucc s2 0 t3 s2.mem with hs3def
+  have ht3 : s3.threads 0 = some t3 := by
+    rw [hs3def, execSucc_threads]
+    simp only [↓reduceIte]
+  have ht3facts : t3.rip = 3 ∧ t3.done = false ∧ t3.blocked = false ∧ t3.buf = [] ∧ t3.entry = 0 :=
+    ⟨rfl, ht2facts.2.1, ht2facts.2.2.1, rfl, ht2facts.2.2.2.2⟩
+  have hrax3 : t3.reg .rax = 3 := rfl
+  have hargs3 : t3.args = [0, 0, 0, 0, 0, 0] := rfl
+  have hthreads1none : s3.threads 1 = none := by
+    simp only [hs3def, hs2def, hs1def, execSucc_threads, start_thread,
+      show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte]
+  have hspawnSome : S.genericOs.spawn (t3.reg .rax) t3.args = some (0, 0) := by
+    rw [hrax3, hargs3]
+    rfl
+  have hstopS : s3.stopped S.genericOs 0 t3 = none := rfl
+  have hrngS : S.genericOs.maps (t3.reg .rax) t3.args 1 = none := by
+    rw [hrax3, hargs3]
+    rfl
+  have hlt1 : ∀ j' < 1, (s3.threads j').isSome := by
+    intro j' hj'
+    have hj0 : j' = 0 := by omega
+    subst hj0
+    simp only [ht3, Option.isSome_some]
+  have hstep3 := step_call (os := S.genericOs) (hw := hw) ht3 ht3facts.2.1 (by
+    rw [ht3facts.1]
+    exact hcode3)
+    (by
+      intro h
+      rw [hrax3] at h
+      change (none : Option Nat) = some 0 at h
+      cases h)
+    (fun _ => ⟨rfl, fun j hj1 hjlt => by
+      have hj0 : j ≠ 0 := fun hj0 => by
+        subst hj0
+        rw [ht3] at hj1
+        cases hj1
+      have hjle : j ≤ 1 := by
+        by_contra hc
+        push_neg at hc
+        have h1 := hjlt 1 (by omega)
+        rw [hthreads1none] at h1
+        cases h1
+      exact ⟨by omega, by
+        have h2le : (2 : Nat) ≤ 2 ^ 63 := Nat.pow_le_pow_right (by omega) (by omega)
+        have h64 : (2 : Nat) ^ 64 = 2 ^ 63 * 2 := pow_succ 2 63
+        omega⟩)
+    (fun n hn => by
+      have hb : t3.buf = [] := rfl
+      rw [hb]
+      show (0 : Nat) ≤ n + 1
+      omega)
+    (by
+      intro h
+      rw [hrax3] at h
+      cases h)
+    pow64_pair.2
+    (fun p hp => absurd hp List.not_mem_nil)
+    (by
+      rw [hrax3]
+      exact generic_answer_spawn pow64_pair.2)
+  set s4 := S.callState S.genericOs hw s3 0 t3 1 [] with hs4def
+  have hspawnthread : ∃ t, s4.threads 1 = some t ∧ t.entry = 0 := by
+    refine ⟨⟨0, fun q => if q = .rsp then S.word 0 else
+      S.word (S.genericOs.spawnRegs 3 t3.args t3.reg t3.flags q),
+      S.genericOs.spawnFlags 3 t3.args t3.reg t3.flags, [], false, 0, false⟩, ?_, rfl⟩
+    simp only [S.callState, hstopS, hrngS, hspawnSome, hthreads1none, Option.isNone_none,
+      ↓reduceIte, hargs3, hrax3]
+  have hstep4 : S.SStep (M.simage (rText [])).code S.genericOs hw s4 (.evict 0) _ :=
+    S.SStep.evict
+  have hrun : S.SRun (M.simage (rText [])) S.genericOs hw (S.SState.start S.genericOs)
+      [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
+        (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)] _ :=
+    S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.cons hstep2
+      (S.SRun.cons hstep3 (S.SRun.cons hstep4 (S.SRun.nil _)))))
+  have hkeep : S.OutsideKeeps
+      [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
+        (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)]
+      (M.simage (rText [])) hw hw.confined :=
+    outsideKeeps_none (fun p hp => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl | rfl | rfl | rfl <;>
+        exact ⟨fun party a v hv => S.SEv.noConfusion hv,
+          fun party a hv => S.SEv.noConfusion hv⟩)
+  refine ⟨S.genericOs, hw,
+    [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
+      (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)], _,
+    by rw [hacc]; exact Bool.false_ne_true,
+    wellFormed_rText_nil, hhw, osOk_nil, ⟨⟨_, hrun⟩, hkeep⟩, hrun, ?_⟩
+  intro hget
+  change S.OncePerStart [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
+      (s2, .exec 0 2), (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)]
+    (M.simage (rText [])) at hget
+  obtain ⟨-, -, honce⟩ := hget
+  have htr3 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
+      (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)][3]? =
+      some (s3, .call 0 (t3.reg .rax) t3.args 1 []) := rfl
+  have htr4 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
+      (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)][4]? =
+      some (s4, .evict 0) := rfl
+  have hstarts : S.STrace.starts [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
+      (s2, .exec 0 2), (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)] 3 1 :=
+    ⟨s3, 0, 3, t3.args, 1, [], htr3, by rw [hthreads1none],
+      by simp only [htr4, hspawnthread.1, Option.bind_some, Option.isSome_some]⟩
+  obtain ⟨tspawn, htspawn, hentry0⟩ := hspawnthread
+  have hctxOf0 : (M.simage (rText [])).decl.ctxOf 0 = some 0 := by
+    rw [image_ctxOf_of (rText_entries print_nil no_entry_nil)]
+    simp only [↓reduceIte]
+  have hctx4 : S.STrace.ctx [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1),
+      (s2, .exec 0 2), (s3, .call 0 (t3.reg .rax) t3.args 1 []), (s4, .evict 0)]
+      (M.simage (rText [])) 4 1 = some 0 := by
+    simp only [S.STrace.ctx, S.STrace.threadAt, htr4, htspawn, Option.bind_some, hentry0, hctxOf0]
+  exact (honce 3 1 hstarts) (by rw [hctx4, hctxOf0])
+
+end Gabbro.Core.Goal.M1.RefS
