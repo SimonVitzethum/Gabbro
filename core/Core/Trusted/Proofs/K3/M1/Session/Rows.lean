@@ -122,8 +122,7 @@ theorem sess_rowsHold_exists {M : CodeModel} (hE : M.elaborate = elaborateText) 
     · rw [pSessA_rowsOf hE] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl
-      · exact hholds 7 (by simp only [List.mem_cons]; exact Or.inr (List.mem_cons_of_mem _
-          (List.mem_cons_self)))
+      · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
       · exact hholds 3 (List.mem_cons_self)
     · rw [hbh, pSessA_text.2.2.1]
       exact sess_generic_blind_false.symm
@@ -132,8 +131,7 @@ theorem sess_rowsHold_exists {M : CodeModel} (hE : M.elaborate = elaborateText) 
     · rw [pSessB_rowsOf hE] at hi
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl
-      · exact hholds 7 (by simp only [List.mem_cons]; exact Or.inr (List.mem_cons_of_mem _
-          (List.mem_cons_self)))
+      · exact hholds 7 (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
       · exact hholds 3 (List.mem_cons_self)
     · rw [hbh, pSessB_text.2.2.1]
       exact sess_generic_blind_false.symm
