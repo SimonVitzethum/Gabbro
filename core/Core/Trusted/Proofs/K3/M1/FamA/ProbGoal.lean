@@ -308,12 +308,9 @@ theorem f1_envUpTo_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat
     (Execution.ofList evs dom dur).envUpTo outside none = evs.filterMap (f1EnvEv outside) := by
   have hfil : (List.range evs.length).filter (fun _ => true) = List.range evs.length :=
     f1_filter_eq_self (fun _ _ => rfl)
-  show ((List.range evs.length).filter (fun i => match none with
-      | some n => decide (i ≤ n)
-      | none => true)).filterMap (fun i => (evs[i]?).bind (f1EnvEv outside)) = _
-  rw [show (fun i => match none with
-      | some n => decide (i ≤ n)
-      | none => true) = (fun _ => true) from rfl, hfil]
+  show ((List.range evs.length).filter (fun _ => true)).filterMap
+    (fun i => (evs[i]?).bind (f1EnvEv outside)) = _
+  rw [hfil]
   exact (filterMap_range_bind evs (f1EnvEv outside)).symm
 
 /-- An event that is no fault-free event is a memory fault. -/
@@ -341,12 +338,12 @@ theorem f1_threadSurv_filter_fault (c : Ctx) (evs : List Ev) :
 /-- A reached-by run is a trace. -/
 theorem f1_reachesBy_trace {Sys EvT : Type} {step : Sys → Option EvT → Sys → Prop}
     {s : Sys} {es : List (Option EvT)} {u : Sys} (hr : ReachesBy step s es u) :
-    ∃ tr, Trace step s tr ∧ tr.map Prod.fst = es ∧ F1EndState s tr = u := by
+    ∃ tr, Trace step s tr ∧ tr.map Prod.fst = es := by
   induction hr with
-  | refl s => exact ⟨[], Trace.nil s, rfl, rfl⟩
+  | refl s => exact ⟨[], Trace.nil s, rfl⟩
   | cons e hs _ ih =>
-    obtain ⟨tr, htr, hmap, hend⟩ := ih
-    exact ⟨(_, _) :: tr, Trace.cons hs htr, by simp only [List.map_cons, hmap], hend⟩
+    obtain ⟨tr, htr, hmap⟩ := ih
+    exact ⟨(_, _) :: tr, Trace.cons hs htr, by simp only [List.map_cons, hmap]⟩
 
 /-- A trace reaches by its events. -/
 theorem f1_trace_reachesBy {Sys EvT : Type} {step : Sys → Option EvT → Sys → Prop}
@@ -386,7 +383,7 @@ theorem k3m1_p_fault_faultsMasked {M : CodeModel}
     cases hpt
   · intro x hx _
     obtain ⟨es, u, hreach, rfl⟩ := hx
-    obtain ⟨tr, htr, hmap, -⟩ := f1_reachesBy_trace hreach
+    obtain ⟨tr, htr, hmap⟩ := f1_reachesBy_trace hreach
     obtain ⟨tr', hp'⟩ := f1_fault_trace hF hc hpair0 htr
     obtain ⟨u', hreach'⟩ := f1_trace_reachesBy hp'.trace_right
     have hallow : ∀ st ∈ emitted CEv.emit es, F1Allowed (M.decl p_fault) 0 st :=
