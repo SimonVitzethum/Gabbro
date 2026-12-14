@@ -129,7 +129,7 @@ theorem recvMap_event_recv_elim {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x 
   obtain ⟨e0, hxi, hie⟩ := recvMap_event_preimage hi
   rcases hφ i e0 with h1 | ⟨c0, m, m'', he, h2, hqid, hlab, -⟩
   · rw [h1] at hie
-    exact ⟨m', by rw [← hie]; exact hxi, rfl, rfl⟩
+    exact ⟨m', by rw [hie]; exact hxi, rfl, rfl⟩
   · subst he
     rw [h2] at hie
     cases hie
@@ -138,8 +138,8 @@ theorem recvMap_event_recv_elim {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x 
 /-- Synchronisation `Sw` is the same for a partner execution: it reads only event
     shapes other than answers, the hand-over field and contexts. -/
 theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) {i j : Nat} :
-    Sw (recvMap φ x) i j ↔ Sw x i j := by
-  have hacc : ∀ (k : Nat) (hh : Handle) (e : Access) (a : Option Msg) (d : Nat),
+    Gabbro.Core.Axiomatic.Sw (recvMap φ x) i j ↔ Gabbro.Core.Axiomatic.Sw x i j := by
+  have hacc : ∀ (k : Nat) (hh : Handle) (e : Event) (a : Option Nat) (d : Nat),
       (recvMap φ x).event k = some (.access hh e a d) ↔ x.event k = some (.access hh e a d) :=
     fun k hh e a d => recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)
   have hspawn : ∀ k c c' d, (recvMap φ x).event k = some (.spawn c c' d) ↔
@@ -159,7 +159,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
   have hshare : ∀ k c d hh, (recvMap φ x).event k = some (.share c d hh) ↔
       x.event k = some (.share c d hh) :=
     fun k c d hh => recvMap_event_eq_of_not_recv hφ (fun c0 m hc => by cases hc)
-  simp only [Sw]
+  simp only [Gabbro.Core.Axiomatic.Sw]
   constructor <;> intro h
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
       h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', hi1, hi2, hlt⟩ |
@@ -260,29 +260,30 @@ theorem crashBetween_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : E
   · exact ⟨k, (hcrash k).mpr hk, (hb_recvMap hφ x).mpr h1, (hb_recvMap hφ x).mpr h2⟩
 
 /-- The start domain is the same for a partner execution. -/
+/-- The start domain is the same for a partner execution. -/
 theorem startDomainAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution)
     {c i d : Nat} : (recvMap φ x).StartDomainAt c i d ↔ x.StartDomainAt c i d := by
-  have hspawn : ∀ k c0, (recvMap φ x).event k = some (.spawn c0 c d) ↔
-      x.event k = some (.spawn c0 c d) :=
-    fun k c0 => recvMap_event_eq_of_not_recv hφ (fun c1 m hc => by cases hc)
+  have hspawn : ∀ k c0 d', (recvMap φ x).event k = some (.spawn c0 c d') ↔
+      x.event k = some (.spawn c0 c d') :=
+    fun k c0 d' => recvMap_event_eq_of_not_recv hφ (fun c1 m hc => by cases hc)
   simp only [Execution.StartDomainAt]
   constructor <;> intro h
   · rcases h with ⟨s, c0, hs, hhb, hmax⟩ | ⟨hno, hdom⟩
-    · refine Or.inl ⟨s, c0, (hspawn s c0).mp hs, (hb_recvMap hφ x).mp hhb, ?_⟩
+    · refine Or.inl ⟨s, c0, (hspawn s c0 d).mp hs, (hb_recvMap hφ x).mp hhb, ?_⟩
       intro t c1 d' ht h1 h2
-      exact hmax t c1 d' ((hspawn t c1).mp ht) ((hb_recvMap hφ x).mp h1)
-        ((hb_recvMap hφ x).mp h2)
-    · refine Or.inr ⟨?_, hdom⟩
-      intro s c0 d' hs hhb
-      exact hno s c0 d' ((hspawn s c0).mpr hs) ((hb_recvMap hφ x).mpr hhb)
-  · rcases h with ⟨s, c0, hs, hhb, hmax⟩ | ⟨hno, hdom⟩
-    · refine Or.inl ⟨s, c0, (hspawn s c0).mpr hs, (hb_recvMap hφ x).mpr hhb, ?_⟩
-      intro t c1 d' ht h1 h2
-      exact hmax t c1 d' ((hspawn t c1).mpr ht) ((hb_recvMap hφ x).mpr h1)
+      exact hmax t c1 d' ((hspawn t c1 d').mpr ht) ((hb_recvMap hφ x).mpr h1)
         ((hb_recvMap hφ x).mpr h2)
     · refine Or.inr ⟨?_, hdom⟩
       intro s c0 d' hs hhb
-      exact hno s c0 d' ((hspawn s c0).mp hs) ((hb_recvMap hφ x).mp hhb)
+      exact hno s c0 d' ((hspawn s c0 d').mpr hs) ((hb_recvMap hφ x).mpr hhb)
+  · rcases h with ⟨s, c0, hs, hhb, hmax⟩ | ⟨hno, hdom⟩
+    · refine Or.inl ⟨s, c0, (hspawn s c0 d).mpr hs, (hb_recvMap hφ x).mpr hhb, ?_⟩
+      intro t c1 d' ht h1 h2
+      exact hmax t c1 d' ((hspawn t c1 d').mp ht) ((hb_recvMap hφ x).mp h1)
+        ((hb_recvMap hφ x).mp h2)
+    · refine Or.inr ⟨?_, hdom⟩
+      intro s c0 d' hs hhb
+      exact hno s c0 d' ((hspawn s c0 d').mp hs) ((hb_recvMap hφ x).mp hhb)
 
 /-- The domain of a context at an event is the same for a partner execution. -/
 theorem domainAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution)
