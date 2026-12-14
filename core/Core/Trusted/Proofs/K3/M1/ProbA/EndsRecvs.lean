@@ -75,11 +75,12 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                   rcases hfacts.1 with hr | hr | hr | hr <;>
                     simp only [CEv.emit, hr, List.countP_cons, List.countP_nil, ↓reduceIte,
                       Bool.false_eq_true, add_zero, Option.toList_none, Option.toList_some,
-                      List.cons_append, List.append_nil, List.nil_append]
-                  show recvsBy 0 0 h0 = _
-                  rw [ih]
-                  congr 1
-                  cases hexec <;> exact rfl
+                      List.cons_append, List.append_nil, List.nil_append] <;>
+                    show recvsBy 0 0 h0 = _ <;>
+                    rw [ih] <;>
+                    apply congrArg List.length <;>
+                    congr 1 <;>
+                    cases hexec <;> exact rfl
               | env r =>
                 cases r with
                 | recv c m =>
