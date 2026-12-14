@@ -400,7 +400,7 @@ theorem f1_idxFrom_ge (c : Ctx) : ∀ (seg bias : Nat) (l : List Ev) {i : Nat},
 
 /-- The offset segment indices are sorted. -/
 theorem f1_idxFrom_sorted (c : Ctx) : ∀ (seg bias : Nat) (l : List Ev),
-    (f1IdxFrom c seg bias l).SortedLT := by
+    (f1IdxFrom c seg bias l).Pairwise (· < ·) := by
   intro seg bias l
   induction l generalizing seg bias with
   | nil => exact List.Pairwise.nil
@@ -420,7 +420,6 @@ theorem f1_idxFrom_sorted (c : Ctx) : ∀ (seg bias : Nat) (l : List Ev),
         cases hcand : f1CandEv c e with
         | true =>
           simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false]
-          apply List.Pairwise.sortedLT
           apply List.Pairwise.append
           · intro a ha b hb
             simp only [List.mem_singleton] at ha
@@ -428,7 +427,7 @@ theorem f1_idxFrom_sorted (c : Ctx) : ∀ (seg bias : Nat) (l : List Ev),
             have hge := f1_idxFrom_ge c 0 (bias + 1) l hb
             omega
           · exact List.Pairwise.cons (fun a ha => by cases ha) List.Pairwise.nil
-          · exact (ih (seg := 0) (bias := bias + 1)).pairwise
+          · exact ih (seg := 0) (bias := bias + 1)
         | false =>
           simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false,
             List.nil_append]

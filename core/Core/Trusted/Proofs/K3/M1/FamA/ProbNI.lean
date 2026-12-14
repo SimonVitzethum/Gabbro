@@ -409,7 +409,7 @@ theorem f1_courseIn_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat �
         exact ⟨hctxc, hof, htim⟩
       · rw [← f1_startOf_ofList hne] at hstart
         exact hstart
-  have hsortedIdx : (f1IdxList evs c n).SortedLT := f1_idxFrom_sorted c n 0 evs
+  have hsortedIdx : (f1IdxList evs c n).SortedLT := (f1_idxFrom_sorted c n 0 evs).sortedLT
   rw [f1SegCourse_eq_idxMap]
   constructor
   · rintro ⟨is, hpw, hmem, hmap⟩
