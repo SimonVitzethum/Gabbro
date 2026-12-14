@@ -496,5 +496,4 @@ theorem thread_couple {C : Code} {head lbl ch : Nat}
   | @glitch t i r v h evs hg hown _ ih =>
       rw [hc] at hg
       cases hg
-
 end Gabbro.Core.Goal.M1.FamB3
