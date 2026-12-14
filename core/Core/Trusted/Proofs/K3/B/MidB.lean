@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.B.MidBExec2
+import Mathlib.Tactic.IntervalCases
 
 @[expose] public section
 
@@ -18,14 +19,11 @@ open Gabbro.Core.IdealRun
   so the path does not end a unit there.
 -/
 
-/-- The predicate of the steps of a unit of `c` in machine B with execution set `E`. -/
-def unitPredB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat × Nat))
-    (c : Nat) : List Ev → Option (Ev × Bool) → Prop :=
-  fun s l => (implB E outside dur).actor s l = some c ∧
-      (implB E outside dur).error l = false ∨
-    (implB E outside dur).actor s l = none ∧ ((implB E outside dur).error l = true ∨
-      (implB E outside dur).probe l = some c ∨ (implB E outside dur).peek l = true ∨
-      (implB E outside dur).midCan s l c = true)
+/-- The predicate of the steps of a unit of `c` in machine B. -/
+def unitPredB (M : IdealRun.Impl) (c : Nat) : M.State → Option M.Label → Prop :=
+  fun s l => M.actor s l = some c ∧ M.error l = false ∨
+    M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c ∨
+      M.peek l = true ∨ M.midCan s l c = true)
 
 /-- Satisfiable: a unit path of machine B over the genuine execution set of `p0`, with
     interspersed noise — the send, the noise, its tick and its touch group with the send as
@@ -35,7 +33,7 @@ theorem implB_mid_noise_realE_erfuellbar :
       M0.rowsHold p0 h ∧ ∃ n,
         UnitPath (implB (fun x => ∃ w, M0.execsB p0
             { h with isolated := fun _ => false, wall := w } x) (fun _ => false) none)
-          0 (unitPredB _ _ _ 0) [] ls [sendEvN, noiseEvN, tickEvN, touchEvN] n ∧ n ≤ 1 := by
+          0 (unitPredB _ 0) [] ls [sendEvN, noiseEvN, tickEvN, touchEvN] n ∧ n ≤ 1 := by
   obtain ⟨h, hrows, hdur, htouch, tcell, htouches⟩ := hwNoise_erfuellbar
   set E : Execution → Prop := fun x => ∃ w, M0.execsB p0
     { h with isolated := fun _ => false, wall := w } x with hEdef
@@ -86,7 +84,7 @@ theorem implB_mid_writeBack_realE_erfuellbar :
       h.crashes = true ∧ ∃ n,
         UnitPath (implB (fun x => ∃ w, M0.execsB p0
             { h with isolated := fun _ => false, wall := w } x) (fun _ => false) none)
-          0 (unitPredB _ _ _ 0) [] ls [sendEvN, wbEvN, tickEvN, touchEvN] n ∧ n ≤ 1 := by
+          0 (unitPredB _ 0) [] ls [sendEvN, wbEvN, tickEvN, touchEvN] n ∧ n ≤ 1 := by
   obtain ⟨h0, -, hdur, htouch, tcell, htouches⟩ := hwNoise_erfuellbar
   set h : Hw := { h0 with crashes := true } with hhdef
   set E : Execution → Prop := fun x => ∃ w, M0.execsB p0
