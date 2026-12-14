@@ -290,14 +290,14 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (M.simage (rText [.faults 1 none])) 5 = some ⟨0, 4096, true, 1, false, false⟩ := by
     simp only [S.STrace.access, htr5, ht5, hcode4, hann4, haddr5, hvalrsi, S.isAtomicMark,
       Bool.false_and, Option.bind_some]
-  have hopnone : ∀ f, S.STrace.op [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
+  have hopnone : ∀ f b, S.STrace.op [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
       (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)]
       (M.simage (rText [.faults 1 none])) f ≠
-      some (.finishRegion 4096 true) ∧
+      some (.finishRegion 4096 b) ∧
       S.STrace.op [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
       (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)]
       (M.simage (rText [.faults 1 none])) f ≠ some (.revoke 4096) := by
-    intro f
+    intro f b
     have hopall : ∀ x, S.STrace.op [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)]
         (M.simage (rText [.faults 1 none])) f = some x →
@@ -347,7 +347,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (M.simage (rText [.faults 1 none])) f 4096 := by
     intro f hf
     rcases hf with ⟨r, hr⟩ | hr
-    · exact (hopnone f).1 hr
+    · exact (hopnone f r).1 hr
     · exact (hopnone f).2 hr
   have hlive4 : S.LiveAt [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
       (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)]
@@ -376,12 +376,12 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rfl
   obtain ⟨hstores1, -⟩ := hget
   have hflows := hstores1 5 ⟨0, 4096, true, 1, false, false⟩ haccess5 rfl 4 4096 8 0 haloc4
-    (by omega) (by omega) hlive4
+    (by show (4096 : Nat) ≤ 4096; omega) (by show (4096 : Nat) + 8 ≤ 4096 + 8; omega) hlive4
   rw [hwrite] at hflows
   have hpos : (0 : Nat) < 1 <<< 64 := by
     simp only [Nat.shiftLeft_eq, one_mul]
     exact pow64_pair.1
-  simp only [S.LFlows, Nat.land_zero] at hflows
+  simp only [S.LFlows, Nat.and_zero] at hflows
   omega
 
 end Gabbro.Core.Goal.M1.RefS
