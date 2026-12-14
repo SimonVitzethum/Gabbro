@@ -339,4 +339,121 @@ theorem f1_secretsZero_corr {ℓ : Nat} {evs evs' : List Ev} {dom : Ctx → Nat}
   · intro i hh e a d hev _ _ _
     exact absurd hev (hacc i hh e a d)
 
+/-!
+  Masked faults over machine A for the F1 family (assignment K3-W1a): a run of `p_fault`
+  transforms to a fault-free mate run by deleting every environment fault step.  The mate
+  state agrees with the faulty state in every field except the word and durable contents
+  a fault rewrites (no instruction of the family reads memory), and both keep no secret
+  writes and no written words.  The read events of the mate are those of the faulty run
+  with the fault events deleted.
+-/
+
+/-- Two reference states agree on every field except `word` and `durable`, the contents a
+    memory fault rewrites. -/
+def F1FaultPairState (s t : State) : Prop :=
+  s.cells = t.cells ∧ s.held = t.held ∧ s.dom = t.dom ∧ s.ended = t.ended ∧
+  s.events = t.events ∧ s.elapsed = t.elapsed ∧ s.noncesSeen = t.noncesSeen ∧
+  s.keysUsed = t.keysUsed ∧ s.keysOnce = t.keysOnce ∧ s.locks = t.locks ∧
+  s.asked = t.asked ∧ s.marked = t.marked ∧ s.dirty = t.dirty ∧
+  s.prompted = t.prompted ∧ s.askedBy = t.askedBy ∧
+  s.lockRank = t.lockRank ∧ s.secretWrites = t.secretWrites ∧ s.written = t.written ∧
+  s.started = t.started ∧ s.acquiredAt = t.acquiredAt ∧ s.acquiredDom = t.acquiredDom ∧
+  s.sharedCells = t.sharedCells ∧ s.startDom = t.startDom ∧ s.nextTicket = t.nextTicket ∧
+  s.serving = t.serving ∧ s.ticket = t.ticket ∧ s.bypass = t.bypass ∧
+  s.sinceStart = t.sinceStart ∧ s.revoked = t.revoked ∧ s.creator = t.creator ∧
+  s.spawner = t.spawner ∧ s.forced = t.forced ∧ s.durRegion = t.durRegion ∧
+  s.archElapsed = t.archElapsed ∧ s.received = t.received
+
+/-- Two code states are fault mates: both keep the F1 invariant, they agree on control,
+    timing cells and timeline and on every reference field except word and durable
+    contents, and neither carries secret writes or written words (an invariant of the
+    family, which no step creates). -/
+def F1FaultPair (decl : Decl) (K : Nat) (u v : CSys) : Prop :=
+  F1Inv decl K u ∧ F1Inv decl K v ∧ u.ctl = v.ctl ∧ u.uarch = v.uarch ∧
+  u.timeline = v.timeline ∧ F1FaultPairState u.ref v.ref ∧
+  u.ref.secretWrites = [] ∧ u.ref.written = [] ∧ v.ref.secretWrites = [] ∧ v.ref.written = []
+
+/-- A reference step is not a memory fault. -/
+def f1NotFaultStep : Step → Bool
+  | .fault _ _ => false
+  | _ => true
+
+/-- A read event is not a memory fault. -/
+def f1NotFaultEv : Ev → Bool
+  | .fault _ _ => false
+  | _ => true
+
+/-- The literal reading of a reference step, at a fixed empty state and event list. -/
+def f1ReadEv (r : Step) : Ev :=
+  AB.readStep (State.empty (fun _ => 0) none) [] r
+
+/-- The reading of an allowed step does not depend on the state or the events read so far. -/
+theorem f1ReadEv_eq {decl : Decl} {Ls : Nat} {r : Step} (hr : F1Allowed decl Ls r)
+    (σ : State) (evs : List Ev) : AB.readStep σ evs r = f1ReadEv r := by
+  rcases hr with hNF | ⟨l, vv, rfl, -⟩
+  · rcases hNF with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+      ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+      simp only [f1ReadEv, AB.readStep, Option.bind_none]
+  · simp only [f1ReadEv, AB.readStep, Option.bind_none]
+
+/-- Reading an allowed run appends the literal readings of its steps. -/
+theorem f1_readRun_map {decl : Decl} {Ls : Nat} {rs : Run}
+    (hallow : ∀ r ∈ rs, F1Allowed decl Ls r) (σ : State) (evs : List Ev) :
+    AB.readRun σ evs rs = evs ++ rs.map f1ReadEv := by
+  induction rs generalizing σ evs with
+  | nil => simp only [AB.readRun, List.map_nil, List.append_nil]
+  | cons r rs ih =>
+    have hr : F1Allowed decl Ls r := hallow r List.mem_cons_self
+    have htail : ∀ r' ∈ rs, F1Allowed decl Ls r' :=
+      fun r' hr' => hallow r' (List.mem_cons_of_mem _ hr')
+    have h1 : AB.readRun σ evs (r :: rs) =
+        AB.readRun (r.apply σ) (evs ++ [AB.readStep σ evs r]) rs := rfl
+    rw [h1, ih htail, f1ReadEv_eq hr σ evs]
+    simp only [List.map_cons, List.append_assoc, List.cons_append, List.nil_append]
+
+/-- An allowed step is not a memory fault exactly when its literal reading is not one. -/
+theorem f1NotFaultEv_readEv {decl : Decl} {Ls : Nat} {r : Step} (hr : F1Allowed decl Ls r) :
+    f1NotFaultEv (f1ReadEv r) = f1NotFaultStep r := by
+  rcases hr with hNF | ⟨l, vv, rfl, -⟩
+  · rcases hNF with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+      ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+      simp only [f1ReadEv, f1NotFaultEv, f1NotFaultStep, AB.readStep, Option.bind_none]
+  · simp only [f1ReadEv, f1NotFaultEv, f1NotFaultStep, AB.readStep]
+
+/-- Mapping the literal readings over the fault-free steps of a run drops exactly the
+    fault readings. -/
+theorem f1_map_filter_fault {decl : Decl} {Ls : Nat} {rs : Run}
+    (hallow : ∀ r ∈ rs, F1Allowed decl Ls r) :
+    (rs.filter f1NotFaultStep).map f1ReadEv = (rs.map f1ReadEv).filter f1NotFaultEv := by
+  induction rs with
+  | nil => rfl
+  | cons r rs ih =>
+    have hr : F1Allowed decl Ls r := hallow r List.mem_cons_self
+    have htail : ∀ r' ∈ rs, F1Allowed decl Ls r' :=
+      fun r' hr' => hallow r' (List.mem_cons_of_mem _ hr')
+    have hstep : f1NotFaultEv (f1ReadEv r) = f1NotFaultStep r := f1NotFaultEv_readEv hr
+    simp only [List.filter_cons, List.map_cons, hstep]
+    split
+    · exact congrArg (List.cons (f1ReadEv r)) (ih htail)
+    · exact ih htail
+
+/-- A `filterMap` over a filtered list is the plain `filterMap` when the dropped elements
+    map to `none`. -/
+theorem f1_filterMap_filter {α β : Type} {p : α → Bool} {g : α → Option β}
+    (hdrop : ∀ a, p a = false → g a = none) :
+    ∀ (l : List α), (l.filter p).filterMap g = l.filterMap g := by
+  intro l
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    by_cases ha : p a = true
+    · simp only [List.filter_cons, ha, ↓reduceIte, List.filterMap_cons, ih]
+    · have hpa : p a = false := by
+        cases hpa2 : p a with
+        | false => rfl
+        | true => exact absurd hpa2 ha
+      simp only [List.filter_cons, hpa, Bool.false_eq_true, ↓reduceIte, ih, List.filterMap_cons,
+        hdrop a hpa, Option.toList_none, List.nil_append]
+
+
 end Gabbro.Core.Goal.M1.FamA
