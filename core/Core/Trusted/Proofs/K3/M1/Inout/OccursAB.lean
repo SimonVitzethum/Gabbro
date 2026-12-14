@@ -16,7 +16,11 @@ open Gabbro.Core.Axiomatic
   this program over A and B): the ask, receive and send steps occur from the start,
   and the corresponding events occur in the B execution read from the same A trace
   (`k3m1_inout_execsAB`). The hardware witness is the `p0` witness, whose rows are
-  also those of `p_inout`.
+  also those of `p_inout`. The statements copy the literal forms of NV:483-490
+  (`Goal/StatementNonVacuous.lean`): at NV:483 the step is `M.step p h s (some e') t`
+  with `e' : CEv` and `e'.ctorIdx = e.ctorIdx` over `CEv` constructors; at NV:485 the
+  emitted step `r' ∈ CEv.emit e` compares `Step` constructors; at NV:488 the B event
+  `x.event i = some e'` compares `Ev` constructors.
 -/
 
 /-- Some hardware choice satisfies the selected rows of `p_inout`. -/
@@ -62,11 +66,13 @@ theorem mem_readRun_inout {s : State} {rs : Run} (hallow : ∀ r ∈ rs, Allowed
         (r.apply s) [] []]
       exact hev
 
-/-- NV:483 instance for `p_inout`: an environment step occurs. -/
+/-- NV:483 instance for `p_inout`, in the literal form of `StatementNonVacuous.lean:483`:
+    the step event is `some e'` with `e' : CEv`, and `e'.ctorIdx` compares `CEv`
+    constructors. An environment receive step occurs. -/
 theorem k3m1_nv483_env {M : CodeModel} (hE : M.elaborate = elaborateText)
     (hacc : M.accepts p_inout) :
     ∃ h, M.accepts p_inout ∧ M.rowsHold p_inout h ∧ ∃ s t e',
-      Reaches (M.step p_inout h) (M.init p_inout) s ∧ M.step p_inout h s e' t ∧
+      Reaches (M.step p_inout h) (M.init p_inout) s ∧ M.step p_inout h s (some e') t ∧
       e'.ctorIdx = (CEv.env (.recv 0 ⟨0, 0, 7⟩)).ctorIdx := by
   obtain ⟨h, hrows⟩ := rowsHold_inout_witness hE
   have F := inoutFacts_p_inout hE
@@ -75,8 +81,52 @@ theorem k3m1_nv483_env {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨d, cell, w, v, hstep, hinv, -⟩ := ask_step_inout F hf hc (inoutInv_init F) hpc0
   obtain ⟨v2, hstep2, -, -⟩ :=
     recv_step_inout F hf hc hinv (m := ⟨0, 0, 7⟩) rfl (by show (7 : Nat) < 2 ^ 64; omega)
-  exact ⟨h, hacc, hrows, v, v2, some (.env (.recv 0 ⟨0, 0, 7⟩)),
-    Reaches.cons _ hstep (Reaches.refl _), hstep2, by simp only [Option.ctorIdx, CEv.ctorIdx]⟩
+  exact ⟨h, hacc, hrows, v, v2, .env (.recv 0 ⟨0, 0, 7⟩),
+    Reaches.cons _ hstep (Reaches.refl _), hstep2, by simp only [CEv.ctorIdx]⟩
+
+/-- NV:483 instance for `p_inout`, in the literal form of `StatementNonVacuous.lean:483`:
+    an ask step of `p_inout` is an `.act` event. -/
+theorem k3m1_nv483_act_ask {M : CodeModel} (hE : M.elaborate = elaborateText)
+    (hacc : M.accepts p_inout) :
+    ∃ h, M.accepts p_inout ∧ M.rowsHold p_inout h ∧ ∃ s t e',
+      Reaches (M.step p_inout h) (M.init p_inout) s ∧ M.step p_inout h s (some e') t ∧
+      e'.ctorIdx = (CEv.act 0 (some (.ask 0 0)) true 0 0 0 false).ctorIdx := by
+  obtain ⟨h, hrows⟩ := rowsHold_inout_witness hE
+  have F := inoutFacts_p_inout hE
+  obtain ⟨hf, hc⟩ := F.rowsFF h hrows
+  have hpc0 : ((M.init p_inout).ctl 0).pc = 0 := F.entryEq 0
+  obtain ⟨d, cell, w, v, hstep, -, -⟩ :=
+    ask_step_inout F hf hc (inoutInv_init F) hpc0
+  exact ⟨h, hacc, hrows, M.init p_inout, v,
+    .act 0 (some (.ask 0 0)) true d cell w false,
+    Reaches.refl _, hstep, by simp only [CEv.ctorIdx]⟩
+
+/-- NV:483 instance for `p_inout`, in the literal form of `StatementNonVacuous.lean:483`:
+    a send step of `p_inout` is an `.act` event. -/
+theorem k3m1_nv483_act_send {M : CodeModel} (hE : M.elaborate = elaborateText)
+    (hacc : M.accepts p_inout) :
+    ∃ h, M.accepts p_inout ∧ M.rowsHold p_inout h ∧ ∃ s t e',
+      Reaches (M.step p_inout h) (M.init p_inout) s ∧ M.step p_inout h s (some e') t ∧
+      e'.ctorIdx = (CEv.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true 0 0 0 false).ctorIdx := by
+  obtain ⟨h, hrows⟩ := rowsHold_inout_witness hE
+  have F := inoutFacts_p_inout hE
+  obtain ⟨hf, hc⟩ := F.rowsFF h hrows
+  have hpc0 : ((M.init p_inout).ctl 0).pc = 0 := F.entryEq 0
+  obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ :=
+    ask_step_inout F hf hc (inoutInv_init F) hpc0
+  obtain ⟨v2, hstep2, hinv2, hpc2⟩ :=
+    recv_step_inout F hf hc hinv1 (m := ⟨0, 0, 7⟩) rfl (by show (7 : Nat) < 2 ^ 64; omega)
+  obtain ⟨d3, cell3, w3, v3, hstep3, hinv3, hpc3⟩ :=
+    take_step_inout F hf hc hinv2 (by rw [hpc2]; exact hpc1)
+  obtain ⟨d4, cell4, w4, v4, hstep4, hinv4, hpc4⟩ :=
+    msgPayload_step_inout F hf hc hinv3 hpc3
+  obtain ⟨vv, d5, cell5, w5, v5, hstep5, -, -, -⟩ :=
+    send_step_inout F hf hc hinv4 hpc4
+  exact ⟨h, hacc, hrows, v4, v5,
+    .act 0 (some (.send 0 ⟨0, 0, vv⟩ 0 false none)) true d5 cell5 w5 false,
+    Reaches.cons _ hstep1 (Reaches.cons _ hstep2 (Reaches.cons _ hstep3
+      (Reaches.cons _ hstep4 (Reaches.refl _)))),
+    hstep5, by simp only [CEv.ctorIdx]⟩
 
 /-- NV:485 instance for `p_inout`: an ask step occurs. -/
 theorem k3m1_nv485_ask {M : CodeModel} (hE : M.elaborate = elaborateText)
