@@ -212,9 +212,12 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have ht6regs : t6.reg .rdi = 0 ∧ t6.reg .rsi = 0 ∧ t6.reg .rdx = 1 ∧ t6.reg .r8 = 0 ∧
       t6.reg .r10 = 0 ∧ t6.reg .r9 = 0 := by
     refine ⟨rfl, rfl, ?_, rfl, rfl, rfl⟩
-    show S.word (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩)) = 1
-    rw [hread]
-    exact Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)
+    simp only [ht6def, ht5def, ht4def, ht3def, ht2def, S.Thread.next, set_reg, ↓reduceIte, hread,
+      show ¬ ((GReg.rdx : S.GReg) = GReg.r8) by decide,
+      show ¬ ((GReg.rdx : S.GReg) = GReg.rsi) by decide,
+      show ¬ ((GReg.rdx : S.GReg) = GReg.rdi) by decide,
+      show S.word 1 = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega),
+      show S.word (S.word 1) = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)]
   have hstep6 := step_movRI (os := S.genericOs) (hw := hw) ht6 ht6facts.2.1 ht6facts.2.2.1 (by
     rw [ht6facts.1]
     exact hcode5) (by omega)
@@ -233,20 +236,14 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht6facts.2.1, ht6facts.2.2.1, rfl, ht6facts.2.2.2.2⟩
   have hrax7 : t7.reg .rax = 1 := rfl
   have hargs7 : t7.args = [0, 0, 1, 0, 0, 0] := by
-    have hrdx3 : t3.reg .rdx = 1 := by
-      show S.word (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩)) = 1
-      rw [hread]
-      exact Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)
-    simp only [S.Thread.args, ht7def, ht6def, ht5def, ht4def, ht3def, S.Thread.next, set_reg,
-      ↓reduceIte, hrdx3, hreg0, show ¬ ((GReg.rdi : S.GReg) = GReg.rax) by decide,
+    simp only [S.Thread.args, ht7def, S.Thread.next, set_reg, ↓reduceIte, ht6regs.1, ht6regs.2.1,
+      ht6regs.2.2.1, ht6regs.2.2.2.1, ht6regs.2.2.2.2.1, ht6regs.2.2.2.2.2,
+      show ¬ ((GReg.rdi : S.GReg) = GReg.rax) by decide,
       show ¬ ((GReg.rsi : S.GReg) = GReg.rax) by decide,
       show ¬ ((GReg.rdx : S.GReg) = GReg.rax) by decide,
       show ¬ ((GReg.r10 : S.GReg) = GReg.rax) by decide,
       show ¬ ((GReg.r8 : S.GReg) = GReg.rax) by decide,
-      show ¬ ((GReg.r9 : S.GReg) = GReg.rax) by decide,
-      show ¬ ((GReg.rdx : S.GReg) = GReg.rdi) by decide,
-      show ¬ ((GReg.rdx : S.GReg) = GReg.rsi) by decide,
-      show ¬ ((GReg.rdx : S.GReg) = GReg.r8) by decide]
+      show ¬ ((GReg.r9 : S.GReg) = GReg.rax) by decide]
   have ht7rdi : t7.reg .rdi = 0 := ht6regs.1
   have ht7rsi : t7.reg .rsi = 0 := ht6regs.2.1
   have ht7r8 : t7.reg .r8 = 0 := ht6regs.2.2.2.1
@@ -374,16 +371,17 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
         (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).args 0 := by
-    simp only [S.STrace.outLabel, htr7, ht7, hreads, S.Taint.range, List.range_zero, List.foldl_nil]
-    rw [hargsLab]
+    simp only [S.STrace.outLabel, htr7, ht7, hrax7, hreads, S.Taint.range, List.range_zero,
+      List.foldl_nil, Nat.or_zero]
   obtain ⟨hnd1, -⟩ := hget
   have hnotrel : ¬ S.DeclaredRelease [(S.SState.start S.genericOs, S.SEv.fault 0 1),
       (s1, .exec 0 0), (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4),
       (s6, .exec 0 5), (s7, .call 0 (t7.reg .rax) t7.args 0 [])]
       (M.simage (rText [.faults 1 none])) 7 0 0 := by
     intro hd
-    rw [hop7none] at hd
-    cases hd.1
+    have hrel := hd.1
+    rw [hop7none] at hrel
+    cases hrel
   obtain ⟨h1, -⟩ := hnd1 7 0 0 0 1 houtput
   have hflows := h1 hnotrel
   rw [houtLabel, hargsLab] at hflows
