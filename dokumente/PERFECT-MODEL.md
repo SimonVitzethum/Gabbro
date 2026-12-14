@@ -657,12 +657,14 @@ from its current address — over successors and over the transient fall-through
 It may stand there because a noise step on the timing cell can follow it inside the same unit, and then
 neither the shown order nor the closing instruction's duration, read from the timing cell after the noise,
 permits the answer to stand after the unit. On S, the drain of a thread's buffered store and a sample of the
-last quotient or remainder while its next step is silent may stand inside its unit likewise. An eviction on S may
-stand inside a unit while it is open, like the drain and the samples above: a transient probe of that unit reads
-the cache state the eviction changes, so the probe cannot be moved past it, and the eviction's change of the
+last quotient or remainder, or of a key, an environment word or zero — which read no thread state — while its
+next step is silent may stand inside its unit likewise. An eviction on S may
+stand inside a unit while it is open, like the drain and the samples above: a transient probe is not moved past
+an eviction (`probeTouchesEv` counts it as touching spec and buffer probes), and the eviction's change of the
 durable copy is met by a later crash or fault at the same place. Sequential consistency over B compares the
 threads of two executions up to moving an answer arrival within an epoch — between two crashes — across a
-non-reading tick or touch of its context; its order against every reading tick and every effect is unchanged.
+non-reading tick of its context, and up to the timing of an instruction cut after its effect by the end of the
+execution or a crash; its order against every reading tick and every effect is unchanged.
 Handlers and NMIs are cut by the same rule and are movers against the steps
   of the unit they interrupt; their exclusion from a context is proved from the concrete mask, ownership and NMI
   semantics, never assumed from a local mask. Every `Impl` rule names its units and their mover proofs (registry,
