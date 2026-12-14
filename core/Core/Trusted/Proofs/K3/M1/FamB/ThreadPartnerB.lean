@@ -235,15 +235,17 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
         | send q0 p0 lb ch0 rel auth ai hA =>
           have hai : ai = none := hA
           have hfix : φ i (.send c ⟨(t.atJoin C.joinAt).reg 0,
-              joinLabel (joinLabel (joinLabel lbl ((t.atJoin C.joinAt).lab 0))
-                (if false && ((t.atJoin C.joinAt).rel 0) then 0 else ((t.atJoin C.joinAt).lab 0)))
+              joinLabel (joinLabel (joinLabel lbl (((t.atJoin C.joinAt).lab 0)))
+                (if false && (((t.atJoin C.joinAt).rel 0)) then 0 else (((t.atJoin C.joinAt).lab 0))))
                 (t.atJoin C.joinAt).ctlLab, (t.atJoin C.joinAt).reg 0⟩ ch
-              (false && ((t.atJoin C.joinAt).rel 0)) none) =
+              (false && (((t.atJoin C.joinAt).rel 0))) none) =
               .send c ⟨(t.atJoin C.joinAt).reg 0, joinLabel (joinLabel (joinLabel lbl
-                (t.atJoin C.joinAt).lab 0) (if false && (t.atJoin C.joinAt).rel 0 then 0 else
-                (t.atJoin C.joinAt).lab 0)) (t.atJoin C.joinAt).ctlLab,
-                (t.atJoin C.joinAt).reg 0⟩ ch (false && ((t.atJoin C.joinAt).rel 0)) none :=
-            recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)
+                ((t.atJoin C.joinAt).lab 0)) (if false && ((t.atJoin C.joinAt).rel 0) then 0 else
+                ((t.atJoin C.joinAt).lab 0))) (t.atJoin C.joinAt).ctlLab,
+                (t.atJoin C.joinAt).reg 0⟩ ch (false && (((t.atJoin C.joinAt).rel 0))) none :=
+            recvOnly_of_ne_recv hφ (fun c0 m hc => by
+              have h2 := congrArg Ev.ctorIdx hc
+              simp only [Ev.ctorIdx] at h2)
           rw [hai]
           simp only [List.map_cons, hfix]
           refine Thread.emit dm w hown hins (Emits.send 0 0 lbl ch false none none rfl)
@@ -427,14 +429,6 @@ theorem eventsOf_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Execu
       · refine Or.inr ?_
         rw [hcr]
         exact recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)
-  · induction evs with
-    | nil => exact List.Pairwise.nil
-    | cons a evs ih =>
-      obtain ⟨h1, h2⟩ := List.pairwise_cons.mp h3
-      simp only [List.map_cons, List.pairwise_cons]
-      refine ⟨?_, ih h2⟩
-      intro q hq
-      obtain ⟨q0, hq0, rfl⟩ := List.mem_map.mp hq
-      exact (hb_recvMap hφ x).mpr (h1 hq0)
+  · exact List.Pairwise.map _ (fun a b hab => (hb_recvMap hφ x).mpr hab) h3
 
 end Gabbro.Core.Goal.M1.FamB
