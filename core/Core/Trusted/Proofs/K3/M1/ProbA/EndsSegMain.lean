@@ -81,6 +81,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
     · exact Nat.zero_le 1
     · exact Nat.zero_le 1
   | @step h0 d hd hr ih =>
+    have ih' := ih
     obtain ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts, hpc6actsF, hpc6actsT, hpc2new,
       hendMem, hnoPre, hasksLe, hrecvsLe⟩ := ih
     by_cases hby : ∃ ch ∈ h0, ch.byHardware
@@ -107,7 +108,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
           · -- a step of machine A at the segment state
             have hclass := ends_class hf hc hinv0 hCStep
             obtain ⟨e0, s0, hA0eq⟩ : ∃ e0 s0, A h0 = (e0, s0) :=
-              ⟨(A h0).1, (A h0).2, (Prod.eta).symm⟩
+              ⟨(A h0).1, (A h0).2, (Prod.eta (A h0)).symm⟩
             rw [hA0eq] at hCStep hclass hrnd hbych ⊢
             cases e0 with
             | none =>
@@ -119,8 +120,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                 | act hfin hout hstarted hended hinstr hexec =>
                   have hc0 : c = 0 := started_eq_zero_core hinv0.1 hstarted
                   subst hc0
-                  exact endsSegInv_act hf hc ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
-                    hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
+                  exact endsSegInv_act hf hc ih' hseg0
                     (CStep.act hfin hout hstarted hended hinstr hexec)
               | env r =>
                 cases r with
@@ -139,8 +139,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                       intro hq0
                       simp only [randomDraw, hq0, ends_decl_random_cases, ↓reduceIte,
                         List.cons_ne_nil] at hrnd
-                    exact endsSegInv_recv hf hc ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
-                      hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
+                    exact endsSegInv_recv hf hc ih' hseg0
                       hl hp (CStep.env hfin hout) hOnceQ
                 | crash =>
                   exact absurd (show Choice.byHardware (some (.env .crash), s0) from by
@@ -149,8 +148,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                   cases hCStep with
                   | env hfin hout =>
                     have hclause := hclass.2.2.2.1 l rfl
-                    refine endsSegInv_transport ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
-                      hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
+                    refine endsSegInv_transport ih' hseg0
                       hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ (by rw [beforeHw_append_of_none hnone hbych, hseg0])
                     · rw [actsCount_append]
                       simp only [↓reduceIte, add_zero]
@@ -202,11 +200,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                   have hc0 : c = 0 := started_eq_zero_core hinv0.1 hstarted
                   subst hc0
                   have hclause := hclass.2.2.2.2.1 c pc n cell w sc ds rfl
-                  have happend : beforeHw (h0 ++ [(some (.spec c pc n cell w sc ds), s0)]) =
-                      h0 ++ [(some (.spec c pc n cell w sc ds), s0)] := by
-                    rw [beforeHw_append_of_none hnone hbych, hseg0]
-                  refine endsSegInv_transport ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
-                    hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
+                  refine endsSegInv_transport ih' hseg0
                     hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ (by rw [beforeHw_append_of_none hnone hbych, hseg0])
                   · rw [actsCount_append]
                     simp only [↓reduceIte, add_zero]
@@ -222,11 +216,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                 cases hCStep with
                 | noise hfin htouches =>
                   have hclause := hclass.2.2.2.2.2 cell w rfl
-                  have happend : beforeHw (h0 ++ [(some (.noise cell w), s0)]) =
-                      h0 ++ [(some (.noise cell w), s0)] := by
-                    rw [beforeHw_append_of_none hnone hbych, hseg0]
-                  refine endsSegInv_transport ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
-                    hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
+                  refine endsSegInv_transport ih' hseg0
                     hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ (by rw [beforeHw_append_of_none hnone hbych, hseg0])
                   · rw [actsCount_append]
                     simp only [↓reduceIte, add_zero]
@@ -249,8 +239,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
             have hInvW : InvEnds (A h0).2 := by
               rw [hve2]
               exact hinv0
-            refine endsSegInv_transport ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
-              hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
+            refine endsSegInv_transport ih' hseg0
               (by rw [hve2]) (by rw [hve2]) (by rw [hve2]) hInvW ?_ ?_ ?_ ?_ happend
             · rw [actsCount_append, hve1]
               simp only [add_zero]
@@ -336,8 +325,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                 simp only [hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte]
               have hlt := hOnce h0 0 m [1, 1] hr hrndEq
               rwa [hmq] at hlt
-            exact endsSegInv_recv hf hc ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
-              hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
+            exact endsSegInv_recv hf hc ih' hseg0
               hl hp hCStep hOnceQ
         · simp only [recvChoice] at hve1
           cases hve1
