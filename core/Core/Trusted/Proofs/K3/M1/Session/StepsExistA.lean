@@ -23,6 +23,7 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 (some (.ask 0 0)) true d cell w false)) v ∧
       SessInv v ∧ (v.ctl 0).pc = 2 := by
+  have hu0 := hu
   obtain ⟨href, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv, htakenLe, hmsgMem,
     hsendCorr⟩ := hu
   obtain ⟨hregInv, hreg2Inv, hlabInv, hrelInv, hcapInv, hcapLabInv, hmsgLabInv, hctlInv0,
@@ -59,11 +60,10 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
         u.timeline ++ [(0, (applyOpt u.ref (some (.ask 0 0))).dom 0,
           h.dur (.ask 0) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.ask 0)))]⟩ :=
-    CStep.act (not_codeFinal_sess F hu) (F.outsideF 0) hstarted0 (href.2.1 0)
+    CStep.act (not_codeFinal_sess F hu0) (F.outsideF 0) hstarted0 (href.2.1 0)
       hinstr hexec
   refine ⟨_, _, _, _, hstep, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
-  · rw [hregA0]
-    exact sessRefInv_tick (sessRefInv_ask href
+  · exact sessRefInv_tick (sessRefInv_ask href
       ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
   · refine Or.inr (Or.inl ?_)
     show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 2
@@ -93,11 +93,11 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
     omega
   · intro _
     refine ⟨?_, ?_⟩
-    · show u.ref.askedBy ++ [(0, ((u.ctl 0).atJoin (M.code txt)).reg 0)] = [(0, 0)]
-      rw [(hbaseCorr hpc).1, hregA0]
+    · show u.ref.askedBy ++ [(0, 0)] = [(0, 0)]
+      rw [(hbaseCorr hpc).1]
       rfl
-    · show u.ref.asked ++ [((u.ctl 0).atJoin (M.code txt)).reg 0] = [0]
-      rw [(hbaseCorr hpc).2.1, hregA0]
+    · show u.ref.asked ++ [0] = [0]
+      rw [(hbaseCorr hpc).2.1]
       rfl
   · exact htakenLe
   · exact hmsgMem
