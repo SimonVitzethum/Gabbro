@@ -114,10 +114,10 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 36 * 512 :=
         Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (36 : Nat) * 512 ≤ 64 * 512 :=
-        Nat.mul_le_mul (by decide) (le_refl 512)
+        Nat.mul_le_mul (by omega) (le_refl 512)
       have hle3 : (64 : Nat) * 512 ≤ 2 ^ 64 := by
         rw [show (64 : Nat) * 512 = 2 ^ 15 from rfl]
-        exact Nat.pow_le_pow_right (by decide) (by decide)
+        exact Nat.pow_le_pow_right (by omega) (by omega)
       exact le_trans hle1 (le_trans hle2 hle3)
     obtain ⟨baseB, halignB, hdisjB, hfreeB, hfitB, hdurB⟩ :=
       allocBasis_exists (pw := h.pageWords) hSuppN
@@ -183,21 +183,21 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           (pnew := fun x => x.1 = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
             (18 = 12 ∨ 18 = 13))
           (fun b => hcells17 b) hu.noncesWeak hu.noncesStrict
-          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd h (by decide))
+          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd h (by omega))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
             (18 = 12 ∨ 18 = 13 ∨ 18 = 97))
           (fun b => hcells17 b) hu.keysUsedWeak hu.keysUsedStrict
-          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd h (by decide))
+          (fun x _ hPx => by rw [hpc] at hPx; rcases hPx.2 with h | h <;> exact absurd h (by omega))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
             18 = 97)
           (fun b => hcells17 b) hu.keysOnceWeak hu.keysOnceStrict
-          (fun x _ hPx => by rw [hpc] at hPx; exact absurd hPx.2 (by decide))
+          (fun x _ hPx => by rw [hpc] at hPx; exact absurd hPx.2 (by omega))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega),
