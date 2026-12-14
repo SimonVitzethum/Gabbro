@@ -314,6 +314,7 @@ public import Core.Trusted.Proofs.K3.M1.Inout.StepsA
 public import Core.Trusted.Proofs.K3.M1.Inout.ClassA
 public import Core.Trusted.Proofs.K3.M1.Inout.AllStepsA
 public import Core.Trusted.Proofs.K3.M1.Inout.GuaranteesA
+public import Core.Trusted.Proofs.K3.M1.Inout.BridgeB
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
