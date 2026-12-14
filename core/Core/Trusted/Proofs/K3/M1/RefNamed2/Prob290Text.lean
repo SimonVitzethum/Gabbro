@@ -119,7 +119,7 @@ theorem r290e_code {M : CodeModel} (hE : M.elaborate = elaborateText) :
       exact h
     · have hnone := elaborateText_instr_none_ge (ds := r290eD)
         r290_textOk r290e_ne (pc := pc) (by
-          simp only [r290eD, r290S, List.length_cons, List.length_nil]; omega)
+          show 3 ≤ pc; omega)
       simp only [h1, h2, ↓reduceIte]
       exact hnone
 
@@ -147,7 +147,7 @@ theorem r290e_outside {M : CodeModel} : ∀ c, (M.decl r290e).outside c = false 
   intro c
   show (Decl.ofText (printTextOf r290eD r290S)).outside c = false
   rw [decl_outside_printTextOf r290e_declPrintable r290_textOk r290e_ne]
-  simp only [r290eD, List.foldl_cons, List.foldl_nil]
+  rfl
 
 theorem r290e_os {M : CodeModel} : osOfText r290e = 0 := by
   show osOfText (printTextOf r290eD r290S) = 0
@@ -182,7 +182,7 @@ theorem r290e_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     simp only [r290eD, List.filterMap_cons, List.filterMap_nil, List.append_nil,
       List.foldl_nil]
   simp only [CodeModel.rowsOf, hrowsText, if_neg hmac, if_neg hct, if_neg hblind,
-    if_pos r290e_faults_none, List.append_nil, List.cons_append, List.nil_append]
+    if_pos (r290e_faults_none (M := M)), List.append_nil, List.cons_append, List.nil_append]
 
 theorem r290e_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code r290e).entry 0 = 1 := by
@@ -204,8 +204,8 @@ theorem r290t_declPrintable : ∀ d ∈ r290tD, DeclPrintable d := by
 
 theorem r290t_decls : DeclsWellFormed r290t := by
   refine declsWellFormed_printTextOf r290t_declPrintable r290_textOk r290t_ne
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r290_h54 <;>
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r290_h54 <;>
     ((repeat intro) <;> simp_all only [r290tD, r290S, List.mem_cons, List.not_mem_nil, or_false,
       false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
       DeclLine.entry.injEq, DeclLine.share.injEq, DeclLine.faults.injEq, DeclLine.terminates.injEq,
@@ -262,7 +262,7 @@ theorem r290t_code {M : CodeModel} (hE : M.elaborate = elaborateText) :
       exact h
     · have hnone := elaborateText_instr_none_ge (ds := r290tD)
         r290_textOk r290t_ne (pc := pc) (by
-          simp only [r290tD, r290S, List.length_cons, List.length_nil]; omega)
+          show 3 ≤ pc; omega)
       simp only [h1, h2, ↓reduceIte]
       exact hnone
 
@@ -290,7 +290,7 @@ theorem r290t_outside {M : CodeModel} : ∀ c, (M.decl r290t).outside c = false 
   intro c
   show (Decl.ofText (printTextOf r290tD r290S)).outside c = false
   rw [decl_outside_printTextOf r290t_declPrintable r290_textOk r290t_ne]
-  simp only [r290tD, List.foldl_cons, List.foldl_nil]
+  rfl
 
 theorem r290t_os {M : CodeModel} : osOfText r290t = 0 := by
   show osOfText (printTextOf r290tD r290S) = 0
@@ -325,7 +325,7 @@ theorem r290t_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     simp only [r290tD, List.filterMap_cons, List.filterMap_nil, List.append_nil,
       List.foldl_nil]
   simp only [CodeModel.rowsOf, hrowsText, if_neg hmac, if_neg hct, if_neg hblind,
-    if_pos r290t_faults_none, List.append_nil, List.cons_append, List.nil_append]
+    if_pos (r290t_faults_none (M := M)), List.append_nil, List.cons_append, List.nil_append]
 
 theorem r290t_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code r290t).entry 0 = 1 := by
@@ -347,8 +347,8 @@ theorem r290x_declPrintable : ∀ d ∈ r290xD, DeclPrintable d := by
 
 theorem r290x_decls : DeclsWellFormed r290x := by
   refine declsWellFormed_printTextOf r290x_declPrintable r290_textOk r290x_ne
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r290_h54 <;>
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ 
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r290_h54 <;>
     ((repeat intro) <;> simp_all only [r290xD, r290S, List.mem_cons, List.not_mem_nil, or_false,
       false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
       DeclLine.entry.injEq, DeclLine.share.injEq, DeclLine.faults.injEq, DeclLine.expected.injEq,
@@ -405,7 +405,7 @@ theorem r290x_code {M : CodeModel} (hE : M.elaborate = elaborateText) :
       exact h
     · have hnone := elaborateText_instr_none_ge (ds := r290xD)
         r290_textOk r290x_ne (pc := pc) (by
-          simp only [r290xD, r290S, List.length_cons, List.length_nil]; omega)
+          show 3 ≤ pc; omega)
       simp only [h1, h2, ↓reduceIte]
       exact hnone
 
@@ -433,7 +433,7 @@ theorem r290x_outside {M : CodeModel} : ∀ c, (M.decl r290x).outside c = false 
   intro c
   show (Decl.ofText (printTextOf r290xD r290S)).outside c = false
   rw [decl_outside_printTextOf r290x_declPrintable r290_textOk r290x_ne]
-  simp only [r290xD, List.foldl_cons, List.foldl_nil]
+  rfl
 
 theorem r290x_os {M : CodeModel} : osOfText r290x = 0 := by
   show osOfText (printTextOf r290xD r290S) = 0
@@ -468,7 +468,7 @@ theorem r290x_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
     simp only [r290xD, List.filterMap_cons, List.filterMap_nil, List.append_nil,
       List.foldl_nil]
   simp only [CodeModel.rowsOf, hrowsText, if_neg hmac, if_neg hct, if_neg hblind,
-    if_pos r290x_faults_none, List.append_nil, List.cons_append, List.nil_append]
+    if_pos (r290x_faults_none (M := M)), List.append_nil, List.cons_append, List.nil_append]
 
 theorem r290x_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
     (M.code r290x).entry 0 = 1 := by
