@@ -314,6 +314,8 @@ public import Core.Trusted.Proofs.K3.M1.Big
 public import Core.Trusted.Proofs.K3.M1.BigS.Template
 public import Core.Trusted.Proofs.K3.M1.BigS.Template2
 public import Core.Trusted.Proofs.K3.M1.BigS.Slice
+public import Core.Trusted.Proofs.K3.M1.BigS.Slice2
+public import Core.Trusted.Proofs.K3.M1.BigS.Slice3
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Common
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2a
