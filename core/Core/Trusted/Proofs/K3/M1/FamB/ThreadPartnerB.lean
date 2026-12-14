@@ -225,7 +225,7 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
     rcases howed with ⟨-, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ |
       ⟨qd, h0, -, -, -⟩
     · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := hInstr t.pc ins hins
-      · rw [rins] at hem
+      · subst rins
         have hctl' : (t.atJoin C.joinAt).ctl = [] := by
           simp only [TCtl.atJoin, hctl, List.filter_nil]
         have hpc1 : (t.atJoin C.joinAt).pc + 1 = head + 1 := by
@@ -252,7 +252,7 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
           refine Thread.emit dm w hown hins (Emits.send 0 0 lbl ch false none none rfl)
             ((domainAt_recvMap hφ x).mpr hdm) (ih ?_)
           refine ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl',
-            Or.inr (Or.inl ⟨_, rfl, rins, rfl, hpc1⟩)⟩
+            Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpc1⟩)⟩
       · rw [rins] at hem
         cases hem
     · rw [h0] at hown
