@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefS.Heads
+public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF
 
 @[expose] public section
 
@@ -167,7 +167,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 2 = none := by
     simp only [S.STrace.op, htr2, ht2, show (M.simage (rText [])).ann t2.rip = none from by
       rw [ht2facts.1]
-      exact hann2, Option.map_none]
+      exact hann2, Option.bind_some, Option.map_none]
   have haloc : S.Allocates [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 0 0 0 0 :=
     ⟨0, 0, S.layoutBytes 0, hop0⟩
@@ -190,7 +190,7 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       have hlt2 := shb_lt h2
       omega
     subst hl
-    rcases hloses with ⟨-, -, -, hop1⟩ | hends | ⟨-, -, -, hop3, -, -⟩ | hoprev |
+    rcases hloses with ⟨-, to, w, hop1⟩ | hends | ⟨-, -, -, hop3, -, -⟩ | hoprev |
       hendsThread | ⟨d, -, hop6⟩
     · rw [hop1none] at hop1
       cases hop1
@@ -209,13 +209,13 @@ theorem ref232_6 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hHolds : S.HoldsAt [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] (M.simage (rText [])) 0 0 2 :=
     S.HoldsWith.given (S.SHb.po (by omega) hthread0 hthread2 hNoCrash02) hNoCrash02
-      (Or.inl ⟨0, S.layoutBytes 0, haloc, hthread0, rfl⟩) (fun h => by cases h) hNoLoses
+      (Or.inl ⟨0, 0, haloc, hthread0, rfl⟩) (fun h => by cases h) hNoLoses
   have hexits : S.genericOs.exits (t2.reg .rax) = true := by
     rw [hrax2]
     rfl
   have hendsEnd : S.STrace.endsEnd [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
       (s2, .call 0 (t2.reg .rax) t2.args 0 [])] s3 2 0 :=
-    ⟨0, t2.reg .rax, t2.args, 0, [], s2, htr2, by
+    Or.inl ⟨0, t2.reg .rax, t2.args, 0, [], s2, htr2, by
       simp only [ht2, Option.map_some, ht2facts.2.1], rfl, by
       simp only [hs3def, S.callState, hstopS, hrngS, hspawnS, ↓reduceIte, Option.map_some,
         hexits]⟩
