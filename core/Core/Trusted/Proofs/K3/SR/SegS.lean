@@ -139,6 +139,7 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                     S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))] :
                     List (Option (labS os hw)))).length = 0 := by
                   rw [hnil]
+                  rfl
                 rw [List.length_append] at hlen0
                 simp only [List.length_cons, List.length_nil] at hlen0
                 omega,
@@ -160,7 +161,7 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
                     S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))] :
                     List (Option (labS os hw)))) ++ ls).filter
                   (implS (M0.simage p0) os hw).shown) := by
-              rw [hobs', List.filter_append, List.filter_append, List.append_assoc]
+              simp only [hobs', List.filter_append, List.append_assoc]
             exact e1.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown)
               heq_list)
           · obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
