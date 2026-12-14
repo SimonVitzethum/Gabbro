@@ -59,8 +59,8 @@ theorem atJoinFacts {M : CodeModel} {txt : String} {base : Nat} {u : CSys}
     ((u.ctl 0).atJoin (M.code txt)).lab 2 = 0 ∧
     ((u.ctl 0).atJoin (M.code txt)).rel 2 = false ∧
     ((u.ctl 0).atJoin (M.code txt)).ctlLab = 0 ∧
-    (u.ctl 0).pc = base ∨ (u.ctl 0).pc = base + 1 ∨ (u.ctl 0).pc = base + 2 ∨
-      (u.ctl 0).pc = base + 3 ∨ (u.ctl 0).pc = base + 4 := by
+    ((u.ctl 0).pc = base ∨ (u.ctl 0).pc = base + 1 ∨ (u.ctl 0).pc = base + 2 ∨
+      (u.ctl 0).pc = base + 3 ∨ (u.ctl 0).pc = base + 4) := by
   have hpcInv := hu.2.1
   obtain ⟨-, -, -, hctlInv, -, -, -, -, -⟩ := hu
   obtain ⟨hregInv, -, hlabInv, hrelInv, -, -, -, hctlInv0, -, -, -⟩ := hctlInv
