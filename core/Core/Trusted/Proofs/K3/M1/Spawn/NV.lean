@@ -45,10 +45,12 @@ theorem k3m1_nv485_spawnjoin_spawn {M : CodeModel} (hE : M.elaborate = elaborate
   obtain ⟨h, hrows, hf, hc⟩ := sj_rowsHold_witness hE
   refine ⟨h, hrows, ?_⟩
   rw [sj_init_of hE, sj_step_of hE]
+  have hpc0 : ((codeInit (elaborateText p_spawnjoin) (domainsOfText p_spawnjoin)
+      none).ctl 0).pc = 1 := by
+    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1
+    simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
   obtain ⟨d1, c1, w1, v1, hs1, hinv1, hpc1, he1⟩ :=
-    const_step_sj hf hc sjInv_init (by show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1
-      simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega,
-        ↓reduceIte])
+    const_step_sj hf hc sjInv_init hpc0
   obtain ⟨d2, c2, w2, v2, hs2, hinv2, hpc2, he2⟩ :=
     send_step_sj hf hc hinv1 (Or.inl hpc1)
   obtain ⟨d3, c3, w3, v3, hs3, -, -, -, -⟩ := spawn_step_sj hf hc hinv2 (by rw [hpc2, hpc1])
@@ -63,10 +65,12 @@ theorem k3m1_nv485_spawnjoin_endctx {M : CodeModel} (hE : M.elaborate = elaborat
   obtain ⟨h, hrows, hf, hc⟩ := sj_rowsHold_witness hE
   refine ⟨h, hrows, ?_⟩
   rw [sj_init_of hE, sj_step_of hE]
+  have hpc0 : ((codeInit (elaborateText p_spawnjoin) (domainsOfText p_spawnjoin)
+      none).ctl 0).pc = 1 := by
+    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1
+    simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
   obtain ⟨d1, c1, w1, v1, hs1, hinv1, hpc1, he1⟩ :=
-    const_step_sj hf hc sjInv_init (by show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1
-      simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega,
-        ↓reduceIte])
+    const_step_sj hf hc sjInv_init hpc0
   obtain ⟨d2, c2, w2, v2, hs2, hinv2, hpc2, he2⟩ :=
     send_step_sj hf hc hinv1 (Or.inl hpc1)
   obtain ⟨d3, c3, w3, v3, hs3, hinv3, hpc3, hst3, he3⟩ :=
@@ -88,10 +92,12 @@ theorem k3m1_nv485_spawnjoin_join {M : CodeModel} (hE : M.elaborate = elaborateT
   obtain ⟨h, hrows, hf, hc⟩ := sj_rowsHold_witness hE
   refine ⟨h, hrows, ?_⟩
   rw [sj_init_of hE, sj_step_of hE]
+  have hpc0 : ((codeInit (elaborateText p_spawnjoin) (domainsOfText p_spawnjoin)
+      none).ctl 0).pc = 1 := by
+    show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1
+    simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega, ↓reduceIte]
   obtain ⟨d1, c1, w1, v1, hs1, hinv1, hpc1, he1⟩ :=
-    const_step_sj hf hc sjInv_init (by show (Ctl.init (elaborateText p_spawnjoin) 0).pc = 1
-      simp only [Ctl.init, pSpawnJoin_entry_all, show ¬ ((0 : Nat) = 1) by omega,
-        ↓reduceIte])
+    const_step_sj hf hc sjInv_init hpc0
   obtain ⟨d2, c2, w2, v2, hs2, hinv2, hpc2, he2⟩ :=
     send_step_sj hf hc hinv1 (Or.inl hpc1)
   obtain ⟨d3, c3, w3, v3, hs3, hinv3, hpc3, hst3, he3⟩ :=
