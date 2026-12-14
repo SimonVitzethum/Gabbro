@@ -413,29 +413,29 @@ theorem f1_idxFrom_sorted (c : Ctx) : ∀ (seg bias : Nat) (l : List Ev),
         exact List.Pairwise.nil
       | succ m =>
         simp only [f1IdxFrom, hcrash, ↓reduceIte]
-        exact ih
+        exact ih (seg := m) (bias := bias + 1)
     | false =>
       cases seg with
       | zero =>
         cases hcand : f1CandEv c e with
         | true =>
           simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false]
-          apply List.Pairwise.append
-          · intro a ha b hb
-            simp only [List.mem_singleton] at ha
-            subst ha
-            have hge := f1_idxFrom_ge c 0 (bias + 1) l hb
-            omega
-          · exact List.Pairwise.cons (fun a ha => by cases ha) List.Pairwise.nil
-          · exact ih (seg := 0) (bias := bias + 1)
+          rw [List.pairwise_append]
+          refine ⟨List.Pairwise.cons (fun a ha => by cases ha) List.Pairwise.nil,
+            ih (seg := 0) (bias := bias + 1), ?_⟩
+          intro a ha b hb
+          simp only [List.mem_singleton] at ha
+          subst ha
+          have hge := f1_idxFrom_ge c 0 (bias + 1) l hb
+          omega
         | false =>
           simp only [f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true, ite_false,
             List.nil_append]
-          exact ih
+          exact ih (seg := 0) (bias := bias + 1)
       | succ m =>
         simp only [f1IdxFrom, hcrash, ↓reduceIte, Bool.false_eq_true, ite_false,
           show ¬ (m + 1 = 0) by omega, List.nil_append]
-        exact ih
+        exact ih (seg := m + 1) (bias := bias + 1)
 
 
 end Gabbro.Core.Goal.M1.FamA
