@@ -27,6 +27,7 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     h.storeBypass = false ∧ h.bufferSampling = false ∧ h.specBarrier = true ∧
     h.specFollowsCode = true ∧ h.dur = (fun _ _ _ => 1) ∧ h.touch = (fun _ _ _ => 0) ∧
     h.wall = (fun tl => tl.foldl (fun acc p => acc + p.2) 0) ∧
+    h.timingCell = (fun _ => 0) ∧
     ∀ i ∈ ([3, 5, 7, 10, 12, 15] : List Nat), (catalogue i).holds h := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
@@ -35,8 +36,8 @@ theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFau
     bufferSampling := false, specBarrier := true, specFollowsCode := true,
     cpuFaults := false, faults := false, crashes := false, dmaCoherent := true,
     iommuFlushOnRevoke := true, persistAtomic8 := true, blindHost := false,
-    specWindow := 0 } with hhdef
-  refine ⟨h, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
+    timingCell := fun _ => 0, specWindow := 0 } with hhdef
+  refine ⟨h, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
   · refine ⟨hh0, ⟨9, rfl⟩, fun _ _ _ => Nat.zero_lt_one, rfl, ?_, rfl, rfl, rfl⟩
     intro tl x
     show tl.foldl (fun acc p => acc + p.2) 0 + x.2 ≤ (tl ++ [x]).foldl (fun acc p => acc + p.2) 0
