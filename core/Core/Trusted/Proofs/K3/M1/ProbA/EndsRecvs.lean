@@ -35,6 +35,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
       exact ih
     · have hnone : ∀ ch ∈ h0, ¬ ch.byHardware := fun ch hch hchby => hby ⟨ch, hch, hchby⟩
       have hseg0 : beforeHw h0 = h0 := beforeHw_eq_of_none hnone
+      rw [hseg0] at ih
       have hinv0 := (ends_segInv hE hf hc hValid hOnce hr).1
       rw [hseg0] at hinv0
       cases hrnd : randomDraw (Decl.ofText p_ends) (A h0).1 with
@@ -68,16 +69,14 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                 | act hfin hout hstarted hended hinstr hexec =>
                   have hc0 : c = 0 := started_eq_zero_core hinv0.1 hstarted
                   subst hc0
-                  have hrecvsEq : recvsBy 0 0 (h0 ++ [(some (.act 0 r vv d' cell w rd), s0)]) =
-                      recvsBy 0 0 h0 := by
-                    rw [recvsBy_append]
-                    have hfacts := ends_act_facts hinv0 (CStep.act hfin hout hstarted hended
-                      hinstr hexec)
-                    rcases hfacts.1 with hr | hr | hr | hr <;>
-                      simp only [CEv.emit, hr, List.countP_cons, List.countP_nil, ↓reduceIte,
-                        Bool.false_eq_true, add_zero, Option.toList_none, Option.toList_some,
-                        List.cons_append, List.append_nil, List.nil_append]
-                  rw [hrecvsEq, ← ih]
+                  have hfacts := ends_act_facts hinv0 (CStep.act hfin hout hstarted hended
+                    hinstr hexec)
+                  rw [recvsBy_append]
+                  rcases hfacts.1 with hr | hr | hr | hr <;>
+                    simp only [CEv.emit, hr, List.countP_cons, List.countP_nil, ↓reduceIte,
+                      Bool.false_eq_true, add_zero, Option.toList_none, Option.toList_some,
+                      List.cons_append, List.append_nil, List.nil_append]
+                  rw [ih]
                   congr 1
                   cases hexec <;> rfl
               | env r =>
@@ -99,7 +98,11 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                       rw [hcount]
                       have hrecvEq : (s0).ref.received =
                           (lastState (M.init p_ends) h0).ref.received ++ [(0, m)] := rfl
-                      rw [← ih, hrecvEq]
+                      rw [ih]
+                      show ((lastState (M.init p_ends) h0).ref.received.filter
+                          (fun p => p.2.qid == 0)).length + 1 =
+                        (((lastState (M.init p_ends) h0).ref.received ++ [(0, m)]).filter
+                          (fun p => p.2.qid == 0)).length
                       simp only [List.filter_append, List.length_append, List.filter_cons, hq,
                         ↓reduceIte, List.filter_nil, List.length_cons, List.length_nil]
                     · have hcount : (CEv.emit (some (.env (.recv 0 m)))).countP (fun st =>
@@ -115,7 +118,11 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                       rw [hcount, add_zero]
                       have hrecvEq : (s0).ref.received =
                           (lastState (M.init p_ends) h0).ref.received ++ [(0, m)] := rfl
-                      rw [← ih, hrecvEq]
+                      rw [ih]
+                      show ((lastState (M.init p_ends) h0).ref.received.filter
+                          (fun p => p.2.qid == 0)).length =
+                        (((lastState (M.init p_ends) h0).ref.received ++ [(0, m)]).filter
+                          (fun p => p.2.qid == 0)).length
                       have hbeq : (m.qid == 0) = false := by
                         cases hb : (m.qid == 0) with
                         | false => rfl
@@ -175,7 +182,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                   rw [recvsBy_append]
                   simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                     Bool.false_eq_true, add_zero]
-                  rw [← ih]
+                  rw [ih]
                   congr 1
                   rfl
               | noise cell w =>
@@ -184,7 +191,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                   rw [recvsBy_append]
                   simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                     Bool.false_eq_true, add_zero]
-                  rw [← ih]
+                  rw [ih]
                   congr 1
                   rfl
               | glitch c pc r' v cap =>
@@ -194,7 +201,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                   cases hcpu
           · rw [recvsBy_append, hve1]
             simp only [CEv.emit, List.countP_nil, add_zero]
-            rw [← ih, hve2]
+            rw [hve2, ih]
       | some x =>
         obtain ⟨c, m, ws⟩ := x
         have hform : (A h0).1 = some (.env (.recv c m)) ∧ m.qid = 0 ∧ ws = [1, 1] := by
