@@ -85,7 +85,7 @@ theorem r286race_step_const {M : CodeModel} {h : Hw}
         (ctlView (u.ctl c) (.const 0 1)))
       u.wallTimeline (.const 0 1) r l :=
     ⟨_, _, Exec.const 0 1⟩
-  have hstep0 := CStep.act (r286race_notFinal hstart hend) (r286race_outside c) hstart
+  have hstep0 := CStep.act (r286race_notFinal (M := M) hstart hend) (r286race_outside (M := M) c) hstart
     hend hinstr hexec
   cases hexec with
   | const r v =>
@@ -106,7 +106,7 @@ theorem r286race_step_load {M : CodeModel} {h : Hw}
         (ctlView (u.ctl c) (.load 1 0 2 .rlx 0 8)))
       u.wallTimeline (.load 1 0 2 .rlx 0 8) r l :=
     ⟨_, _, Exec.load 1 0 2 .rlx 0 8⟩
-  have hstep0 := CStep.act (r286race_notFinal hstart hend) (r286race_outside c) hstart
+  have hstep0 := CStep.act (r286race_notFinal (M := M) hstart hend) (r286race_outside (M := M) c) hstart
     hend hinstr hexec
   cases hexec with
   | load r k off order ty width =>
@@ -130,7 +130,7 @@ theorem r286race_step_store {M : CodeModel} {h : Hw}
         (ctlView (u.ctl c) (.store 0 2 0 .rlx 0 8 none)))
       u.wallTimeline (.store 0 2 0 .rlx 0 8 none) r l :=
     ⟨_, _, Exec.store 0 2 0 .rlx 0 8 none⟩
-  have hstep0 := CStep.act (r286race_notFinal hstart hend) (r286race_outside c) hstart
+  have hstep0 := CStep.act (r286race_notFinal (M := M) hstart hend) (r286race_outside (M := M) c) hstart
     hend hinstr hexec
   cases hexec with
   | store k off v order ty width auth =>
@@ -153,7 +153,7 @@ theorem r286race_step_spawn {M : CodeModel} {h : Hw}
         (ctlView (u.ctl c) (.spawn 0 0)))
       u.wallTimeline (.spawn 0 0) r l :=
     ⟨_, _, Exec.spawn 0 0⟩
-  have hstep0 := CStep.act (r286race_notFinal hstart hend) (r286race_outside c) hstart
+  have hstep0 := CStep.act (r286race_notFinal (M := M) hstart hend) (r286race_outside (M := M) c) hstart
     hend hinstr hexec
   cases hexec with
   | spawn r dom =>
@@ -176,7 +176,7 @@ theorem r286race_step_send {M : CodeModel} {h : Hw}
         (ctlView (u.ctl c) (.send 3 1 0 0 false none)))
       u.wallTimeline (.send 3 1 0 0 false none) r l :=
     ⟨_, _, Exec.send 3 1 0 0 false none⟩
-  have hstep0 := CStep.act (r286race_notFinal hstart hend) (r286race_outside c) hstart
+  have hstep0 := CStep.act (r286race_notFinal (M := M) hstart hend) (r286race_outside (M := M) c) hstart
     hend hinstr hexec
   cases hexec with
   | send qid payload label channel released auth =>
@@ -198,7 +198,7 @@ theorem r286race_step_stop {M : CodeModel} {h : Hw}
         (ctlView (u.ctl c) .stop))
       u.wallTimeline .stop r l :=
     ⟨_, _, Exec.stop⟩
-  have hstep0 := CStep.act (r286race_notFinal hstart hend) (r286race_outside c) hstart
+  have hstep0 := CStep.act (r286race_notFinal (M := M) hstart hend) (r286race_outside (M := M) c) hstart
     hend hinstr hexec
   cases hexec with
   | stop =>
@@ -222,7 +222,7 @@ theorem r286race_step_branchNext {M : CodeModel} {h : Hw}
         (ctlView (u.ctl c) (.branch 1 9)))
       u.wallTimeline (.branch 1 9) r l :=
     ⟨_, _, Exec.branchNext 1 9 hreg⟩
-  have hstep0 := CStep.act (r286race_notFinal hstart hend) (r286race_outside c) hstart
+  have hstep0 := CStep.act (r286race_notFinal (M := M) hstart hend) (r286race_outside (M := M) c) hstart
     hend hinstr hexec
   cases hexec with
   | branchNext r t hr =>
@@ -245,7 +245,7 @@ theorem r286race_step_branchTaken {M : CodeModel} {h : Hw}
         (ctlView (u.ctl c) (.branch 1 9)))
       u.wallTimeline (.branch 1 9) r l :=
     ⟨_, _, Exec.branchTaken 1 9 hreg⟩
-  have hstep0 := CStep.act (r286race_notFinal hstart hend) (r286race_outside c) hstart
+  have hstep0 := CStep.act (r286race_notFinal (M := M) hstart hend) (r286race_outside (M := M) c) hstart
     hend hinstr hexec
   cases hexec with
   | branchTaken r t hr =>
