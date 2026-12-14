@@ -32,7 +32,8 @@ theorem thread_transfer_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpu
         (∀ e ∈ tail, YEvForm e) ∧
         (sendMode = true → ∃ k : Nat, tail[k]? = some sendEvN) ∧
         (sendMode = false → ∃ e, tail = [e] ∧ e.ctx = 0 ∧
-          (e.acts = true ∨ ∃ cell w, e = .touch 0 cell w)) := by
+          (e.acts = true ∨ ∃ cell w, e = .touch 0 cell w)) ∧
+        (∀ e ∈ tail, e ≠ .crash) := by
   have hWF : y.WellFormed := hyE.1.1
   have hcls : ∀ i e, y.event i = some e → BEventForm e := b_class hrows hyE
   have hdomY : ∀ i d, y.DomainAt 0 i d → d = 0 := domainAt_zero_of_execsB hrows hyE
@@ -51,9 +52,9 @@ theorem thread_transfer_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpu
   induction hth with
   | @done t =>
     intro ht _
-    obtain ⟨tu, tail, hrel, hforms, hsend, hhead, hth⟩ :=
+    obtain ⟨tu, tail, hrel, hforms, hsend, hhead, hnoc, hth⟩ :=
       thread_done_append hrows hcpu hyE sendMode ht
-    exact ⟨tu, tail, hrel, hth, hforms, hsend, hhead⟩
+    exact ⟨tu, tail, hrel, hth, hforms, hsend, hhead, hnoc⟩
   | @silent t t' ins evs dm w hown hins hs hdm hsub ih =>
     intro ht hev
     obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) := p0_code_instr_cases t.pc ins hins
@@ -69,11 +70,11 @@ theorem thread_transfer_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpu
             t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 0} (Instr.jump 0),
             h.timingCell 0, w, false⟩} :=
           bInvD_silent_jump (bInvD_atJoin ht (M0.code p0).joinAt) hpc1 rfl
-        obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead'⟩ := ih hsucc hev
+        obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead', hnoc'⟩ := ih hsucc hev
         rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq, hcellEq, htuEq, -⟩
         · exact ⟨t, tail', Or.inl rfl,
             Thread.silent 0 w hown (instr_jump_of_pc_one hpc1) (Silent.jump 0)
-              (hdomZ tail' hforms' _) hth', hforms', hsend', hhead'⟩
+              (hdomZ tail' hforms' _) hth', hforms', hsend', hhead', hnoc'⟩
         · have hp1 : p1 = ⟨Instr.jump 0, t.view (Instr.jump 0),
               t.touchOf {t.atJoin (M0.code p0).joinAt with pc := 0} (Instr.jump 0), h.timingCell 0, w, false⟩ :=
             (Option.some.inj hs1).symm
@@ -89,7 +90,7 @@ theorem thread_transfer_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpu
           rw [htuEq, hp2] at hth'
           exact ⟨t, tail', Or.inl rfl,
             Thread.silent 0 p2.w hown (instr_jump_of_pc_one hpc1) (Silent.jump 0)
-              (hdomZ tail' hforms' _) hth', hforms', hsend', hhead'⟩
+              (hdomZ tail' hforms' _) hth', hforms', hsend', hhead', hnoc'⟩
   | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
     intro ht hev
     obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) := p0_code_instr_cases t.pc ins hins
@@ -106,7 +107,7 @@ theorem thread_transfer_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpu
             t.touchOf (t.atJoin (M0.code p0).joinAt).next (Instr.send 0 0 0 0 false none),
             h.timingCell 0, w, false⟩} :=
           bInvD_emit_send (bInvD_atJoin ht (M0.code p0).joinAt) hpc1 rfl
-        obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead'⟩ :=
+        obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead', hnoc'⟩ :=
           ih hsucc (fun pp hp => hev pp (List.mem_cons_of_mem _ hp))
         have hreg0 : (t.atJoin (M0.code p0).joinAt).reg 0 = 0 := ht.1.1 0
         have hlab0 : (t.atJoin (M0.code p0).joinAt).lab 0 = 0 := ht.1.2.1 0
@@ -124,7 +125,7 @@ theorem thread_transfer_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpu
         rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq, hcellEq, htuEq, -⟩
         · exact ⟨t, tail', Or.inl rfl,
             Thread.emit 0 w hown (instr_send_of_pc_zero hpc1) (hemZ w)
-              (hdomZ tail' hforms' i) hth', hforms', hsend', hhead'⟩
+              (hdomZ tail' hforms' i) hth', hforms', hsend', hhead', hnoc'⟩
         · have hp1 : p1 = ⟨Instr.send 0 0 0 0 false none,
               t.view (Instr.send 0 0 0 0 false none),
               t.touchOf (t.atJoin (M0.code p0).joinAt).next (Instr.send 0 0 0 0 false none), h.timingCell 0, w, false⟩ :=
@@ -142,14 +143,14 @@ theorem thread_transfer_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpu
           rw [htuEq, hp2] at hth'
           exact ⟨t, tail', Or.inl rfl,
             Thread.emit 0 p2.w hown (instr_send_of_pc_zero hpc1) (hemZ p2.w)
-              (hdomZ tail' hforms' i) hth', hforms', hsend', hhead'⟩
+              (hdomZ tail' hforms' i) hth', hforms', hsend', hhead', hnoc'⟩
     · rw [rins] at hem
       cases hem
   | @tick t p i evs hown htk hu hsub ih =>
     intro ht hev
     have hsucc : BInvD h {t with owed := some {p with ticked := true}} :=
       bInvD_tick ht hown htk
-    obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead'⟩ :=
+    obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead', hnoc'⟩ :=
       ih hsucc (fun pp hp => hev pp (List.mem_cons_of_mem _ hp))
     have hi : i < y.size :=
       hlt_of_event (hev (i, Ev.tick 0 (h.dur p.ins p.w p.view) p.ins.readsArrival)
@@ -160,7 +161,7 @@ theorem thread_transfer_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpu
       exact hu
     rcases hrel' with rfl | ⟨p1, p2, hs1, -, hinsEq, htkEq, hviewEq, htouchEq, hcellEq,
       htuEq, hwEq⟩
-    · exact ⟨t, tail', Or.inl rfl, Thread.tick hown htk huZ hth', hforms', hsend', hhead'⟩
+    · exact ⟨t, tail', Or.inl rfl, Thread.tick hown htk huZ hth', hforms', hsend', hhead', hnoc'⟩
     · have hp1 : p1 = {p with ticked := true} := (Option.some.inj hs1).symm
       subst hp1
       have hp2 : p2 = {p with ticked := true} := by
@@ -169,25 +170,25 @@ theorem thread_transfer_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpu
           simp only [Pending.mk.injEq]
           exact ⟨hinsEq.symm, hviewEq.symm, htouchEq.symm, hcellEq.symm, hwEq rfl, htkEq.symm⟩
       rw [htuEq, hp2] at hth'
-      exact ⟨t, tail', Or.inl rfl, Thread.tick hown htk huZ hth', hforms', hsend', hhead'⟩
+      exact ⟨t, tail', Or.inl rfl, Thread.tick hown htk huZ hth', hforms', hsend', hhead', hnoc'⟩
   | @touch t p i evs hown htk hsub ih =>
     intro ht hev
     have hsucc : BInvD h {t with owed := none} := bInvD_touch ht hown htk
-    obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead'⟩ :=
+    obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead', hnoc'⟩ :=
       ih hsucc (fun pp hp => hev pp (List.mem_cons_of_mem _ hp))
     have htu : tu' = {t with owed := none} := ctrlRel_of_owed_none rfl hrel'
     rw [htu] at hth'
     have hi : i < y.size :=
       hlt_of_event (hev (i, Ev.touch 0 p.cell (h.touch (y.uarchAt i p.cell) p.ins p.touch))
         List.mem_cons_self)
-    refine ⟨t, tail', Or.inl rfl, ?_, hforms', hsend', hhead'⟩
+    refine ⟨t, tail', Or.inl rfl, ?_, hforms', hsend', hhead', hnoc'⟩
     rw [← huarchEq tail' i hi.le p.cell]
     exact Thread.touch hown htk hth'
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htrans hsub ih =>
     intro ht hev
     have hdm0 : dm = 0 := hdomY i dm hdom
     subst hdm0
-    obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead'⟩ :=
+    obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead', hnoc'⟩ :=
       ih ht (fun pp hp => hev pp (List.mem_cons_of_mem _ hp))
     have htu : tu' = t := ctrlRel_of_owed_none hown hrel'
     rw [htu] at hth'
@@ -201,7 +202,7 @@ theorem thread_transfer_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpu
     rw [← huarchEq tail' i hi.le (h.timingCell 0)] at htr
     exact ⟨t, tail', Or.inl rfl,
       Thread.spec 0 hown (hdomZ tail' hforms' i) hpcEq hn htr hth',
-      hforms', hsend', hhead'⟩
+      hforms', hsend', hhead', hnoc'⟩
   | @stop t i evs dm hown hins hdom htail =>
     intro _ _
     obtain (⟨-, heq⟩ | ⟨-, heq⟩) := p0_code_instr_cases t.pc .stop hins <;> cases heq
@@ -210,16 +211,16 @@ theorem thread_transfer_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpu
     obtain (⟨-, heq⟩ | ⟨-, heq⟩) := p0_code_instr_cases t.pc .stop hins <;> cases heq
   | @answer t i m evs hsub ih =>
     intro ht hev
-    obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead'⟩ :=
+    obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead', hnoc'⟩ :=
       ih ht (fun pp hp => hev pp (List.mem_cons_of_mem _ hp))
-    exact ⟨tu', tail', hrel', Thread.answer hth', hforms', hsend', hhead'⟩
+    exact ⟨tu', tail', hrel', Thread.answer hth', hforms', hsend', hhead', hnoc'⟩
   | @crash t i evs hsub ih =>
     intro ht hev
-    obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead'⟩ :=
+    obtain ⟨tu', tail', hrel', hth', hforms', hsend', hhead', hnoc'⟩ :=
       ih (bInvD_init h 0) (fun pp hp => hev pp (List.mem_cons_of_mem _ hp))
     have htu : tu' = TCtl.init (M0.code p0) 0 := ctrlRel_init hrel'
     rw [htu] at hth'
-    exact ⟨t, tail', Or.inl rfl, Thread.crash hth', hforms', hsend', hhead'⟩
+    exact ⟨t, tail', Or.inl rfl, Thread.crash hth', hforms', hsend', hhead', hnoc'⟩
   | @glitch t i r v hh evs hg hown hsub ih =>
     intro _ _
     rw [hcpu] at hg
