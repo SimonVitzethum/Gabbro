@@ -91,20 +91,23 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                 rw [hgi] at ⊢
                 rcases hcl with hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl
                 · obtain ⟨-, -, -, -, -, he2, -⟩ := hcl
+                cases he2
                 · obtain ⟨-, -, -, he2, -⟩ := hcl
+                cases he2
                 · obtain ⟨c1, d1, hh, a1, e1, he1, he2, hctx⟩ := hcl
                   cases he1
                 · obtain ⟨e1, he1, he2⟩ := hcl
                 · obtain ⟨c1, d1, hh, e1, he1, he2, hctx⟩ := hcl
                   cases he1
                 · obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, he2, -, -⟩ := hcl
+                cases he2
                 · obtain ⟨c1, q, m1, he1, he2, hqid⟩ := hcl
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, q, m, he1,
-                    rfl, hqid⟩))))))
+                  cases he1
                 · obtain ⟨he1, e1, he2⟩ := hcl
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                     ⟨he1, Ev.recv c m, rfl⟩)))))))
                 · obtain ⟨-, -, -, he2, -⟩ := hcl
+                cases he2
           | _ =>
               have hfun : (fillB dom0 hh x d).event = x.event := by
                 funext k
