@@ -16,11 +16,11 @@ public import Core.Ast.Inventory.All
   * `substrate`  - table/pointer access (`&T`, `p->f`, `p[i]`, table slots): waits for
                  the table substrate of the other agent, do not create here;
   * `level`    - `secret`/`public`/`release` levels: waits for the level design;
-  * `draft`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2,
+  * `draft`  - async/await/join/Executor, probability (M9P), persistence (M9), fault protection (B32), accelerators (L19), B34–B41, U2, F1–F7,
                  predicates, contracts and declaration families: waits for a design.
 
-  Counts over the 595 distinct inventory keys: 205 productions, 189 open
-  (29 immediate, 9 substrate, 1 level, 150 draft). Several surface entries remain
+  Counts over the 602 distinct inventory keys: 205 productions, 196 open
+  (29 immediate, 9 substrate, 1 level, 157 draft). Several surface entries remain
   open although they also appear among the implemented forms.
   No form here has a grammar or parser production in `grammatik/`; enabling a
   form adds its spelling, meaning and duties in separate modules.
@@ -245,7 +245,14 @@ def openDraft : List OpenForm :=
     ⟨"further.time.colours", "Colours", "Stmt", .draft, "Frames taken by cache colour, decided per domain"⟩,
     ⟨"further.time.switch", "Switch", "Stmt", .draft, "Switch between domains with time protection"⟩,
     ⟨"further.index.type", "Type", "WrittenType / Stmt", .draft, "Index type bound to its collection, produced by for, enumerate and indices"⟩,
-    ⟨"further.slice.length", "Length", "WrittenType / Expr", .draft, "Slices with their length in the type; split_at, chunks, windows and zip keep the bounds"⟩
+    ⟨"further.slice.length", "Length", "WrittenType / Expr", .draft, "Slices with their length in the type; split_at, chunks, windows and zip keep the bounds"⟩,
+    ⟨"further.perf.offset", "Offset", "Expr / WrittenType", .draft, "Offset arithmetic on handles: p + k, p - q in one region, slices and strides, every bound decided"⟩,
+    ⟨"further.perf.vector", "Vector", "WrittenType / Expr", .draft, "Vector lanes vec<T, n> with lane-wise operations and masked accesses whose bounds are decided"⟩,
+    ⟨"further.perf.plainView", "PlainView", "Expr", .draft, "Read the bytes of a region as a plain-data type every bit pattern of which is valid"⟩,
+    ⟨"further.perf.uninit", "Uninit", "Stmt", .draft, "Allocate without zeroing; write-before-read per cell range decided by the checker"⟩,
+    ⟨"further.perf.noOverflow", "NoOverflow", "Expr", .draft, "Plain machine arithmetic where decided ranges exclude overflow; wrapping and saturating explicit"⟩,
+    ⟨"further.perf.hint", "Hint", "Stmt", .draft, "Hints without meaning: likely, unlikely, cold, inline, prefetch, non-temporal stores"⟩,
+    ⟨"further.perf.specialise", "Specialise", "Decl", .draft, "Compile-time parameters specialised; soa, aos and packed layouts with decided alignment"⟩
   ]
 def openForms : List OpenForm := openImmediate ++ openSubstrate ++ openLevel ++ openDraft
 end Gabbro.Core.Inventory
