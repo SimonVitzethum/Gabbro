@@ -28,20 +28,20 @@ def ExecEqv (x x' : Execution) : Prop :=
 /-- Observational equivalence is symmetric. -/
 theorem ExecEqv.symm {x x' : Execution} (h : ExecEqv x x') : ExecEqv x' x := by
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
-  refine ⟨h1.symm, fun i => (h2 i).symm, h3.symm, h4.symm, ?_, ?_⟩
+  refine ⟨h1.symm, (fun i => (h2 i).symm), h3.symm, h4.symm, ?_, ?_⟩
   · intro i j hi hj
     exact (h5 i j (by rw [h1]; exact hi) (by rw [h1]; exact hj)).symm
   · intro i j
     exact (h6 i j).symm
 
-\/-- Happens-before respects an index bound given bounds on program order and hand-overs. -/
+/-- Happens-before respects an index bound given bounds on program order and hand-overs. -/
 theorem hb_lt_of_bounds {x : Execution} (hpo : ∀ a b, x.po a b → a < b)
     (hhand : ∀ a b, x.handoff a b → a < b) {a b : Nat} : Hb x a b → a < b := by
   intro h
   induction h with
   | po h => exact hpo _ _ h
   | sw h =>
-      simp only [Sw] at h
+      simp only [Gabbro.Core.Axiomatic.Sw] at h
       rcases h with ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hlt⟩ | h |
         ⟨-, -, -, -, hlt, -⟩ | ⟨-, -, -, -, hlt⟩ | ⟨hlt, -⟩
       · exact hlt
@@ -65,7 +65,7 @@ theorem hb_agree {x x' : Execution} (heqv : ExecEqv x x')
         exact Hb.po ((hpoeq _ _ ha hb).mp h)
     | sw h =>
         intro _ _
-        simp only [Sw, hev, hhandEq] at h
+        simp only [Gabbro.Core.Axiomatic.Sw, hev, hhandEq] at h
         exact Hb.sw h
     | trans h1 h2 ih1 ih2 =>
         intro ha hb
@@ -85,7 +85,7 @@ theorem hb_agree {x x' : Execution} (heqv : ExecEqv x x')
           exact Hb.po ((hpoeq _ _ (by rw [hsize]; exact ha) (by rw [hsize]; exact hb)).mpr h)
       | sw h =>
           intro _ _
-          simp only [Sw, ← hev, ← hhandEq] at h
+          simp only [Gabbro.Core.Axiomatic.Sw, ← hev, ← hhandEq] at h
           exact Hb.sw h
       | trans h1 h2 ih1 ih2 =>
           intro ha hb
@@ -93,6 +93,6 @@ theorem hb_agree {x x' : Execution} (heqv : ExecEqv x x')
           have hcb := hb_lt_of_bounds hpo' hhand' h2
           have hc1 : _ < x'.size := by omega
           exact Hb.trans (ih1 ha hc1) (ih2 hc1 hb)
-    exact key' h (by rw [hsize]; exact ha) (by rw [hsize]; exact hb)
+    exact key' h (by rw [← hsize]; exact ha) (by rw [← hsize]; exact hb)
 
 end Gabbro.Core.Goal
