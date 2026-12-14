@@ -244,7 +244,8 @@ theorem k3m1_nv305 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have hsh : shadowOf (M.code r305) (M.init r305) [(e, u1)] 0 0 = Shadow.empty := rfl
     rw [hsh]
     simp only [Shadow.at, Shadow.sendLab, Shadow.ctlLab, Shadow.empty,
-      List.filter_nil, List.foldl_nil, hrel0, Bool.false_and, ↓reduceIte, ite_false,
+      List.filter_nil, List.foldl_nil, hrel0, Bool.false_and, Bool.false_eq_true,
+      ↓reduceIte, ite_false,
       Nat.or_zero, Nat.zero_or]
   rw [hsendlab] at hfl
   exact absurd hfl (by decide)
