@@ -64,8 +64,10 @@ theorem act_crypto7 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       exact absurd h2 (by omega)
     · intro h
       show ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
-          p_big))).ctlLab).next.reg 0 = 512
-      exact hu.reg0.2.1 (by omega)
+        p_big))).ctlLab).next.reg 0 = 512
+      change upd (((u.ctl 0).atJoin (elaborateText p_big)).reg) 0 (512 % 2 ^ 64) 0 = 512
+      rw [updAtSelf]
+      exact mod_two_pow64_512
     · intro h
       have h2 : (107 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
         (elaborateText p_big))).ctlLab).next.pc) := h
