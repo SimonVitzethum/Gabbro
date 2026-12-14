@@ -283,8 +283,8 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
       rw [Nat.mul_comm]
       exact Nat.le_mul_of_pos_right k (Nat.zero_lt_succ 2)
     have hk3' : k + k ≤ 3 * k := by
-      rw [Nat.mul_comm]
-      exact Nat.le_mul_of_pos_right (k + k) (Nat.zero_lt_succ 2)
+      rw [← Nat.two_mul]
+      exact mul_le_mul_right' (Nat.le_succ 2) k
     have hb1 : m1 < i + 3 * k :=
       Nat.lt_of_lt_of_le hm1lt (Nat.add_le_add_left hk3 i)
     obtain ⟨r1, vv1, d1, cell1, w1, _rd1, hlab1⟩ := hact1
