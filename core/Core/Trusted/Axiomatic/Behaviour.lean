@@ -5,10 +5,8 @@ public import Core.Trusted.Machine
 public import Core.Trusted.Properties
 
 /-
-  The behaviour of an execution as each context sees it (its events in program order, without other events'
-  indices and without durations), and the legs comparing behaviours: sequential consistency of programs
-  whose atomics are sequentially consistent, sameness on every target, determinism of a program that
-  declares it.
+  The behaviour of an execution as each context sees it (its events in program order, without indices or
+  durations), and the legs comparing behaviours: sequential consistency, sameness on every target, determinism.
 -/
 
 @[expose] public section
@@ -40,8 +38,7 @@ def Ev.timing : Ev → Bool
   | .writeBack .. => true
   | _ => false
 
-/-- `es` lists, in program order, the events of context `c` in `x` other than crashes and timing events,
-    each read through `f`. -/
+/-- `es`: program-order events of context `c` in `x` except crashes and timing events, each read through `f`. -/
 def Execution.ThreadIs (x : Execution) (f : Ev → Ev) (c : Ctx) (es : List Ev) : Prop :=
   ∃ is : List Nat, is.Pairwise x.po ∧
     (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) ∧
@@ -58,10 +55,9 @@ def Execution.ThreadIsC (x : Execution) (f : Ev → Ev) (c : Ctx) (es : List Ev)
       (e = .crash ∨ (e.ctx = c ∧ e.ofHw = false))) ∧
     is.map (fun i => (x.event i).map f) = es.map some
 
-/-- An answer stands immediately before a step it may cross: a non-reading tick or a touch of its context. -/
+/-- An answer stands immediately before a non-reading tick of its context, which it may cross. -/
 def CanSwap : Ev → Ev → Prop
   | .recv c _, .tick c' _ false => c' = c
-  | .recv c _, .touch c' _ _ => c' = c
   | _, _ => False
 
 /-- Two thread lists agree up to moving answers across such steps, within one epoch. -/
@@ -70,10 +66,23 @@ inductive RecvComm : List Ev → List Ev → Prop where
   | swap {pre rest : List Ev} {a b : Ev} (h : CanSwap a b) : RecvComm (pre ++ a :: b :: rest) (pre ++ b :: a :: rest)
   | trans {x y z : List Ev} : RecvComm x y → RecvComm y z → RecvComm x z
 
-/-- Every context does the same in `x` and `y`, up to `RecvComm` in each epoch. -/
+/-- The effect before a cut tick: of the tick's context, and no tick, answer, fault or timing event. -/
+def Ev.cutEff (c : Ctx) : Ev → Bool
+  | .tick .. | .recv .. | .crash | .fault .. => false
+  | e => e.ctx == c && e.timing == false
+
+/-- Up to `RecvComm`, and dropping a cut instruction's non-reading tick at an epoch's end (crash or list end). -/
+inductive ScComm : List Ev → List Ev → Prop where
+  | recv {x y : List Ev} (h : RecvComm x y) : ScComm x y
+  | cut {pre rest : List Ev} {e : Ev} {c : Ctx} {d : Nat} (he : Ev.cutEff c e)
+      (hr : rest = [] ∨ rest.head? = some .crash) :
+      ScComm (pre ++ e :: .tick c d false :: rest) (pre ++ e :: rest)
+  | trans {x y z : List Ev} : ScComm x y → ScComm y z → ScComm x z
+
+/-- Every context does the same in `x` and `y`, up to `ScComm` in each epoch. -/
 def SameThreadsComm (x y : Execution) : Prop :=
-  ∀ c es, (∃ es0, x.ThreadIsC Ev.untimed c es0 ∧ RecvComm es0 es) ↔
-    (∃ es0, y.ThreadIsC Ev.untimed c es0 ∧ RecvComm es0 es)
+  ∀ c es, (∃ es0, x.ThreadIsC Ev.untimed c es0 ∧ ScComm es0 es) ↔
+    (∃ es0, y.ThreadIsC Ev.untimed c es0 ∧ ScComm es0 es)
 
 /-- An instruction accesses memory plainly or sequentially consistently, and is no fence. -/
 def Instr.scOnly : Instr → Bool
@@ -83,21 +92,18 @@ def Instr.scOnly : Instr → Bool
   | .fence .. => false
   | _ => true
 
-/-- The code's atomics are all sequentially consistent, and it has no fence. (Unbounded, over program and
-    placed device code alike: a device program's relaxed store can be read stale by a program context, so
-    bounding the premise to program code would claim the correspondence also for unconstrained device code.) -/
+/-- Every atomic of the code is seq. consistent, and there is no fence; unbounded, as a device program's relaxed
+    store can be read stale by a program context. -/
 def Code.ScOnly (code : Code) : Prop :=
   ∀ pc i, code.instr pc = some i → Instr.scOnly i = true
 
-/-- No outside party writes memory in the execution. Relaxed writes of an outside party (a device writing
-    by DMA) may be seen in different orders by different contexts on hardware that is not multi-copy
-    atomic, so sequential consistency is claimed only without them. -/
+/-- No outside party writes memory in the execution. Relaxed writes of an outside party (a device writing by DMA)
+    may be seen in different orders on hardware that is not multi-copy atomic, so SC is claimed only without them. -/
 def Execution.NoOutsideWrites (x : Execution) (outside : Ctx → Bool) : Prop :=
   ∀ i h e a d, x.event i = some (.access h e a d) → e.kind.writes = true → outside e.ctx = false
 
-/-- The code reads no clock, so its behaviour does not depend on durations. (Unbounded, like `ScOnly`:
-    a device program that reads the clock and hands the value on makes the whole behaviour clock-dependent,
-    so portability is claimed only for wholly clock-free code.) -/
+/-- The code reads no clock, so its behaviour does not depend on durations. (Unbounded, like `ScOnly`: a device
+    program that reads the clock and hands the value on makes the whole behaviour clock-dependent.) -/
 def Code.ClockFree (code : Code) : Prop :=
   ∀ pc r, code.instr pc ≠ some (.clock r)
 
