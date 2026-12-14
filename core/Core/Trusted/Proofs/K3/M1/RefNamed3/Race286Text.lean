@@ -130,7 +130,7 @@ theorem r286race_wellFormed : WellFormedText r286race := by
         simp only [reduceCtorEq, or_false] at h
   · intro c l hl
     simp only [r286raceD, List.mem_cons, List.not_mem_nil, or_false] at hl
-    rcases hl with h <;> simp only [DeclLine.entry.injEq, reduceCtorEq] at h
+    simp only [DeclLine.entry.injEq, reduceCtorEq] at hl
 
 /-- No devices are declared in `r286race`. -/
 theorem r286race_devices : devicesOfText r286race = [] := by
