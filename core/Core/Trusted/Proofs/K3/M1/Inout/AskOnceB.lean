@@ -277,7 +277,7 @@ theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
     simp only [List.mem_cons, Prod.mk.injEq] at hi hi'
     obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) :=
       F.instrCases _ _ hins
-    · rcases hi with ⟨rfl, _⟩ | hi <;> rcases hi' with ⟨rfl, _⟩ | hi'
+    · rcases hi with ⟨rfl, rfl⟩ | hi <;> rcases hi' with ⟨rfl, _⟩ | hi'
       · exact absurd rfl hne
       · obtain ⟨k, pre, post, hdecomp, hpost⟩ :=
           thread_ask_after_crash F hc htail ht' hnb' i' hi'
