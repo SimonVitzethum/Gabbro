@@ -203,7 +203,7 @@ theorem r6_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
         (h.timingCell ((M.init r6).ref.dom 0))
         (h.touch ((M.init r6).uarch (h.timingCell ((M.init r6).ref.dom 0))) (.spawn 0 0)
           (touchOf ((M.init r6).ctl 0) ((((M.init r6).ctl 0).atJoin (M.code r6)).next)
-            (.spawn 0 0))) (.spawn 0 0).readsArrival)] := by
+            (.spawn 0 0))) (Instr.spawn 0 0).readsArrival)] := by
   have hcode : M.code r6 = elaborateText r6 :=
     code_eq_elaborate hE (devices_printNil r6_textOk r6_ne)
   have hpc0 : ((M.init r6).ctl 0).pc = 0 := by
@@ -225,7 +225,7 @@ theorem r6_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
         (h.dur (.spawn 0 0) ((M.init r6).uarch (h.timingCell ((M.init r6).ref.dom 0)))
           (ctlView ((M.init r6).ctl 0) (.spawn 0 0)))
         (M.init r6).wallTimeline (.spawn 0 0)
-        (some (.spawn 0 (((M.init r6).ctl 0).atJoin (M.code r6)).reg 0 0))
+        (some (.spawn 0 ((((M.init r6).ctl 0).atJoin (M.code r6)).reg 0) 0))
         ((((M.init r6).ctl 0).atJoin (M.code r6)).next) := Exec.spawn 0 0
     rw [(init_atJoin_fields (M := M) (p := r6) 0).2.1] at h0
     exact h0
