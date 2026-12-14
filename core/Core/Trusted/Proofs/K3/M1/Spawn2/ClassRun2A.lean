@@ -99,7 +99,7 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
       exact hpcOther c hc
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.send 0 0 0 0 false none)
         (u.uarch (h.timingCell (u.ref.dom 2)))
-        (ctlView (u.ctl 2) (.send 0 0 0 0 false none)), h.timingCell (u.ref.dom 2),
+        (ctlView (u.ctl 2) (.send 0 0 0 0 false none)), h.timingCell (u.ref.dom 2),))))))
         h.touch (u.uarch (h.timingCell (u.ref.dom 2))) (.send 0 0 0 0 false none)
         (touchOf (u.ctl 2) (((u.ctl 2).atJoin (elaborateText p_preempt)).next)
           (.send 0 0 0 0 false none)), by
@@ -143,7 +143,7 @@ theorem pm_act2_class {h : Hw} {u : CSys} (hu : PmInv u) {i : Instr} {r : Option
       exact hpcOther c hc
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.jump 8)
         (u.uarch (h.timingCell (u.ref.dom 2))) (ctlView (u.ctl 2) (.jump 8)),
-        h.timingCell (u.ref.dom 2),
+        h.timingCell (u.ref.dom 2),)))))))
         h.touch (u.uarch (h.timingCell (u.ref.dom 2))) (.jump 8)
         (touchOf (u.ctl 2) ({ ((u.ctl 2).atJoin (elaborateText p_preempt))
           with pc := 8 }) (.jump 8)), by
@@ -170,16 +170,16 @@ theorem pm_env_class {h : Hw} (hf : h.faults = false) {u : CSys} (hu : PmInv u) 
       hpcOther, hctlInv⟩, ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, m, rfl, hc, hl, hp⟩))))))))
     · exact pm_allowed_emit (u := u)
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, m, rfl, hc, hl, hp⟩))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c, m, rfl, hc, hl, hp⟩)))))))))
   · refine ⟨pmInv_after_crash hu', ?_, ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))))))
     · exact pm_allowed_emit (u := u)
         (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))))
   · refine ⟨⟨pmRefInv_writeBack href l, hpcDisj, hstF, hendT, hendF, hstT, hend0d, hpc2d,
-      hpcOther, hctlInv⟩, ?_, ?_⟩
+      hpcOther, hctlInv⟩, ?_, ?_⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))))))
     · exact pm_allowed_emit (u := u)
-        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))))
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))))))
 
 /-- The transient steps of context `2` at `p_preempt` keep the invariant, are classified,
     and emit allowed steps. -/
@@ -197,9 +197,9 @@ theorem pm_spec2_class {h : Hw} {u : CSys} (hu : PmInv u) {pc n w ds : Nat} {sc 
     hstF, hendT, hendF, hstT, hend0d, hpc2d, hpcOther, hctlInv⟩, ?_, ?_⟩
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨2, pc, n, h.timingCell (u.ref.dom 2), w, sc, ds, rfl,
-      Or.inr ⟨rfl, hpcEq.symm ▸ hpc2d⟩⟩))))))))
+      Or.inr ⟨rfl, hpcEq.symm ▸ hpc2d⟩⟩))))))))))
   · exact pm_allowed_emit (u := u) (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
       (Or.inr (Or.inr (Or.inr (Or.inl ⟨2, pc, n, h.timingCell (u.ref.dom 2), w, sc, ds, rfl,
-      Or.inr ⟨rfl, hpcEq.symm ▸ hpc2d⟩⟩)))))))))
+      Or.inr ⟨rfl, hpcEq.symm ▸ hpc2d⟩⟩)))))))))))
 
 end Gabbro.Core.Goal.M1
