@@ -356,6 +356,7 @@ public import Core.Trusted.Proofs.K3.PG.FormsB
 public import Core.Trusted.Proofs.K3.PG.TransientTransferB
 public import Core.Trusted.Proofs.K3.PG.DoneB
 public import Core.Trusted.Proofs.K3.PG.CtrlRelB
+public import Core.Trusted.Proofs.K3.PG.DoneJumpB
 public import Core.Trusted.Proofs.K3.PG.DoneAppendB
 public import Core.Trusted.Proofs.K3.PG.TransferB
 public import Core.Trusted.Proofs.K3.PG.AssemblyB
