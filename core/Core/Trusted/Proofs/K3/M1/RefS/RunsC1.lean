@@ -104,7 +104,8 @@ theorem ref232_18 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       rw [decl_recover_printTextOf hprint rText_textOk (rText_ne _)]
       simp only [List.all_cons, List.all_nil, Bool.and_true]
       simp only [List.foldl_cons, List.foldl_nil, List.any_cons, List.any_nil, Bool.true_and,
-        Bool.false_or, durableView, RecoverAtom.eval, read64_zero]
+        Bool.false_or, durableView, RecoverAtom.eval, read64_zero, ↓reduceIte]
+      rfl
     exact h1
   rw [hrecfalse] at hrec
   cases hrec
