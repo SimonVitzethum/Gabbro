@@ -22,7 +22,7 @@ theorem f1_readStep_corrProb {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Step}
   rcases hr with hNF | ⟨l, vv, rfl, -⟩
   · rcases hNF with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, hp⟩ | rfl | ⟨l, rfl⟩ |
       ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩
-    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, -⟩
       · cases h1
       · cases h1
@@ -31,7 +31,7 @@ theorem f1_readStep_corrProb {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Step}
         intro c m hcontra
         simp only [AB.readStep] at hcontra
         cases hcontra
-    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, -⟩
       · cases h1
       · cases h1
@@ -40,7 +40,7 @@ theorem f1_readStep_corrProb {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Step}
         intro c m hcontra
         simp only [AB.readStep] at hcontra
         cases hcontra
-    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, -⟩
       · cases h1
       · cases h1
@@ -49,7 +49,7 @@ theorem f1_readStep_corrProb {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Step}
         intro c m hcontra
         simp only [AB.readStep] at hcontra
         cases hcontra
-    · rcases hcorr with ⟨c0, m0, mv, h1, h2, hqid, hlabel, hflows, hpay⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c0, m0, mv, h1, h2, hqid, hlabel, hflows, hpay⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, hnot⟩
       · simp only [Step.recv.injEq] at h1 h2
         obtain ⟨rfl, rfl⟩ := h1
@@ -57,7 +57,7 @@ theorem f1_readStep_corrProb {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Step}
         exact Or.inl ⟨0, m, mv, rfl, rfl, hqid, hlabel, hflows, hpay⟩
       · cases h1
       · exact (hnot 0 m rfl).elim
-    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, -⟩
       · cases h1
       · cases h1
@@ -66,7 +66,7 @@ theorem f1_readStep_corrProb {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Step}
         intro c m hcontra
         simp only [AB.readStep] at hcontra
         cases hcontra
-    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, -⟩
       · cases h1
       · cases h1
@@ -75,7 +75,7 @@ theorem f1_readStep_corrProb {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Step}
         intro c m hcontra
         simp only [AB.readStep] at hcontra
         cases hcontra
-    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, hcell⟩
       · cases h1
       · subst hcell
@@ -89,7 +89,7 @@ theorem f1_readStep_corrProb {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Step}
         intro c m hcontra
         simp only [AB.readStep] at hcontra
         cases hcontra
-    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, -⟩
       · cases h1
       · cases h1
@@ -98,7 +98,7 @@ theorem f1_readStep_corrProb {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Step}
         intro c m hcontra
         simp only [AB.readStep] at hcontra
         cases hcontra
-  · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+  · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
       ⟨h2, -⟩
     · cases h1
     · cases h1
@@ -142,8 +142,8 @@ theorem f1_readRun_corrProb_list {ℓ : Nat} {Ls : Nat} {decl : Decl} :
     have hr : F1Allowed decl Ls _ := hallow _ List.mem_cons_self
     have htail : ∀ r' ∈ _, F1Allowed decl Ls r' :=
       fun r' hr' => hallow r' (List.mem_cons_of_mem _ hr')
-    exact ih _ _ _ _ htail (F1ProbEvCorrList.append hevs
-      (F1ProbEvCorrList.cons (f1_readStep_corrProb hr hstep σ σ' evs evs') F1ProbEvCorrList.nil))
+    exact ih _ _ _ _ (F1ProbEvCorrList.append hevs
+      (F1ProbEvCorrList.cons (f1_readStep_corrProb hr hstep σ σ' evs evs') F1ProbEvCorrList.nil)) htail
 
 /-- Allowedness is preserved by probabilistic step correspondence. -/
 theorem f1_allowed_probStepCorr {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Step}
@@ -152,26 +152,26 @@ theorem f1_allowed_probStepCorr {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Ste
   rcases hr with hNF | ⟨l, vv, rfl, hv⟩
   · rcases hNF with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, hp⟩ | rfl | ⟨l, rfl⟩ |
       ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩
-    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, -⟩
       · cases h1
       · cases h1
       · subst h2
         exact Or.inl (Or.inl rfl)
-    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, -⟩
       · cases h1
       · cases h1
       · subst h2
         exact Or.inl (Or.inr (Or.inl ⟨d, rd, rfl⟩))
-    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, -⟩
       · cases h1
       · cases h1
       · subst h2
         exact Or.inl (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))
     · rcases hcorr with ⟨c0, m0, mv, h1, h2, hqid, hlabel, hflows, hpay⟩ |
-        ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ | ⟨h2, hnot⟩
+        ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ | ⟨h2, hnot⟩
       · simp only [Step.recv.injEq] at h1 h2
         obtain ⟨rfl, rfl⟩ := h1
         subst h2
@@ -180,19 +180,19 @@ theorem f1_allowed_probStepCorr {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Ste
         exact hl
       · cases h1
       · exact (hnot 0 m rfl).elim
-    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, -⟩
       · cases h1
       · cases h1
       · subst h2
         exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
-    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, -⟩
       · cases h1
       · cases h1
       · subst h2
         exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))
-    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, hcell⟩
       · cases h1
       · subst hcell
@@ -202,14 +202,14 @@ theorem f1_allowed_probStepCorr {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Ste
       · subst h2
         exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
-    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+    · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
         ⟨h2, -⟩
       · cases h1
       · cases h1
       · subst h2
         exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
           ⟨cell, w, rfl⟩)))))))
-  · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
+  · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, h2, hcell⟩ |
       ⟨h2, -⟩
     · cases h1
     · cases h1
@@ -381,7 +381,8 @@ theorem f1_obs_corrProb {ℓ : Nat}
             rw [show (AB.toMessage mv).label = (AB.toMessage m).label from hlabel]
             exact h1
           exact absurd hpos h2
-        · have hpos : Flows (AB.toMessage m).label ℓ := by
+        · rename_i h2
+          have hpos : Flows (AB.toMessage m).label ℓ := by
             rw [show (AB.toMessage mv).label = (AB.toMessage m).label from hlabel] at h2
             exact h2
           exact absurd hpos h1
@@ -405,6 +406,4 @@ theorem f1_obs_corrProb {ℓ : Nat}
     exact f1_flatMap_congr (fun i hi => (hper i (by have hi2 := List.mem_range.mp hi; omega)).1)
   · simp only [Execution.lowInputs, hsize]
     exact f1_filterMap_congr (fun i hi => (hper i (by have hi2 := List.mem_range.mp hi; omega)).2)
-end Gabbro.Core.Goal.M1.FamA
-
 end Gabbro.Core.Goal.M1.FamA
