@@ -327,5 +327,6 @@ public import Core.Trusted.Proofs.K3.RefinesACounter
 public import Core.Trusted.Proofs.K3.B.NoiseExec
 public import Core.Trusted.Proofs.K3.B.NoiseB
 public import Core.Trusted.Proofs.K3.B.RunsB
+public import Core.Trusted.Proofs.K3.B.GuaranteesB
 
 #check_core
