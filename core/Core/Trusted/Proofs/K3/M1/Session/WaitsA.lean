@@ -214,12 +214,26 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
   obtain ⟨cA, hcA⟩ := hdA
   obtain ⟨wA, hwA⟩ := hcA
   obtain ⟨vA, hvA⟩ := hwA
-  obtain ⟨hstepA, hinvA, hpcA, hrecA, hregA, -⟩ := hvA
+  have hstepA := hvA.1
+  have hrestA1 := hvA.2
+  have hinvA := hrestA1.1
+  have hrestA2 := hrestA1.2
+  have hpcA := hrestA2.1
+  have hrestA3 := hrestA2.2
+  have hrecA := hrestA3.1
+  have hregA := hrestA3.2.1
   obtain ⟨dB, hdB⟩ := ask_step_pSessB hE (sessInv_init FB) (FB.entryEq 0)
   obtain ⟨cB, hcB⟩ := hdB
   obtain ⟨wB, hwB⟩ := hcB
   obtain ⟨vB, hvB⟩ := hwB
-  obtain ⟨hstepB, hinvB, hpcB, hrecB, hregB, -⟩ := hvB
+  have hstepB := hvB.1
+  have hrestB1 := hvB.2
+  have hinvB := hrestB1.1
+  have hrestB2 := hrestB1.2
+  have hpcB := hrestB2.1
+  have hrestB3 := hrestB2.2
+  have hrecB := hrestB3.1
+  have hregB := hrestB3.2.1
   have hrecA' : vA.ref.received = (M.init p_sessA).ref.received := hrecA
   have hrecB' : vB.ref.received = (M.init p_sessB).ref.received := hrecB
   have hnotBroken : ∀ s, s < 2 → ∀ k, k < 2 →
