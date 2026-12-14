@@ -310,18 +310,18 @@ theorem F1PairTraceProb.symm {code : Code} {decl : Decl} {K Ls ℓ : Nat}
         exact (hflows hf).symm
       · rcases hform with ⟨d, cell, w, h1, -⟩ | ⟨d, cell, w, h1, -⟩ | ⟨m0, h1, -, hp2⟩ | h1 |
           ⟨l, h1⟩ | ⟨l, v, h1, -, -⟩ | ⟨pc, n, cell, w, sc, ds, h1, -⟩ | ⟨cell, w, h1⟩
-        · simp only [Option.some.injEq, reduceCtorEq] at h1
-        · simp only [Option.some.injEq, reduceCtorEq] at h1
+        · cases h1
+        · cases h1
         · simp only [Step.recv.injEq] at h1
           obtain ⟨rfl, rfl⟩ := h1
           exact hp2
-        · simp only [Option.some.injEq, reduceCtorEq] at h1
-        · simp only [Option.some.injEq, reduceCtorEq] at h1
-        · simp only [Option.some.injEq, reduceCtorEq] at h1
-        · simp only [Option.some.injEq, reduceCtorEq] at h1
-        · simp only [Option.some.injEq, reduceCtorEq] at h1
+        · cases h1
+        · cases h1
+        · cases h1
+        · cases h1
+        · cases h1
     · refine Or.inr ⟨rfl, ?_⟩
       intro c m hcontra
-      exact hnot c m hcontra.symm
+      exact hnot c m hcontra
 
 end Gabbro.Core.Goal.M1.FamA
