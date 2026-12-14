@@ -283,6 +283,11 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     have hendSuccT : v.ref.ended 0 = true := by
       cases hstep with
       | act hfin hout hstarted hended hinstr hexec =>
+        rw [hpc, ends_instr_elab] at hinstr
+        simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
+          show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega, ↓reduceIte,
+          Option.some.injEq] at hinstr
+        subst hinstr
         cases hexec
         show upd (lastState u0 h0).ref.ended 0 true 0 = true
         exact updAtSelf _ _ _
