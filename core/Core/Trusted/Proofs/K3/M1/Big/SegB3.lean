@@ -165,6 +165,8 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         rw [if_neg]
         · exact hu.content.2 (Or.inl (by omega))
         · intro hcond
+          obtain ⟨_, hb1, hb2⟩ := hcond
+          rw [hsize] at hb2
           rcases hprem3 with h | h <;> omega
       · exact fun h => absurd h (by omega)
       · exact fun _ => hu.askedCount (by omega)
