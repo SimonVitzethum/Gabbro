@@ -157,11 +157,10 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).wordAns t0 0
       (t0.addr ⟨.rbx, 0⟩) := by
     rw [haddr0]
-    simp only [S.Taint.wordAns]
-    apply List.mem_flatMap.mpr
-    exact ⟨0, List.mem_range.mpr (by omega), by
-      rw [Nat.zero_add, hbyte]
-      exact List.mem_singleton_self _⟩
+    simp only [S.Taint.wordAns, show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl,
+      List.flatMap_cons, List.flatMap_nil, List.mem_append, List.mem_singleton, hbyte,
+      Nat.zero_add]
+    exact Or.inl rfl
   have hcon := hget 1 0 hthread1 0 0 (by
     simp only [htr1, hcode0, hann0, ht1, Option.bind_some, List.mem_append]
     right
