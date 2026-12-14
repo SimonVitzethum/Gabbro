@@ -138,4 +138,29 @@ theorem thread_start_facts :
     (S.Thread.start S.genericOs.startRegs S.genericOs.startFlags).entry = 0 :=
   ⟨rfl, rfl, rfl, rfl, rfl⟩
 
+/-- The generic host keeps the contract of the empty-header refuter text. -/
+theorem osOk_nil {M : CodeModel} : S.OsOk (M.scontract (rText [])) S.genericOs :=
+  rText_osOk_generic print_nil no_os_nil no_durable_nil
+
+/-- Hardware for the empty-header refuter text under a gadget of bounded length. -/
+theorem hw_nil {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
+    {T : List (S.SInstr × Option S.SOp)} (hforms : M.srules.forms (rText []) = [rText []])
+    (hT : M.srules.template (rText []) = T) (hN : T.length ≤ 2 ^ 32) :
+    ∃ hw, M.hwOkS (rText []) hw ∧ hw.bufLimit = some 0 ∧ hw.crashes = false ∧
+      hw.faults = false ∧ hw.cpuFaults = false ∧ hw.sampling = false := by
+  obtain ⟨hw, hhw, hcrash, hfault, hbuf, hcpu, hsamp, -, -, -, -, -, -, -, -⟩ :=
+    exists_hwOkS_rText (crashes := false) (faults := false) (rowsOfS_rText_nil hE)
+      (fun i hi => by
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+        rcases hi with rfl | rfl | rfl
+        · exact Or.inl rfl
+        · exact Or.inr (Or.inl rfl)
+        · exact Or.inr (Or.inr (Or.inl rfl)))
+      (fun c hc => by
+        obtain ⟨i, hi, hm, -⟩ := hc
+        simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+        rcases hi with rfl | rfl | rfl <;> omega)
+      (image_code_lt hforms hT) hN (fun _ => rfl)
+  exact ⟨hw, hhw, hbuf, hcrash, hfault, hcpu, hsamp⟩
+
 end Gabbro.Core.Goal.M1.RefS
