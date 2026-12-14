@@ -328,5 +328,6 @@ public import Core.Trusted.Proofs.K3.B.NoiseExec
 public import Core.Trusted.Proofs.K3.B.NoiseB
 public import Core.Trusted.Proofs.K3.B.RunsB
 public import Core.Trusted.Proofs.K3.B.GuaranteesB
+public import Core.Trusted.Proofs.K3.B.BridgeB
 
 #check_core
