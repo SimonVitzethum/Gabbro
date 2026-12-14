@@ -62,8 +62,8 @@ theorem term_act_sub {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       refine ⟨⟨?_,
         fun c hc => (updAtOther _ _ hc).trans (hctlOther c hc),
         fun c hc => hendedOther c hc, ?_, ?_,
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_,
-          hmsg, hend, ?_, ?_, ?_, ?_⟩))))))))⟩, ?_⟩
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_,
+          hmsg, hend, ?_, ?_, ?_, ?_⟩)))))))))⟩, ?_⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_term)).reg 6
             (ArithOp.sub.eval (((u.ctl 0).atJoin (elaborateText p_term)).reg 4)
