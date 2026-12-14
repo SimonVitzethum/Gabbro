@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.B.PortableBSim
 public import Core.Trusted.Proofs.K3.B.NoiseB
+public import Core.Trusted.Proofs.K3.A.PortableA
 
 @[expose] public section
 
@@ -226,7 +227,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           List.append_assoc lst [sendEvN] tail'
         rw [heq, List.length_append, List.length_singleton] at hth'
         rw [heq] at hpendEnd
-        rw [heq] at hsurv\'
+        rw [heq] at hsurv'
         rw [heq] at hsurv'
         refine ⟨sendEvN :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd, ?_, ?_⟩
         · have hforms : ∀ e ∈ lst ++ sendEvN :: tail', YEvForm e := by
@@ -330,7 +331,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         List.append_assoc lst [tickEv] tail'
       rw [heq, List.length_append, List.length_singleton] at hth'
       rw [heq] at hpendEnd
-      rw [heq] at hsurv\'
+      rw [heq] at hsurv'
       have hsurv : threadSurvEvs (lst ++ tickEv :: tail') 0 =
           threadSurvEvs lst 0 ++ ((i, .tick 0 d) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
         have hsingle : threadSurvEvs [tickEv] 0 = [.tick 0 0] := by
@@ -423,7 +424,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         List.append_assoc lst [tickEv] tail'
       rw [heq, List.length_append, List.length_singleton] at hth'
       rw [heq] at hpendEnd
-      rw [heq] at hsurv\'
+      rw [heq] at hsurv'
       have hsurv : threadSurvEvs (lst ++ tickEv :: tail') 0 =
           threadSurvEvs lst 0 ++ ((i, .tick 0 d) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
         have hsingle : threadSurvEvs [tickEv] 0 = [.tick 0 0] := by
@@ -526,7 +527,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         List.append_assoc lst [touchEv] tail'
       rw [heq, List.length_append, List.length_singleton] at hth'
       rw [heq] at hpendEnd
-      rw [heq] at hsurv\'
+      rw [heq] at hsurv'
       have hsurv : threadSurvEvs (lst ++ touchEv :: tail') 0 =
           threadSurvEvs lst 0 ++ ((i, .touch 0 pp.cell
             (h.touch (x.uarchAt i pp.cell) pp.ins pp.touch)) :: evs).filterMap
@@ -631,7 +632,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         List.append_assoc lst [touchEv] tail'
       rw [heq, List.length_append, List.length_singleton] at hth'
       rw [heq] at hpendEnd
-      rw [heq] at hsurv\'
+      rw [heq] at hsurv'
       have hsurv : threadSurvEvs (lst ++ touchEv :: tail') 0 =
           threadSurvEvs lst 0 ++ ((i, .touch 0 pp.cell
             (h.touch (x.uarchAt i pp.cell) pp.ins pp.touch)) :: evs).filterMap
@@ -750,7 +751,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       List.append_assoc lst [.recv 0 m] tail'
     rw [heq, List.length_append, List.length_singleton] at hth'
     rw [heq] at hpendEnd
-    rw [heq] at hsurv\'
+    rw [heq] at hsurv'
     have hsurv : threadSurvEvs (lst ++ .recv 0 m :: tail') 0 =
         threadSurvEvs lst 0 ++ ((i, .recv 0 m) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
       have hsingle : threadSurvEvs [.recv 0 m] 0 = [.recv 0 m] := by
@@ -799,7 +800,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       List.append_assoc lst [.crash] tail'
     rw [heq, List.length_append, List.length_singleton] at hth'
     rw [heq] at hpendEnd
-    rw [heq] at hsurv\'
+    rw [heq] at hsurv'
     have hsurv : threadSurvEvs (lst ++ .crash :: tail') 0 =
         threadSurvEvs lst 0 ++ ((i, .crash) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
       have hsingle : threadSurvEvs [.crash] 0 = [] := by
