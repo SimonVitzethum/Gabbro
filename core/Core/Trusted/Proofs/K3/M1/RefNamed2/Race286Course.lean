@@ -131,8 +131,9 @@ theorem r286raceA_course : r286raceXA.CourseIn r286raceOutside 1 0 r286raceEsA :
             Option.some.injEq, Ev.endCtx.injEq, reduceCtorEq] at hjev <;> omega
     · intro hIn
       obtain ⟨⟨e, hev, hctx, -, -, -⟩, -⟩ := hIn
-      rcases hctx with h1 | ⟨h2, -⟩
-      · by_cases hi12 : i < 12
+      rcases hctx with h1 | ⟨h2, -⟩ <;>
+        try simp only [r286raceOutside, Bool.false_eq_true] at h2
+      by_cases hi12 : i < 12
         · interval_cases i <;>
             simp only [r286raceA_event, r286raceEvsA, r286raceLoad, r286raceStore,
               r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
@@ -145,11 +146,6 @@ theorem r286raceA_course : r286raceXA.CourseIn r286raceOutside 1 0 r286raceEsA :
             List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
           rw [r286raceA_event, hnone] at hev
           cases hev
-      · simp only [r286raceOutside, Bool.false_eq_true] at h2
-        have hnone : r286raceEvsA[i]? = none :=
-          List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
-        rw [r286raceA_event, hnone] at hev
-        cases hev
   · simp only [r286raceA_event, r286raceEvsA, r286raceEsA, r286raceLoad, r286raceStore,
       r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
       List.map_cons, List.map_nil, Option.map_some, Ev.untimed]
@@ -189,8 +185,9 @@ theorem r286raceB_course : r286raceXB.CourseIn r286raceOutside 1 0 r286raceEsB :
             Option.some.injEq, Ev.endCtx.injEq, reduceCtorEq] at hjev <;> omega
     · intro hIn
       obtain ⟨⟨e, hev, hctx, -, -, -⟩, -⟩ := hIn
-      rcases hctx with h1 | ⟨h2, -⟩
-      · by_cases hi10 : i < 10
+      rcases hctx with h1 | ⟨h2, -⟩ <;>
+        try simp only [r286raceOutside, Bool.false_eq_true] at h2
+      by_cases hi10 : i < 10
         · interval_cases i <;>
             simp only [r286raceB_event, r286raceEvsB, r286raceLoad, r286raceStore,
               r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
@@ -203,11 +200,6 @@ theorem r286raceB_course : r286raceXB.CourseIn r286raceOutside 1 0 r286raceEsB :
             List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
           rw [r286raceB_event, hnone] at hev
           cases hev
-      · simp only [r286raceOutside, Bool.false_eq_true] at h2
-        have hnone : r286raceEvsB[i]? = none :=
-          List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
-        rw [r286raceB_event, hnone] at hev
-        cases hev
   · simp only [r286raceB_event, r286raceEvsB, r286raceEsB, r286raceLoad, r286raceStore,
       r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
       List.map_cons, List.map_nil, Option.map_some, Ev.untimed]
@@ -227,7 +219,9 @@ theorem r286raceA_complete : r286raceXA.Complete r286raceOutside := by
           simp only [r286raceA_event, r286raceEvsA, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
             Option.some.injEq] at hi <;> subst hi <;>
-          dsimp only [Ev.ctx] at hctx <;> (exfalso; omega)
+          first
+            | (exfalso; have hctx' : (0 : Nat) = c := hctx; omega)
+            | (exfalso; have hctx' : (1 : Nat) = c := hctx; omega)
       · have hnone : r286raceEvsA[i]? = none :=
           List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
         rw [r286raceA_event, hnone] at hi
@@ -248,7 +242,9 @@ theorem r286raceB_complete : r286raceXB.Complete r286raceOutside := by
           simp only [r286raceB_event, r286raceEvsB, r286raceLoad, r286raceStore,
             r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
             Option.some.injEq] at hi <;> subst hi <;>
-          dsimp only [Ev.ctx] at hctx <;> (exfalso; omega)
+          first
+            | (exfalso; have hctx' : (0 : Nat) = c := hctx; omega)
+            | (exfalso; have hctx' : (1 : Nat) = c := hctx; omega)
       · have hnone : r286raceEvsB[i]? = none :=
           List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
         rw [r286raceB_event, hnone] at hi
