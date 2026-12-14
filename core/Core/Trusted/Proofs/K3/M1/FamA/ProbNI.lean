@@ -61,6 +61,7 @@ theorem f1_reached_inv {M : CodeModel} {p : String} {K Ls : Nat}
     have hlast : lastState (M.init p) (hist0 ++ [A hist0]) = (A hist0).2 := by
       simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
         Option.map_some, Option.getD_some]
+    simp only [f1_randomDraw_none hrandom, Option.map_none]
     rw [hlast]
     rcases hstep with hstep | ⟨-, hstate⟩
     · exact (cstep_f1_class hF.cases hF.entry hF.outside hc ih hstep).1
@@ -143,17 +144,17 @@ theorem f1_transient_det {code : Code} {decl : Decl} {K Ls : Nat}
       | step hinstr2 htrans2 hpass2 _ _ _ => exact (hnotfits ⟨_, hinstr2, htrans2, hpass2⟩).elim
       | clock hinstr2 _ _ _ _ =>
           obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
-      | stale idx2 hinstr2 _ _ _ _ =>
+      | stale idx2 hinstr2 _ _ _ =>
           obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
       | redirect pc2 hcond2 _ => exact (hnotfits hcond2).elim
-      | forward idx2 hinstr2 _ _ _ _ =>
+      | forward idx2 hinstr2 _ _ _ =>
           obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
-      | pass hinstr2 hpass2 _ _ => exact (hnotfits ⟨_, hinstr2, hpass2⟩).elim
-      | alloc base2 hinstr2 _ _ =>
+      | pass hinstr2 hpass2 _ => exact (hnotfits ⟨_, hinstr2, hpass2⟩).elim
+      | alloc base2 hinstr2 _ =>
           obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
-      | allocS base2 hinstr2 _ _ =>
+      | allocS base2 hinstr2 _ =>
           obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
-      | current a2 hinstr2 _ _ _ =>
+      | current a2 hinstr2 _ _ =>
           obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
   | current a hinstr _ _ _ =>
       obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
