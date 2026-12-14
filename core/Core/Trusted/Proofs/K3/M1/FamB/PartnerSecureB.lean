@@ -69,11 +69,12 @@ theorem enabledB_recvMap_truncate {M : CodeModel} {p : String} {head lbl ch : Na
             rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
             simp only [restoreEv, hi, ↓reduceIte, hxi]
           · rcases hφ i (.recv 0 m) with h1 | ⟨c0, m0, m2, he, h2, hqid, hlab, -⟩
-            · simp only [Option.map_some, h1, restoreEv, hi, ↓reduceIte, hxi]
+            · simp only [Option.map_some, h1, restoreEv, hxi]
+              rw [if_pos hi]
               split <;> rfl
             · cases he
-              simp only [Option.map_some, h2, restoreEv, hi, ↓reduceIte, hxi]
-              rw [if_pos ⟨trivial, trivial, trivial⟩]
+              simp only [Option.map_some, h2, restoreEv, hxi]
+              rw [if_pos hi, if_pos ⟨rfl, hqid.symm, hlab.symm⟩]
           · simp only [Option.map_some]
             rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
             simp only [restoreEv, hi, ↓reduceIte, hxi]
@@ -110,7 +111,7 @@ theorem enabledB_recvMap_truncate {M : CodeModel} {p : String} {head lbl ch : Na
       rw [hev', Option.map_some]
     · rw [recvOnly_ctx hφ]
       exact hctx
-      rcases hacts with ha | ⟨cell, w, ha⟩
+    · rcases hacts with ha | ⟨cell, w, ha⟩
       · exact Or.inl (by rw [recvOnly_acts hφ]; exact ha)
       · refine Or.inr ⟨cell, w, ?_⟩
         rw [ha]
@@ -245,8 +246,7 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
       cases hxi : x.event i with
       | none =>
         rw [hxi] at hzi
-        simp only [Option.map_none] at hzi ⊢
-        rw [hzi]
+        simp only [hzi, Option.map_none]
       | some e0 =>
         rcases hform i e0 hxi with rfl | ⟨dd, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl |
           ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
@@ -254,7 +254,7 @@ theorem f1_secureB_zero {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
           simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi]
         · rw [hzi, hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)]
           simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi]
-        · rw [hzi, hxi, Option.map_some, zeroEv_of_ne_recv (fun c0 m hc => by cases hc)]
+        · rw [hzi, hxi, Option.map_some, zeroEv_of_not_recv (fun c0 m hc => by cases hc)]
           simp only [Option.map_some, restoreEv, hi, ↓reduceIte, hxi]
         · by_cases hf : Flows m.label ℓ
           · rw [hzi, hxi, Option.map_some, zeroEv_recv_of_flows hf]
