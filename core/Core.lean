@@ -314,6 +314,7 @@ public import Core.Trusted.Proofs.K3.M1.ProbA.EndsInv
 public import Core.Trusted.Proofs.K3.M1.ProbA.EndsClass
 public import Core.Trusted.Proofs.K3.M1.ProbA.EndsProb
 public import Core.Trusted.Proofs.K3.M1.ProbA.EndsSeg
+public import Core.Trusted.Proofs.K3.M1.ProbA.EndsSegInv
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
