@@ -78,9 +78,8 @@ theorem f1_readStep_corrProb {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Step}
     · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
         ⟨h2, hcell⟩
       · cases h1
-      · subst h1
+      · subst hcell
         subst h2
-        subst hcell
         refine Or.inr (And.intro rfl ?_)
         intro c m hcontra
         simp only [AB.readStep] at hcontra
@@ -124,7 +123,9 @@ theorem f1_probStepCorrList_mem {ℓ : Nat} {rs rs' : List Step}
   | cons hstep _ ih =>
     cases hr' with
     | head _ => exact ⟨_, List.mem_cons_self, hstep⟩
-    | tail _ htail => exact ih htail
+    | tail _ htail =>
+      obtain ⟨s, hs, hcorr1⟩ := ih htail
+      exact ⟨s, List.mem_cons_of_mem _ hs, hcorr1⟩
 
 /-- Corresponding step lists are read to corresponding events. -/
 theorem f1_readRun_corrProb_list {ℓ : Nat} {Ls : Nat} {decl : Decl} :
@@ -141,7 +142,7 @@ theorem f1_readRun_corrProb_list {ℓ : Nat} {Ls : Nat} {decl : Decl} :
     have hr : F1Allowed decl Ls _ := hallow _ List.mem_cons_self
     have htail : ∀ r' ∈ _, F1Allowed decl Ls r' :=
       fun r' hr' => hallow r' (List.mem_cons_of_mem _ hr')
-    exact ih htail _ _ _ _ (F1ProbEvCorrList.append hevs
+    exact ih _ _ _ _ htail (F1ProbEvCorrList.append hevs
       (F1ProbEvCorrList.cons (f1_readStep_corrProb hr hstep σ σ' evs evs') F1ProbEvCorrList.nil))
 
 /-- Allowedness is preserved by probabilistic step correspondence. -/
@@ -194,9 +195,8 @@ theorem f1_allowed_probStepCorr {ℓ : Nat} {Ls : Nat} {decl : Decl} {r r' : Ste
     · rcases hcorr with ⟨c, m0, mv, h1, -, -, -, -, -⟩ | ⟨c, pc, n, cell, cell', w, sc, ds, h1, -, -⟩ |
         ⟨h2, hcell⟩
       · cases h1
-      · subst h1
+      · subst hcell
         subst h2
-        subst hcell
         exact Or.inl (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
           ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))
       · subst h2
@@ -224,17 +224,17 @@ theorem f1_emit_corrProb_elem {code : Code} {decl : Decl} {K Ls ℓ : Nat}
   rcases hev with ⟨c, m, mv, rfl, rfl, hqid, hlabel, hflows, hpay⟩ | ⟨rfl, hnot⟩
   · rcases he with ⟨d, cell, w, h1, -⟩ | ⟨d, cell, w, h1, -⟩ | ⟨m0, h1, -, -⟩ | h1 |
       ⟨l, h1⟩ | ⟨l, v, h1, -, -⟩ | ⟨pc, n, cell, w, sc, ds, h1, -⟩ | ⟨cell, w, h1⟩
-    · simp only [Option.some.injEq, reduceCtorEq] at h1
-    · simp only [Option.some.injEq, reduceCtorEq] at h1
+    · cases h1
+    · cases h1
     · simp only [Step.recv.injEq] at h1
       obtain ⟨rfl, rfl⟩ := h1
       exact F1ProbStepCorrList.cons (Or.inl ⟨c, m, mv, rfl, rfl, hqid, hlabel, hflows, hpay⟩)
         F1ProbStepCorrList.nil
-    · simp only [Option.some.injEq, reduceCtorEq] at h1
-    · simp only [Option.some.injEq, reduceCtorEq] at h1
-    · simp only [Option.some.injEq, reduceCtorEq] at h1
-    · simp only [Option.some.injEq, reduceCtorEq] at h1
-    · simp only [Option.some.injEq, reduceCtorEq] at h1
+    · cases h1
+    · cases h1
+    · cases h1
+    · cases h1
+    · cases h1
   · rcases he with ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, -, -⟩ | rfl |
       ⟨l, rfl⟩ | ⟨l, v, rfl, -, -⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩
     · exact F1ProbStepCorrList.cons (Or.inr (Or.inr ⟨rfl, fun c m h => by cases h⟩))
@@ -272,7 +272,7 @@ theorem f1_readRun_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
     intro σ σ' evs evs' hcorr
     have hform := (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
     have hallowE := fun r hr => f1_allowed_emit hform r hr
-    have hcorrE := f1_emit_corrProb_elem hform he
+    have hcorrE := f1_emit_corrProb_elem (code := code) hform he
     simp only [emitted, List.map_cons, List.flatMap_cons]
     rw [f1_readRun_append hallowE, f1_readRun_append (by
       intro r hr
@@ -294,7 +294,7 @@ theorem F1PairTraceProb.emitted_allowed {code : Code} {decl : Decl} {K Ls ℓ : 
     constructor <;> intro st hst <;> cases hst
   | cons hp0 hs _ he _ _ ih =>
     have hform := (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
-    have hcorrE := f1_emit_corrProb_elem hform he
+    have hcorrE := f1_emit_corrProb_elem (code := code) hform he
     obtain ⟨ih1, ih2⟩ := ih
     constructor
     · intro st hst
