@@ -176,7 +176,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             simp only [endsB, hendSuccT, ↓reduceIte]
             exact endsB_nonneg
           · -- loop take `7 → 8`
-            have hBeq : endsB v) = 1 := by
+            have hBeq : endsB v = 1 := by
               have hpcSucc := hfacts.2.2.2.2.2.2.1 hpc
               have hendSucc : v.ref.ended 0 =
                   u.ref.ended 0 :=
@@ -194,7 +194,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
                 show ¬((7 : Nat) = 6) by omega]
             rw [hBeqPred, hBeq]
           · -- send `8 → 9`
-            have hBeq : endsB v) = 1 := by
+            have hBeq : endsB v = 1 := by
               have hpcSucc := hfacts.2.2.2.2.2.2.2.1 hpc
               have hendSucc : v.ref.ended 0 =
                   u.ref.ended 0 :=
@@ -212,7 +212,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
                 show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
             rw [hBeqPred, hBeq]
           · -- jump `9 → 7`
-            have hBeq : endsB v) = 1 := by
+            have hBeq : endsB v = 1 := by
               have hpcSucc := hfacts.2.2.2.2.2.2.2.2.1 hpc
               have hendSucc : v.ref.ended 0 =
                   u.ref.ended 0 :=
