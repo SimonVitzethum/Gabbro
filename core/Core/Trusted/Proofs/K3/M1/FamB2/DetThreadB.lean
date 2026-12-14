@@ -430,12 +430,12 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
       exact hwf.hbForward i q.1 ((List.pairwise_cons.mp hpair).1 q hq)
     have hinit : PhaseInv head lbl ch 0 (TCtl.init C 0) := by
       refine ⟨f1BInv_init hentry 0, ?_⟩
-      simp only [f1Phase, TCtl.init, hentry]
+      simp only [f1Phase, TCtl.init, hentry, ↓reduceIte]
     cases n with
     | zero =>
       have hseg : courseSeg ((i, Ev.crash) :: evs) 0 = [] := by
-        simp only [courseSeg, segPairs_cons_crash (a := (i, Ev.crash)) rfl hplt]
-        exact (segPairs_cons_crash (a := (i, Ev.crash)) rfl hplt).2
+        simp only [courseSeg, (segPairs_cons_crash (a := (i, Ev.crash)) rfl hplt).2,
+          List.filterMap_nil]
       rw [hseg]
       exact PatternFrom.nil _
     | succ n =>
