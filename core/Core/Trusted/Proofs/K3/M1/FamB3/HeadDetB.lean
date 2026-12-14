@@ -219,7 +219,7 @@ theorem head_det_f1 {C : Code} {head lbl ch : Nat} {qlab : Nat → Nat}
     · rw [pickB_recv_of_not_flows hfl, pickB_recv_of_flows hfl'] at hpickeq
       simp only [Ev.recv.injEq] at hpickeq
       obtain ⟨-, hm⟩ := hpickeq
-      have hlab : m.label = m'.label := congrArg Message.label hm
+      have hlab : m.label = m'.label := by rw [← hm]
       rw [← hlab] at hfl'
       exact (hfl hfl').elim
     · simp only [pickB, hfl, hfl', ↓reduceIte, Ev.recv.injEq] at hpickeq
