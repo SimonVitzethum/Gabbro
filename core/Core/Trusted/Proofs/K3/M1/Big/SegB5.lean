@@ -49,7 +49,7 @@ theorem act_crypto13 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         rw [hcv] at hcell
         simp only [Option.map_some, Option.some.injEq] at hcell
         subst hcell
-        exact ⟨c0, hcv, rfl, fun _ => rfl, fun hne => (hne rfl).elim⟩
+        exact ⟨c0, rfl, rfl, fun _ => rfl, fun hne => (hne rfl).elim⟩
     · rw [updAtOther _ _ h1] at hcell
       exact ⟨cell, hcell, rfl, fun heq => (h1 heq).elim, fun _ => rfl⟩
   have hcapnonce := hu.capLive1.2.2.2.1 ⟨by omega, by omega⟩
@@ -93,11 +93,11 @@ theorem act_crypto13 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         · show ((u.ctl 0).cap 2) ∈ (u.ref.held 0).filter (fun x => x ≠ ((u.ctl 0).atJoin (elaborateText
             p_big)).cap 1)
           exact List.mem_filter.mpr ⟨hheldn, decide_eq_true hcapne⟩
-        · show (Step.apply u.ref (.free 0 ((u.ctl 0).atJoin (elaborateText p_big)).cap 1 d)).cells ((u.ctl
+        · show (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d)).cells ((u.ctl
             0).cap 2).loc = some celln
           rw [hcellsF, updAtOther _ _ (Ne.symm (hu.capDistinct.1 ⟨by omega, by omega⟩))]
           exact hcelln
-        · show (Step.apply u.ref (.free 0 ((u.ctl 0).atJoin (elaborateText p_big)).cap 1 d)).cells ((u.ctl
+        · show (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d)).cells ((u.ctl
             0).cap 2).loc = some celln
           rw [hcellsF, updAtOther _ _ (Ne.symm (hu.capDistinct.1 ⟨by omega, by omega⟩))]
           exact hcelln
@@ -109,11 +109,11 @@ theorem act_crypto13 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         · show ((u.ctl 0).cap 3) ∈ (u.ref.held 0).filter (fun x => x ≠ ((u.ctl 0).atJoin (elaborateText
             p_big)).cap 1)
           exact List.mem_filter.mpr ⟨hheld3, decide_eq_true hcapne⟩
-        · show (Step.apply u.ref (.free 0 ((u.ctl 0).atJoin (elaborateText p_big)).cap 1 d)).cells ((u.ctl
+        · show (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d)).cells ((u.ctl
             0).cap 3).loc = some cell3
           rw [hcellsF, updAtOther _ _ (Ne.symm (hu.capDistinct.2.1 ⟨by omega, by omega⟩))]
           exact hcell3
-        · show (Step.apply u.ref (.free 0 ((u.ctl 0).atJoin (elaborateText p_big)).cap 1 d)).cells ((u.ctl
+        · show (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 1) d)).cells ((u.ctl
             0).cap 3).loc = some cell3
           rw [hcellsF, updAtOther _ _ (Ne.symm (hu.capDistinct.2.1 ⟨by omega, by omega⟩))]
           exact hcell3
