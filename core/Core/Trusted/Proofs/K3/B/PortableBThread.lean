@@ -153,7 +153,7 @@ theorem survListX_eq_filterMap {x : Execution} (hx : x.WellFormed) {evs : List (
     have hpw : (evs.filter (fun p => (threadSurvEv 0 p.2).isSome)).Pairwise
         (fun p q => p.1 < q.1) :=
       (hev.2.2.filter _).imp (fun {p q} hpq => hx.hbForward p.1 q.1 hpq)
-    exact (hpw.map Prod.fst (fun hpq => hpq)).sortedLT
+    exact (hpw.map Prod.fst (fun {p q} hpq => hpq)).sortedLT
   have hidxEq : ((List.range x.size).filter
       (fun i => ((x.event i).bind (threadSurvEv 0)).isSome)) =
       (evs.filter (fun p => (threadSurvEv 0 p.2).isSome)).map Prod.fst := by
