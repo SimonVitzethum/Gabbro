@@ -136,12 +136,13 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     (by
       intro h
       rw [hrax5] at h
-      exact absurd h (by
-        simp only [S.genericOs, show ¬ ((1 : Nat) = 8) by omega, ↓reduceIte, ↓reduceCtorEq]))
+      change (none : Option Nat) = some 0 at h
+      cases h)
     (by
       intro h
       rw [hrax5] at h
-      simp only [S.genericOs, show ¬ ((1 : Nat) = 3) by omega, ↓reduceIte] at h)
+      change false = true at h
+      cases h)
     (fun n hn => by
       have hb : t5.buf = [] := rfl
       rw [hb]
