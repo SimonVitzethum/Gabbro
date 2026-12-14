@@ -388,18 +388,13 @@ theorem r10_run_b {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   have happ : ∀ (s : State) (l1 l2 : List Step),
       s.after (l1 ++ l2) = (s.after l1).after l2 :=
     fun s l1 l2 => List.foldl_append ..
-  have hfull : (M.start r10).after (emitted CEv.emit (es1 ++
-      (r10Evs2 _ _ _ _ _ _ _ _ _ _ _ _ _ _))) = b.ref := by
-    have happ1 : emitted CEv.emit (es1 ++ (r10Evs2 _ _ _ _ _ _ _ _ _ _ _ _ _ _)) =
-        emitted CEv.emit es1 ++ emitted CEv.emit
-          (r10Evs2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _) :=
-      List.flatMap_append ..
-    rw [happ1, happ, hafter1]
-    exact hafter2 _ rfl
   refine ⟨es1, dC, cellC, wC, visA, dA, cellA, wA, dC3, cellC3, wC3, visSp, dSp, cellSp,
     wSp, dC4, cellC4, wC4, visG, dG, cellG, wG, dC2, cellC2, wC2, a7,
     _, _, _, _, _, _, _, _, _, _, _, _, _, _, b, hreach1, hes1, hlen17,
     ReachesBy.cons _ hstepP (ReachesBy.cons _ hstepS1 (ReachesBy.cons _ hstepJ
-      (ReachesBy.cons _ hstepS0 (ReachesBy.refl b)))), hfull⟩
+      (ReachesBy.cons _ hstepS0 (ReachesBy.refl b)))), by
+      simp only [emitted, List.flatMap_append]
+      rw [happ, hafter1]
+      exact hafter2 _ rfl⟩
 
 end Gabbro.Core.Goal.M1.RefAB2
