@@ -18,7 +18,7 @@ open Gabbro.Core.Axiomatic
 -/
 
 /-- The send event of `r305` at the all-zero control, carrying label `1`. -/
-def sendEv305 : Ev := .send 0 ⟨0, 1, 0⟩ 1 false none
+def sendEv305 : Ev := .send 0 ⟨0, 1, 0⟩ 0 false none
 
 /-- The tick of the send instruction, charged duration `1`. -/
 def tickEv305 : Ev := .tick 0 1 false
