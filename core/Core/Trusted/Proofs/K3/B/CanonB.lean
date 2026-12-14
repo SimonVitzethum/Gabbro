@@ -91,43 +91,29 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                 rw [hgi] at ⊢
                 rcases hcl with hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl
                 · obtain ⟨-, -, -, -, -, he2, -⟩ := hcl
-                  cases he2
                 · obtain ⟨-, -, -, he2, -⟩ := hcl
+                  cases he2
                 · obtain ⟨c1, d1, hh, a1, e1, he1, he2, hctx⟩ := hcl
-                  cases he1
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, a1, Ev.recv c m, he1, rfl, hctx⟩))
                 · obtain ⟨e1, he1, he2⟩ := hcl
+                  cases he2
                 · obtain ⟨c1, d1, hh, e1, he1, he2, hctx⟩ := hcl
-                  cases he1
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, Ev.recv c m, he1,
+                    rfl, hctx⟩))))
                 · obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, he2, -, -⟩ := hcl
                   cases he2
                 · obtain ⟨c1, q, m1, he1, he2, hqid⟩ := hcl
-                  cases he1
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, q, m, he1,
+                    rfl, hqid⟩))))))
                 · obtain ⟨he1, e1, he2⟩ := hcl
+                  cases he2
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                     ⟨he1, Ev.recv c m, rfl⟩)))))))
                 · obtain ⟨-, -, -, he2, -⟩ := hcl
-          | _ =>
-              have hfun : (fillB dom0 hh x d).event = x.event := by
-                funext k
-                by_cases hk : k = x.size - 1
-                · subst hk
-                  simp only [hfi, hgi]
-                · exact fillB_event_ne hk
-              rw [hfun]
-  · by_cases hj : j = x.size - 1
-    · subst hj
-      have hfi : (fillB dom0 hh x d).event i = x.event i := fillB_event_ne hi
-      have hgj := fillB_event_last hsz (dom0 := dom0) (hh := hh) (x := x) (d := d)
-      cases hgi : x.event (x.size - 1) with
-      | none =>
-          simp only [canonicalHandoff, hfi, hgj, hgi, ↓reduceCtorEq, false_and, or_false,
-            and_false]
-      | some e =>
-          cases e with
-          | recv c m =>
-              apply propext
-              simp only [canonicalHandoff]
-              constructor <;> rintro ⟨hij, hcl⟩
+                  cases he2
               · refine ⟨hij, ?_⟩
                 rw [hfi, hgj, hgi] at hcl
                 rw [hgi] at ⊢
