@@ -121,9 +121,11 @@ def implB (E : Execution → Prop) (outside : Ctx → Bool) (dur : Option (Nat �
     | some (_, v) => v | none => false
   error l := match l with | some (.fault .., _) | some (.glitch .., _) => true | _ => false
   probe l := match l with | some (.spec c .., _) => some c | _ => none
-  mid evs l := match l with
-    | some (.recv c _, _) => if openInstr outside evs c then some c else none
-    | _ => none
+  midCan evs l c := match l with
+    | some (.recv c' _, _) => c' == c && openInstr outside evs c
+    | some (.noise _ _, _) => openInstr outside evs c
+    | some (.writeBack _, _) => openInstr outside evs c
+    | _ => false
   equiv a b := (a.map Ev.untimed).Perm (b.map Ev.untimed) ∧
     (∀ c, (a.filter fun e => e.ctx == c).map Ev.untimed =
       (b.filter fun e => e.ctx == c).map Ev.untimed) ∧
