@@ -225,16 +225,17 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
                   (touchOf (v.ctl 0) (((v.ctl 0).atJoin code).next) (.send 0 0 Ls 0 false none)) := by
                 rw [hlEq, hpUarch, hpDom0, hpCtl0]
               rw [hlEq, hpCtl0, hpUarch, hcellEq]
-            · simp only [applyOpt, apply_send_eq, hdEq, hpTimeline, hpDom0]
+            · simp only [applyOpt, apply_send_eq]
+              rw [hdEq, hpTimeline, hpDom0]
             · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, ?_, hpNonces, hpKeysU,
                 hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, hpPrompted, hpAskedBy,
                 hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared,
                 hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked, hpCreator,
                 hpSpawner, hpForced, hpDurRegion, ?_, hpReceived⟩
               · simp only [Step.apply, applyOpt, apply_send_eq, State.charge]
-                rw [hpElapsed, hpDom, hdEq]
+                rw [hdEq, hpElapsed, hpDom]
               · simp only [Step.apply, applyOpt, apply_send_eq, State.charge]
-                rw [hpArchElapsed, hpDom, hdEq]
+                rw [hdEq, hpArchElapsed, hpDom]
           · simp only [F1ZeroEvOpt, F1ZeroEv, Option.map_some, authMsg, ← hpCtl0, ← hpUarch,
               ← hpDom]
             simp only [visibleTo]
@@ -278,16 +279,17 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
                   (touchOf (v.ctl 0) ({ ((v.ctl 0).atJoin code) with pc := K }) (.jump K)) := by
                 rw [hlEq, hpUarch, hpDom0, hpCtl0]
               rw [hlEq, hpCtl0, hpUarch, hcellEq]
-            · simp only [applyOpt, hdEq, hpTimeline, hpDom0]
+            · simp only [applyOpt]
+              rw [hdEq, hpTimeline, hpDom0]
             · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, ?_, hpNonces, hpKeysU,
                 hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, hpPrompted, hpAskedBy,
                 hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared,
                 hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked, hpCreator,
                 hpSpawner, hpForced, hpDurRegion, ?_, hpReceived⟩
               · simp only [Step.apply, applyOpt, State.charge]
-                rw [hpElapsed, hpDom, hdEq]
+                rw [hdEq, hpElapsed, hpDom]
               · simp only [Step.apply, applyOpt, State.charge]
-                rw [hpArchElapsed, hpDom, hdEq]
+                rw [hdEq, hpArchElapsed, hpDom]
           · simp only [F1ZeroEvOpt, F1ZeroEv, Option.map_some, ← hpCtl0, ← hpUarch, ← hpDom,
               visibleTo]
   | env hfin hout =>
