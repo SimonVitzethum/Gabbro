@@ -68,7 +68,7 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
     | succ m ih =>
       rcases hinf.2 m with hstep | ⟨-, hwait⟩
       · exact (cstep_p0_class hf hcpu ih hstep).1
-      · rw [hwait] at ih
+      · rw [hwait]
         exact ih
   have hc0 : c = 0 := p0_ctx_eq_zero (hinv_all n) hstarted
   subst hc0
@@ -85,18 +85,15 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
     · rw [hwait] at hlab1
       cases hlab1
   obtain ⟨-, hform1⟩ := act_form_p0 hf hcpu (hinv_all m1) hstep1 rfl
-  rcases hform1 with ⟨-, hr1, -⟩ | ⟨hpcj, -, -⟩
+  rcases hform1 with ⟨-, hr1, -⟩ | ⟨hpcj, hr1, hvv1⟩
   · subst hr1
     exact ⟨m1, Nat.le_trans hna ham1, Or.inl (Or.inl
       ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv1, d1, cell1, w1, hlab1, rfl, True.intro⟩)⟩
   · classical
+    subst hr1
+    subst hvv1
     have hpc_next : ((state (m1 + 1)).ctl 0).pc = 0 :=
-      act_jump_pc_p0 hf hcpu (hinv_all m1) (by
-        obtain ⟨-, hform1'⟩ := act_form_p0 hf hcpu (hinv_all m1) hstep1 rfl
-        rcases hform1' with ⟨-, hr1, -⟩ | ⟨-, hr1, -⟩
-        · cases hr1
-        · subst hr1
-          exact hstep1)
+      act_jump_pc_p0 hf hcpu (hinv_all m1) hstep1
     have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 := hfair 0 henabled (m1 + 1)
     set m2 := Nat.find hex2 with hm2def
     have hm2 : m1 + 1 ≤ m2 ∧ ActsAt label m2 0 := Nat.find_spec hex2
