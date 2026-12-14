@@ -64,12 +64,16 @@ theorem atJoinFacts {M : CodeModel} {txt : String} {base : Nat} {u : CSys}
   obtain ⟨-, -, -, hctlInv, -, -, -, -, -⟩ := hu
   obtain ⟨hregInv, -, hlabInv, hrelInv, -, -, -, hctlInv0, -, -, -⟩ := hctlInv
   have haj := ctl_atJoin_fields hctlInv0 (M.code txt)
-  refine ⟨by rw [haj.2.1 0]; exact hregInv 0 (fun h => Nat.succ_ne_zero 1 h.symm),
-    by rw [haj.2.2.1 0]; exact hlabInv 0,
-    by rw [haj.2.2.1 2]; exact hlabInv 2,
-    by rw [haj.2.2.2.1 2]; exact hrelInv 2,
-    by simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil],
-    hu.2.1⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, hu.2.1⟩
+  · rw [haj.2.1 0]
+    exact hregInv 0 (fun h => Nat.succ_ne_zero 1 h.symm)
+  · rw [haj.2.2.1 0]
+    exact hlabInv 0
+  · rw [haj.2.2.1 2]
+    exact hlabInv 2
+  · rw [haj.2.2.2.1 2]
+    exact hrelInv 2
+  · simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
 
 /-- The ask step of the ask-once family from the head address. -/
 theorem ask_step_inout {M : CodeModel} {txt : String} {base : Nat}
@@ -222,8 +226,7 @@ theorem crash_step_inout {M : CodeModel} {txt : String} {base : Nat}
       show (Ctl.init (M.code txt) c).pc = base
       exact F.entryEq c
     · refine ⟨fun r _ => rfl, pow_pos (show (0 : Nat) < 2 by omega) 64, fun _ => rfl,
-        fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl, fun r _ => rfl,
-        ?_, fun r _ => rfl⟩
+        fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, rfl, fun r _ => rfl, ?_⟩
       intro j m hm
       change (Ctl.init (M.code txt) 0).msg 1 = some m at hm
       simp only [Ctl.init] at hm
@@ -231,6 +234,7 @@ theorem crash_step_inout {M : CodeModel} {txt : String} {base : Nat}
     · intro _
       exact ⟨rfl, rfl, rfl, rfl, rfl⟩
     · intro hle
+      change base + 1 ≤ (Ctl.init (M.code txt) 0).pc at hle
       have hpcv : (Ctl.init (M.code txt) 0).pc = base := F.entryEq 0
       omega
     · exact Nat.zero_le _
@@ -240,7 +244,11 @@ theorem crash_step_inout {M : CodeModel} {txt : String} {base : Nat}
       cases hm
     · intro hbad
       have hpcv : (Ctl.init (M.code txt) 0).pc = base := F.entryEq 0
-      rcases hbad with hbad | hbad <;> omega
+      rcases hbad with hbad | hbad
+      · change (Ctl.init (M.code txt) 0).pc = base + 3 at hbad
+        omega
+      · change (Ctl.init (M.code txt) 0).pc = base + 4 at hbad
+        omega
   · show (Ctl.init (M.code txt) 0).pc = base
     exact F.entryEq 0
 
