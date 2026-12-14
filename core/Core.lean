@@ -310,6 +310,7 @@ public import Core.Trusted.Proofs.K3.M1.Programs2
 public import Core.Trusted.Proofs.K3.M1.Big
 public import Core.Trusted.Proofs.K3.M1.Big.CryptoOk
 public import Core.Trusted.Proofs.K3.M1.Big.AllocBasis
+public import Core.Trusted.Proofs.K3.M1.Big.Code
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
