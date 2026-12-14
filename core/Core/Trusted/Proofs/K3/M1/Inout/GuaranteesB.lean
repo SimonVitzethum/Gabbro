@@ -177,7 +177,6 @@ theorem k3m1_inoutFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩
       · cases heq
       · cases heq
-      · cases heq
         show (0 : Nat) &&& 0 = 0
         rfl
       all_goals cases heq
