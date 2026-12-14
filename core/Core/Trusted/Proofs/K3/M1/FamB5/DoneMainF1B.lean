@@ -169,8 +169,7 @@ theorem f1_thread_done_append {M : CodeModel} {p : String} {head lbl ch : Nat}
               (M.initDom p) none).uarchAt ((evList y).length + 1) pd.cell)
             pd.ins pd.touch)) ::
             idxList ((evList y).length + 2) [tickJ, touchJ, f1SendEv lbl ch]) :=
-        Thread.touch (t := {t with owed := some
-            {pd with w := cellFold pd.cell (evList y), ticked := true}})
+        Thread.touch (t := {t with owed := some {pd with w := cellFold pd.cell (evList y), ticked := true}})
           (p := {pd with w := cellFold pd.cell (evList y), ticked := true}) rfl rfl hthJ
       have hevEqTouch : (((evList y).length + 1, .touch 0 pd.cell (h.touch
             ((Execution.ofList (evList y ++ [tickS, touchS, tickJ, touchJ, f1SendEv lbl ch])
@@ -398,8 +397,7 @@ theorem f1_thread_done_append {M : CodeModel} {p : String} {head lbl ch : Nat}
               (M.initDom p) none).uarchAt ((evList y).length + 1) pd.cell)
             pd.ins pd.touch)) ::
             idxList ((evList y).length + 2) [f1SendEv lbl ch]) :=
-        Thread.touch (t := {t with owed := some
-            {pd with w := cellFold pd.cell (evList y), ticked := true}})
+        Thread.touch (t := {t with owed := some {pd with w := cellFold pd.cell (evList y), ticked := true}})
           (p := {pd with w := cellFold pd.cell (evList y), ticked := true}) rfl rfl hH1
       have hevEqTouch : (((evList y).length + 1, .touch 0 pd.cell (h.touch
             ((Execution.ofList (evList y ++ [tickJ2, touchJ2, f1SendEv lbl ch])
