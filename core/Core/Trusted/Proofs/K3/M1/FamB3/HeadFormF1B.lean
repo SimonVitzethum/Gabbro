@@ -121,7 +121,7 @@ theorem thread_head_form {C : Code} {head lbl ch : Nat}
           hown, hpc1] <;> rfl
             refine Or.inr (Or.inr (Or.inl ⟨?_, hph⟩))
             simp only [hreg0, hlab0, hrel0, hctlLab, Bool.false_and, ↓reduceIte, joinLabel,
-              Nat.or_zero] <;> rfl
+              Nat.or_zero, Bool.false_eq_true] <;> rfl
       · rw [rins] at hem
         cases hem
   | @tick t p i evs hown htk hu _ =>
