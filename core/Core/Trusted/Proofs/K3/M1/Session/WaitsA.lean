@@ -210,9 +210,9 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
   obtain ⟨h, hrA, hrB, -, -, -, -, -, -, -, -, -, -, -⟩ := sess_rowsHold_exists hE
   have FA := sessFacts_p_sessA hE
   have FB := sessFacts_p_sessB hE
-  have hAex := ask_step_pSessA hE (sessInv_init FA) (FA.entryEq 0)
+  have hAex := ask_step_pSessA (h := h) hE (sessInv_init FA) (FA.entryEq 0)
   obtain ⟨dA, cA, wA, vA, hstepA, hinvA, hpcA, hrecA, hregA, hmsgA⟩ := hAex
-  have hBex := ask_step_pSessB hE (sessInv_init FB) (FB.entryEq 0)
+  have hBex := ask_step_pSessB (h := h) hE (sessInv_init FB) (FB.entryEq 0)
   obtain ⟨dB, cB, wB, vB, hstepB, hinvB, hpcB, hrecB, hregB, hmsgB⟩ := hBex
   have hrecA' : vA.ref.received = (M.init p_sessA).ref.received := hrecA
   have hrecB' : vB.ref.received = (M.init p_sessB).ref.received := hrecB
