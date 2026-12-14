@@ -181,7 +181,7 @@ theorem term_decl_qlabel : ∀ q, (Decl.ofText p_term).qlabel q = 0 := by
 
 /-- The message register of `p_term` holds nothing or an answer to question `0`
     that arrived. -/
-def MsgFrozen (u : CSys) : Prop :=
+def TermMsgFrozen (u : CSys) : Prop :=
   (u.ctl 0).msg 1 = none ∨
     ∃ m, (u.ctl 0).msg 1 = some m ∧ (0, m) ∈ u.ref.received ∧ m.qid = 0
 
@@ -207,29 +207,29 @@ def TermInv (u : CSys) : Prop :=
         u.ref.ended 0 = false ∧
         ((u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧
           (u.ctl 0).reg 6 = 0)) ∨
-    ((u.ctl 0).pc = 7 ∧ (u.ctl 0).reg 2 = 0 ∧ MsgFrozen u ∧
+    ((u.ctl 0).pc = 7 ∧ (u.ctl 0).reg 2 = 0 ∧ TermMsgFrozen u ∧
         u.ref.ended 0 = false ∧
         ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
-    ((u.ctl 0).pc = 8 ∧ (u.ctl 0).reg 2 = 0 ∧ MsgFrozen u ∧
+    ((u.ctl 0).pc = 8 ∧ (u.ctl 0).reg 2 = 0 ∧ TermMsgFrozen u ∧
         u.ref.ended 0 = false ∧
         ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
     ((u.ctl 0).pc = 9 ∧ (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload ∧
-        MsgFrozen u ∧ u.ref.ended 0 = false ∧
+        TermMsgFrozen u ∧ u.ref.ended 0 = false ∧
         ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
-    ((u.ctl 0).pc = 10 ∧ (u.ctl 0).reg 2 = 0 ∧ MsgFrozen u ∧
+    ((u.ctl 0).pc = 10 ∧ (u.ctl 0).reg 2 = 0 ∧ TermMsgFrozen u ∧
         u.ref.ended 0 = false ∧
         ((u.ctl 0).reg 3 ≤ 9 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
-    ((u.ctl 0).pc = 11 ∧ (u.ctl 0).reg 2 = 0 ∧ MsgFrozen u ∧
+    ((u.ctl 0).pc = 11 ∧ (u.ctl 0).reg 2 = 0 ∧ TermMsgFrozen u ∧
         u.ref.ended 0 = false ∧
         ((u.ctl 0).reg 3 ≤ 10 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
-    ((u.ctl 0).pc = 12 ∧ (u.ctl 0).reg 2 = 0 ∧ MsgFrozen u ∧
+    ((u.ctl 0).pc = 12 ∧ (u.ctl 0).reg 2 = 0 ∧ TermMsgFrozen u ∧
         u.ref.ended 0 = false ∧
         ((u.ctl 0).reg 3 ≤ 10 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧
           (u.ctl 0).reg 6 = 10 - (u.ctl 0).reg 3)) ∨
-    ((u.ctl 0).pc = 13 ∧ True ∧ MsgFrozen u ∧
+    ((u.ctl 0).pc = 13 ∧ True ∧ TermMsgFrozen u ∧
         u.ref.ended 0 = false ∧
         ((u.ctl 0).reg 3 ≤ 10 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)) ∨
-    ((u.ctl 0).pc = 13 ∧ True ∧ MsgFrozen u ∧
+    ((u.ctl 0).pc = 13 ∧ True ∧ TermMsgFrozen u ∧
         u.ref.ended 0 = true ∧
         ((u.ctl 0).reg 3 ≤ 10 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧ True)))
 
