@@ -113,7 +113,7 @@ theorem IRun.sound {M : Impl} {E : Nat → Prop} : ∀ {susp s obs t}, IRun M E 
       obtain ⟨ms, hq, hos⟩ := IRun.sound rest
       refine ⟨_ ++ ms, Path.append (Path.mono (fun _ _ _ => trivial) hu.path) hq, ?_⟩
       rw [List.filter_append, hos]
-  | _, _, _, _, .split hup1 _ _ hmid _ hup2 _ _ _ _ htail => by
+  | _, _, _, _, .split hup1 hne1 hnot1 hmid hrel1 hup2 hne2 hsum hdone htail => by
       obtain ⟨ms, hq, hom⟩ := IRun.sound hmid
       obtain ⟨ts, ht, hos⟩ := IRun.sound htail
       refine ⟨_, Path.append (Path.append (Path.append
@@ -159,7 +159,8 @@ theorem IRun.susp_nil {M : Impl} {E : Nat → Prop} (hE : ∀ c, ¬ E c)
   | _, _, _, _, .part _ _ _ rest => by
       have ih := IRun.susp_nil hE hr rest
       exact absurd ih (List.cons_ne_nil _ _)
-  | susp, _, _, _, .split (ls₁ := ls₁) (ls₂ := ls₂) (om := om) hup1 _ _ hmid _ hup2 _ _ _ _ htail => by
+  | susp, _, _, _, .split (ls₁ := ls₁) (ls₂ := ls₂) (om := om) hup1 hne1 hnot1 hmid hrel1 hup2 hne2
+      hsum hdone htail => by
       have ih := IRun.susp_nil hE hr htail
       have hrel : ∀ (xs : List (Option M.Label)) (d : Nat),
           (∀ l ∈ xs, ∃ a b, M.step a l b) → Releases M d xs = false := by
