@@ -156,7 +156,7 @@ theorem sj_send_step_eq {u : CSys} (hu : SjInv u) (hpcne : (u.ctl 0).pc ≠ 1) :
     rw [if_neg hpcne] at hreg
     exact (haj.2.1 0).trans hreg
   simp only [hregA, hlabA0, hrelA, hctlLabA0, authMsg, ↓reduceIte, Bool.false_and,
-    joinLabel_zero_zero]
+    Bool.false_eq_true, joinLabel_zero_zero]
 
 /-- After a send step of context `0` the address is the next one and context `1` is as ended
     as before. -/
