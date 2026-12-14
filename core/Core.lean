@@ -327,6 +327,7 @@ public import Core.Trusted.Proofs.K3.M1.FamA.PairHistA
 public import Core.Trusted.Proofs.K3.M1.FamA.ProbGoal
 public import Core.Trusted.Proofs.K3.M1.FamA.EffectsA
 public import Core.Trusted.Proofs.K3.M1.FamA.EffectsProgA
+public import Core.Trusted.Proofs.K3.M1.FamA.ProbSharesA
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
