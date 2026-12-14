@@ -298,7 +298,7 @@ theorem p_blind_flowsA_false {M : CodeModel}
       ((preState (M.init p_blind) tr0 0).ctl 0).pc).sendLab 0 0 1 false
       (((preState (M.init p_blind) tr0 0).ctl 0).rel 0) = 1 := by
     show (Shadow.empty.at ((M.init p_blind).ctl 0).pc).sendLab 0 0 1 false
-      ((M.init p_blind).ctl 0).rel 0 = 1
+      (((M.init p_blind).ctl 0).rel 0) = 1
     rw [hrel]
     simp only [Shadow.sendLab, Shadow.at, Shadow.ctlLab, Shadow.empty, List.foldl_nil,
       Bool.false_and, Nat.or_zero]
