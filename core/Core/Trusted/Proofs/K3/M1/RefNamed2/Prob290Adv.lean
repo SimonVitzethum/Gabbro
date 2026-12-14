@@ -169,7 +169,7 @@ theorem inv290r_reached_actAdv {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys
       rw [actAdv290_draw]
       rfl
     simp only [hd, hsnoc]
-    obtain ⟨-, -, -, hpc⟩ := ih
+    have hpc := ih.2.2.2
     unfold actAdv290
     rcases hpc with hpc | hpc
     · rw [if_pos hpc]
@@ -258,6 +258,7 @@ theorem actAdv290_exp3 {M : CodeModel} {t : String} {hw : Hw} {u0 : CSys}
       (r290LabConst (M := M) (t := t) hw u0, r290SuccConst (M := M) (t := t) hw u0) := by
     unfold actAdv290
     rw [if_pos hpc0]
+    rfl
   have hpc1 : ((lastState u0 [(actAdv290 (M := M) (t := t) hw u0) []]).ctl 0).pc = 2 := by
     rw [hls1, hA0]
     simp only [r290SuccConst_pc, hpcInit]
