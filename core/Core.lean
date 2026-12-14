@@ -338,6 +338,7 @@ public import Core.Trusted.Proofs.K3.M1.RefNamed2.Prob290TextX
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Prob290Inv
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Prob290
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Prob290Adv
+public import Core.Trusted.Proofs.K3.M1.RefNamed2.Race286Abstract
 public import Core.Trusted.Proofs.K3.M1.FamB.Code
 public import Core.Trusted.Proofs.K3.M1.FamB.Decl
 public import Core.Trusted.Proofs.K3.M1.FamB.Rows
