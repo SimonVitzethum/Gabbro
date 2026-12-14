@@ -337,6 +337,8 @@ public import Core.Trusted.Proofs.K3.M1.Inout2.MemAuxA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemActPrologA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemStepsActA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemStepsA
+public import Core.Trusted.Proofs.K3.M1.Inout2.MemClassA
+public import Core.Trusted.Proofs.K3.M1.Inout2.MemAllStepsA
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Common
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2a
