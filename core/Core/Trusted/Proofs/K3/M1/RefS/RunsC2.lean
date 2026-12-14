@@ -130,7 +130,7 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht4facts.2.1, ht4facts.2.2.1, rfl, ht4facts.2.2.2.2⟩
   have hrax5 : t5.reg .rax = 1 := rfl
   have hargs5 : t5.args = [0, 0, 0, 0, 0, 0] := rfl
-  have hstep5 := step_call ht5 ht5facts.2.1 (by
+  have hstep5 := step_call (os := S.genericOs) (hw := hw) ht5 ht5facts.2.1 (by
     rw [ht5facts.1]
     exact hcode5)
     (by
