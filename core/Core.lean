@@ -138,6 +138,7 @@ public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableB
 public import Core.Trusted.Proofs.Axiomatic.SecrecySatisfiableC
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutable
 public import Core.Trusted.Proofs.Axiomatic.LegsRefutableB
+public import Core.Trusted.Proofs.Axiomatic.Extra.LegsTwo
 public import Core.Trusted.Proofs.Axiomatic.ProbSecureRefutableB
 public import Core.Trusted.Proofs.Axiomatic.Flow
 public import Core.Katalog.Rows.LibAB.Link
@@ -149,6 +150,8 @@ public import Core.Katalog.Rows.LibAB.Protocols.Units
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryLayout
 public import Core.Trusted.Proofs.Ref.Refutable.RefutabledMemoryWX
 public import Core.Trusted.Proofs.Ideal.IdealNonVacuous
+public import Core.Trusted.Proofs.Ideal.RacePaths
+public import Core.Trusted.Proofs.Ideal.SplitSat
 public import Core.Trusted.Proofs.Ideal.TransportA
 public import Core.Trusted.Proofs.Ideal.TransportStep
 public import Core.Trusted.Proofs.Ideal.TransportStep2
@@ -319,6 +322,20 @@ public import Core.Trusted.Proofs.K3.M1.RefNamed.FlowB307a
 public import Core.Trusted.Proofs.K3.M1.RefNamed.FlowB307b
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Shares296
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Shares296Class
+public import Core.Trusted.Proofs.K3.M1.FamB.Code
+public import Core.Trusted.Proofs.K3.M1.FamB.Decl
+public import Core.Trusted.Proofs.K3.M1.FamB.Rows
+public import Core.Trusted.Proofs.K3.M1.FamB.RunsB
+public import Core.Trusted.Proofs.K3.M1.FamB.GuaranteesB
+public import Core.Trusted.Proofs.K3.M1.FamB.SecureB
+public import Core.Trusted.Proofs.K3.M1.FamB.ProbB
+public import Core.Trusted.Proofs.K3.M1.FamB.LegsB
+public import Core.Trusted.Proofs.K3.M1.FamB.RunsA
+public import Core.Trusted.Proofs.K3.M1.FamB.GuaranteesA
+public import Core.Trusted.Proofs.K3.M1.FamB.BridgeB
+public import Core.Trusted.Proofs.K3.M1.FamB.RefinesA
+public import Core.Trusted.Proofs.K3.M1.FamB.RefinesASteps
+public import Core.Trusted.Proofs.K3.M1.FamB.RefinesAPos
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
