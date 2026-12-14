@@ -391,7 +391,9 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
         cases hcpu1
     · subst hea'
       subst hwa'
-      have hpe := hpick rfl rfl
+      have hact1 : actOf (ea, wa).1 = none := hact
+      have hgl1 : glitchOf (ea, wa).1 = none := hglitch
+      have hpe := hpick hact1 hgl1
       exact (f1_pickOf_ne_none hF hc huInv hs ℓ hpe).elim
   · subst hea
     subst hwa
