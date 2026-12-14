@@ -1,0 +1,123 @@
+module
+
+public import Core.Trusted.Proofs.K3.B.GuaranteesB
+public import Core.Trusted.Proofs.K3.GuaranteesA
+public import Core.Trusted.Proofs.AB.Agree.All
+public import Core.Trusted.Proofs.AB.Runtime.Reads
+public import Core.Trusted.Proofs.AB.Runtime.Alloc
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  The bridge from A to B at `p0` (assignment K3-B, part 3): every run of A at `p0`, read event
+  by event, is an execution of B. The generic bridge `aRunsAreBExecutions` gives `ExecutionOf`
+  from the A guarantees (`k3_aGuarantees`); the four extra clauses of `execsB` at `p0` are
+  discharged from the A classification (`a_class_p0`): a read answer is a receive step of
+  context `0` at label `0` with a word payload -- the label its text declares -- and no access,
+  fault or allocation step occurs.
+-/
+
+/-- An allowed step is no fault. -/
+theorem allowed_ne_fault {r : Step} (hr : AllowedStep r) {l v : Nat} : r ≠ .fault l v := by
+  rcases hr with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l0, rfl⟩ |
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+
+/-- An allowed step is no allocation. -/
+theorem allowed_ne_alloc {r : Step} (hr : AllowedStep r) {c : Ctx} {base size purpose dur : Nat}
+    {label : Label} {kind : Kind} {layout : Nat → Option (Nat × Nat)} {exec : Bool} :
+    r ≠ .alloc c base size label kind purpose dur layout exec := by
+  rcases hr with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
+
+/-- A step read as a fault is a fault step. -/
+theorem readStep_fault_inv {s : State} {evs : List Ev} {r : Step} {l v : Nat}
+    (h : AB.readStep s evs r = .fault l v) : r = .fault l v := by
+  cases r with
+  | fault l' v' =>
+    simp only [AB.readStep] at h
+    cases h
+    rfl
+  | _ => cases h
+
+/-- The A-to-B bridge conjunct of `GabbroGoal` for `M0` at `p0`: every A run is a B
+    execution. -/
+theorem k3_execsAB : ∀ p h, M0.accepts p → M0.rowsHold p h → ∀ x, M0.execsA p h x →
+    M0.execsB p h x := by
+  intro p h haccept hrows x hx
+  have hp : p = p0 := (m0_accepts_iff p).mp haccept
+  subst hp
+  obtain ⟨es, u, hr, hxeq⟩ := hx
+  subst hxeq
+  obtain ⟨hfaults, hcpu⟩ := p0_rowsHold_faultfree hrows
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hlabel⟩ :=
+    p0_decl
+  have hag : RunGuarantees (M0.decl p0) (M0.start p0) (emitted CEv.emit es) h :=
+    (k3_aGuarantees p0 h m0_accepts_p0 hrows hfaults hcpu hr).1
+  have hexec : ExecutionOf (M0.code p0) h (M0.decl p0).outside (M0.decl p0).device
+      (M0.initDom p0) (Execution.ofList
+        (AB.readRun (M0.start p0) [] (emitted CEv.emit es)) (M0.initDom p0)
+        (durableOfText p0)) :=
+    AB.aRunsAreBExecutions (M0.code p0) (M0.decl p0) h (M0.initDom p0) (durableOfText p0) es u
+      hr hag
+  obtain ⟨-, -, hallowed⟩ := a_class_p0 hrows hr
+  refine ⟨hexec, rfl, ?_, ?_, ?_, ?_⟩
+  · intro i c m hi
+    have hR : (AB.readRun (M0.start p0) [] (emitted CEv.emit es))[i]? =
+        some (.recv c m) := hi
+    obtain ⟨hk, hstep⟩ := AB.reading_at hR
+    obtain ⟨m', hrstep, hm⟩ := AB.readStep_recv_inv hstep.symm
+    have hall : AllowedStep (emitted CEv.emit es)[i] :=
+      hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
+    subst hm
+    rcases hall with heq | ⟨dd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m'', heq, hl, hpl⟩ | heq |
+      ⟨l, heq⟩ | ⟨pc, n, cell, w, sc, ds, heq⟩ | ⟨cell, w, heq⟩
+    · rw [hrstep] at heq
+      cases heq
+    · rw [hrstep] at heq
+      cases heq
+    · rw [hrstep] at heq
+      cases heq
+    · rw [hrstep] at heq
+      cases heq
+      refine ⟨?_, hpl⟩
+      show m'.label = labelOfText p0 m'.qid
+      rw [hl, hlabel]
+    · rw [hrstep] at heq
+      cases heq
+    · rw [hrstep] at heq
+      cases heq
+    · rw [hrstep] at heq
+      cases heq
+    · rw [hrstep] at heq
+      cases heq
+  · intro i hh e a d hi _
+    have hR : (AB.readRun (M0.start p0) [] (emitted CEv.emit es))[i]? =
+        some (.access hh e a d) := hi
+    obtain ⟨hk, hstep⟩ := AB.reading_at hR
+    obtain ⟨c', via, ev, authBy, hrstep, -⟩ := AB.readStep_access_inv hstep.symm
+    have hall : AllowedStep (emitted CEv.emit es)[i] :=
+      hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
+    exact (allowed_ne_access hall hrstep).elim
+  · intro i l v hi
+    have hR : (AB.readRun (M0.start p0) [] (emitted CEv.emit es))[i]? =
+        some (.fault l v) := hi
+    obtain ⟨hk, hstep⟩ := AB.reading_at hR
+    have hrstep := readStep_fault_inv hstep.symm
+    have hall : AllowedStep (emitted CEv.emit es)[i] :=
+      hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
+    exact (allowed_ne_fault hall hrstep).elim
+  · intro i c base size gen owner label kind purpose dur ly hi _
+    have hR : (AB.readRun (M0.start p0) [] (emitted CEv.emit es))[i]? =
+        some (.alloc c base size gen owner label kind purpose dur ly) := hi
+    obtain ⟨hk, hstep⟩ := AB.reading_at hR
+    obtain ⟨label', kind', layout, exec, hrstep, -⟩ := AB.readStep_alloc_inv hstep.symm
+    have hall : AllowedStep (emitted CEv.emit es)[i] :=
+      hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
+    exact (allowed_ne_alloc hall hrstep).elim
+
+end Gabbro.Core.Goal
