@@ -171,7 +171,6 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
           Nat.add_comm (60 - 6 * ((lastState u0 h0).ctl 0).reg 3) 1,
           ← Nat.add_sub_assoc (show 6 * ((lastState u0 h0).ctl 0).reg 3 ≤ 60 from
             le_trans (Nat.mul_le_mul le_rfl h3le) (by omega)) 1]
-        exact Nat.le_refl _
       · exact absurd (hpc.symm.trans h9) (by omega)
       · exact absurd (hpc.symm.trans h12) (by omega)
       · exact absurd (hpc.symm.trans h13) (by omega)
@@ -197,7 +196,6 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
           Nat.add_comm (59 - 6 * ((lastState u0 h0).ctl 0).reg 3) 1,
           ← Nat.add_sub_assoc (show 6 * ((lastState u0 h0).ctl 0).reg 3 ≤ 59 from
             le_trans (Nat.mul_le_mul le_rfl h3le) (by omega)) 1]
-        exact Nat.le_refl _
       · exact absurd (hpc.symm.trans h9) (by omega)
       · exact absurd (hpc.symm.trans h12) (by omega)
       · exact absurd (hpc.symm.trans h13) (by omega)
@@ -223,7 +221,6 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
           Nat.add_comm (58 - 6 * ((lastState u0 h0).ctl 0).reg 3) 1,
           ← Nat.add_sub_assoc (show 6 * ((lastState u0 h0).ctl 0).reg 3 ≤ 58 from
             le_trans (Nat.mul_le_mul le_rfl h3le) (by omega)) 1]
-        exact Nat.le_refl _
       · have h6 : 6 * ((lastState u0 h0).ctl 0).reg 3 ≤ 54 :=
           Nat.mul_le_mul le_rfl h3le
         rw [termRem_pc13 hvended hv13, termRem_pc9 hendP hpc]
@@ -260,7 +257,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
                 9 - ((lastState u0 h0).ctl 0).reg 3 from by
                 rw [show (10 : Nat) = Nat.succ 9 from rfl,
                   show ((lastState u0 h0).ctl 0).reg 3 + 1 =
-                    Nat.succ ((lastState u0 h0).ctl 0).reg 3 from rfl,
+                    Nat.succ (((lastState u0 h0).ctl 0).reg 3) from rfl,
                   Nat.succ_sub_succ_eq_sub],
                 Nat.add_comm (3 + 6 * (9 - ((lastState u0 h0).ctl 0).reg 3)) 1,
                 ← Nat.add_assoc]
@@ -327,7 +324,7 @@ theorem termSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
                 ← Nat.add_sub_assoc (le_trans h6 (by omega)) 1]
           _ = 2 + 6 * (10 - ((lastState u0 h0).ctl 0).reg 3) := by
               rw [Nat.mul_sub_left_distrib]
-              exact (Nat.add_sub_assoc h6 2).symm
+              exact Nat.add_sub_assoc h6 2
           _ ≤ 2 + 6 * (10 - ((lastState u0 h0).ctl 0).reg 3) := Nat.le_refl _
       · exact absurd (hpc.symm.trans h13) (by omega)
     refine ⟨hclass.1, ?_, ?_, ?_⟩
