@@ -203,7 +203,11 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [S.read64]
     rw [show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl]
     simp only [S.setByte, List.map_cons, List.map_nil, List.sum_cons,
-      List.sum_nil, Nat.zero_add, ↓reduceIte, Nat.mod_eq_of_lt (show (1 : Nat) < 256 by omega),
+      List.sum_nil, Nat.zero_add, S.SState.start, show ¬ ((1 : Nat) = 0) by omega,
+        show ¬ ((2 : Nat) = 0) by omega, show ¬ ((3 : Nat) = 0) by omega,
+        show ¬ ((4 : Nat) = 0) by omega, show ¬ ((5 : Nat) = 0) by omega,
+        show ¬ ((6 : Nat) = 0) by omega, show ¬ ((7 : Nat) = 0) by omega, ↓reduceIte,
+        Nat.mod_eq_of_lt (show (1 : Nat) < 256 by omega),
       Nat.zero_mod, zero_mul, pow_zero, mul_one, Nat.add_zero]
   have ht6regs : t6.reg .rdi = 0 ∧ t6.reg .rsi = 0 ∧ t6.reg .rdx = 1 ∧ t6.reg .r8 = 0 ∧
       t6.reg .r10 = 0 ∧ t6.reg .r9 = 0 := by
@@ -318,6 +322,8 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       from by
       rw [ht7facts.1]
       exact hann6, Option.bind_some, Option.map_none]
+  have haddr0 : t0.addr ⟨.rbx, 0⟩ = 0 := by
+    simp only [S.Thread.addr, hreg0, Nat.add_zero, word_zero]
   have htaint : (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
         (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).reg 0 .rdx =
@@ -345,7 +351,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).pc 0 = 0 := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [S.STrace.taint, List.take_succ_cons, List.foldl_cons, List.foldl_nil, S.Taint.step,
       S.Taint.step0, ht0, ht1, ht2, ht3, ht4, ht5, ht6, ht7, ht1facts.1, ht2facts.1, ht3facts.1,
-      ht4facts.1, ht5facts.1, ht6facts.1, hcode0, hcode1, hcode2, hcode3, hcode4, hcode5,
+      ht4facts.1, ht5facts.1, ht6facts.1, haddr0, ht1facts.2.2.2.1, hcode0, hcode1, hcode2, hcode3, hcode4, hcode5,
       S.Taint.zero, S.Taint.word, S.Taint.byte, S.Taint.pc, List.zip_nil_left, List.filter_nil,
       List.foldl_nil, ↓reduceIte, and_true,
       show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl] <;> rfl
