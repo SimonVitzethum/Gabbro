@@ -298,14 +298,14 @@ theorem lowOutputs_agree_p0 {x x' : Execution} (heqv : ExecEqv x x')
   rw [hev i]
   cases hxi : x'.event i with
   | none =>
-      simp only [Execution.obsOf, Execution.viewOf, hev, hxi, ↓reduceCtorEq]
+      simp only [Execution.obsOf, Execution.viewOf, hev, hxi, ↓reduceCtorEq, Option.toList_none, List.map_nil, List.nil_append]
   | some e =>
       have hfe : P0EventForm e := hform i e (by rw [hev i]; exact hxi)
       rcases hfe with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -⟩ | rfl |
         ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
-      · simp only [Execution.obsOf, Execution.viewOf, hev, hxi, ↓reduceCtorEq,
+      · simp only [Execution.obsOf, Execution.viewOf, hev, hxi, ↓reduceCtorEq, Option.toList_none, List.map_nil, List.nil_append,
           wallAt_agree heqv]
-      all_goals simp only [Execution.obsOf, Execution.viewOf, hev, hxi, ↓reduceCtorEq]
+      all_goals simp only [Execution.obsOf, Execution.viewOf, hev, hxi, ↓reduceCtorEq, Option.toList_none, List.map_nil, List.nil_append]
 
 /-- The timed inputs of an execution of `p0` agree under observational equivalence. -/
 theorem lowInputs_agree_p0 {x x' : Execution} (heqv : ExecEqv x x')
@@ -320,17 +320,17 @@ theorem lowInputs_agree_p0 {x x' : Execution} (heqv : ExecEqv x x')
   intro i hi
   rw [hev i]
   cases hxi : x'.event i with
-  | none => simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq]
+  | none => simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
   | some e =>
       have hfe : P0EventForm e := hform i e (by rw [hev i]; exact hxi)
       rcases hfe with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl⟩ | rfl |
         ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
-      · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq]
-      · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq]
-      · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq]
-      · simp only [Execution.inputOf, hl, Flows, Nat.zero_and, ↓reduceIte,
+      · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
+      · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
+      · simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
+      · simp only [Execution.inputOf, hl, Flows, Nat.zero_and, ↓reduceIte, Option.map_none, Option.map_some,
           wallAt_agree heqv]
-      · simp only [Execution.inputOf, wallAt_agree heqv]
-      all_goals simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq]
+      · simp only [Execution.inputOf, wallAt_agree heqv, Option.map_none, Option.map_some]
+      all_goals simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
 
 end Gabbro.Core.Goal
