@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.B.DetB
+public import Core.Trusted.Proofs.K3.BP.DetB
 
 @[expose] public section
 

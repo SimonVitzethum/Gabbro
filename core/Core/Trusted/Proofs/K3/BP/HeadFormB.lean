@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.B.CoupleB
+public import Core.Trusted.Proofs.K3.BP.CoupleB
 
 @[expose] public section
 
