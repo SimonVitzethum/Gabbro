@@ -249,4 +249,170 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
   | @current done fw n t w w' ds r k off order ty width v lb sc a hinstr _ _ _ =>
       obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
 
+/-- The phase of a control owing an unticked instruction: the send's at `1`, the jump's at `0`. -/
+theorem bPhase_tick_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
+    (h0 : t.owed = some p) (htk : p.ticked = false) :
+    (bPhase t = 2 ∧ t.pc = 1) ∨ (bPhase t = 4 ∧ t.pc = 0) := by
+  rcases bInvD_phase ht with h | h | h | h | h | h
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨p', -, -, -, hpc, hph⟩ := h
+    exact Or.inl ⟨hph, hpc⟩
+  · obtain ⟨p', h0', -, htk', -, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    rw [hpp, htk] at htk'
+    cases htk'
+  · obtain ⟨p', -, -, -, hpc, hph⟩ := h
+    exact Or.inr ⟨hph, hpc⟩
+  · obtain ⟨p', h0', -, htk', -, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    rw [hpp, htk] at htk'
+    cases htk'
+
+/-- The phase of a control owing a ticked instruction: the send's at `1`, the jump's at `0`. -/
+theorem bPhase_touch_pre {hw : Hw} {t : TCtl} {p : Pending} (ht : BInvD hw t)
+    (h0 : t.owed = some p) (htk : p.ticked = true) :
+    (bPhase t = 3 ∧ t.pc = 1) ∨ (bPhase t = 5 ∧ t.pc = 0) := by
+  rcases bInvD_phase ht with h | h | h | h | h | h
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨-, -, h0'⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨p', h0', -, htk', -, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    rw [hpp, htk] at htk'
+    cases htk'
+  · obtain ⟨p', -, -, -, hpc, hph⟩ := h
+    exact Or.inl ⟨hph, hpc⟩
+  · obtain ⟨p', h0', -, htk', -, -⟩ := h
+    have hpp : p' = p := Option.some.inj (h0'.symm.trans h0)
+    rw [hpp, htk] at htk'
+    cases htk'
+  · obtain ⟨p', -, -, -, hpc, hph⟩ := h
+    exact Or.inr ⟨hph, hpc⟩
+
+/-- The phase of a control owing nothing: the send's next address `0`, the jump's next `1`. -/
+theorem bPhase_none_pre {hw : Hw} {t : TCtl} (ht : BInvD hw t) (h0 : t.owed = none) :
+    (bPhase t = 0 ∧ t.pc = 0) ∨ (bPhase t = 1 ∧ t.pc = 1) := by
+  rcases bInvD_phase ht with h | h | h | h | h | h
+  · exact Or.inl ⟨h.1, h.2.1⟩
+  · exact Or.inr ⟨h.1, h.2.1⟩
+  · obtain ⟨p', h0', -, -, -, -⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨p', h0', -, -, -, -⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨p', h0', -, -, -, -⟩ := h
+    rw [h0] at h0'
+    cases h0'
+  · obtain ⟨p', h0', -, -, -, -⟩ := h
+    rw [h0] at h0'
+    cases h0'
+
+/-- Closing branches that join at a point keeps the strengthened invariant. -/
+theorem bInvD_atJoin {hw : Hw} {t : TCtl} (ht : BInvD hw t) (j : Nat → Option Nat) :
+    BInvD hw (t.atJoin j) :=
+  ⟨bInv_atJoin ht.1 j, ht.2⟩
+
+/-- Every index of a pairwise-increasing list starting at or after `N` is at least `N`. -/
+theorem mem_ge_cons {N i : Nat} {e : Ev} {evs : List (Nat × Ev)}
+    (hi : N ≤ i) (hpair : ((i, e) :: evs).Pairwise (fun p q => p.1 < q.1)) :
+    ∀ p ∈ (i, e) :: evs, N ≤ p.1 := by
+  rw [List.pairwise_cons] at hpair
+  intro p hp
+  simp only [List.mem_cons] at hp
+  rcases hp with rfl | hp
+  · exact hi
+  · have hlt : i < p.1 := hpair.1 p hp
+    omega
+
+/-- Agreement below `N` transfers the lower bound on remaining indices to the other list. -/
+theorem mem_ge_trans {N : Nat} {evs evs' : List (Nat × Ev)}
+    (h1 : ∀ p ∈ evs, N ≤ p.1) (hmem2 : ∀ p ∈ evs', p.1 < N → p ∈ evs) :
+    ∀ p ∈ evs', N ≤ p.1 := by
+  intro p hp
+  by_contra hlt
+  have hlt' : p.1 < N := by omega
+  have hge := h1 p (hmem2 p hp hlt')
+  omega
+
+/-- An element of a pairwise-increasing list after its head lies in its tail. -/
+theorem mem_tail_of_pairwise {i : Nat} {e : Ev} {evs : List (Nat × Ev)} {p : Nat × Ev}
+    (hp : p ∈ (i, e) :: evs) (hlt : i < p.1) : p ∈ evs := by
+  simp only [List.mem_cons] at hp
+  rcases hp with rfl | hp
+  · have hlt' : i < i := hlt
+    omega
+  · exact hp
+
+/-- An element of a consumed list at or after `N` lies in its tail, since the head is below `N`. -/
+theorem mem_tail_of_cons_ge {N i : Nat} {e : Ev} {evs : List (Nat × Ev)} {p : Nat × Ev}
+    (hp : p ∈ (i, e) :: evs) (hge : N ≤ p.1) (hi : i < N) : p ∈ evs := by
+  simp only [List.mem_cons] at hp
+  rcases hp with rfl | hp
+  · exact False.elim (by omega)
+  · exact hp
+
+/-- Agreement below `N` bounds the other list's indices below by a consumed head index. -/
+theorem head_min_of_pairwise {N i : Nat} {e : Ev} {evs evs' : List (Nat × Ev)}
+    (hiN : i < N) (hpair1 : ((i, e) :: evs).Pairwise (fun p q => p.1 < q.1))
+    (hmem2 : ∀ p ∈ evs', p.1 < N → p ∈ (i, e) :: evs) : ∀ q ∈ evs', i ≤ q.1 := by
+  intro q hq
+  by_contra hlt
+  have hqe : q ∈ (i, e) :: evs := hmem2 q hq (by omega)
+  rw [List.pairwise_cons] at hpair1
+  simp only [List.mem_cons] at hqe
+  rcases hqe with heq | hmemq
+  · have hqi : q.1 = i := congrArg Prod.fst heq
+    omega
+  · have hqi : i < q.1 := hpair1.1 q hmemq
+    omega
+
+/-- Lifting a coupled remainder below `N` to the lists with their consumed heads. -/
+theorem couple_lift {hw : Hw} {z z' : Execution} {N i : Nat} {e : Ev}
+    {evs evs2 : List (Nat × Ev)} (hiN : i < N)
+    {t̂ t̂2 : TCtl} {ê ê' : List (Nat × Ev)}
+    (hth1 : Thread z (M0.code p0) hw 0 t̂ ê) (hth2 : Thread z' (M0.code p0) hw 0 t̂2 ê')
+    (hB1 : BInvD hw t̂) (hB2 : BInvD hw t̂2) (hrel' : BRel t̂ t̂2)
+    (hb1 : ∀ p ∈ ê, N ≤ p.1) (hb2 : ∀ p ∈ ê', N ≤ p.1)
+    (hm1 : ∀ p ∈ evs, N ≤ p.1 → p ∈ ê) (hm2 : ∀ p ∈ evs2, N ≤ p.1 → p ∈ ê') :
+    ∃ t̂ t̂2 ê ê', Thread z (M0.code p0) hw 0 t̂ ê ∧ Thread z' (M0.code p0) hw 0 t̂2 ê' ∧
+      BInvD hw t̂ ∧ BInvD hw t̂2 ∧ BRel t̂ t̂2 ∧
+      (∀ p ∈ ê, N ≤ p.1) ∧ (∀ p ∈ ê', N ≤ p.1) ∧
+      (∀ p ∈ (i, e) :: evs, N ≤ p.1 → p ∈ ê) ∧
+      ∀ p ∈ (i, e) :: evs2, N ≤ p.1 → p ∈ ê' := by
+  refine ⟨t̂, t̂2, ê, ê', hth1, hth2, hB1, hB2, hrel', hb1, hb2, ?_, ?_⟩
+  · intro p hp hge
+    exact hm1 p (mem_tail_of_cons_ge hp hge hiN) hge
+  · intro p hp hge
+    exact hm2 p (mem_tail_of_cons_ge hp hge hiN) hge
+
+/-- At or after the bound, coupled derivations stop where they are. -/
+theorem couple_stop {hw : Hw} {z z' : Execution} {N i : Nat} {e : Ev}
+    {evs : List (Nat × Ev)} (hi : ¬ i < N)
+    {t t2 : TCtl} {evs' : List (Nat × Ev)}
+    (hth : Thread z (M0.code p0) hw 0 t ((i, e) :: evs))
+    (h2 : Thread z' (M0.code p0) hw 0 t2 evs') (ht : BInvD hw t) (ht2 : BInvD hw t2)
+    (hrel : BRel t t2) (hpair1 : ((i, e) :: evs).Pairwise (fun p q => p.1 < q.1))
+    (hmem2 : ∀ p ∈ evs', p.1 < N → p ∈ (i, e) :: evs) :
+    ∃ t̂ t̂2 ê ê', Thread z (M0.code p0) hw 0 t̂ ê ∧ Thread z' (M0.code p0) hw 0 t̂2 ê' ∧
+      BInvD hw t̂ ∧ BInvD hw t̂2 ∧ BRel t̂ t̂2 ∧
+      (∀ p ∈ ê, N ≤ p.1) ∧ (∀ p ∈ ê', N ≤ p.1) ∧
+      (∀ p ∈ (i, e) :: evs, N ≤ p.1 → p ∈ ê) ∧
+      ∀ p ∈ evs', N ≤ p.1 → p ∈ ê' := by
+  have hb1 : ∀ p ∈ (i, e) :: evs, N ≤ p.1 := mem_ge_cons (by omega) hpair1
+  refine ⟨t, t2, (i, e) :: evs, evs', hth, h2, ht, ht2, hrel, hb1,
+    mem_ge_trans hb1 hmem2, ?_, ?_⟩
+  · intro p hp _
+    exact hp
+  · intro p hp _
+    exact hp
+
 end Gabbro.Core.Goal
