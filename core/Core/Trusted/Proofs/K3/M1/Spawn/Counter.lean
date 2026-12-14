@@ -54,7 +54,7 @@ theorem pm_init_of {M : CodeModel} (hE : M.elaborate = elaborateText) :
   show codeInit (M.code p_preempt) (domainsOfText p_preempt) (durableOfText p_preempt) = _
   rw [pPreempt_code_of hE, hdurable]
 
-"/-- The opening run of `p_preempt` up to and including the send after the preempt, with the
+/-- The opening run of `p_preempt` up to and including the send after the preempt, with the
     six acting events and the successor states. -/
 theorem pm_opening_run {h : Hw} :
     ∃ d1 c1 w1 d2 c2 w2 d3 c3 w3 d4 c4 w4 d5 c5 w5 d6 c6 w6
