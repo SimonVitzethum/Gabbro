@@ -95,7 +95,7 @@ theorem f1_allowed_capUsed_none {decl : Decl} {Ls : Nat} {r : Step} (hr : F1Allo
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> rfl
 
 /-- An allowed step writes no word by wrapping. -/
-theorem f1_f1_allowed_not_writesMem {decl : Decl} {Ls : Nat} {r : Step} (hr : F1AllowedNF decl Ls r) {l : Loc} :
+theorem f1_allowed_not_writesMem {decl : Decl} {Ls : Nat} {r : Step} (hr : F1AllowedNF decl Ls r) {l : Loc} :
     ¬ r.WritesMem l := by
   rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> exact h
@@ -152,7 +152,6 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {K Ls : Nat} {qlab lev : Nat
     {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {es : List (Option CEv)} {u : CSys} (hr : ReachesBy (M.step p h) (M.init p) es u) :
     M.AGuarantees p h es := by
-  subst hLs
   have hcodeCases : ∀ pc i, (M.code p).instr pc = some i →
       (pc = K ∧ i = .send 0 0 Ls 0 false none) ∨ (pc = K + 1 ∧ i = .jump K) :=
     fun pc i hi => f1_instr_cases_of_formula (code := M.code p) (K := K) (Ls := Ls)
@@ -190,7 +189,8 @@ theorem f1_aGuarantees {M : CodeModel} {p : String} {K Ls : Nat} {qlab lev : Nat
       f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> first | exact True.intro | exact rfl),
+          ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
+          first | exact True.intro | exact rfl | (rw [hLs]; exact rfl)),
       ⟨f1_allSteps_allowed hallowed (by
         intro s r hr
         rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
