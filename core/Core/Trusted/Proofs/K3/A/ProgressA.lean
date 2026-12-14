@@ -114,7 +114,7 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
             (hN k (Nat.le_trans hNa (Nat.le_trans ham1 (Nat.le_trans (Nat.le_succ m1) hk1)))).2.2
           have hpres := pc_preserved_p0 hf hcpu (hinv_all k) hstep hnoact hnocrash
           rw [hpres, hih]
-        · rw [hwait] at hih
+        · rw [hwait]
           exact hih
     have hpc2 : ((state m2).ctl 0).pc = 0 := hpc_all m2 hm2.1 (Nat.le_refl m2)
     have hstep2 : CStep (M0.code p0) (M0.decl p0) h (state m2)
@@ -126,7 +126,7 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
     obtain ⟨-, hform2⟩ := act_form_p0 hf hcpu (hinv_all m2) hstep2 rfl
     rcases hform2 with ⟨-, hr2, -⟩ | ⟨hpcj2, -, -⟩
     · subst hr2
-      exact ⟨m2, Nat.le_trans hna (Nat.le_trans ham1 hm2.1), Or.inl (Or.inl
+      exact ⟨m2, Nat.le_trans hna (Nat.le_trans ham1 (Nat.le_trans (Nat.le_succ m1) hm2.1)), Or.inl (Or.inl
         ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv2, d2, cell2, w2, hlab2, rfl, True.intro⟩)⟩
     · rw [hpc2] at hpcj2
       cases hpcj2
