@@ -374,6 +374,16 @@ public import Core.Trusted.Proofs.K3.M1.FamB3.CanonF1B
 public import Core.Trusted.Proofs.K3.M1.FamB3.ProbSecureF1B
 public import Core.Trusted.Proofs.K3.M1.FamB3.ProbCoupleF1B
 public import Core.Trusted.Proofs.K3.M1.FamB3.ProbLegF1B
+public import Core.Trusted.Proofs.K3.M1.FamB4.SCStepsB
+public import Core.Trusted.Proofs.K3.M1.FamB4.SCSimB
+public import Core.Trusted.Proofs.K3.M1.FamB4.LegsSCB
+public import Core.Trusted.Proofs.K3.M1.FamB4.PortableSimB
+public import Core.Trusted.Proofs.K3.M1.FamB4.PortableFormsB
+public import Core.Trusted.Proofs.K3.M1.FamB4.PortableStepsB
+public import Core.Trusted.Proofs.K3.M1.FamB4.PortableTouchB
+public import Core.Trusted.Proofs.K3.M1.FamB4.PortableStepB
+public import Core.Trusted.Proofs.K3.M1.FamB4.PortableMainB
+public import Core.Trusted.Proofs.K3.M1.FamB4.LegsPortableB
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
