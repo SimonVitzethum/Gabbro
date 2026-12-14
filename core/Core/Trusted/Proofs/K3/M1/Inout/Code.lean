@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.ProgramsB
-public import Core.Trusted.Goal.LegsGoal
+public import Core.Trusted.Proofs.K3.Goal.LegsGoal
 
 @[expose] public section
 
