@@ -639,7 +639,7 @@ of the compiler and the image.
   mapping a whole unit at one point would reverse a recorded effect against another context's effect, the unit is
   split there. In the built form this is `IRun.split`: a beginning segment of the unit, units and environment
   steps of other contexts while this context is suspended and takes no step, then the completing segment; the
-  counted visible steps of both segments are at most one and the completing segment ends at a unit end. Nothing
+   counted visible steps of both segments are at most one and the completing segment ends at a unit end, and no hidden step of the split unit touches what a step shown between its segments touches. Nothing
   is reordered across a split, so `equiv` compares timing state in full. Every unit has PROVED mover obligations (§3.6). A stretch with several visible points, or without
   those obligations, is several units. An answer arriving while an instruction of the context is open — after its
   effect, or after its tick for a silent instruction, and before its touch — may stand inside that context's unit:
