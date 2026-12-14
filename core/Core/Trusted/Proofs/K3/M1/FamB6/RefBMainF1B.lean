@@ -77,11 +77,13 @@ theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
             hrun', hequiv', ?_⟩
           have stepA : (((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label) :: ls').filter
               (f1MB M p h).shown) =
-              ([(some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)]).filter (f1MB M p h).shown ++
+              ([(some (e.untimed, e.shown (fun _ => false) none s) :
+                  Option (f1MB M p h).Label)]).filter (f1MB M p h).shown ++
                 (ls'.filter (f1MB M p h).shown) := by
             show ((([(some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)] :
                 List (Option (f1MB M p h).Label)) ++ ls').filter (f1MB M p h).shown) =
-              ([(some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)]).filter (f1MB M p h).shown ++
+              ([(some (e.untimed, e.shown (fun _ => false) none s) :
+                  Option (f1MB M p h).Label)]).filter (f1MB M p h).shown ++
                 (ls'.filter (f1MB M p h).shown)
             exact List.filter_append _ _
           exact stepA ▸ hoist_append_left hhoist'

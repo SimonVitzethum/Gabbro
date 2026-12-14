@@ -140,8 +140,12 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
         rw [List.length_append, h1']
         omega
       have mid_case : ∀ {φ' : BPhaseL},
-          (f1MB M p h).actor s ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) = none →
-          (f1MB M p h).midCan s ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) 0 = true →
+          (f1MB M p h).actor s
+            ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) =
+            none →
+          (f1MB M p h).midCan s
+            ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) 0 =
+            true →
           phaseOf (s ++ [e]) = φ' → φ' ≠ .p0 → e ≠ .crash →
           f1SegResultB lbl ch M p h s0 s acc e ls t := by
         intro φ' hactor hmid hφ' hne' hcr'
@@ -150,8 +154,10 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
             ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) from
             Or.inr ⟨hactor, Or.inr (Or.inr (Or.inr hmid))⟩)
           (if_neg (fun hh => by
-            have hh2 : ((f1MB M p h).visible ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) &&
-                !(f1MB M p h).midCan s ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) 0) =
+            have hh2 : ((f1MB M p h).visible
+                ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) &&
+                !(f1MB M p h).midCan s
+                ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) 0) =
                 true := hh
             rw [hmid] at hh2
             simp only [Bool.not_true, Bool.and_false, Bool.false_eq_true] at hh2))
@@ -159,9 +165,15 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
           ih hup1 hφ0 hφ' hne' (openInstr_snoc_true hopen hcr') hlen' hpathrest
         exact ⟨t', obs', hrun', hequiv', heq ▸ hhoist'⟩
       have append_ctx : ∀ {ev : Ev}, e.untimed = ev →
-          (f1MB M p h).actor s ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) = some 0 →
-          (f1MB M p h).error ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) = false →
-          (f1MB M p h).visible ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) = false →
+          (f1MB M p h).actor s
+            ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) =
+            some 0 →
+          (f1MB M p h).error
+            ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) =
+            false →
+          (f1MB M p h).visible
+            ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) =
+            false →
           UnitPath (f1MB M p h) 0 (unitPredB (f1MB M p h) 0) s0
             (((some (Ev.send 0 ⟨0, lbl, 0⟩ ch false none, true) :: acc) :
               List (Option (f1MB M p h).Label)) ++
@@ -173,8 +185,10 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
             ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) from
             Or.inl ⟨hactor, herror⟩)
           (if_neg (fun hh => by
-            have hh2 : ((f1MB M p h).visible ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) &&
-                !(f1MB M p h).midCan s ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) 0) =
+            have hh2 : ((f1MB M p h).visible
+                ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) &&
+                !(f1MB M p h).midCan s
+                ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) 0) =
                 true := hh
             rw [hvis] at hh2
             simp only [Bool.false_and, Bool.false_eq_true] at hh2))
@@ -262,7 +276,8 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
             simp only [Bool.not_true, Bool.false_eq_true] at hh)]
           exact hrun'
         have hcrashstep : IRun (f1MB M p h) (fun c => ¬ Done (f1MB M p h) c t') [0] s
-            (([(some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)]).filter (f1MB M p h).shown ++
+            (([(some (e.untimed, e.shown (fun _ => false) none s) :
+                Option (f1MB M p h).Label)]).filter (f1MB M p h).shown ++
               obs') t' :=
           IRun.cons (IStep.env hstep hactor) (fun c hk => by cases hk) hrun''
         refine ⟨t', _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _)
@@ -330,7 +345,8 @@ theorem f1_seg_auxB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat
               (if_neg (fun hh => by
                 have hh2 : ((f1MB M p h).visible
                     ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) &&
-                    !(f1MB M p h).midCan s ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) 0) =
+                    !(f1MB M p h).midCan s
+                    ((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)) 0) =
                     true := hh
                 rw [hspec, hv, f1_visible_label_spec] at hh2
                 simp only [Bool.false_and, Bool.false_eq_true] at hh2))
