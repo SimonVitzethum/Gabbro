@@ -107,12 +107,12 @@ theorem r265_wellFormed : WellFormedText r265 := by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r265S, List.mem_cons, List.not_mem_nil, or_false] at hs
     rcases hs with rfl | rfl
-    · rcases hst with h | ⟨r, h⟩ <;> simp [p0Send] at h
+    · rcases hst with h | ⟨r, h⟩ <;> simp only [p0Send, Stmt.send.injEq, reduceCtorEq, or_false] at h
     · rcases hst with h | ⟨r, h⟩
       · simp only [Stmt.jump.injEq] at h
         subst h
-        exact Or.inl ⟨by simp [r265D], by simp [r265D, r265S]⟩
-      · simp [Stmt.branch] at h
+        exact Or.inl ⟨by simp only [r265D, List.length_cons, List.length_nil]; omega, by simp only [r265D, r265S, List.length_cons, List.length_nil]; omega⟩
+      · simp only [Stmt.branch.injEq, reduceCtorEq, or_false] at h
   · intro c l hl
     simp only [r265D, List.not_mem_nil] at hl
     cases hl
@@ -177,12 +177,12 @@ theorem r344_wellFormed : WellFormedText r344 := by
     obtain ⟨s, hs, hst⟩ := ht
     simp only [r344S, List.mem_cons, List.not_mem_nil, or_false] at hs
     rcases hs with rfl | rfl
-    · rcases hst with h | ⟨r, h⟩ <;> simp [p0Send] at h
+    · rcases hst with h | ⟨r, h⟩ <;> simp only [p0Send, Stmt.send.injEq, reduceCtorEq, or_false] at h
     · rcases hst with h | ⟨r, h⟩
       · simp only [Stmt.jump.injEq] at h
         subst h
-        exact Or.inl ⟨by simp [r344D], by simp [r344D, r344S]⟩
-      · simp [Stmt.branch] at h
+        exact Or.inl ⟨by simp only [r344D, List.length_cons, List.length_nil]; omega, by simp only [r344D, r344S, List.length_cons, List.length_nil]; omega⟩
+      · simp only [Stmt.branch.injEq, reduceCtorEq, or_false] at h
   · intro c l hl
     simp only [r344D, List.not_mem_nil] at hl
     cases hl
