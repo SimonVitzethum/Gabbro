@@ -214,10 +214,10 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
         Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_, hmsg, hend, True.intro⟩)))⟩, ?_, ?_, ?_, ?_,
         ?_⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
-      · show upd ((u.ctl 0).atJoin (elaborateText p_ends)).reg 2 _ 0 = 0
+      · show upd ((u.ctl 0).atJoin (elaborateText p_ends)).reg 2 ((((u.ctl 0).atJoin (elaborateText p_ends)).msg 1).elim 0 Msg.payload % 2 ^ 64) 0 = 0
         rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 2)]
         exact hreg0
-      · show upd ((u.ctl 0).atJoin (elaborateText p_ends)).reg 2 _ 1 = 0
+      · show upd ((u.ctl 0).atJoin (elaborateText p_ends)).reg 2 ((((u.ctl 0).atJoin (elaborateText p_ends)).msg 1).elim 0 Msg.payload % 2 ^ 64) 1 = 0
         rw [updAtOther _ _ (by omega : (1 : Nat) ≠ 2)]
         exact hreg1
       · exact congrArg (· + 1) hpc
@@ -252,20 +252,18 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
       simp only [show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega, show ¬((5 : Nat) = 4) by omega, ↓reduceIte, Option.some.injEq] at hinstr
       subst hinstr
       cases hexec with
-      | branchTaken hreg =>
+      | branchTaken _ _ hreg =>
         have hreg2ne : (u.ctl 0).reg 2 ≠ 0 := hreg
-        have hextra' : ∃ m, (0, m) ∈ v.ref.received ∧ m.qid = 0 ∧
-            m.payload = (v.ctl 0).reg 2 := by
-          rcases hmsg with hnone | ⟨m', hm', hmem, hqid⟩
-          · rw [hnone] at hreg2
-            exact absurd hreg2 hreg2ne
-          · exact ⟨m', hmem, hqid, by rw [hm'] at hreg2; exact hreg2.symm⟩
         refine ⟨⟨?_,
           fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
           fun c hc2 => hendedOther c hc2, hreg0, hreg1,
           Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hreg2ne, hmsg, hend,
-            hextra'⟩))))))⟩, ?_, ?_, ?_, ?_, ?_⟩
+            ?_⟩)))))⟩, ?_, ?_, ?_, ?_, ?_⟩
         · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
+        · rcases hmsg with hnone | ⟨m', hm', hmem, hqid⟩
+          · rw [hnone] at hreg2
+            exact absurd hreg2 hreg2ne
+          · exact ⟨m', hmem, hqid, by rw [hm'] at hreg2; exact hreg2.symm⟩
         · intro r vv d cell w rd heq
           simp only [Option.some.injEq, CEv.act.injEq] at heq
           obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
@@ -278,22 +276,20 @@ theorem ends_class {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false
           cases heq
         · intro cell w heq
           cases heq
-      | branchNext hreg =>
+      | branchNext _ _ hreg =>
         have hreg20 : (u.ctl 0).reg 2 = 0 := hreg
-        have hmsg' : (v.ctl 0).msg 1 = none ∨
-            ∃ m, (v.ctl 0).msg 1 = some m ∧ m.payload = 0 := by
-          rcases hmsg with hnone | ⟨m', hm', hmem, hqid⟩
+        refine ⟨⟨?_,
+          fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
+          fun c hc2 => hendedOther c hc2, hreg0, hreg1,
+          Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, hreg20, ?_, hend,
+            True.intro⟩))))⟩, ?_, ?_, ?_, ?_, ?_⟩
+        · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
+        · exact congrArg (· + 1) hpc
+        · rcases hmsg with hnone | ⟨m', hm', hmem, hqid⟩
           · exact Or.inl hnone
           · refine Or.inr ⟨m', hm', ?_⟩
             rw [hm'] at hreg2
             exact hreg2.symm.trans hreg20
-        refine ⟨⟨?_,
-          fun c hc2 => (updAtOther _ _ hc2).trans (hctlOther c hc2),
-          fun c hc2 => hendedOther c hc2, hreg0, hreg1,
-          Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, hreg20, hmsg', hend,
-            True.intro⟩))))⟩, ?_, ?_, ?_, ?_, ?_⟩
-        · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
-        · exact congrArg (· + 1) hpc
         · intro r vv d cell w rd heq
           simp only [Option.some.injEq, CEv.act.injEq] at heq
           obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
