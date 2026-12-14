@@ -61,6 +61,9 @@ theorem r11_decls : DeclsWellFormed r11 := by
       DeclLine.budget.injEq] <;>
       first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
+        (refine ⟨?_, ?_⟩ <;> (repeat intro) <;>
+          simp_all only [domain_eq_nat, List.mem_singleton, List.mem_cons,
+            List.not_mem_nil, or_false] <;> omega) |
         exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512,
           by have h512 := pow64_ge_512; omega⟩ |
