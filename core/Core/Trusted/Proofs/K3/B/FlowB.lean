@@ -61,7 +61,7 @@ theorem bShadowInv_foldlFaults {x : Execution} :
         (match x.event j with
         | some (.fault l _) =>
             { sh with memAns := fun w => if w = l then [x.size] else sh.memAns w,
-              faultsTo := j + 1 }
+                      faultsTo := j + 1 }
         | _ => { sh with faultsTo := j + 1 })
       else sh) sh) := by
   intro l
@@ -108,31 +108,17 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
       · rw [rins] at hs
         cases hs
-      · have hsuccInv : BInv { t' with owed :=
-            some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } := by
-          rw [rins] at hs
-          cases hs with
-          | jump k =>
-            exact ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-              Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rins, rfl, rfl⟩)))⟩
-        have hsuccSh : BShadowInv (ShadowVisits.clearFor x (nextIndex x evs) dm
-            ((Shadow.applyFaults x (nextIndex x evs) sh).step t.pc ins (M0.code p0).joinAt t'.lab
-              (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-              (ins.memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64)) ins t t') := by
-          have hclr : ShadowVisits.clearFor x (nextIndex x evs) dm
-              ((Shadow.applyFaults x (nextIndex x evs) sh).step t.pc ins (M0.code p0).joinAt
-                t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-                (ins.memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64))
-              ins t t' =
-              (Shadow.applyFaults x (nextIndex x evs) sh).step t.pc ins (M0.code p0).joinAt
-                t'.lab (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-                (ins.memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64) := by
-            rw [rins]
-            rfl
-          rw [hclr]
-          exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh)
-            (Or.inr rins) _ _ _ _ _ _ _
-        exact ih hsuccInv hsuccSh
+      · rw [rins] at hs ⊢
+        cases hs with
+        | jump k =>
+          refine ih ?_ ?_
+          · exact ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+              Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))⟩
+          · show BShadowInv ((Shadow.applyFaults x (nextIndex x evs) sh).step t.pc (.jump 0)
+              (M0.code p0).joinAt t'.lab (fun m => ((t.msg m).map Prod.fst).toList)
+              (tookB t t' (.jump 0)) ((.jump 0).memWords (fun r => (t.cap r).base) t.addr)
+              (x.size + 1) (2 ^ 64))
+            exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr rfl) _ _ _ _ _ _ _
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
@@ -147,33 +133,19 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     rcases howed with ⟨-, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ |
       ⟨p0, h0, -, -, -⟩
     · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
-      · rw [rins] at hem
+      · rw [rins] at hem ⊢
         have hpc1 : t.pc + 1 = 1 := by rw [hpc]
-        have hsuccInv : BInv { t' with owed :=
-            some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ } := by
-          cases hem with
-          | send q0 p0 lb ch rel auth ai hA =>
-            exact ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
-              Or.inr (Or.inl ⟨_, rfl, rins, rfl, hpc1⟩)⟩
-        have hsuccSh : BShadowInv (ShadowVisits.clearForEv x i dm
-            ((Shadow.applyFaults x i sh).step t.pc ins (M0.code p0).joinAt t'.lab
-              (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-              (ins.memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64)) e ins t t') := by
-          have hclr : ShadowVisits.clearForEv x i dm
-              ((Shadow.applyFaults x i sh).step t.pc ins (M0.code p0).joinAt t'.lab
-                (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-                (ins.memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64))
-              e ins t t' =
-              (Shadow.applyFaults x i sh).step t.pc ins (M0.code p0).joinAt t'.lab
-                (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins)
-                (ins.memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64) := by
-            cases hem with
-            | send q0 p0 lb ch rel auth ai hA =>
-              rfl
-          rw [hclr]
-          exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh)
-            (Or.inl rins) _ _ _ _ _ _ _
-        exact ih hsuccInv hsuccSh
+        cases hem with
+        | send q0 p0 lb ch rel auth ai hA =>
+          refine ih ?_ ?_
+          · exact ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
+              Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpc1⟩)⟩
+          · show BShadowInv ((Shadow.applyFaults x i sh).step t.pc (.send 0 0 0 0 false none)
+              (M0.code p0).joinAt t'.lab (fun m => ((t.msg m).map Prod.fst).toList)
+              (tookB t t' (.send 0 0 0 0 false none))
+              ((.send 0 0 0 0 false none).memWords (fun r => (t.cap r).base) t.addr)
+              (x.size + 1) (2 ^ 64))
+            exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inl rfl) _ _ _ _ _ _ _
       · rw [rins] at hem
         cases hem
     · rw [h0] at hown
