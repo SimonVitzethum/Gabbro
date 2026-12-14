@@ -55,7 +55,6 @@ theorem ends_instr_cases : ∀ pc i, (elaborateText p_ends).instr pc = some i �
   rw [ends_instr_elab] at hi
   by_cases hlt : pc < 10
   · interval_cases pc <;>
-      simp only [↓reduceIte, Option.some.injEq] at hi <;>
       first
         | exact Or.inl ⟨rfl, hi.symm⟩
         | exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
@@ -136,53 +135,16 @@ def endsB (u : CSys) : ℚ :=
   else if (u.ctl 0).pc = 6 then 0
   else 1
 
+open Classical in
 /-- The phase bound is nonnegative. -/
 theorem endsB_nonneg {u : CSys} : 0 ≤ endsB u := by
   unfold endsB
-  split
-  · exact le_rfl
-  · split
-    · norm_num
-    · split
-      · split
-        · norm_num
-        · split
-          · split
-            · exact le_rfl
-            · split
-              · exact le_rfl
-              · split
-                · exact le_rfl
-                · norm_num
-          · norm_num
-      · split
-        · exact le_rfl
-        · norm_num
-    · norm_num
+  repeat' split <;> first | exact le_rfl | norm_num
 
 /-- The phase bound is at most one. -/
 theorem endsB_le_one {u : CSys} : endsB u ≤ 1 := by
   unfold endsB
-  split
-  · norm_num
-  · split
-    · norm_num
-    · split
-      · split
-        · norm_num
-        · split
-          · split
-            · norm_num
-            · split
-              · norm_num
-              · split
-                · norm_num
-                · exact le_rfl
-          · norm_num
-      · split
-        · norm_num
-        · exact le_rfl
-    · exact le_rfl
+  repeat' split <;> first | exact le_rfl | norm_num
 
 /-- The ending indicator of a segment is at most its phase bound. -/
 theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
@@ -207,7 +169,7 @@ theorem endsB_ind_le {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = fal
       ends_progressEnabled hf hc _ _ hinv hnotended le_rfl
     rcases hW.1 with hacts | ⟨ch', hmem, c0, vv, d, cell, w, rd, hform⟩ | hnoProg
     · -- at least `100` acting steps: the long loop
-      have hpcases : (lastState u0 (beforeHw h)).ctl 0 |>.pc = 7 ∨
+      have hpcases : ((lastState u0 (beforeHw h)).ctl 0).pc = 7 ∨
           ((lastState u0 (beforeHw h)).ctl 0).pc = 8 ∨
           ((lastState u0 (beforeHw h)).ctl 0).pc = 9 := by
         obtain ⟨-, -, -, -, -, hphase⟩ := hinv
