@@ -93,11 +93,6 @@ theorem segPairs_cons_crash {a : Nat × Ev} {rest : List (Nat × Ev)} {n : Nat}
     apply List.filter_congr
     intro p hp
     rw [hcount p hp]
-    constructor
-    · rintro ⟨h1, h2⟩
-      exact ⟨h1, by omega⟩
-    · rintro ⟨h1, h2⟩
-      exact ⟨h1, by omega⟩
   · simp only [segPairs, List.filter_cons]
     rw [if_neg (fun h => (decide_eq_true_eq.mp h).1 hac), List.filter_eq_nil_iff]
     intro p hp h
