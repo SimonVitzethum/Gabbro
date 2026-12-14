@@ -197,12 +197,12 @@ theorem replay_sj {h h' : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
               obtain ⟨d, cell, w, he, -⟩ := h5
               subst he
               obtain ⟨hpcval0, hendedv⟩ := sj_act_stop_pc_ended hu hstep
-              have hst1 : s0.ref.started 1 = true := by
-                rcases hstep with ⟨_, _, hs, _, _, _⟩
-                exact hs
-              have hend1 : s0.ref.ended 1 = false := by
-                rcases hstep with ⟨_, _, _, he, _, _⟩
-                exact he
+              have hst1 : s0.ref.started 1 = true :=
+                match hstep with
+                | .act _ _ hs _ _ _ => hs
+              have hend1 : s0.ref.ended 1 = false :=
+                match hstep with
+                | .act _ _ _ he _ _ => he
               have hst1' : u'.ref.started 1 = true := by
                 rw [← hstartedEq]; exact hst1
               have hend1' : u'.ref.ended 1 = false := by
