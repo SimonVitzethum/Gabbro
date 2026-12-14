@@ -22,7 +22,7 @@ theorem rndB_none_p0 (dom0 : Ctx → Nat) (hh : List Execution) (x : Execution) 
     rndB (M0.decl p0) dom0 hh x = none := by
   obtain ⟨-, -, hrandom, -, -, -, -, -, -⟩ := p0_decl_probB
   cases hne : newEvent dom0 hh x with
-  | none => exact rfl
+  | none => simp only [rndB, hne, ↓reduceCtorEq]
   | some e =>
       cases e with
       | recv c m => simp only [rndB, hne, hrandom, ↓reduceIte]
@@ -60,11 +60,11 @@ theorem fillB_event_last {dom0 : Ctx → Nat} {hh : List Execution} {x : Executi
       | e => e := by
   simp only [fillB, newEvent, hsz, ↓reduceIte]
   cases hev : x.event (x.size - 1) with
-  | none => exact rfl
+  | none => simp only [hev]
   | some e =>
       cases e with
-      | recv c m => exact rfl
-      | _ => exact rfl
+      | recv c m => simp only [hev]
+      | _ => simp only [hev]
 
 /-- Canonical hand-overs do not see a filled payload: filling a pick changes no hand-over. -/
 theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : Execution}
