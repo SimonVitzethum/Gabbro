@@ -84,7 +84,7 @@ theorem r13_decls : DeclsWellFormed r13 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.durable.injEq, DeclLine.recover.injEq] <;>
-      first | omega | exact Iff.rfl | exact ⟨by omega, by omega⟩)
+      first | omega | exact Iff.rfl | exact (by omega : (0 : Nat) < 2 ^ 64 ∧ 7 < 2 ^ 64))
 
 theorem r13_wellFormed : WellFormedText r13 := by
   refine wellFormedText_printTextOf r13_declPrintable r13_textOk r13_ne r13_decls ?_ ?_
@@ -220,12 +220,5 @@ theorem k3m1_nv228_j14 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hrec : (M.decl r13).recover (fun _ => 0) = false := r13_recover_zero
   rw [hrec] at h0
   cases h0
-
-theorem probe_pow_test : (0 : Nat) < 2 ^ 64 ∧ 7 < 2 ^ 64 := by omega
-
-theorem probe_match_test : (match RecoverAtom.eq 0 7 with
-  | .eq l n => l < 2 ^ 64 ∧ n < 2 ^ 64
-  | .ne l n => l < 2 ^ 64 ∧ n < 2 ^ 64
-  | .le l l' => l < 2 ^ 64 ∧ l' < 2 ^ 64) := by omega
 
 end Gabbro.Core.Goal.M1.RefAB
