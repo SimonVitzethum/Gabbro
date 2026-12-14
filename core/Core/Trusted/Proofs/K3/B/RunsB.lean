@@ -325,9 +325,7 @@ theorem b_class {h : Hw} (hrows : M0.rowsHold p0 h) {x : Execution}
       · rw [hcr]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
       · obtain ⟨s, c₀, d, hs, -, -⟩ :=
-          (hcInfo.1 (hout e.ctx)).2.1 (i, e) hmem (by
-            intro hcontra
-            exact hcr hcontra)
+          (hcInfo.1 (hout e.ctx)).2.1 hc0 (i, e) hmem (fun hcontra => hcr hcontra)
         exact absurd hs (hspawn s c₀ e.ctx d)
 
 end Gabbro.Core.Goal
