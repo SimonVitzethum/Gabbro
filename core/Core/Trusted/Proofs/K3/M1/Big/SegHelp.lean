@@ -106,8 +106,8 @@ theorem atJoin_ctl_subset {l : Ctl} {code : Code} {e : Nat × Nat}
 /-- Preservation by a set-shaped silent instruction (`const`, `arith`, `hash`,
     `msgPayload`): the control is `l0.set rn val lb` advanced by one, the reference state
     only ticks, and the phase bundle at the new state is supplied by the segment lemma. -/
-theorem inv_setStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d w : Nat}
-    {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin (M.code p_big))
+theorem inv_setStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d w : Nat}
+    {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
     (hlb : lb = 0) (hpcge : (u.ctl 0).pc ≤ ((l0.set rn val lb).next).pc)
     (hphase : PBigPhase ⟨Step.apply u.ref (.tick c d rd),
       upd u.ctl c ((l0.set rn val lb).next), upd u.uarch c w,
@@ -185,8 +185,8 @@ theorem inv_setStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d
 
 /-- Preservation by a branch: the control opens a branch label and jumps, the reference
     state only ticks, and the phase bundle at the new state is supplied by the caller. -/
-theorem inv_branch {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : Nat}
-    {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin (M.code p_big))
+theorem inv_branch {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : Nat}
+    {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
     (hpcge : (u.ctl 0).pc ≤ t)
     (hphase : PBigPhase ⟨Step.apply u.ref (.tick c d rd), upd u.ctl c (l0.branched rn t),
       upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
@@ -208,7 +208,7 @@ theorem inv_branch {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : N
     | some e0 =>
       have he0 : e0 ∈ (u.ctl 0).ctl := by
         rw [hl0] at hfind
-        have hmem : e0 ∈ ((u.ctl 0).atJoin (M.code p_big)).ctl :=
+        have hmem : e0 ∈ ((u.ctl 0).atJoin code).ctl :=
           List.mem_of_find?_eq_some hfind
         exact atJoin_ctl_subset hmem
       have he01 : e0.1 = 0 := (hu.labs 0 0).2.2.2 e0 he0
@@ -270,7 +270,7 @@ theorem inv_branch {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d w : N
 /-- The ended clause converts along a program-counter step that does not reach or
     leave the stop address. -/
 theorem ended_convert {s : State} {old new : Nat}
-    (hs : ∀ c, s.ended c = decide (c = 0 ∧ old = 112)) (hnew : new = old + 1)
+    (hs : ∀ c, s.ended c = decide (c = 0 ∧ old = 112))
     (h112 : old ≠ 112) (h112' : new ≠ 112) :
     ∀ c, s.ended c = decide (c = 0 ∧ new = 112) := by
   intro c'

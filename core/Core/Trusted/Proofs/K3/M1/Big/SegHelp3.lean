@@ -13,9 +13,9 @@ open Gabbro.Core.Goal
     fields, live cells stay disjoint, the support list gains the new extent, generations
     at the base increase, the control gains the new handle, and the phase bundle at the
     new state is supplied by the caller. Also returns the step form of the alloc step. -/
-theorem inv_allocStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR label kind
+theorem inv_allocStep {code : Code} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR label kind
     purpose base d w : Nat} {layout : Nat → Option (Nat × Nat)} {execFlag : Bool}
-    {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin (M.code p_big))
+    {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin code)
     (hsize : l0.reg sizeR = 512) (hlabel : label = 0)
     (hkind : (kindOf kind = .data ∧ purpose = 0) ∨ (kindOf kind = .key ∧ purpose = 3) ∨
       (kindOf kind = .nonce ∧ purpose = 0))
@@ -208,7 +208,7 @@ theorem inv_allocStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR l
       have hpcnew : ((l0.withCap k ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab k (joinLabel (l0.lab sizeR) l0.ctlLab)).pc = l0.pc + 1 := rfl
       rw [hpcnew, hl0]
-      have hatpc : ((u.ctl 0).atJoin (M.code p_big)).pc = (u.ctl 0).pc := atJoin_fields.1
+      have hatpc : ((u.ctl 0).atJoin code).pc = (u.ctl 0).pc := atJoin_fields.1
       rw [hatpc]
       omega
     · intro b cell hb hst
