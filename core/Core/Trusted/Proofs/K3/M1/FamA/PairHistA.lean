@@ -366,21 +366,40 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
       simp only [List.map_append, List.nil_append]
     have hformstail : ∀ e ∈ AB.readRun σ0 [] (emitted CEv.emit (tr0.map Prod.fst)),
         F1EvForm2' decl Ls e := ihforms
+    have hpcw_send : ∀ d cell w, e0 =
+        some (.act 0 (some (.send 0 ⟨0, Ls, 0⟩ 0 false none)) true d cell w false) →
+        (w0.ctl 0).pc = K + 1 := by
+      intro d cell w hev
+      cases hs with
+      | act _ _ _ _ hinstr hexec =>
+        obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) := hF.cases _ _ hinstr
+        · cases hexec
+          obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2 0 0
+          have haj := ctl_atJoin_fields hctl0 code
+          simp only [upd, ↓reduceIte]
+          show ((s0.ctl 0).atJoin code).pc + 1 = K + 1
+          rw [haj.1, hpc]
+        · cases hexec
+          simp only [Option.some.injEq, CEv.act.injEq] at hev
+          obtain ⟨-, hcontra, -, -, -, -, -⟩ := hev
+          cases hcontra
+    have hpcw_jump : ∀ d cell w, e0 =
+        some (.act 0 none false d cell w false) → (w0.ctl 0).pc = K := by
+      intro d cell w hev
+      cases hs with
+      | act _ _ _ _ hinstr hexec =>
+        obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) := hF.cases _ _ hinstr
+        · cases hexec
+          simp only [Option.some.injEq, CEv.act.injEq] at hev
+          obtain ⟨-, hcontra, -, -, -, -, -⟩ := hev
+          cases hcontra
+        · cases hexec
+          simp only [upd, ↓reduceIte]
     rcases hevform with (⟨d, cell, w, rfl, hpcu⟩ | ⟨d, cell, w, rfl, hpcu⟩ |
       ⟨m, rfl, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, vv, rfl, -, hftrue⟩ |
       ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
     · -- send act
-      have hpcw : (w0.ctl 0).pc = K + 1 := by
-        cases hs with
-        | act _ _ _ _ hinstr hexec =>
-          obtain (⟨hpc, rfl⟩ | ⟨hpcbad, -⟩) := hF.cases _ _ hinstr
-          · cases hexec
-            obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2 0 0
-            have haj := ctl_atJoin_fields hctl0 code
-            simp only [upd, ↓reduceIte]
-            show ((s0.ctl 0).atJoin code).pc + 1 = K + 1
-            rw [haj.1, hpcu]
-          · exact absurd hpcbad (by rw [hpcu]; omega)
+      have hpcw : (w0.ctl 0).pc = K + 1 := hpcw_send d cell w rfl
       rw [hpcw] at ihpat
       simp only [show ¬ (K + 1 = K) by omega, ↓reduceIte, ite_false] at ihpat
       have hhead : (CEv.emit (some (.act 0 (some (.send 0 ⟨0, Ls, 0⟩ 0 false none)) true d cell w
@@ -397,15 +416,9 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
         · exact hformstail e he
       · rw [hevseq, hhead, if_pos hpcu]
         simp only [List.cons_append, List.nil_append, f1EvsPat]
-        exact ⟨rfl, Or.inl ⟨rfl, ihpat⟩⟩
+        exact ⟨True.intro, Or.inl ⟨True.intro, ihpat⟩⟩
     · -- jump act
-      have hpcw : (w0.ctl 0).pc = K := by
-        cases hs with
-        | act _ _ _ _ hinstr hexec =>
-          obtain (⟨hpcbad, -⟩ | ⟨hpc, rfl⟩) := hF.cases _ _ hinstr
-          · exact absurd hpcbad (by rw [hpcu]; omega)
-          · cases hexec
-            simp only [upd, ↓reduceIte]
+      have hpcw : (w0.ctl 0).pc = K := hpcw_jump d cell w rfl
       rw [hpcw] at ihpat
       simp only [↓reduceIte] at ihpat
       have hhead : (CEv.emit (some (.act 0 none false d cell w false))).map f1ReadEv =
@@ -420,7 +433,7 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
         · exact hformstail e he
       · rw [hevseq, hhead, if_neg (show ¬ ((s0.ctl 0).pc = K) by rw [hpcu]; omega)]
         simp only [List.cons_append, List.nil_append, f1EvsPat]
-        exact Or.inr ⟨rfl, ihpat⟩
+        exact Or.inr ⟨True.intro, ihpat⟩
     · -- receive
       have hpcw : (w0.ctl 0).pc = (s0.ctl 0).pc := by
         cases hs with
