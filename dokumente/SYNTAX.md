@@ -60,20 +60,20 @@ in this file that a guardian contradicted is wrong here, not there.
 
 ---
 
-## Vocabulary — closed, 247 words
+## Vocabulary — closed, 254 words
 
 ```
-  Struktur   module pub use type opaque linear ghost tagged const static fn
+  Structure  module pub use type opaque linear ghost tagged const static fn
              spec impl divergent section arch when
-  Vertraege  requires ensures maintains refines breaking effects costs where in
+  Contracts  requires ensures maintains refines breaking effects costs where in
               exhaustive old narrow to induction order advances retires deadline
-  Wirkungen  reads writes locks masks allocs consumes borrows moves mints publishes diverges pure
-  Ablauf     if else match traverse over by touches retry forever while for until
+  Effects    reads writes locks masks allocs consumes borrows moves mints publishes diverges pure
+  Control    if else match traverse over by touches retry forever while for until
              bounded progress on_exceeded per_pass return let mut
              unvisited consuming leave leaves next ops result
              exchange update returns insert remove relabel
-  Zeiger     ptr normal mmio dma code boot r w rw x own
-  Bibliothek format table slot invariant reason state transition device reg
+  Pointers   ptr normal mmio dma code boot r w rw x own
+  Library    format table slot invariant reason state transition device reg
              class fields bank at stride count backed mirrors from depends owner
              assume falsifier unfalsifiable axiom lock protects rank group concurrent rcu observes reclaims
              check checks claim measures gates can_fail floor counterprobe expects
@@ -87,12 +87,13 @@ in this file that a guardian contradicted is wrong here, not there.
              embeds scale walk levels node down leaf mappings
              entry vector regs out preserves clobbers stack dispatch
              per cpu ist nested masked awaits port step via
-  Fremdkoerper syscall abi number errors kernel target
-  Domaenen   slots of chain descendants ancestors queue elems fields threads
+  Foreign      syscall abi number errors kernel target
+  Domains    slots of chain descendants ancestors queue elems fields threads
              reaches via tree parent child sibling observed occupied
-  Typen      u8 u16 u32 u64 i8 i16 i32 i64 f32 f64 rounded finite bool never w1c rc
-  Eingebaut  sizeof lenof aligned forall exists true false Self Some None
-  Sonderform O @version Held TESTBUILD    (NOT vocabulary words -- see footnote G6)
+  Types      u8 u16 u32 u64 i8 i16 i32 i64 f32 f64 rounded finite bool never w1c rc
+  Builtin    sizeof lenof aligned forall exists true false Self Some None
+  Images     image interface implements unload accel area mem
+  Special    O @version Held TESTBUILD    (NOT vocabulary words -- see footnote G6)
 ```
 
 Spellings reserved for refusal: `asm`, `prim`, `raw`, `entrust`, `extern fn` (see §14).
@@ -577,7 +578,7 @@ The declaration pipeline checks spec conformance and resolves known static calls
 closes dyn types, expands producers and tagged dispatch, resolves remaining spec calls,
 checks the ordinary output forms, then expands libraries. `Dyn.checkedOutput_ordinary`
 is the generic output-form gate.
-This is a front-end expansion into existing sums and matches: no `Ty.dyn`, machine G
+This is a front-end expansion into existing sums and matches: no `Ty.dyn`, the model
 change, address table or allocation is introduced.
 
 **Attributes and Lean.**
@@ -1288,7 +1289,7 @@ fn area_x4(.., -scale) -> u64 from area [ let scale = 4; ];      (* `;`: returns
   dropped parameter unbound; a short body over a different result type; a changed channel
   without `else`.
 - *Lean:* `SItemTief.adaptT`, expanded by `Uebersetze.entfalteAdapt` to `fnT` in `elabU`;
-  machine G never sees the form.
+  the model never sees the form.
 
 **`breaking`** names the region in which an invariant rests:
 
@@ -1363,7 +1364,7 @@ The front end infers the type tuple from typed arguments or uses the explicit tu
 rewrites the call to the unique implementation's ordinary direct function. If an argument
 does not determine a type parameter, an explicit tuple is required (`spec.call.type.required`).
 The implementation's own signature and contracts are retained and checked by the ordinary
-elaborator. No dynamic dispatch or new G constructor is introduced; `Akzeptiert` is unchanged.
+elaborator. No dynamic dispatch or new G constructor is introduced; `accepts` is unchanged.
 The instantiation order is parametric modules, generic functions, spec calls, then function
 literals.
 
@@ -1421,7 +1422,7 @@ letstmt    = "let" tuplepattern [ ":" tupletype ] "=" expr ";"
    channel, a missing channel, or a non-call under `?` is refused — the writer then keeps
    the written `else`. No new word, no new model form.
    *Lean:* `SAnw.bindQ`/`callQ`, expanded by `Uebersetze.entfalteFrage` in `elabU`;
-   machine G never sees the form. *)
+   the model never sees the form. *)
 assign     = place ( "=" | "+=" | "-=" | "&=" | "|=" ) expr ";" ;
 (* An assignment below a table slot field may combine record projections and
    fixed-array subscripts, as in `T.slots[i].node.children[j] = child;`.
@@ -1440,14 +1441,6 @@ stateassign = "transition" shiftplace ":" ident "->" ident ";" ;   (* «SG-19» 
    `shiftplace` has no `->` suffix, and the two stage names are
    identifiers, not expressions -- so the arrow is never a pointer suffix. No new word. *)
 exprstmt   = call ";" | call "?" ";" ;   (* reason propagation, above *)
-(* There is no `call else (reason) endblock` production without a `let` binding,
-   for either foreign or indirect calls. The parser requires `;` (or `?;`) here.
-   Use `let ignored = foreign(args) else (e) endblock` or the corresponding
-   `let ignored = pointer(args) else (e) endblock` when the call returns a value:
-   these export to Block/Endblock.bindAxiomElse and bindCallIndElse. Discarding
-   an ordinary direct call's result with `call ?;` creates an internal binding
-   through the reason desugaring; it does not emit a G statement-else node.
-   Stmt.axiomCallElse and Stmt.callIndElse are model forms for the G-to-IR lowerer. *)
 ifstmt     = "if" expr block { "else" "if" expr block } [ "else" block ] ;
 matchstmt  = "match" expr "{" { matcharm } "}" ;
 matcharm   = ( ident [ "(" ident ")" ] | int ) "=>" block ;
@@ -3176,7 +3169,7 @@ premise (§16.2); and what the theorems do not cover (§16.3).
 
 ### 16.1 The theorems
 
-**`ziel_ort_geraet`**. Over machine G —
+**`ziel_ort_geraet`**. Over the model —
 no bare lock steps, every memory step carrying `HeldGenau`, every live frame's
 static holdings held by its thread (`rufG_haelt_statisch`) and
 two threads never holding one lock (`exklusivG`) — every machine
