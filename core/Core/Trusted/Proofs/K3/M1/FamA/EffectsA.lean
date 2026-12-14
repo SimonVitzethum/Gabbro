@@ -433,4 +433,58 @@ theorem f1_startOf_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat
   rw [List.filter_congr hpred]
   exact congrArg List.length hsplit
 
+open Classical in
+/-- An event is a crash. -/
+noncomputable def f1IsCrash (e : Ev) : Bool := decide (e = .crash)
+
+/-- Filtering commutes with mapping. -/
+theorem f1_filter_map_comm {α β : Type} (f : α → β) (p : β → Bool) (l : List α) :
+    (l.map f).filter p = (l.filter (fun a => p (f a))).map f := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    cases hpa : p (f a) <;> simp only [hpa, List.map_cons, List.filter_cons, ↓reduceIte,
+      Bool.false_eq_true, ite_false, ih, List.nil_append, List.cons_append]
+
+/-- Crashes before an index in an appended list split at the join. -/
+theorem f1CrashesBefore_append (pre l : List Ev) (j : Nat) :
+    f1CrashesBefore (pre ++ l) (pre.length + j) =
+      f1CrashesBefore pre pre.length + f1CrashesBefore l j := by
+  classical
+  unfold f1CrashesBefore
+  rw [List.range_add, List.filter_append, List.length_append]
+  congr 1
+  have hmap : ((List.range j).map (fun x => pre.length + x)).filter
+        (fun k => decide ((pre ++ l)[k]? = some .crash)) =
+      ((List.range j).filter (fun k => decide (l[k]? = some .crash))).map
+        (fun x => pre.length + x) := by
+    rw [f1_filter_map_comm]
+    congr 1
+    apply List.filter_congr
+    intro k _
+    simp only [Function.comp_apply, List.getElem?_append_right (Nat.le_add_right _ _),
+      Nat.add_sub_cancel_left]
+  rw [hmap, List.length_map]
+
+/-- Crashes before an index in a cons list. -/
+theorem f1CrashesBefore_cons (e : Ev) (l : List Ev) (i : Nat) :
+    f1CrashesBefore (e :: l) (i + 1) =
+      (if f1IsCrash e then 1 else 0) + f1CrashesBefore l i := by
+  classical
+  have h := f1CrashesBefore_append [e] l i
+  rw [show ([e] ++ l) = e :: l from rfl] at h
+  rw [Nat.add_comm i 1]
+  rw [h]
+  congr 1
+  by_cases he : e = .crash
+  · subst he
+    simp only [f1CrashesBefore, f1IsCrash, List.range_one, List.filter_cons, List.filter_nil,
+      List.length_cons, List.length_nil, List.getElem?_cons_zero, eq_self_iff_true, decide_true,
+      ↓reduceIte, ite_true]
+  · have hfc : f1IsCrash e = false := by
+      simp only [f1IsCrash, he, decide_false]
+    simp only [f1CrashesBefore, hfc, List.range_one, List.filter_cons, List.filter_nil,
+      List.length_cons, List.length_nil, List.getElem?_cons_zero, Option.some.injEq, he,
+      decide_false, ↓reduceIte, ite_true]
+
 end Gabbro.Core.Goal.M1.FamA
