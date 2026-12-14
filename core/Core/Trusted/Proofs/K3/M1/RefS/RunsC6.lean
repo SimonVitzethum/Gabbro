@@ -104,8 +104,8 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_succ, List.getElem?_cons_zero, Option.map_some]
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
   have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
-  have hstep0 := step_movRI (os := S.genericOs) (hw := hw) ht0 ht0facts.2.1 ht0facts.2.2.1 (by
-    exact hcode0) (by omega)
+  have hstep0 := step_movRI (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
+    thread_start_facts.2.2.1 hcode0 (by omega)
     (fun n hn => by
       have hb : ((t0.set .rdi 0).next).buf = [] := rfl
       rw [hb]
@@ -219,9 +219,10 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   obtain ⟨t6, ht6⟩ := ht6exists
   have ht6facts : t6.rip = 6 ∧ t6.done = false ∧ t6.blocked = false ∧ t6.buf = [] ∧
       t6.entry = 0 := by
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp only [hs6def, S.callState, hstopS, hrngS, hspawnS, ↓reduceIte, ← ht6,
-        Option.map_some, S.genericOs]
+    have ht6eq2 : s6.threads 0 = some t6 := ht6
+    simp only [hs6def, S.callState, hstopS, hrngS, hspawnS, ↓reduceIte, Option.some.injEq] at ht6eq2
+    cases ht6eq2
+    exact ⟨rfl, rfl, rfl, rfl, rfl⟩
   have hstep6 := step_movRI (os := S.genericOs) (hw := hw) ht6 ht6facts.2.1 ht6facts.2.2.1 (by
     rw [ht6facts.1]
     exact hcode6) (by omega)
@@ -273,7 +274,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         (s5, .call 0 (t5.reg .rax) t5.args 0 []), (s6, .exec 0 6), (s7, .call 0 (t7.reg .rax) t7.args 0 [])] s8 :=
     S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.cons hstep2
       (S.SRun.cons hstep3 (S.SRun.cons hstep4 (S.SRun.cons hstep5 (S.SRun.cons hstep6
-        (S.SRun.cons hstep7 (S.SRun.nil _)))))))
+        (S.SRun.cons hstep7 (S.SRun.nil _))))))))
   have hkeep : S.OutsideKeeps
       [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
         (s3, .exec 0 3), (s4, .exec 0 4),
