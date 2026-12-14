@@ -306,17 +306,17 @@ theorem bInvD_emit_send {head lbl ch : Nat} {hw : Hw} {t : TCtl} (ht : BInvD hea
     · intro _
       constructor
       · have htaddr : t.touchAddr (.send 0 0 lbl ch false none) = 0 :=
-          touchAddr_f1 t (Or.inl rfl)
+          touchAddr_f1 (head := head) (lbl := lbl) (ch := ch) t (Or.inl rfl)
         have hcell : t.cellBases (.send 0 0 lbl ch false none) = [] :=
-          cellBases_f1 t (Or.inl rfl)
+          cellBases_f1 (head := head) (lbl := lbl) (ch := ch) t (Or.inl rfl)
         simp only [TCtl.view, hpc, hfreg, htaddr, hcell]
       · have hfregnext : t.next.reg = fun _ => 0 := funext h1
         have htaddr : t.touchAddr (.send 0 0 lbl ch false none) = 0 :=
-          touchAddr_f1 t (Or.inl rfl)
+          touchAddr_f1 (head := head) (lbl := lbl) (ch := ch) t (Or.inl rfl)
         have hcell : t.cellBases (.send 0 0 lbl ch false none) = [] :=
-          cellBases_f1 t (Or.inl rfl)
+          cellBases_f1 (head := head) (lbl := lbl) (ch := ch) t (Or.inl rfl)
         have htaken : t.next.takenPayload (.send 0 0 lbl ch false none) = 0 :=
-          takenPayload_f1 t.next (Or.inl rfl)
+          takenPayload_f1 (head := head) (lbl := lbl) (ch := ch) t.next (Or.inl rfl)
         simp only [TCtl.touchOf, hpc, hpcnext, hfreg, hfregnext, htaddr, hcell, htaken]
     · intro hins
       cases hins
@@ -343,14 +343,14 @@ theorem bInvD_silent_jump {head lbl ch : Nat} {hw : Hw} {t : TCtl} (ht : BInvD h
       cases hins
     · intro _
       constructor
-      · have htaddr : t.touchAddr (.jump head) = 0 := touchAddr_f1 t (Or.inr rfl)
-        have hcell : t.cellBases (.jump head) = [] := cellBases_f1 t (Or.inr rfl)
+      · have htaddr : t.touchAddr (.jump head) = 0 := touchAddr_f1 (head := head) (lbl := lbl) (ch := ch) t (Or.inr rfl)
+        have hcell : t.cellBases (.jump head) = [] := cellBases_f1 (head := head) (lbl := lbl) (ch := ch) t (Or.inr rfl)
         simp only [TCtl.view, hpc, hfreg, htaddr, hcell]
       · have hfreg' : ({ t with pc := head } : TCtl).reg = fun _ => 0 := funext h1
-        have htaddr : t.touchAddr (.jump head) = 0 := touchAddr_f1 t (Or.inr rfl)
-        have hcell : t.cellBases (.jump head) = [] := cellBases_f1 t (Or.inr rfl)
+        have htaddr : t.touchAddr (.jump head) = 0 := touchAddr_f1 (head := head) (lbl := lbl) (ch := ch) t (Or.inr rfl)
+        have hcell : t.cellBases (.jump head) = [] := cellBases_f1 (head := head) (lbl := lbl) (ch := ch) t (Or.inr rfl)
         have htaken : ({ t with pc := head } : TCtl).takenPayload (.jump head) = 0 :=
-          takenPayload_f1 _ (Or.inr rfl)
+          takenPayload_f1 (head := head) (lbl := lbl) (ch := ch) _ (Or.inr rfl)
         simp only [TCtl.touchOf, hpc, hfreg, hfreg', htaddr, hcell, htaken]
 
 /-- The send of a family program is a program event of context `0`. -/
