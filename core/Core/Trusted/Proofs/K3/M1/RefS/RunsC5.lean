@@ -401,10 +401,10 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         obtain ⟨s, k2, n, args, r, ps, t2, hi, -, -, -, -, -⟩ := hstops
         rw [htr1] at hi
         cases hi
-      · obtain ⟨-, hi⟩ := h
+      · obtain ⟨s, hi⟩ := h
         rw [htr1] at hi
         cases hi
-      · obtain ⟨-, hi⟩ := h
+      · obtain ⟨s, hi⟩ := h
         rw [htr0] at hi
         cases hi
     | trans h1 h2 =>
