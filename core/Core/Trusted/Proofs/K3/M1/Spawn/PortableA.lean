@@ -130,6 +130,15 @@ theorem sj_act_none_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
   | act _ _ _ _ _ hexec =>
     cases hexec <;> rfl
 
+/-- An ending step of context `1` at `p_spawnjoin` comes from a started, unended context
+    `1`. -/
+theorem sj_stop_started_ended {h : Hw} {u v : CSys} {d cell w : Nat} {rd : Bool}
+    (hs : CStep (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin) h u
+      (some (.act 1 (some (.endCtx 1)) true d cell w rd)) v) :
+    u.ref.started 1 = true ∧ u.ref.ended 1 = false := by
+  cases hs with
+  | act _ _ hstarted hended _ _ => exact ⟨hstarted, hended⟩
+
 /-- The send step emitted at context `0` of `p_spawnjoin` in the form the execution rule
     produces. -/
 theorem sj_send_step_eq {u : CSys} (hu : SjInv u) (hpcne : (u.ctl 0).pc ≠ 1) :
