@@ -360,6 +360,7 @@ public import Core.Trusted.Proofs.K3.PG.DoneJumpB
 public import Core.Trusted.Proofs.K3.PG.DoneAppendB
 public import Core.Trusted.Proofs.K3.PG.TransferB
 public import Core.Trusted.Proofs.K3.PG.AssemblyB
+public import Core.Trusted.Proofs.K3.PG.ProgressB
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Core.Trusted.Proofs.K3.A.ProgressA
 public import Core.Trusted.Proofs.K3.A.EffectsA
