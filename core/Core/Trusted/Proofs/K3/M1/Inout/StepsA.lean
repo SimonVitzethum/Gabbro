@@ -114,8 +114,6 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code txt)).next) (.ask 0)), ?_, hpc⟩
         simp only [hregA0, visibleTo, Instr.readsArrival]
     · cases hexec
-      have href2 : InoutRefInv (Step.apply u.ref (.tick 0 _ true)) :=
-        inoutRefInv_tick href _ _ true
       have hnew : ∀ m, newestReceived u.ref 0
           (((u.ctl 0).atJoin (M.code txt)).reg 0) = some m →
           m.qid = 0 ∧ m.label = 0 ∧ m.payload < 2 ^ 64 ∧ (0, m) ∈ u.ref.received := by
@@ -124,9 +122,10 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         obtain ⟨hmem, hqid⟩ := newestReceived_some_mem hm
         obtain ⟨-, hlab, hpay⟩ := href.2.2.2.2.2.2.2.2.2.2.2 (0, m) hmem
         exact ⟨hqid, hlab, hpay, hmem⟩
-      refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩),
         allowed_emit_inout (base := base) (u := u) ?_⟩
+      · exact inoutRefInv_tick href _ _ true
       · refine Or.inr (Or.inr (Or.inl ?_))
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 2
         rw [haj.1, hpc]
@@ -197,8 +196,6 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · refine Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩)
         simp only [visibleTo, Instr.readsArrival]
     · cases hexec
-      have href2 : InoutRefInv (Step.apply u.ref (.tick 0 _ false)) :=
-        inoutRefInv_tick href _ _ false
       have hlab2 : joinLabel (joinLabel
           ((((u.ctl 0).atJoin (M.code txt)).msg 1).elim 0 Msg.label)
           (((u.ctl 0).atJoin (M.code txt)).msgLab 1))
@@ -211,9 +208,10 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
           have hmprop := hmsg1Inv m (by rw [← hmsgA 1]; exact hm1)
           simp only [hm1, Option.elim_some, hmprop.2.1, hml, hctlLabA, joinLabel,
             Nat.or_zero]
-      refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩)),
         allowed_emit_inout (base := base) (u := u) ?_⟩
+      · exact inoutRefInv_tick href _ _ false
       · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3
         rw [haj.1, hpc]
@@ -279,17 +277,13 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · refine Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩))
         simp only [visibleTo, Instr.readsArrival]
     · cases hexec
-      have href2 : InoutRefInv (Step.apply (Step.apply u.ref
-          (.send 0 ⟨0, 0, (u.ctl 0).reg 2⟩ 0 false none)) (.tick 0 _ false)) := by
-        have hsend : Step.apply u.ref (.send 0 ⟨0, 0, (u.ctl 0).reg 2⟩ 0 false none) =
-            u.ref := rfl
-        rw [hsend]
-        exact inoutRefInv_tick href _ _ false
       have hreg2eq : (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload :=
         hsendCorr (Or.inl hpc)
-      refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inl ⟨(u.ctl 0).reg 2, _, _, _, ?_, hpc, hreg2Inv⟩))),
         allowed_emit_inout (base := base) (u := u) ?_⟩
+      · show InoutRefInv (Step.apply u.ref (.tick 0 _ false))
+        exact inoutRefInv_tick href _ _ false
       · refine Or.inr (Or.inr (Or.inr (Or.inr ?_)))
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4
         rw [haj.1, hpc]
@@ -337,11 +331,10 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         simp only [hregA0, hlabA0, hlabA2, hrelA2, hctlLabA, Bool.false_and, authMsg,
           ↓reduceIte, joinLabel_zero_zero, hregA 2, visibleTo, Instr.readsArrival]
     · cases hexec
-      have href2 : InoutRefInv (Step.apply u.ref (.tick 0 _ false)) :=
-        inoutRefInv_tick href _ _ false
-      refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
+      refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩)))),
         allowed_emit_inout (base := base) (u := u) ?_⟩
+      · exact inoutRefInv_tick href _ _ false
       · refine Or.inr (Or.inl ?_)
         rfl
       · intro c hcne
