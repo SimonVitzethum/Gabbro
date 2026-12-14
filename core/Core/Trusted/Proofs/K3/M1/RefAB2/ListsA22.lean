@@ -48,6 +48,11 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have h10 : RaceFree (M.start r10)
       (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ wJ
         visS0 dS0 cellS0 wS0))) := hg
+  have hrun : emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ
+        wJ visS0 dS0 cellS0 wS0)) =
+      emitted CEv.emit es1 ++ emitted CEv.emit
+        (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0) :=
+    List.flatMap_append ..
   have hlen2 : (emitted CEv.emit (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ wJ
         visS0 dS0 cellS0 wS0)).length = 10 := rfl
   have hmaster : ∀ j s, (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1
@@ -60,7 +65,7 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
       rw [hlen17, hlen2] at hlen
       simp only [List.length_append] at hlen
       omega
-    interval_cases j <;>
+    rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 ∨ j = 20 ∨ j = 21 ∨ j = 22 ∨ j = 23 ∨ j = 24 ∨ j = 25 ∨ j = 26 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp_all only [r10Evs1, r10Evs2, emitted, CEv.emit, List.flatMap_cons,
         List.flatMap_nil, List.getElem?_append, List.length_cons, List.length_nil,
         List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq,
