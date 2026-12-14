@@ -1,302 +1,156 @@
 # AGENTS.md — rules for working on Gabbro
 
-This file holds the standing rules and recommendations for everyone who works in this repository, human or model
-(`CLAUDE.md` is a symlink to it). It contains no current work and no site details:
+Rules for everyone who works here, human or model (`CLAUDE.md` links to this file). Every rule below prevents a
+mistake that has happened or would be expensive; if a rule no longer does, delete it. Site details (hosts, slots,
+credentials, agent line-up) live in an untracked `CLAUDE.local.md`; the goal and the model are defined only in
+[PERFECT-MODEL.md](dokumente/PERFECT-MODEL.md), which wins over anything here.
 
-- what is being worked on now, and in which order, is in the plans under `dokumente/`
-  ([PLAN-COMPILER-READY.md](dokumente/PLAN-COMPILER-READY.md) first);
-- the concrete workflow of a site (build hosts, slot scripts, memory caps, agent line-up, credentials) lives in an
-  untracked `CLAUDE.local.md` / `AGENTS.local.md` that instantiates these rules and is never pushed;
-- history (who decided what, when) is in `git log`.
+## 1. What we build
 
----
+A Gabbro user writes only the logic of their own program and selects named catalogue rows about hardware and
+environment; everything else — memory safety, race freedom, locks, declared contracts and invariants, bounds,
+isolation, information flow, in concurrent runs and on every target — is carried by the language. The checker decides
+every clause that can be written (accept, or refuse with a counterexample); there are no proofs of clauses, no run-time
+checks of clauses and no user premise.
 
-## 1. The goal
+**Every error that can occur is a defect of the language.** If a run of an accepted program can break a guarantee, the
+model, the checker or the compiler is wrong and is repaired there — the checker refuses, or the model makes the
+violation visible so the goal theorem cannot be proved. It is never booked as intended behaviour, an accepted gap,
+"not claimed" or the program's own logic.
 
-**A Gabbro user writes only the logic of their own program and selects named catalogue rows about hardware and
-environment. Everything else is carried by the language**: memory safety, race freedom, lock discipline, contracts
-and invariants where declared, time and memory bounds, isolation, information flow — in concurrent runs too, on
-every supported target. The direction of every change is to move work from the user onto the language model, never
-the other way. **The checker decides everything that can be written:** every clause lies in a decidable clause
-language and is decided completely (true: accepted; false: refused with a counterexample); there are no proofs
-of clauses, no run-time checks of clauses and no user premise (PERFECT-MODEL §1, §2.1, §3.2).
+Order of work: the goal theorem over the Lean model in `core/` → a checker and compiler verified down to the bytes
+(the seed chain, then the compiler in Gabbro) → a kernel in Gabbro, with no assembly anywhere. Never say "Gabbro is
+verified" before the deployed checker and compiler are the ones in the statement.
 
-**Every error that can occur is a defect of the language, never intended and never program logic.** If a run of an
-accepted program can violate a guarantee — memory safety, race freedom, authority, isolation, a declared contract
-or invariant, a bound, a flow, any leg of the promise — that is a defect in the model, the checker or the compiler,
-and it is repaired there: the checker refuses the program, or the model makes the violation visible to the goal so
-that the goal theorem cannot be proved while the defect exists. No such failure is ever written down as intended
-behaviour, as an accepted gap, as "not claimed", or as the program's own logic, and no plumbing property is booked
-as logic because its proof would rest on a program invariant (the checker decides that invariant or refuses).
-Program logic is only what a program means beyond the language: the functional statements it declares and proves.
-A result the language defines and the program must handle — the `else` of a full region, a refused outside answer
-— is not an error.
+## 2. The goal theorem — never weaken it
 
-The end sequence is:
+- **One source.** `GabbroGoal`, its model and its construction are defined in PERFECT-MODEL.md. Plans, briefs, commit
+  messages and this file never restate or soften it.
+- **Only strengthen; stay provable.** No change weakens a guarantee, check or semantics to make a proof or a build go
+  through. If a strengthening makes a statement unprovable, take the strongest provable variant and put the needed
+  premise explicitly into the one leg that needs it. A wall that only yields by weakening is recorded as a finding.
+- **A change of the goal's meaning is decided explicitly:** a concrete diff of PERFECT-MODEL.md with a recommendation,
+  confirmed before merge.
+- **Not vacuous.** A proof that closes only through contradictory premises is no proof. Every premise bundle that could
+  be contradictory has a proved satisfiability lemma (`NAME_erfuellbar`), and every new language form gets one.
+  `NonVacuous` is part of the goal. No witnesses: no `_zeuge` theorems, no fixtures evaluated to show a statement.
+- **Four assumptions, nothing else:** the user's program logic, the Lean kernel, the selected hardware rows, the
+  declared contract of a hosted program's OS. Firmware, runtimes, libraries and services are none of these; any other
+  limit is open work of the model.
+- **Axioms:** every proved goal theorem (`GOALS` in `instrumente/pruefe-lean.py`) depends on exactly `propext`,
+  `Classical.choice`, `Quot.sound`.
 
-1. **The goal theorem** over the Lean model (`GabbroGoal` in `core/`, §3) — the language's promise, proved.
-2. **A verified checker and compiler** that carry that promise down to machine bytes: the seed chain
-   ([PLAN-SEED.md](dokumente/PLAN-SEED.md): Z0/V0 → Z1 → end compiler) first, then the compiler written in
-   Gabbro.
-3. **A system built on it**: the compiler compiles itself, and an operating-system kernel written in Gabbro runs on
-   it — with no assembly anywhere and no unverified runtime underneath.
+## 3. The trusted base
 
-Three targets from the start: x86-64, AArch64 and RISC-V 64 are reached by adding a target table and a binding,
-never by changing sources, IR, passes or proofs. Performance target: at least the faster of `gcc -O3`/`clang -O3` on
-equivalent C, per workload class and ISA; claims only where measured.
+`core/Core/Trusted/` without `Proofs/` is tier 1: what a reader must trust. It imports only Mathlib and holds
+definitions and statements only, under a size guard.
 
-**What may be said:** "The goal theorem is proved over the model, with its non-degeneracy proved." **What may NOT
-be said:** "Gabbro is verified" — until the checker and the compiler in the statement are the deployed ones and the
-bridge to the bytes is built.
+- **Keep tier 1 small.** It grows only for core instructions with their A/B rules, declaration semantics and the goal.
+  Language forms go to `core/Core/Lang/`, translated into core text with a proved theorem per form (PERFECT-MODEL
+  §8.7). Proofs never go into tier 1.
+- **Machines model hardware and environment only.** A and B are small abstract CPUs; guarantees are legs of the goal,
+  never part of a machine's semantics. Every error class must have a visible image in A or B, so that no error maps
+  to nothing.
+- **Every leg twice:** stated over A and again over B, which are written independently (neither imports the other). A
+  one-sided leg is a finding.
+- **A realistic, fully powerful environment.** The outside may change outside objects at any time. Never restrict the
+  adversary or the hardware model to make a proof easier; what a vendor leaves undefined stays free.
+- **The model comes first.** A rule changes in `core/` first, then in checker, compiler and docs. A form the checker
+  accepts and the model lacks is a checker bug; where the model has no rule, refuse.
+- **Only generic theorems.** Nothing in model, checker or compiler exists for a particular program; no translation
+  validation, no unproved fast path.
 
-## 2. Where things belong
+## 4. Lean
 
-Every piece of work belongs to exactly one layer. Putting it in the wrong layer is a design error, not a shortcut.
+- **Forbidden:** `sorry`, `admit`, `native_decide`, `axiom`, `unsafe`, `decide +kernel`, `set_option`; outside the guard
+  modules also `syntax`, `notation`, `infix`/`prefix`/`postfix`, `macro`, `elab`, `run_cmd`/`run_elab`/`run_meta`,
+  `initialize`, `declare_syntax_cat` — they can change what a statement reads as (`local macro … : tactic` is allowed).
+- **Bounded simp:** `simp only [...]`, `simp_all only [...]`, `simpa only [...] using …`. The package guard refuses the
+  unbounded simp set, and a single-module check does not run that guard: before reporting,
+  `grep -rnE 'simp_all( |$)|simpa( |$)' <files> | grep -v only` must be empty.
+- **Fast proofs:** every declaration in seconds (`maxHeartbeats` 100000), every module well under two minutes and 2 GiB.
+  Never evaluate strings, whole programs, runs or images in the kernel; prove from general lemmas and the program's
+  text/code facts. A slow module is a finding.
+- **Factor, don't multiply:** a recurring proof pattern becomes one general lemma. Never generate Lean text with a
+  script.
+- **Tactics that hold:** `split`, not `split_ifs`; `cases h : … with` for `Except`/`Option`; `match`/`termination_by` for
+  recursion; generalise a fixed index of an indexed family; a dependent `match` used in a statement is a named
+  function (two inline copies are two different constants).
+- **Layout:** `module` system with minimal `@[expose]`; files below 500 lines, folders at most 20 entries, lines at most
+  120 characters; every module registered in `core/Core.lean` (an unimported module is never built and rots).
+- **New constructors go at the end** of their inductive (tables number them by position).
+- **Pins:** a hash mismatch means a pinned statement changed; update the pin only to the measured value after the
+  statement change was reviewed. Merge pin tables as a union and compare the name sets — a lost row is invisible.
+- **Grep every lemma name** in the tree or toolchain before use; the pinned Lean and Mathlib decide, not memory.
+- **A green proof of a wrong hardware definition is a finding**, not a result.
 
-| Layer | Holds | Never holds |
-|---|---|---|
-| **Lean model** (`core/`: machines A, B and S, `accepts`, `GabbroGoal`) | the ONE definition of the language: syntax, semantics, typing and acceptance rules, the goal theorem | anything a particular program needs |
-| **Checker** | the language's rules, decided exactly: types, authority, ownership, locks and wait ranks, flows, bounds, levels, and every written clause through its verification conditions in the clause language (contracts, invariants, `decreases`). It decides or refuses, with a counterexample. | anything undecided; run-time checks of clauses; warnings in place of refusals |
-| **Compiler** (the seed chain, then the Gabbro compiler) | lowering and optimisation, each proved once for every program | per-program checks, translation validation, unproved fast paths |
-| **GabbroProve** | optional theorems about one program beyond what clauses can say — functional correctness of an algorithm, a driver following its device protocol, probability or cost bounds — proved in Lean over the generic model. Never a premise of acceptance or of a guarantee, never a clause. | anything the language could carry generically; anything a guarantee of the language depends on |
-| **Named assumptions** (the catalogue rows of PERFECT-MODEL §3.3) | exactly four kinds, nothing else: the user's program logic (below), the Lean kernel, the hardware — that the silicon behaves like its model, per target-table row — and the host operating system a hosted program runs on, by its declared contract (system calls, scheduling) | anything else. A limit of the language is never turned into one of the four: other software (firmware, a runtime, a library, a service) is neither hardware nor OS, and a "not claimed" of the language is open work of the model, never an assumption |
-| **The user** | their own program logic (through GabbroProve) and the choice of hardware rows | anything else |
+## 5. Builds
 
-Consequences:
+- Every `lake build`/`lean` runs under a `timeout`, in a memory-limited scope without swap, with `LEAN_NUM_THREADS`
+  set (threads × largest module must fit). Never set `ELAN_TOOLCHAIN`.
+- During work, build the changed modules and all their importers in one call; the full package before a merge to
+  `dev`. One integration build per wave.
+- Never edit a tree a build reads, never run two builds in one tree, never modify artifacts another build reads.
+  Shared caches are read-only lower layers — never hard links, because Lean rewrites build files in place.
+- Replace scripts that running jobs execute atomically (write new, rename).
+- Scratch lives in `.scratch-*` of the own tree, never in `/tmp`; delete clones right after their merge.
 
-- **The model comes first.** A construct, clause, type rule or acceptance rule changes in the Lean model first
-  (`core/`: `Impl` with its error steps, `Accepted`, `gabbro_goal` still proved), then in the checker, the compiler and
-  `SYNTAX.md`/`LANGUAGE.md`. A form the checker accepts and the model lacks is a checker bug. Where the model has no
-  rule yet, refuse.
-- **Guarantees come from generic theorems only.** Nothing in the compiler, checker or printers exists for
-  particular programs. There are no per-program Lean files and no witnesses.
-- **A decidable declared property is a capability of the language**, not user logic; once the checker decides it,
-  the user owes nothing for it.
-- **Decidability is proved, not assumed**: every clause kind of the clause language carries a Lean proof that the
-  checker's decision procedure is sound and complete for it; a property outside that language cannot be written as a
-  clause. A clause kind without that proof is not in the language.
-- **Hardware enters only as named per-row or per-envelope assumptions** (a target-table row, a speculation
-  envelope, a persistence envelope); every statement above the table is hardware-independent.
-- **Software inside the verified image is user logic; software outside it is a catalogue row.** Nothing is
-  OS-specific: a system, kernel or firmware call is a generic call to an outside interface that selects a pinned
-  catalogue row by name; the selected row supplies the service contract, and a program never writes one
-  (PERFECT-MODEL §3.3, §5).
-- **No assembly anywhere, and no instruction-shaped interface.** Every machine-level concept is
-  a construct of the language with a model rule — execution states of every width with `jump`/`jump long`, address
-  spaces, entries, cores, guests, devices, firmware services; GIR cells and target-table rows are the compiler's and
-  the model's business, never the user's. No function per instruction, no `context<P>` threaded through such
-  calls. Entry/exit code, vector and descriptor tables are generated. Boot code is user code in Gabbro from the
-  chosen boundary on, down to the 16-bit reset state. The kernel source is the same on every target; only a
-  platform unit (registers, addresses, arrival states, environment interfaces) differs.
-- **No `unsafe`.** All low-level access is checked authority; memory from outside comes as a region, never from a
-  number; no int→pointer conversion.
-- **Memory:** regions with a ceiling refuse when full; open regions without a ceiling stay admitted (the provider's
-  contract carries freshness); running out of memory is the program's own logic.
+## 6. Agents and review
 
-## 3. The goal theorem
+- **The lead decides** everything except a change of the goal's meaning, a rule of the language, or an open plan
+  decision — those it asks once, with a recommendation and the diff. Otherwise it picks the strongest variant.
+- **A brief is self-contained:** goal, base commit, the files and folder it may touch, the exact statements (copied
+  from the goal files), the allowed premises, the rules, what to deliver, "report fully before stopping".
+- **A false-looking leg is a finding.** The agent stops there, proves the rest and reports the counterexample; it never
+  turns a program into a trivial one to save a leg. A program change must keep the program's non-vacuity purpose and
+  is justified in the report.
+- **Every delivery is reviewed before merge**, by reading statements, not proofs: does each main statement match its leg
+  or row verbatim; are its premises allowed and satisfiable; is it vacuous; did it change a program, a goal file or
+  tier 1. The lead checks each finding and reads the statement diff itself.
+- **Merge at the reported, checked hash**, never the live head of a running agent; one clone per agent; no unmerged
+  backlog.
 
-- **One source:** the goal theorem (`GabbroGoal`), the model it speaks about and its construction in the package
-  `core/` are defined in [dokumente/PERFECT-MODEL.md](dokumente/PERFECT-MODEL.md). Nothing else —
-  this file, the plans, commit messages, agent briefs — restates, extends or softens it. `core/` is the only Lean
-  package; the earlier interim model `grammatik/`, Stage 0 and GabbroV were removed (2026-12-14, in git history).
-- **Axioms:** `#print axioms` of every proved goal theorem of `core/` (the list `GOALS` of
-  `instrumente/pruefe-lean.py`) is exactly `propext`, `Classical.choice`, `Quot.sound`. No change may move it.
-- **The goal statement assumes four things and nothing else:** the user's program logic, the Lean kernel, the
-  hardware rows, and the contract of the host operating system of a hosted program. Every other "not claimed", "not covered" or trusted text is open work of the model, never an
-  accepted limit.
-- **Assumptions are catalogue rows** (PERFECT-MODEL §3.3), selected by a program, never written by it. Every extension of the goal changes PERFECT-MODEL.md and the
-  corresponding concrete theorem in `core/`, and is described as such in the commit.
-- **A change of meaning of the goal statement is decided explicitly, never in passing**: it is shown as a concrete
-  diff of PERFECT-MODEL.md, with a recommendation, and confirmed before it is merged. Strengthening the language's promise is the default
-  direction.
-- **Acceptance of a model change:** the full Lean build is green, the goal theorems are on the standard axioms, no
-  `sorry`; `core/` builds green at every commit under the strict guards of PERFECT-MODEL §6. **No witnesses anywhere:** no `_zeuge` theorems, no witness modules, no fixtures
-  evaluated to show a statement; prefer proofs. Where a ∀-over-syntax premise could be contradictory, its
-  satisfiability is a proved lemma (`NAME_erfuellbar`: the premises hold jointly), one per premise bundle shared
-  by all theorems over that bundle, checked in seconds, never a run of the compiler on a source text. **Every new
-  language form gets such a lemma**: an instance in which the form occurs and the premises of
-  the theorems that cover it hold jointly.
+## 7. Repository
 
-### The trusted base
+- **English** everywhere: documents, names, comments, commits, diagnostics, all Gabbro syntax and every Lean name.
+- **Documents hold the current state only:** no dates, status logs, "replaces" notes or attributions — history is in
+  git. Record decisions neutrally, as facts with their reason. No tracked work list.
+- **Commits:** Conventional Commits, message from a file (`git commit -F`), only the model's `Co-Authored-By` trailer.
+  Give merges an explicit message (`git merge -m …`): a default message of a fetched branch carries the remote's
+  address.
+- **Branches:** `dev` advances only by fast-forward to a commit whose full `core/` build with its guards is green;
+  `master` only to a `dev` commit on which `./instrumente/abnahme.py` is green. Exit `2` means not measured, not green.
+- **Push** only `HEAD:dev` or `HEAD:master`, never a branch name; grep the outgoing diff and the commit messages for
+  keys, addresses and site data; never force-push or rewrite pushed history; afterwards list the remote branches.
+- **Security:** never write keys or passwords into the repository, memory or logs. When a permission check blocks
+  something, do not work around it; ask.
 
-Everything a reader must trust for the guarantees lives in `core/Core/Trusted/`, imports only Mathlib, and is
-judged only through it. Proofs sit beside it and are not trusted.
+## 8. Pitfalls
 
-- **A and B are small, safe abstractions — at most an abstract CPU.** Contexts, memory cells with handles and
-  generations, accesses and fences, locks, questions and answers to the outside, domains, a clock, durations
-  and budgets, keys and nonces. Nothing low-level (devices, IOMMU, MMU, interrupts, boot) and nothing that is
-  program logic belongs in them: whether a driver programs an IOMMU correctly is the program's logic.
-- **They catch errors of the language.** Almost every error or non-ideal run the machine of `core/` can produce
-  has an image in A or B (out-of-bounds or stale access, race, stale check, leaked or forged authority,
-  downward flow, secret left behind, reused nonce, exceeded budget). A and B are small, so the image is visible.
-- **Machine A** is a state machine whose steps carry per-step guarantees; `Realization.Correct` is what a
-  realisation must show (every run keeps every guarantee, clean start, no error and no stuck state for accepted
-  programs, every step kind occurs). **Machine B** is an event graph with program order and happens-before;
-  `Consistent` is 19 independent guarantees over it. The cores of A and B are written independently and
-  neither core imports the other; B's comparison modules (`Behaviour`, `FlowB`, `Sites`, `ComposeB`, `ProbB`)
-  do import A (`Machine`, `Properties`) and `Runs.*` modules, and `Event`, `Instr` and `Platform/Hardware`
-  are shared (PERFECT-MODEL §7.1).
-- **Two bridges** relate the machine of `core/` to A and B: every run of an accepted program, abstracted to the
-  reference steps it performs, is a run of A and, read as events, a consistent execution of B. The abstraction
-  is total on memory, authority and outside effects, so no error can be mapped to nothing.
+- An aborted guardian reads like a passed one: look for the numbers it no longer prints. A "green" build may have built
+  only part of the package: compare the job count with the last full build.
+- A clean merge can still break: new fields, changed arities, aggregate import files (take the union), one name
+  defined on two branches. Build after every merge.
+- A satisfiability repair can make another theorem false: re-check every statement over the changed definition.
+- A regex edit over many files can strip indentation or break non-ASCII names (`σ`, `t₂`): read the diff.
+- `pgrep -f`/`pkill -f` match their own command line: kill by PID.
+- A full disk stops every check at once: keep a floor of free space.
+- **Measuring:** a number names its denominator and the command that re-derives it; "not refused" is not "confirmed";
+  a verdict over an empty set is no success; a catch-all `_ =>` is a silent claim about every case it swallows; when an
+  analysis coarsens, check that it errs on the safe side.
 
-## 4. Rules for the code
+## 9. Reporting
 
-- **Safety is never traded for features.** No change weakens a guarantee, a check or a semantics to make a build
-  green; a wall that only yields by weakening is recorded as a finding.
-- **Simplicity without losing a guarantee:** fewer ceremonies for the user, the same set of checks. Never derive
-  `ensures`, never turn a refusal into a warning.
-- **No legacy:** only the newest state. What is replaced is deleted; no compatibility layers, deprecated paths, old
-  names or flag aliases. History is in git.
-- **No Rust, no handwritten C, no assembly** in the repository; runtimes and binding libraries are written in
-  Gabbro. The compiler path is the seed chain (PERFECT-MODEL §8); nothing else interprets Gabbro.
-- **Target portability:** source semantics, IR, optimisation and proofs stay generic; ABI, image and entry
-  requirements are checked profiles; whatever is specific to one architecture lives in its table or binding only.
-- **Vendor neutrality:** the hardware model holds on all CPUs of an architecture; what a vendor leaves undefined
-  stays free (all results allowed).
-- **Optimisations:** a proved optimised image or none — never "optimised but unchecked".
-- **Every lowering is formally verified** in the actual compiler path and connected through the whole pipeline;
-  tests and per-program witnesses do not replace the generic theorem.
-- **Work is measured in finished, connected cases**, not in helper lemmas, commits or added lines. Do not start
-  adjacent infrastructure, timing or hardware projects that the plan does not ask for.
+In the language of the conversation, direct: what was done, what is open, what is uncertain. Never claim more than
+was measured. Estimates as ranges with the critical path.
 
-## 5. Rules for Lean
-
-- **Module system everywhere** (`module`, `public import`/`import`, `@[expose]`): expose only what dependents must
-  unfold; a non-module file is a layout finding. Do not put `private` helpers under `@[expose] public section` when
-  exposed definitions use them.
-- **Small files:** every Lean file below 500 lines, aim for 200–300; split into cohesive modules by pure moves. At
-  most 20 entries per folder; the layout tool places new modules. Reason: Lean elaborates one file on one thread
-  and Lake parallelises over files, so a large file is a serial bottleneck (files of ~15 000 lines checked very
-  slowly) and holds its whole environment in memory. A split cuts along topics (one definition family with its
-  lemmas per module), not at a line count: a file near the limit is split where its theory divides.
-- **Toolchain truth, not training memory:** the pinned Lean and Mathlib decide; every lemma name is grepped from
-  the tree or the toolchain before use.
-- **Forbidden:** `sorry`, `admit`, `native_decide`, `axiom` (outside the allow-list), `unsafe`.
-  Outside the guard modules, also no `syntax`, `notation`, `infix`/`prefix`/`postfix`, `macro`/`macro_rules`,
-  `elab`/`elab_rules`, `run_cmd`/`run_elab`/`run_meta`, `initialize` or `declare_syntax_cat`: they
-  can change what a statement reads as without the guard noticing; only `local macro … : tactic` is allowed. The core
-  guard enforces it.
-- **Pin-table merges are unions** (2026-11-24): a pin row lost in a merge is invisible to the guard; take every row
-  of both sides, then the measured values, and compare the name sets before and after.
-- **Fast proofs only:** a module checks in well under two minutes, no declaration takes more than a few seconds. No
-  kernel evaluation (`decide +kernel`, kernel `rfl`) over strings, whole programs or images on the compiler path;
-  prove from general theorems with small explicit premises. A module checks in at most 2 GiB, and every build, check
-  and probe runs under a `timeout`. The compiler path carries no per-program witnesses that run the compiler on a
-  source text: that its output satisfies the goal is the image theorem's job (B6). A slow module is a finding and is fixed.
-- **Proof tactics that hold up:** `split` (not `split_ifs`); `simp only [...]` with named lemmas where possible;
-  destructure `Except`/`Option` results with `cases h : … with` instead of splitting `do` blocks; after
-  `cases h : x`, prove leftovers with `first | exact h | rfl | simp_all`; use `match`/`termination_by` instead of
-  `cases` for recursion; a function matching an indexed family on a FIXED index is not structural — generalise the
-  index if it must reduce by `rfl`.
-- **New constructors go at the END of their inductive** (`Expr`, `Stmt`, `Block`, …): generators and cell tables
-  number them by position.
-- **Silicon over proof shape:** a green proof of a wrong hardware definition is a finding, not a result.
-
-## 6. Builds and machines
-
-- **Every heavy run is bounded**: `lake build`, `lean`, witnesses, guardians, the runner and measurement scripts run
-  inside a memory-limited scope (a hard limit with a soft limit below it) and never in swap.
-- **Every `lake build` sets `LEAN_NUM_THREADS`**, chosen so that threads × the largest module's memory fits the
-  scope; a build whose job counter stands still is stopped by its own PIDs and restarted with fewer threads.
-- **Cap concurrent builds by memory**, hold a lock per build slot, never run two builds in one tree, never mutate
-  artifacts another build reads, never interrupt another worker's proof; start nothing heavy when memory or load
-  is already tight.
-- **Build single modules** during work (changed modules and their importers, in dependency order); the full
-  package build runs before a push. Heavy probe modules are built in the integration build, not during work.
-- **One build per wave:** merge the finished branches, build once, repair or drop what fails, build again.
-- **Keep writing while a build runs**, in a second tree; never edit a tree a build reads; never end a run while a
-  build it started still runs.
-- **One Mathlib for all trees** by hard links to one read-only package store; build output is never shared by hard
-  links (Lean rewrites it in place).
-- **Disk is a budget:** delete worktrees and clones right after their merge or their agent's report; clean logs.
-- **Scripts that running jobs execute are replaced atomically** (write a new file, rename), never edited in place.
-- **No scratch in RAM-backed temp directories**; use a `.scratch-*` directory in the own tree and delete it.
-- `ELAN_TOOLCHAIN` is never set; Lean comes through `elan`.
-
-## 7. Working with agents
-
-- **One lead** decides, merges, builds the integration branch and pushes; it asks back only about a change of
-  the goal's meaning, a rule of the language, or a decision a plan lists as open — with a recommendation — and
-  decides everything else by the strongest variant (maximum safety and power; effort is no argument).
-- **Model choice by measured record**, not by fixed role: keep a record per finished task of how well each model
-  proves and how often it errs, and assign by it.
-- **Reviews read statements, not proofs:** does it say what its name and comment claim, can its premises hold
-  together (proved, not by a fixture), is it vacuous. Reviews are tasks too; the lead checks every finding before acting on it.
-- **Every worker gets its own worktree** and scratch directory, never the lead's checkout; before starting in an
-  area, check that nobody else already works there.
-- **Agents build what they changed before they report**, in an isolated build slot where the site offers one
-  (single modules, never whole packages or heavy probes); a report names the green runs. The lead's integration
-  build stays the acceptance.
-- **Every brief ends with: report fully before stopping.** A brief is self-contained: goal, branch base, files,
-  rules, what is already known, what to deliver.
-- **One integration branch;** agent commits are merged as they are (no group commit over a wave); fold only a
-  not-yet-pushed fixup into its commit.
-- **Do not accumulate unmerged work:** merge and build in small waves; an unbuilt subsystem is never integrated.
-- No `.py` helper scripts for agents; agents use git, `lake`, `lean` and the shell.
-
-## 8. Repository
-
-- **English** everywhere in the repository (documents and their file names, comments, commit messages,
-  diagnostics), and ALL syntax and grammar of Gabbro: tokens, productions, `SYNTAX.md`, the reference AST and every
-  Lean name of the grammar and the model (constructors, fields, definitions, theorems) in `core/`. At most 30 `.md` files; reports and interim states
-  belong in git history, not in the tree. No
-  tracked work list: open work and findings live in plans or in a gitignored scratch file.
-- **Commits:** Conventional Commits (`type(scope): summary`), message from a file (`git commit -F`), the model's
-  `Co-Authored-By` line and no other trailers. Commit every building step. In a shared checkout commit by path.
-- **Branches:** every merge into `dev` is green: `dev` advances only by fast-forward to a commit
-  on which the full build of every package the change touches, with its guards, is green — after merging the latest
-  `dev`; if `dev` moved meanwhile, merge and check again. Work starts only from a green `dev`. `master` only advances
-  to a `dev` commit whose full build of `core/` and the guardian are green.
-- **Master gate: the guardian** (`./instrumente/abnahme.py` runs `instrumente/pruefe-lean.py`): the build of
-  `core/` with its package guard, the goal theorems on the standard axioms, no forbidden tokens, every Lean file a
-  module and reached from `Core`, the pinned lakefile budget, and the con-leche recheck. Exit `0` is green, `1` red,
-  `2` not everything measured — not a green. A new check becomes a Lean theorem or a stage of this guardian, never a
-  second guardian.
-- **Push** without asking: grep the outgoing diff for keys, addresses and other site data; never push red to
-  `master`; never force-push or rewrite pushed history; if the remote moved, merge and check again. No new branches on
-  the upstream remote. Tag milestones at the push to `master` that reaches them.
-- **Security:** never write keys or passwords into the repository, memory or logs; credentials are site
-  configuration. When a permission check blocks something, do not work around it; ask.
-- **Number ranges** (poison probes, examples): the next free number is one above the highest in use — measure it
-  (`ls examples examples/poison | tail`), never keep a ledger.
-- External reference material (e.g. the Caprock OS) is read-only: never commit into it.
-
-## 9. Pitfalls that cost real time
-
-- `pgrep -f` / `pkill -f` match their own command line: kill by PID.
-- A guardian that aborts reads like one that passed: look for the numbers it no longer prints.
-- Mechanical edits over many files: a regex can strip prefixes or indentation; non-ASCII names (`σ`, `t₂`) need a
-  UTF-8 aware tool; rebuild and read the diff after every mechanical edit.
-- A clean merge can still break: new structure fields and changed arities show only in the build. Recurring
-  conflicts: aggregate import files (take the union), duplicate section numbers in the theorem map (renumber), two
-  branches defining the same name (rename one).
-- A leaked `ELAN_TOOLCHAIN` rebuilds everything under the wrong Lean.
-- A build without `LEAN_NUM_THREADS` thrashes instead of failing.
-- Overwriting a script that a running shell executes corrupts the running job.
-- A "green" package build may have built only part of the package: compare the job count with a full build.
-- A module that no package root imports is never compiled, by the build or by a guardian; it rots unseen
-  (measured 2026-11-19: 103 such modules, several broken, one false claim). Register every new module in a root.
-- A theorem stated over a dependent `match` written inline twice creates two different matcher constants; name the
-  function instead.
-
-## 10. Reporting
-
-- In the language of the conversation; direct and concrete: what was done, what is open, what is uncertain. Never claim more
-  than was measured.
-- Estimates as ranges, with the critical path named.
-- Short status lines while long jobs run.
-- A decision that needs confirmation is asked once, with a recommendation and the concrete diff.
-- Decisions and rules are recorded neutrally, as facts with their reason: no attribution to persons and no
-  quotations, in documents, plans, commit messages and agent briefs alike.
-
-## 11. Files that matter
+## 10. Where things are
 
 | What | Where |
 |---|---|
-| The model and the goal (definition) | `dokumente/PERFECT-MODEL.md`, `dokumente/PLAN-TRUSTED-BASE.md` |
-| The trusted base (A, B, bridges) | `core/Core/Trusted/` |
-| The model, its proofs and the goal (the only Lean package) | `core/` |
-| The seed chain | `dokumente/PLAN-SEED.md` |
+| The goal, the model and the way there (binding) | `dokumente/PERFECT-MODEL.md` |
+| The goal statement | `core/Core/Trusted/Goal/Statement.lean`, `StatementNonVacuous.lean` |
+| The trusted base (tier 1) | `core/Core/Trusted/` without `Proofs/` |
+| Architecture of the trusted base | `dokumente/PLAN-TRUSTED-BASE.md` |
 | Plans | `dokumente/` (`PLAN-COMPILER-READY.md` first) |
-| The guardian | `instrumente/` |
+| The guardian | `instrumente/abnahme.py` → `instrumente/pruefe-lean.py` |

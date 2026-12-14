@@ -848,7 +848,7 @@ storage of live secrets (§2.1).
 
 ## 5. What the model never contains
 
-`core/` is built without these; they existed only in the removed package `grammatik/` (git history): `D.Annahme`, `AnnahmeEintrag`/`Profil` as program text, `Hardware.fortschritt`, `Hardware.sichtbarkeit`,
+`core/` has none of these: `D.Annahme`, `AnnahmeEintrag`/`Profil` as program text, `Hardware.fortschritt`, `Hardware.sichtbarkeit`,
 `HaltArt.budget`, `HaltArt.hardware` (an answer outside its declared type or promise takes the `else` channel of its
 question), `flagge` as a stop (it becomes a wait with a named condition), `nieZurueck` as a stop (a catalogue row with an
 explicit catalogue-bound wait state or a written exit), the `passes`
@@ -863,8 +863,7 @@ computed stack bound and allocation without a failure channel are refused.
 Lean modules in `core/Core/Waechter/`, part of the package root, that fail the build of `core/` — strict from its
 first semantic commit (M0; the scaffolding commit before it holds only the shape), with NO allow-list and no
 ratchet:
-1. `core/` depends only on Mathlib and its own modules (its lakefile requires nothing else; it never imports
-   `grammatik/`, `stage0/` or `programmlogik/`); every module is reached from `Core.lean`; every file has fewer
+1. `core/` depends only on Mathlib and its own modules (its lakefile requires nothing else); every module is reached from `Core.lean`; every file has fewer
    than 500 lines.
 2. `Accepted` whitelist (syntax, `I`, catalogue) and the reverse guard (`I` does not mention `Accepted`).
 3. Hash pins: the shape (`Frame`, `NonEmpty`, `Refines`, `NI`, `NINonEmpty`, `GabbroGoalForm`, `GabbroNIForm`, `Erasure`, `BudgetsMet`,
@@ -980,16 +979,14 @@ order of the work.
 
 ## 8. Building `core/` — the plan
 
-The model is built FRESH in the package `core/`, the only Lean package of the repository. The earlier packages
-`grammatik/` (the interim model with `gabbro_ziel`), `stage0/` and `programmlogik/` (Stage 0, GabbroV) were removed on
-2026-12-14 and remain in git history. Rules:
-- `core/` is proved from its own definitions alone; there is no transport from the removed packages.
-- Porting, never importing: a piece of a removed package (from git history) or of an unmerged branch enters `core/` as
-  a copy rewritten onto `core/`'s definitions, with its statement reviewed (AGENTS.md §7).
+The model is built in the package `core/`, the only Lean package of the repository. Rules:
+- `core/` is proved from its own definitions alone.
+- Porting, never importing: a piece of older work or of an unmerged branch enters `core/` as a copy rewritten onto
+  `core/`'s definitions, with its statement reviewed (AGENTS.md §7).
 - `core/` is green at every commit: the guards of §6 hold from the first semantic commit (M0), so a constructor enters only with
   its complete registry entry, and no step leaves a red build behind.
-- Stage 0 and GabbroV are not rebuilt on `core/`: the seed chain of [PLAN-SEED.md](PLAN-SEED.md)
-  (Z0/V0 → Z1 → end compiler) takes their place (PLAN-COMPILER-READY, phase B).
+- The compiler path is the seed chain (Z0/V0 → Z1 → end compiler; PLAN-COMPILER-READY, phase B), built on
+  `core/`.
 - Each step is merged on its own after a green build of `core/`; sizes are new Lean lines (ranges); no other plan
   text restates them.
 
@@ -1232,8 +1229,7 @@ nothing and projects nothing.
 
 8. **Nothing else changes state.** `core/` contains no state and no step of the language outside
    `Core/Trusted` and libAB; the package guard refuses a declaration that names a state or a step anywhere
-   else. The earlier model layer (its machine, side machines, safety and observation definitions and goal
-   shapes) is removed; its forms are ported into `M₀` one by one, each as elaboration into code.
+   else. Forms enter `M₀` one by one, each as elaboration into code.
 
 Order: (a) the instruction set, its meaning in A and B, the goal over `CodeModel`, the removal of every
 other state machine and the guard of item 8; the devices of libAB and the driver kit for any device;
@@ -1314,8 +1310,7 @@ machine code are not part of the model.
 
 Critical path and order: the table of §8. Scope: every
 model item of [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) is inside a step above (the L rows, S8–S10, A1–A4, A6,
-B7–B22, B25–B46, C11); Stage 0, GabbroV, the compiler and the kernel are not — Stage 0 and GabbroV were removed
-(2026-12-14) and are replaced by the seed chain of [PLAN-SEED.md](PLAN-SEED.md)
+B7–B22, B25–B46, C11); the compiler and the kernel are not: the compiler path is the seed chain
 (Z0/V0 → Z1 → end compiler); the compiler and the kernel are built on `core/` directly and get easier
 through it.
 
