@@ -109,17 +109,12 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
       · rw [rins] at hs
         cases hs
       · subst rins
-        rw [show ins = Instr.jump 0 from rfl] at hs
         cases hs with
         | jump k =>
           refine ih ?_ ?_
           · exact ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
               Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))⟩
-          · show BShadowInv ((Shadow.applyFaults x (nextIndex x evs) sh).step t.pc (.jump 0)
-              (M0.code p0).joinAt t'.lab (fun m => ((t.msg m).map Prod.fst).toList)
-              (tookB t t' (.jump 0)) ((.jump 0).memWords (fun r => (t.cap r).base) t.addr)
-              (x.size + 1) (2 ^ 64))
-            exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr rfl) _ _ _ _ _ _ _
+          · exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr rfl) _ _ _ _ _ _ _
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
@@ -141,12 +136,7 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
           refine ih ?_ ?_
           · exact ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
               Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpc1⟩)⟩
-          · show BShadowInv ((Shadow.applyFaults x i sh).step t.pc (.send 0 0 0 0 false none)
-              (M0.code p0).joinAt t'.lab (fun m => ((t.msg m).map Prod.fst).toList)
-              (tookB t t' (.send 0 0 0 0 false none))
-              ((.send 0 0 0 0 false none).memWords (fun r => (t.cap r).base) t.addr)
-              (x.size + 1) (2 ^ 64))
-            exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inl rfl) _ _ _ _ _ _ _
+          · exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inl rfl) _ _ _ _ _ _ _
       · rw [rins] at hem
         cases hem
     · rw [h0] at hown
