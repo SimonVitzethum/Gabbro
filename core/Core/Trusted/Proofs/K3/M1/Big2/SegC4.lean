@@ -153,7 +153,7 @@ theorem act_access26 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     ctlLab_eq_zero_of_all_zero (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   have hcellLabel : cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1) = 0 := by
     have hcell' : u.ref.cells ((u.ctl 0).cap 1).loc = some cell := hcell
-    show ((u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big))).cap 1).loc).elim 0 Cell.label = 0
+    show ((u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc).elim 0 Cell.label = 0
     rw [show u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc = some cell from hcell']
     exact hlabel
   have hlb : (joinLabel (joinLabel (cellLabel u.ref ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1))
