@@ -48,7 +48,10 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
       · subst hls
         obtain ⟨e, rfl, hS⟩ := hstep
         obtain ⟨hu, hform⟩ := s_step_cases_s hos hhw hs hS
-        have hout_head := hout e _ (List.mem_cons_self _ _)
+        have hmem : some (e, S.touchedWords (M0.simage p0) os s e) ∈
+            (some (e, S.touchedWords (M0.simage p0) os s e) :: ms) :=
+          List.mem_cons_self
+        have hout_head := hout e _ hmem
         have hout_tail : sNoOutsideS ms :=
           fun e' ws' hm' => hout e' ws' (List.mem_cons_of_mem _ hm')
         have hlenlt : ms.length < N := by
