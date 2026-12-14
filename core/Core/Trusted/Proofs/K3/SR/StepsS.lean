@@ -254,15 +254,9 @@ theorem call_rip6S {os : S.Os} {hw : S.SHw} {s u : S.SState} {n rr : Nat}
 theorem callState_threadS {os : S.Os} {hw : S.SHw} {s : S.SState} {k rr : Nat}
     {t : S.Thread} {ps : List S.Pending} :
     ∃ x, (S.callState os hw s k t rr ps).threads k = some x ∧ x.rip = t.rip + 1 := by
-  refine ⟨{ (((( { t with
-      reg := fun q => word (os.callRegs (t.reg .rax) t.args t.reg t.flags q),
-      flags := os.callFlags (t.reg .rax) t.args t.reg t.flags }.set .rax rr).set .rcx
-      (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next with
-    buf := (match os.maps (t.reg .rax) t.args rr with
-      | some _ => [] | none => t.buf ++ ps),
-    done := os.exits (t.reg .rax), blocked := false }, ?_, rfl⟩
   simp only [S.callState]
   rw [if_pos rfl]
+  exact ⟨_, rfl, rfl⟩
 
 /-- The thread of a caller after its call stands one past the call address. -/
 theorem callState_ripS {os : S.Os} {hw : S.SHw} {s : S.SState} {k rr : Nat}
