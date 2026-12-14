@@ -39,42 +39,31 @@ theorem declsWF_recoverDurable : DeclsWellFormed (rText [.durable 0 1, .recover 
       | (intro a b h; cases hmem h; have h65 := pow64_pair.2;
           exact ⟨by omega, fun o ho => by cases ho⟩)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
-          first
-            | (skip; cases hd
-              exact ⟨0, 1, (mem_declsOf_rText hprint).mpr List.mem_cons_self, by omega,
-                fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
-                  exact ⟨by omega, by omega⟩⟩)
-            | exact nomatch hd)
+          (try rw [DeclLine.recover.injEq] at hd) <;> (try cases hd) <;>
+          (try refine ⟨0, 1, ?_, by omega, ?_⟩) <;>
+          (try exact (mem_declsOf_rText hprint).mpr List.mem_cons_self) <;>
+          (try intro t ht) <;> (try simp only [List.mem_singleton] at ht) <;>
+          (try subst ht) <;> (try exact ⟨by omega, by omega⟩) <;> exact nomatch hd)
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
-          first
-            | (skip; cases hd
-              have h64 := pow64_pair.1; have h65 := pow64_pair.2;
-              exact ⟨by omega, by omega, by omega⟩)
-            | exact nomatch hd)
+          (try rw [DeclLine.durable.injEq] at hd) <;> (try obtain ⟨rfl, rfl⟩ := hd) <;>
+          (try have h64 := pow64_pair.1) <;> (try have h65 := pow64_pair.2) <;>
+          (try exact ⟨by omega, by omega, by omega⟩) <;> exact nomatch hd)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
-          first
-            | (skip; cases hd
-              have h64 := pow64_pair.1; have h65 := pow64_pair.2; intro t ht;
-              simp only [List.mem_singleton] at ht; subst ht; exact ⟨by omega, by omega⟩)
-            | exact nomatch hd)
+          (try rw [DeclLine.recover.injEq] at hd) <;> (try cases hd) <;>
+          (try have h64 := pow64_pair.1) <;> (try have h65 := pow64_pair.2) <;>
+          (try intro t ht) <;> (try simp only [List.mem_singleton] at ht) <;>
+          (try subst ht) <;> (try exact ⟨by omega, by omega⟩) <;> exact nomatch hd)
       | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> have hd := hmem h <;>
-          rcases hd with hd | hd <;> first
-            | (skip; cases hd
-              exact ⟨[], (mem_declsOf_rText hprint).mpr (by
-                simp only [List.mem_cons, List.mem_singleton, eq_self_iff_true, or_true,
-                  true_or])⟩)
-            | (skip; cases hd
-              exact ⟨[], (mem_declsOf_rText hprint).mpr (by
-                simp only [List.mem_cons, List.mem_singleton, eq_self_iff_true, or_true,
-                  true_or])⟩))
+          rcases hd with hd | hd <;>
+          (try rw [DeclLine.sends.injEq] at hd) <;> (try rw [DeclLine.asks.injEq] at hd) <;>
+          (try obtain ⟨rfl, rfl⟩ := hd) <;> (try refine ⟨[], ?_⟩) <;>
+          (try exact (mem_declsOf_rText hprint).mpr (by
+            simp only [List.mem_cons, List.mem_singleton, eq_self_iff_true, or_true, true_or])) <;>
+          exact nomatch hd)
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
-          first
-            | (skip; cases hd
-              have h64 := pow64_pair.1;
-              exact ⟨by omega, fun t ht => by cases ht⟩)
-            | (skip; cases hd
-              have h64 := pow64_pair.1;
-              exact ⟨by omega, fun t ht => by cases ht⟩))
+          (try rw [DeclLine.sends.injEq] at hd) <;> (try rw [DeclLine.asks.injEq] at hd) <;>
+          (try obtain ⟨rfl, rfl⟩ := hd) <;> (try have h64 := pow64_pair.1) <;>
+          (try exact ⟨by omega, fun t ht => by cases ht⟩) <;> exact nomatch hd)
       | (intro d hd; rw [rText_declsOf hprint] at hd; simp only [List.mem_map] at hd;
           obtain ⟨x, -, rfl⟩ := hd; rfl)
       | (intro a b c d e h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega, by omega, by omega⟩)
@@ -144,42 +133,31 @@ theorem declsWF_reach : DeclsWellFormed (rText [.sends 0 [], .asks 0 []]) := by
       | (intro a b h; cases hmem h; have h65 := pow64_pair.2;
           exact ⟨by omega, fun o ho => by cases ho⟩)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
-          first
-            | (skip; cases hd
-              exact ⟨0, 1, (mem_declsOf_rText hprint).mpr List.mem_cons_self, by omega,
-                fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
-                  exact ⟨by omega, by omega⟩⟩)
-            | exact nomatch hd)
+          (try rw [DeclLine.recover.injEq] at hd) <;> (try cases hd) <;>
+          (try refine ⟨0, 1, ?_, by omega, ?_⟩) <;>
+          (try exact (mem_declsOf_rText hprint).mpr List.mem_cons_self) <;>
+          (try intro t ht) <;> (try simp only [List.mem_singleton] at ht) <;>
+          (try subst ht) <;> (try exact ⟨by omega, by omega⟩) <;> exact nomatch hd)
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
-          first
-            | (skip; cases hd
-              have h64 := pow64_pair.1; have h65 := pow64_pair.2;
-              exact ⟨by omega, by omega, by omega⟩)
-            | exact nomatch hd)
+          (try rw [DeclLine.durable.injEq] at hd) <;> (try obtain ⟨rfl, rfl⟩ := hd) <;>
+          (try have h64 := pow64_pair.1) <;> (try have h65 := pow64_pair.2) <;>
+          (try exact ⟨by omega, by omega, by omega⟩) <;> exact nomatch hd)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
-          first
-            | (skip; cases hd
-              have h64 := pow64_pair.1; have h65 := pow64_pair.2; intro t ht;
-              simp only [List.mem_singleton] at ht; subst ht; exact ⟨by omega, by omega⟩)
-            | exact nomatch hd)
+          (try rw [DeclLine.recover.injEq] at hd) <;> (try cases hd) <;>
+          (try have h64 := pow64_pair.1) <;> (try have h65 := pow64_pair.2) <;>
+          (try intro t ht) <;> (try simp only [List.mem_singleton] at ht) <;>
+          (try subst ht) <;> (try exact ⟨by omega, by omega⟩) <;> exact nomatch hd)
       | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> have hd := hmem h <;>
-          rcases hd with hd | hd <;> first
-            | (skip; cases hd
-              exact ⟨[], (mem_declsOf_rText hprint).mpr (by
-                simp only [List.mem_cons, List.mem_singleton, eq_self_iff_true, or_true,
-                  true_or])⟩)
-            | (skip; cases hd
-              exact ⟨[], (mem_declsOf_rText hprint).mpr (by
-                simp only [List.mem_cons, List.mem_singleton, eq_self_iff_true, or_true,
-                  true_or])⟩))
+          rcases hd with hd | hd <;>
+          (try rw [DeclLine.sends.injEq] at hd) <;> (try rw [DeclLine.asks.injEq] at hd) <;>
+          (try obtain ⟨rfl, rfl⟩ := hd) <;> (try refine ⟨[], ?_⟩) <;>
+          (try exact (mem_declsOf_rText hprint).mpr (by
+            simp only [List.mem_cons, List.mem_singleton, eq_self_iff_true, or_true, true_or])) <;>
+          exact nomatch hd)
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
-          first
-            | (skip; cases hd
-              have h64 := pow64_pair.1;
-              exact ⟨by omega, fun t ht => by cases ht⟩)
-            | (skip; cases hd
-              have h64 := pow64_pair.1;
-              exact ⟨by omega, fun t ht => by cases ht⟩))
+          (try rw [DeclLine.sends.injEq] at hd) <;> (try rw [DeclLine.asks.injEq] at hd) <;>
+          (try obtain ⟨rfl, rfl⟩ := hd) <;> (try have h64 := pow64_pair.1) <;>
+          (try exact ⟨by omega, fun t ht => by cases ht⟩) <;> exact nomatch hd)
       | (intro d hd; rw [rText_declsOf hprint] at hd; simp only [List.mem_map] at hd;
           obtain ⟨x, -, rfl⟩ := hd; rfl)
       | (intro a b c d e h; cases hmem h <;> simp only [reduceCtorEq] at *; exact ⟨by omega, by omega, by omega, by omega⟩)
