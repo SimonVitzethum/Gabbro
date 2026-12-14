@@ -25,7 +25,7 @@ open Gabbro.Core.Axiomatic
 theorem refHwExists : ∃ h : Hw, h.PlatformOk ∧ h.faults = false ∧ h.cpuFaults = false ∧
     h.crashes = false ∧ h.blindHost = false ∧ h.pageWords = 512 ∧ h.specWindow = 0 ∧
     h.storeBypass = false ∧ h.bufferSampling = false ∧ h.specBarrier = true ∧
-    h.specFollowsCode = true ∧ h.dur = (fun _ _ _ => 1) ∧ h.touch = (fun _ _ _ _ => 0) ∧
+    h.specFollowsCode = true ∧ h.dur = (fun _ _ _ => 1) ∧ h.touch = (fun _ _ _ => 0) ∧
     h.wall = (fun tl => tl.foldl (fun acc p => acc + p.2) 0) ∧
     ∀ i ∈ ([3, 5, 7, 10, 12, 15] : List Nat), (catalogue i).holds h := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
@@ -98,7 +98,7 @@ theorem elaborateText_instr_cases {ds : List DeclLine} {ss : List Stmt}
       have h := elaborateText_printTextOf_instr hss hne hs
       rw [show ds.length + (pc - ds.length) = pc by omega] at h
       rw [h] at hi
-      exact Option.some.inj hi
+      exact (Option.some.inj hi).symm
 
 /-- The placed program of a printed header/body text has one fragment a line. -/
 theorem placed_length_printTextOf {ds : List DeclLine} {ss : List Stmt}
@@ -432,7 +432,7 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
         simp only [List.length_map, List.getElem?_eq_getElem hi2, Option.map_some,
           Option.getD_some]
       rw [hi3] at hi
-      have hf : f = .atom (ss[i - ds.length]?.getD .stop) := Option.some.inj hi
+      have hf : f = .atom (ss[i - ds.length]?.getD .stop) := (Option.some.inj hi).symm
       subst hf
       have hmem : (ss[i - ds.length]?.getD .stop) ∈ ss := by
         rw [List.getElem?_eq_getElem hi2]
