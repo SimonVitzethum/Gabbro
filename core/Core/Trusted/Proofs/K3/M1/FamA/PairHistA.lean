@@ -371,7 +371,9 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
         (w0.ctl 0).pc = K + 1 := by
       intro d cell w hev
       cases hs with
-      | act _ _ _ _ hinstr hexec =>
+      | act _ _ hstarted _ hinstr hexec =>
+        have hc0 := f1_ctx_eq_zero hu hstarted
+        subst hc0
         obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) := hF.cases _ _ hinstr
         · cases hexec
           obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2 0 0
@@ -383,11 +385,17 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
           simp only [Option.some.injEq, CEv.act.injEq] at hev
           obtain ⟨-, hcontra, -, -, -, -, -⟩ := hev
           cases hcontra
+      | env _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
+      | spec _ _ _ _ _ _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
+      | noise _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
+      | glitch _ _ _ _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
     have hpcw_jump : ∀ d cell w, e0 =
         some (.act 0 none false d cell w false) → (w0.ctl 0).pc = K := by
       intro d cell w hev
       cases hs with
-      | act _ _ _ _ hinstr hexec =>
+      | act _ _ hstarted _ hinstr hexec =>
+        have hc0 := f1_ctx_eq_zero hu hstarted
+        subst hc0
         obtain (⟨hpc, rfl⟩ | ⟨hpc, rfl⟩) := hF.cases _ _ hinstr
         · cases hexec
           simp only [Option.some.injEq, CEv.act.injEq] at hev
@@ -395,6 +403,10 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
           cases hcontra
         · cases hexec
           simp only [upd, ↓reduceIte]
+      | env _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
+      | spec _ _ _ _ _ _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
+      | noise _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
+      | glitch _ _ _ _ _ => simp only [Option.some.injEq, reduceCtorEq] at hev
     rcases hevform with (⟨d, cell, w, rfl, hpcu⟩ | ⟨d, cell, w, rfl, hpcu⟩ |
       ⟨m, rfl, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, vv, rfl, -, hftrue⟩ |
       ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩)
