@@ -19,7 +19,7 @@ theorem ends_decl_random_cases : ∀ q, (Decl.ofText p_ends).random q =
   intro q
   by_cases hq : q = 0
   · subst hq
-    simp only [if_pos rfl]
+    simp only [if_true]
     exact pEnds_decl.2
   · simp only [if_neg hq]
     simp only [p_ends, decl_random_printTextOf pEnds_declPrintable pEnds_textOk pEnds_ne]
@@ -138,7 +138,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                     have hOnceQ : m.qid = 0 → recvsBy 0 0 h0 < asksBy 0 0 h0 := by
                       intro hq0
                       simp only [randomDraw, hq0, ends_decl_random_cases, ↓reduceIte,
-                        List.cons_ne_nil] at hrnd
+                        List.cons_ne_nil, Option.some_ne_none, not_false_eq_true] at hrnd
                     exact endsSegInv_recv hf hc ih' hseg0
                       hl hp (CStep.env hfin hout) hOnceQ
                 | crash =>
@@ -199,7 +199,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                 | spec hfin hout hstarted hended hpcEq hwin htrans =>
                   have hc0 : c = 0 := started_eq_zero_core hinv0.1 hstarted
                   subst hc0
-                  have hclause := hclass.2.2.2.2.1 c pc n cell w sc ds rfl
+                  have hclause := hclass.2.2.2.2.1 0 pc n (hw.timingCell ((lastState (M.init p_ends) h0).ref.dom 0)) w sc ds rfl
                   refine endsSegInv_transport ih' hseg0
                     hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ (by rw [beforeHw_append_of_none hnone hbych, hseg0])
                   · rw [actsCount_append]
@@ -276,7 +276,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                     exact hrw hrl
                   refine ⟨rfl, hmq, ?_⟩
                   rw [← hrw2, hmq, ends_decl_random_cases]
-                  simp only [if_pos rfl]
+                  simp only [if_true]
               | _ =>
                 simp only [h1, randomDraw] at hrnd
                 cases hrnd
@@ -295,12 +295,12 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         obtain ⟨hA1, hmq, hws⟩ := hform
         have hrnd2 : (randomDraw (Decl.ofText p_ends) (A h0).1).map (fun r => r.2.2) =
             some [1, 1] := by
-          simp only [hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte, Option.map_some, List.cons_ne_nil]
+          simp only [hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte, Option.map_some, show ¬(([1, 1] : List Nat) = []) from fun h => by cases h]
         have hd1 : d < 2 := (hd [1, 1] hrnd2).1
         have hchEq : withDraw (Decl.ofText p_ends) (lastState (M.init p_ends) h0) (A h0) d =
             recvChoice (lastState (M.init p_ends) h0) c { m with payload := d } := by
           simp only [withDraw, hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte,
-            recvChoice, hws]
+            show ¬(([1, 1] : List Nat) = []) from fun h => by cases h, recvChoice, hws]
         have hstep0 := hValid' h0 d hr hd
         simp only [CodeModel.decl, hrnd, Option.map_some]
         rw [hchEq] at hstep0 ⊢
@@ -322,7 +322,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                 recvsBy 0 0 h0 < asksBy 0 0 h0 := by
               intro hq0
               have hrndEq : randomDraw (Decl.ofText p_ends) (A h0).1 = some (0, m, [1, 1]) := by
-                simp only [hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte]
+                simp only [hA1, randomDraw, hmq, ends_decl_random_cases, ↓reduceIte, show ¬(([1, 1] : List Nat) = []) from fun h => by cases h]
               have hlt := hOnce h0 0 m [1, 1] hr hrndEq
               rwa [hmq] at hlt
             exact endsSegInv_recv hf hc ih' hseg0
