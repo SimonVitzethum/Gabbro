@@ -2,7 +2,7 @@
 
 The forms of this plan are built as steps S1b (reference AST) and S6L of [PERFECT-MODEL.md](PERFECT-MODEL.md) §8,
 on the same level as every other form; the goal theorem they serve is PERFECT-MODEL §2. Where this plan speaks of
-the goal or of `Spec.lean`, PERFECT-MODEL decides.
+the goal statement, PERFECT-MODEL decides.
 
 The syntax below is not accepted until its canonical Lean rules exist in `core/` (AGENTS.md §2: the model comes
 first). Its implementation targets are the Lean model, the parser/exporter and the checker (rows L0–L18 of
@@ -1044,7 +1044,7 @@ they are not part of that measure, and neither is the choice of the discovery pa
    acceptance in `Akzeptiert`, generic preservation and an `_erfuellbar` lemma per construct (AGENTS.md §3), the
    linking theorem of §4.9. `gabbro_ziel` stays on the standard axioms; the low-level assumptions (`ResetState`,
    `BiosHandoff`, `VirtUnit`, `Iommu`, `SecureUnit`, device contracts with their DMA clause, the firmware services,
-   resident firmware, non-maskable delivery) are the closed LOW-LEVEL ASSUMPTION LIST of the `Spec.lean` header;
+   resident firmware, non-maskable delivery) are the closed LOW-LEVEL ASSUMPTION LIST of the goal statement in `core/`;
    each enters premise (c) with its construct.
 2. Connection to G/GX and the no-bypass theorem: no path reaches privileged state except through these constructs.
 3. Parser/exporter/checker (L10): the constructs above; refusals by name for everything unmodelled. Assembly
