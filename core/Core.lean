@@ -314,6 +314,7 @@ public import Core.Trusted.Proofs.K3.M1.ProbS.Templates
 public import Core.Trusted.Proofs.K3.M1.ProbS.DeclFacts
 public import Core.Trusted.Proofs.K3.M1.ProbS.StepClass
 public import Core.Trusted.Proofs.K3.M1.ProbS.Ends
+public import Core.Trusted.Proofs.K3.M1.ProbS.EndsStep
 public import Core.Trusted.Proofs.K3.M1.Big
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Common
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
