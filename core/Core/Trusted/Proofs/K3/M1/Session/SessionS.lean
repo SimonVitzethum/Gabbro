@@ -478,4 +478,13 @@ theorem sessWaitsGroupWitnessS {M : CodeModel} (hE : M.elaborate = elaborateText
     · refine ⟨by show (1 : Nat) < 2; omega, (0, 0), List.mem_cons_self,
         sessWaitsOnS hfA htA hfB htB hbuf (Or.inr ⟨rfl, rfl⟩)⟩
 
+/-- NV:171 over S for the session pair, under elaboration pinning, the session template
+    hypotheses and acceptance of both texts. -/
+theorem k3m1_sess_waitsGroupS {M : CodeModel} (hE : M.elaborate = elaborateText)
+    (hfA : M.srules.forms p_sessA = [p_sessA]) (htA : M.srules.template p_sessA = sessTemplate)
+    (hfB : M.srules.forms p_sessB = [p_sessB]) (htB : M.srules.template p_sessB = sessTemplate)
+    (ha : M.accepts p_sessA = true) (hb : M.accepts p_sessB = true) :
+    M.WaitsGroupWitnessS :=
+  sessWaitsGroupWitnessS hE hfA htA hfB htB ha hb
+
 end Gabbro.Core.Goal.M1.Session
