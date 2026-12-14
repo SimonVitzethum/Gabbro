@@ -91,7 +91,7 @@ theorem runtime_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
     fun k => recvMap_event_eq_of_not_recv hφ (fun c m hc => by cases hc)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨fun a b s g o l kk pp hh => ?_, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2
-      hh1 hh2 _ _ _ _ _ _ _ _ => ?_⟩
+      hh1 hh2 _ _ _ => ?_⟩
     · obtain ⟨c, dur, ly, ha⟩ := hh
       exact (hno_alloc a c _ s g o l kk pp dur ly ha).elim
     · obtain ⟨c, dur, ly, ha⟩ := hh1
@@ -102,7 +102,7 @@ theorem runtime_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
     exact (hno_access j hh e a d hi).elim
   · intro j hh e a d w hi
     exact (hno_access j hh e a d hi).elim
-  · intro i j c c' l r r' _ hi
+  · intro i j c c' l r r' hi _
     exact (hno_lockAcquire i c l r hi).elim
   · intro j hh e a d hi
     exact (hno_access j hh e a d hi).elim
@@ -115,7 +115,7 @@ theorem runtime_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
     exact (hno_lockWait i c l hi).elim
   · intro w1 w2 a2 c1 c2 l r2 hi
     exact (hno_lockWait w1 c1 l hi).elim
-  · refine ⟨fun _ _ => False, fun i h => h, fun i j k h => h, ?_, ?_, ?_, ?_⟩
+  · refine ⟨fun _ _ => False, fun i h => h, fun i j k _ h => h, ?_, ?_, ?_, ?_⟩
     · intro i j hi _
       obtain ⟨hh, e, a, d, hev, -⟩ := hi
       exact (hno_access i hh e a d hev).elim
@@ -145,7 +145,7 @@ theorem mca_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch : 
     intro i hh e a d hi
     rcases hformz i _ hi with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
-  refine ⟨fun _ _ => False, fun i h => h, fun i j k h => h, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun _ _ => False, fun i h => h, fun i j k _ h => h, ?_, ?_, ?_, ?_⟩
   · intro i j hi _
     rcases hi with ⟨hh, e, a, d, hev, -⟩ | ⟨hh, e, a, d, hev, -, -⟩
     · exact (hno_access i hh e a d hev).elim
@@ -211,10 +211,10 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
         rcases hpre1 j c0 hs hj0 q hq hlt with ⟨m, hm⟩ | hm | ⟨k, hk1, hk2, hk3⟩
         · refine Or.inl ?_
           rcases hφ q.1 q.2 with h1 | ⟨c1, m1, m2, he, h2, -, -, -⟩
-          · exact ⟨m, by rw [h1]; exact hm⟩
+          · exact ⟨m, by show φ q.1 q.2 = .recv c m; rw [h1]; exact hm⟩
           · rw [he] at hm
             cases hm
-            exact ⟨m2, by rw [he]; exact h2⟩
+            exact ⟨m2, by show φ q.1 (.recv c m) = .recv c m2; exact h2⟩
         · refine Or.inr (Or.inl ?_)
           rw [hm]
           exact recvOnly_of_ne_recv hφ (fun c1 m hc => by cases hc)
@@ -238,10 +238,10 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
           ⟨pc, n, cell, w, sc, ds, hm⟩ | ⟨pc, r, v, hh, hm⟩
         · refine Or.inl ?_
           rcases hφ q.1 q.2 with h1 | ⟨c1, m1, m2, he, h2, -, -, -⟩
-          · exact ⟨m, by rw [h1]; exact hm⟩
+          · exact ⟨m, by show φ q.1 q.2 = .recv c m; rw [h1]; exact hm⟩
           · rw [he] at hm
             cases hm
-            exact ⟨m2, by rw [he]; exact h2⟩
+            exact ⟨m2, by show φ q.1 (.recv c m) = .recv c m2; exact h2⟩
         · refine Or.inr (Or.inl ?_)
           rw [hm]
           exact recvOnly_of_ne_recv hφ (fun c1 m hc => by cases hc)
@@ -290,14 +290,14 @@ theorem execsB_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
     rcases hφ i (.recv c m) with h1 | ⟨c0, m0, m2, he, h2, -, -, hpay⟩
     · have he2 : (recvMap φ x).event i = some (.recv c m) := by
         show (x.event i).map (φ i) = some (.recv c m)
-        rw [hi0, h1]
+        rw [hi0, Option.map_some, h1]
       rw [he2] at hi
       cases hi
       exact hpay2
     · cases he
       have he2 : (recvMap φ x).event i = some (.recv c m2) := by
         show (x.event i).map (φ i) = some (.recv c m2)
-        rw [hi0, h2]
+        rw [hi0, Option.map_some, h2]
       rw [he2] at hi
       cases hi
       exact hpay
