@@ -278,6 +278,8 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       have hev2 := hrest2.1
       have hd2 := hrest2.2.1
       simp only [Ev.tick.injEq] at hev1 hev2
+      obtain ⟨-, hd_eq1⟩ := hev1
+      obtain ⟨-, hd_eq2⟩ := hev2
       rw [hev1, hd1, hev2, hd2, uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
     · obtain ⟨-, -, -, hph1⟩ := hf1d
       obtain ⟨-, -, -, hph2⟩ := hf2d
@@ -294,6 +296,8 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       have hev2 := hrest2.1
       have hd2 := hrest2.2.1
       simp only [Ev.tick.injEq] at hev1 hev2
+      obtain ⟨-, hd_eq1⟩ := hev1
+      obtain ⟨-, hd_eq2⟩ := hev2
       rw [hev1, hd1, hev2, hd2, uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
   · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
@@ -338,6 +342,7 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
       rw [hcell1, hw1, hcell2, hw3, hcell, hw2, hcell', hw2',
         uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
   · have hpickeq := hpick (progCtx_p0_touch cell w)
+  rw [pickB_recv_p0 hl'] at hpickeq
     simp only [pickB, Ev.ctx, p0_declAt.1, ↓reduceIte] at hpickeq
     cases hpickeq
   · have hpickeq := hpick (progCtx_p0_touch cell w)
