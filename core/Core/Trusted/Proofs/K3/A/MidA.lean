@@ -27,7 +27,9 @@ theorem writeBack_step_exists {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
   have hf' : hw'.faults = false := hf
   have hc' : hw'.cpuFaults = false := hc
   have hstepC := CStep.env (code := M0.code p0) (decl := M0.decl p0) (hw := hw')
-    (Or.inl (not_codeFinal_p0 hu)) (show hw'.crashes = true from hcr)
+    (Or.inl (not_codeFinal_p0 hu))
+    (show OutsideStep (M0.decl p0) hw' hw'.confined hw'.faults hw'.crashes u.ref
+      (.writeBack x) from hcr)
   refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, rfl, ?_⟩
   · have hun : CEv.untimed (.env (.writeBack x)) = .env (.writeBack x) := rfl
     have hro : readsOthers (M0.code p0) u (.env (.writeBack x)) = false := rfl
@@ -106,7 +108,7 @@ theorem impl_mid_recv_unit_erfuellbar :
     simp only [Ctl.init, p0_code_entry]
   obtain ⟨s1, hstep1, hpc1, hinv1, -⟩ := send_step_exists hf hc p0Inv_init hpc0
   obtain ⟨s2, hstep2, hs2eq, hinv2⟩ :=
-    recv_step_exists hf hc hinv1 (m := ⟨0, 0, 0⟩) rfl (by omega)
+    recv_step_exists hf hc hinv1 (m := ⟨0, 0, 0⟩) rfl (show (0 : Nat) < 2 ^ 64 by omega)
   have hpc2 : (s2.ctl 0).pc = 1 := by
     rw [hs2eq]
     exact hpc1
@@ -115,9 +117,9 @@ theorem impl_mid_recv_unit_erfuellbar :
     UnitPath.cons hstep1 (Or.inl ⟨impl_actor_send, impl_error_send⟩) (.nil s1)
   have hcontribRecv : (if (impl M0 p0 h).visible (some (recvLabel ⟨0, 0, 0⟩)) &&
       !((impl M0 p0 h).midCan s1 (some (recvLabel ⟨0, 0, 0⟩)) 0) then 1 else 0) = 0 := by
-    show (if (impl M0 p0 h).visible (some (.env (.recv 0 ⟨0, 0, 0⟩), false)) &&
-      !((impl M0 p0 h).midCan s1 (some (.env (.recv 0 ⟨0, 0, 0⟩), false)) 0) then 1 else 0) = 0
-    rw [impl_visible_recv, impl_mid_recv_pc1 hf hc hinv1 hpc1]
+    have hvis : (impl M0 p0 h).visible (some (recvLabel ⟨0, 0, 0⟩)) = true :=
+      impl_visible_recv
+    rw [hvis, impl_mid_recv_pc1 hf hc hinv1 hpc1]
     rfl
   have hup2 := UnitPath.append_step hup1 hstep2
     (show unitPred h 0 s1 (some (recvLabel ⟨0, 0, 0⟩)) from
@@ -168,8 +170,9 @@ theorem twoCtx_mid_erfuellbar :
           twoCtxImpl.actor s l = none ∧ (twoCtxImpl.error l = true ∨
             twoCtxImpl.probe l = some c ∨ twoCtxImpl.peek l = true ∨
             twoCtxImpl.midCan s l c = true)) (0 : Nat) [some (0 : Nat)] (1 : Nat) 0 :=
-      hcontrib ▸ UnitPath.cons ⟨rfl, rfl, rfl⟩
-        (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩) (.nil 1)
+      hcontrib ▸ UnitPath.cons (show twoCtxImpl.step (0 : Nat) (some (0 : Nat)) (1 : Nat) from
+          ⟨rfl, rfl, rfl⟩)
+        (Or.inr ⟨rfl, Or.inr (Or.inr (Or.inr hmid))⟩) (.nil (1 : Nat))
     exact ⟨List.cons_ne_nil _ _, ⟨0, hup, Nat.le_refl 0⟩, hdone c⟩
   exact ⟨hunit 0 (Or.inl rfl), hunit 1 (Or.inr rfl)⟩
 
