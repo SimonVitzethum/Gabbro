@@ -137,19 +137,24 @@ theorem act_form_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       ((u.ctl 0).pc = 1 ∧ r = none ∧ vv = false)) := by
   obtain ⟨-, hev, -⟩ := cstep_p0_class hf hc hu hs
   rw [he] at hev
-  rcases hev with ⟨-, -, -, h1, hpc⟩ | ⟨-, -, -, h1, hpc⟩ | ⟨-, h1, -, -⟩ | h1 |
-    ⟨-, h1⟩ | ⟨-, -, -, -, -, -, h1, -⟩ | ⟨-, -, h1⟩
-  · simp only [Option.some.injEq, CEv.act.injEq] at h1
+  rcases hev with hcase | hcase | hcase | hcase | hcase | hcase | hcase
+  · obtain ⟨_, _, _, h1, hpc⟩ := hcase
+    simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -⟩ := h1
     exact ⟨hc0, Or.inl ⟨hpc, hr, hvv⟩⟩
-  · simp only [Option.some.injEq, CEv.act.injEq] at h1
+  · obtain ⟨_, _, _, h1, hpc⟩ := hcase
+    simp only [Option.some.injEq, CEv.act.injEq] at h1
     obtain ⟨hc0, hr, hvv, -, -, -⟩ := h1
     exact ⟨hc0, Or.inr ⟨hpc, hr, hvv⟩⟩
-  · cases h1
-  · cases h1
-  · cases h1
-  · cases h1
-  · cases h1
+  · obtain ⟨_, h1, -, -⟩ := hcase
+    cases h1
+  · cases hcase
+  · obtain ⟨_, h1⟩ := hcase
+    cases h1
+  · obtain ⟨_, _, _, _, _, _, h1, -⟩ := hcase
+    cases h1
+  · obtain ⟨_, _, h1⟩ := hcase
+    cases h1
 
 /-- The jump back: an acting step of context `0` at address `1` (control only) lands at
     address `0`. -/
@@ -162,8 +167,6 @@ theorem act_jump_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
   · cases hr
   · cases hs with
     | act hfin hout hstarted hended hinstr hexec =>
-      have hc0 := p0_ctx_eq_zero hu hstarted
-      subst hc0
       obtain (⟨-, hcontra⟩ | ⟨-, rfl⟩) := p0_code_instr_cases _ _ hinstr
       · cases hexec
       · cases hexec
