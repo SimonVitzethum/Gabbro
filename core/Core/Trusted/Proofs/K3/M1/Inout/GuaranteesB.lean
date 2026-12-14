@@ -177,6 +177,8 @@ theorem k3m1_inoutFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩
       · cases heq
       · cases heq
+      · cases heq
+        show (0 : Nat) &&& 0 = 0
         rfl
       all_goals cases heq
     · intro d b hb
@@ -213,15 +215,18 @@ theorem k3m1_inoutFam_bGuarantees {M : CodeModel} {txt : String} {base : Nat}
     cases hts
   · intro i e hi
     rcases hform i e hi with heq | ⟨v, heq, -⟩ | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
-      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;>
-      first
-        | (rw [heq]
-           show ∀ r, (M.decl txt).reach 0 = some r → 0 ∈ r.1
-           intro r hr
-           rw [hreach 0] at hr
-           cases hr)
-        | (rw [heq]
-           exact True.intro)
+      ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩
+    · rw [heq]
+      intro r hr
+      rw [hreach 0] at hr
+      cases hr
+    · rw [heq]
+      intro r hr
+      rw [hreach 0] at hr
+      cases hr
+    all_goals
+      rw [heq]
+      exact True.intro
   · exact askOnceB_inout F hrows hx
   · refine ⟨fun i c d hi => (hno_spawn i c 0 d hi).elim,
       fun i j c1 c2 c' d1 d2 hi => (hno_spawn i c1 c' d1 hi).elim,
