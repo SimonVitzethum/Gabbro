@@ -162,117 +162,12 @@ theorem ref232_26 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     exact ⟨0, List.mem_range.mpr (by omega), by
       rw [Nat.zero_add, hbyte]
       exact List.mem_singleton_self _⟩
-  have hmem : (0, 0) ∈ (match [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-        (s1, .exec 0 0)][1]? with
-      | some (s, SEv.call k n args r ps) =>
-        (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0)]
-          (M.simage (rText [.faults 1 none])) 1).argsAns k ++
-          (match (s.threads k).bind (fun t => (M.simage (rText [.faults 1 none])).ann t.rip) with
-           | some o => o.effectRegs.flatMap
-               ((S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-                 (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).ans k)
-           | none => []) ++
-          (match s.threads k, (M.simage (rText [.faults 1 none])).io.reads n args with
-           | some t, some (a, len) => (S.STrace.taint [(S.SState.start S.genericOs,
-                 S.SEv.fault 0 1), (s1, .exec 0 0)]
-               (M.simage (rText [.faults 1 none])) 1).rangeAns t k a len
-           | _, _ => [])
-      | some (_, SEv.exec _ rip) =>
-        (match (M.simage (rText [.faults 1 none])).code rip with
-          | some (.store o r) => (S.STrace.taint [(S.SState.start S.genericOs,
-                S.SEv.fault 0 1), (s1, .exec 0 0)]
-              (M.simage (rText [.faults 1 none])) 1).ans k r ++
-            (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-              (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).ans k o.base ++
-            (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-              (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).pcAns k
-          | some (.load _ o) => (S.STrace.taint [(S.SState.start S.genericOs,
-                S.SEv.fault 0 1), (s1, .exec 0 0)]
-              (M.simage (rText [.faults 1 none])) 1).ans k o.base ++
-            (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-              (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).pcAns k ++
-            (match ([(S.SState.start S.genericOs, S.SEv.fault 0 1),
-                (s1, .exec 0 0)][1]?).bind (fun p => p.1.threads k) with
-             | some t => (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-                   (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).wordAns t k
-                 (t.addr o)
-             | none => [])
-          | some (.xchg o r) => (S.STrace.taint [(S.SState.start S.genericOs,
-                S.SEv.fault 0 1), (s1, .exec 0 0)]
-              (M.simage (rText [.faults 1 none])) 1).ans k r ++
-            (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-              (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).ans k o.base ++
-            (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-              (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).pcAns k ++
-            (match ([(S.SState.start S.genericOs, S.SEv.fault 0 1),
-                (s1, .exec 0 0)][1]?).bind (fun p => p.1.threads k) with
-             | some t => (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-                   (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).wordAns t k
-                 (t.addr o)
-             | none => [])
-          | some (.cmpxchg o r) =>
-            (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-              (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).ans k r ++
-            (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-              (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).ans k .rax ++
-            (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-              (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).ans k o.base ++
-            (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-              (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).pcAns k ++
-            (match ([(S.SState.start S.genericOs, S.SEv.fault 0 1),
-                (s1, .exec 0 0)][1]?).bind (fun p => p.1.threads k) with
-             | some t => (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-                   (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).wordAns t k
-                 (t.addr o)
-             | none => [])
-          | some (.mac _ kk a) => (S.STrace.taint [(S.SState.start S.genericOs,
-                S.SEv.fault 0 1), (s1, .exec 0 0)]
-              (M.simage (rText [.faults 1 none])) 1).ans k a ++
-            (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-              (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).ans k kk ++
-            (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-              (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).pcAns k
-          | _ => []) ++
-        (match (M.simage (rText [.faults 1 none])).ann rip with
-          | some o => o.effectRegs.flatMap ((S.STrace.taint [(S.SState.start
-                S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0)]
-              (M.simage (rText [.faults 1 none])) 1).ans k) ++
-            (if o.effectRegs = [] then
-              (match o with
-               | .acquire .. | .release _ | .switchDomain _ | .join _ =>
-                 (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-                   (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).pcAns k
-               | _ => [])
-             else (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-               (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).pcAns k)
-          | none => [])
-      | some (s, SEv.flush k _) =>
-        (match (s.threads k).bind (fun t => (M.simage (rText [.faults 1 none])).code t.rip) with
-         | some (.clflush o) => (S.STrace.taint [(S.SState.start S.genericOs,
-               S.SEv.fault 0 1), (s1, .exec 0 0)]
-             (M.simage (rText [.faults 1 none])) 1).ans k o.base ++
-           (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-             (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).pcAns k
-         | _ => [])
-      | some (s, SEv.trap k) =>
-        (match (s.threads k).bind (fun t => (M.simage (rText [.faults 1 none])).code t.rip) with
-         | some (.div r) => (S.STrace.taint [(S.SState.start S.genericOs,
-               S.SEv.fault 0 1), (s1, .exec 0 0)]
-             (M.simage (rText [.faults 1 none])) 1).ans k r ++
-           (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-             (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).ans k .rax ++
-           (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-             (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).ans k .rdx ++
-           (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1),
-             (s1, .exec 0 0)] (M.simage (rText [.faults 1 none])) 1).pcAns k
-         | _ => [])
-      | _ => []) := by
+  have hcon := hget 1 0 hthread1 0 0 (by
     simp only [htr1, hcode0, hann0, ht1, Option.bind_some, List.mem_append]
     right
     right
     left
-    exact hword
-  have hcon := hget 1 0 hthread1 0 0 hmem
+    exact hword)
   rw [htaken] at hcon
   cases hcon
 
