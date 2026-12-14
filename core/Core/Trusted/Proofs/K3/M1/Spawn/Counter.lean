@@ -9,7 +9,7 @@ namespace Gabbro.Core.Goal.M1
 
 open Gabbro.Core.Ref
 
-"/-!
+/-!
   The opening run of `p_preempt` (assignment K3-W6): `const 2; send; spawn 2; preempt 2;
   const 0; send` fires from the initial state. The `const 0` after the preempt overwrites
   the register the preempt execution labels with the phantom label `1 <<< 64`
