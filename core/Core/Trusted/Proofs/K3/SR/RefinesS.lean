@@ -64,22 +64,24 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
           ⟨party, a, vv, rfl⟩ | ⟨party, a, rfl⟩
         · obtain ⟨t', ht', hripsucc⟩ := mov_succ_ripS hS hcode
           have hv : (implS (M0.simage p0) os hw).visible
-              (some (.exec 0 r, S.touchedWords (M0.simage p0) os s (.exec 0 r))) = false :=
+              (some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))) = false :=
             visibleB_exec_movS hcode
           have hup0 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
               (unitPredS (M0.simage p0) os hw 0) s
-              [some (.exec 0 r, S.touchedWords (M0.simage p0) os s (.exec 0 r))] u 0 := by
+              ([some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))]
+                  : List (Option (labS os hw))) u 0 := by
             have hc : (if (implS (M0.simage p0) os hw).visible
-                (some (.exec 0 r, S.touchedWords (M0.simage p0) os s (.exec 0 r))) &&
+                (some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))) &&
                 !(implS (M0.simage p0) os hw).midCan s
-                  (some (.exec 0 r, S.touchedWords (M0.simage p0) os s (.exec 0 r))) 0
+                  (some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))) 0
                 then 1 else 0) = 0 := by
               rw [hv]
               rfl
             exact hc ▸ IdealRun.UnitPath.cons ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (.nil u)
           by_cases hr5 : r = 5
           · have hunit : IdealRun.IsUnit (implS (M0.simage p0) os hw) 0 s
-                [some (.exec 0 r, S.touchedWords (M0.simage p0) os s (.exec 0 r))] u :=
+                ([some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))]
+                    : List (Option (labS os hw))) u :=
               ⟨List.cons_ne_nil _ _, ⟨0, hup0, Nat.zero_le 1⟩,
                 doneS_rip6 hos hhw hu ht' (by omega)⟩
             obtain ⟨obs', hrun', hobs', hinv'⟩ := ihmain ms hlenlt hu hout_tail hpathrest
@@ -94,15 +96,16 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
             exact ⟨obs', hrun', hobs', hinv'⟩
         · obtain ⟨t', ht', hripsucc⟩ := jmp_succ_ripS hS hcode
           have hv : (implS (M0.simage p0) os hw).visible
-              (some (.exec 0 7, S.touchedWords (M0.simage p0) os s (.exec 0 7))) = false :=
+              (some (SEv.exec 0 7, S.touchedWords (M0.simage p0) os s (SEv.exec 0 7))) = false :=
             visibleB_exec_jmpS hcode
           have hup0 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
               (unitPredS (M0.simage p0) os hw 0) s
-              [some (.exec 0 7, S.touchedWords (M0.simage p0) os s (.exec 0 7))] u 0 := by
+              ([some (SEv.exec 0 7, S.touchedWords (M0.simage p0) os s (SEv.exec 0 7))]
+                  : List (Option (labS os hw))) u 0 := by
             have hc : (if (implS (M0.simage p0) os hw).visible
-                (some (.exec 0 7, S.touchedWords (M0.simage p0) os s (.exec 0 7))) &&
+                (some (SEv.exec 0 7, S.touchedWords (M0.simage p0) os s (SEv.exec 0 7))) &&
                 !(implS (M0.simage p0) os hw).midCan s
-                  (some (.exec 0 7, S.touchedWords (M0.simage p0) os s (.exec 0 7))) 0
+                  (some (SEv.exec 0 7, S.touchedWords (M0.simage p0) os s (SEv.exec 0 7))) 0
                 then 1 else 0) = 0 := by
               rw [hv]
               rfl
@@ -115,8 +118,8 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         · obtain ⟨t', ht', hripsucc⟩ := call_succ_ripS hs hS
           have hup0 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
               (unitPredS (M0.simage p0) os hw 0) s
-              [some (.call 0 ncall args rr ps,
-                S.touchedWords (M0.simage p0) os s (.call 0 ncall args rr ps))] u 1 :=
+              ([some (SEv.call 0 ncall args rr ps,
+                S.touchedWords (M0.simage p0) os s (SEv.call 0 ncall args rr ps))] : List (Option (labS os hw))) u 1 :=
             IdealRun.UnitPath.cons ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (.nil u)
           obtain ⟨obs', hrun', hobs', hinv'⟩ := s_seg_auxS hos hhw ihmain ms hup0
             (le_refl 1) (by simp only [List.length_cons, List.length_nil]; omega)
