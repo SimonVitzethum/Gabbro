@@ -262,7 +262,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
         (i := τ) (t := t) key (some nr) purpose algo (some ((l.cap nr).loc, s.word (l.cap nr).loc))
         (authIdxB (Execution.ofList evs domB dR) s c l pre algo)
         (visibleUpdate s.durRegion pre (l.cap nr).loc) (authIdx_take_transient hrel E hτ hctx₀ hhw₀ algo)
-        ⟨by rw [← hrel.cap nr], readsAt_of E _⟩
+        ⟨congrArg Handle.base (hrel.cap nr), readsAt_of E _⟩
       rw [← hrel.cap key] at hE
       exact hE
   | mac r key data purpose =>
