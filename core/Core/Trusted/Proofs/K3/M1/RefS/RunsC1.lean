@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF2
 public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF3
 
 @[expose] public section
@@ -17,7 +18,8 @@ open Gabbro.Core.S
 -/
 
 theorem read64_zero (a : Nat) : S.read64 (fun _ => 0) a = 0 := by
-  simp only [S.read64, Nat.zero_mod, zero_mul, List.map_const, List.sum_replicate, mul_zero]
+  simp only [S.read64, Nat.zero_mod, zero_mul, List.map_const]
+  rfl
 
 /-- NV:232 index `18` (`CrashConsistent`): the recovery atom demands word `0` be `1`. -/
 theorem ref232_18 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)

@@ -135,16 +135,17 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     exact hcode5)
     (by
       rw [hrax5]
+      simp only [S.genericOs, show ¬ ((1 : Nat) = 8) by omega, ↓reduceIte]
       exact fun h => by cases h)
     (fun h => by cases h)
     (fun n hn => by
       have hb : t5.buf = [] := rfl
       rw [hb]
-      simp only [List.append_nil, List.length_nil]
+      show (0 : Nat) ≤ n + 1
       omega)
     (fun h => by cases h)
     pow64_pair.1
-    (fun p hp => absurd hp (List.not_mem_nil p))
+    (fun p hp => absurd hp List.not_mem_nil)
     (by
       rw [hrax5]
       exact generic_answer_output_zero (args := t5.args) rfl rfl rfl)
