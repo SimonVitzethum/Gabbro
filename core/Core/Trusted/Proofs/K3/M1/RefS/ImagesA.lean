@@ -346,48 +346,4 @@ theorem ref235_12 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hne := hget.1 1 0 hfaultsImg _ hruns hfaultsIn 0
   exact hne (op_exec htr0 ht0 hann0)
 
-/-- NV:235 index `10` (`RefinesIdealS`): the `midCan` clause of `Lawful`
-requires a mid step to have no actor, but a drain of thread `0` inside its
-open unit (the jump at `0`) has actor `0`. -/
-theorem ref235_10 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
-    (hacc : M.accepts (rText []) = false)
-    (hforms : M.srules.forms (rText []) = [rText []])
-    (hT : M.srules.template (rText []) =
-      [(S.SInstr.jmp 0, none)]) :
-    ∃ os hw, ¬ M.accepts (rText []) ∧ WellFormedText (rText []) ∧
-      M.hwOkS (rText []) hw ∧ S.OsOk (M.scontract (rText [])) os ∧
-      ¬ (sImageList (M.simage (rText [])) os hw).getD 10 True := by
-  obtain ⟨hw, hhw, -, -, -, -, -⟩ := hw_nil hE hforms hT
-    (by simp only [List.length_cons, List.length_nil]; omega)
-  have hcode0 : (M.simage (rText [])).code 0 = some (.jmp 0) := by
-    rw [(image_code_of hforms hT 0).1]
-    simp only [List.getElem?_cons_zero, Option.map_some]
-  set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
-  have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
-  have hstep := step_jmp (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
-    thread_start_facts.2.2.1 hcode0 (fun n hn => by
-      have hb : ({ t0 with rip := 0 } : S.Thread).buf = [] := rfl
-      rw [hb]
-      simp only [List.length_nil]
-      omega)
-  have hopen : S.openUnitS (M.simage (rText [])) S.genericOs hw
-      (S.SState.start S.genericOs) 0 := by
-    refine ⟨0, _, hstep, ?_⟩
-    simp only [S.SEv.visibleB, hcode0]
-  have hmid : S.midSCan (M.simage (rText [])) S.genericOs hw (S.SState.start S.genericOs)
-      (some (S.SEv.drain 0 ⟨0, []⟩, [])) 0 = true := by
-    simp only [S.midSCan, decide_eq_true_eq]
-    exact ⟨True.intro, hopen⟩
-  have hactor : (S.implS (M.simage (rText [])) S.genericOs hw).actor
-      (S.SState.start S.genericOs) (some (S.SEv.drain 0 ⟨0, []⟩, [])) = some 0 := by
-    simp only [S.implS, Option.bind_some, S.SEv.thread]
-  refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, wellFormed_rText_nil,
-    hhw, osOk_nil, ?_⟩
-  intro hget
-  change S.RefinesIdealS (M.simage (rText [])) S.genericOs hw at hget
-  obtain ⟨-, -, -, -, -, -, -, hlaw⟩ := hget.1
-  have hnone := hlaw (S.SState.start S.genericOs) (some (S.SEv.drain 0 ⟨0, []⟩, [])) 0 hmid
-  rw [hactor] at hnone
-  cases hnone
-
 end Gabbro.Core.Goal.M1.RefS
