@@ -36,17 +36,21 @@ def courseSeg (evs : List (Nat × Ev)) (n : Nat) : List Ev :=
 
 /-- A crash is recognized by its constructor index. -/
 theorem ctorIdx_eq_crash {e : Ev} : e.ctorIdx = Ev.crash.ctorIdx ↔ e = .crash := by
-  cases e <;> simp only [Ev.ctorIdx] <;> constructor
-  · intro h
-    cases h
-  · intro h
-    cases h
+  cases e with
+  | crash =>
+    constructor <;> intro _
+    · rfl
+    · rfl
+  | _ =>
+    simp only [Ev.ctorIdx]
+    constructor <;> intro h <;> exact absurd h (by omega)
 
 /-- A non-crash head does not change crash counts. -/
 theorem crashCountBefore_cons_notcrash {a : Nat × Ev} {rest : List (Nat × Ev)}
     (ha : a.2.ctorIdx ≠ Ev.crash.ctorIdx) (i : Nat) :
     crashCountBefore (a :: rest) i = crashCountBefore rest i := by
-  simp only [crashCountBefore, List.filter_cons, ha, false_and, ↓reduceIte]
+  simp only [crashCountBefore, List.filter_cons]
+  rw [if_neg (fun h => ha h.1)]
 
 /-- The segment pairs of a cons with a non-crash head. -/
 theorem segPairs_cons_notcrash {a : Nat × Ev} {rest : List (Nat × Ev)} {n : Nat}
