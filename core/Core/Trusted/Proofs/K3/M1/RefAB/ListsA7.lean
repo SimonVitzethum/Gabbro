@@ -59,12 +59,12 @@ theorem r11_decls : DeclsWellFormed r11 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.budget.injEq] <;>
-      first | omega | exact Iff.rfl | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
+      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
         exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512,
           by have h512 := pow64_ge_512; omega⟩ |
-        exact True.intro)
+        (have h512 := pow64_ge_512; omega))
 
 theorem r11_wellFormed : WellFormedText r11 := by
   refine wellFormedText_printTextOf r11_declPrintable r11_textOk r11_ne r11_decls ?_ ?_
@@ -307,18 +307,5 @@ theorem k3m1_nv228_j11 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ((M.start r11).after (List.take 0 (emitted CEv.emit _))).archElapsed 0 ≤ 1 := h0
   rw [hstate, harch] at h0'
   exact absurd h0' (show ¬ ((3 : Nat) - 0 ≤ 1) from by omega)
-
-theorem probeD3 (c : Domain) (h : c = 0) : c < 2 ^ 64 := by
-  unfold Gabbro.Core.Ref.Domain
-  omega
-
-theorem probeD4 : (0 : Domain) < 2 ^ 64 ∧ (1 : Domain) < 2 ^ 64 :=
-  ⟨lt_of_lt_of_le (show (0 : Nat) < 512 by omega) pow64_ge_512,
-    lt_of_lt_of_le (show (1 : Nat) < 512 by omega) pow64_ge_512⟩
-
-theorem probeD5 (c : Domain) (h : c = 0) : c < 2 ^ 64 ∧ (1 : Nat) < 2 ^ 64 := by
-  unfold Gabbro.Core.Ref.Domain
-  refine ⟨?_, by omega⟩
-  omega
 
 end Gabbro.Core.Goal.M1.RefAB

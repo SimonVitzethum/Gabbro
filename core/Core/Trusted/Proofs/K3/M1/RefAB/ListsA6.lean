@@ -84,7 +84,7 @@ theorem r13_decls : DeclsWellFormed r13 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.durable.injEq, DeclLine.recover.injEq] <;>
-      first | omega | exact Iff.rfl | exact (by omega : (0 : Nat) < 2 ^ 64 ∧ 7 < 2 ^ 64) |
+      first | omega | exact Iff.rfl | (simp only [domain_eq_nat]; omega) | exact (by omega : (0 : Nat) < 2 ^ 64 ∧ 7 < 2 ^ 64) |
       exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
           lt_of_lt_of_le (by omega) pow64_ge_512⟩ |
         exact ⟨lt_of_lt_of_le (by omega) pow64_ge_512,
