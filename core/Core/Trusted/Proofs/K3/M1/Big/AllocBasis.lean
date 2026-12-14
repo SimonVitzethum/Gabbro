@@ -3,6 +3,8 @@ module
 public import Core.Trusted.Proofs.K3.M1.Big
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Range
+import Mathlib.Algebra.Divisibility.Basic
+import Mathlib.Tactic.Ring
 
 @[expose] public section
 
