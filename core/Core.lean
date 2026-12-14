@@ -325,5 +325,6 @@ public import Core.Trusted.Proofs.K3.RefinesASteps
 public import Core.Trusted.Proofs.K3.RefinesASegments
 public import Core.Trusted.Proofs.K3.RefinesACounter
 public import Core.Trusted.Proofs.K3.A.StepsA
+public import Core.Trusted.Proofs.K3.A.ProgressA
 
 #check_core
