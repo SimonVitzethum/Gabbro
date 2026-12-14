@@ -220,9 +220,17 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
     · simp only [endsFuel_pc3 hpc] at hfuel
       omega
     · simp only [endsFuel_pc4 hpc] at hfuel
-      omega
+      by_cases h0 : ((u.ctl 0).msg 1).elim 0 Msg.payload = 0
+      · rw [if_pos h0] at hfuel
+        omega
+      · rw [if_neg h0] at hfuel
+        omega
     · simp only [endsFuel_pc5 hpc] at hfuel
-      omega
+      by_cases h0 : (u.ctl 0).reg 2 = 0
+      · rw [if_pos h0] at hfuel
+        omega
+      · rw [if_neg h0] at hfuel
+        omega
     · -- stop
       have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some .stop := by
         rw [hpc, ends_instr_elab]
@@ -329,7 +337,9 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 4
           rw [hpcA, hpc]
         simp only [endsFuel_pc4 hpc1, endsFuel_pc3 hpc]
-        omega
+        by_cases h0 : ((u1.ctl 0).msg 1).elim 0 Msg.payload = 0
+        · rw [if_pos h0]
+        · rw [if_neg h0]
       · -- message payload `4 → 5`
         have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.msgPayload 2 1) := by
           rw [hpc, ends_instr_elab]
@@ -347,21 +357,21 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
             have h4 := hclass.2.1 r' vv' d' cell' w' rd' hev
             rcases h4.2.2.2 with h | h | h
             · exact h
-            · exact absurd (hpc.trans h.symm) (by omega)
-            · exact absurd (hpc.trans h.symm) (by omega)
-          rcases hinv.2.2.2.2.2 with ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
+            · exact absurd (hpc.symm.trans h) (by omega)
+            · exact absurd (hpc.symm.trans h) (by omega)
+          rcases hclass.1.2.2.2.2.2 with ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
             ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, hreg2E, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
             ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
             ⟨hpcE, -, -, -, -⟩
-          · exact absurd (hpcE.trans hpc1.symm) (by omega)
-          · exact absurd (hpcE.trans hpc1.symm) (by omega)
-          · exact absurd (hpcE.trans hpc1.symm) (by omega)
+          · exact absurd (hpcE.symm.trans hpc1) (by omega)
+          · exact absurd (hpcE.symm.trans hpc1) (by omega)
+          · exact absurd (hpcE.symm.trans hpc1) (by omega)
           · exact hreg2E.trans (congrArg (fun x => x.elim 0 Msg.payload) hmsg1eq)
-          · exact absurd (hpcE.trans hpc1.symm) (by omega)
-          · exact absurd (hpcE.trans hpc1.symm) (by omega)
-          · exact absurd (hpcE.trans hpc1.symm) (by omega)
-          · exact absurd (hpcE.trans hpc1.symm) (by omega)
-          · exact absurd (hpcE.trans hpc1.symm) (by omega)
+          · exact absurd (hpcE.symm.trans hpc1) (by omega)
+          · exact absurd (hpcE.symm.trans hpc1) (by omega)
+          · exact absurd (hpcE.symm.trans hpc1) (by omega)
+          · exact absurd (hpcE.symm.trans hpc1) (by omega)
+          · exact absurd (hpcE.symm.trans hpc1) (by omega)
         simp only [endsFuel_pc5 hpc1, endsFuel_pc4 hpc, hreg1]
         by_cases h0 : ((u.ctl 0).msg 1).elim 0 Msg.payload = 0
         · rw [if_pos h0, if_pos h0]
@@ -431,33 +441,33 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
           ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hend8, -⟩
         · rw [hpc, ends_instr_elab]
-          simp only [↓reduceIte, Option.some_ne_none]
+          simp only [↓reduceIte, Option.some_ne_none, not_false_eq_true]
         · rw [hpc, ends_instr_elab]
-          simp only [show ¬((3 : Nat) = 2) by omega, ↓reduceIte, Option.some_ne_none]
+          simp only [show ¬((3 : Nat) = 2) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega,
-            ↓reduceIte, Option.some_ne_none]
+            ↓reduceIte, Option.some_ne_none, not_false_eq_true]
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
-            show ¬((5 : Nat) = 4) by omega, ↓reduceIte, Option.some_ne_none]
+            show ¬((5 : Nat) = 4) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
             show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega, ↓reduceIte,
-            Option.some_ne_none]
+            Option.some_ne_none, not_false_eq_true]
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
             show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
-            show ¬((7 : Nat) = 6) by omega, ↓reduceIte, Option.some_ne_none]
+            show ¬((7 : Nat) = 6) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((8 : Nat) = 2) by omega, show ¬((8 : Nat) = 3) by omega,
             show ¬((8 : Nat) = 4) by omega, show ¬((8 : Nat) = 5) by omega,
             show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega, ↓reduceIte,
-            Option.some_ne_none]
+            Option.some_ne_none, not_false_eq_true]
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega,
             show ¬((9 : Nat) = 4) by omega, show ¬((9 : Nat) = 5) by omega,
             show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
-            show ¬((9 : Nat) = 8) by omega, ↓reduceIte, Option.some_ne_none]
+            show ¬((9 : Nat) = 8) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
         · rw [hend8] at hend
           cases hend
       obtain ⟨i, hi2⟩ := Option.ne_none_iff_exists'.mp hi
