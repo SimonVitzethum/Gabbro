@@ -45,8 +45,8 @@ theorem memRefInv_allocStep {s : State} (hs : MemRefInv s) {b d : Nat}
     by_cases h1b : l₁ = b
     · subst h1b
       rw [updAtSelf] at h1c
-      by_cases h2b : l₂ = b
-      · exact h2b
+      by_cases h2b : l₂ = l₁
+      · exact h2b.symm
       · rw [updAtOther _ _ h2b] at h2c
         rw [hfreed l₂ c₂ h2c] at hc2
         cases hc2
@@ -90,11 +90,13 @@ theorem memRefInv_allocStep {s : State} (hs : MemRefInv s) {b d : Nat}
     · exact hb
     · exact h19 l hl
   · intro p hp
-    change p ∈ (List.range 512).map (fun k => (0, b + k, s.word (b + k), false)) ++
-      s.bypass at hp
-    simp only [List.mem_append, List.mem_map] at hp
+    change p ∈ (if s.keeps 0 b 512 0 .data false then s.bypass
+      else (List.range 512).map (fun k => (0, b + k, s.word (b + k), false)) ++
+        s.bypass) at hp
+    rw [hkeep] at hp
+    simp only [Bool.false_eq_true, ↓reduceIte, List.mem_append, List.mem_map] at hp
     rcases hp with ⟨k, -, rfl⟩ | hp
-    · exact ⟨rfl, by rcases h8 (b + k) with h | h <;> omega⟩
+    · exact ⟨rfl, by show s.word (b + k) ≤ 7; rcases h8 (b + k) with h | h <;> omega⟩
     · exact h20 p hp
   · intro l g
     show (if l = b ∧ g = (s.cells b).elim 0 (fun cell => cell.gen + 1) then 0
@@ -108,14 +110,14 @@ theorem memRefInv_allocStep {s : State} (hs : MemRefInv s) {b d : Nat}
 theorem memRefInv_storeStep {s : State} (hs : MemRefInv s) {b g d L : Nat}
     (hb : b < 2 ^ 64) (hL : L = 0) :
     MemRefInv (Step.apply s (.access 0 ⟨b, g, true⟩
-      ⟨0, .write, b, .sc, 7, none, 0, 1, L⟩ none d)) := by
+      ⟨0, .write, b, .sc, 7, none, 1, 0, L⟩ none d)) := by
   subst hL
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, ?_, h9, ?_, ?_, ?_, h13, h14, h15, h16, h17,
     h18, h19, ?_, ?_, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩
   · intro l
-    show (if (⟨0, AccessKind.write, b, Order.sc, 7, none, 0, 1, 0⟩ : Event).kind.writes
+    show (if (⟨0, AccessKind.write, b, Order.sc, 7, none, 1, 0, 0⟩ : Event).kind.writes
       then upd s.word b 7 else s.word) l = 0 ∨ (if (⟨0, AccessKind.write, b, Order.sc,
         7, none, 0, 1, 0⟩ : Event).kind.writes then upd s.word b 7 else s.word) l = 7
     simp only [AccessKind.writes, ↓reduceIte]
@@ -137,35 +139,35 @@ theorem memRefInv_storeStep {s : State} (hs : MemRefInv s) {b g d L : Nat}
     rcases hp with rfl | hp
     · rfl
     · exact h11 p hp
-  · show (if (⟨0, AccessKind.write, b, Order.sc, 7, none, 0, 1, 0⟩ : Event).kind.writes &&
-      decide (0 < (⟨0, AccessKind.write, b, Order.sc, 7, none, 0, 1, 0⟩ :
+  · show (if (⟨0, AccessKind.write, b, Order.sc, 7, none, 1, 0, 0⟩ : Event).kind.writes &&
+      decide (0 < (⟨0, AccessKind.write, b, Order.sc, 7, none, 1, 0, 0⟩ :
         Event).label) then (s.dom 0, b, b, g) :: s.secretWrites else s.secretWrites) = []
     exact h12
   · intro p hp
     change p ∈ (0, b, s.word b, false) :: s.bypass at hp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
-    · exact ⟨rfl, by rcases h8 b with h | h <;> omega⟩
+    · exact ⟨rfl, by show s.word b ≤ 7; rcases h8 b with h | h <;> omega⟩
     · exact h20 p hp
   · intro ev hev
-    change ev ∈ s.events ++ [⟨0, AccessKind.write, b, Order.sc, 7, none, 0, 1, 0⟩] at hev
+    change ev ∈ s.events ++ [⟨0, AccessKind.write, b, Order.sc, 7, none, 1, 0, 0⟩] at hev
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hev
     rcases hev with hev | rfl
     · exact h21 ev hev
-    · exact ⟨rfl, rfl, rfl, rfl, by omega, hb⟩
+    · exact ⟨rfl, rfl, rfl, rfl, le_refl 7, hb⟩
 
 /-- The load step of `p_mem` keeps the reference invariant. -/
 theorem memRefInv_loadStep {s : State} (hs : MemRefInv s) {b g d v L : Nat} {rf : Option Nat}
     (hb : b < 2 ^ 64) (hv : v ≤ 7) (hL : L = 0) :
     MemRefInv (Step.apply s (.access 0 ⟨b, g, true⟩
-      ⟨0, .read, b, .sc, v, rf, 0, 1, L⟩ none d)) := by
+      ⟨0, .read, b, .sc, v, rf, 1, 0, L⟩ none d)) := by
   subst hL
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩ := hs
   refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17,
     h18, h19, h20, ?_, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32⟩
   intro ev hev
-  change ev ∈ s.events ++ [⟨0, AccessKind.read, b, Order.sc, v, rf, 0, 1, 0⟩] at hev
+  change ev ∈ s.events ++ [⟨0, AccessKind.read, b, Order.sc, v, rf, 1, 0, 0⟩] at hev
   simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hev
   rcases hev with hev | rfl
   · exact h21 ev hev
