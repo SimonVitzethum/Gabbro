@@ -423,7 +423,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         show (v6.ref.dom 0, 7, 0, 0) :: v6.ref.secretWrites = [(0, 7, 0, 0)]
         rw [hdom6, hsw6]
       have hstate16 : (M.start r5).after (List.take 16 (emitted CEv.emit
-          (r5Evs _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          (r5Evs _ _ _ false _ _ _ false _ _ _ false _ _ _ false _ _ _ false d5
             (h.timingCell (v6.ref.dom 0))
             (h.touch (v6.uarch (h.timingCell (v6.ref.dom 0)))
               (.store 1 2 2 .sc 0 1 none)
