@@ -67,7 +67,7 @@ theorem ref232_14 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rw [op_exec htr0 ht0 hann0]
     simp only [S.SOp.read, hreg0, Option.map_none]
   obtain ⟨halloc, -, -, -, -⟩ := hcrypto 0 0 none 0 hop0
-  obtain ⟨c, size, label, ly, hopc⟩ := halloc
+  obtain ⟨c, size, label, ly, hopc, -⟩ := halloc
   have hopall : ∀ c, S.STrace.op [(S.SState.start S.genericOs, .exec 0 0)]
       (M.simage (rText [])) c ≠ some (.alloc 0 size label 1 0 ly) := by
     intro c hc
@@ -183,7 +183,7 @@ theorem ref232_27 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   set t0 : S.Thread := S.Thread.start S.genericOs.startRegs S.genericOs.startFlags with ht0def
   have ht0 : (S.SState.start S.genericOs).threads 0 = some t0 := rfl
   have hreg0 : ∀ q, t0.reg q = 0 := fun q => start_reg q
-  have hword1 : S.word 1 = 1 := Nat.mod_eq_of_lt (by omega)
+  have hword1 : S.word 1 = 1 := Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)
   have haddr : t0.addr ⟨.rbx, 1⟩ = 1 := by
     simp only [S.Thread.addr, hreg0, Nat.zero_add, hword1]
   have hstep := step_load (os := S.genericOs) (hw := hw) ht0 thread_start_facts.2.1
