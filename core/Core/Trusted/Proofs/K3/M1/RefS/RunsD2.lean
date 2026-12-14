@@ -65,7 +65,7 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.faults 1 none]) = [7, 7] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaults, show ¬ ((some (1, none) : Option (Nat × Option Nat)) = none) by decide, ↓reduceIte, List.nil_append, List.cons_append]
+    simp only [CodeModel.decl, hfaults, show ¬ ((some (1, none) : Option (Nat × Option Nat)) = none) by intro h; cases h, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, hfaultT, -, -, -, -, -, -, -, -, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := true) hrows
       (fun i hi => by
@@ -213,9 +213,9 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       t6.reg .r10 = 0 ∧ t6.reg .r9 = 0 := by
     refine ⟨rfl, rfl, ?_, rfl, rfl, rfl⟩
     simp only [ht6def, ht5def, ht4def, ht3def, ht2def, S.Thread.next, set_reg, ↓reduceIte, hread,
-      show ¬ ((GReg.rdx : S.GReg) = GReg.r8) by decide,
-      show ¬ ((GReg.rdx : S.GReg) = GReg.rsi) by decide,
-      show ¬ ((GReg.rdx : S.GReg) = GReg.rdi) by decide,
+      show ¬ ((GReg.rdx : S.GReg) = GReg.r8) by intro h; cases h,
+      show ¬ ((GReg.rdx : S.GReg) = GReg.rsi) by intro h; cases h,
+      show ¬ ((GReg.rdx : S.GReg) = GReg.rdi) by intro h; cases h,
       show S.word 1 = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega),
       show S.word (S.word 1) = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)]
   have hstep6 := step_movRI (os := S.genericOs) (hw := hw) ht6 ht6facts.2.1 ht6facts.2.2.1 (by
@@ -238,12 +238,12 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hargs7 : t7.args = [0, 0, 1, 0, 0, 0] := by
     simp only [S.Thread.args, ht7def, S.Thread.next, set_reg, ↓reduceIte, ht6regs.1, ht6regs.2.1,
       ht6regs.2.2.1, ht6regs.2.2.2.1, ht6regs.2.2.2.2.1, ht6regs.2.2.2.2.2,
-      show ¬ ((GReg.rdi : S.GReg) = GReg.rax) by decide,
-      show ¬ ((GReg.rsi : S.GReg) = GReg.rax) by decide,
-      show ¬ ((GReg.rdx : S.GReg) = GReg.rax) by decide,
-      show ¬ ((GReg.r10 : S.GReg) = GReg.rax) by decide,
-      show ¬ ((GReg.r8 : S.GReg) = GReg.rax) by decide,
-      show ¬ ((GReg.r9 : S.GReg) = GReg.rax) by decide]
+      show ¬ ((GReg.rdi : S.GReg) = GReg.rax) by intro h; cases h,
+      show ¬ ((GReg.rsi : S.GReg) = GReg.rax) by intro h; cases h,
+      show ¬ ((GReg.rdx : S.GReg) = GReg.rax) by intro h; cases h,
+      show ¬ ((GReg.r10 : S.GReg) = GReg.rax) by intro h; cases h,
+      show ¬ ((GReg.r8 : S.GReg) = GReg.rax) by intro h; cases h,
+      show ¬ ((GReg.r9 : S.GReg) = GReg.rax) by intro h; cases h]
   have ht7rdi : t7.reg .rdi = 0 := ht6regs.1
   have ht7rsi : t7.reg .rsi = 0 := ht6regs.2.1
   have ht7r8 : t7.reg .r8 = 0 := ht6regs.2.2.2.1
