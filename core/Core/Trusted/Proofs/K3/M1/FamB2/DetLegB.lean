@@ -85,6 +85,7 @@ theorem deterministicRunsB_f1 {M : CodeModel} {p : String} {head lbl ch : Nat}
     by_cases hc0 : c = 0
     · subst hc0
       simp only [↓reduceIte]
+      rw [map_blanksMap_renamed]
       exact hpre0
     · rw [if_neg hc0, if_neg hc0]
       simp only [List.map_nil]
