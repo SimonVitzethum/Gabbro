@@ -365,8 +365,10 @@ theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
             exact (ctl_atJoin_fields hctl3 (M.code r24)).2.1 0 |>.trans (by
               rw [hvctl3]
               exact (ctl_atJoin_fields hctlv2 (M.code r24)).2.1 0 |>.trans (by
-                rw [hctl2eq, hvctl1]
-                exact (init_atJoin_fields (M := M) (p := r24) 0).2.1))
+                rw [hctl2eq]
+                show (v1.ctl 0).reg 0 = 0
+                rw [hvctl1]
+                exact (init_atJoin_fields (M := M) (p := r24) 0).2.1)))
         have hreg2L : ((v4.ctl 0).atJoin (M.code r24)).reg 2 = 7 :=
           (ctl_atJoin_fields hctl4 (M.code r24)).2.1 2 |>.trans (by
             rw [hvctl4]
@@ -376,12 +378,32 @@ theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
             rfl)
         have hlabL : ((v4.ctl 0).atJoin (M.code r24)).lab 2 = 1 :=
           (ctl_atJoin_fields hctl4 (M.code r24)).2.2.1 2 |>.trans hlab2
-        have hlab0L : ((v4.ctl 0).atJoin (M.code r24)).lab 0 = 0 := by
-          rw [hvctl4, hvctl3, hctl2eq, hvctl1]
-          rfl
-        have hcapLab0L : ((v4.ctl 0).atJoin (M.code r24)).capLab 0 = 0 := by
-          rw [hvctl4, hvctl3, hctl2eq, hvctl1]
-          rfl
+        have hlab0L : ((v4.ctl 0).atJoin (M.code r24)).lab 0 = 0 :=
+          (ctl_atJoin_fields hctl4 (M.code r24)).2.2.1 0 |>.trans (by
+            rw [hvctl4]
+            show upd ((v3.ctl 0).atJoin (M.code r24)).lab 2
+                (joinLabel (joinLabel
+                  ((((v3.ctl 0).atJoin (M.code r24)).msg 1).elim 0 Msg.label)
+                  (((v3.ctl 0).atJoin (M.code r24)).msgLab 1))
+                  (((v3.ctl 0).atJoin (M.code r24)).ctlLab)) 0 = 0
+            rw [updAtOther _ _ (show (0 : Nat) ≠ 2 by omega)]
+            exact (ctl_atJoin_fields hctl3 (M.code r24)).2.2.1 0 |>.trans (by
+              rw [hvctl3]
+              exact (ctl_atJoin_fields hctlv2 (M.code r24)).2.2.1 0 |>.trans (by
+                rw [hctl2eq]
+                show (v1.ctl 0).lab 0 = 0
+                rw [hvctl1]
+                exact (init_atJoin_fields (M := M) (p := r24) 0).2.2.2.2.1)))
+        have hcapLab0L : ((v4.ctl 0).atJoin (M.code r24)).capLab 0 = 0 :=
+          (ctl_atJoin_fields hctl4 (M.code r24)).2.2.2.2.2.2.2.1 0 |>.trans (by
+            rw [hvctl4]
+            exact (ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.2.2.2.1 0 |>.trans (by
+              rw [hvctl3]
+              exact (ctl_atJoin_fields hctlv2 (M.code r24)).2.2.2.2.2.2.2.1 0 |>.trans (by
+                rw [hctl2eq]
+                show (v1.ctl 0).capLab 0 = 0
+                rw [hvctl1]
+                exact (init_atJoin_fields (M := M) (p := r24) 0).2.2.2.2.2.2.2.1)))
         have hctlLabL : ((v4.ctl 0).atJoin (M.code r24)).ctlLab = 0 := by
           simp only [Ctl.ctlLab, hctl4, List.foldl_nil]
         simp only [Ctl.addr, hcapL, hreg2L, hreg0L, hlabL, hlab0L, hcapLab0L, hctlLabL,
