@@ -371,7 +371,7 @@ theorem f1_readRun_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
 
     apply ih
     apply F1EvCorrList.append hcorr
-    have h1 := f1_readRun_corr_list hallowE σ σ' [] [] F1EvCorrList.nil
+    have h1 := f1_readRun_corr_list (φ := φ) hallowE σ σ' [] [] F1EvCorrList.nil
     rwa [ ← hemit] at h1
 
 
