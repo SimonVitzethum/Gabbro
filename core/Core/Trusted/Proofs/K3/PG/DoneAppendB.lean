@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.PG.DoneB
+public import Core.Trusted.Proofs.K3.PG.CtrlRelB
 
 @[expose] public section
 
@@ -18,50 +19,18 @@ open Gabbro.Core.Axiomatic
   named: only a tick already present in the thread fixes that state.
 -/
 
-/-- Two controls related by at most the state named by an unticked owed instruction. -/
-def CtrlRel (t tu : TCtl) : Prop :=
-  tu = t ∨ ∃ p p', t.owed = some p ∧ tu.owed = some p' ∧ p.ins = p'.ins ∧
-    p.ticked = p'.ticked ∧ p.view = p'.view ∧ p.touch = p'.touch ∧ p.cell = p'.cell ∧
-    tu = { t with owed := some p' } ∧ (p.ticked = true → p'.w = p.w)
-
-/-- Related controls with nothing owed in the first are equal. -/
-theorem ctrlRel_of_owed_none {t tu : TCtl} (h : t.owed = none) (hr : CtrlRel t tu) :
-    tu = t := by
-  rcases hr with rfl | ⟨p, -, hp, -, -, -, -, -, -, -⟩
-  · rfl
-  · rw [h] at hp
-    cases hp
-
-/-- Related controls from the starting control are equal to it. -/
-theorem ctrlRel_init {tu : TCtl} {code : Code} {c : Ctx}
-    (hr : CtrlRel (TCtl.init code c) tu) : tu = TCtl.init code c :=
-  ctrlRel_of_owed_none rfl hr
-
-/-- The send event acts. -/
-theorem acts_sendEvN_pg : sendEvN.acts = true := rfl
-
-/-- A tick event acts. -/
-theorem acts_tick_pg (d : Nat) (rd : Bool) : (Ev.tick 0 d rd).acts = true := rfl
-
-/-- Every event of the event list of an execution of `p0` has the classified form. -/
-theorem bform_evList {h : Hw} (hrows : M0.rowsHold p0 h) {y : Execution}
-    (hyE : M0.execsB p0 h y) : ∀ e ∈ evList y, BEventForm e := by
-  intro e he
-  obtain ⟨i, -, hi⟩ := mem_evList hyE.1.1.1 he
-  exact b_class hrows hyE i e hi
-
 /-- Appending to a finished thread of `p0`. -/
 theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = false)
     {y : Execution} (hyE : M0.execsB p0 h y) (sendMode : Bool) {t : TCtl} (ht : BInvD h t) :
     ∃ (tu : TCtl) (tail : List Ev),
       CtrlRel t tu ∧
       (∀ e ∈ tail, YEvForm e) ∧
-      (sendMode = true → ∃ k, tail[k]? = some sendEvN) ∧
+      (sendMode = true → ∃ k : Nat, tail[k]? = some sendEvN) ∧
       (sendMode = false → ∃ e, tail = [e] ∧ e.ctx = 0 ∧
         (e.acts = true ∨ ∃ cell w, e = .touch 0 cell w)) ∧
       Thread (Execution.ofList (evList y ++ tail) (M0.initDom p0) none) (M0.code p0) h 0 tu
         (idxList (evList y).length tail) := by
-  have hWF : y.WellFormed := hyE.1.1.1
+  have hWF : y.WellFormed := hyE.1.1
   have hLforms : ∀ e ∈ evList y, BEventForm e := bform_evList hrows hyE
   have hdomZ : ∀ (tail : List Ev), (∀ e ∈ tail, YEvForm e) → ∀ i,
       (Execution.ofList (evList y ++ tail) (M0.initDom p0) none).DomainAt 0 i 0 :=
@@ -117,9 +86,15 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
           (idxList (evList y).length [Ev.tick 0
             (h.dur (Instr.jump 0) (cellFold (h.timingCell 0) (evList y)) (t.view (Instr.jump 0)))
             (Instr.jump 0).readsArrival]) :=
-        Thread.silent 0 (cellFold (h.timingCell 0) (evList y)) h0 (instr_jump_of_pc_one hpc)
-          (Silent.jump 0) (hdomZ _ hformsJ _)
-          (Thread.tick rfl rfl uarchAt_append_take (Thread.done _))
+        by
+          refine Thread.silent 0 (cellFold (h.timingCell 0) (evList y)) h0
+            (instr_jump_of_pc_one hpc) (Silent.jump 0) (hdomZ _ hformsJ _) ?_
+          refine Thread.tick (p := ⟨Instr.jump 0, t.view (Instr.jump 0),
+            t.touchOf ((fun s : TCtl => {s with pc := 0}) (t.atJoin (M0.code p0).joinAt))
+              (Instr.jump 0), h.timingCell 0, cellFold (h.timingCell 0) (evList y),
+            false⟩) rfl rfl ?_ ?_
+          · exact uarchAt_append_take
+          · exact Thread.done _
       refine ⟨t, [Ev.tick 0
           (h.dur (Instr.jump 0) (cellFold (h.timingCell 0) (evList y)) (t.view (Instr.jump 0)))
           (Instr.jump 0).readsArrival], Or.inl rfl, hformsJ, ?_, ?_, hder⟩
@@ -130,14 +105,13 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
         exact ⟨_, rfl, rfl, Or.inl (acts_tick_pg _ _)⟩
   · -- Owing the send's tick.
     have hcellp : p.cell = h.timingCell 0 := hcell p h0
-    set tickS : Ev := .tick 0 (h.dur (Instr.send 0 0 0 0 false none)
-      (cellFold p.cell (evList y)) p.view) (Instr.send 0 0 0 0 false none).readsArrival
-      with hTickSdef
+    set tickS : Ev := .tick 0 (h.dur p.ins (cellFold p.cell (evList y)) p.view)
+      p.ins.readsArrival with hTickSdef
     set touchS : Ev := .touch 0 p.cell (h.touch (cellFold p.cell (evList y))
-      (Instr.send 0 0 0 0 false none) p.touch) with hTouchSdef
+      p.ins p.touch) with hTouchSdef
     have hCtrlRel : CtrlRel t
         {t with owed := some {p with w := cellFold p.cell (evList y)}} :=
-      Or.inr ⟨p, {p with w := cellFold p.cell (evList y)}, h0, rfl, rfl, rfl, rfl, rfl, rfl,
+      Or.inr ⟨p, {p with w := cellFold p.cell (evList y)}, h0, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
         fun ht' => by rw [htk] at ht'; cases ht'⟩
     have hu1 : BInv {t with owed := none} := by
       obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := ht.1
@@ -175,15 +149,14 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
           (((evList y).length + 1, .touch 0 p.cell (h.touch
             ((Execution.ofList (evList y ++ [tickS, touchS, tickJ, touchJ, sendEvN])
               (M0.initDom p0) none).uarchAt ((evList y).length + 1) p.cell)
-            (Instr.send 0 0 0 0 false none) p.touch)) ::
+            p.ins p.touch)) ::
             idxList ((evList y).length + 2) [tickJ, touchJ, sendEvN]) :=
-        Thread.touch (t := {t with owed := some {p with w := cellFold p.cell (evList y),
-            ticked := true}})
+        Thread.touch (t := {t with owed := some {p with w := cellFold p.cell (evList y), ticked := true}})
           (p := {p with w := cellFold p.cell (evList y), ticked := true}) rfl rfl hthJ
       have hevEqTouch : (((evList y).length + 1, .touch 0 p.cell (h.touch
             ((Execution.ofList (evList y ++ [tickS, touchS, tickJ, touchJ, sendEvN])
               (M0.initDom p0) none).uarchAt ((evList y).length + 1) p.cell)
-            (Instr.send 0 0 0 0 false none) p.touch)) ::
+            p.ins p.touch)) ::
             idxList ((evList y).length + 2) [tickJ, touchJ, sendEvN]) =
           (((evList y).length + 1, touchS) ::
             idxList ((evList y).length + 2) [tickJ, touchJ, sendEvN]) := by
@@ -246,7 +219,7 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
           exact acts_tick_pg _ _
   · -- Owing the send's touch.
     set touchS : Ev := .touch 0 p.cell (h.touch (cellFold p.cell (evList y))
-      (Instr.send 0 0 0 0 false none) p.touch) with hTouchSdef
+      p.ins p.touch) with hTouchSdef
     have hu1 : BInv {t with owed := none} := by
       obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := ht.1
       exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, Or.inl ⟨rfl, Or.inr hpc⟩⟩
@@ -275,13 +248,13 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
           (((evList y).length, .touch 0 p.cell (h.touch
             ((Execution.ofList (evList y ++ [touchS, tickJ, touchJ, sendEvN])
               (M0.initDom p0) none).uarchAt (evList y).length p.cell)
-            (Instr.send 0 0 0 0 false none) p.touch)) ::
+            p.ins p.touch)) ::
             idxList ((evList y).length + 1) [tickJ, touchJ, sendEvN]) :=
         Thread.touch h0 htk hthJ
       have hevEq : (((evList y).length, .touch 0 p.cell (h.touch
             ((Execution.ofList (evList y ++ [touchS, tickJ, touchJ, sendEvN])
               (M0.initDom p0) none).uarchAt (evList y).length p.cell)
-            (Instr.send 0 0 0 0 false none) p.touch)) ::
+            p.ins p.touch)) ::
             idxList ((evList y).length + 1) [tickJ, touchJ, sendEvN]) =
           (((evList y).length, touchS) ::
             idxList ((evList y).length + 1) [tickJ, touchJ, sendEvN]) := by
@@ -313,15 +286,15 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
           (M0.code p0) h 0 t
           (((evList y).length, .touch 0 p.cell (h.touch
             ((Execution.ofList (evList y ++ [touchS]) (M0.initDom p0) none).uarchAt
-              (evList y).length p.cell) (Instr.send 0 0 0 0 false none) p.touch)) :: []) :=
+              (evList y).length p.cell) p.ins p.touch)) :: []) :=
         Thread.touch h0 htk (Thread.done _)
       have hevEq : (((evList y).length, .touch 0 p.cell (h.touch
             ((Execution.ofList (evList y ++ [touchS]) (M0.initDom p0) none).uarchAt
-              (evList y).length p.cell) (Instr.send 0 0 0 0 false none) p.touch)) :: []) =
+              (evList y).length p.cell) p.ins p.touch)) :: []) =
           idxList (evList y).length [touchS] := by
         show (((evList y).length, .touch 0 p.cell (h.touch
             ((Execution.ofList (evList y ++ [touchS]) (M0.initDom p0) none).uarchAt
-              (evList y).length p.cell) (Instr.send 0 0 0 0 false none) p.touch)) :: []) =
+              (evList y).length p.cell) p.ins p.touch)) :: []) =
           (((evList y).length, touchS) :: [])
         rw [huarch0, hTouchSdef]
       rw [hevEq] at hder
@@ -337,16 +310,16 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
       · intro _
         refine ⟨touchS, rfl, ?_, Or.inr ?_⟩
         · rfl
-        · exact ⟨p.cell, h.touch (cellFold p.cell (evList y)) (Instr.send 0 0 0 0 false none)
-            p.touch, by rw [hTouchSdef]⟩
+        · exact ⟨p.cell, h.touch (cellFold p.cell (evList y)) p.ins p.touch,
+            by rw [hTouchSdef]⟩
   · -- Owing the jump's tick.
-    set tickJ2 : Ev := .tick 0 (h.dur (Instr.jump 0) (cellFold p.cell (evList y)) p.view)
-      (Instr.jump 0).readsArrival with hTickJ2def
+    set tickJ2 : Ev := .tick 0 (h.dur p.ins (cellFold p.cell (evList y)) p.view)
+      p.ins.readsArrival with hTickJ2def
     set touchJ2 : Ev := .touch 0 p.cell (h.touch (cellFold p.cell (evList y))
-      (Instr.jump 0) p.touch) with hTouchJ2def
+      p.ins p.touch) with hTouchJ2def
     have hCtrlRel : CtrlRel t
         {t with owed := some {p with w := cellFold p.cell (evList y)}} :=
-      Or.inr ⟨p, {p with w := cellFold p.cell (evList y)}, h0, rfl, rfl, rfl, rfl, rfl, rfl,
+      Or.inr ⟨p, {p with w := cellFold p.cell (evList y)}, h0, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
         fun ht' => by rw [htk] at ht'; cases ht'⟩
     have hu1 : BInv {t with owed := none} := by
       obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, -⟩ := ht.1
@@ -383,15 +356,14 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
           (((evList y).length + 1, .touch 0 p.cell (h.touch
             ((Execution.ofList (evList y ++ [tickJ2, touchJ2, sendEvN])
               (M0.initDom p0) none).uarchAt ((evList y).length + 1) p.cell)
-            (Instr.jump 0) p.touch)) ::
+            p.ins p.touch)) ::
             idxList ((evList y).length + 2) [sendEvN]) :=
-        Thread.touch (t := {t with owed := some {p with w := cellFold p.cell (evList y),
-            ticked := true}})
+        Thread.touch (t := {t with owed := some {p with w := cellFold p.cell (evList y), ticked := true}})
           (p := {p with w := cellFold p.cell (evList y), ticked := true}) rfl rfl hH1
       have hevEqTouch : (((evList y).length + 1, .touch 0 p.cell (h.touch
             ((Execution.ofList (evList y ++ [tickJ2, touchJ2, sendEvN])
               (M0.initDom p0) none).uarchAt ((evList y).length + 1) p.cell)
-            (Instr.jump 0) p.touch)) ::
+            p.ins p.touch)) ::
             idxList ((evList y).length + 2) [sendEvN]) =
           (((evList y).length + 1, touchJ2) ::
             idxList ((evList y).length + 2) [sendEvN]) := by
@@ -450,7 +422,7 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
           exact acts_tick_pg _ _
   · -- Owing the jump's touch.
     set touchJ2 : Ev := .touch 0 p.cell (h.touch (cellFold p.cell (evList y))
-      (Instr.jump 0) p.touch) with hTouchJ2def
+      p.ins p.touch) with hTouchJ2def
     by_cases hm : sendMode = true
     · obtain ⟨touchJ2', hthJ, hTouchJ2'⟩ :=
         thread_append_touch_jump (hw := h) hLforms ht.1 h0 htk hpc
@@ -479,15 +451,15 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
           (M0.code p0) h 0 t
           (((evList y).length, .touch 0 p.cell (h.touch
             ((Execution.ofList (evList y ++ [touchJ2]) (M0.initDom p0) none).uarchAt
-              (evList y).length p.cell) (Instr.jump 0) p.touch)) :: []) :=
+              (evList y).length p.cell) p.ins p.touch)) :: []) :=
         Thread.touch h0 htk (Thread.done _)
       have hevEq : (((evList y).length, .touch 0 p.cell (h.touch
             ((Execution.ofList (evList y ++ [touchJ2]) (M0.initDom p0) none).uarchAt
-              (evList y).length p.cell) (Instr.jump 0) p.touch)) :: []) =
+              (evList y).length p.cell) p.ins p.touch)) :: []) =
           idxList (evList y).length [touchJ2] := by
         show (((evList y).length, .touch 0 p.cell (h.touch
             ((Execution.ofList (evList y ++ [touchJ2]) (M0.initDom p0) none).uarchAt
-              (evList y).length p.cell) (Instr.jump 0) p.touch)) :: []) =
+              (evList y).length p.cell) p.ins p.touch)) :: []) =
           (((evList y).length, touchJ2) :: [])
         rw [huarch0, hTouchJ2def]
       rw [hevEq] at hder
@@ -503,7 +475,7 @@ theorem thread_done_append {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaul
       · intro _
         refine ⟨touchJ2, rfl, ?_, Or.inr ?_⟩
         · rfl
-        · exact ⟨p.cell, h.touch (cellFold p.cell (evList y)) (Instr.jump 0) p.touch,
+        · exact ⟨p.cell, h.touch (cellFold p.cell (evList y)) p.ins p.touch,
             by rw [hTouchJ2def]⟩
 
 end Gabbro.Core.Goal
