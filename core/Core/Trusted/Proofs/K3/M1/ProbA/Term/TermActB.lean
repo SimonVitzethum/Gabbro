@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.ProbA.TermInv
+public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermInv
 public import Core.Trusted.Proofs.K3.M1.ProbA.EndsClass
 
 @[expose] public section
