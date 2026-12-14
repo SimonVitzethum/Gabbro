@@ -57,20 +57,14 @@ theorem act_form_inout {M : CodeModel} {txt : String} {base : Nat}
     obtain ⟨hc0, hr, hvv, -, -, -, -⟩ := h1
     exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, hr, hvv⟩)))⟩
   · obtain ⟨_, h1, -, -⟩ := hcase
-    simp only [Option.some.injEq, CEv.act.injEq] at h1
-    cases h1
-  · obtain ⟨_, h1, -, -⟩ := hcase
-    simp only [Option.some.injEq, CEv.act.injEq] at h1
-    cases h1
-  · obtain ⟨_, h1, -⟩ := hcase
-    simp only [Option.some.injEq, CEv.act.injEq] at h1
-    cases h1
+    simp only [Option.some.injEq, reduceCtorEq] at h1
+  · simp only [Option.some.injEq, reduceCtorEq] at hcase
+  · obtain ⟨_, h1⟩ := hcase
+    simp only [Option.some.injEq, reduceCtorEq] at h1
   · obtain ⟨_, _, _, _, _, _, h1, -⟩ := hcase
-    simp only [Option.some.injEq, CEv.act.injEq] at h1
-    cases h1
+    simp only [Option.some.injEq, reduceCtorEq] at h1
   · obtain ⟨_, _, h1⟩ := hcase
-    simp only [Option.some.injEq, CEv.act.injEq] at h1
-    cases h1
+    simp only [Option.some.injEq, reduceCtorEq] at h1
 
 /-- The address after an acting step of context `0` in the ask-once family. -/
 theorem act_pc_next_inout {M : CodeModel} {txt : String} {base : Nat}
@@ -186,23 +180,27 @@ theorem next_act_pc_inout {M : CodeModel} {txt : String} {base : Nat}
   set m := Nat.find hex with hmdef
   have hm : a ≤ m ∧ ActsAt label m 0 := Nat.find_spec hex
   refine ⟨m, hm.1, hm.2, ?_⟩
-  symm
   have hle : a ≤ m := hm.1
-  clear_value m
-  induction m, hle using Nat.le_induction with
-  | base => rfl
-  | succ b hab ih =>
-    have hsteppc : ((state (b + 1)).ctl 0).pc = ((state b).ctl 0).pc := by
-      rcases hinf.2 b with hstep | ⟨-, hwait⟩
-      · have hnoact : ∀ r vv d cell w rd, label b ≠ some (.act 0 r vv d cell w rd) := by
-          intro r vv d cell w rd heq
-          have hlt : b < m := by omega
-          exact Nat.find_min hex hlt ⟨by omega, ⟨r, vv, d, cell, w, rd, heq⟩⟩
-        exact pc_preserved_inout F hf hc (hinv_all b) hstep hnoact
-          (hcrash b (by omega))
-      · rw [hwait]
-    rw [hsteppc]
-    exact ih
+  have hpres : ∀ b, a ≤ b → b ≤ m → ((state b).ctl 0).pc = ((state a).ctl 0).pc := by
+    intro b hab hbm
+    induction b, hab using Nat.le_induction with
+    | base => rfl
+    | succ b hab ih =>
+      have hsteppc : ((state (b + 1)).ctl 0).pc = ((state b).ctl 0).pc := by
+        rcases hinf.2 b with hstep | ⟨-, hwait⟩
+        · have hnoact : ∀ r vv d cell w rd,
+              label b ≠ some (.act 0 r vv d cell w rd) := by
+            intro r vv d cell w rd heq
+            have hlt : b < Nat.find hex := by
+              rw [← hmdef]
+              omega
+            exact Nat.find_min hex hlt ⟨by omega, ⟨r, vv, d, cell, w, rd, heq⟩⟩
+          exact pc_preserved_inout F hf hc (hinv_all b) hstep hnoact
+            (hcrash b (by omega))
+        · rw [hwait]
+      rw [hsteppc]
+      exact ih (by omega)
+  exact hpres m hle (Nat.le_refl m)
 
 /-- Progress over A for the ask-once family: on a fair infinite run, context `0`
     advances within four acts after the last fault, glitch and crash. -/
