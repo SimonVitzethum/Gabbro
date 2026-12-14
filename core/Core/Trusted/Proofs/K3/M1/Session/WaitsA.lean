@@ -217,8 +217,8 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
   have hstepA := hvA.1
   have hinvA := hvA.2.1
   have hpcA : (vA.ctl 0).pc = 2 := hvA.2.2
-  have hrecA : vA.ref.received = (M.init p_sessA).ref.received := hvA.2.2.2
-  have hregA : (vA.ctl 0).reg 0 = 0 := hvA.2.2.2.2
+  have hrecA : vA.ref.received = (M.init p_sessA).ref.received := hvA.2.3
+  have hregA : (vA.ctl 0).reg 0 = 0 := hvA.2.4
   obtain ⟨dB, hdB⟩ := ask_step_pSessB hE (sessInv_init FB) (FB.entryEq 0)
   obtain ⟨cB, hcB⟩ := hdB
   obtain ⟨wB, hwB⟩ := hcB
@@ -226,8 +226,8 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
   have hstepB := hvB.1
   have hinvB := hvB.2.1
   have hpcB : (vB.ctl 0).pc = 2 := hvB.2.2
-  have hrecB : vB.ref.received = (M.init p_sessB).ref.received := hvB.2.2.2
-  have hregB : (vB.ctl 0).reg 0 = 0 := hvB.2.2.2.2
+  have hrecB : vB.ref.received = (M.init p_sessB).ref.received := hvB.2.3
+  have hregB : (vB.ctl 0).reg 0 = 0 := hvB.2.4
   have hrecA' : vA.ref.received = (M.init p_sessA).ref.received := hrecA
   have hrecB' : vB.ref.received = (M.init p_sessB).ref.received := hrecB
   have hnotBroken : ∀ s, s < 2 → ∀ k, k < 2 →
@@ -301,7 +301,8 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
         simp only [sessWaitState, ↓reduceIte, if_true, if_false]
         have h1 : ¬ ((2 : Nat) = 0) := by omega
         have h2 : ¬ ((2 : Nat) = 1) := by omega
-        simp only [h1, h2, ↓reduceIte, if_true, if_false, true_and]
+        have h10 : ¬ ((1 : Nat) = 0) := by omega
+        simp only [h1, h2, h10, ↓reduceIte, if_true, if_false, true_and]
       rw [hw]
       exact sessWaitsOnB hE hinvB hpcB hrecB' hregB
 
