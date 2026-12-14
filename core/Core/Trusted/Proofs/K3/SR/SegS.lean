@@ -104,7 +104,7 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           obtain ⟨t', ht', hripsucc⟩ := mov_succ_ripS hS hcode
           have hv : (implS (M0.simage p0) os hw).visible
               (some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))) = false :=
-            visibleB_exec_movS hcode
+            visibleB_exec_movS (k := 0) hcode
           have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
               (unitPredS (M0.simage p0) os hw 0) s0
               (acc ++ ([some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))]
@@ -146,7 +146,7 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           obtain ⟨t', ht', hripsucc⟩ := jmp_succ_ripS hS hcode
           have hv : (implS (M0.simage p0) os hw).visible
               (some (SEv.exec 0 7, S.touchedWords (M0.simage p0) os s (SEv.exec 0 7))) = false :=
-            visibleB_exec_jmpS hcode
+            visibleB_exec_jmpS (k := 0) hcode
           have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
               (unitPredS (M0.simage p0) os hw 0) s0
               (acc ++ ([some (SEv.exec 0 7, S.touchedWords (M0.simage p0) os s (SEv.exec 0 7))]
@@ -441,7 +441,7 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               ((([some (SEv.crash, S.touchedWords (M0.simage p0) os s SEv.crash)] : List (Option (labS os hw))).filter
                 (implS (M0.simage p0) os hw).shown) ++ obs') t :=
             IdealRun.IRun.cons (IdealRun.IStep.env ⟨_, rfl, hS⟩ rfl)
-              (fun c _ hc => by cases hc) hrun'
+              (fun c hc => by cases hc) hrun'
           refine ⟨_, IdealRun.IRun.part ⟨n, hup, hn⟩ hacc_ne (by intro hc; cases hc) hcrash,
             ?_, hinv'⟩
           have e1 : (acc.filter (implS (M0.simage p0) os hw).shown ++
