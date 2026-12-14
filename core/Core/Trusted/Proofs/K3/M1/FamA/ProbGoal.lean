@@ -205,7 +205,6 @@ theorem f1_fault_trace {code : Code} {decl : Decl} {K Ls : Nat}
   induction htr generalizing v with
   | nil s => exact ⟨[], F1FaultPairTrace.nil hpair⟩
   | cons hs htr ih =>
-    rename_i s0 w0 e0 tr0 _
     rcases f1_fault_step hF hc hpair hs with ⟨l, vv, he, hpw⟩ | ⟨e', w', hs', he, hpw, hNF⟩
     · obtain ⟨tr', ht⟩ := ih hpw
       exact ⟨tr', F1FaultPairTrace.fault hpair hs ⟨l, vv, he⟩ hpw ht⟩
@@ -239,11 +238,14 @@ theorem F1FaultPairTrace.emitted_filter {code : Code} {decl : Decl} {h : Hw} {K 
   | nil => rfl
   | fault _ _ hf _ _ ih =>
     obtain ⟨l, vv, rfl⟩ := hf
+    simp only [emitted] at ih
     simp only [List.map_cons, emitted, List.flatMap_cons, CEv.emit, List.filter_append,
-      f1NotFaultStep, List.filter_cons, ↓reduceIte, Bool.false_eq_true, List.nil_append, ih]
+      f1NotFaultStep, List.filter_cons, List.filter_nil, ↓reduceIte, Bool.false_eq_true,
+      List.nil_append, ih]
   | step _ _ _ he _ hNF _ ih =>
     have hfil : (CEv.emit _).filter f1NotFaultStep = CEv.emit _ :=
       f1_filter_eq_self (fun st hst => f1NotFaultStep_of_allowedNF (hNF st hst))
+    simp only [emitted] at ih
     simp only [List.map_cons, emitted, List.flatMap_cons, he, List.filter_append, hfil, ih]
 
 /-- The emitted steps of a fault-free mate trace are fault-free allowed. -/
