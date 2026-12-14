@@ -199,7 +199,6 @@ theorem newestReceived_recv {s : State} {c : Ctx} {m : Msg} :
     · exact hpc
   rw [hf1]
   simp only [List.getLast?_append, List.getLast?_singleton, Option.some_or, Option.map_some]
-  rfl
 
 /-- The core at the start state of a program with no domain and no durable region. -/
 theorem refCore_init {code : Code} :
