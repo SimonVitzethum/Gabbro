@@ -338,6 +338,15 @@ public import Core.Trusted.Proofs.K3.M1.FamB.BridgeB
 public import Core.Trusted.Proofs.K3.M1.FamB.RefinesA
 public import Core.Trusted.Proofs.K3.M1.FamB.RefinesASteps
 public import Core.Trusted.Proofs.K3.M1.FamB.RefinesAPos
+public import Core.Trusted.Proofs.K3.M1.FamB.PartnerB
+public import Core.Trusted.Proofs.K3.M1.FamB.PartnerHandB
+public import Core.Trusted.Proofs.K3.M1.FamB.ThreadPartnerB
+public import Core.Trusted.Proofs.K3.M1.FamB.PartnerExecB
+public import Core.Trusted.Proofs.K3.M1.FamB.PartnerZeroB
+public import Core.Trusted.Proofs.K3.M1.FamB.PartnerSecureB
+public import Core.Trusted.Proofs.K3.M1.FamB2.DetRunsB
+public import Core.Trusted.Proofs.K3.M1.FamB2.DetSegB
+public import Core.Trusted.Proofs.K3.M1.FamB2.DetThreadB
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS

@@ -23,8 +23,8 @@ open Gabbro.Core.IdealRun
 -/
 
 /-- The label of the sending step of context `0` in the ideal construction. -/
-def f1SendLabel (lbl : Nat) : CEv × Bool :=
-  (.act 0 (some (.send 0 ⟨0, lbl, 0⟩ 0 false none)) true 0 0 0 false, false)
+def f1SendLabel (lbl ch : Nat) : CEv × Bool :=
+  (.act 0 (some (.send 0 ⟨0, lbl, 0⟩ ch false none)) true 0 0 0 false, false)
 
 /-- The label of the jumping step of context `0` at `p0` in the ideal construction. -/
 def f1JumpLabel : CEv × Bool := (.act 0 none false 0 0 0 false, false)
@@ -36,16 +36,16 @@ def f1NoiseLabel (cell w : Nat) : CEv × Bool := (.noise cell w, false)
 
 /-- The labels a step of machine A at a family program can carry in the ideal
     construction. -/
-def f1LabelForm (lbl : Nat) (l : Option (CEv × Bool)) : Prop :=
-  l = some (f1SendLabel lbl) ∨ l = some f1JumpLabel ∨
+def f1LabelForm (lbl ch : Nat) (l : Option (CEv × Bool)) : Prop :=
+  l = some (f1SendLabel lbl ch) ∨ l = some f1JumpLabel ∨
   (∃ m, l = some (.env (.recv 0 m), false)) ∨
   l = some (.env .crash, false) ∨ (∃ x, l = some (.env (.writeBack x), false)) ∨
   (∃ pc n sc ds, l = some (.spec 0 pc n 0 0 sc ds, false)) ∨
   (∃ cell w, l = some (f1NoiseLabel cell w)) ∨
   ∃ fl fv, l = some (.env (.fault fl fv), false)
 
-theorem impl_actor_send {M : CodeModel} {p : String} {lbl : Nat} {h : Hw} {u : CSys} :
-    (impl M p h).actor u (some (f1SendLabel lbl)) = some 0 := rfl
+theorem impl_actor_send {M : CodeModel} {p : String} {lbl ch : Nat} {h : Hw} {u : CSys} :
+    (impl M p h).actor u (some (f1SendLabel lbl ch)) = some 0 := rfl
 
 theorem impl_actor_jump {M : CodeModel} {p : String} {h : Hw} {u : CSys} :
     (impl M p h).actor u (some f1JumpLabel) = some 0 := rfl
@@ -69,7 +69,7 @@ theorem impl_actor_spec {M : CodeModel} {p : String} {h : Hw} {u : CSys} {pc n :
 theorem impl_actor_fault {M : CodeModel} {p : String} {h : Hw} {u : CSys} {l v : Nat} :
     (impl M p h).actor u (some (.env (.fault l v), false)) = none := rfl
 
-theorem impl_visible_send {M : CodeModel} {p : String} {lbl : Nat} {h : Hw} : (impl M p h).visible (some (f1SendLabel lbl)) = true := rfl
+theorem impl_visible_send {M : CodeModel} {p : String} {lbl ch : Nat} {h : Hw} : (impl M p h).visible (some (f1SendLabel lbl ch)) = true := rfl
 
 theorem impl_visible_jump {M : CodeModel} {p : String} {h : Hw} : (impl M p h).visible (some f1JumpLabel) = false := rfl
 
@@ -92,7 +92,7 @@ theorem impl_visible_spec {M : CodeModel} {p : String} {h : Hw} {pc n : Nat} {sc
 theorem impl_visible_fault {M : CodeModel} {p : String} {h : Hw} {l v : Nat} :
     (impl M p h).visible (some (.env (.fault l v), false)) = false := rfl
 
-theorem impl_error_send {M : CodeModel} {p : String} {lbl : Nat} {h : Hw} : (impl M p h).error (some (f1SendLabel lbl)) = false := rfl
+theorem impl_error_send {M : CodeModel} {p : String} {lbl ch : Nat} {h : Hw} : (impl M p h).error (some (f1SendLabel lbl ch)) = false := rfl
 
 theorem impl_error_jump {M : CodeModel} {p : String} {h : Hw} : (impl M p h).error (some f1JumpLabel) = false := rfl
 
@@ -115,7 +115,7 @@ theorem impl_error_spec {M : CodeModel} {p : String} {h : Hw} {pc n : Nat} {sc :
 theorem impl_error_fault {M : CodeModel} {p : String} {h : Hw} {l v : Nat} :
     (impl M p h).error (some (.env (.fault l v), false)) = true := rfl
 
-theorem impl_probe_send {M : CodeModel} {p : String} {lbl : Nat} {h : Hw} : (impl M p h).probe (some (f1SendLabel lbl)) = none := rfl
+theorem impl_probe_send {M : CodeModel} {p : String} {lbl ch : Nat} {h : Hw} : (impl M p h).probe (some (f1SendLabel lbl ch)) = none := rfl
 
 theorem impl_probe_jump {M : CodeModel} {p : String} {h : Hw} : (impl M p h).probe (some f1JumpLabel) = none := rfl
 
@@ -134,7 +134,7 @@ theorem impl_probe_crash {M : CodeModel} {p : String} {h : Hw} :
 theorem impl_probe_writeBack {M : CodeModel} {p : String} {h : Hw} {x : Nat} :
     (impl M p h).probe (some (.env (.writeBack x), false)) = none := rfl
 
-theorem impl_shown_send {M : CodeModel} {p : String} {lbl : Nat} {h : Hw} : (impl M p h).shown (some (f1SendLabel lbl)) = true := rfl
+theorem impl_shown_send {M : CodeModel} {p : String} {lbl ch : Nat} {h : Hw} : (impl M p h).shown (some (f1SendLabel lbl ch)) = true := rfl
 
 theorem impl_shown_jump {M : CodeModel} {p : String} {h : Hw} : (impl M p h).shown (some f1JumpLabel) = false := rfl
 
@@ -160,8 +160,8 @@ theorem impl_shown_fault {M : CodeModel} {p : String} {h : Hw} {l v : Nat} :
 theorem impl_peek_form {M : CodeModel} {p : String} {h : Hw} {l : Option (CEv × Bool)} :
     (impl M p h).peek l = false := rfl
 
-theorem impl_mid_send {M : CodeModel} {p : String} {lbl : Nat} {h : Hw} {u : CSys} {c : Nat} :
-    (impl M p h).midCan u (some (f1SendLabel lbl)) c = false := rfl
+theorem impl_mid_send {M : CodeModel} {p : String} {lbl ch : Nat} {h : Hw} {u : CSys} {c : Nat} :
+    (impl M p h).midCan u (some (f1SendLabel lbl ch)) c = false := rfl
 
 theorem impl_mid_jump {M : CodeModel} {p : String} {h : Hw} {u : CSys} {c : Nat} :
     (impl M p h).midCan u (some f1JumpLabel) c = false := rfl
@@ -185,14 +185,14 @@ theorem openUnitA_started {code : Code} {decl : Decl} {hw : Hw} {s : CSys} {c : 
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec => exact hstarted
 
-theorem impl_forces_send {M : CodeModel} {p : String} {lbl : Nat} {h : Hw} : (impl M p h).forces (some (f1SendLabel lbl)) = none := rfl
+theorem impl_forces_send {M : CodeModel} {p : String} {lbl ch : Nat} {h : Hw} : (impl M p h).forces (some (f1SendLabel lbl ch)) = none := rfl
 
 theorem impl_forces_jump {M : CodeModel} {p : String} {h : Hw} : (impl M p h).forces (some f1JumpLabel) = none := rfl
 
 theorem impl_forces_noise {M : CodeModel} {p : String} {h : Hw} {cell w : Nat} :
     (impl M p h).forces (some (f1NoiseLabel cell w)) = none := rfl
 
-theorem impl_endsAll_send {M : CodeModel} {p : String} {lbl : Nat} {h : Hw} : (impl M p h).endsAll (some (f1SendLabel lbl)) = false := rfl
+theorem impl_endsAll_send {M : CodeModel} {p : String} {lbl ch : Nat} {h : Hw} : (impl M p h).endsAll (some (f1SendLabel lbl ch)) = false := rfl
 
 theorem impl_endsAll_jump {M : CodeModel} {p : String} {h : Hw} : (impl M p h).endsAll (some f1JumpLabel) = false := rfl
 
@@ -225,40 +225,40 @@ theorem f1_atJoin_reg0 {C : Code} {head : Nat} {qlab : Nat → Nat} {u : CSys}
   simp only [Ctl.ctlLab, haj.2.2.2.2.2.2, List.foldl_nil]
 
 /-- The sending step of context `0` exists at program counter `0` in the ideal construction. -/
-theorem f1_send_step_exists {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_send_step_exists {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstrF : ∀ pc, (M.code p).instr pc =
-      if pc = head then some (.send 0 0 lbl 0 false none)
+      if pc = head then some (.send 0 0 lbl ch false none)
       else if pc = head + 1 then some (.jump head) else none)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     {u : CSys} (hu : f1AInv head qlab u) (hpc : (u.ctl 0).pc = head) :
-    ∃ v, (impl M p h).step u (some (f1SendLabel lbl)) v ∧ (v.ctl 0).pc = head + 1 ∧ f1AInv head qlab v ∧
+    ∃ v, (impl M p h).step u (some (f1SendLabel lbl ch)) v ∧ (v.ctl 0).pc = head + 1 ∧ f1AInv head qlab v ∧
       v.uarch = upd u.uarch (h.timingCell (u.ref.dom 0))
-        (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 lbl 0 false none)
+        (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 0 lbl ch false none)
           (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code p)).next)
-            (.send 0 0 lbl 0 false none))) := by
+            (.send 0 0 lbl ch false none))) := by
   set hw' : Hw := { h with isolated := fun _ => false, wall := fun _ => 0 } with hw'def
   have hc' : hw'.cpuFaults = false := hc
   have hstarted : u.ref.started 0 = true := by
     rw [hu.1.1 0]
     rfl
-  have hinstr : (M.code p).instr (u.ctl 0).pc = some (.send 0 0 lbl 0 false none) := by
+  have hinstr : (M.code p).instr (u.ctl 0).pc = some (.send 0 0 lbl ch false none) := by
     rw [hpc]
     simp only [hInstrF, ↓reduceIte]
   have hexec := Exec.send (hw := hw') (s := u.ref) (c := (0 : Ctx))
     (l := (u.ctl 0).atJoin (M.code p))
-    (d := hw'.dur (.send 0 0 lbl 0 false none) (u.uarch (hw'.timingCell (u.ref.dom 0)))
-      (ctlView (u.ctl 0) (.send 0 0 lbl 0 false none)))
-    (tl := u.wallTimeline) 0 0 lbl 0 false none
+    (d := hw'.dur (.send 0 0 lbl ch false none) (u.uarch (hw'.timingCell (u.ref.dom 0)))
+      (ctlView (u.ctl 0) (.send 0 0 lbl ch false none)))
+    (tl := u.wallTimeline) 0 0 lbl ch false none
   have hstepC := CStep.act (code := M.code p) (decl := M.decl p) (hw := hw')
     (f1_not_codeFinal hout hu) (hout 0) hstarted (hu.1.2.1 0) hinstr hexec
   obtain ⟨hregA, hlabA, hctlLabA⟩ := f1_atJoin_reg0 (C := M.code p) hu
   have haj := ctl_atJoin_fields (hu.2.2.2 0 0).2.2.2.2.2.2.2.2 (M.code p)
   have hro : ∀ (m : Msg) (au : Option Msg) (rel vv : Bool) (d cell w : Nat) (rd : Bool),
-      readsOthers (M.code p) u (.act 0 (some (.send 0 m 0 rel au)) vv d cell w rd) = false :=
+      readsOthers (M.code p) u (.act 0 (some (.send 0 m ch rel au)) vv d cell w rd) = false :=
     fun m au rel vv d cell w rd => rfl
   refine ⟨_, ⟨some _, fun _ => 0, hstepC, ?_⟩, ?_, ?_, ?_⟩
   · simp only [Option.map_some, CEv.untimed, Option.map_some, Step.untimed, f1SendLabel, hro]
@@ -272,13 +272,13 @@ theorem f1_send_step_exists {M : CodeModel} {p : String} {head lbl : Nat} {qlab 
   · rfl
 
 /-- The jumping step of context `0` exists at program counter `1` in the ideal construction. -/
-theorem f1_jump_step_exists {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_jump_step_exists {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstrF : ∀ pc, (M.code p).instr pc =
-      if pc = head then some (.send 0 0 lbl 0 false none)
+      if pc = head then some (.send 0 0 lbl ch false none)
       else if pc = head + 1 then some (.jump head) else none)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     {u : CSys} (hu : f1AInv head qlab u) (hpc : (u.ctl 0).pc = head + 1) :
@@ -322,10 +322,10 @@ theorem f1_jump_step_exists {M : CodeModel} {p : String} {head lbl : Nat} {qlab 
   · rfl
 
 /-- The noise step at a touched cell exists in the ideal construction. -/
-theorem f1_noise_step_exists {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_noise_step_exists {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     {u : CSys} (hu : f1AInv head qlab u) {cell w : Nat} (ht : h.outsideTouches cell = true) :
@@ -345,13 +345,13 @@ theorem f1_noise_step_exists {M : CodeModel} {p : String} {head lbl : Nat} {qlab
 
 /-- At program counter `1` of an invariant state, context `0` has an open unit: its jump step there
     is silent. -/
-theorem f1_openUnitA_pc1 {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_openUnitA_pc1 {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstrF : ∀ pc, (M.code p).instr pc =
-      if pc = head then some (.send 0 0 lbl 0 false none)
+      if pc = head then some (.send 0 0 lbl ch false none)
       else if pc = head + 1 then some (.jump head) else none)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     {u : CSys} (hu : f1AInv head qlab u) (hpc : (u.ctl 0).pc = head + 1) :
@@ -388,10 +388,10 @@ theorem f1_openUnitA_pc1 {M : CodeModel} {p : String} {head lbl : Nat} {qlab : N
   simp only [hro, Bool.false_or]
 
 /-- The receive step of context `0` exists in the ideal construction, with its constructor successor. -/
-theorem f1_recv_step_exists {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_recv_step_exists {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     {u : CSys} (hu : f1AInv head qlab u) {m : Msg} (hl : m.label = qlab m.qid) (hp : m.payload < 2 ^ 64) :
@@ -415,10 +415,10 @@ theorem f1_recv_step_exists {M : CodeModel} {p : String} {head lbl : Nat} {qlab 
   · exact (cstep_f1_class hc' hInstr hentry hout hqlab hu hstepC).1
 
 /-- A receive step in the ideal construction has its constructor successor. -/
-theorem f1_recv_step_form {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_recv_step_form {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (houtD : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     {u : CSys} (hu : f1AInv head qlab u) {m : Msg} {v : CSys}
