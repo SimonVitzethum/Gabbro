@@ -115,7 +115,7 @@ theorem runtime_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
     exact (hno_lockWait i c l hi).elim
   · intro w1 w2 a2 c1 c2 l r2 hi
     exact (hno_lockWait w1 c1 l hi).elim
-  · refine ⟨fun _ _ => False, fun i h => h, fun i j k _ h => h, ?_, ?_, ?_, ?_⟩
+  · refine ⟨fun _ _ => False, fun i h => h, fun i j k _ h => h, ?_, ?_, ?_⟩
     · intro i j hi _
       obtain ⟨hh, e, a, d, hev, -⟩ := hi
       exact (hno_access i hh e a d hev).elim
@@ -123,8 +123,6 @@ theorem runtime_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab :
       obtain ⟨hh, e, a, d, hev, -⟩ := hi
       exact (hno_access i hh e a d hev).elim
     · intro j hh e a d w v hi
-      exact (hno_access j hh e a d hi).elim
-    · intro j hh e a d v hi
       exact (hno_access j hh e a d hi).elim
   · intro j c c' hi
     exact (hno_join j c c' hi).elim
@@ -214,7 +212,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
           · exact ⟨m, by show φ q.1 q.2 = .recv c m; rw [h1]; exact hm⟩
           · rw [he] at hm
             cases hm
-            exact ⟨m2, by show φ q.1 (.recv c m) = .recv c m2; exact h2⟩
+            exact ⟨m2, h2⟩
         · refine Or.inr (Or.inl ?_)
           rw [hm]
           exact recvOnly_of_ne_recv hφ (fun c1 m hc => by cases hc)
@@ -230,8 +228,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
           rcases hφ q0.1 q0.2 with h1 | ⟨c1, m1, m2, he, h2, -, -, -⟩
           · rw [h1] at hm'
             exact ⟨m', hm'⟩
-          · rw [he] at hm'
-            rw [h2] at hm'
+          · rw [h2] at hm'
             cases hm'
             exact ⟨m1, he⟩
         rcases hpre2 j c0 hs hj0 q hq hlt hall0 with ⟨m, hm⟩ | hm | ⟨cell, w, hm⟩ |
@@ -241,7 +238,7 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
           · exact ⟨m, by show φ q.1 q.2 = .recv c m; rw [h1]; exact hm⟩
           · rw [he] at hm
             cases hm
-            exact ⟨m2, by show φ q.1 (.recv c m) = .recv c m2; exact h2⟩
+            exact ⟨m2, h2⟩
         · refine Or.inr (Or.inl ?_)
           rw [hm]
           exact recvOnly_of_ne_recv hφ (fun c1 m hc => by cases hc)
@@ -263,9 +260,8 @@ theorem executionOf_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {ql
     · rw [hout c] at htrue
       cases htrue
   · funext i j
-    show (recvMap φ x).handoff i j ↔ canonicalHandoff (recvMap φ x).event i j
     rw [show (recvMap φ x).handoff = x.handoff from rfl, hhand]
-    exact (canonicalHandoff_recvMap hφ x).symm
+    exact propext (canonicalHandoff_recvMap hφ x).symm
 
 /-- An execution of a family program under a partner map is again an execution of the
     program: answers keep their declared label and stay words, accesses and faults are
@@ -278,11 +274,12 @@ theorem execsB_recvMap {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     {x : Execution} (hx : M.execsB p h x) : M.execsB p h (recvMap φ x) := by
+  have hx0 := hx
   obtain ⟨-, hdurable, hrecv, haccess, hfault, halloc⟩ := hx
   have hnr : ∀ {k : Nat} {e : Ev}, (∀ c m, e ≠ .recv c m) →
       ((recvMap φ x).event k = some e ↔ x.event k = some e) :=
     fun hk => recvMap_event_eq_of_not_recv hφ hk
-  refine ⟨executionOf_recvMap hφ hInstr hentry hout hlabel hcpu hx, hdurable, ?_, ?_, ?_, ?_⟩
+  refine ⟨executionOf_recvMap hφ hInstr hentry hout hlabel hcpu hx0, hdurable, ?_, ?_, ?_, ?_⟩
   · intro i c m' hi
     obtain ⟨m, hi0, hqid, hlab⟩ := recvMap_event_recv_elim hφ hi
     obtain ⟨hlab2, hpay2⟩ := hrecv i c m hi0
