@@ -121,3 +121,5 @@ public import Core.Trusted.Proofs.K3.M1.ProbA.Term.TermNV
 public import Core.Trusted.Proofs.K3.M1.RefNamed3.Race286Text
 
 public import Core.Trusted.Proofs.K3.M1.RefNamed3.Race286Steps
+
+public import Core.Trusted.Proofs.K3.M1.RefNamed3.Race286States
