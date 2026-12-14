@@ -450,8 +450,8 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
     rcases howed with ⟨-, hpc⟩ | ⟨p0, h0, hcorr⟩
     · simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n,
-          hw.timingCell dm, w, sc, ds, rfl, ?_⟩))))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨pc, n,
+          hw.timingCell dm, w, sc, ds, rfl, ?_⟩)))))
         rw [hpcEq]
         exact hpc
       · exact ih ht q hq
@@ -475,7 +475,7 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
     intro _ q hq
     simp only [List.mem_cons] at hq
     rcases hq with rfl | hq
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
     · exact ih (bInv_init_inout F c) q hq
   | @glitch t i r v h evs hg hown _ ih =>
     intro _ q _
