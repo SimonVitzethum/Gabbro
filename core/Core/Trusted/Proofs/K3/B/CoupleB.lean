@@ -53,19 +53,22 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
       · subst rins
         cases hs with
         | jump k =>
-            have ht1post : BInvD hw { { t with pc := 0 } with owed := some (⟨.jump 0,
-                t.view (.jump 0), t.touchOf { t with pc := 0 } (.jump 0),
-                hw.timingCell dm, w, false⟩ : Pending) } :=
-              bInvD_silent_jump ht hpc1 (hDom _ dm hdm)
+            have htj := bInvD_atJoin ht (M0.code p0).joinAt
+            have hpcj : (t.atJoin (M0.code p0).joinAt).pc = 1 := hpc1
+            have ht1post : BInvD hw { { (t.atJoin (M0.code p0).joinAt) with pc := 0 } with
+                owed := some (⟨.jump 0, t.view (.jump 0),
+                  t.touchOf { (t.atJoin (M0.code p0).joinAt) with pc := 0 } (.jump 0),
+                  hw.timingCell dm, w, false⟩ : Pending) } :=
+              bInvD_silent_jump htj hpcj (hDom _ dm hdm)
             have hph1 : bPhase t = 1 := by
               simp only [bPhase, hown, hpc1] <;> rfl
             apply ih h2 ht1post ht2 _ hpair1 hpair2 hmem1 hmem2
             simp only [BRel, hph1] at hrel
             rcases hrel with h | ⟨-, h⟩ | ⟨h, -⟩
-            · simp only [BRel, ← h]
-              exact Or.inr (Or.inr ⟨rfl, rfl⟩)
-            · simp only [BRel, h]
-              exact Or.inl rfl
+            · refine Or.inr (Or.inr ⟨rfl, h.symm⟩)
+            · refine Or.inl ?_
+              rw [h]
+              rfl
             · cases h
   | @emit t t' ins i e evs dm w hown hins hem hdm htail ih =>
       intro t2 evs' h2 ht ht2 hrel hpair1 hpair2 hmem1 hmem2
@@ -73,7 +76,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
       · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
           (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
         have hmem1' : ∀ p ∈ evs, p.1 < N → p ∈ rest' :=
-          fun p hp hpN => mem_tail_of_pairwise (hmem1 p (List.mem_cons_of_mem _ hp) hpN)
+          fun p hp hpN => mem_tail_of_pairwise (hev' ▸ hmem1 p (List.mem_cons_of_mem _ hp) hpN)
             ((List.pairwise_cons.mp hpair1).1 p hp)
         have hmem2' : ∀ p ∈ rest', p.1 < N → p ∈ evs :=
           fun p hp hpN => mem_tail_of_pairwise (hmem2 p (List.mem_cons_of_mem _ hp) hpN)
@@ -126,7 +129,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
       · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
           (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
         have hmem1' : ∀ p ∈ evs, p.1 < N → p ∈ rest' :=
-          fun p hp hpN => mem_tail_of_pairwise (hmem1 p (List.mem_cons_of_mem _ hp) hpN)
+          fun p hp hpN => mem_tail_of_pairwise (hev' ▸ hmem1 p (List.mem_cons_of_mem _ hp) hpN)
             ((List.pairwise_cons.mp hpair1).1 p hp)
         have hmem2' : ∀ p ∈ rest', p.1 < N → p ∈ evs :=
           fun p hp hpN => mem_tail_of_pairwise (hmem2 p (List.mem_cons_of_mem _ hp) hpN)
@@ -143,10 +146,13 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
               | jump k =>
                   have hph2 : bPhase t2 = 1 := by
                     simp only [bPhase, hown2, hpc2] <;> rfl
-                  have ht2s : BInvD hw { { t2 with pc := 0 } with owed := some (⟨.jump 0,
-                      t2.view (.jump 0), t2.touchOf { t2 with pc := 0 } (.jump 0),
-                      hw.timingCell dm2, w2, false⟩ : Pending) } :=
-                    bInvD_silent_jump ht2 hpc2 (hDom' _ dm2 hdm2)
+                  have ht2j := bInvD_atJoin ht2 (M0.code p0).joinAt
+                  have hpcj2 : (t2.atJoin (M0.code p0).joinAt).pc = 1 := hpc2
+                  have ht2s : BInvD hw { { (t2.atJoin (M0.code p0).joinAt) with pc := 0 } with
+                      owed := some (⟨.jump 0, t2.view (.jump 0),
+                        t2.touchOf { (t2.atJoin (M0.code p0).joinAt) with pc := 0 } (.jump 0),
+                        hw.timingCell dm2, w2, false⟩ : Pending) } :=
+                    bInvD_silent_jump ht2j hpcj2 (hDom' _ dm2 hdm2)
                   cases htail2 with
                   | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                       cases hown3
@@ -208,7 +214,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
       · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
           (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
         have hmem1' : ∀ p ∈ evs, p.1 < N → p ∈ rest' :=
-          fun p hp hpN => mem_tail_of_pairwise (hmem1 p (List.mem_cons_of_mem _ hp) hpN)
+          fun p hp hpN => mem_tail_of_pairwise (hev' ▸ hmem1 p (List.mem_cons_of_mem _ hp) hpN)
             ((List.pairwise_cons.mp hpair1).1 p hp)
         have hmem2' : ∀ p ∈ rest', p.1 < N → p ∈ evs :=
           fun p hp hpN => mem_tail_of_pairwise (hmem2 p (List.mem_cons_of_mem _ hp) hpN)
@@ -265,7 +271,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
       · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
           (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
         have hmem1' : ∀ p ∈ evs, p.1 < N → p ∈ rest' :=
-          fun p hp hpN => mem_tail_of_pairwise (hmem1 p (List.mem_cons_of_mem _ hp) hpN)
+          fun p hp hpN => mem_tail_of_pairwise (hev' ▸ hmem1 p (List.mem_cons_of_mem _ hp) hpN)
             ((List.pairwise_cons.mp hpair1).1 p hp)
         have hmem2' : ∀ p ∈ rest', p.1 < N → p ∈ evs :=
           fun p hp hpN => mem_tail_of_pairwise (hmem2 p (List.mem_cons_of_mem _ hp) hpN)
@@ -314,7 +320,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
       · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
           (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
         have hmem1' : ∀ p ∈ evs, p.1 < N → p ∈ rest' :=
-          fun p hp hpN => mem_tail_of_pairwise (hmem1 p (List.mem_cons_of_mem _ hp) hpN)
+          fun p hp hpN => mem_tail_of_pairwise (hev' ▸ hmem1 p (List.mem_cons_of_mem _ hp) hpN)
             ((List.pairwise_cons.mp hpair1).1 p hp)
         have hmem2' : ∀ p ∈ rest', p.1 < N → p ∈ evs :=
           fun p hp hpN => mem_tail_of_pairwise (hmem2 p (List.mem_cons_of_mem _ hp) hpN)
@@ -330,10 +336,13 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
               | jump k =>
                   have hph2 : bPhase t2 = 1 := by
                     simp only [bPhase, hown2, hpc2] <;> rfl
-                  have ht2s : BInvD hw { { t2 with pc := 0 } with owed := some (⟨.jump 0,
-                      t2.view (.jump 0), t2.touchOf { t2 with pc := 0 } (.jump 0),
-                      hw.timingCell dm2, w2, false⟩ : Pending) } :=
-                    bInvD_silent_jump ht2 hpc2 (hDom' _ dm2 hdm2)
+                  have ht2j := bInvD_atJoin ht2 (M0.code p0).joinAt
+                  have hpcj2 : (t2.atJoin (M0.code p0).joinAt).pc = 1 := hpc2
+                  have ht2s : BInvD hw { { (t2.atJoin (M0.code p0).joinAt) with pc := 0 } with
+                      owed := some (⟨.jump 0, t2.view (.jump 0),
+                        t2.touchOf { (t2.atJoin (M0.code p0).joinAt) with pc := 0 } (.jump 0),
+                        hw.timingCell dm2, w2, false⟩ : Pending) } :=
+                    bInvD_silent_jump ht2j hpcj2 (hDom' _ dm2 hdm2)
                   cases htail2 with
                   | @silent t2s t2s' ins3 evs3 dm3 w3 hown3 _ _ _ _ =>
                       cases hown3
@@ -345,21 +354,21 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                       · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
                             hm1, hm2⟩ :=
                           ih htail3 ht ht2s
-                            (by simp only [BRel, bPhase, h] <;> exact Or.inr (Or.inl ⟨rfl, rfl⟩))
+                            (by exact Or.inr (Or.inl ⟨h, rfl⟩))
                             (List.pairwise_cons.mp hpair1).2
                             (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                         exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2
                       · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
                             hm1, hm2⟩ :=
                           ih htail3 ht ht2s
-                            (by simp only [BRel, bPhase, h] <;> exact Or.inr (Or.inl ⟨rfl, rfl⟩))
+                            (by exact Or.inr (Or.inl ⟨h, rfl⟩))
                             (List.pairwise_cons.mp hpair1).2
                             (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                         exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2
                       · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
                             hm1, hm2⟩ :=
                           ih htail3 ht ht2s
-                            (by simp only [BRel, bPhase, h] <;> exact Or.inl rfl)
+                            (by exact Or.inl h)
                             (List.pairwise_cons.mp hpair1).2
                             (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                         exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2
@@ -377,7 +386,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
       · obtain ⟨rest', hev'⟩ := pairwise_head_eq hpair2
           (hmem1 _ List.mem_cons_self hiN) (head_min_of_pairwise hiN hpair1 hmem2)
         have hmem1' : ∀ p ∈ evs, p.1 < N → p ∈ rest' :=
-          fun p hp hpN => mem_tail_of_pairwise (hmem1 p (List.mem_cons_of_mem _ hp) hpN)
+          fun p hp hpN => mem_tail_of_pairwise (hev' ▸ hmem1 p (List.mem_cons_of_mem _ hp) hpN)
             ((List.pairwise_cons.mp hpair1).1 p hp)
         have hmem2' : ∀ p ∈ rest', p.1 < N → p ∈ evs :=
           fun p hp hpN => mem_tail_of_pairwise (hmem2 p (List.mem_cons_of_mem _ hp) hpN)
