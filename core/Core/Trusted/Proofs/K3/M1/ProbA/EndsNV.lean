@@ -108,8 +108,8 @@ theorem schedAdv_inv_of_reached {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys
           have hrnd2 : randomDraw decl (recvChoice (lastState u0 h0) c m).1 =
               if decl.random m.qid = [] then none
               else some (c, m, decl.random m.qid) := randomDraw_recvChoice decl _ c m
-          rw [hAdv, if_neg (hrand _ m hrecvAt)] at hrnd2
-          rw [← hrnd2] at hrnd
+          rw [hAdv] at hrnd
+          rw [hrnd2, if_neg (hrand _ m hrecvAt)] at hrnd
           cases hrnd
       · rw [schedAdv_wait hcond]
         exact ih
@@ -125,7 +125,7 @@ theorem schedAdv_inv_of_reached {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys
             have hnone := randomDraw_actChoice decl code hw (lastState u0 h0) c
             rw [hAdv, hnone] at hrnd
             cases hrnd
-          | some m => exact ⟨m, hrecvAt, hcond.1, hcond.2⟩
+          | some m => exact ⟨m, rfl, hcond.1, hcond.2⟩
         · have hAdv := schedAdv_wait (code := code) (hw := hw) (c := c) (recvAt := recvAt) hcond
           rw [hAdv] at hrnd
           cases hrnd
@@ -214,7 +214,7 @@ theorem schedAdv_once {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
           rw [randomDraw_recvChoice, if_neg (hrand _ mm hrecvAt)]
         rw [hAdv, hrnd2] at hrnd
         simp only [Option.some.injEq, Prod.mk.injEq] at hrnd
-        exact ⟨mm, rfl, hrnd.1, hrnd.2.1⟩
+        exact ⟨mm, rfl, hrnd.1.symm, hrnd.2.1.symm⟩
     · have hAdv := schedAdv_wait (code := code) (hw := hw) (c := c) (recvAt := recvAt) hcond
       rw [hAdv] at hrnd
       cases hrnd
