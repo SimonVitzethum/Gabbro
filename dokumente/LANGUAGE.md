@@ -42,8 +42,8 @@ stands **in the product**, not in a footnote. A checker that refuses *by name* �
 reason, never a timeout, never "unknown" — is the design; `gabbro paesse` lists what each pass
 does and does not carry.
 
-**What may be said:** the goal theorem is proved over the Lean model, with a witness. **What may
-not:** "Gabbro is verified" — the checker inside the statement is the Lean checker, and the
+**What may be said, once it holds:** the goal theorem is proved over the Lean model, with its
+non-degeneracy proved. **What may not:** "Gabbro is verified" — the checker inside the statement is the Lean checker, and the
 bridge to the deployed checker and the emitted binary is open.
 
 ---
