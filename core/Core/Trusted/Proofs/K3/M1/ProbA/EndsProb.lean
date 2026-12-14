@@ -339,7 +339,9 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         simp only [endsFuel_pc4 hpc1, endsFuel_pc3 hpc]
         by_cases h0 : ((u1.ctl 0).msg 1).elim 0 Msg.payload = 0
         · rw [if_pos h0]
+          omega
         · rw [if_neg h0]
+          omega
       · -- message payload `4 → 5`
         have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.msgPayload 2 1) := by
           rw [hpc, ends_instr_elab]
@@ -442,32 +444,40 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hend8, -⟩
         · rw [hpc, ends_instr_elab]
           simp only [↓reduceIte, Option.some_ne_none, not_false_eq_true]
+          intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((3 : Nat) = 2) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
+          intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega,
             ↓reduceIte, Option.some_ne_none, not_false_eq_true]
+            intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
             show ¬((5 : Nat) = 4) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
+            intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
             show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega, ↓reduceIte,
             Option.some_ne_none, not_false_eq_true]
+            intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
             show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
             show ¬((7 : Nat) = 6) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
+            intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((8 : Nat) = 2) by omega, show ¬((8 : Nat) = 3) by omega,
             show ¬((8 : Nat) = 4) by omega, show ¬((8 : Nat) = 5) by omega,
             show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega, ↓reduceIte,
             Option.some_ne_none, not_false_eq_true]
+            intro hcon; cases hcon
         · rw [hpc, ends_instr_elab]
           simp only [show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega,
             show ¬((9 : Nat) = 4) by omega, show ¬((9 : Nat) = 5) by omega,
             show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
             show ¬((9 : Nat) = 8) by omega, ↓reduceIte, Option.some_ne_none, not_false_eq_true]
+            intro hcon; cases hcon
         · rw [hend8] at hend
           cases hend
       obtain ⟨i, hi2⟩ := Option.ne_none_iff_exists'.mp hi
