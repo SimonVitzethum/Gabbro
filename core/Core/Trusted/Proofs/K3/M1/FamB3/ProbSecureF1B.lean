@@ -184,20 +184,31 @@ theorem reachedB_take {decl : Decl} {dom0 : Ctx → Nat} {A : AdversaryB}
     {hs : List Execution} (hr : ReachedB decl dom0 A hs) :
     ∀ j, ReachedB decl dom0 A (hs.take j) := by
   have hrG : ReachedG (rndB decl dom0) (fillB dom0) A hs := hr
+  clear hr
   induction hrG with
   | nil =>
       intro j
+      show ReachedB decl dom0 A []
       exact ReachedG.nil
   | @step hs d hd hpre ih =>
       intro j
       by_cases hj : j ≤ hs.length
       · rw [List.take_append_of_le_length hj]
         exact ih j
-      · have hge : (hs ++ [match rndB decl dom0 hs (A hs) with
-            | some _ => fillB dom0 hs (A hs) d | none => A hs]).length ≤ j := by
-          simp only [List.length_append, List.length_singleton]
-          omega
-        rw [List.take_of_length_le hge]
+      · have h1 : (hs ++ [match rndB decl dom0 hs (A hs) with
+            | some _ => fillB dom0 hs (A hs) d | none => A hs]).take j =
+            hs ++ [match rndB decl dom0 hs (A hs) with
+            | some _ => fillB dom0 hs (A hs) d | none => A hs] := by
+          rw [List.take_append]
+          have h2 : hs.take j = hs :=
+            List.take_of_length_le (by omega)
+          have h4 : ([match rndB decl dom0 hs (A hs) with
+              | some _ => fillB dom0 hs (A hs) d | none => A hs]).take (j - hs.length) =
+              [match rndB decl dom0 hs (A hs) with
+              | some _ => fillB dom0 hs (A hs) d | none => A hs] :=
+            List.take_of_length_le (by simp only [List.length_singleton]; omega)
+          rw [h2, h4]
+        rw [h1]
         exact ReachedG.step d hd hpre
 
 /-- Truncating at the own size is the identity. -/
@@ -208,8 +219,8 @@ theorem truncate_self {x : Execution} : x.truncate x.size = x := by
 /-- The program-event reading is unchanged by zeroing. -/
 theorem progCtx_zeroEv {decl : Decl} {ℓ : Nat} {e : Ev} :
     progCtx decl (zeroEv ℓ e) = progCtx decl e := by
-  simp only [progCtx, programEv, recvOnly_ctx (zeroEv_recvOnly ℓ) 0 e,
-    recvOnly_acts (zeroEv_recvOnly ℓ) 0 e]
+  unfold progCtx programEv
+  rw [recvOnly_ctx (zeroEv_recvOnly ℓ) 0 e, recvOnly_acts (zeroEv_recvOnly ℓ) 0 e]
 
 /-- The pick of a classified event is unchanged by zeroing the execution and the event. -/
 theorem pickB_zeroMap_of_f1form {head lbl ch : Nat} {qlab : Nat → Nat} {decl : Decl}
@@ -221,8 +232,13 @@ theorem pickB_zeroMap_of_f1form {head lbl ch : Nat} {qlab : Nat → Nat} {decl :
   · rfl
   · rfl
   · rfl
-  · by_cases hfl : Flows m.label ℓ <;>
-      simp only [pickB, zeroEv, hfl, ↓reduceIte] <;> cases m <;> rfl
+  · by_cases hfl : Flows m.label ℓ
+    · simp only [zeroEv_recv_of_flows hfl, pickB_recv_of_flows hfl]
+    · have hfl0 : ¬ Flows ({ m with payload := 0 } : Message).label ℓ := hfl
+      simp only [zeroEv_recv_of_not_flows hfl, pickB_recv_of_not_flows hfl0,
+        pickB_recv_of_not_flows hfl]
+      cases m
+      rfl
   · rfl
   · rfl
   · rfl
