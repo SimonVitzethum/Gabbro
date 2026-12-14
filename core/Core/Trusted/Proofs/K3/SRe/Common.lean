@@ -309,6 +309,20 @@ theorem aExch_emitted_append (es es' : List (Option CEv)) :
       aExchangesAll (emitted CEv.emit es) ++ aExchangesAll (emitted CEv.emit es') := by
   simp only [emitted, List.flatMap_append, aExchangesAll, List.filterMap_append]
 
+/-- The exchanges of an emitted cons appends. -/
+theorem aExch_emitted_cons (e : Option CEv) (es : List (Option CEv)) :
+    aExchangesAll (emitted CEv.emit (e :: es)) =
+      aExchangesAll (CEv.emit e) ++ aExchangesAll (emitted CEv.emit es) := by
+  simp only [emitted, List.flatMap_cons, aExchangesAll, List.filterMap_append]
+
+/-- Filtering a singleton by the device predicate of `p0` keeps it where the device
+    predicate is false at its head. -/
+theorem filter_device_singleton {x : Nat × Bool × Nat × Nat × Nat × List Nat}
+    (hx : (M0.sdeclOf p0).device x.1 = false) :
+    [x].filter (fun e => !(M0.sdeclOf p0).device e.1) = [x] := by
+  simp only [List.filter_cons, hx, show (!false) = true from rfl, ↓reduceIte,
+    List.filter_nil]
+
 /-- A hardware choice satisfying the rows the image's hardware admits, with the same
     hash, mac, key store, crash and fault kinds and page size. -/
 theorem forward_hw {hw : S.SHw} (hhw : M0.hwOkS p0 hw) :
