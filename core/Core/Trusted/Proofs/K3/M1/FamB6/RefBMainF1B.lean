@@ -1,0 +1,165 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.FamB6.RefBSegF1B
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.FamB6
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+open Gabbro.Core.Goal.M1.FamB
+open Gabbro.Core.IdealRun
+
+/-!
+  The B leg of `RefinesIdeal` at a family program, proved positively (assignment
+  K3-W1e): a run groups into the sending instruction as one unit (send, tick, touch,
+  the silent jump's tick and touch, mid steps interspersed, faults among them as
+  invisible error steps), environment steps, and suspended beginnings at a crash or
+  the run end. The `p0` original is `Proofs/K3/BR/RefinesBPos.lean`.
+  -/
+
+/-- Every run at a family program from a prefix at phase `p0` groups into ideal
+    units and environment steps. -/
+theorem f1_refinesB_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
+    (hInstr : ∀ pc i, (M.code p).instr pc = some i →
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
+    (hentry : ∀ c, (M.code p).entry c = head)
+    (hout : ∀ c, (M.decl p).outside c = false)
+    (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false) :
+    ∀ (ls : List (Option (f1MB M p h).Label)) {s t : List Ev}, phaseOf s = .p0 →
+      Path (f1MB M p h) (fun _ _ => True) s ls t →
+      ∃ t' obs, IRun (f1MB M p h) (fun c => ¬ Done (f1MB M p h) c t') [] s obs t' ∧
+        (f1MB M p h).equiv t' t ∧ Hoist (f1MB M p h) obs (ls.filter (f1MB M p h).shown) := by
+  have key : ∀ (N : Nat) (ls : List (Option (f1MB M p h).Label)) {s t : List Ev},
+      ls.length = N → phaseOf s = .p0 →
+      Path (f1MB M p h) (fun _ _ => True) s ls t →
+      ∃ t' obs, IRun (f1MB M p h) (fun c => ¬ Done (f1MB M p h) c t') [] s obs t' ∧
+        (f1MB M p h).equiv t' t ∧ Hoist (f1MB M p h) obs (ls.filter (f1MB M p h).shown) := by
+    intro N
+    induction N using Nat.strong_induction_on with
+    | _ N ihN =>
+      intro ls s t hlen hphase hpath
+      rcases Path.inv hpath with ⟨rfl, rfl⟩ | ⟨l', u, ls', hls, hstep, -, hpathrest⟩
+      · exact ⟨s, [], IRun.nil (M := f1MB M p h) (E := fun c => ¬ Done (f1MB M p h) c s) s
+          (fun c hc => absurd hc List.not_mem_nil), implB_lawful.1 s, Hoist.refl []⟩
+      · subst hls
+        obtain ⟨e, x, w, rfl, rfl, hx, hstart, hformU, hor⟩ :=
+          f1_mb_step_cases hInstr hentry hout hlabel hcpu hstep
+        have hlen' : ls'.length < N := by
+          rw [List.length_cons] at hlen
+          omega
+        have ihmain : ∀ (ls'' : List (Option (f1MB M p h).Label)) {s' t' : List Ev},
+            ls''.length < N → phaseOf s' = .p0 →
+            Path (f1MB M p h) (fun _ _ => True) s' ls'' t' →
+            ∃ t'' obs, IRun (f1MB M p h) (fun c => ¬ Done (f1MB M p h) c t'') [] s' obs t'' ∧
+              (f1MB M p h).equiv t'' t' ∧ Hoist (f1MB M p h) obs (ls''.filter (f1MB M p h).shown) :=
+          fun ls'' _ _ hlt hu'' hp'' => ihN ls''.length hlt ls'' rfl hu'' hp''
+        have actor_none : ∀ {ev : Ev}, e.untimed = ev → ev.ofEnv (fun _ => false) = true →
+            (f1MB M p h).actor s (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
+          intro ev hform hof
+          have hh : (implB (f1EB M p h) (fun _ => false) none).actor s
+              (some (e.untimed, e.shown (fun _ => false) none s)) = none := by
+            rw [actor_label, ← ofEnv_untimed, hform, hof]
+            rfl
+          exact hh
+        have env_case : ∀ {ev : Ev}, e.untimed = ev →
+            ev.ofEnv (fun _ => false) = true → phaseOf (s ++ [e]) = .p0 →
+            ∃ t' obs, IRun (f1MB M p h) (fun c => ¬ Done (f1MB M p h) c t') [] s obs t' ∧
+              (f1MB M p h).equiv t' t ∧
+              Hoist (f1MB M p h) obs
+                ((((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label) :: ls')).filter
+                  (f1MB M p h).shown) := by
+          intro ev hform hof hφu
+          have hactor := actor_none hform hof
+          obtain ⟨t', obs', hrun', hequiv', hhoist'⟩ := ihmain ls' hlen' hφu hpathrest
+          refine ⟨t', _, IRun.cons (IStep.env hstep hactor) (fun c _ hc => by cases hc)
+            hrun', hequiv', ?_⟩
+          have stepA : (((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label) :: ls').filter
+              (f1MB M p h).shown) =
+              ([(some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)]).filter (f1MB M p h).shown ++
+                (ls'.filter (f1MB M p h).shown) := by
+            show ((([(some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)] :
+                List (Option (f1MB M p h).Label)) ++ ls').filter (f1MB M p h).shown) =
+              ([(some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label)]).filter (f1MB M p h).shown ++
+                (ls'.filter (f1MB M p h).shown)
+            exact List.filter_append _ _
+          exact stepA ▸ hoist_append_left hhoist'
+        rcases hor with hnext | ⟨l, v, hfault⟩ | ⟨cell, wv, hnoise⟩ | ⟨lv, hwb⟩
+        · rw [hphase] at hnext
+          rcases hnext with hsend | ⟨m, hrecv⟩ | ⟨n, cell, wv, sc, ds, hspec⟩ | hcrash
+          · have hv : e.shown (fun _ => false) none s = true := by
+              rw [← shown_untimed e s, hsend]; exact f1_shown_send s lbl ch
+            have hactorS : (f1MB M p h).actor s
+                (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := by
+              have hh : (implB (f1EB M p h) (fun _ => false) none).actor s
+                  (some (e.untimed, e.shown (fun _ => false) none s)) = some 0 := by
+                rw [actor_label, ← ofEnv_untimed, hsend]
+                simp only [Ev.ofEnv, ↓reduceIte]
+                rw [← ctx_untimed, hsend]
+                rfl
+              exact hh
+            have hstepS : (f1MB M p h).step s
+                (some (Ev.send 0 ⟨0, lbl, 0⟩ ch false none, true)) (s ++ [e]) := by
+              rw [hsend, hv] at hstep
+              exact hstep
+            have hactorS' : (f1MB M p h).actor s
+                (some (Ev.send 0 ⟨0, lbl, 0⟩ ch false none, true)) = some 0 := by
+              rw [hsend, hv] at hactorS
+              exact hactorS
+            have hup0 : UnitPath (f1MB M p h) 0 (unitPredB (f1MB M p h) 0) s
+                [some (Ev.send 0 ⟨0, lbl, 0⟩ ch false none, true)] (s ++ [e]) 1 :=
+              UnitPath.cons hstepS (Or.inl ⟨hactorS', f1_error_label_send true⟩) (.nil _)
+            have hφu : phaseOf (s ++ [e]) = .ps1 := by
+              rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hsend]
+              exact phaseStep_send_p0
+            have hopen_u : openInstr (fun _ => false) (s ++ [e]) 0 = true := by
+              cases e with
+              | send c m ch0 r a =>
+                have hcc : c = 0 := congrArg Ev.ctx hsend
+                subst hcc
+                exact openInstr_snoc_send
+              | _ => simp only [Ev.untimed, reduceCtorEq] at hsend
+            rw [hsend, hv]
+            refine f1_seg_auxB hInstr hentry hout hlabel hcpu ihmain ls' hup0 hphase hφu
+              (by intro hcontra; cases hcontra) hopen_u ?_ hpathrest
+            have e2 : (((some (e.untimed, e.shown (fun _ => false) none s) : Option (f1MB M p h).Label) :
+                Option (f1MB M p h).Label) :: ls').length =
+                ls'.length + 1 :=
+              List.length_cons
+            simp only [List.length_nil]
+            omega
+          · exact env_case hrecv rfl
+              (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hrecv]; rfl)
+          · exact env_case hspec rfl
+              (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hspec]; rfl)
+          · exact env_case hcrash rfl
+              (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hcrash]; exact phaseStep_crash _)
+        · exact env_case hfault rfl
+            (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hfault]; rfl)
+        · exact env_case hnoise rfl
+            (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hnoise]; rfl)
+        · exact env_case hwb rfl
+            (by rw [phaseOf_append_one, hphase, ← phaseStep_untimed, hwb]; rfl)
+  intro ls s t hphase hpath
+  exact key ls.length ls rfl hphase hpath
+
+/-- The B leg of `RefinesIdeal` at a family program, in the exact form of the second
+    conjunct of `LegsGoal:38-40`. -/
+theorem f1_refinesIdealB {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
+    (hInstr : ∀ pc i, (M.code p).instr pc = some i →
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
+    (hentry : ∀ c, (M.code p).entry c = head)
+    (hout : ∀ c, (M.decl p).outside c = false)
+    (hlabel : ∀ q, labelOfText p q = qlab q) (hdurable : durableOfText p = none)
+    {h : Hw} (hcpu : h.cpuFaults = false) :
+    IdealRun.RefinesIdeal (implB (fun x => ∃ w, M.execsB p
+      {h with isolated := fun _ => false, wall := w} x) (M.decl p).outside (durableOfText p)) [] := by
+  have hout' : (M.decl p).outside = fun _ => false := funext hout
+  rw [hout', hdurable]
+  refine ⟨implB_lawful, fun ls t hpath => ?_⟩
+  obtain ⟨t', obs, hrun, hequiv, hhoist⟩ :=
+    f1_refinesB_aux hInstr hentry hout hlabel hcpu ls (s := []) (t := t) rfl hpath
+  exact ⟨t', obs, hrun, hequiv, hhoist⟩
+
+end Gabbro.Core.Goal.M1.FamB6

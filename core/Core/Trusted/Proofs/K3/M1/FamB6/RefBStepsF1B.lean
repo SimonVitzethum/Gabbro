@@ -216,4 +216,50 @@ theorem f1_midCan_label_send {M : CodeModel} {p : String} {h : Hw} {lbl ch : Nat
     (s : List Ev) (v : Bool) :
     (f1MB M p h).midCan s (some (.send 0 ⟨0, lbl, 0⟩ ch false none, v)) 0 = false := rfl
 
+/-- The classified label computations of `f1MB` (the `p0` ones of `BR/DoneB.lean` at
+    `f1MB`). -/
+theorem f1_shown_label_tick {M : CodeModel} {p : String} {h : Hw} (d : Nat) :
+    (f1MB M p h).shown (some (.tick 0 d false, false)) = false := rfl
+
+theorem f1_shown_label_touch {M : CodeModel} {p : String} {h : Hw} (cell w : Nat) :
+    (f1MB M p h).shown (some (.touch 0 cell w, false)) = false := rfl
+
+theorem f1_shown_label_crash {M : CodeModel} {p : String} {h : Hw} (v : Bool) :
+    (f1MB M p h).shown (some (.crash, v)) = true := by
+  show (true || false || false || false) = true
+  simp only [Bool.or_false]
+
+theorem f1_visible_label_tick {M : CodeModel} {p : String} {h : Hw} (d : Nat) (v : Bool) :
+    (f1MB M p h).visible (some (.tick 0 d false, v)) = v := rfl
+
+theorem f1_visible_label_touch {M : CodeModel} {p : String} {h : Hw} (cell w : Nat) (v : Bool) :
+    (f1MB M p h).visible (some (.touch 0 cell w, v)) = v := rfl
+
+theorem f1_visible_label_spec {M : CodeModel} {p : String} {h : Hw}
+    (pc n cell w : Nat) (sc : List TChoice) (ds : Nat) (v : Bool) :
+    (f1MB M p h).visible (some (.spec 0 pc n cell w sc ds, v)) = v := rfl
+
+theorem f1_error_label_tick {M : CodeModel} {p : String} {h : Hw} (d : Nat) (v : Bool) :
+    (f1MB M p h).error (some (.tick 0 d false, v)) = false := rfl
+
+theorem f1_error_label_touch {M : CodeModel} {p : String} {h : Hw} (cell w : Nat) (v : Bool) :
+    (f1MB M p h).error (some (.touch 0 cell w, v)) = false := rfl
+
+theorem f1_probe_label_spec {M : CodeModel} {p : String} {h : Hw}
+    (pc n cell w : Nat) (sc : List TChoice) (ds : Nat) (v : Bool) :
+    (f1MB M p h).probe (some (.spec 0 pc n cell w sc ds, v)) = some 0 := rfl
+
+theorem f1_midCan_label_recv {M : CodeModel} {p : String} {h : Hw}
+    (s : List Ev) (m : Message) (v : Bool) :
+    (f1MB M p h).midCan s (some (.recv 0 m, v)) 0 = openInstr (fun _ => false) s 0 := rfl
+
+theorem f1_midCan_label_noise {M : CodeModel} {p : String} {h : Hw}
+    (s : List Ev) (cell w : Nat) (v : Bool) :
+    (f1MB M p h).midCan s (some (.noise cell w, v)) 0 = openInstr (fun _ => false) s 0 := rfl
+
+theorem f1_midCan_label_writeBack {M : CodeModel} {p : String} {h : Hw}
+    (s : List Ev) (lv : Nat) (v : Bool) :
+    (f1MB M p h).midCan s (some (.writeBack lv, v)) 0 =
+      openInstr (fun _ => false) s 0 := rfl
+
 end Gabbro.Core.Goal.M1.FamB6
