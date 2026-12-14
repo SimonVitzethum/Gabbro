@@ -170,7 +170,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
             intro k
             induction k with
             | zero =>
-              refine ⟨by simpa using hpc5, ?_⟩
+              refine ⟨by simpa only [Nat.add_zero] using hpc5, ?_⟩
               have hne := hended (max n0 a) (Nat.le_refl _)
               cases h1 : (state (max n0 a)).ref.ended 1 with
               | false => rfl

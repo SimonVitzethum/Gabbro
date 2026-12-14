@@ -142,7 +142,7 @@ theorem sj_allSteps_append {s : State} {l1 l2 : Run} {P : State → Step → Pro
       rwa [List.take_append_of_le_length hlt.le] at h'
     · have hk' : (l1 ++ l2)[l1.length + k]? = some st := by
         rw [List.getElem?_append_right (Nat.le_add_right _ _)]
-        simpa using hk
+        simpa only [Nat.add_sub_cancel_left] using hk
       have h' := h (l1.length + k) st hk'
       rw [List.take_append, List.take_of_length_le (Nat.le_add_right _ _),
         Nat.add_sub_cancel_left] at h'
