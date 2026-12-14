@@ -267,4 +267,70 @@ theorem enabledB_agree {x x' : Execution} (heqv : ExecEqv x x')
     · rw [hsize]
       exact hev1
 
+/-- Two functions agreeing on a list agree in `flatMap` over it. -/
+theorem flatMap_congr_mem {α β : Type} {f g : α → List β} (l : List α)
+    (h : ∀ x ∈ l, f x = g x) : l.flatMap f = l.flatMap g := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+      rw [List.flatMap_cons, List.flatMap_cons, h a (List.mem_cons.mpr (Or.inl rfl)),
+        ih (fun x hx => h x (List.mem_cons.mpr (Or.inr hx)))]
+
+/-- The classified events of `p0`, with answer payloads unrestricted. -/
+def P0EventForm (e : Ev) : Prop :=
+  e = .send 0 ⟨0, 0, 0⟩ 0 false none ∨ (∃ d, e = .tick 0 d) ∨
+  (∃ cell w, e = .touch 0 cell w) ∨ (∃ m, e = .recv 0 m ∧ m.label = 0) ∨ e = .crash ∨
+  (∃ pc n cell w sc ds, e = .spec 0 pc n cell w sc ds ∧ (pc = 0 ∨ pc = 1)) ∨
+  (∃ cell w, e = .noise cell w) ∨ ∃ l, e = .writeBack l
+
+/-- The timed observations of an execution of `p0` agree under observational equivalence. -/
+theorem lowOutputs_agree_p0 {x x' : Execution} (heqv : ExecEqv x x')
+    (hform : ∀ i e, x.event i = some e → P0EventForm e)
+    {hw : Hw} {outside conf : Ctx → Bool} {clearance : Ctx → Nat}
+    {release : Ctx → Nat → Bool} {level : Nat → Nat} {isolated : Nat → Bool} {ℓ : Nat} :
+    x.lowOutputs hw outside conf clearance release level isolated ℓ =
+      x'.lowOutputs hw outside conf clearance release level isolated ℓ := by
+  have hsize := heqv.1
+  have hev := heqv.2.1
+  simp only [Execution.lowOutputs, hsize]
+  apply flatMap_congr_mem
+  intro i hi
+  rw [hev i]
+  cases hxi : x'.event i with
+  | none => rfl
+  | some e =>
+      have hfe : P0EventForm e := hform i e (by rw [hev i]; exact hxi)
+      rcases hfe with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -⟩ | rfl |
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+      · simp only [Execution.obsOf, wallAt_agree heqv]
+        rfl
+      all_goals rfl
+
+/-- The timed inputs of an execution of `p0` agree under observational equivalence. -/
+theorem lowInputs_agree_p0 {x x' : Execution} (heqv : ExecEqv x x')
+    (hform : ∀ i e, x.event i = some e → P0EventForm e)
+    {outside : Ctx → Bool} {wall : List (Ctx × Nat) → Nat} {isolated : Nat → Bool}
+    {ℓ : Nat} :
+    x.lowInputs outside wall isolated ℓ = x'.lowInputs outside wall isolated ℓ := by
+  have hsize := heqv.1
+  have hev := heqv.2.1
+  simp only [Execution.lowInputs, hsize]
+  apply filterMap_congr_mem
+  intro i hi
+  rw [hev i]
+  cases hxi : x'.event i with
+  | none => rfl
+  | some e =>
+      have hfe : P0EventForm e := hform i e (by rw [hev i]; exact hxi)
+      rcases hfe with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl⟩ | rfl |
+        ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+      · rfl
+      · rfl
+      · rfl
+      · simp only [Execution.inputOf, hl, Flows, Nat.zero_and, ↓reduceIte,
+          wallAt_agree heqv]
+      · simp only [Execution.inputOf,
+          wallAt_agree heqv]
+      all_goals rfl
+
 end Gabbro.Core.Goal
