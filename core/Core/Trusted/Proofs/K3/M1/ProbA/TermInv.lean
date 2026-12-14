@@ -201,11 +201,11 @@ def TermInv (u : CSys) : Prop :=
           (u.ctl 0).reg 6 = 0)) ∨
     ((u.ctl 0).pc = 5 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
         u.ref.ended 0 = false ∧
-        ((u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 0 ∧
+        ((u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 0 ∧ (u.ctl 0).reg 5 = 0 ∧
           (u.ctl 0).reg 6 = 0)) ∨
     ((u.ctl 0).pc = 6 ∧ (u.ctl 0).reg 2 = 0 ∧ (u.ctl 0).msg 1 = none ∧
         u.ref.ended 0 = false ∧
-        ((u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 1 ∧
+        ((u.ctl 0).reg 3 = 0 ∧ (u.ctl 0).reg 4 = 10 ∧ (u.ctl 0).reg 5 = 0 ∧
           (u.ctl 0).reg 6 = 0)) ∨
     ((u.ctl 0).pc = 7 ∧ (u.ctl 0).reg 2 = 0 ∧ TermMsgFrozen u ∧
         u.ref.ended 0 = false ∧
