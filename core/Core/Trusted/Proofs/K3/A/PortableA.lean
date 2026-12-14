@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Mathlib.Data.List.Sort
+public import Mathlib.Data.List.Induction
 
 @[expose] public section
 
@@ -39,7 +40,7 @@ theorem filterMap_eq_map_filter_getD {α β : Type} (l : List α) (f : α → Op
     cases hfa : f a with
     | none =>
       simp only [hfa, List.filterMap_cons, List.filter_cons, Option.isSome_none,
-        Option.toList_none, ↓reduceIte, List.nil_append, List.getLast?_nil, ih]
+        Option.toList_none, Bool.false_eq_true, ↓reduceIte, List.nil_append, ih]
     | some b =>
       simp only [hfa, List.filterMap_cons, List.filter_cons, Option.isSome_some,
         Option.toList_some, ↓reduceIte, List.map_cons, Option.getD_some, ih]
@@ -80,9 +81,10 @@ theorem mem_threadIdx {evs : List Ev} {c : Ctx} {i : Nat} :
         by_contra hbad
         have hsurv : threadSurvEv c e = none := by
           simp only [threadSurvEv, hbad, ↓reduceIte, ite_false]
+        simp only [Option.bind_some] at hx
         rw [hsurv] at hx
         cases hx
-      exact ⟨e, hgi, hcond.1, hcond.2.1, hcond.2.2⟩
+      exact ⟨e, rfl, hcond.1, hcond.2.1, hcond.2.2⟩
   · rintro ⟨e, heq, hctx, hofHw, htim⟩
     have hlen : i < evs.length := by
       by_contra hle
@@ -115,10 +117,11 @@ theorem threadIs_ofList_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (N
     {c : Ctx} {es : List Ev} :
     (Execution.ofList evs dom dur).ThreadIs Ev.untimed c es ↔ es = threadSurvEvs evs c := by
   have hsortedIdx : (threadIdx evs c).SortedLT :=
-    (List.sortedLT_range evs.length).pairwise.filter _
+    ((List.sortedLT_range evs.length).pairwise.filter _).sortedLT
   constructor
   · rintro ⟨is, hpw, hmem, hmap⟩
-    have hsortedIs : is.SortedLT := hpw.imp (fun hij => hij.1)
+    have hsortedIs : is.SortedLT := (hpw.imp (fun hij => hij.1)).sortedLT
+    have hmap' : is.map (fun i => (evs[i]?).map Ev.untimed) = es.map some := hmap
     have hidxEq : is = threadIdx evs c :=
       List.SortedLT.eq_of_mem_iff hsortedIs hsortedIdx
         (fun i => (hmem i).trans mem_threadIdx.symm)
@@ -127,14 +130,14 @@ theorem threadIs_ofList_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (N
           (is.map (fun i => (evs[i]?).map Ev.untimed)).map (fun o => o.getD .crash) := by
         rw [List.map_map]
         rfl
-      rw [h2, hmap]
+      rw [h2, hmap']
       simp only [List.map_map, Option.getD_some, List.map_id']
     rw [threadSurvEvs_eq_map, ← hidxEq, hval]
   · intro hes
     subst hes
     refine ⟨threadIdx evs c, ?_, fun i => mem_threadIdx, ?_⟩
     · apply List.Pairwise.imp_of_mem _ hsortedIdx.pairwise
-      intro a b hab ha hb
+      intro a b ha hb hab
       obtain ⟨ea, hea, hctxa, hofHwa, -⟩ := mem_threadIdx.mp ha
       obtain ⟨eb, heb, hctxb, hofHwb, -⟩ := mem_threadIdx.mp hb
       exact ⟨hab, ea, eb, hea, heb, by rw [hctxa, hctxb], hofHwa, hofHwb⟩
@@ -142,7 +145,8 @@ theorem threadIs_ofList_iff {evs : List Ev} {dom : Ctx → Nat} {dur : Option (N
       apply List.map_congr_left
       intro i hi
       obtain ⟨e, heq, -, -, -⟩ := mem_threadIdx.mp hi
+      show (evs[i]?).map Ev.untimed = some (((evs[i]?).map Ev.untimed).getD .crash)
       rw [heq]
-      simp only [Option.map_some, Option.getD_some, Function.comp_apply]
+      simp only [Option.map_some, Option.getD_some]
 
 end Gabbro.Core.Goal
