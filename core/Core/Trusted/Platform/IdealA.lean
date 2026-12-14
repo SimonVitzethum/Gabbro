@@ -3,15 +3,8 @@ module
 public import Core.Trusted.Goal.Legs2
 
 /-
-  Machine A read as an implementation of the ideal run (PERFECT-MODEL §8 step M4): `implA` is
-  `Goal.Legs2`'s `implOf` at `(code, decl, hw)`, so later M4 steps (the base calculus above A)
-  can use the same instance. `RefinesIdealA` states the refinement from the code's start states
-  over runs that keep the usable-cap discipline; its proof is the Sim reduction for A, the next
-  M4 step (the generic construction does not refine for arbitrary machines, `race_not_refines`).
-  The statement quantifies over the code's start states (`codeInit`) only: from an arbitrary
-  state, or through a handle that is unheld, of a stale generation, or used outside its cell's
-  extent (the initial `noCap` registers included), the private-or-visible classification is
-  unsound and refinement can fail.
+  Machine A as an implementation of the ideal run: `implA` is `implOf` at `(code, decl, hw)`.
+  `RefinesIdealA` is the refinement from `codeInit` over runs keeping the usable-cap discipline.
 -/
 
 @[expose] public section
