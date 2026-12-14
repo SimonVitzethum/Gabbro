@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.K3.M1.DeclOf
 public import Core.Trusted.Proofs.K3.M1.StmtOk
 public import Core.Trusted.Proofs.K3.M1.LineSites
+public import Core.Trusted.Proofs.K3.M1.Big.CryptoOk
 
 @[expose] public section
 
@@ -12,8 +13,11 @@ open Gabbro.Core.Ref
 
 /-!
   The program `p_big` of M1 and its ground facts from the transport: a straight-line
-  prologue of segments, each exercising one instruction kind, ending in `stop`. No
-  segment uses `wrap` or a `crypto` form with a nonce.
+  prologue of segments, each exercising one instruction kind, ending in `stop`. The
+  cryptographic segment allocates a key cell (kind `1`, purpose `3`), a nonce cell
+  (kind `2`) and a data cell (kind `0`), runs one `crypto` with the nonce handle and one
+  `wrap` of the key into the data handle, and frees all three cells; it runs exactly once,
+  since the prologue has no backward jump.
 -/
 
 /-- The header of `p_big`: both domain switches and channel `0` released. -/
@@ -23,7 +27,7 @@ def pBigD : List DeclLine := [.switch 0 1, .switch 1 0, .release 0 0]
     store `7` in it, perform the operation, free the cell. -/
 def allocPairBody (op : Stmt) : List Stmt :=
   [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .const (.num 2) 7,
-    .store (.num 1) (.num 0) (.num 2) .sc 0 0 none, op, .free (.num 1)]
+    .store (.num 1) (.num 0) (.num 2) .sc 0 1 none, op, .free (.num 1)]
 
 theorem allocPairBody_textOk {op : Stmt} (hop : StmtTextOk op) :
     ∀ s ∈ allocPairBody op, StmtTextOk s := by
@@ -37,6 +41,23 @@ theorem allocPairBody_textOk {op : Stmt} (hop : StmtTextOk op) :
   · exact hop
   · exact stmtTextOk_free
 
+/-- An allocation pair around one operation on its handle, with no trailing free: for the
+    operations that end the cell's usability themselves (quarantine, revoke) or take its
+    write right (protect), a following free would name a handle that is no longer usable. -/
+def allocOpBody (op : Stmt) : List Stmt :=
+  [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .const (.num 2) 7,
+    .store (.num 1) (.num 0) (.num 2) .sc 0 1 none, op]
+
+theorem allocOpBody_textOk {op : Stmt} (hop : StmtTextOk op) :
+    ∀ s ∈ allocOpBody op, StmtTextOk s := by
+  intro s hs
+  simp only [allocOpBody, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl | rfl | rfl
+  · exact stmtTextOk_const
+  · exact stmtTextOk_alloc
+  · exact stmtTextOk_const
+  · exact stmtTextOk_store
+  · exact hop
 
 /-- The `Branch` segment of `p_big`. -/
 def pBigBranchSeg : List Stmt := [.const (.num 5) 1, .branch (.num 5) 6, .arith .div (.num 6) (.num 5) (.num 5),
@@ -50,6 +71,30 @@ theorem pBigBranchSeg_textOk : ∀ s ∈ pBigBranchSeg, StmtTextOk s := by
   · exact stmtTextOk_branch
   · exact stmtTextOk_arith
   · exact stmtTextOk_arith
+
+/-- The `CryptoWrap` segment of `p_big`: a key cell (kind `1`, purpose `3`) in handle `1`,
+    a nonce cell (kind `2`) in handle `2`, a data cell (kind `0`) in handle `3`; one
+    `crypto` with the nonce handle and purpose `3` and no algorithm register, then one
+    `wrap` of the key into the data handle, then all three cells freed. -/
+def pBigCryptoWrapSeg : List Stmt :=
+  [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 1 3 false,
+    .alloc (.num 2) (.num 0) 0 2 0 false, .alloc (.num 3) (.num 0) 0 0 0 false,
+    .crypto (.num 1) (some (.num 2)) 3 none, .wrap (.num 1) (.num 3),
+    .free (.num 1), .free (.num 2), .free (.num 3)]
+
+theorem pBigCryptoWrapSeg_textOk : ∀ s ∈ pBigCryptoWrapSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigCryptoWrapSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact stmtTextOk_const
+  · exact stmtTextOk_alloc
+  · exact stmtTextOk_alloc
+  · exact stmtTextOk_alloc
+  · exact stmtTextOk_crypto_nonce
+  · exact stmtTextOk_wrap
+  · exact stmtTextOk_free
+  · exact stmtTextOk_free
+  · exact stmtTextOk_free
 
 /-- The `AllocFree` segment of `p_big`. -/
 def pBigAllocFreeSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .free (.num 1)]
@@ -72,19 +117,19 @@ theorem pBigAllocFailSeg_textOk : ∀ s ∈ pBigAllocFailSeg, StmtTextOk s := by
   · exact stmtTextOk_const
   · exact stmtTextOk_alloc
 
-/-- The `Grant` segment of `p_big`. -/
+/-- The `Grant` segment of `p_big`: the cell is passed to context `1` and not freed here,
+    since the grant takes the handle out of context `0`. -/
 def pBigGrantSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .const (.num 3) 1,
-    .grant (.num 1) (.num 3) none, .free (.num 1)]
+    .grant (.num 1) (.num 3) none]
 
 theorem pBigGrantSeg_textOk : ∀ s ∈ pBigGrantSeg, StmtTextOk s := by
   intro s hs
   simp only [pBigGrantSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl
+  rcases hs with rfl | rfl | rfl | rfl
   · exact stmtTextOk_const
   · exact stmtTextOk_alloc
   · exact stmtTextOk_const
   · exact stmtTextOk_grant_none
-  · exact stmtTextOk_free
 
 /-- The `Share` segment of `p_big`. -/
 def pBigShareSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .const (.num 3) 1,
@@ -103,8 +148,8 @@ theorem pBigShareSeg_textOk : ∀ s ∈ pBigShareSeg, StmtTextOk s := by
 /-- The `CtEq` segment of `p_big`. -/
 def pBigCtEqSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false,
     .alloc (.num 4) (.num 0) 0 0 0 false, .const (.num 2) 7,
-    .store (.num 1) (.num 0) (.num 2) .sc 0 0 none,
-    .store (.num 4) (.num 0) (.num 2) .sc 0 0 none, .ctEq (.num 6) (.num 1) (.num 4),
+    .store (.num 1) (.num 0) (.num 2) .sc 0 1 none,
+    .store (.num 4) (.num 0) (.num 2) .sc 0 1 none, .ctEq (.num 6) (.num 1) (.num 4),
     .free (.num 1), .free (.num 4)]
 
 theorem pBigCtEqSeg_textOk : ∀ s ∈ pBigCtEqSeg, StmtTextOk s := by
@@ -141,19 +186,19 @@ theorem pBigHashSeg_textOk : ∀ s ∈ pBigHashSeg, StmtTextOk s := by
   · exact stmtTextOk_const
   · exact stmtTextOk_hash
 
-/-- The `Mac` segment of `p_big`. -/
-def pBigMacSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 1 0 false, .const (.num 2) 7,
-    .store (.num 1) (.num 0) (.num 2) .sc 0 0 none, .mac (.num 6) (.num 1) (.num 2) 3,
-    .free (.num 1)]
+/-- The `Mac` segment of `p_big`: a key cell of purpose `3` (the purpose the `mac` form
+    names), the data word `7` in a register, and the keyed hash; the key cell is never
+    accessed as data. -/
+def pBigMacSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 1 3 false, .const (.num 2) 7,
+    .mac (.num 6) (.num 1) (.num 2) 3, .free (.num 1)]
 
 theorem pBigMacSeg_textOk : ∀ s ∈ pBigMacSeg, StmtTextOk s := by
   intro s hs
   simp only [pBigMacSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hs with rfl | rfl | rfl | rfl | rfl
   · exact stmtTextOk_const
   · exact stmtTextOk_alloc
   · exact stmtTextOk_const
-  · exact stmtTextOk_store
   · exact stmtTextOk_mac
   · exact stmtTextOk_free
 
@@ -207,9 +252,10 @@ theorem pBigSwitchSeg_textOk : ∀ s ∈ pBigSwitchSeg, StmtTextOk s := by
   · exact stmtTextOk_switchDomain
   · exact stmtTextOk_switchDomain
 
-/-- The `Auth` segment of `p_big`. -/
+/-- The `Auth` segment of `p_big`: ask once, take the answer, send its payload; the send
+    cites no answer as its authority. -/
 def pBigAuthSeg : List Stmt := [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
-    .send (.num 0) (.num 2) 0 0 false (some (.num 0))]
+    .send (.num 0) (.num 2) 0 0 false none]
 
 theorem pBigAuthSeg_textOk : ∀ s ∈ pBigAuthSeg, StmtTextOk s := by
   intro s hs
@@ -218,7 +264,7 @@ theorem pBigAuthSeg_textOk : ∀ s ∈ pBigAuthSeg, StmtTextOk s := by
   · exact stmtTextOk_ask
   · exact stmtTextOk_take
   · exact stmtTextOk_msgPayload
-  · exact stmtTextOk_send_some0
+  · exact stmtTextOk_send_none
 
 /-- The `Tail` segment of `p_big`. -/
 def pBigTailSeg : List Stmt := [.stop]
@@ -230,13 +276,13 @@ theorem pBigTailSeg_textOk : ∀ s ∈ pBigTailSeg, StmtTextOk s := by
   · exact stmtTextOk_stop
 
 /-- The `Access` segment of `p_big`: an allocation pair. -/
-def pBigAccessSeg : List Stmt := allocPairBody (.load (.num 3) (.num 1) (.num 0) .sc 0 0)
+def pBigAccessSeg : List Stmt := allocPairBody (.load (.num 3) (.num 1) (.num 0) .sc 0 1)
 
 /-- The `Swap` segment of `p_big`: an allocation pair. -/
-def pBigSwapSeg : List Stmt := allocPairBody (.swap (.num 4) (.num 1) (.num 0) (.num 2) .sc 0 0)
+def pBigSwapSeg : List Stmt := allocPairBody (.swap (.num 4) (.num 1) (.num 0) (.num 2) .sc 0 1)
 
-/-- The `Quarantine` segment of `p_big`: an allocation pair. -/
-def pBigQuarantineSeg : List Stmt := allocPairBody (.quarantine (.num 1))
+/-- The `Quarantine` segment of `p_big`: an allocation pair without a trailing free. -/
+def pBigQuarantineSeg : List Stmt := allocOpBody (.quarantine (.num 1))
 
 /-- The `Erase` segment of `p_big`: an allocation pair. -/
 def pBigEraseSeg : List Stmt := allocPairBody (.erase (.num 1))
@@ -244,15 +290,16 @@ def pBigEraseSeg : List Stmt := allocPairBody (.erase (.num 1))
 /-- The `Persist` segment of `p_big`: an allocation pair. -/
 def pBigPersistSeg : List Stmt := allocPairBody (.persist (.num 1))
 
-/-- The `Protect` segment of `p_big`: an allocation pair. -/
-def pBigProtectSeg : List Stmt := allocPairBody (.protect (.num 1))
+/-- The `Protect` segment of `p_big`: an allocation pair without a trailing free. -/
+def pBigProtectSeg : List Stmt := allocOpBody (.protect (.num 1))
 
-/-- The `Revoke` segment of `p_big`: an allocation pair. -/
-def pBigRevokeSeg : List Stmt := allocPairBody (.revoke (.num 1))
+/-- The `Revoke` segment of `p_big`: an allocation pair without a trailing free. -/
+def pBigRevokeSeg : List Stmt := allocOpBody (.revoke (.num 1))
 
 /-- The body of `p_big`: the segments in order, ending in `stop`. -/
 def pBigS : List Stmt :=
   pBigBranchSeg ++
+    pBigCryptoWrapSeg ++
     pBigAllocFreeSeg ++
     pBigAllocFailSeg ++
     pBigAccessSeg ++
@@ -307,16 +354,17 @@ theorem pBig_textOk : ∀ s ∈ pBigS, StmtTextOk s := by
   refine textOk_append ?_ pBigCtEqSeg_textOk
   refine textOk_append ?_ pBigShareSeg_textOk
   refine textOk_append ?_ pBigGrantSeg_textOk
-  refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_revoke)
-  refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_protect)
+  refine textOk_append ?_ (allocOpBody_textOk stmtTextOk_revoke)
+  refine textOk_append ?_ (allocOpBody_textOk stmtTextOk_protect)
   refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_persist)
   refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_erase)
-  refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_quarantine)
+  refine textOk_append ?_ (allocOpBody_textOk stmtTextOk_quarantine)
   refine textOk_append ?_ pBigAllocFreeSeg_textOk
   refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_swap)
   refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_load)
   refine textOk_append ?_ pBigAllocFailSeg_textOk
   refine textOk_append ?_ pBigAllocFreeSeg_textOk
+  refine textOk_append ?_ pBigCryptoWrapSeg_textOk
   exact pBigBranchSeg_textOk
 
 theorem pBig_declPrintable : ∀ d ∈ pBigD, DeclPrintable d := by
