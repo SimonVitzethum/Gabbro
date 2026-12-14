@@ -124,3 +124,5 @@ public import Core.Trusted.Proofs.K3.M1.Session.StepsExistA
 public import Core.Trusted.Proofs.K3.M1.Session.WaitsA
 public import Core.Trusted.Proofs.K3.M1.Session.SessionS
 public import Core.Trusted.Proofs.K3.M1.Session.StepsActA
+public import Core.Trusted.Proofs.K3.M1.Session.StepsA
+public import Core.Trusted.Proofs.K3.M1.Session.ClassA
