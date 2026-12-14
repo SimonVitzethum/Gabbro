@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.Session.StepsExistA
 public import Core.Trusted.Proofs.K3.M1.Session.ClassA
+public import Mathlib.Data.Nat.Find
 
 @[expose] public section
 
