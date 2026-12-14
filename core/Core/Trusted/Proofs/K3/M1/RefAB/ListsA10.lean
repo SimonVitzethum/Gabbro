@@ -1,0 +1,362 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.RefAB.ListsA9
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.RefAB
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  Two allocation-and-effect refuters over machine A (NV:228 indices 18 and 27):
+  granting a label-`1` cell to an outside party of clearance `0`
+  (`OutsideCleared`), and a send marked released with no `release` line
+  (`ReleasesDeclared`, released by a `mac` result).
+-/
+
+/-- The header of the outside refuter: context `1` is an outside party of
+    clearance `0`. -/
+def r18D : List DeclLine := [.outside 1 0]
+
+/-- Its body: allocate `512` words at label `1`, then grant the cell to context
+    `1`. -/
+def r18S : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 1 0 0 false,
+  .const (.num 2) 1, .grant (.num 1) (.num 2) none]
+
+/-- The outside refuter text. -/
+def r18 : String := printTextOf r18D r18S
+
+theorem r18_ne : r18D.length + r18S.length ≠ 0 := by
+  simp only [r18D, r18S, List.length_cons, List.length_nil]; omega
+
+theorem r18_declPrintable : ∀ d ∈ r18D, DeclPrintable d := by
+  intro d hd
+  simp only [r18D, List.mem_singleton] at hd
+  subst hd
+  exact True.intro
+
+theorem r18_textOk : ∀ s ∈ r18S, StmtTextOk s := by
+  intro s hs
+  have h2 := List.mem_cons.mp hs
+  rcases h2 with h | h
+  · subst h
+    exact stmtTextOk_const
+  · have h3 := List.mem_cons.mp h
+    rcases h3 with h | h
+    · subst h
+      exact stmtTextOk_alloc
+    · have h4 := List.mem_cons.mp h
+      rcases h4 with h | h
+      · subst h
+        exact stmtTextOk_const
+      · have h5 := List.mem_singleton.mp h
+        subst h5
+        exact stmtTextOk_grant_none
+
+theorem r18_decls : DeclsWellFormed r18 := by
+  refine declsWellFormed_printTextOf r18_declPrintable r18_textOk r18_ne
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    (by exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩) ?_ ?_ ?_
+    (fun s hs => declareLine_printStmt (r18_textOk s hs)) <;>
+    (repeat intro <;> simp_all [r18D, r18S] <;> omega)
+
+theorem r18_wellFormed : WellFormedText r18 := by
+  refine wellFormedText_printTextOf r18_declPrintable r18_textOk r18_ne r18_decls ?_ ?_
+  · intro t ht
+    obtain ⟨s, hs, hst⟩ := ht
+    have h2 := List.mem_cons.mp hs
+    rcases h2 with h | h
+    · subst h
+      rcases hst with h | ⟨r, h⟩ <;> cases h
+    · have h3 := List.mem_cons.mp h
+      rcases h3 with h | h
+      · subst h
+        rcases hst with h | ⟨r, h⟩ <;> cases h
+      · have h4 := List.mem_cons.mp h
+        rcases h4 with h | h
+        · subst h
+          rcases hst with h | ⟨r, h⟩ <;> cases h
+        · have h5 := List.mem_singleton.mp h
+          subst h5
+          rcases hst with h | ⟨r, h⟩ <;> cases h
+  · intro c l hl
+    simp only [r18D, List.mem_singleton, List.not_mem_nil, or_false] at hl
+    exact absurd hl (by simp)
+
+/-- NV:228 index `18` (`OutsideCleared`): granting a label-`1` cell to an outside
+    party of clearance `0`. -/
+theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
+    (hacc : M.accepts r18 = false) :
+    ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
+      ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
+        ¬ (M.AList p h es).getD 18 True := by
+  obtain ⟨h, hplat, _, _, _, hblind, hpage, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
+    refHwExists
+  have hrow : ∀ i ∈ rowsOfText r18, (catalogue i).holds h := by
+    intro i hi
+    have h1 : rowsOfText r18 = [] := by
+      show rowsOfText (printTextOf r18D r18S) = []
+      rw [rowsOfText_printTextOf r18_declPrintable r18_textOk r18_ne]
+      simp only [r18D, List.filterMap_cons, List.filterMap_nil]
+    rw [h1] at hi
+    exact absurd hi List.not_mem_nil
+  have hos : osOfText r18 = 0 := by
+    show osOfText (printTextOf r18D r18S) = 0
+    rw [osOfText_printTextOf r18_declPrintable r18_textOk r18_ne]
+    rfl
+  have hrowsH : M.rowsHold r18 h :=
+    rowsHold_printHeader hE r18_declPrintable r18_textOk r18_ne hplat hblind
+      hholds hrow hos
+  have hout0 : (M.decl r18).outside 0 = false := by
+    show (Decl.ofText (printTextOf r18D r18S)).outside 0 = false
+    rw [decl_outside_printTextOf r18_declPrintable r18_textOk r18_ne]
+    rfl
+  have hout1 : (M.decl r18).outside 1 = true := by
+    show (Decl.ofText (printTextOf r18D r18S)).outside 1 = true
+    rw [decl_outside_printTextOf r18_declPrintable r18_textOk r18_ne]
+    rfl
+  have hclear : (M.decl r18).clearance 1 = 0 := by
+    show (Decl.ofText (printTextOf r18D r18S)).clearance 1 = 0
+    rw [decl_clearance_printTextOf r18_declPrintable r18_textOk r18_ne]
+    rfl
+  have hcode : M.code r18 = elaborateText r18 :=
+    code_eq_elaborate hE (by
+      show devicesOfText (printTextOf r18D r18S) = []
+      rw [devicesOfText_printTextOf r18_declPrintable r18_textOk r18_ne]
+      rfl)
+  have hpc0 : ((M.init r18).ctl 0).pc = 1 := by
+    have h1 : ((M.init r18).ctl 0).pc = (M.code r18).entry 0 := rfl
+    rw [h1, hcode]
+    exact entry_printTextOf_default r18_declPrintable r18_textOk r18_ne 0 (by
+      simp only [r18D, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
+  have hinstr0 : (M.code r18).instr 1 = some (.const 0 512) := by
+    rw [hcode]
+    have h0 := elaborateText_printTextOf_instr r18_textOk r18_ne (i := 0)
+      (s := .const (.num 0) 512) (by simp only [r18S, List.getElem?_cons_zero])
+    simpa only [r18, elaborateStmt, elaborateOperand,
+      show r18D.length + 0 = 1 from rfl] using h0
+  obtain ⟨v1, cell1, w1, hstep1, hpc1, hreg1, hcap1, -, -, hctl1, href1⟩ :=
+    const_act_from_init (M := M) (p := r18) (h := h)
+      (not_codeFinal_of rfl rfl hout0) hout0 hpc0 hinstr0
+  have hpc1' : (v1.ctl 0).pc = 2 := by
+    simpa only [show (1 : Nat) + 1 = 2 from rfl] using hpc1
+  have hinstr1 : (M.code r18).instr (v1.ctl 0).pc =
+      some (.alloc 1 0 1 0 0 (fun _ => some (0, 1)) false) := by
+    rw [hpc1', hcode]
+    have h0 := elaborateText_printTextOf_instr r18_textOk r18_ne (i := 1)
+      (s := .alloc (.num 1) (.num 0) 1 0 0 false)
+      (by simp only [r18S, List.getElem?_cons_succ, List.getElem?_cons_zero])
+    simpa only [r18, elaborateStmt, elaborateOperand,
+      show r18D.length + 1 = 2 from rfl] using h0
+  have hstart1 : v1.ref.started 0 = true := by
+    rw [href1, (apply_tick_fields _ 0 _ _).2.2.1]
+    rfl
+  have hend1 : v1.ref.ended 0 = false := by
+    rw [href1, (apply_tick_fields _ 0 _ _).2.2.2.1]
+    rfl
+  have hreg01 : ((v1.ctl 0).atJoin (M.code r18)).reg 0 = 512 :=
+    (ctl_atJoin_fields hctl1 (M.code r18)).2.1 0 |>.trans (by
+      have h1 := hreg1 0
+      simpa only [↓reduceIte,
+        show (512 : Nat) % 2 ^ 64 = 512 from Nat.mod_eq_of_lt (by omega)] using h1)
+  have hcells1 : v1.ref.cells = fun _ => none := by
+    rw [href1, (apply_tick_fields _ 0 _ _).1]
+    rfl
+  have hdurn : (M.init r18).ref.durRegion = none := by
+    show durableOfText (printTextOf r18D r18S) = none
+    rw [durableOfText_printTextOf r18_declPrintable r18_textOk r18_ne]
+    rfl
+  have hdurR1 : v1.ref.durRegion = none := by
+    rw [href1]
+    exact hdurn
+  set d2 := h.dur (.alloc 1 0 1 0 0 (fun _ => some (0, 1)) false)
+      (v1.uarch (h.timingCell (v1.ref.dom 0)))
+      (ctlView (v1.ctl 0) (.alloc 1 0 1 0 0 (fun _ => some (0, 1)) false)) with hd2def
+  obtain ⟨v2, cell2, w2, hstep2, hcap2, hpc2, hctl2, href2⟩ :=
+    alloc_act (M := M) (p := r18) (h := h) (u := v1) (entry := 2) (label := 1)
+      hout0 (not_codeFinal_of hstart1 hend1 hout0) hstart1 hend1 hpc1' hctl1
+      (by have h := hinstr1; rw [hpc1'] at h; exact h) hreg01 hpage hcells1 hdurR1
+  have hpc2' : (v2.ctl 0).pc = 3 := by
+    simpa only [show (2 : Nat) + 1 = 3 from rfl] using hpc2
+  have hinstr2 : (M.code r18).instr (v2.ctl 0).pc = some (.const 2 1) := by
+    rw [hpc2', hcode]
+    have h0 := elaborateText_printTextOf_instr r18_textOk r18_ne (i := 2)
+      (s := .const (.num 2) 1)
+      (by simp only [r18S, List.getElem?_cons_succ, List.getElem?_cons_succ,
+        List.getElem?_cons_zero])
+    simpa only [r18, elaborateStmt, elaborateOperand,
+      show r18D.length + 2 = 3 from rfl] using h0
+  have hexec2 : Exec h v2.ref 0 ((v2.ctl 0).atJoin (M.code r18))
+      (h.dur (.const 2 1) (v2.uarch (h.timingCell (v2.ref.dom 0)))
+        (ctlView (v2.ctl 0) (.const 2 1)))
+      v2.wallTimeline (.const 2 1) none
+      (Ctl.next (((v2.ctl 0).atJoin (M.code r18)).set 2 1
+        ((((v2.ctl 0).atJoin (M.code r18)).ctlLab)))) :=
+    Exec.const 2 1
+  have hstart2 : v2.ref.started 0 = true := by
+    rw [href2]
+    show (Step.apply (Step.apply v1.ref
+      (.alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false)) (.tick 0 _ _)).started 0 =
+      true
+    rw [(apply_tick_fields _ 0 _ _).2.2.1]
+    exact hstart1
+  have hend2 : v2.ref.ended 0 = false := by
+    rw [href2]
+    show (Step.apply (Step.apply v1.ref
+      (.alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false)) (.tick 0 _ _)).ended 0 =
+      false
+    rw [(apply_tick_fields _ 0 _ _).2.2.2.1]
+    exact hend1
+  obtain ⟨v3, hstep3, hvctl3, -, href3⟩ := act_from (M := M) (p := r18) (h := h)
+    (u := v2) (c := 0) (instr := .const 2 1) (r := none)
+    (l := Ctl.next (((v2.ctl 0).atJoin (M.code r18)).set 2 1
+      ((((v2.ctl 0).atJoin (M.code r18)).ctlLab))))
+    (not_codeFinal_of hstart2 hend2 hout0) hout0 hstart2 hend2 hinstr2 hexec2
+  have hpc3 : (v3.ctl 0).pc = 4 := by
+    rw [hvctl3]
+    show ((v2.ctl 0).atJoin (M.code r18)).pc + 1 = 4
+    rw [(ctl_atJoin_fields hctl2 (M.code r18)).1, hpc2']
+  have hreg2 : (v3.ctl 0).reg 2 = 1 := by
+    rw [hvctl3]
+    show upd ((v2.ctl 0).atJoin (M.code r18)).reg 2 (1 % 2 ^ 64) 2 = 1
+    rw [updAtSelf, Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)]
+  have hcap3 : (v3.ctl 0).cap 1 = ⟨0, 0, true⟩ := by
+    rw [hvctl3]
+    exact (ctl_atJoin_fields hctl2 (M.code r18)).2.2.2.1 1 |>.trans hcap2
+  have hinstr3 : (M.code r18).instr (v3.ctl 0).pc = some (.grant 1 2 none) := by
+    rw [hpc3, hcode]
+    have h0 := elaborateText_printTextOf_instr r18_textOk r18_ne (i := 3)
+      (s := .grant (.num 1) (.num 2) none)
+      (by simp only [r18S, List.getElem?_cons_succ, List.getElem?_cons_succ,
+        List.getElem?_cons_succ, List.getElem?_cons_zero])
+    simpa only [r18, elaborateStmt, elaborateOperand,
+      show r18D.length + 3 = 4 from rfl, Option.map_none] using h0
+  have hexec3 : ∃ l, Exec h v3.ref 0 ((v3.ctl 0).atJoin (M.code r18))
+      (h.dur (.grant 1 2 none) (v3.uarch (h.timingCell (v3.ref.dom 0)))
+        (ctlView (v3.ctl 0) (.grant 1 2 none)))
+      v3.wallTimeline (.grant 1 2 none) (some (.grant 0 1 ⟨0, 0, true⟩ none)) l := by
+    have h0 := Exec.grant (hw := h) (s := v3.ref) (c := 0)
+      (l := (v3.ctl 0).atJoin (M.code r18))
+      (d := h.dur (.grant 1 2 none) (v3.uarch (h.timingCell (v3.ref.dom 0)))
+        (ctlView (v3.ctl 0) (.grant 1 2 none)))
+      (tl := v3.wallTimeline) 1 2 none
+    have hregL : ((v3.ctl 0).atJoin (M.code r18)).reg 2 = 1 :=
+      (ctl_atJoin_fields (by
+        rw [hvctl3]
+        exact (ctl_atJoin_fields hctl2 (M.code r18)).2.2.2.2.2.2.2.2.2.1) (M.code r18)).2.1 2
+        |>.trans hreg2
+    have hcapL : ((v3.ctl 0).atJoin (M.code r18)).cap 1 = ⟨0, 0, true⟩ :=
+      (ctl_atJoin_fields (by
+        rw [hvctl3]
+        exact (ctl_atJoin_fields hctl2 (M.code r18)).2.2.2.2.2.2.2.2.2.1) (M.code r18)).2.2.2.1 1
+        |>.trans hcap3
+    simp only [hregL, hcapL, authMsg] at h0
+    exact ⟨_, h0⟩
+  obtain ⟨l3, hexec3⟩ := hexec3
+  have hstart3 : v3.ref.started 0 = true := by
+    rw [href3]
+    show (Step.apply v2.ref (.tick 0 _ _)).started 0 = true
+    rw [(apply_tick_fields _ 0 _ _).2.2.1]
+    exact hstart2
+  have hend3 : v3.ref.ended 0 = false := by
+    rw [href3]
+    show (Step.apply v2.ref (.tick 0 _ _)).ended 0 = false
+    rw [(apply_tick_fields _ 0 _ _).2.2.2.1]
+    exact hend2
+  obtain ⟨v4, hstep4, -, -, -⟩ := act_from (M := M) (p := r18) (h := h)
+    (u := v3) (c := 0) (instr := .grant 1 2 none)
+    (r := some (.grant 0 1 ⟨0, 0, true⟩ none)) (l := l3)
+    (not_codeFinal_of hstart3 hend3 hout0) hout0 hstart3 hend3 hinstr3 hexec3
+  refine ⟨r18, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
+    r18_wellFormed, hrowsH, _, v4,
+    ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2
+      (ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4 (ReachesBy.refl v4)))), ?_⟩
+  intro hg
+  have h18 : OutsideCleared (M.decl r18) h (M.start r18) (emitted CEv.emit _) := hg
+  have href1' : v1.ref = Step.apply (M.start r18)
+      (.tick 0 (h.dur (.const 0 512) ((M.init r18).uarch (h.timingCell ((M.init r18).ref.dom 0)))
+        (ctlView ((M.init r18).ctl 0) (.const 0 512))) false) := href1
+  have href3' : v3.ref = Step.apply v2.ref
+      (.tick 0 (h.dur (.const 2 1) (v2.uarch (h.timingCell (v2.ref.dom 0)))
+        (ctlView (v2.ctl 0) (.const 2 1))) false) := href3
+  have hstate3 : (M.start r18).after
+      [.tick 0 (h.dur (.const 0 512) ((M.init r18).uarch (h.timingCell ((M.init r18).ref.dom 0)))
+          (ctlView ((M.init r18).ctl 0) (.const 0 512))) false,
+        .touch 0 cell1 w1,
+        .alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false,
+        .tick 0 d2 (Instr.alloc 1 0 1 0 0 (fun _ => some (0, 1)) false).readsArrival,
+        .touch 0 cell2 w2,
+        .tick 0 (h.dur (.const 2 1) (v2.uarch (h.timingCell (v2.ref.dom 0)))
+          (ctlView (v2.ctl 0) (.const 2 1))) false,
+        .touch 0 (h.timingCell (v2.ref.dom 0))
+          (h.touch (v2.uarch (h.timingCell (v2.ref.dom 0))) (.const 2 1)
+            (touchOf (v2.ctl 0)
+              (Ctl.next (((v2.ctl 0).atJoin (M.code r18)).set 2 1
+                (((v2.ctl 0).atJoin (M.code r18)).ctlLab))) (.const 2 1)))] = v3.ref := by
+    show Step.apply (Step.apply (Step.apply (Step.apply (Step.apply (Step.apply
+        (Step.apply (M.start r18)
+          (.tick 0 (h.dur (.const 0 512) ((M.init r18).uarch (h.timingCell ((M.init r18).ref.dom 0)))
+            (ctlView ((M.init r18).ctl 0) (.const 0 512))) false))
+          (.touch 0 cell1 w1))
+          (.alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false))
+          (.tick 0 d2 (Instr.alloc 1 0 1 0 0 (fun _ => some (0, 1)) false).readsArrival))
+          (.touch 0 cell2 w2))
+          (.tick 0 (h.dur (.const 2 1) (v2.uarch (h.timingCell (v2.ref.dom 0)))
+            (ctlView (v2.ctl 0) (.const 2 1))) false))
+          (.touch 0 (h.timingCell (v2.ref.dom 0))
+            (h.touch (v2.uarch (h.timingCell (v2.ref.dom 0))) (.const 2 1)
+              (touchOf (v2.ctl 0)
+                (Ctl.next (((v2.ctl 0).atJoin (M.code r18)).set 2 1
+                  (((v2.ctl 0).atJoin (M.code r18)).ctlLab))) (.const 2 1)))) = v3.ref
+    repeat (rw [apply_touch])
+    rw [hd2def, ← href1', ← href2, ← href3']
+  have h0 : outsideClearAt (M.decl r18) h v3.ref (.grant 0 1 ⟨0, 0, true⟩ none) := by
+    have h0list : outsideClearAt (M.decl r18) h ((M.start r18).after
+        [.tick 0 (h.dur (.const 0 512) ((M.init r18).uarch (h.timingCell ((M.init r18).ref.dom 0)))
+            (ctlView ((M.init r18).ctl 0) (.const 0 512))) false,
+          .touch 0 cell1 w1,
+          .alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false,
+          .tick 0 d2 (Instr.alloc 1 0 1 0 0 (fun _ => some (0, 1)) false).readsArrival,
+          .touch 0 cell2 w2,
+          .tick 0 (h.dur (.const 2 1) (v2.uarch (h.timingCell (v2.ref.dom 0)))
+            (ctlView (v2.ctl 0) (.const 2 1))) false,
+          .touch 0 (h.timingCell (v2.ref.dom 0))
+            (h.touch (v2.uarch (h.timingCell (v2.ref.dom 0))) (.const 2 1)
+              (touchOf (v2.ctl 0)
+                (Ctl.next (((v2.ctl 0).atJoin (M.code r18)).set 2 1
+                  (((v2.ctl 0).atJoin (M.code r18)).ctlLab))) (.const 2 1)))])
+        (.grant 0 1 ⟨0, 0, true⟩ none) :=
+      h18 7 (.grant 0 1 ⟨0, 0, true⟩ none) (by rfl)
+    rw [hstate3] at h0list
+    exact h0list
+  have hcell0 : v3.ref.cells 0 = some ⟨512, v1.ref.dom 0,
+      (v1.ref.cells 0).elim 0 (fun c => c.gen + 1), 1, .data, 0, .live,
+      (fun _ => some (0, 1)), false⟩ := by
+    have e2 : v2.ref.cells 0 = some ⟨512, v1.ref.dom 0,
+        (v1.ref.cells 0).elim 0 (fun c => c.gen + 1), 1, .data, 0, .live,
+        (fun _ => some (0, 1)), false⟩ := by
+      rw [href2]
+      show (Step.apply (Step.apply v1.ref
+        (.alloc 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false))
+        (.tick 0 d2 (Instr.alloc 1 0 1 0 0 (fun _ => some (0, 1)) false).readsArrival)).cells 0 =
+        some ⟨512, v1.ref.dom 0, (v1.ref.cells 0).elim 0 (fun c => c.gen + 1), 1, .data, 0,
+          .live, (fun _ => some (0, 1)), false⟩
+      rw [(apply_tick_fields _ 0 _ _).1,
+        (apply_alloc_fields v1.ref 0 0 512 1 .data 0 d2 (fun _ => some (0, 1)) false).1]
+      exact updAtSelf _ _ _
+    rw [href3', (apply_tick_fields _ 0 _ _).1]
+    exact e2
+  obtain ⟨⟨cell, hcell⟩, hflow, _hk, _hp⟩ := h0.1 hout1
+  have hcell' : v3.ref.cells 0 = some cell := hcell
+  rw [hcell0] at hcell'
+  injection hcell' with hceq
+  subst hceq
+  have hflow' : Flows ((v3.ref.cells 0).elim 0 Cell.label) ((M.decl r18).clearance 1) :=
+    hflow
+  rw [hcell0, hclear] at hflow'
+  exact absurd hflow' (show ¬ Flows 1 0 from by decide)
+
+end Gabbro.Core.Goal.M1.RefAB
