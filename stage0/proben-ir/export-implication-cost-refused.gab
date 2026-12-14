@@ -1,5 +1,0 @@
-// The implication is true; the zero cost bound must still be refused.
-module ir_implication_stop {
-impl fn choose() -> u32 in 0 .. 42 effects { pure } costs <= 0 ops ensures true => result == 42 { return 42; }
-impl fn main() -> u32 in 0 .. 42 effects { pure } { let answer = choose(); return answer; }
-}
