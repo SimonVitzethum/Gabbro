@@ -691,7 +691,7 @@ Handlers and NMIs are cut by the same rule and are movers against the steps
   is staged the same way: its first step narrows the table and records a pending narrowing token without
   touching any cache, the completion step (`flush` of the token) is enabled only when no cell of the range is
   wider than the table, and the invariant `TlbRightsCovered` says a cached cell grants more than the table
-  only inside a pending narrowing (THEOREM-MAP §219). `map` maps only
+  only inside a pending narrowing. `map` maps only
   pages with no table entry and no pending release token, and `tlbCovered_reachable` proves that no cached cell of
   such a range exists, so `map` needs no clearing of the range.
 - `Impl` (and so `I`) states carry lock owners, the ticket queue and hand-off, so a lock section with several units
