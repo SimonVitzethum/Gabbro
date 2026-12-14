@@ -174,8 +174,8 @@ theorem wellFormed_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Exe
     show (((x.event i).map (φ i)).isSome = true) ↔ i < x.size
     rw [← hwf.domain i]
     cases hxi : x.event i with
-    | none => simp only [hxi, Option.map_none, Option.isSome_none]
-    | some e => simp only [hxi, Option.map_some, Option.isSome_some]
+    | none => exact Iff.rfl
+    | some e => exact Iff.rfl
   · intro i j e1 e2 hpo hi1 hi2
     obtain ⟨e10, hi10, rfl⟩ := recvMap_event_preimage hi1
     obtain ⟨e20, hi20, rfl⟩ := recvMap_event_preimage hi2
@@ -195,7 +195,7 @@ theorem wellFormed_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Exe
       rw [← recvOnly_ofHw hφ j e20, ← he2]
       exact hof2
     exact hwf.poTotal i j e10 e20 hij hi10 hi20 hctx0 hof10 hof20
-  · intro i j hpo hi1 hi2
+  · intro i j e1 e2 hpo hi1 hi2
     obtain ⟨e10, hi10, he1⟩ := recvMap_event_preimage hi1
     obtain ⟨e20, hi20, he2⟩ := recvMap_event_preimage hi2
     have h1 := (hwf.poProgram i j e10 e20 hpo hi10 hi20).1
@@ -246,9 +246,7 @@ theorem wellFormed_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Exe
   · intro k j hk hj hlt
     have hk0 := (hcrash k).mp hk
     obtain ⟨e, he⟩ := hj
-    exact (hb_recvMap hφ x).mpr (hwf.crashOut k j hk0 ⟨φ j e, by
-      show (x.event j).map (φ j) = some (φ j e)
-      rw [he]
-      rfl⟩ hlt)
+    obtain ⟨e0, he0, rfl⟩ := recvMap_event_preimage he
+    exact (hb_recvMap hφ x).mpr (hwf.crashOut k j hk0 ⟨e0, he0⟩ hlt)
 
 end Gabbro.Core.Goal.M1.FamB
