@@ -533,7 +533,7 @@ theorem k3m1_nv307 {M : CodeModel} (hE : M.elaborate = elaborateText)
       [(1, tickEv305), (2, touchEv305)] (.send 0 0 1 0 false none) 0
       (TCtl.init (M.code r305) 0).next (houtside 0) eventsOf305_zero hvisits rfl
       hinstr hemits
-  have hsendlab : (Shadow.empty.at (TCtl.init (M.code r305) 0).pc).sendLab 0 0 1 false
+  have hsendlab : ((Shadow.empty (α := Nat)).at (TCtl.init (M.code r305) 0).pc).sendLab 0 0 1 false
       ((TCtl.init (M.code r305) 0).rel 0) = 1 := by
     simp only [Shadow.sendLab, Shadow.at, Shadow.ctlLab, Shadow.empty, TCtl.init,
       List.filter_nil, List.foldl_nil, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
