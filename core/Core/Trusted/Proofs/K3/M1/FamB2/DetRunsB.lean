@@ -122,10 +122,7 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
   | @recv q c m l _ ih =>
     intro es' hes' hno hno' hpre
     cases hes' with
-    | nil =>
-      rcases hpre with ⟨t, ht⟩ | ⟨t, ht⟩ <;>
-        simp only [List.map_cons, blanksMap, List.append_eq_nil_iff] at ht <;>
-        cases ht.1
+    | nil => exact Or.inr List.nil_prefix
     | @crash q' l' _ =>
       exact (hno' .crash List.mem_cons_self rfl).elim
     | @recv q' c' m' l' hl' =>
@@ -156,7 +153,7 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
           cases hhead
           exact ⟨rfl, rfl⟩
       obtain ⟨rfl, rfl⟩ := hhead
-      rcases ih hl' htail'.1 htail'.2.1 htail'.2.2 htail with ⟨t, ht⟩ | ⟨t, ht⟩
+      rcases ih hl' htail'.1 htail'.2 hhead0 with ⟨t, ht⟩ | ⟨t, ht⟩
       · exact Or.inl ⟨t, by simp only [List.cons_append, ht]⟩
       · exact Or.inr ⟨t, by simp only [List.cons_append, ht]⟩
     | @blank q' l' hl' =>
@@ -165,10 +162,7 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
   | @blank q l hl ih =>
     intro es' hes' hno hno' hpre
     cases hes' with
-    | nil =>
-      rcases hpre with ⟨t, ht⟩ | ⟨t, ht⟩ <;>
-        simp only [List.map_cons, List.append_eq_nil_iff] at ht <;>
-        cases ht.1
+    | nil => exact Or.inr List.nil_prefix
     | @crash q' l' _ =>
       exact (hno' .crash List.mem_cons_self rfl).elim
     | @recv q' c' m' l' hl' =>
