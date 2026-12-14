@@ -331,6 +331,8 @@ public import Core.Trusted.Proofs.K3.M1.Spawn.Progresses
 public import Core.Trusted.Proofs.K3.M1.Spawn.PortableA
 public import Core.Trusted.Proofs.K3.M1.Spawn.ReplaySj
 public import Core.Trusted.Proofs.K3.M1.Spawn2.RunsA
+public import Core.Trusted.Proofs.K3.M1.Spawn2.ClassA
+public import Core.Trusted.Proofs.K3.M1.Spawn2.ClassSetA
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Common
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2a
