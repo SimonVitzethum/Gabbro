@@ -193,11 +193,12 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
     h.pageWords = h'.pageWords → Code.ClockFree (M0.code p) →
     (h'.mca = true → h.mca = true) → ∀ x, M0.execsB p h x →
       ∃ y, M0.execsB p h' y ∧ SameThreads Ev.untimed x y := by
-  intro p h h' haccept hrows _ _ _ _ _ _ hcrashEq _ _ _ x hx
+  intro p h h' haccept hrows _ _ _ _ _ _ _ hcrashEq _ _ _ x hx
   have hp : p = p0 := (m0_accepts_iff p).mp haccept
   subst hp
   have hxB := hx
   obtain ⟨hexec, -, hrecvExec, -, -, -⟩ := hx
+  simp only [ExecutionOf] at hexec
   have hcrashCl := hexec.2.2.2.2.1
   have hctxs := hexec.2.2.2.2.2.2.2.2.1
   obtain ⟨evs0, hev0, hres0⟩ := hctxs 0
