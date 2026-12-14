@@ -43,15 +43,14 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     cases hpos
   have happend : beforeHw (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) =
       h0 ++ [(some (.act 0 r vv d cell w rd), v)] := by
-    have hnb : ¬((some (.act 0 r vv d cell w rd), v) : Choice).byHardware := by
-      intro hcon
-      cases hcon
+    have hnb : ¬ Choice.byHardware (some (.act 0 r vv d cell w rd), v) := by
+      simp only [Choice.byHardware, Bool.false_eq_true, not_false_eq_true]
     rw [beforeHw_append_of_none hnone hnb, hseg0]
   have hlast : lastState u0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) = v := by
     simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
       Option.map_some, Option.getD_some]
   have hreg0seg : ((lastState u0 h0).ctl 0).reg 0 = 0 := hinv0.2.2.2.1
-  obtain ⟨hcore0, -, -, -, -, hphase0⟩ := hinv0'
+  have hphase0 := hinv0'.2.2.2.2.2
   simp only [EndsSegInv, happend, hlast]
   rcases hphase0 with ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
     ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
