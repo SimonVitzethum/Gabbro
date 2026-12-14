@@ -39,9 +39,9 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         (fun b cell hb hst => hSuppLive b cell hb hst)
         (fun p hp => by have h512 := hSuppSz p hp; omega)
         (by
-          have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 18 * 512 :=
+          have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 22 * 512 :=
             Nat.mul_le_mul (by omega) (le_refl 512)
-          have hle2 : (18 : Nat) * 512 ≤ 32 * 512 :=
+          have hle2 : (22 : Nat) * 512 ≤ 32 * 512 :=
             Nat.mul_le_mul (by omega) (le_refl 512)
           have hle3 : (32 : Nat) * 512 ≤ 2 ^ 64 := by
             rw [show (32 : Nat) * 512 = 2 ^ 14 from rfl]
@@ -49,7 +49,7 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           exact le_trans hle1 (le_trans hle2 hle3)) hu.durRegion
     rcases hfail with h0 | hnone
     · exact absurd h0 (by omega)
-    · rw [← hsize] at hdisjB hfitB
+    · rw [← hsize] at hdisjB hfitB hdurB
       exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
   | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 :=
@@ -77,7 +77,7 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref
         (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big))).reg 0) 0 (kindOf 1) 3 d
           (fun _ => some (0, 1)) false)) (.tick 0 d rd),
-      upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1
+      upd u.ctl 0 (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1
         ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1
         (joinLabel (((u.ctl 0).atJoin (elaborateText p_big))).lab 0
           (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)), upd u.uarch 0 w,
@@ -100,7 +100,7 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
               (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).pc ≤ 112
         omega
       · intro c' hc'
-        change ((upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1
+        change ((upd u.ctl 0 (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 1
           ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 1
           (joinLabel (((u.ctl 0).atJoin (elaborateText p_big))).lab 0
             (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) c').pc = 3
@@ -346,9 +346,9 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         (fun b cell hb hst => hSuppLive b cell hb hst)
         (fun p hp => by have h512 := hSuppSz p hp; omega)
         (by
-          have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 18 * 512 :=
+          have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 22 * 512 :=
             Nat.mul_le_mul (by omega) (le_refl 512)
-          have hle2 : (18 : Nat) * 512 ≤ 32 * 512 :=
+          have hle2 : (22 : Nat) * 512 ≤ 32 * 512 :=
             Nat.mul_le_mul (by omega) (le_refl 512)
           have hle3 : (32 : Nat) * 512 ≤ 2 ^ 64 := by
             rw [show (32 : Nat) * 512 = 2 ^ 14 from rfl]
@@ -356,7 +356,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           exact le_trans hle1 (le_trans hle2 hle3)) hu.durRegion
     rcases hfail with h0 | hnone
     · exact absurd h0 (by omega)
-    · rw [← hsize] at hdisjB hfitB
+    · rw [← hsize] at hdisjB hfitB hdurB
       exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
   | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 ⟨by omega, by omega⟩
@@ -382,9 +382,9 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
           exact h
         exact absurd (Nat.eq_zero_of_le_zero hle) (Nat.succ_ne_zero 511)
     have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).pc = (u.ctl 0).pc + 1 := rfl
-    have hkeep : u.ref.keeps 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 2) 0 (fun _ => some (0, 1)) false = false := by
+    have hkeep : u.ref.keeps 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 2) false = false := by
       simp only [State.keeps, hu.durRegion]
-    have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 2) 0 d (fun _ => some (0, 1)) false)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab), upd u.uarch 0 w,
+    have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 2) 0 d (fun _ => some (0, 1)) false)) (.tick 0 d rd), upd u.ctl 0 (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigPhase
       repeat' apply And.intro
@@ -395,7 +395,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     · show ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ≤ 112
       omega
     · intro c' hc'
-      change ((upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) c').pc = 3
+      change ((upd u.ctl 0 (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)) c').pc = 3
       rw [updAtOther _ _ hc']
       exact hu.pcRange.2.2 c' hc'
     · show ∀ c, u.ref.dom c = if c = 0 then (if ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ≤ 106 then 0 else if ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ≤ 107 then 1 else 0) else 0
