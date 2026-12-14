@@ -280,7 +280,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       have hreg2eq : (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload :=
         hsendCorr (Or.inl hpc)
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-        Or.inr (Or.inr (Or.inr (Or.inl ⟨(u.ctl 0).reg 2, _, _, _, ?_, hpc, hreg2Inv⟩)))),
+        Or.inr (Or.inr (Or.inr (Or.inl ⟨(u.ctl 0).reg 2, _, _, _, ?_, hpc, hreg2Inv⟩))),
         allowed_emit_inout (u := u) ?_⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inr ?_)))
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4
