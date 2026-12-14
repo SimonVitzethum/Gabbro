@@ -177,7 +177,7 @@ theorem courseIn_eq_courseSeg {M : CodeModel} {p : String} {head lbl ch : Nat}
           · cases hcr
           · cases hcr
           · cases hcr
-          · cases hcr
+          · simp only [Ev.ofHw, ↓reduceCtorEq] at hof
           · cases hcr
           · cases hcr
           · cases hcr
@@ -289,7 +289,7 @@ theorem courseIn_eq_courseSeg {M : CodeModel} {p : String} {head lbl ch : Nat}
         cases hce
   apply List.ext_getElem?
   intro k
-  have hk := congrArg (fun l : List Ev => l[k]?.map some) (by exact hmap)
+  have hk := congrArg (fun l : List Ev => l[k]?.map some) hmap
   simp only [List.getElem?_map] at hk ⊢
   cases hk1 : es[k]? with
   | none =>
@@ -384,7 +384,7 @@ theorem inputView_eq_blanksMap {M : CodeModel} {p : String} {head lbl ch : Nat}
           cases h1
       have heseq : es[k]? = some e.untimed := by
         have h2 := hget
-        simp only [List.getElem?_map, List.getElem?_eq_getElem hk] at h2
+        simp only [List.getElem?_map, List.getElem?_eq_getElem hk, Option.map_some] at h2
         rw [hev] at h2
         simp only [Option.map_some] at h2
         cases hk3 : es[k]? with
