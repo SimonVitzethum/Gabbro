@@ -40,13 +40,18 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       rw [h512]
       exact ⟨Nat.succ_pos 511, le_refl 512⟩
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
+      have hlen8 : hSuppL.length ≤ 8 := hSuppLen.trans_eq hpc
+      have hlen22 : 2 * hSuppL.length + 2 ≤ 22 := by
+        calc 2 * hSuppL.length + 2 ≤ 2 * 8 + 2 :=
+              Nat.add_le_add_right (Nat.mul_le_mul_left 2 hlen8) 2
+          _ ≤ 22 := by decide
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 22 * 512 :=
-        Nat.mul_le_mul (by omega) (le_refl 512)
+        Nat.mul_le_mul hlen22 (le_refl 512)
       have hle2 : (22 : Nat) * 512 ≤ 32 * 512 :=
-        Nat.mul_le_mul (by omega) (le_refl 512)
+        Nat.mul_le_mul (by decide) (le_refl 512)
       have hle3 : (32 : Nat) * 512 ≤ 2 ^ 64 := by
         rw [show (32 : Nat) * 512 = 2 ^ 14 from rfl]
-        exact Nat.pow_le_pow_right (by omega) (by omega)
+        exact Nat.pow_le_pow_right (by decide) (by decide)
       exact le_trans hle1 (le_trans hle2 hle3)
     obtain ⟨baseB, halignB, hdisjB, hfreeB, hfitB, hdurB⟩ :=
       allocBasis_exists (pw := h.pageWords) hSuppN
