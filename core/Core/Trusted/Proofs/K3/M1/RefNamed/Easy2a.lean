@@ -56,8 +56,8 @@ theorem r334_decls : DeclsWellFormed r334 := by
     (repeat intro <;> simp_all [r334D, r334S] <;> omega) <;>
     (simp only [r334D, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
       Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil,
-      List.not_mem_cons_of_ne_of_not_mem, List.not_mem_nil, not_false_eq_true,
-      and_true] <;> omega)
+      List.mem_singleton, Option.some.injEq, Prod.mk.injEq,
+      List.not_mem_nil, not_false_eq_true, and_true] <;> omega)
 
 /-- `r334` is a well-formed text. -/
 theorem r334_wellFormed : WellFormedText r334 := by
@@ -97,7 +97,6 @@ theorem k3m1_nv334 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [entriesOfText_printTextOf r334_declPrintable r334_textOk r334_ne]
     simp only [r334D, List.filterMap_cons, List.filterMap_nil, List.mem_cons,
       List.not_mem_nil, or_false]
-    exact Or.inr List.mem_cons_self
   have hdev : (M.decl r334).device 0 = false := by
     show (Decl.ofText (printTextOf r334D r334S)).device 0 = false
     rw [decl_device_printTextOf r334_declPrintable r334_textOk r334_ne]
@@ -107,7 +106,8 @@ theorem k3m1_nv334 {M : CodeModel} (hE : M.elaborate = elaborateText)
     show deviceBaseOfText (printTextOf r334D r334S) = 1
     rw [deviceBaseOfText_printTextOf r334_declPrintable r334_textOk r334_ne]
     rfl
-  rw [addrOfText_printTextOf r334_textOk r334_ne, hbase] at hlt
+  have haddr : addrOfText r334 2 = 2 := addrOfText_printTextOf r334_textOk r334_ne 2
+  rw [haddr, hbase] at hlt
   omega
 
 /-- The body of the boundedness refuter: a constant of `2 ^ 64`. -/
