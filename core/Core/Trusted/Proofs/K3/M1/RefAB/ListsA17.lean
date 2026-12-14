@@ -28,7 +28,7 @@ theorem reachesBy_append {Sys Ev : Type} {step : Sys → Option Ev → Sys → P
   | refl s =>
     simpa only [List.nil_append] using h2
   | cons e hstep htail ih =>
-    exact ReachesBy.cons e hstep (ih htail)
+    exact ReachesBy.cons e hstep (ih h2)
 
 /-- The header of the race refuter: context `1` enters at body line `8`
     (address `9`). -/
@@ -170,9 +170,12 @@ theorem r10_wellFormed : WellFormedText r10 := by
                 · have h9 := List.mem_cons.mp h
                   rcases h9 with h | h
                   · subst h
-                    left
-                    constructor <;>
-                      simp only [r10D, r10S, List.length_cons, List.length_nil] <;> omega
+                    rcases hst with h | ⟨r, h⟩
+                    · cases h
+                      left
+                      constructor <;>
+                        simp only [r10D, r10S, List.length_cons, List.length_nil] <;> omega
+                    · cases h
                   · have h10 := List.mem_cons.mp h
                     rcases h10 with h | h
                     · subst h
