@@ -425,7 +425,6 @@ theorem f1_idxFrom_sorted (c : Ctx) : ∀ (seg bias : Nat) (l : List Ev),
             ih (seg := 0) (bias := bias + 1), ?_⟩
           intro a ha b hb
           simp only [List.mem_singleton] at ha
-          subst ha
           have hge := f1_idxFrom_ge c 0 (bias + 1) l hb
           omega
         | false =>
