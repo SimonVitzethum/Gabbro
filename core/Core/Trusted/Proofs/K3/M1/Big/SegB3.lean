@@ -84,36 +84,36 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText
         p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = (u.ctl 0).pc + 1 := rfl
     have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText
-        p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl
+        p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false)) (.tick 0 d rd), upd u.ctl 0 (((((u.ctl
         0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen
         + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
         0).atJoin (elaborateText p_big))).ctlLab)), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigPhase
       repeat' apply And.intro
-      · show ∀ c, u.ref.ended c = decide (c = 0 ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
+      · show ∀ c, u.ref.ended c = decide (c = 0 ∧ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
           (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl
           0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc =
           112)
         exact ended_convert hu.ended (by omega) (by omega)
-      · show 3 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun
+      · show 3 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun
           cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText
           p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc
         omega
-      · show ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
+      · show (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
           => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0)
           ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 112
         omega
       · intro c' hc'
-        change ((upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells
+        change ((upd u.ctl 0 (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells
             base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin
             (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))) c').pc = 3
         rw [updAtOther _ _ hc']
         exact hu.pcRange.2.2 c' hc'
-      · show ∀ c, u.ref.dom c = if c = 0 then (if ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
+      · show ∀ c, u.ref.dom c = if c = 0 then (if (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
           (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl
           0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤
-          106 then 0 else if ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells
+          106 then 0 else if (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells
           base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin
           (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 107 then 1
           else 0) else 0
@@ -124,109 +124,109 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
           p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 7) := h
         exact absurd h2 (by omega)
       · intro h
-        show ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
+        show (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
             => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab
             0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).reg 0 = 512
         exact hu.reg0.2.1 (by omega)
       · intro h
-        have h2 : (107 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim
+        have h2 : (107 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim
           0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText
           p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc) := h
         exact absurd h2 (by omega)
       · intro h
-        have h2 : (24 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim
+        have h2 : (24 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim
           0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText
-          p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ ((((u.ctl 0).atJoin
+          p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ (((((u.ctl 0).atJoin
           (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
-          0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 27 ∨ 31 ≤ ((((u.ctl 0).atJoin (elaborateText
+          0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 27 ∨ 31 ≤ (((((u.ctl 0).atJoin (elaborateText
           p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab
           3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText
-          p_big))).ctlLab))).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells
+          p_big))).ctlLab))).pc ∧ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells
           base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin
           (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 34 ∨ 41 ≤
-          ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
+          (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
           => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab
-          0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ ((((u.ctl 0).atJoin (elaborateText
+          0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ (((((u.ctl 0).atJoin (elaborateText
           p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab
           3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText
-          p_big))).ctlLab))).pc ≤ 43 ∨ 47 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
+          p_big))).ctlLab))).pc ≤ 43 ∨ 47 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
           (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl
           0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧
-          ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
+          (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
           => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab
-          0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 50 ∨ 54 ≤ ((((u.ctl 0).atJoin
+          0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 50 ∨ 54 ≤ (((((u.ctl 0).atJoin
           (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
-          0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap
+          0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap
           3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel
           ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText
-          p_big))).ctlLab))).pc ≤ 57 ∨ 61 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
+          p_big))).ctlLab))).pc ≤ 57 ∨ 61 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
           (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl
           0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧
-          ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
+          (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
           => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab
-          0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 63 ∨ 67 ≤ ((((u.ctl 0).atJoin
+          0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 63 ∨ 67 ≤ (((((u.ctl 0).atJoin
           (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
-          0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap
+          0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap
           3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel
           ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText
-          p_big))).ctlLab))).pc ≤ 69 ∨ 83 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
+          p_big))).ctlLab))).pc ≤ 69 ∨ 83 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
           (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl
           0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧
-          ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
+          (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
           => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab
-          0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 88 ∨ 96 ≤ ((((u.ctl 0).atJoin
+          0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 88 ∨ 96 ≤ (((((u.ctl 0).atJoin
           (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
-          0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap
+          0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap
           3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel
           ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText
           p_big))).ctlLab))).pc ≤ 97) := h
         exact absurd h2 (by omega)
       · intro h
-        have h2 : (25 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim
+        have h2 : (25 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim
           0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText
-          p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ ((((u.ctl 0).atJoin
+          p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ (((((u.ctl 0).atJoin
           (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
-          0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 26 ∨ 32 ≤ ((((u.ctl 0).atJoin (elaborateText
+          0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 26 ∨ 32 ≤ (((((u.ctl 0).atJoin (elaborateText
           p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab
           3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText
-          p_big))).ctlLab))).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells
+          p_big))).ctlLab))).pc ∧ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells
           base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin
           (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 33 ∨
-          ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
+          (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
           => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab
-          0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = 42 ∨ 48 ≤ ((((u.ctl 0).atJoin
+          0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = 42 ∨ 48 ≤ (((((u.ctl 0).atJoin
           (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
-          0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap
+          0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap
           3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel
           ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText
-          p_big))).ctlLab))).pc ≤ 49 ∨ 55 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
+          p_big))).ctlLab))).pc ≤ 49 ∨ 55 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
           (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl
           0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧
-          ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
+          (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
           => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab
-          0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 56 ∨ ((((u.ctl 0).atJoin
+          0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 56 ∨ (((((u.ctl 0).atJoin
           (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
-          0).atJoin (elaborateText p_big))).ctlLab))).pc = 62 ∨ ((((u.ctl 0).atJoin (elaborateText
+          0).atJoin (elaborateText p_big))).ctlLab))).pc = 62 ∨ (((((u.ctl 0).atJoin (elaborateText
           p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab
           3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText
-          p_big))).ctlLab))).pc = 68 ∨ 84 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
+          p_big))).ctlLab))).pc = 68 ∨ 84 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base,
           (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl
           0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧
-          ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
+          (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0
           => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab
           0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 86) := h
         exact absurd h2 (by omega)
       · intro h
         have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0
           (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText
-          p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = 73 ∨ ((((u.ctl 0).atJoin
+          p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = 73 ∨ (((((u.ctl 0).atJoin
           (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
           0).atJoin (elaborateText p_big))).ctlLab))).pc = 77) := h
@@ -234,7 +234,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       · intro h
         have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0
           (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText
-          p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = 4 ∨ ((((u.ctl 0).atJoin
+          p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = 4 ∨ (((((u.ctl 0).atJoin
           (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
           0).atJoin (elaborateText p_big))).ctlLab))).pc = 105) := h
@@ -264,9 +264,9 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
           rw [hcells10, updAtOther _ _ Ne.symm hbase3ne1]
           exact hcellk
       · intro h
-        have h2 : (82 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim
+        have h2 : (82 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim
           0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText
-          p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ ((((u.ctl 0).atJoin
+          p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ (((((u.ctl 0).atJoin
           (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
           0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 88) := h
@@ -312,9 +312,9 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         show ((u.ctl 0).cap 2).loc ≠ base
         exact Ne.symm hbase3ne2
       · intro h
-        have h2 : (82 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim
+        have h2 : (82 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim
           0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText
-          p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ ((((u.ctl 0).atJoin
+          p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ (((((u.ctl 0).atJoin
           (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
           true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
           0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 87) := h
@@ -331,16 +331,16 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
         rw [if_neg (by omega)]
         exact hu.content.2 (Or.inl (by omega))
       · intro h
-        have h2 : (103 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0
+        have h2 : (103 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0
             (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText
             p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc) := h
         exact absurd h2 (by omega)
       · intro h
         exact hu.askedCount (by omega)
       · intro h
-        have h2 : (87 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0
+        have h2 : (87 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0
             (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText
-            p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ ((((u.ctl 0).atJoin
+            p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc ∧ (((((u.ctl 0).atJoin
             (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
             true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
             0).atJoin (elaborateText p_big))).ctlLab))).pc ≤ 89) := h
@@ -350,7 +350,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
             (x.1 = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ (((((u.ctl 0).atJoin (elaborateText
                 p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
                 true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
-                0).atJoin (elaborateText p_big))).ctlLab))).pc = 12 ∨ ((((u.ctl 0).atJoin (elaborateText
+                0).atJoin (elaborateText p_big))).ctlLab))).pc = 12 ∨ (((((u.ctl 0).atJoin (elaborateText
                 p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
                 true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
                 0).atJoin (elaborateText p_big))).ctlLab))).pc = 13))
@@ -360,17 +360,17 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
             (x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ (((((u.ctl 0).atJoin (elaborateText
                 p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
                 true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
-                0).atJoin (elaborateText p_big))).ctlLab))).pc = 12 ∨ ((((u.ctl 0).atJoin (elaborateText
+                0).atJoin (elaborateText p_big))).ctlLab))).pc = 12 ∨ (((((u.ctl 0).atJoin (elaborateText
                 p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
                 true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
-                0).atJoin (elaborateText p_big))).ctlLab))).pc = 13 ∨ ((((u.ctl 0).atJoin (elaborateText
+                0).atJoin (elaborateText p_big))).ctlLab))).pc = 13 ∨ (((((u.ctl 0).atJoin (elaborateText
                 p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
                 true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
                 0).atJoin (elaborateText p_big))).ctlLab))).pc = 97))
         exact keysUsedStrict_convert hu.keysUsedStrict (by omega) (by omega)
       · show ∀ x ∈ u.ref.keysOnce, ∀ cell, u.ref.cells x.1 = some cell →
           x.2 < cell.gen ∨ cell.state ≠ .live ∨
-            (x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ ((((u.ctl 0).atJoin (elaborateText
+            (x = (((u.ctl 0).cap 1).loc, ((u.ctl 0).cap 1).gen) ∧ (((((u.ctl 0).atJoin (elaborateText
                 p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
                 true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl
                 0).atJoin (elaborateText p_big))).ctlLab))).pc = 97)
@@ -391,7 +391,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
             p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = 100) := h
         exact absurd h2 (by omega)
       · intro h
-        have h2 : (101 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0
+        have h2 : (101 ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 3 ⟨base, (u.ref.cells base).elim 0
             (fun cell0 => cell0.gen + 1), true⟩).withCapLab 3 (joinLabel ((((u.ctl 0).atJoin (elaborateText
             p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc) := h
         exact absurd h2 (by omega)
