@@ -104,8 +104,11 @@ theorem term_act_sub {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         rw [updAtSelf]
         show ((u.ctl 0).reg 4 + 2 ^ 64 - (u.ctl 0).reg 3 % 2 ^ 64) % 2 ^ 64 =
           10 - (u.ctl 0).reg 3
-        rw [h4, Nat.mod_eq_of_lt (show (u.ctl 0).reg 3 < 2 ^ 64 by omega)]
-        omega
+        rw [h4, Nat.mod_eq_of_lt (show (u.ctl 0).reg 3 < 2 ^ 64 by omega),
+          Nat.add_comm 10 (2 ^ 64), Nat.add_sub_assoc h3 (2 ^ 64),
+          Nat.add_comm (2 ^ 64) (10 - (u.ctl 0).reg 3), Nat.add_mod_right,
+          Nat.mod_eq_of_lt (Nat.lt_of_le_of_lt (Nat.sub_le 10 _)
+            (show 10 < 2 ^ 64 by omega))]
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
