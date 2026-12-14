@@ -21,9 +21,10 @@ theorem act_branch6 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   have hs : pBigS[3]? = some (.arith .add (.num 6) (.num 5) (.num 5)) := by
     rw [pBigS_branch (show (3 : Nat) < 4 by omega)]
     simp only [pBigBranchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
-  have hi : (M.code p_big).instr 6 = some (.arith .add 6 5 5) := by
+  have hi : (elaborateText p_big).instr 6 = some (.arith .add 6 5 5) := by
     have hh := pBig_instr_at hM hs
-    simpa only [elaborateStmt, elaborateOperand] using hh
+    simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
+    exact hh
   rw [hi] at hinstr
   simp only [Option.some.injEq] at hinstr
   subst hinstr
