@@ -159,7 +159,7 @@ theorem thread_ask_after_crash {M : CodeModel} {txt : String} {base : Nat}
           ({ t with owed := some { p0 with ticked := true } }).pc = base) := by
         intro hbad
         cases hbad.1
-      simp only [List.mem_cons, Prod.mk.injEq] at hj
+      rw [List.mem_cons, Prod.mk.injEq] at hj
       rcases hj with ⟨rfl, hev2⟩ | hj
       · cases hev2
       · obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht' hnb' j hj
@@ -186,7 +186,7 @@ theorem thread_ask_after_crash {M : CodeModel} {txt : String} {base : Nat}
         have hpcbase : t.pc = base := hbad.2
         rcases hcorr with ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ | ⟨-, hpc⟩ <;>
           omega
-      simp only [List.mem_cons, Prod.mk.injEq] at hj
+      rw [List.mem_cons, Prod.mk.injEq] at hj
       rcases hj with ⟨rfl, hev2⟩ | hj
       · cases hev2
       · obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht' hnb' j hj
@@ -194,7 +194,7 @@ theorem thread_ask_after_crash {M : CodeModel} {txt : String} {base : Nat}
           p0.touch)) :: pre, post, by rw [hdecomp]; simp only [List.cons_append], hpost⟩
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro ht hnotbase j hj
-    simp only [List.mem_cons, Prod.mk.injEq] at hj
+    rw [List.mem_cons, Prod.mk.injEq] at hj
     rcases hj with ⟨rfl, hev2⟩ | hj
     · cases hev2
     · obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht hnotbase j hj
@@ -210,7 +210,7 @@ theorem thread_ask_after_crash {M : CodeModel} {txt : String} {base : Nat}
       F.instrCases _ _ hins <;> cases heq
   | @answer t i m evs _ ih =>
     intro ht hnotbase j hj
-    simp only [List.mem_cons, Prod.mk.injEq] at hj
+    rw [List.mem_cons, Prod.mk.injEq] at hj
     rcases hj with ⟨rfl, hev2⟩ | hj
     · cases hev2
     · obtain ⟨k, pre, post, hdecomp, hpost⟩ := ih ht hnotbase j hj
@@ -218,7 +218,7 @@ theorem thread_ask_after_crash {M : CodeModel} {txt : String} {base : Nat}
         hpost⟩
   | @crash t i evs _ ih =>
     intro _ _ j hj
-    simp only [List.mem_cons, Prod.mk.injEq] at hj
+    rw [List.mem_cons, Prod.mk.injEq] at hj
     rcases hj with ⟨rfl, hev2⟩ | hj
     · cases hev2
     · exact ⟨i, [], evs, by simp only [List.nil_append, List.cons_append], hj⟩
@@ -440,7 +440,7 @@ theorem askOnceB_inout {M : CodeModel} {txt : String} {base : Nat}
               | some (.ask c' q') => (c' == 0 && q' == 0) &&
                   !(decide (x.CrashBetween k j)) | _ => false) = true := hcontra
           rw [hkev] at h2
-          simp only [Bool.and_true, beq_self_eq_true, Bool.not_eq_true,
+          simp only [Bool.true_and, Bool.and_true, beq_self_eq_true, Bool.not_eq_true,
             decide_eq_false_iff_not] at h2
           exact h2
         rcases hcrash with hcr | hcr
