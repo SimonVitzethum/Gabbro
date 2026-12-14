@@ -184,7 +184,6 @@ theorem f1_thread_trim_head {C : Code} {head lbl ch : Nat}
             have hai : ai = none := hA
             simp only [hreg0, hlab0, hrel0, hctlLab, hai, Bool.false_and, Bool.false_eq_true,
               ↓reduceIte, ite_false, joinLabel, Nat.or_zero, Nat.zero_or]
-            rfl
         have ht1 : f1BPhaseOf head lbl ch
             { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w,
               false⟩ } .ps1 := by
