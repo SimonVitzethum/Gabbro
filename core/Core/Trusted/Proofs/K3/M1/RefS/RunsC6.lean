@@ -281,17 +281,17 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (.exec 0 6) s7 := ht6facts.1 ▸ hstep6
   have hrun : S.SRun (M.simage (rText [.protocol 0 [(0, 0, 1)]])) S.genericOs hw
       (S.SState.start S.genericOs)
-      [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
-        (s3, .exec 0 3), (s4, .exec 0 4),
-        (s5, .call 0 (t5.reg .rax) t5.args 0 []), (s6, .exec 0 6), (s7, .call 0 (t7.reg .rax) t7.args 0 [])] s8 :=
+      [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1), (s2, S.SEv.exec 0 2),
+        (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
+        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])] s8 :=
     S.SRun.cons hstep0 (S.SRun.cons hstep1 (S.SRun.cons hstep2
       (S.SRun.cons hstep3 (S.SRun.cons hstep4 (S.SRun.cons hstep5 (S.SRun.cons hstep6'
         (S.SRun.cons hstep7 (S.SRun.nil _))))))))
   have hkeep : S.OutsideKeeps
-      [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
-        (s3, .exec 0 3), (s4, .exec 0 4),
-        (s5, .call 0 (t5.reg .rax) t5.args 0 []), (s6, .exec 0 6),
-        (s7, .call 0 (t7.reg .rax) t7.args 0 [])]
+      [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1), (s2, S.SEv.exec 0 2),
+        (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
+        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6),
+        (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])]
       (M.simage (rText [.protocol 0 [(0, 0, 1)]])) hw hw.confined :=
     outsideKeeps_none (fun p hp => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
@@ -299,26 +299,26 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         exact ⟨fun party a v hv => S.SEv.noConfusion hv,
           fun party a hv => S.SEv.noConfusion hv⟩)
   refine ⟨S.genericOs, hw,
-    [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
-        (s3, .exec 0 3), (s4, .exec 0 4),
-        (s5, .call 0 (t5.reg .rax) t5.args 0 []), (s6, .exec 0 6), (s7, .call 0 (t7.reg .rax) t7.args 0 [])], s8,
+    [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1), (s2, S.SEv.exec 0 2),
+        (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
+        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])], s8,
     by rw [hacc]; exact Bool.false_ne_true,
     rText_wellFormed hprint declsWF_protocol (rText_entries hprint hentry), hhw,
     rText_osOk_generic hprint hos hdur, ⟨⟨s8, hrun⟩, hkeep⟩, hrun, ?_⟩
   intro hget
-  change S.ProtocolsKept [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
-      (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
-      (s5, .call 0 (t5.reg .rax) t5.args 0 []), (s6, .exec 0 6),
-      (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.protocol 0 [(0, 0, 1)]])) at hget
-  have htr0 : [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
-        (s3, .exec 0 3), (s4, .exec 0 4),
-        (s5, .call 0 (t5.reg .rax) t5.args 0 []), (s6, .exec 0 6), (s7, .call 0 (t7.reg .rax) t7.args 0 [])][0]? = some ((S.SState.start S.genericOs, .exec 0 0)) := rfl
-  have htr5 : [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
-        (s3, .exec 0 3), (s4, .exec 0 4),
-        (s5, .call 0 (t5.reg .rax) t5.args 0 []), (s6, .exec 0 6), (s7, .call 0 (t7.reg .rax) t7.args 0 [])][5]? = some ((s5, .call 0 (t5.reg .rax) t5.args 0 [])) := rfl
-  have htr7 : [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1), (s2, .exec 0 2),
-        (s3, .exec 0 3), (s4, .exec 0 4),
-        (s5, .call 0 (t5.reg .rax) t5.args 0 []), (s6, .exec 0 6), (s7, .call 0 (t7.reg .rax) t7.args 0 [])][7]? = some ((s7, .call 0 (t7.reg .rax) t7.args 0 [])) := rfl
+  change S.ProtocolsKept [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1),
+      (s2, S.SEv.exec 0 2), (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
+      (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6),
+      (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.protocol 0 [(0, 0, 1)]])) at hget
+  have htr0 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1), (s2, S.SEv.exec 0 2),
+        (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
+        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])][0]? = some ((S.SState.start S.genericOs, S.SEv.exec 0 0)) := rfl
+  have htr5 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1), (s2, S.SEv.exec 0 2),
+        (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
+        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])][5]? = some ((s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 [])) := rfl
+  have htr7 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1), (s2, S.SEv.exec 0 2),
+        (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
+        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6), (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])][7]? = some ((s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])) := rfl
   have hio : (M.simage (rText [.protocol 0 [(0, 0, 1)]])).io = S.genericContract.io := by
     show (M.scontract (rText [.protocol 0 [(0, 0, 1)]])).io = S.genericContract.io
     simp only [CodeModel.scontract, rText_osOfText hprint hos, S.osCatalogue, Option.getD_some]
@@ -330,23 +330,23 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       rw [decl_protocol_printTextOf hprint rText_textOk (rText_ne _)]
       simp only [List.foldl_cons, List.foldl_nil, ↓reduceIte]
     exact h1
-  have hsent : S.sentKinds [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
-      (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
-      (s5, .call 0 (t5.reg .rax) t5.args 0 []), (s6, .exec 0 6),
-      (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.protocol 0 [(0, 0, 1)]])) 0 0 8 =
+  have hsent : S.sentKinds [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1),
+      (s2, S.SEv.exec 0 2), (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
+      (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6),
+      (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.protocol 0 [(0, 0, 1)]])) 0 0 8 =
       [0, 0] := by
     simp only [S.sentKinds, hio, hargs5, hargs7, S.genericContract, List.range_succ,
       List.filterMap_append, List.filterMap_cons, List.filterMap_nil, List.getElem?_cons_succ,
       List.getElem?_cons_zero]
-  have hNoCrash : ¬ S.CrashBetween [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
-      (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
-      (s5, .call 0 (t5.reg .rax) t5.args 0 []), (s6, .exec 0 6),
-      (s7, .call 0 (t7.reg .rax) t7.args 0 [])] 0 8 := by
+  have hNoCrash : ¬ S.CrashBetween [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1),
+      (s2, S.SEv.exec 0 2), (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
+      (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6),
+      (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])] 0 8 := by
     rintro ⟨k, s, hk1, hk2, hk⟩
-    have hmem : (s, S.SEv.crash) ∈ [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1),
-        (s2, .exec 0 2), (s3, .exec 0 3), (s4, .exec 0 4),
-        (s5, .call 0 (t5.reg .rax) t5.args 0 []), (s6, .exec 0 6),
-        (s7, .call 0 (t7.reg .rax) t7.args 0 [])] :=
+    have hmem : (s, S.SEv.crash) ∈ [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1),
+        (s2, S.SEv.exec 0 2), (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
+        (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6),
+        (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])] :=
       List.mem_iff_getElem?.mpr ⟨k, hk⟩
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
     rcases hmem with h | h | h | h | h | h | h | h <;> cases h
