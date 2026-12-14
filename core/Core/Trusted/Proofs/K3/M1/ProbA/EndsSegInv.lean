@@ -206,8 +206,7 @@ theorem endsSegInv_transport {u0 : CSys} {h0 : List Choice} {ch : Choice}
     EndsSegInv u0 (h0 ++ [ch]) := by
   obtain ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts, hpc6actsF, hpc6actsT, hpc2new,
     hendMem, hnoPre, hasksLe, hrecvsLe⟩ := ih
-  rw [hseg0] at hinv0 hpc2acts hpc3acts hpc4acts hpc5acts hpc6actsF hpc6actsT hpc2new hendMem
-    hnoPre hasksLe hrecvsLe
+  rw [hseg0] at hinv0 hpc2acts hpc3acts hpc4acts hpc5acts hpc6actsF hpc6actsT hpc2new hendMem hnoPre hasksLe hrecvsLe
   have hlast : lastState u0 (h0 ++ [ch]) = ch.2 := by
     simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
       Option.map_some, Option.getD_some]
@@ -246,7 +245,7 @@ theorem endsSegInv_transport {u0 : CSys} {h0 : List Choice} {ch : Choice}
   · intro hpc
     rw [hpcEq] at hpc
     obtain ⟨hnew1, hask1⟩ := hpc2new hpc
-    exact ⟨hnewest.trans hnew1, hasks ▸ hask1⟩
+    exact ⟨hnewest.trans hnew1, hasks.trans hask1⟩
   · intro hend
     rw [hended] at hend
     obtain ⟨ch', hmem, vv, d, cell, w, rd, hform⟩ := hendMem hend

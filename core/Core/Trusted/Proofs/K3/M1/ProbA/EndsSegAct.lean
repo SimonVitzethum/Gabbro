@@ -17,8 +17,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     EndsSegInv u0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) := by
   obtain ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts, hpc6actsF, hpc6actsT, hpc2new,
     hendMem, hnoPre, hasksLe, hrecvsLe⟩ := ih
-  rw [hseg0] at hinv0 hpc2acts hpc3acts hpc4acts hpc5acts hpc6actsF hpc6actsT hpc2new hendMem
-    hnoPre hasksLe hrecvsLe
+  rw [hseg0] at hinv0 hpc2acts hpc3acts hpc4acts hpc5acts hpc6actsF hpc6actsT hpc2new hendMem hnoPre hasksLe hrecvsLe
   have hinv0' : InvEnds (lastState u0 h0) := hinv0
   have hclass := ends_class hf hc hinv0 hstep
   have hfacts := ends_act_facts hinv0 hstep
