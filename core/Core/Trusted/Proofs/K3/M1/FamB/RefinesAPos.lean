@@ -71,13 +71,13 @@ theorem hoist_append_left {M : IdealRun.Impl} {a x y : List (Option M.Label)}
     middle steps (receive, write-back, noise, transient run) stand in the unit, a crash ends it as
     a suspended beginning followed by the crash, the end of the run likewise, and the jump closes
     it. The result is continued by the main induction hypothesis (`ihmain`) for shorter runs. -/
-theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstrF : ∀ pc, (M.code p).instr pc =
-      if pc = head then some (.send 0 0 lbl 0 false none)
+      if pc = head then some (.send 0 0 lbl ch false none)
       else if pc = head + 1 then some (.jump head) else none)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q) {N : Nat}
     (ihmain : ∀ (ls' : List (Option (impl M p h).Label)) {s t : CSys}, ls'.length < N →
@@ -87,13 +87,13 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
         f1AInv head qlab t') :
     ∀ (ls : List (Option (impl M p h).Label)) {s0 s t : CSys}
       {acc : List (Option (impl M p h).Label)},
-      UnitPath (impl M p h) 0 (f1UnitPred M p h 0) s0 (some (f1SendLabel lbl) :: acc) s 1 →
+      UnitPath (impl M p h) 0 (f1UnitPred M p h 0) s0 (some (f1SendLabel lbl ch) :: acc) s 1 →
       f1AInv head qlab s0 → f1AInv head qlab s → (s.ctl 0).pc = head + 1 →
       acc.length + ls.length + 1 = N →
       Path (impl M p h) (fun _ _ => True) s ls t →
       ∃ t' obs, IRun (impl M p h) (fun c => ¬ Done (impl M p h) c t') [] s0 obs t' ∧
         (impl M p h).equiv t' t ∧
-        Hoist (impl M p h) obs ((((some (f1SendLabel lbl) :: acc) : List (Option (impl M p h).Label)) ++ ls).filter (impl M p h).shown) ∧
+        Hoist (impl M p h) obs ((((some (f1SendLabel lbl ch) :: acc) : List (Option (impl M p h).Label)) ++ ls).filter (impl M p h).shown) ∧
         f1AInv head qlab t' := by
   intro ls
   induction ls with
@@ -102,7 +102,7 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
       rcases Path.inv hpath with ⟨-, rfl⟩ | ⟨l', u', ms, hls, -, -, -⟩
       · have htail : IRun (impl M p h) (fun c => ¬ Done (impl M p h) c s)
             (0 :: List.filter (fun d => !Releases (impl M p h) d
-              ((some (f1SendLabel lbl) :: acc).filter (impl M p h).shown)) [])
+              ((some (f1SendLabel lbl ch) :: acc).filter (impl M p h).shown)) [])
             s [] s :=
           IRun.nil (M := impl M p h) (E := fun c => ¬ Done (impl M p h) c s) s (by
             intro c hcmem
@@ -135,8 +135,8 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
             (show f1UnitPred M p h 0 s (some f1JumpLabel) from
               Or.inl ⟨impl_actor_jump, impl_error_jump⟩)
           have hup1 : UnitPath (impl M p h) 0 (f1UnitPred M p h 0) s0
-              ((some (f1SendLabel lbl) :: acc) ++ [some f1JumpLabel]) u 1 := hcontrib ▸ hup'
-          have hunit : IsUnit (impl M p h) 0 s0 ((some (f1SendLabel lbl) :: acc) ++ [some f1JumpLabel]) u :=
+              ((some (f1SendLabel lbl ch) :: acc) ++ [some f1JumpLabel]) u 1 := hcontrib ▸ hup'
+          have hunit : IsUnit (impl M p h) 0 s0 ((some (f1SendLabel lbl ch) :: acc) ++ [some f1JumpLabel]) u :=
             ⟨(by intro hcon; cases hcon),
               ⟨1, hup1, le_refl 1⟩, f1_done hc hInstrF hInstr hentry hout hqlab hu' hpcu⟩
           have hlenlt : ls.length < N := by
@@ -147,26 +147,26 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
             ihmain ls hlenlt hu' hpathrest
           refine ⟨t', _, IRun.cons (IStep.unit hunit) (fun c _ hc => by cases hc) hrun',
             hequiv', ?_, hinv'⟩
-          have eL : (((some (f1SendLabel lbl) :: acc) ++ [some f1JumpLabel]).filter
+          have eL : (((some (f1SendLabel lbl ch) :: acc) ++ [some f1JumpLabel]).filter
                 (impl M p h).shown) ++ obs' =
-              ((some (f1SendLabel lbl) :: acc).filter (impl M p h).shown) ++ obs' := by
-            have stepA : (((some (f1SendLabel lbl) :: acc) ++ [some f1JumpLabel]).filter
+              ((some (f1SendLabel lbl ch) :: acc).filter (impl M p h).shown) ++ obs' := by
+            have stepA : (((some (f1SendLabel lbl ch) :: acc) ++ [some f1JumpLabel]).filter
                   (impl M p h).shown) =
-                ((some (f1SendLabel lbl) :: acc).filter (impl M p h).shown) ++
+                ((some (f1SendLabel lbl ch) :: acc).filter (impl M p h).shown) ++
                   ([some f1JumpLabel].filter (impl M p h).shown) :=
-              @List.filter_append _ (impl M p h).shown (some (f1SendLabel lbl) :: acc) [some f1JumpLabel]
+              @List.filter_append _ (impl M p h).shown (some (f1SendLabel lbl ch) :: acc) [some f1JumpLabel]
             have stepB : ([some f1JumpLabel].filter (impl M p h).shown) = [] :=
               List.filter_cons_of_neg (fun hh => by have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
             rw [stepA, stepB, List.append_nil]
-          have eR : ((((some (f1SendLabel lbl) :: acc) : List (Option (impl M p h).Label)) ++ ((some f1JumpLabel :: ls) : List (Option (impl M p h).Label))).filter
+          have eR : ((((some (f1SendLabel lbl ch) :: acc) : List (Option (impl M p h).Label)) ++ ((some f1JumpLabel :: ls) : List (Option (impl M p h).Label))).filter
                 (impl M p h).shown) =
-              ((some (f1SendLabel lbl) :: acc).filter (impl M p h).shown) ++
+              ((some (f1SendLabel lbl ch) :: acc).filter (impl M p h).shown) ++
                 (ls.filter (impl M p h).shown) := by
-            have stepA : ((((some (f1SendLabel lbl) :: acc) : List (Option (impl M p h).Label)) ++ ((some f1JumpLabel :: ls) : List (Option (impl M p h).Label))).filter
+            have stepA : ((((some (f1SendLabel lbl ch) :: acc) : List (Option (impl M p h).Label)) ++ ((some f1JumpLabel :: ls) : List (Option (impl M p h).Label))).filter
                   (impl M p h).shown) =
-                ((some (f1SendLabel lbl) :: acc).filter (impl M p h).shown) ++
+                ((some (f1SendLabel lbl ch) :: acc).filter (impl M p h).shown) ++
                   ((some f1JumpLabel :: ls).filter (impl M p h).shown) :=
-              @List.filter_append _ (impl M p h).shown ((some (f1SendLabel lbl) :: acc) : List (Option (impl M p h).Label)) ((some f1JumpLabel :: ls) : List (Option (impl M p h).Label))
+              @List.filter_append _ (impl M p h).shown ((some (f1SendLabel lbl ch) :: acc) : List (Option (impl M p h).Label)) ((some f1JumpLabel :: ls) : List (Option (impl M p h).Label))
             have stepB : ((some f1JumpLabel :: ls).filter (impl M p h).shown) =
                 (ls.filter (impl M p h).shown) :=
               List.filter_cons_of_neg (fun hh => by have hcontra := (impl_shown_jump (h := h)).symm.trans hh; cases hcontra)
@@ -197,8 +197,8 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
                 @List.length_cons (Option (impl M p h).Label) (some (CEv.env (.recv 0 m), false)) ls
               rw [e2]
               omega) hpathrest
-          have heq : (((some (f1SendLabel lbl) :: (acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M p h).Label)))) : List (Option (impl M p h).Label)) ++ ls) =
-              (((some (f1SendLabel lbl) :: acc) : List (Option (impl M p h).Label)) ++ ((some (CEv.env (.recv 0 m), false) :: ls) : List (Option (impl M p h).Label))) := by
+          have heq : (((some (f1SendLabel lbl ch) :: (acc ++ ([some (CEv.env (.recv 0 m), false)] : List (Option (impl M p h).Label)))) : List (Option (impl M p h).Label)) ++ ls) =
+              (((some (f1SendLabel lbl ch) :: acc) : List (Option (impl M p h).Label)) ++ ((some (CEv.env (.recv 0 m), false) :: ls) : List (Option (impl M p h).Label))) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           exact heq ▸ hhoist'
@@ -214,16 +214,16 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
             IRun.cons (IStep.env hstep impl_actor_crash) (fun c hc => by cases hc) hrun'
           refine ⟨t', _, IRun.part ⟨1, hup, le_refl 1⟩ (List.cons_ne_nil _ _)
             (by intro hc; cases hc) hcrashstep, hequiv', ?_, hinv'⟩
-          have eR : ((((some (f1SendLabel lbl) :: acc) : List (Option (impl M p h).Label))++((some (CEv.env .crash, false) :: ls) : List (Option (impl M p h).Label))).filter
+          have eR : ((((some (f1SendLabel lbl ch) :: acc) : List (Option (impl M p h).Label))++((some (CEv.env .crash, false) :: ls) : List (Option (impl M p h).Label))).filter
                 (impl M p h).shown) =
-              ((some (f1SendLabel lbl) :: acc).filter (impl M p h).shown) ++
+              ((some (f1SendLabel lbl ch) :: acc).filter (impl M p h).shown) ++
                 (([some (CEv.env .crash, false)]).filter (impl M p h).shown ++
                   (ls.filter (impl M p h).shown)) := by
-            have stepA : ((((some (f1SendLabel lbl) :: acc) : List (Option (impl M p h).Label)) ++
+            have stepA : ((((some (f1SendLabel lbl ch) :: acc) : List (Option (impl M p h).Label)) ++
                   ((some (CEv.env .crash, false) :: ls) : List (Option (impl M p h).Label))).filter (impl M p h).shown) =
-                ((some (f1SendLabel lbl) :: acc).filter (impl M p h).shown) ++
+                ((some (f1SendLabel lbl ch) :: acc).filter (impl M p h).shown) ++
                   (((some (CEv.env .crash, false) :: ls) : List (Option (impl M p h).Label)).filter (impl M p h).shown) :=
-              @List.filter_append _ (impl M p h).shown ((some (f1SendLabel lbl) :: acc) : List (Option (impl M p h).Label)) ((some (CEv.env .crash, false) :: ls) : List (Option (impl M p h).Label))
+              @List.filter_append _ (impl M p h).shown ((some (f1SendLabel lbl ch) :: acc) : List (Option (impl M p h).Label)) ((some (CEv.env .crash, false) :: ls) : List (Option (impl M p h).Label))
             have stepB : (((some (CEv.env .crash, false) :: ls) : List (Option (impl M p h).Label)).filter (impl M p h).shown) =
                 some (CEv.env .crash, false) :: (ls.filter (impl M p h).shown) :=
               List.filter_cons_of_pos impl_shown_crash
@@ -258,8 +258,8 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
                 @List.length_cons (Option (impl M p h).Label) (some (CEv.env (.writeBack x), false)) ls
               rw [e2]
               omega) hpathrest
-          have heq : (((some (f1SendLabel lbl) :: (acc ++ ([some (CEv.env (.writeBack x), false)] : List (Option (impl M p h).Label)))) : List (Option (impl M p h).Label)) ++ ls) =
-              (((some (f1SendLabel lbl) :: acc) : List (Option (impl M p h).Label)) ++ ((some (CEv.env (.writeBack x), false) :: ls) : List (Option (impl M p h).Label))) := by
+          have heq : (((some (f1SendLabel lbl ch) :: (acc ++ ([some (CEv.env (.writeBack x), false)] : List (Option (impl M p h).Label)))) : List (Option (impl M p h).Label)) ++ ls) =
+              (((some (f1SendLabel lbl ch) :: acc) : List (Option (impl M p h).Label)) ++ ((some (CEv.env (.writeBack x), false) :: ls) : List (Option (impl M p h).Label))) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           exact heq ▸ hhoist'
@@ -286,9 +286,9 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
                 @List.length_cons (Option (impl M p h).Label) (some (CEv.spec 0 pc n 0 0 sc ds, false)) ls
               rw [e2]
               omega) hpathrest
-          have heq : (((some (f1SendLabel lbl) ::
+          have heq : (((some (f1SendLabel lbl ch) ::
               (acc ++ ([some (CEv.spec 0 pc n 0 0 sc ds, false)] : List (Option (impl M p h).Label)))) : List (Option (impl M p h).Label)) ++ ls) =
-              (((some (f1SendLabel lbl) :: acc) : List (Option (impl M p h).Label)) ++ ((some (CEv.spec 0 pc n 0 0 sc ds, false) :: ls) : List (Option (impl M p h).Label))) := by
+              (((some (f1SendLabel lbl ch) :: acc) : List (Option (impl M p h).Label)) ++ ((some (CEv.spec 0 pc n 0 0 sc ds, false) :: ls) : List (Option (impl M p h).Label))) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           exact heq ▸ hhoist'
@@ -316,8 +316,8 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
                 @List.length_cons (Option (impl M p h).Label) (some (f1NoiseLabel cell w)) ls
               rw [e2]
               omega) hpathrest
-          have heq : (((some (f1SendLabel lbl) :: (acc ++ ([some (f1NoiseLabel cell w)] : List (Option (impl M p h).Label)))) : List (Option (impl M p h).Label)) ++ ls) =
-              (((some (f1SendLabel lbl) :: acc) : List (Option (impl M p h).Label)) ++ ((some (f1NoiseLabel cell w) :: ls) : List (Option (impl M p h).Label))) := by
+          have heq : (((some (f1SendLabel lbl ch) :: (acc ++ ([some (f1NoiseLabel cell w)] : List (Option (impl M p h).Label)))) : List (Option (impl M p h).Label)) ++ ls) =
+              (((some (f1SendLabel lbl ch) :: acc) : List (Option (impl M p h).Label)) ++ ((some (f1NoiseLabel cell w) :: ls) : List (Option (impl M p h).Label))) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
           refine ⟨t', obs', hrun', hequiv', ?_, hinv'⟩
           exact heq ▸ hhoist'
@@ -349,11 +349,11 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
                   (some (.env (.fault fl fv), false)) ls
               rw [e2]
               omega) hpathrest
-          have heq : (((some (f1SendLabel lbl) ::
+          have heq : (((some (f1SendLabel lbl ch) ::
               (acc ++ ([some (.env (.fault fl fv), false)] :
                 List (Option (impl M p h).Label)))) :
               List (Option (impl M p h).Label)) ++ ls) =
-              (((some (f1SendLabel lbl) :: acc) : List (Option (impl M p h).Label)) ++
+              (((some (f1SendLabel lbl ch) :: acc) : List (Option (impl M p h).Label)) ++
                 ((some (.env (.fault fl fv), false) :: ls) :
                   List (Option (impl M p h).Label))) := by
             simp only [List.append_assoc, List.cons_append, List.nil_append]
@@ -361,13 +361,13 @@ theorem f1_seg_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat →
           exact heq ▸ hhoist'
 
 /-- Every run at `p0` from an invariant state groups into ideal units and environment steps. -/
-theorem f1_refines_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_refines_aux {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstrF : ∀ pc, (M.code p).instr pc =
-      if pc = head then some (.send 0 0 lbl 0 false none)
+      if pc = head then some (.send 0 0 lbl ch false none)
       else if pc = head + 1 then some (.jump head) else none)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q) :
     ∀ (ls : List (Option (impl M p h).Label)) {s t : CSys}, f1AInv head qlab s →
@@ -404,11 +404,11 @@ theorem f1_refines_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat
           rcases hform with rfl | rfl | ⟨m, rfl⟩ | rfl | ⟨x, rfl⟩ |
             ⟨pc, n, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨fl, fv, rfl⟩
           · -- send: the segmented unit
-            have hup0 : UnitPath (impl M p h) 0 (f1UnitPred M p h 0) s [some (f1SendLabel lbl)] u 1 :=
+            have hup0 : UnitPath (impl M p h) 0 (f1UnitPred M p h 0) s [some (f1SendLabel lbl ch)] u 1 :=
               UnitPath.cons hstep (Or.inl ⟨impl_actor_send, impl_error_send⟩) (.nil u)
             exact f1_seg_aux hc hInstrF hInstr hentry hout hqlab ihmain ls' hup0 hu hu' (hsendPc rfl).2 (by
-              have e1 : ((some (f1SendLabel lbl) :: ls') : List (Option (impl M p h).Label)).length = ls'.length + 1 :=
-                @List.length_cons (Option (impl M p h).Label) (some (f1SendLabel lbl)) ls'
+              have e1 : ((some (f1SendLabel lbl ch) :: ls') : List (Option (impl M p h).Label)).length = ls'.length + 1 :=
+                @List.length_cons (Option (impl M p h).Label) (some (f1SendLabel lbl ch)) ls'
               simp only [List.length_nil]
               omega) hpathrest
           · -- jump alone is a unit
@@ -461,13 +461,13 @@ theorem f1_refines_aux {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat
   exact key ls.length ls rfl hu hpath
 
 /-- The A leg of `RefinesIdeal` (LegsGoal:38, first conjunct) at a family program. -/
-theorem f1_refinesIdealA {M : CodeModel} {p : String} {head lbl : Nat} {qlab : Nat → Nat}
+theorem f1_refinesIdealA {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : Nat → Nat}
     {h : Hw} (hc : h.cpuFaults = false)
     (hInstrF : ∀ pc, (M.code p).instr pc =
-      if pc = head then some (.send 0 0 lbl 0 false none)
+      if pc = head then some (.send 0 0 lbl ch false none)
       else if pc = head + 1 then some (.jump head) else none)
     (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false) (hqlab : ∀ q, (M.decl p).qlabel q = qlab q)
     (hdomains : ∀ c, domainsOfText p c = 0) (hdurable : durableOfText p = none) :

@@ -19,15 +19,15 @@ open Gabbro.Core.Axiomatic
 
 /-- Every execution of a family program is secret-free at `ℓ` when every declared answer
     label flows to `ℓ`: its answers carry such labels, and it holds no access. -/
-theorem f1_execsB_secretsZero {M : CodeModel} {p : String} {head lbl : Nat}
+theorem f1_execsB_secretsZero {M : CodeModel} {p : String} {head lbl ch : Nat}
     {qlab : Nat → Nat} (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)
     (ℓ : Nat) (hflows : ∀ q, Flows (qlab q) ℓ) {x : Execution}
     (hx : M.execsB p h x) : x.SecretsZero (M.decl p).outside ℓ := by
-  have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl qlab e :=
+  have hform : ∀ i e, x.event i = some e → f1BEventForm head lbl ch qlab e :=
     f1_b_class hInstr hentry hout hlabel hcpu hx
   refine ⟨?_, ?_⟩
   · intro i c m hev hnot
@@ -49,9 +49,9 @@ theorem f1_execsB_secretsZero {M : CodeModel} {p : String} {head lbl : Nat}
     rcases hform i _ hev with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨l0, v, heq⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
 
-theorem f1_secureB {M : CodeModel} {p : String} {head lbl : Nat}
+theorem f1_secureB {M : CodeModel} {p : String} {head lbl ch : Nat}
     {qlab : Nat → Nat} (hInstr : ∀ pc i, (M.code p).instr pc = some i →
-      (pc = head ∧ i = .send 0 0 lbl 0 false none) ∨ (pc = head + 1 ∧ i = .jump head))
+      (pc = head ∧ i = .send 0 0 lbl ch false none) ∨ (pc = head + 1 ∧ i = .jump head))
     (hentry : ∀ c, (M.code p).entry c = head)
     (hout : ∀ c, (M.decl p).outside c = false)
     (hlabel : ∀ q, labelOfText p q = qlab q) {h : Hw} (hcpu : h.cpuFaults = false)

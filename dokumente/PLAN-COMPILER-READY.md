@@ -5,7 +5,7 @@ RISC-V 64 from the same source, with raw addresses handled safely, where only th
 environment (hardware, CPU, or an operating system below a hosted program) are left to the user.** It works
 together with [PERFECT-MODEL.md](PERFECT-MODEL.md), [LOW-LEVEL-SYNTAX-PLAN.md](LOW-LEVEL-SYNTAX-PLAN.md),
 [MACHINE-IR-PLAN.md](MACHINE-IR-PLAN.md), [PLAN-SELF-HOSTING.md](PLAN-SELF-HOSTING.md),
-[IR-COMPILATION-LANES.md](IR-COMPILATION-LANES.md), [GABBROV.md](GABBROV.md) and [PLAN-LONG-RANGE.md](PLAN-LONG-RANGE.md).*
+IR-COMPILATION-LANES.md (removed 2026-12-14, in git history), GABBROV.md (removed 2026-12-14, in git history) and [PLAN-LONG-RANGE.md](PLAN-LONG-RANGE.md).*
 
 *This is a plan, not a findings log: open findings stay in gitignored scratch (AGENTS.md). Every number marked
 **measured** was measured on the commit or date given; every range is an estimate. "LOC" means new or changed
@@ -113,7 +113,7 @@ image. Stage 0 targets a hosted Linux process through the runner; it cannot emit
 | the low-level constructs, their typing and the trust boundary | [LOW-LEVEL-SYNTAX-PLAN.md](LOW-LEVEL-SYNTAX-PLAN.md) |
 | GIR, target tables, `TargetOk`, M and the proved passes | [MACHINE-IR-PLAN.md](MACHINE-IR-PLAN.md) |
 | the compiler written in Gabbro and self-compilation | [PLAN-SELF-HOSTING.md](PLAN-SELF-HOSTING.md) |
-| GabbroV | [GABBROV.md](GABBROV.md) |
+| GabbroV | GABBROV.md (removed 2026-12-14, in git history) |
 | work items, order, sizes and the rules of §8 | this plan |
 
 Where two documents differ, the governing one decides and the other is corrected.

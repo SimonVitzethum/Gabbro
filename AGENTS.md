@@ -34,7 +34,7 @@ A result the language defines and the program must handle — the `else` of a fu
 
 The end sequence is:
 
-1. **The goal theorem** over the Lean model (`gabbro_ziel`, §3) — the language's promise, proved.
+1. **The goal theorem** over the Lean model (`GabbroGoal` in `core/`, §3) — the language's promise, proved.
 2. **A verified checker and compiler** that carry that promise down to machine bytes: the seed chain
    ([PLAN-SEED.md](dokumente/PLAN-SEED.md): Z0/V0 → Z1 → end compiler) first, then the compiler written in
    Gabbro.
@@ -55,11 +55,11 @@ Every piece of work belongs to exactly one layer. Putting it in the wrong layer 
 
 | Layer | Holds | Never holds |
 |---|---|---|
-| **Lean model** (machine G, GX, `Akzeptiert`, `Spec.lean`) | the ONE definition of the language: syntax, semantics, typing and acceptance rules, the goal theorem | anything a particular program needs |
+| **Lean model** (`core/`: machines A, B and S, `accepts`, `GabbroGoal`) | the ONE definition of the language: syntax, semantics, typing and acceptance rules, the goal theorem | anything a particular program needs |
 | **Checker** | the language's rules, decided exactly: types, authority, ownership, locks and wait ranks, flows, bounds, levels, and every written clause through its verification conditions in the clause language (contracts, invariants, `decreases`). It decides or refuses, with a counterexample. | anything undecided; run-time checks of clauses; warnings in place of refusals |
-| **Compiler** (Stage 0, later the Gabbro compiler) | lowering and optimisation, each proved once for every program | per-program checks, translation validation, unproved fast paths |
+| **Compiler** (the seed chain, then the Gabbro compiler) | lowering and optimisation, each proved once for every program | per-program checks, translation validation, unproved fast paths |
 | **GabbroProve** | optional theorems about one program beyond what clauses can say — functional correctness of an algorithm, a driver following its device protocol, probability or cost bounds — proved in Lean over the generic model. Never a premise of acceptance or of a guarantee, never a clause. | anything the language could carry generically; anything a guarantee of the language depends on |
-| **Named assumptions** (the list in the `Spec.lean` header) | exactly four kinds, nothing else: the user's program logic (below), the Lean kernel, the hardware — that the silicon behaves like its model, per target-table row — and the host operating system a hosted program runs on, by its declared contract (system calls, scheduling) | anything else. A limit of the language is never turned into one of the four: other software (firmware, a runtime, a library, a service) is neither hardware nor OS, and a "not claimed" of the language is open work of the model, never an assumption |
+| **Named assumptions** (the catalogue rows of PERFECT-MODEL §3.3) | exactly four kinds, nothing else: the user's program logic (below), the Lean kernel, the hardware — that the silicon behaves like its model, per target-table row — and the host operating system a hosted program runs on, by its declared contract (system calls, scheduling) | anything else. A limit of the language is never turned into one of the four: other software (firmware, a runtime, a library, a service) is neither hardware nor OS, and a "not claimed" of the language is open work of the model, never an assumption |
 | **The user** | their own program logic (through GabbroProve) and the choice of hardware rows | anything else |
 
 Consequences:
@@ -95,22 +95,21 @@ Consequences:
 
 ## 3. The goal theorem
 
-- **One source:** the goal theorem `gabbro_ziel`, the model it speaks about and its construction in the package `core/`
-  are defined in [dokumente/PERFECT-MODEL.md](dokumente/PERFECT-MODEL.md). Nothing else —
-  this file, the plans, commit messages, agent briefs — restates, extends or softens it. Until its step M12, the
-  statement in `grammatik/`'s `Spec.lean` is the interim one; `grammatik/` is frozen and stays green.
-- **Axioms:** `#print axioms gabbro_ziel` is exactly `propext`, `Classical.choice`, `Quot.sound`. No change may move
-  it.
+- **One source:** the goal theorem (`GabbroGoal`), the model it speaks about and its construction in the package
+  `core/` are defined in [dokumente/PERFECT-MODEL.md](dokumente/PERFECT-MODEL.md). Nothing else —
+  this file, the plans, commit messages, agent briefs — restates, extends or softens it. `core/` is the only Lean
+  package; the earlier interim model `grammatik/`, Stage 0 and GabbroV were removed (2026-12-14, in git history).
+- **Axioms:** `#print axioms` of every proved goal theorem of `core/` (the list `GOALS` of
+  `instrumente/pruefe-lean.py`) is exactly `propext`, `Classical.choice`, `Quot.sound`. No change may move it.
 - **The goal statement assumes four things and nothing else:** the user's program logic, the Lean kernel, the
   hardware rows, and the contract of the host operating system of a hosted program. Every other "not claimed", "not covered" or trusted text is open work of the model, never an
   accepted limit.
-- **Assumptions are catalogue rows** (PERFECT-MODEL §3.3), selected by a program, never written by it; until M12 the
-  header of `Spec.lean` is the interim list. Every extension of the goal changes PERFECT-MODEL.md and the
+- **Assumptions are catalogue rows** (PERFECT-MODEL §3.3), selected by a program, never written by it. Every extension of the goal changes PERFECT-MODEL.md and the
   corresponding concrete theorem in `core/`, and is described as such in the commit.
 - **A change of meaning of the goal statement is decided explicitly, never in passing**: it is shown as a concrete
   diff of PERFECT-MODEL.md, with a recommendation, and confirmed before it is merged. Strengthening the language's promise is the default
   direction.
-- **Acceptance of a model change:** the full Lean build is green, `gabbro_ziel` is on the standard axioms, no
+- **Acceptance of a model change:** the full Lean build is green, the goal theorems are on the standard axioms, no
   `sorry`; `core/` builds green at every commit under the strict guards of PERFECT-MODEL §6. **No witnesses anywhere:** no `_zeuge` theorems, no witness modules, no fixtures
   evaluated to show a statement; prefer proofs. Where a ∀-over-syntax premise could be contradictory, its
   satisfiability is a proved lemma (`NAME_erfuellbar`: the premises hold jointly), one per premise bundle shared
@@ -150,8 +149,7 @@ judged only through it. Proofs sit beside it and are not trusted.
 - **No legacy:** only the newest state. What is replaced is deleted; no compatibility layers, deprecated paths, old
   names or flag aliases. History is in git.
 - **No Rust, no handwritten C, no assembly** in the repository; runtimes and binding libraries are written in
-  Gabbro. The compiler path is Lean (Stage 0) and the assembly IR runner executes its output; nothing else
-  interprets Gabbro.
+  Gabbro. The compiler path is the seed chain (PERFECT-MODEL §8); nothing else interprets Gabbro.
 - **Target portability:** source semantics, IR, optimisation and proofs stay generic; ABI, image and entry
   requirements are checked profiles; whatever is specific to one architecture lives in its table or binding only.
 - **Vendor neutrality:** the hardware model holds on all CPUs of an architecture; what a vendor leaves undefined
@@ -184,8 +182,8 @@ judged only through it. Proofs sit beside it and are not trusted.
 - **Fast proofs only:** a module checks in well under two minutes, no declaration takes more than a few seconds. No
   kernel evaluation (`decide +kernel`, kernel `rfl`) over strings, whole programs or images on the compiler path;
   prove from general theorems with small explicit premises. A module checks in at most 2 GiB, and every build, check
-  and probe runs under a `timeout`. Stage 0 carries no per-program witnesses that run the compiler on a source text:
-  that its output satisfies the goal is the image theorem's job (B6). A slow module is a finding and is fixed.
+  and probe runs under a `timeout`. The compiler path carries no per-program witnesses that run the compiler on a
+  source text: that its output satisfies the goal is the image theorem's job (B6). A slow module is a finding and is fixed.
 - **Proof tactics that hold up:** `split` (not `split_ifs`); `simp only [...]` with named lemmas where possible;
   destructure `Except`/`Option` results with `cases h : … with` instead of splitting `do` blocks; after
   `cases h : x`, prove leftovers with `first | exact h | rfl | simp_all`; use `match`/`termination_by` instead of
@@ -241,8 +239,7 @@ judged only through it. Proofs sit beside it and are not trusted.
 
 - **English** everywhere in the repository (documents and their file names, comments, commit messages,
   diagnostics), and ALL syntax and grammar of Gabbro: tokens, productions, `SYNTAX.md`, the reference AST and every
-  Lean name of the grammar and the model (constructors, fields, definitions, theorems) in `core/`. The frozen
-  `grammatik/` package keeps its names until it is removed. At most 30 `.md` files; reports and interim states
+  Lean name of the grammar and the model (constructors, fields, definitions, theorems) in `core/`. At most 30 `.md` files; reports and interim states
   belong in git history, not in the tree. No
   tracked work list: open work and findings live in plans or in a gitignored scratch file.
 - **Commits:** Conventional Commits (`type(scope): summary`), message from a file (`git commit -F`), the model's
@@ -250,12 +247,12 @@ judged only through it. Proofs sit beside it and are not trusted.
 - **Branches:** every merge into `dev` is green: `dev` advances only by fast-forward to a commit
   on which the full build of every package the change touches, with its guards, is green — after merging the latest
   `dev`; if `dev` moved meanwhile, merge and check again. Work starts only from a green `dev`. `master` only advances
-  to a `dev` commit whose full builds of every package and both guardians are green.
-- **Master gate: the two guardians** (`./instrumente/abnahme.py`): `instrumente/pruefe-lean.py` (Lean model and
-  Stage 0: builds, `gabbro_ziel` on the standard axioms, no forbidden tokens, layout, every Lean file reached from a
-  package root) and
-  `instrumente/pruefe-gabbrov.py` (GabbroV and the bridge). Exit `0` is green, `1` red, `2` not everything measured
-  — not a green. A new check becomes a Lean theorem or a stage of one of the two, never a third guardian.
+  to a `dev` commit whose full build of `core/` and the guardian are green.
+- **Master gate: the guardian** (`./instrumente/abnahme.py` runs `instrumente/pruefe-lean.py`): the build of
+  `core/` with its package guard, the goal theorems on the standard axioms, no forbidden tokens, every Lean file a
+  module and reached from `Core`, the pinned lakefile budget, and the con-leche recheck. Exit `0` is green, `1` red,
+  `2` not everything measured — not a green. A new check becomes a Lean theorem or a stage of this guardian, never a
+  second guardian.
 - **Push** without asking: grep the outgoing diff for keys, addresses and other site data; never push red to
   `master`; never force-push or rewrite pushed history; if the remote moved, merge and check again. No new branches on
   the upstream remote. Tag milestones at the push to `master` that reaches them.
@@ -299,8 +296,7 @@ judged only through it. Proofs sit beside it and are not trusted.
 |---|---|
 | The model and the goal (definition) | `dokumente/PERFECT-MODEL.md`, `dokumente/PLAN-TRUSTED-BASE.md` |
 | The trusted base (A, B, bridges) | `core/Core/Trusted/` |
-| The interim goal and model (frozen; stays until the M12 cutover, no transport to `core/`) | `grammatik/` |
-| Stage 0, GabbroV (stay; fall away at M12, replaced by the seed chain) | `stage0/`, `programmlogik/` |
+| The model, its proofs and the goal (the only Lean package) | `core/` |
 | The seed chain | `dokumente/PLAN-SEED.md` |
-| Plans, theorem map | `dokumente/` (`PLAN-COMPILER-READY.md` first) |
-| Guardians | `instrumente/` |
+| Plans | `dokumente/` (`PLAN-COMPILER-READY.md` first) |
+| The guardian | `instrumente/` |

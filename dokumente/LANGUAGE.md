@@ -7,8 +7,8 @@ kernels, drivers and ordinary programs.
 | For | Read |
 |---|---|
 | the notation (EBNF, closed vocabulary, one Lean constructor per production) | [`SYNTAX.md`](SYNTAX.md) — machine-read by guardians; **this file does not repeat it** |
-| what is proved, and the goal theorem | [`THEOREM-MAP.md`](THEOREM-MAP.md) and the header of [`Spec.lean`](../grammatik/Grammatik/Zielsatz/Kern/Spec.lean) |
-| how Stage 0 compiles each form | [`IR-COMPILATION-LANES.md`](IR-COMPILATION-LANES.md) |
+| what is proved, and the goal theorem | `THEOREM-MAP.md` (removed 2026-12-14, in git history) and the header of [`Spec.lean`](../grammatik/Grammatik/Zielsatz/Kern/Spec.lean) |
+| how Stage 0 compiles each form | `IR-COMPILATION-LANES.md` (removed 2026-12-14, in git history) |
 | code generation in the Gabbro compiler (planned) | [`MACHINE-IR-PLAN.md`](MACHINE-IR-PLAN.md) |
 | kernels, drivers and hardware access | [`LOW-LEVEL-SYNTAX-PLAN.md`](LOW-LEVEL-SYNTAX-PLAN.md) |
 
@@ -18,7 +18,7 @@ diagnostic code. *Modelled* means the construct has semantics in the Lean model.
 said where a construct is only decided. A code cited without qualification names a Lean checker
 rule; codes of the deleted Rust checker (removed 2026-11-10, in git history only) are marked
 historical. What is proved, over which statement, is the subject of
-[`THEOREM-MAP.md`](THEOREM-MAP.md).
+`THEOREM-MAP.md` (removed 2026-12-14, in git history).
 
 ---
 
@@ -47,7 +47,7 @@ does and does not carry.
 
 **What may be said:** the goal theorem is proved over the Lean model, with a witness. **What may
 not:** "Gabbro is verified" — the checker inside the statement is the Lean checker, and the
-bridge to the deployed checker and the emitted binary is open ([`THEOREM-MAP.md`](THEOREM-MAP.md)).
+bridge to the deployed checker and the emitted binary is open (`THEOREM-MAP.md` (removed 2026-12-14, in git history)).
 
 ---
 
@@ -1369,7 +1369,7 @@ form is refused **by name**, not guessed.
 
 * **Stage 0 — bootstrap only** (`stage0/`, written in Lean). It lowers checked Gabbro to the IR S0IR, which the
   proved x86-64 runner executes; it builds the Gabbro compiler and stays its permanent bootstrap, so that an error in one
-  compiler generation cannot carry over into the next. Its generic lowering theorem and the forms it covers: [`IR-COMPILATION-LANES.md`](IR-COMPILATION-LANES.md).
+  compiler generation cannot carry over into the next. Its generic lowering theorem and the forms it covers: `IR-COMPILATION-LANES.md` (removed 2026-12-14, in git history).
 * **The Gabbro compiler — planned.** Written in Gabbro, lowering to the machine IR GIR and emitting native code through
   target tables for x86-64, AArch64 and RISC-V 64, every pass proved with GabbroV, no translation validation:
   [`MACHINE-IR-PLAN.md`](MACHINE-IR-PLAN.md). The earlier LLVM and C11 backends were deleted (C11 on 2026-10-17, the
@@ -1409,7 +1409,7 @@ Per translation unit the compiler emits a manifest of three classes: **open logi
 (for the programmer or an external tool), **the assumption set** (names with class), and
 **closed amortised items with a site**. "Memory-safe under A1…An, functionally open at O1…Ok" is
 a sentence *in the product*. The ratchet runs over names; exchange is visible. `gabbro
-obligations`, `gabbro annahmen`, [`GABBROV.md`](GABBROV.md) (the logic obligations as Lean).
+obligations`, `gabbro annahmen`, `GABBROV.md` (removed 2026-12-14, in git history) (the logic obligations as Lean).
 
 ---
 
@@ -1609,7 +1609,7 @@ not at all. The pass table names each pass with the sentence it owes.
 Every pass has a speech test in both directions (poison falls, clean passes) **plus a mutation
 probe on its emission**. Three of the twelve are fully built, nine *carried* — what a pass can say
 it says, and where the rest lies stands beside it with an address (axiom layer, template, or
-decision). Where each pass stops is listed in `Spec.lean` and [`THEOREM-MAP.md`](THEOREM-MAP.md). The checker never
+decision). Where each pass stops is listed in `Spec.lean` and `THEOREM-MAP.md` (removed 2026-12-14, in git history). The checker never
 verifies itself; the goal theorem names what it does and does not say (the header of `Spec.lean`).
 
 ---
