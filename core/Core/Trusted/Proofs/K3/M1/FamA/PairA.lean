@@ -194,42 +194,48 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls ℓ : Nat}
           v0 = v' := ⟨_, v', hstep', rfl, rfl⟩
       cases hs0 with
       | act hf' ho' hs' he' hi' hx' =>
-        rw [← hv0eq] at hinv'
-        refine ⟨_, _, CStep.act hf' ho' hs' he' hi' hx', ?_, ?_⟩
-        · refine ⟨hinvW, hinv', ?_, ?_, ?_, ?_⟩
-          · have hlEq : (((u.ctl 0).atJoin code).next) = (((v.ctl 0).atJoin code).next) :=
-              congrArg (fun c : Ctl => (c.atJoin code).next) hpCtl0
-            rw [hpCtl, hlEq]
-          · have hcellEq : h.timingCell (u.ref.dom 0) = h.timingCell (v.ref.dom 0) := by
-              rw [hpDom0]
-            have hwEq : h.touch (u.uarch (h.timingCell (u.ref.dom 0)))
-                (.send 0 0 Ls 0 false none)
-                (touchOf (u.ctl 0) (((u.ctl 0).atJoin code).next) (.send 0 0 Ls 0 false none)) =
-              h.touch (v.uarch (h.timingCell (v.ref.dom 0)))
-                (.send 0 0 Ls 0 false none)
-                (touchOf (v.ctl 0) (((v.ctl 0).atJoin code).next) (.send 0 0 Ls 0 false none)) := by
-              rw [hpUarch, hpDom0, hpCtl0, hlEq]
-            rw [hpUarch, hcellEq, hwEq]
-          · have hdEq : h.dur (.send 0 0 Ls 0 false none)
-                (u.uarch (h.timingCell (u.ref.dom 0)))
-                (ctlView (u.ctl 0) (.send 0 0 Ls 0 false none)) =
-              h.dur (.send 0 0 Ls 0 false none)
-                (v.uarch (h.timingCell (v.ref.dom 0)))
-                (ctlView (v.ctl 0) (.send 0 0 Ls 0 false none)) := by
-              rw [hpUarch, hpDom0, hpCtl0]
-            simp only [applyOpt, apply_send_eq, hpTimeline, hpDom0, hdEq]
-          · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, ?_, hpNonces, hpKeysU,
-              hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, hpPrompted, hpAskedBy,
-              hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared,
-              hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked, hpCreator,
-              hpSpawner, hpForced, hpDurRegion, ?_, hpReceived⟩
-            · simp only [Step.apply, applyOpt, apply_send_eq, State.charge]
-              rw [hpElapsed, hpDom, hdEq]
-            · simp only [Step.apply, applyOpt, apply_send_eq, State.charge]
-              rw [hpArchElapsed, hpDom, hdEq]
-        · simp only [F1ZeroEvOpt, F1ZeroEv, Option.map_some, authMsg, ← hpCtl0, ← hpUarch,
-            ← hpDom]
-          simp only [visibleTo]
+        simp only [Option.some.injEq, CEv.act.injEq] at he0e
+        obtain ⟨hcEq, -, -, -, -, -, -⟩ := he0e
+        subst hcEq
+        obtain (⟨-, rfl⟩ | ⟨hpcbad, -⟩) := hF.cases _ _ hi'
+        · cases hx'
+          rw [← hv0eq] at hinv'
+          refine ⟨_, _, CStep.act hf' ho' hs' he' hi' hx', ?_, ?_⟩
+          · refine ⟨hinvW, hinv', ?_, ?_, ?_, ?_⟩
+            · have hlEq : (((u.ctl 0).atJoin code).next) = (((v.ctl 0).atJoin code).next) :=
+                congrArg (fun c : Ctl => (c.atJoin code).next) hpCtl0
+              rw [hpCtl, hlEq]
+            · have hcellEq : h.timingCell (u.ref.dom 0) = h.timingCell (v.ref.dom 0) := by
+                rw [hpDom0]
+              have hwEq : h.touch (u.uarch (h.timingCell (u.ref.dom 0)))
+                  (.send 0 0 Ls 0 false none)
+                  (touchOf (u.ctl 0) (((u.ctl 0).atJoin code).next) (.send 0 0 Ls 0 false none)) =
+                h.touch (v.uarch (h.timingCell (v.ref.dom 0)))
+                  (.send 0 0 Ls 0 false none)
+                  (touchOf (v.ctl 0) (((v.ctl 0).atJoin code).next) (.send 0 0 Ls 0 false none)) := by
+                rw [hpUarch, hpDom0, hpCtl0, hlEq]
+              rw [hpUarch, hcellEq, hwEq]
+            · have hdEq : h.dur (.send 0 0 Ls 0 false none)
+                  (u.uarch (h.timingCell (u.ref.dom 0)))
+                  (ctlView (u.ctl 0) (.send 0 0 Ls 0 false none)) =
+                h.dur (.send 0 0 Ls 0 false none)
+                  (v.uarch (h.timingCell (v.ref.dom 0)))
+                  (ctlView (v.ctl 0) (.send 0 0 Ls 0 false none)) := by
+                rw [hpUarch, hpDom0, hpCtl0]
+              simp only [applyOpt, apply_send_eq, hpTimeline, hpDom0, hdEq]
+            · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, ?_, hpNonces, hpKeysU,
+                hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, hpPrompted, hpAskedBy,
+                hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared,
+                hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked, hpCreator,
+                hpSpawner, hpForced, hpDurRegion, ?_, hpReceived⟩
+              · simp only [Step.apply, applyOpt, apply_send_eq, State.charge]
+                rw [hpElapsed, hpDom, hdEq]
+              · simp only [Step.apply, applyOpt, apply_send_eq, State.charge]
+                rw [hpArchElapsed, hpDom, hdEq]
+          · simp only [F1ZeroEvOpt, F1ZeroEv, Option.map_some, authMsg, ← hpCtl0, ← hpUarch,
+              ← hpDom]
+            simp only [visibleTo]
+        · omega
     · -- jump
       have hpcV : (v.ctl 0).pc = K + 1 := by
         rw [← hpCtl0]
@@ -243,38 +249,44 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls ℓ : Nat}
           e0 = some (.act 0 none false d' cell' w' false) ∧ v0 = v' := ⟨_, v', hstep', rfl, rfl⟩
       cases hs0 with
       | act hf' ho' hs' he' hi' hx' =>
-        rw [← hv0eq] at hinv'
-        refine ⟨_, _, CStep.act hf' ho' hs' he' hi' hx', ?_, ?_⟩
-        · refine ⟨hinvW, hinv', ?_, ?_, ?_, ?_⟩
-          · have hlEq : ({ ((u.ctl 0).atJoin code) with pc := K }) =
-                ({ ((v.ctl 0).atJoin code) with pc := K }) := by
-              rw [hpCtl0]
-            rw [hpCtl, hlEq]
-          · have hcellEq : h.timingCell (u.ref.dom 0) = h.timingCell (v.ref.dom 0) := by
-              rw [hpDom0]
-            have hwEq : h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump K)
-                (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin code) with pc := K }) (.jump K)) =
-              h.touch (v.uarch (h.timingCell (v.ref.dom 0))) (.jump K)
-                (touchOf (v.ctl 0) ({ ((v.ctl 0).atJoin code) with pc := K }) (.jump K)) := by
-              rw [hpUarch, hpDom0, hpCtl0, hlEq]
-            rw [hpUarch, hcellEq, hwEq]
-          · have hdEq : h.dur (.jump K) (u.uarch (h.timingCell (u.ref.dom 0)))
-                (ctlView (u.ctl 0) (.jump K)) =
-              h.dur (.jump K) (v.uarch (h.timingCell (v.ref.dom 0)))
-                (ctlView (v.ctl 0) (.jump K)) := by
-              rw [hpUarch, hpDom0, hpCtl0]
-            simp only [applyOpt, hpTimeline, hpDom0, hdEq]
-          · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, ?_, hpNonces, hpKeysU,
-              hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, hpPrompted, hpAskedBy,
-              hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared,
-              hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked, hpCreator,
-              hpSpawner, hpForced, hpDurRegion, ?_, hpReceived⟩
-            · simp only [Step.apply, applyOpt, State.charge]
-              rw [hpElapsed, hpDom, hdEq]
-            · simp only [Step.apply, applyOpt, State.charge]
-              rw [hpArchElapsed, hpDom, hdEq]
-        · simp only [F1ZeroEvOpt, F1ZeroEv, Option.map_some, ← hpCtl0, ← hpUarch, ← hpDom,
-            visibleTo]
+        simp only [Option.some.injEq, CEv.act.injEq] at he0e
+        obtain ⟨hcEq, -, -, -, -, -, -⟩ := he0e
+        subst hcEq
+        obtain (⟨hpcbad, -⟩ | ⟨-, rfl⟩) := hF.cases _ _ hi'
+        · omega
+        · cases hx'
+          rw [← hv0eq] at hinv'
+          refine ⟨_, _, CStep.act hf' ho' hs' he' hi' hx', ?_, ?_⟩
+          · refine ⟨hinvW, hinv', ?_, ?_, ?_, ?_⟩
+            · have hlEq : ({ ((u.ctl 0).atJoin code) with pc := K }) =
+                  ({ ((v.ctl 0).atJoin code) with pc := K }) := by
+                rw [hpCtl0]
+              rw [hpCtl, hlEq]
+            · have hcellEq : h.timingCell (u.ref.dom 0) = h.timingCell (v.ref.dom 0) := by
+                rw [hpDom0]
+              have hwEq : h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump K)
+                  (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin code) with pc := K }) (.jump K)) =
+                h.touch (v.uarch (h.timingCell (v.ref.dom 0))) (.jump K)
+                  (touchOf (v.ctl 0) ({ ((v.ctl 0).atJoin code) with pc := K }) (.jump K)) := by
+                rw [hpUarch, hpDom0, hpCtl0, hlEq]
+              rw [hpUarch, hcellEq, hwEq]
+            · have hdEq : h.dur (.jump K) (u.uarch (h.timingCell (u.ref.dom 0)))
+                  (ctlView (u.ctl 0) (.jump K)) =
+                h.dur (.jump K) (v.uarch (h.timingCell (v.ref.dom 0)))
+                  (ctlView (v.ctl 0) (.jump K)) := by
+                rw [hpUarch, hpDom0, hpCtl0]
+              simp only [applyOpt, hpTimeline, hpDom0, hdEq]
+            · refine ⟨hpCells, hpWord, hpHeld, hpDom, hpEnded, hpEvents, ?_, hpNonces, hpKeysU,
+                hpKeysO, hpLocks, hpAsked, hpMarked, hpDurable, hpDirty, hpPrompted, hpAskedBy,
+                hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared,
+                hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked, hpCreator,
+                hpSpawner, hpForced, hpDurRegion, ?_, hpReceived⟩
+              · simp only [Step.apply, applyOpt, State.charge]
+                rw [hpElapsed, hpDom, hdEq]
+              · simp only [Step.apply, applyOpt, State.charge]
+                rw [hpArchElapsed, hpDom, hdEq]
+          · simp only [F1ZeroEvOpt, F1ZeroEv, Option.map_some, ← hpCtl0, ← hpUarch, ← hpDom,
+              visibleTo]
   | env hfin hout =>
     rcases outsideStep_f1_class hF.outside huInv.1 hout with
       (⟨c, m, rfl, hc0, hl, hp⟩ | rfl | ⟨l, rfl⟩ | ⟨l, vv, rfl, hv⟩)
