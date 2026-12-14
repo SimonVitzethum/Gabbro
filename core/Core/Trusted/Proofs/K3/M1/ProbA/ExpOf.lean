@@ -163,6 +163,9 @@ theorem expOfG_eq_of_const {X : Type} {rnd : List X → X → Option (List Nat)}
       exact hs
     | some ws =>
       rw [hrnd]
+      show ((List.range ws.length).map fun d =>
+          ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) *
+            expOfG rnd fill A f n (h ++ [fill h (A h) d])).sum = c
       have hpos : 0 < ws.sum := hsum h hr ws hrnd
       have hterm : ∀ d ∈ List.range ws.length,
           ((ws.getD d 0 : ℚ) / (ws.sum : ℚ)) *
@@ -190,46 +193,62 @@ theorem expOfG_eq_of_const {X : Type} {rnd : List X → X → Option (List Nat)}
       rw [div_self hsne, one_mul]
 
 /-- A prefix of a reached history is reached. -/
-theorem reachedG_of_append {X : Type} {rnd : List X → X → Option (List Nat)}
+theorem reachedG_of_prefix {X : Type} {rnd : List X → X → Option (List Nat)}
     {fill : List X → X → Nat → X} {A : List X → X} :
-    ∀ (t : List X) {h : List X}, ReachedG rnd fill A (h ++ t) → ReachedG rnd fill A h := by
-  intro t
-  induction t with
+    ∀ {h : List X}, ReachedG rnd fill A h → ∀ {pre t : List X}, h = pre ++ t →
+      ReachedG rnd fill A pre := by
+  intro h hr
+  induction hr with
   | nil =>
-    intro h hr
-    simpa using hr
-  | cons x t ih =>
-    intro h hr
-    have hr1 : ReachedG rnd fill A ((h ++ [x]) ++ t) := by
-      simpa [List.append_assoc] using hr
-    have hr2 := ih hr1
-    cases hr2 with
-    | step d hd hr0 =>
-      rename_i h0 c
-      have heq : h0 ++ [c] = h ++ [x] := by assumption
-      have hlen : h0.length = h.length := by
-        have hl := congrArg List.length heq
-        simp only [List.length_append, List.length_singleton] at hl
-        omega
-      have hh : h0 = h := by
-        have e1 : (h0 ++ [c]).take h0.length = h0 := by
+    intro pre t heq
+    have hpre : pre = [] := by
+      cases pre with
+      | nil => rfl
+      | cons x xs => simp at heq
+    rw [hpre]
+    exact ReachedG.nil
+  | step d hd hr ih =>
+    rename_i h0
+    intro pre t heq
+    have hlen : pre.length ≤ h0.length + 1 := by
+      have hl := congrArg List.length heq
+      simp only [List.length_append, List.length_singleton] at hl
+      omega
+    by_cases hle : pre.length ≤ h0.length
+    · have hpre_eq : pre = h0.take pre.length := by
+        have ht : (pre ++ t).take pre.length = pre := List.take_left' pre t
+        rw [← heq] at ht
+        rw [List.take_append_of_le_length hle] at ht
+        have hdrop : pre.length - h0.length = 0 := by omega
+        rw [hdrop] at ht
+        simpa using ht.symm
+      have hpre : h0 = pre ++ (h0.drop pre.length) := by
+        rw [hpre_eq]
+        exact (List.take_append_drop pre.length h0).symm
+      exact ih hpre
+    · have hprelen : pre.length = h0.length + 1 := by omega
+      have hpre : pre = h0 ++ [match rnd h0 (A h0) with
+          | some _ => fill h0 (A h0) d
+          | none => A h0] := by
+        have ht : (pre ++ t).take pre.length = pre := List.take_left' pre t
+        rw [← heq] at ht
+        have ht2 : (h0 ++ [match rnd h0 (A h0) with
+            | some _ => fill h0 (A h0) d
+            | none => A h0]).take (h0.length + 1) = h0 ++ [match rnd h0 (A h0) with
+            | some _ => fill h0 (A h0) d
+            | none => A h0] := by
           rw [List.take_left']
-        have e2 : (h ++ [x]).take h0.length = h := by
-          rw [← hlen, List.take_left']
-        have := congrArg (fun l => l.take h0.length) heq
-        rw [e1, e2] at this
-        exact this
-      rwa [hh] at hr0
+        rw [← hprelen] at ht2
+        rw [← ht, ht2]
+      rw [hpre]
+      exact ReachedG.step d hd hr
 
 /-- The history before the first hardware step of a reached history is reached. -/
 theorem reached_beforeHw {decl : Decl} {u₀ : CSys} {A : Adversary} {h : List Choice}
     (hr : Reached decl u₀ A h) : Reached decl u₀ A (beforeHw h) := by
-  have hex : ∃ t, h = beforeHw h ++ t := by
-    refine ⟨h.dropWhile fun ch => !ch.byHardware, ?_⟩
-    rw [beforeHw]
-    exact (List.takeWhile_append_dropWhile _ _).symm
-  obtain ⟨t, rfl⟩ := hex
-  exact reachedG_of_append t hr
+  have heq : h = beforeHw h ++ h.dropWhile (fun ch => !ch.byHardware) :=
+    List.takeWhile_append_dropWhile.symm
+  exact reachedG_of_prefix hr heq
 
 /-- The expectation over machine A is at most `B` when every reached history satisfies it. -/
 theorem expOf_le_of_reached {decl : Decl} {u₀ : CSys} {A : Adversary} {f : List Choice → ℚ}
@@ -239,6 +258,7 @@ theorem expOf_le_of_reached {decl : Decl} {u₀ : CSys} {A : Adversary} {f : Lis
   exact expOfG_le_of_reached hB0 hB n h hr
 
 /-- The probability of an event that holds on no reached history is at most any `ε > 0`. -/
+open Classical in
 theorem probOf_le_of_none_reached {decl : Decl} {u₀ : CSys} {A : Adversary}
     {P : List Choice → Prop} (hP : ∀ h, Reached decl u₀ A h → ¬ P h) :
     ∀ n, probOf decl u₀ A P n ≤ 0 := by
@@ -304,7 +324,7 @@ def actDur (hw : Hw) (u : CSys) (c : Ctx) (i : Instr) : Nat :=
 
 /-- The choice that acts at the current address of context `c`: the step and
     successor machine A gives it when the address holds an instruction. -/
-def actChoice (code : Code) (hw : Hw) (u : CSys) (c : Ctx) : Choice :=
+noncomputable def actChoice (code : Code) (hw : Hw) (u : CSys) (c : Ctx) : Choice :=
   match code.instr (u.ctl c).pc with
   | some i =>
     let l := (u.ctl c).atJoin code
@@ -433,7 +453,6 @@ theorem withDraw_recvChoice (decl : Decl) (u : CSys) (c : Ctx) (m : Msg) (d : Na
       (some (.env (.recv c { m with payload := d })),
         ⟨(Step.recv c { m with payload := d }).apply u.ref, u.ctl, u.uarch, u.timeline⟩) := by
   simp only [withDraw, randomDraw_recvChoice, hrnd, ↓reduceIte]
-  rfl
 
 /-- The draw-filled acting choice is the acting choice. -/
 theorem withDraw_actChoice (decl : Decl) (code : Code) (hw : Hw) (u : CSys) (c : Ctx)
