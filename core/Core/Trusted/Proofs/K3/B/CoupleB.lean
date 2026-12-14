@@ -104,9 +104,11 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                   obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
                     p0_code_instr_cases t2.pc ins2 hins2
                   · subst rins2
-                    cases hem2 with
-                    | send q2 p2 label2 channel2 released2 auth2 ai2 hAuth2 =>
-                        have hpcj2 : (t2.atJoin (M0.code p0).joinAt).pc = 0 := hpc2
+                    have ht2'eq : t2' = (t2.atJoin (M0.code p0).joinAt).next := by
+                      cases hem2 with
+                      | send q2 p2 label2 channel2 released2 auth2 ai2 hAuth2 => rfl
+                    rw [ht2'eq] at htail2
+                    have hpcj2 : (t2.atJoin (M0.code p0).joinAt).pc = 0 := hpc2
                         have ht2post := bInvD_emit_send (w := w2) (bInvD_atJoin ht2 _) hpcj2
                           (hDom' i dm2 hdm2)
                         obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
@@ -176,7 +178,8 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                               (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                           exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2
                   | @done _ => cases hev'
-                  | @emit _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+                  | @emit t2s t2s' ins3 i3 e3 evs3 dm3 w3 hown3 hins3 hem3 hdm3 htail3 =>
+                      cases hown3
                   | @touch _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
                   | @spec _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
                   | @stop _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
@@ -219,7 +222,10 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                   exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2
                 · cases h
         | @done _ => cases hev'
-        | @emit _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+        | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
+            simp only [List.cons.injEq, Prod.mk.injEq] at hev'
+            obtain ⟨⟨-, rfl⟩, -⟩ := hev'
+            cases hem2
         | @touch _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @spec _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @stop _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
@@ -288,7 +294,10 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                 · cases h
                 · cases h
         | @done _ => cases hev'
-        | @emit _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+        | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
+            simp only [List.cons.injEq, Prod.mk.injEq] at hev'
+            obtain ⟨⟨-, rfl⟩, -⟩ := hev'
+            cases hem2
         | @tick _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @spec _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @stop _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
@@ -320,7 +329,10 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
               | @spec t2s i3 pc3 n3 w3 ds3 sc3 evs3 dm3 hown3 _ _ _ _ _ =>
                   cases hown3
         | @done _ => cases hev'
-        | @emit _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+        | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
+            simp only [List.cons.injEq, Prod.mk.injEq] at hev'
+            obtain ⟨⟨-, rfl⟩, -⟩ := hev'
+            cases hem2
         | @tick _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @touch _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @stop _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
@@ -352,7 +364,10 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                     (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                 exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2
         | @done _ => cases hev'
-        | @emit _ _ _ _ _ _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
+        | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
+            simp only [List.cons.injEq, Prod.mk.injEq] at hev'
+            obtain ⟨⟨-, rfl⟩, -⟩ := hev'
+            cases hem2
         | @tick _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @touch _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
         | @stop _ _ _ _ _ _ _ _ => simp only [List.cons.injEq, Prod.mk.injEq] at hev'; cases hev'.1.2
