@@ -30,7 +30,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
       recvsBy 0 0 h0 := by
     rw [recvsBy_append]
     rcases hfacts.1 with rfl | ⟨q, rfl⟩ | ⟨m, ch', rel', au, rfl⟩ | rfl <;>
-      simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte, Bool.false_eq_true, add_zero,
+      simp only [CEv.emit, List.nil_append, List.countP_cons, List.countP_nil, ↓reduceIte, Bool.false_eq_true, add_zero,
         Option.toList_none, Option.toList_some, List.cons_append, List.nil_append,
         List.append_nil]
   have hnone : ∀ ch ∈ h0, ¬ ch.byHardware := by
@@ -65,7 +65,8 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     have hasksEq : asksBy 0 0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) =
         asksBy 0 0 h0 + 1 := by
       rw [asksBy_append]
-      simp only [CEv.emit, hrq, hq0, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.countP_cons, List.countP_nil, ↓reduceIte]
+      simp only [CEv.emit, hrq, hq0, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.nil_append, List.countP_cons, List.countP_nil, ↓reduceIte]
+      rfl
     have hendSucc : v.ref.ended 0 = ((lastState u0 h0).ref.ended 0) :=
       ends_act_ended hinv0' hstep (by rw [hpc]; omega)
     refine ⟨hclass.1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -108,7 +109,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
         asksBy 0 0 h0 := by
       rw [asksBy_append]
       have hr0 : r = none := hrform.1 hpc
-      simp only [CEv.emit, hr0, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
+      simp only [CEv.emit, hr0, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.nil_append, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
         Option.toList_none]
     have hendSucc : v.ref.ended 0 = ((lastState u0 h0).ref.ended 0) :=
       ends_act_ended hinv0' hstep (by rw [hpc]; omega)
@@ -152,7 +153,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
         asksBy 0 0 h0 := by
       rw [asksBy_append]
       have hr0 : r = none := hrform.2.1 hpc
-      simp only [CEv.emit, hr0, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
+      simp only [CEv.emit, hr0, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.nil_append, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
         Option.toList_none]
     have hendSucc : v.ref.ended 0 = ((lastState u0 h0).ref.ended 0) :=
       ends_act_ended hinv0' hstep (by rw [hpc]; omega)
@@ -195,7 +196,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
         asksBy 0 0 h0 := by
       rw [asksBy_append]
       have hr0 : r = none := hrform.2.2.1 hpc
-      simp only [CEv.emit, hr0, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
+      simp only [CEv.emit, hr0, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.nil_append, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
         Option.toList_none]
     have hendSucc : v.ref.ended 0 = ((lastState u0 h0).ref.ended 0) :=
       ends_act_ended hinv0' hstep (by rw [hpc]; omega)
@@ -277,7 +278,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
     have hasksEq : asksBy 0 0 (h0 ++ [(some (.act 0 r vv d cell w rd), v)]) =
         asksBy 0 0 h0 := by
       rw [asksBy_append]
-      simp only [CEv.emit, hr6, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
+      simp only [CEv.emit, hr6, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.nil_append, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
         Option.toList_some]
     have hendSuccT : v.ref.ended 0 = true := by
       obtain ⟨-, -, -, -, -, hphase1⟩ := hclass.1
@@ -344,7 +345,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
         asksBy 0 0 h0 := by
       rw [asksBy_append]
       have hr0 : r = none := hrform.2.2.2.1 hpc
-      simp only [CEv.emit, hr0, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
+      simp only [CEv.emit, hr0, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.nil_append, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
         Option.toList_none]
     have hendSucc : v.ref.ended 0 = ((lastState u0 h0).ref.ended 0) :=
       ends_act_ended hinv0' hstep (by rw [hpc]; omega)
@@ -386,7 +387,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
         asksBy 0 0 h0 := by
       rw [asksBy_append]
       obtain ⟨m, ch', rel', au, hrS⟩ := hrform.2.2.2.2.1 hpc
-      simp only [CEv.emit, hrS, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
+      simp only [CEv.emit, hrS, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.nil_append, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
         Option.toList_some]
     have hendSucc : v.ref.ended 0 = ((lastState u0 h0).ref.ended 0) :=
       ends_act_ended hinv0' hstep (by rw [hpc]; omega)
@@ -428,7 +429,7 @@ theorem endsSegInv_act {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults 
         asksBy 0 0 h0 := by
       rw [asksBy_append]
       have hr0 : r = none := hrform.2.2.2.2.2.1 hpc
-      simp only [CEv.emit, hr0, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
+      simp only [CEv.emit, hr0, Bool.false_eq_true, List.cons_append, List.append_nil, Option.toList_some, List.nil_append, List.countP_cons, List.countP_nil, ↓reduceIte, add_zero,
         Option.toList_none]
     have hendSucc : v.ref.ended 0 = ((lastState u0 h0).ref.ended 0) :=
       ends_act_ended hinv0' hstep (by rw [hpc]; omega)
