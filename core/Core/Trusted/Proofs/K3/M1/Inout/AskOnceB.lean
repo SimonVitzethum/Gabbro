@@ -287,10 +287,12 @@ theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
             exact Or.inr (by
               rw [hdecomp]
               exact List.mem_append_right _ List.mem_cons_self))
-        · exact pairwise_hb_append (l1 := ([] : List (Nat × Ev)))
-            (l2 := pre ++ (k, .crash) :: post) hpair (by rw [hdecomp])
+        · exact pairwise_hb_append (a := (i, .ask c 0)) (b := (k, .crash))
+            (l1 := ([] : List (Nat × Ev))) (l2 := pre ++ (k, .crash) :: post) hpair
+            (by rw [hdecomp])
             (List.mem_append_right _ List.mem_cons_self)
-        · exact pairwise_hb_append (l1 := (i0, .ask c 0) :: pre) (l2 := post) hpair
+        · exact pairwise_hb_append (a := (k, .crash)) (b := (i', .ask c 0))
+            (l1 := (i, .ask c 0) :: pre) (l2 := post) hpair
             (by rw [hdecomp]; simp only [List.cons_append]) hpost
       · obtain ⟨k, pre, post, hdecomp, hpost⟩ :=
           thread_ask_after_crash F hc htail ht' hnb' i hi
@@ -300,10 +302,12 @@ theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
             exact Or.inr (by
               rw [hdecomp]
               exact List.mem_append_right _ List.mem_cons_self))
-        · exact pairwise_hb_append (l1 := ([] : List (Nat × Ev)))
-            (l2 := pre ++ (k, .crash) :: post) hpair (by rw [hdecomp])
+        · exact pairwise_hb_append (a := (i', .ask c 0)) (b := (k, .crash))
+            (l1 := ([] : List (Nat × Ev))) (l2 := pre ++ (k, .crash) :: post) hpair
+            (by rw [hdecomp])
             (List.mem_append_right _ List.mem_cons_self)
-        · exact pairwise_hb_append (l1 := (i0, .ask c 0) :: pre) (l2 := post) hpair
+        · exact pairwise_hb_append (a := (k, .crash)) (b := (i, .ask c 0))
+            (l1 := (i', .ask c 0) :: pre) (l2 := post) hpair
             (by rw [hdecomp]; simp only [List.cons_append]) hpost
       · exact ih ht' hev' hpair' i i' hi hi' hne
     · cases hem
