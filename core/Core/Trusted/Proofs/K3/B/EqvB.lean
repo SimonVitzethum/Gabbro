@@ -121,9 +121,9 @@ theorem crashBetween_agree {x x' : Execution} (heqv : ExecEqv x x')
       omega
     exact ⟨k, by rw [hev k]; exact hk,
       (hb_agree heqv
-        hpo hpo' hhand hhand' ha hk1).mpr h1,
+        hpo hpo' hhand hhand' ha (by rw [hsize]; exact hk1)).mpr h1,
       (hb_agree heqv
-        hpo hpo' hhand hhand' hk1 hb).mpr h2⟩
+        hpo hpo' hhand hhand' (by rw [hsize]; exact hk1) hb).mpr h2⟩
 
 /-- Transfer of the domain at an index along observational equivalence. -/
 theorem domainAt_of_eqv {x x' : Execution} (heqv : ExecEqv x x')
@@ -142,49 +142,37 @@ theorem domainAt_of_eqv {x x' : Execution} (heqv : ExecEqv x x')
       omega
     refine Or.inl ⟨s, (hpoeq s i hslt hi).mp hs1, by rw [← hev s]; exact hs2, ?_, ?_⟩
     · intro hcb
-      exact hs3 ((crashBetween_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1,
-        heqv.2.2.2.2.1, heqv.2.2.2.2.2⟩ hpo hpo' hhand hhand' hslt hi).mpr hcb)
+      exact hs3 ((crashBetween_agree heqv hpo hpo' hhand hhand' hslt hi).mpr hcb)
     · intro t d' ht1 ht2 ht3
       have hti : t < i := hpo' t i ht2
       have htlt : t < x.size := by omega
       exact hs4 t d' ((hpoeq s t hslt htlt).mpr ht1) ((hpoeq t i htlt hi).mpr ht2)
         (by rw [hev t]; exact ht3)
   · refine Or.inr ⟨?_, ?_⟩
-    · intro s d' hs
-      have hsx : x.event s = some (.switchDomain c d') := (hev s).trans hs
-      have hcb := hsw s d' hsx
-      obtain ⟨k, -, h1, h2⟩ := hcb
-      have hsk : s < x.size := by
-        have ha1 := hb_lt_of_bounds hpo hhand h1
-        have ha2 := hb_lt_of_bounds hpo hhand h2
-        omega
-      exact (crashBetween_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1,
-        heqv.2.2.2.2.2⟩ hpo hpo' hhand hhand' hsk hi).mp hcb
+    · intro s d' hsPo hsEv
+      have hslt : s < x.size := lt_trans (hpo' s i hsPo) hi
+      have hsx : x.event s = some (.switchDomain c d') := (hev s).trans hsEv
+      have hcb := hsw s d' ((hpoeq s i hslt hi).mpr hsPo) hsx
+      exact (crashBetween_agree heqv hpo hpo' hhand hhand' hslt hi).mp hcb
     · rcases hstart with ⟨s, c0, hsEv, hsHb, hsMax⟩ | ⟨hspawn, hdom⟩
       · have hslt : s < x.size := by
           have hsi := hb_lt_of_bounds hpo hhand hsHb
           omega
         refine Or.inl ⟨s, c0, by rw [← hev s]; exact hsEv, ?_, ?_⟩
-        · exact (hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1,
-            heqv.2.2.2.2.2⟩ hpo hpo' hhand hhand' hslt hi).mp hsHb
-        · intro t c1 d' ht1 ht2 ht3
-          have htlt : t < x.size := by
-            have hti := hb_lt_of_bounds hpo' hhand' ht2
-            omega
-          exact hsMax t c1 d' (by rw [hev t]; exact ht1)
-            ((hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1,
-              heqv.2.2.2.2.2⟩ hpo hpo' hhand hhand' hslt htlt).mpr ht2)
-            (fun hcon => ht3 ((hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1,
-              heqv.2.2.2.2.1, heqv.2.2.2.2.2⟩ hpo hpo' hhand hhand'
-              (by have hti := hb_lt_of_bounds hpo hhand hcon; omega) hi).mp hcon))
+        · exact (hb_agree heqv hpo hpo' hhand hhand' hslt hi).mp hsHb
+        · intro t c1 d' ht1 ht2
+          exact fun hcon' => hsMax t c1 d' (by rw [hev t]; exact ht1)
+            ((hb_agree heqv hpo hpo' hhand hhand' hslt
+              (by have hti := hb_lt_of_bounds hpo' hhand' hcon'; omega)).mpr ht2)
+            ((hb_agree heqv hpo hpo' hhand hhand'
+              (by have hti := hb_lt_of_bounds hpo' hhand' hcon'; omega) hi).mpr hcon')
       · refine Or.inr ⟨?_, ?_⟩
         · intro s c0 d' hsEv hsHb
           have hslt : s < x.size := by
             have hsi := hb_lt_of_bounds hpo' hhand' hsHb
             omega
           exact hspawn s c0 d' ((hev s).trans hsEv)
-            ((hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1,
-              heqv.2.2.2.2.2⟩ hpo hpo' hhand hhand' hslt hi).mpr hsHb)
+            ((hb_agree heqv hpo hpo' hhand hhand' hslt hi).mpr hsHb)
         · rw [← hdom0]
           exact hdom
 
