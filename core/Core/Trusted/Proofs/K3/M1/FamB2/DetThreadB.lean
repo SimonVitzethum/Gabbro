@@ -46,7 +46,7 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
             rw [if_neg (by omega : ¬ t.pc = head)]
           have hpEq : p = 2 := hphase.symm.trans hp2
           subst hpEq
-          refine ih (List.Pairwise.of_cons hpair) 2 ⟨⟨hreg, hlab, hrel, hcap, hcapLab, hmsg,
+          refine ih hpair 2 ⟨⟨hreg, hlab, hrel, hcap, hcapLab, hmsg,
             hmsgLab, hctl', Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))⟩, ?_⟩ n
           simp only [f1Phase]
           rfl
@@ -80,16 +80,17 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
         | send q0 p0 lb ch0 rel auth ai hA =>
           have hai : ai = none := hA
           have hp0 : f1Phase head t = 0 := by
-            simp only [f1Phase, hown0, hpc0]
+            simp only [f1Phase, hown0, hpc0, ↓reduceIte]
           have hpEq : p = 0 := hphase.symm.trans hp0
           subst hpEq
           have hcnt : crashCountBefore evs i = 0 := by
             have hlt : ∀ q ∈ evs, i < q.1 := by
               intro q hq
               exact hwf.hbForward i q.1 ((List.pairwise_cons.mp hpair).1 q hq)
-            simp only [crashCountBefore, List.filter_eq_nil_iff]
-            intro q hq
-            simp only [List.mem_filter] at hq
+            simp only [crashCountBefore, List.length_eq_zero_iff, List.filter_eq_nil_iff]
+            intro q hq hqpred
+            have h2 := hqpred.2
+            have h3 := hlt q hq
             omega
           have hce : courseEv (.send 0 ⟨(t.atJoin C.joinAt).reg 0,
               joinLabel (joinLabel (joinLabel lbl (t.atJoin C.joinAt).lab 0)
@@ -100,8 +101,10 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
             simp only [courseEv_send, hreg0, hlab0, hrel0, hctlLab, Bool.false_and,
               ↓reduceIte, joinLabel, Nat.or_zero, blankSend]
           have hsucc : PhaseInv head lbl ch 1
-              { t' with owed := some ⟨.send 0 0 lbl ch false none, t.view (.send 0 0 lbl ch false none),
-                t.touchOf t' (.send 0 0 lbl ch false none), hw.timingCell dm, w, false⟩ } := by
+              { (t.atJoin C.joinAt).next with owed := some
+                ⟨.send 0 0 lbl ch false none, (t.atJoin C.joinAt).view (.send 0 0 lbl ch false none),
+                (t.atJoin C.joinAt).touchOf (t.atJoin C.joinAt).next (.send 0 0 lbl ch false none),
+                hw.timingCell dm, w, false⟩ } := by
             refine ⟨⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl',
               Or.inr (Or.inl ⟨_, rfl, rfl, rfl, hpc1⟩)⟩, ?_⟩
             simp only [f1Phase]
@@ -138,28 +141,31 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
     intro hpair p hp n
     obtain ⟨hinv, hphase⟩ := hp
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := hinv
-    rcases howed with ⟨h0, -⟩ | ⟨qd, h0, hins, -, hpc⟩ | ⟨qd, h0, -, htk0, -⟩ |
-      ⟨qd, h0, hins, -, hpc⟩ | ⟨qd, h0, -, htk0, -⟩
+    rcases howed with ⟨h0, -⟩ | ⟨qd, h0, hins, htkd, hpc⟩ | ⟨qd, h0, -, htk0, -⟩ |
+      ⟨qd, h0, hins, htkd4, hpc⟩ | ⟨qd, h0, -, htk0, -⟩
     · rw [h0] at hown
       cases hown
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
       have hp1 : f1Phase head t = 1 := by
         simp only [f1Phase, hpc]
-        rw [if_neg (by omega : ¬ t.pc = head)]
-      subst hp1
+        rw [if_neg (by omega : ¬ (head + 1) = head)]
+        simp only [htkd, ↓reduceIte]
+      have hpEq : p = 1 := hphase.symm.trans hp1
+      subst hpEq
       have hsucc : PhaseInv head lbl ch 2 { t with owed := some { qd with ticked := true } } := by
         refine ⟨⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inr (Or.inr (Or.inl ⟨_, rfl, hins, rfl, hpc⟩))⟩, ?_⟩
         simp only [f1Phase, hpc]
-        rw [if_neg (by omega : ¬ t.pc = head)]
+        rw [if_neg (by omega : ¬ (head + 1) = head)]
       have hcnt : crashCountBefore evs i = 0 := by
         have hlt : ∀ q ∈ evs, i < q.1 := by
           intro q hq
           exact hwf.hbForward i q.1 ((List.pairwise_cons.mp hpair).1 q hq)
-        simp only [crashCountBefore, List.filter_eq_nil_iff]
-        intro q hq
-        simp only [List.mem_filter] at hq
+        simp only [crashCountBefore, List.length_eq_zero_iff, List.filter_eq_nil_iff]
+        intro q hq hqpred
+        have h2 := hqpred.2
+        have h3 := hlt q hq
         omega
       cases n with
       | zero =>
@@ -190,7 +196,9 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
       have hp2 : f1Phase head t = 2 := by
         simp only [f1Phase, hpc]
         rw [if_pos rfl]
-      subst hp2
+        simp only [htkd4, ↓reduceIte]
+      have hpEq : p = 2 := hphase.symm.trans hp2
+      subst hpEq
       have hsucc : PhaseInv head lbl ch 0 { t with owed := some { qd with ticked := true } } := by
         refine ⟨⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpc⟩)))⟩, ?_⟩
@@ -200,9 +208,10 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
         have hlt : ∀ q ∈ evs, i < q.1 := by
           intro q hq
           exact hwf.hbForward i q.1 ((List.pairwise_cons.mp hpair).1 q hq)
-        simp only [crashCountBefore, List.filter_eq_nil_iff]
-        intro q hq
-        simp only [List.mem_filter] at hq
+        simp only [crashCountBefore, List.length_eq_zero_iff, List.filter_eq_nil_iff]
+        intro q hq hqpred
+        have h2 := hqpred.2
+        have h3 := hlt q hq
         omega
       cases n with
       | zero =>
@@ -232,8 +241,8 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
     intro hpair p hp n
     obtain ⟨hinv, hphase⟩ := hp
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := hinv
-    rcases howed with ⟨h0, -⟩ | ⟨qd, h0, -, htk0, -⟩ | ⟨qd, h0, -, -, hpc⟩ |
-      ⟨qd, h0, -, htk0, -⟩ | ⟨qd, h0, -, -, hpc⟩
+    rcases howed with ⟨h0, -⟩ | ⟨qd, h0, -, htk0, -⟩ | ⟨qd, h0, -, htkd3, hpc⟩ |
+      ⟨qd, h0, -, htk0, -⟩ | ⟨qd, h0, -, htkd5, hpc⟩
     · rw [h0] at hown
       cases hown
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
@@ -244,13 +253,15 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
       subst hpp
       have hp2 : f1Phase head t = 2 := by
         simp only [f1Phase, hpc]
-        rw [if_neg (by omega : ¬ t.pc = head)]
-      subst hp2
+        rw [if_neg (by omega : ¬ (head + 1) = head)]
+        simp only [htkd3, ↓reduceIte]
+      have hpEq : p = 2 := hphase.symm.trans hp2
+      subst hpEq
       have hsucc : PhaseInv head lbl ch 2 { t with owed := none } := by
         refine ⟨⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inl ⟨rfl, Or.inr hpc⟩⟩, ?_⟩
         simp only [f1Phase, hpc]
-        rw [if_neg (by omega : ¬ t.pc = head)]
+        rw [if_neg (by omega : ¬ (head + 1) = head)]
       have hseg : ∀ k, courseSeg ((i, .touch 0 pd.cell (hw.touch (x.uarchAt i pd.cell) pd.ins
           pd.touch)) :: evs) k = courseSeg evs k := by
         intro k
@@ -263,9 +274,10 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
           · have hlt : ∀ q ∈ evs, i < q.1 := by
               intro q hq
               exact hwf.hbForward i q.1 ((List.pairwise_cons.mp hpair).1 q hq)
-            simp only [crashCountBefore, List.filter_eq_nil_iff]
-            intro q hq
-            simp only [List.mem_filter] at hq
+            simp only [crashCountBefore, List.length_eq_zero_iff, List.filter_eq_nil_iff]
+            intro q hq hqpred
+            have h2 := hqpred.2
+            have h3 := hlt q hq
             omega
         | succ k =>
           simp only [courseSeg, segPairs_cons_notcrash (a := (i, .touch 0 pd.cell
@@ -287,7 +299,9 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
       have hp0 : f1Phase head t = 0 := by
         simp only [f1Phase, hpc]
         rw [if_pos rfl]
-      subst hp0
+        simp only [htkd5, ↓reduceIte]
+      have hpEq : p = 0 := hphase.symm.trans hp0
+      subst hpEq
       have hsucc : PhaseInv head lbl ch 0 { t with owed := none } := by
         refine ⟨⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inl ⟨rfl, Or.inl hpc⟩⟩, ?_⟩
@@ -305,9 +319,10 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
           · have hlt : ∀ q ∈ evs, i < q.1 := by
               intro q hq
               exact hwf.hbForward i q.1 ((List.pairwise_cons.mp hpair).1 q hq)
-            simp only [crashCountBefore, List.filter_eq_nil_iff]
-            intro q hq
-            simp only [List.mem_filter] at hq
+            simp only [crashCountBefore, List.length_eq_zero_iff, List.filter_eq_nil_iff]
+            intro q hq hqpred
+            have h2 := hqpred.2
+            have h3 := hlt q hq
             omega
         | succ k =>
           simp only [courseSeg, segPairs_cons_notcrash (a := (i, .touch 0 pd.cell
@@ -338,9 +353,10 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
           · have hlt : ∀ q ∈ evs, i < q.1 := by
               intro q hq
               exact hwf.hbForward i q.1 ((List.pairwise_cons.mp hpair).1 q hq)
-            simp only [crashCountBefore, List.filter_eq_nil_iff]
-            intro q hq
-            simp only [List.mem_filter] at hq
+            simp only [crashCountBefore, List.length_eq_zero_iff, List.filter_eq_nil_iff]
+            intro q hq hqpred
+            have h2 := hqpred.2
+            have h3 := hlt q hq
             omega
           · rw [h0] at hown; cases hown
           · rw [h0] at hown; cases hown
@@ -369,9 +385,10 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
       have hlt : ∀ q ∈ evs, i < q.1 := by
         intro q hq
         exact hwf.hbForward i q.1 ((List.pairwise_cons.mp hpair).1 q hq)
-      simp only [crashCountBefore, List.filter_eq_nil_iff]
-      intro q hq
-      simp only [List.mem_filter] at hq
+      simp only [crashCountBefore, List.length_eq_zero_iff, List.filter_eq_nil_iff]
+      intro q hq hqpred
+      have h2 := hqpred.2
+      have h3 := hlt q hq
       omega
     cases n with
     | zero =>
