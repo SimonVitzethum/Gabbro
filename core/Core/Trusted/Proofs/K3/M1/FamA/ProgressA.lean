@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.FamA.GuaranteesA
+public import Mathlib.Data.Nat.Find
 
 @[expose] public section
 
