@@ -38,12 +38,9 @@ theorem f1_readStep_form {Ls : Nat} {decl : Decl} {r : Step} (hr : F1Allowed dec
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨0, _, rfl⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, pc, n, cell, w, sc, ds,
-        rfl⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w,
-        rfl⟩)))))))
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v,
-      rfl⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨0, pc, n, cell, w, sc, ds, rfl⟩))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl⟩))))))))
 
 /-- Every event read in a run of allowed steps has a literal form, given the accumulator
     events do. -/
@@ -68,15 +65,15 @@ theorem f1_readRun_form {Ls : Nat} {decl : Decl} :
 
 /-- Corresponding events have the same tick, the same tick-presence and the same context. -/
 theorem f1EvCorr_tickOf {φ : Msg → Msg} {ev ev' : Ev} (h : F1EvCorr φ ev ev') :
-    ev.bind Ev.tickOf = ev'.bind Ev.tickOf := by
+    Ev.tickOf ev = Ev.tickOf ev' := by
   rcases h with ⟨c, m, rfl, rfl⟩ | ⟨rfl, -⟩ <;> rfl
 
 theorem f1EvCorr_hasTick {φ : Msg → Msg} {ev ev' : Ev} (h : F1EvCorr φ ev ev') :
-    ev.any Ev.hasTick = ev'.any Ev.hasTick := by
+    Ev.hasTick ev = Ev.hasTick ev' := by
   rcases h with ⟨c, m, rfl, rfl⟩ | ⟨rfl, -⟩ <;> rfl
 
 theorem f1EvCorr_ctx {φ : Msg → Msg} {ev ev' : Ev} (h : F1EvCorr φ ev ev') :
-    ev.elim 0 Ev.ctx = ev'.elim 0 Ev.ctx := by
+    Ev.ctx ev = Ev.ctx ev' := by
   rcases h with ⟨c, m, rfl, rfl⟩ | ⟨rfl, -⟩ <;> rfl
 
 /-- Filter-map congruence on a list. -/
@@ -95,10 +92,10 @@ theorem f1_filter_congr {α : Type} {p q : α → Prop} [DecidablePred p] [Decid
   | nil => rfl
   | cons a l ih =>
     by_cases ha : p a
-    · simp only [List.filter_cons_of_pos ha, (h a List.mem_cons_self).mp ha,
+    · simp only [List.filter_cons, if_pos ha, if_pos ((h a List.mem_cons_self).mp ha),
         ih (fun b hb => h b (List.mem_cons_of_mem _ hb))]
     · have hqa : ¬ q a := fun hq => ha ((h a List.mem_cons_self).mpr hq)
-      simp only [List.filter_cons_of_neg ha, List.filter_cons_of_neg hqa,
+      simp only [List.filter_cons, if_neg ha, if_neg hqa,
         ih (fun b hb => h b (List.mem_cons_of_mem _ hb))]
 
 /-- Flat-map congruence on a list. -/
@@ -111,7 +108,7 @@ theorem f1_flatMap_congr {α β : Type} {f g : α → List β} {l : List α}
       ih (fun b hb => h b (List.mem_cons_of_mem _ hb))]
 
 /-- A literal-form event is no access and no clock read on either side of a correspondence. -/
-theorem f1EvForm2_ne_access {ev : Ev} (h : F1EvForm2 ev) {hh : ℕ} {e : Event} {a : Option Msg}
+theorem f1EvForm2_ne_access {ev : Ev} (h : F1EvForm2 ev) {hh : Handle} {e : Event} {a : Option Msg}
     {d : Nat} : ev ≠ .access hh e a d := by
   rcases h with ⟨c, m, ch, rel, aa, rfl⟩ | ⟨c, d0, rd, rfl⟩ | ⟨c, cell, w, rfl⟩ |
     ⟨c, m, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
@@ -142,29 +139,35 @@ theorem f1_ofList_corr {φ : Msg → Msg} {evs evs' : List Ev} {dom : Ctx → Na
     by_cases hi : i < evs.length
     · have ha : evs[i]? = some evs[i] := List.getElem?_eq_getElem hi
       obtain ⟨a', ha', hcorr⟩ := F1EvCorrList.getElem_corr h i ha
+      show (evs[i]?).bind Ev.tickOf = (evs'[i]?).bind Ev.tickOf
       rw [ha, ha']
       exact f1EvCorr_tickOf hcorr
     · have hnone : evs[i]? = none := List.getElem?_eq_none_iff.mpr (by omega)
       have hnone' : evs'[i]? = none := List.getElem?_eq_none_iff.mpr (by omega)
-      simp only [Execution.ofList, hnone, hnone', Option.bind_none]
+      show (evs[i]?).bind Ev.tickOf = (evs'[i]?).bind Ev.tickOf
+      rw [hnone, hnone']
   · intro i
     by_cases hi : i < evs.length
     · have ha : evs[i]? = some evs[i] := List.getElem?_eq_getElem hi
       obtain ⟨a', ha', hcorr⟩ := F1EvCorrList.getElem_corr h i ha
+      show (evs[i]?).any Ev.hasTick = (evs'[i]?).any Ev.hasTick
       rw [ha, ha']
       exact f1EvCorr_hasTick hcorr
     · have hnone : evs[i]? = none := List.getElem?_eq_none_iff.mpr (by omega)
       have hnone' : evs'[i]? = none := List.getElem?_eq_none_iff.mpr (by omega)
-      simp only [Execution.ofList, hnone, hnone', Option.any_none]
+      show (evs[i]?).any Ev.hasTick = (evs'[i]?).any Ev.hasTick
+      rw [hnone, hnone']
   · intro i
     by_cases hi : i < evs.length
     · have ha : evs[i]? = some evs[i] := List.getElem?_eq_getElem hi
       obtain ⟨a', ha', hcorr⟩ := F1EvCorrList.getElem_corr h i ha
+      show (evs[i]?).elim 0 Ev.ctx = (evs'[i]?).elim 0 Ev.ctx
       rw [ha, ha']
       exact f1EvCorr_ctx hcorr
     · have hnone : evs[i]? = none := List.getElem?_eq_none_iff.mpr (by omega)
       have hnone' : evs'[i]? = none := List.getElem?_eq_none_iff.mpr (by omega)
-      simp only [Execution.ofList, hnone, hnone', Option.elim_none]
+      show (evs[i]?).elim 0 Ev.ctx = (evs'[i]?).elim 0 Ev.ctx
+      rw [hnone, hnone']
   · intro i a a' ha ha'
     exact F1EvCorrList.getElem_corr h i ha |>.elim fun b hb => by
       obtain ⟨hb2, hcorr⟩ := hb
