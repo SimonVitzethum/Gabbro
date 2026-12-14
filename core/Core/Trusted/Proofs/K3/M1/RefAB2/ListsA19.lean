@@ -129,10 +129,10 @@ theorem r24_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
     have hpc3 : (v3.ctl 0).pc = 3 := by
       rw [hvctl3]
       show ((v2.ctl 0).atJoin (M.code r24)).pc + 1 = 3
-      rw [(ctl_atJoin_fields hctlv2 (M.code r24)).1, hpcv2]
+      rw [(Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctlv2 (M.code r24)).1, hpcv2]
     have hctl3 : (v3.ctl 0).ctl = [] := by
       rw [hvctl3]
-      exact (ctl_atJoin_fields hctlv2 (M.code r24)).2.2.2.2.2.2.2.2.2.1
+      exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctlv2 (M.code r24)).2.2.2.2.2.2.2.2.2.1
     have hv1reg0 : (v1.ctl 0).reg 0 = 0 := by
       rw [hvctl1]
       exact (init_atJoin_fields (M := M) (p := r24) 0).2.1
@@ -140,7 +140,7 @@ theorem r24_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
       rw [hctl2eq]
       exact hv1reg0
     have hregL : ((v2.ctl 0).atJoin (M.code r24)).reg 0 = 0 :=
-      (ctl_atJoin_fields hctlv2 (M.code r24)).2.1 0 |>.trans hv2reg0
+      (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctlv2 (M.code r24)).2.1 0 |>.trans hv2reg0
     have hv1recv : v1.ref.received = [] := by
       rw [href1]
       show (Step.apply (M.init r24).ref (.ask 0 0)).received = []
@@ -198,11 +198,11 @@ theorem r24_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
         rw [hctl2eq]
         exact hv1lab0
       have hlabv2L : ((v2.ctl 0).atJoin (M.code r24)).lab 0 = 0 :=
-        (ctl_atJoin_fields hctlv2 (M.code r24)).2.2.1 0 |>.trans hv2lab0
+        (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctlv2 (M.code r24)).2.2.1 0 |>.trans hv2lab0
       have hctlLabv2 : ((v2.ctl 0).atJoin (M.code r24)).ctlLab = 0 :=
-        (ctl_atJoin_fields hctlv2 (M.code r24)).2.2.2.2.2.2.2.2.2.2
+        (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctlv2 (M.code r24)).2.2.2.2.2.2.2.2.2.2
       have hmsgL : ((v3.ctl 0).atJoin (M.code r24)).msg 1 = some ⟨0, 1, 7⟩ :=
-        (ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.1 1 |>.trans hmsg3
+        (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.1 1 |>.trans hmsg3
       have hmsgLabL : ((v3.ctl 0).atJoin (M.code r24)).msgLab 1 = 0 := by
         have h1 : (v3.ctl 0).msgLab 1 = 0 := by
           rw [hvctl3]
@@ -210,9 +210,9 @@ theorem r24_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
               (joinLabel (((v2.ctl 0).atJoin (M.code r24)).lab 0)
                 (((v2.ctl 0).atJoin (M.code r24)).ctlLab)) 1 = 0
           rw [updAtSelf, hlabv2L, hctlLabv2, joinLabel_zero_right]
-        exact (ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.2.2.2.1 1 |>.trans h1
+        exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.2.2.2.1 1 |>.trans h1
       have hctlLabL : ((v3.ctl 0).atJoin (M.code r24)).ctlLab = 0 :=
-        (ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.2.2.2.2.2.2
+        (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.2.2.2.2.2.2
       have hlab2 : (v4.ctl 0).lab 2 = 1 := by
         rw [hvctl4]
         show upd ((v3.ctl 0).atJoin (M.code r24)).lab 2
@@ -225,10 +225,10 @@ theorem r24_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
       have hpc4 : (v4.ctl 0).pc = 4 := by
         rw [hvctl4]
         show ((v3.ctl 0).atJoin (M.code r24)).pc + 1 = 4
-        rw [(ctl_atJoin_fields hctl3 (M.code r24)).1, hpc3]
+        rw [(Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl3 (M.code r24)).1, hpc3]
       have hctl4 : (v4.ctl 0).ctl = [] := by
         rw [hvctl4]
-        exact (ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.2.2.2.2.2.1
+        exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.2.2.2.2.2.1
       have hinstr4 : (M.code r24).instr (v4.ctl 0).pc =
           some (.store 0 0 2 .sc 0 1 none) := by
         rw [hpc4, hcode]
@@ -252,40 +252,40 @@ theorem r24_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
             (ctlView (v4.ctl 0) (.store 0 0 2 .sc 0 1 none)))
           (tl := v4.wallTimeline) 0 0 2 .sc 0 1 none
         have hcapL : ((v4.ctl 0).atJoin (M.code r24)).cap 0 = noCap :=
-          (ctl_atJoin_fields hctl4 (M.code r24)).2.2.2.1 0 |>.trans (by
+          (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl4 (M.code r24)).2.2.2.1 0 |>.trans (by
             rw [hvctl4]
-            exact (ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.1 0 |>.trans (by
+            exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.1 0 |>.trans (by
               rw [hvctl3]
-              exact (ctl_atJoin_fields hctlv2 (M.code r24)).2.2.2.1 0 |>.trans (by
+              exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctlv2 (M.code r24)).2.2.2.1 0 |>.trans (by
                 rw [hctl2eq]
-                exact (ctl_atJoin_fields hctl1 (M.code r24)).2.2.2.1 0 |>.trans (by
+                exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r24)).2.2.2.1 0 |>.trans (by
                   rw [hvctl1]
                   exact (init_atJoin_fields (M := M) (p := r24) 0).2.2.1))))
         have hreg0L : ((v4.ctl 0).atJoin (M.code r24)).reg 0 = 0 :=
-          (ctl_atJoin_fields hctl4 (M.code r24)).2.1 0 |>.trans (by
+          (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl4 (M.code r24)).2.1 0 |>.trans (by
             rw [hvctl4]
             show upd ((v3.ctl 0).atJoin (M.code r24)).reg 2
                 ((((v3.ctl 0).atJoin (M.code r24)).msg 1).elim 0 Msg.payload %
                   2 ^ 64) 0 = 0
             rw [updAtOther _ _ (show (0 : Nat) ≠ 2 by omega)]
-            exact (ctl_atJoin_fields hctl3 (M.code r24)).2.1 0 |>.trans (by
+            exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl3 (M.code r24)).2.1 0 |>.trans (by
               rw [hvctl3]
-              exact (ctl_atJoin_fields hctlv2 (M.code r24)).2.1 0 |>.trans (by
+              exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctlv2 (M.code r24)).2.1 0 |>.trans (by
                 rw [hctl2eq]
                 show (v1.ctl 0).reg 0 = 0
                 rw [hvctl1]
                 exact (init_atJoin_fields (M := M) (p := r24) 0).2.1)))
         have hreg2L : ((v4.ctl 0).atJoin (M.code r24)).reg 2 = 7 :=
-          (ctl_atJoin_fields hctl4 (M.code r24)).2.1 2 |>.trans (by
+          (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl4 (M.code r24)).2.1 2 |>.trans (by
             rw [hvctl4]
             show upd ((v3.ctl 0).atJoin (M.code r24)).reg 2
                 ((((v3.ctl 0).atJoin (M.code r24)).msg 1).elim 0 Msg.payload % 2 ^ 64) 2 = 7
             rw [updAtSelf, hmsgL]
             rfl)
         have hlabL : ((v4.ctl 0).atJoin (M.code r24)).lab 2 = 1 :=
-          (ctl_atJoin_fields hctl4 (M.code r24)).2.2.1 2 |>.trans hlab2
+          (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl4 (M.code r24)).2.2.1 2 |>.trans hlab2
         have hlab0L : ((v4.ctl 0).atJoin (M.code r24)).lab 0 = 0 :=
-          (ctl_atJoin_fields hctl4 (M.code r24)).2.2.1 0 |>.trans (by
+          (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl4 (M.code r24)).2.2.1 0 |>.trans (by
             rw [hvctl4]
             show upd ((v3.ctl 0).atJoin (M.code r24)).lab 2
                 (joinLabel (joinLabel
@@ -293,19 +293,19 @@ theorem r24_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
                   (((v3.ctl 0).atJoin (M.code r24)).msgLab 1))
                   (((v3.ctl 0).atJoin (M.code r24)).ctlLab)) 0 = 0
             rw [updAtOther _ _ (show (0 : Nat) ≠ 2 by omega)]
-            exact (ctl_atJoin_fields hctl3 (M.code r24)).2.2.1 0 |>.trans (by
+            exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl3 (M.code r24)).2.2.1 0 |>.trans (by
               rw [hvctl3]
-              exact (ctl_atJoin_fields hctlv2 (M.code r24)).2.2.1 0 |>.trans (by
+              exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctlv2 (M.code r24)).2.2.1 0 |>.trans (by
                 rw [hctl2eq]
                 show (v1.ctl 0).lab 0 = 0
                 rw [hvctl1]
                 exact (init_atJoin_fields (M := M) (p := r24) 0).2.2.2.2.1)))
         have hcapLab0L : ((v4.ctl 0).atJoin (M.code r24)).capLab 0 = 0 :=
-          (ctl_atJoin_fields hctl4 (M.code r24)).2.2.2.2.2.2.1 0 |>.trans (by
+          (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl4 (M.code r24)).2.2.2.2.2.2.1 0 |>.trans (by
             rw [hvctl4]
-            exact (ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.2.2.1 0 |>.trans (by
+            exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl3 (M.code r24)).2.2.2.2.2.2.1 0 |>.trans (by
               rw [hvctl3]
-              exact (ctl_atJoin_fields hctlv2 (M.code r24)).2.2.2.2.2.2.1 0 |>.trans (by
+              exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctlv2 (M.code r24)).2.2.2.2.2.2.1 0 |>.trans (by
                 rw [hctl2eq]
                 show (v1.ctl 0).capLab 0 = 0
                 rw [hvctl1]

@@ -71,8 +71,10 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       show r5D.length + 1 = 2 from rfl] using h0
   have hstart1 : v1.ref.started 0 = true := by
     rw [href1]
+    rfl
   have hend1 : v1.ref.ended 0 = false := by
     rw [href1]
+    rfl
   have hreg01 : ((v1.ctl 0).atJoin (M.code r5)).reg 0 = 512 :=
     (ctl_atJoin_fields hctl1 (M.code r5)).2.1 0 |>.trans (by
       have h1 := hreg1 0
