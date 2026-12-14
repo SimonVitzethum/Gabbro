@@ -74,10 +74,14 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · refine ⟨fun h => absurd h (by omega), ?_, fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
         intro _
-        refine ⟨⟨?_, _, ?_, rfl, rfl⟩, rfl, _, ?_, rfl, rfl, ?_⟩
+        refine ⟨⟨?_, _, ?_, ?_, ?_⟩, rfl, _, ?_, ?_, ?_, ?_⟩
         · exact List.mem_cons_self
         · exact hnewcell8
+        · rfl
+        · rfl
         · exact hnewcell8
+        · rfl
+        · rfl
         · exact hsize
       · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
@@ -87,13 +91,16 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       · exact fun h => absurd h (by omega)
       · intro x hx cell hcell
         exact strict_upd_transfer (fun b => hcells8 b) hu.noncesWeak hu.noncesStrict
-          (fun x _ hPx => absurd hPx.2 (by omega)) (fun cell0 hc0 => by rw [hc0]) hx hcell
+          (fun x _ hPx => absurd hPx.2 (by omega))
+          (fun cell0 hc0 => by simp only [hc0, Option.elim_some]) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer (fun b => hcells8 b) hu.keysUsedWeak hu.keysUsedStrict
-          (fun x _ hPx => absurd hPx.2 (by omega)) (fun cell0 hc0 => by rw [hc0]) hx hcell
+          (fun x _ hPx => absurd hPx.2 (by omega))
+          (fun cell0 hc0 => by simp only [hc0, Option.elim_some]) hx hcell
       · intro x hx cell hcell
         exact strict_upd_transfer (fun b => hcells8 b) hu.keysOnceWeak hu.keysOnceStrict
-          (fun x _ hPx => absurd hPx.2 (by omega)) (fun cell0 hc0 => by rw [hc0]) hx hcell
+          (fun x _ hPx => absurd hPx.2 (by omega))
+          (fun cell0 hc0 => by simp only [hc0, Option.elim_some]) hx hcell
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega),
           fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
