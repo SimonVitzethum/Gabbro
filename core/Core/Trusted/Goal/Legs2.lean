@@ -306,12 +306,15 @@ def Instr.readsReceived : Instr → Bool
   | .grant _ _ (some _) => true
   | .crypto _ _ _ (some _) => true
   | _ => false
-/-- From `pc`, over successors (`Instr.succs`), an instruction reading an answer is reachable. -/
+/-- From `pc`, over successors (`Instr.succs`) and the transient fall-through of a `jump`,
+    an instruction reading an answer is reachable. -/
 inductive InstrReachReads (code : Code) : Nat → Prop where
   | here {pc : Nat} {i : Instr} : code.instr pc = some i → Instr.readsReceived i = true →
       InstrReachReads code pc
   | step {pc q : Nat} {i : Instr} : code.instr pc = some i → q ∈ i.succs pc →
       InstrReachReads code q → InstrReachReads code pc
+  | stepT {pc t : Nat} : code.instr pc = some (.jump t) → InstrReachReads code (pc + 1) →
+      InstrReachReads code pc
 open Classical in
 /-- Noise, a write-back, and an unread answer, while `c`'s unit is open, stand inside it. -/
 noncomputable def midACan (code : Code) (decl : Decl) (hw : Hw) (s : CSys)
