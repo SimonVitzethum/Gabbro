@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.B.RunsB
+public import Core.Trusted.Proofs.K3.B.NoiseB
 public import Core.Trusted.Proofs.Axiomatic.IndepB.IndepBBase
 
 @[expose] public section
@@ -129,5 +130,55 @@ theorem domainAt_p0_ofList {evs : List Ev}
     exact ((hno s _ hsp).2 c0 0 d' rfl).elim
   · show (M0.initDom p0) 0 = 0
     exact hdom 0
+
+/-- An event the replay builds: the send, a tick, a touch, an answer at label `0` with a word
+    payload, or a crash. -/
+def YEvForm (e : Ev) : Prop :=
+  e = sendEvN ∨ (∃ d, e = .tick 0 d) ∨ (∃ cell w, e = .touch 0 cell w) ∨
+    (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ e = .crash
+
+/-- Correspondence of the owed tick of an original control and a replayed one over the built
+    list `lst` on timing cell `cell'`: both owe nothing, or both owe the same instruction with
+    the same ticked flag, the replayed pending charged to the state `lst` has reached. -/
+def PendCorr (cell' : Nat) (t tu : TCtl) (lst : List Ev) : Prop :=
+  (t.owed = none ∧ tu.owed = none) ∨
+  (∃ p p', t.owed = some p ∧ tu.owed = some p' ∧ p.ins = p'.ins ∧ p.ticked = p'.ticked ∧
+    p'.w = cellFold cell' lst ∧ p'.cell = cell')
+
+/-- A built event is no domain switch and no spawn. -/
+theorem yEvForm_ne {e : Ev} (h : YEvForm e) :
+    (∀ c d, e ≠ Ev.switchDomain c d) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
+  rcases h with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl <;>
+    refine ⟨fun c d hcontra => ?_, fun c c' d hcontra => ?_⟩ <;> cases hcontra
+
+/-- Context `0` is in domain `0` at every index of an execution built from a list of built
+    events. -/
+theorem domainAt_ofForms {evs : List Ev} (hforms : ∀ e ∈ evs, YEvForm e) (i : Nat) :
+    (Execution.ofList evs (M0.initDom p0) none).DomainAt 0 i 0 :=
+  domainAt_p0_ofList (fun i e hi => yEvForm_ne (hforms e (List.mem_of_getElem? hi))) i
+
+/-- The send of an invariant control emits the plain send event. -/
+theorem emits_send_binv {y : Execution} {h' : Hw} {tu : TCtl} (hu : BInv tu) (w i : Nat) :
+    Emits y h' (fun ins' => h'.dur ins' w ((tu.atJoin (M0.code p0).joinAt).view ins')) 0 i
+      (tu.atJoin (M0.code p0).joinAt) (.send 0 0 0 0 false none) sendEvN
+      ((tu.atJoin (M0.code p0).joinAt).next) := by
+  obtain ⟨hreg, hlab, hrel, -, -, -, -, hctl, -⟩ := bInv_atJoin hu (M0.code p0).joinAt
+  have hctlLab : (tu.atJoin (M0.code p0).joinAt).ctlLab = 0 := by
+    simp only [TCtl.ctlLab, hctl, List.foldl_nil]
+  have hem := Emits.send (x := y) (hw := h')
+    (dur := fun ins' => h'.dur ins' w ((tu.atJoin (M0.code p0).joinAt).view ins')) (c := 0)
+    (i := i) (t := tu.atJoin (M0.code p0).joinAt) 0 0 0 0 false none none rfl
+  simpa only [hreg 0, hlab 0, hctlLab, hrel 0, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+    ite_false, joinLabel, Nat.or_zero, Nat.zero_or, sendEvN] using hem
+
+/-- The tick of a list built so far, read off its prefix in the final execution. -/
+theorem uarchAt_append_take {L tail : List Ev} {cell : Nat} :
+    (Execution.ofList (L ++ tail) (M0.initDom p0) none).uarchAt L.length cell =
+      cellFold cell L := by
+  rw [uarchAt_ofList_take]
+  have htake : (L ++ tail).take L.length = L := by
+    rw [List.take_append_of_le_length (Nat.le_refl _), List.take_length]
+  rw [htake]
+  rfl
 
 end Gabbro.Core.Goal
