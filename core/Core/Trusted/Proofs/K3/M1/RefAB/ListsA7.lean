@@ -59,7 +59,7 @@ theorem r11_decls : DeclsWellFormed r11 := by
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
       DeclLine.budget.injEq] <;>
-      first | omega | exact Iff.rfl | exact ⟨by omega, by omega⟩)
+      first | omega | exact Iff.rfl)
 
 theorem r11_wellFormed : WellFormedText r11 := by
   refine wellFormedText_printTextOf r11_declPrintable r11_textOk r11_ne r11_decls ?_ ?_
