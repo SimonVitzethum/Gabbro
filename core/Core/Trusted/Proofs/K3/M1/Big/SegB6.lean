@@ -43,20 +43,20 @@ theorem act_crypto14 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
     by_cases h1 : loc = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 2)).loc
     · subst h1
       rw [updAtSelf] at hcell
-      cases hcv : u.ref.cells loc with
+      cases hcv : u.ref.cells (((((u.ctl 0).atJoin (elaborateText p_big))).cap 2)).loc with
       | none => rw [hcv] at hcell; cases hcell
       | some c0 =>
         rw [hcv] at hcell
         simp only [Option.map_some, Option.some.injEq] at hcell
         subst hcell
-        exact ⟨c0, hcv, rfl, fun _ => rfl, fun hne => (hne rfl).elim⟩
+        exact ⟨c0, rfl, rfl, fun _ => rfl, fun hne => (hne rfl).elim⟩
     · rw [updAtOther _ _ h1] at hcell
       exact ⟨cell, hcell, rfl, fun heq => (h1 heq).elim, fun _ => rfl⟩
   have hcapdata := hu.capLive1.2.2.2.2 ⟨by omega, by omega⟩
   obtain ⟨husable3, hwrite3, cell3, hcell3, hkind3, hpurp3, hsize3⟩ := hcapdata
   obtain ⟨hheld3, cell32, hcell32, hlive3, hgen3⟩ := husable3
   have hcell33 : cell32 = cell3 := Option.some.inj (hcell32.symm.trans hcell3)
-  rw [hcell33] at hcell32 hkind3 hpurp3 hsize3 hlive3 hgen3
+  rw [hcell33] at hcell32 hlive3 hgen3
   have hcapnonce := hu.capLive1.2.2.2.1 ⟨by omega, by omega⟩
   obtain ⟨husablen, hwriten, celln, hcelln, hkindn, hpurpn, hsizen⟩ := hcapnonce
   have hpcge : (u.ctl 0).pc ≤ (((((u.ctl 0).atJoin (elaborateText p_big))).next)).pc := by omega
@@ -64,143 +64,49 @@ theorem act_crypto14 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       p_big)).cap 2) d)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next), upd
       u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
-    unfold PBigPhase
-    repeat' apply And.intro
-    · show ∀ c, u.ref.ended c = decide (c = 0 ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 112)
-      exact ended_convert hu.ended (by omega) (by omega)
-    · show 3 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc
-      omega
-    · show ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 112
-      omega
-    · intro c' hc'
+    refine pBigPhase_intro (q := 15) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+    · exact hpcnew.trans (by omega)
+    · exact ended_convert hu.ended (by omega) (by omega)
+    · refine ⟨by omega, by omega, ?_⟩
+      intro c' hc'
       change ((upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).next)) c').pc = 3
       rw [updAtOther _ _ hc']
       exact hu.pcRange.2.2 c' hc'
-    · show ∀ c, u.ref.dom c = if c = 0 then (if ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 106
-        then 0 else if ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 107 then 1 else 0) else 0
-      exact dom_convert hu.dom (by omega) (by omega)
-    · intro h
-      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 7) := h
-      exact absurd h2 (by omega)
-    · intro h
-      show ((((u.ctl 0).atJoin (elaborateText p_big))).next).reg 0 = 512
-      exact hu.reg0.2.1 (by omega)
-    · intro h
-      have h2 : (107 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (24 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin
-        (elaborateText p_big))).next).pc ≤ 27 ∨ 31 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧
-        ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 34 ∨ 41 ≤ ((((u.ctl 0).atJoin (elaborateText
-        p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 43 ∨ 47 ≤ ((((u.ctl
-        0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤
-        50 ∨ 54 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText
-        p_big))).next).pc ≤ 57 ∨ 61 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl
-        0).atJoin (elaborateText p_big))).next).pc ≤ 63 ∨ 67 ≤ ((((u.ctl 0).atJoin (elaborateText
-        p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 69 ∨ 83 ≤ ((((u.ctl
-        0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤
-        88 ∨ 96 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText
-        p_big))).next).pc ≤ 97) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (25 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin
-        (elaborateText p_big))).next).pc ≤ 26 ∨ 32 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧
-        ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 33 ∨ ((((u.ctl 0).atJoin (elaborateText
-        p_big))).next).pc = 42 ∨ 48 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl
-        0).atJoin (elaborateText p_big))).next).pc ≤ 49 ∨ 55 ≤ ((((u.ctl 0).atJoin (elaborateText
-        p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 56 ∨ ((((u.ctl 0).atJoin
-        (elaborateText p_big))).next).pc = 62 ∨ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 68 ∨
-        84 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText
-        p_big))).next).pc ≤ 86) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 73 ∨ ((((u.ctl 0).atJoin
-        (elaborateText p_big))).next).pc = 77) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 4 ∨ ((((u.ctl 0).atJoin
-        (elaborateText p_big))).next).pc = 105) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 18 ∨ 23 ≤ ((((u.ctl 0).atJoin
-        (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 27 ∨ 30 ≤
-        ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText
-        p_big))).next).pc ≤ 34 ∨ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 37 ∨ 40 ≤ ((((u.ctl
-        0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤
-        43 ∨ 46 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText
-        p_big))).next).pc ≤ 50 ∨ 53 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl
-        0).atJoin (elaborateText p_big))).next).pc ≤ 57 ∨ 60 ≤ ((((u.ctl 0).atJoin (elaborateText
-        p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 63 ∨ 66 ≤ ((((u.ctl
-        0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤
-        69 ∨ 72 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText
-        p_big))).next).pc ≤ 73 ∨ 76 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl
-        0).atJoin (elaborateText p_big))).next).pc ≤ 78 ∨ 81 ≤ ((((u.ctl 0).atJoin (elaborateText
-        p_big))).next).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 87) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (9 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin
-        (elaborateText p_big))).next).pc ≤ 13 ∨ 94 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧
-        ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 97) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (82 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin
-        (elaborateText p_big))).next).pc ≤ 88) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (10 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin
-        (elaborateText p_big))).next).pc ≤ 14) := h
-      exact absurd h2 (by omega)
-    · intro _
-      have hcapne : ((u.ctl 0).cap 3) ≠ ((u.ctl 0).cap 2) := by
+    · exact dom_convert hu.dom (by omega) (by omega)
+    · exact ⟨fun h => absurd h (by omega), fun _ => hu.reg0.2.1 (by omega),
+        fun h => absurd h (by omega)⟩
+    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega)⟩
+    · exact fun h => absurd h (by omega)
+    · refine ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega), fun h => absurd h (by omega), ?_⟩
+      intro _
+      have hcapne : ((u.ctl 0).cap 3) ≠ ((u.ctl 0).atJoin (elaborateText p_big)).cap 2 := by
         intro hcap
         exact hu.capDistinct.2.2.1 ⟨by omega, by omega⟩ (congrArg Cap.loc hcap).symm
+      have hne3 : ((u.ctl 0).cap 3).loc ≠ (((u.ctl 0).atJoin (elaborateText p_big)).cap 2).loc :=
+        Ne.symm (hu.capDistinct.2.2.1 ⟨by omega, by omega⟩)
       refine ⟨⟨?_, cell3, ?_, hlive3, hgen3⟩, hwrite3, cell3, ?_, hkind3, hpurp3, hsize3⟩
       · show ((u.ctl 0).cap 3) ∈ (u.ref.held 0).filter (fun x => x ≠ ((u.ctl 0).atJoin (elaborateText
           p_big)).cap 2)
         exact List.mem_filter.mpr ⟨hheld3, decide_eq_true hcapne⟩
-      · show (Step.apply u.ref (.free 0 ((u.ctl 0).atJoin (elaborateText p_big)).cap 2 d)).cells ((u.ctl
+      · show (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d)).cells ((u.ctl
           0).cap 3).loc = some cell3
-        rw [hcellsF, updAtOther _ _ hu.capDistinct.2.2.1 ⟨by omega, by omega⟩]
+        rw [hcellsF, updAtOther _ _ hne3]
         exact hcell3
-      · show (Step.apply u.ref (.free 0 ((u.ctl 0).atJoin (elaborateText p_big)).cap 2 d)).cells ((u.ctl
+      · show (Step.apply u.ref (.free 0 (((u.ctl 0).atJoin (elaborateText p_big)).cap 2) d)).cells ((u.ctl
           0).cap 3).loc = some cell3
-        rw [hcellsF, updAtOther _ _ hu.capDistinct.2.2.1 ⟨by omega, by omega⟩]
+        rw [hcellsF, updAtOther _ _ hne3]
         exact hcell3
-    · intro h
-      have h2 : (10 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin
-        (elaborateText p_big))).next).pc ≤ 13) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin
-        (elaborateText p_big))).next).pc ≤ 13) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (11 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin
-        (elaborateText p_big))).next).pc ≤ 14) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (82 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin
-        (elaborateText p_big))).next).pc ≤ 87) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 86) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 10 ∨ ((((u.ctl 0).atJoin (elaborateText
-        p_big))).next).pc = 11) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (103 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc) := h
-      exact absurd h2 (by omega)
-    · intro h
-      exact hu.askedCount (by omega)
-    · intro h
-      have h2 : (87 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ∧ ((((u.ctl 0).atJoin
-          (elaborateText p_big))).next).pc ≤ 89) := h
-      exact absurd h2 (by omega)
+    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+    · exact ⟨fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+    · exact fun h => absurd h (by omega)
+    · exact fun _ => hu.askedCount (by omega)
+    · exact fun h => absurd h (by omega)
     · intro x hx cell hcell
       obtain ⟨c0, hc0, hgen, hfed, hne⟩ := hgenstate (x.1.1) cell hcell
-      rcases hu.noncesStrict x hx c0 hc0 with h | h | ⟨hpair, -⟩
+      rcases hu.noncesStrict x hx c0 hc0 with h | h | ⟨-, hwin⟩
       · exact Or.inl (hgen.symm ▸ h)
       · refine Or.inr (Or.inl ?_)
         by_cases hx1 : (x.1.1) = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 2)).loc
@@ -210,16 +116,10 @@ theorem act_crypto14 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
           cases hf
         · intro hliv
           exact h (by rw [← hne hx1]; exact hliv)
-      · by_cases hx1 : (x.1.1) = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 2)).loc
-        · refine Or.inr (Or.inl ?_)
-          intro hliv
-          have hf := hfed hx1
-          rw [hliv] at hf
-          cases hf
-        · exact absurd hpair (fun heq => hx1 (congrArg Prod.fst heq))
+      · exact absurd hwin (by omega)
     · intro x hx cell hcell
       obtain ⟨c0, hc0, hgen, hfed, hne⟩ := hgenstate (x.1) cell hcell
-      rcases hu.keysUsedStrict x hx c0 hc0 with h | h | ⟨hpair, -⟩
+      rcases hu.keysUsedStrict x hx c0 hc0 with h | h | ⟨-, hwin⟩
       · exact Or.inl (hgen.symm ▸ h)
       · refine Or.inr (Or.inl ?_)
         by_cases hx1 : (x.1) = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 2)).loc
@@ -229,16 +129,10 @@ theorem act_crypto14 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
           cases hf
         · intro hliv
           exact h (by rw [← hne hx1]; exact hliv)
-      · by_cases hx1 : (x.1) = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 2)).loc
-        · refine Or.inr (Or.inl ?_)
-          intro hliv
-          have hf := hfed hx1
-          rw [hliv] at hf
-          cases hf
-        · exact absurd hpair (fun heq => hx1 (congrArg Prod.fst heq))
+      · exact absurd hwin (by omega)
     · intro x hx cell hcell
       obtain ⟨c0, hc0, hgen, hfed, hne⟩ := hgenstate (x.1) cell hcell
-      rcases hu.keysOnceStrict x hx c0 hc0 with h | h | ⟨hpair, -⟩
+      rcases hu.keysOnceStrict x hx c0 hc0 with h | h | ⟨-, hwin⟩
       · exact Or.inl (hgen.symm ▸ h)
       · refine Or.inr (Or.inl ?_)
         by_cases hx1 : (x.1) = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 2)).loc
@@ -248,33 +142,14 @@ theorem act_crypto14 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
           cases hf
         · intro hliv
           exact h (by rw [← hne hx1]; exact hliv)
-      · by_cases hx1 : (x.1) = (((((u.ctl 0).atJoin (elaborateText p_big))).cap 2)).loc
-        · refine Or.inr (Or.inl ?_)
-          intro hliv
-          have hf := hfed hx1
-          rw [hliv] at hf
-          cases hf
-        · exact absurd hpair (fun heq => hx1 (congrArg Prod.fst heq))
-    · intro h
-      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 99) := h
-      exact hu.ticketLocks.1 (by omega)
-    · intro h
-      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc ≤ 99) := h
-      exact hu.ticketLocks.2.1 (by omega)
-    · intro h
-      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 100) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (101 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).next).pc) := h
-      exact absurd h2 (by omega)
-    · intro h
-      have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).next).pc = 101) := h
-      exact absurd h2 (by omega)
-    · intro h
-      exact hu.ticketLocks.2.2.2.2.2 (by omega)
-  refine ⟨?_, fun st hst => ?_⟩
+      · exact absurd hwin (by omega)
+    · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
+        fun h => absurd h (by omega), fun h => absurd h (by omega),
+        fun h => absurd h (by omega), fun _ => hu.ticketLocks.2.2.2.2.2 (by omega)⟩
+  refine ⟨?_, ?_⟩
   · exact inv_freeStep hu rfl rfl hpcge hphase
-  · simp only [Option.some.injEq] at hst
+  · intro st hst
+    simp only [Option.some.injEq] at hst
     subst hst
     refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ?_))))))))))
     refine ⟨((u.ctl 0).atJoin (elaborateText p_big)).cap 2, d, rfl, ?_, ?_⟩
