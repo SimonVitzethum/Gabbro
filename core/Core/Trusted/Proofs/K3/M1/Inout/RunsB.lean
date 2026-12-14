@@ -169,14 +169,14 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
               obtain ⟨hlab0, hpay0⟩ := hrecv j c msg hev
               exact ⟨by rw [hqid, hregA0], hlab0, hpay0⟩
             · refine Or.inr (Or.inl ⟨rfl, ?_⟩)
-              show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 2
+              show t.pc + 1 = base + 2
               rw [hpc]
             · intro hbad
               rcases hbad with hbad | hbad
-              · show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 3 at hbad
+              · change t.pc + 1 = base + 3 at hbad
                 rw [hpc] at hbad
                 omega
-              · show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 4 at hbad
+              · change t.pc + 1 = base + 4 at hbad
                 rw [hpc] at hbad
                 omega
           exact ih hsucc q hq
@@ -219,14 +219,14 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
               rw [if_pos rfl] at hm2
               cases hm2
             · refine Or.inr (Or.inl ⟨rfl, ?_⟩)
-              show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 2
+              show t.pc + 1 = base + 2
               rw [hpc]
             · intro hbad
               rcases hbad with hbad | hbad
-              · show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 3 at hbad
+              · change t.pc + 1 = base + 3 at hbad
                 rw [hpc] at hbad
                 omega
-              · show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 4 at hbad
+              · change t.pc + 1 = base + 4 at hbad
                 rw [hpc] at hbad
                 omega
           exact ih hsucc q hq
@@ -302,7 +302,7 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
             · intro j' m' hm'
               exact hmsg1 j' m' hm'
             · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, ?_⟩)))
-              show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 3
+              show t.pc + 1 = base + 3
               rw [hpc]
             · intro hbad
               rcases hbad with hbad | hbad
@@ -316,7 +316,7 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
                   have hmprop := hmsg1 p.1 p.2 hm1
                   simp only [hm1, Option.elim_some]
                   exact Nat.mod_eq_of_lt hmprop.2.2
-              · show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 4 at hbad
+              · change t.pc + 1 = base + 4 at hbad
                 rw [hpc] at hbad
                 omega
           exact ih hsucc q hq
@@ -358,14 +358,14 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
             refine ⟨⟨hreg, hreg2, hlab, hrel, hcap, hcapLab, hmsgLab, hctlA,
               hmsg, hmsg1⟩, Or.inr ⟨_, rfl, ?_⟩, ?_⟩
             · exact Or.inl ⟨rfl, by
-                show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 1
+                show t.pc + 1 = base + 1
                 rw [hpc]⟩
             · intro hbad
               rcases hbad with hbad | hbad
-              · show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 3 at hbad
+              · change t.pc + 1 = base + 3 at hbad
                 rw [hpc] at hbad
                 omega
-              · show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 4 at hbad
+              · change t.pc + 1 = base + 4 at hbad
                 rw [hpc] at hbad
                 omega
           simp only [List.mem_cons] at hq
@@ -388,7 +388,7 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
             refine ⟨⟨hreg, hreg2, hlab, hrel, hcap, hcapLab, hmsgLab, hctlA,
               hmsg, hmsg1⟩, Or.inr ⟨_, rfl, ?_⟩, ?_⟩
             · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, by
-                show (t.atJoin (M.code txt).joinAt).pc + 1 = base + 4
+                show t.pc + 1 = base + 4
                 rw [hpc]⟩)))
             · intro _
               exact hsend (Or.inl hpc)
