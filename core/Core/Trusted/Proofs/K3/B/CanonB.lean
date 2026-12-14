@@ -96,7 +96,7 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                   cases he1
                 · have he1 := hcl.2.2.2.2.2.1
                   cases he1
-                · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨Ev.recv c m, rfl, hcl.2⟩)))
+                · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨Ev.recv c m, rfl⟩, hcl.2⟩)))
                 · have he1 := hcl.2.2.2.2.1
                   cases he1
                 · have he1 := hcl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
@@ -120,8 +120,7 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                 · have he1 := hcl.2.2.2.2.2.1
                   rw [hgi] at he1
                   cases he1
-                · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨Ev.recv c { m with payload := d }, rfl,
-                    hgj.trans hcl.2⟩)))
+                · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨⟨Ev.recv c { m with payload := d }, rfl⟩, hgj.trans hcl.2⟩)))
                 · have he1 := hcl.2.2.2.2.1
                   rw [hgi] at he1
                   cases he1
@@ -166,7 +165,6 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                     Ev.recv c m, hcl.2.2.2.2.2.1, rfl, hcl.2.2.2.2.2.2.2⟩))
                 · have he2 := hcl.2.2.2
                   cases he2
-                  exact Or.inr (Or.inr (Or.inr (Or.inl ⟨Ev.recv c m, hcl.2.2.1, rfl⟩)))
                 · have he2 := hcl.2.2.2.2.2.1
                   cases he2
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hcl.1, hcl.2.1, hcl.2.2.1,
@@ -196,8 +194,6 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                     rfl, hcl.2.2.2.2.2.2.2⟩))
                 · have he2 := hcl.2.2.2
                                     cases he2
-                  exact Or.inr (Or.inr (Or.inr (Or.inl ⟨Ev.recv c { m with payload := d },
-                    by rw [hfi, hgj, hgi] at ⊢; exact hcl.2.2.1, rfl⟩)))
                 · have he2 := hcl.2.2.2.2.2.1
                                     cases he2
                   exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hcl.1, hcl.2.1, hcl.2.2.1,
