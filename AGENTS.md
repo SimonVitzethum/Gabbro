@@ -66,8 +66,8 @@ definitions and statements only, under a size guard.
   modules also `syntax`, `notation`, `infix`/`prefix`/`postfix`, `macro`, `elab`, `run_cmd`/`run_elab`/`run_meta`,
   `initialize`, `declare_syntax_cat` — they can change what a statement reads as (`local macro … : tactic` is allowed).
 - **Bounded simp:** `simp only [...]`, `simp_all only [...]`, `simpa only [...] using …`. The package guard refuses the
-  unbounded simp set, and a single-module check does not run that guard: before reporting,
-  `grep -rnE 'simp_all( |$)|simpa( |$)' <files> | grep -v only` must be empty.
+  unbounded simp set — a bare `simp` too — and a single-module check does not run that guard: before reporting,
+  `grep -rnwE 'simp|simp_all|simpa' <files> | grep -vE '(simp|simp_all|simpa) only|@\[simp'` must be empty.
 - **Fast proofs:** every declaration in seconds (`maxHeartbeats` 100000), every module well under two minutes and 2 GiB.
   Never evaluate strings, whole programs, runs or images in the kernel; prove from general lemmas and the program's
   text/code facts. A slow module is a finding.
