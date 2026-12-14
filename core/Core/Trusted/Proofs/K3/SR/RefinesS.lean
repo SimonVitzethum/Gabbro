@@ -42,10 +42,15 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
             (fun c => ¬ IdealRun.Done (implS (M0.simage p0) os hw) c t') [] s' obs t' ∧
             obs = ls'.filter (implS (M0.simage p0) os hw).shown ∧ p0Inv t' :=
         fun ls' _ _ hlt hs' hout' hp' => ihN ls'.length hlt ls' rfl hs' hout' hp'
-      cases hpath with
-      | nil s => exact ⟨[], IdealRun.IRun.nil s (by intro c hc; cases hc), rfl, hs⟩
-      | cons hstep _ hpathrest =>
-        rename_i u l' ms
+      rcases IdealRun.Path.inv hpath with ⟨hls0, hst⟩ |
+        ⟨l', u, ms, hls, hstep, -, hpathrest⟩
+      · refine ⟨[], ?_, ?_, ?_⟩
+        · rw [← hst]
+          exact IdealRun.IRun.nil s (by intro c hc; cases hc)
+        · simp only [hls0, List.filter_nil]
+        · rw [← hst]
+          exact hs
+      · subst hls
         obtain ⟨e, rfl, hS⟩ := hstep
         obtain ⟨hu, hform⟩ := s_step_cases_s hos hhw hs hS
         have hmem : some (e, S.touchedWords (M0.simage p0) os s e) ∈
