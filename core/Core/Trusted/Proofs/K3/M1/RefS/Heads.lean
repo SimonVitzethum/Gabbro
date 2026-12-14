@@ -170,7 +170,7 @@ theorem hw_of_rows {M : CodeModel} {ds : List DeclLine} {rows : List Nat}
     ∃ hw, M.hwOkS (rText ds) hw ∧ hw.bufLimit = some 0 ∧ hw.crashes = false ∧
       hw.faults = false ∧ hw.cpuFaults = false ∧ hw.sampling = false ∧
       hw.confined = (fun _ => false) := by
-  obtain ⟨hw, hhw, hcrash, hfault, hbuf, hcpu, hsamp, -, -, -, -, hconf, -, -⟩ :=
+  obtain ⟨hw, hhw, hcrash, hfault, hbuf, hcpu, hsamp, -, -, -, -, -, hconf, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := false) hrows hsub hconf
       (image_code_lt hforms hT) hN (fun _ => rfl)
   exact ⟨hw, hhw, hbuf, hcrash, hfault, hcpu, hsamp, hconf⟩
