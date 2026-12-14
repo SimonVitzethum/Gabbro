@@ -232,14 +232,13 @@ theorem reachedG_of_prefix {X : Type} {rnd : List X → X → Option (List Nat)}
           | none => A h0] := by
         have ht : (pre ++ t).take pre.length = pre := List.take_left' pre t
         rw [← heq] at ht
-        have ht2 : (h0 ++ [match rnd h0 (A h0) with
+        rw [hprelen] at ht
+        have hlenle : (h0 ++ [match rnd h0 (A h0) with
             | some _ => fill h0 (A h0) d
-            | none => A h0]).take (h0.length + 1) = h0 ++ [match rnd h0 (A h0) with
-            | some _ => fill h0 (A h0) d
-            | none => A h0] := by
-          rw [List.take_left']
-        rw [← hprelen] at ht2
-        rw [← ht, ht2]
+            | none => A h0]).length ≤ h0.length + 1 := by
+          simp only [List.length_append, List.length_singleton]; omega
+        rw [List.take_of_length_le hlenle] at ht
+        exact ht.symm
       rw [hpre]
       exact ReachedG.step d hd hr
 
@@ -257,8 +256,8 @@ theorem expOf_le_of_reached {decl : Decl} {u₀ : CSys} {A : Adversary} {f : Lis
   intro n h hr
   exact expOfG_le_of_reached hB0 hB n h hr
 
-/-- The probability of an event that holds on no reached history is at most any `ε > 0`. -/
 open Classical in
+/-- The probability of an event that holds on no reached history is at most any `ε > 0`. -/
 theorem probOf_le_of_none_reached {decl : Decl} {u₀ : CSys} {A : Adversary}
     {P : List Choice → Prop} (hP : ∀ h, Reached decl u₀ A h → ¬ P h) :
     ∀ n, probOf decl u₀ A P n ≤ 0 := by
