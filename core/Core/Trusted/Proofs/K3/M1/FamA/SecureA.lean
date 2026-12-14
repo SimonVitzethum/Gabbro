@@ -70,10 +70,10 @@ theorem f1_sharedSeen_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h 
       tr.map (fun p => (sharedView h p.2, h.wall p.2.wallTimeline)) := by
     induction hp with
     | nil => rfl
-    | cons hp0 _ _ _ _ _ ih =>
+    | cons _ _ _ _ hp' _ ih =>
       simp only [CSys.wallTimeline] at ih
-      simp only [List.map_cons, ih, sharedView, CSys.wallTimeline, hp0.2.2.2.1,
-        hp0.2.2.2.2.1]
+      simp only [List.map_cons, ih, sharedView, CSys.wallTimeline, hp'.2.2.2.1,
+        hp'.2.2.2.2.1]
   simp only [sharedSeen, hmap]
 
 /-- The last state of a history is its end state. -/

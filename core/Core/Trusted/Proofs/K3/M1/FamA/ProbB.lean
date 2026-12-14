@@ -22,7 +22,9 @@ theorem f1_noiseOf_corrProb {code : Code} {decl : Decl} {h : Hw} {K ℓ : Nat}
   induction hp with
   | nil => rfl
   | cons _ _ _ he _ _ ih =>
-    simp only [noiseOf, List.filterMap_cons, ih]
+    simp only [noiseOf, List.filterMap_cons]
+    simp only [noiseOf] at ih
+    rw [ih]
     rcases he with ⟨c, m, mv, rfl, rfl, -, -, -, -⟩ | ⟨rfl, -⟩
     · rfl
     · rfl
@@ -35,11 +37,19 @@ theorem f1_sharedSeen_corrProb {code : Code} {decl : Decl} {h : Hw} {K ℓ : Nat
       tr.map (fun p => (sharedView h p.2, h.wall p.2.wallTimeline)) := by
     induction hp with
     | nil => rfl
-    | cons hp0 _ _ _ _ _ ih =>
+    | cons _ _ _ _ hp' _ ih =>
       simp only [CSys.wallTimeline] at ih
-      simp only [List.map_cons, ih, sharedView, CSys.wallTimeline, hp0.2.2.2.1,
-        hp0.2.2.2.2.1]
+      simp only [List.map_cons, ih, sharedView, CSys.wallTimeline, hp'.2.2.2.1,
+        hp'.2.2.2.2.1]
   simp only [sharedSeen, hmap]
+
+theorem f1Prob_map_congr {α β : Type} {f g : α → β} {l : List α}
+    (h : ∀ a ∈ l, f a = g a) : l.map f = l.map g := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    simp only [List.map_cons, h a List.mem_cons_self,
+      ih (fun b hb => h b (List.mem_cons_of_mem _ hb))]
 
 /-- The enabled changes along probabilistically paired traces agree. -/
 theorem f1_enabledChanges_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
@@ -49,7 +59,7 @@ theorem f1_enabledChanges_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
     enabledChanges code decl h u ℓ tr = enabledChanges code decl h v ℓ tr' := by
   have hseen : enabledSeen code decl h u ℓ tr = enabledSeen code decl h v ℓ tr' := by
     simp only [enabledSeen, F1PairTraceProb.length_eq hp]
-    apply f1_map_congr
+    apply f1Prob_map_congr
     intro j _
     have hpair : F1Pair (F1ZeroMsg ℓ) decl K (lastState u (tr.take j)) (lastState v (tr'.take j)) := by
       rw [f1_lastState_endState, f1_lastState_endState]
@@ -273,10 +283,8 @@ theorem F1PairTraceProb.of_uniform_id {code : Code} {decl : Decl} {K Ls ℓ : Na
         simp only [F1ZeroEvOpt, Option.map_some, f1ZeroEv_id]
       · intro c m hcontra
         cases hcontra
-    · exact ih
 
 
 
-end Gabbro.Core.Goal.M1.FamA
 
 end Gabbro.Core.Goal.M1.FamA
