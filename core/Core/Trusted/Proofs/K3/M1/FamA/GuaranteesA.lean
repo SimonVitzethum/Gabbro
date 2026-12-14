@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.FamA.DeclFacts
 public import Core.Trusted.Proofs.K3.M1.FamA.StepsA
+public import Core.Trusted.Proofs.K3.M1.FamA.EffectsA
 
 @[expose] public section
 
@@ -395,5 +396,106 @@ theorem p_blind_aGuarantees_false {M : CodeModel}
   have hnd := hRG.noDownFlow 0 (.send 0 ⟨0, 1, 0⟩ 0 false none) (by rfl)
   simp only [noDownFlowAt] at hnd
   exact (by decide : ¬ ((1 : Nat) &&& 0 = 1)) hnd
+
+/-!
+  Course indices of a segment over machine A (assignment K3-W1a, determinism): the
+  course of context `c` in start `n` of a list execution is the untimed candidate
+  events after `n` crashes and before the next, read off at their indices.
+-/
+
+/-- A candidate course event of context `c`. -/
+def f1CandEv (c : Ctx) (e : Ev) : Bool :=
+  decide (e.ctx = c ∧ e.ofHw = false ∧ e.timing = false)
+
+/-- The course events of a segment, untimed. -/
+def f1SegCourse (c : Ctx) : Nat → List Ev → List Ev
+  | _, [] => []
+  | seg, e :: l =>
+    if f1IsCrash e then
+      match seg with
+      | 0 => []
+      | m + 1 => f1SegCourse c m l
+    else if seg = 0 then
+      (if f1CandEv c e then [e.untimed] else []) ++ f1SegCourse c 0 l
+    else f1SegCourse c seg l
+
+/-- The indices of a segment, from an offset. -/
+def f1IdxFrom (c : Ctx) : Nat → Nat → List Ev → List Nat
+  | _, _, [] => []
+  | seg, bias, e :: l =>
+    if f1IsCrash e then
+      match seg with
+      | 0 => []
+      | m + 1 => f1IdxFrom c m (bias + 1) l
+    else if seg = 0 then
+      (if f1CandEv c e then [bias] else []) ++ f1IdxFrom c 0 (bias + 1) l
+    else f1IdxFrom c seg (bias + 1) l
+
+/-- The indices of a course segment. -/
+def f1IdxList (evs : List Ev) (c n : Nat) : List Nat := f1IdxFrom c n 0 evs
+
+/-- A crash event is a crash event. -/
+theorem f1IsCrash_eq {e : Ev} : f1IsCrash e = true ↔ e = .crash := by
+  constructor
+  · intro h
+    cases e <;> first | rfl | simp only [f1IsCrash, Bool.true_eq_false] at h
+  · intro h
+    subst h
+    rfl
+
+/-- The segment course is the untimed events at its indices. -/
+theorem f1SegCourse_eq_idxMap_aux (c : Ctx) :
+    ∀ (seg bias : Nat) (pre l : List Ev), bias = pre.length →
+      f1SegCourse c seg l =
+        (f1IdxFrom c seg bias l).map
+          (fun i => (((pre ++ l)[i]?).map Ev.untimed).getD .crash) := by
+  intro seg bias pre l hbias
+  induction l generalizing seg bias pre with
+  | nil => rfl
+  | cons e l ih =>
+    cases hcrash : f1IsCrash e with
+    | true =>
+      have he : e = .crash := f1IsCrash_eq.mp hcrash
+      subst he
+      cases seg with
+      | zero => simp only [f1SegCourse, f1IdxFrom, hcrash, ↓reduceIte, List.map_nil]
+      | succ m =>
+        simp only [f1SegCourse, f1IdxFrom, hcrash, ↓reduceIte]
+        have hstep := ih (seg := m) (bias := bias + 1) (pre := pre ++ [.crash])
+          (by simp only [List.length_append, List.length_singleton, ← hbias])
+        rwa [List.append_assoc] at hstep
+    | false =>
+      cases seg with
+      | zero =>
+        cases hcand : f1CandEv c e with
+        | true =>
+          simp only [f1SegCourse, f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true,
+            ite_false, List.map_append, List.map_cons, List.map_nil, List.nil_append,
+            List.cons_append]
+          have hstep := ih (seg := 0) (bias := bias + 1) (pre := pre ++ [e])
+            (by simp only [List.length_append, List.length_singleton, ← hbias])
+          rw [List.append_assoc] at hstep
+          rw [hstep]
+          congr 1
+          simp only [hbias, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self,
+            List.getElem?_cons_zero, Option.map_some, Option.getD_some]
+        | false =>
+          simp only [f1SegCourse, f1IdxFrom, hcrash, hcand, ↓reduceIte, Bool.false_eq_true,
+            ite_false, List.map_append, List.map_nil, List.nil_append]
+          have hstep := ih (seg := 0) (bias := bias + 1) (pre := pre ++ [e])
+            (by simp only [List.length_append, List.length_singleton, ← hbias])
+          rwa [List.append_assoc] at hstep
+      | succ m =>
+        simp only [f1SegCourse, f1IdxFrom, hcrash, ↓reduceIte, Bool.false_eq_true, ite_false,
+          show ¬ (m + 1 = 0) by omega]
+        have hstep := ih (seg := m + 1) (bias := bias + 1) (pre := pre ++ [e])
+          (by simp only [List.length_append, List.length_singleton, ← hbias])
+        rwa [List.append_assoc] at hstep
+
+/-- The segment course is the untimed events at its indices. -/
+theorem f1SegCourse_eq_idxMap (c n : Nat) (evs : List Ev) :
+    f1SegCourse c n evs =
+      (f1IdxList evs c n).map (fun i => ((evs[i]?).map Ev.untimed).getD .crash) :=
+  f1SegCourse_eq_idxMap_aux c n 0 [] evs rfl
 
 end Gabbro.Core.Goal.M1.FamA
