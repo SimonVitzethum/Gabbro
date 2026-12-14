@@ -289,6 +289,13 @@ theorem irun_path {M : IdealRun.Impl} {E : Nat → Prop} {susp : List Nat}
       obtain ⟨n, hup, -⟩ := hex
       refine ⟨_ ++ ls₂, Path.append_true (UnitPath.path_true hup) hpath₂, ?_⟩
       rw [hobs₂, List.filter_append]
+  | split hup1 _ _ hmid _ hup2 _ _ _ _ htail ih1 ih2 =>
+      obtain ⟨ms, hpathm, hobsm⟩ := ih1
+      obtain ⟨ts, hpatht, hobst⟩ := ih2
+      refine ⟨_, Path.append_true (Path.append_true (Path.append_true
+        (UnitPath.path_true hup1) hpathm) (UnitPath.path_true hup2)) hpatht, ?_⟩
+      rw [hobsm, hobst, List.filter_append, List.filter_append, List.filter_append]
+      simp only [List.append_assoc]
 
 /-- Hoisting preserves the length of the shown list. -/
 theorem hoist_length {M : IdealRun.Impl} {a b : List (Option M.Label)}

@@ -67,13 +67,28 @@ theorem IRun.inv {M : Impl} {E susp s obs t} (h : IRun M E susp s obs t) :
     ((∀ c ∈ susp, E c) ∧ obs = [] ∧ s = t) ∨
     (∃ (k : Option Nat) (u : M.State) (o os : List (Option M.Label)), obs = o ++ os ∧ IStep M k s o u ∧
       (∀ c, k = some c → c ∉ susp) ∧ IRun M E (susp.filter fun d => !Releases M d o) u os t) ∨
-    ∃ (c : Nat) (ls : List (Option M.Label)) (u : M.State) (os : List (Option M.Label)),
+    (∃ (c : Nat) (ls : List (Option M.Label)) (u : M.State) (os : List (Option M.Label)),
       obs = ls.filter M.shown ++ os ∧ c ∉ susp ∧
-      IRun M E (c :: susp.filter fun d => !Releases M d (ls.filter M.shown)) u os t := by
+      IRun M E (c :: susp.filter fun d => !Releases M d (ls.filter M.shown)) u os t) ∨
+    ∃ (c : Nat) (ls₁ ls₂ : List (Option M.Label)) (u u' v : M.State)
+        (om os : List (Option M.Label)) (n₁ n₂ : Nat),
+      obs = ls₁.filter M.shown ++ om ++ ls₂.filter M.shown ++ os ∧ c ∉ susp ∧
+      UnitPath M c (fun s l => M.actor s l = some c ∧ M.error l = false ∨
+        M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c ∨ M.peek l = true ∨
+          M.midCan s l c = true)) s ls₁ u n₁ ∧ ls₁ ≠ [] ∧ n₁ + n₂ ≤ 1 ∧
+      IRun M (fun _ => True) (c :: susp.filter fun d => !Releases M d (ls₁.filter M.shown)) u om u' ∧
+      Releases M c om = false ∧
+      UnitPath M c (fun s l => M.actor s l = some c ∧ M.error l = false ∨
+        M.actor s l = none ∧ (M.error l = true ∨ M.probe l = some c ∨ M.peek l = true ∨
+          M.midCan s l c = true)) u' ls₂ v n₂ ∧ ls₂ ≠ [] ∧ Done M c v ∧
+      IRun M E (susp.filter fun d => !Releases M d (ls₁.filter M.shown ++ om ++ ls₂.filter M.shown)) v os t := by
   cases h with
   | nil _ hn => exact Or.inl ⟨hn, rfl, rfl⟩
   | cons hs hk rest => exact Or.inr (Or.inl ⟨_, _, _, _, rfl, hs, hk, rest⟩)
-  | part _ _ hc rest => exact Or.inr (Or.inr ⟨_, _, _, _, rfl, hc, rest⟩)
+  | part _ _ hc rest => exact Or.inr (Or.inr (Or.inl ⟨_, _, _, _, rfl, hc, rest⟩))
+  | split h1 hn1 hc hmid hrel h2 hn2 hsum hdone htail =>
+      exact Or.inr (Or.inr (Or.inr ⟨_, _, _, _, _, _, _, _, _, _, rfl, hc, h1, hn1, hsum, hmid, hrel, h2, hn2,
+        hdone, htail⟩))
 
 /-- Every ideal step is a stretch of the implementation with the same shown labels. -/
 theorem IStep.sound {M : Impl} {k s o t} (h : IStep M k s o t) :
@@ -98,6 +113,14 @@ theorem IRun.sound {M : Impl} {E : Nat → Prop} : ∀ {susp s obs t}, IRun M E 
       obtain ⟨ms, hq, hos⟩ := IRun.sound rest
       refine ⟨_ ++ ms, Path.append (Path.mono (fun _ _ _ => trivial) hu.path) hq, ?_⟩
       rw [List.filter_append, hos]
+  | _, _, _, _, .split hup1 _ _ hmid _ hup2 _ _ _ _ htail => by
+      obtain ⟨ms, hq, hom⟩ := IRun.sound hmid
+      obtain ⟨ts, ht, hos⟩ := IRun.sound htail
+      refine ⟨_, Path.append (Path.append (Path.append
+        (Path.mono (fun _ _ _ => True.intro) hup1.path) hq)
+        (Path.mono (fun _ _ _ => True.intro) hup2.path)) ht, ?_⟩
+      rw [List.filter_append, List.filter_append, List.filter_append, hom, hos]
+      simp only [List.append_assoc]
 
 /-- Every label of a path is the label of a step. -/
 theorem Path.step_of_mem {M : Impl} {P : M.State → Option M.Label → Prop} :
@@ -136,6 +159,43 @@ theorem IRun.susp_nil {M : Impl} {E : Nat → Prop} (hE : ∀ c, ¬ E c)
   | _, _, _, _, .part _ _ _ rest => by
       have ih := IRun.susp_nil hE hr rest
       exact absurd ih (List.cons_ne_nil _ _)
+  | susp, _, _, _, .split (ls₁ := ls₁) (ls₂ := ls₂) (om := om) hup1 _ _ hmid _ hup2 _ _ _ _ htail => by
+      have ih := IRun.susp_nil hE hr htail
+      have hrel : ∀ (xs : List (Option M.Label)) (d : Nat),
+          (∀ l ∈ xs, ∃ a b, M.step a l b) → Releases M d xs = false := by
+        intro xs d hxs
+        apply List.any_eq_false.mpr
+        intro l hl
+        obtain ⟨a, b, hst⟩ := hxs l hl
+        obtain ⟨hf, he⟩ := hr a l b hst
+        intro h
+        rw [hf, he] at h
+        cases h
+      have h1 : ∀ d, Releases M d (ls₁.filter M.shown) = false := fun d =>
+        hrel _ d fun l hl => Path.step_of_mem hup1.path (List.mem_filter.mp hl).1
+      have hm : ∀ d, Releases M d om = false := by
+        intro d
+        obtain ⟨ms, hq, hom⟩ := IRun.sound hmid
+        apply hrel
+        intro l hl
+        rw [← hom] at hl
+        exact Path.step_of_mem hq (List.mem_filter.mp hl).1
+      have h2 : ∀ d, Releases M d (ls₂.filter M.shown) = false := fun d =>
+        hrel _ d fun l hl => Path.step_of_mem hup2.path (List.mem_filter.mp hl).1
+      have happ : ∀ (xs ys : List (Option M.Label)) (d : Nat),
+          Releases M d (xs ++ ys) = (Releases M d xs || Releases M d ys) :=
+        fun xs ys d => List.any_append ..
+      have hkeep : susp.filter (fun d => !Releases M d
+          (ls₁.filter M.shown ++ om ++ ls₂.filter M.shown)) = susp := by
+        apply List.filter_eq_self.mpr
+        intro d _
+        have hall : Releases M d (ls₁.filter M.shown ++ om ++ ls₂.filter M.shown) = false := by
+          rw [happ, happ, h1 d, hm d, h2 d]
+          rfl
+        rw [hall]
+        rfl
+      rw [hkeep] at ih
+      exact ih
 
 /-- Moving invisible error steps keeps the visible steps. -/
 theorem Hoist.visible {M : Impl} {a b : List (Option M.Label)} (h : Hoist M a b) :
