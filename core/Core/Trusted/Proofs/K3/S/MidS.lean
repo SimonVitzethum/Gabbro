@@ -96,6 +96,7 @@ theorem implS_mid_drain_erfuellbar :
   have hmid : (implS cmpImg genericOs sampHw).midCan cmpSucc
       (some (.drain 0 ⟨0, [1]⟩, touchedWords cmpImg genericOs cmpSucc (.drain 0 ⟨0, [1]⟩)))
       0 = true := by
+    classical
     exact decide_eq_true ⟨rfl, openUnitS_cmpSucc⟩
   have hpDrain : unitPredS cmpImg genericOs sampHw 0 cmpSucc
       (some (.drain 0 ⟨0, [1]⟩, touchedWords cmpImg genericOs cmpSucc (.drain 0 ⟨0, [1]⟩))) :=
@@ -155,6 +156,7 @@ theorem implS_mid_quot_erfuellbar :
   have hmid : (implS cmpImg genericOs sampHw).midCan cmpSucc
       (some (.sampled Src.quot 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0)))
       0 = true := by
+    classical
     exact decide_eq_true openUnitS_cmpSucc
   have hpQuot : unitPredS cmpImg genericOs sampHw 0 cmpSucc
       (some (.sampled Src.quot 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.quot 0))) :=
@@ -214,6 +216,7 @@ theorem implS_mid_rem_erfuellbar :
   have hmid : (implS cmpImg genericOs sampHw).midCan cmpSucc
       (some (.sampled Src.rem 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0)))
       0 = true := by
+    classical
     exact decide_eq_true openUnitS_cmpSucc
   have hpRem : unitPredS cmpImg genericOs sampHw 0 cmpSucc
       (some (.sampled Src.rem 0, touchedWords cmpImg genericOs cmpSucc (.sampled Src.rem 0))) :=
