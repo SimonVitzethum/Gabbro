@@ -30,7 +30,7 @@ theorem pairwise_of_sublist {α : Type} {R : α → α → Prop} {l l' : List α
       intro h
       rw [List.pairwise_cons] at h ⊢
       exact ⟨fun x hx => h.1 x (hsub.subset hx), ih h.2⟩
-  | cons₂ a hsub ih =>
+  | cons_cons a hsub ih =>
       intro h
       rw [List.pairwise_cons] at h
       exact ih h.2
@@ -87,7 +87,7 @@ theorem exists_event_some_of_lt_size {x : Execution} (hx : x.WellFormed) {i : Na
   have hd := (hx.domain i).mpr hi
   cases h : x.event i with
   | none => simp only [h, Option.isSome_none, ↓reduceCtorEq] at hd
-  | some e => exact ⟨e, h⟩
+  | some e => exact ⟨e, rfl⟩
 
 /-- At or above the size no index carries an event. -/
 theorem event_none_of_le_size {x : Execution} (hx : x.WellFormed) {i : Nat}
@@ -95,7 +95,7 @@ theorem event_none_of_le_size {x : Execution} (hx : x.WellFormed) {i : Nat}
   cases h : x.event i with
   | none => rfl
   | some e =>
-      have hd := (hx.domain i).mp (by rw [h])
+      have hd := (hx.domain i).mp (by simp only [h, Option.isSome_some])
       exact absurd hd (by omega)
 
 /-- The classified events of `p0` have the weaker form `EqvB` reads. -/
@@ -126,7 +126,7 @@ theorem thread_of_execsB_p0 {hw : Hw} {x : Execution} (hx : M0.execsB p0 hw x) :
   obtain ⟨hwf, hdom, -, -, -, -, -, -, hctxs, hho⟩ := hEx
   obtain ⟨evs, hevOf, hinfo⟩ := hctxs 0
   have hout : (M0.decl p0).outside 0 = false := p0_declAt.1 0
-  obtain ⟨hth, -, -, -⟩ := hinfo.2.1 hout
+  obtain ⟨hth, -, -, -⟩ := hinfo.1 hout
   exact ⟨evs, hevOf, hth, hwf, hho, hdom, hdur, eventsOf_pairwise_lt hwf hevOf⟩
 
 /-- Program order below the size of two executions of `p0` with the same events agrees:
@@ -286,13 +286,13 @@ theorem pick_couple_p0 {hw : Hw} (hrows : M0.rowsHold p0 hw) {ℓ : Nat} {A A' :
       (by
         intro p hp hi
         obtain ⟨i, e⟩ := p
-        exact hevOf'.1 i e ((hevBelow i hi).symm.trans (hevOf.2 (i, e) hp).1)
-          (hevOf.2 (i, e) hp).2)
+        exact hevOf'.1 i e ((hevBelow i hi).symm.trans (hevOf.2.1 (i, e) hp).1)
+          (hevOf.2.1 (i, e) hp).2)
       (by
         intro p hp hi
         obtain ⟨i, e⟩ := p
-        exact hevOf.1 i e ((hevBelow i hi).trans (hevOf'.2 (i, e) hp).1)
-          (hevOf'.2 (i, e) hp).2)
+        exact hevOf.1 i e ((hevBelow i hi).trans (hevOf'.2.1 (i, e) hp).1)
+          (hevOf'.2.1 (i, e) hp).2)
   obtain ⟨e, he⟩ := exists_event_some_of_lt_size hwf (show N < (A hs).size by omega)
   obtain ⟨e', he'⟩ := exists_event_some_of_lt_size hwf' (show N < (A' hs').size by omega)
   have hformE : BEventForm e := b_class hrows hpickE N e he
@@ -314,7 +314,8 @@ theorem pick_couple_p0 {hw : Hw} (hrows : M0.rowsHold p0 hw) {ℓ : Nat} {A A' :
   have hprog : progCtx (M0.decl p0) e = progCtx (M0.decl p0) e' := by
     have h1 := hpm.1
     rw [ha, hb] at h1
-    exact Option.some.inj h1
+    simp only [Option.bind_some] at h1
+    exact h1
   have hpick : progCtx (M0.decl p0) e = none →
       pickB (M0.decl p0) ℓ (A hs) e = pickB (M0.decl p0) ℓ (A' hs') e' := by
     intro hnone
@@ -326,6 +327,7 @@ theorem pick_couple_p0 {hw : Hw} (hrows : M0.rowsHold p0 hw) {ℓ : Nat} {A A' :
       exact glitchOfB_none_of_bEventForm hformE
     have h5 := hpm.2.2.2.2 ha1 ha2
     rw [ha, hb] at h5
+    simp only [Option.map_some] at h5
     exact Option.some.inj h5
   have hee : e = e' := head_det_p0 hcpu hDom hDom' hevBelow hth1 hth2 ht1 ht2 hrel
     (pairwise_of_sublist hsub1 hpair) (pairwise_of_sublist hsub2 hpair') hmin1 hmin2
