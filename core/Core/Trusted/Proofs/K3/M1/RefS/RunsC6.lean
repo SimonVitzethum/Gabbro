@@ -212,11 +212,9 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       rw [hrax5]
       exact generic_answer_output_zero (args := t5.args) rfl rfl rfl)
   set s6 := S.callState S.genericOs hw s5 0 t5 0 [] with hs6def
-  have ht6exists : ∃ t, s6.threads 0 = some t := by
-    refine ⟨_, ?_⟩
-    simp only [hs6def, S.callState, hstopS, hrngS, hspawnS, ↓reduceIte, Option.some.injEq]
-    exact rfl
-  obtain ⟨t6, ht6⟩ := ht6exists
+  have ht6some : (s6.threads 0).isSome := by
+    simp only [hs6def, S.callState, hstopS, hrngS, hspawnS, ↓reduceIte, Option.isSome_some]
+  obtain ⟨t6, ht6⟩ := Option.isSome_iff_exists.mp ht6some
   have ht6facts : t6.rip = 6 ∧ t6.done = false ∧ t6.blocked = false ∧ t6.buf = [] ∧
       t6.entry = 0 := by
     have ht6eq2 : s6.threads 0 = some t6 := ht6
@@ -227,7 +225,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rw [ht6facts.1]
     exact hcode6) (by omega)
     (fun n hn => by
-      have hb : ((t6.set .rax 1).next).buf = [] := rfl
+      have hb : ((t6.set .rax 1).next).buf = [] := ht6facts.2.2.2.1
       rw [hb]
       simp only [List.length_nil]
       omega)
@@ -238,7 +236,7 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [↓reduceIte]
   have ht7facts : t7.rip = 7 ∧ t7.done = false ∧ t7.blocked = false ∧ t7.buf = [] ∧
       t7.entry = 0 :=
-    ⟨by show t6.rip + 1 = 7; rw [ht6facts.1], ht6facts.2.1, ht6facts.2.2.1, rfl,
+    ⟨by show t6.rip + 1 = 7; rw [ht6facts.1], ht6facts.2.1, ht6facts.2.2.1, ht6facts.2.2.2.1,
       ht6facts.2.2.2.2⟩
   have hrax7 : t7.reg .rax = 1 := rfl
   have hargs7 : t7.args = [0, 0, 0, 0, 0, 0] := rfl
