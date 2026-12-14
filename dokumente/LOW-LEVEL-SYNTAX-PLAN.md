@@ -2,12 +2,11 @@
 
 The forms of this plan are built as steps S1b (reference AST) and S6L of [PERFECT-MODEL.md](PERFECT-MODEL.md) §8,
 on the same level as every other form; the goal theorem they serve is PERFECT-MODEL §2. Where this plan speaks of
-the goal or of `Spec.lean`, PERFECT-MODEL decides.
+the goal statement, PERFECT-MODEL decides.
 
-Status: design. The syntax below is not accepted until its canonical Lean rules exist (AGENTS.md §2: the model comes
+The syntax below is not accepted until its canonical Lean rules exist in `core/` (AGENTS.md §2: the model comes
 first). Its implementation targets are the Lean model, the parser/exporter and the checker (rows L0–L18 of
-PLAN-COMPILER-READY §3), then the compiler on GIR (C, K); Stage 0, the runner and today's GabbroV refuse these forms
-(their duty rules come with C1).
+PLAN-COMPILER-READY §3), then the compiler on GIR (C, K); until a form is modelled in `core/`, it is refused.
 
 ## 1. The rule
 
@@ -442,14 +441,13 @@ unload drv else busy;                                                         //
   per supported revision, and the revision field of the blob is checked against them before the update; `Hardware T`
   then holds with the row of the active revision on each core. A blob without a row is refused.
 
-**Model status (separate images).** Separate images including accelerator images are modelled in
-`core/Core/Ast/LowLevel/Exec/ModuleLoad/SeparateImages/` with the fixed syntax of `SYNTAX.md`: interfaces, images with
-formats (`elf`, `accel`, `module`), per-family images (`for F1, F2`), `implements` with exact signatures,
-family-selected loads into a device space (`load module bytes as I for F into gs`), kernel extraction
-(`k.shade` as `accel_code`), and fence-gated `update`/`unload`. Every rule above is a decided checker
-predicate with an accepted and a refused instance; the link statement covers every composition of the
-program with genuine modules (CPU and accelerator) in any load, exchange and unload order on the shared
-dispatch machine, with no dispatch on writable-mapped code and no dispatch of old code after `unload`.
+**Separate images.** Separate images including accelerator images use the fixed syntax of `SYNTAX.md`:
+interfaces, images with formats (`elf`, `accel`, `module`), per-family images (`for F1, F2`), `implements`
+with exact signatures, family-selected loads into a device space (`load module bytes as I for F into gs`),
+kernel extraction (`k.shade` as `accel_code`), and fence-gated `update`/`unload`. Every rule above is a
+decided checker predicate; the link statement covers every composition of the program with genuine modules
+(CPU and accelerator) in any load, exchange and unload order on the shared dispatch machine, with no
+dispatch on writable-mapped code and no dispatch of old code after `unload`.
 Genuineness of the bytes and platform detection stay program logic.
 
 ### 4.10 Compile-time selection: `if (…) then { … } else { … }`
@@ -809,14 +807,14 @@ linear and tiled texture formats) is built by the program.
 through a vendor compiler (NVIDIA PTX, SPIR-V drivers) has that compiler as the last step of its table, named as
 an outside-software row: its output is checked like every module load (genuine by the program's own hash or
 attestation, §2.1), and no guarantee rests on the row itself.
-- **Model status (separate accelerator images).** Accelerator images are declared per family
+- **Separate accelerator images.** Accelerator images are declared per family
 (`image kernels format accel for amd_rdna3, intel_xe2 implements render_kernels { kernel shade; }`) and loaded
 per family into a device space (`load module bytes as render_kernels for amd_rdna3 into gs`); `k.shade` is typed
 accelerator code and dispatches only with an argument record of the same kernel signature, interchangeably
 whether the code comes from the image record or a loaded module. Retirement waits for every dispatch fence
 before unmap and flush of the device translation caches; the shared dispatch machine is reused, no second
-machine exists for this. Modelled with the separate-image statements above.
-- **Ray tracing pipelines (current state).** The declaration
+machine exists for this.
+- **Ray tracing pipelines.** The declaration
   `raytrace NAME for FAMILY { geometry …; miss M; payload P, attributes A; max depth n; }` binds one hit-program
   body per geometry kind and role (`closest` writes the payload and releases it before the next bounce, `any`
   only reads, `intersection` produces the hit with attributes); `NAME.trace(tlas, ray, payload, mask m)` runs one
@@ -828,8 +826,7 @@ machine exists for this. Modelled with the separate-image statements above.
   payload writers, cost and release discipline from the hit bodies, the geometry kinds per body, instances from
   built structures only, and refuses the NVIDIA family as an accelerator selection (vendor component as
   environment row); AMD and Intel rows grant the ray units, and without a unit the same cells run as vector
-   code. Callables are ordinary functions. Modelled in
-   `core/Core/Ast/LowLevel/Accel/Raytrace/` with a pathtracer-shaped satisfiability instance.
+   code. Callables are ordinary functions.
 
 ### 4.20.1 Rendering: geometry, fragment, pipeline, draw
 
@@ -875,9 +872,9 @@ change. Checker: geometry output equals fragment input per field, counts under m
 under vertex count, `counts` exactly once uniform, derivatives quad-uniform, fragments write only bound
 targets in declared format, cost bound per stage; memory, isolation, NI and erasure as for compute kernels.
 
-### 4.20a Performance cells: model status (wave 1)
+### 4.20a Performance cells
 
-The model in `core/Core/Ast/LowLevel/Accel/PerfCells/` carries the approved performance cells; the checker
+The following performance cells are admitted; the checker
 decides each of them, the compiler has no per-program work beyond tiling them into GIR cells:
 
 - **Subgroups.** `subgroup.reduce_<op>(x, pred, lane)`, `subgroup.scan_<op>(x, pred, lane)` with
@@ -893,7 +890,7 @@ decides each of them, the compiler has no per-program work beyond tiling them in
   within the row capacity; otherwise the `else` channel is taken and no lane hangs.
 - **`warpgroup.mma(a_tile, b_desc, acc, format)`** issues asynchronously with a token and a wait like a copy;
   the row names the format (`f16`, `bf16`, `tf32`, `f8`); a format the row does not name takes `else`.
-  Named gap: the approved `f4` format has no catalogue constructor yet (`MmaFormat` ends at `tf32`);
+  Named gap: the `f4` format has no catalogue constructor (`MmaFormat` ends at `tf32`);
   the model reads the row's format list, so adding the constructor needs no model change beyond the row.
 - **Warp specialization.** `group.split(producers, consumers, stages)` is hang-free exactly for positive fixed
   roles, a positive stage count within the row limit and roles that fit one group; anything else is refused.
@@ -902,7 +899,7 @@ decides each of them, the compiler has no per-program work beyond tiling them in
 - **Rows.** Every cell reads its formats, residency capacity and pipe limits from the selected catalogue row;
   without the named unit the same source evaluates identically over vector cells.
 
-Joint satisfiability holds over three kernel programs (GEMM with cluster and `wgmma`, subgroup reduction,
+Joint satisfiability is required over three kernel programs (GEMM with cluster and `wgmma`, subgroup reduction,
 copy pipeline with arrival and wait) and four refused counterprograms (divergent shuffle, read before wait,
 non-resident grid barrier, hanging warp pipeline).
 
@@ -1047,13 +1044,13 @@ they are not part of that measure, and neither is the choice of the discovery pa
    acceptance in `Akzeptiert`, generic preservation and an `_erfuellbar` lemma per construct (AGENTS.md §3), the
    linking theorem of §4.9. `gabbro_ziel` stays on the standard axioms; the low-level assumptions (`ResetState`,
    `BiosHandoff`, `VirtUnit`, `Iommu`, `SecureUnit`, device contracts with their DMA clause, the firmware services,
-   resident firmware, non-maskable delivery) are the closed LOW-LEVEL ASSUMPTION LIST of the `Spec.lean` header;
+   resident firmware, non-maskable delivery) are the closed LOW-LEVEL ASSUMPTION LIST of the goal statement in `core/`;
    each enters premise (c) with its construct.
 2. Connection to G/GX and the no-bypass theorem: no path reaches privileged state except through these constructs.
 3. Parser/exporter/checker (L10): the constructs above; refusals by name for everything unmodelled. Assembly
    bodies, instruction strings and functions standing for one machine instruction do not exist; the reserved words
    `asm`, `prim`, `raw` and `entrust` are refused (`N594`–`N597`). The duty rules of every construct and their
-   generic bridge come with GabbroV in Gabbro (C1), complete before the duty proofs of K5 and K8.
+   generic bridge are in `core/` (C1), complete before the duty proofs of K5 and K8.
 4. Compiler (C6, K2, K3): GIR cells and rows per construct, width-16/32 rows on x86-64, generic lowering theorems.
 5. Validation (L11): positive — reset to kernel through `jump long`, BIOS and UEFI boundaries, RAM write/read,
    activate/flush, interrupt entry/return, NMI, second core, guest copy, environment exit; a device value at a

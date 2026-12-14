@@ -1,23 +1,7 @@
 # Zero-cost abstractions without objects — syntax plan
 
-**Status (source audit 2026-11-03): Lean front ends are present for steps 1a–3c, within the
-checked domains below.** This replaces the stale “planned, not started” claim; it does not claim
-that every planned form reaches a Stage-0 image.
-Paths are relative to `grammatik/Grammatik/Parser/`; no build was run for this audit.
-
-| Step | Code-derived status | Missing or restricted part |
-|---|---|---|
-| 1a | Lean front end present: `Stmt/Anweisung/Defs1,Defs2a`, `Elab/Uebersetze/Teil/Teil18` parse/expand `from` and `?`; `Elab/Proben/Spaet/UebersetzeProben42` has expansion witnesses. | No general expression `?`: it is checked call propagation with a matching reason channel; adapter modifier/self/prelude restrictions remain. |
-| 1b | Lean front end present and generalized on `syntax-s0` (2026-11-04, needs the lead build): `SourceFolds/Range` expands arbitrary literal integer bounds (upper bound at or below the array length), `min`/`max` with required else, `and`/`or` folds (new `XKind.foldAnd`/`foldOr`, parsed with add-like else rules, printed, resolved and refused on table domains) and nested folds over array variables (inner sums in `u64`, extrema keep the element type, logic folds are Boolean), with the `expandNested_ok` elimination theorem; `BoundsWitness` covers the truncated bound. Closed on `syntax-s0` (needs the lead build): nested folds over table row projections (`T[k].field` expands to a traverse over the table domain with the value type inferred from the row expression; the outer collection skips nested fold subtrees, so collections may differ per level; the elimination theorems cover both domains, with `returnFold_nested_row_zeuge`) and folds outside direct returns (`SourceFolds/Hoist`: `let` bindings and subexpressions hoist to a fresh local accumulator loop before the statement, preserving prefix-before-statement order with the freshness gate; `hoistAnw_shape`, `hoistList_gate`, `hoistAnw_let_zeuge`; direct returns keep the `returnFold` shape; source-text-to-image witnesses cover a hoisted `let` and a row-nested fold). | Symbolic upper bounds below a symbolic length, nested float elements, provider-backed tables and folds in contract/cost clauses, constant initializers, type bounds and traverse/lock headers still refuse with named errors. |
-| 2a | Lean front end present: `Spec/{Parse,Items,Contract,Check,Resolve,Walk,Expand,Zeugen}` implements spec/impl, effects and checked conformance. | Conformance is the implemented syntactic contract/effect inclusion check; arbitrary semantic implication is not supplied. Ordinary elaboration/checking of expanded bodies remains required. |
-| 2b | Lean front end present: `Elab/Generic/` has arguments, substitution, literals, expansion, static conformance, parametricity and pipeline witnesses; type/const/function arguments and explicit `::[ ]` are represented. Stage-0 gate on `syntax-s0` (2026-11-04, needs the lead build) checks the expanded unit: `Stage0.Frontend.ExpansionGate` runs the canonical expansion and checks the expanded members, with the `expansion_gate` certificate tying acceptance to the elaborated unit; source-text-to-image witnesses cover one generic function at two instantiations. | Unsupported abstract operations and unbound generic library translators refuse; this is instantiate-before-G, not a universal parametric-body theorem. Check model B (a generic body checked once in G) remains future work. |
-| 2c | Lean front end present: `Elab/Modules/{Shape,Substitution,Expansion,Frontend}` plus witnesses expands generative module uses, with freshness/closure/output checks. Stage-0 gate on `syntax-s0` (2026-11-04, needs the lead build) accepts expanded instances; source-text-to-image witness covers one module instantiated twice. | No complete container library is established by these frontend files; row-projection and provider-backed modules still refuse. |
-| 3a | Lean front end present: `TaggedDispatch/{Signature,Resolve,Expressions,Expansion,Frontend}` and source witnesses expand `tagged … by S`. Stage-0 gate on `syntax-s0` (2026-11-04, needs the lead build) accepts the expanded dispatchers; source-text-to-image witness covers a two-case dispatch. | Only checked dispatch signatures/payloads and ordinary output forms are admitted; Stage-0 sum payload/metadata limits still apply. |
-| 3b | Lean front end present: `Dyn/{Collect,Closed,Rewrite,Frontend}` and source witnesses close linked implementations into tagged dispatch. Stage-0 gate on `syntax-s0` (2026-11-04, needs the lead build) accepts the expanded closed sums; source-text-to-image witness covers a `dyn` call with two linked implementations. Closed on `syntax-s0` (needs the lead build): payloads of any size and shape (scalar, wide, aggregate, aliased) are carried through the closed sum into the existing tagged sum layout — the scalar/8-byte gate is removed, with `scene_wide_payload_closed_zeuge`, `scene_alias_payload_closed_zeuge` and `scene_wide_payload_accepted_zeuge`. Lowering premise (Stage 0, branch s0-gaps1): sum payloads beyond one word lower through `sumPayloadWords`/`sumOff` and the `encodeWords` sum branch. | This code uses closed sums, not the proposed `Ty.dyn` extension. Downcast/equality/implementation tests and unsupported bound conversions refuse by design; unrestricted dynamic linking is missing. |
-| 3c | Lean front end present: `Elab/Generic/PointerTypes`, `Signatures.vertragPasstB/vertragPasstAt/passtAt` share C06/O43 contract inclusion with static function arguments. | Conjunct inclusion compares written predicates (including names); arbitrary implication and positional normalization are not supplied here. This header does not establish the planned generic call/goal proof by frontend presence alone. |
-
-The decisions of 2026-11-02 and the intended scope below remain the design reference;
-the table records code already present, independently of the historical implementation order.
+The intended scope below is the design reference for these forms. A form is admitted only
+within its checked domain below; outside that domain it refuses with a named error.
 
 Every form below follows §3 of `AGENTS.md`: the Lean model first (front end, exporter, the generic theorem of
 the desugaring, or the G extension with `gabbro_ziel` on the standard axioms), then `SYNTAX.md` and
@@ -38,13 +22,13 @@ its diagnostic sentence and a poison probe in the same commit.
    run-time dispatch, and it is spelled at every place that pays for it.
 6. **Contracts are never derived.** Every function an adapter or an instantiation produces carries contracts
    the writer wrote; the rule "never derive `ensures`" stands.
-7. **The vocabulary stays closed:** exactly **one** new word, `dyn` (248 → 249). Everything else reuses
+7. **The vocabulary stays closed:** exactly **one** new word, `dyn`. Everything else reuses
    existing words (`from`, `spec`, `impl`, `by`, `add`, `min`, `max`, `exists`, `const`, `module`, `use`,
    `effects`) or adds punctuation (`..` in parameter and field lists, `-name` in adapter lists, `?`, `::[`).
 
 Two facts of the current model shape the design:
 
-- **Records are not values** (former work item O15, `LG002`). Generic values are integers, floats, `bool`, sums,
+- **Records are not values** (`LG002`). Generic values are integers, floats, `bool`, sums,
   indices, reasons and `fnptr`; a structure travels as `ptr<…> T` or as an index.
 - **Function-pointer types carry no contract** (`N589`, O43). `dyn` does not depend on O43 (§6.2); O43 itself is
   planned in §6.3.
@@ -195,7 +179,7 @@ if exists k in slots of Jobs : Jobs[k].failed { … }
   so normal spec resolution can select the implementation. The ordinary checks retain
   overflow, effect, contract and cost obligations; no range or budget fact is assumed.
   Other range-fold contexts are refused. This is source sugar over existing forms and
-  does not change machine G, `Akzeptiert` or the meaning of `Spec.lean`.
+  does not change machine G, `Akzeptiert` or the meaning of the model in `core/`.
 
 ---
 
@@ -207,7 +191,7 @@ if exists k in slots of Jobs : Jobs[k].failed { … }
 item      += specdecl | impldecl ;
 specdecl   = [ "pub" ] "spec" ident "[" ident { "," ident } [ ";" effparams ] "]"
              "{" { specfn } "}" ;
-effparams  = "effects" ident { "," ident } ;                (* effect parameters, 2026-11-02 *)
+effparams  = "effects" ident { "," ident } ;                (* effect parameters *)
 specfn     = "fn" ident "(" [ params ] ")" [ "->" typeexpr ] [ "or" ident ]
              [ "requires" predlist ] [ "ensures" predlist ]
              "effects" "{" efflist "}" "costs" "<=" expr "ops" ";" ;
@@ -313,10 +297,10 @@ Jobs::push(t)?;
 1. The front end instantiates in this order: parametric modules → generic functions → spec calls → function
    literals become named functions. The result is an ordinary program; G and `Akzeptiert` run unchanged on it.
 2. Lean: the instantiation function in the elaborator, a generic theorem that its output is well-formed and
-   uses only existing forms, and a `_zeuge` on a non-degenerate fixture.
+   uses only existing forms, and a satisfiability lemma on a non-degenerate instance.
 3. Soundness does not depend on conformance: every instance is checked against the real contracts of its
    implementation. Conformance gives modularity, stable interfaces and early, precise refusals.
-4. Expansion instantiates identically in every frontend (a difference is a checker bug); Stage 0 and IR need nothing new.
+4. Expansion instantiates identically in every frontend (a difference is a checker bug).
 5. Measure check time per instance and code size. Model B (a generic body checked once inside G) only if the
    measurement asks for it.
 
@@ -381,8 +365,8 @@ a sum whose cases are known only at link time — open for the writer of a unit,
   over a sum. `Akzeptiert` gets the conformance Bool and the payload-size rule.
 - Linking: implementation indices are assigned by `GabbroZielVerbund`; a single unit is checked against the
   implementations it can see plus the spec contract for the rest (that is exactly what conformance buys).
-- `gabbro_ziel` re-proved on the standard axioms; the commit describes the change of meaning of `Spec.lean`
-  (machine G gains a type; no premise weakened).
+- `gabbro_ziel` re-proved on the standard axioms; the change of meaning of the model in `core/` is stated
+  explicitly (machine G gains a type; no premise weakened).
 
 **Lowering.** One read-only table of function addresses per (spec, implementation) in the image; the value is
 two words (implementation number, payload); a call is a load and an indirect call. The lowering theorem shows
@@ -413,10 +397,10 @@ explicit style). §15 of `SYNTAX.md` stands as it is. `async fn`/`.await` is sep
 
 | Step | Forms | Model | Lean part | Size |
 |---|---|---|---|---|
-| 1a | adapter `from`, `?` | desugaring | elaborator export + desugaring theorem + witness | small |
+| 1a | adapter `from`, `?` | desugaring | elaborator export + desugaring theorem + satisfiability lemma | small |
 | 1b | embedding, folds, `exists` expression | desugaring | as 1a | small |
 | 2a | `spec`/`impl`, effect parameters, conformance | desugaring + checker Bool | conformance in `Akzeptiert`-side front end | medium |
-| 2b | generics, `const` and function parameters, literals, `::[ ]` | instantiation (A) | instantiation function + theorem + witness | medium–large, **critical path** |
+| 2b | generics, `const` and function parameters, literals, `::[ ]` | instantiation (A) | instantiation function + theorem + satisfiability lemma | medium–large, **critical path** |
 | 2c | parametric modules, first library containers | instantiation | as 2b | medium |
 | 3a | `tagged … by S` | desugaring | as 1a | small (after 2a) |
 | 3b | `dyn S` | **G extension** | `Ty.dyn`, call rule, linking, `gabbro_ziel` | large |
@@ -437,15 +421,16 @@ semantics, the image or the exit status, and no existing refusal becomes a diagn
 ### 9.1 When a diagnostic fires (all three conditions)
 
 1. **A cost fact the tool chain already has**: the static op count of the checker (the same computation that
-   checks `costs`), a fact of the emitted IR (an indirect call, a check left inside a loop), or a missed
-   optimisation reported by LLVM (`-pass-remarks-missed`) mapped back to the source through debug locations.
+   checks `costs`), a fact of the emitted compiler intermediate form (an indirect call, a check left inside a
+   loop), or a missed optimisation reported by the compiler backend mapped back to the source through debug
+   locations.
 2. **A hot context**: inside a `traverse`, `retry`, `forever` pass or fold, or contributing at least 25 % of
    the enclosing function's computed costs (threshold configurable in the build file).
 3. **A cheaper form exists that the compiler may not pick itself** because it needs something only the writer
    can state: a new carrier with an invariant, a different float result, a declared layout, a lock hold
    time, an effect order, a contract. The diagnostic names that form.
 
-### 9.2 Catalogue (codes from the next free `W`, re-measured; today `W004`)
+### 9.2 Catalogue (codes from the next free `W`)
 
 | Code | Trigger | Why not automatic | Suggested form |
 |---|---|---|---|
@@ -463,7 +448,7 @@ semantics, the image or the exit status, and no existing refusal becomes a diagn
 | W015 | instantiation blow-up (instances or code size over the configured bound) | monomorphisation is the meaning of `[T]` | `dyn S` or fewer type parameters |
 | W016 | `grow` of an arena inside a loop | the commit point is the writer's | one `grow` before the loop |
 | W017 | non-tail recursion with a large `decreases` bound | stack depth is the writer's | a `traverse`/`retry` form |
-| W018 | an LLVM missed vectorisation whose remark names a source cause (early `leave`, non-unit stride, possible alias) | the cause is a source decision | the form the remark points to |
+| W018 | a missed vectorisation reported by the compiler backend whose remark names a source cause (early `leave`, non-unit stride, possible alias) | the cause is a source decision | the form the remark points to |
 
 ### 9.3 Output and control
 
@@ -479,16 +464,16 @@ warning[W004]: filtered traversal over `Orders` (count 65536)
   choice — a warning made stricter, never a refusal made weaker).
 - **No source syntax:** suppressions live in the project's build file (`BUILD-SYSTEM.md`), each with a code,
   an item path and a mandatory reason; a suppression that no longer matches is itself reported.
-- Deterministic and static: no run-time profile (a profile-fed mode over the assembly runner is a later option).
+- Deterministic and static: no run-time profile.
 
 ### 9.4 Obligations
 
-- Lean only (the `Akzeptiert` judgment for the static facts, Stage 0 for the IR facts);
+- Lean only (the `Akzeptiert` judgment for the static facts, the compiler backend for backend facts);
   no Lean model change beyond this plan, off the trust path. The cost numbers come from the checker's `costs` computation, and
   a test holds them equal to it.
 - Every code: its diagnostic sentence, a positive example that fires and a negative example that must stay
   silent; generic analyses only (nothing for particular programs).
-- Order: W004–W008, W011–W014, W016–W018 need none of the new forms and can start right after the C packages;
+- Order: W004–W008, W011–W014, W016–W018 need none of the new forms and can be built first;
   W009, W010 and W015 follow phases 2 and 3.
 
 ## 10. Open questions
