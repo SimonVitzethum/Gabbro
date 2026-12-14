@@ -168,7 +168,7 @@ theorem occursTemporal : Temporal occursX := by
     | share _ _ _ => cases huses
   · intro i c key dest hev
     obtain ⟨rfl, rfl, rfl, rfl⟩ := uniqWrap i c key dest hev
-    exact ⟨occursH0, holdsH0wrap, rfl, liveH0at15⟩
+    exact ⟨occursH0, holdsH0wrap, rfl, rfl, liveH0at15⟩
   · intro i c key nl v purpose algo dur nf hev
     obtain ⟨rfl, rfl, rfl, hnonce, rfl, rfl, rfl, rfl⟩ := uniqCrypto i c key (some (nl, v)) purpose algo dur nf hev
     cases hnonce
