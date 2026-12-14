@@ -89,7 +89,7 @@ theorem sessPair_dual {M : CodeModel} :
       some (0, true, [(0, false, 0, 0), (0, true, 0, 0)]) := pSessB_decl
   refine ⟨fun l hl => ?_, fun k x y hx hy _ => ?_, fun l hl ts hts t ht t' ht' _ _ _ => ?_,
     fun k₁ k₂ x y hx hy hp _ _ => ?_, fun l hl => ?_⟩
-  · rw [List.mem_singleton] at hl
+  · simp only [sessWiring, List.mem_singleton] at hl
     subst hl
     refine ⟨?_, ?_, ?_, ?_, ?_, [(0, false, 0, 0), (0, true, 0, 0)], ?_, ?_⟩
     · show (0 : Nat) < 2
@@ -110,7 +110,7 @@ theorem sessPair_dual {M : CodeModel} :
     · omega
     · omega
     · rfl
-  · rw [List.mem_singleton] at hl
+  · simp only [sessWiring, List.mem_singleton] at hl
     subst hl
     have hts' : ts = [(0, false, 0, 0), (0, true, 0, 0)] := by
       change (Decl.ofText p_sessA).session 0 = some (0, false, ts) at hts
@@ -127,7 +127,7 @@ theorem sessPair_dual {M : CodeModel} :
     · exact absurd hp (show ¬ (1 : Nat) = 0 by omega)
     · exact absurd hp (show ¬ (0 : Nat) = 1 by omega)
     · exact ⟨rfl, rfl⟩
-  · rw [List.mem_singleton] at hl
+  · simp only [sessWiring, List.mem_singleton] at hl
     subst hl
     refine ⟨?_, ?_⟩
     · show Flows 0 ((M.decl p_sessB).qlabel 0)
