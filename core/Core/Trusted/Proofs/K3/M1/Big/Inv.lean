@@ -85,7 +85,7 @@ structure PBigInv (u : CSys) : Prop where
       ((u.ctl 0).cap 1).loc ≠ ((u.ctl 0).cap 4).loc))
   content : ((u.ctl 0).pc = 86 → u.ref.word ((u.ctl 0).cap 1).loc = 7 ∧
       u.ref.word ((u.ctl 0).cap 4).loc = 7) ∧
-    ((u.ctl 0).pc = 11 → u.ref.word ((u.ctl 0).cap 2).loc = 0)
+    (((u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11) → u.ref.word ((u.ctl 0).cap 2).loc = 0)
   marked : 103 ≤ (u.ctl 0).pc → 0 ∈ u.ref.marked
   askedCount : (u.ctl 0).pc ≤ 108 → u.ref.askedBy.count (0, 0) = 0
   noncesWeak : ∀ x ∈ u.ref.noncesSeen, ∃ cell, u.ref.cells x.1.1 = some cell ∧

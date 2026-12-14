@@ -60,7 +60,7 @@ def PBigPhase (u : CSys) : Prop :=
       ((u.ctl 0).cap 1).loc ≠ ((u.ctl 0).cap 4).loc)) ∧
   (((u.ctl 0).pc = 86 → u.ref.word ((u.ctl 0).cap 1).loc = 7 ∧
       u.ref.word ((u.ctl 0).cap 4).loc = 7) ∧
-    ((u.ctl 0).pc = 11 → u.ref.word ((u.ctl 0).cap 2).loc = 0)) ∧
+    (((u.ctl 0).pc = 10 ∨ (u.ctl 0).pc = 11) → u.ref.word ((u.ctl 0).cap 2).loc = 0)) ∧
   (103 ≤ (u.ctl 0).pc → 0 ∈ u.ref.marked) ∧
   ((u.ctl 0).pc ≤ 108 → u.ref.askedBy.count (0, 0) = 0) ∧
   (87 ≤ (u.ctl 0).pc ∧ (u.ctl 0).pc ≤ 89 → (u.ctl 0).rel 6 = true) ∧
@@ -371,6 +371,18 @@ theorem mod_two_pow64_of_lt512 {n : Nat} (h : n < 512) : n % 2 ^ 64 = n := by
       exact Nat.pow_le_pow_right (by omega) (by omega)
     exact Nat.lt_of_lt_of_le h1 h2
   exact Nat.mod_eq_of_lt (h.trans h512)
+
+
+/-- The numeral `512` modulo `2 ^ 64`. -/
+theorem mod_two_pow64_512 : (512 : Nat) % 2 ^ 64 = 512 := by
+  apply Nat.mod_eq_of_lt
+  have h1 : (512 : Nat) < 1024 := by
+    show (512 : Nat) < 512 + 512
+    exact Nat.lt_add_of_pos_right (Nat.succ_pos 511)
+  have h2 : (1024 : Nat) ≤ 2 ^ 64 := by
+    show (2 : Nat) ^ 10 ≤ 2 ^ 64
+    exact Nat.pow_le_pow_right (by omega) (by omega)
+  exact Nat.lt_of_lt_of_le h1 h2
 
 
 end Gabbro.Core.Goal.M1
