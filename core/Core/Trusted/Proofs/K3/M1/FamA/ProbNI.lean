@@ -117,8 +117,6 @@ theorem f1_transient_det {code : Code} {decl : Decl} {K Ls : Nat}
           exact (hnotclock _ (Option.some.inj (hinstr.symm.trans hinstr2))).elim
       | squash hnotfits =>
           exact (hnotfits ⟨_, hinstr, htrans, hpass⟩).elim
-      | current a hinstr2 _ _ _ =>
-          obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr2 <;> cases hc
   | clock hinstr _ _ _ _ =>
       obtain (⟨-, hc⟩ | ⟨-, hc⟩) := hF.cases _ _ hinstr <;> cases hc
   | stale idx hinstr _ _ _ _ =>
