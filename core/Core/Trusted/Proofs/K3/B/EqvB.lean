@@ -95,4 +95,101 @@ theorem hb_agree {x x' : Execution} (heqv : ExecEqv x x')
           exact Hb.trans (ih1 ha hc1) (ih2 hc1 hb)
     exact key' h (by rw [← hsize]; exact ha) (by rw [← hsize]; exact hb)
 
+/-- A crash lies between two indices below the size in one execution exactly when it does in
+    an observationally equivalent one. -/
+theorem crashBetween_agree {x x' : Execution} (heqv : ExecEqv x x')
+    (hpo : ∀ a b, x.po a b → a < b) (hpo' : ∀ a b, x'.po a b → a < b)
+    (hhand : ∀ a b, x.handoff a b → a < b) (hhand' : ∀ a b, x'.handoff a b → a < b)
+    {a b : Nat} (ha : a < x.size) (hb : b < x.size) :
+    x.CrashBetween a b ↔ x'.CrashBetween a b := by
+  obtain ⟨hsize, hev, -, -, -, -⟩ := heqv
+  constructor
+  · rintro ⟨k, hk, h1, h2⟩
+    have hk1 : k < x.size := by
+      have hkk := hb_lt_of_bounds hpo hhand h2
+      omega
+    exact ⟨k, by rw [← hev k]; exact hk,
+      (hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1, heqv.2.2.2.2.2⟩
+        hpo hpo' hhand hhand' ha hk1).mp h1,
+      (hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1, heqv.2.2.2.2.2⟩
+        hpo hpo' hhand hhand' hk1 hb).mp h2⟩
+  · rintro ⟨k, hk, h1, h2⟩
+    have hb' : b < x'.size := by rw [← hsize]; exact hb
+    have hk1 : k < x'.size := by
+      have hkk := hb_lt_of_bounds hpo' hhand' h2
+      omega
+    exact ⟨k, by rw [hev k]; exact hk,
+      (hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1, heqv.2.2.2.2.2⟩
+        hpo hpo' hhand hhand' ha hk1).mpr h1,
+      (hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1, heqv.2.2.2.2.2⟩
+        hpo hpo' hhand hhand' hk1 hb).mpr h2⟩
+
+/-- Transfer of the domain at an index along observational equivalence. -/
+theorem domainAt_of_eqv {x x' : Execution} (heqv : ExecEqv x x')
+    (hpo : ∀ a b, x.po a b → a < b) (hpo' : ∀ a b, x'.po a b → a < b)
+    (hhand : ∀ a b, x.handoff a b → a < b) (hhand' : ∀ a b, x'.handoff a b → a < b)
+    {c i d : Nat} (hi : i < x.size) : x.DomainAt c i d → x'.DomainAt c i d := by
+  obtain ⟨hsize, hev, hdom0, -, hpoeq, -⟩ := heqv
+  have hi' : i < x'.size := by rw [← hsize]; exact hi
+  intro h
+  rcases h with ⟨s, hs1, hs2, hs3, hs4⟩ | ⟨hsw, hstart⟩
+  · have hslt : s < x.size := by
+      have hsi := hpo s i hs1
+      omega
+    refine Or.inl ⟨s, (hpoeq s i hslt hi).mp hs1, by rw [← hev s]; exact hs2, ?_, ?_⟩
+    · intro hcb
+      exact hs3 ((crashBetween_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1,
+        heqv.2.2.2.2.1, heqv.2.2.2.2.2⟩ hpo hpo' hhand hhand' hslt hi).mpr hcb)
+    · intro t d' ht1 ht2 ht3
+      have hti : t < i := hpo' t i ht2
+      have htlt : t < x.size := by omega
+      exact hs4 t d' ((hpoeq s t hslt htlt).mpr ht1) ((hpoeq t i htlt hi).mpr ht2)
+        (by rw [hev t]; exact ht3)
+  · refine Or.inr ⟨?_, ?_⟩
+    · intro s d' hs
+      have hsx : x.event s = some (.switchDomain c d') := (hev s).symm.trans hs
+      have hcb := hsw s d' hsx
+      obtain ⟨k, -, h1, h2⟩ := hcb
+      have hsk : s < x.size := by
+        have ha1 := hb_lt_of_bounds hpo hhand h1
+        have ha2 := hb_lt_of_bounds hpo hhand h2
+        omega
+      exact (crashBetween_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1,
+        heqv.2.2.2.2.2⟩ hpo hpo' hhand hhand' hsk hi).mp hcb
+    · rcases hstart with ⟨s, c0, hsEv, hsHb, hsMax⟩ | ⟨hspawn, hdom⟩
+      · have hslt : s < x.size := by
+          have hsi := hb_lt_of_bounds hpo hhand hsHb
+          omega
+        refine Or.inl ⟨s, c0, by rw [← hev s]; exact hsEv, ?_, ?_⟩
+        · exact (hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1,
+            heqv.2.2.2.2.2⟩ hpo hpo' hhand hhand' hslt hi).mp hsHb
+        · intro t c1 d' ht1 ht2 ht3
+          have htlt : t < x.size := by
+            have hti := hb_lt_of_bounds hpo' hhand' ht2
+            omega
+          exact hsMax t c1 d' (by rw [hev t]; exact ht1)
+            ((hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1,
+              heqv.2.2.2.2.2⟩ hpo hpo' hhand hhand' hslt htlt).mpr ht2)
+            (fun hcon => ht3 ((hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1,
+              heqv.2.2.2.2.1, heqv.2.2.2.2.2⟩ hpo hpo' hhand hhand'
+              (by have hti := hb_lt_of_bounds hpo hhand hcon; omega) hi).mp hcon))
+      · refine Or.inr ⟨?_, ?_⟩
+        · intro s c0 d' hsEv hsHb
+          have hslt : s < x.size := by
+            have hsi := hb_lt_of_bounds hpo' hhand' hsHb
+            omega
+          exact hspawn s c0 d' ((hev s).symm.trans hsEv)
+            ((hb_agree ⟨hsize, hev, heqv.2.2.1, heqv.2.2.2.1, heqv.2.2.2.2.1,
+              heqv.2.2.2.2.2⟩ hpo hpo' hhand hhand' hslt hi).mpr hsHb)
+        · rw [← hdom0]
+          exact hdom
+
+/-- The domain at an index below the size agrees under observational equivalence. -/
+theorem domainAt_agree {x x' : Execution} (heqv : ExecEqv x x')
+    (hpo : ∀ a b, x.po a b → a < b) (hpo' : ∀ a b, x'.po a b → a < b)
+    (hhand : ∀ a b, x.handoff a b → a < b) (hhand' : ∀ a b, x'.handoff a b → a < b)
+    {c i d : Nat} (hi : i < x.size) : x.DomainAt c i d ↔ x'.DomainAt c i d :=
+  ⟨domainAt_of_eqv heqv hpo hpo' hhand hhand' hi,
+    domainAt_of_eqv heqv.symm hpo' hpo hhand' hhand (by rw [← heqv.1]; exact hi)⟩
+
 end Gabbro.Core.Goal
