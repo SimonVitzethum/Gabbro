@@ -330,8 +330,10 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
       f1EvsPat (if (u.ctl 0).pc = K then 0 else 2)
         (AB.readRun σ0 [] (emitted CEv.emit (tr.map Prod.fst))) := by
   intro u tr hu htr
-  induction htr generalizing u with
+  revert hu
+  induction htr with
   | nil s =>
+    intro hu
     refine ⟨?_, ?_, ?_⟩
     · intro st hst
       simp only [emitted, List.map_nil, List.flatMap_nil, List.not_mem_nil] at hst
@@ -340,6 +342,7 @@ theorem f1_evs_forms_pat {code : Code} {decl : Decl} {K Ls : Nat}
     · exact True.intro
   | cons hs htr ih =>
     rename_i s0 w0 e0 tr0
+    intro hu
     obtain ⟨hinvw, hevform, hemit⟩ :=
       cstep_f1_class hF.cases hF.entry hF.outside hc hu hs
     obtain ⟨ihallow, ihforms, ihpat⟩ := ih hinvw
