@@ -31,7 +31,7 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
     intro hpair p hp n
     obtain ⟨hinv, hphase⟩ := hp
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := hinv
-    rcases howed with ⟨-, hpc⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ |
+    rcases howed with ⟨hown0, hpc⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ |
       ⟨qd, h0, -, -, -⟩
     · obtain (⟨hpc0, rins⟩ | ⟨hpc1, rins⟩) := hInstr t.pc ins hins
       · rw [rins] at hs
@@ -42,13 +42,14 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
         cases hs with
         | jump k =>
           have hp2 : f1Phase head t = 2 := by
-            simp only [f1Phase]
+            simp only [f1Phase, hown0]
             rw [if_neg (by omega : ¬ t.pc = head)]
-          subst hp2
+          have hpEq : p = 2 := hphase.symm.trans hp2
+          subst hpEq
           refine ih (List.Pairwise.of_cons hpair) 2 ⟨⟨hreg, hlab, hrel, hcap, hcapLab, hmsg,
             hmsgLab, hctl', Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))⟩, ?_⟩ n
           simp only [f1Phase]
-          rw [if_pos rfl]
+          rfl
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
@@ -61,7 +62,7 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
     intro hpair p hp n
     obtain ⟨hinv, hphase⟩ := hp
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := hinv
-    rcases howed with ⟨-, hpc⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ |
+    rcases howed with ⟨hown0, hpc⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ |
       ⟨qd, h0, -, -, -⟩
     · obtain (⟨hpc0, rins⟩ | ⟨hpc1, rins⟩) := hInstr t.pc ins hins
       · subst rins
@@ -74,14 +75,14 @@ theorem patternFrom_thread {x : Execution} {C : Code} {hw : Hw} {head lbl ch : N
           simp only [TCtl.ctlLab, hctl', List.foldl_nil]
         have hpc1 : (t.atJoin C.joinAt).pc + 1 = head + 1 := by
           show t.pc + 1 = head + 1
-          rw [hpc]
+          rw [hpc0]
         cases hem with
         | send q0 p0 lb ch0 rel auth ai hA =>
           have hai : ai = none := hA
           have hp0 : f1Phase head t = 0 := by
-            simp only [f1Phase, hpc0]
-            rw [if_pos rfl]
-          subst hp0
+            simp only [f1Phase, hown0, hpc0]
+          have hpEq : p = 0 := hphase.symm.trans hp0
+          subst hpEq
           have hcnt : crashCountBefore evs i = 0 := by
             have hlt : ∀ q ∈ evs, i < q.1 := by
               intro q hq
