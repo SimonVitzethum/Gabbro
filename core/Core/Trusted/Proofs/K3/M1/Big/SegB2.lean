@@ -337,6 +337,27 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   simp only [Option.some.injEq] at hinstr
   subst hinstr
   cases hexec with
+  | allocFail k sizeR label kind purpose layout exec hfail =>
+    exfalso
+    have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 ⟨by omega, by omega⟩
+    obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
+    obtain ⟨baseB, halignB, hdisjB, hfreeB, hfitB, hdurB⟩ :=
+      allocBasis_exists (pw := h.pageWords) hSuppN
+        (fun b cell hb hst => hSuppLive b cell hb hst)
+        (fun p hp => by have h512 := hSuppSz p hp; omega)
+        (by
+          have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 22 * 512 :=
+            Nat.mul_le_mul (by omega) (le_refl 512)
+          have hle2 : (22 : Nat) * 512 ≤ 32 * 512 :=
+            Nat.mul_le_mul (by omega) (le_refl 512)
+          have hle3 : (32 : Nat) * 512 ≤ 2 ^ 64 := by
+            rw [show (32 : Nat) * 512 = 2 ^ 14 from rfl]
+            exact Nat.pow_le_pow_right (by omega) (by omega)
+          exact le_trans hle1 (le_trans hle2 hle3)) hu.durRegion
+    rcases hfail with h0 | hnone
+    · exact absurd h0 (by omega)
+    · rw [← hsize] at hdisjB hfitB hdurB
+      exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
   | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := hu.reg0.2.1 ⟨by omega, by omega⟩
     have hcells9 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 2) 0 d (fun _ => some (0, 1)) false))).cells b = upd u.ref.cells base (some { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0, owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := 0, kind := kindOf 2, purpose := 0, state := .live, layout := fun _ => some (0, 1), exec := false }) b := fun b => rfl
@@ -345,7 +366,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     obtain ⟨husablek, hwritek, cellk, hcellk, hkindk, hpurpk, hsizek⟩ := hcapkey
     obtain ⟨hheldk, cellk2, hcellk2, hlivek, hgenk⟩ := husablek
     have hcellkk : cellk2 = cellk := Option.some.inj (hcellk2.symm.trans hcellk)
-    rw [hcellkk] at hcellk2 hkindk hpurpk hsizek hlivek hgenk
+    rw [hcellkk] at hcellk2 hlivek hgenk
     have hhlivekne : base ≠ ((u.ctl 0).cap 1).loc := by
       intro heq
       have hprem := hdisj ((u.ctl 0).cap 1).loc cellk hcellk (fun hs => by rw [hlivek] at hs; cases hs)
@@ -363,7 +384,7 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     have hpcnew : (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))).pc = (u.ctl 0).pc + 1 := rfl
     have hkeep : u.ref.keeps 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 2) 0 (fun _ => some (0, 1)) false = false := by
       simp only [State.keeps, hu.durRegion]
-    have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 2) 0 d (fun _ => some (0, 1)) false)) (.tick 0 d rd), upd u.ctl 0 ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))), upd u.uarch 0 w,
+    have hphase : PBigPhase ⟨Step.apply (Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 2) 0 d (fun _ => some (0, 1)) false)) (.tick 0 d rd), upd u.ctl 0 (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel ((((u.ctl 0).atJoin (elaborateText p_big))).lab 0) ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)))), upd u.uarch 0 w,
       u.timeline ++ [(0, u.ref.dom 0, d)]⟩ := by
       unfold PBigPhase
       repeat' apply And.intro
