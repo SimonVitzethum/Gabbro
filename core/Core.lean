@@ -370,5 +370,7 @@ public import Core.Trusted.Proofs.K3.S.GoalSAssembly
 public import Core.Trusted.Proofs.K3.SR.StepsS
 public import Core.Trusted.Proofs.K3.SR.SegS
 public import Core.Trusted.Proofs.K3.SR.RefinesS
+public import Core.Trusted.Proofs.K3.Goal.LegsGoal
+public import Core.Trusted.Proofs.K3.Goal.Assembly
 
 #check_core
