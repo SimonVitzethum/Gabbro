@@ -167,7 +167,7 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
         · exact List.mem_cons_self
         · exact hcell17
         · exact congrArg Cell.state hcell17eq
-        · exact congrArg Cell.gen hcell17eq
+        · exact (congrArg Cell.gen hcell17eq).symm
         · exact hcell17
         · exact congrArg Cell.kind hcell17eq
         · exact congrArg Cell.purpose hcell17eq
@@ -197,7 +197,7 @@ theorem act_allocFree17 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : 
           (pnew := fun x => x = (base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1)) ∧
             18 = 97)
           (fun b => hcells17 b) hu.keysOnceWeak hu.keysOnceStrict
-          (fun x _ hPx => by rw [hpc] at hPx; exact absurd hPx (by decide))
+          (fun x _ hPx => by rw [hpc] at hPx; exact absurd hPx.2 (by decide))
           (fun cell0 hc0 => by rw [hc0]; rfl) hx hcell
       · exact ⟨fun _ => hu.ticketLocks.1 (by omega), fun _ => hu.ticketLocks.2.1 (by omega),
           fun h => absurd h (by omega), fun h => absurd h (by omega),
