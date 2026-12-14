@@ -149,14 +149,15 @@ def SEv.visibleB (img : SImage) : SEv → Bool
 def openUnitS (img : SImage) (os : Os) (hw : SHw) (s : SState) (k : Nat) : Prop :=
   ∃ rip v, SStep img.code os hw s (.exec k rip) v ∧ SEv.visibleB img (.exec k rip) = false
 open Classical in
-/-- The drain of `k`'s buffered store, and a sample of the last quotient or remainder, while a unit
-    is open stand inside that unit (shown, not counted). -/
+/-- While a unit of `k` is open, its drain and a quot/rem/key/env/zero sample stand inside it (shown, not counted). -/
 noncomputable def midSCan (img : SImage) (os : Os) (hw : SHw) (s : SState)
     (l : Option (SEv × List (Nat × Nat × Nat))) (k : Nat) : Bool :=
   match l with
   | some (.drain k' _, _) => decide (k' = k ∧ openUnitS img os hw s k)
   | some (.sampled Src.quot _, _) => decide (openUnitS img os hw s k)
   | some (.sampled Src.rem _, _) | some (.evict _, _) => decide (openUnitS img os hw s k)
+  | some (.sampled (.key ..) _, _) | some (.sampled (.env _) _, _) | some (.sampled Src.zero _, _) =>
+      decide (openUnitS img os hw s k)
   | _ => false
 /-- The implementation machine S for the ideal run. -/
 noncomputable def implS (img : SImage) (os : Os) (hw : SHw) : IdealRun.Impl where
