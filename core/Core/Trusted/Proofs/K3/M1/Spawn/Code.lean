@@ -298,7 +298,8 @@ theorem pSpawnJoin_instr_cases : ∀ pc i, (elaborateText p_spawnjoin).instr pc 
                     · subst h10
                       simp only [h1, h2, h3, h4, h5, h6, h7, h8, h9, ↓reduceIte,
                         Option.some.injEq] at hi
-                      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨rfl, hi.symm⟩)))))))))
+                      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+                        (Or.inr ⟨rfl, hi.symm⟩))))))))
                     · simp only [h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ↓reduceIte] at hi
                       cases hi
 

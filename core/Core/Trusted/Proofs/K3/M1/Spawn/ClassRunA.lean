@@ -78,7 +78,8 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
           rw [hregA0]; simp only [hpc, show ¬ ((2 : Nat) = 1) by omega, ↓reduceIte]
-        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false := (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
+        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
+          (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
         have hstar1 : u.ref.started 1 = false := hcorr1 (Or.inr (Or.inl hpc))
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
           ?_, ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
@@ -167,7 +168,8 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
           rw [hregA0]; simp only [hpc, show ¬ ((4 : Nat) = 1) by omega, ↓reduceIte]
-        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false := (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
+        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
+          (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
           ?_, ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
           ?_, ?_⟩
@@ -257,7 +259,8 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
           rw [hregA0]; simp only [hpc, show ¬ ((6 : Nat) = 1) by omega, ↓reduceIte]
-        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false := (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
+        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
+          (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
           ?_, ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
           ?_, ?_⟩
@@ -336,7 +339,8 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
         have hpcne : (u.ctl 0).pc ≠ 1 := by rw [hpc]; omega
         have hregA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0 = 1 := by
           rw [hregA0]; simp only [hpc, show ¬ ((9 : Nat) = 1) by omega, ↓reduceIte]
-        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false := (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
+        have hrelA : ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).rel 0 = false :=
+          (haj0.2.2.2.1 0).trans (hctlInv 0 0).2.2.1
         refine ⟨⟨sjRefInv_tick href _ _ false, ?_, ?_, ?_,
           ?_, ?_, ?_, sjRegs_next ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩ hpcne⟩,
           ?_, ?_⟩

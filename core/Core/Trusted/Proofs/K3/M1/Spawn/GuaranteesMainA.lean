@@ -345,7 +345,8 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ <;> exact True.intro)
     · refine ⟨fun i j hrace => ?_, fun i f c cap e hi hcap _ _ _ _ =>
-        (sj_allSteps_transfer (P := fun s r => ∀ c' cap, r = .endCtx c' → cap ∈ s.held c' → False) hf hc hPrace sjInv_init hr' i (.endCtx c) hi c cap rfl
+        (sj_allSteps_transfer (P := fun s r => ∀ c' cap, r = .endCtx c' → cap ∈ s.held c' → False)
+          hf hc hPrace sjInv_init hr' i (.endCtx c) hi c cap rfl
           (by rwa [hstart] at hcap)).elim,
         fun i c d' z cz e hi _ _ =>
           absurd rfl (sj_allowed_ne_switchDomain (hallowed _ (List.mem_of_getElem? hi))),
@@ -396,8 +397,11 @@ theorem k3m1_spawnjoin_aGuarantees {M : CodeModel} (hE : M.elaborate = elaborate
           ⟨c, m, rfl, -, -, -⟩ | rfl | ⟨l, rfl⟩ | ⟨c, pc, n, cell, w, sc, ds, rfl, -⟩ |
           ⟨cell, w, rfl⟩ <;> refine ⟨?_, ?_, ?_⟩ <;>
           first
-            | (intro d lim hlim; change (Decl.ofText p_spawnjoin).memLimit d = some lim at hlim; rw [hmem d] at hlim; cases hlim)
-            | (intro l lim c rank hlim _; change (Decl.ofText p_spawnjoin).holdLimit l = some lim at hlim; rw [hhold l] at hlim; cases hlim)
+            | (intro d lim hlim; change (Decl.ofText p_spawnjoin).memLimit d = some lim at hlim;
+              rw [hmem d] at hlim; cases hlim)
+            | (intro l lim c rank hlim _;
+              change (Decl.ofText p_spawnjoin).holdLimit l = some lim at hlim;
+              rw [hhold l] at hlim; cases hlim)
             | (intro c d hsw; cases hsw))
     · exact sj_allSteps_allowed hallowed (by
         intro s r hr
