@@ -44,7 +44,8 @@ theorem inv_cryptoStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {d cell w
     rw [hcapEq 1] at hmem
     have hns := hu.noncesStrict _ hmem cellk hcellk
     rcases hns with hlt | hne | ⟨-, hpc⟩
-    · omega
+    · change ((u.ctl 0).cap 1).gen < cellk.gen at hlt
+      omega
     · exact hne hlivek
     · omega
   have hkeyonce : ((l0.cap 1).loc, (l0.cap 1).gen) ∉ u.ref.keysOnce := by
@@ -52,7 +53,8 @@ theorem inv_cryptoStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {d cell w
     rw [hcapEq 1] at hmem
     have hns := hu.keysOnceStrict _ hmem cellk hcellk
     rcases hns with hlt | hne | ⟨-, hpc⟩
-    · omega
+    · change ((u.ctl 0).cap 1).gen < cellk.gen at hlt
+      omega
     · exact hne hlivek
     · omega
   refine ⟨⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
@@ -166,6 +168,7 @@ theorem inv_freeStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k d0 d cel
     · rw [hx1] at hc0
       refine ⟨{ c0 with state := .freed }, ?_, hgen⟩
       rw [hcells, hx1, updAtSelf, hc0]
+      rfl
     · refine ⟨c0, ?_, hgen⟩
       rw [hcells, updAtOther _ _ hx1]
       exact hc0
@@ -178,6 +181,7 @@ theorem inv_freeStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k d0 d cel
     · rw [hx1] at hc0
       refine ⟨{ c0 with state := .freed }, ?_, hgen⟩
       rw [hcells, hx1, updAtSelf, hc0]
+      rfl
     · refine ⟨c0, ?_, hgen⟩
       rw [hcells, updAtOther _ _ hx1]
       exact hc0
@@ -190,6 +194,7 @@ theorem inv_freeStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k d0 d cel
     · rw [hx1] at hc0
       refine ⟨{ c0 with state := .freed }, ?_, hgen⟩
       rw [hcells, hx1, updAtSelf, hc0]
+      rfl
     · refine ⟨c0, ?_, hgen⟩
       rw [hcells, updAtOther _ _ hx1]
       exact hc0
