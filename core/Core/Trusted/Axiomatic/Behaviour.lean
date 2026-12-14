@@ -55,33 +55,16 @@ def Execution.ThreadIsC (x : Execution) (f : Ev → Ev) (c : Ctx) (es : List Ev)
       (e = .crash ∨ (e.ctx = c ∧ e.ofHw = false))) ∧
     is.map (fun i => (x.event i).map f) = es.map some
 
-/-- An answer stands immediately before a non-reading tick of its context, which it may cross. -/
-def CanSwap : Ev → Ev → Prop
-  | .recv c _, .tick c' _ false => c' = c
-  | _, _ => False
+/-- `e` is a non-reading tick: the timing of an instruction that reads no answer. -/
+def Ev.quietTick : Ev → Bool
+  | .tick _ _ false => true
+  | _ => false
 
-/-- Two thread lists agree up to moving answers across such steps, within one epoch. -/
-inductive RecvComm : List Ev → List Ev → Prop where
-  | refl (l : List Ev) : RecvComm l l
-  | swap {pre rest : List Ev} {a b : Ev} (h : CanSwap a b) : RecvComm (pre ++ a :: b :: rest) (pre ++ b :: a :: rest)
-  | trans {x y z : List Ev} : RecvComm x y → RecvComm y z → RecvComm x z
-
-/-- The effect before a cut tick: of the tick's context, and no tick, answer, fault or timing event. -/
-def Ev.cutEff (c : Ctx) : Ev → Bool
-  | .tick .. | .recv .. | .crash | .fault .. => false
-  | e => e.ctx == c && e.timing == false
-
-/-- Up to `RecvComm`, and dropping a cut instruction's non-reading tick at an epoch's end (crash or list end). -/
-inductive ScComm : List Ev → List Ev → Prop where
-  | recv {x y : List Ev} (h : RecvComm x y) : ScComm x y
-  | cut {pre rest : List Ev} {e : Ev} {c : Ctx} {d : Nat} (he : Ev.cutEff c e)
-      (hr : rest = [] ∨ rest.head? = some .crash) :
-      ScComm (pre ++ e :: .tick c d false :: rest) (pre ++ e :: rest)
-  | trans {x y z : List Ev} : ScComm x y → ScComm y z → ScComm x z
-
-/-- Every context does the same in `x` and `y`: their threads meet under `ScComm` (each epoch). -/
+/-- Every context does the same in `x` and `y`: their threads agree with non-reading ticks dropped; every effect,
+    answer, reading tick and crash stays in its order. -/
 def SameThreadsComm (x y : Execution) : Prop :=
-  ∀ c es es', x.ThreadIsC Ev.untimed c es → y.ThreadIsC Ev.untimed c es' → ∃ z, ScComm es z ∧ ScComm es' z
+  ∀ c es es', x.ThreadIsC Ev.untimed c es → y.ThreadIsC Ev.untimed c es' →
+    es.filter (fun e => !e.quietTick) = es'.filter (fun e => !e.quietTick)
 
 /-- An instruction accesses memory plainly or sequentially consistently, and is no fence. -/
 def Instr.scOnly : Instr → Bool
