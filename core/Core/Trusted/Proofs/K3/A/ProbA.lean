@@ -208,7 +208,7 @@ theorem transient_det_p0 {hw : Hw} {s : State} {c : Ctx} {tl done : List (Ctx ×
       | allocS base2 hinstr2 _ =>
           exact (hnotfits (Or.inr ⟨_, _, _, _, _, _, _, _, hinstr2⟩)).elim
       | current a2 hinstr2 hcond2 _ =>
-          exact (hnotfits ⟨⟨_, _, _, _, _, hinstr2⟩, hcond2⟩).elim
+          exact (hnotfits ⟨⟨_, _, _, _, _, _, hinstr2⟩, hcond2⟩).elim
   | current a hinstr _ _ _ =>
       obtain (⟨-, hi⟩ | ⟨-, hi⟩) := p0_code_instr_cases _ _ hinstr <;> cases hi
 
@@ -223,7 +223,7 @@ theorem pickOf_ne_none_of_cstep_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuF
     ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩) <;>
     intro hcontra <;>
     simp only [pickOf] at hcontra <;>
-    try split at hcontra <;>
+    (try split at hcontra) <;>
     cases hcontra
 
 end Gabbro.Core.Goal
