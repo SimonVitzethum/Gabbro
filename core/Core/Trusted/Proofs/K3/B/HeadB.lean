@@ -43,7 +43,6 @@ theorem thread_head_form {hw : Hw} (hc : hw.cpuFaults = false) {z : Execution}
   obtain ⟨rest, heh⟩ := pairwise_head_eq hpair hmem hmin
   subst heh
   cases hth with
-  | @done t =>
   | @silent t t' ins evs dm w hown hins hs hdm htail =>
       obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) := p0_code_instr_cases t.pc ins hins
       · rw [rins] at hs
