@@ -33,7 +33,6 @@ theorem bind_threadSurvEv_isSome {x : Execution} {c i : Nat} :
       simp only [he, Option.bind_none, Option.isSome_none] at h
       cases h
     · rintro ⟨e, he', -⟩
-      rw [he] at he'
       cases he'
   | some e =>
     constructor
@@ -45,7 +44,7 @@ theorem bind_threadSurvEv_isSome {x : Execution} {c i : Nat} :
         simp only [he, Option.bind_some, hnone, Option.isSome_none] at h
         cases h
     · rintro ⟨e', he', hctx, hofw, htim⟩
-      have hee : e' = e := Option.some.inj (he'.symm.trans he)
+      have hee : e' = e := (Option.some.inj he').symm
       subst hee
       simp only [threadSurvEv, hctx, hofw, htim, eq_self_iff_true, true_and, and_true,
         ↓reduceIte, Option.bind_some, Option.isSome_some]
@@ -104,10 +103,10 @@ theorem threadIs_iff_survList {x : Execution} (hx : x.WellFormed) {c : Ctx} {es 
         rfl
       rw [h2, hmap']
       simp only [List.map_map, Function.comp_def, Option.getD_some, List.map_id']
-    rw [hsurvEq, ← hidxEq, hval]
+    rw [hsurvEq, ← hidxEq, ← hval]
     apply List.map_congr_left
     intro i hi
-    exact (hgetD i ((hidxEq ▸ hi))).symm
+    exact (hgetD i (by rw [← hidxEq]; exact hi)).symm
   · intro hes
     subst hes
     refine ⟨(List.range x.size).filter (fun i => ((x.event i).bind (threadSurvEv c)).isSome),
@@ -127,6 +126,7 @@ theorem threadIs_iff_survList {x : Execution} (hx : x.WellFormed) {c : Ctx} {es 
       intro i hi
       have hbind : ((x.event i).bind (threadSurvEv c)).getD .crash =
           ((x.event i).map Ev.untimed).getD .crash := hgetD i hi
+      simp only [Function.comp_def]
       rw [hbind]
       obtain ⟨e, he, -, -, -⟩ := (mem_survIdx hx).mp hi
       rw [he]
@@ -148,16 +148,16 @@ theorem survListX_eq_filterMap {x : Execution} (hx : x.WellFormed) {evs : List (
   have hsortedIdx : ((List.range x.size).filter
       (fun i => ((x.event i).bind (threadSurvEv 0)).isSome)).SortedLT :=
     ((List.sortedLT_range x.size).pairwise.filter _).sortedLT
-  have hsortedPairs : (evs.filter (fun p => (threadSurvEv 0 p.2).isSome)).SortedLT := by
+  have hsortedPairs : ((evs.filter (fun p => (threadSurvEv 0 p.2).isSome)).map
+      Prod.fst).SortedLT := by
     have hpw : (evs.filter (fun p => (threadSurvEv 0 p.2).isSome)).Pairwise
-        (fun p q => Hb x p.1 q.1) :=
-      (hev.2.2.filter _).imp (fun {p q} hpq => hpq)
-    exact (hpw.imp (fun {p q} hpq => hx.hbForward p.1 q.1 hpq)).sortedLT
+        (fun p q => p.1 < q.1) :=
+      (hev.2.2.filter _).imp (fun {p q} hpq => hx.hbForward p.1 q.1 hpq)
+    exact (hpw.map Prod.fst (fun hpq => hpq)).sortedLT
   have hidxEq : ((List.range x.size).filter
       (fun i => ((x.event i).bind (threadSurvEv 0)).isSome)) =
       (evs.filter (fun p => (threadSurvEv 0 p.2).isSome)).map Prod.fst := by
-    apply List.SortedLT.eq_of_mem_iff hsortedIdx
-    · exact (hsortedPairs.map Prod.fst).sortedLT
+    apply List.SortedLT.eq_of_mem_iff hsortedIdx hsortedPairs
     · intro i
       constructor
       · intro hi
@@ -198,17 +198,6 @@ theorem survListX_eq_filterMap {x : Execution} (hx : x.WellFormed) {evs : List (
   simp only [Function.comp_def]
   rw [hevEq]
   simp only [Option.bind_some]
-
-/-- A survive-map at a context other than `0` is empty on an event of context `0`. -/
-theorem threadSurvEv_none_of_ne {c : Ctx} (hc : c ≠ 0) {e : Ev} (hctx : e.ctx = 0)
-    (hof : e.ofHw = true ∨ e.ctx ≠ c) : threadSurvEv c e = none := by
-  simp only [threadSurvEv]
-  by_cases hcond : e.ctx = c ∧ e.ofHw = false ∧ e.timing = false
-  · rcases hof with hof | hof
-    · rw [hof] at hcond
-      simp only [Bool.true_eq_false, and_false, ↓reduceIte, ite_false] at hcond
-    · exact absurd hcond.1 hof
-  · simp only [hcond, ↓reduceIte, ite_false]
 
 /-- No event of `p0` in B survives for a context other than `0`. -/
 theorem threadSurvEv_none_of_bform {c : Ctx} (hc : c ≠ 0) {e : Ev} (h : BEventForm e) :
