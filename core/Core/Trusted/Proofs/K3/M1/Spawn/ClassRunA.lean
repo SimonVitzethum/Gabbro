@@ -183,9 +183,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           exfalso
           rw [hvpc] at h
           rcases h with h | h | h | h <;> omega
-        · intro _
-          show u.ref.started 1 = true
-          exact hcorr3 (Or.inl hpc)
+        · intro _; show u.ref.started 1 = true; exact hcorr3 (Or.inl hpc)
         · simp only [upd, ↓reduceIte]
           exact hpc1
         · intro c hc
@@ -231,9 +229,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rcases h with h | h | h <;> omega
         · intro _
           exact hendedJ
-        · intro _
-          show u.ref.started 1 = true
-          exact hcorr3 (Or.inr (Or.inl hpc))
+        · intro _; show u.ref.started 1 = true; exact hcorr3 (Or.inr (Or.inl hpc))
         · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
           exact hpc1
         · intro c hc
@@ -274,9 +270,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rcases h with h | h | h <;> omega
         · intro _
           exact hcorr2 (Or.inl hpc)
-        · intro _
-          show u.ref.started 1 = true
-          exact hcorr3 (Or.inr (Or.inr (Or.inl hpc)))
+        · intro _; show u.ref.started 1 = true; exact hcorr3 (Or.inr (Or.inr (Or.inl hpc)))
         · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
           exact hpc1
         · intro c hc
@@ -315,9 +309,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rcases h with h | h | h <;> omega
         · intro _
           exact hcorr2 (Or.inr (Or.inl hpc))
-        · intro _
-          show u.ref.started 1 = true
-          exact hcorr3 (Or.inr (Or.inr (Or.inr (Or.inl hpc))))
+        · intro _; show u.ref.started 1 = true; exact hcorr3 (Or.inr (Or.inr (Or.inr (Or.inl hpc))))
         · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
           exact hpc1
         · intro c hc
@@ -358,9 +350,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rcases h with h | h | h <;> omega
         · intro _
           exact hcorr2 (Or.inr (Or.inr (Or.inl hpc)))
-        · intro _
-          show u.ref.started 1 = true
-          exact hcorr3 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))
+        · intro _; show u.ref.started 1 = true; exact hcorr3 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc)))))
         · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
           exact hpc1
         · intro c hc
@@ -399,9 +389,7 @@ theorem cstep_sj_class {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
           rcases h with h | h | h <;> omega
         · intro _
           exact hcorr2 (Or.inr (Or.inr (Or.inr hpc)))
-        · intro _
-          show u.ref.started 1 = true
-          exact hcorr3 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hpc)))))
+        · intro _; show u.ref.started 1 = true; exact hcorr3 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hpc)))))
         · simp only [upd, show ¬ ((1 : Ctx) = 0) from Nat.one_ne_zero, ↓reduceIte]
           exact hpc1
         · intro c hc
