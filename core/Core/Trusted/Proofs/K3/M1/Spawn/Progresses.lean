@@ -44,6 +44,13 @@ theorem sj_started1_step {h : Hw} (hc : h.cpuFaults = false)
       | _ => exact hstarted
   | env _ _ =>
     cases ‹Step› with
+    | spawn c0 c1 d0 =>
+      by_cases hb1 : c1 = 1
+      · subst hb1
+        rfl
+      · show upd u.ref.started c1 true 1 = true
+        rw [updAtOther _ _ (Ne.symm hb1)]
+        exact hstarted
     | crash => exact (hcrash rfl).elim
     | _ => exact hstarted
   | spec _ _ _ _ _ _ _ => exact hstarted
@@ -183,7 +190,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
                     · rwa [hlab] at hstep
                     · rw [hwait] at hlab
                       cases hlab
-                  obtain ⟨-, hform⟩ := sj_act_form hf hcpu (hinv_all m) hstepm rfl
+                  have hform := sj_act_form hf hcpu (hinv_all m) hstepm rfl
                   cases hform with
                   | inl hL =>
                     cases hL.2 with
@@ -241,7 +248,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
             · rwa [hlab1] at hstep
             · rw [hwait] at hlab1
               cases hlab1
-          obtain ⟨-, hform⟩ := sj_act_form hf hcpu (hinv_all m1) hstep1 rfl
+          have hform := sj_act_form hf hcpu (hinv_all m1) hstep1 rfl
           cases hform with
           | inl hL => cases hL.1
           | inr hR =>
@@ -291,7 +298,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
         · rwa [hlab2] at hstep
         · rw [hwait] at hlab2
           cases hlab2
-      obtain ⟨-, hform2⟩ := sj_act_form hf hcpu (hinv_all m2) hstep2 rfl
+      have hform2 := sj_act_form hf hcpu (hinv_all m2) hstep2 rfl
       cases hform2 with
       | inl hL =>
         cases hL.2 with
@@ -321,7 +328,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
               omega
       | inr hR =>
         cases hR.1
-    obtain ⟨-, hform1⟩ := sj_act_form hf hcpu (hinv_all m1) hstep1 rfl
+    have hform1 := sj_act_form hf hcpu (hinv_all m1) hstep1 rfl
     cases hform1 with
     | inl hL =>
       cases hL.2 with
@@ -395,7 +402,7 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
           · rwa [hlab1] at hstep
           · rw [hwait] at hlab1
             cases hlab1
-        obtain ⟨-, hform⟩ := sj_act_form hf hcpu (hinv_all m1) hstep1 rfl
+        have hform := sj_act_form hf hcpu (hinv_all m1) hstep1 rfl
         cases hform with
         | inl hL => cases hL.1
         | inr hR =>
