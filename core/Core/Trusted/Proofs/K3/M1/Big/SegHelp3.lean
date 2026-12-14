@@ -45,10 +45,11 @@ theorem inv_allocStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR l
   obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
   have hcells : ∀ b, (Step.apply u.ref
       (.alloc 0 base (l0.reg sizeR) label (kindOf kind) purpose d layout execFlag)).cells b =
-      upd u.ref.cells base (some { size := l0.reg sizeR, owner := u.ref.dom 0,
-        gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := label,
-        kind := kindOf kind, purpose := purpose, state := .live, layout := layout,
-        exec := execFlag }) b :=
+      upd u.ref.cells base (some
+          { size := l0.reg sizeR, owner := u.ref.dom 0,
+            gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := label,
+            kind := kindOf kind, purpose := purpose, state := .live, layout := layout,
+            exec := execFlag }) b :=
     fun b => rfl
   have hctlLab : l0.ctlLab = 0 := by
     rw [hl0]
@@ -61,10 +62,11 @@ theorem inv_allocStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR l
     obtain ⟨c0, hc0, hgen⟩ := hu.noncesWeak x hx
     by_cases hx1 : x.1.1 = base
     · rw [hcells, hx1, updAtSelf]
-      refine ⟨{ size := l0.reg sizeR, owner := u.ref.dom 0,
-        gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := label,
-        kind := kindOf kind, purpose := purpose, state := .live, layout := layout,
-        exec := execFlag }, rfl, ?_⟩
+      refine ⟨{
+          size := l0.reg sizeR, owner := u.ref.dom 0,
+            gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := label,
+            kind := kindOf kind, purpose := purpose, state := .live, layout := layout,
+            exec := execFlag }, rfl, ?_⟩
       rw [hx1] at hc0
       cases hcv : u.ref.cells base with
       | none =>
@@ -86,10 +88,11 @@ theorem inv_allocStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR l
     obtain ⟨c0, hc0, hgen⟩ := hu.keysUsedWeak x hx
     by_cases hx1 : x.1 = base
     · rw [hcells, hx1, updAtSelf]
-      refine ⟨{ size := l0.reg sizeR, owner := u.ref.dom 0,
-        gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := label,
-        kind := kindOf kind, purpose := purpose, state := .live, layout := layout,
-        exec := execFlag }, rfl, ?_⟩
+      refine ⟨{
+          size := l0.reg sizeR, owner := u.ref.dom 0,
+            gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := label,
+            kind := kindOf kind, purpose := purpose, state := .live, layout := layout,
+            exec := execFlag }, rfl, ?_⟩
       rw [hx1] at hc0
       cases hcv : u.ref.cells base with
       | none =>
@@ -111,10 +114,11 @@ theorem inv_allocStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {k sizeR l
     obtain ⟨c0, hc0, hgen⟩ := hu.keysOnceWeak x hx
     by_cases hx1 : x.1 = base
     · rw [hcells, hx1, updAtSelf]
-      refine ⟨{ size := l0.reg sizeR, owner := u.ref.dom 0,
-        gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := label,
-        kind := kindOf kind, purpose := purpose, state := .live, layout := layout,
-        exec := execFlag }, rfl, ?_⟩
+      refine ⟨{
+          size := l0.reg sizeR, owner := u.ref.dom 0,
+            gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := label,
+            kind := kindOf kind, purpose := purpose, state := .live, layout := layout,
+            exec := execFlag }, rfl, ?_⟩
       rw [hx1] at hc0
       cases hcv : u.ref.cells base with
       | none =>
