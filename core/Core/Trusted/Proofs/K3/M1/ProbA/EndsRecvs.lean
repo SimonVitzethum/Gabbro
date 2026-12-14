@@ -79,7 +79,7 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                   show recvsBy 0 0 h0 = _
                   rw [ih]
                   congr 1
-                  cases hexec <;> rfl
+                  cases hexec <;> exact rfl
               | env r =>
                 cases r with
                 | recv c m =>
