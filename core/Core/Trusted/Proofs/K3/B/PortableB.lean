@@ -1,0 +1,293 @@
+module
+
+public import Core.Trusted.Proofs.K3.B.PortableBThread
+public import Core.Trusted.Proofs.K3.B.PortableBStep
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  Portability over machine B for `p0` (assignment K3-B5): every execution of `p0` in B under
+  one hardware choice satisfying its rows replays under every other such choice agreeing on
+  crashes, by the simulation of `PortableBStep` over a fresh list of events (the send, the
+  tick with the new duration, the touch with the new touch, answers and crashes), whose
+  untimed threads are those of the original: transient runs are dropped, which no thread
+  reads, and ticks survive untimed whatever their duration.
+-/
+
+/-- Happens-before to a later crash in a list execution, by the canonical handoff. -/
+theorem hb_crash_left {L : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)} {a b : Nat}
+    (hlt : a < b) (ha : L[a]? = some .crash) (hb : ∃ e, L[b]? = some e) :
+    Hb (Execution.ofList L dom dur) a b :=
+  Hb.sw (Or.inr (Or.inl ⟨hlt, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+    (Or.inl ⟨ha, hb⟩)))))))⟩))
+
+/-- Happens-before from a crash in a list execution, by the canonical handoff. -/
+theorem hb_crash_right {L : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)} {a b : Nat}
+    (hlt : a < b) (ha : ∃ e, L[a]? = some e) (hb : L[b]? = some .crash) :
+    Hb (Execution.ofList L dom dur) a b :=
+  Hb.sw (Or.inr (Or.inl ⟨hlt, Or.inr (Or.inr (Or.inr (Or.inl ⟨ha, hb⟩)))⟩))
+
+/-- A built event that is no crash acts for context `0` and is no hardware event. -/
+theorem ctx0_of_yform_ne {e : Ev} (h : YEvForm e) (hne : e ≠ .crash) :
+    e.ctx = 0 ∧ e.ofHw = false := by
+  rcases h with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl
+  · exact ⟨rfl, rfl⟩
+  · exact ⟨rfl, rfl⟩
+  · exact ⟨rfl, rfl⟩
+  · exact ⟨rfl, rfl⟩
+  · exact (hne rfl).elim
+
+/-- The indexed events of a suffix of a built execution are pairwise in happens-before. -/
+theorem idxList_pairwise_hb {dom : Ctx → Nat} {dur : Option (Nat × Nat)} :
+    ∀ {pre evs : List Ev}, (∀ e ∈ pre ++ evs, YEvForm e) →
+      (idxList pre.length evs).Pairwise (Hb (Execution.ofList (pre ++ evs) dom dur)) := by
+  intro pre evs
+  induction evs generalizing pre with
+  | nil =>
+    intro _
+    exact List.Pairwise.nil
+  | cons e evs ih =>
+    intro hforms
+    apply List.Pairwise.cons
+    · intro p hp
+      obtain ⟨j, eb⟩ := p
+      obtain ⟨k, hj, hk2⟩ := mem_idxList.mp hp
+      have hevHead : (pre ++ e :: evs)[pre.length]? = some e := by
+        rw [List.getElem?_append_right (Nat.le_refl _)]
+        simp only [Nat.sub_self, List.getElem?_cons_zero]
+      have hevP : (pre ++ e :: evs)[j]? = some eb := by
+        rw [hj, List.getElem?_append_right (by omega)]
+        have hsub : pre.length + 1 + k - pre.length = k + 1 := by omega
+        rw [hsub, List.getElem?_cons_succ]
+        exact hk2
+      have hlt : pre.length < j := by omega
+      by_cases hcrashE : e = .crash
+      · subst hcrashE
+        exact hb_crash_left hlt hevHead ⟨eb, hevP⟩
+      by_cases hcrashP : eb = .crash
+      · subst hcrashP
+        exact hb_crash_right hlt ⟨e, hevHead⟩ hevP
+      · have hformE := hforms e (List.mem_append_right _ List.mem_cons_self)
+        have hformP := hforms eb (List.mem_append_right _
+          (List.mem_cons_of_mem _ (List.mem_of_getElem? hk2)))
+        obtain ⟨hctxE, hofE⟩ := ctx0_of_yform_ne hformE hcrashE
+        obtain ⟨hctxP, hofP⟩ := ctx0_of_yform_ne hformP hcrashP
+        exact Hb.po ⟨hlt, e, eb, hevHead, hevP, by rw [hctxE, hctxP], hofE, hofP⟩
+    · have ih' := ih (pre := pre ++ [e]) (fun e' he' => hforms e' (by
+        rwa [List.append_assoc] at he'))
+      rw [List.append_assoc, List.length_append, List.length_singleton] at ih'
+      exact ih'
+
+/-- The crash events of a list with their indices. -/
+def crashPairs (n : Nat) (l : List Ev) : List (Nat × Ev) :=
+  (idxList n l).filter (fun p => p.2 == .crash)
+
+/-- The indexed events of a built execution are its events of context `0`. -/
+theorem eventsOf_zero_forms {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    (hforms : ∀ e ∈ evs, YEvForm e) :
+    (Execution.ofList evs dom dur).EventsOf 0 (idxList 0 evs) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i e hi _
+    have hi' : evs[i]? = some e := hi
+    exact mem_idxList.mpr ⟨i, by omega, hi'⟩
+  · intro p hp
+    obtain ⟨k, rfl, hk⟩ := mem_idxList.mp hp
+    refine ⟨?_, ?_⟩
+    · show (Execution.ofList evs dom dur).event (0 + k) = some p.2
+      simp only [Nat.zero_add, ofList_event]
+      exact hk
+    · have hform := hforms p.2 (List.mem_of_getElem? hk)
+      by_cases hcrash : p.2 = .crash
+      · exact Or.inr hcrash
+      · exact Or.inl (ctx0_of_yform_ne hform hcrash)
+  · exact idxList_pairwise_hb (pre := ([] : List Ev)) hforms
+
+/-- The crash events of a built execution are the events of any other context. -/
+theorem eventsOf_ne_forms {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    {c : Ctx} (hc : c ≠ 0) (hforms : ∀ e ∈ evs, YEvForm e) :
+    (Execution.ofList evs dom dur).EventsOf c (crashPairs 0 evs) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i e hi hdisj
+    have hi' : evs[i]? = some e := hi
+    have hform := hforms e (List.mem_of_getElem? hi')
+    rcases hdisj with ⟨hctx, -⟩ | hcrash
+    · by_cases hcr : e = .crash
+      · subst hcr
+        exact List.mem_filter.mpr ⟨mem_idxList.mpr ⟨i, by omega, hi'⟩, rfl⟩
+      · have hctx0 := (ctx0_of_yform_ne hform hcr).1
+        exact absurd (hctx0.symm.trans hctx) (Ne.symm hc)
+    · subst hcrash
+      exact List.mem_filter.mpr ⟨mem_idxList.mpr ⟨i, by omega, hi'⟩, rfl⟩
+  · intro p hp
+    obtain ⟨hpIdx, hpBeq⟩ := List.mem_filter.mp hp
+    obtain ⟨k, rfl, hk⟩ := mem_idxList.mp hpIdx
+    have hcrash : p.2 = .crash := beq_iff_eq.mp hpBeq
+    refine ⟨?_, Or.inr hcrash⟩
+    show (Execution.ofList evs dom dur).event (0 + k) = some p.2
+    simp only [Nat.zero_add, ofList_event]
+    exact hk
+  · exact (idxList_pairwise_hb (pre := ([] : List Ev)) hforms).filter _
+
+/-- A context does nothing but crash in a built execution: its thread is its crashes. -/
+theorem thread_crashPairs {dom : Ctx → Nat} {dur : Option (Nat × Nat)} {h' : Hw} :
+    ∀ {pre evs : List Ev}, (∀ e ∈ pre ++ evs, YEvForm e) → ∀ (t : TCtl) (c : Ctx),
+      Thread (Execution.ofList (pre ++ evs) dom dur) (M0.code p0) h' c t
+        (crashPairs pre.length evs) := by
+  intro pre evs
+  induction evs generalizing pre with
+  | nil =>
+    intro _ t _
+    exact Thread.done t
+  | cons e evs ih =>
+    intro hforms t c
+    have hformE := hforms e (List.mem_append_right _ List.mem_cons_self)
+    by_cases hcrash : e = .crash
+    · subst hcrash
+      have hbeq : ((.crash : Ev) == .crash) = true := rfl
+      have ih' := ih (pre := pre ++ [.crash]) (fun e' he' => hforms e' (by
+        rwa [List.append_assoc] at he')) (TCtl.init (M0.code p0) c)
+      rw [List.append_assoc, List.length_append, List.length_singleton] at ih'
+      show Thread (Execution.ofList (pre ++ .crash :: evs) dom dur) (M0.code p0) h' c t
+        (crashPairs pre.length (.crash :: evs))
+      simp only [crashPairs, idxList, List.filter_cons, hbeq, ↓reduceIte]
+      exact Thread.crash ih'
+    · have hbeq : (e == .crash) = false := by
+        rcases hformE with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | hcase
+        · rfl
+        · rfl
+        · rfl
+        · rfl
+        · exact absurd hcase hcrash
+      have ih' := ih (pre := pre ++ [e]) (fun e' he' => hforms e' (by
+        rwa [List.append_assoc] at he')) t
+      rw [List.append_assoc, List.length_append, List.length_singleton] at ih'
+      show Thread (Execution.ofList (pre ++ e :: evs) dom dur) (M0.code p0) h' c t
+        (crashPairs pre.length (e :: evs))
+      simp only [crashPairs, idxList, List.filter_cons, hbeq, ↓reduceIte]
+      exact ih'
+
+/-- Portability over B for `p0`: every execution of `p0` in B under one hardware choice
+    satisfying its rows replays under every other such choice agreeing on crashes, with the
+    same untimed threads. -/
+theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsHold p h' →
+    h.confined = h'.confined → h.hash = h'.hash → h.mac = h'.mac → h.keyOf = h'.keyOf →
+    h.faults = h'.faults → h.cpuFaults = h'.cpuFaults → h.crashes = h'.crashes →
+    h.pageWords = h'.pageWords → Code.ClockFree (M0.code p) →
+    (h'.mca = true → h.mca = true) → ∀ x, M0.execsB p h x →
+      ∃ y, M0.execsB p h' y ∧ SameThreads Ev.untimed x y := by
+  intro p h h' haccept hrows _ _ _ _ _ _ hcrashEq _ _ _ x hx
+  have hp : p = p0 := (m0_accepts_iff p).mp haccept
+  subst hp
+  have hxB := hx
+  obtain ⟨hexec, -, hrecvExec, -, -, -⟩ := hx
+  obtain ⟨-, -, -, -, hcrashCl, -, -, -, hctxs, -⟩ := hexec
+  obtain ⟨evs0, hev0, hres0⟩ := hctxs 0
+  have hth0 : Thread x (M0.code p0) h 0 (TCtl.init (M0.code p0) 0) evs0 :=
+    (hres0.1 (p0_declAt.1 0)).1
+  have hc : h.cpuFaults = false := (p0_rowsHold_faultfree hrows).2
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hlabel⟩ :=
+    p0_decl
+  have hrecv : ∀ m : Message, (∃ i, x.event i = some (.recv 0 m)) →
+      m.label = 0 ∧ m.payload < 2 ^ 64 := by
+    intro m ⟨i, hi⟩
+    obtain ⟨h1, h2⟩ := hrecvExec i 0 m hi
+    exact ⟨h1.trans (hlabel m.qid), h2⟩
+  have hxWF : x.WellFormed := hexec.1
+  obtain ⟨tail, tu'', tEnd, hth', hforms', -, -, -, -, hsurv, hcrashCorr⟩ :=
+    simThread hc hrecv hth0 (bInv_init 0) hev0.2.1 (TCtl.init (M0.code p0) 0) []
+      (bInv_init 0) rfl (fun e he => absurd he List.not_mem_nil) (Or.inl ⟨rfl, rfl⟩)
+  have hpre : ∀ (c : Ctx) (j c₀ hs : Nat) (hs' : List Handle) (l : List (Nat × Ev)),
+      (Execution.ofList tail (M0.initDom p0) none).event j =
+        some (.preempt c₀ c hs') → ∀ p ∈ l, j < p.1 →
+      (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ ∃ k, j < k ∧ k < p.1 ∧
+        (Execution.ofList tail (M0.initDom p0) none).event k = some .crash :=
+    fun c j c₀ hs hs' hj => (forms_no_preempt hforms' hj).elim
+  have hpre2 : ∀ (c : Ctx) (j c₀ hs : Nat) (hs' : List Handle) (l : List (Nat × Ev)),
+      (Execution.ofList tail (M0.initDom p0) none).event j =
+        some (.preempt c₀ c hs') → ∀ p ∈ l, p.1 < j →
+      (∀ q ∈ l, p.1 < q.1 → q.1 < j → ∃ m, q.2 = .recv c m) →
+      (∃ m, p.2 = .recv c m) ∨ p.2 = .crash ∨ (∃ cell w, p.2 = .touch c cell w) ∨
+        (∃ pc n cell w sc ds, p.2 = .spec c pc n cell w sc ds) ∨
+        ∃ pc r v hh, p.2 = .glitch c pc r v hh :=
+    fun c j c₀ hs hs' hj => (forms_no_preempt hforms' hj).elim
+  refine ⟨Execution.ofList tail (M0.initDom p0) none, ?_, ?_⟩
+  · refine ⟨⟨ofList_wellFormed_forms hforms', rfl, forms_runtime hforms',
+      fun i l v hi => (forms_no_fault hforms' hi).elim, ?_,
+      fun _ => forms_mca hforms', ?_,
+      fun i l hi => (forms_no_writeBack hforms' hi).elim, ?_, rfl⟩,
+      (p0_selections.2.2.1).symm, ?_,
+      fun i hh e a d hi _ => (forms_no_access hforms' hi).elim,
+      fun i l v hi => (forms_no_fault hforms' hi).elim,
+      fun i c base size gen owner label kind purpose du ly hi =>
+        (forms_no_alloc hforms' hi).elim⟩
+    · intro i hi
+      have hi' : tail[i]? = some .crash := hi
+      obtain ⟨p, hp, hp2⟩ := hcrashCorr .crash (List.mem_of_getElem? hi') rfl
+      have hxcrash : x.event p.1 = some .crash := by
+        have h1 := hev0.2.1 p hp
+        rw [hp2] at h1
+        exact h1
+      have hhcrash : h.crashes = true := hcrashCl p.1 hxcrash
+      rw [← hcrashEq]
+      exact hhcrash
+    · intro i cell w hi
+      have hi' : tail[i]? = some (.noise cell w) := hi
+      have hcf := hforms' _ (List.mem_of_getElem? hi')
+      rcases hcf with hcase | ⟨dd, hcase⟩ | ⟨cell', w', hcase⟩ | ⟨m, hcase, -, -⟩ | hcase <;>
+        simp only [sendEvN, reduceCtorEq] at hcase
+    · intro c
+      by_cases hc0 : c = 0
+      · subst hc0
+        exact ⟨idxList 0 tail, eventsOf_zero_forms hforms',
+          fun _ => ⟨hth', fun hne => absurd rfl hne, hpre 0, hpre2 0⟩,
+          fun ht => absurd ht (by rw [p0_declAt.1 0]; exact Bool.false_ne_true)⟩
+      · refine ⟨crashPairs 0 tail, eventsOf_ne_forms hc0 hforms',
+          fun _ => ⟨thread_crashPairs hforms' (TCtl.init (M0.code p0) c) c, ?_, hpre c,
+            hpre2 c⟩,
+          fun ht => absurd ht (by rw [p0_declAt.1 c]; exact Bool.false_ne_true)⟩
+        intro p hp hne
+        obtain ⟨-, hpBeq⟩ := List.mem_filter.mp hp
+        exact (hne (beq_iff_eq.mp hpBeq)).elim
+    · intro i c m hi
+      have hi' : tail[i]? = some (.recv c m) := hi
+      have hcf := hforms' _ (List.mem_of_getElem? hi')
+      rcases hcf with hcase | ⟨dd, hcase⟩ | ⟨cell, w, hcase⟩ | ⟨m', hcase, hlab, hpay⟩ | hcase
+      · simp only [sendEvN, reduceCtorEq] at hcase
+      · simp only [reduceCtorEq] at hcase
+      · simp only [reduceCtorEq] at hcase
+      · simp only [Ev.recv.injEq] at hcase
+        obtain ⟨rfl, rfl⟩ := hcase
+        exact ⟨hlab.trans (hlabel m.qid).symm, hpay⟩
+      · simp only [reduceCtorEq] at hcase
+  · intro c es
+    by_cases hc0 : c = 0
+    · subst hc0
+      have hsurv' : threadSurvEvs tail 0 =
+          evs0.filterMap (fun p => threadSurvEv 0 p.2) := by
+        have h1 := hsurv
+        simp only [threadSurvEvs, List.filterMap_append, List.filterMap_nil, List.nil_append] at h1
+        exact h1
+      constructor
+      · intro hthr
+        have e1 : es = survListX x 0 := (threadIs_iff_survList hxWF).mp hthr
+        rw [threadIs_ofList_iff, e1, survListX_eq_filterMap hxWF hev0, ← hsurv']
+      · intro hthr
+        rw [threadIs_ofList_iff] at hthr
+        rw [threadIs_iff_survList hxWF, survListX_eq_filterMap hxWF hev0, ← hsurv']
+        exact hthr
+    · constructor
+      · intro hthr
+        have e1 : es = survListX x c := (threadIs_iff_survList hxWF).mp hthr
+        have e2 : survListX x c = [] := survListX_ne_zero hxWF (b_class hrows hxB) hc0
+        rw [threadIs_ofList_iff, e1, e2, threadSurvEvs_ne_zero hc0 hforms']
+      · intro hthr
+        rw [threadIs_ofList_iff] at hthr
+        rw [threadIs_iff_survList hxWF, hthr, threadSurvEvs_ne_zero hc0 hforms',
+          survListX_ne_zero hxWF (b_class hrows hxB) hc0]
+
+end Gabbro.Core.Goal
