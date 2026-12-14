@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.B.MidB
+public import Core.Trusted.Proofs.K3.B.RunsB
 public import Core.Trusted.Proofs.Ideal.LawfulB
 public import Core.Trusted.Proofs.K3.RefinesAPos
 
@@ -140,25 +141,20 @@ theorem phaseStep_stay (φ : BPhaseL) {c : Nat} {m : Message} {pc n cell w : Nat
   cases φ <;> refine ⟨rfl, rfl, rfl, rfl⟩
 
 /-- After the send of context `0` at phase `p0` the phase is `ps1`. -/
-theorem phaseStep_send_p0 {ch : Nat} {hb : Handle} {rel : Bool} {auth : Option Nat} :
-    phaseStep .p0 (.send 0 hb ch rel auth) = .ps1 := by
-  simp only [phaseStep]
+theorem phaseStep_send_p0 {ch : Nat} {m : Message} {rel : Bool} {auth : Option Nat} :
+    phaseStep .p0 (.send 0 m ch rel auth) = .ps1 := rfl
 
 /-- The tick of context `0` after the send advances `ps1` to `ps2` (the tick does not read). -/
-theorem phaseStep_tick_ps1 {d : Nat} : phaseStep .ps1 (.tick 0 d false) = .ps2 := by
-  simp only [phaseStep]
+theorem phaseStep_tick_ps1 {d : Nat} : phaseStep .ps1 (.tick 0 d false) = .ps2 := rfl
 
 /-- The touch of context `0` after the send's tick advances `ps2` to `pj1`. -/
-theorem phaseStep_touch_ps2 {cell w : Nat} : phaseStep .ps2 (.touch 0 cell w) = .pj1 := by
-  simp only [phaseStep]
+theorem phaseStep_touch_ps2 {cell w : Nat} : phaseStep .ps2 (.touch 0 cell w) = .pj1 := rfl
 
 /-- The tick of context `0` with the jump outstanding advances `pj1` to `pj2`. -/
-theorem phaseStep_tick_pj1 {d : Nat} : phaseStep .pj1 (.tick 0 d false) = .pj2 := by
-  simp only [phaseStep]
+theorem phaseStep_tick_pj1 {d : Nat} : phaseStep .pj1 (.tick 0 d false) = .pj2 := rfl
 
 /-- The touch of context `0` after the jump's tick closes the instruction at `p0`. -/
-theorem phaseStep_touch_pj2 {cell w : Nat} : phaseStep .pj2 (.touch 0 cell w) = .p0 := by
-  simp only [phaseStep]
+theorem phaseStep_touch_pj2 {cell w : Nat} : phaseStep .pj2 (.touch 0 cell w) = .p0 := rfl
 
 /-- The fields of an invariant thread control at `p0` apart from its phase. -/
 def BCore (t : TCtl) : Prop :=
@@ -181,24 +177,32 @@ def BPhaseOf (t : TCtl) : BPhaseL → Prop
 
 /-- A control in a phase keeps the invariant `BInv`. -/
 theorem bPhaseOf_bInv {t : TCtl} {φ : BPhaseL} (h : BPhaseOf t φ) : BInv t := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h.1
-  refine ⟨h1, h2, h3, h4, h5, h6, h7, h8, ?_⟩
   cases φ with
   | p0 =>
-    exact Or.inl ⟨h.2.1, Or.inl h.2.2⟩
+    obtain ⟨hcore, hown, hpc⟩ := h
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hcore
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, Or.inl ⟨hown, Or.inl hpc⟩⟩
   | ps1 =>
-    obtain ⟨p, hp, hins, htk, hpc⟩ := h.2
-    exact Or.inr (Or.inl ⟨p, hp, hins, htk, hpc⟩)
+    obtain ⟨hcore, p, hp, hins, htk, hpc⟩ := h
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hcore
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, Or.inr (Or.inl ⟨p, hp, hins, htk, hpc⟩)⟩
   | ps2 =>
-    obtain ⟨p, hp, hins, htk, hpc⟩ := h.2
-    exact Or.inr (Or.inr (Or.inl ⟨p, hp, hins, htk, hpc⟩))
+    obtain ⟨hcore, p, hp, hins, htk, hpc⟩ := h
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hcore
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8,
+      Or.inr (Or.inr (Or.inl ⟨p, hp, hins, htk, hpc⟩))⟩
   | pj1 =>
-    rcases h.2 with ⟨hown, hpc⟩ | ⟨p, hp, hins, htk, hpc⟩
-    · exact Or.inl ⟨hown, Or.inr hpc⟩
-    · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨p, hp, hins, htk, hpc⟩)))
+    obtain ⟨hcore, hrest⟩ := h
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hcore
+    rcases hrest with ⟨hown, hpc⟩ | ⟨p, hp, hins, htk, hpc⟩
+    · exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, Or.inl ⟨hown, Or.inr hpc⟩⟩
+    · exact ⟨h1, h2, h3, h4, h5, h6, h7, h8,
+        Or.inr (Or.inr (Or.inr (Or.inl ⟨p, hp, hins, htk, hpc⟩)))⟩
   | pj2 =>
-    obtain ⟨p, hp, hins, htk, hpc⟩ := h.2
-    exact Or.inr (Or.inr (Or.inr (Or.inr ⟨p, hp, hins, htk, hpc⟩)))
+    obtain ⟨hcore, p, hp, hins, htk, hpc⟩ := h
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := hcore
+    exact ⟨h1, h2, h3, h4, h5, h6, h7, h8,
+      Or.inr (Or.inr (Or.inr (Or.inr ⟨p, hp, hins, htk, hpc⟩)))⟩
 
 /-- The starting control of a context at `p0` stands in phase `p0`. -/
 theorem bPhaseOf_init (c : Ctx) : BPhaseOf (TCtl.init (M0.code p0) c) .p0 := by
@@ -212,8 +216,9 @@ theorem actor_label {E : Execution → Prop} {outside : Ctx → Bool}
     {dur : Option (Nat × Nat)} {s : List Ev} {e : Ev} {b : Bool} :
     (implB E outside dur).actor s (some (e.untimed, b)) =
       if e.ofEnv outside then none else some e.ctx := by
-  rw [← ofEnv_untimed]
-  rfl
+  change (if e.untimed.ofEnv outside then none else some e.untimed.ctx) =
+    if e.ofEnv outside then none else some e.ctx
+  rw [ofEnv_untimed, ctx_untimed]
 
 /-- The shown flag of the send at `p0` is true at every prefix. -/
 theorem shown_send (s : List Ev) :
@@ -252,7 +257,7 @@ theorem shown_writeBack (s : List Ev) (l : Nat) :
 theorem foldl_openInstr_true : ∀ (l : List Ev), (∀ e ∈ l, e ≠ .crash) →
     l.foldl (fun st e => match e with
       | .touch .. => st
-      | .tick c' _ _ => if c' == 0 && !(fun _ => false) 0 then true else st
+      | .tick c' _ _ => if c' == 0 && !((fun _ => false) 0) then true else st
       | .crash => false
       | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => st
       | _ => if e.ctx == 0 && !e.ofEnv (fun _ => false) then true else st) true = true := by
@@ -264,10 +269,10 @@ theorem foldl_openInstr_true : ∀ (l : List Ev), (∀ e ∈ l, e ≠ .crash) �
     have he : e ≠ .crash := hcrash e (List.mem_cons_self e l)
     have hl : ∀ e' ∈ l, e' ≠ .crash :=
       fun e' hm => hcrash e' (List.mem_cons_of_mem e hm)
-    simp only [List.foldl_cons]
+    rw [List.foldl_cons]
     have hstep : (fun st e => match e with
         | .touch .. => st
-        | .tick c' _ _ => if c' == 0 && !(fun _ => false) 0 then true else st
+        | .tick c' _ _ => if c' == 0 && !((fun _ => false) 0) then true else st
         | .crash => false
         | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => st
         | _ => if e.ctx == 0 && !e.ofEnv (fun _ => false) then true else st) true e = true := by
@@ -299,7 +304,7 @@ theorem openInstr_append_send {s0 rest : List Ev}
   simp only [List.foldl_cons, List.foldl_nil]
   have hsend : (fun st e => match e with
       | .touch .. => st
-      | .tick c' _ _ => if c' == 0 && !(fun _ => false) 0 then true else st
+      | .tick c' _ _ => if c' == 0 && !((fun _ => false) 0) then true else st
       | .crash => false
       | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => st
       | _ => if e.ctx == 0 && !e.ofEnv (fun _ => false) then true else st)
