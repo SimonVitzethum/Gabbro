@@ -51,10 +51,12 @@ theorem sessWiring_out : ∀ k (x : Wire), x ∈ Wiring.out sessWiring k →
 
 /-- The one link is nonempty. -/
 theorem sessWiring_ne : sessWiring ≠ [] := by
-  simp only [sessWiring, sessLink, List.cons_ne_self]
+  show ([sessLink] : Wiring) ≠ []
+  exact List.cons_ne_nil _ _
 
 /-- The one link is ranked: caller `0` below callee `1`. -/
 theorem sessWiring_ranked : sessWiring.Ranked := by
+  show ∃ rank : Nat → Nat, ∀ l ∈ sessWiring, rank l.a < rank l.b
   refine ⟨fun k => k, fun l hl => ?_⟩
     simp only [sessWiring, List.mem_singleton] at hl
   subst hl
@@ -115,9 +117,9 @@ theorem sessPair_dual {M : CodeModel} :
     have hts' : ts = [(0, false, 0, 0), (0, true, 0, 0)] := by
       change (Decl.ofText p_sessA).session 0 = some (0, false, ts) at hts
       rw [pSessA_decl] at hts
-      injection hts with hts
-      injection hts with hts
-      exact hts.symm
+      have h2 := Option.some.inj hts
+      simp only [Prod.mk.injEq] at h2
+      exact h2.2.2.symm
     subst hts'
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at ht ht'
     rcases ht with rfl | rfl <;> rcases ht' with rfl | rfl <;> rfl
@@ -131,10 +133,12 @@ theorem sessPair_dual {M : CodeModel} :
     subst hl
     refine ⟨?_, ?_⟩
     · show Flows 0 ((M.decl p_sessB).qlabel 0)
-      rw [pSessB_declSess.2.2.2.1 0]
+      have hql : (M.decl p_sessB).qlabel 0 = 0 := pSessB_declSess.2.2.2.1 0
+      rw [hql]
       rfl
     · show Flows 0 ((M.decl p_sessA).qlabel 0)
-      rw [pSessA_declSess.2.2.2.1 0]
+      have hql : (M.decl p_sessA).qlabel 0 = 0 := pSessA_declSess.2.2.2.1 0
+      rw [hql]
       rfl
 
 /-- The links of the session pair flow labels. -/
