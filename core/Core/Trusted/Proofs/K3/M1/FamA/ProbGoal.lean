@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.K3.M1.FamA.ChoiceA
 public import Core.Trusted.Proofs.K3.M1.FamA.PairHistA
+public import Core.Trusted.Proofs.Axiomatic.ReachRefutable
 
 @[expose] public section
 
@@ -159,5 +160,124 @@ theorem k3m1_p_blind_probNoninterferent {M : CodeModel}
     pBlind_declFacts.2.2.2.2.2.2.2.2.2.1 hf hc ℓ
 
 
+
+/-!
+  Masked faults over machine A for the F1 family (assignment K3-W1a): deleting the memory
+  fault steps of a run of `p_fault` leaves a fault-free run whose read events are the
+  faulty run's with the fault events deleted, hence with the same environment choices
+  and the same context threads.
+-/
+
+/-- A trace and its fault-free mate: paired states at every step, fault steps of the
+    faulty trace deleted, every other step kept with the same event. -/
+inductive F1FaultPairTrace (code : Code) (decl : Decl) (h : Hw) (K Ls : Nat) :
+    CSys → CSys → List (Option CEv × CSys) → List (Option CEv × CSys) → Prop where
+  | nil {u v : CSys} (hp : F1FaultPair decl K u v) :
+      F1FaultPairTrace code decl h K Ls u v [] []
+  | fault {u v : CSys} {e : Option CEv} {w : CSys} {tr tr' : List (Option CEv × CSys)}
+      (hp : F1FaultPair decl K u v) (hs : CStep code decl h u e w)
+      (hf : ∃ l vv, e = some (.env (.fault l vv))) (hp' : F1FaultPair decl K w v)
+      (ht : F1FaultPairTrace code decl h K Ls w v tr tr') :
+      F1FaultPairTrace code decl h K Ls u v ((e, w) :: tr) tr'
+  | step {u v : CSys} {e e' : Option CEv} {w w' : CSys} {tr tr' : List (Option CEv × CSys)}
+      (hp : F1FaultPair decl K u v) (hs : CStep code decl h u e w)
+      (hs' : CStep code decl h v e' w') (he : e' = e) (hp' : F1FaultPair decl K w w')
+      (hNF : ∀ st ∈ CEv.emit e, F1AllowedNF decl Ls st)
+      (ht : F1FaultPairTrace code decl h K Ls w w' tr tr') :
+      F1FaultPairTrace code decl h K Ls u v ((e, w) :: tr) ((e', w') :: tr')
+
+/-- The right trace of a fault-paired trace is a trace. -/
+theorem F1FaultPairTrace.trace_right {code : Code} {decl : Decl} {h : Hw} {K Ls : Nat}
+    {u v : CSys} {tr tr' : List (Option CEv × CSys)}
+    (hp : F1FaultPairTrace code decl h K Ls u v tr tr') : Trace (CStep code decl h) v tr' := by
+  induction hp with
+  | nil => exact Trace.nil _
+  | fault _ _ _ _ _ ih => exact ih
+  | step _ _ hs' _ _ _ _ ih => exact Trace.cons hs' ih
+
+/-- Every trace transforms to a fault-free mate trace. -/
+theorem f1_fault_trace {code : Code} {decl : Decl} {K Ls : Nat}
+    (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false) :
+    ∀ {u v : CSys}, F1FaultPair decl K u v → ∀ {tr : List (Option CEv × CSys)},
+      Trace (CStep code decl h) u tr →
+      ∃ tr', F1FaultPairTrace code decl h K Ls u v tr tr' := by
+  intro u v hpair tr htr
+  induction htr generalizing v with
+  | nil s => exact ⟨[], F1FaultPairTrace.nil hpair⟩
+  | cons hs htr ih =>
+    rename_i s0 w0 e0 tr0 _
+    rcases f1_fault_step hF hc hpair hs with ⟨l, vv, he, hpw⟩ | ⟨e', w', hs', he, hpw, hNF⟩
+    · obtain ⟨tr', ht⟩ := ih hpw
+      exact ⟨tr', F1FaultPairTrace.fault hpair hs ⟨l, vv, he⟩ hpw ht⟩
+    · obtain ⟨tr', ht⟩ := ih hpw
+      exact ⟨(e', w') :: tr', F1FaultPairTrace.step hpair hs hs' he hpw hNF ht⟩
+
+/-- Filtering a list by a predicate that holds everywhere leaves it unchanged. -/
+theorem f1_filter_eq_self {α : Type} {p : α → Bool} {l : List α}
+    (h : ∀ x ∈ l, p x = true) : l.filter p = l := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    have ha : p a = true := h a List.mem_cons_self
+    simp only [List.filter_cons, ha, ↓reduceIte]
+    rw [ih (fun x hx => h x (List.mem_cons_of_mem _ hx))]
+
+/-- A fault-free allowed step is not a memory fault. -/
+theorem f1NotFaultStep_of_allowedNF {decl : Decl} {Ls : Nat} {r : Step}
+    (hr : F1AllowedNF decl Ls r) : f1NotFaultStep r = true := by
+  rcases hr with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+    ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> rfl
+
+/-- The emitted steps of a fault-free mate trace are the fault-free emitted steps of the
+    faulty trace. -/
+theorem F1FaultPairTrace.emitted_filter {code : Code} {decl : Decl} {h : Hw} {K Ls : Nat}
+    {u v : CSys} {tr tr' : List (Option CEv × CSys)}
+    (hp : F1FaultPairTrace code decl h K Ls u v tr tr') :
+    emitted CEv.emit (tr'.map Prod.fst) =
+      (emitted CEv.emit (tr.map Prod.fst)).filter f1NotFaultStep := by
+  induction hp with
+  | nil => rfl
+  | fault _ _ hf _ _ ih =>
+    obtain ⟨l, vv, rfl⟩ := hf
+    simp only [List.map_cons, emitted, List.flatMap_cons, CEv.emit, List.filter_append,
+      f1NotFaultStep, List.filter_cons, ↓reduceIte, Bool.false_eq_true, List.nil_append, ih]
+  | step _ _ _ he _ hNF _ ih =>
+    have hfil : (CEv.emit _).filter f1NotFaultStep = CEv.emit _ :=
+      f1_filter_eq_self (fun st hst => f1NotFaultStep_of_allowedNF (hNF st hst))
+    simp only [List.map_cons, emitted, List.flatMap_cons, he, List.filter_append, hfil, ih]
+
+/-- The emitted steps of a fault-free mate trace are fault-free allowed. -/
+theorem F1FaultPairTrace.emittedNF {code : Code} {decl : Decl} {h : Hw} {K Ls : Nat}
+    {u v : CSys} {tr tr' : List (Option CEv × CSys)}
+    (hp : F1FaultPairTrace code decl h K Ls u v tr tr') :
+    ∀ st ∈ emitted CEv.emit (tr'.map Prod.fst), F1AllowedNF decl Ls st := by
+  induction hp with
+  | nil =>
+    intro st hst
+    cases hst
+  | fault _ _ _ _ _ ih =>
+    intro st hst
+    exact ih st hst
+  | step _ _ _ he _ hNF _ ih =>
+    intro st hst
+    simp only [List.map_cons, emitted, List.flatMap_cons, List.mem_append] at hst
+    rcases hst with hst | hst
+    · rw [he] at hst
+      exact hNF st hst
+    · exact ih st hst
+
+/-- The read events of a fault-free mate trace are those of the faulty trace with the
+    fault events deleted. -/
+theorem f1_readRun_faultfree {code : Code} {decl : Decl} {K Ls : Nat} {h : Hw}
+    {u v : CSys} {tr tr' : List (Option CEv × CSys)}
+    (hp : F1FaultPairTrace code decl h K Ls u v tr tr')
+    (hallow : ∀ st ∈ emitted CEv.emit (tr.map Prod.fst), F1Allowed decl Ls st) (σ0 : State) :
+    AB.readRun σ0 [] (emitted CEv.emit (tr'.map Prod.fst)) =
+      (AB.readRun σ0 [] (emitted CEv.emit (tr.map Prod.fst))).filter f1NotFaultEv := by
+  have hNF : ∀ st ∈ emitted CEv.emit (tr'.map Prod.fst), F1Allowed decl Ls st :=
+    fun st hst => Or.inl (hp.emittedNF st hst)
+  rw [f1_readRun_map hNF σ0 [], f1_readRun_map hallow σ0 []]
+  simp only [List.nil_append]
+  rw [hp.emitted_filter, f1_map_filter_fault hallow]
 
 end Gabbro.Core.Goal.M1.FamA
