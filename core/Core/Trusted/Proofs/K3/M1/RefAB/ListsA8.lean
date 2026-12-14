@@ -46,6 +46,10 @@ theorem alloc_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
             (ctlView (u.ctl 0) (.alloc 1 0 label 0 0 (fun _ => some (0, 1)) false)))
           cell w (Instr.alloc 1 0 label 0 0 (fun _ => some (0, 1)) false).readsArrival)) v ∧
       (v.ctl 0).cap 1 = ⟨0, 0, true⟩ ∧ (v.ctl 0).pc = entry + 1 ∧ (v.ctl 0).ctl = [] ∧
+      (∀ r, (v.ctl 0).reg r = ((u.ctl 0).atJoin (M.code p)).reg r) ∧
+      (∀ r, (v.ctl 0).lab r = ((u.ctl 0).atJoin (M.code p)).lab r) ∧
+      (v.ctl 0).capLab 1 = joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+        (((u.ctl 0).atJoin (M.code p)).ctlLab) ∧
       v.ref = Step.apply (Step.apply u.ref
         (.alloc 0 0 512 label .data 0
           (h.dur (.alloc 1 0 label 0 0 (fun _ => some (0, 1)) false)
@@ -104,7 +108,7 @@ theorem alloc_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
       (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
         (((u.ctl 0).atJoin (M.code p)).ctlLab))))
     hfin hout0 hstart hend (by rw [hpc]; exact hinstr) hexec
-  refine ⟨v, _, _, hstep, ?_, ?_, ?_, ?_⟩
+  refine ⟨v, _, _, hstep, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hvctl]
     show upd ((u.ctl 0).atJoin (M.code p)).cap 1
         ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩ 1 = ⟨0, 0, true⟩
@@ -115,6 +119,18 @@ theorem alloc_act {M : CodeModel} {p : String} {h : Hw} {u : CSys}
     rw [(ctl_atJoin_fields hctl (M.code p)).1, hpc]
   · rw [hvctl]
     exact (ctl_atJoin_fields hctl (M.code p)).2.2.2.2.2.2.2.2.2.1
+  · intro r
+    rw [hvctl]
+  · intro r
+    rw [hvctl]
+  · rw [hvctl]
+    show upd (((u.ctl 0).atJoin (M.code p)).withCap 1
+        ⟨0, (u.ref.cells 0).elim 0 fun cell => cell.gen + 1, true⟩).capLab 1
+        (joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+          (((u.ctl 0).atJoin (M.code p)).ctlLab)) 1 =
+      joinLabel (((u.ctl 0).atJoin (M.code p)).lab 0)
+        (((u.ctl 0).atJoin (M.code p)).ctlLab)
+    rw [updAtSelf]
   · rw [href]
     rfl
 
@@ -255,7 +271,7 @@ theorem k3m1_nv228_j16 {M : CodeModel} (hE : M.elaborate = elaborateText)
   set d2 := h.dur (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)
       (v1.uarch (h.timingCell (v1.ref.dom 0)))
       (ctlView (v1.ctl 0) (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)) with hd2def
-  obtain ⟨v2, cell2, w2, hstep2, -, -, -, -⟩ :=
+  obtain ⟨v2, cell2, w2, hstep2, -, -, -, -, -, -, -⟩ :=
     alloc_act (M := M) (p := r16) (h := h) (u := v1) (entry := 2) (label := 0)
       hout0 (not_codeFinal_of hstart1 hend1 hout0) hstart1 hend1 hpc1' hctl1
       (by rw [← hpc1']; exact hinstr1) hreg01 hpage hcells1 hdurR1
