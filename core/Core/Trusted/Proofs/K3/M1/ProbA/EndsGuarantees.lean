@@ -55,17 +55,24 @@ theorem ends_instr_cases : ∀ pc i, (elaborateText p_ends).instr pc = some i �
   rw [ends_instr_elab] at hi
   by_cases hlt : pc < 10
   · interval_cases pc <;>
-      try simp only [↓reduceIte, Option.some.injEq] at hi <;>
+      norm_num at hi <;>
       first
+        | exact Or.inl ⟨rfl, hi⟩
         | exact Or.inl ⟨rfl, hi.symm⟩
+        | exact Or.inr (Or.inl ⟨rfl, hi⟩)
         | exact Or.inr (Or.inl ⟨rfl, hi.symm⟩)
+        | exact Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩))
         | exact Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))
+        | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩)))
         | exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩)))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩)))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi⟩))))))
         | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hi.symm⟩))))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi.symm⟩))))))
-        | norm_num at hi
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi⟩)))))))
+        | exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hi.symm⟩)))))))
         | cases hi
   · have n2 : ¬ pc = 2 := by omega
     have n3 : ¬ pc = 3 := by omega
