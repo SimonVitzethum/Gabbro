@@ -124,14 +124,8 @@ theorem r5_wellFormed : WellFormedText r5 := by
                 subst h8
                 rcases hst with h | ⟨r, h⟩ <;> cases h
   · intro c l hl
-    simp only [r5D, List.mem_singleton, List.not_mem_nil, or_false] at hl
-    exact absurd hl (by simp only [List.not_mem_nil, not_false_eq_true])
+    simp only [r5D, List.mem_singleton, List.not_mem_nil, or_false, reduceCtorEq] at hl
 
-/-- The run of the erasure refuter from the start state: const, alloc, ask, the
-    answer `7` at label `1`, take, payload, the labelled store (a secret write
-    of domain `0` at word `0`), and the domain switch. The state before the
-    switch (step `16` of the emitted run) has domain `0` and the single secret
-    write `(0, 0, 0, 0)`. -/
 /-- The event list of the erasure refuter run, with its duration, visibility,
     timing-cell and touch components as parameters. -/
 def r5Evs (dC cell1 w1 : Nat) (visA : Bool) (dA cell2 w2 : Nat) (visAsk : Bool)
