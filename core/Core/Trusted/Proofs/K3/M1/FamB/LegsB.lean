@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.K3.M1.FamB.SecureB
 public import Core.Trusted.Proofs.K3.M1.FamB.ProbB
 public import Core.Trusted.Proofs.K3.M1.FamB.GuaranteesB
+public import Core.Trusted.Proofs.K3.M1.FamB.BridgeB
 
 @[expose] public section
 
@@ -165,5 +166,45 @@ theorem k3m1_pBlind_deterministicB {M : CodeModel} (hE : M.elaborate = elaborate
     (_hc : h.cpuFaults = false) :
     DeterministicRuns (M.execsB p_blind h) (M.decl p_blind).outside :=
   f1_deterministicB_of_false pBlind_declF1.2.2.2.2.1 hdet
+
+/-- The A-to-B bridge leg (LegsGoal:33) at `p_det`. -/
+theorem k3m1_pDet_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+    (hrows : M.rowsHold p_det h) {x : Execution} (hx : M.execsA p_det h x) :
+    M.execsB p_det h x := by
+  obtain ⟨ho, -, -, hq, -, -, -, -, -, -, -, -, hproto, -, hreach, -, hbudget, hmem, hhold, -,
+    hrecover, -, -, -, hdurable, hdomains, hlab⟩ := pDet_declF1
+  exact f1_execsAB (fun pc i hi => pDet_instr_cases hE hi) (pDet_entry hE) ho (fun q => hlab q)
+    (fun q => hq q) hproto hreach hbudget hmem hhold hrecover hdomains hdurable rfl
+    (pDet_rowsHold_faultfree hE hrows).2 hx
+
+/-- The A-to-B bridge leg (LegsGoal:33) at `p_fault`. -/
+theorem k3m1_pFault_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+    (hrows : M.rowsHold p_fault h) {x : Execution} (hx : M.execsA p_fault h x) :
+    M.execsB p_fault h x := by
+  obtain ⟨ho, -, -, hq, -, -, -, -, -, -, -, -, hproto, -, hreach, -, hbudget, hmem, hhold, -,
+    hrecover, -, -, -, hdurable, hdomains, hlab⟩ := pFault_declF1
+  exact f1_execsAB (fun pc i hi => pFault_instr_cases hE hi) (pFault_entry hE) ho
+    (fun q => hlab q) (fun q => hq q) hproto hreach hbudget hmem hhold hrecover hdomains
+    hdurable rfl (pFault_rowsHold_cpuFaults hE hrows) hx
+
+/-- The A-to-B bridge leg (LegsGoal:33) at `p_share`. -/
+theorem k3m1_pShare_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+    (hrows : M.rowsHold p_share h) {x : Execution} (hx : M.execsA p_share h x) :
+    M.execsB p_share h x := by
+  obtain ⟨ho, -, -, hq, -, -, -, -, -, -, -, -, hproto, -, hreach, -, hbudget, hmem, hhold, -,
+    hrecover, -, -, -, hdurable, hdomains, hlab⟩ := pShare_declF1
+  exact f1_execsAB (fun pc i hi => pShare_instr_cases hE hi) (pShare_entry hE) ho
+    (fun q => hlab q) (fun q => hq q) hproto hreach hbudget hmem hhold hrecover hdomains
+    hdurable rfl (pShare_rowsHold_faultfree hE hrows).2 hx
+
+/-- The A-to-B bridge leg (LegsGoal:33) at `p_secret`. -/
+theorem k3m1_pSecret_execsAB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+    (hrows : M.rowsHold p_secret h) {x : Execution} (hx : M.execsA p_secret h x) :
+    M.execsB p_secret h x := by
+  obtain ⟨ho, -, -, hq, -, -, -, -, -, -, -, -, hproto, -, hreach, -, hbudget, hmem, hhold, -,
+    hrecover, -, -, -, hdurable, hdomains, hlab⟩ := pSecret_declF1
+  exact f1_execsAB (fun pc i hi => pSecret_instr_cases hE hi) (pSecret_entry hE) ho
+    (fun q => hlab q) (fun q => hq q) hproto hreach hbudget hmem hhold hrecover hdomains
+    hdurable rfl (pSecret_rowsHold_faultfree hE hrows).2 hx
 
 end Gabbro.Core.Goal.M1.FamB
