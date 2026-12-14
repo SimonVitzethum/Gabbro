@@ -383,12 +383,12 @@ theorem couple_lift {hw : Hw} {z z' : Execution} {N i : Nat} {e : Ev}
     (hB1 : BInvD hw th) (hB2 : BInvD hw th2) (hrel' : BRel th th2)
     (hb1 : ∀ p ∈ eh, N ≤ p.1) (hb2 : ∀ p ∈ eh', N ≤ p.1)
     (hm1 : ∀ p ∈ evs, N ≤ p.1 → p ∈ eh) (hm2 : ∀ p ∈ evs2, N ≤ p.1 → p ∈ eh')
-    (hsub1 : eh <+ evs) (hsub2 : eh' <+ evs2) :
+    (hsub1 : List.Sublist eh evs) (hsub2 : List.Sublist eh' evs2) :
     ∃ th th2 eh eh', Thread z (M0.code p0) hw 0 th eh ∧ Thread z' (M0.code p0) hw 0 th2 eh' ∧
       BInvD hw th ∧ BInvD hw th2 ∧ BRel th th2 ∧
       (∀ p ∈ eh, N ≤ p.1) ∧ (∀ p ∈ eh', N ≤ p.1) ∧
       (∀ p ∈ (i, e) :: evs, N ≤ p.1 → p ∈ eh) ∧
-      (∀ p ∈ (i, e) :: evs2, N ≤ p.1 → p ∈ eh') ∧ eh <+ (i, e) :: evs ∧ eh' <+ (i, e) :: evs2 := by
+      (∀ p ∈ (i, e) :: evs2, N ≤ p.1 → p ∈ eh') ∧ List.Sublist eh ((i, e) :: evs) ∧ List.Sublist eh' ((i, e) :: evs2) := by
   refine ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2, ?_, ?_,
     List.Sublist.cons₂ _ hsub1, List.Sublist.cons₂ _ hsub2⟩
   · intro p hp hge
@@ -408,7 +408,7 @@ theorem couple_stop {hw : Hw} {z z' : Execution} {N i : Nat} {e : Ev}
       BInvD hw th ∧ BInvD hw th2 ∧ BRel th th2 ∧
       (∀ p ∈ eh, N ≤ p.1) ∧ (∀ p ∈ eh', N ≤ p.1) ∧
       (∀ p ∈ (i, e) :: evs, N ≤ p.1 → p ∈ eh) ∧
-      (∀ p ∈ evs', N ≤ p.1 → p ∈ eh') ∧ eh <+ (i, e) :: evs ∧ eh' <+ evs' := by
+      (∀ p ∈ evs', N ≤ p.1 → p ∈ eh') ∧ List.Sublist eh ((i, e) :: evs) ∧ List.Sublist eh' evs' := by
   have hb1 : ∀ p ∈ (i, e) :: evs, N ≤ p.1 := mem_ge_cons (by omega) hpair1
   refine ⟨t, t2, (i, e) :: evs, evs', hth, h2, ht, ht2, hrel, hb1,
     mem_ge_trans hb1 hmem2, ?_, ?_, List.Sublist.refl _, List.Sublist.refl _⟩

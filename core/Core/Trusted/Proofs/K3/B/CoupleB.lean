@@ -32,7 +32,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
         BInvD hw th ∧ BInvD hw th2 ∧ BRel th th2 ∧
         (∀ p ∈ eh, N ≤ p.1) ∧ (∀ p ∈ eh', N ≤ p.1) ∧
         (∀ p ∈ evs, N ≤ p.1 → p ∈ eh) ∧ (∀ p ∈ evs', N ≤ p.1 → p ∈ eh') ∧
-        eh <+ evs ∧ eh' <+ evs' := by
+        List.Sublist eh evs ∧ List.Sublist eh' evs' := by
   intro t evs h1
   induction h1 with
   | @done t =>
