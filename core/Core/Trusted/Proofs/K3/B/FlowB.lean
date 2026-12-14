@@ -120,7 +120,7 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
                 (M0.code p0).joinAt ({ t.atJoin (M0.code p0).joinAt with pc := 0 }).lab
                 (fun m => ((t.msg m).map Prod.fst).toList)
                 (tookB t { t.atJoin (M0.code p0).joinAt with pc := 0 } (.jump 0))
-                ((.jump 0).memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64))
+                ((Instr.jump 0).memWords (fun r => (t.cap r).base) t.addr) (x.size + 1) (2 ^ 64))
             exact bShadowInv_step_p0 (bShadowInv_applyFaults hsh) (Or.inr rfl) _ _ _ _ _ _ _
     · rw [h0] at hown
       cases hown
