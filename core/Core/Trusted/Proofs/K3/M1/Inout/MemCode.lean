@@ -1,0 +1,313 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.Inout.Code
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1.Inout
+
+open Gabbro.Core.Ref
+open Gabbro.Core.Axiomatic
+
+/-!
+  Code and declaration facts for `p_mem` (assignment K3-W2): the body elaborates at
+  addresses `0` to `7` to `const 0 512; alloc 1 0 0 0 0; const 2 7; store 1 0 2 sc;
+  load 3 1 0 sc; arith add 3 3 2; send 0 0 0 0; jump 6`, every context enters at `0`,
+  no device is declared, and the declarations are those of an empty header.
+-/
+
+/-- The facts about a code model at `p_mem` that the A/B legs read. -/
+structure MemFacts (M : CodeModel) (txt : String) (base : Nat) : Prop where
+  codeEq : M.code txt = elaborateText txt
+  entryEq : ∀ c, (M.code txt).entry c = base
+  instrConst0 : (M.code txt).instr base = some (.const 0 512)
+  instrAlloc : (M.code txt).instr (base + 1) =
+    some (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false)
+  instrConst2 : (M.code txt).instr (base + 2) = some (.const 2 7)
+  instrStore : (M.code txt).instr (base + 3) = some (.store 1 0 2 .sc 0 0 none)
+  instrLoad : (M.code txt).instr (base + 4) = some (.load 3 1 0 .sc 0 0)
+  instrArith : (M.code txt).instr (base + 5) = some (.arith .add 3 3 2)
+  instrSend : (M.code txt).instr (base + 6) = some (.send 0 0 0 0 false none)
+  instrJump : (M.code txt).instr (base + 7) = some (.jump (base + 6))
+  instrCases : ∀ pc i, (M.code txt).instr pc = some i →
+    (pc = base ∧ i = .const 0 512) ∨
+    (pc = base + 1 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = base + 2 ∧ i = .const 2 7) ∨
+    (pc = base + 3 ∧ i = .store 1 0 2 .sc 0 0 none) ∨
+    (pc = base + 4 ∧ i = .load 3 1 0 .sc 0 0) ∨
+    (pc = base + 5 ∧ i = .arith .add 3 3 2) ∨
+    (pc = base + 6 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = base + 7 ∧ i = .jump (base + 6))
+  instrNoneAbove : ∀ pc, base + 8 ≤ pc → (M.code txt).instr pc = none
+  outsideF : ∀ c, (M.decl txt).outside c = false
+  qlabelF : ∀ q, (M.decl txt).qlabel q = 0
+  protocolF : ∀ ch, (M.decl txt).protocol ch = none
+  reachF : ∀ c, (M.decl txt).reach c = none
+  budgetF : ∀ d, (M.decl txt).budget d = none
+  memLimitF : ∀ d, (M.decl txt).memLimit d = none
+  holdLimitF : ∀ l, (M.decl txt).holdLimit l = none
+  recoverF : ∀ w, (M.decl txt).recover w = true
+  constDurationF : (M.decl txt).constDuration = none
+  deterministicF : (M.decl txt).deterministic = false
+  faultsF : (M.decl txt).faults = none
+  randomF : ∀ q, (M.decl txt).random q = []
+  endsF : (M.decl txt).ends = []
+  terminatesF : ∀ c, (M.decl txt).terminates c = false
+  expectedF : ∀ c, (M.decl txt).expected c = none
+  privacyF : ∀ q, (M.decl txt).privacy q = none
+  guessF : ∀ q, (M.decl txt).guess q = none
+  shareF : ∀ d, (M.decl txt).share d = none
+  domainsF : ∀ c, M.initDom txt c = 0
+  durableF : durableOfText txt = none
+  devicesF : devicesOfText txt = []
+  rowsFF : ∀ h, M.rowsHold txt h → h.faults = false ∧ h.cpuFaults = false
+
+/-- Every instruction of `p_mem` is one of its eight body forms. -/
+theorem mem_elaborate_instr_cases {pc : Nat} {i : Instr}
+    (hi : (elaborateText p_mem).instr pc = some i) :
+    (pc = 0 ∧ i = .const 0 512) ∨
+    (pc = 1 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+    (pc = 2 ∧ i = .const 2 7) ∨
+    (pc = 3 ∧ i = .store 1 0 2 .sc 0 0 none) ∨
+    (pc = 4 ∧ i = .load 3 1 0 .sc 0 0) ∨
+    (pc = 5 ∧ i = .arith .add 3 3 2) ∨
+    (pc = 6 ∧ i = .send 0 0 0 0 false none) ∨
+    (pc = 7 ∧ i = .jump 6) := by
+  have hpcases : pc = 0 ∨ pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨
+      pc = 7 := by
+    by_contra hcon
+    push_neg at hcon
+    have hnone : (elaborateText p_mem).instr pc = none := by
+      have hplaced := placed_printTextOf (ds := pMemD) (ss := pMemS)
+        pMem_textOk pMem_ne
+      have hplen : (placed p_mem).length = 8 := by
+        rw [hplaced]
+        simp only [pMemD, pMemS, List.length_map, List.length_range,
+          List.length_cons, List.length_nil]
+      have hpc8 : 8 ≤ pc := by omega
+      simp only [elaborateText]
+      rw [List.getElem?_eq_none_iff.mpr (by omega)]
+      rfl
+    rw [hnone] at hi
+    cases hi
+  rcases hpcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · have h := pMem_code 0 (.const (.num 0) 512) rfl
+    simp only [pMemD, List.length_nil, Nat.add_zero, elaborateStmt, elaborateOperand]
+      at h
+    exact Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩
+  · have h := pMem_code 1 (.alloc (.num 1) (.num 0) 0 0 0 false) rfl
+    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+      at h
+    exact Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)
+  · have h := pMem_code 2 (.const (.num 2) 7) rfl
+    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+      at h
+    exact Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩))
+  · have h := pMem_code 3 (.store (.num 1) (.num 0) (.num 2) .sc 0 0 none) rfl
+    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add,
+      Option.map_none] at h
+    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)))
+  · have h := pMem_code 4 (.load (.num 3) (.num 1) (.num 0) .sc 0 0) rfl
+    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+      at h
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
+      Option.some.inj (hi.symm.trans h)⟩))))
+  · have h := pMem_code 5 (.arith .add (.num 3) (.num 3) (.num 2)) rfl
+    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+      at h
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
+      Option.some.inj (hi.symm.trans h)⟩)))))
+  · have h := pMem_code 6 (.send (.num 0) (.num 0) 0 0 false none) rfl
+    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add,
+      Option.map_none] at h
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl,
+      Option.some.inj (hi.symm.trans h)⟩))))))
+  · have h := pMem_code 7 (.jump 6) rfl
+    simp only [pMemD, List.length_nil, elaborateStmt, elaborateOperand, Nat.zero_add]
+      at h
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl,
+      Option.some.inj (hi.symm.trans h)⟩))))))
+
+/-- No instruction of `p_mem` stands at or above `8`. -/
+theorem mem_elaborate_instr_none_above {pc : Nat} (hpc : 8 ≤ pc) :
+    (elaborateText p_mem).instr pc = none := by
+  have hplaced := placed_printTextOf (ds := pMemD) (ss := pMemS)
+    pMem_textOk pMem_ne
+  have hplen : (placed p_mem).length = 8 := by
+    rw [hplaced]
+    simp only [pMemD, pMemS, List.length_map, List.length_range, List.length_cons,
+      List.length_nil]
+  simp only [elaborateText]
+  rw [List.getElem?_eq_none_iff.mpr (by omega)]
+  rfl
+
+/-- The facts of `p_mem` under a model elaborating by `elaborateText`. -/
+theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
+    MemFacts M p_mem 0 := by
+  have hdev : devicesOfText p_mem = [] := by
+    rw [devicesOfText_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.filterMap_nil, List.foldl_nil]
+  have hcode : M.code p_mem = elaborateText p_mem := by
+    simp only [CodeModel.code, hE, hdev, Gabbro.Core.LibAB.withDevices]
+  have hentry : ∀ c, (elaborateText p_mem).entry c = 0 := by
+    intro c
+    have h := entry_printTextOf_default pMem_declPrintable pMem_textOk pMem_ne c (by
+      simp only [pMemD, List.filterMap_nil, List.find?_nil])
+    exact h
+  have hcases : ∀ pc i, (elaborateText p_mem).instr pc = some i →
+      (pc = 0 ∧ i = .const 0 512) ∨
+      (pc = 1 ∧ i = .alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) ∨
+      (pc = 2 ∧ i = .const 2 7) ∨
+      (pc = 3 ∧ i = .store 1 0 2 .sc 0 0 none) ∨
+      (pc = 4 ∧ i = .load 3 1 0 .sc 0 0) ∨
+      (pc = 5 ∧ i = .arith .add 3 3 2) ∨
+      (pc = 6 ∧ i = .send 0 0 0 0 false none) ∨
+      (pc = 7 ∧ i = .jump 6) :=
+    fun pc i hi => mem_elaborate_instr_cases hi
+  have hrows : M.rowsOf p_mem = [7, 3] := by
+    have hno : ¬ ((∃ pc r k d pu, (M.code p_mem).instr pc = some (.mac r k d pu)) ∨
+        (∃ pc k n pu al, (M.code p_mem).instr pc = some (.crypto k n pu al)) ∨
+        (∃ pc k d, (M.code p_mem).instr pc = some (.wrap k d)) ∨
+        (∃ pc k sz lb pu ly ex, (M.code p_mem).instr pc =
+          some (.alloc k sz lb 1 pu ly ex)) ∨
+        ∃ pc k st sz lb pu ly ex, (M.code p_mem).instr pc =
+          some (.allocS k st sz lb 1 pu ly ex)) := by
+      rw [hcode]
+      rintro (⟨pc, r, k, d, pu, hi⟩ | ⟨pc, k, n, pu, al, hi⟩ | ⟨pc, k, d, hi⟩ |
+        ⟨pc, k, sz, lb, pu, ly, ex, hi⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hi⟩) <;>
+        rcases hcases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
+          ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
+    have hnoct : ¬ ∃ pc r a b, (M.code p_mem).instr pc = some (.ctEq r a b) := by
+      rw [hcode]
+      rintro ⟨pc, r, a, b, hi⟩
+      rcases hcases pc _ hi with ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ |
+        ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ <;> cases h
+    have hblind : ((S.osCatalogue (osOfText p_mem)).map fun c => c.io.blind).getD
+        false = false := by
+      rw [pMem_text.2.2.1]
+      rfl
+    have hfaults : (M.decl p_mem).faults = none := pMem_decl.2
+    simp only [CodeModel.rowsOf, pMem_text.2.1, hno, hnoct, hblind, hfaults,
+      Bool.false_eq_true, ↓reduceIte, List.nil_append, List.append_nil]
+    rfl
+  have hi0 : (elaborateText p_mem).instr 0 = some (.const 0 512) := by
+    have h := pMem_code 0 (.const (.num 0) 512) rfl
+    simpa only [pMemD, List.length_nil, Nat.add_zero, elaborateStmt, elaborateOperand]
+      using h
+  have hi1 : (elaborateText p_mem).instr 1 =
+      some (.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false) := by
+    have h := pMem_code 1 (.alloc (.num 1) (.num 0) 0 0 0 false) rfl
+    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+      using h
+  have hi2 : (elaborateText p_mem).instr 2 = some (.const 2 7) := by
+    have h := pMem_code 2 (.const (.num 2) 7) rfl
+    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+      using h
+  have hi3 : (elaborateText p_mem).instr 3 = some (.store 1 0 2 .sc 0 0 none) := by
+    have h := pMem_code 3 (.store (.num 1) (.num 0) (.num 2) .sc 0 0 none) rfl
+    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand,
+      Option.map_none] using h
+  have hi4 : (elaborateText p_mem).instr 4 = some (.load 3 1 0 .sc 0 0) := by
+    have h := pMem_code 4 (.load (.num 3) (.num 1) (.num 0) .sc 0 0) rfl
+    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+      using h
+  have hi5 : (elaborateText p_mem).instr 5 = some (.arith .add 3 3 2) := by
+    have h := pMem_code 5 (.arith .add (.num 3) (.num 3) (.num 2)) rfl
+    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+      using h
+  have hi6 : (elaborateText p_mem).instr 6 = some (.send 0 0 0 0 false none) := by
+    have h := pMem_code 6 (.send (.num 0) (.num 0) 0 0 false none) rfl
+    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand,
+      Option.map_none] using h
+  have hi7 : (elaborateText p_mem).instr 7 = some (.jump 6) := by
+    have h := pMem_code 7 (.jump 6) rfl
+    simpa only [pMemD, List.length_nil, Nat.zero_add, elaborateStmt, elaborateOperand]
+      using h
+  refine ⟨hcode, fun c => by rw [hcode]; exact hentry c, by rw [hcode]; exact hi0,
+    by rw [hcode]; exact hi1, by rw [hcode]; exact hi2, by rw [hcode]; exact hi3,
+    by rw [hcode]; exact hi4, by rw [hcode]; exact hi5, by rw [hcode]; exact hi6,
+    by rw [hcode]; exact hi7, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro pc i hi
+    rw [hcode] at hi
+    exact hcases pc i hi
+  · intro pc hpc
+    rw [hcode]
+    exact mem_elaborate_instr_none_above hpc
+  · intro c
+    show (Decl.ofText p_mem).outside c = false
+    rw [decl_outside_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.any_nil]
+  · intro q
+    show (Decl.ofText p_mem).qlabel q = 0
+    rw [decl_qlabel_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.foldl_nil]
+  · intro ch
+    show (Decl.ofText p_mem).protocol ch = none
+    rw [decl_protocol_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.foldl_nil]
+  · intro c
+    show (Decl.ofText p_mem).reach c = none
+    rw [decl_reach_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.any_nil, Bool.false_eq_true, ↓reduceIte]
+  · intro d
+    show (Decl.ofText p_mem).budget d = none
+    rw [decl_budget_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.foldl_nil]
+  · intro d
+    show (Decl.ofText p_mem).memLimit d = none
+    rw [decl_memLimit_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.foldl_nil]
+  · intro l
+    show (Decl.ofText p_mem).holdLimit l = none
+    rw [decl_holdLimit_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.foldl_nil]
+  · intro w
+    show (Decl.ofText p_mem).recover w = true
+    rw [decl_recover_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.all_nil]
+  · show (Decl.ofText p_mem).constDuration = none
+    rw [decl_constDuration_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.foldl_nil]
+  · exact pMem_decl.1
+  · exact pMem_decl.2
+  · intro q
+    show (Decl.ofText p_mem).random q = []
+    rw [decl_random_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.foldl_nil]
+  · show (Decl.ofText p_mem).ends = []
+    rw [decl_ends_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.filterMap_nil]
+  · intro c
+    show (Decl.ofText p_mem).terminates c = false
+    rw [decl_terminates_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.any_nil]
+  · intro c
+    show (Decl.ofText p_mem).expected c = none
+    rw [decl_expected_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.foldl_nil]
+  · intro q
+    show (Decl.ofText p_mem).privacy q = none
+    rw [decl_privacy_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.foldl_nil]
+  · intro q
+    show (Decl.ofText p_mem).guess q = none
+    rw [decl_guess_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.foldl_nil]
+  · intro d
+    show (Decl.ofText p_mem).share d = none
+    rw [decl_share_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.foldl_nil]
+  · intro c
+    show domainsOfText p_mem c = 0
+    rw [domainsOfText_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
+    simp only [pMemD, List.foldl_nil]
+  · exact pMem_text.2.2.2.2
+  · exact hdev
+  · intro h hr
+    have h7 : (catalogue 7).holds h := hr.1 7 (by rw [hrows]; exact List.mem_cons_self)
+    have h3 : (catalogue 3).holds h :=
+      hr.1 3 (by rw [hrows]; exact List.mem_cons_of_mem _ List.mem_cons_self)
+    exact ⟨h3, h7⟩
+
+end Gabbro.Core.Goal.M1.Inout
