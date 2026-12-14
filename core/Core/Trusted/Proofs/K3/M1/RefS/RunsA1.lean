@@ -199,7 +199,7 @@ theorem ref232_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hkeep : S.OutsideKeeps [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)]
       (M.simage (rText [])) hw hw.confined :=
     outsideKeeps_none (fun p hp => by
-      simp only [List.mem_cons, List.mem_singleton, or_false] at hp
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl <;>
         exact ⟨fun party a v hv => by cases hv, fun party a hv => by cases hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)], s2,
@@ -218,9 +218,9 @@ theorem ref232_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rfl
   have hop1 : S.STrace.op [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)]
       (M.simage (rText [])) 1 = some (.acquire 0 0) := by
-    rw [op_exec htr1 ht1 (by rw [ht1facts.1]; exact hann1)]
+    rw [op_exec htr1 ht1 (show (M.simage (rText [])).ann t1.rip = some (.acquire 0 0) from hann1)]
     rfl
-  exact absurd (h3 0 1 0 1 0 hop0 hop1) (by omega)
+  exact absurd (h3 0 1 0 1 0 hop0 hop1) (show ¬ ((1 : Nat) = 0) by omega)
 
 /-- NV:232 index `4` (`LockExclusive`): lock `0` taken twice with no release. -/
 theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
@@ -278,7 +278,7 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hkeep : S.OutsideKeeps [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)]
       (M.simage (rText [])) hw hw.confined :=
     outsideKeeps_none (fun p hp => by
-      simp only [List.mem_cons, List.mem_singleton, or_false] at hp
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
       rcases hp with rfl | rfl <;>
         exact ⟨fun party a v hv => by cases hv, fun party a hv => by cases hv⟩)
   refine ⟨S.genericOs, hw, [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)], s2,
@@ -302,7 +302,7 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     rfl
   have hop1 : S.STrace.op [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)]
       (M.simage (rText [])) 1 = some (.acquire 0 0) := by
-    rw [op_exec htr1 ht1 (by rw [ht1facts.1]; exact hann1)]
+    rw [op_exec htr1 ht1 (show (M.simage (rText [])).ann t1.rip = some (.acquire 0 0) from hann1)]
     rfl
   rcases hget 0 1 0 0 0 0 0 (by omega) hthread0 hop0 hthread1 hop1 with
     ⟨t, -, -, hshb1, hshb2⟩ | hcrash
