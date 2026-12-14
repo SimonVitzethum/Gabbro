@@ -318,8 +318,7 @@ theorem newestReceived_some_mem {s : State} {c : Ctx} {q : Nat} {m : Msg}
   have hmem : p ∈ (s.received.filter (fun p => decide (p.1 = c ∧ p.2.qid = q))).getLast? := by
     rw [hget]
     simp only [Option.mem_some]
-  obtain ⟨hne, rfl⟩ := List.mem_getLast?_eq_getLast hmem
-  have hlast := List.getLast_mem hne
+  have hlast := List.mem_of_getLast? hmem
   rw [List.mem_filter] at hlast
   obtain ⟨hrec, hdec⟩ := hlast
   simp only [decide_eq_true_eq] at hdec
