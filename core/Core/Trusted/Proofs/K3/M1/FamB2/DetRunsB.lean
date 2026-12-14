@@ -102,6 +102,14 @@ def blanksMap : Ev → Option Ev
   | .recv c m => some (.recv c m)
   | e => none
 
+/-- A blank is blanked by `blanksMap`. -/
+theorem blanksMap_blankAt (head lbl ch p : Nat) : blanksMap (blankAt head lbl ch p) = none := by
+  by_cases h0 : p % 3 = 0
+  · simp only [blankAt, h0, ↓reduceIte, blankSend, blanksMap]
+  · by_cases h1 : p % 3 = 1
+    · simp only [blankAt, h0, h1, ↓reduceIte, blankTickS, blanksMap]
+    · simp only [blankAt, h0, h1, ↓reduceIte, blankTickJ, blanksMap]
+
 /-- Prefix-related input views of two patterned courses give prefix-related courses:
     answers align by the prefix, and blanks align because both follow the same cycle
     from the same phase. -/
@@ -158,7 +166,7 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
       · exact Or.inr ⟨t, by simp only [List.cons_append, ht]⟩
     | @blank q' l' hl' =>
       rcases hpre with ⟨t, ht⟩ | ⟨t, ht⟩ <;>
-        simp only [List.map_cons, blanksMap, List.cons_append, ↓reduceCtorEq] at ht
+        simp only [List.map_cons, blanksMap, blanksMap_blankAt, List.cons_append, ↓reduceCtorEq] at ht
   | @blank q l hl ih =>
     intro es' hes' hno hno' hpre
     cases hes' with
@@ -167,7 +175,7 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
       exact (hno' .crash List.mem_cons_self rfl).elim
     | @recv q' c' m' l' hl' =>
       rcases hpre with ⟨t, ht⟩ | ⟨t, ht⟩ <;>
-        simp only [List.map_cons, blanksMap, List.cons_append, ↓reduceCtorEq] at ht
+        simp only [List.map_cons, blanksMap, blanksMap_blankAt, List.cons_append, ↓reduceCtorEq] at ht
     | @blank q' l' hl' =>
       have htail : (l.map blanksMap <+: l'.map blanksMap ∨
           l'.map blanksMap <+: l.map blanksMap) ∧
