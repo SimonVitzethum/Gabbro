@@ -48,7 +48,7 @@ theorem bypassAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl 
     obtain ⟨e0, hj0, rfl⟩ := recvMap_event_preimage hj
     have hf := hform j e0 hj0
     rcases hf with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
-      ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨l, v, rfl, hv⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
+      ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩ | ⟨l, v, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨l, rfl⟩
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
       exact Or.inl rfl
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
@@ -66,7 +66,7 @@ theorem bypassAt_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl 
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl, hpc⟩)))))
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl, hv⟩))))))
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, v, rfl⟩))))))
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩)))))))
     · rw [recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)]
@@ -193,7 +193,7 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
     · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := hInstr t.pc ins hins
       · rw [rins] at hs
         cases hs
-      · rw [rins] at hs
+      · subst rins
         have hctl' : (t.atJoin C.joinAt).ctl = [] := by
           simp only [TCtl.atJoin, hctl, List.filter_nil]
         cases hs with
@@ -210,7 +210,7 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
           refine Thread.silent dm w hown hins (Silent.jump _)
             hdm' (ih ?_)
           refine ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl',
-            Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rins, rfl, rfl⟩)))⟩
+            Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, rfl, rfl, rfl⟩)))⟩
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
@@ -235,14 +235,14 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
         | send q0 p0 lb ch0 rel auth ai hA =>
           have hai : ai = none := hA
           have hfix : φ i (.send c ⟨(t.atJoin C.joinAt).reg 0,
-              joinLabel (joinLabel (joinLabel lbl (t.atJoin C.joinAt).lab 0)
-                (if false && (t.atJoin C.joinAt).rel 0 then 0 else (t.atJoin C.joinAt).lab 0))
+              joinLabel (joinLabel (joinLabel lbl ((t.atJoin C.joinAt).lab 0))
+                (if false && ((t.atJoin C.joinAt).rel 0) then 0 else ((t.atJoin C.joinAt).lab 0)))
                 (t.atJoin C.joinAt).ctlLab, (t.atJoin C.joinAt).reg 0⟩ ch
-              (false && (t.atJoin C.joinAt).rel 0) none) =
+              (false && ((t.atJoin C.joinAt).rel 0)) none) =
               .send c ⟨(t.atJoin C.joinAt).reg 0, joinLabel (joinLabel (joinLabel lbl
                 (t.atJoin C.joinAt).lab 0) (if false && (t.atJoin C.joinAt).rel 0 then 0 else
                 (t.atJoin C.joinAt).lab 0)) (t.atJoin C.joinAt).ctlLab,
-                (t.atJoin C.joinAt).reg 0⟩ ch (false && (t.atJoin C.joinAt).rel 0) none :=
+                (t.atJoin C.joinAt).reg 0⟩ ch (false && ((t.atJoin C.joinAt).rel 0)) none :=
             recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)
           rw [hai]
           simp only [List.map_cons, hfix]
@@ -322,7 +322,8 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
         recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)
       have hu' : (recvMap φ x).uarchAt i qd.cell = x.uarchAt i qd.cell :=
         uarchAt_recvMap hφ x i qd.cell
-      simp only [List.map_cons, hfix, ← hu']
+      simp only [List.map_cons, hfix]
+      rw [← hu']
       refine Thread.touch hown htk (ih hsucc)
     · have hpp : qd = pd := Option.some.inj (h0.symm.trans hown)
       subst hpp
@@ -338,10 +339,12 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
         recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)
       have hu' : (recvMap φ x).uarchAt i qd.cell = x.uarchAt i qd.cell :=
         uarchAt_recvMap hφ x i qd.cell
-      simp only [List.map_cons, hfix, ← hu']
+      simp only [List.map_cons, hfix]
+      rw [← hu']
       refine Thread.touch hown htk (ih hsucc)
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro ht
+    have ht' := ht
     obtain ⟨hreg, -, -, -, -, -, -, -, howed⟩ := ht
     rcases howed with ⟨-, hpc⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ | ⟨qd, h0, -, -, -⟩ |
       ⟨qd, h0, -, -, -⟩
@@ -353,7 +356,7 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
           .spec c pc n (hw.timingCell dm) w sc ds :=
         recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)
       simp only [List.map_cons, hfix]
-      exact Thread.spec dm hown ((domainAt_recvMap hφ x).mpr hdom) hpcEq hn htr' (ih ht)
+      exact Thread.spec dm hown ((domainAt_recvMap hφ x).mpr hdom) hpcEq hn htr' (ih ht')
     · rw [h0] at hown
       cases hown
     · rw [h0] at hown
@@ -363,10 +366,10 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
     · rw [h0] at hown
       cases hown
   | @stop t i evs dm hown hins hdom htail =>
-    intro _ _
+    intro _
     obtain (⟨-, heq⟩ | ⟨-, heq⟩) := hInstr t.pc .stop hins <;> cases heq
   | @stopCrash t i k evs rest dm hown hins hdom htail _ ih =>
-    intro _ _
+    intro _
     obtain (⟨-, heq⟩ | ⟨-, heq⟩) := hInstr t.pc .stop hins <;> cases heq
   | @answer t i m evs _ ih =>
     intro ht
@@ -378,9 +381,12 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
       exact Thread.answer (ih ht)
   | @crash t i evs _ ih =>
     intro _
+    have hfix : φ i Ev.crash = Ev.crash :=
+      recvOnly_of_ne_recv hφ (fun c0 m hc => by cases hc)
+    simp only [List.map_cons, hfix]
     exact Thread.crash (ih (f1BInv_init hentry c))
   | @glitch t i r v h evs hg hown _ ih =>
-    intro _ _
+    intro _
     rw [hc] at hg
     cases hg
 
