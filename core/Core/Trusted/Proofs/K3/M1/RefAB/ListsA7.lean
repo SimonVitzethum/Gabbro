@@ -303,4 +303,10 @@ theorem k3m1_nv228_j11 {M : CodeModel} (hE : M.elaborate = elaborateText)
   rw [hstate, harch] at h0'
   exact absurd h0' (show ¬ ((3 : Nat) - 0 ≤ 1) from by omega)
 
+theorem probeA7a (c n : Nat) (h : c = 0 ∧ n = 1) :
+    (0 : Nat) < 2 ^ 64 ∧ 1 < 2 ^ 64 := by omega
+
+theorem probeA7b (c n : Nat) (h : c = 0 ∧ n = 1) :
+    c < 2 ^ 64 ∧ n < 2 ^ 64 := by omega
+
 end Gabbro.Core.Goal.M1.RefAB
