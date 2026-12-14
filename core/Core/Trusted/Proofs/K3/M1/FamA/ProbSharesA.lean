@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.FamA.ProbGoal
+public import Core.Trusted.Proofs.Code.FairRuns
 
 @[expose] public section
 
@@ -263,5 +264,165 @@ theorem k3m1_nv_deterministic {M : CodeModel} (hE : ∀ q, M.elaborate q = elabo
       h.cpuFaults = false := by
   obtain ⟨h, hrows, -, hc⟩ := pDet_rowsHold_witness hE
   exact ⟨p_det, h, hacc, hrows, pDet_decl, hc⟩
+
+/-- Every state of the scheduled run at F1 keeps the invariant. -/
+theorem f1_fairSched_inv {M : CodeModel} {p : String} {K Ls : Nat}
+    (hF : F1Facts (M.code p) (M.decl p) K Ls)
+    (hu0 : F1Inv (M.decl p) K (M.init p))
+    {h : Hw} (hc : h.cpuFaults = false) :
+    ∀ n, F1Inv (M.decl p) K (fairSched (M.code p) (M.decl p) h (M.init p) n).1 := by
+  intro n
+  induction n with
+  | zero => exact hu0
+  | succ n ih =>
+    rcases (fairSched_ok (M.code p) (M.decl p) h (M.init p) n).1 with hstep | ⟨-, hstate⟩
+    · exact (cstep_f1_class hF.cases hF.entry hF.outside hc ih hstep).1
+    · rw [hstate]
+      exact ih
+
+/-- Non-vacuity witness: a fair infinite run of an accepted F1 program, eventually free of
+    faults, glitches and crashes, with context `0` started and unended (`p_det`). -/
+theorem k3m1_nv_fairRun {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
+    (hacc : M.accepts p_det) :
+    ∃ p h state label n c, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.cpuFaults = false ∧ h.crashes = false ∧
+      (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧
+        (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧
+        label m ≠ some (.env .crash)) ∧
+      IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
+      FairRun (M.code p) (M.decl p) h state label ∧
+      (state n).ref.started c = true ∧ (M.decl p).outside c = false ∧
+      deviceCtx p c = false ∧ (state n).ref.ended c = false := by
+  obtain ⟨h, hplat, hf, hcpu, hcrash, hb, h5, h15, h7⟩ := f1_hw_witness false false
+  have hrows : M.rowsHold p_det h := by
+    refine ⟨?_, hplat, ?_⟩
+    · intro i hi
+      rw [pDet_rowsOf hE] at hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl
+      · exact h7
+      · show h.faults = false
+        exact hf
+    · rw [hb, f1_blind_false_of_os_zero pDet_text.2.2.1]
+  obtain ⟨state, label, hinf, hfair, hkind⟩ :=
+    fairRun_exists (M.code p_det) (M.decl p_det) h (M.init p_det)
+  have hu0 : F1Inv (M.decl p_det) 1 (M.init p_det) :=
+    f1Inv_init (f1Facts_mk hE pDet_devices pDet_instr pDet_entry pDet_declFacts.1).entry
+      pDet_domains pDet_text.2.2.2.2
+  refine ⟨p_det, h, state, label, 0, 0, hacc, hrows, hf, hcpu, hcrash, ⟨0, ?_⟩, hinf, hfair,
+    ?_, ?_, ?_, ?_⟩
+  · intro m _
+    refine ⟨?_, ?_, ?_⟩
+    · intro l v hcontra
+      rcases hkind m with hm | ⟨c, r, vv, d, cell, w, rd, hm⟩
+      · rw [hm] at hcontra
+        cases hcontra
+      · rw [hm] at hcontra
+        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+    · intro c pc r v cap hcontra
+      rcases hkind m with hm | ⟨c', r', vv, d, cell, w, rd, hm⟩
+      · rw [hm] at hcontra
+        cases hcontra
+      · rw [hm] at hcontra
+        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+    · intro hcontra
+      rcases hkind m with hm | ⟨c, r, vv, d, cell, w, rd, hm⟩
+      · rw [hm] at hcontra
+        cases hcontra
+      · rw [hm] at hcontra
+        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+  · rw [hinf.1]
+    exact (hu0.1.1 0).trans rfl
+  · exact pDet_declFacts.1 0
+  · simp only [deviceCtx, pDet_devices, List.any_nil]
+  · rw [hinf.1]
+    exact hu0.1.2.1 0
+
+/-- Non-vacuity witness: a boundedly fair infinite run of `p_share`, whose context `0` is
+    started, unended and shares domain `0` with budget `3`. -/
+theorem k3m1_nv_boundedFair {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q)
+    (hacc : M.accepts p_share) :
+    ∃ p h k state label i c n, M.accepts p ∧ M.rowsHold p h ∧ h.faults = false ∧
+      h.crashes = false ∧ h.cpuFaults = false ∧
+      IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧ 0 < k ∧
+      BoundedFairRun (M.code p) (M.decl p) h k state label ∧
+      (∃ N', ∀ m, N' ≤ m → label m ≠ some (.env .crash)) ∧
+      (∃ N, ∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧
+        ∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧
+      (state i).ref.started c = true ∧ (M.decl p).outside c = false ∧
+      deviceCtx p c = false ∧ (state i).ref.ended c = false ∧
+      (M.decl p).share ((state i).ref.dom c) = some n ∧ 0 < n := by
+  obtain ⟨h, hplat, hf, hcpu, hcrash, hb, h5, h15, h7⟩ := f1_hw_witness false false
+  have hrows : M.rowsHold p_share h := by
+    refine ⟨?_, hplat, ?_⟩
+    · intro i hi
+      rw [pShare_rowsOf hE] at hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
+      rcases hi with rfl | rfl
+      · exact h7
+      · show h.faults = false
+        exact hf
+    · rw [hb, f1_blind_false_of_os_zero pShare_text.2.2.1]
+  have hF : F1Facts (M.code p_share) (M.decl p_share) 1 0 :=
+    f1Facts_mk hE pShare_devices pShare_instr pShare_entry pShare_declFacts.1
+  have hu0 : F1Inv (M.decl p_share) 1 (M.init p_share) :=
+    f1Inv_init hF.entry pShare_domains pShare_text.2.2.2.2
+  have hbounded : BoundedFairRun (M.code p_share) (M.decl p_share) h 1
+      (fun n => (fairSched (M.code p_share) (M.decl p_share) h (M.init p_share) n).1)
+      (fairLabel (M.code p_share) (M.decl p_share) h (M.init p_share)) := by
+    intro _ n c hen
+    have hinv_n := f1_fairSched_inv hF hu0 hcpu n
+    have hen0 := hen n (Nat.le_refl n) (by omega)
+    obtain ⟨r, v, d, cell, w, rd, t, hstepc⟩ := hen0
+    obtain ⟨hc0, -⟩ := f1_act_form hF hcpu hinv_n hstepc rfl
+    subst hc0
+    refine ⟨n, Nat.le_refl n, by omega, ?_⟩
+    rcases fairSched_last_step (M.code p_share) (M.decl p_share) h (M.init p_share) n with
+      ⟨c', r', v', d', cell', w', rd', hl, -, -⟩ | ⟨hno, -⟩
+    · have hstepn := (fairSched_ok (M.code p_share) (M.decl p_share) h (M.init p_share) n).1
+      rw [hl] at hstepn
+      rcases hstepn with hstepn | ⟨hcontra, -⟩
+      · obtain ⟨hc'0, -⟩ := f1_act_form hF hcpu hinv_n hstepn rfl
+        subst hc'0
+        exact ⟨r', v', d', cell', w', rd', hl⟩
+      · cases hcontra
+    · exact (hno 0 (f1_enabled_zero hF hcpu hinv_n)).elim
+  refine ⟨p_share, h, 1,
+    fun n => (fairSched (M.code p_share) (M.decl p_share) h (M.init p_share) n).1,
+    fairLabel (M.code p_share) (M.decl p_share) h (M.init p_share), 0, 0, 3,
+    hacc, hrows, hf, hcrash, hcpu,
+    ⟨rfl, fun n => (fairSched_ok (M.code p_share) (M.decl p_share) h (M.init p_share) n).1⟩,
+    by omega, hbounded, ⟨0, ?_⟩, ⟨0, ?_⟩, ?_, ?_, ?_, ?_, ?_, by omega⟩
+  · intro m _ hcontra
+    rcases fairLabel_kind (M.code p_share) (M.decl p_share) h (M.init p_share) m with
+      hm | ⟨c, r, vv, d, cell, w, rd, hm⟩
+    · rw [hm] at hcontra
+      cases hcontra
+    · rw [hm] at hcontra
+      simp only [Option.some.injEq, reduceCtorEq] at hcontra
+  · intro m _
+    constructor
+    · intro l v hcontra
+      rcases fairLabel_kind (M.code p_share) (M.decl p_share) h (M.init p_share) m with
+        hm | ⟨c, r, vv, d, cell, w, rd, hm⟩
+      · rw [hm] at hcontra
+        cases hcontra
+      · rw [hm] at hcontra
+        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+    · intro c pc r v cap hcontra
+      rcases fairLabel_kind (M.code p_share) (M.decl p_share) h (M.init p_share) m with
+        hm | ⟨c', r', vv, d, cell, w, rd, hm⟩
+      · rw [hm] at hcontra
+        cases hcontra
+      · rw [hm] at hcontra
+        simp only [Option.some.injEq, reduceCtorEq] at hcontra
+  · exact (hu0.1.1 0).trans rfl
+  · exact pShare_declFacts.1 0
+  · simp only [deviceCtx, pShare_devices, List.any_nil]
+  · exact hu0.1.2.1 0
+  · have hdom0 : ((fairSched (M.code p_share) (M.decl p_share) h (M.init p_share) 0).1).ref.dom 0 =
+        0 := hu0.1.2.2.1 0
+    rw [hdom0]
+    exact pShare_decl.1
 
 end Gabbro.Core.Goal.M1.FamA
