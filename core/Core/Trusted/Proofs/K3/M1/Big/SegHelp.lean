@@ -384,5 +384,65 @@ theorem mod_two_pow64_512 : (512 : Nat) % 2 ^ 64 = 512 := by
     exact Nat.pow_le_pow_right (by omega) (by omega)
   exact Nat.lt_of_lt_of_le h1 h2
 
+/-- Assemble the phase bundle at a state from its components at a named program counter
+    `q`: every component is stated with `q` in place of `(v.ctl 0).pc`, so a segment step
+    discharges each component once, by transfer from the old invariant, by vacuity at the
+    concrete `q`, or by the fact the step establishes. -/
+theorem pBigPhase_intro {v : CSys} {q : Nat} (hpc : (v.ctl 0).pc = q)
+    (hended : ∀ c, v.ref.ended c = decide (c = 0 ∧ q = 112))
+    (hpcRange : 3 ≤ q ∧ q ≤ 112 ∧ ∀ c, c ≠ 0 → (v.ctl c).pc = 3)
+    (hdom : ∀ c, v.ref.dom c =
+      if c = 0 then (if q ≤ 106 then 0 else if q ≤ 107 then 1 else 0) else 0)
+    (hreg0 : (q ≤ 7 → (v.ctl 0).reg 0 = 0) ∧
+      (8 ≤ q ∧ q ≤ 106 → (v.ctl 0).reg 0 = 512) ∧ (107 ≤ q → (v.ctl 0).reg 0 = 0))
+    (hregVals : ((24 ≤ q ∧ q ≤ 27) ∨ (31 ≤ q ∧ q ≤ 34) ∨ (41 ≤ q ∧ q ≤ 43) ∨
+        (47 ≤ q ∧ q ≤ 50) ∨ (54 ≤ q ∧ q ≤ 57) ∨ (61 ≤ q ∧ q ≤ 63) ∨
+        (67 ≤ q ∧ q ≤ 69) ∨ (83 ≤ q ∧ q ≤ 88) ∨ (96 ≤ q ∧ q ≤ 97) →
+        (v.ctl 0).reg 2 = 7) ∧
+      (((25 ≤ q ∧ q ≤ 26) ∨ (32 ≤ q ∧ q ≤ 33) ∨ q = 42 ∨ (48 ≤ q ∧ q ≤ 49) ∨
+        (55 ≤ q ∧ q ≤ 56) ∨ q = 62 ∨ q = 68 ∨ (84 ≤ q ∧ q ≤ 86)) →
+        (v.ctl 0).reg 3 = 0) ∧
+      ((q = 73 ∨ q = 77) → (v.ctl 0).reg 3 = 1))
+    (hreg5 : (q = 4 ∨ q = 105) → (v.ctl 0).reg 5 = 1)
+    (hcapLive : ((q = 18 ∨ (23 ≤ q ∧ q ≤ 27) ∨ (30 ≤ q ∧ q ≤ 34) ∨ q = 37 ∨
+        (40 ≤ q ∧ q ≤ 43) ∨ (46 ≤ q ∧ q ≤ 50) ∨ (53 ≤ q ∧ q ≤ 57) ∨
+        (60 ≤ q ∧ q ≤ 63) ∨ (66 ≤ q ∧ q ≤ 69) ∨ (72 ≤ q ∧ q ≤ 73) ∨
+        (76 ≤ q ∧ q ≤ 78) ∨ (81 ≤ q ∧ q ≤ 87)) → CapLive v.ref ((v.ctl 0).cap 1) .data 0) ∧
+      (((9 ≤ q ∧ q ≤ 13) ∨ (94 ≤ q ∧ q ≤ 97)) → CapLive v.ref ((v.ctl 0).cap 1) .key 3) ∧
+      (82 ≤ q ∧ q ≤ 88 → CapLive v.ref ((v.ctl 0).cap 4) .data 0) ∧
+      (10 ≤ q ∧ q ≤ 14 → CapLive v.ref ((v.ctl 0).cap 2) .nonce 0) ∧
+      (11 ≤ q ∧ q ≤ 15 → CapLive v.ref ((v.ctl 0).cap 3) .data 0))
+    (hcapDist : (10 ≤ q ∧ q ≤ 13 → ((v.ctl 0).cap 1).loc ≠ ((v.ctl 0).cap 2).loc) ∧
+      (11 ≤ q ∧ q ≤ 13 → ((v.ctl 0).cap 1).loc ≠ ((v.ctl 0).cap 3).loc) ∧
+      (11 ≤ q ∧ q ≤ 14 → ((v.ctl 0).cap 2).loc ≠ ((v.ctl 0).cap 3).loc) ∧
+      (82 ≤ q ∧ q ≤ 87 → ((v.ctl 0).cap 1).loc ≠ ((v.ctl 0).cap 4).loc))
+    (hcontent : (q = 86 → v.ref.word ((v.ctl 0).cap 1).loc = 7 ∧
+        v.ref.word ((v.ctl 0).cap 4).loc = 7) ∧
+      ((q = 10 ∨ q = 11) → v.ref.word ((v.ctl 0).cap 2).loc = 0))
+    (hmarked : 103 ≤ q → 0 ∈ v.ref.marked)
+    (hasked : q ≤ 108 → v.ref.askedBy.count (0, 0) = 0)
+    (hrel6 : 87 ≤ q ∧ q ≤ 89 → (v.ctl 0).rel 6 = true)
+    (hnonces : ∀ x ∈ v.ref.noncesSeen, ∀ cell, v.ref.cells x.1.1 = some cell →
+      x.1.2 < cell.gen ∨ cell.state ≠ .live ∨
+        (x.1 = (((v.ctl 0).cap 1).loc, ((v.ctl 0).cap 1).gen) ∧ (q = 12 ∨ q = 13)))
+    (hkeysU : ∀ x ∈ v.ref.keysUsed, ∀ cell, v.ref.cells x.1 = some cell →
+      x.2 < cell.gen ∨ cell.state ≠ .live ∨
+        (x = (((v.ctl 0).cap 1).loc, ((v.ctl 0).cap 1).gen) ∧
+          (q = 12 ∨ q = 13 ∨ q = 97)))
+    (hkeysO : ∀ x ∈ v.ref.keysOnce, ∀ cell, v.ref.cells x.1 = some cell →
+      x.2 < cell.gen ∨ cell.state ≠ .live ∨
+        (x = (((v.ctl 0).cap 1).loc, ((v.ctl 0).cap 1).gen) ∧ q = 97))
+    (hticket : (q ≤ 99 → v.ref.ticket 0 0 = none) ∧
+      (q ≤ 99 → v.ref.nextTicket 0 = v.ref.serving 0) ∧
+      (q = 100 → v.ref.ticket 0 0 = some (v.ref.serving 0)) ∧
+      (101 ≤ q → v.ref.ticket 0 0 = none) ∧
+      (q = 101 → v.ref.locks 0 = some (0, 0)) ∧ (q ≠ 101 → v.ref.locks 0 = none)) :
+    PBigPhase v := by
+  unfold PBigPhase
+  rw [hpc]
+  exact ⟨hended, hpcRange, hdom, hreg0.1, hreg0.2.1, hreg0.2.2,
+    ⟨hregVals.1, hregVals.2.1, hregVals.2.2⟩, hreg5, hcapLive.1, hcapLive.2.1,
+    hcapLive.2.2.1, hcapLive.2.2.2.1, hcapLive.2.2.2.2, hcapDist, hcontent, hmarked,
+    hasked, hrel6, hnonces, hkeysU, hkeysO, hticket⟩
 
 end Gabbro.Core.Goal.M1
