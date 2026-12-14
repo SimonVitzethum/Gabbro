@@ -265,8 +265,8 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
       · rw [hwait] at hlab1
         cases hlab1
     have hsecond : ∀ p : Nat, ((state (m1 + 1)).ctl 0).pc = p → p = 2 ∨ p = 6 ∨ p = 9 →
-        ∃ m, n ≤ m ∧ (AdvancesAt (elaborateText p_spawnjoin) (Decl.ofText p_spawnjoin).outside
-          (deviceCtx p_spawnjoin) state label m 0 ∨
+        ∃ m, n ≤ m ∧ (AdvancesAt (elaborateText p_spawnjoin) (deviceCtx p_spawnjoin)
+          (M.decl p_spawnjoin).outside state label m 0 ∨
           (state m).ref.ended 0 = true ∨
           ∃ t, n ≤ t ∧ t ≤ m ∧ label t = some (.env .crash)) := by
       intro p hpcnext hp
@@ -369,7 +369,9 @@ theorem k3m1_spawnjoin_progresses {M : CodeModel} (hE : M.elaborate = elaborateT
               rfl, True.intro⟩)⟩
           | inr hD =>
             have hr1 := hD.2.1
+            have hvv1 := hD.2.2
             subst hr1
+            subst hvv1
             exact hsecond 6 (sj_act_join_pc hf hcpu (hinv_all m1) hstep1) (Or.inr (Or.inl rfl))
     | inr hR =>
       cases hR.1
