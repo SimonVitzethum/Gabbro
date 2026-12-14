@@ -61,14 +61,18 @@ theorem pc_eq_zero_of_bPhase_zero {hw : Hw} {t : TCtl} (ht : BInvD hw t)
   · exact h1.2.1
   · rw [h] at h1
     cases h1.1
-  · rw [h] at h1
-    cases h1.2.2.2.2
-  · rw [h] at h1
-    cases h1.2.2.2.2
-  · rw [h] at h1
-    cases h1.2.2.2.2
-  · rw [h] at h1
-    cases h1.2.2.2.2
+  · obtain ⟨-, -, -, -, -, hph⟩ := h1
+    rw [h] at hph
+    cases hph
+  · obtain ⟨-, -, -, -, -, hph⟩ := h1
+    rw [h] at hph
+    cases hph
+  · obtain ⟨-, -, -, -, -, hph⟩ := h1
+    rw [h] at hph
+    cases hph
+  · obtain ⟨-, -, -, -, -, hph⟩ := h1
+    rw [h] at hph
+    cases hph
 
 /-- Phase `1` stands at address `1`. -/
 theorem pc_eq_one_of_bPhase_one {hw : Hw} {t : TCtl} (ht : BInvD hw t)
@@ -77,13 +81,17 @@ theorem pc_eq_one_of_bPhase_one {hw : Hw} {t : TCtl} (ht : BInvD hw t)
   · rw [h] at h1
     cases h1.1
   · exact h1.2.1
-  · rw [h] at h1
-    cases h1.2.2.2.2
-  · rw [h] at h1
-    cases h1.2.2.2.2
-  · rw [h] at h1
-    cases h1.2.2.2.2
-  · rw [h] at h1
-    cases h1.2.2.2.2
+  · obtain ⟨-, -, -, -, -, hph⟩ := h1
+    rw [h] at hph
+    cases hph
+  · obtain ⟨-, -, -, -, -, hph⟩ := h1
+    rw [h] at hph
+    cases hph
+  · obtain ⟨-, -, -, -, -, hph⟩ := h1
+    rw [h] at hph
+    cases hph
+  · obtain ⟨-, -, -, -, -, hph⟩ := h1
+    rw [h] at hph
+    cases hph
 
 end Gabbro.Core.Goal
