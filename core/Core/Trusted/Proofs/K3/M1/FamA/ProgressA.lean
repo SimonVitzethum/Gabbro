@@ -251,7 +251,7 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
         ReachesBy.cons _ hstepj (ReachesBy.refl v), ?_, ?_, hsteps, rfl,
         True.intro⟩
       · simp only [List.length_singleton]
-        exact Nat.le_succ_of_le (Nat.le_succ_of_le (Nat.le_refl 1))
+        exact Nat.le_succ 2
       · intro e he
         simp only [List.mem_singleton] at he
         subst he
