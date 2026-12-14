@@ -40,18 +40,18 @@ theorem act_crypto7 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   subst hinstr
   cases hexec
   have hpcnew : ((((u.ctl 0).atJoin (elaborateText p_big)).set 0 512
-      (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next).pc = (u.ctl 0).pc + 1 := rfl
+      (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc = (u.ctl 0).pc + 1 := rfl
   refine ⟨?_, fun st hst => by cases hst⟩
   refine inv_setStep hu rfl rfl ?_ ?_ ?_
   · exact ctlLab_eq_zero_of_all_zero
       (fun e he => (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he))
   · show (u.ctl 0).pc ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
-      (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next).pc
+      (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc
     omega
   · unfold PBigPhase
     repeat' apply And.intro
     · show ∀ c, u.ref.ended c = decide (c = 0 ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0
-        512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next).pc = 112)
+        512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc = 112)
       exact ended_convert hu.ended (by omega) (by omega)
     · show 3 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
         (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc
@@ -65,9 +65,9 @@ theorem act_crypto7 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       rw [updAtOther _ _ hc']
       exact hu.pcRange.2.2 c' hc'
     · show ∀ c, u.ref.dom c = if c = 0 then (if ((((u.ctl 0).atJoin (elaborateText p_big))).set 0
-          512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next).pc ≤ 106 then 0
+          512 (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 106 then 0
         else if ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
-          (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next).pc ≤ 107 then 1 else 0) else 0
+          (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc ≤ 107 then 1 else 0) else 0
       exact dom_convert hu.dom (by omega) (by omega)
     · intro h
       have h2 : ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
