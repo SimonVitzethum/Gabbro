@@ -71,13 +71,13 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
                     · intro c m hcontra
                       cases hcontra
                   · exact hpair''
-                · have hpcEq : (u'.ctl 0).pc = K := by rw [← hpCtl0]; exact hpc1
-                  exact absurd hpc3 (by rw [hpcEq]; omega)
-              · have hpcEq : (u'.ctl 0).pc = K + 1 := by rw [← hpCtl0]; exact hpc1
-                exact absurd hpc2 (by rw [hpcEq]; omega)
+                · have hpcEq : (u'.ctl 0).pc = K + 1 := by rw [← hpCtl0]; exact hpc1
+                  exact absurd hpc3 (show ¬ (u'.ctl 0).pc = K by rw [hpcEq]; omega)
+              · have hpcEq : (u'.ctl 0).pc = K := by rw [← hpCtl0]; exact hpc1
+                exact absurd hpc2 (show ¬ (u'.ctl 0).pc = K + 1 by rw [hpcEq]; omega)
             · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) := hF.cases _ _ hi2
               · have hpcEq : (u.ctl 0).pc = K := by rw [hpCtl0]; exact hpc2
-                exact absurd hpc1 (by rw [hpcEq]; omega)
+                exact absurd hpc1 (show ¬ (u.ctl 0).pc = K + 1 by rw [hpcEq]; omega)
               · obtain (⟨hpc3, rfl⟩ | ⟨hpc3, rfl⟩) := hF.cases _ _ hi3
                 · have hpcEq : (u'.ctl 0).pc = K := by rw [← hpCtl0]; exact hpc1
                   exact absurd hpc3 (by rw [hpcEq]; omega)
