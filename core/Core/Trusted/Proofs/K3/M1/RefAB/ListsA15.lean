@@ -426,7 +426,6 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       have href5' : v5.ref = Step.apply v4.ref
           (.tick 0 (h.dur (.take 4 3) (v4.uarch (h.timingCell (v4.ref.dom 0)))
             (ctlView (v4.ctl 0) (.take 4 3))) (Instr.take 4 3).readsArrival) := href5
-        href5
       have href6' : v6.ref = Step.apply v5.ref
           (.tick 0 (h.dur (.msgPayload 2 4) (v5.uarch (h.timingCell (v5.ref.dom 0)))
             (ctlView (v5.ctl 0) (.msgPayload 2 4))) (Instr.msgPayload 2 4).readsArrival) := href6
