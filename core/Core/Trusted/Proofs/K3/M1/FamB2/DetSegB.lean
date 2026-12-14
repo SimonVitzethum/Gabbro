@@ -43,7 +43,11 @@ theorem ctorIdx_eq_crash {e : Ev} : e.ctorIdx = Ev.crash.ctorIdx ↔ e = .crash 
     · rfl
   | _ =>
     simp only [Ev.ctorIdx]
-    constructor <;> intro h <;> exact absurd h (by decide)
+    constructor
+    · intro h
+      cases h
+    · intro h
+      cases h
 
 /-- A non-crash head does not change crash counts. -/
 theorem crashCountBefore_cons_notcrash {a : Nat × Ev} {rest : List (Nat × Ev)}
