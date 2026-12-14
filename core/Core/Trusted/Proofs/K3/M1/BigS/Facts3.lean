@@ -393,13 +393,15 @@ theorem bigTemplate_facts {x : S.SInstr × Option S.SOp} (hx : x ∈ bigTemplate
   · exact ⟨(bigBranchSegT_facts hx).1, fun t ht => by
       have h := (bigBranchSegT_facts hx).2.1 t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffBranch, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] <;> omega,
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        or_false]
+      omega,
     fun cc t ht => by
       have h := (bigBranchSegT_facts hx).2.2 cc t ht
       rw [h]
-      simp only [bigJumpTargets, bigOffBranch, List.mem_cons, List.mem_singleton,
-        List.not_mem_nil, or_false] <;> omega⟩
+      simp only [bigJumpTargets, List.mem_cons, List.mem_singleton, List.not_mem_nil,
+        or_false]
+      omega⟩
   · exact ⟨(bigAllocFreeSegT_facts hx).1, fun t ht => by
       have h := (bigAllocFreeSegT_facts hx).2.1 t ht
       rw [h]
