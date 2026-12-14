@@ -248,7 +248,13 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hrax7 : t7.reg .rax = 1 := rfl
   have hargs7 : t7.args = [0, 0, 0, 0, 0, 0] := by
     simp only [S.Thread.args, ht7def, S.Thread.next, set_reg, ↓reduceIte, ht6regs.1, ht6regs.2.1,
-      ht6regs.2.2.1, ht6regs.2.2.2.1, ht6regs.2.2.2.2.1, ht6regs.2.2.2.2.2]
+      ht6regs.2.2.1, ht6regs.2.2.2.1, ht6regs.2.2.2.2.1, ht6regs.2.2.2.2.2,
+      show ¬ ((GReg.rdi : S.GReg) = GReg.rax) by decide,
+      show ¬ ((GReg.rsi : S.GReg) = GReg.rax) by decide,
+      show ¬ ((GReg.rdx : S.GReg) = GReg.rax) by decide,
+      show ¬ ((GReg.r10 : S.GReg) = GReg.rax) by decide,
+      show ¬ ((GReg.r8 : S.GReg) = GReg.rax) by decide,
+      show ¬ ((GReg.r9 : S.GReg) = GReg.rax) by decide]
   have ht7rdi : t7.reg .rdi = 0 := ht6regs.1
   have ht7rsi : t7.reg .rsi = 0 := ht6regs.2.1
   have ht7r8 : t7.reg .r8 = 0 := ht6regs.2.2.2.1
@@ -335,9 +341,9 @@ theorem ref232_19 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6),
       (s7, S.SEv.call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.protocol 0 [(0, 0, 1)]])) 0 0 8 =
       [0, 0] := by
-    simp only [S.sentKinds, hio, hargs5, hargs7, S.genericContract, List.range_succ,
-      List.filterMap_append, List.filterMap_cons, List.filterMap_nil, List.getElem?_cons_succ,
-      List.getElem?_cons_zero]
+    simp only [S.sentKinds, hio, hargs5, hargs7, S.genericContract, Nat.sub_zero, Nat.zero_add,
+      List.range_succ, List.filterMap_append, List.filterMap_cons, List.filterMap_nil,
+      List.getElem?_cons_succ, List.getElem?_cons_zero]
   have hNoCrash : ¬ S.CrashBetween [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, S.SEv.exec 0 1),
       (s2, S.SEv.exec 0 2), (s3, S.SEv.exec 0 3), (s4, S.SEv.exec 0 4),
       (s5, S.SEv.call 0 (t5.reg .rax) t5.args 0 []), (s6, S.SEv.exec 0 6),
