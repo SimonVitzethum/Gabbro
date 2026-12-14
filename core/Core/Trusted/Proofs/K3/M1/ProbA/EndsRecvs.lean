@@ -97,6 +97,11 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                           | _ => false) = 1 := by
                         simp only [CEv.emit, List.countP_cons, List.countP_nil, hq,
                           ↓reduceIte]
+                        exact rfl
+                      show recvsBy 0 0 h0 + (CEv.emit (some (.env (.recv 0 m)))).countP (fun st =>
+                            match st with
+                            | .recv c' m' => c' == 0 && m'.qid == 0
+                            | _ => false) = _
                       rw [hcount]
                       have hrecvEq : (s0).ref.received =
                           (lastState (M.init p_ends) h0).ref.received ++ [(0, m)] := rfl
@@ -117,6 +122,10 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                           | true => exact absurd (Nat.eq_of_beq_eq_true hb) hq
                         simp only [CEv.emit, hbeq, List.countP_cons, List.countP_nil,
                           ↓reduceIte, Bool.false_eq_true, Bool.and_false]
+                      show recvsBy 0 0 h0 + (CEv.emit (some (.env (.recv 0 m)))).countP (fun st =>
+                            match st with
+                            | .recv c' m' => c' == 0 && m'.qid == 0
+                            | _ => false) = _
                       rw [hcount, add_zero]
                       have hrecvEq : (s0).ref.received =
                           (lastState (M.init p_ends) h0).ref.received ++ [(0, m)] := rfl
@@ -133,17 +142,18 @@ theorem recvsBy_beforeHw_eq {M : CodeModel} (hE : M.elaborate = elaborateText) {
                         ↓reduceIte, Bool.false_eq_true, List.filter_nil, List.length_cons,
                         List.length_nil, add_zero]
                 | crash =>
-                  exact absurd (show Choice.byHardware (some (.env .crash), s0) from by
-                    simp only [Choice.byHardware]) hbych
+                  have hbych' : ¬ Choice.byHardware (some (.env .crash), s0) := by
+                    rw [← hA0eq]
+                    exact hbych
+                  exact absurd (rfl : Choice.byHardware (some (.env .crash), s0) = true) hbych'
                 | writeBack l =>
                   cases hCStep with
                   | env hfin hout =>
                     rw [recvsBy_append]
                     simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                       Bool.false_eq_true, add_zero]
-                    rw [← ih]
+                    rw [ih]
                     congr 1
-                    rfl
                 | fault l v =>
                   cases hCStep with
                   | env hfin hout =>
