@@ -61,16 +61,16 @@ theorem bufState_exec_cmp :
 /-- Thread `0` has an open unit in the buffered start state: its `cmp` there is silent. -/
 theorem openUnitS_bufState :
     openUnitS cmpImg genericOs sampHw bufState 0 :=
-  ⟨0, cmpSucc, bufState_exec_cmp, rfl⟩
+  ⟨.exec 0 0, cmpSucc, bufState_exec_cmp, rfl, rfl⟩
 
 /-- Thread `0` still has an open unit in the successor state: the next `cmp` is silent. -/
 theorem openUnitS_cmpSucc :
     openUnitS cmpImg genericOs sampHw cmpSucc 0 :=
-  ⟨1, _, @SStep.exec cmpImg.code genericOs sampHw cmpSucc 0 cmpThread _ (.cmp .rax .rax)
+  ⟨.exec 0 1, _, @SStep.exec cmpImg.code genericOs sampHw cmpSucc 0 cmpThread _ (.cmp .rax .rax)
     _ rfl rfl rfl rfl rfl (Exec.cmp .rax .rax)
     (fun n h => by change (none : Option Nat) = some n at h; cases h)
     (by intro h; cases h)
-    (by intro o r h; rcases h with h | h <;> cases h), rfl⟩
+    (by intro o r h; rcases h with h | h <;> cases h), rfl, rfl⟩
 
 /-- Satisfiable: a unit path on S whose silent `cmp` of thread `0` is followed by the drain of
     its buffered store standing inside the path (shown, counting not). -/
@@ -245,5 +245,195 @@ theorem implS_mid_rem_erfuellbar :
     rw [hcontribRem] at h
     exact h
   exact hcontribExec ▸ UnitPath.cons hstepExecImpl hpExec hupRem
+
+/-- A path followed by a path is a path. -/
+theorem Path.append_true {M : IdealRun.Impl} {s u t : M.State}
+    {ls₁ ls₂ : List (Option M.Label)} (h1 : IdealRun.Path M (fun _ _ => True) s ls₁ u)
+    (h2 : IdealRun.Path M (fun _ _ => True) u ls₂ t) :
+    IdealRun.Path M (fun _ _ => True) s (ls₁ ++ ls₂) t := by
+  revert h2
+  induction h1 with
+  | nil s => intro h2; exact h2
+  | cons hs _ _ ih =>
+      intro h2
+      exact IdealRun.Path.cons hs True.intro (ih h2)
+
+/-- A unit path is a path. -/
+theorem UnitPath.path_true {M : IdealRun.Impl} {c : Nat}
+    {P : M.State → Option M.Label → Prop} {s t : M.State} {ls : List (Option M.Label)}
+    {n : Nat} (h : IdealRun.UnitPath M c P s ls t n) :
+    IdealRun.Path M (fun _ _ => True) s ls t := by
+  induction h with
+  | nil s => exact IdealRun.Path.nil s
+  | cons hs _ _ ih => exact IdealRun.Path.cons hs True.intro ih
+
+/-- Every ideal run is a path showing exactly its observations. -/
+theorem irun_path {M : IdealRun.Impl} {E : Nat → Prop} {susp : List Nat}
+    {s t : M.State} {obs : List (Option M.Label)} (h : IdealRun.IRun M E susp s obs t) :
+    ∃ ls, IdealRun.Path M (fun _ _ => True) s ls t ∧ obs = ls.filter M.shown := by
+  induction h with
+  | nil s _ => exact ⟨[], IdealRun.Path.nil s, rfl⟩
+  | cons hstep _ _ ih =>
+      obtain ⟨ls₂, hpath₂, hobs₂⟩ := ih
+      cases hstep with
+      | unit hunit =>
+          obtain ⟨n, hup, -⟩ := hunit.2.1
+          refine ⟨_ ++ ls₂, Path.append_true (UnitPath.path_true hup) hpath₂, ?_⟩
+          rw [hobs₂, List.filter_append]
+      | env hstep' _ =>
+          refine ⟨_ :: ls₂, IdealRun.Path.cons hstep' True.intro hpath₂, ?_⟩
+          rw [hobs₂]
+          exact (List.filter_append _ _).symm
+  | part hex _ _ _ ih =>
+      obtain ⟨ls₂, hpath₂, hobs₂⟩ := ih
+      obtain ⟨n, hup, -⟩ := hex
+      refine ⟨_ ++ ls₂, Path.append_true (UnitPath.path_true hup) hpath₂, ?_⟩
+      rw [hobs₂, List.filter_append]
+
+/-- Hoisting preserves the length of the shown list. -/
+theorem hoist_length {M : IdealRun.Impl} {a b : List (Option M.Label)}
+    (h : IdealRun.Hoist M a b) : a.length = b.length := by
+  induction h with
+  | refl l => rfl
+  | swap _ _ _ _ _ _ =>
+      simp only [List.length_append, List.length_cons]
+  | late _ _ _ _ _ _ =>
+      simp only [List.length_append, List.length_cons]
+  | probe _ _ _ _ _ _ _ _ =>
+      simp only [List.length_append, List.length_cons]
+  | probe' _ _ _ _ _ _ _ _ =>
+      simp only [List.length_append, List.length_cons]
+  | trans _ _ ih1 ih2 => rw [ih1, ih2]
+
+/-- A list filtered to its own length is itself. -/
+theorem filter_eq_self_of_length {α : Type} {p : α → Bool} {l : List α}
+    (h : (l.filter p).length = l.length) : l.filter p = l := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+      cases hp : p a with
+      | false =>
+          exfalso
+          have hlen : (l.filter p).length ≤ l.length := List.length_filter_le _ _
+          have hneg : ¬ p a := by
+            rw [hp]
+            decide
+          rw [List.filter_cons_of_neg hneg] at h
+          simp only [List.length_cons] at h
+          omega
+      | true =>
+          have h' : (l.filter p).length = l.length := by
+            have hh := h
+            rw [List.filter_cons_of_pos hp] at hh
+            simp only [List.length_cons] at hh
+            omega
+          rw [List.filter_cons_of_pos hp, ih h']
+
+/-- Filtering commutes with swapping adjacent entries unless both pass the filter and differ. -/
+theorem filter_cons_swap {α : Type} {p : α → Bool} {a b : List α} {e x : α}
+    (h : p e = true → p x = true → e = x) :
+    (a ++ e :: x :: b).filter p = (a ++ x :: e :: b).filter p := by
+  rw [List.filter_append, List.filter_append]
+  cases hpe : p e with
+  | false =>
+      have hn1 : ¬ p e := by
+        rw [hpe]
+        decide
+      cases hpx : p x with
+      | false =>
+          have hn2 : ¬ p x := by
+            rw [hpx]
+            decide
+          rw [List.filter_cons_of_neg hn1, List.filter_cons_of_neg hn2, List.filter_cons_of_neg hn2,
+            List.filter_cons_of_neg hn1]
+      | true => rw [List.filter_cons_of_neg hn1, List.filter_cons_of_pos hpx,
+          List.filter_cons_of_pos hpx, List.filter_cons_of_neg hn1]
+  | true =>
+      cases hpx : p x with
+      | false =>
+          have hn2 : ¬ p x := by
+            rw [hpx]
+            decide
+          have hp1 : p e := hpe
+          rw [List.filter_cons_of_pos hp1, List.filter_cons_of_neg hn2,
+            List.filter_cons_of_neg hn2, List.filter_cons_of_pos hp1]
+      | true =>
+          have hEq : e = x := h hpe hpx
+          subst hEq
+          rfl
+
+/-- Hoisting preserves the subsequence of three labels `lx ly lz` when the error steps are none of
+    them, `ly lz` are no probes, and the probe `lx` touches both `ly` and `lz` (it cannot cross
+    them). -/
+theorem hoist_filter3 {M : IdealRun.Impl} [DecidableEq M.Label] {lx ly lz : Option M.Label}
+    (hxE : M.error lx = false) (hyE : M.error ly = false) (hzE : M.error lz = false)
+    (hyP : M.probe ly = none) (hzP : M.probe lz = none)
+    (htxy : M.probeTouches lx ly = true) (htxz : M.probeTouches lx lz = true)
+    {a b : List (Option M.Label)} (h : IdealRun.Hoist M a b) :
+    a.filter (fun l => decide (l = lx ∨ l = ly ∨ l = lz)) =
+      b.filter (fun l => decide (l = lx ∨ l = ly ∨ l = lz)) := by
+  have hne : ∀ w : Option M.Label, w = lx ∨ w = ly ∨ w = lz → M.error w = false := by
+    intro w hw
+    rcases hw with rfl | rfl | rfl
+    · exact hxE
+    · exact hyE
+    · exact hzE
+  have hmem : ∀ w : Option M.Label,
+      (fun l : Option M.Label => decide (l = lx ∨ l = ly ∨ l = lz)) w = true →
+        w = lx ∨ w = ly ∨ w = lz := by
+    intro w hw
+    simp only [decide_eq_true_eq] at hw
+    exact hw
+  induction h with
+  | refl l => rfl
+  | swap he hv hend hs ht hp =>
+      rename_i aa bb ee xx
+      apply filter_cons_swap
+      intro hpe _
+      exfalso
+      rw [hne ee (hmem ee hpe)] at he
+      cases he
+  | late he hv hend hs ht hp =>
+      rename_i aa bb ee xx
+      apply filter_cons_swap (a := aa) (b := bb) (e := xx) (x := ee)
+      intro _ hpe
+      exfalso
+      rw [hne ee (hmem ee hpe)] at he
+      cases he
+  | probe he hv hx hpk ht ha hf hend =>
+      rename_i aa bb ee xx cc
+      apply filter_cons_swap
+      intro hpe hpx
+      have hee : ee = lx := by
+        rcases hmem ee hpe with h1 | h1 | h1
+        · exact h1
+        · rw [h1, hyP] at he
+          cases he
+        · rw [h1, hzP] at he
+          cases he
+      rcases hmem xx hpx with h2 | h2 | h2
+      · rw [hee, h2]
+      · rw [hee, h2, htxy] at ht
+        cases ht
+      · rw [hee, h2, htxz] at ht
+        cases ht
+  | probe' he hv hx hpk ht ha hf hend =>
+      rename_i aa bb ee xx cc
+      apply filter_cons_swap (a := aa) (b := bb) (e := xx) (x := ee)
+      intro hpx hpe
+      have hee : ee = lx := by
+        rcases hmem ee hpe with h1 | h1 | h1
+        · exact h1
+        · rw [h1, hyP] at he
+          cases he
+        · rw [h1, hzP] at he
+          cases he
+      rcases hmem xx hpx with h2 | h2 | h2
+      · rw [hee, h2]
+      · rw [hee, h2, htxy] at ht
+        cases ht
+      · rw [hee, h2, htxz] at ht
+        cases ht
+  | trans _ _ ih1 ih2 => rw [ih1, ih2]
 
 end Gabbro.Core.Goal
