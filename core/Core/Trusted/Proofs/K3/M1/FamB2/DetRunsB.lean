@@ -50,23 +50,27 @@ theorem eq_of_pairwise_lt_mem {l1 l2 : List Nat} (h1 : l1.Pairwise (· < ·))
       intro i
       constructor
       · intro hi
-        have hi' : i ∈ a :: l2 := (hmem i).mpr (List.mem_cons_of_mem _ hi)
+        have hi' : i ∈ a :: l2 := (hmem i).mp (List.mem_cons_of_mem _ hi)
         rcases List.mem_cons.mp hi' with h | h
         · subst h
-          exact (ha1 i hi).elim
+          exact False.elim (Nat.lt_irrefl a (ha1 i hi))
         · exact h
       · intro hi
-        have hi' : i ∈ a :: l1 := (hmem i).mp (List.mem_cons_of_mem _ hi)
+        have hi' : i ∈ a :: l1 := (hmem i).mpr (List.mem_cons_of_mem _ hi)
         rcases List.mem_cons.mp hi' with h | h
         · subst h
-          exact (hb1 i hi).elim
+          exact False.elim (Nat.lt_irrefl a (hb1 i hi))
         · exact h
 
-/-- The course event of an event: its untimed form for a context-`0` non-hardware
-    nontiming event, the crash marker for a crash, and nothing otherwise. -/
-def courseEv (e : Ev) : Option Ev :=
-  if e.ctx = 0 ∧ e.ofHw = false ∧ e.timing = false then some e.untimed
-  else if e = .crash then some .crash else none
+/-- The course event of an event: untimed forms of the send, tick and answer, the
+    crash marker for a crash, and nothing for the remaining events that a family
+    execution produces (touches and transient runs are timing events). -/
+def courseEv : Ev → Option Ev
+  | .crash => some .crash
+  | .send c m ch r _ => some (.send c m ch r none)
+  | .tick c _ rd => some (.tick c 0 rd)
+  | .recv c m => some (.recv c m)
+  | e => if e.ctx = 0 ∧ e.ofHw = false ∧ e.timing = false then some e.untimed else none
 
 /-- The blank course events of the family loop in cyclic order: the send, then the
     ticks of the send and of the jump. -/
@@ -111,7 +115,7 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
   induction hes with
   | nil q =>
     intro es' _ _ _
-    exact Or.inl (List.nil_prefix _)
+    exact Or.inl List.nil_prefix
   | @crash q l _ ih =>
     intro es' _ hno _ _
     exact (hno .crash List.mem_cons_self rfl).elim
@@ -120,7 +124,7 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
     cases hes' with
     | nil =>
       rcases hpre with ⟨t, ht⟩ | ⟨t, ht⟩ <;>
-        simp only [List.map_cons, blanksMap, List.append_eq_nil, List.cons_ne_self] at ht
+        simp only [List.map_cons, blanksMap, List.append_eq_nil_iff, List.cons_ne_self] at ht
     | @crash q' l' _ =>
       exact (hno' .crash List.mem_cons_self rfl).elim
     | @recv q' c' m' l' hl' =>
@@ -131,13 +135,13 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
           fun e he hec => hno' e (List.mem_cons_of_mem _ he) hec⟩
         rcases hpre with ⟨t, ht⟩ | ⟨t, ht⟩
         · refine Or.inl ⟨t, ?_⟩
-          simp only [List.map_cons, blanksMap, List.cons_append] at ht
-          obtain ⟨hhead, ht2⟩ := List.cons_inj.mp ht
+          simp only [List.map_cons, blanksMap, List.cons_append, List.cons.injEq] at ht
+          obtain ⟨hhead, ht2⟩ := ht
           cases hhead
           exact ht2
         · refine Or.inr ⟨t, ?_⟩
-          simp only [List.map_cons, blanksMap, List.cons_append] at ht
-          obtain ⟨hhead, ht2⟩ := List.cons_inj.mp ht
+          simp only [List.map_cons, blanksMap, List.cons_append, List.cons.injEq] at ht
+          obtain ⟨hhead, ht2⟩ := ht
           cases hhead
           exact ht2
       obtain ⟨hhead0, htail'⟩ := htail
@@ -162,7 +166,7 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
     cases hes' with
     | nil =>
       rcases hpre with ⟨t, ht⟩ | ⟨t, ht⟩ <;>
-        simp only [List.map_cons, List.append_eq_nil, List.cons_ne_self] at ht
+        simp only [List.map_cons, List.append_eq_nil_iff, List.cons_ne_self] at ht
     | @crash q' l' _ =>
       exact (hno' .crash List.mem_cons_self rfl).elim
     | @recv q' c' m' l' hl' =>
@@ -176,12 +180,12 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
           fun e he hec => hno' e (List.mem_cons_of_mem _ he) hec⟩
         rcases hpre with ⟨t, ht⟩ | ⟨t, ht⟩
         · refine Or.inl ⟨t, ?_⟩
-          simp only [List.map_cons, blanksMap, List.cons_append] at ht
-          obtain ⟨-, ht2⟩ := List.cons_inj.mp ht
+          simp only [List.map_cons, blanksMap, List.cons_append, List.cons.injEq] at ht
+          obtain ⟨-, ht2⟩ := ht
           exact ht2
         · refine Or.inr ⟨t, ?_⟩
-          simp only [List.map_cons, blanksMap, List.cons_append] at ht
-          obtain ⟨-, ht2⟩ := List.cons_inj.mp ht
+          simp only [List.map_cons, blanksMap, List.cons_append, List.cons.injEq] at ht
+          obtain ⟨-, ht2⟩ := ht
           exact ht2
       obtain ⟨hpre', hno_t, hno_t'⟩ := htail
       rcases ih hl' hno_t hno_t' hpre' with ⟨t, ht⟩ | ⟨t, ht⟩
