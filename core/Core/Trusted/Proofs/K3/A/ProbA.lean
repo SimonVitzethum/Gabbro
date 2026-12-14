@@ -124,8 +124,8 @@ theorem reached_inv_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
       have hstep := hvalid hist0 d hreach hd0
       rw [withDraw_p0] at hstep
       have hlast : lastState (M0.init p0) (hist0 ++ [A hist0]) = (A hist0).2 := by
-        simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.map_some,
-          Option.getD_some]
+        simp only [lastState, List.getLast?_append, List.getLast?_singleton, Option.some_or,
+          Option.map_some, Option.getD_some]
       simp only [randomDraw_p0_none, Option.map_none]
       rw [hlast]
       rcases hstep with hstep | ⟨-, hstate⟩
@@ -154,13 +154,18 @@ theorem transient_det_p0 {hw : Hw} {s : State} {c : Ctx} {tl done : List (Ctx ×
       cases h2 with
       | step hinstr2 _ _ _ hexec2 htail2 =>
           obtain (⟨hpc1, rfl⟩ | ⟨hpc1, rfl⟩) := p0_code_instr_cases _ _ hinstr
-          obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) := p0_code_instr_cases _ _ hinstr2
-          all_goals first
-            | (cases hexec <;> cases hexec2
-               obtain ⟨hn, hw, hd⟩ := ih htail2
-               exact ⟨by rw [hn], hw, by rw [hd]⟩)
-            | (have hcontra : False := by omega
-               cases hcontra)
+          · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) := p0_code_instr_cases _ _ hinstr2
+            · cases hexec <;> cases hexec2
+              obtain ⟨hn, hw, hd⟩ := ih htail2
+              exact ⟨by rw [hn], hw, by rw [hd]⟩
+            · have hcontra : False := by omega
+              cases hcontra
+          · obtain (⟨hpc2, rfl⟩ | ⟨hpc2, rfl⟩) := p0_code_instr_cases _ _ hinstr2
+            · have hcontra : False := by omega
+              cases hcontra
+            · cases hexec <;> cases hexec2
+              obtain ⟨hn, hw, hd⟩ := ih htail2
+              exact ⟨by rw [hn], hw, by rw [hd]⟩
       | clock hinstr2 _ _ _ _ =>
           exact (hnotclock _ (Option.some.inj (hinstr.symm.trans hinstr2))).elim
       | squash hnotfits2 =>
