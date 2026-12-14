@@ -59,7 +59,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
           (ctlView (u.ctl 0) (.ask 0)), h.timingCell (u.ref.dom 0),
           h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.ask 0)
             (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code txt)).next) (.ask 0)), ?_, hpc⟩,
-        allowed_emit_inout (u := u) ?_⟩
+        allowed_emit_inout (base := base) (u := u) ?_⟩
       · rw [hregA0]
         exact inoutRefInv_tick (inoutRefInv_ask href
           ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ _
@@ -120,7 +120,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         exact ⟨hqid, hlab, hpay, hmem⟩
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩),
-        allowed_emit_inout (u := u) ?_⟩
+        allowed_emit_inout (base := base) (u := u) ?_⟩
       · refine Or.inr (Or.inr (Or.inl ?_))
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 2
         rw [haj.1, hpc]
@@ -207,7 +207,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
             Nat.or_zero]
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩)),
-        allowed_emit_inout (u := u) ?_⟩
+        allowed_emit_inout (base := base) (u := u) ?_⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3
         rw [haj.1, hpc]
@@ -283,7 +283,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         hsendCorr (Or.inl hpc)
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inl ⟨(u.ctl 0).reg 2, _, _, _, ?_, hpc, hreg2Inv⟩))),
-        allowed_emit_inout (u := u) ?_⟩
+        allowed_emit_inout (base := base) (u := u) ?_⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inr ?_)))
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4
         rw [haj.1, hpc]
@@ -335,7 +335,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         inoutRefInv_tick href _ _ _
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩)))),
-        allowed_emit_inout (u := u) ?_⟩
+        allowed_emit_inout (base := base) (u := u) ?_⟩
       · refine Or.inr (Or.inl ?_)
         rfl
       · intro c hcne
@@ -365,7 +365,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       have href2 : InoutRefInv (Step.apply u.ref (.recv 0 m)) :=
         inoutRefInv_recv href hl hp
       refine ⟨⟨href2, hpcInv, hpcOther, hctlInvFull, ?_, ?_, ?_, ?_, hsendCorr⟩, ?_,
-        allowed_emit_inout (u := u) ?_⟩
+        allowed_emit_inout (base := base) (u := u) ?_⟩
       · intro hbase
         have hb := hbaseCorr hbase
         exact ⟨by
@@ -392,7 +392,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         fun c => ctlZeroInv_init
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))),
-        allowed_emit_inout (u := u) ?_⟩
+        allowed_emit_inout (base := base) (u := u) ?_⟩
       · refine Or.inl ?_
         show (Ctl.init (M.code txt) 0).pc = base
         simp only [Ctl.init, F.entryEq 0]
@@ -426,7 +426,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
     · have href2 : InoutRefInv (Step.apply u.ref (.writeBack l)) :=
         inoutRefInv_writeBack href l
       refine ⟨⟨href2, hpcInv, hpcOther, hctlInvFull, hbaseCorr, haftInv, ?_, ?_, hsendCorr⟩,
-        ?_, allowed_emit_inout (u := u) ?_⟩
+        ?_, allowed_emit_inout (base := base) (u := u) ?_⟩
       · exact htakenLe
       · exact hmsgMem
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
@@ -436,7 +436,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
     subst hc0
     rename_i pcS nS wS dsS scS
     refine ⟨⟨?_, hpcInv, hpcOther, hctlInvFull, hbaseCorr, haftInv, htakenLe, hmsgMem,
-      hsendCorr⟩, ?_, allowed_emit_inout (u := u) ?_⟩
+      hsendCorr⟩, ?_, allowed_emit_inout (base := base) (u := u) ?_⟩
     · exact inoutRefInv_spec href 0 pcS nS (h.timingCell (u.ref.dom 0)) wS scS dsS
     · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
         ⟨pcS, nS, h.timingCell (u.ref.dom 0), wS, scS, dsS, rfl, ?_⟩))))))))
@@ -447,7 +447,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       rw [hpcEq]
       exact hpcInv
   | noise hfin htouches =>
-    refine ⟨hu0, ?_, allowed_emit_inout (u := u) ?_⟩
+    refine ⟨hu0, ?_, allowed_emit_inout (base := base) (u := u) ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         ⟨_, _, rfl⟩))))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
