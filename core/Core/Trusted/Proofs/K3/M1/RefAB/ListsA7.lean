@@ -54,7 +54,11 @@ theorem r11_decls : DeclsWellFormed r11 := by
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (by exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩) ?_ ?_ ?_
     (fun s hs => declareLine_printStmt (r11_textOk s hs)) <;>
-    (repeat intro <;> simp_all [r11D, r11S] <;> omega)
+    (repeat intro <;> simp_all only [r11D, r11S,
+      List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or,
+      and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
+      true_or,
+      DeclLine.budget.injEq] <;> omega)
 
 theorem r11_wellFormed : WellFormedText r11 := by
   refine wellFormedText_printTextOf r11_declPrintable r11_textOk r11_ne r11_decls ?_ ?_

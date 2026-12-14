@@ -276,7 +276,7 @@ theorem declsWellFormed_printNil {ss : List Stmt}
   refine declsWellFormed_printTextOf (fun d hd => absurd hd List.not_mem_nil) hss hne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ (by exact List.nodup_nil) ?_ ?_ ?_ h54 <;>
-    (repeat intro <;> simp_all <;> omega)
+    (repeat intro <;> simp_all only [List.not_mem_nil] <;> omega)
 
 /-- A printed text with empty header is well formed when its jump and branch targets
     land on body lines or at its end. -/
@@ -289,8 +289,8 @@ theorem wellFormed_printNil {ss : List Stmt}
     (declsWellFormed_printNil hss hne fun s hs => declareLine_printStmt (hss s hs)) ?_ ?_
   · intro t ht
     rcases htargets t ht with h | h
-    · exact Or.inl ⟨Nat.zero_le t, by simpa using h⟩
-    · exact Or.inr (by simpa using h)
+    · exact Or.inl ⟨Nat.zero_le t, by simpa only [List.length_nil, Nat.zero_add] using h⟩
+    · exact Or.inr (by simpa only [List.length_nil, Nat.zero_add] using h)
   · intro c l hl
     cases hl
 

@@ -68,7 +68,9 @@ theorem r13_decls : DeclsWellFormed r13 := by
       · cases h
       · injection h with h'
         subst h'
-        exact ⟨0, 512, by show DeclLine.durable 0 512 ∈ [DeclLine.durable 0 512, DeclLine.recover [.eq 0 7]]; exact List.mem_cons_self, by omega,
+        exact ⟨0, 512,
+          by show DeclLine.durable 0 512 ∈ [DeclLine.durable 0 512,
+              DeclLine.recover [.eq 0 7]]; exact List.mem_cons_self, by omega,
           fun a ha => by
             simp only [List.mem_singleton] at ha
             subst ha
@@ -77,7 +79,11 @@ theorem r13_decls : DeclsWellFormed r13 := by
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ (by exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩) ?_ ?_ ?_
     (fun s hs => declareLine_printStmt (r13_textOk s hs)) <;>
-    (repeat intro <;> simp_all [r13D, r13S] <;> omega)
+    (repeat intro <;> simp_all only [r13D, r13S,
+      List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or,
+      and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
+      true_or,
+      DeclLine.durable.injEq, DeclLine.recover.injEq] <;> omega)
 
 theorem r13_wellFormed : WellFormedText r13 := by
   refine wellFormedText_printTextOf r13_declPrintable r13_textOk r13_ne r13_decls ?_ ?_
