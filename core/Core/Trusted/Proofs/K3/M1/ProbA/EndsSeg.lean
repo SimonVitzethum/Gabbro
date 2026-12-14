@@ -148,6 +148,8 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         · intro hcon
           exact absurd (hpc.symm.trans hcon) (by omega)
         · intro hcon
+          exact absurd (hpc.symm.trans hcon) (by omega)
+        · intro hcon
           exact hcon.elim (fun h3 => absurd (hpc.symm.trans h3) (by omega)) (fun h7 => absurd (hpc.symm.trans h7) (by omega))
       | branchNext _ _ hreg =>
         have hreg20 : (u.ctl 0).reg 2 = 0 := hreg
@@ -162,6 +164,8 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
           rw [hpcA, hpc]
         · intro hne
           exact absurd hreg20 hne
+        · intro hcon
+          exact absurd (hpc.symm.trans hcon) (by omega)
         · intro hcon
           exact absurd (hpc.symm.trans hcon) (by omega)
         · intro hcon
@@ -337,7 +341,6 @@ theorem beforeHw_append_of_byHw_choice {h : List Choice} {c : Choice}
   have htw2 : ([c] : List Choice).takeWhile (fun ch => !ch.byHardware) = [] := by
     rw [List.takeWhile_cons_of_neg (p := fun ch => !ch.byHardware) (a := c) (l := [])
       (byHardware_neg hc)]
-    rfl
   rw [List.takeWhile_append, if_pos hlen, htake, htw2]
   simp only [List.append_nil]
 
