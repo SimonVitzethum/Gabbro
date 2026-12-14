@@ -26,83 +26,76 @@ theorem thread296_class {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
     (t.pc = 0 ∨ t.pc = 1 ∨ t.pc = 2 ∨ t.pc = 3) ∧
       ∀ p ∈ evs, p.2.synchronizes (M.decl r294).outside = false := by
   induction ht with
-  | done t =>
+  | @done t =>
     exact ⟨hpc, fun p hp => (List.not_mem_nil hp).elim⟩
-  | silent _ _ _ hinstr hsilent _ _ ih =>
+  | @silent t t' ins evs dm w hown hinstr hsilent hdom _ ih =>
     obtain (⟨hpc1, hins⟩ | ⟨hpc2, hins⟩) := r294_code_cases hE hinstr
     · subst hins
       cases hsilent with
       | const _ _ =>
-        refine ⟨?_, ?_⟩
-        · have hsucc : (t.put 0 7 t.ctlLab).next.pc = 2 := by
-            simp only [TCtl.next, TCtl.put, hpc1]
-          exact ih (Or.inr (Or.inr (Or.inl hsucc)))
-        · intro p hp
-          exact (ih (Or.inr (Or.inr (Or.inl (show (t.put 0 7 t.ctlLab).next.pc = 2 by
-            simp only [TCtl.next, TCtl.put, hpc1]))))).2 p hp
+        refine ⟨hpc, ?_⟩
+        intro p hp
+        exact (ih (Or.inr (Or.inr (Or.inl (by
+          simp only [TCtl.next, TCtl.put, TCtl.atJoin]; omega))))).2 p hp
     · subst hins
       cases hsilent with
       | jump k =>
-        refine ⟨?_, ?_⟩
-        · have hsucc : ({ t with pc := k } : TCtl).pc = 1 := rfl
-          exact ih (Or.inr (Or.inl hsucc))
-        · intro p hp
-          exact (ih (Or.inr (Or.inl (rfl : ({ t with pc := k } : TCtl).pc = 1)))).2 p hp
-  | emit _ _ _ hinstr hemits _ _ _ =>
+        refine ⟨hpc, ?_⟩
+        intro p hp
+        exact (ih (Or.inr (Or.inl (by simp only [TCtl.atJoin])))).2 p hp
+  | @emit t t' ins i e evs dm w hown hinstr hemits hdom _ ih =>
     obtain (⟨-, hins⟩ | ⟨-, hins⟩) := r294_code_cases hE hinstr
     · subst hins
       cases hemits
     · subst hins
       cases hemits
-  | tick _ _ _ _ ih =>
-    refine ⟨ih hpc |>.1, ?_⟩
+  | @tick t pd i evs hown htk hu _ ih =>
+    refine ⟨hpc, ?_⟩
     intro p hp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · simp only [Ev.synchronizes]
     · exact (ih hpc).2 p hp
-  | touch _ _ ih =>
-    refine ⟨ih hpc |>.1, ?_⟩
+  | @touch t pd i evs hown htk _ ih =>
+    refine ⟨hpc, ?_⟩
     intro p hp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · simp only [Ev.synchronizes]
     · exact (ih hpc).2 p hp
-  | spec _ _ _ _ _ _ _ ih =>
-    refine ⟨ih hpc |>.1, ?_⟩
+  | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
+    refine ⟨hpc, ?_⟩
     intro p hp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · simp only [Ev.synchronizes]
     · exact (ih hpc).2 p hp
-  | stop _ _ hinstr _ _ =>
+  | @stop t i evs dm hown hinstr hdom htail =>
     obtain (⟨-, hins⟩ | ⟨-, hins⟩) := r294_code_cases hE hinstr
     · cases hins
     · cases hins
-  | stopCrash _ _ hinstr _ _ _ ih =>
+  | @stopCrash t i k evs rest dm hown hinstr hdom htail _ ih =>
     obtain (⟨-, hins⟩ | ⟨-, hins⟩) := r294_code_cases hE hinstr
     · cases hins
     · cases hins
-  | answer _ ih =>
-    refine ⟨ih hpc |>.1, ?_⟩
+  | @answer t i m evs _ ih =>
+    refine ⟨hpc, ?_⟩
     intro p hp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
     · simp only [Ev.synchronizes]
     · exact (ih hpc).2 p hp
-  | crash _ ih =>
-    refine ⟨?_, ?_⟩
+  | @crash t i evs _ ih =>
+    refine ⟨hpc, ?_⟩
+    intro p hp
+    simp only [List.mem_cons] at hp
+    rcases hp with rfl | hp
+    · simp only [Ev.synchronizes]
     · have hentry : (TCtl.init (M.code r294) c).pc = 1 := by
         simp only [TCtl.init, r294_entry_all hE c]
-      exact (ih (Or.inr (Or.inl hentry))).1
-    · intro p hp
-      simp only [List.mem_cons] at hp
-      rcases hp with rfl | hp
-      · simp only [Ev.synchronizes]
-      · exact (ih (Or.inr (Or.inl (by
-          simp only [TCtl.init, r294_entry_all hE c])))).2 p hp
-  | glitch _ _ _ ih =>
-    refine ⟨ih hpc |>.1, ?_⟩
+      exact (ih (Or.inr (Or.inl hentry))).2 p hp
+  | @glitch t i r v h evs hg hown _ ih =>
+    refine ⟨hpc, ?_⟩
     intro p hp
     simp only [List.mem_cons] at hp
     rcases hp with rfl | hp
@@ -122,13 +115,17 @@ theorem execsB296_empty {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
     show (Decl.ofText (printTextOf r294D r294S)).outside c = false
     rw [decl_outside_printTextOf r294_declPrintable r294_textOk r294_ne]
     rfl
+  have hnoise : ∀ (i cell w : Nat),
+      (Execution.ofList ([] : List Ev) (fun _ => 0) none).event i =
+        some (Ev.noise cell w) → hw.outsideTouches cell = true := by
+    intro i cell w hi
+    have h2 : ([] : List Ev)[i]? = some (Ev.noise cell w) := hi
+    rw [List.getElem?_nil] at h2
+    cases h2
   refine ⟨⟨ofList_wellFormed [] _ (mem4_no_sw hmem), ?_, mem4_runtime hmem,
     fun i l v hi => (mem4_no_fault hmem hi).elim,
     fun i hi => (mem4_no_crash hmem hi).elim, fun _ => mem4_mca hmem,
-    fun i cell w hi => by
-      have h2 : ([] : List Ev)[i]? = some (.noise cell w) := hi
-      rw [List.getElem?_nil] at h2
-      cases h2,
+    hnoise,
     fun i l hi => (mem4_no_writeBack hmem hi).elim, ?_, rfl⟩,
     ?_, fun i c m hi => (mem4_no_recv hmem hi).elim,
     fun i hh e a d hi => (mem4_no_access hmem hi).elim,
@@ -154,6 +151,7 @@ theorem execsB296_empty {M : CodeModel} (hE : M.elaborate = elaborateText) {hw :
     show none = durableOfText (printTextOf r294D r294S)
     rw [durableOfText_printTextOf r294_declPrintable r294_textOk r294_ne]
     rfl
+
 
 /-- The two-step execution of `r294` in B. -/
 theorem execsB296 {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
@@ -232,7 +230,7 @@ theorem k3m1_nv296 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
       ¬ SharesKeptB (M.execsB p h) (M.code p) h (fun c =>
         (M.decl p).outside c || deviceCtx p c) (deviceCtx p) (M.decl p).share := by
-  obtain ⟨h, hplat, -, -, -, hblindH, -, -, -, -, -, hdurEq, htouchEq, -, htcellEq,
+  obtain ⟨h, hplat, -, -, -, hblindH, -, -, -, -, -, -, hdurEq, htouchEq, -, htcellEq,
     hholds⟩ := refHwExists
   have hdur : ∀ ins w v, h.dur ins w v = 1 := fun ins w v => by simp only [hdurEq]
   have htouch : ∀ w ins t, h.touch w ins t = 0 := fun w ins t => by simp only [htouchEq]
@@ -276,22 +274,33 @@ theorem k3m1_nv296 {M : CodeModel} (hE : M.elaborate = elaborateText)
       x296.event i ≠ some .crash := by
     intro i _ hi
     have hc := evs296_cases hi
-    rcases hc with rfl | rfl <;> simp only [tickEvN, touchEvN, reduceCtorEq] at hi
+    rcases hc with h | h <;> simp only [tickEvN, touchEvN, reduceCtorEq] at h
   have hNotEnded : x296.NotEnded 0 := by
     intro i hi
-    have hc := evs296_cases hi
-    rcases hi with hi | ⟨c₀, hs, hi⟩
-    · rcases hc with rfl | rfl <;> simp only [tickEvN, touchEvN, reduceCtorEq] at hi
-    · rcases hc with rfl | rfl <;> simp only [tickEvN, touchEvN, reduceCtorEq] at hi
+    rcases hi with h | ⟨c₀, hs, h⟩
+    · have hc := evs296_cases h
+      rcases hc with h2 | h2 <;> simp only [tickEvN, touchEvN, reduceCtorEq] at h2
+    · have hc := evs296_cases h
+      rcases hc with h2 | h2 <;> simp only [tickEvN, touchEvN, reduceCtorEq] at h2
   have hCurrent : x296.CurrentDomain 0 0 := by
-    refine Or.inr ⟨?_, Or.inr ⟨rfl, ?_, rfl⟩⟩
-    · intro i hi
-      obtain ⟨e, hei, -, hacts⟩ := hi
-      have hc := evs296_cases hei
-      rcases hc with rfl | rfl <;> simp only [tickEvN, touchEvN, Ev.acts, Ev.timing] at hacts
-    · intro i c0 _ hi
+    refine Or.inl ⟨2, ?_, ?_, ?_, mem4_domainAt_zero evs296_mem 2⟩
+    · exact ⟨tickEvN, rfl, rfl, by simp only [tickEvN, Ev.acts, Ev.timing, Bool.not_false]⟩
+    · intro k _ hi
       have hc := evs296_cases hi
-      rcases hc with rfl | rfl <;> simp only [tickEvN, touchEvN, reduceCtorEq] at hi
+      rcases hc with h | h <;> simp only [tickEvN, touchEvN, reduceCtorEq] at h
+    · intro j hj hacts
+      obtain ⟨e, hei, -, hact⟩ := hacts
+      have hc := evs296_cases hei
+      have hj4 : j < 4 := by
+        have h4 := (List.getElem_of_getElem? hei).1
+        simp only [evs296, List.length_cons, List.length_nil] at h4
+        omega
+      rcases hc with rfl | rfl
+      · have hj3 : j = 3 := by omega
+        subst hj3
+        simp only [show x296.event 3 = some touchEvN from rfl] at hei
+        cases hei
+      · simp only [touchEvN, Ev.acts, Ev.timing, Bool.not_true, Bool.false_eq_true] at hact
   have hsk1 := hsk.1 _ hx0 0 0 1
     (by simp only [houtside 0, deviceCtx, r294_devices, List.any_nil, Bool.false_or])
     hshare (by omega) (Or.inl rfl) _ hy hExtends hNoCrash hNotEnded hCurrent
@@ -332,7 +341,10 @@ theorem k3m1_nv296 {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp only [TCtl.init, r294_entry_all hE 0]
     have hclass := (thread296_class hE houtside hthread
       (Or.inr (Or.inl hpcInit))).2 (i, e) hmem
-    rw [hsync] at hclass
-    cases hclass
+    have hdev : ∀ c, deviceCtx r294 c = false := fun c => by
+      simp only [deviceCtx, r294_devices, List.any_nil]
+    simp only [hdev, Bool.or_false, Bool.not_false, Bool.and_true] at hsync
+    change e.synchronizes (M.decl r294).outside = false at hclass
+    simp only [hsync, Bool.true_eq_false] at hclass
 
 end Gabbro.Core.Goal.M1.RefNamed
