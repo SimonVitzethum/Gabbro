@@ -329,6 +329,7 @@ public import Core.Trusted.Proofs.K3.M1.RefNamed2.Progress277
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.ProgressesB281
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Deterministic286Text
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Deterministic286States
+public import Core.Trusted.Proofs.K3.M1.RefNamed2.Deterministic312InvBase
 public import Core.Trusted.Proofs.K3.M1.RefNamed2.Deterministic312Inv
 public import Core.Trusted.Proofs.K3.M1.FamB.Code
 public import Core.Trusted.Proofs.K3.M1.FamB.Decl
