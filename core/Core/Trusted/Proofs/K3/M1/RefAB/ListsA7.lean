@@ -313,6 +313,6 @@ theorem probeA7c : ∀ c n, DeclLine.budget c n ∈ [DeclLine.budget 0 1] →
     c < 2 ^ 64 ∧ n < 2 ^ 64 := by
   intro c n h
   simp only [List.mem_singleton, DeclLine.budget.injEq] at h
-  omega
+  exact h
 
 end Gabbro.Core.Goal.M1.RefAB
