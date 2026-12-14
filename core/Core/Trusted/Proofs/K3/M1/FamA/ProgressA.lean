@@ -241,7 +241,7 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
         .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
         ReachesBy.refl u, ?_, ?_, hstep, rfl, True.intro⟩
       · simp only [List.length_nil]
-        omega
+        exact Nat.le_succ_of_le (Nat.le_succ_of_le (Nat.le_refl 1))
       · intro e he
         cases he
     · obtain ⟨d, cell, w, v, hstepj, hinv', hpc'⟩ := f1_jump_step hF hc hinv hpc
@@ -251,7 +251,7 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
         ReachesBy.cons _ hstepj (ReachesBy.refl v), ?_, ?_, hsteps, rfl,
         True.intro⟩
       · simp only [List.length_singleton]
-        omega
+        exact Nat.le_succ_of_le (Nat.le_succ_of_le (Nat.le_refl 1))
       · intro e he
         simp only [List.mem_singleton] at he
         subst he
@@ -308,7 +308,7 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
         induction k1, hk1 using Nat.le_induction with
         | base => exact Or.inl hpc_next
         | succ k1 hk1 ih =>
-          have hih := ih (by omega)
+          have hih := ih (Nat.le_of_succ_le hk2)
           rcases hih with hpc_k | ⟨t, ht1, ht2, htcrash⟩
           · rcases hinf.2 k1 with hstep | ⟨-, hwait⟩
             · by_cases hcrashk : label k1 = some (.env .crash)
