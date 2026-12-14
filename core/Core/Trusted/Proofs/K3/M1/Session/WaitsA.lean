@@ -298,4 +298,17 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
       rw [hw]
       exact sessWaitsOnB hE hinvB hpcB hrecB' hregB
 
+/-- NV:171 over A for the session pair, under elaboration pinning and acceptance of both
+    texts (the B and S conjuncts of line `171` are `sessWaitsGroupWitnessS` over S and open
+    over B). -/
+theorem k3m1_sess_waitsGroupA {M : CodeModel} (hE : M.elaborate = elaborateText)
+    (ha : M.accepts p_sessA = true) (hb : M.accepts p_sessB = true) :
+    M.WaitsGroupWitnessA :=
+  sessWaitsGroupWitnessA hE ha hb
+
+/-- The dual-session pair lemma: the two texts declare dual sessions on the one link. -/
+theorem k3m1_sess_dualSessions {M : CodeModel} :
+    DualSessions (fun k => M.decl (sessPair.getD k "")) 2 sessWiring :=
+  sessPair_dual
+
 end Gabbro.Core.Goal.M1.Session
