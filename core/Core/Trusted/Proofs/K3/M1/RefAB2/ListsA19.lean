@@ -469,13 +469,11 @@ theorem r24_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
         rw [(apply_tick_fields _ 0 _ _).1]
         show (M.init r24).ref.cells = fun _ => none
         rfl
-      have hcells8 : ((M.start r24).after (List.take 8 (emitted CEv.emit _))).cells =
-          fun _ => none := by
-        rw [hstate4]
-        exact hcells4
       refine ⟨_, d4, v5, ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2
         (ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4
-          (ReachesBy.cons _ hstep5 (ReachesBy.refl v5))))), by rfl, hcells8⟩
+          (ReachesBy.cons _ hstep5 (ReachesBy.refl v5))))), by rfl, ?_⟩
+      convert hcells4 using 1
+      exact hstate4
 
 /-- NV:228 index `24` (`StoresWithinLabelRun`): a store of label-`1` data into
     a cell of label `0` (the empty handle names no cell, so the label join
