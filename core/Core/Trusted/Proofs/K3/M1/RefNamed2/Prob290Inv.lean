@@ -117,8 +117,8 @@ theorem inv290r_step {M : CodeModel} {t : String} {h : Hw}
       exact hended c
     · exact hpc
   | glitch _ _ _ _ _ =>
-    rename_i c pc r v cap _ _ _ _
-    exact absurd rfl (heGlitch c pc r v cap)
+    rename_i c r v cap _ _ _ _ _
+    exact absurd rfl (heGlitch c (u.ctl c).pc r v cap)
 
 /-- An invariant-reaching derivation stays invariant under the label exclusions. -/
 theorem inv290r_reaches {M : CodeModel} {t : String} {h : Hw}
@@ -151,7 +151,7 @@ theorem inv290r_no_sync {M : CodeModel} {t : String} {h : Hw}
     (hcode : ∀ pc, (M.code t).instr pc =
       if pc = 1 then some (.const 0 7)
       else if pc = 2 then some (.jump 1) else none)
-    {u : CSys} (hu : Inv290r u) {c : Ctx} {st : Step} {v : Bool} {d cell w rd : Nat} {u' : CSys}
+    {u : CSys} (hu : Inv290r u) {c : Ctx} {st : Step} {v : Bool} {d cell w : Nat} {rd : Bool} {u' : CSys}
     (hstep : CStep (M.code t) (M.decl t) h u (some (.act c (some st) v d cell w rd)) u') :
     False := by
   obtain ⟨hstartedAll, -, -, hpc⟩ := hu
