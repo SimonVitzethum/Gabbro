@@ -97,28 +97,54 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
     rw [hem1] at hj
     have hj17 : j < 17 := (List.getElem?_eq_some_iff.mp hj).1
     rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp_all only [List.getElem?_cons_succ, List.getElem?_cons_zero,
-        Option.some.injEq, Step.ctx]
-  have hctx2 : ∀ (j : Nat) (s : Step), (emitted CEv.emit (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ
-        wJ visS0 dS0 cellS0 wS0))[j]? = some s → s.ctx = 1 → j ≤ 4 := by
+      simp only [List.getElem?_cons_succ, List.getElem?_cons_zero,
+        Option.some.injEq] at hj <;>
+      cases hj <;> rfl
+  have hctx2 : ∀ (j : Nat) (s : Step), (emitted CEv.emit (r10Evs2 dP cellP wP visS1 dS1
+        cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0))[j]? = some s → s.ctx = 1 → j ≤ 4 := by
     intro j s hj hc
     rw [hem2] at hj
     have hj10 : j < 10 := (List.getElem?_eq_some_iff.mp hj).1
     rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp_all only [List.getElem?_cons_succ, List.getElem?_cons_zero,
-        Option.some.injEq, Step.ctx, reduceCtorEq] <;> omega
-  have hctxfull : ∀ (j : Nat) (s : Step), (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1
-        dJ cellJ wJ visS0 dS0 cellS0 wS0)))[j]? = some s → s.ctx = 1 → j ≤ 21 := by
+      simp only [List.getElem?_cons_succ, List.getElem?_cons_zero,
+        Option.some.injEq] at hj <;>
+      cases hj <;> simp only [Step.ctx] at hc <;> first | omega | cases hc
+  have hnoCrash : ∀ (k : Nat), (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1
+        cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0)))[k]? ≠ some .crash := by
+    intro k hk
+    rw [hrun, hem1, hem2] at hk
+    have hk27 : k < 27 := by
+      have hlen := (List.getElem?_eq_some_iff.mp hk).1
+      simpa only [List.length_append, List.length_cons, List.length_nil] using hlen
+    rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 ∨ k = 8 ∨ k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨ k = 15 ∨ k = 16 ∨ k = 17 ∨ k = 18 ∨ k = 19 ∨ k = 20 ∨ k = 21 ∨ k = 22 ∨ k = 23 ∨ k = 24 ∨ k = 25 ∨ k = 26 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp only [List.length_append, List.length_cons, List.length_nil,
+        List.getElem?_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+        Option.some.injEq, reduceCtorEq, ↓reduceIte] at hk
+  have hnoPreempt : ∀ (k : Nat) c c', (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1
+        dS1 cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0)))[k]? ≠
+      some (.preempt c c') := by
+    intro k c c' hk
+    rw [hrun, hem1, hem2] at hk
+    have hk27 : k < 27 := by
+      have hlen := (List.getElem?_eq_some_iff.mp hk).1
+      simpa only [List.length_append, List.length_cons, List.length_nil] using hlen
+    rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 ∨ k = 8 ∨ k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨ k = 15 ∨ k = 16 ∨ k = 17 ∨ k = 18 ∨ k = 19 ∨ k = 20 ∨ k = 21 ∨ k = 22 ∨ k = 23 ∨ k = 24 ∨ k = 25 ∨ k = 26 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp only [List.length_append, List.length_cons, List.length_nil,
+        List.getElem?_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+        Option.some.injEq, reduceCtorEq, ↓reduceIte] at hk
+  have hctxfull : ∀ (j : Nat) (s : Step), (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP
+        visS1 dS1 cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0)))[j]? = some s →
+      s.ctx = 1 → j ≤ 21 := by
     intro j s hj hc
     rw [hrun] at hj
     rcases lt_or_ge j 17 with hj17 | hj17
-    · have h0 := hctx1 j s (List.getElem?_append_left _ _ hj17 hj)
+    · rw [List.getElem?_append_left (show j < (emitted CEv.emit es1).length by omega)] at hj
+      have h0 := hctx1 j s hj
       rw [h0] at hc
       cases hc
-    · have h2 := hctx2 (j - 17) s (by
-        have h := List.getElem?_append_right (l₁ := emitted CEv.emit es1) (by
-          rw [hlen17]) hj
-        rwa [hlen17] at h) hc
+    · have hle : (emitted CEv.emit es1).length ≤ j := by omega
+      rw [List.getElem?_append_right hle, hlen17] at hj
+      have h2 := hctx2 (j - 17) s hj hc
       omega
   have hnoCrash : ∀ k, (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1
         dJ cellJ wJ visS0 dS0 cellS0 wS0)))[k]? ≠ some .crash := by
