@@ -280,10 +280,17 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have haddr5 : t5.addr ⟨.rbx, 0⟩ = 4096 := by
     simp only [S.Thread.addr, show t5.reg .rbx = 4096 from rfl, Nat.add_zero, hword4096]
   have hvalrsi : t5.reg .rsi = 1 := by
+    have hnrax : ¬ ((GReg.rsi : S.GReg) = GReg.rax) := by
+      intro hh
+      cases hh
+    have hnrcx : ¬ ((GReg.rsi : S.GReg) = GReg.rcx) := by
+      intro hh
+      cases hh
+    have hnrbx : ¬ ((GReg.rsi : S.GReg) = GReg.rbx) := by
+      intro hh
+      cases hh
     simp only [ht5def, ht4def, ht3def, ht2def, S.Thread.next, set_reg, ↓reduceIte, hread1,
-      show ¬ ((GReg.rsi : S.GReg) = GReg.rax) from fun h => nomatch h,
-      show ¬ ((GReg.rsi : S.GReg) = GReg.rcx) from fun h => nomatch h,
-      show ¬ ((GReg.rsi : S.GReg) = GReg.rbx) from fun h => nomatch h,
+      hnrax, hnrcx, hnrbx,
       show S.word 1 = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)]
   have haccess5 : S.STrace.access [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
       (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)]
