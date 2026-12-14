@@ -85,7 +85,7 @@ theorem recvMap_event_preimage {φ : Nat → Ev → Ev} {x : Execution} {i : Nat
     cases hi
   | some e =>
     simp only [recvMap, hxi, Option.map_some, Option.some.injEq] at hi
-    exact ⟨e, hxi, hi.symm⟩
+    exact ⟨e, rfl, hi.symm⟩
 
 /-- A non-answer event of a partner is the same event of the original, and conversely. -/
 theorem recvMap_event_eq_of_not_recv {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Execution}
@@ -95,10 +95,9 @@ theorem recvMap_event_eq_of_not_recv {φ : Nat → Ev → Ev} (hφ : recvOnly φ
   · intro hi
     obtain ⟨e0, hxi, he⟩ := recvMap_event_preimage hi
     rcases hφ i e0 with h1 | ⟨c, m, m', he0, h2, -, -, -⟩
-    · rw [← he, h1]
+    · rw [he, h1]
       exact hxi
-    · rw [← he, h2] at *
-      exact (h c m' rfl).elim
+    · exact (h c m' (he.trans h2)).elim
   · intro hi
     show (x.event i).map (φ i) = some e
     rw [hi]
@@ -163,7 +162,7 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
   constructor <;> intro h
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
       h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', hi1, hi2, hlt⟩ |
-      ⟨hlt, (⟨c, c', hs, e, hjpre, hi2, hcases⟩ | ⟨c, c'', hs, hi1, hi2⟩)⟩
+      ⟨hlt, (⟨c, c', hs, e, hjpre, hi2, hcases⟩ | ⟨c0, c1, hs, c2, hi1, hi2⟩)⟩
     · exact Or.inl ⟨h1, e1, a1, d1, h2, e2, a2, d2, (hacc i h1 e1 a1 d1).mp hi1,
         (hacc j h2 e2 a2 d2).mp hi2, hw, hr, ha, hrf, hloc, hlt⟩
     · exact Or.inr (Or.inl h)
@@ -185,19 +184,27 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
           exact hof
       · refine Or.inr (Or.inl ⟨c1, hh, a, ?_⟩)
         have hfix : φ i e0 = e0 :=
-          recvOnly_of_ne_recv hφ (fun c0 m hc => by rw [hc] at hge; cases hge)
+          recvOnly_of_ne_recv hφ (fun c0 m hc => by
+            rw [hc] at hge
+            rcases hφ i (.recv c0 m) with h1 | ⟨c1, m1, m2, -, h2, -, -, -⟩
+            · rw [h1] at hge; cases hge
+            · rw [h2] at hge; cases hge)
         rw [hfix] at hge
         exact hge
       · refine Or.inr (Or.inr ⟨c1, hh, ?_⟩)
         have hfix : φ i e0 = e0 :=
-          recvOnly_of_ne_recv hφ (fun c0 m hc => by rw [hc] at hge; cases hge)
+          recvOnly_of_ne_recv hφ (fun c0 m hc => by
+            rw [hc] at hge
+            rcases hφ i (.recv c0 m) with h1 | ⟨c1, m1, m2, -, h2, -, -, -⟩
+            · rw [h1] at hge; cases hge
+            · rw [h2] at hge; cases hge)
         rw [hfix] at hge
         exact hge
-    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inr ⟨c, c'', hs, (hpre i c c' hs).mp hi1,
-        (hjoin j c'' c').mp hi2⟩⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inr ⟨c0, c1, hs, c2,
+        (hpre i c0 c1 hs).mp hi1, (hjoin j c2 c1).mp hi2⟩⟩)))
   · rcases h with ⟨h1, e1, a1, d1, h2, e2, a2, d2, hi1, hi2, hw, hr, ha, hrf, hloc, hlt⟩ |
       h | ⟨c, c', d, e, hlt, hi1, hi2, hctx, hof⟩ | ⟨c, c', hi1, hi2, hlt⟩ |
-      ⟨hlt, (⟨c, c', hs, e, hjpre, hi2, hcases⟩ | ⟨c, c'', hs, hi1, hi2⟩)⟩
+      ⟨hlt, (⟨c, c', hs, e, hjpre, hi2, hcases⟩ | ⟨c0, c1, hs, c2, hi1, hi2⟩)⟩
     · exact Or.inl ⟨h1, e1, a1, d1, h2, e2, a2, d2, (hacc i h1 e1 a1 d1).mpr hi1,
         (hacc j h2 e2 a2 d2).mpr hi2, hw, hr, ha, hrf, hloc, hlt⟩
     · exact Or.inr (Or.inl h)
@@ -231,8 +238,8 @@ theorem sw_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) 
             recvOnly_of_ne_recv hφ (fun c0 m hc => by rw [hc] at hge; cases hge)
           rw [hfix]
           exact hge
-    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inr ⟨c, c'', hs, (hpre i c c' hs).mpr hi1,
-        (hjoin j c'' c').mpr hi2⟩⟩)))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨hlt, Or.inr ⟨c0, c1, hs, c2,
+        (hpre i c0 c1 hs).mpr hi1, (hjoin j c2 c1).mpr hi2⟩⟩)))
 
 /-- Happens-before is the same for a partner execution. -/
 theorem hb_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) (x : Execution) {i j : Nat} :
