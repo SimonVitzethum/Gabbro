@@ -145,9 +145,9 @@ def SEv.visibleB (img : SImage) : SEv → Bool
       .sampled Src.rem _ => true
   | .fault .. | .glitch .. | .spec .. | .sampled .. | .wait _ | .offer .. => false
   | _ => true
-/-- Thread `k` has an open unit in `s`: a silent step of it stands there. -/
+/-- Thread `k` has an open unit in `s`: a silent instruction step of it stands there. -/
 def openUnitS (img : SImage) (os : Os) (hw : SHw) (s : SState) (k : Nat) : Prop :=
-  ∃ e v, SStep img.code os hw s e v ∧ e.thread = some k ∧ SEv.visibleB img e = false
+  ∃ rip v, SStep img.code os hw s (.exec k rip) v ∧ SEv.visibleB img (.exec k rip) = false
 open Classical in
 /-- The drain of `k`'s buffered store, and a sample of the last quotient or remainder, while a unit
     is open stand inside that unit (shown, not counted). -/
