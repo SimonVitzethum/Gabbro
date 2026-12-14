@@ -298,7 +298,7 @@ theorem ends_expOf_le {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
         have hrndM : randomDraw (M.decl p_ends) (A h).1 = some (c, m, [1, 1]) := by
           rw [← hws]
           exact hrnd
-        exact ends_expOf_le_draw hE hf hc hValid hOnce ih hr hby hA1 hmq hrndM
+        exact ends_expOf_le_draw hE hf hc hValid hOnce ih hr hby hA1 hmq hrndM d hd
 open Classical in
 /-- The probabilistic guarantees of `p_ends`. -/
 theorem k3m1_ends_probGuarantees {M : CodeModel} (hE : M.elaborate = elaborateText)
