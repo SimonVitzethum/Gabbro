@@ -37,7 +37,8 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     have hszB : ∀ p ∈ hSuppL, 0 < p.2 ∧ p.2 ≤ 512 := by
       intro p hp
       have h512 := hSuppSz p hp
-      omega
+      rw [h512]
+      exact ⟨Nat.succ_pos 511, le_refl 512⟩
     have hfitB2 : (2 * hSuppL.length + 2) * 512 ≤ 2 ^ 64 := by
       have hle1 : (2 * hSuppL.length + 2) * 512 ≤ 22 * 512 :=
         Nat.mul_le_mul (by omega) (le_refl 512)
