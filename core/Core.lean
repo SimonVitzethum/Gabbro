@@ -361,6 +361,8 @@ public import Core.Trusted.Proofs.K3.M1.FamB5.ProcFormsB
 public import Core.Trusted.Proofs.K3.M1.FamB5.DoneAppendF1B
 public import Core.Trusted.Proofs.K3.M1.FamB5.DoneJumpF1B
 public import Core.Trusted.Proofs.K3.M1.FamB5.DoneMainF1B
+public import Core.Trusted.Proofs.K3.M1.FamB5.TransientF1B
+public import Core.Trusted.Proofs.K3.M1.FamB5.TransferF1B
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetCourseB
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetCourseEqB
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetLegB
