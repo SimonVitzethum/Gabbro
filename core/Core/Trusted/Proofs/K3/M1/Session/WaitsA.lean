@@ -210,20 +210,24 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
   obtain ⟨h, hrA, hrB, -, -, -, -, -, -, -, -, -, -, -⟩ := sess_rowsHold_exists hE
   have FA := sessFacts_p_sessA hE
   have FB := sessFacts_p_sessB hE
-  obtain ⟨dA, cA, wA, vA, hrestA⟩ :=
-    ask_step_pSessA hE (sessInv_init FA) (FA.entryEq 0)
-  have hstepA := hrestA.1
-  have hinvA := hrestA.2.1
-  have hpcA := hrestA.2.2.1
-  have hrecA := hrestA.2.2.2.1
-  have hregA := hrestA.2.2.2.2.1
-  obtain ⟨dB, cB, wB, vB, hrestB⟩ :=
-    ask_step_pSessB hE (sessInv_init FB) (FB.entryEq 0)
-  have hstepB := hrestB.1
-  have hinvB := hrestB.2.1
-  have hpcB := hrestB.2.2.1
-  have hrecB := hrestB.2.2.2.1
-  have hregB := hrestB.2.2.2.2.1
+  obtain ⟨dA, hdA⟩ := ask_step_pSessA hE (sessInv_init FA) (FA.entryEq 0)
+  obtain ⟨cA, hcA⟩ := hdA
+  obtain ⟨wA, hwA⟩ := hcA
+  obtain ⟨vA, hvA⟩ := hwA
+  have hstepA := hvA.1
+  have hinvA := hvA.2.1
+  have hpcA := hvA.2.2.1
+  have hrecA := hvA.2.2.2.1
+  have hregA := hvA.2.2.2.2.1
+  obtain ⟨dB, hdB⟩ := ask_step_pSessB hE (sessInv_init FB) (FB.entryEq 0)
+  obtain ⟨cB, hcB⟩ := hdB
+  obtain ⟨wB, hwB⟩ := hcB
+  obtain ⟨vB, hvB⟩ := hwB
+  have hstepB := hvB.1
+  have hinvB := hvB.2.1
+  have hpcB := hvB.2.2.1
+  have hrecB := hvB.2.2.2.1
+  have hregB := hvB.2.2.2.2.1
   have hrecA' : vA.ref.received = (M.init p_sessA).ref.received := hrecA
   have hrecB' : vB.ref.received = (M.init p_sessB).ref.received := hrecB
   have hnotBroken : ∀ s, s < 2 → ∀ k, k < 2 →
