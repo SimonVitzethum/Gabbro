@@ -185,7 +185,7 @@ theorem k3m1_nv228_j18 {M : CodeModel} (hE : M.elaborate = elaborateText)
   set d2 := h.dur (.alloc 1 0 1 0 0 (fun _ => some (0, 1)) false)
       (v1.uarch (h.timingCell (v1.ref.dom 0)))
       (ctlView (v1.ctl 0) (.alloc 1 0 1 0 0 (fun _ => some (0, 1)) false)) with hd2def
-  obtain ⟨v2, cell2, w2, hstep2, hcap2, hpc2, hctl2, href2⟩ :=
+  obtain ⟨v2, cell2, w2, hstep2, hcap2, hpc2, hctl2, -, -, -, href2⟩ :=
     alloc_act (M := M) (p := r18) (h := h) (u := v1) (entry := 2) (label := 1)
       hout0 (not_codeFinal_of hstart1 hend1 hout0) hstart1 hend1 hpc1' hctl1
       (by have h := hinstr1; rw [hpc1'] at h; exact h) hreg01 hpage hcells1 hdurR1
