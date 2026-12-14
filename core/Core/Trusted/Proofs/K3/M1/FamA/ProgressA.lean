@@ -237,9 +237,19 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
     right
     rcases hinv.2.1 with hpc | hpc
     · obtain ⟨d, cell, w, v, hstep, -, -⟩ := f1_send_step hF hc hinv hpc
-      refine ⟨[some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false)], v,
+      refine ⟨[], u,
         .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
-        ReachesBy.cons _ hstep (ReachesBy.refl v), ?_, ?_, hstep, rfl, True.intro⟩
+        ReachesBy.refl u, ?_, ?_, hstep, rfl, True.intro⟩
+      · simp only [List.length_nil]
+        omega
+      · intro e he
+        cases he
+    · obtain ⟨d, cell, w, v, hstepj, hinv', hpc'⟩ := f1_jump_step hF hc hinv hpc
+      obtain ⟨d2, cell2, w2, t, hsteps, -, -⟩ := f1_send_step hF hc hinv' hpc'
+      refine ⟨[some (.act 0 none false d cell w false)], v,
+        .send 0 ⟨0, 0, 0⟩ 0 false none, true, d2, cell2, w2, false, t,
+        ReachesBy.cons _ hstepj (ReachesBy.refl v), ?_, ?_, hsteps, rfl,
+        True.intro⟩
       · simp only [List.length_singleton]
         omega
       · intro e he
@@ -248,24 +258,6 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
         exact ⟨fun hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon,
           fun l v hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon,
           fun c' pc r v cap hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon⟩
-    · obtain ⟨d, cell, w, v, hstepj, hinv', hpc'⟩ := f1_jump_step hF hc hinv hpc
-      obtain ⟨d2, cell2, w2, t, hsteps, -, -⟩ := f1_send_step hF hc hinv' hpc'
-      refine ⟨[some (.act 0 none false d cell w false),
-          some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d2 cell2 w2 false)], t,
-        .send 0 ⟨0, 0, 0⟩ 0 false none, true, d2, cell2, w2, false, t,
-        ReachesBy.cons _ hstepj (ReachesBy.cons _ hsteps (ReachesBy.refl t)), ?_, ?_, hsteps, rfl,
-        True.intro⟩
-      · simp only [List.length_cons, List.length_singleton]
-        omega
-      · intro e he
-        simp only [List.mem_cons, List.mem_singleton] at he
-        rcases he with rfl | rfl
-        · exact ⟨fun hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon,
-            fun l v hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon,
-            fun c' pc r v cap hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon⟩
-        · exact ⟨fun hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon,
-            fun l v hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon,
-            fun c' pc r v cap hcon => by simp only [Option.some.injEq, reduceCtorEq] at hcon⟩
   · intro k state label hinf hbounded hk _ _ i c n hstarted _ _ _ hshare _
     have hinv_all : ∀ m, F1Inv (M.decl p_share) 1 (state m) := by
       intro m
@@ -297,9 +289,10 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
     obtain ⟨-, hform1⟩ := f1_act_form hF hc (hinv_all m1) hstep1 rfl
     rcases hform1 with ⟨-, hr1, -⟩ | ⟨hpcj, hr1, hvv1⟩
     · subst hr1
-      exact ⟨m1, hm1ge, by omega, Or.inl
-        ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv1, d1, cell1, w1, _rd1, hlab1, rfl, True.intro⟩⟩
-    · subst hr1
+      exact ⟨m1, hm1ge, by omega, Or.inl (Or.inl
+        ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv1, d1, cell1, w1, _rd1, hlab1, rfl, True.intro⟩)⟩
+    · classical
+      subst hr1
       subst hvv1
       have hpc_next : ((state (m1 + 1)).ctl 0).pc = 1 :=
         f1_act_jump_pc hF hc (hinv_all m1) hstep1
@@ -340,8 +333,8 @@ theorem k3m1_p_share_sharesKept {M : CodeModel} (hE : ∀ q, M.elaborate q = ela
         obtain ⟨-, hform2⟩ := f1_act_form hF hc (hinv_all m2) hstep2 rfl
         rcases hform2 with ⟨-, hr2, -⟩ | ⟨hpcj2, -, -⟩
         · subst hr2
-          exact ⟨m2, by omega, by omega, Or.inl
-            ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv2, d2, cell2, w2, _rd2, hlab2, rfl, True.intro⟩⟩
+          exact ⟨m2, by omega, by omega, Or.inl (Or.inl
+            ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv2, d2, cell2, w2, _rd2, hlab2, rfl, True.intro⟩)⟩
         · have hcontra : (1 : Nat) = 1 + 1 := hpc2.symm.trans hpcj2
           omega
       · exact ⟨m2, by omega, by omega, Or.inr (Or.inr ⟨t, by omega, by omega, htcrash⟩)⟩
