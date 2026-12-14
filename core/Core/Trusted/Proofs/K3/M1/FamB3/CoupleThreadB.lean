@@ -113,7 +113,7 @@ theorem thread_couple {C : Code} {head lbl ch : Nat}
                       cases hem2 with
                       | send q2 p2 label2 channel2 released2 auth2 ai2 hAuth2 => rfl
                     rw [ht2'eq] at htail2
-                    have hpcj2 : (t2.atJoin C.joinAt).pc = 0 := hpc2
+                    have hpcj2 : (t2.atJoin C.joinAt).pc = head := hpc2
                     have ht2post := bInvD_emit_send (w := w2) (bInvD_atJoin ht2 _) hpcj2
                       (hDom' _ dm2 hdm2)
                     obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
@@ -159,7 +159,7 @@ theorem thread_couple {C : Code} {head lbl ch : Nat}
                   have hph2 : bPhase head t2 = 1 := by
                     simp only [bPhase, show ¬ (head + 1 = head) by omega, ↓reduceIte, hown2, hpc2] <;> rfl
                   have ht2j := bInvD_atJoin ht2 C.joinAt
-                  have hpcj2 : (t2.atJoin C.joinAt).pc = 1 := hpc2
+                  have hpcj2 : (t2.atJoin C.joinAt).pc = head + 1 := hpc2
                   have ht2s : BInvD head lbl ch hw { { (t2.atJoin C.joinAt) with pc := head } with
                       owed := some (⟨.jump head, t2.view (.jump head),
                         t2.touchOf { (t2.atJoin C.joinAt) with pc := head } (.jump head),
@@ -407,7 +407,7 @@ theorem thread_couple {C : Code} {head lbl ch : Nat}
                   have hph2 : bPhase head t2 = 1 := by
                     simp only [bPhase, show ¬ (head + 1 = head) by omega, ↓reduceIte, hown2, hpc2] <;> rfl
                   have ht2j := bInvD_atJoin ht2 C.joinAt
-                  have hpcj2 : (t2.atJoin C.joinAt).pc = 1 := hpc2
+                  have hpcj2 : (t2.atJoin C.joinAt).pc = head + 1 := hpc2
                   have ht2s : BInvD head lbl ch hw { { (t2.atJoin C.joinAt) with pc := head } with
                       owed := some (⟨.jump head, t2.view (.jump head),
                         t2.touchOf { (t2.atJoin C.joinAt) with pc := head } (.jump head),
@@ -436,7 +436,8 @@ theorem thread_couple {C : Code} {head lbl ch : Nat}
                       · obtain ⟨th, th2, eh, eh', hth1, hth2, hB1, hB2, hrel', hb1, hb2,
                             hm1, hm2, hsub1, hsub2⟩ :=
                           ih htail3 ht ht2s
-                            (by simp only [BRel, bPhase, ↓reduceIte, Bool.false_eq_true, h])
+                            (by exact Or.inl (h.trans (by simp only [bPhase, ↓reduceIte,
+                              Bool.false_eq_true])))
                             (List.pairwise_cons.mp hpair1).2
                             (List.pairwise_cons.mp hpair2).2 hmem1' hmem2'
                         exact couple_lift hiN hth1 hth2 hB1 hB2 hrel' hb1 hb2 hm1 hm2 hsub1 hsub2
