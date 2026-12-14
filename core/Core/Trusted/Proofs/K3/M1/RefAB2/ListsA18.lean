@@ -401,13 +401,13 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       rw [hvctl7, hvctl6]
       exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl5 (M.code r10)).2.2.2.2.2.2.2.1 1 |>.trans (by
         rw [hvctl5]
-          exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl4 (M.code r10)).2.2.2.2.2.2.2.1 1 |>.trans (by
-            rw [hvctl4, hvctl3]
-            exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl2 (M.code r10)).2.2.2.2.2.2.2.1 1 |>.trans (by
-                rw [hcapLab2,
+        exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl4 (M.code r10)).2.2.2.2.2.2.2.1 1 |>.trans (by
+          rw [hvctl4, hvctl3]
+          exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl2 (M.code r10)).2.2.2.2.2.2.2.1 1 |>.trans (by
+            rw [hcapLab2,
                   (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.1 0 |>.trans (hlab1 0),
                   (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.2.2.2.2.2.2.2.2,
-                  joinLabel_zero_right]))))))
+                  joinLabel_zero_right]))))
   have hctlLab7 : ((a7.ctl 0).atJoin (M.code r10)).ctlLab = 0 :=
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl7 (M.code r10)).2.2.2.2.2.2.2.2.2.2
   have hdom7 : a7.ref.dom 0 = 0 := by
