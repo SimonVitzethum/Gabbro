@@ -22,14 +22,14 @@ open Gabbro.Core.Axiomatic
 theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
     (hrecv : ∀ m : Message, (∃ i, x.event i = some (.recv 0 m)) →
       m.label = 0 ∧ m.payload < 2 ^ 64)
-    {t : TCtl} {p : Pending} {i : Nat} {evs : List (Nat × Ev)}
-    (hown : t.owed = some p) (htk : p.ticked = false)
-    (hsub : BInv { t with owed := some { p with ticked := true } } →
+    {t : TCtl} {pend : Pending} {i : Nat} {evs : List (Nat × Ev)}
+    (hown : t.owed = some pend) (htk : pend.ticked = false)
+    (hsub : BInv { t with owed := some { pend with ticked := true } } →
       (∀ p ∈ evs, x.event p.1 = some p.2) →
       ∀ (tu : TCtl) (lst : List Ev), BInv tu →
-        tu.pc = ({ t with owed := some { p with ticked := true } } : TCtl).pc →
+        tu.pc = ({ t with owed := some { pend with ticked := true } } : TCtl).pc →
         (∀ e ∈ lst, YEvForm e) →
-        PendCorr (h'.timingCell 0) { t with owed := some { p with ticked := true } } tu lst →
+        PendCorr (h'.timingCell 0) { t with owed := some { pend with ticked := true } } tu lst →
         ∃ (tail : List Ev) (tu' tEnd : TCtl),
           Thread (Execution.ofList (lst ++ tail) (M0.initDom p0) none) (M0.code p0) h' 0 tu
             (idxList lst.length tail) ∧
@@ -39,7 +39,7 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
             threadSurvEvs lst 0 ++ evs.filterMap (fun p => threadSurvEv 0 p.2) ∧
           ∀ e ∈ tail, e = .crash → ∃ p ∈ evs, p.2 = .crash)
     (ht : BInv t)
-    (hev : ∀ p ∈ (i, .tick 0 (h.dur p.ins p.w p.view)) :: evs, x.event p.1 = some p.2)
+    (hev : ∀ p ∈ (i, .tick 0 (h.dur pend.ins pend.w pend.view)) :: evs, x.event p.1 = some p.2)
     (tu : TCtl) (lst : List Ev) (huTu : BInv tu) (hpc : tu.pc = t.pc)
     (hlst : ∀ e ∈ lst, YEvForm e) (hpend : PendCorr (h'.timingCell 0) t tu lst) :
     ∃ (tail : List Ev) (tu' tEnd : TCtl),
@@ -48,16 +48,16 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       (∀ e ∈ tail, YEvForm e) ∧ BInv tu' ∧ BInv tEnd ∧ tu'.pc = tEnd.pc ∧
       PendCorr (h'.timingCell 0) tEnd tu' (lst ++ tail) ∧
       threadSurvEvs (lst ++ tail) 0 =
-        threadSurvEvs lst 0 ++ ((i, .tick 0 (h.dur p.ins p.w p.view)) :: evs).filterMap
+        threadSurvEvs lst 0 ++ ((i, .tick 0 (h.dur pend.ins pend.w pend.view)) :: evs).filterMap
           (fun p => threadSurvEv 0 p.2) ∧
       ∀ e ∈ tail, e = .crash →
-        ∃ p ∈ (i, .tick 0 (h.dur p.ins p.w p.view)) :: evs, p.2 = .crash := by
+        ∃ p ∈ (i, .tick 0 (h.dur pend.ins pend.w pend.view)) :: evs, p.2 = .crash := by
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨h0, -⟩ | ⟨pp, h0, hins, -, hpcx⟩ | ⟨pp, h0, -, htk0, -⟩ |
       ⟨pp, h0, hins, -, hpcx⟩ | ⟨pp, h0, -, htk0, -⟩
     · rw [h0] at hown
       cases hown
-    · have hpp : pp = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : pp = pend := Option.some.inj (h0.symm.trans hown)
       subst hpp
       obtain ⟨p', hoTu, hinsEq, htkEq, hwEq, hcellEq⟩ : ∃ p',
           tu.owed = some p' ∧ pp.ins = p'.ins ∧ pp.ticked = p'.ticked ∧
@@ -146,11 +146,11 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         cases he with
         | head => exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
         | tail _ he => exact hforms' e he
-    · have hpp : pp = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : pp = pend := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
-    · have hpp : pp = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : pp = pend := Option.some.inj (h0.symm.trans hown)
       subst hpp
       obtain ⟨p', hoTu, hinsEq, htkEq, hwEq, hcellEq⟩ : ∃ p',
           tu.owed = some p' ∧ pp.ins = p'.ins ∧ pp.ticked = p'.ticked ∧
@@ -239,7 +239,7 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         cases he with
         | head => exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
         | tail _ he => exact hforms' e he
-    · have hpp : pp = p := Option.some.inj (h0.symm.trans hown)
+    · have hpp : pp = pend := Option.some.inj (h0.symm.trans hown)
       subst hpp
       rw [htk0] at htk
       cases htk
