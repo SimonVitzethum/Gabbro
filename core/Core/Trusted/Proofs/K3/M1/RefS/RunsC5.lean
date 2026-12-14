@@ -369,7 +369,7 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hres := hget 0 1 ⟨1, true, 0, 1, true, true⟩ ⟨0, false, 0, 8, false, false⟩
     htouches0 htouches1
     (by intro hne; simp only [Prod.mk.injEq] at hne; exact absurd hne.1 (by omega))
-    (by omega) (by omega) (Or.inl rfl)
+    (by show (0 : Nat) < 0 + 8; omega) (by show (0 : Nat) < 0 + 1; omega) (Or.inl rfl)
     (fun h => by cases h.2.1)
   rcases hres with h01 | h10
   · cases h01 with
@@ -407,9 +407,9 @@ theorem ref232_2 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       · obtain ⟨-, hi⟩ := h
         rw [htr0] at hi
         cases hi
-    | trans h1 h2 ih1 ih2 =>
-      have hlt1 := shb_lt ih1
-      have hlt2 := shb_lt ih2
+    | trans h1 h2 =>
+      have hlt1 := shb_lt h1
+      have hlt2 := shb_lt h2
       omega
   · have hlt := shb_lt h10
     omega
