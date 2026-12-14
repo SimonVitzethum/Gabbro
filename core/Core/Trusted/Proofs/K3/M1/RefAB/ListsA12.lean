@@ -50,7 +50,7 @@ theorem r28_decls : DeclsWellFormed r28 := by
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     (by exact List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩) ?_ ?_ ?_
     (fun s hs => declareLine_printStmt (r28_textOk s hs)) <;>
-    (repeat intro <;> simp_all only [r28D, r28S,
+    ((repeat intro) <;> simp_all only [r28D, r28S,
       List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or,
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
@@ -276,7 +276,7 @@ theorem r29_decls : DeclsWellFormed r29 := by
           and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
           true_or]⟩)
     (fun s hs => declareLine_printStmt (r29_textOk s hs)) <;>
-    (repeat intro <;> simp_all only [r29D, r29S,
+    ((repeat intro) <;> simp_all only [r29D, r29S,
       List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or,
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
