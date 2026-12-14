@@ -117,7 +117,7 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
     simp only [hcapAJ1, haddr, hreg2AJ, hlabel]
     refine ⟨⟨memRefInv_tick (memRefInv_storeStep (g := g) (d := d) (L := 0) hrefFull (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (show (0:Nat) < 512 by omega)) hb512)
         rfl) 0 _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, d, cell, w, ?_, hpc⟩)))), ?_⟩
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, d, cell, w, ?_, hpc, hcap1⟩)))), ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc')))))
     · intro c hc
       simp only [upd, hc, ↓reduceIte]
@@ -165,7 +165,7 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
     · apply allowed_emit_mem
       exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, d, cell, w,
         by simp only [visibleTo, Order.atomic, Bool.true_or, authMsg, Instr.readsArrival],
-        hpc⟩))))
+        hpc, hcap1⟩))))
   · -- load at base + 5
     cases hexec
     have hcorr := hcell (by omega)
@@ -209,7 +209,7 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
       (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code txt)).set 3 7 0).next (.load 3 1 4 .sc 0 1)) with hw
     refine ⟨⟨memRefInv_tick (memRefInv_loadStep (g := g) (d := d) (v := 7) (rf := readsFrom u.ref b) (L := 0) hrefFull (Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (show (0:Nat) < 512 by omega)) hb512)
         (by omega) rfl) 0 _ false, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, d, readsFrom u.ref b, cell, w, ?_, hpc⟩))))), ?_⟩
+      Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, d, cell, w, ?_, hpc, hcap1⟩))))), ?_⟩
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hpc'))))))
     · intro c hc
       simp only [upd, hc, ↓reduceIte]
@@ -260,9 +260,9 @@ theorem cstep_mem_act {M : CodeModel} {txt : String} {base : Nat}
         exact hwordb
     · simp only [visibleTo, Order.atomic, Bool.true_or, authMsg, Instr.readsArrival]
     · apply allowed_emit_mem
-      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, d, readsFrom u.ref b, cell, w,
+      exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, g, d, cell, w,
         by simp only [visibleTo, Order.atomic, Bool.true_or, authMsg, Instr.readsArrival],
-        hpc⟩)))))
+        hpc, hcap1⟩)))))
   · -- arith at base + 6
     cases hexec
     have hcorr := hcell (by omega)

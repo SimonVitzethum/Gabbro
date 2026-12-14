@@ -295,10 +295,10 @@ def MemEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
     (u.ctl 0).pc = base + 3) ∨
   (∃ b g d cell w, e = some (.act 0 (some (.access 0 ⟨b, g, true⟩
       ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d)) true d cell w false) ∧
-    (u.ctl 0).pc = base + 4) ∨
-  (∃ b g d rf cell w, e = some (.act 0 (some (.access 0 ⟨b, g, true⟩
-      ⟨0, .read, b, .sc, 7, rf, 1, 0, 0⟩ none d)) true d cell w false) ∧
-    (u.ctl 0).pc = base + 5) ∨
+    (u.ctl 0).pc = base + 4 ∧ (u.ctl 0).cap 1 = ⟨b, g, true⟩) ∨
+  (∃ b g d cell w, e = some (.act 0 (some (.access 0 ⟨b, g, true⟩
+      ⟨0, .read, b, .sc, 7, readsFrom u.ref b, 1, 0, 0⟩ none d)) true d cell w false) ∧
+    (u.ctl 0).pc = base + 5 ∧ (u.ctl 0).cap 1 = ⟨b, g, true⟩) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
     (u.ctl 0).pc = base + 6) ∨
   (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨512, 0, 512⟩ 0 false none))
@@ -318,8 +318,8 @@ theorem allowed_emit_mem {base : Nat} {u : CSys} {e : Option CEv}
     ∀ st ∈ CEv.emit e, AllowedStepMem st := by
   intro st hst
   rcases he with ⟨d, cell, w, rfl, -⟩ | ⟨b, d, cell, w, rfl, -, hb⟩ |
-    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨b, g, d, cell, w, rfl, -⟩ |
-    ⟨b, g, d, rf, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ |
+    ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨b, g, d, cell, w, rfl, -, -⟩ |
+    ⟨b, g, d, cell, w, rfl, -, -⟩ | ⟨d, cell, w, rfl, -⟩ |
     ⟨d, cell, w, rfl, -⟩ | ⟨d, cell, w, rfl, -⟩ | ⟨m, rfl, hl, hp⟩ | rfl |
     ⟨l, rfl⟩ | ⟨pc, n, cell, w, sc, ds, rfl, -⟩ | ⟨cell, w, rfl⟩ <;>
     simp only [CEv.emit, Option.toList_some, Option.toList_none, List.cons_append,
@@ -342,7 +342,7 @@ theorem allowed_emit_mem {base : Nat} {u : CSys} {e : Option CEv}
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
   · rcases hst with rfl | rfl | rfl
-    · exact Or.inr (Or.inr (Or.inl ⟨b, g, d, rf, rfl⟩))
+    · exact Or.inr (Or.inr (Or.inl ⟨b, g, d, readsFrom u.ref b, rfl⟩))
     · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨d, false, rfl⟩)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))))
   · rcases hst with rfl | rfl
