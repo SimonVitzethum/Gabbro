@@ -88,10 +88,11 @@ theorem inoutInv_init {M : CodeModel} {txt : String} {base : Nat}
     simp only [Ctl.init, F.entryEq c]
   · refine ⟨fun r _ => rfl, pow_pos (show (0 : Nat) < 2 by omega) 64, fun _ => rfl,
       fun _ => rfl, fun _ => rfl, fun _ => rfl,
-      fun _ => rfl, rfl, fun r _ => rfl, fun m hm => by
-        change (Ctl.init (M.code txt) 0).msg 1 = some m at hm
-        simp only [Ctl.init] at hm
-        cases hm, fun r _ => rfl⟩
+      fun _ => rfl, rfl, fun r _ => rfl, ?_, fun r _ => rfl⟩
+    intro m hm
+    change (Ctl.init (M.code txt) 0).msg 1 = some m at hm
+    simp only [Ctl.init] at hm
+    cases hm
   · intro _
     exact ⟨rfl, rfl, rfl, rfl, rfl⟩
   · intro hle
