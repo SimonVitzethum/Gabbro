@@ -302,6 +302,8 @@ public import Core.Trusted.Proofs.K3.TextCode
 public import Core.Trusted.Proofs.K3.M1.PrintHeads
 public import Core.Trusted.Proofs.K3.M1.TextOf
 public import Core.Trusted.Proofs.K3.M1.DeclOf
+public import Core.Trusted.Proofs.K3.M1.StmtOk
+public import Core.Trusted.Proofs.K3.M1.LineSites
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
