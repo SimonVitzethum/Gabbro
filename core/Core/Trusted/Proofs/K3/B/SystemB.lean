@@ -93,6 +93,6 @@ theorem k3_systemKeptB : ∀ (ps : List String) (hs : Nat → Hw) w,
     · obtain ⟨t', -, hwaits⟩ := hwaits t₀ (Nat.le_refl t₀)
       exact (hfalse p.1 p'.1 p.2 (xs t' p.1) hplt hwaits).elim
     · obtain ⟨t', -, hwaits⟩ := hwaits0 t₀ (Nat.le_refl t₀)
-      exact (hfalse p.1 p'.1 p.2 (xs t' p.1) hplt hwaits).elim
+      exact (hfalse p.1 p' p.2 (xs t' p.1) hplt hwaits).elim
 
 end Gabbro.Core.Goal
