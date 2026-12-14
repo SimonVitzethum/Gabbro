@@ -18,8 +18,8 @@ theorem act_crypto7 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
   have hs : pBigS[4]? = some (.const (.num 0) 512) := by
-    rw [pBigS_branch (show (4 : Nat) < 4 by omega)]
-    simp only [pBigBranchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
+    rw [pBigS_cryptoWrap (show (0 : Nat) < 9 by omega)]
+    simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
   have hi : (elaborateText p_big).instr 7 = some (.const 0 512) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
