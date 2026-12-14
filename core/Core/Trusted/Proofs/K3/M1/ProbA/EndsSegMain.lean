@@ -106,7 +106,10 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
         · rcases hstep0 with hCStep | ⟨hve1, hve2⟩
           · -- a step of machine A at the segment state
             have hclass := ends_class hf hc hinv0 hCStep
-            cases hAh1 : (A h0).1 with
+            obtain ⟨e0, s0, hA0eq⟩ : ∃ e0 s0, A h0 = (e0, s0) :=
+              ⟨(A h0).1, (A h0).2, (Prod.eta).symm⟩
+            rw [hA0eq] at hCStep hclass hrnd hbych ⊢
+            cases e0 with
             | none =>
               cases hCStep
             | some ev =>
@@ -116,7 +119,6 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                 | act hfin hout hstarted hended hinstr hexec =>
                   have hc0 : c = 0 := started_eq_zero_core hinv0.1 hstarted
                   subst hc0
-                  rw [← Prod.eta (A h0), hAh1]
                   exact endsSegInv_act hf hc ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
                     hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
                     hCStep
@@ -135,33 +137,33 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                     have hp : m.payload < 2 ^ 64 := hout.2.2
                     have hOnceQ : m.qid = 0 → recvsBy 0 0 h0 < asksBy 0 0 h0 := by
                       intro hq0
-                      simp only [hAh1, randomDraw, hq0, ends_decl_random_cases, ↓reduceIte] at hrnd
-                    rw [← Prod.eta (A h0), hAh1]
+                      simp only [randomDraw, hq0, ends_decl_random_cases, ↓reduceIte,
+                        List.cons_ne_nil] at hrnd
                     exact endsSegInv_recv hf hc ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
                       hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
                       hl hp hCStep hOnceQ
                 | crash =>
-                  exact absurd (show Choice.byHardware (A h0) from by
-                    simp only [Choice.byHardware, hAh1]) hbych
+                  exact absurd (show Choice.byHardware (some (.env .crash), s0) from by
+                    simp only [Choice.byHardware]) hbych
                 | writeBack l =>
                   cases hCStep with
                   | env hfin hout =>
-                    have hclause := hclass.2.2.2.1 l (by rw [hAh1])
-                    have happend : beforeHw (h0 ++ [A h0]) = h0 ++ [A h0] := by
+                    have hclause := hclass.2.2.2.1 l rfl
+                    have happend : beforeHw (h0 ++ [(some (.env (.writeBack l)), s0)]) =
+                        h0 ++ [(some (.env (.writeBack l)), s0)] := by
                       rw [beforeHw_append_of_none hnone hbych, hseg0]
                     refine endsSegInv_transport ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
                       hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
                       hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ happend
                     · rw [actsCount_append]
-                      simp only [hAh1, ↓reduceIte, add_zero]
+                      simp only [↓reduceIte, add_zero]
                     · rw [asksBy_append]
-                      simp only [hAh1, CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
+                      simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                         Bool.false_eq_true, add_zero]
                     · rw [recvsBy_append]
-                      simp only [hAh1, CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
+                      simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                         Bool.false_eq_true, add_zero]
                     · intro x y vv' d' cell' w' rd' hcon
-                      rw [hAh1] at hcon
                       cases hcon
                 | fault l v =>
                   cases hCStep with
@@ -193,123 +195,7 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                     have h1 : (Decl.ofText p_ends).outside c = true := hout.1
                     rw [ends_decl_outside] at h1
                     cases h1
-                | free k =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | send c m ch rel au =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | quarantine c via =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | endCtx c =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | spawn c c' dom =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | join c c' =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | switchDomain c dom =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | clockRead c v =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | crypto c key nonce purpose algo dur =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | wrap c key dest =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | lockAcquire c l rank =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | lockRelease c l =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | ask c q =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | ctEq c a b dur =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | protect c via =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | fence c order =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | revoke c via =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | erase c via =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | mark c p =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | require c p =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | persist c via =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | clause c holds =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | lockWait c l =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | tick c dur rd =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | touch c cell w =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | spec c pc n cell w sc ds =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | noise cell w =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | glitch c pc r' v cap =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | preempt c c' =>
-                  cases hCStep with
-                  | env hfin hout =>
-                    simp only [OutsideStep] at hout
-                | allocFail c size label kind purpose dur layout exec =>
+                | _ =>
                   cases hCStep with
                   | env hfin hout =>
                     simp only [OutsideStep] at hout
@@ -318,42 +204,42 @@ theorem ends_segInv {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : Hw}
                 | spec hfin hout hstarted hended hpcEq hwin htrans =>
                   have hc0 : c = 0 := started_eq_zero_core hinv0.1 hstarted
                   subst hc0
-                  have hclause := hclass.2.2.2.2.1 c pc n cell w sc ds (by rw [hAh1])
-                  have happend : beforeHw (h0 ++ [A h0]) = h0 ++ [A h0] := by
+                  have hclause := hclass.2.2.2.2.1 c pc n cell w sc ds rfl
+                  have happend : beforeHw (h0 ++ [(some (.spec c pc n cell w sc ds), s0)]) =
+                      h0 ++ [(some (.spec c pc n cell w sc ds), s0)] := by
                     rw [beforeHw_append_of_none hnone hbych, hseg0]
                   refine endsSegInv_transport ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
                     hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
                     hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ happend
                   · rw [actsCount_append]
-                    simp only [hAh1, ↓reduceIte, add_zero]
+                    simp only [↓reduceIte, add_zero]
                   · rw [asksBy_append]
-                    simp only [hAh1, CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
+                    simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                       Bool.false_eq_true, add_zero]
                   · rw [recvsBy_append]
-                    simp only [hAh1, CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
+                    simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                       Bool.false_eq_true, add_zero]
                   · intro x y vv' d' cell' w' rd' hcon
-                    rw [hAh1] at hcon
                     cases hcon
               | noise cell w =>
                 cases hCStep with
                 | noise hfin htouches =>
-                  have hclause := hclass.2.2.2.2.2 cell w (by rw [hAh1])
-                  have happend : beforeHw (h0 ++ [A h0]) = h0 ++ [A h0] := by
+                  have hclause := hclass.2.2.2.2.2 cell w rfl
+                  have happend : beforeHw (h0 ++ [(some (.noise cell w), s0)]) =
+                      h0 ++ [(some (.noise cell w), s0)] := by
                     rw [beforeHw_append_of_none hnone hbych, hseg0]
                   refine endsSegInv_transport ⟨hinv0, hpc2acts, hpc3acts, hpc4acts, hpc5acts,
                     hpc6actsF, hpc6actsT, hpc2new, hendMem, hnoPre, hasksLe, hrecvsLe⟩ hseg0
                     hclause.1 hclause.2.1 hclause.2.2 hclass.1 ?_ ?_ ?_ ?_ happend
                   · rw [actsCount_append]
-                    simp only [hAh1, ↓reduceIte, add_zero]
+                    simp only [↓reduceIte, add_zero]
                   · rw [asksBy_append]
-                    simp only [hAh1, CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
+                    simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                       Bool.false_eq_true, add_zero]
                   · rw [recvsBy_append]
-                    simp only [hAh1, CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
+                    simp only [CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
                       Bool.false_eq_true, add_zero]
                   · intro x y vv' d' cell' w' rd' hcon
-                    rw [hAh1] at hcon
                     cases hcon
               | glitch c pc r' v cap =>
                 cases hCStep with
