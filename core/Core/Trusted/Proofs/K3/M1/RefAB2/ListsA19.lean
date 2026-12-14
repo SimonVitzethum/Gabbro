@@ -369,7 +369,7 @@ theorem r24_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
                 (joinLabel (joinLabel ((((v3.ctl 0).atJoin (M.code r24)).msg 1).elim 0 Msg.label)
                   (((v3.ctl 0).atJoin (M.code r24)).msgLab 1)) (((v3.ctl 0).atJoin (M.code r24)).ctlLab))).next (.msgPayload 2 1)))] = v4.ref := by
         have hseg1 : (M.start r24).after
-            [          [.ask 0 0,
+            [.ask 0 0,
             .tick 0 (h.dur (.ask 0) ((M.init r24).uarch (h.timingCell ((M.init r24).ref.dom 0)))
               (ctlView ((M.init r24).ctl 0) (.ask 0))) (Instr.ask 0).readsArrival,
             .touch 0 (h.timingCell ((M.init r24).ref.dom 0))
@@ -499,7 +499,9 @@ theorem k3m1_nv228_j24 {M : CodeModel} (hE : M.elaborate = elaborateText)
     r24_wellFormed, hrowsH, es, u, hreach, ?_⟩
   intro hg
   have h24 : StoresWithinLabelRun (M.start r24) (emitted CEv.emit _) := hg
-  have h0 := h24 8 (.access 0 noCap ⟨0, .write, 0, .sc, 7, none, 1, 0, 1⟩ none d4) hidx
+  have h0 : Flows 1 (((M.start r24).after (List.take 8 (emitted CEv.emit es))).cells 0).elim
+      0 Cell.label :=
+    h24 8 (.access 0 noCap ⟨0, .write, 0, .sc, 7, none, 1, 0, 1⟩ none d4) hidx rfl
   rw [hcells8] at h0
   exact absurd h0 (fun hh => Nat.zero_ne_one hh)
 
