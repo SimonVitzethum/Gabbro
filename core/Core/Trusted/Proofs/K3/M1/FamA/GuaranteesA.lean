@@ -401,11 +401,9 @@ theorem p_blind_aGuarantees_false {M : CodeModel}
   course of context `c` in start `n` of a list execution is the untimed candidate
   events after `n` crashes and before the next, read off at their indices.
 -/
-
 /-- A candidate course event of context `c`. -/
 def f1CandEv (c : Ctx) (e : Ev) : Bool :=
   decide (e.ctx = c ∧ e.ofHw = false ∧ e.timing = false)
-
 /-- The course events of a segment, untimed. -/
 def f1SegCourse (c : Ctx) : Nat → List Ev → List Ev
   | _, [] => []
@@ -440,7 +438,8 @@ theorem f1IsCrash_eq {e : Ev} : f1IsCrash e = true ↔ e = .crash := by
   | _ =>
     constructor
     · intro h
-      simp only [f1IsCrash, Bool.true_eq_false] at h
+      simp only [f1IsCrash] at h
+      cases h
     · intro h
       cases h
 
