@@ -299,20 +299,26 @@ theorem b_class {h : Hw} (hrows : M0.rowsHold p0 h) {x : Execution}
     by_cases hc0 : e.ctx = 0
     · rcases hform with hh | ⟨dd, hh⟩ | ⟨cell, w, hh⟩ | ⟨m, hh⟩ | hh |
         ⟨pc, n, cell, w, sc, ds, hh, hpc⟩
-      · rw [hh, hc0]
+      · have hh' : e = .send e.ctx ⟨0, 0, 0⟩ 0 false none := hh
+        rw [hh', hc0]
         exact Or.inl rfl
-      · rw [hh, hc0]
+      · have hh' : e = .tick e.ctx dd := hh
+        rw [hh', hc0]
         exact Or.inr (Or.inl ⟨dd, rfl⟩)
-      · rw [hh, hc0]
+      · have hh' : e = .touch e.ctx cell w := hh
+        rw [hh', hc0]
         exact Or.inr (Or.inr (Or.inl ⟨cell, w, rfl⟩))
-      · have hlab := (hrecv i e.ctx m (by rw [← hh]; exact hi)).1
-        rw [hh, hc0]
+      · have hh' : e = .recv e.ctx m := hh
+        have hlab := (hrecv i e.ctx m (by rw [← hh']; exact hi)).1
+        rw [hh', hc0]
         refine Or.inr (Or.inr (Or.inr (Or.inl ⟨m, rfl, ?_, ?_⟩)))
         · rw [hlab, hlabel]
-        · exact (hrecv i e.ctx m (by rw [← hh]; exact hi)).2
-      · rw [hh]
+        · exact (hrecv i e.ctx m (by rw [← hh']; exact hi)).2
+      · have hh' : e = .crash := hh
+        rw [hh']
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
-      · rw [hh, hc0]
+      · have hh' : e = .spec e.ctx pc n cell w sc ds := hh
+        rw [hh', hc0]
         exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl,
           hpc⟩)))))
     · by_cases hcr : e = .crash
