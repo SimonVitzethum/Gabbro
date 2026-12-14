@@ -25,7 +25,7 @@ theorem threadWB {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
       (.send 0 0 0 0 false none) sendEvN
       ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next :=
     Emits.send 0 0 0 0 false none none rfl
-  have hdom : xWB.DomainAt 0 0 0 := mem4_domainAt_zero (fun i e hi => evsWB_cases hi) 0
+  have hdom : xWB.DomainAt 0 0 0 := memWB_domainAt_zero (fun i e hi => evsWB_cases hi) 0
   have hrest : Thread xWB (M0.code p0) hw 0
       { ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next with
         owed := some ⟨.send 0 0 0 0 false none,
