@@ -303,6 +303,12 @@ theorem inv280_notWaiting {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hcode1 : (M.code r280).instr 1 = some (.join 0) := by
     rw [r280_code hE]
     simp only [show ¬ ((1 : Nat) = 0) by omega, ↓reduceIte]
+  have hpcases : ∀ c', (u.ctl c').pc = 0 ∨ (u.ctl c').pc = 1 := by
+    intro c'
+    by_cases hc' : c' = 0
+    · subst hc'
+      exact Or.inr hpc0
+    · exact Or.inl (hpcOther c' hc')
   intro hw
   induction hw with
   | answer _ hinstr _ _ _ =>
@@ -317,12 +323,10 @@ theorem inv280_notWaiting {M : CodeModel} (hE : M.elaborate = elaborateText)
   | join _ _ _ _ ih => exact ih
   | poll _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
   | pollAsked _ hinstr _ _ _ _ _ _ _ _ _ _ _ _ _ =>
-    rename_i c _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-    by_cases hc : c = 0
-    · subst hc
-      rw [hpc0, hcode1] at hinstr
+    rcases hpcases _ with hpc | hpc
+    · rw [hpc, hcode0] at hinstr
       cases hinstr
-    · rw [hpcOther c hc, hcode0] at hinstr
+    · rw [hpc, hcode1] at hinstr
       cases hinstr
   | preempt _ _ _ _ ih => exact ih
 
@@ -362,12 +366,12 @@ theorem k3m1_nv280 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨r0, l0, hexec⟩ := hexec
   have hstep0 := CStep.act hnotfinalInit houtInit hstartedInit hendedInit
     hinstrInit hexec
-  obtain ⟨e1, u1, hstep1, -, -, -, -, -, -, he1⟩ :
+  obtain ⟨e1, u1, hstep1, r1, v1, d1, cell1, w1, rd1, hev1⟩ :
       ∃ e u1, M.step r280 h (M.init r280) e u1 ∧
         ∃ r v d cell w rd, e = some (.act 0 r v d cell w rd) :=
     ⟨_, _, hstep0, _, _, _, _, _, _, rfl⟩
   have hinv1 : Inv280 h u1 := by
-    rw [he1] at hstep1
+    rw [hev1] at hstep1
     simp only [CodeModel.step] at hstep1
     cases hstep1 with
     | act _ _ hstarted _ hinstrf hexecf =>
