@@ -179,36 +179,37 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
                 · have he2 := hcl.2.2.2.2
                   cases he2
               · refine ⟨hij, ?_⟩
-                rw [ ← hfi, hgi] at hcl
+                rw [← hfi, hgi] at hcl
                 rw [hfi, hgj, hgi] at ⊢
                 rcases hcl with hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl | hcl
-                · have he2 := hcl.2.2.2.2.2.1
-                                    cases he2
-                · have he2 := hcl.2.2.2.2
-                                    cases he2
-                · have he2 := hcl.2.2.2.2.2.2.1
-                                    cases he2
-                  exact Or.inr (Or.inr (Or.inl ⟨hcl.1, hcl.2.1, hcl.2.2.1, hcl.2.2.2.1,
-                    Ev.recv c { m with payload := d }, by rw [hfi] at ⊢; exact hcl.2.2.2.2.2.1,
-                    rfl, hcl.2.2.2.2.2.2.2⟩))
-                · have he2 := hcl.2.2.2
-                                    cases he2
-                · have he2 := hcl.2.2.2.2.2.1
-                                    cases he2
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hcl.1, hcl.2.1, hcl.2.2.1,
-                    Ev.recv c { m with payload := d }, by rw [hfi] at ⊢; exact hcl.2.2.2.2.1,
-                    rfl, hcl.2.2.2.2.2.2⟩))))
-                · have he2 := hcl.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-                                    cases he2
-                · have he2 := hcl.2.2.2.2.1
-                                    cases he2
-                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hcl.1, hcl.2.1,
-                    { m with payload := d }, by rw [hfi] at ⊢; exact hcl.2.2.2.1, rfl,
-                    hcl.2.2.2.2.2⟩))))))
-                · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-                    ⟨by rw [hfi] at ⊢; exact hcl.2.1, Ev.recv c { m with payload := d }, rfl⟩)))))))
-                · have he2 := hcl.2.2.2.2
-                                    cases he2
+                · obtain ⟨-, -, -, -, -, he2, -⟩ := hcl
+                  cases he2
+                · obtain ⟨-, -, -, he2, -⟩ := hcl
+                  cases he2
+                · obtain ⟨c1, d1, hh, a1, e1, he1, he2, hctx⟩ := hcl
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inl ⟨c1, d1, hh, a1, .recv c { m with payload := d },
+                    hfi.symm.trans he1, rfl, hctx⟩))
+                · obtain ⟨e1, he1, he2⟩ := hcl
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inr (Or.inl ⟨.recv c { m with payload := d },
+                    by rw [hfi] at ⊢; exact he1, rfl⟩)))
+                · obtain ⟨c1, d1, hh, e1, he1, he2, hctx⟩ := hcl
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, d1, hh,
+                    .recv c { m with payload := d }, hfi.symm.trans he1, rfl, hctx⟩))))
+                · obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, he2, -, -⟩ := hcl
+                  cases he2
+                · obtain ⟨c1, q, m1, he1, he2, hqid⟩ := hcl
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, q,
+                    { m with payload := d }, hfi.symm.trans he1, rfl, hqid⟩))))))
+                · obtain ⟨he1, e1, he2⟩ := hcl
+                  cases he2
+                  exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
+                    ⟨hfi.symm.trans he1, .recv c { m with payload := d }, rfl⟩)))))))
+                · obtain ⟨-, -, -, he2, -⟩ := hcl
+                  cases he2
           | _ =>
               have hfun : (fillB dom0 hh x d).event = x.event := by
                 funext k
