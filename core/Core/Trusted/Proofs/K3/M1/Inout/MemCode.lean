@@ -80,7 +80,7 @@ theorem mem_elaborate_instr_cases {pc : Nat} {i : Instr}
     have hnone : (elaborateText p_mem).instr pc = none := by
       have hplaced := placed_printTextOf (ds := pMemD) (ss := pMemS)
         pMem_textOk pMem_ne
-      have hplen : (placed p_mem).length = 8 := by
+      have hplen : (placed (printTextOf pMemD pMemS)).length = 8 := by
         rw [hplaced]
         simp only [pMemD, pMemS, List.length_map, List.length_range,
           List.length_cons, List.length_nil]
@@ -133,7 +133,7 @@ theorem mem_elaborate_instr_none_above {pc : Nat} (hpc : 8 ≤ pc) :
     (elaborateText p_mem).instr pc = none := by
   have hplaced := placed_printTextOf (ds := pMemD) (ss := pMemS)
     pMem_textOk pMem_ne
-  have hplen : (placed p_mem).length = 8 := by
+  have hplen : (placed (printTextOf pMemD pMemS)).length = 8 := by
     rw [hplaced]
     simp only [pMemD, pMemS, List.length_map, List.length_range, List.length_cons,
       List.length_nil]
@@ -235,71 +235,71 @@ theorem memFacts_p_mem {M : CodeModel} (hE : M.elaborate = elaborateText) :
     rw [hcode]
     exact mem_elaborate_instr_none_above hpc
   · intro c
-    show (Decl.ofText p_mem).outside c = false
+    show (Decl.ofText (printTextOf pMemD pMemS)).outside c = false
     rw [decl_outside_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.any_nil]
   · intro q
-    show (Decl.ofText p_mem).qlabel q = 0
+    show (Decl.ofText (printTextOf pMemD pMemS)).qlabel q = 0
     rw [decl_qlabel_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.foldl_nil]
   · intro ch
-    show (Decl.ofText p_mem).protocol ch = none
+    show (Decl.ofText (printTextOf pMemD pMemS)).protocol ch = none
     rw [decl_protocol_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.foldl_nil]
   · intro c
-    show (Decl.ofText p_mem).reach c = none
+    show (Decl.ofText (printTextOf pMemD pMemS)).reach c = none
     rw [decl_reach_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.any_nil, Bool.false_eq_true, ↓reduceIte]
   · intro d
-    show (Decl.ofText p_mem).budget d = none
+    show (Decl.ofText (printTextOf pMemD pMemS)).budget d = none
     rw [decl_budget_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.foldl_nil]
   · intro d
-    show (Decl.ofText p_mem).memLimit d = none
+    show (Decl.ofText (printTextOf pMemD pMemS)).memLimit d = none
     rw [decl_memLimit_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.foldl_nil]
   · intro l
-    show (Decl.ofText p_mem).holdLimit l = none
+    show (Decl.ofText (printTextOf pMemD pMemS)).holdLimit l = none
     rw [decl_holdLimit_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.foldl_nil]
   · intro w
-    show (Decl.ofText p_mem).recover w = true
+    show (Decl.ofText (printTextOf pMemD pMemS)).recover w = true
     rw [decl_recover_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.all_nil]
-  · show (Decl.ofText p_mem).constDuration = none
+  · show (Decl.ofText (printTextOf pMemD pMemS)).constDuration = none
     rw [decl_constDuration_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.foldl_nil]
   · exact pMem_decl.1
   · exact pMem_decl.2
   · intro q
-    show (Decl.ofText p_mem).random q = []
+    show (Decl.ofText (printTextOf pMemD pMemS)).random q = []
     rw [decl_random_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.foldl_nil]
-  · show (Decl.ofText p_mem).ends = []
+  · show (Decl.ofText (printTextOf pMemD pMemS)).ends = []
     rw [decl_ends_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.filterMap_nil]
   · intro c
-    show (Decl.ofText p_mem).terminates c = false
+    show (Decl.ofText (printTextOf pMemD pMemS)).terminates c = false
     rw [decl_terminates_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.any_nil]
   · intro c
-    show (Decl.ofText p_mem).expected c = none
+    show (Decl.ofText (printTextOf pMemD pMemS)).expected c = none
     rw [decl_expected_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.foldl_nil]
   · intro q
-    show (Decl.ofText p_mem).privacy q = none
+    show (Decl.ofText (printTextOf pMemD pMemS)).privacy q = none
     rw [decl_privacy_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.foldl_nil]
   · intro q
-    show (Decl.ofText p_mem).guess q = none
+    show (Decl.ofText (printTextOf pMemD pMemS)).guess q = none
     rw [decl_guess_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.foldl_nil]
   · intro d
-    show (Decl.ofText p_mem).share d = none
+    show (Decl.ofText (printTextOf pMemD pMemS)).share d = none
     rw [decl_share_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.foldl_nil]
   · intro c
-    show domainsOfText p_mem c = 0
+    show domainsOfText (printTextOf pMemD pMemS) c = 0
     rw [domainsOfText_printTextOf pMem_declPrintable pMem_textOk pMem_ne]
     simp only [pMemD, List.foldl_nil]
   · exact pMem_text.2.2.2.2
