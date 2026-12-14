@@ -56,7 +56,7 @@ theorem term_act_ask {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact ⟨Or.inr (Or.inl ⟨_, rfl⟩), hend, Or.inl ?_,
+        exact ⟨Or.inr (Or.inl ⟨(u.ctl 0).reg 0, rfl⟩), hend, Or.inl ?_,
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega),
             fun _ => rfl⟩,
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩⟩
@@ -116,7 +116,7 @@ theorem term_act_const3 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       refine ⟨⟨?_,
         fun c hc => (updAtOther _ _ hc).trans (hctlOther c hc),
         fun c hc => hendedOther c hc, ?_, ?_,
-        Or.inr (Or.inr (Or.inl ⟨?_, ?_, hmsg, hend, ?_⟩))⟩, ?_⟩
+        Or.inr (Or.inr (Or.inl ⟨?_, ?_, hmsg, hend, ?_, ?_, ?_, ?_⟩))⟩, ?_⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_term)).reg 3 (0 % 2 ^ 64) 0 = 0
         rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 3)]
@@ -207,7 +207,7 @@ theorem term_act_const4 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       refine ⟨⟨?_,
         fun c hc => (updAtOther _ _ hc).trans (hctlOther c hc),
         fun c hc => hendedOther c hc, ?_, ?_,
-        Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_, hmsg, hend, ?_⟩)))⟩, ?_⟩
+        Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_, hmsg, hend, ?_, ?_, ?_, ?_⟩)))⟩, ?_⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_term)).reg 4 (10 % 2 ^ 64) 0 = 0
         rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 4)]

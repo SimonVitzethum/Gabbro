@@ -63,42 +63,42 @@ theorem term_act_sub {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         fun c hc => (updAtOther _ _ hc).trans (hctlOther c hc),
         fun c hc => hendedOther c hc, ?_, ?_,
         Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨?_, ?_,
-          hmsg, hend, ?_⟩))))))))⟩, ?_⟩
+          hmsg, hend, ?_, ?_, ?_, ?_⟩))))))))⟩, ?_⟩
       · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
       · show upd ((u.ctl 0).atJoin (elaborateText p_term)).reg 6
-            (ArithOp.sub.eval ((u.ctl 0).atJoin (elaborateText p_term)).reg 4
-              ((u.ctl 0).atJoin (elaborateText p_term)).reg 3 % 2 ^ 64) 0 = 0
+            (ArithOp.sub.eval (((u.ctl 0).atJoin (elaborateText p_term)).reg 4)
+              (((u.ctl 0).atJoin (elaborateText p_term)).reg 3) % 2 ^ 64) 0 = 0
         rw [updAtOther _ _ (by omega : (0 : Nat) ≠ 6)]
         exact hreg0
       · show upd ((u.ctl 0).atJoin (elaborateText p_term)).reg 6
-            (ArithOp.sub.eval ((u.ctl 0).atJoin (elaborateText p_term)).reg 4
-              ((u.ctl 0).atJoin (elaborateText p_term)).reg 3 % 2 ^ 64) 1 = 0
+            (ArithOp.sub.eval (((u.ctl 0).atJoin (elaborateText p_term)).reg 4)
+              (((u.ctl 0).atJoin (elaborateText p_term)).reg 3) % 2 ^ 64) 1 = 0
         rw [updAtOther _ _ (by omega : (1 : Nat) ≠ 6)]
         exact hreg1
       · exact congrArg (· + 1) hpc
       · show upd ((u.ctl 0).atJoin (elaborateText p_term)).reg 6
-            (ArithOp.sub.eval ((u.ctl 0).atJoin (elaborateText p_term)).reg 4
-              ((u.ctl 0).atJoin (elaborateText p_term)).reg 3 % 2 ^ 64) 2 = 0
+            (ArithOp.sub.eval (((u.ctl 0).atJoin (elaborateText p_term)).reg 4)
+              (((u.ctl 0).atJoin (elaborateText p_term)).reg 3) % 2 ^ 64) 2 = 0
         rw [updAtOther _ _ (by omega : (2 : Nat) ≠ 6)]
         exact hreg2
       · show upd ((u.ctl 0).atJoin (elaborateText p_term)).reg 6
-            (ArithOp.sub.eval ((u.ctl 0).atJoin (elaborateText p_term)).reg 4
-              ((u.ctl 0).atJoin (elaborateText p_term)).reg 3 % 2 ^ 64) 3 ≤ 10
+            (ArithOp.sub.eval (((u.ctl 0).atJoin (elaborateText p_term)).reg 4)
+              (((u.ctl 0).atJoin (elaborateText p_term)).reg 3) % 2 ^ 64) 3 ≤ 10
         rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 6)]
         exact h3
       · show upd ((u.ctl 0).atJoin (elaborateText p_term)).reg 6
-            (ArithOp.sub.eval ((u.ctl 0).atJoin (elaborateText p_term)).reg 4
-              ((u.ctl 0).atJoin (elaborateText p_term)).reg 3 % 2 ^ 64) 4 = 10
+            (ArithOp.sub.eval (((u.ctl 0).atJoin (elaborateText p_term)).reg 4)
+              (((u.ctl 0).atJoin (elaborateText p_term)).reg 3) % 2 ^ 64) 4 = 10
         rw [updAtOther _ _ (by omega : (4 : Nat) ≠ 6)]
         exact h4
       · show upd ((u.ctl 0).atJoin (elaborateText p_term)).reg 6
-            (ArithOp.sub.eval ((u.ctl 0).atJoin (elaborateText p_term)).reg 4
-              ((u.ctl 0).atJoin (elaborateText p_term)).reg 3 % 2 ^ 64) 5 = 1
+            (ArithOp.sub.eval (((u.ctl 0).atJoin (elaborateText p_term)).reg 4)
+              (((u.ctl 0).atJoin (elaborateText p_term)).reg 3) % 2 ^ 64) 5 = 1
         rw [updAtOther _ _ (by omega : (5 : Nat) ≠ 6)]
         exact h5
       · show upd ((u.ctl 0).atJoin (elaborateText p_term)).reg 6
-            (ArithOp.sub.eval ((u.ctl 0).atJoin (elaborateText p_term)).reg 4
-              ((u.ctl 0).atJoin (elaborateText p_term)).reg 3 % 2 ^ 64) 6 =
+            (ArithOp.sub.eval (((u.ctl 0).atJoin (elaborateText p_term)).reg 4)
+              (((u.ctl 0).atJoin (elaborateText p_term)).reg 3) % 2 ^ 64) 6 =
           10 - (u.ctl 0).reg 3
         rw [updAtSelf]
         show ((u.ctl 0).reg 4 + 2 ^ 64 - (u.ctl 0).reg 3 % 2 ^ 64) % 2 ^ 64 =
@@ -176,14 +176,14 @@ theorem term_act_branch12 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
           Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, hreg2, hmsg, hend, ?_, h4, h5,
             True.intro⟩))))⟩, ?_⟩
         · exact refCore_actRef hcore (Or.inl rfl) 0 _ false
-        · omega
+        · show (u.ctl 0).reg 3 ≤ 9
+          omega
         · intro r vv d cell w rd heq
           simp only [Option.some.injEq, CEv.act.injEq] at heq
           obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-          exact ⟨Or.inl rfl, hend, Or.inr (Or.inr ⟨hpc, hreg6ne, rfl⟩),
+          exact ⟨Or.inl rfl, hend, Or.inr (Or.inr (Or.inl ⟨hpc, hreg6ne, rfl⟩)),
             ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩,
             ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩⟩
-        · intro l heq; cases heq
         · intro cell w heq; cases heq
       | branchNext _ _ hreg =>
         have hreg60 : (u.ctl 0).reg 6 = 0 := hreg
@@ -203,7 +203,6 @@ theorem term_act_branch12 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
             ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩⟩
           show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = (u.ctl 0).pc + 1
           rw [hpcA]
-        · intro l heq; cases heq
         · intro cell w heq; cases heq
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
@@ -276,10 +275,10 @@ theorem term_act_stop {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact ⟨Or.inr (Or.inr rfl), hend, Or.inr (Or.inr (Or.inr ⟨hpc, rfl⟩)),
+        exact ⟨Or.inr (Or.inr rfl), hend, Or.inr (Or.inr (Or.inr ⟨hpc, hpc⟩)),
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩,
           ⟨fun _ => updAtSelf u.ref.ended 0 true,
-            fun hcon => absurd (hpc.symm.trans hcon) (by omega)⟩⟩
+            fun hcon => absurd hpc hcon⟩⟩
     · rw [hend] at hended
       cases hended
 
