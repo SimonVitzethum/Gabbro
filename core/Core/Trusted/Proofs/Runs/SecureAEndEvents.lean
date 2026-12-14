@@ -13,9 +13,9 @@ open Gabbro.Core.Axiomatic
 /-- The events of the ending secret run, read as B reads them. -/
 theorem aReadEndS_events :
     AB.readRun (State.empty (fun _ => 0) none) [] (emitted CEv.emit (aTrEndS.map Prod.fst)) =
-      [.ask 0 0, .tick 0 1, .touch 0 0 0, .recv 0 ⟨0, 1, 1⟩, .tick 0 1, .touch 0 0 0, .tick 0 1,
-        .touch 0 0 0, .tick 0 1, .touch 0 0 0, .tick 0 96, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none,
-        .tick 0 1, .touch 0 0 0, .endCtx 0, .tick 0 1, .touch 0 0 0] := by
+      [.ask 0 0, .tick 0 1 false, .touch 0 0 0, .recv 0 ⟨0, 1, 1⟩, .tick 0 1 true, .touch 0 0 0, .tick 0 1 false,
+        .touch 0 0 0, .tick 0 1 false, .touch 0 0 0, .tick 0 96 false, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none,
+        .tick 0 1 false, .touch 0 0 0, .endCtx 0, .tick 0 1 false, .touch 0 0 0] := by
   have h6 : ((aSU6.ctl 0).atJoin aCode).ctlLab = 0 := by
     have he0 : aCode.entry 0 = 0 := rfl
     have hd89 : ((some 9 : Option Nat) != some 8) = true := rfl
@@ -31,10 +31,10 @@ theorem aReadEndS_events :
 /-- The events of the ending zeroed run. -/
 theorem aReadEndZ_events :
     AB.readRun (State.empty (fun _ => 0) none) [] (emitted CEv.emit (aTrEndZ.map Prod.fst)) =
-      [.ask 0 0, .tick 0 1, .touch 0 0 0, .recv 0 ⟨0, 1, 0⟩, .tick 0 1, .touch 0 0 0, .tick 0 1,
-        .touch 0 0 0, .tick 0 1, .touch 0 0 0, .tick 0 40, .touch 0 0 0, .tick 0 30, .touch 0 0 0,
-        .tick 0 26, .touch 0 0 0, .tick 0 0, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none, .tick 0 1,
-        .touch 0 0 0, .endCtx 0, .tick 0 1, .touch 0 0 0] := by
+      [.ask 0 0, .tick 0 1 false, .touch 0 0 0, .recv 0 ⟨0, 1, 0⟩, .tick 0 1 true, .touch 0 0 0, .tick 0 1 false,
+        .touch 0 0 0, .tick 0 1 false, .touch 0 0 0, .tick 0 40 false, .touch 0 0 0, .tick 0 30 false, .touch 0 0 0,
+        .tick 0 26 false, .touch 0 0 0, .tick 0 0 false, .touch 0 0 0, .send 0 ⟨0, 0, 0⟩ 0 false none, .tick 0 1 false,
+        .touch 0 0 0, .endCtx 0, .tick 0 1 false, .touch 0 0 0] := by
   have h9 : ((aZU9.ctl 0).atJoin aCode).ctlLab = 0 := by
     have he0 : aCode.entry 0 = 0 := rfl
     have hd49 : ((some 9 : Option Nat) != some 4) = true := rfl

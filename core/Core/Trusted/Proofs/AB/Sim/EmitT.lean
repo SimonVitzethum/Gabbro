@@ -33,7 +33,7 @@ theorem sim_emitT {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : List
     (hτ : evs[τ]? = some e₀) (hctx₀ : e₀.ctx = c) (hhw₀ : e₀.ofHw = false)
     (htl : (Execution.ofList evs domB dR).timelineBefore τ = tl)
     {F : Nat → Nat}
-    (hF : ∀ k c' d, k < τ → (Execution.ofList evs domB dR).event k = some (.tick c' d) →
+    (hF : ∀ k c' d _rd, k < τ → (Execution.ofList evs domB dR).event k = some (.tick c' d _rd) →
       (Execution.ofList evs domB dR).DomainAt c' k (F k))
     (hel : (Execution.ofList evs domB dR).elapsedWith F (s.dom c) τ = s.elapsed (s.dom c)) :
     ∃ t' e, Emits (Execution.ofList evs domB dR) hw dur c τ t i e t' ∧

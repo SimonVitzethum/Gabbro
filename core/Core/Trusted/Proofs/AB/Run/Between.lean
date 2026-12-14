@@ -22,10 +22,10 @@ variable {dR : Option (Nat × Nat)}
 theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
     ∀ {u : CSys} {es : List (Option CEv)} {v : CSys}, ReachesBy (CStep code decl hw) u es v →
     ∀ i r, (emitted CEv.emit es)[i]? = some r →
-      (∃ c d, r = .tick c d ∧ ∃ cl w, (emitted CEv.emit es)[i + 1]? = some (.touch c cl w)) ∨
+      (∃ c d _rd, r = .tick c d _rd ∧ ∃ cl w, (emitted CEv.emit es)[i + 1]? = some (.touch c cl w)) ∨
       (∃ c cl w, r = .touch c cl w) ∨ (∃ c pc n cl w sc ds, r = .spec c pc n cl w sc ds) ∨ (∃ cl w, r = .noise cl w) ∨
       (∃ c pc rg v cap, r = .glitch c pc rg v cap) ∨ (∃ s, OutsideStep decl hw hw.confined hw.faults hw.crashes s r) ∨
-      ∃ d, (emitted CEv.emit es)[i + 1]? = some (.tick r.ctx d) := by
+      ∃ d _rd, (emitted CEv.emit es)[i + 1]? = some (.tick r.ctx d _rd) := by
   intro u es v h
   induction h with
   | refl =>
@@ -47,7 +47,7 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
             omega
           · simp only [CEv.emit, Option.toList, List.nil_append, List.getElem?_cons_zero, Option.some.injEq] at hr
             subst hr
-            exact Or.inl ⟨_, _, rfl, _, _, rfl⟩
+            exact Or.inl ⟨_, _, _, rfl, _, _, rfl⟩
           · simp only [CEv.emit, Option.toList, List.nil_append, List.getElem?_cons_succ,
               List.getElem?_cons_zero, Option.some.injEq] at hr
             subst hr
@@ -61,13 +61,13 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
               Option.some.injEq] at hr
             subst hr
             refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
-              ⟨hw.dur ins (s.uarch (hw.timingCell (s.ref.dom c))) (ctlView (s.ctl c) ins), ?_⟩)))))
+              ⟨hw.dur ins (s.uarch (hw.timingCell (s.ref.dom c))) (ctlView (s.ctl c) ins), ins.readsArrival, ?_⟩)))))
             rw [(exec_ctx hx).1]
             rfl
           · simp only [CEv.emit, Option.toList, List.cons_append, List.nil_append, List.getElem?_cons_succ,
               List.getElem?_cons_zero, Option.some.injEq] at hr
             subst hr
-            exact Or.inl ⟨_, _, rfl, _, _, rfl⟩
+            exact Or.inl ⟨_, _, _, rfl, _, _, rfl⟩
           · simp only [CEv.emit, Option.toList, List.cons_append, List.nil_append, List.getElem?_cons_succ,
               List.getElem?_cons_zero, Option.some.injEq] at hr
             subst hr
@@ -154,8 +154,8 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   have hofHw := hpc.2
   rw [hep] at hofHw
   rcases hblk p.1 run[p.1] (List.getElem?_eq_getElem hpl) with
-    ⟨c', d, hr, cl, w, hn⟩ | ⟨c', cl, w, hr⟩ | ⟨c', pc, n, cl, w, sc, ds, hr⟩ | ⟨cl, w, hr⟩ |
-    ⟨c', pc, rg, v, cap, hr⟩ | ⟨s, ho⟩ | ⟨d, hn⟩
+    ⟨c', d, _rd, hr, cl, w, hn⟩ | ⟨c', cl, w, hr⟩ | ⟨c', pc, n, cl, w, sc, ds, hr⟩ | ⟨cl, w, hr⟩ |
+    ⟨c', pc, rg, v, cap, hr⟩ | ⟨s, ho⟩ | ⟨d, _rd, hn⟩
   · exfalso
     have hc' : c' = c := by rw [hr] at hctx; exact hctx
     subst hc'
@@ -217,7 +217,7 @@ theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Dom
   · exfalso
     rw [hctx] at hn
     have hk := (List.getElem?_eq_some_iff.mp hn).1
-    exact hno (p.1 + 1) (.tick c d) (by omega) (hnext _ hn fun _ _ h => by cases h)
+    exact hno (p.1 + 1) (.tick c d _rd) (by omega) (hnext _ hn fun _ _ h => by cases h)
       (readX_at hk (List.getElem?_eq_some_iff.mp hn).2) rfl rfl fun _ h => by cases h
 
 end Gabbro.Core.AB

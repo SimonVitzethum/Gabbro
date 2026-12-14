@@ -109,7 +109,7 @@ def _root_.Gabbro.Core.Ref.Step.isTime : Step → Bool
 
 /-- The context whose timing a step charges or changes, if it is one of the program's. -/
 def _root_.Gabbro.Core.Ref.Step.timedBy : Step → Option Ctx
-  | .tick c _ => some c
+  | .tick c _ _ => some c
   | .touch c .. => some c
   | .spec c .. => some c
   | _ => none

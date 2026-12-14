@@ -28,7 +28,7 @@ def sendEvN : Ev := .send 0 ⟨0, 0, 0⟩ 0 false none
 def noiseEvN : Ev := .noise 1 0
 
 /-- The tick of the send instruction, charged duration `1`. -/
-def tickEvN : Ev := .tick 0 1
+def tickEvN : Ev := .tick 0 1 false
 
 /-- The touch of the send instruction on timing cell `0`, leaving it in state `0`. -/
 def touchEvN : Ev := .touch 0 0 0

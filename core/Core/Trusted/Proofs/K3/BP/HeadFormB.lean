@@ -24,9 +24,9 @@ theorem thread_head_form {hw : Hw} (hc : hw.cpuFaults = false) {z : Execution}
     (hmem : (N, e) ∈ eh) :
     (∃ m, e = .recv 0 m) ∨ e = .crash ∨
     (e = .send 0 ⟨0, 0, 0⟩ 0 false none ∧ bPhase t = 0) ∨
-    (∃ d, e = .tick 0 d ∧ d = hw.dur (.send 0 0 0 0 false none)
+    (∃ d, e = .tick 0 d false ∧ d = hw.dur (.send 0 0 0 0 false none)
       (z.uarchAt N (hw.timingCell 0)) ⟨0, fun _ => 0, 0, []⟩ ∧ bPhase t = 2) ∨
-    (∃ d, e = .tick 0 d ∧ d = hw.dur (.jump 0)
+    (∃ d, e = .tick 0 d false ∧ d = hw.dur (.jump 0)
       (z.uarchAt N (hw.timingCell 0)) ⟨1, fun _ => 0, 0, []⟩ ∧
         (bPhase t = 4 ∨ bPhase t = 1)) ∨
     (∃ cell w, e = .touch 0 cell w ∧ cell = hw.timingCell 0 ∧
@@ -129,7 +129,7 @@ theorem thread_head_form {hw : Hw} (hc : hw.cpuFaults = false) {z : Execution}
       · obtain ⟨p0, h0b, hins, -, hpcb, hphb⟩ := h1
         have hpp : p0 = p := Option.some.inj (h0b.symm.trans hown)
         subst hpp
-        refine Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, ?_, hphb⟩)))
+        refine Or.inr (Or.inr (Or.inr (Or.inl ⟨hw.dur p0.ins p0.w p0.view, by simp only [hins, Instr.readsArrival], ?_, hphb⟩)))
         rw [hins, ← hu, hpin.1, (hpin.2.1 hins).1]
       · obtain ⟨p0, h0b, -, htkb, -, -⟩ := h1
         have hpp : p0 = p := Option.some.inj (h0b.symm.trans hown)
@@ -138,7 +138,7 @@ theorem thread_head_form {hw : Hw} (hc : hw.cpuFaults = false) {z : Execution}
       · obtain ⟨p0, h0b, hins, -, hpcb, hphb⟩ := h1
         have hpp : p0 = p := Option.some.inj (h0b.symm.trans hown)
         subst hpp
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, rfl, ?_, Or.inl hphb⟩))))
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hw.dur p0.ins p0.w p0.view, by simp only [hins, Instr.readsArrival], ?_, Or.inl hphb⟩))))
         rw [hins, ← hu, hpin.1, (hpin.2.2 hins).1]
       · obtain ⟨p0, h0b, -, htkb, -, -⟩ := h1
         have hpp : p0 = p := Option.some.inj (h0b.symm.trans hown)

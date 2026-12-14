@@ -156,7 +156,7 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
       x.event τ = some e → e.ctx = c →
       Upto x code hw c t₀ (τ + 1) { t' with owed := some ⟨ins, t.view ins, t.touchOf t' ins, hw.timingCell dm, w, false⟩ }
   | tick {τ : Nat} {t : TCtl} {p : Pending} : Upto x code hw c t₀ τ t → t.owed = some p → p.ticked = false →
-      x.uarchAt τ p.cell = p.w → τ < x.size → x.event τ = some (.tick c (hw.dur p.ins p.w p.view)) →
+      x.uarchAt τ p.cell = p.w → τ < x.size → x.event τ = some (.tick c (hw.dur p.ins p.w p.view) p.ins.readsArrival) →
       Upto x code hw c t₀ (τ + 1) { t with owed := some { p with ticked := true } }
   | touch {τ : Nat} {t : TCtl} {p : Pending} : Upto x code hw c t₀ τ t → t.owed = some p → p.ticked = true →
       τ < x.size → x.event τ = some (.touch c p.cell (hw.touch (x.uarchAt τ p.cell) p.ins p.touch)) →
@@ -178,7 +178,7 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
   | restart {τs τ : Nat} {t : TCtl} {L : List (Nat × Ev)} (dm : Nat) : Upto x code hw c t₀ τs t →
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c τs dm → τs + 2 < x.size →
       x.event τs = some (.endCtx c) →
-      x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop))) →
+      x.event (τs + 1) = some (.tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false) →
       x.event (τs + 1 + 1) =
         some (.touch c (hw.timingCell dm) (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t .stop))) →
       evsFrom x c (τs + 1 + 1 + 1) = L ++ evsFrom x c τ →
@@ -189,11 +189,11 @@ inductive Upto (x : Execution) (code : Code) (hw : Hw) (c : Ctx) (t₀ : TCtl) :
 theorem stopTail_build {x : Execution} {hw : Hw} {c : Ctx} {dm τs : Nat} {t : TCtl} {L : List (Nat × Ev)}
     (hL : ∀ p ∈ L, ∃ m, p.2 = .recv c m) :
     StopTail x hw c dm t
-      ((τs + 1, .tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop))) ::
+      ((τs + 1, .tick c (hw.dur .stop (x.uarchAt (τs + 1) (hw.timingCell dm)) (t.view .stop)) false) ::
         (τs + 1 + 1, .touch c (hw.timingCell dm)
           (hw.touch (x.uarchAt (τs + 1 + 1) (hw.timingCell dm)) .stop (t.touchOf t .stop))) :: L) := by
-  have hnt : ∀ p ∈ L, ¬ ∃ d, p.2 = .tick c d := by
-    rintro p hp ⟨d, hd⟩
+  have hnt : ∀ p ∈ L, ¬ ∃ d _rd, p.2 = .tick c d _rd := by
+    rintro p hp ⟨d, _rd, hd⟩
     obtain ⟨m, hm⟩ := hL p hp
     rw [hm] at hd
     cases hd
@@ -212,11 +212,11 @@ theorem stopTail_build {x : Execution} {hw : Hw} {c : Ctx} {dm τs : Nat} {t : T
     · rcases List.mem_cons.mp hq with rfl | hq'
       · rfl
       · rcases List.mem_cons.mp hq' with rfl | hq''
-        · obtain ⟨d, hd⟩ := hqt
+        · obtain ⟨d, _rd, hd⟩ := hqt
           cases hd
         · exact absurd hqt (hnt q hq'')
     · rcases List.mem_cons.mp hp' with rfl | hp''
-      · obtain ⟨d, hd⟩ := hpt
+      · obtain ⟨d, _rd, hd⟩ := hpt
         cases hd
       · exact absurd hpt (hnt p hp'')
   · rcases List.mem_cons.mp hp with rfl | hp'

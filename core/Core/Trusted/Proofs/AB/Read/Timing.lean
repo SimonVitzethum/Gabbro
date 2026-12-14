@@ -50,7 +50,7 @@ theorem timelineBefore_succ_none {x : Execution} {j : Nat} {e : Ev} (he : x.even
   rw [timelineBefore_succ, he, Option.bind_some, hn]
   exact List.append_nil _
 
-theorem timelineBefore_succ_tick {x : Execution} {j : Nat} {c : Ctx} {d : Nat} (he : x.event j = some (.tick c d)) :
+theorem timelineBefore_succ_tick {x : Execution} {j : Nat} {c : Ctx} {d : Nat} {rd : Bool} (he : x.event j = some (.tick c d rd)) :
     x.timelineBefore (j + 1) = x.timelineBefore j ++ [(c, d)] := by
   rw [timelineBefore_succ, he]
   rfl

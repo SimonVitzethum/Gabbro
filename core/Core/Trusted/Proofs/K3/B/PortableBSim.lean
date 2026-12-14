@@ -134,7 +134,7 @@ theorem domainAt_p0_ofList {evs : List Ev}
 /-- An event the replay builds: the send, a tick, a touch, an answer at label `0` with a word
     payload, or a crash. -/
 def YEvForm (e : Ev) : Prop :=
-  e = sendEvN ∨ (∃ d, e = .tick 0 d) ∨ (∃ cell w, e = .touch 0 cell w) ∨
+  e = sendEvN ∨ (∃ d _rd, e = .tick 0 d _rd) ∨ (∃ cell w, e = .touch 0 cell w) ∨
     (∃ m, e = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ e = .crash
 
 /-- Correspondence of the owed tick of an original control and a replayed one over the built
@@ -148,7 +148,7 @@ def PendCorr (cell' : Nat) (t tu : TCtl) (lst : List Ev) : Prop :=
 /-- A built event is no domain switch and no spawn. -/
 theorem yEvForm_ne {e : Ev} (h : YEvForm e) :
     (∀ c d, e ≠ Ev.switchDomain c d) ∧ ∀ c c' d, e ≠ Ev.spawn c c' d := by
-  rcases h with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl <;>
+  rcases h with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl <;>
     refine ⟨fun c d hcontra => ?_, fun c c' d hcontra => ?_⟩ <;> cases hcontra
 
 /-- Context `0` is in domain `0` at every index of an execution built from a list of built

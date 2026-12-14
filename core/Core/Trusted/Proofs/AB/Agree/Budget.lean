@@ -61,7 +61,7 @@ theorem domainAt_unique {x : Execution} (wf : x.WellFormed) {dev : Ctx → Bool}
 /-- The architectural time a tick at `k` charges the domain `d`, with ticks charged by `f`. -/
 def chargeOf (x : Execution) (f : Nat → Nat) (d k : Nat) : Nat :=
   match x.event k with
-  | some (.tick _ dd) => if f k = d then dd else 0
+  | some (.tick _ dd _) => if f k = d then dd else 0
   | _ => 0
 
 /-- The architectural time B charges a domain in the reading, each tick to the domain A charges it
@@ -79,7 +79,7 @@ theorem arch_read (dom : Ctx → Domain) (run : Run) :
     simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero]
     have hget : run[τ]? = some run[τ] := List.getElem?_eq_getElem hl
     cases hr : run[τ] with
-    | tick c dur =>
+    | tick c dur _rd =>
       rw [apply_archElapsed_tick]
       have htd : tickDom dom dR run τ = ((State.empty dom dR).after (run.take τ)).dom c := by
         unfold tickDom
@@ -92,23 +92,23 @@ theorem arch_read (dom : Ctx → Domain) (run : Run) :
         rw [htd]
       rw [hch]
     | spec c pc n cell w sc ds =>
-      rw [apply_archElapsed_notick _ _ (fun _ _ h => by cases h)]
+      rw [apply_archElapsed_notick _ _ (fun _ _ _ h => by cases h)]
       have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ = 0 := by
         unfold chargeOf
         rw [readX_at hl hr]
         rfl
       rw [hch, Nat.add_zero]
     | _ =>
-      rw [apply_archElapsed_notick _ _ (fun _ _ h => by cases h)]
+      rw [apply_archElapsed_notick _ _ (fun _ _ _ h => by cases h)]
       have hch : chargeOf (readX dom dR run) (tickDom dom dR run) d τ = 0 := by
         unfold chargeOf
         rw [readX_at hl hr]
         cases hst : readStep ((State.empty dom dR).after (run.take τ))
             (readRun (State.empty dom dR) [] (run.take τ)) run[τ] with
-        | tick c' dd =>
+        | tick c' dd _rd =>
           have ht := readStep_tickOf (s := (State.empty dom dR).after (run.take τ))
             (evs := readRun (State.empty dom dR) [] (run.take τ)) (r := run[τ])
-            (fun c dur h => by rw [hr] at h; cases h)
+            (fun c dur _rd h => by rw [hr] at h; cases h)
             (fun c pc n cell w sc ds h => by rw [hr] at h; cases h)
           rw [hst] at ht
           cases ht
@@ -248,8 +248,8 @@ theorem agree_budgetsMet {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     unfold chargeOf
     rw [he]
     cases e with
-    | tick c' dd =>
-      have htd := domainAt_unique hR.wf hso (tickDom_domainAt hR i c' dd he) hde
+    | tick c' dd rd =>
+      have htd := domainAt_unique hR.wf hso (tickDom_domainAt hR i c' dd rd he) hde
       show some dd = some (if tickDom dom dR run i = d then dd else 0)
       rw [if_pos htd]
     | spec c' pc n cell w sc ds => rfl

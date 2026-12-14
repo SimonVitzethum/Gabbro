@@ -151,11 +151,11 @@ theorem isoZeroExec_secretsZero (j : Nat) : (isoZeroExec j).SecretsZero (fun _ =
       injection hm with _ hm
       cases hm
       rfl
-    · change some (Ev.tick 0 40) = some (Ev.recv c m) at hi
+    · change some (Ev.tick 0 40 false) = some (Ev.recv c m) at hi
       cases Option.some.inj hi
-    · change some (Ev.tick 0 56) = some (Ev.recv c m) at hi
+    · change some (Ev.tick 0 56 false) = some (Ev.recv c m) at hi
       cases Option.some.inj hi
-    · change some (Ev.tick 0 0) = some (Ev.recv c m) at hi
+    · change some (Ev.tick 0 0 false) = some (Ev.recv c m) at hi
       cases Option.some.inj hi
   · intro i h e a d _ hout
     exact (Bool.false_ne_true hout).elim

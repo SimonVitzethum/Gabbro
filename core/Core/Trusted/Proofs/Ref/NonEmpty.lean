@@ -240,7 +240,7 @@ theorem refTimeIsolationViolated : ∃ iso runs, ¬ TimeIsolation iso runs := by
 
 theorem refBudgetsMetViolated : ∃ budget init steps, ¬ BudgetsMet budget init steps := by
   let budget : Domain → Option Nat := fun _ => some 0
-  let step : Step := .tick 0 1
+  let step : Step := .tick 0 1 false
   let init : State := State.empty (fun _ => 0)
   refine ⟨budget, init, [step], ?_⟩
   intro hB

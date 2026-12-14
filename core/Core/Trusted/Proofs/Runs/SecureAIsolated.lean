@@ -75,11 +75,11 @@ def aDurIso (i : Instr) (u : CSys) : Nat :=
 
 /-- A step labelled by an action of `c` starts from a state in which `c` is started: only `CStep.act`
     produces such a label. -/
-theorem started_of_act_iso {u : CSys} {c : Ctx} {r : Option Step} {v : Bool} {d cell w : Nat} {t : CSys}
-    (h : CStep aCode declIso hwIso u (some (.act c r v d cell w)) t) : u.ref.started c = true := by
+theorem started_of_act_iso {u : CSys} {c : Ctx} {r : Option Step} {v : Bool} {d cell w : Nat} {rd : Bool} {t : CSys}
+    (h : CStep aCode declIso hwIso u (some (.act c r v d cell w rd)) t) : u.ref.started c = true := by
   cases h with
   | act hfin hout hstarted hend hinstr hex => exact hstarted
-theorem isoStepSTake1 : CStep aCode declIso hwIso aSU1 (some (.act 0 none (visibleTo aSU1.ref none) (aDurIso (.take 0 0) aSU1) (hwIso.timingCell (aSU1.ref.dom 0)) (hwIso.touch (aSU1.uarch (hwIso.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { ((aSU1.ctl 0).atJoin aCode) with msg := upd ((aSU1.ctl 0).atJoin aCode).msg 0 (newestReceived aSU1.ref 0 (((aSU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aSU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aSU1.ctl 0).atJoin aCode).lab 0) ((aSU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aSU1.ctl 0).atJoin aCode).taken 0 aSU1.ref.received.length, pc := ((aSU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))))) aSTake1 := by
+theorem isoStepSTake1 : CStep aCode declIso hwIso aSU1 (some (.act 0 none (visibleTo aSU1.ref none) (aDurIso (.take 0 0) aSU1) (hwIso.timingCell (aSU1.ref.dom 0)) (hwIso.touch (aSU1.uarch (hwIso.timingCell (aSU1.ref.dom 0))) (.take 0 0) (touchOf (aSU1.ctl 0) { ((aSU1.ctl 0).atJoin aCode) with msg := upd ((aSU1.ctl 0).atJoin aCode).msg 0 (newestReceived aSU1.ref 0 (((aSU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aSU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aSU1.ctl 0).atJoin aCode).lab 0) ((aSU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aSU1.ctl 0).atJoin aCode).taken 0 aSU1.ref.received.length, pc := ((aSU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))) true)) aSTake1 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -90,7 +90,7 @@ theorem isoStepSTake1 : CStep aCode declIso hwIso aSU1 (some (.act 0 none (visib
   · rfl
   · rfl
   · exact Exec.take 0 0
-theorem isoStepZTake1 : CStep aCode declIso hwIso aZU1 (some (.act 0 none (visibleTo aZU1.ref none) (aDurIso (.take 0 0) aZU1) (hwIso.timingCell (aZU1.ref.dom 0)) (hwIso.touch (aZU1.uarch (hwIso.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { ((aZU1.ctl 0).atJoin aCode) with msg := upd ((aZU1.ctl 0).atJoin aCode).msg 0 (newestReceived aZU1.ref 0 (((aZU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU1.ctl 0).atJoin aCode).lab 0) ((aZU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU1.ctl 0).atJoin aCode).taken 0 aZU1.ref.received.length, pc := ((aZU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))))) aZTake1 := by
+theorem isoStepZTake1 : CStep aCode declIso hwIso aZU1 (some (.act 0 none (visibleTo aZU1.ref none) (aDurIso (.take 0 0) aZU1) (hwIso.timingCell (aZU1.ref.dom 0)) (hwIso.touch (aZU1.uarch (hwIso.timingCell (aZU1.ref.dom 0))) (.take 0 0) (touchOf (aZU1.ctl 0) { ((aZU1.ctl 0).atJoin aCode) with msg := upd ((aZU1.ctl 0).atJoin aCode).msg 0 (newestReceived aZU1.ref 0 (((aZU1.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU1.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU1.ctl 0).atJoin aCode).lab 0) ((aZU1.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU1.ctl 0).atJoin aCode).taken 0 aZU1.ref.received.length, pc := ((aZU1.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))) true)) aZTake1 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -101,7 +101,7 @@ theorem isoStepZTake1 : CStep aCode declIso hwIso aZU1 (some (.act 0 none (visib
   · rfl
   · rfl
   · exact Exec.take 0 0
-theorem isoStepS1 : CStep aCode declIso hwIso aU0 (some (.act 0 (some (.ask 0 ((aU0.ctl 0).reg 0))) (visibleTo aU0.ref (some (.ask 0 ((aU0.ctl 0).reg 0)))) (aDurIso (.ask 0) aU0) (hwIso.timingCell (aU0.ref.dom 0)) (hwIso.touch (aU0.uarch (hwIso.timingCell (aU0.ref.dom 0))) (.ask 0) (touchOf (aU0.ctl 0) ((aU0.ctl 0).next) (.ask 0))))) aSU1 := by
+theorem isoStepS1 : CStep aCode declIso hwIso aU0 (some (.act 0 (some (.ask 0 ((aU0.ctl 0).reg 0))) (visibleTo aU0.ref (some (.ask 0 ((aU0.ctl 0).reg 0)))) (aDurIso (.ask 0) aU0) (hwIso.timingCell (aU0.ref.dom 0)) (hwIso.touch (aU0.uarch (hwIso.timingCell (aU0.ref.dom 0))) (.ask 0) (touchOf (aU0.ctl 0) ((aU0.ctl 0).next) (.ask 0))) false)) aSU1 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -113,7 +113,7 @@ theorem isoStepS1 : CStep aCode declIso hwIso aU0 (some (.act 0 (some (.ask 0 ((
   · rfl
   · exact Exec.ask 0
 
-theorem isoStepS3 : CStep aCode declIso hwIso aSU2 (some (.act 0 none (visibleTo aSU2.ref none) (aDurIso (.take 0 0) aSU2) (hwIso.timingCell (aSU2.ref.dom 0)) (hwIso.touch (aSU2.uarch (hwIso.timingCell (aSU2.ref.dom 0))) (.take 0 0) (touchOf (aSU2.ctl 0) { ((aSU2.ctl 0).atJoin aCode) with msg := upd ((aSU2.ctl 0).atJoin aCode).msg 0 (newestReceived aSU2.ref 0 (((aSU2.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aSU2.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aSU2.ctl 0).atJoin aCode).lab 0) ((aSU2.ctl 0).atJoin aCode).ctlLab), taken := upd ((aSU2.ctl 0).atJoin aCode).taken 0 aSU2.ref.received.length, pc := ((aSU2.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))))) aSU3 := by
+theorem isoStepS3 : CStep aCode declIso hwIso aSU2 (some (.act 0 none (visibleTo aSU2.ref none) (aDurIso (.take 0 0) aSU2) (hwIso.timingCell (aSU2.ref.dom 0)) (hwIso.touch (aSU2.uarch (hwIso.timingCell (aSU2.ref.dom 0))) (.take 0 0) (touchOf (aSU2.ctl 0) { ((aSU2.ctl 0).atJoin aCode) with msg := upd ((aSU2.ctl 0).atJoin aCode).msg 0 (newestReceived aSU2.ref 0 (((aSU2.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aSU2.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aSU2.ctl 0).atJoin aCode).lab 0) ((aSU2.ctl 0).atJoin aCode).ctlLab), taken := upd ((aSU2.ctl 0).atJoin aCode).taken 0 aSU2.ref.received.length, pc := ((aSU2.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))) true)) aSU3 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -125,7 +125,7 @@ theorem isoStepS3 : CStep aCode declIso hwIso aSU2 (some (.act 0 none (visibleTo
   · rfl
   · exact Exec.take 0 0
 
-theorem isoStepS4 : CStep aCode declIso hwIso aSU3 (some (.act 0 none (visibleTo aSU3.ref none) (aDurIso (.msgPayload 1 0) aSU3) (hwIso.timingCell (aSU3.ref.dom 0)) (hwIso.touch (aSU3.uarch (hwIso.timingCell (aSU3.ref.dom 0))) (.msgPayload 1 0) (touchOf (aSU3.ctl 0) ((((aSU3.ctl 0).atJoin aCode).set 1 ((((aSU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.payload) (joinLabel (joinLabel ((((aSU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.label) (((aSU3.ctl 0).atJoin aCode).msgLab 0)) ((aSU3.ctl 0).atJoin aCode).ctlLab)).next) (.msgPayload 1 0))))) aSU4 := by
+theorem isoStepS4 : CStep aCode declIso hwIso aSU3 (some (.act 0 none (visibleTo aSU3.ref none) (aDurIso (.msgPayload 1 0) aSU3) (hwIso.timingCell (aSU3.ref.dom 0)) (hwIso.touch (aSU3.uarch (hwIso.timingCell (aSU3.ref.dom 0))) (.msgPayload 1 0) (touchOf (aSU3.ctl 0) ((((aSU3.ctl 0).atJoin aCode).set 1 ((((aSU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.payload) (joinLabel (joinLabel ((((aSU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.label) (((aSU3.ctl 0).atJoin aCode).msgLab 0)) ((aSU3.ctl 0).atJoin aCode).ctlLab)).next) (.msgPayload 1 0))) false)) aSU4 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -137,7 +137,7 @@ theorem isoStepS4 : CStep aCode declIso hwIso aSU3 (some (.act 0 none (visibleTo
   · rfl
   · exact Exec.msgPayload 1 0
 
-theorem isoStepS5 : CStep aCode declIso hwIso aSU4 (some (.act 0 none (visibleTo aSU4.ref none) (aDurIso (.branch 1 8) aSU4) (hwIso.timingCell (aSU4.ref.dom 0)) (hwIso.touch (aSU4.uarch (hwIso.timingCell (aSU4.ref.dom 0))) (.branch 1 8) (touchOf (aSU4.ctl 0) (((aSU4.ctl 0).atJoin aCode).branched 1 8) (.branch 1 8))))) aSU5 := by
+theorem isoStepS5 : CStep aCode declIso hwIso aSU4 (some (.act 0 none (visibleTo aSU4.ref none) (aDurIso (.branch 1 8) aSU4) (hwIso.timingCell (aSU4.ref.dom 0)) (hwIso.touch (aSU4.uarch (hwIso.timingCell (aSU4.ref.dom 0))) (.branch 1 8) (touchOf (aSU4.ctl 0) (((aSU4.ctl 0).atJoin aCode).branched 1 8) (.branch 1 8))) false)) aSU5 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -149,7 +149,7 @@ theorem isoStepS5 : CStep aCode declIso hwIso aSU4 (some (.act 0 none (visibleTo
   · rfl
   · exact Exec.branchTaken 1 8 (by show (1 : Nat) ≠ 0; omega)
 
-theorem isoStepS6 : CStep aCode declIso hwIso aSU5 (some (.act 0 none (visibleTo aSU5.ref none) (aDurIso (.arith .add 5 6 6) aSU5) (hwIso.timingCell (aSU5.ref.dom 0)) (hwIso.touch (aSU5.uarch (hwIso.timingCell (aSU5.ref.dom 0))) (.arith .add 5 6 6) (touchOf (aSU5.ctl 0) ((((aSU5.ctl 0).atJoin aCode).set 5 (ArithOp.eval .add (((aSU5.ctl 0).atJoin aCode).reg 6) (((aSU5.ctl 0).atJoin aCode).reg 6)) (joinLabel (joinLabel (((aSU5.ctl 0).atJoin aCode).lab 6) (((aSU5.ctl 0).atJoin aCode).lab 6)) ((aSU5.ctl 0).atJoin aCode).ctlLab)).next) (.arith .add 5 6 6))))) aSU6 := by
+theorem isoStepS6 : CStep aCode declIso hwIso aSU5 (some (.act 0 none (visibleTo aSU5.ref none) (aDurIso (.arith .add 5 6 6) aSU5) (hwIso.timingCell (aSU5.ref.dom 0)) (hwIso.touch (aSU5.uarch (hwIso.timingCell (aSU5.ref.dom 0))) (.arith .add 5 6 6) (touchOf (aSU5.ctl 0) ((((aSU5.ctl 0).atJoin aCode).set 5 (ArithOp.eval .add (((aSU5.ctl 0).atJoin aCode).reg 6) (((aSU5.ctl 0).atJoin aCode).reg 6)) (joinLabel (joinLabel (((aSU5.ctl 0).atJoin aCode).lab 6) (((aSU5.ctl 0).atJoin aCode).lab 6)) ((aSU5.ctl 0).atJoin aCode).ctlLab)).next) (.arith .add 5 6 6))) false)) aSU6 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -161,7 +161,7 @@ theorem isoStepS6 : CStep aCode declIso hwIso aSU5 (some (.act 0 none (visibleTo
   · rfl
   · exact Exec.arith .add 5 6 6
 
-theorem isoStepS7 : CStep aCode declIso hwIso aSU6 (some (.act 0 (some (.send 0 ⟨(aSU6.ctl 0).reg 0, joinLabel (joinLabel (joinLabel 0 (((aSU6.ctl 0).atJoin aCode).lab 0)) (if false && ((aSU6.ctl 0).atJoin aCode).rel 7 then 0 else ((aSU6.ctl 0).atJoin aCode).lab 7)) ((aSU6.ctl 0).atJoin aCode).ctlLab, (aSU6.ctl 0).reg 7⟩ 0 (false && (aSU6.ctl 0).rel 7) (none.bind fun q => newestReceived aSU6.ref 0 ((aSU6.ctl 0).reg q)))) (visibleTo aSU6.ref (some (.send 0 ⟨(aSU6.ctl 0).reg 0, joinLabel (joinLabel (joinLabel 0 (((aSU6.ctl 0).atJoin aCode).lab 0)) (if false && ((aSU6.ctl 0).atJoin aCode).rel 7 then 0 else ((aSU6.ctl 0).atJoin aCode).lab 7)) ((aSU6.ctl 0).atJoin aCode).ctlLab, (aSU6.ctl 0).reg 7⟩ 0 (false && (aSU6.ctl 0).rel 7) (none.bind fun q => newestReceived aSU6.ref 0 ((aSU6.ctl 0).reg q))))) (aDurIso (.send 0 7 0 0 false none) aSU6) (hwIso.timingCell (aSU6.ref.dom 0)) (hwIso.touch (aSU6.uarch (hwIso.timingCell (aSU6.ref.dom 0))) (.send 0 7 0 0 false none) (touchOf (aSU6.ctl 0) (((aSU6.ctl 0).atJoin aCode).next) (.send 0 7 0 0 false none))))) aSU7 := by
+theorem isoStepS7 : CStep aCode declIso hwIso aSU6 (some (.act 0 (some (.send 0 ⟨(aSU6.ctl 0).reg 0, joinLabel (joinLabel (joinLabel 0 (((aSU6.ctl 0).atJoin aCode).lab 0)) (if false && ((aSU6.ctl 0).atJoin aCode).rel 7 then 0 else ((aSU6.ctl 0).atJoin aCode).lab 7)) ((aSU6.ctl 0).atJoin aCode).ctlLab, (aSU6.ctl 0).reg 7⟩ 0 (false && (aSU6.ctl 0).rel 7) (none.bind fun q => newestReceived aSU6.ref 0 ((aSU6.ctl 0).reg q)))) (visibleTo aSU6.ref (some (.send 0 ⟨(aSU6.ctl 0).reg 0, joinLabel (joinLabel (joinLabel 0 (((aSU6.ctl 0).atJoin aCode).lab 0)) (if false && ((aSU6.ctl 0).atJoin aCode).rel 7 then 0 else ((aSU6.ctl 0).atJoin aCode).lab 7)) ((aSU6.ctl 0).atJoin aCode).ctlLab, (aSU6.ctl 0).reg 7⟩ 0 (false && (aSU6.ctl 0).rel 7) (none.bind fun q => newestReceived aSU6.ref 0 ((aSU6.ctl 0).reg q))))) (aDurIso (.send 0 7 0 0 false none) aSU6) (hwIso.timingCell (aSU6.ref.dom 0)) (hwIso.touch (aSU6.uarch (hwIso.timingCell (aSU6.ref.dom 0))) (.send 0 7 0 0 false none) (touchOf (aSU6.ctl 0) (((aSU6.ctl 0).atJoin aCode).next) (.send 0 7 0 0 false none))) false)) aSU7 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -173,7 +173,7 @@ theorem isoStepS7 : CStep aCode declIso hwIso aSU6 (some (.act 0 (some (.send 0 
   · rfl
   · exact Exec.send 0 7 0 0 false none
 
-theorem isoStepSFin : CStep aCode declIso hwIso aSU7 (some (.act 0 none (visibleTo aSU7.ref none) (aDurIso (.jump 9) aSU7) (hwIso.timingCell (aSU7.ref.dom 0)) (hwIso.touch (aSU7.uarch (hwIso.timingCell (aSU7.ref.dom 0))) (.jump 9) (touchOf (aSU7.ctl 0) { ((aSU7.ctl 0).atJoin aCode) with pc := 9 } (.jump 9))))) aSU8 := by
+theorem isoStepSFin : CStep aCode declIso hwIso aSU7 (some (.act 0 none (visibleTo aSU7.ref none) (aDurIso (.jump 9) aSU7) (hwIso.timingCell (aSU7.ref.dom 0)) (hwIso.touch (aSU7.uarch (hwIso.timingCell (aSU7.ref.dom 0))) (.jump 9) (touchOf (aSU7.ctl 0) { ((aSU7.ctl 0).atJoin aCode) with pc := 9 } (.jump 9))) false)) aSU8 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -185,7 +185,7 @@ theorem isoStepSFin : CStep aCode declIso hwIso aSU7 (some (.act 0 none (visible
   · rfl
   · exact Exec.jump 9
 
-theorem isoStepZ1 : CStep aCode declIso hwIso aU0 (some (.act 0 (some (.ask 0 ((aU0.ctl 0).reg 0))) (visibleTo aU0.ref (some (.ask 0 ((aU0.ctl 0).reg 0)))) (aDurIso (.ask 0) aU0) (hwIso.timingCell (aU0.ref.dom 0)) (hwIso.touch (aU0.uarch (hwIso.timingCell (aU0.ref.dom 0))) (.ask 0) (touchOf (aU0.ctl 0) ((aU0.ctl 0).next) (.ask 0))))) aZU1 := by
+theorem isoStepZ1 : CStep aCode declIso hwIso aU0 (some (.act 0 (some (.ask 0 ((aU0.ctl 0).reg 0))) (visibleTo aU0.ref (some (.ask 0 ((aU0.ctl 0).reg 0)))) (aDurIso (.ask 0) aU0) (hwIso.timingCell (aU0.ref.dom 0)) (hwIso.touch (aU0.uarch (hwIso.timingCell (aU0.ref.dom 0))) (.ask 0) (touchOf (aU0.ctl 0) ((aU0.ctl 0).next) (.ask 0))) false)) aZU1 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -197,7 +197,7 @@ theorem isoStepZ1 : CStep aCode declIso hwIso aU0 (some (.act 0 (some (.ask 0 ((
   · rfl
   · exact Exec.ask 0
 
-theorem isoStepZ3 : CStep aCode declIso hwIso aZU2 (some (.act 0 none (visibleTo aZU2.ref none) (aDurIso (.take 0 0) aZU2) (hwIso.timingCell (aZU2.ref.dom 0)) (hwIso.touch (aZU2.uarch (hwIso.timingCell (aZU2.ref.dom 0))) (.take 0 0) (touchOf (aZU2.ctl 0) { ((aZU2.ctl 0).atJoin aCode) with msg := upd ((aZU2.ctl 0).atJoin aCode).msg 0 (newestReceived aZU2.ref 0 (((aZU2.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU2.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU2.ctl 0).atJoin aCode).lab 0) ((aZU2.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU2.ctl 0).atJoin aCode).taken 0 aZU2.ref.received.length, pc := ((aZU2.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))))) aZU3 := by
+theorem isoStepZ3 : CStep aCode declIso hwIso aZU2 (some (.act 0 none (visibleTo aZU2.ref none) (aDurIso (.take 0 0) aZU2) (hwIso.timingCell (aZU2.ref.dom 0)) (hwIso.touch (aZU2.uarch (hwIso.timingCell (aZU2.ref.dom 0))) (.take 0 0) (touchOf (aZU2.ctl 0) { ((aZU2.ctl 0).atJoin aCode) with msg := upd ((aZU2.ctl 0).atJoin aCode).msg 0 (newestReceived aZU2.ref 0 (((aZU2.ctl 0).atJoin aCode).reg 0)), msgLab := upd ((aZU2.ctl 0).atJoin aCode).msgLab 0 (joinLabel (((aZU2.ctl 0).atJoin aCode).lab 0) ((aZU2.ctl 0).atJoin aCode).ctlLab), taken := upd ((aZU2.ctl 0).atJoin aCode).taken 0 aZU2.ref.received.length, pc := ((aZU2.ctl 0).atJoin aCode).pc + 1 } (.take 0 0))) true)) aZU3 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -209,7 +209,7 @@ theorem isoStepZ3 : CStep aCode declIso hwIso aZU2 (some (.act 0 none (visibleTo
   · rfl
   · exact Exec.take 0 0
 
-theorem isoStepZ4 : CStep aCode declIso hwIso aZU3 (some (.act 0 none (visibleTo aZU3.ref none) (aDurIso (.msgPayload 1 0) aZU3) (hwIso.timingCell (aZU3.ref.dom 0)) (hwIso.touch (aZU3.uarch (hwIso.timingCell (aZU3.ref.dom 0))) (.msgPayload 1 0) (touchOf (aZU3.ctl 0) ((((aZU3.ctl 0).atJoin aCode).set 1 ((((aZU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.payload) (joinLabel (joinLabel ((((aZU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.label) (((aZU3.ctl 0).atJoin aCode).msgLab 0)) ((aZU3.ctl 0).atJoin aCode).ctlLab)).next) (.msgPayload 1 0))))) aZU4 := by
+theorem isoStepZ4 : CStep aCode declIso hwIso aZU3 (some (.act 0 none (visibleTo aZU3.ref none) (aDurIso (.msgPayload 1 0) aZU3) (hwIso.timingCell (aZU3.ref.dom 0)) (hwIso.touch (aZU3.uarch (hwIso.timingCell (aZU3.ref.dom 0))) (.msgPayload 1 0) (touchOf (aZU3.ctl 0) ((((aZU3.ctl 0).atJoin aCode).set 1 ((((aZU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.payload) (joinLabel (joinLabel ((((aZU3.ctl 0).atJoin aCode).msg 0).elim 0 Msg.label) (((aZU3.ctl 0).atJoin aCode).msgLab 0)) ((aZU3.ctl 0).atJoin aCode).ctlLab)).next) (.msgPayload 1 0))) false)) aZU4 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -221,7 +221,7 @@ theorem isoStepZ4 : CStep aCode declIso hwIso aZU3 (some (.act 0 none (visibleTo
   · rfl
   · exact Exec.msgPayload 1 0
 
-theorem isoStepZ5 : CStep aCode declIso hwIso aZU4 (some (.act 0 none (visibleTo aZU4.ref none) (aDurIso (.branch 1 8) aZU4) (hwIso.timingCell (aZU4.ref.dom 0)) (hwIso.touch (aZU4.uarch (hwIso.timingCell (aZU4.ref.dom 0))) (.branch 1 8) (touchOf (aZU4.ctl 0) (((aZU4.ctl 0).atJoin aCode).branched 1 (((aZU4.ctl 0).atJoin aCode).pc + 1)) (.branch 1 8))))) aZU5 := by
+theorem isoStepZ5 : CStep aCode declIso hwIso aZU4 (some (.act 0 none (visibleTo aZU4.ref none) (aDurIso (.branch 1 8) aZU4) (hwIso.timingCell (aZU4.ref.dom 0)) (hwIso.touch (aZU4.uarch (hwIso.timingCell (aZU4.ref.dom 0))) (.branch 1 8) (touchOf (aZU4.ctl 0) (((aZU4.ctl 0).atJoin aCode).branched 1 (((aZU4.ctl 0).atJoin aCode).pc + 1)) (.branch 1 8))) false)) aZU5 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -233,7 +233,7 @@ theorem isoStepZ5 : CStep aCode declIso hwIso aZU4 (some (.act 0 none (visibleTo
   · rfl
   · exact Exec.branchNext 1 8 (by show (0 : Nat) = 0; rfl)
 
-theorem isoStepZ6 : CStep aCode declIso hwIso aZU5 (some (.act 0 none (visibleTo aZU5.ref none) (aDurIso (.arith .add 2 6 6) aZU5) (hwIso.timingCell (aZU5.ref.dom 0)) (hwIso.touch (aZU5.uarch (hwIso.timingCell (aZU5.ref.dom 0))) (.arith .add 2 6 6) (touchOf (aZU5.ctl 0) ((((aZU5.ctl 0).atJoin aCode).set 2 (ArithOp.eval .add (((aZU5.ctl 0).atJoin aCode).reg 6) (((aZU5.ctl 0).atJoin aCode).reg 6)) (joinLabel (joinLabel (((aZU5.ctl 0).atJoin aCode).lab 6) (((aZU5.ctl 0).atJoin aCode).lab 6)) ((aZU5.ctl 0).atJoin aCode).ctlLab)).next) (.arith .add 2 6 6))))) aZU6 := by
+theorem isoStepZ6 : CStep aCode declIso hwIso aZU5 (some (.act 0 none (visibleTo aZU5.ref none) (aDurIso (.arith .add 2 6 6) aZU5) (hwIso.timingCell (aZU5.ref.dom 0)) (hwIso.touch (aZU5.uarch (hwIso.timingCell (aZU5.ref.dom 0))) (.arith .add 2 6 6) (touchOf (aZU5.ctl 0) ((((aZU5.ctl 0).atJoin aCode).set 2 (ArithOp.eval .add (((aZU5.ctl 0).atJoin aCode).reg 6) (((aZU5.ctl 0).atJoin aCode).reg 6)) (joinLabel (joinLabel (((aZU5.ctl 0).atJoin aCode).lab 6) (((aZU5.ctl 0).atJoin aCode).lab 6)) ((aZU5.ctl 0).atJoin aCode).ctlLab)).next) (.arith .add 2 6 6))) false)) aZU6 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -245,7 +245,7 @@ theorem isoStepZ6 : CStep aCode declIso hwIso aZU5 (some (.act 0 none (visibleTo
   · rfl
   · exact Exec.arith .add 2 6 6
 
-theorem isoStepZ7 : CStep aCode declIso hwIso aZU6 (some (.act 0 none (visibleTo aZU6.ref none) (aDurIso (.arith .add 3 6 6) aZU6) (hwIso.timingCell (aZU6.ref.dom 0)) (hwIso.touch (aZU6.uarch (hwIso.timingCell (aZU6.ref.dom 0))) (.arith .add 3 6 6) (touchOf (aZU6.ctl 0) ((((aZU6.ctl 0).atJoin aCode).set 3 (ArithOp.eval .add (((aZU6.ctl 0).atJoin aCode).reg 6) (((aZU6.ctl 0).atJoin aCode).reg 6)) (joinLabel (joinLabel (((aZU6.ctl 0).atJoin aCode).lab 6) (((aZU6.ctl 0).atJoin aCode).lab 6)) ((aZU6.ctl 0).atJoin aCode).ctlLab)).next) (.arith .add 3 6 6))))) aZU7 := by
+theorem isoStepZ7 : CStep aCode declIso hwIso aZU6 (some (.act 0 none (visibleTo aZU6.ref none) (aDurIso (.arith .add 3 6 6) aZU6) (hwIso.timingCell (aZU6.ref.dom 0)) (hwIso.touch (aZU6.uarch (hwIso.timingCell (aZU6.ref.dom 0))) (.arith .add 3 6 6) (touchOf (aZU6.ctl 0) ((((aZU6.ctl 0).atJoin aCode).set 3 (ArithOp.eval .add (((aZU6.ctl 0).atJoin aCode).reg 6) (((aZU6.ctl 0).atJoin aCode).reg 6)) (joinLabel (joinLabel (((aZU6.ctl 0).atJoin aCode).lab 6) (((aZU6.ctl 0).atJoin aCode).lab 6)) ((aZU6.ctl 0).atJoin aCode).ctlLab)).next) (.arith .add 3 6 6))) false)) aZU7 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -257,7 +257,7 @@ theorem isoStepZ7 : CStep aCode declIso hwIso aZU6 (some (.act 0 none (visibleTo
   · rfl
   · exact Exec.arith .add 3 6 6
 
-theorem isoStepZ8 : CStep aCode declIso hwIso aZU7 (some (.act 0 none (visibleTo aZU7.ref none) (aDurIso (.arith .add 4 6 6) aZU7) (hwIso.timingCell (aZU7.ref.dom 0)) (hwIso.touch (aZU7.uarch (hwIso.timingCell (aZU7.ref.dom 0))) (.arith .add 4 6 6) (touchOf (aZU7.ctl 0) ((((aZU7.ctl 0).atJoin aCode).set 4 (ArithOp.eval .add (((aZU7.ctl 0).atJoin aCode).reg 6) (((aZU7.ctl 0).atJoin aCode).reg 6)) (joinLabel (joinLabel (((aZU7.ctl 0).atJoin aCode).lab 6) (((aZU7.ctl 0).atJoin aCode).lab 6)) ((aZU7.ctl 0).atJoin aCode).ctlLab)).next) (.arith .add 4 6 6))))) aZU8 := by
+theorem isoStepZ8 : CStep aCode declIso hwIso aZU7 (some (.act 0 none (visibleTo aZU7.ref none) (aDurIso (.arith .add 4 6 6) aZU7) (hwIso.timingCell (aZU7.ref.dom 0)) (hwIso.touch (aZU7.uarch (hwIso.timingCell (aZU7.ref.dom 0))) (.arith .add 4 6 6) (touchOf (aZU7.ctl 0) ((((aZU7.ctl 0).atJoin aCode).set 4 (ArithOp.eval .add (((aZU7.ctl 0).atJoin aCode).reg 6) (((aZU7.ctl 0).atJoin aCode).reg 6)) (joinLabel (joinLabel (((aZU7.ctl 0).atJoin aCode).lab 6) (((aZU7.ctl 0).atJoin aCode).lab 6)) ((aZU7.ctl 0).atJoin aCode).ctlLab)).next) (.arith .add 4 6 6))) false)) aZU8 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -269,7 +269,7 @@ theorem isoStepZ8 : CStep aCode declIso hwIso aZU7 (some (.act 0 none (visibleTo
   · rfl
   · exact Exec.arith .add 4 6 6
 
-theorem isoStepZ9 : CStep aCode declIso hwIso aZU8 (some (.act 0 none (visibleTo aZU8.ref none) (aDurIso (.jump 9) aZU8) (hwIso.timingCell (aZU8.ref.dom 0)) (hwIso.touch (aZU8.uarch (hwIso.timingCell (aZU8.ref.dom 0))) (.jump 9) (touchOf (aZU8.ctl 0) { ((aZU8.ctl 0).atJoin aCode) with pc := 9 } (.jump 9))))) aZU9 := by
+theorem isoStepZ9 : CStep aCode declIso hwIso aZU8 (some (.act 0 none (visibleTo aZU8.ref none) (aDurIso (.jump 9) aZU8) (hwIso.timingCell (aZU8.ref.dom 0)) (hwIso.touch (aZU8.uarch (hwIso.timingCell (aZU8.ref.dom 0))) (.jump 9) (touchOf (aZU8.ctl 0) { ((aZU8.ctl 0).atJoin aCode) with pc := 9 } (.jump 9))) false)) aZU9 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -281,7 +281,7 @@ theorem isoStepZ9 : CStep aCode declIso hwIso aZU8 (some (.act 0 none (visibleTo
   · rfl
   · exact Exec.jump 9
 
-theorem isoStepZ10 : CStep aCode declIso hwIso aZU9 (some (.act 0 (some (.send 0 ⟨(aZU9.ctl 0).reg 0, joinLabel (joinLabel (joinLabel 0 (((aZU9.ctl 0).atJoin aCode).lab 0)) (if false && ((aZU9.ctl 0).atJoin aCode).rel 7 then 0 else ((aZU9.ctl 0).atJoin aCode).lab 7)) ((aZU9.ctl 0).atJoin aCode).ctlLab, (aZU9.ctl 0).reg 7⟩ 0 (false && (aZU9.ctl 0).rel 7) (none.bind fun q => newestReceived aZU9.ref 0 ((aZU9.ctl 0).reg q)))) (visibleTo aZU9.ref (some (.send 0 ⟨(aZU9.ctl 0).reg 0, joinLabel (joinLabel (joinLabel 0 (((aZU9.ctl 0).atJoin aCode).lab 0)) (if false && ((aZU9.ctl 0).atJoin aCode).rel 7 then 0 else ((aZU9.ctl 0).atJoin aCode).lab 7)) ((aZU9.ctl 0).atJoin aCode).ctlLab, (aZU9.ctl 0).reg 7⟩ 0 (false && (aZU9.ctl 0).rel 7) (none.bind fun q => newestReceived aZU9.ref 0 ((aZU9.ctl 0).reg q))))) (aDurIso (.send 0 7 0 0 false none) aZU9) (hwIso.timingCell (aZU9.ref.dom 0)) (hwIso.touch (aZU9.uarch (hwIso.timingCell (aZU9.ref.dom 0))) (.send 0 7 0 0 false none) (touchOf (aZU9.ctl 0) (((aZU9.ctl 0).atJoin aCode).next) (.send 0 7 0 0 false none))))) aZU10 := by
+theorem isoStepZ10 : CStep aCode declIso hwIso aZU9 (some (.act 0 (some (.send 0 ⟨(aZU9.ctl 0).reg 0, joinLabel (joinLabel (joinLabel 0 (((aZU9.ctl 0).atJoin aCode).lab 0)) (if false && ((aZU9.ctl 0).atJoin aCode).rel 7 then 0 else ((aZU9.ctl 0).atJoin aCode).lab 7)) ((aZU9.ctl 0).atJoin aCode).ctlLab, (aZU9.ctl 0).reg 7⟩ 0 (false && (aZU9.ctl 0).rel 7) (none.bind fun q => newestReceived aZU9.ref 0 ((aZU9.ctl 0).reg q)))) (visibleTo aZU9.ref (some (.send 0 ⟨(aZU9.ctl 0).reg 0, joinLabel (joinLabel (joinLabel 0 (((aZU9.ctl 0).atJoin aCode).lab 0)) (if false && ((aZU9.ctl 0).atJoin aCode).rel 7 then 0 else ((aZU9.ctl 0).atJoin aCode).lab 7)) ((aZU9.ctl 0).atJoin aCode).ctlLab, (aZU9.ctl 0).reg 7⟩ 0 (false && (aZU9.ctl 0).rel 7) (none.bind fun q => newestReceived aZU9.ref 0 ((aZU9.ctl 0).reg q))))) (aDurIso (.send 0 7 0 0 false none) aZU9) (hwIso.timingCell (aZU9.ref.dom 0)) (hwIso.touch (aZU9.uarch (hwIso.timingCell (aZU9.ref.dom 0))) (.send 0 7 0 0 false none) (touchOf (aZU9.ctl 0) (((aZU9.ctl 0).atJoin aCode).next) (.send 0 7 0 0 false none))) false)) aZU10 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl
@@ -293,7 +293,7 @@ theorem isoStepZ10 : CStep aCode declIso hwIso aZU9 (some (.act 0 (some (.send 0
   · rfl
   · exact Exec.send 0 7 0 0 false none
 
-theorem isoStepZFin : CStep aCode declIso hwIso aZU10 (some (.act 0 none (visibleTo aZU10.ref none) (aDurIso (.jump 9) aZU10) (hwIso.timingCell (aZU10.ref.dom 0)) (hwIso.touch (aZU10.uarch (hwIso.timingCell (aZU10.ref.dom 0))) (.jump 9) (touchOf (aZU10.ctl 0) { ((aZU10.ctl 0).atJoin aCode) with pc := 9 } (.jump 9))))) aZU11 := by
+theorem isoStepZFin : CStep aCode declIso hwIso aZU10 (some (.act 0 none (visibleTo aZU10.ref none) (aDurIso (.jump 9) aZU10) (hwIso.timingCell (aZU10.ref.dom 0)) (hwIso.touch (aZU10.uarch (hwIso.timingCell (aZU10.ref.dom 0))) (.jump 9) (touchOf (aZU10.ctl 0) { ((aZU10.ctl 0).atJoin aCode) with pc := 9 } (.jump 9))) false)) aZU11 := by
   refine @CStep.act aCode declIso hwIso _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_
   · intro hfin
     have hend := hfin 0 rfl rfl

@@ -205,7 +205,7 @@ theorem threadNoise {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
               ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
               (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩ 3 [] rfl rfl (Thread.done _)
     rw [show tickEvN = .tick 0 (hw.dur (.send 0 0 0 0 false none) 0
-        ((TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none))) from by
+        ((TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none))) false from by
       simp only [tickEvN, hdur]]
     exact @Thread.tick xNoise (M0.code p0) hw 0 _ ⟨.send 0 0 0 0 false none,
             (TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none),
@@ -262,7 +262,7 @@ theorem threadPlain {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
               ((TCtl.init (M0.code p0) 0).atJoin (M0.code p0).joinAt).next
               (.send 0 0 0 0 false none), hw.timingCell 0, 0, true⟩ 2 [] rfl rfl (Thread.done _)
     rw [show tickEvN = .tick 0 (hw.dur (.send 0 0 0 0 false none) 0
-        ((TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none))) from by
+        ((TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none))) false from by
       simp only [tickEvN, hdur]]
     exact @Thread.tick xPlain (M0.code p0) hw 0 _ ⟨.send 0 0 0 0 false none,
             (TCtl.init (M0.code p0) 0).view (.send 0 0 0 0 false none),

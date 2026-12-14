@@ -24,14 +24,14 @@ open Gabbro.Core.Axiomatic
 
 /-- An allowed step is no fault. -/
 theorem allowed_ne_fault {r : Step} (hr : AllowedStep r) {l v : Nat} : r ≠ .fault l v := by
-  rcases hr with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l0, rfl⟩ |
+  rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l0, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
 /-- An allowed step is no allocation. -/
 theorem allowed_ne_alloc {r : Step} (hr : AllowedStep r) {c : Ctx} {base size purpose dur : Nat}
     {label : Label} {kind : Kind} {layout : Nat → Option (Nat × Nat)} {exec : Bool} :
     r ≠ .alloc c base size label kind purpose dur layout exec := by
-  rcases hr with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
+  rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> intro h <;> cases h
 
 /-- A step read as a fault is a fault step. -/
@@ -74,7 +74,7 @@ theorem k3_execsAB : ∀ p h, M0.accepts p → M0.rowsHold p h → ∀ x, M0.exe
     have hall : AllowedStep (emitted CEv.emit es)[i] :=
       hallowed _ (List.mem_of_getElem? (List.getElem?_eq_getElem hk))
     subst hm
-    rcases hall with heq | ⟨dd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m'', heq, hl, hpl⟩ | heq |
+    rcases hall with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m'', heq, hl, hpl⟩ | heq |
       ⟨l, heq⟩ | ⟨pc, n, cell, w, sc, ds, heq⟩ | ⟨cell, w, heq⟩
     · rw [hrstep] at heq
       cases heq

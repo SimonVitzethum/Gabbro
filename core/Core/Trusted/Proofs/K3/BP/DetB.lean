@@ -77,10 +77,10 @@ theorem domainAt_zero_of_execsB {h : Hw} (hrows : M0.rowsHold p0 h) {z : Executi
   have hform : ∀ i e, z.event i = some e → BEventForm e := b_class hrows hz
   intro i d hd
   rcases hd with ⟨s, -, hs, -⟩ | ⟨-, hstart⟩
-  · rcases hform s _ hs with heq | ⟨dd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+  · rcases hform s _ hs with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
       ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
   · rcases hstart with ⟨s, c0, hs, -⟩ | ⟨-, hdom⟩
-    · rcases hform s _ hs with heq | ⟨dd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
+    · rcases hform s _ hs with heq | ⟨dd, _rd, heq⟩ | ⟨cell, w, heq⟩ | ⟨m, heq, -, -⟩ | heq |
         ⟨pc, n, cell, w, sc, ds, heq, -⟩ | ⟨cell, w, heq⟩ | ⟨l, heq⟩ <;> cases heq
     · rw [hdom0] at hdom
       show d = 0
@@ -310,7 +310,7 @@ theorem progCtx_p0_send : progCtx (M0.decl p0) (.send 0 ⟨0, 0, 0⟩ 0 false no
   simp only [progCtx, programEv, Ev.ctx, p0_declAt.1] <;> rfl
 
 /-- A tick of `p0` is a program event of context `0`. -/
-theorem progCtx_p0_tick (d : Nat) : progCtx (M0.decl p0) (.tick 0 d) = some 0 := by
+theorem progCtx_p0_tick (d : Nat) (rd : Bool) : progCtx (M0.decl p0) (.tick 0 d rd) = some 0 := by
   simp only [progCtx, programEv, Ev.ctx, p0_declAt.1] <;> rfl
 
 /-- A touch of `p0` is no program event. -/

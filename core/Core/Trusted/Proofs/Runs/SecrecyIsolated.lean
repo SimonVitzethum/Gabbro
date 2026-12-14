@@ -27,7 +27,7 @@ def isoDom : Ctx → Nat := fun c => if c = 0 then 1 else 0
 
 /-- The zeroed run: the same answer zeroed, then ticks of lengths `40`, `56`, `0`: the same wall
     total `96` as the secret run. -/
-def isoZeroEvs : List Ev := [.recv 0 ⟨0, 1, 0⟩, .tick 0 40, .tick 0 56, .tick 0 0]
+def isoZeroEvs : List Ev := [.recv 0 ⟨0, 1, 0⟩, .tick 0 40 false, .tick 0 56 false, .tick 0 0 false]
 
 /-- The prefix of length `j` of the secret run. -/
 def isoSecExec (j : Nat) : Execution := (Execution.ofList secEvs isoDom).truncate j
@@ -98,8 +98,8 @@ theorem enabledB_isoSecExec {j c : Nat} : EnabledB isoE (isoSecExec j) c ↔ (0 
         have h1 : (2 : Nat) = j + 1 := hsize
         omega
       subst hj
-      change some (.tick 0 40) = some e at hev
-      have he : e = .tick 0 40 := (Option.some.inj hev).symm
+      change some (.tick 0 40 false) = some e at hev
+      have he : e = .tick 0 40 false := (Option.some.inj hev).symm
       have hc : c = 0 := by
         rw [he] at hctx
         exact hctx.symm
@@ -108,8 +108,8 @@ theorem enabledB_isoSecExec {j c : Nat} : EnabledB isoE (isoSecExec j) c ↔ (0 
         have h1 : (3 : Nat) = j + 1 := hsize
         omega
       subst hj
-      change some (.tick 0 30) = some e at hev
-      have he : e = .tick 0 30 := (Option.some.inj hev).symm
+      change some (.tick 0 30 false) = some e at hev
+      have he : e = .tick 0 30 false := (Option.some.inj hev).symm
       have hc : c = 0 := by
         rw [he] at hctx
         exact hctx.symm
@@ -118,8 +118,8 @@ theorem enabledB_isoSecExec {j c : Nat} : EnabledB isoE (isoSecExec j) c ↔ (0 
         have h1 : (4 : Nat) = j + 1 := hsize
         omega
       subst hj
-      change some (.tick 0 26) = some e at hev
-      have he : e = .tick 0 26 := (Option.some.inj hev).symm
+      change some (.tick 0 26 false) = some e at hev
+      have he : e = .tick 0 26 false := (Option.some.inj hev).symm
       have hc : c = 0 := by
         rw [he] at hctx
         exact hctx.symm
@@ -128,8 +128,8 @@ theorem enabledB_isoSecExec {j c : Nat} : EnabledB isoE (isoSecExec j) c ↔ (0 
         have h1 : (5 : Nat) = j + 1 := hsize
         omega
       subst hj
-      change some (.tick 0 0) = some e at hev
-      have he : e = .tick 0 0 := (Option.some.inj hev).symm
+      change some (.tick 0 0 false) = some e at hev
+      have he : e = .tick 0 0 false := (Option.some.inj hev).symm
       have hc : c = 0 := by
         rw [he] at hctx
         exact hctx.symm
@@ -173,10 +173,10 @@ theorem enabledB_isoSecExec {j c : Nat} : EnabledB isoE (isoSecExec j) c ↔ (0 
   · intro h
     obtain ⟨⟨hj1, hj2⟩, rfl⟩ := h
     interval_cases j
-    · exact ⟨isoSecExec 2, .tick 0 40, Or.inr (Or.inr (Or.inl rfl)), isoSecExec_extends (Nat.le_succ 1), rfl, rfl, rfl, Or.inl rfl⟩
-    · exact ⟨isoSecExec 3, .tick 0 30, Or.inr (Or.inr (Or.inr (Or.inl rfl))), isoSecExec_extends (Nat.le_succ 2), rfl, rfl, rfl, Or.inl rfl⟩
-    · exact ⟨isoSecExec 4, .tick 0 26, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))), isoSecExec_extends (Nat.le_succ 3), rfl, rfl, rfl, Or.inl rfl⟩
-    · exact ⟨isoSecExec 5, .tick 0 0, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))), isoSecExec_extends (Nat.le_succ 4), rfl, rfl, rfl, Or.inl rfl⟩
+    · exact ⟨isoSecExec 2, .tick 0 40 false, Or.inr (Or.inr (Or.inl rfl)), isoSecExec_extends (Nat.le_succ 1), rfl, rfl, rfl, Or.inl rfl⟩
+    · exact ⟨isoSecExec 3, .tick 0 30 false, Or.inr (Or.inr (Or.inr (Or.inl rfl))), isoSecExec_extends (Nat.le_succ 2), rfl, rfl, rfl, Or.inl rfl⟩
+    · exact ⟨isoSecExec 4, .tick 0 26 false, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))), isoSecExec_extends (Nat.le_succ 3), rfl, rfl, rfl, Or.inl rfl⟩
+    · exact ⟨isoSecExec 5, .tick 0 0 false, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))), isoSecExec_extends (Nat.le_succ 4), rfl, rfl, rfl, Or.inl rfl⟩
 
 /-- Over the ten prefixes, a zeroed prefix `j` (with `0 < j < 3`) can be extended by an action of context
     `0`, and no other prefix or context can. -/
@@ -262,8 +262,8 @@ theorem enabledB_isoZeroExec {j c : Nat} : EnabledB isoE (isoZeroExec j) c ↔ (
         have h1 : (2 : Nat) = j + 1 := hsize
         omega
       subst hj
-      change some (.tick 0 40) = some e at hev
-      have he : e = .tick 0 40 := (Option.some.inj hev).symm
+      change some (.tick 0 40 false) = some e at hev
+      have he : e = .tick 0 40 false := (Option.some.inj hev).symm
       have hc : c = 0 := by
         rw [he] at hctx
         exact hctx.symm
@@ -272,8 +272,8 @@ theorem enabledB_isoZeroExec {j c : Nat} : EnabledB isoE (isoZeroExec j) c ↔ (
         have h1 : (3 : Nat) = j + 1 := hsize
         omega
       subst hj
-      change some (.tick 0 56) = some e at hev
-      have he : e = .tick 0 56 := (Option.some.inj hev).symm
+      change some (.tick 0 56 false) = some e at hev
+      have he : e = .tick 0 56 false := (Option.some.inj hev).symm
       have hc : c = 0 := by
         rw [he] at hctx
         exact hctx.symm
@@ -281,8 +281,8 @@ theorem enabledB_isoZeroExec {j c : Nat} : EnabledB isoE (isoZeroExec j) c ↔ (
   · intro h
     obtain ⟨⟨hj1, hj2⟩, rfl⟩ := h
     interval_cases j
-    · exact ⟨isoZeroExec 2, .tick 0 40, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))), isoZeroExec_extends (Nat.le_succ 1), rfl, rfl, rfl, Or.inl rfl⟩
-    · exact ⟨isoZeroExec 3, .tick 0 56, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))), isoZeroExec_extends (Nat.le_succ 2), rfl, rfl, rfl, Or.inl rfl⟩
+    · exact ⟨isoZeroExec 2, .tick 0 40 false, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))))), isoZeroExec_extends (Nat.le_succ 1), rfl, rfl, rfl, Or.inl rfl⟩
+    · exact ⟨isoZeroExec 3, .tick 0 56 false, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (rfl))))))))), isoZeroExec_extends (Nat.le_succ 2), rfl, rfl, rfl, Or.inl rfl⟩
 
 
 

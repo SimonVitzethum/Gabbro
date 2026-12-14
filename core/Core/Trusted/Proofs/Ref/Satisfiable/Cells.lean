@@ -126,7 +126,7 @@ theorem allocFail_zero_memorySafe {c : Ctx} {label : Label} {kind : Kind} {purpo
 /-- Satisfiable: a run with one transient run of summed duration 100 and one tick of 3 meets budget 10. -/
 theorem budgetsMet_spec_erfuellbar :
     BudgetsMet (fun _ => some 10) (State.empty (fun _ => 0) none)
-      [.spec 0 0 1 0 0 [] 100, .tick 0 3] := by
+      [.spec 0 0 1 0 0 [] 100, .tick 0 3 false] := by
   refine budgetsMet_of_total (fun _ => rfl) ?_
   intro d b hb
   cases hb

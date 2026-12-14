@@ -35,8 +35,8 @@ theorem p0_siteOf : ∀ pc, M0.siteOf p0 pc = if pc = 0 then some 0 else none :=
     address `0` or the jump at address `1`. -/
 theorem trace_act_at_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
     {tr : List (Option CEv × CSys)} (htr : Trace (M0.step p0 h) (M0.init p0) tr)
-    {k c : Nat} {r : Option Step} {vv : Bool} {d cell w : Nat}
-    (hkact : (tr[k]?).map Prod.fst = some (some (.act c r vv d cell w))) :
+    {k c : Nat} {r : Option Step} {vv : Bool} {d cell w : Nat} {rd : Bool}
+    (hkact : (tr[k]?).map Prod.fst = some (some (.act c r vv d cell w rd))) :
     P0Inv (preState (M0.init p0) tr k) ∧
       (∀ c', ShadowInv (shadowOf (M0.code p0) (M0.init p0) tr k c')) ∧
       c = 0 ∧
@@ -63,7 +63,7 @@ theorem trace_act_at_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fal
     | some p =>
       exact ⟨p.1, p.2, rfl⟩
   obtain ⟨hstepk, -, -⟩ := trace_step_at_p0 hf hc htr p0Inv_init k e v hk
-  have he : e = some (.act c r vv d cell w) := by
+  have he : e = some (.act c r vv d cell w rd) := by
     rw [hk] at hkact
     simp only [Option.map_some] at hkact
     exact Option.some.inj hkact
@@ -102,7 +102,7 @@ theorem k3_effectsA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
       simp only [hne, ↓reduceIte] at h2
       cases h2
     rw [hpc, hpc']
-  · intro tr htr k c r vv d cell w hkact _
+  · intro tr htr k c r vv d cell w _rd hkact _
     obtain ⟨hpreInv, -, hc0, hform⟩ := trace_act_at_p0 hf hc htr hkact
     subst hc0
     constructor
@@ -149,7 +149,7 @@ theorem k3_effectsA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) 
     the empty shadow label within channel `0`. -/
 theorem k3_flowsA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     FlowsKept (M0.step p0 h) (M0.code p0) (M0.decl p0).level (M0.init p0) := by
-  intro tr htr k c r vv d cell w ins hkact hins
+  intro tr htr k c r vv d cell w _rd ins hkact hins
   obtain ⟨hpreInv, hshadow, hc0, hform⟩ := trace_act_at_p0 hf hc htr hkact
   subst hc0
   rcases hform with ⟨hpc, -, -, hins'⟩ | ⟨hpc, -, -, hins'⟩
@@ -183,7 +183,7 @@ theorem k3_flowsA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     since every shadow register and control answer list along a trace is empty. -/
 theorem k3_answersA {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
     AnswersCurrent (M0.step p0 h) (M0.code p0) (M0.init p0) := by
-  intro tr htr k c r vv d cell w ins hkact hins m hm
+  intro tr htr k c r vv d cell w _rd ins hkact hins m hm
   obtain ⟨hpreInv, hshadow, hc0, hform⟩ := trace_act_at_p0 hf hc htr hkact
   subst hc0
   have hat := shadowInv_at (hshadow 0) ((preState (M0.init p0) tr k).ctl 0).pc
@@ -226,8 +226,8 @@ theorem k3_siteReached : ∀ s, s < (sitesOf p0).length →
     show (Ctl.init (M0.code p0) 0).pc = 0
     simp only [Ctl.init, p0_code_entry]
   obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hc p0Inv_init hpcinit
-  refine ⟨h, hrows, [(some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w), v)],
-    0, 0, some (.send 0 ⟨0, 0, 0⟩ 0 false none), true, d, cell, w,
+  refine ⟨h, hrows, [(some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w false), v)],
+    0, 0, some (.send 0 ⟨0, 0, 0⟩ 0 false none), true, d, cell, w, false,
     Trace.cons hstep (Trace.nil v), rfl, p0_not_device 0, ?_⟩
   show M0.siteOf p0 ((M0.init p0).ctl 0).pc = some 0
   rw [p0_siteOf, hpcinit]

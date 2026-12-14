@@ -33,7 +33,7 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
             threadSurvEvs lst 0 ++ evs.filterMap (fun p => threadSurvEv 0 p.2) ∧
           ∀ e ∈ tail, e = .crash → ∃ p ∈ evs, p.2 = .crash)
     (ht : BInv t)
-    (hev : ∀ p ∈ (i, .tick 0 (h.dur pend.ins pend.w pend.view)) :: evs, x.event p.1 = some p.2)
+    (hev : ∀ p ∈ (i, .tick 0 (h.dur pend.ins pend.w pend.view) pend.ins.readsArrival) :: evs, x.event p.1 = some p.2)
     (tu : TCtl) (lst : List Ev) (huTu : BInv tu) (hpc : tu.pc = t.pc)
     (hlst : ∀ e ∈ lst, YEvForm e) (hpend : PendCorr (h'.timingCell 0) t tu lst) :
     ∃ (tail : List Ev) (tu' tEnd : TCtl),
@@ -42,10 +42,10 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       (∀ e ∈ tail, YEvForm e) ∧ BInv tu' ∧ BInv tEnd ∧ tu'.pc = tEnd.pc ∧
       PendCorr (h'.timingCell 0) tEnd tu' (lst ++ tail) ∧
       threadSurvEvs (lst ++ tail) 0 =
-        threadSurvEvs lst 0 ++ ((i, .tick 0 (h.dur pend.ins pend.w pend.view)) :: evs).filterMap
+        threadSurvEvs lst 0 ++ ((i, .tick 0 (h.dur pend.ins pend.w pend.view) pend.ins.readsArrival) :: evs).filterMap
           (fun p => threadSurvEv 0 p.2) ∧
       ∀ e ∈ tail, e = .crash →
-        ∃ p ∈ (i, .tick 0 (h.dur pend.ins pend.w pend.view)) :: evs, p.2 = .crash := by
+        ∃ p ∈ (i, .tick 0 (h.dur pend.ins pend.w pend.view) pend.ins.readsArrival) :: evs, p.2 = .crash := by
     obtain ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl, howed⟩ := ht
     rcases howed with ⟨h0, -⟩ | ⟨pp, h0, hins, -, hpcx⟩ | ⟨pp, h0, -, htk0, -⟩ |
       ⟨pp, h0, hins, -, hpcx⟩ | ⟨pp, h0, -, htk0, -⟩
@@ -62,7 +62,7 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         · have hpx : px = pp := Option.some.inj (hox.symm.trans h0)
           subst hpx
           exact ⟨p', hou, hie, hte, hwe, hce⟩
-      set tickEv : Ev := .tick 0 (h'.dur p'.ins p'.w p'.view) with htickEvDef
+      set tickEv : Ev := .tick 0 (h'.dur p'.ins p'.w p'.view) p'.ins.readsArrival with htickEvDef
       have hsuccInvX : BInv { t with owed := some { pp with ticked := true } } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inr (Or.inr (Or.inl ⟨_, rfl, hins, rfl, hpcx⟩))⟩
@@ -82,7 +82,7 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         · exact hlst e he
         · simp only [List.mem_singleton] at he
           subst he
-          exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
+          exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, p'.ins.readsArrival, rfl⟩)
       obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
         hcrash'⟩ :=
         hsub hsuccInvX (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [tickEv])
@@ -93,24 +93,24 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       rw [heq] at hpendEnd
       rw [heq] at hsurv'
       have hsurv : threadSurvEvs (lst ++ tickEv :: tail') 0 =
-          threadSurvEvs lst 0 ++ ((i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs).filterMap
+          threadSurvEvs lst 0 ++ ((i, .tick 0 (h.dur pp.ins pp.w pp.view) pp.ins.readsArrival) :: evs).filterMap
             (fun p => threadSurvEv 0 p.2) := by
-        have hsingle : threadSurvEvs [tickEv] 0 = [.tick 0 0] := by
+        have hsingle : threadSurvEvs [tickEv] 0 = [.tick 0 0 p'.ins.readsArrival] := by
           rw [htickEvDef]
           simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
             Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true, ite_false, Bool.true_eq_false,
             List.nil_append, List.cons_append, List.append_nil, Option.toList_some,
             Option.toList_none, and_true, true_and]
         have happend : threadSurvEvs (lst ++ [tickEv]) 0 =
-            threadSurvEvs lst 0 ++ [.tick 0 0] := by
+            threadSurvEvs lst 0 ++ [.tick 0 0 p'.ins.readsArrival] := by
           rw [threadSurvEvs_append, hsingle]
-        have hhead : threadSurvEv 0 (.tick 0 (h.dur pp.ins pp.w pp.view)) = some (.tick 0 0) := by
+        have hhead : threadSurvEv 0 (.tick 0 (h.dur pp.ins pp.w pp.view) pp.ins.readsArrival) = some (.tick 0 0 pp.ins.readsArrival) := by
           simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true,
             ite_false, Bool.true_eq_false, and_true, true_and]
         rw [hsurv', happend, List.filterMap_cons, hhead]
-        simp only [Option.toList_some, List.append_assoc] <;> rfl
+        simp only [Option.toList_some, List.append_assoc, ← hinsEq] <;> rfl
       have hcrashCorr : ∀ e ∈ tickEv :: tail', e = .crash →
-          ∃ p ∈ (i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs, p.2 = .crash := by
+          ∃ p ∈ (i, .tick 0 (h.dur pp.ins pp.w pp.view) pp.ins.readsArrival) :: evs, p.2 = .crash := by
         intro e he hcrash
         cases he with
         | head =>
@@ -125,7 +125,7 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           rcases List.mem_append.mp he with he | he
           · exact hlst e he
           · cases he with
-            | head => exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
+            | head => exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, p'.ins.readsArrival, rfl⟩)
             | tail _ he => exact hforms' e he
         have htkTu : p'.ticked = false := htkEq.symm.trans htk
         have huarch : (Execution.ofList (lst ++ tickEv :: tail') (M0.initDom p0) none).uarchAt
@@ -140,7 +140,7 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           hth'
       · intro e he
         cases he with
-        | head => exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
+        | head => exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, p'.ins.readsArrival, rfl⟩)
         | tail _ he => exact hforms' e he
     · have hpp : pp = pend := Option.some.inj (h0.symm.trans hown)
       subst hpp
@@ -157,7 +157,7 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         · have hpx : px = pp := Option.some.inj (hox.symm.trans h0)
           subst hpx
           exact ⟨p', hou, hie, hte, hwe, hce⟩
-      set tickEv : Ev := .tick 0 (h'.dur p'.ins p'.w p'.view) with htickEvDef
+      set tickEv : Ev := .tick 0 (h'.dur p'.ins p'.w p'.view) p'.ins.readsArrival with htickEvDef
       have hsuccInvX : BInv { t with owed := some { pp with ticked := true } } :=
         ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
           Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl, hins, rfl, hpcx⟩)))⟩
@@ -177,7 +177,7 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         · exact hlst e he
         · simp only [List.mem_singleton] at he
           subst he
-          exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
+          exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, p'.ins.readsArrival, rfl⟩)
       obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd, hsurv',
         hcrash'⟩ :=
         hsub hsuccInvX (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [tickEv])
@@ -188,24 +188,24 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       rw [heq] at hpendEnd
       rw [heq] at hsurv'
       have hsurv : threadSurvEvs (lst ++ tickEv :: tail') 0 =
-          threadSurvEvs lst 0 ++ ((i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs).filterMap
+          threadSurvEvs lst 0 ++ ((i, .tick 0 (h.dur pp.ins pp.w pp.view) pp.ins.readsArrival) :: evs).filterMap
             (fun p => threadSurvEv 0 p.2) := by
-        have hsingle : threadSurvEvs [tickEv] 0 = [.tick 0 0] := by
+        have hsingle : threadSurvEvs [tickEv] 0 = [.tick 0 0 p'.ins.readsArrival] := by
           rw [htickEvDef]
           simp only [threadSurvEvs, threadSurvEv, List.filterMap_cons, List.filterMap_nil, Ev.ctx,
             Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true, ite_false, Bool.true_eq_false,
             List.nil_append, List.cons_append, List.append_nil, Option.toList_some,
             Option.toList_none, and_true, true_and]
         have happend : threadSurvEvs (lst ++ [tickEv]) 0 =
-            threadSurvEvs lst 0 ++ [.tick 0 0] := by
+            threadSurvEvs lst 0 ++ [.tick 0 0 p'.ins.readsArrival] := by
           rw [threadSurvEvs_append, hsingle]
-        have hhead : threadSurvEv 0 (.tick 0 (h.dur pp.ins pp.w pp.view)) = some (.tick 0 0) := by
+        have hhead : threadSurvEv 0 (.tick 0 (h.dur pp.ins pp.w pp.view) pp.ins.readsArrival) = some (.tick 0 0 pp.ins.readsArrival) := by
           simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true,
             ite_false, Bool.true_eq_false, and_true, true_and]
         rw [hsurv', happend, List.filterMap_cons, hhead]
-        simp only [Option.toList_some, List.append_assoc] <;> rfl
+        simp only [Option.toList_some, List.append_assoc, ← hinsEq] <;> rfl
       have hcrashCorr : ∀ e ∈ tickEv :: tail', e = .crash →
-          ∃ p ∈ (i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs, p.2 = .crash := by
+          ∃ p ∈ (i, .tick 0 (h.dur pp.ins pp.w pp.view) pp.ins.readsArrival) :: evs, p.2 = .crash := by
         intro e he hcrash
         cases he with
         | head =>
@@ -220,7 +220,7 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           rcases List.mem_append.mp he with he | he
           · exact hlst e he
           · cases he with
-            | head => exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
+            | head => exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, p'.ins.readsArrival, rfl⟩)
             | tail _ he => exact hforms' e he
         have htkTu : p'.ticked = false := htkEq.symm.trans htk
         have huarch : (Execution.ofList (lst ++ tickEv :: tail') (M0.initDom p0) none).uarchAt
@@ -235,7 +235,7 @@ theorem simTickStep {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           hth'
       · intro e he
         cases he with
-        | head => exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
+        | head => exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, p'.ins.readsArrival, rfl⟩)
         | tail _ he => exact hforms' e he
     · have hpp : pp = pend := Option.some.inj (h0.symm.trans hown)
       subst hpp

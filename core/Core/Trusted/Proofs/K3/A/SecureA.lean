@@ -37,7 +37,7 @@ def P0ReadForm (ev : Ev) : Prop :=
 /-- Reading an allowed step of `p0` gives an event of the read form. -/
 theorem readStep_p0_form {r : Step} (hr : AllowedStep r) (s : State) (evs : List Ev) :
     P0ReadForm (AB.readStep s evs r) := by
-  rcases hr with rfl | ⟨d, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, -⟩ | rfl | ⟨l, rfl⟩ |
+  rcases hr with rfl | ⟨d, _rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, hl, -⟩ | rfl | ⟨l, rfl⟩ |
     ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;>
     simp only [AB.readStep] <;>
     refine ⟨?_, ?_⟩

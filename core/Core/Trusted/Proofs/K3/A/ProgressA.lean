@@ -31,13 +31,13 @@ theorem k3_continues {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = f
   subst hc0
   obtain (hpc | hpc) := hinv.2.1
   · obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hcpu hinv hpc
-    refine Or.inr ⟨[], u, .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, v,
+    refine Or.inr ⟨[], u, .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
       ReachesBy.refl u, List.not_mem_nil, fun _ _ => List.not_mem_nil,
       fun _ _ _ _ _ => List.not_mem_nil, hstep, rfl, True.intro⟩
   · obtain ⟨d1, cell1, w1, v1, hstep1, hinv1, hpc1⟩ := jump_step_p0 hf hcpu hinv hpc
     obtain ⟨d, cell, w, v, hstep, -, -⟩ := send_step_p0 hf hcpu hinv1 hpc1
-    refine Or.inr ⟨[some (.act 0 none false d1 cell1 w1)], v1,
-      .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, v,
+    refine Or.inr ⟨[some (.act 0 none false d1 cell1 w1 false)], v1,
+      .send 0 ⟨0, 0, 0⟩ 0 false none, true, d, cell, w, false, v,
       ReachesBy.cons _ hstep1 (ReachesBy.refl v1), ?_, ?_, ?_, hstep, rfl, True.intro⟩
     · intro hh
       simp only [List.mem_singleton] at hh
@@ -77,9 +77,9 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
   set a := max n N with hadef
   have hna : n ≤ a := Nat.le_max_left n N
   have hNa : N ≤ a := Nat.le_max_right n N
-  obtain ⟨m1, ham1, r1, vv1, d1, cell1, w1, hlab1⟩ := hfair 0 henabled a
+  obtain ⟨m1, ham1, r1, vv1, d1, cell1, w1, _rd1, hlab1⟩ := hfair 0 henabled a
   have hstep1 : CStep (M0.code p0) (M0.decl p0) h (state m1)
-      (some (.act 0 r1 vv1 d1 cell1 w1)) (state (m1 + 1)) := by
+      (some (.act 0 r1 vv1 d1 cell1 w1 _rd1)) (state (m1 + 1)) := by
     rcases hinf.2 m1 with hstep | ⟨hwait, -⟩
     · rwa [hlab1] at hstep
     · rw [hwait] at hlab1
@@ -88,7 +88,7 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
   rcases hform1 with ⟨-, hr1, -⟩ | ⟨hpcj, hr1, hvv1⟩
   · subst hr1
     exact ⟨m1, Nat.le_trans hna ham1, Or.inl (Or.inl
-      ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv1, d1, cell1, w1, hlab1, rfl, True.intro⟩)⟩
+      ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv1, d1, cell1, w1, _rd1, hlab1, rfl, True.intro⟩)⟩
   · classical
     subst hr1
     subst hvv1
@@ -97,7 +97,7 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
     have hex2 : ∃ m, m1 + 1 ≤ m ∧ ActsAt label m 0 := hfair 0 henabled (m1 + 1)
     set m2 := Nat.find hex2 with hm2def
     have hm2 : m1 + 1 ≤ m2 ∧ ActsAt label m2 0 := Nat.find_spec hex2
-    obtain ⟨r2, vv2, d2, cell2, w2, hlab2⟩ := hm2.2
+    obtain ⟨r2, vv2, d2, cell2, w2, _rd2, hlab2⟩ := hm2.2
     have hpc_all : ∀ k, m1 + 1 ≤ k → k ≤ m2 → ((state k).ctl 0).pc = 0 := by
       intro k hk1 hk2
       induction k, hk1 using Nat.le_induction with
@@ -107,9 +107,9 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
         have hk2' : k ≤ m2 := by omega
         have hih := ih (by omega)
         rcases hinf.2 k with hstep | ⟨-, hwait⟩
-        · have hnoact : ∀ r vv d cell w, label k ≠ some (.act 0 r vv d cell w) := by
-            intro r vv d cell w heq
-            exact Nat.find_min hex2 (by omega) ⟨hk1, ⟨r, vv, d, cell, w, heq⟩⟩
+        · have hnoact : ∀ r vv d cell w rd, label k ≠ some (.act 0 r vv d cell w rd) := by
+            intro r vv d cell w _rd heq
+            exact Nat.find_min hex2 (by omega) ⟨hk1, ⟨r, vv, d, cell, w, _rd, heq⟩⟩
           have hnocrash : label k ≠ some (.env .crash) :=
             (hN k (Nat.le_trans hNa (Nat.le_trans ham1 (Nat.le_trans (Nat.le_succ m1) hk1)))).2.2
           have hpres := pc_preserved_p0 hf hcpu (hinv_all k) hstep hnoact hnocrash
@@ -118,7 +118,7 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
           exact hih
     have hpc2 : ((state m2).ctl 0).pc = 0 := hpc_all m2 hm2.1 (Nat.le_refl m2)
     have hstep2 : CStep (M0.code p0) (M0.decl p0) h (state m2)
-        (some (.act 0 r2 vv2 d2 cell2 w2)) (state (m2 + 1)) := by
+        (some (.act 0 r2 vv2 d2 cell2 w2 _rd2)) (state (m2 + 1)) := by
       rcases hinf.2 m2 with hstep | ⟨hwait, -⟩
       · rwa [hlab2] at hstep
       · rw [hwait] at hlab2
@@ -127,7 +127,7 @@ theorem k3_progresses {h : Hw} (hrows : M0.rowsHold p0 h) (hcpu : h.cpuFaults = 
     rcases hform2 with ⟨-, hr2, -⟩ | ⟨hpcj2, -, -⟩
     · subst hr2
       exact ⟨m2, Nat.le_trans hna (Nat.le_trans ham1 (Nat.le_trans (Nat.le_succ m1) hm2.1)), Or.inl (Or.inl
-        ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv2, d2, cell2, w2, hlab2, rfl, True.intro⟩)⟩
+        ⟨.send 0 ⟨0, 0, 0⟩ 0 false none, vv2, d2, cell2, w2, _rd2, hlab2, rfl, True.intro⟩)⟩
     · rw [hpc2] at hpcj2
       cases hpcj2
 

@@ -12,8 +12,8 @@ theorem implA_eq_impl (M : Gabbro.Core.Goal.CodeModel) (p : String) (hw : Hw) :
   rfl
 
 theorem implA_actor_act {code : Code} {decl : Decl} {hw : Hw} {u : CSys} {c : Ctx}
-    {r : Option Step} {vis : Bool} {d cell w : Nat} {b : Bool} :
-    (implA code decl hw).actor u (some (.act c r vis d cell w, b)) = some c :=
+    {r : Option Step} {vis : Bool} {d cell w : Nat} {rd b : Bool} :
+    (implA code decl hw).actor u (some (.act c r vis d cell w rd, b)) = some c :=
   rfl
 
 theorem implA_error_glitch {code : Code} {decl : Decl} {hw : Hw} {c : Ctx}
@@ -30,8 +30,8 @@ theorem implA_endsAll_crash {code : Code} {decl : Decl} {hw : Hw} {b : Bool} :
   rfl
 
 theorem implA_forces_preempt {code : Code} {decl : Decl} {hw : Hw} {c c' : Ctx}
-    {vis : Bool} {d cell w : Nat} {b : Bool} :
-    (implA code decl hw).forces (some (.act c (some (.preempt c c')) vis d cell w, b)) =
+    {vis : Bool} {d cell w : Nat} {rd b : Bool} :
+    (implA code decl hw).forces (some (.act c (some (.preempt c c')) vis d cell w rd, b)) =
       some c' :=
   rfl
 

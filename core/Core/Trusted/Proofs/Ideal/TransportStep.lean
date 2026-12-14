@@ -69,7 +69,7 @@ def Step.ofUntimed : Step → Step
   | .access c via ev auth dur => .access c via { ev with rf := none } auth 0
   | .crypto c key nonce purpose algo dur => .crypto c key nonce purpose algo 0
   | .ctEq c a b dur => .ctEq c a b 0
-  | .tick c dur => .tick c 0
+  | .tick c dur rd => .tick c 0 rd
   | .send c m channel released authBy => .send c m channel released authBy
   | .recv c m => .recv c m
   | .grant c d cap authBy => .grant c d cap authBy
@@ -119,7 +119,7 @@ def halfA : Step → Bool
 /-- Application congruence to the canonical form, first half of the step constructors: durations,
     reads-from indices and authorities do not change the core-equivalent result. -/
 theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
-    (hh : halfA t = true) (htick : ∀ c d, t ≠ .tick c d) :
+    (hh : halfA t = true) (htick : ∀ c d rd, t ≠ .tick c d rd) :
     coreEquivState (t.apply s) ((Step.ofUntimed (Step.untimed t)).apply s') := by
   have hcore := h
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
@@ -134,7 +134,7 @@ theorem apply_canon_a1 {s s' : State} (h : coreEquivState s s') {t : Step}
   cases t <;>
     first
       | (dsimp only [halfA] at hh; exact (Bool.false_ne_true hh).elim)
-      | exact (htick _ _ rfl).elim
+      | exact (htick _ _ _ rfl).elim
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
       | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
           dsimp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons,
@@ -187,7 +187,7 @@ def quarterB : Step → Bool
 
 /-- Application congruence to the canonical form, second half of the step constructors. -/
 theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
-    (hh : halfA t = false) (hq : quarterB t = true) (htick : ∀ c d, t ≠ .tick c d) :
+    (hh : halfA t = false) (hq : quarterB t = true) (htick : ∀ c d rd, t ≠ .tick c d rd) :
     coreEquivState (t.apply s) ((Step.ofUntimed (Step.untimed t)).apply s') := by
   have hcore := h
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
@@ -202,7 +202,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
   cases t <;>
     first
       | (dsimp only [quarterB] at hq; exact (Bool.false_ne_true hq).elim)
-      | exact (htick _ _ rfl).elim
+      | exact (htick _ _ _ rfl).elim
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
       | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
           dsimp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons,
@@ -245,7 +245,7 @@ theorem apply_canon_a2a {s s' : State} (h : coreEquivState s s') {t : Step}
 
 
 theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
-    (hh : halfA t = false) (hq : quarterB t = false) (htick : ∀ c d, t ≠ .tick c d) :
+    (hh : halfA t = false) (hq : quarterB t = false) (htick : ∀ c d rd, t ≠ .tick c d rd) :
     coreEquivState (t.apply s) ((Step.ofUntimed (Step.untimed t)).apply s') := by
   have hcore := h
   obtain ⟨hcells, hword, hdurable, hheld, hdom, hstartDom, hended, hstarted, helapsed, harchElapsed, hlocks,
@@ -260,7 +260,7 @@ theorem apply_canon_a2b {s s' : State} (h : coreEquivState s s') {t : Step}
   cases t <;>
     first
       | (dsimp only [quarterB] at hq; exact ((by decide : ¬(true = false)) hq).elim)
-      | exact (htick _ _ rfl).elim
+      | exact (htick _ _ _ rfl).elim
       | (dsimp only [Step.untimed, Step.ofUntimed]; exact apply_access_coreEquiv hcore rfl rfl rfl)
       | (refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
           dsimp only [Step.apply, Step.untimed, Step.ofUntimed, State.charge, List.map_append, List.map_cons,
@@ -475,7 +475,7 @@ theorem apply_canon_b2b {s s' : State} (h : coreEquivState s s') {t : Step}
 
 /-- Application congruence to the canonical form. -/
 theorem apply_canon {s s' : State} (h : coreEquivState s s') {t : Step}
-    (htick : ∀ c d, t ≠ .tick c d) :
+    (htick : ∀ c d rd, t ≠ .tick c d rd) :
     coreEquivState (t.apply s) ((Step.ofUntimed (Step.untimed t)).apply s') := by
   cases hhalf : halfA t <;> cases hq : quarterB t <;>
     first
