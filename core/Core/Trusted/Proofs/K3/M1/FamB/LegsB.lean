@@ -5,6 +5,7 @@ public import Core.Trusted.Proofs.K3.M1.FamB.ProbB
 public import Core.Trusted.Proofs.K3.M1.FamB.GuaranteesB
 public import Core.Trusted.Proofs.K3.M1.FamB.BridgeB
 public import Core.Trusted.Proofs.K3.M1.FamB.RefinesAPos
+public import Core.Trusted.Proofs.K3.M1.FamB.PartnerSecureB
 
 @[expose] public section
 
@@ -18,9 +19,9 @@ open Gabbro.Core.Axiomatic
   58-59) at the five family programs, over an arbitrary model elaborating by
   `elaborateText` (assumption (E) of the K3.2/K3.3 frame; no site-map assumption is
   needed). At `p_blind` the send carries label `1` on channel `1`, so `NoDownFlow`
-  (`Flows 1 1`) holds; the identity-pairing `Secure` leg does not
-  cover `p_secret` at level `0` (its answers to question `0` carry label `1`); both are
-  reported in the assignment report, with the rest proved here.
+  (`Flows 1 1`) holds. The `Secure` leg at `p_secret` does not go by the identity
+  pairing at level `0` (its answers to question `0` carry label `1`); it is proved by
+  the zeroed partner (`PartnerSecureB.f1_secureB_zero`).
 -/
 
 /-- The `BGuarantees` leg (LegsGoal:31-32) at `p_det`. -/
@@ -103,6 +104,16 @@ theorem k3m1_pBlind_secureB {M : CodeModel} (hE : M.elaborate = elaborateText) {
     pBlind_declF1
   exact f1_secureB (fun pc i hi => pBlind_instr_cases hE hi) (pBlind_entry hE) ho (fun q => hlab q) hc
     (fun _ => Nat.zero_and ℓ)
+
+/-- The `Secure` leg over B (LegsGoal:34-35, B part) at `p_secret`: by the zeroed
+    partner, since its answers to question `0` carry label `1`. -/
+theorem k3m1_pSecret_secureB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
+    (_hrows : M.rowsHold p_secret h) (_hf : h.faults = false) (hc : h.cpuFaults = false) (ℓ : Nat) :
+    M.Secure p_secret h ℓ (M.execsB p_secret h) := by
+  obtain ⟨ho, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hlab⟩ :=
+    pSecret_declF1
+  exact f1_secureB_zero (fun pc i hi => pSecret_instr_cases hE hi) (pSecret_entry hE) ho
+    (fun q => hlab q) hc ℓ
 
 /-- The `ProbGuaranteesB` leg (LegsGoal:60-62, B part) at `p_det`: vacuous. -/
 theorem k3m1_pDet_probGuaranteesB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
