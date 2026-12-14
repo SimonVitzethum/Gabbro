@@ -277,59 +277,9 @@ theorem f1_obs_corr {φ : Msg → Msg} {ℓ : Nat}
       rw [ha, ha']
       rcases hcorr with ⟨c, m, rfl, rfl⟩ | ⟨rfl, hnot⟩
       · simp only [Execution.inputOf, AB.toMessage, hφlabel, hφqid]
-        split_ifs with h1 h2
+        split_ifs with h1
         · simp only [hφflows m h1]
-        · exact absurd h1 h2
-        · exact absurd h2 h1
         · rfl
-      · rcases hform with ⟨c0, m0, ch, rel, aa, rfl⟩ | ⟨c0, d0, rd, rfl⟩ | ⟨c0, cell, w, rfl⟩ |
-          ⟨c0, m0, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
-          ⟨l, v, rfl⟩ | ⟨c0, pc, r0, v0, cap, rfl⟩
-        · simp only [Execution.obsOf]
-        · simp only [Execution.obsOf]
-        · simp only [Execution.obsOf]
-        · exact ((hnot c0 ⟨m0.qid, m0.label, m0.payload⟩) rfl).elim
-        · simp only [Execution.obsOf]
-        · simp only [Execution.obsOf]
-        · simp only [Execution.obsOf]
-        · simp only [Execution.obsOf]
-        · simp only [Execution.obsOf]
-        · simp only [Execution.obsOf]
-    have hview : x.viewOf outside level ℓ i = none ∧ y.viewOf outside level ℓ i = none := by
-      have hvn : ∀ {z : Execution} {a0 : Ev}, z.event i = some a0 → F1EvForm2 a0 →
-          z.viewOf outside level ℓ i = none := by
-        intro z a0 hz0 hform0
-        simp only [Execution.viewOf, hz0]
-        rcases hform0 with ⟨c0, m0, ch, rel, aa, rfl⟩ | ⟨c0, d0, rd, rfl⟩ | ⟨c0, cell, w, rfl⟩ |
-          ⟨c0, m0, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
-          ⟨l, v, rfl⟩ | ⟨c0, pc, r0, v0, cap, rfl⟩ <;> simp only [Execution.viewOf]
-      refine ⟨hvn ha hform, hvn ha' ?_⟩
-      rcases hcorr with ⟨c0, m0, rfl, rfl⟩ | ⟨rfl, -⟩
-      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨c0, _, rfl⟩)))
-      · exact hform
-    have hinput : x.inputOf outside ℓ i (x.event i) = y.inputOf outside ℓ i (y.event i) := by
-      rw [ha, ha']
-      rcases hcorr with ⟨c, m, rfl, rfl⟩ | ⟨rfl, hnot⟩
-      · by_cases hfl : Flows m.label ℓ
-        · have e1 : (φ m).payload = m.payload := hφflows m hfl
-          simp only [Execution.inputOf, AB.toMessage, hφlabel, hφqid, e1]
-          split
-          · split
-            · rfl
-            · rename_i hneg
-              rw [hφlabel] at hneg
-              exact absurd hfl hneg
-          · rename_i hpos
-            rw [hφlabel] at hpos
-            exact absurd hpos hfl
-        · simp only [Execution.inputOf, AB.toMessage, hφlabel]
-          split
-          · rename_i hpos
-            exact absurd hpos hfl
-          · split
-            · rename_i hpos2
-              exact absurd hpos2 hfl
-            · rfl
       · rcases hform with ⟨c0, m0, ch, rel, aa, rfl⟩ | ⟨c0, d0, rd, rfl⟩ | ⟨c0, cell, w, rfl⟩ |
           ⟨c0, m0, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨l, v, rfl⟩ | ⟨c0, pc, r0, v0, cap, rfl⟩
