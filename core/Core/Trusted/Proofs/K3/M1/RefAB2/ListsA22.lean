@@ -53,23 +53,168 @@ theorem k3m1_nv228_j10 {M : CodeModel} (hE : M.elaborate = elaborateText)
       emitted CEv.emit es1 ++ emitted CEv.emit
         (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0) :=
     List.flatMap_append ..
+  have hrun : emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ
+        wJ visS0 dS0 cellS0 wS0)) =
+      emitted CEv.emit es1 ++ emitted CEv.emit
+        (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0) :=
+    List.flatMap_append ..
+  have hem1 : emitted CEv.emit es1 =
+      [(.tick 0 dC false),
+          (.touch 0 cellC wC),
+          (.alloc 0 0 512 0 .data 0 dA (fun _ => some (0, 1)) false),
+          (.tick 0 dA (Instr.alloc 1 0 0 0 0 (fun _ => some (0, 1)) false).readsArrival),
+          (.touch 0 cellA wA),
+          (.tick 0 dC3 (Instr.const 3 1).readsArrival),
+          (.touch 0 cellC3 wC3),
+          (.spawn 0 1 0),
+          (.tick 0 dSp (Instr.spawn 3 0).readsArrival),
+          (.touch 0 cellSp wSp),
+          (.tick 0 dC4 (Instr.const 4 1).readsArrival),
+          (.touch 0 cellC4 wC4),
+          (.grant 0 1 ⟨0, 0, true⟩ none),
+          (.tick 0 dG (Instr.grant 1 4 none).readsArrival),
+          (.touch 0 cellG wG),
+          (.tick 0 dC2 (Instr.const 2 1).readsArrival),
+          (.touch 0 cellC2 wC2)] := by
+    rw [hes1]
+    rfl
+  have hem2 : emitted CEv.emit (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ wJ
+        visS0 dS0 cellS0 wS0) =
+      [(.tick 1 dP (Instr.pick 1 5).readsArrival),
+          (.touch 1 cellP wP),
+          (.access 1 ⟨0, 0, true⟩ ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩ none dS1),
+          (.tick 1 dS1 (Instr.store 1 6 2 .na 0 1 none).readsArrival),
+          (.touch 1 cellS1 wS1),
+          (.tick 0 dJ (Instr.jump 12).readsArrival),
+          (.touch 0 cellJ wJ),
+          (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩ none dS0),
+          (.tick 0 dS0 (Instr.store 1 6 2 .na 0 1 none).readsArrival),
+          (.touch 0 cellS0 wS0)] := rfl
   have hlen2 : (emitted CEv.emit (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ wJ
         visS0 dS0 cellS0 wS0)).length = 10 := rfl
-  have hmaster : ∀ j s, (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1
-        dJ cellJ wJ visS0 dS0 cellS0 wS0)))[j]? = some s →
-      (s.ctx = 1 → j ≤ 21) ∧ s ≠ .crash ∧ ∀ c c', s ≠ .preempt c c' := by
+  have hctx1 : ∀ j s, (emitted CEv.emit es1)[j]? = some s → s.ctx = 0 := by
     intro j s hj
-    rw [hrun, hes1] at hj
-    have hj27 : j < 27 := by
-      have hlen := (List.getElem?_eq_some_iff.mp hj).1
-      rw [hlen17, hlen2] at hlen
-      simp only [List.length_append] at hlen
+    rw [hem1] at hj
+    have hj17 : j < 17 := (List.getElem?_eq_some_iff.mp hj).1
+    rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp_all only [List.getElem?_cons_succ, List.getElem?_cons_zero,
+        Option.some.injEq, Step.ctx]
+  have hctx2 : ∀ j s, (emitted CEv.emit (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ
+        wJ visS0 dS0 cellS0 wS0))[j]? = some s → s.ctx = 1 → j ≤ 4 := by
+    intro j s hj hc
+    rw [hem2] at hj
+    have hj10 : j < 10 := (List.getElem?_eq_some_iff.mp hj).1
+    rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp_all only [List.getElem?_cons_succ, List.getElem?_cons_zero,
+        Option.some.injEq, Step.ctx, reduceCtorEq] <;> omega
+  have hctxfull : ∀ j s, (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1
+        dJ cellJ wJ visS0 dS0 cellS0 wS0)))[j]? = some s → s.ctx = 1 → j ≤ 21 := by
+    intro j s hj hc
+    rw [hrun] at hj
+    rcases lt_or_ge j 17 with hj17 | hj17
+    · have h0 := hctx1 j s (List.getElem?_append_left _ _ hj17 hj)
+      rw [h0] at hc
+      cases hc
+    · have h2 := hctx2 (j - 17) s (by
+        have h := List.getElem?_append_right (l₁ := emitted CEv.emit es1) (by
+          rw [hlen17]) hj
+        rwa [hlen17] at h) hc
       omega
-    rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 ∨ j = 8 ∨ j = 9 ∨ j = 10 ∨ j = 11 ∨ j = 12 ∨ j = 13 ∨ j = 14 ∨ j = 15 ∨ j = 16 ∨ j = 17 ∨ j = 18 ∨ j = 19 ∨ j = 20 ∨ j = 21 ∨ j = 22 ∨ j = 23 ∨ j = 24 ∨ j = 25 ∨ j = 26 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp_all only [r10Evs1, r10Evs2, emitted, CEv.emit, List.flatMap_cons,
-        List.flatMap_nil, List.getElem?_append, List.length_cons, List.length_nil,
-        List.getElem?_cons_succ, List.getElem?_cons_zero, Option.some.injEq,
-        Step.ctx, reduceCtorEq] <;>
-      first | omega | (intro hc; cases hc) | (intro c c' he; cases he) |
-        (refine ⟨fun _ => by omega, by simp, fun c c' he => by cases he⟩)
-  sorry
+  have hnoCrash : ∀ k, (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1
+        dJ cellJ wJ visS0 dS0 cellS0 wS0)))[k]? ≠ some .crash := by
+    intro k hk
+    rw [hrun, hem1, hem2] at hk
+    have hk27 : k < 27 := by
+      have hlen := (List.getElem?_eq_some_iff.mp hk).1
+      simpa only [List.length_append, List.length_cons, List.length_nil] using hlen
+    rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 ∨ k = 8 ∨ k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨ k = 15 ∨ k = 16 ∨ k = 17 ∨ k = 18 ∨ k = 19 ∨ k = 20 ∨ k = 21 ∨ k = 22 ∨ k = 23 ∨ k = 24 ∨ k = 25 ∨ k = 26 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp_all only [List.length_append, List.length_cons, List.length_nil,
+        List.getElem?_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+        Option.some.injEq, reduceCtorEq]
+  have hnoPreempt : ∀ k c c', (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1
+        cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0)))[k]? ≠ some (.preempt c c') := by
+    intro k c c' hk
+    rw [hrun, hem1, hem2] at hk
+    have hk27 : k < 27 := by
+      have hlen := (List.getElem?_eq_some_iff.mp hk).1
+      simpa only [List.length_append, List.length_cons, List.length_nil] using hlen
+    rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 ∨ k = 7 ∨ k = 8 ∨ k = 9 ∨ k = 10 ∨ k = 11 ∨ k = 12 ∨ k = 13 ∨ k = 14 ∨ k = 15 ∨ k = 16 ∨ k = 17 ∨ k = 18 ∨ k = 19 ∨ k = 20 ∨ k = 21 ∨ k = 22 ∨ k = 23 ∨ k = 24 ∨ k = 25 ∨ k = 26 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp_all only [List.length_append, List.length_cons, List.length_nil,
+        List.getElem?_append, List.getElem?_cons_succ, List.getElem?_cons_zero,
+        Option.some.injEq, reduceCtorEq]
+  have h19 : (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ
+        wJ visS0 dS0 cellS0 wS0)))[19]? =
+      some (.access 1 ⟨0, 0, true⟩ ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩ none dS1) := by
+    rw [hrun, hem1, hem2]
+    rfl
+  have h20 : (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ
+        wJ visS0 dS0 cellS0 wS0)))[20]? =
+      some (.tick 1 dS1 (Instr.store 1 6 2 .na 0 1 none).readsArrival) := by
+    rw [hrun, hem1, hem2]
+    rfl
+  have h21 : (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ
+        wJ visS0 dS0 cellS0 wS0)))[21]? = some (.touch 1 cellS1 wS1) := by
+    rw [hrun, hem1, hem2]
+    rfl
+  have h24 : (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1 dJ cellJ
+        wJ visS0 dS0 cellS0 wS0)))[24]? =
+      some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩ none dS0) := by
+    rw [hrun, hem1, hem2]
+    rfl
+  have hnohb : ∀ i j, StepHb (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1
+        cellS1 wS1 dJ cellJ wJ visS0 dS0 cellS0 wS0))) i j →
+      19 ≤ i → i ≤ 21 → j ≤ 21 := by
+    intro i j hij
+    induction hij with
+    | po hlt hia hib hctx _ _ =>
+      intro hi19 hi21
+      rcases (show i = 19 ∨ i = 20 ∨ i = 21 by omega) with rfl | rfl | rfl
+      · rw [h19] at hia
+        cases hia
+        exact hctxfull _ _ hib hctx.symm
+      · rw [h20] at hia
+        cases hia
+        exact hctxfull _ _ hib hctx.symm
+      · rw [h21] at hia
+        cases hia
+        exact hctxfull _ _ hib hctx.symm
+    | sync hs =>
+      intro hi19 hi21
+      obtain ⟨hlt, hs⟩ := hs
+      rcases hs with
+        ⟨c, c', l, r, hi, hj, -⟩ | ⟨c, c', d, s, hi, hj, -⟩ | ⟨c, c', hi, hj, -⟩ |
+        ⟨⟨s, hi⟩, hj⟩ | ⟨hi, s, hj⟩ | ⟨c, q, m, hi, hj, -⟩ |
+        ⟨c, cap, d, b, s, a, asz, hi, -, -, -, -, -, -⟩ | ⟨c, c', l, hi, hj⟩ |
+        ⟨c1, v1, e1, a1, d1, c2, v2, e2, a2, d2, hi, hj, -, hrel, -, -, -, -, -⟩ |
+        ⟨c, c', s, hj, hi, -, -⟩ | ⟨c, c', c'', hi, hj, -⟩ <;>
+        first
+          | (rcases (show i = 19 ∨ i = 20 ∨ i = 21 by omega) with rfl | rfl | rfl <;>
+              first
+                | (rw [h19] at hi; cases hi)
+                | (rw [h20] at hi; cases hi)
+                | (rw [h21] at hi; cases hi))
+          | exact absurd hj (hnoCrash j)
+          | exact absurd hj (hnoPreempt j _ _)
+          | (rcases (show i = 19 ∨ i = 20 ∨ i = 21 by omega) with rfl | rfl | rfl <;>
+              first
+                | (rw [h19] at hi; cases hi; cases hrel)
+                | (rw [h20] at hi; cases hi)
+                | (rw [h21] at hi; cases hi))
+    | trans hij1 hij2 ih1 ih2 =>
+      intro hi19 hi21
+      exact ih2 (le_trans hi19 (Nat.le_of_lt (stepHb_lt hij1))) (ih1 hi19 hi21)
+  have hno19 : ¬ StepHb (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1
+        dJ cellJ wJ visS0 dS0 cellS0 wS0))) 19 24 := by
+    intro hhb
+    have hle := hnohb 19 24 hhb le_rfl (by omega)
+    omega
+  have hno24 : ¬ StepHb (emitted CEv.emit (es1 ++ (r10Evs2 dP cellP wP visS1 dS1 cellS1 wS1
+        dJ cellJ wJ visS0 dS0 cellS0 wS0))) 24 19 := by
+    intro hhb
+    have hlt := stepHb_lt hhb
+    omega
+  exact h10.1 19 24 ⟨1, ⟨0, 0, true⟩, ⟨1, .write, 0, .na, 0, none, 1, 0, 0⟩, none, dS1,
+    0, ⟨0, 0, true⟩, ⟨0, .write, 0, .na, 1, none, 1, 0, 0⟩, none, dS0,
+    h19, h24, ⟨rfl, show (1 : Nat) ≠ 0 by omega, Or.inl rfl⟩, Or.inl rfl, hno19, hno24⟩
+
+end Gabbro.Core.Goal.M1.RefAB2
