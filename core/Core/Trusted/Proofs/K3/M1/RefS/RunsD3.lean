@@ -65,7 +65,7 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [List.foldl_cons, List.foldl_nil]
   have hrows : M.rowsOfS (rText [.faults 1 none]) = [7, 7] := by
     rw [rText_rowsOfS hE hprint hdev hos, hrowsText]
-    simp only [CodeModel.decl, hfaults, show ¬ ((some (1, none) : Option (Nat × Option Nat)) = none) by decide, ↓reduceIte, List.nil_append, List.cons_append]
+    simp only [CodeModel.decl, hfaults, show ¬ ((some (1, none) : Option (Nat × Option Nat)) = none) by intro h; cases h, ↓reduceIte, List.nil_append, List.cons_append]
   obtain ⟨hw, hhw, -, hfaultT, -, -, -, -, -, -, -, -, -, -⟩ :=
     exists_hwOkS_rText (crashes := false) (faults := true) hrows
       (fun i hi => by
@@ -281,9 +281,9 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [S.Thread.addr, show t5.reg .rbx = 4096 from rfl, Nat.add_zero, hword4096]
   have hvalrsi : t5.reg .rsi = 1 := by
     simp only [ht5def, ht4def, ht3def, ht2def, S.Thread.next, set_reg, ↓reduceIte, hread1,
-      show ¬ ((GReg.rsi : S.GReg) = GReg.rax) by decide,
-      show ¬ ((GReg.rsi : S.GReg) = GReg.rcx) by decide,
-      show ¬ ((GReg.rsi : S.GReg) = GReg.rbx) by decide,
+      show ¬ ((GReg.rsi : S.GReg) = GReg.rax) by intro h; cases h,
+      show ¬ ((GReg.rsi : S.GReg) = GReg.rcx) by intro h; cases h,
+      show ¬ ((GReg.rsi : S.GReg) = GReg.rbx) by intro h; cases h,
       show S.word 1 = 1 from Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)]
   have haccess5 : S.STrace.access [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
       (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)]
