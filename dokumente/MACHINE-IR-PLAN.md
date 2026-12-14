@@ -1,21 +1,21 @@
 # GIR: the IR and the verification route of the full Gabbro compiler
 
-**Status (2026-11-10): approved design, nothing implemented.** GIR is the IR of the later compiler written in
-Gabbro. It does not change Stage 0: `S0IR` stays the small interpreted IR of Stage 0 and its runner
-([PLAN-SELF-HOSTING.md](PLAN-SELF-HOSTING.md) §2.1). The order of work is §12.
+**Approved design.** GIR is the IR of the later compiler written in Gabbro, built by the seed chain on
+the model in `core/` ([PLAN-SELF-HOSTING.md](PLAN-SELF-HOSTING.md) §2). The order of work is §12.
 
-## 1. What was fixed (2026-11-10)
+## 1. Fixed design decisions
 
 1. **No refinement and no translation validation.** Nothing is checked per compilation and refused. Every pass,
    register allocation and scheduling included, has a logic proof.
-2. **Every optimisation is proved with GabbroV**, as user logic of the compiler.
-3. **GabbroV is independent of M and N.** Its own correctness comes from a Lean proof.
+2. **Every optimisation is proved in Lean over the generic model**, as program logic of the compiler.
+3. **A pass proof is independent of M and N.** Its correctness comes from a Lean proof over the generic
+   model, not from a measurement run.
 4. **M proves that the compiler emits correct machine code.**
 5. **Extreme optimisations on every CPU architecture**, special instructions included.
 6. **A GIR operation is not a real instruction.** GIR is one powerful, architecture-neutral IR that expresses
    nearly every real instruction by several of its own operations. Real instructions are assigned to *cells* of
    GIR, and M is formed over the cells.
-7. **An SSA IR is allowed** (AGENTS.md §11 says so since this date).
+7. **An SSA IR is allowed.**
 8. **Length-parametric vectors** (SVE, RVV) are in the types from the start; their cells and passes follow the
    fixed-width ones.
 9. **Privileged and boot cells** use the same mechanism and are part of the first x86-64 table the kernel gate
@@ -27,7 +27,7 @@ Gabbro. It does not change Stage 0: `S0IR` stays the small interpreted IR of Sta
 | Stage | What happens | Who carries its correctness |
 |---|---|---|
 | source → **GIR** | lowering into neutral SSA micro-operations | `lower_ok`, generic over programs (Lean) |
-| GIR → GIR | every optimisation | one GabbroV proof per pass: `Beh(pass P) = Beh(P)` |
+| GIR → GIR | every optimisation | one generic pass proof per pass in Lean: `Beh(pass P) = Beh(P)` |
 | GIR → **tiled GIR** | the program is cut into cells; values get abstract locations; cells get an order | `tile_ok`, `assign_ok`, `schedule_ok`, generic in the target table |
 | tiled GIR → bytes | each cell is replaced by the bytes the target table assigns | the emitter's shape contract, M, and the assumption `Hardware T` |
 
@@ -38,14 +38,14 @@ architecture is a table of data (§7) plus a run of M on its CPUs (§9).
 
 | Question | Answered by | Never by |
 |---|---|---|
-| Is this transformation of the program right? | a logic proof with GabbroV | tests, M, a per-compilation check |
+| Is this transformation of the program right? | a logic proof in Lean over the generic model | tests, M, a per-compilation check |
 | Are these bytes the cell they stand for? | M on the CPU, under `Hardware T` | a CPU model, a proof about instructions |
-| Is GabbroV itself right? | a Lean proof | M or N |
+| Is the pass proof itself right? | a Lean proof over the generic model, checked by the Lean kernel | M or N |
 
 ## 3. No undefined behaviour, facts instead
 
 C compilers get their optimisation power from undefined behaviour (`undef`, `poison`, signed overflow, aliasing
-rules). Gabbro does not need it: the source checker and GabbroV *prove* what a C compiler *assumes*.
+rules). Gabbro does not need it: the source checker and the pass proofs *prove* what a C compiler *assumes*.
 
 - **Every operation is total or has an `else` successor.** Division by zero and an out-of-bounds access are
   excluded by a decided fact or continue at the operation's `else` block, as in the source (PERFECT-MODEL §1); a
@@ -59,7 +59,7 @@ rules). Gabbro does not need it: the source checker and GabbroV *prove* what a C
   | non-aliasing of two accesses | a pair of accesses | region disjointness, ownership |
   | trip-count bound, measure | a loop | `decreases`, loop bounds |
   | purity, effect set | a call | `effects` clauses |
-  | invariant | a region or table | proved invariants, user logic from GabbroV |
+  | invariant | a region or table | proved invariants, program logic proved in Lean over the generic model |
 
 - **`FaktenGueltig P`** (a Lean `Prop`): every fact of `P` holds in every run of `P`. A program with a false fact
   is not ill-behaved, it is not well-formed; no pass may produce one.
@@ -257,9 +257,9 @@ proof is added.
 |---|---|---|
 | `gir_sem` | the small-step semantics of GIR over GX, with `Beh` | definition, with witnesses |
 | `lower_ok` | `Beh(lower S) = Beh(S)` for every accepted source program `S` | Lean, generic |
-| pass theorems | `Beh(pass P) = Beh(P)`, `FaktenGueltig` preserved, cost bound kept | stated in Lean, proved with GabbroV on the Gabbro code |
+| pass theorems | `Beh(pass P) = Beh(P)`, `FaktenGueltig` preserved, cost bound kept | stated in Lean over the generic model, proved on the Gabbro code of the pass |
 | `tile_ok` | every tiling of `P` denotes `P` | Lean, generic |
-| `assign_ok`, `schedule_ok` | location assignment and scheduling preserve `Beh` for every `T` with `TargetOk T`, respecting every row's constraints | GabbroV, generic in `T`, no per-compilation check |
+| `assign_ok`, `schedule_ok` | location assignment and scheduling preserve `Beh` for every `T` with `TargetOk T`, respecting every row's constraints | Lean over the generic model, generic in `T`, no per-compilation check |
 | `encode_inj` | a well-formed field layout encodes injectively | Lean, generic |
 | `emit_ok` | under `Hardware T`, the bytes of a tiled program behave as the program | Lean, generic in `T` |
 | `m_vollstaendig` | M is complete for the emitter of `T` | Lean, generic in `T` |
@@ -274,7 +274,7 @@ Every theorem with a ∀-over-syntax premise gets its `_satisfiable` lemma (AGEN
 - **Expected results** come from the GIR semantics in Lean, never from another compiler or CPU.
 - **Complete** (`m_vollstaendig`): every row the emitter can use occurs in M in every operand class. The emitter
   only concatenates rows, so this covers every byte sequence a user binary can contain.
-- **The emitter's shape contract** (a logic proof with GabbroV): the bytes of a tiled program are the
+- **The emitter's shape contract** (a logic proof in Lean over the generic model): the bytes of a tiled program are the
   concatenation of its rows' encodings, with branch targets as operand fields. It is the only place where a
   cell-wise shape is required, and the emitter has it by nature.
 - **What M proves:** (a) the Gabbro emitter's bytes equal the Lean reference's on M, hence on every program;
@@ -286,15 +286,13 @@ Every theorem with a ∀-over-syntax premise gets its `_satisfiable` lemma (AGEN
   needs tests and no new proof.
 - **N has no role here.** Refusals belong to the checker.
 
-## 10. GabbroV in this route
+## 10. Pass proofs in this route
 
-- GabbroV derives, from the compiler's Gabbro source, the proof duties of every pass; the duties are Lean
-  statements, so they use `gir_sem` directly as the specification.
-- **Bootstrap.** The first GabbroV written in Gabbro is proved once in Lean (the initial Lean proof); afterwards
-  GabbroV derives its own duties. Stage 0 compiles it.
-- **Missing today:** the duty derivation in Lean. The printer was part of the Rust tool deleted on 2026-11-10; the
-  five duty files the bridge imports are tracked inputs. A derivation computed in Lean from the source is the first
-  work item of the GabbroV side.
+- The proof duties of every pass are Lean statements over the generic model; they use `gir_sem`
+  directly as the specification, and the compiler's Gabbro source is proved against them.
+- **Bootstrap.** The compiler written in Gabbro is built by the seed chain on the model in `core/`
+  ([PLAN-SELF-HOSTING.md](PLAN-SELF-HOSTING.md) §2); its pass proofs are Lean statements over
+  `gir_sem`, checked independently of the seed chain and of M and N.
 
 ## 11. What is hard
 
@@ -310,13 +308,15 @@ Every theorem with a ∀-over-syntax premise gets its `_satisfiable` lemma (AGEN
 
 ## 12. Order of work
 
-1. **Stage 0 complete** for the forms the sources of GabbroV and of the compiler use (the current work).
-2. **Duty derivation in Lean**, then **GabbroV written in Gabbro** with its initial Lean proof.
+1. **The seed chain on the finished model** in `core/` (Z0/V0 → Z1 → end compiler), which builds the
+   compiler written in Gabbro.
+2. **Proof duties in Lean** over the generic model for the passes of the compiler written in Gabbro,
+   with an initial Lean proof covering the derivation from the compiler's source.
 3. **`gir_sem`** with witnesses; the base cells; `tile_ok`; `encode_inj`.
-4. **`lower_ok`** for the fragment Stage 0 covers, then form by form.
+4. **`lower_ok`** for the accepted source fragment, then form by form.
 5. **One small target table** and its `TargetOk`; the emitter with its shape contract; M for the base cells;
    `emit_ok` and `m_vollstaendig`; the first measured run on a CPU.
-6. **One medium pass proved with GabbroV** (GVN with per-region memory) to measure what a pass proof costs. The
+6. **One medium pass proved in Lean over the generic model** (GVN with per-region memory) to measure what a pass proof costs. The
    plan for the remaining passes is written after this measurement, not before.
 7. **Location assignment and scheduling**, generic in the table.
 8. **Idiom cells and optimisation passes**, each chosen by a measurement against C.
@@ -324,4 +324,5 @@ Every theorem with a ∀-over-syntax premise gets its `_satisfiable` lemma (AGEN
    privileged and boot cells belong to the first x86-64 table required by the kernel gate, with M on a bare-metal
    harness ([PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) §3, K2), rather than waiting for further tables.
 
-Steps 3 to 5 have no proof by GabbroV and can start in Lean as soon as step 1 allows; steps 6 to 8 need step 2.
+Steps 3 to 5 are proved in Lean over the generic model and need no pass-proof derivation; steps 6
+to 8 need step 2.
