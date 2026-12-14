@@ -100,10 +100,10 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
                     simp only [BRel, hph1, hph2] at hrel
                     rcases hrel with h | ⟨h, -⟩ | ⟨h, -⟩ <;> cases h
               | @emit t2 t2' ins2 i2 e2 evs2 dm2 w2 hown2 hins2 hem2 hdm2 htail2 =>
-                have hev'' := hev'
-                simp only [List.cons.injEq] at hev'
-                obtain ⟨-, rfl⟩ := hev'
-                rw [hev'']
+                  have hev'' := hev'
+                  simp only [List.cons.injEq] at hev'
+                  obtain ⟨-, rfl⟩ := hev'
+                  rw [hev'']
                   obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
                     p0_code_instr_cases t2.pc ins2 hins2
                   · subst rins2
