@@ -313,6 +313,7 @@ theorem p0_not_reachReads {pc : Nat} (h : InstrReachReads (M0.code p0) pc) : Fal
   | here hi hr =>
       obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := p0_code_instr_cases _ _ hi <;> exact Bool.false_ne_true hr
   | step _ _ _ ih => exact ih
+  | stepT _ ih => exact ih
 
 /-- Noise at program counter `1` of an invariant state is a middle step of context `0`. -/
 theorem impl_mid_noise_pc1 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
