@@ -88,35 +88,40 @@ theorem f1_instr_cases_of_formula {code : Code} {K Ls : Nat}
 theorem pDet_entry : ∀ c, (elaborateText p_det).entry c = 1 := by
   intro c
   have h := entry_printTextOf_default pDet_declPrintable pDet_textOk pDet_ne c (by rfl)
-  simpa only [pDetD, List.length_cons, List.length_nil] using h
+  show (elaborateText (printTextOf pDetD pDetS)).entry c = 1
+  exact h
 
 /-- The head of `p_fault` supplies no entry declaration, so every context enters at `1`. -/
 theorem pFault_entry : ∀ c, (elaborateText p_fault).entry c = 1 := by
   intro c
   have h := entry_printTextOf_default pFault_declPrintable pFault_textOk pFault_ne c
     (by rfl)
-  simpa only [pFaultD, List.length_cons, List.length_nil] using h
+  show (elaborateText (printTextOf pFaultD pFaultS)).entry c = 1
+  exact h
 
 /-- The head of `p_share` supplies no entry declaration, so every context enters at `1`. -/
 theorem pShare_entry : ∀ c, (elaborateText p_share).entry c = 1 := by
   intro c
   have h := entry_printTextOf_default pShare_declPrintable pShare_textOk pShare_ne c
     (by rfl)
-  simpa only [pShareD, List.length_cons, List.length_nil] using h
+  show (elaborateText (printTextOf pShareD pShareS)).entry c = 1
+  exact h
 
 /-- The head of `p_secret` supplies no entry declaration, so every context enters at `1`. -/
 theorem pSecret_entry : ∀ c, (elaborateText p_secret).entry c = 1 := by
   intro c
   have h := entry_printTextOf_default pSecret_declPrintable pSecret_textOk pSecret_ne c
     (by rfl)
-  simpa only [pSecretD, List.length_cons, List.length_nil] using h
+  show (elaborateText (printTextOf pSecretD pSecretS)).entry c = 1
+  exact h
 
 /-- The head of `p_blind` supplies no entry declaration, so every context enters at `2`. -/
 theorem pBlind_entry : ∀ c, (elaborateText p_blind).entry c = 2 := by
   intro c
   have h := entry_printTextOf_default pBlind_declPrintable pBlind_textOk pBlind_ne c
     (by rfl)
-  simpa only [pBlindD, List.length_cons, List.length_cons, List.length_nil] using h
+  show (elaborateText (printTextOf pBlindD pBlindS)).entry c = 2
+  exact h
 
 /-- The instructions of `p_det`. -/
 theorem pDet_instr : ∀ pc, (elaborateText p_det).instr pc =
@@ -157,57 +162,59 @@ theorem f1_code_eq_elaborate {M : CodeModel} (hE : ∀ q, M.elaborate q = elabor
 
 /-- No F1 program declares devices. -/
 theorem pDet_devices : devicesOfText p_det = [] := by
-  simp only [p_det, devicesOfText_printTextOf pDet_declPrintable pDet_textOk pDet_ne, pDetD]
+  simp only [p_det, devicesOfText_printTextOf pDet_declPrintable pDet_textOk pDet_ne]
+  simp only [pDetD]
   rfl
 
 theorem pFault_devices : devicesOfText p_fault = [] := by
-  simp only [p_fault, devicesOfText_printTextOf pFault_declPrintable pFault_textOk pFault_ne,
-    pFaultD]
+  simp only [p_fault, devicesOfText_printTextOf pFault_declPrintable pFault_textOk pFault_ne]
+  simp only [pFaultD]
   rfl
 
 theorem pShare_devices : devicesOfText p_share = [] := by
-  simp only [p_share, devicesOfText_printTextOf pShare_declPrintable pShare_textOk pShare_ne,
-    pShareD]
+  simp only [p_share, devicesOfText_printTextOf pShare_declPrintable pShare_textOk pShare_ne]
+  simp only [pShareD]
   rfl
 
 theorem pSecret_devices : devicesOfText p_secret = [] := by
-  simp only [p_secret, devicesOfText_printTextOf pSecret_declPrintable pSecret_textOk pSecret_ne,
-    pSecretD]
+  simp only [p_secret, devicesOfText_printTextOf pSecret_declPrintable pSecret_textOk pSecret_ne]
+  simp only [pSecretD]
   rfl
 
 theorem pBlind_devices : devicesOfText p_blind = [] := by
-  simp only [p_blind, devicesOfText_printTextOf pBlind_declPrintable pBlind_textOk pBlind_ne,
-    pBlindD]
+  simp only [p_blind, devicesOfText_printTextOf pBlind_declPrintable pBlind_textOk pBlind_ne]
+  simp only [pBlindD]
   rfl
 
 /-- Every context of each F1 program starts in domain `0`. -/
 theorem pDet_domains : ∀ c, domainsOfText p_det c = 0 := by
   intro c
-  simp only [p_det, domainsOfText_printTextOf pDet_declPrintable pDet_textOk pDet_ne, pDetD]
+  simp only [p_det, domainsOfText_printTextOf pDet_declPrintable pDet_textOk pDet_ne]
+  simp only [pDetD]
   rfl
 
 theorem pFault_domains : ∀ c, domainsOfText p_fault c = 0 := by
   intro c
-  simp only [p_fault, domainsOfText_printTextOf pFault_declPrintable pFault_textOk pFault_ne,
-    pFaultD]
+  simp only [p_fault, domainsOfText_printTextOf pFault_declPrintable pFault_textOk pFault_ne]
+  simp only [pFaultD]
   rfl
 
 theorem pShare_domains : ∀ c, domainsOfText p_share c = 0 := by
   intro c
-  simp only [p_share, domainsOfText_printTextOf pShare_declPrintable pShare_textOk pShare_ne,
-    pShareD]
+  simp only [p_share, domainsOfText_printTextOf pShare_declPrintable pShare_textOk pShare_ne]
+  simp only [pShareD]
   rfl
 
 theorem pSecret_domains : ∀ c, domainsOfText p_secret c = 0 := by
   intro c
-  simp only [p_secret, domainsOfText_printTextOf pSecret_declPrintable pSecret_textOk pSecret_ne,
-    pSecretD]
+  simp only [p_secret, domainsOfText_printTextOf pSecret_declPrintable pSecret_textOk pSecret_ne]
+  simp only [pSecretD]
   rfl
 
 theorem pBlind_domains : ∀ c, domainsOfText p_blind c = 0 := by
   intro c
-  simp only [p_blind, domainsOfText_printTextOf pBlind_declPrintable pBlind_textOk pBlind_ne,
-    pBlindD]
+  simp only [p_blind, domainsOfText_printTextOf pBlind_declPrintable pBlind_textOk pBlind_ne]
+  simp only [pBlindD]
   rfl
 
 /-- The selected rows of an F1 program: the text rows (none for the five programs), the
@@ -246,7 +253,8 @@ theorem f1_blind_false_of_os_zero {p : String} (hos : osOfText p = 0) :
 theorem pDet_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
     M.rowsOf p_det = [7, 3] := by
   have hf : (Decl.ofText p_det).faults = none := by
-    simp only [p_det, decl_faults_printTextOf pDet_declPrintable pDet_textOk pDet_ne, pDetD]
+    simp only [p_det, decl_faults_printTextOf pDet_declPrintable pDet_textOk pDet_ne]
+    simp only [pDetD]
     rfl
   rw [f1_rowsOf hE pDet_devices
     (fun pc i hi => f1_instr_cases_of_formula (code := M.code p_det) (K := 1) (Ls := 0)
@@ -260,8 +268,8 @@ theorem pDet_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q
 theorem pShare_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
     M.rowsOf p_share = [7, 3] := by
   have hf : (Decl.ofText p_share).faults = none := by
-    simp only [p_share, decl_faults_printTextOf pShare_declPrintable pShare_textOk pShare_ne,
-      pShareD]
+    simp only [p_share, decl_faults_printTextOf pShare_declPrintable pShare_textOk pShare_ne]
+    simp only [pShareD]
     rfl
   rw [f1_rowsOf hE pShare_devices
     (fun pc i hi => f1_instr_cases_of_formula (code := M.code p_share) (K := 1) (Ls := 0)
@@ -275,8 +283,8 @@ theorem pShare_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText
 theorem pSecret_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
     M.rowsOf p_secret = [7, 3] := by
   have hf : (Decl.ofText p_secret).faults = none := by
-    simp only [p_secret, decl_faults_printTextOf pSecret_declPrintable pSecret_textOk pSecret_ne,
-      pSecretD]
+    simp only [p_secret, decl_faults_printTextOf pSecret_declPrintable pSecret_textOk pSecret_ne]
+    simp only [pSecretD]
     rfl
   rw [f1_rowsOf hE pSecret_devices
     (fun pc i hi => f1_instr_cases_of_formula (code := M.code p_secret) (K := 1) (Ls := 0)
@@ -299,13 +307,12 @@ theorem pFault_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText
   have hfM : ¬ (M.decl p_fault).faults = none := hf
   simp only [f1_blind_false_of_os_zero pFault_text.2.2.1, Bool.false_eq_true, ite_false,
     if_neg hfM, List.nil_append, List.append_nil]
-  rfl
 
 theorem pBlind_rowsOf {M : CodeModel} (hE : ∀ q, M.elaborate q = elaborateText q) :
     M.rowsOf p_blind = [5, 15, 7, 3] := by
   have hf : (Decl.ofText p_blind).faults = none := by
-    simp only [p_blind, decl_faults_printTextOf pBlind_declPrintable pBlind_textOk pBlind_ne,
-      pBlindD]
+    simp only [p_blind, decl_faults_printTextOf pBlind_declPrintable pBlind_textOk pBlind_ne]
+    simp only [pBlindD]
     rfl
   have hblind : ((S.osCatalogue (osOfText p_blind)).map fun c => c.io.blind).getD false = true := by
     rw [pBlind_text.2.2.1]
