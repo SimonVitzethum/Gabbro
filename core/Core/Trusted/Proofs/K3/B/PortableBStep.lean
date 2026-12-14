@@ -228,27 +228,10 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           List.append_assoc lst [sendEvN] tail'
         rw [heq, List.length_append, List.length_singleton] at hth'
         rw [heq] at hpendEnd
-        rw [heq] at hsurv\'
-        refine ⟨sendEvN :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd, ?_, ?_⟩
-        · have hforms : ∀ e ∈ lst ++ sendEvN :: tail', YEvForm e := by
-            intro e he
-            rcases List.mem_append.mp he with he | he
-            · exact hlst e he
-            · cases he with
-              | head => exact Or.inl rfl
-              | tail _ he => exact hforms' e he
-          have hdom : (Execution.ofList (lst ++ sendEvN :: tail') (M0.initDom p0) none).DomainAt
-              0 lst.length 0 :=
-            domainAt_ofForms hforms _
-          have hemits := emits_send_binv (y :=
-            Execution.ofList (lst ++ sendEvN :: tail') (M0.initDom p0) none) (h' := h') hu
-            (cellFold (h'.timingCell 0) lst) lst.length
-          exact Thread.emit 0 (cellFold (h'.timingCell 0) lst) hownTu hinstrTu hemits hdom hth'
-        · intro e he
-          cases he with
-          | head => exact Or.inl rfl
-          | tail _ he => exact hforms' e he
-        · have hevEq : threadSurvEv 0 e = some sendEvN := by
+        rw [heq] at hsurv'
+        have hsurv : threadSurvEvs (lst ++ sendEvN :: tail') 0 =
+            threadSurvEvs lst 0 ++ ((i, e) :: evs).filterMap (fun p => threadSurvEv 0 p.2) := by
+          have hevEq : threadSurvEv 0 e = some sendEvN := by
             cases hem with
             | send q0 p0 lb ch rel auth ai hA =>
               have hai : ai = none := hA
@@ -267,13 +250,35 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
             rw [threadSurvEvs_append, hsingle]
           rw [hsurv', happend, List.filterMap_cons, hevEq]
           simp only [Option.toList_some, List.append_assoc]
-        · intro e he hcrash
+        have hcrashCorr : ∀ e' ∈ sendEvN :: tail', e' = .crash →
+            ∃ p ∈ (i, e) :: evs, p.2 = .crash := by
+          intro e' he hcrash
           cases he with
           | head =>
             simp only [sendEvN, reduceCtorEq] at hcrash
           | tail _ he =>
-            obtain ⟨p, hp, hp2⟩ := hcrash' e he hcrash
+            obtain ⟨p, hp, hp2⟩ := hcrash' e' he hcrash
             exact ⟨p, List.mem_cons_of_mem _ hp, hp2⟩
+        refine ⟨sendEvN :: tail', tu'', tEnd, ?_, ?_, hu'', htEnd, hpcEnd, hpendEnd, hsurv,
+          hcrashCorr⟩
+        · have hforms : ∀ e ∈ lst ++ sendEvN :: tail', YEvForm e := by
+            intro e he
+            rcases List.mem_append.mp he with he | he
+            · exact hlst e he
+            · cases he with
+              | head => exact Or.inl rfl
+              | tail _ he => exact hforms' e he
+          have hdom : (Execution.ofList (lst ++ sendEvN :: tail') (M0.initDom p0) none).DomainAt
+              0 lst.length 0 :=
+            domainAt_ofForms hforms _
+          have hemits := emits_send_binv (y :=
+            Execution.ofList (lst ++ sendEvN :: tail') (M0.initDom p0) none) (h' := h') hu
+            (cellFold (h'.timingCell 0) lst) lst.length
+          exact Thread.emit 0 (cellFold (h'.timingCell 0) lst) hownTu hinstrTu hemits hdom hth'
+        · intro e he
+          cases he with
+          | head => exact Or.inl rfl
+          | tail _ he => exact hforms' e he
       · rw [rins] at hem
         cases hem
     · rw [h0] at hown
