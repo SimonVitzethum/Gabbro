@@ -142,7 +142,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
             · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
             · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
-            · exact hregE.trans (congrArg (fun x => x.elim 0 Msg.payload) hmsgEq)
+            · exact hregE
             · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
             · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
             · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
@@ -153,14 +153,26 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
               (by rw [hpc]; omega)
           cases hmsg1 : (u.ctl 0).msg 1 with
           | none =>
-            simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsg1,
-              ↓reduceIte, Bool.false_eq_true]
+            simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsgEq, hmsg1,
+              ↓reduceIte, Bool.false_eq_true,
+              show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
+              show ¬((5 : Nat) = 4) by omega,
+              show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega]
+            exact le_rfl
           | some m =>
             by_cases hp0 : m.payload = 0
-            · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsg1, hp0,
-                ↓reduceIte, Bool.false_eq_true]
-            · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsg1, hp0,
-                ↓reduceIte, Bool.false_eq_true]
+            · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsgEq, hmsg1, hp0,
+                ↓reduceIte, Bool.false_eq_true,
+                show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
+                show ¬((5 : Nat) = 4) by omega,
+                show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega]
+              exact le_rfl
+            · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsgEq, hmsg1, hp0,
+                ↓reduceIte, Bool.false_eq_true,
+                show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
+                show ¬((5 : Nat) = 4) by omega,
+                show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega]
+              exact le_rfl
         · -- branch
           have hendSucc :=
             ends_act_ended hu hCStep
@@ -281,6 +293,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             have hmsgEq := congrArg (fun f => (f 0).msg 1) hclause.1
             have hregEq := congrArg (fun f => (f 0).reg 2) hclause.1
             simp only [endsB, hclause.2.1, hpcEq, hmsgEq, hregEq, hclause.2.2.2 hq]
+            exact le_rfl
         | crash =>
           exact absurd (rfl : Choice.byHardware (some (.env .crash), v) = true) hby
         | writeBack l =>
@@ -291,6 +304,7 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
             have hmsgEq := congrArg (fun f => (f 0).msg 1) hclause.1
             have hregEq := congrArg (fun f => (f 0).reg 2) hclause.1
             simp only [endsB, hclause.2.1, hpcEq, hmsgEq, hregEq, hclause.2.2]
+            exact le_rfl
         | fault l v =>
           cases hCStep with
           | env hfin hout =>
@@ -336,12 +350,14 @@ theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpu
           have hmsgEq := congrArg (fun f => (f 0).msg 1) hclause.1
           have hregEq := congrArg (fun f => (f 0).reg 2) hclause.1
           simp only [endsB, hclause.2.1, hpcEq2, hmsgEq, hregEq, hclause.2.2]
+          exact le_rfl
       | noise cell w =>
         have hclause := hclass.2.2.2.2.2 cell w rfl
         have hpcEq := congrArg (fun f => (f 0).pc) hclause.1
         have hmsgEq := congrArg (fun f => (f 0).msg 1) hclause.1
         have hregEq := congrArg (fun f => (f 0).reg 2) hclause.1
         simp only [endsB, hclause.2.1, hpcEq, hmsgEq, hregEq, hclause.2.2]
+        exact le_rfl
       | glitch c pc r' v cap =>
         cases hCStep with
         | glitch hfin hcpu hout hstarted hended =>
