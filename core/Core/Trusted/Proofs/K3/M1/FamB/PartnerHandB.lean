@@ -182,7 +182,7 @@ theorem wellFormed_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Exe
     have hctx := hwf.poSameCtx i j e10 e20 hpo hi10 hi20
     rw [recvOnly_ctx hφ i e10, recvOnly_ctx hφ j e20]
     exact hctx
-  · intro i j hij hi1 hi2 hctx hof1 hof2
+  · intro i j e1 e2 hij hi1 hi2 hctx hof1 hof2
     obtain ⟨e10, hi10, he1⟩ := recvMap_event_preimage hi1
     obtain ⟨e20, hi20, he2⟩ := recvMap_event_preimage hi2
     have hctx0 : e10.ctx = e20.ctx := by
@@ -201,9 +201,9 @@ theorem wellFormed_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {x : Exe
     have h1 := (hwf.poProgram i j e10 e20 hpo hi10 hi20).1
     have h2 := (hwf.poProgram i j e10 e20 hpo hi10 hi20).2
     refine ⟨?_, ?_⟩
-    · rw [← he1, recvOnly_ofHw hφ i e10]
+    · rw [he1, recvOnly_ofHw hφ i e10]
       exact h1
-    · rw [← he2, recvOnly_ofHw hφ j e20]
+    · rw [he2, recvOnly_ofHw hφ j e20]
       exact h2
   · intro i j hho
     rcases hwf.handoffShape i j hho with ⟨c, c', l, rank, hi1, hj1⟩ | ⟨c, c', pp, hi1, hj1⟩ |
