@@ -31,7 +31,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   | allocFail k sizeR label kind purpose layout exec hfail =>
     exfalso
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := by
-      refine hu.reg0.2.1 ⟨?_, ?_⟩ <;> omega
+      refine hu.reg0.2.1 (Or.inl ⟨?_, ?_⟩) <;> omega
     obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
     have hszB : ∀ p ∈ hSuppL, 0 < p.2 ∧ p.2 ≤ 512 := by
       intro p hp
@@ -61,7 +61,7 @@ theorem act_crypto10 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
   | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
     have hsize : (((u.ctl 0).atJoin (elaborateText p_big))).reg 0 = 512 := by
-      refine hu.reg0.2.1 ⟨?_, ?_⟩ <;> omega
+      refine hu.reg0.2.1 (Or.inl ⟨?_, ?_⟩) <;> omega
     have hcells10 : ∀ b, ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells b = upd u.ref.cells base (some { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0, owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := 0, kind := kindOf 0, purpose := 0, state := .live, layout := fun _ => some (0, 1), exec := false }) b := fun b => rfl
     have hnewcell10 : ((Step.apply u.ref (.alloc 0 base (((u.ctl 0).atJoin (elaborateText p_big)).reg 0) 0 (kindOf 0) 0 d (fun _ => some (0, 1)) false))).cells base = some { size := (((u.ctl 0).atJoin (elaborateText p_big))).reg 0, owner := u.ref.dom 0, gen := (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), label := 0, kind := kindOf 0, purpose := 0, state := .live, layout := fun _ => some (0, 1), exec := false } := by rw [hcells10, updAtSelf]
     have hcapkey := hu.capLive1.2.1 (Or.inl ⟨by omega, by omega⟩)
