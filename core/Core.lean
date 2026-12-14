@@ -324,6 +324,7 @@ public import Core.Trusted.Proofs.K3.M1.RefNamed.Shares296
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Shares296Class
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Site327Text
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Site327
+public import Core.Trusted.Proofs.K3.M1.RefNamed2.Progress277
 public import Core.Trusted.Proofs.K3.M1.FamB.Code
 public import Core.Trusted.Proofs.K3.M1.FamB.Decl
 public import Core.Trusted.Proofs.K3.M1.FamB.Rows
