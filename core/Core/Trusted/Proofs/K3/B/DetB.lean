@@ -271,7 +271,8 @@ theorem bInvD_emit_send {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 0)
       constructor
       · simp only [TCtl.view, hpc, hfreg, touchAddr_p0 _ (Or.inl rfl),
           cellBases_p0 _ (Or.inl rfl)]
-      · simp only [TCtl.touchOf, hpc, hpcnext, hfreg, touchAddr_p0 _ (Or.inl rfl),
+      · have hfregnext : t.next.reg = fun _ => 0 := funext h1
+        simp only [TCtl.touchOf, hpc, hpcnext, hfreg, hfregnext, touchAddr_p0 _ (Or.inl rfl),
           cellBases_p0 _ (Or.inl rfl), takenPayload_p0 _ (Or.inl rfl)]
     · intro hins
       cases hins
@@ -300,7 +301,8 @@ theorem bInvD_silent_jump {hw : Hw} {t : TCtl} (ht : BInvD hw t) (hpc : t.pc = 1
       constructor
       · simp only [TCtl.view, hpc, hfreg, touchAddr_p0 _ (Or.inr rfl),
           cellBases_p0 _ (Or.inr rfl)]
-      · simp only [TCtl.touchOf, hpc, hfreg, touchAddr_p0 _ (Or.inr rfl),
+      · have hfreg' : ({ t with pc := 0 } : TCtl).reg = fun _ => 0 := funext h1
+        simp only [TCtl.touchOf, hpc, hfreg, hfreg', touchAddr_p0 _ (Or.inr rfl),
           cellBases_p0 _ (Or.inr rfl), takenPayload_p0 _ (Or.inr rfl)]
 
 end Gabbro.Core.Goal
