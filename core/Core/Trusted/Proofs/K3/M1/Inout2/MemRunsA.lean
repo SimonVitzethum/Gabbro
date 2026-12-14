@@ -274,8 +274,8 @@ theorem outsideStep_mem_class {M : CodeModel} {txt : String} {base : Nat}
 def AllowedStepMem (r : Step) : Prop :=
   (∃ b d, r = .alloc 0 b 512 0 .data 0 d (fun _ => some (0, 1)) false ∧
     b + 512 ≤ 2 ^ 64) ∨
-  (∃ b g d, r = .access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 0, 1, 0⟩ none d) ∨
-  (∃ b g d rf, r = .access 0 ⟨b, g, true⟩ ⟨0, .read, b, .sc, 7, rf, 0, 1, 0⟩ none d) ∨
+  (∃ b g d, r = .access 0 ⟨b, g, true⟩ ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d) ∨
+  (∃ b g d rf, r = .access 0 ⟨b, g, true⟩ ⟨0, .read, b, .sc, 7, rf, 1, 0, 0⟩ none d) ∨
   (∃ d _rd, r = .tick 0 d _rd) ∨ (∃ cell w, r = .touch 0 cell w) ∨
   r = .send 0 ⟨512, 0, 512⟩ 0 false none ∨
   (∃ m, r = .recv 0 m ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨ r = .crash ∨
@@ -294,15 +294,15 @@ def MemEvForm (base : Nat) (u : CSys) (e : Option CEv) : Prop :=
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
     (u.ctl 0).pc = base + 3) ∨
   (∃ b g d cell w, e = some (.act 0 (some (.access 0 ⟨b, g, true⟩
-      ⟨0, .write, b, .sc, 7, none, 0, 1, 0⟩ none d)) true d cell w false) ∧
+      ⟨0, .write, b, .sc, 7, none, 1, 0, 0⟩ none d)) true d cell w false) ∧
     (u.ctl 0).pc = base + 4) ∨
   (∃ b g d rf cell w, e = some (.act 0 (some (.access 0 ⟨b, g, true⟩
-      ⟨0, .read, b, .sc, 7, rf, 0, 1, 0⟩ none d)) true d cell w false) ∧
+      ⟨0, .read, b, .sc, 7, rf, 1, 0, 0⟩ none d)) true d cell w false) ∧
     (u.ctl 0).pc = base + 5) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
     (u.ctl 0).pc = base + 6) ∨
   (∃ d cell w, e = some (.act 0 (some (.send 0 ⟨512, 0, 512⟩ 0 false none))
-      false d cell w false) ∧ (u.ctl 0).pc = base + 7) ∨
+      true d cell w false) ∧ (u.ctl 0).pc = base + 7) ∨
   (∃ d cell w, e = some (.act 0 none false d cell w false) ∧
     (u.ctl 0).pc = base + 8) ∨
   (∃ m, e = some (.env (.recv 0 m)) ∧ m.label = 0 ∧ m.payload < 2 ^ 64) ∨
@@ -362,7 +362,8 @@ theorem allowed_emit_mem {base : Nat} {u : CSys} {e : Option CEv}
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩))))))))
   · rcases hst with rfl
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+      (Or.inl ⟨pc, n, cell, w, sc, ds, rfl⟩)))))))))
   · rcases hst with rfl
     exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (⟨cell, w, rfl⟩))))))))))
 
