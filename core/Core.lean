@@ -354,6 +354,7 @@ public import Core.Trusted.Proofs.K3.B.PortableB
 public import Core.Trusted.Proofs.K3.PG.PrefixB
 public import Core.Trusted.Proofs.K3.PG.FormsB
 public import Core.Trusted.Proofs.K3.PG.TransientTransferB
+public import Core.Trusted.Proofs.K3.PG.DoneB
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Core.Trusted.Proofs.K3.A.ProgressA
 public import Core.Trusted.Proofs.K3.A.EffectsA
