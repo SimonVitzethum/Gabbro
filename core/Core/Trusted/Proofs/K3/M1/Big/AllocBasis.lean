@@ -58,9 +58,23 @@ theorem allocBasis_exists {s : State} {pw : Nat} {L : List (Nat × Nat)}
       · exfalso
         have hmem := hL _ cell hcellbase hfr
         have hd2 := hdisj _ hmem
-        have hpos := (hsz _ hmem).1
-        omega
-    · omega
+          have hpos := (hsz _ hmem).1
+          rcases hd2 with hle | hle
+          · have hle0 : cell.size ≤ 0 := by
+              rw [← Nat.add_le_add_iff_left (1024 * j.val)]
+              rwa [Nat.add_zero]
+            rw [Nat.eq_zero_of_le_zero hle0] at hpos
+            exact Nat.lt_irrefl 0 hpos
+          · have hle0 : 512 ≤ 0 := by
+              rw [← Nat.add_le_add_iff_left (1024 * j.val)]
+              rwa [Nat.add_zero]
+            exact absurd (Nat.eq_zero_of_le_zero hle0) (Nat.succ_ne_zero 511)
+    · have hle1 : 2 * j.val + 1 ≤ 2 * L.length + 2 :=
+        Nat.add_le_add (Nat.mul_le_mul (le_refl 2) hj) (Nat.succ_le_succ (Nat.zero_le 1))
+      calc 1024 * j.val + 512 = (2 * j.val + 1) * 512 := by
+            rw [Nat.mul_comm (2 * j.val + 1) 512, Nat.mul_succ, ← Nat.mul_assoc]
+        _ ≤ (2 * L.length + 2) * 512 := Nat.mul_le_mul hle1 (le_refl 512)
+        _ ≤ 2 ^ 64 := hfit
     · intro b n hd0
       rw [hdur] at hd0
       cases hd0
@@ -92,15 +106,33 @@ theorem allocBasis_exists {s : State} {pw : Nat} {L : List (Nat × Nat)}
           have e3 := hg1 j2
           have e4 := hg2 j2
           rw [← heq] at e3 e4
-          omega
+          have hle1024 : 1024 * j1.val + 1024 ≤ 1024 * j2.val := by
+            have h := Nat.mul_le_mul (le_refl 1024) (succ_le_of_lt hlt)
+            rwa [Nat.mul_succ] at h
+          have hlt2 : 1024 * j2.val < 1024 * j1.val + 1024 := by
+            calc 1024 * j2.val < (g j1).1 + (g j1).2 := e3
+              _ < (1024 * j1.val + 512) + 512 := add_lt_add_of_lt_of_le e2 hsz1
+              _ ≤ 1024 * j1.val + 1024 := by
+                  rw [Nat.add_assoc]
+                  exact Nat.add_le_add (le_refl _) (Nat.le_add_right 512 512)
+          exact (not_lt.mpr hle1024) hlt2
         · have e1 := hg1 j2
           have e2 := hg2 j2
           have e3 := hg1 j1
           have e4 := hg2 j1
           rw [heq] at e3 e4
-          omega
+          have hle1024 : 1024 * j2.val + 1024 ≤ 1024 * j1.val := by
+            have h := Nat.mul_le_mul (le_refl 1024) (succ_le_of_lt hlt)
+            rwa [Nat.mul_succ] at h
+          have hlt2 : 1024 * j1.val < 1024 * j2.val + 1024 := by
+            calc 1024 * j1.val < (g j2).1 + (g j2).2 := e3
+              _ < (1024 * j2.val + 512) + 512 := add_lt_add_of_lt_of_le e2 hsz2
+              _ ≤ 1024 * j2.val + 1024 := by
+                  rw [Nat.add_assoc]
+                  exact Nat.add_le_add (le_refl _) (Nat.le_add_right 512 512)
+          exact (not_lt.mpr hle1024) hlt2
     have hcard := Finset.card_le_card_of_injOn (s := Finset.univ) (t := L.toFinset) g hmaps hinj
     simp only [Finset.card_univ, Fintype.card_fin, List.toFinset_card_of_nodup hnd] at hcard
-    omega
+    exact Nat.not_succ_le_self L.length hcard
 
 end Gabbro.Core.Goal.M1
