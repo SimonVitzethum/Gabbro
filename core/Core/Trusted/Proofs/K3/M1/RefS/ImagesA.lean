@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.K3.M1.RefS.Heads
+public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF
 
 @[expose] public section
 
