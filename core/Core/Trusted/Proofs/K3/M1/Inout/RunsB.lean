@@ -445,12 +445,13 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · exact ih hsucc q hq
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro ht q hq
-    obtain ⟨-, howed, -⟩ := ht
+    have ht' := ht
+    obtain ⟨-, howed, -⟩ := ht'
     rcases howed with ⟨-, hpc⟩ | ⟨p0, h0, hcorr⟩
     · simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n,
-          hw.timingCell dm, w, sc, ds, rfl, ?_⟩)))))))
+          hw.timingCell dm, w, sc, ds, rfl, ?_⟩))))))
         rw [hpcEq]
         exact hpc
       · exact ih ht q hq
