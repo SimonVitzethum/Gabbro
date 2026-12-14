@@ -29,9 +29,9 @@ theorem act_send_pc_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = fals
   obtain ⟨-, -, -, -, -, -, -, -, hctl0⟩ := hu.2.2.2 0 0
   have haj := ctl_atJoin_fields hctl0 (M0.code p0)
   obtain ⟨r, d', cell', w', hs', heq⟩ : ∃ (r : Option Step) (d' cell' w' : Nat),
-      CStep (M0.code p0) (M0.decl p0) h u (some (.act 0 r true d' cell' w')) v ∧
-        (some (.act 0 r true d' cell' w')) =
-          some (.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w) :=
+      CStep (M0.code p0) (M0.decl p0) h u (some (CEv.act 0 r true d' cell' w')) v ∧
+        (some (CEv.act 0 r true d' cell' w')) =
+          some (CEv.act 0 (some (.send 0 ⟨0, 0, 0⟩ 0 false none)) true d cell w) :=
     ⟨_, d, cell, w, hs, rfl⟩
   cases hs' with
   | act hfin hout hstarted hended hinstr hexec =>
@@ -99,7 +99,8 @@ theorem readRun_append_allowed {σ : State} {acc : List Ev} {rs : List Step}
           rw [readStep_eq_of_allowed hr σ σ acc [], List.append_assoc]
       _ = acc ++ AB.readRun σ [] (r :: rs) := by
           simp only [AB.readRun, List.nil_append]
-          rw [ih htail]
+          rw [show AB.readRun (r.apply σ) [AB.readStep σ [] r] rs =
+            [AB.readStep σ [] r] ++ AB.readRun (r.apply σ) [] rs from ih htail]
 
 /-- The surviving events of two concatenated lists concatenate. -/
 theorem threadSurvEvs_append {l1 l2 : List Ev} {c : Ctx} :
