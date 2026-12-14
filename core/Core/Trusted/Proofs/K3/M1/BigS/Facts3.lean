@@ -355,6 +355,38 @@ theorem bigTemplate_facts {x : S.SInstr × Option S.SOp} (hx : x ∈ bigTemplate
     x.1.encodable = true ∧
     (∀ t, x.1 = S.SInstr.jmp t → t ∈ bigJumpTargets) ∧
     (∀ cc t, x.1 = S.SInstr.jcc cc t → t ∈ bigJumpTargets) := by
+  have eBranch : bigOffBranch = 0 := rfl
+  have eAllocFree1 : bigOffAllocFree1 = 12 := rfl
+  have eAllocFail : bigOffAllocFail = 29 := rfl
+  have eAccess : bigOffAccess = 34 := rfl
+  have eSwap : bigOffSwap = 56 := rfl
+  have eAllocFree2 : bigOffAllocFree2 = 81 := rfl
+  have eQuarantine : bigOffQuarantine = 98 := rfl
+  have eErase : bigOffErase = 119 := rfl
+  have ePersist : bigOffPersist = 139 := rfl
+  have eProtect : bigOffProtect = 160 := rfl
+  have eRevoke : bigOffRevoke = 181 := rfl
+  have eGrant : bigOffGrant = 205 := rfl
+  have eShare : bigOffShare = 229 := rfl
+  have eCtEq : bigOffCtEq = 248 := rfl
+  have eReleased : bigOffReleased = 313 := rfl
+  have eHash : bigOffHash = 320 := rfl
+  have eMac : bigOffMac = 323 := rfl
+  have eFence : bigOffFence = 346 := rfl
+  have eLock : bigOffLock = 347 := rfl
+  have eMark : bigOffMark = 350 := rfl
+  have eAssert : bigOffAssert = 352 := rfl
+  have eSwitch : bigOffSwitch = 354 := rfl
+  have eAuth : bigOffAuth = 372 := rfl
+  have eTail : bigOffTail = 384 := rfl
+  have lAccessMem : bigAccessMem.length = 3 := rfl
+  have lAccessFail : bigAccessFail.length = 2 := rfl
+  have lSwapMem : bigSwapMem.length = 6 := rfl
+  have lSwapFail : bigSwapFail.length = 2 := rfl
+  have lPairStore : bigPairStore.length = 2 := rfl
+  have lPairFail : bigPairFail.length = 1 := rfl
+  have lMacMem : bigMacMem.length = 4 := rfl
+  have lMacFail : bigMacFail.length = 2 := rfl
   simp only [bigTemplate, bigSegList, List.flatten_cons, List.mem_append, or_assoc] at hx
   rcases hx with hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx | hx |
     hx | hx | hx | hx | hx | hx | hx | hx | hx
