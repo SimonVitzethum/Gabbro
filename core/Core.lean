@@ -326,6 +326,7 @@ public import Core.Trusted.Proofs.K3.M1.Spawn.Counter
 public import Core.Trusted.Proofs.K3.M1.Spawn.Bridge
 public import Core.Trusted.Proofs.K3.M1.Spawn.EasyLegs
 public import Core.Trusted.Proofs.K3.M1.Spawn.Secure
+public import Core.Trusted.Proofs.K3.M1.Spawn.Progress
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
