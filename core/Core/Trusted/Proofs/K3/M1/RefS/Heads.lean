@@ -154,8 +154,8 @@ theorem hw_nil {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
         rcases hi with rfl | rfl | rfl
         · exact Or.inl rfl
-        · exact Or.inr (Or.inl rfl)
-        · exact Or.inr (Or.inr (Or.inl rfl)))
+        · exact Or.inl rfl
+        · exact Or.inr (Or.inl rfl)))
       (fun c hc => by
         obtain ⟨i, hi, hm, -⟩ := hc
         simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
