@@ -1,14 +1,9 @@
 module
-
 public import Core.Trusted.Proofs.K3.M1.Big.SegB5
-
 @[expose] public section
-
 namespace Gabbro.Core.Goal.M1
-
 open Gabbro.Core.Ref
 open Gabbro.Core.Goal
-
 /-- Act classification at program counter `14` of `p_big`: freeing the nonce cell. -/
 theorem act_crypto14 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
@@ -23,8 +18,8 @@ theorem act_crypto14 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
   have hs : pBigS[11]? = some (.free (.num 2)) := by
-    rw [pBigS_branch (show (11 : Nat) < 4 by omega)]
-    simp only [pBigBranchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
+    rw [pBigS_cryptoWrap (show (7 : Nat) < 9 by omega)]
+    simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
   have hi : (elaborateText p_big).instr 14 = some (.free 2) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
