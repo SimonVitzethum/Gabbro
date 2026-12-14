@@ -166,16 +166,31 @@ def endsFuel (u : CSys) : Nat :=
   | 9 => 2
   | _ => 0
 
-theorem endsFuel_eq (u : CSys) : endsFuel u =
-    if (u.ctl 0).pc = 2 then 0
-    else if (u.ctl 0).pc = 3 then 4
-    else if (u.ctl 0).pc = 4 then (if ((u.ctl 0).msg 1).elim 0 Msg.payload = 0 then 2 else 3)
-    else if (u.ctl 0).pc = 5 then (if (u.ctl 0).reg 2 = 0 then 1 else 2)
-    else if (u.ctl 0).pc = 6 then 0
-    else if (u.ctl 0).pc = 7 then 1
-    else if (u.ctl 0).pc = 8 then 0
-    else if (u.ctl 0).pc = 9 then 2
-    else 0 := rfl
+theorem endsFuel_pc2 {u : CSys} (hpc : (u.ctl 0).pc = 2) : endsFuel u = 0 := by
+  simp only [endsFuel, hpc, ↓reduceIte]
+
+theorem endsFuel_pc3 {u : CSys} (hpc : (u.ctl 0).pc = 3) : endsFuel u = 4 := by
+  simp only [endsFuel, hpc, show ¬((3 : Nat) = 2) by omega, ↓reduceIte]
+
+theorem endsFuel_pc4 {u : CSys} (hpc : (u.ctl 0).pc = 4) :
+    endsFuel u = if ((u.ctl 0).msg 1).elim 0 Msg.payload = 0 then 2 else 3 := by
+  simp only [endsFuel, hpc, show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega, ↓reduceIte]
+
+theorem endsFuel_pc5 {u : CSys} (hpc : (u.ctl 0).pc = 5) :
+    endsFuel u = if (u.ctl 0).reg 2 = 0 then 1 else 2 := by
+  simp only [endsFuel, hpc, show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega, show ¬((5 : Nat) = 4) by omega, ↓reduceIte]
+
+theorem endsFuel_pc6 {u : CSys} (hpc : (u.ctl 0).pc = 6) : endsFuel u = 0 := by
+  simp only [endsFuel, hpc, show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega, show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega, ↓reduceIte]
+
+theorem endsFuel_pc7 {u : CSys} (hpc : (u.ctl 0).pc = 7) : endsFuel u = 1 := by
+  simp only [endsFuel, hpc, show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega, show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega, show ¬((7 : Nat) = 6) by omega, ↓reduceIte]
+
+theorem endsFuel_pc8 {u : CSys} (hpc : (u.ctl 0).pc = 8) : endsFuel u = 0 := by
+  simp only [endsFuel, hpc, show ¬((8 : Nat) = 2) by omega, show ¬((8 : Nat) = 3) by omega, show ¬((8 : Nat) = 4) by omega, show ¬((8 : Nat) = 5) by omega, show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega, ↓reduceIte]
+
+theorem endsFuel_pc9 {u : CSys} (hpc : (u.ctl 0).pc = 9) : endsFuel u = 2 := by
+  simp only [endsFuel, hpc, show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega, show ¬((9 : Nat) = 4) by omega, show ¬((9 : Nat) = 5) by omega, show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega, ↓reduceIte]
 
 /-- From an invariant, not ended state of `p_ends`, context `0` reaches a
     synchronising step by acting steps alone. -/
@@ -202,11 +217,11 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         True.intro⟩
       intro e he
       cases he
-    · simp only [endsFuel_eq, hpc, ↓reduceIte] at hfuel
+    · simp only [endsFuel_pc3 hpc] at hfuel
       omega
-    · simp only [endsFuel_eq, hpc, ↓reduceIte] at hfuel
+    · simp only [endsFuel_pc4 hpc] at hfuel
       omega
-    · simp only [endsFuel_eq, hpc, ↓reduceIte] at hfuel
+    · simp only [endsFuel_pc5 hpc] at hfuel
       omega
     · -- stop
       have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some .stop := by
@@ -220,7 +235,7 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         True.intro⟩
       intro e he
       cases he
-    · simp only [endsFuel_eq, hpc, ↓reduceIte] at hfuel
+    · simp only [endsFuel_pc7 hpc] at hfuel
       omega
     · -- send
       have hi : (elaborateText p_ends).instr (u.ctl 0).pc =
@@ -236,7 +251,7 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         True.intro⟩
       intro e he
       cases he
-    · simp only [endsFuel_eq, hpc, ↓reduceIte] at hfuel
+    · simp only [endsFuel_pc9 hpc] at hfuel
       omega
     · rw [hend8] at hend
       cases hend
@@ -254,7 +269,7 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
       rcases hphase with ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
         ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
         ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hend8, -⟩
-      · exact absurd hfuelpos (by simp only [endsFuel_eq, hpc, ↓reduceIte]; omega)
+      · exact absurd hfuelpos (by simp only [endsFuel_pc2 hpc]; omega)
       · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.take 1 0) := by
           rw [hpc, ends_instr_elab]
           simp only [show ¬((3 : Nat) = 2) by omega, ↓reduceIte]
@@ -275,7 +290,7 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
-      · exact absurd hfuelpos (by simp only [endsFuel_eq, hpc, ↓reduceIte]; omega)
+      · exact absurd hfuelpos (by simp only [endsFuel_pc6 hpc]; omega)
       · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.take 1 0) := by
           rw [hpc, ends_instr_elab]
           simp only [show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
@@ -284,7 +299,7 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         rw [hu1def]
         simp only [actChoice, hi, execStepOf]
         exact hend
-      · exact absurd hfuelpos (by simp only [endsFuel_eq, hpc, ↓reduceIte]; omega)
+      · exact absurd hfuelpos (by simp only [endsFuel_pc8 hpc]; omega)
       · have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.jump 7) := by
           rw [hpc, ends_instr_elab]
           simp only [show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega,
@@ -302,7 +317,7 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         ⟨hpc, hreg2, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, -, -⟩ |
         ⟨hpc, -, -, -, -⟩ | ⟨hpc, -, -, hend8, -⟩
       · -- ask: fuel `0`, contradictory to `hfuelpos`
-        simp only [endsFuel_eq, hpc, ↓reduceIte] at hfuelpos
+        simp only [endsFuel_pc2 hpc] at hfuelpos
         omega
       · -- take `3 → 4`: fuel `4` to at most `3`
         have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.take 1 0) := by
@@ -313,7 +328,7 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           rw [hu1def, actChoice_succ_pc hi]
           show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 4
           rw [hpcA, hpc]
-        simp only [endsFuel_eq, hpc, hpc1, ↓reduceIte]
+        simp only [endsFuel_pc4 hpc1, endsFuel_pc3 hpc]
         omega
       · -- message payload `4 → 5`
         have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.msgPayload 2 1) := by
@@ -326,27 +341,31 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 5
           rw [hpcA, hpc]
         have hreg1 : (u1.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload := by
-          rw [hu1def]
-          show upd ((u.ctl 0).atJoin (elaborateText p_ends)).reg 2
-            ((((u.ctl 0).atJoin (elaborateText p_ends)).msg 1).elim 0 Msg.payload % 2 ^ 64) 2 = _
-          rw [updAtSelf]
-          show (((u.ctl 0).msg 1).elim 0 Msg.payload) % 2 ^ 64 =
-            ((u.ctl 0).msg 1).elim 0 Msg.payload
-          cases hmsg1 : (u.ctl 0).msg 1 with
-          | none => rfl
-          | some m =>
-            rw [Nat.mod_eq_of_lt]
-            rcases hmsg with hnone | ⟨m', hm', hmem, -⟩
-            · rw [hmsg1] at hnone
-              cases hnone
-            · obtain rfl : m' = m := by
-                rw [hmsg1] at hm'
-                simp only [Option.some.injEq] at hm'
-                exact hm'.symm
-              exact refCore_payload_lt hcore hmem
-        simp only [endsFuel_eq, hpc, hpc1, hreg1, ↓reduceIte]
+          have hclass := ends_class hf hc hu' hstep
+          obtain ⟨r', vv', d', cell', w', rd', hev⟩ := actChoice_event_some hi
+          have hmsg1eq : (u1.ctl 0).msg 1 = (u.ctl 0).msg 1 := by
+            have h4 := hclass.2.1 r' vv' d' cell' w' rd' hev
+            rcases h4.2.2.2 with h | h | h
+            · exact h
+            · exact absurd (hpc.trans h.symm) (by omega)
+            · exact absurd (hpc.trans h.symm) (by omega)
+          rcases hinv.2.2.2.2.2 with ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
+            ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, hreg2E, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
+            ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
+            ⟨hpcE, -, -, -, -⟩
+          · exact absurd (hpcE.trans hpc1.symm) (by omega)
+          · exact absurd (hpcE.trans hpc1.symm) (by omega)
+          · exact absurd (hpcE.trans hpc1.symm) (by omega)
+          · exact hreg2E.trans (congrArg (fun x => x.elim 0 Msg.payload) hmsg1eq)
+          · exact absurd (hpcE.trans hpc1.symm) (by omega)
+          · exact absurd (hpcE.trans hpc1.symm) (by omega)
+          · exact absurd (hpcE.trans hpc1.symm) (by omega)
+          · exact absurd (hpcE.trans hpc1.symm) (by omega)
+          · exact absurd (hpcE.trans hpc1.symm) (by omega)
+        simp only [endsFuel_pc5 hpc1, endsFuel_pc4 hpc, hreg1]
         by_cases h0 : ((u.ctl 0).msg 1).elim 0 Msg.payload = 0
         · rw [if_pos h0, if_pos h0]
+          omega
         · rw [if_neg h0, if_neg h0]
           omega
       · -- branch `5 → 6` or `7`
@@ -360,14 +379,14 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
         · have hpc1 : (u1.ctl 0).pc = 6 := by
             rw [hu1def, actChoice_succ_pc hi]
             simp only [execCtlOf, hregA, h0, ↓reduceIte, Ctl.branched, hpcA, hpc]
-          simp only [endsFuel_eq, hpc, hpc1, h0, ↓reduceIte]
+          simp only [endsFuel_pc6 hpc1, endsFuel_pc5 hpc, h0, ↓reduceIte]
           omega
         · have hpc1 : (u1.ctl 0).pc = 7 := by
             rw [hu1def, actChoice_succ_pc hi]
             simp only [execCtlOf, hregA, h0, ↓reduceIte, Ctl.branched, hpcA, hpc]
-          simp only [endsFuel_eq, hpc, hpc1, h0, ↓reduceIte]
+          simp only [endsFuel_pc7 hpc1, endsFuel_pc5 hpc, h0, ↓reduceIte]
           omega
-      · simp only [endsFuel_eq, hpc, ↓reduceIte] at hfuelpos
+      · simp only [endsFuel_pc6 hpc] at hfuelpos
         omega
       · -- loop take `7 → 8`
         have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.take 1 0) := by
@@ -380,9 +399,9 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           rw [hu1def, actChoice_succ_pc hi]
           show ((u.ctl 0).atJoin (elaborateText p_ends)).pc + 1 = 8
           rw [hpcA, hpc]
-        simp only [endsFuel_eq, hpc, hpc1, ↓reduceIte]
+        simp only [endsFuel_pc8 hpc1, endsFuel_pc7 hpc]
         omega
-      · simp only [endsFuel_eq, hpc, ↓reduceIte] at hfuelpos
+      · simp only [endsFuel_pc8 hpc] at hfuelpos
         omega
       · -- jump `9 → 7`
         have hi : (elaborateText p_ends).instr (u.ctl 0).pc = some (.jump 7) := by
@@ -395,7 +414,7 @@ theorem ends_progressEnabled {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaul
           rw [hu1def, actChoice_succ_pc hi]
           show (execCtlOf u.ref ((u.ctl 0).atJoin (elaborateText p_ends)) (.jump 7)).pc = 7
           rfl
-        simp only [endsFuel_eq, hpc, hpc1, ↓reduceIte]
+        simp only [endsFuel_pc7 hpc1, endsFuel_pc9 hpc]
         omega
       · rw [hend8] at hend
         cases hend
