@@ -15,9 +15,9 @@ open Gabbro.Core.Axiomatic
   over machine A for the F1 family (assignment K3-W1a): no F1 program declares a random
   question or a probabilistic bound, so `ProbGuarantees` is vacuous for all five; likewise
   determinism is declared by `p_det` alone, a share by `p_share` alone and faults by
-  `p_fault` alone, so the corresponding legs are vacuous for the other four programs.  The
-  three non-vacuous legs (`p_det` determinism, `p_share` shares, `p_fault` masked faults)
-  remain open and are named in the assignment report.
+  `p_fault` alone, so the corresponding legs are vacuous for the other four programs.  Of
+  the three non-vacuous legs, `p_share` shares is in `ProgressA` and `p_fault` masked
+  faults in `ProbGoal`; `p_det` determinism remains open and is named in the report.
 -/
 
 /-- The probabilistic guarantees over A are vacuous for a declaration with no bound. -/
