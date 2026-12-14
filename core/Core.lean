@@ -340,6 +340,7 @@ public import Core.Trusted.Proofs.K3.M1.Inout2.MemStepsA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemClassA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemAllStepsA
 public import Core.Trusted.Proofs.K3.M1.Inout2.MemPredA
+public import Core.Trusted.Proofs.K3.M1.Inout2.MemCrashA
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Common
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2a
