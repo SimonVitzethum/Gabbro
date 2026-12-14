@@ -134,9 +134,7 @@ theorem f1_emitted_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
   induction hp with
   | nil => rfl
   | cons hp0 hs _ he _ _ ih =>
-    rename_i e1 e1' w1 w1' tr1 tr1'
-    have hform : @F1EvForm decl K Ls h _ e1 :=
-      (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
+    have hform := (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
     have hemit := f1_emit_corr_elem (φ := φ) hform
     simp only [emitted, List.map_cons, List.flatMap_cons, ih, List.map_append, he, hemit]
 
@@ -340,18 +338,13 @@ theorem f1_readRun_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
     intro σ σ' evs evs' hcorr
     exact hcorr
   | cons hp0 hs _ he _ _ ih =>
-    rename_i e1 e1' w1 w1' tr1 tr1'
     intro σ σ' evs evs' hcorr
-    have hform : @F1EvForm decl K Ls h _ e1 :=
-      (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
-    have hallowE : ∀ r ∈ CEv.emit e1, F1Allowed decl Ls r :=
-      fun r hr => f1_allowed_emit hform r hr
-    have hemit : CEv.emit e1' = (CEv.emit e1).map (f1ZeroStep φ) := by
-      rw [he]
-      exact f1_emit_corr_elem hform
-    have hallowE' : ∀ r ∈ CEv.emit e1', F1Allowed decl Ls r := by
+    have hform := (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
+    have hallowE := fun r hr => f1_allowed_emit hform r hr
+    have hemit := f1_emit_corr_elem (φ := φ) hform
+    have hallowE' : ∀ r ∈ CEv.emit _, F1Allowed decl Ls r := by
       intro r hr
-      rw [hemit] at hr
+      rw [he, hemit] at hr
       simp only [List.mem_map] at hr
       obtain ⟨s, hs1, rfl⟩ := hr
       have hsallow := hallowE s hs1
