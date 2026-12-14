@@ -69,7 +69,8 @@ theorem ref232_0 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       some (S.SState.start S.genericOs, .exec 0 0) := rfl
   have haccess : S.STrace.access [(S.SState.start S.genericOs, .exec 0 0)]
       (M.simage (rText [])) 0 = some ⟨0, 0, false, 0, false, false⟩ := by
-    simp only [S.STrace.access, htr0, ht0, hcode0, hann0, haddr, S.isAtomicMark, Bool.false_and]
+    simp only [S.STrace.access, htr0, ht0, hcode0, hann0, haddr, S.isAtomicMark, Bool.false_and,
+      Option.bind_some]
   obtain ⟨c, base, size, label, haloc, -, -, -⟩ := hacc0 0 ⟨0, 0, false, 0, false, false⟩ haccess
   obtain ⟨k, p, ly, hop⟩ := haloc
   have hopall : ∀ c, S.STrace.op [(S.SState.start S.genericOs, .exec 0 0)]
@@ -294,10 +295,10 @@ theorem ref232_4 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       some (S.SState.start S.genericOs, .exec 0 0) := rfl
   have htr1 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1)][1]? =
       some (s1, .exec 0 1) := rfl
-  have hthread0 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1)].thread 0 =
+  have hthread0 : S.STrace.thread [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1)] 0 =
       some 0 := by
     simp only [S.STrace.thread, htr0]
-  have hthread1 : [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1)].thread 1 =
+  have hthread1 : S.STrace.thread [(S.SState.start S.genericOs, S.SEv.exec 0 0), (s1, .exec 0 1)] 1 =
       some 0 := by
     simp only [S.STrace.thread, htr1]
   have hop0 : S.STrace.op [(S.SState.start S.genericOs, .exec 0 0), (s1, .exec 0 1)]
