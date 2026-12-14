@@ -52,7 +52,7 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       allocBasis_exists (pw := h.pageWords) hSuppN
         (fun b cell hb hst => hSuppLive b cell hb hst) hszB hfitB2 hu.durRegion
     rcases hfail with h0 | hnone
-    · exact absurd h0 (by omega)
+    · exact absurd h0 (by rw [hsize]; exact Nat.succ_ne_zero 511)
     · rw [← hsize] at hdisjB hfitB hdurB
       exact hnone ⟨baseB, fun _ hmod => halignB (hsize ▸ hmod), hdisjB, hfreeB, hfitB, hdurB⟩
   | alloc k sizeR label kind purpose layout exec base hpos halign hdisj hfreebase hfit hdur =>
