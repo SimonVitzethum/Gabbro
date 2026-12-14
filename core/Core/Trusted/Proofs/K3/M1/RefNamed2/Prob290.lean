@@ -27,7 +27,7 @@ theorem rowsHold_r290 {M : CodeModel} {t : String} {h : Hw}
   refine ⟨?_, hplat, ?_⟩
   · intro i hi
     rw [hrows] at hi
-    simp only [List.mem_cons, List.mem_singleton] at hi
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl
     · exact hholds 7 (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ List.mem_cons_self))
@@ -43,7 +43,7 @@ theorem k3m1_nv290_k0 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0 := by
   obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ := refHwExists
   have hrows : M.rowsHold r290e h0 :=
-    rowsHold_r290 (r290e_rowsOf hE) r290e_os hplat hholds hblindH
+    rowsHold_r290 (r290e_rowsOf hE) (r290e_os (M := M)) hplat hholds hblindH
   have ht : ∀ c, (M.decl r290e).terminates c = false := by
     intro c
     show (Decl.ofText (printTextOf r290eD r290S)).terminates c = false
@@ -96,7 +96,7 @@ theorem k3m1_nv290_k1 {M : CodeModel} (hE : M.elaborate = elaborateText)
       ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0 := by
   obtain ⟨h0, hplat, -, -, -, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ := refHwExists
   have hrows : M.rowsHold r290t h0 :=
-    rowsHold_r290 (r290t_rowsOf hE) r290t_os hplat hholds hblindH
+    rowsHold_r290 (r290t_rowsOf hE) (r290t_os (M := M)) hplat hholds hblindH
   have hends : (M.decl r290t).ends = [] := by
     show (Decl.ofText (printTextOf r290tD r290S)).ends = []
     rw [decl_ends_printTextOf r290t_declPrintable r290_textOk r290t_ne]
