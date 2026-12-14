@@ -377,10 +377,10 @@ theorem ref235_10 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hmid : S.midSCan (M.simage (rText [])) S.genericOs hw (S.SState.start S.genericOs)
       (some (S.SEv.drain 0 ⟨0, []⟩, [])) 0 = true := by
     simp only [S.midSCan, decide_eq_true_eq]
-    exact ⟨rfl, hopen⟩
+    exact ⟨True.intro, hopen⟩
   have hactor : (S.implS (M.simage (rText [])) S.genericOs hw).actor
       (S.SState.start S.genericOs) (some (S.SEv.drain 0 ⟨0, []⟩, [])) = some 0 := by
-    simp only [S.implS]
+    simp only [S.implS, Option.bind_some, S.SEv.thread]
   refine ⟨S.genericOs, hw, by rw [hacc]; exact Bool.false_ne_true, wellFormed_rText_nil,
     hhw, osOk_nil, ?_⟩
   intro hget
