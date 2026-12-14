@@ -176,9 +176,19 @@ theorem allSteps_append {s : State} {l1 l2 : Run} {P : State → Step → Prop}
 theorem ref_after_emit {code : Code} {decl : Decl} {h : Hw} {u : CSys} {e : Option CEv}
     {v : CSys} (hstep : CStep code decl h u e v) :
     v.ref = u.ref.after (CEv.emit e) := by
-  cases hstep <;>
+  have htoList : ∀ (r : Option Step) (s : State), s.after r.toList = applyOpt s r := by
+    intro r s
+    cases r with
+    | none => rfl
+    | some r => rfl
+  cases hstep with
+  | act hfin hout hstarted hended hinstr hexec =>
     simp only [State.after, CEv.emit, List.foldl_append, List.foldl_cons, List.foldl_nil,
-      applyOpt, Option.toList_some, Option.toList_none, Step.apply]
+      htoList]
+  | env hfin hout => rfl
+  | spec hfin hout hstarted hended hpcEq hwin htrans => rfl
+  | noise hfin htouches => rfl
+  | glitch hfin hcpu hout hstarted hended => rfl
 
 /-- A per-step predicate proved at every event of an ask-once run holds on the emitted
     run. -/
