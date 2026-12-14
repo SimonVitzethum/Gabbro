@@ -1,0 +1,349 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.ProbA.EndsSeg
+public import Core.Trusted.Proofs.K3.M1.ProbA.EndsGuarantees
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1
+
+open Gabbro.Core.Ref
+
+/-!
+  The phase bound does not increase along a nondraw step at `p_ends`.
+-/
+
+/-- A nondraw step of machine A does not increase the phase bound. -/
+theorem endsB_le_of_step_nondraw {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false)
+    {u v : CSys} {e : Option CEv} (hu : InvEnds u)
+    (hpc2new : (u.ctl 0).pc = 2 → newestReceived u.ref 0 0 = none)
+    (hstep : CStepOrWait (elaborateText p_ends) (Decl.ofText p_ends) hw u e v)
+    (hrnd : randomDraw (Decl.ofText p_ends) e = none)
+    (hby : ¬ Choice.byHardware (e, v)) :
+    endsB v ≤ endsB u := by
+  have hclass : InvEnds v ∧
+      (∀ (r : Option Step) (vv : Bool) (d cell w : Nat) (rd : Bool),
+        e = some (.act 0 r vv d cell w rd) →
+          newestReceived v.ref 0 0 = newestReceived u.ref 0 0 ∧ u.ref.ended 0 = false ∧
+            ((v.ctl 0).reg 2 = (u.ctl 0).reg 2 ∨ (u.ctl 0).pc = 4) ∧
+            ((v.ctl 0).msg 1 = (u.ctl 0).msg 1 ∨ (u.ctl 0).pc = 3 ∨ (u.ctl 0).pc = 7)) ∧
+      (∀ (m : Msg), e = some (.env (.recv 0 m)) → v.ctl = u.ctl ∧ v.ref.ended 0 = u.ref.ended 0 ∧
+          (m.qid = 0 → newestReceived v.ref 0 0 = some m) ∧
+          (m.qid ≠ 0 → newestReceived v.ref 0 0 = newestReceived u.ref 0 0)) ∧
+      (∀ (l : Loc), e = some (.env (.writeBack l)) → v.ctl = u.ctl ∧
+          v.ref.ended 0 = u.ref.ended 0 ∧ newestReceived v.ref 0 0 = newestReceived u.ref 0 0) ∧
+      (∀ (c : Ctx) (pc n cell w : Nat) (sc : List TChoice) (ds : Nat),
+          e = some (.spec c pc n cell w sc ds) → v.ctl = u.ctl ∧ v.ref.ended 0 = u.ref.ended 0 ∧
+            newestReceived v.ref 0 0 = newestReceived u.ref 0 0) ∧
+      (∀ (cell w : Nat), e = some (.noise cell w) → v.ctl = u.ctl ∧
+          v.ref.ended 0 = u.ref.ended 0 ∧
+            newestReceived v.ref 0 0 = newestReceived u.ref 0 0) := by
+    rcases hstep with hCStep | ⟨hve1, hve2⟩
+    · exact ends_class hf hc hu hCStep
+    · subst hve1
+      subst hve2
+      refine ⟨hu, ?_, ?_, ?_, ?_, ?_⟩
+      · intro r vv d cell w rd hcon
+        cases hcon
+      · intro m hcon
+        cases hcon
+      · intro l hcon
+        cases hcon
+      · intro c pc n cell w sc ds hcon
+        cases hcon
+      · intro cell w hcon
+        cases hcon
+  have hphase0 := hu.2.2.2.2.2
+  rcases hstep with hCStep | ⟨hve1, hve2⟩
+  · cases e with
+    | none =>
+      cases hCStep
+    | some ev =>
+      cases ev with
+      | act c r vv d' cell w rd =>
+        cases hCStep with
+        | act hfin hout hstarted hended hinstr hexec =>
+          have hc0 : c = 0 := started_eq_zero_core hu.1 hstarted
+          subst hc0
+          have hfacts := ends_act_facts hu (CStep.act hfin hout hstarted hended
+            hinstr hexec)
+          have hclause := hclass.2.1 r vv d' cell w rd rfl
+          have hphase0 := hu.2.2.2.2.2
+          rcases hphase0 with ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
+            ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, hend2, hmsg2, hendPred, -⟩ |
+            ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
+            ⟨hpc, -, -, hendPred, -⟩ | ⟨hpc, -, -, hendPred, -⟩ |
+            ⟨hpc, -, -, hendPred, -⟩
+          · -- ask
+            have hpcSucc : v.ctl 0).pc = 3 := (hfacts.2.1 hpc).1
+            have hnsucc : newestReceived v.ref 0 0 =
+                newestReceived u.ref 0 0 := hclause.1
+            have hendSucc : v.ref.ended 0 =
+                u.ref.ended 0 :=
+              ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
+                (by rw [hpc]; omega)
+            have hn0 : newestReceived u.ref 0 0 = none :=
+              (hpc2new hpc).1
+            simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hnsucc, hn0,
+              ↓reduceIte, Bool.false_eq_true]
+          · -- take
+            have hpcSucc : v.ctl 0).pc = 4 := hfacts.2.2.1 hpc
+            have hmsgSucc : v.ctl 0).msg 1 =
+                newestReceived u.ref 0 0 :=
+              hfacts.2.2.2.2.2.2.2.2.2 (Or.inl hpc)
+            have hendSucc : v.ref.ended 0 =
+                u.ref.ended 0 :=
+              ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
+                (by rw [hpc]; omega)
+            cases hnew : newestReceived u.ref 0 0 with
+            | none =>
+              simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hmsgSucc, hnew,
+                ↓reduceIte, Bool.false_eq_true]
+              norm_num
+            | some m =>
+              by_cases hp0 : m.payload = 0
+              · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hmsgSucc, hnew, hp0,
+                  ↓reduceIte, Bool.false_eq_true]
+              · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hmsgSucc, hnew, hp0,
+                  ↓reduceIte, Bool.false_eq_true]
+          · -- message payload
+            have hpcSucc : v.ctl 0).pc = 5 := hfacts.2.2.2.1 hpc
+            have hmsgEq : v.ctl 0).msg 1 =
+                (u.ctl 0).msg 1 := hclause.2.2.2
+            have hregSucc : v.ctl 0).reg 2 =
+                ((u.ctl 0).msg 1).elim 0 Msg.payload := by
+              have hphase1 := hclass.1.2.2.2.2.2
+              rcases hphase1 with ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
+                ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, hregE, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
+                ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ | ⟨hpcE, -, -, -, -⟩ |
+                ⟨hpcE, -, -, -, -⟩
+              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+              · rw [hmsgEq] at hregE
+                exact hregE
+              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+              · exact absurd (hpcE.symm.trans hpcSucc) (by omega)
+            have hendSucc : v.ref.ended 0 =
+                u.ref.ended 0 :=
+              ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
+                (by rw [hpc]; omega)
+            cases hmsg1 : (u.ctl 0).msg 1 with
+            | none =>
+              simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsg1,
+                ↓reduceIte, Bool.false_eq_true]
+            | some m =>
+              by_cases hp0 : m.payload = 0
+              · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsg1, hp0,
+                  ↓reduceIte, Bool.false_eq_true]
+              · simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hregSucc, hmsg1, hp0,
+                  ↓reduceIte, Bool.false_eq_true]
+          · -- branch
+            have hendSucc : v.ref.ended 0 =
+                u.ref.ended 0 :=
+              ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
+                (by rw [hpc]; omega)
+            have hregEq : v.ctl 0).reg 2 =
+                (u.ctl 0).reg 2 := by
+              rcases hclause.2.2.1 with h | h
+              · exact h
+              · omega
+            by_cases hreg0 : (u.ctl 0).reg 2 = 0
+            · have hpcSucc : v.ctl 0).pc = 6 := (hfacts.2.2.2.2.1 hpc).1 hreg0
+              simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hreg0, hregEq,
+                ↓reduceIte, Bool.false_eq_true]
+            · have hpcSucc : v.ctl 0).pc = 7 := (hfacts.2.2.2.2.1 hpc).2 hreg0
+              simp only [endsB, hendSucc, hendPred, hpc, hpcSucc, hreg0, hregEq,
+                ↓reduceIte, Bool.false_eq_true,
+                show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
+                show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
+                show ¬((7 : Nat) = 6) by omega]
+          · -- stop
+            have hendSuccT : v.ref.ended 0 = true := by
+              cases (CStep.act hfin hout hstarted hended hinstr hexec) with
+              | act hfin2 hout2 hstarted2 hended2 hinstr2 hexec2 =>
+                rw [hpc, ends_instr_elab] at hinstr2
+                simp only [show ¬((6 : Nat) = 2) by omega, show ¬((6 : Nat) = 3) by omega,
+                  show ¬((6 : Nat) = 4) by omega, show ¬((6 : Nat) = 5) by omega,
+                  ↓reduceIte, Option.some.injEq] at hinstr2
+                subst hinstr2
+                cases hexec2
+                show upd u.ref.ended 0 true 0 = true
+                exact updAtSelf _ _ _
+            simp only [endsB, hendSuccT, ↓reduceIte]
+            exact endsB_nonneg
+          · -- loop take `7 → 8`
+            have hBeq : endsB v) = 1 := by
+              have hpcSucc : v.ctl 0).pc = 8 := hfacts.2.2.2.2.2.2.1 hpc
+              have hendSucc : v.ref.ended 0 =
+                  u.ref.ended 0 :=
+                ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
+                  (by rw [hpc]; omega)
+              simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
+                Bool.false_eq_true, show ¬((8 : Nat) = 2) by omega,
+                show ¬((8 : Nat) = 3) by omega, show ¬((8 : Nat) = 4) by omega,
+                show ¬((8 : Nat) = 5) by omega, show ¬((8 : Nat) = 6) by omega,
+                show ¬((8 : Nat) = 7) by omega]
+            have hBeqPred : endsB u = 1 := by
+              simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true,
+                show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
+                show ¬((7 : Nat) = 4) by omega, show ¬((7 : Nat) = 5) by omega,
+                show ¬((7 : Nat) = 6) by omega]
+            rw [hBeqPred, hBeq]
+          · -- send `8 → 9`
+            have hBeq : endsB v) = 1 := by
+              have hpcSucc : v.ctl 0).pc = 9 := hfacts.2.2.2.2.2.2.2.1 hpc
+              have hendSucc : v.ref.ended 0 =
+                  u.ref.ended 0 :=
+                ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
+                  (by rw [hpc]; omega)
+              simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
+                Bool.false_eq_true, show ¬((9 : Nat) = 2) by omega,
+                show ¬((9 : Nat) = 3) by omega, show ¬((9 : Nat) = 4) by omega,
+                show ¬((9 : Nat) = 5) by omega, show ¬((9 : Nat) = 6) by omega,
+                show ¬((9 : Nat) = 7) by omega, show ¬((9 : Nat) = 8) by omega]
+            have hBeqPred : endsB u = 1 := by
+              simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true,
+                show ¬((8 : Nat) = 2) by omega, show ¬((8 : Nat) = 3) by omega,
+                show ¬((8 : Nat) = 4) by omega, show ¬((8 : Nat) = 5) by omega,
+                show ¬((8 : Nat) = 6) by omega, show ¬((8 : Nat) = 7) by omega]
+            rw [hBeqPred, hBeq]
+          · -- jump `9 → 7`
+            have hBeq : endsB v) = 1 := by
+              have hpcSucc : v.ctl 0).pc = 7 := hfacts.2.2.2.2.2.2.2.2.1 hpc
+              have hendSucc : v.ref.ended 0 =
+                  u.ref.ended 0 :=
+                ends_act_ended hu (CStep.act hfin hout hstarted hended hinstr hexec)
+                  (by rw [hpc]; omega)
+              simp only [endsB, hendSucc, hendPred, hpcSucc, ↓reduceIte,
+                Bool.false_eq_true, show ¬((7 : Nat) = 2) by omega,
+                show ¬((7 : Nat) = 3) by omega, show ¬((7 : Nat) = 4) by omega,
+                show ¬((7 : Nat) = 5) by omega, show ¬((7 : Nat) = 6) by omega]
+            have hBeqPred : endsB u = 1 := by
+              simp only [endsB, hendPred, hpc, ↓reduceIte, Bool.false_eq_true,
+                show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega,
+                show ¬((9 : Nat) = 4) by omega, show ¬((9 : Nat) = 5) by omega,
+                show ¬((9 : Nat) = 6) by omega, show ¬((9 : Nat) = 7) by omega,
+                show ¬((9 : Nat) = 8) by omega]
+            rw [hBeqPred, hBeq]
+      | env r =>
+        cases r with
+        | recv c m =>
+          cases hCStep with
+          | env hfin hout =>
+            have hstarted : u.ref.started c = true := hout.1
+            have hc0 : c = 0 := started_eq_zero_core hu.1 hstarted
+            subst hc0
+            have hclause := hclass.2.2.1 m rfl
+            have hq : m.qid ≠ 0 := by
+              intro hq0
+              have hrw : (Decl.ofText p_ends).random m.qid = [] := by
+                by_contra hrw
+                simp only [randomDraw, hq0, ends_decl_random_cases, ↓reduceIte,
+                  show ¬(([1, 1] : List Nat) = []) from List.cons_ne_nil 1 [1]] at hrnd
+              rw [hq0, ends_decl_random_cases] at hrw
+              simp only [if_true] at hrw
+              cases hrw
+            have hpcEq : v.ctl 0).pc =
+                (u.ctl 0).pc := by
+              rw [hclause.1]
+            have hmsgEq : v.ctl 0).msg 1 =
+                (u.ctl 0).msg 1 := by
+              rw [hclause.1]
+            have hregEq : v.ctl 0).reg 2 =
+                (u.ctl 0).reg 2 := by
+              rw [hclause.1]
+            simp only [endsB, hclause.2.1, hpcEq, hmsgEq, hregEq, hclause.2.2.2 hq]
+        | crash =>
+          have hbych' : ¬ Choice.byHardware (some (.env .crash), v) := hbych
+          exact absurd (rfl : Choice.byHardware (some (.env .crash), v) = true) hbych'
+        | writeBack l =>
+          cases hCStep with
+          | env hfin hout =>
+            have hclause := hclass.2.2.2.1 l rfl
+            have hpcEq : v.ctl 0).pc =
+                (u.ctl 0).pc := by
+              rw [hclause.1]
+            have hmsgEq : v.ctl 0).msg 1 =
+                (u.ctl 0).msg 1 := by
+              rw [hclause.1]
+            have hregEq : v.ctl 0).reg 2 =
+                (u.ctl 0).reg 2 := by
+              rw [hclause.1]
+            simp only [endsB, hclause.2.1, hpcEq, hmsgEq, hregEq, hclause.2.2]
+        | fault l v =>
+          cases hCStep with
+          | env hfin hout =>
+            have hf2 : hw.faults = true := hout.1
+            rw [hf] at hf2
+            cases hf2
+        | access c cap ev au dur =>
+          cases hCStep with
+          | env hfin hout =>
+            have h1 : (Decl.ofText p_ends).outside c = true := hout.1
+            rw [ends_decl_outside] at h1
+            cases h1
+        | alloc c base size label kind purpose dur layout exec =>
+          cases hCStep with
+          | env hfin hout =>
+            have h1 : (Decl.ofText p_ends).outside c = true := hout.1
+            rw [ends_decl_outside] at h1
+            cases h1
+        | grant c d' cap au =>
+          cases hCStep with
+          | env hfin hout =>
+            have h1 : (Decl.ofText p_ends).outside c = true := hout.1
+            rw [ends_decl_outside] at h1
+            cases h1
+        | share c d' cap =>
+          cases hCStep with
+          | env hfin hout =>
+            have h1 : (Decl.ofText p_ends).outside c = true := hout.1
+            rw [ends_decl_outside] at h1
+            cases h1
+        | _ =>
+          cases hCStep with
+          | env hfin hout =>
+            simp only [OutsideStep] at hout
+      | spec c pc n cell w sc ds =>
+        cases hCStep with
+        | spec hfin hout hstarted hended hpcEq hwin htrans =>
+          have hc0 : c = 0 := started_eq_zero_core hu.1 hstarted
+          subst hc0
+          have hclause := hclass.2.2.2.2.1 0 pc n
+            (hw.timingCell (u.ref.dom 0)) w sc ds rfl
+          have hpcEq2 : v.ctl 0).pc =
+              (u.ctl 0).pc := by
+            rw [hclause.1]
+          have hmsgEq : v.ctl 0).msg 1 =
+              (u.ctl 0).msg 1 := by
+            rw [hclause.1]
+          have hregEq : v.ctl 0).reg 2 =
+              (u.ctl 0).reg 2 := by
+            rw [hclause.1]
+          simp only [endsB, hclause.2.1, hpcEq2, hmsgEq, hregEq, hclause.2.2]
+      | noise cell w =>
+        cases hCStep with
+        | noise hfin htouches =>
+          have hclause := hclass.2.2.2.2.2 cell w rfl
+          have hpcEq : v.ctl 0).pc =
+              (u.ctl 0).pc := by
+            rw [hclause.1]
+          have hmsgEq : v.ctl 0).msg 1 =
+              (u.ctl 0).msg 1 := by
+            rw [hclause.1]
+          have hregEq : v.ctl 0).reg 2 =
+              (u.ctl 0).reg 2 := by
+            rw [hclause.1]
+          simp only [endsB, hclause.2.1, hpcEq, hmsgEq, hregEq, hclause.2.2]
+      | glitch c pc r' v cap =>
+        cases hCStep with
+        | glitch hfin hcpu hout hstarted hended =>
+          rw [hc] at hcpu
+          cases hcpu
+  rw [hve2]
+
+end Gabbro.Core.Goal.M1
