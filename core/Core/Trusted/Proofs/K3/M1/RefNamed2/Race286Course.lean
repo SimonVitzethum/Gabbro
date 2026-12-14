@@ -144,8 +144,8 @@ theorem r286raceA_course : r286raceXA.CourseIn r286raceOutside 1 0 r286raceEsA :
               | (simp only [List.mem_cons, List.not_mem_nil, or_false]; tauto)
       · have hnone : r286raceEvsA[i]? = none :=
             List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
-          rw [r286raceA_event, hnone] at hev
-          cases hev
+        rw [r286raceA_event, hnone] at hev
+        cases hev
   · simp only [r286raceA_event, r286raceEvsA, r286raceEsA, r286raceLoad, r286raceStore,
       r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
       List.map_cons, List.map_nil, Option.map_some, Ev.untimed]
@@ -198,8 +198,8 @@ theorem r286raceB_course : r286raceXB.CourseIn r286raceOutside 1 0 r286raceEsB :
               | (simp only [List.mem_cons, List.not_mem_nil, or_false]; tauto)
       · have hnone : r286raceEvsB[i]? = none :=
             List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
-          rw [r286raceB_event, hnone] at hev
-          cases hev
+        rw [r286raceB_event, hnone] at hev
+        cases hev
   · simp only [r286raceB_event, r286raceEvsB, r286raceEsB, r286raceLoad, r286raceStore,
       r286raceSend, r286raceH, List.getElem?_cons_succ, List.getElem?_cons_zero,
       List.map_cons, List.map_nil, Option.map_some, Ev.untimed]
