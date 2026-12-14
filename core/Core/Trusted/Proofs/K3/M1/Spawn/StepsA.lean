@@ -57,7 +57,7 @@ theorem const_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
       ((((u.ctl 0).atJoin (elaborateText p_spawnjoin)).set 0 1
         ((u.ctl 0).atJoin (elaborateText p_spawnjoin)).ctlLab).next) :=
     Exec.const 0 1
-  have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther,
+  have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther,
       hctlInv⟩) (sj_not_outside 0)
     (sj_started_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩)
     (sj_not_ended_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩) hinstr hexec
@@ -109,7 +109,7 @@ theorem send_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         (authMsg u.ref 0 ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) none)))
       (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) :=
     Exec.send 0 0 0 0 false none
-  have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther,
+  have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther,
       hctlInv⟩) (sj_not_outside 0)
     (sj_started_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩)
     (sj_not_ended_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩) hinstr hexec
@@ -166,7 +166,7 @@ theorem spawn_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false
       (some (.spawn 0 (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0) 0))
       (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) :=
     Exec.spawn 0 0
-  have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther,
+  have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther,
       hctlInv⟩) (sj_not_outside 0)
     (sj_started_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩)
     (sj_not_ended_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩) hinstr hexec
@@ -209,7 +209,7 @@ theorem join_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
       (some (.join 0 (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).reg 0)))
       (((u.ctl 0).atJoin (elaborateText p_spawnjoin)).next) :=
     Exec.join 0 (by rw [hregA]; exact hended1)
-  have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther,
+  have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther,
       hctlInv⟩) (sj_not_outside 0)
     (sj_started_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩)
     (sj_not_ended_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩) hinstr hexec
@@ -244,7 +244,7 @@ theorem stop_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         (ctlView (u.ctl 1) .stop)) u.wallTimeline
       .stop (some (.endCtx 1)) ((u.ctl 1).atJoin (elaborateText p_spawnjoin)) :=
     Exec.stop
-  have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther,
+  have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther,
       hctlInv⟩) (sj_not_outside 1) hst1 hend1 hinstr hexec
   have hvis : visibleTo u.ref (some (.endCtx 1)) = true := by
     simp only [visibleTo]
@@ -278,7 +278,7 @@ theorem jump_step_sj {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
         (ctlView (u.ctl 0) (.jump 9))) u.wallTimeline
       (.jump 9) none { ((u.ctl 0).atJoin (elaborateText p_spawnjoin)) with pc := 9 } :=
     Exec.jump 9
-  have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hpc1, hpcOther,
+  have hstep0 := CStep.act (sj_not_codeFinal ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther,
       hctlInv⟩) (sj_not_outside 0)
     (sj_started_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩)
     (sj_not_ended_zero ⟨href, hpcDisj, hcorr1, hcorr2, hcorr3, hpc1, hpcOther, hctlInv⟩) hinstr hexec
