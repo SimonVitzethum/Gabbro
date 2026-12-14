@@ -16,13 +16,20 @@ open Gabbro.Core.Axiomatic
   (the ask) or standing (the receive). These are the steps the waiting group reads.
 -/
 
+/-- The address, received-list, register and message facts of an ask step. -/
+structure SessAskFacts (u v : CSys) : Prop where
+  pcEq : (v.ctl 0).pc = 2
+  recEq : v.ref.received = u.ref.received
+  regEq : (v.ctl 0).reg 0 = 0
+  msgEq : (v.ctl 0).msg 1 = (u.ctl 0).msg 1
+
 /-- The ask step of the session body from the head address `1`. -/
 theorem ask_step_sess {M : CodeModel} {txt : String}
     (F : SessFacts M txt) {h : Hw} {u : CSys} (hu : SessInv u)
     (hpc : (u.ctl 0).pc = 1) :
     ∃ d cell w v, CStep (M.code txt) (M.decl txt) h u
       (some (.act 0 (some (.ask 0 0)) true d cell w false)) v ∧
-      SessInv v ∧ (v.ctl 0).pc = 2 := by
+      SessInv v ∧ SessAskFacts u v := by
   have hu0 := hu
   obtain ⟨href, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv, htakenLe, hmsgMem,
     hsendCorr⟩ := hu
@@ -62,7 +69,7 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
             (ctlView (u.ctl 0) (.ask 0)))]⟩ :=
     CStep.act (not_codeFinal_sess F hu0) (F.outsideF 0) hstarted0 (href.2.1 0)
       hinstr hexec
-  refine ⟨_, _, _, _, hstep, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨_, _, _, _, hstep, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩
   · exact sessRefInv_tick (sessRefInv_ask href
       ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
   · refine Or.inr (Or.inl ?_)
@@ -111,6 +118,11 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
       omega
   · show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 2
     rw [haj.1, hpc]
+  · rfl
+  · show ((u.ctl 0).atJoin (M.code txt)).reg 0 = 0
+    exact hregA0
+  · show ((u.ctl 0).atJoin (M.code txt)).msg 1 = (u.ctl 0).msg 1
+    exact haj.2.2.2.2.2.1 1
 
 /-- The environment receive step of the session body. -/
 theorem recv_step_sess {M : CodeModel} {txt : String}
@@ -158,7 +170,7 @@ theorem ask_step_pSessA {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
     {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 1) :
     ∃ d cell w v, CStep (M.code p_sessA) (M.decl p_sessA) h u
       (some (.act 0 (some (.ask 0 0)) true d cell w false)) v ∧
-      SessInv v ∧ (v.ctl 0).pc = 2 :=
+      SessInv v ∧ SessAskFacts u v :=
   ask_step_sess (sessFacts_p_sessA hE) hu hpc
 
 /-- The ask step of `p_sessB` from its start state. -/
@@ -166,7 +178,7 @@ theorem ask_step_pSessB {M : CodeModel} (hE : M.elaborate = elaborateText) {h : 
     {u : CSys} (hu : SessInv u) (hpc : (u.ctl 0).pc = 1) :
     ∃ d cell w v, CStep (M.code p_sessB) (M.decl p_sessB) h u
       (some (.act 0 (some (.ask 0 0)) true d cell w false)) v ∧
-      SessInv v ∧ (v.ctl 0).pc = 2 :=
+      SessInv v ∧ SessAskFacts u v :=
   ask_step_sess (sessFacts_p_sessB hE) hu hpc
 
 end Gabbro.Core.Goal.M1.Session
