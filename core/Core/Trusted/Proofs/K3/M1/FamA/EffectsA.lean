@@ -491,6 +491,6 @@ theorem f1CrashesBefore_cons (e : Ev) (l : List Ev) (i : Nat) :
       simp only [f1IsCrash, he, decide_false]
     simp only [f1CrashesBefore, hfc, List.range_one, List.filter_cons, List.filter_nil,
       List.length_cons, List.length_nil, List.getElem?_cons_zero, Option.some.injEq, he,
-      decide_false, ↓reduceIte, ite_true]
+      decide_false, Bool.false_eq_true, ↓reduceIte, ite_true, ite_false]
 
 end Gabbro.Core.Goal.M1.FamA
