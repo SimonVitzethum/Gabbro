@@ -41,6 +41,28 @@ theorem F1PairTrace.trace_left {ψ φ : Msg → Msg} {code : Code} {decl : Decl}
   | nil => exact Trace.nil _
   | cons _ hs _ _ _ _ ih => exact Trace.cons hs ih
 
+theorem f1_noiseOf_fun {φ : Msg → Msg} (e : Option CEv) (w w' : CSys) :
+    (fun p => match p.1 with
+      | some (.noise cell w) => some (.noise cell w)
+      | some (.glitch c pc r v cap) => some (.glitch c 0 r v cap)
+      | some (.spec c pc n cell w sc ds) => some (.spec c 0 n 0 0 sc ds)
+      | _ => none) (F1ZeroEvOpt φ e, w') =
+    (fun p => match p.1 with
+      | some (.noise cell w) => some (.noise cell w)
+      | some (.glitch c pc r v cap) => some (.glitch c 0 r v cap)
+      | some (.spec c pc n cell w sc ds) => some (.spec c 0 n 0 0 sc ds)
+      | _ => none) (e, w) := by
+  cases e with
+  | none => rfl
+  | some ev =>
+    cases ev with
+    | act c r vv d cell w rd => rfl
+    | env r =>
+      cases r <;> rfl
+    | spec c pc n cell w sc ds => rfl
+    | noise cell w => rfl
+    | glitch c pc r vv cap => rfl
+
 /-- The noise of paired traces agrees: zeroing changes no transient, noise or glitch
     label, and receipts are not noise. -/
 theorem f1_noiseOf_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : Hw} {K : Nat}
@@ -49,18 +71,10 @@ theorem f1_noiseOf_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : H
   induction hp with
   | nil => rfl
   | cons _ _ _ he _ _ ih =>
-    next _ _ _ _ _ _ _ _ _ _ e1 =>
-    simp only [noiseOf, List.filterMap_cons, he, ih]
-    cases e1 with
-    | none => rfl
-    | some ev =>
-      cases ev with
-      | act c r vv d cell w rd => rfl
-      | env r =>
-        cases r <;> rfl
-      | spec c pc n cell w sc ds => rfl
-      | noise cell w => rfl
-      | glitch c pc r vv cap => rfl
+    rcases he with rfl
+    simp only [noiseOf, List.filterMap_cons]
+    simp only [noiseOf] at ih
+    rw [f1_noiseOf_fun, ih]
 
 /-- The shared timing cells seen along paired traces agree. -/
 theorem f1_sharedSeen_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : Hw} {K : Nat}
@@ -228,7 +242,7 @@ theorem f1_zeroMsg_idem (ℓ : Nat) (m : Msg) :
     F1ZeroMsg ℓ (F1ZeroMsg ℓ m) = F1ZeroMsg ℓ m := by
   by_cases hfl : Flows m.label ℓ
   · have h1 : F1ZeroMsg ℓ m = m := by simp only [F1ZeroMsg, if_pos hfl]
-    calc F1ZeroMsg ℓ (F1ZeroMsg ℓ m) = F1ZeroMsg ℓ m := by rw [h1]
+    calc F1ZeroMsg ℓ (F1ZeroMsg ℓ m) = F1ZeroMsg ℓ m := by rw [h1]; exact h1
     _ = F1ZeroMsg ℓ m := rfl
   · have h1 : F1ZeroMsg ℓ m = { m with payload := 0 } := by
       simp only [F1ZeroMsg, if_neg hfl]
@@ -273,8 +287,7 @@ theorem f1_secureA {M : CodeModel} {p : String} {K Ls : Nat}
   obtain ⟨tr', hp'⟩ := f1_trace_transform hF hc hf (ψ := F1ZeroMsg ℓ) (φ := F1ZeroMsg ℓ)
     (f1_zeroMsg_idem ℓ) (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m)) (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m)) (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp) hpair0 htr
   have hObs := f1_pairTrace_lowObs hF hdom hdur hc (ℓ := ℓ) (ψ := F1ZeroMsg ℓ)
-    (φ := F1ZeroMsg ℓ) (fun m hm => by simp only [F1ZeroMsg, if_pos hm]) f1ZeroMsg_label
-    f1ZeroMsg_qid f1ZeroMsg_payload_lt hp'
+    (φ := F1ZeroMsg ℓ) (fun m hm => by simp only [F1ZeroMsg, if_pos hm]) (fun m => f1ZeroMsg_label (ℓ := ℓ) (m := m)) (fun m => f1ZeroMsg_qid (ℓ := ℓ) (m := m)) (fun m hp => f1ZeroMsg_payload_lt (ℓ := ℓ) (m := m) hp) hp'
   refine ⟨tr', hp'.trace_right, hsec_of hp', (congrArg (fun x => x.2.2.2) hObs).symm,
     f1_noiseOf_corr hp', (congrArg Prod.fst hObs).symm, f1_sharedSeen_corr hp',
     (congrArg (fun x => x.2.2.1) hObs).symm, ?_, ?_⟩
