@@ -188,6 +188,7 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       by_cases hj : j = 0
       · subst hj
         simp only [↓reduceIte, ht0def]
+        rfl
       · simp only [hj, ↓reduceIte]
     rw [ht0rip, hseq] at h
     exact h
@@ -224,7 +225,6 @@ theorem ref235_3 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
           simp only [S.lastS, List.getLast?_append, List.getLast?_singleton]
           try rfl
         rw [hlast]
-        rfl
   have hvalid : S.ValidS (M.simage (rText [.expected 0 0])) S.genericOs hw A := by
     constructor
     · intro h hreach
