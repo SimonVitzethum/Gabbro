@@ -331,6 +331,16 @@ public import Core.Trusted.Proofs.K3.B.BridgeB
 public import Core.Trusted.Proofs.K3.B.MidBExec
 public import Core.Trusted.Proofs.K3.B.MidBExec2
 public import Core.Trusted.Proofs.K3.B.MidB
+public import Core.Trusted.Proofs.K3.B.EffectsB
+public import Core.Trusted.Proofs.K3.B.FlowB
+public import Core.Trusted.Proofs.K3.B.SiteB
+public import Core.Trusted.Proofs.K3.B.SystemB
+public import Core.Trusted.Proofs.K3.B.PortableBSim
+public import Core.Trusted.Proofs.K3.B.PortableBForms
+public import Core.Trusted.Proofs.K3.B.PortableBThread
+public import Core.Trusted.Proofs.K3.B.PortableBStep
+public import Core.Trusted.Proofs.K3.B.PortableBSteps
+public import Core.Trusted.Proofs.K3.B.PortableB
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Core.Trusted.Proofs.K3.A.ProgressA
 public import Core.Trusted.Proofs.K3.A.EffectsA
