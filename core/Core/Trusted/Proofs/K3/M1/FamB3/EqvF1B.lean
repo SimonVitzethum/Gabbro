@@ -135,7 +135,7 @@ theorem lowOutputs_agree_f1 {head lbl ch : Nat} {qlab : Nat → Nat} {x x' : Exe
           Option.toList_none, List.map_nil, List.nil_append,
           wallAt_agree heqv]
       all_goals simp only [Execution.obsOf, Execution.viewOf, hev, hxi, ↓reduceCtorEq,
-          Option.toList_none, List.map_nil, List.nil_append]
+          Option.toList_none, List.map_nil, List.nil_append, wallAt_agree heqv]
 
 /-- The timed inputs of a family execution agree under observational equivalence. -/
 theorem lowInputs_agree_f1 {head lbl ch : Nat} {qlab : Nat → Nat} {x x' : Execution}
@@ -163,6 +163,7 @@ theorem lowInputs_agree_f1 {head lbl ch : Nat} {qlab : Nat → Nat} {x x' : Exec
           simp only [Execution.inputOf, hfl, ↓reduceIte, Option.map_none, Option.map_some,
             wallAt_agree heqv]
       · simp only [Execution.inputOf, wallAt_agree heqv, Option.map_none, Option.map_some]
-      all_goals simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none, Option.map_some]
+      all_goals simp only [Execution.inputOf, hev, hxi, ↓reduceCtorEq, Option.map_none,
+        Option.map_some, wallAt_agree heqv]
 
 end Gabbro.Core.Goal.M1.FamB3
