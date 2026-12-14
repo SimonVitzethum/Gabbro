@@ -473,6 +473,7 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     simp only [Ev.spec.injEq] at hpickeq
     obtain ⟨-, -, -, -, -, hscdet, -⟩ := hpickeq
     subst hscdet
+    rw [← uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)] at htr2
     obtain ⟨hn, hwdet, hddet⟩ := transientB_det_p0 htr1 htr2 hpcEq ht.1.1 ht2.1.1
       ht.1.2.2.2.2.2.2.2.1 ht2.1.2.2.2.2.2.2.2.1
     rw [hpcEq, hn, hwdet, hddet]
