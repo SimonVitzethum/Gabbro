@@ -89,18 +89,12 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
               · refine ⟨hij, ?_⟩
                 simp only [hfi, hgj, hgi, Option.some.injEq, ↓reduceCtorEq, false_and,
                   or_false, false_or, and_false, exists_false, true_and, and_true, exists_eq] at hcl ⊢
-                obtain ⟨e1, he1, he2⟩ := hcl
-                cases he1
-                exact ⟨⟨Ev.recv c m, rfl⟩, he2⟩
-              · refine ⟨hij, ?_⟩
+                exact hcl
                 simp only [hgi, Option.some.injEq, ↓reduceCtorEq, false_and, or_false,
                   false_or, and_false, exists_false, true_and, and_true, exists_eq] at hcl
                 simp only [hfi, hgj, hgi, Option.some.injEq, ↓reduceCtorEq, false_and,
                   or_false, false_or, and_false, exists_false, true_and, and_true, exists_eq] at ⊢
-                obtain ⟨e1, he1, he2⟩ := hcl
-                cases he1
-                exact ⟨⟨Ev.recv c { m with payload := d }, rfl⟩, he2⟩
-          | _ => simp only [canonicalHandoff, hfi, hgi, hgj]
+                exact hcl
   · by_cases hj : j = x.size - 1
     · subst hj
       have hfi : (fillB dom0 hh x d).event i = x.event i := fillB_event_ne hi
@@ -173,7 +167,7 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
         · obtain ⟨c1, hh, d1, sz1, a1, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, hlt,
             hbefore, he2, hb1, hb2⟩ := hcl
           refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, hh, d1, sz1, a1, c2, b1,
-            s1, g1, o1, l1, k1, p1, du1, ly1, he1, hlt, ?_, he2, hb1, hb2⟩))))
+            s1, g1, o1, l1, k1, p1, du1, ly1, he1, hlt, ?_, he2, hb1, hb2⟩)))))
           obtain ⟨c3, o3, l3, k3, p3, d3, ly3, he3, hmax⟩ := hbefore
           refine ⟨c3, o3, l3, k3, p3, d3, ly3, ?_, ?_⟩
           · rw [fillB_event_ne (show a1 ≠ x.size - 1 by omega)] at he3
@@ -210,7 +204,7 @@ theorem canonicalHandoff_fillB {dom0 : Ctx → Nat} {hh : List Execution} {x : E
         · obtain ⟨c1, hh, d1, sz1, a1, c2, b1, s1, g1, o1, l1, k1, p1, du1, ly1, he1, hlt,
             hbefore, he2, hb1, hb2⟩ := hcl
           refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c1, hh, d1, sz1, a1, c2, b1,
-            s1, g1, o1, l1, k1, p1, du1, ly1, he1, hlt, ?_, he2, hb1, hb2⟩))))
+            s1, g1, o1, l1, k1, p1, du1, ly1, he1, hlt, ?_, he2, hb1, hb2⟩)))))
           obtain ⟨c3, o3, l3, k3, p3, d3, ly3, he3, hmax⟩ := hbefore
           refine ⟨c3, o3, l3, k3, p3, d3, ly3, ?_, ?_⟩
           · rw [← fillB_event_ne (show a1 ≠ x.size - 1 by omega)] at he3 ⊢
