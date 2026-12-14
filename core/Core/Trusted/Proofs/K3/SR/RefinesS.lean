@@ -61,8 +61,8 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         have hlen1 : ([some (e, S.touchedWords (M0.simage p0) os s e)] :
             List (Option (labS os hw))).length + ms.length = N := by
           have h1 := hlen
-          simp only [List.length_cons] at h1
-          simp only [List.length_cons, List.length_nil]
+          rw [List.length_cons] at h1
+          rw [List.length_cons, List.length_nil]
           omega
         rcases hform with ⟨d, imm, r, rfl, hcode⟩ | ⟨rfl, hcode⟩ |
           ⟨ncall, args, rr, ps, rfl, hn1, hps, ha0, ha1, ha2, ha4⟩ |

@@ -91,8 +91,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
         have hlen1 : ∀ x : Option (labS os hw), (acc ++ [x]).length + ls.length = N := by
           intro x
           have h1 := hlen
-          simp only [List.length_cons] at h1
-          simp only [List.length_append, List.length_cons, List.length_nil]
+          rw [List.length_cons] at h1
+          rw [List.length_append, List.length_cons, List.length_nil]
           omega
         rcases hform with ⟨d, imm, r, rfl, hcode⟩ | ⟨rfl, hcode⟩ |
           ⟨ncall, args, rr, ps, rfl, hn1, hps, ha0, ha1, ha2, ha4⟩ |
@@ -138,7 +138,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hu ⟨t', ht', by omega⟩ hout_tail
               (hlen1 _) hpathrest
-            exact ⟨obs', hrun', by rw [hobs', heq_list], hinv'⟩
+            exact ⟨obs', hrun',
+              (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
         · -- the jump appends
           obtain ⟨t', ht', hripsucc⟩ := jmp_succ_ripS hS hcode
           have hv : (implS (M0.simage p0) os hw).visible
@@ -162,7 +163,7 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
             (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
             hu ⟨t', ht', by omega⟩ hout_tail
             (hlen1 _) hpathrest
-          exact ⟨obs', hrun', by rw [hobs', heq_list], hinv'⟩
+          exact ⟨obs', hrun', (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
         · -- a call stands at 6, but the segment is away from 6
           obtain ⟨t0, ht0, hrip0⟩ := call_rip6S hS
           obtain ⟨t1, ht1, hrip1⟩ := hripne
@@ -190,7 +191,7 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
             (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
             hu ⟨t1, by rw [hth]; exact ht1, hrip1⟩ hout_tail
             (hlen1 _) hpathrest
-          exact ⟨obs', hrun', by rw [hobs', heq_list], hinv'⟩
+          exact ⟨obs', hrun', (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
         · -- a sample stands in the unit: peek, probe, or middle step while the unit is open
           obtain ⟨hu_eq, hsrc⟩ := sampled_cases_s hs hS
           have hu_eq' : s = u := hu_eq.symm
@@ -217,7 +218,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
               (hlen1 _) hpathrest
-            exact ⟨obs', hrun', by rw [hobs', heq_list], hinv'⟩
+            exact ⟨obs', hrun',
+              (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
           · have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
                 (unitPredS (M0.simage p0) os hw 0) s0
                 (acc ++ ([some (SEv.sampled (.mem a) v,
@@ -237,7 +239,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
               (hlen1 _) hpathrest
-            exact ⟨obs', hrun', by rw [hobs', heq_list], hinv'⟩
+            exact ⟨obs', hrun',
+              (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
           · subst hj0
             have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
                 (unitPredS (M0.simage p0) os hw 0) s0
@@ -258,7 +261,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
               (hlen1 _) hpathrest
-            exact ⟨obs', hrun', by rw [hobs', heq_list], hinv'⟩
+            exact ⟨obs', hrun',
+              (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
           · have hmid : (implS (M0.simage p0) os hw).midCan s
                 (some (SEv.sampled (.key a st) v,
                   S.touchedWords (M0.simage p0) os s (SEv.sampled (.key a st) v))) 0 = true := by
@@ -286,7 +290,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
               (hlen1 _) hpathrest
-            exact ⟨obs', hrun', by rw [hobs', heq_list], hinv'⟩
+            exact ⟨obs', hrun',
+              (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
           · have hmid : (implS (M0.simage p0) os hw).midCan s
                 (some (SEv.sampled (.env v0) v,
                   S.touchedWords (M0.simage p0) os s (SEv.sampled (.env v0) v))) 0 = true := by
@@ -314,7 +319,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
               (hlen1 _) hpathrest
-            exact ⟨obs', hrun', by rw [hobs', heq_list], hinv'⟩
+            exact ⟨obs', hrun',
+              (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
           · have hmid : (implS (M0.simage p0) os hw).midCan s
                 (some (SEv.sampled Src.zero v,
                   S.touchedWords (M0.simage p0) os s (SEv.sampled Src.zero v))) 0 = true := by
@@ -341,7 +347,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
               (hlen1 _) hpathrest
-            exact ⟨obs', hrun', by rw [hobs', heq_list], hinv'⟩
+            exact ⟨obs', hrun',
+              (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
           · have hmid : (implS (M0.simage p0) os hw).midCan s
                 (some (SEv.sampled Src.quot v,
                   S.touchedWords (M0.simage p0) os s (SEv.sampled Src.quot v))) 0 = true := by
@@ -368,7 +375,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
               (hlen1 _) hpathrest
-            exact ⟨obs', hrun', by rw [hobs', heq_list], hinv'⟩
+            exact ⟨obs', hrun',
+              (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
           · have hmid : (implS (M0.simage p0) os hw).midCan s
                 (some (SEv.sampled Src.rem v,
                   S.touchedWords (M0.simage p0) os s (SEv.sampled Src.rem v))) 0 = true := by
@@ -395,7 +403,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
               (hlen1 _) hpathrest
-            exact ⟨obs', hrun', by rw [hobs', heq_list], hinv'⟩
+            exact ⟨obs', hrun',
+              (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
           · subst hj0
             have hup1 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
                 (unitPredS (M0.simage p0) os hw 0) s0
@@ -416,7 +425,8 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
               (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
               hs hripne hout_tail
               (hlen1 _) hpathrest
-            exact ⟨obs', hrun', by rw [hobs', heq_list], hinv'⟩
+            exact ⟨obs', hrun',
+              (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
         · -- a crash: suspended beginning, then the crash releases
           have hlenlt : ls.length < N := by
             have hlen2 := hlen
@@ -458,7 +468,7 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
             (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
             hu ⟨t1, by rw [hth]; exact ht1, hrip1⟩ hout_tail
             (hlen1 _) hpathrest
-          exact ⟨obs', hrun', by rw [hobs', heq_list], hinv'⟩
+          exact ⟨obs', hrun', (hobs'.trans (congrArg (List.filter (implS (M0.simage p0) os hw).shown) heq_list)), hinv'⟩
         · exact absurd rfl (hout_head.1 party a vv)
         · exact absurd rfl (hout_head.2 party a)
 
