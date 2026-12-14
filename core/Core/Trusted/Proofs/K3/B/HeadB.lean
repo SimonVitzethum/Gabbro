@@ -233,81 +233,81 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
   · rfl
   · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
-    rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
+    rcases hf1 with hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d <;>
+    rcases hf2 with hf2d | hf2d | hf2d | hf2d | hf2d | hf2d | hf2d | hf2d <;>
     first
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h1; done
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h2; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at hf1d; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at hf2d; done
       | skip
-    · obtain ⟨-, hph1⟩ := h1
-      obtain ⟨-, -, -, hph2⟩ := h2
+    · obtain ⟨-, hph1⟩ := hf1d
+      obtain ⟨-, -, -, hph2⟩ := hf2d
       simp only [BRel, hph1, hph2] at hrel
       exact absurd hrel (by omega)
-    · obtain ⟨-, hph1⟩ := h1
-      obtain ⟨-, -, -, hph2⟩ := h2
+    · obtain ⟨-, hph1⟩ := hf1d
+      obtain ⟨-, -, -, hph2⟩ := hf2d
       rcases hph2 with hph2 | hph2 <;>
         simp only [BRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega)
   · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
-    rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
+    rcases hf1 with hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d <;>
+    rcases hf2 with hf2d | hf2d | hf2d | hf2d | hf2d | hf2d | hf2d | hf2d <;>
     first
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h1; done
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h2; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at hf1d; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at hf2d; done
       | skip
-    · obtain ⟨-, -, -, hph1⟩ := h1
-      obtain ⟨-, hph2⟩ := h2
+    · obtain ⟨-, -, -, hph1⟩ := hf1d
+      obtain ⟨-, hph2⟩ := hf2d
       simp only [BRel, hph1, hph2] at hrel
       exact absurd hrel (by omega)
-    · obtain ⟨-, -, -, hph1⟩ := h1
-      obtain ⟨-, hph2⟩ := h2
+    · obtain ⟨-, -, -, hph1⟩ := hf1d
+      obtain ⟨-, hph2⟩ := hf2d
       rcases hph1 with hph1 | hph1 <;>
         simp only [BRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega)
   · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
-    rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
+    rcases hf1 with hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d <;>
+    rcases hf2 with hf2d | hf2d | hf2d | hf2d | hf2d | hf2d | hf2d | hf2d <;>
     first
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h1; done
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h2; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at hf1d; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at hf2d; done
       | skip
-    · obtain ⟨-, -, hd1, -⟩ := h1
-      obtain ⟨-, -, hd2, -⟩ := h2
+    · obtain ⟨-, -, hd1, -⟩ := hf1d
+      obtain ⟨-, -, hd2, -⟩ := hf2d
       rw [hd1, hd2, uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
-    · obtain ⟨-, -, -, hph1⟩ := h1
-      obtain ⟨-, -, -, hph2⟩ := h2
+    · obtain ⟨-, -, -, hph1⟩ := hf1d
+      obtain ⟨-, -, -, hph2⟩ := hf2d
       rcases hph2 with hph2 | hph2 <;>
         simp only [BRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega)
-    · obtain ⟨-, -, -, hph1⟩ := h1
-      obtain ⟨-, -, -, hph2⟩ := h2
+    · obtain ⟨-, -, -, hph1⟩ := hf1d
+      obtain ⟨-, -, -, hph2⟩ := hf2d
       rcases hph1 with hph1 | hph1 <;>
         simp only [BRel, hph1, hph2] at hrel <;> exact absurd hrel (by omega)
-    · obtain ⟨-, -, hd1, -⟩ := h1
-      obtain ⟨-, -, hd2, -⟩ := h2
+    · obtain ⟨-, -, hd1, -⟩ := hf1d
+      obtain ⟨-, -, hd2, -⟩ := hf2d
       rw [hd1, hd2, uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
   · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
-    rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
+    rcases hf1 with hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d <;>
+    rcases hf2 with hf2d | hf2d | hf2d | hf2d | hf2d | hf2d | hf2d | hf2d <;>
     first
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h1; done
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h2; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at hf1d; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at hf2d; done
       | skip
-    · obtain ⟨-, -, heq2, hcell, hw2, -⟩ := h1
-      obtain ⟨-, -, heq2', hcell', hw2', -⟩ := h2
+    · obtain ⟨-, -, heq2, hcell, hw2, -⟩ := hf1d
+      obtain ⟨-, -, heq2', hcell', hw2', -⟩ := hf2d
       cases heq2
       cases heq2'
       rw [hcell, hw2, hcell', hw2', uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
-    · obtain ⟨-, -, -, -, -, hph1⟩ := h1
-      obtain ⟨-, -, -, -, -, hph2⟩ := h2
+    · obtain ⟨-, -, -, -, -, hph1⟩ := hf1d
+      obtain ⟨-, -, -, -, -, hph2⟩ := hf2d
       simp only [BRel, hph1, hph2] at hrel
       exact absurd hrel (by omega)
-    · obtain ⟨-, -, -, -, -, hph1⟩ := h1
-      obtain ⟨-, -, -, -, -, hph2⟩ := h2
+    · obtain ⟨-, -, -, -, -, hph1⟩ := hf1d
+      obtain ⟨-, -, -, -, -, hph2⟩ := hf2d
       simp only [BRel, hph1, hph2] at hrel
       exact absurd hrel (by omega)
-    · obtain ⟨-, -, heq2, hcell, hw2, -⟩ := h1
-      obtain ⟨-, -, heq2', hcell', hw2', -⟩ := h2
+    · obtain ⟨-, -, heq2, hcell, hw2, -⟩ := hf1d
+      obtain ⟨-, -, heq2', hcell', hw2', -⟩ := hf2d
       cases heq2
       cases heq2'
       rw [hcell, hw2, hcell', hw2', uarchAt_eq_of_event_eq hEv N le_rfl (hw.timingCell 0)]
@@ -376,14 +376,14 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     cases hpickeq
   · have hf1 := thread_head_form hc hDom h1 ht hpair hmin (hmem_e rfl)
     have hf2 := thread_head_form hc hDom' h2 ht2 hpair' hmin' (hmem_e' rfl)
-    rcases hf1 with h1 | h1 | h1 | h1 | h1 | h1 | h1 | h1 <;>
-    rcases hf2 with h2 | h2 | h2 | h2 | h2 | h2 | h2 | h2 <;>
+    rcases hf1 with hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d | hf1d <;>
+    rcases hf2 with hf2d | hf2d | hf2d | hf2d | hf2d | hf2d | hf2d | hf2d <;>
     first
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h1; done
-      | simp only [↓reduceCtorEq, false_and, exists_false] at h2; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at hf1d; done
+      | simp only [↓reduceCtorEq, false_and, exists_false] at hf2d; done
       | skip
-    obtain ⟨pc1, n1, w1, sc1, ds1, heq2, hpc1, hph1, htr1⟩ := h1
-    obtain ⟨pc2, n2, w2, sc2, ds2, heq2', hpc2, hph2, htr2⟩ := h2
+    obtain ⟨pc1, n1, w1, sc1, ds1, heq2, hpc1, hph1, htr1⟩ := hf1d
+    obtain ⟨pc2, n2, w2, sc2, ds2, heq2', hpc2, hph2, htr2⟩ := hf2d
     cases heq2
     cases heq2'
     have hpcEq : pc = pc' := by
