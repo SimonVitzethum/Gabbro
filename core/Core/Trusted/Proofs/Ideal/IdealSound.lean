@@ -120,7 +120,6 @@ theorem IRun.sound {M : Impl} {E : Nat → Prop} : ∀ {susp s obs t}, IRun M E 
         (Path.mono (fun _ _ _ => True.intro) hup1.path) hq)
         (Path.mono (fun _ _ _ => True.intro) hup2.path)) ht, ?_⟩
       rw [List.filter_append, List.filter_append, List.filter_append, hom, hos]
-      simp only [List.append_assoc]
 
 /-- Every label of a path is the label of a step. -/
 theorem Path.step_of_mem {M : Impl} {P : M.State → Option M.Label → Prop} :
