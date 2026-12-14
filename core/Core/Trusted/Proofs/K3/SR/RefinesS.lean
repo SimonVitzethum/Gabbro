@@ -79,7 +79,7 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         · obtain ⟨t', ht', hripsucc⟩ := mov_succ_ripS hS hcode
           have hv : (implS (M0.simage p0) os hw).visible
               (some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))) = false :=
-            visibleB_exec_movS hcode
+            visibleB_exec_movS (k := 0) hcode
           have hup0 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
               (unitPredS (M0.simage p0) os hw 0) s
               ([some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r))]
@@ -113,7 +113,7 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         · obtain ⟨t', ht', hripsucc⟩ := jmp_succ_ripS hS hcode
           have hv : (implS (M0.simage p0) os hw).visible
               (some (SEv.exec 0 7, S.touchedWords (M0.simage p0) os s (SEv.exec 0 7))) = false :=
-            visibleB_exec_jmpS hcode
+            visibleB_exec_jmpS (k := 0) hcode
           have hup0 : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
               (unitPredS (M0.simage p0) os hw 0) s
               ([some (SEv.exec 0 7, S.touchedWords (M0.simage p0) os s (SEv.exec 0 7))]
