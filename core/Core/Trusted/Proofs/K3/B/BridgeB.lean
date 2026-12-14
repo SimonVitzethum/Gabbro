@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.B.GuaranteesB
+public import Core.Trusted.Proofs.K3.GuaranteesA
 public import Core.Trusted.Proofs.AB.Agree.All
 public import Core.Trusted.Proofs.AB.Runtime.Reads
 public import Core.Trusted.Proofs.AB.Runtime.Alloc
@@ -37,7 +38,10 @@ theorem allowed_ne_alloc {r : Step} (hr : AllowedStep r) {c : Ctx} {base size pu
 theorem readStep_fault_inv {s : State} {evs : List Ev} {r : Step} {l v : Nat}
     (h : AB.readStep s evs r = .fault l v) : r = .fault l v := by
   cases r with
-  | fault l' v' => exact h
+  | fault l' v' =>
+    simp only [AB.readStep] at h
+    cases h
+    rfl
   | _ => cases h
 
 /-- The A-to-B bridge conjunct of `GabbroGoal` for `M0` at `p0`: every A run is a B
@@ -81,7 +85,7 @@ theorem k3_execsAB : ∀ p h, M0.accepts p → M0.rowsHold p h → ∀ x, M0.exe
     · rw [hrstep] at heq
       cases heq
       refine ⟨?_, hpl⟩
-      show m''.label = labelOfText p0 m''.qid
+      show m'.label = labelOfText p0 m'.qid
       rw [hl, hlabel]
     · rw [hrstep] at heq
       cases heq
