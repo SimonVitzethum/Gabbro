@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.K3.M1.Inout.RunsB
+public import Core.Trusted.Proofs.K3.M1.Inout.BridgeB
 
 @[expose] public section
 
@@ -44,10 +45,10 @@ theorem b_class_inout {M : CodeModel} {txt : String} {base : Nat}
   intro i e hi
   by_cases hof : e.ofHw = true
   · cases e <;> simp only [Ev.ofHw, Bool.false_eq_true, reduceCtorEq] at hof
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl)))))
     · exact absurd (hfaultExec i _ _ hi) (by rw [hfaults]; exact Bool.false_ne_true)
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩)))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, rfl⟩))))))))
   · have hofF : e.ofHw = false := by
       cases h2 : e.ofHw with
       | false => rfl
