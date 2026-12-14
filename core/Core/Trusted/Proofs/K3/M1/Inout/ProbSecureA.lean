@@ -197,8 +197,8 @@ theorem choice_eq_of_pickMatch_inout {M : CodeModel} {txt : String} {base : Nat}
               have hc0 := inout_ctx_eq_zero hu fs1
               subst hc0
               obtain rfl : _ = _ := Option.some.inj (hinstr1.symm.trans hinstr2)
-              cases hexec1 <;> cases hexec2
-              rfl
+              obtain (⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩) :=
+                F.instrCases _ _ hinstr1 <;> (cases hexec1 <;> cases hexec2 <;> rfl)
           | env fa2 hout2 =>
               simp only [actOf] at hact1
               cases hact1
