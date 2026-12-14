@@ -357,16 +357,17 @@ theorem ref232_25 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)]
         (M.simage (rText [.faults 1 none])) 5).pc 0 = 0 := by
-    simp only [S.STrace.taint, List.take_succ_cons, List.foldl_cons, List.foldl_nil, S.Taint.step,
+    refine ⟨?_, ?_, ?_⟩ <;> simp only [S.STrace.taint, List.take_succ_cons, List.foldl_cons, List.foldl_nil, S.Taint.step,
       S.Taint.step0, ht1, ht2, ht3, ht4, ht5, ht1facts.1, ht2facts.1, ht3facts.1, ht4facts.1,
       ht5facts.1, hcode0, hcode1, hcode2, hcode3, S.Taint.zero, S.Taint.word, S.Taint.byte,
-      S.Taint.pc, List.zip_nil_left, List.filter_nil, Nat.lor_zero, Nat.zero_lor, ↓reduceIte,
-      and_true, show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl]
+      S.Taint.pc, List.zip_nil_left, List.filter_nil, ↓reduceIte,
+      and_true, show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl] <;> rfl
   have hwrite : S.STrace.writeLabel [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
       (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4)]
       (M.simage (rText [.faults 1 none])) 5 = (1 <<< 64) := by
     simp only [S.STrace.writeLabel, htr5, ht5, hcode4, ht5facts.1, htaint5.1, htaint5.2.1,
-      htaint5.2.2, Nat.lor_zero, Nat.zero_lor]
+      htaint5.2.2]
+    rfl
   obtain ⟨hstores1, -⟩ := hget
   have hflows := hstores1 5 ⟨0, 4096, true, 1, false, false⟩ haccess5 rfl 4 4096 8 0 haloc4
     (by omega) (by omega) hlive4

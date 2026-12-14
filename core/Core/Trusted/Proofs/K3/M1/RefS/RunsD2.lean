@@ -195,6 +195,22 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [↓reduceIte]
   have ht6facts : t6.rip = 5 ∧ t6.done = false ∧ t6.blocked = false ∧ t6.buf = [] ∧ t6.entry = 0 :=
     ⟨rfl, ht5facts.2.1, ht5facts.2.2.1, rfl, ht5facts.2.2.2.2⟩
+  have hread : S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩) = 1 := by
+    have haddr0 : t0.addr ⟨.rbx, 0⟩ = 0 := by
+      simp only [S.Thread.addr, hreg0, Nat.add_zero, word_zero]
+    rw [haddr0]
+    show S.read64 (S.setByte (S.SState.start S.genericOs).mem 0 1) 0 = 1
+    simp only [S.read64]
+    rw [show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl]
+    simp only [S.setByte, List.map_cons, List.map_nil, List.sum_cons,
+      List.sum_nil, Nat.zero_add, ↓reduceIte, Nat.mod_eq_of_lt (show (1 : Nat) < 256 by omega),
+      Nat.zero_mod, zero_mul, pow_zero, mul_one, Nat.add_zero]
+  have ht6regs : t6.reg .rdi = 0 ∧ t6.reg .rsi = 0 ∧ t6.reg .rdx = 1 ∧ t6.reg .r8 = 0 ∧
+      t6.reg .r10 = 0 ∧ t6.reg .r9 = 0 := by
+    refine ⟨rfl, rfl, ?_, rfl, rfl, rfl⟩
+    show S.word (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩)) = 1
+    rw [hread]
+    exact Nat.mod_eq_of_lt (show (1 : Nat) < 2 ^ 64 by omega)
   have ht6regs : t6.reg .rdi = 0 ∧ t6.reg .rsi = 0 ∧ t6.reg .rdx = 0 ∧ t6.reg .r8 = 0 ∧
       t6.reg .r10 = 0 ∧ t6.reg .r9 = 0 := by
     have ht6eq2 : s6.threads 0 = some t6 := ht6
@@ -219,16 +235,6 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     ⟨rfl, ht6facts.2.1, ht6facts.2.2.1, rfl, ht6facts.2.2.2.2⟩
   have hrax7 : t7.reg .rax = 1 := rfl
   have hargs7 : t7.args = [0, 0, 1, 0, 0, 0] := by
-    have hread : S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩) = 1 := by
-      have haddr0 : t0.addr ⟨.rbx, 0⟩ = 0 := by
-        simp only [S.Thread.addr, hreg0, Nat.add_zero, word_zero]
-      rw [haddr0]
-      show S.read64 (S.setByte (S.SState.start S.genericOs).mem 0 1) 0 = 1
-      simp only [S.read64]
-      rw [show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl]
-      simp only [S.setByte, List.map_cons, List.map_nil, List.sum_cons,
-        List.sum_nil, Nat.zero_add, ↓reduceIte, Nat.mod_eq_of_lt (show (1 : Nat) < 256 by omega),
-        Nat.zero_mod, zero_mul, pow_zero, mul_one, Nat.add_zero]
     have hrdx3 : t3.reg .rdx = 1 := by
       show S.word (S.read64 (t0.view s1.mem) (t0.addr ⟨.rbx, 0⟩)) = 1
       rw [hread]
@@ -343,12 +349,12 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
         (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).pc 0 = 0 := by
-    simp only [S.STrace.taint, List.take_succ_cons, List.foldl_cons, List.foldl_nil, S.Taint.step,
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp only [S.STrace.taint, List.take_succ_cons, List.foldl_cons, List.foldl_nil, S.Taint.step,
       S.Taint.step0, ht0, ht1, ht2, ht3, ht4, ht5, ht6, ht7, ht1facts.1, ht2facts.1, ht3facts.1,
       ht4facts.1, ht5facts.1, ht6facts.1, hcode0, hcode1, hcode2, hcode3, hcode4, hcode5,
       S.Taint.zero, S.Taint.word, S.Taint.byte, S.Taint.pc, List.zip_nil_left, List.filter_nil,
-      List.foldl_nil, Nat.lor_zero, Nat.zero_lor, ↓reduceIte, and_true,
-      show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl]
+      List.foldl_nil, ↓reduceIte, and_true,
+      show List.range 8 = [0, 1, 2, 3, 4, 5, 6, 7] from rfl] <;> rfl
   have hargsLab : (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
         (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).args 0 =
@@ -356,7 +362,8 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     simp only [S.Taint.args, htaint.1, htaint.2.1, htaint.2.2.1, htaint.2.2.2.1,
       htaint.2.2.2.2.1, htaint.2.2.2.2.2.1, htaint.2.2.2.2.2.2.1, htaint.2.2.2.2.2.2.2,
       List.foldl_cons, List.foldl_nil,
-      Nat.lor_zero, Nat.zero_lor]
+]
+    rfl
   have hreads : (M.simage (rText [.faults 1 none])).io.reads 1 t7.args = some (0, 0) := by
     rw [hio, hargs7]
     rfl
@@ -367,8 +374,8 @@ theorem ref232_9 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
       (S.STrace.taint [(S.SState.start S.genericOs, S.SEv.fault 0 1), (s1, .exec 0 0),
         (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4), (s6, .exec 0 5),
         (s7, .call 0 (t7.reg .rax) t7.args 0 [])] (M.simage (rText [.faults 1 none])) 7).args 0 := by
-    simp only [S.STrace.outLabel, htr7, ht7, hreads, S.Taint.range, List.range_zero, List.foldl_nil,
-      Nat.lor_zero]
+    simp only [S.STrace.outLabel, htr7, ht7, hreads, S.Taint.range, List.range_zero, List.foldl_nil]
+    rw [hargsLab]
   obtain ⟨hnd1, -⟩ := hget
   have hnotrel : ¬ S.DeclaredRelease [(S.SState.start S.genericOs, S.SEv.fault 0 1),
       (s1, .exec 0 0), (s2, .exec 0 1), (s3, .exec 0 2), (s4, .exec 0 3), (s5, .exec 0 4),
