@@ -75,7 +75,8 @@ theorem term_act_sub {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
               (((u.ctl 0).atJoin (elaborateText p_term)).reg 3) % 2 ^ 64) 1 = 0
         rw [updAtOther _ _ (by omega : (1 : Nat) ≠ 6)]
         exact hreg1
-      · exact congrArg (· + 1) hpc
+      · show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = 12
+        rw [hpcA, hpc]
       · show upd ((u.ctl 0).atJoin (elaborateText p_term)).reg 6
             (ArithOp.sub.eval (((u.ctl 0).atJoin (elaborateText p_term)).reg 4)
               (((u.ctl 0).atJoin (elaborateText p_term)).reg 3) % 2 ^ 64) 2 = 0
@@ -108,7 +109,7 @@ theorem term_act_sub {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact ⟨Or.inl rfl, hend, Or.inl ?_,
+        refine ⟨Or.inl rfl, hend, Or.inl ?_,
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩,
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩⟩
         show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = (u.ctl 0).pc + 1
@@ -198,7 +199,7 @@ theorem term_act_branch12 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         · intro r vv d cell w rd heq
           simp only [Option.some.injEq, CEv.act.injEq] at heq
           obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-          exact ⟨Or.inl rfl, hend, Or.inl ?_,
+          refine ⟨Or.inl rfl, hend, Or.inl ?_,
             ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩,
             ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩⟩
           show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = (u.ctl 0).pc + 1

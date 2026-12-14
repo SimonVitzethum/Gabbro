@@ -56,7 +56,7 @@ theorem term_act_ask {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact ⟨Or.inr (Or.inl ⟨(u.ctl 0).reg 0, rfl⟩), hend, Or.inl ?_,
+        refine ⟨Or.inr (Or.inl ⟨(u.ctl 0).reg 0, rfl⟩), hend, Or.inl ?_,
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega),
             fun _ => rfl⟩,
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩⟩
@@ -142,7 +142,7 @@ theorem term_act_const3 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact ⟨Or.inl rfl, hend, Or.inl ?_,
+        refine ⟨Or.inl rfl, hend, Or.inl ?_,
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega),
             fun _ => by
               show upd ((u.ctl 0).atJoin (elaborateText p_term)).reg 3 (0 % 2 ^ 64) 3 =
@@ -233,7 +233,7 @@ theorem term_act_const4 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact ⟨Or.inl rfl, hend, Or.inl ?_,
+        refine ⟨Or.inl rfl, hend, Or.inl ?_,
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩,
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩⟩
         show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = (u.ctl 0).pc + 1
@@ -309,6 +309,7 @@ theorem term_act_const5 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · exact Or.inl hmsg
       · show upd ((u.ctl 0).atJoin (elaborateText p_term)).reg 5 (1 % 2 ^ 64) 3 ≤ 9
         rw [updAtOther _ _ (by omega : (3 : Nat) ≠ 5)]
+        show (u.ctl 0).reg 3 ≤ 9
         omega
       · show upd ((u.ctl 0).atJoin (elaborateText p_term)).reg 5 (1 % 2 ^ 64) 4 = 10
         rw [updAtOther _ _ (by omega : (4 : Nat) ≠ 5)]
@@ -318,7 +319,7 @@ theorem term_act_const5 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact ⟨Or.inl rfl, hend, Or.inl ?_,
+        refine ⟨Or.inl rfl, hend, Or.inl ?_,
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩,
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩⟩
         show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = (u.ctl 0).pc + 1
@@ -398,7 +399,7 @@ theorem term_act_take {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro r vv d cell w rd heq
         simp only [Option.some.injEq, CEv.act.injEq] at heq
         obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl⟩ := heq
-        exact ⟨Or.inl rfl, hend, Or.inl ?_,
+        refine ⟨Or.inl rfl, hend, Or.inl ?_,
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩,
           ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩⟩
         show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = (u.ctl 0).pc + 1
