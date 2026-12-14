@@ -234,4 +234,53 @@ theorem r286raceA1_addr {M : CodeModel} :
 theorem r286raceA1_word0 {M : CodeModel} :
     (r286raceA1 (M := M)).ref.word 0 = 0 := by rfl
 
+/-- Probe: successors preserve started through the tick. -/
+theorem r286raceSucc_started {u : CSys} {c c' : Ctx} {r : Option Step} {l : Ctl} :
+    (r286raceSucc u c r l).ref.started c' = (applyOpt u.ref r).started c' := rfl
+
+/-- Probe: successors preserve ended through the tick. -/
+theorem r286raceSucc_ended {u : CSys} {c c' : Ctx} {r : Option Step} {l : Ctl} :
+    (r286raceSucc u c r l).ref.ended c' = (applyOpt u.ref r).ended c' := rfl
+
+/-- Probe: an access step preserves started. -/
+theorem r286raceApply_started_access {s : State} {c c' : Ctx} {via : Cap} {ev : Event}
+    {a : Option Msg} {d : Nat} :
+    (Step.apply s (.access c via ev a d)).started c' = s.started c' := rfl
+
+/-- Probe: a send step preserves ended. -/
+theorem r286raceApply_ended_send {s : State} {c c' : Ctx} {m : Msg} {ch : Nat}
+    {rel : Bool} {a : Option Msg} :
+    (Step.apply s (.send c m ch rel a)).ended c' = s.ended c' := rfl
+
+/-- Probe: the spawn step updates started. -/
+theorem r286raceApply_started_spawn {s : State} {c c' d : Ctx} {dom : Nat} :
+    (Step.apply s (.spawn c c' dom)).started = upd s.started c' true := rfl
+
+/-- Probe: the end step updates ended. -/
+theorem r286raceApply_ended_end {s : State} {c c' : Ctx} :
+    (Step.apply s (.endCtx c)).ended = upd s.ended c true := rfl
+
+/-- Probe: register `0` of context `0` in trace A at its spawn is `1`. -/
+theorem r286raceA3_reg0 {M : CodeModel} :
+    (((r286raceA3 (M := M)).ctl 0).atJoin (M.code r286race)).reg 0 = 1 := by rfl
+
+/-- Probe: program counters by `rfl`. -/
+theorem r286raceA1_pc0 {M : CodeModel} : ((r286raceA1 (M := M)).ctl 0).pc = 2 := by rfl
+
+/-- Probe: program counter of context `1` at its first step of trace A. -/
+theorem r286raceA4_pc1 {M : CodeModel} : ((r286raceA4 (M := M)).ctl 1).pc = 1 := by rfl
+
+/-- Probe: context `0` is started and not ended late in trace A. -/
+theorem r286raceA12_started0 {M : CodeModel} :
+    (r286raceA12 (M := M)).ref.started 0 = true := by rfl
+
+/-- Probe: context `0` is not ended late in trace A. -/
+theorem r286raceA12_ended0 {M : CodeModel} :
+    (r286raceA12 (M := M)).ref.ended 0 = false := by rfl
+
+/-- Probe: context `1` is started at its store in trace A. -/
+theorem r286raceA7_started1 {M : CodeModel} :
+    (r286raceA7 (M := M)).ref.started 1 = true := by rfl
+
+
 end Gabbro.Core.Goal.M1.RefNamed
