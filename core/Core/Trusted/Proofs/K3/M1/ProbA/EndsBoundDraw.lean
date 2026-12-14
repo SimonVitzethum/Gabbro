@@ -135,9 +135,10 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       exact hidx ▸ h1
     by_cases hpc3 : ((lastState (M.init p_ends) h).ctl 0).pc = 3
     · simp only [hpc3, if_true, endsBh, if_neg hnot, happend, hlast, endsB, hendEq, hpcEq,
-        hnewestEq, hendOfPc3 hpc3, ↓reduceIte, Bool.false_eq_true, Nat.cast_zero,
-        Nat.cast_one]
-      interval_cases dd <;> simp only [↓reduceIte, Bool.false_eq_true, Nat.cast_zero, Nat.cast_one]
+        hnewestEq, hendOfPc3 hpc3, show ¬((3 : Nat) = 2) by omega, ↓reduceIte,
+        Bool.false_eq_true, Nat.cast_zero, Nat.cast_one]
+      interval_cases dd <;> simp only [show ¬((1 : Nat) = 0) by omega, ↓reduceIte,
+        Bool.false_eq_true, Nat.cast_zero, Nat.cast_one]
     · simp only [hpc3, if_false, endsBh, if_neg hnot, happend, hlast, endsB, hendEq, hpcEq,
         hmsgEq, hregEq, ↓reduceIte, Bool.false_eq_true]
   have hrnext_d : ∀ dd : Nat, dd < 2 →
@@ -221,7 +222,8 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       have hBeq : endsB (lastState (M.init p_ends) h) = 1 / 2 := by
         have hend0 : (lastState (M.init p_ends) h).ref.ended 0 = false :=
           hendPred
-        simp only [endsB, hend0, hpc, hnew, ↓reduceIte, Bool.false_eq_true]
+        simp only [endsB, hend0, hpc, hnew, show ¬((3 : Nat) = 2) by omega, ↓reduceIte,
+          Bool.false_eq_true]
       rw [hBeq]
       exact hsum
     | some m0 =>
@@ -237,7 +239,8 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
             apply List.mem_filter.mpr
             exact ⟨hmem, by
               show (m0.qid == 0) = true
-              rw [hmq0]⟩
+              rw [hmq0]
+              rfl⟩
           have hpos : 0 < ((lastState (M.init p_ends) h).ref.received.filter
               (fun p => p.2.qid == 0)).length := List.length_pos_of_mem hmemF
           have hrndEq : randomDraw (Decl.ofText p_ends) (A h).1 = some (0, m, [1, 1]) := by
@@ -250,7 +253,8 @@ theorem ends_expOf_le_draw {M : CodeModel} (hE : M.elaborate = elaborateText) {h
       · have hBeq : endsB (lastState (M.init p_ends) h) = 1 := by
           have hend0 : (lastState (M.init p_ends) h).ref.ended 0 = false :=
             hendPred
-          simp only [endsB, hend0, hpc, hnew, hp0, ↓reduceIte, Bool.false_eq_true]
+          simp only [endsB, hend0, hpc, hnew, hp0, show ¬((3 : Nat) = 2) by omega,
+            ↓reduceIte, Bool.false_eq_true]
         rw [hBeq]
         exact le_trans hsum (by norm_num)
   · -- pc `4`, `5`, `6`, `7`, `8`, `9`: draw does not change the bound
