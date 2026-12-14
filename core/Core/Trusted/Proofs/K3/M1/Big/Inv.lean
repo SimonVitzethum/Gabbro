@@ -173,12 +173,13 @@ theorem pBigInv_init {M : CodeModel} (hM : M.elaborate = elaborateText) :
   have hpc3 : ((codeInit (elaborateText p_big) (domainsOfText p_big) none).ctl 0).pc = 3 :=
     hpcAll 0
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_⟩
   · intro c
     rfl
   · intro c
     rw [hpc3]
     simp only [show ¬((3 : Nat) = 112) by omega, and_false]
+    rfl
   · refine ⟨?_, ?_, ?_⟩
     · rw [hpc3]
     · rw [hpc3]
