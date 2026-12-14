@@ -27,15 +27,16 @@ def pBigD : List DeclLine := [.switch 0 1, .switch 1 0, .release 0 0]
     store `7` in it, perform the operation, free the cell. -/
 def allocPairBody (op : Stmt) : List Stmt :=
   [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .const (.num 2) 7,
-    .store (.num 1) (.num 0) (.num 2) .sc 0 1 none, op, .free (.num 1)]
+    .const (.num 3) 0, .store (.num 1) (.num 3) (.num 2) .sc 0 1 none, op, .free (.num 1)]
 
 theorem allocPairBody_textOk {op : Stmt} (hop : StmtTextOk op) :
     ∀ s ∈ allocPairBody op, StmtTextOk s := by
   intro s hs
   simp only [allocPairBody, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact stmtTextOk_const
   · exact stmtTextOk_alloc
+  · exact stmtTextOk_const
   · exact stmtTextOk_const
   · exact stmtTextOk_store
   · exact hop
@@ -46,15 +47,16 @@ theorem allocPairBody_textOk {op : Stmt} (hop : StmtTextOk op) :
     write right (protect), a following free would name a handle that is no longer usable. -/
 def allocOpBody (op : Stmt) : List Stmt :=
   [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .const (.num 2) 7,
-    .store (.num 1) (.num 0) (.num 2) .sc 0 1 none, op]
+    .const (.num 3) 0, .store (.num 1) (.num 3) (.num 2) .sc 0 1 none, op]
 
 theorem allocOpBody_textOk {op : Stmt} (hop : StmtTextOk op) :
     ∀ s ∈ allocOpBody op, StmtTextOk s := by
   intro s hs
   simp only [allocOpBody, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl
   · exact stmtTextOk_const
   · exact stmtTextOk_alloc
+  · exact stmtTextOk_const
   · exact stmtTextOk_const
   · exact stmtTextOk_store
   · exact hop
@@ -147,18 +149,19 @@ theorem pBigShareSeg_textOk : ∀ s ∈ pBigShareSeg, StmtTextOk s := by
 
 /-- The `CtEq` segment of `p_big`. -/
 def pBigCtEqSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false,
-    .alloc (.num 4) (.num 0) 0 0 0 false, .const (.num 2) 7,
-    .store (.num 1) (.num 0) (.num 2) .sc 0 1 none,
-    .store (.num 4) (.num 0) (.num 2) .sc 0 1 none, .ctEq (.num 6) (.num 1) (.num 4),
+    .alloc (.num 4) (.num 0) 0 0 0 false, .const (.num 2) 7, .const (.num 3) 0,
+    .store (.num 1) (.num 3) (.num 2) .sc 0 1 none,
+    .store (.num 4) (.num 3) (.num 2) .sc 0 1 none, .ctEq (.num 6) (.num 1) (.num 4),
     .free (.num 1), .free (.num 4)]
 
 theorem pBigCtEqSeg_textOk : ∀ s ∈ pBigCtEqSeg, StmtTextOk s := by
   intro s hs
   simp only [pBigCtEqSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
-  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact stmtTextOk_const
   · exact stmtTextOk_alloc
   · exact stmtTextOk_alloc
+  · exact stmtTextOk_const
   · exact stmtTextOk_const
   · exact stmtTextOk_store
   · exact stmtTextOk_store
@@ -276,10 +279,10 @@ theorem pBigTailSeg_textOk : ∀ s ∈ pBigTailSeg, StmtTextOk s := by
   · exact stmtTextOk_stop
 
 /-- The `Access` segment of `p_big`: an allocation pair. -/
-def pBigAccessSeg : List Stmt := allocPairBody (.load (.num 3) (.num 1) (.num 0) .sc 0 1)
+def pBigAccessSeg : List Stmt := allocPairBody (.load (.num 3) (.num 1) (.num 3) .sc 0 1)
 
 /-- The `Swap` segment of `p_big`: an allocation pair. -/
-def pBigSwapSeg : List Stmt := allocPairBody (.swap (.num 4) (.num 1) (.num 0) (.num 2) .sc 0 1)
+def pBigSwapSeg : List Stmt := allocPairBody (.swap (.num 4) (.num 1) (.num 3) (.num 2) .sc 0 1)
 
 /-- The `Quarantine` segment of `p_big`: an allocation pair without a trailing free. -/
 def pBigQuarantineSeg : List Stmt := allocOpBody (.quarantine (.num 1))
