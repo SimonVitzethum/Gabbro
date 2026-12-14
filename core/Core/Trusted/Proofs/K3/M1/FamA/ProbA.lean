@@ -364,8 +364,8 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls : Nat} (hF : F1Facts cod
               List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hst
             rcases hst with rfl | rfl | rfl
             · refine Or.inl ?_
-              simp only [hregA, hlabA, hctlLabA, Bool.false_and, ↓reduceIte, ite_false,
-                joinLabel_zero_right, authMsg]
+              simp only [hregA, hlabA, hctlLabA, Bool.false_and, Bool.false_eq_true, ↓reduceIte,
+                ite_false, joinLabel_zero_right, authMsg]
             · exact Or.inr (Or.inl ⟨_, _, rfl⟩)
             · exact Or.inr (Or.inr (Or.inl ⟨_, _, rfl⟩))
         · omega
