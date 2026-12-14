@@ -58,19 +58,14 @@ theorem act_form_inout {M : CodeModel} {txt : String} {base : Nat}
     exact ⟨hc0, Or.inr (Or.inr (Or.inr (Or.inr ⟨hpc, hr, hvv⟩)))⟩
   · obtain ⟨_, h1, -, -⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
-    cases h1
   · obtain ⟨_, h1, -, -⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
-    cases h1
   · obtain ⟨_, h1, -⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
-    cases h1
   · obtain ⟨_, _, _, _, _, _, h1, -⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
-    cases h1
   · obtain ⟨_, _, h1⟩ := hcase
     simp only [Option.some.injEq, CEv.act.injEq] at h1
-    cases h1
 
 /-- The address after an acting step of context `0` in the ask-once family. -/
 theorem act_pc_next_inout {M : CodeModel} {txt : String} {base : Nat}
@@ -182,6 +177,7 @@ theorem next_act_pc_inout {M : CodeModel} {txt : String} {base : Nat}
       ((state m).ctl 0).pc = ((state a).ctl 0).pc := by
   intro a haN
   have hex : ∃ m, a ≤ m ∧ ActsAt label m 0 := hfair 0 henabled a
+  classical
   set m := Nat.find hex with hmdef
   have hm : a ≤ m ∧ ActsAt label m 0 := Nat.find_spec hex
   refine ⟨m, hm.1, hm.2, ?_⟩
@@ -248,7 +244,7 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
   have hpcamax : ((state a).ctl 0).pc = base ∨ ((state a).ctl 0).pc = base + 1 ∨
       ((state a).ctl 0).pc = base + 2 ∨ ((state a).ctl 0).pc = base + 3 ∨
       ((state a).ctl 0).pc = base + 4 := (hinv_all a).2.1
-  rcases hform1.2 with ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩ |
+  rcases hform1 with ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩ |
     ⟨hpcA, ⟨vv2, hr1⟩, hvv1⟩ | ⟨hpcA, hr1, hvv1⟩
   · subst hr1
     subst hvv1
@@ -282,7 +278,7 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
       rw [hpc3, hpcnext2.2.2.1 hpcB]
     obtain ⟨-, hform3⟩ := act_form_inout F hf hcpu (hinv_all m3) hstep3 rfl
     rw [hpcC] at hform3
-    rcases hform3.2 with ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
+    rcases hform3 with ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
       ⟨-, ⟨vv4, hr3⟩, hvv3⟩ | ⟨hbad, -, -⟩
     · omega
     · omega
@@ -308,7 +304,7 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
       rw [hpc2, hpcnext1.2.2.1 hpcA1]
     obtain ⟨-, hform2⟩ := act_form_inout F hf hcpu (hinv_all m2) hstep2 rfl
     rw [hpcB] at hform2
-    rcases hform2.2 with ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
+    rcases hform2 with ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
       ⟨-, ⟨vv3, hr2⟩, hvv2⟩ | ⟨hbad, -, -⟩
     · omega
     · omega
@@ -362,7 +358,7 @@ theorem k3m1_inoutFam_progresses {M : CodeModel} {txt : String} {base : Nat}
       rw [hpc4, hpcnext3.2.2.1 hpcC]
     obtain ⟨-, hform4⟩ := act_form_inout F hf hcpu (hinv_all m4) hstep4 rfl
     rw [hpcD] at hform4
-    rcases hform4.2 with ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
+    rcases hform4 with ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ | ⟨hbad, -, -⟩ |
       ⟨-, ⟨vv5, hr4⟩, hvv4⟩ | ⟨hbad, -, -⟩
     · omega
     · omega
