@@ -117,8 +117,10 @@ theorem ends_instr_elab : ∀ pc, (elaborateText p_ends).instr pc =
                     exact h
                   · have hge : 10 ≤ pc := by omega
                     have hlen : (placed p_ends).length = 10 := by
-                      simp only [p_ends, placed_printTextOf pEnds_textOk pEnds_ne, pEndsD, pEndsS,
-                        List.length_cons, List.length_nil, List.length_map, List.length_range]
+                      show (placed (printTextOf pEndsD pEndsS)).length = 10
+                      rw [placed_printTextOf pEnds_textOk pEnds_ne]
+                      simp only [List.length_map, List.length_range, pEndsD, pEndsS,
+                        List.length_cons, List.length_nil]
                     have hnone : (placed p_ends)[pc]? = none :=
                       List.getElem?_eq_none_iff.mpr (by rw [hlen]; omega)
                     show ((placed p_ends)[pc]?).bind Prod.fst = none
@@ -195,7 +197,6 @@ theorem invEnds_init {M : CodeModel} (hE : M.elaborate = elaborateText) :
       simp only [pEndsD]
       rfl
     rw [hdom]
-    rfl
   rw [hinit]
   refine ⟨refCore_init, fun c _ => rfl, fun c _ => rfl, rfl, rfl, Or.inl ⟨?_, rfl, rfl, rfl,
     True.intro⟩⟩
