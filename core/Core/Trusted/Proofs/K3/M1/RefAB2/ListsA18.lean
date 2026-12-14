@@ -369,7 +369,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.1 6 |>.trans (by
               have h1 := hreg1 6
               simpa only [show ¬ ((6 : Nat) = 0) from by omega, ↓reduceIte]
-                using h1)))))))
+                using h1)))))
   have hlab2a7 : ((a7.ctl 0).atJoin (M.code r10)).lab 2 = 0 :=
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl7 (M.code r10)).2.2.1 2 |>.trans (by
       rw [hvctl7]
@@ -395,7 +395,7 @@ theorem r10_run_a {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl2 (M.code r10)).2.2.1 6 |>.trans (by
             rw [hlab2all 6]
             exact (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl1 (M.code r10)).2.2.1 6 |>.trans
-              (hlab1 6)))))))
+              (hlab1 6))))))
   have hcapLab1a7 : ((a7.ctl 0).atJoin (M.code r10)).capLab 1 = 0 :=
     (Gabbro.Core.Goal.M1.RefAB.ctl_atJoin_fields hctl7 (M.code r10)).2.2.2.2.2.2.2.1 1 |>.trans (by
       rw [hvctl7, hvctl6]
