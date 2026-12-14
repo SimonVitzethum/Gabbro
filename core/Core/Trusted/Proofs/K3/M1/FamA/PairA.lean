@@ -203,7 +203,7 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
         obtain (⟨-, rfl⟩ | ⟨hpcbad, -⟩) := hF.cases _ _ hi'
         · cases hx'
           rw [← hv0eq] at hinv'
-          refine ⟨_, _, CStep.act hf' ho' hs' he' hi' hx', ?_, ?_⟩
+          refine ⟨_, _, CStep.act hf' ho' hs' he' hi' (Exec.send 0 0 Ls 0 false none), ?_, ?_⟩
           · refine ⟨hinvW, hinv', ?_, ?_, ?_, ?_⟩
             · have hlEq : (((u.ctl 0).atJoin code).next) = (((v.ctl 0).atJoin code).next) :=
                 congrArg (fun c : Ctl => (c.atJoin code).next) hpCtl0
@@ -259,7 +259,7 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
         · omega
         · cases hx'
           rw [← hv0eq] at hinv'
-          refine ⟨_, _, CStep.act hf' ho' hs' he' hi' hx', ?_, ?_⟩
+          refine ⟨_, _, CStep.act hf' ho' hs' he' hi' (Exec.jump K), ?_, ?_⟩
           · refine ⟨hinvW, hinv', ?_, ?_, ?_, ?_⟩
             · have hlEq : ({ ((u.ctl 0).atJoin code) with pc := K }) =
                   ({ ((v.ctl 0).atJoin code) with pc := K }) := by
