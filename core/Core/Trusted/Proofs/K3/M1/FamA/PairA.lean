@@ -203,11 +203,11 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
         obtain (⟨-, rfl⟩ | ⟨hpcbad, -⟩) := hF.cases _ _ hi'
         · cases hx'
           rw [← hv0eq] at hinv'
+          have hlEq : (((u.ctl 0).atJoin code).next) = (((v.ctl 0).atJoin code).next) :=
+            congrArg (fun c : Ctl => (c.atJoin code).next) hpCtl0
           refine ⟨_, _, CStep.act hf' ho' hs' he' hi' (Exec.send 0 0 Ls 0 false none), ?_, ?_⟩
           · refine ⟨hinvW, hinv', ?_, ?_, ?_, ?_⟩
-            · have hlEq : (((u.ctl 0).atJoin code).next) = (((v.ctl 0).atJoin code).next) :=
-                congrArg (fun c : Ctl => (c.atJoin code).next) hpCtl0
-              rw [hpCtl, hlEq]
+            · rw [hlEq, hpCtl]
             · have hcellEq : h.timingCell (u.ref.dom 0) = h.timingCell (v.ref.dom 0) := by
                 rw [hpDom0]
               have hwEq : h.touch (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -216,7 +216,7 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
                 h.touch (v.uarch (h.timingCell (v.ref.dom 0)))
                   (.send 0 0 Ls 0 false none)
                   (touchOf (v.ctl 0) (((v.ctl 0).atJoin code).next) (.send 0 0 Ls 0 false none)) := by
-                rw [hpUarch, hpDom0, hpCtl0, hlEq]
+                rw [hlEq, hpUarch, hpDom0, hpCtl0]
               rw [hpUarch, hcellEq, hwEq]
             · have hdEq : h.dur (.send 0 0 Ls 0 false none)
                   (u.uarch (h.timingCell (u.ref.dom 0)))
@@ -259,19 +259,19 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
         · omega
         · cases hx'
           rw [← hv0eq] at hinv'
+          have hlEq : ({ ((u.ctl 0).atJoin code) with pc := K }) =
+              ({ ((v.ctl 0).atJoin code) with pc := K }) := by
+            rw [hpCtl0]
           refine ⟨_, _, CStep.act hf' ho' hs' he' hi' (Exec.jump K), ?_, ?_⟩
           · refine ⟨hinvW, hinv', ?_, ?_, ?_, ?_⟩
-            · have hlEq : ({ ((u.ctl 0).atJoin code) with pc := K }) =
-                  ({ ((v.ctl 0).atJoin code) with pc := K }) := by
-                rw [hpCtl0]
-              rw [hpCtl, hlEq]
+            · rw [hlEq, hpCtl]
             · have hcellEq : h.timingCell (u.ref.dom 0) = h.timingCell (v.ref.dom 0) := by
                 rw [hpDom0]
               have hwEq : h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump K)
                   (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin code) with pc := K }) (.jump K)) =
                 h.touch (v.uarch (h.timingCell (v.ref.dom 0))) (.jump K)
                   (touchOf (v.ctl 0) ({ ((v.ctl 0).atJoin code) with pc := K }) (.jump K)) := by
-                rw [hpUarch, hpDom0, hpCtl0, hlEq]
+                rw [hlEq, hpUarch, hpDom0, hpCtl0]
               rw [hpUarch, hcellEq, hwEq]
             · have hdEq : h.dur (.jump K) (u.uarch (h.timingCell (u.ref.dom 0)))
                   (ctlView (u.ctl 0) (.jump K)) =
