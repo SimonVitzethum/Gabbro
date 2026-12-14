@@ -356,6 +356,17 @@ public import Core.Trusted.Proofs.K3.BR.ThreadTrimB
 public import Core.Trusted.Proofs.K3.BR.PhaseCorrB
 public import Core.Trusted.Proofs.K3.BR.DoneB
 public import Core.Trusted.Proofs.K3.BR.RefinesBPos
+public import Core.Trusted.Proofs.K3.PG.PrefixB
+public import Core.Trusted.Proofs.K3.PG.FormsB
+public import Core.Trusted.Proofs.K3.PG.TransientTransferB
+public import Core.Trusted.Proofs.K3.PG.DoneB
+public import Core.Trusted.Proofs.K3.PG.CtrlRelB
+public import Core.Trusted.Proofs.K3.PG.DoneJumpB
+public import Core.Trusted.Proofs.K3.PG.DoneAppendB
+public import Core.Trusted.Proofs.K3.PG.TransferB
+public import Core.Trusted.Proofs.K3.PG.AssemblyB
+public import Core.Trusted.Proofs.K3.PG.ProgressB
+public import Core.Trusted.Proofs.K3.PG.AfterB
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Core.Trusted.Proofs.K3.A.ProgressA
 public import Core.Trusted.Proofs.K3.A.EffectsA
@@ -373,5 +384,7 @@ public import Core.Trusted.Proofs.K3.S.GoalSAssembly
 public import Core.Trusted.Proofs.K3.SR.StepsS
 public import Core.Trusted.Proofs.K3.SR.SegS
 public import Core.Trusted.Proofs.K3.SR.RefinesS
+public import Core.Trusted.Proofs.K3.Goal.LegsGoal
+public import Core.Trusted.Proofs.K3.Goal.Assembly
 
 #check_core

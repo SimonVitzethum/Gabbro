@@ -58,6 +58,13 @@ def further : List SurfaceForm :=
   ⟨"further.time.colours", "Frames taken by cache colour, decided per domain", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.21"⟩, .m6f⟩,
   ⟨"further.time.switch", "Switch between domains with time protection", ⟨"dokumente/LOW-LEVEL-SYNTAX-PLAN.md", "§4.21"⟩, .m6f⟩,
   ⟨"further.index.type", "Index type bound to its collection, produced by for, enumerate and indices", ⟨"dokumente/PLAN-COMPILER-READY.md", "U2"⟩, .m6f⟩,
-  ⟨"further.slice.length", "Slices with their length in the type; split_at, chunks, windows and zip keep the bounds", ⟨"dokumente/PLAN-COMPILER-READY.md", "U2"⟩, .m6f⟩]
+  ⟨"further.slice.length", "Slices with their length in the type; split_at, chunks, windows and zip keep the bounds", ⟨"dokumente/PLAN-COMPILER-READY.md", "U2"⟩, .m6f⟩,
+  ⟨"further.perf.offset", "Offset arithmetic on handles: p + k, p - q in one region, slices and strides, every bound decided", ⟨"dokumente/PLAN-COMPILER-READY.md", "F1"⟩, .m6f⟩,
+  ⟨"further.perf.vector", "Vector lanes vec<T, n> with lane-wise operations and masked accesses whose bounds are decided", ⟨"dokumente/PLAN-COMPILER-READY.md", "F2"⟩, .m6f⟩,
+  ⟨"further.perf.plainView", "Read the bytes of a region as a plain-data type every bit pattern of which is valid", ⟨"dokumente/PLAN-COMPILER-READY.md", "F3"⟩, .m6f⟩,
+  ⟨"further.perf.uninit", "Allocate without zeroing; write-before-read per cell range decided by the checker", ⟨"dokumente/PLAN-COMPILER-READY.md", "F4"⟩, .m6f⟩,
+  ⟨"further.perf.noOverflow", "Plain machine arithmetic where decided ranges exclude overflow; wrapping and saturating explicit", ⟨"dokumente/PLAN-COMPILER-READY.md", "F5"⟩, .m6f⟩,
+  ⟨"further.perf.hint", "Hints without meaning: likely, unlikely, cold, inline, prefetch, non-temporal stores", ⟨"dokumente/PLAN-COMPILER-READY.md", "F6"⟩, .m6f⟩,
+  ⟨"further.perf.specialise", "Compile-time parameters specialised; soa, aos and packed layouts with decided alignment", ⟨"dokumente/PLAN-COMPILER-READY.md", "F7"⟩, .m6f⟩]
 
 end Gabbro.Core.Inventory
