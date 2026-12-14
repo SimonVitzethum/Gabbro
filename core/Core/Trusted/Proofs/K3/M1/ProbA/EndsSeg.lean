@@ -67,9 +67,8 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro hcon
-        cases hcon with
-        | inl hcon => exact absurd (hpc.symm.trans hcon) (by omega)
-        | inr hcon => exact absurd (hpc.symm.trans hcon) (by omega)
+        exact hcon.elim (fun h3 => absurd (hpc.symm.trans h3) (by omega))
+          (fun h7 => absurd (hpc.symm.trans h7) (by omega))
     · -- take at `3`
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬((3 : Nat) = 2) by omega, ↓reduceIte, Option.some.injEq] at hinstr
@@ -90,10 +89,13 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         exact absurd (hpc.symm.trans hcon7) (by omega)
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
-      · intro _
-        show upd ((u.ctl 0).atJoin (elaborateText p_ends)).msg 1
-          (newestReceived u.ref 0 (((u.ctl 0).atJoin (elaborateText p_ends)).reg 0)) 1 = _
-        rw [updAtSelf, hreg0A]
+      · intro hcon
+        exact absurd (hpc.symm.trans hcon) (by omega)
+      · intro hcon
+        exact hcon.elim (fun _ => by
+          show upd ((u.ctl 0).atJoin (elaborateText p_ends)).msg 1
+            (newestReceived u.ref 0 (((u.ctl 0).atJoin (elaborateText p_ends)).reg 0)) 1 = _
+          rw [updAtSelf, hreg0A]) (fun h7 => absurd (hpc.symm.trans h7) (by omega))
     · -- message payload at `4`
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬((4 : Nat) = 2) by omega, show ¬((4 : Nat) = 3) by omega,
@@ -118,9 +120,8 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro hcon
-        cases hcon with
-        | inl hcon => exact absurd (hpc.symm.trans hcon) (by omega)
-        | inr hcon => exact absurd (hpc.symm.trans hcon) (by omega)
+        exact hcon.elim (fun h3 => absurd (hpc.symm.trans h3) (by omega))
+          (fun h7 => absurd (hpc.symm.trans h7) (by omega))
     · -- branch at `5`
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬((5 : Nat) = 2) by omega, show ¬((5 : Nat) = 3) by omega,
@@ -195,9 +196,8 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro hcon
-        cases hcon with
-        | inl hcon => exact absurd (hpc.symm.trans hcon) (by omega)
-        | inr hcon => exact absurd (hpc.symm.trans hcon) (by omega)
+        exact hcon.elim (fun h3 => absurd (hpc.symm.trans h3) (by omega))
+          (fun h7 => absurd (hpc.symm.trans h7) (by omega))
     · -- loop take at `7`
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬((7 : Nat) = 2) by omega, show ¬((7 : Nat) = 3) by omega,
@@ -222,10 +222,11 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
-      · intro _
-        show upd ((u.ctl 0).atJoin (elaborateText p_ends)).msg 1
-          (newestReceived u.ref 0 (((u.ctl 0).atJoin (elaborateText p_ends)).reg 0)) 1 = _
-        rw [updAtSelf, hreg0A]
+      · intro hcon
+        exact hcon.elim (fun h3 => absurd (hpc.symm.trans h3) (by omega)) (fun _ => by
+          show upd ((u.ctl 0).atJoin (elaborateText p_ends)).msg 1
+            (newestReceived u.ref 0 (((u.ctl 0).atJoin (elaborateText p_ends)).reg 0)) 1 = _
+          rw [updAtSelf, hreg0A])
     · -- send at `8`
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬((8 : Nat) = 2) by omega, show ¬((8 : Nat) = 3) by omega,
@@ -253,9 +254,8 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
       · intro hcon
         exact absurd (hpc.symm.trans hcon) (by omega)
       · intro hcon
-        cases hcon with
-        | inl hcon => exact absurd (hpc.symm.trans hcon) (by omega)
-        | inr hcon => exact absurd (hpc.symm.trans hcon) (by omega)
+        exact hcon.elim (fun h3 => absurd (hpc.symm.trans h3) (by omega))
+          (fun h7 => absurd (hpc.symm.trans h7) (by omega))
     · -- jump at `9`
       rw [hpc, ends_instr_elab] at hinstr
       simp only [show ¬((9 : Nat) = 2) by omega, show ¬((9 : Nat) = 3) by omega,
@@ -281,9 +281,8 @@ theorem ends_act_facts {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
         exact absurd (hpc.symm.trans hcon) (by omega)
       · rfl
       · intro hcon
-        cases hcon with
-        | inl hcon => exact absurd (hpc.symm.trans hcon) (by omega)
-        | inr hcon => exact absurd (hpc.symm.trans hcon) (by omega)
+        exact hcon.elim (fun h3 => absurd (hpc.symm.trans h3) (by omega))
+          (fun h7 => absurd (hpc.symm.trans h7) (by omega))
     · rw [hend8] at hended
       cases hended
 
@@ -320,8 +319,10 @@ theorem beforeHw_append_of_none {h : List Choice} {c : Choice}
     (l₂ := [c]) hpos
   rw [beforeHw_eq_of_none hh]
   show (h ++ [c]).takeWhile (fun ch => !ch.byHardware) = h ++ [c]
-  rw [htw, List.takeWhile_cons_of_pos (p := fun ch => !ch.byHardware) (notByHardware_pos hc)]
-  simp only [List.takeWhile_nil, List.cons_append, List.append_nil]
+  have htw2 : ([c] : List Choice).takeWhile (fun ch => !ch.byHardware) = [c] := by
+    rw [List.takeWhile_cons_of_pos (p := fun ch => !ch.byHardware) (a := c) (l := [])
+      (notByHardware_pos hc), List.takeWhile_nil]
+  rw [htw, htw2]
 
 /-- Appending a hardware choice to a history without one does not extend
     `beforeHw`. -/
@@ -335,9 +336,11 @@ theorem beforeHw_append_of_byHw_choice {h : List Choice} {c : Choice}
   show (h ++ [c]).takeWhile (fun ch => !ch.byHardware) =
     h.takeWhile (fun ch => !ch.byHardware)
   have htake : h.takeWhile (fun ch => !ch.byHardware) = h := beforeHw_eq_of_none hh
-  rw [List.takeWhile_append, if_pos hlen, htake,
-    List.takeWhile_cons_of_neg (p := fun ch => !ch.byHardware) (byHardware_neg hc)]
-  simp only [List.takeWhile_nil, List.append_nil]
+  have htw2 : ([c] : List Choice).takeWhile (fun ch => !ch.byHardware) = [] := by
+    rw [List.takeWhile_cons_of_neg (p := fun ch => !ch.byHardware) (a := c) (l := [])
+      (byHardware_neg hc), List.takeWhile_nil]
+  rw [List.takeWhile_append, if_pos hlen, htake, htw2]
+  simp only [List.append_nil]
 
 /-- Appending to a history that already has a hardware choice does not extend
     `beforeHw`. -/
@@ -397,7 +400,7 @@ theorem actsCount_append (h : List Choice) (ch : Choice) (c : Ctx) :
         simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
           List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte, Bool.false_eq_true, decide_eq_true_eq]
       · simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
-          List.filter_nil, List.length_cons, List.length_nil, hc, ↓reduceIte]
+          List.filter_nil, List.length_cons, List.length_nil, hc, ↓reduceIte, Bool.false_eq_true, decide_eq_true_eq]
     | env r => simp only [actsCount, List.filter_append, List.length_append, List.filter_cons,
         List.filter_nil, List.length_cons, List.length_nil, ↓reduceIte, Bool.false_eq_true, decide_eq_true_eq]
     | spec c' pc n cell w sc ds =>
@@ -419,6 +422,7 @@ theorem asksBy_append (h : List Choice) (ch : Choice) (c : Ctx) (q : Nat) :
   obtain ⟨e, s⟩ := ch
   simp only [asksBy, List.flatMap_append, List.countP_append, List.flatMap_cons,
     List.flatMap_nil, List.append_nil]
+  rfl
 
 /-- Received answers in an appended choice. -/
 theorem recvsBy_append (h : List Choice) (ch : Choice) (c : Ctx) (q : Nat) :
@@ -429,6 +433,7 @@ theorem recvsBy_append (h : List Choice) (ch : Choice) (c : Ctx) (q : Nat) :
   obtain ⟨e, s⟩ := ch
   simp only [recvsBy, List.flatMap_append, List.countP_append, List.flatMap_cons,
     List.flatMap_nil, List.append_nil]
+  rfl
 
 /-- The segment invariant of `p_ends` along a history: the invariant at the
     state before the first hardware choice, the address-wise acting-step
