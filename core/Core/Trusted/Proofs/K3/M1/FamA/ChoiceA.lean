@@ -389,6 +389,10 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
       | glitch hf1 hcpu1 ho1 hs1 he1 =>
         rw [hc] at hcpu1
         cases hcpu1
+    · subst hea'
+      subst hwa'
+      have hpe := hpick rfl rfl
+      exact (f1_pickOf_ne_none hF hc huInv hs ℓ hpe).elim
   · subst hea
     subst hwa
     rcases ha' with hs' | ⟨hea', hwa'⟩
