@@ -300,11 +300,11 @@ theorem k3_portableB : ∀ p h h', M0.accepts p → M0.rowsHold p h → M0.rowsH
     · constructor
       · intro hthr
         have e1 : es = survListX x c := (threadIs_iff_survList hxWF).mp hthr
-        have e2 : survListX x c = [] := survListX_ne_zero hxWF (b_class hrows hxB) hc0
+        have e2 : survListX x c = [] := survListX_ne_zero (h := h) hxWF (b_class hrows hxB) hc0
         rw [threadIs_ofList_iff, e1, e2, threadSurvEvs_ne_zero hc0 hforms']
       · intro hthr
         rw [threadIs_ofList_iff] at hthr
         rw [threadIs_iff_survList hxWF, hthr, threadSurvEvs_ne_zero hc0 hforms',
-          survListX_ne_zero hxWF (b_class hrows hxB) hc0]
+          survListX_ne_zero (h := h) hxWF (b_class hrows hxB) hc0]
 
 end Gabbro.Core.Goal
