@@ -315,7 +315,8 @@ public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2b
 public import Core.Trusted.Proofs.K3.M1.RefNamed.FlowA
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Continues280
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Shares294
-public import Core.Trusted.Proofs.K3.M1.RefNamed.FlowB307
+public import Core.Trusted.Proofs.K3.M1.RefNamed.FlowB307a
+public import Core.Trusted.Proofs.K3.M1.RefNamed.FlowB307b
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Shares296
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Shares296Class
 public import Core.Trusted.Proofs.K3.Model
