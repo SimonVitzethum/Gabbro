@@ -463,11 +463,11 @@ theorem f1_fault_step {code : Code} {decl : Decl} {K Ls : Nat} (hF : F1Facts cod
         ⟨v.ref, v.ctl, upd v.uarch cellS wS, v.timeline⟩ :=
       CStep.noise (w := wS) (f1_not_codeFinal hF.outside hvInv) htouches
     refine Or.inr ⟨_, _, hstepV, rfl, ?_, ?_⟩
-    · refine ⟨hinvW, ?_, hpCtl, ?_, hpTimeline, hpCells, hpHeld, hpDom, hpEnded, hpEvents,
+    · refine ⟨hinvW, ?_, hpCtl, ?_, hpTimeline, ⟨hpCells, hpHeld, hpDom, hpEnded, hpEvents,
         hpElapsed, hpNonces, hpKeysU, hpKeysO, hpLocks, hpAsked, hpMarked, hpDirty, hpPrompted,
         hpAskedBy, hpLockRank, hpSecretW, hpWritten, hpStarted, hpAcqAt, hpAcqDom, hpShared,
         hpStartDom, hpNextT, hpServing, hpTicket, hpBypass, hpSince, hpRevoked, hpCreator,
-        hpSpawner, hpForced, hpDurRegion, hpArchElapsed, hpReceived, huSec, huWri, hvSec,
+        hpSpawner, hpForced, hpDurRegion, hpArchElapsed, hpReceived⟩, huSec, huWri, hvSec,
         hvWri⟩
       · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv hstepV).1
       · rw [hpUarch]
