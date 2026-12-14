@@ -308,15 +308,14 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
             List.getElem?_cons_succ, List.getElem?_cons_zero])
         simpa only [r5, elaborateStmt, elaborateOperand, Option.map_none,
           show r5D.length + 5 = 6 from rfl] using h0
-      have hexec5 : ∃ d, Exec h v6.ref 0 ((v6.ctl 0).atJoin (M.code r5))
+      set d5 := (h.dur (.store 1 2 2 .sc 0 1 none) (v6.uarch (h.timingCell (v6.ref.dom 0)))
+            (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none))) with hd5def
+      have hexec5 : Exec h v6.ref 0 ((v6.ctl 0).atJoin (M.code r5))
           (h.dur (.store 1 2 2 .sc 0 1 none) (v6.uarch (h.timingCell (v6.ref.dom 0)))
             (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none)))
           v6.wallTimeline (.store 1 2 2 .sc 0 1 none)
-          (some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d))
+          (some (.access 0 ⟨0, 0, true⟩ ⟨0, .write, 7, .sc, 7, none, 1, 0, 1⟩ none d5))
           ((((v6.ctl 0).atJoin (M.code r5)).next)) := by
-        refine ⟨h.dur (.store 1 2 2 .sc 0 1 none)
-          (v6.uarch (h.timingCell (v6.ref.dom 0)))
-          (ctlView (v6.ctl 0) (.store 1 2 2 .sc 0 1 none)), ?_⟩
         have h0 := Exec.store (hw := h) (s := v6.ref) (c := 0)
           (l := (v6.ctl 0).atJoin (M.code r5))
           (d := h.dur (.store 1 2 2 .sc 0 1 none)
@@ -358,7 +357,6 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           hctlLabL, authMsg, joinLabel_zero_right, joinLabel_zero_left,
           Nat.zero_add, Nat.zero_mod] at h0
         exact h0
-      obtain ⟨d5, hexec5⟩ := hexec5
       have hstart7 : v6.ref.started 0 = true := hstart6
       obtain ⟨v7, hstep7, hvctl7, -, href7⟩ := act_from (M := M) (p := r5) (h := h)
         (u := v6) (c := 0) (instr := .store 1 2 2 .sc 0 1 none)
@@ -501,7 +499,7 @@ theorem r5_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
         rw [hes]
         simp only [State.after, List.foldl_cons, List.foldl_nil]
         repeat (rw [apply_touch])
-        rw [href7', href6', href5', href4, href3', href2, href1']
+        rw [← href1', ← href2, ← href3', ← href4, ← href5', ← href6', ← href7']
       refine ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
         _, _, _, v8, ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2
           (ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4
