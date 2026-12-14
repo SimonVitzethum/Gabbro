@@ -174,13 +174,13 @@ theorem newestReceived_some_mem {s : State} {c : Ctx} {q : Nat} {m : Msg}
   obtain ⟨p, hp, hpm⟩ := h
   have hmem : p ∈ s.received.filter (fun p => decide (p.1 = c ∧ p.2.qid = q)) := by
     have hlast : ((s.received.filter fun p => decide (p.1 = c ∧ p.2.qid = q)).getLast?) = some p := hp
-    exact List.getLast?_mem hlast
+    exact List.mem_of_getLast? hlast
   simp only [List.mem_filter, decide_eq_true_eq] at hmem
   obtain ⟨hmem1, hm1, hm2⟩ := hmem
   have hpeq : p = (c, m) := by
     rw [← hpm]
     exact Prod.ext hm1 rfl
-  exact ⟨by rw [← hpeq]; exact hmem1, hm2⟩
+  exact ⟨by rw [← hpeq]; exact hmem1, by rw [← hpm]; exact hm2⟩
 
 /-- After an answer arrives, it is the newest answer to its question. -/
 theorem newestReceived_recv {s : State} {c : Ctx} {m : Msg} :
@@ -193,9 +193,12 @@ theorem newestReceived_recv {s : State} {c : Ctx} {m : Msg} :
     show decide (c = c ∧ m.qid = m.qid) = true
     rw [decide_eq_true_eq]
     exact ⟨rfl, rfl⟩
-  rw [List.filter_cons_of_pos hpc]
-  simp only [List.filter_nil, List.cons_append, List.append_nil, List.getLast?_append,
-    List.getLast?_singleton, Option.some_or, Option.map_some]
+  have hf1 : ([(c, m)]).filter (fun p => decide (p.1 = c ∧ p.2.qid = m.qid)) = [(c, m)] := by
+    rw [List.filter_cons_of_pos]
+    · simp only [List.filter_nil, List.cons_append, List.append_nil]
+    · exact hpc
+  rw [hf1]
+  simp only [List.getLast?_append, List.getLast?_singleton, Option.some_or, Option.map_some]
   rfl
 
 /-- The core at the start state of a program with no domain and no durable region. -/
