@@ -107,12 +107,8 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
           simp only [actOf] at hact
           cases hact
         | spec hf2 ho2 hs2 he2 hpc2 hwin2 htrans2 =>
-          have hpick2 := hpick rfl rfl
-          simp only [pickOf] at hpick2
-          simp only [Option.some.injEq, CEv.spec.injEq] at hpick2
-          obtain ⟨hcEq, -, -, -, -, hscEq, -⟩ := hpick2
-          subst hcEq
-          subst hscEq
+          simp only [actOf] at hact
+          cases hact
           have htrans2' : Transient code h u.ref 0 u.wallTimeline [] []
               _ {(u.ctl 0) with pc := _} (u.uarch (h.timingCell (u.ref.dom 0))) _ _ _ := by
             rw [show ({(u'.ctl 0) with pc := _} : Ctl) = {(u.ctl 0) with pc := _} from by
@@ -154,15 +150,14 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
         | env hf2 hout2 =>
           rcases outsideStep_f1_class hF.outside huInv.1 hout1 with
             (⟨c, m, rfl, hc1, hl1, hp1⟩ | rfl | ⟨l, rfl⟩ | ⟨l, vv, rfl, hv1⟩)
-          · subst hc1
-            rcases outsideStep_f1_class hF.outside hvInv.1 hout2 with
+          · rcases outsideStep_f1_class hF.outside hvInv.1 hout2 with
               (⟨c', mv, rfl, hc2, hl2, hp2⟩ | rfl | ⟨l', rfl⟩ | ⟨l', vv, rfl, hv2⟩)
-            · subst hc2
-              have hpick2 := hpick rfl rfl
+            · have hpick2 := hpick rfl rfl
               simp only [pickOf] at hpick2
               split_ifs at hpick2 with hf1 hf2
               · simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpick2
                 obtain ⟨rfl, rfl, rfl⟩ := hpick2
+                rw [hc1, hc2]
                 refine ⟨Or.inl ⟨0, m, mv, rfl, rfl, rfl, rfl, fun _ => rfl, hp2⟩, ?_⟩
                 refine ⟨hinvW, hinvW', ?_, hpUarch, hpTimeline, ?_⟩
                 · simp only [afterOutside, hpCtl]
@@ -189,6 +184,7 @@ theorem f1_choice_corrProb {code : Code} {decl : Decl} {K Ls ℓ : Nat}
                 exact absurd hpos hf1
               · simp only [Option.some.injEq, CEv.env.injEq, Step.recv.injEq] at hpick2
                 obtain ⟨rfl, hqid2, hlabel2⟩ := hpick2
+                rw [hc1, hc2]
                 refine ⟨Or.inl ⟨0, m, mv, rfl, rfl, hqid2, hlabel2, fun hf => absurd hf hf1,
                   hp2⟩, ?_⟩
                 have hz : F1ZeroMsg ℓ mv = F1ZeroMsg ℓ m := by
