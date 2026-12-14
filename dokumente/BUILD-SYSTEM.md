@@ -1,8 +1,4 @@
-# The build system: `gabbro.build`, after Meson
-
-*Rewritten 2026-10-25: the line-oriented `.bau` manifest is replaced by a project file and build directories after
-Meson. Implementation (deleted 2026-11-10, in git history): `crates/gabbro-cli/src/bau/` (`sprache.rs` the build language, `einheit.rs` one unit through LLVM,
-`mod.rs` the commands). Tests: `crates/gabbro-cli/tests/{bausystem,onramp}.rs`.*
+# The build system: `gabbro.build`
 
 ```
 gabbro setup build                         configure build/ from ./gabbro.build
@@ -15,13 +11,7 @@ gabbro introspect -C build                 the evaluated project as JSON
 gabbro build [<dir|file>] [-D<n>=<v>]…     setup build/ if needed, then compile -C build
 ```
 
-Each unit goes
-
-```
-checker  ->  LLVM IR  ->  opt -O3  ->  llc -O3  ->  <name>.o  ->  ld.lld -static -e _start
-```
-
-with `opt`, `llc` and `ld.lld` found on `PATH` (a missing tool is a refusal that names it). There is no `cc`, no
+Each unit is checked by the checker and compiled by the verified compiler. There is no `cc`, no
 libc and no startup file: the entry `_start` is written by the generator around `pub fn main`, and every
 operating-system call is a `syscall` item of the program itself.
 
@@ -82,8 +72,8 @@ endif
 A **unit** is the set of files one translation sees: a program's or object's own files plus the files of every
 library its `use` lines reach, transitively. A library's module must be unique among the project's libraries; two
 targets that end in one unit must not declare the same module. **A program or object whose modules another target
-uses is refused by name** ("make it a library"): separate compilation across units is not implemented in the LLVM
-backend (the generator defines every item a `.gabi` preamble declares, so a second unit would define statics twice).
+uses is refused by name** ("make it a library"): separate compilation across units is not implemented in the
+compiler backend (a second unit would define statics twice).
 A library is therefore a source library -- its code reaches a binary only inside the units that use it -- and it is
 also checked ALONE, so an error in it names the library before its users fall with it.
 
@@ -114,20 +104,19 @@ could not run (no test declared, or an `aarch64` binary on a machine without `qe
 | an empty target, two targets or tests of one name | an empty target builds nothing and says it built; artefacts would overwrite one another |
 | a module declared by two libraries, or twice in one unit | a `use` edge would have two targets |
 | a program using an object's or program's module | no separate compilation across units (§3) |
-| a `program` without `pub fn main`, a `library`/`object` with one | the entry rule, checked on the IR before any tool runs |
+| a `program` without `pub fn main`, a `library`/`object` with one | the entry rule, checked before compilation runs |
 | `setup` over an existing build directory | a build directory is one configuration; `configure` changes it |
 
-## 7. Plan: linking Gabbro projects with dependencies (2026-10-25, for review)
+## 7. Plan: linking Gabbro projects with dependencies
 
-*Status: implemented in the deleted build (2026-10-25; files in git history only)
-except the open points of §7.11; the Lean side is §7.5-§7.10. Setting: two or more Gabbro projects, the source of each present, each with
+Setting: two or more Gabbro projects, the source of each present, each with
 its own `gabbro.build`, dependencies between them. **Everything crosses the boundary, every guarantee is kept, and
 the result is as usable as possible**: whatever works inside one project works across projects, and nothing that
 could be allowed is refused. Out of scope: a dependency available only as a binary; dynamic loading.*
 
 ### 7.1 What must cross the boundary -- the requirement list
 
-Every row is something a program can do inside ONE project today. Each must work across projects, with the same
+Every row is something a program can do inside ONE project. Each must work across projects, with the same
 guarantee, in both directions (dependent → dependency and back).
 
 | Crosses the boundary | Guarantee that must hold across it |
@@ -151,7 +140,7 @@ The model has two statements for programs made of parts:
 | | Whole program (`GabbroZiel` over ONE `Einheit`) | Separate units + link check (`GabbroZielVerbund`) |
 |---|---|---|
 | number of parts | any | two |
-| shared atomics, ownership, callbacks, differing initializers or assumptions across the boundary | covered (they are just parts of one program) | NOT claimed or refused today |
+| shared atomics, ownership, callbacks, differing initializers or assumptions across the boundary | covered (they are just parts of one program) | not claimed; refused |
 
 **So the linked program is ONE unit for the checker and for `GabbroZiel`**, holding the files of every project it
 uses. Every row of 7.1 is then covered by the statement as it stands -- not by a new, weaker one. What the project
@@ -175,7 +164,7 @@ library('internal', 'helper.gab')            program('app', 'app.gab', install: 
 * A dependency's `export: true` libraries are visible to dependents. Its other libraries are used by its own
   exported code as usual and enter the unit when reached -- they are just not named by the dependent's `use`.
 * **Declared and computed** (W7 stays): `dependencies:` says which projects a target may draw from; which files enter
-  the unit is computed from `use`, as today. A `use` into an undeclared project is refused with the fix
+  the unit is computed from `use`. A `use` into an undeclared project is refused with the fix
   ("add `dependencies: [store]`", machine-applicable via `gabbro check --fix`); a declared dependency no `use`
   reaches is refused with the fix to delete it.
 * **Options**: each dependency has its own options (`options:` in the call, `-Dstore:trace=true`, `configure`
@@ -203,16 +192,16 @@ library('internal', 'helper.gab')            program('app', 'app.gab', install: 
 5. Lock ranks: each project declares its ranks relative to its own locks; the build composes them into one order
    using the rank constraints a dependency's interface states for locks held across its calls ("callers may hold
    locks of rank < r"), and the whole-program checker decides deadlock freedom over the composed order.
-6. Compile the unit (today: one LLVM unit); link; test (a dependency's tests run with `gabbro test -C build
+6. Compile the unit; link; test (a dependency's tests run with `gabbro test -C build
    store:`); install.
 7. `introspect`: per unit which project contributed which files, with versions and options.
 
 ### 7.5 The Lean side: reuse without re-proof (before the build accepts dependencies)
 
-Lean first: the build feature is merged only with these theorems, each with a non-degenerate witness -- two projects
+Lean first: the build feature is merged only with these theorems, each with a proved satisfiability lemma -- two projects
 where EVERY row of 7.1 crosses the boundary at once (a callback, a shared atomic, an arena handed over, a lock held
 across, a thread spawned back, differing but compatible assumptions). Where the statement moves: a reviewed
-`Spec.lean` diff.
+statement diff.
 
 * **L1 -- composition.** `komponiere : List (Projekt D) → Einheit D`: programs, lock families, initial memory, arenas
   and assumptions as unions over disjoint name spaces; the program project's starts. Disjointness is decided by the
@@ -225,10 +214,10 @@ across, a thread spawned back, differing but compatible assumptions). Where the 
     the composition holds the actual target to (the existing callee-answer quantification of (b)).
   Theorem: each project's `NutzerTeilA` (own functions, `OffenA`) + the program's start ⇒ `NutzerPflichtA
   (komponiere ps)`. For a library proved only against its own `GeteiltA` (the closed-world form, cheaper to prove),
-  GabbroV re-checks exactly the obligations whose rely grew in this program, automatically, and reuses the rest --
+  exactly the obligations whose rely grew in this program are re-checked, automatically, and the rest are reused --
   so both styles are usable, and neither weakens anything.
 * **L3 -- assumptions compose.** `HardwareAnnahmen O (vereinige Qs)` ⇒ each part's, given no contradiction; the
-  the deleted build's `vereinige` has a Lean Bool twin with a soundness theorem (`Annahmen.lean`).
+  union of assumptions is decided by a Lean Bool function with a soundness theorem.
 * **L4 -- start composes.** `StartPflicht (komponiere ps)` from each part's lock invariants at its own initializers
   (`SperrInvLokal`) and the program's root `requires`.
 * **L5 -- lock order composes.** The composed rank order is a strict order whenever each part's is and the stated
@@ -239,37 +228,31 @@ across, a thread spawned back, differing but compatible assumptions). Where the 
 
 ### 7.6 Name spaces (a language change: Lean model first)
 
-`use store::stock::Shelf` (and `store@2::…` when two versions are present) names a dependency's module. Lean parser
-(`Parser/`), exporter and `SYNTAX.md` first; the Rust parser and checker step died with the deleted tools. Machine G is untouched (the declaration's
+`use store::stock::Shelf` (and `store@2::…` when two versions are present) names a dependency's module. The Lean
+model in `core/`, exporter and `SYNTAX.md` come first. Machine G is untouched (the declaration's
 names are opaque); the parser theorems and the exporter's export of qualified names move. Exported heads,
 contracts, effects, costs and lock-rank constraints of a dependency are readable as its interface (`gabbro abi
 --project`), for the reader and for 7.7.
 
-Lean, done (2026-10-25, `Parser/Namen/Namensraum.lean`, THEOREM-MAP §97): a name of the unit is a pair (copy,
-path); a project writes paths from its own root and reaches a dependency through the dependency's LOCAL name as
-first segment; resolution keeps today's candidates (enclosing modules, then `use` lines) and accepts only VISIBLE
-names (own, and public names of declared dependencies). `aufloeseK_platz`: a path means the same wherever the
-project and its dependencies sit (alone or as `store@2` under any program); `aufloese_sichtbar`: nothing reaches an
-undeclared copy or a private name; `namen_getrennt`: copies share no name. Decision: versions are NOT written in
-the source (`store@2::` was planned): a project declares each dependency once, so its local name is unambiguous;
-writing a version would let a project reach a copy it did not declare. The grammar is unchanged (`path` already
-reads `store::stock::Shelf`). Never built before the 2026-11-10 deletion: the checker resolving against the visible names of the project, not the
-whole unit, and refusing a project whose own top module has the local name of one of its dependencies.
+A name of the unit is a pair (copy, path); a project writes paths from its own root and reaches a dependency
+through the dependency's LOCAL name as first segment; resolution keeps the candidates (enclosing modules, then
+`use` lines) and accepts only VISIBLE names (own, and public names of declared dependencies). A path means the
+same wherever the project and its dependencies sit (alone or as `store@2` under any program); nothing reaches an
+undeclared copy or a private name; copies share no name. Versions are NOT written in the source: a project
+declares each dependency once, so its local name is unambiguous; writing a version would let a project reach a
+copy it did not declare. The grammar is `path` (`store::stock::Shelf`). The checker resolves against the visible
+names of the project, not the whole unit, and refuses a project whose own top module has the local name of one
+of its dependencies.
 
 ### 7.7 Separate compilation -- the same guarantees, faster
 
 Required, not optional, but ONLY in a form that gives exactly what 7.2 gives:
 1. `GabbroZielVerbund` is extended to n units with every leg of `GabbroZiel` and every row of 7.1 (open-world rely
    across the link, `besitz` across the link, callbacks, differing initializers and assumptions, composed lock
-   order) -- a reviewed `Spec.lean` diff -- with a theorem that "each unit accepted alone + link check" implies the
+   order) -- a reviewed statement diff -- with a theorem that "each unit accepted alone + link check" implies the
    whole-program acceptance. Then a dependency is checked ONCE and its verdict reused by content fingerprint.
-2. The LLVM backend emits units with external linkage, every static defined once.
+2. The compiler backend emits units with external linkage, every static defined once.
 3. Translation validation covers each object and the link step.
-Lean, done (2026-10-25, `Zielsatz/Projekte/Verbund.lean`, THEOREM-MAP §99): `gabbro_ziel_verbund_n` for any
-number of units, each accepted ALONE, plus the link check `BindeSpec` (decided by `bindeB`, `bindeB_sound`) --
-callbacks, shared atomics, ownership across units, differing assumptions and initial memories, one lock order.
-It is a new statement beside `GabbroZielProjekte` (its own file, like that one), not a diff of `Spec.lean`; the
-two-unit `GabbroZielVerbund` stays as it is. Open: points 2 and 3 (the link check itself is the Lean judgment `BindeSpec`, decided by `bindeB` with `bindeB_sound`; the Rust link check died with the deleted build).
 Until all three hold, the check results of a dependency are cached by content fingerprint (the check is
 deterministic), and the program is compiled as one unit.
 
@@ -277,45 +260,14 @@ deterministic), and the program is compiled as one unit.
 
 | Step | What | Size |
 |---|---|---|
-| 1 | name spaces in the Lean front end (7.6; the Rust step died with the deleted tools) | 1-2 weeks |
+| 1 | name spaces in the Lean model in `core/` (7.6) | 1-2 weeks |
 | 2 | build files: `dependency`, `export:`, `dependencies:`, versions incl. several, options, `gabbro.lock`, `--fix` hints, probes (7.3/7.4) -- dependencies refused `NEEDS LEAN` until step 4 | 3-5 days |
-| 3 | Lean L1, L3, L4, L5 with witnesses | 1-2 weeks |
-| 4 | Lean L2 (open-world rely, callbacks, n-ary (b)) and L6; `Spec.lean` header, THEOREM-MAP, PROOF; then the build accepts dependencies | 2-3 weeks |
-| 5 | GabbroV: per-project certificates reused by fingerprint; automatic re-check of grown rely for closed-world libraries | 1-2 weeks |
-| 6 | separate compilation (7.7): Verbund extension, LLVM linkage, TV | after the TV backend |
+| 3 | Lean L1, L3, L4, L5 with satisfiability lemmas | 1-2 weeks |
+| 4 | Lean L2 (open-world rely, callbacks, n-ary (b)) and L6; then the build accepts dependencies | 2-3 weeks |
+| 5 | per-project certificates reused by fingerprint; automatic re-check of grown rely for closed-world libraries | 1-2 weeks |
+| 6 | separate compilation (7.7): Verbund extension, linkage, TV | after the TV backend |
 
-### 7.9 Status (2026-10-25)
-
-Every Lean step of 7.8 is done (THEOREM-MAP §94-§99): L1-L6, name spaces, the embedding with callbacks, L3's twin
-of `vereinige` (`Annahmen.lean`), L4 (`Passend`, `StartTeil`, `startTeil_E`), the n-unit link
-(`gabbro_ziel_verbund_n`) and the grown-rely re-check on the model side (`koerperGutSA_wachs`,
-`nutzerTeilO_wachs`). Open outside the model: the build files (steps 1-2; the Rust checker died with the deleted tools), GabbroV's reuse of
-certificates by fingerprint (step 5, `programmlogik/`), LLVM linkage and translation validation (step 6).
-
-Proved in Lean (THEOREM-MAP §94), all axiom lists standard:
-* L1 composition (`komponiere`), L2 composition of (b) under the open-world rely (`nutzerPflichtA_komponiere`), L3
-  assumptions as the conjunction of the projects' ensures (`qAlle`), L6 the statement `gabbro_ziel_projekte` --
-  every leg across project boundaries, `besitz` over the arenas of all projects.
-* Contract-free projects owe no hand-written proof (`nutzerTeilO_ohne`), via the generalized soundness of
-  `logikFrei`.
-* Witnesses for every unit and every boundary (`schnitt`, `projekte_zeuge`): whatever the unit carries across
-  the boundary -- a shared atomic, a call with contract and a lock held across it, a guarded table, an invariant,
-  an allocation -- crosses a project boundary.
-
-Found while proving, and next:
-* **Reuse across programs needs an embedding of declarations.** The projects are stated over ONE link declaration
-  (as `GabbroZielVerbund` is). A library proved over its OWN declaration carries over into a program with a larger
-  declaration only by a theorem that the obligations survive an embedding `D_lib ↪ D_link` (functions, tables,
-  globals, locks, axioms; bodies translated, worlds restricted). Until it exists a project's proof is reused within
-  one link declaration, and re-proved (cached by content) for another. L4 (each project's own initial memory) is
-  part of this embedding. L5 (one lock order) needs no theorem of its own: the whole-program acceptance decides
-  `stufen` over the composed program.
-* Name spaces (7.6): Lean done (copy + path names, project-relative paths, visibility); the corresponding checker step was never built before the 2026-11-10 deletion.
-* Witnesses still to build: a thread spawned in one project running code of the other (the callback witness is
-  `einbettung_zeuge` with `rueckruf_echt`, 7.10).
-* `GabbroZielVerbund` for n units with every leg (7.7), then the build accepts dependencies.
-
-### 7.10 Design: the embedding theorem (reuse without re-proof, 2026-10-25)
+### 7.9 Design: the embedding theorem (reuse without re-proof)
 
 **What it says.** A project proved over its OWN declaration `D` (its items and the heads it imports) keeps its
 proof in every program whose declaration `D'` contains it: given an embedding `ι : Einbettung D D'`, every
@@ -337,25 +289,23 @@ carriers it reads. So every `D'`-object the obligation quantifies over (world, o
 restricts to a `D`-object, the `D'`-run is the translated `D`-run, and the trace grows only by the translated
 events.
 
-**Stages** (each a commit with witnesses, Lean only; LLVM later):
+**Stages** (in Lean over `core/`):
 * E0 the embedding: sorts, types (numbers mapped by `num`/`tnum`), values, resources, signatures, contracts;
-  the translation of syntax (`Zielsatz/Einbettung/{Einbettung,Ressourcen,Syntax}.lean`). DONE.
-* E1 values, memories, environments (`Welt.lean`); E2a evaluation commutes (`Auswertung.lean`). DONE.
-* E2b/E2c the simulation: one step beside its image under the KEYS (`Schritt.lean`), the induced handlers
-  (`Handler.lean`), the run relation (`Lauf.lean`), loops (`Schleifen.lean`), and every statement, block, end
-  block and arm list of `D` beside its image (`Koerper.lean`: `sim_stmt` ... `sim_grund`). DONE.
-* E3 the obligation transfer: `logikPflicht_E` (`Uebertragung.lean`) with the lawfulness of the induced handlers
-  (`Pflicht.lean`) and the witness `einbettung_zeuge` (`Zeuge.lean`: every library embedded into the
-  program that adds a callback). DONE; `nutzerTeilO_E` feeds it into `NutzerTeilO` (`Projekt.lean`).
-* E4 callbacks (below; no change of `Spec.lean`). DONE: `Rueck`, `VRel` and the call keys (`Welt.lean`,
-  `Schritt.lean`, `Handler.lean`), the relational simulation (`Koerper.lean`), `RueckVertrag` and
-  `konform_vertrag` (`Pflicht.lean`), the field `rueck` of `Uebernahme`; the witness `einbettung_zeuge` holds for
-  every library, with a real callback (`rueckruf_echt`: one function outside the image conforms to the signature
-  of the library function `g₀`, which is its head).
+  the translation of syntax.
+* E1 values, memories, environments; E2a evaluation commutes.
+* E2b/E2c the simulation: one step beside its image under the KEYS, the induced handlers,
+  the run relation, loops, and every statement, block, end block and arm list of `D` beside its image.
+* E3 the obligation transfer: `logikPflicht_E` with the lawfulness of the induced handlers;
+  `nutzerTeilO_E` feeds it into `NutzerTeilO`. Satisfiability is required for every library embedded into
+  the program that adds a callback.
+* E4 callbacks (below; no change of the goal statement): `Rueck`, `VRel` and the call keys,
+  the relational simulation, `RueckVertrag` and `konform_vertrag`, the field `rueck` of `Uebernahme`;
+  the transfer holds for every library, with a real callback (one function outside the image conforms to
+  the signature of the library function `g₀`, which is its head).
 
-**E4: callbacks across the boundary without a change of the goal statement.** Before E4, `ZeigerfreiD` kept
-every function pointer out of a project's state and interface, because a foreign function has no name in `D`. The
-design: the project declares, per pointer signature `n` it hands out or calls through, a HEAD `ext n` (a function
+**E4: callbacks across the boundary without a change of the goal statement.** A foreign function has no name
+in `D`, so `ZeigerfreiD` keeps every function pointer out of a project's state and interface unless the
+design below applies. The project declares, per pointer signature `n` it hands out or calls through, a HEAD `ext n` (a function
 without a body, conforming to `n`) whose contract is the pointer's contract (source: a contract on the `fnptr` type;
 sugar over the existing model, no new form of G or `Akzeptiert`). The project's proof treats a call through a
 pointer like any call: against the callee's contract, which for a foreign callee is `ext n`'s. The embedding then
@@ -368,7 +318,7 @@ callee. What the link adds is one obligation of the linking program, a premise o
 (its `requires` follows from `ext n`'s, its `ensures` implies `ext n`'s). A program that does not want to prove it
 re-proves the library instead; nothing is assumed.
 
-How it was built (2026-10-25):
+**E4 design rules:**
 * The head is chosen by the embedding, not declared anew: `Rueck.rep n` names a function of `D` conforming to `n`,
   and `Rueck.voll` demands one for every signature some function of `D'` outside the image conforms to.
 * `VRel` relates values: at `fnptr n` the image, or (`rep n` = the `D`-value) any foreign function conforming to
@@ -404,7 +354,7 @@ How it was built (2026-10-25):
   with none of them the transfer is FALSE in general -- its worlds cannot tell two calls of a foreign function
   apart, so a proof may use "same world, same answer"; a stateless project gets a ghost carrier of its own.
 
-**Finding while designing E1 (2026-10-25): obligations do not carry over WORD FOR WORD.** The user obligation (b)
+**Finding (E1): obligations do not carry over WORD FOR WORD.** The user obligation (b)
 quantifies over call handlers, oracles and environments that are FUNCTIONS of the world, trace included. In a larger
 program the trace carries events the project cannot see (locks the caller holds, events a callee appended), so the
 same project-visible world can meet different answers. A proof over `D` may use "same visible world, same answer"
@@ -418,9 +368,9 @@ every answer the `D'`-run receives. This needs a carrier in `D` to mark with (a 
 without any state is handled by a ghost carrier of its own). It is proof work, not a model change -- the strongest
 variant -- and it is the critical path of E2/E3.
 
-### 7.11 What the build does with dependencies (2026-10-25; design of the build tool deleted 2026-11-10, kept as the reference for a future Lean build driver)
+### 7.10 What the build does with dependencies
 
-* `dependency(...)` resolves a COPY per source and option set (deleted `bau/abh.rs`): evaluated in its own scope, its options
+* `dependency(...)` resolves a COPY per source and option set: evaluated in its own scope, its options
   from `options:` and `-D<project>:<option>=<value>`, the program's `target` and `buildtype` handed down; the version
   requirement (`'>=1.2, <2'`: comparisons joined by `,`) checked against `project(version:)`. Two versions are two
   copies, each in its own name space (`store_v1_3_0`); one version from two sources, or with two option sets, is
@@ -430,13 +380,13 @@ variant -- and it is the critical path of E2/E3.
 * A target reaches a dependency through `use <dependency>::<module>::<item>` into a library the dependency marks
   `export: true`; that library and what it uses (of its own project or of ITS dependencies) join the unit. Each
   library of a dependency is also checked alone (`built store:stock`).
-* Several projects in one unit get name spaces on the tokens before the checker sees them (deleted
-  `bau/namensraum.rs`, the rule of `Parser/Namen/Namensraum.lean`): every top-level module goes below its project's name space, a
+* Several projects in one unit get name spaces on the tokens before the checker sees them (§7.6): every
+  top-level module goes below its project's name space, a
   dependency's local name becomes its copy's name space, every item stands in a module, and a path whose head is a
   project the file's project does not declare -- or a module a dependency does not export -- is refused. The program
   is ONE unit for the checker, as §7.2 says; `gabbro_ziel_projekte`/`gabbro_ziel_verbund_n` are its statements.
 * Open, a language change (Lean model first): carriers and exported items are named by their SHORT name -- in
   `effects { writes T }` and in the product's symbols -- so two projects may not both export an item of one name
-  (`N039`, tested). Modules of one name are fine. Lifting it needs qualified carrier names in effects and qualified
-  symbols in the LLVM backend. Also open: running a dependency's own tests (`gabbro test -C build store:`), `--fix`
+  (`N039`). Modules of one name are fine. Lifting it needs qualified carrier names in effects and qualified
+  symbols in the compiler backend. Also open: running a dependency's own tests (`gabbro test -C build store:`), `--fix`
   applying the printed fixes, separate compilation (§7.7).
