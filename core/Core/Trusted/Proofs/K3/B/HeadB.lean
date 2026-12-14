@@ -461,7 +461,7 @@ theorem head_det_p0 {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {N 
     simp only [pickB] at hpickeq
     simp only [Ev.spec.injEq] at hpickeq
     obtain ⟨-, -, -, -, -, hscdet, -⟩ := hpickeq
-    obtain ⟨hn, hwdet, hddet⟩ := transientB_det_p0 htr1 htr2 hpc12 ht.1.1 ht2.1.1
+    obtain ⟨hn, hwdet, hddet⟩ := transientB_det_p0 htr1 htr2 (show pc1 = pc2 from hpc12) ht.1.1 ht2.1.1
       ht.1.2.2.2.2.2.2.2.1 ht2.1.2.2.2.2.2.2.2.1
     rw [hpcEq1, hn1, hcell1, hw1, hsc1, hd1, hpcEq2, hn2, hcell2, hw3, hsc2, hd2, hpc12,
       hn, hwdet, hddet, hscdet]
