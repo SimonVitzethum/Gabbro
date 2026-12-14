@@ -318,6 +318,7 @@ public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF
 public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF2
 public import Core.Trusted.Proofs.K3.M1.RefS.DeclWF3
 public import Core.Trusted.Proofs.K3.M1.RefS.RunsB1
+public import Core.Trusted.Proofs.K3.M1.RefS.RunsB2
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
