@@ -26,7 +26,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
     (hstep : CStep (M.code txt) (M.decl txt) h u e v) :
     InoutInv base v ∧ @InoutEvForm base u e ∧ (∀ st ∈ CEv.emit e, AllowedStepInout st) := by
   have hu0 := hu
-  obtain ⟨href, hpcInv, hpcOther, hctlInvFull, hbaseCorr, haftInv, htakenLe, hmsgMem,
+  obtain ⟨href, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv, htakenLe, hmsgMem,
     hsendCorr⟩ := hu
   obtain ⟨hregInv, hreg2Inv, hlabInv, hrelInv, hcapInv, hcapLabInv, hmsgLabInv, hctlInv0,
     hmsgInv, hmsg1Inv, htakenInv⟩ := hctlInv
