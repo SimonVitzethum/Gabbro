@@ -165,12 +165,12 @@ theorem sess_elaborate_instr {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrint
 /-- Every context enters an ask-once text whose header declares no entry at the header
     length. -/
 theorem sess_elaborate_entry {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
-    (hno : ds.filterMap (fun d => match d with | .entry c l => some (c, l) | _ => none) = [])
-    (c : Ctx) :
-    (elaborateText (printTextOf ds (inoutBody ds.length))).entry c = ds.length := by
-  apply entry_printTextOf_default hds (inoutBody_textOk ds.length)
-    (by simp only [inoutBody, List.length_cons, List.length_nil]; omega) c
-  simp only [hno, List.find?_nil]
+    (c : Ctx)
+    (hc : (ds.filterMap fun d => match d with | .entry c' l => some (c', l) | _ => none).find?
+      (fun e => e.1 == c) = none) :
+    (elaborateText (printTextOf ds (inoutBody ds.length))).entry c = ds.length :=
+  entry_printTextOf_default hds (inoutBody_textOk ds.length)
+    (by simp only [inoutBody, List.length_cons, List.length_nil]; omega) c hc
 
 /-- The code of a device-free text under a model elaborating by `elaborateText` is its
     elaboration. -/
@@ -248,8 +248,8 @@ theorem pSessA_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ c, (M.code p_sessA).entry c = 1 := by
   rw [pSessA_code_eq hE, p_sessA_eq]
   intro c
-  have h := sess_elaborate_entry (ds := pSessAD) pSessA_declPrintable
-    (by simp only [pSessAD, List.filterMap_cons, List.filterMap_nil]) c
+  have h := sess_elaborate_entry (ds := pSessAD) pSessA_declPrintable c
+    (by simp only [pSessAD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
   simp only [pSessAD_length] at h
   exact h
 
@@ -258,8 +258,8 @@ theorem pSessB_entry {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∀ c, (M.code p_sessB).entry c = 1 := by
   rw [pSessB_code_eq hE, p_sessB_eq]
   intro c
-  have h := sess_elaborate_entry (ds := pSessBD) pSessB_declPrintable
-    (by simp only [pSessBD, List.filterMap_cons, List.filterMap_nil]) c
+  have h := sess_elaborate_entry (ds := pSessBD) pSessB_declPrintable c
+    (by simp only [pSessBD, List.filterMap_cons, List.filterMap_nil, List.find?_nil])
   simp only [pSessBD_length] at h
   exact h
 
