@@ -336,6 +336,7 @@ public import Core.Trusted.Proofs.K3.B.SystemB
 public import Core.Trusted.Proofs.K3.B.CounterExecB
 public import Core.Trusted.Proofs.K3.B.ReplayB
 public import Core.Trusted.Proofs.K3.B.PortableBSim
+public import Core.Trusted.Proofs.K3.B.PortableBForms
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Core.Trusted.Proofs.K3.A.ProgressA
 public import Core.Trusted.Proofs.K3.A.EffectsA
