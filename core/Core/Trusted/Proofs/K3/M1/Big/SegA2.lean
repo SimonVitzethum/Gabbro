@@ -417,7 +417,7 @@ theorem phase_branch5 {u : CSys} {d w rd : Nat} (hu : PBigInv u)
       (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))
       (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
       (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc) := h
-       exact absurd h2 (by omega)
+        exact absurd h2 (by omega)
   · intro h
         exact hu.askedCount (by omega)
   · intro h
@@ -492,7 +492,7 @@ theorem phase_branch5 {u : CSys} {d w rd : Nat} (hu : PBigInv u)
       (((u.ctl 0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5))
       (joinLabel (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 5) (((u.ctl 0).atJoin
       (elaborateText p_big)).lab 5)) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab)).next.pc) := h
-       exact absurd h2 (by omega)
+        exact absurd h2 (by omega)
   · intro h
         have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).set 6 (ArithOp.div.eval (((u.ctl
       0).atJoin (elaborateText p_big)).reg 5) (((u.ctl 0).atJoin (elaborateText p_big)).reg 5)) (joinLabel
