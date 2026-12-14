@@ -245,7 +245,8 @@ theorem thread_recvMap {φ : Nat → Ev → Ev} (hφ : recvOnly φ) {head lbl ch
                 (t.atJoin C.joinAt).reg 0⟩ ch (false && (((t.atJoin C.joinAt).rel 0))) none :=
             recvOnly_of_ne_recv hφ (fun c0 m hc => by
               have h2 := congrArg Ev.ctorIdx hc
-              simp only [Ev.ctorIdx] at h2)
+              simp only [Ev.ctorIdx] at h2
+              omega)
           rw [hai]
           simp only [List.map_cons, hfix]
           refine Thread.emit dm w hown hins (Emits.send 0 0 lbl ch false none none rfl)
