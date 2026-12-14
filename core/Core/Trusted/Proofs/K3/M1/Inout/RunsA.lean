@@ -311,4 +311,35 @@ theorem ctlInv_atJoin {base : Nat} {l : Ctl} (hl : InoutCtlInv l) (code : Code) 
     fun m hm => h10 m (by rw [← haj.2.2.2.2.2.1 1]; exact hm),
     fun r hr => h11 r hr⟩
 
+/-- An answer `newestReceived` returns was received, for the question asked. -/
+theorem newestReceived_some_mem {s : State} {c : Ctx} {q : Nat} {m : Msg}
+    (h : newestReceived s c q = some m) : (c, m) ∈ s.received ∧ m.qid = q := by
+  obtain ⟨p, hget, hpm⟩ := Option.map_eq_some_iff.mp h
+  have hmem : p ∈ (s.received.filter (fun p => decide (p.1 = c ∧ p.2.qid = q))).getLast? := by
+    rw [hget]
+    simp only [Option.mem_some]
+  obtain ⟨hne, rfl⟩ := List.mem_getLast?_eq_getLast hmem
+  have hlast := List.getLast_mem hne
+  rw [List.mem_filter] at hlast
+  obtain ⟨hrec, hdec⟩ := hlast
+  simp only [decide_eq_true_eq] at hdec
+  refine ⟨?_, ?_⟩
+  · rw [← hpm]
+    exact hrec
+  · rw [← hpm]
+    exact hdec.2
+
+/-- No context has ended in an invariant state with context `0` started, so no run is
+    final there. -/
+theorem not_codeFinal_inout {M : CodeModel} {txt : String} {base : Nat}
+    (F : InoutFacts M txt base) {u : CSys} (hu : InoutInv base u) :
+    ¬ CodeFinal (M.decl txt) u := by
+  intro hfin
+  have hstarted0 : u.ref.started 0 = true := by
+    rw [hu.1.1 0]
+    rfl
+  have hended := hfin 0 hstarted0 (F.outsideF 0)
+  rw [hu.1.2.1 0] at hended
+  cases hended
+
 end Gabbro.Core.Goal.M1.Inout

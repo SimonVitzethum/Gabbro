@@ -19,34 +19,6 @@ open Gabbro.Core.Axiomatic
   continuation and occurrence uses.
 -/
 
-/-- An answer `newestReceived` returns was received, for the question asked. -/
-theorem newestReceived_some_mem {s : State} {c : Ctx} {q : Nat} {m : Msg}
-    (h : newestReceived s c q = some m) : (c, m) ∈ s.received ∧ m.qid = q := by
-  obtain ⟨p, hget, hpm⟩ := Option.map_eq_some.mp h
-  have hmem : p ∈ (s.received.filter (fun p => decide (p.1 = c ∧ p.2.qid = q))).getLast? := by
-    rw [hget]
-    simp only [Option.mem_some]
-  obtain ⟨hne, rfl⟩ := List.mem_getLast?_eq_getLast hmem
-  have hlast := List.getLast_mem hne
-  rw [List.mem_filter] at hlast
-  obtain ⟨hrec, hdec⟩ := hlast
-  simp only [decide_eq_true_eq] at hdec
-  refine ⟨?_, ?_⟩
-  · rw [← hpm]
-    exact hrec
-  · rw [← hpm]
-    exact hdec.2
-
-/-- No context has ended in an invariant state with context `0` started, so no run is
-    final there. -/
-theorem not_codeFinal_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {u : CSys} (hu : InoutInv base u) :
-    ¬ CodeFinal (M.decl txt) u := by
-  intro hfin
-  have hended := hfin 0 (by rw [hu.1.1 0]) (F.outsideF 0)
-  rw [hu.1.2.1 0] at hended
-  cases hended
-
 /-- Step classification for the ask-once family over machine A. -/
 theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
     (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false)
@@ -59,8 +31,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
     hmsgInv, hmsg1Inv, htakenInv⟩ := hctlInv
   cases hstep with
   | act hfin hout hstarted hended hinstr hexec =>
-    have hc0 := inout_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv,
-      htakenLe, hmsgMem, hsendCorr⟩ hstarted
+    have hc0 := inout_ctx_eq_zero hu hstarted
     subst hc0
     have haj := ctl_atJoin_fields hctlInv0 (M.code txt)
     have hregA : ∀ r, ((u.ctl 0).atJoin (M.code txt)).reg r = (u.ctl 0).reg r := haj.2.1
@@ -111,7 +82,9 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
                          rw [hmsgA r]; exact hmsgInv r hr,
           fun m hm => hmsg1Inv m (by rw [← hmsgA 1]; exact hm),
           fun r hr => htakenInv r hr⟩
-      · intro _
+      · intro hbad
+        change ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base at hbad
+        rw [haj.1, hpc] at hbad
         omega
       · intro _
         refine ⟨?_, ?_⟩
@@ -143,19 +116,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         obtain ⟨-, hlab, hpay⟩ := href.2.2.2.2.2.2.2.2.2.2.2 (0, m) hmem
         exact ⟨hqid, hlab, hpay, hmem⟩
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-        Or.inr (Or.inl ⟨h.dur (.take 1 0) (u.uarch (h.timingCell (u.ref.dom 0)))
-          (ctlView (u.ctl 0) (.take 1 0)), h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.take 1 0)
-            (touchOf (u.ctl 0)
-              ({ ((u.ctl 0).atJoin (M.code txt)) with
-                msg := upd ((u.ctl 0).atJoin (M.code txt)).msg 1
-                  (newestReceived u.ref 0 (((u.ctl 0).atJoin (M.code txt)).reg 0)),
-                msgLab := upd ((u.ctl 0).atJoin (M.code txt)).msgLab 1
-                  (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
-                    ((u.ctl 0).atJoin (M.code txt)).ctlLab),
-                taken := upd ((u.ctl 0).atJoin (M.code txt)).taken 1
-                  u.ref.received.length,
-                pc := ((u.ctl 0).atJoin (M.code txt)).pc + 1 }) (.take 1 0)), ?_, hpc⟩,
+        Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩),
         allowed_emit_inout (u := u) ?_⟩
       · refine Or.inr (Or.inr (Or.inl ?_))
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 2
@@ -224,19 +185,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
           rw [haj.1, hpc] at hbad
           omega
       · simp only [visibleTo, Instr.readsArrival]
-      · refine Or.inr (Or.inl ⟨h.dur (.take 1 0) (u.uarch (h.timingCell (u.ref.dom 0)))
-          (ctlView (u.ctl 0) (.take 1 0)), h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.take 1 0)
-            (touchOf (u.ctl 0)
-              ({ ((u.ctl 0).atJoin (M.code txt)) with
-                msg := upd ((u.ctl 0).atJoin (M.code txt)).msg 1
-                  (newestReceived u.ref 0 (((u.ctl 0).atJoin (M.code txt)).reg 0)),
-                msgLab := upd ((u.ctl 0).atJoin (M.code txt)).msgLab 1
-                  (joinLabel (((u.ctl 0).atJoin (M.code txt)).lab 0)
-                    ((u.ctl 0).atJoin (M.code txt)).ctlLab),
-                taken := upd ((u.ctl 0).atJoin (M.code txt)).taken 1
-                  u.ref.received.length,
-                pc := ((u.ctl 0).atJoin (M.code txt)).pc + 1 }) (.take 1 0)), ?_, hpc⟩,
+      · refine Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩),
         allowed_emit_inout (u := u) ?_⟩
         simp only [visibleTo, Instr.readsArrival]
     · cases hexec
@@ -255,18 +204,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
           simp only [hm1, Option.elim_some, hmprop.2.1, hml, hctlLabA, joinLabel,
             Nat.or_zero]
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-        Or.inr (Or.inr (Or.inl ⟨h.dur (.msgPayload 2 1)
-          (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (.msgPayload 2 1)),
-          h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.msgPayload 2 1)
-            (touchOf (u.ctl 0)
-              ((((u.ctl 0).atJoin (M.code txt)).set 2
-                ((((u.ctl 0).atJoin (M.code txt)).msg 1).elim 0 Msg.payload)
-                (joinLabel (joinLabel
-                  ((((u.ctl 0).atJoin (M.code txt)).msg 1).elim 0 Msg.label)
-                  (((u.ctl 0).atJoin (M.code txt)).msgLab 1))
-                  (((u.ctl 0).atJoin (M.code txt)).ctlLab))).next)
-              (.msgPayload 2 1)), ?_, hpc⟩,
+        Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩)),
         allowed_emit_inout (u := u) ?_⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 3
@@ -330,18 +268,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
           simp only [hm1, Option.elim_some]
           exact Nat.mod_eq_of_lt hmprop.2.2
       · simp only [visibleTo, Instr.readsArrival]
-      · refine Or.inr (Or.inr (Or.inl ⟨h.dur (.msgPayload 2 1)
-          (u.uarch (h.timingCell (u.ref.dom 0))) (ctlView (u.ctl 0) (.msgPayload 2 1)),
-          h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.msgPayload 2 1)
-            (touchOf (u.ctl 0)
-              ((((u.ctl 0).atJoin (M.code txt)).set 2
-                ((((u.ctl 0).atJoin (M.code txt)).msg 1).elim 0 Msg.payload)
-                (joinLabel (joinLabel
-                  ((((u.ctl 0).atJoin (M.code txt)).msg 1).elim 0 Msg.label)
-                  (((u.ctl 0).atJoin (M.code txt)).msgLab 1))
-                  (((u.ctl 0).atJoin (M.code txt)).ctlLab))).next)
-              (.msgPayload 2 1)), ?_, hpc⟩,
+      · refine Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩)),
         allowed_emit_inout (u := u) ?_⟩
         simp only [visibleTo, Instr.readsArrival]
     · cases hexec
@@ -354,13 +281,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       have hreg2eq : (u.ctl 0).reg 2 = ((u.ctl 0).msg 1).elim 0 Msg.payload :=
         hsendCorr (Or.inl hpc)
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-        Or.inr (Or.inr (Or.inr (Or.inl ⟨(u.ctl 0).reg 2,
-          h.dur (.send 0 2 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
-            (ctlView (u.ctl 0) (.send 0 2 0 0 false none)),
-          h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 2 0 0 false none)
-            (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code txt)).next)
-              (.send 0 2 0 0 false none)), ?_, hpc, hreg2Inv⟩)),
+        Or.inr (Or.inr (Or.inr (Or.inl ⟨(u.ctl 0).reg 2, _, _, _, ?_, hpc, hreg2Inv⟩)))),
         allowed_emit_inout (u := u) ?_⟩
       · refine Or.inr (Or.inr (Or.inr (Or.inr ?_)))
         show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = base + 4
@@ -401,13 +322,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
           rw [hrelA 2]; exact hrelInv 2
         simp only [hregA0, hlabA0, hlabA2, hrelA2, hctlLabA, Bool.false_and, authMsg,
           ↓reduceIte, joinLabel_zero_zero, hregA 2, visibleTo, Instr.readsArrival]
-      · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨(u.ctl 0).reg 2,
-          h.dur (.send 0 2 0 0 false none) (u.uarch (h.timingCell (u.ref.dom 0)))
-            (ctlView (u.ctl 0) (.send 0 2 0 0 false none)),
-          h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.send 0 2 0 0 false none)
-            (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code txt)).next)
-              (.send 0 2 0 0 false none)), ?_, hpc, hreg2Inv⟩)),
+      · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨(u.ctl 0).reg 2, _, _, _, ?_, hpc, hreg2Inv⟩)))),
         allowed_emit_inout (u := u) ?_⟩
         have hlabA2 : ((u.ctl 0).atJoin (M.code txt)).lab 2 = 0 := by
           rw [hlabA 2]; exact hlabInv 2
@@ -419,12 +334,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       have href2 : InoutRefInv (Step.apply u.ref (.tick 0 _ _)) :=
         inoutRefInv_tick href _ _ _
       refine ⟨⟨href2, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.jump (base + 1))
-          (u.uarch (h.timingCell (u.ref.dom 0)))
-          (ctlView (u.ctl 0) (.jump (base + 1))), h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump (base + 1))
-            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M.code txt)) with pc := base + 1 })
-              (.jump (base + 1))), ?_, hpc⟩))),
+        Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩))))),
         allowed_emit_inout (u := u) ?_⟩
       · refine Or.inr (Or.inl ?_)
         rfl
@@ -445,12 +355,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         · change base + 1 = base + 4 at hbad
           omega
       · simp only [visibleTo, Instr.readsArrival]
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨h.dur (.jump (base + 1))
-          (u.uarch (h.timingCell (u.ref.dom 0)))
-          (ctlView (u.ctl 0) (.jump (base + 1))), h.timingCell (u.ref.dom 0),
-          h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.jump (base + 1))
-            (touchOf (u.ctl 0) ({ ((u.ctl 0).atJoin (M.code txt)) with pc := base + 1 })
-              (.jump (base + 1))), ?_, hpc⟩))),
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, ?_, hpc⟩))))),
         allowed_emit_inout (u := u) ?_⟩
         simp only [visibleTo, Instr.readsArrival]
   | env hfin houtStep =>
@@ -527,8 +432,7 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
       · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨l, rfl⟩)))))))
   | spec hfin hout hstarted hended hpcEq hwin htrans =>
-    have hc0 := inout_ctx_eq_zero ⟨href, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv,
-      htakenLe, hmsgMem, hsendCorr⟩ hstarted
+    have hc0 := inout_ctx_eq_zero hu hstarted
     subst hc0
     rename_i pcS nS wS dsS scS
     refine ⟨⟨?_, hpcInv, hpcOther, hctlInv, hbaseCorr, haftInv, htakenLe, hmsgMem,
@@ -548,46 +452,8 @@ theorem cstep_inout_class {M : CodeModel} {txt : String} {base : Nat}
         ⟨_, _, rfl⟩)))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
         ⟨_, _, rfl⟩)))))))
-
-/-- Reachable-state classification for the ask-once family over machine A. -/
-theorem a_class_inout {M : CodeModel} {txt : String} {base : Nat}
-    (F : InoutFacts M txt base) {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults = false) :
-    ∀ {s : CSys} {es : List (Option CEv)} {u : CSys}, InoutInv base s →
-    ReachesBy (CStep (M.code txt) (M.decl txt) h) s es u →
-    InoutInv base u ∧ (∀ e ∈ es, ∃ s, @InoutEvForm base s e) ∧
-    (∀ st ∈ emitted CEv.emit es, AllowedStepInout st) := by
-  intro s es u hs hr
-  induction hr with
-  | refl s =>
-    refine ⟨hs, ?_, ?_⟩
-    · intro e he
-      cases he
-    · intro st hst
-      cases hst
-  | cons e hstep _ ih =>
-    obtain ⟨hinv, hev, hemit⟩ := cstep_inout_class F hf hc hs hstep
-    obtain ⟨ihinv, ihevs, ihsteps⟩ := ih hinv
-    refine ⟨ihinv, ?_, ?_⟩
-    · intro e' he'
-      simp only [List.mem_cons] at he'
-      rcases he' with rfl | he'
-      · exact ⟨_, hev⟩
-      · exact ihevs e' he'
-    · intro st hst
-      simp only [emitted, List.flatMap_cons, List.mem_append] at hst
-      rcases hst with hst | hst
-      · exact hemit st hst
-      · exact ihsteps st hst
-
-/-- Reachable-state classification at `p_inout` under hardware satisfying its rows,
-    for a model elaborating by `elaborateText`. -/
-theorem a_class_p_inout {M : CodeModel} (hE : M.elaborate = elaborateText)
-    {h : Hw} (hrows : M.rowsHold p_inout h) {es : List (Option CEv)} {u : CSys}
-    (hr : ReachesBy (M.step p_inout h) (M.init p_inout) es u) :
-    InoutInv 0 u ∧ (∀ e ∈ es, ∃ s, @InoutEvForm 0 s e) ∧
-    (∀ st ∈ emitted CEv.emit es, AllowedStepInout st) := by
-  have F := inoutFacts_p_inout hE
-  obtain ⟨hf, hc⟩ := F.rowsFF h hrows
-  exact a_class_inout F hf hc (inoutInv_init F) hr
+  | glitch hfin hcpu hout hstarted hended =>
+    rw [hc] at hcpu
+    cases hcpu
 
 end Gabbro.Core.Goal.M1.Inout
