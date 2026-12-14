@@ -19,7 +19,8 @@ open Gabbro.Core.S
 
 /-- The slice of a middle list in a flattened segment list: entry `off + k` of
     `(pre ++ seg :: post).flatten` is entry `k` of `seg`, when `pre.flatten` has length `off`. -/
-theorem big_slice_flatten {pre seg post : List (List (S.SInstr × Option S.SOp))} {off : Nat}
+theorem big_slice_flatten {pre post : List (List (S.SInstr × Option S.SOp))}
+    {seg : List (S.SInstr × Option S.SOp)} {off : Nat}
     (hpre : pre.flatten.length = off) {k : Nat} (hk : k < seg.length) :
     (pre ++ seg :: post).flatten[off + k]? = seg[k]? := by
   rw [List.flatten_append, List.flatten_cons, List.getElem?_append_right (by omega),
