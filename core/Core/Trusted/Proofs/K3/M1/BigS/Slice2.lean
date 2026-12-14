@@ -301,6 +301,7 @@ theorem big_slice_ctEq (k : Nat) (hk : k < 65) :
       bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
       bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
       bigShareSegT_length, bigOffCtEq]
+  simp only [bigTemplate]
   exact big_slice_of_pre hpre (by rw [bigCtEqSegT_length]; exact hk)
 
 end Gabbro.Core.Goal.M1
