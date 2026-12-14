@@ -144,23 +144,23 @@ theorem inout_elaborate_instr_cases {ds : List DeclLine}
     · have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
         (i := 0) (s := .ask (.num 0)) hok hne rfl
       simp only [elaborateStmt, elaborateOperand, Nat.add_zero] at h
-      exact Or.inl ⟨rfl, Option.some.inj (h.symm.trans hi)⟩
+      exact Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩
     · have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
         (i := 1) (s := .take (.num 1) (.num 0)) hok hne rfl
       simp only [elaborateStmt, elaborateOperand] at h
-      exact Or.inr (Or.inl ⟨rfl, Option.some.inj (h.symm.trans hi)⟩)
+      exact Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)
     · have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
         (i := 2) (s := .msgPayload (.num 2) (.num 1)) hok hne rfl
       simp only [elaborateStmt, elaborateOperand] at h
-      exact Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (h.symm.trans hi)⟩))
+      exact Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩))
     · have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
         (i := 3) (s := .send (.num 0) (.num 2) 0 0 false none) hok hne rfl
       simp only [elaborateStmt, elaborateOperand] at h
-      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (h.symm.trans hi)⟩)))
+      exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)))
     · have h := elaborateText_printTextOf_instr (ds := ds) (ss := inoutBody ds.length)
         (i := 4) (s := .jump (ds.length + 1)) hok hne rfl
       simp only [elaborateStmt, elaborateOperand] at h
-      exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, Option.some.inj (h.symm.trans hi)⟩)))
+      exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, Option.some.inj (hi.symm.trans h)⟩)))
 
 /-- No instruction of an ask-once text stands at or above `ds.length + 5`. -/
 theorem inout_elaborate_instr_none_above {ds : List DeclLine}
@@ -191,7 +191,12 @@ theorem devicesOfText_inout {ds : List DeclLine}
   have hf : ds.filterMap (fun d => match d with
       | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none) = [] :=
     filterMap_session hsess _ (fun ch q side ts => rfl)
-  rw [hf]
+  have hgoal : (ds.filterMap (fun d => match d with
+      | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none)).foldl
+      (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) [] = [] := by
+    rw [hf]
+    rfl
+  exact hgoal
 
 /-- The rows of an ask-once text over session lines only are rows `7` and `3`, under any
     model elaborating by `elaborateText`: no instruction selects another row, the host
