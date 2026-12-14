@@ -126,7 +126,7 @@ theorem schedAdv_inv_of_reached {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys
             rw [hAdv, hnone] at hrnd
             cases hrnd
           | some m => exact ⟨m, hrecvAt, hcond.1, hcond.2⟩
-        · have hAdv := schedAdv_wait (code := code) (hw := hw) (c := c) hcond
+        · have hAdv := schedAdv_wait (code := code) (hw := hw) (c := c) (recvAt := recvAt) hcond
           rw [hAdv] at hrnd
           cases hrnd
       obtain ⟨m, hm, hst, hend⟩ := hex
@@ -181,7 +181,7 @@ theorem schedAdv_valid {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
           (fun r => r.2.2)) d := by
         rwa [hAdv] at hd
       exact (hrecv _ m d hinv hcond.1 hrecvAt hd2).1
-  · have hAdv := schedAdv_wait (code := code) (hw := hw) (c := c) hcond
+  · have hAdv := schedAdv_wait (code := code) (hw := hw) (c := c) (recvAt := recvAt) hcond
     have hwd : withDraw decl (lastState u0 h) (schedAdv code hw u0 c recvAt h) d =
         (none, lastState u0 h) := by
       rw [hAdv]
@@ -214,8 +214,8 @@ theorem schedAdv_once {code : Code} {decl : Decl} {hw : Hw} {u0 : CSys}
           rw [randomDraw_recvChoice, if_neg (hrand _ mm hrecvAt)]
         rw [hAdv, hrnd2] at hrnd
         simp only [Option.some.injEq, Prod.mk.injEq] at hrnd
-        exact ⟨mm, hrecvAt, hrnd.1.symm, hrnd.2.1.symm⟩
-    · have hAdv := schedAdv_wait (code := code) (hw := hw) (c := c) hcond
+        exact ⟨mm, rfl, hrnd.1, hrnd.2.1⟩
+    · have hAdv := schedAdv_wait (code := code) (hw := hw) (c := c) (recvAt := recvAt) hcond
       rw [hAdv] at hrnd
       cases hrnd
   obtain ⟨mm, hm, rfl, rfl⟩ := hex
