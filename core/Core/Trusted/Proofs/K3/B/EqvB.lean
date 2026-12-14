@@ -184,11 +184,20 @@ theorem domainAt_agree {x x' : Execution} (heqv : ExecEqv x x')
   ⟨domainAt_of_eqv heqv hpo hpo' hhand hhand' hi,
     domainAt_of_eqv heqv.symm hpo' hpo hhand' hhand (by rw [← heqv.1]; exact hi)⟩
 
+/-- Two functions agreeing on a list agree in `filterMap` over it. -/
+theorem filterMap_congr_mem {α β : Type} {f g : α → Option β} (l : List α)
+    (h : ∀ x ∈ l, f x = g x) : l.filterMap f = l.filterMap g := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+      rw [List.filterMap_cons, List.filterMap_cons, h a (List.mem_cons.mpr (Or.inl rfl)),
+        ih (fun x hx => h x (List.mem_cons.mpr (Or.inr hx)))]
+
 /-- The timeline before an index agrees under observational equivalence. -/
 theorem timelineBefore_agree {x x' : Execution} (hev : ∀ i, x.event i = x'.event i)
     (j : Nat) : x.timelineBefore j = x'.timelineBefore j := by
   simp only [Execution.timelineBefore]
-  apply List.filterMap_congr
+  apply List.filterMap_congr_mem
   intro k _
   rw [hev k]
 
@@ -213,7 +222,12 @@ theorem sharedSeen_agree {x x' : Execution} (heqv : ExecEqv x x')
   have hi2 : i < x.size := by
     have := List.mem_range.mp hi
     omega
-  simp only [Execution.sharedViewAt, timelineBefore_agree hev, hu (i + 1) (by omega)]
+  simp only [timelineBefore_agree hev]
+  congr 1
+  funext cell
+  show (if shared cell then some (x.uarchAt (i + 1) cell) else none) =
+    (if shared cell then some (x'.uarchAt (i + 1) cell) else none)
+  rw [hu (i + 1) (by omega) cell]
 
 /-- Enabledness agrees under observational equivalence. -/
 theorem enabledB_agree {x x' : Execution} (heqv : ExecEqv x x')
@@ -226,22 +240,30 @@ theorem enabledB_agree {x x' : Execution} (heqv : ExecEqv x x')
       rw [← hev i]
       exact hExt.2.2.1 i (by rw [hsize]; exact hi)
     · intro i j hi hj
-      exact ⟨(hpoeq i j (by rw [hsize]; exact hi) (by rw [hsize]; exact hj)).symm ▸
-        ((hExt.2.2.2 i j (by rw [hsize]; exact hi) (by rw [hsize]; exact hj)).1),
-        (hhandEq i j).symm ▸ ((hExt.2.2.2 i j (by rw [hsize]; exact hi)
-        (by rw [hsize]; exact hj)).2)⟩
+      exact ⟨⟨fun h => (hpoeq i j (by rw [hsize]; exact hi) (by rw [hsize]; exact hj)).mp
+        ((hExt.2.2.2 i j (by rw [hsize]; exact hi) (by rw [hsize]; exact hj)).1.mp h),
+        fun h => (hExt.2.2.2 i j (by rw [hsize]; exact hi) (by rw [hsize]; exact hj)).1.mpr
+        ((hpoeq i j (by rw [hsize]; exact hi) (by rw [hsize]; exact hj)).mpr h)⟩,
+        ⟨fun h => (hhandEq i j).mp
+        ((hExt.2.2.2 i j (by rw [hsize]; exact hi) (by rw [hsize]; exact hj)).2.mp h),
+        fun h => (hExt.2.2.2 i j (by rw [hsize]; exact hi) (by rw [hsize]; exact hj)).2.mpr
+        ((hhandEq i j).mpr h)⟩⟩
     · rw [← hsize]
       exact hev1
   · refine ⟨y, e, hEy, ⟨by omega, by rw [hdom0]; exact hExt.2.1, ?_, ?_⟩, by omega, ?_,
       hctx, hacts⟩
     · intro i hi
       rw [hev i]
-      exact hExt.2.2.1 i (by rw [hsize]; exact hi)
+      exact hExt.2.2.1 i (by rw [← hsize]; exact hi)
     · intro i j hi hj
-      exact ⟨(hpoeq i j hi hj).mp ((hExt.2.2.2 i j (by rw [hsize]; exact hi)
-        (by rw [hsize]; exact hj)).1),
-        (hhandEq i j).mp ((hExt.2.2.2 i j (by rw [hsize]; exact hi)
-        (by rw [hsize]; exact hj)).2)⟩
+      exact ⟨⟨fun h => (hExt.2.2.2 i j (by rw [← hsize]; exact hi)
+        (by rw [← hsize]; exact hj)).1.mpr ((hpoeq i j hi hj).mp h),
+        fun h => (hpoeq i j hi hj).mpr
+        ((hExt.2.2.2 i j (by rw [← hsize]; exact hi) (by rw [← hsize]; exact hj)).1.mp h)⟩,
+        ⟨fun h => (hExt.2.2.2 i j (by rw [← hsize]; exact hi)
+        (by rw [← hsize]; exact hj)).2.mpr ((hhandEq i j).mp h),
+        fun h => (hhandEq i j).mpr
+        ((hExt.2.2.2 i j (by rw [← hsize]; exact hi) (by rw [← hsize]; exact hj)).2.mp h)⟩⟩
     · rw [hsize]
       exact hev1
 
