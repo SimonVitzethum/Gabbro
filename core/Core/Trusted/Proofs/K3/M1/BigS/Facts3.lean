@@ -307,21 +307,6 @@ theorem bigCtEqSegT_facts {off : Nat} {x : S.SInstr × Option S.SOp}
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    simp only [S.SInstr.encodable]
-  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => ?_⟩
-    · simp only [S.SInstr.encodable]
-    · injection ht with _ ht'
-      omega
-  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    simp only [S.SInstr.encodable, S.Mem.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨by simp only [S.SInstr.encodable], fun t ht => ?_, fun cc t ht => by injection ht⟩
-    injection ht with ht'
-    omega
-  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
-    simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
-  · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable, decide_eq_true_eq] <;> omega
   · refine ⟨?_, fun t ht => by injection ht, fun cc t ht => by injection ht⟩
     simp only [S.SInstr.encodable]
