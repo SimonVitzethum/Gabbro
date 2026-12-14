@@ -178,7 +178,6 @@ theorem term_act_branch9 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
           exact ⟨Or.inl rfl, hend, Or.inr (Or.inl ⟨hpc, hreg2ne, rfl⟩),
             ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩,
             ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩⟩
-        · intro cell w heq; cases heq
       | branchNext _ _ hreg =>
         have hreg20 : (u.ctl 0).reg 2 = 0 := hreg
         refine ⟨⟨?_,
@@ -197,7 +196,6 @@ theorem term_act_branch9 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
             ⟨fun hcon => absurd (hpc.symm.trans hcon) (by omega), fun _ => rfl⟩⟩
           show ((u.ctl 0).atJoin (elaborateText p_term)).pc + 1 = (u.ctl 0).pc + 1
           rw [hpcA]
-        · intro cell w heq; cases heq
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
     · exact absurd (hpcN.symm.trans hpc) (by omega)
