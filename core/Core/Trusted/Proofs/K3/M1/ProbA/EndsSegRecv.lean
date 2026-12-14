@@ -43,12 +43,13 @@ theorem endsSegInv_recv {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults
       ((lastState u0 h0).ctl 0).pc := congrArg Ctl.pc (congrFun hclause.1 0)
   have hactsEq : actsCount 0 (h0 ++ [recvChoice (lastState u0 h0) 0 m]) =
       actsCount 0 h0 := by
-    simp only [actsCount_append, add_zero]
+    simp only [actsCount_append, recvChoice, add_zero]
   have hasksEq : asksBy 0 0 (h0 ++ [recvChoice (lastState u0 h0) 0 m]) =
       asksBy 0 0 h0 := by
     rw [asksBy_append]
     simp only [recvChoice, CEv.emit, List.countP_cons, List.countP_nil, ↓reduceIte,
       Bool.false_eq_true, add_zero]
+    rfl
   have hrecvsEq0 : m.qid ≠ 0 → recvsBy 0 0 (h0 ++ [recvChoice (lastState u0 h0) 0 m]) =
       recvsBy 0 0 h0 := by
     intro hq
@@ -58,13 +59,14 @@ theorem endsSegInv_recv {u0 : CSys} {h0 : List Choice} {hw : Hw} (hf : hw.faults
       | false => rfl
       | true => exact absurd (Nat.eq_of_beq_eq_true hb) hq
     simp only [recvChoice, CEv.emit, hbeq, List.countP_cons, List.countP_nil, ↓reduceIte,
-      Bool.false_eq_true, add_zero]
+      Bool.false_eq_true, Bool.and_false, add_zero]
   have hrecvsEq1 : m.qid = 0 → recvsBy 0 0 (h0 ++ [recvChoice (lastState u0 h0) 0 m]) =
       recvsBy 0 0 h0 + 1 := by
     intro hq
     rw [recvsBy_append]
     simp only [recvChoice, CEv.emit, hq, List.countP_cons, List.countP_nil, ↓reduceIte,
       decide_eq_true_eq]
+    rfl
   simp only [EndsSegInv, happend, hlast]
   refine ⟨hclass.1, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro hpc
