@@ -309,4 +309,12 @@ theorem probeX : (0 : Nat) < 2 ^ 64 ∧ 1 < 2 ^ 64 := by
 
 theorem probeY : (0 : Nat) < 2 ^ 64 ∧ 1 < 2 ^ 64 := by omega
 
+theorem probeZ : ∀ c n, DeclLine.budget c n ∈ r11D → c < 2 ^ 64 ∧ n < 2 ^ 64 := by
+  intro c n h
+  simp_all only [r11D, List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false,
+    false_or, exists_false, and_true, true_and, and_false, false_and, reduceCtorEq,
+    eq_self_iff_true, or_true, true_or, DeclLine.budget.injEq]
+  have h22 := pow64_ge_22
+  omega
+
 end Gabbro.Core.Goal.M1.RefAB
