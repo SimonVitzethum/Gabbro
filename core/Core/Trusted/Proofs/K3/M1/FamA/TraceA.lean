@@ -80,23 +80,30 @@ theorem f1_trace_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg
     obtain ⟨tr', ht⟩ := ih hpair'
     exact ⟨(_, _) :: tr', F1PairTrace.cons hpair hstep hstep' he hpair' ht⟩
 
-/-- A paired extension extends the mate. -/
-theorem F1PairTrace.prefix {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : Hw} {K : Nat}
+/-- Appending paired traces at their end states. -/
+theorem F1PairTrace.append {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {h : Hw} {K : Nat}
     {u v : CSys} {tr tr' : List (Option CEv × CSys)}
-    (hp : F1PairTrace ψ φ code decl h K u v tr tr') :
-    ∀ {suf tr2 : List (Option CEv × CSys)},
-      F1PairTrace ψ φ code decl h K u v (tr ++ suf) tr2 →
-      ∃ suf2, tr' ++ suf2 = tr2 := by
-  induction hp with
-  | nil =>
-    intro suf tr2 _
-    exact ⟨tr2, rfl⟩
-  | cons _ _ _ _ _ _ ih =>
-    intro suf tr2 h2
+    (h1 : F1PairTrace ψ φ code decl h K u v tr tr') {suf suf' : List (Option CEv × CSys)}
+    (h2 : F1PairTrace ψ φ code decl h K (F1EndState u tr) (F1EndState v tr') suf suf') :
+    F1PairTrace ψ φ code decl h K u v (tr ++ suf) (tr' ++ suf') := by
+  induction h1 with
+  | nil => exact h2
+  | cons hp hs hs' he hp' _ ih => exact F1PairTrace.cons hp hs hs' he hp' (ih h2)
+
+/-- A trace of an appended trace from its end state. -/
+theorem f1_trace_suffix {step : CSys → Option CEv → CSys → Prop} :
+    ∀ {u : CSys} {tr : List (Option CEv × CSys)}, Trace step u tr →
+      ∀ {suf : List (Option CEv × CSys)}, Trace step u (tr ++ suf) →
+      Trace step (F1EndState u tr) suf := by
+  intro u tr htr
+  induction htr with
+  | nil s =>
+    intro suf h2
+    exact h2
+  | cons hstep _ ih =>
+    intro suf h2
     cases h2 with
-    | cons _ _ _ _ _ ht2 =>
-      obtain ⟨suf2, hsuf2⟩ := ih (suf := suf) ht2
-      exact ⟨(_, _) :: suf2, by simp only [List.cons_append, hsuf2]⟩
+    | cons _ htr2 => exact ih htr2
 
 /-- A step with its receipt payload mapped by `φ`; the identity elsewhere. -/
 def f1ZeroStep (φ : Msg → Msg) : Step → Step
@@ -127,7 +134,7 @@ theorem f1_emitted_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
   induction hp with
   | nil => rfl
   | cons hp0 hs _ he _ _ ih =>
-    rename_i u1 v1 e1 e1' w1 w1' tr1 tr1'
+    rename_i e1 e1' w1 w1' tr1 tr1'
     have hform : @F1EvForm decl K Ls h _ e1 :=
       (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
     have hemit := f1_emit_corr_elem (φ := φ) hform
@@ -263,7 +270,7 @@ theorem f1_readRun_append {Ls : Nat} {decl : Decl} :
     intro σ σ' evs evs' r hr
     rcases hr with hNF | ⟨l, vv, rfl, -⟩
     · rcases hNF with rfl | ⟨d, rd, rfl⟩ | ⟨cell, w, rfl⟩ | ⟨m, rfl, -, -⟩ | rfl | ⟨l, rfl⟩ |
-        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> simp only [AB.readStep]
+        ⟨pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ <;> simp only [AB.readStep, Option.bind_none]
     · simp only [AB.readStep, Option.bind_none]
   have happ : ∀ {rs : Run} (hallow : ∀ r ∈ rs, F1Allowed decl Ls r) (σ : State)
       (evs ds : List Ev), AB.readRun σ (evs ++ ds) rs = evs ++ AB.readRun σ ds rs := by
@@ -283,7 +290,7 @@ theorem f1_readRun_append {Ls : Nat} {decl : Decl} :
       rfl
   intro rs hallow σ evs rs2
   induction rs generalizing σ evs with
-  | nil => simp only [State.after, List.foldl_nil, AB.readRun, List.append_nil]
+  | nil => simp only [State.after, List.foldl_nil, AB.readRun, List.append_nil, List.nil_append]
   | cons r rs ih =>
     have hr : F1Allowed decl Ls r := hallow r List.mem_cons_self
     have htail : ∀ r' ∈ rs, F1Allowed decl Ls r' :=
@@ -296,9 +303,8 @@ theorem f1_readRun_append {Ls : Nat} {decl : Decl} :
     rw [h2]
     have h3 : (evs ++ [AB.readStep σ evs r]) ++ AB.readRun (r.apply σ) [] rs =
         evs ++ AB.readRun (r.apply σ) [AB.readStep σ [] r] rs := by
-      rw [happ htail (r.apply σ)]
-      congr 1
-      rw [List.append_assoc, hindep σ σ evs [] hr]
+      rw [← happ htail (r.apply σ) (evs ++ [AB.readStep σ evs r]) [], List.append_nil,
+        hindep σ σ evs [] hr, happ htail (r.apply σ) evs [AB.readStep σ [] r]]
     rw [h3]
     rfl
 
@@ -334,7 +340,7 @@ theorem f1_readRun_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
     intro σ σ' evs evs' hcorr
     exact hcorr
   | cons hp0 hs _ he _ _ ih =>
-    rename_i u1 v1 e1 e1' w1 w1' tr1 tr1'
+    rename_i e1 e1' w1 w1' tr1 tr1'
     intro σ σ' evs evs' hcorr
     have hform : @F1EvForm decl K Ls h _ e1 :=
       (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
