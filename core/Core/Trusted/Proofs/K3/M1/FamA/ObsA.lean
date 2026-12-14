@@ -281,12 +281,12 @@ theorem f1_obs_corr {φ : Msg → Msg} {ℓ : Nat}
       rw [ha, ha']
       rcases hcorr with ⟨c, m, rfl, rfl⟩ | ⟨rfl, hnot⟩
       · by_cases hfl : Flows m.label ℓ
-        · simp only [Execution.inputOf, toMessage, hfl, ↓reduceIte, hφflows m hfl, hφqid,
+        · simp only [Execution.inputOf, AB.toMessage, hfl, ↓reduceIte, hφflows m hfl, hφqid,
             hφlabel]
         · have hfl' : ¬ Flows (φ m).label ℓ := by
             rw [hφlabel]
             exact hfl
-          simp only [Execution.inputOf, toMessage, hφlabel, if_neg hfl, if_neg hfl']
+          simp only [Execution.inputOf, AB.toMessage, hφlabel, if_neg hfl, if_neg hfl']
       · rcases hform with ⟨c0, m0, ch, rel, aa, rfl⟩ | ⟨c0, d0, rd, rfl⟩ | ⟨c0, cell, w, rfl⟩ |
           ⟨c0, m0, rfl⟩ | rfl | ⟨l, rfl⟩ | ⟨c0, pc, n, cell, w, sc, ds, rfl⟩ | ⟨cell, w, rfl⟩ |
           ⟨l, v, rfl⟩ | ⟨c0, pc, r0, v0, cap, rfl⟩
@@ -331,7 +331,7 @@ theorem f1_secretsZero_corr {ℓ : Nat} {evs evs' : List Ev} {dom : Ctx → Nat}
     · simp only [Ev.recv.injEq] at h2
       obtain ⟨rfl, rfl⟩ := h2
       have hnot' : ¬ Flows m0.label ℓ := by
-        have h3 : (toMessage (F1ZeroMsg ℓ m0)).label = m0.label := f1ZeroMsg_label
+        have h3 : (AB.toMessage (F1ZeroMsg ℓ m0)).label = m0.label := f1ZeroMsg_label
         rwa [h3] at hnot
       show (F1ZeroMsg ℓ m0).payload = 0
       simp only [F1ZeroMsg, if_neg hnot']
