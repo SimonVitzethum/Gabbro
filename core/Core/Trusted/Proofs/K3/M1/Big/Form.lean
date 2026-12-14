@@ -45,7 +45,7 @@ def PBigForm (s : State) (r : Step) : Prop :=
   (∃ cap, r = .persist 0 cap ∧ Usable s 0 cap) ∨
   (∃ cap, r = .revoke 0 cap ∧ Usable s 0 cap) ∨
   (∃ cap, r = .protect 0 cap ∧ Usable s 0 cap ∧ cap.write = true) ∨
-  (∃ dst cap a d, r = .grant 0 dst cap a ∧ dst = 1 ∧ a = none ∧ Usable s 0 cap) ∨
+  (∃ dst cap a, r = .grant 0 dst cap a ∧ dst = 1 ∧ a = none ∧ Usable s 0 cap) ∨
   (∃ dst cap, r = .share 0 dst cap ∧ dst = 1 ∧ Usable s 0 cap) ∨
   (∃ key nloc purpose alg d cell ncell ncap, r = .crypto 0 key (some nloc) purpose alg d ∧
     alg = none ∧ purpose = 3 ∧ Usable s 0 key ∧ s.cells key.loc = some cell ∧
@@ -60,7 +60,7 @@ def PBigForm (s : State) (r : Step) : Prop :=
     (∃ cell, s.cells key.loc = some cell ∧ cell.kind = .key ∧ cell.size = 512) ∧
     s.cells dest = some dcell ∧ dcell.kind = .data ∧ dcell.size = 512 ∧
     s.inDurable dest = false ∧ Usable s 0 dcap ∧ dcap.loc = dest ∧ dcap.write = true) ∨
-  (∃ a b d ca cb, r = .ctEq 0 a b d ∧
+  (∃ a b d, r = .ctEq 0 a b d ∧
     (∃ cell, s.cells a.loc = some cell ∧ cell.kind = .data ∧ cell.size = 512) ∧
     (∃ cell, s.cells b.loc = some cell ∧ cell.kind = .data ∧ cell.size = 512) ∧
     s.word a.loc = 7 ∧ s.word b.loc = 7) ∨
