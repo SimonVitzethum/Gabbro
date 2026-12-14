@@ -74,7 +74,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
         (ctlView (u.ctl 0) (.ask 0)), h.timingCell (u.ref.dom 0),
         h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.ask 0)
           (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code txt)).next) (.ask 0)), ?_, hpc⟩,
-      allowed_emit_sess ?_⟩
+      allowed_emit_sess (u := u) ?_⟩
     · rw [hregA0]
       exact sessRefInv_tick (sessRefInv_ask href
         ⟨(hbaseCorr hpc).2.1, (hbaseCorr hpc).1⟩) _ _ false
@@ -153,7 +153,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
           pc := ((u.ctl 0).atJoin (M.code txt)).pc + 1 }) (.take 1 0)) with hw
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩),
-      allowed_emit_sess ?_⟩
+      allowed_emit_sess (u := u) ?_⟩
     · exact sessRefInv_tick href _ _ true
     · refine Or.inr (Or.inr (Or.inl ?_))
       show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 3
@@ -253,7 +253,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
             (((u.ctl 0).atJoin (M.code txt)).ctlLab))).next) (.msgPayload 2 1)) with hw
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩)),
-      allowed_emit_sess ?_⟩
+      allowed_emit_sess (u := u) ?_⟩
     · exact sessRefInv_tick href _ _ false
     · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
       show ((u.ctl 0).atJoin (M.code txt)).pc + 1 = 4
@@ -339,7 +339,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
         (.send 0 2 0 0 false none)) with hw
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inl ⟨(u.ctl 0).reg 2, d, cell, w, ?_, hpc, hreg2Inv⟩))),
-      allowed_emit_sess ?_⟩
+      allowed_emit_sess (u := u) ?_⟩
     · show SessRefInv (Step.apply u.ref (.tick 0 _ false))
       exact sessRefInv_tick href _ _ false
     · refine Or.inr (Or.inr (Or.inr (Or.inr ?_)))
@@ -401,7 +401,7 @@ theorem cstep_sess_act {M : CodeModel} {txt : String}
         (.jump 2)) with hw
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
       Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨d, cell, w, ?_, hpc⟩)))),
-      allowed_emit_sess ?_⟩
+      allowed_emit_sess (u := u) ?_⟩
     · exact sessRefInv_tick href _ _ false
     · refine Or.inr (Or.inl ?_)
       rfl
