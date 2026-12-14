@@ -49,7 +49,7 @@ theorem ask_step_sess {M : CodeModel} {txt : String}
         (h.timingCell (u.ref.dom 0))
         (h.touch (u.uarch (h.timingCell (u.ref.dom 0))) (.ask 0)
           (touchOf (u.ctl 0) (((u.ctl 0).atJoin (M.code txt)).next) (.ask 0))) false))
-      ⟨Step.apply (applyOpt u.ref (some (.ask 0 0))
+      ⟨Step.apply (applyOpt u.ref (some (.ask 0 0)))
           (.tick 0 (h.dur (.ask 0) (u.uarch (h.timingCell (u.ref.dom 0)))
             (ctlView (u.ctl 0) (.ask 0))) false),
         upd u.ctl 0 (((u.ctl 0).atJoin (M.code txt)).next),
