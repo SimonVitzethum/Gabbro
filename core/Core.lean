@@ -364,6 +364,8 @@ public import Core.Trusted.Proofs.K3.M1.FamB5.DoneMainF1B
 public import Core.Trusted.Proofs.K3.M1.FamB5.TransientF1B
 public import Core.Trusted.Proofs.K3.M1.FamB5.TransferF1B
 public import Core.Trusted.Proofs.K3.M1.FamB5.AssemblyF1B
+public import Core.Trusted.Proofs.K3.M1.FamB5.ProgressF1B
+public import Core.Trusted.Proofs.K3.M1.FamB5.PhaseF1B
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetCourseB
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetCourseEqB
 public import Core.Trusted.Proofs.K3.M1.FamB2.DetLegB
