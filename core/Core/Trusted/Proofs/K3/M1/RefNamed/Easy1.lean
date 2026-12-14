@@ -55,10 +55,6 @@ theorem k3m1_nv264 {M : CodeModel} (_hE : M.elaborate = elaborateText)
   simp only [List.nodup_cons, List.mem_cons, List.mem_singleton, List.not_mem_nil,
     or_false, not_false_eq_true, not_true_eq_false, and_true, and_false, false_and,
     true_and] at hwf
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
-    -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hnodup, -,
-    -, -⟩ := hwf
-  exact hnodup (Or.inl rfl)
 
 /-- The header of the host refuter: host contract `99`, which the catalogue does not hold. -/
 def r265D : List DeclLine := [.os 99]
@@ -97,7 +93,10 @@ theorem r265_decls : DeclsWellFormed r265 := by
   refine declsWellFormed_printTextOf r265_declPrintable r265_textOk r265_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r265_h54 <;>
-    (repeat intro <;> simp_all [r265D, r265S] <;> omega)
+    (repeat intro <;> simp_all [r265D, r265S] <;> omega) <;>
+    (simp only [r265D, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
+      Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil,
+      List.not_mem_nil, not_false_eq_true, and_true])
 
 /-- `r265` is a well-formed text. -/
 theorem r265_wellFormed : WellFormedText r265 := by
@@ -114,7 +113,7 @@ theorem r265_wellFormed : WellFormedText r265 := by
         exact Or.inl ⟨by simp only [r265D, List.length_cons, List.length_nil]; omega, by simp only [r265D, r265S, List.length_cons, List.length_nil]; omega⟩
       · simp only [Stmt.branch.injEq, reduceCtorEq, or_false] at h
   · intro c l hl
-    simp only [r265D, List.not_mem_nil] at hl
+    simp only [r265D, List.mem_cons, List.not_mem_nil, or_false] at hl
     cases hl
 
 /-- NV:265: a refused well-formed text selecting no catalogue host contract. -/
@@ -124,6 +123,7 @@ theorem k3m1_nv265 {M : CodeModel} (_hE : M.elaborate = elaborateText)
   refine ⟨r265, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r265_wellFormed, ?_⟩
   have hos : osOfText r265 = 99 := by
+    show osOfText (printTextOf r265D r265S) = 99
     rw [osOfText_printTextOf r265_declPrintable r265_textOk r265_ne]
     simp only [r265D]
     rfl
@@ -167,7 +167,10 @@ theorem r344_decls : DeclsWellFormed r344 := by
   refine declsWellFormed_printTextOf r344_declPrintable r344_textOk r344_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r344_h54 <;>
-    (repeat intro <;> simp_all [r344D, r344S] <;> omega)
+    (repeat intro <;> simp_all [r344D, r344S] <;> omega) <;>
+    (simp only [r344D, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
+      Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil,
+      List.not_mem_nil, not_false_eq_true, and_true])
 
 /-- `r344` is a well-formed text. -/
 theorem r344_wellFormed : WellFormedText r344 := by
@@ -184,7 +187,7 @@ theorem r344_wellFormed : WellFormedText r344 := by
         exact Or.inl ⟨by simp only [r344D, List.length_cons, List.length_nil]; omega, by simp only [r344D, r344S, List.length_cons, List.length_nil]; omega⟩
       · simp only [Stmt.branch.injEq, reduceCtorEq, or_false] at h
   · intro c l hl
-    simp only [r344D, List.not_mem_nil] at hl
+    simp only [r344D, List.mem_cons, List.not_mem_nil, or_false] at hl
     cases hl
 
 /-- NV:344: a refused well-formed text whose durable region is not mappable on S. -/
@@ -195,6 +198,7 @@ theorem k3m1_nv344 {M : CodeModel} (_hE : M.elaborate = elaborateText)
     r344_wellFormed, ?_⟩
   intro hmap
   have hmem : some (DeclLine.durable 0 0) ∈ declsOf r344 := by
+    show some (DeclLine.durable 0 0) ∈ declsOf (printTextOf r344D r344S)
     rw [declsOf_printTextOf r344_declPrintable r344_textOk r344_ne]
     simp only [r344D, List.map_cons, List.map_nil]
     exact List.mem_cons_self _ _
