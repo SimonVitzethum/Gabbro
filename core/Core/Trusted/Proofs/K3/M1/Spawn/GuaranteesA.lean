@@ -187,8 +187,8 @@ theorem sj_allSteps_transfer {P : State → Step → Prop} {h : Hw}
     cases hk
   | cons e hstep _ ih =>
     have hcl := cstep_sj_class hf hc hs hstep
-    show AllSteps s.ref (CEv.emit e ++ emitted CEv.emit _) P
-    rw [sj_allSteps_append]
+    have hem : emitted CEv.emit (e :: _) = CEv.emit e ++ emitted CEv.emit _ := rfl
+    rw [hem, sj_allSteps_append]
     exact ⟨fun k st hk => hP hs hstep k st hk,
       by rw [sj_after_emit hstep]; exact ih hcl.1⟩
 
