@@ -289,7 +289,7 @@ theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
               exact List.mem_append_right _ List.mem_cons_self))
         · exact pairwise_hb_append (a := (i, .ask c 0)) (b := (k, .crash))
             (l1 := ([] : List (Nat × Ev))) (l2 := pre ++ (k, .crash) :: post) hpair
-            (by rw [hdecomp])
+            (by simp only [hdecomp, List.nil_append])
             (List.mem_append_right _ List.mem_cons_self)
         · exact pairwise_hb_append (a := (k, .crash)) (b := (i', .ask c 0))
             (l1 := (i, .ask c 0) :: pre) (l2 := post) hpair
@@ -304,7 +304,7 @@ theorem thread_ask_sep {M : CodeModel} {txt : String} {base : Nat}
               exact List.mem_append_right _ List.mem_cons_self))
         · exact pairwise_hb_append (a := (i', .ask c 0)) (b := (k, .crash))
             (l1 := ([] : List (Nat × Ev))) (l2 := pre ++ (k, .crash) :: post) hpair
-            (by rw [hdecomp])
+            (by simp only [hdecomp, List.nil_append])
             (List.mem_append_right _ List.mem_cons_self)
         · exact pairwise_hb_append (a := (k, .crash)) (b := (i, .ask c 0))
             (l1 := (i', .ask c 0) :: pre) (l2 := post) hpair
