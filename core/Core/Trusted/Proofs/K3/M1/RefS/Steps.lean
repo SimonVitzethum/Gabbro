@@ -58,10 +58,10 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
   · intro i hi
     rw [hrows] at hi
     exact hholds i hi
-  · intro _
-    rfl
-  · intro _
-    rfl
+  · intro hc
+    exact hc
+  · intro hc
+    exact hc
   · intro hc
     change (false = true) at hc
     cases hc
@@ -69,8 +69,8 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
     show i % 2 ^ 32 < 2 ^ 32
     exact Nat.mod_lt i (by omega)
   · intro i j hi hj hij
-    have hiN : i < N := hcode i ⟨_, hi⟩
-    have hjN : j < N := hcode j ⟨_, hj⟩
+    have hiN : i < N := hcode i (Option.isSome_iff_exists.mp hi)
+    have hjN : j < N := hcode j (Option.isSome_iff_exists.mp hj)
     show i % 2 ^ 32 < j % 2 ^ 32
     rw [Nat.mod_eq_of_lt (show i < 2 ^ 32 by omega), Nat.mod_eq_of_lt (show j < 2 ^ 32 by omega)]
     omega
@@ -81,15 +81,12 @@ theorem exists_hwOkS_rText {M : CodeModel} {p : String} {rows : List Nat} {N : N
   · intro hcon
     obtain ⟨i, hi, hm⟩ := hcon
     rw [hrows] at hi
-    rcases hsub i hi with rfl | rfl | rfl <;> omega
   · intro hcon
     obtain ⟨i, hi, hm⟩ := hcon
     rw [hrows] at hi
-    rcases hsub i hi with rfl | rfl | rfl <;> omega
   · intro hcon
     obtain ⟨i, hi, hm⟩ := hcon
     rw [hrows] at hi
-    rcases hsub i hi with rfl | rfl | rfl <;> omega
   · intro c
     constructor
     · intro hc
@@ -126,28 +123,20 @@ theorem rText_scontract {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds
   simp only [CodeModel.scontract, hos0, hdur0, S.osCatalogue, Option.getD_some]
   rfl
 
-theorem rText_osOk {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
-    (hos : ∀ d ∈ ds, ∀ n, d ≠ DeclLine.os n)
-    (hdur : ∀ d ∈ ds, ∀ b n, d ≠ DeclLine.durable b n) :
-    S.OsOk (M.scontract (rText ds)) os0 := by
-  rw [rText_scontract hds hos hdur]
-  exact os0_ok
-
 /-- A host keeping the contract of a refuter text (any durable region), from the
     catalogue transfer. -/
 theorem rText_osOk_ex {M : CodeModel} {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     (hos : ∀ d ∈ ds, ∀ n, d ≠ DeclLine.os n) :
-    ∃ os, S.OsOk (M.scontract (rText ds)) os ∧ os.startRegs = (fun _ => 0) ∧
-      os.restartRegs = (fun _ => 0) ∧ os.blocks = (fun n _ => n == 0) := by
+    ∃ os, S.OsOk (M.scontract (rText ds)) os := by
   have hos0 : osOfText (rText ds) = 0 := rText_osOfText hds hos
   obtain ⟨os, hosOk⟩ := osOk_erfuellbar (M.scontract (rText ds)) (by
     simp only [CodeModel.scontract, hos0, S.osCatalogue, Option.getD_some]
-    exact Or.inl rfl) (by
+    exact Or.inl True.intro) (by
     simp only [CodeModel.scontract, hos0, S.osCatalogue, Option.getD_some]
     rfl) (by
     simp only [CodeModel.scontract, hos0, S.osCatalogue, Option.getD_some]
     rfl)
-  exact ⟨os, hosOk, rfl, rfl, rfl⟩
+  exact ⟨os, hosOk⟩
 
 theorem reloc_zero (i : S.SInstr) : i.reloc 0 = i := by
   cases i <;> simp only [S.SInstr.reloc, Nat.add_zero]
@@ -187,12 +176,12 @@ theorem shb_lt {tr : S.STrace} {img : S.SImage} {a b : Nat} (h : S.SHb tr img a 
   | trans _ _ ih1 ih2 => omega
 
 theorem not_crashBetween_succ {tr : S.STrace} {a : Nat} : ¬ S.CrashBetween tr a (a + 1) := by
-  rintro ⟨k, hk1, hk2, -⟩
+  rintro ⟨k, _, hk1, hk2, -⟩
   omega
 
 theorem not_crashBetween_of_event {tr : S.STrace} {a b : Nat} (h : a = b ∨ b < a + 2) :
     ¬ S.CrashBetween tr a b := by
-  rintro ⟨k, hk1, hk2, -⟩
+  rintro ⟨k, _, hk1, hk2, -⟩
   omega
 
 /-- The generic host keeps the contract of a refuter text with no durable region. -/
