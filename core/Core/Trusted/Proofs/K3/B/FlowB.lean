@@ -108,7 +108,8 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
       · rw [rins] at hs
         cases hs
-      · rw [rins] at hs ⊢
+      · subst rins
+        rw [show ins = Instr.jump 0 from rfl] at hs
         cases hs with
         | jump k =>
           refine ih ?_ ?_
@@ -133,7 +134,7 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
     rcases howed with ⟨-, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ | ⟨p0, h0, -, -, -⟩ |
       ⟨p0, h0, -, -, -⟩
     · obtain (⟨hpc, rins⟩ | ⟨hpc, rins⟩) := p0_code_instr_cases t.pc ins hins
-      · rw [rins] at hem ⊢
+      · subst rins
         have hpc1 : t.pc + 1 = 1 := by rw [hpc]
         cases hem with
         | send q0 p0 lb ch rel auth ai hA =>
@@ -198,7 +199,7 @@ theorem shadowVisits_class {x : Execution} {hw : Hw} (hc : hw.cpuFaults = false)
       cases htk
     · exact ih ⟨hreg, hlab, hrel, hcap, hcapLab, hmsg, hmsgLab, hctl,
         Or.inl ⟨rfl, Or.inl hpc⟩⟩ hsh
-  | @spec t u sh sh' i pc n w ds sc evs rest dm hown hdom hpcEq hn htr _ ih =>
+  | @spec t u sh sh' i pc n w ds sc evs rest dm hown hdom hpcEq hn htr ih =>
     intro ht hsh
     exact ih ht hsh
   | @answer t u sh sh' i m evs rest _ ih =>
