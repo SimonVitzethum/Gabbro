@@ -313,6 +313,7 @@ public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy1
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2a
 public import Core.Trusted.Proofs.K3.M1.RefNamed.Easy2b
 public import Core.Trusted.Proofs.K3.M1.RefNamed.FlowA
+public import Core.Trusted.Proofs.K3.M1.RefNamed.Continues280
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
