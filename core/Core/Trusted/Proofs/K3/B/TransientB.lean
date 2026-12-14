@@ -121,7 +121,7 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
                     touchOf_eq_of_reg_zero hpc hpc' hreg1 hreg2 hreg1 hreg2 (Or.inl rfl)
                   rw [← hdureq, ← htouch] at htail2
                   simp only [Ev.stores] at htail2
-                  obtain ⟨hn, hw', hd⟩ := ih htail2 rfl hreg1 hreg2 hctl1 hctl2
+                  obtain ⟨hn, hw', hd⟩ := ih htail2 hpc' hreg1 hreg2 hctl1 hctl2
                   exact ⟨by rw [hn], hw', by rw [hdureq, hd]⟩
             · have hcontra : False := by omega
               cases hcontra
@@ -136,6 +136,8 @@ theorem transientB_det_p0 {x x' : Execution} {hw : Hw} {c i : Nat}
               rw [← hpc]
               exact hinstr
             exact (hnotfits2 ⟨.send 0 0 0 0 false none, hinstr2, htrans, hpass⟩).elim
+      · rw [rins] at hem
+        cases hem
   | @clock done fw n t w w' ds cr v sc lab hinstr _ _ _ _ =>
       obtain (⟨-, rins⟩ | ⟨-, rins⟩) := p0_code_instr_cases t.pc _ hinstr <;> cases rins
   | @stale done fw n t w w' ds r k off order ty width v lb j f c' l' sc idx hinstr _ _ _ _ =>
