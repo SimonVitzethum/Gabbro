@@ -1,0 +1,360 @@
+module
+
+public import Core.Trusted.Proofs.K3.M1.DeclOf
+public import Core.Trusted.Proofs.K3.M1.StmtOk
+public import Core.Trusted.Proofs.K3.M1.LineSites
+
+@[expose] public section
+
+namespace Gabbro.Core.Goal.M1
+
+open Gabbro.Core.Ref
+
+/-!
+  The program `p_big` of M1 and its ground facts from the transport: a straight-line
+  prologue of segments, each exercising one instruction kind, ending in `stop`. No
+  segment uses `wrap` or a `crypto` form with a nonce.
+-/
+
+/-- The header of `p_big`: both domain switches and channel `0` released. -/
+def pBigD : List DeclLine := [.switch 0 1, .switch 1 0, .release 0 0]
+
+/-- An allocation pair around one operation on its handle: allocate a 512-word cell,
+    store `7` in it, perform the operation, free the cell. -/
+def allocPairBody (op : Stmt) : List Stmt :=
+  [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .const (.num 2) 7,
+    .store (.num 1) (.num 0) (.num 2) .sc 0 0 none, op, .free (.num 1)]
+
+theorem allocPairBody_textOk {op : Stmt} (hop : StmtTextOk op) :
+    ∀ s ∈ allocPairBody op, StmtTextOk s := by
+  intro s hs
+  simp only [allocPairBody, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact stmtTextOk_const
+  · exact stmtTextOk_alloc
+  · exact stmtTextOk_const
+  · exact stmtTextOk_store
+  · exact hop
+  · exact stmtTextOk_free
+
+
+/-- The `Branch` segment of `p_big`. -/
+def pBigBranchSeg : List Stmt := [.const (.num 5) 1, .branch (.num 5) 6, .arith .div (.num 6) (.num 5) (.num 5),
+    .arith .add (.num 6) (.num 5) (.num 5)]
+
+theorem pBigBranchSeg_textOk : ∀ s ∈ pBigBranchSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigBranchSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl | rfl
+  · exact stmtTextOk_const
+  · exact stmtTextOk_branch
+  · exact stmtTextOk_arith
+  · exact stmtTextOk_arith
+
+/-- The `AllocFree` segment of `p_big`. -/
+def pBigAllocFreeSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .free (.num 1)]
+
+theorem pBigAllocFreeSeg_textOk : ∀ s ∈ pBigAllocFreeSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigAllocFreeSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl
+  · exact stmtTextOk_const
+  · exact stmtTextOk_alloc
+  · exact stmtTextOk_free
+
+/-- The `AllocFail` segment of `p_big`. -/
+def pBigAllocFailSeg : List Stmt := [.const (.num 0) 0, .alloc (.num 1) (.num 0) 0 0 0 false]
+
+theorem pBigAllocFailSeg_textOk : ∀ s ∈ pBigAllocFailSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigAllocFailSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_const
+  · exact stmtTextOk_alloc
+
+/-- The `Grant` segment of `p_big`. -/
+def pBigGrantSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .const (.num 3) 1,
+    .grant (.num 1) (.num 3) none, .free (.num 1)]
+
+theorem pBigGrantSeg_textOk : ∀ s ∈ pBigGrantSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigGrantSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl | rfl | rfl
+  · exact stmtTextOk_const
+  · exact stmtTextOk_alloc
+  · exact stmtTextOk_const
+  · exact stmtTextOk_grant_none
+  · exact stmtTextOk_free
+
+/-- The `Share` segment of `p_big`. -/
+def pBigShareSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false, .const (.num 3) 1,
+    .share (.num 1) (.num 3), .free (.num 1)]
+
+theorem pBigShareSeg_textOk : ∀ s ∈ pBigShareSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigShareSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl | rfl | rfl
+  · exact stmtTextOk_const
+  · exact stmtTextOk_alloc
+  · exact stmtTextOk_const
+  · exact stmtTextOk_share
+  · exact stmtTextOk_free
+
+/-- The `CtEq` segment of `p_big`. -/
+def pBigCtEqSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 0 0 false,
+    .alloc (.num 4) (.num 0) 0 0 0 false, .const (.num 2) 7,
+    .store (.num 1) (.num 0) (.num 2) .sc 0 0 none,
+    .store (.num 4) (.num 0) (.num 2) .sc 0 0 none, .ctEq (.num 6) (.num 1) (.num 4),
+    .free (.num 1), .free (.num 4)]
+
+theorem pBigCtEqSeg_textOk : ∀ s ∈ pBigCtEqSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigCtEqSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact stmtTextOk_const
+  · exact stmtTextOk_alloc
+  · exact stmtTextOk_alloc
+  · exact stmtTextOk_const
+  · exact stmtTextOk_store
+  · exact stmtTextOk_store
+  · exact stmtTextOk_ctEq
+  · exact stmtTextOk_free
+  · exact stmtTextOk_free
+
+/-- The `Released` segment of `p_big`. -/
+def pBigReleasedSeg : List Stmt := [.send (.num 0) (.num 6) 0 0 true none]
+
+theorem pBigReleasedSeg_textOk : ∀ s ∈ pBigReleasedSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigReleasedSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl
+  · exact stmtTextOk_send_none
+
+/-- The `Hash` segment of `p_big`. -/
+def pBigHashSeg : List Stmt := [.const (.num 5) 7, .const (.num 6) 0, .hash (.num 7) (.num 5) (.num 6)]
+
+theorem pBigHashSeg_textOk : ∀ s ∈ pBigHashSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigHashSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl
+  · exact stmtTextOk_const
+  · exact stmtTextOk_const
+  · exact stmtTextOk_hash
+
+/-- The `Mac` segment of `p_big`. -/
+def pBigMacSeg : List Stmt := [.const (.num 0) 512, .alloc (.num 1) (.num 0) 0 1 0 false, .const (.num 2) 7,
+    .store (.num 1) (.num 0) (.num 2) .sc 0 0 none, .mac (.num 6) (.num 1) (.num 2) 3,
+    .free (.num 1)]
+
+theorem pBigMacSeg_textOk : ∀ s ∈ pBigMacSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigMacSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact stmtTextOk_const
+  · exact stmtTextOk_alloc
+  · exact stmtTextOk_const
+  · exact stmtTextOk_store
+  · exact stmtTextOk_mac
+  · exact stmtTextOk_free
+
+/-- The `Fence` segment of `p_big`. -/
+def pBigFenceSeg : List Stmt := [.fence .sc]
+
+theorem pBigFenceSeg_textOk : ∀ s ∈ pBigFenceSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigFenceSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl
+  · exact stmtTextOk_fence
+
+/-- The `Lock` segment of `p_big`. -/
+def pBigLockSeg : List Stmt := [.lock 0 0, .lock 0 0, .unlock 0]
+
+theorem pBigLockSeg_textOk : ∀ s ∈ pBigLockSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigLockSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl
+  · exact stmtTextOk_lock
+  · exact stmtTextOk_lock
+  · exact stmtTextOk_unlock
+
+/-- The `Mark` segment of `p_big`. -/
+def pBigMarkSeg : List Stmt := [.mark 0, .require 0]
+
+theorem pBigMarkSeg_textOk : ∀ s ∈ pBigMarkSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigMarkSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_mark
+  · exact stmtTextOk_require
+
+/-- The `Assert` segment of `p_big`. -/
+def pBigAssertSeg : List Stmt := [.const (.num 5) 1, .assert (.num 5)]
+
+theorem pBigAssertSeg_textOk : ∀ s ∈ pBigAssertSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigAssertSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_const
+  · exact stmtTextOk_assert
+
+/-- The `Switch` segment of `p_big`. -/
+def pBigSwitchSeg : List Stmt := [.switchDomain 1, .switchDomain 0]
+
+theorem pBigSwitchSeg_textOk : ∀ s ∈ pBigSwitchSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigSwitchSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl
+  · exact stmtTextOk_switchDomain
+  · exact stmtTextOk_switchDomain
+
+/-- The `Auth` segment of `p_big`. -/
+def pBigAuthSeg : List Stmt := [.ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
+    .send (.num 0) (.num 2) 0 0 false (some (.num 0))]
+
+theorem pBigAuthSeg_textOk : ∀ s ∈ pBigAuthSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigAuthSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl | rfl | rfl | rfl
+  · exact stmtTextOk_ask
+  · exact stmtTextOk_take
+  · exact stmtTextOk_msgPayload
+  · exact stmtTextOk_send_some0
+
+/-- The `Tail` segment of `p_big`. -/
+def pBigTailSeg : List Stmt := [.stop]
+
+theorem pBigTailSeg_textOk : ∀ s ∈ pBigTailSeg, StmtTextOk s := by
+  intro s hs
+  simp only [pBigTailSeg, List.mem_cons, List.not_mem_nil, or_false] at hs
+  rcases hs with rfl
+  · exact stmtTextOk_stop
+
+/-- The `Access` segment of `p_big`: an allocation pair. -/
+def pBigAccessSeg : List Stmt := allocPairBody (.load (.num 3) (.num 1) (.num 0) .sc 0 0)
+
+/-- The `Swap` segment of `p_big`: an allocation pair. -/
+def pBigSwapSeg : List Stmt := allocPairBody (.swap (.num 4) (.num 1) (.num 0) (.num 2) .sc 0 0)
+
+/-- The `Quarantine` segment of `p_big`: an allocation pair. -/
+def pBigQuarantineSeg : List Stmt := allocPairBody (.quarantine (.num 1))
+
+/-- The `Erase` segment of `p_big`: an allocation pair. -/
+def pBigEraseSeg : List Stmt := allocPairBody (.erase (.num 1))
+
+/-- The `Persist` segment of `p_big`: an allocation pair. -/
+def pBigPersistSeg : List Stmt := allocPairBody (.persist (.num 1))
+
+/-- The `Protect` segment of `p_big`: an allocation pair. -/
+def pBigProtectSeg : List Stmt := allocPairBody (.protect (.num 1))
+
+/-- The `Revoke` segment of `p_big`: an allocation pair. -/
+def pBigRevokeSeg : List Stmt := allocPairBody (.revoke (.num 1))
+
+/-- The body of `p_big`: the segments in order, ending in `stop`. -/
+def pBigS : List Stmt :=
+  pBigBranchSeg ++
+    pBigAllocFreeSeg ++
+    pBigAllocFailSeg ++
+    pBigAccessSeg ++
+    pBigSwapSeg ++
+    pBigAllocFreeSeg ++
+    pBigQuarantineSeg ++
+    pBigEraseSeg ++
+    pBigPersistSeg ++
+    pBigProtectSeg ++
+    pBigRevokeSeg ++
+    pBigGrantSeg ++
+    pBigShareSeg ++
+    pBigCtEqSeg ++
+    pBigReleasedSeg ++
+    pBigHashSeg ++
+    pBigMacSeg ++
+    pBigFenceSeg ++
+    pBigLockSeg ++
+    pBigMarkSeg ++
+    pBigAssertSeg ++
+    pBigSwitchSeg ++
+    pBigAuthSeg ++
+    pBigTailSeg
+
+/-- The big program. -/
+def p_big : String := printTextOf pBigD pBigS
+
+theorem pBig_ne : pBigD.length + pBigS.length ≠ 0 := by
+  simp only [pBigD, pBigS, pBigBranchSeg, List.length_append, List.length_cons,
+    List.length_nil]
+  omega
+
+theorem textOk_append {l₁ l₂ : List Stmt} (h₁ : ∀ s ∈ l₁, StmtTextOk s)
+    (h₂ : ∀ s ∈ l₂, StmtTextOk s) : ∀ s ∈ l₁ ++ l₂, StmtTextOk s := by
+  intro s hs
+  rw [List.mem_append] at hs
+  rcases hs with hs | hs
+  · exact h₁ s hs
+  · exact h₂ s hs
+
+theorem pBig_textOk : ∀ s ∈ pBigS, StmtTextOk s := by
+  refine textOk_append ?_ pBigTailSeg_textOk
+  refine textOk_append ?_ pBigAuthSeg_textOk
+  refine textOk_append ?_ pBigSwitchSeg_textOk
+  refine textOk_append ?_ pBigAssertSeg_textOk
+  refine textOk_append ?_ pBigMarkSeg_textOk
+  refine textOk_append ?_ pBigLockSeg_textOk
+  refine textOk_append ?_ pBigFenceSeg_textOk
+  refine textOk_append ?_ pBigMacSeg_textOk
+  refine textOk_append ?_ pBigHashSeg_textOk
+  refine textOk_append ?_ pBigReleasedSeg_textOk
+  refine textOk_append ?_ pBigCtEqSeg_textOk
+  refine textOk_append ?_ pBigShareSeg_textOk
+  refine textOk_append ?_ pBigGrantSeg_textOk
+  refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_revoke)
+  refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_protect)
+  refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_persist)
+  refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_erase)
+  refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_quarantine)
+  refine textOk_append ?_ pBigAllocFreeSeg_textOk
+  refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_swap)
+  refine textOk_append ?_ (allocPairBody_textOk stmtTextOk_load)
+  refine textOk_append ?_ pBigAllocFailSeg_textOk
+  refine textOk_append ?_ pBigAllocFreeSeg_textOk
+  exact pBigBranchSeg_textOk
+
+theorem pBig_declPrintable : ∀ d ∈ pBigD, DeclPrintable d := by
+  intro d hd
+  simp only [pBigD, List.mem_cons, List.not_mem_nil, or_false] at hd
+  rcases hd with rfl | rfl | rfl <;> exact True.intro
+
+theorem pBig_code : ∀ i s, pBigS[i]? = some s →
+    (elaborateText p_big).instr (pBigD.length + i) =
+      some (elaborateStmt (namedRegs p_big) s) :=
+  fun i s hs => elaborateText_printTextOf_instr pBig_textOk pBig_ne hs
+
+theorem pBig_text : declLines p_big = pBigD ∧ rowsOfText p_big = [] ∧
+    osOfText p_big = 0 ∧ entriesOfText p_big = [] ∧ durableOfText p_big = none := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp only [p_big, declLines_printTextOf pBig_declPrintable pBig_textOk pBig_ne,
+      rowsOfText_printTextOf pBig_declPrintable pBig_textOk pBig_ne,
+      osOfText_printTextOf pBig_declPrintable pBig_textOk pBig_ne,
+      entriesOfText_printTextOf pBig_declPrintable pBig_textOk pBig_ne,
+      durableOfText_printTextOf pBig_declPrintable pBig_textOk pBig_ne] <;>
+    simp only [pBigD] <;> rfl
+
+theorem pBig_decl : (Decl.ofText p_big).switches 0 1 = true ∧
+    (Decl.ofText p_big).switches 1 0 = true ∧ (Decl.ofText p_big).release 0 0 = true := by
+  refine ⟨?_, ?_, ?_⟩
+  · simp only [p_big, decl_switches_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
+    rfl
+  · simp only [p_big, decl_switches_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
+    rfl
+  · simp only [p_big, decl_release_printTextOf pBig_declPrintable pBig_textOk pBig_ne]
+    simp only [pBigD]
+    rfl
+
+theorem pBig_sites : sitesOf p_big =
+    (pBigS.map fun s => joinWords (printStmt s)).flatMap lineSites :=
+  sitesOf_printTextOf pBig_textOk pBig_ne
+
+end Gabbro.Core.Goal.M1
+
