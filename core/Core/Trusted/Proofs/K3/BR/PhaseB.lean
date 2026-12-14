@@ -41,7 +41,7 @@ theorem b_class0 {hw : Hw} (hf : hw.faults = false) (hc : hw.cpuFaults = false) 
   obtain ⟨hexec, -, hrecv, -, -, -⟩ := hx
   obtain ⟨-, -, -, hfaultExec, -, -, -, -, hctxs, -⟩ := hexec
   have hout : ∀ c, (M0.decl p0).outside c = false := p0_declAt.1
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hlabel⟩ :=
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hlabel⟩ :=
     p0_decl
   have hspawn : ∀ (s : Nat) (c₀ c' d : Nat), x.event s ≠ some (.spawn c₀ c' d) := by
     intro s c₀ c' d hs
@@ -266,21 +266,20 @@ theorem foldl_openInstr_true : ∀ (l : List Ev), (∀ e ∈ l, e ≠ .crash) �
   | nil => intro _; rfl
   | cons e l ih =>
     intro hcrash
-    have he : e ≠ .crash := hcrash e (List.mem_cons_self e l)
+    have he : e ≠ .crash := hcrash e List.mem_cons_self
     have hl : ∀ e' ∈ l, e' ≠ .crash :=
       fun e' hm => hcrash e' (List.mem_cons_of_mem e hm)
-    rw [List.foldl_cons]
-    have hstep : (fun st e => match e with
-        | .touch .. => st
-        | .tick c' _ _ => if c' == 0 && !((fun _ => false) 0) then true else st
+    simp only [List.foldl_cons]
+    have hstep : (match e with
+        | .touch .. => true
+        | .tick c' _ _ => if c' == 0 && !((fun _ => false) 0) then true else true
         | .crash => false
-        | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => st
-        | _ => if e.ctx == 0 && !e.ofEnv (fun _ => false) then true else st) true e = true := by
+        | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => true
+        | _ => if e.ctx == 0 && !e.ofEnv (fun _ => false) then true else true) = true := by
       cases e <;> first
         | exact absurd rfl he
         | rfl
-        | (dsimp only; split <;> rfl)
-        | (dsimp only; rfl)
+        | (split <;> rfl)
     rw [hstep]
     exact ih hl
 
