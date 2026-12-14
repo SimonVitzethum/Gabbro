@@ -82,7 +82,7 @@ theorem startOf_eq_zero_of_crashFree {evs : List Ev} {dom : Ctx → Nat}
       exact hfree k e hke (Option.some.inj hk)
   simp only [Execution.startOf, decide_eq_true_eq, List.filter_eq_nil_iff,
     List.length_eq_zero_iff, not_and]
-  exact fun k _ h1 => hev k h1
+  exact fun k _ h1 _hb => hev k h1
 
 theorem r286raceA_crashFree : ∀ (i : Nat) (e : Ev), r286raceEvsA[i]? = some e → e ≠ Ev.crash := by
   intro i e hi
@@ -139,7 +139,7 @@ theorem r286raceA_not_input (i : Nat) : ¬ r286raceXA.InputAt r286raceOutside i 
                    r286raceSend, r286raceH, List.getElem?_cons_succ,
                    List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hj
                | simp only [r286raceA_startOf, lt_irrefl] at hlt)
-  ·     have hnone : r286raceXA.event i = none :=
+  · have hnone : r286raceXA.event i = none :=
       List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsA_length]; omega)
     simp only [Execution.InputAt, hnone, reduceCtorEq, not_false_eq_true, not_exists,
       false_and, or_false, exists_false]
@@ -165,7 +165,7 @@ theorem r286raceB_not_input (i : Nat) : ¬ r286raceXB.InputAt r286raceOutside i 
                    r286raceSend, r286raceH, List.getElem?_cons_succ,
                    List.getElem?_cons_zero, Option.some.injEq, reduceCtorEq] at hj
                | simp only [r286raceB_startOf, lt_irrefl] at hlt)
-  ·     have hnone : r286raceXB.event i = none :=
+  · have hnone : r286raceXB.event i = none :=
       List.getElem?_eq_none_iff.mpr (by rw [r286raceEvsB_length]; omega)
     simp only [Execution.InputAt, hnone, reduceCtorEq, not_false_eq_true, not_exists,
       false_and, or_false, exists_false]
