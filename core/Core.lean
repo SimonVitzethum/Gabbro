@@ -311,6 +311,7 @@ public import Core.Trusted.Proofs.K3.M1.Programs
 public import Core.Trusted.Proofs.K3.M1.ProgramsB
 public import Core.Trusted.Proofs.K3.M1.Programs2
 public import Core.Trusted.Proofs.K3.M1.Big
+public import Core.Trusted.Proofs.K3.M1.Spawn.Decl
 public import Core.Trusted.Proofs.K3.M1.Spawn.Code
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
