@@ -80,10 +80,7 @@ def PBigPhase (u : CSys) : Prop :=
     ((u.ctl 0).pc = 100 → u.ref.ticket 0 0 = some (u.ref.serving 0)) ∧
     (101 ≤ (u.ctl 0).pc → u.ref.ticket 0 0 = none) ∧
     ((u.ctl 0).pc = 101 → u.ref.locks 0 = some (0, 0)) ∧
-    ((u.ctl 0).pc ≠ 101 → u.ref.locks 0 = none)) ∧
-  (∃ L : List (Nat × Nat), L.Nodup ∧ (∀ p ∈ L, p.2 = 512) ∧
-    L.length ≤ (u.ctl 0).pc ∧ ∀ b cell, u.ref.cells b = some cell → cell.state ≠ .freed →
-      (b, cell.size) ∈ L)
+    ((u.ctl 0).pc ≠ 101 → u.ref.locks 0 = none))
 
 /-- The phase bundle of an invariant state. -/
 theorem pBigPhase_of_inv {u : CSys} (hu : PBigInv u) : PBigPhase u :=
@@ -91,4 +88,100 @@ theorem pBigPhase_of_inv {u : CSys} (hu : PBigInv u) : PBigPhase u :=
     ⟨hu.regVals.1, hu.regVals.2.1, hu.regVals.2.2.1⟩, hu.regVals.2.2.2,
     hu.capLive1.1, hu.capLive1.2.1, hu.capLive1.2.2.1, hu.capLive1.2.2.2.1,
     hu.capLive1.2.2.2.2, hu.capDistinct, hu.content, hu.marked, hu.askedCount, hu.rel.2,
-    hu.noncesStrict, hu.keysUsedStrict, hu.keysOnceStrict, hu.ticketLocks, hu.support⟩
+    hu.noncesStrict, hu.keysUsedStrict, hu.keysOnceStrict, hu.ticketLocks⟩
+
+/-- Joining a control keeps every field but the branch list. -/
+theorem atJoin_fields {l : Ctl} {code : Code} :
+    (l.atJoin code).pc = l.pc ∧ (l.atJoin code).reg = l.reg ∧ (l.atJoin code).lab = l.lab ∧
+    (l.atJoin code).rel = l.rel ∧ (l.atJoin code).cap = l.cap ∧ (l.atJoin code).msg = l.msg ∧
+    (l.atJoin code).capLab = l.capLab ∧ (l.atJoin code).msgLab = l.msgLab :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The branch entries after a join are entries from before, with their labels. -/
+theorem atJoin_ctl_subset {l : Ctl} {code : Code} {e : Nat × Nat}
+    (he : e ∈ (l.atJoin code).ctl) : e ∈ l.ctl := by
+  simp only [Ctl.atJoin, List.mem_filter] at he
+  exact he.1
+
+/-- Preservation by a set-shaped silent instruction (`const`, `arith`, `hash`,
+    `msgPayload`): the control is `l0.set rn val lb` advanced by one, the reference state
+    only ticks, and the phase bundle at the new state is supplied by the segment lemma. -/
+theorem inv_setStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d cell w : Nat}
+    {rd : Bool} (hu : PBigInv u) (hc0 : c = 0) (hl0 : l0 = (u.ctl c).atJoin (M.code p_big))
+    (hlb : lb = 0) (hpcge : (u.ctl 0).pc ≤ ((l0.set rn val lb).next).pc)
+    (hphase : PBigPhase ⟨Step.apply u.ref (.tick c d rd),
+      upd u.ctl c ((l0.set rn val lb).next), upd u.uarch c w,
+      u.timeline ++ [(c, u.ref.dom c, d)]⟩) :
+    PBigInv ⟨Step.apply u.ref (.tick c d rd), upd u.ctl c ((l0.set rn val lb).next),
+      upd u.uarch c w, u.timeline ++ [(c, u.ref.dom c, d)]⟩ := by
+  subst hc0
+  obtain ⟨hEnded, hPc, hDom, hR0a, hR0b, hR0c, hRegVals, hReg5, hCap1, hCapKey, hCap4, hCap2,
+    hCap3, hCapDist, hContent, hMarked, hAsked, hRel6, hNoncesS, hKeysUS, hKeysOS,
+    hTicket⟩ := hphase
+  obtain ⟨hSuppL, hSuppN, hSuppSz, hSuppLen, hSuppLive⟩ := hu.support
+  have hlab0 : ∀ r, ((l0.set rn val lb).next).lab r = 0 := by
+    intro r
+    by_cases hr : r = rn
+    · subst hr
+      show (l0.set rn val lb).lab rn = 0
+      simp only [Ctl.set]
+      rw [updAtSelf]
+      exact hlb
+    · show (l0.set rn val lb).lab r = 0
+      simp only [Ctl.set]
+      rw [updAtOther _ _ hr, hl0]
+      exact (hu.labs 0 r).1
+  have hrel0 : ∀ r, r ≠ 6 → ((l0.set rn val lb).next).rel r = false := by
+    intro r hr6
+    by_cases hr : r = rn
+    · subst hr
+      show (l0.set rn val lb).rel rn = false
+      simp only [Ctl.set]
+      rw [updAtSelf]
+    · show (l0.set rn val lb).rel r = false
+      simp only [Ctl.set]
+      rw [updAtOther _ _ hr, hl0]
+      exact hu.rel.1 0 r hr6
+  have hctl0 : ∀ e ∈ ((l0.set rn val lb).next).ctl, e.1 = 0 := by
+    intro e he
+    have he' : e ∈ (u.ctl 0).ctl := by
+      apply atJoin_ctl_subset (l := (u.ctl 0))
+      exact he
+    exact (hu.labs 0 0).2.2.2 e he'
+  refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
+    hReg0a, hReg0b, hReg0c, hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5, hCap1, hCapKey,
+    hCap4, hCap2, hCap3, hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
+    hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_⟩
+  · intro c'
+    exact hu.started c'
+  · intro b cell hb
+    exact hu.cells b cell hb
+  · refine ⟨hSuppL, hSuppN, hSuppSz, ?_, ?_⟩
+    · omega
+    · intro b cell hb hst
+      exact hSuppLive b cell hb hst
+  · intro c' r
+    by_cases hc' : c' = 0
+    · subst hc'
+      simp only [updAtSelf]
+      refine ⟨hlab0 r, ?_, ?_, hctl0⟩
+      · show ((l0.set rn val lb).next).capLab r = 0
+        rw [hl0]
+        exact (hu.labs 0 r).2.1
+      · show ((l0.set rn val lb).next).msgLab r = 0
+        rw [hl0]
+        exact (hu.labs 0 r).2.2.1
+    · simp only [updAtOther _ _ hc']
+      exact hu.labs c' r
+  · refine ⟨?_, hRel6⟩
+    intro c' r hr6
+    by_cases hc' : c' = 0
+    · subst hc'
+      simp only [updAtSelf]
+      exact hrel0 r hr6
+    · simp only [updAtOther _ _ hc']
+      exact hu.rel.1 c' r hr6
+  · intro m hm
+    apply hu.msgFacts m
+    rw [hl0] at hm
+    exact hm
