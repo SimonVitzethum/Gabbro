@@ -3,6 +3,7 @@ module
 public import Core.Trusted.Proofs.K3.M1.Session.Rows
 public import Core.Trusted.Proofs.K3.M1.Session.Pair
 public import Core.Trusted.Goal.StatementNonVacuous
+public import Core.Trusted.Proofs.Platform.S.Contract
 
 @[expose] public section
 
@@ -142,17 +143,17 @@ theorem sess_hwOkS_exists {M : CodeModel} (hE : M.elaborate = elaborateText)
       simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
       rcases hi with rfl | rfl | rfl <;> omega
     · obtain ⟨i, hi, hi10⟩ := hcon
-      rw [hrowsS] at hi
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> omega
+      have hi' : i ∈ ([7, 7, 3] : List Nat) := hrowsS ▸ hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
+      rcases hi' with rfl | rfl | rfl <;> omega
     · obtain ⟨i, hi, hi15⟩ := hcon
-      rw [hrowsS] at hi
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> omega
+      have hi' : i ∈ ([7, 7, 3] : List Nat) := hrowsS ▸ hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
+      rcases hi' with rfl | rfl | rfl <;> omega
     · obtain ⟨i, hi, hi12⟩ := hcon
-      rw [hrowsS] at hi
-      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
-      rcases hi with rfl | rfl | rfl <;> omega
+      have hi' : i ∈ ([7, 7, 3] : List Nat) := hrowsS ▸ hi
+      simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi'
+      rcases hi' with rfl | rfl | rfl <;> omega
     · constructor
       · intro hc
         cases hc
