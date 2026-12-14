@@ -83,7 +83,7 @@ theorem r13_decls : DeclsWellFormed r13 := by
       List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false, false_or, exists_false,
       and_true, true_and, and_false, false_and, reduceCtorEq, eq_self_iff_true, or_true,
       true_or,
-      DeclLine.durable.injEq, DeclLine.recover.injEq] <;> omega)
+      DeclLine.durable.injEq, DeclLine.recover.injEq] <;> first | omega | exact Iff.rfl)
 
 theorem r13_wellFormed : WellFormedText r13 := by
   refine wellFormedText_printTextOf r13_declPrintable r13_textOk r13_ne r13_decls ?_ ?_
