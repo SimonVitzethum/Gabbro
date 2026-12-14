@@ -133,4 +133,137 @@ theorem declPrintable_true {ds : List DeclLine}
   | device dv c ps => exact absurd rfl (h3 d hd dv c ps)
   | _ => exact True.intro
 
+/-- The sending instruction of a refuter text elaborates to the plain send. -/
+theorem elaborate_p0Send (names : List (List Char)) :
+    elaborateStmt names p0Send = .send 0 0 0 0 false none := by
+  simp only [p0Send, elaborateStmt, elaborateOperand]
+
+/-- The instruction of a refuter text at each address: the send at its body line, none
+    elsewhere. -/
+theorem rText_elaborate_instr {ds : List DeclLine} (a : Nat) :
+    (elaborateText (rText ds)).instr a =
+      if a = ds.length then some (.send 0 0 0 0 false none) else none := by
+  by_cases ha : a = ds.length
+  · subst ha
+    have h := elaborateText_printTextOf_instr (ds := ds) (ss := [p0Send]) rText_textOk
+      (rText_ne ds) (i := 0) (s := p0Send) rfl
+    simp only [Nat.add_zero] at h
+    rw [h]
+    simp only [elaborate_p0Send, ↓reduceIte]
+  · rw [if_neg ha]
+    by_cases hlt : a < ds.length
+    · exact elaborateText_printTextOf_instr_header rText_textOk (rText_ne ds) hlt
+    · have ha' : ds.length + 1 ≤ a := by omega
+      have hnone : (placed (rText ds))[a]? = none := by
+        rw [placed_printTextOf rText_textOk (rText_ne ds)]
+        have hlen : ((List.range (ds.length + [p0Send].length)).map
+            (fun j => if j < ds.length then ((none, none) : Option Instr × Option Nat)
+              else (some (elaborateStmt (namedRegs (rText ds))
+                ([p0Send][j - ds.length]?.getD .stop)), some j))).length =
+            ds.length + [p0Send].length := by simp only [List.length_map, List.length_range]
+        rw [List.getElem?_eq_none_iff]
+        omega
+      simp only [elaborateText, hnone, Option.bind_none]
+
+theorem filterMap_device_eq_nil {ds : List DeclLine}
+    (h : ∀ d ∈ ds, ∀ dv c ps, d ≠ DeclLine.device dv c ps) :
+    ((ds.filterMap fun d => match d with
+      | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none).foldl
+      (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) []) = [] := by
+  have h1 : (ds.filterMap fun d => match d with
+      | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none) = [] := by
+    induction ds with
+    | nil => rfl
+    | cons d ds ih =>
+      have hd : (match d with
+          | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none) = none := by
+        cases d with
+        | device dv c ps => exact absurd rfl (h d List.mem_cons_self dv c ps)
+        | _ => rfl
+      simp only [List.filterMap_cons, hd, Option.map_none, List.append_nil]
+      exact ih (fun x hx => h x (List.mem_cons_of_mem d hx))
+  rw [h1]
+  rfl
+
+theorem rText_devices {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
+    (h : ∀ d ∈ ds, ∀ dv c ps, d ≠ DeclLine.device dv c ps) :
+    devicesOfText (rText ds) = [] := by
+  rw [devicesOfText_printTextOf hds rText_textOk (rText_ne ds)]
+  exact filterMap_device_eq_nil h
+
+/-- The code of a refuter text under any model elaborating by the trusted elaborator:
+    the plain elaboration (no devices are declared). -/
+theorem rText_code_instr {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
+    {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
+    (hdev : ∀ d ∈ ds, ∀ dv c ps, d ≠ DeclLine.device dv c ps) (a : Nat) :
+    (M.code (rText ds)).instr a =
+      if a = ds.length then some (.send 0 0 0 0 false none) else none := by
+  have hdev' : devicesOfText (rText ds) = [] := rText_devices hds hdev
+  simp only [CodeModel.code, hE, hdev', Gabbro.Core.LibAB.withDevices]
+  exact rText_elaborate_instr a
+
+/-- A refuter text with a printable header and no `os` line selects host contract `0`. -/
+theorem rText_osOfText {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
+    (h : ∀ d ∈ ds, ∀ n, d ≠ DeclLine.os n) : osOfText (rText ds) = 0 := by
+  have key : ∀ ds : List DeclLine, (∀ d ∈ ds, ∀ n, d ≠ DeclLine.os n) →
+      ds.foldl (fun b d => match d with | .os n => n | _ => b) 0 = 0 := by
+    intro ds
+    induction ds with
+    | nil => intro _; rfl
+    | cons d ds ih =>
+      intro hh
+      have hdinit : (match d with | .os n => n | _ => (0 : Nat)) = 0 := by
+        cases d with
+        | os n => exact absurd rfl (hh d List.mem_cons_self n)
+        | _ => rfl
+      simp only [List.foldl_cons, hdinit]
+      exact ih (fun x hx => hh x (List.mem_cons_of_mem d hx))
+  rw [osOfText_printTextOf hds rText_textOk (rText_ne ds)]
+  exact key ds h
+
+/-- The rows a refuter text selects: its header rows, then `7`, then `3` exactly when it
+    declares no fault envelope. -/
+theorem rText_rowsOf {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
+    {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
+    (hdev : ∀ d ∈ ds, ∀ dv c ps, d ≠ DeclLine.device dv c ps)
+    (hos : ∀ d ∈ ds, ∀ n, d ≠ DeclLine.os n) :
+    M.rowsOf (rText ds) = rowsOfText (rText ds) ++ [7] ++
+      (if (M.decl (rText ds)).faults = none then [3] else []) := by
+  have hno : ¬ ((∃ pc r k d pu, (M.code (rText ds)).instr pc = some (.mac r k d pu)) ∨
+      (∃ pc k n pu al, (M.code (rText ds)).instr pc = some (.crypto k n pu al)) ∨
+      (∃ pc k d, (M.code (rText ds)).instr pc = some (.wrap k d)) ∨
+      (∃ pc k sz lb pu ly ex, (M.code (rText ds)).instr pc = some (.alloc k sz lb 1 pu ly ex)) ∨
+      ∃ pc k st sz lb pu ly ex, (M.code (rText ds)).instr pc =
+        some (.allocS k st sz lb 1 pu ly ex)) := by
+    rintro (⟨pc, r, k, d, pu, hpc⟩ | ⟨pc, k, n, pu, al, hpc⟩ | ⟨pc, k, d, hpc⟩ |
+      ⟨pc, k, sz, lb, pu, ly, ex, hpc⟩ | ⟨pc, k, st, sz, lb, pu, ly, ex, hpc⟩) <;>
+      · rw [rText_code_instr hE hds hdev] at hpc
+        split at hpc
+        · cases hpc
+        · cases hpc
+  have hct : ¬ ∃ pc r a b, (M.code (rText ds)).instr pc = some (.ctEq r a b) := by
+    rintro ⟨pc, r, a, b, hpc⟩
+    rw [rText_code_instr hE hds hdev] at hpc
+    split at hpc
+    · cases hpc
+    · cases hpc
+  have hblind : ((S.osCatalogue (osOfText (rText ds))).map fun c => c.io.blind).getD false = false := by
+    rw [rText_osOfText hds hos]
+    rfl
+  have hblindne : ¬ (((S.osCatalogue (osOfText (rText ds))).map fun c => c.io.blind).getD
+      false = true) := by
+    rw [hblind]
+    exact Bool.false_ne_true
+  simp only [CodeModel.rowsOf, if_neg hno, if_neg hct, if_neg hblindne, List.append_nil]
+
+/-- The rows on S of a refuter text whose header rows are `rt` and whose fault envelope
+    is `ff`: row `7`, the header rows, row `7` again, and row `3` when `ff` is none. -/
+theorem rText_rowsOfS {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
+    {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
+    (hdev : ∀ d ∈ ds, ∀ dv c ps, d ≠ DeclLine.device dv c ps)
+    (hos : ∀ d ∈ ds, ∀ n, d ≠ DeclLine.os n) :
+    M.rowsOfS (rText ds) = 7 :: (rowsOfText (rText ds) ++ [7] ++
+      (if (M.decl (rText ds)).faults = none then [3] else [])) := by
+  simp only [CodeModel.rowsOfS, rText_rowsOf hE hds hdev hos]
+
 end Gabbro.Core.Goal.M1.RefS
