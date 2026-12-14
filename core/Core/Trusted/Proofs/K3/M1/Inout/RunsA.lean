@@ -79,16 +79,16 @@ theorem ctlZeroInv_init {code : Code} {c : Ctx} : CtlZeroInv (Ctl.init code c) :
 /-- The start state of an ask-once text keeps the invariant. -/
 theorem inoutInv_init {M : CodeModel} {txt : String} {base : Nat}
     (F : InoutFacts M txt base) : InoutInv base (M.init txt) := by
-  refine ⟨inoutRefInv_init F, Or.inl ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · show (Ctl.init (M.code txt) 0).pc = base
-    simp only [Ctl.init, F.entryEq 0]
+  have hpcinit : ((M.init txt).ctl 0).pc = base :=
+    F.entryEq 0
+  refine ⟨inoutRefInv_init F, Or.inl hpcinit, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro c _
     refine ⟨?_, ctlZeroInv_init⟩
     show (Ctl.init (M.code txt) c).pc = base
     simp only [Ctl.init, F.entryEq c]
-  · refine ⟨fun _ => rfl, pow_pos (show (0 : Nat) < 2 by omega) 64, fun _ => rfl,
+  · refine ⟨fun r _ => rfl, pow_pos (show (0 : Nat) < 2 by omega) 64, fun _ => rfl,
       fun _ => rfl, fun _ => rfl, fun _ => rfl,
-      fun _ => rfl, rfl, fun _ => rfl, fun m hm => by cases hm, fun _ => rfl⟩
+      fun _ => rfl, rfl, fun r _ => rfl, fun m hm => by cases hm, fun r _ => rfl⟩
   · intro _
     exact ⟨rfl, rfl, rfl, rfl, rfl⟩
   · intro hle
@@ -187,7 +187,10 @@ theorem inoutRefInv_crash {s : State} (hs : InoutRefInv s) :
 theorem inoutRefInv_writeBack {s : State} (hs : InoutRefInv s) (l : Loc) :
     InoutRefInv (Step.apply s (.writeBack l)) := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hs
-  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, h9, h10, h11, h12⟩
+  refine ⟨h1, h2, h3, h4, h5, h6, ?_, h8, ?_, h10, h11, h12⟩
+  · show s.dirty.filter (fun p => !decide (p.1 = l)) = []
+    rw [h9]
+    rfl
   · intro x
     show upd s.durable l (s.word l) x = 0
     by_cases hx : x = l
@@ -299,7 +302,7 @@ theorem ctlInv_atJoin {base : Nat} {l : Ctl} (hl : InoutCtlInv l) (code : Code) 
     fun r => by rw [haj.2.2.2.1 r]; exact h4 r,
     fun r => by rw [haj.2.2.2.2.1 r]; exact h5 r, h6, h7, haj.2.2.2.2.2.2,
     fun r hr => by rw [haj.2.2.2.2.2.1 r]; exact h9 r hr,
-    fun m hm => h10 m (by rw [haj.2.2.2.2.2.1 1]; exact hm),
+    fun m hm => h10 m (by rw [← haj.2.2.2.2.2.1 1]; exact hm),
     fun r hr => h11 r hr⟩
 
 end Gabbro.Core.Goal.M1.Inout
