@@ -80,7 +80,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
             ((List.pairwise_cons.mp hpair1).1 p hp)
         have hmem2' : ∀ p ∈ rest', p.1 < N → p ∈ evs :=
           fun p hp hpN => mem_tail_of_pairwise (hmem2 p (hev'.symm ▸ List.mem_cons_of_mem _ hp) hpN)
-            ((List.pairwise_cons.mp hpair2).1 p hp)
+            ((List.pairwise_cons.mp (hev' ▸ hpair2)).1 p hp)
         obtain (⟨hpc1, rins⟩ | ⟨hpc1, rins⟩) := p0_code_instr_cases t.pc ins hins
         · subst rins
           cases hem with
@@ -133,7 +133,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
             ((List.pairwise_cons.mp hpair1).1 p hp)
         have hmem2' : ∀ p ∈ rest', p.1 < N → p ∈ evs :=
           fun p hp hpN => mem_tail_of_pairwise (hmem2 p (hev'.symm ▸ List.mem_cons_of_mem _ hp) hpN)
-            ((List.pairwise_cons.mp hpair2).1 p hp)
+            ((List.pairwise_cons.mp (hev' ▸ hpair2)).1 p hp)
         have ht1post := bInvD_tick ht hown htk
         cases h2 with
         | @silent t2 t2' ins2 evs2 dm2 w2 hown2 hins2 hs2 hdm2 htail2 =>
@@ -218,7 +218,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
             ((List.pairwise_cons.mp hpair1).1 p hp)
         have hmem2' : ∀ p ∈ rest', p.1 < N → p ∈ evs :=
           fun p hp hpN => mem_tail_of_pairwise (hmem2 p (hev'.symm ▸ List.mem_cons_of_mem _ hp) hpN)
-            ((List.pairwise_cons.mp hpair2).1 p hp)
+            ((List.pairwise_cons.mp (hev' ▸ hpair2)).1 p hp)
         have ht1post := bInvD_touch ht hown htk
         cases h2 with
         | @silent t2 t2' ins2 evs2 dm2 w2 hown2 hins2 hs2 hdm2 htail2 =>
@@ -275,7 +275,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
             ((List.pairwise_cons.mp hpair1).1 p hp)
         have hmem2' : ∀ p ∈ rest', p.1 < N → p ∈ evs :=
           fun p hp hpN => mem_tail_of_pairwise (hmem2 p (hev'.symm ▸ List.mem_cons_of_mem _ hp) hpN)
-            ((List.pairwise_cons.mp hpair2).1 p hp)
+            ((List.pairwise_cons.mp (hev' ▸ hpair2)).1 p hp)
         cases h2 with
         | @silent t2 t2' ins2 evs2 dm2 w2 hown2 hins2 hs2 hdm2 htail2 =>
             obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
@@ -324,7 +324,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
             ((List.pairwise_cons.mp hpair1).1 p hp)
         have hmem2' : ∀ p ∈ rest', p.1 < N → p ∈ evs :=
           fun p hp hpN => mem_tail_of_pairwise (hmem2 p (hev'.symm ▸ List.mem_cons_of_mem _ hp) hpN)
-            ((List.pairwise_cons.mp hpair2).1 p hp)
+            ((List.pairwise_cons.mp (hev' ▸ hpair2)).1 p hp)
         cases h2 with
         | @silent t2 t2' ins2 evs2 dm2 w2 hown2 hins2 hs2 hdm2 htail2 =>
             obtain (⟨hpc2, rins2⟩ | ⟨hpc2, rins2⟩) :=
@@ -390,7 +390,7 @@ theorem thread_couple {hw : Hw} (hc : hw.cpuFaults = false) {z z' : Execution} {
             ((List.pairwise_cons.mp hpair1).1 p hp)
         have hmem2' : ∀ p ∈ rest', p.1 < N → p ∈ evs :=
           fun p hp hpN => mem_tail_of_pairwise (hmem2 p (hev'.symm ▸ List.mem_cons_of_mem _ hp) hpN)
-            ((List.pairwise_cons.mp hpair2).1 p hp)
+            ((List.pairwise_cons.mp (hev' ▸ hpair2)).1 p hp)
         have hphinit : bPhase (TCtl.init (M0.code p0) 0) = 0 := by
           simp only [bPhase, show (TCtl.init (M0.code p0) 0).pc = 0 from p0_code_entry 0] <;>
             rfl
