@@ -362,15 +362,16 @@ theorem k3m1_nv280 {M : CodeModel} (hE : M.elaborate = elaborateText)
   obtain ⟨r0, l0, hexec⟩ := hexec
   have hstep0 := CStep.act hnotfinalInit houtInit hstartedInit hendedInit
     hinstrInit hexec
-  obtain ⟨e1, u1, hstep1, -, -, -, -, -, -, -⟩ :
+  obtain ⟨e1, u1, hstep1, -, -, -, -, -, -, he1⟩ :
       ∃ e u1, M.step r280 h (M.init r280) e u1 ∧
         ∃ r v d cell w rd, e = some (.act 0 r v d cell w rd) :=
     ⟨_, _, hstep0, _, _, _, _, _, _, rfl⟩
   have hinv1 : Inv280 h u1 := by
+    rw [he1] at hstep1
     simp only [CodeModel.step] at hstep1
     cases hstep1 with
     | act _ _ hstarted _ hinstrf hexecf =>
-      have hc : _ = 0 := decide_eq_true.mp hstarted
+      have hc := of_decide_eq_true hstarted
       subst hc
       rw [hpcInit] at hinstrf
       obtain (⟨-, hi⟩ | ⟨h1eq, -⟩) := r280_code_cases hE hinstrf
