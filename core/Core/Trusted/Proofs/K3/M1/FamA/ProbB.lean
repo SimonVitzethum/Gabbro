@@ -39,8 +39,12 @@ theorem f1_sharedSeen_corrProb {code : Code} {decl : Decl} {h : Hw} {K ℓ : Nat
     | nil => rfl
     | cons _ _ _ _ hp' _ ih =>
       simp only [CSys.wallTimeline] at ih
-      simp only [List.map_cons, ih, sharedView, CSys.wallTimeline, hp'.2.2.2.1,
-        hp'.2.2.2.2.1]
+      simp only [List.map_cons, ih, CSys.wallTimeline, hp'.2.2.2.2.1]
+      congr 1
+      apply Prod.ext
+      · funext cell
+        simp only [sharedView, hp'.2.2.2.1]
+      · rfl
   simp only [sharedSeen, hmap]
 
 theorem f1Prob_map_congr {α β : Type} {f g : α → β} {l : List α}

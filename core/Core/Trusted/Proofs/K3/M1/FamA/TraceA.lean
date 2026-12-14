@@ -375,4 +375,55 @@ theorem f1_readRun_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
     rwa [ ← hemit] at h1
 
 
+/-- The last state of a history is its end state. -/
+theorem f1_lastState_endState (u : CSys) :
+    ∀ (tr : List (Option CEv × CSys)), lastState u tr = F1EndState u tr := by
+  intro tr
+  induction tr generalizing u with
+  | nil => rfl
+  | cons b tr ih =>
+    cases tr with
+    | nil => rfl
+    | cons c tr =>
+      have h1 : lastState u (b :: c :: tr) = lastState b.2 (c :: tr) := by
+        simp only [lastState, List.getLast?_cons_cons]
+        cases hgl : (c :: tr).getLast? with
+        | none =>
+          have hnil : (c :: tr) = [] := List.getLast?_eq_none_iff.mp hgl
+          cases hnil
+        | some x => simp only [hgl, Option.map_some, Option.getD_some]
+        cases hgl : (c :: tr).getLast? with
+        | none =>
+          have hnil : (c :: tr) = [] := List.getLast?_eq_none_iff.mp hgl
+          cases hnil
+        | some x => simp only [hgl, Option.map_some, Option.getD_some]
+      rw [h1, ih]
+      rfl
+
+
+/-- At an invariant state, context `0` alone is enabled. -/
+theorem f1_enabled_iff_zero {code : Code} {decl : Decl} {K Ls : Nat}
+    (hF : F1Facts code decl K Ls) {h : Hw} (hc : h.cpuFaults = false)
+    {s : CSys} (hs : F1Inv decl K s) {c : Ctx} :
+    Enabled code decl h s c ↔ c = 0 := by
+  constructor
+  · intro hen
+    obtain ⟨r, vv, d, cell, w, rd, t, hstep⟩ := hen
+    obtain ⟨-, hev, -⟩ := cstep_f1_class hF.cases hF.entry hF.outside hc hs hstep
+    rcases hev with ⟨d0, cell0, w0, he1, -⟩ | ⟨d0, cell0, w0, he1, -⟩ | ⟨m, he1, -, -⟩ | he1 |
+      ⟨l, he1⟩ | ⟨l, v, he1, -, -⟩ | ⟨pc, n, cell, w, sc, ds, he1, -⟩ | ⟨cell, w, he1⟩
+    · simp only [Option.some.injEq, CEv.act.injEq] at he1
+      exact he1.1
+    · simp only [Option.some.injEq, CEv.act.injEq] at he1
+      exact he1.1
+    · simp only [Option.some.injEq, reduceCtorEq] at he1
+    · simp only [Option.some.injEq, reduceCtorEq] at he1
+    · simp only [Option.some.injEq, reduceCtorEq] at he1
+    · simp only [Option.some.injEq, reduceCtorEq] at he1
+    · simp only [Option.some.injEq, reduceCtorEq] at he1
+    · simp only [Option.some.injEq, reduceCtorEq] at he1
+  · intro hc0
+    subst hc0
+    exact f1_enabled_zero hF hc hs
+
 end Gabbro.Core.Goal.M1.FamA
