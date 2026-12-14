@@ -472,7 +472,7 @@ theorem r24_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
       refine ⟨_, d4, v5, ReachesBy.cons _ hstep1 (ReachesBy.cons _ hstep2
         (ReachesBy.cons _ hstep3 (ReachesBy.cons _ hstep4
           (ReachesBy.cons _ hstep5 (ReachesBy.refl v5))))), by rfl, ?_⟩
-      convert hcells4 using 1
+      convert hcells4 using 2
       exact hstate4
 
 /-- NV:228 index `24` (`StoresWithinLabelRun`): a store of label-`1` data into
