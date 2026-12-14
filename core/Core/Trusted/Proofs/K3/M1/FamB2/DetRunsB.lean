@@ -53,13 +53,13 @@ theorem eq_of_pairwise_lt_mem {l1 l2 : List Nat} (h1 : l1.Pairwise (· < ·))
         have hi' : i ∈ a :: l2 := (hmem i).mp (List.mem_cons_of_mem _ hi)
         rcases List.mem_cons.mp hi' with h | h
         · subst h
-          exact False.elim (Nat.lt_irrefl a (ha1 i hi))
+          exact False.elim (Nat.lt_irrefl i (ha1 i hi))
         · exact h
       · intro hi
         have hi' : i ∈ a :: l1 := (hmem i).mpr (List.mem_cons_of_mem _ hi)
         rcases List.mem_cons.mp hi' with h | h
         · subst h
-          exact False.elim (Nat.lt_irrefl a (hb1 i hi))
+          exact False.elim (Nat.lt_irrefl i (hb1 i hi))
         · exact h
 
 /-- The course event of an event: untimed forms of the send, tick and answer, the
@@ -114,7 +114,7 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
   intro p es hes
   induction hes with
   | nil q =>
-    intro es' _ _ _
+    intro es' _ _ _ _
     exact Or.inl List.nil_prefix
   | @crash q l _ ih =>
     intro es' _ hno _ _
@@ -124,7 +124,8 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
     cases hes' with
     | nil =>
       rcases hpre with ⟨t, ht⟩ | ⟨t, ht⟩ <;>
-        simp only [List.map_cons, blanksMap, List.append_eq_nil_iff, List.cons_ne_self] at ht
+        simp only [List.map_cons, blanksMap, List.append_eq_nil_iff] at ht <;>
+        cases ht.1
     | @crash q' l' _ =>
       exact (hno' .crash List.mem_cons_self rfl).elim
     | @recv q' c' m' l' hl' =>
@@ -147,11 +148,11 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
       obtain ⟨hhead0, htail'⟩ := htail
       have hhead : c = c' ∧ m = m' := by
         rcases hpre with ⟨t, ht⟩ | ⟨t, ht⟩ <;>
-          simp only [List.map_cons, blanksMap, List.cons_append] at ht
-        · obtain ⟨hhead, -⟩ := List.cons_inj.mp ht
+          simp only [List.map_cons, blanksMap, List.cons_append, List.cons.injEq] at ht
+        · obtain ⟨hhead, -⟩ := ht
           cases hhead
           exact ⟨rfl, rfl⟩
-        · obtain ⟨hhead, -⟩ := List.cons_inj.mp ht
+        · obtain ⟨hhead, -⟩ := ht
           cases hhead
           exact ⟨rfl, rfl⟩
       obtain ⟨rfl, rfl⟩ := hhead
@@ -166,7 +167,8 @@ theorem prefix_of_patternFrom {head lbl ch : Nat} :
     cases hes' with
     | nil =>
       rcases hpre with ⟨t, ht⟩ | ⟨t, ht⟩ <;>
-        simp only [List.map_cons, List.append_eq_nil_iff, List.cons_ne_self] at ht
+        simp only [List.map_cons, List.append_eq_nil_iff] at ht <;>
+        cases ht.1
     | @crash q' l' _ =>
       exact (hno' .crash List.mem_cons_self rfl).elim
     | @recv q' c' m' l' hl' =>
