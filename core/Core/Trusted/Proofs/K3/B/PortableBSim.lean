@@ -75,10 +75,14 @@ theorem uarchAt_ofList_take (L : List Ev) (dom : Ctx → Nat) (dur : Option (Nat
         (fun w i => (((Execution.ofList L dom dur).event i).bind Ev.setsCell).elim w
           (fun p => if p.1 = cell then p.2 else w)) 0) =
         (L.take j).foldl (fun w e => (e.setsCell).elim w
-          (fun p => if p.1 = cell then p.2 else w)) 0 := ih
+          (fun p => if p.1 = cell then p.2 else w)) 0 := ih L
     rw [hih, ofList_event]
-    cases hLj : L[j]? <;> simp only [hLj, Option.toList_none, Option.toList_some,
-      Option.bind_none, Option.bind_some, List.foldl_nil, List.foldl_cons]
+    cases hLj : L[j]? with
+    | none =>
+      simp only [hLj, Option.toList_none, Option.bind_none, List.foldl_nil] <;> rfl
+    | some e =>
+      simp only [hLj, Option.toList_some, Option.bind_some, List.foldl_cons,
+        List.foldl_nil] <;> rfl
 
 /-- Folding a list whose events set no cell leaves the state unchanged. -/
 theorem foldl_cell_none : ∀ (mid : List Ev) (w cell : Nat),
