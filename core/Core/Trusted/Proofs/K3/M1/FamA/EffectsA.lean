@@ -433,9 +433,14 @@ theorem f1_startOf_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat
   rw [List.filter_congr hpred]
   exact congrArg List.length hsplit
 
-open Classical in
 /-- An event is a crash. -/
-noncomputable def f1IsCrash (e : Ev) : Bool := decide (e = .crash)
+def f1IsCrash : Ev → Bool
+  | .crash => true
+  | _ => false
+
+/-- A non-crash event is not a crash. -/
+theorem f1IsCrash_ne {e : Ev} (h : e ≠ .crash) : f1IsCrash e = false := by
+  cases e <;> first | exact absurd rfl h | rfl
 
 /-- Filtering commutes with mapping. -/
 theorem f1_filter_map_comm {α β : Type} (f : α → β) (p : β → Bool) (l : List α) :
@@ -487,8 +492,7 @@ theorem f1CrashesBefore_cons (e : Ev) (l : List Ev) (i : Nat) :
     simp only [f1CrashesBefore, f1IsCrash, List.range_one, List.filter_cons, List.filter_nil,
       List.length_cons, List.length_nil, List.getElem?_cons_zero, eq_self_iff_true, decide_true,
       ↓reduceIte, ite_true]
-  · have hfc : f1IsCrash e = false := by
-      simp only [f1IsCrash, he, decide_false]
+  · have hfc : f1IsCrash e = false := f1IsCrash_ne he
     simp only [f1CrashesBefore, hfc, List.range_one, List.filter_cons, List.filter_nil,
       List.length_cons, List.length_nil, List.getElem?_cons_zero, Option.some.injEq, he,
       decide_false, Bool.false_eq_true, ↓reduceIte, ite_true, ite_false]
