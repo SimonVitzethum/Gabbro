@@ -267,6 +267,7 @@ theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     rw [show ([actChoice (elaborateText p_term) hw (M.init p_term) 0] : List Choice) =
       ([] ++ [actChoice (elaborateText p_term) hw (M.init p_term) 0]) from rfl,
       actsCount_append, hch1]
+    rfl
   have hreach : Reached (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
       [termAdv hw (M.init p_term) []] := by
     have hd0 : Drawable ((randomDraw (M.decl p_term) (termAdv hw (M.init p_term) []).1).map
