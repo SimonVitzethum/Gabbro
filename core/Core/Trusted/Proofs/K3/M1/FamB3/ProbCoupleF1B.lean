@@ -10,6 +10,16 @@ open Gabbro.Core.Ref
 open Gabbro.Core.Goal.M1.FamB
 open Gabbro.Core.Axiomatic
 
+/-- Zeroing is idempotent. -/
+theorem zeroEv_zeroEv (ℓ : Nat) (e : Ev) : zeroEv ℓ (zeroEv ℓ e) = zeroEv ℓ e := by
+  cases e with
+  | recv c m =>
+      by_cases hf : Flows m.label ℓ
+      · rw [zeroEv_recv_of_flows hf]
+      · rw [zeroEv_recv_of_not_flows hf,
+          zeroEv_recv_of_not_flows (m := { m with payload := 0 }) hf]
+  | _ => rfl
+
 /-- The step of the coupling: on coupled reached chains, two valid adversaries that add
     the same events at level `ℓ` add executions whose zeroed partners are observationally
     equivalent, and the extended chains stay coupled. -/
@@ -129,10 +139,11 @@ theorem pick_couple_f1 {M : CodeModel} {p : String} {head lbl ch : Nat} {qlab : 
       Option.some.inj h5
     rw [pickB_zeroMap_of_f1form hformE he, pickB_zeroMap_of_f1form hformE' he']
     exact hpm_pick
-  have hee : zeroEv ℓ e = zeroEv ℓ e' :=
-    head_det_f1 hInstr hentry (hout 0) hcpu hDom hDom' hevBelowZ hth1 hth2 ht1 ht2 hrel
-      (pairwise_of_sublist hsub1 hpair) (pairwise_of_sublist hsub2 hpair') hmin1 hmin2
-      he0 he0' hform0 hform0' hmem hmem' hprog0 hpick0
+  have hdet := head_det_f1 hInstr hentry (hout 0) hcpu hDom hDom' hevBelowZ hth1 hth2 ht1 ht2
+    hrel (pairwise_of_sublist hsub1 hpair) (pairwise_of_sublist hsub2 hpair') hmin1 hmin2
+    he0 he0' hform0 hform0' hmem hmem' hprog0 hpick0
+  rw [zeroEv_zeroEv, zeroEv_zeroEv] at hdet
+  have hee : zeroEv ℓ e = zeroEv ℓ e' := hdet
   have hevents : ∀ i, (zeroMap ℓ (A hs)).event i = (zeroMap ℓ (A' hs')).event i := by
     intro i
     by_cases hlt : i < N
