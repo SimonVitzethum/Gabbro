@@ -81,7 +81,6 @@ theorem readRun_p0_form {s : State} {rs : Run} (hallow : ∀ r ∈ rs, AllowedSt
   induction rs generalizing s with
   | nil =>
       simp only [AB.readRun, List.not_mem_nil] at hev
-      cases hev
   | cons r rs ih =>
       have hr : AllowedStep r := hallow r List.mem_cons_self
       have htail : ∀ st ∈ rs, AllowedStep st :=
@@ -110,10 +109,10 @@ theorem readOf_secretsZero_p0 {h : Hw} (hf : h.faults = false) (hc : h.cpuFaults
     have hmem : Ev.recv c m ∈ AB.readRun (M0.start p0) [] (emitted CEv.emit (tr.map Prod.fst)) :=
       List.mem_of_getElem? hev
     have hl : m.label = 0 := (hform _ hmem).1 c m rfl
-    apply hnot
+    refine (hnot ?_).elim
     rw [hl]
     simp only [Flows, Nat.zero_and]
-  · intro i hh e a d hev _ _ _ _
+  · intro i hh e a d hev _ _ _
     have hmem : Ev.access hh e a d ∈
         AB.readRun (M0.start p0) [] (emitted CEv.emit (tr.map Prod.fst)) :=
       List.mem_of_getElem? hev
