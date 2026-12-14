@@ -267,7 +267,10 @@ theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
       rw [← hrnd2, hnone] at hw'
       simp only [Option.map_none] at hw'
       cases hw'
-    have hst := ReachedG.step 0 hd0 ReachedG.nil
+    have hst : Reached (M.decl p_term) (M.init p_term) (termAdv hw (M.init p_term))
+        ([] ++ [withDraw (M.decl p_term) (lastState (M.init p_term) ([] : List Choice))
+          (termAdv hw (M.init p_term) []) 0]) :=
+      ReachedG.step 0 hd0 ReachedG.nil
     have hwd0 : withDraw (M.decl p_term) (lastState (M.init p_term) ([] : List Choice))
         (termAdv hw (M.init p_term) []) 0 = termAdv hw (M.init p_term) [] := by
       have hnone := termAdv_randomDraw_none (hw := hw) (u0 := M.init p_term)
