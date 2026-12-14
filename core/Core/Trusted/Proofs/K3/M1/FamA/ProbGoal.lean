@@ -282,4 +282,163 @@ theorem f1_readRun_faultfree {code : Code} {decl : Decl} {K Ls : Nat} {h : Hw}
   simp only [List.nil_append]
   rw [hp.emitted_filter, f1_map_filter_fault hallow]
 
+/-- The events the environment is charged with, of one read event (the match of
+    `Execution.envUpTo` at `none`). -/
+def f1EnvEv (outside : Ctx → Bool) (e : Ev) : Option Ev :=
+  match e with
+  | .crash => some e.untimed
+  | .noise .. => some e.untimed
+  | .writeBack _ => some e.untimed
+  | .glitch c _ r v hh => some (.glitch c 0 r v hh)
+  | .access _ ev _ _ =>
+    if outside ev.ctx = true ∧ ev.kind.writes = true then some e.untimed else none
+  | .grant c _ _ _ => if outside c = true then some e.untimed else none
+  | .share c _ _ => if outside c = true then some e.untimed else none
+  | .alloc c .. => if outside c = true then some e.untimed else none
+  | _ => none
+
+/-- A fault event is no environment choice. -/
+theorem f1EnvEv_fault (outside : Ctx → Bool) (l vv : Nat) :
+    f1EnvEv outside (.fault l vv) = none :=
+  rfl
+
+/-- The environment choices of a list execution are the filter-map of its events. -/
+theorem f1_envUpTo_ofList {evs : List Ev} {dom : Ctx → Nat} {dur : Option (Nat × Nat)}
+    {outside : Ctx → Bool} :
+    (Execution.ofList evs dom dur).envUpTo outside none = evs.filterMap (f1EnvEv outside) := by
+  have hfil : (List.range evs.length).filter (fun _ => true) = List.range evs.length :=
+    f1_filter_eq_self (fun _ _ => rfl)
+  show ((List.range evs.length).filter (fun i => match none with
+      | some n => decide (i ≤ n)
+      | none => true)).filterMap (fun i => (evs[i]?).bind (f1EnvEv outside)) = _
+  rw [show (fun i => match none with
+      | some n => decide (i ≤ n)
+      | none => true) = (fun _ => true) from rfl, hfil]
+  exact (filterMap_range_bind evs (f1EnvEv outside)).symm
+
+/-- An event that is no fault-free event is a memory fault. -/
+theorem f1NotFaultEv_false {e : Ev} (h : f1NotFaultEv e = false) :
+    ∃ l vv, e = .fault l vv := by
+  cases e with
+  | fault l vv => exact ⟨l, vv, rfl⟩
+  | _ => simp only [f1NotFaultEv, Bool.true_eq_false] at h
+
+/-- A fault event does not survive into any thread. -/
+theorem f1_threadSurvEv_fault (c l vv : Nat) :
+    threadSurvEv c (.fault l vv) = none := by
+  simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Bool.true_eq_false, and_false, false_and,
+    ↓reduceIte, ite_false]
+
+/-- Deleting fault events does not change any thread. -/
+theorem f1_threadSurv_filter_fault (c : Ctx) (evs : List Ev) :
+    threadSurvEvs (evs.filter f1NotFaultEv) c = threadSurvEvs evs c := by
+  simp only [threadSurvEvs]
+  apply f1_filterMap_filter
+  intro e he
+  obtain ⟨l, vv, rfl⟩ := f1NotFaultEv_false he
+  exact f1_threadSurvEv_fault c l vv
+
+/-- A reached-by run is a trace. -/
+theorem f1_reachesBy_trace {Sys EvT : Type} {step : Sys → Option EvT → Sys → Prop}
+    {s : Sys} {es : List (Option EvT)} {u : Sys} (hr : ReachesBy step s es u) :
+    ∃ tr, Trace step s tr ∧ tr.map Prod.fst = es ∧ F1EndState s tr = u := by
+  induction hr with
+  | refl s => exact ⟨[], Trace.nil s, rfl, rfl⟩
+  | cons e hs _ ih =>
+    obtain ⟨tr, htr, hmap, hend⟩ := ih
+    exact ⟨(_, _) :: tr, Trace.cons hs htr, by simp only [List.map_cons, hmap], hend⟩
+
+/-- A trace reaches by its events. -/
+theorem f1_trace_reachesBy {Sys EvT : Type} {step : Sys → Option EvT → Sys → Prop}
+    {s : Sys} {tr : List (Option EvT × Sys)} (htr : Trace step s tr) :
+    ∃ u, ReachesBy step s (tr.map Prod.fst) u := by
+  induction htr with
+  | nil s => exact ⟨s, ReachesBy.refl s⟩
+  | cons hstep _ ih =>
+    obtain ⟨v, hv⟩ := ih
+    exact ⟨v, ReachesBy.cons _ hstep hv⟩
+
+/-- Masked faults over A for `p_fault`: every run with at most the declared one fault
+    location has a fault-free mate with the same environment choices and the same
+    threads, obtained by deleting its fault steps. -/
+theorem k3m1_p_fault_faultsMasked {M : CodeModel}
+    (hE : ∀ q, M.elaborate q = elaborateText q)
+    {h : Hw} (hrows : M.rowsHold p_fault h) (k : Nat) (pt : Option Nat)
+    (hfdecl : (M.decl p_fault).faults = some (k, pt)) :
+    FaultsMasked (M.execsA p_fault h) (M.decl p_fault).outside k pt := by
+  have hdecl : (M.decl p_fault).faults = some (1, none) := pFault_decl
+  rw [hdecl] at hfdecl
+  simp only [Option.some.injEq, Prod.mk.injEq] at hfdecl
+  obtain ⟨rfl, rfl⟩ := hfdecl
+  have hc : h.cpuFaults = false :=
+    hrows.1 7 (by rw [pFault_rowsOf hE]; exact List.mem_singleton.mpr rfl)
+  have hF : F1Facts (M.code p_fault) (M.decl p_fault) 1 0 :=
+    f1Facts_mk hE pFault_devices pFault_instr pFault_entry pFault_declFacts.1
+  have hu0 : F1Inv (M.decl p_fault) 1 (M.init p_fault) :=
+    f1Inv_init hF.entry pFault_domains pFault_text.2.2.2.2
+  have hpair0 : F1FaultPair (M.decl p_fault) 1 (M.init p_fault) (M.init p_fault) :=
+    ⟨hu0, hu0, rfl, rfl, rfl,
+      ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+        rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
+      rfl, rfl, rfl, rfl⟩
+  refine ⟨?_, ?_⟩
+  · intro pt' hpt
+    cases hpt
+  · intro x hx _
+    obtain ⟨es, u, hreach, rfl⟩ := hx
+    obtain ⟨tr, htr, hmap, -⟩ := f1_reachesBy_trace hreach
+    obtain ⟨tr', hp'⟩ := f1_fault_trace hF hc hpair0 htr
+    obtain ⟨u', hreach'⟩ := f1_trace_reachesBy hp'.trace_right
+    have hallow : ∀ st ∈ emitted CEv.emit es, F1Allowed (M.decl p_fault) 0 st :=
+      (f1_class hF.cases hF.entry hF.outside hc hu0 hreach).2.2
+    rw [← hmap] at hallow
+    have hevs'eq : AB.readRun (M.start p_fault) [] (emitted CEv.emit (tr'.map Prod.fst)) =
+        (AB.readRun (M.start p_fault) [] (emitted CEv.emit es)).filter f1NotFaultEv := by
+      rw [← hmap]
+      exact f1_readRun_faultfree hp' hallow (M.start p_fault)
+    refine ⟨Execution.ofList (AB.readRun (M.start p_fault) []
+        (emitted CEv.emit (tr'.map Prod.fst))) (M.initDom p_fault) (durableOfText p_fault),
+      ⟨tr'.map Prod.fst, u', hreach', rfl⟩, ?_, ?_, ?_⟩
+    · intro i l vv hev
+      have hmem : Ev.fault l vv ∈ AB.readRun (M.start p_fault) []
+          (emitted CEv.emit (tr'.map Prod.fst)) :=
+        List.mem_of_getElem? hev
+      rw [hevs'eq] at hmem
+      obtain ⟨-, hnot⟩ := List.mem_filter.mp hmem
+      simp only [f1NotFaultEv, Bool.false_eq_true] at hnot
+    · rw [lastDetection_none]
+      show (Execution.ofList (AB.readRun (M.start p_fault) []
+          (emitted CEv.emit (tr'.map Prod.fst))) (M.initDom p_fault)
+          (durableOfText p_fault)).envUpTo (M.decl p_fault).outside none =
+        (Execution.ofList (AB.readRun (M.start p_fault) []
+          (emitted CEv.emit es)) (M.initDom p_fault)
+          (durableOfText p_fault)).envUpTo (M.decl p_fault).outside none
+      rw [f1_envUpTo_ofList, f1_envUpTo_ofList, hevs'eq]
+      apply f1_filterMap_filter
+      intro e he
+      obtain ⟨l, vv, rfl⟩ := f1NotFaultEv_false he
+      exact f1EnvEv_fault _ l vv
+    · intro c esx esy hbd hti
+      obtain ⟨is, hpw, hmem, hmapx⟩ := hbd
+      have htw_all : ∀ l : List Nat,
+          l.takeWhile (fun i => !(Execution.ofList (AB.readRun (M.start p_fault) []
+            (emitted CEv.emit es)) (M.initDom p_fault)
+            (durableOfText p_fault)).detects none i) = l := by
+        intro l
+        induction l with
+        | nil => rfl
+        | cons a t ih =>
+          rw [List.takeWhile_cons_of_pos (by rw [detects_none _ a]; rfl), ih]
+      rw [htw_all is] at hmapx
+      have hesx : esx = threadSurvEvs (AB.readRun (M.start p_fault) []
+          (emitted CEv.emit es)) c :=
+        threadIs_ofList_iff.mp ⟨is, hpw, hmem, hmapx⟩
+      have hesy : esy = threadSurvEvs (AB.readRun (M.start p_fault) []
+          (emitted CEv.emit (tr'.map Prod.fst))) c :=
+        threadIs_ofList_iff.mp hti
+      have heq : esx = esy := by
+        rw [hesx, hesy, hevs'eq, f1_threadSurv_filter_fault]
+      subst heq
+      exact ⟨List.prefix_refl _, fun _ => rfl⟩
+
 end Gabbro.Core.Goal.M1.FamA
