@@ -117,7 +117,7 @@ theorem termAdv_randomDraw_none {hw : Hw} {u0 : CSys} {h : List Choice} :
     randomDraw (Decl.ofText p_term) (termAdv hw u0 h).1 = none := by
   by_cases hcond : (lastState u0 h).ref.started 0 = true ∧
       (lastState u0 h).ref.ended 0 = false
-  · have hAdv := termAdv_act hcond
+  · have hAdv := termAdv_act (hw := hw) hcond
     rw [hAdv]
     by_cases hi : ∃ i, (elaborateText p_term).instr ((lastState u0 h).ctl 0).pc = some i
     · obtain ⟨i, hi⟩ := hi
@@ -127,7 +127,7 @@ theorem termAdv_randomDraw_none {hw : Hw} {u0 : CSys} {h : List Choice} :
         | none => rfl
         | some i => exact absurd ⟨i, h3⟩ hi
       simp only [actChoice, hi2, randomDraw]
-  · have hAdv := termAdv_wait hcond
+  · have hAdv := termAdv_wait (hw := hw) hcond
     rw [hAdv]
     rfl
 
@@ -138,9 +138,12 @@ theorem termAdv_withDraw_act {hw : Hw} {u0 : CSys} {h : List Choice} {d : Nat}
       (lastState u0 h).ref.ended 0 = false) :
     withDraw (Decl.ofText p_term) (lastState u0 h) (termAdv hw u0 h) d =
       actChoice (elaborateText p_term) hw (lastState u0 h) 0 := by
-  have hAdv := termAdv_act hcond
+  have hAdv := termAdv_act (hw := hw) hcond
   have hnone := termAdv_randomDraw_none (hw := hw) (u0 := u0) (h := h)
-  simp only [withDraw, hAdv, hnone]
+  have hwd0 : withDraw (Decl.ofText p_term) (lastState u0 h) (termAdv hw u0 h) d =
+      termAdv hw u0 h := by
+    simp only [withDraw, hnone]
+  rw [hwd0, hAdv]
 
 /-- Every state reached under the acting adversary at `p_term` keeps the
     invariant. -/
@@ -178,6 +181,7 @@ theorem termAdv_valid {M : CodeModel} (hE : M.elaborate = elaborateText)
     Adversary.Valid (M.code p_term) (M.decl p_term) hw (M.init p_term)
       (termAdv hw (M.init p_term)) := by
   intro h d hr hd
+  rw [term_code_eq hE]
   have hinv := termInv_of_reached_termAdv hE hf hc hr
   by_cases hcond : (lastState (M.init p_term) h).ref.started 0 = true ∧
       (lastState (M.init p_term) h).ref.ended 0 = false
@@ -188,7 +192,7 @@ theorem termAdv_valid {M : CodeModel} (hE : M.elaborate = elaborateText)
     refine Or.inl ?_
     rw [hwd]
     exact (term_actChoice_step hf hc hinv hcond.2).1
-  · have hAdv := termAdv_wait hcond
+  · have hAdv := termAdv_wait (hw := hw) hcond
     have hwd : withDraw (M.decl p_term) (lastState (M.init p_term) h)
         (termAdv hw (M.init p_term) h) d =
         (none, lastState (M.init p_term) h) := by
@@ -250,7 +254,7 @@ theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
   have hi : (elaborateText p_term).instr ((M.init p_term).ctl 0).pc = some (.ask 0) := by
     rw [hpc0, term_instr_elab]
     rfl
-  obtain ⟨vv, d, cell, w, rd, hev⟩ := actChoice_ask_event hi
+  obtain ⟨vv, d, cell, w, rd, hev⟩ := actChoice_ask_event (hw := hw) hi
   have hseg1 : beforeHw [actChoice (elaborateText p_term) hw (M.init p_term) 0] =
       [actChoice (elaborateText p_term) hw (M.init p_term) 0] := by
     apply beforeHw_eq_of_none
@@ -259,7 +263,7 @@ theorem termAdv_first {M : CodeModel} (hE : M.elaborate = elaborateText) {hw : H
     subst hmem
     simp only [Choice.byHardware, hev, Bool.false_eq_true, not_false_eq_true]
   have hacts : actsCount 0 [actChoice (elaborateText p_term) hw (M.init p_term) 0] = 1 := by
-    obtain ⟨r', vv', d', cell', w', rd', hch1⟩ := actChoice_event_some hi
+    obtain ⟨r', vv', d', cell', w', rd', hch1⟩ := actChoice_event_some (hw := hw) hi
     rw [show ([actChoice (elaborateText p_term) hw (M.init p_term) 0] : List Choice) =
       ([] ++ [actChoice (elaborateText p_term) hw (M.init p_term) 0]) from rfl,
       actsCount_append, hch1]
