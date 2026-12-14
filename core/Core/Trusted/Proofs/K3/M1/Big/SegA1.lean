@@ -29,7 +29,6 @@ theorem act_branch {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {
     (∀ st, r = some st → PBigForm u.ref st) := by
   subst hc0
   set pc := (u.ctl 0).pc with hpcEq
-  rw [← hpcEq] at hpc hinstr
   obtain ⟨hpc1, hpc2⟩ := hpc
   interval_cases pc
   · -- pc = 3: const 5 1
