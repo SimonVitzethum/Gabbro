@@ -94,7 +94,7 @@ theorem rText_wellFormed {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable
       have hf : f = LineForm.atom p0Send := by
         have happ : ((ds.map fun _ => LineForm.bad) ++ [LineForm.atom p0Send])[ds.length]? =
             some (LineForm.atom p0Send) := by
-          rw [List.getElem?_append_right (by rw [List.length_map]; exact Nat.le_refl _),
+          rw [List.getElem?_append_right (by rw [List.length_map]),
             List.length_map]
           simp only [Nat.sub_self, List.getElem?_cons_zero]
         rw [happ] at hi
@@ -171,9 +171,10 @@ theorem rText_devices {ds : List DeclLine} (hds : ∀ d ∈ ds, DeclPrintable d)
     devicesOfText (rText ds) = [] := by
   show devicesOfText (printTextOf ds [p0Send]) = []
   rw [devicesOfText_printTextOf hds rText_textOk (rText_ne ds)]
-  exact congrArg (fun l => l.foldl
+  exact congrArg (fun l : List (Gabbro.Core.LibAB.Device × Ctx ×
+      Gabbro.Core.LibAB.DeviceParams) => l.foldl
     (fun acc x => if acc.any (fun y => y.2.1 == x.2.1) then acc else acc ++ [x]) [])
-    (filterMap_nil_of_forall_none (f := fun d => match d with
+    (filterMap_nil_of_forall_none (f := fun d : DeclLine => match d with
       | .device dv c ps => some (dv, c, (paramsOf ps).normalize) | _ => none) (fun d hd => by
       cases d with
       | device dv c ps => exact absurd rfl (h _ hd dv c ps)
