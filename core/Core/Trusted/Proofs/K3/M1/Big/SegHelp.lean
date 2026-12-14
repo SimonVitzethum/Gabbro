@@ -146,8 +146,7 @@ theorem inv_setStep {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn val lb d
     rw [hl0] at he1
     exact (hu.labs 0 0).2.2.2 e (atJoin_ctl_subset he1)
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
-    hReg0a, hReg0b, hReg0c, hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5, hCap1, hCapKey,
-    hCap4, hCap2, hCap3, hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
     hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_⟩
   · intro c'
     exact hu.started c'
@@ -225,8 +224,7 @@ theorem inv_branch {M : CodeModel} {u : CSys} {c : Ctx} {l0 : Ctl} {rn t d cell 
         exact atJoin_ctl_subset he'
       exact (hu.labs 0 0).2.2.2 e he0
   refine ⟨?_, hEnded, hPc, hDom, hu.startDom, ?_, hu.disjoint, ?_, hu.durRegion, ?_, ?_,
-    hReg0a, hReg0b, hReg0c, hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5, hCap1, hCapKey,
-    hCap4, hCap2, hCap3, hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
+    ⟨hReg0a, hReg0b, hReg0c⟩, ⟨hRegVals.1, hRegVals.2.1, hRegVals.2.2, hReg5⟩, ⟨hCap1, hCapKey, hCap4, hCap2, hCap3⟩, hCapDist, hContent, hMarked, hAsked, hu.noncesWeak, hNoncesS,
     hu.keysUsedWeak, hKeysUS, hu.keysOnceWeak, hKeysOS, hTicket, hu.received, ?_⟩
   · intro c'
     exact hu.started c'
