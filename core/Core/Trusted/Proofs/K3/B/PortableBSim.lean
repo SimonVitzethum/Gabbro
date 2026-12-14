@@ -69,14 +69,14 @@ theorem uarchAt_ofList_take (L : List Ev) (dom : Ctx → Nat) (dur : Option (Nat
   | zero => rfl
   | succ j ih =>
     simp only [Execution.uarchAt, List.range_succ, List.foldl_append, List.foldl_cons,
-      List.foldl_nil, ofList_event]
+      List.foldl_nil]
     rw [List.take_succ, List.foldl_append]
     have hih : ((List.range j).foldl
-        (fun w i => ((L[i]?).bind Ev.setsCell).elim w
+        (fun w i => (((Execution.ofList L dom dur).event i).bind Ev.setsCell).elim w
           (fun p => if p.1 = cell then p.2 else w)) 0) =
         (L.take j).foldl (fun w e => (e.setsCell).elim w
           (fun p => if p.1 = cell then p.2 else w)) 0 := ih
-    rw [hih]
+    rw [hih, ofList_event]
     cases hLj : L[j]? <;> simp only [hLj, Option.toList_none, Option.toList_some,
       Option.bind_none, Option.bind_some, List.foldl_nil, List.foldl_cons]
 
@@ -114,8 +114,8 @@ theorem cellFold_append_single_none {cell : Nat} {l : List Ev} {e : Ev}
 /-- Context `0` is in domain `0` at every index of an execution from a list with no domain
     switch and no spawn. -/
 theorem domainAt_p0_ofList {evs : List Ev}
-    (hno : ∀ i e, evs[i]? = some e → (∀ c d, e ≠ .switchDomain c d) ∧
-      ∀ c c' d, e ≠ .spawn c c' d) (i : Nat) :
+    (hno : ∀ (i : Nat) (e : Ev), evs[i]? = some e → (∀ c d, e ≠ Ev.switchDomain c d) ∧
+      ∀ c c' d, e ≠ Ev.spawn c c' d) (i : Nat) :
     (Execution.ofList evs (M0.initDom p0) none).DomainAt 0 i 0 := by
   obtain ⟨-, -, -, -, -, -, -, -, -, hdom, -⟩ := p0_declAt
   refine Or.inr ⟨?_, Or.inr ⟨?_, ?_⟩⟩
