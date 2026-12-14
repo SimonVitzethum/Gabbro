@@ -47,7 +47,7 @@ theorem k3m1_nv228_j15 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 15 True := by
-  obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
+  obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r15, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r15_wellFormed, rowsHold_printNil hE r15_textOk r15_ne hplat hblind hholds, ?_⟩
@@ -56,13 +56,13 @@ theorem k3m1_nv228_j15 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hpc0 : ((M.init r15).ctl 0).pc = 0 := by
     have h1 : ((M.init r15).ctl 0).pc = (M.code r15).entry 0 := rfl
     rw [h1, hcode]
-    exact entry_printTextOf_default (fun d hd => absurd hd (List.not_mem_nil d))
+    exact entry_printTextOf_default (fun d hd => absurd hd List.not_mem_nil)
       r15_textOk r15_ne 0 (by rfl)
   have hinstr : (M.code r15).instr ((M.init r15).ctl 0).pc = some (.assert 0) := by
     rw [hpc0, hcode]
     have h0 := elaborateText_printTextOf_instr r15_textOk r15_ne (i := 0)
       (s := .assert (.num 0)) (by simp only [r15S, List.getElem?_cons_zero])
-    simpa only [elaborateStmt, elaborateOperand] using h0
+    simpa only [r15, elaborateStmt, elaborateOperand, List.length_nil] using h0
   have hexec : Exec h (M.init r15).ref 0 (((M.init r15).ctl 0).atJoin (M.code r15))
       (h.dur (.assert 0) ((M.init r15).uarch (h.timingCell ((M.init r15).ref.dom 0)))
         (ctlView ((M.init r15).ctl 0) (.assert 0)))
@@ -116,7 +116,7 @@ theorem k3m1_nv228_j3 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 3 True := by
-  obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
+  obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r3, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r3_wellFormed, rowsHold_printNil hE r3_textOk r3_ne hplat hblind hholds, ?_⟩
@@ -125,7 +125,7 @@ theorem k3m1_nv228_j3 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hpc0 : ((M.init r3).ctl 0).pc = 0 := by
     have h1 : ((M.init r3).ctl 0).pc = (M.code r3).entry 0 := rfl
     rw [h1, hcode]
-    exact entry_printTextOf_default (fun d hd => absurd hd (List.not_mem_nil d))
+    exact entry_printTextOf_default (fun d hd => absurd hd List.not_mem_nil)
       r3_textOk r3_ne 0 (by rfl)
   have hinstr : (M.code r3).instr ((M.init r3).ctl 0).pc =
       some (.send 0 0 1 0 false none) := by
@@ -133,7 +133,7 @@ theorem k3m1_nv228_j3 {M : CodeModel} (hE : M.elaborate = elaborateText)
     have h0 := elaborateText_printTextOf_instr r3_textOk r3_ne (i := 0)
       (s := .send (.num 0) (.num 0) 1 0 false none)
       (by simp only [r3S, List.getElem?_cons_zero])
-    simpa only [elaborateStmt, elaborateOperand] using h0
+    simpa only [r3, elaborateStmt, elaborateOperand, List.length_nil, Option.map_none] using h0
   have hexec : Exec h (M.init r3).ref 0 (((M.init r3).ctl 0).atJoin (M.code r3))
       (h.dur (.send 0 0 1 0 false none)
         ((M.init r3).uarch (h.timingCell ((M.init r3).ref.dom 0)))
@@ -141,23 +141,13 @@ theorem k3m1_nv228_j3 {M : CodeModel} (hE : M.elaborate = elaborateText)
       (M.init r3).wallTimeline (.send 0 0 1 0 false none)
       (some (.send 0 ⟨0, 1, 0⟩ 0 false none))
       ((((M.init r3).ctl 0).atJoin (M.code r3)).next) := by
-    have h0 : Exec h (M.init r3).ref 0 (((M.init r3).ctl 0).atJoin (M.code r3))
-        (h.dur (.send 0 0 1 0 false none)
-          ((M.init r3).uarch (h.timingCell ((M.init r3).ref.dom 0)))
-          (ctlView ((M.init r3).ctl 0) (.send 0 0 1 0 false none)))
-        (M.init r3).wallTimeline (.send 0 0 1 0 false none)
-        (some (.send 0
-          ⟨(((M.init r3).ctl 0).atJoin (M.code r3)).reg 0,
-            joinLabel (joinLabel (joinLabel 1
-              (((M.init r3).ctl 0).atJoin (M.code r3)).lab 0))
-              (if false && (((M.init r3).ctl 0).atJoin (M.code r3)).rel 0 then 0
-                else (((M.init r3).ctl 0).atJoin (M.code r3)).lab 0))
-              ((((M.init r3).ctl 0).atJoin (M.code r3)).ctlLab),
-            (((M.init r3).ctl 0).atJoin (M.code r3)).reg 0⟩ 0
-          (false && (((M.init r3).ctl 0).atJoin (M.code r3)).rel 0)
-          (authMsg (M.init r3).ref 0 (((M.init r3).ctl 0).atJoin (M.code r3)) none)))
-        ((((M.init r3).ctl 0).atJoin (M.code r3)).next) := Exec.send 0 0 1 0 false none
-    obtain ⟨-, hreg, -, -, hlab, hrel, -, -, hctlLab, -⟩ := init_atJoin_fields 0
+    have h0 := Exec.send (hw := h) (s := (M.init r3).ref) (c := 0)
+      (l := ((M.init r3).ctl 0).atJoin (M.code r3))
+      (d := h.dur (.send 0 0 1 0 false none)
+        ((M.init r3).uarch (h.timingCell ((M.init r3).ref.dom 0)))
+        (ctlView ((M.init r3).ctl 0) (.send 0 0 1 0 false none)))
+      (tl := (M.init r3).wallTimeline) 0 0 1 0 false none
+    obtain ⟨-, hreg, -, -, hlab, hrel, -, -, hctlLab, -⟩ := init_atJoin_fields (M := M) (p := r3) 0
     simp only [hreg, hlab, hrel, hctlLab, Bool.false_and, ↓reduceIte, authMsg,
       joinLabel_zero_right, joinLabel_zero_left] at h0
     exact h0
@@ -201,7 +191,7 @@ theorem k3m1_nv228_j12 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 12 True := by
-  obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
+  obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r12, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r12_wellFormed, rowsHold_printNil hE r12_textOk r12_ne hplat hblind hholds, ?_⟩
@@ -210,14 +200,14 @@ theorem k3m1_nv228_j12 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hpc0 : ((M.init r12).ctl 0).pc = 0 := by
     have h1 : ((M.init r12).ctl 0).pc = (M.code r12).entry 0 := rfl
     rw [h1, hcode]
-    exact entry_printTextOf_default (fun d hd => absurd hd (List.not_mem_nil d))
+    exact entry_printTextOf_default (fun d hd => absurd hd List.not_mem_nil)
       r12_textOk r12_ne 0 (by rfl)
   have hinstr : (M.code r12).instr ((M.init r12).ctl 0).pc =
       some (.require 7) := by
     rw [hpc0, hcode]
     have h0 := elaborateText_printTextOf_instr r12_textOk r12_ne (i := 0)
       (s := .require 7) (by simp only [r12S, List.getElem?_cons_zero])
-    simpa only [elaborateStmt, elaborateOperand] using h0
+    simpa only [r12, elaborateStmt, elaborateOperand, List.length_nil] using h0
   have hexec : Exec h (M.init r12).ref 0 (((M.init r12).ctl 0).atJoin (M.code r12))
       (h.dur (.require 7) ((M.init r12).uarch (h.timingCell ((M.init r12).ref.dom 0)))
         (ctlView ((M.init r12).ctl 0) (.require 7)))
@@ -233,7 +223,7 @@ theorem k3m1_nv228_j12 {M : CodeModel} (hE : M.elaborate = elaborateText)
   intro hg
   have h12 : Required (M.start r12) (emitted CEv.emit _) := hg
   have h0 := h12.1 0 (.require 0 7) (by rfl)
-  exact absurd h0 (List.not_mem_nil 7)
+  exact absurd h0 List.not_mem_nil
 
 /-- The body of the switch refuter: switch to domain `1`, undeclared. -/
 def r31S : List Stmt := [.switchDomain 1]
@@ -263,7 +253,7 @@ theorem k3m1_nv228_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
     ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
       ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧
         ¬ (M.AList p h es).getD 31 True := by
-  obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
+  obtain ⟨h, hplat, _, _, _, hblind, _, _, _, _, _, _, _, _, _, _, _, _, hholds⟩ :=
     refHwExists
   refine ⟨r31, h, by simp only [hacc, Bool.false_eq_true, not_false_eq_true],
     r31_wellFormed, rowsHold_printNil hE r31_textOk r31_ne hplat hblind hholds, ?_⟩
@@ -272,14 +262,14 @@ theorem k3m1_nv228_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
   have hpc0 : ((M.init r31).ctl 0).pc = 0 := by
     have h1 : ((M.init r31).ctl 0).pc = (M.code r31).entry 0 := rfl
     rw [h1, hcode]
-    exact entry_printTextOf_default (fun d hd => absurd hd (List.not_mem_nil d))
+    exact entry_printTextOf_default (fun d hd => absurd hd List.not_mem_nil)
       r31_textOk r31_ne 0 (by rfl)
   have hinstr : (M.code r31).instr ((M.init r31).ctl 0).pc =
       some (.switchDomain 1) := by
     rw [hpc0, hcode]
     have h0 := elaborateText_printTextOf_instr r31_textOk r31_ne (i := 0)
       (s := .switchDomain 1) (by simp only [r31S, List.getElem?_cons_zero])
-    simpa only [elaborateStmt, elaborateOperand] using h0
+    simpa only [r31, elaborateStmt, elaborateOperand, List.length_nil] using h0
   have hexec : Exec h (M.init r31).ref 0 (((M.init r31).ctl 0).atJoin (M.code r31))
       (h.dur (.switchDomain 1)
         ((M.init r31).uarch (h.timingCell ((M.init r31).ref.dom 0)))
@@ -300,12 +290,14 @@ theorem k3m1_nv228_j31 {M : CodeModel} (hE : M.elaborate = elaborateText)
     h31 0 (.switchDomain 0 1) (by rfl)
   have hdom0 : (M.start r31).dom 0 = 0 := by
     have h1 : domainsOfText r31 0 = 0 := by
-      rw [domainsOfText_printTextOf (fun d hd => absurd hd (List.not_mem_nil d))
+      show domainsOfText (printTextOf [] r31S) 0 = 0
+      rw [domainsOfText_printTextOf (fun d hd => absurd hd List.not_mem_nil)
         r31_textOk r31_ne]
+      rfl
     exact h1
   have hsw : (M.decl r31).switches 0 1 = false := by
-    simp only [CodeModel.decl,
-      decl_switches_printTextOf (fun d hd => absurd hd (List.not_mem_nil d))
+    simp only [r31, CodeModel.decl,
+      decl_switches_printTextOf (fun d hd => absurd hd List.not_mem_nil)
         r31_textOk r31_ne, List.any_nil, Bool.false_or,
       show decide ((0 : Nat) = 1) = false from rfl]
   rw [hdom0, hsw] at h0

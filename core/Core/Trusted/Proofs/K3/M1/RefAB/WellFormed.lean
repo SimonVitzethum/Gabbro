@@ -124,9 +124,10 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
       obtain ⟨d', -, rfl⟩ := List.mem_map.mp hd
       rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro dv c ps h
-    exact h2 dv c ps (hmem h)
+    obtain ⟨h20, h21, h22, h23⟩ := h2 dv c ps (hmem h)
+    refine ⟨h20, h21, fun k hk => h22 k (hmem hk), fun l hl => h23 l (hmem hl)⟩
   · intro dv₁ c₁ ps₁ dv₂ c₂ ps₂ h₁ h₂ hne h₁asks h₂asks
     exact h3 dv₁ c₁ ps₁ dv₂ c₂ ps₂ (hmem h₁) (hmem h₂) hne h₁asks h₂asks
   · intro dv c ps h hdv
@@ -138,7 +139,7 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
   · intro c₁ l c₂ h₁ h₂
     exact h7 c₁ l c₂ (hmem h₁) (hmem h₂)
   · intro k h
-    exact h8 k (fun hd => h (hmem' hd))
+    exact h8 k (hmem h)
   · intro c n p r h
     exact h9 c n p r (hmem h)
   · intro q p r h
@@ -167,8 +168,10 @@ theorem declsWellFormed_printTextOf {ds : List DeclLine} {ss : List Stmt}
       rw [rawLines_printTextOf hss hne, List.length_append, List.length_map,
         List.length_map]
     constructor
-    · exact hhl ▸ hlen.1
-    · exact htot ▸ hlen.2
+    · show headerLen (printTextOf ds ss) ≤ l
+      exact hhl.symm ▸ hlen.1
+    · show l < (rawLines (printTextOf ds ss)).length
+      exact htot.symm ▸ hlen.2
   · intro n h
     exact h19 n (hmem h)
   · intro i h
@@ -282,6 +285,12 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
       (LineForm.size (namedRegs (printTextOf ds ss))
         (tempBase (printTextOf ds ss)))) n = n :=
     addrIn_ones (lineFormSizes_printTextOf_ones hss hne)
+  have hadrin2 : ∀ n, addrIn (((ds.map fun _ => LineForm.bad) ++
+        (ss.map LineForm.atom)).map
+        (LineForm.size (namedRegs (printTextOf ds ss)) (tempBase (printTextOf ds ss)))) n = n := by
+    intro n
+    rw [← lineForms_printTextOf hss hne]
+    exact hadrin n
   have hplacedlen : (placed (printTextOf ds ss)).length = ds.length + ss.length :=
     placed_length_printTextOf hss hne
   have hreads : ∀ i f, (lineForms (printTextOf ds ss))[i]? = some f →
@@ -291,7 +300,8 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
             (LineForm.size (namedRegs (printTextOf ds ss))
               (tempBase (printTextOf ds ss)))) i f = true := by
     intro i f hi
-    rw [lineForms_printTextOf hss hne, headerLen_printTextOf hss hne] at hi ⊢
+    rw [lineForms_printTextOf hss hne] at hi ⊢
+    rw [headerLen_printTextOf hss hne]
     by_cases hhead : i < ds.length
     · exact Or.inl hhead
     · have hi2 : i - ds.length < ss.length := by
@@ -305,7 +315,7 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
         simp only [List.length_map, List.getElem?_eq_getElem hi2, Option.map_some,
           Option.getD_some]
       rw [hi3] at hi
-      have hf : f = .atom (ss[i - ds.length]?.getD .stop) := Option.some.inj hi
+      have hf : f = .atom (ss[i - ds.length]?.getD .stop) := (Option.some.inj hi).symm
       subst hf
       have hmem : (ss[i - ds.length]?.getD .stop) ∈ ss := by
         rw [List.getElem?_eq_getElem hi2]
@@ -315,13 +325,12 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
       cases hs : (ss[i - ds.length]?.getD .stop) with
       | jump t =>
         have htgt := htargets t ⟨_, hmem, Or.inl hs⟩
-        simp only [lineReads, hadrin]
+        simp only [lineReads, hadrin2, decide_eq_true_eq]
         rcases htgt with ⟨hlo, hhi⟩ | hend
         · refine Or.inl ?_
           have hj : t - ds.length < ss.length := by omega
           have hs' : ss[t - ds.length]? = some (ss[t - ds.length]'hj) :=
             List.getElem?_eq_getElem hj
-          obtain ⟨s', hs'⟩ := ⟨ss[t - ds.length]'hj, hs'⟩
           have hinstr := elaborateText_printTextOf_instr hss hne hs'
           rw [show ds.length + (t - ds.length) = t by omega] at hinstr
           simp only [elaborateText] at hinstr
@@ -330,13 +339,12 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
         · exact Or.inr (by rw [hend, hplacedlen])
       | branch r t =>
         have htgt := htargets t ⟨_, hmem, Or.inr ⟨r, hs⟩⟩
-        simp only [lineReads, hadrin]
+        simp only [lineReads, hadrin2, decide_eq_true_eq]
         rcases htgt with ⟨hlo, hhi⟩ | hend
         · refine Or.inl ?_
           have hj : t - ds.length < ss.length := by omega
           have hs' : ss[t - ds.length]? = some (ss[t - ds.length]'hj) :=
             List.getElem?_eq_getElem hj
-          obtain ⟨s', hs'⟩ := ⟨ss[t - ds.length]'hj, hs'⟩
           have hinstr := elaborateText_printTextOf_instr hss hne hs'
           rw [show ds.length + (t - ds.length) = t by omega] at hinstr
           simp only [elaborateText] at hinstr
@@ -360,7 +368,6 @@ theorem wellFormedText_printTextOf {ds : List DeclLine} {ss : List Stmt}
   have hj : l - ds.length < ss.length := by omega
   have hs' : ss[l - ds.length]? = some (ss[l - ds.length]'hj) :=
     List.getElem?_eq_getElem hj
-  obtain ⟨s', hs'⟩ := ⟨ss[l - ds.length]'hj, hs'⟩
   have hinstr := elaborateText_printTextOf_instr hss hne hs'
   rw [show ds.length + (l - ds.length) = l by omega] at hinstr
   simp only [elaborateText] at hinstr
