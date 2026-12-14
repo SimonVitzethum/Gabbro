@@ -133,10 +133,7 @@ theorem ref232_21 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   have hstep5 := step_call ht5 ht5facts.2.1 (by
     rw [ht5facts.1]
     exact hcode5)
-    (by
-      rw [hrax5]
-      simp only [S.genericOs, show ¬ ((1 : Nat) = 8) by omega, ↓reduceIte]
-      exact fun h => by cases h)
+    (fun h => Option.noConfusion h)
     (fun h => by cases h)
     (fun n hn => by
       have hb : t5.buf = [] := rfl
