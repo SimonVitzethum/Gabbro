@@ -88,51 +88,51 @@ machine changes what a leg speaks about without a reference step.
 Each step is done when the named theorems build on `dev`, `#print axioms` of each shows only the three standard
 axioms, and the guard (layout, standalone imports, pins) is green.
 
-1. **Base A.** Done: an abstract CPU with 25 step kinds, the per-step guarantees above, `Reach`,
-   `RunGuarantees`, one refutation and one independence theorem per guarantee. Fixed on the way: a new allocation
+1. **Base A.** An abstract CPU with 25 step kinds, the per-step guarantees above, `Reach`,
+   `RunGuarantees`, one refutation and one independence theorem per guarantee. A new allocation
    zeroes its words; `Correct` is stated over the path taken and includes race freedom, budgets and progress
    without stuck states; a question is asked once.
-2. **Base B.** Done: 25 event kinds, 20 guarantees in `Consistent`, `guaranteesIndependent`, `everyEventOccurs`,
-   `nonVacuousB`. Fixed on the way: the nonce guarantee is value-based, a join needs an ended context, a revoke
+2. **Base B.** 25 event kinds, 20 guarantees in `Consistent`, `guaranteesIndependent`, `everyEventOccurs`,
+   `nonVacuousB`. The nonce guarantee is value-based, a join needs an ended context, a revoke
    ends the life of its cell.
-3. **Generic building blocks.** Done: order obligations (`mark` of a point, `require` of a marked point; in B
+3. **Generic building blocks.** Order obligations (`mark` of a point, `require` of a marked point; in B
    the mark is handed to the requirement), durability and crash (A tracks unpersisted writes per context; in B
    every event is handed to a later crash), and the hand-over of a handle to another context (in B the grant is
    handed to every later event of the receiver). B has 19 independent guarantees (mutual exclusion included), A 15 step guarantees; each is
    refuted by a run that breaks only it. Barriers, device phases, declared jumps, suspension, erase-before-reuse
    and unmap-before-reuse are mapped onto order obligations by the abstraction.
-4. **The ideal run `I` in the trusted base.** Done (`Trusted/Ideal`): built from any implementation machine
+4. **The ideal run `I` in the trusted base.** (`Trusted/Ideal`): built from any implementation machine
    (steps, the context of each step, visible steps, error steps). A unit of a context runs until its next
    step would be visible, so the machine cannot choose its units; an ideal step is a whole error-free unit or
    one error-free step of the environment. `RefinesIdeal` is stated at every cut where no context is inside a
    unit. Proved: every ideal run is an error-free run of the implementation with the same visible labels; a
    one-step machine refines it; a machine with a race (a value read between a visible step and the silent
    write after it) does not.
-5. **Differences of A and B.** Done, each by the stronger variant: a lock is acquired only when free (B
+5. **Differences of A and B.** Each by the stronger variant: a lock is acquired only when free (B
    states mutual exclusion); an effect cites only an answer its own context received; erasure covers whole
    cells and counts the creation of a cell as its zeroing in both; only freed memory is reused and a free is
    handed to the reuse in B (quarantined or revoked memory is never reused); a spawned context starts in the
    domain its spawn names in B. Further differences show up as unprovable legs of the machine.
-6. **Nothing reported, the outside free, hardware the only premise.** Done: `Decl` holds every
+6. **Nothing reported, the outside free, hardware the only premise.** `Decl` holds every
    declaration a leg reads; `clause` names only its point and the base evaluates it; memory limits are
    measured from the state; `Faithful` in A and `ReadsFromReal` in B (both guarantees, not shape
    conditions); crash consistency is the declared recovery invariant at any crash; every guarantee is
    stated for exactly the accepted programs; the goal `GabbroGoal` is the one statement over them, with the
    selected rows and fairness as its only premises.
-7. **The language on A and B.** Done: the shared instruction set `Instr`, its meaning in A (`Code`) and in
+7. **The language on A and B.** The shared instruction set `Instr`, its meaning in A (`Code`) and in
    B (`Axiomatic/Thread`, `ExecutionOf` with the runtime axioms), the goal `GabbroGoal` over `CodeModel`,
    and `cstep_faithful`.
-8. **Nothing else changes state.** Done: every other state machine of `core/` is removed, and the
-   package guard refuses a declaration naming a state or a step outside `Core/Trusted` and libAB.
-9. **Devices and the rest of the base.** Done: the libAB catalogue of every device the plans need
+8. **Nothing else changes state.** The package guard refuses a declaration naming a state or a step
+   outside `Core/Trusted` and libAB.
+9. **Devices and the rest of the base.** The libAB catalogue of every device the plans need
    (`LibAB/Devices`, structural profiles proved from the code), labels that follow the data into sends,
    hold-time limits, B's memory limits (`MemoryWithin`, refutable), a crash restarting every context in B,
    and the guard on the shape of a goal theorem.
-10. **B admits every run of A.** Done: `aRunsAreBExecutions` (`Proofs/AB`): every run of A that keeps A's
+10. **B admits every run of A.** `aRunsAreBExecutions` (`Proofs/AB`): every run of A that keeps A's
    guarantees, crashes included, read event by event, is an execution of B of the same code under the same
    hardware choice (well-formed reading, B's runtime with durable reads, every context's thread restarting at
    every crash, spawn before every event, outside parties as B allows).
-11. **The goal without loopholes.** Done: the checker and the elaboration are computed (`accepts : String →
+11. **The goal without loopholes.** The checker and the elaboration are computed (`accepts : String →
    Bool`, and the guard refuses a goal theorem over a model that uses a noncomputable or replaced Core
    definition); noninterference at every observer level over the runs of A and the executions of B
    (`Axiomatic/Secrecy`, refutable and satisfiable); progress on every fair infinite run of A
@@ -149,14 +149,14 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    impossible for a computed checker, since noninterference and progress are undecidable). Limits of the
    statement: noninterference is possibilistic (no probabilities in A and B) and time is the domain's own
    elapsed time, not a global clock.
-12. **No chosen catalogue, typed memory in B, shaped outside writes.** Done: the goal is `GabbroGoal M`
+12. **No chosen catalogue, typed memory in B, shaped outside writes.** The goal is `GabbroGoal M`
    over the one catalogue of the trusted base (`catalogue`: confinement of an outside party, an isolated
    clock, a private timing cell; selected by `declare confined/isolated/partitioned`), so no goal theorem
    chooses its own hardware assumptions; the allocation event of B carries the layout and B checks typed
    memory (`Typed`); a confined outside party writes, in A and in B, only inside a cell it holds and to a
    slot of its layout, so a program may hand writable memory to a confined party, while an unconfined one
    breaks memory safety and needs a row that confines it.
-13. **Plan guarantees, wave 1.** Done: sequential consistency of programs without atomics (B29: every
+13. **Plan guarantees, wave 1.** Sequential consistency of programs without atomics (B29: every
    execution of B is a run of A, context by context, `Axiomatic/Behaviour`); the same behaviour on every
    hardware choice of the same confinement and hash for a program that reads no clock (B28); determinism of a
    program that declares it (B35, over A and B); the program's own domains as observers of noninterference at
@@ -164,14 +164,14 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    depends on addresses and speculative execution (B16, B17), faults and hammering (B32, B44), probabilities
    (B11), waiting bounds with a fair lock (B13), availability (B25), and the guarantees bound to forms (B8 and
    B21 per function, B9, B10, B14, B20, B30, B34, B37, B38, B39, B40).
-14. **Plan guarantees, wave 2.** Done: timing follows addresses (an instruction changes its domain's timing
+14. **Plan guarantees, wave 2.** Timing follows addresses (an instruction changes its domain's timing
    cell by what it is and the address it accesses), and the hardware speculates (`Transient`, step `spec`
    of A: at any point it may run code of a context transiently, from any address, with the context's
    registers and the current memory, changing only the timing cell; a fence stops it). Constant time and
    speculation safety (B16, B17) are thereby part of the timed noninterference leg: a secret that reaches an
    address, even transiently, shows in the time of a later observation unless a fence or a private timing
    cell stops it. `cstep_time_isolated` covers transient execution.
-15. **Plan guarantees, wave 3: faults of the memory.** Done (B32, B44): the hardware may change a word and
+15. **Plan guarantees, wave 3: faults of the memory.** (B32, B44): the hardware may change a word and
    its durable contents by itself (`Hw.faults`; step `fault` of A, event `fault` of B, ordered in program
    order of context `0` like a crash belongs to every context), and only the row for reliable memory
    (`declare reliable`: a named defence such as error correction or refresh against row hammering) excludes
@@ -179,7 +179,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    an input. Every leg therefore holds on hardware with faults or only under the named row; the
    `protected(detect | correct)` forms that tolerate faults come with `M₀`. `aRunsAreBExecutions` carries
    faults.
-16. **Plan guarantees, wave 4: probability.** Done (B11, B40): machine A as a decision process
+16. **Plan guarantees, wave 4: probability.** (B11, B40): machine A as a decision process
    (`Runs/Prob`). An adversary, an arbitrary function of the history, picks every step, so the scheduler and
    every answer of the outside stay adversarial; only the answers to declared random questions
    (`declare random Q W0 W1 …`) are drawn with their weights, independently. Probabilities and expectations
@@ -197,24 +197,24 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    (`Axiomatic/ProbB`): a run of B is a chain of executions, each one event longer; the adversary picks the
    next execution (scheduling, weak reads, answers) and only answers to random questions are drawn; both
    machines share the decision process `Runs/Draws`.
-17. **Plan guarantees, wave 5: protocols.** Done (B34): a channel declares a protocol
+17. **Plan guarantees, wave 5: protocols.** (B34): a channel declares a protocol
    (`declare protocol CH S Q T …`, transitions from state `0` over the question of a message); the
    messages each context sends on the channel walk it, in A over the run and in B in program order
    (`ProtocolsKept`). Messages carry no type beyond their question, so a protocol orders kinds of
    messages, not their contents.
-18. **Plan guarantees, wave 6: fair locks.** Done (B13): a lock is a ticket lock. A context that reaches
+18. **Plan guarantees, wave 6: fair locks.** (B13): a lock is a ticket lock. A context that reaches
    `lock` first draws the lock's next ticket (step `lockWait` of A, event `lockWait` of B); it takes the lock
    only when the lock is free and its ticket is served; a crash voids every ticket. In B the waits for one
    lock are ordered by a hand-over and the runtime axiom `lockFifo` says that no later waiter takes the lock
    first; `aRunsAreBExecutions` proves both for the reading (`Runtime/Tickets`, `Runtime/Fifo`). With the
    progress leg this is starvation freedom: a waiter is overtaken by nobody who came later.
-19. **Plan guarantees, wave 7: availability.** Done (B25): a domain declares a share (`declare share D N`).
+19. **Plan guarantees, wave 7: availability.** (B25): a domain declares a share (`declare share D N`).
    On every infinite run of A on which hardware and host are fair with a bound `K` (a context enabled for
    `K` steps acts within them), a started context of a domain with share `N` that has not ended advances
    within `N·K` steps unless the outside crashes (`SharesKept`); in B every execution in which such a
    context acted extends without a crash by at most `N` events to one in which it acts again
    (`SharesKeptB`).
-20. **Plan guarantees, wave 8: sequential consistency with atomics.** Done (B29): B orders the sequentially
+20. **Plan guarantees, wave 8: sequential consistency with atomics.** (B29): B orders the sequentially
    consistent accesses in one order that extends happens-before, in which a sequentially consistent read
    sees the latest sequentially consistent write of its word that no crash lies after, or a write that does
    not happen before it (runtime axiom `scOrder`, C11 §29.3; the reading satisfies it in the order of its
@@ -222,20 +222,20 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    B as in A in every execution without memory writes of the outside. Relaxed writes of an outside party
    (a device writing by DMA) may be seen in different orders by different contexts on hardware that is not
    multi-copy atomic, so no language can claim sequential consistency for them.
-21. **The outside sends what it likes.** Done: an outside party may send any message to any running context
+21. **The outside sends what it likes.** An outside party may send any message to any running context
    at any time, asked or not (A's outside step `recv` and B's runtime have no condition on questions).
    Answer provenance is the program's duty: an effect cites as its authority only an answer to a question
    the program asked (in A the question is among those asked; in B an ask happens before the answer), and
    every question is asked once. Waiting for the outside covers every question. The outside also shares timing state: it may set
    the state of every timing cell it shares at any time (`Hw.outsideTouches`, step `noise` of A: other
    software on the same core or cache); only the row `partitioned` keeps a domain's cell from it.
-22. **Devices in the trusted base.** Done: the programs of the 24 libAB devices are part of the trusted base
+22. **Devices in the trusted base.** The programs of the 24 libAB devices are part of the trusted base
    (`Trusted/Platform`). A program declares the devices it relies on (`declare device KIND C P …`,
    `declare devicebase B`), and the trusted base places each device program from the device base on, moves
    its jumps, and lets context `C` run it (`withDevices`); the code of the goal is the model's elaboration
    with these devices, so the model cannot change or drop a device. The declaration is the named assumption
    that the real device acts like its program; the properties of every device stay theorems in libAB.
-23. **Two programs together.** Done: two accepted programs run together, each on its own machine A, linked
+23. **Two programs together.** Two accepted programs run together, each on its own machine A, linked
    by wires that carry sends on a channel of one as messages of a question of the other (`Runs/Compose`). A
    wire is authentic: the outside sends no message on a wired question, everything else stays free. Each
    link carries one session that both programs declare (`declare session CH Q SIDE S D Q' T …`), the first
@@ -243,7 +243,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    or has ended) or a program crashes, the messages over every link walk its session; and on fair runs
    without loss or crash the two programs never wait for each other for ever. Waiting on the outside or on
    a partner that waits on the outside stays allowed.
-24. **Reach of components and masked faults.** Done (B42, the machine part of B32): a context may declare
+24. **Reach of components and masked faults.** (B42, the machine part of B32): a context may declare
    its reach (`declare sends C CH …`, `declare asks C Q …`); in A and in B it then sends only on those
    channels, asks only those questions, passes no handle to an outside party and starts only contexts whose
    declared reach lies within its own, so a dependency run in such a context reaches nothing beyond it. A
@@ -251,7 +251,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    fault-free execution in which every context received and sent at least the same, in the same order, up to
    its first mark `P` (the detection; without `P` faults are corrected). The end state of parallel blocks
    (B35) and attestation of the image (B37) need the forms and the image and come with `M₀` and the compiler.
-25. **Timing as real hardware has it.** Done: the duration of an instruction may depend on its address and
+25. **Timing as real hardware has it.** The duration of an instruction may depend on its address and
    the values of its registers, and the timing state on address, branch outcome, memory address and the
    registers before and after (dividers, predictors, store forwarding, value-following prefetch). Rows
    `bounded N` (worst-case duration, needed for budgets and hold limits), `dataindependent` and `compare N`
@@ -260,7 +260,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    is not time-partitioned shows a function of the program's timeline the hardware chooses; noninterference
    over A also compares the shared timing cells as co-resident software probes them, with the outside's
    changes to them as inputs.
-26. **Findings of the review of the goal.** Done: (a) registers and execution units may fail
+26. **Findings for the goal.** (a) registers and execution units may fail
    (`Hw.cpuFaults`, step `glitch` of A changing a number and a handle, a silent rule of B threads, row
    `reliablecompute`); (b) labels, clearances, levels and channels are sets of compartments (`Flows`,
    `joinLabel`), so incomparable parties and distinct endpoints exist; (c) noninterference in probability
@@ -275,7 +275,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    value comes from the outside or is otherwise unknown ahead of time (an answer, a word an outside party
    wrote, a measured duration); the elaboration of `M₀` and the compiler insert no other check, and a
    property the checker cannot decide ahead of time is refused, not checked at run time.
-28. **Devices complete, configured right, DMA for every program.** Done: besides the devices of the plans,
+28. **Devices complete, configured right, DMA for every program.** Besides the devices of the plans,
    the trusted base holds the standard device classes (real-time clock, watchdog, GPIO, I2C, SPI, USB
    xHCI, SATA AHCI, SD/MMC, virtio block and net, CAN, audio, display scan-out, sensors) and architecture
    rows for Arm (SMMUv3, GIC and ITS, generic timer, PSCI, SCMI, RME, MPAM, PMU, debug), RISC-V (IOMMU,
@@ -300,11 +300,11 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    every leg of each program holds whatever its partners do; the system leg adds what needs the partners,
    sessions kept and no cycle of waits. Sequential consistency is claimed without writes of outside parties
    unless the program selects the row for multi-copy-atomic hardware (Arm v8, RISC-V, x86 are), whose axiom
-   in B orders the sequentially consistent accesses and the outside writes in one order (done).
+   in B orders the sequentially consistent accesses and the outside writes in one order.
    A crash restarts every context that had started, an over-approximation of a reboot: every guarantee
    then holds for more runs, not fewer.
 29. **Every leg on A and on B.** The goal states every leg twice, once over A and once over B, so that an
-   error of either machine shows against the other; a leg on one side only is a finding. Done: the safety
+   error of either machine shows against the other; a leg on one side only is a finding. The safety
    legs pair up (memory safety with spatial, temporal, disjoint and typed memory; TOCTOU with `Current`;
    leak freedom with `NoLeak`; confinement with `Confined`, `SharesConfined` and `SpawnsConfined`; no downward
    flow with `StoresWithinLabel`; answer provenance with `AskOnce`; lock discipline with `LockExclusive`;
@@ -316,7 +316,7 @@ axioms, and the guard (layout, standalone imports, pins) is green.
    walks its session, and no group of contexts waiting on each other's programs is stuck), effects from
    their sites (`Sites`: the controls a context comes to in an execution); over A: masked faults;
    `NonVacuous` asks for refused programs against the ideal run and determinism over B too. Each new leg of B
-   is refuted (`LegsRefutableB`). Done too: the timing cells in B (`Axiomatic/Timing`). Every instruction is followed by its
+   is refuted (`LegsRefutableB`). Also: the timing cells in B (`Axiomatic/Timing`). Every instruction is followed by its
    tick, whose duration comes from the state its domain's timing cell has there, and by its touch, which
    changes that state; the outside touches the cells it shares, and a clock shows the wall clock of the ticks
    before it, or in a time-partitioned domain the time of the ticks charged to that domain, in A and in B (`Step.touch`, `Step.spec`, `Step.noise`).
@@ -329,13 +329,13 @@ axioms, and the guard (layout, standalone imports, pins) is green.
 30. **Machine S and the compilation theorem.** S is the part of x86-64 the language compiles to
    (`Platform/S`): threads with the sixteen registers, a byte memory under x86-TSO, the instructions `mov`,
    `add`/`sub`/`and`/`or`/`xor`/`imul`, `div`, `cmp`, `jmp`/`jcc`, the locked `xchg`/`cmpxchg`, `mfence` and
-   `syscall`; no devices (assumed emulated behind system calls). S covers x86-64 only, and that is its whole scope: S serves fuzzing and makes the seed proof (PLAN-SEED) easier; the other targets are reached through their target tables and the image gate (B6/C9), not through an S of their own. S assumes only the hardware and the
+   `syscall`; no devices (assumed emulated behind system calls). S covers x86-64 only, and that is its whole scope: S serves fuzzing and makes the seed proof easier; the other targets are reached through their target tables and the image gate (B6/C9), not through an S of their own. S assumes only the hardware and the
    operating system's contract for system calls (`Os`). S is independent of A and B. It depends only on the
    instruction rules `M₀` defines with its syntax: for every syntax form, a minimal sequence of S
    instructions and the rule under which it runs without a check at run time (only data from outside is
    checked). The theorems of S follow from these rules alone, not from A, B or `GabbroGoal`: every program
    compiles to S and runs there one to one as the language means it, memory-safe, race-free and keeping
-   every invariant, with a satisfiability lemma and a refuting program. Done: S1, the machine. The
+   every invariant, with a satisfiability lemma and a refuting program. S1 is the machine. The
    templates, the rules and the theorems come with `M₀`'s syntax (M₀.1–M₀.3).
 31. **`M₀`.** Open. `M₀` is the one `CodeModel` of `core/`; it is built in five layers, each green before the
    next, and the goal is proved for it as a whole, never for a fragment that is later widened:
@@ -367,16 +367,16 @@ axioms, and the guard (layout, standalone imports, pins) is green.
      non-structural leg one refused program that breaks it, both written in the syntax of M₀.1.
    - *M₀ wholly under the goal.* The goal speaks about the reference steps of the code, so a form that
      hid its effect inside a cell (an arena or a table reusing slots of one cell, a lock or a channel built
-     from plain memory, a scheduler in code) would keep every leg and still betray the programmer: the old
-     slot-reuse use-after-free was exactly this. Two rules close it. (1) Every concept with a lifetime, an
+     from plain memory, a scheduler in code) would keep every leg and still betray the programmer: a
+     slot-reuse use-after-free is exactly this. Two rules close it. (1) Every concept with a lifetime, an
      authority or a synchronisation is an instruction of the trusted base with its own reference step
      (allocation, free, grant, share, lock, send, spawn, clock, crypto, release); M₀ never emulates one in
      plain memory, and every object with its own lifetime (an arena slot, a table entry, a region) is a
      cell of its own with its own generation. (2) The form skeleton of the text becomes trusted: the trusted
      base reads which forms occur and where (as it reads the header), assigns each lifetime, authority and
      synchronisation form its class of reference step, and the goal gains the leg that every execution of
-     such a form emits a step of its class and every step of these classes comes from such a form (done:
-     `Runs/Forms`, `EffectsFaithful`, `CodeModel.siteOf`, and over B `Axiomatic/Sites`, `EffectsFaithfulB`). The
+     such a form emits a step of its class and every step of these classes comes from such a form
+     (`Runs/Forms`, `EffectsFaithful`, `CodeModel.siteOf`, and over B `Axiomatic/Sites`, `EffectsFaithfulB`). The
      elaboration stays the untrusted meaning of every other form; a form that hides an effect then breaks
      a leg instead of the programmer's expectation.
    The order of this work, with the goal's satisfiability (K3) before it and the open rows of the promise after it, is the table of PERFECT-MODEL §8. Work order inside: the core fragment that reaches every step kind first (it is needed for non-degeneracy), then
