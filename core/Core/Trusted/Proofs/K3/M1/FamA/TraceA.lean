@@ -338,17 +338,15 @@ theorem f1_readRun_corr {ψ φ : Msg → Msg} {code : Code} {decl : Decl} {K Ls 
   | nil hp0 =>
     intro σ σ' evs evs' hcorr
     exact hcorr
-  | cons u1 v1 e1 e1' w1 w1' tr1 tr1' hp0 hs _ he _ _ ih =>
+  | cons hp0 hs _ he _ _ ih =>
+    rcases he with rfl
     intro σ σ' evs evs' hcorr
     have hform := (cstep_f1_class hF.cases hF.entry hF.outside hc hp0.1 hs).2.1
     have hallowE := fun r hr => f1_allowed_emit hform r hr
     have hemit := f1_emit_corr_elem (code := code) (φ := φ) hform
-    have hallowE' : ∀ r ∈ CEv.emit e1', F1Allowed decl Ls r := by
+    have hallowE' : ∀ r ∈ CEv.emit _, F1Allowed decl Ls r := by
       intro r hr
-      have hemit' : CEv.emit e1' = (CEv.emit _).map (f1ZeroStep φ) := by
-        rw [he]
-        exact hemit
-      rw [hemit'] at hr
+      rw [hemit] at hr
       simp only [List.mem_map] at hr
       obtain ⟨s, hs1, rfl⟩ := hr
       have hsallow := hallowE s hs1
