@@ -156,7 +156,7 @@ theorem r280_rowsOf {M : CodeModel} (hE : M.elaborate = elaborateText) :
 /-- A hardware choice satisfying the rows of `r280`. -/
 theorem r280_rowsHold {M : CodeModel} (hE : M.elaborate = elaborateText) :
     ∃ h, M.rowsHold r280 h ∧ h.cpuFaults = false := by
-  obtain ⟨h, hplat, hfaults, -, hcpu, -, hblindH, -, -, -, -, -, -, -, -, -, hholds⟩ :=
+  obtain ⟨h, hplat, -, hcpu, -, hblindH, -, -, -, -, -, -, -, -, -, -, hholds⟩ :=
     refHwExists
   refine ⟨h, ⟨?_, hplat, ?_⟩, hcpu⟩
   · intro i hi
@@ -199,7 +199,7 @@ theorem r280_entry_all {M : CodeModel} (hE : M.elaborate = elaborateText) :
 /-- The invariant of the reached states of `r280` after its first step: only context
     `0` has started and not ended, it stands at its `join` with register `0` holding
     `0`, and every other context stands at address `0`. -/
-def Inv280 {M : CodeModel} (h : Hw) (u : CSys) : Prop :=
+def Inv280 (h : Hw) (u : CSys) : Prop :=
   (∀ c, u.ref.started c = true → c = 0) ∧ u.ref.started 0 = true ∧
     u.ref.ended 0 = false ∧ (u.ctl 0).pc = 1 ∧ (u.ctl 0).reg 0 = 0 ∧
     (∀ c, c ≠ 0 → (u.ctl c).pc = 0) ∧ (u.ctl 0).ctl = []
@@ -218,7 +218,7 @@ theorem inv280_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
   cases hstep with
   | act _ _ hstarted _ hinstr hexec =>
     exfalso
-    rename_i c i r l
+    rename_i c
     have hc : c = 0 := hstartedAll c hstarted
     subst hc
     rw [hpc0] at hinstr
@@ -232,7 +232,7 @@ theorem inv280_step {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
           exact hreg0
         rw [hregAJ, hended0] at hend
         cases hend
-  | env _ houtstep =>
+  | env hOR houtstep =>
     rename_i r
     have hrne : r ≠ .crash := fun hh => he.1 (by rw [hh])
     have hctlEq : afterOutside (M.code r280) r s.ctl = s.ctl := by
@@ -279,13 +279,16 @@ theorem inv280_reach {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
       ReachesBy (M.step r280 h) s es u →
       (∀ e ∈ es, e ≠ some (.env .crash) ∧ (∀ l v, e ≠ some (.env (.fault l v))) ∧
         ∀ c pc r v cap, e ≠ some (.glitch c pc r v cap)) → Inv280 h u := by
-  intro s es u hs hr
-  induction hr with
-  | refl s => intro _ _; exact hs
-  | cons e hstep _ ih =>
-    intro hs hexcl
-    exact ih (inv280_step hE hcpu hs (hexcl _ List.mem_cons_self) hstep)
-      (fun e' he' => hexcl e' (List.mem_cons_of_mem _ he'))
+  intro s es u hs hr hexcl
+  induction es generalizing s u with
+  | nil =>
+    cases hr with
+    | refl => exact hs
+  | cons e es ih =>
+    cases hr with
+    | cons e' hstep hr' =>
+      exact ih (inv280_step hE hcpu hs (hexcl e List.mem_cons_self) hstep) hr'
+        (fun e'' he'' => hexcl e'' (List.mem_cons_of_mem _ he''))
 
 /-- No context waits in an `Inv280` state: every waiting clause needs a take, lock,
     load or preempt instruction, except the join clause, which waits on a context
@@ -293,7 +296,7 @@ theorem inv280_reach {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw}
 theorem inv280_notWaiting {M : CodeModel} (hE : M.elaborate = elaborateText)
     {h : Hw} {u : CSys} (hu : Inv280 h u) {c : Ctx} :
     ¬ Waiting (M.code r280) (deviceCtx r280) u c := by
-  obtain ⟨hstartedAll, hstarted0, hended0, hpc0, hreg0, hpcOther⟩ := hu
+  obtain ⟨hstartedAll, hstarted0, hended0, hpc0, hreg0, hpcOther, -⟩ := hu
   have hcode0 : (M.code r280).instr 0 = some (.const 0 0) := by
     rw [r280_code hE]; simp only [↓reduceIte]
   have hcode1 : (M.code r280).instr 1 = some (.join 0) := by
@@ -302,6 +305,7 @@ theorem inv280_notWaiting {M : CodeModel} (hE : M.elaborate = elaborateText)
   intro hw
   induction hw with
   | answer _ hinstr _ _ _ =>
+    rename_i c
     by_cases hc : c = 0
     · subst hc
       rw [hpc0, hcode1] at hinstr
@@ -310,8 +314,9 @@ theorem inv280_notWaiting {M : CodeModel} (hE : M.elaborate = elaborateText)
       cases hinstr
   | lock _ _ _ _ ih => exact ih
   | join _ _ _ _ ih => exact ih
-  | poll _ _ _ _ _ _ _ _ _ _ ih => exact ih
+  | poll _ _ _ _ _ _ _ _ _ _ _ ih => exact ih
   | pollAsked _ hinstr _ _ _ _ _ _ _ _ _ _ _ _ _ =>
+    rename_i c
     by_cases hc : c = 0
     · subst hc
       rw [hpc0, hcode1] at hinstr
