@@ -1,14 +1,9 @@
 module
-
 public import Core.Trusted.Proofs.K3.M1.Big.SegB1
-
 @[expose] public section
-
 namespace Gabbro.Core.Goal.M1
-
 open Gabbro.Core.Ref
 open Gabbro.Core.Goal
-
 /-- Act classification at program counter `8` of `p_big`: the key allocation. -/
 theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
@@ -296,8 +291,6 @@ theorem act_crypto8 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     subst hst
     exact (inv_allocStep hu rfl rfl hsize rfl (Or.inr (Or.inl ⟨rfl, rfl⟩)) (fun _ => rfl) rfl
       hdisj hfreebase hfit hphase).2
-
-
 /-- Act classification at program counter `9` of `p_big`: the nonce allocation. -/
 theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} {u : CSys}
     {c : Ctx} {i : Instr} {r : Option Step} {l : Ctl} {d w : Nat} {rd : Bool}
@@ -312,8 +305,8 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
   rw [pBig_code_eq hM] at hinstr hexec
   rw [hpc] at hinstr
   have hs : pBigS[6]? = some (.alloc (.num 2) (.num 0) 0 2 0 false) := by
-    rw [pBigS_cryptoWrap (show (2 : Nat) < 9 by omega)]
-    simp only [pBigCryptoWrapSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
+    rw [pBigS_branch (show (6 : Nat) < 4 by omega)]
+    simp only [pBigBranchSeg, List.getElem?_cons_succ, List.getElem?_cons_zero]
   have hi : (elaborateText p_big).instr 9 = some (.alloc 2 0 0 2 0 (fun _ => some (0, 1)) false) := by
     have hh := pBig_instr_at hM hs
     simp only [pBig_code_eq hM, elaborateStmt, elaborateOperand] at hh
@@ -482,6 +475,67 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
       (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText
       p_big))).ctlLab).pc = 105) := h
     exact absurd h2 (by omega)
+  · intro h
+    have h2 : (((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun
+      cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab
+      0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc = 18 ∨ 23 ≤ ((((u.ctl 0).atJoin
+      (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1),
+      true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin
+      (elaborateText p_big))).ctlLab).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base,
+      (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl
+      0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ≤ 27 ∨
+      30 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun
+      cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab
+      0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ∧ ((((u.ctl 0).atJoin (elaborateText
+      p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2
+      (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab).pc ≤ 34 ∨ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells
+      base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin
+      (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc = 37 ∨ 40 ≤
+      ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 =>
+      cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0)
+      (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ∧ ((((u.ctl 0).atJoin (elaborateText
+      p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2
+      (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab).pc ≤ 43 ∨ 46 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base,
+      (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl
+      0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ∧
+      ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 =>
+      cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0)
+      (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ≤ 50 ∨ 53 ≤ ((((u.ctl 0).atJoin (elaborateText
+      p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2
+      (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells
+      base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin
+      (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ≤ 57 ∨ 60 ≤
+      ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 =>
+      cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0)
+      (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ∧ ((((u.ctl 0).atJoin (elaborateText
+      p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2
+      (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab).pc ≤ 63 ∨ 66 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base,
+      (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl
+      0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ∧
+      ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 =>
+      cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0)
+      (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ≤ 69 ∨ 72 ≤ ((((u.ctl 0).atJoin (elaborateText
+      p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2
+      (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab).pc ∧ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells
+      base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin
+      (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ≤ 73 ∨ 76 ≤
+      ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 =>
+      cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0)
+      (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ∧ ((((u.ctl 0).atJoin (elaborateText
+      p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2
+      (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText
+      p_big))).ctlLab).pc ≤ 78 ∨ 81 ≤ ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base,
+      (u.ref.cells base).elim 0 (fun cell0 => cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl
+      0).atJoin (elaborateText p_big)).lab 0) (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ∧
+      ((((u.ctl 0).atJoin (elaborateText p_big))).withCap 2 ⟨base, (u.ref.cells base).elim 0 (fun cell0 =>
+      cell0.gen + 1), true⟩).withCapLab 2 (joinLabel (((u.ctl 0).atJoin (elaborateText p_big)).lab 0)
+      (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).pc ≤ 87) := h
+    exact absurd h2 (by omega)
     · intro _
       refine ⟨⟨?_, cellk, ?_, hlivek, hgenk⟩, hwritek, cellk, ?_, hkindk, hpurpk, hsizek⟩
       · show (((u.ctl 0).cap 1)) ∈ _ :: u.ref.held 0
@@ -603,5 +657,4 @@ theorem act_crypto9 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
     subst hst
     exact (inv_allocStep hu rfl rfl hsize rfl (Or.inr (Or.inr ⟨rfl, rfl⟩)) (fun _ => rfl) rfl
       hdisj hfreebase hfit hphase).2
-
 end Gabbro.Core.Goal.M1
