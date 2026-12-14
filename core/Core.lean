@@ -316,6 +316,7 @@ public import Core.Trusted.Proofs.K3.M1.Big.Index2
 public import Core.Trusted.Proofs.K3.M1.Big.Index3
 public import Core.Trusted.Proofs.K3.M1.Big.Inv
 public import Core.Trusted.Proofs.K3.M1.Big.Form
+public import Core.Trusted.Proofs.K3.M1.Big.SegHelp
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
