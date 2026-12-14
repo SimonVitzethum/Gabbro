@@ -236,7 +236,8 @@ theorem f1_mem_idxFrom (c : Ctx) :
               ∃ e, (pre ++ [Ev.crash] ++ l)[i]? = some e ∧ f1CandEv c e = true ∧
                 f1CrashesBefore (pre ++ [Ev.crash] ++ l) i =
                   f1CrashesBefore (pre ++ [Ev.crash]) (bias + 1) + m) :=
-          ih (by simp only [List.length_append, List.length_singleton, ← hbias])
+          ih (seg := m) (bias := bias + 1) (pre := pre ++ [Ev.crash])
+            (by simp only [List.length_append, List.length_singleton, ← hbias])
         rw [List.append_assoc] at hstep
         have hk' : f1CrashesBefore (pre ++ [Ev.crash]) (bias + 1) =
             f1CrashesBefore pre bias + 1 := by
@@ -270,7 +271,8 @@ theorem f1_mem_idxFrom (c : Ctx) :
                 ∃ e, (pre ++ [e] ++ l)[i]? = some e ∧ f1CandEv c e = true ∧
                   f1CrashesBefore (pre ++ [e] ++ l) i =
                     f1CrashesBefore (pre ++ [e]) (bias + 1) + 0) :=
-            ih (by simp only [List.length_append, List.length_singleton, ← hbias])
+            ih (seg := 0) (bias := bias + 1) (pre := pre ++ [e])
+              (by simp only [List.length_append, List.length_singleton, ← hbias])
           rw [List.append_assoc] at hstep
           have hk' : f1CrashesBefore (pre ++ [e]) (bias + 1) =
               f1CrashesBefore pre bias := by
