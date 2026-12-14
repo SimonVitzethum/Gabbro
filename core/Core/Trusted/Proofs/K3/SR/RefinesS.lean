@@ -55,10 +55,15 @@ theorem s_group_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os
         have hout_tail : sNoOutsideS ms :=
           fun e' ws' hm' => hout e' ws' (List.mem_cons_of_mem _ hm')
         have hlenlt : ms.length < N := by
-          have hlen2 := hlen
+          have h3 : ((some (e, S.touchedWords (M0.simage p0) os s e) :
+              Option (labS os hw)) :: ms).length = ms.length + 1 :=
+            List.length_cons
           omega
         have hlen1 : ([some (e, S.touchedWords (M0.simage p0) os s e)] :
             List (Option (labS os hw))).length + ms.length = N := by
+          have h3 : ((some (e, S.touchedWords (M0.simage p0) os s e) :
+              Option (labS os hw)) :: ms).length = ms.length + 1 :=
+            List.length_cons
           omega
         rcases hform with ⟨d, imm, r, rfl, hcode⟩ | ⟨rfl, hcode⟩ |
           ⟨ncall, args, rr, ps, rfl, hn1, hps, ha0, ha1, ha2, ha4⟩ |
