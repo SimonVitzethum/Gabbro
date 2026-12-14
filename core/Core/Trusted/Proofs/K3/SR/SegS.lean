@@ -24,7 +24,8 @@ open Gabbro.Core.IdealRun
 
 /-- Appending a step that does not count to a unit path on S. -/
 theorem unitPath_append_ncS {os : S.Os} {hw : S.SHw} {s0 s u : S.SState}
-    {acc : List (Option (labS os hw))} {n : Nat} {l : Option (labS os hw)}
+    {acc : List (Option ((implS (M0.simage p0) os hw).Label))} {n : Nat}
+    {l : Option ((implS (M0.simage p0) os hw).Label)}
     (hup : IdealRun.UnitPath (implS (M0.simage p0) os hw) 0
       (unitPredS (M0.simage p0) os hw 0) s0 acc s n)
     (hstep : (implS (M0.simage p0) os hw).step s l u)
@@ -119,7 +120,7 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           obtain ⟨t', ht', hripsucc⟩ := mov_succ_ripS hS hcode
           have hv : (implS (M0.simage p0) os hw).visible
               ((some (SEv.exec 0 r, S.touchedWords (M0.simage p0) os s (SEv.exec 0 r)) :
-                Option (labS os hw))) = false :=
+                Option ((implS (M0.simage p0) os hw).Label))) = false :=
             visibleB_exec_movS (k := 0) hcode
           have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (by simp only [hv, Bool.false_and, ↓reduceIte])
           by_cases hr5 : r = 5
@@ -166,7 +167,7 @@ theorem s_seg_auxS {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M0.scontract p0) os)
           obtain ⟨t', ht', hripsucc⟩ := jmp_succ_ripS hS hcode
           have hv : (implS (M0.simage p0) os hw).visible
               ((some (SEv.exec 0 7, S.touchedWords (M0.simage p0) os s (SEv.exec 0 7)) :
-                Option (labS os hw))) = false :=
+                Option ((implS (M0.simage p0) os hw).Label))) = false :=
             visibleB_exec_jmpS (k := 0) hcode
           have hup1 := unitPath_append_ncS hup ⟨_, rfl, hS⟩ (Or.inl ⟨rfl, rfl⟩) (by simp only [hv, Bool.false_and, ↓reduceIte])
           obtain ⟨obs', hrun', hobs', hinv'⟩ := ih hup1 hn
