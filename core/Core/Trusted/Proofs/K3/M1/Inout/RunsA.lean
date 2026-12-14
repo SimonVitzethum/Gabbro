@@ -324,6 +324,12 @@ theorem newestReceived_some_mem {s : State} {c : Ctx} {q : Nat} {m : Msg}
   simp only [decide_eq_true_eq] at hdec
   refine ⟨?_, ?_⟩
   · rw [← hpm]
+    have hpEq : p = (c, p.2) := by
+      cases p with
+      | mk a b =>
+        simp only [Prod.mk.injEq]
+        exact ⟨hdec.1, rfl⟩
+    rw [← hpEq]
     exact hrec
   · rw [← hpm]
     exact hdec.2
