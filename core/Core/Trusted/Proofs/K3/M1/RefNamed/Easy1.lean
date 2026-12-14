@@ -93,7 +93,12 @@ theorem r265_decls : DeclsWellFormed r265 := by
   refine declsWellFormed_printTextOf r265_declPrintable r265_textOk r265_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r265_h54 <;>
-    (repeat intro <;> simp_all [r265D, r265S] <;> omega) <;>
+    ((repeat intro) <;> simp_all only [r265D, r265S, List.mem_cons, List.not_mem_nil, or_false,
+      false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
+      DeclLine.entry.injEq, DeclLine.share.injEq, List.length_cons, List.length_nil, exists_false, false_and,
+      and_false, not_false_eq_true, List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
+      List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
+      (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (simp only [r265D, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
       Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil,
       List.not_mem_nil, not_false_eq_true, and_true])
@@ -167,7 +172,12 @@ theorem r344_decls : DeclsWellFormed r344 := by
   refine declsWellFormed_printTextOf r344_declPrintable r344_textOk r344_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r344_h54 <;>
-    (repeat intro <;> simp_all [r344D, r344S] <;> omega) <;>
+    ((repeat intro) <;> simp_all only [r344D, r344S, List.mem_cons, List.not_mem_nil, or_false,
+      false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
+      DeclLine.entry.injEq, DeclLine.share.injEq, List.length_cons, List.length_nil, exists_false, false_and,
+      and_false, not_false_eq_true, List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
+      List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
+      (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (simp only [r344D, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
       Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil,
       List.not_mem_nil, not_false_eq_true, and_true])

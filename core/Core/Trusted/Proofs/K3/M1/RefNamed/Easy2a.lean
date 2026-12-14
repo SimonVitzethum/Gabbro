@@ -53,7 +53,12 @@ theorem r334_decls : DeclsWellFormed r334 := by
   refine declsWellFormed_printTextOf r334_declPrintable r334_textOk r334_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r334_h54 <;>
-    (repeat intro <;> simp_all [r334D, r334S] <;> omega) <;>
+    ((repeat intro) <;> simp_all only [r334D, r334S, List.mem_cons, List.not_mem_nil, or_false,
+      false_or, reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq,
+      DeclLine.entry.injEq, DeclLine.share.injEq, List.length_cons, List.length_nil, exists_false, false_and,
+      and_false, not_false_eq_true, List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,
+      List.append_nil, List.nodup_cons, List.nodup_nil, and_true] <;>
+      (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (simp only [r334D, List.filterMap_cons, List.filterMap_nil, DeclLine.key,
       Option.toList_some, List.append_nil, List.nodup_cons, List.nodup_nil,
       List.mem_singleton, Option.some.injEq, Prod.mk.injEq,
@@ -139,7 +144,12 @@ theorem r335_decls : DeclsWellFormed r335 := by
     (fun d hd => by cases hd) r335_textOk r335_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r335_h54 <;>
-    (repeat intro <;> simp_all [r335S] <;> omega) <;>
+    ((repeat intro) <;> simp_all only [r335S, List.mem_cons, List.not_mem_nil, or_false, false_or,
+      reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq, DeclLine.entry.injEq,
+      DeclLine.share.injEq, List.length_cons, List.length_nil, exists_false, false_and, and_false, not_false_eq_true,
+      List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some, List.append_nil, List.nodup_cons,
+      List.nodup_nil, and_true] <;>
+      (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (simp only [List.filterMap_nil, List.nodup_nil])
 
 /-- `r335` is a well-formed text. -/
@@ -210,7 +220,12 @@ theorem r336_decls : DeclsWellFormed r336 := by
     (fun d hd => by cases hd) r336_textOk r336_ne
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
     ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ r336_h54 <;>
-    (repeat intro <;> simp_all [r336S] <;> omega) <;>
+    ((repeat intro) <;> simp_all only [r336S, List.mem_cons, List.not_mem_nil, or_false, false_or,
+      reduceCtorEq, DeclLine.os.injEq, DeclLine.durable.injEq, DeclLine.deviceBase.injEq, DeclLine.entry.injEq,
+      DeclLine.share.injEq, List.length_cons, List.length_nil, exists_false, false_and, and_false, not_false_eq_true,
+      List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some, List.append_nil, List.nodup_cons,
+      List.nodup_nil, and_true] <;>
+      (try simp only [Domain, Ctx, Lock]) <;> try omega) <;>
     (simp only [List.filterMap_nil, List.nodup_nil])
 
 /-- `r336` is a well-formed text. -/
