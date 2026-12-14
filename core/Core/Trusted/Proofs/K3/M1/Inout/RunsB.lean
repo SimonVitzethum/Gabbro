@@ -301,7 +301,7 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
               exact hmsg r' hr'
             · intro j' m' hm'
               exact hmsg1 j' m' hm'
-            · refine Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, ?_⟩)))
+            · refine Or.inr (Or.inr (Or.inl ⟨rfl, ?_⟩))
               show t.pc + 1 = base + 3
               rw [hpc]
             · intro hbad
@@ -329,9 +329,13 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
                   t.touchOf ({ (t.atJoin (M.code txt).joinAt) with pc := base + 1 }) (.jump (base + 1)), hw.timingCell dm, w, false⟩ } := by
             refine ⟨⟨hreg, hreg2, hlab, hrel, hcap, hcapLab, hmsgLab, hctlA,
               hmsg, hmsg1⟩, Or.inr ⟨_, rfl, ?_⟩, ?_⟩
-            · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
+            · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩)))
             · intro hbad
-              rcases hbad with hbad | hbad <;> omega
+              rcases hbad with hbad | hbad
+              · change base + 1 = base + 3 at hbad
+                omega
+              · change base + 1 = base + 4 at hbad
+                omega
           exact ih hsucc q hq
     · rw [h0] at hown
       cases hown
@@ -371,7 +375,7 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
           simp only [List.mem_cons] at hq
           rcases hq with rfl | hq
           · refine Or.inl ?_
-            show (.ask c ((t.atJoin (M.code txt).joinAt).reg 0)) = .ask c 0
+            show Ev.ask c ((t.atJoin (M.code txt).joinAt).reg 0) = Ev.ask c 0
             rw [hregA0]
           · exact ih hsucc q hq
       · cases hem
@@ -436,8 +440,8 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
         · exact Or.inr (Or.inl hpc)
       simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
-      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨p.cell,
-          hw.touch (x.uarchAt i p.cell) p.ins p.touch, rfl⟩)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨p0.cell,
+          hw.touch (x.uarchAt i p0.cell) p0.ins p0.touch, rfl⟩)))
       · exact ih hsucc q hq
   | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr _ ih =>
     intro ht q hq
@@ -445,8 +449,8 @@ theorem thread_inout_class {M : CodeModel} {txt : String} {base : Nat}
     rcases howed with ⟨-, hpc⟩ | ⟨p0, h0, hcorr⟩
     · simp only [List.mem_cons] at hq
       rcases hq with rfl | hq
-      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n, hw.timingCell dm,
-          w, sc, ds, rfl, ?_⟩))))))
+      · refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨pc, n,
+          hw.timingCell dm, w, sc, ds, rfl, ?_⟩)))))))
         rw [hpcEq]
         exact hpc
       · exact ih ht q hq
