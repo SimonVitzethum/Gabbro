@@ -90,7 +90,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
     refine ⟨[], tu, t, Thread.done tu, fun e he => absurd he List.not_mem_nil, hu, ht, hpc, ?_⟩
     rw [List.append_nil]
     exact hpend
-  | @silent t t' ins evs dm w hown hins hs hdm _ ih =>
+  | @silent t t' ins evs dm w hown hins hs hdm hsub ih =>
     intro ht hev tu lst hu hpc hlst hpend
     have hat := bInv_atJoin ht (M0.code p0).joinAt
     obtain ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA, -⟩ := hat
@@ -103,7 +103,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       · subst rins
         have hctl' : (t.atJoin (M0.code p0).joinAt).ctl = [] := hctlA
         have hownTu : tu.owed = none := by
-          rcases hpend with ⟨-, h2⟩ | ⟨-, p', h1, -, -, -, -, -⟩
+          rcases hpend with ⟨-, h2⟩ | ⟨px, p', h1, -, -, -, -, -⟩
           · exact h2
           · rw [hown] at h1
             cases h1
@@ -153,7 +153,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       cases hown
     · rw [h0] at hown
       cases hown
-  | @emit t t' ins i e evs dm w hown hins hem hdm _ ih =>
+  | @emit t t' ins i e evs dm w hown hins hem hdm hsub ih =>
     intro ht hev tu lst hu hpc hlst hpend
     have hat := bInv_atJoin ht (M0.code p0).joinAt
     obtain ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA, -⟩ := hat
@@ -163,7 +163,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
     · obtain (⟨hpcx, rins⟩ | ⟨hpcx, rins⟩) := p0_code_instr_cases t.pc ins hins
       · subst rins
         have hownTu : tu.owed = none := by
-          rcases hpend with ⟨-, h2⟩ | ⟨-, p', h1, -, -, -, -, -⟩
+          rcases hpend with ⟨-, h2⟩ | ⟨px, p', h1, -, -, -, -, -⟩
           · exact h2
           · rw [hown] at h1
             cases h1
@@ -173,6 +173,33 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           simp only [↓reduceIte]
         have hatu := bInv_atJoin hu (M0.code p0).joinAt
         obtain ⟨hregTu, hlabTu, hrelTu, hcapTu, hcapLabTu, hmsgTu, hmsgLabTu, hctlTu, -⟩ := hatu
+        have hsuccInvX : BInv
+            { t' with owed := some ⟨.send 0 0 0 0 false none,
+              t.view (.send 0 0 0 0 false none),
+              t.touchOf t' (.send 0 0 0 0 false none), h.timingCell dm, w, false⟩ } := by
+          cases hem with
+          | send q0 p0 lb ch rel auth ai hA =>
+            exact ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA,
+              Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 1; rw [hpcx]⟩)⟩
+        have hsuccInv : BInv
+            { (tu.atJoin (M0.code p0).joinAt).next with
+              owed := some ⟨.send 0 0 0 0 false none, tu.view (.send 0 0 0 0 false none),
+                tu.touchOf (tu.atJoin (M0.code p0).joinAt).next (.send 0 0 0 0 false none),
+                h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ } :=
+          ⟨hregTu, hlabTu, hrelTu, hcapTu, hcapLabTu, hmsgTu, hmsgLabTu, hctlTu,
+            Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show tu.pc + 1 = 1; rw [hpc, hpcx]⟩)⟩
+        have hpend' : PendCorr (h'.timingCell 0)
+            { t' with owed := some ⟨.send 0 0 0 0 false none,
+                t.view (.send 0 0 0 0 false none),
+                t.touchOf t' (.send 0 0 0 0 false none), h.timingCell dm, w, false⟩ }
+            { (tu.atJoin (M0.code p0).joinAt).next with
+              owed := some ⟨.send 0 0 0 0 false none, tu.view (.send 0 0 0 0 false none),
+                tu.touchOf (tu.atJoin (M0.code p0).joinAt).next (.send 0 0 0 0 false none),
+                h'.timingCell 0, cellFold (h'.timingCell 0) lst, false⟩ }
+            (lst ++ [sendEvN]) :=
+          Or.inr ⟨_, _, rfl, rfl, rfl, rfl,
+            (cellFold_append_single_none (cell := h'.timingCell 0) (l := lst) (e := sendEvN)
+              rfl).symm, rfl⟩
         have hlst' : ∀ e ∈ lst ++ [sendEvN], YEvForm e := by
           intro e he
           rcases List.mem_append.mp he with he | he
@@ -181,23 +208,12 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
             subst he
             exact Or.inl rfl
         obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd⟩ :=
-          ih (by
-              cases hem with
-              | send q0 p0 lb ch rel auth ai hA =>
-                exact ⟨hregA, hlabA, hrelA, hcapA, hcapLabA, hmsgA, hmsgLabA, hctlA,
-                  Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show t.pc + 1 = 1; rw [hpcx]⟩)⟩)
-            (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [sendEvN])
-            ⟨hregTu, hlabTu, hrelTu, hcapTu, hcapLabTu, hmsgTu, hmsgLabTu, hctlTu,
-              Or.inr (Or.inl ⟨_, rfl, rfl, rfl, by show tu.pc + 1 = 1; rw [hpc, hpcx]⟩)⟩
-            (by
+          ih hsuccInvX (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [sendEvN])
+            hsuccInv (by
               cases hem with
               | send q0 p0 lb ch rel auth ai hA =>
                 show tu.pc + 1 = t.pc + 1
-                rw [hpc])
-            hlst'
-            (Or.inr ⟨_, _, rfl, rfl, rfl, rfl,
-              (cellFold_append_single_none (cell := h'.timingCell 0) (l := lst) (e := sendEvN)
-                rfl).symm, rfl⟩)
+                rw [hpc]) hlst' hpend'
         have heq : (lst ++ [sendEvN]) ++ tail' = lst ++ sendEvN :: tail' :=
           List.append_assoc lst [sendEvN] tail'
         rw [heq, List.length_append, List.length_singleton] at hth'
@@ -246,7 +262,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         rcases hpend with ⟨h1, -⟩ | ⟨px, p', hox, hou, hie, hte, hwe, hce⟩
         · rw [h1] at hown
           cases hown
-        · have hpx : px = p0 := Option.some.inj (h0.symm.trans hox)
+        · have hpx : px = p0 := Option.some.inj (hox.symm.trans h0)
           subst hpx
           exact ⟨p', hou, hie, hte, hwe, hce⟩
       set tickEv : Ev := .tick 0 (h'.dur p'.ins p'.w p'.view) with htickEvDef
@@ -256,7 +272,8 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
       have hsuccInv : BInv { tu with owed := some { p' with ticked := true } } :=
         ⟨huTu.1, huTu.2.1, huTu.2.2.1, huTu.2.2.2.1, huTu.2.2.2.2.1, huTu.2.2.2.2.2.1,
           huTu.2.2.2.2.2.2.1, huTu.2.2.2.2.2.2.2.1,
-          Or.inr (Or.inl ⟨_, rfl, by rw [← hinsEq]; exact hins, rfl, by rw [hpc, hpcx]⟩)⟩
+          Or.inr (Or.inr (Or.inl ⟨_, rfl, by rw [← hinsEq]; exact hins, rfl,
+            by rw [hpc, hpcx]⟩))⟩
       have hpend' : PendCorr (h'.timingCell 0) { t with owed := some { p0 with ticked := true } }
           { tu with owed := some { p' with ticked := true } } (lst ++ [tickEv]) :=
         Or.inr ⟨_, _, rfl, rfl, hinsEq, rfl,
@@ -271,7 +288,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
       obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd⟩ :=
         ih hsuccInvX (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [tickEv])
-          hsuccInv rfl hlst' hpend'
+          hsuccInv hpc hlst' hpend'
       have heq : (lst ++ [tickEv]) ++ tail' = lst ++ tickEv :: tail' :=
         List.append_assoc lst [tickEv] tail'
       rw [heq, List.length_append, List.length_singleton] at hth'
@@ -311,7 +328,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         rcases hpend with ⟨h1, -⟩ | ⟨px, p', hox, hou, hie, hte, hwe, hce⟩
         · rw [h1] at hown
           cases hown
-        · have hpx : px = p0 := Option.some.inj (h0.symm.trans hox)
+        · have hpx : px = p0 := Option.some.inj (hox.symm.trans h0)
           subst hpx
           exact ⟨p', hou, hie, hte, hwe, hce⟩
       set tickEv : Ev := .tick 0 (h'.dur p'.ins p'.w p'.view) with htickEvDef
@@ -337,7 +354,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           exact Or.inr (Or.inl ⟨h'.dur p'.ins p'.w p'.view, rfl⟩)
       obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd⟩ :=
         ih hsuccInvX (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [tickEv])
-          hsuccInv rfl hlst' hpend'
+          hsuccInv hpc hlst' hpend'
       have heq : (lst ++ [tickEv]) ++ tail' = lst ++ tickEv :: tail' :=
         List.append_assoc lst [tickEv] tail'
       rw [heq, List.length_append, List.length_singleton] at hth'
@@ -388,7 +405,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         rcases hpend with ⟨h1, -⟩ | ⟨px, p', hox, hou, hie, hte, hwe, hce⟩
         · rw [h1] at hown
           cases hown
-        · have hpx : px = p0 := Option.some.inj (h0.symm.trans hox)
+        · have hpx : px = p0 := Option.some.inj (hox.symm.trans h0)
           subst hpx
           exact ⟨p', hou, hie, hte, hwe, hce⟩
       set touchEv : Ev := .touch 0 (h'.timingCell 0)
@@ -413,7 +430,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
             h'.touch (cellFold (h'.timingCell 0) lst) p'.ins p'.touch, rfl⟩))
       obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd⟩ :=
         ih hsuccInvX (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [touchEv])
-          hsuccInv rfl hlst' hpend'
+          hsuccInv hpc hlst' hpend'
       have heq : (lst ++ [touchEv]) ++ tail' = lst ++ touchEv :: tail' :=
         List.append_assoc lst [touchEv] tail'
       rw [heq, List.length_append, List.length_singleton] at hth'
@@ -457,7 +474,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         rcases hpend with ⟨h1, -⟩ | ⟨px, p', hox, hou, hie, hte, hwe, hce⟩
         · rw [h1] at hown
           cases hown
-        · have hpx : px = p0 := Option.some.inj (h0.symm.trans hox)
+        · have hpx : px = p0 := Option.some.inj (hox.symm.trans h0)
           subst hpx
           exact ⟨p', hou, hie, hte, hwe, hce⟩
       set touchEv : Ev := .touch 0 (h'.timingCell 0)
@@ -482,7 +499,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
             h'.touch (cellFold (h'.timingCell 0) lst) p'.ins p'.touch, rfl⟩))
       obtain ⟨tail', tu'', tEnd, hth', hforms', hu'', htEnd, hpcEnd, hpendEnd⟩ :=
         ih hsuccInvX (fun p hp => hev p (List.mem_cons_of_mem _ hp)) _ (lst ++ [touchEv])
-          hsuccInv rfl hlst' hpend'
+          hsuccInv hpc hlst' hpend'
       have heq : (lst ++ [touchEv]) ++ tail' = lst ++ touchEv :: tail' :=
         List.append_assoc lst [touchEv] tail'
       rw [heq, List.length_append, List.length_singleton] at hth'
@@ -514,7 +531,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           refine Or.inr (Or.inr (Or.inl ⟨h'.timingCell 0,
             h'.touch (cellFold (h'.timingCell 0) lst) p'.ins p'.touch, rfl⟩))
         | tail _ he => exact hforms' e he
-  | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr ih =>
+  | @spec t i pc n w ds sc evs dm hown hdom hpcEq hn htr hsub ih =>
     intro ht hev tu lst hu hpc hlst hpend
     exact ih ht hev tu lst hu hpc hlst hpend
   | @stop t i evs dm hown hins hdom htail =>
