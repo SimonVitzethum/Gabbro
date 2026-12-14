@@ -321,6 +321,7 @@ public import Core.Trusted.Proofs.K3.M1.Inout.RunsB
 public import Core.Trusted.Proofs.K3.M1.Inout.RunsBClass
 public import Core.Trusted.Proofs.K3.M1.Inout.AskOnceB
 public import Core.Trusted.Proofs.K3.M1.Inout.GuaranteesB
+public import Core.Trusted.Proofs.K3.M1.Inout.SecureProbB
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
