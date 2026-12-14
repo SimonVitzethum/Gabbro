@@ -30,8 +30,6 @@ theorem term_act_msgPayload {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
   have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
-    have hc0 := started_eq_zero_core hcore hstarted
-    subst hc0
         rcases hphase with ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, h6⟩ |
       ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, h6⟩ |
       ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, h6⟩ |
@@ -137,8 +135,6 @@ theorem term_act_branch9 {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
   have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
-    have hc0 := started_eq_zero_core hcore hstarted
-    subst hc0
         rcases hphase with ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, h6⟩ |
       ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, h6⟩ |
       ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, h6⟩ |
@@ -229,8 +225,6 @@ theorem term_act_add {hw : Hw} {u v : CSys} {r : Option Step} {vv : Bool}
   have hpcA : ((u.ctl 0).atJoin (elaborateText p_term)).pc = (u.ctl 0).pc := rfl
   cases hs with
   | act hfin hout hstarted hended hinstr hexec =>
-    have hc0 := started_eq_zero_core hcore hstarted
-    subst hc0
         rcases hphase with ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, h6⟩ |
       ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, h6⟩ |
       ⟨hpc, hreg2, hmsg, hend, h3, h4, h5, h6⟩ |
