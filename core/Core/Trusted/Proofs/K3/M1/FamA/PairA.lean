@@ -403,11 +403,11 @@ theorem f1_step_transform {code : Code} {decl : Decl} {K Ls : Nat} {ψ φ : Msg 
   | noise hfin htouches =>
     rename_i cellS wS
     have hinvW : F1Inv decl K _ :=
-      (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.noise hfin htouches)).1
-    refine ⟨some (.noise cellS wS), ⟨v.ref, v.ctl, upd v.uarch cellS wS, v.timeline⟩, CStep.noise (f1_not_codeFinal hF.outside hvInv) htouches, ?_, rfl⟩
+      (cstep_f1_class hF.cases hF.entry hF.outside hc huInv (CStep.noise (w := wS) hfin htouches)).1
+    refine ⟨some (.noise cellS wS), ⟨v.ref, v.ctl, upd v.uarch cellS wS, v.timeline⟩, CStep.noise (w := wS) (f1_not_codeFinal hF.outside hvInv) htouches, ?_, rfl⟩
     refine ⟨hinvW, ?_, hpCtl, ?_, hpTimeline, hpState⟩
     · exact (cstep_f1_class hF.cases hF.entry hF.outside hc hvInv
-        (CStep.noise (f1_not_codeFinal hF.outside hvInv) htouches)).1
+        (CStep.noise (w := wS) (f1_not_codeFinal hF.outside hvInv) htouches)).1
     · rw [hpUarch]
   | glitch hfin hcpu hout' hstarted hended =>
     rw [hc] at hcpu
