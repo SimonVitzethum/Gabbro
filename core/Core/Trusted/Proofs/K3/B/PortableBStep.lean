@@ -249,7 +249,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
               threadSurvEvs lst 0 ++ [sendEvN] := by
             rw [threadSurvEvs_append, hsingle]
           rw [hsurv', happend, List.filterMap_cons, hevEq]
-          simp only [Option.toList_some, List.append_assoc]
+          simp only [Option.toList_some, List.append_assoc, List.cons_append]
         have hcrashCorr : ∀ e' ∈ sendEvN :: tail', e' = .crash →
             ∃ p ∈ (i, e) :: evs, p.2 = .crash := by
           intro e' he hcrash
@@ -352,7 +352,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true,
             ite_false, Bool.true_eq_false, and_true, true_and]
         rw [hsurv', happend, List.filterMap_cons, hhead]
-        simp only [Option.toList_some, List.append_assoc]
+        simp only [Option.toList_some, List.append_assoc, List.cons_append]
       have hcrashCorr : ∀ e ∈ tickEv :: tail', e = .crash → ∃ p ∈ (i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs, p.2 = .crash := by
         intro e he hcrash
         cases he with
@@ -445,7 +445,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
           simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true,
             ite_false, Bool.true_eq_false, and_true, true_and]
         rw [hsurv', happend, List.filterMap_cons, hhead]
-        simp only [Option.toList_some, List.append_assoc]
+        simp only [Option.toList_some, List.append_assoc, List.cons_append]
       have hcrashCorr : ∀ e ∈ tickEv :: tail', e = .crash → ∃ p ∈ (i, .tick 0 (h.dur pp.ins pp.w pp.view)) :: evs, p.2 = .crash := by
         intro e he hcrash
         cases he with
@@ -771,7 +771,7 @@ theorem simThread {x : Execution} {h h' : Hw} (hc : h.cpuFaults = false)
         simp only [threadSurvEv, Ev.ctx, Ev.ofHw, Ev.timing, Ev.untimed, ↓reduceIte, ite_true,
           ite_false, Bool.true_eq_false, and_true, true_and]
       rw [hsurv', happend, List.filterMap_cons, hhead]
-      simp only [Option.toList_some, List.append_assoc]
+      simp only [Option.toList_some, List.append_assoc, List.cons_append]
     have hcrashCorr : ∀ e ∈ .recv 0 m :: tail', e = .crash →
         ∃ p ∈ (i, .recv 0 m) :: evs, p.2 = .crash := by
       intro e he hcrash
