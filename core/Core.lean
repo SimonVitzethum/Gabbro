@@ -329,6 +329,8 @@ public import Core.Trusted.Proofs.K3.B.NoiseB
 public import Core.Trusted.Proofs.K3.B.RunsB
 public import Core.Trusted.Proofs.K3.B.GuaranteesB
 public import Core.Trusted.Proofs.K3.B.BridgeB
+public import Core.Trusted.Proofs.K3.B.SecureB
+public import Core.Trusted.Proofs.K3.B.ProbB
 public import Core.Trusted.Proofs.K3.A.StepsA
 public import Core.Trusted.Proofs.K3.A.ProgressA
 public import Core.Trusted.Proofs.K3.A.EffectsA
