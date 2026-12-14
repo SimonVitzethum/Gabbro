@@ -270,20 +270,13 @@ theorem foldl_openInstr_true : ∀ (l : List Ev), (∀ e ∈ l, e ≠ .crash) �
     have hl : ∀ e' ∈ l, e' ≠ .crash :=
       fun e' hm => hcrash e' (List.mem_cons_of_mem e hm)
     simp only [List.foldl_cons]
-    have hstep : (match e with
-        | .touch .. => true
-        | .tick c' _ _ => if c' == 0 && !((fun _ => false) 0) then true else true
-        | .crash => false
-        | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => true
-        | _ => if e.ctx == 0 && !e.ofEnv (fun _ => false) then true else true) = true := by
-      by_cases heq : e = .crash
-      · exact absurd heq he
-      · cases e <;> first
-          | exact absurd rfl heq
-          | rfl
-          | (split <;> first | rfl | contradiction | (split <;> rfl))
-    rw [hstep]
-    exact ih hl
+    convert ih hl using 2
+    by_cases heq : e = .crash
+    · exact absurd heq he
+    · cases e <;> first
+        | exact absurd rfl heq
+        | rfl
+        | (split <;> first | rfl | contradiction | (split <;> rfl))
 
 /-- Appending a list continues the `openInstr` fold from the open state of the prefix. -/
 theorem openInstr_append (outside : Ctx → Bool) (c : Ctx) (s t : List Ev) :
@@ -294,7 +287,8 @@ theorem openInstr_append (outside : Ctx → Bool) (c : Ctx) (s t : List Ev) :
         | .crash => false
         | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => st
         | _ => if e.ctx == c && !e.ofEnv outside then true else st) (openInstr outside s c) := by
-  simp only [openInstr, List.foldl_append]
+  unfold openInstr
+  rw [List.foldl_append]
 
 /-- A list with a crash-free tail after a send of context `0` keeps the instruction open: the
     fold stands at `true` from the send on. -/
@@ -303,14 +297,6 @@ theorem openInstr_append_send {s0 rest : List Ev}
     openInstr (fun _ => false) (s0 ++ [Ev.send 0 ⟨0, 0, 0⟩ 0 false none] ++ rest) 0 = true := by
   rw [← List.append_assoc, openInstr_append, openInstr_append]
   simp only [List.foldl_cons, List.foldl_nil]
-  have hsend : (fun st e => match e with
-      | .touch .. => st
-      | .tick c' _ _ => if c' == 0 && !((fun _ => false) 0) then true else st
-      | .crash => false
-      | .recv .. | .spec .. | .glitch .. | .fault .. | .noise .. | .writeBack .. => st
-      | _ => if e.ctx == 0 && !e.ofEnv (fun _ => false) then true else st)
-      (openInstr (fun _ => false) s0 0) (Ev.send 0 ⟨0, 0, 0⟩ 0 false none) = true := rfl
-  rw [hsend]
   exact foldl_openInstr_true rest hcrash
 
 end Gabbro.Core.Goal
