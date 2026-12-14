@@ -59,7 +59,11 @@ theorem act_crypto7 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw} 
         then 1 else 0) else 0
       exact dom_convert hu.dom (by omega) (by omega)
     · intro h
-      exact absurd h (by omega)
+      have h2 : ((((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
+          p_big))).ctlLab).next.pc ≤ 7 ∨ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin
+          (elaborateText p_big))).ctlLab).next.pc = 20 ∨ ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512
+          (((u.ctl 0).atJoin (elaborateText p_big))).ctlLab).next.pc = 21)) := h
+      exact absurd h2 (by omega)
     · intro h
       show ((((u.ctl 0).atJoin (elaborateText p_big))).set 0 512 (((u.ctl 0).atJoin (elaborateText
         p_big))).ctlLab).next.reg 0 = 512
