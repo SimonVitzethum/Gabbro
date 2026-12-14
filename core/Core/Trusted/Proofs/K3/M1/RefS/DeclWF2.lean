@@ -35,15 +35,13 @@ theorem declsWF_constTime : DeclsWellFormed (rText [.constTime 1]) := by
       | (intro a h; cases hmem h; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega⟩)
       | (intro a b h; cases hmem h; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
-          exact ⟨by omega, fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
-            exact ⟨by omega, by omega, by omega⟩⟩)
+          exact ⟨by omega, fun t ht => by simp only [List.mem_singleton] at ht; subst ht; exact ⟨pow64_pair.1, pow64_pair.1, pow64_pair.2⟩⟩)
       | (intro a b h; cases hmem h; have h65 := pow64_pair.2;
           exact ⟨by omega, fun o ho => by cases ho⟩)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
           rw [DeclLine.recover.injEq] at hd <;> subst hd <;>
           exact ⟨0, 1, (mem_declsOf_rText hprint).mpr List.mem_cons_self, by omega,
-            fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
-              exact ⟨by omega, by omega⟩⟩)
+            fun t ht => by simp only [List.mem_singleton] at ht; subst ht; exact ⟨by omega, by omega⟩⟩)
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
           rw [DeclLine.durable.injEq] at hd <;> obtain ⟨rfl, rfl⟩ := hd <;>
           have h64 := pow64_pair.1 <;> have h65 := pow64_pair.2 <;>
@@ -82,19 +80,19 @@ theorem declsWF_constTime : DeclsWellFormed (rText [.constTime 1]) := by
       | (intro a b c d h; cases hmem h; omega)
       | (intro a b c d e h; cases hmem h; omega)
       | (intro a h; cases hmem h; omega)
-      | (intro a b c d e h1 h2; cases hmem h2; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1)
-      | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1)
+      | (intro a b c d e h1 h2; cases hmem h2; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
+      | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
       | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> cases hmem h)
-      | (intro a b c d e f h1 h2; cases hmem h1)
-      | (intro a b c d e h1 h2; cases hmem h1)
-      | (intro a b c d h1 h2; cases hmem h1)
-      | (intro a b c h1 h2; cases hmem h1)
-      | (intro a b h1 h2; cases hmem h1)
-      | (intro a b c d e f h1 h2; cases hmem h2)
-      | (intro a b c d e h1 h2; cases hmem h2)
-      | (intro a b c d h1 h2; cases hmem h2)
-      | (intro a b c h1 h2; cases hmem h2)
-      | (intro a b h1 h2; cases hmem h2)
+      | (intro a b c d e f h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d e h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d e f h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c d e h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c d h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b h1 h2; cases hmem h2 <;> contradiction)
       | (intro a b c d e f h; cases hmem h)
       | (intro a b c d e h; cases hmem h)
       | (intro a b c d h; cases hmem h)
@@ -122,15 +120,13 @@ theorem declsWF_outside : DeclsWellFormed (rText [.outside 1 0]) := by
       | (intro a h; cases hmem h; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega⟩)
       | (intro a b h; cases hmem h; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
-          exact ⟨by omega, fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
-            exact ⟨by omega, by omega, by omega⟩⟩)
+          exact ⟨by omega, fun t ht => by simp only [List.mem_singleton] at ht; subst ht; exact ⟨pow64_pair.1, pow64_pair.1, pow64_pair.2⟩⟩)
       | (intro a b h; cases hmem h; have h65 := pow64_pair.2;
           exact ⟨by omega, fun o ho => by cases ho⟩)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
           rw [DeclLine.recover.injEq] at hd <;> subst hd <;>
           exact ⟨0, 1, (mem_declsOf_rText hprint).mpr List.mem_cons_self, by omega,
-            fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
-              exact ⟨by omega, by omega⟩⟩)
+            fun t ht => by simp only [List.mem_singleton] at ht; subst ht; exact ⟨by omega, by omega⟩⟩)
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
           rw [DeclLine.durable.injEq] at hd <;> obtain ⟨rfl, rfl⟩ := hd <;>
           have h64 := pow64_pair.1 <;> have h65 := pow64_pair.2 <;>
@@ -169,19 +165,19 @@ theorem declsWF_outside : DeclsWellFormed (rText [.outside 1 0]) := by
       | (intro a b c d h; cases hmem h; omega)
       | (intro a b c d e h; cases hmem h; omega)
       | (intro a h; cases hmem h; omega)
-      | (intro a b c d e h1 h2; cases hmem h2; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1)
-      | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1)
+      | (intro a b c d e h1 h2; cases hmem h2; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
+      | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
       | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> cases hmem h)
-      | (intro a b c d e f h1 h2; cases hmem h1)
-      | (intro a b c d e h1 h2; cases hmem h1)
-      | (intro a b c d h1 h2; cases hmem h1)
-      | (intro a b c h1 h2; cases hmem h1)
-      | (intro a b h1 h2; cases hmem h1)
-      | (intro a b c d e f h1 h2; cases hmem h2)
-      | (intro a b c d e h1 h2; cases hmem h2)
-      | (intro a b c d h1 h2; cases hmem h2)
-      | (intro a b c h1 h2; cases hmem h2)
-      | (intro a b h1 h2; cases hmem h2)
+      | (intro a b c d e f h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d e h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d e f h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c d e h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c d h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b h1 h2; cases hmem h2 <;> contradiction)
       | (intro a b c d e f h; cases hmem h)
       | (intro a b c d e h; cases hmem h)
       | (intro a b c d h; cases hmem h)
@@ -209,15 +205,13 @@ theorem declsWF_protocol : DeclsWellFormed (rText [.protocol 0 [(0, 0, 1)]]) := 
       | (intro a h; cases hmem h; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega⟩)
       | (intro a b h; cases hmem h; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
-          exact ⟨by omega, fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
-            exact ⟨by omega, by omega, by omega⟩⟩)
+          exact ⟨by omega, fun t ht => by simp only [List.mem_singleton] at ht; subst ht; exact ⟨pow64_pair.1, pow64_pair.1, pow64_pair.2⟩⟩)
       | (intro a b h; cases hmem h; have h65 := pow64_pair.2;
           exact ⟨by omega, fun o ho => by cases ho⟩)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
           rw [DeclLine.recover.injEq] at hd <;> subst hd <;>
           exact ⟨0, 1, (mem_declsOf_rText hprint).mpr List.mem_cons_self, by omega,
-            fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
-              exact ⟨by omega, by omega⟩⟩)
+            fun t ht => by simp only [List.mem_singleton] at ht; subst ht; exact ⟨by omega, by omega⟩⟩)
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
           rw [DeclLine.durable.injEq] at hd <;> obtain ⟨rfl, rfl⟩ := hd <;>
           have h64 := pow64_pair.1 <;> have h65 := pow64_pair.2 <;>
@@ -256,19 +250,19 @@ theorem declsWF_protocol : DeclsWellFormed (rText [.protocol 0 [(0, 0, 1)]]) := 
       | (intro a b c d h; cases hmem h; omega)
       | (intro a b c d e h; cases hmem h; omega)
       | (intro a h; cases hmem h; omega)
-      | (intro a b c d e h1 h2; cases hmem h2; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1)
-      | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1)
+      | (intro a b c d e h1 h2; cases hmem h2; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
+      | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
       | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> cases hmem h)
-      | (intro a b c d e f h1 h2; cases hmem h1)
-      | (intro a b c d e h1 h2; cases hmem h1)
-      | (intro a b c d h1 h2; cases hmem h1)
-      | (intro a b c h1 h2; cases hmem h1)
-      | (intro a b h1 h2; cases hmem h1)
-      | (intro a b c d e f h1 h2; cases hmem h2)
-      | (intro a b c d e h1 h2; cases hmem h2)
-      | (intro a b c d h1 h2; cases hmem h2)
-      | (intro a b c h1 h2; cases hmem h2)
-      | (intro a b h1 h2; cases hmem h2)
+      | (intro a b c d e f h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d e h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d e f h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c d e h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c d h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b h1 h2; cases hmem h2 <;> contradiction)
       | (intro a b c d e f h; cases hmem h)
       | (intro a b c d e h; cases hmem h)
       | (intro a b c d h; cases hmem h)
@@ -296,15 +290,13 @@ theorem declsWF_faults : DeclsWellFormed (rText [.faults 1 none]) := by
       | (intro a h; cases hmem h; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega⟩)
       | (intro a b h; cases hmem h; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
-          exact ⟨by omega, fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
-            exact ⟨by omega, by omega, by omega⟩⟩)
+          exact ⟨by omega, fun t ht => by simp only [List.mem_singleton] at ht; subst ht; exact ⟨pow64_pair.1, pow64_pair.1, pow64_pair.2⟩⟩)
       | (intro a b h; cases hmem h; have h65 := pow64_pair.2;
           exact ⟨by omega, fun o ho => by cases ho⟩)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
           rw [DeclLine.recover.injEq] at hd <;> subst hd <;>
           exact ⟨0, 1, (mem_declsOf_rText hprint).mpr List.mem_cons_self, by omega,
-            fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
-              exact ⟨by omega, by omega⟩⟩)
+            fun t ht => by simp only [List.mem_singleton] at ht; subst ht; exact ⟨by omega, by omega⟩⟩)
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
           rw [DeclLine.durable.injEq] at hd <;> obtain ⟨rfl, rfl⟩ := hd <;>
           have h64 := pow64_pair.1 <;> have h65 := pow64_pair.2 <;>
@@ -343,19 +335,19 @@ theorem declsWF_faults : DeclsWellFormed (rText [.faults 1 none]) := by
       | (intro a b c d h; cases hmem h; omega)
       | (intro a b c d e h; cases hmem h; omega)
       | (intro a h; cases hmem h; omega)
-      | (intro a b c d e h1 h2; cases hmem h2; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1)
-      | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1)
+      | (intro a b c d e h1 h2; cases hmem h2; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
+      | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
       | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> cases hmem h)
-      | (intro a b c d e f h1 h2; cases hmem h1)
-      | (intro a b c d e h1 h2; cases hmem h1)
-      | (intro a b c d h1 h2; cases hmem h1)
-      | (intro a b c h1 h2; cases hmem h1)
-      | (intro a b h1 h2; cases hmem h1)
-      | (intro a b c d e f h1 h2; cases hmem h2)
-      | (intro a b c d e h1 h2; cases hmem h2)
-      | (intro a b c d h1 h2; cases hmem h2)
-      | (intro a b c h1 h2; cases hmem h2)
-      | (intro a b h1 h2; cases hmem h2)
+      | (intro a b c d e f h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d e h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d e f h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c d e h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c d h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b h1 h2; cases hmem h2 <;> contradiction)
       | (intro a b c d e f h; cases hmem h)
       | (intro a b c d e h; cases hmem h)
       | (intro a b c d h; cases hmem h)
@@ -383,15 +375,13 @@ theorem declsWF_ends : DeclsWellFormed (rText [.ends 0 10 1 2]) := by
       | (intro a h; cases hmem h; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
           exact ⟨by omega, by omega⟩)
       | (intro a b h; cases hmem h; have h64 := pow64_pair.1; have h65 := pow64_pair.2;
-          exact ⟨by omega, fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
-            exact ⟨by omega, by omega, by omega⟩⟩)
+          exact ⟨by omega, fun t ht => by simp only [List.mem_singleton] at ht; subst ht; exact ⟨pow64_pair.1, pow64_pair.1, pow64_pair.2⟩⟩)
       | (intro a b h; cases hmem h; have h65 := pow64_pair.2;
           exact ⟨by omega, fun o ho => by cases ho⟩)
       | (intro a h; have hd := hmem h; rcases hd with hd | hd <;>
           rw [DeclLine.recover.injEq] at hd <;> subst hd <;>
           exact ⟨0, 1, (mem_declsOf_rText hprint).mpr List.mem_cons_self, by omega,
-            fun t ht => by simp only [List.mem_singleton] at ht; subst ht;
-              exact ⟨by omega, by omega⟩⟩)
+            fun t ht => by simp only [List.mem_singleton] at ht; subst ht; exact ⟨by omega, by omega⟩⟩)
       | (intro a b h; have hd := hmem h; rcases hd with hd | hd <;>
           rw [DeclLine.durable.injEq] at hd <;> obtain ⟨rfl, rfl⟩ := hd <;>
           have h64 := pow64_pair.1 <;> have h65 := pow64_pair.2 <;>
@@ -430,19 +420,19 @@ theorem declsWF_ends : DeclsWellFormed (rText [.ends 0 10 1 2]) := by
       | (intro a b c d h; cases hmem h; omega)
       | (intro a b c d e h; cases hmem h; omega)
       | (intro a h; cases hmem h; omega)
-      | (intro a b c d e h1 h2; cases hmem h2; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1)
-      | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1)
+      | (intro a b c d e h1 h2; cases hmem h2; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
+      | (intro a b c h1; rcases h1 with h1 | ⟨g, h1⟩ <;> cases hmem h1 <;> contradiction)
       | (intro c; constructor <;> rintro ⟨cs, h⟩ <;> cases hmem h)
-      | (intro a b c d e f h1 h2; cases hmem h1)
-      | (intro a b c d e h1 h2; cases hmem h1)
-      | (intro a b c d h1 h2; cases hmem h1)
-      | (intro a b c h1 h2; cases hmem h1)
-      | (intro a b h1 h2; cases hmem h1)
-      | (intro a b c d e f h1 h2; cases hmem h2)
-      | (intro a b c d e h1 h2; cases hmem h2)
-      | (intro a b c d h1 h2; cases hmem h2)
-      | (intro a b c h1 h2; cases hmem h2)
-      | (intro a b h1 h2; cases hmem h2)
+      | (intro a b c d e f h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d e h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b h1 h2; cases hmem h1 <;> contradiction)
+      | (intro a b c d e f h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c d e h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c d h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b c h1 h2; cases hmem h2 <;> contradiction)
+      | (intro a b h1 h2; cases hmem h2 <;> contradiction)
       | (intro a b c d e f h; cases hmem h)
       | (intro a b c d e h; cases hmem h)
       | (intro a b c d h; cases hmem h)
