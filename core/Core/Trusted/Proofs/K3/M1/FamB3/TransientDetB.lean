@@ -56,10 +56,11 @@ theorem transientB_det_f1 {C : Code} {head lbl ch : Nat}
                   | jump k2 =>
                       have hdureq : hw.dur (.jump head) w (t.view (.jump head)) =
                           hw.dur (.jump head) w (t2.view (.jump head)) := by
-                        rw [view_eq_of_reg_zero hpc hreg1 hreg2 (Or.inr rfl)]
+                        rw [view_eq_of_reg_zero (head := head) (lbl := lbl) (ch := ch) hpc hreg1 hreg2 (Or.inr rfl)]
                       have htouch : t.touchOf { t with pc := head } (.jump head) =
-                          t2.touchOf { t2 with pc := 0 } (.jump head) :=
-                        touchOf_eq_of_reg_zero hpc rfl hreg1 hreg2 hreg1 hreg2 (Or.inr rfl)
+                          t2.touchOf { t2 with pc := head } (.jump head) :=
+                        touchOf_eq_of_reg_zero (head := head) (lbl := lbl) (ch := ch) hpc rfl
+                        hreg1 hreg2 hreg1 hreg2 (Or.inr rfl)
                       rw [← hdureq, ← htouch] at htail2
                       obtain ⟨hn, hw', hd⟩ := ih htail2 rfl hreg1 hreg2 hctl1 hctl2
                       exact ⟨by rw [hn], hw', by rw [hdureq, hd]⟩
@@ -115,13 +116,14 @@ theorem transientB_det_f1 {C : Code} {head lbl ch : Nat}
                         (t.view (.send 0 0 lbl ch false none)) =
                       hw.dur (.send 0 0 lbl ch false none) w
                         (t2.view (.send 0 0 lbl ch false none)) := by
-                    rw [view_eq_of_reg_zero hpc hreg1 hreg2 (Or.inl rfl)]
+                    rw [view_eq_of_reg_zero (head := head) (lbl := lbl) (ch := ch) hpc hreg1 hreg2 (Or.inl rfl)]
                   have hpc' : t.next.pc = t2.next.pc := by
                     show t.pc + 1 = t2.pc + 1
                     rw [hpc]
                   have htouch : t.touchOf t.next (.send 0 0 lbl ch false none) =
                       t2.touchOf t2.next (.send 0 0 lbl ch false none) :=
-                    touchOf_eq_of_reg_zero hpc hpc' hreg1 hreg2 hreg1 hreg2 (Or.inl rfl)
+                    touchOf_eq_of_reg_zero (head := head) (lbl := lbl) (ch := ch) hpc hpc'
+                    hreg1 hreg2 hreg1 hreg2 (Or.inl rfl)
                   rw [← hdureq, ← htouch] at htail2
                   simp only [Ev.stores] at htail2
                   obtain ⟨hn, hw', hd⟩ := ih htail2 hpc' hreg1 hreg2 hctl1 hctl2
