@@ -301,7 +301,7 @@ theorem evsSC_eventsOf_zero :
         cases hi
       · rw [show xSC.event 2 = some tickEvN from rfl] at hi
         cases hi
-      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
+      · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
   · intro p hp
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl
@@ -406,7 +406,7 @@ theorem xSC_execsB {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
     M0.execsB p0 hw xSC := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hdomains, -⟩ :=
     p0_decl
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hlabel⟩ :=
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hlabel⟩ :=
     p0_decl
   have houtside : ∀ c, (M0.decl p0).outside c = false := fun c => p0_decl.1 c
   have hpre : ∀ j c₀ hs, xSC.event j = some (.preempt c₀ 0 hs) → ∀ p ∈ ([(0, sendEvN),
@@ -462,7 +462,7 @@ theorem xSC_execsB {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
     · rw [show xSC.event 1 = some recvEv from rfl] at hi
       simp only [recvEv, Ev.recv.injEq, Message.mk.injEq] at hi
       obtain ⟨rfl, rfl⟩ := hi
-      exact ⟨by rw [hlabel], by omega⟩
+      exact ⟨(hlabel 0).symm, by show (0 : Nat) < 2 ^ 64; omega⟩
     · rw [show xSC.event 2 = some tickEvN from rfl] at hi
       cases hi
     · rw [show xSC.event 3 = some touchEvN from rfl] at hi
@@ -473,8 +473,8 @@ theorem xSC_execsB {hw : Hw} (hdur : ∀ ins w v, hw.dur ins w v = 1)
 theorem threadSurvEvs_evsSC : threadSurvEvs evsSC 0 = [sendEvN, recvEv, .tick 0 0] := by
   simp only [threadSurvEvs, threadSurvEv, evsSC, sendEvN, recvEv, tickEvN, touchEvN,
     List.filterMap_cons, List.filterMap_nil, Ev.ctx, Ev.ofHw, Ev.timing, Ev.untimed,
-    ↓reduceIte, ite_true, List.nil_append, Option.toList_some, Option.toList_none, and_true,
-    true_and, List.cons_append]
+    ↓reduceIte, ite_true, ite_false, Bool.true_eq_false, List.nil_append, Option.toList_some,
+    Option.toList_none, and_true, true_and, List.cons_append]
 
 /-- The untimed thread of context `0` in the counterexample execution. -/
 theorem xSC_threadIs : xSC.ThreadIs Ev.untimed 0 [sendEvN, recvEv, .tick 0 0] :=
