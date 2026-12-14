@@ -233,29 +233,31 @@ def bigOffAuth : Nat := 372
 /-- The start address of the `Tail` segment in `bigTemplate`. -/
 def bigOffTail : Nat := 384
 
-/-- The template of `p_big`: its segments in body order. -/
-def bigTemplate : List (S.SInstr × Option S.SOp) :=
-  bigBranchSegT bigOffBranch ++ bigAllocFreeSegT bigOffAllocFree1 ++
-  bigAllocFailSegT bigOffAllocFail ++ bigAccessSegT bigOffAccess ++
-  bigSwapSegT bigOffSwap ++ bigAllocFreeSegT bigOffAllocFree2 ++
-  bigQuarantineSegT bigOffQuarantine ++ bigEraseSegT bigOffErase ++
-  bigPersistSegT bigOffPersist ++ bigProtectSegT bigOffProtect ++
-  bigRevokeSegT bigOffRevoke ++ bigGrantSegT bigOffGrant ++
-  bigShareSegT bigOffShare ++ bigCtEqSegT bigOffCtEq ++
-  bigReleasedSegT bigOffReleased ++ bigHashSegT bigOffHash ++
-  bigMacSegT bigOffMac ++ bigFenceSegT bigOffFence ++ bigLockSegT bigOffLock ++
-  bigMarkSegT bigOffMark ++ bigAssertSegT bigOffAssert ++
-  bigSwitchSegT bigOffSwitch ++ bigAuthSegT bigOffAuth ++
-  bigTailSegT bigOffTail
+/-- The segment templates of `p_big` in body order. -/
+def bigSegList : List (List (S.SInstr × Option S.SOp)) :=
+  [bigBranchSegT bigOffBranch, bigAllocFreeSegT bigOffAllocFree1,
+   bigAllocFailSegT bigOffAllocFail, bigAccessSegT bigOffAccess, bigSwapSegT bigOffSwap,
+   bigAllocFreeSegT bigOffAllocFree2, bigQuarantineSegT bigOffQuarantine,
+   bigEraseSegT bigOffErase, bigPersistSegT bigOffPersist, bigProtectSegT bigOffProtect,
+   bigRevokeSegT bigOffRevoke, bigGrantSegT bigOffGrant, bigShareSegT bigOffShare,
+   bigCtEqSegT bigOffCtEq, bigReleasedSegT bigOffReleased, bigHashSegT bigOffHash,
+   bigMacSegT bigOffMac, bigFenceSegT bigOffFence, bigLockSegT bigOffLock,
+   bigMarkSegT bigOffMark, bigAssertSegT bigOffAssert, bigSwitchSegT bigOffSwitch,
+   bigAuthSegT bigOffAuth, bigTailSegT bigOffTail]
+
+/-- The template of `p_big`: its segments in body order, flattened. -/
+def bigTemplate : List (S.SInstr × Option S.SOp) := bigSegList.flatten
 
 theorem bigTemplate_length : bigTemplate.length = 386 := by
-  simp only [bigTemplate, bigBranchSegT_length, bigAllocFreeSegT_length, bigAllocFailSegT_length,
-    bigAccessSegT_length, bigSwapSegT_length, bigQuarantineSegT_length, bigEraseSegT_length,
-    bigPersistSegT_length, bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
+  simp only [bigTemplate, bigSegList, List.length_flatten, List.map_cons, List.map_nil,
+    List.sum_cons, List.sum_nil, bigBranchSegT_length, bigAllocFreeSegT_length,
+    bigAllocFailSegT_length, bigAccessSegT_length, bigSwapSegT_length,
+    bigQuarantineSegT_length, bigEraseSegT_length, bigPersistSegT_length,
+    bigProtectSegT_length, bigRevokeSegT_length, bigGrantSegT_length,
     bigShareSegT_length, bigCtEqSegT_length, bigReleasedSegT_length, bigHashSegT_length,
     bigMacSegT_length, bigFenceSegT_length, bigLockSegT_length, bigMarkSegT_length,
-    bigAssertSegT_length, bigSwitchSegT_length, bigAuthSegT_length, bigTailSegT_length,
-    List.length_append]
+    bigAssertSegT_length, bigSwitchSegT_length, bigAuthSegT_length, bigTailSegT_length] <;>
+    omega
 
 /-- The splits of `p_big` under any rules whose forms for `p_big` are `[p_big]` (assumption
     (S) of the K3.3 frame). -/
