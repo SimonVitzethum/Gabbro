@@ -25,21 +25,6 @@ theorem r24_run {M : CodeModel} (hE : M.elaborate = elaborateText) {h : Hw} :
         some (.access 0 noCap ⟨0, .write, 0, .sc, 0, none, 1, 0, 1⟩ none d) ∧
       ((M.start r24).after (List.take 8 (emitted CEv.emit es))).cells =
         fun _ => none := by
-  have hrow : ∀ i ∈ rowsOfText r24, (catalogue i).holds h := by
-    intro i hi
-    have h1 : rowsOfText r24 = [] := by
-      show rowsOfText (printTextOf r24D r24S) = []
-      rw [rowsOfText_printTextOf r24_declPrintable r24_textOk r24_ne]
-      simp only [r24D, List.filterMap_cons, List.filterMap_nil]
-    rw [h1] at hi
-    exact absurd hi List.not_mem_nil
-  have hos : osOfText r24 = 0 := by
-    show osOfText (printTextOf r24D r24S) = 0
-    rw [osOfText_printTextOf r24_declPrintable r24_textOk r24_ne]
-    rfl
-  have hrowsH : M.rowsHold r24 h :=
-    rowsHold_printHeader hE r24_declPrintable r24_textOk r24_ne hplat hblind
-      hholds hrow hos
   have hout0 : (M.decl r24).outside 0 = false := by
     show (Decl.ofText (printTextOf r24D r24S)).outside 0 = false
     rw [decl_outside_printTextOf r24_declPrintable r24_textOk r24_ne]
