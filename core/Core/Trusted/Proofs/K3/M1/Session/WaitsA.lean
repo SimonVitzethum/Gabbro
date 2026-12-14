@@ -210,42 +210,10 @@ theorem sessWaitsGroupWitnessA {M : CodeModel} (hE : M.elaborate = elaborateText
   obtain ⟨h, hrA, hrB, -, -, -, -, -, -, -, -, -, -, -⟩ := sess_rowsHold_exists hE
   have FA := sessFacts_p_sessA hE
   have FB := sessFacts_p_sessB hE
-  obtain ⟨dA, hdA⟩ := ask_step_pSessA hE (sessInv_init FA) (FA.entryEq 0)
-  obtain ⟨cA, hcA⟩ := hdA
-  obtain ⟨wA, hwA⟩ := hcA
-  obtain ⟨vA, hvA⟩ := hwA
-  have hstepA := hvA.1
-  have hrestA1 : SessInv vA ∧ (vA.ctl 0).pc = 2 ∧
-      vA.ref.received = (M.init p_sessA).ref.received ∧ (vA.ctl 0).reg 0 = 0 ∧
-      (vA.ctl 0).msg 1 = ((M.init p_sessA).ctl 0).msg 1 := And.right hvA
-  have hinvA : SessInv vA := And.left hrestA1
-  have hrestA2 : (vA.ctl 0).pc = 2 ∧
-      vA.ref.received = (M.init p_sessA).ref.received ∧ (vA.ctl 0).reg 0 = 0 ∧
-      (vA.ctl 0).msg 1 = ((M.init p_sessA).ctl 0).msg 1 := And.right hrestA1
-  have hpcA : (vA.ctl 0).pc = 2 := And.left hrestA2
-  have hrestA3 : vA.ref.received = (M.init p_sessA).ref.received ∧
-      (vA.ctl 0).reg 0 = 0 ∧ (vA.ctl 0).msg 1 = ((M.init p_sessA).ctl 0).msg 1 :=
-    And.right hrestA2
-  have hrecA : vA.ref.received = (M.init p_sessA).ref.received := And.left hrestA3
-  have hregA : (vA.ctl 0).reg 0 = 0 := And.left (And.right hrestA3)
-  obtain ⟨dB, hdB⟩ := ask_step_pSessB hE (sessInv_init FB) (FB.entryEq 0)
-  obtain ⟨cB, hcB⟩ := hdB
-  obtain ⟨wB, hwB⟩ := hcB
-  obtain ⟨vB, hvB⟩ := hwB
-  have hstepB := hvB.1
-  have hrestB1 : SessInv vB ∧ (vB.ctl 0).pc = 2 ∧
-      vB.ref.received = (M.init p_sessB).ref.received ∧ (vB.ctl 0).reg 0 = 0 ∧
-      (vB.ctl 0).msg 1 = ((M.init p_sessB).ctl 0).msg 1 := And.right hvB
-  have hinvB : SessInv vB := And.left hrestB1
-  have hrestB2 : (vB.ctl 0).pc = 2 ∧
-      vB.ref.received = (M.init p_sessB).ref.received ∧ (vB.ctl 0).reg 0 = 0 ∧
-      (vB.ctl 0).msg 1 = ((M.init p_sessB).ctl 0).msg 1 := And.right hrestB1
-  have hpcB : (vB.ctl 0).pc = 2 := And.left hrestB2
-  have hrestB3 : vB.ref.received = (M.init p_sessB).ref.received ∧
-      (vB.ctl 0).reg 0 = 0 ∧ (vB.ctl 0).msg 1 = ((M.init p_sessB).ctl 0).msg 1 :=
-    And.right hrestB2
-  have hrecB : vB.ref.received = (M.init p_sessB).ref.received := And.left hrestB3
-  have hregB : (vB.ctl 0).reg 0 = 0 := And.left (And.right hrestB3)
+  have hAex := ask_step_pSessA hE (sessInv_init FA) (FA.entryEq 0)
+  obtain ⟨dA, cA, wA, vA, hstepA, hinvA, hpcA, hrecA, hregA, hmsgA⟩ := hAex
+  have hBex := ask_step_pSessB hE (sessInv_init FB) (FB.entryEq 0)
+  obtain ⟨dB, cB, wB, vB, hstepB, hinvB, hpcB, hrecB, hregB, hmsgB⟩ := hBex
   have hrecA' : vA.ref.received = (M.init p_sessA).ref.received := hrecA
   have hrecB' : vB.ref.received = (M.init p_sessB).ref.received := hrecB
   have hnotBroken : ∀ s, s < 2 → ∀ k, k < 2 →
