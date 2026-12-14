@@ -62,7 +62,7 @@ def PmAllowedStep (r : Step) : Prop :=
   r = .crash ∨ (∃ l, r = .writeBack l) ∨
   (∃ c pc n cell w sc ds, r = .spec c pc n cell w sc ds ∧
     ((c = 0 ∧ (pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7)) ∨
-      (c = 2 ∧ pc = 8))) ∨
+      (c = 2 ∧ (pc = 8 ∨ pc = 9)))) ∨
   ∃ cell w, r = .noise cell w
 
 /-- An event at `p_preempt`: an instruction act of context `0` (invisible `const`s, the sends,
@@ -90,7 +90,7 @@ def PmEvForm (u : CSys) (e : Option CEv) : Prop :=
   e = some (.env .crash) ∨ (∃ l, e = some (.env (.writeBack l))) ∨
   (∃ c pc n cell w sc ds, e = some (.spec c pc n cell w sc ds) ∧
     ((c = 0 ∧ (pc = 1 ∨ pc = 2 ∨ pc = 3 ∨ pc = 4 ∨ pc = 5 ∨ pc = 6 ∨ pc = 7)) ∨
-      (c = 2 ∧ pc = 8))) ∨
+      (c = 2 ∧ (pc = 8 ∨ pc = 9)))) ∨
   ∃ cell w, e = some (.noise cell w)
 
 /-- The reference invariant at the start state of `p_preempt`. -/
