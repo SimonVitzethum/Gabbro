@@ -122,13 +122,11 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
         change (none : Option Nat) = some k at heth
         cases heth
     | glitch _ _ hk _ _ =>
-        have hkk := hk0_of hk
-        rw [← Option.some.inj heth]
-        exact hkk
+        change (none : Option Nat) = some k at heth
+        cases heth
     | spec hk _ _ _ =>
-        have hkk := hk0_of hk
-        rw [← Option.some.inj heth]
-        exact hkk
+        change (none : Option Nat) = some k at heth
+        cases heth
     | outside _ =>
         change (none : Option Nat) = some k at heth
         cases heth
@@ -222,14 +220,18 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
     have hx2 : ((S.prefixOf st lb m) ++ tr')[i]? = some (st_i, e_i) := by
       rw [List.getElem?_append_right (by rw [hprelen]; exact hmi), hprelen, htrm]
     rcases hadvi with ⟨n, args, r, ps, hlb, -⟩ | ⟨t, o, -, ht, hann, -, -⟩
-    · have hlb' : (fun j' => (((S.prefixOf st lb m) ++ tr')[j]?).elim S.SEv.crash
+    · have hlb' : (fun j' => (((S.prefixOf st lb m) ++ tr')[j']?).elim S.SEv.crash
           Prod.snd) i = e_i := by
-        simp only [hx2]
+        show (((S.prefixOf st lb m) ++ tr')[i]?).elim S.SEv.crash Prod.snd = e_i
+        rw [hx2]
+        rfl
       rw [hlb'] at hlb
       exact hnotcall n args r ps hlb
-    · have hstFun : (fun j' => (((S.prefixOf st lb m) ++ tr')[j]?).elim s' Prod.fst) i =
+    · have hstFun : (fun j' => (((S.prefixOf st lb m) ++ tr')[j']?).elim s' Prod.fst) i =
           st_i := by
-        simp only [hx2]
+        show (((S.prefixOf st lb m) ++ tr')[i]?).elim s' Prod.fst = st_i
+        rw [hx2]
+        rfl
       rw [hstFun] at ht
       have ht0eq : t = t0 := by
         have h0 := hPinv 0
@@ -245,6 +247,7 @@ theorem ref235_7 {M : CodeModel} (hE : ∀ p, M.elaborate p = elaborateText p)
   · have ht'' : (S.SState.start S.genericOs).threads 0 = some t' := ht'
     rw [ht0] at ht''
     obtain rfl : t' = t0 := (Option.some.inj ht'').symm
-    exact hdone' hdone0
+    rw [hdone0] at hdone'
+    cases hdone'
 
 end Gabbro.Core.Goal.M1.RefS
