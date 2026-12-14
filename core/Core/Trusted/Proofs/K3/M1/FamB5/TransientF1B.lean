@@ -120,9 +120,9 @@ theorem f1_transientB_transfer {C : Code} {head lbl ch : Nat}
     intro t2 _ _ _ _ _ _
     obtain (⟨-, rins⟩ | ⟨-, rins⟩) := hInstr t.pc ins hinstr
     · rw [rins] at hpassins
-      exact absurd hpassins (by decide)
+      exact absurd hpassins (fun hh => Bool.false_ne_true hh)
     · rw [rins] at hpassins
-      exact absurd hpassins (by decide)
+      exact absurd hpassins (fun hh => Bool.false_ne_true hh)
   | @alloc done fw n t w w' ds k size label kind purpose layout exec sc base hinstr htail =>
     intro t2 _ _ _ _ _ _
     obtain (⟨_hpc, hcontra⟩ | ⟨_hpc, hcontra⟩) :=
