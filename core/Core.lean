@@ -321,6 +321,7 @@ public import Core.Trusted.Proofs.K3.M1.FamA.ProbA
 public import Core.Trusted.Proofs.K3.M1.FamA.ProbMid
 public import Core.Trusted.Proofs.K3.M1.FamA.ProbB
 public import Core.Trusted.Proofs.K3.M1.FamA.SecureA
+public import Core.Trusted.Proofs.K3.M1.FamA.ProbNI
 public import Core.Trusted.Proofs.K3.Model
 public import Core.Trusted.Proofs.K3.HardwareChoice
 public import Core.Trusted.Proofs.K3.S.ImageS
