@@ -41,8 +41,8 @@ theorem act_access25 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   have hreg3 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 3 = 0 := hu.regVals.2.1 (by omega)
   have hloclt : ((u.ctl 0).cap 1).loc < 2 ^ 64 := by omega
   have haddr : (((u.ctl 0).atJoin (elaborateText p_big))).addr 1 3 =
-      (((u.ctl 0).atJoin (elaborateText p_big))).cap 1 |>.loc := by
-    show wrapLoc ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1 |>.loc +
+      (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc := by
+    show wrapLoc ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc +
       (((u.ctl 0).atJoin (elaborateText p_big))).reg 3) = _
     rw [hreg3, Nat.add_zero]
     exact Nat.mod_eq_of_lt hloclt
@@ -103,8 +103,8 @@ theorem act_access25 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       ((((u.ctl 0).atJoin (elaborateText p_big))).ctlLab))⟩, none, d, cell, rfl, rfl, husable,
       hcell, hkind, hsize, hlabel, hexecf, ?_, haddr, rfl, rfl, rfl, ?_, ?_, hu.durRegion⟩
     · rw [haddr]
-      show cell.layout ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1 |>.loc -
-        (((u.ctl 0).atJoin (elaborateText p_big))).cap 1 |>.loc) = some (0, 1)
+      show cell.layout ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc -
+        (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc) = some (0, 1)
       simp only [Nat.sub_self]
       exact hlayout 0
     · simp only [hl2, hl3, hcapLab1, hctlLab0, joinLabel_zero_zero]
@@ -140,8 +140,8 @@ theorem act_access26 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   have hreg3 : (((u.ctl 0).atJoin (elaborateText p_big))).reg 3 = 0 := hu.regVals.2.1 (by omega)
   have hloclt : ((u.ctl 0).cap 1).loc < 2 ^ 64 := by omega
   have haddr : (((u.ctl 0).atJoin (elaborateText p_big))).addr 1 3 =
-      (((u.ctl 0).atJoin (elaborateText p_big))).cap 1 |>.loc := by
-    show wrapLoc ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1 |>.loc +
+      (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc := by
+    show wrapLoc ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc +
       (((u.ctl 0).atJoin (elaborateText p_big))).reg 3) = _
     rw [hreg3, Nat.add_zero]
     exact Nat.mod_eq_of_lt hloclt
@@ -152,7 +152,7 @@ theorem act_access26 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
   have hcellLabel : cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big))).cap 1 = 0 := by
     have hcell' : u.ref.cells ((u.ctl 0).cap 1).loc = some cell := hcell
     show ((u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big))).cap 1).loc).elim 0 Cell.label = 0
-    rw [show u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big))).cap 1 |>.loc = some cell from hcell']
+    rw [show u.ref.cells (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc = some cell from hcell']
     exact hlabel
   have hlb : (joinLabel (joinLabel (cellLabel u.ref (((u.ctl 0).atJoin (elaborateText p_big))).cap 1)
       ((((u.ctl 0).atJoin (elaborateText p_big))).lab 3)) (joinLabel
@@ -223,8 +223,8 @@ theorem act_access26 {M : CodeModel} (hM : M.elaborate = elaborateText) {h : Hw}
       cell, rfl, rfl, husable, hcell, hkind, hsize, hlabel, hexecf, ?_, haddr, rfl, rfl, rfl,
       rfl, ?_, hu.durRegion⟩
     · rw [haddr]
-      show cell.layout ((((u.ctl 0).atJoin (elaborateText p_big))).cap 1 |>.loc -
-        (((u.ctl 0).atJoin (elaborateText p_big))).cap 1 |>.loc) = some (0, 1)
+      show cell.layout ((((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc -
+        (((u.ctl 0).atJoin (elaborateText p_big)).cap 1).loc) = some (0, 1)
       simp only [Nat.sub_self]
       exact hlayout 0
     · intro h
