@@ -404,7 +404,6 @@ theorem probeP28 : ∀ ch ts, DeclLine.protocol ch ts ∈ r28D →
   refine ⟨?_, ?_⟩
   · omega
   · intro t ht
-    simp only [List.mem_singleton] at ht
     subst ht
     omega
 
